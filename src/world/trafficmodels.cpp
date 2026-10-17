@@ -226,17 +226,18 @@ void CTrafficCar::Reset()
     ResetCarFields(this);
 }
 
-// FUNCTION: 0x001a0600 (NONMATCHING this arrives in ECX instead of EAX so every register differs; g_laneCars hoisted to EBP at entry in orig; tried: CTrafficRoute vs CTrafficCar field views, peeled last-slot loop, call result used/unused)
+// FUNCTION: 0x001a0600 (NONMATCHING this arrives in ECX instead of EAX so every register differs; esc217: laneCars local at entry (the game's EBP) + `if (x != 0xFF) GetTrafficCar(x)->f = ..` (the game's materialised `add ecx,0x63dcb0` pointer) 135 -> 105; the rest is the this=ECX/value=AL tie (game this=EAX, byte in CL), the same tie as StepLaneSpan 0x1A3470 (span ECX vs EAX, first use a word load); not moved by dropping the driver's direct call; tried: CTrafficRoute vs CTrafficCar field views, peeled last-slot loop, call result used/unused, GetTrafficCar + null test (124), plain index (106); best score 105)
 // Removes the car from its lane: the neighbours' links, the path's nearest-car slot and every
 // g_laneCars entry it occupies.
 bool CTrafficRoute::Clear()
 {
     CTrafficCar *self = (CTrafficCar *)this;
+    unsigned char *laneCars = g_laneCars;   // the game loads it into EBP at entry
     CTrafficPath *path = GetTrafficPath(m_path);
-    if (m_45 != 0xFF)
-        g_trafficCars[self->ahead].behind = self->behind;
+    if (self->ahead != 0xFF)
+        GetTrafficCar(self->ahead)->behind = self->behind;
     if (self->behind != 0xFF)
-        g_trafficCars[self->behind].ahead = self->ahead;
+        GetTrafficCar(self->behind)->ahead = self->ahead;
     else
         path->firstCar = self->ahead;
     int count = path->curve.m_table->count;
@@ -244,7 +245,7 @@ bool CTrafficRoute::Clear()
     if (i >= count)
         i = count - 1;
     for (; i >= 0; i--) {
-        unsigned char *slot = &g_laneCars[path->laneBase + i];
+        unsigned char *slot = &laneCars[path->laneBase + i];
         if (*slot != self->m_49)
             break;
         if (self->behind != 0xFF)
@@ -254,11 +255,11 @@ bool CTrafficRoute::Clear()
     }
     count = path->curve.m_table->count;
     int j = count - 1;
-    unsigned char *last = &g_laneCars[path->laneBase + j];
+    unsigned char *last = &laneCars[path->laneBase + j];
     if (*last == self->m_49)
         *last = 0xFF;
     for (j--; j >= 0; j--) {
-        unsigned char *slot = &g_laneCars[path->laneBase + j];
+        unsigned char *slot = &laneCars[path->laneBase + j];
         if (*slot == self->m_49)
             *slot = slot[1];
     }
@@ -404,7 +405,7 @@ CTrafficCar *CTrafficWorld::AdvanceRouteCursor()
     return c;
 }
 
-// FUNCTION: 0x001a4150 (NONMATCHING the game loads g_edgeBits[index>>2] into AL first and tests TEST AL,DL; ours folds the load into TEST [mem],DL at the end, and the bit sum is dword ops here vs byte (shl cl,1; add cl,dl) in the game; tried: ~25 shapes: byte/int bit and mask, side before/after mod, &=, ternary, != 0, result flag, volatile load, index/4, unsigned short index; suspect: the load is kept in a register because of how the game's inlined copies/caller shape it, or a helper taking bits by value; best score 33)
+// FUNCTION: 0x001a4150 (NONMATCHING the game loads g_edgeBits[index>>2] into AL first and tests TEST AL,DL; ours folds the load into TEST [mem],DL at the end, and the bit sum is dword ops here vs byte (shl cl,1; add cl,dl) in the game; tried: ~25 shapes: byte/int bit and mask, side before/after mod, &=, ternary, != 0, result flag, volatile load, index/4, unsigned short index; suspect: the load is kept in a register because of how the game's inlined copies/caller shape it, or a helper taking bits by value; esc217 also tried an unsigned char shift (56), `mask <<= shift` (56), a char pair*2 (58), one-expression byte shift with ?: (42); best score 33)
 bool CTrafficWorld::TestEdgeBit(int side, unsigned short index)
 {
     CONV_STACK(side);
@@ -434,7 +435,8 @@ void CTrafficWorld::ReleaseCar(CTrafficDriver *car, bool restart)
     car->m_174 &= ~1;
 }
 
-// FUNCTION: 0x001a3a80 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x001a3a80
+// (esc217: the 2026-10-04 drift note is stale; the harness scores it MATCH again.)
 void CTrafficWorld::FreeRoute(CTrafficCar *route)
 {
     route->Reset();
@@ -1309,7 +1311,7 @@ int FindDriverInBatch(const float *pos, CDriverBatch *batch)
     return -1;
 }
 
-// FUNCTION: 0x001a55d0 (NONMATCHING same instructions; GPR homes differ: the game loads pt->pos into XMM0 and origin into XMM1, ours the reverse after the add-operand swap, and the game sets up the call with vel=ECX/t=EAX; tried: t reuse for size, Vec4Add/Sub helpers, operator*, pos-first order, separate size local, add(origin,pt->pos) = best; suspect: stack-arg load scheduling, possibly the harness caller; best score 25)
+// FUNCTION: 0x001a55d0 (NONMATCHING same instructions; GPR homes differ: the game loads pt->pos into XMM0 and origin into XMM1, ours the reverse after the add-operand swap, and the game sets up the call with vel=ECX/t=EAX; tried: t reuse for size, Vec4Add/Sub helpers, operator*, pos-first order, separate size local, add(origin,pt->pos) = best; suspect: stack-arg load scheduling, possibly the harness caller; esc217 also tried CVec4::operator*(-1.0f) for up (29 with add(pos,origin), 25 with add(origin,pos)), no pt local (45), pt before t (29); best score 25)
 void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
 {
     float t = -1.0f;
@@ -1477,12 +1479,12 @@ bool CTrafficWorld::StepLaneChoice(int value, int idx)
     return false;
 }
 
-// FUNCTION: 0x0019f3b0 (NONMATCHING near-miss: Clear call is this=ECX in our src vs EAX in orig (unmatched callee); g_laneCars index added as (laneBase+i)+lane where orig does (lane+laneBase)+i; i computed after the path lookup (orig before, with the lane spill first); push order of Place args; tried: lane local vs global, dec-before-store, do-while ancestor walk, row local, (lane+laneBase)[i])
+// FUNCTION: 0x0019f3b0 (NONMATCHING near-miss: Clear call is this=ECX in our src vs EAX in orig (unmatched callee); g_laneCars index added as (laneBase+i)+lane where orig does (lane+laneBase)+i; push order of Place args; esc217: lane and i declared before the path lookup 90 -> 64; tried: lane local vs global, dec-before-store, do-while ancestor walk, row local, (lane+laneBase)[i], (laneBase+lane)[i], lane[i+laneBase] (all 64: the add order is canonicalised); best score 64)
 bool CTrafficCar::SettleOnLane()
 {
-    CTrafficPath *p = GetTrafficPath(path);
-    unsigned char *lane = g_laneCars;
+    unsigned char *lane = g_laneCars;   // esc217: lane and i before the path lookup (the game's order; 90 -> 64)
     int i = (int)pathParam;
+    CTrafficPath *p = GetTrafficPath(path);
     int count = p->curve.m_table->count;
     if (i >= count)
         i = count - 1;
@@ -1743,7 +1745,7 @@ bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigne
     return true;
 }
 
-// FUNCTION: 0x001a10e0 (NONMATCHING structure right (memsets, 254-driver Reset call loop, 2x-unrolled inline car reset with hoisted constants, node ring init, key tables, weight table) but push order/frame (orig pushes ecx pad + 4 regs, node loop counter spilled to [esp+0xc]), the inline car-reset store order (orig: flags, mode, m_38, m_47, path, behind, ahead...) and the node ring store order differ; tried: ResetCarFields forceinline helper shared with Reset, 255 vs 254 node loop (255 right))
+// FUNCTION: 0x001a10e0 (NONMATCHING structure right (memsets, 254-driver Reset call loop, 2x-unrolled inline car reset with hoisted constants, node ring init, key tables, weight table) but push order/frame (orig pushes ecx pad + 4 regs, node loop counter spilled to [esp+0xc]), the inline car-reset store order (orig: flags, mode, m_38, m_47, path, behind, ahead...) and the node ring store order differ; tried: ResetCarFields forceinline helper shared with Reset, 255 vs 254 node loop (255 right); esc217: the four ring inits written out (the game unrolls them; 153 -> 130) + key/value walking pointers (-> 111); left: node-loop base pointer (game node+0x60, ours node+0x94), the 255 counter kept in the push-ecx slot, the tail store order; best score 111)
 // Clears the traffic world (called once from CB3World::Construct, 0x1A9CF9): drivers, lane records, road nodes with
 // their four 2-byte slot rings, the lane key tables and the lane-choice weights.
 void CTrafficWorld::ResetAll()
@@ -1759,17 +1761,25 @@ void CTrafficWorld::ResetAll()
     for (int n = 0; n < 255; n++) {
         CRoadNode *node = &nodes[n];
         memset(node->m_pad94, 0, 8);
-        for (int k = 0; k < 4; k++) {
-            node->m_ring[k].data = &node->m_pad94[2 * k];
-            node->m_ring[k].capacity = 2;
-        }
+        // esc217: written out (the game's node loop has all four rings unrolled; a k loop stays a loop)
+        node->m_ring[0].data = &node->m_pad94[0];
+        node->m_ring[0].capacity = 2;
+        node->m_ring[1].data = &node->m_pad94[2];
+        node->m_ring[1].capacity = 2;
+        node->m_ring[2].data = &node->m_pad94[4];
+        node->m_ring[2].capacity = 2;
+        node->m_ring[3].data = &node->m_pad94[6];
+        node->m_ring[3].capacity = 2;
     }
-    int (*keys)[2] = (int (*)[2])((char *)this + 0x34390);
+    // esc217: walking pointers (the game steps keys by 8 and values by 4; indexing gave [esi+eax*8+..])
+    int *keys = (int *)((char *)this + 0x34390);
     int *values = (int *)((char *)this + 0x343F0);
     for (int i = 0; i < 12; i++) {
-        keys[i][0] = 0;
-        keys[i][1] = 0;
-        values[i] = 0;
+        keys[0] = 0;
+        keys[1] = 0;
+        *values = 0;
+        keys += 2;
+        values++;
     }
     ((unsigned char *)this)[0x34450] = 0;
     *(int *)((char *)this + 0x374F8) = 1;
@@ -3002,7 +3012,7 @@ bool CTrafficWorld::UpdateLoad()
 #include "physics/vehiclestats.h"
 extern CLock g_trafficModelLocks[12];  // 0x003FA024 (stride 0x10; owner 2 uses the set 0x4C locks further on)
 #define TW_AT(T, off) (*(T *)((char *)tw + (off)))
-// FUNCTION: 0x001a1e10 (NONMATCHING)
+// FUNCTION: 0x001a1e10 (NONMATCHING register homes/store order, see below; esc217: key/value walking pointers 167 -> 164, a CLock pointer loop 167; best score 164)
 // Frame (and esp,-16 + push ecx), XMM0-5 constants and the store sets agree; differs in register homes/store order:
 // the original walks the drivers with ESI = driver+0x5c (axle1), keeps the 254 counter on the stack, and 0xFFFF in
 // EDI; ours uses EDX+EAX pointers and the counter in EDI. tried: ResetCarFields order from the disasm, index vs
@@ -3041,14 +3051,18 @@ void __stdcall TrafficReset_1A1E10(void *traffic)
         ResetCarFields((CTrafficCar *)tw->m_cars[i]);
     for (int i = 0; i < TW_AT(signed char, 0x34450); i++)
         g_vehicleStats[i].Unregister();
+    int *keys = &TW_AT(int, 0x34390);       // esc217: walking pointers, as in ResetAll (164 vs 167)
+    int *values = &TW_AT(int, 0x343F0);
     for (int i = 0; i < 12; i++) {
         if (g_localOwnerId == 2)
             (&g_trafficModelLocks[i] + 0x4C)->busy = 2;
         else
             g_trafficModelLocks[i].busy = 2;
-        TW_AT(int, 0x34390 + i * 8) = 0;
-        TW_AT(int, 0x34394 + i * 8) = 0;
-        TW_AT(int, 0x343F0 + i * 4) = 0;
+        keys[0] = 0;
+        keys[1] = 0;
+        *values = 0;
+        keys += 2;
+        values++;
     }
     tw->m_data = 0;
     TW_AT(signed char, 0x34450) = 0;

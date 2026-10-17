@@ -7676,3 +7676,36 @@ MATCH lost, no new one); harness --score all before/after (build/agent_esc214/sc
   with the zero in EBX (game EDI) whatever the id type; 0x148080 keeps FindSound's result in EDX across the
   CgsSoundParams ctor where the game stores and reloads it.
 
+## esc217: world/trafficmodels (whole TU): unrolled inits, walking pointers, materialised table pointers
+
+TU 39/66 before and after (no MATCH gained or lost; 0x1A3A80's stale drift note removed, it already scores
+MATCH). Report build/reports/esc217.txt; variant files build/agent_esc217/*.cpp.
+
+- **A fully unrolled constant loop in the game is written out in the source.** ResetAll 0x1A10E0's node loop
+  stores the four ring `data`/`capacity` pairs from one base pointer (`lea eax,[esi+0x64]`, stores at
+  -0x1C..+0x28) with no inner counter; `for (k = 0; k < 4; k++)` stayed a loop (`mov edi,4`). Four explicit
+  ring statements: 153 -> 130.
+- **Parallel arrays walked with their own pointer registers = walking pointers.** The game clears the
+  12 key pairs and values with `lea eax,[esi+0x34390] / lea ecx,[esi+0x343F0] / mov edx,12` and
+  `add eax,8 / add ecx,4 / dec edx`; indexed `keys[i][0] / values[i]` gave `[esi+eax*8+0x34390]`.
+  `int *keys, *values; ... keys += 2; values++;`: 0x1A10E0 130 -> 111, TrafficReset 0x1A1E10 167 -> 164
+  (there the CLock array is walked too; a `CLock *l` loop 167).
+- **`add ecx,<table>` then `mov [ecx+off],dl` (no folded displacement) after `cmp idx,0xFF` = the
+  GetTrafficCar inline called inside an explicit 0xFF test.** Clear 0x1A0600: `if (self->ahead != 0xFF)
+  GetTrafficCar(self->ahead)->behind = ...` plus a `laneCars = g_laneCars` local at entry (the game's EBP,
+  loaded before any branch): 135 -> 105. `CTrafficCar *a = GetTrafficCar(..); if (a)` kept the null test
+  (124); the plain index form folds the base into the store (106 with the local). The rest of Clear is one tie:
+  ours takes `this` in ECX and the first byte (`m_path`) in AL, the game `this`=EAX and the byte in CL.
+  StepLaneSpan 0x1A3470 has the same tie (span ECX vs EAX, its first use two word loads into CX/DX). Not moved
+  by removing the driver's direct Clear call (KX1 knob, same score); open.
+- **Loads the game issues before a pointer lookup are declared before it.** SettleOnLane 0x19F3B0 loads
+  g_laneCars (spilled at once) and `cvttss2si` of pathParam before the GetTrafficPath branch; declaring `lane`
+  and `i` first: 90 -> 64. The `(laneBase + lane) + i` add order did not respond to any index form
+  (`(lane+laneBase)[i]`, `(laneBase+lane)[i]`, `lane[i+laneBase]`, all 64). The remaining rows are the Clear
+  call (game EAX) and the Place push order.
+- Tried without gain: TestEdgeBit 0x1A4150 byte-typed shift forms (42-58 vs 33); Streak 0x1A55D0
+  CVec4::operator*(-1.0f) and no-`pt` forms (25-45 vs 25).
+- standinaudit --conv lists 7 DIFF stand-ins (Func_111750, ForEachB, FxSub187C70, CTrafficDriver::Setup,
+  AddCrashedCar, UpdateTrailerPosition, CTrafficJunction::Update), all called only from the 600+-score bodies
+  (SpawnOnLink, UpdateSpeed, RenderTraffic, TrafficUpdate); not fixed this session.
+
