@@ -5246,6 +5246,27 @@ the current build): `--alignfix --va 188cf0 --va d1440 --va fac70 --va 85700 --v
 all five (0x14D80; 0x64580/0x68620/...; 0xDDCF0 takes the address; 0x6B380; 0x1AE340) and "both halves present" in
 ours (ReleaseIfShown provider, ALIGN_TAKE Take(), W callees Free / FeViewPassA/B / SetText... / HudBeginBatch),
 i.e. none is flagged now; a pre-esc160 build lacked the provider helper and the NEED stand-in, which is `both`.
+**`alignpad`** (`--padshape`, `build/reports/callsiteaudit_padshape.tsv`, ~10 s tree-wide) automates esc187's shape
+(a bigger local area by exactly one slot is the alignment pad, see "esc187"): for every NONMATCHING function with a
+built DLL it compares the game's and our frame (`sub esp,N` before the first call/jump, plus a leading `push ecx` pad;
+after the `and` in realigned frames) and the sorted `[esp+k]` displacements. Flagged when game = ours + 4 (exactly;
+"4 mod 16" in realigned frames was tried and only matched unrelated big frames such as 168/20), at least 75% of the
+displacements (of the longer list) are ours + 4 and more of them match shifted than unshifted (needs >= 2 operands:
+0x86D90 has just +0x17/+0x18 vs +0x13/+0x14), and `alignscan(va).mode` is ALIGNED. The missing half is then named by
+the same code as `--alignfix`: `caller` / `callee` / `both`, `present` = both halves exist yet the pad differs (the
+shape has other causes), `padnote` = frame numbers, game aligners, our callers, W callees and the game callees to give
+`ALIGN_NEED()` (or CONV_ALIGN_NEED in the body) plus "call the target from an ALIGN_PROVIDER() helper". Side fix in
+`ours_side`: a callee's W test now reads the qualified definition (`C_vt_003AB558::Setup`) before the bare name, whose
+key merges every same-named method of the TU (0xF0EA0's Setup was read as W through C_vt_003AB580::Setup's CVec2);
+`--override REL=FILE` is also honoured by the source-side checks. Validation: harness.py on a copy of the src file +
+the pre-esc187 driver (`git show b8849bf0~1:harness/frontend/screens/C_vt_003ABEEC.drv.cpp`, built under
+`build/agent_padshape/`; `/I harness/frontend/screens` for its includes) then `--padshape --tu
+frontend/screens/C_vt_003ABEEC --dll-dir <that build dir> --va 86d90 --override
+harness/frontend/screens/C_vt_003ABEEC.drv.cpp=<the old driver>` flags 0x86D90 (frame 12/8, disp+4 2 of 2, `callee`:
+give Setup 0xF0EA0 ALIGN_NEED); the current build (MATCH, frame 12/12) is not flagged. 2026-10-18 tree-wide: 1292
+checked, 4 flagged (caller 2, callee 0, both 1, present 1): 0x1C0790 UpdateUiList (score 12, frame 4/0, `present`),
+0x174960 KeyAcquire (95, 8/4, `caller`, game aligners realign16 0x18D0E0/0x18D790), 0x1CCED0 PoolVoiceUpdate (100, 8/4,
+`both`), 0x149B30 CVehicleSoundBank::Stop (161, 84/80, `caller`, no game aligner: weak).
 Treat it as a candidate list, not a verdict: a site in the game that was itself inlined away, or a callee that
 the game reaches through a vtable, does not need a second driver site. Validation: `--va 0xcb470 --tu
 widgets/C_vt_003AB5B0 --override harness/frontend/widgets/C_vt_003AB5B0.drv.cpp=<the 3dfb09e8~1 driver>` reports

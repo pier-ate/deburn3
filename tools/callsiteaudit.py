@@ -38,6 +38,15 @@ For every `// FUNCTION: 0x<va>` in src/ that is not a MATCH in build/progress.js
                its definition) and the target has no own *_NEED marker; `alignnote` names the game callees to mark
                (those with padding callers) or says CONV_ALIGN_NEED in the body; `both` when both are missing.
                alignscan is imported, not run per function (~10 s tree-wide).
+  alignpad     esc187's alignment-pad shape (`--padshape`, build/reports/callsiteaudit_padshape.tsv): for every
+               NONMATCHING function with a built DLL, the game's frame (`sub esp,N` before the first call/jump,
+               plus a leading `push ecx` pad; after the `and` in realigned frames) is exactly 4 bigger than ours,
+               >= 75% of the `[esp+k]` displacements (of the longer list) are ours + 4 and more than match
+               unshifted, and
+               alignscan(va).mode is ALIGNED: the extra slot is the alignment pad, not a missing local. Value =
+               the missing half named as --alignfix does (caller / callee / both; `present` = both halves exist
+               yet the pad differs); `padnote` names the callee stand-in to give ALIGN_NEED() (game callees
+               with padding callers) and says to call the target from an ALIGN_PROVIDER() helper.
 Rows are reported where game sites >= 2 and our sites <= 1 (0 = inlined into its caller, or only the
 HarnessEntry call). Output: build/reports/callsiteaudit.tsv, sorted by NONMATCHING score (build/reports/
 scores.tsv, lowest = nearest miss first; unscored last). The pushlate-any list (every NONMATCHING function with
@@ -51,6 +60,8 @@ usage:
   python tools/callsiteaudit.py --alignfix         # esc160 alignment fix candidates: column alignfix + alignnote
                                                    # (build/reports/callsiteaudit_alignfix.tsv); with --va also shows
                                                    # the game/ours analysis for a function that already MATCHes
+  python tools/callsiteaudit.py --padshape         # esc187 alignment-pad candidates: column alignpad + padnote
+                                                   # (build/reports/callsiteaudit_padshape.tsv); --va shows a MATCH too
   python tools/callsiteaudit.py --tu frontend/widgets/C_vt_003AB5B0   # one TU (substring of the src path)
   python tools/callsiteaudit.py --text             # force text counting (no DLLs; no pushlate)
   python tools/callsiteaudit.py --override harness/x/y.drv.cpp=C:/path/old.cpp   # count against other file contents
@@ -68,6 +79,7 @@ ROOT = sa.ROOT
 OUT = os.path.join(ROOT, 'build', 'reports', 'callsiteaudit.tsv')
 OUT_ANY = os.path.join(ROOT, 'build', 'reports', 'callsiteaudit_pushlate_any.tsv')
 OUT_ALIGN = os.path.join(ROOT, 'build', 'reports', 'callsiteaudit_alignfix.tsv')
+OUT_PAD = os.path.join(ROOT, 'build', 'reports', 'callsiteaudit_padshape.tsv')
 ANN = re.compile(r'// FUNCTION: 0x([0-9A-Fa-f]+)[ \t]*([^\n]*)')
 CALLEE_SAVED = ('esi', 'edi', 'ebx', 'ebp')
 SUBREG = {'si': 'esi', 'di': 'edi', 'bx': 'ebx', 'bp': 'ebp', 'bl': 'ebx', 'bh': 'ebx'}
@@ -361,6 +373,69 @@ class Game:
         return 'same' if len(set(pushes)) == 1 and len(set(regs)) == 1 else 'diff'
 
 
+# ------------------------------------------------------------------------------------------ padshape
+def frame_info(ins):
+    """(local bytes, realigned): `sub esp, N` and a leading dead-looking `push ecx` before the first call / jump /
+    ret (the prologue's frame; callee-saved pushes and argument pushes are not counted)."""
+    size, realign = 0, False
+    for n, i in enumerate(ins):
+        m = i.mnemonic
+        if m in ('call', 'ret', 'retn') or (m.startswith('j')):
+            break
+        if m == 'and' and i.op_str.startswith('esp, '):
+            realign = True
+        elif m == 'sub' and i.op_str.startswith('esp, '):
+            try:
+                size += int(i.op_str[5:], 0)
+            except ValueError:
+                pass
+        elif m == 'push' and i.op_str == 'ecx' and n < 4 and n + 1 < len(ins) and ins[n + 1].mnemonic != 'call':
+            size += 4
+    return size, realign
+
+
+def esp_disps(ins):
+    """Sorted displacements of every `[esp + k]` operand (no index register) in the function."""
+    import capstone
+    out = []
+    for i in ins:
+        for o in i.operands:
+            if o.type == capstone.x86.X86_OP_MEM and o.mem.base == capstone.x86.X86_REG_ESP and o.mem.index == 0:
+                out.append(o.mem.disp)
+    return sorted(out)
+
+
+def shifted_hits(game, ours, k):
+    """How many of the game's displacements d have d - k in ours (multiset matching)."""
+    c = collections.Counter(ours)
+    n = 0
+    for d in game:
+        if c[d - k] > 0:
+            c[d - k] -= 1
+            n += 1
+    return n
+
+
+def padshape(gins, oins):
+    """(flag, text). The game's frame is ours + 4 (mod 16 when `and esp` realigns) and its [esp+k] displacements are
+    consistently 4 higher than ours: the alignment pad, not a missing local (esc187, 0x86D90)."""
+    if not gins or not oins:
+        return False, ''
+    gf, gr = frame_info(gins)
+    of, orr = frame_info(oins)
+    delta = gf - of
+    # (a realigned `and esp,-16` frame is measured the same way: its `sub esp, N` after the `and`; delta 4 mod 16
+    # was tried and only matched unrelated big frames such as 168/20)
+    if delta != 4:
+        return False, '%d/%d' % (gf, of)
+    gd, od = esp_disps(gins), esp_disps(oins)
+    if len(gd) < 2 or len(od) < 2:       # 0x86D90 has only two [esp+k] operands (+0x17/+0x18 vs +0x13/+0x14)
+        return False, '%d/%d (few [esp+k])' % (gf, of)
+    sh, un = shifted_hits(gd, od, 4), shifted_hits(gd, od, 0)
+    ok = sh >= 0.75 * max(len(gd), len(od)) and sh > un
+    return ok, '%d/%d disp+4 %d of %d/%d unshifted %d' % (gf, of, sh, len(gd), len(od), un)
+
+
 # ------------------------------------------------------------------------------------------ alignfix
 DLL_MIN = 0x10000000                       # MSVC DLL preferred base; XBE addresses are < 0x400000
 W_KINDS = ('ebp8', 'realign8', 'realign16')
@@ -397,6 +472,7 @@ class AlignFix:
         self._dins = {}
         self._an = {}
         self._defs = {}
+        self.over = {}                   # rel path -> replacement file (--override), used for the source-side checks
         alignscan.insns = self._insns
         self.names = {}
         p = os.path.join(ROOT, 'config', 'symbols.csv')
@@ -494,8 +570,9 @@ class AlignFix:
             cases = standinaudit.tu_case_files(src)
             d = collections.defaultdict(str)
             for p in [src] + standinaudit.harness_closure(cases):
+                rel = os.path.relpath(p, ROOT).replace('\\', '/')
                 try:
-                    for e in sa.iter_defs(p):
+                    for e in sa.iter_defs(self.over.get(rel, p)):     # --override: validate an old driver
                         d[e['name']] += e['body']
                         d[e['name'].split('::')[-1]] += e['body']
                 except OSError:
@@ -571,8 +648,11 @@ class AlignFix:
             # a realign16 callee realigns itself and does not make its caller NEED (esc163: 0x1AA100's
             # EntityMgr_ComputeBounds); realign16 still counts on the caller side
             w = bool(st and st['kind'] in W_KINDS and st['kind'] != 'realign16')
-            if not w:
-                w = any(W_TEXT.search(defs.get(n, '')) for n in sym_names(cs_)) if cs_ else False
+            if not w and cs_:
+                # the qualified name first: the bare-name key merges every same-named method of the TU (0x86D90's
+                # `Setup` callee 0xF0EA0 was read as W through C_vt_003AB580::Setup's CVec2)
+                body = next((defs[n] for n in sym_names(cs_) if n in defs), '')
+                w = bool(W_TEXT.search(body))
             if w:
                 wcallees.append(cs_[:40] or '%#x' % t)
         callee_ok = own or bool(wcallees)
@@ -593,6 +673,9 @@ def main():
     ap.add_argument('--alignfix', action='store_true',
                     help='list the NONMATCHING functions whose late push needs the esc160 alignment fix '
                          '(column alignfix = caller / callee / both: the missing half in our harness build)')
+    ap.add_argument('--padshape', action='store_true',
+                    help='list NONMATCHING functions whose frame is exactly 4 bytes bigger in the game with every '
+                         '[esp+k] 4 higher and alignscan mode ALIGNED: the esc187 alignment pad (column alignpad)')
     ap.add_argument('--dll-dir', help='directory holding case.dll/case.map to use instead of the built one')
     ap.add_argument('--override', action='append', default=[], metavar='REL=FILE',
                     help='count against FILE instead of REL (implies --text), e.g. an old driver from git show')
@@ -668,6 +751,7 @@ def main():
                 else:
                     if afx is None:
                         afx = AlignFix(cs)
+                        afx.over = over
                     ginfo, why = afx.game_side(va)
                     if ginfo is None:
                         afnote = 'skip: ' + why
@@ -684,15 +768,44 @@ def main():
                         afnote = '%s; game aligners: %s%s; %s%s' % (
                             miss or 'both halves present', ' '.join(ginfo['aligners'][:4]),
                             '' if ginfo['strong'] else ' [weak: plain ALIGNED callers only]', det, mark)
-            if risk or a.all or pl == 'YES' or af or (forced and afnote):
+            ap_, apnote, pframe = '', '', ''
+            if a.padshape and sym is not None:
+                gi, oi = game.func_ins(va), dll.func_ins(cs, sym)
+                hit, pframe = padshape(gi, oi)
+                if hit:
+                    if afx is None:
+                        afx = AlignFix(cs)
+                        afx.over = over
+                    r_ = afx.an(va)
+                    if r_ is None or r_['mode'] != 'ALIGNED':
+                        hit, pframe = False, pframe + ' game mode=%s' % (r_['mode'] if r_ else 'none')
+                    else:
+                        ginfo, why = afx.game_side(va)
+                        cok, kok, det = afx.ours_side(dll, sym, name, tu)
+                        miss = 'both' if not cok and not kok else 'caller' if not cok else 'callee' if not kok else ''
+                        ap_ = miss or 'present'
+                        mark = ''
+                        if ginfo is None:
+                            mark = '; game side: ' + why
+                        elif not kok:
+                            mark = ('; mark callee stand-in ALIGN_NEED: ' + ', '.join(
+                                '%#x %s' % (c, afx.names.get(c, '?')) for c in ginfo['cands'])) if ginfo['cands'] else \
+                                '; no game callee has padding callers: CONV_ALIGN_NEED() in the body'
+                        apnote = 'frame game/ours %s; %s%s%s' % (
+                            pframe, ('game aligners: ' + ' '.join(ginfo['aligners'][:4])) if ginfo else 'no aligners',
+                            ('; ' + det), mark)
+                        if not cok:
+                            apnote += '; call the target from an ALIGN_PROVIDER() helper'
+            if risk or a.all or pl == 'YES' or af or ap_ or (forced and afnote):
                 nfn += 1
-                rows.append({'alignfix': af, 'alignnote': afnote,'va': '%#x' % va, 'name': name, 'tu': tu, 'score': score.get(va, ''), 'game_sites': gs,
+                rows.append({'alignpad': ap_, 'padnote': apnote, 'padframe': pframe,
+                             'alignfix': af, 'alignnote': afnote,'va': '%#x' % va, 'name': name, 'tu': tu, 'score': score.get(va, ''), 'game_sites': gs,
                              'our_sites': ours, 'via': via, 'game_args': game.verdict(va) if gs >= 2 else '-',
                              'at_risk': 'YES' if risk else '', 'pushlate': pl, 'pushinfo': pinfo,
                              'game_callers': ' '.join('%#x' % s for s, c in sorted(game.sites.get(va, ()))[:6])})
     rows.sort(key=lambda r: (r['score'] == '', r['score'] if r['score'] != '' else 0, int(r['va'], 16)))
     cols = ['va', 'name', 'tu', 'score', 'game_sites', 'our_sites', 'via', 'game_args', 'at_risk', 'pushlate',
-            'pushinfo', 'alignfix', 'game_callers', 'alignnote']
+            'pushinfo', 'alignfix', 'alignpad', 'game_callers', 'alignnote', 'padnote']
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
     def dump(path, rs):
@@ -709,13 +822,24 @@ def main():
     dump(OUT, [r for r in rows if r['at_risk'] or a.all])
     dump(OUT_ANY, anyl)
     dump(OUT_ALIGN, [r for r in rows if r['alignfix'] or (r['alignnote'] and int(r['va'], 16) in a.va)])
+    padl = [r for r in rows if r['alignpad']]
+    if a.padshape:
+        dump(OUT_PAD, padl)
     print('%d NONMATCHING functions checked; %d at risk (game >= 2 sites, ours <= 1); %d of those with differing '
           'constant args; %d at risk AND pushlate; %d pushlate-any (NONMATCHING, ours pushes late, any site counts); '
           '%d alignfix (caller %d, callee %d, both %d)'
           % (nchecked, len(risk), sum(1 for r in risk if r['game_args'] == 'diff'), len(plate), len(anyl), len(afl),
              sum(r['alignfix'] == 'caller' for r in afl), sum(r['alignfix'] == 'callee' for r in afl),
              sum(r['alignfix'] == 'both' for r in afl)))
-    if a.alignfix:
+    if a.padshape:
+        print('%d padshape (game frame = ours + 4, [esp+k] shifted by 4, game alignscan mode ALIGNED): caller %d, '
+              'callee %d, both %d, halves present %d' % (len(padl), sum(r['alignpad'] == 'caller' for r in padl),
+                                                         sum(r['alignpad'] == 'callee' for r in padl),
+                                                         sum(r['alignpad'] == 'both' for r in padl),
+                                                         sum(r['alignpad'] == 'present' for r in padl)))
+        shown = padl
+        pcols = ['va', 'name', 'tu', 'score', 'padframe', 'alignpad', 'padnote']
+    elif a.alignfix:
         shown = afl + [r for r in rows if not r['alignfix'] and r['alignnote'] and int(r['va'], 16) in a.va]
         pcols = cols[:11] + ['alignfix', 'alignnote']
     else:
