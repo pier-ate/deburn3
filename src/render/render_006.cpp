@@ -523,11 +523,11 @@ void FlushFlareA()
 #if defined(B3_MVP)
 // ---- MVP drafts (mvp_loop45): SpawnFlare (FlushFlareA 0x33130 is above, outside B3_MVP) ----
 
-// SpawnFlare (environment.cpp's name for 0x32DC0) is SetupFlareA: pos = EAX, colour = EDI, then 12.0 and
-// CEnvironment::m_90 (a float) on the stack.
-void SpawnFlare(const CVec4 *pos, const CVec4 *colour, float size, int id)
+// SpawnFlare (environment.cpp's name for 0x32DC0) is SetupFlareA. environment.cpp passes (dir, colour, height,
+// size) (esc226); the game hands colour to SetupFlareA's EAX parameter and dir to its EDI parameter.
+void SpawnFlare(const CVec4 *dir, const CVec4 *colour, float height, int size)
 {
-    SetupFlareA(pos, colour, size, *(float *)&id);
+    SetupFlareA(colour, dir, height, *(float *)&size);
 }
 #endif  // B3_MVP (p565: the includes, the history type and 0x38200 below are harness-visible)
 
