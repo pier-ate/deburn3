@@ -7327,6 +7327,54 @@ Not moved: 0x165750/0x165840 (8, the m_28 load the game schedules first after th
 the annotation), 0x164830 (for loops unroll 4x: 572; the reload of the kind for the ==4 test not reproduced),
 0x1643B0 (30, IV anchor e[0] vs e[1]), 0x163E70 (15).
 
+## esc207: net/C_vt_003AC6E8 (net player): constant-register votes by value, a COMDAT clobber, ushort params
+
+Report build/reports/esc207.txt (docs/research/batches/esc207.md); variant files build/agent_esc207/*.txt. TU
+37/58 -> 38/58 (progress.py --no-map --force C_vt_003AC6E8 before/after, harness --score all per function: no other
+score changed): 0x100BB0 MATCH. Scores: 0x100440 207 -> 6, 0x102810 109 -> 26, 0x102730 76 -> 54, 0x100BB0 37 -> 0,
+0x100F00 76 -> 71.
+
+1. **A cast constant joins the register of its converted value.** Func_100440 (player reset) stores -1 to ints,
+   to a char, and to the ushort at +0x6EA, and 0xFFFF to two other ushorts. The game keeps -1 in EBX (char -1 from
+   BL, `mov word [+0x6ea],bx`), 0 in EBP, 0xFFFF in EDI; ours had 0 in EBX and -1 in EBP, which turns every zero
+   byte into a BL store and every char -1 into an immediate (207). `NET_FIELD(unsigned short, 0x6EA) =
+   (unsigned short)-1` is the constant 0xFFFF and went to EDI with the other 0xFFFF stores; `NET_FIELD(short,
+   0x6EA) = -1` is -1 and gives -1 the use that wins it EBX: 207 -> 74. VC picks the callee-saved homes of CSE'd
+   constants by use count, so the declared type of one store can flip which constant gets the byte register.
+2. **A one-caller out-of-line member that its caller treats as clobbering everything = `inline` (COMDAT).** The
+   same function's loop of 24 SMatPair::Init 0xFFD50 calls keeps the count in a stack slot (`mov [esp+0xc],0x18 ..
+   mov eax,[esp+0xc]; dec eax; mov [esp+0xc],eax`) and reloads `this` from EBX each time, although Init (this=EAX)
+   writes only XMM0 and memory; ours kept both in EAX/ECX across the call. `inline void SMatPair::Init()` on the
+   src definition (still emitted, not inlined, MATCH kept, symbol unchanged) gives the game's loop: 74 -> 25. R6b
+   and R8 already say a COMDAT callee clobbers all scratch registers; the sign here is a spilled loop counter with
+   free scratch registers in the original.
+3. **Statement order then fixes the rest**: the game's head order (hello byte, 0x5D8, 0x5DC) 25 -> 13, and the
+   first SSeqBlock's store order a,c,e,f,b,g,d (the other six blocks keep e,f,d,a,b,g,c, because the first block's a
+   and c take AL from the memset's zero EAX) 13 -> 6.
+4. **A callee's 16-bit param shows as a 16-bit load at the call site.** 0x100BB0 passes `*(unsigned short
+   *)(b+0x95E)` to SSampleRing::Add 0x100B00 as `mov dx,[esi+0x95e]` (no movzx): the parameter is `unsigned
+   short`. Changing it made Add itself zero-extend before `now - last` (`movzx edx,dx`, 19); a `unsigned short diff`
+   local restores Add's MATCH. 37 -> 34.
+5. **A 16-bit register copy (`mov cx,ax`) before a compare chain = an inlined function's ushort parameter.**
+   0x100BB0's two wrapped-stamp checks were open-coded; the game copies the old stamp to CX and loads the new one into
+   AX. One `static inline bool StampNewer(unsigned short s, unsigned short o)` written as three early-return ifs
+   (`if (s < 0x5555 && o > 0xaaaa) return true; if (o < 0x5555 && s > 0xaaaa) return false; if (s <= o) return
+   false; return true;`) used for both checks, with the -1 test and the call in one `if (old == -1 ||
+   StampNewer(..)) {..}`: MATCH. A single-expression helper folds the first test away (43), `return s > o` gives
+   `seta` (37), keeping the old `goto done` structure with the helper 34.
+6. **Stand-in register pinning via a fastcall sink** (standinaudit --conv DIFF): RegisterNetworkSlam 0x197680 and
+   RegisterNetworkTradingPaint 0x1976D0 take flag=AL, racer=EDX, two stack args, ret 8; the stand-ins built racer=ECX.
+   `g_fsinkS(0, racer)` through an address-taken `void (__fastcall *volatile)(int, const void *)` (recipe 3) gives
+   EDX: 0x102810 109 -> 26.
+7. AllPeersReady 0x102730: the two "find (id, 3) in the 8-entry table" loops as one inline PeerAcked helper give
+   the game's block layout (no re-test of the index after the first loop, tail-duplicated `xor al,al` returns):
+   76 -> 54. The registers are still different (game count=EAX across both loops, id=ESI).
+
+Not solved: 0x101790 (7, scratch tie-break, four forms), 0xFFF00 (8), 0xFFDD0 (9, `add esp,0x14` placement),
+0x101C90 (18, the `movzx eax,ax` before Func_100BB0: the game passes NetClockSinceBase's raw AX to an `int id`
+whose callee matches as int; `unsigned short id` flips 100BB0's this/id to EAX/ECX, 46), 0x100F00 (71, the game's
+p - m_e is a byte-offset IV divided by imul 0x38E38E39).
+
 ## esc205: render2d_006 (2D library): CSE copies are re-read expressions, two-temporary divides, a d3d stand-in local
 
 Whole-TU session on src/cg1/render2d/render2d_006.cpp: 17 -> 21 of 35 (+0x1C63A0 Step2DPool, +0x1C67D0
@@ -7386,4 +7434,22 @@ stand-in (shared SS_CA090 in screen_standins.h, 13 per-driver copies) became `bo
 with the register/clobber body unchanged. Result: SetHelp itself 24 -> 20 (still NONMATCHING), no MATCH lost in
 any TU (the callers ignore the result). Rule: a function whose original sets AL at the end and whose siblings
 return bool is declared bool, with the stand-ins returning true. Report build/reports/esc206.txt.
+
+## esc209: CFeCamera::Setup / SetupScaled re-declared tree-wide (esc205 merge items); sink stand-ins had the wrong convention
+
+esc205 found in render2d_006's harness that the commutative pos multiply's load order follows the parameter
+declaration order. Applied tree-wide (fecommon.h, the definitions, every caller with arguments swapped to keep the
+same values, every stand-in): Setup 0x1C57C0 `(out, anchor, colour, pivot, size)` 4 -> MATCH, SetupScaled 0x1C58A0
+`(out, anchor, colour, pivot, size, scale)` 21 -> 16. progress.py over every TU fecommon.h reaches: no MATCH lost.
+
+Second finding: tools/argorder.py reported every caller site as CONV, and standinaudit --conv showed why: the
+sink stand-ins of both in the caller harnesses (C_vt_003AB4F0.drv, C_vt_003ABEFC.drv, C_vt_003AB4D0.daed0) built
+as regs[eax ecx] + 3 or 5 stack args, not this=ESI/size=ECX/pivot=EDI(/scale=EDI, pivot=EBX); C_vt_003AC06C had
+no stand-in at all (unresolved under /FORCE:UNRESOLVED, so all-stack). A sink body that only sums the pointers
+gives LTCG no reason to keep `this` in ESI. Fix (R6h "leaf original: copy the matched body"): the real body in the
+stand-in, plus a `DrawFeCameraSprite` sink where the driver lacks it. Callers: C_vt_003AB4F0::Slot0 0xBA6A0
+254 -> 140, C_vt_003ABEFC::Slot0 0x787C0 167 -> 151, C_vt_003AC06C::Slot0 0x871D0 311 -> 305,
+C_vt_003AB4D0::Func_DAED0 0xDAED0 493 -> 454; Open 0xB9620 880 -> 881 and Func_DB4E0 0xDB4E0 1438 -> 1448 (its
+call sites now set up ESI/EDI/ECX like the game; the rest is scheduling). Rule: when argorder says CONV for a
+callee, fix the stand-in before reading the set-up order. Report build/reports/esc209.txt.
 

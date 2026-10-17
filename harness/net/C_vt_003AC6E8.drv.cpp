@@ -192,7 +192,7 @@ void (*volatile g_clr)(CNetPlayer *) = ClearPlayerFlag4B0;
 
 // p4_net targets
 bool __stdcall AllPeersReady(CNetPlayer *p);
-struct SSampleRing { char pad[0x5e0]; int m_avg; int m_idx; int m_ring[64]; void Add(int now, int last); };
+struct SSampleRing { char pad[0x5e0]; int m_avg; int m_idx; int m_ring[64]; void Add(int now, unsigned short last); };
 int g_sampleRingSize = 30;
 int g_netStampLead = 4;
 float g_audioTime;
@@ -273,7 +273,7 @@ void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerS
 {
     CONV_STACK(other); CONV_STACK(racerPoolSlot); CONV_STACK(racerSlot); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     g_escape = other;
-    g_sink = racerPoolSlot + racerSlot + a + b + c;
+    g_sink = racerPoolSlot + racerSlot + a + b + c + (int)this;
     g_fp();
 }
 typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int);

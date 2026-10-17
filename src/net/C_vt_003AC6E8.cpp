@@ -314,7 +314,7 @@ struct SMatPair
 };
 
 // FUNCTION: 0x000ffd50
-void SMatPair::Init()
+inline void SMatPair::Init()
 {
     a.r[0].v = g_vecX.v;
     a.r[1].v = g_vecY.v;
@@ -341,6 +341,19 @@ struct SRingEntry
     unsigned char  m_flags;     // +0x2C bit 2 = carries pose records
     char           rest[0x240 - 0x2d];
 };
+
+// Wrapped 16-bit stamp order: s is newer than o (s just past the wrap while o is near the top counts as newer).
+// esc207: the branchy form with ushort params is what 0x100BB0 inlines (its param copy is the `mov cx,ax`).
+static inline bool StampNewer(unsigned short s, unsigned short o)
+{
+    if (s < 0x5555 && o > 0xaaaa)
+        return true;
+    if (o < 0x5555 && s > 0xaaaa)
+        return false;
+    if (s <= o)
+        return false;
+    return true;
+}
 
 struct SEntryRing
 {
@@ -520,34 +533,29 @@ SMatPair &SMatPair::operator=(const SMatPair &o)
     return *this;
 }
 
-// FUNCTION: 0x00102730 (NONMATCHING register allocation: original keeps p in EBP, count in EAX and the local id in ESI with no re-test after the first loop; mine gives p to EBX and re-tests i; tried: break+test, goto-found loops, hoisted count, volatile result byte)
+// True when p's (id, state) table holds `id` acknowledged (state 3).
+static inline bool PeerAcked(CNetPlayer *p, int id)
+{
+    for (int k = 0; k < NET_MAX_PLAYERS; k++)
+        if (p->m_blockA[k] == id && p->m_blockB[k] == 3)
+            return true;
+    return false;
+}
+
+// FUNCTION: 0x00102730 (NONMATCHING register allocation: original keeps p in EBP, count in EAX, j in EBX, the looked-up id in ESI, &m_blockB in EDI; tried: break+test, goto-found loops, hoisted count, volatile result byte; esc207: the inline PeerAcked helper gives the game's block layout (no re-test, tail-duplicated `xor al,al` returns): 76 -> 54; count loaded first 54, session read inline 53, goto-found + volatile 89, helper without MATCH_VOLATILE 68; left: ours p=EBX, count=EBP, id=EDX, k=ECX; best score 53-54)
 // True when the local player and every other connected player are acknowledged (state 3) in
 // this player's table of (id, state) pairs.
 bool __stdcall AllPeersReady(CNetPlayer *p)
 {
     CNetSession *session = *(CNetSession **)((char *)p + 0x0c);
-    int localId = session->m_localPlayerId;
     int count = g_netSession.m_numPlayers;
-    MATCH_VOLATILE bool ok = true;   // MATCH_VOLATILE: plain scores 76 -> 93
-    int i;
-    for (i = 0; i < NET_MAX_PLAYERS; i++) {
-        if (p->m_blockA[i] == localId && p->m_blockB[i] == 3)
-            break;
-    }
-    if (i >= NET_MAX_PLAYERS)
+    MATCH_VOLATILE bool ok = true;   // MATCH_VOLATILE: plain scores 54 -> 68 (esc207 helper form; 76 -> 93 before)
+    if (!PeerAcked(p, session->m_localPlayerId))
         return false;
     for (int j = 0; j < count; j++) {
         CNetPlayer *other = g_netSession.m_players[j];
-        if (other && other != p) {
-            int id = other->id;
-            int k;
-            for (k = 0; k < NET_MAX_PLAYERS; k++) {
-                if (p->m_blockA[k] == id && p->m_blockB[k] == 3)
-                    break;
-            }
-            if (k >= NET_MAX_PLAYERS)
-                return false;
-        }
+        if (other && other != p && !PeerAcked(p, other->id))
+            return false;
     }
     return ok;
 }
@@ -580,14 +588,14 @@ struct SSampleRing
     int  m_avg;             // +0x5E0
     int  m_idx;             // +0x5E4
     int  m_ring[64];        // +0x5E8 (the first g_sampleRingSize are used)
-    void Add(int now, int last);
+    void Add(int now, unsigned short last);
 };
 extern int g_sampleRingSize;    // 0x003EBDB4 (30)
 
 // FUNCTION: 0x00100b00
-void SSampleRing::Add(int now, int last)
+void SSampleRing::Add(int now, unsigned short last)
 {
-    int diff;
+    unsigned short diff;
     if (((unsigned short)last < 0x5555 && (unsigned short)now > 0xaaaa)
         || (((unsigned short)now >= 0x5555 || (unsigned short)last <= 0xaaaa)
             && (unsigned short)last > (unsigned short)now))
@@ -790,7 +798,7 @@ void CNetPlayer::Func_1002F0()
     *(int *)(b + 0x1760) = 0;
 }
 
-// FUNCTION: 0x00100f00 (NONMATCHING esc10: the ring/out1 EBX convention is now right (unaligned HarnessEntry, R7d); remaining is body. Old note: original takes the ring in EBX (and stamp in EDX) with no stack param; mine puts the ring on the stack (ret 4 member / push ebx), same unresolved cause as 0x101080; body shape agrees; tried: free fn, member + FindStamp forceinline, index loop, pointer-walk while)
+// FUNCTION: 0x00100f00 (NONMATCHING esc10: the ring/out1 EBX convention is now right (unaligned HarnessEntry, R7d); remaining is body. Old note: original takes the ring in EBX (and stamp in EDX) with no stack param; mine puts the ring on the stack (ret 4 member / push ebx), same unresolved cause as 0x101080; body shape agrees; tried: free fn, member + FindStamp forceinline, index loop, pointer-walk while; esc207: StampNewer helper + `p = &m_e[j]` in the arm 76 -> 71 (the game strength-reduces p - m_e into a byte-offset IV in EBP and divides it with imul 0x38E38E39; it places the `!e` early return with its own epilogue and spills ref to [esp+0x14] for the final FindStamp); best score 71)
 // Finds the entry with the given stamp, drops every entry older than it (RemoveEntry inlined),
 // then looks the stamp up again (ring EBX, stamp EDX, result EAX).
 SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
@@ -799,10 +807,9 @@ SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
     if (!e)
         return 0;
     unsigned short ref = e->m_stamp;
-    SRingEntry *p = m_e;
-    for (int j = 0; j < m_count; j++, p++) {
-        unsigned short cur = p->m_stamp;
-        if ((ref < 0x5555 && cur > 0xaaaa) || ((cur >= 0x5555 || ref <= 0xaaaa) && ref > cur)) {
+    for (int j = 0; j < m_count; j++) {
+        if (StampNewer(ref, m_e[j].m_stamp)) {
+            SRingEntry *p = &m_e[j];
             int idx = (int)(p - m_e);
             if (idx == m_count - 1) {
                 m_count = m_count - 1;
@@ -811,7 +818,6 @@ SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
                 m_count--;
             }
             j--;
-            p--;
         }
     }
     return FindStamp(ref);
@@ -1028,7 +1034,9 @@ changed:
 extern int g_netStampLead;
 extern float g_audioTime;       // 0x004AE200
 
-// FUNCTION: 0x00100bb0 ?Func_100BB0@CNetPlayer@@ (NONMATCHING homes now = game; left: `mov dx,[+0x95e]` vs our movzx for Add's 2nd arg, the old-stamp check loads stamp into CX and old stays in AX where the game copies old to CX and stamp into AX, game keeps m in EBX with a [esp+0x10] spill and bl=4 constant; tried: IsStampNewer call (125, not inlined, moves id to EBX), __forceinline IsStampNewer copy (107), no `last` local (37); suspect: SSampleRing::Add's 2nd param is unsigned short (untried); best score 37)
+// FUNCTION: 0x00100bb0 ?Func_100BB0@CNetPlayer@@
+// (esc207: SSampleRing::Add's 2nd param is unsigned short (`mov dx,[+0x95e]`), and both stamp checks are one
+// inline StampNewer(unsigned short, unsigned short) whose ushort param copy gives the game's `mov cx,ax`.)
 // Handles a pending received message (header at +0x938) for the stamp `id`: records the arrival
 // time in the sample ring, queues it in the entry ring when newer than the last one (and the
 // race allows it), otherwise passes it on to 0x1012B0, then clears the pending bit.
@@ -1048,26 +1056,14 @@ void CNetPlayer::Func_100BB0(int id)
         *(unsigned short *)(b + 0x4d84) = clock;
         *(float *)(b + 0x4d7c) = g_audioTime;
         ring->Add(id, *(unsigned short *)(b + 0x95e));
-        int old = *(int *)(b + 0x5dc);
-        if (old != -1) {
-            unsigned short stamp = *(unsigned short *)(b + 0x95e);
-            if (stamp >= 0x5555 || (unsigned short)old <= 0xaaaa) {
-                if ((unsigned short)old < 0x5555 && stamp > 0xaaaa)
-                    goto done;
-                if (stamp <= (unsigned short)old)
-                    goto done;
-            }
-        }
-        {
-            unsigned short stamp = *(unsigned short *)(b + 0x95e);
-            if (!((d < 0x5555 && stamp > 0xaaaa) || ((stamp >= 0x5555 || d <= 0xaaaa) && d > stamp))) {
+        if (*(int *)(b + 0x5dc) == -1 || StampNewer(*(unsigned short *)(b + 0x95e), *(unsigned short *)(b + 0x5dc))) {
+            if (!StampNewer(d, *(unsigned short *)(b + 0x95e))) {
                 if (*(*(char **)(b + 0x6f4) + 0x210) && (b[0x964] & 4))
                     ((SEntryRing *)self)->Push((SRingEntry *)m);
             }
+            if (!(*(*(char **)(b + 0x6f4) + 0x210) && (b[0x964] & 4)))
+                self->Func_1012B0(m, id);
         }
-        if (!(*(*(char **)(b + 0x6f4) + 0x210) && (b[0x964] & 4)))
-            self->Func_1012B0(m, id);
-    done:
         m->flags &= ~NETMSG_PENDING;
     }
 }
@@ -1842,9 +1838,9 @@ CVec4 g_boundsMax0;                                      // 0x005a3940
 // A 0x14-byte message header seen field by field (the order of the stores in 0x100440).
 struct SSeqBlock
 {
-    unsigned char  a;       // +0x00
+    bool           a;       // +0x00
     unsigned char  b;       // +0x01 0xFF = none
-    unsigned char  c;       // +0x02
+    bool           c;       // +0x02
     char           d;       // +0x03 -1 = none
     int            e;       // +0x04 -1 = none
     int            f;       // +0x08 -1 = none
@@ -1854,29 +1850,41 @@ struct SSeqBlock
         e = -1;
         f = -1;
         d = -1;
-        a = 0;
+        a = false;
         b = 0xff;
         g = 0xffff;
-        c = 0;
+        c = false;
+    }
+    // The same reset in another store order: the block at +0x6F8 in 0x100440 (its a/c take AL from the
+    // preceding memset's zero EAX). esc207: the Reset order there scores 13, this one 6.
+    __forceinline void ResetX()
+    {
+        a = false;
+        c = false;
+        e = -1;
+        f = -1;
+        b = 0xff;
+        g = 0xffff;
+        d = -1;
     }
 };
 
 #define NET_FIELD(type, off) (*(type *)((char *)this + (off)))
 
-// FUNCTION: 0x00100440 ?Func_100440@CNetPlayer@@ (NONMATCHING all stores/offsets agree; original keeps -1 in EBX (byte d stored from BL, zero bytes as immediates), zero in EBP, loop count of the 24 SMatPair::Init calls in a stack slot (push ecx); mine puts zero in EBX and -1 in EBP, count in a register; tried: CNetMsgHeader::Reset vs field struct, -1 stored first, store orders dabcefg/efgdabc/abcdefg, ClearInputTables forceinline helper)
+// FUNCTION: 0x00100440 ?Func_100440@CNetPlayer@@ (NONMATCHING only `mov ecx,0x40` of the memset is scheduled before the 0x5E0/0x5E4 stores (the game: after them, right before `lea edi; rep stosd`); esc207: 207 -> 6 from (1) `short` -1 at +0x6EA (the `(unsigned short)-1` form is the constant 0xFFFF and shares 0xFFFF's EDI, so -1 lost the EBX vote to 0), (2) SMatPair::Init `inline` (an out-of-line COMDAT clobbers every scratch register for its caller: the game spills the 24-count to [esp+0xc] and reloads the pointer from EBX), (3) the game's head order hello/0x5D8/0x5DC, (4) the first block's store order a,c,e,f,b,g,d (ResetX; the others keep e,f,d,a,b,g,c); tried for the last 6: memset first 35, memset through a reference 6, 0x5E4 = 0x5E0 6; best score 6)
 // Clears the player record to its idle state (called for each lobby slot and from Vfn00).
 void CNetPlayer::Func_100440()
 {
-    NET_FIELD(int, 0x5dc) = -1;
     m_gotHello = 0;
     NET_FIELD(float, 0x5d8) = 0.0f;
+    NET_FIELD(int, 0x5dc) = -1;
     NET_FIELD(int, 0x5e0) = 0;
     NET_FIELD(int, 0x5e4) = 0;
     memset((char *)this + 0x5e8, 0, 0x100);
-    NET_FIELD(unsigned short, 0x6ea) = (unsigned short)-1;
+    NET_FIELD(short, 0x6ea) = -1;
     NET_FIELD(int, 0x6ec) = -1;
     NET_FIELD(unsigned short, 0x6e8) = 0xffff;
-    NET_FIELD(SSeqBlock, 0x6f8).Reset();
+    NET_FIELD(SSeqBlock, 0x6f8).ResetX();
     ResetBoundsAndMsg(NET_MSG_AT(0x938));
     NET_FIELD(SSeqBlock, 0xc08).Reset();
     NET_FIELD(SSeqBlock, 0xc1c).Reset();
@@ -2122,7 +2130,7 @@ struct SLocalSlotView { char pad[0x13F4]; char *m_13f4; };
 bool Func_198E60(CRacer *victim, CRaceProgress *p);     // 0x198E60 (score.cpp)
 
 
-// FUNCTION: 0x00102810 (NONMATCHING two diffs, rest identical incl. p=EBX tail=EBP: the game tests the race byte twice (`test al,al; je; test al,al; je`, an inlined `if (f)` helper) where CSE leaves one; its first mode->S16() reaches g_session via EAX (`mov eax,[g_session]; mov ecx,[eax+0x1b8]`) where mine uses ECX; tried: nested ifs, __forceinline helper with/without a bool param, per-case racer hoist)
+// FUNCTION: 0x00102810 (NONMATCHING two diffs, rest identical incl. p=EBX tail=EBP: the game tests the race byte twice (`test al,al; je; test al,al; je`, an inlined `if (f)` helper) where CSE leaves one; its first mode->S16() reaches g_session via EAX (`mov eax,[g_session]; mov ecx,[eax+0x1b8]`) where mine uses ECX; tried: nested ifs, __forceinline helper with/without a bool param, per-case racer hoist; esc207: 109 -> 26 from the RegisterNetworkSlam/TradingPaint stand-ins (racer now EDX as in the game); then a bool-returning inline flag reader, a bool local tested twice, a mode local: all 26; best score 26)
 // Applies the shunt/slam tail of a received car message: cools down a pending contact, restarts the
 // local slot's contact timer and the effects, then registers the event the tail names (0..4)
 // against the racer it names.

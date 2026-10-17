@@ -46,11 +46,15 @@ void CRaceProgress::LinkRacer(struct CRacer *other)
     g_fpS();
 }
 // 0x197680 / 0x1976D0: flag=AL, racer=EDX, two stack arguments, ret 8.
+// esc207: racer pinned to EDX as the 2nd arg of an address-taken __fastcall sink (standinaudit: the plain
+// `g_escS = racer` form built racer=ECX).
+static void __fastcall FSinkS(int a, const void *b) { g_sS2 = a; g_escS = b; }
+static void (__fastcall *volatile g_fsinkS)(int, const void *) = FSinkS;
 void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, int arg, CRaceProgress *other)
 {
     CONV_STACK(arg); CONV_STACK(other);
     g_sS = flag;
-    g_escS = racer;
+    g_fsinkS(0, racer);
     g_fpS();
     g_sS2 = arg + (int)other;
 }
@@ -58,7 +62,7 @@ void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgre
 {
     CONV_STACK(other); CONV_STACK(arg);
     g_sS = flag;
-    g_escS = racer;
+    g_fsinkS(1, racer);
     g_fpS();
     g_sS2 = arg + (int)other;
 }
