@@ -28,7 +28,7 @@ bool C_vt_003AB4F0::Open(int mode)
     m_style = (char)mode;
 }
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);
@@ -70,7 +70,7 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
     g_ssSink[12] = p - q;
 }
 // 0xC9F10 SetHelpOne: this on the stack, text=EAX, b=CL, width=XMM0, ret 4.
-void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
+void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, bool b, float width)
 {
     CONV_STACK_THIS();
     g_ssSink[25] = (int)text;

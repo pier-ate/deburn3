@@ -4890,3 +4890,22 @@ variant files from a shared prefix, tail or core plus small per-variant pieces).
    xor cl,cl`: 9); 0x11A8F0's 0x1390/0x1430/0x1440 are floats (0x1440 is the slide blend), but float-typed
    copies go through XMM (19-29): keep the int copies. 0x16FCD0 zero-store forms (a then chained b/c 20, a/b
    chained then c 11, a zero local / comma / k after: 9; chained a=b=c plus a re-store of a: 6).
+
+## esc146: SetHelpOne/SetHelp `b` as bool in one step (esc144's merge item)
+
+The game's `C_vt_003AB4C0::SetHelpOne` (0xC9F10, b=CL) forwards `b` to `SetHelp` (0xCA090, b on the
+stack), which forwards it to `CFeHelpBox::Setup(text, bool, bool, float)`. All three take bool. esc144
+found that SetHelpOne alone as bool matches its caller 0x707E0 (the game's `xor cl,cl`, ours `xor ecx,ecx`
+for an int) but costs 0xC9F10 itself a `movzx ecx,cl` before the push to an int SetHelp. esc146 changed the
+whole chain together: the declarations in include/frontend/C_vt_003AB4C0.h, both definitions in
+src/frontend/widgets/C_vt_003AB4C0.cpp, and every harness stand-in (the two SS_CA090 bodies in
+harness/frontend/screens/screen_standins.h, 9 driver-local SetHelp bodies in frontend/{flow,online,screens},
+4 SetHelpOne bodies). The ~55 call sites all pass a constant and needed no edit (`0` converts to false).
+
+Result (incremental progress.py, 179 TUs rebuilt, compared per function against the saved ledger): 0x707E0
+MATCH (1 -> 0), SetHelpOne 0xC9F10 kept MATCH, SetHelp 0xCA090 43 -> 24 (its raw push of b to Setup now
+agrees; left: the inlined AddChild colour stores and `mov al,1`, i.e. SetHelp returns bool, another
+all-stand-ins step), no other function changed status (2910 -> 2911).
+
+Rule: when a narrow parameter is forwarded, type the whole forwarding chain at once; a half-converted
+chain moves the widening `movzx` from one function to the next and hides the fix.

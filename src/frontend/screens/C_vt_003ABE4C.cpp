@@ -82,7 +82,9 @@ void C_vt_003ABE4C::Func_709E0()
 
 void Screen_EnterState707E0(int state);
 
-// FUNCTION: 0x000707e0 (NONMATCHING only the SetHelpOne `b` set-up differs: game `xor cl,cl`, ours `xor ecx,ecx`; the game's SetHelpOne/SetHelp `b` is a bool param, declared int in include/frontend/C_vt_003AB4C0.h (merge item); the textBank register order came from the driver stand-in taking b on the stack, fixed by a shift-count use of b; esc144: SetHelpOne alone as bool MATCHes this but costs SetHelpOne 0xC9F10 (movzx ecx,cl before the int SetHelp push): convert SetHelp's b to bool in the same step; best score 1)
+// FUNCTION: 0x000707e0
+// (esc146: matches once SetHelpOne/SetHelp take `b` as bool, the game's `xor cl,cl`; the textBank
+// register order came from the driver stand-in taking b on the stack, fixed by a shift-count use of b.)
 // Enters sub-state `state` of the load-confirm screen: tears down the message box, help line and the
 // widget at +0xD80, then rebuilds them for that state. The state is passed in ESI by both callers.
 void Screen_EnterState707E0(int state)

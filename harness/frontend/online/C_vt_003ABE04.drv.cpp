@@ -26,7 +26,7 @@ CFeHelpText g_fe_46889C;
 static volatile float g_pollF[2];
 void *volatile g_pollListEscape[] = { &g_fe_46889C };
 // 0xCA090 C_vt_003AB4C0::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
     CONV_STACK(b);

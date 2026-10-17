@@ -67,7 +67,7 @@ void C_vt_003ABE4C::Func_70400(int key)
 }
 void C_vt_003ABE4C::Slot0() {}
 void C_vt_003ABE4C::Slot1() {}
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);

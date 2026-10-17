@@ -82,7 +82,7 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xCA090 C_vt_003AB4C0::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
     CONV_STACK(b);

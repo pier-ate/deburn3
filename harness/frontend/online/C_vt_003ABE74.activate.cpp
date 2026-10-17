@@ -73,7 +73,7 @@ typedef void (CAcPinned::*PFN_AcTouch)();
 PIN_METHOD(CAcPinned, Touch, PFN_AcTouch);
 bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CAcPinned *)this)->Touch(); g_acSink[12] = 1; return true; }
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack (EBP frame, 8-aligned).
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);

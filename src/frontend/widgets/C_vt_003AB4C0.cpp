@@ -51,7 +51,7 @@ void C_vt_003AB4C0::Release()
 extern CFeHelpText g_fe_46889C;         // 0x0046889C the single help entry
 
 // FUNCTION: 0x000c9f10
-void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
+void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, bool b, float width)
 {
     g_fe_46889C.text = text;
     g_fe_46889C.list.pos = 0;
@@ -333,9 +333,9 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
     }
 }
 
-// FUNCTION: 0x000ca090 ?SetHelp@C_vt_003AB4C0@@ (NONMATCHING; entry (this=EAX, help=EBX, width=XMM0, ret 8), frame and the Alloc call match (esc76: promoted out of B3_MVP, SetHelpOne 0xC9F10 keeps MATCH with this body; the old R7d re-homing is gone). Left: the inlined AddChild: the game stores the parent and the first two colour floats block-relative, then the rest through n (after `add eax,8`), and loads 0x570868 earlier; the tail: the game returns true (mov al,1) and pushes `b` raw (a bool parameter: `bool SetHelp(.., bool b)` and `SetHelpOne(.., bool b)` need 12 harness stand-ins changed with them); tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast, FeAddChildInlineC (worse 59: EAX/ECX swap of block/list), FeAddChildInlineE = C with `block++` before the colour (59, same swap); suspect: the original helper's node/block variable structure; best score 43)
+// FUNCTION: 0x000ca090 ?SetHelp@C_vt_003AB4C0@@ (NONMATCHING; entry (this=EAX, help=EBX, width=XMM0, ret 8), frame and the Alloc call match (esc76: promoted out of B3_MVP, SetHelpOne 0xC9F10 keeps MATCH with this body; the old R7d re-homing is gone). Left: the inlined AddChild: the game stores the parent and the first two colour floats block-relative, then the rest through n (after `add eax,8`), and loads 0x570868 earlier; the tail: the game returns true (`mov al,1`: `bool SetHelp`, needs every SetHelp stand-in changed with it; esc146 made `b` bool, which fixed the raw push of b: 43 -> 24); tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast, FeAddChildInlineC (worse 59: EAX/ECX swap of block/list), FeAddChildInlineE = C with `block++` before the colour (59, same swap); suspect: the original helper's node/block variable structure; best score 24)
 // Lays out a help box: a root node placed above the help text, and the text box sprite on it.
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     m_active = true;
     m_0B = false;

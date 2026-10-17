@@ -58,7 +58,7 @@ void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[4] = arg; }
 // 0xC9F50: this=ECX.
 bool C_vt_003AB4C0::Func_C9F50() { g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
 // 0xC9F10: this on the stack, text=EAX, b=CL, width=XMM0, ret 4.
-void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
+void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, bool b, float width)
 {
     CONV_STACK_THIS();
     g_ssSink[25] = (int)text;

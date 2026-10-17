@@ -87,7 +87,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     return true;
 }
 // 0xC9F10 SetHelpOne: this on the stack, text=EAX, b=CL, width=XMM0, ret 4.
-void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
+void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, bool b, float width)
 {
     CONV_STACK_THIS();
     g_sbSink[20] = (int)text;

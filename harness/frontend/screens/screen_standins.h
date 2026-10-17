@@ -325,7 +325,7 @@ bool C_vt_003AB480::Show(int mode)
 // esc142 opt-in: `this` used first and dead, help live across the clobbers. In some drivers the body
 // below gives this=EDI, help=EAX instead (screens_002 0x722C0); this one keeps this=EAX, help=EBX (the
 // body of C_vt_003ABE9C.drv.cpp's own stand-in).
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
     CONV_STACK(b);
@@ -341,7 +341,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_ssSink[4] = x + y + (int)help;
 }
 #else
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
     CONV_STACK(b);
