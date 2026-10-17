@@ -276,14 +276,5 @@ void CEATrax::Render()
         CSpriteView::Render(0, numPools);
     }
 }
-
-#ifdef B3_MVP
-// MVP only (mvploop16): hud/hudwidget.h's CHudView::Render is CSpriteView::Render 0x1C67D0 under a second
-// name (no VA on its declaration, so it trapped). Forwarded here because the two headers' CFonts clash; the
-// class is redeclared with just the method (same decorated name). MERGE ITEM: one class.
-struct CHudView { void Render(int firstPool, int count); };
-void CHudView::Render(int firstPool, int count)
-{
-    ((CSpriteView *)this)->Render(firstPool, count);
-}
-#endif
+// (esc230) hud/hudwidget.h's CHudView::Render is a __forceinline view of CSpriteView::Render now; the MVP
+// forwarder that was here is gone.

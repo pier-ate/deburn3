@@ -28,7 +28,7 @@ bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    m_sprites[LABEL]->SetText(&pos, &g_hud.white, &g_hud.white, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &g_hud.white, &g_hud.white, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
                               g_textBank->strings[TEXT_TIMER_LABEL]);
 
     CHudSprite *label = m_sprites[LABEL];

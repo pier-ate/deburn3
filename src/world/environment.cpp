@@ -29,8 +29,9 @@
 // sun flare. esc226: renamed to SetupFlareA's roles. The callers pass their `colour` local (the entry's m_color)
 // as `dir`, which SetupFlareA transforms by the view matrix, and their `pos` local (m_sunDir, w = m_30) as
 // `colour`, which it scales by 128: one of the two field names (CEnvEntry::m_color / CEnvironment::m_sunDir) is
-// probably wrong.
-void SpawnFlare(const CVec4 *dir, const CVec4 *colour, float height, int size);
+// probably wrong. esc230: the callers call SetupFlareA itself (the B3_MVP-only SpawnFlare forwarder was a trap in
+// the final link); SetupFlareA(p = EDI = `colour`, a = EAX = `pos`, height, size = CEnvironment::m_90, a float).
+void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size);  // 0x00032DC0 (render/flare.h)
 
 // FUNCTION: 0x00188880
 void CEnvironment::FixupPointers()
@@ -68,7 +69,7 @@ void CEnvironment::SpawnSunFlare()
         pos.z = m_sunDir[2];
         pos.w = m_entries[m_130].m_30;
         CVec4 colour = m_entries[m_130].m_color;
-        SpawnFlare(&colour, &pos, 12.0f, m_90);
+        SetupFlareA(&colour, &pos, 12.0f, m_90);
     }
 }
 
@@ -551,7 +552,7 @@ void CEnvironment::DrawEffect()
         c[1] = 1.0f;
         c[2] = 1.0f;
         c[3] = t * 2.0f;
-        SetVSConstant1(0x60, c);
+        D3DDevice_SetVertexShaderConstant1(0x60, c);
         BeginEffectPass();
         DrawEffectStrip(0);
         DrawEffectStrip(1);
@@ -569,7 +570,7 @@ void CEnvironment::SpawnFlareA()
         pos.z = m_sunDir[2];
         pos.w = m_entries[m_130].m_30;
         CVec4 colour = m_entries[m_130].m_color;
-        SpawnFlare(&colour, &pos, 12.0f, m_90);
+        SetupFlareA(&colour, &pos, 12.0f, m_90);
         FlushFlareA();
     }
 }
@@ -585,7 +586,7 @@ void CEnvironment::SpawnFlareB()
         pos.w = m_entries[m_130].m_30;
         CVec4 colour = m_entries[m_130].m_color;
         colour.y = g_flareGreenLift + colour.y;
-        SpawnFlare(&colour, &pos, 12.0f, m_90);
+        SetupFlareA(&colour, &pos, 12.0f, m_90);
         FlushFlareB();
     }
 }
@@ -614,7 +615,7 @@ void CEnvironment::DrawEffectsAndFlare()
             c.y = 1.0f;
             c.z = 1.0f;
             c.w = EnvField<float>(this, 0x134) * 2.0f;
-            SetVSConstant1(0x60, &c);
+            D3DDevice_SetVertexShaderConstant1(0x60, &c);
             DrawEffectStripPass(6);
         }
         if (m_13C) {
@@ -624,7 +625,7 @@ void CEnvironment::DrawEffectsAndFlare()
             pos.z = m_sunDir[2];
             pos.w = m_entries[m_130].m_30;
             CVec4 colour = m_entries[m_130].m_color;
-            SpawnFlare(&colour, &pos, 12.0f, m_90);
+            SetupFlareA(&colour, &pos, 12.0f, m_90);
             FlushFlareB();
         }
         DrawEffectStripPass(5);

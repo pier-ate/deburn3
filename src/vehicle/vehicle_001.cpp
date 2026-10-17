@@ -832,7 +832,7 @@ void CPlayerCar::Func_105AA0()
     dir *= speed;
     ((CVehicle *)this)->SetVelocityRatios(dir);
     a->m_149C = (a->m_1490 + a->m_148C) * 0.5f;
-    a->m_gear = g->m_gearbox.SelectGear(a->m_149C, 0.0f, m_BC, g->m_9F0);
+    a->m_gear = g->m_gearbox.Select(a->m_149C, 0.0f, m_BC, g->m_9F0);
     a->m_14D0 = -1.0f;
     a->m_14D4 = 1.0f;
     a->m_14A0 = -1.0f;

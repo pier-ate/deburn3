@@ -85,8 +85,8 @@ float HudFontTextWidth(const CFont *font, const unsigned short *text)
 }
 
 // 0x1D9280 (cdecl, one stack argument)
-void FeReleaseHandle(void *handle) { g_dsPtr = handle; g_dsOp(); }
-PIN_FUNC(FeReleaseHandle);
+void RwObjectRelease(int handle) { g_dsPtr = (void *)handle; g_dsOp(); }     // esc230: was FeReleaseHandle
+PIN_FUNC(RwObjectRelease);
 
 // 0x1D9420 (cdecl)
 void RwCameraSetup(int gm, int a, int b) { g_dsSink = gm + a + b; g_dsOp(); }

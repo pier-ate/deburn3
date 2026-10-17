@@ -99,8 +99,8 @@ void CEntityMgr::BeginFrame()
 void HudBeginBatch() { g_op(); }
 void HudEndBatch() { g_op(); g_sink++; }
 void Flush2D() { g_op(); g_2dBatchCount = 0; }
-// 0x1C82E0: mode=ESI.
-void HudFlush(int mode)
+// 0x1C82E0 Set2DMode: mode=ESI (esc230: HudFlush is a __forceinline view of it, hud/hudwidget.h).
+void Set2DMode(int mode)
 {
     g_op();
     g_sink = mode;

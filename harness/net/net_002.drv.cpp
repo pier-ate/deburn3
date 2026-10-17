@@ -44,7 +44,7 @@ void CLink::V04() {}
 void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
 void Flush2D() { g_clob(); g_2dBatchCount = 0; }
-void Finish2D() { g_clob(); }
+void HudEndBatch() { g_clob(); }     // esc230: was Finish2D
 // 0x41480: record in EBX (used twice after the opaque call, so it arrives in a callee-saved register)
 static int g_passArr[8];
 static int g_passN;
@@ -60,8 +60,8 @@ void FeViewPassA(CFeViewRecord *rec)
 // 0x41EC0: record in ESI
 // esc160: 0x41480 and 0x41EC0 are NEED in the game (0x42AD0 pads for them), so FeEndView is NEED too.
 void FeViewPassB(CFeViewRecord *rec) { ALIGN_NEED(); g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += rec->m_2C; }
-void FeReleaseHandle(void *handle) { g_sink2 = (int)handle; g_clob(); }
-PIN_FUNC(FeReleaseHandle);
+void RwObjectRelease(int handle) { g_sink2 = handle; g_clob(); }     // esc230: was FeReleaseHandle
+PIN_FUNC(RwObjectRelease);
 void Present2D() { g_clob(); g_sink2 = 1; }
 // 0x3D9E0: this=ESI, pass=EDI (both direct), same shape as harness/app/worldtime.standins.cpp
 void CGraphicsManager::RenderWater(int pass)

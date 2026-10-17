@@ -87,7 +87,7 @@ void ShowDiscError(int drive, int arg)
         if (g_2dBatchCount > 0)
             Flush2D();
         HudEndBatch();
-        FeReleaseHandle(*(void **)((char *)g_currentView + 0x58));
+        RwObjectRelease(*(int *)((char *)g_currentView + 0x58));
         g_currentView = 0;
         g_currentView2 = 0;
         g_feClearedFlag = false;

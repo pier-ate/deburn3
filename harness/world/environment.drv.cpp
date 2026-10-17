@@ -52,11 +52,8 @@ static inline int   GmInt(int off)   { return *(int *)((char *)&g_graphicsManage
 static inline float GmFloat(int off) { return *(float *)((char *)&g_graphicsManager + off); }
 // The game calls TransformDirection out of line (0x31330: cdecl, matrix and vector pushed, slot in EAX).
 __declspec(noinline) CVec4 FlareXformDir(const CMatrix &m, const CVec4 &p) { return TransformDirection(m, p); }
-void SpawnFlare(const CVec4 *dir, const CVec4 *colour, float height, int sizeBits)
+void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size)   // esc230: was SpawnFlare
 {
-    float size = *(float *)&sizeBits;
-    const CVec4 *a = colour;
-    const CVec4 *p = dir;
     CVec4 r;
     r = FlareXformDir(*(const CMatrix *)((char *)&g_graphicsManager + 0x620), *p);
     if (r.z <= 0.01f) {
@@ -125,7 +122,7 @@ int CIdList::GetRegion(CgsID id)
 // 0x34F840 D3DDevice_SetVertexShaderConstant1 (register in ECX, data in EDX; LTCG).
 static void __fastcall ConstSink(int a, const void *b) { g_sink = a + (int)b; }
 PIN_FUNC(ConstSink);
-void SetVSConstant1(int reg, const void *data)
+extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(int reg, const void *data)   // esc230: was SetVSConstant1
 {
     ConstSink(reg, data);
     g_fp();

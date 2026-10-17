@@ -24,7 +24,7 @@ void FeEndView(int unused, const CFeBounds *bounds)
     CFeViewRecord *rec = g_feViewRecord;
     if (g_2dBatchCount > 0)
         Flush2D();
-    Finish2D();
+    HudEndBatch();
     rec->header[0] = g_feViewHeader[0];
     rec->header[1] = g_feViewHeader[1];
     rec->bounds.v[0] = bounds->v[0];
@@ -41,7 +41,7 @@ void FeEndView(int unused, const CFeBounds *bounds)
         FeViewPassA(rec);
         FeViewPassB(rec);
     }
-    FeReleaseHandle(g_feView->handle);
+    RwObjectRelease((int)g_feView->handle);
     g_feView = 0;
     g_feViewRecord = 0;
     g_graphicsManager.RenderWater(0);

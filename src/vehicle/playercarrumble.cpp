@@ -1654,7 +1654,7 @@ void CVehicle::Func_1204C0(float t)
     for (int i = 0; i < m_numWheels; i++)
         m_wheels[i].m_0C = speed / m_wheels[i].m_00;
     c->m_149C = (c->m_1490 + c->m_148C) * 0.5f;
-    c->m_gear = ((CGearbox *)((char *)this + 0x1448))->SelectGear(c->m_149C, 0.0f, m_speed, c->m_9F0);
+    c->m_gear = ((CGearbox *)((char *)this + 0x1448))->Select(c->m_149C, 0.0f, m_speed, c->m_9F0);
     c->m_14D0 = -1.0f;
     c->m_14D4 = 1.0f;
     c->m_14A0 = -1.0f;

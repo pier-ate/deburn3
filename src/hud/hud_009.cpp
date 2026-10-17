@@ -309,7 +309,7 @@ void CHud::Render()
 {
     if (*((char *)&g_graphicsManager + 0x63)) {
         for (int i = 0; i < layoutMode; i++)
-            players[i].view.Render(0, players[i].viewNumPools);
+            ((CSpriteView *)&players[i].view)->Render(0, players[i].viewNumPools);
     }
 }
 

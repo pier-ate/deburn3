@@ -22,11 +22,9 @@ extern float         g_shadowMatrix[16];// 0x004D66F0 (multiplied into the shado
 extern float         g_shadowConst[4];  // 0x004D6730 (vertex shader constant 0x70)
 
 struct RwMatrixTag;
-// RenderWare (cdecl, outside LTCG): out = a * b (0x1CF153) and the shader-constant draw (0x1D7D50).
-extern "C" void __stdcall RwMatrixMul(void *out, const void *a, const void *b);
+// out = a * b is XGMatrixMultiply 0x1CF153 (xgmath.h, stdcall; esc230: it was declared here as RwMatrixMul, a
+// name with no body, so the final link called a trap). The shader-constant draw is RenderWare (0x1D7D50, cdecl).
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);
-
-void SetVSConstant4(int reg, const void *data);
 
 // 0x0054F064: eight 20-byte vertices of the blob-shadow quad strip (only +0/+4 are written here).
 struct SShadowVert { float u, v, pad[3]; };
@@ -189,7 +187,7 @@ void DrawShadowMatrix6(const float *matrix, int a, int b)
     m[7] = 0.0f;
     m[11] = 0.0f;
     m[15] = 1.0f;
-    RwMatrixMul(m, m, g_shadowMatrix);
+    XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_shadowMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);      // xgraphicsltcg.lib, inlined by LTCG
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     RwXbDrawWithState(6, b, a, 0x20);
@@ -204,7 +202,7 @@ void DrawShadowMatrix2(const float *matrix, int a, int b)
     m[7] = 0.0f;
     m[11] = 0.0f;
     m[15] = 1.0f;
-    RwMatrixMul(m, m, g_shadowMatrix);
+    XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_shadowMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);      // xgraphicsltcg.lib, inlined by LTCG
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     RwXbDrawWithState(2, b, a, 0x20);

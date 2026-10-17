@@ -36,7 +36,9 @@ extern int g_debugVertCountB;           // 0x004A1DA8 (placeholder name)
 extern CRandom g_random478A38;          // 0x00478A38
 extern char g_debugVerts[];             // 0x005A7770 0x20-byte vertices
 void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);          // 0x001AFF70 (ret 0x10)
-void SetVSConstant4(int reg, const void *data);                         // 0x0034F8F0 (reg=ECX, data=EDX)
+// 0x0034F8F0 d3d8ltcg (reg=ECX, data=EDX; d3d8.h). esc230: was declared as SetVSConstant4, a name with no body
+// outside B3_MVP (a trap in the final link).
+extern "C" void __fastcall D3DDevice_SetVertexShaderConstant4(int reg, const void *data);
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50
 struct SDebugTri;
 bool StreamDebugCallbackTris(SDebugTri *tri);   // 0x00116A10 (WalkMesh callback, cdecl)
@@ -210,7 +212,7 @@ static __forceinline void DrawQueuedDebugVerts()
     if (g_debugVertCount > 0) {
         BeginDebugDraw();
         BindShadowTexture(0);
-        SetVSConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
         RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
         ResetAlphaBlend();
         g_debugVertCount = 0;
@@ -323,7 +325,7 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     if (n > 0x3D) {
         BeginDebugDraw();
         BindShadowTexture(0);
-        SetVSConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
         RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
         ResetAlphaBlend();
         g_debugVertCount = 0;
@@ -460,7 +462,7 @@ queue:
         if (g_debugVertCount > 0x3D) {
             BeginDebugDraw();
             BindShadowTexture(0);
-            SetVSConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+            D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
             RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
             ResetAlphaBlend();
             g_debugVertCount = 0;

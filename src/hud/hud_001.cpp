@@ -29,7 +29,7 @@ void CCrashBreakerWidget::SetButton()
         CVec2 size(45.0f, 45.0f);
         CVec2 pivot(0.0f, 0.6f);
         CVec2 pos(m_label->size.x + m_label->pos.x + 5.0f, -10.0f);
-        m_counter->SetImage(&pos, &pivot, &size, (const CVec4 *)s_white, m_buttonTex, &uv0, &uv1, 0);
+        ((CFeSprite *)m_counter)->SetImage(&pos, &pivot, &size, (const CVec4 *)s_white, m_buttonTex, &uv0, &uv1, 0);
     }
     m_size = m_counter->size;
     CVec2 half = m_size * 0.5f;
@@ -74,7 +74,7 @@ void CCrashBreakerWidget::SetCount()
     colour2 = g_hud.colourHi;
     CVec2 pivot(0.0f, 0.6f);
     CVec2 pos(x, -10.0f);
-    m_counter->SetText(&pos, &colour, &colour2, 45.0f, 1.25f, 0x21, FLT_MAX, &pivot, m_text);
+    ((CFeSprite *)m_counter)->SetText(&pos, &colour, &colour2, 45.0f, 1.25f, 0x21, FLT_MAX, &pivot, m_text);
     CHudSprite *counter = m_counter;
     m_size = counter->size;
     CVec2 half = m_size * 0.5f;

@@ -29,7 +29,7 @@ void CVehicle::SetVelocityRatios(const CVec4 &v)
     g_p168fp();
 }
 // 0x121B50: this=ECX, x=XMM2, y on the stack, ret 4, returns EAX.
-int CGearbox::SelectGear(float a, float b, float x, volatile float y)
+int CGearbox::Select(float a, float b, float x, volatile float y)     // esc230: was SelectGear
 {
     g_p168 <<= (int)this;
     g_p168a = x;

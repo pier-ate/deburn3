@@ -16,7 +16,8 @@ float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };            // 0x003F7304
 // CValueRegistry::RegisterFloat (0x1AEE20) inlined: the game inlines it here (its out-of-line copy
 // is called from the bigger registration functions). TODO(merge): RegisterFloat is probably a
 // header inline in core/valuedb.h.
-static inline void RegisterFloats(float *var, const char *name, const char *group, const char *cfg,
+// esc230: __forceinline: the harness expands `inline` here, the whole-program link kept it out of line.
+static __forceinline void RegisterFloats(float *var, const char *name, const char *group, const char *cfg,
                                   float min, float max, unsigned char count)
 {
     CValueRegistry *r = &g_valueDB->m_registry;

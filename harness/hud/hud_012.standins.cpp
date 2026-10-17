@@ -145,11 +145,12 @@ void HudDrawText(CHudSprite *spr, void *ctx);
 void HudDrawTextClipped(CHudSprite *spr, void *ctx);
 void HudDrawNothing(CHudSprite *spr, void *ctx);
 
-void CHudSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                         const wchar_t *text)
+// esc230: CHudSprite::SetText is a __forceinline view of CFeSprite::SetText 0xF68E0 (hud/hudwidget.h).
+void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
+                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+                        const wchar_t *text)
 {
-    CHudSprite *spr = this;
+    CHudSprite *spr = (CHudSprite *)this;
     CVec4 white;
     white.x = white.y = white.z = white.w = 1.0f;
     float w = HudMeasureText(text, flags);

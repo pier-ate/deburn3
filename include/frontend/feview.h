@@ -34,13 +34,15 @@ extern CFeViewRecord *g_feViewRecord;           // 0x004D6524
 extern bool           g_feViewPasses;           // 0x004D61D2 run the extra 3D passes
 extern unsigned int   g_feViewHeader[2];        // 0x00409710
 
-// 0x1C6F30: closes the 2D batch (no arguments).
-void Finish2D();
+// 0x1C6F30 HudEndBatch (render2d_006, app/racetask.h): closes the 2D batch. esc230: it was declared here as
+// Finish2D, a name with no body (a trap in the final link).
+void HudEndBatch();
 // 0x41480 (record in EBX) and 0x41EC0 (record in ESI): the view's 3D passes.
 void FeViewPassA(CFeViewRecord *rec);
 void FeViewPassB(CFeViewRecord *rec);
-// 0x1D9280: releases a RenderWare object (cdecl, object on the stack).
-void FeReleaseHandle(void *handle);
+// 0x1D9280 RwObjectRelease (RenderWare, cdecl, object on the stack; game/gameobj.cpp declares it too). esc230: it
+// was declared here as FeReleaseHandle, a name with no body (a trap in the final link).
+void RwObjectRelease(int obj);
 // 0x1C6B30: presents the 2D layer (tail-called).
 void Present2D();
 

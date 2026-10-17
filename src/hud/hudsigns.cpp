@@ -210,42 +210,6 @@ const float *Mvp_SignStyle0()
 {
     return &s_signStyle[0].colour.x;
 }
-
-#include "cg1/fenode.h"
-// MVP only: CSpriteLayer::CreateNode is the 2D library's CFeNode::AddChildAt 0x1C15A0 (render2d_005)
-// under a second name. Forwarding keeps each name's own LTCG convention (an alias would not:
-// mvp_loop13 rule). MERGE ITEM: CSpriteLayer is CFeNode; use AddChildAt directly.
-CHudSprite *CSpriteLayer::CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour)
-{
-    return (CHudSprite *)((CFeNode *)this)->AddChildAt(&pos, &scale, &colour);
-}
-
-// MVP only (mvploop16): the HUD's names for 2D-library functions (no VA on their declarations, so they
-// trapped). CHudSprite::SetImage is CFeSprite::SetImage 0x1C19A0 (render2d_005), HudFlush is Set2DMode
-// 0x1C82E0 (render2d_006). CHudView::Render (CSpriteView::Render 0x1C67D0) is forwarded in
-// src/render/eatrax.cpp's MVP block (eatrax.h's CFont clashes with this header's).
-// MERGE ITEM: one declaration per function.
-#include "frontend/C_vt_003AB5D8.h"
-void Set2DMode(int mode);                                          // 0x001C82E0 (cg1/twod.h)
-void CHudSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
-                          struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
-{
-    ((CFeSprite *)this)->SetImage(pos, pivot, size, colour, texture, uv0, uv1, flags);
-}
-
-void HudFlush(int mode)
-{
-    Set2DMode(mode);
-}
-
-// MVP only: CHudSprite::SetText is CFeSprite::SetText 0xF68E0 (frontend/render/render_004.cpp).
-// Without this forwarder it trapped, so HUD text sprites never got a draw callback and Draw2DPool
-// called a null pointer (mvploop23 r2). MERGE ITEM: one declaration per function.
-void CHudSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                         const wchar_t *text)
-{
-    ((CFeSprite *)this)->SetText(pos, colour, colour2, height, scale, flags, maxWidth, pivot,
-                                 (const unsigned short *)text);
-}
+// (esc230) The MVP forwarders that were here (CSpriteLayer::CreateNode, CHudSprite::SetImage/SetText,
+// HudFlush) are __forceinline views in hud/hudwidget.h now: the final link called traps for them.
 #endif

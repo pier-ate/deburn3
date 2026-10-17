@@ -195,10 +195,9 @@ struct CGearbox
         z[2] = 0;
         z[3] = 0;
     }
-    // 0x00121B50 (this=ECX, one stack argument, ret 4; XMM2 = a float).
-    void Select(float a, float b, float x, float y);
-    // Same function as Select (0x00121B50): it returns the gear index it stopped at (EAX). x = XMM2, y on the stack.
-    int SelectGear(float a, float b, float x, MATCH_VOLATILE float y);
+    // 0x00121B50 (this=ECX, one stack argument, ret 4; x = XMM2, y on the stack): picks the gear ratio into
+    // m_result and returns the gear index it stopped at (EAX). esc230: one name (SelectGear was a B3_MVP-only twin).
+    int Select(float a, float b, float x, float y);
 };
 
 #endif

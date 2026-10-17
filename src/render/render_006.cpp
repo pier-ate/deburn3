@@ -184,7 +184,7 @@ static __forceinline CVec4 FlareRight(const CVec4 &p)
 // Sets up the sun flare for FlushFlareA: projects the sun direction `p` into the view, fills the
 // screen-size globals and builds the four corner positions (right/up from p, far-plane offsets).
 // a = EAX, p = EDI, the two floats are on the stack (ret 0 / caller-pop).
-void SetupFlareA(const CVec4 *a, const CVec4 *p, float height, float size)
+void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size)
 {
     CVec4 r;
     r = TransformDirection(*(const CMatrix *)((char *)&g_graphicsManager + 0x620), *p);
@@ -520,16 +520,9 @@ void FlushFlareA()
 // Round 45 drafts (sun flare occlusion, effects pass, blob shadows). Gated behind B3_MVP_FLARE until
 // mvp_loop48 fixed the shadow (DrawShadow 0x19A7C0 scale/alpha/segment), the test quad's UV set and
 // FlushFlareC's colour conversion, and ran them 150+ s of race without a fault.
-#if defined(B3_MVP)
-// ---- MVP drafts (mvp_loop45): SpawnFlare (FlushFlareA 0x33130 is above, outside B3_MVP) ----
-
-// SpawnFlare (environment.cpp's name for 0x32DC0) is SetupFlareA. environment.cpp passes (dir, colour, height,
-// size) (esc226); the game hands colour to SetupFlareA's EAX parameter and dir to its EDI parameter.
-void SpawnFlare(const CVec4 *dir, const CVec4 *colour, float height, int size)
-{
-    SetupFlareA(colour, dir, height, *(float *)&size);
-}
-#endif  // B3_MVP (p565: the includes, the history type and 0x38200 below are harness-visible)
+// (esc230) The B3_MVP SpawnFlare forwarder that was here is gone: environment.cpp calls SetupFlareA 0x32DC0
+// itself (SpawnFlare was a trap in the final link). The includes, the history type and 0x38200 below are
+// harness-visible (p565).
 
 // ---- 0x17F7E0: the effects' draw pass after CCoronaFx::Render (MVP draft, mvp_loop45) ----
 #include "physics/corona.h"

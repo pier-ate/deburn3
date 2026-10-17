@@ -128,30 +128,35 @@ void CHudWidget::SetPoolLayers() { g_bwSink = m_poolId; g_fl_fp(); }
 // 0x1C15A0 as the HUD's CSpriteLayer::CreateNode: this=EDX, pos=EDI, scale=ESI, colour on the stack (ret 4).
 struct CPoolNode { CPoolNode *next; CPoolNode *prev; CHudSprite spr; };
 struct CPoolHeader { char pad[0x10]; CPoolNode *freeList; };
-CHudSprite *CSpriteLayer::CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour)
+// esc230: CSpriteLayer::CreateNode is a __forceinline view of CFeNode::AddChildAt (hud/hudwidget.h).
+CFeNode *CFeNode::AddChildAt(const CVec2 *posP, const CVec2 *scaleP, const CVec4 *colourP)
 {
-    CPoolHeader *p = pool;
+    const CVec2 &pos = *posP;
+    const CVec2 &scale = *scaleP;
+    const CVec4 &colour = *colourP;
+    CSpriteLayer *self = (CSpriteLayer *)this;
+    CPoolHeader *p = self->pool;
     CPoolNode *n = p->freeList;
     if (n) {
         p->freeList = n->next;
         if (n->next)
             n->next->prev = 0;
-        CPoolNode *u = used;
+        CPoolNode *u = self->used;
         if (u) {
             n->next = u;
             u->prev = n;
         } else {
             n->next = u;
         }
-        used = n;
+        self->used = n;
     }
     CHudSprite *s = (CHudSprite *)((char *)n + 8);
-    *(CSpriteLayer **)((char *)s + 0x48) = this;
+    *(CSpriteLayer **)((char *)s + 0x48) = self;
     s->pos = pos;
     s->size = scale;
     s->colour = colour;
     ALIGN_NEED();
-    return s;
+    return (CFeNode *)s;
 }
 CTextBank *g_textBank;
 CRaceState g_raceState;

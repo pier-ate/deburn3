@@ -20,7 +20,7 @@ public:
     char       m_pad00[0x70];
     float      m_sunDir[3];             // +0x70
     char       m_pad7C[0x90 - 0x7C];
-    int        m_90;                    // +0x90
+    float      m_90;                    // +0x90 the sun flare's size (SetupFlareA's last argument; esc230: float)
     char       m_pad94[0x98 - 0x94];
     int        m_98;                    // +0x98 (file offsets turned into pointers by FixupPointers)
     int        m_9C;                    // +0x9C

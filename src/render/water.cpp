@@ -31,7 +31,8 @@ extern bool g_feViewPasses;                                      // 0x004D61D2
 void FeViewPassA(CFeViewRecord *rec);                            // 0x41480 (record in EBX)
 void FeViewPassB(CFeViewRecord *rec);                            // 0x41EC0 (record in ESI)
 
-void SetVSConstant4(int reg, const void *data);         // 0x34F8F0 (reg in ECX, data in EDX; LTCG)
+// (esc230) SetVSConstant4 was a src name with no body outside B3_MVP for d3d8ltcg's
+// D3DDevice_SetVertexShaderConstant4 0x34F8F0 (reg in ECX, data in EDX): call that by its own name.
 
 // The camera block copied between the live and saved copies (0x174 bytes): four 4x4 matrices,
 // a 24-byte record, five vectors and a trailing dword. Placeholder layout, member-wise copies.
@@ -148,7 +149,7 @@ void __stdcall SetViewTransforms(SWaterView *view)
     CopyViewBlock(view->saved, m);
     D3DDevice_SetTransform(D3DTS_VIEW, m);
     D3DDevice_SetTransform(D3DTS_PROJECTION, &m[1]);
-    SetVSConstant4(0x70, view->vsConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, view->vsConst);
     view->dirty = 0x900;
 }
 
@@ -166,7 +167,7 @@ void CGraphicsManager::ReflectView(float height)
     XGMatrixMultiply((XGMATRIX *)m, &reflect, (XGMATRIX *)m);
     XGMatrixMultiply((XGMATRIX *)((char *)view + 0x580), (XGMATRIX *)m, (XGMATRIX *)view->proj);
     XGMatrixTranspose((XGMATRIX *)view->vsConst, (XGMATRIX *)((char *)view + 0x580));       // xgraphicsltcg.lib, inlined by LTCG
-    SetVSConstant4(0x70, view->vsConst);
+    D3DDevice_SetVertexShaderConstant4(0x70, view->vsConst);
     view->dirty = 0x901;
 }
 

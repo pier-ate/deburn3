@@ -144,11 +144,12 @@ void HudDrawText(CHudSprite *spr, void *ctx);
 void HudDrawTextClipped(CHudSprite *spr, void *ctx);
 void HudDrawNothing(CHudSprite *spr, void *ctx);
 
-void CHudSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                         const wchar_t *text)
+// esc230: CHudSprite::SetText is a __forceinline view of CFeSprite::SetText 0xF68E0 (hud/hudwidget.h).
+void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
+                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+                        const wchar_t *text)
 {
-    CHudSprite *spr = this;
+    CHudSprite *spr = (CHudSprite *)this;
     CVec4 white;
     white.x = white.y = white.z = white.w = 1.0f;
     float w = HudMeasureText(text, flags);
@@ -251,30 +252,35 @@ CVec2 CHudPlayer::AnchorPos(int anchor)
 }
 #endif
 
-CHudSprite *CSpriteLayer::CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour)
+// esc230: CSpriteLayer::CreateNode is a __forceinline view of CFeNode::AddChildAt 0x1C15A0 (hud/hudwidget.h).
+CFeNode *CFeNode::AddChildAt(const CVec2 *posP, const CVec2 *scaleP, const CVec4 *colourP)
 {
+    const CVec2 &pos = *posP;
+    const CVec2 &scale = *scaleP;
+    const CVec4 &colour = *colourP;
+    CSpriteLayer *self = (CSpriteLayer *)this;
     // Shaped like the game's 0x1C15A0 (this=EDX): the node's sprite is at +8.
-    CPoolHeader *p = pool;
+    CPoolHeader *p = self->pool;
     CPoolNode *n = p->freeList;
     if (n) {
         p->freeList = n->next;
         if (n->next)
             n->next->prev = 0;
-        CPoolNode *u = used;
+        CPoolNode *u = self->used;
         if (u) {
             n->next = u;
             u->prev = n;
         } else {
             n->next = u;
         }
-        used = n;
+        self->used = n;
     }
     CHudSprite *s = (CHudSprite *)((char *)n + 8);
-    *(CSpriteLayer **)((char *)s + 0x48) = this;
+    *(CSpriteLayer **)((char *)s + 0x48) = self;
     s->pos = pos;
     s->size = scale;
     s->colour = colour;
-    return s;
+    return (CFeNode *)s;
 }
 
 #ifndef HUD_REAL_WIDGET_BASE    // hudsigns.cpp holds the real base-class methods
@@ -371,9 +377,10 @@ wchar_t *IntToWStr(wchar_t *out, unsigned value, int minDigits, wchar_t separato
 //      the UVs, which give the game's registers (pivot=EDI; the earlier stand-in got ESI).
 void HudDrawImage(CHudSprite *spr, void *ctx) { spr->v = 3.0f; }
 
-void CHudSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
-                          const CVec4 *colour, CTexture *texture, const CVec2 *uv0,
-                          const CVec2 *uv1, int flags)
+// esc230: CHudSprite::SetImage is a __forceinline view of CFeSprite::SetImage (hud/hudwidget.h).
+void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
+                         const CVec4 *colour, CTexture *texture, const CVec2 *uv0,
+                         const CVec2 *uv1, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);
@@ -381,6 +388,7 @@ void CHudSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *siz
     CONV_STACK(texture);
     CONV_STACK(uv0);
     CONV_STACK(flags);
+    CHudSprite *self = (CHudSprite *)this;
     int *raw = (int *)this;
     raw[0xC] = (int)texture;
     raw[0xD] = flags;
@@ -389,10 +397,10 @@ void CHudSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *siz
     raw[0xA] = ((const int *)uv1)[0];
     raw[0xB] = ((const int *)uv1)[1];
     CVec2 off = *size * *pivot;
-    this->pos = *pos - off;
-    this->size = *size;
-    this->colour = *colour;
-    draw = HudDrawImage;
+    self->pos = *pos - off;
+    self->size = *size;
+    self->colour = *colour;
+    self->draw = HudDrawImage;
 }
 
 // ---- 0x2DDF0 CTexDict::Find (this=ESI, name on the stack, ret 4)
@@ -501,7 +509,7 @@ void Flush2D()
 }
 // The polygon 0x1C7710 (was HudDrawPoly here) is Draw2DTexturedStrip; esc100 moved its stand-in to the one
 // caller's harness (harness/hud/hud_003.standins.cpp), in the game's declaration order.
-void HudFlush(int mode)
+void Set2DMode(int mode)       // esc230: HudFlush is a __forceinline view of Set2DMode 0x1C82E0
 {
     if (mode == g_polyMode)
         return;

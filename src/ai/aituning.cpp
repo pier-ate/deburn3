@@ -13,7 +13,8 @@ const char *g_aiTuningCfg = "../Export/ValueDB/AI/defaults.cfg";    // 0x003F72B
 
 // An int variable: registered by hand (0x1AEDB0 plus the entry set-up), inlined at each use.
 // TODO(merge): the same helper is in src/input/rumbletuning.cpp; it belongs in core/valuedb.h.
-static inline void RegisterInt(int *var, const char *name, const char *group, const char *cfg)
+// esc230: __forceinline: the harness expands `inline` here, the whole-program link kept it out of line.
+static __forceinline void RegisterInt(int *var, const char *name, const char *group, const char *cfg)
 {
     CValueRegistry *r = &g_valueDB->m_registry;
     CValueEntry *e = r->Register(name, group, cfg, 0);

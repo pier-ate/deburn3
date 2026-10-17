@@ -259,7 +259,7 @@ bool CVehicle::Func_11F890(int a, int b)
 
 // 0x121B50 CGearbox::Select (traffic_001.cpp; NONMATCHING there): this=ECX, x=XMM2, y on the stack, ret 4, returns EAX.
 static volatile float g_selA, g_selB;
-int CGearbox::SelectGear(float a, float b, float x, volatile float y)
+int CGearbox::Select(float a, float b, float x, volatile float y)   // esc230: was SelectGear
 {
     g_selA = x;
     XmmBusy2();

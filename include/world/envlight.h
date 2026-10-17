@@ -47,11 +47,12 @@ void EnvTintUS(const CVec4 *pos, CEnvEntry *entry);
 // 0x00189940 (racer=EAX, env=EDX): picks the tint by the track's region.
 void UpdateRacerTint(CEnvironment *env, int racer);
 
-// 0x00032DC0 SpawnFlare (render_006) and its two flush variants (no arguments).
+// 0x00032DC0 SetupFlareA (render/flare.h) and its two flush variants (no arguments).
 void FlushFlareA();                                             // 0x00033130
 void FlushFlareB();                                             // 0x00033F20
-// 0x00034F840 D3DDevice_SetVertexShaderConstant1 (LTCG: register in ECX, data in EDX).
-void SetVSConstant1(int reg, const void *data);
+// 0x0034F840 d3d8ltcg (d3d8.h; LTCG: register in ECX, data in EDX). esc230: was declared as SetVSConstant1, a name
+// with no body outside B3_MVP (a trap in the final link).
+extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(int reg, const void *data);
 void BeginEffectPass();                                         // 0x000323D0 (render_004)
 void EndEffectPass();                                           // 0x000324A0 (render_004)
 // 0x00032580 (mode in EBX): draws the effect quad strip.

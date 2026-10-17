@@ -45,11 +45,11 @@ void CViewTouch::Touch(CHudView *v) { n += (int)v; g_clobber(); }
 typedef void (CViewTouch::*PFN_Touch)(CHudView *);
 PIN_METHOD(CViewTouch, Touch, PFN_Touch);
 
-void CHudView::Render(int firstPool, int count)
+void CSpriteView::Render(int firstPool, int count)  // esc230: CHudView::Render is a view of this
 {
     CONV_STACK(count);
     g_sink[2] = firstPool;
-    ((CViewTouch *)this)->Touch(this);
+    ((CViewTouch *)this)->Touch((CHudView *)this);
     g_sink[3] = count;
     ALIGNED_FRAME();
 }

@@ -82,7 +82,7 @@ void CSpeedWidget::Update(float dt)
         FormatInt(m_text, (int)speed);
         CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, g_k3A55F8);
         CVec2 pivot(1.0f, g_hudFont->baseline);
-        m_sprites[NUMBER]->SetText(&m_numberPos, &g_hud.colourLo, &colour, 48.0f, 1.5f, 0x71,
+        ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &g_hud.colourLo, &colour, 48.0f, 1.5f, 0x71,
                                    FLT_MAX, &pivot, m_text);
         m_shownSpeed = m_car->speed;
     }

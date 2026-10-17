@@ -20,6 +20,8 @@
 #include "cg1/spriteview.h"             // CSpriteView (CHudView::Reset)
 #include "cg1/wstring.h"
 #include "frontend/feheap.h"            // CFeTexDict (CHudView::AllocSprite / FreeSprite)
+#include "frontend/fespritecore.h"      // CFeSprite (CHudSprite::SetImage / SetText are its members)
+#include "cg1/fenode.h"                 // CFeNode (CSpriteLayer::CreateNode is AddChildAt)
 #include "core/textbank.h"
 #include "hud/racestate.h"
 #include "game/raceobj.h"
@@ -59,17 +61,27 @@ struct CHudSprite
     // from the caller's set-up order (0x4EDC0); it gives the game's ESI/EDX homes.
     void SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVec2 *scale, void *ctx);
 
-    // Show part of a texture in this sprite (0x001C19A0). Member function (ret 0x18); size in ECX,
-    // pivot in EDI and uv1 in EDX. Declared in this order (pivot second) so that LTCG homes pivot
-    // in EDI like the game (front-end/C_vt_003AB5D8.h has the same declaration).
-    void SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
-                  struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags);
+    // Show part of a texture in this sprite: CFeSprite::SetImage 0x001C19A0 (frontend/fespritecore.h;
+    // ret 0x18, size in ECX, pivot in EDI, uv1 in EDX). esc230: a __forceinline view, not a second
+    // function: an out-of-line HUD name had no body outside B3_MVP, so the final link called a trap.
+    // Harness stand-ins define CFeSprite::SetImage. The view is not neutral for every caller: where it cost
+    // a MATCH (0x4F880, 0x4F630, 0x51650, 0x51970, 0x59BD0, 0x5A3F0) the caller calls
+    // ((CFeSprite *)spr)->SetImage/SetText directly, which keeps the old out-of-line call's code.
+    __forceinline void SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
+                                struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
+    {
+        ((CFeSprite *)this)->SetImage(pos, pivot, size, colour, texture, uv0, uv1, flags);
+    }
 
-    // Lay out a text string in this sprite (0x000F68E0). Member function: under LTCG `this`
-    // went to the stack but the callee-pop `ret 0x20` stayed; text arrives in EAX, pivot in ECX.
-    void SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                 float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                 const wchar_t *text);
+    // Lay out a text string in this sprite: CFeSprite::SetText 0x000F68E0 (`this` and seven more on
+    // the stack, ret 0x20; text in EAX, pivot in ECX). esc230: a __forceinline view (see SetImage).
+    __forceinline void SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
+                               float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+                               const wchar_t *text)
+    {
+        ((CFeSprite *)this)->SetText(pos, colour, colour2, height, scale, flags, maxWidth, pivot,
+                                     (const unsigned short *)text);
+    }
 
     // Lay out a prompt string in a font (0x0005AA60, not decompiled yet): this=EDI, font=EAX,
     // text=ECX, the rest on the stack (ret 0x24).
@@ -89,8 +101,12 @@ struct CSpriteLayer
     CPoolHeader *pool;      // 0x40
     CPoolNode   *used;      // 0x44
 
-    // this=EDX, pos=EDI, scale=ESI, colour on the stack (ret 4).
-    CHudSprite *CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour);
+    // CFeNode::AddChildAt 0x001C15A0 (cg1/fenode.h): this=EDX, pos=EDI, scale=ESI, colour on the stack
+    // (ret 4). esc230: a __forceinline view (the HUD name had no body outside B3_MVP).
+    __forceinline CHudSprite *CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour)
+    {
+        return (CHudSprite *)((CFeNode *)this)->AddChildAt(&pos, &scale, &colour);
+    }
 };
 
 // A view's sprite pool record (CHudView::pools, 16 bytes); bit 0 of the first word hides the
@@ -111,9 +127,8 @@ struct CHudView
     char          pad18[0x2C - 0x18];
     CHudPoolRec  *pools;        // 0x2C 16-byte pool records, indexed by CHudWidget::m_poolId
     // 0x001C67D0 (first=EAX, this=ECX, count on the stack, ret 4) is CSpriteView::Render
-    // (render/eatrax.h, whose CFont clashes with this header's). MERGE ITEM: forward it once the two
-    // CFonts are one.
-    void        Render(int firstPool, int count);
+    // (cg1/spriteview.h). esc230: a __forceinline view (the HUD name had no body outside B3_MVP).
+    __forceinline void Render(int firstPool, int count) { ((CSpriteView *)this)->Render(firstPool, count); }
     // 0x001C66F0 (this=EAX): CSpriteView::Reset (cg1/spriteview.h); forwarder, no final-link alias (esc54).
     void        Reset() { ((CSpriteView *)this)->Reset(); }
     // The 2D library's methods on this object (src/cg1/render2d/render2d_006.cpp):
@@ -230,8 +245,9 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx);              // 0x0004FCA0 (h
 extern CTexture *g_boostTexture;        // 0x004607C0
 
 // Flush the 2D queue in a blend mode (0x001C82E0: mode=ESI). The polygon 0x001C7710 (was HudDrawPoly here)
-// is Draw2DTexturedStrip (cg1/twod.h, the game's order; esc100).
-void HudFlush(int mode);
+// is Draw2DTexturedStrip (cg1/twod.h, the game's order; esc100). esc230: the HUD's name for Set2DMode
+// (cg1/twod.h), a __forceinline view; harness stand-ins define Set2DMode.
+__forceinline void HudFlush(int mode) { Set2DMode(mode); }
 
 // The HUD's texture dictionary (CTexDict, include/track/texdict.h).
 extern CTexDict *g_hudTextures;         // 0x004D1FE0

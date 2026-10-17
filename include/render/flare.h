@@ -44,7 +44,9 @@ void InitFlareQuad();
 // 0x32D80: texture=EAX, arg=ECX, tex2 on the stack (caller-pop); looks up the "envmapsun" texture.
 bool SetFlareTextures(CTexture *tex, int arg, void *tex2);
 
-// 0x32DC0: sun flare set-up (a=EAX, p=EDI, height and size on the stack; caller-pop).
-void SetupFlareA(const CVec4 *a, const CVec4 *p, float height, float size);
+// 0x32DC0: sun flare set-up (a=EAX, p=EDI, height and size on the stack; caller-pop). esc230: p is declared
+// first: with it the four CEnvironment callers (environment.cpp) get the game's local slot order, and LTCG still
+// homes a in EAX and p in EDI (SetupFlareA's own harness state unchanged).
+void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size);
 
 #endif

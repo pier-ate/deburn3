@@ -103,7 +103,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTexture *tex, int arg, void 
     FlushFlareC();
     FlushFlareA();
     // 0x188F6E etc: a=EAX, p=EDI, two floats pushed.
-    SetupFlareA(&g_flareA, &g_flareP, g_flareH, g_flareS);
+    SetupFlareA(&g_flareP, &g_flareA, g_flareH, g_flareS);
 }
 
 // 0x17F9C9: view=ECX, sparksOn pushed (ret 4); virtual-free single caller 0x17F7E0 is MVP-only. p565 promoted draft.

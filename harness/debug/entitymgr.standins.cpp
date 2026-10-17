@@ -91,7 +91,7 @@ PIN_METHOD(CBoxCorners, Build, PFN_Build);
 // 0x34F8F0: reg in ECX, data in EDX (LTCG library code).
 static void __fastcall ConstSink(int a, const void *b) { g_sink = a + (int)b; }
 PIN_FUNC(ConstSink);
-void SetVSConstant4(int reg, const void *data)
+static void SetVSConstant4(int reg, const void *data)  // esc230: the body of the D3DDevice_ stand-in below
 {
     ConstSink(reg, data);
     g_fp();

@@ -19,8 +19,9 @@ float g_hudSmall, g_hudHeight;
 void CSfxPlayer::PlayCountdownTick5(float left) { g_sink521 = (int)left; g_fp521(); }
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade) { g_sink521 = channel + (int)id; g_fp521(); }
 int FindTrackIndex(CgsID id) { g_sink521 = (int)id; return g_sink521; }
-void CHudSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height, float scale,
-                         unsigned char flags, float maxWidth, const CVec2 *pivot, const wchar_t *text)
+// esc230: CHudSprite::SetText/SetImage are __forceinline views of the CFeSprite members (hud/hudwidget.h).
+void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height, float scale,
+                        unsigned char flags, float maxWidth, const CVec2 *pivot, const wchar_t *text)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);
@@ -35,8 +36,8 @@ void CHudSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *col
     g_sink521 += (int)pos + (int)colour + (int)colour2 + flags;
     g_fp521();
 }
-void CHudSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
-                          struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
+void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
+                         struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
 {
     g_sink521 = (int)pos + (int)pivot + (int)size + (int)colour + (int)texture + (int)uv0 + (int)uv1 + flags;
     g_fp521();

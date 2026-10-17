@@ -39,7 +39,7 @@ static void __fastcall ConstSink(int a, const void *b) { g_sink = a + (int)b; }
 PIN_FUNC(ConstSink);
 void FeViewPassA(CFeViewRecord *rec);
 void FeViewPassB(CFeViewRecord *rec);
-void SetVSConstant4(int reg, const void *data)
+void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data)   // 0x34F8F0 (esc230: was SetVSConstant4)
 {
     ConstSink(reg, data);
     g_fp();

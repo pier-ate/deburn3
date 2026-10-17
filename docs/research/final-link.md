@@ -1279,4 +1279,46 @@ Set2DMode 0x1C82E0), CHudSprite::SetImage (2), D3D_DestroyResource (2): the call
 (hud harness stand-ins in hud_standins.h etc. must follow). RegisterInt -> CValueRegistry::Register (2, a
 forwarder kept out of line, like Play). Kind 1+: D3DResource_AddRef (3, XDK). Kind 4: 15 functions.
 
+## esc230: kind 5 callee swaps: second names of one game function (2026-10-18)
+
+Link `build/finallink_esc230` (same flags): traps 225 -> 213, identical 1006 -> 1007, masked-equal 1611 -> 1623,
+differs 1599 -> 1588, not emitted 30 -> 28, harness-MATCH-differs 376 -> 365; 15 functions better, 2 worse
+(build/agent_esc227/linkcmp.py; build/agent_esc230/linkcmp.txt). finalclass: A 18, B 347, B0 2. linkctx kind 5:
+58 -> 36 functions. Harness: no MATCH lost (whole-tree incremental runs compared per function with
+build/agent_esc229/tustat.py; 0 lost). Every touched TU also compiles with /DB3_MVP.
+
+Every trap in kind 5 was a second src name for one game function, defined only under `#ifdef B3_MVP` (a forwarder
+written so the MVP boots) or nowhere. None was an MVP draft of a real function, so the esc64 `B3_FINAL_DRAFTS`
+guard was not the fix for any of them: the callers now call the real name, and the harness stand-ins carry it.
+
+| second name (trap) | real function | fix | link |
+|---|---|---|---|
+| CHudSprite::SetText / SetImage, CSpriteLayer::CreateNode, CHudView::Render, HudFlush (hud/hudwidget.h; forwarders in hudsigns.cpp / eatrax.cpp under B3_MVP) | CFeSprite::SetText 0xF68E0 / SetImage 0x1C19A0, CFeNode::AddChildAt 0x1C15A0, CSpriteView::Render 0x1C67D0, Set2DMode 0x1C82E0 | `__forceinline` views in hudwidget.h (CFeSprite moved to frontend/fespritecore.h so the HUD header can see it); the 7 callers whose harness MATCH the view cost call the real member through a cast; HUD stand-ins renamed (hud_standins.h, hud_008/009/012/013, worldtime, C_vt_003AB368.flames) | 0x4E100 0x4F7F0 0x4F880 0x52D50 0x53540 0x536C0 better; 0x1C15A0 not emitted -> identical |
+| SpawnFlare (environment.cpp; render_006 B3_MVP forwarder) | SetupFlareA 0x32DC0 | callers call SetupFlareA; its parameters declared (p, a, height, size); CEnvironment::m_90 is a float | 0x188EE0 0x188F80 0x189150 better |
+| SetVSConstant4 / SetVSConstant1 (water, vehicle_006, entitymgr, envlight.h; entitymgr B3_MVP forwarders) | d3d8ltcg D3DDevice_SetVertexShaderConstant4 0x34F8F0 / ...1 0x34F840 | called by their d3d8.h names | 0x405F0 0x40500 0x1ACD20 better |
+| RwMatrixMul (shadow.cpp) | XGMatrixMultiply 0x1CF153 (stdcall) | called by name (the harness links the real xgraphicsltcg.lib) | identity right |
+| CGearbox::SelectGear (B3_MVP twin in traffic_001) | CGearbox::Select 0x121B50, which returns the gear index | Select returns int; SelectGear removed | identity right; 0x106290 masked-equal -> differs (Select is NONMATCHING; 0x1204C0's clobbers changed) |
+| Finish2D, FeReleaseHandle (frontend/feview.h, no body anywhere) | HudEndBatch 0x1C6F30, RwObjectRelease 0x1D9280 | net_002 / discerror call the real names | identity right |
+| RegisterInt / RegisterFloats (static inline helpers) | expanded in the game (it calls CValueRegistry::Register) | `static __forceinline`: the harness expanded `inline`, the whole-program link did not | 0x1F7C0 better |
+
+Two lessons:
+1. **A `__forceinline` view is not neutral for its callers.** With `CHudSprite::SetText { ((CFeSprite *)this)->SetText(..); }`
+   7 of ~45 callers lost their harness MATCH (stack slots, register allocation; 0x4F630 0x4F880 0x51650 0x51970 0x536C0
+   0x59BD0 0x5A3F0), and all 7 came back by calling `((CFeSprite *)spr)->SetText(..)` directly. The other callers
+   kept the view. (vehicle_001.cpp's note at 0x106370 found the same for a free-function view of a member.)
+2. **A callee's declared parameter order sets its callers' local slot order**, even when LTCG keeps the same
+   register homes. SetupFlareA declared (a, p) gave its four environment callers the two CVec4 locals in swapped
+   slots (8 stack-slot rows each); declared (p, a) they match, and SetupFlareA's own harness state (a=EAX, p=EDI)
+   is unchanged.
+
+Left (linkctx on finallink_esc230): traps D3D_DestroyResource (0x31800, 0x1C6B30: the XDK's
+`?DestroyResource@D3D@@YGXPAUD3DResource@@@Z`, resource in EDI), CLobbyScreenView::Activate (0x6F0E0, is
+COnlineScreen3ABE74::Activate), CRaceProgress::IsAheadOf (0x106370; vehicle_011 too: the game's 0x194200 is
+score.cpp's RaceProgressAhead, and a free-function view at the call site schedules differently, so the member
+form should become the definition, as esc229 did for CSoundPlayer::Play). Kind 4 (15 pinned members): not
+attempted. Non-trap swaps left: atol -> atoi (0xB23F0, 0x1B8EF0), MmFreeContiguousMemory -> XPhysicalFree
+(0x16D00), CInput::SendRumble -> CXInputPad::SetLargeMotor (0x21B40), render2d_005's DrawTexStrip/DrawTexRects ->
+Draw2DTexturedStrip/Draw2DRects (0x1C2110, 0x1C5230), FeReleaseVoice -> CStreamVoice::Func_1CB900b (0x152E0); the
+rest are XDK names linkctx can't pair (`_f_0034...` / `_f_001cf153`).
+
 

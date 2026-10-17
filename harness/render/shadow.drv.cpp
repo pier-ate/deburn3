@@ -35,12 +35,7 @@ static volatile int g_sink;
 void *volatile g_shadowEscape[] = { &g_graphicsManager, g_shadowQuad, g_shadowVerts, &g_debugVertexShader };
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4 };
 
-extern "C" void __stdcall RwMatrixMul(void *out, const void *a, const void *b)
-{
-    g_sink = (int)out + (int)a + (int)b;
-    g_fp();
-}
-PIN_FUNC(RwMatrixMul);
+// 0x1CF153 XGMatrixMultiply comes from the real xgraphicsltcg.lib (esc230: shadow.cpp called it RwMatrixMul).
 // 0x1D7D50 RW draw (cdecl, outside LTCG)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 {

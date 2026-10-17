@@ -422,7 +422,6 @@ extern CLightVolume g_lightVolume;              // 0x00549E50
 int  FrustumTest(void *frustum, const void *corners);       // 0x1B23F0 the frustum at g_graphicsManager+0x680 vs 8 corners
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x1D7D50
 extern "C" void LightDraw(int a, int b, int c);             // 0x1D7D10
-void SetVSConstant4(int reg, const void *data);             // 0x34F8F0 (reg=ECX, data=EDX)
 void SetBlendMode(int mode);                                // 0x43D40 (mode=EAX), render/shadow.cpp
 
 static __forceinline void *Frustum()
@@ -963,7 +962,7 @@ void EntityMgr_DrawDebugBuffer(CEntityMgr *mgr)
         RwXbSetRenderState(0x93, 0);
         RwXbSetRenderState(0x40, 0);
         int n = Field<int>(mgr, 0x24C4);
-        SetVSConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);   // 0x34F8F0 (reg=ECX, data=EDX)
         RwXbDrawWithState(5, n, (int)((char *)mgr + 0x1500), 0x20);
         ResetAlphaBlend();
     }
@@ -2267,13 +2266,8 @@ void __stdcall CoronaFxDraw(CCoronaFx *fx, int view);               // 0x0017F7E
 void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; vehicle_012.cpp)
 extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 
-#ifdef B3_MVP
-// MVP forwarders: SetVSConstant4/1 are src names of d3d8ltcg's fastcall
-// @D3DDevice_SetVertexShaderConstant4@8 (0x34F8F0) / ...Constant1@8; as traps the view/projection
-// constants of ReflectView, SetViewTransforms and the environment never reached the GPU (round 17 r4).
-void SetVSConstant4(int reg, const void *data) { D3DDevice_SetVertexShaderConstant4(reg, data); }
-void SetVSConstant1(int reg, const void *data) { D3DDevice_SetVertexShaderConstant1(reg, data); }
-#endif  // B3_MVP
+// (esc230) The B3_MVP forwarders SetVSConstant4/1 that were here are gone: their callers (water.cpp,
+// vehicle_006.cpp, environment.cpp, this file) call D3DDevice_SetVertexShaderConstant4/1 by name.
 
 // (0x3DA90, the view composite, is CGraphicsManager::CompositeView in render/water.cpp since p517; the round-17
 // draft and its B3_MVP_NO_QUARTER_COPY fallback are gone.)
