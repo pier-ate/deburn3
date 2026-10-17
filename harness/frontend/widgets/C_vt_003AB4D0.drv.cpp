@@ -58,16 +58,18 @@ int GetCourseStatus(SProfileRecord *profile, int region, int course)
 {
     CONV_STACK(region);
     CONV_STACK(course);
-    int u = g_sink[0], v = g_sink[1];
+    // esc198: profile=EBX by recipe 5 (used after a call and twice after a loop, never inside it); the old
+    // body built all-stack (standinaudit --conv: regs[-] stack[+4,+8,+c]).
     g_sink[3] = region + course;
     g_feClob();
+    int *p = (int *)&g_sink[0];
+    for (int n = g_sink[7]; n; n--, p++) {
+        g_feClob();
+        *p = n;
+    }
     g_sink[4] = (int)profile;
-    g_sink[0] = u;
-    g_sink[1] = v;
     g_feClob();
     g_sink[5] = (int)profile;
-    g_sink[0] = u + v;
-    g_sink[1] = u;
     return g_sink[6];
 }
 

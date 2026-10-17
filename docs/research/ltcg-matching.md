@@ -6990,3 +6990,47 @@ there is the next step (its NONMATCHING note already says the game addresses eve
 0xA86D0 (407): the loop is right except the zero register (game DL, ours BL) that follows the unrolled 9-record
 second loop's frame (0x14 vs 8); not changed.
 
+## esc198: C_vt_003AB4D0 (World Tour map): a CVec2 temporary as the EBX thief, and the dt-first float param
+
+Report build/reports/esc198.txt. TU 17 -> 19 MATCH (progress.py --no-map --force C_vt_003AB4D0, none lost):
+0xD8400 RefreshStatus, 0xD7E00 FeSetPulseRect. Scores (harness --score all, before -> after): 0xDD850 72 -> 12,
+0xE0CA0 111 -> 68, 0xE0080 178 -> 156, 0xE1F10 134 -> 123, 0xE0250 104 -> 101, 0xDB4E0 1475 -> 1428.
+
+- **Caller bisection by knobs.** Instead of a scratch copy, wrap each call in `#ifndef KXn ... #endif` (src or
+  driver) and run `harness.py <cases> --flags "/O2 ... /GL /DKXn" --score all`. RefreshStatus 0xD8400 (69):
+  callers D8530 (src), E0E80 (src), HarnessEntry. With E0E80's call removed it MATCHed, whatever the others.
+- **A CVec2 temporary is W (R11/esc57) even when it is only stored.** E0E80 holds no CVec2 local, but
+  `*act = CVec2(x, 0.0f)` builds a temporary in its own body. That moved GetCourseStatus 0x157B40's EBX
+  profile param (two levels down: E0E80 -> RefreshStatus -> GetCourseStatus) to the stack and with it
+  RefreshStatus's homes (game this=EBP, profile=EBX). Moving the store into a call-free `__forceinline`
+  helper (PickStoreActive) fixed that path; the aligned D8530's direct call also had to go through a wrapper
+  (PickRefreshStatus, esc195 form): with either one alone it stays 69. The GetCourseStatus stand-in was also
+  made recipe 5 (EBX: used after a call and twice after a loop, never inside it); it built all-stack before
+  (standinaudit --conv DIFF). Whether that change was needed was not isolated.
+- **R11 wrapper for a three-register free function.** FeSetPulseRect 0xD7E00 takes spr/anchor/size in
+  EAX/ECX/EDX and t in XMM1; its only src caller DB4E0 is aligned (`and esp,-16`), so spr went to the stack.
+  A `static __forceinline` FePulseRect forwarder at the four DB4E0 sites, plus the colour copy (`CVec4 c =
+  *(CVec4 *)g_feCameraTarget`) as the first statement (the game copies it through ESI before the size math),
+  gives MATCH (31 -> 29 from the wrapper alone, 0 with both).
+- **The float param that stays on the stack because it is the memory operand.** E0080 and E0250 take dt in
+  XMM0 in the game (`addss xmm0,[esi+0x708]` as their first float op). With `timer = dt + timer` or
+  `timer += dt` ours emits `movss xmm0,[timer]; addss xmm0,[esp+dt]`: dt's first use is a memory operand, so
+  by R2 it stays on the stack and the whole convention follows (ret 4, this copied). `float t = dt; t +=
+  Raw<float>(0x708); Raw<float>(0x708) = t;` loads dt first: E0080 now has the game's convention (this=ESI
+  direct, dt=XMM0, caller-pop), 178 -> 156; E0250 gets dt=XMM0 too, but `this` goes to ESI where the game
+  has it on the stack (copied to EBX), 104 -> 101. DD850 shows the same operand order (`movss xmm0,[ebp+8];
+  addss xmm0,[timer]`) with dt on the stack in the game, and none of `dt + timer`, `timer += dt`,
+  `v = dt; v += timer` reproduces it there (12 left), so the order there is set by something else.
+- **A `CVec2 *` view makes the stores alias the members.** E0CA0 stores the scale pair at +0x18/+0x1C and the
+  game then re-reads m_region/m_pos for the box lookups. With `Raw<float>(0x18) = s` ours forwarded the
+  earlier loads. `CVec2 *sc = &Raw<CVec2>(0x18); sc->x = s; sc->y = s;` gives the game's reloads: 111 -> 68.
+  The same view on the +0x20 offset pair is worse (131), so only the stores the game reloads after use it.
+- **Semantic fix found by the diff:** DD850's colour reset loop walks the entries' +8 sprite (game `lea
+  eax,[esi+0xac]`), not the +0 one. With that, the ternary ramp and `*entry` uses: 72 -> 12.
+
+Not solved: E0740 0xE0740 (300) takes this on the stack and copies it to EBX; the game has this=EBX direct.
+These changed no score at all: dropping the driver's aligned CallE0080/CallE0250/CallE0740 helpers, a
+`__forceinline` helper for E1F10's `CVec2 p`, one for Slot0's `CVec4 c`, and the CVec2 locals of E0250
+moved into helpers (E0250 107, worse). So its R11 ancestor is not in that chain, or the cause is in its own
+body (it starts with `CVec2 zero(0, 0)` and calls FeSlotSlideTo with `slot` in EDI).
+
