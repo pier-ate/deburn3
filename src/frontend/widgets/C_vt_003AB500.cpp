@@ -408,18 +408,21 @@ void C_vt_003AB500::Func_E47B0(const CFeUVRect *uv, int index, int slot)
                   &uv->uv1, 0);
 }
 
-// FUNCTION: 0x000e4410 ?FeAddPromptSprite@@YGX_NHPAVC_vt_003AB500@@HH@Z (NONMATCHING body shape right but convention: game flag=AL, index=ECX, this=EBX direct, ret 8; here flag=CL, index=EAX, this on the stack (ret 0xc, frame 0x18 vs 0x10); tried: member vs __stdcall free function, swapped param order, ALIGN_PROVIDER or not in the driver helper)
+// FUNCTION: 0x000e4410 ?FeAddPromptSprite@@YGX_NPAVC_vt_003AB500@@HHH@Z
+// (esc195 FeRowPrompt wrapper put w in EBX; esc196: the layer read before the item address gives flag=AL,
+// index=ECX like the game: MATCH)
 // Adds a prompt text sprite (slot `dst`) at the right end of sprite `src` of item `index`.
-void __stdcall FeAddPromptSprite(bool flag, int index, C_vt_003AB500 *w, int dst, int src)
+void __stdcall FeAddPromptSprite(bool flag, C_vt_003AB500 *w, int index, int dst, int src)
 {
     if (!flag)
         return;
+    int layer = w->m_layer + 3;
     CFeRowItem *item = &w->m_items[index];
     CFeSpriteDef *ref = item->m_10[src];
     float x = ref->pos.x;
     float sw = ref->size.x;
     float y = ref->pos.y;
-    CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(item->m_08, w->m_layer + 3);
+    CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(item->m_08, layer);
     item->m_10[dst] = (CFeSpriteDef *)spr;
     CVec2 pivot(1.0f, 0.7f);
     CVec2 pos(sw + x - 50.0f, y);
@@ -447,12 +450,17 @@ extern CTexture *g_feIconSlotTextures[8];  // 0x004646D4 (= g_feIconTextures[0xA
 extern int g_feIconFlags[8];            // 0x004646F4
 extern float g_fe_571A24;               // 0x00571A24
 
-// FUNCTION: 0x000e48e0 ?Func_E48E0@C_vt_003AB500@@QAEXHHHM@Z (NONMATCHING body shape right, convention differs: game this=EDX, index=ECX, icon=EAX (copied to EDI), ret 8; here icon is left on the stack (first use is a table index memory operand, R2) and this=ECX, ret 0xc; tried: member with (icon,index) and (index,icon) order, free __stdcall (icon,index,w), hoisting the table loads; sv80_01: esc44 forceinline wrapper at E5570's calls (no change), dropping the driver's direct call (no change), float arrays instead of CVec2 locals (icon still on the stack, 85); suspect: icon's stack home comes from a caller-side/whole-TU cause (E53E0/E5570 bodies), not this body; best score 48)
+// FUNCTION: 0x000e48e0 ?Func_E48E0@C_vt_003AB500@@QAEXHHHM@Z
+// esc196: MATCH from three causes together: (1) the FeRowIcon wrapper at every call (E5570 is an aligned body, and
+// the driver's call moved out of the AlignedHelper chain): icon left the stack; (2) the layer read before the item
+// address (`layer = m_layer + 2` first): this=EDX, icon=EAX like the game (item first: this=ECX, icon=EDX);
+// (3) g_fe_571A24 not in the driver's escape array (the game hoists its load above the item store).
 // Gives item `index` a 40 high icon sprite (texture and flags of icon `icon`) at x, as slot `slot`.
 void C_vt_003AB500::Func_E48E0(int index, int icon, int slot, float x)
 {
+    int layer = m_layer + 2;
     CFeRowItem *item = &m_items[index];
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(item->m_08, m_layer + 2);
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(item->m_08, layer);
     item->m_10[slot] = (CFeSpriteDef *)spr;
     CVec2 size(g_fe_571A24, 40.0f);
     CVec2 pivot(0.5f, 0.5f);
@@ -461,13 +469,21 @@ void C_vt_003AB500::Func_E48E0(int index, int icon, int slot, float x)
                   &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, g_feIconFlags[icon]);
 }
 
+// esc196: the same wrapper for Func_E48E0 (icon=EAX in the game; E5570 is an aligned body).
+static __forceinline void FeRowIcon(C_vt_003AB500 *w, int index, int icon, int slot, float x)
+{
+    w->Func_E48E0(index, icon, slot, x);
+}
+
 // esc195: the same wrapper for FeAddPromptSprite 0xE4410 (this=EBX in the game): E4990 22 -> 18, E5270 143 -> 141.
 static __forceinline void FeRowPrompt(bool flag, int index, C_vt_003AB500 *w, int dst, int src)
 {
-    FeAddPromptSprite(flag, index, w, dst, src);
+    FeAddPromptSprite(flag, w, index, dst, src);
 }
 
-// FUNCTION: 0x000e4990 ?Func_E4990@C_vt_003AB500@@QAEXHHHPAUCFeSpriteDef@@0_N1@Z (NONMATCHING body/call order right; callee conventions wrong as in 0xE6C40/0xE5B10: SetRowSprite spr=EBX and 0xE4410's flag=AL/index=ECX/this=EBX not reproduced by the stand-ins, frame has no ebp/ecx pads; 1 attempt, depends on those)
+// FUNCTION: 0x000e4990 ?Func_E4990@C_vt_003AB500@@QAEXHHHPAUCFeSpriteDef@@0_N1@Z
+// (esc195 FeRowLabel/FeRowPrompt wrappers 46 -> 15; esc196: FeAddPromptSprite 0xE4410's own convention fixed
+// (layer first) and declared (flag, w, index, ...) by R9: MATCH)
 // Sets item `index` up with a type, a text and a sprite (plus a prompt text), and an optional
 // second sprite with its own prompt text.
 void C_vt_003AB500::Func_E4990(int a, int index, int textIndex, CFeSpriteDef *spr1, CFeSpriteDef *spr2,
@@ -485,6 +501,12 @@ void C_vt_003AB500::Func_E4990(int a, int index, int textIndex, CFeSpriteDef *sp
 
 extern CVec4 g_fe_4A3490;               // 0x004A3490
 
+// esc196: the same wrapper for the aligned E6CB0/E68F0 bodies -> Func_E46D0 (this copied to EBX in the game).
+static __forceinline void FeRowPromptText(C_vt_003AB500 *w, int index, float v, int a, int b)
+{
+    w->Func_E46D0(index, v, a, b);
+}
+
 // esc195 (esc44 form): Func_E6CB0's body holds CVec4 copies (`and esp,-16`), and a direct call from it into
 // Func_E6C40 re-homes the EBX string param of E6C40 and FeRowSetLabel 0xE4340 on the stack (the pre-inlining
 // direct caller decides). Calling through this wrapper, which holds no aligned object, keeps spr=EBX.
@@ -493,7 +515,10 @@ static __forceinline void FeRowSetup(C_vt_003AB500 *w, int type, int index, CFeS
     w->Func_E6C40(type, index, spr, textIndex);
 }
 
-// FUNCTION: 0x000e6cb0 (NONMATCHING esc195: 31 -> 12 with the FeRowSetup wrapper (spr now EBX); left: index still a stack param (ret 0xc) and the missing xorps xmm2 before Func_E46D0; earlier: index (EDX in the game, copied to ESI) is left on the stack by LTCG here (ret 0xc, game ret 8); spr pushed for Func_E6C40 instead of EBX (that callee's open FeRowSetLabel spr-on-stack problem), so type is cached in EBX; missing xorps xmm2 before Func_E46D0 (our E44D0 does not clobber XMM2); tried: plain body, local copy of index, int-array stores, sv27_08: CFeRowItem *item pointer for the two colour stores (gives the game's lea [edi+eax*4+0xc] form, 34->31), calling ProviderE6CB0 outside the CVec2 AlignedHelper (no change); suspect: E6C40/FeRowSetLabel conventions; best score 31)
+// FUNCTION: 0x000e6cb0
+// (esc195 FeRowSetup wrapper: 31 -> 12; esc196: driver call moved from the AlignedHelper chain to HarnessEntry
+// (index EDX, ret 8: 12 -> 5; the FeRowCarItem wrapper in E7640 alone did not do it), then the SetPromptText
+// stand-in reads pos/pivot/colour so Func_E46D0 keeps v in XMM2 (the `xorps xmm2`): MATCH)
 // Sets item `index` of the row up: a/b stored per item, then type and text; a type-0xB item gets
 // two extra sprites and its two sprites 3 and 4 coloured.
 void C_vt_003AB500::Func_E6CB0(int a, int b, int index, int type, int textIndex)
@@ -504,11 +529,17 @@ void C_vt_003AB500::Func_E6CB0(int a, int b, int index, int type, int textIndex)
     FeRowSetup(this, type, index, m_140[index], textIndex);
     if (type == 0xb) {
         Func_E44D0(index, 3, 1);
-        Func_E46D0(index, 0.0f, 4, 0xbf5);
+        FeRowPromptText(this, index, 0.0f, 4, 0xbf5);
         CFeRowItem *item = &m_items[index];
         item->m_10[3]->colour = g_fe_4A3490;
         item->m_10[4]->colour = g_fe_4A3490;
     }
+}
+
+// esc196: the same wrapper for E7640 (an aligned body) -> Func_E6CB0 (index=EDX in the game).
+static __forceinline void FeRowCarItem(C_vt_003AB500 *w, int a, int b, int index, int type, int textIndex)
+{
+    w->Func_E6CB0(a, b, index, type, textIndex);
 }
 
 // FUNCTION: 0x000e6160 ?FeTextIdForBit@@YAHI@Z
@@ -964,7 +995,8 @@ bool C_vt_003AB500::Func_E5390()
     return true;
 }
 
-// FUNCTION: 0x000e53e0 ?Func_E53E0@C_vt_003AB500@@QAEXHHH@Z (NONMATCHING body, loop and stores match; only the calls into FeRowSetLabel (0xE4340: the game passes spr in EBX, our NONMATCHING body takes it on the stack) and Func_E48E0 (icon: EAX in the game, stack here) differ, both callees are this TU's own NONMATCHING bodies; tried: break/goto/pos==count search loops; sv33_03: FeRowSetLabel's body = game except spr is re-homed from the stack (`mov ebx,[ebp+8]`), i.e. a caller-side EBX re-home (esc43/esc44), not its body; next try: a `static __forceinline` wrapper (no aligned object) used at every FeRowSetLabel call site; suspect: aligned callers (E5570/E68F0/E6F60/E7640 CVec4 bodies, driver CVec2 frames); best score 41)
+// FUNCTION: 0x000e53e0 ?Func_E53E0@C_vt_003AB500@@QAEXHHH@Z
+// (esc195 FeRowLabel wrapper + esc196 FeRowIcon wrapper and Func_E48E0's own convention fix: MATCH)
 // Fills the row item `row` for the racer `racer` shown in the slot `slot`: place in the series, caption, name
 // and the three sprites; the local player's item is selected.
 void C_vt_003AB500::Func_E53E0(int row, int racer, int slot)
@@ -987,7 +1019,7 @@ found:
     FeRowSetText(this, row, 1, (const unsigned short *)((char *)g_raceState.racers[racer] + 0x1984), 0.0f, 90.0f);
     FeRowLabel(m_140[slot], this, row, 3, 1.0f, -g_k3A7964);
     FeRowLabel(m_140[slot], this, row, 4, 1.0f, g_k3A7964);
-    Func_E48E0(row, racer, 2, 410.0f);
+    FeRowIcon(this, row, racer, 2, 410.0f);
     if (racer == 0) {
         Raw<signed char>(0x1fa) = (signed char)row;
         FeRowRefreshItem((signed char)row, this);
@@ -1125,10 +1157,10 @@ void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
     int icon = racer;
     if (g_fe_463D51) {
         icon = racer * 2;
-        w->Func_E48E0(row, icon, 4, 270.0f);
+        FeRowIcon(w, row, icon, 4, 270.0f);
         icon++;
     }
-    w->Func_E48E0(row, icon, 2, 370.0f);
+    FeRowIcon(w, row, icon, 2, 370.0f);
 }
 
 // FUNCTION: 0x000e59a0 ?Func_E59A0@@YA_NPAVC_vt_003AB500@@@Z
@@ -1363,7 +1395,7 @@ void C_vt_003AB500::Func_E7640(int mode)
     FeRowRefreshItem(m_138, this);
     m_138++;
     if (n > 0) {
-        Func_E6CB0(n, n, m_138, 0xb, 0x9e0);
+        FeRowCarItem(this, n, n, m_138, 0xb, 0x9e0);
         FeRowRefreshItem(m_138, this);
         if (n <= lim)
             m_1c8[0x36] = (signed char)m_138;
@@ -1860,16 +1892,15 @@ float g_fe_5719D4;                                       // 0x005719d4
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000e46d0 ?Func_E46D0@C_vt_003AB500@@QAEXHMHH@Z (NONMATCHING convention matches (this=ECX, index=EAX, v=XMM2, ret 8; item pointer/layer read before the text bump) but callee-saved homes differ: game keeps this-copy/item in EBX, layer in ESI, buffer in EDI, here item=ESI, layer=EDI, buffer=EBX; tried: layer/item/bank order, ref fields read before Alloc (needed for XMM2); permuter candidate)
+// FUNCTION: 0x000e46d0 ?Func_E46D0@C_vt_003AB500@@QAEXHMHH@Z (NONMATCHING esc196: 107 -> 8: the SetPromptText stand-in now reads pos/pivot/colour (they were dropped), layer read before the item address, g_textBank read at its use, FeRowPromptText wrapper at the aligned E6CB0/E68F0 calls and the driver call out of AlignedHelper (else this goes to the stack); left: `lea eax,[eax+eax*8]` scheduled after the layer movsx (game: before `push esi`); tried: bank/layer/item/buf orders, `m_items + index`; earlier: convention matches (this=ECX, index=EAX, v=XMM2, ret 8; item pointer/layer read before the text bump) but callee-saved homes differ: game keeps this-copy/item in EBX, layer in ESI, buffer in EDI, here item=ESI, layer=EDI, buffer=EBX; tried: layer/item/bank order, ref fields read before Alloc (needed for XMM2); permuter candidate)
 // Gives item `index` a 36 high prompt text sprite (slot `a`, text `b`, pivot x `v`) right of its first sprite.
 void C_vt_003AB500::Func_E46D0(int index, float v, int a, int b)
 {
-    CTextBank *bank = g_textBank;
-    CFeRowItem *item = &m_items[index];
     int layer = m_layer + 2;
+    CFeRowItem *item = &m_items[index];
     unsigned short *buf = g_feTextHeap;
     g_feTextHeap += 0x40;
-    FormatTitleText((wchar_t *)buf, (const wchar_t *)bank->strings[b], 0x40, false);
+    FormatTitleText((wchar_t *)buf, (const wchar_t *)g_textBank->strings[b], 0x40, false);
     CFeSpriteDef *ref = item->m_00;
     float width = ref->size.x;
     float refX = ref->pos.x;
@@ -1915,7 +1946,7 @@ void C_vt_003AB500::Func_E68F0(int n, float b, float a)
     spr->size = sz;
     spr->colour = *(const CVec4 *)g_feCameraTarget;
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
-    Func_E46D0(n, 0.0f, 0, 0x9cd);
+    FeRowPromptText(this, n, 0.0f, 0, 0x9cd);
     {
         UTF16 *text = g_feTextHeap;
         g_feTextHeap += 0x10;
@@ -2436,7 +2467,7 @@ float g_feRowFadeB[2];                  // 0x004688AC
 
 // One value row of the summary: value, start 0, the value text (E7A70 formats it into m_140[idx]),
 // type 7 (or `type`), the caption, the value label.
-static void FeSummaryRow(C_vt_003AB500 *w, int value, int textId, int type, int typeArg)
+static __forceinline void FeSummaryRow(C_vt_003AB500 *w, int value, int textId, int type, int typeArg)
 {
     int idx = w->m_138;
     w->Raw<int>(0x1a0 + idx * 4) = value;
@@ -2448,7 +2479,7 @@ static void FeSummaryRow(C_vt_003AB500 *w, int value, int textId, int type, int 
     FeRowLabel(spr, w, idx, 1, 1.0f, g_fe_571A54);
 }
 
-// FUNCTION: 0x000e6f60 ?Func_E6F60@C_vt_003AB500@@ (NONMATCHING esc195: 1362 -> 1360 with the FeRowLabel wrapper; the blockscan label/text set-up clusters sit in rows the game expands inline while FeSummaryRow is a plain static here (not tried: `__forceinline`); MVP draft (p564: harness-visible) from the disassembly, round 65; this=ECX, mode=EAX, `and esp,-16`
+// FUNCTION: 0x000e6f60 ?Func_E6F60@C_vt_003AB500@@ (NONMATCHING esc195: 1362 -> 1360 with the FeRowLabel wrapper; esc196: FeSummaryRow `__forceinline` (the game expands those rows inline) 1360 -> 893, ours 400 insns vs 475, 260 moved: next, compare the remaining rows against the disassembly; MVP draft (p564: harness-visible) from the disassembly, round 65; this=ECX, mode=EAX, `and esp,-16`
 // frame; not tried for a match)
 // The score rows of the race summary for `mode` (0 = BURNOUT POINTS, 1 = TAKEDOWN BREAKDOWN, 2 = the third
 // summary): the rows of the race, then a type-9 total row. In a two-player/online session only the total.

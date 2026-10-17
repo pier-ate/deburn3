@@ -18,6 +18,9 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *vo
     g_promptSink = *(int *)font;
     g_promptSink += *text;
     g_promptClob();
+    // esc196: read pos/pivot/colour (the real one does); unread, LTCG dropped all three params and the caller's
+    // pos/pivot stores (E46D0 45 insns vs 66, ret 0x18 vs 0x24).
+    g_promptSinkF = pos->x + pos->y + pivot->x + pivot->y + colour->x;
     g_promptSinkF = *(float *)font;
     g_promptSinkF = *(float *)font + 1.0f;
     g_promptSinkF = *(float *)font + 2.0f;

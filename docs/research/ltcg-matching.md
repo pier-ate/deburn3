@@ -6905,3 +6905,40 @@ re-homing callers are aligned bodies, or functions reached from aligned bodies, 
 `static __forceinline` wrapper with no aligned object, at the call sites in those callers. Then fix the
 register set-up order by the declaration (R9) and the stand-ins' XMM clobbers.
 
+## esc196: C_vt_003AB500 row helpers: the field read order picks the scratch register params
+
+Report build/reports/esc196.txt. TU 31 -> 36 MATCH (progress.py --force C_vt_003AB500 before/after, none lost):
+0xE48E0, 0xE53E0, 0xE6CB0, 0xE4410, 0xE4990.
+
+- **The esc195 wrapper again, plus the driver.** Func_E48E0 (icon on the stack) and Func_E6CB0 (index on the
+  stack, ret 0xc) were called directly from the aligned E5570/E7640 bodies and from driver helpers in the
+  CVec2 AlignedHelper chain. A wrapper at the src call sites alone did not fix E6CB0 (12 -> 12); moving its driver
+  call to a provider called from HarnessEntry did (12 -> 5). For E48E0 both were needed (48 -> 39). Func_E46D0
+  (this copied to EBX) needed the wrapper at both aligned callers (E6CB0 and E68F0) plus the driver move.
+- **Which scratch register each param takes follows the body's first instructions, not only R3 order.** With the
+  params in the game's registers except for a swap, the cause was the order of the first two field reads. Game
+  0xE48E0: `lea ecx,[ecx+ecx*8]; mov edi,eax; movsx eax,word [edx+8]; lea esi,[edx+ecx*4+0xc]`. That is, it reads
+  the layer (`m_layer + 2`, the Alloc argument in EAX) BEFORE it computes the item address, so `this` stays live
+  until the `lea` and its register is reused for `item->m_08`. With the item computed first (ours), `this`
+  died in EAX at the movsx: this=ECX, index=EAX, icon=EDX in every declaration order tried (member and three
+  free orders). Writing `int layer = m_layer + 2;` first gives this=EDX, index=ECX, icon=EAX: MATCH. The same
+  edit on FeAddPromptSprite 0xE4410 (`w->m_layer + 3` first) moved flag from CL to AL and index from EAX to ECX:
+  48 -> MATCH. On Func_E46D0 it took 64 -> 27, and 27 -> 8 once the wrapper was in place.
+- **Then R9 on the declaration.** Every 0xE4990 site sets ECX (index) before EBX (w):
+  `FeAddPromptSprite(flag, w, index, dst, src)` (w before index) gives 0xE4990 MATCH and 0xE5270 141 -> 133.
+- **A stand-in that does not read its pointer params loses them.** The C_vt_003AB500.prompt.cpp SetPromptText
+  stand-in declared pos/pivot/colour `const CVec2 *volatile` and never read them. LTCG dropped all three
+  (standinaudit: build stack 6 dwords/ret 0x18 vs orig 9/ret 0x24) and with them the callers' pos/pivot stores
+  and the v (XMM2) math. Func_E46D0 was 45 insns vs 66 and E6CB0 lacked its `xorps xmm2`. Reading the values
+  (`g_sink = pos->x + pos->y + pivot->x + pivot->y + colour->x`, after the clobber call) fixed both: E46D0
+  107 -> 64, E6CB0 5 -> MATCH.
+- **An escaped global that the game hoists.** 0xE48E0 loads g_fe_571A24 above the item store; ours loaded it
+  after the store because `&g_fe_571A24` was in the driver's escape array. Nothing in src writes it. Dropping it
+  from the array: 8 -> MATCH (R6c).
+- FeSummaryRow `__forceinline` (the game expands those rows inline): 0xE6F60 1360 -> 893.
+
+**Rule.** If a register-param callee has the game's register set but two params swapped, compare the first 4-6
+instructions: a field of `this` that the game reads before the address arithmetic on another param (often the
+`m_layer + k` Alloc argument) is read first in the source. Write that read as the first statement. The register
+that dies first is the one the allocator reuses, and that decides which param arrives where.
+

@@ -112,7 +112,8 @@ bool Func_E6B70(C_vt_003AB500 *w);   // 0xE6B70 (w=EAX; also declared in screens
 void FeRowRefreshItem(int index, C_vt_003AB500 *w);   // 0xE6D40 (index=EAX, w=ECX; caller-pop; not decompiled; p173_fe)
 
 
-void __stdcall FeAddPromptSprite(bool flag, int index, C_vt_003AB500 *w, int dst, int src);  // 0xE4410 (flag=AL, index=ECX, w=EBX, ret 8; p126_fe)
+// w before index (esc196, R9): the game's callers set ECX (index) before EBX (w).
+void __stdcall FeAddPromptSprite(bool flag, C_vt_003AB500 *w, int index, int dst, int src);  // 0xE4410 (flag=AL, index=ECX, w=EBX, ret 8; p126_fe)
 int FeTextIdForType(int type);          // 0xE4BA0 (type=EAX)
 int FeTextIdForBit(unsigned bit);            // 0xE6160 (bit=EAX)
 // 0xE4E10 (three stack args, ret 0xC; not decompiled): looks up the sprite string of row flag `flag`

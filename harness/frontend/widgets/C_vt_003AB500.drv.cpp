@@ -68,7 +68,7 @@ CSfxPlayer g_sfx;
 CTexture *g_feTexture464634, *g_feTexture464650;
 CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
-void *volatile g_escape500[] = { &g_feTexDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, g_fe_4D4960, &g_profile, &g_hudGridRight, &g_hudGridLeft, &g_fe_571A14, &g_fe_5719C8, g_feIconSlotTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_feTexDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, g_fe_4D4960, &g_profile, &g_hudGridRight, &g_hudGridLeft, &g_fe_571A14, &g_fe_5719C8, g_feIconSlotTextures, g_feIconFlags, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 static void CallerA(int type, float f, int flag)
 {
@@ -86,6 +86,11 @@ static __declspec(noinline) void ProviderE47B0(int index, int slot)
     g_w500.Func_E47B0(&g_feIconUVs[slot], index, slot + 1);
     g_w500.Func_E4840(index);
     g_w500.Func_E4990(4, index, slot, (CFeSpriteDef *)g_feWidgets, (CFeSpriteDef *)g_feTexDict.m_layers, g_feIconFlags[0] != 0, g_feIconFlags[1] != 0);
+}
+// esc196: E48E0's game callers are E53E0/E5570 only; no direct call from the AlignedHelper chain.
+static __declspec(noinline) void ProviderE48E0(int index, int slot)
+{
+    ALIGN_PROVIDER();
     g_w500.Func_E48E0(index, slot, 2, 410.0f);
 }
 static __declspec(noinline) void ProviderE46D0(int index, int slot, float f)
@@ -200,13 +205,11 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     ProviderE5B10(type, flag);
     g_w500.SetCameraTarget();
     g_w500.Func_E7DB0(f, f * 2.0f);
-    ProviderE6CB0(type, flag, f);
     g_w500.CentreItemY(type, f);
     g_w520.Init();
     g_w500.Init();
     ProviderE54F0();
     ProviderE47B0(type, flag);
-    ProviderE46D0(type, flag, f);
     ProviderE4CF0(type, f, f * 3.0f);
     ProviderE5270();
     ProviderE6780();
@@ -223,6 +226,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     ProviderE8B70(type, f, flag);
     ProviderRow(type, flag, f);
     ProviderE6200();
+    ProviderE48E0(type, flag);
+    ProviderE6CB0(type, flag, f);   // esc196: out of the AlignedHelper chain (the game's only caller is E7640)
+    ProviderE46D0(type, flag, f);   // esc196: likewise (game callers E6CB0, E68F0)
     CallerSwap(type, flag);
     ProviderE6B70();
     CallRelease();
