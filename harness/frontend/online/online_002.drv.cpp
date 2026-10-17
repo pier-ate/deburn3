@@ -52,7 +52,10 @@ int CLobbyClient::CreateIdentGame(const SLobbyCreateParams *params)
     return m_error;
 }
 // 0x1B81B0 CNetSession::Func_1B81B0: this=ECX.
-void CNetSession::Func_1B81B0() { ((COnlPinned *)this)->Touch(); g_onlSink[7] = 1; }
+// esc155: a leaf like the game's body (no call): the game's caller keeps this in ECX across it (`mov edi,ecx`).
+void CNetSession::Func_1B81B0() { *(int *)((char *)this + 0x320) = 0; g_onlSink[7] = 1; }
+typedef void (CNetSession::*NetSessionVoidFn)();
+PIN_METHOD(CNetSession, Func_1B81B0, NetSessionVoidFn);
 // 0xFDAC0 CNetSession::Func_FDAC0: this=EDI (kept), calls out.
 void CNetSession::Func_FDAC0()
 {
