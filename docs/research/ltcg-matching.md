@@ -5206,7 +5206,21 @@ tools/callsiteaudit.py` lists every non-MATCH function in `src/` that the game c
 count of call expressions in the src file and `harness/<tu>.*.cpp` as the fallback (`via` = txt; over-counts
 same-named methods). `game_args` says whether the game's sites pass different push/`mov reg, imm` constants
 (`diff`: reproduce them with distinct noinline helpers; `same`/`none`: a second site may still be needed, but
-its arguments need not differ). Output `build/reports/callsiteaudit.tsv`, sorted by `scores.tsv` score, ~3 s.
+its arguments need not differ). Since esc157 it counts only the pushes the callee's stack arguments account for
+(`ret N`, else the caller's `add esp, N`, counted back from each call) plus the `mov reg, imm` within a few
+instructions of them, closest write wins; before, the caller's unrelated pushes made identical sites read `diff`
+(0x115FC0, 0xEA640, 0x509B0 now `same`). **`pushlate`** is the lever's signature (esc156): YES when the game's
+function pushes all its callee-saved registers (ESI/EDI/EBX/EBP, those it pops) before its first conditional jump
+and ours (the function in the built `case.dll`) pushes at least one after it, or saves fewer before it than it
+restores; `pushinfo` = `game / ours` as `before[+Nlate]`. `--pushlate` lists only at-risk rows that are pushlate
+(apply the second-site lever there first); `--pushlate-any` lists every NONMATCHING function that pushes late
+whatever the site counts (written to `build/reports/callsiteaudit_pushlate_any.tsv`; the shape has other causes
+too, e.g. 0x6E410 FlowState170_Mode6 has game 1 site / ours 2 and still pushes EDI late). 2026-10-17: 1317
+NONMATCHING checked, 180 at risk, 10 at risk AND pushlate, 51 pushlate-any. `--dll-dir DIR` takes `case.dll` and
+`case.map` from another build directory. Validation: with the pre-fix driver of 0xCB470 built (harness.py on the
+src file + `git show 3dfb09e8~1:harness/frontend/widgets/C_vt_003AB5B0.drv.cpp`) the row reads game 4 / ours 1,
+AT RISK, pushlate YES, `4 / 3+1late`; with HEAD's driver, ours 2 and `4 / 4`. Output `build/reports/callsiteaudit.tsv`,
+sorted by `scores.tsv` score, ~7 s.
 Treat it as a candidate list, not a verdict: a site in the game that was itself inlined away, or a callee that
 the game reaches through a vtable, does not need a second driver site. Validation: `--va 0xcb470 --tu
 widgets/C_vt_003AB5B0 --override harness/frontend/widgets/C_vt_003AB5B0.drv.cpp=<the 3dfb09e8~1 driver>` reports
@@ -5239,7 +5253,7 @@ A controlled experiment on 0xCB470 then corrected what the lever is:
   push and `mov reg, imm` in that window, including the caller's prologue saves (`push edi` before 0x11FEA8),
   unrelated stores' set-up and register pushes (None), so tuples of different length compare unequal. Its
   site counts (game and ours) were right for all twelve. Fix: keep only as many pushes as the callee has stack
-  arguments (convprobe's `stack[...]`) and only its argument registers.
+  arguments (convprobe's `stack[...]`) and only its argument registers. (Fixed in esc157, see the tool's section above.)
 
 | va | function | game sites (constants) | before | after |
 |---|---|---|---|---|
