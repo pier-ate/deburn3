@@ -8,8 +8,9 @@
 static void (*volatile g_p314Fp)();
 static volatile int g_p314Sink;
 
-// 0x1CB9E0: this=ECX, channel=EAX, level on the stack, ret 4 (the real leaf body).
-void CChannelLevels::SetLevel(int channel, float level)
+// 0x1CB9E0: this=ECX, channel=EAX, level on the stack, ret 4 (the real leaf body). Not pinned (R6f: a
+// pinned method keeps the all-stack thiscall form, ret 8); noinline keeps it out of line as in the game.
+__declspec(noinline) void CChannelLevels::SetLevel(int channel, float level)
 {
     if (channel == -1) {
         m_level[0] = level;
@@ -18,8 +19,6 @@ void CChannelLevels::SetLevel(int channel, float level)
     }
     m_level[channel] = level;
 }
-typedef void (CChannelLevels::*PFN_SetLevel)(int, float);
-PIN_METHOD(CChannelLevels, SetLevel, PFN_SetLevel);
 
 // 0x1CC110: this=ECX.
 int CVoiceList::CountKind1() { g_p314Sink = (int)this; g_p314Fp(); return g_p314Sink; }

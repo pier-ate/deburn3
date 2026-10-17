@@ -7600,3 +7600,43 @@ Whole-TU session, 29 -> 30 MATCH (harness, progress.py --force), no function los
    `sete cl` from the test's flags, unfolded in the game), UpdateNATData (the `!= 3` constant hoisted into
    EDX in ours and the host-check block order).
 
+## esc215: audio/audio_015 (track audio): source-level call duplicates, the esc147 seed pointer, a dead annotation
+
+Whole-TU session, 31 -> 34 MATCH (0x14D2C0, 0x14C880, 0x150D40); 0x14E510 145 -> 122, 0x14E960 15 -> 9,
+0x150E80 322 -> 317.
+
+1. **Two calls where the source has one** (and the reverse). The game's CTrackAudio::Update 0x14C880 calls
+   Func_150E80(active) twice: once inside `if (!active && m_8E0)` (then returns) and once at the end. A
+   source with that second call pushes `0` there (the branch proves `active == 0`, and the front end
+   constant-propagates); the game pushes `active` reloaded from its slot (`mov edx,[esp+0xc]; push edx`).
+   The game's copy is the compiler's tail duplication of ONE call after the if/else (`if (!active) { if
+   (m_8E0) m_8E0 = 0; } else if (m_8DD) active = false; Func_150E80(active);`): 10 -> 0. Tell-tale: a
+   duplicated call whose argument is reloaded from memory where the branch already fixes its value.
+   The reverse in 0x14D2C0: the game has `push 1; cmp edx,5; jae L; mov edx,[esi+0x880]; push edx; mov
+   eax,&A; jmp C; L: mov eax,[esi+0x880]; push eax; mov eax,&B; C: call` (the bank pushed in each arm,
+   one shared call) = two calls in an if/else that the compiler cross-jumped, not one call with a `?:` id
+   argument (which selects the id first and pushes the bank once): 62 -> 2.
+2. **The esc147 `int *seed` step applies to every in-line generator step** that reloads m_randA after
+   storing m_randB, not only Jitter: 0x14D2C0's two steps 122 -> 62; in 0x14E510 it was part of the change
+   that moved pos from EDX to EAX (with pos read first and the record read as `c->recs[idx].field`, no rec
+   pointer local: 145 -> 122, and the caller 0x14E960 15 -> 9). 0x14D580 keeps the member form (MATCH).
+3. **CMatrix from a call**: `CMatrix t; t = q.ToMatrix(); m.row[0..2] = t.row[0..2]; m.row[3] = pos;`
+   loads all three rows before storing; the game's load/store pairs come from `CMatrix m; m = q.ToMatrix();
+   m.row[3] = pos;` (0x14C880 31 -> 10). A `const CMatrix &t = q.ToMatrix()` is worse (46).
+4. **64-bit id compare with both halves in registers** (`mov ecx,[eax+8]; cmp ecx,lo; mov eax,[eax+0xc];
+   jne; cmp eax,hi`, ours `cmp dword [eax+8],imm`): a local defaulting to 0, `CgsID id = 0; if (event) id =
+   event->id; if (id == K) return;` (0x150D40 MATCH). `(id ^ K) == 0` 23, 32-bit halves 21.
+5. **Annotation format**: `// FUNCTION: 0x00150d40 NONMATCHING` (no parenthesis) makes progress.py/tryfn
+   take `NONMATCHING` as the map-symbol substring, so the function is reported "symbol not found" and never
+   scored. Write `// FUNCTION: 0x<va> (NONMATCHING ...)`. Same form found in src/camera/C_vt_003A93BC.cpp
+   (0x159750) and src/traffic/traffic_001.cpp (0x121B50, 0x121560).
+6. Stand-in: CChannelLevels::SetLevel 0x1CB9E0 (this=ECX, channel=EAX, ret 4) was PIN_METHOD'd, which kept
+   the all-stack thiscall (ret 8; R6f). Unpinned with `__declspec(noinline)` on the definition it keeps the
+   game's custom convention out of line (0x150E80 322 -> 317).
+7. Open: 0x14E780/0x14E960 flag/type in EDX/ECX vs the game's ECX/EDX (9 each); 0x151B70 (8) / 0x151D30
+   (20) stop tail `mov eax,[slot]; test; je; mov edi,eax`; 0x14D0F0 (40) m_speed copied via EDX not XMM0;
+   0x14B3D0 (35) and 0x14CEC0 (44) store schedules; 0x150E80 (317) EBX=1 vs EBX=0 zero register;
+   0x14A710 (196), 0x150670 (227), 0x14DDF0 (455), 0x14B600 (2146), 0x14F690 (139) not attempted.
+   In 0x14E510 the source order of `g_breakerRandScale * At<float>(0x7B0)` does not change the emitted fmul
+   order (VC7.1 without /Op reassociates).
+

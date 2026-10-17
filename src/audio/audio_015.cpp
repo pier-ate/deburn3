@@ -77,7 +77,7 @@ static __forceinline void SetTrackLoop(CTrackAudio *ta, int slot, const CVec4 *p
     loop->m_trigger = true;
 }
 
-// FUNCTION: 0x0014d0f0 (NONMATCHING the game copies m_speed through XMM0 (movss) where ours uses an EDX int copy, which then swaps ECX/EDX in the later m_racer reloads; tried: no pin, CONV_STACK(ta), level/scale locals, m_life read first (64->40), helper SetTrackLoop, level*scale, level hoisted to the top; suspect: the original level value crosses something (a branch or a float use) that keeps it in XMM; best score 40)
+// FUNCTION: 0x0014d0f0 (NONMATCHING the game copies m_speed through XMM0 (movss) where ours uses an EDX int copy, which then swaps ECX/EDX in the later m_racer reloads; tried: no pin, CONV_STACK(ta), level/scale locals, m_life read first (64->40), helper SetTrackLoop, level*scale, level hoisted to the top; esc215: SetTrackLoop store orders value/volume/pos/pad34 (70), same with the life local (43), 0x14E7D0's order value/pad34/volume/pos without the life local (64); suspect: the original level value crosses something (a branch or a float use) that keeps it in XMM; best score 40)
 void CTrackCar::Func_14D0F0(CTrackAudio *ta, float t)
 {
     CONV_STACK(ta);
@@ -225,20 +225,18 @@ struct CTrackAudioCues
     CTrackCueRec  recs[1];              // +0x190
 };
 
-// FUNCTION: 0x0014e510 (NONMATCHING pos arrives in EDX (ours) vs EAX (game), so ours pushes EBX and uses it as the zero register where the game uses EDX; the early loads of the record (id into EDI/EAX, start/end/a/b), the clamp, x87 detune, FindSound/Play/SetMixLevels tail match in shape; tried: decl order (idx,pos) [the original's: corona's caller sets pos before idx], m_pos struct copy, px/py/pz locals, record fields hoisted to locals, id as two dwords)
+// FUNCTION: 0x0014e510 (NONMATCHING esc215 145 -> 122: pos now arrives in EAX as in the game (pos read into params first, record read as c->recs[idx].field with no rec pointer, id first, generator stepped through `int *seed` as in Jitter); left: ours keeps zero in EBX (push ebx) where the game uses EDX, the game loads the id into EDI/EAX early and stores it after the params zeros (ours loads/stores half by half), 1.0f hoisted in XMM4, the m_randB store after the fild; tried: id after the early returns (137), a rec reference (139), fmul order g_breakerRandScale/[+0x7B0] swapped in source (no change: the compiler picks it); earlier: decl order (idx,pos), m_pos struct copy, px/py/pz locals, id as two dwords; best score 122)
 // Starts a cue's one-shot voice once its window has opened: ramps the level along the window, picks a
 // random detune and plays it with fixed mix levels (this on the stack, pos=EAX, idx=ECX, ret 0xC).
 void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
 {
     CTrackAudioCues *c = (CTrackAudioCues *)this;
-    CTrackCueRec *rec = &c->recs[idx];
-    float px = pos->x, py = pos->y, pz = pos->z;
     CSoundParams params;
-    params.m_x = px;
-    params.m_y = py;
-    params.m_z = pz;
-    float start = rec->start, end = rec->end, a = rec->a, b = rec->b;
-    CgsID id = rec->id;
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    CgsID id = c->recs[idx].id;
+    float start = c->recs[idx].start, end = c->recs[idx].end, a = c->recs[idx].a, b = c->recs[idx].b;
     if (start > f)
         return;
     if (At<unsigned char>(0x514 + idx))
@@ -247,10 +245,11 @@ void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
     At<unsigned char>(0x514 + idx) = 4;
     frac = ClampF(frac, 0.0f, 1.0f);
     float level = (b - a) * frac + a;
-    m_randA = (m_randA << 16) + (m_randA >> 16);
-    m_randA += m_randB;
-    m_randB += m_randA;
-    float vol = level - (float)(unsigned)m_randA * g_breakerRandScale * At<float>(0x7B0) * level;
+    int *seed = &m_randA;                   // esc147: stepped through an int * as in Jitter
+    seed[0] = (seed[0] << 16) + (seed[0] >> 16);
+    seed[0] += seed[1];
+    seed[1] += seed[0];
+    float vol = level - (float)(unsigned)seed[0] * g_breakerRandScale * At<float>(0x7B0) * level;
     params.m_volume = vol;
     if (one)
         params.m_volume = params.m_volume * 0.5f;
@@ -736,7 +735,7 @@ static __forceinline void CueDispatch(CTrackAudio *ta, char flag, int type, cons
     ta->Func_14E780(flag, type, pos, t);
 }
 
-// FUNCTION: 0x0014e960 (NONMATCHING only the Func_14E780 call differs: the game passes flag=CL, type=EDX, ours (that callee's own convention is NONMATCHING: type in ESI, flag in DL) type=ESI, flag=DL; everything else, incl. the two jump tables and the pos copy, matches; tried: type local before the pos copy, bool flag on 0x14E780 (moves flag to the stack), int flag on 0x14E780 (this fn 17->15 but 0x14E780 worse, reverted); sv54_07: the other diff is the Func_14E510 call, game pos=EAX (lea eax), ours pos=EDX: also the callee's own NONMATCHING convention; suspect: fix 0x14E510/0x14E780 entries first, this body is right; best score 17; esc105: 0x14E780 called through CueDispatch (no aligned object) 17 -> 15)
+// FUNCTION: 0x0014e960 (NONMATCHING only the Func_14E780 call differs: the game passes flag=CL, type=EDX, ours (that callee's own convention is NONMATCHING: type in ESI, flag in DL) type=ESI, flag=DL; everything else, incl. the two jump tables and the pos copy, matches; tried: type local before the pos copy, bool flag on 0x14E780 (moves flag to the stack), int flag on 0x14E780 (this fn 17->15 but 0x14E780 worse, reverted); sv54_07: the other diff is the Func_14E510 call, game pos=EAX (lea eax), ours pos=EDX: also the callee's own NONMATCHING convention; suspect: fix 0x14E510/0x14E780 entries first, this body is right; best score 17; esc105: 0x14E780 called through CueDispatch (no aligned object) 17 -> 15; esc215: 0x14E510's entry now pos=EAX (15 -> 9), left only the 0x14E780 flag/type registers; best score 9)
 // Starts the sound of a cue from the types of its two emitters (0-4 / 5-6 / car).
 void CTrackAudio::Func_14E960(const CTrackCue *cue)
 {
@@ -890,7 +889,7 @@ void CAudioGame1150::Release()
     *(int *)this = 0x18;
 }
 
-// FUNCTION: 0x00150e80 (NONMATCHING structure, calls, ret 8, block order and constants match; the game hoists EBX=0 after the numLocal test (cmp byte [..],bl, mov byte [..],bl, null tests as cmp r,bl; edi=6) where ours hoists EBX=1 at entry and uses imm/test forms; same zero-register cause as 0x14DB50; tried: char flags, bool flags; esc32: the entry compare `g_numLocalRacers > 1` pins its constant in EBX at entry (`>= 2` pins 2 instead), while the game keeps it as an immediate and gives EBX to 0)
+// FUNCTION: 0x00150e80 (NONMATCHING structure, calls, ret 8, block order and constants match; the game hoists EBX=0 after the numLocal test (cmp byte [..],bl, mov byte [..],bl, null tests as cmp r,bl; edi=6) where ours hoists EBX=1 at entry and uses imm/test forms; same zero-register cause as 0x14DB50; tried: char flags, bool flags; esc32: the entry compare `g_numLocalRacers > 1` pins its constant in EBX at entry (`>= 2` pins 2 instead), while the game keeps it as an immediate and gives EBX to 0; esc215: CChannelLevels::SetLevel stand-in unpinned + noinline (orig this=ECX, channel=EAX, ret 4): 322 -> 317)
 // Fades and (re)starts the two crash streams (this and `active` on the stack, ret 8): keeps the
 // replay/crash stream levels in step with the clock, restarts the stream file when it stops.
 void CTrackAudio::Func_150E80(bool active)
@@ -1350,11 +1349,10 @@ void CTrackAudio::Func_150B90()
     }
 }
 
-// FUNCTION: 0x00150d40 NONMATCHING
-// Boundary fixed (p516_r3f): this=EBX direct and the frame now match (the callers call it through the
-// StartCone150D40 wrapper, esc44). Left: the game loads both halves of the 64-bit event id into ECX/EAX
-// before comparing, ours compares memory against immediates; tried: id locals, 32-bit halves, helper
-// functions, a bail flag.
+// FUNCTION: 0x00150d40
+// this=EBX direct (callers go through the StartCone150D40 wrapper, esc44). esc215 MATCH: the annotation used
+// to read `NONMATCHING` as its map symbol (never scored, 21); the event id is a local defaulting to 0
+// (`id = 0; if (event) id = event->id;`), which loads both halves into ECX/EAX before the compare.
 // Single-player only: when the sound's position is close to listener 0 (50 m), and (in replays)
 // inside its cone or (otherwise) the event is not the one whose id is checked, starts the crash
 // stream's fade-out and sets the crash flags.
@@ -1367,7 +1365,10 @@ void CTrackAudio::Func_150D40(const CVec4 *pos)
             return;
     } else {
         CEventInfo *event = *(CEventInfo **)((char *)&g_race + 0x5984);
-        if (event && event->id == 0xBA38E7C8878337FFui64)
+        CgsID id = 0;                   // esc215: id defaults to 0 when there is no event (both halves in registers)
+        if (event)
+            id = event->id;
+        if (id == 0xBA38E7C8878337FFui64)
             return;
     }
     CVec4 offset = Vec4Sub(*pos, At<CVec4>(0x280));
@@ -1405,12 +1406,10 @@ extern int g_clockState;                // 0x0060EA18 (+0x18 of the entity manag
 // translation row (ToMatrix leaves that row unset).
 static inline CMatrix MakeListenerMatrix(const CQuat &q, const CVec4 &pos)
 {
-    CMatrix t;
-    t = q.ToMatrix();
+    // esc215: assigned whole, then the translation row (no row-by-row copy from a temporary: that loads
+    // all three rows before storing them).
     CMatrix m;
-    m.row[0] = t.row[0];
-    m.row[1] = t.row[1];
-    m.row[2] = t.row[2];
+    m = q.ToMatrix();
     m.row[3] = pos;
     return m;
 }
@@ -1429,7 +1428,10 @@ static __forceinline void TrackLoopUpdate(CLayeredLoop *loop, bool active)
     loop->Update(active);
 }
 
-// FUNCTION: 0x0014c880  (NONMATCHING: CQuat::ToMatrix is called out of line as in the game under the driver's inlining budget (HARNESS-LINK /d2:-inlT70, esc9) and MakeListenerMatrix reads it through EAX (`t = q.ToMatrix()`); left: the three row copies are scheduled as load/store pairs in the game, ours loads all three first; the !active tail pushes 0 where the game pushes the active local; tried: voice re-read for SetParams + mode local (64->35), CLayeredLoop::Update stand-in this=ECX (35->31); suspect: the final Func_150E80 is one call the compiler tail-duplicated (try if/else-if + one call); best score 31)
+// FUNCTION: 0x0014c880
+// CQuat::ToMatrix is called out of line as in the game under the driver's inlining budget (HARNESS-LINK
+// /d2:-inlT70, esc9). esc215 MATCH (31 -> 0): MakeListenerMatrix assigns `m = q.ToMatrix()` whole (31 -> 10)
+// and the tail has one Func_150E80 call that the compiler tail-duplicates (10 -> 0).
 void CTrackAudio::Update()
 {
     CLink *cur = g_race.current;
@@ -1508,12 +1510,11 @@ void CTrackAudio::Update()
     }
     for (int k = 0; k < 6; k++)
         TrackLoopUpdate(&m_loops[k], active);
+    // One call: the game's two Func_150E80 calls are the compiler's tail duplication (the copy reloads
+    // `active` from its slot; a source-level second call gets `push 0` by constant propagation).
     if (!active) {
-        if (At<char>(0x8E0)) {
+        if (At<char>(0x8E0))
             At<char>(0x8E0) = 0;
-            Func_150E80(active);
-            return;
-        }
     } else if (At<char>(0x8DD)) {
         active = false;
     }
@@ -1665,7 +1666,10 @@ void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)
     g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x0014d2c0 (NONMATCHING esc39: the out-of-line ctor is now CgsSoundParams (call 0x1CD180, frac kept in XMM4 across it as in the game); left: the game stores x/y/z right after the ctor and then runs the second generator step, ours runs the generator step first (sound-id selection and float schedule follow); the frame (and esp,-16), the two generator steps, FindBankSound/Jitter/Play calls and constants line up; tried: the driver's -inlT70 and -inlT56 (the latter regresses other targets); no src-side way to force an out-of-line header inline)
+// FUNCTION: 0x0014d2c0
+// esc215 MATCH: both generator steps through an `int *seed` (esc147, 122 -> 62), two FindBankSound calls
+// in an if/else instead of one with a ?: id (62 -> 2), m_20 stored before m_volume (2 -> 0). The ctor is
+// the plain CgsSoundParams (esc39).
 // Plays one of two crash-cue variants (picked by the additive generator) at the car once its window
 // m_6B8..m_6BC has opened (this=ECX, car=EAX; car+0x194 is the cue time). The state byte +0x8C9 holds a
 // random 20..39 retrigger delay; the voice's two bytes at +0x84/+0x87 are set to 0xFF.
@@ -1679,10 +1683,11 @@ void CTrackAudio::Func_14D2C0(CCarEntity *car)
     if (At<float>(0x6B8) > t)
         return;
     CVec4 pos = car->m_matrix->row[3];
-    m_randA = (m_randA << 16) + (m_randA >> 16);
-    m_randA += m_randB;
-    m_randB += m_randA;
-    unsigned pick = (unsigned)m_randA % 20;
+    int *seed = &m_randA;                   // esc215: stepped through an int * as in Jitter (122 -> 62)
+    seed[0] = (seed[0] << 16) + (seed[0] >> 16);
+    seed[0] += seed[1];
+    seed[1] += seed[0];
+    unsigned pick = (unsigned)seed[0] % 20;
     float frac = (t - At<float>(0x6B8)) / (At<float>(0x6BC) - At<float>(0x6B8));
     At<unsigned char>(0x8C9) = (unsigned char)(pick + 20);
     frac = ClampF(frac, 0.0f, 1.0f);
@@ -1691,14 +1696,18 @@ void CTrackAudio::Func_14D2C0(CCarEntity *car)
     params.m_x = pos.x;
     params.m_y = pos.y;
     params.m_z = pos.z;
+    params.m_20 = 1.0f;
     params.m_volume = (At<float>(0x6C4) - At<float>(0x6C0)) * frac + At<float>(0x6C0);
-    m_randA = (m_randA << 16) + (m_randA >> 16);
-    m_randA += m_randB;
-    m_randB += m_randA;
+    seed[0] = (seed[0] << 16) + (seed[0] >> 16);
+    seed[0] += seed[1];
+    seed[1] += seed[0];
     static const CgsID kSoundIdA = 0x7DFA26669FBC1200ui64;
     static const CgsID kSoundIdB = 0x7DFA266669AA26C0ui64;
-    params.m_20 = 1.0f;
-    params.m_sound = FindBankSound((unsigned)m_randA % 10 < 5 ? &kSoundIdA : &kSoundIdB, At<void *>(0x880), 1);
+    // Two calls (the compiler merges their tails), not one call with a ?: argument (62 -> 2).
+    if ((unsigned)seed[0] % 10 < 5)
+        params.m_sound = FindBankSound(&kSoundIdA, At<void *>(0x880), 1);
+    else
+        params.m_sound = FindBankSound(&kSoundIdB, At<void *>(0x880), 1);
     float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = 3;
