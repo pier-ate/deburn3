@@ -1317,7 +1317,7 @@ void C_vt_003A94FC::Update(CCamOut *out, float dt)
     float h = MinF(live->m_pos.y - eye.y, lim);
     Mat().row[3].v = live->m_pos.v;
     Mat().row[3].y = eye.y + h;
-    float rad = m_50 * 0.017453292f;
+    float rad = m_50 * g_k3A1248;
     eye.x = Sin(rad);
     eye.y = Cos(rad);
     eye = eye * m_64;

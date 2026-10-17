@@ -3117,7 +3117,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
     float vx = vx0, vz = vz0;
     float slipMag = 0.0f;
     for (int i = 0; i < 4; i++) {
-        float steerRad = CarAt<float>(c, 0x1164) * 0.017453292f + yaw;
+        float steerRad = CarAt<float>(c, 0x1164) * g_k3A1248 + yaw;
         float s = Sin(yaw), co = Cos(yaw);
         float ss = Sin(steerRad), cs = Cos(steerRad);
         float fx = co * w + vx;
@@ -3160,7 +3160,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
         float ff = fa * 0.125f * (mc2 * 12.0f);
         if (flat > 0.0f)
             ff = ff * -1.0f;
-        float cst = Cos(CarAt<float>(c, 0x1164) * 0.017453292f);
+        float cst = Cos(CarAt<float>(c, 0x1164) * g_k3A1248);
         vx = (cs * ff + co * frl + s * frn) * h * invMass + vx;
         w = (cst * ff + (0.0f - frl)) * h * inertia + w;
         vz = (nss * ff + ns * frl + co * frn) * h * invMass + vz;

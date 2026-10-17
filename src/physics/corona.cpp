@@ -5,6 +5,7 @@
 #include "app/racetask.h"
 #include "render/graphicsmgr.h"
 #include "core/conv.h"
+#include "core/rdataconst.h"            // g_k3A1248 (pi/180)
 #include "audio/trackaudio.h"
 #include "vehicle/playercar.h"
 #include "audio/soundmgr.h"
@@ -1203,10 +1204,10 @@ void CCoronaFx::EndUpdate()
     v->m_invDt = 1.0f / v->m_dt;
     float a = v->m_time * 21.0526314f;
     v->m_frame++;
-    a = a * 0.0174532924f;
+    a = a * g_k3A1248;
     float wb = Sin(a);
     float c = v->m_time * 27.0676689f;
-    c = c * 0.0174532924f;
+    c = c * g_k3A1248;
     v->m_wobbleA = Sin(c);
     v->m_wobbleB = wb;
     ((CSkidMgr *)skidMgr)->Update();

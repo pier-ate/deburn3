@@ -72,7 +72,7 @@ void DrawFeRowText(CFeSpriteDef *spr, void *ctx)
     }
     Draw2DTextOutlineA((CFeSpriteDef *)&r, (CFeTextCtx *)ctx);
     if (params && params[0] >= 0.0f) {
-        float c = Cos(params[0] * 90.0f * 0.0174532924f);
+        float c = Cos(params[0] * 90.0f * g_k3A1248);
         r.pos = spr->pos;
         r.size = spr->size;
         r.colour = spr->colour;
@@ -1573,7 +1573,7 @@ void C_vt_003AB500::Func_E84E0(float dt)
         *clock = dt - (float)(int)dt;
         dt = *clock * g_fe_571990;
         dt = dt * 360.0f;
-        dt = dt * 0.017453292f;
+        dt = dt * g_k3A1248;
         float c = Cos(dt);
         m_items[m_1c8[0x32]].Func_E8A70((1.0f - c) * 0.5f, 3);
         return;
@@ -1591,7 +1591,7 @@ void C_vt_003AB500::Func_E84E0(float dt)
                 ph = (dt - (float)(int)dt) * g_fe_571990;
             }
             ph = ph * 360.0f;
-            ph = ph * 0.017453292f;
+            ph = ph * g_k3A1248;
             float c = Cos(ph);
             m_items[m_1c8[0x32]].Func_E8A70((1.0f - c) * 0.5f, 3);
         }
@@ -2596,7 +2596,7 @@ void C_vt_003AB500::Func_E8BC0(int arg)
             float t = clock + dt;
             clock = t;
             clock = t - (float)(int)t;
-            float c = (float)cos((t - (float)(int)t) * g_fe_571998 * 360.0f * 0.017453292f);
+            float c = (float)cos((t - (float)(int)t) * g_fe_571998 * 360.0f * g_k3A1248);
             CallSetItemsOfType(this, 0xB, (1.0f - c) * 0.5f, 1);
         }
         return;
@@ -2662,7 +2662,7 @@ void C_vt_003AB500::Func_E8BC0(int arg)
                         fade = g_feRowFadeA;
                         g_feRowFadeA[0] = -1.0f;
                     }
-                    fade[1] = (1.0f - (float)cos(p * 360.0f * 0.017453292f)) * 0.5f;
+                    fade[1] = (1.0f - (float)cos(p * 360.0f * g_k3A1248)) * 0.5f;
                 }
                 cursor += g_fe_571A80 - 0.4f;
             }
@@ -2743,7 +2743,7 @@ void C_vt_003AB500::Func_E8BC0(int arg)
         if (h > 0.0f && h < 2.0f) {
             fade = g_feRowFadeB;
             g_feRowFadeB[0] = -1.0f;
-            g_feRowFadeB[1] = (1.0f - (float)cos(h * 360.0f * 0.017453292f)) * 0.5f;
+            g_feRowFadeB[1] = (1.0f - (float)cos(h * 360.0f * g_k3A1248)) * 0.5f;
         }
         *(float **)(*(char **)(item + 0x14) + 0x2C) = fade;
         float s1 = ClampF(clock - cursor, 0.0f, 0.25f);

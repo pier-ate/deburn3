@@ -168,7 +168,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     g_2dCorners[6].y = 1.0f;
     g_2dCorners[7].x = 1.0f;
     g_2dCorners[7].y = 1.0f;
-    float angle = (0.0f - ctx->m_10) * 0.0174532924f;
+    float angle = (0.0f - ctx->m_10) * g_k3A1248;
     float s = Sin(angle);
     float c = Cos(angle);
     CMatrix2D rot;
@@ -2383,9 +2383,9 @@ void C_vt_003AB4D0::Func_E12D0(float t, bool flag)
                 } else {
                     k = (t - g_fe_5717C4) * g_fe_571748;
                     if (flag)
-                        grow = Sin(k * 90.0f * 0.017453292f);
+                        grow = Sin(k * 90.0f * g_k3A1248);
                     else
-                        grow = 1.0f - Sin((k * 90.0f + 90.0f) * 0.017453292f);
+                        grow = 1.0f - Sin((k * 90.0f + 90.0f) * g_k3A1248);
                     alpha = 1.0f - k;
                     barsT = 0.0f;
                 }
@@ -3355,7 +3355,7 @@ void C_vt_003AB4D0::Func_E1CA0(float dt)
         float p = dt + *(float *)((char *)this + 0x28C);
         *(float *)((char *)this + 0x28C) = p;
         *(float *)((char *)this + 0x28C) = p - (float)(int)p;
-        float s = Sin(*(float *)((char *)this + 0x28C) * 360.0f * 0.017453292f);
+        float s = Sin(*(float *)((char *)this + 0x28C) * 360.0f * g_k3A1248);
         float a = s * 0.25f + 0.75f;
         CVec4 blink;
         blink.x = 1.0f;

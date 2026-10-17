@@ -7469,3 +7469,20 @@ C_vt_003AB4D0::Func_DAED0 0xDAED0 493 -> 454; Open 0xB9620 880 -> 881 and Func_D
 call sites now set up ESI/EDI/ECX like the game; the rest is scheduling). Rule: when argorder says CONV for a
 callee, fix the stand-in before reading the set-up order. Report build/reports/esc209.txt.
 
+## esc212: floatlits findings applied (deg->rad object, rounded literals)
+
+`g_k3A1248` replaces the positive `0.017453292f` multiply in the seven remaining TUs (cameratuning:1320,
+C_vt_003AB4D0 x5 incl. the `(0.0f - m_10) * k` at :171 for 0xD77A0, C_vt_003AB500 x6, corona:1206/1209,
+vehiclephysics:257, render_014:63, playercarrumble:3120/3163), each with a `harness/<tu>.rdata.nogl.cpp`
+definition. Zero status changes and zero weighted-score changes in all nine touched TUs (build/scoreall.py --only,
+before/after): the harness masks pool addresses, so the gain is the final link's .rdata (no folded 360*pi/180, the
+object is read from memory like the game). cameratuning:985 stays a literal (the game folds it). Rounded rows:
+widgets_002 `0.496000022f`, h2.h `98.4985046f`/`123.723732f`. net/C_vt_003AC6E8 AngleByte (0x102CA0) reads +pi from
+the object 0x39BF24 twice (min operand and the add) and -pi from the pool 0x3B1874 (max operand): `MinF(g_k39BF24,
+MaxF(-3.14159274f, ang)) + g_k39BF24`; the old `3.14159f` x3 was a rounded literal. floatlits now reports 0 suspect
+literals and `--degrad` only the folded cameratuning:985 (the AB4D0:171 row was converted too). Trap:
+harness/vehicle/unregister_standin.inc includes src/physics/vehiclephysics.cpp, so vehicle_001 (and
+playercarrumble) link that TU's code: vehicle_001 went 0/0 (LNK2001 g_k3A1248) until it got its own
+`vehicle_001.rdata.nogl.cpp`; after adding a g_k* use to a src file, grep harness for includers of it. Report
+build/reports/esc212.txt.
+

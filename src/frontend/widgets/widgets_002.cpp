@@ -985,7 +985,7 @@ void __stdcall FeTallySetMode(const wchar_t *text, CFeTallyObj *t, int parent, c
 float g_fe_56FB98 = 0.336f;     // 0x0056FB98 show delay, first cue
 float g_fe_56FBC4 = 0.4f;       // 0x0056FBC4 growth peak
 float g_fe_56FBE8 = 200.0f;     // 0x0056FBE8 slide distance
-float g_fe_56FC40 = 0.496f;     // 0x0056FC40 show delay, second cue
+float g_fe_56FC40 = 0.496000022f;     // 0x0056FC40 show delay, second cue
 float g_fe_56FB90 = 0.0f;       // 0x0056FB90 squash strength of DrawTallySprite (0.0 in the image: set by an initialiser, value NOT read yet)
 float g_fe_56FC3C = 0.0f;       // 0x0056FC3C shadow offset scale of DrawTallySprite (same)
 

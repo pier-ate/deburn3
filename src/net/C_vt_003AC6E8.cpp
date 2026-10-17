@@ -2322,7 +2322,8 @@ static __forceinline float ClampUnit(float v)
 }
 static __forceinline unsigned char AngleByte(float ang)
 {
-    return (unsigned char)((MinF(3.14159f, MaxF(-3.14159f, ang)) + 3.14159f) * g_netAngleToByte);
+    // the game reads +pi from the object 0x39BF24 twice and -pi from the float pool (0x3B1874)
+    return (unsigned char)((MinF(g_k39BF24, MaxF(-3.14159274f, ang)) + g_k39BF24) * g_netAngleToByte);
 }
 
 // FUNCTION: 0x00102CA0 (NONMATCHING)

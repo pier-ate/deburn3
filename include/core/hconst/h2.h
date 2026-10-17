@@ -3,7 +3,7 @@
 #ifndef CORE_HCONST_H2_H
 #define CORE_HCONST_H2_H
 
-static float kH2_A = 98.4985f;
-static float kH2_B = 123.7237f;
+static float kH2_A = 98.4985046f;
+static float kH2_B = 123.723732f;
 
 #endif

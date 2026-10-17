@@ -10,6 +10,7 @@
 #include "render/graphicsmgr.h"
 #include <xgmath.h>
 #include "core/maths.h"
+#include "core/rdataconst.h"            // g_k3A1248 (pi/180)
 
 extern CVec4 g_shapeGravity4;                   // 0x003FBED0 (0, -9.8, 0, 0 style gravity vector)
 extern "C" void RwXbDrawPrim(int type, int start, int count);   // 0x001D7D30 (RW draw, cdecl)
@@ -60,7 +61,7 @@ void CShapeParticlePool::Draw(float time)
         w[0] = w[5] = w[10] = w[15] = 1.0f;
         w[12] = pos.x; w[13] = y; w[14] = pos.z;
         XGMATRIX rot;
-        XGMatrixRotationAxis(&rot, (const XGVECTOR3 *)&axis, axis.w * 0.017453292f);
+        XGMatrixRotationAxis(&rot, (const XGVECTOR3 *)&axis, axis.w * g_k3A1248);
         XGMatrixMultiply(&world, &rot, &world);
         XGMATRIX wvp;
         XGMatrixMultiply(&wvp, &world, (const XGMATRIX *)((char *)&g_graphicsManager + 0x580));
