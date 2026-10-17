@@ -7885,3 +7885,36 @@ Follow-ups to esc219; +2 MATCH (MeshClosest 0x1309F0, SFxCrashCarEx::UpdateEffec
    blocks with a named temp 12); FxCrashUpdate 0x180520 (2: our frame has 4 spare bytes; callsiteaudit --padshape
    only covers the reverse case; `int i` hoisted, dmg assigned after pts, no wheel local: 2-3).
 
+## esc222: carstats, C_vt_003AC150 (online flow step), gameobj: a byte-array clear loop
+
+Whole-TU sessions on three TUs. MATCH counts before/after (progress.py --no-map --force, per function compared):
+carstats 11/18 -> 11/18, C_vt_003AC150 8/16 -> 11/16, gameobj 46/53 -> 46/53; no MATCH lost. Report
+build/reports/esc222.txt; variant files build/agent_esc222/*.txt.
+
+1. **A constant byte loop is the source of two dword zero stores.** OnMessage 0x6A7C0, Enter1 0x6AC10 and
+   Func_6AE80 0x6AE80 clear +0x20..+0x27 with `xor eax,eax; mov [edi+0x20],eax; mov [edi+0x24],eax` and reuse the
+   same EAX zero as the next loop's counter. Every earlier form missed: `m_20 = m_24 = 0` / `int i = 0; m_20 = i;`
+   (6AE80: the vtable load then lands in EAX, score 2), memset(&m_20, 0, 8) (stores through `lea ecx,[edi+0x20]`,
+   which also shifts the loop's alignment padding so the game's `jmp` over it disappears: 12 / 27), u64 and
+   struct-copy zeros (17-34). The field is the per-player "sent" byte array the TU already indexed through a
+   `SENT(n)` macro (`this + 0x20 + n`): declared `unsigned char m_sent[8]` and cleared by
+   `for (int k = 0; k < 8; k++) m_sent[k] = 0;`, all three MATCH. VC 7.1 turns the 8-step byte loop into two dword
+   stores of a zero it shares with the following code; the memset intrinsic computes the base address first.
+   Sign: a pair of dword zero stores whose zero is reused by a loop counter, plus an indexed byte use of the same
+   range elsewhere.
+2. **The same clear in Enter0 0x6AAC0 does not carry over.** There the game zeroes the pair with ECX and keeps a
+   second zero in EBX for the m_4D byte stores, m_mode stores, pushes and compares that follow; with the byte loop
+   ours gives the ECX pair but no EBX zero at all (every later 0 an immediate, the `push ecx` pad gone: 17 -> 92).
+   The two int stores stay (17). Open: some later zero use the game has that we lack.
+3. **A one-float struct by value is a pin-free stack float param, but did not fix the operand order.**
+   UpdateFlash 0xC12A0 (game `movss xmm2,[eax+0xF4]; addss xmm2,[ebp+8]`, ours loads dt first): `struct
+   FeFrameTime { float t; }` by value keeps dt in its stack slot without CONV_STACK, yet the order is the same (6),
+   so the earlier "the pin causes it" suspicion is wrong. Reverted.
+4. **A ctor's `this` cannot be moved off EAX by its stand-in body.** CLoadQueue::CLoadQueue 0x11030 (game this=EDX,
+   standinaudit DIFF): a pinned `__fastcall` sink called first with `this` as its 2nd argument still built
+   `mov edx,eax` at entry. The ctor's implicit `return this` is the suspect (core/loadqueue.cpp's own note says the
+   same); Init 0x15A60's `lea edx` row stays.
+5. Not moved: CRaceObj::Init 0x15A60's id store order (idHi/idLo members 18, member hi + aliased lo 17, the
+   aliased u64 13 kept); Func_C07E0 0xC07E0 (row0 product local, camera pointer first: 20); the CFeLobby::SlotIndex
+   stand-in (game this=ECX, slot=EAX, leaf) corrected with a shift-count `this`, no score change in the TU.
+

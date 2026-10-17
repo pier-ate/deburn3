@@ -116,8 +116,8 @@ public:
 
     int   m_mode;                       // +0x18 0 / 1 (online step), 2 / 3 after AdvanceMode
     float m_timer;                      // +0x1C seconds in the current step
-    int   m_20;                         // +0x20
-    int   m_24;                         // +0x24
+    unsigned char m_sent[8];            // +0x20 per-player "sent" flags (cleared by an 8-step byte loop
+                                        // the compiler turns into two dword stores; esc222)
     bool  m_28;                         // +0x28
 };
 typedef char CheckSize_C_vt_003AC150[sizeof(C_vt_003AC150) == 0x30 ? 1 : -1];

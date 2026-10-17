@@ -96,6 +96,8 @@ void CGameOptions::Reset() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 
 
 // 0x11030: this=EDX (see report: the stand-in cannot pin EDX).
 // esc91: the real body (src/core/loadqueue.cpp) instead of a sink, to let LTCG pick its registers.
+// esc222: a pinned __fastcall sink taking `this` as its 2nd argument (first statement) still leaves
+// `this` arriving in EAX (`mov edx,eax` before the call); suspect the ctor's implicit `return this`.
 CLoadQueue::CLoadQueue()
 {
     m_stream = 0;

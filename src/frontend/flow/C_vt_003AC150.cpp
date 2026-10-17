@@ -88,14 +88,14 @@ void C_vt_003AC150::Tick()
     }
 }
 
-// FUNCTION: 0x0006aac0 ?Enter0@C_vt_003AC150@@ (NONMATCHING the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop; p64: one u64 zero store, a forceinline ClearStepFlags helper (both identical to before). In the game the zero is defined before the esi load (eax still holds g_session, so ECX is picked) and the loop counter takes EAX later; ours defines it after the load; sv1_01 also tried: int i=0 hoist (17), stores before the mode load (33), m_24 first (17), memset 8 bytes and a zeroed 8-byte struct copy (both DO give the game's separate ECX zero, but then the m_20/m_24 stores no longer count toward the EBX zero register: EBX, its push and the push-ecx pad vanish, 103-115); suspect: the zero is a separate web in the game (a value the IL does not see as the literal 0 until late), likely a shared inline helper (same block in OnMessage, Enter1, Func_6AE80); best score 17)
+// FUNCTION: 0x0006aac0 ?Enter0@C_vt_003AC150@@ (NONMATCHING the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop; p64: one u64 zero store, a forceinline ClearStepFlags helper (both identical to before). In the game the zero is defined before the esi load (eax still holds g_session, so ECX is picked) and the loop counter takes EAX later; ours defines it after the load; sv1_01 also tried: int i=0 hoist (17), stores before the mode load (33), m_24 first (17), memset 8 bytes and a zeroed 8-byte struct copy (both DO give the game's separate ECX zero, but then the m_20/m_24 stores no longer count toward the EBX zero register: EBX, its push and the push-ecx pad vanish, 103-115); suspect: the zero is a separate web in the game (a value the IL does not see as the literal 0 until late), likely a shared inline helper (same block in OnMessage, Enter1, Func_6AE80); esc222: m_20/m_24 are m_sent[8], and the 8-step byte loop that matched OnMessage/Enter1/Func_6AE80 gives here the game's ECX zero for the two stores but no EBX zero at all (every later 0 an immediate, the push-ecx pad gone: 92); the same with the slot loop/mode load reordered (121), `int zero` for the later zeros (92), returns per case (92); the int stores kept: 17; best score 17)
 // Starts the online results step: clears the per-player flags and opens the screen the mode's
 // replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
 void C_vt_003AC150::Enter0()
 {
     CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
-    m_20 = 0;
-    m_24 = 0;
+    ((int *)m_sent)[0] = 0;
+    ((int *)m_sent)[1] = 0;
     for (int i = 0; i < g_netSession.m_numSlots; i++)
         g_netSession.m_slots[i].m_4D = 0;
     switch (mode->ReplayType()) {
@@ -247,14 +247,16 @@ static __forceinline void ShowMask(C_vt_003AC150 *self, CFlowModeView *mode, uns
     self->Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
 }
 
-// FUNCTION: 0x0006ac10 ?Enter1@C_vt_003AC150@@ (NONMATCHING memset(&m_20,0,8) gives the game's ECX zero + separate loop counter (36 -> 27); left: stores go through lea edx,[edi+0x20] instead of [edi+0x20]/[edi+0x24] (same as OnMessage 0x6A7C0), the loop's jmp over padding, and EAX/EDX swaps on the vtable loads; tried: int i=0 hoist, guard+do-while, pointer walk, mask temps inline, one shared mask local, ShowMask helper, per-case locals, float 0.0f stores; suspect: m_20/m_24 are an 8-byte member struct/array cleared by an inline Clear(); best score 27)
+// FUNCTION: 0x0006ac10 ?Enter1@C_vt_003AC150@@
+// (esc222: m_sent[8] cleared by an 8-step byte loop, which the compiler turns into two dword stores.)
 // Starts the online step in its second form: clears the per-player flags and opens the screen the
 // session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
 void C_vt_003AC150::Enter1()
 {
     CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
     unsigned __int64 mask;
-    memset(&m_20, 0, 8);
+    for (int k = 0; k < 8; k++)
+        m_sent[k] = 0;
     for (int i = 0; i < g_netSession.m_numSlots; i++)
         g_netSession.m_slots[i].m_4D = 0;
     switch (mode->ReplayType()) {
@@ -570,12 +572,14 @@ __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
     }
 }
 
-// FUNCTION: 0x0006a7c0 ?OnMessage@C_vt_003AC150@@ (NONMATCHING memset(&m_20,0,8) gives the game's shared EAX zero/loop counter and immediate byte stores (34 -> 12); left: ours stores through lea ecx,[edi+0x20] instead of [edi+0x20]/[edi+0x24], and the game has a jmp over the loop's alignment padding; tried: int i=0 hoist, pointer loop, return-per-case, case order, u64 store (17), struct copy (same as memset), memset after loop; suspect: m_20/m_24 are an 8-byte member struct/array cleared by one small memset or inline Clear(); best score 12)
+// FUNCTION: 0x0006a7c0 ?OnMessage@C_vt_003AC150@@
+// (esc222: the m_sent byte loop; memset(&m_20,0,8) went through lea ecx,[edi+0x20], score 12.)
 void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case 3: {
-        memset(&m_20, 0, 8);
+        for (int k = 0; k < 8; k++)
+            m_sent[k] = 0;
         for (int i = 0; i < g_netSession.m_numSlots; i++)
             g_netSession.m_slots[i].m_4D = 0;
         if (g_feCurrentScreen)
@@ -613,7 +617,9 @@ void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// FUNCTION: 0x0006ae80 ?Func_6AE80@C_vt_003AC150@@ (NONMATCHING one instruction pair: the vcall slot 54 loads the vtable into EDX (mov edx,[ecx]; call [edx+0xd8]), ours into EAX (the dead loop counter register); everything else matches incl. inlined CRaceObj::Set2f0 and the hoisted g_session load; tried: mode local hoist, int i=0 shared zero, store order, dead i=0 after the call; sv39_06: separate m_20=0/m_24=0 zeros (26), memset 8 (19, lea edx,[esi+0x20]), forceinline clear helper (same as inline), pointer-walk loop (10), goto-shared 0x41/0x42 tail (10); sv63_07: param a reused as counter (2), function-scope i + while loop (2), chained m_24 = m_20 = 0 (26), no mode local (45), mode local in the case (21); suspect: a temp web the game keeps live in EAX past the loop, or the m_20/m_24 + loop block is a shared inline helper with a different shape; best score 2)
+// FUNCTION: 0x0006ae80 ?Func_6AE80@C_vt_003AC150@@
+// (esc222: the m_sent byte loop; the old `int i = 0; m_20 = i; m_24 = i;` shared the zero web with the
+// loop counter and left the vtable load in EAX, score 2.)
 // The step's button handler while in mode 0: pad codes 0..2 restart the step in its second form,
 // 3 advances the mode, 0x41 / 0x42 leave the step (back to the loading state).
 void C_vt_003AC150::Func_6AE80(int a)
@@ -623,10 +629,9 @@ void C_vt_003AC150::Func_6AE80(int a)
     case 0:
     case 1:
     case 2: {
-        int i = 0;
-        m_20 = i;
-        m_24 = i;
-        for (; i < g_netSession.m_numSlots; i++)
+        for (int k = 0; k < 8; k++)
+            m_sent[k] = 0;
+        for (int i = 0; i < g_netSession.m_numSlots; i++)
             g_netSession.m_slots[i].m_4D = 0;
         mode->Slot54();
         Enter1();
