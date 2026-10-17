@@ -2,7 +2,15 @@
 
 usage: python tools/blockdiff.py <va> [--src FILE] [--rows N] [--all]
        python tools/blockdiff.py --scan [OUT.tsv]     (every NONMATCHING function in build/reports/scores.tsv,
-                                                       one build per TU -> build/reports/blockscan.tsv)
+                                                       one build per TU -> build/reports/blockscan.tsv, plus
+                                                       blockscan_clusters.{txt,tsv} and blockscan_shapes.json)
+       python tools/blockdiff.py --clusters-only      (redo only the cluster report from blockscan_shapes.json of the
+                                                       last --scan; re-reads build/progress.json for MATCH status)
+
+Cluster report: a differing block shape in 3+ functions, with its game-wide copy count (every block of every game
+function in the original, cached in blockscan_gameshapes.json) and how many copies sit in MATCHing functions
+(build/progress.json). Verdict: shared-cause? (>= 60% of copies in non-MATCHing functions), already-right (most in
+MATCHing ones: the inline is right, the difference is per function; esc177), mixed. shared-cause? clusters first.
 
 A big NONMATCHING function's instruction diff runs to hundreds of rows, and a short session fixes the first
 mismatch and runs out of turns (2026-10-16: 812 of 1392 NONMATCHING functions differ in instruction count). This
@@ -14,8 +22,11 @@ shift). It prints one line per original block (= same, ~ close, x different, - m
 with none (+ extra), then the instructions of the first --rows differing blocks side by side. The harness build is
 the same as tryfn's (src file, harness/<tu>.drv.cpp and harness/<tu>.*.cpp, the project flags).
 """
+import bisect
+import collections
 import difflib
 import glob
+import json
 import os
 import re
 import sys
@@ -28,6 +39,7 @@ import tryfn  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
 ROOT = harness.ROOT
+GAME = (0x11000, 0x1CF05E)   # game code range, as tools/progress.py
 OPERAND, MNEMONIC, INDEL = harness.SCORE_OPERAND, harness.SCORE_MNEMONIC, harness.SCORE_INDEL
 
 
@@ -140,18 +152,101 @@ def scan(out_path, jobs=4):
     print(f"{sum('tail-call-lost' in l for l in lines)} with a tail call the game makes and ours doesn't")
     # clusters: a differing block shape (>= 5 instructions) in 3+ functions = one inlined helper or idiom that
     # differs the same way everywhere; one fix may close them all
-    cl = sorted(((sh, v) for sh, v in shapes.items() if len({x[0] for x in v}) >= 3), key=lambda kv: -len(kv[1]))
-    cpath = os.path.splitext(out_path)[0] + "_clusters.txt"
-    with open(cpath, "w") as f:
-        for sh, v in cl:
-            f.write(f"{len({x[0] for x in v})} functions, {len(sh)} insns: {' '.join(s.split(':')[0] for s in sh)}\n")
-            for va, addr, tu in v:
-                f.write(f"    {va:#010x} block {addr:#x}  {tu}\n")
-    print(f"{len(cl)} differing block shapes shared by 3+ functions -> {os.path.relpath(cpath, ROOT)}")
+    with open(os.path.splitext(out_path)[0] + "_shapes.json", "w") as f:
+        json.dump([[list(sh), v] for sh, v in shapes.items()], f)
+    report_clusters(shapes, out_path)
     mo = sum("mapping-only" in l for l in lines)
     half = sum(1 for l in lines if key(l) <= -0.5)
     print(f"{len(lines)} functions: {mo} mapping-only (every block identical), {half} with at least half their blocks "
           f"identical -> {os.path.relpath(out_path, ROOT)}")
+
+
+def game_shapes(orig, ostarts):
+    """Every block of >= 5 instructions of every game function in the ORIGINAL, as {shape: [function va, ...]}
+    (one entry per copy; shape = harness-free mnemonic:operand-type sequence, formed exactly as in analyze()).
+    Cached in build/reports/blockscan_gameshapes.json (keyed on the XBE size, the function list and LONG)."""
+    import csv
+    nf = set()
+    nfp = os.path.join(ROOT, "config", "not_functions.txt")
+    if os.path.exists(nfp):
+        nf = {int(l.split()[0], 16) for l in open(nfp, encoding="utf-8") if l.strip() and not l.startswith("#")}
+    funcs = sorted(int(r["va"], 16) for r in csv.DictReader(open(repo_paths.build_map("functions.csv"))))
+    funcs = [v for v in funcs if GAME[0] <= v < GAME[1] and v not in nf]
+    cache = os.path.join(ROOT, "build", "reports", "blockscan_gameshapes.json")
+    key = [len(funcs), funcs[0], funcs[-1], len(ostarts), LONG, os.path.getsize(repo_paths.orig("default.xbe"))]
+    try:
+        c = json.load(open(cache))
+        if c["key"] == key:
+            return c["shapes"], set(funcs)
+    except (OSError, ValueError, KeyError):
+        pass
+    shapes = {}
+    for va in funcs:
+        o_end = next((f for f in ostarts[bisect.bisect_right(ostarts, va):][:1]), None)
+        o = harness.func_insns(harness.orig_code(orig, va, o_end), va, o_end)
+        if not o:
+            continue
+        for a, b in blocks(o):
+            if b - a >= 5:
+                shapes.setdefault(block_shape_key(block_shape(o[a:b])), []).append(va)
+    with open(cache, "w") as f:
+        json.dump(dict(key=key, shapes=shapes), f)
+    return shapes, set(funcs)
+
+
+def block_shape(ins):
+    return tuple(f"{x.mnemonic}:{','.join(str(op.type) for op in x.operands)}" for x in ins)
+
+
+def report_clusters(shapes, out_path):
+    """Cluster report: differing block shapes (>= 5 instructions) in 3+ NONMATCHING functions, each with its
+    game-wide copy count and how many copies sit in MATCHing functions (esc177: a block with 113 copies, ~70 in
+    MATCHing functions, is an inline that is already right; the differences are per function). Verdict:
+    shared-cause? (>= 60% of the copies in functions that do not match), already-right (most copies in MATCHing
+    functions), mixed. Writes <out>_clusters.txt and <out>_clusters.tsv, shared-cause? first."""
+    orig = Xbe(repo_paths.orig("default.xbe"))
+    gs, funcs = game_shapes(orig, harness.original_function_starts())
+    matched = set()
+    try:
+        for e in json.load(open(os.path.join(ROOT, "build", "progress.json")))["files"].values():
+            matched |= {int(k, 16) for k, v in e["results"].items() if v == "MATCH"}
+    except (OSError, ValueError, KeyError):
+        pass
+    rows = []
+    for sh, v in shapes.items():
+        nfn = len({x[0] for x in v})
+        if nfn < 3:
+            continue
+        sh = tuple(sh)
+        copies = gs.get(block_shape_key(sh), [])
+        # the cluster's own sites are copies too, even if the cache is older than the tree
+        total = max(len(copies), len(v))
+        m = sum(1 for c in copies if c in matched)
+        nm = total - m
+        share = nm / total if total else 1.0
+        verdict = "shared-cause?" if share >= 0.6 else "already-right" if m > nm else "mixed"
+        rows.append((verdict, sh, v, nfn, total, m, nm))
+    order = {"shared-cause?": 0, "mixed": 1, "already-right": 2}
+    rows.sort(key=lambda r: (order[r[0]], -r[3], -r[4]))
+    base = os.path.splitext(out_path)[0]
+    cpath = base + "_clusters.txt"
+    with open(cpath, "w") as f, open(base + "_clusters.tsv", "w") as t:
+        t.write("verdict\tfunctions\tinsns\tgame_copies\tin_matching\tin_nonmatching\tshape\tsites\n")
+        for verdict, sh, v, nfn, total, m, nm in rows:
+            words = " ".join(s.split(":")[0] for s in sh)
+            f.write(f"[{verdict}] {nfn} functions, {len(sh)} insns: {words}\n"
+                    f"    game-wide {total} copies: {m} in MATCHing functions, {nm} in NONMATCHING/unharnessed\n")
+            for va, addr, tu in v:
+                f.write(f"    {va:#010x} block {addr:#x}  {tu}\n")
+            t.write(f"{verdict}\t{nfn}\t{len(sh)}\t{total}\t{m}\t{nm}\t{words}\t"
+                    + " ".join(f"{va:#x}@{addr:#x}" for va, addr, tu in v) + "\n")
+    n = collections.Counter(r[0] for r in rows)
+    print(f"{len(rows)} differing block shapes shared by 3+ functions ({n['shared-cause?']} shared-cause?, "
+          f"{n['mixed']} mixed, {n['already-right']} already-right) -> {os.path.relpath(cpath, ROOT)} (+ .tsv)")
+
+
+def block_shape_key(sh):
+    return "\x1f".join(sh)
 
 
 def build_ctx(src):
@@ -218,6 +313,10 @@ def analyze(va, ctx, orig, ostarts):
 
 
 def main():
+    if "--clusters-only" in sys.argv:
+        out = os.path.join(ROOT, "build", "reports", "blockscan.tsv")
+        shp = json.load(open(os.path.splitext(out)[0] + "_shapes.json"))
+        return report_clusters({tuple(sh): [tuple(x) for x in v] for sh, v in shp}, out)
     if "--scan" in sys.argv:
         nxt = sys.argv[sys.argv.index("--scan") + 1:sys.argv.index("--scan") + 2]
         out = nxt[0] if nxt and not nxt[0].startswith("--") else os.path.join(ROOT, "build", "reports", "blockscan.tsv")

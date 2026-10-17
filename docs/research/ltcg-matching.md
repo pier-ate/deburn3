@@ -6157,6 +6157,10 @@ first. Both variants occur in MATCHing functions, even inside one function (0xA1
 state, not of the helper. **Rule:** before working on a blockscan cluster, scan the original for every site of the
 block and check the status of the functions that contain it. If the block matches in many MATCHing functions, it
 is a shared inline that is already right, and the cause is per function.
+`python tools/blockdiff.py --scan` now does this check: every cluster in build/reports/blockscan_clusters.txt/.tsv
+carries its game-wide copy count, how many sit in MATCHing functions (build/progress.json) and a verdict
+(`shared-cause?` >= 60% of copies in non-MATCHing functions, `already-right`, `mixed`), shared-cause? first. Work only
+on `shared-cause?` clusters. `--clusters-only` redoes the report from the last scan's blockscan_shapes.json in seconds.
 
 **0x989F0 MATCH (215 -> 0)**, COnlineScreen3ABE54::Func_989F0 (keyboard text taken into name/password):
 - The game re-reads the keyboard widget's text pointer (m_w0F40 + 0x30D4 = 0x553F44) at every use
