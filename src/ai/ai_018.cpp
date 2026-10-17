@@ -108,7 +108,7 @@ void CBoostBar::UpdateEffects(CRacer *racer)
         if (mph >= 165.0f)
             u = 1.0f;
         else
-            u = (mph - 100.0f) * 0.0153846f;
+            u = (mph - 100.0f) * 0.015384615f;  // 1/65 (0x3C7C0FC1 at 0x3B1894; 0.0153846f rounds to 0x3C7C0FB0)
     } else {
         u = 0.0f;
     }

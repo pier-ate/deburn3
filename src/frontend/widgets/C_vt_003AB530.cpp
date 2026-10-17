@@ -21,6 +21,7 @@
 #include "hud/hudwidget.h"               // HudDrawFn
 #include "audio/sfxplayer.h"             // g_sfx
 #include "core/maths.h"                  // Cos, ClampF
+#include "core/rdataconst.h"             // g_k3A1248 (pi/180: the game reads the .rdata object, esc208)
 
 extern struct CTexture *g_feTexture4645C8;      // 0x004645C8 (= g_carSlots+0x5B0)
 extern struct CTexture *g_feTexture464504;      // 0x00464504 (= g_carSlots+0x4EC)
@@ -357,7 +358,7 @@ void C_vt_003AB530::Slot0(int arg)
             GS->Sp()->SetScale(1.0f, 0.0f);
             return;
         }
-        float rad = (m_60 * 0.6666667f * 180.0f + 180.0f) * 0.017453292f;
+        float rad = (m_60 * 0.6666667f * 180.0f + 180.0f) * g_k3A1248;
         float s = (Cos(rad) + 1.0f) * 0.5f;
         COPY_POS();
         GS->Sp()->SetAngles(pitch, yaw);
@@ -387,12 +388,12 @@ void C_vt_003AB530::Slot0(int arg)
         if (m_60 > 0.6f) {
             float x = (m_60 - 0.6f) * 1.6666666f;
             float frac = x - (float)(int)FloorF(x);
-            float c = Cos(frac * 360.0f * 0.017453292f);
+            float c = Cos(frac * 360.0f * g_k3A1248);
             v = (c * 0.5f + 0.5f) * -0.25f + 0.5f;
         } else {
             float x = m_60 * 1.6666666f;
             if (x > 0.0f) {
-                float c = Cos((x * 180.0f + 180.0f) * 0.017453292f);
+                float c = Cos((x * 180.0f + 180.0f) * g_k3A1248);
                 v = (c + 1.0f) * 0.5f * -0.75f + 1.0f;
             } else {
                 v = 0.0f;
@@ -486,7 +487,7 @@ void C_vt_003AB530::Slot0(int arg)
             return;
         }
         // Turning: blend the pitch and yaw between the old and the new region, the shorter way round.
-        float b = (Cos(m_60 * 720.0f * 0.017453292f) + 1.0f) * 0.5f;
+        float b = (Cos(m_60 * 720.0f * g_k3A1248) + 1.0f) * 0.5f;
         float pitch = kGlobePitch[m_5c] * (1.0f - b) + kGlobePitch[m_58] * b;
         float yaw;
         if (m_54 == 3) {
@@ -537,7 +538,7 @@ void C_vt_003AB530::Slot0(int arg)
         float a = t > 0.25f ? 0.0f : (t > 0.0f ? 1.0f - t * 4.0f : 1.0f);
         float bb = t > 0.25f ? 0.0f : (t > 0.15f ? 1.0f - (t - 0.15f) * 10.000001f : 1.0f);
         float cc = t > 0.25f ? 1.0f : (t > 0.0f ? t * 4.0f : 0.0f);
-        float cs = Cos((a * 180.0f + 180.0f) * 0.017453292f);
+        float cs = Cos((a * 180.0f + 180.0f) * g_k3A1248);
         POS = Lerp(kGlobeCamA, kGlobeCamB, cc * cc);
         COPY_POS();
         GS->b34 = (unsigned char)(bb * 255.0f);

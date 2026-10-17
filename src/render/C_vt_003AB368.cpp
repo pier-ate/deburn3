@@ -218,7 +218,7 @@ void CBoostBarWidget::UpdateGlow(float dt)
             gx = a * g_boostGlowSize.x;
             gy = a * g_boostGlowSize.y;
         } else if (!(m->m_0C > m->m_08)) {
-            float d = (m->m_08 - m->m_0C) * 6.666667f;
+            float d = (m->m_08 - m->m_0C) * 6.66666651f;   // 20/3 (0x40D55555 at 0x3B1FE4; esc208: was 6.666667f)
             gx = g_boostGlowSize.x * d * 0.05f;
             gy = g_boostGlowSize.y * d * 0.05f;
         }
@@ -545,12 +545,12 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
     CVec2 corners[2];
     CVec4 c = g_boostSpriteTint * spr->colour;
     float a = c.w;
-    float t = (float)((shade >> 4) | (shade << 4)) * 0.00392157f;
+    float t = (float)((shade >> 4) | (shade << 4)) * 0.00392156886f;   // 1/255 (0x3B808081 at 0x3B16AC; esc208)
     t = t * 0.06f;
     t = t + 0.94f;
     c *= (t * alpha);
     float k = alpha * 0.5f + 0.5f;
-    float g = (float)shade * 0.00392157f;
+    float g = (float)shade * 0.00392156886f;   // 1/255 (0x3B808081 at 0x3B16AC; esc208)
     g = g * 0.06f;
     g = g + 0.94f;
     float grow = g * k;
@@ -678,7 +678,7 @@ void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
             float s = w * inv1;
             float yq = l1c;
             if (s > 0.125f) {
-                float t = (s - 0.125f) * 1.142857f;
+                float t = (s - 0.125f) * 1.14285719f;   // 8/7 (0x3F924925 at 0x3B1A88; esc208: was 1.142857f)
                 t = t * t;
                 float t4 = t * t;
                 t4 = t4 * t4;

@@ -633,7 +633,7 @@ void C_vt_003ABF54::Slot0()
                 g_sfx.Func_141440();
                 if (g_widgetMgr.m_w0D80.m_active)
                     g_widgetMgr.m_w0D80.Release();
-                g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+                g_widgetMgr.m_w0D80.Func_D4700(0x105, 0xF);   // esc208: mov edx,0xf at 0x7F857 (was 3)
             } else {
                 s->sub = 0xC;
                 ShowSaveMessage(s, 10);

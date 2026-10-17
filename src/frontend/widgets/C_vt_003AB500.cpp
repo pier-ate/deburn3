@@ -72,7 +72,7 @@ void DrawFeRowText(CFeSpriteDef *spr, void *ctx)
     }
     Draw2DTextOutlineA((CFeSpriteDef *)&r, (CFeTextCtx *)ctx);
     if (params && params[0] >= 0.0f) {
-        float c = Cos(params[0] * 90.0f * 0.0174533f);
+        float c = Cos(params[0] * 90.0f * 0.0174532924f);
         r.pos = spr->pos;
         r.size = spr->size;
         r.colour = spr->colour;

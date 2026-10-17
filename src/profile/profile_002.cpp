@@ -296,14 +296,15 @@ static __forceinline int CompareEntry(V value, const ROW *dst, const ROW *src)
     return 1;
 }
 
-// An event result row (0x30 bytes) as the merger sees it: the record row fields, then 0x18 more bytes.
+// An event result row (0x30 bytes) as the merger sees it: the record row fields, then 0x14 more bytes.
+// (esc208: the tail was 0x18, a 0x34-byte row; the game's stride and 12-dword copy are 0x30.)
 struct SResultEntry
 {
     unsigned short name[9];
     char           car, colour, player, date;
     char           pad16[2];
     int            value;
-    char           tail[0x18];
+    char           tail[0x30 - 0x1C];
 };
 struct SResultEntries { SResultEntry rows[5]; };
 
@@ -382,7 +383,7 @@ void __stdcall InsertResult(SResultTableV *table, int value, int player, int mod
     }
 }
 
-// FUNCTION: 0x0001ebd0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test; tried: single-return int r, r=1 default, SameEntry helper, ternary)
+// FUNCTION: 0x0001ebd0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test; tried: single-return int r, r=1 default, SameEntry helper, ternary; esc208: SResultEntry was 0x34 bytes (stride/copy now 0x30), 93 -> 88)
 // As MergeScores, for the event result table (0x30-byte rows).
 void __stdcall MergeResults(SResultTable *dstTable, int mode, const SResultTable *srcTable)
 {

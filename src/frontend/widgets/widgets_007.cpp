@@ -30,6 +30,7 @@
 #include "assets/vehicledb.h"           // FindVehicleIndex
 #include "assets/events.h"              // FindTrackIndex
 #include "game/savegame.h"              // g_progress
+#include "core/rdataconst.h"            // g_k3A1248 (pi/180: the game reads the .rdata object, esc208)
 
 extern CVec4 g_feBackdropColour;        // 0x00557980
 
@@ -255,7 +256,7 @@ void C_vt_003AB520::Slot0(int arg)
             int band = sel % 5;
             if (!(g_fe_571B78 > nt)) {
                 if (g_fe_571B7C > nt) {
-                    float angle = (nt - g_fe_571B78) * g_fe_571B00 * 720.0f * 0.017453292f;
+                    float angle = (nt - g_fe_571B78) * g_fe_571B00 * 720.0f * g_k3A1248;
                     f = (1.0f - Cos(angle)) * 0.5f;
                     bands[band].bar->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
                 } else {
@@ -294,13 +295,13 @@ void C_vt_003AB520::Slot0(int arg)
         } else {
             float v;
             if (g_fe_571ADC > nt) {
-                float angle = nt * g_fe_571B20 * 180.0f * 0.017453292f;
+                float angle = nt * g_fe_571B20 * 180.0f * g_k3A1248;
                 v = (1.0f - Cos(angle)) * 0.5f;
             } else {
                 float d = nt - g_fe_571ADC;
                 float period = g_fe_571B60;
                 float r = d - (float)(int)(d / period) * period;
-                float angle = r * g_fe_571BAC * 720.0f * 0.017453292f;
+                float angle = r * g_fe_571BAC * 720.0f * g_k3A1248;
                 v = (Cos(angle) + 1.0f) * 0.25f + 0.5f;
             }
             float w = v * 0.04f;

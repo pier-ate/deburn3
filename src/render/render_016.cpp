@@ -67,7 +67,7 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
         CVec4 p;
         p = *(CVec4 *)s;
         CVec4 t = TransformPoint(m, p);
-        if (!(Abs(s->range) > 1.52588e-05f))
+        if (!(Abs(s->range) > 1.52590219e-05f))   // 1/65535 (0x37800080 at 0x3B1EBC; esc208: was 1.52588e-05f)
             continue;
         if (view->nearPlane >= t.z)
             continue;

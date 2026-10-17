@@ -517,13 +517,13 @@ void DrawGlobeQuads(const CVec4 *where)
     BindShadowTexture(0);
     g_globeMesh->quad[0].x = size.x;  g_globeMesh->quad[0].y = size.y;  g_globeMesh->quad[0].z = 1.0f;  g_globeMesh->quad[0].colour = packed;
     g_globeMesh->quad[1].x = -size.x; g_globeMesh->quad[1].y = size.y;  g_globeMesh->quad[1].z = 1.0f;  g_globeMesh->quad[1].colour = packed;
-    float top = size.y * 0.704167f;
+    float top = size.y * 0.704166651f;  // 0x3F344444 at 0x3B1EA4 (169/240; 0.704167f rounds to 0x3F34444A)
     g_globeMesh->quad[2].x = size.x;  g_globeMesh->quad[2].y = top;     g_globeMesh->quad[2].z = 1.0f;  g_globeMesh->quad[2].colour = packed;
     g_globeMesh->quad[3].x = -size.x; g_globeMesh->quad[3].y = top;     g_globeMesh->quad[3].z = 1.0f;  g_globeMesh->quad[3].colour = packed;
     D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
     RwXbDrawWithState(6, 4, (int)g_globeMesh->quad, 0x20);
 
-    float bottom = size.y * -0.716667f;
+    float bottom = size.y * -0.716666639f;  // 0xBF377777 at 0x3B1EA0 (-43/60)
     g_globeMesh->quad[0].x = size.x;  g_globeMesh->quad[0].y = bottom;   g_globeMesh->quad[0].z = 1.0f;  g_globeMesh->quad[0].colour = packed;
     g_globeMesh->quad[1].x = -size.x; g_globeMesh->quad[1].y = bottom;   g_globeMesh->quad[1].z = 1.0f;  g_globeMesh->quad[1].colour = packed;
     g_globeMesh->quad[2].x = size.x;  g_globeMesh->quad[2].y = -size.y;  g_globeMesh->quad[2].z = 1.0f;  g_globeMesh->quad[2].colour = packed;
@@ -534,7 +534,7 @@ void DrawGlobeQuads(const CVec4 *where)
     float sx = where->z * size.x;
     float sy = size.y * where->z;
     float hw = sx * 0.8125f;
-    float hh = sy * 1.08333f;
+    float hh = sy * 1.0833334f;         // 13/12 (0x3F8AAAAB at 0x3B1E8C; 1.08333f rounds to 0x3F8AAA8F)
     CVec4 t;
     t.x = hw;        t.y = hh;        t.z = 0.0f;
     t = Vec4Add(t, *where);

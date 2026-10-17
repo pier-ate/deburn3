@@ -1339,7 +1339,7 @@ void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *
     if (!hit || src->dist <= 1500.0f)
         k = 0.0f;
     else if (src->dist < 20000.0f)
-        k = (src->dist - 1500.0f) * 0.000810811f;
+        k = (src->dist - 1500.0f) * 0.000810810830f;   // 0x3A548C98 at 0x3B1710 (0.000810811f is 0x3A548C9B)
     else
         k = 25.0f;
     int n;
@@ -1347,7 +1347,7 @@ void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *
         n = 0;
     else if (src->dist > 700.0f) {
         if (src->dist < 20000.0f)
-            n = (int)((src->dist - 700.0f) * 0.000751295f);
+            n = (int)((src->dist - 700.0f) * 0.00075129536f);  // 0x3A44F294 at 0x3B1714 (0.000751295f is 0x3A44F28E)
         else
             n = 24;
     } else
@@ -1423,7 +1423,7 @@ void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CCoronaFx 
         hit = true;
         if (1500.0f < src->dist) {
             if (src->dist < 20000.0f)
-                k = (src->dist - 1500.0f) * 0.000810811f;
+                k = (src->dist - 1500.0f) * 0.000810810830f;   // 0x3A548C98 at 0x3B1710 (0.000810811f is 0x3A548C9B)
             else
                 k = 25.0f;
         } else
@@ -1435,7 +1435,7 @@ void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CCoronaFx 
     int n;
     if (700.0f < src->dist) {
         if (src->dist < 20000.0f)
-            n = (int)((src->dist - 700.0f) * 0.000751295f);
+            n = (int)((src->dist - 700.0f) * 0.00075129536f);  // 0x3A44F294 at 0x3B1714 (0.000751295f is 0x3A44F28E)
         else
             n = 24;
     } else

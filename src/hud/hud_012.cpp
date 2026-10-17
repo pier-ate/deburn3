@@ -635,7 +635,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, 
             pivot.x = 0.5f;
             pivot.y = 0.0f;
             spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hud.barColour, 4, 2, 0,
-                                                128.0f, 0, kBar_bb8);
+                                                32.0f, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
             break;
         }
         case 10:
@@ -649,7 +649,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, 
             pivot.x = 0.5f;
             pivot.y = 0.0f;
             spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hud.barColour, 1, 2, 0,
-                                                128.0f, 0, kBar_bb8);
+                                                32.0f, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
             break;
         }
         case 24: {

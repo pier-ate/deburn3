@@ -7248,6 +7248,42 @@ Not fixed (same addresses, the forms tried are in the annotations): 0xCD560/0xEE
 hoists layer*16 and keeps +4 in the in-loop `lea`; an open-coded Free through a CFeHeapLayer pointer gives the
 game's `mov edi,eax` but 13 still), 0x72600 (the SetupFull 0xC7F10 stand-in's ESI/EDI convention, known).
 
+## esc208: fieldcheck IMM/FLOAT rows: constants are the high-yield class; rounded literals tree-wide
+
+Report build/reports/esc208.txt (docs/research/batches/esc208.md). 31 functions with IMM/FLOAT rows read (lowest
+score first plus the FLOAT rows); 11 had a real wrong value in the source (hit rate about 1 in 3, against esc204's
+1/15 for FIELD rows): 0xA9590 four-char code byte-swapped (`'fles'` for `'self'`); 0x1EBD0 SResultEntry 0x34 bytes
+for 0x30 (stride `add edi,0xc0` vs `0xd0`, `rep movsd` 12 vs 13 dwords); 0x57FA0 a 32.0f argument written 128.0f
+(`push 0x42000000`, two sites); 0x7F1E0 Func_D4700(0x105, 0xF) written with 3 (`mov edx,0xf`); 0x1AE340 CLocalSlot
+declared 0x219 bytes where the slots are 0x4AD0 apart (`imul eax,eax,0x4ad0`; include/gamemodes/modec.h);
+0x1A10E0 memset of 254 road nodes where the game clears 255 (`mov ecx,0x45ba` = 255*0x118/4); FLOAT rows: 0xF59B0
+(13/12, 169/240, -43/60 rounded), 0x1797F0 (1/65), 0x184590 (2 sites), 0xD77A0 and 0xB6F90 (folded constants:
+the game's -0.29999995 = 0xBE999998 is `1.0f - 1.3f`, -0.99999994 = 0xBF7FFFFF is `0.3f - 1.3f`; write the
+subtraction, not -0.3f/-1.0f). Artefacts: a constant held in a register (0x778D0, 0x3D690: EBX=0 in the game, 1 in
+ours), merged bit tests (`test cl,5` for `&1 || &4`, 0xA9A90), a loop VC unrolls (0x157680 `add eax,0x28` = 5x8),
+anchors the ea filter cannot see because the base was shifted before the paired row (0x160080, 0x1B6E10 `mov
+ebp,0xa0`), sign folding (`x * -0.05f + c` compiled as a subtract, 0x1A7910) and mis-pairs (0x179C90, 0x1A9C50).
+Most fixes move the harness score by 0-5 (it masks pool addresses); they matter for the final link's .rdata pool.
+
+**Rounded float literals, tree-wide** (build/agent_esc208/roundlit.py): a literal whose exact f32 occurs nowhere
+in .rdata/.data while a float-pool value (0x3B1684-0x3B2354) lies within its printed precision is a rounded
+literal. 43 hits in 21 files; fixed 37 of them (ai_016 1/150, audioengine pi/4, C_vt_003AB4E0 231.902344,
+game_010 2.77777791, gameobj 1/60, strikeout 17pi/19pi/32pi/23.3333359, corona 0.000810810830, physics_002 1/4800,
+C_vt_003AB368 20/3, 1/255, 8/7, render_016 1/65535 (0x37800080, not 2^-16), traffic_003 200pi, environment 1/480,
+world_001 pi, pi/10, 2pi/5, 2pi, FLT_MAX). Print 9 significant digits for any constant that is not short in
+decimal (`xbedata.py ADDR 1 --as float` and paste the value). Left: 29.97f/1.425f/2.225f/0.496f/124.0f/0.0013f (no
+close pool value: probably right or an immediate), net/C_vt_003AC6E8.cpp:2317 (3.14159f, merge item for esc207).
+
+**The degree-to-radian factor is the .rdata object 0x3A1248** (`g_k3A1248`, rdataconst.h). The float pool holds
+only -pi/180 (0x3B1E7C); every positive deg->rad multiply in the game reads 0x3A1248 (build/agent_esc208/degscan.py:
+26 source sites in 10 TUs, all of them, e.g. 0xB9317, 0xEA507, 0xC6AF8, 0x15F311, 0x3C4B1). A literal
+`* 360.0f * 0.017453292f` lets VC fold 360*k into 6.2831879 (fieldcheck FLOAT 360 vs 6.28); the object keeps the
+two multiplies. Use `g_k3A1248` with a non-/GL definition (`harness/<tu>.rdata.nogl.cpp`, esc203). Applied to
+C_vt_003AB478, C_vt_003AB530, widgets_007 (FLOAT rows gone; 0xB9180 210 -> 210, 0xEA220 143 -> 145, 0xC6720 large
+either way); the other seven TUs (cameratuning:1320, C_vt_003AB4D0, C_vt_003AB500, corona:1206/1209, vehiclephysics,
+render_014, playercarrumble) are left for a batch agent. cameratuning:985 (`0.5f * 0.017453292f`) is folded in the
+game too: leave it.
+
 ## esc203: race/race_001 (flow camera): stand-ins first, then .rdata const objects
 
 Report build/reports/esc203.txt (docs/research/batches/esc203.md); variant files build/agent_esc203/*.txt. TU

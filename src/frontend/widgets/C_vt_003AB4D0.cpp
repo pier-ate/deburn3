@@ -168,7 +168,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     g_2dCorners[6].y = 1.0f;
     g_2dCorners[7].x = 1.0f;
     g_2dCorners[7].y = 1.0f;
-    float angle = (0.0f - ctx->m_10) * 0.0174533f;
+    float angle = (0.0f - ctx->m_10) * 0.0174532924f;
     float s = Sin(angle);
     float c = Cos(angle);
     CMatrix2D rot;
@@ -197,7 +197,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     if (0.0f > ctx->m_04) {
         scale = 0.8f;
     } else {
-        float t = ctx->m_04 * -0.3f;
+        float t = ctx->m_04 * (1.0f - 1.3f);   // folded: 0xBE999998 at 0x3B1F98, not -0.3f (0xBE99999A)
         scale = t + 1.3f;
     }
     float k = ctx->m_0c * scale;
@@ -2921,6 +2921,8 @@ extern CVec2 g_fe4131C8[];              // 0x004131C8 per picker kind: (120, 180
 extern int   g_fe_4D4248;               // 0x004D4248 (g_race+0x2D0A8)
 
 // FUNCTION: 0x000daed0 ?Func_DAED0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING esc167: 568 -> 455: the movie choice was inverted (the game plays 0x80 for a locked entry: `if (!IsLocked(sel entry re-read)) m_08 else 0x80`, sete/test from IsLocked), the box position is fetched before the quotients (`CVec2 box = GetLayoutBoxPos(..)`), the two 0x571740/0x571750 pairs are stored as CVec2 copies; the wait loop (esc169: Slot0's done-flag loop, same score as the do-while; at this join head 0x17 stays an immediate in both) and its padded head match except the pad register (game `lea ebx,[ebx]`, ours `lea ecx,[ecx]`). Left: the game copies the box result and the quotient pair into temporaries with integer moves before adding (a by-value sum; CVec2 is align(8), so by-value parameters do not compile: C2719); frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
+// esc209: SetupScaled re-declared (out, anchor, colour, pivot, size, scale) and its stand-in given the real
+// body (this=ESI, size=ECX, scale=EDI, pivot=EBX): 493 -> 454.
 // Opens the picker's hand-over: for a vehicle entry a flash sprite and a scaled point list panel, for an
 // event entry the five track-record blink sprites at +0x1F0 (freed again when the record row is negative).
 void C_vt_003AB4D0::Func_DAED0()
@@ -2966,8 +2968,8 @@ void C_vt_003AB4D0::Func_DAED0()
         *(CVec2 *)&g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
         if (!g_fe4A1D58)
             g_fe4A1D58 = g_feTexDict.Alloc(Raw<int>(0x228), l8);
-        g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, &anchor2, (const CVec4 *)g_feCameraTarget, &zero,
-                               &g_fe4080E8, &half);
+        g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, &anchor2, (const CVec4 *)g_feCameraTarget, &half,
+                               &zero, &g_fe4080E8);
         SUiItemList *list = &Raw<SUiItemList>(0x294);
         list->m_items = pl->items;
         list->m_count = pl->count;
@@ -3196,7 +3198,7 @@ void C_vt_003AB4D0::Func_DB4E0()
             }
             CVec2 sz(sc.x * g_fe4131C0.x / Raw<float>(0x18), sc.y * g_fe4131C0.y / Raw<float>(0x1C));
             g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, (const CVec2 *)&g_fe57173C_14,
-                                   (const CVec4 *)g_feCameraTarget, &sz, &g_fe4080E8, &half);
+                                   (const CVec4 *)g_feCameraTarget, &half, &sz, &g_fe4080E8);
             return;
         }
         // steady state: the panel zooms in at the entry
@@ -3217,8 +3219,8 @@ void C_vt_003AB4D0::Func_DB4E0()
                 sc = CVec2(0.0f, 0.0f);
             }
             CVec2 sz(sc.x * g_fe4131C0.x / Raw<float>(0x18), sc.y * g_fe4131C0.y / Raw<float>(0x1C));
-            g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, &a2, (const CVec4 *)g_feCameraTarget, &sz,
-                                   &g_fe4080E8, &half);
+            g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, &a2, (const CVec4 *)g_feCameraTarget, &half, &sz,
+                                   &g_fe4080E8);
         } else {
             if (g_fe4A1D58) {
                 g_feTexDict.Free(l8, g_fe4A1D58);

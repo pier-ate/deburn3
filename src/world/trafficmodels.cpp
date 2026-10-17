@@ -1755,7 +1755,7 @@ void CTrafficWorld::ResetAll()
     for (int i = 0; i < 254; i++)
         ResetCarFields((CTrafficCar *)m_cars[i]);
     CRoadNode *nodes = (CRoadNode *)((char *)this + 4);
-    memset(nodes, 0, 254 * sizeof(CRoadNode));
+    memset(nodes, 0, 255 * sizeof(CRoadNode));   // esc208: rep stosd 0x45BA dwords = 255 * 0x118 (was 254)
     for (int n = 0; n < 255; n++) {
         CRoadNode *node = &nodes[n];
         memset(node->m_pad94, 0, 8);

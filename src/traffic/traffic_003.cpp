@@ -302,10 +302,10 @@ void CTrafficDriver::UpdateTrailerPosition()
         float moved = Vec4Sub(ax[1].m_pos, old).Length();
         if (((signed char *)m_body)[0xD] > 0) {
             m_128 += moved / m_120;
-            if (m_128 > 628.3185f)
-                m_128 -= 628.3185f;
-            else if (-628.3185f > m_128)
-                m_128 += 628.3185f;
+            if (m_128 > 628.318542f)
+                m_128 -= 628.318542f;
+            else if (-628.318542f > m_128)
+                m_128 += 628.318542f;
         }
     } else {
         *m = p->m_matrix;

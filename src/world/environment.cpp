@@ -155,7 +155,7 @@ bool CEnvironment::LoadStep()
             }
         }
         (*(float *)((char *)this + 0x134)) = 0.0f;
-        (*(float *)((char *)this + 0x138)) = 0.00208333f;
+        (*(float *)((char *)this + 0x138)) = 0.00208333344f;   // 1/480 (0x3B088889 at 0x3B2034; esc208: was 0.00208333f)
         m_98 = 0;
         m_9C = 0;
         m_A0 = 0;

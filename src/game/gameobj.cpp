@@ -350,7 +350,7 @@ void CRaceObj::Init()
     } else {
         g_frameCount = 0;
         g_frameInterval = 16;
-        g_frameStep = 0.0166667f;
+        g_frameStep = 0.0166666675f;        // 1/60 (0x3C888889 at 0x3B1838; esc208: was 0.0166667f)
         timer->Init(1000.0f / 60.0f, 0.0f);
     }
     frameCount7054 = g_frameCount;

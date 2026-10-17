@@ -2211,7 +2211,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
         fx->m_17c = dist * 0.0003125f;
         break;
     case 2:
-        fx->m_17c = dist * 0.00020833333f;
+        fx->m_17c = dist * 0.000208333338f;   // 1/4800 (0x395A740E at 0x3B1E74; esc208: was 0.00020833333f)
         break;
     default:
         fx->m_17c = dist * 0.00015625f;

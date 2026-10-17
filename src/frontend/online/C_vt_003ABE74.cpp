@@ -118,7 +118,7 @@ bool COnlineScreen3ABE74::Activate(int mode, void *filter)
         e->m_48 = -1;
     }
     g_netSession.m_lobby.StartListGames(500, -1, false, (void *)OnlineListGames, (int)this);
-    const char *info = (const char *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'fles');
+    const char *info = (const char *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self');
     m_1938 = 0;
     m_done = false;
     m_cur = 0;

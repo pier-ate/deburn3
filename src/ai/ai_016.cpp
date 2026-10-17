@@ -1564,7 +1564,7 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
     }
     if (best < 10000) {
         float v = self->m_driver->m_car->m_speed * 2.23694f;
-        v = v * 0.00666667f;
+        v = v * 0.00666666683f;             // 1/150 (0x3BDA740E at 0x3B1B60; esc208: was 0.00666667f)
         float t = MinF(v, 1.0f);
         int base;
         unsigned short extra;

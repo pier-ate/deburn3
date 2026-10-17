@@ -2383,8 +2383,8 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
             RwSoundSetPan(ch->handleB, p->m_pan);
     }
     if (p->m_2c != FLT_MIN) {
-        float a = Sin((p->m_2c + 3.0f) * 0.785398f);
-        float b = Sin((p->m_2c + 1.0f) * 0.785398f);
+        float a = Sin((p->m_2c + 3.0f) * 0.785398185f);
+        float b = Sin((p->m_2c + 1.0f) * 0.785398185f);
         RwVoiceSetChannelLevel((void *)ch->levelsA, ch->countA, a);
         if (ch->handleB)
             RwVoiceSetChannelLevel((void *)ch->levelsB, ch->countB, b);

@@ -536,7 +536,7 @@ CVec2 *Func_BDD90(CVec2 *out, C_vt_003AB4E0 *w, int index)
         slide = g_fe_56FFCC;
     }
     if (mode == 1 && w->m_234 == 2)
-        baseY = 231.902f;
+        baseY = 231.902344f;                // 0x4367E700 at 0x3B18A0 (esc208: was 231.902f)
     float x = 100.0f;
     if (mode != 0)
         x = 144.0f;

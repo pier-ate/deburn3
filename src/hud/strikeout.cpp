@@ -74,7 +74,7 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
                 h.x = h.x * scale;
                 h.y = h.y * scale;
                 float a = 0.25f - f;
-                a = a * a * 100.53096f;
+                a = a * a * 100.530968f;    // 32pi (0x42C90FDB at 0x3B1FD4; esc208: was 100.53096f)
                 h.x = h.x * Cos(a);
             }
             CVec2 corners[2];
@@ -684,7 +684,7 @@ bool StrikeIconSpinIn(CStrikeIcon *icon)
     CVec2 pos = icon->base - *(CVec2 *)&icon->width * 0.5f;       // width, height
     if (t < 0.7f) {
         CVec4 sc;
-        sc = SinCosVec2(t * 53.4071f, t * 59.6903f);
+        sc = SinCosVec2(t * 53.4070778f, t * 59.6902618f);   // 17pi, 19pi (0x3B20E0/0x3B20E4; esc208)
         float k = (0.7f - t) * 14.285714f;
         sc = sc * k;
         pos.x += sc.x;
@@ -719,7 +719,7 @@ bool StrikeIconHold(CStrikeIcon *icon)
         float sx, ramp;
         float e = kStrike_80 + 0.06f;
         if (e > d) {
-            sx = (d - kStrike_80) * 23.333334f + 1.0f;
+            sx = (d - kStrike_80) * 23.3333359f + 1.0f;   // 0x41BAAAAC at 0x3B1AB8 (esc208: 23.333334f is 0x41BAAAAB)
             ramp = 0.0f;
         } else {
             float rem = kStrike_84 - d;

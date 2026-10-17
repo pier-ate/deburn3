@@ -6,6 +6,7 @@
 #include "core/conv.h"
 #include "core/random.h"
 #include "core/maths.h"
+#include "core/rdataconst.h"            // g_k39BF24
 #include "core/matrix.h"
 #include "physics/corona.h"
 #include "render/trails.h"
@@ -237,9 +238,9 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     up.x = 0.0f; up.y = 1.0f; up.z = 0.0f;
 
     CVec4 hi1;                          // angle range 1: yaw, pitch, radius-ish
-    hi1.x = 3.14159f; hi1.y = 3.14159f;
+    hi1.x = g_k39BF24; hi1.y = g_k39BF24;   // the game reads pi from the .rdata object 0x39BF24 (esc208)
     CVec4 lo1;
-    lo1.x = -3.14159f; lo1.y = 0.0f; lo1.z = 0.0f;
+    lo1.x = -3.14159274f; lo1.y = 0.0f; lo1.z = 0.0f;   // 0xC0490FDB at 0x3B1874 (3.14159f is 0x40490FD0)
     SFxRandRange range1;
     range1.base = lo1;
     CVec4 hi2;
@@ -300,11 +301,11 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     }
 
     // 1-4 free-flying sparks from the box centre
-    static float s_pitchLo = 0.314159f;     // 0x754B70
-    static float s_pitchHi = 1.25664f;      // 0x754B6C
+    static float s_pitchLo = 0.314159274f;  // 0x754B70 (pi/10, from 0x3B1DAC; esc208: was 0.314159f)
+    static float s_pitchHi = 1.25663710f;   // 0x754B6C (2pi/5, from 0x3B1DA8; esc208: was 1.25664f)
     int n = (rng->Int() & 3) + 1;
     CVec4 hi3;
-    hi3.x = 6.28319f; hi3.y = s_pitchHi; hi3.z = 30.0f;
+    hi3.x = 6.28318548f; hi3.y = s_pitchHi; hi3.z = 30.0f;
     CVec4 lo3;
     lo3.x = 0.0f; lo3.y = s_pitchLo; lo3.z = 12.5f;
     SFxRandRange range3;
@@ -318,7 +319,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
             CVec4 sv = d * rv.z;
             SFxFireSlot *slots = (SFxFireSlot *)sys;
             SFxFireSlot *pick = 0;
-            float best = 3.40282e+38f;
+            float best = 3.40282347e+38f;   // FLT_MAX (0x7F7FFFFF at 0x3B172C; esc208: was 3.40282e+38f)
             for (int j = 0; j < 5; j++) {
                 float l = slots[j].life;
                 if (l <= 0.0f) {

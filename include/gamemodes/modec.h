@@ -122,10 +122,11 @@ extern int g_playerScore[8];            // 0x004A1CD4
 
 // Local-player records (0x667E90, 0x677FB0; +0x218 holds a player id) and the counts that say
 // whether each exists (0x731F90, 0x731F98). Placeholder names.
-struct CLocalSlot
+struct CLocalSlot                       // 0x4AD0 (esc208: entitymgr 0x1AE340 indexes them with imul 0x4AD0)
 {
     char m_pad[0x218];
     char m_id;                          // +0x218
+    char m_pad219[0x4AD0 - 0x219];
 };
 extern CLocalSlot g_localSlotA;         // 0x00667E90
 extern CLocalSlot g_localSlotB;         // 0x00677FB0

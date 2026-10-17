@@ -716,7 +716,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     if ((bits & 0x10) && fx->number != 0 && t < 1.0f) {
         float t2 = t * t;
         float lit2 = 1.0f - t2;
-        float y = (t2 * -1.0f - 0.3f) * spr->size.y + off.y;
+        float y = (t2 * (0.3f - 1.3f) - 0.3f) * spr->size.y + off.y;   // folded 0xBF7FFFFF at 0x3B1FB0, not -1.0f
         textOn = true;
         lit = lit2;
         off.y = y;

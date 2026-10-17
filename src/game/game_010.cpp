@@ -163,8 +163,8 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
 
     float ey = spr->size.y * 0.036f;
     float ex = spr->size.x * (view->scale * 0.036f);
-    float ex2 = ex * 2.7777777f;
-    float ey2 = ey * 2.7777777f;
+    float ex2 = ex * 2.77777791f;           // 0x4031C71D at 0x3B1FD0 (esc208: 2.7777777f is 0x4031C71C)
+    float ey2 = ey * 2.77777791f;
     float shear = spr->size.x / spr->size.y * ey * view->scale * -0.4f;
     float sa = shear - ex;
     float sb = ex + shear;

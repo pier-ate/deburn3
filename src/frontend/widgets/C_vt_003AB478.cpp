@@ -17,6 +17,7 @@
 #include "core/textbank.h"
 #include <stddef.h>
 #include <float.h>
+#include "core/rdataconst.h"            // g_k3A1248 (pi/180: the game reads the .rdata object, esc208)
 
 extern const int g_fe395710[][2];       // 0x395710 (stride 8; text ids of the layout modes)
 extern const int g_fe395728[];          // 0x395728
@@ -357,7 +358,7 @@ void C_vt_003AB478::Layout()
             break;
         case 1:
         case 2: {
-            float s = (Sin((v->time - (v->start[i] + kLayoutFadeTime[i])) * 360.0f * 0.0174533f) * 0.05f + 1.0f) *
+            float s = (Sin((v->time - (v->start[i] + kLayoutFadeTime[i])) * 360.0f * g_k3A1248) * 0.05f + 1.0f) *
                           (1.0f - inv) + 0.001f;
             CVec2 ns(s * v->size[i - 1].x, s * v->size[i - 1].y);
             CVec2 d = ns - v->size[i - 1];
