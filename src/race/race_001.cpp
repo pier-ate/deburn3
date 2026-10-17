@@ -357,7 +357,7 @@ void CFlowPartState::Func_1659A0(float dt)
     if (m_2C == 3 || m_2C == 2) {
         if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
             float p = m_flow->m_timer.Progress();
-            if (p > 0.2f && 0.8f > p)
+            if (p > g_k3A69B4 && g_k3A5600 > p)
                 g_race.b2E21D = true;
             else
                 g_race.b2E21E = true;
@@ -374,7 +374,7 @@ noted:
     CFlowSnapshot snap;
     if (m_18 == 0.0f) {
         ((CFlowEntryShot *)&rec->m_entries[rec->m_cur])->StartShot(this, (CMatrix *)&snap);
-        m_1C = 2.5f;
+        m_1C = g_k3A2D50;
         m_2C = 1;
         f = 0.5f;
     } else if (!(*(bool *)(car + 0x4AC6) || *(float *)(car + 0x3A74) > 0.0f)) {
@@ -383,7 +383,7 @@ noted:
         best = FlowFastestEntry(rec);
         if (best) {
             Func_1655A0((CCamRig *)&snap, (CRigOwner *)best);
-            float c = ClampF(*(float *)((char *)best + 0x54) * 1.5f, 0.75f, 1.5f);
+            float c = ClampF(*(float *)((char *)best + 0x54) * 1.5f, g_k3A55F8, 1.5f);
             m_1C = c;
             m_2C = 3;
             float k = flag ? 1.0f : 0.3f;
@@ -644,14 +644,14 @@ void FlowResetWeights(CFlowRecord *rec)
         rec->SumWeights((CFlowNode *)((char *)p - 0x14));
 }
 
-// FUNCTION: 0x00164830 (NONMATCHING: the original walks a pointer based at the entry's car member (best = esi-0x40) and reloads car->kind for the second test, ours bases the pointer on the entry and keeps kind in CL; rec arrives in ECX not EDX; tried: pointer do-while, index do-while/for, no car local, local kind, slot-struct walk, char kind local (44, same), switch case 1..4 (77, range check); suspect: an inline helper returning bool for the 1..4 test (untested); best score 44)
+// FUNCTION: 0x00164830 (NONMATCHING: esc203 44 -> 40 with the g_k3A7950/g_k38994C objects; for-loops unroll (572); unsigned char reload of the kind for the ==4 test: 44; earlier: the original walks a pointer based at the entry's car member (best = esi-0x40) and reloads car->kind for the second test, ours bases the pointer on the entry and keeps kind in CL; rec arrives in ECX not EDX; tried: pointer do-while, index do-while/for, no car local, local kind, slot-struct walk, char kind local (44, same), switch case 1..4 (77, range check); suspect: an inline helper returning bool for the 1..4 test (untested); best score 44)
 // The entry of the record whose car is fastest (above 20 in display units), among cars of kinds
 // 1..4 that are inside the [0, 1.5) window; null if none (this=EDX).
 CFlowEntry *FlowFastestEntry(CFlowRecord *rec)
 {
     CFlowRecordV *r = (CFlowRecordV *)rec;
     CFlowEntryV *best = 0;
-    float bestSpeed = 20.0f;
+    float bestSpeed = g_k3A7950;        // 20 mph
     int n = r->m_numEntries;
     if (n > 0) {
         CFlowEntryV *e = r->m_entries;
@@ -660,7 +660,7 @@ CFlowEntry *FlowFastestEntry(CFlowRecord *rec)
             if (car->m_kind == 1 || car->m_kind == 2 || car->m_kind == 3 || car->m_kind == 4) {
                 if (!(car->m_kind == 4 && car->m_2428)) {
                     if (e->m_50 > 0.0f && e->m_54 < 1.5f) {
-                        float speed = car->m_speed * 2.2369363f;
+                        float speed = car->m_speed * g_k38994C;
                         if (speed > bestSpeed) {
                             best = e;
                             bestSpeed = speed;
@@ -761,46 +761,48 @@ struct CFlowRecordS
 // 0x1942F0 (no src yet): true when `a` is ahead of `b` (b=EDI, a=ESI).
 bool RacerAhead(CRaceProgress *b, CRaceProgress *a);
 
-// FUNCTION: 0x00164200 (NONMATCHING: esc40: the two lap-progress calls go to the plain CRaceProgress::GetLapProgress 0x194400 (R6e), so the first result now stays in an XMM register across the second call as in the game (no spill); left: the convention: the game takes e in EAX (mov esi,eax) and rec on the stack (ret 4) inside a 16-aligned frame (and esp,-16; push ecx), ours gets e=ECX, rec=EBX, no frame (the dead CVec4 is dropped, also under inline_depth(0)); the 0x1942F0 stand-in (b=EDI/a=ESI) is not faithful either; tried earlier: dead CVec4 for the frame, signed char kind, switch forms)
+// FUNCTION: 0x00164200 (NONMATCHING: esc203 213 -> 14: RacerAhead stand-in with the game's body (104), no car local: e->m_car reloaded per use as in the game (68), the LapDistance stand-in clobbers XMM0-3 like the game (55), the .rdata const objects g_k38994C/3A2928/3A2808/3A340C opaque in the harness (19; mph loaded once into XMM0), pa before pb (17), one return of `score` (14); left: `score += g_k3A2928` loads the object into XMM0 and adds XMM4 where the game adds the memory operand into XMM4 (`score = g + score` same); earlier esc40: the plain GetLapProgress 0x194400 (R6e))
 // Scores how interesting an entry's car is for the flow camera (e=EAX, rec on the stack, ret 4).
 float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
 {
-    const float kToMph = 2.2369363f;
     CVec4 align16;                      // dead: the original frame is 16-aligned (and esp,-16)
     (void)align16;
-    CFlowCarS *car = e->m_car;
-    float score = car->m_speed * kToMph;
-    char k = car->m_kind;
+    float score = e->m_car->m_speed * g_k38994C;     // m/s to mph (.rdata object: loaded once)
+    char k = e->m_car->m_kind;
     if ((k == 1 || k == 2 || k == 3 || k == 4) && e->m_50 > 0.0f && 1.0f > e->m_54)
-        score = car->m_speed * kToMph * 2.0f + score;
-    if (car == rec->m_curCar)
-        return score + 100.0f;
-    switch (car->m_kind) {
-    case 1:
-    case 2:
-    case 3: {
-        if (g_race.IsShowingReplay())
-            return 100.0f;
-        CFlowCarS *other = rec->m_curCar;
-        CRaceProgress *pb = &other->m_racer->progress;
-        CRaceProgress *pa = &car->m_racer->progress;
-        score = 0.0f;
-        if (RacerAhead(pb, pa) && !car->m_210) {
-            float d = pb->GetLapProgress() - pa->GetLapProgress();
-            if (500.0f > d) {
-                d = d * 0.002f;
-                rec->m_1048 = true;
-                score = (d * 2.0f - d * d) * 10000.0f;
+        score = e->m_car->m_speed * g_k38994C * 2.0f + score;
+    if (e->m_car == rec->m_curCar) {
+        score += g_k3A2928;
+    } else {
+        switch (e->m_car->m_kind) {
+        case 1:
+        case 2:
+        case 3:
+            if (g_race.IsShowingReplay()) {
+                score = g_k3A2928;
+            } else {
+                CFlowCarS *other = rec->m_curCar;
+                CFlowCarS *car = e->m_car;
+                CRaceProgress *pa = &car->m_racer->progress;
+                CRaceProgress *pb = &other->m_racer->progress;
+                score = 0.0f;
+                if (RacerAhead(pb, pa) && !car->m_210) {
+                    float d = pb->GetLapProgress() - pa->GetLapProgress();
+                    if (g_k3A2808 > d) {
+                        d = d * 0.002f;
+                        rec->m_1048 = true;
+                        score = (d * 2.0f - d * d) * g_k3A340C;
+                    }
+                }
             }
+            break;
+        case 4:
+            score = 50.0f;
+            break;
+        case 7:
+            score = 12.5f;
+            break;
         }
-        break;
-    }
-    case 4:
-        score = 50.0f;
-        break;
-    case 7:
-        score = 12.5f;
-        break;
     }
     return score;
 }
@@ -884,7 +886,7 @@ bool CFlowPartState::Func_166C90(CKeyCtx *ctx)
     if (rows[idx].m_04 == 0xFF || rows[idx].m_05 == 0xFF)
         return false;
     CVec4 p = BlendKeysInline(idx, (CKeyIndex *)info->m_table, 1, 0.0f);
-    if (-3.0f > ((CKeyCtxY *)ctx)->m_y - p.y)
+    if (g_k3879E4 > ((CKeyCtxY *)ctx)->m_y - p.y)
         return false;
     return true;
 }
@@ -1087,7 +1089,7 @@ void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
     CONV_STACK(owner);
     CVec4 pos;
     char *ownerCtx = *(char **)((char *)owner + 0x40);
-    float fov = ClampF(*(float *)(ownerCtx + 0xBC) * *(float *)((char *)owner + 0x54) * 1.5f, 8.0f, 30.0f);
+    float fov = ClampF(*(float *)(ownerCtx + 0xBC) * *(float *)((char *)owner + 0x54) * 1.5f, 8.0f, g_k3A7964);
     switch (m_24) {
     case 0:
         pos.x = 11.0f;
@@ -1119,7 +1121,7 @@ void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
     rig->Start(owner, 4, &pos, 2, fov, *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, ok);
 }
 
-// FUNCTION: 0x00165750 (NONMATCHING: esc128: the key ctx fixed (12 -> 8) by reading m_live into its own local and passing &live->m_ctx in the call (game mov eax,[eax+0x204]; lea esi,[eax+0x30]); idx first / idx or both in the arg list: 8; left: game loads m_28 before push 0, ours after the m_context load; tried: ok as out-flag local, separate ok2 (worse), pos as named local vs call-site temp CVec4(m_pos.v) (same), x74/idx locals (x74 then idx = best; idx only = 36), typed key view; suspect: m_28 load scheduling / ctx pointer formed in an inline helper; best score 12)
+// FUNCTION: 0x00165750 (NONMATCHING: esc203 tried: idx read before the Func_166C90 call (29), a named CVec4 pos before x74 (8), the call result through a bool local then ok (14), the +0x40 ctx as a char* local (8); esc128: the key ctx fixed (12 -> 8) by reading m_live into its own local and passing &live->m_ctx in the call (game mov eax,[eax+0x204]; lea esi,[eax+0x30]); idx first / idx or both in the arg list: 8; left: game loads m_28 before push 0, ours after the m_context load; tried: ok as out-flag local, separate ok2 (worse), pos as named local vs call-site temp CVec4(m_pos.v) (same), x74/idx locals (x74 then idx = best; idx only = 36), typed key view; suspect: m_28 load scheduling / ctx pointer formed in an inline helper; best score 12)
 // Frames the entry's car for the replay camera (this=EDI the snapshot, part and entry on the stack, ret 8).
 void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
 {
@@ -1189,7 +1191,7 @@ int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, i
         if (state < 3 && (g_race.IsShowingReplay() || !FLOWREC_BYTE(m_record, 0x1048)))
             wide = false;
         if (wide) {
-            f1 = 2.5f;
+            f1 = g_k3A2D50;             // .rdata object 0x3A2D50 (datacheck LIT)
             f2 = 8.0f;
             f3 = 60.0f;
         } else {
@@ -1261,7 +1263,7 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
     for (int n = 0; n < 16; n++) {
         if (ok[j]) {
             float s = Func_166DA0(true, &cand[j], b);
-            if (FLOWREC_BYTE(m_record, 0x1048) && fabsf(180.0f - *(float *)(cand[j].data + 0xB0)) <= 25.0f)
+            if (FLOWREC_BYTE(m_record, 0x1048) && fabsf(180.0f - *(float *)(cand[j].data + 0xB0)) <= g_k3A795C)
                 s *= 2.0f;
             if (s > best) {
                 bestIdx = j;
@@ -1335,7 +1337,7 @@ void CFlowRecord::Setup()
     CSphereTree::Init();
     for (int i = 0; i < 10; i++)
         *(CFlowLeaf **)((char *)this + 0x94 + i * 0x40) = (CFlowLeaf *)(pad1008 + i * 4);
-    m_levelRadius[1] = 25.0f;
+    m_levelRadius[1] = g_k3A795C;
     m_1049 = false;
     m_numEntries = 0;
     m_1034 = 0;
@@ -1382,11 +1384,11 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
         float dist = d.Length();
         if (dist < g_k3A7F34)
             f = 2.0f;
-        else if (dist < 20.0f)
+        else if (dist < g_k3A7950)
             f = 1.5f;
         else if (dist < 40.0f)
             f = 1.0f;
-        else if (dist < 100.0f)
+        else if (dist < g_k3A2928)
             f = 0.25f;
         else
             f = 0.0f;
@@ -1492,8 +1494,8 @@ float CFlowRay::Reach(const void *pa, const void *pb)
                             switch (e->m_kind) {
                             case 6: w = 50000.0f; break;
                             case 5: w = 25000.0f; break;
-                            case 7: w = 10000.0f; break;
-                            case 3: w = 5000.0f; break;
+                            case 7: w = g_k3A340C; break;
+                            case 3: w = g_k3A3408; break;
                             case 2: w = 2000.0f; break;
                             case 1: w = 1000.0f; break;
                             }
@@ -1514,7 +1516,7 @@ struct __declspec(align(16)) AlignedPlanes
 };
 #define FLOWPART_CTX(p) (*(char **)((char *)(p)->m_context + 0x40))
 
-// FUNCTION: 0x00166da0 (NONMATCHING: frame/branch shape matches but part arrives in EDX (copied to EDI) and the planes address is kept in ESI, the original has part=ESI direct and re-lea of the planes address at each use; 0.5/0.0174533 products also stay separate there; tried: CFlowSnapshot member vs CFlowPartState member, aligned wrapper vs dead CVec4, separate fov multiplies, CVec2 pointer read)
+// FUNCTION: 0x00166da0 (NONMATCHING: esc203 110 -> 37: BuildFrustumPlanes stand-in out on the stack (45) and offset.x stored in each arm (37); left: the stand-in still takes window=EAX/cam=ECX (game cam=ECX/window=EDX) so the call set-up differs, the Tan temp/offset.x slots; y * g_k3A55F8 (the game's object) costs 5 in the harness (opaque load not folded into mulss); earlier: frame/branch shape matches but part arrives in EDX (copied to EDI) and the planes address is kept in ESI, the original has part=ESI direct and re-lea of the planes address at each use; 0.5/0.0174533 products also stay separate there; tried: CFlowSnapshot member vs CFlowPartState member, aligned wrapper vs dead CVec4, separate fov multiplies, CVec2 pointer read)
 // Builds the view frustum for a snapshot (field of view from +0xB8, or the key's own window when `a`
 // is false) and returns the flow weight of the entries inside it: through the step callback when
 // `b`, else through the sphere-tree query (this=ECX the snapshot, part=ESI, a=AL, b on the stack, ret 4).
@@ -1527,20 +1529,19 @@ float CFlowPartState::Func_166DA0(bool a, CFlowSnapshot *snap, bool b)
     CVec4 align16;                      // dead: the original frame is 16-aligned
     (void)align16;
     CFrustumPlanes planes;
-    float x, y;
+    float y;
     if (a) {
         float half = *(float *)(snap->data + 0xB8) * 0.5f;
-        float rad = half * 0.017453292f;
-        x = Tan(rad);
-        y = x / *(float *)(FLOWPART_CTX(part) + 0x74);
+        float rad = half * g_k3A1248;
+        offset.x = Tan(rad);
+        y = offset.x / *(float *)(FLOWPART_CTX(part) + 0x74);
     } else {
         char *m = *(char **)(FLOWPART_CTX(part) + 0x58);
         CVec2 *p = (CVec2 *)(m + 0x68);
-        x = p->x;
+        offset.x = p->x;
         y = p->y;
     }
-    offset.x = x;
-    offset.y = y * 0.75f;
+    offset.y = y * 0.75f;               // the game reads g_k3A55F8; the opaque harness object costs 5 (esc203)
     BuildFrustumPlanes(&planes, *(CMatrix *)(snap->data + 0x40), window, offset, *(float *)(FLOWPART_CTX(part) + 0x84),
                        *(float *)(FLOWPART_CTX(part) + 0x88));
     if (b) {
@@ -1560,20 +1561,19 @@ static __forceinline float FlowSnapWeight(CFlowPartState *part, CFlowSnapshot *s
     CVec2 window(0.0f, 0.0f);
     CVec2 offset;
     CFrustumPlanes planes;
-    float x, y;
+    float y;
     if (a) {
         float half = FLOWSNAP_F(snap, 0xB8) * 0.5f;
-        float rad = half * 0.017453292f;
-        x = Tan(rad);
-        y = x / *(float *)(FLOWPART_CTX(part) + 0x74);
+        float rad = half * g_k3A1248;
+        offset.x = Tan(rad);
+        y = offset.x / *(float *)(FLOWPART_CTX(part) + 0x74);
     } else {
         char *m = *(char **)(FLOWPART_CTX(part) + 0x58);
         CVec2 *p = (CVec2 *)(m + 0x68);
-        x = p->x;
+        offset.x = p->x;
         y = p->y;
     }
-    offset.x = x;
-    offset.y = y * 0.75f;
+    offset.y = y * 0.75f;               // the game reads g_k3A55F8; the opaque harness object costs 5 (esc203)
     BuildFrustumPlanes(&planes, *(CMatrix *)(snap->data + 0x40), window, offset, *(float *)(FLOWPART_CTX(part) + 0x84),
                        *(float *)(FLOWPART_CTX(part) + 0x88));
     return part->m_record->Func_164C80((const CVec4 *)&planes, snap->data + 0x70);
@@ -1642,7 +1642,7 @@ bool CFlowPartState::Func_1662A0(void *p)
     score = snap.Func_1664E0(this);
     bool force = *((bool *)p + 0x1E0) ||
                  (m_2C == 6 && (!Func_166C30((CKeyCtx *)((char *)m_context + 0x30)) || Func_166D60((char *)p + 0x80)));
-    if (!(score > now * 1.25f) && !force)
+    if (!(score > now * g_k3895BC) && !force)
         return false;
     if (r == 1 && *(int *)((char *)p + 0xDC) == 0) {
         snap.Apply((char *)p + 0xF0);
@@ -1675,7 +1675,9 @@ struct CFlowCarVt
 #define FLOWENT_F(e, off) (*(float *)((char *)(e) + (off)))
 #define FLOWENT_B(e, off) (*(bool *)((char *)(e) + (off)))
 
-// FUNCTION: 0x00164fb0 (NONMATCHING: same code, but the original creates the zero register (ESI) only before the loop, with imm stores/test al,al in the early part and the car in EBX; ours hoists zero into EBX at entry (cmp al,bl) and puts the car in ESI; tried: volatile 1048 store, for vs do-while, FLOWREC macro)
+// FUNCTION: 0x00164fb0
+// esc203: the RacerAhead stand-in with the game's register params (95 -> 53), the car read before the m_keep
+// test (the game loads it above the branch: 53 -> 8) and the +0x54 store after m_keep (8 -> MATCH).
 // Per-frame update of an active record: drops the entries whose cars left the flow, scores and
 // re-seats the leaves of the others, advances their timers by dt and refreshes the tree weights
 // (this=EAX, dt on the stack, ret 4).
@@ -1689,21 +1691,21 @@ void CFlowRecord::Func_164FB0(float dt)
     int i = 0;
     if (m_numEntries > 0) do {
         CFlowEntry *e = &m_entries[i];
+        CFlowCarVt *car = (CFlowCarVt *)e->m_car;
         if (e->m_keep)
             continue;
-        CFlowCarVt *car = (CFlowCarVt *)e->m_car;
         if (car->Slot5()) {
             if (e->node.m_parent)
                 RemoveChild(&e->node);
             else
                 e->node.m_link.Unlink();
             FLOWENT_F(e, 0x60) = 0.0f;
-            FLOWENT_F(e, 0x54) = -1.0f;
             e->node.m_link.m_prev = 0;
             e->node.m_link.m_next = 0;
             e->node.m_dirtyLink.m_prev = 0;
             e->node.m_dirtyLink.m_next = 0;
             e->m_keep = true;
+            FLOWENT_F(e, 0x54) = -1.0f;
             FLOWENT_B(e, 0x68) = false;
         } else {
             FLOWENT_F(e, 0x60) = FlowEntryScore((CFlowEntryS *)e, (CFlowRecordS *)this);

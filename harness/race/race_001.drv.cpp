@@ -1,5 +1,6 @@
 // Harness driver for src/race/race_001.cpp: call sites shaped like the originals.
 extern const float g_k3A7F34 = 10.0f;       // 0x003A7F34 (rdataconst.h)
+// esc203: the other .rdata const objects the TU's functions read are in race_001.rdata.nogl.cpp (opaque).
 #include "race/flowrecord.h"
 #include "camera/C_vt_003A93D0.h"
 #include "race/playerflow.h"
@@ -39,9 +40,13 @@ float __stdcall FlowEntryScore(struct CFlowEntryS *e, struct CFlowRecordS *rec);
 // 0x194380 LapDistance stand-in: this=ECX preserved, result XMM0 (busy ECX at entry pins this=ECX).
 volatile float g_lapScale;
 volatile int g_lapSink;
+// esc203: the game body uses XMM0-XMM3 (FlowEntryScore 0x164200 keeps its score in XMM4 and the first
+// lap progress in XMM5 across the calls); XmmBusy4 gives callers that clobber set.
+#include "common/xmmparam.h"
 float CRaceProgress::LapDistance()
 {
     g_lapSink <<= (int)this;
+    XmmBusy4();
     return g_lapScale;
 }
 CRaceState g_raceState;

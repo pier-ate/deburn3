@@ -117,15 +117,26 @@ void BreakerAddHit(C_vt_003B122C *state, char *car)
 
 // 0x1942F0 (b=EDI, a=ESI; bool in AL). The original leaves XMM4/XMM5 alone: the opaque calls here are
 // integer-only helpers that LTCG can see (no XMM clobber).
-static __declspec(noinline) void IntTouch() { g_sink2 = g_sink2 + 1; }
+// esc203: the game's leaf body (no calls, XMM0 only); the older IntTouch stand-in built with no register
+// params at all (standinaudit --conv DIFF: build regs[-], orig regs[esi edi]).
 bool RacerAhead(CRaceProgress *b, CRaceProgress *a)
 {
-    IntTouch();
-    g_sink2 = (int)b->split;
-    g_sink2 = (int)a->split;
-    IntTouch();
-    g_sink2 = b->split + a->split;
-    return g_sink2 != 0;
+    int half = g_raceState.numSplits / 2;   // 0x73A188
+    int d = b->split - a->split;
+    if (d == 0) {
+        if (b->splitFrac > a->splitFrac)
+            return true;
+        if (a->splitFrac > b->splitFrac)
+            return false;
+        return *(*(char **)((char *)b + 0xC8) + 0x19BC) > *(*(char **)((char *)a + 0xC8) + 0x19BC);
+    }
+    if (g_raceState.pointToPoint)       // 0x73A198
+        return d > 0;
+    if (d > 0)
+        return d < half;
+    if (d < 0 && d >= -half)
+        return false;
+    return true;
 }
 
 // 0x162EF0 CCamCtl::Select (this=ESI, s=EAX): copy of the matched body (src/camera/cameratuning.cpp) with
@@ -294,10 +305,11 @@ void CSphereQueryTree::Query(const CVec4 *query, SphereQueryFn fn, void *ctx)
 void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &window, const CVec2 &off,
                         float nearDist, float farDist)
 {
+    CONV_STACK(out);                    // esc203: out on the stack as in the game (+4)
     CONV_STACK_ASM(off);
     ALIGN_NEED();
+    g_fsinkA = 0.0f - window.x;       // esc203: the game reads window (EDX) before cam (ECX)
     g_fsink = cam.row[0].x;
-    g_fsinkA = window.x;
     g_fp();
     out->m_far.x = nearDist;
     out->m_far.y = farDist;

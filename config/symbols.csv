@@ -5813,3 +5813,8 @@ address,name,kind,convention,confidence,source,notes
 0x0057C3CA,g_localPlayerKey.m_32,data,,likely,disasm,CPlayerKey +0x32; was g_fe_57C3CA (esc132)
 0x004115DC,g_sfx.m_channelB,data,,likely,include/audio/sfxplayer.h,CSfxPlayer +0x7C sound bank; was g_feSfxChannel (esc132)
 0x000A6140,COnlineScreen3ABDFC::Activate,function,this=stack,likely,esc168,online menu screen activation; logs the buddy client in with the default persona; leaves any open lobby game
+0x003A1248,g_k3A1248,data,float,high,esc203,"0.017453292f (pi/180) .rdata const object read by 0x166DA0/0x1664E0"
+0x003895BC,g_k3895BC,data,float,high,esc203,"1.25f .rdata const object read by 0x1662A0"
+0x003879E4,g_k3879E4,data,float,high,esc203,"-3.0f .rdata const object read by 0x166C90"
+0x003A55F8,g_k3A55F8,data,float,high,esc203,"0.75f .rdata const object read by 0x1659A0/0x1662A0/0x1664E0/0x166DA0"
+0x0038994C,g_k38994C,data,float,high,esc203,"2.2369363f m/s to mph .rdata const object (unit factor table 0x38994C-0x38995C)"

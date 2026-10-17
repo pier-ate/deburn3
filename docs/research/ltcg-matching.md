@@ -7230,3 +7230,46 @@ Not fixed (same addresses, the forms tried are in the annotations): 0xCD560/0xEE
 hoists layer*16 and keeps +4 in the in-loop `lea`; an open-coded Free through a CFeHeapLayer pointer gives the
 game's `mov edi,eax` but 13 still), 0x72600 (the SetupFull 0xC7F10 stand-in's ESI/EDI convention, known).
 
+## esc203: race/race_001 (flow camera): stand-ins first, then .rdata const objects
+
+Report build/reports/esc203.txt (docs/research/batches/esc203.md); variant files build/agent_esc203/*.txt. TU
+22/41 -> 23/41 (progress.py --no-map --force race_001 before/after; no other status change): 0x164FB0. Scores
+(harness --score all): 0x164200 213 -> 14, 0x166DA0 110 -> 37, 0x166790 375 -> 327, 0x1664E0 84 -> 74, 0x164830
+44 -> 40, 0x164FB0 95 -> MATCH.
+
+1. **Two stand-ins with the wrong convention (standinaudit --conv DIFF).** RacerAhead 0x1942F0 (game b=EDI,
+   a=ESI) built as `regs[-] stack[-]`: the old body called a noinline IntTouch before reading its params, so they
+   arrived nowhere useful. The game's leaf body (split compare, splitFrac compare, slot byte at +0xC8 -> +0x19BC,
+   two globals; harness/race/race_001.standins.cpp) gives the callers the game's EDI/ESI set-up: 0x164200 213 ->
+   104, 0x164FB0 95 -> 53. BuildFrustumPlanes 0x1AF280 (game cam=ECX, window=EDX, out/off/near/far on the stack)
+   took out in EAX: `CONV_STACK(out)` and reading window first: 0x166DA0 110 -> 45, 0x166790 375 -> 327, 0x1664E0
+   84 -> 76. It still builds window=EAX, cam=ECX; leaving out unpinned gives out=ESI (107, worse). The game's EAX
+   is unused at entry, as if `out` held the first R3 slot and was then demoted to the stack.
+2. **A stand-in's XMM clobber set.** The game's LapDistance 0x194380 calls RaceLength and uses XMM0-3, so
+   FlowEntryScore keeps its score in XMM4 and the first GetLapProgress result in XMM5. The driver's LapDistance
+   stand-in touched only XMM0; `XmmBusy4()` there: 68 -> 55.
+3. **.rdata const objects, opaque.** The game reads 2.2369363 (m/s to mph) from 0x38994C, an object in a table of
+   unit factors (0.447, 3.28, 0.000621, 0.01745 follow), loaded once into XMM0 at entry and used twice. Literals
+   and a /GL-defined `extern const` (folded like a literal, esc150) are used as two memory operands. The
+   definitions in harness/race/race_001.rdata.nogl.cpp (compiled without /GL) plus g_k38994C/3A2928/3A2808/3A340C
+   in the source: 55 -> 19. build/agent_esc203/rdrefs.py lists, for every function of a src file, the `[0x3xxxxx]`
+   .rdata operands outside the float pool 0x3B1684-0x3B2354: 15 of this TU's functions read such objects. Used
+   TU-wide they are neutral (0x163E70, 0x164AD0, 0x164DB0, 0x1655A0, 0x166790, 0x166C90, 0x1662A0, and the MATCH
+   0x1666A0, whose datacheck LIT finding is now gone), help 0x164830 (44 -> 40), and cost 0x166DA0 (37 -> 42):
+   there the game folds its single use into `mulss xmm0,[0x3A55F8]`, while our opaque load is scheduled on its
+   own (`movss xmm1,[g]; mulss xmm1,xmm0`). `score += g_k3A2928` in 0x164200 shows the same thing (ours `movss
+   xmm0,[g]; addss xmm0,xmm4`, the game's `addss xmm4,[g]`). So the nogl model is right for loads used more than
+   once and wrong for a single use folded into arithmetic. The literal is kept where the object costs (an
+   annotation says so).
+4. **Source forms.** 0x164200: no `car` local, since the game reloads `e->m_car` for every test (esc200 item 1;
+   104 -> 68); `pa` before `pb` (19 -> 17); one exit: `if (car == cur) score += 100; else switch {..}; return
+   score;`, with the replay arm `score = 100` (the game computes every result in XMM4 and copies it to XMM0 on a
+   tail-duplicated epilogue: 17 -> 14). 0x164FB0: the game loads the car (`mov ebx,[ebp+0x28]`) above the
+   `m_keep` test's `jne`, so the source reads `car = e->m_car` before `if (e->m_keep) continue;` (53 -> 8); the
+   `+0x54 = -1` store after `m_keep = true` (8 -> MATCH). 0x166DA0/FlowSnapWeight: the game stores offset.x in
+   each arm and multiplies y by 0.75 at the join (`offset.x = Tan(rad); y = offset.x / k;`): 45 -> 37.
+
+Not moved: 0x165750/0x165840 (8, the m_28 load the game schedules first after the Func_166C90 call; four forms in
+the annotation), 0x164830 (for loops unroll 4x: 572; the reload of the kind for the ==4 test not reproduced),
+0x1643B0 (30, IV anchor e[0] vs e[1]), 0x163E70 (15).
+
