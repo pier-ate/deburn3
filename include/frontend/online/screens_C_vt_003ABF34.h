@@ -225,7 +225,7 @@ template <class T> inline T &PlayerAt(CNetPlayer *p, int offset) { return *(T *)
 
 // The vehicle a network player chose (+0x4D8; placeholder).
 inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)((char *)p + 0x4D8); }
-extern bool g_fe_57C3CA;                        // 0x0057C3CA (placeholder)
+// 0x0057C3CA is g_localPlayerKey.m_32 (gamemodes/modec.h; esc132).
 
 // The online players' input records (0x4AE724, stride 0x188; the active one is selected by the
 // signed byte at 0x4AED45). Only the fields the lobby screen reads.

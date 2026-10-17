@@ -19,8 +19,7 @@ char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-bool g_fe_567820, g_fe_567822;
-void *volatile g_flowEscape[] = { &g_netSession, &g_screenMgr, &g_menuFlow, &g_fe_567820, &g_fe_567822 };
+void *volatile g_flowEscape[] = { &g_netSession, &g_screenMgr, &g_menuFlow };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];

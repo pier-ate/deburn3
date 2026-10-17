@@ -50,7 +50,6 @@ extern "C" char g_sessionStorage[0x200];
 char g_sessionStorage[0x200];
 CSnapSession *g_session = (CSnapSession *)g_sessionStorage;
 CFrontEndRequest g_frontEndRequest;
-bool g_fe_567822;
 CgsID g_raceMusicId;
 CFeLoader g_feLoader;
 // 0x85F70: this=EBX, two stack args (ret 8).

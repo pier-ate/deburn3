@@ -66,8 +66,8 @@ bool COnlineScreen3ABDFC::PollLeavePrompt()
     if (result == 4) {
         g_fe_5A375A = false;
         g_netSession.Func_FC9F0();
-        g_fe_567820 = false;
-        g_fe_567822 = false;
+        g_menuFlow.m_state630.m_80 = false;
+        g_menuFlow.m_state630.m_82 = false;
         OnlineScreenBack(3);
     } else if (result == 5) {
         g_widgetMgr.m_w0E70.Func_CCC90();

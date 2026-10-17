@@ -1397,7 +1397,7 @@ bool COnlineScreen3ABF34::Func_A3C40(CgsID id, bool flag)
     unsigned char limit2 = info.m_18[1];
     unsigned char limit = info.m_1b[2];
     if (!owner && ((limit == 0 && At<int>(0x1394) != 0) ||
-                   (limit2 == 0 && At<int>(0x1398) != 0 && mode == 1 && g_fe_57C3CA))) {
+                   (limit2 == 0 && At<int>(0x1398) != 0 && mode == 1 && g_localPlayerKey.m_32))) {
         At<int>(0x1394) = limit;
         At<int>(0x1398) = limit2;
         return false;
@@ -1465,7 +1465,7 @@ void COnlineScreen3ABF34::BuildGameOptionsText()
     *At<UTF16 *>(0x1384) = 0;
     UTF16 *p;
     if (mode == 1) {
-        p = WStrNCat(At<UTF16 *>(0x1384), g_fe_57C3CA ? g_textBank->strings[0xEC4 / 4] : g_textBank->strings[0xEC0 / 4], 0x100);
+        p = WStrNCat(At<UTF16 *>(0x1384), g_localPlayerKey.m_32 ? g_textBank->strings[0xEC4 / 4] : g_textBank->strings[0xEC0 / 4], 0x100);
         WStrNCat(p, g_textBank->strings[0xE9C / 4], 0x100);
     }
     p = WStrNCat(At<UTF16 *>(0x1384), g_textBank->strings[g_fe_modeTextIds[mode]], 0x100);
@@ -1502,7 +1502,7 @@ void COnlineScreen3ABF34::BuildGameOptionsText()
         p = WStrNCat(p, g_textBank->strings[0xE9C / 4], 0x100);
     }
     unsigned limit;
-    if (mode == 1 && g_fe_57C3CA)
+    if (mode == 1 && g_localPlayerKey.m_32)
         limit = (unsigned char)info.m_18[1];
     else
         limit = (unsigned char)info.m_1b[2];
@@ -1730,7 +1730,7 @@ void COnlineScreen3ABF34::Slot0()
             }
         }
         if (m_state != 0xF && lobby->GetRequestStatus() == 2 &&
-            !Func_A3C40(*(CgsID *)&g_fe_463B70, g_fe_57C3CA)) {
+            !Func_A3C40(*(CgsID *)&g_fe_463B70, g_localPlayerKey.m_32)) {
             m_state = 0xF;
             if (g_widgetMgr.m_w0E70.m_active)
                 g_widgetMgr.m_w0E70.Func_CCC90();
@@ -2421,7 +2421,7 @@ void COnlineScreen3ABF34::UpdateNormalPageMode()
             case 3: {
                 lobby->GetGameParams(&At<SLobbyGameParams>(0x131C));
                 unsigned flags;
-                if (g_fe_57C3CA)
+                if (g_localPlayerKey.m_32)
                     flags = At<unsigned>(0x1330) & ~2u;
                 else
                     flags = At<unsigned>(0x1330) | 2u;

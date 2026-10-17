@@ -14,7 +14,6 @@ static void (*volatile g_fp)();
 volatile int g_peersSink;
 
 CgsID g_raceMusicId;
-bool g_fe_567822;
 void *g_feCurrentScreen;
 CFeFade g_feFade;
 CRaceObj g_race;

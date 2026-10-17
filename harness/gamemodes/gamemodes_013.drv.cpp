@@ -67,7 +67,10 @@ int g_5A3768;
 int g_73B8A8;
 CSnapSession *g_session;
 int g_netClockBase;
-bool g_feFlag_55927E, g_752D33, g_fe_567822;
+bool g_feFlag_55927E, g_752D33;
+extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_state630.m_82 was g_fe_567822, esc132)
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 int g_3FA5B4, g_3FA5C4, g_3FA0F4, g_3FA104, g_3F9DD4, g_3F9DE4;
 int g_localOwnerId;
 CSnapshotBuffer g_snapshot;
@@ -553,7 +556,7 @@ void *volatile harness_escape[] = { &g_race, &g_race2E1F0, &g_752D30, &g_752D31,
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
 void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A3768, &g_5A376C, &g_73B8A8, &g_snapshot,
-                                     &g_localOwnerId, &g_73B938, &g_fe_567822, &g_minBoostTime, &g_boostEarnBase, g_boostBarSizes,
+                                     &g_localOwnerId, &g_73B938, g_menuFlowStorage, &g_minBoostTime, &g_boostEarnBase, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_localPlayerKey, &g_snapshotInHeader, &g_snapshotInData };
 
 extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)

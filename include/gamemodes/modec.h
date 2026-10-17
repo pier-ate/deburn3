@@ -145,7 +145,7 @@ void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/screens_
 extern int   g_73B8A8;                  // 0x0073B8A8 (inside racerPool[0]: +0x16D8)
 extern bool  g_feFlag_55927E;           // 0x0055927E (frontend/screenmgr.h)
 extern bool  g_752D33;                  // 0x00752D33 (game/input.h)
-extern bool  g_fe_567822;               // 0x00567822 (frontend/online/onlinefe.h)
+#include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_state630.m_82 (esc132)
 extern int   g_3FA5B4, g_3FA5C4;        // 0x003FA5B4 / 0x003FA5C4 (placeholder: set to 2 for owner 0)
 extern int   g_3FA0F4, g_3FA104;        // 0x003FA0F4 / 0x003FA104 (owner 2)
 extern int   g_3F9DD4, g_3F9DE4;        // 0x003F9DD4 / 0x003F9DE4 (any other owner)
@@ -180,7 +180,7 @@ void ReceiveSnapshot();                 // 0x0002AEA0
 struct CPlayerKey
 {
     char m_pad[0x32];
-    bool m_32;
+    bool m_32;                          // +0x32 (0x57C3CA; was the separate g_fe_57C3CA, esc132)
 };
 extern CPlayerKey g_localPlayerKey;     // 0x0057C398
 

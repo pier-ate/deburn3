@@ -142,8 +142,8 @@ void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
 {
     if (m_blocks[slot].m_10 == 2) {
         ResetSaveFlows();
-        if (g_netEventSink)
-            g_netEventSink->OnEvent(5, g_netEventArg, 0x34, 0);
+        if (g_menuFlow.m_current)
+            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x34, 0);
         return;
     }
     m_current.m_00 = (int)g_slotNames[slot];

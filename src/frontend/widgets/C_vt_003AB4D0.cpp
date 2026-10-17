@@ -658,9 +658,9 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
     int layerA = w.m_layer + 0x13;
     int layerB = w.m_layer + 0x14;
     bool isVehicle = w.m_isVehicle;
-    if (g_netEventSink) {
-        unsigned lo = *(unsigned *)((char *)g_netEventSink + 8);
-        unsigned hi = *(unsigned *)((char *)g_netEventSink + 12);
+    if (g_menuFlow.m_current) {
+        unsigned lo = *(unsigned *)((char *)g_menuFlow.m_current + 8);
+        unsigned hi = *(unsigned *)((char *)g_menuFlow.m_current + 12);
         if ((lo == 0x5F5A6380 && hi == 0x94413FC1) || (lo == 0x0FDC9797 && hi == 0x9441407F)) {
             if (!isVehicle)
                 return;
@@ -1798,7 +1798,7 @@ void C_vt_003AB4D0::PlaceBar(float t)
         x = 640.0f;
     } else {
         // the game reads two words of the object at 0x567174 here and drops them
-        volatile int *v = (volatile int *)g_netEventSink;
+        volatile int *v = (volatile int *)g_menuFlow.m_current;
         if (v) {
             int a = v[2];
             int b = v[3];

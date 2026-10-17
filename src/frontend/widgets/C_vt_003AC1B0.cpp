@@ -53,8 +53,8 @@ void C_vt_003AC1B0::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER: {
         *((bool *)this + 0x18) = false;
         bool hasCode = reinterpret_cast<char *>(&g_netSession)[0x984B] != 0;
-        g_fe_567820 = false;
-        g_fe_567822 = false;
+        g_menuFlow.m_state630.m_80 = false;
+        g_menuFlow.m_state630.m_82 = false;
         int prompt, text;
         if (hasCode) {
             int code = g_netSession.m_lobby.m_resultCount;

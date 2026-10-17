@@ -1064,7 +1064,7 @@ bool CModeCOnline::Func_2B2B0()
         }
         if (g_feObject.m_screen)
             g_feObject.Reset();
-        g_fe_567822 = true;
+        g_menuFlow.m_state630.m_82 = true;
         if (g_race.mode == 5) {
             g_race.thing = &g_feLoader;
             g_race.state = 6;

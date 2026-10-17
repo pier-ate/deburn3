@@ -323,7 +323,6 @@ void C_vt_003AB5D0::Func_D4C80()
 // notification arrow's y, its icon textures (g_feIconTextures) and the front-end sound channel.
 extern float g_fe_571364;               // 0x00571364 (442.5: notification icon y)
 extern float g_fe_5712F4;               // 0x005712F4 (2.5 = 1 / 0.4 s)
-extern int   g_feSfxChannel;            // 0x004115DC (front-end sound channel)
 extern CVec2 g_feUnitUV5576B0[2];       // 0x005576B0 (uv0, uv1 of the unit rectangle)
 
 static inline void SlideHint(CFeSpriteDef *spr, float y)
@@ -347,7 +346,7 @@ void C_vt_003AB5D0::Slot0(int arg)
     if ((shown & 0x40) || (shown & 0x1000000000ui64)) {
         if (g_buddyClient.HasGameInvites()) {
             if (!Raw<bool>(0xB1)) {
-                g_sfx.Play(g_feSfxChannel, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_channelB, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
                 Raw<bool>(0xB1) = true;
             }
             icon = 0x83;
@@ -355,7 +354,7 @@ void C_vt_003AB5D0::Slot0(int arg)
         }
         if (g_buddyClient.HasInvites()) {
             if (!Raw<bool>(0xB2)) {
-                g_sfx.Play(g_feSfxChannel, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_channelB, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
                 Raw<bool>(0xB2) = true;
             }
             if (!lit) {
@@ -365,7 +364,7 @@ void C_vt_003AB5D0::Slot0(int arg)
         }
         if (g_buddyClient.HasMessages()) {
             if (!Raw<bool>(0xB0)) {
-                g_sfx.Play(g_feSfxChannel, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_channelB, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
                 Raw<bool>(0xB0) = true;
             }
             if (!lit) {

@@ -35,7 +35,7 @@
 #include "app/feloader.h"                // g_feLoader
 #include "gamemodes/modec.h"             // g_localSlotA, g_752D30
 #include "frontend/C_vt_003AB4E8.h"      // g_feShowCars
-#include "net/netsession_min.h"         // g_netEventSink, g_netSession
+#include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
 
 // The game-mode rules object's type queries, slots 36 and 37 (+0x90/+0x94).
 // TODO(header): gamemodes/gamemode.h declares them as `void V36()`/`void V37()`; they return ints
@@ -1332,9 +1332,9 @@ void CSfxPlayer::Func_1401F0()
     m_verticalStarted = false;
     m_started = false;
     m_backStarted = false;
-    if ((void *)g_session == (void *)&g_feLoader && g_netEventSink) {
+    if ((void *)g_session == (void *)&g_feLoader && g_menuFlow.m_current) {
         struct Id { unsigned lo, hi; };
-        const Id id = *(const Id *)((char *)g_netEventSink + 8);
+        const Id id = *(const Id *)((char *)g_menuFlow.m_current + 8);
         if (id.lo == 0xF8506AFE && id.hi == 0x94414018) {
             int &lastPlayers = *(int *)(pad6D + (0x70 - 0x6D));
             if (lastPlayers != g_netSession.m_numPlayers) {

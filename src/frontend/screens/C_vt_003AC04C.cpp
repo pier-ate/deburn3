@@ -120,6 +120,6 @@ void C_vt_003AC04C::Slot0()
         break;
     }
     g_sfx.Func_141400();
-    if (g_netEventSink)
-        g_netEventSink->OnEvent(5, g_netEventArg, 0x4B, 0);
+    if (g_menuFlow.m_current)
+        g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
 }

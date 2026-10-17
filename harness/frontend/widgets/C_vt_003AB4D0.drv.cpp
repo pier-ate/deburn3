@@ -341,8 +341,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     return r;
 }
 
-CNetEventSink *g_netEventSink;
-void *volatile g_drvEscape4[] = { &g_netEventSink };
+extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+void *volatile g_drvEscape4[] = { g_menuFlowStorage };
 
 int        g_feNextLayer;
 CFeWidget *g_feWidgets;

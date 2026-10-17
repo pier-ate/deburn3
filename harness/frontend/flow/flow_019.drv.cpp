@@ -113,7 +113,9 @@ void COnlineScreen3ABF34::Slot1() {}
 
 // Stand-ins for 0x6DE50 ShowLobbyCar's callees.
 static void *volatile g_scEsc[4];
-bool g_fe_57C3CA, g_fe_5A3759, g_fe_5A375A;
+bool g_fe_5A3759, g_fe_5A375A;
+#include "gamemodes/modec.h"
+CPlayerKey g_localPlayerKey;            // 0x57C398 (+0x32 m_32 was g_fe_57C3CA, esc132)
 STourSetup g_tourSetup;
 extern const int g_fe_38DF64[8]; const int g_fe_38DF64[8] = { 0 };
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0 };
@@ -349,7 +351,7 @@ PIN_FUNC(BuddyApiPresence);
 void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feObject, &g_feFade, &g_feCurrentScreen, &g_fe_57BD1C, g_buddyClientStorage };
 C_vt_003AC1E4 g_state590;
 
-void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_fe_463B70, &g_fe_463B74, g_tourRaceArgs, &g_tourSetup, &g_fe_57C3CA, &g_fe_5A3759, &g_fe_5A375A, g_fe_564900, &g_fe_463B00, &g_tourTrack, &g_tourEvent, &g_fe_463B0C, &g_fe_463C67, &g_fe_463AF0 };
+void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_fe_463B70, &g_fe_463B74, g_tourRaceArgs, &g_tourSetup, &g_localPlayerKey, &g_fe_5A3759, &g_fe_5A375A, g_fe_564900, &g_fe_463B00, &g_tourTrack, &g_tourEvent, &g_fe_463B0C, &g_fe_463C67, &g_fe_463AF0 };
 
 CLobbyFlowState g_state;
 C_vt_003AC144 g_state144;

@@ -29,11 +29,11 @@ PIN_FUNC(Func_FD710);
 
 char g_lobbyScreen[0x10];
 char *g_activeScreen;
-CNetEventSink *g_netEventSink;
-int g_netEventArg;
+extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 bool NotifyLobbyEvent(int value, CNetSession *session);
 void __stdcall NetPollLobbyPeer(CNetSession *sess);
-void CNetEventSink::OnEvent(int kind, int arg, int code, int value) { g_sink = kind + arg + code + value; }
 void CNetSession::Func_1B7CC0() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }
 
 void CNetPlayer::Func_1020A0() { CONV_STACK_THIS(); g_sink = (int)this; g_fp(); }

@@ -52,8 +52,6 @@ static void *volatile g_escape[] = { &g_netSession, &g_session, &g_fakeMode };
 
 // Stand-ins for the leave handler's callees.
 CgsID g_raceMusicId;
-bool g_fe_567820, g_fe_567822;
-static void *volatile g_escapeFe[] = { &g_fe_567820, &g_fe_567822 };
 void *g_feCurrentScreen;
 CFeFade g_feFade;
 extern "C" char g_menuFlowStorage[0x970];

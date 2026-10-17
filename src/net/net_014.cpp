@@ -547,8 +547,8 @@ bool LeaveOnlineSession(int unused, CNetSession *session)
         return true;
     }
     if (session->m_30DDA) {
-        g_fe_567820 = false;
-        g_fe_567822 = false;
+        g_menuFlow.m_state630.m_80 = false;
+        g_menuFlow.m_state630.m_82 = false;
         buddy->Destroy();
         session->Func_1B7CC0();
         if (g_feCurrentScreen)
@@ -563,8 +563,8 @@ bool LeaveOnlineSession(int unused, CNetSession *session)
     *(void **)((char *)session + 0x91B8) = 0;
     *((char *)session + 0x30DCC) = 0;
     CLobbyClient *lobby = &session->m_lobby;
-    g_fe_567820 = false;
-    g_fe_567822 = false;
+    g_menuFlow.m_state630.m_80 = false;
+    g_menuFlow.m_state630.m_82 = false;
     lobby->AbortRequest();
     return true;
 }

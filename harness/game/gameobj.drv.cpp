@@ -113,8 +113,7 @@ CVec2 g_screenOffset, g_screenLast;
 float g_screenAccumX, g_screenAccumY;
 char  g_taskFlag649B9B;
 bool  g_feFlag_55927D;
-int   g_netClock, g_frameCount, g_netEventArg;
-CNetEventSink *g_netEventSink;
+int   g_netClock, g_frameCount;
 CFeObject g_feObject;
 CRaceClock g_raceClock;
 STORAGE(CEntityMgr, g_entityMgr, 0x140000)   // StartRace reaches the slot arrays inside it

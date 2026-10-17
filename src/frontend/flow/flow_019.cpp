@@ -416,7 +416,7 @@ void CLobbyFlowState::HandleResult(int result)
                 g_fe_463B70 = *(int *)((char *)&g_netSession + 0x9A38);
                 g_fe_463B74 = *(int *)((char *)&g_netSession + 0x9A3C);
                 if (mode == 1)
-                    g_tourRaceArgs[0] = g_fe_57C3CA ? 6 : 7;
+                    g_tourRaceArgs[0] = g_localPlayerKey.m_32 ? 6 : 7;
                 else
                     g_tourRaceArgs[0] = *(int *)((char *)&g_netSession + 0x9A40);
             } else {
@@ -511,7 +511,6 @@ void LobbyFlowStartGame(int result)
 
 extern const int g_fe_38DF64[];         // 0x0038DF64 vehicle class -> list class
 extern bool g_fe_5A3759;                // 0x005A3759
-extern bool g_fe_57C3CA;                // 0x0057C3CA
 
 // FUNCTION: 0x0006de50 ?ShowLobbyCar@CLobbyFlowState@@ (NONMATCHING esc41: the host test is the shared IsSessionHost inline (score 276 -> 243, branch offsets now 2 bytes long); logic and block order follow the game (3 attempts); differs in the register plan: the game holds a zero constant in EBX from 0x6DF37 (cmp byte [..],bl; push ebx x3; mov [0x559660],ebx) and info.m_mode in EDI (reloaded after FindPlayer), ours keeps zero as immediates and mode in EBP/EDI differently, so every later block shifts; bool isTeam is spilled to the dead arg slot in the game; tried: mode local vs info.m_mode, ternary vs if/else sel, goto vs flag form for the none/owner path, if/else bools)
 // Picks the vehicle class the lobby game uses (the host's, or ours) and opens the car-show screen on it.
@@ -522,7 +521,7 @@ void CLobbyFlowState::ShowLobbyCar()
     g_netSession.m_lobby.GetGameInfo(&info);
     int mode = info.m_mode;
     int sel;
-    if (mode == 1 && g_fe_57C3CA)
+    if (mode == 1 && g_localPlayerKey.m_32)
         sel = ((unsigned char *)&info)[0x19];
     else
         sel = ((unsigned char *)&info)[0x1D];

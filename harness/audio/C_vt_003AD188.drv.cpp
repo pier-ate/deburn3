@@ -52,13 +52,14 @@ CCarEntity *volatile g_carOther, *volatile g_carSelf;
 // Globals read by UpdateStreamGroupMask (0x13F610).
 CSnapSession *g_session;
 char g_mode_4D4C28[0x10];
-CNetEventSink *g_netEventSink;
-int g_netEventArg;
+extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 extern "C" char g_netSessionStorage[sizeof(CNetSession)];
 char g_netSessionStorage[sizeof(CNetSession)];     // CNetSession has virtual members: raw storage
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 CRandom g_rand4A1BE0;
-void *volatile harness_escape_ev[] = {&g_netEventSink, g_netSessionStorage, &g_rand4A1BE0};
+void *volatile harness_escape_ev[] = {g_menuFlowStorage, g_netSessionStorage, &g_rand4A1BE0};
 // 0x1ccda0: this=ESI (used twice after a call).
 void CVoice::Stop() { g_coreFp(); g_coreSink = m_id; g_coreFp(); g_coreSink = m_id + flags37; }
 // 0x1419a0: this=EDI (used twice after a call), left on the stack, ret 4.

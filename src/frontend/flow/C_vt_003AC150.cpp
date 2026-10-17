@@ -325,7 +325,7 @@ void C_vt_003AC150::OnButton(int button)
         switch (((CFlowModeView *)g_race.current->mode)->ReplayType()) {
         case 0:
         case 2:
-            g_fe_567822 = false;
+            g_menuFlow.m_state630.m_82 = false;
             g_race.Set2f0(&g_feLoader);
             g_menuFlow.SetState(kState_018, 0);
             break;
@@ -342,12 +342,12 @@ void C_vt_003AC150::OnButton(int button)
         }
         break;
     case 0x41:
-        g_fe_567822 = true;
+        g_menuFlow.m_state630.m_82 = true;
         g_race.Set2f0(&g_feLoader);
         g_menuFlow.SetState(kState_018, 0);
         break;
     case 0x42:
-        g_fe_567822 = false;
+        g_menuFlow.m_state630.m_82 = false;
         g_race.Set2f0(&g_feLoader);
         g_menuFlow.SetState(kState_018, 0);
         break;
@@ -636,7 +636,7 @@ void C_vt_003AC150::Func_6AE80(int a)
         AdvanceMode();
         break;
     case 0x41:
-        g_fe_567822 = true;
+        g_menuFlow.m_state630.m_82 = true;
         if (g_race.mode == 5) {
             g_race.thing = &g_feLoader;
             g_race.state = 6;
@@ -644,7 +644,7 @@ void C_vt_003AC150::Func_6AE80(int a)
         g_menuFlow.SetState(kState_018, 0);
         break;
     case 0x42:
-        g_fe_567822 = false;
+        g_menuFlow.m_state630.m_82 = false;
         if (g_race.mode == 5) {
             g_race.thing = &g_feLoader;
             g_race.state = 6;

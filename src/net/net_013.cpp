@@ -312,14 +312,14 @@ void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
         if (g_feCurrentScreen)
             g_feFade.Reset();
         *((char *)&g_menuFlow + 0x6B1) = 0;
-        g_fe_567822 = false;
+        g_menuFlow.m_state630.m_82 = false;
         g_raceMusicId = 0x94414018F8506BD2ui64;
         g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);
         if (g_race.mode == 5) {
             g_race.thing = &g_feLoader;
             g_race.state = 6;
         }
-        g_fe_567822 = false;
+        g_menuFlow.m_state630.m_82 = false;
     }
     int n = 0;
     do {

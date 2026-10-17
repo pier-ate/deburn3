@@ -96,7 +96,7 @@ void FlowOptionsResult(C_vt_003AC148 *self, int code)
         break;
 
     case 11:
-        g_fe_567822 = false;
+        g_menuFlow.m_state630.m_82 = false;
         g_frontEndRequest.Func_61E40();
         g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);
         if (g_race.mode == 5) {

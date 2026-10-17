@@ -692,7 +692,6 @@ extern float g_fe_557854;               // 0x00557854 (fade-out ramp scale; plac
 extern float g_fe_557868;               // 0x00557868 (fade-in ramp scale; placeholder name)
 extern bool  g_fe_5A3759;
 struct CFeScreenView { virtual void Tick(); };                          // the current screen (g_feObject+0x1F0), slot 0
-struct CNetEventSinkView { virtual void Notify(int kind, int arg, int a, int b); };   // g_netEventSink, slot 0
 
 // FUNCTION: 0x000636d0 ?Func_636D0@CFeObject@@QAEXXZ (NONMATCHING structure and prologue (EBP frame, CVec2 scale) agree; differs in the fade switch codegen: game keeps dt in XMM0 and the 0.4/hold-time constants in XMM1/XMM2 with `addss xmm0,[timer]`, ours loads timer first; `xor cl,cl` (done flag) hoisted to entry in ours vs after the g_app test in the game; case 2 compare shape; tried: raw CFeFade::Reset call, CVec2 scale local)
 // Per-frame front-end update (this=ESI=g_feFade): scales the root node to the safe area, advances the
@@ -783,8 +782,8 @@ void CFeObject::Func_636D0()
                 ((CFeFade *)this)->Reset();
                 int a = *(int *)(c + 0x1E8);
                 int b = a < 3 ? *(int *)(c + 0x1EC) : 0;
-                if (g_netEventSink)
-                    ((CNetEventSinkView *)g_netEventSink)->Notify(5, g_netEventArg, a, b);
+                if (g_menuFlow.m_current)
+                    g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, a, b);
             }
         }
         CFeScreenView *screen = *(CFeScreenView **)(c + 0x1F0);

@@ -38,9 +38,7 @@ void CSfxPlayer::StartEffectsTest() { CONV_STACK_THIS(); g_ssClob2(); }
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-CNetEventSink *g_netEventSink;
-int   g_netEventArg;
-void *volatile g_FD4Escape2[] = { &g_netEventSink, &g_fe_557838, &g_fe_557A68, &g_fe_557A6C };
+void *volatile g_FD4Escape2[] = { g_menuFlowStorage,&g_fe_557838, &g_fe_557A68, &g_fe_557A6C };
 // 0x20D40 CPad::Button12: the real body (this=ECX, edge on the stack; keeps ECX).
 volatile float g_timeNow;
 #include "../../../src/app/app_003.cpp"
@@ -53,7 +51,6 @@ void CStateMachine::Shutdown() {}
 void CStateMachine::Update() {}
 void CStateMachine::OnLeave(CState *, int) {}
 void CStateMachine::OnEnter(CState *, int) {}
-void CNetEventSink::OnEvent(int kind, int arg, int code, int value) { g_ssSink[11] = kind + arg + code + value; }
 C_vt_003ABFD4 g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

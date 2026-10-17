@@ -28,7 +28,6 @@ void *volatile harness_escape_net[] = { g_netSessionStorage, g_buddyClientStorag
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-bool  g_fe_567822;
 float g_5A3718;
 struct CNetRaceCar { char pad[0x1A98]; void *ai; char pad1a9c[0x1AB0 - 0x1A9C]; };
 CNetRaceCar g_netRaceCars[8];

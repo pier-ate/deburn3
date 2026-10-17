@@ -250,14 +250,10 @@ struct CNetSession
 };
 
 // 0x0045B9C0 g_pal50Hz is declared in input/options.h.
-// The listener the front end registers for session events (0x00567174).
-class CNetEventSink
-{
-public:
-    virtual void OnEvent(int kind, int arg, int code, int value);   // slot 0
-};
-extern CNetEventSink *g_netEventSink;                   // 0x00567174
-extern int g_netEventArg;                               // 0x00567178
+// Session events go to the front-end menu flow's current state: the game reads g_menuFlow.m_current
+// (0x00567174) and g_menuFlow.m_context (0x00567178) and calls the state's OnMessage(kind, context, code,
+// value) (esc132; were the separate globals g_netEventSink / g_netEventArg, class CNetEventSink).
+#include "frontend/menuflow.h"
 
 extern CNetSession  g_netSession;               // 0x00572980
 

@@ -441,8 +441,8 @@ bool NotifyLobbyEvent(int value, CNetSession *session)
     CONV_STACK(session);
     if (g_activeScreen == g_lobbyScreen) {
         session->Func_1B7CC0();
-        if (g_netEventSink)
-            g_netEventSink->OnEvent(5, g_netEventArg, 0x28, value);
+        if (g_menuFlow.m_current)
+            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x28, value);
     }
     return true;
 }

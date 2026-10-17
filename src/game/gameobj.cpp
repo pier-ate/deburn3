@@ -864,8 +864,8 @@ void CRaceObj::FrameStep()
                         g_3EAD58 = g_3EAD58 - g_audio4AE1FC * 24.0f;
                     if (feLocalPlayer != -1 || g_app.paused)
                         UpdateCurrent();
-                    if (g_app.paused && g_netEventSink)
-                        g_netEventSink->OnEvent(4, g_netEventArg, 0, 0);
+                    if (g_app.paused && g_menuFlow.m_current)
+                        g_menuFlow.m_current->OnMessage(4, g_menuFlow.m_context, 0, 0);
                     g_feObject.Func_636D0();
                     if (state != 5 || ++i >= RaceField<int>(this, 0x2E20C))
                         goto render;
@@ -1001,8 +1001,8 @@ void CRaceObj::UpdateFrameFlags()
 // engine and, while no local player has paused, advances both player flows by the frame time.
 void CRaceObj::FrameService()
 {
-    if (g_paused && g_netEventSink)
-        g_netEventSink->OnEvent(4, g_netEventArg, 0, 0);
+    if (g_paused && g_menuFlow.m_current)
+        g_menuFlow.m_current->OnMessage(4, g_menuFlow.m_context, 0, 0);
     if (*reinterpret_cast<int *>(reinterpret_cast<char *>(&g_soundMgr) + 0x2E14) == 0x17)
         g_vehicleAudioMgr.Func_13EF40();
     g_soundMgr.Service();
@@ -1083,8 +1083,8 @@ bool CRaceObj::BeginTask()
         ok = true;
     else
         g_feFlag_55927D = true;
-    if (g_netEventSink)
-        g_netEventSink->OnEvent(4, g_netEventArg, 0, 0);
+    if (g_menuFlow.m_current)
+        g_menuFlow.m_current->OnMessage(4, g_menuFlow.m_context, 0, 0);
     g_feObject.Func_636D0();
     return ok;
 }

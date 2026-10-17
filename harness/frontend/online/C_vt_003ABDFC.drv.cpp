@@ -5,7 +5,10 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 CTextBank *g_textBank;
-bool g_fe_5A375A, g_fe_567820, g_fe_567822;
+bool g_fe_5A375A;
+extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_state630.m_80/m_82 were g_fe_567820/2, esc132)
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 #define ONL_LIST_NEXT
 #define ONL_WIDGETMGR
 #define ONL_POLL

@@ -99,7 +99,7 @@ CNetPlayer *CNetSession::FindPlayer(int id)
             return m_players[i];
     return 0;
 }
-bool g_fe_57C3CA;
+#include "gamemodes/modec.h"            // g_localPlayerKey (its m_32 was g_fe_57C3CA, esc132)
 // ---- 0x9FA60's callees ----
 CNetComms g_netComms;
 // EA's voice module (non-LTCG, cdecl; pointer arguments escape).
@@ -284,7 +284,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.Func_9F7D0();
     g_screenLobby.Func_9ED10(c);
     g_screenLobby.BuildGameOptionsText();
-    if (!g_screenLobby.Func_A3C40((CgsID)b * c, g_fe_57C3CA))     // callers test AL
+    if (!g_screenLobby.Func_A3C40((CgsID)b * c, g_localPlayerKey.m_32))     // callers test AL
         g_onlSink[13] = 1;
     g_screenLobby.SetRowLabel(g_screenLobby.At<int>(0x1388), (const char *)b, c != 0, ((const char *)b)[0x32] != 0);
     g_screenLobby.SetRowValue(g_screenLobby.At<int>(0x1388), c, a != 0, ((const char *)b)[0x32] != 0);

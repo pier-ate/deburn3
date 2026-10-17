@@ -25,14 +25,13 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 CFeLoader g_feLoader;
-bool g_fe_567822;
 CTextBank *g_textBank;
 float g_audio4AE1FC;
 bool  g_4D538C;
 bool  g_fe_5A3759;
 bool  g_fe_5A375A;
 // The fields of g_race and the screen manager are reached through pointers in the game.
-void *volatile g_flowEscape[] = { &g_race, &g_4D538C, &g_fe_5A3759, &g_fe_5A375A, &g_audio4AE1FC, &g_menuFlow, &g_fe_567822, &g_netSession };
+void *volatile g_flowEscape[] = { &g_race, &g_4D538C, &g_fe_5A3759, &g_fe_5A375A, &g_audio4AE1FC, &g_menuFlow, &g_netSession };
 
 // The shared leaf: every game function that reaches an aligned frame keeps the stack aligned.
 // 0x877D0: screen=EAX, mask on the stack, ret 8.

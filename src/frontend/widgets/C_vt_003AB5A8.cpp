@@ -17,7 +17,7 @@
 #include "frontend/fecommon.h"          // g_feTextureId
 #include "frontend/feheap.h"
 #include "core/textbank.h"             // g_textBank
-#include "net/netsession_min.h"          // g_netEventSink
+#include "net/netsession_min.h"          // g_menuFlow.m_current
 #include "audio/musicplayerdata.h"       // g_language
 #include "frontend/online/screens_C_vt_003ABF04.h" // g_feTextHeap
 
@@ -492,8 +492,8 @@ void C_vt_003AB5A8::Func_CFA90(unsigned short key)
     case 13:
         return;
     case 10:
-        if (g_netEventSink)
-            g_netEventSink->OnEvent(5, g_netEventArg, 0x1B, 0);
+        if (g_menuFlow.m_current)
+            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x1B, 0);
         *Raw<UTF16 *>(0x30D4) = 0;
         Raw<int>(0x0C) = 0;
         Raw<UTF16 *>(0x30CC) = Raw<UTF16 *>(0x30D4);

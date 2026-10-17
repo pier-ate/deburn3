@@ -402,9 +402,15 @@ class C_vt_003AC170 : public CState       // +0x630, size <= 0x90
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
-private:
-    char m_data[0x78];
+
+    // The other fields: SFlowState170 in src/frontend/flow/C_vt_003AC170.cpp.
+    char m_data[0x80 - 0x18];
+    bool m_80;                          // +0x80 (0x567820) the gamertag was copied; was g_fe_567820 (esc132)
+    bool m_81;                          // +0x81 (0x567821)
+    bool m_82;                          // +0x82 (0x567822) was g_fe_567822 (esc132)
+    char m_data83[0x90 - 0x83];
 };
+typedef char CheckLayout_C_vt_003AC170[offsetof(C_vt_003AC170, m_82) == 0x82 && sizeof(C_vt_003AC170) == 0x90 ? 1 : -1];
 
 class C_vt_003AC128 : public CState       // +0x6c0, size <= 0x18
 {
@@ -523,7 +529,9 @@ private:
     C_vt_003AC1A8  m_state5D0;
     C_vt_003AC144  m_state5F0;
     C_vt_003AC17C  m_state610;
-    C_vt_003AC170  m_state630;
+public:
+    C_vt_003AC170  m_state630;          // its m_80/m_82 are read and written as g_menuFlow members (esc132)
+private:
     C_vt_003AC128  m_state6C0;
     C_vt_003AC108  m_state6D8;
     C_vt_003AC1CC  m_state6F8;
@@ -533,6 +541,8 @@ private:
     C_vt_003AC1B0  m_state948;
     int            m_968;
 };
+
+typedef char CheckLayout_CMenuFlow_state630[offsetof(CMenuFlow, m_state630) == 0x630 ? 1 : -1];
 
 extern CMenuFlow g_menuFlow;            // 0x00567170
 

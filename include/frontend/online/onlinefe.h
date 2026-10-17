@@ -39,8 +39,8 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
 
 // Owners unknown (placeholders).
 extern bool g_fe_5A375A;                // 0x005A375A cleared when leaving the online lobby
-extern bool g_fe_567820;                // 0x00567820
-extern bool g_fe_567822;                // 0x00567822
+// 0x00567820 / 0x00567822 are g_menuFlow.m_state630.m_80 / m_82 (frontend/menuflow.h; esc132).
+#include "frontend/menuflow.h"
 
 
 // The buddy client (cg1/buddyclient.h) is g_netSession+0x984C. MERGE ITEM (net owner): make it a

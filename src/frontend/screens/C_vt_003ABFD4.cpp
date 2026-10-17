@@ -265,8 +265,8 @@ void C_vt_003ABFD4::Slot0()
     if (beep)
         g_sfx.Func_141400();
     Func_82F30(v->m_list.pos);
-    if (g_netEventSink)
-        g_netEventSink->OnEvent(5, g_netEventArg, 0x4B, 0);
+    if (g_menuFlow.m_current)
+        g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
 }
 
 // FUNCTION: 0x00082f10
