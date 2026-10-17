@@ -496,6 +496,9 @@ static __forceinline void ClearTextBoxOffset()
 }
 
 // FUNCTION: 0x000b3e70 ?Func_B3E70@COnlineScreen3ABE34@@ NONMATCHING
+// esc170: WStrFormat's arg4 is already EBX in ours (no R11 symptom); the call through a forceinline wrapper
+// (esc168 form) still lets ours reuse the EBX zero after the call (89, unchanged). WStrFormat (0x1B2FF0)
+// never writes EBX, so the zero survives the call in both; the game spends EBX on the texture id instead.
 // esc157 (95 -> 89): the name spill to [ebp-0x18] is back: `none` and the name are one struct local
 // { empty[0x1E]; name } (esc155 rule), buffer read before the stores; left: the function-wide EBX zero (game:
 // `mov al,[g]; test al,al` and a block-local `xor edi,edi`), which shifts text/texture to ESI/EDI. Tried (worse):

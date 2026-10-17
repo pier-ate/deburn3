@@ -5881,3 +5881,34 @@ movie, or static noise for a locked one.
 
 Scan for more: a game loop head preceded by `mov r,imm` and tested as `cmp [mem],r` with a `jmp` back
 (tools/loopcmp.py --va lists unrotated heads) is a done-flag candidate.
+
+## esc170: the WStrFormat1 wrapper and the other WStrFormat callers
+
+esc168 matched 0xAA2F0 by calling WStrFormat (0x1B2FF0: 5 stack args + arg4 in EBX, caller pops 0x14)
+through a TU-local `static __forceinline` wrapper. esc170 checked the seven NONMATCHING WStrFormat callers
+left by esc155/esc157 for the same symptom: ours pushes a sixth argument and pops 0x18 (`push eax; push eax`
+zeros, `add esp,0x18`) where the game has `xor ebx,ebx` and pops 0x14.
+
+1. Only FeTitleApplyStyle 0xC8CD0 had it (its body holds two CVec2 locals: an AE W function, R7b). Through
+   the wrapper, 195 -> 138. The other six already pass arg4 in EBX (0x98E80, 0xD6250, 0x71F30's caller
+   pattern, 0xB3E70, 0x615D0, 0xA3D80); in 0x615D0 and 0xB3E70 a wrapper changes nothing (104, 89), so a
+   wrapper is not a general cure for differences near a WStrFormat call.
+2. The wrapper is now shared: `WStrFormat1(dst, fmt, arg)` in include/cg1/wstring.h; 0xAA2F0 (esc168's
+   JoinFormat) moved onto it and still matches. Use it only where the symptom above shows.
+3. `heap += n` versus `heap = p + n` (a bump allocator): `UTF16 *t = g_feTextHeap; g_feTextHeap += 0x40;`
+   gives the game's `mov ecx,[g]; mov esi,ecx; add ecx,0x80; mov [g],ecx` (load, copy, add on the loaded
+   register). `g_feTextHeap = t + 0x40` gives `mov esi,[g]; lea ecx,[esi+0x80]` (0xC8CD0 91 -> 38). In
+   0x71F30 the game shows the same shape and `+=` was already there; `= dst + n` cost 10.
+4. A common load hoisted above a two-arm branch in the game (`mov ecx,[g_textBank]; mov edx,[ecx+0xc]`
+   before `cmp eax,2; jge`) = a local read before the branch and used by both arms (`const UTF16 **strings =
+   g_textBank->strings;`): 0xC8CD0 118 -> 101; with the per-arm `fmt = strings[752]` read before the name
+   stores, 91.
+5. A call argument the game loads before another one (`mov ecx,[tex]` before `movsx eax,[w+8]` for
+   `Alloc(g_feTexDict.m_textureId, w->m_layer + 2)`) = that argument read into a local first (0xC8CD0 38 -> 22).
+6. 0x615D0: the game's flagB arm pushes its own WStrFormat args and jumps into a shared `lea edi; xor
+   ebx,ebx; push edi; call` tail = two source calls (one per arm, each with its own fmt local), cross-jumped
+   by c2 (135 -> 104). 0xA3D80 is the opposite: the game keeps two near-identical calls apart (the text in
+   ECX in one, EAX in the other) where ours cross-jumps them into one (264 vs 286 insns): open.
+
+Left in 0xC8CD0 (22): the `strings` local lands in ECX (game EDX) and the pivot push / `w->m_14` store
+schedule before SetPromptText.

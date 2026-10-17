@@ -497,21 +497,22 @@ static __forceinline SNetSlot *FeTitleFindSlot(int id)
     return 0;
 }
 
-// FUNCTION: 0x000c8cd0 (NONMATCHING esc157 284 -> 195: name + empty as one struct local (esc155 rule; the dead [ebp-0x18] store and `push 0x73bb54` now appear, 257), pos/pivot as CVec2 (the game's EBP frame without `and`: an AE W function, R7b; 195), real Utf8ToUnicode (src=EDX). Left: in the harness WStrFormat re-homes arg4 from EBX onto the stack (`push ebx; mov ebx,[esp+0x1c]`, R7a parity) and ours saves only ESI/EDI (game EBX/ESI/EDI), spilling heapText to [ebp-8]; tried: buf inside the struct (263), a HarnessFormat caller with real args, a second CopyToNextArg caller (worse); best score 195)
+// FUNCTION: 0x000c8cd0 (NONMATCHING esc170 195 -> 22: WStrFormat through the WStrFormat1 forceinline wrapper (cg1/wstring.h; esc44/esc168: the body's CVec2s had moved WStrFormat's EBX arg onto the stack; 138), fmt read into a local before the name stores (118), `g_textBank->strings` in a local shared by the two non-g_fe_5A3759 arms (the game loads it above the `style < 2` branch; 91), `g_feTextHeap += 0x40` (the game adds to the loaded value; 38), the texture id read into a local before Alloc (22). Left: that strings local lands in ECX (game EDX) and the pivot push / w->m_14 store schedule at the SetPromptText call; tried: switch on style (219), m_14 store before pivot (25) or after pos (37), pos before pivot (48), pivot before Alloc (55), CTextBank local (22), fmt after the name stores (28), the `style >= 2` arm first (179), heap pointer post-increment (90); best score 22. esc157 284 -> 195: name + empty as one struct local (esc155 rule), pos/pivot as CVec2 (an AE W function, R7b), real Utf8ToUnicode (src=EDX))
 // Builds the title text for `style` (0 / 1: the local / second player's name, else the stored title text),
 // formats it into the front-end text heap and lays it out in a new prompt sprite at the left of the screen.
 void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style)
 {
     CONV_STACK(w);
     UTF16 *heapText = g_feTextHeap;
-    g_feTextHeap = heapText + 0x40;
+    g_feTextHeap += 0x40;
     UTF16 buf[0x40];
     struct { UTF16 empty[0x1E]; const UTF16 *name; } s;     // [ebp-0x54], name [ebp-0x18]: the stores stay
     if (g_fe_5A3759) {
         if (style == 0) {
+            const UTF16 *fmt = g_textBank->strings[752];
             s.empty[0] = 0;
             s.name = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
-            WStrFormat(buf, g_textBank->strings[752], s.name ? s.name : s.empty, 0, 0, 0);
+            WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
         } else if (style == 1) {
             int id = -1;
             for (int i = 0; i < g_netSession.m_numPlayers; i++)
@@ -521,29 +522,34 @@ void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style)
             const UTF16 *fmt = g_textBank->strings[752];
             s.name = 0;
             Utf8ToUnicode((const char *)&slot->m_04, s.empty, 30);
-            WStrFormat(buf, fmt, s.name ? s.name : s.empty, 0, 0, 0);
+            WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
         } else {
             WStrCopy(buf, g_textBank->strings[2569]);
         }
-    } else if (style < 2) {
-        s.empty[0] = 0;
-        s.name = (const UTF16 *)((char *)&g_raceState.racerPool[style] + 0x1984);
-        WStrFormat(buf, g_textBank->strings[752], s.name ? s.name : s.empty, 0, 0, 0);
     } else {
-        const UTF16 *src = g_textBank->strings[2569];
-        UTF16 *dst = buf;
-        *dst = *src;
-        while (*src) {
-            src++;
-            dst++;
+        const UTF16 **strings = g_textBank->strings;
+        if (style < 2) {
+            const UTF16 *fmt = strings[752];
+            s.empty[0] = 0;
+            s.name = (const UTF16 *)((char *)&g_raceState.racerPool[style] + 0x1984);
+            WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
+        } else {
+            const UTF16 *src = strings[2569];
+            UTF16 *dst = buf;
             *dst = *src;
+            while (*src) {
+                src++;
+                dst++;
+                *dst = *src;
+            }
         }
     }
     FormatTitleText(heapText, buf, 0x40, true);
-    CFeSpriteDef *spr = g_feTexDict.Alloc(g_feTexDict.m_textureId, w->m_layer + 2);
+    int tex = g_feTexDict.m_textureId;
+    CFeSpriteDef *spr = g_feTexDict.Alloc(tex, w->m_layer + 2);
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 pos(30.0f, g_fe_570758);
     w->m_14 = spr;
+    CVec2 pos(30.0f, g_fe_570758);
     ((CHudSprite *)spr)->SetPromptText(g_font, heapText, &pos, &pivot,
                                         (const CVec4 *)g_feCameraTarget, 1, 1, 0, 44.0f, 0, FLT_MAX);
 }

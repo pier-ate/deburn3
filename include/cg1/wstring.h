@@ -51,4 +51,14 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator);  /
 UTF16 *WStrFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *arg1, const UTF16 *arg2,
                   const UTF16 *arg3, const UTF16 *arg4);              // 0x1B2FF0 (arg4 in EBX)
 
+// WStrFormat with one string argument, as a `static __forceinline` wrapper (RULES esc44). Use it in a caller
+// whose body holds an aligned object (a CVec2/CVec4 local, or an inline helper's temporary such as
+// ShowTextPanel's) where the game still passes arg4 in EBX (`xor ebx,ebx` before the call, 0x14 bytes
+// popped): called directly from such a body, WStrFormat's EBX parameter moves onto the stack in the whole
+// program (R11/esc43). 0xAA2F0 ShowJoinProgress (esc168), 0xC8CD0 FeTitleApplyStyle (esc170).
+static __forceinline UTF16 *WStrFormat1(UTF16 *dst, const UTF16 *fmt, const UTF16 *arg)
+{
+    return WStrFormat(dst, fmt, arg, 0, 0, 0);
+}
+
 #endif
