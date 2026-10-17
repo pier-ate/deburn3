@@ -40,7 +40,7 @@ float g_fxFireAcc[3];                   // 0x007547E4 (fractional segment counts
 
 static __forceinline float FxRand(CRandom *r) { return (float)(unsigned)r->Int() * g_breakerRandScale; }
 
-// FUNCTION: 0x00189d50 ?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z (NONMATCHING)
+// FUNCTION: 0x00189d50 ?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z (NONMATCHING esc179: Rand*InRange called directly, q1/w assigned (game reads EAX), q2 initialised (game reads the slot at 0x189FCF), 375->370)
 // NONMATCHING: logic follows the disassembly (219 diff lines). The game strength-reduces the kind loop
 // onto a pointer biased +0x14 into the table (EBX = &kind->dirScale, loop end 0x41A7AC) with the
 // accumulator pointer in a stack slot and a plain do/while; ours keeps EDI = &kind, a count and a guard
@@ -91,14 +91,16 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
         CStreakList *list = &((CStreak *)((char *)&g_fx + 0x90 + (k->streak << 8)))->lists[1];
         if (n != 0) {
             do {
-                CVec4 q1 = rng->PointInRange(&rangeA);
-                CVec4 q2 = rng->PointInRange(&rangeB);
+                CVec4 q1;
+                q1 = RandPointInRange(rng, &rangeA);
+                CVec4 q2 = RandPointInRange(rng, &rangeB);
                 CVec4 off;
                 off.v = _mm_mul_ps(q1.v, dirScale.v);
                 float r = FxRand(rng);
                 CVec4 p;
                 p.v = _mm_add_ps(q1.v, pos->v);
-                CVec4 w = rng->Vec4InRange(&rangeD);
+                CVec4 w;
+                w = RandVec4InRange(rng, &rangeD);
                 CVec4 vel;
                 vel.v = _mm_add_ps(q2.v, off.v);
                 CStreakSegment *seg = &list->segs[list->next];
@@ -183,7 +185,7 @@ static __forceinline CVec4 SphereDir(float yaw, float pitch, float ySquash)
     return SphereDirOf(t, ySquash);
 }
 
-// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING)
+// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING esc179: RandPointInRange called directly and assigned at all three sites, 917->875)
 // NONMATCHING: logic follows the disassembly (frame 0x1c4 vs the game's 0x214, ~490 diff lines, convention and call
 // targets agree). The game builds each CVec4 scalar-splat/axis through different stack slots and keeps ~5 more
 // 16-byte locals (the ranges' hi/lo and base/scale kept as separate objects, X/Z axes copied out of the matrix);
@@ -256,8 +258,9 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
         range2.base = lo2;
         range2.scale.v = _mm_sub_ps(hi2.v, lo2.v);
         for (int i = 0; i < count; i++) {
-            CVec4 q1 = rng->PointInRange(&range1);
-            CVec4 q2 = rng->PointInRange(&range2);
+            CVec4 q1, q2;
+            q1 = RandPointInRange(rng, &range1);
+            q2 = RandPointInRange(rng, &range2);
             float t = (float)i * inv;
             float w = t * 2.0f - t * t;
             float dh = rec->radHi - rec->radLo;
@@ -309,7 +312,8 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     range3.scale.v = _mm_sub_ps(hi3.v, lo3.v);
     if (n != 0) {
         do {
-            CVec4 rv = rng->PointInRange(&range3);
+            CVec4 rv;
+            rv = RandPointInRange(rng, &range3);
             CVec4 d = SphereDir(rv.x, rv.y, 1.0f);
             CVec4 sv = d * rv.z;
             SFxFireSlot *slots = (SFxFireSlot *)sys;

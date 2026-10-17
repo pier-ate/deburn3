@@ -6232,3 +6232,39 @@ EAX in arm 1 and ECX in arm 2, which is why the game does not hoist it. Identica
 after register allocation, so a hoist of a common first push is a register symptom, not a statement-order one.
 Tried as well: an inline ReportPlayer wrapper (plain or __forceinline, 16-17 diff lines), both arms through
 helpers (45), switch on the result (35), and pos/persona locals (no change).
+
+## esc179: a by-value result read through EAX = a direct call, assigned (no inline wrapper)
+
+The blockscan cluster `lea push mov lea call` (12 functions, 14 copies, none in a MATCHing function) is the call
+set-up of RandPointInRange 0x17E600 / RandVec4InRange 0x17E6E0 (13 of the 14; the 0x109190 copy is a Mat3Mul
+0x109040 call, a shape-only match). The set-up itself (range pushed, `mov ecx,rng`, `lea eax,[slot]`) was already
+right since esc101; what differed was the block's operands (range register, slot offsets) and the next block. All
+31 game call sites, after the call: 28 read the result through the returned pointer (`call; movaps xmm,[eax]`,
+then a copy to the destination); 3 read the slot directly (0x181F56, 0x189FCF, 0x18AE1D). Ours read the slot at
+31/31: the calls went through `__forceinline CVec4 CRandom::PointInRange(r) { return RandPointInRange(this, r); }`,
+and through an inlined `return f(...)` the compiler knows the result is in the slot.
+
+**Rule.** For a callee returning a struct by value (hidden slot), the caller's next instruction tells the source form:
+- `movaps xmm,[eax]` (read through EAX, then a copy) = a direct call whose result is a temporary: used inside an
+  expression, or assigned to an already-declared local (`CVec4 q; q = RandPointInRange(rng, &r);`: CVec4's
+  user-defined operator= takes the temporary by reference). FxHitVelocity 0x17E550 at 0x1845CA (`vel2 = ...`) is
+  the same shape, and ours already matched it.
+- the slot read directly, no EAX = an initialised named local, built in place (`CVec4 q = f(...)`, ResetAnchor
+  0x17F670 MATCH with PlacementDirection).
+- An inline wrapper that returns the call's result (`return f(...)`), forceinline or not, gives the slot form at
+  every site, whatever the caller writes. A wrapper with a named local (`CVec4 r = f(); return r;`) does not
+  give the EAX form either (corona 0x182920 220 -> 246, mixed elsewhere).
+The wrappers were removed from include/core/random.h; every site now calls the free functions directly, assigned
+where the game reads EAX and initialised where it reads the slot. Our build now has the EAX form at 28/31 sites
+(build/agent_esc179/sites.py: our and the original's sites side by side). Scores (tryfn): 0x182920 220 -> 208,
+0x183140 262 -> 244, 0x1824C0 272 -> 237, 0x1820D0 283 -> 264, 0x186E70 339 -> 331, 0x18AB50 465 -> 450,
+0x1834E0 467 -> 405, 0x184BE0 650 -> 649, 0x181A80 656 -> 637, 0x182CB0 371 -> 356, world_001 0x189D50 375 -> 370,
+0x18A170 917 -> 875. 0x17E600/0x17E6E0 stay MATCH; no MATCH lost over the 88 TUs rebuilt.
+
+Ordering detail (0x182920, 0x183140 `w = q*s + Rand(...)`): the game makes the call before the q*s product.
+`w = Rand(...); w.v = _mm_add_ps((q*s).v, w.v);` gets the order in 0x182920 (230 -> 208) but not in 0x183140
+(244 -> 247, the same as a named temporary), so 0x183140 keeps the in-expression call.
+
+Not the cause, for 0x109190: Mat3Transpose 0x108F90 never writes EAX, yet both of its callers re-`lea` the
+matrix address after the call, where ours reuses EAX. Declaring it `CMat3 *Mat3Transpose(CMat3 *)` returning m
+changes nothing (31), so it is not a return value that kills EAX. Still open.

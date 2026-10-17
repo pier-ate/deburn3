@@ -1516,7 +1516,7 @@ struct SFxStreakPool { SFxStreakList list[2]; char pad38[0xBC - 0x38]; float tim
 struct SFxBurnFx { char pad00[0x990]; SFxStreakPool pool; char padA50[0x64558 - 0x990 - sizeof(SFxStreakPool)]; CRandom rng; char pad64560[0x64578 - 0x64560]; float time; float step; };
 typedef char CheckSize_SFxBurnFx[(sizeof(SFxStreakPool) == 0xC0 && offsetof(SFxBurnFx, rng) == 0x64558 && offsetof(SFxBurnFx, time) == 0x64578) ? 1 : -1];
 
-// FUNCTION: 0x00184be0 ?DoVehicleSub184BE0@SFxCrashCarEx@@QAEXPAUCCoronaFx@@USFxPoints@@@Z (NONMATCHING first half transcribed and this=ECX/pts/0x180650 call match; differs: frame 0x134 vs ours 0xd4 (the game spills the b0/v60/c0/v40/d0/v20 vectors to stack slots 0x80-0x130), the 0x18ab50 stand-in takes this on the stack/ESI instead of EAX (so its call-site differs), and the loop body is not compared past the emit-count split; tried: movaps copies via assign, PIN_METHOD for this=ECX, stand-in this-first/after/shift-busy-ECX)
+// FUNCTION: 0x00184be0 ?DoVehicleSub184BE0@SFxCrashCarEx@@QAEXPAUCCoronaFx@@USFxPoints@@@Z (NONMATCHING esc179: RandVec4InRange called directly and assigned (game reads the result through EAX), 650->649; first half transcribed and this=ECX/pts/0x180650 call match; differs: frame 0x134 vs ours 0xd4 (the game spills the b0/v60/c0/v40/d0/v20 vectors to stack slots 0x80-0x130), the 0x18ab50 stand-in takes this on the stack/ESI instead of EAX (so its call-site differs), and the loop body is not compared past the emit-count split; tried: movaps copies via assign, PIN_METHOD for this=ECX, stand-in this-first/after/shift-busy-ECX)
 // A burning car's flame sparks: once the burn flag is set the flame object is placed at the car's
 // damage point, then for the rest of the burn (fading with its age) streak particles are emitted
 // across the car's body box into the two streak rings, trailing the car's own velocity.
@@ -1593,7 +1593,8 @@ void SFxCrashCarEx::DoVehicleSub184BE0(CCoronaFx *fxArg, SFxPoints pts)
     range.scale = Vec4Sub(hi, range.base);
     CRandom *rng = &fx->rng;
     do {
-        CVec4 r = rng->Vec4InRange(&range);
+        CVec4 r;
+        r = RandVec4InRange(rng, &range);
         unsigned i1 = rng->Int();
         float t1 = (float)i1 * g_breakerRandScale;
         unsigned i2 = rng->Int();
@@ -1869,7 +1870,7 @@ static __forceinline unsigned SparkRngStep(CRandom *r)
     return (unsigned)r->a;
 }
 
-// FUNCTION: 0x00181a80 SpawnSparksAlongLine (NONMATCHING convention (kind=EAX, eleven stack dwords, ret 0x2c) and the first third (table lookup, x87 k, count split, frac byte, both Min calls) match; differs: the generator step stores a to the stack before the fild (game: fild straight from [edi], then the b store), the three range vectors are built in a different order/frame (0x154 vs 0x194), the CVec4 loop body is in intrinsics, and AddSegment gets a/b as bools where the game pushes the raw dwords; tried: CONV_STACK on all params, inline_depth(0) (kills Int inlining), scaled-first x87 order, SparkRngStep single-expression with/without local copies)
+// FUNCTION: 0x00181a80 SpawnSparksAlongLine (NONMATCHING esc179: Rand*InRange called directly, v1/r2/j assigned (game reads EAX), o initialised (game reads the slot), 656->637;convention (kind=EAX, eleven stack dwords, ret 0x2c) and the first third (table lookup, x87 k, count split, frac byte, both Min calls) match; differs: the generator step stores a to the stack before the fild (game: fild straight from [edi], then the b store), the three range vectors are built in a different order/frame (0x154 vs 0x194), the CVec4 loop body is in intrinsics, and AddSegment gets a/b as bools where the game pushes the raw dwords; tried: CONV_STACK on all params, inline_depth(0) (kills Int inlining), scaled-first x87 order, SparkRngStep single-expression with/without local copies)
 // Spawns streak segments for a spark moving from oldPos to newPos: the number of segments comes from
 // the length, fade and kind density (jittered by the effects generator, the fraction carried in
 // *flag as a byte); with `second` set the work is done twice, once for each of the two counts.
@@ -1961,11 +1962,13 @@ void __stdcall SpawnSparksAlongLine(int kind, CCoronaFx *fxArg, const CVec4 *new
             float dtStep = fx->m_dt * inv;
             float time = fx->m_time - fx->m_dt;
             do {
-                CVec4 v1 = fx->rng.PointInRange(&rsize);
+                CVec4 v1;
+                v1 = RandPointInRange(&fx->rng, &rsize);
                 if (v1.x > 0.01f) {
-                    CVec4 r2 = fx->rng.Vec4InRange(&rcol);
-                    CVec4 j = fx->rng.PointInRange(&rjit);
-                    CVec4 o = fx->rng.PointInRange(&rpos);
+                    CVec4 r2, j;
+                    r2 = RandVec4InRange(&fx->rng, &rcol);
+                    j = RandPointInRange(&fx->rng, &rjit);
+                    CVec4 o = RandPointInRange(&fx->rng, &rpos);
                     CVec4 q;
                     q.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(o.v, _mm_mul_ps(vh.v, _mm_set1_ps(r2.z))),
                                                 _mm_mul_ps(up.v, _mm_set1_ps(r2.w))),
@@ -1994,7 +1997,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CCoronaFx *fxArg, const CVec4 *new
     } while (true);
 }
 
-// FUNCTION: 0x001820d0 FxSpawnSteam (NONMATCHING convention (kind=EAX, one as byte, ret 0x28), flow, calls and constants match in shape; differs: our build hoists the 0.5 and 0.75 constants into XMM registers at entry (the game loads them from memory at each use), keeps frac-to-byte in x87 (fild/fsubr) where the game computes it in SSE and spills it, and the frame is smaller (0xd4 vs 0x114: the game keeps zeroA, dir and the three range pairs in separate slots); tried: ternary vs if/else base, bool params, zeroA local copy, declaration orders)
+// FUNCTION: 0x001820d0 FxSpawnSteam (NONMATCHING esc179: RandPointInRange called directly and assigned, 283->264;convention (kind=EAX, one as byte, ret 0x28), flow, calls and constants match in shape; differs: our build hoists the 0.5 and 0.75 constants into XMM registers at entry (the game loads them from memory at each use), keeps frac-to-byte in x87 (fild/fsubr) where the game computes it in SSE and spills it, and the frame is smaller (0xd4 vs 0x114: the game keeps zeroA, dir and the three range pairs in separate slots); tried: ternary vs if/else base, bool params, zeroA local copy, declaration orders)
 // Spawns a burst of steam puffs: the number of puffs is the damage-scaled k (jittered by the effects
 // generator) times the kind's density, the fractional part going into the caller's byte. Each puff
 // is a streak segment whose velocity is zeroA + (zeroB - zeroA) * random, size and alpha drawn from
@@ -2062,13 +2065,16 @@ void __stdcall FxSpawnSteam(int kind, CCoronaFx *fx, const CVec4 *pos, const CVe
     int n = n1 + n0;
     while (n > 0) {
         n--;
-        CVec4 v1 = rng->PointInRange(&rsize);
+        CVec4 v1;
+        v1 = RandPointInRange(rng, &rsize);
         if (v1.x > 0.01f) {
-            CVec4 r2 = rng->PointInRange(&rlife);
+            CVec4 r2;
+            r2 = RandPointInRange(rng, &rlife);
             float rf = (float)(unsigned)rng->Int() * g_breakerRandScale;
             CVec4 p;
             p.v = _mm_add_ps(za.v, _mm_mul_ps(dir.v, _mm_set1_ps(rf)));
-            CVec4 r3 = rng->PointInRange(&rjit);
+            CVec4 r3;
+            r3 = RandPointInRange(rng, &rjit);
             p.v = _mm_add_ps(_mm_mul_ps(p.v, _mm_set1_ps(r2.z)), r3.v);
             streak->AddSegment(*pos, p, tf->m_time, (lighting->b - r2.x) * r2.y + lighting->a, r2.x, v1.z, v1.x, v1.y,
                                zero, n > n0);
@@ -2076,7 +2082,7 @@ void __stdcall FxSpawnSteam(int kind, CCoronaFx *fx, const CVec4 *pos, const CVe
     }
 }
 
-// FUNCTION: 0x001824c0 FxSpawnGlass (NONMATCHING convention matches (tbl=EAX, kind=ECX, ret 0x24, bool flags) and the loop shape is as the game; differs: constants 0.5/0.75 hoisted at entry, x87 frac conversion, smaller frame (0xd4 vs 0xf4), second-flag and force handling (game pushes the raw force dword); tried: kind/tbl declaration order, ternary base, bool zero/one)
+// FUNCTION: 0x001824c0 FxSpawnGlass (NONMATCHING esc179: Rand*InRange called directly and assigned, 272->237;convention matches (tbl=EAX, kind=ECX, ret 0x24, bool flags) and the loop shape is as the game; differs: constants 0.5/0.75 hoisted at entry, x87 frac conversion, smaller frame (0xd4 vs 0xf4), second-flag and force handling (game pushes the raw force dword); tried: kind/tbl declaration order, ternary base, bool zero/one)
 // As FxSpawnSteam, for the glass shards: the velocity is drawn from a symmetric box mirrored to the
 // side of `axis`, the velocity scale comes from vel, and the shard's size/alpha from a four-vector.
 void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CCoronaFx *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,
@@ -2138,13 +2144,15 @@ void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CCoronaFx *fx, const C
             n--;
             float rf = (float)(unsigned)rng->Int() * g_breakerRandScale * spread + lo;
             if (rf > 0.01f) {
-                CVec4 v = rng->PointInRange(&rdir);
+                CVec4 v;
+                v = RandPointInRange(rng, &rdir);
                 if (v.Dot(*axis) < 0.0f)
                     v = -v;
                 float rf2 = (float)(unsigned)rng->Int() * g_breakerRandScale;
                 CVec4 p;
                 p.v = _mm_add_ps(v.v, _mm_add_ps(hv.v, _mm_mul_ps(rest.v, _mm_set1_ps(rf2))));
-                CVec4 r = rng->Vec4InRange(&rlife);
+                CVec4 r;
+                r = RandVec4InRange(rng, &rlife);
                 streak->AddSegment(*pos, p, tf->m_time, (lighting->b - r.z) * r.w + lighting->a, r.z, r.y, rf, r.x,
                                    zero, n >= n0);
             }
@@ -2155,7 +2163,7 @@ void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CCoronaFx *fx, const C
 // ---- p345_phys: 0x182CB0 (a burst of trail points and sparks along a segment) ----
 extern float g_fxSparkAcc;              // 0x0041A530 (.data: fractional spark count carried between calls)
 
-// FUNCTION: 0x00182cb0 FxBurst182CB0 (NONMATCHING convention (dir=EAX, fx on the stack via CONV_STACK, ret 0x18) and flow/constants/callee set-up are as the game, but the setup of the three random ranges differs: the game interleaves the four constant-vector products (k in xmm0, constants -3/13/0.5/0.25 held in xmm1/2/6/3) and spills to [esp+0xa0..0xf0] while ours keeps k in xmm1 and orders the movaps/mulps differently (frame 0x134 vs 0x144), which shifts the loop's stack slots; tried: ranges built directly, four named products then ranges, quarter vector before/after, CONV_STACK on fx)
+// FUNCTION: 0x00182cb0 FxBurst182CB0 (NONMATCHING esc179: RandPointInRange called directly inside the expressions, 371->356;convention (dir=EAX, fx on the stack via CONV_STACK, ret 0x18) and flow/constants/callee set-up are as the game, but the setup of the three random ranges differs: the game interleaves the four constant-vector products (k in xmm0, constants -3/13/0.5/0.25 held in xmm1/2/6/3) and spills to [esp+0xa0..0xf0] while ours keeps k in xmm1 and orders the movaps/mulps differently (frame 0x134 vs 0x144), which shifts the loop's stack slots; tried: ranges built directly, four named products then ranges, quarter vector before/after, CONV_STACK on fx)
 // Emits int(rate + carry) trail points (and, on every other random draw, a spark) spread along the segment
 // pos .. pos + vel, with random offsets scaled by the length of dir; run twice (the second time at
 // seven times the rate) when `big` is set.
@@ -2210,9 +2218,9 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CCoronaFx *fx, const CVec4 *pos, 
                 CVec4 vec;
                 vec.v = _mm_add_ps(q.v, (dq * r).v);
                 CVec4 v1;
-                v1.v = _mm_add_ps(f->rng.PointInRange(&rangeA).v, vec.v);
+                v1.v = _mm_add_ps(RandPointInRange(&f->rng, &rangeA).v, vec.v);
                 CVec4 p1;
-                p1.v = _mm_add_ps(p.v, f->rng.PointInRange(&rangeB).v);
+                p1.v = _mm_add_ps(p.v, RandPointInRange(&f->rng, &rangeB).v);
                 ((CTrail *)&f->trails[0])->AddPoint(big, height, p1, v1, f->m_poolArg);
                 f->rng.Int();
                 if (f->rng.a & 1) {
@@ -2220,7 +2228,7 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CCoronaFx *fx, const CVec4 *pos, 
                     CVec4 vec2;
                     vec2.v = _mm_add_ps(q.v, (dq * r2).v);
                     CVec4 v2;
-                    v2.v = _mm_add_ps(f->rng.PointInRange(&rangeC).v, vec2.v);
+                    v2.v = _mm_add_ps(RandPointInRange(&f->rng, &rangeC).v, vec2.v);
                     f->sparks[0].pool.Add(*(const RwV3d *)&p1, *(const RwV3d *)&v2, height, f->m_poolArg);
                 }
                 height += step.y;
@@ -2234,7 +2242,7 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CCoronaFx *fx, const CVec4 *pos, 
 }
 
 // ---- added by p353_phys ----
-// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCCoronaFx@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z (NONMATCHING convention (end=EAX, ret 0x20, FxSpawnSteam/FxGlassSpray call set-ups, rng step and loop flow match in shape); differs: our end/pos land in ESI/EDI the other way round from the game (pos=ESI, end=EDI, fx=EBX), the game keeps rng=ESI while ours takes EDI, ours hoists the 4/6/7-lane range constants into XMM4/XMM6/XMM7 and the dir*1.2 / start copies into XMM3/XMM5 where the game keeps them on the stack ([esp+0x80], [esp+0x70], [esp+0x140]) with a bigger frame (0x144 vs 0x114); tried: end as first param (lands on the stack), end last, end second, signed vs unsigned idx)
+// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCCoronaFx@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z (NONMATCHING esc179: Rand*InRange called directly and assigned, 467->405;convention (end=EAX, ret 0x20, FxSpawnSteam/FxGlassSpray call set-ups, rng step and loop flow match in shape); differs: our end/pos land in ESI/EDI the other way round from the game (pos=ESI, end=EDI, fx=EBX), the game keeps rng=ESI while ours takes EDI, ours hoists the 4/6/7-lane range constants into XMM4/XMM6/XMM7 and the dir*1.2 / start copies into XMM3/XMM5 where the game keeps them on the stack ([esp+0x80], [esp+0x70], [esp+0x140]) with a bigger frame (0x144 vs 0x114); tried: end as first param (lands on the stack), end last, end second, signed vs unsigned idx)
 // A burst along the segment start..end: four steam puffs, a glass-style spray, then `count` shape
 // particles whose positions are spread along the segment and pushed out of the plane of `dir`.
 void __stdcall FxBurst1834E0(CCoronaFx *fx, const CVec4 *pos, const CVec4 *start, const CVec4 *dir, float count,
@@ -2274,8 +2282,9 @@ void __stdcall FxBurst1834E0(CCoronaFx *fx, const CVec4 *pos, const CVec4 *start
     int n = (int)count;
     if (n > 0) {
         do {
-            CVec4 r = tf->rng.Vec4InRange(&rC);
-            CVec4 p = tf->rng.PointInRange(&rE);
+            CVec4 r, p;
+            r = RandVec4InRange(&tf->rng, &rC);
+            p = RandPointInRange(&tf->rng, &rE);
             unsigned u1 = tf->rng.Int();
             unsigned u2 = tf->rng.Int();
             float t = (float)u2 * g_breakerRandScale;
@@ -2286,7 +2295,8 @@ void __stdcall FxBurst1834E0(CCoronaFx *fx, const CVec4 *pos, const CVec4 *start
             float dot = dir12.x * p.x + dir12.y * p.y + dir12.z * p.z;
             if (dot < 0.0f)
                 p.v = _mm_sub_ps(p.v, (dir12 * dot).v);
-            CVec4 v = tf->rng.PointInRange(&rA);
+            CVec4 v;
+            v = RandPointInRange(&tf->rng, &rA);
             v.Normalise();
             col.x = r.z;
             col.y = r.z;
@@ -2302,7 +2312,7 @@ void __stdcall FxBurst1834E0(CCoronaFx *fx, const CVec4 *pos, const CVec4 *start
 
 // ---- added by p407_phys ----
 
-// FUNCTION: 0x00182920 ?FxSpawnImpact@@YGX_NPAXPBUCVec4@@222MM@Z (NONMATCHING flow, constants, RNG/call sequence and the final FxGlassSpray call match; differs: frame (game 0xe4, ours 0xb4: the game keeps lo/quarter/hi/up/ranges/diff in separate 16-byte slots with diff at +0xe0) and XMM numbering (game: scale in XMM5, k in XMM3; ours XMM6/XMM2); tried: scalar vs Dot() for the plane test (Dot is right), LengthSq/Sqrt k, range build order; the extent starts a false function at 0x182AB0)
+// FUNCTION: 0x00182920 ?FxSpawnImpact@@YGX_NPAXPBUCVec4@@222MM@Z (NONMATCHING esc179: RandPointInRange called directly, w assigned from it then added to q*s (in-expression 230; game: call before the q*s product), pos assigned, 220->208; the game keeps x*0.25f+0.25f as fmul/fadd where ours folds it to (x+1)*0.25 (tried 0.25f+x*0.25f, quarter.x operands: no change);flow, constants, RNG/call sequence and the final FxGlassSpray call match; differs: frame (game 0xe4, ours 0xb4: the game keeps lo/quarter/hi/up/ranges/diff in separate 16-byte slots with diff at +0xe0) and XMM numbering (game: scale in XMM5, k in XMM3; ours XMM6/XMM2); tried: scalar vs Dot() for the plane test (Dot is right), LengthSq/Sqrt k, range build order; the extent starts a false function at 0x182AB0)
 // The sparks of one impact: int(scale + carry) trail points (seven times the rate when `flag` is
 // set, the extra ones drawn big) from around p, drifting between the two contact velocities and
 // pushed out of the plane of `up`, then a glass-style spray at 0.6 of the scale.
@@ -2351,11 +2361,13 @@ void __stdcall FxSpawnImpact(bool flag, void *fxArg, const CVec4 *p, const CVec4
             q.v = _mm_add_ps(v0.v, (diff * r).v);
             float s = (float)fx->rng.Int() * g_breakerRandScale * 0.25f + 0.25f;
             CVec4 w;
-            w.v = _mm_add_ps((q * s).v, fx->rng.PointInRange(&rangeB).v);
+            w = RandPointInRange(&fx->rng, &rangeB);
+            w.v = _mm_add_ps((q * s).v, w.v);
             float dot = u.Dot(w);
             if (dot < 0.0f)
                 w.v = _mm_sub_ps(w.v, (u * dot).v);
-            CVec4 pos = fx->rng.PointInRange(&rangeA);
+            CVec4 pos;
+            pos = RandPointInRange(&fx->rng, &rangeA);
             ((CTrail *)((char *)fx + 0x39DD0))->AddPoint(count > n, h, pos, w, fx->m_time);
         } while (count != 0);
     }
@@ -2363,7 +2375,7 @@ void __stdcall FxSpawnImpact(bool flag, void *fxArg, const CVec4 *p, const CVec4
 }
 
 
-// FUNCTION: 0x00183140 ?FxGlassSpray183140@@YGXPBUCVec4@@HPAUCCoronaFx@@0ABU1@02MM@Z (NONMATCHING convention (game: tbl=EAX copied to ESI, fx=EBX, n and the pool pointer spilled to [esp+0x18]/[esp+0x50] because CSparkPool::Add takes vel in EDI; ours keeps tbl in EDX and pool/n in callee-saved registers) and frame (0x104 vs 0xc4); flow, constants and the call set-ups are as the game; tried: tbl first in the declaration, Dot() for the plane test, CSparkPool::Add stand-in fixed to vel=EDI)
+// FUNCTION: 0x00183140 ?FxGlassSpray183140@@YGXPBUCVec4@@HPAUCCoronaFx@@0ABU1@02MM@Z (NONMATCHING esc179: RandPointInRange called directly (in-expression for w; w-assigned-first and a named temp both 247), p assigned, 262->244;convention (game: tbl=EAX copied to ESI, fx=EBX, n and the pool pointer spilled to [esp+0x18]/[esp+0x50] because CSparkPool::Add takes vel in EDI; ours keeps tbl in EDX and pool/n in callee-saved registers) and frame (0x104 vs 0xc4); flow, constants and the call set-ups are as the game; tried: tbl first in the declaration, Dot() for the plane test, CSparkPool::Add stand-in fixed to vel=EDI)
 // A spray of sparks from around pos along the segment tbl..axis, one spark pool per kind: int(size + carry)
 // sparks whose velocities spread from the direction `vel` and are pushed out of its plane. Kind 3 scales the
 // spread by the length of `spd`, the others by the length of tbl.
@@ -2415,11 +2427,12 @@ void __stdcall FxGlassSpray183140(const CVec4 *tbl, int kind, CCoronaFx *fxArg, 
             q.v = _mm_add_ps(v0.v, (diff * r).v);
             float s = (float)fx->rng.Int() * g_breakerRandScale * span + lo;
             CVec4 w;
-            w.v = _mm_add_ps((q * s).v, fx->rng.PointInRange(&rangeB).v);
+            w.v = _mm_add_ps((q * s).v, RandPointInRange(&fx->rng, &rangeB).v);
             float dot = u.Dot(w);
             if (dot < 0.0f)
                 w.v = _mm_sub_ps(w.v, (u * dot).v);
-            CVec4 p = fx->rng.PointInRange(&rangeA);
+            CVec4 p;
+            p = RandPointInRange(&fx->rng, &rangeA);
             pool->Add(*(const RwV3d *)&p, *(const RwV3d *)&w, h, fx->m_time);
         } while (--n);
     }
@@ -2694,7 +2707,7 @@ void __stdcall FxCar186030(CCoronaFx *fxArg, CCueCar *carArg)
 // ---- mvploop92: 0x18AB50 (a burst of flame/smoke streak segments at a damage point) ----
 extern CCoronaFx g_fx;                  // 0x005A9A00
 
-// FUNCTION: 0x0018ab50 ?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z (NONMATCHING first draft transcribed from the disassembly, not yet diffed)
+// FUNCTION: 0x0018ab50 ?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z (NONMATCHING esc179: Rand*InRange called directly, w/q assigned (game reads EAX), u initialised (game reads the slot at 0x18AE1D), 465->450; first draft transcribed from the disassembly, not yet diffed)
 // this=EAX (g_fxFireSys; the generator is at +0xF0), p/up/vel on the stack, ret 0xC. Lays g_fxFlameTune.count
 // segments into a streak: the start is p plus a random outward direction (a random point on a +-0.5 box,
 // normalised, scaled per axis), the colour field carries the velocity (outward * -1.5 + up * w.x + vel * w.y +
@@ -2728,15 +2741,16 @@ void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
     CStreakList *list = t.second ? &streak->lists[1] : &streak->lists[0];
     int n = t.count;
     do {
-        CVec4 w = rng->Vec4InRange(&rangeD);
-        CVec4 q = rng->PointInRange(&rangeA);
+        CVec4 w, q;
+        w = RandVec4InRange(rng, &rangeD);
+        q = RandPointInRange(rng, &rangeA);
         float len = sqrtf(FxDot3(q, q));
         float r = FxRand(rng);
         CVec4 s;
         s.v = _mm_add_ps(rangeC.base.v, _mm_mul_ps(rangeC.scale.v, _mm_set1_ps(r)));
         CVec4 d;
         d.v = _mm_mul_ps(_mm_mul_ps(q.v, _mm_set1_ps(1.0f / len)), s.v);
-        CVec4 u = rng->PointInRange(&rangeB);
+        CVec4 u = RandPointInRange(rng, &rangeB);
         CVec4 v;
         v.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(u.v, _mm_mul_ps(d.v, _mm_set1_ps(t.outScale))),
                                     _mm_mul_ps(up->v, _mm_set1_ps(w.x))),
@@ -2769,7 +2783,7 @@ void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
 struct SFxBurstList { char *base; int count; int next; int pad0C; float lastTime; };
 struct SFxBurstSet { SFxBurstList lists[4]; int head; char pad54[0xF0 - 0x54]; };
 
-// FUNCTION: 0x00186e70 ?Burst@SFxBurstReq@@QAEXPAUCCoronaFx@@@Z (NONMATCHING first attempt, 197 diff lines: frame 0x94 vs the game's 0xe4, our constants/temps in different slots and registers (game keeps vel*1.15, vel*0.55, both ranges and the sum as separate aligned slots, and reloads fx from [ebp+8] each pass); conventions and call set-up agree; tried: nothing else yet; the dead speed clamp (|v|^2 <= 2500 -> sqrt, result unused) is left out; the type table maps kinds 0/3/5 -> set 3, 1/7 -> 2, 2 -> 5, 4 -> 1, 6 -> 4, 8 -> none)
+// FUNCTION: 0x00186e70 ?Burst@SFxBurstReq@@QAEXPAUCCoronaFx@@@Z (NONMATCHING esc179: RandPointInRange called directly and assigned, 339->331; first attempt, 197 diff lines: frame 0x94 vs the game's 0xe4, our constants/temps in different slots and registers (game keeps vel*1.15, vel*0.55, both ranges and the sum as separate aligned slots, and reloads fx from [ebp+8] each pass); conventions and call set-up agree; tried: nothing else yet; the dead speed clamp (|v|^2 <= 2500 -> sqrt, result unused) is left out; the type table maps kinds 0/3/5 -> set 3, 1/7 -> 2, 2 -> 5, 4 -> 1, 6 -> 4, 8 -> none)
 // A 100-particle burst (not called in a normal race): every particle starts at the contact plus a random point
 // of the unit cube and flies with 0.55 of the car's velocity plus up to 0.6 more, plus a random push.
 void SFxBurstReq::Burst(CCoronaFx *fx)
@@ -2819,13 +2833,15 @@ void SFxBurstReq::Burst(CCoronaFx *fx)
     SFxBurstSet *set = (SFxBurstSet *)((char *)fx + 0x39E10 + k * 0xF0);
     int n = 100;
     do {
-        CVec4 q = rng->PointInRange(&rangeA);
+        CVec4 q;
+        q = RandPointInRange(rng, &rangeA);
         CVec4 p;
         p.v = _mm_add_ps(pos.v, q.v);
         float r = FxRand(rng);
         CVec4 vb;
         vb.v = _mm_add_ps(base.v, _mm_mul_ps(extra.v, _mm_set1_ps(r)));
-        CVec4 u = rng->PointInRange(&rangeB);
+        CVec4 u;
+        u = RandPointInRange(rng, &rangeB);
         CVec4 v;
         v.v = _mm_add_ps(u.v, vb.v);
         SFxBurstList *list = &set->lists[set->head];

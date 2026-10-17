@@ -25,9 +25,8 @@ struct CRandom
     // into hi+((a<<16)+b) (b loaded first). On a register-homed `this` (0x15510, 0x48760) both
     // forms give the same code. A (short) cast on the high half changes nothing. See
     // docs/research/ltcg-matching.md "CRandom step".
-    // RandPointInRange 0x0017E600 / RandVec4InRange 0x0017E6E0 (below): free functions in the game.
-    __forceinline CVec4 PointInRange(const SFxRandRange *range);
-    __forceinline CVec4 Vec4InRange(const SFxRandRange *range);
+    // RandPointInRange 0x0017E600 / RandVec4InRange 0x0017E6E0 (below): free functions in the game,
+    // called directly (no member wrapper: esc179).
 
     unsigned Int()
     {
@@ -47,8 +46,12 @@ struct CRandom
 CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range);   // MATCH_VOLATILE: range read from its slot late (esc104; plain loses MATCH 0x17E600)
 // 0x0017E6E0 (physics/corona.cpp, p165_phys): as RandPointInRange with four steps (w from the first), ret 4.
 CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range);   // MATCH_VOLATILE: as RandPointInRange (plain loses MATCH 0x17E6E0)
-
-__forceinline CVec4 CRandom::PointInRange(const SFxRandRange *range) { return RandPointInRange(this, range); }
-__forceinline CVec4 CRandom::Vec4InRange(const SFxRandRange *range) { return RandVec4InRange(this, range); }
+//
+// Call them directly, never through an inline wrapper (esc179). The game reads a temporary or assigned
+// result through the returned pointer (`call; movaps xmm,[eax]`, 28 of 31 sites); through an inlined
+// `return RandPointInRange(this, r);` wrapper the compiler knows the result sits in the slot and reads the
+// slot instead (0 of 31). Write `x = RandPointInRange(rng, &r);` (CVec4::operator= copies from [eax]) where the
+// game reads [eax], and `CVec4 x = RandPointInRange(rng, &r);` (built in place) where it reads the slot
+// (0x181F56, 0x189FCF, 0x18AE1D).
 
 #endif

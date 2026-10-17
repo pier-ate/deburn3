@@ -300,11 +300,11 @@ static __declspec(noinline) void CallTrail(SFxTrailCar *car, CCoronaFx *fx)
 }
 static __declspec(noinline) void CallRand4(CRandom *rng, const SFxRandRange *rr, CVec4 *out)
 {
-    *out = rng->Vec4InRange(rr);
+    *out = RandVec4InRange(rng, rr);
 }
 static __declspec(noinline) void CallRand(CRandom *rng, const SFxRandRange *rr, CVec4 *out)
 {
-    *out = rng->PointInRange(rr);          // 0x181ee6: lea eax,[slot]; push range; mov ecx,rng
+    *out = RandPointInRange(rng, rr);      // 0x181ee6: push range; mov ecx,rng; lea eax,[slot]
 }
 // 0x184158: pos = ESI, car = EDI, return slot pushed.
 static __declspec(noinline) void CallPlacePos(SFxPlaceCar *car, const CVec4 *pos)
