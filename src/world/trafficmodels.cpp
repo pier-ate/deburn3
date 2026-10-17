@@ -517,7 +517,6 @@ struct CLoadWorld
 };
 struct CTrafficWorldView;
 void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *world, int a, int b, int racer);
-void AssignLinkCars(CRoadNode *node, int link);
 extern bool g_752D80;                   // 0x00752D80
 
 // FUNCTION: 0x001a3ae0 (NONMATCHING near-miss: stage/section bytes swap EDX/ECX (orig section=DL, stage=CL), StepLaneSpan arg lea is scheduled after push ebp, and stages 3/4/6 differ only through the NONMATCHING callees RefreshTimes/AssignLinkCars/FlushLink (this=EDI vs stack); case 1 span arrives in ECX not EAX = StepLaneSpan 0x1A3470's convention in our build; case 7 cmp folds [eax+0x50] in the game; tried: stage/section byte locals, section++ cached in a local (worse), cached data=world->m_data local in case 7 (93: data goes to ESI); suspect: StepLaneSpan convention + regalloc tie; best score 58)
@@ -571,7 +570,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
             CRoadNode *node = &world->m_nodes[rec->tableNode[i]];
             node->m_tables[rec->tableGroup[i]] = &rec->tables[i];
             if (world->m_section)
-                AssignLinkCars(node, rec->tableGroup[i]);
+                node->AssignLinkCars(rec->tableGroup[i]);
         }
         world->m_stage++;
         return;
@@ -2465,15 +2464,17 @@ static __forceinline CDistanceTable *TakeTable(CRoadNode *node, int link, CTraff
     return node->m_tables[link];
 }
 
-// FUNCTION: 0x001a68d0 (NONMATCHING only the m_cursor SIB order: orig [esi+edi+0x10c], mine [edi+esi+0x10c]; tried: TakeTable with NextTable's body shape (count<=0 -> m_47=0xFF return 0; ++ then %=; null test; return reloaded table) = score 5; integer address arithmetic `(int)node + link + 0x10C` / `link + (int)node + 0x10C` (no change, canonicalised), param order (link, node) (13, worse); suspect: AssignLinkCars/TakeTable being CRoadNode members (cf. NextTable 0x1a6860); best score 5)
+// FUNCTION: 0x001a68d0
 // Assigns the node's link (and its distance table) to every car queued on the path of `link`, up to the
-// node's position. Custom convention: node=EDI, link=ESI (every caller is visible).
-void AssignLinkCars(CRoadNode *node, int link)
+// node's position. Custom convention: this=EDI, link=ESI (every caller is visible). A CRoadNode member:
+// as a free function (node, link) the m_cursor[link] SIB came out [node+link] (the game's is [link+node]).
+void CRoadNode::AssignLinkCars(int link)
 {
+    CRoadNode *node = this;
     unsigned char *laneCars = g_laneCars;
-    CTrafficPath *path = LinkPath(node->m_links->path[link]);
-    node->m_cursor[link] = 0;
-    int pos = node->m_links->point[link];
+    CTrafficPath *path = LinkPath(m_links->path[link]);
+    m_cursor[link] = 0;
+    int pos = m_links->point[link];
     int outPoint, outPos;
     if (!g_roadNet.FindLinkAfter((const CJunction *)path, pos, &outPoint, &outPos))
         outPos = path->curve.m_table->count - 1;

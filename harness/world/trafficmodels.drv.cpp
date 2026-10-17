@@ -9,7 +9,6 @@ extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 CMatrix AxisAlignedRotation(const CVec4 &axis, float radians);
 void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref);
 
-void AssignLinkCars(CRoadNode *node, int link);
 void __stdcall TrafficReset_1A1E10(void *traffic);   // 0x1A1E10
 void TrafficUpdate_1A20F0(void *traffic);            // 0x1A20F0 (traffic=EBX)
 #include "game/locks.h"
@@ -145,7 +144,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     ((CTrafficRoute *)c)->Attach((CTrafficPath *)d, side != 0, idx);
     g_trafficWorld.SetLanesFromData();
     g_sink += node->Init((const CNodeLinks *)d);
-    AssignLinkCars(node, side);
+    node->AssignLinkCars(side);
     BuildRouteFrame((const CVec4 *)c, (const CMatrix *)node, (const CMatrix *)d, (CMatrix *)g_laneKeys, (const CVec4 *)g_laneValues);
     AxisHelper(c, d, idx);
     node->RefreshTimes((float)idx, side != 0);

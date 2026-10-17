@@ -4591,3 +4591,40 @@ member plus `#define Helper L::F` inside the function body). +2 MATCH (0x106290,
    10: 42-51; the goto form keeps case 10's full copy but places the case 12 stub before the tail),
    0xFBF50 and 0x4BFC0's m_slidePos (y or both through a CVec2* local, y first, a CVec2 ctor, the copy
    moved around the m_msgList/m_partner and white2 stores: 25 or worse) left as found.
+
+## esc137: block-level matching, seventeenth batch (score 5-6 near-misses)
+
+Report build/reports/esc137.txt; scratch build/agent_esc137/ (snippet specs s*.txt for
+build/agent_esc134/mkvar.py, the generated variant files v*.txt). +1 MATCH (0x1A68D0), none lost.
+
+1. **SIB base/index order of `p->arr[i]` tells a member from a free function.** AssignLinkCars 0x1A68D0
+   (node=EDI, link=ESI) stores and reads `m_cursor[link]` (byte array at +0x10C) as `[esi+edi+0x10c]`:
+   base = the index, index = the object. As a free function `(CRoadNode *node, int link)` ours always
+   gave `[edi+esi+0x10c]` (base = the object), whatever the address arithmetic (`(int)node + link`,
+   `link + (int)node`) or the parameter order. Declared `void CRoadNode::AssignLinkCars(int link)`
+   (this=EDI, link=ESI; header roadnet.h, the one src caller in 0x1A3AE0 and the driver call converted):
+   MATCH, 5 -> 0, the caller TU 36 -> 37. The game's NextTable 0x1A6860 (a member, this=ESI, i=ECX) shows
+   the same `[ecx+esi+0x10c]` form. Even the forceinline TakeTable helper, which still takes
+   `(CRoadNode *node, ...)` and is called with `this`, now emits the game's order, so it is the `this`
+   pointer's IL form (not the declared parameter) that orders the SIB. Use it: an `[index+obj]` SIB on a
+   byte/char array of an object in a register = that object is `this`.
+2. **Two-arg register call loaded in reverse (R9) needs the declaration swapped; pending.** 0x8DA30
+   (C_vt_003ABF14 Slot0) matches with `CInput::ButtonAPressed(bool edge, char player)` (sv67_09); a
+   non-additive change of include/game/input.h plus 5 TUs and 4 drivers: a merge item, not done here.
+3. **Float param on the stack read as the second operand (0xC12A0 UpdateFlash):** as `int` bits (as the
+   caller 0xC14D0 pushes for its three dt callees: `push edi`) and unpinned, LTCG passes the int in XMM2 and
+   drops the `ret 4` (14): the bit cast `*(float *)&arg` does not keep the parameter in memory. Func_C1350
+   in the same TU keeps the same form on the stack only because its one use sits in one switch case (R2,
+   "first used on one branch"); UpdateFlash's use under `if (m_flashing)` is not enough.
+4. Unchanged, with the new negative results (attempt logs in build/attempts/): 0x17450 (shared `i`,
+   racerPool indexed directly, while form, car/colour reference locals, a slot-last or colour-before-car
+   FillCarSlot parameter order, unsigned i (12): the loop-1 IV increment order stays slot before cars);
+   0x56300 (the post-SinCosVec2 reload order of 0.5f/t: pos.y first (12), scalar k products (67), k inline,
+   a CVec2 offset add (46), a half-size local, `pos` assigned, t re-read (79); the real SinCosVec2 only
+   touches XMM0, but the game reloads XMM5-7 anyway, so the stand-in's XmmBusy8 is right); 0xA7FF0 (items
+   pointer as `(CMenuItem *)((char *)this + 0x30)` 6, reference locals 18, an `it = &m_items[2]` pointer
+   18, items for [2] only 11, mixed member/pointer stores 12-25); 0xC9870 (explicit CVec2 result, pivot
+   temporary, const& off: all 6; the CONV_STACK pins on text and c are not needed: without them still 6);
+   0xD6250 (`((CTextBank *)g_race.textBank)->strings[id]` with g_race in the driver: 6, no change);
+   0x158120 (while form 28, `courses[i]` 19, count local 65, start local 6, courses before the id call
+   136). 0x137F50 not retried (13 kB; its note lists 12 neutral forms).

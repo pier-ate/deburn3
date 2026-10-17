@@ -78,6 +78,7 @@ struct CRoadNode                        // 0x118 bytes (the traffic node; was al
     unsigned char PickOffset(unsigned char *dir, int v, int point, float *pos);
     void RefreshTimes(float t, bool onlyDue);                       // 0x1A5790 (p136_world; this=EDI, ret 8)
     bool Init(const CNodeLinks *links);                             // 0x1A5680 (this=EAX, links=EDX)
+    void AssignLinkCars(int link);                                  // 0x1A68D0 (this=EDI, link=ESI)
 };
 typedef char CheckSize_CRoadNode[sizeof(CRoadNode) == 0x118 ? 1 : -1];
 extern CRoadNode g_roadNodes[];         // 0x006137E4
