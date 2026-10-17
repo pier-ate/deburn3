@@ -54,7 +54,7 @@ void CRoadSeg::Func1746F0(unsigned short node, CVec4 *out)
 // An entry of a track's point list: two indices into the road point table.
 struct SRoadPtPair { unsigned short m_a, m_b; };
 
-// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING (match_m12: convention and frame now match, node=EAX, this and out on the stack via CONV_STACK_THIS/CONV_STACK(out), and the callers 0x1746F0/0x1754B0 keep MATCH with this body; score 150) the game keeps `this` in EBX for the whole body and re-reads this->m_track in each arm and before the sums (rematerialised), ours caches the track in EBX and lets `this` die, so e0..e3 get other registers and the sums are scheduled differently; tried: t/pts locals, m_track-> re-read everywhere (current), e2/e3 declared first, unsigned short e's, split sums, mixed local/re-read; permuter 8 min best 147)
+// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING (match_m12: convention and frame now match, node=EAX, this and out on the stack via CONV_STACK_THIS/CONV_STACK(out), and the callers 0x1746F0/0x1754B0 keep MATCH with this body; score 150) the game keeps `this` in EBX for the whole body and re-reads this->m_track in each arm and before the sums (rematerialised), ours caches the track in EBX and lets `this` die, so e0..e3 get other registers and the sums are scheduled differently; tried: t/pts locals, m_track-> re-read everywhere (current), e2/e3 declared first, unsigned short e's, split sums, mixed local/re-read; permuter 8 min best 147; esc210: the point table T re-read per use (macro) 150 -> 138; p and pair re-read everywhere 170-173)
 // out = (sum of the four points of the next two entries) - (sum of the four points of this entry
 // and the next); the entries are index pairs into the road point table (g_pickupState[4]).
 void CRoadSeg::Point(unsigned short node, CVec4 *out)
@@ -90,9 +90,10 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
     }
     const SRoadPtPair *p = PTS + node;
 #undef PTS
-    const CVec4 *T = (const CVec4 *)g_pickupState[4];
+#define T ((const CVec4 *)g_pickupState[4])    // esc210: re-read per use (local T: 150, this 138)
     __m128 lo = _mm_add_ps(_mm_add_ps(_mm_add_ps(T[p[0].m_a].v, T[p[0].m_b].v), T[p[1].m_a].v), T[p[1].m_b].v);
     __m128 hi = _mm_add_ps(_mm_add_ps(_mm_add_ps(T[e0].v, T[e1].v), T[e2].v), T[e3].v);
+#undef T
     out->v = _mm_sub_ps(hi, lo);
 }
 
@@ -1083,6 +1084,12 @@ static __forceinline void CallNextTargetPosition(CAIPlanner *pl)
 {
     pl->CalculateNextTargetPosition();
 }
+// esc210: the same for CalculateSplineVectors 0x178E10 (this=EBX in the game): called straight from this
+// 16-class body its EBX `this` went to the stack once AILaneLerp 0x178AD0 lost its CONV_STACKs.
+static __forceinline void CallSplineVectors(CAISplineBlock *b)
+{
+    b->CalculateSplineVectors();
+}
 
 void CAIPlanner::UpdateTarget()
 {
@@ -1201,7 +1208,7 @@ void CAIPlanner::UpdateTarget()
     ((CVec4 *)(self + 0x280))->v = _mm_sub_ps(m_200.v, carPos->v);
     *(float *)(self + 0x1E0) = DistanceToCarSeg();
     UpdateBrakeDistance();
-    ((CAISplineBlock *)&m_path)->CalculateSplineVectors();
+    CallSplineVectors((CAISplineBlock *)&m_path);
     ((CAIBehaviour *)&m_170)->Update();
 }
 
@@ -1629,34 +1636,32 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
 }
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) and SegLength out of line here
-// FUNCTION: 0x00178ad0 (NONMATCHING body and structure same (arms and hoisting now match); original keeps node=EDI, out=ESI, view=EBX (loaded from the stack), ours node=EBX, view=EDI, so the ESI/EDI/EBX naming and ax/cx loads differ, and the 0x178B80 stand-in conv (node=EAX, view=ECX, at=EDX) is not reproduced; tried: param order x2, CONV_STACK on the stack args, per-arm g_pickupState load, out stored/call in each arm, stand-in rewrites)
+// FUNCTION: 0x00178ad0 (NONMATCHING esc210 59 -> 11: declaration (unk, v, node, out, t) (register params after v, so node/out get EDI/ESI and v stays a stack arg; t last keeps the caller's lanes-first set-up), no CONV_STACKs, g_pickupState[4] re-read per use, 0x178B80 a CAILaneView member; left: the else-arm table load registers and the After call set-up, because our After 0x178B80 still takes this on the stack/node=ECX/at=EAX (game this=ECX, node=EAX, at=EDX); earlier tries: param order x2, CONV_STACK on the stack args, out stored/call in each arm)
 // The point `t` (a fraction of the flat link length) along link `node` of a lane view, written to
 // *out; then handed on to 0x178B80.
-void __stdcall AILaneLerp(unsigned short node, CVec4 *out, int unk, CAILaneView *v, float t)
+void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *out, float t)
 {
-    CONV_STACK(unk); CONV_STACK(v); CONV_STACK(t);
     const CAILaneLink *l = v->m_links->m_links + node;
     if (l->m_a != l->m_b) {
-        const CVec4 *pts = (const CVec4 *)g_pickupState[4];
         CVec4 a;
-        a.v = pts[l->m_a].v;
+        a.v = ((const CVec4 *)g_pickupState[4])[l->m_a].v;
         CVec4 d;
-        d.v = _mm_sub_ps(pts[l->m_b].v, a.v);
+        d.v = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[l->m_b].v, a.v);
         d.Normalise();
         float s = v->SegLength(node) * t;
         CVec4 m;
         m.v = _mm_mul_ps(d.v, _mm_load1_ps(&s));
         out->v = _mm_add_ps(m.v, a.v);
-        AILaneAfter(node, v, out, unk, out);
+        v->After(node, out, unk, out);
     } else {
         out->v = ((const CVec4 *)g_pickupState[4])[l->m_a].v;
-        AILaneAfter(node, v, out, unk, out);
+        v->After(node, out, unk, out);
     }
 }
 #pragma inline_depth()
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) and SegLength out of line here
-// FUNCTION: 0x00175930 (NONMATCHING same ops and branches; the original has a in AX (mov ax,[eax]; movzx edx,ax) while ours puts it in DX and loads the g_pickupState base first, and f lives in XMM4/dot in XMM3 where ours has them swapped; tried: locals vs direct l->m_a, a/b locals (worse), compare order, num/den split, f2/num locals, dot -= f, f + f, named rel CVec4, forceinline helpers; suspect: dot through CVec4::Dot inlined (cannot under inline_depth 0) or a different web for f; best score 15)
+// FUNCTION: 0x00175930 (NONMATCHING esc210 15 -> 7: g_pickupState[4] re-read per use (no pts local) gives the game's a=AX and late base load; left: f lives in XMM4/dot-f in XMM3, ours swapped (pure tie); tried (esc210): 2.0f*f, f+f, f-f, num/den/len/f2 locals, r /= den, f copy, -f + dot, a/b locals (22), l re-read (31); earlier: compare order, dot -= f, named rel CVec4, forceinline helpers; suspect: dot through CVec4::Dot inlined (cannot under inline_depth 0); best score 7)
 // How far `pos` is along link `node`'s flat direction, between `f` from either end, as a
 // fraction of the usable length (0.5 for a degenerate link). this=EDI is a lane view.
 float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
@@ -1664,11 +1669,10 @@ float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
     CAILaneView *v = (CAILaneView *)this;
     const CAILaneLink *l = v->m_links->m_links + node;
     if (l->m_b != l->m_a) {
-        const CVec4 *pts = (const CVec4 *)g_pickupState[4];
         CVec4 p0;
-        p0.v = pts[l->m_a].v;
+        p0.v = ((const CVec4 *)g_pickupState[4])[l->m_a].v;
         CVec4 d;
-        d.v = _mm_sub_ps(pts[l->m_b].v, p0.v);
+        d.v = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[l->m_b].v, p0.v);
         d.Normalise();
         __m128 sq = _mm_mul_ps(_mm_sub_ps(pos->v, p0.v), d.v);
         __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
@@ -1682,17 +1686,17 @@ float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
     return 0.5f;
 }
 
-// FUNCTION: 0x00175860 (NONMATCHING same ops; the original keeps the track distances in EDX and branches on node>0 with a dead `lea ecx,[edx+esi*8]` in the then-arm and the else-arm loading separately, ours hoists the common load above the branch; tried: pointer cur with cur[-1], if/else arms, node==0 first, dist[0] in else, ternary (14), dist[node]-dist[node-1] indexed (34), cur declared in the then-arm only (34), static inline helper with returns (out of line under inline_depth(0), 69); suspect: a cur-like pointer live out of the then-arm only, e.g. an inline helper that must expand here; best score 14)
+// FUNCTION: 0x00175860
 // Fraction (capped at 1) of the way along link `node`'s span that `pos` projects to. this=EDI.
 float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
 {
-    const CRoadDist *dist = (const CRoadDist *)m_track->m_04;
-    const CRoadDist *cur = &dist[node];
+    // esc210: every distance read goes through m_track again (no dist/cur local): the game's
+    // then-arm load/sub plus dead `lea ecx,[edx+esi*8]` and the else-arm's own load.
     float len;
     if (node > 0)
-        len = cur->m_d - cur[-1].m_d;
+        len = ((const CRoadDist *)m_track->m_04)[node].m_d - ((const CRoadDist *)m_track->m_04)[node - 1].m_d;
     else
-        len = cur->m_d;
+        len = ((const CRoadDist *)m_track->m_04)[node].m_d;
     CVec4 dir;
     Point(node, &dir);
     dir.Normalise();
@@ -2285,7 +2289,9 @@ float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
     return r;
 }
 
-// FUNCTION: 0x00176150?UpdateBrakeDistance@CAIPlanner@@QAEXXZ (NONMATCHING esc194 75 -> 28: the `#pragma inline_depth(0)` meant for ApplyLaneChoice started above this function and kept MinF out of line (frame 0x18 vs 0x28: MinF's three slots); moved below it, MinF expands as in the game and the entry block matches; `d = span - LateralOffset(..)` as its own local gives the game's movaps/subss/mulss order; left: f is stored once before the 1.02 test where the game stores it in each arm, and the pos copy's last store is scheduled after the span spill in the game; tried (esc194): if/else f, ternary f, `f *= 1.02f`, speed local, node local, inverted branches, src pointer for pos, d inlined, `d * factor` (all 16-23 lines vs 16); earlier: forceinline MinF wrapper, cur/lim locals, lim hoisted to the top, seg local at the top, CVec4Raw pos)
+// FUNCTION: 0x00176150 ?UpdateBrakeDistance@CAIPlanner@@QAEXXZ
+// esc194: the inline_depth(0) region ends above this function (MinF expands); esc210: f re-reads the
+// speed field in each arm (a copy local stored once before the branch scored 18).
 // Sets the distance the planner brakes for (+0x1D0) from the speed at +0x298 (scaled 1.02 when the flag at
 // +0x213 is set), plus the tuning factor times how far the car is across the node's span when no lane
 // change is pending; otherwise the driver's own value (+0x2408). Never more than the driver's value. this=EDI.
@@ -2293,9 +2299,12 @@ void CAIPlanner::UpdateBrakeDistance()
 {
     char *self = (char *)this;
     if (m_1fc == 0 && *(float *)(self + 0x298) > 0.0f) {
-        float f = *(float *)(self + 0x298);
+        // esc210: each arm re-reads +0x298 (the game stores f in each arm)
+        float f;
         if (*(bool *)(self + 0x213))
-            f = f * 1.02f;
+            f = *(float *)(self + 0x298) * 1.02f;
+        else
+            f = *(float *)(self + 0x298);
         if (m_1f8 == 0) {
             CRoadSeg *seg = *(CRoadSeg **)(self + 0x1D4);
             float span = seg->Span((unsigned short)m_214, (unsigned short)m_node);
@@ -2364,19 +2373,20 @@ void CAIPlanner::ApplyLaneChoice()
 #pragma inline_depth()
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
-// FUNCTION: 0x00174af0 (NONMATCHING m31: AILaneRight2 0x1744F0 now MATCHes, so that blocker is gone; what is left (about 60 diff lines) is the len computation (the game merges `lea ecx,[edx+eax*8]` paths and loads len before the diff), the Point 0x174740 fallback call set-up (game `mov eax,edi; push eax; push esi; mov eax,ebx`, ours via EDX) and the Right2 call/Normalise ordering; tried: CONV_STACK(pos,node), spelled-out MinF with param copies)
+// FUNCTION: 0x00174af0
 // How far along link `node` the position `pos` is, measured on the link's flat right vector from the link's
 // start point, capped to the link's own length. Caller 0x176204 (0x176150).
 float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
 {
-    CONV_STACK(pos); CONV_STACK(node);
-    CRoadTrack *t = m_track;
-    const CRoadDist *dist = (const CRoadDist *)t->m_04;
-    const CRoadDist *dp = &dist[node];
-    float len = node > 0 ? dp->m_d - dp[-1].m_d : dp->m_d;
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    // esc210: the span length re-reads m_track->m_04 at every use (no dist/dp local), as DistanceTo
+    // 0x175860: the game's then-arm dead `lea ecx,[edx+eax*8]` and separate else-arm load.
+    float len;
+    if (node > 0)
+        len = ((const CRoadDist *)m_track->m_04)[node].m_d - ((const CRoadDist *)m_track->m_04)[node - 1].m_d;
+    else
+        len = ((const CRoadDist *)m_track->m_04)[node].m_d;
     CVec4 diff;
-    diff.v = _mm_sub_ps(pos->v, pts[((const SRoadPtPair *)m_track->m_points)[node].m_a].v);
+    diff.v = _mm_sub_ps(pos->v, ((const CVec4 *)g_pickupState[4])[((const SRoadPtPair *)m_track->m_points)[node].m_a].v);
     CVec4 right;
     if (!AILaneRight2(node, (CAILaneView *)this, &right))
         Point(node, &right);
@@ -2743,14 +2753,14 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
     return true;
 }
 
-// FUNCTION: 0x00178b80 (NONMATCHING esc148 315 -> 192: the first step is peeled (out-of-line ClearAhead call, the loop's copy expanded), the k&1 arm re-reads the node through the saved n and the other arm through nd->m_next[side], and `*out = *at` (CVec4 copy) gives the game's `and esp,-16` frame; left: node arrives on the stack and at in EAX (game: node=EAX, view=ECX, at=EDX, copied to EDI/EBX/ESI), probably the AILaneLerp 0x178AD0 caller's shape (its own note); tried: nothing else)
+// FUNCTION: 0x00178b80 (NONMATCHING esc148 315 -> 192: the first step is peeled (out-of-line ClearAhead call, the loop's copy expanded), the k&1 arm re-reads the node through the saved n and the other arm through nd->m_next[side], and `*out = *at` (CVec4 copy) gives the game's `and esp,-16` frame; left: node arrives on the stack and at in EAX (game: node=EAX, view=ECX, at=EDX, copied to EDI/EBX/ESI), probably the AILaneLerp 0x178AD0 caller's shape (its own note); esc210: now a CAILaneView member (192 -> 185; ours this=stack, node=ECX, at=EAX). Knob test: with AILaneLerp's two calls removed it gets three register params (at=EAX, node=ECX, this=EDX: picked by the first use, the KeyNodeFlags fastcall set-up) = the R11 two-register limit comes in through the AILaneLerp edge (not from AILaneLerp's own CVec4s: removing them changed nothing; a forceinline wrapper on AISplineEval's call made everything worse); the game's node=EAX/this=ECX/at=EDX is plain declaration order (node, view, at), so the KeyNodeFlags call must not demand ECX/EDX first in the real source)
 // Walks the lane from `node` of the view (a road segment) along the side (link 0 or 1) that KeyNodeFlags(at)
 // selects, one node at a time while the next node is clear and its lane state (0x178520) has bit 4 clear; with
 // neither side selected the position is passed through unchanged (*out = *at).
-void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int unk, CVec4 *out)
+void CAILaneView::After(unsigned short node, CVec4 *at, int unk, CVec4 *out)
 {
     CONV_STACK(unk); CONV_STACK(out);
-    CRoadSeg *seg = (CRoadSeg *)v;
+    CRoadSeg *seg = (CRoadSeg *)this;
     unsigned f = KeyNodeFlags(node, seg, (CKeyCtx *)at);
     int side;
     if (f & 1) {
@@ -3052,9 +3062,8 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
     CONV_STACK(to);
     CRoadSeg *s = (CRoadSeg *)lane;
     int n = to - from;
-    const SRoadPtPair *pp = (const SRoadPtPair *)s->m_track->m_points;
-    unsigned short a = pp[from + n].m_a;
-    unsigned short b = pp[from + n].m_b;
+    unsigned short a = ((const SRoadPtPair *)s->m_track->m_points)[from + n].m_a;   // esc210: no pp local (189 -> 178)
+    unsigned short b = ((const SRoadPtPair *)s->m_track->m_points)[from + n].m_b;
     unsigned char id = s->m_track->m_nodes[from].m_seg[0];
     unsigned short node = s->m_track->m_nodes[from].m_next[0];
     while (id != 0xFF) {
@@ -3081,7 +3090,7 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
     return d.Length();
 }
 
-// FUNCTION: 0x001792f0 ?AISplineEval@@YGXPAUCAISplineBlock@@PBHPAUCAILaneView@@PBMPAUCVec4@@444@Z (NONMATCHING every op, the weight/blend chains, the clamp, the p5/p6/p7 end copies and the ret 0x20 frame match; the differences come from the AILaneLerp 0x178AD0 callee convention (game: node=EDI, out=ESI, three stack args; ours: node pushed too, so the loop keeps nodes in EDI/pts in EBX where the game walks nodes in EBX, copies the control-point base to [esp+0xc] and reloads it for the blends); tried: nothing beyond the first natural write-up; permuter candidate once AILaneLerp is fixed)
+// FUNCTION: 0x001792f0 ?AISplineEval@@YGXPAUCAISplineBlock@@PBHPAUCAILaneView@@PBMPAUCVec4@@444@Z (NONMATCHING esc210 146 -> 9: AILaneLerp 0x178AD0's convention fixed (node=EDI, out=ESI) and CONV_STACK(seg) (the game reloads seg from [ebp+0x10] per call); left: a few register/operand rows; permuter candidate)
 // Evaluates the cubic spline through six lane points: each point is AILaneLerp'ed along its lane, then the
 // racer's clamped parameter gives the basis weights; `pos` (p8) is the point between the middle control
 // points, p5/p6/p7 the tangents through the first, middle and last four. Near the end of an open track the
@@ -3089,9 +3098,10 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
 void __stdcall AISplineEval(CAISplineBlock *s, const int *nodes, CAILaneView *seg, const float *lanes,
                             CVec4 *p5, CVec4 *p6, CVec4 *p7, CVec4 *p8)
 {
+    CONV_STACK(seg);    // esc210: all eight on the stack (ret 0x20); seg is reloaded from [ebp+0x10] per AILaneLerp call
     CVec4 *pts = s->m_second ? s->m_pts2 : s->m_pts;
     for (int i = 0; i < 6; i++)
-        AILaneLerp((unsigned short)nodes[i], &pts[i], (int)s, seg, lanes[i]);
+        AILaneLerp((int)s, seg, (unsigned short)nodes[i], &pts[i], lanes[i]);
     float t = ClampF(s->m_racer->m_t, 0.0f, 1.0f);
     float t2 = t * t;
     float t3 = t2 * t;
@@ -3177,13 +3187,13 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
     CAINearEdgeView *v = (CAINearEdgeView *)this;
     int lane = 1;
     CRoadSeg *rseg = v->m_seg;
-    const SRoadPtPair *pp = (const SRoadPtPair *)rseg->m_track->m_points;
+    // esc210: the point pairs and the point table are re-read at each use (pp/ep/P locals: 351 -> 313)
     unsigned startPt;
     if (side == 1) {
-        startPt = pp[node].m_a;
+        startPt = ((const SRoadPtPair *)rseg->m_track->m_points)[node].m_a;
         lane = 0;
     } else {
-        startPt = pp[node].m_b;
+        startPt = ((const SRoadPtPair *)rseg->m_track->m_points)[node].m_b;
     }
     unsigned char rid = rseg->m_id;
     unsigned short rnode = node;
@@ -3204,20 +3214,20 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
     *outSeg = rid;
     *outNode = rnode;
     unsigned short n = rnode;
-    const SRoadPtPair *ep = (const SRoadPtPair *)rseg->m_track->m_points;
-    short b = ep[n].m_b;
-    short a = ep[n].m_a;
+#define EP ((const SRoadPtPair *)rseg->m_track->m_points)
+    short b = EP[n].m_b;
+    short a = EP[n].m_a;
     if (b == a) {
         if (n == 0)
             n++;
         else
             n--;
-        ep = (const SRoadPtPair *)rseg->m_track->m_points;
-        b = ep[n].m_b;
-        a = ep[n].m_a;
+        b = EP[n].m_b;
+        a = EP[n].m_a;
     }
+#undef EP
     float f = ClampF(v->m_298 / g_aiTuning.m_cornerRadiusGiveMaxOffsetPos, 0.0f, 1.0f);
-    const CVec4 *P = (const CVec4 *)g_pickupState[4];
+#define P ((const CVec4 *)g_pickupState[4])
     CVec4 d;
     if (side == 1)
         d.v = _mm_sub_ps(P[b].v, P[a].v);
@@ -3239,6 +3249,7 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
         r.v = _mm_mul_ps(d.v, _mm_load1_ps(&s));
     }
     out->v = _mm_add_ps(r.v, P[startPt].v);
+#undef P
 }
 #pragma inline_depth()
 
@@ -3791,23 +3802,24 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
         dist = v->m_owner->m_2444 + dist;
     if (v->m_213)
         dist = g_aiTuning.m_farAwayFromTrueApexMove + dist;
-    const SRoadPtPair *pp = (const SRoadPtPair *)edgeSeg->m_track->m_points;
-    if (pp[cur].m_b == pp[cur].m_a) {
+#define PP ((const SRoadPtPair *)edgeSeg->m_track->m_points)
+    if (PP[cur].m_b == PP[cur].m_a) {
         if (cur == 0)
             cur++;
         else
             cur--;
     }
-    pp = (const SRoadPtPair *)edgeSeg->m_track->m_points;
-    const CVec4 *P = (const CVec4 *)g_pickupState[4];
+#define P ((const CVec4 *)g_pickupState[4])
     CVec4 base, dir;
     if (side == 1) {
-        base = P[(unsigned short)pp[cur].m_a];
-        dir.v = _mm_sub_ps(P[(unsigned short)pp[cur].m_b].v, base.v);
+        base = P[(unsigned short)PP[cur].m_a];
+        dir.v = _mm_sub_ps(P[(unsigned short)PP[cur].m_b].v, base.v);
     } else {
-        base = P[(unsigned short)pp[cur].m_b];
-        dir.v = _mm_sub_ps(P[(unsigned short)pp[cur].m_a].v, base.v);
+        base = P[(unsigned short)PP[cur].m_b];
+        dir.v = _mm_sub_ps(P[(unsigned short)PP[cur].m_a].v, base.v);
     }
+#undef P
+#undef PP
     dir.Normalise();
     out->v = _mm_add_ps(_mm_mul_ps(dir.v, _mm_set1_ps(dist)), base.v);
 }

@@ -3378,7 +3378,7 @@ address,name,kind,convention,confidence,source,notes
 0x001754B0,AILaneOffset,function,stdcall(lane=edi seg=esi pos stack ret 4),medium,p101_ai,offset of pos along the lane right vector / lane length
 0x001771D0,CAIPlanner::StepLanes,func,this=eax,medium,p101_ai,forwards lane state to 0x1772A0
 0x001772A0,AILaneStep,function,stdcall(13 stack args ret 0x34),low,p101_ai,not decompiled
-0x00178B80,AILaneAfter,function,node=eax view=ecx at=edx + 2 stack args ret 8,low,p101_ai,not decompiled
+0x00178B80,CAILaneView::After,function,node=eax this=ecx at=edx + 2 stack args ret 8,medium,esc210,member (was AILaneAfter)
 0x001752A0,RoadFind,function,seg=eax node=edx + 4 stack args ret 0x10,medium,p101_ai,walks a link to the next stop node (draft in ai_016.cpp)
 0x00140DF0,CSfxPlayer::PlayBoostGain,function,thiscall,likely,p104_aud,boost bar cue played twice; this=EAX; caller 0x4CC8A
 0x003EC26C,g_boostGainVolume,data,,likely,p104_aud,float 1.0

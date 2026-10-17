@@ -7522,3 +7522,43 @@ Whole-TU session, 34 -> 35/53 (report build/reports/esc211.txt, docs/research/ba
 - Tried for 0x149730 with no change (62-63): typed `groups[i]` kind read, `gain*(b*d)`, `d*b*gain` (emits
   b,d,gain: VC reorders the commutative SSE multiplies of stack args), split `vol *= d`, float locals for b/d.
 
+## esc210: ai/ai_016 (AI road/lane code): re-read the table pointer at every use; a stack-arg order with register params last
+
+Whole-TU session, 53 -> 56 MATCH (harness), no MATCH lost.
+
+1. **Pointer locals for global tables are the dominant near-miss cause in this TU.** The game re-reads
+   `m_track->m_04` / `m_track->m_points` / `g_pickupState[4]` at every use; a `dist`/`pp`/`pts`/`T`/`P` local
+   (written once, read several times) hoists a common load above a branch or changes which scratch register a
+   loaded value takes. Signs in the diff: a then-arm with a dead `lea ecx,[edx+esi*8]` and an else-arm with its
+   own load of the same element (ours: one load hoisted above `jbe`); a 16-bit field the game loads into AX
+   (`mov ax,[eax]` reusing the address register) where ours uses DX because EAX already holds the table base;
+   a stack temp stored in each if/else arm where ours stores once before the branch.
+   - DistanceTo 0x175860 14 -> MATCH, LateralOffset 0x174AF0 47 -> MATCH (the span-length helper:
+     `len = node > 0 ? d[node] - d[node-1] : d[node]` written with `((const CRoadDist *)m_track->m_04)[...]` in
+     each term; a pointer-phi form scored 10, ternary on a pointer 20).
+   - UpdateBrakeDistance 0x176150 28 -> MATCH: `f` = the speed field re-read in each arm
+     (`if (flag) f = m298 * 1.02f; else f = m298;`), not `f = m298; if (flag) f *= 1.02f;`.
+   - Distance 0x175930 15 -> 7, AILaneLerp 0x178AD0 (part of 59 -> 11), Point 0x174740 150 -> 138, AILaneLength
+     0x1742F0 189 -> 178, CalculateNearEdgePosition 0x1778C0 351 -> 313. Not everywhere: re-reading the link
+     pointer `l` too (`v->m_links->m_links[node]` per use) is worse (31 vs 7), as is re-reading the pair pointer
+     `p` in Point (170). Re-read the *global/table base*, keep the element pointer.
+2. **A stdcall with register params mixed between stack params: put the register params after the stack ones
+   they follow.** AILaneLerp 0x178AD0 (game: node=EDI, out=ESI, stack unk/view/t, ret 0xC) was declared
+   `(node, out, unk, v, t)`; ours took `v` into EDI and pushed `node` (two callee-saved register params: the R11
+   limit, see 3). `(unk, v, t, node, out)` gave the right registers (34 -> 11) but made the caller set up `node`
+   before `t`, so AISplineEval 0x1792F0 walked the wrong array as its induction base (55 -> 106);
+   `(unk, v, node, out, t)` keeps both: 11 and 0x1792F0 146 -> 9. So among equal candidates the later-declared
+   params win the registers, and the argument evaluation order (R9, right to left) still has to match the
+   caller: check both functions together. AISplineEval also needed `CONV_STACK(seg)`: the game reloads it from
+   `[ebp+0x10]` for every call, and once AILaneLerp's CONV_STACKs were gone LTCG had moved seg into a register
+   (ret 0x1C), which in turn re-homed CalculateSplineVectors 0x178E10's EBX `this` (126 -> 197); the esc58
+   wrapper on UpdateTarget's call to it plus CONV_STACK(seg) brought 0x178E10 to 119.
+3. **The R11 two-register limit seen through a knob.** CAILaneView::After 0x178B80 (game node=EAX, view=ECX,
+   at=EDX) has only two register params in ours; with AILaneLerp's two calls removed (`#ifdef KX5`) it gets three
+   (at=EAX, node=ECX, this=EDX). Removing AILaneLerp's own CVec4 code (KX1) changed nothing, and a forceinline
+   wrapper on AISplineEval's call to AILaneLerp (KX6) made 0x178AD0/0x1792F0/0x178E10 worse, so the limiting
+   aligned body is further up (AISplineEval/CalculateSplineVectors) and not fixable by a wrapper there. Even with
+   three registers ours assigns them by first use (the KeyNodeFlags fastcall wants node=ECX, seg=EDX) where the
+   game has plain declaration order: open item. LaneState 0x178520 (this=ECX/pl=EDX/node stack in the game,
+   ours node=ECX/this stack) is the same pattern one level down.
+

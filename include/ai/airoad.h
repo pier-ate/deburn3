@@ -117,12 +117,14 @@ struct CAILaneView
     unsigned SideFlags(CVec4 *pos, unsigned short node, float thr);   // 0x173E40 (this=EAX, three stack args; ret 0xC; aligned frame)
     bool Right0(unsigned short i, CVec4 *out);  // 0x174610 (this=ECX, i=EAX, out on the stack; ret 4)
     bool Right1(unsigned short i, CVec4 *out);  // 0x174680 (same shape, the b halves)
+    // 0x178B80 (ai_016): this=ECX, node=EAX, at=EDX, two stack args (ret 8); copied to EBX/EDI/ESI
+    // (R3 reverse declaration order: at=ESI, node=EDI, this=EBX). esc210: was a free __stdcall
+    // AILaneAfter(node, v, at, unk, out), which could not give the game's this=ECX/node=EAX pair.
+    void After(unsigned short node, CVec4 *at, int unk, CVec4 *out);
 };
 // 0x178AD0 (ai_016): node=EDI, out=ESI, three stack args (ret 0xC): a value forwarded to 0x178B80,
 // the lane view and the fraction t; the point t of the way along the link, stored in *out.
-void __stdcall AILaneLerp(unsigned short node, CVec4 *out, int unk, CAILaneView *v, float t);
-// 0x178B80 (ai_016, not decompiled): node=EAX, view=ECX, at=EDX, two stack args (ret 8).
-void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int unk, CVec4 *out);
+void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *out, float t);
 // 0x1744F0 / 0x174580 (ai_016): i=EAX, v=ESI, out=EDI, caller-pop; true when the link has distinct ends.
 bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out);
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);

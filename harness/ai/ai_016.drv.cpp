@@ -319,7 +319,7 @@ void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int u
 // 0x179340: node=EDI, out=ESI, push unk, view, t.
 extern "C" __declspec(dllexport) void HarnessEntry29(unsigned short node, CVec4 *out, int unk, CAILaneView *v, float t)
 {
-    AILaneLerp(node, out, unk, v, t);
+    AILaneLerp(unk, v, node, out, t);
 }
 
 // 0x170e1d: this=ECX, push 0 (link), push &node.
@@ -468,7 +468,7 @@ extern "C" __declspec(dllexport) bool HarnessEntryLinkReaches(CRoadSeg *seg, CRo
 // 0x178b71 is AILaneLerp's tail call; a direct call for the target: node=EAX, view=ECX, at=EDX, unk and out pushed.
 extern "C" __declspec(dllexport) void HarnessEntryAfter(unsigned short node, CAILaneView *v, CVec4 *at, int unk, CVec4 *out)
 {
-    AILaneAfter(node, v, at, unk, out);
+    v->After(node, at, unk, out);
 }
 
 // p310_ai: callees of CB3AIDriver::Update 0x171A10 (called from 0x170943 with this=EAX).
