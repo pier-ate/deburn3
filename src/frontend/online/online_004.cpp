@@ -138,7 +138,7 @@ inline void CloseMenuWidget()
         g_widgetMgr.m_w0AC4.Release();
 }
 
-// FUNCTION: 0x000a7ff0 ?ResetMenu@COnlineScreen3ABDF4@@ (NONMATCHING items[2]/[3] stores go through ESI+0x10 instead of EDI+0x40 (6 lines); tried: local items pointer placement (before [2], before [3], at top), m_items everywhere with list local or &m_list (lea esi then hoists one item earlier, 33), items only for [3] (11); suspect: game's lea esi sits before [2] without feeding the stores: maybe an inlined helper taking items/list params; best score 6)
+// FUNCTION: 0x000a7ff0 ?ResetMenu@COnlineScreen3ABDF4@@ (NONMATCHING items[2]/[3] stores go through ESI+0x10 instead of EDI+0x40 (6 lines); tried: local items pointer placement (before [2], before [3], at top), m_items everywhere with list local or &m_list (lea esi then hoists one item earlier, 33), items only for [3] (11); esc187: items local only for Setup with m_items stores (33, before [2] or at the top), CMenuItem refs for [2]/[3] (18), no locals (33); suspect: game's lea esi sits before [2] without feeding the stores: maybe an inlined helper taking items/list params; best score 6)
 // Back to the four-entry main menu (this EDI); leaves any lobby game still open.
 void COnlineScreen3ABDF4::ResetMenu()
 {

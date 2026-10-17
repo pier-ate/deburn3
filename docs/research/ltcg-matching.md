@@ -6579,3 +6579,30 @@ no MATCH lost (full progress.py before/after).
   which already have the game's shape: compare, store, call). Those rows are not faults; standinaudit's
   standin_class should treat any call through a `(*name)(...)` pointer declared in the file as opaque-call.
 
+## esc187: the last mile (score 4-6): one alignment pad, one load order
+
+Twelve NONMATCHING functions at score 4-6; report build/reports/esc187.txt (docs/research/batches/esc187.md).
+
+1. **A bigger local area by exactly one slot is the stack-alignment pad.** Func_86D90 (C_vt_003ABEEC) had
+   `sub esp,0xc` in the game and `sub esp,8` in ours, every stack slot 4 higher (HasHeadset's bool at +0x17 vs
+   +0x13, the uninitialised `text` at +0x18 vs +0x14). esc150 read it as a missing 4-byte local and tried ~10
+   forms (inline helpers, bool locals, struct copies). `alignscan.py 0x86D90 --callers`: mode=ALIGNED, both
+   callers (0x85F70 realign16, 0x863F0 realign8) align for it, and `alignscan.py 0xF0EA0 --callers` shows
+   C_vt_003AB558::Setup's callers padding (pad=yes): Setup is NEED. With esc160's two halves in the driver (a
+   local Setup stand-in with ALIGN_NEED() instead of screen_standins.h's SS_F0EA0, and the target called from a
+   noinline ALIGN_PROVIDER() helper) 0x86D90 MATCH; 0x86E70 (also Setup's caller) 47 -> 36. Before chasing an extra
+   local, check whether the frame parity (entry esp + pushes + locals) is what an aligned function would have.
+2. **A reference to the sub-struct reorders the member loads.** ReceiveSnapshot 0x2AEA0 reloads `base` and
+   `hdr.size` after Prepare; ours loaded size first. Writing the header through `CSnapHeader &h = g_snapshot.hdr`
+   (the copy, the memcpy size and the sum all through h) puts base first: 5 -> 1. The remaining `lea [edx+ecx]`
+   vs `[ecx+edx]` did not move with size+base, `+=`, char*/int casts, member/reference stores or a helper (16
+   forms). The real Prepare body (score.cpp 0x190220, MATCH) in the driver cost 2 (memcpy src/dst homes).
+3. **LTCG removes a dead parameter before assigning registers.** 0x1293D0 takes part in EDX with ECX unread.
+   Unpinned and not `__fastcall`, the dead first parameter disappears and part moves to ECX (v to EDX): so the
+   game's callee was not a plain LTCG function with an unused first parameter; the pinned `__fastcall` dummy
+   (score 4, the `xor ecx,ecx`) stays.
+
+Not matched (ties; the forms are in each NONMATCHING note): 0x12E3A0, 0x169490, 0x11B10 (shared header inline),
+0x17450 (loop-1 IV order), 0x179D0 (constant hoist order), 0x18440, 0x3A3C0 (a second driver site made it worse,
+6 -> 46), 0x40660, 0x9EE60, 0xA7FF0.
+

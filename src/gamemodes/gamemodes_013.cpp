@@ -968,14 +968,15 @@ bool Func_2AD10(C_vt_003A98A0 *mode)
     return done;
 }
 
-// FUNCTION: 0x0002aea0 ReceiveSnapshot (NONMATCHING only lea [ecx+edx] base/size load order swapped, ours loads size first; memcpy src/dst order fixed by escaping g_snapshotInHeader/Data in the driver; tried: size+base swap, end via member, s local, memmove; suspect: Prepare stand-in differs from the real body (real one writes f70 via g_snapBufferLock), try including src/score/score.cpp Prepare; best score 5)
+// FUNCTION: 0x0002aea0 ReceiveSnapshot (NONMATCHING only the lea's operand order: game lea [ecx+edx] (base+size), ours lea [edx+ecx]; esc187: the header through a reference `h` (h.size in both the memcpy and the sum) fixes the load order (base first) 5 -> 1, the lea order is then source-invariant: size+base, end += forms, end via member/reference, char* and int casts, a SnapSetEnd helper all 1; the real Prepare body in the driver (score.cpp 0x190220) costs 2 (memcpy src/dst homes); earlier: memcpy src/dst order fixed by escaping g_snapshotInHeader/Data in the driver; tried: size+base swap, end via member, s local, memmove; best score 1)
 // A snapshot arrives: copy the header and the payload into the buffer and prepare it.
 void ReceiveSnapshot()
 {
-    g_snapshot.hdr = *g_snapshotInHeader;
-    memcpy(g_snapshot.data, g_snapshotInData, g_snapshot.hdr.size);
+    CSnapHeader &h = g_snapshot.hdr;
+    h = *g_snapshotInHeader;
+    memcpy(g_snapshot.data, g_snapshotInData, h.size);
     g_snapshot.Prepare();
-    unsigned end = g_snapshot.base + g_snapshot.hdr.size;
+    unsigned end = g_snapshot.base + h.size;
     g_snapshot.end = end;
     if (end > g_snapshot.highWater)
         g_snapshot.highWater = end;

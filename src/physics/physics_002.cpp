@@ -1733,7 +1733,7 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
     }
 }
 
-// FUNCTION: 0x0012e3a0 (NONMATCHING only an extra xor ecx,ecx before the call to 0x1293D0: the real callee is a custom-convention part=EDX function with no ECX param, ours is the pinned __fastcall with a dummy ECX; this=EBX now direct via the PairPart esc44 wrapper in 0x12E4D0; tried: uninit dummy, &d dummy (45), refs vs direct rows, Vec4Sub/_mm_sub_ps, diff local, unpinning 0x1293D0 (part then goes to ECX), unpinned __stdcall (fx, v, part) (score 7); suspect: 0x1293D0's own body (NONMATCHING) decides part=EDX once unpinned; best score 4)
+// FUNCTION: 0x0012e3a0 (NONMATCHING only an extra xor ecx,ecx before the call to 0x1293D0: the real callee is a custom-convention part=EDX function with no ECX param, ours is the pinned __fastcall with a dummy ECX; this=EBX now direct via the PairPart esc44 wrapper in 0x12E4D0; tried: uninit dummy, &d dummy (45), refs vs direct rows, Vec4Sub/_mm_sub_ps, diff local, unpinning 0x1293D0 (part then goes to ECX), unpinned __stdcall (fx, v, part) (score 7); esc187: unpinned non-fastcall with the dead first param kept (LTCG drops the dead param before assigning registers: part=ECX, v=EDX, 18); suspect: 0x1293D0's own body (NONMATCHING) decides part=EDX once unpinned; best score 4)
 void CPartFx::Func_12E3A0(int part)
 {
     SPartPose *pose = m_pose;

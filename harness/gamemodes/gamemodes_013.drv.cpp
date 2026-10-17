@@ -268,6 +268,7 @@ bool CSnapshotBuffer::Prepare()
         return false;
     f80 = hdr.f08;
     if (data == 0) {
+        // esc187: the real body (score.cpp 0x190220: TryAcquire + f70) costs ReceiveSnapshot 0x2AEA0 5 -> 7.
         g_fp();
         unsigned p = (unsigned)g_sink13;
         data = (void *)p;

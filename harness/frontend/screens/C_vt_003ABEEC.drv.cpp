@@ -2,7 +2,6 @@
 #define SS_GLOBALS
 #define SS_POLL
 #define SS_PLAY
-#define SS_F0EA0
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_D4700
@@ -13,6 +12,22 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "net/netvoice.h"
 #include "frontend/online/onlinefe.h"
+#include "common/align.h"
+
+// 0xF0EA0 C_vt_003AB558::Setup: this=ESI, flag=CL, eight stack arguments, ret 0x20. NEED in the game (its
+// callers pad for it: alignscan), so 0x86D90 keeps an aligned frame (sub esp,0xc) around it (esc187).
+void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+                          CMenuItem *items, bool b1C, float width, bool flag)
+{
+    ALIGN_NEED();
+    CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
+    CONV_STACK(list); CONV_STACK(items); CONV_STACK(b1C); CONV_STACK(width);
+    g_ssSink[26] = 1 << flag;           // first use as a shift count: flag in ECX
+    g_ssClob();
+    char *p = (char *)this;
+    g_ssSink[27] = p[8] + p[9];
+    g_ssSink[28] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
+}
 
 // The pad answer's handlers (not yet decompiled).
 COnlinePlayerInput g_onlinePlayers[4];
@@ -86,11 +101,17 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_ssSink[26] = (int)fmt;
     g_ssClob();
 }
+// 0x86D90's callers (0x85F70 realign16, 0x863F0 realign8) align for it: call it from a provider (esc187).
+static __declspec(noinline) void Call86D90Aligned()
+{
+    ALIGN_PROVIDER();
+    Func_86D90(&g_screen);
+    Func_86E70(&g_screen);
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
-    Func_86D90(&g_screen);
-    Func_86E70(&g_screen);
+    Call86D90Aligned();
     s->Slot0();
     s->Slot1();
     Call86B50(&g_screen);

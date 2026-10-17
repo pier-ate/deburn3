@@ -373,7 +373,11 @@ struct CVoiceMenuView
     CMenuItem   m_items[7];             // +0x08
 };
 
-// FUNCTION: 0x00086d90 (NONMATCHING esc150: 40 -> 4: the final `pos` store goes through view->m_list, not the `list` pointer, so the dead `list->pos = 0` store stays as in the game and this/list land in EDI/ESI; left: the game has a 12-byte local area (HasHeadset bool at +0x17, uninitialised text at +0x18), ours 8 (bool +0x13, text +0x14); tried for the extra 4-byte slot: NextVoiceMode / VoiceModeText inline helpers (with and without a text local), a two-level bool inline over HasHeadset, bool local, voiceMode copy (all 4), unsigned short pos (7), CFeListPos struct copy (18), HasHeadset written out (29); earlier: int/short pos, item pointer local, list local after Release; best score 4)
+// FUNCTION: 0x00086d90
+// esc150: the final `pos` store goes through view->m_list, not the `list` pointer, so the dead `list->pos = 0`
+// store stays as in the game. esc187: the game's 12-byte local area (sub esp,0xc, vs our 8) is the stack-alignment
+// pad: Setup 0xF0EA0 is NEED and both callers (0x85F70, 0x863F0) align for this function; the driver's Setup
+// stand-in has ALIGN_NEED and calls this from an ALIGN_PROVIDER helper (esc160's two halves).
 // Rebuilds the sixth row of the menu with the next voice mode's caption (headset / speakers / off;
 // headset is skipped without a headset) and lays the list out again, keeping the cursor.
 void Func_86D90(C_vt_003ABEEC *screen)
