@@ -859,7 +859,7 @@ static inline void ReleaseFadeVoice(CVoice *&slot)
     }
 }
 
-// FUNCTION: 0x0014cec0 (NONMATCHING only scheduling: the game hoists each next loop's voice load/compare above the previous loop's two m_sounds zero stores (zeros land between cmp and je); alarm stores fixed by active/level/flags order; tried: zeros between the two releases, after both, chained, memset (rolls into a loop), nested j loop (384), indexed t->m_loops[i] (same), no v local in ReleaseFadeVoice (177), ReleaseVoice helper (49); suspect: IL-level alias/order of the m_sounds stores; best score 44)
+// FUNCTION: 0x0014cec0 (NONMATCHING only scheduling: the game hoists each next loop's voice load/compare above the previous loop's two m_sounds zero stores (zeros land between cmp and je); alarm stores fixed by active/level/flags order; tried: zeros between the two releases, after both, chained, memset (rolls into a loop), nested j loop (384), indexed t->m_loops[i] (same), no v local in ReleaseFadeVoice (177), ReleaseVoice helper (49); suspect: IL-level alias/order of the m_sounds stores; esc150: one __int64 zero store for both m_sounds (signed and unsigned, through the array or &[0]) and [0]-then-[1] order: all 44; best score 44)
 // CAudioGame1150 is the track audio object g_trackAudio (this=EAX): fades the six layered loops out,
 // unloads the per-track bank, stops the car alarm voices and the crash streams.
 void CAudioGame1150::Release()

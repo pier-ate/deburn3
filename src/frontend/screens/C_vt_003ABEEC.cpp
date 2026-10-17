@@ -373,7 +373,7 @@ struct CVoiceMenuView
     CMenuItem   m_items[7];             // +0x08
 };
 
-// FUNCTION: 0x00086d90 (NONMATCHING the game keeps `this` in EDI (list in ESI, all four callee-saved pushed at entry) with a 12-byte local area (bool at +0x17, text at +0x18); ours has this in ESI, list in EDI, 8 bytes of locals; tried: int/short pos, item pointer local, HasHeadset in a bool local / nested if, CFeListPos struct copy (51), list local after Release (40); suspect: an extra 4-byte local below the HasHeadset bool, e.g. an inlined helper returning the caption or the mode; CycleVoiceMode 0x104720 has the same bool slot idiom; best score 40)
+// FUNCTION: 0x00086d90 (NONMATCHING esc150: 40 -> 4: the final `pos` store goes through view->m_list, not the `list` pointer, so the dead `list->pos = 0` store stays as in the game and this/list land in EDI/ESI; left: the game has a 12-byte local area (HasHeadset bool at +0x17, uninitialised text at +0x18), ours 8 (bool +0x13, text +0x14); tried for the extra 4-byte slot: NextVoiceMode / VoiceModeText inline helpers (with and without a text local), a two-level bool inline over HasHeadset, bool local, voiceMode copy (all 4), unsigned short pos (7), CFeListPos struct copy (18), HasHeadset written out (29); earlier: int/short pos, item pointer local, list local after Release; best score 4)
 // Rebuilds the sixth row of the menu with the next voice mode's caption (headset / speakers / off;
 // headset is skipped without a headset) and lays the list out again, keeping the cursor.
 void Func_86D90(C_vt_003ABEEC *screen)
@@ -404,7 +404,7 @@ void Func_86D90(C_vt_003ABEEC *screen)
     view->m_items[5].highlight = false;
     list->pos = 0;
     list->count = 7;
-    list->pos = pos;
+    view->m_list.pos = pos;
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
 }
 

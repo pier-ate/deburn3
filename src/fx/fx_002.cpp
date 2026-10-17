@@ -42,7 +42,9 @@ static __forceinline int BreakerFindCarIdx(const C_vt_003B122C *state, int car)
 // Crash Breaker cap of local player p: racerPool[p]+0x1754 (0x73B924, 0x73E104).
 #define BreakerPoolCap(p) (*(int *)((char *)&g_raceState.racerPool[p] + 0x1754))
 
-// FUNCTION: 0x0017e150 ?BreakerAddHit@@YAXPAVC_vt_003B122C@@PAD@Z (NONMATCHING only register roles/load order in the three clamp tails: the game loads g_breakerTotals before cvtsi2ss (total in ESI, cap in EDX); ours loads it after (total in EDX, cap in ESI); layout, branches and arithmetic otherwise agree; tried: caps hoisted vs re-read, if/else zero arm first, t0/t1 locals, += on the global, `x = cvt + g` reversed operands (41: total load moves before cvtsi2ss but roles stay swapped), `cap < total` compare, forceinline BreakerAddTo(p,n) helper (41); suspect: cap/total register roles from a different cap source such as a CRacer field accessor; best score 40)
+// FUNCTION: 0x0017e150 ?BreakerAddHit@@YAXPAVC_vt_003B122C@@PAD@Z
+// esc150: matched by reading each cap into a local once (`g += n; int cap = ...; if (g > cap) g = cap;`);
+// the cap re-read in the condition and the store swapped the total/cap registers.
 void BreakerAddHit(C_vt_003B122C *state, char *car)
 {
     if (!g_752D80)
@@ -60,24 +62,23 @@ void BreakerAddHit(C_vt_003B122C *state, char *car)
             f0 = 0.0f;
         else
             f0 = state->m_times[0][idx] / (state->m_times[1][idx] + state->m_times[0][idx]);
-        int t0 = g_breakerTotals[0];
-        t0 += (int)((float)id * f0);
-        g_breakerTotals[0] = t0;
-        if (t0 > BreakerPoolCap(0))
-            g_breakerTotals[0] = BreakerPoolCap(0);
+        g_breakerTotals[0] += (int)((float)id * f0);
+        int cap0 = BreakerPoolCap(0);
+        if (g_breakerTotals[0] > cap0)
+            g_breakerTotals[0] = cap0;
         if (0.1f > state->m_times[1][idx])
             f1 = 0.0f;
         else
             f1 = state->m_times[1][idx] / (state->m_times[1][idx] + state->m_times[0][idx]);
-        int t1 = g_breakerTotals[1];
-        t1 += (int)((float)id * f1);
-        g_breakerTotals[1] = t1;
-        if (t1 > BreakerPoolCap(1))
-            g_breakerTotals[1] = BreakerPoolCap(1);
+        g_breakerTotals[1] += (int)((float)id * f1);
+        int cap1 = BreakerPoolCap(1);
+        if (g_breakerTotals[1] > cap1)
+            g_breakerTotals[1] = cap1;
     } else {
+        int cap = BreakerPoolCap(0);
         g_breakerTotals[0] += id;
-        if (g_breakerTotals[0] > BreakerPoolCap(0))
-            g_breakerTotals[0] = BreakerPoolCap(0);
+        if (g_breakerTotals[0] > cap)
+            g_breakerTotals[0] = cap;
     }
 }
 

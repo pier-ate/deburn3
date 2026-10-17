@@ -202,7 +202,7 @@ unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
     }
 }
 
-// FUNCTION: 0x0006b2d0 ?StatusMaskB@C_vt_003AC150@@ (NONMATCHING: case bodies and the inline return-0 after case 1's flag test now match; left: the uninitialised-result default block sits right after the dispatch (game: last) and case 0's return 0 merges at the end instead of jumping back to case 1's copy; tried: the 0x6B240 shapes, ternary for 0x40010/0x40000, if-chains, default first/last/after switch, case 2/3 labels, result variable + break (puts default last but merges every return 0 at the end, score 40), mixed early-return/result forms; suspect: a result-variable form with some other zero-return shape; best score 35)
+// FUNCTION: 0x0006b2d0 ?StatusMaskB@C_vt_003AC150@@ (NONMATCHING: case bodies and the inline return-0 after case 1's flag test now match; left: the uninitialised-result default block sits right after the dispatch (game: last) and case 0's return 0 merges at the end instead of jumping back to case 1's copy; tried: the 0x6B240 shapes, ternary for 0x40010/0x40000, if-chains, default first/last/after switch, case 2/3 labels, result variable + break (puts default last but merges every return 0 at the end, score 40), mixed early-return/result forms; suspect: a result-variable form with some other zero-return shape; esc150: default: break + return result after the switch (35), the uninitialised value as two unsigned halves `(u64)hi << 32 | lo` (79-104: adds shift code; the game's default loads EDX before EAX); best score 35)
 unsigned __int64 C_vt_003AC150::StatusMaskB(CFlowModeView *mode)
 {
     unsigned __int64 result;

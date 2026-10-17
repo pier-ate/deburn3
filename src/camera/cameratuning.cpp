@@ -843,7 +843,11 @@ void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
     m->row[0] = Vec4Cross(m->row[1], m->row[2]);
 }
 
-// FUNCTION: 0x001630d0  (NONMATCHING: same logic and calls; the game takes the hidden return pointer on the stack (loaded into EBX) and hoists FLT_MAX into XMM4 at entry with this-of-Cast in EDI; ours takes the return slot in EDI and keeps FLT_MAX in memory; tried: if(block) best local, forms of the FLT_MAX compare, CallSnap helper with an escaping CVec4 + ALIGN_PROVIDER, explicit CVec4 *result param (stack OK but movaps copy), stand-in clobber variants)
+extern const float g_k3B172C;           // 0x003B172C FLT_MAX (opaque to LTCG: not folded into the compare)
+
+// FUNCTION: 0x001630d0
+// esc150: matched with FLT_MAX read from the .rdata constant 0x3B172C (defined outside LTCG, so the no-hit
+// compare is not folded and FLT_MAX stays in XMM4) and the stream indexed in each call (imul in place + lea).
 // Snaps a position to the ground: casts a 60 m vertical segment (30 above to 30 below) through the lighting
 // block holding it, taking the nearest hit ShotAllowed accepts; y moves by that distance.
 CVec4 SnapToGround(const CVec4 *pos, int stream)
@@ -857,16 +861,15 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
     seg[1].y = pos->y - 30.0f;
     float range[2];
     range[0] = pos->y;
-    float best = 3.402823466e+38f;
+    float best = g_k3B172C;
     range[1] = best;
-    CWorldStream *ws = &g_worldStreams[stream];
-    int slot = WorldSectionAt(ws, pos);
-    SStreamBlock *block = ws->ReadyB(slot);
+    int slot = WorldSectionAt(&g_worldStreams[stream], pos);
+    SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
     if (block) {
         ((CShotTree *)block->m_A0)->Cast(seg, ShotAllowed, range);
         best = range[1];
     }
-    if (best != 3.402823466e+38f)
+    if (best != g_k3B172C)
         out.y += best;
     return out;
 }
@@ -884,7 +887,8 @@ CVec4 CMoveSegment::RecipExtent() const
     return r;
 }
 
-// FUNCTION: 0x001631e0  (NONMATCHING: return slot/EBX and Cast this=EDI now = game; left: game hoists FLT_MAX into XMM4 at entry and keeps the else-path compare, ours jump-threads it, ws = imul ecx + lea esi vs mov esi,ecx/imul/add; tried: Cast stand-in with a later local (this ESI->EDI, 67->46), WorldSectionAt stand-in clobbering XMM0-3 only, range[1] read directly instead of best; suspect: best/FLT_MAX source shape; best score 46)
+// FUNCTION: 0x001631e0
+// esc150: matched as 0x1630D0 (FLT_MAX via g_k3B172C, g_worldStreams[stream] in each call).
 // The short variant of SnapToGroundShort: the segment runs from 5 m above the position down to it.
 CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
 {
@@ -897,16 +901,15 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
     seg[1].y = pos->y;
     float range[2];
     range[0] = pos->y;
-    float best = 3.402823466e+38f;
+    float best = g_k3B172C;
     range[1] = best;
-    CWorldStream *ws = &g_worldStreams[stream];
-    int slot = WorldSectionAt(ws, pos);
-    SStreamBlock *block = ws->ReadyB(slot);
+    int slot = WorldSectionAt(&g_worldStreams[stream], pos);
+    SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
     if (block) {
         ((CShotTree *)block->m_A0)->Cast(seg, ShotAllowed, range);
         best = range[1];
     }
-    if (best != 3.402823466e+38f)
+    if (best != g_k3B172C)
         out.y += best;
     return out;
 }

@@ -5035,7 +5035,11 @@ Block batch of ten score-4 near-misses (plus 0x97EE0 at 27). One MATCH plus its 
   past the compare (46). Declaring `extern const float g_k3B172C;` and defining it in a harness file built
   without /GL (`harness/camera/cameratuning.fltmax.nogl.cpp`) brought 46 -> 27; a mutable `float` in the
   driver gave the same 27. Rule: when the game compares a register against a .rdata float it also loaded
-  that register from, and our build folds the compare away, the constant is a symbol LTCG cannot see.
+  that register from, and our build folds the compare away, reference the constant as a `g_k<hex>` object
+  LTCG cannot see (rdataconst.h convention; the final link aliases the name to the original address).
+  Caveat: 0x3B172C lies inside the LTCG float pool (0x3B1684-0x3B2354), so the game's source probably had
+  some other unfoldable FLT_MAX (a value the compiler could not prove constant); the opaque object
+  reproduces the code, not necessarily the original spelling.
 - **`&g[i]` written in each call vs one pointer local.** The rest of the same two functions (27 -> 0):
   `WorldSectionAt(&g_worldStreams[stream], pos)` and `g_worldStreams[stream].ReadyB(slot)` give the game's
   `imul ecx, ecx, 0x1cc` in place + `lea esi, [ecx + base]`; a `CWorldStream *ws = &g_worldStreams[stream]`

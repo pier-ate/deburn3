@@ -224,6 +224,9 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - RNG step: always `CRandom::Int()` (`a = (a<<16) + (a>>16); a += b; b += a;`): the one-expression `+ b` is reassociated (b loaded first); the game loads `movsx [a+2]` first (45 sites, ltcg-matching.md "CRandom step").
 - Float abs/floor/atan/min/max are inline-asm helpers (core/maths.h), float->unsigned goes x87 + `_ftol2`, float->int `cvttss2si`.
 - `.rdata` floats with no symbol are pooled literals: write the constant. Header `const float`s are per-TU dynamic initialisers (core/hconst/*.h).
+- (esc150) Exception: the game compares `ucomiss xmmN, [K]` where xmmN was loaded from the same K and our literal build folds the compare (jump-threads a path): reference K as an opaque `g_k<hex>` object, defined in a `.nogl.cpp` harness file (a /GL driver definition is folded too). SnapToGround 0x1630D0, 0x1631E0 MATCH.
+- (esc150) A dead store the game keeps (`mov [esi],0; ...; mov [esi],bp`): write the overwriting store through another access path (`list->pos = 0; ...; view->m_list.pos = pos;`), 0x86D90 40 -> 4. Clamp a global against a cap as `g += n; int cap = Cap; if (g > cap) g = cap;` (0x17E150 MATCH).
+- (esc150) float -> signed char store = `cvttss2si`; float -> unsigned char (or (int) into an unsigned char field) = x87 + `_ftol2` (0x117F90 33 -> 27).
 - Copy a float parameter to a local before taking its address (else it loses XMM0).
 - `memset(v,0,n)` keeps zero stores that `= {0}` loses; 3+ adjacent zero dwords = memset.
 - 64-bit globals stored high half first = two 32-bit stores; CgsID by value = two stack dwords (struct `{lo, hi}`), not `__int64`.
