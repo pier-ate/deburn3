@@ -19,7 +19,7 @@
 #include <xtl.h>
 #include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader
 
-// FUNCTION: 0x001c57c0 (NONMATCHING registers/frame/offsets match; the original's x/x divides use xmm0/xmm3 with the result copied via a temp before the +0x30/+0x34 stores, and loads pivot (EDI) before size (ECX) in the pos multiply; mine divides into xmm2 and stores +0x30/+0x34 first; tried: scalar w/w, CVec2 local x/y, CVec2(w/w,h/h) temp, CVec2 dim/dim, interleaved stores, size*pivot vs pivot*size, named scaled vs inline expression (all score 21, the multiply load order never moves); suspect: an inline helper (Place-like, by-reference operands) or the CVec2 operator shapes; best score 21)
+// FUNCTION: 0x001c57c0 (NONMATCHING esc205: 21 -> 4, only the pos multiply's load order (game pivot first); the divide is two CVec2 temporaries `CVec2(w,h) / CVec2(w,h)` (the second cvtsi2ss pair is CSE'd into the divisor copy, `movaps xmm2,xmm0; divss xmm0,xmm2`). The declaration (out, anchor, colour, pivot, size) MATCHes in this harness (tested through a renamed copy; commutative mulss operands follow declaration order, as at 0x1C7710): merge item, it needs include/frontend/fecommon.h, the callers in C_vt_003ABEFC/C_vt_003AC06C/C_vt_003AB4F0 and their harness stand-ins changed together; best score 4)
 // Sets up the camera's backdrop sprite: pos = anchor - pivot * size, white-balanced inverse size from
 // the active viewport, draw callback 0x1C59A0.
 void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor, const CVec4 *colour,
@@ -28,8 +28,7 @@ void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor,
     CONV_STACK(anchor);
     CONV_STACK(colour);
     const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
-    CVec2 dim((float)vp->width, (float)vp->height);
-    out->invSize = dim / dim;
+    out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
     *(const CFeCamera **)&out->m_30 = this;        // +0x30 owner (the union's first bytes)
     *((unsigned char *)out + 0x34) = 0;
     out->pos = *anchor - *size * *pivot;
@@ -38,7 +37,7 @@ void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor,
     out->draw = DrawFeCameraSprite;
 }
 
-// FUNCTION: 0x001c58a0 (NONMATCHING the original divides w/w as divss xmm0,xmm2 (copy as divisor) and stores +0x30/+0x34 between the +0x20 and +0x24 stores; scale=EDI/pivot=EBX in the game, ours scale=EBX/pivot=EDI; tried: stack pins, ratio local vs inline, size*pivot vs pivot*size (same score), scalar invSize.x/.y stores around the owner stores (28, worse); suspect: param order: the game callers set up edi(scale), ecx(size), ebx(pivot), so the declaration may be (..., pivot, size, scale) by R9 (needs header + C_vt_003AB4D0 caller change); harness labels of Setup/SetupScaled diffs appear swapped in tryfn output; best score 26)
+// FUNCTION: 0x001c58a0 (NONMATCHING esc205: divide as `CVec2(w,h) / CVec2(w,h)` (Setup's form) 26 -> 21; the declaration (out, anchor, colour, pivot, size, scale) by R9 gives scale=EDI/pivot=EBX and the game's multiply order: 16 in this harness (merge item with Setup's: include/frontend/fecommon.h, C_vt_003AB4D0 callers and harness/frontend/widgets/C_vt_003AB4D0.daed0.cpp). Left at 16: the owner/flag stores (+0x30/+0x34) come after the invSize.y store in ours, between .x and .y in the game (Setup gets them right); tried: ratio as `*scale / *size`, pos expression inline, flag store after the ratio (all 16); best score 21)
 // Camera text backdrop: like Setup, but the sprite also keeps scale / size at +0x28 and a flag byte 1.
 // this=ESI, size=ECX, scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC); `and esp,-16` frame.
 void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *size,
@@ -48,9 +47,7 @@ void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 
     CONV_STACK(anchor);
     CONV_STACK(colour);
     const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
-    float w = (float)vp->width;
-    float h = (float)vp->height;
-    out->invSize = CVec2(w / w, h / h);
+    out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
     *(const CFeCamera **)&out->m_30 = this;        // +0x30 owner (the union's first bytes)
     *((unsigned char *)out + 0x34) = 1;
     CVec2 ratio(scale->x / size->x, scale->y / size->y);
@@ -431,7 +428,8 @@ void CSpriteView::Reset()
     ((CPool *)((char *)this + 0x18))->RebuildFreeList();
 }
 
-// FUNCTION: 0x001c67d0 (NONMATCHING only `mov ecx,ebp` vs `mov eax,ebp` before the Step2DPool call: our Step2DPool 0x1C63A0 takes acc in ECX, the original EAX; fix that callee's body (see its note); tried: != 0 test, while(count--), leaf and multi-call HudEndBatch stand-in; esc156: two driver sites Render(0, numPools) as the game's three: unchanged; best score 2)
+// FUNCTION: 0x001c67d0
+// esc205: matched once Step2DPool 0x1C63A0's own body put acc in EAX (the last diff was that callee's convention).
 // Draws `count` pool records of the view, starting at `firstPool`.
 void CSpriteView::Render(int firstPool, int count)
 {
@@ -495,32 +493,32 @@ void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx)
     DrawFeColouredQuad(q, &origin, 4, cols);
 }
 
-// FUNCTION: 0x001c61a0 (NONMATCHING same scheduling cause as 0x1C6020: the original loads the first byte colour into XMM1 after its fourth conversion and kByteScale into XMM3 first; corners, colour order (L,R,L,R) and call match; tried: inline conversions, FeBytesToVec4 helper; sv34_03: the 0x1C6020 fix `cols[0] = l*c*s; cols[1] = r*c*s; cols[2] = cols[0]; cols[3] = cols[1];` gives 10 diff lines vs the lc/rc locals here, untested as src - try it first)
+// FUNCTION: 0x001c61a0
 // The same two-tone rectangle with the colours interleaved (left, right, left, right per corner order).
+// esc205: cols[2]/[3] are copies of cols[0]/[1] (sv34_03's form) and the corners are 0x1C6020's
+// (q[1] = (q0.x, q3.y), q[2] = (q3.x, q0.y)); the old corner order cost 19 of the 98.
 void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
 {
     const unsigned char *bytes = (const unsigned char *)ctx;
     CVec4 left = FeBytesToVec4(bytes);
     CVec4 right = FeBytesToVec4(bytes + 4);
     CVec4 cols[4];
-    CVec4 lc = left * spr->colour * kByteScale;
-    CVec4 rc = right * spr->colour * kByteScale;
-    cols[0] = lc;
-    cols[1] = rc;
-    cols[2] = lc;
-    cols[3] = rc;
+    cols[0] = left * spr->colour * kByteScale;
+    cols[1] = right * spr->colour * kByteScale;
+    cols[2] = cols[0];
+    cols[3] = cols[1];
     CVec2 q[4];
     q[0] = spr->pos;
     q[3] = spr->size + spr->pos;
-    q[1].x = q[3].x;
-    q[1].y = q[0].y;
-    q[2].x = q[0].x;
-    q[2].y = q[3].y;
+    q[1].x = q[0].x;
+    q[1].y = q[3].y;
+    q[2].x = q[3].x;
+    q[2].y = q[0].y;
     CVec2 origin(0.0f, 0.0f);
     DrawFeColouredQuad(q, &origin, 4, cols);
 }
 
-// FUNCTION: 0x001c6500 (NONMATCHING frame, slots and flow match; only load order of operands differs: game pos.y loads parent first, pos.x add loads scaled first, size.x loads node first, colour movaps parent then node; ours the reverse at each; tried: tint named/inline, colour operand order (node-first is worse: extra movaps hoist), size operand order, CFeSpriteDef vs 0x20-byte SFeRect local; suspect: per-component explicit float statements instead of CVec2 operators; best score 22)
+// FUNCTION: 0x001c6500 (NONMATCHING frame, slots and flow match; only load order of operands differs: game pos.y loads parent first, pos.x add loads scaled first, size.x loads node first, colour movaps parent then node; ours the reverse at each; tried: tint named/inline, colour operand order (node-first is worse: extra movaps hoist), size operand order, CFeSpriteDef vs 0x20-byte SFeRect local; suspect: per-component explicit float statements instead of CVec2 operators; esc205: the node as a CFeSpriteDef at block+8 (pos/size/colour/invSize = draw data/m_38 parent/draw) instead of byte offsets: 22 -> 20 (the size.y/pos.y loads now agree); swapping the tint, size or pos operands, or `pos * size + savedPos` in one expression: 20-27, the commutative load order does not follow the source; best score 20)
 // Draws every sprite node of a pool record: the node's rectangle and colour are resolved against its
 // parent's saved rectangle (pos * size + origin, colour * colour clamped to white) into a local
 // sprite and handed to the node's draw callback together with the node's own draw data (+0x28).
@@ -534,18 +532,19 @@ void Draw2DPool(CFeHeapLayer *rec)
     white.z = 1.0f;
     white.w = 1.0f;
     for (char *node = (char *)rec->blocks.used; node; node = *(char **)node) {
-        const CFeNode *parent = *(CFeNode **)(node + 0x40);
+        CFeSpriteDef *s = (CFeSpriteDef *)(node + 8);       // behind the 8-byte block link
+        const CFeNode *parent = *(CFeNode **)s->m_38;
         SFeRect spr;
-        CVec2 scaled = *(const CVec2 *)(node + 0x08) * parent->savedSize;
+        CVec2 scaled = s->pos * parent->savedSize;
         spr.pos = scaled + parent->savedPos;
-        spr.size = *(const CVec2 *)(node + 0x10) * parent->savedSize;
-        CVec4 tint = parent->savedColour * *(const CVec4 *)(node + 0x18);
+        spr.size = s->size * parent->savedSize;
+        CVec4 tint = parent->savedColour * s->colour;
         spr.colour = Vec4Min(tint, white);
-        (*(PFN_FeRectDraw *)(node + 0x44))(&spr, node + 0x28);
+        ((PFN_FeRectDraw)s->draw)(&spr, &s->invSize);
     }
 }
 
-// FUNCTION: 0x001c6660 NONMATCHING
+// FUNCTION: 0x001c6660 (NONMATCHING esc205: scored for the first time (the bare `NONMATCHING` hint was read as the symbol name): 94. The game spills totalSize - poolBytes (`sub ecx,eax`) into the dead `view` argument slot ([esp+0x20] at 0x1C66A7) and never reads it, so that value is live across the CPool::Init call in the original source (a use LTCG later dropped?); ours deletes it; tried: `mem`/`totalSize` reassigned as running cursors, a char *p cursor, nodeBytes computed first (94-97); see the notes below)
 // The game passes InitPoolView2D the pointer poolEnd + nodeBytes: it stores poolEnd (EBX) into the `mem` arg slot
 // and reloads EAX from there (0x1C6692/0x1C66B0); totalSize - poolBytes only goes to the dead `view` slot
 // (0x1C66A7). p479 passed `rest + nodeBytes` (an integer) instead and the MVP build faulted writing the root node
@@ -917,7 +916,9 @@ extern int            g_2dMode;                 // 0x004A1B5C
 extern int            g_2dModeB;                // 0x004A1B60
 extern D3DVIEWPORT8   g_2dViewport;             // 0x004A1B7C, the device's viewport when the batch began
 
-// FUNCTION: 0x001c72f0 (NONMATCHING only the device pointer for the viewport copy is loaded into ECX instead of EAX after Release; tried: target fetch first, BatchCount store last, vp local copy, Release stand-in copying the real 0x34C8A0 body (no change), GetViewport stand-in not forceinline (100); fixed: BatchCount store first + g_2dBatchCount no longer escaped in the driver; suspect: the harness's forceinline D3DDevice_GetViewport stand-in vs the real d3d8ltcg body, or the Release stand-in's return value; best score 11)
+// FUNCTION: 0x001c72f0
+// esc205: the last diff (device pointer in ECX, game EAX) was the harness's GetViewport stand-in reading the device
+// global inline; the stand-in now copies the d3d8 body's `pDevice` local (harness/cg1/render2d/render2d_006.d3d.cpp).
 // Starts a 2D batch: resets the state mirrors, reads the viewport and derives the vertex shader's
 // pixel-to-clip scale (2/w, -2/h) and offset (x, y); Present2D then uploads them.
 void HudBeginBatch()
@@ -1078,7 +1079,7 @@ static __forceinline unsigned MinU(unsigned a, unsigned b)
 #endif
 }
 
-// FUNCTION: 0x001c81c0 (NONMATCHING only register allocation/schedule: the original keeps the batch count in ESI, the loop end in EDX and a temp in EBX, mine rotates them (EDX/EBX/ESI) and advances v before uvs; tried: ternary min, __forceinline MinU C, asm MinU (matches the cmova/spill shape), for vs do-while, increment orders (uvs,v,pts = 44, worse); suspect: variable structure of used/v/end (index vs pointer walk, function-scope v/end); best score 21)
+// FUNCTION: 0x001c81c0 (NONMATCHING esc205: the inner loop as `for (v = .., *end = v + n; v < end; v++, pts++, uvs++)` gives every register the game's (used ESI, end EDX, temp EBX): 21 -> 12, but adds the entry test `cmp eax,edx; jae` (the game enters a do-while by jmp) and still advances v before uvs; the same body as a do-while (block-scope, function-scope or comma-declared v/end, for(;;)+break) keeps the rotated EDX/EBX/ESI homes (21); index loop 45, `*uvs++` 44, uvs-first increments 38-44; before: ternary/C/asm MinU, for vs do-while; best score 12)
 // Queues `tris` triangles (3 * tris vertices): position = origin + pts[i], uv = uvs[i], one packed colour;
 // the batch is flushed when its 255-vertex buffer fills. eax=tris, ecx=colour, the rest on the stack.
 void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs)
@@ -1103,16 +1104,11 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
             n = MinU(remaining, 255);
             used = 0;
         }
-        C2DVertex *v = &g_2dVerts[used];
-        C2DVertex *end = v + n;
-        do {
+        for (C2DVertex *v = &g_2dVerts[used], *end = v + n; v < end; v++, pts++, uvs++) {
             v->pos = *origin + *pts;
             v->uv = *uvs;
             v->colour = argb;
-            v++;
-            pts++;
-            uvs++;
-        } while (v < end);
+        }
         used += n;
         g_2dBatchCount = used;
         remaining -= n;
@@ -1167,18 +1163,33 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 
 // Layer clip node: pos at +0x20, size at +0x28.
 struct SClipNode { char pad[0x20]; CVec2 pos; CVec2 size; };
-// FUNCTION: 0x001c63a0 Step2DPool (NONMATCHING acc arrives in ECX (original EAX) because our clip takes EAX; the original loads clip into ECX and copies it (mov eax,ecx) for the end sum, and for hi reloads rec->m_0C and walks `add eax,0x20` = a pointer/reference to clip->pos; tried: decl order (rec,acc), acc-first compare, size+pos (pos+size kept: 74 -> 70), min/max inline expressions, static inline MinV2/MaxV2(const CVec2&,const CVec2&) helpers (73, worse); suspect: an inline CVec2 min/max helper taking const CVec2& (pos, end); best score 70)
+// Component-wise min/max of two points (esc205: both components into float locals first, x before y, then one
+// CVec2 temporary that the caller assigns: the game's `x; y; temp; copy` store sequence at 0x1C63F4-0x1C643D).
+static inline CVec2 ClipMin(const CVec2 &a, const CVec2 &b)
+{
+    float x = MinF(a.x, b.x);
+    float y = MinF(a.y, b.y);
+    return CVec2(x, y);
+}
+static inline CVec2 ClipMax(const CVec2 &a, const CVec2 &b)
+{
+    float x = MaxF(a.x, b.x);
+    float y = MaxF(a.y, b.y);
+    return CVec2(x, y);
+}
+// FUNCTION: 0x001c63a0
 // Applies the layer's clip rectangle (rec->m_0C) as the scissor when it differs from the previous
-// layer's (acc); returns the layer's clip.
+// layer's (acc); returns the layer's clip. esc205: the source re-reads rec->m_0C at every use (the game's
+// `mov eax,ecx` copy for the end sum and the `add eax,0x20` hi reload are those re-reads; a clip local gave
+// acc=ECX), compares `rec->m_0C != acc` (cmp ecx,eax) and builds lo/hi with the ClipMin/ClipMax helpers.
 int Step2DPool(int acc, CFeHeapLayer *rec)
 {
-    SClipNode *clip = (SClipNode *)rec->m_0C;
-    if ((SClipNode *)acc != clip) {
-        if (clip) {
-            CVec2 end = clip->pos + clip->size;
-            CVec2 lo(MinF(clip->pos.x, end.x), MinF(clip->pos.y, end.y));
-            clip = (SClipNode *)rec->m_0C;
-            CVec2 hi(MaxF(clip->pos.x, end.x), MaxF(clip->pos.y, end.y));
+    if (rec->m_0C != acc) {
+        if (rec->m_0C) {
+            CVec2 end = ((SClipNode *)rec->m_0C)->pos + ((SClipNode *)rec->m_0C)->size;
+            CVec2 lo, hi;
+            lo = ClipMin(((SClipNode *)rec->m_0C)->pos, end);
+            hi = ClipMax(((SClipNode *)rec->m_0C)->pos, end);
             Set2DScissor(&lo, &hi);
         } else if (g_2dModeB) {
             if (g_2dBatchCount > 0)

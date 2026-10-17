@@ -7291,3 +7291,54 @@ Not moved: 0x165750/0x165840 (8, the m_28 load the game schedules first after th
 the annotation), 0x164830 (for loops unroll 4x: 572; the reload of the kind for the ==4 test not reproduced),
 0x1643B0 (30, IV anchor e[0] vs e[1]), 0x163E70 (15).
 
+## esc205: render2d_006 (2D library): CSE copies are re-read expressions, two-temporary divides, a d3d stand-in local
+
+Whole-TU session on src/cg1/render2d/render2d_006.cpp: 17 -> 21 of 35 (+0x1C63A0 Step2DPool, +0x1C67D0
+CSpriteView::Render, +0x1C61A0 DrawFeTwoToneRectB, +0x1C72F0 HudBeginBatch); no match lost (progress.py per function).
+
+1. **A register-to-register copy of a pointer (`mov eax,ecx`) that the source has no variable for is a re-read
+   expression the compiler CSE'd.** Step2DPool 0x1C63A0 loads `rec->m_0C` into ECX, compares it with acc (EAX), then
+   copies it to EAX for the end sum (0x1C63B9) and later reloads `[esi+0xC]` + `add eax,0x20` for the hi corner.
+   With one `clip` local our clip took EAX and pushed the acc parameter to ECX, which also cost the caller Render
+   0x1C67D0 (its only diff). Writing `rec->m_0C` at every use (`if (rec->m_0C != acc) { if (rec->m_0C) { end =
+   ((SClipNode *)rec->m_0C)->pos + ...`) gives the copy, acc=EAX and both MATCHes (70 -> 1 -> MATCH; the last point
+   was `rec->m_0C != acc` for `cmp ecx,eax`). A `clip` local copied from it, an `acc = clip` reuse, a `cur` int
+   local or an end helper taking the pointer all stayed at 14. Same family as R3b (named copy locals) and esc200
+   item 1 (member reloads), seen from the other side: the copy instruction itself is the evidence.
+2. **A component-wise CVec2 helper whose game code stores both results to float slots before building the
+   CVec2 is `float x = ..; float y = ..; return CVec2(x, y);`, assigned to a pre-declared local.** Step2DPool's
+   ClipMin/ClipMax over MinF/MaxF (asm): `return CVec2(MinF(..), MinF(..))` evaluates y first (constructor arguments
+   go right to left, 73), member stores `r.x = ..; r.y = ..` interleave (49), the scalar-locals form with
+   `CVec2 lo = ClipMin(..)` initialisation keeps no temporary (62), and `CVec2 lo, hi; lo = ClipMin(..);` gives the
+   game's `x; y; temp; copy` (14).
+3. **`x / x` with the divisor in a copied register (`movaps xmm2,xmm0; divss xmm0,xmm2`) is two separately built
+   temporaries**: `out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width,
+   (float)vp->height);` (the second pair of cvtsi2ss is CSE'd into the copy). One `dim / dim` local, scalar `w / w`,
+   `CVec2(w / w, h / h)`, a copied `ref` local: all the copy the other way round or none. CFeCamera::Setup 0x1C57C0
+   21 -> 4, SetupScaled 0x1C58A0 26 -> 21.
+4. **Commutative operand load order follows the parameter declaration order (esc156's 0x1C7710 finding,
+   confirmed).** Setup 0x1C57C0 loads pivot before size in `*size * *pivot` whatever the source order; with the
+   declaration `(out, anchor, colour, pivot, size)` (tested through a renamed copy, this harness) it MATCHes and
+   pivot keeps EDI. The game's call sites set ECX (size) before EDI (pivot), R9 order for (pivot, size).
+   SetupScaled 0x1C58A0 with `(out, anchor, colour, pivot, size, scale)`: 21 -> 16 and scale=EDI/pivot=EBX as in
+   the game. Not applied: both need include/frontend/fecommon.h, the callers in C_vt_003ABEFC, C_vt_003AC06C,
+   C_vt_003AB4F0 and C_vt_003AB4D0, and the stand-ins in harness/frontend/screens/C_vt_003ABEFC.drv.cpp,
+   harness/frontend/widgets/C_vt_003AB4F0.drv.cpp and C_vt_003AB4D0.daed0.cpp changed together (merge item).
+   Locals do not follow the rule: Draw2DPool 0x1C6500's node/parent operand order did not move under any source
+   order (20-27).
+5. **A forceinline d3d8 stand-in reads the device global into a local first**, as the library's API bodies do
+   (`D3DDeviceState *dev = DEV; *pViewport = dev->viewport`): HudBeginBatch 0x1C72F0 11 -> MATCH (the device
+   pointer went to ECX with the global read inline; a field-wise copy gave 50, memcpy 11).
+   harness/cg1/render2d/render2d_006.d3d.cpp.
+6. **A semantic bug in a corner order.** DrawFeTwoToneRectB 0x1C61A0 had q[1]/q[2] swapped against DrawFeTwoToneRect
+   0x1C6020; with sv34_03's colour copies (`cols[2] = cols[0]; cols[3] = cols[1];`) and 0x1C6020's corners it
+   MATCHes (98 -> 19 -> MATCH).
+7. **An annotation `// FUNCTION: 0x<va> NONMATCHING` without parentheses** makes the tools read NONMATCHING as the
+   map-symbol hint: 0x1C6660 InitSpriteView was "symbol not found" for its whole life (now scored: 94).
+
+Draw2DTriangles 0x1C81C0: the inner loop written as `for (C2DVertex *v = .., *end = v + n; v < end; v++, pts++,
+uvs++)` gives every register the game's (21 -> 12) but adds the entry test; every do-while form keeps the rotated
+homes. Not moved: 0x1C7710/0x1C7C90 (6, the join copy's last load scheduled one slot early), 0x1C8510 (108, y0/y1
+and a literal 0 in memory: `cmovl ebx,[esp+0x18]`), 0x1C6660 (94, totalSize - poolBytes spilled into the dead
+`view` argument slot and never read).
+

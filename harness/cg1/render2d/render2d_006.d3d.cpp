@@ -29,6 +29,9 @@ __declspec(noinline) ULONG WINAPI D3DResource_Release(D3DResource *res) { g_d3dH
 
 __forceinline void WINAPI D3DDevice_GetViewport(D3DVIEWPORT8 *pViewport)
 {
-    *pViewport = *(const D3DVIEWPORT8 *)((const char *)DEV + 0xEE0);
+    // esc205: the library's `CDevice *pDevice = g_pDevice;` local (d3d8 API bodies read the device into a
+    // local first). With the global read inline the device pointer went to ECX (0x1C72F0 score 11 -> MATCH).
+    D3DDeviceState *dev = DEV;
+    *pViewport = *(const D3DVIEWPORT8 *)((const char *)dev + 0xEE0);
 }
 void *volatile g_pinHudD3D[] = { (void *)&D3DSurface_GetDesc, (void *)&D3DResource_Release, (void *)&D3DDevice_GetViewport };
