@@ -568,7 +568,9 @@ class AlignFix:
         for t in sorted({t for _, t, c in (rt['calls'] if rt else []) if t and t >= DLL_MIN}):
             cs_ = dll.rev.get(t, '')
             st = self.al.simulate(t)
-            w = bool(st and st['kind'] in W_KINDS)
+            # a realign16 callee realigns itself and does not make its caller NEED (esc163: 0x1AA100's
+            # EntityMgr_ComputeBounds); realign16 still counts on the caller side
+            w = bool(st and st['kind'] in W_KINDS and st['kind'] != 'realign16')
             if not w:
                 w = any(W_TEXT.search(defs.get(n, '')) for n in sym_names(cs_)) if cs_ else False
             if w:
