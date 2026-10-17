@@ -350,7 +350,7 @@ struct CFeCaptionCtx
     CVec2                  scale;
 };
 
-// FUNCTION: 0x001c23e0 (NONMATCHING call order, colours (style/black/sprite) and frame match in shape; the origin CVec2 temporaries are built differently: original forms each origin in a temporary and copies it through integer moves into the argument slot, ours stores it directly; tried: ctor vs operator+/- origins, scalar negations)
+// FUNCTION: 0x001c23e0 (NONMATCHING esc178: 360 -> 288; the draws go through cg1/twodtext.h's DrawStripRef with the offsets as reference temporaries (operator+/- or Vec2 results, built then copied as in the game: 331), `col.w = col.w * a2` (302), one CVec2 holding the scaled size and then the outline (`outline = spr->size * ctx->scale; shadow = style->shadow * outline; outline = style->outline * outline`, the game's outline shares the size slot [esp+0x20]: 293), and the y sums named (y1/y2) because the game reuses them in draws 3/4 from spill slots while it re-reads the x terms (288); left: per offset the game computes x, stores r.x, then computes y, where ours computes both first (the same pattern as the 0x1c5330 nx/ny), the x sum's operands come out commuted, and the prologue products/colour copy are scheduled differently; tried: refs with style->colour.w (331), a zero local (336), the B-variant `shadow` reuse (302), outline reuse with black first (307), shadow = copy of size (320), y1/y2 both before draw 1 (307); a read-only Draw2DTexturedStrip stand-in changed no score; best score 288)
 // Caption text with an outline: the rectangles drawn eight times around the text in the style colour,
 // then four times black at the centre ring, then once in the sprite colour.
 void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
@@ -359,38 +359,33 @@ void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
     const CFeCaptionStyle *style = ctx->style;
     int n = FeTextRectsA(spr, (CFeTextCtx *)ctx);
     if (n > 0) {
-        CVec2 size = spr->size * ctx->scale;
-        CVec2 outline = style->outline * size;
+        CVec2 outline = spr->size * ctx->scale;
+        CVec2 shadow = style->shadow * outline;
+        outline = style->outline * outline;
         CVec4 black;
         black.x = 0.0f;
         black.y = 0.0f;
         black.z = 0.0f;
-        CVec2 shadow = style->shadow * size;
         CVec4 col = style->colour;
         float a2 = spr->colour.w * spr->colour.w;
         black.w = a2;
-        col.w = style->colour.w * a2;
+        col.w = col.w * a2;
         Set2DTexture(ctx->font->texture);
-        CVec2 o = outline + shadow;
-        Draw2DTexturedStrip(&col, &o, g_2dCorners, n, g_2dUVs);
-        CVec2 o2 = shadow - outline;
-        Draw2DTexturedStrip(&col, &o2, g_2dCorners, n, g_2dUVs);
+        float y1 = outline.y + shadow.y;
+        DrawStripRef(&col, Vec2(outline.x + shadow.x, y1), n);
+        float y2 = shadow.y - outline.y;
+        DrawStripRef(&col, Vec2(shadow.x - outline.x, y2), n);
         outline.x = 0.0f - outline.x;
-        CVec2 o3 = outline + shadow;
-        Draw2DTexturedStrip(&col, &o3, g_2dCorners, n, g_2dUVs);
-        CVec2 o4 = shadow - outline;
-        Draw2DTexturedStrip(&col, &o4, g_2dCorners, n, g_2dUVs);
-        Draw2DTexturedStrip(&black, &outline, g_2dCorners, n, g_2dUVs);
+        DrawStripRef(&col, Vec2(outline.x + shadow.x, y1), n);
+        DrawStripRef(&col, Vec2(shadow.x - outline.x, y2), n);
+        DrawStripRef(&black, outline, n);
         float nx = 0.0f - outline.x;
         float ny = 0.0f - outline.y;
-        CVec2 o5(nx, ny);
-        Draw2DTexturedStrip(&black, &o5, g_2dCorners, n, g_2dUVs);
+        DrawStripRef(&black, Vec2(nx, ny), n);
         outline.x = nx;
-        Draw2DTexturedStrip(&black, &outline, g_2dCorners, n, g_2dUVs);
-        CVec2 o6(0.0f - outline.x, ny);
-        Draw2DTexturedStrip(&black, &o6, g_2dCorners, n, g_2dUVs);
-        CVec2 zero(0.0f, 0.0f);
-        Draw2DTexturedStrip(&spr->colour, &zero, g_2dCorners, n, g_2dUVs);
+        DrawStripRef(&black, outline, n);
+        DrawStripRef(&black, Vec2(0.0f - outline.x, ny), n);
+        DrawStripRef(&spr->colour, CVec2(0.0f, 0.0f), n);
     }
 }
 
@@ -418,20 +413,25 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c5230 (NONMATCHING esc176: the draws go through cg1/twodtext.h's by-reference helpers (offset product and zero as reference temporaries sharing [esp+0x18], 33 -> 30); left only the Set2DTexture compare: ours `mov eax,[g_2dTexture]` hoisted, `cmp edi,eax` after the copy, game `mov edi,[font+4]; cmp edi,[g_2dTexture]` between the copy stores; esc176 also tried: tex param first/last, early-return Set2DTexture, tex local (46), a read-only Draw2DRects stand-in (no change); earlier notes: ours loads g_2dTexture into EAX and does `cmp edi,eax` after the origin copy, game does `mov edi,[font+4]` and `cmp edi,[g_2dTexture]` between the copy stores; tried: copy-init, assign from temp, origin declared first, CVec2[2] array, operator* temp, named temp, font local first, scalar ctor, separate zero local (kept), esc99: Draw2DRects declaration order (colour, origin, corners, ...) fixed the lea ecx/mov eax set-up order (39 -> 33), `g_2dTexture != tex` (worse); esc128: also the 2nd draw's zero sits in the product temp's slot (ours [esp+0x10]) where the game reuses origin's ([esp+0x18]); tried: tex local before shadow/origin (46) or after origin (33), the global through a pointer (33), origin reassigned to zero (61) or zeroed field-wise (35), origin in its own scope (33), zero/origin declared at the top (33; zero assigned from a temp 67); suspect: a scheduler tie between the origin copy and the inlined Set2DTexture compare; best score 33)
+// FUNCTION: 0x001c5230
+// esc176: the draws go through cg1/twodtext.h's by-reference helpers (offset product and zero as reference
+// temporaries sharing [esp+0x18]). esc178: the font pointer read into a local at the top of the block (before
+// the shadow colour) is what folds `cmp edi,[g_2dTexture]` and loads the texture between the offset copy's
+// stores; with `ctx->font->texture` in the call the global was loaded into EAX first (30).
 // Text sprite with a drop shadow: the rectangles first in black (own alpha) at the scaled offset,
 // then in the sprite colour.
 void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
     int n = FeTextRectsB(spr, ctx);
     if (n > 0) {
+        const CFont *font = ctx->font;
         const float *scale = (const float *)ctx;
         CVec4 shadow;
         shadow.x = 0.0f;
         shadow.y = 0.0f;
         shadow.z = 0.0f;
         shadow.w = spr->colour.w;
-        DrawTexRects(&shadow, spr->size * *(const CVec2 *)(scale + 4), n, ctx->font->texture);
+        DrawTexRects(&shadow, spr->size * *(const CVec2 *)(scale + 4), n, font->texture);
         DrawRectsRef(&spr->colour, CVec2(0.0f, 0.0f), n);
     }
 }
@@ -480,18 +480,20 @@ void DrawFeCaptionTextB(CFeSpriteDef *spr, void *vctx)
     }
 }
 
-// FUNCTION: 0x001c2110 (NONMATCHING esc176: by-reference helpers (cg1/twodtext.h) put the zero in the first draw's reference temporary as the game does, 33 -> 30; left only the Set2DTexture compare schedule (see 0x1c5230); earlier notes: slots now = game with a separate `zero` CVec2 for the 2nd draw; left: g_2dTexture loaded into EAX and `cmp edi,eax` after the origin stores, game does `mov edi,[font+4]; cmp edi,[g_2dTexture]` between them; the `lea ecx` scheduled early was the Draw2DTexturedStrip declaration order (esc99: (colour, origin, pts, ...), 39 -> 33); tried: zero local (kept), origin assign, font local, origin first, scalar origin, &g_2dTexture in driver escape (no change), esc99: `g_2dTexture != tex` in Set2DTexture (worse, +1 in 6 matched callers); suspect: same as 0x1c5230, a scheduler tie between the origin copy and the inlined Set2DTexture compare; best score 33)
+// FUNCTION: 0x001c2110
+// Same form as 0x1c5230 (esc176 by-reference helpers; esc178 font local at the top of the block).
 void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
     int n = FeTextRectsA(spr, ctx);
     if (n > 0) {
+        const CFont *font = ctx->font;
         const float *scale = (const float *)ctx;
         CVec4 shadow;
         shadow.x = 0.0f;
         shadow.y = 0.0f;
         shadow.z = 0.0f;
         shadow.w = spr->colour.w;
-        DrawTexStrip(&shadow, spr->size * *(const CVec2 *)(scale + 4), n, ctx->font->texture);
+        DrawTexStrip(&shadow, spr->size * *(const CVec2 *)(scale + 4), n, font->texture);
         DrawStripRef(&spr->colour, CVec2(0.0f, 0.0f), n);
     }
 }
@@ -1225,7 +1227,7 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
 
-// FUNCTION: 0x001c5330 HudDrawFontText (NONMATCHING esc176: 129 -> 54 with named nx/ny, the two ring offsets as Vec2(...) reference temporaries and the zero as CVec2(0,0) through cg1/twodtext.h's helpers (every slot now = game); left: the Set2DTexture compare schedule (as 0x1c5230) and the product's operand loads (game x loads ctx scale first, y loads size first; ours the reverse; operator* operand order, explicit CVec2(..) ctor in either order: no fix); earlier notes: the offset temp sits at [esp+0x18] and the origin copy at [esp+0x10] (original: temp 0x10, origin 0x18, first product ctx.x*size.x then size.y*ctx.y, the origin copy sunk below the ctx->font load); the rest of the frame matches; tried: operator* operand order, named temp, assign vs copy-init, origin declared first/after shadow, explicit component products, forceinline helper; same slot swap as 0x1c5230)
+// FUNCTION: 0x001c5330 HudDrawFontText (NONMATCHING esc178: 54 -> 53 (font local + CVec2 *scale); the font local that made 0x1c5230/0x1c2110 MATCH does not move the compare here, where the offset is the named `origin` rather than a reference temporary (ours still copies r -> origin only after both products, then `mov eax,[g_2dTexture]`); the y product's operand order follows the schedule, not the source (an explicit Vec2(scale.x*size.x, size.y*scale.y) still loads scale.y first); esc178 tried, all 53-55 unless noted: font local before/after shadow, font+origin before shadow (77), tex local before origin (68, EAX + spill) or after (54), origin assigned inside the call arg (54), tex-first helper (54), Set2DTexture + DrawRectsRef (54), Vec2(..) product (55), `CVec2 &origin = product` (165), by-value/by-ref outline helper (C2719 / not inlined), ny before nx (53), Vec2 maker with const float& params or ctor body (54), a read-only Draw2DRects/Strip stand-in (no score change in the whole TU); esc176: 129 -> 54 with named nx/ny, the two ring offsets as Vec2(...) reference temporaries and the zero as CVec2(0,0) through cg1/twodtext.h's helpers (every slot now = game); left: the Set2DTexture compare schedule (as 0x1c5230) and the product's operand loads (game x loads ctx scale first, y loads size first; ours the reverse; operator* operand order, explicit CVec2(..) ctor in either order: no fix); earlier notes: the offset temp sits at [esp+0x18] and the origin copy at [esp+0x10] (original: temp 0x10, origin 0x18, first product ctx.x*size.x then size.y*ctx.y, the origin copy sunk below the ctx->font load); the rest of the frame matches; tried: operator* operand order, named temp, assign vs copy-init, origin declared first/after shadow, explicit component products, forceinline helper; same slot swap as 0x1c5230)
 // Text sprite with a four-way outline: the rectangles in black (own alpha) at (+x,+y), (-x,-y),
 // (-x,+y), (+x,-y) of the scaled offset, then in the sprite colour. Reached through 0x3A7B88.
 void HudDrawFontText(CHudSprite *hudSpr, void *hudCtx)
@@ -1234,14 +1236,15 @@ void HudDrawFontText(CHudSprite *hudSpr, void *hudCtx)
     CFeTextCtx   *ctx = (CFeTextCtx *)hudCtx;
     int n = FeTextRectsB(spr, ctx);
     if (n > 0) {
-        const float *scale = (const float *)ctx;
+        const CFont *font = ctx->font;
+        const CVec2 *scale = (const CVec2 *)((const float *)ctx + 4);
         CVec4 shadow;
         shadow.x = 0.0f;
         shadow.y = 0.0f;
         shadow.z = 0.0f;
         shadow.w = spr->colour.w;
-        CVec2 origin = *(const CVec2 *)(scale + 4) * spr->size;
-        DrawTexRects(&shadow, origin, n, ctx->font->texture);
+        CVec2 origin = *scale * spr->size;
+        DrawTexRects(&shadow, origin, n, font->texture);
         float nx = 0.0f - origin.x;
         float ny = 0.0f - origin.y;
         DrawRectsRef(&shadow, Vec2(nx, ny), n);
@@ -1252,20 +1255,21 @@ void HudDrawFontText(CHudSprite *hudSpr, void *hudCtx)
     }
 }
 
-// FUNCTION: 0x001c2210 (NONMATCHING esc176: 129 -> 56, same form and leftovers as 0x1c5330; tried: named t assigned from CVec2(nx, ny) (101, t shares the product temp's slot), ref temporaries built by the CVec2 ctor (124, no copy), t declared first or origin assigned (67), negations recomputed in the args (84), ny assigned inside the call (56))
+// FUNCTION: 0x001c2210 (NONMATCHING esc178: 56 -> 53 with the font local (as 0x1c2110, which it made MATCH) and a CVec2 *scale; the compare schedule did not move here (see 0x1c5330 for the esc178 forms tried); esc176: 129 -> 56, same form and leftovers as 0x1c5330; tried: named t assigned from CVec2(nx, ny) (101, t shares the product temp's slot), ref temporaries built by the CVec2 ctor (124, no copy), t declared first or origin assigned (67), negations recomputed in the args (84), ny assigned inside the call (56))
 // The 0x1C5330 outline text for the A-variant rectangle builder (caller 0xE3B70 DrawFeRowText).
 void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
     int n = FeTextRectsA(spr, ctx);
     if (n > 0) {
-        const float *scale = (const float *)ctx;
+        const CFont *font = ctx->font;
+        const CVec2 *scale = (const CVec2 *)((const float *)ctx + 4);
         CVec4 shadow;
         shadow.x = 0.0f;
         shadow.y = 0.0f;
         shadow.z = 0.0f;
         shadow.w = spr->colour.w;
-        CVec2 origin = *(const CVec2 *)(scale + 4) * spr->size;
-        DrawTexStrip(&shadow, origin, n, ctx->font->texture);
+        CVec2 origin = *scale * spr->size;
+        DrawTexStrip(&shadow, origin, n, font->texture);
         float nx = 0.0f - origin.x;
         float ny = 0.0f - origin.y;
         DrawStripRef(&shadow, Vec2(nx, ny), n);

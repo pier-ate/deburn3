@@ -6145,6 +6145,46 @@ hud/strikeout 0x55400.
 - flow_003 0x655A0/0x65BF0/0x64BD0 are not part of this helper (their shared block is a `call 0xC9F10` text
   set-up with table loads the game hoists above the branch); not attempted.
 
+## esc178: the Set2DTexture compare schedule is the font pointer read into a local
+
+Report build/reports/esc178.txt (follow-up to esc176, render2d_005 draw callbacks).
+
+- **The compare form (0x1C5230, 0x1C2110: 30 -> MATCH).** Game: `mov edx,[ctx]` early, then after the offset
+  product `mov edi,[edx+4]` between the product copy's stores and `cmp edi,[0x4A1B78]` folded. Ours with
+  `DrawTexRects(&shadow, spr->size * scale, n, ctx->font->texture)`: `mov eax,[g_2dTexture]` scheduled between
+  the copy stores, `mov edi,[edx+4]; cmp edi,eax` last. The source form is the font pointer read into a local at
+  the top of the `n > 0` block, before the shadow colour stores: `const CFont *font = ctx->font;` and
+  `font->texture` as the helper's argument. Both functions then MATCH with no other change (esc176's helpers in
+  include/cg1/twodtext.h unchanged). Other forms tested on 0x1C5230 in the same build: a `C2DTexture *tex` local
+  just before the call (43: folds, but tex takes EAX and is spilled across Flush2D), a helper taking the texture
+  first (30), a helper taking the font (`Set2DTexture(font->texture)` inside, 89), a helper taking the texture
+  by `C2DTexture *const &` (199), the offset as a named CVec2 zeroed for the second draw (35). esc176's
+  "font local first" test was done before the by-reference helpers, when the offset was still a named local,
+  which is why it didn't show.
+- **Not enough for 0x1C5330/0x1C2210 (54/56 -> 53).** Their first offset is the named `origin` (copy-initialised
+  from the product, reused for the ring). The font local does not move the compare there, nor does a texture local
+  before the product (68, EAX + spill) or after it (54), the assignment inside the call argument
+  (`DrawTexRects(&shadow, origin = product, ...)`, 54), a texture-first helper, Set2DTexture + DrawRectsRef
+  (54), `CVec2 &origin = product` (MSVC rvalue-to-non-const-ref extension, 165), or an outline helper taking
+  origin by value (C2719: CVec2 is aligned, so cannot be a by-value param) or by reference (not inlined, ~300).
+  The y product's operand order (game loads size.y then folds `[ctx+0x14]`) follows the schedule, not the source:
+  an explicit `Vec2(scale.x * size.x, size.y * scale.y)` still loads scale.y first. A `const CVec2 *scale`
+  pointer instead of `(const CVec2 *)(scale + 4)` is worth 1 in each.
+- **Read-only stand-in, again (whole TU).** Replacing `g_esc2 = origin` in the Draw2DRects/Draw2DTexturedStrip
+  stand-ins with reads of origin->x/y changed no score of any of the 51 render2d_005 functions (harness.py
+  `--score all` before/after identical). Reverted.
+- **0x1C23E0 DrawFeCaptionText 360 -> 288.** Each step is one build: the draws through `DrawStripRef` with
+  `outline + shadow` / `shadow - outline` / `Vec2(nx, ny)` / `CVec2(0, 0)` rvalues (331); `col.w = col.w * a2`
+  instead of `style->colour.w * a2` (302); one CVec2 first holding the scaled size and then the outline
+  (`CVec2 outline = spr->size * ctx->scale; CVec2 shadow = style->shadow * outline; outline = style->outline *
+  outline;`) because the game copies the outline into the size's slot [esp+0x20] (293); the y sums named
+  (`float y1 = outline.y + shadow.y;` before draw 1, `y2 = shadow.y - outline.y` before draw 2, draws as
+  `Vec2(outline.x + shadow.x, y1)`), because the game's draws 3 and 4 take y from spill slots [esp+0x14]/[0x18]
+  written in draws 1 and 2 while re-reading outline.x/shadow.x from memory (288). VC7.1 will not CSE those y
+  sums itself across the calls, as outline's address is passed to the later black draws. Left: per offset the game computes x, stores r.x, and only then
+  computes y; ours computes both first (the same as 0x1C5330's nx/ny), and the x sums come out commuted. Not
+  moved by a Vec2 maker with `const float &` params or a ctor body, or ny before nx (all on 0x1C5330).
+
 ## esc177: the `mov mov mov mov xor xor cmp jg` cluster is FeSetPrompt, and has no shared cause
 
 **The block** (0x97F71, 0x98A92, 0x9C602, 0x93375, 0xB0CC1) is FeSetPrompt (include/frontend/online/onlinefe.h),
