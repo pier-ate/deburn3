@@ -4829,3 +4829,64 @@ Report build/reports/esc143.txt; scratch build/agent_esc143/. +2 MATCH (0xB3020,
 5. 0x98E80 (OpenOnlineScreen98E80, `void *volatile request` param): a `SLobbyCreateParams *p = params;`
    local for the tail with the PAL flag read into a bool first and `*(char *)&p->m_params[3] = 0;` 125 -> 72
    (the game holds request in ESI there and reloads it from [ebp+0xC] only in the NTSC arm).
+
+## esc144: block-level matching, twentieth batch (score 16-32); the SetHelpOne bool merge item
+
+1. **A rotate written as one expression folds the game's redundant `and 1`.** UpdateFlash 0x16A8C0: game
+   `mov edx,ecx; and edx,1; shr ecx,1; shl edx,0x1F; or ecx,edx`, then `test byte [m],1` and an immediate
+   `mov byte [..],1`; `m = (m >> 1) | ((m & 1) << 31)` (and `% 2`, `(m << 31)`, a signed copy) gives
+   `shl edx,0x1F; or edx,ecx` and the 1 kept in CL (26). Three statements MATCH:
+   `unsigned bit = m & 1; m >>= 1; m |= bit << 31;`.
+2. **The esc107/esc138 pointer-store rule fixes a whole inline reset block.** CGearbox::Init 0x1214A0 calls
+   the header inline ClearState twice; the game stores 54,58,5C,60,40,6C,68,74..80 (the second copy
+   5C,60 first), ours sank 74..80 above 54/58/40 in the second copy and loaded m_38 after the xorps in the
+   first. ClearState with the four zeros through `int *z = &m_74; z[0] = .. z[3] = 0;` (carview.h) fixes
+   both copies: 32 -> MATCH. Writing the floats or m_40 through a pointer instead: 31, 22.
+3. **A stand-in that must give a caller's param EBX: copy the real callee's register footprint, not
+   recipe 5.** OnV21 0x26A70 (16): the game's Func_111750 never writes EBX or ESI (racer=EBX, mgr=ESI
+   direct) and keeps two own values in EDI/EBP across its calls. Stand-in: two int locals read before the
+   first opaque call and used after the second (they take EDI/EBP), racer and mgr used after both calls,
+   mgr three times so it takes ESI (two uses: mgr=EDI, 23). Plus the caller's CVec4 in a forceinline
+   helper (esc44; without it 27): MATCH. harness/gamemodes/gamemodes_007.drv.cpp.
+4. **R9 on a single site** (0x101C90 32 -> 30): RemoveEntry 0x101080 set up `mov eax,e; mov ebx,ring` in the
+   game: declared (ring, e); RemoveEntry keeps its MATCH. **A field read twice in different widths**
+   gives the game's `mov eax,[f]; cmp eax,-1; ...; mov cx,ax` copy: `*(int *)(b+0x5DC) == -1 ||
+   IsStampNewer(e, *(unsigned short *)(b+0x5DC))` (an `int old` local loads straight into ECX): 28 -> 20.
+5. Counters updated through one `int *c` (ScoreTakedownEvent 0x197A20): 28 -> 6; the game's ESI for
+   `[588]+1` and the `mov eax,edx` copy for the max appear only with the pointer.
+6. Negative: the unrotated loader wait loop of 0xD9730 (pointer test, pointer store, SFeLoaderData view,
+   for/break/continue; `#pragma optimize("s", on)` 160) and the MeasureFeText 0xF67B0 tail (5 forms, all 29).
+7. **Merge item, not applied: SetHelpOne's and SetHelp's `b` turn bool together.** SetHelpOne (0xC9F10)
+   with `bool b` alone MATCHes 0x707E0 (`xor cl,cl`) but loses 0xC9F10 itself: it passes b on to SetHelp
+   (declared `int b`) and gains a `movzx ecx,cl` the game does not have (it pushes ECX raw). SetHelp's
+   stand-ins in harness/frontend/online/* (7 files) must change in the same step.
+
+## esc145: per-arm screen exits; where a deleted alignment double sits; source-invariant ties
+
+Report build/reports/esc145.txt; scratch build/agent_esc145/ (gen.py / genh.py / gen3.py build tryfn
+variant files from a shared prefix, tail or core plus small per-variant pieces).
+
+1. **Screen exits with a common prefix are written per arm.** When both arms of `if (m_mode == 1)` set the
+   exit result and then share the flag/timer/phase stores, the game's source is each arm doing its own whole
+   exit (`if (m_mode == 1) { result = 0x25; flag = false; timer = g_fe_557838; phase = 3; StartSound(); } else
+   OnlineScreenBack(3);`); the compiler merges the common stores above the branch itself. Hoisting them by
+   hand with a `mode` local keeps the mode in a callee-saved register (0x97B40: EBP vs the game's EAX, 2).
+   Per-arm forms: 0x97B40 MATCH (back path), 0x97E30 MATCH (accept path, arms = 0x25 exit /
+   OnlineScreenAccept()). A timer local read before the `if` gives 6, the flag store outside the `if` 14.
+2. **A CONV_ALIGN_NEED that serves the caller can live on any of the caller's stack-argument callees.** In
+   C_vt_003ABE04, Slot0 0x97AF0 realigns (`and esp,-8; push ecx`) because one of its stack-`this` callees
+   (PollList / PollDone) needs an aligned stack; the deleted double sat on PollDone and changed PollDone's
+   own code (15 with the right body, 0 without). Moved to PollList, which it does not change: Slot0, PollList
+   and PollDone all MATCH (TU 2/6 -> 4/6). PollPrompt (this in ESI, no stack args) being NEED does not make
+   Slot0 realign. When a CONV_ALIGN_NEED function is a near-miss, try it without the macro and move the
+   macro to a sibling callee of the same aligned caller.
+3. **Source-invariant this batch (do not re-try the forms):** 0x3A3C0 (`mov ecx,0x63` / `lea edx` order: the
+   d3d8.h dispatcher `D3DDevice_SetVertexShaderConstant(3,&v,1)` with a NotInline stand-in, a float[4],
+   a pointer local, `&v.x`, a ternary x: all 6); 0x1544C0 (m_5e0 load vs mulss: swapped operands, a stream
+   reference, a scale local or pointer: all 6); 0xECA20 (root push vs [ebp+8] spill: layer local 6, root
+   first / direct read / flags first worse); 0x151B70 stop tail (`mov edi,eax` copy: slot reference + cast,
+   assignment in the condition, a CVoice* test, a sound local: all 8); 0x14E780 flag/type ECX/EDX (a type
+   local, a pinned flag/pos copy, labels at the end: 9; the driver call shaped like 0x183E1C's `movsx edx;
+   xor cl,cl`: 9); 0x11A8F0's 0x1390/0x1430/0x1440 are floats (0x1440 is the slide blend), but float-typed
+   copies go through XMM (19-29): keep the int copies. 0x16FCD0 zero-store forms (a then chained b/c 20, a/b
+   chained then c 11, a zero local / comma / k after: 9; chained a=b=c plus a re-store of a: 6).

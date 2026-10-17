@@ -109,10 +109,13 @@ void COnlineScreen3ABE04::Slot0()
     }
 }
 
-// FUNCTION: 0x00097b40 ?PollList@COnlineScreen3ABE04@@ (NONMATCHING regalloc only, score 2: esc143: the help-bar block and the ReportPlayer block match with esc141's help-text local (25 -> 2); left: back-path mode in EBP vs EAX (this=EBP is dead there); esc143 tried: no locals / timer-only (18), timer first or const mode (2), bool `one` (19), timer store before the flag (8); earlier tried: || form, goto-update form, else-if chain, mode-first load, help pointer local, no mode/timer locals (41), stores per arm (29: fixes mode=EAX but moves timer store); suspect: scheduling/coalescing of this=EBP, not source shape; best score 25)
+// FUNCTION: 0x00097b40 ?PollList@COnlineScreen3ABE04@@
 void COnlineScreen3ABE04::PollList()
 {
     CONV_STACK_THIS();
+    // esc145: Slot0's `and esp,-8` frame needs one stack-`this` Poll callee to need an aligned stack; on
+    // PollDone the deleted double changed PollDone's own code, here it changes nothing.
+    CONV_ALIGN_NEED();
     CPad *pads[kNumPads];
     g_race.input.GetPads(pads, 0);
     bool up = false;
@@ -145,45 +148,35 @@ void COnlineScreen3ABE04::PollList()
         return;
     }
     if (g_race.input.MenuBack(0)) {
-        int mode = m_mode;
-        float timer = g_fe_557838;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = timer;
-        if (mode == 1) {
+        // esc145: each arm does its own screen-exit stores (the online-home exit, then the plain
+        // OnlineScreenBack); the compiler merges the common flag/timer stores above the branch
+        // and leaves m_mode in EAX. A shared prefix with a mode local kept it in EBP.
+        if (m_mode == 1) {
             g_fe_557A68 = 0x25;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
             PlayFeStartSound();
         } else {
-            g_fe_557A68 = 3;
-            g_feScreenPhase = 4;
-            PlayFeBackSound();
+            OnlineScreenBack(3);
         }
     }
 }
 
-// FUNCTION: 0x00097e30 ?PollDone@COnlineScreen3ABE04@@ (NONMATCHING: control flow now = game (mode==1 arm first); left: ESI pop not early, this=EAX/mode=EAX/1=EDX vs game ECX/EDX/EAX; tried: no locals (registers become game's but m_mode/started load after the global stores, 43), mode-only local (38), locals in 2 orders; suspect: ONL_ESCAPE_SCREEN_GLOBALS in the driver makes the screen-global stores alias this->m_mode, the game hoists the plain loads above them: try the no-locals body without that escape; best score 33)
+// FUNCTION: 0x00097e30 ?PollDone@COnlineScreen3ABE04@@
+// esc145: like PollList's back path, each arm does its own screen exit (the merged common stores come out
+// in the game's order); the alignment need this function used to carry moved to PollList.
 void COnlineScreen3ABE04::PollDone()
 {
-    CONV_ALIGN_NEED();
     if (g_race.input.MenuAccept(0)) {
-        float timer = g_fe_557838;
-        bool started = g_sfx.m_started;
-        int mode = m_mode;
-        g_feScreenPhase = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = timer;
-        if (mode == 1) {
+        if (m_mode == 1) {
             g_fe_557A68 = 0x25;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
         } else {
-            g_fe_557A68 = 1;
-            g_fe_557A6C = g_race.input.m_b38;
-        }
-        if (!started) {                     // PlayFeStartSound
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+            OnlineScreenAccept();
         }
     }
 }
