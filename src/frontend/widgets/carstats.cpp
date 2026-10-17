@@ -415,7 +415,7 @@ extern float g_fe_3EB140[3];            // 0x003EB140: 145, 185, 145 (camera swi
 CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t);       // 0x340E0 (ret slot EAX, caller-pop)
 extern const CVec4 g_fe_406BA0, g_fe_406BB0;   // 0x00406BA0, 0x00406BB0 (shot-in start and end offsets)
 
-// FUNCTION: 0x000c0960 (NONMATCHING frame 0x2fc vs 0x33c (one CMatrix slot short; function-scope r2 gives 0x37c) and the scalar spill slots / Rotation result slots land elsewhere; Rotation, operator*, Lerp (0x340E0), CamLookAt, GetQuat and StartFlash conventions and the instruction sequence match; tried: block-scoped vs function-scope r2 and the Lerp vectors, hand-asm Lerp stand-in, Vec4LerpPlain)
+// FUNCTION: 0x000c0960 (NONMATCHING esc161 191 -> 58: frame now 0x33c as the game (`CMatrix r = cam * r2; cam = r;` reads the product from its slot, not through EAX), the b[2]/b[6]/b[0] term read into a local before MinF (the game loads it before the asm), and the Lerp arguments fixed (case 1 passes the high-address vector first, case 2 starts at -2*b[4]: the old source had case 2 reversed); left: (a) the four Lerp result temporaries get slots in the reverse order of the game's (case 0 highest in the game; tried named/assigned/function-scope pos locals, a Lerp wrapper inline/forceinline, `.v` copies, case order 43210/40123: none move them), (b) case 3's c.z zero stays in XMM2 across Lerp/StartFlash and is reused for m_ec = 0, so its tail is not shared with cases 1/2 (game: fresh xorps; tried six store orders of a/c, c = a copy), (c) case 4's s/lo/hi spill slots and the final mulss operand order (tried operand swap, hi first, scale folded into s, k local: identical code); best score 58)
 // Camera of the showroom's intro (this=ESI, dt = float bits on the stack): m_e8 is the shot
 // (0..3 swing the camera in on the selected car, 4 is the turntable), m_ec its clock.
 void C_vt_003AB4E8::Func_C0960(int dt)
@@ -450,17 +450,19 @@ void C_vt_003AB4E8::Func_C0960(int dt)
         float u = m_ec * 0.5f;
         float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
         float h = b[1] - b[5];
+        float bz = b[2];
         float lim = 2.5f;
         float m = MinF(h * 1.5f, lim);
-        float y = m + b[2];
+        float y = m + bz;
         float k = h * 0.3f;
         cam = CMatrix::Rotation(cam.row[1], (g_fe_3EB140[2] - g_fe_3EB140[1]) * u + g_fe_3EB140[1]);
         CMatrix r2;
         r2 = CMatrix::Rotation(cam.row[0], -5.0f);
-        cam = cam * r2;
-        a.x = b[0]; a.y = k; a.z = y;
-        c.x = b[0] * -2.0f; c.y = k; c.z = y - 0.5f;
-        cam.row[3] = Vec4LerpPlain(a, c, u);
+        CMatrix r = cam * r2;
+        cam = r;
+        c.x = b[0]; c.y = k; c.z = y;
+        a.x = b[0] * -2.0f; a.y = k; a.z = y - 0.5f;
+        cam.row[3] = Vec4LerpPlain(c, a, u);
         if (!m_flashing) {
             if (m_ec + 0.06665f >= 2.0f)
                 StartFlash(0.5f);
@@ -475,16 +477,18 @@ void C_vt_003AB4E8::Func_C0960(int dt)
         float u = m_ec * 0.5f;
         float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
         float h = b[1] - b[5];
+        float bz = b[6];
         float lim = 2.5f;
         float m = MinF(h * 1.5f, lim);
-        float z = b[6] - m;
+        float z = bz - m;
         float hh = h * 0.9f;
         cam = CMatrix::Rotation(cam.row[1], 15.0f);
         CMatrix r2;
         r2 = CMatrix::Rotation(cam.row[0], 10.0f);
-        cam = cam * r2;
-        c.x = b[4] * -2.0f; c.y = hh; c.z = z;
-        a.x = b[4]; a.y = hh; a.z = z;
+        CMatrix r = cam * r2;
+        cam = r;
+        a.x = b[4] * -2.0f; a.y = hh; a.z = z;
+        c.x = b[4]; c.y = hh; c.z = z;
         cam.row[3] = Vec4LerpPlain(a, c, u);
         if (!m_flashing) {
             if (m_ec + 0.06665f >= 2.0f)
@@ -500,9 +504,10 @@ void C_vt_003AB4E8::Func_C0960(int dt)
         float u = m_ec * 0.5f;
         float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
         float h = b[1] - b[5];
+        float bx = b[0];
         float lim = 6.5f;
         float m = MinF(h * 2.5f, lim);
-        float p = m + b[0];
+        float p = m + bx;
         float k = h * 0.6f;
         cam = CMatrix::Rotation(g_fe_406B70, 270.0f);
         a.x = p; a.y = k; a.z = b[2] + b[0];

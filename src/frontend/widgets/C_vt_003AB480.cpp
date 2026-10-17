@@ -269,20 +269,25 @@ static __forceinline void FeWriteSigned(unsigned short *dst, int v)
 // temporaries live in these helpers, not in Show's own body (esc43).
 static __forceinline void FeTitleLine(CFeSpriteDef **slot, const unsigned short *text, float y)
 {
-    CVec2 pivot(0.5f, 1.0f);
-    CVec2 pos(kCentreA, y);
-    ((CHudSprite *)*slot)->SetPromptText(g_font, (const wchar_t *)text, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
-                                         1, 1, 0, 36.0f, 0, FLT_MAX);
+    // The pivot and position are built again for the shrink (esc161: the game reloads kCentreA after
+    // SetPromptText and keeps y in a stack slot; one pair of locals for both reuses the call's copies).
+    {
+        CVec2 pivot(0.5f, 1.0f);
+        CVec2 pos(kCentreA, y);
+        ((CHudSprite *)*slot)->SetPromptText(g_font, (const wchar_t *)text, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
+                                             1, 1, 0, 36.0f, 0, FLT_MAX);
+    }
     static float limit = kScreenW - 60.0f;
-    CFeSpriteDef *s = *slot;
-    CVec2 size(s->size.x, s->size.y);
+    CVec2 size = (*slot)->size;
     if (size.x > limit) {
         float ratio = limit / size.x;
         size.x = ratio * size.x;
         size.y = size.y * ratio;
-        s->size = size;
+        (*slot)->size = size;
+        CVec2 pivot(0.5f, 1.0f);
         CVec2 offset = pivot * size;
-        s->pos = pos - offset;
+        CVec2 pos(kCentreA, y);
+        (*slot)->pos = pos - offset;
     }
 }
 static __forceinline void FeFooterLine(CFeSpriteDef *spr, const unsigned short *text, float y)
@@ -300,7 +305,7 @@ static __forceinline void FeFormatByteTextW(const unsigned char *value, unsigned
     FeFormatByteText(value, dst, fmt);
 }
 
-// FUNCTION: 0x000c4ac0 ?Show@C_vt_003AB480@@QAE_NH@Z (NONMATCHING structure, switch table, loops, calls and stores agree; game keeps the zero constant in EBX (xor ebx,ebx at entry, re-zeroed after the row loops) and loop temps in EDI/EBX, ours keeps the zero in EDI and moves the loop buffer pointer to ECX/EDX, which shifts every register after the prologue; tried: FeFormatByteText through a forceinline wrapper (keeps 0xC5AC0 matching), CVec2 temporaries moved into forceinline helpers (FeTitleLine/FeFooterLine))
+// FUNCTION: 0x000c4ac0 ?Show@C_vt_003AB480@@QAE_NH@Z (NONMATCHING esc161 626 -> 364, instruction count now equal: `extra = 0` written at the end of each case (the game's EBX re-zeroing after FeSplitTitleText and the loops is that per-case assignment, and it puts extra in EBX for the footer), the AddTime result in a local before BuildRow, case 15/20 reading the game mode inside each arm with an int kind, FeTitleLine's size as a struct copy of (*slot)->size and its pivot/pos built again for the shrink; left: (a) the entry zero is EDI in ours, EBX in the game (game `xor ebx,ebx` first, `push edi` late; ours EBX goes to the free-list `next` temp), (b) the title loop reloads text[i] at each use in the game (three loads; ours caches it in EDI across Alloc: text looks globally escaped in the game; tried an inline taking `const unsigned short *const &`, `!= 0` forms), (c) case 2's buf/i registers swapped (game buf=EDI, i=EBX), (d) the hoisted 1.0f in XMM0 vs ours XMM1; tried also: extra declared with its initialiser, extra = 0 first, statement orders of the head stores; best score 364)
 // Opens the frame for a screen kind (mode 1-20): fills the rows (up to three, through BuildRow), splits the
 // two title lines (or takes them from the text bank), and adds the footer line (a number text) when there is one.
 bool C_vt_003AB480::Show(int mode)
@@ -318,10 +323,10 @@ bool C_vt_003AB480::Show(int mode)
     CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     m_60 = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_60);
-    extra = 0;
 
     switch (mode) {
     case 3:
+        extra = 0;
         m_rows = 0;
         text[0] = g_textBank->strings[0x2590 / 4];
         text[1] = g_textBank->strings[0x2594 / 4];
@@ -336,6 +341,7 @@ bool C_vt_003AB480::Show(int mode)
         }
         text[0] = g_textBank->strings[0x25a0 / 4];
         text[1] = g_textBank->strings[0x25a4 / 4];
+        extra = 0;
         break;
     case 5:
         m_rows = 3;
@@ -347,6 +353,7 @@ bool C_vt_003AB480::Show(int mode)
         }
         text[0] = g_textBank->strings[0x25a8 / 4];
         text[1] = g_textBank->strings[0x25ac / 4];
+        extra = 0;
         break;
     case 2:
         m_rows = 3;
@@ -358,15 +365,18 @@ bool C_vt_003AB480::Show(int mode)
             BuildRow(i, buf, g_textBank->strings[0x3090 / 4], true);
         }
         FeSplitTitleText(g_textBank->strings[0x258c / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        extra = 0;
         break;
     case 1:
         m_rows = 3;
         for (int i = 0; i < m_rows; i++) {
             g_feTextHeap += 10;
             float t = (*(float **)((char *)&g_raceState + 0x1198))[kRacerOrder[i]];
-            BuildRow(i, g_feStrings.AddTime(t), L"            ", false);
+            unsigned short *s = g_feStrings.AddTime(t);
+            BuildRow(i, s, L"            ", false);
         }
         FeSplitTitleText(g_textBank->strings[0x2588 / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        extra = 0;
         break;
     case 6:
         g_vehicleModelSet.GetStats(&stats[2], &stats[1], &stats[0]);
@@ -392,9 +402,11 @@ bool C_vt_003AB480::Show(int mode)
     case 11:
     case 16:
         FeSplitTitleText(g_textBank->strings[0x2584 / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        extra = 0;
         m_rows = 0;
         break;
     case 9:
+        extra = 0;
         m_rows = 0;
         text[0] = g_textBank->strings[0x25c0 / 4];
         text[1] = g_textBank->strings[0x25c4 / 4];
@@ -406,17 +418,20 @@ bool C_vt_003AB480::Show(int mode)
             len++;
         unsigned short *dst = g_feTextHeap;
         g_feTextHeap += len + 4;
+        extra = 0;
         m_rows = 0;
         FeFormatByteTextW(&g_463C60, dst, s);
         FeSplitTitleText(dst, (unsigned short **)&text[0], (unsigned short **)&text[1]);
         break;
     }
     case 17:
+        extra = 0;
         m_rows = 0;
         text[0] = g_textBank->strings[0x25e8 / 4];
         text[1] = g_textBank->strings[0x25ec / 4];
         break;
     case 8:
+        extra = 0;
         m_rows = 0;
         text[0] = g_textBank->strings[0x25b8 / 4];
         text[1] = g_textBank->strings[0x25bc / 4];
@@ -456,17 +471,16 @@ bool C_vt_003AB480::Show(int mode)
     case 15:
     case 20: {
         m_rows = 0;
-        unsigned char kind = *(unsigned char *)((char *)&g_race + 0x2e181);
-        gm = *(CGameMode **)((char *)g_session + 0x1B8);
+        int kind = *(unsigned char *)((char *)&g_race + 0x2e181);
         if (g_fe_5A3759) {
-            if (gm->V39())
+            if ((*(CGameMode **)((char *)g_session + 0x1B8))->V39())
                 count = *(int *)((char *)g_735524 + 0x3ac);
             else
                 count = *(int *)((char *)g_735524 + 0x3ac);
             text[0] = (const unsigned short *)((char *)&g_raceState + 0x19d0);
         } else {
             int id;
-            if (gm->V39()) {
+            if ((*(CGameMode **)((char *)g_session + 0x1B8))->V39()) {
                 count = *(int *)((char *)g_735524 + 0x3ac);
                 id = kind + 0x242;
             } else {
@@ -491,6 +505,7 @@ bool C_vt_003AB480::Show(int mode)
             BuildRow(i, buf, g_textBank->strings[kRowString[3 + i]], false);
         }
         FeSplitTitleText(g_textBank->strings[0x2584 / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        extra = 0;
         break;
     }
 
