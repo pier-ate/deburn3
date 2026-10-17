@@ -15,6 +15,8 @@ static __forceinline bool MovieStreamReady()
 }
 
 // FUNCTION: 0x000787c0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size) and its stand-in given the real body
+// (this=ESI, size=ECX, pivot=EDI): 167 -> 151.
 // NONMATCHING: frame and block structure match; register allocation differs (this in ESI not EBX, the SetMode "restarted" flag in BL not a stack slot), most likely because the stand-ins for the loader, widget and music callees do not get the game's conventions
 // Per-frame update: 0 load the movie, 1 fade in, 2 play until skipped or done, 3/4 leave.
 void C_vt_003ABEFC::Slot0()
@@ -56,8 +58,8 @@ void C_vt_003ABEFC::Slot0()
         fader.m_handle = (int)g_feTexDict.Alloc(texture, layer);
         CFeRect r = { { 0.0f, 64.0f }, { g_fe_56FD58, 352.0f } };
         CVec2f offset = { 0.0f, 0.0f };
-        g_feCamera.Setup((CFeSpriteDef *)fader.m_handle, (const CVec2 *)&r.max, (const CVec2 *)&r.min,
-                         (const CVec4 *)g_feCameraTarget, (const CVec2 *)&offset);
+        g_feCamera.Setup((CFeSpriteDef *)fader.m_handle, (const CVec2 *)&r.min, (const CVec4 *)g_feCameraTarget,
+                         (const CVec2 *)&offset, (const CVec2 *)&r.max);
         fader.FadeTo(-1.0f);
         fader.Update();
         fader.m_fadeTime = m_fadeTime;

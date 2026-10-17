@@ -154,6 +154,8 @@ static __forceinline bool IconStreamReady()
 }
 
 // FUNCTION: 0x000ba6a0 ?Slot0@C_vt_003AB4F0@@ (NONMATCHING the game has an `and esp,-8` frame (EBX=this, EDI/ESI saved, limit at [esp+0x10]); ours has a plain EBP frame with ESI=this because the harness does not put Slot0 in alignment mode (stand-ins for Start/Update/FadeTo/Setup need ALIGN_NEED + an aligned provider, R7b) and uses the limit variable as the minss operand through the arg slot; control flow, x87 time conversion and jump-table cases are written to the decoded game flow; tried: one build)
+// esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size) and its stand-in given the real body
+// (this=ESI, size=ECX, pivot=EDI): 254 -> 140.
 // Per-frame update (slot 0; the argument is the frame time as a float): fades by m_style, loads
 // the movie and sets the camera sprite up once it streams.
 void C_vt_003AB4F0::Slot0(int arg)
@@ -228,7 +230,7 @@ void C_vt_003AB4F0::Slot0(int arg)
         CVec2 pivot(0.0f, 0.0f);
         CVec2 size(g_fe_56FD58, 352.0f);
         CVec2 anchor(0.0f, 64.0f);
-        g_feCamera.Setup((CFeSpriteDef *)m_handle, &size, &anchor, (const CVec4 *)((char *)this + 0x10), &pivot);
+        g_feCamera.Setup((CFeSpriteDef *)m_handle, &anchor, (const CVec4 *)((char *)this + 0x10), &pivot, &size);
         m_65 = false;
     }
 }
@@ -278,7 +280,7 @@ bool C_vt_003AB4F0::Open(int mode)
         CVec2 anchor(0.0f, 64.0f);
         CVec2 pivot(0.0f, 0.0f);
         if (g_fe_4D4244 == 0x17) {
-            g_feCamera.Setup((CFeSpriteDef *)m_handle, &size, &anchor, &tint, &pivot);
+            g_feCamera.Setup((CFeSpriteDef *)m_handle, &anchor, &tint, &pivot, &size);
         } else {
             m_67 = false;
             m_66 = false;
@@ -295,7 +297,7 @@ bool C_vt_003AB4F0::Open(int mode)
         CVec2 size(g_fe_56FD58, 480.0f);
         CVec2 anchor(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
-        g_feCamera.Setup(spr, &size, &anchor, (const CVec4 *)g_feCameraTarget, &pivot);
+        g_feCamera.Setup(spr, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size);
         CFeSprite *mark = (CFeSprite *)g_feTexDict.Alloc(texId, layer + 2);
         *(CFeSprite **)((char *)this + 0x38) = mark;
         CVec2 pos(0.0f, 0.0f);
@@ -348,7 +350,7 @@ bool C_vt_003AB4F0::Open(int mode)
         CVec2 size(g_fe_56FD58, 352.0f);
         CVec2 anchor(0.0f, 64.0f);
         CVec2 pivot(0.0f, 0.0f);
-        g_feCamera.Setup(spr, &size, &anchor, (const CVec4 *)g_feCameraTarget, &pivot);
+        g_feCamera.Setup(spr, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size);
         FadeTo(-1.0f);
         Update();
         return true;

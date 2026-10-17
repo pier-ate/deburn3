@@ -20,6 +20,22 @@ CVec4 g_feListColour;
 CFeLoader g_feLoader;
 void *volatile g_ac06cEscape[] = { &g_fe_4D4248, &g_fe_56FDE8, &g_fe_56FD58, &g_feListColour, &g_feLoader };
 
+// 0x1C57C0 CFeCamera::Setup: the real body (render2d_006, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI,
+// anchor/colour on the stack, ret 8). Unresolved, the call took the default all-stack convention (esc209).
+void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
+{
+    CONV_STACK(anchor);
+    CONV_STACK(colour);
+    const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
+    out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
+    *(const CFeCamera **)&out->m_30 = this;
+    *((unsigned char *)out + 0x34) = 0;
+    out->pos = *anchor - *size * *pivot;
+    out->size = *size;
+    out->colour = *colour;
+    out->draw = DrawFeCameraSprite;
+}
+
 // 0x154A0 CFeLoader::Func_154A0: this=EDI, calls out.
 void CFeLoader::Func_154A0()
 {

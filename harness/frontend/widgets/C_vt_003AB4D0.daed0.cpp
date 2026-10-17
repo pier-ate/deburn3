@@ -2,6 +2,7 @@
 // CFeCamera::SetupScaled (0x1C58A0, this=ESI, size=ECX, scale=EDI, pivot=EBX, three stack args, ret 0xC),
 // the per-track value table (const data in the game), g_feCamera, g_audioTime, g_fe_4D4244.
 #include "frontend/fecommon.h"
+#include "frontend/feicons.h"             // CFeSpriteDef, DrawFeCameraSprite (SetupScaled's real body)
 #include "camera/tracktables.h"
 #include "assets/events.h"
 #include "common/conv.h"
@@ -29,17 +30,23 @@ void GetTrackInfo(CTrackInfo *out, CgsID id)
 }
 
 // 0x1C58A0: this=ESI, size=ECX, scale=EDI, pivot=EBX; out/anchor/colour on the stack, ret 0xC.
-void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *size,
-                            const CVec2 *scale, const CVec2 *pivot)
+// The real body (render2d_006, 16): the sink body built as regs[ecx eax] + 5 stack args (esc209 standinaudit).
+void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_daSink[7] = (int)spr + (int)ctx; }
+void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+                            const CVec2 *size, const CVec2 *scale)
 {
     CONV_STACK(out);
     CONV_STACK(anchor);
     CONV_STACK(colour);
-    g_daSink[2] = (int)size;
-    g_daClob();
-    g_daSink[3] = (int)scale;
-    g_daSink[4] = (int)pivot;
-    g_daClob();
-    g_daSink[5] = (int)this + (int)scale;
-    g_daSink[6] = (int)pivot + (int)this;
+    const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
+    out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
+    *(const CFeCamera **)&out->m_30 = this;
+    *((unsigned char *)out + 0x34) = 1;
+    CVec2 ratio(scale->x / size->x, scale->y / size->y);
+    *(CVec2 *)&out->m_28 = ratio;
+    CVec2 scaled = *pivot * *size;
+    out->pos = *anchor - scaled;
+    out->size = *size;
+    out->colour = *colour;
+    out->draw = DrawFeCameraSprite;
 }

@@ -285,10 +285,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 9: g_sink = Apply2DPoolFlags(rec, count); break;
     case 10: g_sink = Pack2DColour(col); break;
     case 12: DrawRectsAligned(col, v2, count); break;
-    case 14: g_feCamera.Setup(spr, v2, v2 + 2, col, v2 + 1); break;
+    case 14: g_feCamera.Setup(spr, v2 + 2, col, v2 + 1, v2); break;
     case 15: GradientAligned(col, spr, v2, col + 1, count); break;
     case 16: view->Reset(); break;
-    case 17: g_feCamera.SetupScaled(spr, v2 + 2, col, v2, v2 + 3, v2 + 1); break;
+    case 17: g_feCamera.SetupScaled(spr, v2 + 2, col, v2 + 1, v2, v2 + 3); break;
     case 18: Set2DMode(count); break;
     case 20: HudBeginBatch(); break;
     case 19: Draw2DTriangles(count, col, v2, v2 + 1, v2 + 2); break;

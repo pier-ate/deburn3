@@ -29,12 +29,13 @@ struct CFeCamera                        // 0x4D41D8
     char        pad44[0x61 - 0x44];
     bool        m_fixed;                // +0x61 (set: the viewport lookup is skipped)
     // 0x1C57C0: this=ESI, out=EAX, size=ECX, pivot=EDI, anchor and colour on the stack (ret 8).
-    // Fills `out` as a sprite at anchor - pivot * size, drawn by 0x1C59A0.
-    void Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot);
+    // Fills `out` as a sprite at anchor - pivot * size, drawn by 0x1C59A0. Parameter order (pivot before size)
+    // from the commutative multiply's load order (esc205/esc209).
+    void Setup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size);
     // 0x1C58A0 (render2d_006; placeholder name): Setup plus scale/size at +0x28; size=ECX, scale=EDI, pivot=EBX,
     // out/anchor/colour on the stack (ret 0xC).
-    void SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *size, const CVec2 *scale,
-                     const CVec2 *pivot);
+    void SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size,
+                     const CVec2 *scale);
 };
 extern CFeCamera g_feCamera;            // 0x004D41D8
 

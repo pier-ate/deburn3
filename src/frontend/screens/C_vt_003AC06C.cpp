@@ -113,6 +113,8 @@ static __forceinline bool SaveStreamReady()
 }
 
 // FUNCTION: 0x000871d0 ?Slot0@C_vt_003AC06C@@ (NONMATCHING MVP draft from the disassembly; this=ECX)
+// esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size), stand-in added in the driver (it was
+// unresolved, so all-stack): 311 -> 305.
 // Per-frame step while the screen is current (phase 5): 0 stops the front-end music and waits for the movie
 // to load and its stream to start; 1 opens the backdrop (message: a 64..352 box) or, for the movie, the plain
 // fade; 2 waits for a button when Show asked for one (or for the movie's end flag 0x4D4239); 3/4 close the
@@ -159,7 +161,7 @@ void C_vt_003AC06C::Slot0()
             CVec2 anchor(0.0f, 64.0f);
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
-            g_feCamera.Setup(spr, &size, &anchor, (const CVec4 *)g_feCameraTarget, &pivot);
+            g_feCamera.Setup(spr, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size);
             w->FadeTo(-1.0f);
             w->Update();
             w->m_fadeTime = s->value;

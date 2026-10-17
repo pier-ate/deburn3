@@ -38,9 +38,21 @@ bool CFeLoader::LoadMovie() { pad[0] = 1; return pad[1] != 0; }
 bool CFeLoader::StreamReady() { return pad[2] != 0; }
 void CFeLoader::Func_154A0() { pad[3] = 0; }
 void CFeLoader::StopMovie() { pad[4] = 0; }
-void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot)
+void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_sink[1] = (int)spr + (int)ctx; }
+// 0x1C57C0: the real body (render2d_006, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI, anchor/colour on the
+// stack, ret 8). A sink body gave regs[eax ecx] + 3 stack args (esc209 standinaudit).
+void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
-    g_sink[0] = (int)out + (int)size + (int)pivot + (int)anchor + (int)colour;
+    CONV_STACK(anchor);
+    CONV_STACK(colour);
+    const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
+    out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
+    *(const CFeCamera **)&out->m_30 = this;
+    *((unsigned char *)out + 0x34) = 0;
+    out->pos = *anchor - *size * *pivot;
+    out->size = *size;
+    out->colour = *colour;
+    out->draw = DrawFeCameraSprite;
 }
 // 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4), a leaf.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)

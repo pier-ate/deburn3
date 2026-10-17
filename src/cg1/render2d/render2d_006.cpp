@@ -19,11 +19,15 @@
 #include <xtl.h>
 #include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader
 
-// FUNCTION: 0x001c57c0 (NONMATCHING esc205: 21 -> 4, only the pos multiply's load order (game pivot first); the divide is two CVec2 temporaries `CVec2(w,h) / CVec2(w,h)` (the second cvtsi2ss pair is CSE'd into the divisor copy, `movaps xmm2,xmm0; divss xmm0,xmm2`). The declaration (out, anchor, colour, pivot, size) MATCHes in this harness (tested through a renamed copy; commutative mulss operands follow declaration order, as at 0x1C7710): merge item, it needs include/frontend/fecommon.h, the callers in C_vt_003ABEFC/C_vt_003AC06C/C_vt_003AB4F0 and their harness stand-ins changed together; best score 4)
+// FUNCTION: 0x001c57c0
+// esc205/esc209: the divide is two CVec2 temporaries `CVec2(w,h) / CVec2(w,h)` (the second cvtsi2ss pair is
+// CSE'd into the divisor copy, `movaps xmm2,xmm0; divss xmm0,xmm2`); the declaration (out, anchor, colour,
+// pivot, size) gives the pos multiply's load order (commutative mulss operands follow declaration order, as at
+// 0x1C7710).
 // Sets up the camera's backdrop sprite: pos = anchor - pivot * size, white-balanced inverse size from
 // the active viewport, draw callback 0x1C59A0.
-void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor, const CVec4 *colour,
-                      const CVec2 *pivot)
+void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+                      const CVec2 *size)
 {
     CONV_STACK(anchor);
     CONV_STACK(colour);
@@ -37,11 +41,11 @@ void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor,
     out->draw = DrawFeCameraSprite;
 }
 
-// FUNCTION: 0x001c58a0 (NONMATCHING esc205: divide as `CVec2(w,h) / CVec2(w,h)` (Setup's form) 26 -> 21; the declaration (out, anchor, colour, pivot, size, scale) by R9 gives scale=EDI/pivot=EBX and the game's multiply order: 16 in this harness (merge item with Setup's: include/frontend/fecommon.h, C_vt_003AB4D0 callers and harness/frontend/widgets/C_vt_003AB4D0.daed0.cpp). Left at 16: the owner/flag stores (+0x30/+0x34) come after the invSize.y store in ours, between .x and .y in the game (Setup gets them right); tried: ratio as `*scale / *size`, pos expression inline, flag store after the ratio (all 16); best score 21)
+// FUNCTION: 0x001c58a0 (NONMATCHING esc205/esc209: divide as `CVec2(w,h) / CVec2(w,h)` (Setup's form) 26 -> 21; the declaration (out, anchor, colour, pivot, size, scale) by R9 gives scale=EDI/pivot=EBX and the game's multiply order: 21 -> 16 (esc209 applied it tree-wide). Left at 16: the owner/flag stores (+0x30/+0x34) come after the invSize.y store in ours, between .x and .y in the game (Setup gets them right); tried: ratio as `*scale / *size`, pos expression inline, flag store after the ratio (all 16); best score 16)
 // Camera text backdrop: like Setup, but the sprite also keeps scale / size at +0x28 and a flag byte 1.
 // this=ESI, size=ECX, scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC); `and esp,-16` frame.
-void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *size,
-                            const CVec2 *scale, const CVec2 *pivot)
+void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+                            const CVec2 *size, const CVec2 *scale)
 {
     CONV_STACK(out);
     CONV_STACK(anchor);
