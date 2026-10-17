@@ -6488,6 +6488,15 @@ Report build/reports/esc184.txt (variant specs build/agent_esc184/s*.json / sp*.
   Note the game's 0x5DFD0 gwrites (it stores to 0x7547B4/B8/BC/0x75481C) yet the memory-effect-free asm-clobber
   matched better: gwrite is information, not a requirement. Rows are "look here" candidates (a stand-in may call
   because a global it must not cache is written inside the real callee), not proven faults.
+  **After esc186 (classification fixes).** (1) A call through any function-pointer variable counts as `opaque-call`:
+  the tool collects the names declared as `R (*name)(...)` (volatile/const/__cdecl, and variables of a typedef'd
+  pointer type) in the TU's harness closure and matches `name(` in the stand-in body, not only g_fp*/g_*Clob*
+  naming (g_mpFp, g_rwHook ... were 409 of the 849 CALLS-PLAIN rows). CALLS-PLAIN 849 -> 433. (2) A LEAF-OPAQUE row
+  whose game leaf writes (gwrite / ptrwrite) is `LEAF-OPAQUE-WRITES`: the stand-in has to reproduce those stores (or
+  keep the opaque call), LEAF_CLOBBER() alone cost callers in esc186 (0x1705F0, 0x125100/0x125380). Plain
+  `LEAF-OPAQUE` is the nowrite leaves, where LEAF_CLOBBER() is the fix. `LEAF_CLOBBER()` in a body classifies as
+  `asm-clobber`. Counts 2026-10-18: LEAF-OPAQUE 122 (86 with NONMATCHING callers), LEAF-OPAQUE-WRITES 342 (206),
+  CALLS-PLAIN 433 (55), LIB 329, OK 3348 (the fnptr fix also reclassifies former-OK leaf rows as opaque).
 
 ## esc185: the last mile (score 1-3): three callee-side causes
 

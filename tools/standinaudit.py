@@ -27,10 +27,14 @@ builds. For every stand-in with a known game VA (comment / decl / name, as --con
            game_writes: gwrite (store to an absolute address), ptrwrite (store through a register or rep
            stos/movs), nowrite (stack-only). Info only: a leaf that gwrites is still a leaf (MeasurePromptText
            0x5DFD0 gwrites and its asm-clobber stand-in matches better than any memory effect).
-  stand-in opaque-call = g_fp()/volatile fn-pointer call or a call into a *.nogl.cpp function; asm-clobber =
-           `__asm` body (or call of an asm helper) without a call; real-body = va has a src/ FUNCTION and the
+  stand-in opaque-call = a call through ANY function-pointer variable (`(*x)(..)`, g_fp/g_*Clob naming, or a name
+           declared as a fn pointer / typedef'd fn-pointer variable in the harness closure: g_mpFp, g_rwHook ...)
+           or a call into a *.nogl.cpp function; asm-clobber = `__asm` body, a `LEAF_CLOBBER()` (harness/common/
+           leafclob.h) or a call of an asm helper, without a call; real-body = va has a src/ FUNCTION and the
            body is >= 8 statements; plain-calls = C body that calls other harness functions; plain = C, no call.
-  status   LEAF-OPAQUE (game leaf + opaque-call: the esc184 kind), CALLS-PLAIN (game calls + plain with no call at
+  status   LEAF-OPAQUE (game leaf with game_writes nowrite + opaque-call: the esc184 kind; fix = LEAF_CLOBBER()),
+           LEAF-OPAQUE-WRITES (same, but the game leaf gwrites/ptrwrites: the stand-in must reproduce those stores or
+           keep the opaque call; LEAF_CLOBBER() alone cost callers in esc186), CALLS-PLAIN (game calls + plain with no call at
            all: the esc172 kind), LIB (VA outside the LTCG regions: non-LTCG stubs follow RULES 8, never flagged),
            OK. A game function with calls and an asm-clobber / plain-calls stand-in is OK (not judged).
   callers  NONMATCHING targets of the harness's TU that call the stand-in's VA in the original (calls.csv, direct
@@ -819,13 +823,41 @@ def game_shape(md, d, secs, va, size):
     return ncall, gw, pw
 
 
-def standin_class(body, opat, defined, hdefs_nonopaque):
-    """opaque-call | asm-clobber | plain | plain-calls for a stand-in body (comments already stripped)."""
+FP_DECL = re.compile(r'\(\s*(?:__\w+\s+)?\*\s*(?:const\s+)?(?:volatile\s+)?(\w+)\s*\)\s*\(')
+FP_TYPEDEF = re.compile(r'typedef\s+[^;()]*\(\s*(?:__\w+\s+)?\*\s*(\w+)\s*\)\s*\(')
+_fp_cache = {}
+
+
+def fp_names(paths):
+    """Names of function-pointer variables declared in the given harness files: `R (*name)(...)` declarators
+    (incl. volatile/const, __cdecl) and variables of a typedef'd function-pointer type (esc186: g_mpFp, g_rwHook,
+    g_*Clob ... are called as `name(...)`, which looks like a plain call)."""
+    out = set()
+    for p in paths:
+        if p not in _fp_cache:
+            s = strip_comments(open(p, encoding='utf-8', errors='replace').read())
+            names = set(FP_DECL.findall(s))
+            for t in FP_TYPEDEF.findall(s):
+                for m in re.finditer(r'\b' + re.escape(t) + r'\s+(?:(?:volatile|const)\s+)*\*?\s*(\w+)\s*[;=\[]', s):
+                    names.add(m.group(1))
+            _fp_cache[p] = names
+        out |= _fp_cache[p]
+    return out
+
+
+def standin_class(body, opat, defined, fpn=frozenset()):
+    """opaque-call | asm-clobber | plain | plain-calls for a stand-in body (comments already stripped).
+    opaque-call = a call through a function-pointer variable (name declared as `(*name)(...)` or a typedef'd
+    pointer in the harness closure `fpn`, or the g_fp*/g_*Clob*/*FnPtr* naming) or a call into a *.nogl.cpp function."""
     if re.search(r'\b(g_fp\w*|g_\w*[Cc]lob\w*|\w*[Ff]n[Pp]tr\w*)\s*\(|\(\s*\*\s*\w+\s*\)\s*\(', body):
         return 'opaque-call'
     names = {c for c in re.findall(r'\b(\w+)\s*\(', body) if c not in KEYWORDS and c not in NONCALL}
+    if fpn and names & fpn:
+        return 'opaque-call'
     if opat and names & opat:
         return 'opaque-call'   # call into a .nogl.cpp (non-LTCG, external) function
+    if re.search(r'\bLEAF_CLOBBER\s*\(\s*\)', body):
+        return 'asm-clobber'
     if '__asm' in re.sub(r'if \(0\) \{\s*__asm[^}]*\}', '', body):
         return 'asm-clobber'
     real = [n for n in names if n in defined]
@@ -881,6 +913,7 @@ def report_leaf(args):
         for p in hfiles:
             defs += [(p, dd) for dd in iter_defs(p)]
         defined = {dd['name'].split('::')[-1] for p, dd in defs}
+        fpn = fp_names(hfiles)
         for p, dd in defs:
             n = dd['name']
             if re.match(r'(HarnessEntry|Harness_|Call[A-Z_]|Drive)', n) or n.split('::')[-1] in KEYWORDS:
@@ -907,7 +940,7 @@ def report_leaf(args):
                 gcache[va] = game_shape(md, d, secs, va, fsize[va])
             ncall, gw, pw = gcache[va]
             body = dd['body']
-            kind = standin_class(body, opat, defined - {n.split('::')[-1]}, None)
+            kind = standin_class(body, opat, defined - {n.split('::')[-1]}, fpn)
             if kind == 'plain' and hpat and hpat.search(body):
                 kind = 'asm-clobber'
             if va in sf and body.count(';') >= 8 and kind in ('plain', 'plain-calls'):
@@ -917,7 +950,7 @@ def report_leaf(args):
             if not any(lo <= va < hi for lo, hi in LTCG_REGIONS):
                 st = 'LIB'      # CRT/XAPI/RW/EA stubs: non-LTCG, rule 8 wants the g_fp clobber and stores
             elif gcls == 'leaf' and kind == 'opaque-call':
-                st = 'LEAF-OPAQUE'
+                st = 'LEAF-OPAQUE' if wr == 'nowrite' else 'LEAF-OPAQUE-WRITES'
             elif gcls == 'calls' and kind == 'plain':
                 st = 'CALLS-PLAIN'
             else:
