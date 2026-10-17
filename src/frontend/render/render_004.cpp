@@ -1,5 +1,6 @@
 // render_004 (config/tu_split.csv 0xF67B0-0xF8480): front-end text measuring.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "cg1/twodtext.h"
 #include "render/eatrax.h"
 #include "frontend/feicons.h"
 #include "frontend/C_vt_003AB5D8.h"
@@ -188,7 +189,7 @@ static inline void FeLerp(CVec4 *out, const CVec4 &a, const CVec4 &b, float f)
     out->w = (b.w - a.w) * f + a.w;
 }
 
-// FUNCTION: 0x000f7c20 FeTextDrawA (NONMATCHING p567 harness build (was an MVP draft, mvploop8))
+// FUNCTION: 0x000f7c20 FeTextDrawA (NONMATCHING p567 harness build (was an MVP draft, mvploop8); esc181: 1075 -> 1030, the head in the render2d_005 form: g_font read into a local before BuildFeTextStrip (the game loads it first and keeps it in a slot), scale through Vec2 (product copied out of a temp), shadow zeroed with one movaps, the shadow/outline offsets as DrawStripRef reference temporaries (`scale * 2.5f`, `off = scale * 1.2f`, Vec2(nx, ny) with ny hoisted and nx stored back after the call); the head blocks now differ only in slots. Left: the flat-colour (flags & 8) draw is laid out after the gradient in ours, and the gradient/glow tail)
 // Draw callback of the front-end text sprites (ctx = the text tail at +0x20). Flag bits (+0x13):
 // 2 = drop shadow, 1 = outline (four diagonal copies), 8 = flat colour, else a two-colour gradient
 // (bytes +0x10 / +0x14), vertical or, with 4, horizontal; +0x17 = additive glow (8 copies).
@@ -196,26 +197,26 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
 {
     SFeTextTail *tail = (SFeTextTail *)ctx;
     CVec2 zero(0.0f, 0.0f);
+    const CFont *font = g_font;
     float alpha2 = spr->colour.w * spr->colour.w;
-    CVec2 scale(tail->invX * spr->size.x, spr->size.y * tail->invY);
+    CVec2 scale = Vec2(tail->invX * spr->size.x, spr->size.y * tail->invY);
     CVec4 shadow;
-    shadow.x = 0.0f; shadow.y = 0.0f; shadow.z = 0.0f; shadow.w = 0.0f;
+    shadow.v = _mm_setzero_ps();
     int count = BuildFeTextStrip(spr, tail);
-    Set2DTexture((C2DTexture *)g_font->texture);
+    Set2DTexture((C2DTexture *)font->texture);
     if (tail->flags & 2) {
         shadow.w = alpha2 * 0.75f;
-        CVec2 off(scale.x * 2.5f, scale.y * 2.5f);
-        Draw2DTexturedStrip(&shadow, &off, g_2dCorners, count, g_2dUVs);
+        DrawStripRef(&shadow, scale * 2.5f, count);
     }
     if (tail->flags & 1) {
         shadow.w = alpha2;
-        float ox = scale.x * 1.2f, oy = scale.y * 1.2f;
-        CVec2 off(ox, oy);
+        CVec2 off = scale * 1.2f;
+        float ny = 0.0f - off.y;
         for (int i = 2; i != 0; i--) {
-            Draw2DTexturedStrip(&shadow, &off, g_2dCorners, count, g_2dUVs);
-            CVec2 off2(-off.x, -oy);
-            Draw2DTexturedStrip(&shadow, &off2, g_2dCorners, count, g_2dUVs);
-            off.x = -off.x;
+            DrawStripRef(&shadow, off, count);
+            float nx = 0.0f - off.x;
+            DrawStripRef(&shadow, Vec2(nx, ny), count);
+            off.x = nx;
         }
     }
     if (tail->flags & 8) {
@@ -317,7 +318,7 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
     }
 }
 
-// FUNCTION: 0x000f6dc0 FeTextDrawB (NONMATCHING p567 harness build (was an MVP draft); from the disassembly (mvploop35))
+// FUNCTION: 0x000f6dc0 FeTextDrawB (NONMATCHING p567 harness build (was an MVP draft); from the disassembly (mvploop35); esc181: 1359 -> 1355 with FeTextDrawA's head form (g_font local, Vec2 scale, DrawRectsRef temporaries); left: the game keeps 0.0 in XMM7 across the head (re-zeroed after every call), the gradient tail (485 vs 563 insns))
 // Draw callback of the upright text sprites (SetText with flags & 0x10 clear: the HUD's text). The same
 // passes as FeTextDrawA (shadow 2, outline 1, flat 8 or a vertical / horizontal (4) two-colour gradient,
 // glow +0x17), drawn as glyph rectangles (Draw2DRects 0x1C7430) instead of a slanted strip; the gradient
@@ -326,27 +327,27 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
 {
     SFeTextTail *tail = (SFeTextTail *)ctx;
     CVec2 zero(0.0f, 0.0f);
+    const CFont *font = g_font;
     float alpha2 = spr->colour.w * spr->colour.w;
-    CVec2 scale(spr->size.x * tail->invX, spr->size.y * tail->invY);
+    CVec2 scale = Vec2(spr->size.x * tail->invX, spr->size.y * tail->invY);
     int count = BuildFeTextRects(spr, tail);
-    Set2DTexture((C2DTexture *)g_font->texture);
+    Set2DTexture((C2DTexture *)font->texture);
     if (tail->flags & 2) {
         // CVec4 (16-byte aligned), not C2DColour: Draw2DRects packs the colour with movaps (#GP in r7)
         CVec4 shadow;
         shadow.x = 0.0f; shadow.y = 0.0f; shadow.z = 0.0f; shadow.w = alpha2 * 0.75f;
-        CVec2 off(scale.x * 2.5f, scale.y * 2.5f);
-        Draw2DRects((const C2DColour *)&shadow, &off, g_2dCorners, count, g_2dUVs);
+        DrawRectsRef(&shadow, scale * 2.5f, count);
     }
     if (tail->flags & 1) {
         CVec4 outline;
         outline.x = 0.0f; outline.y = 0.0f; outline.z = 0.0f; outline.w = alpha2;
-        float ox = scale.x * 1.2f, oy = scale.y * 1.2f;
-        CVec2 off(ox, oy);
+        CVec2 off = scale * 1.2f;
+        float ny = 0.0f - off.y;
         for (int i = 2; i != 0; i--) {
-            Draw2DRects((const C2DColour *)&outline, &off, g_2dCorners, count, g_2dUVs);
-            CVec2 off2(-off.x, -oy);
-            Draw2DRects((const C2DColour *)&outline, &off2, g_2dCorners, count, g_2dUVs);
-            off.x = -off.x;
+            DrawRectsRef(&outline, off, count);
+            float nx = 0.0f - off.x;
+            DrawRectsRef(&outline, Vec2(nx, ny), count);
+            off.x = nx;
         }
     }
     if (tail->flags & 8) {

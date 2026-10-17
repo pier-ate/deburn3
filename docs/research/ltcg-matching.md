@@ -6345,3 +6345,49 @@ Other findings:
   ours is under `inline_depth(0)` for the latter and therefore uses `fabsf`, which is a CRT call here. Hand-expanding
   the Abs asm would fix those two blocks, but new asm in a body was out of scope for this batch.
 
+## esc181: the `push lea push push mov lea call` cluster is the draw call itself, already right
+
+Report build/reports/esc181.txt. Cluster from blockscan: 6 functions, 10 copies, none in a MATCHing function
+(0x1C5500, 0xF29B0, 0xF7C20, 0xF6DC0, 0x55400, 0x4B4D0). The block is the full call of Draw2DRects 0x1C7430 or
+Draw2DTexturedStrip 0x1C7710 with the shared arrays: `push g_2dUVs; lea r,[esp+origin]; push n; push r;
+mov eax,g_2dCorners; lea ecx,[esp+colour]; call`. Our builds already emit that shape at every site: blockdiff
+scores the block 1 (0x1C5500), 0 after the rewrite (0xF29B0), 6 (0xF7C20), 4 (0xF6DC0) and 2 (0x55400), and the
+difference is only the `[esp+x]` offsets of the colour and the origin. In 0x4B4D0 the pairing is a mismatch (our block
+lines up with an unrelated one; score 25). So the callee declarations (cg1/twod.h, esc99/esc100 order) and the
+call form are right. The offsets are frame-layout symptoms, and those were fixed per function with the esc176/esc178
+forms. Same verdict as esc177: **check the block's score in each function before you look for a shared cause. A
+cluster whose block scores 0-6 everywhere is a slot difference, not a call-form difference.** A 10-copy cluster with
+0 copies in MATCHing functions can still be "already right" when every copy sits in a large function that is far
+off for other reasons. blockdiff's verdict counts copies but not block scores.
+
+What carried over from esc176/esc178 (scores from tools/tryfn.py):
+- **0x1C5500 DrawFeCaptionTextB 252 -> 111.** The draws now go through DrawRectsRef with Vec2(...) reference
+  temporaries, and y1 and y2 are named before the first ring loop (the game keeps y1 in EBX across the loop and y2
+  in a slot): 252 -> 136. The black ring is `float nx = 0 - outline.x; DrawRectsRef(&black, Vec2(nx, ny), n);
+  outline.x = nx;`, and the game stores nx in a slot and copies it to outline.x after the call. The operand order
+  `shadow.y + outline.y` / `shadow.x + outline.x` gives the game's load order: 131. `outline = shadow *
+  style->outline; shadow = shadow * style->shadow` gives 111. Still open: the game computes the shadow product
+  first, with its r temporary in outline's slot, and builds the outline afterwards from the old size, which it holds
+  in XMM0/XMM1. That cannot happen in sequential source unless something is copy-propagated; a copy-then-multiply
+  outline is worse (variants.py 65 vs 39 lines). Also open: the folded Set2DTexture compare, and the first loop
+  carrying outline.x in XMM0 across its back edge (the game reloads it).
+- **0xF29B0 DrawFeMenuText 602 -> 283.** Rewritten in the same form: DrawTexStrip(&shadow, s * 3.0f, n,
+  font->texture), the ring `DrawStripRef(&outline, o, n); nx...; DrawStripRef(&outline, Vec2(nx, ny), n); o.x =
+  nx`, and Vec2 for the m-branch offsets (372). Two layout facts gave the next 89. (1) The game reuses the
+  shadow/outline colour slots ([esp+0x60], [esp+0x50]) for the m branches' colours, so the first half sits in an
+  inner `{ }` block. VC7.1 shares a slot between locals of disjoint scopes, and a scope is the only way to get
+  that. (2) The game re-reads `m` ([ebx+0xC]) at every use, because the stores into address-taken colour locals
+  may alias it. Reading `f[3]` at each use keeps ctx live in EBX, puts the loop counter on the stack as the game
+  does, and brings the frame from 0x94 to 0x64. Still open: every slot below the colours sits 8 lower than the
+  game's (one fewer 8-byte temporary at the bottom).
+- **0xF7C20 FeTextDrawA 1075 -> 1030, 0xF6DC0 FeTextDrawB 1359 -> 1355.** The same head: g_font read into a local
+  before the strip builder (the game loads [0x4D6180] first and keeps it in a slot until the compare), scale built
+  through Vec2, and the offsets as DrawStripRef/DrawRectsRef temporaries with ny hoisted. The rest of their scores
+  is the gradient/glow tail.
+
+**Rule (slot reuse = scope).** Two locals in the game that share one stack slot and are never live at the same time
+are locals of disjoint block scopes in the source. Put the first group in an inner `{ }` block (0xF29B0: frame
+0x94 -> 0x64, 372 -> 283). **Rule (re-read = alias).** If the game re-reads a ctx field from memory at every use
+while stores to an escaped local come in between, the source reads the field each time; it does not keep a float
+local. A float local keeps the value in a register, and the pointer then loses its register.
+

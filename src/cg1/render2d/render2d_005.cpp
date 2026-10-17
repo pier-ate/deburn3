@@ -436,7 +436,7 @@ void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c5500 (NONMATCHING structure, frame size, loop shape and the call/pop sequence match after hoisting the size/outline/shadow/colour set-up above FeTextRectsB as the game does; the CVec2 product temporaries sit in other [esp+x] slots and the operand loads are scheduled differently (same temp-slot swap as 0x1c23e0/0x1c5230/0x1c5330); tried: set-up before/after the call, per-loop o/o2 locals vs two function-scope origins, size reused as shadow, zero/o3 as locals)
+// FUNCTION: 0x001c5500 (NONMATCHING esc181: 252 -> 111. The draws go through cg1/twodtext.h's DrawRectsRef with the offsets as Vec2(...) reference temporaries, y1/y2 named before the first loop (the game keeps y1 in EBX and y2 in a slot), the black ring's Vec2(nx, ny) with nx stored back after the call, the font local, `shadow.y + outline.y` / `shadow.x + outline.x` operand order (136 -> 131), `outline = shadow * style->outline; shadow = shadow * style->shadow` (115 -> 111). Left: the game computes the shadow product first (its r temp in outline's slot [esp+0x18]) and the outline after, from the old size held in XMM0/XMM1; the Set2DTexture compare (ours hoists `mov eax,[g_2dTexture]` and the col.w product, the game folds the compare between them); the first loop carries outline.x in XMM0 across the back edge where the game reloads it. Tried (variants.py): font local before/after col.w, a texture local (EAX), `col.w *= a2`, do/while and i-- loops, a named x1, `-outline.x`, three named size/shadow/outline, a copy-then-multiply outline, outline through Vec2 (115), outline built from sx/sy floats)
 // Set B of DrawFeCaptionText (0x1C23E0): the same outlined caption through the rectangle list. The game
 // runs the eight ring draws as two 2-pass loops (outline.x is negated each pass).
 void DrawFeCaptionTextB(CFeSpriteDef *spr, void *vctx)
@@ -444,39 +444,35 @@ void DrawFeCaptionTextB(CFeSpriteDef *spr, void *vctx)
     CFeCaptionCtx *ctx = (CFeCaptionCtx *)vctx;
     const CFeCaptionStyle *style = ctx->style;
     CVec2 shadow = spr->size * ctx->scale;
-    CVec2 outline = style->outline * shadow;
     CVec4 black;
     black.x = 0.0f;
     black.y = 0.0f;
     black.z = 0.0f;
-    shadow = style->shadow * shadow;
+    CVec2 outline = shadow * style->outline;
+    shadow = shadow * style->shadow;
     CVec4 col = style->colour;
     float a2 = spr->colour.w * spr->colour.w;
     black.w = a2;
     int n = FeTextRectsB(spr, (CFeTextCtx *)ctx);
     if (n > 0) {
         col.w = col.w * a2;
-        Set2DTexture(ctx->font->texture);
-        CVec2 o, o2;
+        const CFont *font = ctx->font;
+        Set2DTexture(font->texture);
+        float y1 = shadow.y + outline.y;
+        float y2 = shadow.y - outline.y;
         for (int i = 0; i < 2; i++) {
-            o = outline + shadow;
-            Draw2DRects((const C2DColour *)&col, &o, g_2dCorners, n, g_2dUVs);
-            o2 = shadow - outline;
-            Draw2DRects((const C2DColour *)&col, &o2, g_2dCorners, n, g_2dUVs);
+            DrawRectsRef(&col, Vec2(shadow.x + outline.x, y1), n);
+            DrawRectsRef(&col, Vec2(shadow.x - outline.x, y2), n);
             outline.x = 0.0f - outline.x;
         }
         float ny = 0.0f - outline.y;
         for (int i = 0; i < 2; i++) {
-            Draw2DRects((const C2DColour *)&black, &outline, g_2dCorners, n, g_2dUVs);
+            DrawRectsRef(&black, outline, n);
             float nx = 0.0f - outline.x;
-            o2.x = nx;
-            o2.y = ny;
-            Draw2DRects((const C2DColour *)&black, &o2, g_2dCorners, n, g_2dUVs);
+            DrawRectsRef(&black, Vec2(nx, ny), n);
             outline.x = nx;
         }
-        o2.x = 0.0f;
-        o2.y = 0.0f;
-        Draw2DRects((const C2DColour *)&spr->colour, &o2, g_2dCorners, n, g_2dUVs);
+        DrawRectsRef(&spr->colour, CVec2(0.0f, 0.0f), n);
     }
 }
 
