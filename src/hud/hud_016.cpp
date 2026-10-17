@@ -9,7 +9,9 @@
 #include "cg1/wstring.h"
 #include "core/conv.h"
 
-// FUNCTION: 0x0005a3f0  (NONMATCHING: scheduling of the bar set-up: the game stores bar->v and computes the texel scale before the position temporaries; tried: CHudSprite::Place helper, texScale local vs one expression, v/u before the label read, u after Place, size first, escaping g_hudGrid* in the driver: all score 51 = source order insensitive; suspect: scheduler tie, same symptom as hud_014 Init 0x59850; best score 51)
+// FUNCTION: 0x0005a3f0
+// esc136: the bar's v/u are stored through a float* view of the pair (v first), which keeps both stores and
+// the texel scale above Place's position temporaries as in the game; member stores (bar->v, bar->u) gave 51.
 
 bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
 {
@@ -33,8 +35,9 @@ bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
     CVec2 size(174.0f, 27.0f);
     CVec2 right(label->size.x + label->pos.x + 30.0f, 14.0f);
     CHudSprite *bar = m_sprites[BAR];
-    bar->v = 0.0f;
-    bar->u = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) / size.x * size.y;
+    float *uv = &bar->u;                // u, v
+    uv[1] = 0.0f;
+    uv[0] = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) / size.x * size.y;
     bar->Place(right, pivot, size, g_hud.barColour, HudDrawBar);
     Refresh();
     return true;

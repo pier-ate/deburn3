@@ -4559,3 +4559,35 @@ file from the current function plus snippet replacements). +3 MATCH (0x1666A0, 0
    it), 0x9E880 (the fmt chain is loaded before the dst member; fmt through g_race.textBank (+0x2E18C, the
    game's actual base) and inline arguments are all 14), 0xED960 (the second index sum's loads; operand order,
    a sum local, pos.x -= 2 moved: 14 or worse), 0x21790 (not retried: 20+ forms on record).
+
+## esc136: block-level matching, sixteenth batch (score 13-51 near-misses)
+
+Report build/reports/esc136.txt; scratch build/agent_esc136/ (s*.txt specs for build/agent_esc134/mkvar.py;
+mkvar3.py, which keeps a static helper above the `// FUNCTION:` line, does not survive tryfn: the variant's
+copy of the helper is dropped, so a helper variant has to be a local struct with a static `__forceinline`
+member plus `#define Helper L::F` inside the function body). +2 MATCH (0x106290, 0x5A3F0), none lost.
+
+1. **Pushes of a following call interleaved with an inline helper's stores = the helper's base class.**
+   CPlayerCar::Func_106290 (14 -> MATCH): the game pushes 0x11F890's two 0 arguments before all five
+   zero-force movaps; with CCarFields::ZeroForces (stores through the base-class `this`) ours put the pushes
+   after the 3rd/4th store. CPlayerCar::ZeroForcesV (the same stores as a derived-class member, esc83) or an
+   open-coded `__m128 z = _mm_setzero_ps(); m_impulse.v = z; ...` both give MATCH. esc83 found the same
+   split for a vptr load after the stores (0x10F8A0); it also decides where argument pushes go.
+2. **Stores kept above a later member load = stores through a pointer local (esc134 rule 3, again).**
+   CBoostBarWidget::Init 0x4BFC0 (48 -> 25): the game loads m_flame (+0x560) for `m_flamePos = m_flame->pos`
+   after the m_rng seed stores (+0x554/+0x550); `CRandom *r = &m_rng; r->b = ..; r->a = ..;` keeps it there.
+   A `CBoostFlames *` local for the m_flames stores is worse (34). CTimerWidget::Init 0x5A3F0 (51 -> MATCH):
+   `float *uv = &bar->u; uv[1] = 0.0f; uv[0] = ...;` keeps the v store and the texel scale above the inline
+   Place's position temporaries (esc107/esc109's bar u/v rule, as in hud_014 0x59850). A second
+   `CHudSprite *b2 = m_sprites[BAR]` loaded with `bar` and used only for Place also matches; calling Place on
+   `m_sprites[BAR]` after the stores gives 21 (the reload costs one instruction).
+3. Unchanged, with new negative results: 0x125100 (the state byte `cmp byte [esi+0x215],1`; a stand-in for
+   0x151490 that tests the flag first moves pos onto the stack, 24), 0x132D10 (record in ECX instead of
+   EAX; a driver entry shaped like AcquireTuning 0x11A85E, a record copy, name/car/id locals: all 14, so it is
+   not the call site), 0x127CC0 (the four FitBoxX divisions: `* 1.0f`, `+ 0.0f`, `-num / -den`, c0[1] for c1,
+   reordered adds: 32; `(c0.z - p.z) / (c0.z - c1.z)` gives the game's load order with its operands swapped,
+   so the order follows the operands, not the statement), 0xA0EA0 (the shared kick-prompt tail: case 12
+   first, case 12 `break` + `return` after the switch, no default, a text/index local with a goto into case
+   10: 42-51; the goto form keeps case 10's full copy but places the case 12 stub before the tail),
+   0xFBF50 and 0x4BFC0's m_slidePos (y or both through a CVec2* local, y first, a CVec2 ctor, the copy
+   moved around the m_msgList/m_partner and white2 stores: 25 or worse) left as found.

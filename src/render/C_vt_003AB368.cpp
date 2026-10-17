@@ -450,7 +450,7 @@ static __forceinline void InitBoostMsg1(SBoostMsg *m, int textIndex)
     m->m_24 = 0.0f;
 }
 
-// FUNCTION: 0x0004bfc0 ?Init@CBoostBarWidget@@QAE_NHHH_N0PAVCHudWidget@@@Z (NONMATCHING only the m_slidePos copy: the game stores x through [ebx+0x6A0] then y through an EDI = &m_slidePos set up after the movsx/imul of the pool index, ours loads EDI first and stores both through it; tried: CVec2 assignment, x/y scalar copies; msgs 2-6, call set-up, all other stores match)
+// FUNCTION: 0x0004bfc0 ?Init@CBoostBarWidget@@QAE_NHHH_N0PAVCHudWidget@@@Z (NONMATCHING only the m_slidePos copy: the game stores x through [ebx+0x6A0] then y through an EDI = &m_slidePos set up after the movsx/imul of the pool index, ours loads EDI first and stores both through it; tried: CVec2 assignment, x/y scalar copies; msgs 2-6, call set-up, all other stores match; esc136: the rng seed stores through a CRandom* local keep the m_flame load below them as in the game (48 -> 25); slidePos tried: y (or both) through a CVec2* local, y first, CVec2 ctor, m_root local, the copy before/after m_msgList/m_partner or the white2 stores: 25 or worse; best score 25)
 // Sets up the widget's pools, the flame strip sprite, the seven pop-up message slots and the slide root.
 // this=EBX, flags=EAX, anchor=ECX, player/glow/b2/partner on the stack (ret 0x10); returns true.
 bool CBoostBarWidget::Init(int anchor, int flags, int player, bool glow, bool b2, CHudWidget *partner)
@@ -477,8 +477,9 @@ bool CBoostBarWidget::Init(int anchor, int flags, int player, bool glow, bool b2
     m_flames.Reset();
     m_flames.m_500[1] = ((float)*(int *)((char *)m_ref + 0xFC) + 1.0f) * 0.25f;
     m_flames.m_518[3] = b2;
-    m_rng.b = 0x02B9D6F8;
-    m_rng.a = 0xFD462907;
+    CRandom *r = &m_rng;
+    r->b = 0x02B9D6F8;
+    r->a = 0xFD462907;
     m_flamePos = m_flame->pos;
     m_564 = false;
     m_565 = false;
