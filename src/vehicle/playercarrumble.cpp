@@ -239,7 +239,7 @@ extern bool g_hudShowIcon;              // 0x004AE1DC (hud/hudwidget.h)
 static __forceinline int CtlStreamRead(CMemStream *s, void *data, int size) { return s->Read(data, size); }
 static __forceinline int CtlStreamWrite(CMemStream *s, const void *data, int size) { return s->Write(data, size); }
 
-// FUNCTION: 0x00118410 (NONMATCHING instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
+// FUNCTION: 0x00118410 (NONMATCHING esc183: Vec4Cross/TransformDirection .v form 817 -> 816;instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
 // The per-frame control update of a player car: pad -> CCarControls (or the replayed/recorded packet), the boost
 // and music hooks, then the steer-assist rotation of the velocity. car on the stack, ret 4.
 void __stdcall UpdatePlayerControls(CCtlCarView *car)
@@ -412,7 +412,8 @@ haveHold:
             car->m_B0.y = t.y;
             car->m_B0.z = t.z;
         }
-        CVec4 side = Vec4Cross(fwd, want);
+        CVec4 side;
+        side.v = Vec4Cross(fwd, want).v;
         float cosA = fwd.Dot(want);
         float turn = side.Dot(up);
         float ang = ACosDeg(cosA);
@@ -434,7 +435,8 @@ haveHold:
             vel.y = car->m_B0.y;
             vel.z = car->m_B0.z;
             vel.w = car->m_B0.w;
-            CVec4 turned = TransformDirection(rot, vel);
+            CVec4 turned;
+            turned.v = TransformDirection(rot, vel).v;
             car->m_B0.x = turned.x;
             car->m_B0.y = turned.y;
             car->m_B0.z = turned.z;
@@ -2431,7 +2433,7 @@ void CVehicle::Func_1239C0()
 }
 
 
-// FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING partial draft from the pseudo-C, not tried for a match)
+// FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING partial draft from the pseudo-C, not tried for a match; esc183: VelocityAt read through EAX (.v form) 2492 -> 2484)
 // mvploop88: the crashed-car wheel friction (0x1248EA) and the bottoming-out softening (0x1242E5) are in now; their
 // absence made a wreck slide like on ice.
 // Suspension and wheels: per wheel, a spring/damper force along the contact normal from the compression (stiffness
@@ -2532,7 +2534,8 @@ void CVehicle::Func_123FD0(float dt)
             CarAt<CVec4>(this, 0x100) = MvpAdd(CarAt<CVec4>(this, 0x100), tq);
             W[0xB4] = 0;
             if (doImp) {
-                CVec4 v = ((CPlayerCar *)this)->VelocityAt(&pos);
+                CVec4 v;
+                v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
                 float j = Func_106720((CImpulseBody *)this, &nrm, &pos, &v, 0.0f, &imp[w]);
                 if (j > 0.0f) {
                     W[0xB4] = 1;
@@ -2548,7 +2551,8 @@ void CVehicle::Func_123FD0(float dt)
                 *(int *)(W + 0x78) = 5;
                 if (CarAt<float>(this, 0xBC) > 0.1f) {
                     CVec4 cp = *(CVec4 *)(W + 0x10);
-                    CVec4 dirv = ((CPlayerCar *)this)->VelocityAt(&cp);
+                    CVec4 dirv;
+                    dirv.v = ((CPlayerCar *)this)->VelocityAt(&cp).v;
                     dirv.Normalise();
                     float lat = MvpDot3(dirv, m_matrix->row[0]);
                     float s = (fabsf(lat) + 1.0f) * CarAt<float>(this, 0x1F0) * (float)CarAt<signed char>(this, 0x1169) * -0.75f;
@@ -2660,7 +2664,7 @@ struct CMvpWallCrash
     int  zC;            // +C
 };
 
-// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING draft from the disassembly, harness-visible since p563)
+// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read)
 // Body contact: every contact triangle (+0x200 list) and, while the racer is player-driven (racer+0x1920 == 0), the
 // car's extra triangles (+0x1590, count +0x3A50, surface 0x20) are clipped against the body box by AddContactTriangle
 // 0x11AC30. Flat hits (countFlat) give a side contact: kind 1 at +0x198, point +0x160 (box height 1/3), normal +0x170
@@ -2719,7 +2723,8 @@ int CVehicle::Func_11AEF0()
         n = acc.nWall;
         n.Normalise();
         CarAt<unsigned short>(c, 0x190) = acc.surface;
-        CVec4 vel = ((CPlayerCar *)this)->VelocityAt(&pt);
+        CVec4 vel;
+        vel.v = ((CPlayerCar *)this)->VelocityAt(&pt).v;
         CVec4 imp;
         CarAt<float>(c, 0x194) = Func_106720((CImpulseBody *)this, &n, &pt, &vel, 0.0f, &imp);
         return acc.countFlat;
@@ -3106,7 +3111,8 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
     float w = w0;
     CVec4 v;
     v = CarAt<CVec4>(c, 0xB0);
-    CVec4 lv = TransformDirection(*(const CMatrix *)(c + 0x70), v);
+    CVec4 lv;
+    lv.v = TransformDirection(*(const CMatrix *)(c + 0x70), v).v;
     float vx0 = lv.x, vz0 = lv.z;
     float vx = vx0, vz = vz0;
     float slipMag = 0.0f;
@@ -3721,7 +3727,7 @@ static const char g_4A52B2 = 0;         // 0x004A52B2 (.data byte, 0 in the imag
 static const float g_contactSlideImpulse = 1440000.0f;     // 0x005A538C
 static const float g_contactRestSpin = 0.09f;              // 0x005A3A94
 
-// FUNCTION: 0x00109ea0 ?Func_109EA0@CVtCar@@ (NONMATCHING draft from the disassembly, harness-visible since p563; this=ECX)
+// FUNCTION: 0x00109ea0 ?Func_109EA0@CVtCar@@ (NONMATCHING draft from the disassembly, harness-visible since p563; this=ECX; esc183: VelocityAt .v form 956 -> 949)
 // Body contact of a car against its gathered triangle list (+0x200): SetupPairFromBody + BuildContactManifold
 // (0x10AAD0; its AL result is the hit flag +0x212) fill the contact point +0x160, normal +0x170, surface +0x190,
 // +0x140/+0x1A0/+0x1B0/+0x214 and the push-out. A hit applies the restitution impulse of 0x106720 (e = +0x1F8) at
@@ -3775,7 +3781,8 @@ void CVtCar::Func_109EA0()
     }
     const CVec4 &point = CarAt<CVec4>(c, 0x160);
     const CVec4 &n = CarAt<CVec4>(c, 0x170);
-    CVec4 v = ((CPlayerCar *)c)->VelocityAt(&point);
+    CVec4 v;
+    v.v = ((CPlayerCar *)c)->VelocityAt(&point).v;
     CVec4 imp;
     float j = Func_106720((CImpulseBody *)c, &n, &point, &v, CarAt<float>(c, 0x1F8), &imp);
     if (j > 0.0f) {
