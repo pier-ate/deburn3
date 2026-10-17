@@ -82,7 +82,7 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { 
 void *volatile g_escapeMore[] = { &g_feCurrentScreen, &g_feScreenPhase, &g_widgetMgrStorage, &g_screenMgrStorage };
 
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
-void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, const void *data, const CVec2 *anchor, const CVec4 *colour)
+void CFeSpriteDef::SetupAnchoredRect(const CVec2 *pivot, const CVec2 *size, const void *data, const CVec2 *anchor, const CVec4 *colour)
 {
     CONV_STACK_THIS();
     CONV_STACK(data);

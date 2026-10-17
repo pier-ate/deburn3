@@ -664,7 +664,7 @@ bool C_vt_003AB5A8::Func_CDAD0(char arg)
         pivot.y = 0.0f;
         anchor.x = kBarX;
         anchor.y = y;
-        bar->SetupAnchoredRect(&size, &pivot, &Raw<char>(0x28), &anchor, &colour);
+        bar->SetupAnchoredRect(&pivot, &size, &Raw<char>(0x28), &anchor, &colour);
     }
     UTF16 *text = Raw<UTF16 *>(0x30D4);
     Raw<bool>(0x1E) = true;

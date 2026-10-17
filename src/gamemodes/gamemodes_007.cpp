@@ -1273,7 +1273,7 @@ void C_vt_003A9170::V02()
             } else if (g_race.feLocalPlayer == -1 && !g_752D33) {
                 for (char p = 0; p < 2; p++) {
                     if ((&g_raceViewReset)[p * 0x24]) {
-                        if (g_race.input.ButtonAPressed(p, true))
+                        if (g_race.input.ButtonAPressed(true, p))
                             RawField<int>(&g_race, 0x2E1E0) = p;
                     }
                 }
@@ -1389,7 +1389,7 @@ void C_vt_003A99A8::V02()
             if (g_race.feLocalPlayer == -1 && !g_752D33) {
                 for (char p = 0; p < 2; p++) {
                     if ((&g_raceViewReset)[p * 0x24]) {
-                        if (g_race.input.ButtonAPressed(p, true))
+                        if (g_race.input.ButtonAPressed(true, p))
                             RawField<int>(&g_race, 0x2E1E0) = p;
                     }
                 }
@@ -1591,7 +1591,7 @@ void C_vt_003A9D50::Func_26D30()
         } else if (g_race.feLocalPlayer == -1 && !g_752D33) {
             for (char p = 0; p < 2; p++) {
                 if ((&g_raceViewReset)[p * 0x24]) {
-                    if (g_race.input.ButtonAPressed(p, true))
+                    if (g_race.input.ButtonAPressed(true, p))
                         RawField<int>(&g_race, 0x2E1E0) = p;
                 }
             }

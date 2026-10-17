@@ -54,13 +54,6 @@ bool CInput::ButtonAPressed(bool edge, char player)
     return false;
 }
 
-// Not a game function (esc139): transitional overload in the old (player, edge) order for
-// gamemodes_007.cpp's call sites; delete with its declaration in input.h once they are swapped.
-bool CInput::ButtonAPressed(char player, bool edge)
-{
-    return ButtonAPressed(edge, player);
-}
-
 // FUNCTION: 0x00017a70
 bool CInput::MenuPressed12(char player)
 {
