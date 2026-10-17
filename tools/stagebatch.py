@@ -132,8 +132,14 @@ def stand_in_paths(b, changed):
     return out
 
 
+def harness_tu(p):
+    """harness/<dir>/<tu>.<part>.cpp -> src/<dir>/<tu>.cpp (None for anything else)."""
+    m = re.match(r"harness/(.+/)?([^/.]+)\.[^/]*\.(?:cpp|h)$", p)
+    return f"src/{m.group(1) or ''}{m.group(2)}.cpp" if m else None
+
+
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    args =[a for a in sys.argv[1:] if not a.startswith("--")]
     name, extra = args[0], args[1:]
     dry = "--dry-run" in sys.argv
     changed = changed_paths()
@@ -152,7 +158,10 @@ def main():
         both = mine & own_paths(b, changed)
         # another in-flight batch's own TUs are its half-finished work: never stage them for this batch, even when
         # this batch's report names them (p489 named eatos.cpp, p490's TU, and committed p490's partial edits)
-        theirs = {p for p in both if p in tus_of(b) and p not in tus_of(name) and p not in extra}
+        # ... and the same for their TUs' harness files (esc157's landing committed esc158's half-written drivers,
+        # picked up as stand-ins because they named one of esc157's functions)
+        theirs = {p for p in both if (p in tus_of(b) or harness_tu(p) in tus_of(b))
+                  and p not in tus_of(name) and harness_tu(p) not in tus_of(name) and p not in extra}
         if theirs:
             print(f"SKIPPED (a TU of in-flight {b}): {', '.join(sorted(theirs))}")
             mine -= theirs
