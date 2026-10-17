@@ -785,6 +785,18 @@ def main(argv=None):
                     help="log N dwords (default 4) of guest memory at WHEN = [race+|stepN+]T, the guest halted. ADDR is "
                          "0xVA[+0xN] or a map symbol; a leading * reads the dword there as the address first (a "
                          "pointer), @0xOFF is added after. E.g. --peek step12+30:*0x73A1A8@0x40:12 (racer 0)")
+    ap.add_argument("--mem-watch", action="append", default=[], metavar="SPEC",
+                    help="live memory watch (tools/memwatch.py): EXPR[:TYPE[:LABEL]], e.g. 0x54FFA0+0x8E4:byte:state "
+                         "or *0x4D532C+0xC. Every 1/--mem-watch-hz s the guest is halted, all watches are read in that "
+                         "one stop and it continues; values go to build/memwatch/live_p<port>.json (python "
+                         "tools/memwatch.py view) and changes to build/memwatch/<ts>_p<port>.log. Repeatable")
+    ap.add_argument("--mem-watch-file", action="append", default=[], metavar="FILE",
+                    help="watch specs from a file (one per line, # comments, 'base 0x...' lines)")
+    ap.add_argument("--mem-watch-sheet", default=None, metavar="SECTION",
+                    help="the *xemu* addresses of one section of docs/research/frontend-widgets-questions.md")
+    ap.add_argument("--mem-watch-base", default=None, metavar="ADDR",
+                    help="base for '+0xN' watch specs (an object instance; --mem-watch-sheet sets its instance)")
+    ap.add_argument("--mem-watch-hz", type=float, default=4.0, help="memory watch samples per second (default 4)")
     ap.add_argument("--macro-then-stop", action="store_true", help="end the run when the macro has completed "
                     "(after its last keys)")
     ap.add_argument("--record", default=None, help="record a macro to this .keys file (use tools/xemurecord.py)")
@@ -846,6 +858,12 @@ def main(argv=None):
             raise SystemExit(f"ERROR {opt} {spec}: not an exact map symbol" +
                              (f"; candidates: {', '.join(cands[:12])}" + (" ..." if len(cands) > 12 else "")
                               if cands else "; no map symbol contains it"))
+    memw = None                                 # --mem-watch*: the live sampler (parsed before xemu starts)
+    if a.mem_watch or a.mem_watch_file or a.mem_watch_sheet:
+        import memwatch
+        memw = memwatch.build_sampler(a.mem_watch, a.mem_watch_file, a.mem_watch_sheet, a.mem_watch_base,
+                                      a.mem_watch_hz, a.port,
+                                      map_lookup=(lambda n: syms.by_name.get(n)) if syms else None)
 
     toml = open(os.path.join(XEMU_DIR, "xemu.toml"), encoding="utf-8").read()
     toml = re.sub(r"(?m)^dvd_path\s*=.*$", f"dvd_path = '{os.path.abspath(image)}'".replace("\\", "/"), toml)
@@ -1372,6 +1390,17 @@ def main(argv=None):
                 report(f"POKE {pva:#x}/{psz}: {int.from_bytes(old, 'little') if old else '?'} -> {pval}"
                        f"{'' if ok else ' WRITE FAILED: ' + str(rr)}", shot=False)
                 continue
+            if memw is not None and memw.due():
+                # --mem-watch: one stop for all watches. The stall the player feels is interrupt -> continue.
+                ts = time.perf_counter()
+                memw.next_t = max(memw.next_t + memw.period, time.time())
+                r = halt()
+                if r is None:                   # a real event raced the interrupt: handled next, sampled after
+                    continue
+                res = memw.sample(g.mem)
+                g.resume(r["eip"], bps)
+                memw.record(res, (time.perf_counter() - ts) * 1000)
+                continue
             kdue = next((p for p in peeks if not p[4] and poke_base(p) is not None
                          and time.time() - t0 >= p[1] + poke_base(p)), None)
             if kdue is not None:                # --peek: the guest halted as for --poke; log dwords, resume
@@ -1435,6 +1464,8 @@ def main(argv=None):
             for p in peeks:
                 if not p[4] and poke_base(p) is not None:
                     wait = min(wait, p[1] + poke_base(p) - (time.time() - t0))
+            if memw is not None:
+                wait = min(wait, memw.wait())
             if rec:
                 wait = 0.01                         # key polling rate
             if pending and a.arm_at and time.time() - t0 >= a.arm_at:
@@ -1445,11 +1476,13 @@ def main(argv=None):
                 g.resume(r["eip"], bps)
                 continue
             try:
-                pkt = held.pop(0) if held else g.read_packet(timeout=max(0.01 if rec else 0.2, wait))
+                pkt = held.pop(0) if held else g.read_packet(timeout=max(0.01 if rec or memw else 0.2, wait))
             except socket.timeout:
                 if proc.poll() is not None:
                     report(f"xemu exited rc={proc.returncode}", shot=False)
                     break
+                if memw is not None and memw.due():
+                    continue                    # woke for a memory-watch sample: taken at the top of the loop
                 if time.time() - last_sample < a.sample:
                     continue                    # woke for a screenshot only: the guest keeps running
                 last_sample = time.time()
@@ -1726,6 +1759,10 @@ def main(argv=None):
             raise
     finally:
         cleanup()
+        if memw is not None:
+            ln = "memwatch: " + memw.close()
+            print(ln, flush=True)
+            log.write(ln + chr(10))
         if silenced:
             lines = [f"silenced traps ({len(silenced)}; patched into native returns after --silence-traps "
                      f"{a.silence_traps} hits; later hits are not counted):"]

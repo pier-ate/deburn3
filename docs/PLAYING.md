@@ -28,6 +28,7 @@ What you need, all already set up on this machine: xemu in `C:/Tools/xemu`, the 
 | `--mute` | No sound |
 | `--fresh-save` | Reset your play save to the pinned test save before starting |
 | `--hours N` | End the session after N hours (default 4) |
+| `--watch SPEC`, `--watch-file F`, `--sheet N`, `--base ADDR`, `--watch-hz HZ`, `--no-viewer` | Watch game memory live (see "Watching memory while you play") |
 
 ## Controls
 
@@ -71,6 +72,64 @@ screenshots. The log lists every trap the session hit ("TRAP ..." and the "SILEN
 fault with its address. Note roughly when and where it happened (the menu or the point in the race); the trap list
 from that run usually points straight at the missing function. A screenshot of the same moment in `--original`
 makes it easy to fix.
+
+## Watching memory while you play
+
+Some questions (for example in `docs/research/frontend-widgets-questions.md`) ask you to watch a value while you do
+something in game. Add `--watch` to the usual command. A second window opens with a live table of the values; keep
+it next to xemu.
+
+```sh
+# byte +0x8E4 of the World Tour map widget (instance 0x54FFA0), labelled mapState
+python tools/play.py --original --watch 0x54FFA0+0x8E4:byte:mapState
+
+# every *xemu* address of one section of the question sheet (by number, or class: --sheet AB4D0)
+python tools/play.py --original --sheet 1
+
+# several fields of one object: --base sets the object, +0xN is a field of it
+python tools/play.py --original --base 0x54FFA0 --watch +0x8E4:byte:state --watch +0x27C:dword:pin --watch +0x250:word:row
+```
+
+A watch is `ADDRESS[:TYPE[:LABEL]]`:
+
+| Part | Forms |
+|---|---|
+| ADDRESS | `0x550884`; `0x54FFA0+0x8E4` (object + field); `+0x8E4` (field of `--base`, or of the `--sheet` section's instance); `*0x4D532C+0xC` (follow the pointer at 0x4D532C, then +0xC); `[[0x4D532C]+0x10]+4` (longer pointer chains); names: `g_textBank`, `g_frameCount` (data in `config/symbols.csv`) or a sheet class (`C_vt_003AB4D0+0x8E4`) |
+| TYPE | `byte` `word` `short` `dword` (default) `int` `float` `double` `qword` `ptr` `bool` `i8` `i16`, `str32` / `wstr32` (text, N characters), `hex16` (N raw bytes) |
+| LABEL | any text; the default is the address |
+
+With many watches, put them in a file (one per line, `#` comments, `base 0x...` lines set the object for the `+0xN`
+lines after them) and pass `--watch-file my.watch`.
+
+**The live table** shows each value, the one before it, how often it changed and how long ago. A row stays
+highlighted (black on yellow) for 3 s after a change, then turns yellow. With `--sheet` the sheet's instructions
+("watch byte 0x550884 entering a region...") are listed under the table. Closing the table window does not stop the
+game; reopen it with `python tools/memwatch.py view`.
+
+**The log.** Every change is also written to `build/memwatch/<date>_<time>_p1250.log`, one line each:
+
+```
+   60.06  18:23:17.290  numLaps: 0 -> 3
+   76.56  18:23:33.783  feScreen: 0x0055cb88 -> 0x0055c574
+```
+
+The first column is seconds since the start and the second the wall clock, so you can tell me "it went 0 -> 2 when I
+entered the map at about 18:23", or just send the log. The last line gives the pause statistics.
+
+**Effect on the game.** QEMU's debugger can only read memory while the game is stopped, so 4 times a second
+(`--watch-hz`) the game is paused, every watch is read in that one pause, and the game continues. A pause takes about
+2.6 ms on average (p99 6.3 ms, max 7.7 ms over 400 samples). That is less than a frame, and about 1% of the time
+in total, so you should not notice it. A higher rate shows quick changes better; 20 Hz still paused for 2.7 ms on
+average, with one 307 ms hitch in 75 s.
+
+**Notes.**
+- The sheet's addresses are the **retail game's**: use `--original`. Our MVP build lays its data out differently
+  (map symbol names such as `?g_worldTime@@3MA` work there instead of addresses).
+- `?` means the address could not be read, or a pointer on the way was null (`? (null at 0x4d532c)`). A watch
+  only counts as unreadable after 0.5 s, so the boot-time memory switch does not fill the log.
+- Check a spec without starting anything: `python tools/memwatch.py check 0x54FFA0+0x8E4:byte`. List what
+  `--sheet` would watch: `python tools/memwatch.py sheet 1` (`sheet` alone lists the sections). Questions whose
+  instructions give no address (e.g. "read the four dwords for that pin") are marked; add those with `--watch`.
 
 ## Making a fresh build
 

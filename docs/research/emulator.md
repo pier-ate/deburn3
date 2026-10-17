@@ -354,6 +354,22 @@ reliably instead of blind timed presses.
 - **Left to do:** a positive replay to Func_77DC0 on the pinned HDD (route through LOAD PROFILE → PROFILE 1);
   a real human recording to race start; resolving the open question above.
 
+### Live memory watch: `--mem-watch` (2026-10-17)
+
+- `--mem-watch EXPR[:TYPE[:LABEL]]` (repeatable), `--mem-watch-file`, `--mem-watch-sheet N`, `--mem-watch-base`,
+  `--mem-watch-hz` (default 4). The parsing, the sampler and the viewer are in `tools/memwatch.py`; `play.py --watch`
+  passes them through. User guide: `docs/PLAYING.md` "Watching memory while you play".
+- The stub takes one client, so the sampling runs in xemurun's loop: `halt()` (the guarded interrupt), every watch
+  read in that one stop through a per-stop cache of 0x100-byte blocks, `resume`. A stop that turns out to be a real
+  event is left to the event handler, and the sample is taken on the next pass. Output:
+  `build/memwatch/live_p<port>.json` (rewritten each sample, read by `memwatch.py view`) and
+  `build/memwatch/<ts>_p<port>.log` (a line per change, then the pause statistics).
+- **Cost, measured on the original (b3.xiso, port 1261, 2026-10-17):** at 4 Hz, 395 stops of 2.6 ms mean, p95
+  4.9 ms, p99 6.3 ms, max 7.7 ms. At 20 Hz, 1,475 stops of 2.7 ms mean with one 307 ms outlier. `g_frameCount`
+  (0x4A1EB4) at t=75 s was 2,746 at 4 Hz and 2,728 at 20 Hz, so the sampling caused no measurable slowdown.
+- While the kernel loads the XBE, every guest read fails (E14) for a few hundred ms (t of about 1.2-1.4 s). A watch
+  is therefore logged as unreadable only after 0.5 s.
+
 ### RNG inventory and `--seed-rng` (2026-10-10)
 
 - **Inventory:** `tools/rng_states.json` lists 13 global `CRandom {int a, b}` states (original VAs, plus our

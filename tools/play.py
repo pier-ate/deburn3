@@ -60,6 +60,31 @@ def newest_link():
     return max(good, key=lambda d: os.path.getmtime(os.path.join(d, "default.xbe")))
 
 
+def start_watch(a):
+    """--watch/--watch-file/--sheet -> xemurun's --mem-watch options; checks the specs now (an error before xemu
+    starts, not after) and opens the live table in a console window of its own, to keep beside xemu."""
+    import subprocess
+    import memwatch
+    if a.sheet and not a.original:
+        print("warning: the question sheet's addresses are the retail game's; use --original with --sheet", flush=True)
+    if a.original:          # a bad spec stops here, before the viewer opens (an MVP build's map names: xemurun checks)
+        memwatch.parse_watches(a.watch, a.watch_file, a.sheet, a.base)
+    opts = [x for s in a.watch for x in ("--mem-watch", s)] + \
+           [x for f in a.watch_file for x in ("--mem-watch-file", f)] + ["--mem-watch-hz", str(a.watch_hz)]
+    if a.sheet:
+        opts += ["--mem-watch-sheet", a.sheet]
+    if a.base:
+        opts += ["--mem-watch-base", a.base]
+    live = memwatch.live_path(PORT)
+    if os.path.exists(live):
+        os.remove(live)                         # the viewer then waits for this session's first sample
+    if not a.no_viewer:
+        subprocess.Popen([sys.executable, os.path.join(ROOT, "tools", "memwatch.py"), "view", "--port", str(PORT)],
+                         creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0), cwd=ROOT)
+        print("memory watch: the live table opens in its own window", flush=True)
+    return opts
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--link", help="MVP link dir (default: the newest build/mvp_*)")
@@ -70,6 +95,18 @@ def main():
                          "Backspace=BACK); default: xemu's own input settings (a connected controller)")
     ap.add_argument("--fresh-save", action="store_true", help="reset the play save to the pinned test save first")
     ap.add_argument("--hours", type=float, default=4, help="stop the session after this long (default 4)")
+    w = ap.add_argument_group("watching memory (tools/memwatch.py; docs/PLAYING.md 'Watching memory while you play')")
+    w.add_argument("--watch", action="append", default=[], metavar="SPEC",
+                   help="watch guest memory live: ADDR[:TYPE[:LABEL]], e.g. 0x54FFA0+0x8E4:byte:mapState, "
+                        "*0x4D532C+0xC (pointer), +0x8E4:byte (with --base or --sheet). Repeatable")
+    w.add_argument("--watch-file", action="append", default=[], metavar="FILE", help="watch specs from a file")
+    w.add_argument("--sheet", metavar="SECTION",
+                   help="watch the *xemu* addresses of one section of docs/research/frontend-widgets-questions.md "
+                        "(its number or class, e.g. 1 or AB4D0; 'base' for the base-class section)")
+    w.add_argument("--base", metavar="ADDR", help="object address that '+0xN' watch specs are relative to")
+    w.add_argument("--watch-hz", type=float, default=4.0, help="samples per second (default 4)")
+    w.add_argument("--no-viewer", action="store_true",
+                   help="don't open the live table window (run python tools/memwatch.py view yourself)")
     a = ap.parse_args()
 
     if a.fresh_save or not os.path.exists(PLAY_HDD):
@@ -81,6 +118,8 @@ def main():
         common.append("--audio")
     if a.keyboard:
         common.append("--keyboard")
+    if a.watch or a.watch_file or a.sheet:
+        common += start_watch(a)
 
     if a.original:
         print("starting the original game; close the xemu window to stop", flush=True)
