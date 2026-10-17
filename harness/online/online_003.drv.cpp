@@ -1,10 +1,11 @@
 // Harness driver for src/online/online_003.cpp.
 #define SS_GLOBALS
 #define SS_FADE
-#define SS_R7B
 #define SS_SETTEXT
+#define SS_R7B
 #define SS_REFRESH
 #define SS_CA090
+#define SS_CA090_HELPEBX        // esc143: this=EAX, help=EBX as the game
 #define SS_ALLOC
 #include "../frontend/screens/screen_standins.h"
 #include "frontend/menuflow.h"
@@ -73,6 +74,8 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 // 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.
 #include "../../src/net/net_004.cpp"
 
+// esc143: SetHelp still takes help on the stack here (`push ebx; mov ebx,[esp+8]`, game: EBX direct);
+// tried: no ALIGN_PROVIDER (98), no SS_R7B (76, same), a second plain noinline SetHelp caller (76, same).
 extern "C" __declspec(dllexport) bool HarnessEntry(void *screen)
 {
     ALIGN_PROVIDER();

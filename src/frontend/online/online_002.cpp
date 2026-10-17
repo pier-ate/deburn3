@@ -34,7 +34,7 @@ extern CVec2 g_feJoinSize;                      // 0x00405248
 extern CVec2 g_feJoinPivot;                     // 0x004A2F70
 extern float g_feJoinUnused;                    // 0x0056E914
 
-// FUNCTION: 0x00098e80 ?OpenOnlineScreen98E80@@YG_NPAX0@Z (NONMATCHING all calls, stand-ins, call set-up and ret 8 right; register allocation differs: the game keeps a zero in EBX for the whole body (xor ebx,ebx at entry; stores/pushes of 0 use BL/EBX), the request is reloaded from [ebp+0xc] at each use and the frame is 0xCC with a 0x82-byte name buffer at ebp-0xC8 plus a dead pointer store at ebp-0xC; ours caches request in a register, no zero register, frame 0xC4; tried: CONV_STACK on both params, volatile request, name[0x41]/[0x5C], ALIGN_PROVIDER caller; untried: reading request through the volatile at every use)
+// FUNCTION: 0x00098e80 ?OpenOnlineScreen98E80@@YG_NPAX0@Z (NONMATCHING esc143 132 -> 72: esc141's help-text local (125), then a `SLobbyCreateParams *p = params;` local for the tail with the PAL flag read into a bool first and a byte zero store (the game holds request in ESI there and reloads it from [ebp+0xC] only in the NTSC arm); left: frame 0xCC with dead copies at [ebp-0xC]/[ebp-8] (game) vs 0xC4, the zero store per arm in the game (per-arm forms 74), the name-buffer offset. Before esc143: all calls, stand-ins, call set-up and ret 8 right; register allocation differs: the game keeps a zero in EBX for the whole body (xor ebx,ebx at entry; stores/pushes of 0 use BL/EBX), the request is reloaded from [ebp+0xc] at each use and the frame is 0xCC with a 0x82-byte name buffer at ebp-0xC8 plus a dead pointer store at ebp-0xC; ours caches request in a register, no zero register, frame 0xC4; tried: CONV_STACK on both params, volatile request, name[0x41]/[0x5C], ALIGN_PROVIDER caller; untried: reading request through the volatile at every use)
 // Opens the online "creating game" screen: shows the title and the help bar, formats the game name
 // into the screen's text block, shows it in a text box with a panel, resets the net session and
 // asks the lobby to create the identified game described by `request` (an SLobbyCreateParams
@@ -72,8 +72,9 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *volatile request)
                                       &g_feJoinSize, (int)RawAt<unsigned short *>(screen, 4), 32.0f, true,
                                       g_feJoinUnused, 0x67, 0);
 
-    g_fe_46889C.text = RawAt<unsigned short *>(screen, 4);
+    const unsigned short *help = RawAt<unsigned short *>(screen, 4);
     g_fe_46889C.list.pos = 0;
+    g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
 
@@ -83,23 +84,25 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *volatile request)
     g_netSession.Func_FDAC0();
     g_netSession.Func_1B7CC0();
 
-    params->m_params[3] = (char)0;
-    if (g_graphicsManager.m_pal50)
-        params->m_params[3] |= 0x14;
+    SLobbyCreateParams *p = params;
+    bool pal = g_graphicsManager.m_pal50;
+    *(char *)&p->m_params[3] = 0;
+    if (pal)
+        p->m_params[3] |= 0x14;
     else
         params->m_params[3] |= 0x24;
-    params->m_playersCb = (LobbyListenerT)NetSessionLobbyCallbackA;
-    params->m_leaveCb = (LobbyListenerT)NetSessionLobbyCallbackB;
-    params->m_playersArg = (int)&g_netSession;
-    params->m_leaveArg = (int)&g_netSession;
+    p->m_playersCb = (LobbyListenerT)NetSessionLobbyCallbackA;
+    p->m_leaveCb = (LobbyListenerT)NetSessionLobbyCallbackB;
+    p->m_playersArg = (int)&g_netSession;
+    p->m_leaveArg = (int)&g_netSession;
     unsigned trackLo = ((unsigned *)&g_tourTrack)[0];
-    params->m_params[5] = ((unsigned *)&g_tourTrack)[1];
-    params->m_params[0] = trackLo;
-    params->m_params[7] = ((unsigned *)&g_tourEvent)[1];
-    params->m_params[6] = ((unsigned *)&g_tourEvent)[0];
+    p->m_params[5] = ((unsigned *)&g_tourTrack)[1];
+    p->m_params[0] = trackLo;
+    p->m_params[7] = ((unsigned *)&g_tourEvent)[1];
+    p->m_params[6] = ((unsigned *)&g_tourEvent)[0];
     RawAt<char>(&g_netSession, 0x9A56) = 0;
-    g_netSession.m_lobby.CreateIdentGame(params);
-    strncpy((char *)screen + 0xC, params->m_name, 0x20);
+    g_netSession.m_lobby.CreateIdentGame(p);
+    strncpy((char *)screen + 0xC, p->m_name, 0x20);
     return true;
 #undef params
 }

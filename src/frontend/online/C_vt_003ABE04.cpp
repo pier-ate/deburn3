@@ -109,7 +109,7 @@ void COnlineScreen3ABE04::Slot0()
     }
 }
 
-// FUNCTION: 0x00097b40 ?PollList@COnlineScreen3ABE04@@ (NONMATCHING regalloc/schedule only, same 214 insns: help text in ECX not EAX so the g_fe_46889C.text store sinks after push &list; ReportPlayer persona EDX vs ECX + textBank load order; back-path mode in EBP vs EAX; tried: || form, goto-update form, else-if chain, mode-first load, help pointer local, no mode/timer locals (41), stores per arm (29: fixes mode=EAX but moves timer store); suspect: scheduling/coalescing of this=EBP, not source shape; best score 25)
+// FUNCTION: 0x00097b40 ?PollList@COnlineScreen3ABE04@@ (NONMATCHING regalloc only, score 2: esc143: the help-bar block and the ReportPlayer block match with esc141's help-text local (25 -> 2); left: back-path mode in EBP vs EAX (this=EBP is dead there); esc143 tried: no locals / timer-only (18), timer first or const mode (2), bool `one` (19), timer store before the flag (8); earlier tried: || form, goto-update form, else-if chain, mode-first load, help pointer local, no mode/timer locals (41), stores per arm (29: fixes mode=EAX but moves timer store); suspect: scheduling/coalescing of this=EBP, not source shape; best score 25)
 void COnlineScreen3ABE04::PollList()
 {
     CONV_STACK_THIS();
@@ -126,8 +126,9 @@ void COnlineScreen3ABE04::PollList()
     if ((up && m_list.pos != 0 && (m_list.pos--, true)) ||
         (g_race.input.MenuDown(0) && m_list.pos + 1 < m_list.count && (m_list.pos++, true))) {
         g_widgetMgr.m_w0D08.Release();
-        g_fe_46889C.text = g_textBank->strings[s_reasonIds[m_list.pos][1]];
+        const unsigned short *help = g_textBank->strings[s_reasonIds[m_list.pos][1]];
         g_fe_46889C.list.pos = 0;
+        g_fe_46889C.text = help;
         g_fe_46889C.list.count = 1;
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
         return;

@@ -4797,3 +4797,35 @@ Report build/reports/esc142.txt; scratch build/agent_esc142/. No new MATCH; 9 of
 3. Help blocks with the constant `kFeBlankText` (C_vt_003ABE4C 0x707E0/0x70400/0x6FDA0, flow_003's
    OpenSaveFlows in 0x64580) already match block for block; those functions differ elsewhere (0x707E0: the
    SetHelpOne `b` bool/int merge item; 0x64580: epilogue tail duplication).
+
+## esc143: the help-bar form across frontend/online; SetHelp's help on the stack is the caller's alignment
+
+Report build/reports/esc143.txt; scratch build/agent_esc143/. +2 MATCH (0xB3020, 0xADFE0), 6 more improved, none lost.
+
+1. **SetHelp 0xCA090 taking help on the stack (`push 0x46889c`, stand-in `push ebx; mov ebx,[esp+8]`) is
+   R7d: the SetHelp caller is reached from an aligned driver frame.** COnlineScreen3ABE34::Activate 0xB3020
+   (no `and esp` frame of its own) was called from the driver's `ONL_ALIGNED_FRAME` AlignedHelper. With
+   `SS_CA090_HELPEBX` (esc142) and the call moved to the plain HarnessEntry, plus esc141's help local in the
+   source: MATCH (70 -> 0; each of the three alone or in pairs 31-64). The game's per-arm `xor ebx,ebx`
+   (EBX re-zeroed after the call and in both arms of the entry `if`) came right with it, so esc142's "the
+   original SetHelp does not preserve EBX" reading is not needed for this case: EBX holds help at the call
+   and the zero register is rebuilt after it. Not solved for FeStatsScreenStart 0xB4770: the game has an
+   EBP frame without `and` (an aligned callee, R7b), so it must stay under ALIGN_PROVIDER; without it 98,
+   without SS_R7B and with a second plain SetHelp caller both unchanged (76).
+2. **The help-text local helped at every online site tried** (esc141 rule 3): 0x97B40 25 -> 2 (the game stores
+   text BEFORE pos there; text-first and count-pointer forms stay 25, the local with pos, text, count gives
+   2; it also fixed the next block's ReportPlayer register order), 0xB3020 (above), 0xB4770 108 -> 76,
+   0x98E80 132 -> 125, 0xA52F0 154 -> 129, 0x9C360 195 -> 181, 0xA9590 234 -> 199. 0x977D0 (132) and
+   StartConnect 0x962C0 (94; its block is the TU-local ShowHelpOne inline) unchanged: their differences are a
+   hoisted zero register.
+3. **A join flag that only selects a tail block: test the status value itself.** OnlineListOpenOn 0xADFE0's
+   lobby-tracker tail: `bool started = true; ... if (status != 1) started = false; ... if (started) {..}`
+   inlined a second epilogue (52); `started = status == 1` gave setcc (30); `int status = 1; ... status =
+   lobby->GetRequestStatus(); ... if (status == 1) {..}`: MATCH (the game's single shared epilogue after the
+   state=3 block, the failure arm laid out at the end).
+4. **A CFeTextScale (CVec2 without constructors) member written from a CVec2 temporary** gives the game's
+   `movss [ebp-8],xmm1; mov edx,[ebp-8]` int copies and its EBP frame: `*(CVec2 *)&caption->textScale =
+   CVec2(1.0f / size.x, 1.0f / size.y);` (0xB4770 118 -> 109 before the help changes; per-component 118).
+5. 0x98E80 (OpenOnlineScreen98E80, `void *volatile request` param): a `SLobbyCreateParams *p = params;`
+   local for the tail with the PAL flag read into a bool first and `*(char *)&p->m_params[3] = 0;` 125 -> 72
+   (the game holds request in ESI there and reloads it from [ebp+0xC] only in the NTSC arm).

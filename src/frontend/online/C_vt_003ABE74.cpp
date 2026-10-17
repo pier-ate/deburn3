@@ -87,8 +87,9 @@ bool COnlineScreen3ABE74::Activate(int mode, void *filter)
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0F40.Func_CD7F0();
     OnlineInitTable(this);
-    g_fe_46889C.text = g_textBank->strings[0x6F];
+    const unsigned short *helpText = g_textBank->strings[0x6F];
     g_fe_46889C.list.pos = 0;
+    g_fe_46889C.text = helpText;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_joinBoxPos, &s_joinBoxPivot, &s_joinPanelAnchor, &g_fe_4A3050,

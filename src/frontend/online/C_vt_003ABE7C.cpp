@@ -77,8 +77,9 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     g_widgetMgr.m_w0F40.Func_CD7F0();
     Func_9E160();
 
-    g_fe_46889C.text = g_textBank->strings[0x1BC / 4];
+    const unsigned short *help = g_textBank->strings[0x1BC / 4];
     g_fe_46889C.list.pos = 0;
+    g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
 

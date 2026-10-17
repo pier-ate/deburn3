@@ -145,7 +145,6 @@ int AlignedCaller2(unsigned kind)
 static __declspec(noinline) int AlignedHelper(unsigned kind)
 {
     ONL_ALIGNED_FRAME();
-    g_screen.Activate();           // 0x6E361 (FlowState170_Mode3), 0x6E62E
     g_screen.Func_B44D0();
     g_screen.Func_B3340();
     g_screen.Func_B4350();
@@ -156,6 +155,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
     CScreen *vs = &g_screen;
     vs->Slot0();
     g_screen.PollExitPrompt();
+    g_screen.Activate();           // 0x6E361 (FlowState170_Mode3), 0x6E62E
     return AlignedHelper(kind);
 }
 

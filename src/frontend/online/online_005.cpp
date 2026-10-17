@@ -27,7 +27,11 @@ struct SListMenuView
 };
 typedef char CheckSize_SListMenuView[sizeof(SListMenuView) == 0xC18 ? 1 : -1];
 
-// FUNCTION: 0x000adfe0 ?OnlineListOpenOn@@YG_NPAXPBD@Z (NONMATCHING first 100 instructions equal incl. frame/convention; differs in (a) [fixed esc141, 84 -> 52: the help text read into a local before the pos store] (b) the prompt text block register order (game: textbank in EDX, strings in EAX, button index in ESI), (c) layout of the lobby-tracker tail: the game falls through to the state=3 block and shares one `mov al,1; ret 8` epilogue placed after it, with the m_4b4=false arm at the end; ours inlines a second epilogue; tried: pointer locals vs typed view of the screen, per-block strings locals, started-flag in two polarities, early return)
+// FUNCTION: 0x000adfe0 ?OnlineListOpenOn@@YG_NPAXPBD@Z
+// esc141: the help text read into a local before the pos store (84 -> 52). esc143: the tracker tail tests
+// the request status itself (`int status = 1; ... status = GetRequestStatus(); if (status == 1)`): one
+// shared epilogue after the state=3 block as the game; a bool `started` gave a second epilogue (52) or a
+// setcc (30).
 // Opens the menu of the lobby list screen `screen` ("Searching" panel, one menu item, help bar and
 // prompt buttons) for the lobby name `name`, then asks the lobby tracker to start; the prompt
 // changes once the request is accepted.
@@ -100,7 +104,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     g_widgetMgr.m_w0E70.SetPromptTexts(0, prompt, button1, button2, 0xF, false);
 
     RawAt<char>(screen, 0xC1C) = 0;
-    bool started = true;
+    int status = 1;                         // started unless the request is pending
     if (LobbyTrackerReady(g_netSession.m_lobby.m_4b0) > 0) {
         if (LobbyTrackerRequest(g_netSession.m_lobby.m_4b0, 0, name) == 0) {
             CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -110,13 +114,12 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
             lobby->m_resultReady = false;
             lobby->m_resultCount = 0;
             lobby->m_4b4 = true;
-            if (lobby->GetRequestStatus() != 1)
-                started = false;
+            status = lobby->GetRequestStatus();
         } else {
             g_netSession.m_lobby.m_4b4 = false;
         }
     }
-    if (started) {
+    if (status == 1) {
         RawAt<char>(screen, 0xC1C) = 3;
         if (g_widgetMgr.m_w0E70.m_active)
             g_widgetMgr.m_w0E70.Func_CCC90();

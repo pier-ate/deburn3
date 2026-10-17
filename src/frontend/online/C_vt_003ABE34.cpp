@@ -655,7 +655,9 @@ void COnlineScreen3ABE34::PollUserState()
     }
 }
 
-// FUNCTION: 0x000b3020 ?Activate@COnlineScreen3ABE34@@ (NONMATCHING all of the body matches except: the game puts the g_feCurrentScreen compare first (cmp [mem],imm) and sets ebx=0 separately in each arm, ours hoists xor ebx above it; push 1 / count=1 are separate immediates in the game (ours shares EDI=1); SetHelp stand-in convention not reproduced (this=EAX, help=EBX): harness issue; tried: text-heap loop forms (now matches), store order of g_fe_46889C, own SetHelp stand-in with help in EBX (help re-homed to the stack under the aligned driver helper, 77); suspect: SetHelp stand-in convention + aligned driver context (R7d); best score 70)
+// FUNCTION: 0x000b3020 ?Activate@COnlineScreen3ABE34@@
+// esc143: the help text read into a local first (esc141 help-bar form); the harness calls this unaligned
+// with the this=EAX/help=EBX SetHelp stand-in (SS_CA090_HELPEBX).
 // Makes this the current screen: text buffers, the title widgets and help line, then either
 // continues the connection (a session message is pending) or shows the sign-in text, and plays the
 // front-end cue once.
@@ -681,8 +683,9 @@ bool COnlineScreen3ABE34::Activate()
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
+    const unsigned short *help = g_textBank->strings[0xA5];
     g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = g_textBank->strings[0xA5];
+    g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
     view->m_114 = -1;
