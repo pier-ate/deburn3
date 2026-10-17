@@ -27,7 +27,7 @@ struct SListMenuView
 };
 typedef char CheckSize_SListMenuView[sizeof(SListMenuView) == 0xC18 ? 1 : -1];
 
-// FUNCTION: 0x000adfe0 ?OnlineListOpenOn@@YG_NPAXPBD@Z (NONMATCHING first 100 instructions equal incl. frame/convention; differs in (a) the help-bar text load/store schedule (game loads strings[0x360/4] into EAX before the pos store, text store after it), (b) the prompt text block register order (game: textbank in EDX, strings in EAX, button index in ESI), (c) layout of the lobby-tracker tail: the game falls through to the state=3 block and shares one `mov al,1; ret 8` epilogue placed after it, with the m_4b4=false arm at the end; ours inlines a second epilogue; tried: pointer locals vs typed view of the screen, per-block strings locals, started-flag in two polarities, early return)
+// FUNCTION: 0x000adfe0 ?OnlineListOpenOn@@YG_NPAXPBD@Z (NONMATCHING first 100 instructions equal incl. frame/convention; differs in (a) [fixed esc141, 84 -> 52: the help text read into a local before the pos store] (b) the prompt text block register order (game: textbank in EDX, strings in EAX, button index in ESI), (c) layout of the lobby-tracker tail: the game falls through to the state=3 block and shares one `mov al,1; ret 8` epilogue placed after it, with the m_4b4=false arm at the end; ours inlines a second epilogue; tried: pointer locals vs typed view of the screen, per-block strings locals, started-flag in two polarities, early return)
 // Opens the menu of the lobby list screen `screen` ("Searching" panel, one menu item, help bar and
 // prompt buttons) for the lobby name `name`, then asks the lobby tracker to start; the prompt
 // changes once the request is accepted.
@@ -83,8 +83,9 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 
+    const unsigned short *help = g_textBank->strings[0x360 / 4];
     g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = g_textBank->strings[0x360 / 4];
+    g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
 

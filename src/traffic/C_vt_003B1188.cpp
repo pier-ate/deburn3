@@ -386,24 +386,31 @@ CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src)
     return dst;
 }
 
-// FUNCTION: 0x00125bf0 (NONMATCHING the zeroing loop over the per-part vectors is strength-reduced to a base 0x10 higher than the original's - eax = +0xD60 vs +0xD50: VC centres the base over the 5 stores, the game's is off-centre - and the numWheels lea is scheduled before the jle; tried: pointer-walk vs indexed wheel loop, w[-1..3] vs w[0..4] bases, struct-array form, ternary vs if/else, store order - follows source, base unchanged, inline 4-row zero helper - worse, 38; suspect: another element/aggregate shape such as a CMatrix member at +0xD50; best score 23)
+// FUNCTION: 0x00125bf0
+// esc141: the wheel loop indexes from `this` inside the body with an if/else store (the pointer IV is set
+// up after the guard), and the part loop walks a `char *b` from `this` with the absolute offsets
+// (base +0xD50 and the game's add-before-inc order).
 void C_vt_003B1188::Reset()
 {
     CVtCar::Reset();
-    void **p = (void **)((char *)this + 0x894);
-    for (int i = 0; i < m_numWheels; i++, p += 0x30)
-        *p = (i < 2) ? m_CA0 : m_CB0;
+    for (int i = 0; i < m_numWheels; i++) {
+        void **p = (void **)((char *)this + 0x894 + i * 0xC0);
+        if (i < 2)
+            *p = m_CA0;
+        else
+            *p = m_CB0;
+    }
     CPartEffects *fx = (CPartEffects *)((char *)m_damage + 0x300);
     fx->Func_12FEE0(m_def, m_damage);
     CTrailState *t = Trail();
     CopyTrailState(t, (CTrailState *)((char *)m_def->m_layout + 0x1060));
-    for (int i = 0; i < m_def->m_layout->m_numParts; i++) {
-        CVec4 *w = (CVec4 *)((char *)this + 0xD50 + i * 0xC0);
-        w[-1].v = _mm_setzero_ps();
-        w[0].v = _mm_setzero_ps();
-        w[1].v = _mm_setzero_ps();
-        w[2].v = _mm_setzero_ps();
-        w[3].v = _mm_setzero_ps();
+    char *b = (char *)this;
+    for (int i = 0; i < m_def->m_layout->m_numParts; b += 0xC0, i++) {
+        ((CVec4 *)(b + 0xD40))->v = _mm_setzero_ps();
+        ((CVec4 *)(b + 0xD50))->v = _mm_setzero_ps();
+        ((CVec4 *)(b + 0xD60))->v = _mm_setzero_ps();
+        ((CVec4 *)(b + 0xD70))->v = _mm_setzero_ps();
+        ((CVec4 *)(b + 0xD80))->v = _mm_setzero_ps();
     }
     t->m_hdr.arr[1] = t->m_b;
     t->m_hdr.arr[0] = t->m_a;

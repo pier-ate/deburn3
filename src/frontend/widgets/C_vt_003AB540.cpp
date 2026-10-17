@@ -32,7 +32,7 @@ extern float g_fe_5701F0;               // 0x005701F0 (runtime-initialised)
 extern float g_fe_5701FC;               // 0x005701FC (runtime-initialised)
 extern CVec4 g_feListColour;            // 0x00557980
 
-// FUNCTION: 0x000c1630 ?Func_C1630@C_vt_003AB540@@QAEXH@Z (NONMATCHING case 2/3 movss of the height loads before the 1st dword store, game after the 2nd; pivot*size y component loads size.y first, game pivot.y; frame and slots = game; tried: named off/p temps, one-expression p, CVec2(x,y) temps for root pos/size, ALIGN_NEED in callee stand-in + ALIGN_PROVIDER in C1BD0, operand swap of the product with and without ref locals; fixed: p.y += 2 then store p, anchor in its own block; suspect: per-component commutative operand canonicalisation, height via a different expression; best score 21)
+// FUNCTION: 0x000c1630 ?Func_C1630@C_vt_003AB540@@QAEXH@Z (NONMATCHING case 2/3 movss of the height loads before the 1st dword store, game after the 2nd; pivot*size y component loads size.y first, game pivot.y; frame and slots = game; esc141: h read after the first copy (21 -> 20; the game has it between that copy's hi load and store; per-component copies of 0x840 are 107+, h at the end / A8 first / an A8 pointer 44-60), `pivot * size` and `CVec2(size.x, size.y)` 20-25, per-component products with a size pointer 76-80; tried: named off/p temps, one-expression p, CVec2(x,y) temps for root pos/size, ALIGN_NEED in callee stand-in + ALIGN_PROVIDER in C1BD0, operand swap of the product with and without ref locals; fixed: p.y += 2 then store p, anchor in its own block; suspect: per-component commutative operand canonicalisation, height via a different expression; best score 20)
 // Lays the log box out for one of four styles (this=EDI, style=EAX): copies the style's four
 // rectangles to +0x840, then sets up the clip node and the two sprites from them and re-wraps.
 void C_vt_003AB540::Func_C1630(int style)
@@ -59,8 +59,8 @@ void C_vt_003AB540::Func_C1630(int style)
         Raw<float>(0xA8) = 9.0f;
         break;
     case 2:
-        h = g_fe_5701F0;
         Raw<CVec2>(0x840) = g_fe_406C90[0];
+        h = g_fe_5701F0;
         Raw<CVec2>(0x848) = g_fe_406C90[1];
         Raw<CVec2>(0x850) = g_fe_406C90[2];
         Raw<CVec2>(0x858) = g_fe_406C90[3];
@@ -68,8 +68,8 @@ void C_vt_003AB540::Func_C1630(int style)
         Raw<float>(0xA8) = h;
         break;
     case 3:
-        h = g_fe_5701FC;
         Raw<CVec2>(0x840) = g_fe_406CB0[0];
+        h = g_fe_5701FC;
         Raw<CVec2>(0x848) = g_fe_406CB0[1];
         Raw<CVec2>(0x850) = g_fe_406CB0[2];
         Raw<CVec2>(0x858) = g_fe_406CB0[3];
