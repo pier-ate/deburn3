@@ -126,12 +126,6 @@ void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int u
 // 0x1744F0 / 0x174580 (ai_016): i=EAX, v=ESI, out=EDI, caller-pop; true when the link has distinct ends.
 bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out);
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
-// TRANSITIONAL (esc149): 0x174610/0x174680 are CAILaneView::Right0/Right1 (members: the game's call sites set
-// `this` up last, SideFlags 0x173E40 MATCH). Only C_vt_003B1204.cpp and cameratuning.cpp still call these free
-// forms (their harness stand-ins define them); switch them to v->Right0(i, out) / v->Right1(i, out) and delete
-// these two declarations. No address on purpose: nothing defines them now.
-bool __stdcall AILaneRight0(unsigned short i, CAILaneView *v, CVec4 *out);
-bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out);
 
 // 0x1785C0 (ai_016): slot=AL, three stack args (ret 0xC).
 int __stdcall RoadLaneCheck(unsigned char slot, int a, unsigned short from, unsigned short to);

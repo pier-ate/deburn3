@@ -239,9 +239,9 @@ static CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg *seg)
 {
     CVec4 v;
     if (side == 1)
-        AILaneRight0(node, (CAILaneView *)seg, &v);
+        ((CAILaneView *)seg)->Right0(node, &v);
     else
-        AILaneRight1(node, (CAILaneView *)seg, &v);
+        ((CAILaneView *)seg)->Right1(node, &v);
     v.Normalise();
     return v;
 }
@@ -277,12 +277,12 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         CVec4 q;
         if (nd[5] == 0xFF) {
             CVec4 v;
-            AILaneRight0(n, (CAILaneView *)road, &v);
+            ((CAILaneView *)road)->Right0(n, &v);
             v.Normalise();
             q.v = _mm_add_ps(p.v, _mm_mul_ps(v.v, _mm_set1_ps(kShotSide)));
         } else if (nd[4] == 0xFF) {
             CVec4 v;
-            AILaneRight1(n, (CAILaneView *)road, &v);
+            ((CAILaneView *)road)->Right1(n, &v);
             v.Normalise();
             q.v = _mm_add_ps(p.v, _mm_mul_ps(v.v, _mm_set1_ps(kShotSide)));
         } else {
@@ -843,7 +843,6 @@ void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
     m->row[0] = Vec4Cross(m->row[1], m->row[2]);
 }
 
-extern const float g_k3B172C;           // 0x003B172C FLT_MAX (opaque to LTCG: not folded into the compare)
 
 // FUNCTION: 0x001630d0
 // esc150: matched with FLT_MAX read from the .rdata constant 0x3B172C (defined outside LTCG, so the no-hit

@@ -295,17 +295,17 @@ CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned 
 }
 PIN_FUNC(KeyLookup);
 // 0x174610 / 0x174680 (ai/C_vt_003B1204.road.cpp), called from the V02 shot (0x15F5E0): v=ECX, i=EAX, out on the stack.
-bool __stdcall AILaneRight0(unsigned short i, CAILaneView *v, CVec4 *out)
+bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 {
     CONV_STACK(out);
-    g_sink = i + (int)v;
+    g_sink = i + (int)this;
     g_fp();
     return true;
 }
-bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out)
+bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 {
     CONV_STACK(out);
-    g_sink = i + (int)v + 1;
+    g_sink = i + (int)this + 1;
     g_fp();
     return true;
 }
