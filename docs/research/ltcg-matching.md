@@ -5274,6 +5274,35 @@ The second sites stay in the drivers (they are how the game calls these function
 TUs). Draw2DStrip 0x1C7C90 was already at 6 (the addss order now matches); it and 0x1C7710 share one leftover,
 the join copy's `[edx+0x14]` load scheduled before the `[+0x10]` store.
 
+## esc158: late pushes (answers "Lazy saves")
+
+Report build/reports/esc158.txt; labs build/agent_esc158/lab*.cpp; survey script build/agent_esc158/entryscan.py.
+
+- **Where VC7.1 puts a callee-saved push (lab5).** In a function with no stack-alignment frame, the save of a
+  register goes into the nearest block that dominates every block using it: one use deep in an arm -> the push
+  sinks into that arm (shrink-wrap); uses in two sibling arms (Mode5 0x6E3E0's two cases, an if/else that calls
+  an ESI-this callee on both sides) -> the push stays at their branch point. Caller context does not change it
+  (lab3: one site, three callers, in a loop, in a nested loop, on a cold branch: all sink), nor do /EHsc /GX /Oy-
+  /Os /O1 /Ox /Ob2 /G7 /Zi /GS (lab1, lab5).
+- **An aligned frame keeps every save at entry.** A function in stack-alignment mode (it calls a NEED callee, or
+  a caller aligns for it; R7b) has one fixed frame and pushes all its callee-saved registers in the entry block,
+  whatever the dominators say. In the game 326 MATCHed functions push above the dominator of their uses
+  (entryscan.py); the small ones all show it (`push ecx` pad at 0x6EBA0, 0xAC720, 0x42AD0, 0x90EB0). The
+  frame need not have a pad: `ret + push esi` is already 8-aligned (Finish 0x6A100).
+- **So a late push in our build where the game saves at entry = our function is not aligned and the game's
+  is.** Check `python tools/alignscan.py 0x<va>` (mode=ALIGNED, `calls: x:A`) and give the stand-ins of the
+  aligned callees `ALIGN_NEED()` (or `W4A_NEEDS_ALIGNED()` in the flow drivers). Results: C_vt_003AC1F0::Finish
+  0x6A100 11 -> MATCH (both Start stand-ins), FlowState170_Mode6 0x6E410 12 -> MATCH (OnlineListOpen 0xA4900
+  stand-in), CLobbyFlowState::ApplyHostResult 0x6D9C0 21 -> 12 (Open 0x9EA20 stand-in; the `struct { int pad;
+  SLobbyGameInfo info; }` that had been added to get the 0x40 frame without alignment had to go back to a plain
+  local). The esc23 "Lazy saves" cases (0x7DEE0, 0xB15A0, 0xAB750) and esc81's 0x6A100/0x6E410 are this.
+- **The second-site lever (esc156) does not fix this shape.** Second distinct driver sites raised our_sites to 2
+  for 0x188CF0, 0xD1440 (0 -> 2: the driver called Release through the vtable), 0xA6140, 0xEF170, 0xCE140,
+  0x7A030: no pushinfo or score changed. 0xCB470's two-site fix was a different mechanism: with one site its
+  Setup allocated one callee-saved register fewer (no EDI at all in the entry block), so the "late push" was a
+  register-allocation difference, not save placement. In high-score functions (0xA6140 85, 0xCE140 136: ours
+  pushes 2 registers where the game pushes 1) a late push is usually a missing or extra variable in the body.
+
 ## esc155: dead stores to stack locals
 
 Three online functions keep stores into stack slots that nothing reads; our sources dropped them. Two different

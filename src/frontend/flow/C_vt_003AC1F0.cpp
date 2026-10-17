@@ -124,7 +124,10 @@ void C_vt_003AC1F0::ResetPick()
     s->Activate();
 }
 
-// FUNCTION: 0x0006a100 ?Finish@C_vt_003AC1F0@@QAEXXZ  (NONMATCHING: the game pushes ESI once before the compare and both arms pop it; ours pushes ESI only around the second call (shrink-wrapped); calls and arguments match; tried: if/else, early return, hoisted screen pointer, inverted test, switch, mode local, bool local, two ifs, goto end, else-if; suspect: lazy-save placement, unexplained per ltcg-matching 'Lazy saves'; best score 11)
+// FUNCTION: 0x0006a100 ?Finish@C_vt_003AC1F0@@QAEXXZ
+// (esc158: the entry `push esi` comes from the stack-alignment frame: both Start callees are aligned in the
+// game (alignscan), so Finish keeps one fixed aligned frame and saves ESI at entry; the driver's stand-ins
+// now carry ALIGN_NEED. Without it c2 shrink-wraps the push into the else arm, score 11.)
 void C_vt_003AC1F0::Finish()
 {
     m_data[0] = 1;

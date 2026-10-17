@@ -101,6 +101,7 @@ PIN_METHOD(CLobbyClient, GetGameParams, PFN_GetParams);
 bool COnlineScreen3ABF34::Open(int arg)
 {
     CONV_STACK(arg);
+    ALIGN_NEED();   // esc158: aligned in the game (alignscan); keeps ApplyHostResult's EBX save at entry
     g_sink[0] = (int)this;
     g_clob();
     g_sink[1] = arg;

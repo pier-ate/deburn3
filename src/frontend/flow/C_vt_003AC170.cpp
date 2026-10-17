@@ -248,7 +248,9 @@ void FlowState170_Mode5(int result)
     }
 }
 
-// FUNCTION: 0x0006e410 (NONMATCHING only the prologue: the game pushes EDI before the result test (no shrink-wrap), here it is pushed after; tried: early return, switch, if/else, nested ifs, else-form, empty case 3, inverted ||, goto/do-while fail paths (worse, 32), named lobby-game local, no direct HarnessEntry call; suspect: lazy-save placement, unexplained (ltcg-matching 'Lazy saves'); esc154: OnlineListOpen 0xA4900 saves EDI itself, so the entry push is not a callee clobber; best score 12)
+// FUNCTION: 0x0006e410
+// (esc158: the entry `push edi` is the aligned frame: OnlineListOpen 0xA4900 is aligned in the game, so its
+// stand-in carries W4A_NEEDS_ALIGNED and Mode6 keeps the save at entry; without it, score 12.)
 // Sub-state 6: result=EAX, state=ECX.
 void FlowState170_Mode6(int result, C_vt_003AC170 *state)
 {

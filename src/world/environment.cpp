@@ -210,7 +210,7 @@ CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
 
 // The game calls CVec4::Normalise out of line here; inline_depth(0) reproduces that.
 #pragma inline_depth(0)
-// FUNCTION: 0x00188cf0 (NONMATCHING only the push esi placement: the game pushes ESI in the entry block after the first owner compare, ours sinks it past the owner chain (shrink-wrap); body otherwise identical; tried: lea hoisted, local owner, field order, switch, nested else, pointer select, ref dir, chained 1.0 stores, local-class helper (not inlined under inline_depth 0); suspect: the owner chain was an inlined helper (needs inline_depth>0 with Normalise kept out of line) or unexplained lazy-save placement; best score 12)
+// FUNCTION: 0x00188cf0 (NONMATCHING only the push esi placement: the game pushes ESI in the entry block after the first owner compare, ours sinks it past the owner chain (shrink-wrap); body otherwise identical; tried: lea hoisted, local owner, field order, switch, nested else, pointer select, ref dir, chained 1.0 stores, local-class helper (not inlined under inline_depth 0); suspect: the owner chain was an inlined helper (needs inline_depth>0 with Normalise kept out of line) or unexplained lazy-save placement; esc158: a second driver site (0x1AAB67) changed nothing; the game frame is aligned (alignscan mode=ALIGNED, ltcg-matching "esc158"), so next try ALIGN_NEED in the Update/flare stand-ins or a NEED callee here; best score 12)
 void CEnvironment::ResetLighting()
 {
     if (g_localOwnerId == 0)

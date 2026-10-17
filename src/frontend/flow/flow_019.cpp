@@ -345,7 +345,7 @@ Joined:
     }
 }
 
-// FUNCTION: 0x0006d9c0 (NONMATCHING only: the game pushes ebx at entry before the jl; ours shrink-wraps the push past it (Lazy saves); all else matches; tried: early return, `if (result != 3) return;`; suspect: original was a switch with case 0..2 / case 3 (range lowering gives this test/jl, cmp 2/jle, cmp 3/jne tree; untried), same push issue in look-alike 0x6DD70; best score 21)
+// FUNCTION: 0x0006d9c0 (NONMATCHING esc158: push ebx now at entry (Open stand-in ALIGN_NEED: the game's frame is aligned, alignscan) and the frame is 0x40 with a plain `SLobbyGameInfo info` (the pad struct only compensated for the unaligned frame); left: the three tour globals g_fe_463B70/74 and g_tourRaceArgs are reloaded into other registers (address-mapping inconsistency only, score 12, was 21). Older note: the game pushes ebx at entry before the jl; ours shrink-wraps the push past it (Lazy saves); all else matches; tried: early return, `if (result != 3) return;`; suspect: original was a switch with case 0..2 / case 3 (range lowering gives this test/jl, cmp 2/jle, cmp 3/jne tree; untried), same push issue in look-alike 0x6DD70; best score 21)
 // Applies a hosted-lobby request's result: 0..2 takes the staged settings, 3 reads the game parameters;
 // both then open the lobby screen.
 void CLobbyFlowState::ApplyHostResult(int result)
@@ -357,8 +357,7 @@ void CLobbyFlowState::ApplyHostResult(int result)
                 g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
                 scr->At<unsigned>(0x1330) |= 1;
                 scr->At<char>(0x13A8) = 1;
-                struct { int pad; SLobbyGameInfo info; } w;
-                SLobbyGameInfo &info = w.info;
+                SLobbyGameInfo info;
                 g_netSession.m_lobby.GetGameInfo(&info);
                 scr->Open((int)info.m_name);
                 m_done = 1;
@@ -376,8 +375,7 @@ void CLobbyFlowState::ApplyHostResult(int result)
             ((char *)&p->m_params[2])[3] = 0;
             p->m_params[2] |= (g_tourRaceArgs[0] << 24) | 1;
             scr->At<char>(0x13A8) = 1;
-            struct { int pad; SLobbyGameInfo info; } w;
-            SLobbyGameInfo &info = w.info;
+            SLobbyGameInfo info;
             g_netSession.m_lobby.GetGameInfo(&info);
             scr->Open((int)info.m_name);
         }

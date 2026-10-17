@@ -118,6 +118,7 @@ bool COnlineScreen3AC08C::Activate(int a, bool b)
     CONV_STACK_THIS();
     CONV_STACK(a);
     CONV_STACK(b);
+    W4A_NEEDS_ALIGNED();    // esc158: 0xA4900 is aligned in the game (alignscan); keeps Mode6's EDI save at entry
     g_sink[9] = (int)this + a + b;
     g_clob();
     return true;

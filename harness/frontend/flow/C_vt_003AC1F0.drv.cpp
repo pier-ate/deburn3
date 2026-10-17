@@ -26,6 +26,7 @@ void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     CONV_STACK(a);
     CONV_STACK(b);
     CONV_STACK(c);
+    ALIGN_NEED();   // esc158: aligned in the game (alignscan: realign16); makes Finish an aligned frame
     g_sink[0] = flag;
     int t = (int)this + g_sink[6];
     int i = g_sink[7] + a + b + c;
@@ -43,6 +44,7 @@ void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 // 0x8C920: this=ESI, mode=EAX.
 void C_vt_003ABF1C::Start(int mode)
 {
+    ALIGN_NEED();   // esc158: plain ALIGNED in the game (alignscan)
     *(int *)((char *)this + 0x20) = mode;
     g_clob();
     g_sink[3] = (int)this;
