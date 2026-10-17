@@ -600,7 +600,7 @@ struct SPoolView2D : CPool
     SView2DRoot *m_root;                // +0x14
 };
 
-// FUNCTION: 0x001c17f0 InitPoolView2D (NONMATCHING ours takes view=ECX/layers=EDX (original layers=ECX, view=EDX), keeps layers in EDI and computes the pool bytes after the call instead of in EDI during call setup; the game's second rect stores pos at [eax+0x20] before `add eax,0x20`, ours adds first; tried: bytes early/late/end var, local root pointers, param order swap, unaligned driver entry, SRect2D::SetUnit + SView2DLink::Init inline helpers (50->42), pos stores outside a size/colour helper (no change); suspect: the param registers decide the rest; best score 42)
+// FUNCTION: 0x001c17f0 InitPoolView2D (NONMATCHING esc216: the real CPool::Init body as the stand-in changes nothing; end/bytes locals computed before the call, `poolMem + (layers*0x60 + 0x10)`: all 42 (VC forwards the value past the call), size param reused as the cursor 70, b.pos stores outside SetUnit 43;ours takes view=ECX/layers=EDX (original layers=ECX, view=EDX), keeps layers in EDI and computes the pool bytes after the call instead of in EDI during call setup; the game's second rect stores pos at [eax+0x20] before `add eax,0x20`, ours adds first; tried: bytes early/late/end var, local root pointers, param order swap, unaligned driver entry, SRect2D::SetUnit + SView2DLink::Init inline helpers (50->42), pos stores outside a size/colour helper (no change); suspect: the param registers decide the rest; best score 42)
 // Gives the view its root node, initialises the node pool behind it and returns the end of the
 // pool memory (size is the address of the root; layers the node count).
 int InitPoolView2D(int size, int layers, CSpriteView *view)
@@ -661,7 +661,7 @@ void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell)
 void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx);      // 0x1C35B0 (draw callback, address taken)
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=ESI)
 
-// FUNCTION: 0x001c32c0 (NONMATCHING only register roles differ: with data/anchor/colour pinned to the stack ours takes size=EDX, pivot=ECX (game size=EAX, pivot=ECX, anchor loaded into EDX); tried: store/first-use orders, CVec2 vs int pivot copy, size.x/y copies, pointer local, CONV_STACK on data/anchor/colour, `*size * *pivot` operand swap (no change); also game stores pos.y before pos.x and loads colour before the size copy; suspect: entry register assignment of size/anchor; best score 22)
+// FUNCTION: 0x001c32c0 (NONMATCHING esc216: product as Vec2/ctor/component stores/float locals (24-62), product/size copy/m_28 copy/invSize moved (60-93), first two params renamed size/pivot in the definition (test only, same mangling: pivot=ECX as the game, size=EDX, 22);only register roles differ: with data/anchor/colour pinned to the stack ours takes size=EDX, pivot=ECX (game size=EAX, pivot=ECX, anchor loaded into EDX); tried: store/first-use orders, CVec2 vs int pivot copy, size.x/y copies, pointer local, CONV_STACK on data/anchor/colour, `*size * *pivot` operand swap (no change); also game stores pos.y before pos.x and loads colour before the size copy; suspect: entry register assignment of size/anchor; best score 22)
 void CFeSpriteDef::SetupAnchoredRect(const CVec2 *pivot, const CVec2 *size, const void *data, const CVec2 *anchor, const CVec4 *colour)
 {
     CONV_STACK(data);
@@ -817,7 +817,7 @@ struct CFeStyledCell
     unsigned int          style;        // +0x4C (0: plain font text, 1/2: styled text, 3: caption)
 };
 
-// FUNCTION: 0x001c3750 (NONMATCHING the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis)
+// FUNCTION: 0x001c3750 (NONMATCHING esc216: 114 -> 78 with `CVec2 scaled;` declared then assigned; `CVec2 off, at;` declared up front: 94, both: 94;the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis)
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
 // width limit->x (set B: draw callbacks 0x1C51A0 / 0x1C5500): the cell's string is copied into buf and cut back (with an
 // ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
@@ -872,7 +872,8 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     out.pos = spr.pos;
     out.size = spr.size;
     out.colour = spr.colour;
-    CVec2 scaled = xf->scale * out.pos;
+    CVec2 scaled;                       // esc216: declared, then assigned (0x1C3750/0x1C3A80 114 -> 78)
+    scaled = xf->scale * out.pos;
     out.pos = xf->offset + scaled;
     out.size = out.size * xf->scale;
     CVec4 tint = out.colour * xf->tint;
@@ -880,7 +881,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
 
-// FUNCTION: 0x001c3a80 (NONMATCHING the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis)
+// FUNCTION: 0x001c3a80 (NONMATCHING esc216: 114 -> 78 with `CVec2 scaled;` declared then assigned (as 0x1c3750);the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis)
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
 // width limit->x (set A: draw callbacks 0x1C2080 / 0x1C2210): the cell's string is copied into buf and cut back (with an
 // ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
@@ -935,7 +936,8 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     out.pos = spr.pos;
     out.size = spr.size;
     out.colour = spr.colour;
-    CVec2 scaled = xf->scale * out.pos;
+    CVec2 scaled;                       // esc216: declared, then assigned (0x1C3750/0x1C3A80 114 -> 78)
+    scaled = xf->scale * out.pos;
     out.pos = xf->offset + scaled;
     out.size = out.size * xf->scale;
     CVec4 tint = out.colour * xf->tint;
@@ -995,7 +997,7 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
     *out = spr.size;
 }
 
-// FUNCTION: 0x001c3db0 (NONMATCHING structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
+// FUNCTION: 0x001c3db0 (NONMATCHING esc216: 147 -> 126 with `CVec2 scaled;` declared then assigned (as 0x1c3750);structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
 // Draws a styled cell's string (set A) at pos + offset * cell pivot, transformed by xf like DrawFeIcon:
 // the sprite is set up in place (as FeDrawCellTextA does), then scaled, offset and tinted (clamped to
 // white) and drawn through its own callback. The third argument is unused.
@@ -1028,7 +1030,8 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
     out.pos = spr.pos;
     out.size = spr.size;
     out.colour = spr.colour;
-    CVec2 scaled = xf->scale * out.pos;
+    CVec2 scaled;                       // esc216: declared, then assigned (0x1C3750/0x1C3A80 114 -> 78)
+    scaled = xf->scale * out.pos;
     out.pos = xf->offset + scaled;
     out.size = out.size * xf->scale;
     CVec4 tint = out.colour * xf->tint;
@@ -1141,14 +1144,14 @@ struct CFeTextBoxLayout                 // the 0x571DA0 block's tail (CFeTextBox
     short  lastLine;                    // +0x16 last line (-1: no limit; else relative to firstLine)
 };
 
-// FUNCTION: 0x001c2790 ?SetupTextBox@CFeSpriteDef@@ (NONMATCHING this=ESI now matches but height arrives on the stack (original XMM6; ret 0x20 vs 0x1c) with the FeWrapLine 0x1C1060 stand-in (ECX/EDX/EDI/XMM3 reproduced, XmmBusy6 clobber) in the driver; the body also loads/stores in other order; tried: bool flag, local boxH/scale order, stand-in clobbers XmmBusy3/6 and g_fp vs known noinline sink; sv39_05: invSize = CVec2(1/height, 1/boxH) 122->113; sv63_06: `CVec2 sz(height, boxH); pos = *pos - *pivot * sz; size = sz;` 113->81 and height=XMM6/scale=XMM5 as in the game (FeTextCellSize 0x1C4950 MATCH); left: store order of m_2C/0x30/0x34/invSize.x and the draw-table load placement; best score 81)
+// FUNCTION: 0x001c2790 ?SetupTextBox@CFeSpriteDef@@ (NONMATCHING esc216: 81 -> 79 with `scale` declared before `boxH` (the loop sum then loads p->scale first as the game; source operand order of the sum had no effect); m_30/draw placement before/after sz/pos and at the end: 79-96;this=ESI now matches but height arrives on the stack (original XMM6; ret 0x20 vs 0x1c) with the FeWrapLine 0x1C1060 stand-in (ECX/EDX/EDI/XMM3 reproduced, XmmBusy6 clobber) in the driver; the body also loads/stores in other order; tried: bool flag, local boxH/scale order, stand-in clobbers XmmBusy3/6 and g_fp vs known noinline sink; sv39_05: invSize = CVec2(1/height, 1/boxH) 122->113; sv63_06: `CVec2 sz(height, boxH); pos = *pos - *pivot * sz; size = sz;` 113->81 and height=XMM6/scale=XMM5 as in the game (FeTextCellSize 0x1C4950 MATCH); left: store order of m_2C/0x30/0x34/invSize.x and the draw-table load placement; best score 81)
 // Lays `text` out in the box: counts the wrapped lines to get the box height, then fills in the sprite.
 void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     const CFeTextBoxLayout *p = (const CFeTextBoxLayout *)params;
+    float scale = height / p->size;     // esc216: declared before boxH: the loop sum then loads p->scale first (81 -> 79)
     float boxH = 0.0f - p->scale;
-    float scale = height / p->size;
     const unsigned short *cursor = text;
     const unsigned short *next;
     do {
@@ -1215,7 +1218,7 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
     out.pos = spr.pos;
     out.size = spr.size;
     out.colour = spr.colour;
-    CVec2 scaled = xf->scale * out.pos;
+    CVec2 scaled = xf->scale * out.pos; // esc216: the declare-then-assign form of 0x1C3750 is worse here (228 -> 234)
     out.pos = xf->offset + scaled;
     out.size = out.size * xf->scale;
     CVec4 tint = out.colour * xf->tint;
@@ -1291,28 +1294,30 @@ extern const float g_2dTextAlign[];     // 0x003A7B08 {0, 0, 1, 0.5}: per-alignm
 int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, CFeSpriteDef *spr,
                     const unsigned short **cursor, float align, int flags);
 
-// FUNCTION: 0x001c28e0 (NONMATCHING size/scale arrive in XMM2/XMM3 instead of XMM0/XMM3, base.x is spilled across FeWrapLine (original keeps it in XMM4, spr->pos.x in XMM5 loaded before the call), glyph store ordering differs; flags slot reused as the line cursor via a cast of &flags (original does the same: the cursor lives at [ebp+0x14]); tried: operator* vs explicit ctor for scale2*size, bool local for the wrap flag, sc computed before/after the call, p as a local vs the flags slot)
+// FUNCTION: 0x001c28e0 (NONMATCHING esc216: 367 -> 210: `*corner++`/`*uv++` stores (the game steps both pointers by 8), base as `*scale2 * size`, texSize copied to a CVec2 local before the product, spr->pos.x read before the FeWrapLine call and x computed before the empty-line return; earlier note:size/scale arrive in XMM2/XMM3 instead of XMM0/XMM3, base.x is spilled across FeWrapLine (original keeps it in XMM4, spr->pos.x in XMM5 loaded before the call), glyph store ordering differs; flags slot reused as the line cursor via a cast of &flags (original does the same: the cursor lives at [ebp+0x14]); tried: operator* vs explicit ctor for scale2*size, bool local for the wrap flag, sc computed before/after the call, p as a local vs the flags slot)
 // Builds the rectangles of one wrapped line of a text box (cursor advances to the next line); returns the rect count, -1 if none were visible.
 int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, CFeSpriteDef *spr,
                     const unsigned short **cursor, float align, int flags)
 {
-    CVec2 base(scale2->x * size, scale2->y * size);
+    CVec2 base = *scale2 * size;
     // The original keeps the line cursor in the (by then dead) flags slot: flags is address-taken.
     const unsigned short *&p = *(const unsigned short **)&flags;
     const unsigned short *next;
-    CVec2 sc = base * font->texSize;
+    float x = spr->pos.x;               // esc216: read before the FeWrapLine call (game xmm5 at entry)
+    CVec2 ts = font->texSize;           // esc216: texSize copied to a temporary first (int moves), then multiplied
+    CVec2 sc = base * ts;
+    CVec2 *corner = g_2dCorners;
+    CVec2 *uv = g_2dUVs;
     int n = 0;
     float lineW = FeWrapLine(&p, *cursor, font, scale, &next, (flags & 0x64) == 0x64);
     *cursor = next;
+    x = (spr->size.x - base.x * lineW) * align + x;     // esc216: before the empty-line return, as in the game
     if (*p == 0)
         return 0;
-    float x = (spr->size.x - base.x * lineW) * align + spr->pos.x;
     float y = spr->pos.y;
     unsigned short c = *p;
     const CFontGlyph *g = font->Find(c);
     x -= g->offset.x * sc.x;
-    CVec2 *corner = g_2dCorners;
-    CVec2 *uv = g_2dUVs;
     for (;;) {
         if (c == 0x0A || c == 0x0D) {
             if (++p == next)
@@ -1324,13 +1329,11 @@ int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, C
         if (g->uv.x >= 0.0f) {
             CVec2 off = g->offset * sc;
             CVec2 tl = off + CVec2(x, y);
-            corner[0] = tl;
-            uv[0] = g->uv;
+            *corner++ = tl;
+            *uv++ = g->uv;
             CVec2 ext = g->uvSize * sc;
-            corner[1] = ext + tl;
-            uv[1] = g->uv + g->uvSize;
-            corner += 2;
-            uv += 2;
+            *corner++ = ext + tl;
+            *uv++ = g->uv + g->uvSize;
             n++;
         }
         if (++p == next)
@@ -1509,7 +1512,7 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
 }
 
-// FUNCTION: 0x001c4510 (NONMATCHING ~16 instrs: x product and size*pivot operand order (game size-first/pivot-first, ours the reverse), temp store/load order of the second pos component, spr.size/colour loads scheduled after the pos temp, offset+scaled add order; frame, regs (EAX/ECX + 2 stack) and sprite/xform layout match; the compiler reverses only the x component of one product: swapping both products' operands flips product 2 x/y alike and product 1 x not at all, game wants x and y in opposite orders; tried: operand order of the two products (both swapped: still 40), scalar per-component sp.x/sp.y local (135), off local, store order of pos/size/colour, offset+scaled, scale*size; suspect: an inline sprite-placement helper (esc51 Place-like, operands by reference) not yet identified; best score 40)
+// FUNCTION: 0x001c4510 (NONMATCHING esc216: 40 -> 34 with `CVec2 off, at;` declared up front and assigned; off before at (118), a pivot pointer (42), size/colour copy order (46), operand swaps (34, no change);~16 instrs: x product and size*pivot operand order (game size-first/pivot-first, ours the reverse), temp store/load order of the second pos component, spr.size/colour loads scheduled after the pos temp, offset+scaled add order; frame, regs (EAX/ECX + 2 stack) and sprite/xform layout match; the compiler reverses only the x component of one product: swapping both products' operands flips product 2 x/y alike and product 1 x not at all, game wants x and y in opposite orders; tried: operand order of the two products (both swapped: still 40), scalar per-component sp.x/sp.y local (135), off local, store order of pos/size/colour, offset+scaled, scale*size; suspect: an inline sprite-placement helper (esc51 Place-like, operands by reference) not yet identified; best score 40)
 // Draws an image box placed at pos + size * pivot (minus box size * pivot), transformed by xf like
 // DrawFeIcon; the sprite fields are inlined here (icon = EAX, xf = ECX, pos and anchor on the stack).
 void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const CVec2 *pos, const CVec2 *size)
@@ -1522,8 +1525,9 @@ void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const C
     white.z = 1.0f;
     white.w = 1.0f;
     CFeSprite spr;
-    CVec2 at = *pos + *size * icon->pivot;
-    CVec2 off = icon->pivot * icon->size;
+    CVec2 off, at;                      // esc216: declared up front, then assigned (40 -> 34)
+    at = *pos + *size * icon->pivot;
+    off = icon->pivot * icon->size;
     spr.pos = at - off;
     spr.size = icon->size;
     spr.colour = icon->colour;
@@ -1541,34 +1545,33 @@ void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const C
 }
 
 // ---- 0x001C4FA0 text rectangles (set B) ----------------------------------------------------------
-// FUNCTION: 0x001c4fa0 (NONMATCHING structure and CVec2-temporary shape match (stack params, EBP frame, same op order); register allocation differs: ours keeps the corner/uv write pointers as base+constant offsets and the temporaries at other [ebp-x] slots (game steps edx/esi by 8, frame 0x44 vs ours 0x4c); tried: scalar floats (custom EAX/ECX convention, no CVec2 temps), CVec2 off/tl/ext locals with CONV_STACK on both params)
+// FUNCTION: 0x001c4fa0 (NONMATCHING esc216: 215 -> 152: `*corner++`/`*uv++` stores, `int n = 0` first, texSize copied to a CVec2 local (`ts`) before the product; left: the game zero-extends the first char (movzx) and keeps n in a slot at first, ctx in ECX/font in EDI at entry; tried: font before text, int c0, text read late, n next to the pointers (152-181); earlier note:structure and CVec2-temporary shape match (stack params, EBP frame, same op order); register allocation differs: ours keeps the corner/uv write pointers as base+constant offsets and the temporaries at other [ebp-x] slots (game steps edx/esi by 8, frame 0x44 vs ours 0x4c); tried: scalar floats (custom EAX/ECX convention, no CVec2 temps), CVec2 off/tl/ext locals with CONV_STACK on both params)
 // Lays the string out glyph by glyph from the sprite's top-left, writing one rectangle (two
 // corners, two UVs) per visible glyph into g_2dCorners / g_2dUVs; returns the rectangle count.
 int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
     CONV_STACK(spr);
     CONV_STACK(ctx);
+    int n = 0;
     const unsigned short *text = ctx->text;
     CFont *font = ctx->font;
     const CFontGlyph *g = font->Find(*text);
-    CVec2 scale = spr->size * font->texSize;
+    CVec2 ts = font->texSize;
+    CVec2 scale = spr->size * ts;
     float w = ctx->invWidth * scale.x;
     float x = spr->pos.x - g->offset.x * w;
     float y = spr->pos.y;
-    int n = 0;
     CVec2 *corner = g_2dCorners;
     CVec2 *uv = g_2dUVs;
     for (;;) {
         if (g->uv.x >= 0.0f) {
             CVec2 off = g->offset * CVec2(w, scale.y);
             CVec2 tl = off + CVec2(x, y);
-            corner[0] = tl;
-            uv[0] = g->uv;
+            *corner++ = tl;
+            *uv++ = g->uv;
             CVec2 ext = g->uvSize * CVec2(w, scale.y);
-            corner[1] = ext + tl;
-            uv[1] = g->uv + g->uvSize;
-            corner += 2;
-            uv += 2;
+            *corner++ = ext + tl;
+            *uv++ = g->uv + g->uvSize;
             n++;
         }
         text++;

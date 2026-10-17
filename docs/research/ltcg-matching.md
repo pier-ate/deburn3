@@ -7709,3 +7709,41 @@ MATCH). Report build/reports/esc217.txt; variant files build/agent_esc217/*.cpp.
   AddCrashedCar, UpdateTrailerPosition, CTrafficJunction::Update), all called only from the 600+-score bodies
   (SpawnOnLink, UpdateSpeed, RenderTraffic, TrafficUpdate); not fixed this session.
 
+## esc216: render2d_005 (2D text/icon layout): walking pointers, temp-then-copy CVec2 locals, early reads
+
+Whole-TU session on src/cg1/render2d/render2d_005.cpp: 25/51 before and after (no new MATCH, none lost; harness
+`--score all` per function before/after, and progress.py). Nine scores went down; report build/reports/esc216.txt.
+
+1. **Walking corner/uv pointers.** FeTextRectsB 0x1C4FA0 and FeTextBoxRectsA 0x1C28E0 store a glyph's two corners and
+   two UVs through EDX/ESI (or ESI/EBX) that the game steps by 8 between the stores (`mov [edx+8],..; add edx,8;
+   mov [edx+4],..`, later `add edx,8` again). `corner[0] = ..; corner[1] = ..; corner += 2;` gives one `add 0x10`
+   (fieldcheck IMM `add edx,8 | add edx,0x10`); `*corner++ = tl; *uv++ = g->uv; *corner++ = ext + tl; *uv++ = ..`
+   gives the game's steps: 0x1C4FA0 215 -> 182, 0x1C28E0 367 -> 337. Splitting the increments (`corner++` after each
+   store, separately) was worse (215).
+2. **`font->texSize` through a temporary.** Both copy texSize to a stack CVec2 with two integer moves before the
+   product (`mov eax,[edi+8]; mov [ebp-0x10],eax; ... mulss xmm0,[ebp-0x10]`). `CVec2 ts = font->texSize; CVec2 sc
+   = base * ts;` reproduces it (0x1C4FA0 -> 152 with `int n = 0` declared first; 0x1C28E0 337 -> 314). FeTextRectsA
+   0x1C1CB0 re-reads ctx->font for each component; the same `ts` local there gave 409-418 (no gain).
+3. **Early reads before a call.** FeTextBoxRectsA loads spr->pos.x into XMM5 in its first instructions (before the
+   FeWrapLine call) and computes x before the `if (*p == 0) return 0`: `float x = spr->pos.x;` at the top and
+   `x = (spr->size.x - base.x * lineW) * align + x;` before the return, with `CVec2 base = *scale2 * size` (operator
+   temp then copy, as the game) and the corner/uv pointers and n before the call: 314 -> 210. Its callers 0x1C2BC0
+   (170 -> 163) and 0x1C3020 (216 -> 206) improved with it.
+4. **Declared-then-assigned CVec2 locals.** The xf transform tail shared by DrawFeCellFitB/A 0x1C3750/0x1C3A80 and
+   DrawFeCellTextXformA 0x1C3DB0: `CVec2 scaled; scaled = xf->scale * out.pos;` instead of copy-initialisation:
+   114 -> 78, 114 -> 78, 147 -> 126. DrawFeCellTextFit 0x1C4030 got worse with it (228 -> 234) and keeps the
+   copy-initialised form. DrawFeIconAnchored 0x1C4510: `CVec2 off, at;` declared up front, then `at = ..; off = ..;`:
+   40 -> 34 (off before at: 118). In 0x1C3750 the same up-front `off, at` gave 94 alone and cancelled the `scaled`
+   gain when combined (94): measure each form per function.
+5. **Commutative load order follows the declaration of the locals.** SetupTextBox 0x1C2790's loop sum loads
+   `p->scale` then adds `p->size` in the game. The source `(p->size + p->scale) + boxH` or its swap give the same
+   (wrong) order; declaring `float scale = height / p->size;` before `float boxH = 0.0f - p->scale;` gives the
+   game's (81 -> 79; the prologue stays the game's schedule). Same family as esc205 item 4 (parameter order). Not
+   enough elsewhere: SetupAnchoredRect 0x1C32C0 (pivot/size products) did not move with any statement order or
+   with the CVec2 helper forms (Vec2/ctor/component stores: 24-62); swapping the two register parameters' names in
+   the definition (same mangled name, so only a test) gave pivot=ECX as in the game but size=EDX (22).
+6. **Ruled out.** InitPoolView2D 0x1C17F0: the real CPool::Init body (online_010) as the driver stand-in changes
+   no score in the TU; computing `layers * 0x60 + 0x10` into a local before the call is forwarded past it (42 in
+   every form). FeWrapLine 0x1C1060: chained `*cursor = *next = text` (15), cursor-first (22), result locals at the
+   returns (18-40). DrawFeIcon 0x1C4320: one-expression, `at` reuse and Vec2 forms of both products (36-64).
+
