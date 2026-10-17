@@ -50,6 +50,7 @@ bool CInput::MenuRight(char player) { g_feSink[9] = player; MenuSink(1, (int)thi
 #include "frontend/C_vt_003AB4C8.h"
 #include "frontend/feicons.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "textpanel_stubs.h"            // esc153: 0x9A3A0/0x9A8D0 expand the ShowTextPanel twin
 #include "audio/sfxplayer.h"
 #include "core/textbank.h"
 #include "frontend/menudesc.h"
@@ -72,7 +73,7 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 CTextBank *g_textBank;
 CFeTexDict g_feTexDict;
-CVec2 g_fe_4A3000;
+CVec2 g_fe_4A2F90;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 float g_fe_572104[16];
@@ -80,7 +81,7 @@ extern const int g_fe_393758[4];
 const int g_fe_393758[4] = { 0x2c5, 1, 2, 3 };
 char g_unlocked[100];
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };
-void *volatile g_eccEsc2[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A3000, &g_font, &g_feTexDict,
+void *volatile g_eccEsc2[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F90, &g_font, &g_feTexDict,
                                &g_feTextBoxParams, &g_feTexDict.m_textureId, &g_sfx, &g_textBank };
 CgsID PickRandomUnlocked() { CgsID id = g_eccSh; return id; }
 struct CEccPinned { void Touch(); };

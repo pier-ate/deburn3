@@ -133,6 +133,8 @@ void CLobbyClient::Login(const char *name, const char *pass, int unused)
     CONV_STACK(name);
     CONV_STACK(pass);
     CONV_STACK(unused);
+    // esc153: `this` first (it went to the stack, ret 0x10, with Touch() as its only use).
+    g_onlSink[29] = (int)this;
     g_onlSink[28] = (int)name + (int)pass + unused;
     ((COnlPinned *)this)->Touch();
 }

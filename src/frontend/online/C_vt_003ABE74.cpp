@@ -37,8 +37,9 @@ bool COnlineScreen3ABE74::IsBelowLimit(int row)
 }
 
 // FUNCTION: 0x000a9590 ?Activate@COnlineScreen3ABE74@@ NONMATCHING
-// NONMATCHING not compared: the harness (tryfn) did not list 0xA9590 in the TU's results even with two
-// driver call sites (aligned helper + direct); body written from the whole disassembly.
+// NONMATCHING score 193 (esc153, was 201 before the by-reference ShowTextPanel height and the real WStrFormat;
+// blockdiff: 1 of 24 blocks identical, the differences start in the entry block); body written from the whole
+// disassembly.
 // Opens the lobby game list: makes the screen current, allocates the row text buffers, lays out the
 // help box, the title text box and its panel, clears the nine entries and starts the game-list query.
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
@@ -832,7 +833,7 @@ void COnlineScreen3ABE74::SetRowHeader(int row, int kind)
     }
 }
 
-// FUNCTION: 0x000aa2f0 ?ShowJoinProgress@COnlineScreen3ABE74@@ (NONMATCHING convention: the game has this=ECX copied to ESI and row=EAX forwarded to SelectRow, an EBP frame with ebx = constant 0 and edi = texture id; ours keeps `this` on the stack ([ebp+8], ret) and homes it in EBX, so every register choice downstream differs; the body/call order and the callee set-up were written from the disassembly and look the same (SelectRow, ED140, Free, AB550/AB5D8 Release, Utf8ToUnicode, WStrFormat, SetText, Alloc, SetupTextBox, SetupPanelEx). Also: the game keeps a dead `spare[0]=0` store at [ebp-0x88] and a spill of &name at [ebp-0x4c] that ours drops. tried: member vs free(row, screen), plain noinline caller + aligned caller)
+// FUNCTION: 0x000aa2f0 ?ShowJoinProgress@COnlineScreen3ABE74@@ (NONMATCHING score 64 (esc153, was 128): the convention is now the game's (this=ECX->ESI, row=EAX, ret) since the harness uses the real WStrFormat body (C_vt_003ABE74.wstring.cpp) instead of the ONL_WSTRFORMAT stand-in that took dst/fmt/arg1 in registers; the box height is read after the Alloc (ShowTextPanel's height by const reference). Left: WStrFormat's arg4 goes on the stack in ours (game: EBX = 0, `xor ebx,ebx` before the call; the same EBX loss shows in the final link, ebxhunt), the game keeps a dead `spare[0]=0` store at [ebp-0x88] and a dead &name store at [ebp-0x4c] (frame 0x8C vs 0x4C), and the g_font/params store order follows from those. tried: member vs free(row, screen), plain noinline caller + aligned caller, esc153: no direct call from the aligned HarnessEntry (no change))
 // Selects the row's session, closes the front end's text widgets and shows the "joining <name>" text box
 // with its panel (state 7).
 bool COnlineScreen3ABE74::ShowJoinProgress(int row)

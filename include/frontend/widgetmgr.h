@@ -303,9 +303,9 @@ public:
     // defined in frontend/textpanel.h (R6e: the plain functions above are called out of line elsewhere).
     inline bool ShowTextPanel(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                               const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
-                              int text, float height, bool mode, float unused, int a9, int a10);
+                              int text, float height, bool mode, const float &unused, int a9, int a10);
     inline bool BuildText(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
-                          float height, float a8, int a9, int a10);
+                          float height, const float &a8, int a9, int a10);
     // match_m26: the inline copy of Release 0xEDD80 (frees the text and panel sprites), frontend/textpanel.h.
     inline void ReleaseInline();
     // p186_fe (added; placeholder name): 0xEDC70 (this=EDI, height=XMM2, anchor/pivot/textId on the stack,

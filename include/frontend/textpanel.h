@@ -21,8 +21,13 @@
 #include "frontend/online/screens_C_vt_003AC0C0.h"  // g_feTextBoxParams
 #include <float.h>
 
+// esc153: the box height a8 (ShowTextPanel's `unused`) is a const reference: the game reads a global height
+// (g_fe_56F024 in 0xAA2F0, 0x98E80, 0x9C360) after the text sprite's Alloc, right at the SetupTextBox call
+// (`movss xmm6,[..]` after `call 0x1C6850`); a by-value float loaded it before the Alloc. Computed heights
+// (`size.x - 16`, 0x98BC0 MATCH kept) are temporaries and still load early. 0xAA2F0 72 -> 64, 0x98E80 64,
+// 0x9C360 181 -> 173, 0xA9590 201 -> 193; no MATCH lost in frontend/online.
 inline bool C_vt_003AB550::BuildText(bool mode, const CVec2 *textPos, const CVec2 *textPivot,
-                                     const unsigned short *text, float height, float a8, int a9, int a10)
+                                     const unsigned short *text, float height, const float &a8, int a9, int a10)
 {
     m_active = true;
     m_0B = false;
@@ -73,7 +78,7 @@ inline void C_vt_003AB550::ReleaseInline()
 
 inline bool C_vt_003AB550::ShowTextPanel(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                          const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
-                                         float height, bool mode, float unused, int a9, int a10)
+                                         float height, bool mode, const float &unused, int a9, int a10)
 {
     int root = g_feTexDict.m_textureId;
     bool ok = BuildText(mode, textPos, textPivot, (const unsigned short *)text, height, unused, a9, a10);

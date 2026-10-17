@@ -18,6 +18,7 @@
 #include "frontend/online/lobbyflow.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "camera/tracktables.h"
+#include "frontend/textpanel.h"
 
 // FUNCTION: 0x00099510 ?BuildOptionList@COnlineScreen3ABECC@@
 // Builds the list of selectable categories: two fixed entries, then every vehicle category (2-8)
@@ -368,8 +369,11 @@ extern float g_fe_572104[];             // 0x00572104 the scale per item type
 // Whether item `mode` of a menu body is flagged disabled (inlined at each use).
 static CVec2 s_textPos    = CVec2(320.0f, 352.0f);      // 0x4052F0 description text box
 static CVec2 s_textPivot  = CVec2(0.5f, 0.5f);          // 0x4052F8
-static CVec2 s_panelSize  = CVec2(64.0f, 304.0f);       // 0x405300
-static CVec2 s_panelAnchor = CVec2(512.0f, 96.0f);      // 0x405308
+// esc153: the game passes 0x405300 as the panel anchor (ESI) and 0x405308 as its size (ECX), box height =
+// size.x - 16 (the same pair as 0x98BC0's 0x405180/0x405188).
+extern CVec2 g_fe_4A2F90;               // 0x004A2F90 (0, 0) the panel pivot (esc153: not 0x4A3000)
+static CVec2 s_panelAnchor = CVec2(64.0f, 304.0f);      // 0x405300
+static CVec2 s_panelSize  = CVec2(512.0f, 96.0f);       // 0x405308
 
 static __forceinline char BodyDisabled(const SMenuBody *b, int mode)
 {
@@ -381,7 +385,7 @@ static __forceinline char BodyDisabled(const SMenuBody *b, int mode)
 bool __stdcall IsTrackOpen(CgsID id);   // 0x1BCC0 (profile_001)
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
-// FUNCTION: 0x0009a3a0 ?Func_9A3A0@COnlineScreen3ABECC@@ (NONMATCHING 93 diff lines: everything but the tail agrees; the track-list loop keeps the pair index in EDX where ours uses EAX, the game also loads g_profile into a dead local before PickRandomTrackInRegion, and the description text-box block is in the same unsolved state as 0x9A8D0 (g_feTextBoxParams/texture/text register homes, a/b load order of the Func_D5DA0 args); tried: SetItemOn int overload (fixed the setne), CgsID pair store, per-field pair stores)
+// FUNCTION: 0x0009a3a0 ?Func_9A3A0@COnlineScreen3ABECC@@ (NONMATCHING score 20 (esc153, was 99): the text box is solved (two texture reads, member-form SetupTextBox, anchor/size statics and pivot 0x4A2F90 fixed, BodyDisabled); left: the game loads g_profile (0x44CFBC) into region's home [ebp-0xc] right before PickRandomTrackInRegion (a dead store; the same in 0x79590), which shifts the loop padding and the pair-index register (EDX vs EAX); tried: SetItemOn int overload (fixed the setne), CgsID pair store, per-field pair stores, esc153: PickRandomTrackInRegion through an inline member on g_profile (by value and by const ref), an unused `prof = g_profile` local, `region = (int)g_profile` first)
 // Left/right on one option column of page 1 (the column picked by m_list.pos, seven of them): steps the
 // value with wrap-around, redraws the item and, on the first two columns, rebuilds the dependent track
 // list, then shows the matching description text box and the select/disabled hint.
@@ -525,34 +529,43 @@ void COnlineScreen3ABECC::Func_9A3A0()
     if (g_widgetMgr.m_w4A30.m_active)
         g_widgetMgr.m_w4A30.Release();
     C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
-    if (m_disabled && *sel >= 0 && *sel <= m_maxDisabled && m_disabled[*sel]) {
+    if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.Func_D5DA0(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
+        // ShowTextPanel (frontend/textpanel.h) written out: the header inline is declined here (esc153: called
+        // out of line, 186 vs 223 instructions).
+        // esc153: the texture is read twice (ShowTextPanel's root for the panel, BuildText's for the box): the
+        // copy `mov ebx,ecx` keeps the panel's in EBX and the text takes EDI.
         const unsigned short *text = g_textBank->strings[textId];
-        CVec2 offset(0.0f, 0.0f);
-        int texture = g_feTexDict.m_textureId;
-        float height = s_panelAnchor.x - 16.0f;
-        g_feTextBoxParams.offset = offset;
-        g_feTextBoxParams.a = -1;
-        g_feTextBoxParams.b = -1;
-        g_feTextBoxParams.scale = 1.0f;
-        g_feTextBoxParams.size = 26.0f;
-        g_feTextBoxParams.font = g_font;
-        g_widgetMgr.m_w4A30.m_active = true;
-        g_widgetMgr.m_w4A30.m_0B = false;
-        CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
-        box->SetupTextBox(height, &s_textPos, &s_textPivot, &g_feFade, text, &g_feTextBoxParams, 3, 0);
-        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
+        float height = s_panelSize.x - 16.0f;
+        int root = g_feTexDict.m_textureId;
+        {
+            g_widgetMgr.m_w4A30.m_active = true;
+            g_widgetMgr.m_w4A30.m_0B = false;
+            int texture = g_feTexDict.m_textureId;
+            g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+            g_feTextBoxParams.scale = 1.0f;
+            g_feTextBoxParams.font = g_font;
+            g_feTextBoxParams.size = 26.0f;
+            g_feTextBoxParams.a = -1;
+            g_feTextBoxParams.b = -1;
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &s_textPos, &s_textPivot, &g_feFade,
+                                                                        text, &g_feTextBoxParams, 3, 0);
+            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+        }
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer);
         g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
-        panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x11b, 0);
+        panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A2F90, &s_panelSize, 0x11b, 0);
         return;
     }
     unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.Func_D5DA0(flags, 3);
 }
 
-// FUNCTION: 0x0009a8d0 ?Func_9A8D0@COnlineScreen3ABECC@@ (NONMATCHING structure and branch layout match; SetItemOn passes the dword as is in the game (our bool param adds cmp/setne; needs an int overload of SetItemOn 0xF0CB0), the case-2 loads/store order of lo/hi/sel, the g_feTextBoxParams store order and texture/text register homes (same unsolved region as 0xA59A0/0xA5EE0) differ; tried: --*sel form, early hi++, branch swap of the disabled arm, param store reorder)
+// FUNCTION: 0x0009a8d0 ?Func_9A8D0@COnlineScreen3ABECC@@
+// (esc153: MATCH from the written-out ShowTextPanel reading the texture twice (root for the panel, then BuildText's
+// own read for the box: `mov ecx,[tex]; mov ebx,ecx`), SetupTextBox through the m_30 member, the anchor/size
+// statics swapped to the game's 0x405300 anchor / 0x405308 size, pivot 0x4A2F90, and case 2 taking sel first)
 // Left/right on one option column (the page picked by m_list.pos): steps the value with wrap-around,
 // redraws the item and (on the first column) re-rolls the dependent pair, then shows the matching
 // description text box and the select/disabled hint.
@@ -573,9 +586,9 @@ void COnlineScreen3ABECC::Func_9A8D0()
         lo = 0;
         break;
     case 2:
+        sel = &m_6f0;
         lo = *(unsigned short *)((char *)this + 0x94);
         hi = *(unsigned short *)((char *)this + 0x96);
-        sel = &m_6f0;
         hi++;
         break;
     case 3:
@@ -642,25 +655,29 @@ void COnlineScreen3ABECC::Func_9A8D0()
     if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.Func_D5DA0(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
+        // ShowTextPanel (frontend/textpanel.h) written out: the header inline is declined here (esc153: called
+        // out of line, 186 vs 223 instructions).
         const unsigned short *text = g_textBank->strings[textId];
-        CVec2 offset(0.0f, 0.0f);
-        int texture = g_feTexDict.m_textureId;
-        float height = s_panelAnchor.x - 16.0f;
-        g_feTextBoxParams.offset = offset;
-        g_feTextBoxParams.a = -1;
-        g_feTextBoxParams.b = -1;
-        g_feTextBoxParams.scale = 1.0f;
-        g_feTextBoxParams.size = 26.0f;
-        g_feTextBoxParams.font = g_font;
-        g_widgetMgr.m_w4A30.m_active = true;
-        g_widgetMgr.m_w4A30.m_0B = false;
-        CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
-        box->SetupTextBox(height, &s_textPos, &s_textPivot, &g_feFade, text, &g_feTextBoxParams, 3, 0);
-        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
+        float height = s_panelSize.x - 16.0f;
+        int root = g_feTexDict.m_textureId;
+        {
+            g_widgetMgr.m_w4A30.m_active = true;
+            g_widgetMgr.m_w4A30.m_0B = false;
+            int texture = g_feTexDict.m_textureId;
+            g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+            g_feTextBoxParams.scale = 1.0f;
+            g_feTextBoxParams.font = g_font;
+            g_feTextBoxParams.size = 26.0f;
+            g_feTextBoxParams.a = -1;
+            g_feTextBoxParams.b = -1;
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(height, &s_textPos, &s_textPivot, &g_feFade,
+                                                                        text, &g_feTextBoxParams, 3, 0);
+            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+        }
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer);
         g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
-        panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x11b, 0);
+        panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A2F90, &s_panelSize, 0x11b, 0);
         return;
     }
     unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.Func_D5DA0(flags, 3);

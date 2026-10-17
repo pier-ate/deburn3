@@ -257,7 +257,7 @@ void COnlineScreen3AC0C0::PollTermsText()
     }
 }
 
-// FUNCTION: 0x000a52f0 ?OnlineTermsShow@@YG_NPAVC_vt_003AC0C0@@PBD1_N@Z (NONMATCHING the game keeps the zero in EBX and re-reads `screen` from [ebp+8] twice (start, end); ours holds `screen` in EBX (9 uses) so every zero becomes an immediate store and the order of the first stores differs; tried: CONV_STACK/CONV_STACK_ASM(screen), separate casts at start and end, volatile param (changes the mangled name))
+// FUNCTION: 0x000a52f0 ?OnlineTermsShow@@YG_NPAVC_vt_003AC0C0@@PBD1_N@Z (NONMATCHING esc153 129 -> 124: the Login stand-in took `this` on the stack (ret 0x10; game ECX, ret 0xC), fixed by a first use of `this`; still left as below. The game keeps the zero in EBX and re-reads `screen` from [ebp+8] twice (start, end); ours holds `screen` in EBX (9 uses) so every zero becomes an immediate store and the order of the first stores differs; tried: CONV_STACK/CONV_STACK_ASM(screen), separate casts at start and end, volatile param (changes the mangled name))
 // Opens the terms-of-service screen for a persona: resets the front-end transition state, sets up
 // the entry widgets (title, help text, text box and panel) and logs in to the lobby.
 bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag)

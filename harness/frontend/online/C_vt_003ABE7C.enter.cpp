@@ -158,6 +158,15 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_e7Sink[21] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
+// esc153 (as sv36_05 in C_vt_003ABE54.help.cpp): another of SetupPanelEx's game callers writes a CVec2 in its
+// own body (R11), so the game's SetupPanelEx takes `this` on the stack (`push eax` in 0x98E80/0x9C360).
+static void *volatile g_e7AlignedPtr;
+extern "C" __declspec(dllexport) void HarnessPanelAligned(CFeSpriteSetup *s, int n)
+{
+    CVec2 v((float)n, 2.0f);
+    g_e7AlignedPtr = &v;
+    s->SetupPanelEx(&v, &v, &v, n, 0);
+}
 // 0x1BC150 SelectRoom: this=ECX, id on the stack, ret 4.
 int CLobbyClient::SelectRoom(int id)
 {

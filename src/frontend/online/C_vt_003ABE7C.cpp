@@ -36,7 +36,7 @@ extern CVec2 g_feJoinSize;                      // 0x004053C8
 extern CVec2 g_feJoinPivot;                     // 0x004A2FB0
 extern float g_feJoinUnused;                    // 0x0056EA84
 
-// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (NONMATCHING the game keeps this in ESI and a zero in EBX for the whole body (xor ebx,ebx at entry; push ebx / mov [m],bl / cmp word [p],bx) and the 9-slot text-heap loop is rolled with one pointer; ours uses immediate zeros, this in EBX and the strlen loop in EAX/EDX; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS)
+// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (NONMATCHING esc153 181 -> 173 from the by-reference ShowTextPanel height; the game keeps this in ESI and a zero in EBX for the whole body (xor ebx,ebx at entry; push ebx / mov [m],bl / cmp word [p],bx) and the 9-slot text-heap loop is rolled with one pointer; ours uses immediate zeros, this in EBX and the strlen loop in EAX/EDX; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS)
 // Opens the friends list (the "join friend" screen): allocates the screen's text blocks, shows the
 // title, the help bar and the text box with its panel; remembers the host and room names of a game
 // being joined and asks the lobby to move to its room, or else clears both tables and asks the

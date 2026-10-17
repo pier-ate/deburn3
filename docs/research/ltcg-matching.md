@@ -5123,3 +5123,73 @@ No MATCH; one rule, two open ties recorded with what does not move them.
   shape). The condition chain written as `numLinks == 1 || m_scripted || t >= *pos || rnd * r <= t` with
   `*pos = t` as the then-arm gives the game's block layout (fall-through into `*pos = t`, the loop after;
   208 -> 201).
+
+## esc153: the online text-box cluster, second pass (ShowTextPanel written out and by reference)
+
+- **A written-out ShowTextPanel reads the texture twice.** 0x9A3A0/0x9A8D0 (C_vt_003ABECC) expand
+  ShowTextPanel by hand: the header inline is declined there (with it the call stays out of line, 186 vs 223
+  instructions). The game's block is `mov ecx,[0x557A34]; ... mov ebx,ecx; push ecx; call Alloc`: two reads
+  of g_feTexDict.m_textureId (ShowTextPanel's `root` for the panel, BuildText's own for the box) that CSE into
+  one load plus a copy. Writing them as one `texture` local left text in ESI, texture in EDI and a spare EBX
+  caching 0 (`push ebx` for the zeros); with `int root = tex; { m_active..; int texture = tex; params..;
+  m_30 = Alloc(texture, ..); m_30->SetupTextBox(..); m_34 = 0; } panel = Alloc(root, ..)` the block is
+  the game's: 0x9A8D0 82 -> 6, 0x9A3A0 99 -> 28. Rule: hand-expanding a header inline, keep every local the
+  inline declares, even duplicate reads of the same global; the copy between them decides the registers.
+- **The same data mix-ups as esc151, in another TU.** C_vt_003ABECC had its panel statics the wrong way round
+  (0x405300 (64,304) is the anchor in ESI, 0x405308 (512,96) the size in ECX, height = size.x - 16) and the
+  pivot is 0x4A2F90, not 0x4A3000 (tryfn's `DATA? WRONG orig 0x4a2f90` line). Fixing those and taking
+  `sel = &m_6f0` before the lo/hi loads in case 2: 0x9A8D0 MATCH.
+- **A global height passed to an inline is read where the inline uses it: pass it by const reference.** In
+  0xAA2F0, 0x98E80 and 0x9C360 the game loads the box height g_fe_56F024 (`movss xmm6,[..]`) after the text
+  sprite's Alloc returns, right before SetupTextBox. A by-value `float` parameter of the inline ShowTextPanel /
+  BuildText is read at the call, before the Alloc (a call may change the global, so it cannot sink). With
+  `const float &a8` the load moves to the use; callers that pass an expression (`s_helpSize.x - 16`, 0x98BC0)
+  get a temporary and still load early (MATCH kept). 0xAA2F0 72 -> 64, 0x98E80 72 -> 64, 0x9C360 181 -> 173,
+  0xA9590 201 -> 193; no frontend/online MATCH lost.
+- **Harness stand-ins that changed a whole function's convention.** ShowJoinProgress 0xAA2F0 took `this` on
+  the stack (ret 4) because the ONL_WSTRFORMAT stand-in took dst/fmt/arg1 in EAX/ECX/ESI (standinaudit DIFF);
+  the real WStrFormat body (C_vt_003ABE74.wstring.cpp, as the ABE04/ABE34 harnesses do) gives this=ECX and
+  128 -> 72. The online_002 / ABE7C harness lacked the R11 SetupPanelEx caller (sv36_05) that makes the panel
+  `this` a stack argument (`push eax`): 0x98E80 64 -> 60. The Login stand-in (AC0C0 driver) had `this` on the
+  stack (ret 0x10) with Touch() as its only use; a first use of `this` gives ECX: 0xA52F0 129 -> 124.
+- Open: dead stores into stack slots the game keeps and ours drops: g_profile into region's home before
+  PickRandomTrackInRegion (0x9A3A0, the same in 0x79590), `&name` and `spare[0] = 0` around WStrFormat
+  (0xAA2F0 [ebp-0x4C]/[ebp-0x88], 0x98E80 [ebp-0xC]/[ebp-0x48]), two at [ebp-8] before CreateIdentGame
+  (0x98E80). Tried for the first: an inline member wrapper on g_profile (by value and const ref), an unused
+  `prof = g_profile` local, `region = (int)g_profile` first; none kept the store. These look like
+  address-taken (memory-homed) locals of a shape not yet found.
+
+## esc154 (block batch of near-misses): driver call-site count, virtual stand-ins, `a || b` as an int
+
+Report build/reports/esc154.txt; variant files build/agent_esc154/v*.cpp.
+
+- **One driver call site propagates constant stack arguments.** C_vt_003AB5B0::Setup 0xCB470 (count=EAX,
+  colours=EDX, seven stack args, ret 0x1C) had the right convention but the game's prologue schedule only
+  once the driver called it from two noinline helpers with different pointer arguments (the game has three
+  sites, 0x7CC63, 0x817A9, 0x82695): 28 -> MATCH. One helper with a stack-local `ids` array (the game's first
+  site) was still 28, so the cause is the single site, not the argument kinds: with one site LTCG knows the
+  pointer values (constant globals) and schedules Setup's entry around them. Rule: when the game has several
+  call sites with different arguments, the driver needs at least two.
+- **A virtual override stand-in gets a register `this` unless its vtable is emitted.** NextSoundtrack 0x84BA0
+  calls C_vt_003AB490::Release 0xC97F0 directly (`mov ecx,0x5509C8; call`); the stand-in, a virtual override
+  never address-taken in the harness (no object of the class is ever built), took this=ESI (standinaudit
+  DIFF), and the caller kept `&g_widgetMgr.m_w0A98` in ESI for the following SetText instead of reloading the
+  constant. PIN_METHOD did nothing: `&C::Release` of a virtual is a vcall thunk. Defining `C_vt_003AB490
+  g_nsPinWidget;` (plus its Slot0) in the stand-in file emits the vtable and pins Release to thiscall: 29 -> 25
+  (harness/frontend/screens/C_vt_003ABED4.widgets.cpp). The rest is scratch rotation (EAX/ECX/EDX).
+- **`test al,3; jne; xor eax,eax; jmp; mov eax,1` = an int-valued logical or.** CRoadNode::Init 0x1A5680 stores
+  that 0/1 into a byte. `(f & 3) != 0`, a switch, `? 1 : 0`, if/return helpers all give `and al,3; neg al; sbb
+  eax,eax; neg eax`; `(f & 1) || (f & 2)` (the compiler merges the two tests into one `test al,3`) gives the
+  branchy form; as a bool it materialises `xor al,al / mov al,1` (8), as an int (helper return, int local or
+  `? 1 : 0` around it) `xor eax,eax / mov eax,1`: 34 -> MATCH.
+- **Array element written at each use vs a pointer local.** CGraphicsManager::SetView 0x2F380: the game's
+  `lea esi,[edx+edi]` (edx = view*0xA0) with +0x90 folded into each field displacement (`[esi+0xF0]`) comes from
+  `((SGmViewSlot *)(self + 0x90))[view].field` written out at every use; `SGmViewSlot *v = &arr[view]` and an
+  array-pointer local `views[view].field` both give `lea esi,[edx+edi+0x90]` (36 -> 17).
+- **A constant sub-expression the game computes first = a named vector local.** CHudWidget3AB32C::SetFade
+  0x4EF50 computes `kLetterboxBottom - 32` before `t * 0` and `height * t`; `CVec2 base(0, bottom - 32)`
+  declared after the fade flip, with `p.x = t * 0; p.y = height * t + base.y` gives the order (26 -> 16; left a
+  pure XMM rotation). Declared at the top or before the flip: 31-35.
+- Not moved (recorded in the notes): FlowState170_Mode6 0x6E410 (lazy save; the callee 0xA4900 does preserve
+  EDI, so it is not a clobber), Func_12E450 0x12E450 (an opaque g_k3A55F8 fixes the second mix's load order
+  only, 18), V67 0x24400, CVoicePool::Init 0x1CBE00, UpdateCarParts 0x23DE0 (forceinline detach helper 68).

@@ -15,7 +15,6 @@ extern const int g_onlineRowTexts[]; const int g_onlineRowTexts[8] = { 1, 2, 3, 
 #define ONL_ALIGNED_CALLEE
 #define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_ESCAPE_SCREEN_GLOBALS
-#define ONL_WSTRFORMAT
 #define ONL_SETTEXT_CAD00
 #define ONL_REL_AB5D8
 #include "online_standins.h"
@@ -136,8 +135,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int a, int b)
     g_crtEsc[6] = (void *)OnlineAddGame;
     if (g_screenBrowser.SelectRow(row))
         g_onlSink[7] = 1;
-    if (g_screenBrowser.ShowJoinProgress(row))
-        g_onlSink[8] = 1;
 }
 void OnlineInitTable(COnlineScreen3ABE74 *s);      // 0xAAD00 (s=EAX)
 __declspec(noinline) void TableCaller() { OnlineInitTable(&g_screenBrowser); }
