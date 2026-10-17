@@ -16,9 +16,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int edge)
         g_sink = 2;
     if (in.MenuPressed10(0))
         g_sink = 3;
-    if (in.ButtonAPressed(-1, true))    // 0x8db53: or al,0xff; mov ebx,1; mov esi,0x4ae20c
+    if (in.ButtonAPressed(true, -1))    // 0x8db53: or al,0xff; mov ebx,1; mov esi,0x4ae20c
         g_sink = 4;
-    if (in.ButtonAPressed(g_player, edge != 0))
+    if (in.ButtonAPressed(edge != 0, g_player))
         g_sink = 4;
     if (in.MenuPressed12(0))
         g_sink = 5;

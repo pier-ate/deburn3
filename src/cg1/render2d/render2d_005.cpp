@@ -669,7 +669,7 @@ void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx);      // 0x1C35B0 (draw ca
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=ESI)
 
 // FUNCTION: 0x001c32c0 (NONMATCHING only register roles differ: with data/anchor/colour pinned to the stack ours takes size=EDX, pivot=ECX (game size=EAX, pivot=ECX, anchor loaded into EDX); tried: store/first-use orders, CVec2 vs int pivot copy, size.x/y copies, pointer local, CONV_STACK on data/anchor/colour, `*size * *pivot` operand swap (no change); also game stores pos.y before pos.x and loads colour before the size copy; suspect: entry register assignment of size/anchor; best score 22)
-void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, const void *data, const CVec2 *anchor, const CVec4 *colour)
+void CFeSpriteDef::SetupAnchoredRect(const CVec2 *pivot, const CVec2 *size, const void *data, const CVec2 *anchor, const CVec4 *colour)
 {
     CONV_STACK(data);
     CONV_STACK(anchor);

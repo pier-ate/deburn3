@@ -171,7 +171,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 18: node->SetupRect(v2, v2 + 1, v2 + 2, col); break;
     case 19: FeTextCellSize(out, 0, (CFeTextCell *)data); break;
     case 20: ALIGN_TAKE(g_alignTaken = (void *)&FeTextCellSize); break;
-    case 21: node->SetupAnchoredRect(v2, v2 + 1, out, v2 + 2, col); break;
+    case 21: node->SetupAnchoredRect(v2 + 1, v2, out, v2 + 2, col); break;
     case 24: FeDrawCellText(out, 0, (CFeStyledCell *)data); break;
     case 25: FeDrawCellTextA(out, 0, (CFeStyledCell *)data); break;
     case 22: g_sink = (int)FeTextCharPos(node, out, style); break;

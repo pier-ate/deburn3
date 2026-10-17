@@ -117,7 +117,7 @@ void C_vt_003AB560::Func_BAB00(int arg)
     m_E6C = g_feTexDict.Alloc((int)m_root, m_layer + 2);
     CVec2 listPivot(0.0f, 0.0f);
     CVec2 listAnchor(0.0f, 0.0f);
-    m_E6C->SetupAnchoredRect((const CVec2 *)&g_fe_406788, &listPivot, &m_table, &listAnchor, &g_feListColour);
+    m_E6C->SetupAnchoredRect(&listPivot, (const CVec2 *)&g_fe_406788, &m_table, &listAnchor, &g_feListColour);
 
     m_table.cells = &m_hdrRow;
     m_table.textEnd = m_E68;

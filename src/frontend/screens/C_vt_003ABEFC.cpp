@@ -67,7 +67,7 @@ void C_vt_003ABEFC::Slot0()
 
     case 2:
         if (!g_fe_4D4239) {
-            if ((g_race.input.MenuAccept(0) || g_race.input.ButtonAPressed(0, true)) && m_skippable) {
+            if ((g_race.input.MenuAccept(0) || g_race.input.ButtonAPressed(true, 0)) && m_skippable) {
                 g_sfx.Func_141440();
                 m_phase = 4;
                 return;

@@ -952,7 +952,7 @@ bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, cons
     m_flags = 5;
     Raw<int>(0x1C) = 0;
     m_0c = g_feTexDict.Alloc(root, m_layer + 1);
-    ((CFeSpriteDef *)m_0c)->SetupAnchoredRect(size, pivot, d, anchor, &g_feBackdropColour);
+    ((CFeSpriteDef *)m_0c)->SetupAnchoredRect(pivot, size, d, anchor, &g_feBackdropColour);
     CVec2 cs;
     CVec2 back;
     {
@@ -1024,7 +1024,7 @@ bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
     Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(size, pivot, e, anchor, &g_feBackdropColour);
+    text->SetupAnchoredRect(pivot, size, e, anchor, &g_feBackdropColour);
     m_18 = (CFeSpriteDef **)f;
     m_20 = (void *)e;
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
@@ -1086,7 +1086,7 @@ bool C_vt_003AB4A8::Func_ECE60(const void *list, const CVec2 *anchor, const CVec
     m_flags = 0x19;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(size, pivot, list, anchor, &g_feBackdropColour);
+    text->SetupAnchoredRect(pivot, size, list, anchor, &g_feBackdropColour);
     m_18 = sprites;
     Raw<int>(0x1C) = rows;
     m_20 = (void *)list;
@@ -1150,7 +1150,7 @@ bool C_vt_003AB4A8::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *piv
     Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(size, pivot, data, anchor, &g_feBackdropColour);
+    text->SetupAnchoredRect(pivot, size, data, anchor, &g_feBackdropColour);
     if (m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
         m_10 = (int)back;

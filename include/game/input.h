@@ -254,7 +254,13 @@ struct CInput
     bool MenuRight(char player);                        // 0x00017910 rep 1
     bool MenuPressed19(char player);                    // 0x00017950
     bool MenuPressed10(char player);                    // 0x00017990
-    bool ButtonAPressed(char player, bool edge);        // 0x000179D0 (value 12), sets m_b38
+    // Declared (edge, player): register arguments are set up in reverse declaration order (R9),
+    // and the game's callers load AL (player) before BL (edge) (0x8DB53: or al,0xff; mov ebx,1).
+    bool ButtonAPressed(bool edge, char player);        // 0x000179D0 (value 12), sets m_b38
+    // TRANSITIONAL (esc139): the old (player, edge) order, still used by gamemodes_007.cpp while
+    // another agent owns that file. Forwards to the above (game_002.cpp); remove once its three
+    // call sites are swapped (tools/swapcallargs.py --name ButtonAPressed --order 1,0).
+    bool ButtonAPressed(char player, bool edge);
     bool MenuPressed12(char player);                    // 0x00017A70
     bool MenuPressed13(char player);                    // 0x00017AB0
     bool MenuPressed16(char player);                    // 0x00017AF0 (no callers)

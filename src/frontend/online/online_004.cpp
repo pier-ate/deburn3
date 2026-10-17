@@ -179,7 +179,9 @@ extern CVec4 g_feListColour;            // 0x00557980 (placeholder name)
 extern CVec2 g_feScrollAnchor;          // 0x0056EEF0 (placeholder name)
 extern float g_feScrollHeight;          // 0x0056EF10 (placeholder name)
 
-// FUNCTION: 0x000a8330 ?Func_A8330@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING only the EAX/ECX arg set-up order of SetupAnchoredRect: game mov eax,size before lea ecx,pivot; tried: do-while loop, real Alloc body, dropping g_feScrollHeight from the stand-in escape array fixed the schedule 30->6; sv68_02 also tried: text kept only in box.m_0c, size via a local pointer, &m_pad58[0], zero built by two stores (all score 6); suspect: the box block is an inline expansion of C_vt_003AB4A8::Func_ED090 0xED090 (same Alloc/SetupAnchoredRect/SetupPanelEx shape, MATCHing), so try box.Func_ED090(true, &s_listAnchor, &zero, &s_listSize, m_pad58, false) through an inline copy, else the esc45 (pivot, size) declaration swap; best score 6)
+// FUNCTION: 0x000a8330 ?Func_A8330@COnlineScreen3ABDF4@@QAEXXZ
+// (esc139: the old residual, mov eax,size before lea ecx,pivot, was SetupAnchoredRect's declaration
+// order; it matches with the (pivot, size) declaration, R9.)
 // Opens the game list (state 2): a framed text box with a background panel, the scroll bar and
 // the page hint, and clears the nine row styles to the fade colour (this EDI).
 void COnlineScreen3ABDF4::Func_A8330()
@@ -195,7 +197,7 @@ void COnlineScreen3ABDF4::Func_A8330()
     box.Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, box.m_layer + 1);
     box.m_0c = text;
-    text->SetupAnchoredRect(&s_listSize, &zero, m_pad58, &s_listAnchor, &g_feListColour);
+    text->SetupAnchoredRect(&zero, &s_listSize, m_pad58, &s_listAnchor, &g_feListColour);
     if (box.m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, box.m_layer);
         box.m_10 = (int)back;
@@ -697,8 +699,7 @@ void Func_A8BA0()
     w.Raw<float>(0xA8) = 9.0f;
     {
         CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
-        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x858), &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x10), &anchor,
-                                   &g_feListColour);
+        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858), &w.Raw<CVec2>(0x10), &anchor, &g_feListColour);
     }
     CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x848) * w.Raw<CVec2>(0x850);
     w.m_root->pos = CVec2(off.x, off.y + 2.0f);
@@ -1062,8 +1063,7 @@ void COnlineScreen3ABDF4::Func_A80F0()
     w.Raw<float>(0xA8) = 16.0f;
     {
         CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
-        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x858), &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x10), &anchor,
-                                   &g_feListColour);
+        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858), &w.Raw<CVec2>(0x10), &anchor, &g_feListColour);
     }
     CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x848) * w.Raw<CVec2>(0x850);
     w.m_root->pos = CVec2(off.x, off.y + 2.0f);

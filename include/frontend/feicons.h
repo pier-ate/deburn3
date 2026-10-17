@@ -99,7 +99,9 @@ struct CFeSpriteDef
     // 0x1C32C0 (render2d_005; p16_fe, placeholder name): a rectangle that also keeps anchor and
     // pivot at +0x20/+0x28 and `data` at +0x30; draw callback 0x1C35B0. this on the stack,
     // size=EAX, pivot=ECX, then data, anchor and colour on the stack (ret 0x10).
-    void SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, const void *data, const CVec2 *anchor, const CVec4 *colour);
+    // Declared (pivot, size) (esc139): register arguments are set up in reverse declaration order
+    // (R9) and the game's callers load EAX (size) before ECX (pivot) (0xA83A3, 0xBADCA, 0xA822F).
+    void SetupAnchoredRect(const CVec2 *pivot, const CVec2 *size, const void *data, const CVec2 *anchor, const CVec4 *colour);
 
     // 0x1C5E70 (render2d_006): like SetupRect (white), but with the inverse size taken from the
     // caller and the draw callback g_2dRectDraw[style]. this, anchor, invX, invY, style on the

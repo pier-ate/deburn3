@@ -174,7 +174,7 @@ void C_vt_003AC06C::Slot0()
             s->step = 3;
             return;
         }
-        if ((g_race.input.MenuAccept(0) || g_race.input.ButtonAPressed(0, true)) && s->needButton) {
+        if ((g_race.input.MenuAccept(0) || g_race.input.ButtonAPressed(true, 0)) && s->needButton) {
             unsigned st = (unsigned)g_fe_4D4248;
             if (st > 9)
                 g_sfx.Func_141440();

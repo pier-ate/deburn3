@@ -33,7 +33,7 @@ CSfxPlayer g_sfx;
 int        g_sink[8];
 
 bool CInput::MenuAccept(char player) { return pads[0].index != 0 || player; }
-bool CInput::ButtonAPressed(char player, bool edge) { return pads[1].index != player && edge; }
+bool CInput::ButtonAPressed(bool edge, char player) { return pads[1].index != player && edge; }
 bool CFeLoader::LoadMovie() { pad[0] = 1; return pad[1] != 0; }
 bool CFeLoader::StreamReady() { return pad[2] != 0; }
 void CFeLoader::Func_154A0() { pad[3] = 0; }

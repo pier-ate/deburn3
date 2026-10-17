@@ -4668,3 +4668,26 @@ old/new snippet pairs per variant, for a change that touches two places). +3 MAT
    0x26C20 (session EDX vs EAX: the driver call written like the game's 0x675F5 site
    (`g_session->+0x1B8` as `this`) without PIN_METHOD gives 9 (vtable in EDX); with the pin, 7; pointer
    locals on the mode slot, m_51 or b2E21E: 7-9).
+
+## esc139: two R9 declaration swaps landed (ButtonAPressed, SetupAnchoredRect)
+
+Both are the esc99 rule (game sets up the EAX argument before the ECX/EBX one at most call sites =
+the EAX parameter is declared after the other), applied to shared declarations:
+
+- `CInput::ButtonAPressed` 0x179D0: `(char player, bool edge)` -> `(bool edge, char player)`. The game's
+  0x8DB53 site loads `or al,0xff` (player) before `mov ebx,1` (edge). 0x8DA30 6 -> MATCH (sv67_09 had
+  measured it). The three gamemodes_007 sites (0x2533F, 0x2663C, 0x2700F: `mov bl,1; mov esi,g_input`,
+  player from a register) set up nothing in AL, so they say nothing about the order and stay as they
+  were. gamemodes_007.cpp was owned by another agent, so it keeps calling a transitional
+  `(char player, bool edge)` overload (declared in input.h, a one-line forwarder in game_002.cpp, no
+  FUNCTION annotation); overload resolution picks it for `(p, true)` / `(0, true)` and the real one for
+  `(true, 0)`. Remove it once those three calls are swapped.
+- `CFeSpriteDef::SetupAnchoredRect` 0x1C32C0: `(size, pivot, data, anchor, colour)` -> `(pivot, size,
+  ...)`. 7 of 10 game sites set EAX (size) first: 0xA83A3 `mov eax,0x405878; lea ecx,[esp+0x18]`,
+  0xBADCA, 0xA822F, 0xA8C5E, 0xCDC07, 0xD27CD; the other three (0xECA74, 0xECBD1, 0xECEAE) load ECX from
+  `[ebp+k]` early and are hoisted (the esc99 exception). 0xA8330 6 -> MATCH with its plain body (an
+  inline copy of Func_ED090 was not needed: 6 without the swap, MATCH with it). Measured neutral:
+  widgets_007 (0xED090 MATCH kept; 0xECA20 263, 0xECB60 119, 0xECE60 0-insn-diff unchanged). The
+  stand-ins must be swapped with the declaration: the register a stand-in parameter gets follows its
+  use in the body, not its position (with only the call sites swapped and the old stand-in, 0xED090
+  went to 121). The definition 0x1C32C0 (NONMATCHING, register roles) moved 22 -> 24 in its own TU.

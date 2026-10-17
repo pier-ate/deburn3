@@ -77,7 +77,9 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
     return true;
 }
 
-// FUNCTION: 0x0008da30 ?Slot0@C_vt_003ABF14@@ (NONMATCHING state-0 arm: game sets `or al,0xff` before `mov ebx,1`, we load ebx first; everything else matches; sv67_09: MATCHED with ButtonAPressed declared `(bool edge, char player)` (R9 arg set-up order) - a pending merge of input.h/game_002/all callers; tried: case order swap, (bool)/(char) cast, `&&` guard, real CInput bodies; best score 6)
+// FUNCTION: 0x0008da30 ?Slot0@C_vt_003ABF14@@
+// (sv67_09/esc139: the old residual, `or al,0xff` before `mov ebx,1`, was ButtonAPressed's declaration
+// order; it matches with (bool edge, char player), R9.)
 // Idle splash screen (phase 5 only): after 90 s without input it leaves with the back cue; in
 // state 0 accept (any pad, edge) after a 2 s delay either asks the link prompt (a pending link
 // event) or leaves forward; in state 1 accept does the forward exit directly.
@@ -110,7 +112,7 @@ void C_vt_003ABF14::Slot0()
         g_fe_557A6C = g_race.input.m_b38;
         break;
     case 0:
-        if (!g_race.input.ButtonAPressed(-1, true))
+        if (!g_race.input.ButtonAPressed(true, -1))
             return;
         if (!(g_audioTime > *startTime + 2.0f))
             return;
