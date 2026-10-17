@@ -6268,3 +6268,22 @@ Ordering detail (0x182920, 0x183140 `w = q*s + Rand(...)`): the game makes the c
 Not the cause, for 0x109190: Mat3Transpose 0x108F90 never writes EAX, yet both of its callers re-`lea` the
 matrix address after the call, where ours reuses EAX. Declaring it `CMat3 *Mat3Transpose(CMat3 *)` returning m
 changes nothing (31), so it is not a return value that kills EAX. Still open.
+
+## retslot.py (return-slot reads)
+
+`python tools/retslot.py` (esc179's lever as an audit, ~46 s cold, game side cached in build/retslot_game.json).
+For every direct call whose set-up has a `lea eax,[esp+N]` (the hidden by-value slot; any `lea r,[esp+N]` /
+`[ebp-N]` when none targets EAX) it classifies what the caller reads after the call: `eax` ([eax], `mov r,eax`,
+`push eax` within 3 instructions), `late` (the same EAX read 4..40 instructions on: an in-expression temporary),
+`slot` (a read or `lea` of the slot within 40 instructions, esp tracked through push/pop/add esp) or `none`
+(scanning stops at the next call/branch). The game's sites come from every caller in build/map/calls.csv; ours from
+the last built case.dll of each NONMATCHING function; sites are paired by callee (identified by symbol name) and
+order within the function. Output: build/reports/retslot.tsv (disagree=YES rows first) and a stdout table of callees
+by disagreements: game eax/slot/late, ours eax/slot/late over NONMATCHING callers, disagreeing functions. `--va`
+prints one function's sites with the instructions after each game call; `--game-only --callee VA` lists the game's
+classes. Caveats: out-parameter callees returning ints (`Normalise`, `_snprintf`) are classified too, and agree or
+disagree like any other (read the callee's definition before acting); a slot read after another call shows as
+`none`. Validation on RandPointInRange 0x17E600 / RandVec4InRange 0x17E6E0: the game has 28 `eax` + 3 `late`
+(0x181F56 +23, 0x189FCF +6, 0x18AE1D +26: the game does read `[eax]` there, only later; the "slot" in esc179's text
+means ours, which reads the slot at those sites), and after esc179 ours agree at 27 of 31 (0x186E70 0x1870D8 reads
+[eax] at +5 where the game reads it at +1, and the three `late` sites, where ours has no `[eax]` read).
