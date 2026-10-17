@@ -5193,3 +5193,20 @@ Report build/reports/esc154.txt; variant files build/agent_esc154/v*.cpp.
 - Not moved (recorded in the notes): FlowState170_Mode6 0x6E410 (lazy save; the callee 0xA4900 does preserve
   EDI, so it is not a clobber), Func_12E450 0x12E450 (an opaque g_k3A55F8 fixes the second mix's load order
   only, 18), V67 0x24400, CVoicePool::Init 0x1CBE00, UpdateCarParts 0x23DE0 (forceinline detach helper 68).
+
+## callsiteaudit.py (single-call-site specialisation)
+
+Under /GL + /LTCG a function with exactly one call site in the linked program is specialised to that site
+(constant stack arguments are copied in, the prologue schedule changes; esc154, 0xCB470 Setup: game 3-4 sites,
+driver 1 site, score 28; two noinline driver helpers passing different pointers -> MATCH). `python
+tools/callsiteaudit.py` lists every non-MATCH function in `src/` that the game calls from >= 2 direct sites
+(`build/map/calls.csv`) while our TU build has <= 1: our sites are the E8/E9 targets in the last built
+`build/harness/src__<tu>/case.dll` (symbol from `case.map`; post-inlining, which is what LTCG sees), with a text
+count of call expressions in the src file and `harness/<tu>.*.cpp` as the fallback (`via` = txt; over-counts
+same-named methods). `game_args` says whether the game's sites pass different push/`mov reg, imm` constants
+(`diff`: reproduce them with distinct noinline helpers; `same`/`none`: a second site may still be needed, but
+its arguments need not differ). Output `build/reports/callsiteaudit.tsv`, sorted by `scores.tsv` score, ~3 s.
+Treat it as a candidate list, not a verdict: a site in the game that was itself inlined away, or a callee that
+the game reaches through a vtable, does not need a second driver site. Validation: `--va 0xcb470 --tu
+widgets/C_vt_003AB5B0 --override harness/frontend/widgets/C_vt_003AB5B0.drv.cpp=<the 3dfb09e8~1 driver>` reports
+game 4 / ours 1, `diff`, AT RISK; HEAD's driver reports ours 2 (DLL and text agree).
