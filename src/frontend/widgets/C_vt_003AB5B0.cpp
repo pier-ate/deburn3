@@ -9,13 +9,14 @@
 #include "frontend/feicons.h"
 
 // FUNCTION: 0x000cb560
-// Slot 1: free the icon sprites.
+// Slot 1: free the icon sprites. FeFree is expanded in the loop (FreeInline, W4D): with
+// g_feTexDict.Free the harness's inline stand-in expanded it, but the final link called 0x1C68C0 (esc227).
 void C_vt_003AB5B0::Release()
 {
     m_active = false;
     for (int i = 0; i < m_count; i++) {
         if (m_sprites[i]) {
-            g_feTexDict.Free(m_layer, m_sprites[i]);
+            g_feTexDict.FreeInline(m_sprites[i], m_layer);
             m_sprites[i] = 0;
         }
     }

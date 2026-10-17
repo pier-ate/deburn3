@@ -26,6 +26,10 @@ static inline void LimitChange(float &value, const float &prev, const CParamRang
 
 // FUNCTION: 0x001595a0
 // prev in EDX, cur in ECX, limits in EAX.
+// esc227 (open): CVehicleSoundSlot::Set 0x14A0D0 recomputes `lea ebx,[esp+0x1C]` after the call instead
+// of reusing ECX, i.e. the game assumes the full scratch clobber set (an out-of-line COMDAT, R6b); the
+// final link knows this leaf keeps ECX (`mov ebx,ecx`). Fix: the body as a header inline in
+// audio/engineaudio.h (an `inline` here is not emitted: no caller in this TU).
 void LimitParamChange(const CEngineAudioParams *prev, CEngineAudioParams *cur,
                       const CParamRange *limits)
 {

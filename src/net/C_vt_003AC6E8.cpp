@@ -858,7 +858,11 @@ static __forceinline __m128 NormFastV(__m128 a)
 // Angle in degrees between two vectors (a = EAX, b = ECX, result in XMM0): normalise copies,
 // clamped dot, acos (ACosDeg inlined). The normalise is a by-value __m128 helper (NormFastV):
 // the in-place CVec4& form made b reload after the first normalise.
-float AngleBetween(const CVec4 *a, const CVec4 *b)
+// esc227: an out-of-line COMDAT in the game (an `inline` it never expands): its callers assume it clobbers
+// every XMM register (ClassifyAxes 0x17AEC0 reloads 40.0f after each call, 0x125D70's float stays on the
+// stack, R8). As a plain function the final link knew its real clobbers and kept values in XMM5/XMM6.
+// TODO(header owner): move the body into a header (callers' harness stand-ins are opaque already).
+inline __declspec(noinline) float AngleBetween(const CVec4 *a, const CVec4 *b)
 {
     __m128 va = a->v;
     __m128 vb = b->v;

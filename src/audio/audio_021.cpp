@@ -17,6 +17,10 @@ static inline LONG GainToMillibels(float gain)
     return DSBVOLUME_MIN;
 }
 
+// Link-only (RULES p572, esc227): the harness escapes both; in the final link Init 0x155720 popped EDI
+// right after the rep stosd instead of with ESI before the g_musicRandom seed stores (game). /OPT:REF drops it.
+__declspec(selectany) void *volatile g_linkEscapeMusic[] = { &g_musicRandom, &g_musicBufferClaimed };
+
 // FUNCTION: 0x00155720
 void CMusicStream::Init()
 {

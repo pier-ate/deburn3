@@ -577,6 +577,11 @@ extern int   g_audio4D53AC;     // 0x004D53AC (frame count of the last step)
 extern char *g_flow47A134;      // 0x0047A134 (record table: per key +0x990 time, +0x9A4 flags, stride 0x20)
 extern bool  g_flow47A105;      // 0x0047A105
 
+// Link-only (RULES p572, esc227): CPlayerFlow::Tick 0x167940 increments +0xC38 in memory after storing
+// g_flow47A105 (a store LTCG must assume may alias the flow object); the harness escapes both globals
+// (harness_escape_tick), in the final link LTCG kept +0xC38 in a register. /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeFlowTick[] = { &g_flow47A105, &g_audio4D53AC };
+
 // Views of the virtual calls Tick makes (the shared headers don't declare these slots yet).
 struct CFlowStateTickView { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
                             virtual void Tick(void *context, float dt); };          // slot 4 (+0x10)

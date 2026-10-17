@@ -39,6 +39,17 @@ struct CLinkSetup
 
 struct CRacer;
 
+// The race-task base the series (vtable 0x3A962C) and single-race (0x3A987C) tasks share; only the slot
+// the game calls by name is declared. Never instantiated, so its vtable is discarded, but its slot 6
+// "abandon" (body ICF-folded into SeriesAbort 0x2D300) stays virtual and so keeps thiscall: CSeries::Slot6
+// 0x2D530 sets ECX (`mov ecx,esi`) before the tail jmp, and CSingleRace::Slot6 0x2D7A0 is a forwarder
+// override (`jmp 0x2D300`). esc227: as a plain member, LTCG dropped the unused `this` in the final link.
+class CRaceTaskBase
+{
+public:
+    virtual void Slot6();               // 0x0002D300 (shared with SeriesAbort)
+};
+
 class CSeries
 {
 public:
@@ -54,7 +65,7 @@ public:
     void ResetStandings();              // 0x0002D3A0 (this=EAX)
     void Restart(bool undo);            // 0x0002D4B0 (undo=AL, this=EDX)
     void LoadStage(int stage);          // 0x0002D5B0 (stage=EAX, this=EDX)
-    void Abort();                       // SeriesAbort's body (ICF-folded into 0x2D300), this=ECX
+    void Abort() { ((CRaceTaskBase *)this)->CRaceTaskBase::Slot6(); }   // the base's slot 6, this=ECX
     void Score();                       // 0x0002D6C0 (this on the stack, ret 4)
 
     int          m_04;                  // +0x04

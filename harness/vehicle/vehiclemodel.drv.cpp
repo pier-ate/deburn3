@@ -143,22 +143,7 @@ void Func_10A960(CPlayerCar *car)
     car->m_B0 = 0.0f;
     car->m_C0 = *(CVec4 *)((char *)car->m_matrix + 0x20);
 }
-// 0x104840 (car=EDX; vehicle_001.cpp): the real body (rep stosd keeps EAX/ECX busy, so the car lands in EDX).
-#include "vehicle/vtcar.h"
-__declspec(noinline) void __fastcall Func_104840(int, CPlayerCar *car)
-{
-    CVtCar *v = (CVtCar *)car;
-    car->m_flags1353 |= 4;
-    CVec4 z(_mm_setzero_ps());
-    car->m_212 = 0;
-    memset(&v->m_160, 0, 0x60);
-    v->m_160 = z;
-    v->m_170 = z;
-    v->m_190 = 0;
-    v->m_194 = 0.0f;
-    v->m_198 = 0;
-    g_fp();
-}
+// 0x104840 (car=EDX): the real header inline (vehicle/playercar.h), an out-of-line COMDAT (esc227).
 // 0x1986A0 (this=ESI, reason on the stack, ret 4)
 void CRaceProgress::Func_1986A0(int reason)
 {

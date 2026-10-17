@@ -115,6 +115,10 @@ void C_vt_003AB578::Update(float dt)
     }
 }
 
+// Link-only (RULES p572, esc227): the harness escapes both; in the final link Slot0 scheduled its CVec2
+// copy's first load ahead of the g_fe_557A60 read (game: after it). /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_fe_557A60, &g_feScreenPhase };
+
 // FUNCTION: 0x000bf7f0
 void C_vt_003AB578::Slot0(int arg)
 {

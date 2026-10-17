@@ -224,7 +224,26 @@ public:
 };
 
 void Func_106630(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/C_vt_003B1108.cpp): removes the component of m_E0 along the matrix row 2
-void __fastcall Func_104840(int unused, CPlayerCar *car);              // 0x104840 (car=EDX)
+// 0x104840 (car=EDX; the unused first parameter is dropped by LTCG): sets reset flag 4 and clears the
+// motion block at +0x160. esc227: a header inline in the game, always called out of line, so a COMDAT:
+// every caller assumes the full scratch clobber set (car kept in ESI and copied to EDX at each call,
+// flags or'ed through AL), although the body never writes EDX. Defined in a .cpp, the final link knew
+// its real clobbers and kept the car in EDX (0x10F770, 0x18E6B0 differed; harness stand-ins hid it
+// with an opaque call). Annotation: src/vehicle/vehicle_001.cpp.
+#include <string.h>
+#include "vehicle/vtcar.h"
+inline __declspec(noinline) void __fastcall Func_104840(int, CPlayerCar *car)
+{
+    CVtCar *v = (CVtCar *)car;
+    car->m_flags1353 |= 4;
+    car->m_212 = 0;
+    memset(&v->m_160, 0, 0x60);
+    v->m_160.v = _mm_setzero_ps();
+    v->m_170.v = _mm_setzero_ps();
+    v->m_190 = 0;
+    v->m_194 = 0.0f;
+    v->m_198 = 0;
+}
 struct SMat4 { CVec4 r[4]; };                   // as in src/net/C_vt_003AC6E8.cpp
 struct SMatHolder;
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src);   // 0xFFBF0 (src=ECX, h=EDX); the car is a matrix holder

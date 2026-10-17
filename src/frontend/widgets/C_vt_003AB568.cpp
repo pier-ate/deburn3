@@ -10,6 +10,7 @@
 #include "assets/idlist.h"
 #include "assets/vehicledb.h"
 #include "assets/events.h"
+#include "assets/trackregion.h"         // TrackIndexOf (FindTrackIndex 0x158640 expanded)
 #include "track/texdict.h"
 
 static float s_arrowX = kLayoutRight;   // 0x00570980 (610)
@@ -103,6 +104,25 @@ CgsID C_vt_003AB568::Refresh()
     return id;
 }
 
+// CIdList::GetRegion (0x157630) as the game expands it here (the harness's inline stand-in shape).
+// esc227: called through g_race.trackList.GetRegion / FindTrackIndex the final link called both out of
+// line (assets_007, camera_001 define them as plain functions), while the game expands both (the harness
+// had them inline, so it MATCHed): use the expanded twins.
+static __forceinline int IdRegionInline(CgsID id)
+{
+    char name[16];
+    CgsIDToString(id, name);
+    switch (name[0]) {
+    case 'A':
+        return REGION_AS;
+    case 'E':
+        return REGION_EU;
+    case 'U':
+        return REGION_US;
+    }
+    return REGION_NONE;
+}
+
 // FUNCTION: 0x000cb1f0
 // Mode 0: the tracks of the region, named by variant; modes 1 and 2: the vehicles of the
 // region.
@@ -126,9 +146,9 @@ int C_vt_003AB568::BuildList()
             int i = 0;
             while (i < g_race.trackList.count) {
                 CgsID id = g_race.trackList.ids[i];
-                if (g_race.trackList.GetRegion(id) == m_region) {
+                if (IdRegionInline(id) == m_region) {
                     m_tracks[n] = id;
-                    m_trackText[n] = GetTrackVariantNameId(FindTrackIndex(id));
+                    m_trackText[n] = GetTrackVariantNameId(TrackIndexOf(id));
                     n++;
                 }
                 i++;

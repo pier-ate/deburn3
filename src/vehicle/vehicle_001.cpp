@@ -52,18 +52,9 @@ void CNetComms::ForEachTalker(TalkerCb cb, void *user)
 }
 
 // FUNCTION: 0x00104840
-void __fastcall Func_104840(int, CPlayerCar *car)
-{
-    CVtCar *v = (CVtCar *)car;
-    car->m_flags1353 |= 4;
-    car->m_212 = 0;
-    memset(&v->m_160, 0, 0x60);
-    v->m_160.v = _mm_setzero_ps();
-    v->m_170.v = _mm_setzero_ps();
-    v->m_190 = 0;
-    v->m_194 = 0.0f;
-    v->m_198 = 0;
-}
+// A header inline (include/vehicle/playercar.h), out of line in every caller: a COMDAT, so the callers
+// assume it clobbers EAX/ECX/EDX (esc227).
+HEADER_INLINE(void __fastcall Func_104840(int, CPlayerCar *car))
 
 // One 0x1C-byte slot record at 0x478950 as 0x104890 sees it: a value eased towards/away from a
 // target over a duration (the CSlotRecord of slottables.h, named by use).

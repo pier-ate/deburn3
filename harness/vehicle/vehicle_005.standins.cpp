@@ -34,15 +34,7 @@ void CVehicle::SetVelocityRatios(const CVec4 &v)
     g_clob(1);
 }
 
-// 0x104840: car=EDX; sets a flag, clears 0x60 bytes at +0x160 (rep stosd: EAX/ECX busy, so the car lands in EDX).
-__declspec(noinline) void __fastcall Func_104840(int, CPlayerCar *car)
-{
-    car->m_flags1353 |= 4;
-    char *p = (char *)car + 0x160;
-    car->m_212 = 0;
-    memset(p, 0, 0x60);
-    g_clob(1);
-}
+// 0x104840: the real header inline (vehicle/playercar.h), an out-of-line COMDAT (esc227).
 // M38: not PIN_FUNC'd (a pinned stand-in keeps the declared ECX dummy: `xor ecx,ecx` in the caller, R6f).
 
 // 0xFFBF0 (src/net/C_vt_003AC6E8.cpp, matching): copied here with its callee 0x40AE0 stood in.

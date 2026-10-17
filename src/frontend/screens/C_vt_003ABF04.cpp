@@ -82,6 +82,11 @@ struct SFeStyle                                         // 0x56D660 / 0x56D870 (
 extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, then the extra row of 5)
 extern SFeStep g_fe_467760[9][5];                       // 0x00467760
 extern char    g_fe_468678[];                           // 0x00468678
+
+// Link-only (RULES p572, esc227): COnlineScreen3ABF84::Open 0x89FE0 keeps its two member stores ahead of the
+// g_feTextHeap bump (the game treats the heap pointer as possibly aliasing the screen); every online-screen
+// harness escapes g_feTextHeap, in the final link LTCG sank the stores past it. /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeFeTextHeap[] = { &g_feTextHeap };
 extern SFeStyle g_fe_56D660;                            // 0x0056D660
 extern SFeStyle g_fe_56D870;                            // 0x0056D870
 

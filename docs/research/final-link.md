@@ -1199,3 +1199,48 @@ Final link (`build/finallink_esc76`): identical 922 / masked-equal 1390 / differ
 harness-MATCH-differs 307 (308). Per function vs esc75: one change, FeCentreNodes 0xC40C0 differs -> masked-equal
 (the same realign8 fix also holds in the whole program). MVP link: 0 unresolved, 216 traps.
 
+## esc227: B0 roots (2026-10-18)
+
+The 12 B0 roots of `build/finallink_oct18` (harness MATCH, differs in the link, no differing game neighbour).
+Every one had a harness context that was unfaithful to the whole program in one of four ways. Link
+`build/finallink_esc227` (same flags; it also contains the esc224/esc226 commits landed after oct18):
+identical 1000 -> 1002, masked-equal 1575 -> 1601, differs 1641 -> 1613, harness-MATCH-differs 415 -> 389;
+29 functions better, 2 worse (GetLapProgress 0x194400 / 0x194430 identical -> masked-equal: score.cpp's
+GetLapProgress became file-local after esc226's score.cpp change; no esc227 edit touches it). 10 of the 12 roots
+are now identical or masked-equal; 18 other functions improved with them.
+
+| root | cause | fix | link now |
+|---|---|---|---|
+| CSeries::Slot6 0x2D530 | dead-base virtual (esc56): Abort was a plain member pinned in the harness, so LTCG dropped its unused `this` in the link (no `mov ecx,esi`) | `CRaceTaskBase::Slot6` (series.h, virtual, never instantiated); `CSeries::Abort()` an inline forwarder; pin removed | masked-equal |
+| CPlayerCar::Slot7 0x10F770, C_vt_003B11C8::Slot8 0x18E6B0 | COMDAT callee (R6b): Func_104840 is a header inline in the game, so callers assume EAX/ECX/EDX clobbered (car kept in ESI, `mov edx,esi` per call, flags or'ed through AL); our plain function's real clobbers let the link keep the car in EDX. The stand-ins hid it with an opaque call | body as `inline __declspec(noinline)` in vehicle/playercar.h, HEADER_INLINE in vehicle_001.cpp; stand-ins in vehicle_005/vehiclemodel removed | masked-equal (both) |
+| SFxObj::ClassifyAxes 0x17AEC0 (+ 0x125D70) | COMDAT callee (R8, XMM): AngleBetween 0xFF160; the game reloads 40.0f after every call and 0x125D70's float stays on the stack; ours kept them in XMM5/XMM6 | definition marked `inline __declspec(noinline)` in net/C_vt_003AC6E8.cpp (emitted there because MatrixSlerp calls it); a header move is the clean form | masked-equal (both) |
+| CVehicleSoundSlot::Set 0x14A0D0 | COMDAT callee: LimitParamChange 0x1595A0 (the game recomputes `lea ebx,[esp+0x1C]` after the call; ours `mov ebx,ecx`). audio_014's own driver note: "their real bodies cost 0x14A0D0 7" | **open**: an `inline` in camera_011.cpp is not emitted (no caller in that TU: LNK2001 in its harness), so the body must move into audio/engineaudio.h and audio_014's stand-in go | differs |
+| C_vt_003AB5B0::Release 0xCB560 | inline in harness, call in link: the w3b_feheap.h stand-in defines CFeTexDict::Free `inline`, render2d_006 defines it plainly | `g_feTexDict.FreeInline(..)` in the loop (the W4D twin) | identical |
+| C_vt_003AB568::BuildList 0xCB1F0 | inline in harness, call in link: driver defines FindTrackIndex / CIdList::GetRegion `inline`; camera_001 / assets_007 define them plainly | TrackIndexOf (trackregion.h) and a local `__forceinline` GetRegion twin | masked-equal |
+| CPlayerFlow::Tick 0x167940 | link-only escape (p572): harness_escape_tick escapes g_flow47A105/g_audio4D53AC; in the link +0xC38 stayed in a register across the g_flow47A105 store | `g_linkEscapeFlowTick` in race_003.cpp | masked-equal |
+| COnlineScreen3ABF84::Open 0x89FE0 | link-only escape: g_feTextHeap (escaped by every online-screen driver); the link sank two member stores past the heap bump | `g_linkEscapeFeTextHeap` in C_vt_003ABF04.cpp; also fixed 0x6C920, 0x6DAC0, 0x6E730, 0x6EAC0, 0x6EF70, 0x70BF0, 0x7CD40, 0x7F040, 0x87900, 0x95430, 0xA59A0, 0xB0460, 0xB08A0, 0xE2880 | masked-equal |
+| C_vt_003AB578::Slot0 0xBF7F0 | link-only escape: g_fe_557A60 / g_feScreenPhase (scheduling of the CVec2 copy's load) | `g_linkEscapeFe578` | identical (and 0xC1970) |
+| CMusicStream::Init 0x155720 | link-only escape: g_musicRandom / g_musicBufferClaimed (EDI popped early) | `g_linkEscapeMusic` in audio_021.cpp | masked-equal |
+| CPackedTexture::Unfixup 0x1C8DA0 | XDK LTCG drift, not a game cause: in our link d3d8ltcg's D3D::BlockOnResource takes the resource in EAX (game ECX) and D3D_BlockOnTime 0x351770 goes all-stack (game: time in EAX). Neither address is taken in our image and no blob names them; the D3D section differs as a whole (-0x298 bytes). B0 misses it because finalclass only looks at game neighbours | open | differs |
+
+Kinds of cause, and a script check for each among the other B functions:
+1. **COMDAT callee** (3 callees, 5 roots). Check: for each B function, scan our link's code for a scratch register
+   (EAX/ECX/EDX, XMMn) written before a `call X` and read after it without a rewrite; if the original's copy of the
+   function does not do so, flag X. X with several flagged callers, a src definition that is not `inline`, and
+   harness stand-ins ending in g_fp()/g_clob() are header inlines in the game. A cheaper pre-filter: harness stand-ins
+   of a src-defined leaf whose real body makes no call, but the stand-in does.
+2. **Link-only escape** (4 roots, 18 functions with them). Check: collect every `&g_x` in harness `void *volatile
+   ...[]` arrays, subtract those in src `g_linkEscape*` arrays and src address-takes, and list the B functions that
+   reference each remaining global (finaldiff data_refs / the source text). Test by adding a src
+   `__declspec(selectany) void *volatile g_linkEscapeX[]` and relinking.
+3. **Inline in harness, call in link** (2 roots). Check: count `call` instructions per B function in our link vs the
+   original; where ours has more, the extra target is a src function that a harness file defines `inline` (grep
+   `^inline .*Name(` in harness/). Fix with the existing forceinline twin, not by making the definition inline.
+4. **Pinned plain member** (1 root). Check: harness pins (`&C::M` in `volatile` member pointers, PIN_METHOD) of src
+   functions whose address is in no dword of the XBE (build/agent_esc227/finddw.py) and whose original convention
+   reads ECX: esc56's dead-base virtual.
+
+Scripts: `build/agent_esc227/callerstate.py <callee>` (each original call site's function and its harness/link
+state), `finddw.py [xbe] <dword>` (address-taken check), `linkcmp.py <dirA> <dirB> [va...]` (per-function link
+states of two finaldiff runs).
+

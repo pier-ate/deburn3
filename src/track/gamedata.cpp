@@ -34,8 +34,9 @@ void SeriesAbort()
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
-// The same body as a member: ICF folds it into SeriesAbort, but callers pass `this` in ECX.
-void CSeries::Abort()
+// The same body as the race-task base's virtual slot 6: ICF folds it into SeriesAbort, but callers pass
+// `this` in ECX (a virtual keeps thiscall although the base vtable is discarded; esc56/esc227).
+void CRaceTaskBase::Slot6()
 {
     g_race.state = 7;
     g_752D32 = false;
@@ -137,8 +138,8 @@ void CSeries::Slot5()
 }
 
 // FUNCTION: 0x0002d530
-// Calls Abort, a thiscall twin of SeriesAbort (`mov ecx,esi` before the tail jmp); the twin is
-// address-taken (pinned in the harness), its body ICF-folded into 0x2D300.
+// Calls Abort, the race-task base's slot 6 (a thiscall twin of SeriesAbort: `mov ecx,esi` before the
+// tail jmp); its body is ICF-folded into 0x2D300.
 void CSeries::Slot6()
 {
     ResetStandings();
