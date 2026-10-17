@@ -94,7 +94,7 @@ bool CBoostBar::Reset()
     return true;
 }
 
-// FUNCTION: 0x0017a480  (NONMATCHING: block layout of the boost-end tests and XMM register choice; the logic matches; tried: !(a>=b) forms, 0<fill operand order, single goto-done exit (48, best); suspect: game's clamp block sits mid-function with jb exits, now stays in xmm0; best score 48)
+// FUNCTION: 0x0017a480  (NONMATCHING: block layout of the boost-end tests and XMM register choice; the logic matches; tried: !(a>=b) forms, 0<fill operand order, single goto-done exit (48, best); esc159: a second driver call site (the game has two, callsiteaudit at-risk) 48, plain if/else with `0.0f > m_fill` 48, a bool `end` flag 47, a ternary end condition 57 (game keeps `now` in XMM0, ours XMM1); suspect: game's clamp block sits mid-function with jb exits, now stays in xmm0; best score 48)
 // Two callers (0x193698, 0x193E3D). Drains the bar while boosting and ends the boost when it runs
 // dry (or, for a minimum-length boost, once the minimum time is over); then updates the effects.
 void CBoostBar::Update(CRacer *racer)

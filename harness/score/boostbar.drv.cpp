@@ -25,6 +25,14 @@ void CBoostBar::UpdateEffects(CRacer *racer)
 void RegisterBoostBarTuning();
 void UnregisterBoostBarTuning();
 
+// esc159: the game calls Update from two sites (0x193698, 0x193E3D); a second distinct call keeps LTCG
+// from specialising the one-site callee (esc156).
+static __declspec(noinline) void UpdateSecondSite(CRaceProgress *p, CRacer *r)
+{
+    g_sink = 3;
+    p->boostBar.Update(r);
+}
+
 // 0x192ec8: lea esi,[edi+0xcc]; call (Reset)   0x193698: mov eax,[edi+0xc8]; lea ecx,[edi+0xcc]; call
 extern "C" __declspec(dllexport) void HarnessEntry(int op, CRaceProgress *p, CRacer *r)
 {
@@ -37,6 +45,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int op, CRaceProgress *p, CRa
     if (op == 1) {
         p->boostBar.Reset();
         g_sink = 2;
+        return;
+    }
+    if (op == 2) {
+        UpdateSecondSite(p, r);
         return;
     }
     p->boostBar.Update(r);

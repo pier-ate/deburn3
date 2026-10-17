@@ -403,7 +403,7 @@ void __stdcall FxSub17FFF0(CCoronaFx *fxArg, SFxCrashCarEx *carArg)
     } while (--count);
 }
 
-// FUNCTION: 0x001803c0 ?UpdateEffects@SFxCrashCarEx@@ (NONMATCHING best score 45; sv38_03: main cause is the callee 0x181900 FxUpdatePoints convention - game passes car=EAX, pts=EDI, fx pushed and keeps fx in EBX, ours pushes pts+fx so fx lands in EDI and the wet/dmg/mp slots shift; `char sel` (callee param type) instead of signed char is score-neutral; also: wheel-state compare base/index swapped (same as 0x180520), and the final `racer->m_16c4 < 0.1f` loads the value into XMM0 and the constant into XMM1 (comiss xmm1,xmm0) where we do movss xmm0,const; comiss xmm0,[mem]; rest matches; tried: inline_depth(0) (calls operator= out of line), temp-ref row copy, MulOut helper, 0.1f > x, float locals for value/constant)
+// FUNCTION: 0x001803c0 ?UpdateEffects@SFxCrashCarEx@@ (NONMATCHING best score 35 (esc159: FxWheelEffect's flag is a bool: the game pushes wet's whole dword slot, no movzx; 45 -> 35, 0x1807C0 509 -> 438);sv38_03: main cause is the callee 0x181900 FxUpdatePoints convention - game passes car=EAX, pts=EDI, fx pushed and keeps fx in EBX, ours pushes pts+fx so fx lands in EDI and the wet/dmg/mp slots shift; `char sel` (callee param type) instead of signed char is score-neutral; also: wheel-state compare base/index swapped (same as 0x180520), and the final `racer->m_16c4 < 0.1f` loads the value into XMM0 and the constant into XMM1 (comiss xmm1,xmm0) where we do movss xmm0,const; comiss xmm0,[mem]; rest matches; tried: inline_depth(0) (calls operator= out of line), temp-ref row copy, MulOut helper, 0.1f > x, float locals for value/constant)
 // Matrix-carrying variant of FxCrashUpdate: with a racer matrix the wheel effect gets the car matrix
 // times it; the points are updated either with the crashing-vehicle effect or the racer's.
 void SFxCrashCarEx::UpdateEffects(CCoronaFx *fx)
@@ -482,10 +482,10 @@ typedef char CheckSize_SFxWheelRec[sizeof(SFxWheelRec) == 0xC0 ? 1 : -1];
 // The effects object's per-frame fields the wheel code reads.
 struct SFxWheelFx { char pad00[0x6457C]; float step; float vscale; };
 
-// FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCCoronaFx@@PAUSFxCrashCar@@HPBUCMatrix@@PAUSFxPoints@@HC@Z (NONMATCHING structure/frame (0x84)/call order match; differs: the original keeps kind in EDI/sk in ESI/w in EBX and fx reloaded into EDI late (ours sk=ESI w=EBX but the XMM zero/vector registers are numbered differently), the three CVec4 slots are old=0x30 new=0x40 vel=0x50 (ours vel=0x30 old=0x40 new=0x50), and the first SpawnSparks call pushes the raw bool in EAX (ours movzx); tried: bool/int flag, shared e/d vector, local declaration order, SFxWheelRec field names)
+// FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCCoronaFx@@PAUSFxCrashCar@@HPBUCMatrix@@PAUSFxPoints@@_NC@Z (NONMATCHING structure/frame (0x84)/call order match; differs: the original keeps kind in EDI/sk in ESI/w in EBX and fx reloaded into EDI late (ours sk=ESI w=EBX but the XMM zero/vector registers are numbered differently), the three CVec4 slots are old=0x30 new=0x40 vel=0x50 (ours vel=0x30 old=0x40 new=0x50), and the first SpawnSparks call pushes the raw bool in EAX (ours movzx); tried: bool/int flag, shared e/d vector, local declaration order, SFxWheelRec field names)
 // Per-wheel crash effects: skid points for the surface the wheel runs on, then the colour fades
 // and the spark/smoke streaks along the wheel's last-frame path.
-void __stdcall FxWheelEffect(CCoronaFx *fxArg, SFxCrashCar *car, int wheelIdx, const CMatrix *mat, SFxPoints *pts, int flag, signed char sel)
+void __stdcall FxWheelEffect(CCoronaFx *fxArg, SFxCrashCar *car, int wheelIdx, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel)
 {
     SFxWheelFx *fx = (SFxWheelFx *)fxArg;
     SFxWheelRec *w = (SFxWheelRec *)((char *)car + 0x820) + wheelIdx;
@@ -575,7 +575,7 @@ void __stdcall FxWheelEffect(CCoronaFx *fxArg, SFxCrashCar *car, int wheelIdx, c
     const CVec2 *uv = (const CVec2 *)pts;
     if (w->col[0]) {
         float c = (float)w->col[0] * 0.003921569f;
-        bool a = (char)flag && wet;
+        bool a = flag && wet;
         float c2 = c * 2.0f;
         SpawnSparksAlongLine(0, fxArg, &newPos, &oldPos, &vel, len, (c * 0.25f + 0.75f) * fade, uv, MinF(c2, 1.0f), &w->flags[0], a, flag);
         if (wet)

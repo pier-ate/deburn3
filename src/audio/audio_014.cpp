@@ -1476,7 +1476,7 @@ void CVehicleSoundBank::Release()
     r->m_5f = false;
 }
 
-// FUNCTION: 0x00149db0 (NONMATCHING scheduling only: convention/frame now = game; left: game loads m_vel (xmm3) and listenerVel (xmm1) before the x87 fmul and loads m_speed twice (scale + xmm5 kept), ours loads speed once into xmm5 early; plus 2 moved movss in the listener copies; tried: ClampedDotR arg swap (60), `speed` local for Abs (49); suspect: speed local should only feed Abs while the scale reads the field, order of vel*speed operand loads; best score 49)
+// FUNCTION: 0x00149db0 (NONMATCHING scheduling only, best score 12 (esc159, 49 -> 12): `CVec4 rel = m_vel * m_speed;` as its own statement, then the subtract, and the `speed` local read after rel.Length() (the game loads m_speed twice); left: 2 moved `movss xmm0,[esp+0x10]` in the listener pos/dir CVec3f copies (game loads all three dwords first); tried: ClampedDotR arg swap (60), speed local before rel (49), no speed local (60/25), speed after the sub (32))
 // Doppler/distance response of a vehicle sound slot (see audio014.h). The listener control at the
 // manager's first listener slot gives the listener's position (+0x30), velocity (+0x3C) and facing
 // (+0x54); the pitch side uses |relative velocity| x cos(angle), the gain side the slot's curve at +0x9C.
@@ -1515,10 +1515,10 @@ void __stdcall EngineListenerResponse(float *gainOut, float *pitchOut, CVehicleS
     d.NormaliseFast();
     float cosAngle = ClampedDotR(d, listenerDir);
     float along = (float)fabs(dist * cosAngle);
-    float speed = SRC->m_speed;
-    CVec4 rel;
-    rel.v = _mm_sub_ps((SRC->m_vel * SRC->m_speed).v, listenerVel.v);
+    CVec4 rel = SRC->m_vel * SRC->m_speed;
+    rel.v = _mm_sub_ps(rel.v, listenerVel.v);
     float relSpeed = rel.Length();
+    float speed = SRC->m_speed;                 // read again after the length (the game loads m_speed twice)
     CSoundCurve *curve = &((SlotView *)slot)->m_curve;
     curve->m_08 = 1.0f;
     *pitchOut = curve->EvalPitch(relSpeed * cosAngle, along);

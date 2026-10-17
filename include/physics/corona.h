@@ -138,7 +138,7 @@ extern float g_fxPtsScaleD;             // 0x0041A550
 extern float g_fxPtsOffB;               // 0x0041A554
 extern float g_fxPtsScaleA;             // 0x0041A558
 // 0x1807C0 (all on the stack, ret 0x1C; not yet decompiled).
-void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, const CMatrix *mat, SFxPoints *pts, int flag, signed char sel);
+void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel);
 // 0x181900 (car=EAX, pts=EDI, fx on the stack, ret 4; CB3EffectsManager::UpdateCrashingVehicleEffectsPoints; not yet decompiled).
 void __stdcall FxUpdatePoints(CCoronaFx *fx, SFxPoints *pts, SFxCrashCar *car);
 // 0x1462B0 (snd=EBX, car=EDI; audio_014, not yet decompiled).

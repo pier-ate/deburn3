@@ -1801,7 +1801,7 @@ void CPartDyn::Func_12C530(float t)
     }
 }
 
-// FUNCTION: 0x0012c670 (NONMATCHING m_pose->m_f90[i] += bump in loop 1 fixed the counter/offset/pose homes (64 -> 45); left: SIB order [edi+esi]/[ecx+edx] vs game [esi+edi]/[edx+ecx], loop 2 loads *f before bump (game bump first), game copies the part table into ECX before the second loop, and ours folds 0.5*0.02 across a (game multiplies 0.5, a, 0.02 in turn); tried: *f += bump / bump + *f in loop 2, (r+1)*0.5 as a separate statement (fixes the fold but flips loop 1's add order, 49), cached vs re-read pose pointer, int-cast address, counter declared outside; suspect: expression canonicalisation order tied between the two loops; best score 45)
+// FUNCTION: 0x0012c670 (NONMATCHING esc159 45 -> 9: `t = (r+1)*0.5` as its own statement (stops the 0.5*0.02 fold), loop 2 as `((float *)(pose+0xf78))[i] += bump` (not *f = *f + bump), and the part table re-read from m_owner->m_40 in the second test and loop (no `src` reassignment: the game's `mov ecx,edx` copy); left: SIB order [edi+esi]/[ecx+edx]/[esi+edx] vs game [esi+edi]/[edx+ecx]/[edx+esi] and loop 2's add loads *f first (game bump first); tried for those: (i<<6), i*0x40 + pose, SRows struct indexing, m_f90[i-6], bump + *f (32), named offset induction variables (81), copy of src into a second local (18))
 // Wears the part pose: every slot whose face (pose row dot the +0x150 direction) points against it
 // gets a clamped bump from the impact strength a, and once the strength passes the model's mean
 // threshold the second set of slots gets a randomised bump.
@@ -1817,18 +1817,16 @@ void CPartDyn::Func_12C670(float a)
         }
         src = (char *)m_owner->m_40;
     }
-    src = (char *)m_owner->m_40;
-    if ((*(float *)(src + 0xe94) + *(float *)(src + 0xe84)) * 0.5f > *(float *)((char *)this + 0x144)) {
-        for (int i = 0; i < *(signed char *)(src + 0xd); i++) {
+    if ((*(float *)((char *)m_owner->m_40 + 0xe94) + *(float *)((char *)m_owner->m_40 + 0xe84)) * 0.5f > *(float *)((char *)this + 0x144)) {
+        for (int i = 0; i < *(signed char *)((char *)m_owner->m_40 + 0xd); i++) {
             float d = dir->Dot(*(CVec4 *)((char *)m_pose + i * 0x40 + 0x30));
             if (d < 0.0f) {
                 CRandom *rng = (CRandom *)this;
                 float r = (float)(unsigned)rng->Int() * g_breakerRandScale;
-                float bump = MinF((r + 1.0f) * 0.5f * a * 0.02f, 0.5f);
-                float *f = (float *)((char *)m_pose + 0xf78 + i * 4);
-                *f = *f + bump;
+                float t = (r + 1.0f) * 0.5f;
+                float bump = MinF(t * a * 0.02f, 0.5f);
+                ((float *)((char *)m_pose + 0xf78))[i] += bump;
             }
-            src = (char *)m_owner->m_40;
         }
     }
 }

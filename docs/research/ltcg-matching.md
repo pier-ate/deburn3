@@ -5382,3 +5382,33 @@ causes, one solved.
   PickRandomTrack*InRegion needs LTCG to know none of the loop's callees writes g_goalSet, so a harness
   reproduction needs real (non-clobbering) bodies for every callee in that loop. Reverted.
 - 0x71F30: `FormatOneString(arg, dst, fmt)` parameter order (to evaluate fmt first) left the score at 36.
+
+## esc159 (block batch of near-misses): field reloads, x87 constant folds, bool params
+
+Ten near-misses (score 19-53); no new MATCH, four improved. Evidence is the tryfn attempt log
+(build/attempts/0x<va>/).
+
+- **A field the game loads twice.** EngineListenerResponse 0x149DB0: the game loads `m_speed` ([esi+0x64]) into
+  the `m_vel * m_speed` scale early and again into XMM5 after the squared-length `mulps` for `Abs(speed)`; ours
+  had one `float speed` local before the product and the compiler shared the load. Writing the product as its own
+  statement (`CVec4 rel = SRC->m_vel * SRC->m_speed; rel.v = _mm_sub_ps(rel.v, listenerVel.v);`) and reading
+  `float speed = SRC->m_speed;` after `rel.Length()` gives both loads in the game's places (49 -> 12; speed read
+  after the subtract 32, no local at all 25/60). Left: two `movss xmm0,[esp+0x10]` in the CVec3f-to-CVec4
+  listener copies scheduled one load earlier than the game.
+- **x87 constant fold.** CPartDyn::Func_12C670 loop 2: `MinF((r + 1.0f) * 0.5f * a * 0.02f, 0.5f)` compiled to
+  `fmul a; fmul [0.01]` (VC7.1 reassociates the two constants); the game multiplies by 0.5, a and 0.02 in turn.
+  `float t = (r + 1.0f) * 0.5f; MinF(t * a * 0.02f, 0.5f)` keeps them apart. With that, the game's `mov ecx,edx`
+  copy of the part table before the second loop came from re-reading `m_owner->m_40` in the test and the loop
+  bound instead of reassigning the `src` local, and `((float *)(pose + 0xf78))[i] += bump` replaced
+  `*f = *f + bump` (45 -> 9). Left: base/index order in three SIB operands ([edi+esi] vs the game's [esi+edi]);
+  `(i << 6)`, `i*0x40 + pose`, a `struct SRows { CVec4 r[4]; }` index, `m_f90[i-6]` and named offset induction
+  variables (81) don't move it.
+- **bool param from the push.** UpdateEffects 0x1803C0 stores `m_210` with `mov byte [esp+8],al` and later pushes
+  the whole dword `push dword [esp+0x10]` for FxWheelEffect's flag; ours had `movzx ecx, byte [..]` because the
+  flag was declared `int`. Declaring it `bool` (corona.h) gives 45 -> 35 and FxWheelEffect 0x1807C0 itself
+  509 -> 438. UpdateEffects' remaining gap is FxUpdatePoints 0x181900's convention (game car=EAX, pts=EDI
+  direct, fx on the stack; ours keeps pts on the stack and car in EDI), so fx lands in EDI instead of EBX.
+- No effect: removing PollBack 0xB15A0's direct driver call (the game's only site is in Slot0; the `pop edi` at
+  every exit stays shrink-wrapped in ours, esc23 "Lazy saves" still open); a second driver call site for
+  CBoostBar::Update 0x17A480 (game 2 sites, callsiteaudit at-risk, but no push-late shape: 48 -> 48, as esc156
+  predicts); string locals loaded before the g_eaTrax stores in 0x1530D0 (the compiler sinks them again, 50).

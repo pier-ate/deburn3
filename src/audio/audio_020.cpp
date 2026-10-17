@@ -99,7 +99,7 @@ void CMusicPlayerImpl::Func_152F30()
     m_stream.Update();
 }
 
-// FUNCTION: 0x001530d0 ?Func_1530D0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING switch, states and conventions match; the game loads all three song strings (esi, edi, edx) before storing them into g_eaTrax and loads the flags byte and the constant 1 (ECX) before the `m_54c == 3` branch with both arms storing ECX; ours interleaves load/store with ESI only and uses EDX/imm for 1; tried: store order, string locals, float local, const one, common m_54c store)
+// FUNCTION: 0x001530d0 ?Func_1530D0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING switch, states and conventions match; the game loads all three song strings (esi, edi, edx) before storing them into g_eaTrax and loads the flags byte and the constant 1 (ECX) before the `m_54c == 3` branch with both arms storing ECX; ours interleaves load/store with ESI only and uses EDX/imm for 1; tried: store order, string locals, float local, const one, common m_54c store; esc159: string locals in the game's artist(+0x14)/album(+0x18)/title order 50 (the loads are sunk to the stores again), `int one` shared by both arms 68; best score 49)
 // Advances the stream state machine (m_54c: 1 waiting for the stream to play, 2 show the song
 // text, 4 waiting for the song to run its time, 3/5 reset).
 void CMusicPlayerImpl::Func_1530D0()
