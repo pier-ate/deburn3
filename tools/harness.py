@@ -42,7 +42,7 @@ import xdk  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
 ROOT = xdk.ROOT
-DEFAULT_FLAGS = "/O2 /G6 /GF /Gy /arch:SSE /GL"
+DEFAULT_FLAGS = "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"   # the project flags (progress.py, tryfn.py); esc157 was misled by a default without /Ob1
 md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 md.detail = True
 
