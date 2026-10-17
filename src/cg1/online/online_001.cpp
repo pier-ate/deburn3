@@ -1225,7 +1225,7 @@ struct CNetSessionRx                    // the session fields the pump reads (th
 };
 struct CNetPlayerAddr { char pad[0x24]; DWORD addr; };    // CNetPlayer +0x24: the peer's address
 
-// FUNCTION: 0x001b7ef0 (NONMATCHING block order, frame 0x24 and the per-branch call set-up match; the loop is peeled (first RecvFrom before the loop, a copy at the bottom, zero held in EBX) where the original is one loop with a reload head `mov edi,[esp+0x38]` that the entry jumps over and zero in EAX; tried: return vs break, if/else nesting for the block order (fixed it), one shared text buffer (fixed frame), this reloaded inside the loop, chained zero stores)
+// FUNCTION: 0x001b7ef0 (NONMATCHING block order, frame 0x24 and the per-branch call set-up match; the loop is peeled (first RecvFrom before the loop, a copy at the bottom, zero held in EBX) where the original is one loop with a reload head `mov edi,[esp+0x38]` that the entry jumps over and zero in EAX; tried: return vs break, if/else nesting for the block order (fixed it), one shared text buffer (fixed frame), this reloaded inside the loop, chained zero stores; esc171: the pump as a done-flag loop (esc164's do-while same) is the game's top-tested loop with the reload head, and the harness's CheckPacketParity stand-in now has the real body (the g_sink stand-in took pkt=EAX/len=ECX instead of ECX/ESI): 158 -> 59 -> 2; left: the DispatchMsgSlot arm sets ESI (player) before EBX (msg) where the game sets EBX first (`if (CNetPlayer *p = ..)`, a msg copy local: 2; buf re-cast: 10))
 // Takes every queued datagram off the transport and routes it: acknowledgements, messages for
 // another slot (echoed back), messages from known players (echoed, filtered, stored) and from
 // unknown ones.
@@ -1237,13 +1237,17 @@ void CNetSession::Func_1B7EF0()
     char text[16];
     g_netRxPackets = 0;
     g_netRxEchoes = 0;
-    for (;;) {
+    // A done-flag loop: c2 merges its two `size <= 0` tests and leaves the pump top-tested (esc171).
+    bool done = false;
+    while (!done) {
         CNetSessionRx *s = (CNetSessionRx *)this;
         void *buf;
         DWORD addr, port;
         int size = s->m_transport->RecvFrom(&buf, &addr, &port);
-        if (size <= 0)
-            break;
+        if (size <= 0) {
+            done = true;
+            continue;
+        }
         if (addr == s->m_linkAddr)
             continue;
         g_netRxPackets++;

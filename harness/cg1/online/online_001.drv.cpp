@@ -261,13 +261,24 @@ extern "C" __declspec(dllexport) int HarnessSeen(CNetSession *s, CNetMsgHeader *
 
 // ---- p166_cg1 additions ----
 // 0x1B5D90 CheckPacketParity (src/cg1/online/C_vt_003AC7CC.cpp): packet in ECX, length in ESI (kept).
+// esc171: the real body; the g_sink stand-in took pkt=EAX, len=ECX, which moved Func_1B7EF0's registers.
 bool CheckPacketParity(unsigned char *pkt, int len)
 {
-    ESC(pkt);
-    g_clob();
-    g_sink[1] = len;
-    g_sink[2] = len + 1;
-    return g_sink[0] != 0;
+    volatile unsigned char *p = pkt;
+    unsigned char saved = p[0];
+    unsigned char sum = 0;
+    unsigned char flag1 = p[0] & 1;
+    unsigned char flag2 = p[0] & 2;
+    p[0] = 0;
+    for (int i = 0; i < len; i++)
+        sum ^= p[i];
+    sum = (sum & ~1) | flag1;
+    sum = (sum & ~2) | flag2;
+    p[0] = sum;
+    if (sum == saved)
+        return true;
+    pkt[0] = saved;
+    return false;
 }
 // 0xFC8B1 (CNetSession::Func_FC710): `push esi; call` with this on the stack.
 extern "C" __declspec(dllexport) void HarnessRecvPump(CNetSession *s)

@@ -411,7 +411,7 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     }
 }
 
-// FUNCTION: 0x0016d420 (NONMATCHING semantics follow the original (1066 vs 1074 instructions) but the frame is 0x94 vs 0x64 (extra CVec4 spill slots) and the walk loop keeps node/seg in registers where the game keeps them in stack slots (esp+0xC/0x10) with dir in ESI; tried: __m128 dirA instead of a CVec4 copy, .v assignments instead of CVec4 operator=, _mm_sub_ps for the differences, volatile node (worse); not tried: node as unsigned int with 16-bit casts, per-site Normalise inlining (game calls 0x11640 out of line in the Common path and the s>half arm only); permuter candidate; esc166: the node walk is now the esc164 do-while (`do { f = KeyNodeFlags(); if (f == 0 || ...) break; ... } while (f != 0);`), unrotated like the game's (the for(;;) peeled the call); score 1936 -> 1945 because the game sets up the call's arguments in a shared latch block (node/seg reloaded from stack slots) and ours at the loop head; also KeyNodeFlags' stand-in takes node in EAX in our build (game ECX; a `<<= node` use sent every arg to the stack, reverted); three more unrotated `while (id != 0xFF)` loops (+0x2A2, +0x350, +0x4D5) are not converted: their bottom test cannot be folded from an in-body exit)
+// FUNCTION: 0x0016d420 (NONMATCHING semantics follow the original (1066 vs 1074 instructions) but the frame is 0x94 vs 0x64 (extra CVec4 spill slots) and the walk loop keeps node/seg in registers where the game keeps them in stack slots (esp+0xC/0x10) with dir in ESI; tried: __m128 dirA instead of a CVec4 copy, .v assignments instead of CVec4 operator=, _mm_sub_ps for the differences, volatile node (worse); not tried: node as unsigned int with 16-bit casts, per-site Normalise inlining (game calls 0x11640 out of line in the Common path and the s>half arm only); permuter candidate; esc166: the node walk is now the esc164 do-while (`do { f = KeyNodeFlags(); if (f == 0 || ...) break; ... } while (f != 0);`), unrotated like the game's (the for(;;) peeled the call); score 1936 -> 1945 because the game sets up the call's arguments in a shared latch block (node/seg reloaded from stack slots) and ours at the loop head; also KeyNodeFlags' stand-in takes node in EAX in our build (game ECX; a `<<= node` use sent every arg to the stack, reverted); three more unrotated `while (id != 0xFF)` loops (+0x2A2, +0x350, +0x4D5) are not converted: their bottom test cannot be folded from an in-body exit; esc171: they are done-flag loops (`bool done = false; while (!done) { if (id == 0xFF) done = true; else {..} }`) with &g_roadSegs[id] taken after the ClearAhead test: 1945 -> 1789 (done-flag alone 1837, late address alone 1953))
 // Adds the box swept by a car (the two world rows p0/p1, at0/at1 the matching directions, `box` its two corner
 // rows) to the map's channels: finds the road node holding p0 (walking the lanes from the racer node), turns
 // p0/p1 into offsets along the road, and lowers the free-space (m_b, with its kind in m_a) and cover (m_c)
@@ -503,16 +503,22 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             const CRoadNode *nd = &rl->m_track->m_nodes[rn];
             unsigned char id = nd->m_seg[0];
             unsigned short n = nd->m_next[0];
-            while (id != 0xFF) {
-                rn = n;
-                CRoadSeg *s2 = &g_roadSegs[id];
-                if (!ClearAheadInline(s2->m_track, n, 1))
-                    break;
-                if (s2 == seg)
-                    goto Common;
-                nd = &s2->m_track->m_nodes[n];
-                n = nd->m_next[0];
-                id = nd->m_seg[0];
+            // Done-flag walks (here and below): top-tested like the game's (esc171).
+            bool done = false;
+            while (!done) {
+                if (id == 0xFF) {
+                    done = true;
+                } else {
+                    rn = n;
+                    if (!ClearAheadInline(g_roadSegs[id].m_track, n, 1))
+                        break;
+                    CRoadSeg *s2 = &g_roadSegs[id];
+                    if (s2 == seg)
+                        goto Common;
+                    nd = &s2->m_track->m_nodes[n];
+                    n = nd->m_next[0];
+                    id = nd->m_seg[0];
+                }
             }
         }
         {
@@ -520,16 +526,21 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             const CRoadNode *nd = &rl2->m_track->m_nodes[map->m_racer->m_seg];
             unsigned char id = nd->m_seg[1];
             unsigned short n = nd->m_next[1];
-            while (id != 0xFF) {
-                rn = n;
-                CRoadSeg *s2 = &g_roadSegs[id];
-                if (!ClearAheadInline(s2->m_track, n, 1))
-                    break;
-                if (s2 == seg)
-                    goto Common;
-                nd = &s2->m_track->m_nodes[n];
-                n = nd->m_next[1];
-                id = nd->m_seg[1];
+            bool done = false;
+            while (!done) {
+                if (id == 0xFF) {
+                    done = true;
+                } else {
+                    rn = n;
+                    if (!ClearAheadInline(g_roadSegs[id].m_track, n, 1))
+                        break;
+                    CRoadSeg *s2 = &g_roadSegs[id];
+                    if (s2 == seg)
+                        goto Common;
+                    nd = &s2->m_track->m_nodes[n];
+                    n = nd->m_next[1];
+                    id = nd->m_seg[1];
+                }
             }
         }
     }
@@ -651,14 +662,19 @@ Common:
         const CRoadNode *nd = &seg->m_track->m_nodes[rn];
         unsigned char id = nd->m_seg[1];
         unsigned short n = nd->m_next[1];
-        while (id != 0xFF) {
-            CRoadSeg *s2 = &g_roadSegs[id];
-            if (!ClearAheadInline(s2->m_track, n, 1))
-                break;
-            acc = ((CAILaneView *)s2)->SegLength(n) + acc;
-            nd = &s2->m_track->m_nodes[n];
-            n = nd->m_next[1];
-            id = nd->m_seg[1];
+        bool done = false;
+        while (!done) {
+            if (id == 0xFF) {
+                done = true;
+            } else {
+                if (!ClearAheadInline(g_roadSegs[id].m_track, n, 1))
+                    break;
+                CRoadSeg *s2 = &g_roadSegs[id];
+                acc = ((CAILaneView *)s2)->SegLength(n) + acc;
+                nd = &s2->m_track->m_nodes[n];
+                n = nd->m_next[1];
+                id = nd->m_seg[1];
+            }
         }
     }
     {
@@ -929,7 +945,7 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
     }
 }
 
-// FUNCTION: 0x0016f6c0 (NONMATCHING structure/ops match but registers differ: the game holds m_racer in EAX and the track in ECX (ours the reverse) and loads m_nodes after the node*10 index; tried: no/with a CRoadTrack local, load order of next/seg in the chains, inlined ClearAhead count=1; permuter candidate)
+// FUNCTION: 0x0016f6c0 (NONMATCHING structure/ops match but registers differ: the game holds m_racer in EAX and the track in ECX (ours the reverse) and loads m_nodes after the node*10 index; tried: no/with a CRoadTrack local, load order of next/seg in the chains, inlined ClearAhead count=1; permuter candidate; esc171: the two kind-4 walks as done-flag loops with &g_roadSegs[id] taken after the ClearAhead test: both unrotated like the game, 327 -> 220 (done-flag alone 293))
 // Marks the road's no-go zones in the map: for each of the next ten road points (the first with the hard
 // offsets, the rest with the soft ones plus a growing future extra) the junction nodes (kind 5) and the
 // lanes joining them are added as spans, then (for a car that is not flagged) the kind-4 nodes ahead.
@@ -1011,29 +1027,41 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
         nd = &seg->m_track->m_nodes[node];
         unsigned short nx = nd->m_next[0];
         unsigned char id = nd->m_seg[0];
-        while (id != 0xFF) {
-            CRoadSeg *s = &g_roadSegs[id];
-            if (!ClearAheadInline(s->m_track, nx, 1))
-                break;
-            if ((s->m_track->m_nodes[nx].m_flags & 7) == 4)
-                AddSpan(s, nx, 7, time, dist);
-            nd = &s->m_track->m_nodes[nx];
-            nx = nd->m_next[0];
-            id = nd->m_seg[0];
+        // Done-flag walks: c2 merges their two `id == 0xFF` tests, so both stay top-tested as in the
+        // game (esc171); the segment address is only taken once the node ahead is clear.
+        bool done = false;
+        while (!done) {
+            if (id == 0xFF) {
+                done = true;
+            } else {
+                if (!ClearAheadInline(g_roadSegs[id].m_track, nx, 1))
+                    break;
+                CRoadSeg *s = &g_roadSegs[id];
+                if ((s->m_track->m_nodes[nx].m_flags & 7) == 4)
+                    AddSpan(s, nx, 7, time, dist);
+                nd = &s->m_track->m_nodes[nx];
+                nx = nd->m_next[0];
+                id = nd->m_seg[0];
+            }
         }
         seg = (CRoadSeg *)m_racer->m_lane;
         nd = &seg->m_track->m_nodes[m_racer->m_seg];
         id = nd->m_seg[1];
         nx = nd->m_next[1];
-        while (id != 0xFF) {
-            CRoadSeg *s = &g_roadSegs[id];
-            if (!ClearAheadInline(s->m_track, nx, 1))
-                break;
-            if ((s->m_track->m_nodes[nx].m_flags & 7) == 4)
-                AddSpan(s, nx, 7, time, dist);
-            nd = &s->m_track->m_nodes[nx];
-            nx = nd->m_next[1];
-            id = nd->m_seg[1];
+        done = false;
+        while (!done) {
+            if (id == 0xFF) {
+                done = true;
+            } else {
+                if (!ClearAheadInline(g_roadSegs[id].m_track, nx, 1))
+                    break;
+                CRoadSeg *s = &g_roadSegs[id];
+                if ((s->m_track->m_nodes[nx].m_flags & 7) == 4)
+                    AddSpan(s, nx, 7, time, dist);
+                nd = &s->m_track->m_nodes[nx];
+                nx = nd->m_next[1];
+                id = nd->m_seg[1];
+            }
         }
     }
 }

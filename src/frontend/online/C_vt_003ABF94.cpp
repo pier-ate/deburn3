@@ -1649,7 +1649,7 @@ void COnlineScreen3ABF94::Func_932B0()
     }
 }
 
-// FUNCTION: 0x00093b60 ?PollDialog10@COnlineScreen3ABF94@@ (NONMATCHING only the roster-name loop: the game keeps a top-tested loop (two back edges to the head, `xor edi,edi` before the m_ref load, `lea esi,[ebp+4]` recomputed after strncpy), ours rotates it (second copy of the NameAt call at the bottom, esi hoisted) which shifts every later jump; frame (0x24, two 0x10 buffers worth), the prompt block, the poll tail and the page-key arms match; tried: for(;;)+break, while((name=..)!=0), goto-loop (identical output), buffer 0x10 vs 0x20)
+// FUNCTION: 0x00093b60 ?PollDialog10@COnlineScreen3ABF94@@ (NONMATCHING only the roster-name loop: the game keeps a top-tested loop (two back edges to the head, `xor edi,edi` before the m_ref load, `lea esi,[ebp+4]` recomputed after strncpy), ours rotates it (second copy of the NameAt call at the bottom, esi hoisted) which shifts every later jump; frame (0x24, two 0x10 buffers worth), the prompt block, the poll tail and the page-key arms match; tried: for(;;)+break, while((name=..)!=0), goto-loop (identical output), buffer 0x10 vs 0x20; esc171: the done-flag loop (and esc164's do-while, do..while(!done): same) gives the game's top-tested loop exactly, 173 -> 106; left: ours pads the loop's exit block (`lea esp,[esp]` before the m_150 test) where the game pads the later loop head (+0x14F nop), and the 0x4D text arm loads g_textBank into EAX where the game uses EDX)
 // State 0xA: once the typed name is confirmed it is matched (ignoring case) against the roster and
 // the answer is asked; accepting it moves on to state 3, else the list is shown again. In the other
 // states the page list is steered by the menu keys.
@@ -1665,16 +1665,20 @@ void COnlineScreen3ABF94::PollDialog10()
                 int i = 0;
                 const char *name;
                 char buffer[0x20];
-            nextName:
-                name = BuddyApiNameAt(g_buddyClient.m_ref, i);
-                if (name) {
-                    strncpy(buffer, name, 0x10);
-                    i++;
-                    if (_stricmp(buffer, m_pad04) == 0) {
-                        m_150 = true;
-                        strcpy(m_pad04, buffer);
+                // A done-flag loop: c2 merges its two `name == 0` tests and leaves the loop top-tested (esc171).
+                bool done = false;
+                while (!done) {
+                    name = BuddyApiNameAt(g_buddyClient.m_ref, i);
+                    if (!name) {
+                        done = true;
+                    } else {
+                        strncpy(buffer, name, 0x10);
+                        i++;
+                        if (_stricmp(buffer, m_pad04) == 0) {
+                            m_150 = true;
+                            strcpy(m_pad04, buffer);
+                        }
                     }
-                    goto nextName;
                 }
             }
             const unsigned short *text;

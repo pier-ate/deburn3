@@ -5912,3 +5912,57 @@ zeros, `add esp,0x18`) where the game has `xor ebx,ebx` and pops 0x14.
 
 Left in 0xC8CD0 (22): the `strings` local lands in ECX (game EDX) and the pivot push / `w->m_14` store
 schedule before SetPromptText.
+
+## esc171: the done-flag form for walks and pumps
+
+Report build/reports/esc171.txt (docs/research/batches/esc171.md); labs build/agent_esc171/ (tu16.cpp,
+tu16b.cpp, tu14.cpp, abf94.cpp, onl1.cpp: TU copies with `/DV=n` variants; run.sh / run2.sh).
+
+**esc169's done-flag loop is the general source of the game's unrotated loops, not only of wait loops.**
+The value tested need not be a constant in a register: a NULL test of a call result (PollDialog10 0x93B60
+`name = BuddyApiNameAt(..); if (!name) ...`), a `size <= 0` test (receive pump 0x1B7EF0) and the AI's
+`id == 0xFF` road walks all come out top-tested with a `jmp` back when written as
+
+    bool done = false;
+    while (!done) {
+        id = nodes[node].m_seg[link]; next = ..;    // loads at the head (0x175190, 0x93B60, 0x1B7EF0)
+        if (id == 0xFF)
+            done = true;
+        else {
+            ...                                     // break / return / goto for the other exits
+        }
+    }
+
+or with id/next loaded in front of the loop and again at the end of the else, when the game's head is the
+compare alone (`cmp al,0xff; je`: the kind-4 walks of 0x16F6C0, the three walks of 0x16D420). esc164's
+do-while (`do { ..; if (id == 0xFF) break; ..; } while (id != 0xFF);`) gives the same code where the test
+follows the loads (0x175190 91 = 91, 0x93B60 106 = 106, 0x1B7EF0 59 = 59), and `do .. while (!done)` too.
+`while (id != 0xFF)` with the loads at the bottom, `for (;;) { ..; if (id == 0xFF) return; .. }` and the goto
+loop all rotate.
+
+**In the AI walks the segment address comes after the ClearAhead test.** The game indexes
+`g_roadSegs[id].m_track` for the expanded ClearAhead (`shl esi,3; mov ebx,[esi+0x60EA30]`) and makes
+`&g_roadSegs[id]` (`lea edi,[esi+0x60EA2C]`) only after it. `if (!ClearAheadInline(g_roadSegs[id].m_track,
+n, 1)) break; CRoadSeg *s = &g_roadSegs[id];` instead of `CRoadSeg *s = &g_roadSegs[id]; if
+(!ClearAheadInline(s->m_track, ..))`: 0x16F6C0 293 -> 220 (with the done flag; 327 before), 0x16D420 1837 ->
+1789 (but 1953 without the done flag: the two changes go together).
+
+Results: 0x1B7EF0 158 -> 2 (also a harness fix, below), 0x93B60 173 -> 106, 0x16F6C0 327 -> 220, 0x16D420
+1945 -> 1789, 0x178630 193 -> 157, 0x175190 123 -> 91. Not taken: 0x1742F0 AILaneLength (189; the done flag
+is unrotated but c2 merges the id load into the head as well, 196-244) and 0x175390 AILanePoint (108; the
+done flag flips the LTCG parameter homes to lane=EAX/seg=ECX, 111). 0x176290 (its two lane-hop walks are
+written as one `for (link)` loop over MvpLinkSeg; the game has two `id == 0xFF` walks) and 0x175B10 (draft
+has 2 of the 5 loops) need restructuring first.
+
+Limits seen:
+- **A second flag loop in the same function may not be threaded.** 0x178630 RoadLinkReaches: the link-0
+  walk comes out right, the link-1 walk (loads at the head, exits `return false` / `goto step`) keeps its
+  flag as a stack byte (`mov byte [esp+0x1c],0 .. test al,al`), with the same or a separate flag variable;
+  esc164's do-while there duplicates the walk (302).
+- Harness: 0x1B7EF0's CheckPacketParity stand-in (g_sink body) was given pkt=EAX/len=ECX by LTCG where the
+  game has ECX/ESI; with the real body (src/cg1/online/C_vt_003AC7CC.cpp, copied into
+  harness/cg1/online/online_001.drv.cpp) the convention is right and 59 -> 2. What is left there is the
+  order of the two argument moves before DispatchMsgSlot (`mov ebx,ebp; mov esi,eax` in the game, reversed in
+  ours; `if (CNetPlayer *p = ..)` and a msg copy local: same).
+- 0x93B60: with the loop right, ours pads the loop's exit block (`lea esp,[esp]` before the m_150 test) and
+  the game pads a later loop head (+0x14F); one EDX/EAX choice in the 0x4D text arm.

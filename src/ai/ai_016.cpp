@@ -288,7 +288,7 @@ CVec4Raw CAIPathState::GetDirection()
 
 struct CRoadDist { float m_d; float m_pad; };       // 8-byte entries at CRoadTrack+0x04
 
-// FUNCTION: 0x00175190 (NONMATCHING: original reloads g_roadSegs[id].m_track in the ClearAhead loop and peels differently, ours keeps the track in EBX and the whole prologue shape differs; tried: ClearAhead call, expanded ClearAhead, nodes cached vs reloaded, for(;;) vs while, CONV_STACK all params; r3b: no tn local (g_roadSegs[id].m_track-> at each use) and a CRoadSeg *s local: 66/67 diff lines vs 58 now)
+// FUNCTION: 0x00175190 (NONMATCHING: original reloads g_roadSegs[id].m_track in the ClearAhead loop (keeps id*8 in EDX) and keeps next in ESI, ours keeps the track in EBP and spills id; tried: ClearAhead call, expanded ClearAhead, nodes cached vs reloaded, for(;;) vs while, CONV_STACK all params; r3b: no tn local (g_roadSegs[id].m_track-> at each use) and a CRoadSeg *s local: 66/67 diff lines vs 58 now; esc171: the outer walk as a done-flag loop is unrotated like the game, 123 -> 91 (esc164 do-while same 91; ClearAhead as a call 140; failure as done=true 91; tn local 93; no CONV_STACK 93-103))
 // Follows `link` from `node` of `seg` through successive segments while the node reached is
 // clear (CRoadTrack::ClearAhead(next, 1)); outSeg/outNode get the last clear segment and node
 // (0xFF / 0xFFFF when there is none).
@@ -298,30 +298,21 @@ void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsign
     *outSeg = 0xFF;
     *outNode = 0xFFFF;
     CRoadNode *nodes = seg->m_track->m_nodes;
-    for (;;) {
+    // A done-flag loop: c2 merges its two `id == 0xFF` tests, leaving the game's unrotated walk (esc171).
+    bool done = false;
+    while (!done) {
         unsigned char id = nodes[node].m_seg[link];
         unsigned short next = nodes[node].m_next[link];
-        if (id == 0xFF)
-            return;
-        CRoadNode *tn = g_roadSegs[id].m_track->m_nodes;
-        // CRoadTrack::ClearAhead(next, 1), expanded here
-        unsigned short from = next;
-        unsigned short count = 1;
-        while (count != 0) {
-            count--;
-            if ((tn[from].m_flags & 7) == 5)
+        if (id == 0xFF) {
+            done = true;
+        } else {
+            if (!ClearAheadInline(g_roadSegs[id].m_track, next, 1))
                 return;
-            from++;
-            if (from >= g_roadSegs[id].m_track->m_count) {
-                if (!g_roadSegs[id].m_track->m_loops)
-                    break;
-                from = 0;
-            }
+            *outSeg = id;
+            *outNode = next;
+            nodes = g_roadSegs[id].m_track->m_nodes;
+            node = next;
         }
-        *outSeg = id;
-        *outNode = next;
-        nodes = g_roadSegs[id].m_track->m_nodes;
-        node = next;
     }
 }
 
@@ -1243,7 +1234,7 @@ void CAIPlanner::ResetLanes()
 }
 
 
-// FUNCTION: 0x00175390 ?AILanePoint@@YGXPAUCAISegHolder@@GHPAUCVec4@@@Z (NONMATCHING (match_m12: harness score 189 -> 108) entry, link/pt slots and the expanded ClearAhead loop match; left: the game keeps `next` in a word stack slot ([esp+0x14]) and reloads g_roadSegs[id].m_track after the ClearAhead loop (EBX there), ours keeps next in EBX and the track in EDX, and rotates the loop (duplicated head); tried (m12): track/nodes/segment loop variable, next/id at function scope, writing next into seg/node directly, RoadNextOnLink(&n, s, link) call (worse), the ClearAhead member call (worse). Earlier: SLaneEdge helper, clear flag)
+// FUNCTION: 0x00175390 ?AILanePoint@@YGXPAUCAISegHolder@@GHPAUCVec4@@@Z (NONMATCHING (match_m12: harness score 189 -> 108) entry, link/pt slots and the expanded ClearAhead loop match; left: the game keeps `next` in a word stack slot ([esp+0x14]) and reloads g_roadSegs[id].m_track after the ClearAhead loop (EBX there), ours keeps next in EBX and the track in EDX, and rotates the loop (duplicated head); tried (m12): track/nodes/segment loop variable, next/id at function scope, writing next into seg/node directly, RoadNextOnLink(&n, s, link) call (worse), the ClearAhead member call (worse). Earlier: SLaneEdge helper, clear flag; esc171: done-flag walk (with the track or a nodes pointer, failure as break or done=true) and esc164's do-while are unrotated like the game but flip the parameter homes to lane=EAX/seg=ECX (game ECX/AX): 108 -> 111; kept the for(;;))
 // The road point at a node's left (side == 1) or right edge, after following the node's link
 // (side == 1: link 0, else link 1) through successive segments while the node reached is clear.
 // seg=EAX (node), lane=ECX (the segment), side and out on the stack; declared (lane, seg) as the call
@@ -2694,7 +2685,7 @@ static __forceinline bool LaneClearAhead(CRoadTrack *t, unsigned short from, uns
     return true;
 }
 
-// FUNCTION: 0x00178630 (NONMATCHING right ops and result but different structure: the game is one loop over the nodes with the link-0 walk and the link-1 walk sharing the node-pointer state (ecx=nodes+node*10, al=[+4]/[+5], bx=[+6]/[+8]), ClearAhead(.,1) expanded in both walks (counter in DX), blocked link-0 falls into the link-1 start, blocked link-1 returns 0, success steps the node (wrap on loops) and decrements count; ours has the same logic as two nested walks with stack args pinned; tried: ClearAhead call vs forceinline copy, CONV_STACK on all four args)
+// FUNCTION: 0x00178630 (NONMATCHING right ops and result but different structure: the game is one loop over the nodes with the link-0 walk and the link-1 walk sharing the node-pointer state (ecx=nodes+node*10, al=[+4]/[+5], bx=[+6]/[+8]), ClearAhead(.,1) expanded in both walks (counter in DX), blocked link-0 falls into the link-1 start, blocked link-1 returns 0, success steps the node (wrap on loops) and decrements count; ours has the same logic as two nested walks with stack args pinned; tried: ClearAhead call vs forceinline copy, CONV_STACK on all four args; esc171: both walks as done-flag loops with &g_roadSegs[id] after the ClearAhead test, found = goto step: 193 -> 157, the link-0 walk now has the game's shape; the link-1 walk keeps its flag in a stack byte (a separate flag 157, esc164 do-while 302, id/n loaded at the latch 316))
 // For each of `count` nodes starting at `node` (wrapping on a looped track), the lane has to reach `target`:
 // walk from the node along link 0 (stopping when the next node is of kind 5), else along link 1.
 bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short node, unsigned short count)
@@ -2704,36 +2695,40 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
         CRoadNode *nd = &seg->m_track->m_nodes[node];
         unsigned char id = nd->m_seg[0];
         unsigned short n = nd->m_next[0];
-        bool found = false;
-        while (id != 0xFF) {
-            CRoadSeg *s = &g_roadSegs[id];
-            if (!LaneClearAhead(s->m_track, n, 1))
-                break;
-            if (s == target) {
-                found = true;
-                break;
+        // Done-flag walks: the link-0 one comes out top-tested like the game's (esc171).
+        bool done = false;
+        while (!done) {
+            if (id == 0xFF) {
+                done = true;
+            } else {
+                if (!LaneClearAhead(g_roadSegs[id].m_track, n, 1))
+                    break;
+                CRoadSeg *s = &g_roadSegs[id];
+                if (s == target)
+                    goto step;
+                nd = &s->m_track->m_nodes[n];
+                id = nd->m_seg[0];
+                n = nd->m_next[0];
             }
-            nd = &s->m_track->m_nodes[n];
-            id = nd->m_seg[0];
-            n = nd->m_next[0];
         }
-        if (!found) {
-            nd = &seg->m_track->m_nodes[node];
+        nd = &seg->m_track->m_nodes[node];
+        done = false;
+        while (!done) {
             id = nd->m_seg[1];
             n = nd->m_next[1];
-            for (;;) {
-                if (id == 0xFF)
+            if (id == 0xFF) {
+                done = true;
+            } else {
+                if (!LaneClearAhead(g_roadSegs[id].m_track, n, 1))
                     return false;
                 CRoadSeg *s = &g_roadSegs[id];
-                if (!LaneClearAhead(s->m_track, n, 1))
-                    return false;
                 if (s == target)
-                    break;
+                    goto step;
                 nd = &s->m_track->m_nodes[n];
-                id = nd->m_seg[1];
-                n = nd->m_next[1];
             }
         }
+        return false;
+    step:
         node++;
         if (node >= seg->m_track->m_count) {
             if (!seg->m_track->m_loops)
@@ -3044,7 +3039,7 @@ float CAIPlannerPath::Direction(CVec4 *out)
 
 // CRoadTrack::ClearAhead (0x173C60) is expanded in place by AILaneLength too: ClearAheadInline above.
 
-// FUNCTION: 0x001742f0 (NONMATCHING logic and the two expanded ClearAhead walks right, `to` on the stack and from=EAX; the game keeps (a, b, node) as word spills with the node/seg state in EDX/ECX/EDI and the point lookups ordered differently, ours uses ESI/EDI/EBX homes with the first walk's id in AL; tried: ClearAhead call (out of line, conv wrong), forceinline copy, unsigned vs unsigned short a/b, CONV_STACK(to), g_roadSegs[id].m_track-> at every use (worse); permuter candidate)
+// FUNCTION: 0x001742f0 (NONMATCHING logic and the two expanded ClearAhead walks right, `to` on the stack and from=EAX; the game keeps (a, b, node) as word spills with the node/seg state in EDX/ECX/EDI and the point lookups ordered differently, ours uses ESI/EDI/EBX homes with the first walk's id in AL; tried: ClearAhead call (out of line, conv wrong), forceinline copy, unsigned vs unsigned short a/b, CONV_STACK(to), g_roadSegs[id].m_track-> at every use (worse); permuter candidate; esc171: the game's two walks are top-tested (`cmp dl,0xff; je` alone at the head, id/next loaded in front and at the latch, next in a dword stack slot); done-flag forms give the unrotated shape but merge the id load into the head too: 189 -> 198 (done-flag around this while), 196 (plus &g_roadSegs[id] after ClearAhead), 244 (a nodes-pointer walk); kept the while form)
 // Horizontal length of the lane between its start and end node: the two road points are taken from
 // the end node, then replaced by those reached by following link 0 (start point) and link 1 (end
 // point) of the start node through successive segments while the node reached is clear.
