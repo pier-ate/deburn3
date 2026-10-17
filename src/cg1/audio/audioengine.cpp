@@ -583,7 +583,9 @@ CgsSoundParams::CgsSoundParams() : CSoundParams(NoInit())
     m_46 = false;
 }
 
-// FUNCTION: 0x001cd800 (NONMATCHING case 2 has an extra je after test [esi],8 before jmp to the shared jne, and the used-bit test is je not jbe; tried: bool/uchar busy, busy = bitfield direct, int flags masks, goto default, continue-form, inline Busy helper with returns 29, busy||used continue 9, used <= 0 9; suspect: a 1-bit-field compare shape for used/paused; best score 8)
+// FUNCTION: 0x001cd800
+// esc140: case 2 `continue`s on its own (its `test [esi],8; jne` is cross-jumped into the busy test's
+// `jne`), and the used bit is compared `<= 0` (the game's `jbe`).
 CPoolStream *CVoiceSlotPool::AllocStream()
 {
     struct Raw { char pad00[0x14]; void *handle; char pad18[0x16]; unsigned char state; char pad2f[2]; unsigned char used : 1, f1 : 1, f2 : 1, paused : 1; };
@@ -598,10 +600,10 @@ CPoolStream *CVoiceSlotPool::AllocStream()
             break;
         case 2:
             if (s->paused)
-                busy = true;
+                continue;
             break;
         }
-        if (!busy && !s->used) {
+        if (!busy && s->used <= 0) {
             CPoolStream *r = &m_streams[i];
             ((Raw *)r)->used = 1;
             return r;

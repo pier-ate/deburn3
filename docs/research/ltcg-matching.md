@@ -4691,3 +4691,81 @@ the EAX parameter is declared after the other), applied to shared declarations:
   stand-ins must be swapped with the declaration: the register a stand-in parameter gets follows its
   use in the body, not its position (with only the call sites swapped and the old stand-in, 0xED090
   went to 121). The definition 0x1C32C0 (NONMATCHING, register roles) moved 22 -> 24 in its own TU.
+
+## esc140: block-level matching, nineteenth batch (score 6-14 near-misses)
+
+Report build/reports/esc140.txt; scratch build/agent_esc140/ (s*.txt specs for build/agent_esc138/mkmulti.py).
++2 MATCH (0x1CD800, 0x279C0), none lost.
+
+1. **A switch case that ends `test ...; jmp <other case's jne>` = that case leaves on its own condition
+   (`continue`/`return`), not by setting the flag the other cases set.** CVoiceSlotPool::AllocStream
+   0x1CD800 (8 -> MATCH): cases 0/1/3 set `busy = RwSoundHandleBusy(h) != 0` (the game's `setne al;
+   test al,al; jne next`), case 2 is `if (s->paused) continue;`. Its own `test [esi],8; jne next` is
+   cross-jumped onto the busy test's `jne`, which is the game's `test; jmp`. With `busy = true` in case 2
+   (or `busy = s->paused`) the case gets its own `je`/`jmp` pair (8, or 27-29). The used-bit test that
+   follows is `s->used <= 0` on the unsigned 1-bit field: that gives `test [esi],1; jbe`, and `!s->used`
+   gives `je`. Each half on its own scores 3 or 9.
+2. **A dead push/pop of a callee-saved register around a body that never uses it = an inlined helper
+   called with a constant, whose dead arm used the register.** SModeSlot::Release 0x279C0 (11 -> MATCH;
+   the game pushes EDI and never touches it): the "out" block is SetModelOut 0x18CB60 (vehiclemodel.cpp)
+   inlined with on = false. A TU-local `static __forceinline` twin with the WHOLE body, including the dead
+   `if (on) { m_19d0 = CVec4(_mm_setzero_ps()); m_planner.Reset(); return; }` arm, matches. The twin
+   without that arm, or with only the call in it, stays at 11, so the register comes from the CVec4 store.
+   The dead arm's call still needs a symbol for the link (a CAIPlanner::Reset stand-in in the driver).
+   This was esc5's "an EDI use the optimiser deleted", now with its cause.
+3. **The order of a scalar store among a local struct's member copies follows the statements.**
+   CTrackAudio::Func_151B70 0x151B70 (14 -> 8): the game stores `active = 0` between pos.y and pos.z
+   (the z load comes first, the store comes after). Writing `active = 0;` between the y and z copies gives that.
+   Its sibling 0x151D30 takes 0x151B70's `const CVec3f &p = racer->m_pos` form (26 -> 20).
+4. Left as found, with new negative results (each note keeps the list): 0x1B4CF0 (wait ECX/EDX tie:
+   `WaitIO(mode == 0)` 134, bool wait 126, `wait != 0` 57, int wait 6), 0xA0BF0 (the tail's `lea edx,[eax-1]`
+   / `add ecx,edx`: 17 forms incl. a CFeListPos view, 7 or worse), 0x188CF0 (push ESI placement: the owner
+   chain as a forceinline helper under inline_depth(1) with Normalise behind a forceinline wrapper still
+   12), 0xEEFD0 (four list-shaped Free twins: `(layer<<4)+4` is always hoisted whole, 16), and the stop tail
+   of 0x151B70 (`mov edi,eax` copy: by-value/ref/member helpers, getters, early returns: all 8).
+
+## esc141: strength-reduced loop bases, a dead float home, the help-bar text local
+
+Report build/reports/esc141.txt; scratch build/agent_esc141/ (s*.txt snippet specs for
+build/agent_esc134/mkvar.py). +2 MATCH (0x85440, 0x125BF0), 0xADFE0 84 -> 52, 0xC1630 21 -> 20, none lost.
+
+1. **The base register of a strength-reduced loop follows the source's pointer variable.**
+   C_vt_003B1188::Reset 0x125BF0 zeroes five CVec4 per part (+0xD40..+0xD80, stride 0xC0); the game keeps
+   `lea eax,[esi+0xD50]` and stores at `[eax-0x10]..[eax+0x30]`, then `add eax,0xC0` BEFORE `inc ecx`.
+   `CVec4 *w = this + 0xD50 + i*0xC0; w[-1..3]` or `w = this + 0xD40 + i*0xC0; w[0..4]` (and struct/CMatrix
+   element shapes) all give base +0xD60 (23); `char *b = this + i*0xC0` with absolute offsets
+   `b + 0xD40..0xD80` gives +0xD50 but `inc ecx` first (6); the same `char *b = (char *)this;` declared
+   before the loop and stepped in the loop (`b += 0xC0, i++` or `b += 0xC0;` at the end of the body): MATCH.
+   A pointer walked from an earlier declaration (`w = this + 0xD50; w += 12`) is worse (37-44). So: a
+   pointer IV you step yourself gives the game's add-before-inc order, and the base the compiler picks
+   follows where the walked pointer points (`this`) plus the smallest offset that VC centres from.
+   The same function's wheel loop: `void **p = this + 0x894;` declared before `for` puts its `lea` above
+   the loop guard's `jle`; the index form inside the body with an if/else store
+   (`void **p = this + 0x894 + i*0xC0; if (i < 2) *p = A; else *p = B;`) puts it after, as the game does
+   (14 -> 6; the indexed ternary is 35).
+2. **A float local passed only as a stack argument in a realigned frame can get a dead store to its frame
+   slot; copy it as its int bits.** C_vt_003ABFE4::Activate 0x85440 (`and esp,-8; push ecx` frame):
+   `float width = g_fe_56C238; ... Setup(.., width, ..)` emitted `push edx` plus `mov [esp+0x2c],edx`
+   (the game: push only). `const float`, a `const float &`, a pointer read: the same 4. Reading the global in
+   the argument list moves the load below the item stores (16). `int widthBits = *(int *)&g_fe_56C238;
+   ... *(float *)&widthBits`: MATCH.
+3. **The help-bar block (`g_fe_46889C` text/list stores before SetHelp 0xCA090): the text is read into a
+   local before the stores, and stored between pos and count.** The game loads `strings[k]` into EAX before
+   `mov word [0x4688A0],bx` (pos) and stores the text after it. `const unsigned short *help =
+   g_textBank->strings[k]; g_fe_46889C.list.pos = 0; g_fe_46889C.text = help; g_fe_46889C.list.count = 1;`:
+   0x85440 15 -> 6, OnlineListOpenOn 0xADFE0 84 -> 52 (its part (a)). Pointer locals on the text or the list,
+   and the other two orders, are 15-29. The same block appears in about 10 more TUs (`grep -rln
+   "g_fe_46889C.text = g_textBank" src`); untried there. In 0x85440 the list count store also needed its own
+   pointer (`unsigned short *count = &v->m_list.count; *count = 2;`, esc138 rule) to stay after pos.
+4. Left as found, with new negative results: 0x1B3150 WStrCmp (loop rotation: `c != d` then ternary,
+   eq-continue, result+break, two pointer locals, a `while (*a && *b && *a == *b)` loop: 35-98, index form
+   22 stays best); 0xD1E10 (the case 6/default tail: f computed in a nested `if (type == 6)` inside
+   default 145, a `g` local per arm, a forceinline Rows helper, `2.0f * g` operands: all 19);
+   0x6D9C0 (ebx pushed before the `jl`: a switch with case 3 / case 0-2 21, `!(result < 0)` 21,
+   `result < 0 || result > 3` early return 33); 0xC1630 (h between the first copy's hi load and store:
+   h after the first copy 20, componentwise first copy 107+, h at the end / A8 first / A8 pointer 44-60;
+   the pivot*size y operands: `pivot * size` 20, `CVec2(size.x, size.y)` 25, per-component with a size
+   pointer 76-80); 0x1270D0 (a `const CMatrix *m = m_matrix` local scores 16 but moves `a` from EAX to
+   ECX, a convention change, so not kept; frac pointer, frac in `local`, a diff local, `.v` assigns: 21);
+   0x242E0 (the racer param loaded at entry: the game nests one push per guard level; the racer tests as a
+   separate nested `if` (one or two levels) 25, an `if (CRacer *r = racer)` copy 29).

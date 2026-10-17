@@ -38,6 +38,7 @@ extern const float g_k3A5FF0 = 1800.0f; // 0x003A5FF0
 #include "app/racetask.h"
 #include "score/boostbar.h"
 #include "vehicle/vehiclemodel.h"
+#include "ai/aiplanner.h"
 #include <string.h>
 
 // Raw storage for the polymorphic g_playerFlows.
@@ -330,6 +331,8 @@ void SetModelOut(C_vt_003B1204 *self, bool on)
     g_sink2 = on;
     g_fp();
 }
+// 0x179760: this=EAX. Only referenced from the dead `on` arm of Release's SetModelOut twin.
+void CAIPlanner::Reset() { g_sink = (int)this; g_fp(); }
 // 0x17ACE0: effect=EAX.
 void Func_17ACE0(void *effect) { g_sink = (int)effect; g_fp(); }
 // 0x111750: racer=EBX, mgr=ESI, other and zero on the stack, ret 8.

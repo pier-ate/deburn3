@@ -996,7 +996,7 @@ struct CRacerTrack
     CRacerCarInfo *m_info;              // +0x2440
 };
 
-// FUNCTION: 0x00151d30 (NONMATCHING structure, convention (this=ESI, aligned frame), calls and the loop-carried state in EBX/[esp+0xC] match; differences: the induction pointer is racer+0x44 (ours) vs racer+0x48 (game), so every racer offset is +/-4, and the game schedules the g_audio3EC410 load/push and the velocity stores interleaved; tried: int active, per-component pos, nested stop test, info pointer first, z-first pos, byte-offset racer pointer, volume local; suspect: the game's racer view reads one more field near +0x48 (or pos.z as base), and the stop tail's `mov edi,eax` copy = an inline helper taking the voice by value; best score 26)
+// FUNCTION: 0x00151d30 (NONMATCHING structure, convention (this=ESI, aligned frame), calls and the loop-carried state in EBX/[esp+0xC] match; differences: the induction pointer is racer+0x44 (ours) vs racer+0x48 (game), so every racer offset is +/-4, and the game schedules the g_audio3EC410 load/push and the velocity stores interleaved; tried: int active, per-component pos, nested stop test, info pointer first, z-first pos, byte-offset racer pointer, volume local; suspect: the game's racer view reads one more field near +0x48 (or pos.z as base), and the stop tail's `mov edi,eax` copy = an inline helper taking the voice by value; esc140: `const CVec3f &p = racer->m_pos` as in 0x151B70 gives 26 -> 20 (active first is neutral with it); best score 20)
 // Keeps the loop voice (+0x878) of the first local racer whose car state asks for it: starts it, moves
 // it with the car and fades it, and stops it when no racer wants it (this=ESI).
 void CTrackAudio::Func_151D30()
@@ -1004,11 +1004,12 @@ void CTrackAudio::Func_151D30()
     int active;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
+        const CVec3f &p = racer->m_pos;
         CVec3f pos;
-        pos.x = racer->m_pos.x;
-        pos.y = racer->m_pos.y;
-        pos.z = racer->m_pos.z;
+        pos.x = p.x;
+        pos.y = p.y;
         active = 0;
+        pos.z = p.z;
         if ((racer->m_info->m_car->m_1016 & 0xF0) && racer->m_18FA) {
             active = 1;
             if (!At<CVoice *>(0x878)) {
@@ -1043,7 +1044,7 @@ void CTrackAudio::Func_151D30()
 extern int g_ambientFlag4A1DD0;         // 0x004A1DD0 (g_activeAmbientSlots + 8)
 extern float g_audio3EC40C;             // 0x003EC40C (0.4f: volume of the alarm loop)
 
-// FUNCTION: 0x00151b70 (NONMATCHING racer IV base now = game via `const CVec3f &p = racer->m_pos` (sv60_02, 23 -> 14); left: pos.z store scheduled after the active=0 store in the game, and the stop tail tests the voice in EAX then copies to EDI (ours loads EDI directly); tried: ReleaseVoice, chained m_840 store, store inside the argument, CVec3f copy of the position, double-read tail, z-pointer pos, info local; suspect: tail = inline helper taking the voice by value (TrkStopSfxVoice/StopLoop shape) under `if (v)`; best score 14)
+// FUNCTION: 0x00151b70 (NONMATCHING racer IV base now = game via `const CVec3f &p = racer->m_pos` (sv60_02, 23 -> 14); pos.z/active store order fixed by `active = 0` before `pos.z = p.z` (esc140, 14 -> 8); left: the stop tail tests the voice in EAX then copies to EDI (ours loads EDI directly); tried: ReleaseVoice, chained m_840 store, store inside the argument, CVec3f copy of the position, double-read tail, z-pointer pos, info local; esc140 (all 8 with active first, or 10 with an extra test): by-value Stop helper under `if (v)`, ref helper with the copy inside its null test, a derived-struct member Stop, a pointer/reference to the slot, an inline getter for the voice, early returns, `if (!active && m_860)` before ReleaseVoice (10); best score 8)
 // Like Func_151D30 for the second loop voice (+0x860): starts it for the first local racer whose
 // car state asks for it (or while an ambient flag is set), moves and fades it, and stops it when no
 // racer wants it (this=ESI).
@@ -1057,8 +1058,8 @@ void CTrackAudio::Func_151B70()
         CVec3f pos;
         pos.x = p.x;
         pos.y = p.y;
-        pos.z = p.z;
         active = 0;
+        pos.z = p.z;
         if (racer->m_info &&
             (((racer->m_info->m_car->m_1016 & 0x0F) && racer->m_18FA) || g_ambientFlag4A1DD0)) {
             active = 1;

@@ -26,6 +26,7 @@
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
+#include "ai/aidriver.h"
 #include "game/gameobj.h"
 #include "audio/musicplayer.h"
 #include "audio/musicplayerdata.h"
@@ -369,17 +370,32 @@ void SModeSlot::Activate()
     }
 }
 
-// FUNCTION: 0x000279c0 ?Release@SModeSlot@@QAEXXZ (NONMATCHING one dead push edi/pop edi pair in the original prologue, body otherwise identical; esc5: not alignment (a leaf makes no calls), an EDI use the optimiser deleted; tried: racer pointer vs player index locals, hoisted car pointer, slot local, store order, per-access car reloads; suspect: the out branch is SetModelOut 0x18CB60 with on=false expanded inline, try an inline twin of it; best score 11)
+// SetModelOut 0x18CB60 (src/vehicle/vehiclemodel.cpp) as LTCG expands it into Release with on = false. The
+// `on` arm is dead there, but its CVec4 store still costs the game's push/pop of EDI, so the twin keeps
+// the whole body (esc140).
+static __forceinline void SetModelOutInline(C_vt_003B1204 *self, bool on)
+{
+    if (on == RawField<bool>(self, 0x27D8))
+        return;
+    RawField<bool>(self, 0x27D8) = on;
+    if (on) {
+        self->m_19d0 = CVec4(_mm_setzero_ps());
+        self->m_planner.Reset();
+        return;
+    }
+    void *car = RawField<void *>(self, 0x2440);
+    RawField<float>(car, 0x1534) = 1.0f;
+    car = RawField<void *>(self, 0x2440);
+    if (RawField<int>(car, 0x1524) == 4)
+        RawField<int>(car, 0x1524) = 0;
+}
+
+// FUNCTION: 0x000279c0 ?Release@SModeSlot@@QAEXXZ
 void SModeSlot::Release()
 {
     CRacer *racer = &g_raceState.racerPool[player];
     RawField<char>(racer, 0x245D) = 0;
-    if (racer->progress.out) {
-        racer->progress.out = false;
-        RawField<float>(RawField<void *>(racer, 0x2440), 0x1534) = 1.0f;
-        if (RawField<int>(RawField<void *>(racer, 0x2440), 0x1524) == 4)
-            RawField<int>(RawField<void *>(racer, 0x2440), 0x1524) = 0;
-    }
+    SetModelOutInline((C_vt_003B1204 *)racer, false);
     void *car = g_slotCars[racer->progress.slot].car;
     if (RawField<int>(car, 0x1524) == 4)
         RawField<int>(car, 0x1524) = 0;
