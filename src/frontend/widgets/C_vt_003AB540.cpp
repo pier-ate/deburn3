@@ -157,9 +157,11 @@ static __forceinline CFeNode *AddChildInline(CFeNode *parent)
 }
 
 // FUNCTION: 0x000c1bd0 (NONMATCHING)
-// Structure, calls and constants agree. Differs in register homes: the game keeps g_feTextureId
-// in ESI and a zero constant in EBX (bl byte stores, cmp esi,ebx in the cell loop), ours has
-// them the other way round; the game's row loop is a countdown with three walked pointers
+// esc197 304 -> 284: g_feTexDict.m_textureId read once into a `tex` local (the game keeps it in ESI
+// across both Allocs; ours reloaded it). Its 9-entry column loop already matches the game's shape.
+// Left: the game keeps the constant 0 in EBX (`xor ebx,ebx` at entry, bl stores, `cmp eax,ebx` in the
+// expanded AddChild) and stores the 1s as immediates; ours puts 1 in BL and tests with `test`
+// (tried: `block->next = 0` in the !u arm, no change); the game's row loop is a countdown with three walked pointers
 // (long buffer, cell, callback; the short buffer read at [long-0x28]) and one counter spilled at
 // [esp+0xC], ours indexes (133 diff lines). Tried: switch vs if/else-if for the cell arms,
 // array-indexed rows, five walked pointers (worse), peeled first entry of the 12-byte table.
@@ -171,9 +173,10 @@ bool C_vt_003AB540::Func_C1BD0(int mode)
     CONV_STACK(mode);
     m_active = true;
     m_0B = false;
-    m_864 = g_feTexDict.Alloc(g_feTexDict.m_textureId, m_layer);
-    m_860 = g_feTexDict.Alloc(g_feTexDict.m_textureId, m_layer + 1);
-    CFeNode *root = AddChildInline((CFeNode *)g_feTexDict.m_textureId);
+    int tex = g_feTexDict.m_textureId;  // read once (the game keeps it in ESI across both Allocs)
+    m_864 = g_feTexDict.Alloc(tex, m_layer);
+    m_860 = g_feTexDict.Alloc(tex, m_layer + 1);
+    CFeNode *root = AddChildInline((CFeNode *)tex);
     m_root = (CFeSpriteDef *)root;
     root->pos.x = 0.0f;
     root->pos.y = 0.0f;

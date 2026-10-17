@@ -183,30 +183,30 @@ static __forceinline void FormatPairAt(int *args, UTF16 *out, int a, int b)
 
 static __forceinline void InitStatsList(SStatsView *v)
 {
-    SStatsList *l = &v->list;
-    l->rowArr = l->rowTab;
-    *(CVec2 *)&l->posX = CVec2(-1.0f, -1.0f);
-    l->colArr[0].x = 40.0f;
-    l->m_1c = v->m_570;
-    l->colArr[0].y = 176.0f;
-    l->colArr[1].y = 48.0f;
-    l->colArr[2].y = 48.0f;
-    l->items = l->itemArr;
-    l->colItems = l->colArr;
-    l->itemArr[0].x = 0.0f;
-    l->rows = 5;
-    l->cols = 3;
-    l->colArr[0].flag = false;
-    l->colArr[1].x = 0.0f;
-    l->colArr[1].flag = false;
-    l->colArr[2].x = 0.0f;
-    l->colArr[2].flag = false;
-    l->itemArr[0].y = 32.0f;
-    l->itemArr[0].flag = false;
+    // every field through v->list (an `SStatsList *l` local made the list a base register; esc197)
+    v->list.rowArr = v->list.rowTab;
+    *(CVec2 *)&v->list.posX = CVec2(-1.0f, -1.0f);
+    v->list.colArr[0].x = 40.0f;
+    v->list.m_1c = v->m_570;
+    v->list.colArr[0].y = 176.0f;
+    v->list.colArr[1].y = 48.0f;
+    v->list.colArr[2].y = 48.0f;
+    v->list.items = v->list.itemArr;
+    v->list.colItems = v->list.colArr;
+    v->list.itemArr[0].x = 0.0f;
+    v->list.rows = 5;
+    v->list.cols = 3;
+    v->list.colArr[0].flag = false;
+    v->list.colArr[1].x = 0.0f;
+    v->list.colArr[1].flag = false;
+    v->list.colArr[2].x = 0.0f;
+    v->list.colArr[2].flag = false;
+    v->list.itemArr[0].y = 32.0f;
+    v->list.itemArr[0].flag = false;
     for (int i = 1; i < 5; i++) {
-        l->itemArr[i].x = 12.0f;
-        l->itemArr[i].y = 32.0f;
-        l->itemArr[i].flag = false;
+        v->list.itemArr[i].x = 12.0f;
+        v->list.itemArr[i].y = 32.0f;
+        v->list.itemArr[i].flag = false;
     }
 }
 
@@ -219,7 +219,7 @@ static __forceinline void ShowStatsList(SStatsView *v)
 
 #define STATS_SIGNED(dst, val, sep)     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       *p_++ = g_minusSign;                            v_ = -v_;                                   }                                               IntToWStr(p_, v_, 1, (sep));                } while (0)
 
-// FUNCTION: 0x0007c210 ?Func_7C210@C_vt_003ABEE4@@QAEXH@Z (NONMATCHING first drafts, 5 compiles: frame, switch order, FormatTextArgs/IntToWStr/FormatMoney/ECB60 calls and constants are in the game's shape, but the game has this in ESI and g_profile in EDI (loaded at entry) where ours has them swapped, the args pair of the inlined FormatBankText at [esp+0x20] (ours +0x28), and the game's row/column loops use a different strength reduction (running cell offsets 0xF0/0x24/4/0x20 spilled to the stack, eax += 3 per row) and keep the cell-pointer fill of case 0 as a third loop; tried: named view pointer vs (cast of this) macro, rec local vs direct g_profile, pair at function scope vs inline block, real AllGoalsDoneFor stand-in; not tried: per-row pointer walks)
+// FUNCTION: 0x0007c210 ?Func_7C210@C_vt_003ABEE4@@QAEXH@Z (NONMATCHING esc197 886 -> 535: InitStatsList and the case 0/1 row loops now address everything through v->list / v->cells[row * 3 + col] / v->list.rowTab[row].col[col] at every use (the l/c/k pointer locals made the list a base register and kept col from folding per arm); the block layout of the case 1 loop still differs (the game walks v->label with a stack-spilled pointer, row*3 in EAX); earlier notes: first drafts, 5 compiles: frame, switch order, FormatTextArgs/IntToWStr/FormatMoney/ECB60 calls and constants are in the game's shape, but the game has this in ESI and g_profile in EDI (loaded at entry) where ours has them swapped, the args pair of the inlined FormatBankText at [esp+0x20] (ours +0x28), and the game's row/column loops use a different strength reduction (running cell offsets 0xF0/0x24/4/0x20 spilled to the stack, eax += 3 per row) and keep the cell-pointer fill of case 0 as a third loop; tried: named view pointer vs (cast of this) macro, rec local vs direct g_profile, pair at function scope vs inline block, real AllGoalsDoneFor stand-in; not tried: per-row pointer walks)
 // Fills the five label/value rows of the stats list for entry `sel` (this=ECX, sel=EAX): 0 is the
 // profile summary (score, ..., money), 1 the goals list with a car icon in the middle column; then
 // shows the list (g_widgetMgr+0x49D0).
@@ -246,42 +246,39 @@ void C_vt_003ABEE4::Func_7C210(int sel)
         v->label[4] = g_textBank->strings[0xBD9];
         FormatPair(v->text[4], g_goalExtraCount, 10);
         InitStatsList(v);
-        SStatsList *l = &v->list;
-        for (int row = 0; row < l->rows; row++) {
-            for (int col = 0; col < l->cols; col++) {
-                CListCell *c = &v->cells[row * 3 + col];
-                SStatsCall *k = &l->rowTab[row].col[col];
+        // cells and calls indexed at every use (no c/k/l pointer locals: the game folds col per arm)
+        for (int row = 0; row < v->list.rows; row++) {
+            for (int col = 0; col < v->list.cols; col++) {
                 if (col == 0) {
-                    c->pivot = CVec2(0.0f, 0.5f);
-                    c->colour = g_feFade.colour;
-                    c->text = v->label[row];
-                    c->height = 20.0f;
-                    c->font = g_font;
-                    c->style = 0;
-                    k->draw = (void *)DrawFeCellFitB;
-                    k->text = (void *)FeDrawCellText;
-                    k->cell = c;
+                    v->cells[row * 3 + col].pivot = CVec2(0.0f, 0.5f);
+                    v->cells[row * 3 + col].colour = g_feFade.colour;
+                    v->cells[row * 3 + col].text = v->label[row];
+                    v->cells[row * 3 + col].height = 20.0f;
+                    v->cells[row * 3 + col].font = g_font;
+                    v->cells[row * 3 + col].style = 0;
+                    v->list.rowTab[row].col[col].draw = (void *)DrawFeCellFitB;
+                    v->list.rowTab[row].col[col].text = (void *)FeDrawCellText;
+                    v->list.rowTab[row].col[col].cell = &v->cells[row * 3 + col];
                 } else if (col == 1) {
-                    SStatsIcon *ic = &v->icons[row];
-                    ic->cell.colour = g_fe_557990;
-                    ic->cell.pivot = g_fe_4036A0;
-                    ic->cell.m_18 = *(CVec2 *)g_fe_403668;
-                    ic->cell.m_20 = g_fe_4036A8[row];
-                    ic->cell.m_28 = g_fe_4036D0[row];
-                    ic->tex = g_fe_464634;
-                    k->draw = (void *)DrawFeIcon;
-                    k->text = (void *)FeDrawIconTextAt;
-                    k->cell = &ic->cell;
+                    v->icons[row].cell.colour = g_fe_557990;
+                    v->icons[row].cell.pivot = g_fe_4036A0;
+                    v->icons[row].cell.m_18 = *(CVec2 *)g_fe_403668;
+                    v->icons[row].cell.m_20 = g_fe_4036A8[row];
+                    v->icons[row].cell.m_28 = g_fe_4036D0[row];
+                    v->icons[row].tex = g_fe_464634;
+                    v->list.rowTab[row].col[col].draw = (void *)DrawFeIcon;
+                    v->list.rowTab[row].col[col].text = (void *)FeDrawIconTextAt;
+                    v->list.rowTab[row].col[col].cell = &v->icons[row].cell;
                 } else {
-                    c->pivot = CVec2(1.0f, 0.5f);
-                    c->colour = g_feFade.colour;
-                    c->text = v->text[row];
-                    c->height = 20.0f;
-                    c->font = g_font;
-                    c->style = 0;
-                    k->draw = (void *)DrawFeCellFitB;
-                    k->text = (void *)FeDrawCellText;
-                    k->cell = c;
+                    v->cells[row * 3 + col].pivot = CVec2(1.0f, 0.5f);
+                    v->cells[row * 3 + col].colour = g_feFade.colour;
+                    v->cells[row * 3 + col].text = v->text[row];
+                    v->cells[row * 3 + col].height = 20.0f;
+                    v->cells[row * 3 + col].font = g_font;
+                    v->cells[row * 3 + col].style = 0;
+                    v->list.rowTab[row].col[col].draw = (void *)DrawFeCellFitB;
+                    v->list.rowTab[row].col[col].text = (void *)FeDrawCellText;
+                    v->list.rowTab[row].col[col].cell = &v->cells[row * 3 + col];
                 }
             }
         }
@@ -300,31 +297,28 @@ void C_vt_003ABEE4::Func_7C210(int sel)
         v->label[4] = g_textBank->strings[0x4B1];
         FormatMoney(v->text[4], *(int *)((char *)rec + 0x44));
         InitStatsList(v);
-        SStatsList *l = &v->list;
-        for (int row = 0; row < l->rows; row++) {
-            for (int col = 0; col < l->cols; col++) {
-                CListCell *c = &v->cells[row * 3 + col];
+        for (int row = 0; row < v->list.rows; row++) {
+            for (int col = 0; col < v->list.cols; col++) {
                 if (col == 0) {
-                    c->pivot = CVec2(0.0f, 0.5f);
-                    c->text = v->label[row];
+                    v->cells[row * 3 + col].pivot = CVec2(0.0f, 0.5f);
+                    v->cells[row * 3 + col].text = v->label[row];
                 } else {
-                    c->pivot = CVec2(1.0f, 0.5f);
-                    c->text = v->text[row];
+                    v->cells[row * 3 + col].pivot = CVec2(1.0f, 0.5f);
+                    v->cells[row * 3 + col].text = v->text[row];
                 }
-                c->colour = g_feFade.colour;
-                c->height = 20.0f;
-                c->font = g_font;
-                c->style = 0;
+                v->cells[row * 3 + col].colour = g_feFade.colour;
+                v->cells[row * 3 + col].height = 20.0f;
+                v->cells[row * 3 + col].font = g_font;
+                v->cells[row * 3 + col].style = 0;
                 if (col == 1)
                     v->cells[row * 3 + 1].colour = g_fe_4A2C70;
             }
         }
-        for (int row = 0; row < l->rows; row++) {
-            for (int col = 0; col < l->cols; col++) {
-                SStatsCall *k = &l->rowTab[row].col[col];
-                k->draw = (void *)DrawFeCellFitB;
-                k->text = (void *)FeDrawCellText;
-                k->cell = &v->cells[row * 3 + col];
+        for (int row = 0; row < v->list.rows; row++) {
+            for (int col = 0; col < v->list.cols; col++) {
+                v->list.rowTab[row].col[col].draw = (void *)DrawFeCellFitB;
+                v->list.rowTab[row].col[col].text = (void *)FeDrawCellText;
+                v->list.rowTab[row].col[col].cell = &v->cells[row * 3 + col];
             }
         }
         ShowStatsList(v);

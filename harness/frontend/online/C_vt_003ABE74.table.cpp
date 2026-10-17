@@ -4,7 +4,7 @@
 #include "frontend/feicons.h"
 
 CVec4 g_feTextColour;
-CVec4 g_fe_557740;
+int g_fe_557740[4];
 CFont *g_fontSmall;
 int g_46469C;
-void *volatile g_tableEsc[] = { &g_feTextColour, &g_fe_557740, &g_fontSmall, &g_46469C };
+void *volatile g_tableEsc[] = { &g_feTextColour, g_fe_557740, &g_fontSmall, &g_46469C };

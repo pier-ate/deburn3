@@ -6942,3 +6942,51 @@ instructions: a field of `this` that the game reads before the address arithmeti
 `m_layer + k` Alloc argument) is read first in the source. Write that read as the first statement. The register
 that dies first is the one the allocator reuses, and that decides which param arrives where.
 
+## esc197: the table column loop cluster (`movss; movss; mov; add; dec; jne`)
+
+Report build/reports/esc197.txt (docs/research/batches/esc197.md). The blockscan cluster is the column-geometry
+fill of the front-end tables (10-column / 5-row grids of {float x, float w, bool flag} records):
+`lea ecx,[this+first.w]; mov edx,N; L: movss [ecx-4],x; movss [ecx],w; mov [ecx+4],zeroreg; add ecx,0xc; dec edx;
+jne L`, N = columns left after the ones set one by one (8 in 0xAAD00/0x9E160/0xA86D0, 4 in 0x7C210, 9 in
+0xC1BD0, 3 in 0x837F0, where N shares the register of the stored column count). The loop itself was already
+right in five of the six functions (`for (k = first; k < 10; k++) cols[k].x = ..;` rolls, counts down and walks
+the `.w` field); the cluster was "shared" because all six are written in the same table set-up style, and the
+cause sits in the code around the loop.
+
+1. **A pointer local in a small constant-trip loop makes c2 unroll it fully.** 0xAAD00 had
+   `SOnlineColumn *c = (SOnlineColumn *)(p + 0x15B0) + n; c->a = ..; c->b = ..; c->flag = false;` and came out as
+   24 stores; `((SOnlineColumn *)(p + 0x1598))[n].a = ..` (same trip count, start 0 or 2 both) stays rolled
+   like the game (452 -> 388). The same function also stored 5.0f where the game stores 1.0f (the harness masks
+   constants: check `xbedata.py --as float` on the loop's XMM source).
+2. **No index local in front of arms on the inner counter.** `int r = j * 5 + k; if (k == 0) .. else if (k == 1)
+   Label(r) ..` computes r once (`lea eax,[edx+edi]`) and spills j*5; the game folds the arm's k into each
+   address (`lea esi,[ecx+ecx*4+5]` = Label(j*5+1)) and keeps j*5 in ECX and k in EDX. Writing `Label(j * 5 + k)`
+   at every use: 0xAAD00 388 -> 134, 0x9E160 442 -> 228. The same applies to `CListCell *c = &cells[row*3+col]`
+   and `SStatsCall *k = &l->rowTab[row].col[col]` in 0x7C210 (657 -> 535 with the case-0 loops too).
+3. **No pointer/reference local for a sub-object of `this`.** `SOnlineBar &bar = Bar(i - 1);` held the bar in a
+   register (`lea esi,[edi+eax+0xfa0]`, stores `[esi+0x10]`); the game keeps `i*64 + this` and every store has
+   the full displacement (`[esi+0xfb0]`): `Bar(i - 1).x` per statement (0x9E160 156 -> 112). In 0xAAD00 a
+   `char *row = p + j * 64` local did the same for the 4-word copy; a `static inline TableBar(s, i)` accessor used
+   per statement fixed it. `SStatsList *l = &v->list` in 0x7C210's InitStatsList inline made `this+0x6C0` a base
+   register (`lea ecx,[edi+0x6c0]`, stores `[ecx+0x18]`) where the game stores `[esi+0x6d8]`: 886 -> 818.
+4. **A 16-byte integer copy whose first two words use a folded address is two 8-byte struct copies.** The game
+   copies g_fe_557740 into each bar as `add edi,0x3f; shl edi,6; mov [edi+eax],ebx; mov [edi+eax+4],ebx; ..
+   mov [esi+0xfc8],edi; mov [esi+0xfcc],edi`: c2 folds `this + 0xFC0 + i*64` into `(i + 0x3F) << 6` only for the
+   8-byte copy whose offset divides by 64 (0xFC8 does not). Four int stores: the second word went through ESI
+   (100); one 16-byte struct: all four through a `lea edi,[esi+0x20]` (112); two `struct { int w[2]; }` copies:
+   the game's block (0x9E160 -> 78, 0xAAD00 -> 76). esc194's "integer moves are struct copies" with a size.
+5. A swapped pair of field names shows only as schedule: 0x9E160 stored 10.0f as rowData[2].w and 105.0f as .x
+   (the game: 10 at +0x1328 = .x); score unchanged, values now right.
+
+Left in 0xAAD00/0x9E160 (76/78, same cause): the entry schedule. The game loads 238/-1/24/11 into XMM1/0/3/2
+before the first store, rotates the single-use widths through XMM1 and -1/7/5/1 through XMM0, and materialises
+the 0.0f in XMM1 only after the last width (70.0f); ours hoists `xorps xmm1,xmm1` to the top (0.0 has the loop's
+CVec2(0,0) uses too) and rotates every single-use constant through XMM0, which serialises the stores. Not
+tried: the order of the 0.0f store against the width stores, a CVec2 constant for the loop's (0,0).
+0xC1BD0 (304 -> 284): `int tex = g_feTexDict.m_textureId` read once (ESI across both Allocs, as the game);
+its EBX zero vs our BL=1 is open (an explicit `block->next = 0` in the expanded AddChild: no change).
+0x837F0 (955) is the same style with `cols`/`cells`/`t`/`style` pointer and reference locals; applying item 3
+there is the next step (its NONMATCHING note already says the game addresses every field from `[esi+off]`).
+0xA86D0 (407): the loop is right except the zero register (game DL, ours BL) that follows the unrolled 9-record
+second loop's frame (0x14 vs 8); not changed.
+

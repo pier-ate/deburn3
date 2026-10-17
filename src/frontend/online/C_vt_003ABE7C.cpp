@@ -521,10 +521,11 @@ struct SOnlineGrid
 };
 typedef char CheckSize_SOnlineGrid[sizeof(SOnlineGrid) == 0x134C - 0x1270 ? 1 : -1];
 extern int g_fe_557740[4];              // 0x00557740 four words copied into every bar
+struct SBarWords2 { int w[2]; };
 extern int g_46469C;                    // 0x0046469C
 extern CFont *g_fontSmall;              // 0x004D6188
 
-// FUNCTION: 0x0009e160 (NONMATCHING not compared past the grid set-up: the game keeps this in EAX with zero in EBX and writes the CVec2(-1,-1) temp as two dwords from a stack slot (mov esi,[esp+18h]); ours keeps this in ECX, immediate zeros and a different store schedule; the nested i/j loops follow the game structure but are untried; tried: 1 build)
+// FUNCTION: 0x0009e160 (NONMATCHING esc197 442 -> 78: only the entry block's schedule (the game loads 238/-1/24/11 into XMM1/0/3/2 and materialises the 0.0f in XMM1 after the 70.0f store; ours hoists xorps xmm1 to the top and rotates the single-use constants through XMM0, so the origin/text copies schedule differently) and the `xor edi,edi` / `lea` order in the j==2/3 arm differ; fixed: cell index written as `i * 5 + j` at every use (no `n` local: the game folds j per arm), Bar(i - 1) per statement (no `bar` reference local), g_fe_557740 as two 8-byte integer struct copies (the first through the folded `(i+0x3F)<<6` address), rowData[2].x/.w were swapped (10 at +0x1328, 105 at +0x132C))
 // Lays the five-column table out: the column and row tables, then for each of the ten rows the
 // cells, labels and bars (row 0 is the caption row; column 0 holds the row's highlight bar).
 void COnlineScreen3ABE7C::Func_9E160()
@@ -532,9 +533,9 @@ void COnlineScreen3ABE7C::Func_9E160()
     SOnlineGrid *grid = (SOnlineGrid *)((char *)this + 0x1270);
     grid->rowData[1].w = 238.0f;
     grid->cells = (char *)this + 0x134C;
-    grid->rowData[2].w = 10.0f;
+    grid->rowData[2].x = 10.0f;
     *(CVec2 *)grid->origin = CVec2(-1.0f, -1.0f);
-    grid->rowData[2].x = 105.0f;
+    grid->rowData[2].w = 105.0f;
     grid->text2 = grid->text;
     grid->rowData[0].x = 7.0f;
     grid->rowData[3].w = 78.0f;
@@ -565,53 +566,49 @@ void COnlineScreen3ABE7C::Func_9E160()
     }
     for (int i = 0; i < 10; i++) {
         for (int j = 0; j < 5; j++) {
-            int n = i * 5 + j;
             if (j == 0) {
                 if (i > 0) {
-                    SOnlineBar &bar = Bar(i - 1);
-                    RawAt<CVec2>(&bar, 0x10) = CVec2(11.0f, 14.0f);
-                    bar.colour = g_feFade.colour;
-                    RawAt<int>(&bar, 0x30) = g_46469C;
-                    RawAt<int>(&bar, 0x20) = g_fe_557740[0];
-                    RawAt<int>(&bar, 0x24) = g_fe_557740[1];
-                    RawAt<int>(&bar, 0x28) = g_fe_557740[2];
-                    RawAt<int>(&bar, 0x2C) = g_fe_557740[3];
-                    RawAt<CVec2>(&bar, 0x18) = CVec2(0.5f, 0.5f);
-                    Cell(n).data = &bar;
+                    RawAt<CVec2>(&Bar(i - 1), 0x10) = CVec2(11.0f, 14.0f);
+                    Bar(i - 1).colour = g_feFade.colour;
+                    RawAt<int>(&Bar(i - 1), 0x30) = g_46469C;
+                    RawAt<SBarWords2>(&Bar(i - 1), 0x20) = *(const SBarWords2 *)&g_fe_557740[0];
+                    RawAt<SBarWords2>(&Bar(i - 1), 0x28) = *(const SBarWords2 *)&g_fe_557740[2];
+                    RawAt<CVec2>(&Bar(i - 1), 0x18) = CVec2(0.5f, 0.5f);
+                    Cell(i * 5 + j).data = &Bar(i - 1);
                 }
-                Cell(n).draw = 0;
-                Cell(n).drawText = 0;
+                Cell(i * 5 + j).draw = 0;
+                Cell(i * 5 + j).drawText = 0;
                 continue;
             }
             if (i == 0) {
-                Label(n).colour = g_feTextColour;
-                Label(n).text = g_textBank->strings[g_onlineRowTexts2[j]];
-                Cell(n).draw = (void (*)())DrawFeCellFitB;
-                Cell(n).drawText = (void (*)())FeDrawCellText;
+                Label(i * 5 + j).colour = g_feTextColour;
+                Label(i * 5 + j).text = g_textBank->strings[g_onlineRowTexts2[j]];
+                Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
+                Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
             } else {
-                Label(n).colour = g_feFade.colour;
+                Label(i * 5 + j).colour = g_feFade.colour;
                 if (j == 1) {
-                    Label(n).text = RawAt<unsigned short *>(this, 0x1248 + i * 4);
-                    Cell(n).draw = (void (*)())DrawFeCellFitB;
-                    Cell(n).drawText = (void (*)())FeDrawCellText;
+                    Label(i * 5 + j).text = RawAt<unsigned short *>(this, 0x1248 + i * 4);
+                    Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
+                    Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
                 } else if (j == 4) {
-                    Label(n).text = m_rowText[i - 1];
-                    Cell(n).draw = (void (*)())DrawFeCellFitB;
-                    Cell(n).drawText = (void (*)())FeDrawCellText;
+                    Label(i * 5 + j).text = m_rowText[i - 1];
+                    Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
+                    Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
                 } else {
-                    Cell(n).draw = 0;
-                    Label(n).text = 0;
-                    Cell(n).drawText = 0;
+                    Cell(i * 5 + j).draw = 0;
+                    Label(i * 5 + j).text = 0;
+                    Cell(i * 5 + j).drawText = 0;
                 }
             }
             if (j == 4)
-                RawAt<CVec2>(&Label(n), 0x10) = CVec2(0.5f, 0.0f);
+                RawAt<CVec2>(&Label(i * 5 + j), 0x10) = CVec2(0.5f, 0.0f);
             else
-                RawAt<CVec2>(&Label(n), 0x10) = CVec2(0.0f, 0.0f);
-            RawAt<float>(&Label(n), 0x20) = 24.0f;
-            RawAt<CFont *>(&Label(n), 0x24) = g_fontSmall;
-            RawAt<int>(&Label(n), 0x2C) = 0;
-            Cell(n).data = (char *)&Label(n) - 0x20;
+                RawAt<CVec2>(&Label(i * 5 + j), 0x10) = CVec2(0.0f, 0.0f);
+            RawAt<float>(&Label(i * 5 + j), 0x20) = 24.0f;
+            RawAt<CFont *>(&Label(i * 5 + j), 0x24) = g_fontSmall;
+            RawAt<int>(&Label(i * 5 + j), 0x2C) = 0;
+            Cell(i * 5 + j).data = (char *)&Label(i * 5 + j) - 0x20;
         }
     }
 }
