@@ -7034,3 +7034,43 @@ These changed no score at all: dropping the driver's aligned CallE0080/CallE0250
 moved into helpers (E0250 107, worse). So its R11 ancestor is not in that chain, or the cause is in its own
 body (it starts with `CVec2 zero(0, 0)` and calls FeSlotSlideTo with `slot` in EDI).
 
+## esc200: physics_002 (part effects): member reloads, source-before-destination copies, GetBox expansions
+
+Report build/reports/esc200.txt (docs/research/batches/esc200.md); variant files build/agent_esc200/*.txt.
+TU 23/58 -> 24/58 (progress.py --force before/after, no other status change). Shared causes, in order of
+effect:
+
+1. **A member pointer the game reloads per arm = no pointer local.** PartAnchor 0x128C30 loads `m_model`
+   (`[edx+0x18]`) separately in each arm of `if (fromModel)` (EDI in one, EAX in the other) and again after the
+   join; this stays live in EDX. Ours cached `SPartModelFx *m = m_model` / `CMatrix *mat = &m_pose->mats[..]`, so
+   c2 CSE'd one load, hoisted the scale load above the branch and let EDX die. Writing every access as
+   `m_model->ent[idx].a * m_model->scale[idx]` (no locals) gave 85 -> 11; the same edit in EdgeAnchor 0x12D460
+   (`pose = m_pose` dropped) moved `this` from EDI to the game's ESI entry register (42 -> 37). It is esc197's
+   rule for vector code: a pointer local is a base register for its whole live range.
+2. **Ternary for a scaled adjust.** The last 11 of 0x128C30 were the tail: `if (wide) d *= 0.4f; else d *= 0.5f;
+   v.y += d;` loaded v.y into a register before the result copy; `v.y += wide ? d * 0.4f : d * 0.5f;` (or
+   `d = d * k + v.y` per arm) gives the game's `addss xmm0,[v.y]` and the copy order: MATCH.
+3. **Source before destination in a row copy.** PF_ROWS (0x129D00, 0x12A210) took `CVec4 *d_ = dst` before
+   `const CVec4 *s_ = src`, where src is a call (Func_129640 returning a CMatrix): the dst pointer (m_pose + off)
+   was computed and kept across the call, the game reloads m_pose after it (`call 0x129640; mov ecx,[esi+0x14]`).
+   Declaring s_ first: 0x129D00 116 -> 37, 0x12A210 461 -> 385. 0x129D00's rest: three clamp/spill slots in a
+   different order (declaration order inside the clamp block changes nothing) and the game's row-store address
+   form (`[ecx+edi]`, `[ecx+edi+0x10]`, then `add ecx,edi` for rows 2-3).
+4. **GetBox expanded into a local box.** 0x129770 (95) open-coded GetBox's maths for part 6; the game's
+   "by-value copies of ext/pos at esp+0x20/0x30" before the min/max asm are the `out->min = pos; out->max = ext;`
+   stores of GetBoxFrom into a local CDebugBox, and the final compare reads the sorted `box.max.y` (esp+0x34),
+   not the unsorted ext.y. `CVec4 r = slot.pos; CDebugBox box; GetBoxFrom(this, 6, r, &box); ... if (p3.y >
+   box.max.y) return false; return true;` 95 -> 29 (passing the slot expression directly: 70). The same block-local
+   `CVec4 r` copy before each of 0x12EBA0's five GetBoxFrom calls gives the game's integer-move anchor copy
+   (1137 -> 957). In GetBox 0x128D40 itself `CVec4 p; p = PartPos(part);` (assigned, then passed by reference)
+   fixed the frame 0x54 -> 0x44 (`CVec4 p = PartPos(part)` 58), 67 -> 33 with item 1 in its ModelAnchor.
+5. **A wrong field caught by the diff.** PartAnchor's pose arm read rows 0/1 of mats[0x1C+idx]; the game reads
+   +0x720/+0x730 = rows 2/3. The harness masks displacements only when they are relocations, so `!i` rows on
+   plain offsets are worth reading as semantics first.
+
+Not moved: 0x12BEB0 (1, SIB order of `state[idx]`), 0x12E3A0 (4, the dead fastcall ECX of 0x1293D0),
+0x12C530 (17, block layout: no-local and both-defaults forms 17-43), 0x1318F0 (direct `m_050 =
+ModelPartMatrix(..)->row[3]`, a row pointer, `.v` copies: 51-69 vs 14), GetBox 0x128D40's part/this ESI/EDI and
+pos/scale XMM swaps (GetBoxFrom parameter order, part/self copies: no change), the min/max asm pointer slots in
+0x129770 (a separate `pb = &out->min` local in GetBoxFrom: 0x128D40 33 -> 90, reverted).
+
