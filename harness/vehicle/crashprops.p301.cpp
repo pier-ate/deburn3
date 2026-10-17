@@ -28,10 +28,12 @@ float AngleBetween(const CVec4 *a, const CVec4 *b)
     g_fp301();
     return g_f301;
 }
-// 0x48760: this=EAX, x87 result.
+// 0x48760: this=EAX, x87 result. The unsigned->float conversion keeps the result in ST0 as in the game
+// (callers then stay on x87: 0x10D490 408 -> 350); returning a float global gave an XMM0 return (esc180).
+// Calling Int() here instead loses 0x10D1C0.
 float CRandom::Float()
 {
     g_s301 = a;
     g_fp301();
-    return g_f301;
+    return (float)(unsigned)g_s301 * 2.3283064e-10f;
 }

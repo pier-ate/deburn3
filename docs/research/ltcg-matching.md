@@ -6287,3 +6287,61 @@ disagree like any other (read the callee's definition before acting); a slot rea
 (0x181F56 +23, 0x189FCF +6, 0x18AE1D +26: the game does read `[eax]` there, only later; the "slot" in esc179's text
 means ours, which reads the slot at those sites), and after esc179 ours agree at 27 of 31 (0x186E70 0x1870D8 reads
 [eax] at +5 where the game reads it at +1, and the three `late` sites, where ours has no `[eax]` read).
+
+## esc180: the `fabs` + compare cluster, and the one-slot unit sign
+
+The blockscan cluster `movss movss fld fabs fstp movss comiss jbe` (8 copies in 7 NONMATCHING functions: 0x303D0,
+0x120F30, 0x10D490, 0x1206D0, 0x1205E0, 0x11ECF0, 0x19F560) is just `Abs(x) > k` with the core/maths.h asm Abs
+(`movss xmm0,src; movss [slot],xmm0; fld; fabs; fstp; movss; comiss; jbe`). The 7-instruction variant has 12 copies in
+MATCHing functions, so Abs is right. Per copy, `blockdiff.py <va> --rows 300` shows what differs: only the stack slot
+(0x19F560 +0x1C vs +0x24, 0x1205E0/0x1206D0 +8 vs +0xC), the source operand's slot (0x19F560 [esp+0x54] vs +0x44),
+or the surrounding control flow (0x10D490: the game tests `Abs(a) > 10` once and nests both turn arms under it), or
+ours not having Abs inline at all (0x11ECF0 under `inline_depth(0)` uses `fabsf`, a CRT call in ours). No shared
+cause, so nothing in core/maths.h changed.
+
+What the 0x1205E0/0x1206D0 copies did reveal is the unit-sign rule. The game:
+
+    movss xmm0,[d.y]; movss [esp+0xC],xmm0; fld; fabs; fstp [esp+0xC]; movss xmm1,[esp+0xC]; comiss; jbe call
+    movss xmm1,[t.y]                 ; second value pre-loaded
+    movss [esp+0xC],xmm0             ; first value (still in xmm0) into THE SAME slot
+    mov ecx,[esp+0xC]; and ecx,0xBF800000; or ecx,0x3F800000; mov [esp+0xC],ecx; movss xmm0,[esp+0xC]
+    movss [esp+0xC],xmm1; mov edx,[esp+0xC]; and; or; mov [esp+0xC],edx; movss xmm1,[esp+0xC]
+    ucomiss xmm0,xmm1; lahf; test ah,0x44; jp call      ; add falls through, call last
+
+Every plain spelling (a union reused for both values, `*(unsigned *)&f` on a by-value helper param, a pointer-pun
+helper, a `float[1]`, a `const float &` helper, a two-param SameSign with a union inside) compiles the same way in
+ours: VC7.1 turns the pun into float<->int moves through fresh temporaries (no `movd` under /arch:SSE), so the two
+signs get two slots (+8, +0xC) and the second sign is folded into `ucomiss xmm0,[slot]`. Only a union that must stay
+in memory (`MATCH_VOLATILE union { float f; unsigned int u; } s;`, reused for both values) gives the single slot,
+the program-order round trips and the register-register compare. The block order is a separate cause: the game's
+`jp` to the call with the plain add falling through comes from a bool flag,
+
+    bool plain = state == 2 || state == 1 || (Abs(d.y) > 3.0f && SameSign(d.y, t.y));
+    if (plain) car->m_force = Vec4Add(car->m_force, force); else car->ApplyForce(force, point);
+
+where every `if` on the chain itself (either polarity, goto, early return, nested if/else; sv76 and esc180 tried 8
+forms) puts the call first with `jnp` to the add. Both are needed: the bool flag with a plain union scores 30, the
+volatile union with an `if` 34.
+
+Results: 0x1206D0 ApplyForceCapped 58 -> MATCH (SameSign helper in the TU, MATCH_VOLATILE), 0x1205E0
+ApplyImpulseCapped 72 -> MATCH (the same, hand-expanded under its inline_depth(0), which keeps ApplyImpulse out of
+line and blocks even __forceinline). Validated outside the batch's TUs as tryfn variants (src not changed):
+0x12F8E0 CPartDyn::Func_12F8E0 37 -> MATCH (one volatile union, d's sign first, then m_150[0]'s, compare
+`sd == s.f`), 0x16A4E0 AIBehaviour_AimAtTarget 30 -> 10 (the Dot result goes straight into the volatile union;
+what is left is the owner/target load order and an `xor ecx,ecx` for AIBehaviour_CanOvertake's 0 argument).
+0x197F90 already matched with this form (esc173). Not every unit sign is like this: making trafficmodels'
+UnitSignOf volatile left 0x1A0B70 at 184, so check the game's code for the single-slot round trip first.
+
+Other findings:
+- 0x10D490 (crashprops): its `else if (Abs(a) > 10.0f) { if (a > 0 ...) else if (a < 0 ...) else ...; } else ...`
+  with `car->m_steer` re-read at every use (no `steer` local; the game reloads [esi+0x1164] each time): 462 -> 408.
+  The CRandom::Float stand-in in harness/vehicle/crashprops.p301.cpp returned a float global, so LTCG gave it an
+  XMM0 return and ours did the `(Float() - 0.5f) * 10 + angle` in SSE; the game's Float (0x48760) returns in ST0
+  and the caller stays on x87 (`fsub; fmul; fadd; fstp`). A body that converts an unsigned (`return
+  (float)(unsigned)g_s301 * 2.3283064e-10f;`) returns on x87: 408 -> 350. Calling `Int()` in the stand-in instead
+  lost 0x10D1C0 (MATCH -> differs), so keep the stand-in's global store and only change the return. Other
+  CRandom::Float stand-ins (harness/score/score.drv.cpp, physics_002.p357.cpp already right) are worth checking.
+- 0x11ECF0: the game inlines the asm Abs twice while calling CListCursor::Next/Prev and CVec4::Dot out of line;
+  ours is under `inline_depth(0)` for the latter and therefore uses `fabsf`, which is a CRT call here. Hand-expanding
+  the Abs asm would fix those two blocks, but new asm in a body was out of scope for this batch.
+

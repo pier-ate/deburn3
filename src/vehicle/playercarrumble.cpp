@@ -1598,8 +1598,22 @@ struct CCarSpinView
     int   m_1524;                       // +0x1524 state (1 and 2 take the plain path)
 };
 
+// True when a and b have the same sign: each is turned into +-1 (the sign bit kept, the magnitude
+// bits of 1.0f forced) through one union that stays in memory, as the game does (esc180).
+static __forceinline bool SameSign(float a, float b)
+{
+    MATCH_VOLATILE union { float f; unsigned int u; } s;   // MATCH_VOLATILE: one memory slot for both signs; plain (union, pointer pun, by-value helper, float[1]) packs two slots and folds the compare (0x1206D0 58)
+    s.f = a;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    float sa = s.f;
+    s.f = b;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    return sa == s.f;
+}
+
 #pragma inline_depth(0)
-// FUNCTION: 0x001205e0 (NONMATCHING prologue, TorqueAt call and the checks match; block layout inverted: the game falls through the sign test into the plain m_impulse add and puts the ApplyImpulse call last, ours puts the add last (jnp instead of jp), and the abs/sign temporaries use slot +8 instead of +0xC with xmm1 preloaded; tried: bool plain, nested if/else, goto, != form, one reused union, Abs helper (out of line under inline_depth(0)))
+// FUNCTION: 0x001205e0
+// esc180: the add-then-call layout needs the bool flag, the one-slot sign round trip the in-memory union.
 void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
 {
     CONV_STACK_ASM(point);
@@ -1607,7 +1621,8 @@ void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
     CVec4 d = v->m_d0;
     CVec4 t;
     TorqueAt(t, point, impulse);
-    if (v->m_1524 != 2 && v->m_1524 != 1) {
+    bool plain = v->m_1524 == 2 || v->m_1524 == 1;
+    if (!plain) {
         float spin = d.y;
 #if defined(_M_IX86)
         // HAND-ASM: core/maths.h Abs expanded (0x120635: movss [esp+0xC],xmm0; fld; fabs; fstp;
@@ -1618,21 +1633,16 @@ void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
 #else
         spin = Abs(spin);
 #endif
-        if (!(spin > 2.0f))
-            goto full;
-        union { float f; unsigned int u; } s;
-        s.f = d.y;
-        s.u = (s.u & 0xbf800000) | 0x3f800000;
-        float sa = s.f;
-        s.f = t.y;
-        s.u = (s.u & 0xbf800000) | 0x3f800000;
-        if (!(sa == s.f))
-            goto full;
+        // SameSign expanded (inline_depth(0) blocks even __forceinline).
+        MATCH_VOLATILE union { float f; unsigned int u; } s;   // MATCH_VOLATILE: see SameSign (esc180)
+        float sa;
+        plain = spin > 2.0f && (s.f = d.y, s.u = (s.u & 0xbf800000) | 0x3f800000, sa = s.f,
+                                s.f = t.y, s.u = (s.u & 0xbf800000) | 0x3f800000, sa == s.f);
     }
-    m_impulse.v = _mm_add_ps(m_impulse.v, impulse.v);
-    return;
-full:
-    ApplyImpulse(impulse, point);
+    if (plain)
+        m_impulse.v = _mm_add_ps(m_impulse.v, impulse.v);
+    else
+        ApplyImpulse(impulse, point);
 }
 #pragma inline_depth()
 
@@ -1690,28 +1700,17 @@ struct CCarForceView
     int      m_1524;                    // +0x1524 state (1 and 2 take the plain path)
 };
 
-// +-1 with the sign of f (the sign bit kept, the magnitude bits of 1.0f forced).
-static __forceinline float UnitSign(float f)
-{
-    *(unsigned int *)&f = (*(unsigned int *)&f & 0xbf800000) | 0x3f800000;
-    return f;
-}
-
-static __forceinline bool SameSign(float a, float b)
-{
-    if (UnitSign(a) == UnitSign(b))
-        return true;
-    return false;
-}
-
-// FUNCTION: 0x001206d0 (NONMATCHING prologue, convention and the cross product match; same unsolved layout as 0x1205E0/0x12F8E0: the game falls through the sign test into the plain m_force add and puts the ApplyForce call last, and all abs/sign temporaries share slot +0xC with t.y preloaded into xmm1; ours uses slot +8 for some and the add last; tried: goto form, single union incl. abs, local copies of d.y/t.y in a scoped union, pointer-pun unsigned locals, union reused for abs; sv76: one if/else with ||/&& chains in both polarities, != vs !(==), UnitSign/SameSign forceinline helpers: block layout never changes, ours always jnp to the add with the call falling through; suspect: the sign compare's operand placement (game ucomiss reg,reg with t.y preloaded in xmm1) or an asm-shaped sign helper; best score 58)
+// FUNCTION: 0x001206d0
+// esc180: `bool plain = ...; if (plain)` gives the game's add-then-call layout (an if on the || chain always
+// put the call first); SameSign's in-memory union gives the one shared slot and the reg-reg ucomiss.
 void ApplyForceCapped(CCarForceView *car, const CVec4 &force, const CVec4 &point)
 {
     CVec4 d = car->m_d0;
     CVec4 pos = car->m_matrix->row[3];
     int state = car->m_1524;
     CVec4 t = Vec4Cross(Vec4Sub(point, pos), force);
-    if (state == 2 || state == 1 || (Abs(d.y) > 3.0f && SameSign(d.y, t.y)))
+    bool plain = state == 2 || state == 1 || (Abs(d.y) > 3.0f && SameSign(d.y, t.y));
+    if (plain)
         car->m_force = Vec4Add(car->m_force, force);
     else
         ((CCarEntity *)car)->ApplyForce(force, point);

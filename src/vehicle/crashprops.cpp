@@ -195,7 +195,7 @@ bool __stdcall Func_10C5F0(SCrashTableInit *table)
     return true;
 }
 
-// FUNCTION: 0x0010d490 (NONMATCHING first draft: structure/callees/constants written from the disassembly; differs: car arrives in ECX (game EAX; CONV_STACK(rng) applied), x87 CRandom::Float scheduling and CVec4 order/Dot placement differ; tried: CONV_STACK(rng), /d2 inliner thresholds (made it worse for the TU, removed))
+// FUNCTION: 0x0010d490 (NONMATCHING first draft: structure/callees/constants written from the disassembly; differs: the game calls CVec4::Dot (0x13C60) out of line for `dist` and keeps m in a stack slot, ours inlines it; rng is loaded at entry (game: just before the Float call); g_flowTune[3] is hoisted into XMM1 in the game; tried: CONV_STACK(rng), /d2 inliner thresholds (made it worse for the TU, removed); esc180: one Abs(a) test guarding both turn arms with m_steer re-read per use (462 -> 408), an x87-returning CRandom::Float stand-in (408 -> 350); best score 350)
 void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, float dt)
 {
     CONV_STACK(rng);
@@ -210,23 +210,23 @@ void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, flo
         if (angle > 180.0f)
             angle -= 360.0f;
         float a = (rng->Float() - 0.5f) * 10.0f + angle;
-        float steer = car->m_steer;
         float nv;
         if (dist < 15.0f) {
-            if (a > 0.0f && steer < g_flowTune[3])
-                nv = steer + g_flowTune[1];
-            else if (a < 0.0f && 0.0f - g_flowTune[3] < steer)
-                nv = steer - g_flowTune[1];
+            if (a > 0.0f && car->m_steer < g_flowTune[3])
+                nv = car->m_steer + g_flowTune[1];
+            else if (a < 0.0f && 0.0f - g_flowTune[3] < car->m_steer)
+                nv = car->m_steer - g_flowTune[1];
             else
-                nv = steer * 0.95f;
-        } else {
-            if (Abs(a) > 10.0f && a > 0.0f && 0.0f - g_flowTune[3] < steer)
-                nv = steer - g_flowTune[2];
-            else if (Abs(a) > 10.0f && a < 0.0f && steer < g_flowTune[3])
-                nv = steer + g_flowTune[2];
+                nv = car->m_steer * 0.95f;
+        } else if (Abs(a) > 10.0f) {
+            if (a > 0.0f && 0.0f - g_flowTune[3] < car->m_steer)
+                nv = car->m_steer - g_flowTune[2];
+            else if (a < 0.0f && car->m_steer < g_flowTune[3])
+                nv = car->m_steer + g_flowTune[2];
             else
-                nv = steer * 0.95f;
-        }
+                nv = car->m_steer * 0.95f;
+        } else
+            nv = car->m_steer * 0.95f;
         car->m_steer = nv;
         float k = (g_flowTune[3] - Abs(nv)) / g_flowTune[3] * 0.5f + 0.5f;
         if (car->m_vel.w < g_flowTune[0]) {
