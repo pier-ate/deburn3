@@ -7074,3 +7074,116 @@ ModelPartMatrix(..)->row[3]`, a row pointer, `.v` copies: 51-69 vs 14), GetBox 0
 pos/scale XMM swaps (GetBoxFrom parameter order, part/self copies: no change), the min/max asm pointer slots in
 0x129770 (a separate `pb = &out->min` local in GetBoxFrom: 0x128D40 33 -> 90, reverted).
 
+## fieldcheck.py (wrong fields and constants)
+
+esc197/198/200 each found a semantic bug by reading `!i` rows: PartAnchor read matrix rows 0/1 (`[eax+ecx+0x720]` in
+the game, `[eax+edx+0x90]` ours), Func_DD850 read the entry's +0 sprite where the game reads +8
+(`lea eax,[esi+0xac]` vs `[esi+0xa4]`), 0xAAD00 stored 5.0f for 1.0f. The harness masks only relocated addresses, so
+plain displacements and immediates are compared as text and a wrong member shows as one more `!i`. `python
+tools/fieldcheck.py [--va VA ..] [--tu SUBSTR ..] [-v] [--swaps] [--maxdelta N]` lists them for every NONMATCHING
+function from the last harness builds (about 35 s tree-wide, no compile; build/reports/fieldcheck.tsv, one row per
+finding). It aligns the two listings like `harness.diff_rows` (difflib over mnemonics), pairs same-mnemonic,
+same-operand-shape instructions and reports `FIELD` (same base register, displacement differs by at most 0x1000),
+`FIELDR` (base register differs as well: weaker), `IMM` (mov/push/cmp/add/sub/and/or/xor/test/imul immediates, masked
+to the operand size, not an esp adjustment or an image address) and `FLOAT` (game's pool literal vs ours, both
+values printed: rounded literals such as 0.416666657 vs 0.416667014 show up here). Stack slots and absolute data
+addresses are skipped (frame layout; tools/datacheck.py). Functions are sorted by `other` (rows that differ in any
+other way) so those whose only non-register differences are findings come first.
+
+False positives it already filters (hidden unless `--swaps`, counted into `other`): `swap`, where the game's operand
+value also occurs elsewhere in our function and ours in the game's (the scheduler exchanged two loads: 0x127CC0 had
+eight such rows, 0x128C30's row 0x720 is one); `rebase`, two or more FIELDR rows with the same delta (the game
+addresses a sub-object through `lea esi,[edi+0x30]`, we through edi: 0xA7FF0). `conf` is `hi` when a neighbouring pair
+agrees, `lo` when it does not (read with the diff open: a heavily different function mis-pairs), `near` for a pair
+difflib did not align because an extra instruction shifted it (a second pass looks within 8 rows). Validated on the
+pre-fix sources (built with harness.py into build/harness/build__fcval__*): 0x128C30 (esc200~1) flags `[edi+0x730]`
+vs `[esi+0xa0]` (hi; the +0x720 row is `swap`), 0xDD850 (esc198~1) flags `lea eax,[esi+0xac]` vs `[esi+0xa4]`
+(near). Run `--swaps` when a function with a plausible wrong field shows nothing.
+
+## esc202: C_vt_003AB500 third round: an `__m128` copy as the entry pad, the bar set-up form, arm order
+
+Report build/reports/esc202.txt. TU 36 -> 37 MATCH (progress.py --no-map --force C_vt_003AB500 before/after, none
+lost): FeRowSetNames 0xE79A0. Scores (harness --score all): 0xE79A0 75 -> 0, 0xE6200 88 -> 14, SetRowType 0xE3F20
+119 -> 24, 0xE68F0 166 -> 130, 0xE6320 251 -> 182, 0xE5570 410 -> 380, FeFindRowSprite 0xE5B90 1064 -> 1047,
+0xE6F60 893 -> 883.
+
+- **A semantic error first.** FeRowSetNames read the second text-bank string only `if (first)`; the game reads
+  `strings[id + 0x2F5]` whenever g_fe_463D4D is set and tests `first` only before the first FeRowSetText call
+  (`mov eax,esi; test eax,eax; mov esi,[edx+ecx*4+0xbd4]; je`). 75 -> 16.
+- **An `__m128` copy in a body is an aligned object.** The rest of 0xE79A0 was a `push ecx` entry pad (and `pop ecx`)
+  the game does not have. Knobs on both callers (0xE6200, 0xE6B70) did not change it: the cause was in the body.
+  `colour.v = g_fe_4A3490.v` (esc30's fix for the `and esp,-16` that `CVec4::operator=` gave) still writes an
+  `__m128` temporary in the function's own body. The same copy in a call-free `static __forceinline` helper
+  (`FeCopyColour(d, s) { *d = *s; }`) leaves the plain entry: 16 -> MATCH (R11: an aligned object inside an inline
+  helper that calls nothing does not count).
+- **R9 on a real body.** Both game sites of 0xE79A0 set EBX (index), then EAX (a), then ECX (w).
+  `FeRowSetNames(w, a, index)` (w first) gives that order; the body kept a=EAX, w=ECX, index=EBX (0xE6200 86 -> 80).
+- **A pointer-arithmetic form decides a register param.** FeFindRowSprite 0xE5B90 (index=EAX, the rest on the
+  stack) built `(unsigned short *)w + 0xEC + index * 2` and LTCG gave index EDX (`lea edx,[ecx+edx*4+0x1d8]`).
+  The game keeps the short index as an integer (`lea eax,[eax+eax+0xec]`, stored to [esp+0x14] for a later
+  `tags[0]` store): `int t = index * 2 + 0xEC; tag = (unsigned short *)w + (t + mode);` makes index EAX
+  (0xE6200 88 -> 86, the call set-up `mov eax,[edi+0x138]` now as in the game).
+- **Arm order of a two-condition else.** Game 0xE6200: `test al,al; je normal; call FeFindRowSprite; test eax,eax;
+  jne two-sprite-arm`, with the E5B10 arm placed after the normal arm. `if (!D4D || !(spr2 = Find(..)))`, `if (D4D
+  && (spr2 = ..))`, a nested if with `goto`, per-arm `m_138++` and a do-while all compiled to the E5B10 arm inline
+  (80). A null-initialised variable and one test: `spr2 = 0; if (D4D) spr2 = Find(..); if (!spr2) {normal} else
+  E5B10(..);` gives the game's layout: 80 -> 14.
+- **The front-end bar set-up form (4 copies in this TU).** SetRowType 0xE3F20 and its open-coded copies in
+  0xE68F0, 0xE6320 (twice) and 0xE5570 lay out a HudDrawBar sprite. The game: (1) folds `pivot.y * 30` into
+  15.0f (0x3B16B4), so the height is a literal, not the `extern const float g_k3A7964`; (2) computes k*19 and
+  k*38 first, then `1/width`, then `k? * inv * h` (left-to-right, the 30.0 kept in an XMM register); (3) builds
+  pos through stack temporaries, i.e. the CVec2 operators: `spr->pos = anchor - pivot * sz;`.
+  The form: `CVec2 sz(width, 30.0f); float k = 1/(..); float ky = k*19; float kx = k*38; float inv = 1/sz.x;
+  invSize.x = kx*inv*sz.y; invSize.y = ky*inv*sz.y; .. pos = anchor - pivot * sz;`. A literal alone did nothing
+  (119): VC folds `k * 19.0f * inv * 30.0f` into k*inv*570 when both constants sit in one expression. ky/kx
+  locals: 91. The operator form: 32. Re-reading `item->m_04` after FeCopySprite (the game reloads `[esi+4]`): 24.
+  SetRowType 119 -> 24, 0xE68F0 166 -> 130, 0xE6320 251 -> 182, 0xE5570 410 -> 380. hud/ and widgets_007/009
+  have the same texScale maths (`k * 19.0f * inv * sz.y`); widgets_007 0xECE60/0xECB60 already use sz.y but
+  build pos from `off` fields, so check them for the operator form.
+
+Left: 0xE3F20 24 (invSize.x's multiply and store are placed before the pos store; the game puts them after pos.x);
+0xE6200 14 (after SetRowType/FeRowSetText the game takes EAX first for the bank chain and g_fe_571A54, ours ECX);
+0xE6B70 37 (the game stores `a` to the outgoing slot before re-reading ref size+pos for `b`; six source forms tried);
+0xE4270 6 and 0xE46D0 8 (schedule only, see their notes); 0xE66B0 29 (int sum reassociation); 0xE8A70 30 (the
+out-of-line Lerp 0x340E0 vs vec4.h's COMDAT, a shared-header question).
+
+## esc201: cg1/audio/audioengine: loop shape (rolled loops, index in the body), a stand-in register, R9 order
+
+Report build/reports/esc201.txt (docs/research/batches/esc201.md); variant files build/agent_esc201/*.txt.
+TU 64/80 -> 67/80 (progress.py --force before/after; no other status change). Causes:
+
+1. **A rolled loop that VC unrolls itself; the counter type picks the trip counter.** Func_1CDBC0 0x1CDBC0 was
+   written as a hand 2x8 unroll (`for (n < 2; fade += 8, out += 8) { Step(fade+0..7) }`, 441): two induction
+   pointers, from[] reloaded. The game's `mov esi,2` trip counter with 8 copies is VC 7.1's own unroll of
+   `for (unsigned i = 0; i < 16; i++) Step((SGroupFade *)(m_pad + 0x2644) + i, &g_streamGroupLevels[i], d);`.
+   `int i`: unrolled 8x with a pointer-compare exit and no counter (73); `unsigned char i`: not unrolled (985);
+   `unsigned i`: MATCH. Together with caching the target pointer and each `from` in locals in the step (the game
+   keeps EDX = target across the out stores; 441 -> 110 -> 73 -> MATCH). Look for this whenever the game shows N
+   copies of a body plus a small constant counter (N * counter = a round trip count).
+2. **Index the element inside the loop body, not in the for-increment** (CSoundPlayer::Update 0x1CD620, 54 ->
+   MATCH). With `for (..; i++, channel++)` our induction pointer anchored on the element base; the game's anchors
+   on a field (+0x20 handleB: `lea esi,[edi+0x2324]`, Update gets `lea eax,[esi-0x20]`). `for (unsigned char i ..)
+   { CPlayerChannel *channel = base + i; .. }` gives the game's anchor (54 -> 32); the second loop's
+   `voice = self + 4 + i * 0x40` in the body put `lea esi` after `xor bl,bl` (6 -> MATCH). The switch: a `bool
+   active = false` assigned `RwSoundHandleBusy(h) != 0` in case 0/1/3 (`setne al; test al,al`), case 2
+   `continue`s directly (`test [flags],8; jmp` to the shared jne), and the keep bits as `(flags & 1) > 0`
+   (`test; ja`). The plain switch/continue form and an inline twin of CSoundHandle::IsActive scored 27-43.
+3. **standinaudit --conv DIFF on a stand-in with a register param** (CAudioStreamPool::Init 0x1CE050: game
+   size=EAX, count=ECX; our stand-in put count on the stack): `g_sink = totalSize / count; g_cs1 <<= count;` (the
+   shift pins ECX; using the shift *first* moved size to the stack instead). InitEngine 0x1CA350 42 -> 13.
+4. **R9 on a matched real-body callee**: the game sets up CSoundBankList::Init's registers EDX, EAX, ECX (table,
+   count, effects); declaring it `(effects, count, table)` made the call site right-to-left = the game's, and the
+   callee 0x1C9B30 kept count=EAX/effects=ECX (by first use) and its MATCH. With (2) the player-init words
+   written as config fields before the call (`cfg->m_20 = ..; cfg->m_24 = ..; m_player.Init(&cfg->m_20)`, the game
+   stores `[eax]` and `[ebp+0x24]`): InitEngine 13 -> 6 -> MATCH.
+5. **Inline return copies**: StartChannel 0x1CAE30's `mov eax,[g_serial]; mov ecx,eax; mov [ch+4],ecx; inc eax`
+   is `ch->serial = NextChannelSerial();` with `static inline int NextChannelSerial() { return g_channelSerial++; }`
+   (131 -> 114, entry now equal). The same call in StartVoice 0x1CC910 gives the copy too but sinks the global's
+   store (131 -> 164), so StartVoice keeps `g_channelSerial++` for now.
+
+Tried and not kept: CONV_ALIGN_NEED in PoolVoiceUpdate 0x1CCED0 (callsiteaudit --padshape `both`: the game
+frame is `sub esp,8` with a dead byte store at [esp+7]); it made the callers align and cost 0x1CDB70's MATCH
+(13) and 0x1CC3E0 (100 -> 118) while 0x1CCED0 stayed 76. A `MATCH_VOLATILE bool spill` gives the game's frame
+and the dead store but rearranges the state-3 block (100). The game's 8-byte frame holds the spilled bool at +3
+and the float at +4; the dead store looks like it belongs to a value read on a path the compiler removed later.
+

@@ -170,7 +170,7 @@ static __forceinline void FeResetRectRow(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000e3f20 ?SetRowType@C_vt_003AB500@@QAEXHHH@Z (NONMATCHING only XMM register numbering and the scheduling of the sprite maths: the game keeps 1.0 in XMM1, the default centre in XMM4, the scale in XMM6 and hoists 30.0 into XMM5 (all loaded at entry), ours uses XMM0/XMM3/XMM4 and memory 30.0; the control flow, the two AddChild store sets, the switch table and all stores match; tried: defaults declared after the Alloc, FeResetRect on the node vs the reloaded item->m_08 (the latter fixed the duplicated reset block), named height local)
+// FUNCTION: 0x000e3f20 ?SetRowType@C_vt_003AB500@@QAEXHHH@Z (NONMATCHING esc202: 119 -> 24: `CVec2 sz(width, 30.0f)` first with a literal height (the game folds pivot.y*30 = 15.0f), k*19/k*38 as ky/kx locals, inv = 1/sz.x, invSize = k? * inv * sz.y, `pos = anchor - pivot * sz` through the CVec2 operators (the game's stack temporaries), and item->m_04 re-read after FeCopySprite; left: only the invSize.x multiply/store is scheduled before the pos store where the game puts it after pos.x; tried: y before x (25), x after pos/size (79), x after pivot/anchor (25), CVec2(kx*.., ky*..) ctor (44), CVec2(kx,ky) * s (91-107), h local (123); best score 24)
 // Makes item `index` a row of kind `b` (a is its type): a centre node under the row's root and a
 // background bar sprite (width by kind), plus a dimmed copy for types from 6 up.
 void C_vt_003AB500::SetRowType(int index, int a, int b)
@@ -206,15 +206,16 @@ void C_vt_003AB500::SetRowType(int index, int a, int b)
         width = g_fe_5719C8;
         break;
     }
+    CVec2 sz(width, 30.0f);             // esc202: a literal height (the game folds pivot.y * 30 into 15.0f, 0x3B16B4)
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    float inv = 1.0f / width;
-    spr->invSize.y = k * 19.0f * inv * g_k3A7964;
-    spr->invSize.x = k * g_k399654 *inv * g_k3A7964;
+    float ky = k * 19.0f;
+    float kx = k * 38.0f;
+    float inv = 1.0f / sz.x;
+    spr->invSize.x = kx * inv * sz.y;
+    spr->invSize.y = ky * inv * sz.y;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(centre, 0.0f);
-    CVec2 sz(width, g_k3A7964);
-    CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
-    spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
+    spr->pos = anchor - pivot * sz;     // esc202: CVec2 operators (the game's stack temporaries)
     spr->size = sz;
     spr->colour = *(const CVec4 *)g_feCameraTarget;
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
@@ -222,7 +223,7 @@ void C_vt_003AB500::SetRowType(int index, int a, int b)
         CFeSpriteDef *second = g_feTexDict.Alloc(item->m_08, m_layer);
         item->m_04 = second;
         FeCopySprite(item->m_00, second);
-        second->colour = g_feRowColourDim2;
+        item->m_04->colour = g_feRowColourDim2;     // esc202: re-read after the copy (the game reloads [esi+4])
         item->m_00->colour = g_feRowColourDim;
     }
 }
@@ -297,7 +298,7 @@ void __fastcall FeRowSetLabel(C_vt_003AB500 *w, int index, CFeSpriteDef *spr, in
 // 82 -> 75 (E9C50 110 -> 113).
 static __forceinline void FeRowNames(int a, C_vt_003AB500 *w, int index)
 {
-    FeRowSetNames(a, w, index);
+    FeRowSetNames(w, a, index);
 }
 static __forceinline void FeRowLabel(CFeSpriteDef *spr, C_vt_003AB500 *w, int index, int slot, float scale, float offset)
 {
@@ -579,7 +580,7 @@ extern bool g_fe_463D4F;                // 0x00463D4F
 __declspec(selectany) void *volatile g_linkEscapeFe500[] = { &g_fe_463D4D };
 extern int  g_fe_463C98;               // 0x00463C98 bit flags of the rows to add (0xE6200 walks bits 1..0x200)
 
-// FUNCTION: 0x000e6200 ?Func_E6200@C_vt_003AB500@@QAEXXZ (NONMATCHING esc195: 124 -> 88 with the FeRowNames/FeRowLabel wrappers (FeRowSetNames index now EBX, the label set-up is the game's); left: the FeFindRowSprite 0xE5B90 stand-in index ECX vs EAX and the spr2 branch layout (game `jne` to the E5B10 tail placed last); earlier: body/flow written from the disassembly; callees differ: 0xE79A0 index must be EBX (ours pushed, NONMATCHING FeRowSetNames), 0xE4340 spr=EBX (NONMATCHING FeRowSetLabel), and the 0xE5B90 stand-in takes index in ECX not EAX (tried __stdcall free fn, return from a global, index*2+0xec first use); 4 attempts)
+// FUNCTION: 0x000e6200 ?Func_E6200@C_vt_003AB500@@QAEXXZ (NONMATCHING esc202: 88 -> 14: FeFindRowSprite now takes index in EAX (its body keeps `index*2 + 0xEC` as an int), FeRowSetNames declared (w, a, index) (R9: both sites set EBX, EAX, ECX), and `spr2 = 0; if (D4D) spr2 = ..; if (!spr2) {..} else E5B10` gives the game's arm order (the `||`/`&&` short-circuit, nested-if, goto and do-while forms all keep the E5B10 arm inline, 80); left: after SetRowType/FeRowSetText the game takes EAX first for the bank chain and g_fe_571A54 (ours ECX, EDX, EAX); esc195: 124 -> 88 with the FeRowNames/FeRowLabel wrappers (FeRowSetNames index now EBX, the label set-up is the game's); left: the FeFindRowSprite 0xE5B90 stand-in index ECX vs EAX and the spr2 branch layout (game `jne` to the E5B10 tail placed last); earlier: body/flow written from the disassembly; callees differ: 0xE79A0 index must be EBX (ours pushed, NONMATCHING FeRowSetNames), 0xE4340 spr=EBX (NONMATCHING FeRowSetLabel), and the 0xE5B90 stand-in takes index in ECX not EAX (tried __stdcall free fn, return from a global, index*2+0xec first use); 4 attempts)
 // The row-adding pass for the second front-end request word: a names row first when the session
 // has two players, then a row per set bit (type, text, sprite label, or the two-sprite variant).
 void C_vt_003AB500::Func_E6200()
@@ -595,18 +596,16 @@ void C_vt_003AB500::Func_E6200()
         if (!spr)
             continue;
         int textId = FeTextIdForBit(bit);
-        if (g_fe_463D4D) {
-            CFeSpriteDef *spr2 = FeFindRowSprite(m_138, this, bit, 1);
-            if (spr2) {
-                Func_E5B10(4, m_138, textId, spr2, spr);
-                m_138++;
-                continue;
-            }
-        }
-        int index = m_138;
-        SetRowType(index, 1, g_fe_463D4F ? 4 : 1);
-        FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
-        FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
+        CFeSpriteDef *spr2 = 0;         // esc202: null-initialised, then one `if (!spr2)` (the game's arm order)
+        if (g_fe_463D4D)
+            spr2 = FeFindRowSprite(m_138, this, bit, 1);
+        if (!spr2) {
+            int index = m_138;
+            SetRowType(index, 1, g_fe_463D4F ? 4 : 1);
+            FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
+            FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
+        } else
+            Func_E5B10(4, m_138, textId, spr2, spr);
         m_138++;
     }
 }
@@ -1053,7 +1052,7 @@ bool Func_E59A0(C_vt_003AB500 *w);      // 0xE59A0 (this=EAX; include/frontend/s
 static inline unsigned char *RowByte(C_vt_003AB500 *w, int off) { return (unsigned char *)w + off; }
 static inline int *RowInt(C_vt_003AB500 *w, int off) { return (int *)((char *)w + off); }
 
-// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVC_vt_003AB500@@HHH@Z (NONMATCHING convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
+// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVC_vt_003AB500@@HHH@Z (NONMATCHING esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
 // Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
 // default row width and a second (copied) sprite, the racer's place and score from the lobby (online) or the
 // race (offline), then the caption, the name text, the label and the place/score figures.
@@ -1071,17 +1070,17 @@ void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
     w->m_1c8[row] = 6;
     w->m_1c8[8 + row] = 4;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
-    float width = g_fe_5719C8;
-    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    float inv = 1.0f / width;
     item->m_00 = spr;
-    spr->invSize.y = k * 19.0f * inv * g_k3A7964;
-    spr->invSize.x = k * g_k399654 *inv * g_k3A7964;
+    CVec2 sz(g_fe_5719C8, 30.0f);       // esc202: SetRowType's bar set-up form (0xE3F20)
+    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float ky = k * 19.0f;
+    float kx = k * 38.0f;
+    float inv = 1.0f / sz.x;
+    spr->invSize.x = kx * inv * sz.y;
+    spr->invSize.y = ky * inv * sz.y;
     CVec2 pivot(1.0f, 0.5f);
     CVec2 anchor(g_fe_571A14, 0.0f);
-    CVec2 sz(width, g_k3A7964);
-    CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
-    spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
+    spr->pos = anchor - pivot * sz;
     spr->size = sz;
     spr->colour = *(const CVec4 *)g_feCameraTarget;
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
@@ -1798,13 +1797,20 @@ extern bool g_fe_463D4D;                // 0x00463D4D
 extern bool g_fe_463D4F;                // 0x00463D4F
 extern unsigned short g_fe_74C144[];    // 0x0074C144 (a racer-name-sized string slot after the race state)
 
-// FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXHPAVC_vt_003AB500@@H@Z (NONMATCHING body shape right; the game is entry-aligned (push esi/edi/eax pad, index in EBX direct, plain ret) but here index stays on the stack (`push ecx` pad, `push ebx; mov ebx,[esp+0xc]`). esc30: the `and esp,-16` frame came from CVec4::operator= (returns a CVec4 temporary); a `.v` copy removed it. With 0xE6200's call commented out, index arrives in EBX (only a pad differs), so the stack home is forced by our NONMATCHING 0xE6200 call site; tried: member (this=ECX) vs free (a,w,index), call from ALIGN_PROVIDER helper / plain helper / via 0xE6B70)
+// FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXPAVC_vt_003AB500@@HH@Z
+// esc202: MATCH (75 -> 16 -> 0): the second text-bank string is read whenever g_fe_463D4D is set (the game tests
+// `first` only for the first FeRowSetText call), and the colour copy moved into FeCopyColour (no entry pad).
 // Sets item `index` up as a two-line entry: line 0 (slot 0, only when there are two) and line 1
 // (slot 1) take the racers' names, or the front-end's two strings.
-void FeRowSetNames(int a, C_vt_003AB500 *w, int index)
+// esc202: the colour copy written in FeRowSetNames' own body (`colour.v = g_fe_4A3490.v`, an __m128 temporary;
+// CVec4::operator= gives `and esp,-16`, esc30) made the body aligned-class: a `push ecx` entry pad the game does
+// not have. The same copy in a call-free forceinline helper keeps the plain entry (R11: an aligned object inside
+// an inline helper that calls nothing does not count).
+static __forceinline void FeCopyColour(CVec4 *d, const CVec4 *s) { *d = *s; }
+void FeRowSetNames(C_vt_003AB500 *w, int a, int index)
 {
     w->SetRowType(index, 2, a);
-    w->m_items[index].m_00->colour.v = g_fe_4A3490.v;   // __m128 copy: CVec4::operator= returns a CVec4 temporary, which realigned the frame (esc30)
+    FeCopyColour(&w->m_items[index].m_00->colour, &g_fe_4A3490);
     const unsigned short *first = 0;
     const unsigned short *second;
     if (g_fe_5A3759) {
@@ -1818,8 +1824,7 @@ void FeRowSetNames(int a, C_vt_003AB500 *w, int index)
         second = g_textBank->strings[id + 0x2f4];
         if (g_fe_463D4D) {
             first = second;
-            if (first)
-                second = g_textBank->strings[id + 0x2f5];
+            second = g_textBank->strings[id + 0x2f5];
         }
     } else {
         second = (const unsigned short *)((char *)&g_raceState.racerPool[0] + 0x1984);
@@ -1833,7 +1838,7 @@ void FeRowSetNames(int a, C_vt_003AB500 *w, int index)
     FeRowSetText(w, index, 1, second, 1.0f, g_fe_571A54);
 }
 
-// FUNCTION: 0x000e6b70 ?Func_E6B70@@YA_NPAVC_vt_003AB500@@@Z (NONMATCHING depends on 0xE79A0 (index must reach it in EBX; here it is pushed) and the float set-up: game folds the +0xC item offset into the displacements (ecx=this+row*36), loads 0.5 early and re-adds size+pos for the second value; tried: item pointer vs w->m_items[row] repeated, shared vs repeated size+pos sum)
+// FUNCTION: 0x000e6b70 ?Func_E6B70@@YA_NPAVC_vt_003AB500@@@Z (NONMATCHING esc202: 0xE79A0 now MATCHes (EBX index), score still 37: only the float set-up is left: the game computes `a`, stores it to the outgoing slot, then re-reads ref size+pos for `b`; tried (esc202): item pointer + inline call args, item + s0/s1 locals + inline args, a shared ref-sum local for a only, all-from-item expressions (44), a `half` local (44); earlier: the float set-up: game folds the +0xC item offset into the displacements (ecx=this+row*36), loads 0.5 early and re-adds size+pos for the second value; tried: item pointer vs w->m_items[row] repeated, shared vs repeated size+pos sum)
 // Starts the results row view: sets up the next entry (state 4), then lays the entry out between its
 // first two sprites and the fixed column at 180.
 bool Func_E6B70(C_vt_003AB500 *w)
@@ -1917,7 +1922,7 @@ void C_vt_003AB500::Func_E46D0(int index, float v, int a, int b)
 
 extern int g_fe_4D4960[2];              // 0x004D4960 (the two numbers shown by the crash-breaker screen)
 
-// FUNCTION: 0x000e68f0 ?Func_E68F0@C_vt_003AB500@@QAEXHMM@Z (NONMATCHING structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded)
+// FUNCTION: 0x000e68f0 ?Func_E68F0@C_vt_003AB500@@QAEXHMM@Z (NONMATCHING esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded)
 // Adds the two-figure row at `n`: SetRowType(n, 4, 4) inlined (a centre node and a bar of the kind-4
 // width), then the two signed figures g_fe_4D4960[1] and [0] as labels at offsets `b` and `a`.
 void C_vt_003AB500::Func_E68F0(int n, float b, float a)
@@ -1933,16 +1938,16 @@ void C_vt_003AB500::Func_E68F0(int n, float b, float a)
     m_1c8[8 + n] = 4;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
-    float width = g_fe_5719C8;
+    CVec2 sz(g_fe_5719C8, 30.0f);       // esc202: SetRowType's bar set-up form (0xE3F20)
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    float inv = 1.0f / width;
-    spr->invSize.y = k * 19.0f * inv * g_k3A7964;
-    spr->invSize.x = k * g_k399654 *inv * g_k3A7964;
+    float ky = k * 19.0f;
+    float kx = k * 38.0f;
+    float inv = 1.0f / sz.x;
+    spr->invSize.x = kx * inv * sz.y;
+    spr->invSize.y = ky * inv * sz.y;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(centre, 0.0f);
-    CVec2 sz(width, g_k3A7964);
-    CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
-    spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
+    spr->pos = anchor - pivot * sz;
     spr->size = sz;
     spr->colour = *(const CVec4 *)g_feCameraTarget;
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
@@ -1973,7 +1978,7 @@ void C_vt_003AB500::Func_E68F0(int n, float b, float a)
     }
 }
 
-// FUNCTION: 0x000e6320 ?Func_E6320@C_vt_003AB500@@QAEXHHHH@Z (NONMATCHING prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
+// FUNCTION: 0x000e6320 ?Func_E6320@C_vt_003AB500@@QAEXHHHH@Z (NONMATCHING esc202: 251 -> 182 with SetRowType's bar set-up form in both bar blocks (the wrap block: sz2/anchor2 CVec2s first, label->pos.x - 30.0f literal); left: the 1.0 hoist lands in XMM0 (game XMM1) from the AddChild stores on, which renumbers the rest; prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
 // Adds a tally row (this=EAX, index=EDX): a centre node and a bar sprite of the default row width,
 // then the text (a plain string for a count of 1, else textB with the count formatted in) centred
 // at x=320 in a text sprite, and the bar resized to wrap that text (60 wider, 30 left of it).
@@ -1988,16 +1993,16 @@ void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
     m_1c8[8 + index] = 4;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
-    float width = g_fe_5719C8;
+    CVec2 sz(g_fe_5719C8, 30.0f);       // esc202: SetRowType's bar set-up form (0xE3F20)
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    float inv = 1.0f / width;
-    spr->invSize.y = k * 19.0f * inv * g_k3A7964;
-    spr->invSize.x = k * g_k399654 *inv * g_k3A7964;
+    float ky = k * 19.0f;
+    float kx = k * 38.0f;
+    float inv = 1.0f / sz.x;
+    spr->invSize.x = kx * inv * sz.y;
+    spr->invSize.y = ky * inv * sz.y;
     CVec2 pivot(1.0f, 0.5f);
     CVec2 anchor(g_fe_571A14, 0.0f);
-    CVec2 sz(width, g_k3A7964);
-    CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
-    spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
+    spr->pos = anchor - pivot * sz;
     spr->size = sz;
     spr->colour = *(const CVec4 *)g_feCameraTarget;
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
@@ -2020,18 +2025,16 @@ void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
     label = item->m_10[0];
     CVec2 oldPos = spr->pos;
     CVec2 oldSize = spr->size;
-    float w = label->size.x + 60.0f;
-    float x = label->pos.x - g_k3A7964;
-    float h = oldSize.y;
+    CVec2 sz2(label->size.x + 60.0f, oldSize.y);
+    CVec2 anchor2(label->pos.x - 30.0f, oldPos.y);
     float k2 = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    float inv2 = 1.0f / w;
-    spr->invSize.y = k2 * 19.0f * inv2 * h;
-    spr->invSize.x = k2 * g_k399654 *inv2 * h;
+    float ky2 = k2 * 19.0f;
+    float kx2 = k2 * 38.0f;
+    float inv2 = 1.0f / sz2.x;
+    spr->invSize.x = kx2 * inv2 * sz2.y;
+    spr->invSize.y = ky2 * inv2 * sz2.y;
     CVec2 pivot2(0.0f, 0.0f);
-    CVec2 anchor2(x, oldPos.y);
-    CVec2 sz2(w, h);
-    CVec2 off2(pivot2.x * sz2.x, pivot2.y * sz2.y);
-    spr->pos = CVec2(anchor2.x - off2.x, anchor2.y - off2.y);
+    spr->pos = anchor2 - pivot2 * sz2;
     spr->size = sz2;
     spr->colour = spr->colour;
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
@@ -2325,7 +2328,7 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
     return (CFeSpriteDef *)buf;
 }
 
-// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVC_vt_003AB500@@IH@Z (NONMATCHING draft from the disassembly, mvp_loop55; harness-visible since p563, not iterated)
+// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVC_vt_003AB500@@IH@Z (NONMATCHING draft from the disassembly, mvp_loop55; esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
 // The value text of RACE RESULTS row `bit` for player `mode`: 1 points (+0x4C; series total in a series),
 // 2 the place name, 4 a time (+0x0C), 8 takedowns (+0x68; series total), 0x10/0x20/0x80 money (+0x84/+0x90/
 // +0x98), 0x40 the breaker kind's name, 0x100 the race money plus the extra, 0x200 a count (+0x88). The row's
@@ -2337,8 +2340,9 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned b
     CONV_STACK(bit);
     CONV_STACK(mode);
     bool net = g_fe_5A3759 != 0;
-    unsigned short *tags = (unsigned short *)w + 0xEC + index * 2;
-    unsigned short *tag = tags + mode;
+    int t = index * 2 + 0xEC;           // the game keeps this short index (`lea eax,[eax+eax+0xec]`, [esp+0x14])
+    unsigned short *tags = (unsigned short *)w + t;
+    unsigned short *tag = (unsigned short *)w + (t + mode);
     *tag = 0x400;
     char *res = 0;                      // EAX: the racer's result copy (racerPool[mode] + 0x16D0)
     char *recA = 0;                     // EDI: net record (mode 1)

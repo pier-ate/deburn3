@@ -105,7 +105,7 @@ void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textI
 // spr third (esc195, R9): every game call site sets EBX (spr) after the two stack pushes and before ECX/EDX.
 void __fastcall FeRowSetLabel(C_vt_003AB500 *w, int index, CFeSpriteDef *spr, int slot, float scale, float offset);   // 0xE4340 (w=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
 
-void FeRowSetNames(int a, C_vt_003AB500 *w, int index);   // 0xE79A0 (a=EAX, w=ECX, index=EBX; caller-pop)
+void FeRowSetNames(C_vt_003AB500 *w, int a, int index);   // 0xE79A0 (a=EAX, w=ECX, index=EBX; caller-pop; esc202: w first = the game's set-up order, R9)
 
 bool Func_E6B70(C_vt_003AB500 *w);   // 0xE6B70 (w=EAX; also declared in screens_026.h)
 
