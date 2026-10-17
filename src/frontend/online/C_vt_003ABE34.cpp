@@ -22,6 +22,11 @@
 #include "frontend/screenmgr.h"         // CMenuItem
 #include "cg1/unicode.h"
 #include "frontend/feheap.h"
+
+// Link-only escape (p572, esc229 linkctx.py kind 2): the online/front-end harnesses escape these (fe_standins.h,
+// online_globals.h drivers); the game reloads them after pointer stores. /OPT:REF drops the array.
+// Not g_fe_557838: escaping it cost 8 front-end functions (its load scheduled later: finallink_esc229).
+__declspec(selectany) void *volatile g_linkEscapeOnlineFe[] = { &g_feFlag_55927F, &g_fe_557A68 };
 #include "frontend/feicons.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"    // g_feTextBoxParams

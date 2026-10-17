@@ -1843,9 +1843,12 @@ void CSoundPlayer::Update(float b, float sfxVolume, float time, float d)
 // Starts a one-shot voice: sounds with the distance flag that are further than their maximum
 // distance from the listener (and are not UI cues) are dropped; otherwise a free voice is popped
 // from the player's stack and started. Returns the voice (0 if none).
-CVoice *PlayVoice(const CSoundParams *params, CSoundPlayer *player)
+// esc229: the member itself (game call sites set params=EDI first and this=ESI last, a member call). It was a
+// free PlayVoice plus an out-of-line `CSoundPlayer::Play` forwarder, which the final link kept as an extra
+// function that 21 harness-MATCH callers called instead of this one.
+CVoice *CSoundPlayer::Play(const CSoundParams *params)
 {
-    char *self = (char *)player;
+    char *self = (char *)this;
     if (!params->m_looped) {
         if (params->m_volume == 0.0f)
             return 0;
@@ -1921,12 +1924,6 @@ CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
 }
 
 #pragma inline_depth()
-
-// Member view of PlayVoice for the other TUs (one function, two names).
-CVoice *CSoundPlayer::Play(const CSoundParams *params)
-{
-    return PlayVoice(params, this);
-}
 
 // FUNCTION: 0x001ca780 ?Slot2@CSoundMgr@@
 // Returns the flag byte at +0x2E05.

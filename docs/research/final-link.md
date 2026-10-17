@@ -1244,3 +1244,39 @@ Scripts: `build/agent_esc227/callerstate.py <callee>` (each original call site's
 state), `finddw.py [xbe] <dword>` (address-taken check), `linkcmp.py <dirA> <dirB> [va...]` (per-function link
 states of two finaldiff runs).
 
+## esc229: tools/linkctx.py and the esc227 merge items (2026-10-18)
+
+`python tools/linkctx.py [--dir build/finallink_esc229] [--va ...] [--all-differs]` runs esc227's four checks over
+every harness-MATCH function that differs in a final link, plus a fifth, and writes `build/reports/linkctx.tsv`:
+1+/1- COMDAT callee (scratch ECX/EDX/XMM1-7 read after `call X` before any write, ours vs the original's copy;
+aggregated per callee), 2 link-only escape (a global in a TU-harness `void *volatile x[]` array, named in the
+function's source, escaped nowhere in src), 3+/3- call counts per callee name (aliases resolved through
+aliases.csv; 3+ flags callees a harness file defines `inline`), 4 pinned member not address-taken in the XBE,
+5 callee swap (ours calls X where the game calls Y, equal counts; `(TRAP)` = X has no definition in this link).
+The harness masks call targets, so kind 5 is invisible to it.
+
+Link `build/finallink_esc229` (same flags as esc227, private --obj-root): identical 1002 -> 1006, masked-equal
+1601 -> 1611, differs 1613 -> 1599, harness-MATCH-differs 389 -> 376; 17 functions better, 0 worse
+(build/agent_esc227/linkcmp.py). finalclass: A 23, B 353, B0 1 (0x1C8DA0, the XDK drift root of esc227).
+Harness: no MATCH lost (incremental whole-tree runs, 3007 -> 3007).
+
+| fix | kind | effect in the link |
+|---|---|---|
+| LimitParamChange 0x1595A0 body into audio/engineaudio.h (`inline __declspec(noinline)`), HEADER_INLINE in camera_011, audio_014's opaque stand-in removed | 1 (esc227 merge item) | CVehicleSoundSlot::Set 0x14A0D0 differs -> masked-equal |
+| CVec4::NormaliseLength 0x2C0D0: every caller's harness used the COMDAT form (harness/common/normaliselength.h, esc175) while src had a plain member in gamemodes_016, so the link knew its real XMM0-3 clobbers. Body into core/vec4.h, HEADER_INLINE in gamemodes_016 | 1 | 0x164480, 0x1A7600, 0x1A8220 differs -> masked-equal |
+| CSoundPlayer::Play 0x1CD8D0: src had a free PlayVoice plus an out-of-line member forwarder `Play`, which the link kept; 21 harness-MATCH callers called the forwarder. The member is now the function (game sites set params=EDI first, this=ESI last: a member call), PlayVoice a `__forceinline` view | 5 | callee identity right in all 21 (still differ for other reasons) |
+| GetLapProgress 0x194400 / LapFraction 0x194430: an out-of-line copy of the header inline LapProgress (hud_004, then hud_012 after a twin there) was ICF-folded with GetLapProgress, and the folded function lost its /ORDER place (map flag `i`, placed after every ordered function). LapProgress is now `__forceinline` (the game expands it everywhere) | ICF | masked-equal -> identical (both) |
+| AngleBetween 0xFF160 + its normalise helper into core/anglebetween.h (included by fx/fxtypes.h), HEADER_INLINE in C_vt_003AC6E8; seven harness stand-ins removed (ClampedDotR stand-ins added where none existed) | 1 (esc227 merge item, ODR) | no change (esc227's .cpp form already worked) |
+| `g_linkEscape*` arrays: g_feFlag_55927F + g_fe_557A68 (C_vt_003ABE34), g_slotCars (score), g_audioTime (C_vt_003AC6E8), g_breakerRandScale (audio_014), g_engineDuckTime (audio_015), g_font + g_fe_571A54 + g_fe_5A3759 (C_vt_003AB500) | 2 | part of the 17; g_fe_557838 was tried and **cost 8** front-end functions (0x74450 0x76740 0x7A1C0 0x7BC60 0x7EA20 0x85590 0x983E0 0x99B90: its load moved later), so it is not escaped |
+
+Kind 2 is noisy: a harness escape is often there for a reason that doesn't hold in the whole program, and an
+escape in src applies to every function in the link, not only the flagged ones. Add arrays one global at a time
+(or a few) and compare links with linkcmp.py; keep only those with no worse function.
+
+Open, by count (linkctx on finallink_esc229): kind 5 traps from B3_MVP-only forwarder names: CHudSprite::SetText
+(6 callers, is CFeSprite::SetText 0xF68E0), SpawnFlare (4, is SetupFlareA), SetVSConstant4 (3), HudFlush (2, is
+Set2DMode 0x1C82E0), CHudSprite::SetImage (2), D3D_DestroyResource (2): the callers should call the real names
+(hud harness stand-ins in hud_standins.h etc. must follow). RegisterInt -> CValueRegistry::Register (2, a
+forwarder kept out of line, like Play). Kind 1+: D3DResource_AddRef (3, XDK). Kind 4: 15 functions.
+
+

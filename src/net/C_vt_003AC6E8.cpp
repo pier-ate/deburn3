@@ -10,6 +10,7 @@
 #include "core/rdataconst.h"
 #include "core/vec4.h"
 #include "core/matrix.h"
+#include "core/anglebetween.h"   // AngleBetween 0xFF160 (header inline, out of line here)
 #include "render/water.h"
 #include "audio/trackaudio.h"
 #include "audio/sound3d.h"   // g_slotCars, CSlotCar
@@ -840,38 +841,11 @@ static inline float NormaliseFastInline(CVec4 &vec)
     return r;
 }
 
-static __forceinline __m128 NormFastV(__m128 a)
-{
-    __m128 sq = _mm_mul_ps(a, a);
-    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-    __m128 len = _mm_add_ss(sq, yzwx);
-    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-    len = _mm_add_ss(len, zwxy);
-    len = _mm_rsqrt_ss(len);
-    len = _mm_shuffle_ps(len, len, 0);
-    float r;
-    _mm_store_ss(&r, len);
-    return _mm_mul_ps(a, len);
-}
-
 // FUNCTION: 0x000ff160 AngleBetween
-// Angle in degrees between two vectors (a = EAX, b = ECX, result in XMM0): normalise copies,
-// clamped dot, acos (ACosDeg inlined). The normalise is a by-value __m128 helper (NormFastV):
-// the in-place CVec4& form made b reload after the first normalise.
-// esc227: an out-of-line COMDAT in the game (an `inline` it never expands): its callers assume it clobbers
-// every XMM register (ClassifyAxes 0x17AEC0 reloads 40.0f after each call, 0x125D70's float stays on the
-// stack, R8). As a plain function the final link knew its real clobbers and kept values in XMM5/XMM6.
-// TODO(header owner): move the body into a header (callers' harness stand-ins are opaque already).
-inline __declspec(noinline) float AngleBetween(const CVec4 *a, const CVec4 *b)
-{
-    __m128 va = a->v;
-    __m128 vb = b->v;
-    CVec4 na, nb;
-    na.v = NormFastV(va);
-    nb.v = NormFastV(vb);
-    float c = ClampedDotR(na, nb);
-    return (PI / 2 - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
-}
+// Angle in degrees between two vectors (a = EAX, b = ECX, result in XMM0). A header inline
+// (include/core/anglebetween.h), out of line in every caller: a COMDAT, so the callers assume it clobbers
+// every XMM register (esc227: 0x17AEC0, 0x125D70; moved into the header by esc229).
+HEADER_INLINE(float AngleBetween(const CVec4 *a, const CVec4 *b))
 
 // Spherical blend of two matrices by t (angle optionally returned); result by value (hidden slot
 // first on the stack), cdecl. Defined below (0xFF830).
@@ -1037,6 +1011,8 @@ changed:
 // 0x003EBDB8 (.data, 4): lead subtracted from the clock difference.
 extern int g_netStampLead;
 extern float g_audioTime;       // 0x004AE200
+// Link-only escape (p572, esc229 linkctx.py kind 2): six harnesses escape g_audioTime. /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeAudioTime[] = { &g_audioTime };
 
 // FUNCTION: 0x00100bb0 ?Func_100BB0@CNetPlayer@@
 // (esc207: SSampleRing::Add's 2nd param is unsigned short (`mov dx,[+0x95e]`), and both stamp checks are one

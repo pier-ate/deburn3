@@ -9,7 +9,7 @@
 void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count);   // 0x00038C00 (render_008)
 bool CollideHulls(CCollisionPair *pair);                                    // 0x0010AC20
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);           // 0x0010B500
-float AngleBetween(const CVec4 *a, const CVec4 *b);                        // 0x000FF160 (fx/fxtypes.h)
+#include "core/anglebetween.h"      // AngleBetween 0x000FF160 (a header inline, COMDAT; esc229)
 extern CVec4 g_contactScratch;                                              // 0x005A62D0
 
 #if defined(_M_IX86)

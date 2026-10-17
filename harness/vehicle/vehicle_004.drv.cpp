@@ -22,14 +22,8 @@ PIN_FUNC(TransformPointsSSE);
 
 
 // 0xFF160 AngleBetween (a=EAX, b=ECX, result XMM0) and 0x1B2A90 ClipPolyToPlanes (dst=EAX, src=EDX, three stack arguments, aligned frame): callees of 0x10B500.
-static volatile float g_fretAB;
-float AngleBetween(const CVec4 *a, const CVec4 *b)
-{
-    g_sink = (int)a;
-    g_sink <<= (int)b;
-    g_fp();
-    return g_fretAB;
-}
+// AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:
+__declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
 int ClipPolyToPlanes(CVec4 *dst, const CVec4 *src, int n, const CPlaneList *list, CVec4 *outSum)
 {
     CONV_STACK(n); CONV_STACK(list); CONV_STACK(outSum);

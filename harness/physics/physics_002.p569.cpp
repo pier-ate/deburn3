@@ -29,13 +29,8 @@ bool CSkinData::Skin(CVec4 *out, const CMatrix *bones)
 }
 
 // 0xFF160: a=EAX, b=ECX, result XMM0.
-float AngleBetween(const CVec4 *a, const CVec4 *b)
-{
-    g_p569S = (int)a;
-    g_p569S <<= (int)b;
-    g_p569Fp();
-    return g_p569F;
-}
+// AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); ClampedDotR is
+// defined by another physics_002 harness file.
 
 // 0x122C20: stdcall, returns dst.
 CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src)

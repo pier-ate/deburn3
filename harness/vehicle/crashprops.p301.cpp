@@ -21,13 +21,7 @@ void __stdcall Func_12B390(void *record)
     g_fp301();
 }
 // 0xFF160: a=EAX, b=ECX, result XMM0.
-float AngleBetween(const CVec4 *a, const CVec4 *b)
-{
-    g_s301 = (int)a;
-    g_s301 <<= (int)b;
-    g_fp301();
-    return g_f301;
-}
+// AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229; ClampedDotR is in p187).
 // 0x48760: this=EAX, x87 result. The unsigned->float conversion keeps the result in ST0 as in the game
 // (callers then stay on x87: 0x10D490 408 -> 350); returning a float global gave an XMM0 return (esc180).
 // Calling Int() here instead loses 0x10D1C0.

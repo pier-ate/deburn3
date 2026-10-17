@@ -138,8 +138,9 @@ struct __declspec(align(16)) CVec4
     }
 
     // 0x0002C0D0: Normalise that also returns the length (this in EAX, length in XMM0; 54 callers
-    // across the game). Defined in src/gamemodes/gamemodes_016.cpp, the module holding the code;
-    // LTCG still inlines it across modules.
+    // across the game). A header inline the game never expands (defined below the class): an out-of-line
+    // COMDAT, so no caller keeps an XMM register across the call (esc175). Out-of-line copy marked in
+    // src/gamemodes/gamemodes_016.cpp.
     float NormaliseLength();
 
     // 0x000328B0 (render_005): componentwise *=, returning a copy (this in ECX, o pushed, return
@@ -178,6 +179,25 @@ struct __declspec(align(16)) CVec4
         return r;
     }
 };
+
+// 0x0002C0D0 CVec4::NormaliseLength: the same body as Normalise plus the length stored through a float local.
+// esc229: was a plain member in gamemodes_016.cpp while every caller's harness used this COMDAT form
+// (harness/common/normaliselength.h, esc175); the final link then knew its real clobbers (XMM0-3) and kept
+// XMM4-6 live across the call (0x164480, 0x1A7600, 0x1A8220; linkctx.py kind 1).
+inline __declspec(noinline) float CVec4::NormaliseLength()
+{
+    __m128 sq = _mm_mul_ps(v, v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    len = _mm_sqrt_ss(len);
+    float length;
+    _mm_store_ss(&length, len);
+    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
+    v = _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
+    return length;
+}
 
 // ---------------------------------------------------------------------------------------------
 // Free helpers (from the vehicle wave; carentity.h).

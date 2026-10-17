@@ -71,14 +71,8 @@ void CTrackAudio::Func_14FC30(int type, const CVec4 *pos, float t)
 }
 
 // 0xFF160: a=EAX, b=ECX, result in XMM0.
-static volatile float g_fret;
-float AngleBetween(const CVec4 *a, const CVec4 *b)
-{
-    g_s = (int)a;
-    g_s <<= (int)b;
-    g_clob(1);
-    return g_fret;
-}
+// AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:
+__declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
 
 // 0x40AE0 (ret 4): normalises the look rows in place.
 void __stdcall NormaliseLook(CMatrix *m)

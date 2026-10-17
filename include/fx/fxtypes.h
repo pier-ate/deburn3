@@ -141,7 +141,7 @@ struct SFxContact { SFxEnt *e[2]; bool active; char pad[0x30 - 9]; };
 extern SFxContact g_fxContacts[];       // 0x00731FC4
 extern int g_fxContactCount;            // 0x00734FA0
 void FxContactsAddAll();
-float AngleBetween(const CVec4 *a, const CVec4 *b);   // 0x000FF160 (a=EAX, b=ECX, result XMM0); stand-in only                // 0x0017AAC0
+#include "core/anglebetween.h"   // AngleBetween 0x000FF160 (a=EAX, b=ECX, result XMM0): a header inline (COMDAT)
 
 
 // ---- added by batch p3_fx (src/fx/C_vt_003B122C.cpp) ----

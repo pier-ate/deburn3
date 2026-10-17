@@ -211,8 +211,12 @@ struct CListenerRef
 CListenerRef * __fastcall FindListener(const float *pos, int id);   // 0x001CA270 pos=ECX, id=EDX (the listener set pointer)
 void __stdcall StartVoice(CVoice *voice, const CSoundParams *params);   // ret 8
 
-// 0x1CD8D0 CSoundPlayer::Play's body, as the game's single function (params=EDI, player=ESI).
-CVoice *PlayVoice(const CSoundParams *params, CSoundPlayer *player);
+// 0x1CD8D0 CSoundPlayer::Play (params=EDI, this=ESI). A free-function view of it (esc229: the member is the
+// game's single function; this forwarder is always expanded).
+__forceinline CVoice *PlayVoice(const CSoundParams *params, CSoundPlayer *player)
+{
+    return player->Play(params);
+}
 
 // A one-shot channel of the player (16 at +0x2304, 0x34 bytes each; placeholder names).
 struct CPlayerChannel

@@ -10,6 +10,10 @@
 #include "app/racetask.h"
 #include "audio/sound3d.h"
 #include "gamemodes/racestats.h"
+
+// Link-only escape (p572, esc229 linkctx.py kind 2): score's, gamemodes_007's, crashprops' and vehicleaudio's
+// harnesses escape g_slotCars. /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeSlotCars[] = { g_slotCars };
 #include "core/conv.h"
 #include "core/valuedb.h"
 #include "score/combo.h"

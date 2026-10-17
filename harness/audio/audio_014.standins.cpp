@@ -228,13 +228,8 @@ void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSour
     out->rpm = f18;
     g_abFp();
 }
-// 0x1595A0: limits=EAX, cur=ECX, prev=EDX (a leaf: everything is read before the end).
-void LimitParamChange(const CEngineAudioParams *prev, CEngineAudioParams *cur, const CParamRange *limits)
-{
-    g_abSink = (int)limits->min + (int)cur->rpm + (int)prev->rpm;
-    cur->gear = prev->gear + limits->max;
-    g_abFp();
-}
+// 0x1595A0 LimitParamChange: the real body, a header inline in audio/engineaudio.h (esc229; an out-of-line
+// COMDAT, so callers assume the full scratch clobber set, as the opaque stand-in here did).
 // 0x158E30 CEngineSoundEval::EvaluateCurves and 0x159330 CEngineVoice::Update3D: the matched real
 // bodies, in harness/audio/audio_014.engparams.cpp (esc211: 0x149730 117 -> 84).
 

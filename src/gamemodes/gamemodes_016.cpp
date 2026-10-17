@@ -15,17 +15,5 @@
 // FUNCTION: 0x0002c0d0
 // Vector in EAX, length returned in XMM0. Same body as CVec4::Normalise (0x11640) plus the length
 // stored through a float local; the 1.0f it splats is this module's own kVec4One copy (0x386194).
-float CVec4::NormaliseLength()
-{
-    __m128 sq = _mm_mul_ps(v, v);
-    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-    __m128 len = _mm_add_ss(sq, yzwx);
-    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-    len = _mm_add_ss(len, zwxy);
-    len = _mm_sqrt_ss(len);
-    float length;
-    _mm_store_ss(&length, len);
-    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
-    v = _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
-    return length;
-}
+// A header inline (include/core/vec4.h), out of line in every caller: a COMDAT (esc175, esc229).
+HEADER_INLINE(float CVec4::NormaliseLength())

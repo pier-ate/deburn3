@@ -1042,6 +1042,8 @@ bool C_vt_003AB500::Func_E54F0()
 }
 
 extern bool g_fe_5A3759;                // 0x005A3759
+// Link-only escape (p572, esc229 linkctx.py kind 2): the widget harnesses escape these. /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeFeWidgets[] = { &g_font, &g_fe_571A54, &g_fe_5A3759 };
 extern bool g_fe_463D50;                // 0x00463D50
 extern bool g_fe_463D51;                // 0x00463D51
 extern bool g_fe_463D4F;                // 0x00463D4F

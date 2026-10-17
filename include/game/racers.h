@@ -91,7 +91,10 @@ struct CRaceProgress
     // __fastcall RaceProgressAhead(b, a) in vehicle/raceresults.h (MERGE: one declaration).
     bool IsAheadOf(const CRaceProgress *b) const;
     // Distance covered since lapStart, or 0 if there is no lap start.
-    float LapProgress()
+    // Always expanded (esc229): the game expands it everywhere (only 0x164200 calls the plain copy 0x194400).
+    // In the whole-program link LTCG kept it out of line in hud_004, then hud_012; that COMDAT was folded (ICF)
+    // with GetLapProgress 0x194400, which then left its /ORDER place (0x194400/0x194430 masked-equal).
+    __forceinline float LapProgress()
     {
         if (lapStart == -1.0f)
             return 0.0f;

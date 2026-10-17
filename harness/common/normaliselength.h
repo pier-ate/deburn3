@@ -13,20 +13,7 @@
 
 #include "core/vec4.h"
 
-inline __declspec(noinline) float CVec4::NormaliseLength()
-{
-    __m128 sq = _mm_mul_ps(v, v);
-    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-    __m128 len = _mm_add_ss(sq, yzwx);
-    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-    len = _mm_add_ss(len, zwxy);
-    len = _mm_sqrt_ss(len);
-    float length;
-    _mm_store_ss(&length, len);
-    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
-    v = _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
-    return length;
-}
+// esc229: the COMDAT body now lives in include/core/vec4.h itself (src and harness alike).
 
 float HarnessEmitNormaliseLength(CVec4 &v) { return v.NormaliseLength(); }
 

@@ -28,6 +28,8 @@
 #include "audio/musicplayerdata.h"
 #include "game/raceobj.h"
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
+// Link-only escape (p572, esc229 linkctx.py kind 2): five harnesses escape it. /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeBreakerRand[] = { &g_breakerRandScale };
 #include <stdio.h>
 #include <stdlib.h>
 #include "camera/emitterspec.h"

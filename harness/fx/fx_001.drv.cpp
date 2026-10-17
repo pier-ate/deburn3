@@ -20,14 +20,8 @@ void Func_17AF50(char *fx);             // 0x17AF50 (fx=EDI)
 const int g_fxMsgTable[0x40] = { 1 };
 
 // 0x17FF160 stand-in: a=EAX, b=ECX, result in XMM0.
-static volatile float g_fret;
-float AngleBetween(const CVec4 *a, const CVec4 *b)
-{
-    g_sink = (int)a;
-    g_sink <<= (int)b;
-    g_opaque();
-    return g_fret;
-}
+// AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:
+__declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
 
 CVec4 g_vecUp;
 float g_worldTime;
