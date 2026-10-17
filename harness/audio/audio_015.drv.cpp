@@ -1,6 +1,7 @@
 // Harness driver for src/audio/audio_015.cpp.
 #define SOUNDCORE_MGR
 #define SOUNDCORE_OWN_DISABLEFX
+#define SOUNDCORE_FINDBANK_NOGL
 #include "soundcore.standins.h"
 #include "sfxplayer.standins.h"
 #include "audio/trackaudio.h"

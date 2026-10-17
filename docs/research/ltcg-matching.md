@@ -4909,3 +4909,49 @@ all-stand-ins step), no other function changed status (2910 -> 2911).
 
 Rule: when a narrow parameter is forwarded, type the whole forwarding chain at once; a half-converted
 chain moves the widening `movzx` from one function to the next and hides the fix.
+
+## esc147: a callee's store through a plain pointer kills the caller's forwarding (Jitter's `int *seed`)
+
+Report build/reports/esc147.txt; scratch build/agent_esc147/ (t.sh: scores of a scratch copy of the TU with a
+scratch driver, a015.cpp; dlldis.py: disassemble a function of build/ltcgfull/game.dll).
+
+The blockscan cluster `fmul mov mov mov fild test jge` (11 functions of audio_015) is the sample-rate read
+`(float)params.m_sound->m_data->m_sampleRate` after `Jitter(0.1f)` (0x14A6B0). The game reloads `params.m_sound`
+from its stack slot (`mov ecx,[esp+N]`, the first of the three movs); ours kept the FindBankSound result in a
+callee-saved register (EBP/EDI/ESI) and read through it.
+
+**Cause: the callee's mod set, not the caller.** Probes in a scratch copy (0x14F3E0):
+- params escaping earlier (`g_probeEsc = &params` before FindBankSound, or `g_probeFn(&params)` passed to an
+  opaque function before FindBankSound or after Play): still forwarded. `SOUNDCORE_PLAY_NOESCAPE`: much worse.
+- the caller's `this` from an unknown pointer (`ta->` instead of `g_trackAudio.` in the driver): no change.
+- Jitter writing a plain global (`g_probeInt = 0`): no change. Jitter writing through an unknown pointer
+  (`*g_probeP = 0`): 0x14EEA0, 0x14F130, 0x14F3E0 MATCH.
+- Jitter's own generator step through `int *seed = &m_randA;` (seed[0], seed[1]) instead of the named
+  members: the same three MATCH and **Jitter still matches** (its code is identical). Also `(int *)((char *)this
+  + 0x520)`: identical results.
+So LTCG summarises a member store `this->m_randA = ..` as a write to that field (field-typed: it cannot hit
+a CSoundParams field of an escaped local), but a store through an `int *` as "may write any escaped object":
+every caller then has to reload the escaped `params.m_sound` after the call. The callee's source form decides
+the caller's code; the full LTCG link (build/ltcgfull/game.dll, 0x1002bf90) forwarded too with the member form.
+
+Other forms the members needed once the reload was right:
+- `float rateScale = Jitter(k) * pitch; params.m_frequency = rateScale * (float)rate;`: the game's
+  `fmul st(1)` / `fstp st(0)` product (one expression gives `fmulp` and a late `fmul [pitch]`). 0x14FC80,
+  0x14FE60 MATCH.
+- `#define SOUNDCORE_FINDBANK_NOGL` in the audio_015 driver: the FindBankSound stand-in calls a .nogl.cpp
+  helper (the real 0x1C99D0 calls non-LTCG 0x244A20), so callers spill the x87 pitch before the out-of-line
+  CgsSoundParams ctor as the game does.
+- One `Play(&params)` after `if (replay) {...} else {...}`: the compiler duplicates the call and epilogue into
+  both arms by itself; two Play calls in the source hoist the shared `mov esi,player; lea edi,params` above the
+  branch and push EDI in the prologue (0x14EB00 62 -> MATCH, 0x14ECB0 12 -> MATCH).
+- The volume as a multiply per arm (`if (flag) v = a * level; else v = b * level;`): `(flag ? a : b) * level`
+  is sunk past the ctor call; per arm it is computed before the pitch (0x150480 18 -> MATCH). With
+  `m_volume`/`m_20` stored before FindBankSound and a `jitter` local: 0x150040, 0x150260 77 -> MATCH.
+
+Results: audio_015 21 -> 31 of 48 (progress.py; nothing lost). 0x14F690 276 -> 139 (its two in-line generator
+steps through the same seed pointer: 142 -> 139; left: the in-line step's register choice and a [voice+0xC]
+reload), 0x14D2C0 132 -> 122, 0x14E510 156 -> 145, 0x14DDF0 474 -> 455 from the Jitter change alone.
+
+Rule: when the game reloads a local struct field after a call that ours forwards across, look at what the
+callee writes: a store through a plain pointer (not a named member) in the callee is what makes LTCG assume
+the call may modify the caller's escaped locals. Check the callee still matches with the pointer form.
