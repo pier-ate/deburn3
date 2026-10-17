@@ -35,11 +35,19 @@ void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const
     g_poly[4] = (int)colours;
 }
 
+C2DTexture *g_feTabTexLarge, *g_feTabTexSmall;
+CVec4 g_fePanelColourWide, g_fePanelColourA;
+CVec2 g_feTabOrigin, g_feTabCapTL, g_feTabCapBR, g_feTabMidB, g_feTabMidT, g_feTabEndB, g_feTabEndT;
+CVec2 g_feTabCapTLL, g_feTabCapBRL, g_feTabMidBL, g_feTabMidTL, g_feTabEndBL, g_feTabEndTL;
+void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0xF9850, a CFeSpriteDef draw callback (+0x3C)
+
 typedef void (*PFN_Draw)(CFeQuad *, void *);
 PFN_Draw volatile g_draw[2] = { &DrawFeQuadIcon90, &DrawFeQuadIcon92 };
+PFN_FeSpriteDraw volatile g_sprDraw = &FeDrawListBar;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeQuad *q, void *c)
 {
     g_draw[0](q, c);
     g_draw[1](q, c);
+    g_sprDraw((CFeSpriteDef *)q, c);
 }

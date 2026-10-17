@@ -7829,3 +7829,28 @@ of the changed functions -258 (build/agent_esc219/scores_before.txt / scores_aft
    CStreak::AddSegment's pos (game EDX; ours ECX whatever the stand-in body: shift-count this, fastcall sink first),
    Func_14D0F0 this=ESI (stand-in with two uses after calls: 0x185360 +7, reverted).
 
+## esc220: the last unannotated starts; FeDrawListBar 0xF9850 (a select of two globals becomes cmov)
+
+Of the 17 game starts without a `// FUNCTION:` (build/unattempted.py, Ghidra's build/map/functions.csv minus the
+annotations), 15 are not functions (now in config/not_functions.txt): 12 aligned addresses inside a vetted
+function, each right after an instruction whose last byte is 0xCC (`mulss/subss/addss xmm1,xmm4`, `mov [ebp-0x34],r`,
+`mov cl,ah`) or mid-instruction (0x109D50 inside `imul ecx,ecx,0x1CC`), and 3 unaligned case labels after a `ret 0x10`
+inside an OnMessage switch, reached only from its jump table (0x6B9C9/0x6BA19 in 0x6B920's table at 0x6BBFC,
+0x6D41E in 0x6D360's at 0x6D488). Six of the containing functions already MATCH over the whole range
+(0x48430, 0x6D360, 0xBF5F0, 0xD44D0, 0x109D20, 0x1C0680), which is the proof. 0x11000 is the compiler-generated
+`` `vector constructor iterator' `` (no source); it must stay out of not_functions.txt because tools/finallink.py
+uses that list to drop starts. ctxpack's "EXTENT: ... lies inside" line flags all of these.
+
+The one real function, FeDrawListBar 0xF9850 (render_008.cpp, a CFeSpriteDef draw callback), went 370 -> 40:
+1. **A `?:` choosing between two globals becomes `cmov`.** `Set2DTexture((flags & 4) ? g_A : g_B)` built as
+   `mov esi,[A]; test ecx,ecx; cmove esi,[B]`; the game has `mov esi,[A]; jne; mov esi,[B]`. Calling
+   `Set2DTexture(g_A)` in one arm of an if/else and `Set2DTexture(g_B)` in the other gives the game's branch: the
+   two inlined bodies are merged after the select (69 -> 40). So VC 7.1 does emit `cmovcc` from C (a
+   pointer-valued select of two plain loads); esc18's "never emits cmov" holds for int min/max, and a `cmov` is
+   not on its own a hand-asm fingerprint.
+2. **The same inside a forceinline helper:** `const CVec2 &b = endCap ? endB : midB;` compiled to address
+   selection (`mov eax, offset`, then loads through EAX); the game repeats the loads of the globals in each arm.
+   An if/else around the stores (one per-column helper called in each arm) matches the shape (185 -> 108).
+3. Writing each x into its `pts[i].x` and reading the next from there (`pts[4].x = mid + pts[2].x`) beat
+   x1..x4 locals (108 -> 69). The rest is register choice in the x-column block (left XMM2 vs the game's XMM3).
+

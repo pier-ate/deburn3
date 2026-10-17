@@ -4820,7 +4820,7 @@ address,name,kind,convention,confidence,source,notes
 0x0009ADB0,PickRandomTrackInRegion,function,stdcall,medium,p348_fron,CgsID(int region) random open track of region U/E/A; callers 0x6D820 0x8CB9B 0x8D1FA 0x99981 0x9A61C
 0x000EAC60,C_vt_003AB520::FeListScroll,function,thiscall(esi),low,p348_fron,this=ESI cur on stack ret 4; called by Select
 0x000EC2E0,FeListUpdate,function,stdcall,low,p348_fron,(C_vt_003AB520 *w; int index) ret 8; called by Select
-0x000F9850,FeDrawListBar,function,cdecl,low,p348_fron,draw callback stored at sprite+0x3C by Select
+0x000F9850,FeDrawListBar,function,cdecl,medium,esc220,draw callback stored at sprite+0x3C by Select (0xEAA10) and 0xC5E55: list row bar as a 10-vertex strip (caps + stretched middle); src/frontend/render/render_008.cpp
 0x005719CC,g_fe_5719CC,data,float,low,p348_fron,read by 0xE7EA0 (0 in file)
 0x00571AD4,g_fe_571AD4,data,float,low,p348_fron,Select selected-bar right edge
 0x00571B44,g_fe_571B44,data,float,low,p348_fron,Select bar left
@@ -5818,3 +5818,18 @@ address,name,kind,convention,confidence,source,notes
 0x003879E4,g_k3879E4,data,float,high,esc203,"-3.0f .rdata const object read by 0x166C90"
 0x003A55F8,g_k3A55F8,data,float,high,esc203,"0.75f .rdata const object read by 0x1659A0/0x1662A0/0x1664E0/0x166DA0"
 0x0038994C,g_k38994C,data,float,high,esc203,"2.2369363f m/s to mph .rdata const object (unit factor table 0x38994C-0x38995C)"
+0x004645CC,g_feTabTexLarge,data,C2DTexture *,low,esc220,FeDrawListBar texture when ctx flags&4 (g_carSlots+0x5B4)
+0x004646C4,g_feTabTexSmall,data,C2DTexture *,low,esc220,FeDrawListBar texture otherwise (g_carSlots+0x6AC)
+0x004A35E0,g_feTabOrigin,data,CVec2,low,esc220,zero origin passed to Draw2DColouredVerts by FeDrawListBar
+0x004A35E8,g_feTabCapTL,data,CVec2,low,esc220,FeDrawListBar small left-cap uv top-left (0;0 .bss)
+0x00409308,g_feTabCapBR,data,CVec2,low,esc220,FeDrawListBar small left-cap uv bottom-right (0;1)
+0x00409310,g_feTabMidB,data,CVec2,low,esc220,FeDrawListBar small middle uv bottom (0;1)
+0x004A35F0,g_feTabMidT,data,CVec2,low,esc220,FeDrawListBar small middle uv top (.bss)
+0x00409318,g_feTabEndB,data,CVec2,low,esc220,FeDrawListBar small right-cap uv bottom (1;1)
+0x004A35F8,g_feTabEndT,data,CVec2,low,esc220,FeDrawListBar small right-cap uv top (.bss)
+0x00409328,g_feTabCapTLL,data,CVec2,low,esc220,FeDrawListBar large left-cap uv top-left (22/128;0)
+0x00409330,g_feTabCapBRL,data,CVec2,low,esc220,FeDrawListBar large left-cap uv bottom-right (0;1)
+0x00409338,g_feTabMidBL,data,CVec2,low,esc220,FeDrawListBar large middle uv bottom (0;1)
+0x004A3600,g_feTabMidTL,data,CVec2,low,esc220,FeDrawListBar large middle uv top (.bss)
+0x00409340,g_feTabEndBL,data,CVec2,low,esc220,FeDrawListBar large right-cap uv bottom (106/128;1)
+0x004A3608,g_feTabEndTL,data,CVec2,low,esc220,FeDrawListBar large right-cap uv top (.bss)
