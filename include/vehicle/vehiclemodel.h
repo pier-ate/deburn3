@@ -18,7 +18,7 @@ public:
     virtual void Slot4();
     virtual CVec4 Slot5();                      // 0x18CA70 (hidden result pointer on the stack, ret 4)
     virtual int  Slot6();                       // 0x18CAC0
-    virtual void Slot7();
+    virtual bool Slot7();                       // 0x18C6F0: claims a player or AI voice, returns its Init result (esc204: was void)
     virtual void Slot8(int a);
 
     // 0x18E670 (this=ESI, id on the stack, ret 8): remembers the car id and its category.

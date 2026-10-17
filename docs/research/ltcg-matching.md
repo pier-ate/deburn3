@@ -7187,3 +7187,46 @@ frame is `sub esp,8` with a dead byte store at [esp+7]); it made the callers ali
 and the dead store but rearranges the state-3 block (100). The game's 8-byte frame holds the spilled bool at +3
 and the float at +4; the dead store looks like it belongs to a value read on a path the compiler removed later.
 
+## esc204: fieldcheck.py's top findings checked (15 functions): one wrong literal, the rest addressing forms
+
+Report build/reports/esc204.txt (docs/research/batches/esc204.md). progress.py --force on the 10 rebuilt TUs, per
+function against the start snapshot: +3 MATCH, none lost: 0xFE520 ResetSlots (26), 0x18C3D0 C_vt_003B11C8::Slot7 (95),
+0xC4620 C_vt_003AB480::Init (24). 0x18C6F0 C_vt_003B11A0::Slot7 100 -> 8.
+
+**Hit rate.** Of the 15 functions' findings, one is a real semantic error in the source: the FLOAT row of 0x116A10
+(`0.416667f` = 0x3ED5556B, the game's 0x3B1E88 holds 5/12 = 0x3ED55555; fixed, score unchanged because the harness
+masks constants). The other 14 are addressing forms of the right fields (the same effective addresses on both
+sides). Three of those still were the lead that solved the function (FE520, C4620 from FIELD; 18C3D0 from IMM), so
+1/15 bugs, 4/15 useful. Two signature bugs turned up while reading the diffs, not from fieldcheck rows: SetHelp
+0xCA090 ends `mov al,1` (returns bool true like its sibling Func_CA200; declared void: merge item, 14 stand-ins) and
+C_vt_003B11A0::Slot7 0x18C6F0 returns its Init result (the hoisted `mov al,1` is the `return true` and the value of
+both flag stores; was declared void in include/vehicle/vehiclemodel.h, fixed).
+
+How to tell an anchor artefact from a wrong field without reading the source: add each side's displacement to its
+base register's value (lea/add before it). FE520 game `lea eax,[edi+0x30816]` + `[eax-0x16]` = ours `lea
+eax,[edi+0x30814]` + `[eax-0x14]` = edi+0x30800, and every row of the run has the same delta: a strength-reduced loop
+pointer anchored on another member. 53AA0/C9F50/CA090/1C17F0 are one `add eax,8`/`add eax,0x20` scheduled earlier
+(the inlined AddChild's block-relative stores); 4BFC0, 159D60, 15B100, 10EFB0, 100F00 a pointer local formed earlier
+or later (`lea edi,[ebx+0x6a0]`). A finding whose whole run shares one delta and which has a `lea`/`add` on that base
+is an anchor; a single row with a different field (esc198/esc200) is the bug case.
+
+Fixes for the anchor cases (the induction pointer sits on whichever address the IL forms first):
+1. **ResetSlots 0xFE520**: the four bytes at +0x14..+0x17 cleared through one byte pointer (`unsigned char *b =
+   &slot->m_14; b[0] = b[1] = b[2] = b[3] = 0` as four statements) moves the anchor to +0x16 as in the game: 26 ->
+   MATCH (array-loop form 22, store reorders 22, indexing 22). Probably an array in the original struct.
+2. **C_vt_003AB480::Init 0xC4620**: `CFeItem480 *it = &m_items[i]; it->sprite = 0; it->m_0C = 0; memset(&it->pair..);
+   it->m_10 = 0;` anchors on &pair (`lea eax,[ecx+0x10]; mov ebx,eax`) like the game: 24 -> 14; sprite before m_0C
+   (the game's store order) 12; the first two m_48 words cleared by CFePair480::Clear (the game stores them before
+   the pops, the other four after): MATCH. A per-store `m_items[i].` index anchored on item+0.
+3. **Slot7 0x18C3D0 (IMM `cmp edx,0x708` vs `cmp edx,5`)**: 0x708 = 5 * 0x168: the exit test is on the byte offset
+   of an *unsigned* index (`jb`); `int i` keeps `jl` on the pointer. With the claim inside the loop arm and `goto`
+   to the `m_voice = found` store (the game places the arm after the return and jumps back), and a `CVehicleAudioSet
+   *set = &g_vehicleAudioMgr.m_set` pointer (the found arm's `lea eax,[i*0x168+set]; [eax+0x615]=1; add eax,0x550`
+   CSE base), and `CgsID id = ...` before the Init call (the game loads both id words before the vtable): 95 ->
+   57 (int) -> 25 (unsigned) -> MATCH. 0x18C6F0 (two such loops) took the same form: 100 -> 58, plus its slot/id
+   locals 8 (only the Init argument registers are left).
+
+Not fixed (same addresses, the forms tried are in the annotations): 0xCD560/0xEEFD0 (the inlined FeFree: the game
+hoists layer*16 and keeps +4 in the in-loop `lea`; an open-coded Free through a CFeHeapLayer pointer gives the
+game's `mov edi,eax` but 13 still), 0x72600 (the SetupFull 0xC7F10 stand-in's ESI/EDI convention, known).
+

@@ -420,17 +420,20 @@ bool IsReliableMsgType(int type)
     return false;
 }
 
-// FUNCTION: 0x000fe520 (NONMATCHING instructions identical, loop pointer anchored at slot+0x16 in the game, slot+0x14 here; tried: pointer walk, m_slots[i]. indexing, store reorders, bool/int zeros; suspect: the strength-reduced base is the 2nd non-zero-offset store in IL order (probe: m_16 first -> +0x04, no m_04 -> +0x15, m_slots[i] form -> +0x04), so in the game only one of m_04/m_14/m_15 is a separate address before m_16, e.g. a sub-struct; best score 26)
+// FUNCTION: 0x000fe520
 void CNetSession::ResetSlots()
 {
     for (int i = 0; i < NET_MAX_PLAYERS; i++) {
         SNetSlot *slot = &m_slots[i];
         slot->id = -1;
         slot->m_04 = 0;
-        slot->m_14 = 0;
-        slot->m_15 = 0;
-        slot->m_16 = 0;
-        slot->m_17 = 0;
+        // esc204: the four bytes at +0x14 are cleared through one byte pointer (an array in the
+        // original, probably): that makes +0x16 the loop's anchor as in the game (member stores: 26).
+        unsigned char *b = &slot->m_14;
+        b[0] = 0;
+        b[1] = 0;
+        b[2] = 0;
+        b[3] = 0;
         slot->m_18 = 0;
         slot->m_1C = 0.0f;
         slot->m_20 = 0.0f;

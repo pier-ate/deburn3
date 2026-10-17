@@ -78,7 +78,7 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
 }
 
 
-// FUNCTION: 0x000cd560 (NONMATCHING only the hoisted block-list offset differs: game `mov edi,eax` + in-loop `lea edx,[edi+ecx+4]`, ours hoists layer*16+4; tried: short layer 27, pointer walk + down counter 14; suspect: the shape of the inlined FeFree stand-in in harness w3b_feheap.h, not this body; best score 13)
+// FUNCTION: 0x000cd560 (NONMATCHING only the hoisted block-list offset differs: game `mov edi,eax` + in-loop `lea edx,[edi+ecx+4]`, ours hoists layer*16+4; tried: short layer 27, pointer walk + down counter 14; esc204 (fieldcheck FIELD lead, same addresses: not a wrong field): open-coded Free through a CFeHeapLayer pointer gives the game's `mov edi,eax` but adds +4 to every list access (13), list pointer first 13, `(int *)&layer + 1` 13, m_layer read per call 35, pointer walk 14; suspect: the shape of the inlined FeFree stand-in in harness w3b_feheap.h, not this body; best score 13)
 // NONMATCHING: the game hoists only layer*16 out of the loop and adds the block-list offset in the loop (`lea edx,[edi+ecx+4]`); here LTCG hoists layer*16+4 (the same difference as 0xEEFD0). The rest matches.
 // Slot 1: free the six sprites (FeFree inlined).
 void C_vt_003AB580::Release()

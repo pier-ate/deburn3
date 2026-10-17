@@ -564,26 +564,33 @@ void CRacer::Retire(int reason)
 // 0x10A960 (this=EAX, the slot car; src/vehicle/C_vt_003B1108.cpp): re-seeds the car's force accumulators.
 extern void Func_10A960(CPlayerCar *car);
 
-// FUNCTION: 0x0018c3d0 (NONMATCHING voice-claim loop: original keeps three induction variables (index, flag pointer, 0x168 offset) and builds the voice pointer after the flag store as set+i*0x168+0x550 (flag at +0x615); ours builds it differently; tried: pointer walk, index+break, found after loop, unsigned byte-offset loop, CAIVoiceView[5] array, do/while)
+// FUNCTION: 0x0018c3d0
 bool C_vt_003B11C8::Slot7()
 {
     if (m_voice == 0) {
-        CVehicleAudioAI *found = 0;
+        // esc204: the claim is the loop's own arm (the game places it after the return and jumps back to the
+        // store); `unsigned i` gives the `cmp offset,0x708; jb` exit; the set pointer gives the found arm's
+        // set+i*0x168 base (flag +0x615, voice +0x550).
+        CVehicleAudioAI *found;
         if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_feLoader) {
-            int i;
-            for (i = 0; i < 5; i++) {
-                if (!((CAIVoiceView *)&g_vehicleAudioMgr.m_set.m_ai[i])->m_c5)
-                    break;
-            }
-            if (i < 5) {
-                ((CAIVoiceView *)&g_vehicleAudioMgr.m_set.m_ai[i])->m_c5 = true;
-                found = &g_vehicleAudioMgr.m_set.m_ai[i];
+            CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
+            for (unsigned i = 0; i < 5; i++) {
+                if (!((CAIVoiceView *)&set->m_ai[i])->m_c5) {
+                    ((CAIVoiceView *)&set->m_ai[i])->m_c5 = true;
+                    found = &set->m_ai[i];
+                    goto have;
+                }
             }
         }
+        found = 0;
+    have:
         m_voice = found;
     }
-    if (m_voice)
-        return m_voice->Init(*(CgsID *)&m_1970, m_slot);
+    CVehicleAudioAI *v = m_voice;
+    if (v) {
+        CgsID id = *(CgsID *)&m_1970;
+        return v->Init(id, m_slot);
+    }
     return true;
 }
 
@@ -898,36 +905,40 @@ struct CPlayerVoiceView
     char pad_c6[0x1A0 - 0xC6];
 };
 
-// FUNCTION: 0x0018c6f0 (NONMATCHING voice-claim loops: the game keeps this in EBX, al=1 hoisted for both flag stores, three induction variables per loop (index, byte offset, flag pointer) and builds the voice pointer from the index after the loop via shared tails; ours has two IVs and different tails; tried: break-in-loop, index-then-if, pointer walk with unsigned offset, do/while; same family as 0x18C3D0)
-void C_vt_003B11A0::Slot7()
+// FUNCTION: 0x0018c6f0 (NONMATCHING only the Init call's argument registers: game slot=EDI, id.hi=EDX, id.lo=EAX, vtable=ESI, ours EAX/ESI/EDX/EDI; esc204: it returns bool (the hoisted `mov al,1` is the `return true` and the flag stores' value: was declared void), 0x18C3D0's loop form, slot/id locals loaded before the call (plain call args 58); tried: a voice local, id before slot; best score 8)
+bool C_vt_003B11A0::Slot7()
 {
     CVoiceHolderView *self = (CVoiceHolderView *)this;
     if (self->m_voice == 0) {
-        CVehicleSound *found = 0;
+        // esc204: 0x18C3D0's form (claim in the loop arm, unsigned index, set pointer, goto to the store).
+        CVehicleSound *found;
         if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_feLoader) {
-            int i;
-            for (i = 0; i < 2; i++) {
-                if (!((CPlayerVoiceView *)&g_vehicleAudioMgr.m_set.m_player[i])->m_c5)
-                    break;
-            }
-            if (i < 2) {
-                ((CPlayerVoiceView *)&g_vehicleAudioMgr.m_set.m_player[i])->m_c5 = true;
-                found = &g_vehicleAudioMgr.m_set.m_player[i];
-            } else {
-                for (i = 0; i < 5; i++) {
-                    if (!((CAIVoiceView *)&g_vehicleAudioMgr.m_set.m_ai[i])->m_c5)
-                        break;
+            CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
+            for (unsigned i = 0; i < 2; i++) {
+                if (!((CPlayerVoiceView *)&set->m_player[i])->m_c5) {
+                    ((CPlayerVoiceView *)&set->m_player[i])->m_c5 = true;
+                    found = &set->m_player[i];
+                    goto have;
                 }
-                if (i < 5) {
-                    ((CAIVoiceView *)&g_vehicleAudioMgr.m_set.m_ai[i])->m_c5 = true;
-                    found = &g_vehicleAudioMgr.m_set.m_ai[i];
+            }
+            for (unsigned i = 0; i < 5; i++) {
+                if (!((CAIVoiceView *)&set->m_ai[i])->m_c5) {
+                    ((CAIVoiceView *)&set->m_ai[i])->m_c5 = true;
+                    found = &set->m_ai[i];
+                    goto have;
                 }
             }
         }
+        found = 0;
+    have:
         self->m_voice = found;
     }
-    if (self->m_voice)
-        self->m_voice->Init(self->m_id, self->m_slot);
+    if (self->m_voice) {
+        int slot = self->m_slot;
+        CgsID id = self->m_id;
+        return self->m_voice->Init(id, slot);
+    }
+    return true;
 }
 
 // ---- p90_veh ----

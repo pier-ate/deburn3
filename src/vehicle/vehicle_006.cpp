@@ -289,9 +289,10 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     CVec4 col;
     if (tri->m_68 != g_debugVertCountB) {
         g_debugVertCountB = tri->m_68;
-        g_debugColour[0] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416667f;
-        g_debugColour[1] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416667f;
-        g_debugColour[2] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416667f;
+        // 0.416666657 = 5/12 (0x3ED55555 at 0x3B1E88); 0.416667f rounds to 0x3ED5556B (esc204, fieldcheck FLOAT).
+        g_debugColour[0] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
+        g_debugColour[1] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
+        g_debugColour[2] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
     }
     CVec4 a, b, c;
     a.v = tri->v0.v;

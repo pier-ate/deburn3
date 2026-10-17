@@ -30,18 +30,21 @@
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000c4620 (NONMATCHING loop pointer based on item+0 not &pair with ebx=eax copy, store schedule of m_48 around the pops; tried: pair struct copy/Clear/__int64/ptr, memset of pair = the separate EDI zero, index vs pointer loop, store orders; suspect: pair cleared by an inline member doing memset on this, header Clear change untried; best score 24)
+// FUNCTION: 0x000c4620
 void C_vt_003AB480::Init()
 {
     Register(3);
     for (int i = 0; i < 3; i++) {
-        m_items[i].m_0C = 0;
-        m_items[i].sprite = 0;
-        memset(&m_items[i].pair, 0, sizeof(m_items[i].pair));
-        m_items[i].m_10 = 0;
+        // esc204: an item pointer (not m_items[i]. per store) anchors the loop pointer on &pair as the game does.
+        CFeItem480 *it = &m_items[i];
+        it->sprite = 0;
+        it->m_0C = 0;
+        memset(&it->pair, 0, sizeof(it->pair));
+        it->m_10 = 0;
     }
-    m_48[0] = 0;
-    m_48[1] = 0;
+    // esc204: the game stores m_48[0..1] before the pops and the rest after: a pair cleared by its own
+    // inline Clear (MERGE ITEM: m_48[0..1] is probably a CFePair480 member in the header).
+    ((CFePair480 *)m_48)->Clear();
     m_48[2] = 0;
     m_48[3] = 0;
     m_48[4] = 0;
