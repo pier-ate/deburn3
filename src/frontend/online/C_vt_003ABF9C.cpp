@@ -529,7 +529,7 @@ void COnlineScreen3ABF9C::Func_B08A0()
     view->pos = 0;
     view->count = 5;
     CFeListPos *list = (CFeListPos *)((char *)this + 0xEE0);
-    int total = *(volatile int *)((char *)this + 0xF00);
+    int total = *(MATCH_VOLATILE int *)((char *)this + 0xF00);   // MATCH_VOLATILE: only form found (plain loses 0xB08A0)
     list->count = total;
     list->pos = 0;
     g_widgetMgr.m_w6078.Init(&g_fe_405D48, list, &g_fe_405D40, height);

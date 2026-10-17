@@ -84,7 +84,7 @@ unsigned OnlineAveragePing();           // 0xA4800
 bool OnlineConfirmPressed();
 void OnlineCheckLobbyReady();           // 0xA19B0            // 0xA41B0
 bool OnPlayerListEvent(int id, char valid, COnlineScreen3ABF34 *screen);   // 0x9FA30 (callback, cdecl)
-bool OnPlayerName(const char *volatile tag, const char *name);                           // 0x9F790 (callback, cdecl)
+bool OnPlayerName(const char *tag, const char *name);                           // 0x9F790 (callback, cdecl)
 extern bool g_fe_5A3759;                // 0x005A3759
 // C_vt_003AB590's Release as the game inlines it: frees the widget's block on its layer.
 inline void FeReleaseBlockWidget(C_vt_003AB590 &w)

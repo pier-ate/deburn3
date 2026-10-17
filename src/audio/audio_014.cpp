@@ -1427,7 +1427,7 @@ void CVehicleSoundBank::Stop()
     CSoundParams params;
     params.m_priority = 4;
     params.m_looped = true;
-    volatile int dspCount = 0;
+    MATCH_VOLATILE int dspCount = 0;   // MATCH_VOLATILE: plain scores 161 -> 167 (see annotation for forms tried)
     for (unsigned i = 0; i < r->set->count; i++) {
         Entry *e = &r->set->entries[i];
         switch (e->type & 0xF) {

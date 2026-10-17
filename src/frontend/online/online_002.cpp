@@ -39,7 +39,7 @@ extern float g_feJoinUnused;                    // 0x0056E914
 // into the screen's text block, shows it in a text box with a panel, resets the net session and
 // asks the lobby to create the identified game described by `request` (an SLobbyCreateParams
 // whose flags and tour track/event are filled in here); the game name is copied into the screen.
-bool __stdcall OpenOnlineScreen98E80(void *screen, void *volatile request)
+bool __stdcall OpenOnlineScreen98E80(void *screen, void *MATCH_VOLATILE request)   // MATCH_VOLATILE: plain pointer scores 28 -> 36
 {
     CONV_STACK(screen);
     // The game reloads request from [ebp+0xC] at each use; a cached copy would live in EBX across the WStrFormat

@@ -35,7 +35,7 @@ float MeasureFontText(const wchar_t *text)
 
 // FUNCTION: 0x000f8590
 void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *pivot, float h,
-                               const wchar_t *volatile text, float maxWidth)
+                               const wchar_t *text, float maxWidth)
 {
     CVec4 white;
     white.x = 1.0f;

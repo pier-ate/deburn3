@@ -1169,7 +1169,7 @@ void CFeTallyObj::Rebuild(int parent, int inv)
 void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
 {
     if (invLeft) {
-        if (*(CFeSpriteDef * volatile *)&m_extra[0]) {
+        if (*(CFeSpriteDef * MATCH_VOLATILE *)&m_extra[0]) {   // MATCH_VOLATILE: the game reloads m_extra[0] for the Free call; only form found (plain loses 0xB8730)
             m_dict->Free(m_layerB, m_extra[0]);
             m_extra[0] = 0;
         }

@@ -696,7 +696,8 @@ void Present2D()
             D3D_DestroyResource(res);
     }
     *(D3DResource **)(dev + 0xF98) = NULL;
-    if (!(*(volatile unsigned char *)&g_d3dDirtyFlags & 0x10))
+    // MATCH_VOLATILE: plain read differs (0x1C6B30); only form found
+    if (!(*(MATCH_VOLATILE unsigned char *)&g_d3dDirtyFlags & 0x10))
         memcpy(g_d3dVSConstShadow, g_2dVSConst, sizeof(g_2dVSConst));
     D3D_SetVSConstNotInlineFast(0xBE, g_2dVSConst, 8);
     if (!g_blurSlotQueued[0xE * 4]) {

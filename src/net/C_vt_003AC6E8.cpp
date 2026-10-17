@@ -528,7 +528,7 @@ bool __stdcall AllPeersReady(CNetPlayer *p)
     CNetSession *session = *(CNetSession **)((char *)p + 0x0c);
     int localId = session->m_localPlayerId;
     int count = g_netSession.m_numPlayers;
-    volatile bool ok = true;
+    MATCH_VOLATILE bool ok = true;   // MATCH_VOLATILE: plain scores 76 -> 93
     int i;
     for (i = 0; i < NET_MAX_PLAYERS; i++) {
         if (p->m_blockA[i] == localId && p->m_blockB[i] == 3)
@@ -1434,8 +1434,8 @@ void Orthonormalise(CMatrix *m)
     CVec4 *r1 = &m->row[1];
     CVec4 *r2 = &m->row[2];
     CVec4 d;
-    volatile float l0 = r0->NormaliseLength();
-    volatile float l1 = r1->NormaliseLength();
+    MATCH_VOLATILE float l0 = r0->NormaliseLength();   // MATCH_VOLATILE: plain scores 87 -> 89
+    MATCH_VOLATILE float l1 = r1->NormaliseLength();
     float l2 = r2->NormaliseLength();
     if (l0 > 0.0f) {
         if (l1 > 0.0f) {

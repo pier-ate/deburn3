@@ -7,6 +7,7 @@
 #define CG1_FILEDEVICE_H
 
 #include "cg1/hddfile.h"
+#include "core/conv.h"                  // MATCH_VOLATILE
 
 class CDvdDevice;
 
@@ -55,7 +56,7 @@ public:
             DWORD   m_reqMethod;            // +0x40
         };
     };
-    volatile int    m_request;              // +0x140 EDvdRequest (shared with the I/O thread)
+    MATCH_VOLATILE int m_request; // (MATCH_VOLATILE: plain loses MATCH 0x1B3AF0, esc173)           // +0x140 EDvdRequest (shared with the I/O thread)
     bool            m_cancel;               // +0x144
     CDvdDevice     *m_device;               // +0x148
     DWORD           m_soundtrack;           // +0x14C

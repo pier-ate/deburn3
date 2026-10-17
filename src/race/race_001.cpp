@@ -1683,7 +1683,7 @@ void CFlowRecord::Func_164FB0(float dt)
 {
     if (!m_1049)
         return;
-    *(volatile bool *)((char *)this + 0x1048) = false;
+    *(bool *)((char *)this + 0x1048) = false;
     ApplyContacts();
     Func_1645A0();
     int i = 0;

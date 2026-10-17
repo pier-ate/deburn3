@@ -7,6 +7,7 @@
 #define TRAFFIC_CARVIEW_H
 
 #include "core/matrix.h"
+#include "core/conv.h"                  // MATCH_VOLATILE
 
 struct CCarMgr;
 struct CCarDef;
@@ -154,7 +155,7 @@ struct CGearbox
     float m_limit;                      // +0x28
     float m_down;                       // +0x2C down-shift rpm
     char  pad30[0x38 - 0x30];
-    volatile int m_38;                  // +0x38
+    int m_38;                 // +0x38
     float m_torque;                     // +0x3C
     int   m_40;                         // +0x40
     float m_knee1, m_knee2;             // +0x44 / +0x48 torque curve knees
@@ -197,7 +198,7 @@ struct CGearbox
     // 0x00121B50 (this=ECX, one stack argument, ret 4; XMM2 = a float).
     void Select(float a, float b, float x, float y);
     // Same function as Select (0x00121B50): it returns the gear index it stopped at (EAX). x = XMM2, y on the stack.
-    int SelectGear(float a, float b, float x, volatile float y);
+    int SelectGear(float a, float b, float x, MATCH_VOLATILE float y);
 };
 
 #endif

@@ -130,7 +130,8 @@ void C_vt_003ABE6C::Slot0()
     if (view->m_08 > 0.0f) {
         if (!(g_audioTime >= view->m_08))
             return;
-        CModeIface *volatile mode = *(CModeIface **)((char *)g_session + 0x1B8);
+        // MATCH_VOLATILE: only form found (plain loses MATCH 0x76270)
+        CModeIface *MATCH_VOLATILE mode = *(CModeIface **)((char *)g_session + 0x1B8);
         short place = (short)Func_2B4C0(g_73B8AC, g_netSession.m_localPlayerId) + 1;
         g_raceState.racerPool[0].progress.rank = place;
         *(short *)&g_block73B8A0 = place;

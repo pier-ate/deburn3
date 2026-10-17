@@ -22,6 +22,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "core/maths.h"
+#include "core/conv.h"                  // MATCH_VOLATILE
 #include "cg1/xinputpad.h"              // CXInputPad: the full view of CPadDevice
 
 enum
@@ -133,7 +134,7 @@ struct CMenuInput                       // 0x17C bytes, at CPad+8
 
 extern const int g_menuButtons[31];     // 0x00384168 pad input per menu repeat slot
 
-extern volatile float g_timeNow;                // 0x004AE200 (game clock; written by the timer)
+extern MATCH_VOLATILE float g_timeNow;  // (volatile: the harness timer-TU drivers define it volatile; tried plain: ODR clash)     // 0x004AE200 (game clock; written by the timer)
 
 struct CPad
 {

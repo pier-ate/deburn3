@@ -873,8 +873,8 @@ void Func_61A20(CLoadScreenBlock *block)
     block->m_20 = 14;
     block->m_14 = 0x9B0;
     // volatile: keeps the original's 16-bit loads (plain reads widen to dword loads)
-    volatile short *pa = (volatile short *)((char *)&g_raceState.racerPool[0] + 0x16D0);
-    volatile short *pb = (volatile short *)((char *)&g_raceState.racerPool[1] + 0x16D0);
+    MATCH_VOLATILE short *pa = (MATCH_VOLATILE short *)((char *)&g_raceState.racerPool[0] + 0x16D0);
+    MATCH_VOLATILE short *pb = (MATCH_VOLATILE short *)((char *)&g_raceState.racerPool[1] + 0x16D0);
     short a = *pa, b = *pb;
     if (a < b) {
         block->m_E1 = 1;

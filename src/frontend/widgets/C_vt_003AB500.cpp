@@ -1502,7 +1502,7 @@ void C_vt_003AB500::Func_E84E0(float dt)
         if (m_1c8[0x32] < 0)
             return;
         dt = *clock + dt;
-        *(volatile float *)clock = dt;
+        *(MATCH_VOLATILE float *)clock = dt;   // MATCH_VOLATILE: plain store scores 209 -> 227
         *clock = dt - (float)(int)dt;
         dt = *clock * g_fe_571990;
         dt = dt * 360.0f;

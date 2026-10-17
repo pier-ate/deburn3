@@ -1907,7 +1907,7 @@ CSpawnEntry *PickSpawnEntry(int kind)
     CSpawnEntry *list;
     int count;
     int modulus;
-    volatile int unset;                            // read uninitialised by the default case, as in the game
+    MATCH_VOLATILE int unset;                 // read uninitialised by the default case, as in the game
     switch (kind) {
     case 1:
         list = d->tables[0].entries; count = d->tables[0].count; modulus = d->tables[0].modulus;

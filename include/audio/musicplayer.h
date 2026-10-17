@@ -4,6 +4,7 @@
 // Was include/frontend/musicplayer.h.
 #ifndef AUDIO_MUSICPLAYER_H
 #define AUDIO_MUSICPLAYER_H
+#include "core/conv.h"                  // MATCH_VOLATILE
 
 extern bool g_musicFlag_40FBAE;         // 0x0040FBAE
 extern float g_sfxScaleC;               // 0x003EC930 (0.455, .data: the normal music fade)
@@ -135,7 +136,7 @@ public:
     bool           m_566;               // +0x566
     char           m_567[0x5f4 - 0x567];
     int            m_state;             // +0x5F4
-    volatile int   m_mode;              // +0x5F8 (re-read after every store in the original)
+    MATCH_VOLATILE int m_mode;          // +0x5F8 (re-read after every store in the original; plain int loses MATCH 0x154110 / 0x153F80, esc173)
 };
 
 extern CMusicPlayer g_musicPlayer;      // 0x004115E8

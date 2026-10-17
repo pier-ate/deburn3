@@ -6002,3 +6002,69 @@ Results: Func_C0960 0xC0960 (carstats, showroom intro camera) 58 -> 0 MATCH; C_v
   CSE'd (`lea edi,&text[i]`, then `cmp word [eax],0` on the loaded value), while the game reloads `text[i]` even
   between `test` and `cmp` with nothing in between. So the escape idea of esc161 is ruled out; the two loads are
   separate expressions to the compiler (a source shape not yet found).
+
+## esc174: audit of stand-ins for out-of-line header-inline copies
+
+Report build/reports/esc174.txt. Follow-up of esc172's COMDAT finding (R8, ltcg-conventions "COMDAT callees hide
+their clobbers"): the game's callers of an out-of-line header-inline copy (a COMDAT) assume the full standard
+clobber set, EAX/ECX/EDX and every XMM register. A stand-in that LTCG can see through gives the caller a narrower
+set, and the caller then keeps values in those registers across the call.
+
+**Where the plain stand-ins were.** Most out-of-line copies are reached through the real header inline, which is
+a COMDAT already: `#pragma inline_depth(0)` around the call, or a harness side file that includes
+src/core/vec4.cpp or src/app/app_001.cpp under inline_depth(0) (harness/*.vec4.cpp, *.max.cpp). The audit found
+the plain ones only where src calls the copy under **another name**:
+- `Min_114E0` (extern "C", aliased to `?Min@@YAHHH@Z` with /alternatename; screens_030 BoardApply 0x8BFF0 and
+  C_vt_003AB4D0 Func_DC3E0 0xDC3E0). Its driver bodies were `{ sink = a; return b; }`. The fix is the driver's
+  opaque clobber call added to the body: 756 -> 741 and 1458 -> 1393. So the full-clobber rule matters for
+  integer registers too, not only XMM.
+- `Vec4LengthPlain` / `Vec4NegPlain` / `Vec4LerpPlain` (camera/C_vt_003AA0C4, CFlowTimer::Update 0x15D340).
+  These stand-ins already ended in `g_fp()`, which gives the full clobbers, but they were plain functions, so LTCG
+  gave them register conventions. As COMDATs with the originals' bodies (Length from the header, the
+  operator- asm, the carstats Lerp asm; `inline __declspec(noinline)` plus an EmitPlain driver function that
+  calls all three, reached through a volatile function pointer so the COMDATs are emitted) they gave
+  195 -> 171. The original's call order in the
+  acc update then gave 171 -> 160 -> 125 (`pull = d * gain; len = Length(d);
+  acc = Vec4Add(Vec4Add(acc, pull * len), Neg(vel) * damp)`). What is left: LTCG schedules the side-effect-free
+  Length COMDAT call after the Neg call, while the game calls Length first.
+- src-side wrappers `static __declspec(noinline) float LengthOf(const CVec4 &v) { return v.Length(); }`
+  (vehicle_012 0x18EA50, audio_015 0x150D40) stand for the out-of-line Length 0x13C10. `static` makes them
+  local functions that LTCG can see into. Making them `inline __declspec(noinline)` gives 0x18EA50 323 -> 284.
+  For 0x150D40 the harness reports "symbol not found", so its score can't be read; nothing else in audio_015
+  moved.
+
+Classified as already clobbering (no change): carstats Vec4LerpPlain (esc172), race_001/traffic_003
+NormaliseLength (`g_fp` calls), and every real-body include. C_vt_003AAE48 ClampTop calls MinF under
+inline_depth(0), so it is a real COMDAT. render_022's LengthV is called only by the driver and doesn't matter.
+
+**Not resolved: is NormaliseLength (0x2C0D0) a COMDAT?** Our src defines it as a plain member
+(gamemodes_016, intrinsics with no asm), and 11 harness side files include that real body. world_009.vec.cpp,
+however, adds `xorps xmm4-7` to its copy because 0x19DF4A's caller spills its XMM values across the call.
+The original's body writes ECX, EDX and XMM0-3. If the game's copy is a header inline (symbols.csv calls it "CVec4
+header inline; out-of-line copy"), then all 54 callers assume full clobbers, and the 11 real-body includes give
+them a narrower set. Test: make the copy `inline` in one TU's side file (e.g. a local
+`inline __declspec(noinline)` definition in place of the include) and score that TU.
+
+**Detection (scriptable).** For every harness function definition, or src declaration plus harness
+definition, whose VA (from a comment on its line or the line above, a src
+`/alternatename`, or a symbols.csv name match) is a header-inline out-of-line copy, flag it if its body is
+none of the following: (a) `inline` together with `__declspec(noinline)`; (b) a call to a real header inline
+under `#pragma inline_depth(0)`; (c) an indirect call through a volatile function pointer (`g_fp()`). The VA
+counts as a header-inline copy when it has a `HEADER_INLINE(...)` marker under a `// FUNCTION:` line in src, or
+its symbols.csv note says "header inline ... copy" or "out-of-line copy" (but not "plain copy"/"plain twin": the
+R6e plain copies are real non-COMDAT functions with exact clobbers). Also flag src `static __declspec(noinline)`
+wrappers whose whole body is one call to a header inline (`return v.Length();`). Form (c) is enough for
+clobbers, but (a) also gives the original's convention.
+
+## esc173: volatile policy
+
+User policy (2026-10-17, docs/RULES.md): `volatile` in game code is a documented exception like hand asm. It is spelled
+`MATCH_VOLATILE` (include/core/conv.h, `#define MATCH_VOLATILE volatile`; a PC build may define it empty) and only where
+it is the only form found that matches, with a comment. Sweep of src/ + include/ (list: docs/research/batches/esc173.md):
+all 58 code uses were rebuilt without it; 11 stayed plain (MATCH or the score equal/better: e.g. audioengine.cpp spill
+0x1CCED0 100 -> 76, SyncSnapshotToSession `changed` 0x2AF10 126 -> 116, race_001.cpp 0x164FB0 95 = 95), the rest went
+back as MATCH_VOLATILE after the plain form lost a MATCH or raised the score (e.g. 0x2A180 286 -> 720 plain, 0x13DE10
+848 -> 901). A header use needs `#include "core/conv.h"` in that header (random.h, input.h, filedevice.h, carview.h,
+musicplayer*.h got it). `g_timeNow` stays MATCH_VOLATILE because ~10 harness drivers define it `volatile float` (C2373).
+Tooling uses (g_linkEscape*, harness_escape, g_fp) stay plain `volatile`. Method that worked: strip every use, one
+forced full progress.py run (~20 min, background), compare per function with a pre-run snapshot, restore only the losers.

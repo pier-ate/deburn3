@@ -523,7 +523,7 @@ bool OnPlayerListEvent(int id, char valid, COnlineScreen3ABF34 *screen)
 
 // FUNCTION: 0x0009f790 ?OnPlayerName@@
 // Lobby callback: shows a player's name in the detail box.
-bool OnPlayerName(const char *volatile tag, const char *name)
+bool OnPlayerName(const char *tag, const char *name)
 {
     UTF16 text[0x80];
     Utf8ToUnicode(name, text, 0x80);
@@ -1895,7 +1895,7 @@ void COnlineScreen3ABF34::UpdateNATData()
 void COnlineScreen3ABF34::Func_9FA60()
 {
     COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
-    volatile bool posted = false;       // volatile: the game keeps it in memory (a stack byte)
+    bool posted = false;                // the game keeps it in memory (a stack byte)
     if (!g_netComms.HasHeadset()) {
         if (g_netComms.m_voiceMode == 0 && g_netComms.m_voip != 0) {
             VoipControl(g_netComms.m_voip, VOIP_CTRL_SPKR, 1);

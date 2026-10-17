@@ -756,7 +756,7 @@ void __stdcall Func_18C940(C_vt_003B11A0 *self, bool pointToPoint)
     CRoadNode *nodes = seg->m_track->m_nodes;
     unsigned char next = nodes[node].m_seg[dir];
     unsigned short nextNode = nodes[node].m_next[dir];
-    volatile bool found = false;
+    bool found = false;
     while (next != 0xFF) {
         seg = &g_roadSegs[next];
         node = nextNode;
@@ -800,7 +800,7 @@ struct CSlot4View
 // FUNCTION: 0x0018c820
 void C_vt_003B11A0::Slot4()
 {
-    CLocalSlotView *volatile slot;
+    CLocalSlotView *MATCH_VOLATILE slot;   // MATCH_VOLATILE: only form found (plain loses MATCH 0x18C820)
     if (m_27d0 < g_localCountA)
         slot = (CLocalSlotView *)&g_localSlotA + m_27d0;
     else
@@ -1448,7 +1448,7 @@ bool __fastcall FindFreeRoadNode(unsigned short node, CRoadSeg *seg, CRacer *sel
     CRoadNode *nodes = seg->m_track->m_nodes;
     unsigned char next = nodes[node].m_seg[dir];
     unsigned short nextNode = nodes[node].m_next[dir];
-    volatile bool found = false;
+    bool found = false;
     while (next != 0xFF) {
         CRoadSeg *s = &g_roadSegs[next];
         unsigned short n = nextNode;

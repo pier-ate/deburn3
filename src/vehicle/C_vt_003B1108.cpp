@@ -77,7 +77,7 @@ void CVtCar::ResetTarget()
 bool CollectSurfaceCallback(CMeshItem *item, CVtCar *car)
 {
     // The game's `movzx eax,[..+4]; and eax,0xff; cmp eax,K` (M38): a volatile byte read masked as an int.
-    unsigned int t = *(volatile unsigned char *)&item->surface->type;
+    unsigned int t = *(MATCH_VOLATILE unsigned char *)&item->surface->type;
     t &= 0xFF;
     if (t == 0x22 || t == 0x23 || t == 0x24 || t == 0x20)
         return true;

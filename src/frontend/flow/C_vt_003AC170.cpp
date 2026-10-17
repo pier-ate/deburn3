@@ -206,7 +206,7 @@ void FlowState170_Mode3(int result, C_vt_003AC170 *state)
 
 static inline bool FlowState170_LinkDown()
 {
-    volatile int &state = g_xnetLink.m_18;
+    int &state = g_xnetLink.m_18;
     if (state == 4) return true;
     if (state == 6) return true;
     if (state == 3) return true;
@@ -215,7 +215,7 @@ static inline bool FlowState170_LinkDown()
 }
 
 // FUNCTION: 0x0006e370 (NONMATCHING default `jne` lands on the case-3 ret copy, game's on the final ret; tried: inline bool helper with returns + switch fallthrough (63 -> 1), return/break per arm, default: break, if/else in case 1 (7), if/else-if form (79); suspect: which identical ret copy the default edge picks; best score 1)
-// The m_18 chain is an inlined bool helper with per-test returns (esc23) reading the field as volatile (the game reloads it per compare).
+// The m_18 chain is an inlined bool helper with per-test returns (esc23) (esc173: reading the field plainly also matches; the game reloads it per compare).
 // Sub-state 4.
 void FlowState170_Mode4(int result)
 {
@@ -316,7 +316,7 @@ void C_vt_003AC170::OnMessage(int msg, int context, int a, int b)
             g_menuFlow.SetState(kState_5B0, 0);
             return;
         } else {
-            char srv = reinterpret_cast<volatile char *>(&g_netSession)[0x92E8];
+            char srv = reinterpret_cast<MATCH_VOLATILE char *>(&g_netSession)[0x92E8];   // MATCH_VOLATILE: only form found (plain loses 0x6E4C0)
             if (g_netSession.m_state0 == 0x17 && srv) {
                 s->m_88 = 0;
                 ServerScreen()->Activate2();

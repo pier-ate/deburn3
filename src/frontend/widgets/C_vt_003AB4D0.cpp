@@ -1103,7 +1103,7 @@ struct SPickImage
     PFN_FeSpriteFn draw;                // +0x3C
 };
 
-// FUNCTION: 0x000dc3e0 ?Func_DC3E0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING)
+// FUNCTION: 0x000dc3e0 ?Func_DC3E0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING; esc174: Min_114E0 stand-in clobbers like the COMDAT original, 1458 -> 1393)
 // NONMATCHING: the control flow, both Min calls, the null-block free-list pops, the entry/arrow/free loops and the
 // seven sprite set-ups follow the disassembly, and the convention (this=EDI, and esp,-16) agrees. Differs: frame
 // 0x78 vs the game's 0x48 (ours keeps separate slots for the SetText pivot/pos and the Place temporaries, the game
@@ -1768,7 +1768,7 @@ void C_vt_003AB4D0::PlaceBar(float t)
         x = 640.0f;
     } else {
         // the game reads two words of the object at 0x567174 here and drops them
-        volatile int *v = (volatile int *)g_menuFlow.m_current;
+        MATCH_VOLATILE int *v = (MATCH_VOLATILE int *)g_menuFlow.m_current;   // MATCH_VOLATILE: only form found (plain loses 0xDD630)
         if (v) {
             int a = v[2];
             int b = v[3];

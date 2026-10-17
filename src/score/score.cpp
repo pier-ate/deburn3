@@ -1482,7 +1482,7 @@ void Func_197260(CRaceProgress *p)
         float t = g_frameTime + RawAt<float>(p, 0x5C4);
         CThresholdTracker *streak = (CThresholdTracker *)((char *)p + 0x5C4);
         ThresholdUpdate(streak, t);
-        p->boostBar.Add(*(volatile float *)&g_frameTime * g_comboBoostRate);
+        p->boostBar.Add(*(MATCH_VOLATILE float *)&g_frameTime * g_comboBoostRate);
         RawAt<bool>(p, 0x5E4) = false;
         RawAt<bool>(p, 0x5D4) = true;
         CRacer *v = RawAt<CRacer *>(p, 0x5E0);
@@ -1603,7 +1603,8 @@ int Func_197F90(CCarEntity *b, CCarEntity *a, int arg)
         float d2 = diff.Dot(ma[0]);
         float deg = (PI / 2 - ATan2(d1, Sqrt(1.0f - d1 * d1))) * RAD_TO_DEG;
         if (g_parallelAngle > deg || deg > 180.0f - g_parallelAngle) {
-            volatile union { float f; unsigned int u; } s;
+            MATCH_VOLATILE union { float f;   // MATCH_VOLATILE: the sign-bit round trip through memory; plain loses MATCH 0x197F90
+ unsigned int u; } s;
             s.f = d2;
             s.u = (s.u & 0xbf800000) | 0x3f800000;
             float sign2 = s.f;

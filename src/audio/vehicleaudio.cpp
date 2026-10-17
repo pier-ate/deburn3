@@ -216,7 +216,7 @@ static __forceinline float CurveAt(const float *p, float level)
 // into volume and pitch curves and start, retune or stop their voice (wheels=EAX, grounded=ECX).
 void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngineLayers *layers, float speed,
                                 CSfxVoice **voices, const CVec4 *pos, unsigned char side, float *state, bool human,
-                                volatile bool noKind)
+                                MATCH_VOLATILE bool noKind)   // MATCH_VOLATILE: plain scores 848 -> 901
 {
     float sign = grounded ? 0.0f - speed : speed;
     float level = 0.0f;

@@ -79,7 +79,7 @@ struct CRigOwner { char pad00[0x40]; CShotSubject *m_40; };
 struct CRigStartView                    // the fields Start writes that CCamRig does not name
 {
     char        pad00[0x84];
-    CRigOwner *volatile m_owner;        // +0x84 (reloaded after the stores)
+    CRigOwner *MATCH_VOLATILE m_owner;  // +0x84 (reloaded after the stores; MATCH_VOLATILE: plain scores 22 -> 35)
     char        pad88[0xC4 - 0x88];
     int         m_c4;                   // +0xC4 flow record / stream index
     int         m_c8;                   // +0xC8

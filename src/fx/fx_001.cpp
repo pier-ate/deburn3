@@ -621,7 +621,7 @@ void FxTrackAir(char *fx)
         // The game loads the frame time first here (movss dt; addss [+0x1C8]) and the field first on
         // the next line; only a volatile read of g_frameTime reproduces that (M5: `+=`, `dt + x`, copy
         // locals, pointer/array forms all load the field first).
-        FxRawAt<float>(fx, 0x1C8) = *(volatile float *)&g_frameTime + FxRawAt<float>(fx, 0x1C8);
+        FxRawAt<float>(fx, 0x1C8) = *(MATCH_VOLATILE float *)&g_frameTime +FxRawAt<float>(fx, 0x1C8);
         o->m_1c0 += g_frameTime;
         FxRawAt<float>(fx, 0x1C4) = 0.0f;
     } else {

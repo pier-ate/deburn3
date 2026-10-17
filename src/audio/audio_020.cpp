@@ -54,7 +54,7 @@ void CMusicPlayerImpl::Func_152F30()
     switch (m_streamState) {
     case 0:
     case 5:
-        (void)((g_raceState.f0c | g_raceState.f10) ? *(volatile int *)&g_numLocalRacers : 0);
+        (void)((g_raceState.f0c | g_raceState.f10) ? *(MATCH_VOLATILE int *)&g_numLocalRacers : 0);   // MATCH_VOLATILE: dead load kept (plain 29 -> 43)
         m_streamObj = g_audioStreamPool.Allocate();
         if (m_streamObj == 0)
             return;
@@ -400,7 +400,7 @@ void __stdcall Func_1551E0(char *path)
 }
 
 // FUNCTION: 0x00155590
-void CMusicPlayerImpl::Func_155590(int *b, int *a, char *volatile path)
+void CMusicPlayerImpl::Func_155590(int *b, int *a, char *MATCH_VOLATILE path)  // MATCH_VOLATILE: path reloaded from its slot at every use; plain pointer differs
 {
     CONV_STACK_THIS();
     CgsID track = *(CgsID *)&g_raceState.f0c;
@@ -1122,7 +1122,7 @@ bool CMusicPlayer::Func_153F80()
     m_fade = g_sfxScaleC;
     // a volatile access keeps the m_mode re-read below after this store, as in the game (cause open:
     // escaping the flag's address in the harness did not do it)
-    *(volatile bool *)&g_musicFlag_40FBAE = false;
+    *(MATCH_VOLATILE bool *)&g_musicFlag_40FBAE = false;   // MATCH_VOLATILE: only form found (plain store loses MATCH 0x153F80)
     if (mode == m_mode)
         return true;
     m_mode = mode;

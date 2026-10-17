@@ -1,11 +1,12 @@
 // Lobby client: player feedback, web text download and game locking, config/tu_split.csv tu 538.
 #include <string.h>
 #include "cg1/lobbyclient.h"
+#include "core/conv.h"
 
 // FUNCTION: 0x001bd630
 // persona is reloaded from its stack slot at every use in the game, as if its address escaped
-// (debug code, presumably); a volatile parameter reproduces that.
-void CLobbyClient::ReportPlayer(int feedback, const char *volatile persona)
+// (debug code, presumably); a volatile parameter reproduces that (MATCH_VOLATILE: plain pointer differs).
+void CLobbyClient::ReportPlayer(int feedback, const char *MATCH_VOLATILE persona)
 {
     const char *type;
     switch (feedback) {

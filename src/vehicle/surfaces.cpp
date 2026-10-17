@@ -2472,7 +2472,7 @@ static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float ra
 
 // FUNCTION: 0x00115130 CarMgrCall (NONMATCHING frame 0x144 vs the game's 0x114 (about three extra CVec4 slots from the BlastObject helper's pos/at/rv copies), so every [esp+N] differs; the prologue, id scan, range/force selection, SSE maths and the call set-ups follow the game; the driver loop is a pointer walk with a down-counter in ours (the game compares edi to the array end); tried: CONV_STACK on both flags (needed, else wide arrives in AL), volatile flags (game rereads them), BlastObject as a forceinline helper shared by both pools)
 // The shock wave of a crash: pushes nearby traffic, racers' cars, manager objects and crash-pool objects.
-void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, volatile bool wide, volatile bool narrow)
+void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool wide, MATCH_VOLATILE bool narrow)   // MATCH_VOLATILE: plain scores 917 -> 949
 {
     CONV_STACK(wide);
     CONV_STACK(narrow);

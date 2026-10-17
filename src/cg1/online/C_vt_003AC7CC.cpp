@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "cg1/xnetlink.h"
+#include "core/conv.h"
 
 // The library's default user-list configuration (EA online library data, 0x36EEE8).
 extern "C" const char XlUserDefaultConfig[];
@@ -23,7 +24,7 @@ struct SPacketHeader
 // are flags. Recomputes it in place and restores the byte when it doesn't match.
 bool CheckPacketParity(unsigned char *pkt, int len)
 {
-    volatile unsigned char *p = pkt;
+    MATCH_VOLATILE unsigned char *p = pkt;   // MATCH_VOLATILE: plain view scores 13 -> 37 (forms tried: see annotation)
     unsigned char saved = p[0];
     unsigned char sum = 0;
     unsigned char flag1 = p[0] & 1;

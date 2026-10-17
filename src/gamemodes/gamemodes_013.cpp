@@ -1643,7 +1643,7 @@ void SyncSnapshotToSession()
     CSessionSnapView *s = (CSessionSnapView *)g_session;
     int numLocal = g_snapshot.hdr.numLocal;
     int numRemote = g_snapshot.hdr.numRemote;
-    volatile bool changed = false;
+    bool changed = false;
     if (s->numLocal != numLocal || s->numRemote != numRemote || s->fB0 != 0) {
         changed = true;
         s->numLocal = numLocal;
@@ -2003,7 +2003,7 @@ void C_vt_003AA240::V02()
 // Per-frame lobby step of an online group C mode: the host answers the clients' clock requests and a
 // client syncs to the host, the player list is checked, and once everyone said hello (or the wait
 // timed out) every player gets a start message with the common timeout. Returns whether to go on.
-bool __stdcall Func_2A180(CModeCOnline *volatile mode)
+bool __stdcall Func_2A180(CModeCOnline *MATCH_VOLATILE mode)   // MATCH_VOLATILE: plain loses inlining (esc104; 286 -> 720)
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
         if (g_fe_5A375A) {

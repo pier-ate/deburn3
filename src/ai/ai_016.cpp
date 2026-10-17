@@ -736,7 +736,7 @@ void CAIPlanner::PointAlong(unsigned short node, float dist, CVec4 *out)
     CVec4 d;
     d.v = _mm_sub_ps(pts[l->m_b].v, a.v);
     d.Normalise();
-    float s = (*(CAILaneView *volatile *)((char *)this + 0x1D4))->SegLength(node) * dist;
+    float s = (*(CAILaneView *MATCH_VOLATILE *)((char *)this + 0x1D4))->SegLength(node) * dist;   // MATCH_VOLATILE: only form found (plain loses 0x1781C0)
     CVec4 t;
     t.v = _mm_mul_ps(d.v, _mm_load1_ps(&s));
     out->v = _mm_add_ps(t.v, a.v);
@@ -2243,7 +2243,8 @@ static __forceinline float RoadDistanceAt(CRoadTrack *tr, float t)
 float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
 {
     CONV_STACK(seg);
-    CRoadTrack *t1 = *(CRoadTrack *volatile *)&seg->m_track;
+    // MATCH_VOLATILE (3 reads of seg->m_track below): the game reloads it each time; plain loses MATCH 0x174BE0
+    CRoadTrack *t1 = *(CRoadTrack *MATCH_VOLATILE *)&seg->m_track;
     float count = (float)t1->m_count;
     float da;
     {
@@ -2264,7 +2265,7 @@ float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
     }
     float db;
     {
-        CRoadTrack *t2 = *(CRoadTrack *volatile *)&seg->m_track;
+        CRoadTrack *t2 = *(CRoadTrack *MATCH_VOLATILE *)&seg->m_track;
         int n = t2->m_count;
         const CRoadDist *d = (const CRoadDist *)t2->m_04;
         unsigned short k = (unsigned short)(unsigned)b;
@@ -2277,7 +2278,7 @@ float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
             db = db + (d[i].m_d - db) * (b - (float)i);
     }
     float r = da - db;
-    if ((*(CRoadTrack *volatile *)&seg->m_track)->m_loops && b > a)
+    if ((*(CRoadTrack *MATCH_VOLATILE *)&seg->m_track)->m_loops && b > a)
         r += seg->DistanceAtNode(count);
     return r;
 }

@@ -39,6 +39,12 @@
 #define CONV_STACK_THIS()                   // dead asm only shapes the x86 LTCG convention
 #define CONV_STACK_ASM(x)
 #endif
+// MATCH_VOLATILE: `volatile` used only where it is the only form found that reproduces the game's code
+// (docs/RULES.md POLICY 2026-10-17: a documented exception like hand asm; each use carries a comment saying
+// why / which forms were tried). A PC build may define it empty.
+#ifndef MATCH_VOLATILE
+#define MATCH_VOLATILE volatile
+#endif
 #define CONV_ALIGN_NEED()  { double conv_align_need_ = 0.0; (void)conv_align_need_; }
 #define CONV_ALIGN_OBJ()   { CVec2 conv_align_obj_(0.0f, 0.0f); (void)conv_align_obj_; }
 #define CONV_ALIGN16_OBJ() { CVec4 conv_align16_obj_; (void)conv_align16_obj_; }

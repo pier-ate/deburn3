@@ -1287,7 +1287,7 @@ struct SPoolVoiceRaw
 void PoolVoiceUpdate(CPoolVoice *voice)
 {
     SPoolVoiceRaw *v = (SPoolVoiceRaw *)voice;
-    volatile bool spill;
+    bool spill;
     float f;
     void *h;
     switch (v->state) {

@@ -300,7 +300,7 @@ bool CFeLoader::StreamReady()
         return true;
     }
     int idx = d->m_240;
-    volatile int h;
+    MATCH_VOLATILE int h;   // MATCH_VOLATILE: only form found (plain loses MATCH 0x151D0 and two callers' MATCHes in this TU)
     if (idx < 0x52) {
         h = 0x280;
         if (g_pal50Hz)

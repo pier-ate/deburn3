@@ -1216,7 +1216,7 @@ void CCoronaFx::EndUpdate()
 // FUNCTION: 0x0017e600
 // A random point in a box: three generator steps (z first) scaled to [0,1), then range->base +
 // range->scale * v.
-CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *volatile range)
+CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range)  // MATCH_VOLATILE: see core/random.h
 {
     CVec4 v;
     unsigned r1 = rng->Int();
@@ -1266,7 +1266,7 @@ void __fastcall FxGlowStreaks(int, int index, SFxGlowOwner *owner, SFxMatCar *ca
 // FUNCTION: 0x0017e6e0
 // A random 4-vector in a box: four generator steps (w first) scaled to [0,1), then range->base +
 // range->scale * v.
-CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *volatile range)
+CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range)  // MATCH_VOLATILE: see core/random.h
 {
     CVec4 v;
     unsigned r1 = rng->Int();

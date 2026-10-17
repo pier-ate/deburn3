@@ -2860,10 +2860,11 @@ void CPlayerCar::Func_11ECF0()
     float a = FAT(float, c, 0x13E0);
     float b = FAT(float, c, 0x13E8);
     float cc = FAT(float, c, 0x13E4);
-    volatile int slide = 0;
-    volatile bool nearB = false;
-    volatile bool nearA = false;
-    volatile bool useAlt = false;
+    // MATCH_VOLATILE: the game keeps these in stack slots; plain scores 939 -> 944
+    MATCH_VOLATILE int slide = 0;
+    MATCH_VOLATILE bool nearB = false;
+    MATCH_VOLATILE bool nearA = false;
+    MATCH_VOLATILE bool useAlt = false;
     float lockMax;
     if (c[0x215] != 3) {
         char *racer = FAT(char *, c, 0x13F4);

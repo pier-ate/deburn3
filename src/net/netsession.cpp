@@ -787,7 +787,7 @@ struct SNetMsgEntry
     char b[0xC0];
     SNetMsgEntry();
 };
-__declspec(noinline) SNetMsgEntry::SNetMsgEntry() { *(volatile char *)b = *(volatile char *)b; }
+__declspec(noinline) SNetMsgEntry::SNetMsgEntry() { }
 
 // FUNCTION: 0x000fc3d0 (NONMATCHING this arrives on the stack (ret 4) not in EBX, and LTCG expands the vector-constructor loop into a call of the element ctor per entry where the game keeps one `call 0x11000` (??_H) per record; the 8-record loop is also rotated; tried: placement new[] of a plain ctor class, noinline ctor with a volatile self-copy, driver helper call)
 // The session constructor body, from the static initialiser 0x2B7CD0 (this=EBX): the vtables of the Xbox

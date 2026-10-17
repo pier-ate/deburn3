@@ -123,7 +123,7 @@ void CCarView::ReleaseTowed()
 // Convention here: this=ECX, x=XMM2, y on stack, ret 4. Ours: this=EDX (loop pointer takes ECX), y loaded to a register before the divss instead of used as a memory operand.
 // Game body: count read first (cmp edx,eax before push esi), count RELOADED in each loop iteration (esi), pointer walks in EDX, loop entered by jmp.
 // tried: stack y via CONV_STACK/volatile, a,b dummy float params to put x in XMM2 (works), y reused as the loop variable, while vs do-while, for(;i<m_count;) with indexed m_ratio (this->EAX, worse)
-void CGearbox::Select(float a, float b, float x, volatile float y)
+void CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: not measurable in the harness (B3_MVP only); kept as it was
 {
     float limit = m_limit * 0.10471976f;
     float k = x / y;
@@ -147,7 +147,7 @@ void CGearbox::Select(float a, float b, float x, volatile float y)
 #ifdef B3_MVP
 // MVP only (mvploop16): SelectGear is Select 0x121B50 under a second name whose callers also use the gear
 // index it stopped at (EAX). Same body, returning i. MERGE ITEM: one declaration returning int.
-int CGearbox::SelectGear(float a, float b, float x, volatile float y)
+int CGearbox::SelectGear(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: as Select
 {
     float limit = m_limit * 0.10471976f;
     float k = x / y;

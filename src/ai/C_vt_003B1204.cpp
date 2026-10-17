@@ -135,7 +135,7 @@ void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint)
     unsigned short node = *pnode;
     unsigned char id = seg->m_track->m_nodes[node].m_seg[toPoint];
     unsigned short next = seg->m_track->m_nodes[node].m_next[toPoint];
-    volatile bool found = false;
+    MATCH_VOLATILE bool found = false;   // MATCH_VOLATILE: only form found (plain: score 177 -> 188)
     while (id != 0xFF) {
         seg = &g_roadSegs[id];
         node = next;

@@ -5,6 +5,7 @@
 // kRandScale (uint32 -> [0,1)) is header block H1, include/core/hconst/h1.h.
 #include "core/hconst/h1.h"
 #include "core/vec4.h"
+#include "core/conv.h"                  // MATCH_VOLATILE
 
 struct SFxRandRange;                    // physics/corona.h
 
@@ -43,9 +44,9 @@ struct CRandom
 // after `this` and was set up first at every site (ours 25/25 reversed). As a free function the return slot
 // is the first parameter and is set up last, as in the game.
 // __stdcall keeps the member's callee-pop `ret 4` (only range stays on the stack).
-CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *volatile range);
+CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range);   // MATCH_VOLATILE: range read from its slot late (esc104; plain loses MATCH 0x17E600)
 // 0x0017E6E0 (physics/corona.cpp, p165_phys): as RandPointInRange with four steps (w from the first), ret 4.
-CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *volatile range);
+CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range);   // MATCH_VOLATILE: as RandPointInRange (plain loses MATCH 0x17E6E0)
 
 __forceinline CVec4 CRandom::PointInRange(const SFxRandRange *range) { return RandPointInRange(this, range); }
 __forceinline CVec4 CRandom::Vec4InRange(const SFxRandRange *range) { return RandVec4InRange(this, range); }
