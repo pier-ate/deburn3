@@ -563,7 +563,7 @@ bool AIBehaviour_SimilarProgress(CAIBehaviour *b)
     return OnEnd(o);
 }
 
-// FUNCTION: 0x0016a4e0 (NONMATCHING the game spills the target position to [esp+0x20] and loads the sign into XMM4 right after the and/or trick, with all scalar temporaries (Dot r, sign, u) sharing [esp+0xc]; ours keeps the position in XMM4 and the sign in its own memory slot to its one use; Vec4Add for the first m_10 step took 72 -> 45; tried: t/o order, tp local vs reloaded field, Vec4Sub/operator-=, +=/Vec4Add second step, union/pointer-cast/param-cast/plain-inline sign helpers, block-scoped sign, one-expression u; suspect: the sign helper's shape or scope (the slot sharing says r/sign/u live in sibling scopes); best score 44; esc175: 30 with the NormaliseLength stand-in as a COMDAT, harness/common/normaliselength.h)
+// FUNCTION: 0x0016a4e0 (NONMATCHING the game spills the target position to [esp+0x20] and loads the sign into XMM4 right after the and/or trick, with all scalar temporaries (Dot r, sign, u) sharing [esp+0xc]; ours keeps the position in XMM4; Vec4Add for the first m_10 step took 72 -> 45; tried: t/o order, tp local vs reloaded field, Vec4Sub/operator-=, +=/Vec4Add second step, union/pointer-cast/param-cast/plain-inline sign helpers, block-scoped sign, one-expression u; esc175: 30 with the NormaliseLength stand-in as a COMDAT; esc180: 10 with the sign through a MATCH_VOLATILE union (only form giving the shared slot))
 bool AIBehaviour_AimAtTarget(CAIBehaviour *b)
 {
     if (!AIBehaviour_SimilarProgress(b))
@@ -572,8 +572,10 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *b)
     CAIRacerView *o = (CAIRacerView *)b->m_owner;
     CVec4 d = Vec4Sub(*(CVec4 *)((char *)o + 0x40), *(CVec4 *)((char *)t + 0x40));
     d.NormaliseLength();
-    float side = d.Dot(*(CVec4 *)((char *)o + 0x10));
-    *(unsigned int *)&side = (*(unsigned int *)&side & 0xbf800000) | 0x3f800000;
+    MATCH_VOLATILE union { float f; unsigned int u; } s;
+    s.f = d.Dot(*(CVec4 *)((char *)o + 0x10));
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    float side = s.f;
     float ahead = ((CRacer *)t)->progress.LapDistance();
     float gap = 0.0f - (ahead - ((CRacer *)o)->progress.LapDistance());
     float u = gap / (o->m_2448 + g_aiTuning.m_maxDistanceAheadBlockingMeters);

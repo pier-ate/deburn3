@@ -1839,10 +1839,12 @@ static __forceinline float UnitSign(float x)
     return s.f;
 }
 
-// FUNCTION: 0x0012f8e0 (NONMATCHING the game spills abs/sign temporaries all through one slot ([esp+0xc]) with the 0.150 load before the first sign op and both signs in registers; we use two slots ([esp+8]/[esp+0xc]); convention, frame size and flow match; tried: asm abs + union, UnitSign helper, single union, single float via pointer, Abs() helper; esc116: sc before sd 39 -> 37; in-place pointer casts on d/cur 43, one union reused 39, a float[1] reused 39, by-value param in-place helper 39, nested calls in the compare 44: ours always folds the second sign into ucomiss's memory operand and packs the two unions into two slots)
+// FUNCTION: 0x0012f8e0
 // For the four part types with a pose/model slot: when the slot's pose-vs-model offset is at
 // least 0.01 and its sign differs from the sign of the current direction (+0x150), the direction
 // block is cleared. True when it was cleared.
+// MATCH_VOLATILE: the game runs both unit signs through one stack slot and compares register to
+// register; only a volatile union reused for both values gives that (esc180; esc116 tried 8 plain forms).
 bool CPartDyn::Func_12F8E0(int type)
 {
     if (type == 0 || type == 1 || type == 4 || type == 5) {
@@ -1850,10 +1852,13 @@ bool CPartDyn::Func_12F8E0(int type)
         float d = *(float *)((char *)m_pose + off + 0x730) - *(float *)((char *)m_model + off + 0xA0);
         if (0.01f > Abs(d))
             return false;
-        float cur = m_150[0];
-        float sc = UnitSign(cur);
-        float sd = UnitSign(d);
-        if (!(sd == sc)) {
+        MATCH_VOLATILE union { float f; unsigned int u; } s;
+        s.f = d;
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        float sd = s.f;
+        s.f = m_150[0];
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        if (!(sd == s.f)) {
             ((CVec4 *)m_150)->v = _mm_setzero_ps();
             return true;
         }
