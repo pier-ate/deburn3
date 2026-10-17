@@ -328,6 +328,9 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 {
     CONV_STACK(ctx);
     ALIGN_NEED();                       // 0x173790 has an 8-aligned EBP frame: KeyUpdate pads for it
+    // esc189: kept opaque. The game's Score is a leaf that writes nothing, but every leaf form lost 0x1633F0's MATCH:
+    // a plain leaf (0 -> 50), and any __asm clobber (LEAF_CLOBBER, XMM1-7 + EDX) turns this stand-in into a plain
+    // __thiscall (idx on the stack, ret 8, x87 return) in this harness (0 -> 15/24).
     g_sink = idx + (int)this;
     g_fp();
     return 1.0f;

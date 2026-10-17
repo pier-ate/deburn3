@@ -16,6 +16,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
     CONV_STACK(lastWord);
     dst[0] = src[0];
     dst[size - 1] = lastWord;
+    __asm { xor ecx, ecx } __asm { xor edx, edx }   // esc189: integer scratch only; the game's callers keep XMM across it (0xC4170)
 }
 // 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
 void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,

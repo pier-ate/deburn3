@@ -357,11 +357,13 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
 
 #ifdef SS_FINDVEHICLE
 // 0x157720 FindVehicleIndex: cdecl (CgsID on the stack), caller-pop.
+// esc189: the game's search is a leaf that writes nothing: LEAF_CLOBBER, no opaque call.
+#include "common/leafclob.h"
 int FindVehicleIndex(CgsID id)
 {
-    g_ssSink[4] = (int)id;
-    g_ssClob();
-    return g_ssSink[5];
+    int r = (int)id ^ (int)(id >> 32);
+    LEAF_CLOBBER();
+    return r;
 }
 PIN_FUNC(FindVehicleIndex);
 #endif

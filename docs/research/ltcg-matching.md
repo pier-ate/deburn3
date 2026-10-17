@@ -6627,3 +6627,80 @@ Not matched (ties; the forms are in each NONMATCHING note): 0x12E3A0, 0x169490, 
 0x17450 (loop-1 IV order), 0x179D0 (constant hoist order), 0x18440, 0x3A3C0 (a second driver site made it worse,
 6 -> 46), 0x40660, 0x9EE60, 0xA7FF0.
 
+## esc189: standinaudit --leaf, second round (what the flag misses)
+
+Batch report: docs/research/batches/esc189.md. 20 rows worked; no MATCH gained or lost, every kept change neutral,
+three reverted. Per-function scores: build/agent_esc189/base1.json, base2.json, r*.json, final.json.
+
+1. **LEAF_CLOBBER's XMM part is per callee, not universal.** FormatTitleText 0x5A920 (matched in hud_016) calls only
+   the leaf WStrNCpy 0x1B2E20 and touches no XMM register; the game's 0xC4170 keeps a zero in XMM1 across it (the
+   `xorps xmm1,xmm1` comes only after the later SetPromptText 0x5AA60 call). LEAF_CLOBBER in the
+   C_vt_003AB4B0.prompt.cpp stand-in: 0xC4170 24 -> 68 (an extra `xorps xmm0,xmm0` per SetPromptText site). The
+   integer-only clobber (`xor ecx,ecx; xor edx,edx`) is neutral there and in the C_vt_003AB490 / C_vt_003AB500
+   copies. So esc186's "callers keep nothing in XMM across a leaf" (IntToWStr, Utf8ToUnicode) does not hold for every
+   leaf: try LEAF_CLOBBER and the ECX/EDX-only form, and look at the caller's diff for a zero/constant kept in XMM
+   across the call.
+2. **An `__asm` clobber can cost a stand-in its LTCG convention.** CKeyHandle::Score 0x173790 (game: idx=EAX,
+   this=ECX, ctx on the stack, ret 4, float in XMM0): with LEAF_CLOBBER, or with XMM1-7 + EDX only, our stand-in in
+   the cameratuning harness became a plain `__thiscall` (`movzx eax, word [esp+4]` ... `fild` ... `ret 8`) and
+   KeyUpdate 0x1633F0 lost its MATCH (0 -> 24 / 15). The same body without asm keeps the custom convention (ret 4,
+   cvtsi2ss xmm0) but also loses the MATCH (0 -> 50): the opaque g_fp form stays. A small experiment
+   (build/agent_esc189/asmconv.cpp: free and member functions, int and float returns, one call site each) keeps the
+   custom conventions with LEAF_CLOBBER, so the trigger is not just "has asm" (Score has four call sites and
+   ALIGN_NEED; not isolated). Rule: after adding LEAF_CLOBBER, `--dump` the stand-in and compare with
+   `convprobe.py xbe`. Also: LEAF_CLOBBER in a float-returning stand-in spills the result around the `xorps xmm0`
+   (asmconv FreeFlt): use XMM1-7 there.
+3. **Real-body copies can change the register homes.** CFeLobby::SlotIndex 0xBEB10 (game this=ECX, slot=EAX): the
+   matched body from C_vt_003AB578.cpp + LEAF_CLOBBER took this=ESI, slot=EDX in the C_vt_003AC044 harness
+   (0x717B0 459 -> 469, 0x71AF0 90 -> 111); reverted to the shift-pinned opaque form.
+4. **False positives of the CALLS-PLAIN flag** (no fix needed): a real body whose 64-bit shift calls the CRT
+   `__allshl` (CPlayerFlow::TestFlag 0x36220, ai/C_vt_003A94F4.statemachine.cpp and ai_018: `--dump` equals the game's
+   bytes); a body that makes virtual calls (CRaceObj::IsShowingReplay in score/replay.standins.h); a helper that
+   follows a comment naming another function's VA (FmSink170 under "0x63F50 FormatMoney", vehicle_012.p170.cpp; the
+   FormatMoney stand-in itself calls out).
+5. **False positive of the LEAF-OPAQUE flag:** RwStreamGetState 0x1F9400 is RenderWare, outside LTCG: the game's
+   caller cannot know it is a leaf, so an opaque cdecl stand-in is the right model (cg1/audio/audioengine.drv.cpp).
+   Treat every callee outside the LTCG ranges (RW, CRT, XDK) as opaque.
+6. Neutral but kept (faithful to the game): Func_1204C0 0x1204C0 and C_vt_003B1188::Reset 0x125BF0 now end in an
+   opaque call (they call out in the game); CMusicPlayer::Func_153230's `!m_useStream` arm and RaceCheck (0x17310)
+   call out in flow_013.music.cpp; FindListener 0x1CA270, CountKind1 0x1CC110 (real body), FeLobbyPageTextId
+   0xBCEF0 (real body), FindCarIndex 0x158A60 and FindVehicleIndex 0x157720 (carstats, statkeys, screen_standins.h
+   SS_FINDVEHICLE) are LEAF_CLOBBER leaves. The callers' remaining diffs are scheduling/regalloc ties unrelated to
+   these callees (0x104A90: g_worldTime load order; 0x11FC60: regalloc after IsShowingReplay; 0x18EF10: prologue
+   load order; 0xC4170: struct init store order).
+
+## esc188: the SetCurrentScreen head `mov; call; xor; mov; jmp` (split EBX zero web)
+
+Cluster (blockscan, 7 functions, every site class `code`): the game's screen-activation head is
+
+    cmp [g_feCurrentScreen], &g_screenMgr.m_s0BFC ; jne L1
+    mov eax, &g_feFade ; call Reset ; xor ebx, ebx ; mov [g_feFlag_55927D], bl ; jmp L2
+    L1: xor ebx, ebx
+    L2: ...
+
+The source is the same in every function (the `SetCurrentScreen` inline of frontend/screenmgr.h or the
+same four lines written out; both forms match elsewhere: 0xA4900, 0xB3020, 0xADFE0, 0x7E0D0, 0x7F040, 0x9EA20,
+0xA6EE0). The zero in EBX (esc50: >= 4 zero stores) is materialised once per arm, after the Reset call, because
+its web is split: somewhere later the function loads EBX with a callee's register argument (`mov ebx, X; call`)
+and zeroes it again afterwards. Every one of the 14 functions with this head (7 MATCH, 7 cluster) has such a call:
+SetHelp 0xCA090 (help=EBX), Setup 0xD0150 (pos=EBX), Func_CA3A0 / Func_EE710 / Func_C5B20 / Func_D8530 (this=EBX).
+Ours either has no zero register at all (the function's own `this`/param took EBX) or one `xor ebx,ebx` hoisted
+above the branch (a single unsplit web). So the head diff is never in the head: it says that one EBX-argument
+callee below the function does not take EBX in our build. Check it with `harness.py ... --dump <callee>`
+(`push ebx; mov ebx,[esp+N]` = re-homed on the stack; another register = wrong stand-in body).
+
+Causes found and fixed:
+1. An 8-aligned object up the chain (esc57): ONL_ALIGNED_FRAME's CVec2 in the driver caller (0xA9590:
+   AlignedActivate; 0xA52F0: HarnessEntry) re-homed SetHelp's help. Replace it with CONV_ALIGN_NEED (a dead
+   double keeps the caller aligned without taking EBX); when other targets need the CVec2 frame, split the driver
+   (0xA52F0: AlignedEntry keeps ONL_ALIGNED_FRAME for 0xA5EE0/0xA5500, TermsShowCaller holds the double).
+   0xA9590 193 -> 99 (+ `this` on the stack, CONV_STACK_THIS: 187), 0xA52F0 124 -> 89.
+2. The target's own CVec2 temporary (0xB4770 `*(CVec2 *)&caption->textScale = CVec2(..)`): move it into a
+   `static __forceinline` helper (esc73: aligned objects in inlined helpers keep EBX). 76 -> 70. A 4-aligned
+   struct temporary instead loses the game's EBP frame (133).
+3. A stand-in with the wrong register for the EBX argument: Setup 0xD0150 came out this=ESI/pos=EDI (game
+   this=EDI, pos=EBX): one more-used local makes it take ESI (R3), 0xA66A0 115 -> 91; Func_CA3A0 came out this=ECX:
+   two locals live across its clobbers take ESI/EDI and `this` arrives in EBX (match_m7 form), 0x72A30 276 -> 161.
+Not fixed: 0x8D790 (Func_EE710 this=EDI; the two-locals form re-homes it on the stack under 0x8D790's own
+aligned frame: 199 -> 201, reverted) and 0x74940 (Func_C5B20/Func_D8530 this=EBX; not attempted).
+

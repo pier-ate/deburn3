@@ -14,7 +14,9 @@ CMusicPreset g_musicPreset;
 bool         g_music_4AE1DA;
 bool         g_music_4AE1D7;
 int          g_raceCheckFlag;
-bool         RaceCheck() { return g_raceCheckFlag == 3; }   // 0x17310 stand-in
+static void (*volatile g_raceCheckFp)();
+// 0x17310 stand-in. esc189: the game's IsShowingReplay makes virtual calls, so it ends in an opaque call.
+bool         RaceCheck() { if (g_raceCheckFlag) g_raceCheckFp(); return g_raceCheckFlag == 3; }
 
 // 0x153A20 (this in EAX)
 bool CMusicPlayer::IsIdle()
@@ -91,8 +93,14 @@ void CMusicPlayer::Restart()
 // 0x153230 (this in EAX)
 void CMusicPlayer::Func_153230()
 {
-    if (m_554 != -1 && m_538 && m_564_4)
-        m_state = 1;
+    if (m_554 != -1) {
+        if (m_538) {
+            if (m_564_4)
+                m_state = 1;
+        } else {
+            g_clob155330();             // esc189: the game's !m_useStream arm calls out (CreateDecoder 0x155DB0, ...)
+        }
+    }
 }
 
 // 0x1552E0 (this on the stack, ret 4)

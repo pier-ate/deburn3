@@ -212,6 +212,7 @@ static int g_s1188;
 void C_vt_003B1188::Reset()
 {
     g_s1188 = (int)this;
+    g_clob(0);                          // the game's Reset calls out (0x109E40, 0x12FEE0): not a leaf (esc189)
 }
 typedef void (C_vt_003B1188::*PFN_Reset1188)();
 PIN_METHOD(C_vt_003B1188, Reset, PFN_Reset1188);

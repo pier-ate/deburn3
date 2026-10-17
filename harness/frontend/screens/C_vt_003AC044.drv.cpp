@@ -24,12 +24,23 @@ unsigned short *g_feTextHeap;
 UTF16 g_playerNames[2][18];
 void *volatile g_escapeHeader[] = { &g_gameMode, &g_fe_463AFC, &g_fe_463B20, &g_fe_463C63, &g_feTextHeap, g_playerNames };
 
-// 0xBCEF0 FeLobbyPageTextId: page=EAX, cdecl.
+// 0xBCEF0 FeLobbyPageTextId: page=EAX, cdecl. esc189: the matched leaf body (src/frontend/widgets/C_vt_003AB4E0.cpp)
+// + LEAF_CLOBBER (it was an opaque g_ssClob call).
+#include "common/leafclob.h"
 int FeLobbyPageTextId(int page)
 {
-    g_ssSink[20] = page;
-    g_ssClob();
-    return g_ssSink[21];
+    int id;
+    switch (page) {
+    case 0: id = 0xBDA; break;
+    case 1: id = 0xBDB; break;
+    case 2: id = 0xBDC; break;
+    case 3: id = 0xBDD; break;
+    case 4: id = 0xBDE; break;
+    case 6: id = 0xBDF; break;
+    default: id = 0xBE0; break;
+    }
+    LEAF_CLOBBER();
+    return id;
 }
 
 CFeLobby g_feLobby;
@@ -97,6 +108,8 @@ void C_vt_003AB4E0::BeginStepForward() { ALIGN_NEED(); g_ssSink[3] = (int)this; 
 void C_vt_003AB4E0::BeginPageBack() { ALIGN_NEED(); g_ssSink[6] = (int)this; g_ssClob(); }
 void C_vt_003AB4E0::BeginPageForward() { ALIGN_NEED(); g_ssSink[7] = (int)this; g_ssClob(); }
 // 0xBEB10 SlotIndex: this=ECX, slot=EAX.
+// esc189: kept opaque. The matched leaf body + LEAF_CLOBBER took this=ESI, slot=EDX here (game ECX/EAX):
+// 0x717B0 459->469, 0x71AF0 90->111.
 int CFeLobby::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[8] = slot; g_ssSink[9] <<= (int)this; g_ssClob(); return g_ssSink[28]; }
 // 0xBE140 NextVariant: this=ECX.
 void CFeLobby::NextVariant() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClob(); }

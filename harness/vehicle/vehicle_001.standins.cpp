@@ -92,6 +92,7 @@ void CVehicle::Func_1204C0(float t)
     ALIGN_NEED();
     g_s = (int)this;
     g_t1204 = t;
+    g_clob(0);                          // the game's 0x1204C0 calls out (0xFFC80): not a leaf (esc189)
 }
 
 // ---- p196_veh: callees of 0x104A90 ----

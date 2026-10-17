@@ -67,6 +67,7 @@ void CVehicle::Func_1204C0(float t)
     ALIGN_NEED();
     g_s1 = (int)this;
     g_t1204 = t;
+    g_s0fp();                           // the game's 0x1204C0 calls out (0xFFC80): not a leaf (esc189)
 }
 
 // 0x11FC10: this=EAX.

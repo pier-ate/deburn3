@@ -2,6 +2,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
+#include "common/leafclob.h"
 #include "audio/audio014.h"
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
@@ -269,10 +270,14 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
 }
 
 // p157_aud: 0x1CA270 FindListener (pos=ECX, id=EDX; a clobbering lookup).
+// esc189: the game's 0x1CA270 is a leaf that writes nothing: read pos and the set like it, LEAF_CLOBBER, no call.
 CListenerRef * __fastcall FindListener(const float *pos, int id)
 {
-    g_abSink = (int)pos + id;
-    g_abFp();
-    return (CListenerRef *)g_abSink;
+    float x = pos[0];
+    float y = pos[1];
+    int n = ((int *)id)[2];
+    CListenerRef *r = (CListenerRef *)(n + (int)(x + y));
+    LEAF_CLOBBER();
+    return r;
 }
 PIN_FUNC(FindListener);

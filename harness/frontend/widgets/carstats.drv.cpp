@@ -191,11 +191,13 @@ CTexture *CTexDict::Find(const char *name)
     return entries[g_bfSink[1]].tex;
 }
 // 0x158A60 FindCarIndex: id on the stack (two dwords), caller-pop.
+// esc189: the game's search is a leaf that writes nothing: LEAF_CLOBBER, no opaque call.
+#include "common/leafclob.h"
 int FindCarIndex(CgsID id)
 {
-    g_bfSink[2] = (int)id;
-    g_feClob();
-    return g_bfSink[2];
+    int r = (int)id ^ (int)(id >> 32);
+    LEAF_CLOBBER();
+    return r;
 }
 // 0x154A0: this=EDI (kept), calls out.
 void CFeLoader::Func_154A0()

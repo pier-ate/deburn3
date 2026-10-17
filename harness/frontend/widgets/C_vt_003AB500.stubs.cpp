@@ -95,7 +95,8 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
     CONV_STACK(size);
     CONV_STACK(lastWord);
     dst[0] = src[0];
-    dst[size - 1] = lastWord;   // a leaf: leaves the XMM registers alone like the real one
+    dst[size - 1] = lastWord;
+    __asm { xor ecx, ecx } __asm { xor edx, edx }   // a leaf: leaves XMM alone like the real one; esc189: but clobbers ECX/EDX
 }
 
 // 0x589E0 FormatInt: value=EAX, dst/fmt on the stack, caller-pop; calls out.

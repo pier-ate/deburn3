@@ -237,8 +237,18 @@ bool g_fe_5A3759;       // 0x5A3759
 int g_gameMode;         // 0x463AF4
 void *volatile harness_escape_154800[] = {&g_fe_5A3759, &g_gameMode, &g_numLocalRacers};
 #include "cg1/audioengine.h"
-// 0x1CC110: this=ECX (pinned).
-int CVoiceList::CountKind1() { g_mpSink = (int)this; g_mpFp(); return g_mpSink; }
+// 0x1CC110: this=ECX (pinned). esc189: the matched leaf body (src/cg1/audio/audioengine.cpp) + LEAF_CLOBBER.
+#include "common/leafclob.h"
+int CVoiceList::CountKind1()
+{
+    int n = 0;
+    for (CVoiceNode *v = m_head; v; v = v->m_next) {
+        if (v->m_kind == 1)
+            n++;
+    }
+    LEAF_CLOBBER();
+    return n;
+}
 typedef int (CVoiceList::*PFN_CountKind1)();
 PIN_METHOD(CVoiceList, CountKind1, PFN_CountKind1);
 // 0x1CE500: this=EDI (used twice after a call), path on the stack, ret 4.
