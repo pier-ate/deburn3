@@ -27,6 +27,17 @@ For every `// FUNCTION: 0x<va>` in src/ that is not a MATCH in build/progress.js
                a live ESI are skipped), i.e. it saves fewer registers before it than it restores. A plain difference
                in register count with nothing late does not count. `pushinfo` shows
                game / ours as `before[+late]`. '-' when our function cannot be located in the DLL.
+  alignfix     esc160's alignment rule (ltcg-matching.md "esc160", "callsiteaudit.py"): for a pushlate=YES function
+               whose own entry pushes are fewer than the game's, alignscan(va).mode is ALIGNED (not realign16/MIS/-)
+               and some game caller aligns for it (an `alignscan --callers` row: A at the call and a realign8 /
+               realign16 / ebp8 frame, a push-ecx pad, or itself mode ALIGNED; or a code function that takes its
+               address and is aligned), name the missing half in OUR harness DLL (alignscan's esp simulation run over
+               the DLL's code): `caller` = no direct caller of the target (or taker of its address) in the DLL has an
+               aligned frame/pad/provider (ALIGN_PROVIDER, ALIGN_TAKE) with an A call to it; `callee` = none of the
+               target's callees in the DLL is W (an aligned frame, or ALIGN_NEED / CONV_ALIGN_NEED / double / CVec2 in
+               its definition) and the target has no own *_NEED marker; `alignnote` names the game callees to mark
+               (those with padding callers) or says CONV_ALIGN_NEED in the body; `both` when both are missing.
+               alignscan is imported, not run per function (~10 s tree-wide).
 Rows are reported where game sites >= 2 and our sites <= 1 (0 = inlined into its caller, or only the
 HarnessEntry call). Output: build/reports/callsiteaudit.tsv, sorted by NONMATCHING score (build/reports/
 scores.tsv, lowest = nearest miss first; unscored last). The pushlate-any list (every NONMATCHING function with
@@ -37,6 +48,9 @@ usage:
   python tools/callsiteaudit.py                    # tree-wide
   python tools/callsiteaudit.py --pushlate         # only at-risk rows that are also pushlate (the lever's signature)
   python tools/callsiteaudit.py --pushlate-any     # every NONMATCHING function that pushes late (any site counts)
+  python tools/callsiteaudit.py --alignfix         # esc160 alignment fix candidates: column alignfix + alignnote
+                                                   # (build/reports/callsiteaudit_alignfix.tsv); with --va also shows
+                                                   # the game/ours analysis for a function that already MATCHes
   python tools/callsiteaudit.py --tu frontend/widgets/C_vt_003AB5B0   # one TU (substring of the src path)
   python tools/callsiteaudit.py --text             # force text counting (no DLLs; no pushlate)
   python tools/callsiteaudit.py --override harness/x/y.drv.cpp=C:/path/old.cpp   # count against other file contents
@@ -45,6 +59,7 @@ usage:
   python tools/callsiteaudit.py --all              # also list functions that are not at risk
 """
 import argparse, collections, csv, glob, json, os, re, struct, sys
+from bisect import bisect_right
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import standinaudit as sa   # strip_comments, DEF_RE, load_xbe/read (no side effects on import)
@@ -52,6 +67,7 @@ import standinaudit as sa   # strip_comments, DEF_RE, load_xbe/read (no side eff
 ROOT = sa.ROOT
 OUT = os.path.join(ROOT, 'build', 'reports', 'callsiteaudit.tsv')
 OUT_ANY = os.path.join(ROOT, 'build', 'reports', 'callsiteaudit_pushlate_any.tsv')
+OUT_ALIGN = os.path.join(ROOT, 'build', 'reports', 'callsiteaudit_alignfix.tsv')
 ANN = re.compile(r'// FUNCTION: 0x([0-9A-Fa-f]+)[ \t]*([^\n]*)')
 CALLEE_SAVED = ('esi', 'edi', 'ebx', 'ebp')
 SUBREG = {'si': 'esi', 'di': 'edi', 'bx': 'ebx', 'bp': 'ebp', 'bl': 'ebx', 'bh': 'ebx'}
@@ -199,11 +215,18 @@ class Dll:
         text = self.text
         self.syms = map_symbols(mapf)
         self.targets = collections.Counter()
+        self.sites = []                  # (site address, target) of every E8/E9 (alignfix: who calls a function)
         for m in re.finditer(rb'[\xe8\xe9]', text):
             i = m.start()
             if i + 5 > len(text):
                 continue
-            self.targets[self.tva + i + 5 + struct.unpack_from('<i', text, i + 1)[0]] += 1
+            tgt = self.tva + i + 5 + struct.unpack_from('<i', text, i + 1)[0]
+            self.targets[tgt] += 1
+            self.sites.append((self.tva + i, tgt))
+        self.starts = sorted({v for v in self.syms.values() if self.tva <= v < self.tva + len(text)})
+        self.rev = {}
+        for k, v in self.syms.items():
+            self.rev.setdefault(v, k)
         t = os.path.getmtime(dll)
         self.stale = any(os.path.getmtime(f) > t for f in tu_files(tu))
         self.ok = True
@@ -338,6 +361,224 @@ class Game:
         return 'same' if len(set(pushes)) == 1 and len(set(regs)) == 1 else 'diff'
 
 
+# ------------------------------------------------------------------------------------------ alignfix
+DLL_MIN = 0x10000000                       # MSVC DLL preferred base; XBE addresses are < 0x400000
+W_KINDS = ('ebp8', 'realign8', 'realign16')
+W_TEXT = re.compile(r'ALIGN_NEED|_NEED\b|W4A_NEEDS_ALIGNED|ALIGN_PROVIDER|ALIGN_TAKE|\bdouble\b|\bCVec2\b')
+OWN_NEED = re.compile(r'ALIGN_NEED|_NEED\b|W4A_NEEDS_ALIGNED')
+
+
+def sym_names(sym):
+    """Candidate source names (`Owner::f`, `f`) for an MSVC-decorated or C symbol."""
+    s = sym.replace('??', '?', 1) if sym.startswith('??') else sym
+    m = re.match(r'\?([\w$]+)@((?:[\w$]+@)*)@', s)
+    if not m:
+        n = sym.lstrip('_@').split('@')[0]
+        return [n]
+    f, owners = m.group(1), [o for o in m.group(2).split('@') if o]
+    if sym.startswith('??') and owners:
+        f = owners[0] if f == '0' else '~' + owners[0] if f == '1' else f
+    out = ['::'.join(list(reversed(owners)) + [f])] if owners else []
+    return out + [f]
+
+
+class AlignFix:
+    """esc160's alignment rule (docs/research/ltcg-matching.md "esc160"): a late callee-saved push where the game's
+    function is stack-aligned needs two halves in the harness, a NEED callee and an aligned caller. The game side
+    comes from alignscan (callers' frames), ours from alignscan's simulation run over the harness DLL's code."""
+
+    def __init__(self, cs):
+        import alignscan
+        self.al = alignscan
+        self.cs = cs
+        self.cidx = alignscan.callers_index_cached()
+        self._orig = alignscan.insns
+        self.dll = None
+        self._dins = {}
+        self._an = {}
+        self._defs = {}
+        alignscan.insns = self._insns
+        self.names = {}
+        p = os.path.join(ROOT, 'config', 'symbols.csv')
+        if os.path.exists(p):
+            for r in csv.DictReader(open(p, newline='', encoding='utf-8', errors='replace')):
+                try:
+                    self.names[int(r['address'], 16)] = r['name']
+                except (ValueError, KeyError):
+                    pass
+
+    # alignscan reads instructions through insns(va); DLL addresses are served from the built DLL
+    def _insns(self, va):
+        if va < DLL_MIN:
+            return self._orig(va)
+        d = self.dll
+        if d is None:
+            return []
+        if va not in self._dins:
+            o = va - d.tva
+            ins = []
+            if 0 <= o < len(d.text):
+                for i in self.cs.disasm(d.text[o:o + 0x2000], va):
+                    if i.mnemonic == 'int3':
+                        break
+                    ins.append(i)
+            if len(ins) == 1 and ins[0].mnemonic == 'jmp' and ins[0].op_str.startswith('0x'):
+                ins = self._insns(int(ins[0].op_str, 16))
+            self._dins[va] = ins
+        return self._dins[va]
+
+    def activate(self, dll):
+        if self.dll is not dll:
+            self.dll = dll
+            self._dins = {}
+            for k in [k for k in self.al._ret_cache if k >= DLL_MIN]:
+                del self.al._ret_cache[k]
+
+    def an(self, f):
+        """alignscan.analyse of a game function (cached)."""
+        if f not in self._an:
+            self._an[f] = self.al.analyse(f, self.cidx)
+        return self._an[f]
+
+    def addr_taken(self):
+        """function va -> {code functions that take its address} (build/map/datarefs.csv, DATA refs into .text)."""
+        if not hasattr(self, '_taken'):
+            self._taken = collections.defaultdict(set)
+            with open(os.path.join(ROOT, 'build', 'map', 'datarefs.csv'), newline='') as f:
+                for r in csv.DictReader(f):
+                    if r['target_section'] == '.text' and r['ref_type'] == 'DATA' and r['func_va'] != r['target_va']:
+                        self._taken[int(r['target_va'], 16)].add(int(r['func_va'], 16))
+        return self._taken
+
+    def game_side(self, va):
+        """(info, reason): info = {'aligners': [...], 'cands': [callee va, ...]}, or (None, why not applicable)."""
+        r = self.an(va)
+        if r is None:
+            return None, 'no code'
+        if r['mode'] != 'ALIGNED':
+            return None, 'game mode=%s' % r['mode']
+        if r['kind'] == 'realign16':
+            return None, 'game realign16'
+        aligners = []
+        for c in sorted({c for c, _ in self.cidx.get(va, [])}):
+            rc = self.an(c)
+            if not rc:
+                continue
+            here = [x[2] for x in rc['calls'] if x[1] == va]
+            # esc160 0x188CF0: the aligning caller 0x14D80 is a plain frame (mode ALIGNED, every call A), so a
+            # caller counts when its call is A and it has an aligned frame, a pad, or is itself in ALIGNED mode
+            if 'A' in here and (rc['kind'] in W_KINDS or rc['pad'] or rc['mode'] == 'ALIGNED'):
+                aligners.append('%#x(%s%s)' % (c, rc['kind'], '+pad' if rc['pad'] else ''))
+        # address taken in code (ALIGN_TAKE, R7c): 0xFAC70 has no direct callers; C_vt_003AB4D0 takes it in aligned code
+        for f in sorted(self.addr_taken().get(va, ())):
+            rc = self.an(f)
+            if rc and (rc['kind'] in W_KINDS or rc['pad'] or rc['mode'] == 'ALIGNED'):
+                aligners.append('%#x(%s%s, takes address)' % (f, rc['kind'], '+pad' if rc['pad'] else ''))
+        if not aligners:
+            return None, 'no game caller aligns for it'
+        cands = []
+        for t in sorted({t for _, t, c in r['calls'] if t and c == 'A'}):
+            for c in sorted({c for c, _ in self.cidx.get(t, [])})[:40]:
+                rc = self.an(c)
+                if rc and rc['pad'] and 'A' in [x[2] for x in rc['calls'] if x[1] == t]:
+                    cands.append(t)
+                    break
+        strong = any('+pad' in x or 'realign' in x or 'ebp8' in x for x in aligners)
+        return {'aligners': aligners, 'cands': cands, 'strong': strong}, ''
+
+    def defs(self, tu):
+        """name -> concatenated body text over the TU's src file, drivers and the harness files they include."""
+        if tu not in self._defs:
+            import standinaudit
+            src = os.path.join(ROOT, 'src', tu)
+            cases = standinaudit.tu_case_files(src)
+            d = collections.defaultdict(str)
+            for p in [src] + standinaudit.harness_closure(cases):
+                try:
+                    for e in sa.iter_defs(p):
+                        d[e['name']] += e['body']
+                        d[e['name'].split('::')[-1]] += e['body']
+                except OSError:
+                    pass
+            self._defs[tu] = d
+        return self._defs[tu]
+
+    def dll_args(self, dll, f):
+        """alignscan's `callers_index` entry for DLL function f: its stack-argument bytes (`ret N`, else the
+        `add esp, N` after a direct call to it), so the frame base is right for cdecl helpers that take arguments."""
+        if self.al.ret_pop(f):
+            return {}
+        for s, t in dll.sites:
+            if t == f:
+                o = s + 5 - dll.tva
+                nxt = list(self.cs.disasm(dll.text[o:o + 8], s + 5))[:1]
+                if nxt and nxt[0].mnemonic == 'add' and nxt[0].op_str.startswith('esp, '):
+                    return {f: [(0, int(nxt[0].op_str[5:], 0))]}
+                break
+        return {}
+
+    def ours_side(self, dll, sym, name, tu):
+        """(caller_ok, callee_ok, detail) for the function `sym` of the built harness DLL."""
+        self.activate(dll)
+        addr = dll.syms[sym]
+        real = addr
+        ins = self._insns(addr)
+        if ins:
+            real = ins[0].address
+        targets = {addr, real}
+        sites = [s for s, t in dll.sites if t in targets]
+        callers, caller_ok = [], False
+        for s in sites:
+            i = bisect_right(dll.starts, s) - 1
+            f = dll.starts[i] if i >= 0 else None
+            if f is None:
+                continue
+            rc = self.al.analyse(f, self.dll_args(dll, f))
+            if not rc:
+                continue
+            here = [x[2] for x in rc['calls'] if x[1] in targets]
+            leaf = any('AlignNeedLeaf' in dll.rev.get(x[1], '') for x in rc['calls'])
+            ok = 'A' in here and (rc['kind'] in W_KINDS or rc['pad'] or leaf)
+            caller_ok |= ok
+            callers.append('%s(%s%s%s)%s' % (dll.rev.get(f, '%#x' % f)[:40], rc['kind'], '+pad' if rc['pad'] else '',
+                                             '+prov' if leaf else '', ':' + ','.join(here) if here else ''))
+        # address taken in our code (ALIGN_TAKE): an absolute-address immediate; the taker must be an aligned frame
+        pat = struct.pack('<I', addr)
+        taken = []
+        for m in re.finditer(re.escape(pat), dll.text):
+            i = bisect_right(dll.starts, dll.tva + m.start()) - 1
+            f = dll.starts[i] if i >= 0 else None
+            if f is None or f in taken:
+                continue
+            rc = self.al.analyse(f, self.dll_args(dll, f))
+            if not rc:
+                continue
+            leaf = any('AlignNeedLeaf' in dll.rev.get(x[1], '') for x in rc['calls'])
+            ok = rc['kind'] in W_KINDS or rc['pad'] or leaf
+            caller_ok |= ok
+            taken.append(f)
+            callers.append('%s(%s%s%s, takes address)' % (dll.rev.get(f, '%#x' % f)[:40], rc['kind'],
+                                                          '+pad' if rc['pad'] else '', '+prov' if leaf else ''))
+        # callee half: a callee of the target that is W (an aligned frame in the DLL, or an ALIGN_NEED-style
+        # marker / double / CVec2 in its definition), or the target's own body marks itself (CONV_ALIGN_NEED)
+        defs = self.defs(tu)
+        own = any(OWN_NEED.search(defs.get(n, '')) for n in [name] + sym_names(sym))
+        wcallees = []
+        rt = self.al.analyse(real, {})
+        for t in sorted({t for _, t, c in (rt['calls'] if rt else []) if t and t >= DLL_MIN}):
+            cs_ = dll.rev.get(t, '')
+            st = self.al.simulate(t)
+            w = bool(st and st['kind'] in W_KINDS)
+            if not w:
+                w = any(W_TEXT.search(defs.get(n, '')) for n in sym_names(cs_)) if cs_ else False
+            if w:
+                wcallees.append(cs_[:40] or '%#x' % t)
+        callee_ok = own or bool(wcallees)
+        detail = 'ours callers: %s; W callees: %s%s' % (', '.join(callers) or 'none (inlined/vtable/address-taken)',
+                                                        ', '.join(wcallees) or 'none', '; own *_NEED marker' if own else '')
+        return caller_ok, callee_ok, detail
+
+
 # ------------------------------------------------------------------------------------------ main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -347,6 +588,9 @@ def main():
     ap.add_argument('--pushlate', action='store_true', help='report only at-risk rows that are also pushlate=YES')
     ap.add_argument('--pushlate-any', action='store_true', dest='pushlate_any',
                     help='report every NONMATCHING function with pushlate=YES, whatever the site counts')
+    ap.add_argument('--alignfix', action='store_true',
+                    help='list the NONMATCHING functions whose late push needs the esc160 alignment fix '
+                         '(column alignfix = caller / callee / both: the missing half in our harness build)')
     ap.add_argument('--dll-dir', help='directory holding case.dll/case.map to use instead of the built one')
     ap.add_argument('--override', action='append', default=[], metavar='REL=FILE',
                     help='count against FILE instead of REL (implies --text), e.g. an old driver from git show')
@@ -366,6 +610,7 @@ def main():
     cs = new_cs()
     game = Game(cs)
     rows, nfn, nchecked = [], 0, 0
+    afx = None
     for k, ent in sorted(prog.items()):
         tu = k.replace('\\', '/')
         if a.tu and a.tu not in tu:
@@ -413,15 +658,39 @@ def main():
                             ftext.append(open(f, encoding='utf-8', errors='replace').read())
                 ours = text_count(ftext, name)
             risk = gs >= 2 and ours <= 1
-            if risk or a.all or pl == 'YES':
+            af, afnote = '', ''
+            forced = va in a.va
+            if sym is not None and gprof is not None and (pl == 'YES' or forced):
+                if pl == 'YES' and oprof is not None and oprof[0] >= gprof[0]:
+                    afnote = 'skip: our entry pushes (%d) already equal the game\'s (%d)' % (oprof[0], gprof[0])
+                else:
+                    if afx is None:
+                        afx = AlignFix(cs)
+                    ginfo, why = afx.game_side(va)
+                    if ginfo is None:
+                        afnote = 'skip: ' + why
+                    else:
+                        cok, kok, det = afx.ours_side(dll, sym, name, tu)
+                        miss = 'both' if not cok and not kok else 'caller' if not cok else 'callee' if not kok else ''
+                        if pl == 'YES':
+                            af = miss
+                        mark = ''
+                        if not kok:
+                            mark = ('; mark callee stand-in: ' + ', '.join('%#x %s' % (c, afx.names.get(c, '?'))
+                                    for c in ginfo['cands'])) if ginfo['cands'] else \
+                                '; no game callee has padding callers: CONV_ALIGN_NEED() in the body'
+                        afnote = '%s; game aligners: %s%s; %s%s' % (
+                            miss or 'both halves present', ' '.join(ginfo['aligners'][:4]),
+                            '' if ginfo['strong'] else ' [weak: plain ALIGNED callers only]', det, mark)
+            if risk or a.all or pl == 'YES' or af or (forced and afnote):
                 nfn += 1
-                rows.append({'va': '%#x' % va, 'name': name, 'tu': tu, 'score': score.get(va, ''), 'game_sites': gs,
+                rows.append({'alignfix': af, 'alignnote': afnote,'va': '%#x' % va, 'name': name, 'tu': tu, 'score': score.get(va, ''), 'game_sites': gs,
                              'our_sites': ours, 'via': via, 'game_args': game.verdict(va) if gs >= 2 else '-',
                              'at_risk': 'YES' if risk else '', 'pushlate': pl, 'pushinfo': pinfo,
                              'game_callers': ' '.join('%#x' % s for s, c in sorted(game.sites.get(va, ()))[:6])})
     rows.sort(key=lambda r: (r['score'] == '', r['score'] if r['score'] != '' else 0, int(r['va'], 16)))
     cols = ['va', 'name', 'tu', 'score', 'game_sites', 'our_sites', 'via', 'game_args', 'at_risk', 'pushlate',
-            'pushinfo', 'game_callers']
+            'pushinfo', 'alignfix', 'game_callers', 'alignnote']
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
     def dump(path, rs):
@@ -434,17 +703,28 @@ def main():
     risk = [r for r in rows if r['at_risk']]
     plate = [r for r in risk if r['pushlate'] == 'YES']
     anyl = [r for r in rows if r['pushlate'] == 'YES']
+    afl = [r for r in rows if r['alignfix']]
     dump(OUT, [r for r in rows if r['at_risk'] or a.all])
     dump(OUT_ANY, anyl)
+    dump(OUT_ALIGN, [r for r in rows if r['alignfix'] or (r['alignnote'] and int(r['va'], 16) in a.va)])
     print('%d NONMATCHING functions checked; %d at risk (game >= 2 sites, ours <= 1); %d of those with differing '
-          'constant args; %d at risk AND pushlate; %d pushlate-any (NONMATCHING, ours pushes late, any site counts)'
-          % (nchecked, len(risk), sum(1 for r in risk if r['game_args'] == 'diff'), len(plate), len(anyl)))
-    shown = anyl if a.pushlate_any else plate if a.pushlate else (rows if a.all else risk)
-    print('\t'.join(cols[:11]))
+          'constant args; %d at risk AND pushlate; %d pushlate-any (NONMATCHING, ours pushes late, any site counts); '
+          '%d alignfix (caller %d, callee %d, both %d)'
+          % (nchecked, len(risk), sum(1 for r in risk if r['game_args'] == 'diff'), len(plate), len(anyl), len(afl),
+             sum(r['alignfix'] == 'caller' for r in afl), sum(r['alignfix'] == 'callee' for r in afl),
+             sum(r['alignfix'] == 'both' for r in afl)))
+    if a.alignfix:
+        shown = afl + [r for r in rows if not r['alignfix'] and r['alignnote'] and int(r['va'], 16) in a.va]
+        pcols = cols[:11] + ['alignfix', 'alignnote']
+    else:
+        shown = anyl if a.pushlate_any else plate if a.pushlate else (rows if a.all else risk)
+        pcols = cols[:11]
+    print('\t'.join(pcols))
     for r in shown[:a.top]:
-        print('\t'.join(str(r[c]) for c in cols[:11]))
-    print('full tables: %s, %s' % (os.path.relpath(OUT, ROOT).replace('\\', '/'),
-                                   os.path.relpath(OUT_ANY, ROOT).replace('\\', '/')))
+        print('\t'.join(str(r[c]) for c in pcols))
+    print('full tables: %s, %s, %s' % (os.path.relpath(OUT, ROOT).replace('\\', '/'),
+                                       os.path.relpath(OUT_ANY, ROOT).replace('\\', '/'),
+                                       os.path.relpath(OUT_ALIGN, ROOT).replace('\\', '/')))
 
 
 if __name__ == '__main__':
