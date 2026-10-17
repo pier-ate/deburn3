@@ -1,5 +1,6 @@
 // Career event table queries (config/tu_split.csv tu 429, 0x157C20-0x1585A0).
 #include "assets/events.h"
+#include "assets/trackregion.h"     // GetEventTrack/FindTrackIndex/GetTrackRegion inline twins
 #include "assets/vehicledb.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
@@ -46,32 +47,6 @@ static inline CgsID CourseOfTrack(CgsID track)
     return track / CGSID_POW40_7 % CGSID_POW40_5 * CGSID_POW40_7;
 }
 
-// Index of a track variant ID ("US_C1_V1"), or -1.
-static inline int FindTrackVariant(CgsID track)
-{
-    for (int v = 0; v < kNumTrackVariants; v++) {
-        if (g_trackVariants[v] == track)
-            return v;
-    }
-    return -1;
-}
-
-// Region of a track variant from its first letter (AS 2, EU 1, US 0, else 3).
-static inline int TrackRegion(int variant)
-{
-    char name[16];
-    CgsIDToString(g_trackVariants[variant], name);
-    switch (name[0]) {
-    case 'A':
-        return 2;
-    case 'E':
-        return 1;
-    case 'U':
-        return 0;
-    }
-    return 3;
-}
-
 // FUNCTION: 0x00157c20
 // Text ID for a cup number (0-99).
 int EventText(int cup)
@@ -92,15 +67,18 @@ int EventText(int cup)
     return 0xA7A;
 }
 
-// FUNCTION: 0x00157ce0  (NONMATCHING: first draft. The original zeroes the counts with 18 separate stores, inlines GetEventTrack and keeps the region switch inline)
+// FUNCTION: 0x00157ce0
+// esc165: matched by EventTrackRegion (assets/trackregion.h: GetEventTrack, FindTrackIndex and
+// GetTrackRegion expanded, the chain through named locals) and the course in its own local (inside the
+// subscript, `g_courseEventCount[GetEventCourse(..)]++` keeps the element address in a register).
 // Counts the events on each course.
 void CountCourseEvents()
 {
     for (int c = 0; c < kNumCourses; c++)
         g_courseEventCount[c] = 0;
     for (int e = 0; e < kNumEvents; e++) {
-        int v = FindTrackVariant(GetEventTrack(EventId(e)));
-        g_courseEventCount[GetEventCourse(e, TrackRegion(v))]++;
+        int course = GetEventCourse(e, EventTrackRegion(EventId(e)));
+        g_courseEventCount[course]++;
     }
 }
 
@@ -310,8 +288,8 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
     }
     int status = 0;
     for (int e = 0; e < kNumEvents; e++) {
-        int v = FindTrackVariant(GetEventTrack(EventId(e)));
-        if (region == TrackRegion(v) && IsEventOnCourse(e, region, course) && !IsEventLocked(e)) {
+        CgsID track = GetEventTrack(EventId(e));
+        if (region == TrackVariantRegion(track) && IsEventOnCourse(e, region, course) && !IsEventLocked(e)) {
             if (!HasWonEvent(profile, e)) {
                 if (GetEventType(e) == 2)
                     status = 3;

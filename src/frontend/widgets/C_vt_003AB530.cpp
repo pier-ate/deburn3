@@ -10,6 +10,7 @@
 #include "cg1/cgsid.h"
 #include "cg1/unicode.h"
 #include "assets/events.h"
+#include "assets/trackregion.h"          // EventTrackRegion (Func_C5B20)
 #include "assets/vehicledb.h"
 #include "game/savegame.h"
 #include "game/raceobj.h"
@@ -80,43 +81,7 @@ static __forceinline void FeCountText(CFeSpriteDef *spr, int n, const char *fmt,
     spr->textScale.y = scaleY / spr->size.y;
 }
 
-// Index of a track variant id in g_trackVariants, or -1 (FindTrackIndex 0x158640 inlined).
-static inline int FeFindVariant(CgsID variant)
-{
-    for (int k = 0; k < 36; k++) {
-        if (g_trackVariants[k] == variant)
-            return k;
-    }
-    return -1;
-}
-
-// The track variant region of an event or vehicle id: the first letter of its variant name. The game
-// inlines it (esc120: `inline`, since /Ob1 expands only functions marked inline).
-static __forceinline int FeRegionOfVariant(CgsID id)
-{
-    char name[16];
-    CgsIDToString(id, name);
-    char key[16];
-    key[0] = name[6];
-    key[1] = name[7];
-    key[2] = '_';
-    key[3] = name[8];
-    key[4] = name[9];
-    key[5] = '_';
-    key[6] = name[10];
-    key[7] = name[11];
-    key[8] = 0;
-    CgsID variant = CgsIDFromString(key);
-    int k = FeFindVariant(variant);
-    CgsIDToString(g_trackVariants[k], name);
-    if (name[0] == 'A')
-        return 2;
-    if (name[0] == 'E')
-        return 1;
-    return name[0] == 'U' ? 0 : 3;
-}
-
-// FUNCTION: 0x000c5b20 ?Func_C5B20@C_vt_003AB530@@QAE_NH@Z (NONMATCHING convention: game this=EBX with sel on the stack, ours receives this on the stack too (ret 8, frame 0x54 vs 0x48), which shifts every register; flow, call order and field stores follow the disassembly; tried: driver caller with and without FE_ALIGNED_FRAME; sprite blocks and the region lookup are written through helpers, not compared past the prologue)
+// FUNCTION: 0x000c5b20 ?Func_C5B20@C_vt_003AB530@@QAE_NH@Z (NONMATCHING convention: game this=EBX with sel on the stack, ours receives this on the stack too (ret 8, frame 0x54 vs 0x48), which shifts every register; flow, call order and field stores follow the disassembly; tried: driver caller with and without FE_ALIGNED_FRAME; sprite blocks and the region lookup are written through helpers, not compared past the prologue; esc165: the region through EventTrackRegion (assets/trackregion.h, one name buffer per step) instead of a separate key buffer, 1288 -> 1224, best score 1224; the this=EBX entry is still the main cause)
 // Builds the globe screen's statistics strip for region `sel`: counts, per region, the events and vehicles of
 // the profile that are finished (state 3), then creates the nine strip sprites (globe plate, two icons with
 // "n/" and "m" counts, and the same for the totals).
@@ -152,7 +117,7 @@ bool C_vt_003AB530::Func_C5B20(int sel)
             CgsID id = g_events[j];
             if (id < 7)
                 id = *g_eventGroups[(unsigned)id];
-            bool match = FeRegionOfVariant(id) == i;
+            bool match = EventTrackRegion(id) == i;
             if (match)
                 FLD(int, 0x7c + i * 4)++;
             if (j == -1 || ((signed char *)profile)[j + 0x386] == 3) {

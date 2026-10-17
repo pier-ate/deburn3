@@ -10,6 +10,7 @@
 #include "core/conv.h"
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
+#include "assets/trackregion.h"         // TrackIndexOf (FindTrackIndex 0x158640 expanded)
 #include "assets/idlist.h"
 #include "assets/events.h"
 #include "assets/vehicledb.h"
@@ -22,22 +23,8 @@ extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
 #include "frontend/flow_p15.h"          // COnlineScreenSelection
 
-// The region of a track ID (the inlined CIdList::GetRegion, 0x157630): the first letter.
-static __forceinline int TrackRegion(CgsID id, char *name)
-{
-    CgsIDToString(id, name);
-    switch (name[0]) {
-    case 'A':
-        return REGION_AS;
-    case 'E':
-        return REGION_EU;
-    case 'U':
-        return REGION_US;
-    }
-    return REGION_NONE;
-}
 
-// FUNCTION: 0x000b2520 (NONMATCHING structure and calls follow the original (incl. the 0x644 clamp after the region loop, do-while vehicle loop) but the frame is 0x20 (orig 0x18: one extra dword below the spills) and the constant 0 / region counter sit in EBP/EBX swapped; tried: for vs do-while vehicle loop, one shared name buffer, per-site buffers, ALIGN_PROVIDER entry)
+// FUNCTION: 0x000b2520 (NONMATCHING only the frame: 0x20 vs the game's 0x18, ours has a dead dword below the spills and one above the name buffer, every other instruction is the game's (12 stack-slot, best score 12); esc165: 83 -> 12 from the trackregion.h twins (TrackIdRegion, TrackIndexOf) and the text as one `variant > -1 ? .. : 0x4E9` ternary; tried before: for vs do-while vehicle loop, one shared name buffer, per-site buffers, ALIGN_PROVIDER entry, the second loop's id read twice instead of a local (worse); suspect: the 13 `int &` field references (dead pointer slots?): try real members of COnlineScreenSelection)
 // Entering the lobby's selection screen: lists the vehicles, one entry per region that has tracks
 // and the tracks of the chosen region, then shows the menu.
 bool COnlineScreenSelection::Func_B2520()
@@ -65,7 +52,6 @@ bool COnlineScreenSelection::Func_B2520()
     int &vehiclePick = *(int *)(p + 0x64c);
     int &state = *(int *)(p + 0x650);
 
-    char name[16];
     vehicleCount = 0;
     int v = 0;
     do {
@@ -79,7 +65,7 @@ bool COnlineScreenSelection::Func_B2520()
     regionCount = 0;
     for (int region = 0; region < 3; region++) {
         for (int i = 0; i < g_race.trackList.count; i++) {
-            if (TrackRegion(g_race.trackList.ids[i], name) == region) {
+            if (TrackIdRegion(g_race.trackList.ids[i]) == region) {
                 regions[regionCount] = region;
                 int text;
                 switch (region) {
@@ -108,19 +94,10 @@ bool COnlineScreenSelection::Func_B2520()
     trackCount = 0;
     for (int i = 0; i < g_race.trackList.count; i++) {
         CgsID id = g_race.trackList.ids[i];
-        if (TrackRegion(id, name) == pickedRegion) {
+        if (TrackIdRegion(id) == pickedRegion) {
             trackIds[trackCount] = id;
-            int variant = -1;
-            for (int j = 0; j < 36; j++) {
-                if (g_trackVariants[j] == id) {
-                    variant = j;
-                    break;
-                }
-            }
-            int text = 0x4E9;
-            if (variant > -1)
-                text = g_optionTextIds[variant];
-            trackText[trackCount] = text;
+            int variant = TrackIndexOf(id);
+            trackText[trackCount] = variant > -1 ? g_optionTextIds[variant] : 0x4E9;
             trackCount++;
         }
     }

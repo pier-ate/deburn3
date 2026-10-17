@@ -5647,3 +5647,41 @@ our harness build (build/harness/src__<tu>/case.dll), and list those where the g
 batch). loopscan.py lists every game function with an unrotated loop (116, 30 of them MATCH; most of
 the MATCH ones are `for (;;)` loops whose head test is not an exit, e.g. 0x1BEFF0, which c2 does not
 rotate either).
+
+## esc165: the track-region cluster (CgsIDToString 0x1AECC0 + `cmp al,'A'/'E'/'U'`)
+
+Report build/reports/esc165.txt. The blockscan pair `mov mov push push lea call mov add cmp je` /
+`xor cmp sete dec and mov jmp` is the expanded GetTrackRegion (0x1586A0) or CIdList::GetRegion
+(0x157630): CgsIDToString (0x1AECC0, id on the stack, buf=EDI, cdecl; its convention was already right in
+every harness: the stand-ins are the real valuedb_001 body) into a 16-byte stack buffer, then the first
+letter of the track variant's name ("US_C1_V1", g_trackVariants 0x39EBC0, 36 x 8 bytes): 'U' 0, 'E' 1,
+'A' 2, else 3 (ETrackRegion). The helper block itself was already right in 0x158400, 0xB2520 and
+0xD8530 (only its stack offset differed, i.e. the frame); the cause was in the helpers around it:
+
+- **The game expands plain functions at some sites and calls them at others** (R6e dual helpers):
+  GetEventTrack 0x1582D0 is called from 0x158400 but expanded in CountCourseEvents 0x157CE0; CIdList::Find
+  0x1575F0, FindTrackIndex 0x158640 and CIdList::GetRegion are called from Func_8D020 but expanded in
+  Start 0x8C920 (same TU). The expanded copies now come from one header of inline twins,
+  include/assets/trackregion.h: IdListIndexOf, TrackIndexOf, TrackIdRegion, TrackRegionAt, EventTrackOf,
+  TrackVariantRegion (index + region), EventTrackRegion (event -> track -> index -> region).
+- **Write the chain through named locals, not nested arguments.** In 0x157CE0
+  `TrackRegion(FindTrackVariant(EventTrack(EventId(e))))` scored 73 (the index in ESI instead of ECX,
+  `lea eax,[esp+..]` instead of the game's `mov eax,edi` for CgsIDFromString's buffer, other byte-load
+  order); `CgsID track = EventTrack(..); int index = FindTrackVariant(track); TrackRegion(index)` (in
+  the caller or inside a wrapper inline) matched. Same bodies, `static inline` vs `__forceinline` made
+  no difference.
+- **A call result used as a subscript of a read-modify-write**: `g_courseEventCount[GetEventCourse(..)]++`
+  keeps the element address (`lea eax,[eax*4+base]; mov [eax],edx`); the game indexes twice
+  (`mov edx,[eax*4+base] .. mov [eax*4+base],edx`) = `int course = GetEventCourse(..);
+  g_courseEventCount[course]++;`. 0x157CE0 7 -> MATCH.
+- **Index-or-default text as one ternary**: `int text = 0x4E9; if (v > -1) text = tbl[v];` puts the
+  `cmp -1` on the loop exit; the game's not-found exit loads 0x4E9 directly and the found path tests
+  -1 out of line = `x = v > -1 ? tbl[v] : 0x4E9;` with v from the return-form TrackIndexOf. 0xB2520
+  62 -> 12.
+
+Results: 0x157CE0 113 -> MATCH; 0xB2520 83 -> 12 (only the frame left: 0x20 vs 0x18, two dead dwords;
+suspect the `int &` field references); 0x8C920 778 -> 613; 0xD6D20 1468 -> 1328; 0xC5B20 1288 -> 1224
+(its this=EBX entry is the main cause). 0x158400 (94), 0xD8530 (1538) and 0x1D4C0 (1022) were not caused
+by the helper: 0x158400 keeps the profile in EBP and `best` on the stack, with
+`movsx eax,byte [esi+ebp+0x386]; test eax,eax` where ours tests AL; 0x1D4C0 zeroes its count tables with
+unrolled stores where ours has memset (rep stosd), and adds per region through a switch.

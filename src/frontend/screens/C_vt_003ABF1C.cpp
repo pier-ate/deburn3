@@ -15,6 +15,7 @@
 #include "game/raceobj.h"
 #include "assets/events.h"
 #include "assets/idlist.h"
+#include "assets/trackregion.h"         // inline twins (Start expands Find/FindTrackIndex/GetRegion)
 #include "game/input.h"
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
@@ -349,7 +350,7 @@ void C_vt_003ABF1C::Func_8CDF0()
 
 #include "frontend/randomunlock.h"      // PickRandomUnlocked, g_unlocked, g_vehicleIds
 
-// FUNCTION: 0x0008c920 ?Start@C_vt_003ABF1C@@ (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10))
+// FUNCTION: 0x0008c920 ?Start@C_vt_003ABF1C@@ (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10); esc165: the game expands CIdList::Find, FindTrackIndex and CIdList::GetRegion here (Func_8D020 calls them), so the track loops use the assets/trackregion.h twins: 778 -> 613, best score 613; left: mode arrives in EAX in the game (ours on the stack), the IsLocked loop is unrolled in ours)
 // Opens the event set-up screen (this=ESI, mode=EAX; returns true in AL in the game): three pick lists, each
 // with a random entry (text 0x2CB) first: the cars/unlockables (+0x1E8 ids, +0x518 texts, +0x6B0 count,
 // +0x6BC cursor), the regions that have an open track (+0xCC values, +0xDC texts 0x2CC..0x2CE, +0xEC count,
@@ -391,12 +392,12 @@ void C_vt_003ABF1C::Start(int mode)
     for (int r = 0; r < 3; r++) {
         for (int i = 0; i < g_race.trackList.count; i++) {
             CgsID id = g_race.trackList.ids[i];
-            if (g_race.trackList.Find(id) < 0)
+            if (IdListIndexOf(&g_race.trackList, id) < 0)
                 continue;
-            int t = FindTrackIndex(id);
+            int t = TrackIndexOf(id);
             if (t != -1 && !g_trackOpen[t])
                 continue;
-            if (g_race.trackList.GetRegion(id) != r)
+            if (TrackIdRegion(id) != r)
                 continue;
             *(int *)(p + 0xCC + countB * 4) = r;
             *(int *)(p + 0xDC + countB * 4) = r == 0 ? 0x2CC : r == 1 ? 0x2CD : r == 2 ? 0x2CE : 0;
@@ -418,15 +419,15 @@ void C_vt_003ABF1C::Start(int mode)
         countC = 1;
         for (int i = 0; i < g_race.trackList.count; i++) {
             CgsID id = g_race.trackList.ids[i];
-            if (g_race.trackList.Find(id) < 0)
+            if (IdListIndexOf(&g_race.trackList, id) < 0)
                 continue;
-            int t = FindTrackIndex(id);
+            int t = TrackIndexOf(id);
             if (t != -1 && !g_trackOpen[t])
                 continue;
-            if (g_race.trackList.GetRegion(id) != region)
+            if (TrackIdRegion(id) != region)
                 continue;
             *(CgsID *)(p + 0xF0 + countC * 8) = id;
-            int index = FindTrackIndex(id);
+            int index = TrackIndexOf(id);
             *(int *)(p + 0x190 + countC * 4) = index > -1 ? g_optionTextIds[index] : 0x4E9;
             countC++;
         }

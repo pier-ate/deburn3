@@ -27,6 +27,7 @@
 #include "game/eventrequest.h"
 #include "assets/vehicledb.h"
 #include "assets/events.h"
+#include "assets/trackregion.h"      // EventTrackRegion (Func_D6D20)
 #include "frontend/randomunlock.h"   // IsLocked
 #include "cg1/fenode.h"              // CFeNode (Release)
 #include "hud/hudwidget.h"           // CHudSprite::SetPromptText (Func_DA0B0)
@@ -364,7 +365,8 @@ int C_vt_003AB4D0::Func_D80E0(int region, int slot)
             CgsID event = g_events[i];
             if (event < kNumEventGroups)
                 event = *g_eventGroups[(int)event];
-            if (region != TrackRegionOf(GetEventTrack(event)))
+            CgsID track = GetEventTrack(event);
+            if (region != TrackRegionOf(track))
                 continue;
             if (!IsEventOnCourse(i, region, cur))
                 continue;
@@ -633,7 +635,7 @@ template <class T> static __forceinline T &PickerRaw(int offset)
     return *(T *)((char *)&g_widgetMgr.m_w0070 + offset);
 }
 
-// FUNCTION: 0x000d6d20 (NONMATCHING first transcription of the disassembly: frame 0x64 vs 0x74, entry index computed as (entry - base) >> 4 with a different sub order, spills and the event/vehicle search loops not compared further; tried: one compile)
+// FUNCTION: 0x000d6d20 (NONMATCHING first transcription of the disassembly: frame 0x64 vs 0x74, entry index computed as (entry - base) >> 4 with a different sub order, spills and the event/vehicle search loops not compared further; tried: one compile; esc165: the event's region through EventTrackRegion (assets/trackregion.h) instead of the hand-scheduled name rewrite, 1468 -> 1328, best score 1328)
 // Builds the sprites of one list entry (the 0x10-byte record at `entryPtr`; its index is its offset
 // from the picker): finds the next event (or vehicle) to show, its status icon and label, sets the
 // icon, label and "locked" badge sprites; when nothing is left it frees the entry's sprites.
@@ -696,35 +698,7 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
                 CgsID eid = g_events[n];
                 if (eid < kNumEventGroups)
                     eid = g_eventGroups[eid][0];
-                char name[16];
-                CgsIDToString(eid, name);
-                char c6 = name[6], c7 = name[7], c8 = name[8];
-                name[0] = c6;
-                name[2] = '_';
-                name[5] = '_';
-                char c11 = name[11];
-                name[1] = c7;
-                name[3] = c8;
-                char c9 = name[9], c10 = name[10];
-                name[7] = c11;
-                name[4] = c9;
-                name[6] = c10;
-                name[8] = 0;
-                CgsID variant = CgsIDFromString(name);
-                int v = 0;
-                while (v < kNumTrackVariants && g_trackVariants[v] != variant)
-                    v++;
-                if (v >= kNumTrackVariants)
-                    v = -1;
-                CgsIDToString(g_trackVariants[v], name);
-                int type;
-                if (name[0] == 'A')
-                    type = 2;
-                else if (name[0] == 'E')
-                    type = 1;
-                else
-                    type = (name[0] == 'U') ? 0 : 3;
-                if (w.m_region == type && IsEventOnCourse(n, w.m_region, w.m_id)) {
+                if (w.m_region == EventTrackRegion(eid) &&IsEventOnCourse(n, w.m_region, w.m_id)) {
                     int kind = GetEventType(n);
                     CgsID key = g_events[n];
                     if (key < kNumEventGroups)
@@ -1470,7 +1444,8 @@ bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
                         best = g_eventRank[i];
                 }
                 for (int e = 0; e < kNumEvents; e++) {
-                    if (m_region != TrackRegionOf(GetEventTrack(EventFirstId(e))))
+                    CgsID track = GetEventTrack(EventFirstId(e));
+                    if (m_region != TrackRegionOf(track))
                         continue;
                     if (!Func_1E1A0(best, profile, e))
                         continue;
