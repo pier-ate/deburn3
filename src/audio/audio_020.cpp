@@ -606,7 +606,7 @@ int CMusicPlayer::NextSong()
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
     int song = -1;
     unsigned char mask;
-    if ((g_raceState.f0c | g_raceState.f10) == 0)
+    if ((g_raceState.f10 | g_raceState.f0c) == 0)   // esc199: game loads 0x73A194 first
         mask = 4;
     else
         mask = (g_race.IsShowingReplay() ? 2 : 1);

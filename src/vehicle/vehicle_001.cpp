@@ -776,7 +776,7 @@ void CPlayerCar::Func_106290()
     CCarSlotState *s = (CCarSlotState *)this;
     CRacerLink *racer = (CRacerLink *)m_racer;
     if (racer->m_route && (racer->m_route->table->entries[racer->m_routeIndex * 10 + 3] & 7) == 5) {
-        C_vt_003B1204::Func_1709F0((C_vt_003B1204 *)s->m_racer, g_raceState.pointToPoint);
+        C_vt_003B1204::Func_1709F0((C_vt_003B1204 *)s->m_racer, *((bool *)&g_raceState + 0x16));   // esc199: byte at 0x73A19A (CRaceState +0x16)
         return;
     }
     CDriverView *d = (CDriverView *)s->m_racer;

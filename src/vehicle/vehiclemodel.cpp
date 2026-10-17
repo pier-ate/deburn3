@@ -805,10 +805,11 @@ void C_vt_003B11A0::Slot4()
         slot = (CLocalSlotView *)&g_localSlotA + m_27d0;
     else
         slot = 0;
-    Func_18C940(this, g_raceState.pointToPoint);
+    // esc199: the game reads the byte at 0x73A19A (CRaceState +0x16), not pointToPoint (+0x14); TODO(merge): name it in game/racers.h
+    Func_18C940(this, *((bool *)&g_raceState + 0x16));
     if (((CSlot4View *)this)->m_27d8) {
         C_vt_003B1204 *ai = (C_vt_003B1204 *)this;
-        C_vt_003B1204::Func_1709F0(ai, g_raceState.pointToPoint);
+        C_vt_003B1204::Func_1709F0(ai, *((bool *)&g_raceState + 0x16));
         m_18fa = false;
         ai->m_18fb = true;
         ai->m_19c0.v = _mm_setzero_ps();

@@ -128,3 +128,19 @@ fields of the lock tables, aliasing `g_scratchLock`). Applied instead:
 The definitions were removed from `harness/camera/C_vt_003AA118.drv.cpp`, `harness/camera/cameratuning.drv.cpp`
 and `harness/hud/hud_009.drv.cpp`. `progress.py camera` and `progress.py hud`: identical per-function results
 (no DRIFT, ERROR or lost match).
+
+## 4. esc199: datacheck operand errors (2026-10-18)
+
+`datacheck.py --all` listed 8 MATCHes with FLOAT/STR/WRONG operands. Real source errors, fixed (all still MATCH):
+- 0x106290 (vehicle_001) and 0x18C820 (vehiclemodel): the AI call argument is the byte at 0x73A19A (CRaceState +0x16,
+  same as `RaceState16()` in ai/C_vt_003B1204.cpp), not `pointToPoint` (+0x14). Now `*((bool *)&g_raceState + 0x16)`.
+  TODO(merge): name the +0x16 field in game/racers.h (pad15).
+- 0x153660 (audio_020): `f0c | f10` -> `f10 | f0c` (the game loads 0x73A194 first; the esc62 operand-order cause).
+- 0x5A3F0 (hud_016): the bar's u was `38 / d / size.x * size.y`; the game folds 27/174 = 0.155172408 (0x3B2094) and
+  divides 38 (0x399654): `38.0f / d * (27.0f / 174.0f)`.
+The other rows (0x16AFD0, 0xA1250, 0xAC9A0, 0x1F7C0) were stale harness builds: a fresh build no longer reports them.
+WRONG? rows checked against the disassembly, all false positives (the harness map lists no function-local or file
+statics, so the address resolves to the preceding global): 0xFEE80/0xFEEA0 `s_flaggedPlayers/s_players` (file statics,
+0x47892C/30), 0x189A90 `static float dx/dz` (0x754810..18), 0xC40C0 `static float half` (0x7547FC/0x754800), 0x95430/0x921A0
+`s_scrollHeight` (0x56E4C0), 0xD0440/0xD0560 `s_lineHeight/s_border` statics (0x570F24), 0xBDF90/0xBE140
+`g_widgetMgr.m_w60C0.m_slotB` (0x555FF0 + 0xAE = 0x55609E, correct; g_widgetMgr is unlisted in the harness map).
