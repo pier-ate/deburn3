@@ -57,6 +57,45 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFlowTimer *t, int active, fl
 }
 
 // 0x13C10 as a plain function (src/app/app_001.cpp holds the header-inline twin)
-float Vec4LengthPlain(const CVec4 &v) { float r = v.Length(); g_fp(); return r; }
-CVec4 Vec4NegPlain(const CVec4 &v) { CVec4 r = -v; g_fp(); return r; }
-CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t) { CVec4 r = Lerp(a, b, t); g_fp(); return r; }
+// esc174: the three originals are out-of-line COMDAT copies of header inlines (Length 0x13C10, operator-
+// 0x11570, Lerp 0x340E0), so the stand-ins are COMDATs too (`inline __declspec(noinline)`, emitted by
+// EmitPlain), with the originals' bodies: full clobbers for the caller (R8) and the originals' conventions.
+inline __declspec(noinline) float Vec4LengthPlain(const CVec4 &v) { return v.Length(); }
+inline __declspec(noinline) CVec4 Vec4NegPlain(const CVec4 &v)
+{
+    int sign = 0x80000000;
+    CVec4 r;
+    __asm {
+        mov     esi, v
+        movss   xmm0, sign
+        shufps  xmm0, xmm0, 0
+        xorps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+}
+inline __declspec(noinline) CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t)
+{
+    CVec4 r;
+    __asm {
+        mov     esi, a
+        mov     edi, b
+        movaps  xmm0, [edi]
+        subps   xmm0, [esi]
+        movss   xmm1, t
+        shufps  xmm1, xmm1, 0
+        mulps   xmm0, xmm1
+        addps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+}
+CVec4 g_plainVec[3];
+float g_plainLen;
+static __declspec(noinline) void EmitPlain()
+{
+    g_plainLen = Vec4LengthPlain(g_plainVec[0]);
+    g_plainVec[1] = Vec4NegPlain(g_plainVec[0]);
+    g_plainVec[2] = Vec4LerpPlain(g_plainVec[0], g_plainVec[1], g_plainLen);
+}
+void (*volatile g_emitPlain)() = &EmitPlain;

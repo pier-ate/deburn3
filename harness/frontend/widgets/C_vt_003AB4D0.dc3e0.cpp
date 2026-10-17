@@ -52,5 +52,5 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
 }
 
 // 0x114E0 Min (cdecl, both on the stack).
-extern "C" int __cdecl Min_114E0(int a, int b) { g_dcSink[6] = a; return b; }
+extern "C" int __cdecl Min_114E0(int a, int b) { g_dcSink[6] = a; g_dcClob(); return b; }   // esc174: COMDAT asm original = full clobbers (R8)
 PIN_FUNC(Min_114E0);

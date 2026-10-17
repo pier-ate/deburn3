@@ -185,7 +185,7 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
 extern "C" int __cdecl Min_114E0(int a, int b);
 #pragma comment(linker, "/alternatename:_Min_114E0=?Min@@YAHHH@Z")
 
-// FUNCTION: 0x0008bff0 BoardApply (NONMATCHING frame and first loop agree; block layout, spill slots, row-pointer base and template-copy order differ)
+// FUNCTION: 0x0008bff0 BoardApply (NONMATCHING frame and first loop agree; block layout, spill slots, row-pointer base and template-copy order differ; esc174: Min_114E0 driver stand-in clobbers like the COMDAT original, 756 -> 741)
 // Differs: the game's board-row cursor is based on the second flag byte (ecx -> row+1, `[eax-1]` for the used
 // flag) and its n/idx spill slots are [esp+0x14]/[esp+0x10] (ours 0x18/0x1c); the name-cell loop falls into the
 // text copy where ours lays the Utf8ToUnicode arm first (tried `idx <= n || !used` if/else flip: no change);

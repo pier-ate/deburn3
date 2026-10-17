@@ -48,8 +48,9 @@ void Set2DStateB(int index);            // 0x001C83D0 (index=ESI)
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
                              float scale, int money, int one, float flagScale);
 
-// The game calls CVec4::Length (0x13C10) out of line here; a wrapper keeps it a call.
-static __declspec(noinline) float ResultLengthOf(const CVec4 &v) { return v.Length(); }
+// The game calls CVec4::Length (0x13C10) out of line here; a wrapper keeps it a call. `inline` makes it
+// a COMDAT like the real out-of-line copy, so the caller assumes the full clobber set (R8, esc174).
+inline __declspec(noinline) float ResultLengthOf(const CVec4 &v) { return v.Length(); }
 
 // A racer as the tags read it (a CRacer: progress block at +0x10D0).
 struct CResultRacer
@@ -68,7 +69,7 @@ struct CResultCar
     CResultCarDef *m_CC0;               // +0xCC0
 };
 
-// FUNCTION: 0x0018ea50 (NONMATCHING logic complete; the game keeps camPos in a stack slot (subps with a memory operand), n spilled to [esp+0x1c] with the rank counter in EBX, and a 0x10 larger frame; ours holds camPos in XMM3 and n in EBX; tried: _mm_sub_ps vs Vec4Sub, diff hoisted to function scope, n declared before camPos)
+// FUNCTION: 0x0018ea50 (NONMATCHING logic complete; the game keeps camPos in a stack slot (subps with a memory operand), n spilled to [esp+0x1c] with the rank counter in EBX, and a 0x10 larger frame; ours holds camPos in XMM3 and n in EBX; tried: _mm_sub_ps vs Vec4Sub, diff hoisted to function scope, n declared before camPos; esc174: ResultLengthOf as a COMDAT (`inline __declspec(noinline)`) 323 -> 284)
 // Draws the "place" tag above every other racer's car for local racer `view` (EAX), nearest last:
 // sorts the cars by distance from the camera, ranks each one (the session's own ranking when it
 // has one, else the racer's rank) and draws the tag with the text for that place.

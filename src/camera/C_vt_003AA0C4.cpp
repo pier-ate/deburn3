@@ -133,7 +133,7 @@ float Vec4LengthPlain(const CVec4 &v);
 CVec4 Vec4NegPlain(const CVec4 &v);                                  // 0x11570 (ret slot EAX, arg on the stack)
 CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t);       // 0x340E0 (ret slot EAX, caller-pop)
 
-// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (NONMATCHING structure, calls and all arms agree; pilotA: Length/neg/Lerp now out of line via Vec4*Plain stand-ins (driver stand-ins call g_fp to clobber all) and rec10/rec60 macros (R3b) fixed the prologue, remaining: frame 0x44 vs 0x34 and spill order of the acc expression; keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args))
+// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (NONMATCHING structure, calls and all arms agree; pilotA: Length/neg/Lerp now out of line via Vec4*Plain stand-ins (esc174: driver stand-ins are COMDATs with the originals' bodies, 195 -> 171; acc as Vec4Add(Vec4Add(acc, pull*len), neg*damp) with pull/len locals: 125; left: the game calls Length before Neg, ours after (LTCG sinks the COMDAT call), and keeps neg*damp in XMM2 instead of a slot) and rec10/rec60 macros (R3b) fixed the prologue, remaining: frame 0x44 vs 0x34 and spill order of the acc expression; keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args))
 // Mode 2 counts its own clock (f16C); progress p runs from f164 over f168. The state at i174 is asked for the
 // end pose (+0x60) every frame. Once p reaches 1 the end pose is taken over (mode-2 shots keep damping the
 // position towards it) and the states are released; before that p is eased by i180 and the pose is blended from
@@ -162,11 +162,13 @@ void CFlowTimer::Update(CCamOut *out, float dt)
             d = rec60->pos;
             d -= out->pos;
             CVec4 *vel = (CVec4 *)((char *)this + 0x150);
-            acc += d * g_camFollowGain * Vec4LengthPlain(d);
 #ifdef B3_MVP
+            acc += d * g_camFollowGain * Vec4LengthPlain(d);
             acc += (-*vel) * g_camFollowDamp;   // Vec4NegPlain is an alias of CVec4::operator- (thiscall)
 #else
-            acc += Vec4NegPlain(*vel) * g_camFollowDamp;
+            CVec4 pull = d * g_camFollowGain;
+            float len = Vec4LengthPlain(d);
+            acc = Vec4Add(Vec4Add(acc, pull * len), Vec4NegPlain(*vel) * g_camFollowDamp);
 #endif
             acc *= dt;
             *vel += acc;

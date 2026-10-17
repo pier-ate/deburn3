@@ -1318,8 +1318,9 @@ void CSoundParams::UpdateFade(const CVec3f *pos, CVoice **slot, float start, flo
 }
 
 
-// The game calls CVec4::Length (0x13C10) out of line here (this=EAX); a wrapper keeps it a call.
-static __declspec(noinline) float LengthOf(const CVec4 &v) { return v.Length(); }
+// The game calls CVec4::Length (0x13C10) out of line here (this=EAX); a wrapper keeps it a call. `inline`
+// makes it a COMDAT like the real out-of-line copy, so callers assume the full clobber set (R8, esc174).
+inline __declspec(noinline) float LengthOf(const CVec4 &v) { return v.Length(); }
 
 // FUNCTION: 0x00150b90
 // Plays the one-shot sound of every flagged emitter slot (4 slots of 0xC0 bytes at +0x820 of the

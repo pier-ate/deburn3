@@ -62,8 +62,9 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     g_ssSink[17] = minDigits + separator;
     return (UTF16 *)g_ssSink[15];
 }
-// 0x114E0 Min (cdecl, both on the stack), called out of line by BoardApply.
-extern "C" int __cdecl Min_114E0(int a, int b) { g_ssSink[19] = a; return b; }
+// 0x114E0 Min (cdecl, both on the stack), called out of line by BoardApply. The real 0x114E0 is the
+// out-of-line COMDAT copy of maths.h's asm Min, so callers assume the full clobber set (R8, esc172/esc174).
+extern "C" int __cdecl Min_114E0(int a, int b) { g_ssSink[19] = a; g_ssClob(); return b; }
 PIN_FUNC(Min_114E0);
 // 0x63FD0 FormatTime: seconds=XMM0, out on the stack.
 void FormatTime(UTF16 *out, float seconds)
