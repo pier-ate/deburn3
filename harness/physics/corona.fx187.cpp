@@ -3,8 +3,8 @@
 #include "render/water.h"
 #include "common/conv.h"
 #include "common/align.h"
-// CVec4::NormaliseLength (0x2C0D0) from its real module.
-#include "../../src/gamemodes/gamemodes_016.cpp"
+// CVec4::NormaliseLength (0x2C0D0): the original's body as a COMDAT (esc175).
+#include "common/normaliselength.h"
 static void (*volatile g_fp187)();
 static void *volatile g_escape187;
 // 0x40AE0 (ret 4).

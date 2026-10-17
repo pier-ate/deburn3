@@ -6068,3 +6068,45 @@ back as MATCH_VOLATILE after the plain form lost a MATCH or raised the score (e.
 musicplayer*.h got it). `g_timeNow` stays MATCH_VOLATILE because ~10 harness drivers define it `volatile float` (C2373).
 Tooling uses (g_linkEscape*, harness_escape, g_fp) stay plain `volatile`. Method that worked: strip every use, one
 forced full progress.py run (~20 min, background), compare per function with a pre-run snapshot, restore only the losers.
+
+## esc175: Lerp 0x340E0's convention and NormaliseLength 0x2C0D0's stand-in form
+
+Report build/reports/esc175.txt (scripts and score snapshots in build/agent_esc175/: scores.py runs
+`harness.py --score all` per TU, cmp.py diffs two runs, livexmm.py, lerpsites.py).
+
+**Lerp (vec4.h): the sv57_02 header change is rejected.** The game's 0x340E0 takes the result slot in EAX and a, b, t
+on the stack (all 19 call sites push t, b, a), and reads them as `mov esi,[ebp+8]` / `mov edi,[ebp+0xc]`. Our
+header's pointer-local form (`pb = &b; pa = &a; mov esi, pa; mov edi, pb`) gives b in ECX and both locals spilled
+(score 19). Naming the params in the asm (`mov esi, a`) gives 0x340E0 MATCH, measured over all 28 Lerp TUs: also
+math_001 0x1B1370 211 -> 190, 0x1B1780 518 -> 459, 0x1B24A0 105 -> 94, but 6 MATCHes lost (0xCA700, 0xE8B70,
+0x4F630, 0x51970, 0x520D0, 0x59BD0) and 0x5A640 6 -> 120, 0x59850 19 -> 98, 0xE8A70 30 -> 105, 0x542D0
+268 -> 396. Cause: the inlined copies. lerpsites.py lists every copy of the asm body in .text (~95): almost all
+store both addresses to stack slots and reload ESI/EDI from them, even for constant globals
+(`mov [esp+0x14],0x54fa20; mov [esp+0x18],0x54fa50; mov esi,[esp+0x18]; mov edi,[esp+0x14]`, 0x51A29), which
+only pointer locals give; params named in the asm (references or pointers, tested at 0x51970) are folded to
+`mov esi, imm`. Other forms: `mov esi, pa` + `mov edi, b` (sv23_05) loses the same 6; `pa` declared before `pb`
+loses 3 (slot order; the game stores b's slot first); reference locals `const CVec4 &pa = a` give exactly the
+pointer-local code; 15 more out-of-line Lerp call sites in render_007's driver change nothing for 0x340E0.
+What the inlined copies also show: the locals are coalesced with a caller's incoming stack parameter when the
+argument is one (0x1B15EF `mov esi,[ebp+8]`), and a const global (0x3FFB40) is folded into `mov edi, imm` while
+a non-const one (g_hud 0x54FA20) is stored to a slot. So the game's 0x340E0 is the pointer-local body with both
+params left on the stack and coalesced; our LTCG gives one of them a register (ECX). Why the game's LTCG kept
+them on the stack is open (not the number of call sites). The 4 out-of-line callers named by esc174 (0x542D0,
+0x5C380, 0xE8A70, 0xC6720) stay blocked on that.
+
+**NormaliseLength 0x2C0D0 is an out-of-line header-inline copy (COMDAT).** livexmm.py lists, for every call site
+of a function, the XMM registers read after the call before any write. 0x2C0D0: none at any of its 54 sites,
+though the body writes only XMM0-3, ECX and EDX. A plain LTCG callee for comparison, 0x194380: callers keep XMM4
+or XMM4/5 across it (0x50501, 0x16A1BE, ...). So the callers assume the full clobber set (R8 "COMDAT callees hide
+their clobbers"), with this in EAX (an LTCG convention). The 14 harness copies (11 real-body includes of
+gamemodes_016.cpp, world_009 real body + `xorps xmm4-7`, race_001/traffic_003 `g_fp` stand-ins) are now one
+shared definition, harness/common/normaliselength.h: `inline __declspec(noinline)` with the original's body
+plus an extern emitter function (external linkage, so the front end emits the COMDAT in that module without a
+driver call). Scores: 0x16A0A0 153 -> 147, 0x16A4E0 44 -> 30, 0x1AB820 1426 -> 1374, 0xFF270 87 -> 80, 0x12E4D0
+689 -> 681, 0x1965F0 473 -> 465, 0x2C640 1488 -> 1413; 0x19DDF0 75 -> 79 (its first differences are the frame
+size and an XMM2/XMM3 swap before the call); race_001/traffic_003 unchanged (their g_fp stand-ins already gave
+full clobbers). No MATCH status changed (progress.py, 13 TUs).
+
+Test for "is this out-of-line function a COMDAT?": run build/agent_esc175/livexmm.py on its VA. If no caller keeps
+any XMM register (other than the result) live across the call, and the function is large enough that a plain
+callee would leave registers free, give its stand-in the COMDAT form.

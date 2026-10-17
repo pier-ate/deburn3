@@ -19,7 +19,7 @@
 // The online library's allocator hook (cg1/lobbyclient.h), also used for the trail memory.
 extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
 
-// FUNCTION: 0x000340e0 ?Lerp@@YA?AUCVec4@@ABU1@0M@Z  (NONMATCHING a passed in ECX and spilled via pointer locals; tried: header asm `mov esi, a`/`mov edi, b` = MATCH score 0 in harness sv57_02, reverted pending a regression check of the ~33 Lerp-using TUs; suspect: pointer locals in core/vec4.h Lerp; best score 0 with header change, 19 without)
+// FUNCTION: 0x000340e0 ?Lerp@@YA?AUCVec4@@ABU1@0M@Z  (NONMATCHING a passed in ECX and spilled via pointer locals; tried: header asm `mov esi, a`/`mov edi, b` = MATCH score 0 in harness sv57_02, reverted pending a regression check of the ~33 Lerp-using TUs; esc175 ran it: the direct form loses 6 inlined-Lerp MATCHes (0xCA700, 0xE8B70, 0x4F630, 0x51970, 0x520D0, 0x59BD0: the game's ~95 inlined copies store both addresses to slots even for constant globals, which only the pointer locals give), `mov esi, pa`/`mov edi, b` loses the same 6, pa-before-pb 3, reference locals = pointer locals, 15 more driver call sites no change; so the header stays and the game's stack a/b is an LTCG convention choice not yet reproduced (the game's copy coalesces pa/pb with the stack params [ebp+8]/[ebp+0xc], as inlined copies do with a caller's stack param at 0x1B15EF); best score 0 with header change, 19 without)
 // With `mov esi, a` / `mov edi, b` naming the reference parameters directly, the copy matches
 // (build/agent_e2/scratch/lerp.cpp); the pointer-local form in include/core/vec4.h was chosen for
 // the HUD's inlined uses, and the header owner has to reconcile the two.

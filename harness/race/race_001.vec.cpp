@@ -1,13 +1,3 @@
-// CVec4::NormaliseLength (0x2C0D0) stand-in: this=EAX, length in XMM0. The original's cross-module call
-// clobbers every XMM register (the caller spills its live vectors), so this one calls through g_fp.
-#include "core/vec4.h"
-#include "common/align.h"
-static void (*volatile g_fpv)();
-static volatile float g_lenSink;
-float CVec4::NormaliseLength()
-{
-    ALIGN_NEED();
-    v = _mm_mul_ps(v, v);
-    g_fpv();
-    return g_lenSink;
-}
+// CVec4::NormaliseLength (0x2C0D0): the original's body as a COMDAT (harness/common/normaliselength.h,
+// esc175), so the callers assume the full clobber set (they spill their live vectors across the call).
+#include "common/normaliselength.h"

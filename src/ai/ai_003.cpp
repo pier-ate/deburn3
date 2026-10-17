@@ -443,7 +443,7 @@ back_off:
     b->m_42 = false;
 }
 
-// FUNCTION: 0x0016a0a0 (NONMATCHING frame (and esp, sub 0x28), calls, slot cars and shuffles match; the game spills the target position tp to [esp+0x20] across the calls and reloads m_10 from memory (xmm5 holds the 0.25 splat, one extra live value in ours: tp kept in XMM4, 0.25 in XMM6) and sets up its dead CanOvertake arg without xor ecx; tried: CVec4 operators (Vec4Sub/Vec4Add/operator*/+=), assigned vs copy-constructed tp, split scale statement; permuter candidate)
+// FUNCTION: 0x0016a0a0 (NONMATCHING frame (and esp, sub 0x28), calls, slot cars and shuffles match; the game spills the target position tp to [esp+0x20] across the calls and reloads m_10 from memory (xmm5 holds the 0.25 splat, one extra live value in ours: tp kept in XMM4, 0.25 in XMM6) and sets up its dead CanOvertake arg without xor ecx; tried: CVec4 operators (Vec4Sub/Vec4Add/operator*/+=), assigned vs copy-constructed tp, split scale statement; permuter candidate; esc175: 153 -> 147 with the NormaliseLength COMDAT stand-in)
 // Starts a pass on the target (this=ESI, result AL; callers 0x1696AC, 0x169710): gives up (state 5) if
 // the target is too slow, otherwise aims beside it and records the side.
 bool AIBehaviour_StartPass(CAIBehaviour *b)
@@ -563,7 +563,7 @@ bool AIBehaviour_SimilarProgress(CAIBehaviour *b)
     return OnEnd(o);
 }
 
-// FUNCTION: 0x0016a4e0 (NONMATCHING the game spills the target position to [esp+0x20] and loads the sign into XMM4 right after the and/or trick, with all scalar temporaries (Dot r, sign, u) sharing [esp+0xc]; ours keeps the position in XMM4 and the sign in its own memory slot to its one use; Vec4Add for the first m_10 step took 72 -> 45; tried: t/o order, tp local vs reloaded field, Vec4Sub/operator-=, +=/Vec4Add second step, union/pointer-cast/param-cast/plain-inline sign helpers, block-scoped sign, one-expression u; suspect: the sign helper's shape or scope (the slot sharing says r/sign/u live in sibling scopes); best score 44)
+// FUNCTION: 0x0016a4e0 (NONMATCHING the game spills the target position to [esp+0x20] and loads the sign into XMM4 right after the and/or trick, with all scalar temporaries (Dot r, sign, u) sharing [esp+0xc]; ours keeps the position in XMM4 and the sign in its own memory slot to its one use; Vec4Add for the first m_10 step took 72 -> 45; tried: t/o order, tp local vs reloaded field, Vec4Sub/operator-=, +=/Vec4Add second step, union/pointer-cast/param-cast/plain-inline sign helpers, block-scoped sign, one-expression u; suspect: the sign helper's shape or scope (the slot sharing says r/sign/u live in sibling scopes); best score 44; esc175: 30 with the NormaliseLength stand-in as a COMDAT, harness/common/normaliselength.h)
 bool AIBehaviour_AimAtTarget(CAIBehaviour *b)
 {
     if (!AIBehaviour_SimilarProgress(b))

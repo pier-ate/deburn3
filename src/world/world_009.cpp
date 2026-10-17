@@ -80,7 +80,7 @@ bool CTrafficAxle::Advance()
     return false;
 }
 
-// FUNCTION: 0x0019ddf0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x0019ddf0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py); esc175: 79 with the shared NormaliseLength COMDAT stand-in, 75 with the old real body + xorps xmm4-7; the first differences are the frame (0x48 vs ours 0x58) and XMM2/XMM3 swapped before the first call, not the NormaliseLength call)
 // Intersects a vertical probe (10 up to 10 down along m_dir) with the two triangles of the current
 // quad; on a hit, snaps the height and takes the quad's normal.
 bool CTrafficAxle::Probe()
