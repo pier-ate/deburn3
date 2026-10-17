@@ -24,10 +24,26 @@ align (an extra instruction shifted the alignment) found within 8 rows by a seco
 --swaps, counted into `other`) when the game's operand value also occurs elsewhere in our function and ours in the
 game's, i.e. the two loads were merely exchanged by the scheduler (0x127CC0: eight such rows); `rebase` (hidden the
 same way) for two or more FIELDR rows with the same delta (a sub-object base folded into `lea esi,[edi+0x30]` on
-one side only: 0xA7FF0).
+one side only: 0xA7FF0; counted over non-`swap` rows only, so a real wrong row sharing a delta with a swap row
+stays visible: 0x128C30); `ea-same` (hidden the same way) when the *effective address* is the same on both sides:
+esc204 found that 14 of 15 rows were one field reached through another base register value (a loop pointer anchored
+on a different member, an `add eax,8` scheduled earlier, `lea ebx,[edi+0xa0]` formed before/after the store).
+track() follows each general register linearly through the listing as (root, constant offset): `lea r,[s+k]`,
+`mov r,s`, `add|sub r,imm`, `inc|dec r` keep the root, `lea r,[b+i*s+k]` and `add r,s2` make a sum root, anything
+else starts a new root. Roots of the two sides correspond when both are entry values of the same register or both are
+defined by instructions that read alike (registers and image addresses masked) within 12 aligned rows. A finding is
+`ea-same` when the roots (and the index roots) correspond and base state + displacement are equal, or when each
+side's address occurs among the other side's accesses with the same operation (two stores exchanged: 0x4BFC0, and the
+`swap` check in EA terms). A `lea` row whose pointer value is shifted by d is `ea-same` when a memory row proved
+ea-same with a base shifted by the same d (0xFE520's `lea [edi+0x30816]` vs `[edi+0x30814]`). An address-differs
+verdict ('diff') is not shown separately; roots that cannot be matched (a popped register against a load: 0x10EFB0)
+leave the finding visible. The scan ignores control flow, so in a big function with many branches the offsets
+accumulate over both arms: a wrongly *hidden* row needs both sides to drift alike, a wrongly *shown* one is the
+normal case. `--no-ea` turns the filter off, `--all` (same as `--swaps`) shows every hidden class.
 Operand shapes (kinds and sizes) must agree, so a store is never paired with a load.
 
 usage: python tools/fieldcheck.py [--va 0x128C30 ...] [--tu SUBSTR ...] [--maxdelta 0x400] [--min-conf hi] [-v]
+       [--swaps | --all] [--no-ea]
 Uses the last harness builds (build/harness/src__*/case.dll + case.map) and build/progress.json to find the
 NONMATCHING functions; no compile. Writes build/reports/fieldcheck.tsv (one row per finding) and prints a summary.
 `--dll DIR --va VA --src FILE` checks one function against an arbitrary harness build dir (used to validate old versions).
@@ -156,9 +172,143 @@ def all_keys(insns, read, img_range, text_range):
     return c
 
 
-def analyse(o, n, orig, img, orig_img, new_img, maxdelta):
+DEBUG = False
+GPR = ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp")
+SUBREG = {"ax": "eax", "al": "eax", "ah": "eax", "bx": "ebx", "bl": "ebx", "bh": "ebx", "cx": "ecx", "cl": "ecx",
+          "ch": "ecx", "dx": "edx", "dl": "edx", "dh": "edx", "si": "esi", "di": "edi", "bp": "ebp", "sp": "esp"}
+SUBREG.update({r: r for r in GPR})
+REGMASK = re.compile(r"\b(e?[abcd]x|e?[sd]i|e?[sb]p|[abcd][lh]|xmm\d)\b")
+
+
+def norm(t):
+    """An instruction's text with registers and image-sized absolute addresses masked (same operation, same shape)."""
+    return re.sub(r"0x[0-9a-f]{5,}", "A", REGMASK.sub("R", t))
+
+
+def track(insns):
+    """Base-register derivations, linear over the listing: the state of every general register *before* each
+    instruction as (root, offset), where a root is the register's value at entry (('E', reg)) or the instruction
+    that last wrote it by anything but `lea r,[s+k]` / `mov r,s` / `add|sub r,imm` / `inc|dec r` (('D', index, reg)),
+    and offset the constant added to that root since. Control flow is ignored (an if/else's two adds both count);
+    that is enough to see that two addressing forms of one pointer have the same effective address."""
+    state = {r: (("E", r), 0) for r in GPR}
+    before = []
+    for k, i in enumerate(insns):
+        before.append(dict(state))
+        m, ops = i.mnemonic, i.operands
+        if m == "call":
+            for r in ("eax", "ecx", "edx"):
+                state[r] = (("D", k, r), 0)
+            continue
+        dst = SUBREG.get(i.reg_name(ops[0].reg)) if ops and ops[0].type == X86.X86_OP_REG else None
+        full = dst is not None and i.reg_name(ops[0].reg) == dst
+        if m == "lea" and full and ops[1].type == X86.X86_OP_MEM:
+            b, ix = regname(i, ops[1].mem.base), regname(i, ops[1].mem.index)
+            if b in state and not ix:
+                state[dst] = (state[b][0], state[b][1] + sdisp(ops[1].mem.disp))
+                continue
+            if b in state and ix in state:      # base + index*scale: a sum root, so `add r,s` and `lea r,[r+s+k]` agree
+                state[dst] = (("S", state[b][0], state[ix][0], state[ix][1], ops[1].mem.scale),
+                              state[b][1] + sdisp(ops[1].mem.disp))
+                continue
+        elif m == "add" and full and len(ops) == 2 and ops[1].type == X86.X86_OP_REG and i.reg_name(ops[1].reg) in state \
+                and dst in state:
+            s2 = state[i.reg_name(ops[1].reg)]
+            state[dst] = (("S", state[dst][0], s2[0], s2[1], 1), state[dst][1])
+            continue
+        elif m == "mov" and full and len(ops) == 2 and ops[1].type == X86.X86_OP_REG and i.reg_name(ops[1].reg) in state:
+            state[dst] = state[i.reg_name(ops[1].reg)]
+            continue
+        elif m in ("add", "sub") and full and len(ops) == 2 and ops[1].type == X86.X86_OP_IMM:
+            v = sdisp(ops[1].imm)
+            state[dst] = (state[dst][0], state[dst][1] + (v if m == "add" else -v))
+            continue
+        elif m in ("inc", "dec") and full:
+            state[dst] = (state[dst][0], state[dst][1] + (1 if m == "inc" else -1))
+            continue
+        try:
+            written = i.regs_access()[1]
+        except capstone.CsError:
+            written = ()
+        for r in written:
+            p = SUBREG.get(i.reg_name(r))
+            if p:
+                state[p] = (("D", k, p), 0)
+    return before
+
+
+class EA:
+    """Effective-address comparison between the game's and our listing (see track())."""
+
+    def __init__(self, o, n, a, b, rows):
+        self.o, self.n, self.a, self.b = o, n, a, b
+        self.so, self.sn = track(o), track(n)
+        self.pos_o, self.pos_n = {}, {}
+        for r, (i, j, _) in enumerate(rows):
+            if i is not None:
+                self.pos_o[i] = r
+            if j is not None:
+                self.pos_n[j] = r
+
+    def ea(self, ins, st):
+        """(root, total offset, index key) of the memory operand, or None when its base is not tracked."""
+        m = mem_op(ins)
+        if m is None:
+            return None
+        b, ix = regname(ins, m.mem.base), regname(ins, m.mem.index)
+        if b not in st or (ix and ix not in st):
+            return None
+        return st[b][0], st[b][1] + sdisp(m.mem.disp), (st[ix] + (m.mem.scale,) if ix else None)
+
+    def corr(self, ro, rn):
+        """Do the game's root `ro` and ours `rn` denote the same value? Entry roots of one register do; a defined
+        root does when both defining instructions read alike (registers masked) within a few rows of each other."""
+        if ro[0] != rn[0]:
+            return False
+        if ro[0] == "E":
+            return ro[1] == rn[1]
+        if ro[0] == "S":
+            return ro[3] == rn[3] and ro[4] == rn[4] and self.corr(ro[1], rn[1]) and self.corr(ro[2], rn[2])
+        i, j = ro[1], rn[1]
+        if self.o[i].mnemonic != self.n[j].mnemonic or abs(self.pos_o[i] - self.pos_n[j]) > 12:
+            return False
+        return norm(self.a[i]) == norm(self.b[j])
+
+    def verdict(self, i, j):
+        """('same'|'diff'|None, base offset difference, pointer difference) for one aligned pair."""
+        eo, en = self.ea(self.o[i], self.so[i]), self.ea(self.n[j], self.sn[j])
+        if eo is None or en is None or not self.corr(eo[0], en[0]):
+            return None, 0, 0
+        if (eo[2] is None) != (en[2] is None) or (eo[2] and (not self.corr(eo[2][0], en[2][0]) or eo[2][1:] != en[2][1:])):
+            return None, 0, 0
+        mo, mn = mem_op(self.o[i]), mem_op(self.n[j])
+        bo, bn = self.so[i][regname(self.o[i], mo.mem.base)][1], self.sn[j][regname(self.n[j], mn.mem.base)][1]
+        if eo[1] == en[1]:
+            return "same", bn - bo, 0
+        if self.occurs(self.n, self.sn, eo, self.o[i], True) and self.occurs(self.o, self.so, en, self.n[j], False):
+            return "same", bn - bo, en[1] - eo[1]       # the two accesses were exchanged (stores/loads reordered)
+        return "diff", bn - bo, en[1] - eo[1]
+
+    def occurs(self, insns, states, want, like, want_is_orig):
+        """Does `insns` (the other side) access effective address `want` (a (root, total, index) of the opposite
+        side) with the same operation shape as `like`?"""
+        for ins, st in zip(insns, states):
+            if ins.mnemonic != like.mnemonic or [o.size for o in ins.operands] != [o.size for o in like.operands]:
+                continue
+            e = self.ea(ins, st)
+            if e is None or e[1] != want[1] or (e[2] is None) != (want[2] is None):
+                continue
+            ro, rn = (want[0], e[0]) if want_is_orig else (e[0], want[0])
+            if self.corr(ro, rn) and (e[2] is None or (e[2][1:] == want[2][1:] and (
+                    self.corr(want[2][0], e[2][0]) if want_is_orig else self.corr(e[2][0], want[2][0])))):
+                return True
+        return False
+
+
+def analyse(o, n, orig, img, orig_img, new_img, maxdelta, use_ea=True):
     """(findings, other) for one function. findings: [(offset, kind, detail, orig text, our text, conf)]; conf is
-    hi/lo (see the module doc) or `swap` when the same operand values occur on both sides (a reorder)."""
+    hi/lo (see the module doc), `swap` when the same operand values occur on both sides (a reorder), `rebase` or
+    `ea-same` (the same effective address reached through another base register value)."""
     def rd_o(a, k):
         try:
             return orig.read_va(a, k)
@@ -171,8 +321,8 @@ def analyse(o, n, orig, img, orig_img, new_img, maxdelta):
     a = [harness.text(i, o_lo, o_hi) for i in o]
     b = [harness.text(i, n_lo, n_hi) for i in n]
     sm = SequenceMatcher(None, [i.mnemonic for i in o], [i.mnemonic for i in n], autojunk=False)
-    findings, other = [], 0
-    rows = []                       # (orig index or None, our index or None, kind): the aligned listing
+    findings, other, pairs = [], 0, []
+    rows = []                      # (orig index or None, our index or None, kind): the aligned listing
     for op, a0, a1, b0, b1 in sm.get_opcodes():
         if op == "equal":
             for i, j in zip(range(a0, a1), range(b0, b1)):
@@ -188,6 +338,7 @@ def analyse(o, n, orig, img, orig_img, new_img, maxdelta):
         for kind, detail, ok, nk in fs:
             c = conf if (co[ok] > cn[ok] and cn[nk] > co[nk]) else "swap"
             findings.append((o[i].address - o_lo, kind, detail, a[i], b[j], c))
+            pairs.append((i, j))
 
     for r, (i, j, kd) in enumerate(rows):
         if i is None or j is None or kd in OK or o[i].mnemonic != n[j].mnemonic:
@@ -218,9 +369,34 @@ def analyse(o, n, orig, img, orig_img, new_img, maxdelta):
             add(i, best[1], best[2], "near")
     # FIELDR rows that all move by the same delta are a rebased base register (the game addresses a sub-object
     # through `lea esi,[edi+0x30]`, we through edi, or vice versa): addressing form, not a wrong field.
-    deltas = collections.Counter(re.search(r"delta ([+-]0x[0-9a-f]+)", f[2]).group(1) for f in findings if f[1] == "FIELDR")
-    findings = [(f[0], f[1], f[2], f[3], f[4], "rebase" if f[1] == "FIELDR" and f[5] != "swap"
-                 and deltas[re.search(r"delta ([+-]0x[0-9a-f]+)", f[2]).group(1)] >= 2 else f[5]) for f in findings]
+    # Effective addresses: per finding, the base register's tracked value on each side. Equal totals = the same
+    # field reached another way (`ea-same`); a proven difference (the roots correspond, the totals do not) keeps
+    # the finding out of the `rebase` heuristic below (0x128C30's two matrix rows share a delta and are a real bug).
+    ver = [(None, 0, 0)] * len(findings)
+    if use_ea and findings:
+        ea = EA(o, n, a, b, rows)
+        ver = [ea.verdict(i, j) if f[1] in ("FIELD", "FIELDR") else (None, 0, 0) for f, (i, j) in zip(findings, pairs)]
+        if DEBUG:
+            for f, (i, j), v in zip(findings, pairs, ver):
+                for ro, rn in ((ea.ea(o[i], ea.so[i]), ea.ea(n[j], ea.sn[j])),):
+                    if ro and rn and ro[2] and rn[2] and ro[2][0][0] == "D" and rn[2][0][0] == "D":
+                        print("  idx defs:", a[ro[2][0][1]], "|", b[rn[2][0][1]], ea.pos_o[ro[2][0][1]], ea.pos_n[rn[2][0][1]])
+                    if ro and rn and ro[0][0] == "D" and rn[0][0] == "D":
+                        print("  root defs:", a[ro[0][1]], "|", b[rn[0][1]], ea.pos_o[ro[0][1]], ea.pos_n[rn[0][1]])
+                print("  dbg", f[3], "|", f[4], v, ea.ea(o[i], ea.so[i]), ea.ea(n[j], ea.sn[j]))
+        # a `lea r,[b+k]` row shifts a pointer value: explained when a memory row proved ea-same through the same shift
+        shifts = {v[1] for f, v in zip(findings, ver) if v[0] == "same" and not f[3].startswith("lea")}
+        ver = [("same", v[1], v[2]) if (v[0] in ("same", "diff") and f[3].startswith("lea") and v[2] in shifts)
+               else v for f, v in zip(findings, ver)]
+    # Only rows that are not `swap` count towards a shared delta: 0x128C30's real wrong row shares its delta with a
+    # swap-classed row (the pre-esc205 rule counted both and hid it).
+    deltas = collections.Counter(re.search(r"delta ([+-]0x[0-9a-f]+)", f[2]).group(1)
+                                 for f, v in zip(findings, ver) if f[1] == "FIELDR" and f[5] != "swap" and v[0] != "same")
+    findings = [(f[0], f[1], f[2], f[3], f[4],
+                 "ea-same" if v[0] == "same" else
+                 "rebase" if f[1] == "FIELDR" and f[5] != "swap"
+                 and deltas[re.search(r"delta ([+-]0x[0-9a-f]+)", f[2]).group(1)] >= 2 else f[5])
+                for f, v in zip(findings, ver)]
     # `other`: rows that differ in some way that is neither agreement, regalloc/stack-slot nor a finding
     other = sum(1 for r, (i, j, kd) in enumerate(rows)
                 if not (i is not None and j is not None and kd in OK) and r not in flagged
@@ -248,7 +424,9 @@ def main():
     ap.add_argument("--tu", nargs="*", default=[], help="only TUs whose src path contains one of these")
     ap.add_argument("--maxdelta", type=lambda s: int(s, 0), default=0x1000)
     ap.add_argument("--min-conf", choices=("lo", "hi"), default="lo")
-    ap.add_argument("--swaps", action="store_true", help="also keep findings whose operand values occur on both sides")
+    ap.add_argument("--swaps", action="store_true", help="also keep findings hidden as swap / rebase / ea-same")
+    ap.add_argument("--all", action="store_true", help="same as --swaps (every hidden class, ea-same included)")
+    ap.add_argument("--no-ea", action="store_true", help="skip the effective-address filter (the pre-esc205 behaviour)")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "fieldcheck.tsv"))
     ap.add_argument("--top", type=int, default=40, help="functions listed on stdout")
     ap.add_argument("-v", "--verbose", action="store_true", help="print every finding row")
@@ -304,10 +482,10 @@ def main():
             if not o or not n:
                 continue
             nfun += 1
-            fs, other = analyse(o, n, orig, img, orig_img, new_img, a.maxdelta)
-            hidden = ("swap", "rebase")
+            fs, other = analyse(o, n, orig, img, orig_img, new_img, a.maxdelta, not a.no_ea)
+            hidden = ("swap", "rebase", "ea-same")
             other += sum(1 for f in fs if f[5] in hidden)     # a swapped/rebased operand is a schedule/addressing difference
-            if not a.swaps:
+            if not (a.swaps or a.all):
                 fs = [f for f in fs if f[5] not in hidden]
             if a.min_conf == "hi":
                 fs = [f for f in fs if f[5] == "hi"]

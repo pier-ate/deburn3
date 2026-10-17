@@ -7098,7 +7098,25 @@ agrees, `lo` when it does not (read with the diff open: a heavily different func
 difflib did not align because an extra instruction shifted it (a second pass looks within 8 rows). Validated on the
 pre-fix sources (built with harness.py into build/harness/build__fcval__*): 0x128C30 (esc200~1) flags `[edi+0x730]`
 vs `[esi+0xa0]` (hi; the +0x720 row is `swap`), 0xDD850 (esc198~1) flags `lea eax,[esi+0xac]` vs `[esi+0xa4]`
-(near). Run `--swaps` when a function with a plausible wrong field shows nothing.
+(near). Run `--swaps` (or `--all`) when a function with a plausible wrong field shows nothing.
+
+**Effective-address filter (esc205).** esc204 checked the top 15 and found 1 bug in them: 14 rows were the same field
+reached another way (same base register value + displacement on both sides, one shared delta, a `lea`/`add` on that
+base). `track()` follows each register linearly as (root, offset) through `lea r,[s+k]`, `mov r,s`, `add|sub r,imm`,
+`inc|dec r` (sum roots for `lea r,[b+i*s+k]` / `add r,s2`) and a finding whose two sides have corresponding roots and
+equal totals, or whose addresses both occur on the other side with the same operation (exchanged stores), is class
+`ea-same`: hidden like `swap`/`rebase`, counted into `other`, shown by `--swaps`/`--all`, `--no-ea` restores the old
+output. A `lea` row is explained when a memory row proved ea-same with the same base shift (FE520's `lea
+[edi+0x30816]` vs `[edi+0x30814]`). Roots correspond when both are entry values of one register, or both defined by
+instructions that read alike (registers/addresses masked) within 12 rows. Re-checked against esc204's table: of the 12
+artefact functions still NONMATCHING (53AA0, CD560, 159D60, 15B100, EEFD0, 4BFC0, C9F50, 1C17F0, 72600, 10EFB0,
+100F00, CA090) nine now show no finding (all rows `ea-same`); 72600 (a one-byte `lea` difference compensated by a
+different register), 10EFB0 (the game's base is a popped register, ours a load) and 100F00 (a `lea` shift whose
+compensating rows are not paired) stay listed. 0xFE520, 0xC4620 and 0x18C3D0 are MATCH now. Side fix: `rebase` used to
+count `swap` rows towards its two-rows-with-one-delta rule, which hid 0x128C30's real `[edi+0x730]` row (the +0x720
+partner is a swap); only non-swap rows count now, and the pre-fix 0x128C30 and 0xDD850 are flagged again. Limits: the
+scan ignores control flow (a branchy function accumulates both arms' `add`s), and unmatched roots keep a finding
+visible, so it errs on the side of showing.
 
 ## esc202: C_vt_003AB500 third round: an `__m128` copy as the entry pad, the bar set-up form, arm order
 
