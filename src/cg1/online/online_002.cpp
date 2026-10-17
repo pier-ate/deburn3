@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include "cg1/netclock.h"
 
-// FUNCTION: 0x001b8960  (NONMATCHING: register allocation; the game keeps the clock pointer in EDI and the sample count in BL)
+// FUNCTION: 0x001b8960  (NONMATCHING: register allocation; the game keeps the clock pointer in EDI and the sample count in BL; esc228: not a declaration order case (clock is the only register param besides this=EAX); the sample loop as `for (unsigned n = count; n > 0; n--)` gives the game's `jbe` (80 -> 78; an indexed for loop unrolls, 189); left: count is not kept in BL across the loop (ours re-reads +0x74), so clock/now take EBP/EBX instead of EDI/EBP; best score 78)
 // Folds a pending reply into the round-trip and offset averages (moving the local clock to the
 // remote one plus half the round trip), and sends a new request every six clock ticks.
 void CNetClockSync::Update(float *clock, unsigned short now)
@@ -17,13 +17,9 @@ void CNetClockSync::Update(float *clock, unsigned short now)
             m_numRoundTrips++;
         unsigned char count = m_numRoundTrips;
         m_replies++;
-        if (count) {
-            float *sample = m_roundTrip;
-            unsigned int n = count;
-            do {
-                sum += *sample++;
-            } while (--n);
-        }
+        float *sample = m_roundTrip;
+        for (unsigned int n = count; n > 0; n--)
+            sum += *sample++;
         float half = sum / count * 0.5f;
         m_offset[m_offsetIndex] = *clock - (reply->m_remoteTime + half);
         m_offsetIndex = (m_offsetIndex + 1) % 4;

@@ -118,20 +118,20 @@ void CBoostBar::UpdateEffects(CRacer *racer)
         m_08 = MaxF(m_08 - step, u);
 }
 
-// FUNCTION: 0x00179c90  (NONMATCHING: convention and maths written out; the game has flow=ECX, racer=EDI, view=EBX, fx=ESI and the bar on the stack, flags tested before the ToMatrix calls; this build homes racer/bar differently. 4 attempts)
+// FUNCTION: 0x00179c90 ?ComputeBoostFx@@ (NONMATCHING: convention and maths written out; the game has flow=ECX, racer=EDI, view=EBX, fx=ESI and the bar on the stack, flags tested before the ToMatrix calls; this build homes racer/bar differently. 4 attempts; esc228: declaration (bar, view, racer, fx, flow) = stack param first, scratch flow last (8 orders scored: flow last 73 for the caller, flow first 79; this function 344 in all), the car lookup moved after each ToMatrix call (as the game: racer is then live across a call, so EDI; the caller 73 -> 31), LerpF for the two blends (score-neutral, the game's -0.55/-0.00999999 constants); left: the three separate bar->m_04 loads, the 0x20 flag test before the quat copy, x87-free maths order; best score 342)
 // Steering lean of the boost blur: the blur centre follows how much the car turns against the
 // flow's orientation, scaled by the boost bar. Both branches measure the car's direction
 // (the matrix up row, or the previous direction while bit 5 of the flow's flags is set).
-void ComputeBoostFx(CPlayerFlow *flow, const CBoostBar *bar, const CBoostView *view, CRacer *racer,
-                    CBoostFx *fx)
+void ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRacer *racer, CBoostFx *fx,
+                    CPlayerFlow *flow)
 {
     float t = bar->m_04;
     float u = bar->m_04;
     float v = bar->m_04;
     fx->m_00 = 0.5f;
     fx->m_04 = 0.5f;
-    float a = t * -0.55f + 1.0f;
-    float b = u * -0.00999999f + 0.995f;
+    float a = LerpF(1.0f, 0.45f, t);
+    float b = LerpF(0.995f, 0.985f, u);
     fx->m_08 = a;
     fx->m_0c = a;
     fx->m_10 = b;
@@ -140,12 +140,13 @@ void ComputeBoostFx(CPlayerFlow *flow, const CBoostBar *bar, const CBoostView *v
     fx->m_1c = v;
 
     CQuat q = *(const CQuat *)((char *)flow + 0x270);
-    CCarEntity *car = g_playerSlots[racer->progress.slot].car;
+    CCarEntity *car;
     CMatrix m;
     CVec4 dir;
     float d;
     if (flow->m_flags & 0x20) {
         m = q.ToMatrix();
+        car = g_playerSlots[racer->progress.slot].car;
         dir = *(const CVec4 *)((char *)car + 0xC0);
         fx->m_30 = (*(unsigned short *)((char *)car + 0x1160) & 0x2200) != 0;
         d = fx->m_dir.Dot(m.row[0]);
@@ -157,6 +158,7 @@ void ComputeBoostFx(CPlayerFlow *flow, const CBoostBar *bar, const CBoostView *v
         fx->m_08 = Abs(d) * 2.5f + fx->m_08;
     } else {
         m = q.ToMatrix();
+        car = g_playerSlots[racer->progress.slot].car;
         dir = car->m_matrix->row[2];
         fx->m_30 = (*(unsigned short *)((char *)car + 0x1160) & 0x2200) != 0;
         d = m.row[0].Dot(dir) * -1.0f;
@@ -174,7 +176,7 @@ void ComputeBoostFx(CPlayerFlow *flow, const CBoostBar *bar, const CBoostView *v
     fx->m_0c = fx->m_0c * (view->m_74 * inv * 0.75f);
 }
 
-// FUNCTION: 0x00179fd0  (NONMATCHING: not compared in detail; depends on ComputeBoostFx's convention)
+// FUNCTION: 0x00179fd0  (NONMATCHING: esc228: 79 -> 31 by ComputeBoostFx's declaration order (bar, view, racer, fx, flow) and its car lookup after ToMatrix (racer=EDI, view=EBX forwarded); left: the game's frame is 0xc (ours 8), the neutral-path stores are scheduled around pop edi/esi, our ComputeBoostFx call is followed by `add esp,4` (callee-pop in the game); best score 31)
 // Boost blur parameters for a racer: the live values while the racer is boosting (or its player
 // flow is in the right state), the neutral ones otherwise.
 void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
@@ -186,7 +188,7 @@ void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
         unsigned __int64 flags = flow->m_flags;
         if ((flags & 4) || (flags & 8) || (flags & 0x10) || flow->TestFlag(5)) {
             fx->m_58 = racer->progress.boostBar.m_08 * 0.4f + 0.5f;
-            ComputeBoostFx(flow, &racer->progress.boostBar, view, racer, fx);
+            ComputeBoostFx(&racer->progress.boostBar, view, racer, fx, flow);
             fx->m_94 = 0.0f;
             return;
         }

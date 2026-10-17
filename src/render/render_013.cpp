@@ -4,7 +4,7 @@
 
 extern const CVec4 kParticleColourScale;        // 0x003FBEE0 {0.5, 0.5, 0.5, 0}
 
-// FUNCTION: 0x0003c0d0  (NONMATCHING: LTCG passes pos on the stack, the game in EAX)
+// FUNCTION: 0x0003c0d0 ?AddParticle@CShapeParticlePool@@ (NONMATCHING: LTCG passes pos on the stack, the game in EAX; esc228 declaration orders (stack colour/size/time first, then the register params in 6 orders): every stack-first order 114, the old order 116, pos stays on the stack in all: the body decides (the game copies pos.x via EBX and y/z via XMM4/XMM3, interleaved with the disc maths); height XMM4 vs the game's XMM5; best score 114)
 // The body logic matches (bounce test, ring-buffer wrap); the differences follow from where pos
 // lives: the game keeps it in ESI and copies pos/vel with EBX plus XMM3/XMM4 because it runs out
 // of integer registers. Tried: struct vs memberwise copies, 5 parameter orders, a driver shaped
@@ -12,8 +12,8 @@ extern const CVec4 kParticleColourScale;        // 0x003FBEE0 {0.5, 0.5, 0.5, 0}
 // Spawns one particle in the pool's ring buffer. `height` is the spawn height above the ground; if
 // the particle will hit the ground in time, the y position and velocity just after its first
 // bounce (restitution 0.6) are precomputed.
-void CShapeParticlePool::AddParticle(const RwV3d &pos, const RwV3d &vel, const RwV3d &spin,
-                                     float height, const CVec4 &colour, float size, float time)
+void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time, float height,
+                                     const RwV3d &spin, const RwV3d &vel, const RwV3d &pos)
 {
     CShapeParticle *p = &particles[next];
     float vy = vel.y;

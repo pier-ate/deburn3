@@ -2,20 +2,19 @@
 #include <stdio.h>
 #include "assets/skeldebug.h"
 
-// FUNCTION: 0x00156d50  (NONMATCHING: first draft; callee conventions and stack layout unverified)
+// FUNCTION: 0x00156d50  (NONMATCHING: esc228 139 -> 53: line colour declared before the text colour (the game stores it first), the camera matrix assigned (`view = ...ToMatrix()`: the game copies the returned temporary into the local) and the range test as Vec4Sub + Dot; not a declaration order case (model is the only register param besides this); left: this=EDI/model copy=ESI where the game has this=ESI/model=EDI (R3 reverse order would give it if `this` were declared after model, i.e. a free function), frame 0x228 vs 0x218, the text colour 12 bytes lower; best score 53)
 // Draws each bone link as a line (with the bone numbers when `labels` is set), when the camera
 // is within 50 units of the model.
 void CSkeleton::DrawDebug(const CMatrix *model, bool labels)
 {
-    CColourF textColour = { 1.0f, 1.0f, 0.0f, 1.0f };
     CColourF lineColour = { 0.0f, 1.0f, 0.0f, 1.0f };
+    CColourF textColour = { 1.0f, 1.0f, 0.0f, 1.0f };
     CVec4 pose[23];
     TransformPointsSSE(model, pose, (const CVec4 *)bones, numBones);
-    CMatrix view = g_cameraHolder->camera->view.ToMatrix();
-    CVec4 d;
-    d.v = _mm_sub_ps(model->row[3].v, view.row[3].v);
-    d.v = _mm_mul_ps(d.v, d.v);
-    if (d.x + d.y + d.z < 2500.0f) {
+    CMatrix view;
+    view = g_cameraHolder->camera->view.ToMatrix();
+    CVec4 d = Vec4Sub(model->row[3], view.row[3]);
+    if (d.Dot(d) < 2500.0f) {
         for (unsigned i = 0; i < numLinks; i++) {
             CLine3D line;
             line.a = pose[links[i * 2]];

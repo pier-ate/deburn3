@@ -2312,7 +2312,7 @@ void __stdcall FxBurst1834E0(CCoronaFx *fx, const CVec4 *pos, const CVec4 *start
             col.x = r.z;
             col.y = r.z;
             col.z = r.w * r.z;
-            fx->pools[idx].AddParticle(*(const RwV3d *)pos, *(const RwV3d *)&p, *(const RwV3d *)&v, h, col, r.x, tf->m_time);
+            fx->pools[idx].AddParticle(col, r.x, tf->m_time, h, *(const RwV3d *)&v, *(const RwV3d *)&p, *(const RwV3d *)pos);
             idx++;
             if (idx == 4)
                 idx = 0;

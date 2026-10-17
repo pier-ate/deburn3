@@ -303,7 +303,7 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
 extern int g_c518Colours[];           // 0x003963B4: g_feFade colour index per kind
 extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 
-// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@QAEPAUCFeNode@@HH@Z (NONMATCHING see below)
+// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@QAEPAUCFeNode@@HH@Z (NONMATCHING see below; esc228: not a declaration order case, this=EBX follows the caller 0xC3D00's stack param; best score 107)
 // esc76: promoted out of B3_MVP. It used to cost FeCentreNodes 0xC40C0 its match: its CVec2 locals make
 // 0xC3D00 aligned (W) at the FeCentreNodes call, and FeCentreNodes, holding named CVec2 locals, then lost
 // its own `and esp,-8`. FeCentreNodes now stores temporaries into the members (esc75 rule) and keeps MATCH.
@@ -313,6 +313,12 @@ extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 // loads the strings base after the pushes; banner: g_fe_46465C / this->current loaded earlier in the game).
 // Tried: if/else order (id != 0xF90 first matches the game's layout), vector declaration order (pivot
 // before anchor matched the font arm; size, pivot, pos for the banner).
+// esc228 (mixconv "short": the game's extra register is `this`=EBX, ours pushes it): not a declaration-order
+// case (style is the only scratch param and already EAX). The caller is the cause: the game's 0xC3D00 keeps
+// its stdcall stack param (the game pushes w at 0xC3781), ours gets w=EDI/EAX. PIN_FUNC(Func_C3D00) in the
+// driver reproduces that (0xC36F0 450 -> 415, 0xC3D00 125 -> 115) but this function then realigns
+// (`and esp,-8`) and still takes this on the stack (107 -> 151): reverted; next step is R7d on the pinned
+// build (why our C3E90 is not entered aligned from C3D00).
 // Lays the next cached sprite out for text id `id` (style's low byte = kind): a banner icon (id
 // 0xF90, kind 10), a prompt text (kinds 8 and 9) or a font text in a g_feFade colour. Returns the
 // sprite, or 0 when nothing was laid out. this=EBX, style=EAX, id on the stack.

@@ -462,7 +462,7 @@ static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const
 
 // ---- p353_phys: 0x1834E0 ----
 // 0x3C0D0 CShapeParticlePool::AddParticle: this=ECX, pos=EAX, vel=EDX, spin=EDI, height=XMM5, colour/size/time on the stack, ret 0xC.
-void CShapeParticlePool::AddParticle(const RwV3d &pos, const RwV3d &vel, const RwV3d &spin, float height, const CVec4 &colour, float size, float time)
+void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &spin, const RwV3d &vel, const RwV3d &pos)
 {
     CONV_STACK_ASM(colour); CONV_STACK(size); CONV_STACK(time);
     g_s1 = (int)this + (int)&pos;

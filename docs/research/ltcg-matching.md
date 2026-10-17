@@ -8093,3 +8093,50 @@ param takes the lower register) and a template labelling the current order that 
 which parameter is which register (not recoverable from the code); score the real permutations with the knob
 method above. 2026-10-18: 143 differing, 110 NONMATCHING, 80 untried (scratch 18, short 20, saved 7, other 35).
 
+## esc228: the mixconv untried rows: most are not declaration-order cases
+
+Ten untried mixconv rows worked (scratch 3, short 5, saved 2), lowest score first. No new MATCH; scores down:
+SetupBoostFx 0x179FD0 79 -> 31, CSkeleton::DrawDebug 0x156D50 139 -> 53, CShapeParticlePool::AddParticle 0x3C0D0
+116 -> 114, CNetClockSync::Update 0x1B8960 80 -> 78. Report build/reports/esc228.txt.
+
+**Triage before knobbing.** The esc224 lever needs two or more *scratch* register params whose roles can swap.
+mixconv's class does not check that, and 8 of the 10 rows had nothing to permute:
+- the differing register is `this` (short/saved: Func_C3E90 0xC3E90 EBX, CPositionWidget::Init 0x53ED0 EBX,
+  DodgeBehind 0x1A9600 ESI, CSkeleton::DrawDebug 0x156D50 ESI) or the function's only register param
+  (KeyLookupSeg 0x1756E0 EDX, ReactToRacers 0x1A9170 EAX vs ESI, CNetClockSync::Update 0x1B8960 EDI, Func_D0860
+  0xD0860 EDX). Knobbing them confirms it: KeyLookupSeg fastcall/(idx, ctx, seg)/(seg, idx, ctx) 118/121/121,
+  CPositionWidget::Init 4 orders (stack first, anchor/flags in both orders, register params first) all 206.
+- In these rows the register comes from three places, check them in order:
+  1. **a value live across a call needs a callee-saved home.** ComputeBoostFx 0x179C90 (game racer=EDI) looked
+     the car up once at the top, `g_playerSlots[racer->progress.slot].car`; the game does it after each
+     `q.ToMatrix()` call (`call 0x13D10; movsx eax,[edi+0x19BC]`), so racer is used after a call and takes
+     EDI. Moving the lookup into both arms took its caller SetupBoostFx 73 -> 31 (racer=EAX copied to EDI, view
+     forwarded in EBX, as the game).
+  2. **the caller's convention** (R3f/R7d): Func_C3E90's this=EBX is the stdcall stack param of its only caller
+     0xC3D00 (the game pushes w at 0xC3781; ours gets w in EDI). `PIN_FUNC(Func_C3D00)` in the driver gives the
+     stack param (0xC36F0 450 -> 415, 0xC3D00 125 -> 115) but 0xC3E90 then realigns (`and esp,-8`) and still
+     takes this on the stack (107 -> 151): reverted. Func_D0860's this=EBX/textId=EDX is Func_D0890's EBX
+     `this` passed through; ours pushes it because D0890 (925) takes this on the stack.
+  3. **the body** (copies, re-reads): KeyLookupSeg's seg is forwarded to KeyNodeFlags' EDX and idx is loaded
+     into EAX first; DodgeBehind keeps m_route in ESI (re-reading it is neutral) and has an early return.
+- Where the game's register param set is one register *longer* (short) because `this` is direct, look at the
+  caller's alignment context (R7d) before anything in the declaration.
+
+**When the order does move it**, it is small but in the esc224 direction: ComputeBoostFx (bar, view, racer, fx,
+flow) with the stack param first and the scratch flow last = 73 for the caller against 79 for flow first (8
+orders; the function itself 344 in all); AddParticle (colour, size, time, height, spin, vel, pos) 114 in every
+stack-first order against 116 (pos stays on the stack in all: the game copies pos.x through EBX and y/z through
+XMM, interleaved with the bounce maths). Both kept; callers (corona.cpp 0x1834E0, render_013 driver, corona
+stand-in) re-ordered; no MATCH lost.
+
+**Body fixes found on the way** (not convention):
+- `CMatrix view; view = x.ToMatrix();` when the game builds the result in a temporary and copies four
+  `movaps` rows into the local; `CMatrix view = x.ToMatrix();` constructs in place (DrawDebug 95 -> 53).
+- Two colour locals stored in the other order = declare them in the game's store order (DrawDebug).
+- A `_mm_sub_ps/_mm_mul_ps` + `d.x + d.y + d.z` range test where the game has the `shufps 0x39` horizontal add
+  through `lea edx,[esp+N]; movss [edx]` = `Vec4Sub(a, b)` + `d.Dot(d)` (DrawDebug 139 -> 95).
+- A count loop with `test bl,bl; jbe` = `for (unsigned n = count; n > 0; n--)` over a pointer (an indexed
+  `for (unsigned i = 0; i < count; i++)` unrolls by four: CNetClockSync::Update 80 -> 78, 189).
+- `t * -0.55f + 1.0f` against the game's `mulss [-0.55]; addss xmm2(1.0)` = LerpF(1.0f, 0.45f, t) (score-neutral
+  in ComputeBoostFx, but the game's -0.55/-0.00999999 constants are a lerp's).
+

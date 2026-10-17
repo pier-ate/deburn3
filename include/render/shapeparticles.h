@@ -47,8 +47,9 @@ struct CShapeParticlePool
     void Draw(float time);          // 0x3C390 (this in EDI, time on the stack)
     void CreateShape(int shape);    // 0x3BFB0 (this in EDI, shape in EAX)
     // 0x3C0D0: this ECX, pos EAX, vel EDX, spin EDI, height XMM5, the rest on the stack (ret 0xC)
-    void AddParticle(const RwV3d &pos, const RwV3d &vel, const RwV3d &spin, float height,
-                     const CVec4 &colour, float size, float time);
+    // esc228: the stack params first, the register ones after them, pos (EAX) last (116 -> 114).
+    void AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &spin,
+                     const RwV3d &vel, const RwV3d &pos);
 };
 
 // MaxF (SSE inline asm) is in include/core/maths.h.

@@ -18,7 +18,7 @@ inline void CTrafficDriver::StartHorn(int i)
     m_hornRacer = (signed char)i;
 }
 
-// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our DodgeBehind 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game DodgeBehind re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; best score 63)
+// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our DodgeBehind 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game DodgeBehind re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; esc228: done (DodgeBehind re-reads m_route, neutral for both); ReactToRacers' only register param is this, so no declaration order applies: the cause is DodgeBehind's this-on-stack entry (R3f); best score 63)
 // Caller 0x1A6E20 (0x1A6B40).
 void CTrafficDriver::ReactToRacers(CTrafficRacer *racers, int count)
 {
@@ -97,13 +97,12 @@ bool CTrafficDriver::DodgeAhead(CTrafficRacer *racers, int i, float dist)
     return false;
 }
 
-// FUNCTION: 0x001a9600  (NONMATCHING: the game calls CVec4::Dot out of line (0x13C60) only for side2 and keeps this in ESI; with the game's inliner thresholds (esc27, driver /d2:"-inlT56 -inlfcsw20") the diff score drops 251 -> 213, but this build then also out-lines a second Dot (3 calls vs 2) as the whole-program ltcgfull link does too, and puts this on the stack)
+// FUNCTION: 0x001a9600  (NONMATCHING: the game calls CVec4::Dot out of line (0x13C60) only for side2 and keeps this in ESI; with the game's inliner thresholds (esc27, driver /d2:"-inlT56 -inlfcsw20") the diff score drops 251 -> 213, but this build then also out-lines a second Dot (3 calls vs 2) as the whole-program ltcgfull link does too, and puts this on the stack; esc228: no route local (m_route re-read, as the game) is score-neutral (213): this stays on the stack, ours keeps m_route in ESI; the game also returns early (`xor al,al; pop; ret 8`) for dist >= 20 and keeps dodged in a stack byte; not a declaration order case (racers/i are stack params, dist XMM0); best score 213)
 // A racer ahead: swerve if it is beside the lane.
 bool CTrafficDriver::DodgeBehind(CTrafficRacer *racers, int i, float dist)
 {
     CONV_STACK(racers); CONV_STACK(i);
-    CTrafficRoute *route = m_route;
-    CTrafficFrame *frame = &g_trafficFrames[route->m_49];
+    CTrafficFrame *frame = &g_trafficFrames[m_route->m_49];
     bool dodged = false;
     bool behind = true;
 
@@ -119,7 +118,7 @@ bool CTrafficDriver::DodgeBehind(CTrafficRacer *racers, int i, float dist)
         if (side <= -20.0f || side >= 20.0f)
             return dodged;
         CTrafficFrame ahead;
-        route->GetFrame(route->m_30 + m_racerAhead[i] * 0.16666667f, &ahead);
+        m_route->GetFrame(m_route->m_30 + m_racerAhead[i] * 0.16666667f, &ahead);
         CVec4 d = Vec4Sub(racer->pos, ahead.m.row[3]);
         float side2 = d.Dot(ahead.m.row[0]);
         if (!((side2 > -6.0f && side2 < -1.0f) || (side2 > 1.0f && side2 < 6.0f)))
@@ -134,9 +133,9 @@ bool CTrafficDriver::DodgeBehind(CTrafficRacer *racers, int i, float dist)
         if (!((side > -6.0f && side < -1.0f) || (side > 1.0f && side < 6.0f)))
             return dodged;
         if (side > 0.0f)
-            route->m_lateral += 1.5f;
+            m_route->m_lateral += 1.5f;
         else
-            route->m_lateral -= 1.5f;
+            m_route->m_lateral -= 1.5f;
         m_dodgeTime = MaxF(g_trafficDodgeTime[m_type], m_dodgeTime);
     }
 

@@ -31,7 +31,7 @@ void __stdcall EmitDebris(CDebrisSet *set, const RwV3d *pos, int count, float sp
         spin.y = dir.x * spread;
         spin.z = dir.z * size * size;
         CVec4 col = *colour;
-        set->pool[pool]->AddParticle(*pos, vel, spin, height, col, g_sizes[pool], set->time);
+        set->pool[pool]->AddParticle(col, g_sizes[pool], set->time, height, spin, vel, *pos);
         if (++pool == 4)
             pool = 0;
     }

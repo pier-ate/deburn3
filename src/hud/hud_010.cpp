@@ -69,7 +69,7 @@ void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int
     g_hudMaxPools = MaxInt(p->nPools, g_hudMaxPools);
 }
 
-// FUNCTION: 0x00053ed0  (NONMATCHING: first draft; AllocSprite/label set-up and the compact branch scheduling)
+// FUNCTION: 0x00053ed0  (NONMATCHING: first draft; AllocSprite/label set-up and the compact branch scheduling; esc228 declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX), a body/alignment cause (`and esp,-16` frame), not the declaration; best score 206)
 bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bool useSlot,
                            bool compact)
 {
