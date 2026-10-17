@@ -5821,3 +5821,63 @@ the two dead dwords are spill-allocation leftovers); 0x12C670 (9, SIB base/index
 source's operand order: three address forms all 9); 0x149DB0 (12, a by-value CVec3f helper and a reused temp
 both 12); 0xA6140 (15 -> 14 with C_vt_003ABDEC's named `items = m_items` copy after item 0; the list/items
 EAX/ECX swap remains); 0xC0960 (58) not attempted.
+
+## esc169: the done-flag wait loop
+
+Report build/reports/esc169.txt (docs/research/batches/esc169.md); labs build/agent_esc169/ (w2.cpp: a wait
+loop behind a store, `/DV=n`, read with `--dump _Wait`; tu.cpp: C_vt_003AB4D0 with `/DV= /DW=` variants).
+
+**An unrotated loop with its constant in a register is a done-flag loop.** The game's waits at 0xD97DC
+(Slot0), 0xDA05F (Release) and 0xDDCBC (Func_DD9C0) are `mov edi,0x17; L: cmp [0x4D4244],edi; je out;
+mov esi,0x4D4008; call StreamReady; jmp L`. The source is
+
+    bool idle = false;
+    while (!idle) {
+        if (state == 0x17)
+            idle = true;
+        else
+            Poll();
+    }
+
+(`do { ... } while (!idle);` gives the same code). c2 threads the flag away: both tests of `idle` become the
+same `state == 0x17` compare (so 0x17 has two uses at register allocation and gets a register), and the
+two identical compare blocks are merged afterwards, leaving the test at the top and a `jmp` back.
+w2.cpp, all behind a `g_req = 0x1A` store:
+
+- `while (g != K) Poll();`, explicit peel `if (g != K) do Poll(); while (g != K);`, goto with two tests,
+  `for (; g != K;)`, `for (;;) { if (g == K) break; Poll(); }`, `int s = g; while (s != K) { Poll(); s = g; }`:
+  all rotated, and the peeled test is always split (`mov eax,[g]; mov ecx,K; cmp eax,ecx`) even with
+  nothing in front of the loop or at a join point; only the bottom test is `cmp [g],ecx`. So esc167's
+  "the peeled load is scheduled above the store" was a symptom: c2's rotated copy never folds the load,
+  whatever the aliasing (volatile store and load: still split).
+- esc164's `int s; do { s = g; if (s == K) break; Poll(); } while (s != K);` and `do { s = g; if (s != K)
+  Poll(); } while (s != K);`: unrotated, `cmp [g],K` immediate (the bottom test folds before register
+  allocation).
+- `do { if (g == K) break; Poll(); } while (g != K);` and a do-while on an inline `IsIdle()`: rotated,
+  both loads split, immediate (c2 CSEs the bottom load into the next top test).
+- `bool idle; do { idle = g == K; if (idle) break; Poll(); } while (!idle);` (and `for (bool idle = false;
+  !idle;)`, `bool busy = g != K`): unrotated, K in a register, but the flag stays (`sete al; test al,al`);
+  as `int`: `xor eax,eax; cmp; sete; test eax,eax`.
+- `if (g == K) idle = true; else Poll();` inside `while (!idle)` or `do .. while (!idle)`: `mov ecx,K; L:
+  cmp [g],ecx; je out; call; jmp L` = the game.
+
+Results: 0xD9730 Slot0 11 -> MATCH (with the case-2 colour reset written through a `CFeNode *node =
+m_228` local: `node->colour` keeps the node in EBX and adds 0x10 with `lea`, where the `(CVec4 *)(m_228 +
+0x10)` cast form loaded into EAX and `add eax,0x10`; `&node->colour` through a CVec4 pointer local also
+4). 0xD9860 Release 154 -> 148 (its wait loop now equal, no head pad). 0xDD9C0 133 -> 129 (loop equal
+except a `lea ecx,[ecx]` pad caused by the register differences in front, esc166). 0xDAED0 455 = 455: at
+0xDB080 the head is a join of two if/else arms and the game's 0x17 is an immediate; the done-flag form
+gives exactly that too, so all four sites now share one source form. 0xDB4E0's loop (0xDB891) is a
+genuine rotated `while` (guard threaded into the body from an earlier `state == 0x17` test, immediates)
+and stays a while.
+
+What the loops wait for: CFeLoader +0x240 is the background movie index, +0x23C its state (0x18 closed,
+2 buffer set up, 0x17 open; StreamReady 0x151D0 advances it one step per call). Movie 0x1A is
+`D:\tracks\_FEMain.xmv` (g_feMovieNames 0x383600[0x1A] -> 0x3A8E04), 0x80 is `D:\tracks\Static.xmv`
+(0x3A8480), 0x1B `D:\ovid\complock.xmv`. Slot0/Release/Func_DD9C0 switch the background back to the
+front-end main movie when it is not already playing (Func_154A0 closes the current movie, StopMovie
+stops its soundtrack) and block until it is open; Func_DAED0 switches to the picked vehicle's preview
+movie, or static noise for a locked one.
+
+Scan for more: a game loop head preceded by `mov r,imm` and tested as `cmp [mem],r` with a `jmp` back
+(tools/loopcmp.py --va lists unrotated heads) is a done-flag candidate.
