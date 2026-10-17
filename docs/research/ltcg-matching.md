@@ -5057,3 +5057,38 @@ Block batch of ten score-4 near-misses (plus 0x97EE0 at 27). One MATCH plus its 
   the steer byte `((signed char *)m_pack)[1] = (signed char)(m_1408 * 127.0f)` gives the game's
   `mulss; cvttss2si` (33 -> 27); the same store into an `unsigned char` field with an `(int)` cast goes
   through `_ftol2`.
+
+## esc151: the SetupTextBox cluster (`movss xmm6; push x7; mov esi,eax; mov [m_30],eax; call 0x1C2790`)
+
+The block differed the same way in 8 online front-end functions: the game pushes the text from EDI and keeps
+the panel texture in EBX, ours pushed ESI / held the texture in EDI, and in several a spare EBX cached 0
+(`push ebx` for SetupTextBox's last argument, `mov byte [..], bl`).
+
+- **Cause: the sprite variable.** BuildText (include/frontend/textpanel.h, inline twin of 0xEDAF0) wrote
+  `CFeSpriteDef *spr = Alloc(...); m_30 = spr; spr->SetupTextBox(...)`. The game writes
+  `m_30 = Alloc(...); m_30->SetupTextBox(...)` (the member is store-forwarded, so the bytes look the same:
+  `mov esi,eax; mov [0x554990],eax`). With the member form the sprite value becomes a web that wants ESI over
+  the whole Alloc-to-call range, and since the text pointer is pushed after Alloc returns, the text moves to
+  EDI and the texture copy to EBX, leaving no free register for a 0 constant. With the local, the sprite was
+  a short EAX temporary copied into ESI at the call and the text took ESI. One header change: 0xA5EE0 4 ->
+  MATCH, 0x98BC0 39 -> 4, 0x962C0 94 -> 33, 0x977D0 132 -> 102. The same form in the written-out copies:
+  0xB3840 98 -> MATCH (with a harness fix, below), 0xB3E70 111 -> 95, 0xAA4D0 200 -> 196, 0x9D580 144 -> 140.
+  Rule: when the game stores an allocation into a member and then calls through it, write it through the
+  member; a local for "the same value" changes which web gets the callee-saved register.
+- **A harness global storage too small for the class** (online_standins.h `g_widgetMgrStorage[0x7640]`, but
+  m_w7634 sits at +0x7634 with m_panel at +0x764C): the next harness global (0xB3840's g_fe_56F598) overlapped
+  it and the harness reported "addresses map inconsistently" (`new X <- orig 0x56f598 and 0x55757c`). Size
+  raw storage from the class (sizeof or a bound past the last member). 0xB3840 2 -> MATCH.
+- **Data identity: anchor/size statics swapped.** 0x98BC0 passed s_helpAnchor (512,96) as the panel anchor;
+  the game passes 0x405180 (64,304) in ESI (anchor) and 0x405188 (512,96) in ECX (size), and the box height
+  is size.x - 16 (`movss xmm6,[0x405188]; subss`). The harness flagged it the same way ("orig 0x405188 -> new
+  X and Y"). 4 -> MATCH.
+- **A char parameter fed from an int global: declare it int.** 0x962C0 pushes `g_language` straight from EAX
+  for CBuddyClient::Create 0x1BDA80 (which stores it as a byte). With `char language` our build reused EAX
+  for the next argument first and copied the byte with `xor ecx,ecx; mov cl,al`. `int language` (header,
+  definition in online_007.cpp, still 12/12) gives `push eax`: 33 -> MATCH.
+- PollTermsText 0xA5AA0 178 -> 16: cdecl library stand-ins (LobbySessionGetId, TagFieldSetNumber,
+  LobbySessionSend) had picked up register conventions (standinaudit DIFF); `PIN_FUNC` them. The scroll arms
+  load `pos` before NumRows and store pos/count after it: `int pos = m_list.pos; int n = NumRows();
+  m_list.pos = pos - 1; m_list.count = n;`. Left: the game releases m_w0D80 through the vtable; the
+  `CFeWidget *w` form gives the call but a function-wide EBX zero.

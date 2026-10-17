@@ -827,7 +827,7 @@ static __forceinline void JoinFormatWithText(const UTF16 *const *text, const UTF
     FormatWithText(text, fmt, dst);
 }
 
-// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (NONMATCHING)
+// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (NONMATCHING best score 140; esc151: the text box in the join-result arm calls SetupTextBox through m_30 as BuildText does, 144 -> 140)
 // Per-frame update of the online game list screen (vtable slot 0). Only runs in front-end phase 5.
 // m_state: 0 browsing the list, 1 waiting for the join result, 2 closing (after "back"),
 // 3 starts the join (password entered), 4 the search text box, 5 the password dialog.
@@ -1126,10 +1126,11 @@ void COnlineScreen3ABE7C::Slot0()
             g_feTextBoxParams.size = 32.0f;
             g_feTextBoxParams.a = -1;
             g_feTextBoxParams.b = -1;
-            CFeSpriteDef *box = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
-            g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
-            box->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade, boxText,
-                              &g_feTextBoxParams, 0x67, 0);
+            // esc151: through the member, as in BuildText.
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
+            g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos,
+                                                                         &g_feJoinTextPivot, &g_feFade, boxText,
+                                                                         &g_feTextBoxParams, 0x67, 0);
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
             CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;

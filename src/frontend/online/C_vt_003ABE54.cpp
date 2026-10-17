@@ -320,8 +320,8 @@ void COnlineScreen3ABE54::Func_988D0()
 extern CVec2 g_fe_4A2F50;               // 0x004A2F50 (0, 0)
 static CVec2 s_helpPos    = CVec2(320.0f, 352.0f);      // 0x405170 text box position
 static CVec2 s_helpPivot  = CVec2(0.5f, 0.5f);          // 0x405178
-static CVec2 s_helpSize   = CVec2(64.0f, 304.0f);       // 0x405180 panel size
-static CVec2 s_helpAnchor = CVec2(512.0f, 96.0f);       // 0x405188 panel anchor
+static CVec2 s_helpAnchor = CVec2(64.0f, 304.0f);       // 0x405180 panel anchor (SetupPanelEx ESI)
+static CVec2 s_helpSize   = CVec2(512.0f, 96.0f);       // 0x405188 panel size (ECX; the box height is size.x - 16)
 
 // FUNCTION: 0x00098d20 ?BuildHelpText@COnlineScreen3ABE54@@
 // Joins the key-hint strings, each followed by ", ", into the help text buffer.
@@ -348,7 +348,10 @@ __declspec(noinline) void COnlineScreen3ABE54::BuildHelpText()
     WStrNCat(m_a8, g_textBank->strings[0x2C9], 0x80);
 }
 
-// FUNCTION: 0x00098bc0 ?Func_98BC0@COnlineScreen3ABE54@@ (NONMATCHING best score 39; sv36_05: SetupPanelEx's `this` now on the stack as in the game via an aligned-frame caller in the help stand-ins (R11), 43->39; left: our zero is a function-wide EBX constant, the game's only an EDI zero inside the release block (immediates elsewhere), which shifts text/texture homes; tried: open-coded release with a b=0 / null local (44); suspect: the game inlined a release whose zero web stayed regional; earlier match_m26: with Alloc (parent, layer), the ReleaseInline + ShowTextPanel twins (frontend/textpanel.h) and a SetupTextBox stand-in taking this=ESI, the store schedule, the height and every call set-up match; left: callee-saved homes only: game text=EDI, texture=EBX and every zero an immediate (xor edi,edi only inside the release block), ours text=ESI, texture=EDI and a zero hoisted into EBX (34 lines); tried: text local, widget pointer local, height local; earlier: text/texture/height locals before the stores, Alloc stand-in leaf / real body / clobbering)
+// FUNCTION: 0x00098bc0 ?Func_98BC0@COnlineScreen3ABE54@@
+// (esc151: MATCH from BuildText calling SetupTextBox through the member (frontend/textpanel.h; the sprite then
+// takes ESI and text/texture EDI/EBX, no EBX zero) and the panel anchor/size statics the right way round:
+// anchor 0x405180 (64,304) in ESI, size 0x405188 (512,96) in ECX, height = size.x - 16)
 // Rebuilds the help text and replaces the text box and its panel.
 void COnlineScreen3ABE54::Func_98BC0()
 {
@@ -356,7 +359,7 @@ void COnlineScreen3ABE54::Func_98BC0()
     if (g_widgetMgr.m_w4A30.m_active)
         g_widgetMgr.m_w4A30.ReleaseInline();
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_helpPos, &s_helpPivot, &s_helpAnchor, &g_fe_4A2F50, &s_helpSize,
-                                      (int)m_a8, 26.0f, true, s_helpAnchor.x - 16.0f, 3, 0);
+                                      (int)m_a8, 26.0f, true, s_helpSize.x - 16.0f, 3, 0);
 }
 
 // FUNCTION: 0x00098050 ?Activate@COnlineScreen3ABE54@@ (NONMATCHING prologue, heap stores, strncpy/Utf8ToUnicode calls and the tail match; the four menu-body stores differ: the game keeps `mov word [0x42],4` immediate and loads `mov al,4` only at body 2, ours hoists 4 into a register early and orders title/items loads differently; tried: temp-pointer heap allocs, escaped g_fe globals, local range pointer for m_94, items-before-title, body pointer vs direct member stores)

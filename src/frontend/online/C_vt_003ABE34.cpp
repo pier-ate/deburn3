@@ -430,7 +430,9 @@ static CVec2 s_waitPivot  = CVec2(0.5f, 0.5f);          // 0x405EB8
 static CVec2 s_waitSize   = CVec2(64.0f, 112.0f);       // 0x405EC0 panel size
 static CVec2 s_waitAnchor = CVec2(513.0f, 113.0f);      // 0x405EC8 panel anchor
 
-// FUNCTION: 0x000b3840 ?OnlineEnterWait@@YAXXZ (NONMATCHING callee-saved homes and param-store schedule: game text=EDI, texture=EBX (copy of ECX), box=ESI and every zero an immediate; ours hoists a zero constant into EBX after the text box call and homes text in EBX, texture in EDI; the rest of the instruction sequence is identical (same as 0x98BC0); tried: texture/text declaration order, flag store before the first Free (this one fixed the first block), SetupTextBox stand-in with this=ESI direct)
+// FUNCTION: 0x000b3840 ?OnlineEnterWait@@YAXXZ
+// (esc151: MATCH with SetupTextBox called through the member m_30 (as BuildText in frontend/textpanel.h) and
+// the harness g_widgetMgr storage covering m_w7634 (online_standins.h: it overlapped g_fe_56F598))
 // Leaves the open prompts and the passcode widget for the waiting state: replaces the help text
 // box and its panel, and shows the wait text (0x12) with the title bar (0x76).
 void OnlineEnterWait()
@@ -459,10 +461,10 @@ void OnlineEnterWait()
     g_feTextBoxParams.size = 32.0f;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
-    CFeSpriteDef *box = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = box;
-    box->SetupTextBox(g_fe_56F598, &s_waitPos, &s_waitPivot, &g_feFade, text,
-                      &g_feTextBoxParams, 3, 0);
+    // esc151: the sprite stays the member (store, then call through the member), as in BuildText.
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F598, &s_waitPos, &s_waitPivot, &g_feFade,
+                                                                 text, &g_feTextBoxParams, 3, 0);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
@@ -494,13 +496,17 @@ static __forceinline void ClearTextBoxOffset()
 }
 
 // FUNCTION: 0x000b3e70 ?Func_B3E70@COnlineScreen3ABE34@@ NONMATCHING
-// NONMATCHING: convention (this on the stack, ret 4), WStrFormat with arg4=EBX, call order and callees follow
+// NONMATCHING (best score 95): convention (this on the stack, ret 4), WStrFormat with arg4=EBX, call order and callees follow
 // the disassembly. Differs: the game spills the name pointer to [ebp-0x18] and keeps the text pointer in EDI
 // (m_370 loaded after the first Free block) with the texture id in EBX; ours homes text in EBX and texture in
 // EDI, the text-box parameter stores are scheduled differently (same family as OnlineEnterWait 0xB3840).
 // Tried: none[] sizes (28/32 to get frame 0x58), m_370 loaded first into a local, CVec2 offset in a
 // call-free forceinline helper (needed so WStrFormat keeps EBX), __declspec(noinline) + CONV_STACK_THIS
 // (needed so the two callers keep calling it); 5 attempts.
+// esc151 (111 -> 95): the text-panel part now follows OnlineEnterWait's BuildText order with SetupTextBox called
+// through m_30 (that gave 0xB3840 MATCH); left: a function-wide EBX zero (game: immediates, `xor edi,edi` only
+// after the text box) and the name spill to [ebp-0x18]; the direct `g_feTextBoxParams.offset = CVec2(0,0)`
+// instead of ClearTextBoxOffset() scored 99.
 // Shows the passcode entry for the chosen account: formats the prompt text with the account's name, puts
 // it in the text box with its panel (like OnlineEnterWait), resets the passcode to "0000" and enters state 3.
 __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
@@ -532,17 +538,18 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     }
     const unsigned short *text = view->m_370;
     int texture = g_feTexDict.m_textureId;
-    ClearTextBoxOffset();
-    g_feTextBoxParams.scale = 1.0f;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
-    g_feTextBoxParams.font = g_font;
-    g_feTextBoxParams.size = 32.0f;
     g_widgetMgr.m_w4A30.m_active = true;
     g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-    box->SetupTextBox(g_fe_56F598, &s_errPos, &s_errPivot, &g_feFade, text, &g_feTextBoxParams, 3, 0);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
+    int root = g_feTexDict.m_textureId;
+    ClearTextBoxOffset();
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F598, &s_errPos, &s_errPivot, &g_feFade,
+                                                                 text, &g_feTextBoxParams, 3, 0);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;

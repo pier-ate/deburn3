@@ -76,14 +76,14 @@ int CLobbyClient::OpenSession(const char *name, int port)
     return g_onlSink[5];
 }
 // 0x1BDA80 CBuddyClient::Create: this=ESI, four stack arguments, ret 0x10; calls out.
-bool CBuddyClient::Create(const char *user, const char *password, const char *locale, char language)
+bool CBuddyClient::Create(const char *user, const char *password, const char *locale, int language)
 {
     CONV_STACK(user);
     CONV_STACK(password);
     CONV_STACK(locale);
     CONV_STACK(language);
     g_xblEsc4[0] = (void *)user; g_xblEsc4[1] = (void *)password; g_xblEsc4[2] = (void *)locale;
-    g_onlSink[6] = language;
+    *(char *)&g_onlSink[6] = (char)language;   // esc151: a byte store, as the real body (`mov [esi+0x122],al`)
     g_onlClob();
     g_onlSink[7] = ((int *)this)[0];
     g_onlClob();

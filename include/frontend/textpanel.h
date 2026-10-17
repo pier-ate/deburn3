@@ -34,9 +34,11 @@ inline bool C_vt_003AB550::BuildText(bool mode, const CVec2 *textPos, const CVec
         g_feTextBoxParams.size = height;
         g_feTextBoxParams.a = -1;
         g_feTextBoxParams.b = -1;
-        CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
-        Raw<CFeSpriteDef *>(0x30) = spr;
-        spr->SetupTextBox(a8, textPos, textPivot, &g_feFade, text,
+        // esc151: through the member, not a `spr` local: the sprite then takes ESI for the whole range and the
+        // text/texture EDI/EBX, as in every online caller (0xA5EE0, 0x98BC0, 0x962C0, 0xB3840 MATCH); with the
+        // local the text took ESI and a spare EBX cached 0 (the cluster `push edi` vs `push esi` at 0x1C2790).
+        Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, m_layer + 1);
+        Raw<CFeSpriteDef *>(0x30)->SetupTextBox(a8, textPos, textPivot, &g_feFade, text,
                           &g_feTextBoxParams, a9, 0);
     } else if ((char)a10) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);

@@ -114,7 +114,9 @@ class CBuddyClient
 public:
     bool Reset();                                                       // 0x1BD9D0 (this=EAX)
     void SetLogin(const char *user, const char *password, const char *locale); // 0x1BDA40 (this=ECX, user=EAX; ret 8)
-    bool Create(const char *user, const char *password, const char *locale, char language); // 0x1BDA80 (this=ESI; ret 0x10)
+    // 0x1BDA80 (this=ESI; ret 0x10). language is an int (stored as a byte): the caller 0x962C0 pushes
+    // g_language's register as is; a char parameter made ours copy it with `xor ecx,ecx; mov cl,al` (esc151).
+    bool Create(const char *user, const char *password, const char *locale, int language);
     void Destroy();                                                     // 0x1BDB70 (this=ESI)
     int  Connect(const char *account, const char *persona, int addr, int port);  // 0x1BDBD0 (persona=EAX, account=ECX, this=ESI; ret 8)
     int  GetBuddyName(int index, char *out);                           // 0x1BDC90 (this=ECX, index=EAX; ret 4)

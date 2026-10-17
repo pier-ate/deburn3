@@ -401,6 +401,8 @@ static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)((char *)&g_
 static __forceinline bool JoinProgress(COnlineScreen3ABE74 *s, int row) { return s->ShowJoinProgress(row); }
 
 // FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@ NONMATCHING
+// esc151 (200 -> 196): case 3's text box now calls SetupTextBox through m_30 (the SetupTextBox block matches);
+// the rest below is unchanged.
 // NONMATCHING: structure, jump table (9 entries), state order and callee set-up follow the disassembly; differs:
 // (1) ShowJoinProgress arrives with this on the stack (its own known NONMATCHING convention), so the calls push
 // ebx; (2) PlayFeBackSound's enabled arm: the game falls through into the enabled call (je to the far disabled
@@ -532,9 +534,10 @@ void COnlineScreen3ABE74::Slot0()
         g_feTextBoxParams.size = 32.0f;
         g_feTextBoxParams.a = -1;
         g_feTextBoxParams.b = -1;
-        CFeSpriteDef *box = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
-        g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = box;
-        box->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
+        // esc151: through the member, as in BuildText.
+        g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
+        g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot,
+                                                                     &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
         g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
         g_widgetMgr.m_w4A30.Raw<CFeSpriteSetup *>(0x34) = panel;

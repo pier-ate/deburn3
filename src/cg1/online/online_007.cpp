@@ -43,7 +43,7 @@ void CBuddyClient::SetLogin(const char *user, const char *password, const char *
 }
 
 // FUNCTION: 0x001bda80
-bool CBuddyClient::Create(const char *user, const char *password, const char *locale, char language)
+bool CBuddyClient::Create(const char *user, const char *password, const char *locale, int language)
 {
     if (m_created == true)
         return true;

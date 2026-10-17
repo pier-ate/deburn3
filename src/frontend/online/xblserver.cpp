@@ -97,7 +97,9 @@ bool COnlineScreen3ABE44::Activate2()
     return true;
 }
 
-// FUNCTION: 0x000962C0 ?StartConnect@COnlineScreen3ABE44@@ (NONMATCHING ours hoists a zero register (xor ebx,ebx at entry) where the game uses xor esi,esi / xor edi,edi locally and holds the texture id in EBX; Create pushes language as an int in the game (ours xor ecx,ecx; mov cl,al); tried: tex local before the stores, harness stand-ins for OpenSession/Create/Free/SetHelp)
+// FUNCTION: 0x000962C0 ?StartConnect@COnlineScreen3ABE44@@
+// (esc151: MATCH from BuildText calling SetupTextBox through the member (frontend/textpanel.h: no hoisted EBX
+// zero, texture in EBX) and CBuddyClient::Create taking language as an int (pushed as is))
 // Rebuilds the text box and panel, opens the lobby session and creates the buddy client for the login.
 bool COnlineScreen3ABE44::StartConnect()
 {
@@ -117,7 +119,7 @@ bool COnlineScreen3ABE44::StartConnect()
     char password[100];
     UnicodeToUtf8(g_textBank->strings[0x16], user, 100);
     UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
-    g_buddyClient.Create(user, password, g_onlineLocales[g_language], (char)g_language);
+    g_buddyClient.Create(user, password, g_onlineLocales[g_language], g_language);
     *(const unsigned short **)((char *)this + 8) = g_textBank->strings[0x69];
     if (g_widgetMgr.m_w0D08.m_active) {
         g_widgetMgr.m_w0D08.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);

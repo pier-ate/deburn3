@@ -157,8 +157,10 @@ void *volatile g_onlEscape[] = { &g_feCurrentScreen, &g_feScreenTimer, &g_feScre
 
 
 #ifdef ONL_WIDGETMGR
-extern "C" char g_widgetMgrStorage[0x7640];
-char g_widgetMgrStorage[0x7640];
+// esc151: was 0x7640, which ends inside m_w7634 (+0x7634, m_panel at +0x764C): the next harness global
+// (0xB3840's g_fe_56F598) overlapped it ("addresses map inconsistently"). 0x7700 covers the whole object.
+extern "C" char g_widgetMgrStorage[0x7700];
+char g_widgetMgrStorage[0x7700];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 #endif
 
