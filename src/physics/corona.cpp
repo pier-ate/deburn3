@@ -1782,13 +1782,10 @@ void __stdcall FxSub188600(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *
     FxSpawnImpact(flag, arg, p, vel1, vel2, &g_vecUp, k * f, h);
 }
 
-// FUNCTION: 0x00186c20 FxTrailSparks NONMATCHING
-// p516_r3f: boundary fixed (car=EAX->ESI, fx=EDI): FxPoints180650 is now `inline` (the game's is a COMDAT
-// copy that clobbers all scratch registers, R6b), so car no longer sits in EDX across its call. Left: (older
-// note follows) constants, calls and push order match; schedule differs: game loads dt right after k into XMM1 and spills k later, ours spills k first and holds the m_vecs pointer in EAX (game ECX), and the game re-forms &uv with lea edx where we reuse ECX; tried: inline_depth(0) with intrinsic vector ops, early-return compares, re-read of m_2b4, stand-in clobber sets for 0x180650)
+// FUNCTION: 0x00186c20 FxTrailSparks (NONMATCHING the game keeps oldPos as dword copies at esp+0x10 (from [ecx], ecx = m_vecs+0x30) and dt as a stored local it reloads via lea; ours uses movaps copies and a different slot layout (frame 0x5C vs 0x4C); tried: dt before/after k, vel by assignment vs copy, _mm_set1_ps(dt), oldPos first, newPos copy-ctor, length before uv, inline_depth(0) with intrinsics; suspect: the scalar dword copy of the CVec4 from m_vecs and the dt address-taken local; best score 62)
 // While the car's trail timer (0 .. 1.5 s) is running, spawns a spark line from last frame's
 // position along the car's velocity; the effect fades with the remaining time.
-#pragma inline_depth(0)             // the game calls CVec4::Length (0x13C10) out of line here
+#pragma inline_depth(0)
 void FxTrailSparks(SFxTrailCar *car, CB3EffectsManager *fx)
 {
     if (car->m_2b4 <= 0.0f || car->m_2b4 >= 1.5f)
@@ -1796,12 +1793,12 @@ void FxTrailSparks(SFxTrailCar *car, CB3EffectsManager *fx)
     {
         float k = 1.0f - car->m_2b4 * 0.6666667f;
         float dt = *(float *)((char *)fx + 0x6457C);
-        CVec4 oldPos = car->m_vecs->v30;
         CVec4 vel;
         vel.v = car->vel.v;
         CVec4 scaled;
         scaled.v = _mm_mul_ps(vel.v, _mm_load1_ps(&dt));
-        CVec4 newPos;
+        CVec4 oldPos = car->m_vecs->v30;
+        CVec4 newPos = oldPos;
         newPos.v = _mm_sub_ps(oldPos.v, scaled.v);
         SFxPoints uv;
         FxPoints180650((const float *)(car->owner->def + 0x5C), &uv);
