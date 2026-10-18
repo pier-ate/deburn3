@@ -740,11 +740,18 @@ static __forceinline int BreakerFindCarN(const CBreakerState *state, int car)
     return -1;
 }
 
-// FUNCTION: 0x0017df50 ?BreakerIdBody@@YAHPAUCBreakerState@@H@Z (NONMATCHING body and loop shape match; only the entry registers differ: ours state=ECX car=EAX, original state=EAX car=ECX. Named BreakerIdBody so that BreakerRefresh/BreakerSlotShare keep calling the harness stand-in BreakerId with the original convention; tried: for/while/pointer loops, hoisted n, swapped param order, inline find helper)
+// FUNCTION: 0x0017df50 ?BreakerIdBody@@YAHPAUCBreakerState@@H@Z (NONMATCHING entry registers and loop exit; ours state=ECX car=EAX, original state=EAX car=ECX (`movzx edx,[eax+0x4af]` is the first read), and our loop tail is `cmp eax,edx` where the original checks `cmp ecx,-1` after a found-exit; tried: for/while/pointer loops, named copies of car/state, hoisted scale load, unsigned/uchar count, the found-check `if (i == -1)`; suspect: body allocation gives car the first scratch register, not the declaration; best score 47)
 int BreakerIdBody(CBreakerState *state, int car)
 {
-    int i = BreakerFindCarN(state, car);
-    if (i == -1)
+    int n = state->m_numCars;
+    int i = 0;
+    while (i < n)
+    {
+        if (state->m_cars[i] == car)
+            break;
+        i++;
+    }
+    if (i >= n)
         return 0;
     float f = *(float *)(*(char **)(car + 0xcc4) + 0x370);
     if (f < 0.1f)
