@@ -570,13 +570,13 @@ void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song)
     }
 }
 
-// FUNCTION: 0x00084b10 (NONMATCHING: the game spills [m_9B8] to the argument slot [esp+0x10] right after Stop but still reloads m_9B8 for both later uses; ours reloads the spill for the m_9BC store; tried: player local used for the call, for the 0x4E4 store, declaration order; m35: both uses re-read screen->m_9B8 loses the spill entirely (ecx/edx swap), call via player + store re-read: spill used by the call instead. sv41_04: player before Stop 20, both via player 7, player declared before preset 10, single m_9BC store via cur local 4. sv65_06: `int &player = screen->m_9B8` reference for call+store 20. The game's spill is dead; suspect: a use of the copy that the optimiser removed after allocation, or memory remat across Func_1535C0 by LTCG mod-ref; best score 4)
+// FUNCTION: 0x00084b10 (NONMATCHING: the game spills [m_9B8] to the argument slot [esp+0x10] right after Stop but still reloads m_9B8 for both later uses; ours reloads the spill for the m_9BC store; tried: player local used for the call, for the 0x4E4 store, declaration order; m35: both uses re-read screen->m_9B8 loses the spill entirely (ecx/edx swap), call via player + store re-read: spill used by the call instead. sv41_04: player before Stop 20, both via player 7, player declared before preset 10, single m_9BC store via cur local 4. sv65_06: `int &player = screen->m_9B8` reference for call+store 20. hk1_15: int temp for the store 20; early CMusicPlayerImpl local for Stop 20; no player local 20; player local inside the call branch 30; call via screen + store via player 4 (current); supervisor round: CMusicPlayer-typed player 4; int player for call+store 7; Func_1535C0 stand-in without its opaque g_plFp call 4 (no change); Load stand-in without g_plFp 38 (and it moves Slot0, reverted). The game's spill is dead; suspect: a use of the copy that the optimiser removed after allocation, or memory remat across Func_1535C0 by LTCG mod-ref; best score 4)
 // Selects soundtrack `index` (0 = the built-in one) into the screen's preset copy and starts it.
 void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen)
 {
     ((CMusicPlayer *)screen->m_9B8)->Stop();
     CMusicPreset *preset = (CMusicPreset *)&screen->m_960;
-    CMusicPlayerImpl *player = (CMusicPlayerImpl *)screen->m_9B8;
+    CMusicPlayer *player = (CMusicPlayer *)screen->m_9B8;
     if (index < 1) {
         *preset = g_musicPreset;
     } else {
