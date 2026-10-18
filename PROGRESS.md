@@ -545,7 +545,12 @@ single-function judge can't handle LTCG). Write-up: `docs/research/decomp-wtf.md
      - wibo runs the XDK tools once two missing APIs are shimmed (byte-identical `/LTCG` DLL);
      - decompdecomp's VC 7.1 pack is hash-identical to the XDK's compiler and linker, so the XDK is needed only for headers and libs;
      - objdiff agrees with the harness on 195 real functions but misses planted address and data defects, so it works as the progress metric but not as the landing gate;
-   - next: upstream the missing APIs to wibo; Phase 1 pull requests; the user skipped opening an issue for now.
+   - 2026-10-18: nothing is upstreamed; the work is in our fork github.com/pier-ate/decompdecomp (local branch `xbox`, not pushed). Done there:
+     - Phase 1a (`0f06053`): the XBE reader, kernel imports, disc images and the test fixture; 12 tests; the full suite passes;
+     - the patched wibo (`28e3451`): the stock XDK tools run on Linux, byte-identical to native on 9 TUs.
+
+     Status table and reports: `docs/research/xbox-decompdecomp.md` "Status".
+   - Next: Phase 1b (0xCC padding, XDK in Setup, Ghidra XBE loading, library set-aside, project creation). Open: how the patched wibo ships.
 
 ## Open backlog
 - **MVP bugs (user-reported; maintenance mode, fix only when the user asks).** Fixed ones are in History (2026-10-11).

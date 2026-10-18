@@ -18,6 +18,17 @@ remote `upstream` = n-delic/decompdecomp; it forked at `c1c45c4`). Commits stay 
 - Development runs in WSL Ubuntu: uv, the venv on the Linux side, and a throwaway `DECOMP_HOME`. The user's own
   `decomp-wtf` distribution and `~/Decomp` are never touched.
 
+## Status
+
+| Step | State | Where |
+|---|---|---|
+| Spikes (wibo, VC 7.1, objdiff) | done 2026-10-18 | [spikes/route-b-*.md](spikes/) |
+| Phase 1a: XBE reader, kernel imports, disc images, fixture, platform registered (import refused "not finished yet") | done 2026-10-18, fork `0f06053` | [spikes/route-b-phase1a.md](spikes/route-b-phase1a.md) |
+| Patched wibo: stock XDK CL/Link/Lib on Linux, byte-identical on 9 TUs | done 2026-10-18, fork `28e3451`, `d31b9ea` | [spikes/route-b-wibo-patched.md](spikes/route-b-wibo-patched.md) |
+| Phase 1b: 0xCC padding, XDK in Setup, Ghidra XBE loading, library set-aside, project creation, read_data, GUI, guide | next | |
+| Decision: how the patched wibo ships (build at install / release asset on the fork / both) | open, user's call | |
+| Phase 2 (LTCG mode), Phase 3 (export) | later | |
+
 ## Spike results (2026-10-18)
 
 The three spikes from "Order of work" step 2 have run. Full reports are in [spikes/](spikes/).
