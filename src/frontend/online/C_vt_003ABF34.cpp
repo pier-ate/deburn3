@@ -2137,7 +2137,7 @@ static CVec2 s_popupAnchor = CVec2(544.0f, 176.0f);    // 0x4054E8
 extern CVec2 g_fe_4A2FD8;                              // 0x004A2FD8 (0, 0)
 extern float g_fe_56EB58, g_fe_56EB20, g_fe_56EBB8;    // 0x0056EB58 / 0x0056EB20 / 0x0056EBB8 (the pop-up menu's width, y, x)
 
-// FUNCTION: 0x000a01f0 ?Func_A01F0@CB3OnlineLobbyPage@@ (NONMATCHING the second entry (id 8) stores enabled via `sete cl` reusing the flags of the entry test (no fold), ours folds it to a constant 0 store and loads the text after the count differently; everything else (roster queries, the other entries, Setup call with pushed float immediates, panel) matches; tried: global re-read !m_connected in arm (reload, dl/al regs), local bool + !, offline-flag form, enabled-first order, int / unsigned char local ==0, bool local `link ? false : true` (same 57), one Setup call with ternary floats (299); also the width load g_fe_56EB58 is scheduled after the list stores, same tie as 0x9FE30; suspect: the id-8 store's `enabled` came from an expression VC could not fold; best score 57. NOTE: harness --show rows for this VA are 0x9FE30's, read the --dump section)
+// FUNCTION: 0x000a01f0 ?Func_A01F0@CB3OnlineLobbyPage@@ (NONMATCHING the id-8 entry: game keeps `link` in CL and stores `enabled` with `sete cl` from the test flags (no fold); ours folds `link == 0` in the arm to a constant 0 store, and the post-AddEntry reload of m_connected lands in AL; also the g_textBank reload (game [0x4d532c], ours a kept register) differs; tried: global re-read in arm, local bool + !, offline-flag form, enabled-first order, int / unsigned char local, `!link`, `link ? false : true`, ternary Setup floats, volatile global read after AddEntry (reloads, still AL, score unchanged); suspect: VC folds a value-range fact the game's compiler did not; best score 43)
 // Builds the pop-up for the chosen player (state 3): closes the front end's other widgets, queries the
 // buddy roster for the player's name, lists the entries that apply (add buddy, ...) and shows them.
 void CB3OnlineLobbyPage::Func_A01F0()
@@ -2203,7 +2203,7 @@ void CB3OnlineLobbyPage::Func_A01F0()
             CMenuItem *item = &m_items[m_count];
             item->text = g_textBank->strings[0x1C];
             item->highlight = false;
-            item->enabled = link == 0;
+            item->enabled = !link;
             m_ids[m_count] = 8;
             m_count++;
         }
