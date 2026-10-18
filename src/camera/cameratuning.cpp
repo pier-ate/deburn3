@@ -1269,7 +1269,7 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     }
 }
 
-// FUNCTION: 0x0015f0a0 (NONMATCHING convention, call set-up and call order now match (this=EBX, AILaneRight2 i=AX view=ESI out=EDI after the 0x1744F0 fix); left: frame 0xd4 vs 0x104 (the game keeps more vector slots: one more 0x30 of scratch) and the early scheduling (the game loads out=[ebp+8] into EDX first and keeps the live record in [esp+0x10], we keep it in EDX); body ops, the Emit/TransformPoint/Normalise/LookBasis/GetQuat calls and the final stores are the game's)
+// FUNCTION: 0x0015f0a0 (NONMATCHING esc232: LookBasisCall (slot in EBX) 154 -> 143. Older: convention, call set-up and call order now match (this=EBX, AILaneRight2 i=AX view=ESI out=EDI after the 0x1744F0 fix); left: frame 0xd4 vs 0x104 (the game keeps more vector slots: one more 0x30 of scratch) and the early scheduling (the game loads out=[ebp+8] into EDX first and keeps the live record in [esp+0x10], we keep it in EDX); body ops, the Emit/TransformPoint/Normalise/LookBasis/GetQuat calls and the final stores are the game's)
 // Enter (slot 2): the orbit camera's first pose. Same maths as Update but the basis is built facing along the
 // lane (AILaneRight2 + Emit), there is no ground snap and no Place; mvploop86: with this a trap the takedown
 // camera (CFlowTimer::Apply -> state Enter) kept a zero pose and the screen went white.
@@ -1296,14 +1296,14 @@ bool C_vt_003A94FC::V02(CCamOut *out)
     d = Vec4Sub(d, q);
     d.Normalise();
     CMatrix m;
-    m = LookBasis(d, g_camUp);
+    m = LookBasisCall(d, g_camUp);
     m.row[3] = q;
     CMatrix r = m;
     out->Pose().FromMatrix(r);
     return true;
 }
 
-// FUNCTION: 0x0015f270 (NONMATCHING semantics reconstructed and the out-of-line calls (SubjectEye, TransformPoint, SnapToGroundShort, Normalise, LookBasis, GetQuat, Place) and inline sin/cos/min/splat-mul shapes agree; this=ECX direct in the game vs EBX copy, frame 0x114 vs 0xf4 (the game reuses one vector slot for eye/(sin,cos)/scaled and keeps the matrix copies as two stacked CMatrix; ours allocates separate slots); tried: inline_depth(0) with forceinline wrappers (wrappers are not expanded under depth 0), raw m_matRaw to avoid vptr padding, plain inline depth)
+// FUNCTION: 0x0015f270 (NONMATCHING esc232: LookBasisCall (slot in EBX) 255 -> 217. Older: semantics reconstructed and the out-of-line calls (SubjectEye, TransformPoint, SnapToGroundShort, Normalise, LookBasis, GetQuat, Place) and inline sin/cos/min/splat-mul shapes agree; this=ECX direct in the game vs EBX copy, frame 0x114 vs 0xf4 (the game reuses one vector slot for eye/(sin,cos)/scaled and keeps the matrix copies as two stacked CMatrix; ours allocates separate slots); tried: inline_depth(0) with forceinline wrappers (wrappers are not expanded under depth 0), raw m_matRaw to avoid vptr padding, plain inline depth)
 // Orbits the followed car: the camera sits on a circle (angle m_50, radius m_64, height m_60) around the
 // car's eye point, snapped onto the ground, and looks at the car; the shot's pose goes to `out`.
 void C_vt_003A94FC::Update(CCamOut *out, float dt)
@@ -1334,7 +1334,7 @@ void C_vt_003A94FC::Update(CCamOut *out, float dt)
     d = Vec4Sub(d, q);
     d.Normalise();
     CMatrix m;
-    m = LookBasis(d, g_camUp);
+    m = LookBasisCall(d, g_camUp);
     m.row[3] = q;
     CMatrix r = m;
     out->Pose().FromMatrix(r);

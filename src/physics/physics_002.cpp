@@ -2488,7 +2488,7 @@ CVec4 CPartFxEnd::EdgeAnchor(int edge)
     return r;
 }
 
-// FUNCTION: 0x001293d0 ?Func_1293D0@@YIXHHPAUCPartFx@@PBUCVec4@@@Z (NONMATCHING all instructions and callees right (pinned __fastcall dummy ECX, part=EDX, fx/v on the stack) but the frame is 0xd4 vs 0xe4 and registers differ: the game returns LookBasis into its own 0x40 slot, sets row 3 in it, rep-movsd copies it to a temporary (esp+0x70) and then stores the rows into the pose; ours keeps the return slot and temporary overlapped; part<<6 / (part+0x1C)<<6 are kept in stack slots in the game (pose in ECX); tried: CMatrix assign through pose, pre-shifted offsets, explicit CMatrix tmp copy)
+// FUNCTION: 0x001293d0 ?Func_1293D0@@YIXHHPAUCPartFx@@PBUCVec4@@@Z (NONMATCHING esc232: LookBasis through the forwarding LookBasisCall (slot in EBX, frame now = game) 98 -> 18; left: up/origin load+store order and the LookBasis set-up order (game ecx, eax, ebx; ours eax, ecx, ebx); tried esc232: origin declared first, CVec4 copy-init (120), Vec4Sub dir, row[3] = origin: all 18. Older: all instructions and callees right (pinned __fastcall dummy ECX, part=EDX, fx/v on the stack) but the frame is 0xd4 vs 0xe4 and registers differ: the game returns LookBasis into its own 0x40 slot, sets row 3 in it, rep-movsd copies it to a temporary (esp+0x70) and then stores the rows into the pose; ours keeps the return slot and temporary overlapped; part<<6 / (part+0x1C)<<6 are kept in stack slots in the game (pose in ECX); tried: CMatrix assign through pose, pre-shifted offsets, explicit CMatrix tmp copy)
 // Re-aims part `part`'s pose matrix (mats[0x1C + part]) so its row 2 points from the part's origin
 // (row 3) at v, keeping the up row (row 1) and the original row lengths.
 void __fastcall Func_1293D0(int, int part, CPartFx *fx, const CVec4 *v)
@@ -2507,7 +2507,7 @@ void __fastcall Func_1293D0(int, int part, CPartFx *fx, const CVec4 *v)
     float len2 = ((CVec4 *)(pose + o1 + 0x720))->Length();
     float len1 = up.NormaliseLength();
     dir.Normalise();
-    CMatrix m = LookBasis(dir, up);
+    CMatrix m = LookBasisCall(dir, up);
     m.row[3].v = origin.v;
     CMatrix tmp = m;
     *(CMatrix *)(pose + o0) = tmp;
@@ -2627,7 +2627,7 @@ void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
 struct SPartMatrixSlot { float m[4][4]; };
 static inline void CopyAnchorRow(CVec4 *dst, const CMatrix *m) { *dst = m->row[3]; }
 
-// FUNCTION: 0x001318f0 ?Func_1318F0@SCarPartFx@@ (NONMATCHING the game keeps a dead `add eax,0x30` after each row[3] load from ModelPartMatrix and puts `lea ebx,[edi+0x28]` before `add esi,0x1060`; tried: a pointer-to-row copy helper (61); suspect: how ModelPartMatrix's row is addressed; best score 14)
+// FUNCTION: 0x001318f0 ?Func_1318F0@SCarPartFx@@ (NONMATCHING esc232 (by-value `CMatrix ModelPartMatrix(int)` tried 3 ways, all reverted): through a `return fx->ModelPartMatrix(part)` forwarder ModelPartMatrix keeps EBX and its MATCH but the rows are read from the slot ([esp+0x40]) and the two temporaries share one slot (24); `CVec4 f() { return ModelPartMatrix(part).row[3]; }` helper: EAX read + EBX, but PartProbeExtents 0x131780 loses MATCH (94); the same returning __m128: 33, PartProbeExtents lost; direct `*dst = ModelPartMatrix(part).row[3]` in a forceinline helper: slot pushed (44). The game keeps a dead `add eax,0x30` after each row[3] load from ModelPartMatrix and puts `lea ebx,[edi+0x28]` before `add esi,0x1060`; tried: a pointer-to-row copy helper (61); suspect: how ModelPartMatrix's row is addressed; best score 14)
 // NONMATCHING best score 14: our body = game except the game's dead `add eax,0x30` after each ModelPartMatrix row[3] load and `lea ebx,[edi+0x28]` scheduled before `add esi,0x1060`; tried: pointer-to-row copy helper, worse 61; suspect: the row copy was a CVec4 member operator returning a pointer/ref in the original; note tryfn's --show text for this VA prints Func_129640's diff, read --dump instead. Older note esc43: enabled; PartProbeExtents 0x131780 keeps EBX `out` and its MATCH, zero now in EAX as in the game; left: ModelPartMatrix 0x128680 still takes `out` on the stack (its own open problem: probably another caller of it in this harness holds a forced-alignment object, ltcg-conventions.md R11 / esc15) and the call set-up scheduling that follows from it
 // Binds the effects object to a car definition: fits the part box extents from the model's mesh, takes the
 // two anchor rows from part matrices 2 and 3, then resets everything (0x12FEE0).
@@ -2780,7 +2780,7 @@ void __stdcall Func_12EBA0(SCarPartFx *fx)
 // Unless the effects object is flagged (+0x47) the six wheels do the same from bodyRest[] (model +0xBB0) with the
 // weights at +0xB44 and the bones at +0xAEE, move body[k].row[3] (keeping y) and write the travel offset of
 // wheel k (car +0x894 + 0xC0k, the front pair adding car+0xCA0, the rear pair car+0xCB0).
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING esc232: MakeBasisCall/LookBasisCall (slot in EBX) 1348 -> 1311. Older: first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
 void __stdcall Func_12B390(void *record)
 {
     SCarPartFx *fx = (SCarPartFx *)record;
@@ -2850,7 +2850,7 @@ void __stdcall Func_12B390(void *record)
         if (type == 6) {
             if (kind != 0)
                 continue;
-            CMatrix r = MakeBasis(dir, d->partBase[i].row[1]);
+            CMatrix r = MakeBasisCall(dir, d->partBase[i].row[1]);
             r.row[3] = d->partBase[i].row[3];
             d->partBase[i] = r;
         } else {
@@ -2858,7 +2858,7 @@ void __stdcall Func_12B390(void *record)
                 continue;
             CVec4 c = Vec4Cross(dir, d->partBase[i].row[1]);
             c.Normalise();
-            CMatrix r = LookBasis(c, d->partBase[i].row[1]);
+            CMatrix r = LookBasisCall(c, d->partBase[i].row[1]);
             r.row[3] = d->partBase[i].row[3];
             d->partBase[i] = r;
         }

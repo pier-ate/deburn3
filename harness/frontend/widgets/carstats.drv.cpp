@@ -148,7 +148,9 @@ CMatrix g_lookM, g_lookOut;
 #pragma inline_depth(0)
 
 // 0x126520 and others: LookBasis(dir=EAX, up=ECX, slot=EBX), called from a frame with no vector locals.
-static __declspec(noinline) void CallLookBasis() { g_lookOut = LookBasis(g_vecs[0], g_vecs[1]); }
+#pragma inline_depth()
+static __declspec(noinline) void CallLookBasis() { g_lookOut = LookBasisCall(g_vecs[0], g_vecs[1]); }
+#pragma inline_depth(0)
 
 static __declspec(noinline) void CallOpen(char flag) { g_w4E8.Func_BFCB0(flag != 0, flag); }   // 0x71324: al, cl, this=EBX
 

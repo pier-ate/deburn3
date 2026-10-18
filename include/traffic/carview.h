@@ -126,8 +126,8 @@ struct CBodyView
 
 // 0x00121BC0 (hidden return slot, then two stack arguments; up=ECX forwarded to 0x11A720).
 CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up);
-// 0x00121C00 (a=EAX, b=ECX, return slot=EBX): right/up/forward basis from two vectors.
-CMatrix MakeBasis(const CVec4 &a, const CVec4 &b);
+// 0x00121C00 MakeBasis (a=EAX, b=ECX, return slot=EBX): call it as MakeBasisCall (core/basis.h).
+#include "core/basis.h"
 // 0x0011A720 (fwd=EAX, up=ECX; out matrix on the stack; playercarrumble.cpp).
 CMatrix LookAt(const CVec4 &fwd, const CVec4 &up);   // one declaration with playercarrumble.cpp / scoreshadow.h
 // 0x00125A50 is DetachPart (gamemodes/carparts.h).

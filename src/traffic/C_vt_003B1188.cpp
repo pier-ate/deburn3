@@ -13,6 +13,7 @@
 #include "ai/airoad.h"
 #include "world/worldenv.h"
 #include "core/matrix.h"                    // TransformPointsInline: the game inlines the SSE asm transform
+#include "core/basis.h"                     // LookBasisCall / MakeBasisCall
 
 // FUNCTION: 0x00121bc0
 CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up)
@@ -28,8 +29,9 @@ CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up)
 #define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
 
 #pragma inline_depth(0)
-// The hidden return slot arrives in EBX only because the aligned callers reach it through the vector-free
-// MakeBasisCall wrapper (esc44); a direct call from an aligned body pushes it (R11).
+// The hidden return slot arrives in EBX only because every caller reaches it through the forwarding
+// MakeBasisCall wrapper (core/basis.h, esc44/esc232); a direct call from a caller holding the CMatrix result
+// temporary pushes it.
 // FUNCTION: 0x00121c00
 CMatrix MakeBasis(const CVec4 &a, const CVec4 &b)
 {
@@ -42,12 +44,6 @@ CMatrix MakeBasis(const CVec4 &a, const CVec4 &b)
     return m;
 }
 #pragma inline_depth()
-
-// Called through a vector-free wrapper (esc44) so the aligned caller does not push the hidden return slot.
-static __forceinline CMatrix MakeBasisCall(const CVec4 &a, const CVec4 &b)
-{
-    return MakeBasis(a, b);
-}
 
 // FUNCTION: 0x00122090
 void CBodyView::AddTorqueAt(const CVec4 &point, const CVec4 &force)
@@ -1069,7 +1065,6 @@ void CVehicle::Func_126D40(int part)
 
 // p566: harness-visible (Func_126520 below uses these)
 void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ESI; src/net/C_vt_003AC6E8.cpp)
-CMatrix LookBasis(const CVec4 &dir, const CVec4 &up);   // 0x000BFB50 (carstats.cpp)
 static const float kAxisX[4] = { 1.0f, 0.0f, 0.0f, 0.0f };     // 0x0040ADE0
 static const float kAxisY[4] = { 0.0f, 1.0f, 0.0f, 0.0f };     // 0x0040ADF0
 static const float kAxisZ[4] = { 0.0f, 0.0f, 1.0f, 0.0f };     // 0x0040AE00
@@ -1240,7 +1235,7 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     } else if (kind == 1) {
         *pm = MakeMatrix(axisRow, pm->row[3], pm->row[2]);
     } else {
-        CMatrix m = LookBasis(axisRow, pm->row[1]);
+        CMatrix m = LookBasisCall(axisRow, pm->row[1]);
         m.row[3] = pm->row[3];
         *pm = m;
     }

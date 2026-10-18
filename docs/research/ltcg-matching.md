@@ -8176,3 +8176,49 @@ Report build/reports/esc231.txt (docs/research/batches/esc231.md). +1 MATCH (Res
    damage) sent damage to the stack as well (no gain). A shift-count KeyNodeFlags stand-in (to get the game's
    node=ECX) put node on the stack (1789 -> 1753 relative to the clamp fix's 1745).
 
+## esc232: a hidden CMatrix return slot in EBX = every caller goes through a `return f(..)` forceinline forwarder
+
+Report build/reports/esc232.txt (docs/research/batches/esc232.md); labs build/agent_esc232/lab1..lab16.cpp (each a
+self-contained harness case on LookBasis 0xBFB50's body; `python tools/harness.py <lab> --show`).
+
+**Symptom.** A function returning a CMatrix (16-aligned) by value takes its two vectors in EAX/ECX and the hidden
+return slot directly in EBX, never saving EBX (LookBasis 0xBFB50, MakeBasis 0x121C00, ModelPartMatrix 0x128680:
+convprobe `regs[eax ecx ebx]`, caller `lea ebx,[esp+N]; call`). Ours: `push ebx; mov ebx,[ebp+8]` and a pushed slot.
+
+**What decides it (labs, same LookBasis body each time, only the callers vary):**
+| lab | call form | slot |
+|---|---|---|
+| lab1 | `g = LookBasis(a, b)` in a noinline helper | pushed (23 = src) |
+| lab8 | `new (&g) CMatrix(LookBasis(a, b))` (no temporary: the caller just `push <global>`) | pushed |
+| lab15 | `CMatrix m = LookBasis(a, b); g = m;` (slot read, not EAX) | pushed |
+| lab14 | `__declspec(noinline) CMatrix Fwd(a, b) { return LookBasis(a, b); }` | pushed |
+| lab12 | `static __forceinline CMatrix Fwd(a, b) { return LookBasis(a, b); }`, callers `g = Fwd(a, b)` | **EBX, MATCH** |
+| lab13 | lab12 + CamLookAt (CVec4 locals, `and esp`) calling `CMatrix m = Fwd(dir, *up)`, not under inline_depth(0), game thresholds | **LookBasis and CamLookAt MATCH** |
+| lab16 V1 | `static __forceinline CVec4 Row3(a, b) { return LookBasis(a, b).row[3]; }` | EBX, the caller reads EAX |
+| lab2 | explicit `CMatrix *f(CMatrix *out, ..)` + memcpy, callers pass `&global` | EBX (any parameter position) |
+| lab10/11 | the same explicit form called from the aligned CamLookAt | pushed |
+| lab9 | 64-byte `struct { float f[16]; }` by value, same body shape: EBX; `__declspec(align(16))` copy of it: pushed; explicit `SA16 *out`: EBX |
+
+So the slot of a by-value 16-aligned result goes to EBX only when the call is written inside an inlined
+(`__forceinline`) function that itself returns by value: a plain `return f(..)` forwarder is the clean form. Any
+one direct call in the module (harness or final link) pushes the slot for every caller, so the forwarder has to be
+used everywhere, and it must really inline (no `#pragma inline_depth(0)` at the call site; the game thresholds
+`/d2:"-inlT56 -inlfcsw20"` keep CVec4::Normalise out of line without it, lab13). A 4-aligned struct of the same size
+does not need this (lab9), nor does the slot in EAX (CVec4 returns, R3). The forwarder reads the result from the
+slot after the call, never through EAX (esc179): all 8 game LookBasis call sites read the slot (`mov esi,ebx`,
+`movaps xmm0,[esp+N]`), none EAX, which fits.
+
+**Applied.** include/core/basis.h declares LookBasis/MakeBasis and the forwarders LookBasisCall/MakeBasisCall
+(MakeBasis already matched through C_vt_003B1188.cpp's local forwarder, esc44; it moved to the header so that
+physics_002's 0x12B390 uses it too). Every call site now uses them: LookBasis 0xBFB50 and CamLookAt 0xBFBE0
+MATCH (carstats 11 -> 13); 0x1293D0 98 -> 18, 0x12B390 1348 -> 1311, 0x15F0A0 154 -> 143, 0x15F270 255 -> 217,
+0x18E3E0 234 -> 211, 0x159750 229 -> 215 (tryfn variants, old vs new call form); no MATCH lost.
+
+**Open: EBX slot AND an EAX read (0x1318F0).** The game reads ModelPartMatrix's result through EAX with a dead
+`add eax,0x30` (esc182: a reference into the returned temporary) and still passes the slot in EBX, from an aligned
+frame with two separate 0x40 temporaries. By-value ModelPartMatrix: through the forwarder it keeps EBX and MATCH
+but the caller reads the slot (24 vs 14 for the explicit-out form); `CVec4 f() { return ModelPartMatrix(p).row[3]; }`
+(lab16 V1's shape) gives EAX + EBX but its temporaries cost PartProbeExtents 0x131780 its EBX `out` (94; `__m128`
+return: 33); a void forceinline helper `*dst = ModelPartMatrix(p).row[3]` pushes the slot (44). All reverted; the
+explicit `CMatrix *ModelPartMatrix(CMatrix *out, int)` form (14) stays.
+

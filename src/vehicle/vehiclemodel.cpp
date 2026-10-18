@@ -2,6 +2,7 @@
 #include <new>
 #include "core/defs.h"
 #include "core/conv.h"
+#include "core/basis.h"                 // LookBasisCall (0xBFB50)
 #include "ai/aidriver.h"
 #include "camera/cartables.h"
 #include "game/racers.h"
@@ -1692,9 +1693,8 @@ struct CModelTrackView
     signed char     m_slot;             // +0x19BC
 };
 struct SRoadPtPair2 { unsigned short m_a, m_b; };
-CMatrix LookBasis(const CVec4 &dir, const CVec4 &up);     // 0xBFB50 (camera/C_vt_003A93BC.h)
 
-// FUNCTION: 0x0018e3e0 (NONMATCHING structure right (and esp,-16, type factor by flags>>6, two Lerps of four road points, Point+Normalise, LookBasis, matrix stores, NormaliseLook) but untuned: frame 0xE8 vs 0x104, the game loads the four points in a different order into other slots ([esp+0x50/0x60/0x70/0x80]) and keeps self in EBX loaded first; tried: CVec4 copy-construct vs .v assignment)
+// FUNCTION: 0x0018e3e0 (NONMATCHING esc232: LookBasisCall (slot in EBX) 234 -> 211. Older: structure right (and esp,-16, type factor by flags>>6, two Lerps of four road points, Point+Normalise, LookBasis, matrix stores, NormaliseLook) but untuned: frame 0xE8 vs 0x104, the game loads the four points in a different order into other slots ([esp+0x50/0x60/0x70/0x80]) and keeps self in EBX loaded first; tried: CVec4 copy-construct vs .v assignment)
 void __stdcall Func_18E3E0(C_vt_003B11A0 *self)
 {
     CModelTrackView *m = (CModelTrackView *)self;
@@ -1731,7 +1731,7 @@ void __stdcall Func_18E3E0(C_vt_003B11A0 *self)
     up.x = 0.0f;
     up.y = 1.0f;
     up.z = 0.0f;
-    CMatrix mat = LookBasis(dir, up);
+    CMatrix mat = LookBasisCall(dir, up);
     CVec4 pos = Lerp(a, b, progress);
     mat.row[3] = pos;
     CVtCar *car = (CVtCar *)g_slotCars[m->m_slot].car;

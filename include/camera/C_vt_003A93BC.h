@@ -24,8 +24,8 @@ void AddPoint(CCamPathObj *path, const CVec4 *p);
 // 0x0BFBE0 (carstats.cpp, not decompiled): aim matrix at `from` row 3 (EAX) looking at *to (ECX), with
 // the given up vector; the matrix is returned through a hidden slot on the stack (caller-pop).
 CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up);
-// 0x0BFB50 (carstats.cpp; dir=EAX, up=ECX, return slot in EBX): rows 2 = dir, 0 = normalise(up x dir), 1 = dir x row 0.
-CMatrix LookBasis(const CVec4 &dir, const CVec4 &up);
+// 0x0BFB50 LookBasis (carstats.cpp; dir=EAX, up=ECX, return slot in EBX): call it as LookBasisCall (core/basis.h).
+#include "core/basis.h"
 
 extern float g_camScanSpeed0;           // 0x3F7104 (30.0)
 extern float g_camScanSpeedMid;         // 0x3F7108 (12.0)

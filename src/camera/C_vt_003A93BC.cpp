@@ -25,7 +25,7 @@ struct SReplayCamData
     CVec4 pts[1];
 };
 
-// FUNCTION: 0x00159750 (NONMATCHING)
+// FUNCTION: 0x00159750 (NONMATCHING esc232: LookBasisCall (slot in EBX) 229 -> 215)
 // Differs: this lands in EDI (game ESI) and the zero in ESI (game EDI), frame 0xB4 vs the game's 0xF4,
 // the game's AddPoint arg in EDX (stand-in gives ECX). Tried: hoisted vs per-arm g_replayCameraBase
 // load, CVec4 temp + copy for the key point (matches the game's x/y/z stack shuffle), pointer walk vs
@@ -76,7 +76,7 @@ bool C_vt_003A93BC::V02(CCamOut *out)
     Target().y -= 4.0f;
     CVec4 dir = Vec4Sub(Target(), pos);
     dir.Normalise();
-    CMatrix basis = LookBasis(dir, g_camUp);
+    CMatrix basis = LookBasisCall(dir, g_camUp);
     basis.row[3] = pos;
     CMatrix m = basis;
     GetQuatOf(out->quat, m);
