@@ -940,7 +940,7 @@ void CVehicle::ClipVelocity()
 template <class T> static inline T &CarAt(void *base, int offset) { return *(T *)((char *)base + offset); }
 struct CDefTable { char pad00[0xC]; signed char m_count; };     // the table at CarDef+0x40: count at +0xC
 
-// FUNCTION: 0x00119c00 (NONMATCHING one instruction: the loop's `lea eax,[ecx+edx+0x4b2]` is [edx+ecx+0x4b2] here (base/index swapped); tried: ptr+int, int+ptr, array index, (char*)(i+K)+ptr, store/local order for g_60EA24 (fixed by escaping it in the driver)
+// FUNCTION: 0x00119c00 (NONMATCHING one instruction: the loop's `lea eax,[ecx+edx+0x4b2]` is [edx+ecx+0x4b2] here (base/index swapped); tried: ptr+int, int+ptr, array index, (char*)(i+K)+ptr, store/local order for g_60EA24 (fixed by escaping it in the driver); hk1_02: count local + do/++i (34), for with count local (1), unsigned i (4), ps local in body (50), for with (int) cast bound (1); hk1_02 session 2: signed-char bound in cond (1), while with re-read bound (1), ptr+0x4B2+i / 0x4B2+i+ptr / ptr+(i+0x4B2) with no ps local (1), ps as char* from the start (50), unsigned char ps (50), count local with guard (43: the game rotates the loop with a jmp into the bottom test)
 // esc46_sib: the order is set by the branch around the loop, not by the loop: the same loop gives the game's [i+ptr] with no
 // enclosing if, or an if on a direct field of `this` or on `ps[0]`, and ours under any if on this->x1580->flag (13 written forms:
 // helper/inline accessor/bool local/early return/else arm), a global, or another loaded pointer. Also ruled out: index
@@ -960,14 +960,10 @@ void CVehicle::Func_119C00()
         char *sub = &CarAt<char>(this, 0x3A80);
         g_audio3EBFD0 = 1.0f;
         Func_118E60(sub, ps);
-        int i = 0;
-        if (CarAt<CDefTable *>(CarAt<char *>(this, 0xCC0), 0x40)->m_count > 0) {
-            do {
-                char *state = &((char *)CarAt<void *>(this, 0xCC4))[i + 0x4B2];
-                if (*state == 3)
-                    *state = 4;
-                i++;
-            } while (i < CarAt<char *>(CarAt<char *>(this, 0xCC0), 0x40)[0xC]);
+        for (int i = 0; i < CarAt<CDefTable *>(CarAt<char *>(this, 0xCC0), 0x40)->m_count; i++) {
+            char *state = (char *)CarAt<void *>(this, 0xCC4) + 0x4B2 + i;
+            if (*state == 3)
+                *state = 4;
         }
         CarAt<char>(this, 0x4AC5) = 0;
     }
