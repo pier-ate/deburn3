@@ -918,6 +918,8 @@ def main():
     ap.add_argument("--per-session", type=int, default=1)
     ap.add_argument("--slots", type=int, default=2)
     ap.add_argument("--model", default="opus")
+    ap.add_argument("--rules", metavar="FILE", help="session rules file instead of the full worker rules "
+                                                     "(e.g. docs/research/session-checklist.md for small models)")
     ap.add_argument("--escalate", metavar="MODEL",
                     help="if a function does not match, run a second session with MODEL on it (e.g. --model sonnet "
                          "--escalate opus); it starts from the first's best attempt and notes")
@@ -965,7 +967,8 @@ def main():
             json.dump([{"tu": f"src/{tu}", "va": f"0x{va:08X}", "size": size, "name": ""} for va, size, _ in group],
                       open(os.path.join(ROOT, "build", f"batch_{a.round}_{k:02d}.json"), "w"), indent=1)
     with open(os.path.join(outdir, "rules.txt"), "w", encoding="utf-8") as f:
-        f.write(session_rules())
+        # --rules FILE: a short checklist in place of the full worker rules (the 2026-10-18 Haiku pilot)
+        f.write(open(a.rules, encoding="utf-8").read() if a.rules else session_rules())
     print(f"round {a.round}: {len(plan)} sessions, {a.slots} slots, model {a.model}"
           + (f", escalating to {a.escalate}" + (f" at score <= {a.escalate_max}" if a.escalate_max is not None else "")
              if a.escalate else ""), flush=True)
