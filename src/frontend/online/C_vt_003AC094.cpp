@@ -490,12 +490,14 @@ bool COnlineScreen3AC094::Func_AF090()
     return true;
 }
 
-// FUNCTION: 0x000af380 ?UpdateList@COnlineScreen3AC094@@ (NONMATCHING the game's strength-reduced base pointer is the sprite array (+0xBE4, text at -0x384, other at -0x5D8) and its WStrCpy copy uses the dst-src offset form; ours bases on m_text and walks both; tried: baseline, sprite local first, three pointer walks, sprite-only walk)
+// FUNCTION: 0x000af380 ?UpdateList@COnlineScreen3AC094@@ (NONMATCHING the game's strength-reduced base pointer is the sprite array (+0xBE4, text at -0x384, other at -0x5D8) and its WStrCpy copy uses the dst-src offset form; ours bases on m_text and walks both; game also reloads `this` from [ebp+8] after the textbank load (ebx reused); tried: baseline, sprite local first, three pointer walks (sp/tp/op), sprite-only walk, sprite pointer per row (&m_sprites[i]), index as i+m_index-3; CONV_STACK_THIS on the baseline and sprite-walk forms (tie / 122); best score 74)
 // Fills the seven rows around the selected caption: the text, and a colour that fades with the
 // distance from the middle row; rows outside the list are cleared.
 void COnlineScreen3AC094::UpdateList()
 {
+    CONV_STACK_THIS();
     for (int i = 0; i < 7; i++) {
+        CFeSpriteDef **sp = &m_sprites[i];
         int index = m_index + i - 3;
         if (index >= 0 && index < 15) {
             const UTF16 *text = g_textBank->strings[s_captionIds[index]];
@@ -511,8 +513,8 @@ void COnlineScreen3AC094::UpdateList()
             colour.y = 1.0f;
             colour.z = 1.0f;
             colour.w = 1.0f - AbsInt(i - 3) * g_fe_56F230;
-            if (m_sprites[i])
-                m_sprites[i]->colour = colour;
+            if (*sp)
+                (*sp)->colour = colour;
         } else {
             m_text[i][0] = 0;
             m_other[i][0] = 0;
