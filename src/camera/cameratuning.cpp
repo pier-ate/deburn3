@@ -1708,32 +1708,31 @@ void CCamPathObj::BuildTangents()
     SmoothTangents(this);
 }
 
-// FUNCTION: 0x00163a90 ?SmoothTangents@@ (NONMATCHING convention (this=ESI), frame and loop structure match; the game loads the neighbour vectors (XMM0/XMM7) up front and keeps four hoisted splats in XMM4..XMM6 plus a spilled 0.5 splat, ours loads vectors lazily and hoists the splats in another order (+0x10 frame); tried: Vec4Sub/DivSplat chains only)
+// FUNCTION: 0x00163a90 ?SmoothTangents@@ (NONMATCHING: prologue, Tangent call and loop body now track the game (`prev = k->Tangent(0)` as a plain assignment, `* 3.0f` per fa/fb, `* 0.5f` then `* dt`); the 3.0/0.5 splat constants are hoisted above the loop guard in the game (xmm0/xmm2 loaded before `mov ecx,1`) but loaded inside the loop in ours, and the splat registers come out in another order; tried: prev copy-init vs assign vs temp, sum-first, b-before-a, scale-then-dt, named consts, count local, dt locals, tail ordering; suspect: the game hoists the two constants to the function head (a source shape that keeps them live across the guard); best score 183)
 // One smoothing pass: each interior tangent becomes the dt-weighted mean of the two one-sided Hermite
 // estimates; the new tangent of key i-1 is stored one step late.
 void SmoothTangents(CCamPathObj *path)
 {
     CKey *k = (CKey *)path;
-    CVec4 prev = k->Tangent(0);
+    CVec4 prev;
+    prev = k->Tangent(0);
     for (int i = 1; i < path->m_964 - 1; i++) {
-        CVec4 fa = Vec4Sub(k[i + 1].pos, k[i].pos);
-        fa = fa * 3.0f;
+        CVec4 fa = Vec4Sub(k[i + 1].pos, k[i].pos) * 3.0f;
         CVec4 qa = DivSplat(fa, k[i].dt);
-        CVec4 a = Vec4Sub(qa, k[i + 1].tan) * 0.5f * k[i - 1].dt;
-        CVec4 fb = Vec4Sub(k[i].pos, k[i - 1].pos);
-        fb = fb * 3.0f;
+        CVec4 a = (Vec4Sub(qa, k[i + 1].tan) * 0.5f) * k[i - 1].dt;
+        CVec4 fb = Vec4Sub(k[i].pos, k[i - 1].pos) * 3.0f;
         CVec4 qb = DivSplat(fb, k[i - 1].dt);
-        CVec4 b = Vec4Sub(qb, k[i - 1].tan) * 0.5f * k[i].dt;
+        CVec4 b = (Vec4Sub(qb, k[i - 1].tan) * 0.5f) * k[i].dt;
         float sum = k[i].dt + k[i - 1].dt;
         k[i - 1].tan = prev;
         CVec4 ab = Vec4Add(b, a);
         prev = DivSplat(ab, sum);
     }
     CKey *last = &k[path->m_964 - 1];
-    CVec4 e = Vec4Sub(last[0].pos, last[-1].pos);
-    e = e * 3.0f;
-    CVec4 r = DivSplat(e, last[-1].dt);
-    last->tan = Vec4Sub(r, last[-1].tan) * 0.5f;
+    CVec4 h = Vec4Sub(last[0].pos, last[-1].pos) * 3.0f;
+    CVec4 r = DivSplat(h, last[-1].dt);
+    CVec4 q = Vec4Sub(r, last[-1].tan);
+    last->tan = q * 0.5f;
     last[-1].tan = prev;
 }
 
