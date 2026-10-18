@@ -1,0 +1,86 @@
+old,new,kind,notes
+CRaceObj,CB3Game,class,high: takedawn 0x165F0/0x16EF0 = CB3Game::Update/UpdatePreSimulation
+CHud,CB3HUDManager,class,high: takedawn 0x52AB0 = CB3HUDManager::Prepare
+CHudPlayer,CB3HUD,class,high: takedawn 0x53BE0 = CB3HUD::GetAlignPos
+CHudWidget,CB3HUDComponent,class,high: ps2correlate 0x4E100/0x4E360; vtable slots 1/2
+CBoostBarWidget,CB3HUDBoostBar,class,high
+CTimerWidget,CB3HUDTimer,class,high
+CAwardsWidget,CB3HUDTakedowns,class,high
+CLapWidget,CB3HUDLapTimer,class,high
+CBarWidget,CB3HUDScore,class,high
+CStrikeIcon,CB3HUDPrimaryMessageHandler,class,medium
+CStrikeWidget,CB3HUDPrimaryMessage,class,medium
+CHudWidget3AB32C,CB3HUDCrashCombo,class,medium
+CCrashBreakerWidget,CB3HUDCrashStyle,class,medium
+CCountdownWidget,CB3HUDCrashTimer,class,medium
+CDistanceWidget,CB3HUDEscapeDistance,class,medium
+CButtonWidget,CB3HUDLap,class,medium
+CPositionWidget,CB3HUDPos,class,medium
+CHudWidget3AB3C8,CB3HUDScoreList,class,medium
+CSpeedWidget,CB3HUDSpeedo,class,medium
+CTrafficWorld,CB3TrafficSystem,class,high
+CTrafficDriver,CB3TrafficVehicle,class,high
+CEntityMgr,CB3World,class,high: the free functions EntityMgr_* keep their names
+CWorldEnv,CB3GameData,class,high
+CCoronaFx,CB3EffectsManager,class,high
+COnlineScreen3ABF34,CB3OnlineLobbyPage,class,high
+C_vt_003B1204,CB3AICar,class,high
+C_vt_003B11A0,CB3PlayerCar,class,high
+CRaceTask,CB3OnePlayerStage,class,high
+CNetRaceTask,CB3OnlineStage,class,high
+CSplitRaceTask,CB3TwoPlayerSplitScreenStage,class,high
+CFeLoader,CB3FrontEnd,class,high
+CGameMode,CB3GameMode,class,medium
+CEATrax,CB3EATraxDisplay,class,medium
+CFeNode,CGt2dFrame,class,high: CFeNodeView is a different struct (not renamed)
+CFeNodeOwner,CGt2dScene,class,medium
+CNetPlayerVt,CB3NetworkPlayer,class,medium
+C_vt_003AB4D0,CB3SatNavComponent,class,medium
+C_vt_003AB500,CB3PostEventComponent,class,medium
+C_vt_003AB530,CB3GlobeComponent,class,high
+C_vt_003AB538,CB3MessageBoxComponent,class,high
+C_vt_003AB5A8,CB3OnScreenKeyboardComponent,class,high
+C_vt_003AB4C8,CB3VOptionsSelectComponent,class,high
+C_vt_003AB5D0,CB3PromptsComponent,class,high
+C_vt_003AB560,CB3BuddyDisplayComponent,class,high
+C_vt_003AB4E8,CB3CarViewComponent,class,high
+C_vt_003AB490,CB3HeadingComponent,class,high
+C_vt_003AB4F0,CB3BackgroundComponent,class,high
+C_vt_003AB480,CB3EventSummaryComponent,class,medium
+C_vt_003AB4C0,CB3HelpBarComponent,class,high
+C_vt_003AB4E0,CB3CarouselComponent,class,high
+C_vt_003AB558,CB3VSelectComponent,class,high
+C_vt_003AB4A8,CB3TableComponent,class,medium
+C_vt_003AB588,CB3ScrollVSelectComponent,class,medium
+C_vt_003AB540,CB3ChatDisplayComponent,class,high
+C_vt_003AB5B8,CB3ConnectionAnimationComponent,class,medium
+g_race,g_game,global,0x4A71A0
+g_raceObj,g_game,global,0x4A71A0 (symbols.csv spelling)
+g_hud,g_hudManager,global,0x54F900
+g_trafficWorld,g_trafficSystem,global,0x6137E0
+g_entityMgr,g_world,global,0x60EA00
+g_worldEnv,g_gameData,global,0x734FC0
+g_eaTrax,g_eaTraxDisplay,global,0x45BAD0
+g_fx,g_effectsManager,global,0x5A9A00
+g_feLoader,g_frontEnd,global,0x4D4008
+FrameStep,Update,method,CRaceObj::FrameStep 0x165F0
+UpdateFrameFlags,UpdatePreSimulation,method,CRaceObj 0x16EF0
+AnchorPos,GetAlignPos,method,CHudPlayer 0x53BE0
+SetFade,UpdateTransition,method,CHudWidget family slot 1
+SetPoolLayers,AdjustScalingForSplitScreen,method,CHudWidget 0x4E360
+UpdateGlow,MessagesUpdate,method,CBoostBarWidget
+ReactToRacers,DoTrafficBehaviour,method,CTrafficDriver
+DodgeAhead,ApplyNiceSameWayBehaviour,method,CTrafficDriver
+DodgeBehind,ApplyNiceOncomingBehaviour,method,CTrafficDriver
+Func_1A9C50,Construct,method,CEntityMgr 0x1A9C50
+Func_1AA720,Update,method,CEntityMgr 0x1AA720
+Func_9ED10,HandleError,method,COnlineScreen3ABF34
+Func_A1250,UpdateBuddyBanningMode,method,COnlineScreen3ABF34
+Func_A1560,UpdateLaunchGame,method,COnlineScreen3ABF34
+Func_A16E0,UpdateLatency,method,COnlineScreen3ABF34
+Func_A1870,UpdateConfirmLeave,method,COnlineScreen3ABF34
+Func_A3C40,CheckCarClassLimit,method,COnlineScreen3ABF34
+SetRowValue,SetPlayerHeadsetStatus,method,COnlineScreen3ABF34
+VehicleClass,GetCarClass,method,COnlineScreen3ABF34
+ApplyClip,Sync,method,CFeNode (src/cg1/render2d/render2d_005.cpp)
+SetModelOut,SetAIControlled,method,free function 0x18CB60 (PS2 CB3PlayerCar::SetAIControlled)
