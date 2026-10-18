@@ -435,7 +435,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
 // MVP draft (mvploop44): the prompt text sprites of types 0/1 (race messages, HUD prompts)
 CVec4 SinCosVec(float angle);           // 0x00048680 (render/C_vt_003AB368.cpp): (sin, cos, -, -)
 
-// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING MVP draft from the disassembly (mvploop44); not compared)
+// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING draft from the disassembly; tried: SinCosVec result read through .v (retslot fix, 1479 -> 1461), view cast before/after MeasurePromptText call (1461 both); suspect: spr/ctx register homes swapped (game spr=EBX, ctx=EDI; ours the reverse) plus the unfinished body of the sheared-corner loop and the Draw2DTexturedStrip order; best score 1461)
 // Draw callback of prompt types 0/1 (SetPromptText): the glyph strip of MeasurePromptText drawn as a
 // drop shadow (one half-alpha black copy offset by (2.78ex, 2.78ey), four black copies at the sheared
 // +-(ex, ey) corners), then the text itself: flat in the sprite colour (style 0, view +0x10), a
@@ -444,10 +444,10 @@ CVec4 SinCosVec(float angle);           // 0x00048680 (render/C_vt_003AB368.cpp)
 // sprite centre first.
 void PromptDrawA(CHudSprite *spr, void *ctx)
 {
-    CPromptTextView *view = (CPromptTextView *)ctx;
-    int count = MeasurePromptText(&spr->size, view);
+    int count = MeasurePromptText(&spr->size, (CPromptTextView *)ctx);
     if (count == 0)
         return;
+    CPromptTextView *view = (CPromptTextView *)ctx;
     float ex = view->scale * 0.036f * spr->size.x;
     float ey = spr->size.y * 0.036f;
     CVec2 far2(ex * 2.777778f, ey * 2.777778f);
@@ -473,11 +473,12 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         span.x = 0.0f;
         span.y = spr->size.y;
     } else {
-        CVec4 sc = SinCosVec(m0c);
+        CVec4 sc;
+        sc.v = SinCosVec(m0c).v;
         float k = spr->size.x / spr->size.y * view->scale;
         float c = sc.y;
-        float a = sc.x * k;             // x' = c x + a y
-        float b = -1.0f / k * sc.x;     // y' = b x + c y
+        float a = sc.x * k;
+        float b = -1.0f / k * sc.x;
         CVec2 *p = g_2dCorners;
         for (int i = 0; i < count; i++) {
             float x = p[i].x;
