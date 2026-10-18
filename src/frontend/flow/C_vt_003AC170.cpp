@@ -206,7 +206,7 @@ void FlowState170_Mode3(int result, C_vt_003AC170 *state)
 
 static inline bool FlowState170_LinkDown()
 {
-    int &state = g_xnetLink.m_18;
+    volatile int &state = g_xnetLink.m_18;
     if (state == 4) return true;
     if (state == 6) return true;
     if (state == 3) return true;
@@ -214,8 +214,9 @@ static inline bool FlowState170_LinkDown()
     return false;
 }
 
-// FUNCTION: 0x0006e370 (NONMATCHING default `jne` lands on the case-3 ret copy, game's on the final ret; tried: inline bool helper with returns + switch fallthrough (63 -> 1), return/break per arm, default: break, if/else in case 1 (7), if/else-if form (79); suspect: which identical ret copy the default edge picks; best score 1)
-// The m_18 chain is an inlined bool helper with per-test returns (esc23) (esc173: reading the field plainly also matches; the game reloads it per compare).
+// FUNCTION: 0x0006e370 (NONMATCHING default `jne` lands on the case-3 ret copy, game's on the final ret; tried: inline bool helper with returns + switch fallthrough (63 -> 1), return/break per arm, default: break, if/else in case 1 (7), if/else-if form (79), duplicated case-3 body with return (7), goto into case 3 (1), guard return (22), switch default return (20), plain-read helper (20); suspect: which identical ret copy the default edge picks; best score 1)
+// The m_18 chain is an inlined bool helper with per-test returns (esc23). The helper reads the field as volatile: with a plain read the
+// game's reload per compare is lost and the score is 20 (hk1_01).
 // Sub-state 4.
 void FlowState170_Mode4(int result)
 {
