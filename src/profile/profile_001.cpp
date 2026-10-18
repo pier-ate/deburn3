@@ -659,21 +659,24 @@ struct SProfileState
 };
 #pragma pack(pop)
 
-// FUNCTION: 0x0001b2b0 (NONMATCHING only the zero register: the game re-zeroes EAX/ECX after each rep stosd and stores through them (no EBX, no push); here one zero is hoisted into EBX; tried: loops vs explicit stores for the int runs, memset sizes)
+// FUNCTION: 0x0001b2b0 (NONMATCHING the zero register: the game re-zeroes EAX after each rep stosd and clears ECX before the 0x104 run (ecx is 0 after rep stosd); ours keeps one zero in EAX/EBX, and the 0x43 run becomes a lea ecx block; tried: explicit vs loop vs memset for the 0x43 run (5 ints) and 0x104 run (9 ints), 0x13C run, tail-first order, reversed loop; suspect: scheduler/rematerialisation of the zero after rep stosd; best score 57)
 // Clear the first part of the profile block (dst=EDX).
 bool Profile_1B2B0(bool *dst)
 {
     SProfileState *s = (SProfileState *)dst;
     memset(s->head, 0, sizeof(s->head));
-    s->f43 = 0;
-    s->f47 = 0;
-    s->f4b = 0;
-    s->f4f = 0;
-    s->f53 = 0;
+    memset(&s->f43, 0, 5 * sizeof(int));
     memset(s->mid, 0, sizeof(s->mid));
     memset(s->block, 0, sizeof(s->block));
-    for (int i = 0; i < 9; i++)
-        s->a104[i] = 0;
+    s->a104[0] = 0;
+    s->a104[1] = 0;
+    s->a104[2] = 0;
+    s->a104[3] = 0;
+    s->a104[4] = 0;
+    s->a104[5] = 0;
+    s->a104[6] = 0;
+    s->a104[7] = 0;
+    s->a104[8] = 0;
     s->f128 = 0;
     s->f12c = 0;
     s->f130 = 0;
