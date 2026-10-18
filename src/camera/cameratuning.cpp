@@ -1080,14 +1080,18 @@ unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
     return arg;
 }
 
-// FUNCTION: 0x00163d60  (NONMATCHING: same operations, but the game loads the three vectors up front into xmm0/xmm2/xmm3 and spills the 3.0 splat first; tried: forceinline DivSplat, locals for the vectors in several orders, named scalar locals, single expression, 7 variants; sv73_06: compound -=/*= chain, `Vec4Sub(..) * 3.0f` in one statement, inline float load1 divide, const-ref p0/p1/m1, raw __m128 all differ (24-36 diff lines); suspect: the game's source had another helper shape (Hermite-style tangent helper shared with BuildTangents/SmoothTangents) that loads all three operands first; best score 59)
+// FUNCTION: 0x00163d60  (NONMATCHING: the game loads k[0].pos, k[1].pos and k[1].tan up front into xmm0/xmm2/xmm3, spills the 3.0 splat to [esp+8] before the subtract, and builds the 0.5 splat before the divide (ours after the subtract); the dt copy sits at [esp+0xc] in ours and [esp+8] in the game; tried: DivSplat forceinline, copy-first m1, vectors-up-front locals, d copy then -=, dt local early/late, r = (q-tan)*0.5 split, hoisted half/three locals, 14 variants in all; best kept = r-split with half_top ordering; suspect: the game's source computes the 0.5 scale or the tangent through a shared helper that hoists its operand loads, as BuildTangents 0x163870 does; best score 55)
 CVec4 CKey::Tangent(int i)
 {
     CKey *k = this + i;
+    float half = 0.5f;
+    float dt = k->dt;
     CVec4 d = Vec4Sub(k[1].pos, k[0].pos);
     d = d * 3.0f;
-    CVec4 q = DivSplat(d, k->dt);
-    return Vec4Sub(q, k[1].tan) * 0.5f;
+    CVec4 q = DivSplat(d, dt);
+    CVec4 r = Vec4Sub(q, k[1].tan);
+    r = r * half;
+    return r;
 }
 
 // The racer's car as the mount camera sees it: its pose matrix is at +0x204.
