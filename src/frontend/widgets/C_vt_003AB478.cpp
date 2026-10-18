@@ -328,7 +328,7 @@ struct SLayout478
 };
 typedef char CheckLayout478Time[offsetof(SLayout478, time) == 0x70 ? 1 : -1];
 
-// FUNCTION: 0x000b9180 ?Layout@C_vt_003AB478@@QAEXXZ (NONMATCHING control flow, jump table, Play/_ftol2 calls, ebx=1 and the per-iteration sprite re-reads match; differs in XMM numbering (game loads 1.0 into XMM1 at the top and keeps inv in XMM2, ours XMM3/XMM1), frame 0xa8 vs 0x88 (game has more distinct CVec2 temp slots and separate ClampF slots) and the stack offsets that follow; tried: sprite cached in a local (worse, ebx lost), re-read v->spr[i] each use (best); permuter candidate)
+// FUNCTION: 0x000b9180 ?Layout@C_vt_003AB478@@QAEXXZ (NONMATCHING control flow, jump table, Play/_ftol2 calls, ebx=1 and the per-iteration sprite re-reads match; differs in XMM numbering (game loads 1.0 into XMM1 at the top and keeps inv in XMM2, ours XMM3/XMM1), frame 0xa8 vs 0x88 (game has more distinct CVec2 temp slots and separate ClampF slots) and the stack offsets that follow; tried: sprite cached in a local (worse, ebx lost), re-read v->spr[i] each use (best), else-arm for c.w (219, worse), split clamp arg (210, tie), named one=1.0f constant (213), inv computed before the colour copy (210, tie); suspect: the ClampF inline stores its 0/1 bounds to stack slots before the division (game 0x1c/0x5c slots) and the CVec4 copy order; best score 210)
 // Animates the five elements (this=EDI): fades each in over its duration, runs the per-element effect
 // (sound cue, pulse, alpha) and fades it out again once its end time has passed.
 void C_vt_003AB478::Layout()
@@ -341,8 +341,8 @@ void C_vt_003AB478::Layout()
             continue;
         g_feTexDict.m_layers[kLayoutLayer[i] + m_layer].mode = 0;
         float t = ClampF((v->time - v->start[i]) / kLayoutFadeTime[i], 0.0f, 1.0f);
-        CVec4 c = v->spr[i]->colour;
         float inv = 1.0f - t;
+        CVec4 c = v->spr[i]->colour;
         c.w = 1.0f;
         if (i == 3)
             c.w = 1.0f - inv;
