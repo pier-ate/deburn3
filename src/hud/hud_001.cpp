@@ -36,13 +36,14 @@ void CB3HUDCrashStyle::SetButton()
     m_centre = half + m_counter->pos;
 }
 
-// FUNCTION: 0x0004f520  (NONMATCHING: the game builds pos last and keeps its x in XMM2, indexes the text bank with an explicit add (no displacement folding); tried: pos last, colour2 first, text id local)
+// FUNCTION: 0x0004f520  (NONMATCHING: the game reads icon x/y first, keeps the sum in XMM2 across the colour work, and builds pos last; ours loads the colour before the icon; tried: pos last, colour2 first, text id local, colour first, float x local, pivot first, text id first, colour2 first then x then colour; suspect: statement order of the icon sum vs the colour Lerp (XMM2 live range); best score 48)
 void CB3HUDCrashStyle::SetLabel(bool bonus)
 {
-    CVec2 pos(m_icon->size.x + m_icon->pos.x + 5.0f, -10.0f);
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+    float x = m_icon->size.x + m_icon->pos.x + 5.0f;
     CVec4 colour2;
     colour2 = g_hudManager.colourLo;
+    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+    CVec2 pos(x, -10.0f);
     CVec2 pivot(0.0f, 0.6f);
     m_label->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot,
                      g_textBank->strings[0x8A4 + (bonus ? 1 : 0)]);
