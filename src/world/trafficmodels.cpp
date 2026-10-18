@@ -2145,7 +2145,7 @@ struct CRacerSlot6
 extern int g_numLocalRacers;            // 0x0073A1C0
 extern char g_racers[];                 // 0x0073A1D0 (0x27E0 bytes each)
 
-// FUNCTION: 0x001a28b0 (NONMATCHING structure right (the three branches, section search, RefreshTimes/StepLinks/FlushLink loops, 3-section StepLaneSpan loop) but frame is 0x10 vs 0x14 and register homes differ: orig keeps the racer pointer in a stack slot and the section list/iterator in [esp+0x18..0x20], mine spills the iterator to [esp+0x14] and re-loads EDI; callees RefreshTimes (0x1A5790, wrong convention: orig this=EDI, ret 8) and StepLaneSpan stand-in add noise; tried: sec local vs list[0] iterator, int vs byte section count)
+// FUNCTION: 0x001a28b0 (NONMATCHING (NONMATCHING; tried: racer loop as for vs do-while with g_numLocalRacers guard, bound on secp - m_section (matches the game's cmp), char* racer pointer-walk vs index r*0x27E0 (worse, 289), m_section pointer walk vs &m_section[r] (worse), hoisted m loop counter (no change); suspect: the game keeps the racer pointer in a stack slot [esp+0x28] reloaded at the loop head and iVar7 = -base in [esp+0x14] (ours spills it to [esp+0x10]), so the racer-loop register/slot homes differ; best score 190)
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
 {
     if (!world->m_active)
@@ -2163,47 +2163,54 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
             world->m_nodes[i].StepLinks(a, b);
         return;
     }
-    char *racer = g_racers;
-    for (int r = 0; r < g_numLocalRacers; r++, racer += 0x27E0) {
-        int key = ((CRacerSlot6 *)racer)->GetSectionKey();
-        CTrafficSection *list[3];
-        int count = world->m_data->numSections;
-        int k = 0;
-        if (count > 0) {
-            list[0] = world->m_data->sections;
-            for (; k < count; k++, list[0]++) {
-                if (key > list[0]->hi || key < list[0]->lo)
-                    continue;
-                world->m_section[r] = (unsigned char)k;
-                break;
+    if (0 < g_numLocalRacers) {
+        char *racer = g_racers;
+        unsigned char *secp = world->m_section;
+        int m;
+        do {
+            int r = secp - world->m_section;
+            int key = ((CRacerSlot6 *)racer)->GetSectionKey();
+            CTrafficSection *list[3];
+            int count = world->m_data->numSections;
+            int k = 0;
+            if (count > 0) {
+                list[0] = world->m_data->sections;
+                for (; k < count; k++, list[0]++) {
+                    if (key > list[0]->hi || key < list[0]->lo)
+                        continue;
+                    *secp = (unsigned char)k;
+                    break;
+                }
             }
-        }
-        CTrafficSection *sec = list[0];
-        for (unsigned char n = 0; n < sec->numNodes; n++)
-            world->m_nodes[sec->nodes[n]].RefreshTimes(0.0f, false);
-        unsigned char cur = world->m_section[r];
-        unsigned char prev, prev2;
-        if (cur == 0) {
-            prev = (unsigned char)world->m_data->numSections - 1;
-            prev2 = (unsigned char)world->m_data->numSections - 2;
-        } else if (cur == 1) {
-            prev = cur - 1;
-            prev2 = (unsigned char)world->m_data->numSections - 1;
-        } else {
-            prev = cur - 1;
-            prev2 = cur - 2;
-        }
-        list[1] = &world->m_data->sections[prev];
-        list[2] = &world->m_data->sections[prev2];
-        for (int m = 0; m < 3; m++) {
-            CTrafficSection *s = list[m];
-            world->m_spansLeft[r] = s->numLinks;
-            if (s->numLinks > 0) {
-                do {
-                    StepLaneSpan(&((CLaneSpan *)s->m_00)[world->m_spansLeft[r] - 1], world, a, b, r);
-                } while (--world->m_spansLeft[r] > 0);
+            CTrafficSection *sec = list[0];
+            for (unsigned char n = 0; n < sec->numNodes; n++)
+                world->m_nodes[sec->nodes[n]].RefreshTimes(0.0f, false);
+            unsigned char cur = *secp;
+            unsigned char prev, prev2;
+            if (cur == 0) {
+                prev = (unsigned char)world->m_data->numSections - 1;
+                prev2 = (unsigned char)world->m_data->numSections - 2;
+            } else if (cur == 1) {
+                prev = cur - 1;
+                prev2 = (unsigned char)world->m_data->numSections - 1;
+            } else {
+                prev = cur - 1;
+                prev2 = cur - 2;
             }
-        }
+            list[1] = &world->m_data->sections[prev];
+            list[2] = &world->m_data->sections[prev2];
+            for (m = 0; m < 3; m++) {
+                CTrafficSection *s = list[m];
+                secp[2] = s->numLinks;
+                if (s->numLinks > 0) {
+                    do {
+                        StepLaneSpan(&((CLaneSpan *)s->m_00)[secp[2] - 1], world, a, b, r);
+                    } while (--secp[2] > 0);
+                }
+            }
+            racer += 0x27E0;
+            secp++;
+        } while (secp - world->m_section < g_numLocalRacers);
     }
 }
 
