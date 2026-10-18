@@ -1548,11 +1548,13 @@ extern float g_fe_571A7C;               // 0x00571A7C (length of the pulse intro
 extern float g_fe_571A50;               // 0x00571A50
 extern float g_fe_571A38;               // 0x00571A38
 
-// FUNCTION: 0x000e84e0 ?Func_E84E0@C_vt_003AB500@@QAEXM@Z (NONMATCHING)
+// FUNCTION: 0x000e84e0 ?Func_E84E0@C_vt_003AB500@@QAEXM@Z (NONMATCHING; tried: dt as t / separate t, nested
+// tail-call placement, volatile first clock store (kept), split 360 and pi/180 multiplies, function-scope c,
+// prog=0 init, volatile horizon (228), volatile dt param (242), no volatile clock store (235), dropping the unused
+// ClampF ct (223; the game keeps that clamp: 334 insns vs ours 319); suspect: the game keeps horizon in a stack
+// slot ([esp+0x10], stored 0 then g_fe_571A7C) and reuses the dt slot for ph, which we don't reproduce; best score 206)
 // NONMATCHING: frame 0x14 vs 0x1c (the game keeps horizon, the cos results and the clamp temps in more distinct
 // slots and does not reuse the dt slot for prog); layout, sfx loops and the E80D0/E83C0 call sequence agree.
-// Tried: dt as t / separate t, nested tail-call placement (kept), volatile first clock store (kept), split
-// 360 and pi/180 multiplies (kept).
 // Per-frame update of the rows in the "swap" state (m_134 1 or 2): pulses the selected row, then fades the
 // rows in and slides the tail rows past each other (m_1c8[0x30..0x35] = the flag bytes at +0x1F8..+0x1FD).
 void C_vt_003AB500::Func_E84E0(float dt)
@@ -1567,16 +1569,17 @@ void C_vt_003AB500::Func_E84E0(float dt)
         return;
     }
     float *clock = (float *)&m_13c;
-    if (m_1c8[0x3c] != 0) {  // already settled: only pulse the selected row
+    float c;
+    if (m_1c8[0x3c] != 0) {
         if (m_1c8[0x32] < 0)
             return;
         dt = *clock + dt;
-        *(MATCH_VOLATILE float *)clock = dt;   // MATCH_VOLATILE: plain store scores 209 -> 227
+        *(MATCH_VOLATILE float *)clock = dt;
         *clock = dt - (float)(int)dt;
         dt = *clock * g_fe_571990;
         dt = dt * 360.0f;
         dt = dt * g_k3A1248;
-        float c = Cos(dt);
+        c = Cos(dt);
         m_items[m_1c8[0x32]].Func_E8A70((1.0f - c) * 0.5f, 3);
         return;
     }
@@ -1594,7 +1597,7 @@ void C_vt_003AB500::Func_E84E0(float dt)
             }
             ph = ph * 360.0f;
             ph = ph * g_k3A1248;
-            float c = Cos(ph);
+            c = Cos(ph);
             m_items[m_1c8[0x32]].Func_E8A70((1.0f - c) * 0.5f, 3);
         }
         horizon = g_fe_571A7C;
@@ -1602,7 +1605,7 @@ void C_vt_003AB500::Func_E84E0(float dt)
     if (m_1c8[0x35] != 0) {
         if (m_1c8[0x30] < 0) {
             float u = *clock - horizon;
-            float prog;
+            float prog = 0.0f;
             if (u > 1.0f) {
                 m_1c8[0x30] = 0;
                 if (!(1.0f < dt)) {
