@@ -391,7 +391,7 @@ struct SBootPadBits
     unsigned char m_0 : 1, m_1 : 1, m_axis19 : 1, m_axis16 : 1, m_axis18 : 1, m_axis21 : 1, m_axis20 : 1, m_axis17 : 1;
 };
 
-// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING first draft, all paths written; frame 0x144 vs 0x154; this=ESI ok but the game keeps racer/body in EDI (callee Func_12F820 takes this=EDI) and ours in a stack slot, so every later offset shifts; pad bits/loops not yet compared past the first block; tried: no named sub local, stand-in shape of Func_12F820 from p409, inline_depth(0) (kills Value/ClampF/operator inlining: rejected))
+// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING first draft, all paths written; frame 0x184 vs 0x154; this=ESI ok but the game keeps racer/body in EDI (callee Func_12F820 takes this=EDI) and ours in a stack slot, so every later offset shifts; the QuatRight/QuatUp return reads now go through .v (score 810 -> 756); pad bits/loops not yet compared past the first block; tried: no named sub local, stand-in shape of Func_12F820 from p409, inline_depth(0) (kills Value/ClampF/operator inlining: rejected), QuatRight/QuatUp read via .v (kept), body-before-matrix local order (neutral); suspect: the extra CVec4 locals in the debris blocks make the frame 0x30 too big; best score 756)
 // Per-frame step: steps the two link objects, drives the first racer's camera/part model from the online
 // pad (sticks 23/24/25/27 orbit and zoom, buttons 1/14/15 spawn debris pieces and toggle the draw flag, 26
 // selects the part list entry, 12 cycles a model byte), and copies the six pad axes into the racer's flags.
@@ -433,7 +433,8 @@ void CBootTask::Update()
     if (OnlinePadAxis14Latch((char *)this))
         d->m_24d = !d->m_24d;
     if (OnlinePadAxis1Latch((char *)this)) {
-        CVec4 right = QuatRight(BtVecAt(this, 0x1f0));
+        CVec4 right;
+        right.v = QuatRight(BtVecAt(this, 0x1f0)).v;
         CVec4 pos = right * 3.0f;
         CVec4 dir = right * -1.5f;
         dir.y = -0.5f;
@@ -446,7 +447,8 @@ void CBootTask::Update()
             d->m_240 = 0.333f;
     }
     if (OnlinePadAxis15Latch((char *)this)) {
-        CVec4 up = QuatUp(BtVecAt(this, 0x1f0));
+        CVec4 up;
+        up.v = QuatUp(BtVecAt(this, 0x1f0)).v;
         CVec4 pos = up * 2.0f;
         CVec4 dir = up * -1.0f;
         SpawnDebrisPiece((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
