@@ -158,7 +158,7 @@ static inline float ProgressTimer(CStrikeProgress *p) { return *(float *)((char 
 static inline int   ProgressBusy(CStrikeProgress *p)  { return *(int *)((char *)p + 0x8); }
 static inline int   ProgressExtra(CStrikeProgress *p) { return *(int *)((char *)p + 0x260); }
 
-// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING control flow, switch table and call set-up follow the game, but the frame differs: the game has `and esp,-8`, this=EDI, hp=EBX (lea ebx,[eax+esi]) and the award row spilled to [esp+0x10]; ours has this=EDI but hp spilled and the row in EBX, no `and esp`; Update 0x54B20 still MATCHes; tried: hp named local (this=EBX, hp=EDI), m_owner->players[m_player] expressions (current), hp named only in the anchored branch)
+// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING frame and register homes differ: the game has `and esp,-8` (aligned, GetAlignPos 0x53BE0 is 8-aligned) and the award row in EBX/[esp+0x10] while ours has no `and esp`; return reads now copy through `a = GetAlignPos(1)` into a scoped CVec2 (armscoped, 420 -> 415: the copy-from-temp form moved the read off the slot); tried: hp named local (this=EBX), m_owner->players expressions, const-ref bind to the temp (420, no change), outer-scope CVec2 a (415), ALIGN_NEED in the GetAlignPos/PivotPos stand-ins (no change, reverted); suspect: the CVec2 pivot/pos alignment frame, needs an aligned provider; best score 415)
 // Called every update: when a new award is posted (the score combo's row), picks the icon animation for its kind
 // and places it (above the player's anchor, or at the pivot in split screen), then clears the posted award.
 void CB3HUDPrimaryMessage::Refresh()
@@ -184,11 +184,13 @@ void CB3HUDPrimaryMessage::Refresh()
             return;
         flagB = false;
         if (kind == 4 || kind == 3) {
-            CVec2 a = m_owner->players[m_player].GetAlignPos(1);
+            CVec2 a;
+            a = m_owner->players[m_player].GetAlignPos(1);
             pos.x = a.x + 64.0f;
             pos.y = a.y - 4.0f;
         } else {
-            CVec2 a = m_owner->players[m_player].GetAlignPos(1);
+            CVec2 a;
+            a = m_owner->players[m_player].GetAlignPos(1);
             pos.x = a.x + 48.0f;
             pos.y = a.y - 4.0f;
             flagA = true;
@@ -206,7 +208,8 @@ void CB3HUDPrimaryMessage::Refresh()
             CVec2 pivot(0.5f, 0.23f);
             pos = m_owner->players[m_player].PivotPos(pivot);
         } else if (row->kind == 3) {
-            CVec2 a = m_owner->players[m_player].GetAlignPos(1);
+            CVec2 a;
+            a = m_owner->players[m_player].GetAlignPos(1);
             pos.x = a.x + 64.0f;
             pos.y = a.y - 4.0f;
             flagB = false;
@@ -247,9 +250,6 @@ void CB3HUDPrimaryMessage::Refresh()
     }
     int slot = m_progress->Combo()->m_awardValue;
     if (m_arg && slot) {
-        // 0x54A1F: edx = idx = 1, ecx = value (the award value, then 0). Passing them swapped indexed
-        // m_slot[2] with the award value (up to 0x23): an out-of-bounds store of 1 that hit the speed
-        // widget's sprite pointer (mvploop83).
         SetBarSlot(1, slot, (CB3HUDScore *)m_arg);
         SetBarSlot(1, 0, (CB3HUDScore *)m_arg);
     } else
