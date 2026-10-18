@@ -67,7 +67,7 @@ void __stdcall FormatRaceTime(float time, UTF16 *dst)
 extern int g_strikePipLayers[];         // 0x004608F0 (the HUD's icon textures, filled at run time)
 static const int kTimeIcons[3] = { 6, 5, 4 };   // 0x00388E9C
 
-// FUNCTION: 0x00051c70 (NONMATCHING prologue, call set-up, field stores, icon loop and ShowRaceTime tail match; the optimiser hoists the bar's 200.0 and 27.0 constants into XMM6 (and loads xmm2 = 0 instead of xmm3), the game loads only 0, 19.0 and -30.0 above the branch and re-loads 200/27/13.5/0.135 per bar; tried: size local vs CVec2 literals, size*pivot vs literal 13.5 offset, 0.135 literal vs size.y/size.x, store order of m_cc/m_cd/m_racer, pointer-loop for the icons (matches))
+// FUNCTION: 0x00051c70 (NONMATCHING prologue, call set-up, field stores, icon loop and ShowRaceTime tail match; the optimiser hoists the bar's 200.0 and 27.0 constants into XMM6 (and loads xmm2 = 0 instead of xmm3), the game loads only 0, 19.0 and -30.0 above the branch and re-loads 200/27/13.5/0.135 per bar; tried: size local vs CVec2 literals, size*pivot vs literal 13.5 offset, 0.135 literal vs size.y/size.x, store order of m_cc/m_cd/m_racer, pointer-loop for the icons (matches); hk2_09: literal 0.135f for v (tie 204), pos.y = m_d0 - 13.5f (256, worse), separate u/v/pos stores (tie 204); suspect: the game keeps 0/19/-30 live above the cc branch, which needs a different value-liveness shape; best score 204)
 // Creates the race-time widget: the time text, and with hasBar a label, an icon and the bar behind them.
 bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
 {
@@ -75,6 +75,9 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     int pool2 = pool + 1;
+    float zero = 0.0f;
+    float k19 = 19.0f;
+    float km30 = -30.0f;
     m_racer = (CTimeRacer *)&g_raceState.racerPool[player].progress;
     m_cc = hasBar;
     m_cd = b;
@@ -87,10 +90,10 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
         CHudSprite *bar = view->AllocSprite(pool2, m_root);
         m_30 = bar;
         CVec2 size(200.0f, 27.0f);
-        float texScale = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-        bar->u = 0.0f;
-        bar->v = texScale * (size.y / size.x);
-        bar->pos = CVec2(-30.0f, m_d0) - size * CVec2(0.0f, 0.5f);
+        float texScale = k19 / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+        bar->u = zero;
+        bar->v = texScale * 0.135f;
+        bar->pos = CVec2(km30, m_d0) - size * CVec2(0.0f, 0.5f);
         bar->size = size;
         bar->colour = g_hud.barColour;
         bar->draw = HudDrawBar;
@@ -108,10 +111,10 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
 
     CHudSprite *bar2 = m_24;
     CVec2 size2(200.0f, 27.0f);
-    float texScale2 = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    bar2->u = 0.0f;
-    bar2->v = texScale2 * (size2.y / size2.x);
-    bar2->pos = CVec2(-30.0f, m_d0) - size2 * CVec2(0.0f, 0.5f);
+    float texScale2 = k19 / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    bar2->u = zero;
+    bar2->v = texScale2 * 0.135f;
+    bar2->pos = CVec2(km30, m_d0) - size2 * CVec2(0.0f, 0.5f);
     bar2->size = size2;
     bar2->colour = g_hud.barColour;
     bar2->draw = HudDrawBar;
