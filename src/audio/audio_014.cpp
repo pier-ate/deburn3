@@ -2210,14 +2210,15 @@ void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
         return;
     }
     CgsID id = NextHornSoundId(high, (CHornState *)&g_soundMgr.m_pad47A0[0x100]);
-    r->sound = g_soundMgr.m_banks.FindSound(&id, 0);
+    CSound *snd = g_soundMgr.m_banks.FindSound(&id, 0);
+    r->sound = snd;
     CgsSoundParams params;
     params.m_x = r->pos.x;
-    params.m_y = r->pos.y;
-    params.m_z = r->pos.z;
-    params.m_sound = r->sound;
-    params.m_volume = 0.0f;
     params.m_maxDistance = *(float *)&g_soundMgr.m_pad47A0[0x1AC];
+    params.m_y = r->pos.y;
+    params.m_sound = snd;
+    params.m_volume = 0.0f;
+    params.m_z = r->pos.z;
     params.m_looped = true;
     params.m_priority = 9;
     r->m_d8 = 0.0f;
