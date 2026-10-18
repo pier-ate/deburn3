@@ -5,6 +5,12 @@ agent a game one function at a time, compiles each attempt with the period compi
 It targets N64, PS1/PS2, GameCube/Wii, GBA and DS; "Xbox" is listed as coming, and its only x86 support is a short
 generic MSVC guide (`src/decompnet/app/guide/x86.md`). We read it for ideas, not to switch to it.
 
+**Update 2026-10-18:** decomp.wtf is archived (0.10.6). It continues as
+[decompdecomp](https://github.com/n-delic/decompdecomp), which has since added Windows PC from scratch (Ghidra,
+delinked COFF, objdiff). The plan to add original Xbox support to it ("Route B") is
+[xbox-decompdecomp.md](xbox-decompdecomp.md); "Route A" (this repo as a fork-mode project) is at the end of this
+file.
+
 ## Why not switch
 
 - Its judge compiles one function alone and links it at its address. Under `/GL` + `/LTCG` a function's bytes
@@ -45,3 +51,25 @@ generic MSVC guide (`src/decompnet/app/guide/x86.md`). We read it for ideas, not
 >= 0.8 and 210 at >= 0.6 (`python tools/lookalike.py --all --floor 0.6`). The duplicates were matched long ago;
 the tool helps most when new code (or a newly split TU) arrives, and as a "what should this look like" hint for
 escalations.
+
+## Route A: this repository as a fork-mode project (assessed 2026-10-15, not pursued)
+
+Fork mode drives an existing decomp through a `.decomp.wtf.json` manifest (game file, SHA-1, setup commands) and an
+`objdiff.json`. Each attempt goes into the source file, the project's build runs, and objdiff judges the unit. It
+never compiles anything itself, so LTCG would be our build's problem. What it would take:
+
+1. **Base objects:** a `/GL` object is IL, so cut each TU's harness DLL (TU + driver + stand-ins, `/LTCG`) back
+   into a COFF object with symbols and relocations ("dll2coff": map file, `.reloc`, a disassembly pass).
+2. **Target objects:** per-TU objects delinked from the XBE (`tools/delink.py`), renamed to our mangled symbols
+   from the `// FUNCTION:` annotations.
+3. **Glue:** a `configure.py` writing `build.ninja` (one target per TU: harness, then dll2coff) and `objdiff.json`,
+   plus the manifest.
+4. **Judge parity:** objdiff doesn't check the 1:1 address mapping or data operands as the harness does; measure
+   its verdicts against our MATCHes first. Landings would still go through `integrate.py`'s gate.
+5. **Platform:** its installer runs in WSL; our toolchain is native Windows. Fork mode has Windows paths, so
+   running from source on Windows may work.
+
+The catch: its agents get only its MCP tools (no shell), so they'd lose `ctxpack`, `convprobe`, `tryfn` and
+`standinaudit`, and its brief knows nothing about LTCG conventions. Those are what our remaining NONMATCHING
+functions need most. Estimated 1-2 days of tooling. Worth it only for what it adds: the live view, rooms, and its
+loop for cheap or local models. Route B (xbox-decompdecomp.md) reuses items 1 and 4 as its LTCG mode.

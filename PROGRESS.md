@@ -540,6 +540,9 @@ single-function judge can't handle LTCG). Write-up: `docs/research/decomp-wtf.md
    - apply the PS2 TU names;
    - work through the header items in the backlog below.
 6. **Community skills:** the permuter is done; ctxpack and falsestarts/alignscan remain.
+7. **Route B: original Xbox support in decompdecomp** (user plans it soon; plan in `docs/research/xbox-decompdecomp.md`). decomp.wtf is archived; n-delic/decompdecomp continues it, has Windows PC from scratch (the base), and was mid-rewrite on 2026-10-18. First steps:
+   - open an issue there about the scope and the rewrite;
+   - three spikes here: wibo with XDK CL/LINK (`/LTCG` included); the community VC 7.1 against the XDK compiler; objdiff against harness verdicts on our matches.
 
 ## Open backlog
 - **MVP bugs (user-reported; maintenance mode, fix only when the user asks).** Fixed ones are in History (2026-10-11).
