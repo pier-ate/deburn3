@@ -1390,9 +1390,10 @@ bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v
     CONV_STACK(maxSq);
     __m128 c, t0, q, cr;
     float dist, d1;
+    const float third = 0.33333334f;
     t0 = _mm_add_ps(v0->v, v1->v);
     t0 = _mm_add_ps(t0, v2->v);
-    TRI_SCALE(c, t0, 0.33333334f);
+    TRI_SCALE(c, t0, third);
     TRI_DOT(dist, _mm_sub_ps(p->v, c), n->v);
     if (dist * dist > maxSq)
         return false;
