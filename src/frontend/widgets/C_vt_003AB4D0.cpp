@@ -1824,7 +1824,10 @@ void CB3SatNavComponent::UpdateBars(float t)
     PlaceBar(t);
 }
 
-// FUNCTION: 0x000dd850 ?Func_DD850@CB3SatNavComponent@@QAEXM@Z (NONMATCHING esc198 72 -> 12: the colour loop reads the entry's +8 sprite (a semantic fix: the game's loop is `lea eax,[esi+0xac]`), the ramp is a ternary and the last sprite is used through `*entry` (this=ESI direct now, frame 0x10); left: the game loads dt first (`movss xmm0,[ebp+8]; addss xmm0,[timer]`, ours the reverse for `dt + timer`, `timer += dt`, `v = dt; v += timer`) and stores g_fe4A1D68 after the loop-guard compare; tried: zero local, store after `int i = 0`, member-offset timer, `timer >= 0` (worse))
+// FUNCTION: 0x000dd850 ?Func_DD850@CB3SatNavComponent@@QAEXM@Z
+// (esc198 72 -> 12: the colour loop reads the entry's +8 sprite, the game's `lea eax,[esi+0xac]`; esc236 12 -> 6:
+// the driver no longer escapes g_fe4A1D68 (write-only in the game), so its store sinks past the loop-guard compare;
+// 6 -> MATCH: the MATCH_VOLATILE read of dt, see below.)
 // Moves the highlight to the newly selected entry (cue sound once), resets the entry flash colours
 // and, while the intro timer runs, ramps the selected entry's +0x2C value.
 void CB3SatNavComponent::Func_DD850(float dt)
@@ -1859,7 +1862,11 @@ void CB3SatNavComponent::Func_DD850(float dt)
     }
     float &timer = *(float *)((char *)this + 0x70C);
     if (!(0.0f > timer)) {
-        timer = dt + timer;
+        // MATCH_VOLATILE: the game loads dt first (`movss xmm0,[ebp+8]; addss xmm0,[esi+0x70c]`), M5's field-first
+        // case with a stack param; every plain form loads the timer first: `dt + timer`, `timer + dt`, `timer += dt`,
+        // `v = dt; v += timer`, `dt += timer; timer = dt`, a dt copy local, the sum through a second lvalue form
+        // (worse, 23), `if (timer < 0) return;` (esc198, esc236).
+        timer = *(MATCH_VOLATILE float *)&dt + timer;
         float a = timer < 0.4f ? timer * kBarAlphaScale : -1.0f;
         CFeSpriteDef **entry = (CFeSpriteDef **)EntryRaw((signed char)m_8e5);
         if (*entry)
@@ -2119,7 +2126,7 @@ void CB3SatNavComponent::Init()
 static float kPickMax   = 1.2f;                     // 0x5715A8 (dynamic initialiser in the game)
 static float kPickScale = 1.25f;                    // 0x571710 (1 / (1.2 - 0.4))
 void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u);           // 0xD6670 (p ECX, slot EDI, u XMM0; same TU, not decompiled)
-void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag);   // 0xD6980 (p ECX, slot EDI, u XMM0, flag on the stack, ret 4)
+void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag);   // 0xD6980 (p ECX, slot EDI, u XMM0, flag on the stack, ret 4)
 
 extern float g_fe_5715F8;               // 0x005715F8 (dynamic initialiser)
 extern float g_fe_5716D8;               // 0x005716D8
@@ -2200,11 +2207,11 @@ void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u)
     }
 }
 
-// FUNCTION: 0x000d6980 ?FeSlotSlideFrom@@YAXPBUCVec2@@PAUCPickSlot@@M_N@Z (NONMATCHING structure, branch layout, convention (p=ECX, slot=EDI, u=XMM0, flag stack, ret 4) and the call to SetupText match; differs in XMM numbering (game: 1.0 in XMM6, unit alpha XMM5, direction XMM7; ours 1.0 XMM5, alpha XMM6, constant 5.0 hoisted) and in how the q = ref->pos + size * p temporaries are spilled; tried: per-field scaled vector, operator form, per-arm dir/x vs unified dir then x, caching g_fe_5717A8 in a local (worse))
+// FUNCTION: 0x000d6980 ?FeSlotSlideFrom@@YGXPBUCVec2@@PAUCPickSlot@@M_N@Z (NONMATCHING esc236 264 -> 261: __stdcall, the game's callers do not pop the flag (callee-pop ret 4; a free function built caller-pop at E0250/E0080/DF960);structure, branch layout, convention (p=ECX, slot=EDI, u=XMM0, flag stack, ret 4) and the call to SetupText match; differs in XMM numbering (game: 1.0 in XMM6, unit alpha XMM5, direction XMM7; ours 1.0 XMM5, alpha XMM6, constant 5.0 hoisted) and in how the q = ref->pos + size * p temporaries are spilled; tried: per-field scaled vector, operator form, per-arm dir/x vs unified dir then x, caching g_fe_5717A8 in a local (worse))
 // Slides the picker's text sprites in (u 0..1 = how far): the text is placed beside the layout
 // point p (a fraction of the reference sprite), its two labels follow it, and the bar behind it
 // is centred on it; everything fades in with the unit alpha.
-void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag)
+void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag)
 {
     SSlideSlot *s = (SSlideSlot *)slot;
     if (!s->spr[1])
@@ -2461,6 +2468,16 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
 // Per-frame update of the picker, by state (+0x8E4): 5 slides the layout in, 6 slides it out,
 // 1 blends the box corner to the layout point, 2 and 3 animate the sprites (3 also the reveal).
 // dt is the frame time (on the stack).
+// esc236 R11 forwarders (esc195 form): E0250 is W (its CVec2 locals) and E1F10 holds a CVec2 too; a direct call
+// from such a body moves the callee's EBX `this` to the stack (E0740: game this=EBX direct).
+static __forceinline void PickE0740(CB3SatNavComponent *w)
+{
+    w->Func_E0740();
+}
+static __forceinline void PickE0250(CB3SatNavComponent *w, float dt)
+{
+    w->Func_E0250(dt);
+}
 void CB3SatNavComponent::Func_E1F10(float dt)
 {
     switch (Raw<signed char>(0x8E4)) {
@@ -2533,7 +2550,7 @@ void CB3SatNavComponent::Func_E1F10(float dt)
         g_fe4A1D64 = g_fe4A1D64 + dt;
         Func_DB4E0();
         if (!m_isVehicle)
-            Func_E0250(dt);
+            PickE0250(this, dt);
         Func_DD850(dt);
         break;
     case 4:
@@ -2541,12 +2558,13 @@ void CB3SatNavComponent::Func_E1F10(float dt)
     }
 }
 
-// FUNCTION: 0x000e0250 ?Func_E0250@CB3SatNavComponent@@QAEXM@Z (NONMATCHING convention: the game has this on the stack (copied to EBX) and dt in XMM0 (ret 4, `addss xmm0,[ebx+0x708]`); esc198 104 -> 101: `float timer = dt; timer += field;` (dt read first, the field as the memory operand) gives dt=XMM0, but this now arrives in ESI where the game has it on the stack; probably tied to E0740 (game this=EBX direct, ours stack -> EBX); tried esc198: the CVec2 locals in forceinline helpers (107), dropping the driver's aligned CallE0250/CallE0080/CallE0740 helpers and Slot0's/E1F10's own CVec2/CVec4 (no change to any score); earlier: timer += dt, named sum local, no dt reassignment)
+// FUNCTION: 0x000e0250 ?Func_E0250@CB3SatNavComponent@@QAEXM@Z (NONMATCHING esc236 101 -> 36: convention and frame are the game's now (this on the stack -> EBX, dt XMM0, ret 4, E0740 called with EBX direct): E0740 through the PickE0740 forwarder (R11 wrapper), E1F10's call through PickE0250, CONV_STACK_THIS, the slid value in a new local `e` (reassigning dt kept dt on the stack), `b` declared after the first block, `q = CVec2(q.x + w, q.y)` (the game's temporary copied back into q's slot), FeSlotSlideFrom __stdcall; left: two loads in the other operand order (`u * kPickScale`: game loads u first; `q.x + w`: game loads q.x into a new register); `*(MATCH_VOLATILE float *)&q.x + w` gives 17 but no MATCH (not kept); tried for u: `kPickScale * u`, `u *= k`, `ClampF() * k`, a reference, a volatile read (43); earlier esc198: CVec2 locals in helpers, driver helper drops)
 // Advances the picker's reveal timer; before g_fePickStart only the early phase (E09F0) runs,
 // afterwards the two slide slots are moved to the current event's track point (the second one
 // beside the first slot's sprite), by u = clamp(t - start, 0, 0.8) * 1.25.
 void CB3SatNavComponent::Func_E0250(float dt)
 {
+    CONV_STACK_THIS();
     float start = g_fePickStart;
     float timer = dt;
     timer += Raw<float>(0x708);
@@ -2556,30 +2574,29 @@ void CB3SatNavComponent::Func_E0250(float dt)
         return;
     }
     CPickSlot *a = &Raw<CPickSlot>(0x40);
-    CPickSlot *b = &Raw<CPickSlot>(0x80);
-    dt = timer - start;
+    float e = timer - start;
     if (!a->spr0)
-        Func_E0740();
+        PickE0740(this);
     if (a->spr0) {
-        dt = dt;
-        float u = ClampF(dt, 0.0f, 0.8f);
+        float u = ClampF(e, 0.0f, 0.8f);
         u = u * kPickScale;
         CVec2 p = *GetTrackPoint(GetEventTrack(EventFirstId(Raw<int>(0x300))));
         FeSlotSlideTo(&p, a, u);
     }
+    CPickSlot *b = &Raw<CPickSlot>(0x80);
     if (b->spr1) {
-        float u = ClampF(dt, 0.0f, 0.8f);
+        float u = ClampF(e, 0.0f, 0.8f);
         u = u * kPickScale;
         CVec2 q = *GetTrackPoint(GetEventTrack(EventFirstId(Raw<int>(0x300))));
         float w = a->spr0->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
-        CVec2 v(q.x + w, q.y);
-        FeSlotSlideFrom(&v, b, u, 1);
+        q = CVec2(q.x + w, q.y);
+        FeSlotSlideFrom(&q, b, u, 1);
     }
 }
 
 extern struct CTexture *g_feTexture464514;      // 0x00464514 (g_carSlots+0x4FC; placeholder name)
 
-// FUNCTION: 0x000e0740 ?Func_E0740@CB3SatNavComponent@@QAEXXZ (NONMATCHING convention/homes: the game has this=EBX direct (never saved), root=ESI, slot=EDI; ours this=EAX copied to EDI, slot=EBX, three saves, frame 0x3c vs 0x30; control flow and callees follow the disassembly; tried: slot-twice stand-in for FeSlotSlideTo (slot lands in ESI not EDI), extra live local in that stand-in (this went to the stack), a direct ALIGN_PROVIDER caller helper)
+// FUNCTION: 0x000e0740 ?Func_E0740@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc236 300 -> 281: this=EBX direct now (E0250 calls it through the PickE0740 forwarder; the driver's own CallE0740 site is gone, the game has one caller); left: homes/frame (ours 0x38 vs 0x30) and the prologue's lea/spill schedule; before: the game has this=EBX direct (never saved), root=ESI, slot=EDI; ours this=EAX copied to EDI, slot=EBX, three saves, frame 0x3c vs 0x30; control flow and callees follow the disassembly; tried: slot-twice stand-in for FeSlotSlideTo (slot lands in ESI not EDI), extra live local in that stand-in (this went to the stack), a direct ALIGN_PROVIDER caller helper)
 // Builds the picker's first slot for the current event (cue, track point, event-kind caption), and
 // for a locked-in career event with a reward vehicle the second slot's badge sprite.
 void CB3SatNavComponent::Func_E0740()

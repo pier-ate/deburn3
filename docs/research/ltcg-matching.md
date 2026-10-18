@@ -8322,3 +8322,31 @@ effect as Draw2DStrip/Draw2DTexturedStrip (esc205/esc209); the callers in six ot
 CFeTexDict::Alloc 0x1C6850 MATCHes in this harness as `Alloc(int layer, int parent)` (attempt log 15/16, a
 definition-only swap, so it needs the declaration and every call site).
 
+## esc236: C_vt_003AB4D0 (picker): driver escapes alias, R11 forwarders down a chain
+
+Whole-TU session on src/frontend/widgets/C_vt_003AB4D0.cpp (19 -> 20/45; report build/reports/esc236.txt).
+
+1. **A driver escape of a write-only global is unfaithful.** 0xDD850 stores 0 to g_fe4A1D68 (0x4A1D68; the only
+   game reference). The driver listed `&g_fe4A1D68` in g_drvEscapeDD850, so c2 had to assume `this+0x252` might
+   be that float and kept the store above the loop guard `cmp word [esi+0x252],dx`; the game stores between the
+   compare and the `jbe`. Without the escape: 12 -> 6. Escape only globals whose reads would otherwise fold.
+2. **M5 holds for a stack parameter.** The last 6: game `movss xmm0,[ebp+8]; addss xmm0,[esi+0x70c]` (dt
+   first). `dt + timer`, `timer + dt`, `timer += dt`, `v = dt; v += timer`, `dt += timer; timer = dt`, a copy
+   local, a second lvalue form (23), an early return: all load the timer first. `*(MATCH_VOLATILE float *)&dt
+   + timer`: MATCH.
+3. **R11 forwarders reach down a chain.** E1F10 -> E0250 -> E0740. The game: E0250 `push ebx; mov ebx,[ebp+8]`
+   (this on the stack, dt XMM0, ret 4), E0740 this=EBX direct. Ours: E0740's this on the stack, E0250 this=ESI.
+   Moving the CVec2 locals of E0250, E1F10 or Slot0's CVec4 into `__forceinline` helpers changed nothing, and
+   neither did a const g_layoutBoxes storage. Calling E0740 from E0250 through `static __forceinline void
+   PickE0740(w) { w->Func_E0740(); }` gave E0740 EBX direct (300 -> 281) and E0250 the game's EBX home; the same
+   forwarder for E1F10's call of E0250 plus CONV_STACK_THIS() and a new local for `timer - start` (reassigning
+   dt kept dt on the stack: ret 8) gave the game's split (101 -> 54). The driver's extra CallE0250/CallE0740
+   sites (the game has one caller each) were dropped first (E1F10 134 -> 123).
+4. **`q = CVec2(q.x + w, q.y)`**: the game builds the temporary at [ebp-0x14]/[ebp-0x10] and copies it as two
+   dwords into q's own slot before passing &q; a second named CVec2 v skipped the copy (54 -> 41).
+5. FeSlotSlideFrom 0xD6980 is callee-pop (`ret 4`) in the game; a free function built caller-pop (`add esp,0x14`
+   merged at the call sites). `__stdcall`: E0250 41 -> 36, E0080, DF960, D6980 each -3/-4.
+6. Left in E0250 (36): `u * kPickScale` and `q.x + w` load in the other order (game: the spilled u / q.x
+   first). `*(MATCH_VOLATILE float *)&q.x + w` gives 17 but not a MATCH, so it is not kept; for u, `k * u`,
+   `u *= k`, `ClampF() * k`, a reference and a volatile read (43) all fail.
+

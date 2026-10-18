@@ -179,7 +179,9 @@ float g_fe4A1D68;
 float g_fe_5715B0 = 1.0f;
 CB3Game g_game;
 void *volatile g_drvEscapeDAC70[] = { &g_fe_5715B0, &g_game, &g_feTexDict };
-void *volatile g_drvEscapeDD850[] = { &g_sfx, &g_fe4A1D68 };
+// esc236: g_fe4A1D68 is written once in the game (0xDD850) and never read or address-taken; escaping it here
+// let the store alias this+0x252 (ours stored before the loop-guard compare, the game after it).
+void *volatile g_drvEscapeDD850[] = { &g_sfx };
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
 {
@@ -329,14 +331,12 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     p->Func_E1AF0(t);
     p->Init();
     CallE0080(t);
-    CallE0250(t);
     CallE0CA0();
     CallE0E80();
     p->Release();
     CallDAED0();
     CallDB4E0();
     CallD8530(i);
-    CallE0740();
     CallDF6E0();
     CallDDCF0();
     CallDC3E0();

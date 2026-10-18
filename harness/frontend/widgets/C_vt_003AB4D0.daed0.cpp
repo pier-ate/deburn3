@@ -35,7 +35,7 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_daSink[7] = (int)spr +
 void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                             const CVec2 *size, const CVec2 *scale)
 {
-    CONV_STACK(out);
+    CONV_STACK_ASM(out);                // esc237: CONV_STACK(&out) made every store a possible alias of out
     CONV_STACK(anchor);
     CONV_STACK(colour);
     const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
