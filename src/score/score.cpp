@@ -2070,7 +2070,7 @@ static inline void ScoreTrackerClose(char *t)
 
 #define TG_(T, off) (*(T *)((char *)p + (off)))
 
-// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING the game stores a dead `mov dword [esp+0x1c],0` (the dist spill slot) at the head of the target-switch branch, which shifts every later jump; the close sequences then differ only in register names; everything else identical; tried: a `prev` racer local set to 0, award argument order (fixed: ScoreTailgateAward is (combo, tracker)))
+// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING the game stores a dead `mov dword [esp+0x1c],0` (the dist spill slot) at the head of the target-switch branch, which shifts every later jump; the close sequences then differ only in register names; everything else identical; tried: a `prev` racer local set to 0, award argument order (fixed: ScoreTailgateAward is (combo, tracker)), dist declared in the loop (no change), `dist = 0.0f` re-set inside the switch branch (LTCG deletes it as dead, no change); suspect: the game's dist slot escapes or is read later, which LTCG keeps; best score 53)
 // (comparisons written `!(limit >= x)` for the game's `movss xmm1,[limit]; comiss xmm1,x; jb`)
 // The nearest other racer ahead (1.5..15 m, faster than 60 mph, within 15 deg of its heading). Staying behind
 // the same one for 0.5 s pays boost dt*15 a frame (CBoostBar::Add); an AI tailgater flashes its lights (the
