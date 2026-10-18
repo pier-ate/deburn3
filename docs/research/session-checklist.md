@@ -12,6 +12,10 @@ The full rule sheet is docs/RULES.md; this page is the part a short session need
 - No `__asm`, no naked functions. `volatile` only as `MATCH_VOLATILE` when it is the only form that matches, with a
   comment listing what else was tried.
 - Never lose a MATCH: the check after your session rebuilds the TU; a function that matched before must still match.
+- Never change what the code does. In particular, never rename or swap a function's parameters in its definition
+  alone: the header and every caller would then pass the arguments to the wrong names (hk1, 2026-10-18: a "match"
+  of CFeTexDict::Alloc made this way was reverted). A parameter-order change means the declaration, the definition
+  and every call site together, keeping each call's values.
 
 ## Workflow
 
