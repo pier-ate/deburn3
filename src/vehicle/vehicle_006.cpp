@@ -82,7 +82,7 @@ void ResetDebugDisplay(CDebugDisplay *d)
     g_debugDisplay5A7F9C = 5.0f / 6.0f;
 }
 
-// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@ (NONMATCHING only the part-state address operand order differs, game [ecx+eax+0x4b2] i+damage, ours [eax+ecx]; tried: integer address i+base and base+i, unsigned char reload, char& local, i[arr], shared loop counter, unsigned char cast, cached state pointer = 16; suspect: SCarDamage/CarDamage accessor or char& local; esc156: driver calls it from two sites like the game's (0x1061BA, 0x11FEA8, both push 0x64B310): unchanged; best score 2)
+// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@ (NONMATCHING only the part-state address operand order differs, game [ecx+eax+0x4b2] i+damage, ours [eax+ecx]; tried: integer address i+base and base+i, unsigned char reload, char& local, i[arr], shared loop counter, unsigned char cast, cached state pointer, unsigned loop index (8), unsigned char* lvalue, re-read state in if, char* base+0x4b2+i (51), ptr = state+i, ptr = partState+0x4b2 then +=i, signed char* lvalue, separate loop variable, while pretest, second-loop index name, continue-on-not-3, ternary store (25); suspect: the compiler's choice of base/index operand order in the add, not reachable from the source; esc156: driver calls it from two sites like the game's (0x1061BA, 0x11FEA8, both push 0x64B310): unchanged; best score 2)
 // Table on the stack (ret 4), slot index in EAX.
 void CEntityTable::ResetRacerSlot(int index)
 {
@@ -97,8 +97,9 @@ void CEntityTable::ResetRacerSlot(int index)
         }
     }
     for (i = 0; i < racer->model->parts->count; i++) {
-        if (racer->partState->state[i] == 3)
-            racer->partState->state[i] = 4;
+        unsigned char *p = (unsigned char *)&racer->partState->state[i];
+        if (*p == 3)
+            *p = 4;
     }
 }
 
