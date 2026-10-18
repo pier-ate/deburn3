@@ -109,10 +109,12 @@ void C_vt_003ABFDC::Slot0()
             }
         }
         if (g_game.input.MenuDown(0)) {
-            if (((CFeListPos *)&m_field)->Next()) {
+            if (((CFeListPos *)&m_field)->Next())
                 g_sfx.Func_141400();
+            else
+                ;
+            if (m_field == 0xFFFF)
                 return;
-            }
         }
         if (g_game.input.MenuAccept(0)) {
             g_sfx.Func_141440();
@@ -142,7 +144,7 @@ void C_vt_003ABFDC::Slot0()
                 w.Func_CDDD0(true, 0);
                 w.Func_D0120(0x280);
                 w.SetText(m_name1, true);
-                *(int *)w.m_320C = 9;                   // 0x55407C
+                *(int *)w.m_320C = 9;
                 break;
             case 0:
                 m_keyboard = 1;
@@ -151,7 +153,7 @@ void C_vt_003ABFDC::Slot0()
                 w.Func_CDDD0(true, 0);
                 w.Func_D0120(0x280);
                 w.SetText(m_name0, true);
-                *(int *)w.m_320C = 9;                   // 0x55407C
+                *(int *)w.m_320C = 9;
                 break;
             }
         }
