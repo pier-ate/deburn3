@@ -295,6 +295,15 @@ def tried_by_sessions(max_tries=1):
     return {va for va, k in out.items() if k >= max_tries}
 
 
+def latest_score(va, default):
+    """The score of the function's last logged attempt (tools/tryfn.py's log), else `default`."""
+    rows = [r for r in tryfn.read_log(va) if r["score"] not in ("", "?")]
+    if not rows:
+        return default
+    s = rows[-1]["score"]
+    return 0 if str(s).upper() == "MATCH" else int(s)
+
+
 def pick(a):
     """[(tu, [(va, size, score), ...])] sessions for the round, one TU per session."""
     rows = []
@@ -302,6 +311,8 @@ def pick(a):
         p = l.rstrip("\n").split("\t")
         if p and p[0].isdigit():
             rows.append((int(p[1], 16), int(p[2]), int(p[0]), p[3].replace("\\", "/")))
+    # scores.tsv is a snapshot: a later attempt's score wins (hk3 picked a function listed at 51 that scored 2)
+    rows = [(va, size, latest_score(va, sc), tu) for va, size, sc, tu in rows]
     status = progress_status()
     # A TU whose subsystem directory holds anyone's uncommitted src/harness edits is skipped: the gate calls an
     # unowned edit next to a batch's TU "outside the fence" (sv1_05 failed to land on paused work in race_001.cpp).
