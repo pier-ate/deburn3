@@ -2224,7 +2224,7 @@ static __forceinline bool EdgeBitSet(const CB3TrafficSystem *tw, int side, unsig
     return (bits & (unsigned char)(1 << bit)) != 0;
 }
 
-// FUNCTION: 0x001a3470 (NONMATCHING span arrives in ECX instead of EAX; the game lays out the edge-bit set arm (kind/flag test -> set loop -> FindLink/RunLink loop) before the clear arm, ours puts the clear loop first; ours loads span->a into AX and swaps lo/hi through EAX/EBP where the game uses CX/DX/ESI; FreeRoute/Reset expanded by hand; tried: FreeRoute call vs expanded Reset+list code (expanded matches the game inline), flag/kind conditions in the game form)
+// FUNCTION: 0x001a3470 (NONMATCHING span arrives in ECX instead of EAX (game: `mov cx,[eax]`, ours `mov ax,[ecx]`), so every span load and the lo/hi arms differ; the game's pushes are ebx,ebp,esi,edi with the span in EAX; FreeRoute/Reset expanded by hand; tried: FreeRoute call vs expanded (expanded matches the game inline); node->m_links check moved before the FindLinkAfter call (670 -> 660); `kind` read inline from span instead of a local (660 -> 549, kept); lo/hi ternaries (552, worse); start hoisted above the calls (679, worse); suspect: the span register param's home (ECX vs EAX) under LTCG, not the return-value reads; best score 549)
 // Steps one lane span [a, b] of a path (CLaneSpan: lane-edge positions, path, kind). Depending on the kind and the world's
 // mode flag it either marks the span's edge-bit pairs and runs the junction links inside it (RunLink), or clears the pairs
 // and releases the traffic cars standing in it. `racer` selects the bit of each pair; `a`/`b` pass through to RunLink.
@@ -2246,17 +2246,15 @@ void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *view, int 
     }
     unsigned short first = (unsigned short)(path->laneBase + lo);
     unsigned short last = (unsigned short)(path->laneBase + hi);
-    unsigned char kind = span->kind;
-
-    if ((kind == 0 && world->m_363BC != 0) || ((kind == 1 || kind == 2) && world->m_363BC == 0)) {
+    if ((span->kind == 0 && world->m_363BC != 0) || ((span->kind == 1 || span->kind == 2) && world->m_363BC == 0)) {
         for (int k = first; (unsigned short)k <= last; k++)
-            g_edgeBits[(unsigned short)k >> 2] |= (unsigned char)(1 << ((k % 4) * 2 + (unsigned char)racer));
+            g_edgeBits[(unsigned short)k >> 2] |=(unsigned char)(1 << ((k % 4) * 2 + (unsigned char)racer));
         CRoadNetwork *net = 0;
         int point, nextPoint, pos;
         CRoadNode *node = net->FindLinkAtOrBefore((const CJunction *)path, lo, &point, &pos);
-        CRoadNode *next = net->FindLinkAfter((const CJunction *)path, lo, &nextPoint, &pos);
         if (node->m_links->point[point] > hi)
             return;
+        CRoadNode *next = net->FindLinkAfter((const CJunction *)path, lo, &nextPoint, &pos);
         int start = lo;
         for (;;) {
             int end = hi;
