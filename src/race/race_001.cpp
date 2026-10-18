@@ -1080,7 +1080,7 @@ struct CFlowKeyCar
     CFlowKeyLive *m_live;               // +0x204
 };
 
-// FUNCTION: 0x001655a0 (NONMATCHING: frame, prologue, switch table, Func_166C90 call and the rig->Start(...) argument values agree; differs in (1) the ClampF operand slots / the clamp result is copied to a second slot instead of staying in [esp+0x10], (2) constants loaded through XMM0 one by one in the original but via XMM1 here, (3) the Start stand-in (this on the stack, mode=EAX, owner=ECX, pos=EDX) takes pos on the stack in the harness, so the push list is one longer; tried: pos as plain struct (loses the and-esp frame and still pos on stack), ClampF with a pre-initialised hi local, stand-in operand orders)
+// FUNCTION: 0x001655a0 (NONMATCHING: frame, prologue, switch table, Func_166C90 call and the rig->Start(...) argument values agree; differs in (1) the ClampF operand slots / the clamp result is copied to a second slot instead of staying in [esp+0x10], (2) constants loaded through XMM0 one by one in the original but via XMM1 here, (3) the Start stand-in (this on the stack, mode=EAX, owner=ECX, pos=EDX) takes pos on the stack in the harness, so the push list is one longer; tried: pos as plain struct (loses the and-esp frame and still pos on stack), ClampF with a pre-initialised hi local, stand-in operand orders; hk4_31: hi/lo/raw locals (78), decl-then-assign (78), MaxF+MinF helpers (109), ternary clamp (114), saved fov copy (78); suspect: ClampF's asm result temp `r` gets its own slot and is copied into fov before the switch (the game writes the clamp straight into fov at [esp+0xC]); best score 78)
 // Restarts the camera rig in the next of the four shot modes (this=EDI; rig and owner on the stack, ret 8): the
 // owner's speed-scaled range (clamped to 8..30) shapes the offset z of modes 0 and 2/3, and the mode advances.
 void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
@@ -1089,7 +1089,8 @@ void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
     CONV_STACK(owner);
     CVec4 pos;
     char *ownerCtx = *(char **)((char *)owner + 0x40);
-    float fov = ClampF(*(float *)(ownerCtx + 0xBC) * *(float *)((char *)owner + 0x54) * 1.5f, 8.0f, g_k3A7964);
+    float hi = g_k3A7964;
+    float fov = ClampF(*(float *)(ownerCtx + 0xBC) * *(float *)((char *)owner + 0x54) * 1.5f, 8.0f, hi);
     switch (m_24) {
     case 0:
         pos.x = 11.0f;
