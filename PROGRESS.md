@@ -585,7 +585,12 @@ single-function judge can't handle LTCG). Write-up: `docs/research/decomp-wtf.md
      - Burnout 3's import found 4,045 of the 4,269 vetted game functions, and trivial leaves MATCH.
 
      The patched wibo ships as pier-ate/wibo release 1.2.0-xbox.2, pinned in decompdecomp.
-   - Next: Phase 2 (LTCG mode), plus the Phase 1 follow-ups listed in the plan's Status table.
+   - Phases 2 and 3 done 2026-10-18:
+     - the LTCG mode agrees with our harness on 207/207 functions;
+     - the whole-tree port trial agrees on 4,124/4,250;
+     - `ninja export` rebuilds Burnout 3's XBE byte-identical (2b25b18c…), including with 149 matched LTCG functions.
+
+     Next: the fork fixes from the port study. Status table: `docs/research/xbox-decompdecomp.md`.
 
 ## Open backlog
 - **MVP bugs (user-reported; maintenance mode, fix only when the user asks).** Fixed ones are in History (2026-10-11).
