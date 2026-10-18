@@ -750,7 +750,7 @@ void C_vt_003A9048::ResetForRace()
     }
 }
 
-// FUNCTION: 0x00027250 ?OnRacerResult@C_vt_003A99A8@@UAEXPAUCRacer@@PBUCRaceResult@@@Z (NONMATCHING logic and registers match; the game reaches the boost bar through "opponent + 0x119C" pointers for the first/level-0/tail stores (add eax,0x119c) and racer-relative offsets elsewhere, and computes size*mult with size first and tests 0<fill with jb; ours folds the first/tail offsets, swaps the mulss operands and emits ja; tried: bar pointer locals, references, macro re-reads, drain/fill temps, 0.0f < fill / !(fill > 0))
+// FUNCTION: 0x00027250 ?OnRacerResult@C_vt_003A99A8@@UAEXPAUCRacer@@PBUCRaceResult@@@Z (NONMATCHING logic and registers match; the game keeps "opponent + 0x119C" in EAX for the first/tail stores (add eax,0x119c, [eax+0x50]) and branches to the level-down arm out of line first (je 0x2733c); ours folds the offsets into [ecx+0x11ec] and lays the drain arm first; mulss operands swapped; tried: bar pointer local at top (150), local per arm, m_size*m_mult vs m_mult*m_size, 0<fill vs fill>0, drain temp, arm swap with ||/!(&&) (70, tie); suspect: the game's EAX pointer comes from a CBoostBar* temp shared across the first store and the drain tail; best score 70)
 // Slot 18 (ret 8; shared by 0x3A9B18/0x3A9770/0x3A9D50): copies the result to the opponent and
 // resets its boost bar to level 0, or steps it down one level when both flags are set.
 void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
@@ -761,7 +761,7 @@ void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
         CBoostBar *bar = &racer->progress.opponent->progress.boostBar;
         if (!bar->m_full && !bar->m_infinite) {
             bar->m_fill -= bar->m_size * bar->m_multiplier;
-            if (!(0.0f < bar->m_fill)) {
+            if (0.0f >= bar->m_fill) {
                 bar->m_fill = 0.0f;
                 if (bar->m_boosting && !bar->m_55)
                     bar->m_53 = true;
