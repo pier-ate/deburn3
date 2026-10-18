@@ -67,7 +67,7 @@ static __forceinline void ShowBuildMenu(C_vt_003ABF44 *screen)
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, v->items, false, kScreenWidth, false);
 }
 
-// FUNCTION: 0x00080290 (NONMATCHING game keeps a shared zero in EBX and reloads `this` from [ebp+8] (eax/esi temps) where ours promotes `this` to EBX and uses immediate zeros; frame, calls and stores otherwise as original; tried: CONV_STACK_THIS, inlined build-menu helper)
+// FUNCTION: 0x00080290 (NONMATCHING game keeps a shared zero in EBX and reloads `this` from [ebp+8] (eax/esi temps) where ours promotes `this` to EBX and uses immediate zeros; frame, calls and stores otherwise as original; tried: CONV_STACK_THIS, inlined build-menu helper, int zero for the flag store (53), help-string local hoisted before ShowBuildMenu (70), no help local (68), switch on a copied int selection (53); suspect: game's shared EBX zero and per-store g_textBank reloads scheduled differently; best score 53)
 // Makes this the current screen: builds the four-entry menu with its caption and help line, opens the
 // grid panel and shows the page for the cursor.
 bool C_vt_003ABF44::Show()
@@ -82,13 +82,14 @@ bool C_vt_003ABF44::Show()
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1AF]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0A7C.Refresh();
-    const unsigned short *help = g_textBank->strings[0x6EF];   // esc142 help-bar form
+    const unsigned short *help = g_textBank->strings[0x6EF];
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     g_widgetMgr.m_w6548.Open(1);
-    switch (v->selection) {
+    int sel = v->selection;
+    switch (sel) {
     case 0:
         g_widgetMgr.m_w6548.FreeSprites();
         g_widgetMgr.m_w6548.m_current = 1;
