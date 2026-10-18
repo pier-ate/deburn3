@@ -114,11 +114,12 @@ static inline bool HasCompleted(SProfileRecord *profile, int entry)
 int  Func_1E050();                                              // 0x0001E050 (profile_001)
 bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x); // 0x0001E2B0 (profile_001)
 
-// FUNCTION: 0x00157b40  (NONMATCHING: allocation. The original keeps profile in EBX and re-reads region from the stack; here region lives in EBX, and the inlined IsInRegion tail-merges into one sete)
+// FUNCTION: 0x00157b40 GetCourseStatus (NONMATCHING allocation: the original keeps profile in EBX (caller sets ebx; not a declared register param) and region/course on the stack ([+4],[+8]); ours homes region in EBX and the inlined IsInRegion bool tail-merges into sete/test where the game branches on the switch. tried: CONV_STACK on region / course / both (both and region-only 100, course-only 77 = kept), a named region copy and a profile copy (77 each), nested IsInRegion guard (77); suspect: the switch in IsInRegion is branch-tested in the game but tail-merged here; best score 77)
 // Status of a course over the entries that run on it: 0 none, 1 some open, 2 one complete,
 // 4 all done (placeholder reading).
 int GetCourseStatus(SProfileRecord *profile, int region, int course)
 {
+    CONV_STACK(course);
     int status = 0;
     int x = Func_1E050();
     for (int i = 0; i < kNumUnlockables; i++) {
