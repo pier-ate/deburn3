@@ -1448,13 +1448,13 @@ static __forceinline bool MarkWithin(CRaceProgress *q, int off)
     return (RawAt<float>(RacerOf(q), off) < 0.0f || RawAt<float>(RacerOf(q), 0x10DC) > RawAt<float>(RacerOf(q), off) + 1.0f) ? false : true;
 }
 
-// FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z (NONMATCHING esc114: 37 -> 31 with `times[i]` / `racers[i]` indexed off a loop-invariant `times` (the game then derives the racer address from the time walker, `racers - 0x4D8 - p`); left: the game forms that difference against p (`sub ecx,ebp`) after the jle and loads numRacers into EAX before the pushes, ours against times (`sub ecx,eax`) before the jle; victim kind lands in ECX not EAX; tried: >= 0 form, char/bool/RacerNoAwards forms, stamp as local, pointer-walk fp/rp (37), lim local, !(lim>time); esc114: raw `p + 0x4D8 + i*4` / float-index / cast forms (70-77, everything indexed off EBX), an `n` local (78); esc223: 31 -> 27: the game re-tests the victim's kind after the first arm's `me` test fails (`jne` to `cmp ecx,2`), so the net-flag block is `if (victim kind 0 && me kind 2) A; else if (victim kind 2 && me kind 0) B;` (kind now in ECX like the game) with no `stamp` local (`*fp + window`; with the local the add operands flip); left: the entry (numRacers into EAX before the pushes, racer offset formed against p); a member-array overlay / raw index of the times is 67; best score 27)
+// FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z (NONMATCHING esc114: 37 -> 31 with `times[i]` / `racers[i]` indexed off a loop-invariant `times` (the game then derives the racer address from the time walker, `racers - 0x4D8 - p`); left: the game forms that difference against p (`sub ecx,ebp`) after the jle and loads numRacers into EAX before the pushes, ours against times (`sub ecx,eax`) before the jle; victim kind lands in ECX not EAX; tried: >= 0 form, char/bool/RacerNoAwards forms, stamp as local, pointer-walk fp/rp (37), lim local, !(lim>time); esc114: raw `p + 0x4D8 + i*4` / float-index / cast forms (70-77, everything indexed off EBX), an `n` local (78); esc223: 31 -> 27: the game re-tests the victim's kind after the first arm's `me` test fails (`jne` to `cmp ecx,2`), so the net-flag block is `if (victim kind 0 && me kind 2) A; else if (victim kind 2 && me kind 0) B;` (kind now in ECX like the game) with no `stamp` local (`*fp + window`; with the local the add operands flip); left: the entry (numRacers into EAX before the pushes, racer offset formed against p); a member-array overlay / raw index of the times is 67; hk6_02: outer `if (numRacers > 0)` guard 84, victim fetched before the timer test 62, `int n` bound local 83; best score 27)
 // Pays out the takedowns whose window has closed (or that were confirmed) against every racer.
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
 {
-    float *times = &RawAt<float>(p, 0x4D8);
+    float *times = (float *)((char *)p + 0x4D8);
     for (int i = 0; i < g_raceState.numRacers; i++) {
-        float *fp = &times[i];
+        float *fp = times + i;
         if (*fp >= 0.0f) {
             if (p->time >= *fp + g_takedownWindow || RawAt<bool>(p, 0x4F0 + i)) {
                 if (!RawAt<bool>(RacerOf(p), 0x18FA) || RawAt<bool>(p, 0x4F0 + i)) {
