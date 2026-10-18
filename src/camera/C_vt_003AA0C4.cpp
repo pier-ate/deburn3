@@ -301,5 +301,6 @@ void CFlowTimer::TrackPose(CVec4 *pos, float dt)
     acc += -*vel * g_camFollowDamp;
     acc *= dt;
     *vel += acc;
-    *pos += *vel * dt;
+    float dt2 = dt;
+    *pos += *vel * dt2;
 }
