@@ -209,7 +209,8 @@ void CSphereTree::Insert(SListLink *list, SSphereNode *parent, SSphereNode *leaf
     }
 }
 
-// FUNCTION: 0x001bf410  (NONMATCHING: draft)
+// NONMATCHING 0x001bf410: frame slots and regalloc differ. The game keeps centre at [esp+0x10] and the scale temp at [esp+0xc] (shared with the Sqrt result); ours uses 0x14/0x20. Tried: scale in block scope (kept), sphere copy removed with centre.w = radius before SphereClassify (129), 1/(float)n inline (130), zero __m128 sum (111). Suspect: scope/packing of centre, sphere and the sqrt temp. The 1.0f literal is read from 0x10002010, not .rdata 0x3B168C. Best score 92.
+// FUNCTION: 0x001bf410 ?Recompute@SSphereNode@@QAEXPAVCSphereTree@@@Z (NONMATCHING see build/attempts/0x1bf410; best score 92)
 void SSphereNode::Recompute(CSphereTree *tree)
 {
     CVec4 centre;
@@ -220,8 +221,10 @@ void SSphereNode::Recompute(CSphereTree *tree)
     SListLink *link;
     for (link = m_children.m_next; link != &m_children; link = link->m_next)
         sum = _mm_add_ps(sum, NodeOfLink(link)->m_sphere.v);
-    float scale = 1.0f / m_numChildren;
-    centre.v = _mm_mul_ps(sum, _mm_load1_ps(&scale));
+    {
+        float scale = 1.0f / m_numChildren;
+        centre.v = _mm_mul_ps(sum, _mm_load1_ps(&scale));
+    }
     float radius = 0.0f;
     for (link = m_children.m_next; link != &m_children; link = link->m_next) {
         SSphereNode *child = NodeOfLink(link);
