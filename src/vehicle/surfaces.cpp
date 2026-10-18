@@ -1203,23 +1203,23 @@ void __stdcall HandleCarContact(void *world, CSlotContact *pair)
 
 // operator* is called out of line in the game.
 #pragma inline_depth(0)
-// FUNCTION: 0x00113890 (NONMATCHING the game loads the two hull pointers (+8) after objA+0x70 is formed and keeps objA in a stack slot, we load them first; tried: hull locals before/after, pair slot locals, direct call args, CMatrix copy via assignment (calls operator=) vs __m128 row copies)
+// FUNCTION: 0x00113890 (NONMATCHING frame and copy shape: game frame 0x84, ours 0x94; game keeps objA in a stack slot [esp+8] before the matrix call and reads it after (ours keeps it in a register); game copies tmp to prod with inline movaps rows, ours too but at other offsets; tried: hull locals before/after the matrix, hulls inline in the call, objA after the matrix, prod = tmp (operator=, 96), CMatrix prod(tmp) and copy-ctor prod = tmp (84), block-scoped tmp (84), prod from the call directly (102); suspect: a missing local/slot that holds objA across the call; best score 84)
 void __stdcall HandleCrashedPair(void *world, CSlotContact *pair)
 {
     CCarObject *objA = pair->a->obj;
     int hullA = *(int *)((char *)pair->a + 8);
     void *hullB = *(void **)((char *)pair->b + 8);
-    CMatrix tmp = pair->b->model->operator*(*(const CMatrix *)((char *)objA + 0x70));
-    CMatrix prod;
-    for (int i = 0; i < 4; i++)
-        *(__m128 *)&prod.row[i] = *(__m128 *)&tmp.row[i];
-    if (Func_1084E0(&prod, hullB, hullA, 0, 0, 0)) {
-        char type = pair->a->type;
-        if (type == 2 || type == 0 || type == 1)
-            ScoreTakedownEvent(&objA->racer->progress);
-        if (Func_114730(world, pair->b)) {
-            if (pair->a->type < 8)
-                Func_113960(world, pair);
+    {
+        CMatrix tmp = pair->b->model->operator*(*(const CMatrix *)((char *)objA + 0x70));
+        CMatrix prod = tmp;
+        if (Func_1084E0(&prod, hullB, hullA, 0, 0, 0)) {
+            char type = pair->a->type;
+            if (type == 2 || type == 0 || type == 1)
+                ScoreTakedownEvent(&objA->racer->progress);
+            if (Func_114730(world, pair->b)) {
+                if (pair->a->type < 8)
+                    Func_113960(world, pair);
+            }
         }
     }
 }
