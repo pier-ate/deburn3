@@ -180,26 +180,25 @@ unsigned __int64 FlowLobbyMask()
     return 0x220000;
 }
 
-// FUNCTION: 0x0006b240 ?StatusMaskA@C_vt_003AC150@@ (NONMATCHING: the dispatch and every case body match; the game places the uninitialised-result default block (reads the 8-byte stack slot) last and our build places it right after the dispatch, and the return-0 tail is shared differently; tried: switch with case order 0/1 and 1/0, explicit default last / first, if/else chain (no `sub eax,0`), result-variable with break, local declared in default)
+// FUNCTION: 0x0006b240 ?StatusMaskA@C_vt_003AC150@@ (NONMATCHING: the game tests m_mode==0 first and places the case-0 block last, before the uninitialised-result default (reads the 8-byte stack slot); ours tests m_mode==1 first; tried: switch case order 0/1 and 1/0, explicit default first/last, two ifs (1 then 0) with result last, if/else chain, goto labels for the zero case and default, result variable with break; suspect: block order of the case-0 tail; best score 54)
 // The status mask shown for the current step. The game falls off the switch for any other m_mode
 // and returns the 8-byte stack slot unset.
 unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
 {
     unsigned __int64 result;
-    switch (m_mode) {
-    case 1:
+    if (m_mode == 1) {
         if (!mode->Slot52())
             return 1;
         if (mode->Slot62() >= g_game.current->GetLapCount())
             return 0x200001;
         return 0x8000000001;
-    case 0:
+    }
+    if (m_mode == 0) {
         if (g_4D538C && NetAllPlayersFinished())
             return 0x10;
         return 0;
-    default:
-        return result;
     }
+    return result;
 }
 
 // FUNCTION: 0x0006b2d0 ?StatusMaskB@C_vt_003AC150@@ (NONMATCHING: case bodies and the inline return-0 after case 1's flag test now match; left: the uninitialised-result default block sits right after the dispatch (game: last) and case 0's return 0 merges at the end instead of jumping back to case 1's copy; tried: the 0x6B240 shapes, ternary for 0x40010/0x40000, if-chains, default first/last/after switch, case 2/3 labels, result variable + break (puts default last but merges every return 0 at the end, score 40), mixed early-return/result forms; suspect: a result-variable form with some other zero-return shape; esc150: default: break + return result after the switch (35), the uninitialised value as two unsigned halves `(u64)hi << 32 | lo` (79-104: adds shift code; the game's default loads EDX before EAX); best score 35)
