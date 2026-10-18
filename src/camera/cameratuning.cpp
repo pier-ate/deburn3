@@ -1013,7 +1013,7 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
 }
 #endif
 
-// FUNCTION: 0x00162d70(NONMATCHING: same as KeyApply 0x1632E0, whose body the game inlines here (shared ProjectOnKeyLine); prologue, mode tests, Score call and tail match, the front lerps differ by register/addressing as in BlendKeys)
+// FUNCTION: 0x00162d70 SubjectEye (NONMATCHING: prologue, mode tests, Score call and tail match; the inlined key-pair lerps differ by register/addressing (game: idx*4 byte offset kept in a register, m_idx reloaded per pair, shl eax,2 explicit; ours folds it into lea scale); tried: value vs ref vectors, byte-offset index (wins), m_idx reload per pair (wins), int/unsigned offset local (no change), pair order b-first (wins), all four index loads first (worse), ctx ref/temp (no change); suspect: the game's pair scheduling after the Score call and its shl/lea choice; best score 64)
 // Where a shot's eye sits: the live position, or (modes 1-3, not in a replay) that position projected
 // onto the key line of the subject's key object. Mode 1 reads the stored fraction, 2 and 3 score it.
 void SubjectEye(CShotSubject *s, CVec4 *out)
@@ -1029,7 +1029,19 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
             f = *(float *)((char *)o + 0x18CC);
         else
             f = h->Score(idx, (CKeyCtx *)&live->m_pos);
-        *out = ProjectOnKeyLine(h, idx, f, &live->m_pos);
+        CKeyIndex *tbl = *(CKeyIndex **)((char *)h + 4);
+        int off = idx * 4;
+        const unsigned short *ix = (const unsigned short *)((char *)tbl->m_idx + off);
+        const CVec4 &a0 = ((const CVec4 *)g_pickupState[4])[ix[0]];
+        const CVec4 &b0 = ((const CVec4 *)g_pickupState[4])[ix[2]];
+        const CVec4 &a1 = ((const CVec4 *)g_pickupState[4])[ix[1]];
+        const CVec4 &b1 = ((const CVec4 *)g_pickupState[4])[ix[3]];
+        CVec4 b = Vec4Add(a1, Vec4Sub(b1, a1) * f);
+        CVec4 a = Vec4Add(a0, Vec4Sub(b0, a0) * f);
+        CVec4 dir = Vec4Sub(b, a);
+        dir.Normalise();
+        float d = dir.Dot(Vec4Sub(live->m_pos, a));
+        *out = Vec4Add(a, dir * d);
         return;
     }
     *out = live->m_pos;
