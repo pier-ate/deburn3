@@ -587,9 +587,12 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
     Dir()[2] = d.y;
 }
 
-// FUNCTION: 0x00035c00  (NONMATCHING: convention; the game has this=EAX, pos=EDX, colour on the stack; ours this=ECX, pos=EAX, colour=EDX)
-// Pinning colour (CONV_STACK_ASM) moves it to the stack but `this`/pos stay ECX/EAX; putting pos
-// last moves `second` into AL instead. The body otherwise lines up.
+// FUNCTION: 0x00035c00 (NONMATCHING: convention; the game has this=EAX, pos=EDX, colour on the stack, the
+// ret 0x24 nine-dword stack; ours this=ECX, pos=EAX, the stack args shift by one dword. tried: plain
+// (77); CONV_STACK_ASM(colour) at the top (73), after the early return (73), no pin (77), ternary vs
+// game list shape (75), time read first (89), colour read directly (139), colour copy first (92);
+// suspect: this as the first scratch register (EAX) is LTCG's choice from a caller set we do not
+// reproduce; best score 73)
 // Adds a segment at the head of one of the streak's rings unless the last one is too recent
 // (`force` skips that check). Called by the car light-trail code (0x182072, 0x18249B, 0x182909).
 bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, float inner,
@@ -599,6 +602,7 @@ bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, f
     CStreakSegment *seg = &list->segs[list->next];
     if (!force && time - seg->time < list->interval)
         return false;
+    CONV_STACK_ASM(colour);
     seg->pos[0] = pos.x;
     seg->pos[1] = pos.y;
     seg->pos[2] = pos.z;
