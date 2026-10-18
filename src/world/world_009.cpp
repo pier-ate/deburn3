@@ -26,12 +26,13 @@ void CTrafficAxle::Attach(const CB3TrafficVehicle *driver)
     Advance();
 }
 
-// FUNCTION: 0x0019dc60 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x0019dc60 (NONMATCHING the 0xFF test in the entry block (game: mov dl,0xff kept in DL for every 0xFF compare, ours cmp al,0xff) and the scripted-lane read order (game: mov ecx,edi; cmp [ecx+0x5e],dl before movsx ebx,[ecx+0x5c]); tried: 0xFF as a const local, inline driver/path lookups sharing it (85 -> 33), point-before/after start order (55); suspect: the constant register for 0xFF is not chosen from the inlined lookups; best score 33)
 // Moves on to the next point while the probe misses; when not yet on the path, searches back
 // (up to 10 points) from the driver's position for the quad under the car.
 bool CTrafficAxle::Advance()
 {
-    if (m_path == 0xFF)
+    const unsigned char none = 0xFF;
+    if (m_path == none)
         return false;
     CTrafficPath *path = &g_trafficPaths[m_path];
     if (m_point >= 0) {
@@ -50,16 +51,16 @@ bool CTrafficAxle::Advance()
         return false;
     }
 
-    CB3TrafficVehicle *driver = GetTrafficDriver(m_driver);
+    CB3TrafficVehicle *driver = m_driver == none ? 0 : &g_trafficDrivers[m_driver];
     int point;
     CTrafficPath *start;
     const SScriptedLane *scripted = (const SScriptedLane *)driver->m_10c;
     if (scripted) {
         point = scripted->point;
-        start = GetTrafficPath(scripted->path);
+        start = scripted->path == none ? 0 : &g_trafficPaths[scripted->path];
     } else {
         point = (int)driver->m_route->m_30;
-        start = GetTrafficPath(driver->m_route->m_path);
+        start = driver->m_route->m_path == none ? 0 : &g_trafficPaths[driver->m_route->m_path];
     }
     m_dir = driver->m_matrix.row[1];
     int last = point - 10;
