@@ -18,6 +18,10 @@
 #include "core/random.h"
 #include "frontend/randomunlock.h"      // g_feRandom
 
+// The online session's player table (CNetSession +0x08, one entry per player) and player count (+0x28).
+extern int g_netCars[];                 // 0x00572988
+extern int g_netNumPlayers;             // 0x005729A8
+
 struct CFrontEndRequest;
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
 void ResetFrontEndRequest(CFrontEndRequest *request);   // 0x61B20 (request=EAX)
@@ -32,10 +36,6 @@ extern int  g_73553C;                   // 0x0073553C
 extern bool g_73554B;                   // 0x0073554B
 extern bool g_752D32;                   // 0x00752D32
 extern char g_raceSetupPlayer;          // 0x004D426B
-
-// The online session's car table (CNetSession +0x08) and player count (+0x28).
-extern int g_netCars[];                 // 0x00572988
-extern int g_netNumPlayers;             // 0x005729A8
 
 // The team-crash rules objects for one and two players (F01 game modes inside g_game).
 class CB3GameMode;
@@ -129,7 +129,7 @@ void CEventRequest::Start()
     }
 }
 
-// FUNCTION: 0x0005ea00 ?ApplyCars@CRaceSetup@@  (NONMATCHING: the online branch loads each car/colour in its arm (this build selects pointers), and the team loops swap EAX/ECX/EDX for the pushed values)
+// FUNCTION: 0x0005ea00 ?ApplyCars@CRaceSetup@@  (NONMATCHING: the online arms load each car/colour as a memory operand in the game (mov eax,[ebx-4]) while ours takes addresses (lea) for the pointer select; the null-player arm loads [ebp+0xc0]/[ebp+0x80] directly in the game; tried: pointer select, value locals (int lo/hi/colour, SCarId copy), three Set calls, null arm first, hoisted bound; suspect: the game's select is three separate value loads feeding one shared Set call, which C pointer/value forms don't reproduce; best score 66)
 // Hand the chosen cars to the car slots: the request's own list for team crashes and online
 // races, otherwise the set-up's two teams.
 void CRaceSetup::ApplyCars(CEventRequest *request)
@@ -146,16 +146,18 @@ void CRaceSetup::ApplyCars(CEventRequest *request)
         for (int i = 0; i < n; i++) {
             const SCarId *car;
             const int *colour;
-            if (g_netCars[i] == 0) {
+            if (g_netCars[i] != 0) {
+                if (shifted) {
+                    colour = &request->m_colours[i];
+                    car = &request->m_cars[i];
+                } else {
+                    colour = &request->m_colours[i + 1];
+                    car = &request->m_cars[i + 1];
+                }
+            } else {
                 colour = &request->m_colours[0];
                 car = &request->m_cars[0];
                 shifted = true;
-            } else if (shifted) {
-                colour = &request->m_colours[i];
-                car = &request->m_cars[i];
-            } else {
-                colour = &request->m_colours[i + 1];
-                car = &request->m_cars[i + 1];
             }
             g_carSlots.Set(i, *car, *colour);
         }
