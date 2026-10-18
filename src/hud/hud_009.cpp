@@ -383,16 +383,14 @@ void CB3HUD::Update(float dt)
         w->Update(dt);
 }
 
-// FUNCTION: 0x00053a10 (NONMATCHING the original spills maskPrev to the stack (sub esp,8) and widens `on` with xor/test/setne into EBX; mine keeps both masks in registers; tried: bool/bool, bool/int was, int/int, mask load order)
+// FUNCTION: 0x00053a10 (NONMATCHING the original spills maskNow to a stack slot ([esp+0x10]) and keeps `was` in ECX/EBX with a neg/sbb-widened `on`; mine keeps both masks in registers; tried: bool/bool, bool/int was, int/int, separate was-local, swapped compare sides, split if/else, int on-local, unsigned masks, combined condition (best, 68); suspect: the original's `on` is a value the compiler materialises through the neg/sbb trick, i.e. a different boolean expression shape; best score 68)
 void CB3HUD::SetWidgetsFade(float t)
 {
-    int maskPrev = g_hudStateMasks[prevState];
-    int maskNow = g_hudStateMasks[state];
+    unsigned int maskPrev = g_hudStateMasks[prevState];
+    unsigned int maskNow = g_hudStateMasks[state];
     for (CB3HUDComponent *w = widgets; w; w = w->m_next) {
-        bool on = (w->m_flags & maskNow) != 0;
-        bool was = (w->m_flags & maskPrev) != 0;
-        if ((int)on != (int)was || (on && t == 1.0f))
-            w->UpdateTransition(t, on, state, prevState);
+        if ((((w->m_flags & maskNow) != 0) != ((w->m_flags & maskPrev) != 0)) || ((w->m_flags & maskNow) != 0 && t == 1.0f))
+            w->UpdateTransition(t, (w->m_flags & maskNow) != 0, state, prevState);
     }
 }
 
