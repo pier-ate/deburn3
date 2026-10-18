@@ -474,19 +474,19 @@ struct SGroupScreen : CScreen
 extern char g_fe_559F8C[];              // 0x00559F8C
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-// FUNCTION: 0x00082350 ?Show@CExtrasSlide@@ (NONMATCHING MVP draft: the call sequence, convention and loop match; the game's 60 constant stores to the local tables are scheduled differently (its xmm0..xmm2 hold 48/0.5/160 from the entry and the stores interleave with the loads) and its frame is 0xF4 (ours 0xF8, the four ints at F+4); tried: loop init (rolled), unrolled in table order, unrolled in the game's store order, CVec2 arrays with ctor temporaries (worse))
+// FUNCTION: 0x00082350 ?Show@CExtrasSlide@@ (NONMATCHING MVP draft: the call sequence, convention and loop match; the game's 60 constant stores to the local tables are scheduled differently (its xmm0..xmm2 hold 48/0.5/160 from the entry and the stores interleave with the loads) and its frame is 0xF4 (ours 0xF8, the four ints at F+4); tried: loop init (rolled), unrolled in table order, unrolled in the game's store order, CVec2 arrays with ctor temporaries (worse), reversed local declaration order, ids-first store order, CVec4 colour loop (all 202), goal pointer local (202), counting inner loop (232, worse); suspect: the game keeps this in EBX across the calls (push ebx after the constant loads) while ours pushes ESI/EDI at entry, so the loop/local homes differ; best score 202)
 // Opens the extras slide: resets the fade when the front end is on its previous screen, makes this
 // slide current, shows the background fader, the header, the goal group icons (dimmed for a group
 // with an open goal) and a blank help bar.
 bool CExtrasSlide::Show()
 {
-    int   ids[4];
-    float sizes[8];
-    float pivots[8];
-    float zeros[8];
-    float positions[8];
-    float uvs[8];
     CVec4 colours[4];
+    float uvs[8];
+    float positions[8];
+    float zeros[8];
+    float pivots[8];
+    float sizes[8];
+    int   ids[4];
     positions[1] = 160.0f; positions[3] = 208.0f; positions[5] = 256.0f;
     positions[0] = 48.0f; positions[2] = 48.0f; positions[4] = 48.0f; positions[6] = 48.0f; positions[7] = 304.0f;
     sizes[1] = 48.0f; sizes[3] = 48.0f; sizes[5] = 48.0f; sizes[7] = 48.0f;
