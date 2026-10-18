@@ -390,7 +390,7 @@ unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev)
 }
 
 // pos (0,0), size (1,1), colour white: the layout at +0x00 and again at +0x20 of a node.
-static __forceinline void ResetNodeRect(CFeNode *n)
+static __forceinline void ResetNodeRect(CGt2dFrame *n)
 {
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -425,9 +425,9 @@ void CSpriteView::Reset()
             list->used = 0;
         }
     }
-    ((CFeNode *)root)->FreeChildren();
-    ResetNodeRect((CFeNode *)root);
-    ResetNodeRect((CFeNode *)((char *)root + 0x20));    // the saved copy of the rectangle
+    ((CGt2dFrame *)root)->FreeChildren();
+    ResetNodeRect((CGt2dFrame *)root);
+    ResetNodeRect((CGt2dFrame *)((char *)root + 0x20));    // the saved copy of the rectangle
     ((CPool *)this)->RebuildFreeList();
     ((CPool *)((char *)this + 0x18))->RebuildFreeList();
 }
@@ -437,7 +437,7 @@ void CSpriteView::Reset()
 // Draws `count` pool records of the view, starting at `firstPool`.
 void CSpriteView::Render(int firstPool, int count)
 {
-    ((CFeNodeOwner *)this)->SaveRect();
+    ((CGt2dScene *)this)->SaveRect();
     unsigned flags = 0x40;
     int acc = 0;
     HudBeginBatch();
@@ -537,7 +537,7 @@ void Draw2DPool(CFeHeapLayer *rec)
     white.w = 1.0f;
     for (char *node = (char *)rec->blocks.used; node; node = *(char **)node) {
         CFeSpriteDef *s = (CFeSpriteDef *)(node + 8);       // behind the 8-byte block link
-        const CFeNode *parent = *(CFeNode **)s->m_38;
+        const CGt2dFrame *parent = *(CGt2dFrame **)s->m_38;
         SFeRect spr;
         CVec2 scaled = s->pos * parent->savedSize;
         spr.pos = scaled + parent->savedPos;

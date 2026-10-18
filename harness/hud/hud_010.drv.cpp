@@ -4,7 +4,7 @@
 #include "core/conv.h"
 
 // Stand-ins for globals owned by other TUs.
-CRaceObj       g_race;
+CB3Game       g_game;
 CTextBank     *g_textBank;
 CFont         *g_hudFont;
 CRaceState     g_raceState;
@@ -22,7 +22,7 @@ bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 CSfxPlayer     g_sfx;
-CHud           g_hud;                   // 0x0054F900
+CB3HUDManager           g_hudManager;                   // 0x0054F900
 
 // 0x1418A0 CSfxPlayer::PlayTimerTick: this=ESI, the volume on the stack (ret 4).
 static void (*volatile g_sfxClobber)();
@@ -36,9 +36,9 @@ void CSfxPlayer::PlayTimerTick(float volume)
     m_busy = 1;
 }
 
-CPositionWidget g_positionWidget0;      // 0x003FD4A0
-CPositionWidget g_positionWidget1;      // 0x003FE5F0
-CHudWidget *g_widgets[2] = { &g_positionWidget0, &g_positionWidget1 };
+CB3HUDPos g_positionWidget0;      // 0x003FD4A0
+CB3HUDPos g_positionWidget1;      // 0x003FE5F0
+CB3HUDComponent *g_widgets[2] = { &g_positionWidget0, &g_positionWidget1 };
 float g_dt;
 CVec2 g_pivot, g_out;
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
@@ -47,9 +47,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     case 0: g_positionWidget0.Init(0, 1, 1, false, false, false); break;    // 0x52DC2
     case 1: g_positionWidget0.Init(0, 1, 1, true, false, false); break;     // 0x52E3A
     case 2: g_positionWidget1.Init(1, 1, 1, false, false, true); break;     // 0x531C7
-    case 3: g_hud.players[i & 1].SetState(3); break;                        // 0x279B4
-    case 4: g_hud.players[0].SetState(1); break;                            // 0x5363A
-    case 5: g_out = g_hud.players[i & 1].PivotPos(g_pivot); break;          // 0x54922
+    case 3: g_hudManager.players[i & 1].SetState(3); break;                        // 0x279B4
+    case 4: g_hudManager.players[0].SetState(1); break;                            // 0x5363A
+    case 5: g_out = g_hudManager.players[i & 1].PivotPos(g_pivot); break;          // 0x54922
     }
     g_widgets[i & 1]->Update(g_dt);     // Update is only reached through the vtable
 }

@@ -8,7 +8,7 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x00053be0
-CVec2 CHudPlayer::AnchorPos(int anchor)
+CVec2 CB3HUD::GetAlignPos(int anchor)
 {
     if (anchor == 8)
         return CVec2(0.0f, 0.0f);
@@ -18,7 +18,7 @@ CVec2 CHudPlayer::AnchorPos(int anchor)
 }
 
 // FUNCTION: 0x00053c90
-CVec2 CHudPlayer::PivotPos(const CVec2 &pivot)
+CVec2 CB3HUD::PivotPos(const CVec2 &pivot)
 {
     CVec2 size = rectMax - rectMin;
     CVec2 offset = pivot * size;
@@ -26,7 +26,7 @@ CVec2 CHudPlayer::PivotPos(const CVec2 &pivot)
 }
 
 // FUNCTION: 0x00053d20
-void CHudPlayer::SetState(int newState)
+void CB3HUD::SetState(int newState)
 {
     if (state == newState)
         return;
@@ -47,17 +47,17 @@ void CHudPlayer::SetState(int newState)
     else
         fade = 0.0f;
     int mask = g_hudStateMasks[newState];
-    for (CHudWidget *w = widgets; w; w = w->m_next) {
+    for (CB3HUDComponent *w = widgets; w; w = w->m_next) {
         bool on = (w->m_flags & mask) != 0;
         w->Slot2(on, state, prevState);
-        w->SetFade(0.0f, on, state, prevState);
+        w->UpdateTransition(0.0f, on, state, prevState);
     }
 }
 
 // FUNCTION: 0x00053de0
-void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int nTexts)
+void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts)
 {
-    CHudPlayer *p = &owner->players[player];
+    CB3HUD *p = &owner->players[player];
     m_poolId = (short)p->nPools;
     p->nPools += nPools;
     p->nSprites += nSprites;
@@ -70,10 +70,10 @@ void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int
 }
 
 // FUNCTION: 0x00053ed0  (NONMATCHING: first draft; AllocSprite/label set-up and the compact branch scheduling; esc228 declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX), a body/alignment cause (`and esp,-16` frame), not the declaration; best score 206)
-bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bool useSlot,
+bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool useSlot,
                            bool compact)
 {
-    CHudWidget::Init(1, player, 4, 1, anchor, flags);
+    CB3HUDComponent::Init(1, player, 4, 1, anchor, flags);
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
 
@@ -96,7 +96,7 @@ bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bo
 
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    m_sprites[LABEL]->SetText(&pos, &g_hud.white, &g_hud.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
+    m_sprites[LABEL]->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
                               &pivot, g_textBank->strings[TEXT_POSITION]);
 
     float width;
@@ -111,7 +111,7 @@ bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bo
     bar->v = texScale / size.x * size.y;
     bar->pos = CVec2(-30.0f, 14.0f) - size * CVec2(0.0f, 0.5f);
     bar->size = size;
-    bar->colour = g_hud.barColour;
+    bar->colour = g_hudManager.barColour;
     bar->draw = HudDrawBar;
     Refresh();
 
@@ -127,14 +127,14 @@ bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bo
                     number->size.y * totalPivot.y + number->pos.y);
         m_sprites[LABEL]->pos = CVec2(pos.x, m_sprites[LABEL]->pos.y);
     }
-    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
-    m_sprites[TOTAL]->SetText(&pos, &colour, &g_hud.colourHi, kHudTextHeight, 1.5f, 1, FLT_MAX,
+    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+    m_sprites[TOTAL]->SetText(&pos, &colour, &g_hudManager.colourHi, kHudTextHeight, 1.5f, 1, FLT_MAX,
                               &totalPivot, m_totalText);
     return true;
 }
 
 // FUNCTION: 0x00054240  (NONMATCHING: first draft; branch layout and the tail jumps into Refresh)
-void CPositionWidget::Update(float dt)
+void CB3HUDPos::Update(float dt)
 {
     bool countChanged = m_shownCount != g_raceState.numHumanRacers;
     bool posChanged;
@@ -157,13 +157,13 @@ void CPositionWidget::Update(float dt)
 }
 
 // FUNCTION: 0x000542d0  (NONMATCHING: first draft; the game calls the out-of-line Lerp (0x340E0) for the two flash blends)
-void CPositionWidget::Refresh()
+void CB3HUDPos::Refresh()
 {
     CONV_STACK_THIS();
     float scale = m_pulse * 2.5f;
     CVec4 colour;
-    colour = g_hud.colourLo;
-    CVec4 colour2 = Lerp(g_hud.colourLo, g_hud.colourHi, 0.75f);
+    colour = g_hudManager.colourLo;
+    CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
     CRaceProgress *progress = m_progress;
     if (m_useSlot)
         m_shownPos = *(int *)((char *)progress + 4);
@@ -185,8 +185,8 @@ void CPositionWidget::Refresh()
         }
         m_leadFlash = t;
         scale = f * f * 0.25f;
-        colour = Lerp(colour, g_hud.colourHi, f);
-        colour2 = Lerp(colour2, g_hud.colourMid, f);
+        colour = Lerp(colour, g_hudManager.colourHi, f);
+        colour2 = Lerp(colour2, g_hudManager.colourMid, f);
     }
     m_totalText[1] = (wchar_t)(m_shownCount + '0');
     m_posText[0] = (wchar_t)(m_shownPos + '0');

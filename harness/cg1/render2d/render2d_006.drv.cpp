@@ -116,7 +116,7 @@ int g_2dModeB;                           // 0x4A1B60
 bool g_2dState8F;                        // 0x4A1B98 (render2d_007.cpp)
 D3DVIEWPORT8 g_2dViewport;               // 0x4A1B7C
 // 0x1C17A0: this=EDI
-void CFeNodeOwner::SaveRect()
+void CGt2dScene::SaveRect()
 {
     int keep = g_ret;
     g_sink = (int)this;
@@ -150,7 +150,7 @@ void CPool::Init(int size, int align, int count, const void *init, void *memory)
     m_stride = (int)this;
 }
 // 0x1C1740: this=ECX
-void CFeNode::FreeChildren() { g_sink <<= (int)this; g_hook(); }
+void CGt2dFrame::FreeChildren() { g_sink <<= (int)this; g_hook(); }
 // 0x1BEFF0: this=ESI
 void CPool::RebuildFreeList()
 {
