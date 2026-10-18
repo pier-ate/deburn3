@@ -264,13 +264,13 @@ void CTrafficJunction::StepLane(int lane)
     } while (car);
 }
 
-// FUNCTION: 0x0019c1f0 (NONMATCHING lane arrives in EDX (game: ECX, first used by `cmp ecx,1`) and the game's maxParam load sits in EDX before the path lookup; ours loads the path first into ECX; tried: early-return + ternary (82 -> 61), nested if/else (69), maxP-first locals, path local, m_lanes direct, flag-first, int p local (66), !(c==NONE) ternary (76); suspect: lane register choice in the LTCG caller set-up; best score 61)
+// FUNCTION: 0x0019c1f0 (NONMATCHING lane arrives in EDX (game: ECX, first used by `cmp ecx,1`) and the game's maxParam load sits in EDX before the path lookup; ours loads the path first into ECX; tried: early-return + ternary (82 -> 61), nested if/else (69), maxP-first locals, path local, m_lanes direct, flag-first, int p local (66), !(c==NONE) ternary (76), lane!=1||m_1C shared-return (82), maxP-first shared r (71), local CJunctionLaneSet copy (66), c-before-maxP (61), explicit if for NONE (66), bool flag copy (61); suspect: lane register choice in the LTCG caller set-up; best score 61)
 bool CTrafficJunction::LaneClear(int lane)
 {
     if (lane == 1 && !m_1C)
         return true;
-    int maxP = m_lanes->maxParam[lane];
     unsigned char c = g_laneCars[g_trafficPaths[m_lanes->path[lane]].laneBase + m_lanes->minParam[lane]];
+    int maxP = m_lanes->maxParam[lane];
     return c == TRAFFICCAR_NONE ? true : (int)g_trafficCars[c].pathParam > maxP;
 }
 
