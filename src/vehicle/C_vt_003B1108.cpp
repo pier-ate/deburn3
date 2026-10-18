@@ -1251,10 +1251,11 @@ void CVehicle::Func_109BB0()
     Func_109190(a, b, c);
 }
 
-// FUNCTION: 0x00108240 (NONMATCHING structure/dots/stores match; left: constant hoisting - game keeps -2 in XMM7 and -0.001 in XMM2 and reads 2.0/0.001 from memory, ours hoists -2 and 2.0 and reloads -0.001 per axis; tried: rolled loop, CVec4 vs __m128 row copies, CONV_STACK(res), *res vs memcpy, __forceinline per-axis helper, swapped compares/mul operands, -x*2 / 0-x*2 / -(x*2), nested if forms, d array vs scalars, scale locals, Dot operand swap; suspect: hoist-candidate tie, all four are pool literals 0x3B1688-0x3B1A54; best score 69)
+// FUNCTION: 0x00108240 (NONMATCHING structure/dots/stores match; left: constant hoisting - game keeps -2 in XMM7 and -0.001 in XMM2 and reads 2.0/0.001 from memory, ours hoists -2 and 2.0 and reloads -0.001 per axis; tried: rolled loop, CVec4 vs __m128 row copies, CONV_STACK(res), *res vs memcpy, __forceinline per-axis helper, swapped compares/mul operands, -x*2 / 0-x*2 / -(x*2), nested if forms, d array vs scalars, scale locals, Dot operand swap, `m2 = -2.0f` local (hoist_neg2), eps local for +-0.001f (eps_local), else-if chains, float local copies of limits (localfloats, scores 69 tie), `const float &` scale of row (refloc: 259, worse); suspect: hoist-candidate tie, all four are pool literals 0x3B1688-0x3B1A54, and the game's stack-spilled scale (`movss [esp+4]; lea esi; movss xmm0,[esi]; shufps`) = a by-reference float that LTCG did not reproduce; best score 69)
 CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *in)
 {
     CONV_STACK(res);
+    const float neg2 = -2.0f;
     const __m128 r0 = box->m_frame.row[0].v;
     const __m128 r1 = box->m_frame.row[1].v;
     const __m128 r2 = box->m_frame.row[2].v;
@@ -1265,7 +1266,7 @@ CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *
     float d2 = in->Dot(box->m_frame.row[2]);
     if (d0 < -0.001f) {
         pos += CVec4(r0) * box->m_limit[0];
-        out6[0] = -box->m_limit[0] * 2.0f;
+        out6[0] = box->m_limit[0] * neg2;
         out6[1] = 0.0f;
     } else {
         if (d0 > 0.001f) {
@@ -1279,7 +1280,7 @@ CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *
     }
     if (d1 < -0.001f) {
         pos += CVec4(r1) * box->m_limit[1];
-        out6[2] = -box->m_limit[1] * 2.0f;
+        out6[2] = box->m_limit[1] * neg2;
         out6[3] = 0.0f;
     } else {
         if (d1 > 0.001f) {
@@ -1293,7 +1294,7 @@ CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *
     }
     if (d2 < -0.001f) {
         pos += CVec4(r2) * box->m_limit[2];
-        out6[4] = -box->m_limit[2] * 2.0f;
+        out6[4] = box->m_limit[2] * neg2;
         out6[5] = 0.0f;
     } else {
         if (d2 > 0.001f) {
