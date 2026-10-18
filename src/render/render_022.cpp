@@ -61,7 +61,7 @@ typedef char CheckSize_CBlurRacerView[sizeof(CBlurRacerView) == 0x27E0 ? 1 : -1]
 extern CVec4 g_blurDir;                 // 0x0054F230
 extern CVec4 g_blurOne;                 // 0x003FC750
 
-// FUNCTION: 0x000459c0 (NONMATCHING convention EAX=player/EDI=p matches; the ToMatrix result is kept in registers in the game (rows to xmm6/xmm3/xmm4, row1 spilled) and the matrix local is rebuilt only for NormaliseLook, ours copies all rows into a local, frame 0xa8 vs 0xc8; racer fields reached as [ebx+0x73c610] in the game; tried: pragma inline_depth(0) (calls CMatrix::operator= out of line), HARNESS-LINK inlT56, m = f() vs CMatrix m = f(), racer view macro vs pointer local, old pos as .v copy)
+// FUNCTION: 0x000459c0 (NONMATCHING convention EAX=player/EDI=p matches; the ToMatrix result is kept in registers in the game (rows to xmm6/xmm3/xmm4, row1 spilled) and the matrix local is rebuilt only for NormaliseLook, ours copies all rows into a local, frame 0xa8 vs 0xc8; racer fields reached as [ebx+0x73c610] in the game; tried: pragma inline_depth(0) (calls CMatrix::operator= out of line), HARNESS-LINK inlT56, m = f() vs CMatrix m = f(), racer view macro vs pointer local, old pos as .v copy, CosV result read via .v copy (444 -> 439, kept), inline _mm_mul_ps instead of *= (476, worse), set1 constant for ten (438), oldTime before oldPos (449, worse), set1 for divide scale (437, kept), set1 for blur-direction scale (446, worse); suspect: ToMatrix result kept in registers in the game, so the matrix local/frame differs; best score 437)
 bool BlurSetup(int player, SBlurParams *p)
 {
 #define racer (((CBlurRacerView *)g_raceState.racerPool)[player])
@@ -70,8 +70,7 @@ bool BlurSetup(int player, SBlurParams *p)
     float oldTime = p->f24;
     float now = g_audioTime;
     CMatrix view = ((CQuatPos *)((char *)*(void **)((char *)g_currentView + 0x68) + 0x20))->ToMatrix();
-    float ten = 10.0f;
-    p->pos.v = _mm_add_ps(view.row[3].v, _mm_mul_ps(view.row[2].v, _mm_load1_ps(&ten)));
+    p->pos.v = _mm_add_ps(view.row[3].v, _mm_mul_ps(view.row[2].v, _mm_set1_ps(10.0f)));
     p->f24 = now;
     p->f20 = 0.0f;
     if (racer.car)
@@ -85,7 +84,8 @@ bool BlurSetup(int player, SBlurParams *p)
                 CVec4 k;
                 float tt = t;
                 k.v = _mm_mul_ps(g_blurDir.v, _mm_load1_ps(&tt));
-                CVec4 c = CosV(k);
+                CVec4 c;
+                c.v = CosV(k).v;
                 c *= g_blurOne;
                 p->f10 = c.y + c.x;
                 p->f14 = c.w + c.z;
@@ -118,9 +118,8 @@ bool BlurSetup(int player, SBlurParams *p)
         if (dt > 0.0f)
         {
             q.z -= 10.0f;
-            float d = dt;
             CVec4 w = q;
-            w.v = _mm_div_ps(w.v, _mm_load1_ps(&d));
+            w.v = _mm_div_ps(w.v, _mm_set1_ps(dt));
             float amount = (w.Length() - 1.0f) * 0.020408163f;
             if (amount >= 0.007843138f)
             {
