@@ -332,7 +332,7 @@ void CAmbientLoop::UpdateVoices()
     }
 }
 
-// FUNCTION: 0x00142cd0 (NONMATCHING instruction set, sound pick and call match; esc163: CONV_ALIGN_NEED() (callsiteaudit alignfix `callee`) 201 -> 191, the frame total now agrees (game sub 0x48 + 4 pushes, ours sub 0x4c + 3 pushes). Left: the game keeps the CSoundParams ctor's dead stores (x/y/z = FLT_MIN, volume = -1, looped = 0, all later overwritten) with a zero in EBX (4th push) for the byte/dword zero stores, and pushes EBX/EBP between those stores and ESI/EDI after the CRandom division; ours drops the dead stores (no EBX); suspect: params' address escapes earlier in the original (an out-of-line/visible use before the position loads) so its DSE is blocked; tried: store order x4 variants, CVec3f copy, m_24/m_2c before the params; best score 191)
+// FUNCTION: 0x00142cd0 (NONMATCHING instruction set, sound pick and call match; esc163: CONV_ALIGN_NEED() (callsiteaudit alignfix `callee`) 201 -> 191, the frame total now agrees (game sub 0x48 + 4 pushes, ours sub 0x4c + 3 pushes). Left: the game keeps the CSoundParams ctor's dead stores (x/y/z = FLT_MIN, volume = -1, looped = 0, all later overwritten) with a zero in EBX (4th push) for the byte/dword zero stores, and pushes EBX/EBP between those stores and ESI/EDI after the CRandom division; ours drops the dead stores (no EBX); suspect: params' address escapes earlier in the original (an out-of-line/visible use before the position loads) so its DSE is blocked; tried: store order x4 variants, CVec3f copy, m_24/m_2c before the params, params address taken early via CSoundParams* (191, kept), pos stores after the random step (238), owner kind load before the random step (217); best score 191)
 // Starts one skid voice of an ambient loop at the owner's position: picks a small or large skid
 // sound by the owner's kind and a random length of 30..59 frames (loop on the stack, ret 4).
 void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
@@ -342,12 +342,13 @@ void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
     CONV_ALIGN_NEED();
     Raw *r = (Raw *)loop;
     CSoundParams params;
+    CSoundParams *pp = &params;
     const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
-    params.m_x = pos[0];
-    params.m_y = pos[1];
-    params.m_z = pos[2];
-    params.m_looped = true;
-    params.m_volume = 0.0f;
+    pp->m_x = pos[0];
+    pp->m_y = pos[1];
+    pp->m_z = pos[2];
+    pp->m_looped = true;
+    pp->m_volume = 0.0f;
     r->m_24 = 0.0f;
     r->m_28 = g_random40FBB8.Int() % 30 + 30;
     r->m_2c = 0;
