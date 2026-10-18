@@ -1507,7 +1507,7 @@ void CVoice::SetParams(const CSoundParams *params)
     }
 }
 
-// FUNCTION: 0x001cc700 (NONMATCHING frame, control flow and the x87 tail match; the SSE scheduling at the top differs: the game loads volume then master into XMM0 (m_20 in XMM1, `mulss xmm1,xmm0`), ours loads master into XMM1 early and uses memory operands, and `f * g_audio4A1EF0` is loaded into XMM1 then moved; tried: pointer to the group entry, master declared first/late, named product local, swapped multiply operands)
+// FUNCTION: 0x001cc700 Func_1CC700 (MATCH: the game multiplies master as `master * (m_20 * base)` in the base arm, and the b3f arm is `if (!b3f) f = m_1C * g_audio4A1EF0; else f = m_1C;` (the global multiply in its own arm); the swapped-operand and `g * f` spellings scored 26)
 void CVoice::Func_1CC700(float d)
 {
     SVoiceUpd *v = (SVoiceUpd *)this;
@@ -1527,16 +1527,17 @@ void CVoice::Func_1CC700(float d)
             }
         } else {
             float base = g_streamBaseVolume;
-            v->sound->m_78 = v->m_20 * base * master;
+            v->sound->m_78 = master * (v->m_20 * base);
             h = v->sound->handle;
             if (h) {
-                f = v->m_20 * base * master;
+                f = master * (v->m_20 * base);
                 RwSoundSetParam(h, 6, 1, f);
             }
         }
-        f = v->m_1C;
         if (!v->b3f)
-            f *= g_audio4A1EF0;
+            f = v->m_1C * g_audio4A1EF0;
+        else
+            f = v->m_1C;
         f *= volume;
         if (f < 0.0f)
             f = 0.0f;
