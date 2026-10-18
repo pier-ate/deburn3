@@ -1479,11 +1479,11 @@ bool CB3TrafficSystem::StepLaneChoice(int value, int idx)
     return false;
 }
 
-// FUNCTION: 0x0019f3b0 (NONMATCHING near-miss: Clear call is this=ECX in our src vs EAX in orig (unmatched callee); g_laneCars index added as (laneBase+i)+lane where orig does (lane+laneBase)+i; push order of Place args; esc217: lane and i declared before the path lookup 90 -> 64; tried: lane local vs global, dec-before-store, do-while ancestor walk, row local, (lane+laneBase)[i], (laneBase+lane)[i], lane[i+laneBase] (all 64: the add order is canonicalised); best score 64)
+// FUNCTION: 0x0019f3b0 (NONMATCHING near-miss: CTrafficRoute::Clear (0x1A0600) is this=EAX in the game but ECX in our build, so both Clear sites differ; the regalloc diff is in the lane loops (game: g_laneCars in ESI, i in EDI; ours swapped); g_laneCars index order (lane+laneBase)[i] kept; tried: lane local vs global, i declared first vs lane first (both 64), dec-before-store, do-while ancestor walk, row local, (laneBase+lane)[i], lane[i+laneBase] (all 64: the add order is canonicalised), CTrafficRoute local for Clear/Place (no change); suspect: the callee Clear's convention (fix 0x1A0600 first); best score 64)
 bool CTrafficCar::SettleOnLane()
 {
-    unsigned char *lane = g_laneCars;   // esc217: lane and i before the path lookup (the game's order; 90 -> 64)
     int i = (int)pathParam;
+    unsigned char *lane = g_laneCars;
     CTrafficPath *p = GetTrafficPath(path);
     int count = p->curve.m_table->count;
     if (i >= count)
