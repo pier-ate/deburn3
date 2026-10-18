@@ -16,7 +16,7 @@
 
 extern UTF16 *g_feTextHeap;             // 0x00559278 bump allocator for screen texts (frontend/online/screens_C_vt_003ABF04.h)
 
-UTF16 *FormatVehicleSlotText(int index);   // 0x00074680 (index=EDX)
+UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);   // 0x00074680 (index=EDX)
 extern char g_fe_559F8C[];              // 0x00559F8C
 
 // FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAEX_NHHH@Z (NONMATCHING the game inlines CB3ScrollVSelectComponent::Setup (with its six sprite Allocs and MoveBar) and the text-bank loads; this calls the out-of-line Setup 0xE2D80 instead, so everything after the vehicle loop differs; not compared line by line; tried: one transcription)
@@ -47,7 +47,7 @@ void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     Item *item = &m_items[first];
     int index = first;
     for (int i = 0; i < 100; i++) {
-        UTF16 *text = FormatVehicleSlotText(i);
+        UTF16 *text = FormatVehicleSlotText(0, i);
         *textSlot = text;
         item->text = text;
         item->locked = i == -1 ? false : g_unlocked[i] == 0;
@@ -103,22 +103,22 @@ CgsID GetPickedVehicle(const SVehiclePick *picker)
     return g_vehicleIds[picker->m_index];
 }
 
-// FUNCTION: 0x00074680 (NONMATCHING the original takes index in EDX (test edx,edx; index+1 computed late into ECX) and keeps the ". " literal address in ESI before the IntToWStr call; mine puts index in EAX (ECX when index+1 is computed late) and adds a test cx,cx in the ". " copy; tried: index+1 first/late, if-id vs ternary, literal pointer hoisted, dummy forms)
+// FUNCTION: 0x00074680 (NONMATCHING index arrives in EDX via a __fastcall dummy first param (PIN_FUNC in the driver; callers pass 0 first) and number/negate are placed as the game's; the text heap pointer goes to EBX directly (game: loads ECX, copies to EBX), the tail copy of the name is a `cmp [eax],0`/`test cx,cx` form the game does not use; tried: index+1 first/late, number after heap store/after p (43), negate before the sign store (35, kept), heap-last ordering (82), index-based sign test (69), dummy unused (void) (same), tail variants (same); suspect: buf/heap register copy and tail loop shape; best score 35)
 // Builds "<[-]index + 1>. <name>" in the front-end text heap and returns it; the name is text 0x5AD +
 // index (0x47B for a negative index).
-UTF16 *FormatVehicleSlotText(int index)
+UTF16 *__fastcall FormatVehicleSlotText(int unused, int index)
 {
-    int number = index + 1;
     const UTF16 *name = g_textBank->strings[index >= 0 ? index + 0x5AD : 0x47B];
     int length = 0;
     while (name[length])
         length++;
     UTF16 *buf = g_feTextHeap;
     g_feTextHeap = buf + length + 6;
+    int number = index + 1;
     UTF16 *p = buf;
     if (number < 0) {
-        *p++ = g_minusSign;
         number = -number;
+        *p++ = g_minusSign;
     }
     const UTF16 *s = (const UTF16 *)L". ";
     p = IntToWStr(p, number, 0, 0);

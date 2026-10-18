@@ -66,7 +66,8 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     return dst;
 }
 
-UTF16 *FormatVehicleSlotText(int index);
+UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);
+PIN_FUNC(FormatVehicleSlotText);
 
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };    // 0x0039D870
 
@@ -130,5 +131,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which)
     g_screen.Start(which == 0, g_ssSink[4], g_ssSink[5], g_ssSink[6]);
     // 0x69EBE / 0x6B423 / 0x6C4C3: the screen at 0x55C694 in EAX.
     g_out[which] = GetPickedVehicle(&g_picker);
-    g_texts[which] = FormatVehicleSlotText(which - 1);      // 0x73D82 (index=EDX)
+    g_texts[which] = FormatVehicleSlotText(0, which - 1);   // 0x73D82 (index=EDX)
 }
