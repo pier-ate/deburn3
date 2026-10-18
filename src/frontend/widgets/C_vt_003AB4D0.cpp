@@ -882,7 +882,7 @@ extern void *g_fe4A1D50;                // 0x004A1D50 (a block of the texture he
 extern void (*g_onlineFree)(void *mem);                // 0x007593D8
 extern CFeStreamBuffer *g_memHookOwner;                // 0x004A1ED8
 
-// FUNCTION: 0x000d9860 ?Release@C_vt_003AB4D0@@UAEXXZ (NONMATCHING esc169: 154 -> 148, the final wait loop as Slot0's done-flag loop now matches (EDI = 0x17, no pad); esc167: 208 -> 154 with the esc164 do-while; ours also pads the pair loop's head (`jmp; lea esp,[esp]`, the game does not); prologue sums, the free blocks, the root-sprite free and the loader tail match in shape; the game's two-iteration pair loop at +0x30/+0x34 keeps edi = layer<<4 and adds the 4 in each lea, ours hoists the +4 into edi (add edi,4 before the loop), which shifts every later register/offset; also the root free swaps ecx/edx in its tail; tried: sums in declared order (fixed), cached next pointer, n0 local before the list (kept), index form for the pair loop (worse, 562 vs 518 diff lines))
+// FUNCTION: 0x000d9860 ?Release@C_vt_003AB4D0@@UAEXXZ (NONMATCHING esc169: 154 -> 148, the final wait loop as Slot0's done-flag loop now matches (EDI = 0x17, no pad); esc167: 208 -> 154 with the esc164 do-while; ours also pads the pair loop's head (`jmp; lea esp,[esp]`, the game does not); prologue sums, the free blocks, the root-sprite free and the loader tail match in shape; the game's two-iteration pair loop at +0x30/+0x34 keeps edi = layer<<4 and adds the 4 in each lea, ours hoists the +4 into edi (add edi,4 before the loop), which shifts every later register/offset; also the root free swaps ecx/edx in its tail; tried: sums in declared order (fixed), cached next pointer, n0 local before the list (kept), index form for the pair loop (worse, 562 vs 518 diff lines); hk2_16: pair loop as do-while or while-post (same 148), inlined m_layer+7 in the pair loop (151), dropping the l9/l5 locals (229); suspect: the game keeps the pair loop's counter in [esp+0x18] and reads layer<<4 from it, so the local set/order of the l7 chain differs; best score 148)
 // Virtual slot 1: frees every heap block of the picker (texture heap and sprite layers), then
 // stops the loader's movie (CFeLoader::Func_154A0 and CFeStreamBuffer::Release expanded) and waits
 // for the loader to reach state 0x17.
@@ -1009,7 +1009,7 @@ void C_vt_003AB4D0::Release()
         ld_->m_state = 0x18;
         g_feLoader.StopMovie();
         ld_->m_240 = 0x1A;
-        bool idle = false;              // esc169 done-flag loop (Slot0)
+        bool idle = false;
         while (!idle) {
             if (ld_->m_state == 0x17)
                 idle = true;
