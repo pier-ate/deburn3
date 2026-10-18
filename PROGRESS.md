@@ -565,6 +565,11 @@ single-function judge can't handle LTCG). Write-up: `docs/research/decomp-wtf.md
    - apply the PS2 TU names;
    - work through the header items in the backlog below.
 6. **Community skills:** the permuter is done; ctxpack and falsestarts/alignscan remain.
+6a. **Seven false harness MATCHes.** Found 2026-10-18 by the decompdecomp full-tree trial (`docs/research/spikes/route-b-port-study.md`).
+   - **Tables differ:** 0x68620, 0x1B43C0, 0x6C920, 0x66310, 0x68980. harness.py never compares anything after the first jump table.
+   - **Swapped callees:** 0x6E4C0, 0x1B6BF0. The one-to-one mapping accepts them.
+   - 0x68620 and 0x6E4C0 also differ in the esc229 final link.
+   - **To do:** make harness.py compare jump/byte-index tables and check callee identity, then re-judge these 7.
 7. **Route B: original Xbox support in decompdecomp** (user plans it soon; plan in `docs/research/xbox-decompdecomp.md`). decomp.wtf is archived; n-delic/decompdecomp continues it, has Windows PC from scratch (the base), and was mid-rewrite on 2026-10-18. First steps:
    - spikes done 2026-10-18 (`docs/research/spikes/route-b-*.md`):
      - wibo runs the XDK tools once two missing APIs are shimmed (byte-identical `/LTCG` DLL);
