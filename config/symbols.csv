@@ -5833,3 +5833,4 @@ address,name,kind,convention,confidence,source,notes
 0x004A3600,g_feTabMidTL,data,CVec2,low,esc220,FeDrawListBar large middle uv top (.bss)
 0x00409340,g_feTabEndBL,data,CVec2,low,esc220,FeDrawListBar large right-cap uv bottom (106/128;1)
 0x004A3608,g_feTabEndTL,data,CVec2,low,esc220,FeDrawListBar large right-cap uv top (.bss)
+0x000C3620,?Release@C_vt_003AB518@@UAEXXZ,method,thiscall,high,ghidra+harness,Release: frees the sprite cache and root node tree (score 4, register tie)
