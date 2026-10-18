@@ -901,18 +901,19 @@ void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManage
     }
 }
 
-// FUNCTION: 0x000315c0 (NONMATCHING the 0x313E0 result matrix is read through EAX and rescaled into the same slot with &m rematerialised; here &m is kept in ESI and geo moves to EDI; tried: CMatrix-returning stand-in (slot pushed), pointer stand-in with m=*p / in-place p->row, row order)
+// FUNCTION: 0x000315c0 (NONMATCHING the game loads all four rows of the 0x313E0 result into XMM0-3 before any scale and stores them back ascending; ours copies and scales row by row (store after each load); scale is re-stored per use to a temp in both; tried: CMatrix-returning stand-in (slot pushed), pointer stand-in with m=*p / in-place p->row, descending row order (77), copy into temp t then m=t (98), CVec4 row locals (223), ascending row order after m=*p (57, best); suspect: copy-assign scheduling of the CMatrix operator=; best score 57)
 // Sets up the blur geometry: the shader constant block at c0x60 is the source's matrix scaled by
 // `scale`, and the object's two vertex buffers are bound to streams 0 and 1.
 void __stdcall SetBlurGeometry(SBlurGeometry *geo, const SBlurGeometrySrc *src, float constant, float scale)
 {
     g_blurConst = constant;
     CMatrix m;
-    m = *BuildBlurMatrix(&m, (const char *)src + 0x5C);
-    m.row[3] *= scale;
-    m.row[2] *= scale;
-    m.row[1] *= scale;
+    const CMatrix *p = BuildBlurMatrix(&m, (const char *)src + 0x5C);
+    m = *p;
     m.row[0] *= scale;
+    m.row[1] *= scale;
+    m.row[2] *= scale;
+    m.row[3] *= scale;
     D3DDevice_SetVertexShaderConstant4(0x60, &m);
     D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)((char *)geo + 0x48), 0x18);
     D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)((char *)geo + 0x54), 8);
