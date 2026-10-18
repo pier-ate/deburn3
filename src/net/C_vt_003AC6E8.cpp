@@ -543,15 +543,14 @@ static inline bool PeerAcked(CNetPlayer *p, int id)
     return false;
 }
 
-// FUNCTION: 0x00102730 (NONMATCHING register allocation: original keeps p in EBP, count in EAX, j in EBX, the looked-up id in ESI, &m_blockB in EDI; tried: break+test, goto-found loops, hoisted count, volatile result byte; esc207: the inline PeerAcked helper gives the game's block layout (no re-test, tail-duplicated `xor al,al` returns): 76 -> 54; count loaded first 54, session read inline 53, goto-found + volatile 89, helper without MATCH_VOLATILE 68; left: ours p=EBX, count=EBP, id=EDX, k=ECX; best score 53-54)
+// FUNCTION: 0x00102730 (NONMATCHING register allocation: original keeps p in EBP, count in EAX, j in EBX, the looked-up id in ESI, &m_blockB in EDI; tried: break+test, goto-found loops, hoisted count, volatile result byte; esc207: the inline PeerAcked helper gives the game's block layout (no re-test, tail-duplicated `xor al,al` returns): 76 -> 54; count loaded first 54, session read inline 53, goto-found + volatile 89, helper without MATCH_VOLATILE 68; hk4_01: pointer walk over m_players 53, return true (no ok) 69, ok declared first 54, count reloaded in bound 86, continue form and while-loop j and separate block pointer in helper: no gain; left: ours p=EBX, count=EBP, id=EDX, k=ECX; game p=EBP, count=EAX, id=ESI, &m_blockB=EDI; suspect: p's home is decided by a body value LTCG keeps in EBX; best score 53)
 // True when the local player and every other connected player are acknowledged (state 3) in
 // this player's table of (id, state) pairs.
 bool __stdcall AllPeersReady(CNetPlayer *p)
 {
-    CNetSession *session = *(CNetSession **)((char *)p + 0x0c);
     int count = g_netSession.m_numPlayers;
-    MATCH_VOLATILE bool ok = true;   // MATCH_VOLATILE: plain scores 54 -> 68 (esc207 helper form; 76 -> 93 before)
-    if (!PeerAcked(p, session->m_localPlayerId))
+    MATCH_VOLATILE bool ok = true;
+    if (!PeerAcked(p, (*(CNetSession **)((char *)p + 0x0c))->m_localPlayerId))
         return false;
     for (int j = 0; j < count; j++) {
         CNetPlayer *other = g_netSession.m_players[j];
