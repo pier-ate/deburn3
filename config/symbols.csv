@@ -5842,3 +5842,4 @@ address,name,kind,convention,confidence,source,notes
 0x0019DDF0,CTrafficAxle::Probe,function,thiscall,high,world_009,Probe returns bool; hit test of a vertical probe against two quad triangles, snaps m_pos and sets m_dir to the quad normal. Scoring 74 (NONMATCHING).
 0x0001A930,?Start@CB3OnlineStage@@UAE_NXZ,method,thiscall,high,src/app/worldtime.cpp,the switch table covers labels 1..24 (cases 7..24 share the default body); the car walk indexes g_netRaceCars by player id
 0x00098680,?Func_98680@COnlineScreen3ABE54@@,method,thiscall,high,harness,the keyboard widget navigation of states 1 and 2 of Slot0
+0x0012E4D0,?Func_12E4D0@CPartDyn@@QAEXXZ,method,thiscall,low,physics_002 harness,MVP draft; body is a long sketch with many unresolved locals

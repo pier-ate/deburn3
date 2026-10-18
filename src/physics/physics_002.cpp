@@ -3150,7 +3150,7 @@ static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec
 {
     EdgeDots(a, b, c, o, n);
 }
-// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING MVP draft from the disassembly; this=EAX)
+// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING MVP draft from the disassembly; this=EAX; tried: TransformDirection result read as `CVec4 r; r = f(); r.Normalise();` (kept, 666->654), direct store into partInput row then Normalise (707), copy-constructed temp then normalise (675); suspect: the body's block/local layout around the transform (game copies to esp+0x64 and normalises esp+0x60) and the 0x12E450/0x12E3A0 callee shapes; best score 654)
 // One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only scales the panels
 // (0x12C530). Otherwise, unless the hit is the airborne case (0x12E450: the flaps open, 0x1298B0), the two parts
 // nearest the hit point (NearestParts) pick a chain: kinds 4/5 -> hinge part 3 with the links 7/6 (wide), 1/2 ->
@@ -3230,7 +3230,8 @@ void CPartDyn::Func_12E4D0()
                         v.x = t.x - qs.x; v.y = t.y - qs.y; v.z = t.z - qs.z; v.w = t.w - qs.w;
                         CMatrix rot;
                         rot = CMatrix::Rotation(axis, ang);
-                        CVec4 r = TransformDirection(rot, v);
+                        CVec4 r;
+                        r = TransformDirection(rot, v);
                         r.Normalise();
                         dmg->partInput[s].row[2] = r;
                         if (s == 3) {
