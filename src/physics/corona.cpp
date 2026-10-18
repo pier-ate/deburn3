@@ -749,32 +749,35 @@ void SFxCrashCarEx::DoVehicleSteam(CCoronaFx *fx, float intensity, const SFxPoin
     }
 }
 
-// FUNCTION: 0x00181780 ?DoVehicleFire@SFxCrashCarEx@@ (NONMATCHING convention (this=ECX via PIN_METHOD, ret 8), frame, matrix copy and call set-up match; allocation differs: the game keeps the bit mask in BL (set before the count test, count tested as AL) and spills the point pointer/mask/count to [esp+0x1b..0x20] with damage in EDX, we keep the point pointer in EBX and spill the bit; tried: bit declared first, while(count), for with count--, do-while after early return, unsigned char vs int counter)
+// FUNCTION: 0x00181780 ?DoVehicleFire@SFxCrashCarEx@@ (NONMATCHING score 191 (was 201): heat check uses g_k3B03EC (1.8f, now defined in harness/physics/corona.rdata.nogl.cpp), heat kept in a local, guarded do-while loop; remaining: regalloc (game keeps heat in XMM0 and the matrix copy in XMM1, we load row3.y into XMM0), pts pointer in ECX/ESI vs EBX, mask/bit spill slots; tried: heat inline vs local, y before/after mask, pts-first, for vs do-while vs guarded do-while, int vs unsigned char counter; suspect: the game's statement order around the pts/count loads and the bit/mask spill)
 // A flame at every point of the car's fire list (bits 4..) whose damage bit is set, until it has burnt out.
 void SFxCrashCarEx::DoVehicleFire(CCoronaFx *fx, float intensity)
 {
     const SFxFireDmg *dmg = (const SFxFireDmg *)damage;
     float heat = dmg->heat;
-    if (heat >= 1.8f)
+    if (heat >= g_k3B03EC)
         return;
     CMatrix m;
     m = ((const SFxFireDef *)def)->m;
     const SFxFirePts *f = ((const SFxFireDef *)def)->fire;
     const SFxGlowPoint *pt = f->pts;
     unsigned char count = f->count;
-    unsigned char mask = dmg->mask;
     float y = m.row[3].y - heat;
+    unsigned char mask = dmg->mask;
     unsigned char bit = 0x10;
-    for (int n = count; n; n--) {
-        if (mask & bit) {
-            CVec4 p;
-            p = pt->pos;
-            CVec4 pos = TransformPoint(m, p);
-            pos.y = y;
-            g_fxFireSys.Spawn(&pos, intensity, *(float *)((char *)fx + 0x6457C));
-        }
-        bit <<= 1;
-        pt++;
+    if (count) {
+        int n = count;
+        do {
+            if (mask & bit) {
+                CVec4 p;
+                p = pt->pos;
+                CVec4 pos = TransformPoint(m, p);
+                pos.y = y;
+                g_fxFireSys.Spawn(&pos, intensity, *(float *)((char *)fx + 0x6457C));
+            }
+            bit <<= 1;
+            pt++;
+        } while (--n);
     }
 }
 
