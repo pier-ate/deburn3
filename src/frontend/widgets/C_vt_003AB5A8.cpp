@@ -181,7 +181,7 @@ float g_feGlyphSize[8] = { 13, 15, 13, 15, 28, 28, 28, 28 };
 float g_feAtlasSize[8] = { 128, 32, 128, 32, 128, 64, 128, 64 };
 SFeGlyphUv g_feGlyphUv[4];
 
-// FUNCTION: 0x000cd7f0 ?Func_CD7F0@C_vt_003AB5A8@@QAE_NXZ (NONMATCHING prologue/switch/heap carve match; the glyph UV block differs: game keeps mn at [ebp-0x10] and mx at [ebp-8] and multiplies a copy of iw by x (movaps xmm2,xmm1; mulss xmm2,xmm4), ours puts mn at -8 and copies x; tried: loop with x/y locals, x*iw vs iw*x, y-first, SFeGlyphUv local + struct copy, mx-before-mn)
+// FUNCTION: 0x000cd7f0 ?Func_CD7F0@C_vt_003AB5A8@@QAE_NXZ (NONMATCHING prologue/switch/heap carve match; glyph UV blocks now unrolled per entry, y declared before x (x gets XMM4 as in the game); remaining diff: game keeps mn.x in a stack temp at [ebp-0x10] and interleaves the g_feGlyphUv stores with the computations, ours puts mn.x at -8; tried: loop with x/y locals, x*iw vs iw*x, y-first (kept, 208->184), ih-first, fully direct stores into g_feGlyphUv, CVec2 temporaries assigned directly, scalar mnx/mny/mxx/mxy locals, max-before-min, mx-before-mn, SFeGlyphUv local + struct copy; best score 184)
 // Builds the keyboard glyph UV rects for the current language and carves the widget's text
 // buffers (two 64-char strings and 5 x 15 short key labels) out of the front-end text heap.
 bool C_vt_003AB5A8::Func_CD7F0()
@@ -194,15 +194,45 @@ bool C_vt_003AB5A8::Func_CD7F0()
     case 11: o = g_feGlyphOrigins[1]; break;
     default: o = g_feGlyphOrigins[0]; break;
     }
-    for (int i = 0; i < 4; i++) {
-        float iw = 1.0f / g_feAtlasSize[i * 2];
-        float ih = 1.0f / g_feAtlasSize[i * 2 + 1];
-        float y = o[i * 2 + 1];
-        float x = o[i * 2];
-        CVec2 mn(iw * x, ih * y);
-        CVec2 mx((g_feGlyphSize[i * 2] + x) * iw, (g_feGlyphSize[i * 2 + 1] + y) * ih);
-        g_feGlyphUv[i].min = mn;
-        g_feGlyphUv[i].max = mx;
+    {
+        float y = o[1];
+        float x = o[0];
+        float iw = 1.0f / g_feAtlasSize[0];
+        float ih = 1.0f / g_feAtlasSize[1];
+        CVec2 mn(x * iw, y * ih);
+        CVec2 mx((g_feGlyphSize[0] + x) * iw, (g_feGlyphSize[1] + y) * ih);
+        g_feGlyphUv[0].min = mn;
+        g_feGlyphUv[0].max = mx;
+    }
+    {
+        float y = o[3];
+        float x = o[2];
+        float iw = 1.0f / g_feAtlasSize[2];
+        float ih = 1.0f / g_feAtlasSize[3];
+        CVec2 mn(x * iw, y * ih);
+        CVec2 mx((g_feGlyphSize[2] + x) * iw, (g_feGlyphSize[3] + y) * ih);
+        g_feGlyphUv[1].min = mn;
+        g_feGlyphUv[1].max = mx;
+    }
+    {
+        float y = o[5];
+        float x = o[4];
+        float iw = 1.0f / g_feAtlasSize[4];
+        float ih = 1.0f / g_feAtlasSize[5];
+        CVec2 mn(x * iw, y * ih);
+        CVec2 mx((g_feGlyphSize[4] + x) * iw, (g_feGlyphSize[5] + y) * ih);
+        g_feGlyphUv[2].min = mn;
+        g_feGlyphUv[2].max = mx;
+    }
+    {
+        float y = o[7];
+        float x = o[6];
+        float iw = 1.0f / g_feAtlasSize[6];
+        float ih = 1.0f / g_feAtlasSize[7];
+        CVec2 mn(x * iw, y * ih);
+        CVec2 mx((g_feGlyphSize[6] + x) * iw, (g_feGlyphSize[7] + y) * ih);
+        g_feGlyphUv[3].min = mn;
+        g_feGlyphUv[3].max = mx;
     }
     Raw<UTF16 *>(0x30D4) = g_feTextHeap;
     g_feTextHeap += 0x40;
