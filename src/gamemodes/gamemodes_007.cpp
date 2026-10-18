@@ -1317,11 +1317,6 @@ void C_vt_003A9170::V02()
         ScoreUpdate(&g_raceState.racers[i]->progress);
 }
 
-// FUNCTION: 0x00025050 ?V02@C_vt_003A99A8@@UAEXXZ (NONMATCHING control flow, jump table and all calls match; differs only in prologue scheduling (orig keeps the g_sfxMixFlagsB byte in DL and reuses BL=1 for the g_musicFlag_40FBAE store, ours uses BL for the byte and an immediate), ours reloads ESI=this right after each IsReady call where the original does it once at the join, and the two loops initialise EDI/ESI in swapped order; tried: rest/stop declaration order x2, clear order, flags hoisted before the declarations; sv84_09 ran out of turns before it could score the musicplayer.h inline SetMode(5), because the variant build failed; suspect: g_sfxMixFlagsB is CMusicPlayer::m_paused, bit 2 of +0x564, so it is the inlined SetMode(5) and should be tried next; best score 68)
-// Slot 2 (the mode's per-frame state machine; shared with 0x3A9B18). State 2 (starting): switches the
-// music to mode 5, then arms the racers' timers and, once every local racer has finished (state 3),
-// ends the race (or lets a pad press pick the local player); state 1 (finished): back to the front
-// end after a delay. Both end by running the per-racer score update and releasing the show cars.
 static __forceinline void ArmRacerTimers()
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -1331,24 +1326,28 @@ static __forceinline void ArmRacerTimers()
     }
 }
 
+// FUNCTION: 0x00025050 ?V02@C_vt_003A99A8@@UAEXXZ (NONMATCHING: 4 operand diffs left, data-address and loop-pointer order only; tried: mode read before the flag store (68->20), restarted local before the flag store (->18), direct g_musicPlayer.m_state reads instead of a state local (->10), rest/restarted/stop order (->4 with restarted before stop), flow pointer before racer (worse); suspect: the allOut loop's racer/flow pointer init order (game inits EDI=racerPool first, ours ESI first), and the g_sfxMixFlagsB store is scheduled after restarted=false in the game; best score 4)
+// Slot 2 (the mode's per-frame state machine; shared with 0x3A9B18). State 2 (starting): switches the
+// music to mode 5, then arms the racers' timers and, once every local racer has finished (state 3),
+// ends the race (or lets a pad press pick the local player); state 1 (finished): back to the front
+// end after a delay. Both end by running the per-racer score update and releasing the show cars.
 void C_vt_003A99A8::V02()
 {
     Func_27700();
     switch (m_40) {
     case 2: {
+        int old = g_musicPlayer.m_mode;
         bool rest = true;
+        bool restarted = false;
         bool stop = true;
         g_sfxMixFlagsB |= 4;
         g_musicPlayer.m_fade = g_sfxScaleD;
-        bool restarted = false;
         g_musicFlag_40FBAE = true;
-        int old = g_musicPlayer.m_mode;
         if (old != 5) {
             g_musicPlayer.m_mode = 5;
-            int state = g_musicPlayer.m_state;
             switch (old) {
             case 4:
-                if (state != 13) {
+                if (g_musicPlayer.m_state != 13) {
                     rest = false;
                     stop = false;
                 }
@@ -1357,7 +1356,7 @@ void C_vt_003A99A8::V02()
             case 2:
             case 3:
             case 5:
-                if (state != 1) {
+                if (g_musicPlayer.m_state != 1) {
                     if (stop) {
                         g_musicPlayer.Func_155330();
                         if (g_musicPlayer.m_mode == 3)
