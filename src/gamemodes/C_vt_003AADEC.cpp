@@ -32,17 +32,12 @@ void C_vt_003AADEC::OnMessage(int msg, int context, int a, int b)
         switch (m_step) {
         case 0:
             result = g_saveDevice.Poll(0, (DWORD *)&msg);
-            if (result == SAVESTATE_IDLE) {
+            if (result == SAVESTATE_IDLE || (result == SAVESTATE_ERROR && g_saveDevice.m_error == 3)) {
                 g_saveFlow.Notify(SAVEFLOW_FAILED, 0);
                 m_step = 2;
             } else if (result == SAVESTATE_ERROR) {
-                if (g_saveDevice.m_error == 3) {
-                    g_saveFlow.Notify(SAVEFLOW_FAILED, 0);
-                    m_step = 2;
-                } else {
-                    g_saveFlow.Notify(SAVEFLOW_FAILED, 0);
-                    m_step = 2;
-                }
+                g_saveFlow.Notify(SAVEFLOW_FAILED, 0);
+                m_step = 2;
             }
             break;
         case 1:
