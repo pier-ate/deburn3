@@ -1040,7 +1040,7 @@ void COnlineScreen3ABDF4::Func_A86D0()
     }
 }
 
-// FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING prelude, widget calls, global copies and frame match; same unsolved schedule as Func_A8BA0 after SetupAnchoredRect (game loads m_root early and stores pos.x as an integer from the temp; ours loads m_root late via xmm0), plus the EAX/ECX arg-load order of SetupAnchoredRect; tried: root local, named q copy, separate x/y stores)
+// FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING prelude, widget calls, global copies and frame match; same unsolved schedule as Func_A8BA0 after SetupAnchoredRect (game loads m_root early and stores pos.x as an integer from the temp; ours loads m_root late via xmm0), plus the EAX/ECX arg-load order of SetupAnchoredRect; tried: root local (worse, 79), root pos stores via w.m_root (57), pos.y before pos.x (53), float locals px/py (49, kept), size before pos (110), flags as bool locals (57), m_3208 store after Func_CED80B (55); suspect: the game's pos/size stores scheduling plus SetupAnchoredRect arg order; best score 49)
 // Enters state 1 (remembering the old state in m_45c): closes the arrows widget and builds the
 // framed help text box with the prompt hint (this EAX). The box is laid out like Func_A8BA0's.
 void COnlineScreen3ABDF4::Func_A80F0()
@@ -1066,7 +1066,10 @@ void COnlineScreen3ABDF4::Func_A80F0()
         w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feListColour, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
     }
     CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x848) * w.Raw<CVec2>(0x850);
-    w.m_root->pos = CVec2(off.x, off.y + 2.0f);
+    float px = off.x;
+    float py = off.y + 2.0f;
+    w.m_root->pos.x = px;
+    w.m_root->pos.y = py;
     w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
     ((CFeSpriteSetup *)w.m_864)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848),
                                               &w.Raw<CVec2>(0x850), 0x1D, 0);
