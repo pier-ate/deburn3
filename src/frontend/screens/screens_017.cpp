@@ -105,7 +105,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
     }
 }
 
-// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVC_vt_003ABEF4@@H@Z (NONMATCHING all blocks, tables, registers match except state 5: the game's `key==0x31` there is `jmp 0x7dc09` into the state-0/0x31 block (state=2; close prompt), ours a 0x20-byte inline copy; so later offsets shift; tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant; esc106: switch(key) form for case 5, `state = key - 0x2F`, case 5 falling into case 0 / goto to the case-0 key switch (score 42: jump threaded but the check is laid out before the dispatch, not after case 0); ours DOES cross-jump case 6/0x32's partial tail into the 0x31 block, only the whole-block copy stays; fixed: slot byte loaded before the state=9/0xF stores (B33/B38); best score 59 with this natural form)
+// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVC_vt_003ABEF4@@H@Z (NONMATCHING all blocks, tables, registers match except state 5: the game's `key==0x31` there is `jmp 0x7dc09` into the state-0/0x31 block (state=2; close prompt), ours a 0x20-byte inline copy; so later offsets shift; tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant; esc106: switch(key) form for case 5, `state = key - 0x2F`, case 5 falling into case 0 / goto to the case-0 key switch (score 42: jump threaded but the check is laid out before the dispatch, not after case 0); ours DOES cross-jump case 6/0x32's partial tail into the 0x31 block, only the whole-block copy stays; fixed: slot byte loaded before the state=9/0xF stores (B33/B38); hk3_34: state 5 check before the dispatch (prefilter) 145, state 5 as its own case before case 0 or as a switch with goto state0 both 42 = best; the game's state-5 `cmp 0x31; jne; jmp 0x7dc09` sits after the state-0 switch and needs the shared 0x31 block, still unsolved; best score 42)
 // Profile/save menu key handler (key=EAX, screen=ECX; called with g_screenMgr.m_s1810 from
 // 0x68620): a two-level switch on the screen's state and the key, moving to the next state, opening
 // the prompt boxes and calling the state setup (0x7D8B0).
@@ -114,7 +114,12 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
     int &state = *(int *)((char *)screen + 4);
     int mode = 0x10;
     switch (state) {
+    case 5:
+        if (key != 0x31)
+            return;
+        goto state0;
     case 0:
+    state0:
         switch (key) {
         case 0x31:
             state = 2;
@@ -169,13 +174,6 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
             state = mode;
             return;
         }
-        return;
-    case 5:
-        if (key != 0x31)
-            return;
-        state = 2;
-        if (g_widgetMgr.m_w68F0.m_active)
-            g_widgetMgr.m_w68F0.Release();
         return;
     case 2:
         switch (key) {
