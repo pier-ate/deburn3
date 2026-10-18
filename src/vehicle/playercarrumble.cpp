@@ -1847,7 +1847,7 @@ bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
     return true;
 }
 
-// FUNCTION: 0x0011c490 ?Func_11C490@CPlayerCar@@ (NONMATCHING the game keeps the loop counter in a stack slot ([esp+0xc], stored at entry with steps still in EBX) and reloads it at the loop top, ours holds it in ESI and has no entry spill; ours also hoists the racer load [+0x13F4] above the state compare; everything else (two-step loop, per-arm dt*2 calls, zero block, part loop, tail calls) matches; tried: i declared at top vs before the loop, ternary vs per-arm calls)
+// FUNCTION: 0x0011c490 ?Func_11C490@CPlayerCar@@ (NONMATCHING the game keeps the loop counter in a stack slot ([esp+0xc], stored before the first call with steps in EBX) and reloads it into ESI at the outer loop head (+0xb0); ours keeps i in ESI throughout; remaining: ECX vs EAX for `this` before the 0x11AEF0 call (+0xd1), ESI/EAX for steps at +0x84; the state load now sits in the zero-block condition (fixed the hoist, 74 -> 58); tried: i declared at top vs before the loop, volatile counter at top (72, worse), ternary vs per-arm calls, state via goto label (58, same); suspect: regalloc tie from the counter's stack home; best score 58)
 // Advances the car by `steps` physics steps of dt (the first argument is a float passed as raw bits: the
 // caller, vehicle_005.cpp, declares it int). Steps run two at a time while more than one remains.
 void CPlayerCar::Func_11C490(int a, int steps)
@@ -1889,8 +1889,7 @@ void CPlayerCar::Func_11C490(int a, int steps)
                 car->Func_123FD0(dt * 2.0f);
             else
                 car->Func_123FD0(dt);
-            int state = CarAt<int>(m_racer, 0x179C);
-            if ((m_BC < 0.5f && m_1400 <= 0.1f) || state == 0 || state == 2) {
+            if ((m_BC < 0.5f && m_1400 <= 0.1f) || CarAt<int>(m_racer, 0x179C) == 0 || CarAt<int>(m_racer, 0x179C) == 2) {
                 m_B0 = 0.0f;
                 m_B4 = 0.0f;
                 m_B8 = 0.0f;
