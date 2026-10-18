@@ -1851,7 +1851,7 @@ struct SSeqBlock
 
 #define NET_FIELD(type, off) (*(type *)((char *)this + (off)))
 
-// FUNCTION: 0x00100440 ?Func_100440@CNetPlayer@@ (NONMATCHING only `mov ecx,0x40` of the memset is scheduled before the 0x5E0/0x5E4 stores (the game: after them, right before `lea edi; rep stosd`); esc207: 207 -> 6 from (1) `short` -1 at +0x6EA (the `(unsigned short)-1` form is the constant 0xFFFF and shares 0xFFFF's EDI, so -1 lost the EBX vote to 0), (2) SMatPair::Init `inline` (an out-of-line COMDAT clobbers every scratch register for its caller: the game spills the 24-count to [esp+0xc] and reloads the pointer from EBX), (3) the game's head order hello/0x5D8/0x5DC, (4) the first block's store order a,c,e,f,b,g,d (ResetX; the others keep e,f,d,a,b,g,c); tried for the last 6: memset first 35, memset through a reference 6, 0x5E4 = 0x5E0 6; best score 6)
+// FUNCTION: 0x00100440 ?Func_100440@CNetPlayer@@ (MATCH: the 0x5E8 zero block as an explicit int loop of 0x40 stores, not memset; the memset form scheduled `mov ecx,0x40` early (score 6). Earlier levers: short -1 at +0x6EA, SMatPair::Init inline vs call, head store order)
 // Clears the player record to its idle state (called for each lobby slot and from Vfn00).
 void CNetPlayer::Func_100440()
 {
@@ -1859,8 +1859,12 @@ void CNetPlayer::Func_100440()
     NET_FIELD(float, 0x5d8) = 0.0f;
     NET_FIELD(int, 0x5dc) = -1;
     NET_FIELD(int, 0x5e0) = 0;
-    NET_FIELD(int, 0x5e4) = 0;
-    memset((char *)this + 0x5e8, 0, 0x100);
+    NET_FIELD(int, 0x5e4) = NET_FIELD(int, 0x5e0);
+    {
+        int *p = (int *)((char *)this + 0x5e8);
+        for (int i = 0; i < 0x40; i++)
+            p[i] = 0;
+    }
     NET_FIELD(short, 0x6ea) = -1;
     NET_FIELD(int, 0x6ec) = -1;
     NET_FIELD(unsigned short, 0x6e8) = 0xffff;
