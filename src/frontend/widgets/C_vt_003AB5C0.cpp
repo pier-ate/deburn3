@@ -55,7 +55,7 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
     return n;
 }
 
-// FUNCTION: 0x000cb5f0 (NONMATCHING first draft, 126 diff lines: frame 0x78 vs the game's 0x48 (the game shares the vector slots between the two bar set-ups and the two images), g_feTextureId loaded before the push; tried: nothing beyond the first draft)
+// FUNCTION: 0x000cb5f0 (NONMATCHING (score 136 from 207; tried: per-part scoping of the bar/text/image locals (202), `int isText` set by an if (177), a plain if-flag before the SetupText call (147), `CFeSpriteDef *sp = m_20` declared at the text block head (136, kept), sp hoisted to after the Alloc calls (168), flag before the bar vectors (197), one bar block sharing size/pivot (269), image vectors hoisted out of their block (171), two SetupText arms (217); suspect: the game loads m_20 into ECX before the flag test and shares the bar vector slots, and the SetText push order/constants differ; best score 136)
 // Shows the widget: a root node with two fading bars, a text line, and a mirrored pair of arrow
 // images (arg == 1 flags the text). Always returns true (mov al,1).
 bool C_vt_003AB5C0::Func_CB5F0(int arg)
@@ -85,35 +85,45 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
         CVec2 anchor(0.0f, s_barY);
         ((CFeBarSprite *)m_1c)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feListColour);
     }
-    CVec2 anchor(0.0f, s_barY);
-    CVec2 pivot(0.0f, 1.0f);
-    CVec2 size(s_barW, 50.0f);
-    m_20->SetupText(&anchor, &pivot, &size, arg == 1 ? 1 : 0, 0.0f);
+    {
+        CFeSpriteDef *sp = m_20;
+        CVec2 anchor(0.0f, s_barY);
+        CVec2 pivot(0.0f, 1.0f);
+        CVec2 size(s_barW, 50.0f);
+        int isText = 0;
+        if (arg == 1)
+            isText = 1;
+        sp->SetupText(&anchor, &pivot, &size, isText, 0.0f);
+    }
     m_10 = g_feTexDict.Alloc((int)m_root, textLayer);
     m_14 = g_feTexDict.Alloc((int)m_root, textLayer);
     m_0c = g_feTexDict.Alloc((int)m_root, textLayer);
-    CVec4 c1;
-    c1 = g_feTextColour;
-    CVec4 c2;
-    c2 = g_feTextColour2;
-    c1.w = 0.0f;
-    c2.w = 0.0f;
-    CVec2 textPos(320.0f, s_textY);
-    ((CFeSprite *)m_0c)->SetText(&textPos, &c1, &c2, 22.0f, 1.0f, 0, FLT_MAX, &g_fePivotHalf,
-                                 g_textBank->strings[0xC1]);
-    CVec4 col;
-    col = *(CVec4 *)g_feCameraTarget;
-    col.w = 0.0f;
-    CVec2 imgSize(80.0f, 40.0f);
-    CVec2 imgPos(s_icon_x, s_textY);
-    ((CFeSprite *)m_10)->SetImage(&imgPos, &g_fePivotHalf, &imgSize, &col,
-                                  *(CTexture **)((char *)&g_carSlots + 0x6A4), &g_feIconUVs[0].uv0,
-                                  &g_feIconUVs[0].uv1, 0);
-    CVec2 uvA(g_feIconUVs[0].uv0.x, g_feIconUVs[0].uv1.y);
-    CVec2 uvB(g_feIconUVs[0].uv1.x, g_feIconUVs[0].uv0.y);
-    CVec2 imgPos2(s_barW - s_icon_x, s_textY);
-    ((CFeSprite *)m_14)->SetImage(&imgPos2, &g_fePivotHalf, &imgSize, &col,
-                                  *(CTexture **)((char *)&g_carSlots + 0x6A4), &uvB, &uvA, 0);
+    {
+        CVec4 c1;
+        c1 = g_feTextColour;
+        CVec4 c2;
+        c2 = g_feTextColour2;
+        c1.w = 0.0f;
+        c2.w = 0.0f;
+        CVec2 textPos(320.0f, s_textY);
+        ((CFeSprite *)m_0c)->SetText(&textPos, &c1, &c2, 22.0f, 1.0f, 0, FLT_MAX, &g_fePivotHalf,
+                                     g_textBank->strings[0xC1]);
+    }
+    {
+        CVec4 col;
+        col = *(CVec4 *)g_feCameraTarget;
+        col.w = 0.0f;
+        CVec2 imgSize(80.0f, 40.0f);
+        CVec2 imgPos(s_icon_x, s_textY);
+        ((CFeSprite *)m_10)->SetImage(&imgPos, &g_fePivotHalf, &imgSize, &col,
+                                      *(CTexture **)((char *)&g_carSlots + 0x6A4), &g_feIconUVs[0].uv0,
+                                      &g_feIconUVs[0].uv1, 0);
+        CVec2 uvA(g_feIconUVs[0].uv0.x, g_feIconUVs[0].uv1.y);
+        CVec2 uvB(g_feIconUVs[0].uv1.x, g_feIconUVs[0].uv0.y);
+        CVec2 imgPos2(s_barW - s_icon_x, s_textY);
+        ((CFeSprite *)m_14)->SetImage(&imgPos2, &g_fePivotHalf, &imgSize, &col,
+                                      *(CTexture **)((char *)&g_carSlots + 0x6A4), &uvB, &uvA, 0);
+    }
     return true;
 }
 
