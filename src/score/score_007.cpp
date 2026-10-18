@@ -20,7 +20,7 @@ template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((
 
 struct CLightBlock { unsigned int v[4]; };
 
-// FUNCTION: 0x0019a3e0 (NONMATCHING prologue to the LookAt row copies match; differs in stack-slot sharing (frame 0xf8 vs 0xb8: the original reuses the dir/neg-temp slots for the segment pair) and in scheduling of the matrix row3 stores against the car loads; tried: b/a decl order, b copy order, dir as b.from, matrix m assign vs init, row3 position, light copy as struct)
+// FUNCTION: 0x0019a3e0 (NONMATCHING: the original loads the car pointer (racer+0x50) and a.from (+0xE80) before the row3 constant, keeps the car in EDI and holds a.from in XMM1 across the block; ours loads them after the row3 stores, car in EAX, a.from in XMM0 (sub esp 0xf8 vs 0xb8); tried: dir/a/b scope blocks (dir+a/b blocks = best), b.z store before b.from, a.to before a.from, car reloaded per access (49), car at top (58), a.from hoisted before row3 (80), a.from first in block (29); suspect: the car-pointer load placement/register (EDI home) and the racer local's lifetime; best score 25)
 // Builds the light view for the racer's score shadow: the graphics manager's light vector, the
 // negated sun direction, and a segment pair (the car's two tracked points) drawn with a look-at
 // matrix.
@@ -29,30 +29,37 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
     CRacer *racer = g_raceState.racers[racerIndex];
     RawAt<CLightBlock>(view, 0) = RawAt<CLightBlock>(&g_graphicsManager, 0x660);
 
-    CVec4 dir = *(CVec4 *)&g_environment.m_entries[g_environment.m_130];
-    view->negSun = -dir;
+    {
+        CVec4 dir = *(CVec4 *)&g_environment.m_entries[g_environment.m_130];
+        view->negSun = -dir;
+    }
     ShadowBeginState();
 
-    dir.x = 0.0f;
-    dir.y = 1.0f;
-    dir.z = 0.0f;
     CMatrix m;
-    m = LookAt(dir, RawAt<CVec4>(racer, 0x30));
+    {
+        CVec4 dir2;
+        dir2.x = 0.0f;
+        dir2.y = 1.0f;
+        dir2.z = 0.0f;
+        m = LookAt(dir2, RawAt<CVec4>(racer, 0x30));
+    }
     m.row[3].v = _mm_setzero_ps();
     m.row[3].y = 0.005f;
 
     char *car = RawAt<char *>(racer, 0x50);
-    CMoveSegment a;
-    a.from = RawAt<CVec4>(car, 0xE80);
-    a.from.y = 0.0f;
-    a.to = RawAt<CVec4>(car, 0xE90);
-    a.to.y = 0.0f;
-    CMoveSegment b;
-    b.to = a.to;
-    b.from = a.from;
-    b.from.z = RawAt<float>(car, 0xBF8);    // .z: 0x19A55F stores at b+8 (was .w before mvp_loop48)
-    b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
-    ShadowDrawSegments(&a, &b, &m, 1.0f, 1.0f, 0.0f);
+    {
+        CMoveSegment a;
+        a.to = RawAt<CVec4>(car, 0xE90);
+        a.to.y = 0.0f;
+        a.from = RawAt<CVec4>(car, 0xE80);
+        a.from.y = 0.0f;
+        CMoveSegment b;
+        b.to = a.to;
+        b.from = a.from;
+        b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
+        b.from.z = RawAt<float>(car, 0xBF8);
+        ShadowDrawSegments(&a, &b, &m, 1.0f, 1.0f, 0.0f);
+    }
     SetAlphaBlendStages();
 }
 
