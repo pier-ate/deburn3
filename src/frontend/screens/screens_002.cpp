@@ -10,7 +10,7 @@
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-// FUNCTION: 0x000722c0 Open@C_vt_003AC054  (NONMATCHING: convention only: the game takes this=ECX and canRestart=AL (copied to BL), the harness build this=EAX and canRestart directly in EBX; the `and esp,-8` frame now matches (esc5 R7b: a provider of four aligned callees, SS_R7B in the driver); the push ecx is the spill slot of `mode`; tried: local CgsID, ternary vs if)
+// FUNCTION: 0x000722c0 Open@C_vt_003AC054  (NONMATCHING: game takes this=ECX and canRestart=AL (copied to BL); harness this=EAX, canRestart direct; remaining: vehicle pair loaded into EAX/ESI vs game EAX=[+0x74], ECX=[+0x70], and the text/help register order; tried: case 4/5 labels swapped (0xFD/0xFC, from the jump table), if/else for index<0 (score 43), CgsID local (worse), ternary on the mask vs if/else on m_04 (0x10 vs 0: score 20, kept); suspect: convention/register homes; best score 20)
 // The title shown depends on the game mode (slot 13 of the mode object).
 bool C_vt_003AC054::Open(bool canRestart, bool b)
 {
@@ -37,10 +37,10 @@ bool C_vt_003AC054::Open(bool canRestart, bool b)
         text = 0xFB;
         break;
     case 4:
-        text = 0xFC;
+        text = 0xFD;
         break;
     case 5:
-        text = 0xFD;
+        text = 0xFC;
         break;
     case 6:
     case 10:
@@ -51,10 +51,10 @@ bool C_vt_003AC054::Open(bool canRestart, bool b)
     case 0x13:
     case 0x14: {
         int index = FindVehicleIndex(link->VehicleId());
-        if (index < 0)
-            text = 0x47B;
-        else
+        if (index >= 0)
             text = index + 0x549;
+        else
+            text = 0x47B;
         break;
     }
     case 8:
@@ -65,11 +65,14 @@ bool C_vt_003AC054::Open(bool canRestart, bool b)
         break;
     }
     g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[text]);
-    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(m_04 ? 0x10 : 0, 0), 3);
+    if (m_04)
+        g_widgetMgr.m_w0D80.Func_D4700(PromptMask(0x10, 0), 3);
+    else
+        g_widgetMgr.m_w0D80.Func_D4700(PromptMask(0, 0), 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w5AD0.Show(mode);
     if (g_fe_5A3759) {
-        const unsigned short *help = g_textBank->strings[0x546];   // esc142 help-bar form
+        const unsigned short *help = g_textBank->strings[0x546];
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.text = help;
         g_fe_46889C.list.count = 1;
