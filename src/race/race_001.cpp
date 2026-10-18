@@ -1414,7 +1414,7 @@ static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQu
     ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
 }
 
-// FUNCTION: 0x00164c80 (NONMATCHING: frame 0x44 and slots = game since ctx moved into a block; left: Reach 0x164DB0 gets this pushed on the stack (game this=ESI, lea esi) so its call set-up and the v copy-back order differ, and ctx.m_best=0 is stored after the m_pos copy; tried: ctx block scope (62->54), CONV_STACK(pa) in Reach (pa had taken ESI), dir load before e in Reach; suspect: Reach's own body allocation decides its this register (esc58), fix Reach's entry first; best score 54, 56 since esc109's Reach change: this still pushed, pa is now the register arg)
+// FUNCTION: 0x00164c80 (NONMATCHING: Reach 0x164DB0 still gets this pushed on the stack (game this=ESI, lea esi) so the call set-up and the v copy-back order differ; tried: ctx block scope (62->54), owner loaded inside the ctx block after m_best (54->41), neg-direct `v = -query[1]` (73), ray pointer local (49), m_live first (92), m_best after owner (56); suspect: Reach's own body allocation decides its this register (esc58), fix Reach's entry first; best score 41)
 // Best flow weight of the entries near the query: the replay path first tries the reversed direction
 // against the owner's key context and returns its non-zero result outright (this=EAX, two stack
 // args, ret 8).
@@ -1423,21 +1423,20 @@ float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
     CONV_STACK(query);
     CONV_STACK(b);
     float x = 0.0f;
-    CFlowKeyCar *owner;
     if (g_game.IsShowingReplay()) {
         CVec4 v = query[1];
         v = -v;
-        owner = *(CFlowKeyCar **)pad1000;
-        x = ((CFlowRay *)&v)->Reach(b, (char *)owner->m_live + 0x30);
+        CFlowKeyCar *o1 = *(CFlowKeyCar **)pad1000;
+        x = ((CFlowRay *)&v)->Reach(b, (char *)o1->m_live + 0x30);
         if (x != 0.0f)
             return x;
     }
-    owner = *(CFlowKeyCar **)pad1000;
     {
         CFlowQueryCtx ctx;
+        CFlowKeyCar *owner = *(CFlowKeyCar **)pad1000;
+        ctx.m_best = 0.0f;
         ctx.m_pos = *(CVec4 *)((char *)owner->m_live + 0x30);
         ctx.m_owner = owner;
-        ctx.m_best = 0.0f;
         ctx.m_live = !g_game.IsShowingReplay() && FLOWREC_BYTE(this, 0x1048);
         FlowTreeQuery(this, query, (SphereQueryFn)FlowQueryCb, &ctx);
         return ctx.m_best + x;
