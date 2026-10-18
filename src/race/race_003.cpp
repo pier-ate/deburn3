@@ -47,7 +47,7 @@ void CFlowCamera::Start()
     }
 }
 
-// FUNCTION: 0x00167040  (NONMATCHING: game keeps index in EBP and key pointer in ECX (cur/next computed once); ours uses ESI only; tried one shape)
+// FUNCTION: 0x00167040 (NONMATCHING: harness score 85 -> 56; the global-first `*(volatile float *)&g_raceFrameTime + now` and the hoisted `nxt = cur + 1` fixed the operand and index-scaling shape; left: key base in EAX (game ECX), next pointer in ECX/EAX swapped, tail index reloaded into ECX not ESI; tried: 10 variants (global order, nxt hoist, tail local, keys pointer for reads, pointer arithmetic next, curKey pointer, nxt after keys); suspect: register homes of keys/next/index (EBP/ECX) across the Func_167CE0 call; best score 56)
 // Steps the track: advances the time and enters the next key once it is reached (this=EAX).
 void CFlowCamera::Update()
 {
@@ -55,29 +55,31 @@ void CFlowCamera::Update()
     if (mode == 3)
         return;
     int cur = self->index;
+    int nxt = cur + 1;
     if (!active)
-        self->now = g_raceFrameTime + self->now;
+        self->now = *(volatile float *)&g_raceFrameTime + self->now;
     else if (mode == 0)
         self->now = self->flow->ProgressPercent();
     else
         self->now = self->flow->m_c28;
     CCamKey *keys = self->Keys();
-    CCamKey *next = &keys[cur + 1];
+    CCamKey *next = keys + nxt;
     if ((next->flags & 0x80000000) == 0x80000000 && self->now >= next->time) {
         if (self->pending || (keys[cur].flags & 0xF0) == 0) {
             self->flow->m_ab8 = next;
             self->flow->Func_167CE0(0xB);
             self->pending = false;
         }
-        self->index++;
+        int ni = self->index + 1;
+        self->index = ni;
         if (active) {
-            unsigned int event = (self->Keys()[self->index].flags >> 8) & 3;
+            unsigned int event = (self->Keys()[ni].flags >> 8) & 3;
             if (event == 1)
                 g_camFlag1 = true;
             else if (event == 2)
                 g_camFlag2 = true;
         }
-        if (mode == 1 && (self->Keys()[self->index].flags & 0xC00) == 0x800)
+        if (mode == 1 && (self->Keys()[ni].flags & 0xC00) == 0x800)
             self->flow->m_c47 = false;
         self->Advance();
     }
