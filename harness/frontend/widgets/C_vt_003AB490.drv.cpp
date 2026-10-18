@@ -121,7 +121,7 @@ void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int
     g_feSink[29] = (int)origin + count;
 }
 // 0x1C7EC0 DrawFeColouredQuad: corners=EAX, origin/count/colours on the stack.
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours)
 { ASM_OPAQUE();
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
     g_feSink[26] = (int)corners; g_feClob(); g_feSink[27] = (int)origin + (int)colours + count;

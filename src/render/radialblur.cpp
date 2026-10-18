@@ -1212,7 +1212,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
 extern bool g_loadingFrameDrawn;        // 0x004D6B30
 extern bool g_fe_5A3749;                // 0x005A3749
 extern CFont *g_font;                   // 0x004D6180 (g_graphicsManager+0x10)
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours); // 0x001C7EC0
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours); // 0x001C7EC0
 void Flush2D();                         // 0x001C69C0
 
 static float s_loadingProgress;         // 0x0075479C (bar fill, 0..1 of the 160-unit bar)
@@ -1275,10 +1275,10 @@ void __stdcall RenderLoadingFrame(float progress)
     r[0].x = x0; r[0].y = yTop; r[1].x = x0; r[1].y = yMid;
     r[2].x = xp; r[2].y = yTop; r[3].x = xp; r[3].y = yMid;
     c[0] = dark; c[1] = blue; c[2] = dark; c[3] = blue;
-    DrawFeColouredQuad(r, &origin, 4, c);
+    DrawFeColouredQuad(&origin, r, 4, c);
     r[0].y = yMid; r[1].y = yBot; r[2].y = yMid; r[3].y = yBot;
     c[0] = blue; c[1] = dark; c[2] = blue; c[3] = dark;
-    DrawFeColouredQuad(r, &origin, 4, c);
+    DrawFeColouredQuad(&origin, r, 4, c);
 
     // Two 2-unit rules across the screen at y 205 and 260 (0x3C84D0/D4), fading in to the centre.
     static const float ruleY[2] = { 205.0f, 260.0f };
@@ -1295,7 +1295,7 @@ void __stdcall RenderLoadingFrame(float progress)
             r[1].x = xa; r[1].y = (ruleY[k] + 2.0f) * sy;
             r[2].x = xb; r[2].y = ruleY[k] * sy;
             r[3].x = xb; r[3].y = (ruleY[k] + 2.0f) * sy;
-            DrawFeColouredQuad(r, &origin, 4, c);
+            DrawFeColouredQuad(&origin, r, 4, c);
         }
     }
 

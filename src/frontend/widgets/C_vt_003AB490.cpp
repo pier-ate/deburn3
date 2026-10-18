@@ -133,7 +133,7 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 }
 
 void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);   // 0x1C7C90 (game order, esc100)
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);   // 0x1C7EC0
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);   // 0x1C7EC0
 extern CVec4     g_feBackdropColour;    // 0x00557980
 extern CVec4     g_fePanelColourA;      // 0x005579A0
 extern CVec4     g_fePanelColourB;      // 0x005579B0
@@ -185,7 +185,7 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
             cols[2] = mid;
             cols[3] = mid;
         }
-        DrawFeColouredQuad(q, &origin, 6, cols);
+        DrawFeColouredQuad(&origin, q, 6, cols);
     }
 
     CVec2 *uv = g_2dCorners + 18;

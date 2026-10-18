@@ -22,7 +22,7 @@ void CFeSpriteSetup::SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const
 // DrawFeBar precedent), and /FORCE:UNRESOLVED in net_004.drv.cpp.
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // MVP draft: the harness has no stand-ins for its callees
 #include "cg1/twod.h"
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);  // 0x001C7EC0
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);  // 0x001C7EC0
 extern C2DTexture *g_fePanelTexA;       // 0x00464670 (placeholder names: the panel corner textures)
 extern C2DTexture *g_fePanelTexB;       // 0x0046466C
 extern C2DTexture *g_fePanelTexC;       // 0x00464674
@@ -117,7 +117,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
         q[2] = CVec2(line.x + x0, y0);
         q[3] = CVec2(q[2].x, q[1].y);
         col[0] = lo; col[1] = hi; col[2] = lo; col[3] = hi;
-        DrawFeColouredQuad(q, &zero, 4, col);
+        DrawFeColouredQuad(&zero, q, 4, col);
     }
     if (flags & 0x10) {
         float x0 = c[7].x - edge.x;
@@ -128,7 +128,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
         q[2] = CVec2(line.x + x0, y0);
         q[3] = CVec2(q[2].x, y1);
         col[0] = hi; col[1] = lo; col[2] = hi; col[3] = lo;
-        DrawFeColouredQuad(q, &zero, 4, col);
+        DrawFeColouredQuad(&zero, q, 4, col);
     }
     CVec4 a, b;
     {   // top line, right to left
@@ -147,7 +147,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
             b = mid;
         }
         col[0] = a; col[1] = b; col[2] = a; col[3] = b;
-        DrawFeColouredQuad(q, &zero, 4, col);
+        DrawFeColouredQuad(&zero, q, 4, col);
     }
     {   // bottom line, right to left
         float xr = c[5].x, y = c[5].y;
@@ -169,7 +169,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
             b = mid;
         }
         col[0] = a; col[1] = b; col[2] = a; col[3] = b;
-        DrawFeColouredQuad(q, &zero, 4, col);
+        DrawFeColouredQuad(&zero, q, 4, col);
     }
 }
 #endif // B3_MVP

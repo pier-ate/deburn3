@@ -21,7 +21,7 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
 #include "cg1/twod.h"
 #include "cg1/fenode.h"                 // Draw2DFlatRects
 
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);   // 0x1C7EC0
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);   // 0x1C7EC0
 
 extern CVec4 g_feFadeColour1;           // 0x00557940 (g_feFade+0xC0)
 extern CVec4 g_feBackdropColour;        // 0x00557980
@@ -81,7 +81,7 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
             for (int i = 0; i < 4; i++)
                 g_feBoxColours[i] = FeMul4(k, g_feBoxShades[i]);
         }
-        DrawFeColouredQuad(r, &zero, 4, g_feBoxColours);
+        DrawFeColouredQuad(&zero, r, 4, g_feBoxColours);
     }
     if (flags & 0x10) {
         CVec4 shadow = FeMul4(g_feBoxShadow, spr->colour);
@@ -115,14 +115,14 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
             g_feBoxColours[i] = hi;
             g_feBoxColours[i + 4] = mid1;
         }
-        DrawFeColouredQuad(p, &zero, 8, g_feBoxColours);
+        DrawFeColouredQuad(&zero, p, 8, g_feBoxColours);
         // The right edge: the same bar, moved by the width.
         for (int i = 0; i < 4; i++) {
             g_feBoxColours[i] = mid;
             g_feBoxColours[i + 4] = lo;
         }
         CVec2 right(spr->size.x, 0.0f);
-        DrawFeColouredQuad(p, &right, 8, g_feBoxColours);
+        DrawFeColouredQuad(&right, p, 8, g_feBoxColours);
         // The top edge, between the bars.
         p[0] = p[1];
         p[1] = p[3];
@@ -132,13 +132,13 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         g_feBoxColours[1] = hi;
         g_feBoxColours[2] = mid;
         g_feBoxColours[3] = mid;
-        DrawFeColouredQuad(p, &zero, 4, g_feBoxColours);
+        DrawFeColouredQuad(&zero, p, 4, g_feBoxColours);
         // The bottom edge: the top one moved down by the height.
         g_feBoxColours[0] = mid1;
         g_feBoxColours[1] = mid1;
         g_feBoxColours[2] = lo;
         g_feBoxColours[3] = lo;
         CVec2 down(0.0f, spr->size.y);
-        DrawFeColouredQuad(p, &down, 4, g_feBoxColours);
+        DrawFeColouredQuad(&down, p, 4, g_feBoxColours);
     }
 }

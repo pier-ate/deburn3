@@ -87,6 +87,13 @@ So the stock libraries can be relinked as-is. For the hotfixed Live and voice li
 that contains a changed function has to be extracted from the XBE as a blob, because a COFF object is
 linked as a unit.
 
+Short DSOUND functions libmatch cannot place still carry their names in `dsound.lib`'s symbol table. Example
+(esc238, address from takedawn/xboxrecomp's interrupt notes): 0x2F8CA1 is
+`DirectSound::CMcpxAPU::ApuInterruptDpcRoutine` (`?ApuInterruptDpcRoutine@CMcpxAPU@DirectSound@@CGXPAU_KDPC@@PAX11@Z`,
+mcpapu.obj), the 12-byte static DPC routine `mov ecx,[esp+8]` (DeferredContext = the CMcpxAPU) / `call 0x2F8C05`
+(`ServiceApuInterruptDpc`) / `ret 0x10`. Per takedawn (only the DPC routine checked here), the APU interrupt path is 0x2F8DE5 -> 0x2F8CC8 -> 0x2F8644
+(`HandleIdleVoice`, voice done); the DPC path 0x2F8CA1 -> 0x2F8C05 -> 0x2F8531 (`ServiceVoiceInterrupt`).
+
 ### QFE differences, measured (text-regions research)
 
 After rematching (with libmatch's dedupe-by-name bug fixed), xapilib, xonlines, xvoice and libcmt code

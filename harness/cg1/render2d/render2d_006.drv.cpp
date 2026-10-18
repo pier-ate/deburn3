@@ -195,7 +195,7 @@ static __declspec(noinline) void TexStripAligned(const CVec2 *pts, const CVec4 *
     ALIGN_PROVIDER();
     Draw2DTexturedStrip(col, origin, pts, count, uvs);
 }
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 static __declspec(noinline) void ColVertsAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count, const CVec2 *uvs)
 {
     ALIGN_PROVIDER();
@@ -204,7 +204,7 @@ static __declspec(noinline) void ColVertsAligned(const CVec2 *pts, const CVec4 *
 static __declspec(noinline) void QuadAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count)
 {
     ALIGN_PROVIDER();
-    DrawFeColouredQuad(pts, origin, count, col);
+    DrawFeColouredQuad(origin, pts, count, col);
 }
 static __declspec(noinline) void StripAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count)
 {

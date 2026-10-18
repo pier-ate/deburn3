@@ -2096,6 +2096,20 @@ SetupTextBox stand-in that takes this=ESI (one sink per argument; the summed-arg
 store schedule and call set-ups now match; left only callee-saved homes (a zero hoisted into EBX; game text=EDI,
 texture=EBX, zeros as immediates). textpanel.h now includes screens_C_vt_003AC0C0.h for g_feTextBoxParams.
 
+**Re-tested and reverted (esc238, 2026-10-18): a callee-only MATCH is not evidence of the declared order.** The
+attempt log of 0x1C6850 (hk1, attempts 15/16) showed Alloc itself MATCH with a definition-only `(int layer, int
+parent)` (its 2-line residual is only the SIB order `[edx+eax+4]` vs the game's `[eax+edx+4]`). esc238 swapped the
+declaration, the definition and all 359 call sites and stand-ins in 98 files together (tools/swapargs.py Alloc
+--arity 2 --exclude-file src/vehicle/) and ran the whole tree: 0x1C6850 MATCH (+1) but 20 callers lost (-20; total
+3017 -> 2998), the same caller set match_m24/m26 fixed in the other direction: 0x95F10/0x96120/0x962C0 (xblserver),
+widgets_010 (3), C_vt_003ABF94 (2), and one each in C_vt_003ABE34/E54/E74/ECC, C_vt_003AC0C0, online_004,
+widgets_007, C_vt_003AB490/498/4F0/568/5C8. 0x95F10's diff is the R9 signature: the game loads the parent
+(`mov ecx,[0x557a34]`) early but pushes it right before `inc eax` (the layer), ours loads it into EAX and pushes it
+early. Reverted with the same script (a 2-swap is its own inverse; all 98 files back to HEAD). Rule: when a
+definition-only parameter swap matches the callee, test the callers before believing it; many callers agreeing on
+the R9 set-up order outweigh one callee's SIB operand order (pseudo-register numbering follows the parameter order,
+so a swapped definition can fix a SIB pair by accident). Alloc stays `(parent, layer)`; its SIB pair is still open.
+
 ## match_m23: stored permuter matches, pointer copies for store order, SIB base/index order (2026-10-10)
 
 **Stored matches never applied.** Four exact matches from permuter batch 11 (summary.csv, Oct 8) were still

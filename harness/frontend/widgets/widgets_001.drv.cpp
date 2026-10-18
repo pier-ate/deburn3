@@ -7,7 +7,7 @@ static volatile int g_sink, g_sink2, g_sink3;
 
 // 0x1C7EC0: corners=EAX, origin/count/colours on the stack (caller-pop). 0x1C7C90: corners=EAX,
 // colour=ECX, origin/count on the stack.
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
     g_sink2 = (int)corners; g_clob(); g_sink2 = (int)origin; g_sink3 = (int)colours + count;

@@ -112,7 +112,7 @@ void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corn
     g_esc2 = (void *)uvs;
     g_esc2 = (void *)count;
 }
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
     ALIGN_NEED();

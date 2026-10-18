@@ -54,7 +54,7 @@ extern CVec4 g_fePanelColourA;          // 0x005579A0
 extern CVec4 g_fePanelColourB;          // 0x005579B0
 extern CVec2 g_fePanelUV[2];            // 0x00572748
 // 0x1C7EC0: four corners (EAX), an origin, the count and one colour per corner on the stack.
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
 // FUNCTION: 0x000fa840 ?DrawFePanel@@ (NONMATCHING structure, colour/corner globals and calls agree; stack slots of the CVec2 temporaries (a/v0/v1, corner temps) are allocated differently, ~158 lines differ; tried: named vs direct corner stores, a scoped/unscoped/inlined, v0/v1 order, origin first)
 // Draw callback of the panel sprite: a textured body, a coloured gradient strip and a textured end cap.
@@ -90,7 +90,7 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     cols[5] = c2;
     cols[2] = c1;
     cols[3] = c1;
-    DrawFeColouredQuad(q, &origin, 6, cols);
+    DrawFeColouredQuad(&origin, q, 6, cols);
 
     q[0] = CVec2(q[5].x, q[0].y);
     q[1] = CVec2(q[0].x + v1.x, q[1].y);

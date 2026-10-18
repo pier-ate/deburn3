@@ -34,7 +34,7 @@ void CFeBarSprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *s
 
 // Two calls into the 2D library's quad queue (pilot: render2d), called with the corners in EAX.
 // 0x1C7EC0: four corners (EAX), an origin, the count and one colour per corner.
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 // 0x1C7C90: four corners (EAX), one colour (ECX), an origin and the count.
 #if defined(B3_MVP)
 // MVP link: this is Draw2DStrip (cg1/render2d/render2d_006.cpp); under this name it was an unresolved trap
@@ -76,7 +76,7 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     q[1] = CVec2(bar->pos.x, bar->pos.y + h);
     q[2] = CVec2(bar->pos.x + margin, bar->pos.y);
     q[3] = CVec2(bar->pos.x + margin, bar->pos.y + h);
-    DrawFeColouredQuad(q, &origin, 4, cols);
+    DrawFeColouredQuad(&origin, q, 4, cols);
 
     q[0] = CVec2(bar->pos.x + margin, bar->pos.y);
     q[1] = CVec2(bar->pos.x + margin, bar->pos.y + h);
@@ -92,5 +92,5 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     q[1] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y + h);
     q[2] = CVec2(bar->pos.x + margin + fadeW + margin, bar->pos.y);
     q[3] = CVec2(bar->pos.x + margin + fadeW + margin, bar->pos.y + h);
-    DrawFeColouredQuad(q, &origin, 4, cols);
+    DrawFeColouredQuad(&origin, q, 4, cols);
 }

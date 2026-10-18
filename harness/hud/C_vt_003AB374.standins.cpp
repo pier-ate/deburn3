@@ -27,7 +27,7 @@ void CB3HUDComponent::SetVisible(bool show)
 // ---- the 2D library's quad queue, called by DrawFeBar (0xB53F0, included above)
 static void (*volatile g_quadClob)();
 static volatile int g_quadSink2, g_quadSink3;
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
     g_quadSink2 = (int)corners; g_quadClob(); g_quadSink2 = (int)origin; g_quadSink3 = (int)colours + count;

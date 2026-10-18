@@ -461,7 +461,7 @@ struct SFeRect { CVec2 pos; CVec2 size; CVec4 colour; };      // the resolved re
 typedef void (*PFN_FeRectDraw)(SFeRect *rect, void *ctx);
 // 0x1C7EC0 (not decompiled; defined as a stand-in in the harness): four corners (EAX), an origin, the
 // count and one colour per corner on the stack.
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
 // A per-TU .bss copy with a dynamic initialiser (0x752F74), read as a variable, not folded.
 static float kByteScale = 1.0f / 255.0f;
@@ -497,7 +497,7 @@ void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx)
     q[2].x = q[3].x;
     q[2].y = q[0].y;
     CVec2 origin(0.0f, 0.0f);
-    DrawFeColouredQuad(q, &origin, 4, cols);
+    DrawFeColouredQuad(&origin, q, 4, cols);
 }
 
 // FUNCTION: 0x001c61a0
@@ -522,7 +522,7 @@ void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
     q[2].x = q[3].x;
     q[2].y = q[0].y;
     CVec2 origin(0.0f, 0.0f);
-    DrawFeColouredQuad(q, &origin, 4, cols);
+    DrawFeColouredQuad(&origin, q, 4, cols);
 }
 
 // FUNCTION: 0x001c6500 (NONMATCHING frame, slots and flow match; only load order of operands differs: game pos.y loads parent first, pos.x add loads scaled first, size.x loads node first, colour movaps parent then node; ours the reverse at each; tried: tint named/inline, colour operand order (node-first is worse: extra movaps hoist), size operand order, CFeSpriteDef vs 0x20-byte SFeRect local; suspect: per-component explicit float statements instead of CVec2 operators; esc205: the node as a CFeSpriteDef at block+8 (pos/size/colour/invSize = draw data/m_38 parent/draw) instead of byte offsets: 22 -> 20 (the size.y/pos.y loads now agree); swapping the tint, size or pos operands, or `pos * size + savedPos` in one expression: 20-27, the commutative load order does not follow the source; esc237: size before pos 54, a `CVec2 psize = parent->savedSize` copy 84, `s->colour * parent->savedColour` 20; best score 20)
@@ -1413,7 +1413,7 @@ void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const
 // Appends a triangle strip of `count` points (corners[i] + origin) with one colour per point (colours[i]) to
 // the batch, joined to a strip already in it like Draw2DStrip (0x1C7C90). eax=corners; origin, count and
 // colours on the stack.
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
+void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours)
 {
     if (g_2dModeB == 2)
         return;
