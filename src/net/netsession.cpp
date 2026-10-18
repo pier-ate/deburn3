@@ -786,10 +786,11 @@ struct SNetMsgEntry
 {
     char b[0xC0];
     SNetMsgEntry();
+    ~SNetMsgEntry();
 };
 __declspec(noinline) SNetMsgEntry::SNetMsgEntry() { }
 
-// FUNCTION: 0x000fc3d0 (NONMATCHING this arrives on the stack (ret 4) not in EBX, and LTCG expands the vector-constructor loop into a call of the element ctor per entry where the game keeps one `call 0x11000` (??_H) per record; the 8-record loop is also rotated; tried: placement new[] of a plain ctor class, noinline ctor with a volatile self-copy, driver helper call)
+// FUNCTION: 0x000fc3d0 (NONMATCHING this arrives in EAX not EBX (game: EBX, kept across the ??_H call and returned in EAX), and LTCG expands the array construction into an inline loop calling the element ctor per entry where the game keeps one `call 0x11000` (??_H, ctor 0x1A9C40) per record; the 8-record loop is also rotated; tried: placement new[] (while/for/do forms, typed pointer, this-based), noinline ctor with a volatile self-copy, driver helper call, element ctor defined out of line in a nogl TU (still loops, 74), declared element dtor (score 51 -> 50); suspect: what makes MSVC pick the 4-arg iterator over the loop for the element class (dtor/EH-related element shape?); best score 50)
 // The session constructor body, from the static initialiser 0x2B7CD0 (this=EBX): the vtables of the Xbox
 // Live link (+0x92A8) and the lobby client (+0x937C), then each of the 8 player records (+0x9A60, 0x4DB0
 // bytes): its vtable and the constructor loop over its 24 message entries (+0x3B70).
@@ -801,7 +802,8 @@ CNetSession *CNetSession::Func_FC3D0()
     char *rec = self + 0x9A60;
     for (int n = 8; n != 0; n--) {
         *(const void *const **)rec = vtbl_3AC6E8;
-        new (rec + 0x3B70) SNetMsgEntry[24];
+        SNetMsgEntry *e = (SNetMsgEntry *)(rec + 0x3B70);
+        new (e) SNetMsgEntry[24];
         rec += 0x4DB0;
     }
     return this;
