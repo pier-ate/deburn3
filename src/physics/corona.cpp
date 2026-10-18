@@ -193,7 +193,7 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
     }
 }
 
-// FUNCTION: 0x00180520 FxCrashUpdate (NONMATCHING esc221: still 2 (callsiteaudit --padshape does not list it: the spare 4 bytes are ours, game frame 0xC = dmg + pts); tried: `int i` at the top, pts declared before a separately assigned dmg, `i ^ flip` without the wheel local and explicit true/(signed char)-1 (3); without the FxSoundSub call the 2 frame rows stay (diagnostic); esc219: best score 2, only the frame: sub esp 0x10 vs the game's 0xC (4 spare bytes at the top; slots, homes, SIB and call set-up match); fixed by the Func18A170/Func_14D580 stand-ins (53 -> 13), plain dmg/pts locals instead of the struct (13 -> 8) and FxUpdatePoints declared (fx, car, pts) (8 -> 2); tried: pts declared first, unsigned flip, no wheel local, dmg re-read (25), a non-aligned noinline driver helper; suspect: a dead spill slot)
+// FUNCTION: 0x00180520 FxCrashUpdate (NONMATCHING esc221: still 2 (callsiteaudit --padshape does not list it: the spare 4 bytes are ours, game frame 0xC = dmg + pts); tried: `int i` at the top, while-loop counter (2, tie, kept), dmg in a block (18), flip first (16), count local (27), no wheel local (3), dmg re-read (19), pts declared before a separately assigned dmg, `i ^ flip` without the wheel local and explicit true/(signed char)-1 (3); without the FxSoundSub call the 2 frame rows stay (diagnostic); esc219: best score 2, only the frame: sub esp 0x10 vs the game's 0xC (4 spare bytes at the top; slots, homes, SIB and call set-up match); fixed by the Func18A170/Func_14D580 stand-ins (53 -> 13), plain dmg/pts locals instead of the struct (13 -> 8) and FxUpdatePoints declared (fx, car, pts) (8 -> 2); tried: pts declared first, unsigned flip, no wheel local, dmg re-read (25), a non-aligned noinline driver helper; suspect: a dead spill slot)
 // sv19_09 (best score 53): cause is the callee 0x181900 FxUpdatePoints: ours takes pts on the stack (lea ecx; push ecx) where the game
 // passes pts=EDI direct, which pulls our car/flip homes (EDI/ESI) and fx (ECX->EBX) off; fix that convention first. Untried: swapping the
 // (fx, car) declaration order (needs entitymgr.cpp:2194 + header + driver edits).
@@ -212,13 +212,15 @@ void FxCrashUpdate(CB3EffectsManager *fx, SFxCrashCar *car)
     SFxPoints pts;
     FxPoints180650((const float *)(car->def + 0x5C), &pts);
     int flip = fx->m_64584 & 1;
-    for (int i = 0; i < car->numWheels; i++) {
+    int i = 0;
+    while (i < car->numWheels) {
         int wheel = i ^ flip;
         if (dmg->wheelState[wheel] != 3)
             FxWheelEffect(fx, car, wheel, 0, &pts, 1, -1);
+        i++;
     }
     FxUpdatePoints(fx, car, &pts);
-    FxSoundSub(&g_soundMgr.m_pad47A0[256], car);        // 0x40FBB0 = g_soundMgr + 0x48A0
+    FxSoundSub(&g_soundMgr.m_pad47A0[256], car);
 }
 
 // ---- p345_phys: 0x17FB10 (crash sparks along the car's wheel lines) ----
