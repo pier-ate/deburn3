@@ -264,19 +264,17 @@ void CTrafficJunction::StepLane(int lane)
     } while (car);
 }
 
-// FUNCTION: 0x0019c1f0 (NONMATCHING the game loads maxParam first into EDX and keeps it there while esi/edi build the lane index; mine loads it late into ESI/EBX; tried: nested/early-return forms, maxP local first, min/max locals, volatile local, operand swap)
+// FUNCTION: 0x0019c1f0 (NONMATCHING lane arrives in EDX (game: ECX, first used by `cmp ecx,1`) and the game's maxParam load sits in EDX before the path lookup; ours loads the path first into ECX; tried: early-return + ternary (82 -> 61), nested if/else (69), maxP-first locals, path local, m_lanes direct, flag-first, int p local (66), !(c==NONE) ternary (76); suspect: lane register choice in the LTCG caller set-up; best score 61)
 bool CTrafficJunction::LaneClear(int lane)
 {
-    if (lane != 1 || m_1C) {
-        const CJunctionLaneSet *l = m_lanes;
-        unsigned char c = g_laneCars[g_trafficPaths[l->path[lane]].laneBase + l->minParam[lane]];
-        if (c != TRAFFICCAR_NONE)
-            return (int)g_trafficCars[c].pathParam > l->maxParam[lane];
-    }
-    return true;
+    if (lane == 1 && !m_1C)
+        return true;
+    int maxP = m_lanes->maxParam[lane];
+    unsigned char c = g_laneCars[g_trafficPaths[m_lanes->path[lane]].laneBase + m_lanes->minParam[lane]];
+    return c == TRAFFICCAR_NONE ? true : (int)g_trafficCars[c].pathParam > maxP;
 }
 
-// FUNCTION: 0x0019c250 (NONMATCHING p478: root cause is LaneClear 0x19C1F0's body, not this function's boundary; the game's LaneClear clobbers ECX (cvttss2si ecx; setg al) so lane must live in ESI across the call, ours uses EDX/EBX and leaves ECX intact so LTCG keeps lane in ECX; 3 LaneClear variants (maxP first, early return) did not get closer. caller of the unmatched LaneClear: the game keeps this in EDI and lane in ESI and loads minParam before maxParam; mine takes this in ESI/lane ECX; tried: minP/maxP local order, GetTrafficCar form; esc135: the lane car's `ahead` read through GetTrafficCar(c)->ahead gives the game's `add eax,g_trafficCars; mov al,[eax+0x45]` (51 -> 41); the final GetTrafficCar's `test eax,eax` is the open 0x1A8EE0 cause)
+// FUNCTION: 0x0019c250 (NONMATCHING score 41; LaneClear 0x19C1F0 is the open cause: it must clobber ECX so lane moves to ESI across the call (not yet reproduced: best LaneClear 61); tried in FirstCar: ifelse next, direct car ptr (no change). Older note: p478: root cause is LaneClear 0x19C1F0's body, not this function's boundary; the game's LaneClear clobbers ECX (cvttss2si ecx; setg al) so lane must live in ESI across the call, ours uses EDX/EBX and leaves ECX intact so LTCG keeps lane in ECX; 3 LaneClear variants (maxP first, early return) did not get closer. caller of the unmatched LaneClear: the game keeps this in EDI and lane in ESI and loads minParam before maxParam; mine takes this in ESI/lane ECX; tried: minP/maxP local order, GetTrafficCar form; esc135: the lane car's `ahead` read through GetTrafficCar(c)->ahead gives the game's `add eax,g_trafficCars; mov al,[eax+0x45]` (51 -> 41); the final GetTrafficCar's `test eax,eax` is the open 0x1A8EE0 cause)
 CTrafficCar *CTrafficJunction::FirstCar(int lane)
 {
     if (LaneClear(lane))
