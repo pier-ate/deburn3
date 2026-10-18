@@ -575,7 +575,12 @@ single-function judge can't handle LTCG). Write-up: `docs/research/decomp-wtf.md
      - the patched wibo (`28e3451`): the stock XDK tools run on Linux, byte-identical to native on 9 TUs.
 
      Status table and reports: `docs/research/xbox-decompdecomp.md` "Status".
-   - Next: Phase 1b (0xCC padding, XDK in Setup, Ghidra XBE loading, library set-aside, project creation). Open: how the patched wibo ships.
+   - Phase 1b done (pushed):
+     - Xbox games now import as decompdecomp projects: Ghidra loads the XBE, XDK library code is set aside, VC 7.1 compiles against your XDK, and objdiff judges;
+     - Burnout 3's import found 4,045 of the 4,269 vetted game functions, and trivial leaves MATCH.
+
+     The patched wibo ships as pier-ate/wibo release 1.2.0-xbox.2, pinned in decompdecomp.
+   - Next: Phase 2 (LTCG mode), plus the Phase 1 follow-ups listed in the plan's Status table.
 
 ## Open backlog
 - **MVP bugs (user-reported; maintenance mode, fix only when the user asks).** Fixed ones are in History (2026-10-11).
