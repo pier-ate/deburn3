@@ -6,7 +6,7 @@
 
 static float kUnitHeight = 25.0f;       // 0x0054F708 (the TU's one local initialiser)
 
-// FUNCTION: 0x00050200  (NONMATCHING bar block scheduling: our pos.x = 30 - 216 subtract runs before the v store, the game's after the grid mul; tried: Place with named locals, pos local first, v/u/pos orders, pivot reuse; suspect: scheduler tie, see look-alike 0x51650; best score 58)
+// FUNCTION: 0x00050200  (NONMATCHING: the label's `this` (m_sprites[LABEL]) is loaded into EBX before the pushes, the game loads it into EDX after them, and the bar block schedules differently (pos.x = 30 - 216 runs before the v store); tried: Place with named locals, pos local first, v/u/pos orders, pivot reuse, hoisted label pointer, inline CVec2 temps, text pointer local, bar->size before pos (78, kept); suspect: scheduler tie around the SetText call; best score 78)
 void CB3HUDEscapeDistance::Init()
 {
     m_active = true;
@@ -31,8 +31,8 @@ void CB3HUDEscapeDistance::Init()
     float texScale = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     bar->v = 0.0f;
     bar->u = texScale * (size.y / size.x);
-    bar->pos = CVec2(30.0f, 14.0f) - size * CVec2(1.0f, 0.5f);
     bar->size = size;
+    bar->pos = CVec2(30.0f, 14.0f) - size * CVec2(1.0f, 0.5f);
     bar->colour = g_hudManager.barColour;
     bar->draw = HudDrawBar;
 
