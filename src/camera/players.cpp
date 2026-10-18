@@ -61,17 +61,18 @@ __declspec(noinline) void C_vt_003A9514::Setup(CCamOut *out)
 // The game's plain copy of CMatrix::GetQuat (0x11B10: matrix=EAX, quat=ECX); the header inline is the expanded twin (esc40 R6e).
 void GetQuatPlain(const CMatrix *m, CVec4 *q);
 
-// FUNCTION: 0x0015bef0 (NONMATCHING the game's this arrives directly in ESI with slot=EAX, out=ECX (no ret N) because its GetQuat copy takes matrix=EAX, quat=ECX; the harness's out-of-line GetQuat takes this in ESI, which pushes ours to a stack slot param and copies; tried: member vs static, parameter orders, CopyMatrix helper vs macro, extra driver callers of operator*/GetQuat)
+// FUNCTION: 0x0015bef0 (NONMATCHING the game's this arrives directly in ESI with slot=EAX, out=ECX (no ret N) because its GetQuat copy takes matrix=EAX, quat=ECX; the harness's out-of-line GetQuat takes this in ESI, which pushes ours to a stack slot param and copies; tried: member vs static, parameter orders, CopyMatrix helper vs macro, extra driver callers of operator*/GetQuat, qp-before-store (84), no `to` local (101); suspect: cam (3rd param) arrives on the stack ([ebp+8]) in ours, the game takes it in ESI; best score 84)
 void C_vt_003A9514::Retarget(int slot, CCamOut *out, C_vt_003A9514 *cam)
 {
-    cam->m_68 = slot;
+    C_vt_003A9514 *c = cam;
+    c->m_68 = slot;
     CQuatPos *qp = (CQuatPos *)&out->quat;
     CMatrix m;
     CopyMatrix(m, qp->ToMatrix());
-    CSlotCar *to = g_slotCars[cam->m_68].car;
-    CopyMatrix(m, m * *(const CMatrix *)((char *)g_slotCars[cam->m_6c].car + 0x70));
+    CSlotCar *to = g_slotCars[c->m_68].car;
+    CopyMatrix(m, m * *(const CMatrix *)((char *)g_slotCars[c->m_6c].car + 0x70));
     CopyMatrix(m, m * **(const CMatrix **)((char *)to + 0x204));
-    cam->m_6c = cam->m_68;
+    c->m_6c = c->m_68;
     GetQuatPlain(&m, &qp->rot);
     qp->pos.v = m.row[3].v;
 }
