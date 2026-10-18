@@ -501,15 +501,16 @@ void CNetSession::Func_1B80C0(int key, const unsigned char *data, int size)
     e->done = false;
 }
 
-// FUNCTION: 0x001b81b0 (NONMATCHING the original strength-reduces to a base at +0xA8 = m_08, keeps stores in source order m_00,msg,m_04,m_08,done, zero in EBP, -1 in EDI; ours bases at +0xA4 and emits stores in field order; tried: store orders (5), pointer walk, do-while, direct s->m_out[i] indexing (not unrolled, this=EDX, 154), m_08-first/msg-first/chained -1 (worse); suspect: entry type or an inline per-entry reset helper; best score 54)
+// FUNCTION: 0x001b81b0 (NONMATCHING the original strength-reduces to a base at +0xA8 = m_08 and ours at +0xA4 = m_04, so every store displacement is off by 4; tried: msg computed into a local before the stores (54 -> 25, the original computes msg before the first store), pointer walk (173), hand-unrolled x4 do/for (25), int-index stores (25), int* m_08 store (30), entry declared outside the loop (25); suspect: the strength-reduction base choice (which entry field the induction pointer names); best score 25)
 void CNetSession::Func_1B81B0()
 {
     CNetSessionView *s = (CNetSessionView *)this;
     s->m_numOut = 0;
     for (int i = 0; i < 32; i++) {
         SNetOutEntry *e = &s->m_out[i];
+        CNetMsgHeader *m = (CNetMsgHeader *)(s->m_msgPool + i * s->m_msgSize);
         e->m_00 = -1;
-        e->msg = (CNetMsgHeader *)(s->m_msgPool + i * s->m_msgSize);
+        e->msg = m;
         e->m_04 = 0;
         e->m_08 = -1;
         e->done = true;
