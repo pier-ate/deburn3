@@ -284,7 +284,7 @@ extern float g_debugColour[4];          // 0x005A7F90 (xyz random per surface id
 
 // The CRGBA::Set copy (0x11F10) is called out of line here.
 #pragma inline_depth(0)
-// FUNCTION: 0x00116a10 (NONMATCHING close: same instruction mix, but the game keeps three CVec4 copies at [esp+0x20..0x40] distinct from the colour temp at [esp+0x10] (frame 0x44, ours 0x34 because the temp shares the first copy's slot) and hoists 0.0254 into XMM3 for the three y additions with a different store order; tried: separate col local first, CVec4 p[3] array (worse), local vertex count, forceinline/macro for the random step)
+// FUNCTION: 0x00116a10 (NONMATCHING close: same instruction mix, but the game keeps three CVec4 copies at [esp+0x20..0x40] distinct from the colour temp at [esp+0x10] (frame 0x44, ours 0x34: our a copy takes [esp+0x10], the colour temp's slot, so a/b/c are not live together with col) and hoists 0.0254 into XMM3 for the three y additions with a different store order; tried: separate col local first, col declared before/after a,b,c, col per-use blocks (90, worse), a,b,c in an inner block, a,b,c copy-assign `a = tri->v0` (148, worse), CVec4 p[3] array (worse), local vertex count, hoisted lift constant, forceinline/macro for the random step; suspect: the game's a/b/c copies are live across the colour sets, our allocator frees a's slot early; best score 84)
 // WalkMesh callback of the streamed-mesh debug pass: queues one triangle lifted 0.0254 above the
 // surface, in a random colour per surface id, and flushes the queue past 61 vertices.
 bool StreamDebugCallbackTris(SDebugTri *tri)
@@ -292,7 +292,6 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     CVec4 col;
     if (tri->m_68 != g_debugVertCountB) {
         g_debugVertCountB = tri->m_68;
-        // 0.416666657 = 5/12 (0x3ED55555 at 0x3B1E88); 0.416667f rounds to 0x3ED5556B (esc204, fieldcheck FLOAT).
         g_debugColour[0] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
         g_debugColour[1] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
         g_debugColour[2] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
@@ -302,15 +301,16 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     b.v = tri->v1.v;
     c.v = tri->v2.v;
     int n = g_debugVertCount;
+    const float lift = 0.0254f;
 #define V ((SDebugVert *)g_debugVerts)
     V[n].x = a.x;
-    V[n].y = a.y + 0.0254f;
+    V[n].y = a.y + lift;
     V[n].z = a.z;
     V[n + 1].x = b.x;
-    V[n + 1].y = b.y + 0.0254f;
+    V[n + 1].y = b.y + lift;
     V[n + 1].z = b.z;
     V[n + 2].x = c.x;
-    V[n + 2].y = c.y + 0.0254f;
+    V[n + 2].y = c.y + lift;
     V[n + 2].z = c.z;
     float k = 1.2f;
     col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
@@ -333,6 +333,9 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     }
     return true;
 }
+#undef V
+#undef V
+#undef V
 #undef V
 
 struct SDebugSurf
