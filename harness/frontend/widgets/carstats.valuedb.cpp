@@ -1,24 +1,48 @@
-// Stand-ins for 0xC0080: the real CgsIDToString and a Register shaped like 0x1AEDB0
-// (this=EDI, cfg=EBX, name/group/flags on the stack, ret 0xC).
+// Stand-ins for 0xC0080: the real CgsIDToString, and CValueRegistry::Register (0x1AEDB0) with the body
+// of src/cg1/valuedb/valuedb.cpp, FindFreeSlot (0x1AED70) and ValueDBMakeKey (0x1AEEB0, name=EAX,
+// group and cfg on the stack, as in audio_014.registry.cpp).
+#include <stdio.h>
 #include "core/valuedb.h"
 #include "common/conv.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 
 static void (*volatile g_vrClob)();
-static int volatile g_vrSlot;
+static int volatile g_vrSink;
+static int volatile g_vrSink2;
+
+unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg)
+{
+    CONV_STACK(group);
+    CONV_STACK(cfg);
+    g_vrSink = (int)name;
+    g_vrClob();
+    g_vrSink2 = (int)group + (int)cfg;
+    return g_vrSink2;
+}
+
+int CValueRegistry::FindFreeSlot()
+{
+    int i = m_cursor;
+    while (m_entries[i].type != VALUE_FREE) {
+        if (++i >= m_capacity)
+            i = 0;
+    }
+    m_cursor = i;
+    return i;
+}
+
 CValueEntry *CValueRegistry::Register(const char *name, const char *group, const char *cfg, int flags)
 {
-    CONV_STACK(name);
-    CONV_STACK(group);
-    CONV_STACK(flags);
-    g_vrClob();
-    int slot = m_cursor + g_vrSlot;
-    g_vrClob();
+    char tag[16];
+    unsigned hash = ValueDBMakeKey(name, group, cfg);
+    int slot = FindFreeSlot();
+    sprintf(tag, "GtCommVa%04d", slot);
+
     CValueEntry *e = &m_entries[slot];
-    e->name = name;
+    e->name  = name;
     e->group = group;
-    e->cfg = cfg;
-    e->hash = (unsigned)cfg + m_capacity;
+    e->cfg   = cfg;
+    e->hash  = hash;
     e->flags = (unsigned char)flags;
     m_count++;
     return e;

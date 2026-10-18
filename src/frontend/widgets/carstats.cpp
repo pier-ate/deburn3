@@ -227,7 +227,7 @@ static __forceinline void RegisterPhysFloat(CValueRegistry *r, const char *name,
     }
 }
 
-// FUNCTION: 0x000c0080 (NONMATCHING orig computes each &widget->m_phys[slot][n] into EBP before the Register call and keeps slot in ESI, reloading widget/slot from the stack for block 2; ours sinks the lea and keeps slot in EBP; stand-in conventions/registers otherwise agree; tried: helper with expression arg, named float* locals, hand-inlined bodies, volatile widget, full RegisterFloat-shaped helper with min/max/count/flags + range check (no change); suspect: the carstats.valuedb.cpp Register stand-in instead of the real 0x1AEDB0 body (try including src/cg1/valuedb/valuedb.cpp); best score 64)
+// FUNCTION: 0x000c0080 (NONMATCHING block 2 of the original recomputes &widget->m_phys[slot][1] as a fresh expression from the stack args (widget reloaded from [esp+0x124], slot from [esp+0x128]) after the call, ours reuses the row pointer with add ebp,4; the ESI slot home and the pushes differ too; tried: CONV_STACK(widget)/(slot) (no change), named float* locals (64), no r local (64), row pointer for both blocks (46, kept), row pointer per call or at top (64/78), mixed row/direct second pointer (64), real Register body in the valuedb stand-in (64, no change); suspect: the second pointer is a separate expression in the original, and the first pointer's lea is hoisted above the call only with the row; best score 46)
 void __stdcall RegisterVehicleValues(CB3CarViewComponent *widget, int slot)
 {
     char name[16];
@@ -237,10 +237,9 @@ void __stdcall RegisterVehicleValues(CB3CarViewComponent *widget, int slot)
     while (*p == ' ' && p >= name)
         *p-- = 0;
     sprintf(cfg, "../Export/ValueDB/VehiclePhysics/%s.cfg", name);
-    CValueRegistry *r = &g_valueDB->m_registry;
-    RegisterPhysFloat(r, "Mass (Kg)", "Physics/Vehicle", &widget->m_phys[slot][0], cfg, 0.0f, 0.0f, 0, 0);
-    r = &g_valueDB->m_registry;
-    RegisterPhysFloat(r, "Max Speed In Boost", "Physics/Race Car/Misc", &widget->m_phys[slot][1], cfg, 0.0f, 0.0f, 0, 0);
+    float (*row)[2] = &widget->m_phys[slot];
+    RegisterPhysFloat(&g_valueDB->m_registry, "Mass (Kg)", "Physics/Vehicle", &(*row)[0], cfg, 0.0f, 0.0f, 0, 0);
+    RegisterPhysFloat(&g_valueDB->m_registry, "Max Speed In Boost", "Physics/Race Car/Misc", &(*row)[1], cfg, 0.0f, 0.0f, 0, 0);
 }
 
 // FUNCTION: 0x000c01e0
