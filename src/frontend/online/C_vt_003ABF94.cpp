@@ -1101,13 +1101,13 @@ void LobbyPromptCb5(bool ok, void *user)
     }
 }
 
-// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z (NONMATCHING the game has no frame (no push ebp/and esp, flags/ok read straight from [esp+N], bl=flags bit 4, edi holds the prompt text into one shared SetPromptTexts tail); ours becomes an `and esp,-8` provider (ebp frame, push ecx) because the shared ONL_ALIGNED_CALLEE stand-ins (CCC90, CDDD0, EnterBrowse) make >= 4 W callees, so everything shifts; tried: ternary/nested-if/goto-to-shared-prompt shapes; alignscan says the game function is not aligned)
+// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z (NONMATCHING the game has no frame (no push ebp/and esp, flags/ok read straight from [esp+N], bl=flags bit 4, edi holds the prompt text into one shared SetPromptTexts tail); ours becomes an `and esp,-8` provider (ebp frame, push ecx) because the shared ONL_ALIGNED_CALLEE stand-ins (CCC90, CDDD0, EnterBrowse) make >= 4 W callees, so everything shifts; tried: ternary/nested-if/goto-to-shared-prompt shapes; hk2_04: alt as bool/unsigned char/int (int 223 worse, bool 202), alt declared inside the userId arm, text=0 init, int 0 stores for the bool fields: all 202; suspect: the game keeps flags (alt) in EBX from entry and uses immediate zeros, ours CSEs a zero into EBX and sinks alt into the userId arm; best score 202)
 // The lobby's answer for a game lookup: shows an error prompt, or stores the host and session ids in
 // the screen and moves it to its next state.
 bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
                      unsigned flags, COnlineScreen3ABF94 *screen)
 {
-    const unsigned short *text;
+    const unsigned short *text = 0;
     bool alt = (flags >> 4) & 1;
     if (!ok) {
         g_netSession.m_lobby.m_failed = false;
