@@ -18,7 +18,7 @@ inline void CB3TrafficVehicle::StartHorn(int i)
     m_hornRacer = (signed char)i;
 }
 
-// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our ApplyNiceOncomingBehaviour 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game ApplyNiceOncomingBehaviour re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; esc228: done (ApplyNiceOncomingBehaviour re-reads m_route, neutral for both); DoTrafficBehaviour' only register param is this, so no declaration order applies: the cause is ApplyNiceOncomingBehaviour's this-on-stack entry (R3f); best score 63)
+// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our ApplyNiceOncomingBehaviour 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game ApplyNiceOncomingBehaviour re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; esc228: done (ApplyNiceOncomingBehaviour re-reads m_route, neutral for both); DoTrafficBehaviour' only register param is this, so no declaration order applies: the cause is ApplyNiceOncomingBehaviour's this-on-stack entry (R3f); best score 63; hk3_27 tried: `now` read after the vector loop (85), `reacted` inside the speed block (74), else-nested oncoming call (63, same): all no better)
 // Caller 0x1A6E20 (0x1A6B40).
 void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 {
@@ -37,7 +37,8 @@ void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
             for (int i = 0; i < count; i++) {
                 float dist = g_trafficRacerDist[i][m_index];
                 if (dist >= 0.0f && dist < 60.0f) {
-                    if (m_matrix.row[2].Dot(racers[i].dir) > 0.0f) {
+                    float dot = m_matrix.row[2].Dot(racers[i].dir);
+                    if (dot > 0.0f) {
                         if (ApplyNiceSameWayBehaviour(racers, i, dist)) {
                             m_nextScan = now + 0.4f;
                             reacted = true;
