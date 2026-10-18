@@ -224,14 +224,14 @@ struct CNetRaceCar
 };
 extern CNetRaceCar g_netRaceCars[];     // 0x0074A7C0
 
-// FUNCTION: 0x0001a930 ?Start@CB3OnlineStage@@UAE_NXZ (NONMATCHING: the body follows the game (cases 1-6 fall through, buddy login, race view set-up) but the game's switch has a 24-entry byte table (cmp 0x17; labels 7..0x18 map to the default block; ours folds them into default: cmp 5), `this` lives in ESI (ours EBX), the `g_raceStartDelay > 0` return is placed after the StartRace failure return (as CB3OnePlayerStage::Start 0x1A000) and the store order of the case-1 flags differs; tried: case 7..24 labels before default, car pointer walk)
+// FUNCTION: 0x0001a930 ?Start@CB3OnlineStage@@UAE_NXZ (NONMATCHING: the body follows the game (cases 1-6 fall through, buddy login, race view set-up) but the game's switch has a 24-entry byte table (cmp 0x17; labels 7..0x18 map to the default block; ours folds them into default: cmp 5), `this` lives in ESI (ours EBX), the `g_raceStartDelay > 0` return is placed after the StartRace failure return (as CB3OnePlayerStage::Start 0x1A000) and the store order of the case-1 flags differs; the switch now lowers to the game's `cmp 0x17` byte table because cases 7..24 and default all `goto dflt;` into one shared body (56, was 76); the car slot is indexed per iteration `&g_netRaceCars[i]` (50); the delay return is a goto to a shared `noStart: return false;` at the end (no change). Still differs: the delay-false tail (game puts `xor al,al` at the end, ours inlines it at the top: `jle +0x1a` vs `jg +0x39`), the case-6 buddy-login store `mov [0x57c29c],5` (game immediate, ours a register), and the case-1 loop-guard order. tried: case 7..24 labels before default, car pointer walk, hoisted m_numPlayers (154), whole body inside `if (delay <= 0)` (81), StartRace nested in one if (115), int noHost (159); suspect: the early-return tail placement and the FeBuddyLogin inline's constant store; best score 50)
 // Start-up state machine (step 1..6 fall through one another, anything else finishes): link the
 // net players to cars, sort the players, log the buddy client in, then the race view set-up of
 // CB3OnePlayerStage::Start.
 bool CB3OnlineStage::Start()
 {
     if (g_raceStartDelay > 0)
-        return false;
+        goto noStart;
     if (g_localOwnerId != 1)
         g_localOwnerId = 1;
     if (!StartRace())
@@ -244,13 +244,13 @@ bool CB3OnlineStage::Start()
         g_fe_5A3759 = true;
         g_fe_5A375A = false;
         bool noHost = false;
-        CNetRaceCar *slot = &g_netRaceCars[5];
-        for (int i = 0; i < g_netSession.m_numPlayers; i++, slot++) {
+        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             CNetPlayer *player = g_netSession.m_players[i];
             if (!player) {
                 g_netSession.m_active = true;
                 noHost = true;
             } else {
+                CNetRaceCar *slot = &g_netRaceCars[i];
                 CNetRaceCar *car = noHost ? slot - 1 : slot;
                 if (((CTaskLink *)g_game.current)->mode->ReplayType() != 3) {
                     player->m_race = (CNetRaceState *)car;
@@ -278,9 +278,12 @@ bool CB3OnlineStage::Start()
         FeBuddyLogin(&g_buddyClient);
         step = 7;
         g_5A3718 = 0.0f;
+        goto dflt;
     case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
     case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23: case 24:
+        goto dflt;
     default:
+    dflt:
         g_netSession.Func_FCB90();
         g_racePad = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
         g_raceViewReset = true;
@@ -302,6 +305,8 @@ bool CB3OnlineStage::Start()
         step = 0x17;
         return true;
     }
+noStart:
+    return false;
 }
 
 // FUNCTION: 0x0001adf0 ?Stop@CB3OnlineStage@@UAEXXZ

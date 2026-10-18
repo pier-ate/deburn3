@@ -5840,3 +5840,4 @@ address,name,kind,convention,confidence,source,notes
 0x000209A0,?Start@CB3TwoPlayerSplitScreenStage@@UAE_NXZ,function,thiscall,high,src/app/C_vt_003A939C.cpp,start of the two-player split-screen stage's Start; g_audioTime at 0x4AE200 is the game's time source
 0x00059850,CB3HUDSpeedo::Init,method,thiscall-custom(EAX/EBX),high,src/hud/hud_014.cpp,member Init(int player,int anchor,int flags); ret 0xC-equivalent via callee-pop unchanged; src annotated NONMATCHING
 0x0019DDF0,CTrafficAxle::Probe,function,thiscall,high,world_009,Probe returns bool; hit test of a vertical probe against two quad triangles, snaps m_pos and sets m_dir to the quad normal. Scoring 74 (NONMATCHING).
+0x0001A930,?Start@CB3OnlineStage@@UAE_NXZ,method,thiscall,high,src/app/worldtime.cpp,the switch table covers labels 1..24 (cases 7..24 share the default body); the car walk indexes g_netRaceCars by player id
