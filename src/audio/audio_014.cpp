@@ -2026,7 +2026,7 @@ extern float g_ambSqueakBaseVolume, g_ambRailsVolume;          // 0x003EC2A8 / 2
 static const CgsID kSqueakSoundA = 0xBEADEA07CF400000ULL;   // 0x0039C770
 static const CgsID kSqueakSoundB = 0xB8C9123D315C0000ULL;   // 0x0039C778
 
-// FUNCTION: 0x00147800 AssignAmbientSlot (NONMATCHING esc214 127 -> 57 (FindSound id in EBX again, see 0x146530/0x146FA0/UpdateVoice) and the id as a plain CgsID local; left: 0x1c frame (game 0x18: 4 unreferenced bytes at the top; a dword-pair id gives the same), zero in EBX (game EDI, imm byte stores, flags temp EBX), the m_e8 store before the second FindSound; earlier notes: body, float/x87 math, switch and jump table match; the game keeps the zero constant in EDI (byte zero stores are imm) and ours in EBX (bl byte stores, EDI as the flags temp), and ours has a 0x1c frame (game 0x18: an extra 8-byte CgsID temp); tried: char/bool byte fields, id as {lo,hi} dword pair, name[12]/[16], local order; esc211: case 7 stores +0x129 (was m_128), 127; the frame/EDI differences are FindSound 0x1C9E50 taking id on the stack in our build (game EBX), caused by 0x146530's and 0x146FA0's bodies: with their calls bypassed this scores 57, ltcg-matching.md "esc211")
+// FUNCTION: 0x00147800 AssignAmbientSlot (NONMATCHING esc214 127 -> 57 (FindSound id in EBX again, see 0x146530/0x146FA0/UpdateVoice) and the id as a plain CgsID local; left: 0x1c frame (game 0x18: 4 unreferenced bytes at the top; a dword-pair id gives the same), zero in EBX (game EDI, imm byte stores, flags temp EBX), the m_e8 store before the second FindSound; earlier notes: body, float/x87 math, switch and jump table match; the game keeps the zero constant in EDI (byte zero stores are imm) and ours in EBX (bl byte stores, EDI as the flags temp), and ours has a 0x1c frame (game 0x18: an extra 8-byte CgsID temp); tried: char/bool byte fields, id as {lo,hi} dword pair, name[12]/[16], local order, swapped m_12a/m_12b stores, zero-store move (hk4_04: 57), per-call CgsID temps (hk4_04: 57 -> 53, kept; name[12] 73, m_127 reorder 58, inline rate 58); suspect: game zero in EDI doubles as the FindSound flags push, ours in EBX; frame 0x18 vs 0x1c; best score 53; esc211: case 7 stores +0x129 (was m_128), 127; the frame/EDI differences are FindSound 0x1C9E50 taking id on the stack in our build (game EBX), caused by 0x146530's and 0x146FA0's bodies: with their calls bypassed this scores 57, ltcg-matching.md "esc211")
 // Hands a traffic car to a free ambient slot: driver=EAX, carId=ECX, racer=EDX, slot=ESI. Randomises the
 // slot's flags and rate and, by the car's type (+0x173 of the driver), picks its tuning and bank sounds.
 void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbientSlot *slot)
@@ -2039,7 +2039,7 @@ void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbient
         bool m_127; unsigned char m_128, m_129; bool m_12a, m_12b; char m_12c;
     };
     Raw *r = (Raw *)slot;
-    CgsID id;
+    CgsID a, b;
     char name[16];
     r->m_110 = carId;
     r->m_124 = 1;
@@ -2069,10 +2069,10 @@ void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbient
         r->m_104 = SM_AMB(0x48B0);
         r->m_10c = SM_AMB(0x48D4);
         r->m_108 = SM_AMB(0x48D0);
-        id = CgsIDFromString("buseng01");
-        r->soundD0 = g_soundMgr.m_banks.FindSound(&id, 0);
-        id = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&id, 0);
+        a = CgsIDFromString("buseng01");
+        r->soundD0 = g_soundMgr.m_banks.FindSound(&a, 0);
+        b = CgsIDFromString(name);
+        r->soundCC = g_soundMgr.m_banks.FindSound(&b, 0);
         r->m_e8 = SM_AMB(0x4958);
         return;
     case 2:
@@ -2080,8 +2080,8 @@ void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbient
         r->m_100 = SM_AMB(0x48C8);
         r->m_104 = SM_AMB(0x48B8);
         r->soundD0 = 0;
-        id = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&id, 0);
+        a = CgsIDFromString(name);
+        r->soundCC = g_soundMgr.m_banks.FindSound(&a, 0);
         r->m_e8 = SM_AMB(0x48BC);
         return;
     case 4:
@@ -2089,18 +2089,18 @@ void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbient
         r->m_104 = SM_AMB(0x48B4);
         r->m_10c = SM_AMB(0x48DC);
         r->m_108 = SM_AMB(0x48D8);
-        id = CgsIDFromString("trkeng01");
-        r->soundD0 = g_soundMgr.m_banks.FindSound(&id, 0);
-        id = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&id, 0);
+        a = CgsIDFromString("trkeng01");
+        r->soundD0 = g_soundMgr.m_banks.FindSound(&a, 0);
+        b = CgsIDFromString(name);
+        r->soundCC = g_soundMgr.m_banks.FindSound(&b, 0);
         r->m_e8 = SM_AMB(0x4958);
         return;
     case 1:
         r->m_100 = SM_AMB(0x48CC);
         r->m_104 = SM_AMB(0x48BC);
         r->soundD0 = 0;
-        id = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&id, 0);
+        a = CgsIDFromString(name);
+        r->soundCC = g_soundMgr.m_banks.FindSound(&a, 0);
         r->m_e8 = SM_AMB(0x48BC);
         return;
     case 11:
@@ -2108,8 +2108,8 @@ void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbient
         r->m_100 = SM_AMB(0x48C4);
         r->m_104 = SM_AMB(0x48B4);
         r->soundD0 = 0;
-        id = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&id, 0);
+        a = CgsIDFromString(name);
+        r->soundCC = g_soundMgr.m_banks.FindSound(&a, 0);
         r->m_e8 = 0.0f;
         return;
     case 7:
@@ -2119,7 +2119,7 @@ void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbient
         r->m_108 = 1.0f;
         r->soundD0 = g_soundMgr.m_banks.FindSound(&kSqueakSoundA, 0);
         r->soundCC = g_soundMgr.m_banks.FindSound(&kSqueakSoundB, 0);
-        r->m_129 = (unsigned char)(g_random40FBB8.Int() % g_ambSqueakGap);   // +0x129 (esc211: was m_128)
+        r->m_129 = (unsigned char)(g_random40FBB8.Int() % g_ambSqueakGap);
         r->m_114 &= ~7;
         if (g_activeAmbientSlots % 3 == 0)
             r->m_114 |= 7;
@@ -2131,8 +2131,8 @@ void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbient
         r->m_100 = SM_AMB(0x48CC);
         r->m_104 = 0.0f;
         r->soundD0 = 0;
-        id = CgsIDFromString(name);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&id, 0);
+        a = CgsIDFromString(name);
+        r->soundCC = g_soundMgr.m_banks.FindSound(&a, 0);
         r->m_e8 = 0.0f;
         return;
     case 6:
