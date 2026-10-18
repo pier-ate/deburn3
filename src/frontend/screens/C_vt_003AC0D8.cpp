@@ -89,7 +89,7 @@ void C_vt_003AC0D8::Func_74750(bool state, bool title)
     }
 }
 
-// FUNCTION: 0x00074940 (NONMATCHING register homes: the game keeps a zero in EBX (xor ebx,ebx; stores/pushes through BL/EBX) and this in EDI, ours uses this=EBX and immediates; opcode sequence otherwise agrees; tried: this-ebx stand-ins for 0xC5B20/0xD8530 (fixed the callee homes), reorder of SetCurrentScreen)
+// FUNCTION: 0x00074940 (NONMATCHING register homes: the game keeps a zero in EBX (xor ebx,ebx; stores/pushes through BL/EBX) and this in EDI, ours uses this=EBX and immediates; opcode sequence otherwise agrees; tried: this-ebx stand-ins for 0xC5B20/0xD8530 (fixed the callee homes), reorder of SetCurrentScreen; hk2_06: region loop text-first / locked-first / g_profile for the record / named zero bool / int zero / no CONV_STACK ctx; all equal or worse; the music switch (inlined SetMode, header) is 0x182 vs ours 0x138 and is the larger diff; suspect: the SetMode inline's case bodies and the zero-in-EBX home; best score 203)
 // Activates the page screen: resets the fade, plays the click, starts the menu music, lists the
 // three regions (name, locked, has content), then opens the picker for `mode` (0 = region list,
 // 1 = vehicles, 4/other = events) and the course panel.
