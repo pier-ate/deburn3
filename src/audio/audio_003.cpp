@@ -33,7 +33,7 @@ static inline float ClampRise(float value, float lo, float hi)
     return value;
 }
 
-// FUNCTION: 0x0013e640  (NONMATCHING XMM numbering: game keeps rpm/change in XMM0, trigger in XMM2, maxFall in XMM1; rise branch keeps minRise in a reg and the final add is change+[m_rpm]; tried: by-ref ClampRef, plain if/else, by-value ClampVal with a trigger local (the compiler threads away the >hi test), ClampRise helper and a minRise local for the rise branch, m_rpm = change + m_rpm; suspect: the rise-branch clamp shape / the variable structure of change; best score 55)
+// FUNCTION: 0x0013e640  (NONMATCHING XMM numbering: game keeps rpm/change in XMM0, trigger in XMM2, maxFall in XMM1; rise branch keeps minRise in a reg and the final add is change+[m_rpm]; tried: by-ref ClampRef, plain if/else, by-value ClampVal with a trigger local (the compiler threads away the >hi test), ClampRise helper and a minRise local for the rise branch, m_rpm = change + m_rpm, separate ifs in the trigger arm (61), rpm declared per arm (74), hoisted lo (62), ClampRef into a local (62), fade constant as two stores or a local (55), swapped trigger compare (55, kept), swapped trigger+minRise compares (62); suspect: the rise-branch clamp shape / the variable structure of change (game's change lives in a [esp+4] slot reloaded after the trigger clamp; rise arm compares in the other operand order); best score 55)
 void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
 {
     CCarEntity *car = g_playerSlots[racer->progress.slot].car;
@@ -43,7 +43,8 @@ void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
         CVoice *voice = m_voice;
         if (voice && voice->m_id == m_voiceId) {
             voice->flags37 |= 4;
-            voice->m_fadeA = voice->m_fadeB = 0.125f;
+            voice->m_fadeA = 0.125f;
+            voice->m_fadeB = 0.125f;
             m_voice = 0;
             m_voiceId = 0;
         }
@@ -52,7 +53,7 @@ void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
     }
 
     float change = rpm - m_rpm;
-    if (change < cfg->m_trigger) {
+    if (cfg->m_trigger > change) {
         change = ClampVal(change, cfg->m_maxFall, cfg->m_trigger);
         Start(racer, cfg, change / cfg->m_maxFall * m_level);
     } else if (change < cfg->m_minRise) {
