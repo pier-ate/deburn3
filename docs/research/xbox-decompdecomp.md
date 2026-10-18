@@ -6,6 +6,18 @@ common case, and a direct extension of its Windows PC support), then with an LTC
 Burnout 3. "Route A" (plugging this repo into its fork mode as a project) and the comparison of the two are in
 [decomp-wtf.md](decomp-wtf.md).
 
+## Where the work happens (decided 2026-10-18)
+
+Nothing is upstreamed for now: not to decompdecomp, wibo or objdiff. Work happens in our own fork,
+**github.com/pier-ate/decompdecomp** (local clone `C:/Users/user/Projects/decompdecomp`, branch `xbox`,
+remote `upstream` = n-delic/decompdecomp; it forked at `c1c45c4`). Commits stay local until pushing is agreed.
+- The wibo fixes become a patch series on wibo 1.2.0, carried in the fork under `packaging/wibo/` and built from
+  source. How the binary is shipped is still open.
+- The upstream-oriented steps below (opening an issue, contribution rules, pull requests) apply only if that
+  changes. The fork still follows decompdecomp's conventions, so it stays easy to merge from upstream.
+- Development runs in WSL Ubuntu: uv, the venv on the Linux side, and a throwaway `DECOMP_HOME`. The user's own
+  `decomp-wtf` distribution and `~/Decomp` are never touched.
+
 ## Spike results (2026-10-18)
 
 The three spikes from "Order of work" step 2 have run. Full reports are in [spikes/](spikes/).
