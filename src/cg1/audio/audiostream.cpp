@@ -268,7 +268,7 @@ bool CAudioStream::LoadBank(const char *path)
     return false;
 }
 
-// FUNCTION: 0x001ce6a0  (NONMATCHING: register allocation and the WAVEFORMATEX set-up order differ; the game reuses the song argument slot for the decoder status)
+// FUNCTION: 0x001ce6a0  (NONMATCHING 11 operand + 2 moved; tried: entry/table local, song-first product, start-local + sum, Seek before dataEnd, dataEnd from start (the m_dataStart += form scored 21, the rest 76-107); suspect: the game loads m_table into ECX before the add and stores m_dataStart once after the sum, ours keeps a memory add and an early store to +0x22c; best score 21)
 // Starts song `song` of the bank at `path`, `offset` bytes in (one step per call; true once the
 // stream is primed).
 bool CAudioStream::Play(const char *path, int song, int offset)
@@ -282,13 +282,15 @@ bool CAudioStream::Play(const char *path, int song, int offset)
         if (!LoadBank(path))
             return false;
     case STREAM_READY: {
-        SStreamEntry *entry = (SStreamEntry *)(m_format->m_entrySize * song + m_table);
+        BYTE *table = m_table;
+        SStreamEntry *entry = (SStreamEntry *)(song * m_format->m_entrySize + table);
         m_entry = entry;
         if (offset >= (int)entry->m_length)
             offset = entry->m_length - 0x2800;
         if (offset < 0)
             offset = 0;
-        m_dataStart = m_header->m_dataOffset + entry->m_offset;
+        m_dataStart = m_header->m_dataOffset;
+        m_dataStart += entry->m_offset;
         m_dataEnd = (offset + 0x7ff) / 0x800 * 0x800 + m_dataStart;
         m_file->Seek(m_dataStart, FILE_BEGIN);
         m_state = STREAM_SEEKING;
