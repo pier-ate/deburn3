@@ -570,6 +570,8 @@ single-function judge can't handle LTCG). Write-up: `docs/research/decomp-wtf.md
    - **Swapped callees:** 0x6E4C0, 0x1B6BF0. The one-to-one mapping accepts them.
    - 0x68620 and 0x6E4C0 also differ in the esc229 final link.
    - **To do:** make harness.py compare jump/byte-index tables and check callee identity, then re-judge these 7.
+   - **An eighth, found by decompdecomp's export:** BuddyStateCallback 0x1BDE00 (cg1/online/online_007). Its jump-table entries 1 and 2 both point at 0x1BDE51; the original has 0x1BDE2D and 0x1BDE60. The harness and decompdecomp's judge both accept it; only the byte-identical export catches it.
+   - **Two wrong address comments in harness files** (found by the import rehearsal): g_safeAreaLeft in `harness/app/discerror.screen.cpp`, g_k3A2D50 in `harness/hud/hud_007.drv.cpp`.
 7. **Route B: original Xbox support in decompdecomp** (user plans it soon; plan in `docs/research/xbox-decompdecomp.md`). decomp.wtf is archived; n-delic/decompdecomp continues it, has Windows PC from scratch (the base), and was mid-rewrite on 2026-10-18. First steps:
    - spikes done 2026-10-18 (`docs/research/spikes/route-b-*.md`):
      - wibo runs the XDK tools once two missing APIs are shimmed (byte-identical `/LTCG` DLL);
