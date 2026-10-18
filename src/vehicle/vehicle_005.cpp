@@ -182,7 +182,13 @@ bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0010f370 (NONMATCHING body shape and call set-up match; left: the compiler hoists the m_210 byte load above the first mode test (mov cl,[esi+0x210]) where the game re-reads it in each branch (cmp byte [esi+0x210],bl x3) so the first branches are laid out differently; tried: && chain, nested if + goto, bool active local)
+// esc44-style wrapper: the aligned body calls CSlotCar::Func_10DD20 (this=EBX) through a helper with no aligned object.
+static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)
+{
+    ((CSlotCar *)car)->Func_10DD20(0, slot, g_64ACE8, 0);
+}
+
+// FUNCTION: 0x0010f370 (NONMATCHING; the CSlotCar::Func_10DD20 call now goes through CallSlotCarStep (esc44 wrapper, this=EBX kept: 83 -> 70); left: the compiler hoists the m_210 byte load above the first mode test (mov cl,[esi+0x210]) where the game re-reads it in each branch (cmp byte [esi+0x210],bl x3), so the first branches lay out differently; tried: && chain, nested if + goto, bool active local, mode-first and mode-zero-first arm orders (145/200/132, worse), no mode local (same 83); suspect: the game's m_210 reads sit in separate arms after a re-test of mode; best score 70)
 void CPlayerCar::Func_10F370(int arg)
 {
     Slot7();
@@ -197,8 +203,7 @@ void CPlayerCar::Func_10F370(int arg)
             m_1528 = 1;
         m_1446 = m_input->m_1A26 != 0;
         m_1524 = m_input->m_1A28;
-        char mode = m_input->m_1A24;
-        if (mode == 0) {
+        if (m_input->m_1A24 == 0) {
             if (m_210 != 0) {
                 int slot = m_racer->m_19BC;
                 g_racerTimers[slot].timeLeft = -1.0f;
@@ -211,12 +216,12 @@ void CPlayerCar::Func_10F370(int arg)
                 goto joined;
             }
         } else if (m_210 == 0) {
-            ((CSlotCar *)this)->Func_10DD20(0, m_racer->m_19BC, g_64ACE8, 0);
+            CallSlotCarStep(this, m_racer->m_19BC);
             m_input->m_1A40 = FUN_10F100(this, &tmp);
             m_input->m_1A40 = false;
             goto joined;
         }
-        if (m_210 != 0 && mode != 0)
+        if (m_210 != 0 && m_input->m_1A24 != 0)
             m_input->m_1A40 = FUN_10F100(this, &tmp);
         else
             m_input->m_1A40 = FUN_10F200(this, arg, &tmp);
