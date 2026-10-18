@@ -543,6 +543,17 @@ def check(tu, vas):
     return out
 
 
+def current_score(tu, va):
+    """The function's score as the src file stands now (0 = MATCH, None = no result): runs tryfn, which logs it."""
+    subprocess.run([sys.executable, os.path.join(ROOT, "tools", "tryfn.py"), f"{va:#x}", "--src",
+                    os.path.join(ROOT, "src", tu)], capture_output=True, text=True, cwd=ROOT)
+    rows = [r for r in tryfn.read_log(va) if r["score"] not in ("", "?")]
+    if not rows:
+        return None
+    s = rows[-1]["score"]
+    return 0 if str(s).upper() == "MATCH" else int(s)
+
+
 def restore_best(tu, va):
     """Score what the session left (tryfn logs it); if the attempt log has a better body built in the same context
     (driver, stand-ins, other functions unchanged), put that body back. Returns a note or ''."""
@@ -660,6 +671,10 @@ def session(k, tu, group, a, outdir, live=None):
         print(f"{name}: {tu} {[hex(v) for v in vas]} prompt {len(text)} chars (~{len(text) // 4} tokens)")
         return None
     print(f"[{time.strftime('%H:%M:%S')}] {name} start: {tu} {[hex(v) for v in vas]}", flush=True)
+    # The real starting score of each function, measured now (the pick list comes from build/reports/blockscan.tsv,
+    # which can be hours old: hk2 reported 0x100440 as 207 -> 0 when it was at 6). The run also logs the current body
+    # as an attempt, so restore_best can put it back if the session makes things worse.
+    start = {va: current_score(tu, va) for va in vas}
     if live:
         live.set(name, state="running", started=time.time())
     # One phase per model: the round's model, then (--escalate) a stronger one if the first did not match. The second
@@ -728,6 +743,14 @@ def session(k, tu, group, a, outdir, live=None):
         got = check(tu, vas) if restored else got
         if all(v == "MATCH" for v in got.values()):
             break
+    # Never land a worse result (hk2_12: 0x53ED0 206 -> 276 was committed): if a function still differs and now scores
+    # above where it started, put the TU's src/harness files back to HEAD.
+    worse = [va for va in vas if got.get(va) != "MATCH" and start.get(va) is not None
+             and (current_score(tu, va) or 0) > start[va]]
+    if worse:
+        revert_tu(tu)
+        note += " scored worse than at the start (" + ", ".join(f"{va:#x}" for va in worse) + "): reverted to HEAD"
+        got = check(tu, vas)
     for va in vas:
         if got.get(va) == "MATCH" and annotate_match(tu, va):
             note += f" {va:#x}: dropped the stale NONMATCHING note from its annotation"
@@ -745,6 +768,7 @@ def session(k, tu, group, a, outdir, live=None):
         if c and (c.group(2).upper() == "MATCH") != (status == "MATCH"):
             note += f" (the session claimed {c.group(2)} for {va:#x}; the check says {status})"
         final_sc = 0 if status == "MATCH" else (best[0] if best else "?")
+        sc = start.get(va) if start.get(va) is not None else sc
         rows.append((va, size, "new" if sc == FRESH else sc, status, final_sc, len(tryfn.read_log(va)), c.group(5).strip() if c else "no RESULT line"))
     rep = [f"{name} (supervisor session, {model_used}; {stats['turns']} turns, {stats['seconds']} s, cache read "
            f"{stats['cache_read'] / 1e6:.2f}M, peak context {stats['peak_context'] // 1000}k"
