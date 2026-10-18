@@ -41,13 +41,16 @@ void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colou
     out->draw = DrawFeCameraSprite;
 }
 
-// FUNCTION: 0x001c58a0 (NONMATCHING esc205/esc209: divide as `CVec2(w,h) / CVec2(w,h)` (Setup's form) 26 -> 21; the declaration (out, anchor, colour, pivot, size, scale) by R9 gives scale=EDI/pivot=EBX and the game's multiply order: 21 -> 16 (esc209 applied it tree-wide). Left at 16: the owner/flag stores (+0x30/+0x34) come after the invSize.y store in ours, between .x and .y in the game (Setup gets them right); tried: ratio as `*scale / *size`, pos expression inline, flag store after the ratio (all 16); best score 16)
+// FUNCTION: 0x001c58a0
+// esc237: `out` is pinned to the stack with CONV_STACK_ASM, not CONV_STACK: CONV_STACK takes &out, so the
+// pointer-typed owner store `*(CFeCamera **)&out->m_30 = this` may alias `out` itself and the scheduler kept it
+// after the invSize.y copy (16); the dead-asm pin leaves `out` unaliased and the stores interleave as in the game.
 // Camera text backdrop: like Setup, but the sprite also keeps scale / size at +0x28 and a flag byte 1.
 // this=ESI, size=ECX, scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC); `and esp,-16` frame.
 void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                             const CVec2 *size, const CVec2 *scale)
 {
-    CONV_STACK(out);
+    CONV_STACK_ASM(out);
     CONV_STACK(anchor);
     CONV_STACK(colour);
     const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
@@ -298,7 +301,7 @@ static inline CFeBlock *FeMoveBlock(CFeBlockList *list)
     return b;
 }
 
-// FUNCTION: 0x001c6850 ?Alloc@CFeTexDict@@QAEPAUCFeSpriteDef@@HH@Z (NONMATCHING esc69: 2 lines, only the SIB order of the two entry loads ([edx+eax+4], game [eax+edx+4]); tried for it: int address arithmetic, a layers local, (m_layers+layer), the helper taking (layer, layers) or (heap, list), CONV_STACK last or absent: all 2. Before esc69: the original puts the empty-free-list return first and keeps the heap in ECX, the list in EDX; tried: null early return, if(block) wrapper with/without else on used, spr computed early/late, heap/list declaration order; esc33: `if (!block) {} else`, swapped inner arms, `block->next = list->used; if (list->used) ..` link form, list/heap order: all 32 lines (canonicalised); an early `if (!block) return ..` gets the null path first but folds the store to [0x40]: the game tail-duplicated the spr tail into 3 copies after address folding; esc68: `CFeBlock *used = list->used; block->next = used; if (used) used->prev = block;` gets the game's entry loads and link stores (31 lines, SIB order [edx+eax] vs [eax+edx] left), but not the null-path-first layout; goto, if(!block){}else, local-class Pop/Push helpers (not inlined), (m_layers+layer), no CONV_STACK (same convention) all 31-33; sv39_03: `&m_layers->blocks + layer*16` char arithmetic, a `CFeHeapLayer *l` local, `(unsigned)layer` index: all still 2; the helper written out in the body with an if(b) wrapper: 69; sv63_04: `layer*16 + 4 + (char *)m_layers`, `(char *)(layer*16) + (int)m_layers`, `layer[m_layers]`, a `CFeHeapLayer &` local, an `off` local, int (*)[4] cast: all 2 (canonicalised). Suspect: the declaration order, as for Free 0x1C68C0 (esc46_sib: (mem, layer) gave the swapped lea, (layer, mem) the game's): the call sites push parent before setting EAX=layer, which by R9 fits `Alloc(int layer, int parent)`; untested, needs the declaration and ~384 call sites changed; esc156: two driver sites like the game's (constant this + layer 0, pointer this + `*lay + 1`): unchanged; best score 2)
+// FUNCTION: 0x001c6850 ?Alloc@CFeTexDict@@QAEPAUCFeSpriteDef@@HH@Z (NONMATCHING esc69: 2 lines, only the SIB order of the two entry loads ([edx+eax+4], game [eax+edx+4]); tried for it: int address arithmetic, a layers local, (m_layers+layer), the helper taking (layer, layers) or (heap, list), CONV_STACK last or absent: all 2. Before esc69: the original puts the empty-free-list return first and keeps the heap in ECX, the list in EDX; tried: null early return, if(block) wrapper with/without else on used, spr computed early/late, heap/list declaration order; esc33: `if (!block) {} else`, swapped inner arms, `block->next = list->used; if (list->used) ..` link form, list/heap order: all 32 lines (canonicalised); an early `if (!block) return ..` gets the null path first but folds the store to [0x40]: the game tail-duplicated the spr tail into 3 copies after address folding; esc68: `CFeBlock *used = list->used; block->next = used; if (used) used->prev = block;` gets the game's entry loads and link stores (31 lines, SIB order [edx+eax] vs [eax+edx] left), but not the null-path-first layout; goto, if(!block){}else, local-class Pop/Push helpers (not inlined), (m_layers+layer), no CONV_STACK (same convention) all 31-33; sv39_03: `&m_layers->blocks + layer*16` char arithmetic, a `CFeHeapLayer *l` local, `(unsigned)layer` index: all still 2; the helper written out in the body with an if(b) wrapper: 69; sv63_04: `layer*16 + 4 + (char *)m_layers`, `(char *)(layer*16) + (int)m_layers`, `layer[m_layers]`, a `CFeHeapLayer &` local, an `off` local, int (*)[4] cast: all 2 (canonicalised). Suspect: the declaration order, as for Free 0x1C68C0 (esc46_sib: (mem, layer) gave the swapped lea, (layer, mem) the game's): the call sites push parent before setting EAX=layer, which by R9 fits `Alloc(int layer, int parent)`; untested, needs the declaration and ~384 call sites changed; esc156: two driver sites like the game's (constant this + layer 0, pointer this + `*lay + 1`): unchanged; 2026-10-18 attempt log (build/attempts/0x1c6850 attempts 15/16): `Alloc(int layer, int parent)` with a `list` local scored MATCH in this harness (a definition-only swap: the same mangled name, the driver unchanged, so not behaviour-faithful as it stands), so the declaration order is the cause: tree-wide merge item; esc237: CONV_STACK_ASM(parent) 2; best score 2)
 // Takes a free node from the layer's heap, puts it on the layer's used list and tags it with
 // `parent` (+0x38 of the payload).
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
@@ -522,7 +525,7 @@ void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
     DrawFeColouredQuad(q, &origin, 4, cols);
 }
 
-// FUNCTION: 0x001c6500 (NONMATCHING frame, slots and flow match; only load order of operands differs: game pos.y loads parent first, pos.x add loads scaled first, size.x loads node first, colour movaps parent then node; ours the reverse at each; tried: tint named/inline, colour operand order (node-first is worse: extra movaps hoist), size operand order, CFeSpriteDef vs 0x20-byte SFeRect local; suspect: per-component explicit float statements instead of CVec2 operators; esc205: the node as a CFeSpriteDef at block+8 (pos/size/colour/invSize = draw data/m_38 parent/draw) instead of byte offsets: 22 -> 20 (the size.y/pos.y loads now agree); swapping the tint, size or pos operands, or `pos * size + savedPos` in one expression: 20-27, the commutative load order does not follow the source; best score 20)
+// FUNCTION: 0x001c6500 (NONMATCHING frame, slots and flow match; only load order of operands differs: game pos.y loads parent first, pos.x add loads scaled first, size.x loads node first, colour movaps parent then node; ours the reverse at each; tried: tint named/inline, colour operand order (node-first is worse: extra movaps hoist), size operand order, CFeSpriteDef vs 0x20-byte SFeRect local; suspect: per-component explicit float statements instead of CVec2 operators; esc205: the node as a CFeSpriteDef at block+8 (pos/size/colour/invSize = draw data/m_38 parent/draw) instead of byte offsets: 22 -> 20 (the size.y/pos.y loads now agree); swapping the tint, size or pos operands, or `pos * size + savedPos` in one expression: 20-27, the commutative load order does not follow the source; esc237: size before pos 54, a `CVec2 psize = parent->savedSize` copy 84, `s->colour * parent->savedColour` 20; best score 20)
 // Draws every sprite node of a pool record: the node's rectangle and colour are resolved against its
 // parent's saved rectangle (pos * size + origin, colour * colour clamped to white) into a local
 // sprite and handed to the node's draw callback together with the node's own draw data (+0x28).
@@ -1083,7 +1086,7 @@ static __forceinline unsigned MinU(unsigned a, unsigned b)
 #endif
 }
 
-// FUNCTION: 0x001c81c0 (NONMATCHING esc205: the inner loop as `for (v = .., *end = v + n; v < end; v++, pts++, uvs++)` gives every register the game's (used ESI, end EDX, temp EBX): 21 -> 12, but adds the entry test `cmp eax,edx; jae` (the game enters a do-while by jmp) and still advances v before uvs; the same body as a do-while (block-scope, function-scope or comma-declared v/end, for(;;)+break) keeps the rotated EDX/EBX/ESI homes (21); index loop 45, `*uvs++` 44, uvs-first increments 38-44; before: ternary/C/asm MinU, for vs do-while; best score 12)
+// FUNCTION: 0x001c81c0 (NONMATCHING esc205: the inner loop as `for (v = .., *end = v + n; v < end; v++, pts++, uvs++)` gives every register the game's (used ESI, end EDX, temp EBX): 21 -> 12, but adds the entry test `cmp eax,edx; jae` (the game enters a do-while by jmp) and still advances v before uvs; the same body as a do-while (block-scope, function-scope or comma-declared v/end, for(;;)+break) keeps the rotated EDX/EBX/ESI homes (21); index loop 45, `*uvs++` 44, uvs-first increments 38-44; before: ternary/C/asm MinU, for vs do-while; esc237: the game's increment order is uvs, v, pts (`add ecx,8; add eax,0x18; add edi,8`): `for (..; uvs++, v++, pts++)` 38, do-while with that order 44, CONV_STACK_ASM pins 38; note the game's do-while writes one vertex when tris is 0, the for loop does not (behaviour edge case); best score 12)
 // Queues `tris` triangles (3 * tris vertices): position = origin + pts[i], uv = uvs[i], one packed colour;
 // the batch is flushed when its 255-vertex buffer fills. eax=tris, ecx=colour, the rest on the stack.
 void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs)
@@ -1121,7 +1124,7 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
 
 // Sets the scissor rectangle from the (lo, hi) corners, clipped to the viewport; an empty or
 // off-screen rectangle disables drawing (mode 2). hi=EAX, lo=ECX.
-// FUNCTION: 0x001c8510 (NONMATCHING esc163: CONV_ALIGN_NEED() gives the game's aligned entry (all four pushes at entry; 120 -> 108): the game caller Step2DPool 0x1C63A0 is ebp8 and aligns for it, but neither callee (Flush2D MIS, D3DDevice_SetScissors MIS) is W. Left: the original spills y0/y1 to [esp+0x10/0x14] and a zero to [esp+0x18] (`cmovl ebx,[esp+0x18]`, x0 in EAX, x1 in EDX, top's zero hoisted as `xor edi,edi`) while mine keeps them in EBX/EDI/ESI/EBP and clamps left with jge/xor; tried: ternary clamps, MaxI/MinI helpers, const-reference max/min helpers (156), if-assign clamps with a zero local, swapped decl (lo,hi) for the EAX/ECX roles, hi-first evaluation order, vpH loaded before vpW (no change); best score 108)
+// FUNCTION: 0x001c8510 (NONMATCHING esc163: CONV_ALIGN_NEED() gives the game's aligned entry (all four pushes at entry; 120 -> 108): the game caller Step2DPool 0x1C63A0 is ebp8 and aligns for it, but neither callee (Flush2D MIS, D3DDevice_SetScissors MIS) is W. Left: the original spills y0/y1 to [esp+0x10/0x14] and a zero to [esp+0x18] (`cmovl ebx,[esp+0x18]`, x0 in EAX, x1 in EDX, top's zero hoisted as `xor edi,edi`) while mine keeps them in EBX/EDI/ESI/EBP and clamps left with jge/xor; tried: ternary clamps, MaxI/MinI helpers, const-reference max/min helpers (156), if-assign clamps with a zero local, swapped decl (lo,hi) for the EAX/ECX roles, hi-first evaluation order, vpH loaded before vpW (no change); esc237: the game's frame is exactly y0, y1, a zero and the D3DRECT (0x1C bytes) and it sets up `xor edi,edi` (top) and the memory zero before the first test: `zero`/`top` declared before the if 108-113, `left = x0 < zero ? zero : x0` 140; best score 108)
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 {
     CONV_ALIGN_NEED();
@@ -1206,7 +1209,7 @@ int Step2DPool(int acc, CFeHeapLayer *rec)
 }
 
 // Queues `count` untextured axis-aligned rectangles, rects[2i]/[2i+1] offset by origin.
-// FUNCTION: 0x001c75c0 Draw2DFlatRects (NONMATCHING prologue to the first MinU matches; the original enters the loop head by jmp with the batch count in EDX, n in ESI and writes vertices through two pointers (v and v+0x34) with ebx = origin; mine hoists the first n test and uses one base; tried: while-count loop, used-local with reload in loop, pointer-walk rects++ )
+// FUNCTION: 0x001c75c0 Draw2DFlatRects (NONMATCHING prologue to the first MinU matches; the original enters the loop head by jmp with the batch count in EDX, n in ESI and writes vertices through two pointers (v and v+0x34) with ebx = origin; mine hoists the first n test and uses one base; tried: while-count loop, used-local with reload in loop, pointer-walk rects++; esc237: scored 94; v[1]/v[3] corners as `CVec2(x, y)` constructors 124 (the game copies the x halves as ints and the y halves through XMM0), reload at the loop bottom 97, CONV_STACK_ASM pins 94; best score 94)
 void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count)
 {
     CONV_STACK(origin);
@@ -1238,10 +1241,11 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
     } while (count > 0);
 }
 
-// FUNCTION: 0x001c7710 (NONMATCHING the join's carry-over copy: the game stores [+0x10] before loading [+0x14], ours hoists the last load; plus addss operand order (game x origin-first, loop y pts-first; ours pts-first throughout); tried: member-wise copy, j[0] = j[-1] pointer, g_2dBatchCount += 2, count store first, swapping *origin/*pts in the join and the loop (no effect: operator+ is canonicalised), per-component loop `x = origin->x + pts->x; y = pts->y + origin->y` (sv37_02: tryfn logged score 152, worse); suspect: scheduler/alias detail of the struct copy, same leftover as Draw2DStrip 0x1C7C90; esc156: a second driver site with stack-local pts/uvs and count 4 (the game's 0x4A332 kind): unchanged; best score 6)
+// FUNCTION: 0x001c7710
 // The addss operand order follows the parameter DECLARATION order, not the source expression: with origin
 // declared before pts (register params may sit anywhere) x adds origin first and y pts first, as in the game
-// (17 -> 6). include/cg1/twod.h and every caller still use the old (pts, colour, origin, count, uvs) order: merge item.
+// (17 -> 6). esc237: the join's carry-over copy reads through a named `prev` pointer, as in Draw2DStrip
+// 0x1C7C90 (6 -> MATCH; the direct `g_2dVerts[used] = g_2dVerts[used - 1]` hoisted the last [+0x14] load).
 // The textured twin of Draw2DStrip (primitive 2): `count` points (pts[i] + origin) with their uvs and one
 // packed colour; a strip already in the batch is joined by a degenerate pair, and a full batch is flushed
 // with the last two vertices carried over. eax=pts, ecx=colour (to Pack2DColour), the rest on the stack.
@@ -1260,7 +1264,8 @@ void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *
             Flush2D();
             used = g_2dBatchCount;
         } else {
-            g_2dVerts[used] = g_2dVerts[used - 1];
+            const C2DVertex *prev = &g_2dVerts[used - 1];
+            g_2dVerts[used] = *prev;
             g_2dVerts[used + 1].pos = *origin + *pts;
             g_2dVerts[used + 1].uv = *uvs;
             g_2dVerts[used + 1].colour = argb;
@@ -1293,7 +1298,10 @@ void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *
     } while (count > 0);
 }
 
-// FUNCTION: 0x001c7c90 (NONMATCHING only the addss operand order: the game adds origin first for x (and in the join) `movss xmm0,[esi]; addss xmm0,[edi]` and pts first for the loop's y, ours loads pts first everywhere, plus the last join copy loads [edx+0x14] one slot earlier; structure, frame 0x24, the carry-over copy and loop padding match; tried: *pts + *origin, named CVec2 temps, per-component x/y statements (frame shrinks to 0x20), n computed before the carry-over copy (fixed that part), `const CVec2 &o = *origin` reference (same 12), CVec2(origin->x + pts->x, ...) ctor (worse), d[-1] join pointer (worse); suspect: commutative operand canonicalisation in the addss, the same as look-alike 0x1C7710; esc156: now 6, the addss order matches and only the join copy's [edx+0x14] load comes before the [+0x10] store (the game stores first), as in 0x1C7710; a second driver site with a stack-local pts array and count 4 (the game's 0xB5681 kind): unchanged; best score 6)
+// FUNCTION: 0x001c7c90
+// esc237: the join's carry-over copy reads the last vertex through a named pointer (`prev`): copying
+// `g_2dVerts[used] = g_2dVerts[used - 1]` directly let the scheduler hoist the last [+0x14] load above the
+// [+0x10] store (6); through `*prev` it keeps load/store pairs in order as the game does (memcpy, `*d = d[-1]`: 6).
 // Appends a triangle strip of `count` points (pts[i] + origin, one packed colour). A strip already in the
 // batch is joined by a degenerate pair (the last vertex is repeated, then the first new one is written
 // twice); the batch is flushed when its 256-vertex buffer fills and the last two vertices are carried over.
@@ -1313,7 +1321,8 @@ void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int
             Flush2D();
             used = g_2dBatchCount;
         } else {
-            g_2dVerts[used] = g_2dVerts[used - 1];
+            const C2DVertex *prev = &g_2dVerts[used - 1];   // esc237: a named source pointer (see the note)
+            g_2dVerts[used] = *prev;
             g_2dVerts[used + 1].pos = *origin + *pts;
             g_2dVerts[used + 1].colour = argb;
             used += 2;
@@ -1350,7 +1359,7 @@ static __forceinline unsigned Pack2DColourInline(const CVec4 *c)
     return ((((FloatToInt(s.w) << 8) | FloatToInt(s.x)) << 8 | FloatToInt(s.y)) << 8) | FloatToInt(s.z);
 }
 
-// FUNCTION: 0x001c7960 (NONMATCHING prologue, n computation, 255 splat and the loop body (inline pack, uv in ESI, colours via [ebp+0x14]) match; the game places the join block between the n computation and the loop head (first iteration `jmp`s past a loop-top batch-count reload) while ours puts the join after the loop and falls into the head, plus the join/pos addss operand order (origin-first x); tried: DrawFeColouredQuad shape (0x1C7EC0 lays out correctly), reload used at loop top (worse, ecx->eax), uv/pos/colour statement order, increment order)
+// FUNCTION: 0x001c7960 (NONMATCHING prologue, n computation, 255 splat and the loop body (inline pack, uv in ESI, colours via [ebp+0x14]) match; the game places the join block between the n computation and the loop head (first iteration `jmp`s past a loop-top batch-count reload) while ours puts the join after the loop and falls into the head, plus the join/pos addss operand order (origin-first x); tried: DrawFeColouredQuad shape (0x1C7EC0 lays out correctly), reload used at loop top (worse, ecx->eax), uv/pos/colour statement order, increment order; esc237: scored 359 (the join placed after the loop moves 65 rows); the join copy through a named `prev` pointer (Draw2DStrip's fix): unchanged; best score 359)
 // Appends a triangle strip of `count` points (pts[i] + origin) with a uv and one colour per point
 // (colours[i]) to the batch, joined to a strip already in it like DrawFeColouredQuad (0x1C7EC0), but
 // primitive 3 and with uvs. eax=pts; origin, count, uvs and colours on the stack.
@@ -1400,7 +1409,7 @@ void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const
     } while (count > 0);
 }
 
-// FUNCTION: 0x001c7ec0 (NONMATCHING prologue, join, flush and loop shape match (inline pack in the loop, out-of-line Pack2DColour in the join, 255 splat hoisted); differs only in: addss operand order of pos (game origin-first x/pts-first y in the loop, origin-first in the join), the 6-dword vertex copy scheduling (game load/store pairs), the join stores the colour before reloading the batch count, and the game keeps `mov [g_2dBatchCount],2; mov ecx,[g_2dBatchCount]` where ours forwards the constant; tried: local `used` throughout (spills across Pack2DColour), global-only batch count, mixed local+reload)
+// FUNCTION: 0x001c7ec0 (NONMATCHING prologue, join, flush and loop shape match (inline pack in the loop, out-of-line Pack2DColour in the join, 255 splat hoisted); differs only in: addss operand order of pos (game origin-first x/pts-first y in the loop, origin-first in the join), the 6-dword vertex copy scheduling (game load/store pairs), the join stores the colour before reloading the batch count, and the game keeps `mov [g_2dBatchCount],2; mov ecx,[g_2dBatchCount]` where ours forwards the constant; tried: local `used` throughout (spills across Pack2DColour), global-only batch count, mixed local+reload; esc237: scored 72; the join copy through a named `prev` pointer (Draw2DStrip's fix) 72 -> 60; declaring (origin, corners, count, colours) gives the game's origin-first addss and 60 -> 54 with both in-TU callers kept, but every caller in other TUs (render_010, C_vt_003AB490, widgets_001, net_002, net_004, radialblur) must swap with it: merge item, not applied; the game reads g_2dBatchCount at the loop top (back edge reloads, flush path reloads after `= 2`): loop-top `used = g_2dBatchCount` / `if (g_2dBatchCount >= 256)` forms get the reloads but put used in EAX (123-130), `g_2dBatchCount = 2` before the copies 127-128, a `d` pointer for the joined vertex 60 (the colour store still lets the count load pass it); best score 60)
 // Appends a triangle strip of `count` points (corners[i] + origin) with one colour per point (colours[i]) to
 // the batch, joined to a strip already in it like Draw2DStrip (0x1C7C90). eax=corners; origin, count and
 // colours on the stack.
@@ -1415,7 +1424,8 @@ void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, co
             Flush2D();
             used = g_2dBatchCount;
         } else {
-            g_2dVerts[used] = g_2dVerts[used - 1];
+            const C2DVertex *prev = &g_2dVerts[used - 1];
+            g_2dVerts[used] = *prev;
             g_2dVerts[used + 1].pos = *corners + *origin;
             g_2dVerts[used + 1].colour = Pack2DColour(colours);
             g_2dBatchCount += 2;

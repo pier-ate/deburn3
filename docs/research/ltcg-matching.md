@@ -8286,3 +8286,39 @@ Whole-TU session on src/frontend/widgets/C_vt_003AB500.cpp (37/61 at start).
    (`sub ecx,0; je C0; dec ecx; je C1; dec ecx; jne C0`, C0 = default, placed last); every switch source order
    compiled the same (184, MSVC reorders cases), an if/else-if chain scored 161.
 
+## esc237: render2d_006 (2D library) round 3: two store-order (alias) causes
+
+Whole-TU session on src/cg1/render2d/render2d_006.cpp: 22 -> 25 of 35 (+0x1C58A0 CFeCamera::SetupScaled,
++0x1C7C90 Draw2DStrip, +0x1C7710 Draw2DTexturedStrip); no match lost (progress.py render2d_006). Both causes are
+about what VC's optimizer believes a store may alias; the scheduler then keeps or moves the stores and loads
+around it. The esc234 rule (an earlier component read flips one half of a later CVec2 product) was checked on
+the TU's flipped-operand functions (Draw2DPool 0x1C6500, DrawFeColouredQuad 0x1C7EC0): no such earlier read there.
+
+1. **`CONV_STACK(p)` takes `&p`, so every store through a pointer may write `p` itself.** SetupScaled 0x1C58A0
+   (score 16, the game's Setup twin 0x1C57C0 MATCHes from the same statements) stored the owner/flag fields
+   (+0x30/+0x34) after the invSize.y copy; the game interleaves them between the .x and .y copies, as Setup does.
+   The only difference from Setup was `CONV_STACK(out)` (Setup's `out` is a register param). With `&out` escaped
+   into the pin pointer, a store through `out` may overwrite `out`, and VC keeps the stores that use `out` as
+   their base ahead of such a store; `CONV_STACK_ASM(out)` (the dead `__asm mov eax, out` pin, include/core/conv.h)
+   keeps `out` on the stack without taking its address: 16 -> MATCH. An `int`-typed owner store with
+   CONV_STACK(out) stays at 16 (the alias is not type-based); dropping the pin entirely moves `out` into a register
+   (54). Not the cause in Draw2DFlatRects 0x1C75C0 / Draw2DStrip 0x1C7C90 (origin/count pins: unchanged).
+   Rule: when a pinned pointer param is the base of several stores and the game orders those stores differently,
+   pin it with CONV_STACK_ASM instead of CONV_STACK. src/ has 506 CONV_STACK uses in 106 files: a cheap sweep
+   for NONMATCHING functions whose diff is a store order.
+2. **A struct copy between two elements of the same global array, `a[i] = a[i - 1]`, lets VC disambiguate every
+   load from every store (same symbol, constant distance) and hoist the last load above the previous store; the
+   game kept every load after the store before it, which is what a copy through a named pointer gives:**
+   `const C2DVertex *prev = &g_2dVerts[used - 1]; g_2dVerts[used] = *prev;`. Draw2DStrip 0x1C7C90 6 -> MATCH,
+   Draw2DTexturedStrip 0x1C7710 6 -> MATCH (the last `mov edx,[edx+0x14]` now follows the `[+0x10]` store),
+   DrawFeColouredQuad 0x1C7EC0 72 -> 60. memcpy and `C2DVertex *d = &g_2dVerts[used]; *d = d[-1];` stayed at 6
+   (and esc156's `j[0] = j[-1]` was worse): the source side must be a separate pointer variable. Look for it
+   wherever a game copy loop of load/store pairs has one load scheduled a slot early in ours.
+
+Also measured (not applied, merge items): DrawFeColouredQuad 0x1C7EC0 declared `(origin, corners, count,
+colours)` (corners stays the EAX register param, the stack order is unchanged) gives the game's origin-first
+`addss` in the join and loop x (60 -> 54, both in-TU callers 0x1C6020/0x1C61A0 kept), the same declaration-order
+effect as Draw2DStrip/Draw2DTexturedStrip (esc205/esc209); the callers in six other TUs must swap with it.
+CFeTexDict::Alloc 0x1C6850 MATCHes in this harness as `Alloc(int layer, int parent)` (attempt log 15/16, a
+definition-only swap, so it needs the declaration and every call site).
+
