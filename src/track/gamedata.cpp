@@ -182,22 +182,27 @@ void CSeries::LoadStage(int stage)
     g_752D32 = false;
 }
 
-// FUNCTION: 0x0002d6c0  (NONMATCHING: first draft; this on the stack, ret 4, like the original, but the copy and sort loops allocate differently)
+// FUNCTION: 0x0002d6c0 ?Score@CSeries@@QAEXXZ NONMATCHING: game keeps n in a stack slot and reloads it at the sort loop head, counts the copy loop down in EBX with the racer pointer in ESI, and holds sorted in BL; ours loads g_numRacers into EBX/EDX and copies sorted through a stack slot; tried: racer load first, n guard before copy loop, sorted-after-guard, pointer-walk do-swap, index do-swap, while-countdown copy loop; suspect: the loop-counter/n stack-slot layout; best score 89)
 // Adds the stage's points, then re-sorts the running order (bubble sort, most points first;
 // ties keep human racers ahead).
 void CSeries::Score()
 {
     int n = g_raceState.numRacers;
-    for (int i = 0; i < n; i++) {
+    int i = 0;
+    while (i < n) {
+        CRacer *r = g_raceState.racers[i];
         m_lastPoints[i] = m_points[i];
         m_lastOrder[i] = m_order[i];
-        short place = *(short *)((char *)g_raceState.racers[i] + 0x16D0);
+        short place = *(short *)((char *)r + 0x16D0);
         if (place > 0)
             m_points[i] += g_seriesPoints[place];
+        i++;
     }
     bool sorted;
     do {
         sorted = true;
+        if (n < 2)
+            return;
         for (int i = 1; i < n; i++) {
             char a = m_order[i - 1];
             char b = m_order[i];
