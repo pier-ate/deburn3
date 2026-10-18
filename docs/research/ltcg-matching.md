@@ -8228,3 +8228,61 @@ but the caller reads the slot (24 vs 14 for the explicit-out form); `CVec4 f() {
 return: 33); a void forceinline helper `*dst = ModelPartMatrix(p).row[3]` pushes the slot (44). All reverted; the
 explicit `CMatrix *ModelPartMatrix(CMatrix *out, int)` form (14) stays.
 
+## esc234: render2d_005: an earlier int copy of `p->y` flips the y half of a later `*p * *q`
+
+SetupAnchoredRect 0x1C32C0 was at score 2 (esc224) with every instruction in place except the y product: the game
+loads pivot.y and multiplies by size.y (`movss xmm0,[ecx+4]; mulss xmm0,[eax+4]`), ours the other way round, while
+the x half matched. Source operand order had no effect (`*pivot * *size`, `*size * *pivot`, an asymmetric
+`r.y = b.y * a.y` helper, a pointer-taking helper: all 2): VC orders the two memory operands of a commutative
+float op by its own value numbering, not by the source. What flipped it was the statement before: the pivot copy
+into m_28/m_2C was written as two int copies, `*(int *)&m_28 = *(const int *)pivot; *((int *)&m_28 + 1) =
+*((const int *)pivot + 1);`. The second one creates the `pivot+4` leaf early, and a leaf seen before goes to the
+memory-operand side of the later `mulss`. Writing the copy as one struct copy, `*(CVec2 *)&m_28 = *pivot;` (the
+same two `mov edi,[ecx]` / `mov edi,[ecx+4]` pairs in the output), creates no float leaf and the function MATCHes.
+
+Lab (build/agent_esc234/lab1.cpp, plain /O2 compile, `o->pos = *a * *b`): with nothing before, both halves load
+`a` first, also when the source says `*b * *a` (f1, f8); an int copy of `a[1]` (f2) or a float read of `a->y` (f5)
+before it makes only the y half load `b` first; an int copy of `a[0]` (f3) or of `b[1]` (f4) changes nothing.
+
+Rule: when one component of a CVec2 product/sum loads its operands in the other order than the game and no
+source operand order moves it, look for an earlier read of that component's address (an int/raw copy of the same
+pointer's `+4`, a float read of `p->y`) and make it a struct copy (or drop it) — or, in reverse, add one where the
+game flips. Not the cause in DrawFeIconAnchored 0x1C4510 / DrawFeIcon 0x1C4320 / DrawFeCellFitB 0x1C3750 (their
+flipped component follows an earlier operator* over the same struct member, which the source needs; a forceinline
+SetupRect-like placement helper with pointer or reference params did not change it: 34-45).
+
+Also found: FeDrawAnchoredRect 0x1C35B0 keeps no separate `x` (pos.x is stored before the cell callback and
+reloaded after it) and advances the row's cell base by `cols` after the inner loop (`add [ebp+0xc], esi` with
+esi = cols*12, executed even when the inner loop is skipped: `cells[base + c]` with `base += cols`); the game's
+block shape, the rest is register roles (ctx EDI vs ours ESI).
+
+## esc235: C_vt_003AB500 (row widget): a dead CVec2 for top-of-frame bools, R11 through the driver
+
+Whole-TU session on src/frontend/widgets/C_vt_003AB500.cpp (37/61 at start).
+
+1. **Plain locals at the top of a W-class EBP frame = CONV_ALIGN_OBJ().** Func_E5270 0xE5270: the game has
+   `push ebp; mov ebp,esp; sub esp,0x14` (no `and esp`) with the two bools passed by address at [ebp-4] / [ebp-8]
+   and the spilled flag/spr/textId below them, and pushes the bools to 0xE4990 as dwords. An
+   `__declspec(align(8))` {b,a} pair struct reproduced the EBP frame but placed the pair under the spills (frame
+   0x1c, 16 stack-slot rows); align(4), an int pair, a union with a double, plain bools, and plain bools +
+   CONV_ALIGN_NEED (a double) all compiled an ESP frame (93). Plain bools + CONV_ALIGN_OBJ() (a dead CVec2: the
+   function's own aligned object, but no slot) gives the EBP frame with the bools on top: MATCH (with the
+   `spr2 = 0; if (D4D) spr2 = ..; if (!spr2) {..} else E4990(..)` arm order of esc202's 0xE6200). The old note's
+   blame (callee conventions of 0xE4340/0xE4410) was stale: both had matched since esc196.
+2. **R11 is transitive through the harness driver.** Func_E47B0 0xE47B0 (game uv=EAX, index=ECX, this=EDX,
+   slot on the stack, ret 4, frame 0x1c) built with uv on the stack (ret 8, frame 0x18), and esc224 found every
+   declaration order equal (42): a body/context cause. The driver's ProviderE47B0 (ALIGN_PROVIDER) was called
+   from AlignedHelper (FE_ALIGNED_FRAME), so the aligned object two levels up limited it to two register params.
+   Moving the provider call into HarnessEntry: 42 -> 38; also calling it from E6F60 (the game's only caller, an
+   `and esp,-16` body) through a `static __forceinline` wrapper (esc44) with no aligned object: 15, ret 4 and the
+   game's 0x1c frame (the extra unused [ebp-4] slot follows the third register param). Either half alone is not
+   enough. Left: the three scratch registers are rotated (ours this=ECX, index=EAX, uv=EDX); a free __stdcall
+   form in two declaration orders kept uv in EDX.
+3. **A materialised null arm (`xor eax,eax; jmp`) = an inline helper with `if (!p) return 0;`.** Func_E4A30's
+   inlined CGt2dFrame::AddChild: the free-list take written as its own `__forceinline` helper returning 0 early
+   (FeBlockTake) gives the game's null arm (85 -> 71); an if/else null arm inside one function folds it away.
+4. CONV_ALIGN16_OBJ() at the top of Func_E7640 0xE7640 gives the game's `and esp,-16` (205 -> 184); in a static
+   inline helper the dead CVec4 vanished (205). The game's mode test is a switch lowering with case 0 explicit
+   (`sub ecx,0; je C0; dec ecx; je C1; dec ecx; jne C0`, C0 = default, placed last); every switch source order
+   compiled the same (184, MSVC reorders cases), an if/else-if chain scored 161.
+
