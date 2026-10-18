@@ -653,7 +653,7 @@ struct SOnlineWords2 { int w[2]; };     // 8-byte halves of g_fe_557740 (the gam
 // The highlight bar of table row i (0x40 bytes each from +0x12E0; the rows' cells point at them).
 static inline char *TableBar(COnlineScreen3ABE74 *s, int i) { return (char *)s + 0x12E0 + i * 0x40; }
 
-// FUNCTION: 0x000aad00 ?OnlineInitTable@@YAXPAVCOnlineScreen3ABE74@@@Z (NONMATCHING esc197 452 -> 76: only the entry block's schedule (the game loads 238/-1/24/11 into XMM1/0/3/2 and materialises the 0.0f in XMM1 after the 70.0f store; ours loads 238 in XMM0, hoists xorps xmm1 to the top and rotates every single-use constant through XMM0) and the `xor edi,edi` / `lea` order in the k==2/3 arm differ; same as Func_9E160 0x9E160; fixed: column loop with an array index, not a `c` pointer local (that unrolled it), 1.0f not 5.0f, cell index written as `j * 5 + k` at every use (an `r` local before the k branches kept k from folding per arm), bar addressed through TableBar() per statement and g_fe_557740 copied as two 8-byte integer structs; tried for the entry: nothing yet beyond the CVec2 neg local)
+// FUNCTION: 0x000aad00 ?OnlineInitTable@@YAXPAVCOnlineScreen3ABE74@@@Z (NONMATCHING esc197 452 -> 76: only the entry block's schedule (the game loads 238/-1/24/11 into XMM1/0/3/2 and materialises the 0.0f in XMM1 after the 70.0f store; ours loads 238 in XMM0, hoists xorps xmm1 to the top and rotates every single-use constant through XMM0) and the `xor edi,edi` / `lea` order in the k==2/3 arm differ; same as Func_9E160 0x9E160; fixed: column loop with an array index, not a `c` pointer local (that unrolled it), 1.0f not 5.0f, cell index written as `j * 5 + k` at every use (an `r` local before the k branches kept k from folding per arm), bar addressed through TableBar() per statement and g_fe_557740 copied as two 8-byte integer structs; tried (hk4_23, all 76 or worse): entry store order with the neg CVec2 copied early / late / first (80), constants as early 11/24 stores (88), named const float locals (76), float locals for neg split 1578/157C (76); column loop as a rolled do-while (76, same as the counted for); suspect: the game keeps 238/-1/24/11 live in XMM1/XMM0/XMM3/XMM2 across the entry block, ours reloads one constant at a time (regalloc of hoisted constants, esc48-style); best score 76)
 // Sets up the table's column geometry and its 10 x 5 grid of labels and cells (this=EAX): row 0 is the
 // caption row (text ids from g_onlineRowTexts), the other rows get the item colour, a pointer into the
 // row's text slots and the draw callbacks.
@@ -691,17 +691,20 @@ void OnlineInitTable(COnlineScreen3ABE74 *s)
     OF(0x15A4) = 0.0f;
     OF(0x15A8) = 24.0f;
     p[0x15AC] = 0;
-    for (int n = 2; n < 10; n++) {      // columns 2..9 (a local `SOnlineColumn *c` here unrolls the loop)
-        ((SOnlineColumn *)(p + 0x1598))[n].a = 1.0f;
-        ((SOnlineColumn *)(p + 0x1598))[n].b = 24.0f;
-        ((SOnlineColumn *)(p + 0x1598))[n].flag = false;
+    {
+        char *cp = p + 0x15B4;               // do-while stays rolled (the game's 8-trip loop)
+        int cnt = 8;
+        do {
+            *(float *)(cp - 4) = 1.0f;
+            *(float *)cp = 24.0f;
+            *(unsigned char *)(cp + 4) = 0;
+            cp += 12;
+        } while (--cnt != 0);
     }
     for (int j = 0; j < 10; j++) {
         for (int k = 0; k < 5; k++) {
             if (k == 0) {
                 if (j > 0) {
-                    // the row's bar, indexed afresh in every statement (a `row` pointer local
-                    // gives other addressing for the g_fe_557740 copy; esc197)
                     *(CVec2 *)(TableBar(s, j - 1) + 0x10) = CVec2(11.0f, 14.0f);
                     *(CVec4 *)TableBar(s, j - 1) = *(CVec4 *)&g_feFade;
                     *(int *)(TableBar(s, j - 1) + 0x30) = g_46469C;
