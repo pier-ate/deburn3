@@ -1636,7 +1636,7 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
 }
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) and SegLength out of line here
-// FUNCTION: 0x00178ad0 (NONMATCHING esc210 59 -> 11: declaration (unk, v, node, out, t) (register params after v, so node/out get EDI/ESI and v stays a stack arg; t last keeps the caller's lanes-first set-up), no CONV_STACKs, g_pickupState[4] re-read per use, 0x178B80 a CAILaneView member; left: the else-arm table load registers and the After call set-up, because our After 0x178B80 still takes this on the stack/node=ECX/at=EAX (game this=ECX, node=EAX, at=EDX); earlier tries: param order x2, CONV_STACK on the stack args, out stored/call in each arm)
+// FUNCTION: 0x00178ad0 (NONMATCHING esc210 59 -> 11: declaration (unk, v, node, out, t) (register params after v, so node/out get EDI/ESI and v stays a stack arg; t last keeps the caller's lanes-first set-up), no CONV_STACKs, g_pickupState[4] re-read per use, 0x178B80 a CAILaneView member; left: the else-arm table load registers and the After call set-up, because our After 0x178B80 still takes this on the stack/node=ECX/at=EAX (game this=ECX, node=EAX, at=EDX); earlier tries: param order x2, CONV_STACK on the stack args, out stored/call in each arm; hk3_21: table local `tbl` for both arms 59->82 worse, pointer-form else arm 11, ushort/int index copy in else 11, else-only table local 11; suspect: After 0x178B80 convention in the driver (stand-in AILaneAfter, not a member with this=ECX/node=EAX/at=EDX), so the call set-up (extra push ebx, esi/edi swap) is not this function's body; best score 11)
 // The point `t` (a fraction of the flat link length) along link `node` of a lane view, written to
 // *out; then handed on to 0x178B80.
 void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *out, float t)
@@ -1654,7 +1654,8 @@ void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *o
         out->v = _mm_add_ps(m.v, a.v);
         v->After(node, out, unk, out);
     } else {
-        out->v = ((const CVec4 *)g_pickupState[4])[l->m_a].v;
+        unsigned short ia = l->m_a;
+        out->v = ((const CVec4 *)g_pickupState[4])[ia].v;
         v->After(node, out, unk, out);
     }
 }
