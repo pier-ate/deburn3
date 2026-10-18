@@ -52,7 +52,7 @@ bool C_vt_003AA118::Begin(float t)
     return true;
 }
 
-// FUNCTION: 0x0015b750 ?Update@C_vt_003AA118@@ (NONMATCHING frame size, prologue, this=EBX, switch and wave calls agree; the six wave locals get different stack slots (game 0x14..0x28 in first-use order, with rx written back over a14 and ry at 0x2c; ours 0x18..0x2c) Rotation's convention (axis=EAX, pushed slot) matches (esc31: the game inliner thresholds keep Normalise out of line); tried: nested if/else clock (matches), local declaration orders x2, in-place a14 *= s, LeaveSubState stand-in use counts (fixed ESI/EDI))
+// FUNCTION: 0x0015b750 ?Update@C_vt_003AA118@@ (NONMATCHING the six wave locals still get different stack slots (ours 0x18..0x2c, game 0x14..0x28), and the tail (after the third Rotation: XMM4/XMM2/XMM3 chain for the matrix product) is register-allocated differently; tried: nested if/else clock (matches), local declaration orders (game zero-store order, reversed; worse), rotation temporaries declared rx,ry,rz (best: score 57, from 72) vs ry first (61) vs rz first (72) vs rz after m (91), no a14 write-back (same 57), scale statement order (same), per-case temporaries (72), CMatrix q early (same); suspect: the wave-local slot order follows a first-use/temporary structure in the game's switch that the source does not yet reproduce; best score 57)
 // Advances the blend clock (frame time, or the audio clock in mode 1 of m_1C), leaves the flow's
 // sub-state 15 once the blend is over, otherwise sums the wave values of the current mode into three
 // turn angles and a shift, scales them by m_to, builds the turn matrix about its own axes and applies it
@@ -96,20 +96,19 @@ void C_vt_003AA118::Update(CFlowPoseObj *obj, float dt)
         a18 = BlendWaveValue(&g_blendWaves[6], m_0C);
         break;
     }
-    a20 *= m_to;
-    a24 *= m_to;
-    a18 *= m_to;
     a1c *= m_to;
-    float rz = m_to * a28;
-    float ry = m_to * 0.0f;
+    a18 *= m_to;
+    a24 *= m_to;
+    a20 *= m_to;
     float rx = m_to * a14;
+    float ry = m_to * 0.0f;
+    float rz = m_to * a28;
     a14 = rx;
     CMatrix m;
     m.row[0] = g_vecX;
     m.row[1] = g_vecY;
     m.row[2] = g_vecZ;
     m.row[3] = g_vecOrigin;
-    // The game copies each Rotation result into `rot` and the product into `r` (esc119).
     CMatrix rot;
     if (rz != 0.0f) {
         rot = CMatrix::Rotation(m.row[2], rz);
