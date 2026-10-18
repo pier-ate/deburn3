@@ -383,10 +383,15 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 
 #ifdef SS_SETUPRECT
 // size=ECX and pivot=EDX through a pinned __fastcall; anchor used twice after the call (ESI).
+static CVec4 *volatile g_ssSetupRectAligned;
 static void __fastcall SsSinkPair(const CVec2 *a, const CVec2 *b) { g_ssSink[22] = (int)a + (int)b; g_ssClob(); }
 PIN_FUNC(SsSinkPair);
 void CFeSpriteDef::SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour)
 {
+    // 0x1C18A0 is realign16 (alignscan): a named escaping CVec4 local makes it a 16-class callee.
+    CVec4 av;
+    av.x = 1.0f;
+    g_ssSetupRectAligned = &av;
     CONV_STACK_THIS();
     CONV_STACK(colour);
     SsSinkPair(size, pivot);

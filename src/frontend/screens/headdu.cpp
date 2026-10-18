@@ -75,10 +75,12 @@ static __forceinline void OpenBackdrop(CB3BackgroundComponent *w, int mode)
     spr->SetupRect(&anchor, &pivot, &size, &g_feBackdropColour);
 }
 
-// FUNCTION: 0x000774b0  (NONMATCHING: the game builds a 16-aligned frame 0x10 bytes larger and keeps `initial` on the stack, computing layer+1/+2 into ESI/EDI up front; everything else is the same code)
+// FUNCTION: 0x000774b0  (NONMATCHING (score 80): the frame is `and esp,-16` now, but the game's is 0x28 bytes and ours 0x18, and `initial` is a stack slot in the game ([esp+0x14], used after the inlined OpenBackdrop) where ours keeps it in EDI; the dead CVec4 `pad` (kept only for the 16-byte frame) is the probe that gave the alignment; tried: CONV_ALIGN_OBJ, CONV_ALIGN_NEED (no change, 81), dead CVec4 (80), two dead CVec4 / CVec4+CVec2 / CVec4 in a block (80), SetupRect stand-in as realign16 (CVec4 local in the stand-in, no change); suspect: the game's extra 0x10 is a live CVec2/CVec4 slot from the inlined SetupRect call setup (size/pivot/anchor) that LTCG keeps for the 16-class SetupRect; best score 80)
 // Becomes the current screen and asks for a language, starting on the console's.
 bool C_vt_003AC034::Activate()
 {
+    CVec4 pad;
+    pad.x = 0.0f;
     SetCurrentScreen(this);
     g_frontEnd.Func_154A0();
     WStrCpy(m_title, g_textBank->strings[TEXT_LANGUAGE_PROMPT]);
