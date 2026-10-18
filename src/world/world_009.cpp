@@ -80,11 +80,12 @@ bool CTrafficAxle::Advance()
     return false;
 }
 
-// FUNCTION: 0x0019ddf0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py); esc175: 79 with the shared NormaliseLength COMDAT stand-in, 75 with the old real body + xorps xmm4-7; the first differences are the frame (0x48 vs ours 0x58) and XMM2/XMM3 swapped before the first call, not the NormaliseLength call)
+// FUNCTION: 0x0019ddf0 (NONMATCHING; tried: pos/p/seg/normal/offset declaration orders, pointer order d,a,b,c and d,c,b,a, seg[1] first, in-place normal, p-copy removed, seg as two CVec4s, float t/u/v hoisted; suspect: XMM allocation of pos (game XMM3, ours XMM2) and the scalar operator*(float) temp slot 0xC vs ours 0x10; best score 74)
 // Intersects a vertical probe (10 up to 10 down along m_dir) with the two triangles of the current
 // quad; on a hit, snaps the height and takes the quad's normal.
 bool CTrafficAxle::Probe()
 {
+    float t, u, v;
     const CVec4 *a = &m_points[m_quad[0]];
     const CVec4 *b = &m_points[m_quad[1]];
     const CVec4 *c = &m_points[m_quad[2]];
@@ -94,13 +95,12 @@ bool CTrafficAxle::Probe()
     CVec4 seg[2];
     seg[0] = Vec4Add(pos, m_dir * 10.0f);
     seg[1] = Vec4Add(pos, m_dir * -10.0f);
-    float t, u, v;
     bool hit = IntersectSegmentTriangle(seg, a, b, c, &t, &u, &v);
     if (hit || (hit = IntersectSegmentTriangle(seg, c, b, d, &t, &u, &v)) != false) {
-        float offset = t * -20.0f;
-        offset += 10.0f;
         CVec4 across = Vec4Add(Vec4Sub(*c, *a), Vec4Sub(*d, *b));
         CVec4 along = Vec4Add(Vec4Sub(*a, *b), Vec4Sub(*c, *d));
+        float offset = t * -20.0f;
+        offset += 10.0f;
         CVec4 normal = Vec4Cross(across, along);
         if (normal.NormaliseLength() == 0.0f) {
             normal.x = 0.0f;
