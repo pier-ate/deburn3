@@ -3,48 +3,54 @@
 #include <stddef.h>
 #include "cg1/netclock.h"
 
-// FUNCTION: 0x001b8960  (NONMATCHING: register allocation; the game keeps the clock pointer in EDI and the sample count in BL; esc228: not a declaration order case (clock is the only register param besides this=EAX); the sample loop as `for (unsigned n = count; n > 0; n--)` gives the game's `jbe` (80 -> 78; an indexed for loop unrolls, 189); left: count is not kept in BL across the loop (ours re-reads +0x74), so clock/now take EBP/EBX instead of EDI/EBP; best score 78)
+// FUNCTION: 0x001b8960  (NONMATCHING: the stack param `now` is read as a dword by the game (`mov ebp,[esp+8]`) but as a word here (`movzx ebp, word`), and clock sits in EBX not EDI; count is not held in BL across the loop; tried: for-loop with jbe guard (80->78), do-while under `if (count)` (77), int/unsigned-int count (77/121), n declared before sample (110), clock/now copy locals (86/63; both copies 52, kept), `unsigned int now` in the header (79, wrong mangled name PAG, reverted), count moved to function top (52), clock copy in the block (52), count after m_replies++ (86); suspect: the game's `now` type is wider than unsigned short (int-typed param), needs a header-level check; best score 52)
 // Folds a pending reply into the round-trip and offset averages (moving the local clock to the
 // remote one plus half the round trip), and sends a new request every six clock ticks.
 void CNetClockSync::Update(float *clock, unsigned short now)
 {
+    unsigned int t = now;
     float sum = 0.0f;
     SNetTimeMsg *reply = (m_reply.m_hdr.flags & NETMSG_PENDING) ? &m_reply : NULL;
     if (reply) {
-        m_roundTrip[m_roundTripIndex] = *clock - reply->m_time;
+        float *clk = clock;
+        m_roundTrip[m_roundTripIndex] = *clk - reply->m_time;
         m_roundTripIndex = (m_roundTripIndex + 1) % 4;
         if (m_numRoundTrips < 4)
             m_numRoundTrips++;
         unsigned char count = m_numRoundTrips;
         m_replies++;
         float *sample = m_roundTrip;
-        for (unsigned int n = count; n > 0; n--)
-            sum += *sample++;
+        if (count) {
+            unsigned int n = count;
+            do {
+                sum += *sample++;
+            } while (--n);
+        }
         float half = sum / count * 0.5f;
-        m_offset[m_offsetIndex] = *clock - (reply->m_remoteTime + half);
+        m_offset[m_offsetIndex] = *clk - (reply->m_remoteTime + half);
         m_offsetIndex = (m_offsetIndex + 1) % 4;
         if (m_numOffsets < 4)
             m_numOffsets++;
-        *clock = reply->m_remoteTime + half;
+        *clk = reply->m_remoteTime + half;
         reply->m_hdr.flags &= ~NETMSG_PENDING;
     }
     if (m_lastStamp != 0xFFFF) {
         unsigned short elapsed;
-        if (now < 0x5555 && m_lastStamp > 0xAAAA)
-            elapsed = now - m_lastStamp - 1;
+        if (t < 0x5555 && m_lastStamp > 0xAAAA)
+            elapsed = t - m_lastStamp - 1;
         else
-            elapsed = now - m_lastStamp;
+            elapsed = t - m_lastStamp;
         if (elapsed < 6)
             return;
     }
-    m_lastStamp = now;
+    m_lastStamp = (unsigned short)t;
     if (!(m_request.m_hdr.flags & NETMSG_PENDING)) {
         m_request.m_time = *clock;
         m_request.m_remoteTime = 0.0f;
         if (m_request.m_hdr.flags & NETMSG_STALE)
             m_request.m_hdr.flags &= ~NETMSG_STALE;
         m_request.m_hdr.type = 1;
-        m_request.m_hdr.stamp = now;
+        m_request.m_hdr.stamp = (unsigned short)t;
         m_request.m_hdr.flags |= NETMSG_PENDING;
     }
 }
