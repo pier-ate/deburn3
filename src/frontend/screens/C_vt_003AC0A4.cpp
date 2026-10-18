@@ -256,14 +256,14 @@ void C_vt_003AC0A4::Func_73060()
     q->count++;
 }
 
-// FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ (NONMATCHING only the two spill reloads after the inner award loop come out swapped: game reloads column base EAX then most EDX; tried: column = i*29 before/after slot/shown, racer pointer walk with i*29 - worse 36, function-scope column IV += 29 - worse 12, int copy of most as inner bound, Columns(this)[i+1][first+k] 2-D table - same 2; suspect: index expression or inner-loop bound shape; best score 2)
+// FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ (NONMATCHING only the two spill reloads after the inner award loop come out swapped: game reloads column base EAX then most EDX; tried: column = i*29 before/after slot/shown, racer pointer walk with i*29 - worse 36, function-scope column IV += 29 - worse 12, int copy of most as inner bound, Columns(this)[i+1][first+k] 2-D table - same 2, unsigned k - worse 5, row pointer col = Columns[i+1] - build fail, second computed per k - worse 294, int first/second - worse 198, int most - worse 111, unsigned players/i - worse 30-33, ++k - same 2, unsigned char shown - same 2, k != most - worse 5, if/else award chain - worse 69, players ternary - same 2, max via ternary - same 2, count = count + 1 - same 2, second store before first - worse 4, shown == 0 test - same 2; suspect: the outer column-offset / most spill assignment, set by an earlier statement; best score 2)
 // Queues the crash-breaker award rows: one header row per award of the player with the most awards
 // (kind 3), then as many rows (kind 4, or 5 in split screen), whose arguments are each player's
 // award kinds (player 0 in the arg column, player 1 in the value column).
 void C_vt_003AC0A4::Func_732E0()
 {
     CRowQueue *q = Q(this);
-    int players = (q->splitScreen != 0) + 1;
+    int players = q->splitScreen ? 2 : 1;
     unsigned char first = q->count;
     unsigned char most = 0;
     for (int i = 0; i < players; i++) {
@@ -285,14 +285,14 @@ void C_vt_003AC0A4::Func_732E0()
     }
     for (int i = 0; i < players; i++) {
         int slot = g_raceState.racerPool[i].progress.slot;
-        bool shown = false;
-        for (int k = 0; k < most; k++) {
+        unsigned char shown = 0;
+        for (int k = 0; k < most; ++k) {
             switch (g_breakerState.m_awards[slot][k]) {
             case 1:
-                if (!shown && g_breakerState.m_numAwards[slot + 4]) {
+                if (shown == 0 && g_breakerState.m_numAwards[slot + 4] != 0) {
                     Columns(this)[i + 1][first + k] = 4;
                     Columns(this)[i + 1][second + k] = 4;
-                    shown = true;
+                    shown = 1;
                 } else {
                     Columns(this)[i + 1][first + k] = 1;
                     Columns(this)[i + 1][second + k] = 1;
