@@ -316,7 +316,7 @@ CVec4 CPartFx::PartPos(int part)
     }
 }
 
-// FUNCTION: 0x00128a20 (NONMATCHING esc182: `CVec4 pa; pa = PartMatrix(*nearA).row[3];` reads row 3 through EAX and gives the game's dead `add eax,0x30` (operator= with a reference into the returned temporary), 85 -> 81; esc50_slots: NOT slot-only: after the loop the game re-reads *nearA through ESI (`movsx ecx,[esi]`), copies row[3] straight from PartMatrix's result (movaps [eax+0x30]) and reuses the loop's 0x10 region for a CVec4 temp, ours ~95 non-slot lines differ there; `pa = PartMatrix(*nearA).row[3]` shrank the frame to 0x78 (worse), a block around the loop changed nothing; loop part: the game has the LengthSq temp at [esp+0xc], d1/d2 at 0x10/0x14 and the best index at 0x28, we get 0x18, 0x14/0x1c and 0x10; tried: i!=6 loop (hoists pos), const/non-const/volatile pos, Vec4Sub temporaries, local declaration order abd)
+// FUNCTION: 0x00128a20 (NONMATCHING esc182: `CVec4 pa; pa = PartMatrix(*nearA).row[3];` reads row 3 through EAX and gives the game's dead `add eax,0x30`; esc50_slots: after the loop the game re-reads *nearA through ESI, copies row[3] straight from PartMatrix's result, and uses a second CMatrix temp at [esp+0x70] for PartMatrix(*nearB) (frame 0xa8 vs ours 0x68); tried: i!=6 loop, game-order `d1 <= d` branch (85/91), CMatrix temps in fn/block/loop scope (85/89/95), PartMatrix(a) without reload (98), nearB stored before nearA (75, kept), b declared first (75, kept); suspect: the second CMatrix temp and slot order of the loop; best score 75)
 // Finds the two of parts 0..5 (6 is skipped) whose anchors are nearest pos, and where pos projects
 // onto the segment between them: *t = 1 past the nearest, 0 before the second, else the distance
 // along the segment.
@@ -325,25 +325,25 @@ void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
     CONV_STACK(pos);
     float d1 = 3.402823466e+38f;
     float d2 = 3.402823466e+38f;
-    int a = 7;
     int b = 7;
+    int a = 7;
     for (int i = 0; i < 7; i++) {
-        if (i == 6)
-            continue;
-        CVec4 diff = Vec4Sub(PartMatrix(i).row[3], *pos);
-        float d = LengthSq(diff);
-        if (d < d1) {
-            b = a;
-            d2 = d1;
-            a = i;
-            d1 = d;
-        } else if (d < d2) {
-            b = i;
-            d2 = d;
+        if (i != 6) {
+            CVec4 diff = Vec4Sub(PartMatrix(i).row[3], *pos);
+            float d = LengthSq(diff);
+            if (d1 > d) {
+                b = a;
+                d2 = d1;
+                a = i;
+                d1 = d;
+            } else if (d < d2) {
+                b = i;
+                d2 = d;
+            }
         }
     }
-    *nearA = (char)a;
     *nearB = (char)b;
+    *nearA = (char)a;
     CVec4 pa;
     pa = PartMatrix(*nearA).row[3];
     CVec4 pb;
