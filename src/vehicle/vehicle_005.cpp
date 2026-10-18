@@ -73,18 +73,26 @@ void CPlayerCar::FUN_10EF80()
     m_1446 = m_input->m_1A26 != 0;
 }
 
-// FUNCTION: 0x0010efb0 (NONMATCHING the false-return block is laid out last, not first; edi holds &m_matrix->row[3] instead of the matrix; tried: nested ifs, early returns, goto fail label, result variable, return-expression forms, _mm_sub_ps direct, row copies, forceinline dist/section/tail helpers, ref/cast matrix, int sec local, input local; suspect: game keeps mat live for a use we lack, or the fail block came from a source-different copy merged late; best score 64)
+// FUNCTION: 0x0010efb0 (NONMATCHING the game keeps the first false-return block inline after the WorldSectionAt test (jge over it) while ours merges all false returns into one tail jump; edi holds &m_matrix->row[3] instead of the matrix; tried: nested ifs, early returns, separate early returns (63), goto fail label, result variable, return-expression forms, _mm_sub_ps direct, row copies, row pointer local, forceinline dist/section/tail helpers, ref/cast matrix, int sec local, input local, disabled-check-first, speed in else-if, bool-literal tails; suspect: the game's fail blocks are source-different copies merged late, or a live mat value we lack; best score 63)
 bool CPlayerCar::FUN_10EFB0()
 {
     CMatrix *mat = m_matrix;
-    if (WorldSectionAt(&g_worldStreams[0], &mat->row[3]) < 0 || m_1554)
+    if (WorldSectionAt(&g_worldStreams[0], &mat->row[3]) < 0)
+        return false;
+    if (m_1554)
         return false;
     CVec4 buf;
     const CVec4 *p = g_racerFirst->GetPos(&buf);
     CVec4 d = Vec4Sub(*p, mat->row[3]);
     float distSq = LengthSq(d);
-    if ((m_input->m_1AA0 && distSq > 19600.0f) || (!m_input->m_1AA0 && distSq > 15625.0f)
-        || m_input->m_1A98->disabled)
+    if (m_input->m_1AA0) {
+        if (distSq > 19600.0f)
+            return false;
+    } else {
+        if (distSq > 15625.0f)
+            return false;
+    }
+    if (m_input->m_1A98->disabled)
         return false;
     return m_input->m_1A95 ? true : false;
 }
