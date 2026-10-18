@@ -2805,9 +2805,7 @@ void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
 struct SFxBurstList { char *base; int count; int next; int pad0C; float lastTime; };
 struct SFxBurstSet { SFxBurstList lists[4]; int head; char pad54[0xF0 - 0x54]; };
 
-// FUNCTION: 0x00186e70 ?Burst@SFxBurstReq@@QAEXPAUCB3EffectsManager@@@Z (NONMATCHING esc179: RandPointInRange called directly and assigned, 339->331; first attempt, 197 diff lines: frame 0x94 vs the game's 0xe4, our constants/temps in different slots and registers (game keeps vel*1.15, vel*0.55, both ranges and the sum as separate aligned slots, and reloads fx from [ebp+8] each pass); conventions and call set-up agree; tried: nothing else yet; the dead speed clamp (|v|^2 <= 2500 -> sqrt, result unused) is left out; the type table maps kinds 0/3/5 -> set 3, 1/7 -> 2, 2 -> 5, 4 -> 1, 6 -> 4, 8 -> none)
-// A 100-particle burst (not called in a normal race): every particle starts at the contact plus a random point
-// of the unit cube and flies with 0.55 of the car's velocity plus up to 0.6 more, plus a random push.
+// FUNCTION: 0x00186e70 ?Burst@SFxBurstReq@@QAEXPAUCB3EffectsManager@@@Z (NONMATCHING see build/attempts/0x186e70; best score 331)
 void SFxBurstReq::Burst(CB3EffectsManager *fx)
 {
     CVec4 pos = rec->pos;
@@ -2836,34 +2834,38 @@ void SFxBurstReq::Burst(CB3EffectsManager *fx)
     CVec4 hi, lo;
     hi.x = 0.5f; hi.y = 0.5f; hi.z = 0.5f;
     lo.x = -0.5f; lo.y = -0.5f; lo.z = -0.5f;
-    SFxRandRange rangeA;                // a point of the unit cube around the contact
+    SFxRandRange rangeA;
     rangeA.base = lo;
     rangeA.scale.v = _mm_sub_ps(hi.v, lo.v);
     hi.x = 10.0f; hi.y = 15.0f; hi.z = 10.0f;
     lo.x = -10.0f; lo.y = 0.0f; lo.z = -10.0f;
-    SFxRandRange rangeB;                // the random push
+    SFxRandRange rangeB;
     rangeB.base = lo;
     rangeB.scale.v = _mm_sub_ps(hi.v, lo.v);
-    float whole = 1.15f;
-    CVec4 full;
-    full.v = _mm_mul_ps(vel.v, _mm_set1_ps(whole));
-    float part = 0.55f;
     CVec4 base;
-    base.v = _mm_mul_ps(vel.v, _mm_set1_ps(part));
+    {
+        float part = 0.55f;
+        base.v = _mm_mul_ps(vel.v, _mm_set1_ps(part));
+    }
     CVec4 extra;
-    extra.v = _mm_sub_ps(full.v, base.v);
+    {
+        float whole = 1.15f;
+        CVec4 full;
+        full.v = _mm_mul_ps(vel.v, _mm_set1_ps(whole));
+        extra.v = _mm_sub_ps(full.v, base.v);
+    }
     SFxBurstSet *set = (SFxBurstSet *)((char *)fx + 0x39E10 + k * 0xF0);
     int n = 100;
     do {
         CVec4 q;
-        q = RandPointInRange(rng, &rangeA);
+        q.v = RandPointInRange(rng, &rangeA).v;
         CVec4 p;
         p.v = _mm_add_ps(pos.v, q.v);
         float r = FxRand(rng);
         CVec4 vb;
         vb.v = _mm_add_ps(base.v, _mm_mul_ps(extra.v, _mm_set1_ps(r)));
         CVec4 u;
-        u = RandPointInRange(rng, &rangeB);
+        u.v = RandPointInRange(rng, &rangeB).v;
         CVec4 v;
         v.v = _mm_add_ps(u.v, vb.v);
         SFxBurstList *list = &set->lists[set->head];
