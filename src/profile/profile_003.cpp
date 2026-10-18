@@ -33,13 +33,14 @@ void CInput::ReleasePlayers()
     }
 }
 
-// FUNCTION: 0x000219c0  (NONMATCHING: player arrives on the stack (ret 4) and the tail is duplicated per exit; the original keeps player in BL and the index in EBP. Index-local and store-order variants change nothing)
+// FUNCTION: 0x000219c0 (NONMATCHING: player arrives on the stack (ret 4); the original keeps player in BL (ret, caller-pop) and the index in EBP, and stores stop[] before the UpdateRumble call; tried: index local before/after SendRumble, stop/m_b3b/padOfPlayer by player vs index, inline SendRumble, unsigned index; suspect: the byte param's single read at entry homes it on the stack (R2); best score 23)
 void CInput::ReleasePlayer(char player)
 {
+    int p = player;
+    SendRumble(p);
     stop[player] = true;
-    SendRumble(player);
-    m_b3b[player] = 0;
-    padOfPlayer[player] = player;
+    m_b3b[p] = 0;
+    padOfPlayer[p] = p;
 }
 
 // FUNCTION: 0x00021a50  (NONMATCHING: first draft)
