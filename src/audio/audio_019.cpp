@@ -168,17 +168,17 @@ static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int 
     RwDspPushParam(handle, p);
 }
 
-// FUNCTION: 0x00152cc0 (NONMATCHING: lea of &value is scheduled before the div (EAX) and the call args take EAX/ECX/EDX in another rotation (game: ECX for lea, handle ECX, value EDX, &param EAX); tried: separate value/param locals, one struct, hoisted due flag, size/data order, due remainder local, id-before-value, forceinline Push helper, store via p.data, aggregate init, kind local, non-LTCG RwDspPushParam stand-in; suspect: allocation tie, maybe a different param-block type/layout; best score 63)
+// FUNCTION: 0x00152cc0 (NONMATCHING: lea of &value is scheduled before the div (EAX) and the call args take EAX/ECX/EDX in another rotation (game: ECX for lea, handle ECX, value EDX, &param EAX); tried: separate value/param locals, one struct, hoisted due flag, size/data order, due remainder local, id-before-value, forceinline Push helper, store via p.data, aggregate init, kind local, non-LTCG RwDspPushParam stand-in, init of data/size inside the if (68), all stores inside (77), handle local (91), pointer locals hoisted (63), direct RwDspPushParam statements (63), id-first per call (93), value-first helper params (build fail); the game's struct init sits after the div (lea ecx,[esp] follows div); suspect: allocation tie in the six-call rotation (game handle=ECX, value=EDX, &p=EAX), maybe a different param-block type/layout; best score 63)
 // Pushes the filter parameters to the DSP every m_5c-th call (this=ESI). Fields past +0x50 are
 // reached through a local view (CDspFilter is padded to 0x54 in SDspFilterSlot).
 void CDspFilter::Commit()
 {
     struct SView {
         char     pad[0x54];
-        int      kind;                  // +0x54 (1 or 2)
-        unsigned count;                 // +0x58
-        unsigned period;                // +0x5C
-        int      handle;                // +0x60
+        int      kind;
+        unsigned count;
+        unsigned period;
+        int      handle;
     };
     SView *v = (SView *)this;
     if (m_mode != 1)
@@ -191,12 +191,24 @@ void CDspFilter::Commit()
     b.p.data = &b.value;
     b.p.size = 4;
     if (v->count % v->period == 0) {
-        Push(v->handle, &b.p, &b.value, 0x20, m_param[4]);
-        Push(v->handle, &b.p, &b.value, 0x24, m_gainA);
-        Push(v->handle, &b.p, &b.value, 0x28, m_gainB);
-        Push(v->handle, &b.p, &b.value, 0x2C, m_param[0]);
-        Push(v->handle, &b.p, &b.value, 0x34, *(int *)((char *)this + 0x44));
-        Push(v->handle, &b.p, &b.value, 0x1C, m_param[3]);
+        b.value = m_param[4];
+        b.p.id = 0x20;
+        RwDspPushParam(v->handle, &b.p);
+        b.value = m_gainA;
+        b.p.id = 0x24;
+        RwDspPushParam(v->handle, &b.p);
+        b.value = m_gainB;
+        b.p.id = 0x28;
+        RwDspPushParam(v->handle, &b.p);
+        b.value = m_param[0];
+        b.p.id = 0x2C;
+        RwDspPushParam(v->handle, &b.p);
+        b.value = *(int *)((char *)this + 0x44);
+        b.p.id = 0x34;
+        RwDspPushParam(v->handle, &b.p);
+        b.value = m_param[3];
+        b.p.id = 0x1C;
+        RwDspPushParam(v->handle, &b.p);
         v->period = g_dspJitterBase;
         v->period += g_rand47A078.Int() % g_dspJitterRange;
     }
