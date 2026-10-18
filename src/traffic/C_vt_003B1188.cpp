@@ -1122,7 +1122,7 @@ void PartIntegrate(char *rec, float dt)
     dl = tq;
 }
 
-// FUNCTION: 0x00126520 Func_126520 (NONMATCHING MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; best score 1057)
+// FUNCTION: 0x00126520 Func_126520 (NONMATCHING MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; tried: gl and lv read through .v (retslot: after TransformDirection 0x31330 the game reads [eax]), P through .v (neutral), lv-only/both variants (worse); suspect: entry homes (game car=EBX, ours ESI) and the hinge-limit half; best score 1070)
 // One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
 // part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
 // drag (-3 |v| v), all in car space; the torque off the hinge axis (kind model +0xADC: 0 = x, 1 = y, else z) is
@@ -1143,12 +1143,14 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     float mass = CarField<float>(body, 0xB4);
     CVec4 g = *(const CVec4 *)kPartGravity * mass;
     const CMatrix &carInv = CarField<CMatrix>(c, 0x70);
-    CVec4 gl = TransformDirection(carInv, g);
+    CVec4 gl;
+    gl.v = TransformDirection(carInv, g).v;
     CVec4 &tq = CarField<CVec4>(body, 0x70);
     tq = Vec4Add(tq, Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), gl));
     CVec4 wp = TransformPoint(*CarField<CMatrix *>(c, 0x204), P);
     CVec4 vel = ((CPlayerCar *)c)->VelocityAt(&wp);
-    CVec4 lv = TransformDirection(carInv, vel);
+    CVec4 lv;
+    lv.v = TransformDirection(carInv, vel).v;
     CVec4 &pv = CarField<CVec4>(body, 0x60);
     CVec4 old = pv;
     pv = lv;
