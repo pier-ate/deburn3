@@ -525,21 +525,21 @@ struct SBarWords2 { int w[2]; };
 extern int g_46469C;                    // 0x0046469C
 extern CFont *g_fontSmall;              // 0x004D6188
 
-// FUNCTION: 0x0009e160 (NONMATCHING esc197 442 -> 78: only the entry block's schedule (the game loads 238/-1/24/11 into XMM1/0/3/2 and materialises the 0.0f in XMM1 after the 70.0f store; ours hoists xorps xmm1 to the top and rotates the single-use constants through XMM0, so the origin/text copies schedule differently) and the `xor edi,edi` / `lea` order in the j==2/3 arm differ; fixed: cell index written as `i * 5 + j` at every use (no `n` local: the game folds j per arm), Bar(i - 1) per statement (no `bar` reference local), g_fe_557740 as two 8-byte integer struct copies (the first through the folded `(i+0x3F)<<6` address), rowData[2].x/.w were swapped (10 at +0x1328, 105 at +0x132C))
+// FUNCTION: 0x0009e160 (NONMATCHING esc197 442 -> 77: tried origin store late (80), origin at end (131), rows 3/4 first (81), w=11 early (85), cols first (80); kept cells pointer after rowData[4].w; suspect: entry block's schedule (bit-level ordering of the first constants). Previous note: only the entry block's schedule (the game loads 238/-1/24/11 into XMM1/0/3/2 and materialises the 0.0f in XMM1 after the 70.0f store; ours hoists xorps xmm1 to the top and rotates the single-use constants through XMM0, so the origin/text copies schedule differently) and the `xor edi,edi` / `lea` order in the j==2/3 arm differ; fixed: cell index written as `i * 5 + j` at every use (no `n` local: the game folds j per arm), Bar(i - 1) per statement (no `bar` reference local), g_fe_557740 as two 8-byte integer struct copies (the first through the folded `(i+0x3F)<<6` address), rowData[2].x/.w were swapped (10 at +0x1328, 105 at +0x132C))
 // Lays the five-column table out: the column and row tables, then for each of the ten rows the
 // cells, labels and bars (row 0 is the caption row; column 0 holds the row's highlight bar).
 void COnlineScreen3ABE7C::Func_9E160()
 {
     SOnlineGrid *grid = (SOnlineGrid *)((char *)this + 0x1270);
     grid->rowData[1].w = 238.0f;
-    grid->cells = (char *)this + 0x134C;
     grid->rowData[2].x = 10.0f;
     *(CVec2 *)grid->origin = CVec2(-1.0f, -1.0f);
     grid->rowData[2].w = 105.0f;
-    grid->text2 = grid->text;
     grid->rowData[0].x = 7.0f;
     grid->rowData[3].w = 78.0f;
     grid->rowData[4].w = 70.0f;
+    grid->cells = (char *)this + 0x134C;
+    grid->text2 = grid->text;
     grid->colData[0].x = 5.0f;
     grid->colTable = grid->colData;
     grid->rowTable = grid->rowData;
