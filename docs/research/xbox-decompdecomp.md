@@ -6,6 +6,16 @@ common case, and a direct extension of its Windows PC support), then with an LTC
 Burnout 3. "Route A" (plugging this repo into its fork mode as a project) and the comparison of the two are in
 [decomp-wtf.md](decomp-wtf.md).
 
+## Spike results (2026-10-18)
+
+The three spikes from "Order of work" step 2 have run. Full reports are in [spikes/](spikes/).
+
+| Spike | Verdict | What it changes in the plan |
+|---|---|---|
+| [wibo with XDK CL/LINK](spikes/route-b-wibo.md) | **Works with caveats.** Compiles run unmodified. Link.Exe needs `kernel32!lstrcmpiA` and a delay-loaded `OLEAUT32.dll`, both missing from wibo 1.2.0. With a patched Link.Exe copy plus two shim DLLs, a real `/GL` + `/LTCG` harness TU linked to a DLL with byte-identical `.text`/`.data`/`.reloc`; only timestamps differ. Not slower than native. | Item 5: Linux is viable. Upstream the missing APIs to wibo (a list is in the report) rather than shipping a patched Microsoft binary. Paths: sources as `Z:/...` or relative, INCLUDE/LIB Windows-style. Still untested: `/Zi` PDBs and the full XBE link. |
+| [community VC 7.1 vs XDK](spikes/route-b-vc71.md) | **Identical.** CL, c1, c1xx, c2, link, lib, mspdb71 and msobj71 have the same SHA-256 in decompdecomp's `[msvc]` 7.1 archive and XDK 5849's vc71. Objects and harness DLLs are byte-identical, with the same MATCH counts on 9 TUs. | Item 4: no compiler download or bring-your-own compiler. The existing `[msvc]` pack builds Xbox code; the user's XDK supplies only `include/` and `lib/`. |
+| [objdiff vs harness](spikes/route-b-objdiff.md) | **Agree on real code, weaker as a gate.** 195 functions in 12 TUs: 140 both match, 55 both differ, 0 disagreements. Planted defects show the gaps: with decompdecomp's `functionRelocDiffs: none`, objdiff passes swapped globals/callees, a split mapping, a +4 operand and swapped floats. objdiff's default `name_address` catches most, but only with independent relocation naming, and then raises 19 naming false alarms in 140. | Phase 2 judge parity: objdiff 100% works as the progress metric. Landing needs a stricter check (the harness `mapping_conflicts` + datacheck, or `name_address` with an independent naming pass). decompdecomp's `literals.py` is ELF-only. The prototype dll2coff + target delinker in `build/spike_objdiff/` is the starting point for Phase 2. |
+
 ## The project and its state
 
 - decomp.wtf (Sam Wolfs, i12bp8/decomp.wtf, MIT) is archived at 0.10.6. It continues as **decompdecomp**
@@ -145,11 +155,15 @@ objects for the rest, then compare with the original's SHA-1.
 
 1. Open an issue on n-delic/decompdecomp: Xbox from scratch, phase 1 scope, the LTCG question. Ask about the
    rewrite and where a new from-scratch platform should live in it (AGENTS.md says fork mode, `forks/scratch_*.py`).
-2. Spikes, here, before writing any decompdecomp code:
-   - wibo running XDK CL/LINK, `/LTCG` included (item 5);
-   - the `[msvc]` pack's VC 7.1 against the XDK compiler on a few of our matched TUs (item 4);
-   - objdiff's verdicts against the harness's on our matches (Phase 2, judge parity).
-   Each one decides a design question.
+2. Spikes, done 2026-10-18 (results at the top):
+   - wibo with XDK CL/LINK: works with two missing APIs;
+   - VC 7.1 vs the XDK: identical;
+   - objdiff vs harness: agree on real code, objdiff is weaker as a gate.
+
+   Follow-ups:
+   - the missing APIs upstreamed to wibo;
+   - a wibo run across many TUs and the full XBE link;
+   - the in-object callee swap that passes objdiff's `name_address`, which is a candidate objdiff issue.
 3. Phase 1 as a series of small pull requests: XBE reader and detection with the fixture, kernel imports, XDK
    toolchain in Setup, Ghidra XBE loading, library set-aside, the guide, the ROADMAP column.
 4. Validate Phase 1 on a non-LTCG Xbox game the user owns (which one is the user's call). Burnout 3's own CRT and

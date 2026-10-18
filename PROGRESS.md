@@ -541,8 +541,11 @@ single-function judge can't handle LTCG). Write-up: `docs/research/decomp-wtf.md
    - work through the header items in the backlog below.
 6. **Community skills:** the permuter is done; ctxpack and falsestarts/alignscan remain.
 7. **Route B: original Xbox support in decompdecomp** (user plans it soon; plan in `docs/research/xbox-decompdecomp.md`). decomp.wtf is archived; n-delic/decompdecomp continues it, has Windows PC from scratch (the base), and was mid-rewrite on 2026-10-18. First steps:
-   - open an issue there about the scope and the rewrite;
-   - three spikes here: wibo with XDK CL/LINK (`/LTCG` included); the community VC 7.1 against the XDK compiler; objdiff against harness verdicts on our matches.
+   - spikes done 2026-10-18 (`docs/research/spikes/route-b-*.md`):
+     - wibo runs the XDK tools once two missing APIs are shimmed (byte-identical `/LTCG` DLL);
+     - decompdecomp's VC 7.1 pack is hash-identical to the XDK's compiler and linker, so the XDK is needed only for headers and libs;
+     - objdiff agrees with the harness on 195 real functions but misses planted address and data defects, so it works as the progress metric but not as the landing gate;
+   - next: upstream the missing APIs to wibo; Phase 1 pull requests; the user skipped opening an issue for now.
 
 ## Open backlog
 - **MVP bugs (user-reported; maintenance mode, fix only when the user asks).** Fixed ones are in History (2026-10-11).
