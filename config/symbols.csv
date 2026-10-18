@@ -541,7 +541,7 @@ address,name,kind,convention,confidence,source,notes
 0x00464418,g_feIconTextures,data,,likely,,C2DTexture*[]
 0x0039EA68,g_feIconRemap,data,,guess,,
 0x00408BA0,g_feButtonSizes,data,,likely,,CVec2[]
-0x004D537C,g_fe_4D537C,data,,guess,,g_game+0x2E1DC
+0x004D537C,g_pausingPlayer,data,,likely,takedawn,"g_game+0x2E1DC; was g_fe_4D537C (guess); takedawn controls.c: the player who paused (-1 none)"
 0x004D5384,g_fe_4D5384,data,,guess,,g_game+0x2E1E4
 0x005A3759,g_fe_5A3759,data,,guess,,
 0x0019B1B0,CMeshRenderer::RenderList,func,this=stack list=edi ret 4,matched,src/world/world_005.cpp,esc4: was CMeshGroupList::Render
@@ -996,7 +996,7 @@ address,name,kind,convention,confidence,source,notes
 0x0001D490,UpdateGoals,func,record=EDX,likely,src/profile/profile_001.cpp,NONMATCHING
 0x0001B5C0,ResetProfile,func,record=EBX,guess,,returns AL=1
 0x0001BD50,SProfileRecord::Stamp,func,this=ESI,guess,,
-0x0001BE60,ApplyProfile,func,record=EAX,guess,,
+0x0001BE60,CB3Profile::Evaluate,func,record=EAX,guess,takedawn,"was ApplyProfile (guess); takedawn PS2-name cross-map, unlockall.c: rebuilds the open cars/events/junctions/tracks arrays at 0x44CFC8.. whenever the profile changes (0x1BFC4 is its ret)"
 0x0001EB00,HasResultFor,func,table=ECX player=EDX,matched,src/profile/profile_002.cpp,
 0x0001EE50,ResetRecords,func,records=ESI,matched,src/profile/profile_002.cpp,
 0x0001EF80,TrackRecords,func,stdcall,matched,src/profile/profile_002.cpp,
@@ -1217,7 +1217,7 @@ address,name,kind,convention,confidence,source,notes
 0x003EC424,g_sfxGainCScale,data,,guess,src/audio/C_vt_003AD174.cpp,0.3
 0x00045EE0,SetScreenBlurStates,func,cdecl,matched,src/render/render_023.cpp,
 0x000461C0,DrawScreenBlur,func,params=eax,guess,disasm,first full-screen blur pass (0x1AE68E)
-0x000474D0,DrawScreenBlur2,func,params=edi,guess,disasm,second blur pass (0x1AE693)
+0x000474D0,CB3DirectionalBlur::Render,func,params=edi,guess,takedawn,"was DrawScreenBlur2 (guess, disasm: second blur pass, 0x1AE693); takedawn PS2-name cross-map (patches.json graphics.motion_blur)"
 0x0003D4A0,GetFormatBitsPerPixel,func,format=eax,matched,src/render/graphicsmgr.cpp,
 0x0003D500,CreateTiledSurface,func,tile=eax surface=edi 3 stack,matched,src/render/graphicsmgr.cpp,
 0x0003D620,CreateSurface,func,surface=edi 3 stack,matched,src/render/graphicsmgr.cpp,
@@ -1427,12 +1427,12 @@ address,name,kind,convention,confidence,source,notes
 0x0019D990,CStreamPool::Close,func,this=esi,likely,src/world/worldstream.cpp,matched
 0x0019D870,CStreamPool::Open,func,this=ebx track=stack ret 8,likely,src/world/worldstream.cpp,matched
 0x0019CF20,CWorldStream::Follow,func,this=eax,guess,src/world/worldstream.cpp,NONMATCHING
-0x0019D100,CWorldStream::Link,func,this=esi,guess,src/world/worldstream.cpp,NONMATCHING
+0x0019D100,CB3StreamedTrack::UpdateStreamPVS,func,this=esi,guess,takedawn,"NONMATCHING; src/world/worldstream.cpp still calls it CWorldStream::Link (was the symbols name, guess); takedawn PS2-name cross-map, draw-distance.md: fills the 17 drawn-unit slots (stride 0xA9 from +0x12A)"
 0x0018CAF0,RacerSection,func,racer=eax,guess,src/world/worldstream.cpp,racer stream section or -1 (not decompiled)
 0x001B3150,WStrCmp,func,a=eax b=edx,guess,src/cg1/string/string_001.cpp,NONMATCHING loop rotation
-0x000FAC70,FeEndView,func,cdecl bounds=stack+8,guess,src/net/net_002.cpp,NONMATCHING
+0x000FAC70,CB3RadialBlur2dObject::Render,func,cdecl bounds=stack+8,guess,takedawn,"NONMATCHING; src/net/net_002.cpp still calls it FeEndView (was the symbols name, guess); takedawn PS2-name cross-map: the render callback of a 2D object made by front-end page 0xDDCF0, tests 0x4D61D2 at 0xFACD9 (patches.json graphics.motion_blur)"
 0x00179C90,ComputeBoostFx,func,flow=ecx racer=edi view=ebx fx=esi bar=stack ret 4,guess,src/ai/ai_018.cpp,NONMATCHING
-0x00179FD0,SetupBoostFx,func,racer=eax view=ebx fx=stack,guess,src/ai/ai_018.cpp,NONMATCHING
+0x00179FD0,CB3BoostEffectParams::GetRadialBlurParams,func,racer=eax view=ebx fx=stack,guess,takedawn,"NONMATCHING; src/ai/ai_018.cpp still calls it SetupBoostFx (was the symbols name, guess); takedawn PS2-name cross-map, effects.md: fills the per-player block 0x4D6340/0x4D63E0 (+0x50/+0x54 track bloom threshold/intensity from 0x7397C0/C4)"
 0x00043EC0,DrawShadowConst5,func,a/b on stack,likely,src/render/shadow.cpp,matched
 0x00043D40,SetBlendMode,func,mode=eax,likely,src/render/shadow.cpp,matched
 0x00043850,SetAlphaBlendStages,func,,likely,src/render/shadow.cpp,matched
@@ -3294,7 +3294,7 @@ address,name,kind,convention,confidence,source,notes
 0x00146530,AmbientSlotUpdate,function,stdcall,medium,p89_aud,7 stack args ret 0x1C; realigns stack; called by CAmbientSlot::UpdateVoice
 0x00147DF0,CAmbientSlot::UpdateVoice,function,thiscall-EDX,medium,p89_aud,this=EDX float on stack ret 4
 0x001551E0,Func_1551E0,function,stdcall,low,p89_aud,path on stack ret 4
-0x001537C0,CMusicPlayerImpl::Func_1537C0,function,custom-EAX-EDI,low,p89_aud,song=EAX this=EDI
+0x001537C0,CMusicPlayerImpl::PlayTrack,function,custom-EAX-EDI,guess,takedawn,"song=EAX this=EDI; was Func_1537C0 (low, p89_aud); takedawn custom-music.md: starts a music track by index"
 0x00155590,CMusicPlayerImpl::Func_155590,function,thiscall-stack,medium,p89_aud,b=ECX a=EAX path/this on stack ret 8
 0x00174EE0,CRoadSeg::AdvanceNode,function,custom(this=ecx node=eax delta=stack ret 4),low,p91_ai,member twin of RoadAdvanceNode 0x174F70; link-0 RoadNextOnLink inlined
 0x00171D90,CB3AIDriver::UpdateBoostGrant,function,custom(this=edi),medium,p91_ai,grants boost via CBoostBar::Add(m_size) when m_a2c elapsed; called from Update 0x171A10
@@ -5191,7 +5191,7 @@ address,name,kind,convention,confidence,source,notes
 0x0060E944,g_trafficDrawDist2,data,,guess,mvp_loop32,squared traffic draw distance (0x1A4710)
 0x003EA338,g_vs3EA338,data,,medium,mvp_loop31,water mask vertex shader microcode (oPos.z = c100.x; created into gm+0x460)
 0x003EA4D0,g_vs3EA4D0,data,,medium,mvp_loop31,water surface (trail) vertex shader microcode (real z; created into gm+0x468)
-0x0003E520,RenderBloom,func,stdcall ret 12,likely,mvp_loop37,"view bloom: bright pass (c1 0.75) gm+0x890->0x8A8, vertical blur ->0x8C0, horizontal blur ->0x8D8 blended over last frame (alpha view+8*244) unless arg3"
+0x0003E520,CB3Bloom::Render,func,stdcall ret 12,likely,takedawn,"was RenderBloom (likely, mvp_loop37); takedawn PS2-name cross-map + effects.md (bright part into a 320x240 target, blurred via two 160x120; called from 0x1AE340's view pass and the garage view 0x1AE6F0); view bloom: bright pass (c1 0.75) gm+0x890->0x8A8, vertical blur ->0x8C0, horizontal blur ->0x8D8 blended over last frame (alpha view+8*244) unless arg3"
 0x0003DA90,CompositeView,func,gm=eax view on stack,likely,mvp_loop37,"back buffer = 2*(scene gm+0x890 + min(view+4/2,1)*bloom gm+0x8D8) via PS 0x3E9EA8"
 0x003E9EA8,g_psComposite,data,,likely,mvp_loop37,"D3DPIXELSHADERDEF r0=(t0+t1*c0.a)x2; created into gm+0x4A4"
 0x003EA068,g_psBloomBright,data,,likely,mvp_loop37,"D3DPIXELSHADERDEF 4 taps minus c1 threshold summed; gm+0x498"
@@ -5843,3 +5843,46 @@ address,name,kind,convention,confidence,source,notes
 0x0001A930,?Start@CB3OnlineStage@@UAE_NXZ,method,thiscall,high,src/app/worldtime.cpp,the switch table covers labels 1..24 (cases 7..24 share the default body); the car walk indexes g_netRaceCars by player id
 0x00098680,?Func_98680@COnlineScreen3ABE54@@,method,thiscall,high,harness,the keyboard widget navigation of states 1 and 2 of Slot0
 0x0012E4D0,?Func_12E4D0@CPartDyn@@QAEXXZ,method,thiscall,low,physics_002 harness,MVP draft; body is a long sketch with many unresolved locals
+0x00053700,CB3HUDManager::SetViews,method,,likely,takedawn,"name from src/hud/hud_009.cpp; takedawn patches.json: writes the HUD layout rectangles for 1/2 players (left 30.0 from 0x3A7964, right 640-30 at 0x54FA98)"
+0x0001A130,CB3OnePlayerStage::Update,method,,likely,takedawn,"name from src/app/worldtime.cpp; takedawn crash60.md: the stage update chooses the frame rate (cmp byte [0x73BACA] at 0x1A17A; mode stores 0x1A18B/0x1A19E); vtable 0x3A9ACC +8"
+0x0001A6A0,CB3OnePlayerStage::Render,method,,likely,takedawn,"name from src/app/worldtime.cpp; takedawn: 3D world then the HUD scenes via 0x536C0 (patches.json display.ultrawide)"
+0x0001A830,CB3OnePlayerStage::Stop,method,,likely,takedawn,"name from src/app/worldtime.cpp; takedawn crash60.md: stage release puts the stepper back to full rate (mode 1 at 0x1A872)"
+0x0001AC30,CB3OnlineStage::Update,method,,likely,takedawn,"name from src/app/worldtime.cpp; takedawn crash60.md: the same crash-camera byte test at 0x1ACB5; vtable 0x3A9E5C +8"
+0x0001AD00,CB3OnlineStage::Render,method,,likely,takedawn,name from src/app/worldtime.cpp; takedawn patches.json (online stage render)
+0x00020AC0,CB3TwoPlayerSplitScreenStage::Update,method,,likely,takedawn,"name from src/app/C_vt_003A939C.cpp; takedawn split-screen.md: never reads the crash-camera bytes"
+0x00020B30,CB3TwoPlayerSplitScreenStage::Render,method,,likely,takedawn,name from src/app/C_vt_003A939C.cpp; takedawn patches.json (two-player stage render)
+0x00059BD0,CB3HUDSpeedo::Update,method,,likely,takedawn,"name from src/hud/hud_014.cpp; takedawn patches.json: the speedometer number (language index 0x45B9BC; mph factor 2.2369 at 0x38994C, km/h 3.6 at 0x3B18A4)"
+0x000503E0,CB3HUDEscapeDistance::Refresh,method,,likely,takedawn,"name from src/hud/hud_004.cpp; takedawn patches.json: distance readout (miles 0.000621371 / km 0.001; unit textures +0x1F1C/+0x1F20; second entry at 0x504E2)"
+0x00117870,CB3PlayerCarPhysics::Update,method,,guess,takedawn,"src/vehicle/playercarrumble.cpp calls it Mvp_PlayerCarUpdate_117870; takedawn autopilot.c: player-car physics update (vtable 0x3B1108, 64 instances), reads the AI-driver byte; class name is takedawn's candidate (CB3PlayerCarPhysics/CB3VehiclePhysics)"
+0x001AE6F0,RenderLobbyView,func,stdcall,guess,takedawn,"src/debug/entitymgr.cpp calls it EntityMgrSetLobbyCursor (docs/research/mvp-link.md: the lobby 3D pass); takedawn effects.md: front-end view of the world (garage / car select), calls CB3Bloom::Render (0x1AEA30) and RenderLobbyCube 0x3FEE0"
+0x000F0EA0,CB3VSelectComponent::Setup,method,,likely,takedawn,"name from src/frontend/widgets/C_vt_003AB558.cpp; takedawn menuentry.c: builds the 4-item pause/in-game menu (count at +6)"
+0x001D92A0,RwCameraSetNearClipPlane,func,cdecl,likely,takedawn,RenderWare; takedawn draw-distance.md (near 0.5); next to RwCameraSetViewWindow 0x1D9450
+0x001D9360,RwCameraSetFarClipPlane,func,cdecl,likely,takedawn,RenderWare; takedawn draw-distance.md (far 10000)
+0x001D0554,XOpenSoundtrackSong,func,stdcall,high,takedawn,"xapilib.lib xsndtrk.obj _XOpenSoundtrackSong@8 (build/libmatch.csv); takedawn custom-music.md"
+0x001D032C,XGetSoundtrackSongInfo,func,stdcall,high,takedawn,"xapilib.lib xsndtrk.obj _XGetSoundtrackSongInfo@24 (build/libmatch.csv); takedawn custom-music.md"
+0x001D2879,XMemAlloc,func,stdcall,high,takedawn,"xapilib.lib xmem.obj _XMemAlloc@8 (= XMemAllocDefault, build/libmatch.csv); takedawn: title heap alloc (size, tag)"
+0x001D2919,XMemFree,func,stdcall,likely,takedawn,"xapilib.lib xmem.obj: libmatch finds _XMemFree@8, _XMemFreeDefault@8, _XMemSize@8 and _XMemSizeDefault@8 with the same masked bytes; takedawn soundtrack.c uses it as free (block, tag)"
+0x0030211F,XWmaDecoderCreateMediaObject,func,stdcall,high,takedawn,"dsound.lib wmaxmo.obj _XWmaDecoderCreateMediaObject@8 (build/libmatch.csv); takedawn custom-music.md (WMADEC section)"
+0x0020A540,RwaCreateDirectSound,func,,guess,takedawn,"takedawn boot.md: RenderWare audio device creation, calls DirectSoundCreate; name is a placeholder"
+0x001CF913,XGetVideoFlags,func,stdcall,high,takedawn,"xapilib.lib xgetvideoflags.obj _XGetVideoFlags@0 (build/libmatch.csv); takedawn running.md: returns XC_VIDEO >> 16"
+0x002F8CA1,DirectSound::CMcpxAPU::ApuInterruptDpcRoutine,func,stdcall,high,takedawn,"?ApuInterruptDpcRoutine@CMcpxAPU@DirectSound@@CGXPAU_KDPC@@PAX11@Z (dsound.lib mcpapu.obj; 12 bytes, too short for libmatch): mov ecx,[esp+8] (DeferredContext = the APU object); call ServiceApuInterruptDpc 0x2F8C05; ret 0x10. Address from takedawn/xboxrecomp (build/takedawn/emulation_findings.txt 2.2)"
+0x0060EA00,g_world,data,,high,takedawn,"CB3World (include/app/racetask.h; the entity manager, include/debug/entitymgr.h); takedawn autopilot.c: holds the player cars at +0x12B7D0"
+0x0073A19C,g_numRacers,data,,likely,takedawn,"CRaceState::numRacers (+0x18, include/game/racers.h); takedawn autopilot.c: number of cars racing"
+0x0073BACA,g_hudHidden,data,,likely,takedawn,"include/app/racetask.h; takedawn crash60.md: player 1 'a crash camera is on' byte inside the player car record (P2 0x73E2AA)"
+0x004D5338,g_frameTimer,data,,likely,takedawn,"CFrameTimer (Update 0x1B58E0) = g_game+0x2E198; takedawn race-clock.md: the simulation stepper"
+0x004D5370,g_gameCurrent,data,,likely,takedawn,"CB3Game::current (g_game+0x2E1D0, include/game/raceobj.h); takedawn controls.c: current game module pointer (vtable 0x3A9ACC in game, 0x3A9E7C front end)"
+0x004D53B4,g_gameModuleStep,data,,guess,takedawn,"g_game+0x2E214; takedawn controls.c: module switch step (4/5 coming up, 6 leaving)"
+0x004D0738,g_playerRaceRecord,data,,guess,takedawn,"takedawn controls.c/controls.md: player 1 race record (stride 0xC50); its byte = results up"
+0x004D0767,g_race_4D0767,data,,guess,takedawn,"include/gamemodes/modec.h; takedawn controls.md: crash-event fly-by/captions up"
+0x0073B51C,g_p1EventPhase,data,,guess,takedawn,"takedawn controls.c: player 1 event phase (1 pre-GO, 2 in play, 3 finished)"
+0x0073B520,g_p1CountdownLength,data,,guess,takedawn,"takedawn controls.c: float countdown length (4.5 s race / 3 s crash)"
+0x00752D33,g_752D33,data,,guess,takedawn,"include/game/input.h (rumble blocked: probably paused); takedawn controls.c: the title takes no pause now"
+0x004115E8,g_musicPlayer,data,,high,takedawn,"CMusicPlayer = CSoundMgr+0x62D8 (include/audio/musicplayer.h); takedawn custom-music.md: +0x0C0 soundtracks counted, +0x558 sources, +0x5F4 in-game state, +0x5F8 outer state, +0x62C mute"
+0x0044CFC8,g_vehicleUnlocked,data,,likely,takedawn,"one flag per car (include/frontend/eventcars.h); takedawn unlockall.c: open-cars array (0x43 bytes, count 0x44D154); also 0x44D00B signature takedowns, 0x44D01F race events, 0x44D068 crash junctions"
+0x004D6340,g_boostEffectView,data,,likely,takedawn,"g_graphicsManager+0x1D0 (include/app/racetask.h); takedawn effects.md: player 1 radial-blur/bloom params block (P2 0x4D63E0)"
+0x004D61C4,g_gmRenderFlags,data,,guess,takedawn,"g_graphicsManager (0x4D6170)+0x54..; takedawn draw-distance.md: flag 1 far scenery 0x4D61C5, flag 11 shadows, 0x4D61D2 motion-blur switch, 0x4D61D3 HUD scenes drawn"
+0x004D61D8,g_lodSwitchDistances,data,,likely,takedawn,"g_graphicsManager+0x68; takedawn draw-distance.md: race-car LOD switch distances 15/30/60 m (0x4D61D8/DC/E0), traffic 20/80 m (0x4D61E4/E8), set by stores at 0x176BB..0x17703"
+0x004D617F,g_hudWideBar,data,,likely,takedawn,"include/hud/awardswidget.h; takedawn widescreen-hud.md: two-player layout byte (side by side vs over/under)"
+0x00557A20,g_feTexDict,data,,high,takedawn,"CFeTexDict (include/frontend/feheap.h); takedawn widescreen-hud.md calls it the front-end CGt2dScene (menus, loading, race intro, results)"
+0x0045B9BC,g_language,data,,high,takedawn,"include/input/options.h; takedawn patches.json: language index (0/1 = US English, miles)"
+0x0035D6A0,g_d3dDeviceContext,data,,likely,takedawn,"the static D3D8 device context g_pD3DDevice (0x35FB48) points to; xboxrecomp docs/technical/d3d8ltcg-device-context.md: +0x2C/+0x30 fence, +0x1DBC vblank event, +0x1DE8 vblank counter, +0x2478 frame counter"

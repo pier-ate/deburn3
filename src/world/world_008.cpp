@@ -291,7 +291,7 @@ CTrafficCar *CTrafficJunction::FirstCar(int lane)
     return 0;
 }
 
-// FUNCTION: 0x0019c2d0 (NONMATCHING the game loads minParam (+0x18) before maxParam and keeps it on the stack; mine loads maxParam first whatever the source order, and the m_4C test comes out as setcc; tried: lo/hi decl order, for(;;) form, no locals, flag if/else)
+// FUNCTION: 0x0019c2d0 (NONMATCHING score 78; the first row is the lane arg: the game keeps lane in ESI across the FirstCar call, ours EDX, which is the unmatched FirstCar/LaneClear chain (LaneClear must clobber ECX); then the game loads minParam (+0x18) first and keeps lo on the stack, ours loads maxParam first; tried: lo-first decl order (79), lo-first with p after hi (81), lo-first with no p local (80), for(;;) form, no locals, flag if/else; suspect: LaneClear 0x19C1F0 body; best score 78)
 unsigned char CTrafficJunction::NextCar(int lane, bool flag)
 {
     CTrafficCar *car = FirstCar(lane);
