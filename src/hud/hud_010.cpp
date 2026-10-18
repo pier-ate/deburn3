@@ -69,15 +69,13 @@ void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int
     g_hudMaxPools = MaxInt(p->nPools, g_hudMaxPools);
 }
 
-// FUNCTION: 0x00053ed0 (NONMATCHING: game has this=EBX, player=[ebp+8] on the stack (imul esi,esi,0x27e0), ours this=[ebp+8] in ESI and frame 0x54 vs 0x48; tried: declaration orders incl. (flags, anchor, player, ...) (the game's EAX=flags, ECX=anchor; same 276, reverted since hud_009 calls positionally), named CVec2 0.75 temp (276), root local (276), float-pair stores (283), no CVec2 size local (317), plus no colour CVec4 (341); suspect: alignment/CVec2-CVec4 body shape makes this stack-based (R11/esc44 wrappers around CHudWidget::Init, Refresh, SetText); best score 276)
+// FUNCTION: 0x00053ed0  (NONMATCHING: first draft; AllocSprite/label set-up and the compact branch scheduling; esc228 declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX), a body/alignment cause (`and esp,-16` frame), not the declaration; best score 206)
 bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bool useSlot,
                            bool compact)
 {
     CHudWidget::Init(1, player, 4, 1, anchor, flags);
-    if (m_owner->layoutMode == 2) {
-        CVec2 full(0.75f, 0.75f);
-        m_root->size = full;
-    }
+    if (m_owner->layoutMode == 2)
+        m_root->size = CVec2(0.75f, 0.75f);
 
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
