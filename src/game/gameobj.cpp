@@ -169,7 +169,7 @@ static inline CTaskLink *TaskOf(CB3Game *race)
     return reinterpret_cast<CTaskLink *>(race->current);
 }
 
-// FUNCTION: 0x00015900 ?Construct@CPlayerFlowStorage@@ (NONMATCHING entry now = game: member returning this, address-taken by the caller's member pointer = standard thiscall like an inlined eh-vector-ctor iterator; left: 3A9AEC hoisted into EDX and the 0x930 x4 array unrolled off EAX where the game has an ECX pointer walk; tried: straight stores, extern symbols vs raw constants, constant-stride loops, pointer-walk loop; suspect: the 0x930 array and 0x7104 array in 0x15790 are real class arrays built by vector-ctor iterators of an inline ctor reached through its address; best score 57)
+// FUNCTION: 0x00015900 ?Construct@CPlayerFlowStorage@@ (NONMATCHING entry now = game: member returning this, address-taken by the caller's member pointer = standard thiscall like an inlined eh-vector-ctor iterator; left: 3A9AEC hoisted into EDX and the 0x930 x4 array unrolled off EAX where the game has an ECX pointer walk; tried: straight stores, extern symbols vs raw constants, constant-stride loops, pointer-walk loop, explicit 0x930 walk (+0x50/+0xA0 stores), 0x930 group moved before the 0xAB0 group (65, worse), unrolled walk after explicit 0x930 store (57); suspect: the game's `lea ecx,[this+0x930]` pointer walk (3 extra instructions) is a loop LTCG keeps in EAX here; the 0x930 array and 0x7104 array in 0x15790 are real class arrays built by vector-ctor iterators of an inline ctor reached through its address; best score 57)
 // Sets the vtables of the two per-player flow objects (the CPlayerFlow constructor's inlined member
 // constructors; this=ECX). Raw stores: the member classes are not typed yet (MERGE ITEM).
 CPlayerFlowStorage *CPlayerFlowStorage::Construct()
@@ -211,10 +211,13 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
             *reinterpret_cast<const void *const **>(q) = vtbl_3A93D0;
     }
     VT(0x920, 3AA0C4);
-    char *q = p + 0x930;
-    for (int i = 0; i < 4; i++) {
-        *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
-        q += 0x50;
+    VT(0x930, 3A9AEC);
+    {
+        char *q = p + 0x930;
+        for (int i = 0; i < 3; i++) {
+            q += 0x50;
+            *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
+        }
     }
     VT(0xAB0, 3A9384);
     VT(0xABC, 3A9384);
