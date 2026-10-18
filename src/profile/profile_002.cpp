@@ -415,21 +415,24 @@ static inline int TeamScore(int player)
     return me->progress.score + g_raceState.racers[me->progress.slot == 0]->progress.score;
 }
 
-// FUNCTION: 0x0001edb0 (NONMATCHING only reg choice: racer ptr/sum in edx/ecx vs ecx/edx; tried: add order, locals split, idx hoist, byte vs int index; m35: racer pointer local + racer value first in the sum: unchanged 4 lines; sv40: sum split into two statements, ternary index, named other-index local, two value locals: all score 4; sv64: typed CRaceProgress::score/slot, !slot, other-first sum, TeamScore inline helper: all 4, ternary/if index/bool local/swapped arms worse; esc149: sum through the raw idx, other-racer pointer local, named score local (all 4), racer pointer for both arms (20); suspect: allocator tie or caller SubmitRaceRecords shape; best score 4)
+// FUNCTION: 0x0001edb0 (NONMATCHING only reg choice: racer ptr/sum in edx/ecx vs ecx/edx; tried: add order, locals split, idx hoist, byte vs int index, unsigned slot local, other declared first, me before flag check, int index sum split, inverted index (30), sum via me first, raw idx byte/score reads, pool-first split, other-pointer local, non-1 arm first (102), flag loop without early return (59), unsigned loop counter (10: signed jl needed), idx helper (build fail); m35: racer pointer local + racer value first in the sum: unchanged 4 lines; sv40: sum split into two statements, ternary index, named other-index local, two value locals: all score 4; sv64: typed CRaceProgress::score/slot, !slot, other-first sum, TeamScore inline helper: all 4, ternary/if index/bool local/swapped arms worse; esc149: sum through the raw idx, other-racer pointer local, named score local (all 4), racer pointer for both arms (20); suspect: allocator tie or caller SubmitRaceRecords shape; best score 4)
 // Submit this player's result for an event; true if it ranked.
 bool SubmitEventResult(int mode, int player, SEventRecords *ev)
 {
-    int idx = player * 0x27e0;          // racerPool[player], in bytes
+    int idx = player * 0x27e0;
     if (mode == 1) {
         if (g_fe_463D4E)
             return false;
-        InsertResult((SResultTableV *)&ev->results, TeamScore(player), player, 3);
+        int *pool = (int *)((char *)&g_73B938 + idx);
+        int score = *pool;
+        score += g_raceState.racers[(((char *)g_raceState.racerPool + 0x19bc)[idx] == 0)]->progress.score;
+        InsertResult((SResultTableV *)&ev->results, score, player, 3);
         for (int i = 0; i < 5; i++)
             if (ev->results.rows[i].player == player)
                 return true;
         return false;
     }
-    InsertRecord(&ev->times, *(int *)((char *)&g_73B938 + idx), player, 3);   // racerPool[player] +0x1768
+    InsertRecord(&ev->times, *(int *)((char *)&g_73B938 + idx), player, 3);
     for (int i = 0; i < 5; i++)
         if (ev->times.rows[i].player == player)
             return true;
