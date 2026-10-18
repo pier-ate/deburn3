@@ -28,6 +28,7 @@ bool  g_race2E1ED, g_race2E1EE;
 int   g_race2E1F0;
 int   g_40E128;
 volatile float g_timeNow;
+float g_audioTime; // 0x004AE200
 float g_timeStep;
 void *g_feCurrentScreen;
 bool  g_752D33;

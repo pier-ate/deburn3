@@ -5837,3 +5837,4 @@ address,name,kind,convention,confidence,source,notes
 0x00135F40,CVehicleAudio::Init,method,thiscall-callee-pop(ret 0xc),high,harness,virtual slot 0; ret 0xc
 0x000A4CB0,?Slot0@COnlineScreen3AC08C@@UAEXXZ,function,thiscall,high,ghidra,virtual slot 0 of C_vt_003AC08C; realign8 provider; case-0 failure tail merges with case 2
 0x0001F450,ResetTrackRecords,function,__stdcall,high,ctx,resets every track leaderboard row (placeholder name, car/colour/player/date = -1/0, value FLT_MAX or 0)
+0x000209A0,?Start@CB3TwoPlayerSplitScreenStage@@UAE_NXZ,function,thiscall,high,src/app/C_vt_003A939C.cpp,start of the two-player split-screen stage's Start; g_audioTime at 0x4AE200 is the game's time source
