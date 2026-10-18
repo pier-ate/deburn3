@@ -643,7 +643,7 @@ struct CRumbleSlotB
 typedef char CheckSize_RumbleSlotB[sizeof(CRumbleSlotB) == 0x4D0 ? 1 : -1];
 
 
-// FUNCTION: 0x001068a0 (NONMATCHING only the two 8-dword zero blocks (+0x270, +0x290): the game stores them through lea ecx / lea eax pointers with a fresh xor eax / xor edx zero each (before the xorps +0x260 store), ours stores through ESI with the shared zero EBX and does the 0x2C0 lea earlier; same sibling issue as 0x119F40; tried: Clear() member, forceinline helpers with/without a zero local, pointer locals, for loops, constructor assignment (worse: rep movsd))
+// FUNCTION: 0x001068a0 (memset of the two 0x20-byte zero blocks at +0x270/+0x290 gives the game's per-block fresh zero; Clear() members and loops did not. tried: Clear() member, forceinline helpers, pointer locals, for loops, constructor assignment)
 void Func_1068A0(CRumbleSlotB *s)
 {
     s->m_215 = 0;
@@ -664,8 +664,8 @@ void Func_1068A0(CRumbleSlotB *s)
     s->m_2ba = 3;
     s->m_260 = CVec4(_mm_setzero_ps());
     s->m_2b4 = 0.0f;
-    s->m_270.Clear();
-    s->m_290.Clear();
+    memset((char *)s + 0x270, 0, 0x20);
+    memset((char *)s + 0x290, 0, 0x20);
     CRumbleTable *b = &s->m_2c0;
     memset(b, 0, sizeof(CRumbleTable));
     b->m_4 = (char *)b + 0x40;
