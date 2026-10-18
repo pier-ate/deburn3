@@ -945,27 +945,29 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
 
-// FUNCTION: 0x001c4750 (NONMATCHING 2 instrs: case 3 pushes the pivot address via ECX where the game uses EAX (rest matches); tried: colour pointer local, text local (top and per-case), case-3 local colour/font, anchor/pivot declaration order, anchor/pivot pointer locals, spr at top, default: break, size copy local, extra=(int)cell local, call through a pointer in the driver (all 2); if-wrapped body / zero-from-anchor / shared out store / pivot=anchor copy / case 3 first / split case 1,2 / per-field zero out are worse; suspect: pure scratch-register tie, maybe from the still-NONMATCHING real SetupFontText 0x1C1B20 in the harness; best score 2)
+// FUNCTION: 0x001c4750 (NONMATCHING 2 instrs: case 3 takes the anchor address into ECX where the game uses EAX, so the push differs (rest matches); tried: colour pointer local, text local (top and per-case), case-3 local colour/font/int/text, anchor/pivot declaration order, anchor/pivot pointer locals, spr at top, default: break, size copy local, extra=(int)cell local, const float zero local, scoped case-3 anchor/pivot copies (score 28), swapped anchor/pivot args (10), &spr.pos as anchor (7), second pivot local (28), text hoisted to function top (all 2), call through a pointer in the driver (all 2); suspect: scratch-register tie, maybe from the still-NONMATCHING real SetupFontText 0x1C1B20 in the harness; best score 2)
 // Lays a styled cell's string out (set B: draw callbacks 0x1C51A0 / 0x1C5500) and returns the size it took.
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
 {
     CVec2 anchor(0.0f, 0.0f);
     CVec2 pivot(0.0f, 0.0f);
-    if (*cell->text == 0) {
+    const unsigned short *text = cell->text;
+    if (*text == 0) {
         *out = CVec2(0.0f, 0.0f);
         return;
     }
     CFeSpriteDef spr;
+    const float zero = 0.0f;
     switch (cell->style) {
     case 0:
-        spr.SetupFontText(cell->font, &anchor, &pivot, &cell->colour, cell->text, (PFN_FeSpriteDraw)Draw2DTextB, cell->height);
+        spr.SetupFontText(cell->font, &anchor, &pivot, &cell->colour, text, (PFN_FeSpriteDraw)Draw2DTextB, cell->height);
         break;
     case 1:
     case 2:
-        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, cell->style, cell->text, &cell->scale, &anchor, &pivot, &cell->colour, cell->font);
+        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, cell->style, text, &cell->scale, &anchor, &pivot, &cell->colour, cell->font);
         break;
     case 3:
-        spr.SetupCaptionTextB(0.0f, 0.0f, cell->height, cell->text, &cell->colour, &anchor, &pivot, cell->font, (int)cell);
+        spr.SetupCaptionTextB(zero, zero, cell->height, text, &cell->colour, &anchor, &pivot, cell->font, (int)cell);
         break;
     }
     *out = spr.size;
