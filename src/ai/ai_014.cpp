@@ -1067,7 +1067,7 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
 }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x0016fb50 (NONMATCHING sv85_04: AILanePoint stand-in now clobbers ECX (not XMM4+), Max/Min as two statements, `v *= g_aiRiskScale` as its own statement and the pos-p difference in a named CVec4: 69 -> 43. Left: the game stores the dot product before computing frac = (m_444-m_44c)/m_444 into XMM0 (ours hoists frac above the store, into XMM1), and GetChannelRisk's stack args are loaded in another order; tried: frac local before/after the dot, -frac + d/len, pointer store of d, diff via two statements, sq in a CVec4 (all 43); suspect: the dot was an inline helper (Dot's own `r`) whose store the game cannot hoist past, best score 43. mvploop75: entry, frame, slots and the AILanePoint set-up match. Earlier: param order lane/seg swapped, seg as unsigned int, Clamp vs Min(Max()), hand-expanded Abs/Dot under inline_depth(0), XMM-clobbering stand-ins)
+// FUNCTION: 0x0016fb50 (NONMATCHING hk3_38: frac/d/len statement orders, frac before/after the dot store, d/len as its own local, pointer-held d, MATCH_VOLATILE d (all 43, no change); the game stores d then computes frac after the store, ours hoists the m_444/m_44c loads above the second addss (scheduler); suspect: the game's store through a pointer may alias this, ours (local d) doesn't; best score 43. Earlier: sv85_04:AILanePoint stand-in now clobbers ECX (not XMM4+), Max/Min as two statements, `v *= g_aiRiskScale` as its own statement and the pos-p difference in a named CVec4: 69 -> 43. Left: the game stores the dot product before computing frac = (m_444-m_44c)/m_444 into XMM0 (ours hoists frac above the store, into XMM1), and GetChannelRisk's stack args are loaded in another order; tried: frac local before/after the dot, -frac + d/len, pointer store of d, diff via two statements, sq in a CVec4 (all 43); suspect: the dot was an inline helper (Dot's own `r`) whose store the game cannot hoist past, best score 43. mvploop75: entry, frame, slots and the AILanePoint set-up match. Earlier: param order lane/seg swapped, seg as unsigned int, Clamp vs Min(Max()), hand-expanded Abs/Dot under inline_depth(0), XMM-clobbering stand-ins)
 int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
                                           float *a, float *b, float *c)
 {
@@ -1077,20 +1077,16 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     if (m_444 == 0.0f)
         return 0;
     float len = AILaneLength(seg, lane, seg);
-    float alen = len;                   // Abs, expanded by hand (see below)
+    float alen = len;
 #if defined(_M_IX86)
-    // HAND-ASM: core/maths.h Abs expanded (0x16FB91: movss [esp+4],xmm0; fld [esp+4]; fabs;
-    // fstp [esp+4]; comiss from the slot); inline_depth(0) would call Abs out of line.
     __asm fld alen
     __asm fabs
     __asm fstp alen
 #else
     alen = Abs(alen);
 #endif
-    if (alen <= 1.5258789e-05f)         // IsNearZero's test
+    if (alen <= 1.5258789e-05f)
         return 0;
-    // The offset across the queried lane (as a fraction of its length) is scaled to the racer's own lane,
-    // whose length the map's channels are laid out on (0x16FBF6 stores it into the dead Abs slot).
     float racerLen;
     if (seg != m_racer->m_seg || lane != m_racer->m_lane)
         racerLen = AILaneLength(m_racer->m_seg, m_racer->m_lane, m_racer->m_seg);
@@ -1102,16 +1098,16 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     AILaneRight(lane, seg, &dir);
     dir.y = 0.0f;
     dir.Normalise();
-    float frac = (m_444 - m_44c) / m_444;
     CVec4 diff;
     diff.v = _mm_sub_ps(pos->v, p.v);
-    __m128 sq = _mm_mul_ps(diff.v, dir.v);       // Dot(pos - p, dir)
+    __m128 sq = _mm_mul_ps(diff.v, dir.v);
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
     __m128 sum3 = _mm_add_ss(sq, yzwx);
     __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
     sum3 = _mm_add_ss(sum3, zwxy);
     float d;
     _mm_store_ss(&d, sum3);
+    float frac = (m_444 - m_44c) / m_444;
     float v = (d / len - frac) * racerLen;
     v *= g_aiRiskScale;
     int idx = Max((int)(-v - -128.0f), 0);
