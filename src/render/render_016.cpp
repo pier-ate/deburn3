@@ -45,7 +45,7 @@ void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size,
     }
 }
 
-// FUNCTION: 0x00042bc0 DrawGlowPool (NONMATCHING instructions and flow match, stack slot assignment differs: frame 0x1a4 vs 0x1e4 (ToMatrix temp not at the top, r/a vector slots 0x190/0x1a0 swapped), unsigned-char colour vs and 0xff fixed; tried: decl order of right/up and r/a, copy via assign vs ctor, (int)&0xff casts)
+// FUNCTION: 0x00042bc0 DrawGlowPool (NONMATCHING frame 0x1a4 vs 0x1e4: game keeps the ToMatrix return temp at esp+0x1b0 separate from m (0x140); ours returns straight into m (0x80); q[4] and c0..c3 hoisted to function scope (199, was 204); tried: ctor-init m (248), temp CMatrix then copy (283, 236 hoisted), eye before m (260), right/up first (204), q hoisted before view, d hoisted; suspect: the separate return temporary the game has; best score 199)
 void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
 {
     SGlowViewBlock *view = g_glowViewBlock;
@@ -62,12 +62,14 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
     right.Normalise();
     NormaliseLook(&m);
     g_2dBoundTexture = tex;
+    SGlowVertex q[4];
+    CVec4 c0, c1, c2, c3;
     for (int i = 0; i < pool->max; i++) {
         CGlowSprite *s = &pool->sprites[i];
         CVec4 p;
         p = *(CVec4 *)s;
         CVec4 t = TransformPoint(m, p);
-        if (!(Abs(s->range) > 1.52590219e-05f))   // 1/65535 (0x37800080 at 0x3B1EBC; esc208: was 1.52588e-05f)
+        if (!(Abs(s->range) > 1.52590219e-05f))
             continue;
         if (view->nearPlane >= t.z)
             continue;
@@ -86,12 +88,10 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
         col = (col << 8) | ((int)s->dir.x & 0xff);
         col = (col << 8) | ((int)s->dir.y & 0xff);
         col = (col << 8) | ((int)s->dir.z & 0xff);
-        CVec4 c0, c1, c2, c3;
         c0.v = _mm_sub_ps(_mm_sub_ps(_mm_add_ps(a.v, r.v), u.v), d.v);
         c1.v = _mm_sub_ps(_mm_sub_ps(_mm_sub_ps(a.v, r.v), u.v), d.v);
         c2.v = _mm_sub_ps(_mm_add_ps(_mm_sub_ps(a.v, r.v), u.v), d.v);
         c3.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(a.v, r.v), u.v), d.v);
-        SGlowVertex q[4];
         q[0].pos = *(RwV3d *)&c0; q[0].colour = col; q[0].u = 0.0f; q[0].v = 0.0f;
         q[1].pos = *(RwV3d *)&c1; q[1].colour = col; q[1].u = 1.0f; q[1].v = 0.0f;
         q[2].pos = *(RwV3d *)&c2; q[2].colour = col; q[2].u = 1.0f; q[2].v = 1.0f;
