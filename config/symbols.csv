@@ -5836,3 +5836,4 @@ address,name,kind,convention,confidence,source,notes
 0x000C3620,?Release@C_vt_003AB518@@UAEXXZ,method,thiscall,high,ghidra+harness,Release: frees the sprite cache and root node tree (score 4, register tie)
 0x00135F40,CVehicleAudio::Init,method,thiscall-callee-pop(ret 0xc),high,harness,virtual slot 0; ret 0xc
 0x000A4CB0,?Slot0@COnlineScreen3AC08C@@UAEXXZ,function,thiscall,high,ghidra,virtual slot 0 of C_vt_003AC08C; realign8 provider; case-0 failure tail merges with case 2
+0x0001F450,ResetTrackRecords,function,__stdcall,high,ctx,resets every track leaderboard row (placeholder name, car/colour/player/date = -1/0, value FLT_MAX or 0)

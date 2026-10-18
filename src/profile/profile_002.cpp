@@ -79,7 +79,7 @@ static __forceinline void CopyName(UTF16 *dst, const UTF16 *src)
 
 extern UTF16 g_defaultRecordName[];     // 0x003C83D4 L"#@|^" (the placeholder name of an empty row)
 
-// FUNCTION: 0x0001f450 (NONMATCHING cases 0 and 1 match; the game's cases 2 and 3 are two separate loops (2: counter on the stack, 3: counter in EBP with the bx zero re-made) while the compiler merges our identical bodies into one; tried: row-pointer walk, indexed rows, do-while for case 3, shared counter local)
+// FUNCTION: 0x0001f450 (NONMATCHING cases 0 and 1 match; the game's cases 2 and 3 are two separate loops (2: counter on the stack with the bp copy temp, 3: counter in EBP with the bx copy temp and a re-made bx zero) while the compiler merges our identical bodies into one; tried: row-pointer walk, indexed rows, do-while countdown in all cases (218), do-while case 2/3 (186), shared counter local (159), countdown index case 2 and/or 3 (57-101), while-loop case 2 (51 tie); suspect: the case 2/3 register split comes from the copy temp (bp vs bx) and needs a different CopyName/zero-live shape; best score 51)
 // Reset every track leaderboard: rows get the placeholder name, no car/colour/player, and the table's
 // worst value (the first table counts down from FLT_MAX, the others up from zero).
 void __stdcall ResetTrackRecords(SRecords *records)
@@ -104,14 +104,17 @@ void __stdcall ResetTrackRecords(SRecords *records)
                     row->value = 0;
                 }
                 break;
-            case 2:
-                for (int i = 0; i < 5; i++) {
+            case 2: {
+                int i = 0;
+                while (i < 5) {
                     SRecordRow *row = &tab->rows[i];
                     CopyName(row->name, g_defaultRecordName);
                     row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
                     *(float *)&row->value = 0.0f;
+                    i++;
                 }
                 break;
+            }
             case 3:
                 for (int i = 0; i < 5; i++) {
                     SRecordRow *row = &tab->rows[i];
