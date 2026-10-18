@@ -751,7 +751,10 @@ extern float g_bf440;                   // 0x0054F440 particle y speed at y 1
 extern float g_bf480;                   // 0x0054F480 spawned particle x speed, low end
 
 // FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING MVP draft from the disassembly (mvploop35, completed
-// mvploop47): the bar length (segments = boost count + 1, in quarters), the level-change mode +0x53A (1: a segment
+// mvploop47; hk5_11: SinCosVec result read as a CVec4 copy `.v` right after the call, retslot agrees, 2190 -> 2187;
+// tried: hoisted `50 - u*125` before the call (2190, no change), CRandom pointer for the first Int (neutral);
+// suspect: ours is 340 insns vs the game's 719: the 20-particle burst loop and the front-particle loop are unrolled
+// differently, the game keeps EBX = &m_rng (lea ebx,[esi+0x550]) and pushes ebx/edi at entry; best score 2187): the bar length (segments = boost count + 1, in quarters), the level-change mode +0x53A (1: a segment
 // lost, a burst of 20 back particles; 2: a segment gained) with its cues and the gain shake, the fill, the shade and
 // glow levels, the front particle spawns while the bar fills (16 per second), and the flame sprite's slide)
 void CB3HUDBoostBar::Animate(float dt)
@@ -818,7 +821,9 @@ void CB3HUDBoostBar::Animate(float dt)
                 g_sfx.PlayBoostGain();
             if (s[5] < 0.70000005f) {
                 float u = s[5] - 0.3f;
-                shake = (50.0f - u * 125.0f) * SinCosVec(u * 62.831856f).x;
+                CVec4 sc;
+                sc.v = SinCosVec(u * 62.831856f).v;
+                shake = (50.0f - u * 125.0f) * sc.x;
             }
         }
     }
