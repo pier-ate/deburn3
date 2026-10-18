@@ -28,10 +28,10 @@ public:
     float m_wait;                       // +0x1C time until the next pick
 };
 
-// FUNCTION: 0x00168d60  (NONMATCHING: one register: the game reloads m_racer into EAX, this build into EDX; tried: b70/b80 store order, m_wait stored per arm, int copy local, > instead of !<=, real Func_167CE0 body as stand-in, free function (flow, self), racer/wait in an inner block, ternary store of m_wait; suspect: allocator tie, maybe IsNearZero helper (untried); best score 2)
+// FUNCTION: 0x00168d60  (NONMATCHING: one register: the game reloads m_racer into EAX, this build into EDX; tried: b70/b80 store order, m_wait stored per arm, int copy local, > instead of !<=, real Func_167CE0 body as stand-in, free function (flow, self), racer/wait in an inner block, ternary store of m_wait; this session: idx local at top (12), b70 before lookup (27), b80 before lookup (20), racer+speed locals (19), m_wait after b70 (15), block-scoped int copy for b70 (2), const zero local for b80 (2); const racer pointer (2); unsigned index (2); racer slot pointer (2); abs by negate branch (24); MinF operands swapped (29); suspect: allocator tie in the racer pointer's live range; best score 2)
 void C_vt_003A964C::PickNext(CPlayerFlow *flow)
 {
-    CRacer *racer = g_raceState.racers[flow->m_racer];
+    const CRacer *racer = g_raceState.racers[(unsigned)flow->m_racer];
     float wait = ClampF(RacerSpeed(racer) * 2.0f, 15.0f, 50.0f);
     if (!(Abs(RacerSpeed(racer)) <= 1.5258789e-05f))
         wait = MinF(3.0f, wait / RacerSpeed(racer) + 1.0f);
@@ -39,7 +39,10 @@ void C_vt_003A964C::PickNext(CPlayerFlow *flow)
         wait = 3.0f;
     m_wait = wait;
     flow->m_b80 = 0;
-    flow->m_b70 = flow->m_racer;
+    {
+        int r = flow->m_racer;
+        flow->m_b70 = r;
+    }
     flow->Func_167CE0(8);
 }
 
