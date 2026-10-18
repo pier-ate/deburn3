@@ -117,6 +117,7 @@ void CLobbyClient::ListBuddies(BuddyListCb cb, void *ctx)
 {
     CONV_STACK(cb);
     CONV_STACK(ctx);
+    ALIGN_NEED();
     g_a8Esc[0] = (void *)cb;
     g_a8Esc[1] = ctx;
     g_a8Clob();
@@ -128,6 +129,7 @@ PIN_METHOD(CLobbyClient, ListBuddies, ListBuddiesFn);
 int CLobbyClient::SelectRoom(int id)
 {
     CONV_STACK(id);
+    ALIGN_NEED();
     g_a8Sink[4] = id;
     g_a8Sink[5] <<= (int)this;          // this=ECX (read, so the caller sets it up)
     g_a8Clob();

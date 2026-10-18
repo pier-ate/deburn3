@@ -148,12 +148,11 @@ static __forceinline void OnlineListLobbyFailed(COnlineScreen3AC08C *s)
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(g_netSession.m_lobby.m_resultCount)], 0, false);
 }
 
-// FUNCTION: 0x000a4cb0 ?Slot0@COnlineScreen3AC08C@@ (NONMATCHING prologue, jump table and the first status switch agree; the game's case-0 failure block jumps to the tail of the case-2 copy (strings pointer loaded before the resultCount read, so the three prompt copies merge there) while ours reloads strings after ErrorTextId and inlines it; tried: case 0 as break vs return (return matches the sub-eax,ebx chain), strings/bank locals hoisted above the flag stores (worse: constants move to EBX))
+// FUNCTION: 0x000a4cb0 ?Slot0@COnlineScreen3AC08C@@ (NONMATCHING; the game is a realign8 provider (and esp,-8 + EBP frame, pushes ebx/ebp/esi/edi); no self macro gives no and esp (198), CONV_ALIGN_NEED() self gives the game's prologue but tail moved (296); CONV_ALIGN_OBJ() is dead-stripped (620); the stand-ins SelectRoom and ListBuddies in C_vt_003AC08C.act.cpp now carry ALIGN_NEED() (W callees, alignscan A); the game's case-0 failure block jumps to the tail of the case-2 copy (strings pointer loaded before the resultCount read, so the three prompt copies merge there) while ours reloads strings after ErrorTextId and inlines it; tried: case 0 as break vs return (return matches the sub-eax,ebx chain), strings/bank locals hoisted above the flag stores (worse: constants move to EBX); suspect: provider realign needs more W callee stand-ins (Func_CCC90, Poll, Release, Func_D4700 are shared stand-ins) and the tail merge; best score 198)
 // Per-frame update by m_state: 0 waits for the room request, 1 shows the buddy list (up/down,
 // accept selects a room, back leaves), 2 waits for the room selection, 3 the failure prompt.
 void COnlineScreen3AC08C::Slot0()
 {
-    CONV_ALIGN_NEED();
     if (g_feScreenPhase != 5)
         return;
     CLobbyClient *lobby = &g_netSession.m_lobby;
