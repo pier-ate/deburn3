@@ -39,7 +39,7 @@ static __forceinline T &F(const void *base, int offset)
     return *(T *)((char *)base + offset);
 }
 
-// FUNCTION: 0x0003A840 (NONMATCHING prologue, range tests, calls and loop shape match; the 4x4 product loop hoists matrix rows 0,2,3 into XMM5-7 where the game hoists only rows 2,3 (XMM6/7) and keeps row 0/1 loads in the loop, so the shuffle registers and the loop-head pad differ; tried: lo/hi shuffle order x2, a0..a3 mul order, zero-store order, dir/eye slot sharing (block scope), guard-then-for vs for; esc109: _MM_TRANSPOSE4_PS + ((r2 + r3) + r1) + r0 54 -> 51, r0 + (r1 + (r2 + r3)) 54, a0-first mul order 56; the row-0 hoist stays)
+// FUNCTION: 0x0003A840 (NONMATCHING prologue, range tests, calls and loop shape match; the 4x4 product loop hoists matrix rows 0,2,3 into XMM5-7 where the game hoists only rows 2,3 (XMM6/7) and keeps row 0/1 loads in the loop, so the shuffle registers and the loop-head pad differ; tried: lo/hi shuffle order x2, a0..a3 mul order, zero-store order, dir/eye slot sharing (block scope), guard-then-for vs for; esc109: _MM_TRANSPOSE4_PS + ((r2 + r3) + r1) + r0 54 -> 51, r0 + (r1 + (r2 + r3)) 54, a0-first mul order 56; the row-0 hoist stays; hk3_11: mul order 2,3,1,0 60, rows copied to locals 53, vp-first operand 70, do-while inner loop 51 (game's loop is a do-while with a jmp over a pad to the body), suspect: the game keeps rows 0/1 loaded in the loop (register pressure), ours hoists row 0; best score 51)
 // CLightVolume::DrawInstances. Draw `count` instances of the volume's mesh, one 4x4 world matrix each.
 // stdcall (lv, count, mats, all), ret 0x10. Range test against the eye gm+0x660 (rangeMode 1: only
 // within near, 2: only beyond near; always within far), a half-space test against the view axis
