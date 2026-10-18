@@ -1160,24 +1160,24 @@ int SphereClassify(const CVec4 &inner, const CVec4 &outer)
 #define SEG_DOT(a, b, out)                                                                      {                                                                                               __m128 sq = _mm_mul_ps(a, b);                                                               __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);                                                 __m128 len = _mm_add_ss(sq, yzwx);                                                          __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);                                             len = _mm_add_ss(len, zwxy);                                                                _mm_store_ss(&(out), len);                                                              }
 #define SEG_CROSS(r, a, b)                                                                      {                                                                                               __m128 a1 = _mm_shuffle_ps(a, a, 0xC9);                                                     __m128 b1 = _mm_shuffle_ps(b, b, 0xD2);                                                     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);                                                   __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);                                                   (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));                               }
 
-// FUNCTION: 0x001b2230 (NONMATCHING xmm/GPR numbering and operand load order differ (original loads v0, v2, seg0, seg1, v1 and keeps the 1e-8 constant in XMM3; ours gets the constant in XMM1 and det in XMM6), t is inv*st in the original; instruction forms match; tried: __m128 locals loaded in the original order, lo/hi order, eps local, split compares, inv*su operand order (commutative, same code); remaining: v1 load is sunk after the cross in ours, hoisted to the top in the game, so xmm4/xmm6 and ecx/edx numbering shift; best score 53)
+// FUNCTION: 0x001b2230 (NONMATCHING pointer temporaries and XMM numbering differ: the game holds v2 in ECX and v1 in EDX for their loads, ours the reverse (missing/extra mov of [ebp+0xc]/[ebp+8]); the 1e-8 constant lands in XMM1 not XMM3; tried: e1 = a1 - a0 before the d/cross (score 53 -> 34, kept), v1 loaded before/after segment loads, a2 loaded first, inline v1->v/v2->v operands (44), lo/hi order, eps local, split compares; suspect: pointer-temp allocation order (ECX/EDX) after the v0 load; best score 34)
 // Moller-Trumbore: the segment seg[0]..seg[1] against the triangle v0 v1 v2; *t, *u, *v are the
 // fractions along the segment and the barycentric coordinates. seg=EAX, v0=ECX, the rest on the stack.
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
                               float *t, float *u, float *v)
 {
-    __m128 a0 = v0->v;
     __m128 a2 = v2->v;
+    __m128 a0 = v0->v;
+    __m128 a1 = v1->v;
     __m128 s0 = seg[0].v;
     __m128 s1 = seg[1].v;
-    __m128 a1 = v1->v;
     CVec4 e2;
     e2.v = _mm_sub_ps(a2, a0);
+    __m128 e1 = _mm_sub_ps(a1, a0);
     CVec4 d;
     d.v = _mm_sub_ps(s1, s0);
     __m128 p;
     SEG_CROSS(p, d.v, e2.v);
-    __m128 e1 = _mm_sub_ps(a1, a0);
     float det;
     SEG_DOT(e1, p, det);
     if (1e-8f >= det)
