@@ -15,8 +15,8 @@ CGraphicsManager g_graphicsManager;
 CViewCamera      g_viewCamera;
 CViewCamera     *g_currentView;
 void            *g_currentView2;
-CEntityMgr       g_entityMgr;
-CFeLoader        g_feLoader;
+CB3World       g_world;
+CB3FrontEnd        g_frontEnd;
 struct CBoostEffectView { int x[4]; };
 CBoostEffectView g_boostEffectView;
 
@@ -85,9 +85,9 @@ void SetupBoostFx(const CBoostView *boostView, CRacer *racers, CBoostFx *fx)
     view->x[0] = 0;
 }
 
-// 0x1AE2A0 CEntityMgr::BeginFrame: this=ESI.
+// 0x1AE2A0 CB3World::BeginFrame: this=ESI.
 static volatile int g_entSink;
-void CEntityMgr::BeginFrame()
+void CB3World::BeginFrame()
 {
     ALIGN_NEED();
     g_op();
@@ -189,9 +189,9 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
         g_op();
 }
 
-// 0x535E0 CHud::Update: this=EBX, dt on the stack (ret 4).
+// 0x535E0 CB3HUDManager::Update: this=EBX, dt on the stack (ret 4).
 static volatile int g_hudN, g_hudM;
-void CHud::Update(float dt)
+void CB3HUDManager::Update(float dt)
 {
     for (int i = 0; i < g_hudN; i++)
         for (int j = 0; j < g_hudM; j++) {
@@ -201,8 +201,8 @@ void CHud::Update(float dt)
     players[0].fade = dt;
     m_174 = 0;
 }
-// 0x536C0 CHud::Render: this=EBX.
-void CHud::Render()
+// 0x536C0 CB3HUDManager::Render: this=EBX.
+void CB3HUDManager::Render()
 {
     for (int i = 0; i < g_hudN; i++)
         for (int j = 0; j < g_hudM; j++) {
@@ -219,9 +219,9 @@ __declspec(naked) RwCamera *RwCameraEndUpdate(RwCamera *camera)
     __asm ret
 }
 
-// CNetRaceTask::GetLapCount (0x1AF30) is defined in src/app/worldtime.cpp.
+// CB3OnlineStage::GetLapCount (0x1AF30) is defined in src/app/worldtime.cpp.
 
-// ---- p129_hot: CNetRaceTask::Stop (0x1ADF0) callees ----
+// ---- p129_hot: CB3OnlineStage::Stop (0x1ADF0) callees ----
 #include "cg1/netclock.h"
 #include "cg1/buddyclient.h"
 static void *volatile g_wtEsc[8];
@@ -237,7 +237,7 @@ extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *u
 PIN_FUNC(BuddyApiLogin);
 PIN_FUNC(BuddyApiPresence);
 
-// ---- p134_app: CNetRaceTask::Start callees ----
+// ---- p134_app: CB3OnlineStage::Start callees ----
 // 0xFEDF0 CNetSession::SortPlayerIds: this=ESI (used after calls, never written).
 void CNetSession::SortPlayerIds()
 {

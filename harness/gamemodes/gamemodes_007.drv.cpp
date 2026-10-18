@@ -48,11 +48,11 @@ char g_playerFlowsStorage[0xC50 * 2];
 
 static int g_sink9;
 void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
-CRaceObj g_race;
+CB3Game g_game;
 CRaceState g_raceState;                 // 0x0073A184
 CCarEntity *g_playerCar;
 bool g_4D538C, g_752D80;
-void *volatile harness_escape[] = { &g_audio4AE1FC, &g_race, &g_raceState, &g_4D538C, &g_752D80, &g_60EA24, &g_hud, g_slotCars };
+void *volatile harness_escape[] = { &g_audio4AE1FC, &g_game, &g_raceState, &g_4D538C, &g_752D80, &g_60EA24, &g_hudManager, g_slotCars };
 
 static void (*volatile g_fp)();
 static int g_sink;
@@ -102,7 +102,7 @@ void CRacer::Retire(int reason)
 }
 
 // 0x242E0: this=ECX, ret 8.
-void CGameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
+void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
     CONV_STACK(event);
     CONV_STACK(racer);
@@ -111,11 +111,11 @@ void CGameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 }
 
 // 0x279C0 (this=EDX), 0x27A60 (this=EDX, returns AL), 0x27920 (this=ESI): shaped like the real bodies.
-void CGameMode::ResetForRace() { g_fp(); g_sink = 27; }
-CHud g_hud;
+void CB3GameMode::ResetForRace() { g_fp(); g_sink = 27; }
+CB3HUDManager g_hudManager;
 CRacerSlotRec g_slotCars[8];
 // 0x53D20: state=EAX, this=EDI.
-void CHudPlayer::SetState(int s)
+void CB3HUD::SetState(int s)
 {
     g_sink = s;
     __asm xor esi, esi
@@ -138,7 +138,7 @@ char g_463C78[16];
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCMenuFlow@@A=?g_menuFlowStorage@@3PADA")
 void *volatile harness_escape2[] = { &g_752D81, &g_raceOver, &g_752D33, &g_worldTime, &g_onlineActivePlayer,
-                                     g_onlinePlayers, g_playerCars, &g_race.crashSetup2P, &g_graphicsManager, g_menuFlowStorage };
+                                     g_onlinePlayers, g_playerCars, &g_game.crashSetup2P, &g_graphicsManager, g_menuFlowStorage };
 static volatile float g_padv;
 
 // 0x146E0: this and the id on the stack, arg=EDI, ret 0xC.
@@ -266,14 +266,14 @@ float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };
 float g_minBoostTime = 1.0f;
 float g_boostEarnBase = 720.0f;
 char g_649B9E;
-// 0x17310 CRaceObj::IsShowingReplay: this=EAX, ret AL (shape from hud_standins.h).
+// 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL (shape from hud_standins.h).
 int (*volatile g_replayModeSlot)(void *mode);
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     CLink *cur = current;
     if (!cur)
         return false;
-    CGameMode *m = cur->mode;
+    CB3GameMode *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot(m) == 6)
@@ -326,13 +326,13 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
 }
 // 0x18CB60: self=EAX, on=ECX (shaped like the real body: compares against a flag, then acts).
 static bool g_modelOut;
-void SetModelOut(C_vt_003B1204 *self, bool on)
+void SetAIControlled(CB3AICar *self, bool on)
 {
     g_sink = (int)self;
     g_sink2 = on;
     g_fp();
 }
-// 0x179760: this=EAX. Only referenced from the dead `on` arm of Release's SetModelOut twin.
+// 0x179760: this=EAX. Only referenced from the dead `on` arm of Release's SetAIControlled twin.
 void CAIPlanner::Reset() { g_sink = (int)this; g_fp(); }
 // 0x17ACE0: effect=EAX.
 void Func_17ACE0(void *effect) { g_sink = (int)effect; g_fp(); }
@@ -381,13 +381,13 @@ CRaceResult g_result;
 // esc20: the tiny slot bodies are virtual overrides. A qualified (direct) call keeps each one in
 // the link; being virtual, it keeps its declared thiscall (R1).
 static volatile int g_slotSink;
-extern "C" __declspec(dllexport) void KeepSlots(CGameMode *m, C_vt_003A9048 *c48, C_vt_003A9170 *c170,
+extern "C" __declspec(dllexport) void KeepSlots(CB3GameMode *m, C_vt_003A9048 *c48, C_vt_003A9170 *c170,
     C_vt_003A93E8 *e8, C_vt_003A9770 *c770, CModeSlots *sl, C_vt_003A99A8 *a8, CRacer *racer, CCarEntity *car)
 {
-    m->CGameMode::V22(g_slotSink);
-    g_slotSink += m->CGameMode::V14();
-    m->CGameMode::V31(racer, g_slotSink);
-    g_slotSink += m->CGameMode::SlotActive(g_slotSink);
+    m->CB3GameMode::V22(g_slotSink);
+    g_slotSink += m->CB3GameMode::V14();
+    m->CB3GameMode::V31(racer, g_slotSink);
+    g_slotSink += m->CB3GameMode::SlotActive(g_slotSink);
     g_slotSink += c48->C_vt_003A9048::V25(g_slotSink, car, car, g_slotSink);
     g_slotSink += (int)c48->C_vt_003A9048::GetBoostEarnScale();
     c170->C_vt_003A9170::V00();

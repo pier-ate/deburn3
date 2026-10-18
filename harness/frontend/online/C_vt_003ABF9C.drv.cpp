@@ -34,10 +34,10 @@ float g_fe_56F484, g_fe_56F42C, g_fe_56F41C, g_fe_56F404, g_fe_56F474;
 CVec2 g_fe_405D40, g_fe_405D48;
 void *volatile g_escapeB08A0[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14), &g_fe_56F484,
                                    &g_fe_56F42C, &g_fe_56F41C, &g_fe_56F404, &g_fe_56F474 };
-// 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX; calls out.
-void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
-// 0xECA20 C_vt_003AB4A8::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
-bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+// 0xED140 CB3TableComponent::Func_ED140: this=ECX; calls out.
+void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
+// 0xECA20 CB3TableComponent::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
+bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     ONL_ALIGNED_FRAME();
@@ -57,8 +57,8 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     g_onlClob();
     return true;
 }
-// 0xED6C0 C_vt_003AB4A8::Func_ED6C0: this on the stack (ret 4), calls out; realigns the frame.
-void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[9] = 1; g_onlClob(); }
+// 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out; realigns the frame.
+void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[9] = 1; g_onlClob(); }
 // Globals of Func_B1EA0 (0xB1EA0): the list widget at 0x554940.
 CVec4 g_feColourHighlight;              // 0x5578A0
 float g_fe_56F424;

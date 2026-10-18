@@ -378,7 +378,7 @@ void COnlineScreen3ABF84::PollPrompts()
     }
 }
 
-// FUNCTION: 0x0008b180 (NONMATCHING two instructions: the lea of this+8 goes through ECX/push ECX where the game uses EDX; tried: pointer locals in all orders incl. the matched PollPrompts c/d/b shape and b,d,c, inline &RawAt args, (char*)this+k and unsigned arithmetic, a self alias, a C_vt_003AB4A8 ref local, stand-in use order, one __int64 zero store, int vs unsigned stores, the shared block as a static __forceinline helper (same 2), ECB60 stand-in with an aligned CVec2 frame (4, lost 2 MATCHes); suspect: register tie-break from the real callees' clobber sets (real CCC90/ECB60 not linked), same in PollCountdown 0x8AB50; best score 2)
+// FUNCTION: 0x0008b180 (NONMATCHING two instructions: the lea of this+8 goes through ECX/push ECX where the game uses EDX; tried: pointer locals in all orders incl. the matched PollPrompts c/d/b shape and b,d,c, inline &RawAt args, (char*)this+k and unsigned arithmetic, a self alias, a CB3TableComponent ref local, stand-in use order, one __int64 zero store, int vs unsigned stores, the shared block as a static __forceinline helper (same 2), ECB60 stand-in with an aligned CVec2 frame (4, lost 2 MATCHes); suspect: register tie-break from the real callees' clobber sets (real CCC90/ECB60 not linked), same in PollCountdown 0x8AB50; best score 2)
 // Clears the detail text box of the screen when the player pressed back.
 void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
 {
@@ -434,7 +434,7 @@ bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
     }
     g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0x241]);
     g_widgetMgr.m_w0A7C.Refresh();
-    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     // esc112: the two layer numbers are separate member reads, +1 first (the game's `lea eax,[ecx+1]; add ecx,2`).
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
@@ -776,7 +776,7 @@ void COnlineScreen3ABF84::Func_8AC70(const COnlinePlayerInput *player)
             ShowButtonPrompt(3, g_textBank->strings[0x546], 3, 1);
             return;
         }
-        int pad = g_race.input.m_b38;
+        int pad = g_game.input.m_b38;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;

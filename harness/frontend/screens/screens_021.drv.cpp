@@ -94,7 +94,7 @@ int FindTrackIndex(CgsID id) { g_ssSink[22] = (int)id - (int)(id >> 32); g_ssClo
 int GetTrackNameId(int index) { g_ssSink[22] = index; g_ssClob(); return g_ssSink[23]; }
 
 // 0xC9240 SetText: this=ECX, style=EAX, text on the stack (ret 4); reaches an aligned frame.
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     g_ssSink[3] = style;
@@ -141,7 +141,7 @@ void C_vt_003AB520::SelectNext() { ALIGN_NEED(); g_ssSink[3] = ((char *)this)[0x
 // 0xD65B0 C_vt_003AB570::Release (this=ECX).
 void C_vt_003AB570::Release() { ((CSsPinned *)this)->Touch(); }
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);
@@ -153,10 +153,10 @@ void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
     g_ssSink[2] = ((volatile int *)this)[2];
 }
 // 0xED8A0 SetArrows: this=ECX, which on the stack, ret 4.
-void C_vt_003AB4A8::SetArrows(int which) { CONV_STACK(which); ((CSsPinned *)this)->Touch(); g_ssSink[21] = which; }
+void CB3TableComponent::SetArrows(int which) { CONV_STACK(which); ((CSsPinned *)this)->Touch(); g_ssSink[21] = which; }
 
 // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
-bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_ssSink[8] = a;

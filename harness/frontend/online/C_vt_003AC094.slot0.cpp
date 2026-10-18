@@ -32,7 +32,7 @@ bool CInput::MenuDown(char player) { g_onlSink[22] = player; S0MenuSink(3, (int)
 void CSfxPlayer::Func_141400() { g_onlSink[26] = (int)this; g_onlClob(); }
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);
@@ -42,8 +42,8 @@ void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
     g_onlSink[28] = ((volatile int *)this)[1];
     g_onlSink[29] = ((volatile int *)this)[2];
 }
-// 0xF0E70 C_vt_003AB558::SetupDefault: this=ESI, items=ECX, list=EDX, width on the stack, ret 4.
-void C_vt_003AB558::SetupDefault(CFeListPos *list, CMenuItem *items, float width)
+// 0xF0E70 CB3VSelectComponent::SetupDefault: this=ESI, items=ECX, list=EDX, width on the stack, ret 4.
+void CB3VSelectComponent::SetupDefault(CFeListPos *list, CMenuItem *items, float width)
 {
     CONV_STACK(width);
     OnlFast((int)items, (int)list);
@@ -96,7 +96,7 @@ CTexture *CTexDict::Find(const char *name)
     return entries[g_aeSink[7]].tex;
 }
 // 0xECE60: this on the stack, list=EAX, four more on the stack, ret 0x18 (an 8-aligned frame).
-bool C_vt_003AB4A8::Func_ECE60(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, CFeSpriteDef **sprites)
+bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, CFeSpriteDef **sprites)
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);

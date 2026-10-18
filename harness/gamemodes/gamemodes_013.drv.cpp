@@ -57,9 +57,9 @@ CLocalSlot g_localSlotA, g_localSlotB;
 int g_localCountA, g_localCountB;
 
 // r2_game globals owned by other TUs.
-CRaceObj g_race;
+CB3Game g_game;
 CRaceState g_raceState;
-CFeLoader g_feLoader;
+CB3FrontEnd g_frontEnd;
 int g_netClock;
 bool g_5A376C;
 float g_5A3764, g_5A3718;
@@ -281,14 +281,14 @@ bool CSnapshotBuffer::Prepare()
     return true;
 }
 
-// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL): mode kept in ESI across its virtual calls.
+// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): mode kept in ESI across its virtual calls.
 int (*volatile g_replayModeSlot)(void *mode);
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     CLink *cur = current;
     if (!cur)
         return false;
-    CGameMode *m = cur->mode;
+    CB3GameMode *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot(m) == 6)
@@ -302,7 +302,7 @@ bool CRaceObj::IsShowingReplay()
     return false;
 }
 // 0x242E0: this=ECX, ret 8.
-void CGameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
+void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
     CONV_STACK(event);
     CONV_STACK(racer);
@@ -529,11 +529,11 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *req) { CONV_STACK(req); g_sink
 #include "gamemodes/moderules.standins.h"
 
 // p45_hot (0x289D0): callees and globals of C_vt_003AA240::V02.
-CHud g_hud;
+CB3HUDManager g_hudManager;
 float g_audioTime;
 void UpdateCarParts() { ALIGN_NEED(); g_fp(); g_sink13 = 3; }                          // 0x23DE0: no arguments
-void __stdcall HudInitModeWidgets(CHud *hud) { CONV_STACK(hud); ALIGN_NEED(); g_sink13 = (int)hud; g_fp(); }   // 0x52CE0 (ret 4)
-void *volatile harness_escape3[] = { &g_hud, &g_audioTime, &g_fe_463C65 };
+void __stdcall HudInitModeWidgets(CB3HUDManager *hud) { CONV_STACK(hud); ALIGN_NEED(); g_sink13 = (int)hud; g_fp(); }   // 0x52CE0 (ret 4)
+void *volatile harness_escape3[] = { &g_hudManager, &g_audioTime, &g_fe_463C65 };
 
 // Overrides of 0x3A9EA0 / 0x3A98A0 that belong to other TUs.
 bool C_vt_003A9EA0::V01() { return true; }
@@ -555,14 +555,14 @@ bool (*volatile g_pReturnTrue)() = ModeReturnTrue;
 // ResetState (0x29B40) and 0x29BF0 are CModeCOnline's own V00/OnQuit overrides (esc56): virtual, so
 // thiscall without a pin.
 // Globals whose address the game takes (they alias the mode's own stores).
-void *volatile harness_escape[] = { &g_race, &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
+void *volatile harness_escape[] = { &g_game, &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
 void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A3768, &g_5A376C, &g_73B8A8, &g_snapshot,
                                      &g_localOwnerId, &g_73B938, g_menuFlowStorage, &g_minBoostTime, &g_boostEarnBase, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_localPlayerKey, &g_snapshotInHeader, &g_snapshotInData };
 
-extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)
+extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)
 {
     int r = 0;
     r += mode->Slot63();

@@ -108,7 +108,7 @@ static __forceinline float PadClamped18(CPad &pad)
 void CModeCStated::V03()
 {
     if (!g_feFlag_55927E && m_state == 6) {
-        CPad &pad = g_race.input.pads[g_race.input.padOfPlayer[0]];
+        CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
         if (PadClamped18(pad) != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
             flow.Notify(8, 0);
@@ -170,13 +170,13 @@ void C_vt_003AA240::V29(CRacer *racer)
     char *r = (char *)racer;
     if (!racer->progress.retired) {
         racer->progress.retired = true;
-        if (!g_race.IsShowingReplay()) {
+        if (!g_game.IsShowingReplay()) {
             if (*(int *)(r + 0x1324) > 0x86) {
-                if (g_race.current->mode->ScoreFlags())
+                if (g_game.current->mode->ScoreFlags())
                     *(int *)(r + 0x1328) = Max(0, *(int *)(r + 0x1328));
             } else {
                 *(bool *)(r + 0x1205) = true;
-                g_race.current->mode->ScoreFlags();
+                g_game.current->mode->ScoreFlags();
                 *(int *)(r + 0x1324) = 0x86;
                 *(int *)(r + 0x1328) = Max(0, *(int *)(r + 0x1328));
                 *(int *)(r + 0x132C) = *(int *)&(*(CRacer **)(r + 0x133C))->progress.time;
@@ -319,10 +319,10 @@ void C_vt_003AA240::ResetForRace()
             if (bar.m_full) {
                 // CBoostBar::Add (0x17A530) expanded, adding the bar's whole size.
                 float size = bar.m_size;
-                if (!g_race.IsShowingReplay()) {
+                if (!g_game.IsShowingReplay()) {
                     float amount = (bar.m_bonus + bar.m_multiplier) * size;
-                    CGameMode *mode;
-                    if (g_race.current && (mode = g_race.current->mode) != 0)
+                    CB3GameMode *mode;
+                    if (g_game.current && (mode = g_game.current->mode) != 0)
                         amount = mode->GetBoostEarnScale() * amount;
                     float fill = amount + bar.m_fill;
                     bar.m_earned += amount;
@@ -336,7 +336,7 @@ void C_vt_003AA240::ResetForRace()
             racer->progress.startTimer = startTime;
         }
     }
-    CGameMode::ResetForRace();
+    CB3GameMode::ResetForRace();
 }
 
 // The racer's total at +0x117C (0x296C0; +0x111C is RacerTotalA).
@@ -357,7 +357,7 @@ void C_vt_003AA240::V23(CRacer *a, CRacer *b)
         }
     }
     if (!a->progress.finished && b->progress.finished) {
-        if (g_race.current->mode->ScoreFlags()) {
+        if (g_game.current->mode->ScoreFlags()) {
             RacerTotalA(b) += 2000;
             RacerTotalC(b) += 2000;
         }
@@ -371,7 +371,7 @@ void C_vt_003AA240::V23(CRacer *a, CRacer *b)
 void C_vt_003AA240::V31(CRacer *racer, int event)
 {
     if (racer->progress.kind == 0 && event == 1 && !racer->progress.finished) {
-        if (g_race.current->mode->ScoreFlags()) {
+        if (g_game.current->mode->ScoreFlags()) {
             RacerTotalA(racer) += 3000;
             RacerTotalB(racer) += 3000;
         }
@@ -402,7 +402,7 @@ bool ModeReturnTrue()
 void C_vt_003AA240::DrainBoost(CRacer *racer, int unused, int reason)
 {
     if (!racer->progress.finished)
-        CGameMode::DrainBoost(racer, unused, reason);
+        CB3GameMode::DrainBoost(racer, unused, reason);
 }
 
 // FUNCTION: 0x00029830
@@ -597,8 +597,8 @@ void CModeCStated::V51()
     ResetState();
 }
 
-// g_race+0x2E1EC (0x004D538C): a CRaceObj byte, not a member in raceobj.h yet (MERGE ITEM).
-inline bool &RaceFlag2E1EC() { return *((bool *)&g_race + 0x2E1EC); }
+// g_game+0x2E1EC (0x004D538C): a CB3Game byte, not a member in raceobj.h yet (MERGE ITEM).
+inline bool &RaceFlag2E1EC() { return *((bool *)&g_game + 0x2E1EC); }
 
 // FUNCTION: 0x0002a060
 // this=ESI. Drives the online flow's "leave" handshake: m_50 requests it, and once the race flag is
@@ -622,9 +622,9 @@ bool CModeCOnline::Func_2A060(bool request, bool finish)
             m_50 = false;
             return true;
         }
-    } else if (!request || *(short *)((char *)&g_race.input.pads[0] + 0x40 + g_race.input.padOfPlayer[0] * 0x188) != 0
+    } else if (!request || *(short *)((char *)&g_game.input.pads[0] + 0x40 + g_game.input.padOfPlayer[0] * 0x188) != 0
                || (!g_race_4D0767 && !g_race_4D13B7)) {
-        g_race.state = 4;
+        g_game.state = 4;
         g_752D80 = RaceFlag2E1EC() = false;
         m_50 = true;
     }
@@ -987,14 +987,14 @@ void ReceiveSnapshot()
 // switched to its state (SetState inlined).
 void ReturnToFrontEndIfNeeded()
 {
-    if (ModeIface(g_race.current->mode).Slot37())
+    if (ModeIface(g_game.current->mode).Slot37())
         SetupFrontEnd(&g_frontEndRequest);
     ChangeState(&g_frontEndFlow, kFrontEndReturnState3, 0);
 }
 
 // FUNCTION: 0x0002b0c0
 // Default of slot 33 (shared by six modes): accept.
-bool CGameMode::V33(int)
+bool CB3GameMode::V33(int)
 {
     return true;
 }
@@ -1066,9 +1066,9 @@ bool CModeCOnline::Func_2B2B0()
         if (g_feObject.m_screen)
             g_feObject.Reset();
         g_menuFlow.m_state630.m_82 = true;
-        if (g_race.mode == 5) {
-            g_race.thing = &g_feLoader;
-            g_race.state = 6;
+        if (g_game.mode == 5) {
+            g_game.thing = &g_frontEnd;
+            g_game.state = 6;
         }
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
         return true;
@@ -1194,7 +1194,7 @@ void C_vt_003A98A0::V02()
     } else if (m_4a && !m_121 && m_state != 11) {
         m_121 = true;
         int ahead = V62();
-        if (ahead >= g_race.current->GetLapCount()) {
+        if (ahead >= g_game.current->GetLapCount()) {
             m_state = 14;
         } else if (g_netSession.IsGameOwner()) {
             for (int i = 0; i < g_netSession.m_numPlayers; i++) {
@@ -1304,7 +1304,7 @@ void C_vt_003A98A0::V02()
             }
         }
         if (all) {
-            int laps = g_race.current->GetLapCount();
+            int laps = g_game.current->GetLapCount();
             m_state = V62() >= laps ? 14 : 13;
         }
         break;
@@ -1319,7 +1319,7 @@ void C_vt_003A98A0::V02()
         break;
     case 14:
         g_feObject.CloseScreen();
-        g_race.Set2f0(&g_feLoader);
+        g_game.Set2f0(&g_frontEnd);
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
         m_state = 15;
         break;
@@ -1330,7 +1330,7 @@ void C_vt_003A98A0::V02()
 void C_vt_003A98A0::V03()
 {
     if (!g_feFlag_55927E && m_state == 6 && !g_752D33) {
-        CPad &pad = g_race.input.pads[g_race.input.padOfPlayer[0]];
+        CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
         if (pad.Button18() != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
             flow.Notify(8, 0);
@@ -1388,7 +1388,7 @@ void C_vt_003A98A0::OnQuit()
 
 // FUNCTION: 0x0002bc90
 // Slot 8 of most modes: whether the mode is armed.
-bool CGameMode::V08()
+bool CB3GameMode::V08()
 {
     return m_04;
 }
@@ -1468,7 +1468,7 @@ bool C_vt_003A98A0::V52()
         } else if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId) {
             return false;
         }
-        int laps = g_race.current->GetLapCount();
+        int laps = g_game.current->GetLapCount();
         if (V62() >= laps)
             return true;
         if (m_state >= 12 && m_state <= 13)
@@ -1609,10 +1609,10 @@ void CModeCOnline::V23(CRacer *a, CRacer *b)
         bar->Add(bar->m_size);
     }
     float earn = g_boostEarnBase;
-    if (!g_race.IsShowingReplay()) {
+    if (!g_game.IsShowingReplay()) {
         earn = (b->progress.boostBar.m_bonus + b->progress.boostBar.m_multiplier) * earn;
-        CGameMode *mode;
-        if (g_race.current && (mode = g_race.current->mode) != 0)
+        CB3GameMode *mode;
+        if (g_game.current && (mode = g_game.current->mode) != 0)
             earn = mode->GetBoostEarnScale() * earn;
         b->progress.boostBar.m_earned += earn;
         b->progress.boostBar.m_fill += earn;
@@ -1671,10 +1671,10 @@ void SyncSnapshotToSession()
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
-    g_race.state = changed ? 10 : 12;
+    g_game.state = changed ? 10 : 12;
 }
 
-static __forceinline int CallSlot58(CGameMode *mode)
+static __forceinline int CallSlot58(CB3GameMode *mode)
 {
     return mode->V58();
 }
@@ -1702,7 +1702,7 @@ int __stdcall Func_2B3B0(int key, int id)
             n++;
         }
     }
-    entries[n].m_key = CallSlot58(g_race.current->mode);
+    entries[n].m_key = CallSlot58(g_game.current->mode);
     entries[n].m_tie = g_netSession.m_localPlayerId;
     n++;
     qsort(entries, n, sizeof(SRankEntry), (int (__cdecl *)(const void *, const void *))CompareRankEntries);
@@ -1798,8 +1798,8 @@ bool Func_2A5D0()
     if (v > 0.0f && !g_feCurrentScreen) {
         *((char *)&g_soundMgr + 0x6B4D) = 1;
         *((char *)&g_raceState.racerPool[0] + 0x19BD) = 0;
-        g_race.input.SetRumbleEnabled(true);
-        g_race.input.rumbleOff = true;
+        g_game.input.SetRumbleEnabled(true);
+        g_game.input.rumbleOff = true;
         ((C_vt_003ABEEC *)g_screen5593E4)->Activate(true, true);
     }
     bool finished = true;
@@ -1907,7 +1907,7 @@ void C_vt_003AA240::V02()
         m_54 = g_audioTime;
         g_netSession.Func_FCE80(1);
         Func_2A160();
-        HudInitModeWidgets(&g_hud);
+        HudInitModeWidgets(&g_hudManager);
         m_state = g_netSession.IsGameOwner() ? 3 : 4;
         return;
     case 3:

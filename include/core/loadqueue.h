@@ -1,6 +1,6 @@
 // CLoadQueue: a ring of up to 24 pending whole-file loads, serviced one at a time through an
-// async stream from the file device. Lives inside the game object (CRaceObj + 0x7C3C, i.e.
-// 0x004AEDDC) and is constructed by CRaceObj's constructor (call at 0x15C42).
+// async stream from the file device. Lives inside the game object (CB3Game + 0x7C3C, i.e.
+// 0x004AEDDC) and is constructed by CB3Game's constructor (call at 0x15C42).
 // Field names are descriptive guesses.
 #ifndef CORE_LOADQUEUE_H
 #define CORE_LOADQUEUE_H
@@ -10,7 +10,7 @@
 // Cancel (6) and Poll (7, the EFileState), and the device's GetStatus/m_status.
 #include "cg1/hddfile.h"
 
-extern CFileDevice *g_fileDevice;                   // 0x004AED9C (g_raceObj+0x7BFC)
+extern CFileDevice *g_fileDevice;                   // 0x004AED9C (g_game+0x7BFC)
 __declspec(noreturn) void ShowDiscError(int drive, int arg); // 0x000214B0, never returns
 
 struct CLoadRequest                                 // 0x50 bytes

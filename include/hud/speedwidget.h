@@ -5,7 +5,7 @@
 
 #include "hud/hudwidget.h"
 
-class CSpeedWidget : public CHudWidget
+class CB3HUDSpeedo : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);

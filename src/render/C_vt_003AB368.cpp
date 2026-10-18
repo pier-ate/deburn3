@@ -100,12 +100,12 @@ extern float g_boostMsgRise;            // 0x0054F428 slide speed of the others
 extern float g_boostMsgDrop;            // 0x0054F49C y offset of a new message
 extern float g_boostMsgRange;           // 0x003F73D0 (5.0)
 
-// FUNCTION: 0x0004d130 ?UpdateBoostMessage@CBoostBarWidget@@QAE_NHPBUSBoostMsgSrc@@MM@Z (NONMATCHING the game has an EBP frame (frame pad for InitGlow's realign) with idx in EAX, had in BL and the glow args in EAX/EDX/ECX+ESI; with named CVec2 at/pivot locals the frame and body match closely (idx EAX, had BL, all branches) but InitGlow loses its third scratch register (R11) and no longer matches; with float[2] arrays (used) InitGlow keeps its convention but our frame is ESP-based with idx in EBP; tried: copy-local forms of had/idx, declaration orders, StartMsgGlow inline helper, float arrays)
+// FUNCTION: 0x0004d130 ?UpdateBoostMessage@CB3HUDBoostBar@@QAE_NHPBUSBoostMsgSrc@@MM@Z (NONMATCHING the game has an EBP frame (frame pad for InitGlow's realign) with idx in EAX, had in BL and the glow args in EAX/EDX/ECX+ESI; with named CVec2 at/pivot locals the frame and body match closely (idx EAX, had BL, all branches) but InitGlow loses its third scratch register (R11) and no longer matches; with float[2] arrays (used) InitGlow keeps its convention but our frame is ESP-based with idx in EBP; tried: copy-local forms of had/idx, declaration orders, StartMsgGlow inline helper, float arrays)
 // Advances one pop-up message: `level` is the highest level of its source record still showing
 // (levels never go down), its glow decays towards 1 and it slides/fades with the source; the glow
 // sprite is allocated and linked into the live list the first time. Returns true when the sprite
 // was just created. this in EDI, idx in EAX, src in EDX, `now` on the stack, dt in XMM3.
-bool CBoostBarWidget::UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float now, float dt)
+bool CB3HUDBoostBar::UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float now, float dt)
 {
     bool active = false;
     bool created = false;
@@ -165,11 +165,11 @@ update:
     return created;
 }
 
-// FUNCTION: 0x0004d310 ?UpdateGlow@CBoostBarWidget@@QAEXM@Z (NONMATCHING drafted from the disassembly, builds 4 (CVec2/CVec4 locals made InitGlow 0x4B1C0 lose its this=EAX convention (R11), so grow is two floats and the white colour four field stores); the six UpdateBoostMessage call sites pass idx on the stack here (EAX in the game, UpdateBoostMessage is itself NONMATCHING), frame 0xb4 vs 0x74; the CVec2 temporaries/int copies and the MinF/MaxF spills in the slide were not iterated; the sound cue, message updates, list walk with the inlined FeFree and the glow grow/slide arithmetic follow the original's flow)
+// FUNCTION: 0x0004d310 ?MessagesUpdate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING drafted from the disassembly, builds 4 (CVec2/CVec4 locals made InitGlow 0x4B1C0 lose its this=EAX convention (R11), so grow is two floats and the white colour four field stores); the six UpdateBoostMessage call sites pass idx on the stack here (EAX in the game, UpdateBoostMessage is itself NONMATCHING), frame 0xb4 vs 0x74; the CVec2 temporaries/int copies and the MinF/MaxF spills in the slide were not iterated; the sound cue, message updates, list walk with the inlined FeFree and the glow grow/slide arithmetic follow the original's flow)
 // Updates the six pop-up messages from the source records (the sound cue plays when one has just got a sprite),
 // then walks the live list: a message whose glow has run out frees its sprite and resets, the others scale
 // and slide their glow sprite towards its slot (each slot is 26 pixels above the one before).
-void CBoostBarWidget::UpdateGlow(float dt)
+void CB3HUDBoostBar::MessagesUpdate(float dt)
 {
     bool created = false;
     if (UpdateBoostMessage(0, (const SBoostMsgSrc *)((const char *)m_ref + 0x374), 100.0f, dt))
@@ -246,16 +246,16 @@ void CBoostBarWidget::UpdateGlow(float dt)
 // FUNCTION: 0x0004d800
 // The `and esp,-8` frame with no local: a deleted 8-aligned temporary (CONV_ALIGN_NEED) in a virtual whose callees
 // realign (esc34; a dead CVec2 instead also realigns but limits 0x4D310's callee 0x4B1C0, R11).
-void CBoostBarWidget::Update(float dt)
+void CB3HUDBoostBar::Update(float dt)
 {
     CONV_ALIGN_NEED();
     Animate(dt);
     if (m_glow)
-        UpdateGlow(dt);
+        MessagesUpdate(dt);
 }
 
 // FUNCTION: 0x0004d830
-void CBoostBarWidget::SetFade(float t, bool fadeIn, int a, int b)
+void CB3HUDBoostBar::UpdateTransition(float t, bool fadeIn, int a, int b)
 {
     m_full = fadeIn && t == 1.0f;
     if (a == 3) {
@@ -264,7 +264,7 @@ void CBoostBarWidget::SetFade(float t, bool fadeIn, int a, int b)
     } else if (m_full || !fadeIn) {
         AttachToSelf();
     }
-    CHudWidget::SetFade(t, fadeIn, a, b);
+    CB3HUDComponent::UpdateTransition(t, fadeIn, a, b);
 }
 
 // The slide-in start: `from` moved 150 units down. An inline helper, not open-coded in its caller: a
@@ -280,7 +280,7 @@ static inline void SetSlideStart(CHudSprite *root, const CVec2 &from)
 // FUNCTION: 0x0004d8b0
 // Moves the flame into the partner widget's pool, parents it to the partner's root and starts the
 // slide-in from 150 units below.
-void CBoostBarWidget::AttachToPartner()
+void CB3HUDBoostBar::AttachToPartner()
 {
     int pool = m_partner->m_poolId + 1;
     m_owner->players[m_player].view.MoveSprite(m_flame, m_flamePool, pool);
@@ -292,7 +292,7 @@ void CBoostBarWidget::AttachToPartner()
 
 // FUNCTION: 0x0004d940
 // (formerly not matching: formerly not matching: follows MoveSprite's convention)
-void CBoostBarWidget::AttachToSelf()
+void CB3HUDBoostBar::AttachToSelf()
 {
     int pool = m_poolId + 1;
     m_owner->players[m_player].view.MoveSprite(m_flame, m_flamePool, pool);
@@ -346,7 +346,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
     float unit = 0.25f;
     const unsigned char *flags = (const unsigned char *)f->m_518;    // m_518 is a byte[4] (+0x518 frame, +0x519 shade, +0x51A mode, +0x51B half-size)
     bool small = f->m_518[3];
-    if (g_race.IsShowingReplay() && f->m_500[2] == 0.0f)
+    if (g_game.IsShowingReplay() && f->m_500[2] == 0.0f)
         return;
     float x = f->m_500[1];
     float y = f->m_500[2];
@@ -450,17 +450,17 @@ static __forceinline void InitBoostMsg1(SBoostMsg *m, int textIndex)
     m->m_24 = 0.0f;
 }
 
-// FUNCTION: 0x0004bfc0 ?Init@CBoostBarWidget@@QAE_NHHH_N0PAVCHudWidget@@@Z (NONMATCHING only the m_slidePos copy: the game stores x through [ebx+0x6A0] then y through an EDI = &m_slidePos set up after the movsx/imul of the pool index, ours loads EDI first and stores both through it; tried: CVec2 assignment, x/y scalar copies; msgs 2-6, call set-up, all other stores match; esc136: the rng seed stores through a CRandom* local keep the m_flame load below them as in the game (48 -> 25); slidePos tried: y (or both) through a CVec2* local, y first, CVec2 ctor, m_root local, the copy before/after m_msgList/m_partner or the white2 stores: 25 or worse; best score 25)
+// FUNCTION: 0x0004bfc0 ?Init@CB3HUDBoostBar@@QAE_NHHH_N0PAVCB3HUDComponent@@@Z (NONMATCHING only the m_slidePos copy: the game stores x through [ebx+0x6A0] then y through an EDI = &m_slidePos set up after the movsx/imul of the pool index, ours loads EDI first and stores both through it; tried: CVec2 assignment, x/y scalar copies; msgs 2-6, call set-up, all other stores match; esc136: the rng seed stores through a CRandom* local keep the m_flame load below them as in the game (48 -> 25); slidePos tried: y (or both) through a CVec2* local, y first, CVec2 ctor, m_root local, the copy before/after m_msgList/m_partner or the white2 stores: 25 or worse; best score 25)
 // Sets up the widget's pools, the flame strip sprite, the seven pop-up message slots and the slide root.
 // this=EBX, flags=EAX, anchor=ECX, player/glow/b2/partner on the stack (ret 0x10); returns true.
-bool CBoostBarWidget::Init(int anchor, int flags, int player, bool glow, bool b2, CHudWidget *partner)
+bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2, CB3HUDComponent *partner)
 {
-    CHudWidget::Init(2, player, 9, 1, anchor, flags);
+    CB3HUDComponent::Init(2, player, 9, 1, anchor, flags);
     if (m_owner->layoutMode == 2) {
         CVec2 scale(0.75f, 0.75f);
         m_root->size = scale;
     }
-    SetPoolLayers();
+    AdjustScalingForSplitScreen();
     CHudView *view = &m_owner->players[m_player].view;
     m_glow = glow;
     m_ref = (const SBoostRef *)&g_raceState.racerPool[player].progress;
@@ -750,11 +750,11 @@ extern float g_bf438;                   // 0x0054F438 burst particle x speed, la
 extern float g_bf440;                   // 0x0054F440 particle y speed at y 1
 extern float g_bf480;                   // 0x0054F480 spawned particle x speed, low end
 
-// FUNCTION: 0x0004c390 ?Animate@CBoostBarWidget@@QAEXM@Z (NONMATCHING MVP draft from the disassembly (mvploop35, completed
+// FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING MVP draft from the disassembly (mvploop35, completed
 // mvploop47): the bar length (segments = boost count + 1, in quarters), the level-change mode +0x53A (1: a segment
 // lost, a burst of 20 back particles; 2: a segment gained) with its cues and the gain shake, the fill, the shade and
 // glow levels, the front particle spawns while the bar fills (16 per second), and the flame sprite's slide)
-void CBoostBarWidget::Animate(float dt)
+void CB3HUDBoostBar::Animate(float dt)
 {
     const char *ref = (const char *)m_ref;
     float *s = m_flames.m_500;
@@ -822,7 +822,7 @@ void CBoostBarWidget::Animate(float dt)
             }
         }
     }
-    flags[0] = g_race.IsShowingReplay() ? 0 : lb;
+    flags[0] = g_game.IsShowingReplay() ? 0 : lb;
     bool rising = false;
     if (*(const float *)(ref + 0x110) <= *(const float *)(ref + 0x104) || *(const char *)(ref + 0x11E)) {
         float target = *(const float *)(ref + 0x104) * (1.0f / maxBoost) * s[1];
@@ -1269,8 +1269,8 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
         o.x = -b;  o.y = -sprY;
         Draw2DRects((const C2DColour *)&black, &o, g_2dCorners, n, g_2dUVs);
     }
-    CVec4 cHi = g_hud.textColour * spr->colour;
-    CVec4 cLo = g_hud.colourLo * spr->colour;
+    CVec4 cHi = g_hudManager.textColour * spr->colour;
+    CVec4 cLo = g_hudManager.colourLo * spr->colour;
     const float *lastX1 = &g_2dCorners[2 * n - 1].x;
     float x0 = g_2dCorners[0].x;
     float span = *lastX1 - x0;

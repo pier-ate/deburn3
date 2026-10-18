@@ -20,12 +20,12 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CRaceObj g_race;
+CB3Game g_game;
 float    g_timeStep;
 bool     g_fe_5A375A;
 float    g_audioTime;
 volatile float g_timeNow;
-void *volatile g_escState[] = { &g_race, &g_fe_5A375A, &g_audioTime, g_screenMgrStorage };
+void *volatile g_escState[] = { &g_game, &g_fe_5A375A, &g_audioTime, g_screenMgrStorage };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[8];

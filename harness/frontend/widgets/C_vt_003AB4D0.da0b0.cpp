@@ -1,4 +1,4 @@
-// Callee stand-ins of C_vt_003AB4D0::Func_DA0B0 (0xDA0B0): CHudSprite::SetPromptText (0x5AA60) and
+// Callee stand-ins of CB3SatNavComponent::Func_DA0B0 (0xDA0B0): CHudSprite::SetPromptText (0x5AA60) and
 // FormatTitleText (0x5A920). Own file: hud/hudwidget.h's CFont clashes with render/eatrax.h that
 // widget_standins.h pulls in (same reason as C_vt_003AB478.prompt.cpp).
 #include "frontend/fetally.h"

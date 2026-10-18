@@ -26,11 +26,11 @@ float g_fe_572104[8];
 CSnapSession *g_session;
 bool g_fe_5A3759;
 void *volatile g_FD4Escape[] = { &g_options, &g_audioVolumeA, &g_audioVolumeB, g_fe_572104, &g_session,
-                                 &g_race.crashSetup2P, &g_fe_5A3759, &g_feCurrentScreen, &g_feFlag_55927F,
+                                 &g_game.crashSetup2P, &g_fe_5A3759, &g_feCurrentScreen, &g_feFlag_55927F,
                                  &g_feScreenTimer, &g_feScreenPhase, &g_feFlag_55927D, &g_textBank };
 
-// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL).
-bool CRaceObj::IsShowingReplay() { g_ssClob(); return g_ssSink[0] != 0; }
+// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).
+bool CB3Game::IsShowingReplay() { g_ssClob(); return g_ssSink[0] != 0; }
 // 0x141B00 / 0x141D20 CSfxPlayer::StartSpeakerTest / StartEffectsTest (this on the stack, ret 4).
 void CSfxPlayer::StartSpeakerTest() { CONV_STACK_THIS(); g_ssClob(); }
 void CSfxPlayer::StartEffectsTest() { CONV_STACK_THIS(); g_ssClob2(); }

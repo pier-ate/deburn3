@@ -11,9 +11,9 @@
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
 
 // FUNCTION: 0x0004f990
-bool CCountdownWidget::Init(int player, int anchor, int flags, bool allRacers)
+bool CB3HUDCrashTimer::Init(int player, int anchor, int flags, bool allRacers)
 {
-    CHudWidget::Init(1, player, 1, 0, anchor, flags);
+    CB3HUDComponent::Init(1, player, 1, 0, anchor, flags);
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     m_allRacers = allRacers;
@@ -24,7 +24,7 @@ bool CCountdownWidget::Init(int player, int anchor, int flags, bool allRacers)
 }
 
 // FUNCTION: 0x0004f9e0
-void CCountdownWidget::Update(float dt)
+void CB3HUDCrashTimer::Update(float dt)
 {
     if (m_slot == -1)
         m_slot = g_raceState.racerPool[m_racer].progress.slot;
@@ -34,7 +34,7 @@ void CCountdownWidget::Update(float dt)
 // FUNCTION: 0x0004fa10  (NONMATCHING regalloc only: constant 1.0 in XMM5 vs game XMM4, size loaded early into XMM3; tried: block-scoped pivot/anchor (50->24), size stored after colour (->20), anchor-before-pivot (worse); suspect: harness stand-in SetupFontText 0x1C1B20 in hud_text_standins.h clobbers XMM4 where the game's body uses XMM0-3 only; best score 20)
 // Shows the soonest finishing timer's last five seconds as a big digit: the string is rebuilt
 // every frame, and a tick plays when the second changes.
-void CCountdownWidget::Refresh()
+void CB3HUDCrashTimer::Refresh()
 {
     bool any = false;
     float timeLeft = FLT_MAX;
@@ -71,7 +71,7 @@ void CCountdownWidget::Refresh()
     int seconds = (int)timeLeft;
     float size = 66.0f;
     CVec4 colour;
-    colour = g_hud.textColour;
+    colour = g_hudManager.textColour;
     if (seconds <= 5 && seconds >= 1) {
         int value = seconds;
         wchar_t *out = m_text;

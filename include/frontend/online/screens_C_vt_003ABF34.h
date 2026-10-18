@@ -47,7 +47,7 @@ enum
     ONLINE_MAX_ENTRIES  = 7,
 };
 
-class COnlineScreen3ABF34;
+class CB3OnlineLobbyPage;
 // What CLobbyClient::GetGameInfo (0x1BC710) reports about the joined game: copied from the lobby
 // game record (placeholders; 0x3C bytes).
 struct SLobbyGameInfo
@@ -83,7 +83,7 @@ extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag);   // 0x216
 unsigned OnlineAveragePing();           // 0xA4800
 bool OnlineConfirmPressed();
 void OnlineCheckLobbyReady();           // 0xA19B0            // 0xA41B0
-bool OnPlayerListEvent(int id, char valid, COnlineScreen3ABF34 *screen);   // 0x9FA30 (callback, cdecl)
+bool OnPlayerListEvent(int id, char valid, CB3OnlineLobbyPage *screen);   // 0x9FA30 (callback, cdecl)
 bool OnPlayerName(const char *tag, const char *name);                           // 0x9F790 (callback, cdecl)
 extern bool g_fe_5A3759;                // 0x005A3759
 // C_vt_003AB590's Release as the game inlines it: frees the widget's block on its layer.
@@ -124,7 +124,7 @@ inline bool FePromptWaiting()
 
 extern int g_fe_4A1D4C;                 // 0x004A1D4C (added to the session's player count when scrolling)
 
-class COnlineScreen3ABF34 : public CScreen
+class CB3OnlineLobbyPage : public CScreen
 {
 public:
     void Slot0();                       // 0x9EE60
@@ -141,7 +141,7 @@ public:
     void SetRowIcon(int row, CgsID id, int param);  // 0xA2A20 (row EAX, this EDX, id and param on the stack, ret 0xC)
     void ShowDetail();                  // 0xA3000 (this EAX)
     void BuildGameOptionsText();        // 0xA3D80 (this on the stack, ret 4): the joined game's one-line options text at +0x1384
-    int  VehicleClass(CgsID id);        // 0xA3B30 (ret 8; this is unused): the class index of a vehicle id, else the id's low word
+    int  GetCarClass(CgsID id);        // 0xA3B30 (ret 8; this is unused): the class index of a vehicle id, else the id's low word
     void ScrollBack();                  // 0xA3420 (this ECX)
     void ShowRows();                    // 0x9FC20 (this ESI): resets the widgets and the row layout, state 1
     void ClosePopup();                  // 0xA2FC0 (this EAX)
@@ -155,19 +155,19 @@ public:
     void Func_A01F0();                  // 0xA01F0 (this EAX): runs the chosen pop-up entry
     void SetRowCallbacks(int row);      // 0xA29C0 (row EAX, this ECX)
     void Func_A1450();                  // 0xA1450 (this=EAX)
-    void Func_A1870();                  // 0xA1870 (this=EAX)
-    void Func_A1560();                  // 0xA1560 (this=EAX)
+    void UpdateConfirmLeave();                  // 0xA1870 (this=EAX)
+    void UpdateLaunchGame();                  // 0xA1560 (this=EAX)
     void Func_9F7D0();                  // 0x9F7D0 (this=EAX): menu buttons of the lobby (r53: added)
     void UpdateNATData();               // 0xA05B0 (this on the stack, ret 4): lobby readiness and NAT link checks between the peers
     void Func_9FA60();                  // 0x9FA60 (this on the stack, ret 4): per-frame voice chat upkeep
-    void Func_9ED10(int code);          // 0x9ED10 (this=ECX, code=EAX): closes the open widgets and shows lobby error `code` (state 0x10)
-    bool Func_A3C40(CgsID id, bool flag);   // 0xA3C40 (this=EAX, id and flag on the stack, ret 0xC): whether the vehicle `id` fits the game's class limits
-    void Func_A1250();                  // 0xA1250 (this=EAX): state 5 prompt poll (ban/block the buddy at +0x50)
+    void HandleError(int code);          // 0x9ED10 (this=ECX, code=EAX): closes the open widgets and shows lobby error `code` (state 0x10)
+    bool CheckCarClassLimit(CgsID id, bool flag);   // 0xA3C40 (this=EAX, id and flag on the stack, ret 0xC): whether the vehicle `id` fits the game's class limits
+    void UpdateBuddyBanningMode();                  // 0xA1250 (this=EAX): state 5 prompt poll (ban/block the buddy at +0x50)
     void Func_A2DC0();                  // 0xA2DC0 (this=EAX): the text entry was confirmed (state 2: chat line, state 5: message)
-    void Func_A16E0();                  // 0xA16E0 (this on the stack, ret 4): refreshes every row's signal bars
+    void UpdateLatency();                  // 0xA16E0 (this on the stack, ret 4): refreshes every row's signal bars
     // Per-row helpers (r1-frontend): `row` is a list row; rows outside the visible window are ignored.
     void SetRowLabel(int row, const char *name, bool flagA, bool flagB);   // 0xA2640 (row EAX, name EDX, this EDI, flagB BL, flagA on the stack, ret 4)
-    void SetRowValue(int row, int value, bool flagA, bool flagB);          // 0xA2760 (row EAX, value ECX, this EDI, flagB BL, flagA on the stack, ret 4)
+    void SetPlayerHeadsetStatus(int row, int value, bool flagA, bool flagB);          // 0xA2760 (row EAX, value ECX, this EDI, flagB BL, flagA on the stack, ret 4)
     void SetRowBars(int row, int level);                                   // 0xA2AE0 (row EAX, this ECX, level ESI)
     void ClearRow(int row);                                                // 0xA2C20 (row EAX, this ESI)
     template <class T> T &At(int offset) { return *(T *)((char *)this + offset); }
@@ -189,7 +189,7 @@ public:
     char       m_pad13ad[3];
 };
 
-typedef char CheckSize_COnlineScreen3ABF34[sizeof(COnlineScreen3ABF34) == 0x13B0 ? 1 : -1];
+typedef char CheckSize_COnlineScreen3ABF34[sizeof(CB3OnlineLobbyPage) == 0x13B0 ? 1 : -1];
 
 
 // A row's bar record (0x50 bytes each, six from +0xF20): the colour and the level 0..3 (-1: none).

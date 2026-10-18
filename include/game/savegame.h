@@ -20,7 +20,7 @@ struct SGameProgress
     unsigned data[0x38CC];
 };
 
-// The options block (0x004AE1A0 = g_race+0x7000, 0x40 bytes). Copied wholesale into a save slot.
+// The options block (0x004AE1A0 = g_game+0x7000, 0x40 bytes). Copied wholesale into a save slot.
 struct SGameOptions
 {
     char  pad00[0x30];
@@ -160,7 +160,7 @@ void StartLoad();                          // 0x18700 (no arguments; p118_fe)
 
 extern CSaveGame       g_saveGame;      // 0x00420C88
 extern SGameProgress   g_progress;      // 0x0044D680
-extern SGameOptions    g_options;       // 0x004AE1A0 (= g_race+0x7000)
+extern SGameOptions    g_options;       // 0x004AE1A0 (= g_game+0x7000)
 extern CSaveJob        g_saveJob;       // 0x0044CAA8 (p128_fe: the slot save job)
 extern SProfileRecord *g_profile;       // 0x0044CFBC (racestats.h's g_goalSet)
 

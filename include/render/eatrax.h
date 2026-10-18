@@ -77,7 +77,7 @@ struct CEATraxSprite
 // The cg1 2D library's sprite view (CSpriteView, 0x1C66F0-0x1C68C0) is in cg1/spriteview.h.
 #include "cg1/spriteview.h"
 
-class CEATrax : public CSpriteView
+class CB3EATraxDisplay : public CSpriteView
 {
 public:
     void Update();                      // 0x0002EA40
@@ -95,7 +95,7 @@ public:
 
 extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget.h)
 
-extern CEATrax g_eaTrax;                // 0x0045BAD0
+extern CB3EATraxDisplay g_eaTraxDisplay;                // 0x0045BAD0
 extern CFont  *g_font;                  // 0x004D6180 (g_graphicsManager+0x10)
 
 // Screen geometry used to scale the view (owner unknown; near g_graphicsManager).

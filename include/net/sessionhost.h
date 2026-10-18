@@ -1,4 +1,4 @@
-// Session host test, inlined in the game modes (0x28310, 0x288A0, 0x2A440), CNetRaceTask::Stop
+// Session host test, inlined in the game modes (0x28310, 0x288A0, 0x2A440), CB3OnlineStage::Stop
 // (0x1ADF0) and the front end (0x8AFF0): in a game, its owner; else the host. esc33/esc41 merged
 // five static copies into this one.
 #ifndef NET_SESSIONHOST_H

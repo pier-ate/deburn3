@@ -24,14 +24,14 @@ extern const float g_k3A1A00 = 120.0f;
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-CFeLoader g_feLoader;
+CB3FrontEnd g_frontEnd;
 CTextBank *g_textBank;
 float g_audio4AE1FC;
 bool  g_4D538C;
 bool  g_fe_5A3759;
 bool  g_fe_5A375A;
-// The fields of g_race and the screen manager are reached through pointers in the game.
-void *volatile g_flowEscape[] = { &g_race, &g_4D538C, &g_fe_5A3759, &g_fe_5A375A, &g_audio4AE1FC, &g_menuFlow, &g_netSession };
+// The fields of g_game and the screen manager are reached through pointers in the game.
+void *volatile g_flowEscape[] = { &g_game, &g_4D538C, &g_fe_5A3759, &g_fe_5A375A, &g_audio4AE1FC, &g_menuFlow, &g_netSession };
 
 // The shared leaf: every game function that reaches an aligned frame keeps the stack aligned.
 // 0x877D0: screen=EAX, mask on the stack, ret 8.
@@ -56,7 +56,7 @@ bool C_vt_003ABE0C::Func_89DC0(bool flag)
 }
 // 0x6A130 is the real body in the src file (p454). Its callees (copied from screens_026.drv.cpp):
 // 0xE9C50: this on the stack, ret 4.
-void __stdcall Func_E9C50(C_vt_003AB500 *w)
+void __stdcall Func_E9C50(CB3PostEventComponent *w)
 {
     CONV_STACK(w);
     g_onlClob();
@@ -75,7 +75,7 @@ void Func_61F20(char *table)
     g_onlSink[11] = table[0xD5];
 }
 // 0xC8A60: value=EBX, this=ESI.
-void Func_C8A60(int value, C_vt_003AB490 *w)
+void Func_C8A60(int value, CB3HeadingComponent *w)
 {
     __asm xor edi, edi
     g_onlClob();
@@ -167,7 +167,7 @@ void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
     ((int *)this)[15] = (int)(mask >> 32);
 }
 // 0x172F0: this=EAX, one stack arg (ret 4).
-void CRaceObj::Set2f0(CFeLoader *t)
+void CB3Game::Set2f0(CB3FrontEnd *t)
 {
     if (mode == 5) {
         thing = t;
@@ -233,7 +233,7 @@ void OtherCaller1(C_vt_003AC150 *s, int n)
 void OtherCaller2(C_vt_003AC150 *s, int n)
 {
     W4A_NEEDS_ALIGNED();
-    CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     ScreenSetMask(&g_screenMgr.m_s0D28, s->StatusMaskA(mode));
     ScreenSetMask(&g_screenMgr.m_s0D28, s->StatusMaskB(mode));
     if (n)

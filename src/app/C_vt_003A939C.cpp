@@ -1,4 +1,4 @@
-// The split-screen race task (vtable 0x3A939C, g_race+0x2D5F8; config/tu_split.csv tu 23,
+// The split-screen race task (vtable 0x3A939C, g_game+0x2D5F8; config/tu_split.csv tu 23,
 // 0x20930-0x20CD0), headed by the text bank relocation. include/app/racetask.h describes the class.
 #include "core/defs.h"
 #include "core/textbank.h"
@@ -33,7 +33,7 @@ bool LoadTextBank(CTextBank *data, CTextBank **out)
 }
 
 // FUNCTION: 0x00020970
-void CSplitRaceTask::Reset()
+void CB3TwoPlayerSplitScreenStage::Reset()
 {
     reset = true;
     mode = 0;
@@ -42,8 +42,8 @@ void CSplitRaceTask::Reset()
     m_1cc = 0;
 }
 
-// FUNCTION: 0x000209a0 ?Start@CSplitRaceTask@@ (NONMATCHING the game has two return copies, StartRace-failure `pop esi; pop ebp; ret` and the delay `xor al,al; pop ebp; ret`; ours merges them, so the constant 2 lands in EAX instead of ESI for the whole function; tried: int local for the 2, `bool started` returned as-is, const alias; sv76_05: writing the view globals as g_race.slot0/slot1 members keeps the game's first, dead slot0Time store, 62 -> 55; suspect: block layout same as CRaceTask::Start 0x1A000; best score 55)
-bool CSplitRaceTask::Start()
+// FUNCTION: 0x000209a0 ?Start@CB3TwoPlayerSplitScreenStage@@ (NONMATCHING the game has two return copies, StartRace-failure `pop esi; pop ebp; ret` and the delay `xor al,al; pop ebp; ret`; ours merges them, so the constant 2 lands in EAX instead of ESI for the whole function; tried: int local for the 2, `bool started` returned as-is, const alias; sv76_05: writing the view globals as g_game.slot0/slot1 members keeps the game's first, dead slot0Time store, 62 -> 55; suspect: block layout same as CB3OnePlayerStage::Start 0x1A000; best score 55)
+bool CB3TwoPlayerSplitScreenStage::Start()
 {
     g_fe_5A3759 = false;
     if (g_raceStartDelay > 0)
@@ -54,19 +54,19 @@ bool CSplitRaceTask::Start()
     if (!StartRace())
         return false;
     float now = g_timeNow;
-    g_race.slot0Time = now;
-    g_race.slot0Entry = (char *)&g_race.input.pads[g_race.input.padOfPlayer[g_raceLocalPlayer]];
-    g_race.slot1Entry = (char *)&g_race.input.pads[g_race.input.padOfPlayer[g_raceLocalPlayer2]];
-    g_race.slot0Active = true;
-    g_race.slot0Time = now;
-    g_race.slot1Active = true;
-    g_race.slot1Time = now;
-    if (g_race.IsShowingReplay())
+    g_game.slot0Time = now;
+    g_game.slot0Entry = (char *)&g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
+    g_game.slot1Entry = (char *)&g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer2]];
+    g_game.slot0Active = true;
+    g_game.slot0Time = now;
+    g_game.slot1Active = true;
+    g_game.slot1Time = now;
+    if (g_game.IsShowingReplay())
         g_graphicsManager.SetView(0);
     else
         g_graphicsManager.SetSplitViews();
-    g_hud.m_174 = mode->HudLayout();
-    g_hud.SetViews(owner);
+    g_hudManager.m_174 = mode->HudLayout();
+    g_hudManager.SetViews(owner);
     g_40E128 = owner;
     g_raceMusicId = 0x94413FC035B0F871ui64;
     g_race2E1ED = true;
@@ -75,16 +75,16 @@ bool CSplitRaceTask::Start()
 }
 
 // FUNCTION: 0x00020ac0
-void CSplitRaceTask::Update()
+void CB3TwoPlayerSplitScreenStage::Update()
 {
     if (g_app.paused) {
         if (mode)
             mode->Update();
         if (owner)
             owner->Slot4();
-        g_hud.Update(g_timeStep);
+        g_hudManager.Update(g_timeStep);
         if (mode->WantsExit())
-            g_race.state = 12;
+            g_game.state = 12;
     }
     if (g_app.showA)
         mode->Render();
@@ -93,7 +93,7 @@ void CSplitRaceTask::Update()
 // FUNCTION: 0x00020b30
 // (esc101: matches with SetupBoostFx declared (view, racer, fx): the game sets up `mov eax,racer` before
 // `mov ebx,view`, so view is declared first; the camera2 pointer local gives `mov ebx,edi`.)
-void CSplitRaceTask::Render()
+void CB3TwoPlayerSplitScreenStage::Render()
 {
     g_viewCamera.Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
@@ -102,13 +102,13 @@ void CSplitRaceTask::Render()
     g_invViewWidth2 = 1.0f / g_viewCamera2.m_viewWindow.x;
     UpdateBoostEffects(&g_raceState.racerPool[0], &g_viewCamera, &g_boostEffectView);
     UpdateBoostEffects(&g_raceState.racerPool[1], camera2, &g_boostEffectView2);
-    if (g_race.IsShowingReplay() && reinterpret_cast<CTaskMode *>(g_race.current->mode)->ShowsReplayWorld())
-        g_entityMgr.BeginFrame();
+    if (g_game.IsShowingReplay() && reinterpret_cast<CTaskMode *>(g_game.current->mode)->ShowsReplayWorld())
+        g_world.BeginFrame();
     else
-        g_entityMgr.BeginReplayFrame();
+        g_world.BeginReplayFrame();
     g_graphicsManager.RenderWater(0);
     if (!g_feCurrentScreen || CurrentStateId(&g_menuFlow) == kStateRacePause) {
-        g_hud.Render();
+        g_hudManager.Render();
         HudBeginBatch();
         HudFlush(0);
         DrawRaceMessages(g_raceState.racerPool);
@@ -122,7 +122,7 @@ void CSplitRaceTask::Render()
 }
 
 // FUNCTION: 0x00020c70
-void CSplitRaceTask::Stop()
+void CB3TwoPlayerSplitScreenStage::Stop()
 {
     reset = true;
     if (owner)

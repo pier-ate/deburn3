@@ -7,8 +7,8 @@
 // FUNCTION: 0x00166eb0
 void CPlayerFlowPart::Reset()
 {
-    if ((!g_race.flag || !g_paused) && (m_flow->m_flags & PLAYERFLOW_FLAG_400))
-        g_race.b2E21E = true;
+    if ((!g_game.flag || !g_paused) && (m_flow->m_flags & PLAYERFLOW_FLAG_400))
+        g_game.b2E21E = true;
     m_33 = false;
 }
 

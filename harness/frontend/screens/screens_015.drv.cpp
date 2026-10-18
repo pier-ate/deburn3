@@ -20,7 +20,7 @@ float      g_feScreenTimer;
 int        g_feScreenPhase;
 bool       g_feFlag_55927D;
 bool       g_feFlag_55927F;
-CRaceObj   g_race;                      // 0x004A71A0 (input at +0x706C)
+CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C)
 CTextBank *g_textBank;
 int        g_feSink[16];
 bool       g_44D127, g_44D128, g_44D129;
@@ -36,7 +36,7 @@ void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[4] = data[8
 bool CInput::AnyComboHeld() { g_feSink[8] = (int)this; g_clob(); return g_feSink[9] != 0; }
 
 // 0xF0EA0: this ESI, flag CL, eight stack arguments.
-void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, short *cursor, CMenuItem *items,
+void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, short *cursor, CMenuItem *items,
                           bool flag, float width)
 {
     float *p = &x;
@@ -46,7 +46,7 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, short *curso
     m_data[0] = flag;
 }
 // 0xC9240: this ECX, style EAX, text on the stack.
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     g_feSink[3] = style + (int)this;
@@ -55,7 +55,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xB9620: this and mode on the stack, ret 8.
-bool C_vt_003AB4F0::Open(int mode)
+bool CB3BackgroundComponent::Open(int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
@@ -66,7 +66,7 @@ bool C_vt_003AB4F0::Open(int mode)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall SinkFast(int a, int b) { g_feSink[5] = a + b; g_clob(); }
 PIN_FUNC(SinkFast);
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();

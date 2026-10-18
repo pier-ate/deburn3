@@ -228,44 +228,44 @@ void COnlineScreen3ABF94::Slot0()
         }
         return;
     case 6:
-        if (g_race.input.MenuLeft(0)) {
+        if (g_game.input.MenuLeft(0)) {
             g_widgetMgr.m_w0F40.Func_CE080();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuRight(0)) {
+        if (g_game.input.MenuRight(0)) {
             g_widgetMgr.m_w0F40.Func_CE140();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuUp(0)) {
+        if (g_game.input.MenuUp(0)) {
             g_widgetMgr.m_w0F40.Func_CE200();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuDown(0)) {
+        if (g_game.input.MenuDown(0)) {
             g_widgetMgr.m_w0F40.Func_CE250();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             g_widgetMgr.m_w0F40.Func_CF2E0(g_widgetMgr.m_w0F40.m_page.type, g_widgetMgr.m_w0F40.m_page.index);
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressed12(0)) {
             g_widgetMgr.m_w0F40.Func_CDF80();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressed13(0)) {
             g_widgetMgr.m_w0F40.SelectPage2();
             g_sfx.PlayKbSelect();
             return;
         }
         {
             CPad *pads[kNumPads];
-            g_race.input.GetPads(pads, 0);
+            g_game.input.GetPads(pads, 0);
             for (char i = 0; i < kNumPads; i++) {
                 CPad *p = pads[i];
                 bool pressed = false;
@@ -280,7 +280,7 @@ void COnlineScreen3ABF94::Slot0()
         }
         {
             CPad *pads[kNumPads];
-            g_race.input.GetPads(pads, 0);
+            g_game.input.GetPads(pads, 0);
             for (char i = 0; i < kNumPads; i++) {
                 CPad *p = pads[i];
                 bool pressed = false;
@@ -293,7 +293,7 @@ void COnlineScreen3ABF94::Slot0()
                 }
             }
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             CloseBusyDialog();
             g_sfx.PlayKbDelete();
             return;
@@ -467,7 +467,7 @@ void COnlineScreen3ABF94::PollRosterList()
         g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
         return;
     }
-    if (g_race.input.MenuAccept(0) && BuddyApiRosterCount(g_buddyClient.m_ref) > 0) {
+    if (g_game.input.MenuAccept(0) && BuddyApiRosterCount(g_buddyClient.m_ref) > 0) {
         g_sfx.Func_141440();
         g_widgetMgr.m_w4BF0.Func_BC490(m_name);
         m_state = 3;
@@ -476,7 +476,7 @@ void COnlineScreen3ABF94::PollRosterList()
         g_widgetMgr.m_w6078.Release();
         return;
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -492,7 +492,7 @@ void COnlineScreen3ABF94::PollRosterList()
     }
     {
         CPad *pads[kNumPads];
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -524,7 +524,7 @@ void COnlineScreen3ABF94::PollRosterList()
     }
     {
         CPad *pads[kNumPads];
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -558,9 +558,9 @@ void COnlineScreen3ABF94::PollDialog4()
 void COnlineScreen3ABF94::PollPageInput()
 {
     CONV_STACK_THIS();
-    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     bool hit = false;
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
@@ -572,26 +572,26 @@ void COnlineScreen3ABF94::PollPageInput()
     if (hit) {
         w.Func_CE080();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-    } else if (g_race.input.MenuRight(0)) {
+    } else if (g_game.input.MenuRight(0)) {
         w.Func_CE140();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-    } else if (g_race.input.MenuUp(0)) {
+    } else if (g_game.input.MenuUp(0)) {
         w.Func_CE200();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-    } else if (g_race.input.MenuDown(0)) {
+    } else if (g_game.input.MenuDown(0)) {
         w.Func_CE250();
         g_sfx.PlayKbMove();
-    } else if (g_race.input.MenuAccept(0)) {
+    } else if (g_game.input.MenuAccept(0)) {
         w.Func_CF2E0(w.m_page.type, w.m_page.index);
         g_sfx.PlayKbSelect();
-    } else if (g_race.input.MenuPressed12(0)) {
+    } else if (g_game.input.MenuPressed12(0)) {
         w.Func_CDF80();
         g_sfx.PlayKbSelect();
-    } else if (g_race.input.MenuPressed13(0)) {
+    } else if (g_game.input.MenuPressed13(0)) {
         w.SelectPage2();
         g_sfx.PlayKbSelect();
     } else {
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -603,7 +603,7 @@ void COnlineScreen3ABF94::PollPageInput()
                 return;
             }
         }
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -615,7 +615,7 @@ void COnlineScreen3ABF94::PollPageInput()
                 return;
             }
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             CloseBusyDialog();
             g_sfx.PlayKbDelete();
         }
@@ -1147,7 +1147,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
             }
             screen->m_state = 6;
             g_widgetMgr.m_w0E70.Func_CCC90();
-            C_vt_003AB5A8 &panel = g_widgetMgr.m_w0F40;
+            CB3OnScreenKeyboardComponent &panel = g_widgetMgr.m_w0F40;
             panel.Func_CDDD0(true, 0);
             panel.m_3208 = 0xC43;
             panel.Func_CED80B(panel.m_18 ^ panel.m_19, panel.m_1A, panel.m_1B);
@@ -1224,8 +1224,8 @@ static __forceinline void SetImageHere(CFeSpriteDef *def, const CVec2 *pos, cons
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
-// C_vt_003AB588::MoveBar expanded in place (the same body as src/frontend/widgets/C_vt_003AB588.cpp).
-static __forceinline void SlideBarHere(C_vt_003AB588 *w, float t)
+// CB3ScrollVSelectComponent::MoveBar expanded in place (the same body as src/frontend/widgets/C_vt_003AB588.cpp).
+static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
 {
     int idx = w->Raw<signed char>(0x59);
     CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
@@ -1353,7 +1353,7 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     list->pos = 0;
     list->count = (unsigned short)total;
 
-    C_vt_003AB588 *w = &g_widgetMgr.m_w0C8C;
+    CB3ScrollVSelectComponent *w = &g_widgetMgr.m_w0C8C;
     if (w->m_active)
         w->Func_E3980();
     int layer = w->m_layer;
@@ -1445,12 +1445,12 @@ void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen)
 // (formerly not matching: formerly not matching: `this` now arrives directly in EDI like the game (esc29: driver). Left: the game keeps ESI (MenuAccept\'s this) saved to every exit, ours shrink-wraps it (`pop esi` right after the MenuAccept test); ltcg-matching.md "does *not* shrink-wrap", unsolved; tried a named `CInput *in` local)
 void COnlineScreen3ABF94::PollBrowseInput()
 {
-    if (g_race.input.MenuAccept(0) && !m_entries[m_pos].enabled) {
+    if (g_game.input.MenuAccept(0) && !m_entries[m_pos].enabled) {
         g_sfx.Func_141440();
         Func_932B0();
         return;
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         EnterBrowse();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -1461,11 +1461,11 @@ void COnlineScreen3ABF94::PollBrowseInput()
         }
         return;
     }
-    if (g_race.input.MenuUp(0) && m_pos != 0) {
+    if (g_game.input.MenuUp(0) && m_pos != 0) {
         m_pos--;
         return;
     }
-    if (g_race.input.MenuDown(0) && (int)m_pos + 1 < (int)m_count)
+    if (g_game.input.MenuDown(0) && (int)m_pos + 1 < (int)m_count)
         m_pos++;
 }
 
@@ -1717,44 +1717,44 @@ void COnlineScreen3ABF94::PollDialog10()
         }
         return;
     }
-    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
-    if (g_race.input.MenuLeft(0)) {
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+    if (g_game.input.MenuLeft(0)) {
         w.Func_CE080();
     playBack:
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
         return;
     }
-    if (g_race.input.MenuRight(0)) {
+    if (g_game.input.MenuRight(0)) {
         w.Func_CE140();
         goto playBack;
     }
-    if (g_race.input.MenuUp(0)) {
+    if (g_game.input.MenuUp(0)) {
         w.Func_CE200();
         g_sfx.PlayKbMove();
         return;
     }
-    if (g_race.input.MenuDown(0)) {
+    if (g_game.input.MenuDown(0)) {
         w.Func_CE250();
         g_sfx.PlayKbMove();
         return;
     }
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         w.Func_CF2E0(w.m_page.type, w.m_page.index);
         g_sfx.PlayKbSelect();
         return;
     }
-    if (g_race.input.MenuPressed12(0)) {
+    if (g_game.input.MenuPressed12(0)) {
         w.Func_CDF80();
         g_sfx.PlayKbSelect();
         return;
     }
-    if (g_race.input.MenuPressed13(0)) {
+    if (g_game.input.MenuPressed13(0)) {
         w.SelectPage2();
         g_sfx.PlayKbSelect();
         return;
     }
     CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         bool pressed = false;
@@ -1766,7 +1766,7 @@ void COnlineScreen3ABF94::PollDialog10()
             return;
         }
     }
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         bool pressed = false;
@@ -1778,7 +1778,7 @@ void COnlineScreen3ABF94::PollDialog10()
             return;
         }
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         CloseBusyDialog();
         g_sfx.PlayKbDelete();
     }

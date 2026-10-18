@@ -146,8 +146,8 @@ void FxContactsAddAll();
 
 // ---- added by batch p3_fx (src/fx/C_vt_003B122C.cpp) ----
 struct SLaneKey { int lo, hi; };
-extern SLaneKey g_laneKeys[128];        // 0x004D2408 (inside g_race)
-extern int      g_laneValues[128];      // 0x004D2A08 (inside g_race)
+extern SLaneKey g_laneKeys[128];        // 0x004D2408 (inside g_game)
+extern int      g_laneValues[128];      // 0x004D2A08 (inside g_game)
 extern int      g_breakerIdBase[];      // 0x00647C00 (indexed by byte at car+0x176)
 extern float    g_breakerRandScale;     // 0x0054F46C
 void BreakerAddCar(CBreakerState *state, char *car);                              // 0x0017D980 (state=EAX, car=EBX)

@@ -7,10 +7,10 @@
 static float kUnitHeight = 25.0f;       // 0x0054F708 (the TU's one local initialiser)
 
 // FUNCTION: 0x00050200  (NONMATCHING bar block scheduling: our pos.x = 30 - 216 subtract runs before the v store, the game's after the grid mul; tried: Place with named locals, pos local first, v/u/pos orders, pivot reuse; suspect: scheduler tie, see look-alike 0x51650; best score 58)
-void CDistanceWidget::Init()
+void CB3HUDEscapeDistance::Init()
 {
     m_active = true;
-    CHudWidget::Init(1, 0, 3, 1, m_initAnchor, m_initFlags);
+    CB3HUDComponent::Init(1, 0, 3, 1, m_initAnchor, m_initFlags);
 
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
@@ -23,7 +23,7 @@ void CDistanceWidget::Init()
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    m_sprites[LABEL]->SetText(&pos, &g_hud.white, &g_hud.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
+    m_sprites[LABEL]->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
                               &pivot, g_textBank->strings[TEXT_DISTANCE]);
 
     CHudSprite *bar = m_sprites[BAR];
@@ -33,20 +33,20 @@ void CDistanceWidget::Init()
     bar->u = texScale * (size.y / size.x);
     bar->pos = CVec2(30.0f, 14.0f) - size * CVec2(1.0f, 0.5f);
     bar->size = size;
-    bar->colour = g_hud.barColour;
+    bar->colour = g_hudManager.barColour;
     bar->draw = HudDrawBar;
 
     Refresh();
 }
 
 // FUNCTION: 0x000503d0
-void CDistanceWidget::Update(float dt)
+void CB3HUDEscapeDistance::Update(float dt)
 {
     Refresh();
 }
 
 // FUNCTION: 0x000503e0  (NONMATCHING: IntToWStr stand-in convention (out pushed, game passes EAX); register allocation of this/p)
-void CDistanceWidget::Refresh()
+void CB3HUDEscapeDistance::Refresh()
 {
     CRacer *leader = 0;
     for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -96,16 +96,16 @@ void CDistanceWidget::Refresh()
     CVec2 pos(label->pos.x, label->size.y + label->pos.y + 20.0f);
     CVec2 pivot(0.0f, g_hudFont->baseline);
     {
-        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
-        m_sprites[NUMBER]->SetText(&pos, &colour, &g_hud.colourHi, 25.0f, 1.0f, 0x61, FLT_MAX,
+        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+        m_sprites[NUMBER]->SetText(&pos, &colour, &g_hudManager.colourHi, 25.0f, 1.0f, 0x61, FLT_MAX,
                                    &pivot, m_text);
     }
     CHudSprite *number = m_sprites[NUMBER];
     pos.x = number->size.x + number->pos.x + 5.0f;
     pivot = CVec2(0.0f, g_hudFont->baseline);
     {
-        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
-        m_sprites[UNIT]->SetText(&pos, &colour, &g_hud.colourHi, kUnitHeight, 1.0f, 1, FLT_MAX,
+        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+        m_sprites[UNIT]->SetText(&pos, &colour, &g_hudManager.colourHi, kUnitHeight, 1.0f, 1, FLT_MAX,
                                  &pivot, g_textBank->strings[unit]);
     }
 }

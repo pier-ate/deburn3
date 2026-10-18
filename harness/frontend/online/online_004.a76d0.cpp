@@ -50,10 +50,10 @@ int CBuddyClient::Block(const char *name, BuddyDoneT done, void *user)
     m_blockUser = user;
     return BuddyTranslateError(BuddyApiBlock(m_ref, name, BuddyBlockCallback, this));
 }
-// 0xD0120 C_vt_003AB5A8::Func_D0120: this=ECX, value=EAX, tail-called; calls out.
-void C_vt_003AB5A8::Func_D0120(int value) { g_l76Sink[8] = value; g_l76Sink[9] = (int)this; g_l76Clob(); }
-// 0xD5AD0 C_vt_003AB5D0::Release: this=ECX and kept; the real body is a loop that clobbers EAX/EDX.
-void C_vt_003AB5D0::Release()
+// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX, tail-called; calls out.
+void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_l76Sink[8] = value; g_l76Sink[9] = (int)this; g_l76Clob(); }
+// 0xD5AD0 CB3PromptsComponent::Release: this=ECX and kept; the real body is a loop that clobbers EAX/EDX.
+void CB3PromptsComponent::Release()
 {
     g_l76Sink[12] = 1 << (int)this;
     g_l76Sink[13] = g_l76Sink[14] / g_l76Sink[15];

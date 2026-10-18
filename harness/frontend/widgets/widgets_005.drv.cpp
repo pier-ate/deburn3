@@ -5,7 +5,7 @@
 #include "assets/vehicledb.h"
 #include "frontend/randomunlock.h"
 // IsOnCourse / IsEventOnCourse stand-ins, g_unlocked / g_eventUnlocked, g_trackVariants storage
-// and the real CgsIDToString (shared with C_vt_003AB4D0's 0xD80E0 case).
+// and the real CgsIDToString (shared with CB3SatNavComponent's 0xD80E0 case).
 #include "C_vt_003AB4D0.d80e0.cpp"
 
 const CgsID g_events[kNumEvents] = { 1 };
@@ -15,7 +15,7 @@ const CgsID g_vehicleIds[kNumVehicleIds] = { 2 };
 
 extern "C" __declspec(dllexport) int HarnessEntry()
 {
-    C_vt_003AB4D0 *w = &g_widgetMgr.m_w0070;
+    CB3SatNavComponent *w = &g_widgetMgr.m_w0070;
     if (w->NextEntry())             // 0x75292: push 0x54FFA0; call
         g_feClob();
     return 0;

@@ -217,7 +217,7 @@ bool CFlowPartState::Func_166D60(void *p)
 // once for them; the harness calls it through an address-taken helper because the game's caller 0x167F50 is unaligned)
 void CFlowPartState::Update(float dt)
 {
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         if (m_31)
             UpdateReplay(dt);
         else
@@ -329,13 +329,13 @@ struct CFlowWorldStream
 
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // FUNCTION: 0x001659a0 ?Func_1659A0@CFlowPartState@@QAEXM@Z (NONMATCHING)
-// Replay-free live flow, camera cut logic (this=ESI, dt on the stack, ret 4): notes in g_race which flow
+// Replay-free live flow, camera cut logic (this=ESI, dt on the stack, ret 4): notes in g_game which flow
 // states the player saw, then (first frame) starts the entry's shot, or (the shot's clock ran out, a fast
 // car) re-aims at it, or (a car close to the camera) builds a quick cut; the new shot is checked against
 // the world with a segment cast (the check flags the object kinds that block it) and installed with a
 // timer blend.
 // Under B3_MVP only: harness-visible it costs Update 0x165940 its match (this arrives in EBX, game ESI, so
-// Update's call set-up differs). Frame (and esp,-16; sub esp,0x118), prologue, the g_race notes, the three
+// Update's call set-up differs). Frame (and esp,-16; sub esp,0x118), prologue, the g_game notes, the three
 // shot arms and the section lookup follow the disassembly; the rest of the diff is the EBX/ESI swap
 // cascading (the game keeps `best` in EBX). Tried: if/goto form of the session test, `0.0f >= m_1C`
 // compare form, `best` declared at the top (no change to the register homes).
@@ -350,7 +350,7 @@ void CFlowPartState::Func_1659A0(float dt)
             flag = false;
             goto noted;
         }
-    } else if ((void *)g_session == (void *)&g_race.crashSetup2P) {
+    } else if ((void *)g_session == (void *)&g_game.crashSetup2P) {
         flag = false;
         goto noted;
     }
@@ -358,14 +358,14 @@ void CFlowPartState::Func_1659A0(float dt)
         if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
             float p = m_flow->m_timer.Progress();
             if (p > g_k3A69B4 && g_k3A5600 > p)
-                g_race.b2E21D = true;
+                g_game.b2E21D = true;
             else
-                g_race.b2E21E = true;
+                g_game.b2E21E = true;
         }
     }
 noted:
-    if (!(g_race.flag && *(bool *)&g_app) && !(m_flow->m_flags & PLAYERFLOW_FLAG_400))
-        g_race.b2E21E = true;
+    if (!(g_game.flag && *(bool *)&g_app) && !(m_flow->m_flags & PLAYERFLOW_FLAG_400))
+        g_game.b2E21E = true;
     CFlowRecord *rec = m_record;
     char *car = (char *)rec->m_entries[rec->m_cur].m_car;
     float f = 0.0f;
@@ -778,7 +778,7 @@ float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
         case 1:
         case 2:
         case 3:
-            if (g_race.IsShowingReplay()) {
+            if (g_game.IsShowingReplay()) {
                 score = g_k3A2928;
             } else {
                 CFlowCarS *other = rec->m_curCar;
@@ -915,7 +915,7 @@ bool CFlowRecord::Begin(CFlowCar *owner)
     FLOWREC_INT(this, 0x1038) = 0;
     m_1049 = true;
     FLOWREC_FLOAT(this, 0x1040) = 0.0f;
-    if (!g_race.IsShowingReplay()) {
+    if (!g_game.IsShowingReplay()) {
         CFlowDriver *d = ((CFlowRecordView *)this)->Owner()->m_driver;
         if (d->m_19BC != m_slot || *(int *)((char *)d + 0x1920) != 0)
             ForCars();
@@ -1188,7 +1188,7 @@ int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, i
         f3 = 45.0f;
     } else {
         bool wide = true;
-        if (state < 3 && (g_race.IsShowingReplay() || !FLOWREC_BYTE(m_record, 0x1048)))
+        if (state < 3 && (g_game.IsShowingReplay() || !FLOWREC_BYTE(m_record, 0x1048)))
             wide = false;
         if (wide) {
             f1 = g_k3A2D50;             // .rdata object 0x3A2D50 (datacheck LIT)
@@ -1301,8 +1301,8 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
         return 1;
     }
     if (allOk) {
-        CLink *cur = g_race.current;
-        CGameMode *mode;
+        CLink *cur = g_game.current;
+        CB3GameMode *mode;
         if ((cur == 0 || (mode = cur->mode) == 0 ||
              (mode->V36() != 6 && mode->V37() != 3 && mode->V37() != 4 && mode->V37() != 5)) &&
             !FLOWREC_BYTE(m_record, 0x1048)) {
@@ -1424,7 +1424,7 @@ float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
     CONV_STACK(b);
     float x = 0.0f;
     CFlowKeyCar *owner;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         CVec4 v = query[1];
         v = -v;
         owner = *(CFlowKeyCar **)pad1000;
@@ -1438,7 +1438,7 @@ float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
         ctx.m_pos = *(CVec4 *)((char *)owner->m_live + 0x30);
         ctx.m_owner = owner;
         ctx.m_best = 0.0f;
-        ctx.m_live = !g_race.IsShowingReplay() && FLOWREC_BYTE(this, 0x1048);
+        ctx.m_live = !g_game.IsShowingReplay() && FLOWREC_BYTE(this, 0x1048);
         FlowTreeQuery(this, query, (SphereQueryFn)FlowQueryCb, &ctx);
         return ctx.m_best + x;
     }

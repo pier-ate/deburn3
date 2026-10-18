@@ -17,17 +17,17 @@ CValueDB *g_valueDB;                    // 0x004A1E94
 int       g_localOwnerId;               // 0x003FA644
 int       g_3FA5F4, g_3FA154, g_3F9E34;
 CRaceState g_raceState;
-CRaceObj g_race;
+CB3Game g_game;
 const char *g_cfgPathPrefix;
 char       g_cfgPath[100];
 static void (*volatile g_fp)();
 static volatile int g_sink[4];
 static volatile float g_gf;
-// g_loadQueue is a member of g_race (address escapes).
+// g_loadQueue is a member of g_game (address escapes).
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-void *volatile g_bloomEsc[] = { &g_raceState, &g_race.trackList, g_cfgPath, g_loadQueueStorage, &g_localOwnerId, &g_3FA5F4, &g_3FA154, &g_3F9E34 };
+void *volatile g_bloomEsc[] = { &g_raceState, &g_game.trackList, g_cfgPath, g_loadQueueStorage, &g_localOwnerId, &g_3FA5F4, &g_3FA154, &g_3F9E34 };
 
 // 0x113F0 CLoadQueue::Cancel: this=ESI, id=EDI (both kept), calls out.
 bool CLoadQueue::Cancel(int id)

@@ -8,7 +8,7 @@
 #include "gamemodes/moderules.standins.h"
 #include "score/replay.standins.h"
 
-CRaceObj g_race;
+CB3Game g_game;
 volatile int g_sink;
 
 extern "C" __declspec(dllexport) void HarnessEntry(char *p, int type)

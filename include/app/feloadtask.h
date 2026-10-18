@@ -1,5 +1,5 @@
-// The front-end loader task (vtable 0x3A9E7C, g_feLoader at 0x4D4008; src/app/feloadtask.cpp,
-// config/tu_split.csv tu 5, 0x146E0-0x15510). include/app/feloader.h declares CFeLoader as an
+// The front-end loader task (vtable 0x3A9E7C, g_frontEnd at 0x4D4008; src/app/feloadtask.cpp,
+// config/tu_split.csv tu 5, 0x146E0-0x15510). include/app/feloader.h declares CB3FrontEnd as an
 // opaque block; SFeLoaderData is this TU's view of its fields (placeholder names).
 #ifndef APP_FELOADTASK_H
 #define APP_FELOADTASK_H
@@ -12,7 +12,7 @@
 #include "audio/trackaudio.h"
 #include "audio/soundmgr.h"
 
-// The packet-list object at CFeLoader+0x264 (0x1C9600, this=ESI): releases what it holds.
+// The packet-list object at CB3FrontEnd+0x264 (0x1C9600, this=ESI): releases what it holds.
 struct CFeStreamBuffer
 {
     void Release();                     // 0x001C9600 (this=ESI)
@@ -73,8 +73,8 @@ void FixupTextureTable(CPackedTable *table);    // 0x00014730
 // the lobby cursor to the entity manager.
 void FeLoaderSlot3();                   // 0x00014D20
 
-class CEntityMgr;
-void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor);   // 0x001AE6F0 (both on the stack, ret 8)
+class CB3World;
+void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor);   // 0x001AE6F0 (both on the stack, ret 8)
 
 extern bool g_feClearedFlag;            // 0x004D6B30 (placeholder; was shown as g_playerFlows+0x7010)
 

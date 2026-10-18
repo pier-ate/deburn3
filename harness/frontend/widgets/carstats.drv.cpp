@@ -84,7 +84,7 @@ CFeLobby g_feLobby;
 void *volatile g_escapeLobby = &g_feLobby;
 int FindCarIndex(CgsID id);
 extern const int g_vehicleCategory[8];
-void C_vt_003B11A0::SetCar(CgsID id)       // the real body (src/vehicle/vehiclemodel.cpp)
+void CB3PlayerCar::SetCar(CgsID id)       // the real body (src/vehicle/vehiclemodel.cpp)
 {
     m_1970 = (int)id;
     m_1974 = (int)(id >> 32);
@@ -141,7 +141,7 @@ void C_vt_003A9AEC::Slot3() {}
 void C_vt_003A9AEC::Slot4(float dt) {}
 void C_vt_003A9AEC::SetItems(void *, int) {}
 
-static C_vt_003AB4E8 g_w4E8;
+static CB3CarViewComponent g_w4E8;
 static volatile float g_sinkF;
 CVec4 g_vecs[4];
 CMatrix g_lookM, g_lookOut;
@@ -186,9 +186,9 @@ static volatile int g_bfSink[8];
 CVec2 g_fe_406B50, g_fe_406B58, g_fe_406B90, g_fe_4A3250, g_fe_4A3258;
 extern const int g_vehicleCategory[8]; const int g_vehicleCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
 CTexDict *g_feTextures;
-CFeLoader g_feLoader;
+CB3FrontEnd g_frontEnd;
 void *volatile g_escapeBF[] = { &g_fe_406B50, &g_fe_406B58, &g_fe_406B90, &g_fe_4A3250, &g_fe_4A3258,
-                                &g_feTextures, &g_feLoader, &g_feTexDict.m_textureId };
+                                &g_feTextures, &g_frontEnd, &g_feTexDict.m_textureId };
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
 CTexture *CTexDict::Find(const char *name)
 {
@@ -208,7 +208,7 @@ int FindCarIndex(CgsID id)
     return r;
 }
 // 0x154A0: this=EDI (kept), calls out.
-void CFeLoader::Func_154A0()
+void CB3FrontEnd::Func_154A0()
 {
     char *p = (char *)g_bfSink[3];
     g_feClob();
@@ -217,7 +217,7 @@ void CFeLoader::Func_154A0()
     p[0x61] = pad[0x231];
 }
 // 0x152E0: this on the stack, ret 4.
-void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_bfSink[4] = 1; }
+void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_bfSink[4] = 1; }
 #include "common/pin.h"
 void Draw2DSprite(CFeSprite *spr, void *ctx) { ASM_OPAQUE(); g_bfSink[5] = (int)spr; }
 #pragma inline_depth()   // the SetImage stand-in needs its CVec2 operators inline (game body, size=ECX/uv1=EDX)

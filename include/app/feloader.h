@@ -1,11 +1,11 @@
-// CFeLoader: the front-end loader task at 0x004D4008 (vtable 0x3A9E7C, src/app/feloadtask.cpp;
-// loads Data/Frontend.txd and Data/stagehed.bin, classes.md). CRaceObj::current is compared
-// with its address and CRaceObj::Set2f0 stores it.
+// CB3FrontEnd: the front-end loader task at 0x004D4008 (vtable 0x3A9E7C, src/app/feloadtask.cpp;
+// loads Data/Frontend.txd and Data/stagehed.bin, classes.md). CB3Game::current is compared
+// with its address and CB3Game::Set2f0 stores it.
 // Moved from include/frontend/fecommon.h; it was also `CThing g_thing` in include/game/raceobj.h.
 #ifndef APP_FELOADER_H
 #define APP_FELOADER_H
 
-struct CFeLoader
+struct CB3FrontEnd
 {
     void Reset();                       // 0x14760 (virtual slot 0 of 0x3A9E7C; this=ECX)
     bool LoadMovie();                   // 0x14FB0 (this on the stack)
@@ -18,6 +18,6 @@ struct CFeLoader
     void Slot7();                       // 0x15500 (virtual slot 7 of 0x3A9E7C; this=ECX): stores 0x19 at +0x238
     char pad[0x260];
 };
-extern CFeLoader g_feLoader;            // 0x004D4008
+extern CB3FrontEnd g_frontEnd;            // 0x004D4008
 
 #endif

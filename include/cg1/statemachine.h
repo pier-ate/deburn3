@@ -6,7 +6,7 @@
 //
 // Owners in the game:
 //   - g_menuFlow 0x567170 (vtable 0x3AC188, 57 states, table 0x38A8F0);
-//   - two per-player objects at g_raceObj+0x28980 (vtable 0x3AA0E0);
+//   - two per-player objects at g_game+0x28980 (vtable 0x3AA0E0);
 //   - static .data owners 0x3F9A30 (0x3AAE00) and 0x3F9BA0 (0x3AAE28);
 //   - the app owner around 0x167400 (CStateMachine::Init called directly).
 // Every owner seen passes the global clock 0x4AE1E0 to Init.

@@ -14,7 +14,7 @@ static void (*volatile g_kbClob)();
 static volatile int g_kbSink[40];
 
 // 0xD0120: this=ECX, value=EAX; calls out.
-void C_vt_003AB5A8::Func_D0120(int value) { g_kbSink[10] = value; g_kbSink[11] = (int)this; g_kbClob(); }
+void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_kbSink[10] = value; g_kbSink[11] = (int)this; g_kbClob(); }
 // 0x141480 CSfxPlayer::Func_141480 (this=EAX).
 void CSfxPlayer::Func_141480() { g_kbSink[29] = (int)this; g_kbClob(); }
 // 0x18AC0 CheckSaveFlow: no arguments, calls out.
@@ -37,8 +37,8 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
     g_kbSink[38] = flag;
     g_kbClob();
 }
-// 0xD0860 C_vt_003AB538::Func_D0860: this=EBX, textId=EDX, four arguments on the stack, ret 0x10.
-void C_vt_003AB538::Func_D0860(int textId, int a, int b, bool flag, int c)
+// 0xD0860 CB3MessageBoxComponent::Func_D0860: this=EBX, textId=EDX, four arguments on the stack, ret 0x10.
+void CB3MessageBoxComponent::Func_D0860(int textId, int a, int b, bool flag, int c)
 {
     ALIGN_NEED();
     CONV_STACK(a);

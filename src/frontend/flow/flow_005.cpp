@@ -38,11 +38,11 @@ void C_vt_003AC1B4::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         m_shownTime = g_timeNow;
         g_screenMgr.m_s3200.Activate();
-        g_race.input.MarkActive(-1);
+        g_game.input.MarkActive(-1);
         break;
 
     case STATEMSG_UPDATE:
-        if (g_race.input.IdleTime(-1) > g_k3A7F34) {
+        if (g_game.input.IdleTime(-1) > g_k3A7F34) {
             if (g_feCurrentScreen)
                 g_feFade.Reset();
             g_menuFlow.SetState(kState_0C0, 0);

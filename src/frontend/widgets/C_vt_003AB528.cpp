@@ -1,6 +1,6 @@
 // Front-end widget TU (config/tu_split.csv tu 330, 0xEEFD0-0xEF060, .CRT$XCU segment 311; header
 // blocks H1 H2 H3 H5 H4 H6).
-// C_vt_003AB4C8::Init (0xEF060) heads C_vt_003AB4C8.cpp (tu 331); consolidation4 moved it there.
+// CB3VOptionsSelectComponent::Init (0xEF060) heads C_vt_003AB4C8.cpp (tu 331); consolidation4 moved it there.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/C_vt_003AB528.h"

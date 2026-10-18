@@ -13,7 +13,7 @@
 #include "core/textbank.h"
 
 // 0xE78B0: this=ECX, mode=EAX.
-bool C_vt_003AB500::Func_E78B0(int mode)
+bool CB3PostEventComponent::Func_E78B0(int mode)
 {
     g_ssSink[0] = mode;
     g_ssSink[1] = (int)this;

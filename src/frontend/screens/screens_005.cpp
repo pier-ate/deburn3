@@ -21,7 +21,7 @@ struct CModeBoolView38
 // Restarts the full-screen fader in `style` on its two heap layers (same block as C_vt_003AC06C.cpp). The
 // original's helper held a 16-byte object the optimiser deleted: kept in a helper that calls nothing, the dead
 // CVec4 realigns the caller (`and esp,-16`) without moving the callees' parameters (match_m22 / M32).
-static __forceinline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
+static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
     int layer = g_widgetMgr.m_w0000.m_layer;
@@ -54,9 +54,9 @@ bool __stdcall Func_72A30(void *screen)
     g_feFlag_55927F = false;
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
-    s[0x178] = g_session && (void *)g_session == (void *)&g_race.crashSetup2P;
+    s[0x178] = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
 
-    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int layer = FeFaderBegin(&fader, 8);
     (void)layer;
     if (fader.m_64) {
@@ -70,7 +70,7 @@ bool __stdcall Func_72A30(void *screen)
     if (g_session) {
         CModeBoolView38 *mode = *(CModeBoolView38 **)((char *)g_session + 0x1B8);
         if (mode && mode->Slot38())
-            place = *(unsigned char *)((char *)&g_race + 0x2E181);     // g_race.lapCounter + 0xB1
+            place = *(unsigned char *)((char *)&g_game + 0x2E181);     // g_game.lapCounter + 0xB1
     }
     const unsigned short *const *strings = g_textBank->strings;
     if (s[0x178])

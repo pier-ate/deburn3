@@ -1,4 +1,4 @@
-// CLapCounter: lap counters of the current race, CRaceObj::lapCounter (g_race+0x2E0D0,
+// CLapCounter: lap counters of the current race, CB3Game::lapCounter (g_game+0x2E0D0,
 // 0x004D5270; include/game/raceobj.h). Placeholder name; only the lap bytes are known.
 #ifndef TRACK_LAPCOUNTER_H
 #define TRACK_LAPCOUNTER_H

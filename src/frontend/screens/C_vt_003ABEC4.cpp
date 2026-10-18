@@ -13,10 +13,10 @@ void C_vt_003ABEC4::Slot0()
     if (g_feScreenPhase != 5)
         return;
 
-    CPad *pad = &g_race.input.pads[g_race.input.padOfPlayer[0]];
+    CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (pad->menu.rep[MENU_ACCEPT].pressed && !m_items[m_list.pos].locked) {
         m_result = m_list.pos;
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 0;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;

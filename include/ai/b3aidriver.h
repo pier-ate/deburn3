@@ -1,5 +1,5 @@
 // CB3AIDriver (ps2 name; the object of vtable 0x3B1204, see ai/aidriver.h for the same object as
-// C_vt_003B1204). Only the fields ai_016's CB3AIDriver::* functions touch; names are placeholders.
+// CB3AICar). Only the fields ai_016's CB3AIDriver::* functions touch; names are placeholders.
 #ifndef AI_B3AIDRIVER_H
 #define AI_B3AIDRIVER_H
 
@@ -32,10 +32,10 @@ struct CB3AIDriver
     bool    m_a30;                      // +0xA30
     bool    m_a31;                      // +0xA31
 
-    bool Prepare();                     // 0x1718A0 (this=ESI; the planner at driver+0x1A00, called from C_vt_003B1204::Slot0 0x1706A0)
+    bool Prepare();                     // 0x1718A0 (this=ESI; the planner at driver+0x1A00, called from CB3AICar::Slot0 0x1706A0)
     void GenerateProfile();             // 0x172870 (this=EAX; not decompiled)
     int  CalcDifficultyIndex();         // 0x1727C0 (this on the stack, ret 4)
-    void Update();                      // 0x171A10 (this=EAX; the planner at driver+0x1A00; called from C_vt_003B1204::Slot1 0x170820)
+    void Update();                      // 0x171A10 (this=EAX; the planner at driver+0x1A00; called from CB3AICar::Slot1 0x170820)
     void UpdateBoostGrant();            // 0x171D90 (this=EDI; called from Update 0x171A10)
     void UpdateTargetSpeed();           // 0x173690 (this on the stack, ret 4; called from Update 0x171A10)
     float SpeedForSteering(float speed);    // 0x172E80 (this=EAX, speed on the stack, ret 4; result XMM0)

@@ -12,7 +12,7 @@
 #include "frontend/screenload.h"
 #include "input/options.h"
 
-CFeLoader  g_feLoader;
+CB3FrontEnd  g_frontEnd;
 CLoadQueue g_loadQueue;
 void      *g_textBankBuffer;
 void      *g_headBankBuffer;
@@ -24,7 +24,7 @@ int        g_language;
 void *volatile g_drvEscape[] = { &g_loadQueue, &g_language, &g_fe_463C66 };
 
 // 0x154A0: this=EDI (kept), calls out.
-void CFeLoader::Func_154A0()
+void CB3FrontEnd::Func_154A0()
 {
     // A local live across the calls takes ESI, leaving EDI to `this`.
     char *p = (char *)g_ssSink[27];

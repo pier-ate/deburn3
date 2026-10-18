@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB4E8, the car-stats showroom view (config/tu_split.csv tu 290,
+// Front-end widget CB3CarViewComponent, the car-stats showroom view (config/tu_split.csv tu 290,
 // 0xBFAE0-0xC1630, .CRT$XCU segment 275: headers H1 H2 H3 H5 H4 H6). (W4D)
 //
 // Not decompiled yet: 0xBFB50/0xBFBE0 (header inline matrix helpers), 0xBFCB0 (Open), 0xC0080,
@@ -80,7 +80,7 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 }
 
 // FUNCTION: 0x000bfc40
-void C_vt_003AB4E8::Init()
+void CB3CarViewComponent::Init()
 {
     Register(1);
     C_vt_003A9AEC *comp = &m_component;
@@ -114,7 +114,7 @@ static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float 
 }
 
 // FUNCTION: 0x000bfcb0 (NONMATCHING left: push edi/xor edi/test al scheduled before the +0xB4..+0xBC stores, Place's movaps colour load scheduled late, the 9.0f dist load not hoisted into XMM1 before the m_88..m_84 stores; sv84_07 fixed: SetImage stand-in out of inline_depth(0) (size=ECX/uv1=EDX as game), one function-scope CVec4 colour shared by both arms (slots = game); tried: block-scoped colours, fade via __forceinline helper, tex local, CgsID halves, ternary vs if for 180; suspect: statement order of the head stores / dist; best score 42)
-bool C_vt_003AB4E8::Func_BFCB0(bool flash, char m90)
+bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
 {
     m_b4 = 0.0f;
     *(int *)(m_b8 + 4) = 0x02B9D6F8;
@@ -181,8 +181,8 @@ bool C_vt_003AB4E8::Func_BFCB0(bool flash, char m90)
     m_a4 = 0;
     m_a8 = 0;
     m_flashing = false;
-    g_feLoader.Func_154A0();
-    g_feLoader.StopMovie();
+    g_frontEnd.Func_154A0();
+    g_frontEnd.StopMovie();
     g_viewCamera.m_target = (CViewTarget *)comp;
     *(CViewCamera **)((char *)comp + 0x40) = &g_viewCamera;
     m_0c = 0;
@@ -190,7 +190,7 @@ bool C_vt_003AB4E8::Func_BFCB0(bool flash, char m90)
 }
 
 // FUNCTION: 0x000c0020
-void C_vt_003AB4E8::SetSelection(CgsID id, int c)
+void CB3CarViewComponent::SetSelection(CgsID id, int c)
 {
     m_vehicle = id;
     m_a0 = c;
@@ -199,7 +199,7 @@ void C_vt_003AB4E8::SetSelection(CgsID id, int c)
 }
 
 // FUNCTION: 0x000c0060
-void C_vt_003AB4E8::SetSlotFlag(int v)
+void CB3CarViewComponent::SetSlotFlag(int v)
 {
     if (m_slotB > -1)
         g_feShowCars[m_slotB].flag = v;
@@ -228,7 +228,7 @@ static __forceinline void RegisterPhysFloat(CValueRegistry *r, const char *name,
 }
 
 // FUNCTION: 0x000c0080 (NONMATCHING orig computes each &widget->m_phys[slot][n] into EBP before the Register call and keeps slot in ESI, reloading widget/slot from the stack for block 2; ours sinks the lea and keeps slot in EBP; stand-in conventions/registers otherwise agree; tried: helper with expression arg, named float* locals, hand-inlined bodies, volatile widget, full RegisterFloat-shaped helper with min/max/count/flags + range check (no change); suspect: the carstats.valuedb.cpp Register stand-in instead of the real 0x1AEDB0 body (try including src/cg1/valuedb/valuedb.cpp); best score 64)
-void __stdcall RegisterVehicleValues(C_vt_003AB4E8 *widget, int slot)
+void __stdcall RegisterVehicleValues(CB3CarViewComponent *widget, int slot)
 {
     char name[16];
     char cfg[0x100];
@@ -244,7 +244,7 @@ void __stdcall RegisterVehicleValues(C_vt_003AB4E8 *widget, int slot)
 }
 
 // FUNCTION: 0x000c01e0
-void C_vt_003AB4E8::UnregisterValues(int slot)
+void CB3CarViewComponent::UnregisterValues(int slot)
 {
     CONV_STACK_THIS();
     UnregisterValue(&m_phys[slot][0]);
@@ -258,23 +258,23 @@ static __forceinline char *ShowCar(int slot) { return (char *)&g_feShowCars[slot
 static __forceinline CgsID ShowCarId(int slot) { return *(CgsID *)(ShowCar(slot) + 0x1970); }
 static __forceinline void ShowCarReset(int slot)
 {
-    ((C_vt_003B11A0 *)ShowCar(slot))->SetCar(~(CgsID)0);
+    ((CB3PlayerCar *)ShowCar(slot))->SetCar(~(CgsID)0);
 }
 
 static __forceinline float ReciprocalOf(float v) { return 1.0f / v; }
 static __forceinline float ScaleBy(float k, float x) { return k * x; }
 
-// FUNCTION: 0x000c0230 ?Func_C0230@C_vt_003AB4E8@@QAEXXZ (NONMATCHING switch layout, callee conventions (SetCar this=ESI, UnregisterValues, Release, RegisterVehicleValues, Rotation, operator*/= out of line) and the first two thirds match; left: the tilt block (the game re-reads +0x560/+0x568 for the compare, spills a-b and c-d through stack slots and keeps a 0xF8 frame; ours 0xE8) and the Rotation result copy; tried: local vs direct reads, copy-init vs assign of the Rotation result, forceinline reciprocal/scale helpers)
+// FUNCTION: 0x000c0230 ?Func_C0230@CB3CarViewComponent@@QAEXXZ (NONMATCHING switch layout, callee conventions (SetCar this=ESI, UnregisterValues, Release, RegisterVehicleValues, Rotation, operator*/= out of line) and the first two thirds match; left: the tilt block (the game re-reads +0x560/+0x568 for the compare, spills a-b and c-d through stack slots and keeps a 0xF8 frame; ours 0xE8) and the Rotation result copy; tried: local vs direct reads, copy-init vs assign of the Rotation result, forceinline reciprocal/scale helpers)
 // The show-car state machine (this=EDI; called every frame from Slot0). m_a4 0: when the wanted
 // car (m_vehicle) differs from the shown one, load it into the other slot (m_slotA); 1: wait until
 // it has loaded, then swap it in as the centre car (m_slotB) and place it in the showroom.
-void C_vt_003AB4E8::Func_C0230()
+void CB3CarViewComponent::Func_C0230()
 {
     switch (m_a4) {
     case 0:
         if (ShowCarId(m_ac) != m_vehicle) {
             m_slotA = (m_ac + 1) % 2;
-            ((C_vt_003B11A0 *)ShowCar(m_slotA))->SetCar(m_vehicle);
+            ((CB3PlayerCar *)ShowCar(m_slotA))->SetCar(m_vehicle);
             g_feShowCars[m_slotA].flag = m_a0;
             m_a4 = 1;
             m_a8 = 3;
@@ -294,7 +294,7 @@ void C_vt_003AB4E8::Func_C0230()
                 m_slotA = -1;
                 return;
             }
-            ((C_vt_003B11A0 *)ShowCar(m_slotA))->SetCar(m_vehicle);
+            ((CB3PlayerCar *)ShowCar(m_slotA))->SetCar(m_vehicle);
         }
         if (ShowCarId(m_slotA) == 0) {
             if (!m_e4) {
@@ -314,7 +314,7 @@ void C_vt_003AB4E8::Func_C0230()
             m_a4 = 0;
             return;
         }
-        if (!((C_vt_003B11A0 *)ShowCar(m_slotA))->Slot0())
+        if (!((CB3PlayerCar *)ShowCar(m_slotA))->Slot0())
             return;
         char *car = ShowCar(m_slotA);
         if (!m_e4) {
@@ -389,7 +389,7 @@ extern float g_invViewWidth;            // 0x004D6290
 // FUNCTION: 0x000c07e0 (NONMATCHING two scheduling diffs: after CamLookAt the game reads rows 1,0 into xmm1,xmm0 (ours xmm0,xmm1; the -1.0 constant then lands in xmm1 vs xmm0) and loads &g_viewCamera/g_audio4AE1FC before the vptr (ours vptr first); rest incl. Rotation/GetQuat/CamLookAt conventions match with driver /d2:-inlT40; tried: inline_depth(0)+intrinsics, ref vs assign, comp/cam locals, step local, Slot4(g_audio4AE1FC) direct, g_viewCamera.Update() direct, separate CMatrix r for the CamLookAt result (assign: same; init: worse); esc222: `CVec4 off = m.row[0] * k` local (20), &g_viewCamera taken before the m_target store (20); suspect: XMM tie row0/row1 (R8 two-value tie) and vptr-load scheduling; best score 20)
 // Turntable camera of the showroom (this=ESI, dt = float bits on the stack): spins the car
 // around the vertical axis, aims the view at the car and updates the shared view camera.
-void C_vt_003AB4E8::Func_C07E0(int dt)
+void CB3CarViewComponent::Func_C07E0(int dt)
 {
     float ft = *(float *)&dt;
     ((CViewTarget *)&m_component)->m_fov = 45.0f / m_8c;
@@ -428,7 +428,7 @@ extern const CVec4 g_fe_406BA0, g_fe_406BB0;   // 0x00406BA0, 0x00406BB0 (shot-i
 // a/c reverse the four Lerp result slots); case 4's y is scaled in place (`y = ..; y *= lo - hi;`). The
 // harness Lerp (0x340E0) is a COMDAT (`inline __declspec(noinline)`), as vec4.h's Lerp is in the game,
 // so this caller assumes it clobbers every XMM register (case 3 re-zeroes for m_ec = 0).
-void C_vt_003AB4E8::Func_C0960(int dt)
+void CB3CarViewComponent::Func_C0960(int dt)
 {
     float ft = *(float *)&dt;
     CMatrix cam;
@@ -562,7 +562,7 @@ void C_vt_003AB4E8::Func_C0960(int dt)
 }
 
 // FUNCTION: 0x000c1270
-void C_vt_003AB4E8::StartFlash(float length)
+void CB3CarViewComponent::StartFlash(float length)
 {
     if (!m_flashing) {
         m_flashTime = 0.0f;
@@ -572,7 +572,7 @@ void C_vt_003AB4E8::StartFlash(float length)
 }
 
 // FUNCTION: 0x000c12a0 (NONMATCHING one swapped operand pair: the game loads m_flashTime then adds dt from [ebp+8]; here dt is loaded first; tried: CONV_STACK, `dt + m_flashTime`, `m_flashTime += dt`, unpinned; esc80: `t = m_flashTime; t += dt;` same, and an int-bits param (like Func_C1350) unpinned goes to XMM2 and pinned is unchanged: CONV_STACK makes dt an address-taken local, which is always the loaded operand, while the game's dt is a plain stack-home operand: the cause is the pin, no non-escaping stack pin known; sv42_07: CONV_STACK_ASM same score 6 either operand order; unpinned or `int dt` bits param both arrive in XMM2 and cost Slot0 or score 14; sv66_04: `volatile float dt` and unpinned `*(float *)&dt` -> XMM2, score 14; `int dt` + CONV_STACK + `*(float *)&dt`, either operand order, score 6; esc222: dt as a one-float struct by value (stays on the stack with no pin; header, Slot0 and driver changed) still 6, either operand order, `t = m_flashTime; ...; t += dt` 6, `m_flashTime += dt` 19, a struct copy local 29; so the pin is not the cause; best score 6)
-void C_vt_003AB4E8::UpdateFlash(float dt)
+void CB3CarViewComponent::UpdateFlash(float dt)
 {
     CONV_STACK(dt);
     if (m_flashing) {
@@ -598,7 +598,7 @@ void C_vt_003AB4E8::UpdateFlash(float dt)
 // Per-frame fade of the image sprite (this=ESI, dt = float bits on the stack): state 0 = fully
 // shown, 1 = fading out, 2 = hidden (voice stopped), 3 = fading in; then steps the sprite's
 // texture through m_d0 on a timer and writes the fade level into its alpha.
-void C_vt_003AB4E8::Func_C1350(int dt)
+void CB3CarViewComponent::Func_C1350(int dt)
 {
     float ft = *(float *)&dt;
     switch (m_a8) {
@@ -642,7 +642,7 @@ void C_vt_003AB4E8::Func_C1350(int dt)
 
 // FUNCTION: 0x000c14d0
 // Slot 0: per-frame update; `arg` carries the frame time (float bits).
-void C_vt_003AB4E8::Slot0(int arg)
+void CB3CarViewComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     m_b4 += dt;
@@ -658,7 +658,7 @@ void C_vt_003AB4E8::Slot0(int arg)
 }
 
 // FUNCTION: 0x000c1530
-void C_vt_003AB4E8::Release()
+void CB3CarViewComponent::Release()
 {
     if (m_slotA != -1) {
         UnregisterValues(m_slotA);

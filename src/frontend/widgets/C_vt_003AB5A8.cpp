@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB5A8 (config/tu_split.csv tu 307, 0xCD780-0xD0150, .CRT$XCU segment
+// Front-end widget CB3OnScreenKeyboardComponent (config/tu_split.csv tu 307, 0xCD780-0xD0150, .CRT$XCU segment
 // 292: headers H1 H2 H3 H5 H4 H6 H7). 28 functions; only Release is decompiled so far.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -28,7 +28,7 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);
 // Per-frame update while the screen is idle: blinks the cursor flag every half second, then
 // rebuilds the shown text (masked with '*' when the widget hides its input) and redraws it.
 // arg is a float on the stack (virtual slot 0 keeps the int declaration).
-void C_vt_003AB5A8::Slot0(int arg)
+void CB3OnScreenKeyboardComponent::Slot0(int arg)
 {
     if (g_feScreenPhase == 5) {
         float dt = *(float *)&arg;
@@ -59,7 +59,7 @@ void C_vt_003AB5A8::Slot0(int arg)
 
 // FUNCTION: 0x000cdd80
 // Slot 1: free the two sprites and flag the music player (0x411C18).
-void C_vt_003AB5A8::Release()
+void CB3OnScreenKeyboardComponent::Release()
 {
     m_active = false;
     if (m_48)
@@ -71,10 +71,10 @@ void C_vt_003AB5A8::Release()
     g_fe_411C18 = true;
 }
 
-// FUNCTION: 0x000cddd0 ?Func_CDDD0@C_vt_003AB5A8@@QAEX_NH@Z
+// FUNCTION: 0x000cddd0 ?Func_CDDD0@CB3OnScreenKeyboardComponent@@QAEX_NH@Z
 // Shows (show) or hides the music-player panel; hiding re-selects the page and, on screen phase 5,
 // puts the prompt widget (g_widgetMgr+0xD80) back to the hint saved at +0x3210.
-void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
+void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
 {
     g_fe_411C18 = !show;
     if (show) {
@@ -181,10 +181,10 @@ float g_feGlyphSize[8] = { 13, 15, 13, 15, 28, 28, 28, 28 };
 float g_feAtlasSize[8] = { 128, 32, 128, 32, 128, 64, 128, 64 };
 SFeGlyphUv g_feGlyphUv[4];
 
-// FUNCTION: 0x000cd7f0 ?Func_CD7F0@C_vt_003AB5A8@@QAE_NXZ (NONMATCHING prologue/switch/heap carve match; glyph UV blocks now unrolled per entry, y declared before x (x gets XMM4 as in the game); remaining diff: game keeps mn.x in a stack temp at [ebp-0x10] and interleaves the g_feGlyphUv stores with the computations, ours puts mn.x at -8; tried: loop with x/y locals, x*iw vs iw*x, y-first (kept, 208->184), ih-first, fully direct stores into g_feGlyphUv, CVec2 temporaries assigned directly, scalar mnx/mny/mxx/mxy locals, max-before-min, mx-before-mn, SFeGlyphUv local + struct copy; best score 184)
+// FUNCTION: 0x000cd7f0 ?Func_CD7F0@CB3OnScreenKeyboardComponent@@QAE_NXZ (NONMATCHING prologue/switch/heap carve match; glyph UV blocks now unrolled per entry, y declared before x (x gets XMM4 as in the game); remaining diff: game keeps mn.x in a stack temp at [ebp-0x10] and interleaves the g_feGlyphUv stores with the computations, ours puts mn.x at -8; tried: loop with x/y locals, x*iw vs iw*x, y-first (kept, 208->184), ih-first, fully direct stores into g_feGlyphUv, CVec2 temporaries assigned directly, scalar mnx/mny/mxx/mxy locals, max-before-min, mx-before-mn, SFeGlyphUv local + struct copy; best score 184)
 // Builds the keyboard glyph UV rects for the current language and carves the widget's text
 // buffers (two 64-char strings and 5 x 15 short key labels) out of the front-end text heap.
-bool C_vt_003AB5A8::Func_CD7F0()
+bool CB3OnScreenKeyboardComponent::Func_CD7F0()
 {
     const float *o;
     switch (g_language) {
@@ -249,7 +249,7 @@ bool C_vt_003AB5A8::Func_CD7F0()
 }
 
 // FUNCTION: 0x000cdf80
-void C_vt_003AB5A8::Func_CDF80()
+void CB3OnScreenKeyboardComponent::Func_CDF80()
 {
     Func_CF2E0(g_fePageIds[0].type, g_fePageIds[0].index);
     if (m_page.type != 1 || m_page.index != 1)
@@ -257,7 +257,7 @@ void C_vt_003AB5A8::Func_CDF80()
 }
 
 // FUNCTION: 0x000cdfc0
-void C_vt_003AB5A8::SelectPage2()
+void CB3OnScreenKeyboardComponent::SelectPage2()
 {
     Func_CF2E0(g_fePageIds[1].type, g_fePageIds[1].index);
     if (m_page.type != 2 || m_page.index != 1)
@@ -265,7 +265,7 @@ void C_vt_003AB5A8::SelectPage2()
 }
 
 // FUNCTION: 0x000ce000
-void C_vt_003AB5A8::SelectPage3()
+void CB3OnScreenKeyboardComponent::SelectPage3()
 {
     Func_CF2E0(g_fePageIds[2].type, g_fePageIds[2].index);
     if (m_page.type != 3 || m_page.index != 1)
@@ -273,17 +273,17 @@ void C_vt_003AB5A8::SelectPage3()
 }
 
 // FUNCTION: 0x000ce040
-void C_vt_003AB5A8::SelectPage4()
+void CB3OnScreenKeyboardComponent::SelectPage4()
 {
     Func_CF2E0(g_fePageIds[3].type, g_fePageIds[3].index);
     if (m_page.type != 4 || m_page.index != 1)
         Func_CF0D0(false, g_fePageIds[3].type, g_fePageIds[3].index);
 }
 
-// FUNCTION: 0x000ce080 ?Func_CE080@C_vt_003AB5A8@@QAEXXZ (NONMATCHING same family as Func_CE200: orig caches the type in ECX, keeps the constant 1 in EAX from the top and reloads index from memory after each constant store (no fold); mine folds the stores into the pushes; tried: volatile store, int* store, struct copy of m_page)
+// FUNCTION: 0x000ce080 ?Func_CE080@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING same family as Func_CE200: orig caches the type in ECX, keeps the constant 1 in EAX from the top and reloads index from memory after each constant store (no fold); mine folds the stores into the pushes; tried: volatile store, int* store, struct copy of m_page)
 // Step the page back one: type 3 / 4 sub-pages jump to their group starts, otherwise the index
 // decrements (skipping 0xB on type 2) and wraps to 0xE.
-void C_vt_003AB5A8::Func_CE080()
+void CB3OnScreenKeyboardComponent::Func_CE080()
 {
     Func_CF0D0(false, m_page.type, m_page.index);
     if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
@@ -309,9 +309,9 @@ void C_vt_003AB5A8::Func_CE080()
     Func_CF0D0(true, m_page.type, m_page.index);
 }
 
-// FUNCTION: 0x000ce140 ?Func_CE140@C_vt_003AB5A8@@QAEXXZ (NONMATCHING same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants)
+// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants)
 // Step the page forward one: the counterpart of Func_CE080 (wraps modulo 15 to 1).
-void C_vt_003AB5A8::Func_CE140()
+void CB3OnScreenKeyboardComponent::Func_CE140()
 {
     Func_CF0D0(false, m_page.type, m_page.index);
     if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
@@ -337,10 +337,10 @@ void C_vt_003AB5A8::Func_CE140()
     Func_CF0D0(true, m_page.type, m_page.index);
 }
 
-// FUNCTION: 0x000ce200 ?Func_CE200@C_vt_003AB5A8@@QAEXXZ
+// FUNCTION: 0x000ce200 ?Func_CE200@CB3OnScreenKeyboardComponent@@QAEXXZ
 // Step the page back one (skipping page 2 of type 0xB), wrapping to 4.
 // The skip test reads the pair through a pointer local: that keeps the compare on a copy.
-void C_vt_003AB5A8::Func_CE200()
+void CB3OnScreenKeyboardComponent::Func_CE200()
 {
     Func_CF0D0(false, m_page.type, m_page.index);
     m_page.type--;
@@ -352,10 +352,10 @@ void C_vt_003AB5A8::Func_CE200()
     Func_CF0D0(true, m_page.type, m_page.index);
 }
 
-// FUNCTION: 0x000ce250 ?Func_CE250@C_vt_003AB5A8@@QAEXXZ
+// FUNCTION: 0x000ce250 ?Func_CE250@CB3OnScreenKeyboardComponent@@QAEXXZ
 // Step the page forward one (skipping page 2 of type 0xB), wrapping to 1.
 // The skip test reads the pair through a pointer local (as in Func_CE200).
-void C_vt_003AB5A8::Func_CE250()
+void CB3OnScreenKeyboardComponent::Func_CE250()
 {
     Func_CF0D0(false, m_page.type, m_page.index);
     m_page.type = (m_page.type + 1) % 5;
@@ -369,7 +369,7 @@ void C_vt_003AB5A8::Func_CE250()
 
 // FUNCTION: 0x000d0020
 // Convert a UTF-8 string to UTF-16 (64 characters at most) and set it as the text.
-void C_vt_003AB5A8::SetTextUtf8(const char *text, bool flag)
+void CB3OnScreenKeyboardComponent::SetTextUtf8(const char *text, bool flag)
 {
     UTF16 buf[64];
     Utf8ToUnicode(text, buf, 64);
@@ -390,11 +390,11 @@ static __forceinline UTF16 *CopyText(UTF16 *dst, const UTF16 *src, int size)
     return last;
 }
 
-// FUNCTION: 0x000d0060 ?SetText@C_vt_003AB5A8@@QAEXPBG_N@Z
+// FUNCTION: 0x000d0060 ?SetText@CB3OnScreenKeyboardComponent@@QAEXPBG_N@Z
 // Copies the text into the widget's buffer (63 characters at most), records its end and lays
 // it out line by line (Func_CFDE0 adds a line) until it fits or the line limit is reached;
 // flag is stored when done.
-void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
+void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 {
     CONV_STACK_THIS();
     CopyText(Raw<UTF16 *>(0x30D4), text, 64);
@@ -417,7 +417,7 @@ void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
 }
 
 // FUNCTION: 0x000d0120
-void C_vt_003AB5A8::Func_D0120(int value)
+void CB3OnScreenKeyboardComponent::Func_D0120(int value)
 {
     m_3208 = value;
     Func_CED80B(m_19 ^ m_18, m_1A, m_1B);
@@ -500,11 +500,11 @@ void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeI
     Draw2DStrip(&out.colour, &zero, pts, 3);
 }
 
-// FUNCTION: 0x000cfa90 ?Func_CFA90@C_vt_003AB5A8@@QAEXG@Z (NONMATCHING only the load schedule of the two WStrNCat/WStrNCpy tails in cases 8 and default: the game loads text, n, lea ecx, then max and pushes it, and pushes max before loading the dst for the final WStrNCpy; ours loads max first; everything else (prologue, case order, calls, conventions) matches; tried: arguments inline, rest local, room local, text/n/room locals, sv25_08: char*/int address arithmetic for rest, unsigned size, nested NCpy-in-NCat call (all no better); suspect: scheduler tie, maybe a size expression the game computed differently; best score 32)
+// FUNCTION: 0x000cfa90 ?Func_CFA90@CB3OnScreenKeyboardComponent@@QAEXG@Z (NONMATCHING only the load schedule of the two WStrNCat/WStrNCpy tails in cases 8 and default: the game loads text, n, lea ecx, then max and pushes it, and pushes max before loading the dst for the final WStrNCpy; ours loads max first; everything else (prologue, case order, calls, conventions) matches; tried: arguments inline, rest local, room local, text/n/room locals, sv25_08: char*/int address arithmetic for rest, unsigned size, nested NCpy-in-NCat call (all no better); suspect: scheduler tie, maybe a size expression the game computed differently; best score 32)
 // One key press of the text entry (this=ESI): a fresh entry (flag +0x1D) is cleared by any key but
 // Enter; Enter (10) reports the event and empties the text, Backspace (8) deletes the character
 // before the cursor, a printable key is inserted at the cursor while there is room.
-void C_vt_003AB5A8::Func_CFA90(unsigned short key)
+void CB3OnScreenKeyboardComponent::Func_CFA90(unsigned short key)
 {
     UTF16 buf[64];
     if (Raw<bool>(0x1D) && key != 10) {
@@ -560,11 +560,11 @@ void C_vt_003AB5A8::Func_CFA90(unsigned short key)
     }
 }
 
-// FUNCTION: 0x000cfde0 ?Func_CFDE0@C_vt_003AB5A8@@QAEXXZ (NONMATCHING one load/add order in the loop head: the game loads cursor (EDX) then end (EAX) and does add edx,2; ours loads cursor into EAX and uses lea edx,[eax+2]; everything else identical; tried: ++Raw, Raw()++, cur/end locals, cur+1 local, WStrLen on the raw field vs local start, while(width-call) loop, `Raw += 1; if (Raw(D0) == Raw(CC))` (registers right but the store moves above the end load: score 12), end local first; sv68_10: `D0 == ++CC` (this moves to ESI, 59), cur=CC+1 locals passed to CopyText (37), `cur++` local (37: add order right but the copy loop takes end in EDX and indexes [ecx+eax+2]); suspect: scheduler order of the CC store vs D0 load, maybe a different loop shape; best score 7)
+// FUNCTION: 0x000cfde0 ?Func_CFDE0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING one load/add order in the loop head: the game loads cursor (EDX) then end (EAX) and does add edx,2; ours loads cursor into EAX and uses lea edx,[eax+2]; everything else identical; tried: ++Raw, Raw()++, cur/end locals, cur+1 local, WStrLen on the raw field vs local start, while(width-call) loop, `Raw += 1; if (Raw(D0) == Raw(CC))` (registers right but the store moves above the end load: score 12), end local first; sv68_10: `D0 == ++CC` (this moves to ESI, 59), cur=CC+1 locals passed to CopyText (37), `cur++` local (37: add order right but the copy loop takes end in EDX and indexes [ecx+eax+2]); suspect: scheduler order of the CC store vs D0 load, maybe a different loop shape; best score 7)
 // Shows one more character of the text (scrolling the window start on by up to ten when the
 // cursor sat at its end), then shortens the start of the window until the line fits the limit.
 // this=EBX.
-void C_vt_003AB5A8::Func_CFDE0()
+void CB3OnScreenKeyboardComponent::Func_CFDE0()
 {
     UTF16 buf[64];
     UTF16 *start = Raw<UTF16 *>(0x30D4);
@@ -599,7 +599,7 @@ void C_vt_003AB5A8::Func_CFDE0()
 // Takes one character off the shown text (scrolling the window start back by up to ten when the
 // cursor sat at the end), then shortens the end of the window until the line fits the limit.
 // this=EBX.
-void C_vt_003AB5A8::Func_CFCC0()
+void CB3OnScreenKeyboardComponent::Func_CFCC0()
 {
     UTF16 buf[64];
     int n = Raw<int>(0x0C);
@@ -629,10 +629,10 @@ void C_vt_003AB5A8::Func_CFCC0()
     }
 }
 
-// FUNCTION: 0x000cff40 ?Func_CFF40@C_vt_003AB5A8@@QAEXXZ
+// FUNCTION: 0x000cff40 ?Func_CFF40@CB3OnScreenKeyboardComponent@@QAEXXZ
 // Redraws the text: copies the part of the string that is shown into a buffer and sets the
 // sprite offset (width of the shown text, -2); (-1, -1) while the widget is not active (this=ESI).
-void C_vt_003AB5A8::Func_CFF40()
+void CB3OnScreenKeyboardComponent::Func_CFF40()
 {
     UTF16 buf[64];
     CopyText(buf, Raw<UTF16 *>(0x30D8), Raw<int>(0x0C) - (int)(Raw<UTF16 *>(0x30CC) - Raw<UTF16 *>(0x30D4)) + 1);
@@ -657,10 +657,10 @@ static float kBarYAlt    = kPanelHAlt + 7.0f;   // 0x570E14
 static float kBarW       = 512.0f;              // 0x570DEC
 static float kBarH       = 150.0f;              // 0x570E58
 
-// FUNCTION: 0x000cdad0 ?Func_CDAD0@C_vt_003AB5A8@@QAE_ND@Z (NONMATCHING best score 25; `int root = g_feTexDict.m_textureId;` loaded first (before the m_active stores) and reused for both Allocs took 49 -> 25; only slots/scheduling: frame 0x28, calls, conventions and all stores match; the game places the first block's CVec2 locals ascending (anchor, pivot, size at S+8/+0x10/+0x18) and the second block's as pivot, size, anchor, colour, ours reverses them; `push edi` goes after `inc eax` in the game; `lea edi,[+0x3080]` comes before the two ecx/eax loads of the 0x4B-byte fill; flag xor loads [+0x18] into DL first; tried: scoped blocks, member-wise stores, declaration orders, local array v[3] (worse), xor operand order)
+// FUNCTION: 0x000cdad0 ?Func_CDAD0@CB3OnScreenKeyboardComponent@@QAE_ND@Z (NONMATCHING best score 25; `int root = g_feTexDict.m_textureId;` loaded first (before the m_active stores) and reused for both Allocs took 49 -> 25; only slots/scheduling: frame 0x28, calls, conventions and all stores match; the game places the first block's CVec2 locals ascending (anchor, pivot, size at S+8/+0x10/+0x18) and the second block's as pivot, size, anchor, colour, ours reverses them; `push edi` goes after `inc eax` in the game; `lea edi,[+0x3080]` comes before the two ecx/eax loads of the 0x4B-byte fill; flag xor loads [+0x18] into DL first; tried: scoped blocks, member-wise stores, declaration orders, local array v[3] (worse), xor operand order)
 // Builds the music-player panel: a 48-wide side panel and a 512x150 bar (the variant for arg
 // is a little shorter / higher), resets the text editing state and the page selection.
-bool C_vt_003AB5A8::Func_CDAD0(char arg)
+bool CB3OnScreenKeyboardComponent::Func_CDAD0(char arg)
 {
     float h = kPanelH;
     int root = g_feTexDict.m_textureId;
@@ -726,12 +726,12 @@ static __forceinline bool FeRowHasChar(const UTF16 *row, UTF16 c)
     return false;
 }
 
-// FUNCTION: 0x000ced80 ?Func_CED80B@C_vt_003AB5A8@@QAEXE_N0@Z
+// FUNCTION: 0x000ced80 ?Func_CED80B@CB3OnScreenKeyboardComponent@@QAEXE_N0@Z
 // Fills the on-screen keyboard's key cells (three rows of letter keys and the special key at
 // +0x3200): each cell shows one character of a text-bank row, is lit (1.0, else 0.25) when that
 // character also occurs in the row of the current keyboard mode (m_3208), and the two shift keys'
 // captions come from three fixed strings.
-void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
+void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool b)
 {
     int row = 0x27e;
     if (m_3208 == 0x282)
@@ -796,13 +796,13 @@ void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
         Raw<const UTF16 *>(0x2868) = g_textBank->strings[0x277];
 }
 
-// FUNCTION: 0x000cf2e0 ?Func_CF2E0@C_vt_003AB5A8@@QAEXHH@Z (NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX))
+// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX))
 // A key cell (type = key group, index = key in it) was pressed on the on-screen keyboard.
 // Shift/caps cells toggle the modifier flags, the special cells edit the shown text, any other
 // cell types its character (CFA90); the modifier/key caption cells are rebuilt when the flags
 // changed and the cursor cell is redrawn. this=EAX; `type` and `index` are the two words of a
 // CFeIdPair passed by value (the pair's address is taken for Is()).
-void C_vt_003AB5A8::Func_CF2E0(int type, int index)
+void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
 {
     const CFeIdPair *page = (const CFeIdPair *)&type;
     unsigned char shiftState = m_18 ^ m_19;
@@ -903,7 +903,7 @@ extern CVec2 g_feKbIconSize[4];                 // 0x00407A40 (21x23.8, 21x23.8,
 extern const char g_feKbCursor[];               // 0x003AC6C8 "|"
 extern CTexDict *g_hudTextures;                 // 0x004D1FE0 (hud/hudwidget.h)
 
-static __forceinline SFeKeyCell &KeyCell(C_vt_003AB5A8 *w, int i)
+static __forceinline SFeKeyCell &KeyCell(CB3OnScreenKeyboardComponent *w, int i)
 {
     return ((SFeKeyCell *)((char *)w + 0x5D0))[i];
 }
@@ -949,12 +949,12 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *dat
     }
 }
 
-// FUNCTION: 0x000cf0d0 ?Func_CF0D0@C_vt_003AB5A8@@QAEX_NHH@Z
+// FUNCTION: 0x000cf0d0 ?Func_CF0D0@CB3OnScreenKeyboardComponent@@QAEX_NHH@Z
 // Highlights (flag) or un-highlights key (type, index): the key's background takes the selected
 // colour and its text the selected text colour. The wide keys map to their first cell; the arrows
 // (4,12)/(4,14) have their own cells; Shift/Caps Lock keep a faint highlight while latched
 // (m_18/m_19); keys that are greyed out (flag table +0x3080) keep a quarter alpha.
-void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
+void CB3OnScreenKeyboardComponent::Func_CF0D0(bool flag, int type, int index)
 {
     CONV_STACK(type);                   // the game keeps type/index on the stack (ret 8)
     CONV_STACK(index);
@@ -1002,11 +1002,11 @@ void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
         KeyCell(this, type * 15 + index).text.m_20.w = 0.25f;
 }
 
-// FUNCTION: 0x000ce2b0 ?Func_CE2B0@C_vt_003AB5A8@@QAEXXZ (NONMATCHING MVP draft (mvploop9))
+// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING MVP draft (mvploop9))
 // Lays the keyboard out: the 5 x 15 grid at +0x28 (row/column metrics, per-cell callbacks), the
 // four button-icon cells of column 0 (L / R / black / white), the arrow cells (4,12)/(4,14) and
 // every key cell's defaults; row 0 is the text field (cell (0,1), 516 wide, with the cursor).
-void C_vt_003AB5A8::Func_CE2B0()
+void CB3OnScreenKeyboardComponent::Func_CE2B0()
 {
     SFeKbGrid &g = Raw<SFeKbGrid>(0x28);
     SFeKbMetric *rowv = &Raw<SFeKbMetric>(0x50);

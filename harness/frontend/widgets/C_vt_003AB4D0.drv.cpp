@@ -98,7 +98,7 @@ CVec2 g_fe4131C8[8];
 int g_fe_4D4248;
 void *volatile g_drvEscapeDAED0[] = { &g_fe4A1D5C, &g_fe57173C_4, &g_fe57173C_8, &g_fe57173C_14, &g_fe57173C_18,
                                       &g_fe4A1D6C, &g_fe4080E8, g_fe4131C8, &g_fe_4D4248 };
-extern C_vt_003AB4D0 g_picker;
+extern CB3SatNavComponent g_picker;
 static __declspec(noinline) void CallDAED0()
 {
     ALIGN_PROVIDER();
@@ -120,13 +120,13 @@ static __declspec(noinline) void CallD8530(int i)
 }
 float g_feFadeRate, g_fe57173C = 1.25f;
 void *volatile g_escFadeRate[] = { &g_feFadeRate, &g_fe57173C };
-CFeLoader g_feLoader;
+CB3FrontEnd g_frontEnd;
 float g_fe_557A60;
 int g_feScreenPhase;
 void *g_fe4A1D58;
-void *volatile g_drvEscapeSfx[] = { &g_feLoader, &g_fe_557A60, &g_feScreenPhase, &g_feTexDict, &g_fe4A1D58 };
+void *volatile g_drvEscapeSfx[] = { &g_frontEnd, &g_fe_557A60, &g_feScreenPhase, &g_feTexDict, &g_fe4A1D58 };
 // 0x154A0: this=EDI (kept), calls out.
-void CFeLoader::Func_154A0()
+void CB3FrontEnd::Func_154A0()
 {
     char *p = (char *)g_sink[6];
     g_feClob();
@@ -135,9 +135,9 @@ void CFeLoader::Func_154A0()
     p[0x61] = pad[0x231];
 }
 // 0x152E0: this on the stack, ret 4.
-void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_sink[7] = 1; }
+void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_sink[7] = 1; }
 // 0x151D0: this=ESI (used twice after the call), returns AL.
-bool CFeLoader::StreamReady()
+bool CB3FrontEnd::StreamReady()
 {
     g_feClob();
     g_sink[0] = (int)this;
@@ -147,7 +147,7 @@ bool CFeLoader::StreamReady()
 }
 // 0x1C68C0: mem=EAX, layer=ECX, this on the stack, ret 4.
 void CFeTexDict::Free(int layer, void *mem) { CONV_STACK_THIS(); g_sink[6] = (int)mem; g_sink[7] = layer; FreeInline(mem, layer); }
-C_vt_003AB4D0 g_picker;
+CB3SatNavComponent g_picker;
 // The layout table is const data in the game; raw storage keeps LTCG from folding the index (R: 0xE1AF0).
 extern "C" short g_layoutPointsStorage[64];
 short g_layoutPointsStorage[64] = { 1, 2 };
@@ -177,8 +177,8 @@ void *volatile g_drvEscape3[] = { &g_f };
 CSfxPlayer g_sfx;
 float g_fe4A1D68;
 float g_fe_5715B0 = 1.0f;
-CRaceObj g_race;
-void *volatile g_drvEscapeDAC70[] = { &g_fe_5715B0, &g_race, &g_feTexDict };
+CB3Game g_game;
+void *volatile g_drvEscapeDAC70[] = { &g_fe_5715B0, &g_game, &g_feTexDict };
 void *volatile g_drvEscapeDD850[] = { &g_sfx, &g_fe4A1D68 };
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
@@ -308,7 +308,7 @@ static __declspec(noinline) void CallE0CA0()
 extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
 {
     int r = 0;
-    C_vt_003AB4D0 *p = &g_picker;
+    CB3SatNavComponent *p = &g_picker;
     r += p->IndexOfId(i);
     p->RefreshStatus();
     r += p->Func_D80E0(p->m_region, i);
@@ -322,7 +322,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     r += (int)FeBlend(t, i);
     g_picker.PlaceBar(t);
     g_picker.UpdateBars(t);
-    g_picker.C_vt_003AB4D0::Slot0(i);
+    g_picker.CB3SatNavComponent::Slot0(i);
     CallDD850(t);
     CallDAC70();
     CallE1CA0(t);

@@ -27,7 +27,7 @@ __forceinline void BeginScreenExit(bool flag)
 {
     g_fe_557A68 = 2;
     g_feFlag_55927F = flag;
-    g_fe_557A6C = g_race.input.m_b38;
+    g_fe_557A6C = g_game.input.m_b38;
     g_feScreenTimer = g_fe_557838;
     g_feScreenPhase = 3;
     PlayFeStartSound();

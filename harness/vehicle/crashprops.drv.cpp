@@ -29,7 +29,7 @@ void __stdcall Func_114D10(CEntityTable *table, int index)
 }
 int g_numFlowCars;                      // 0x00731F9C
 float g_breakerRandScale;               // 0x0054F46C
-CRaceObj g_race;
+CB3Game g_game;
 char g_modeA[0x74];
 CSnapSession *g_session;                // 0x004D5370
 static void (*volatile g_fp)();
@@ -59,7 +59,7 @@ CPartVec3 *volatile g_target;
 CVehicle *volatile g_vehicle;
 static CVec4 g_vecOut;
 static CCrashState g_stateOut;
-void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_race, g_modeA, &g_session, &g_worldTime, &g_numFlowCars, &g_breakerRandScale };
+void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_game, g_modeA, &g_session, &g_worldTime, &g_numFlowCars, &g_breakerRandScale };
 
 // The CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7d / e43).
 static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, int idx)

@@ -19,10 +19,10 @@
 
 static void (*volatile g_fp)();
 CViewCamera *g_currentView;                 // 0x004D6520
-CCoronaFx g_fx;                             // 0x005A9A00
+CB3EffectsManager g_effectsManager;                             // 0x005A9A00
 CGraphicsManager g_graphicsManager;         // 0x004D6170
 bool g_hudHidden;                           // 0x0073BACA
-void *volatile harness_escape[] = {&g_fx, &g_currentView, &g_graphicsManager, &g_hudHidden};
+void *volatile harness_escape[] = {&g_effectsManager, &g_currentView, &g_graphicsManager, &g_hudHidden};
 volatile int g_s1, g_s2, g_s3, g_s4;
 CTrackAudio g_trackAudio;                   // 0x0040F270
 // g_fxTable60DFD0: defined in src/physics/corona.cpp (tools/datadefs.py)
@@ -49,11 +49,11 @@ void SFxHitCar::Func_187E40(int arg, const void *tbl)
     g_s3 += (int)v.x;
 }
 
-typedef void (CCoronaFx::*PFN_1871E0)(SFxCar *);
-PFN_1871E0 volatile harness_pin_1871E0 = &CCoronaFx::Func_1871E0;
+typedef void (CB3EffectsManager::*PFN_1871E0)(SFxCar *);
+PFN_1871E0 volatile harness_pin_1871E0 = &CB3EffectsManager::Func_1871E0;
 
 // 0x1871E0 (this=ECX, car on the stack, ret 4): the stand-in is gone, src/physics/corona.cpp has the real draft (p566).
-void __stdcall FxUpdate_1839E0(CCoronaFx *fx);                  // 0x1839E0 (fx=EBX and on the stack, ret 4)
+void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx);                  // 0x1839E0 (fx=EBX and on the stack, ret 4)
 // 0x185360: the real draft is in src/physics/corona.cpp since p570 (the p551 stand-in is gone).
 struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car; char pad10[0x20]; };
 struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
@@ -186,7 +186,7 @@ void *volatile harness_escape_steam[] = {&g_vecZero4A3830, &g_fx7547D8};
 // FxSpawnSteam (0x1820D0) / FxSpawnGlass (0x1824C0) are the real bodies in src/physics/corona.cpp; callees in corona.streak.cpp.
 SFxSteamKind g_fxSteamKinds[16];                // 0x003A3648
 void *volatile harness_escape_kinds[] = {g_fxSteamKinds};
-typedef void (SFxCrashCarEx::*PFN_181780)(CCoronaFx *, float);
+typedef void (SFxCrashCarEx::*PFN_181780)(CB3EffectsManager *, float);
 PIN_METHOD(SFxCrashCarEx, DoVehicleFire, PFN_181780);   // 0x181780: this=ECX
 // 0x189D50: this=EAX (g_fxFireSys), three stack dwords, ret 0xC; realigns the stack.
 SFxFireSys g_fxFireSys;                     // 0x0060E200
@@ -200,7 +200,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
     g_s2 = (int)(intensity + dt);
 }
 // 0x184BE0 is the real body in src/physics/corona.cpp (p379_phys).
-typedef void (SFxCrashCarEx::*PFN_184BE0)(CCoronaFx *, SFxPoints);
+typedef void (SFxCrashCarEx::*PFN_184BE0)(CB3EffectsManager *, SFxPoints);
 PIN_METHOD(SFxCrashCarEx, DoVehicleSub184BE0, PFN_184BE0);   // 0x184BE0: this=ECX
 float g_fxEmitFracA;                        // 0x007547D0
 float g_fxEmitFracB;                        // 0x007547D4
@@ -274,7 +274,7 @@ CVec4 g_fxHitShift;                             // 0x00416190
 void *volatile g_p363_escape[] = { &g_fxJoltMode0, &g_fxJoltFade0, &g_fxJoltScale0, &g_fxJoltTime0 };
 static __declspec(noinline) void CallHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *a, SFxRumbleCar *b)
 {
-    FxHit183EF0(src, a, &g_fx, b);              // 0x183cae: eax = src, ebx = a, push b; push fx
+    FxHit183EF0(src, a, &g_effectsManager, b);              // 0x183cae: eax = src, ebx = a, push b; push fx
 }
 void *volatile harness_escape10[] = {&g_vecUp};
 CRandom g_rngA;
@@ -296,11 +296,11 @@ int g_fxSparkKinds[3] = { 0x14, 0x15, 0x16 };     // 0x0041A514
 char g_fxSparkFlags[3];                           // 0x007547CC
 // 0x181A80 SpawnSparksAlongLine: the real body is in src/physics/corona.cpp (p363_phys).
 float g_fxSparkRange[4] = { 0.5f, 0.75f, 0.1f, 0.9f };   // 0x0041A538
-static __declspec(noinline) void CallCrashSparks(SFxFlashCar *car, CCoronaFx *fx, const CVec2 *uv)
+static __declspec(noinline) void CallCrashSparks(SFxFlashCar *car, CB3EffectsManager *fx, const CVec2 *uv)
 {
     FxCrashSparks(car, fx, uv);                 // 0x181a37: push edi; push ebx; mov eax,esi
 }
-static __declspec(noinline) void CallTrail(SFxTrailCar *car, CCoronaFx *fx)
+static __declspec(noinline) void CallTrail(SFxTrailCar *car, CB3EffectsManager *fx)
 {
     FxTrailSparks(car, fx);                     // 0x183b5e: eax = car, edi = fx
 }
@@ -322,21 +322,21 @@ static __declspec(noinline) void CallPlacePos(SFxPlaceCar *car, const CVec4 *pos
 
 static __declspec(noinline) void CallGlass(const CVec4 *pos, const CVec4 *axis, const CVec4 *vel, float k, const SFxPoints *pts, float intensity)
 {
-    FxSpawnGlass(12, 0, &g_fx, pos, axis, vel, k, pts, intensity, false, true);   // 0x1813c3: eax = 0, ecx = 0xc
+    FxSpawnGlass(12, 0, &g_effectsManager, pos, axis, vel, k, pts, intensity, false, true);   // 0x1813c3: eax = 0, ecx = 0xc
 }
 
 static void CallInit17EE00();
 static __declspec(noinline) void CallBurst1834E0(const CVec4 *end, const CVec4 *pos, const CVec4 *start, float count, const SFxPoints *pts, bool flag)
 {
-    FxBurst1834E0(&g_fx, pos, start, &g_vecUp, count, count, pts, flag, end);   // 0x1840f6: push g_vecUp ... eax = end
+    FxBurst1834E0(&g_effectsManager, pos, start, &g_vecUp, count, count, pts, flag, end);   // 0x1840f6: push g_vecUp ... eax = end
 }
 static void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big);
 static void CallConstruct();
 // 0x183b4c: push ebx; mov ebx,[esp+0x1c]; call (fx=EBX, car on the stack).  0x183a16: push cue; push fx.
-static __declspec(noinline) void CallHitSparks(SCarBody *car) { FxHitSparks1868A0(&g_fx, car); }
-static __declspec(noinline) void CallHitContact(CTrackCue *cue) { FxHitContact(&g_fx, cue); }
+static __declspec(noinline) void CallHitSparks(SCarBody *car) { FxHitSparks1868A0(&g_effectsManager, car); }
+static __declspec(noinline) void CallHitContact(CTrackCue *cue) { FxHitContact(&g_effectsManager, cue); }
 // 0x183ab5-ish: the type-4 hit slot case: push car; fx=EBX.
-static __declspec(noinline) void CallCar186030(CCueCar *car) { FxCar186030(&g_fx, car); }
+static __declspec(noinline) void CallCar186030(CCueCar *car) { FxCar186030(&g_effectsManager, car); }
 // 0x183b8e: lea ecx,[esi-9] (req); push fx.
 CRacerSlotRec g_slotCars[8];                // 0x0064B380
 SFxBurstReq g_burstReq;
@@ -344,7 +344,7 @@ static __declspec(noinline) void CallBurst186E70(SFxBurstRec *rec, int slot)
 {
     g_burstReq.rec = rec;
     g_burstReq.slot = (signed char)slot;
-    g_burstReq.Burst(&g_fx);
+    g_burstReq.Burst(&g_effectsManager);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
@@ -352,10 +352,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     CallBurst186E70((SFxBurstRec *)a, arg);
     CallHitSparks((SCarBody *)hc);
     CallHitContact((CTrackCue *)a);
-    FxUpdate_1839E0(&g_fx);                 // 0x1aa8cf: push 0x5a9a00 (fx on the stack and in EBX)
+    FxUpdate_1839E0(&g_effectsManager);                 // 0x1aa8cf: push 0x5a9a00 (fx on the stack and in EBX)
     CallCar186030((CCueCar *)hc);
     CallHit183EF0((const SFxHitSrcB *)a, (SFxRumbleCar *)hc, (SFxRumbleCar *)e);
-    FxHitEffects((const SFxHitSrc *)a, (SFxRumbleCar *)hc, &g_fx, e);   // 0x183cc1: eax = src, ecx = car, push e; push fx
+    FxHitEffects((const SFxHitSrc *)a, (SFxRumbleCar *)hc, &g_effectsManager, e);   // 0x183cc1: eax = src, ecx = car, push e; push fx
     CallInit17EE00();
     CallBurst(a, b, vel, size, size, arg != 0);
     CallPlacePos((SFxPlaceCar *)hc, a);
@@ -363,25 +363,25 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     CallStreaks(o, (SFxMatCar *)hc, a, b, size);
     CallRand(&g_rngA, (const SFxRandRange *)b, out);
     CallImpact((SFxImpCar *)hc, arg, (void *)b, (const CPlayerCar *)a, vel);
-    CallCrashSparks((SFxFlashCar *)hc, &g_fx, (const CVec2 *)b);
-    CallTrail((SFxTrailCar *)hc, &g_fx);
+    CallCrashSparks((SFxFlashCar *)hc, &g_effectsManager, (const CVec2 *)b);
+    CallTrail((SFxTrailCar *)hc, &g_effectsManager);
     CallRand4(&g_rngA, (const SFxRandRange *)b, out);
     CallGlass(a, b, vel, size, (const SFxPoints *)o, size);
     CallBurst1834E0(a, b, vel, size, (const SFxPoints *)o, arg != 0);   // 0x1840f6
-    FxDoVehicleGlass(&g_fx, (SFxCrashCarEx *)e, (const SFxPoints *)o);   // 0x181a5c: push pts; push car; push fx
-    ((SFxCrashCarEx *)e)->UpdateEffects(&g_fx);
-    ((SFxCrashCarEx *)e)->DoVehicleSteam(&g_fx, size, (const SFxPoints *)a);   // 0x181971: ecx = car
-    ((SFxCrashCarEx *)e)->DoVehicleFire(&g_fx, 1.0f);   // 0x18199a: push 1.0f; push fx; ecx = car
-    FxCrashUpdate(&g_fx, (SFxCrashCar *)e);     // 0x1aa8b7: eax = g_fx, esi = car (no CVec4 in this frame)
+    FxDoVehicleGlass(&g_effectsManager, (SFxCrashCarEx *)e, (const SFxPoints *)o);   // 0x181a5c: push pts; push car; push fx
+    ((SFxCrashCarEx *)e)->UpdateEffects(&g_effectsManager);
+    ((SFxCrashCarEx *)e)->DoVehicleSteam(&g_effectsManager, size, (const SFxPoints *)a);   // 0x181971: ecx = car
+    ((SFxCrashCarEx *)e)->DoVehicleFire(&g_effectsManager, 1.0f);   // 0x18199a: push 1.0f; push fx; ecx = car
+    FxCrashUpdate(&g_effectsManager, (SFxCrashCar *)e);     // 0x1aa8b7: eax = g_effectsManager, esi = car (no CVec4 in this frame)
     FxFadeByte(tbl, size, vel->x);              // 0x180970: p=ESI, target=XMM1
     hc->HitSound(tbl[0], arg);  // 0x183ada: esi = byte table lookup, edi = car
-    ArmTimer(t);                // 0x16847e: mov eax,0x5a9a00 (a record inside g_fx)
-    g_fx.ClearLists();          // 0x1ae4a4
-    g_fx.ResetAnchor();         // 0x1ae474
-    g_fx.Func_17F730(car);      // 0x18df94: push esi; mov eax,0x5a9a00
-    g_fx.Func_17F360();         // 0x1aa8d9: mov esi,0x5a9a00
-    g_fx.EndUpdate();           // 0x1aa864: mov esi,0x5a9a00
-    g_fx.Render(view);          // 0x1ae4c4: push ebx; mov esi,0x5a9a00
+    ArmTimer(t);                // 0x16847e: mov eax,0x5a9a00 (a record inside g_effectsManager)
+    g_effectsManager.ClearLists();          // 0x1ae4a4
+    g_effectsManager.ResetAnchor();         // 0x1ae474
+    g_effectsManager.Func_17F730(car);      // 0x18df94: push esi; mov eax,0x5a9a00
+    g_effectsManager.Func_17F360();         // 0x1aa8d9: mov esi,0x5a9a00
+    g_effectsManager.EndUpdate();           // 0x1aa864: mov esi,0x5a9a00
+    g_effectsManager.Render(view);          // 0x1ae4c4: push ebx; mov esi,0x5a9a00
 }
 
 // ---- p345_phys: 0x17EE00 ----
@@ -431,8 +431,8 @@ bool CScrapeMgr::Init()
     if (m_8B14 == -1) m_8B14 = 0;
     return true;
 }
-static __declspec(noinline) void CallConstruct() { g_fx.Construct(); }   // 0x1a9f7a: mov ebx,0x5a9a00
-static __declspec(noinline) void CallInit17EE00() { FxInit17EE00(&g_fx); }   // 0x1aa5cb: push 0x5a9a00
+static __declspec(noinline) void CallConstruct() { g_effectsManager.Construct(); }   // 0x1a9f7a: mov ebx,0x5a9a00
+static __declspec(noinline) void CallInit17EE00() { FxInit17EE00(&g_effectsManager); }   // 0x1aa5cb: push 0x5a9a00
 
 // ---- p345_phys: 0x182CB0 ----
 float g_fxSparkAcc;                         // 0x0041A530
@@ -457,7 +457,7 @@ void CSparkPool::Add(const RwV3d &pos, const RwV3d &vel, float height, float tim
 }
 static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big)
 {
-    FxBurst182CB0(d, &g_fx, p, v, rate, h, big);   // 0x1885cb: eax = dir, six stack dwords
+    FxBurst182CB0(d, &g_effectsManager, p, v, rate, h, big);   // 0x1885cb: eax = dir, six stack dwords
 }
 
 // ---- p353_phys: 0x1834E0 ----

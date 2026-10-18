@@ -136,7 +136,7 @@ struct CSfxPlayer
 
     void Func_1401F0();                     // 0x001401F0 (this on the stack, ret 4): per-frame tick
     void PlayTimerTick(float volume);       // 0x001418A0 (this=ESI, ret 4)
-    void PlayAward(int kind, int award, int extra);   // 0x001407B0 (this=EAX, ret 0xC; called by CStrikeWidget::Refresh)
+    void PlayAward(int kind, int award, int extra);   // 0x001407B0 (this=EAX, ret 0xC; called by CB3HUDPrimaryMessage::Refresh)
     void PlayCountdownTick5(float left);    // 0x00141950 (this=EDI, ret 4)
     void PlayCountdownTick10(float left);   // 0x001419A0 (this=EDI, ret 4)
     void StartSpeakerTest();                // 0x00141B00 (this on the stack, ret 4)

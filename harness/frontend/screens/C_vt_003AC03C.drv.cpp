@@ -18,7 +18,7 @@
 #include "../../../src/frontend/widgets/C_vt_003AB4E0.cpp"
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h; read by C_vt_003AB4E0.cpp)
 
-float g_fe_56FFD8, g_fe_56FFCC;         // runtime-initialised slide distances read by C_vt_003AB4E0 (p192_fe)
+float g_fe_56FFD8, g_fe_56FFCC;         // runtime-initialised slide distances read by CB3CarouselComponent (p192_fe)
 
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
@@ -41,18 +41,18 @@ bool g_feFlag_55927D;
 bool g_feFlag_55927F;
 CTextBank *g_textBank;
 CFeLobby g_feLobby;
-CRaceObj g_race;
+CB3Game g_game;
 CSfxPlayer g_sfx;
 int g_fe_557A68;
 float g_fe_557838;
 void *volatile g_escape[] = { &g_feCurrentScreen, &g_feFlag_55927D, &g_feFlag_55927F, &g_feScreenTimer,
                               &g_feScreenPhase, &g_feLobby, &g_textBank,
-                              &g_race, &g_sfx, &g_fe_557A68, &g_fe_557838 };
+                              &g_game, &g_sfx, &g_fe_557A68, &g_fe_557838 };
 
 // 0x63670: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 // 0xB9620: this and mode on the stack, ret 8.
-bool C_vt_003AB4F0::Open(int mode)
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -62,7 +62,7 @@ bool C_vt_003AB4F0::Open(int mode)
     return true;
 }
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     ALIGN_NEED();
     CONV_STACK(text);
@@ -75,7 +75,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall SinkFast(int a, int b) { g_sink[8] = a + b; g_clob2(); }
 PIN_FUNC(SinkFast);
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     ALIGN_NEED();
@@ -97,7 +97,7 @@ bool C_vt_003AB4A0::Refresh()
     return true;
 }
 // 0xC9F50: this=ECX.
-bool C_vt_003AB4C0::Func_C9F50()
+bool CB3HelpBarComponent::Func_C9F50()
 {
     ALIGN_NEED();
     g_sink[10] <<= (int)this;
@@ -105,7 +105,7 @@ bool C_vt_003AB4C0::Func_C9F50()
     return true;
 }
 // 0xBD180: this=EBX, a=EAX, three stack args (ret 0xC).
-bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
+bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
 {
     ALIGN_NEED();
     CONV_STACK(sel);
@@ -172,7 +172,7 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 
     return (const unsigned short *)g_sink[29];
 }
 // 0xCAD00: this=EDI, text/a/b on the stack, width in XMM0 (ret 0xC).
-void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float width)
+void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, float width)
 {
     ALIGN_NEED();
     CONV_STACK(text);
@@ -188,8 +188,8 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
     g_sink[31] = p[0x6d];
     g_sink[0] = (int)text + a + b;
 }
-void C_vt_003AB4C0::Slot0(int arg) { g_sink[1] = arg; }
-void C_vt_003AB4C0::Release() { g_clob(); }
+void CB3HelpBarComponent::Slot0(int arg) { g_sink[1] = arg; }
+void CB3HelpBarComponent::Release() { g_clob(); }
 
 // 0x17810/0x17850/0x17890: this=EDX, player=AL, returns AL.
 static void __fastcall MenuSink(int a, int b) { g_sink[20] = a + b; g_clob(); }
@@ -220,7 +220,7 @@ typedef void (CPinnedEcx::*PFN_Touch)();
 PFN_Touch volatile g_pinTouch = &CPinnedEcx::Touch;
 void C_vt_003AB570::Release() { ((CPinnedEcx *)this)->Touch(); }
 C_vt_003AC03C g_screen;
-C_vt_003AB4C0 g_dummyHelp;
+CB3HelpBarComponent g_dummyHelp;
 
 static __declspec(noinline) void CallSlot0() { CScreen *vs = &g_screen; vs->Slot0(); }
 extern "C" __declspec(dllexport) void HarnessEntry(int mode, int index)
@@ -243,13 +243,13 @@ int FindCarIndex(CgsID id) { g_ac03cFp(); return (int)id; }
 bool CIdList::IsEnabled(CgsID id) { g_ac03cSink = (int)id + (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
 bool CIdList::Contains(CgsID id) { g_ac03cSink = (int)id - (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
 
-// p124_fe: C_vt_003AB4E0::Init (compiled in above) links the widget registry.
+// p124_fe: CB3CarouselComponent::Init (compiled in above) links the widget registry.
 int g_feNextLayer;
 CFeWidget *g_feWidgets;
 
 // p120_fe: externals of the lobby page/slot functions (never called by this TU).
 CFeShowCar g_feShowCars[5];
-void __stdcall Func_BE250(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
+void __stdcall Func_BE250(CB3CarouselComponent *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
 // Func_BCF50: now defined in the included C_vt_003AB4E0.cpp (p229_fe); its externals (never called by this TU):
 float g_fe_56FFC4, g_fe_57004C;
 CVec2 g_fe_406938, g_fe_406940, g_fe_406948, g_fe_406950, g_fe_406958;
@@ -259,13 +259,13 @@ CTexDict *g_feTextures;
 CTexture *CTexDict::Find(const char *name) { g_ac03cSink = (int)name; g_ac03cFp(); return (CTexture *)g_ac03cSink; }
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ac03cSink = (int)spr; g_ac03cFp(); }
 #include "frontend/widgets/fe_setimage.h"
-void __stdcall Func_BCBA0(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w + 1; g_ac03cFp(); }
+void __stdcall Func_BCBA0(CB3CarouselComponent *w) { g_ac03cSink = (int)w + 1; g_ac03cFp(); }
 // CFeLobby::SetVariant (0xBE1B0): the real body, from src/frontend/widgets/C_vt_003AB4E0.cpp.
 int GetVehicleClass(CgsID id) { g_ac03cSink = (int)id; g_ac03cFp(); return g_ac03cSink; }
 int CIdList::CountOfClass(int cls) { g_ac03cSink = cls + (int)this; g_ac03cFp(); return g_ac03cSink; }
 CgsID CIdList::GetNthOfClass(int cls, int n) { g_ac03cSink = cls * n; g_ac03cFp(); return g_ac03cSink; }
 
-// p127_fe: externals of C_vt_003AB4E0::Func_BD0D0 / Func_BD9C0 (compiled in above); never called by this TU.
+// p127_fe: externals of CB3CarouselComponent::Func_BD0D0 / Func_BD9C0 (compiled in above); never called by this TU.
 #include "frontend/C_vt_003AB5D8.h"
 extern const int g_carTextIds[2];
 const int g_carTextIds[2] = { 0x611, 0x612 };
@@ -283,6 +283,6 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     this->pos = *pos;
 }
 void *volatile g_ac03cEscape2[] = { &g_fe_570014, &g_fe_57005C, &g_feTexDict };
-// Callees of 0xBDA90 C_vt_003AB4E0::Release (p382), compiled in via C_vt_003AB4E0.cpp.
-void CFeNode::FreeChildren() { g_sink[20] = (int)this; g_clob(); }
+// Callees of 0xBDA90 CB3CarouselComponent::Release (p382), compiled in via C_vt_003AB4E0.cpp.
+void CGt2dFrame::FreeChildren() { g_sink[20] = (int)this; g_clob(); }
 void CFeTexDict::Free(int layer, void *mem) { g_sink[21] = (int)mem + layer; g_clob(); }

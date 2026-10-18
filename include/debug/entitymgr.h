@@ -11,7 +11,7 @@ extern float g_worldTime;               // 0x0060EA20 (+0x20) world clock
 
 // ---- src/debug/entitymgr.cpp (placeholder names; MERGE ITEM: added by batch p1_dbg) ----
 #include "core/defs.h"
-class CEntityMgr;
+class CB3World;
 struct CIdList;
 // 0x1A98D0: slot 5 of the vehicle-class vtables (this=ECX).
 struct SVehicleFlags
@@ -24,11 +24,11 @@ struct SVehicleFlags
     bool Func_1A98C0();                 // 0x1A98C0 (slot 5 of C_vt_003B1108 / C_vt_003B1120; m_216 == -1)
     SVehicleFlags *Func_1A9C40();       // 0x1A9C40 (returns this; a virtual, class unknown)
 };
-void  EntityMgr_SetName(CEntityMgr *mgr, const short *src);        // 0x1A98F0 (mgr=EAX, src=ECX) 15-char wide name copy
-void  EntityMgr_Clock(CEntityMgr *mgr);                            // 0x1AA920 (mgr=ESI) race clock start/stop
-void  EntityMgr_RetireLate(CEntityMgr *mgr);                       // 0x1AB560 (mgr=EDI) retire racers past the time limit
+void  EntityMgr_SetName(CB3World *mgr, const short *src);        // 0x1A98F0 (mgr=EAX, src=ECX) 15-char wide name copy
+void  EntityMgr_Clock(CB3World *mgr);                            // 0x1AA920 (mgr=ESI) race clock start/stop
+void  EntityMgr_RetireLate(CB3World *mgr);                       // 0x1AB560 (mgr=EDI) retire racers past the time limit
 void  EntityMgr_RenderStream(void *task);                          // 0x1AE200 (task=ESI)
-void  __stdcall EntityMgr_SetTrack(CEntityMgr *mgr, CgsID track);  // 0x1AAE30
+void  __stdcall EntityMgr_SetTrack(CB3World *mgr, CgsID track);  // 0x1AAE30
 int   __cdecl   VehicleDistanceQSortCallback(const void *a, const void *b);     // 0x1AAEE0 sort callback (descending field +4)
 bool  EntityMgr_ClearBuffers(void *buf);                           // 0x1AB5F0 (buf=EDX)
 
@@ -58,10 +58,10 @@ struct SEntityLayout
 class CWorldStream;
 void __stdcall DrawLightChainA(CWorldStream *ws, int a, int b, bool all);   // 0x1AD510
 void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all);   // 0x1AD5E0
-void EntityMgr_DrawDebugBuffer(CEntityMgr *mgr);                          // 0x1ACD20 (mgr=EAX)
-void EntityMgr_ResetEffects(CEntityMgr *mgr);                             // 0x1AABD0 (mgr=ESI)
+void EntityMgr_DrawDebugBuffer(CB3World *mgr);                          // 0x1ACD20 (mgr=EAX)
+void EntityMgr_ResetEffects(CB3World *mgr);                             // 0x1AABD0 (mgr=ESI)
 void WorldStream_CullBlocks(void *self);                                  // 0x1AD6B0 (self=EAX)
-void __stdcall EntityMgr_RenderRaceCars(CEntityMgr *mgr, int player, int view);   // 0x1AAF00 (stack, ret 0xC; p435)
+void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view);   // 0x1AAF00 (stack, ret 0xC; p435)
 void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream);           // 0x1AD7A0 (stack, ret 4; p435)
 
 // ---- added by batch p466_dbg ----

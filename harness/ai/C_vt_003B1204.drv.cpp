@@ -28,7 +28,7 @@ char g_trackerStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_tracker@@3VCRaceSetup@@A=_g_trackerStorage")
 extern "C" char g_feLoaderStorage[0x100];
 char g_feLoaderStorage[0x100];
-#pragma comment(linker, "/alternatename:?g_feLoader@@3UCFeLoader@@A=_g_feLoaderStorage")
+#pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 extern "C" char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
 char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
 #pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=_g_vehicleAudioMgrStorage")
@@ -37,9 +37,9 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 
 // Virtual slots (placeholders; the vtable must stay alive).
-void C_vt_003B1204::Slot3(int a) { g_fp(); g_sink = a; }
-CVec4 C_vt_003B1204::Slot5() { g_fp(); g_sink = 5; return m_19c0; }
-int C_vt_003B1204::Slot6() { g_fp(); g_sink = 2; return g_sink; }
+void CB3AICar::Slot3(int a) { g_fp(); g_sink = a; }
+CVec4 CB3AICar::Slot5() { g_fp(); g_sink = 5; return m_19c0; }
+int CB3AICar::Slot6() { g_fp(); g_sink = 2; return g_sink; }
 // 0x18E6B0: this=ECX, one stack arg, ret 4 (called non-virtually from Slot8).
 void C_vt_003B11C8::Slot8(bool restart) { CONV_STACK(restart); g_fp(); g_sink = restart; }
 // 0xFFBF0: src=ECX, h=EDX.
@@ -48,7 +48,7 @@ static void (__fastcall *volatile g_fsinkMM)(int, int) = FSinkMM;
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src) { g_fsinkMM((int)src, (int)h); g_fp(); }
 
 // 0x18DD20: this=ECX, caller-pop (the family base's own slot 2, virtual: esc56).
-void CModelBase::Slot2() { C_vt_003B1204 *d = (C_vt_003B1204 *)this; g_sink = d->m_2464; g_fp(); g_sink = d->m_2410; g_sink = d->m_2464; }
+void CModelBase::Slot2() { CB3AICar *d = (CB3AICar *)this; g_sink = d->m_2464; g_fp(); g_sink = d->m_2410; g_sink = d->m_2464; }
 
 // 0x18E2F0: node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10.
 static void *volatile g_ffEsc[2];
@@ -62,7 +62,7 @@ bool __fastcall FindFreeRoadNode(unsigned short node, CRoadSeg *seg, CRacer *sel
     return g_sink != 0;
 }
 // 0x18E3E0: self on the stack, ret 4.
-void __stdcall Func_18E3E0(C_vt_003B11A0 *self) { CONV_STACK(self); g_fp(); g_sink = (int)self; }
+void __stdcall Func_18E3E0(CB3PlayerCar *self) { CONV_STACK(self); g_fp(); g_sink = (int)self; }
 CRoadSeg g_roadSegs[256];               // 0x0060EA2C
 void *volatile g_roadSegsEsc = g_roadSegs;
 int g_pickupState[10];
@@ -112,16 +112,16 @@ void CVehicle::Func_1204C0(float t) { g_sink = (int)this; g_t1204 = t; }   // m3
 // 0x10A960 (car=EAX; a leaf that touches ECX, XMM0, XMM1)
 void Func_10A960(CPlayerCar *car) { g_sink = (int)car; g_fp(); }
 
-C_vt_003B1204 g_driver;
+CB3AICar g_driver;
 
 // 0x1708e4: `call 0x1714c0` with this=ECX.
-extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B1204 *d)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3AICar *d)
 {
     d->Update1714C0();
 }
-extern "C" __declspec(dllexport) void HarnessEntry2(C_vt_003B1204 *d) { d->Slot2(); }
-extern "C" __declspec(dllexport) void HarnessEntry3(C_vt_003B1204 *d) { d->Slot4(); }
-extern "C" __declspec(dllexport) bool HarnessEntry4(C_vt_003B1204 *d, CSnapSession *sess)
+extern "C" __declspec(dllexport) void HarnessEntry2(CB3AICar *d) { d->Slot2(); }
+extern "C" __declspec(dllexport) void HarnessEntry3(CB3AICar *d) { d->Slot4(); }
+extern "C" __declspec(dllexport) bool HarnessEntry4(CB3AICar *d, CSnapSession *sess)
 {
     g_session = sess;
     return d->Slot7();
@@ -134,7 +134,7 @@ extern "C" __declspec(dllexport) float HarnessEntry5(CCarEntity *a, CCarEntity *
 }
 
 // 0x1708e9 (Slot1): this=ECX.
-extern "C" __declspec(dllexport) void HarnessEntry6(C_vt_003B1204 *d)
+extern "C" __declspec(dllexport) void HarnessEntry6(CB3AICar *d)
 {
     d->Func_1711B0();
 }
@@ -147,7 +147,7 @@ extern "C" __declspec(dllexport) void HarnessEntry7(CRacer *d, int v, void *f)
 }
 
 // 0x18c54a: virtual call of slot 1 (this=ECX).
-extern "C" __declspec(dllexport) void HarnessEntry8(C_vt_003B1204 *d) { d->Slot1(); }
+extern "C" __declspec(dllexport) void HarnessEntry8(CB3AICar *d) { d->Slot1(); }
 
 // Slot0 (0x1706A0) callees: 0x18D0E0 (this=ECX, bool in AL) and 0x1718A0 (this=ESI, bool in AL).
 bool C_vt_003B11C8::Func_18D0E0() { g_sink = (int)this; g_fp(); return g_sink != 0; }
@@ -156,7 +156,7 @@ PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
 static void *volatile g_prepEsc;
 // this=ESI: kept live over the opaque call.
 bool CB3AIDriver::Prepare() { g_fp(); g_prepEsc = this; g_sink = (int)this; return g_sink != 0; }
-extern "C" __declspec(dllexport) bool HarnessEntry40(C_vt_003B1204 *d) { return d->Slot0(); }
+extern "C" __declspec(dllexport) bool HarnessEntry40(CB3AICar *d) { return d->Slot0(); }
 
 CVec4 g_vecUp;                          // 0x0040A8C0
 // Func_170B30 (slot 9): this=ECX; callees 0xFF160 (a=EAX, b=ECX), 0xFF270 (matrix=ESI), 0x10A440 (m=EAX, car=EDX).
@@ -178,6 +178,6 @@ void SetCarMatrix(CVtCar *car, const CMatrix *m)
     g_fsinkMat170(0, (int)car);
     g_fp();
 }
-extern "C" __declspec(dllexport) void HarnessEntry41(C_vt_003B1204 *d) { d->Func_170B30(); }
-typedef void (C_vt_003B1204::*PFN_170B30)();
-PIN_METHOD(C_vt_003B1204, Func_170B30, PFN_170B30);
+extern "C" __declspec(dllexport) void HarnessEntry41(CB3AICar *d) { d->Func_170B30(); }
+typedef void (CB3AICar::*PFN_170B30)();
+PIN_METHOD(CB3AICar, Func_170B30, PFN_170B30);

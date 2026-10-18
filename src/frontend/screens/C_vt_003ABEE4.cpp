@@ -98,7 +98,7 @@ void C_vt_003ABEE4::Slot0()
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     if (P23Raw<short>(player, 0x40)) {
         m_selection = EntryList(this)->pos;
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;

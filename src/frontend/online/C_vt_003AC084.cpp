@@ -15,21 +15,21 @@
 void COnlineScreen3AC084::Slot0()
 {
     if (g_feScreenPhase == 5) {
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             OnlineScreenAccept();
             return;
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             OnlineScreenBack(3);
             return;
         }
-        if (g_race.input.MenuUp(0) && m_list.pos != 0) {
+        if (g_game.input.MenuUp(0) && m_list.pos != 0) {
             m_list.pos--;
             return;
         }
-        if (g_race.input.MenuDown(0) && m_list.Next())
+        if (g_game.input.MenuDown(0) && m_list.Next())
             return;
-        if (g_race.input.MenuPressed10(0))
+        if (g_game.input.MenuPressed10(0))
             OnlineScreenBack(0x24);
     }
 }
@@ -69,8 +69,8 @@ void COnlineScreen3ABF84::Slot0()
     if (g_feScreenPhase == 5) {
         COnlinePlayerInput *player = (COnlinePlayerInput *)((char *)g_onlinePlayers + g_onlineActivePlayer * 0x188);
         UpdateOnlineScreen(this, player);
-        if (g_race.current && g_race.current->mode) {
-            CGameMode *mode = g_race.current->mode;
+        if (g_game.current && g_game.current->mode) {
+            CB3GameMode *mode = g_game.current->mode;
             int title = ((CModeTitle *)mode)->GetTitle();
             int *shown = (int *)((char *)this + 0x40);
             if (*shown != title) {

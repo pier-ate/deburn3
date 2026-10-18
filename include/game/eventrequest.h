@@ -48,7 +48,7 @@ public:
     int  &NumPlayers() { return *(int *)(pad18 + (0x1C - 0x18)); }   // +0x1C (online)
     int  &NumEvents() { return *(int *)pad28; }                       // +0x28 (team crash)
     int  &NumOpponents() { return *(int *)pad18; }                    // +0x18 (race modes: second-team cars)
-    int  &WorldEnvValue() { return *(int *)(pad148 + 4); }            // +0x14C (CWorldEnv::Configure's value)
+    int  &WorldEnvValue() { return *(int *)(pad148 + 4); }            // +0x14C (CB3GameData::Configure's value)
 };
 
 // The data part of a race set-up (CRaceSetup+0x08, 0x1B0 bytes), cleared as a whole and filled
@@ -88,7 +88,7 @@ public:
     int   m_numB;                       // +0xAC
     char  padB0[0x1B8 - 0xB0];
     // Added for 0x5FB20/0x5FD30 (the set-ups are CLink-like tasks: game/raceobj.h).
-    class CGameMode *m_mode;            // +0x1B8 the mode's rules object
+    class CB3GameMode *m_mode;            // +0x1B8 the mode's rules object
     void       *m_owner;                // +0x1BC the owning task
     // TODO(header): m_08..padB0 are SRaceSetupData.
     SRaceSetupData *Data() { return (SRaceSetupData *)&m_08; }
@@ -137,11 +137,11 @@ struct SEventKey
 extern CEventRequest g_eventRequest;    // 0x00463AF0
 extern CCarSlots     g_carSlots;        // 0x00464018
 extern SEventList   *g_eventList;       // 0x004D41D4
-extern CRaceSetup    g_tracker;         // 0x004D4290 (= g_race+0x2D0F0)
+extern CRaceSetup    g_tracker;         // 0x004D4290 (= g_game+0x2D0F0)
 
 // The team-crash set-ups for one and two local players (0x004D45D0; 0x004D4798, which is also
 // game/raceobj.h's g_special) and their rules objects; the online set-up (0x004D4968).
-// esc131: the two-player set-up is the member g_race.crashSetup2P (game/raceobj.h), as in the
+// esc131: the two-player set-up is the member g_game.crashSetup2P (game/raceobj.h), as in the
 // game; the one-player set-up stays its own symbol (0x5F4A0 matches only that way, esc130).
 extern CRaceSetup g_crashSetup1P;       // 0x004D45D0
 extern CRaceSetup g_onlineSetup;        // 0x004D4968

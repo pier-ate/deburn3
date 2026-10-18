@@ -1,4 +1,4 @@
-// Widget C_vt_003AB490 (g_widgetMgr+0xA98), the title text (config/tu_split.csv tu 298,
+// Widget CB3HeadingComponent (g_widgetMgr+0xA98), the title text (config/tu_split.csv tu 298,
 // 0xC7C60-0xC9870, .CRT$XCU segment 283: headers H1 H2 H3 H5 H4 H6 H7). Release and SetText so far.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -63,13 +63,13 @@ struct CTextSprite;
 void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *pivot, float h,
                                const wchar_t *text, float maxWidth);   // 0xF8590 (frontend/textsprite.h)
 // 0xC9370 (this=ESI, text on the stack, ret 4; an 8-aligned frame): lays the text out.
-void __stdcall FeTitleLayoutText(C_vt_003AB490 *w, const unsigned short *text);
+void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *text);
 
 // 0xC8CD0 (style=EAX, this on the stack, ret 4; an 8-aligned frame): applies the title style.
-void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style);
+void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style);
 // esc44 wrapper (esc72): Func_C8A60 and FeTitleSetStyle hold CVec2 objects; their direct calls into
 // FeTitleApplyStyle -> WStrFormat took EBX (WStrFormat's arg4) away in the whole program.
-static __forceinline void FeTitleApplyStyleW(C_vt_003AB490 *w, int style)
+static __forceinline void FeTitleApplyStyleW(CB3HeadingComponent *w, int style)
 {
     FeTitleApplyStyle(w, style);
 }
@@ -367,7 +367,7 @@ int FeTitleEventTextId()
 // FUNCTION: 0x000c8a60
 // Called when the title widget's state changes to 10-12 (while it sits in state 13): applies the
 // style for it and, if the backdrop sprite now runs past the arrow, shrinks it to fit the width.
-void Func_C8A60(int value, C_vt_003AB490 *w)
+void Func_C8A60(int value, CB3HeadingComponent *w)
 {
     if (!w->m_active) {
         return;
@@ -409,7 +409,7 @@ void Func_C8A60(int value, C_vt_003AB490 *w)
 
 // FUNCTION: 0x000c8bf0
 // Shows the arrow `dir` (0-2) once the title has reached state 3 and records the new state.
-void C_vt_003AB490::SetArrow(int dir, short value)
+void CB3HeadingComponent::SetArrow(int dir, short value)
 {
     if (m_active && Raw<signed char>(0x26) == 3) {
         if (dir < 0)
@@ -434,8 +434,8 @@ void C_vt_003AB490::SetArrow(int dir, short value)
     }
 }
 
-// 0x1C1530 CFeNode::AddChild inlined into the widget.
-static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -451,7 +451,7 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -500,7 +500,7 @@ static __forceinline SNetSlot *FeTitleFindSlot(int id)
 // FUNCTION: 0x000c8cd0 (NONMATCHING esc170 195 -> 22: WStrFormat through the WStrFormat1 forceinline wrapper (cg1/wstring.h; esc44/esc168: the body's CVec2s had moved WStrFormat's EBX arg onto the stack; 138), fmt read into a local before the name stores (118), `g_textBank->strings` in a local shared by the two non-g_fe_5A3759 arms (the game loads it above the `style < 2` branch; 91), `g_feTextHeap += 0x40` (the game adds to the loaded value; 38), the texture id read into a local before Alloc (22). Left: that strings local lands in ECX (game EDX) and the pivot push / w->m_14 store schedule at the SetPromptText call; tried: switch on style (219), m_14 store before pivot (25) or after pos (37), pos before pivot (48), pivot before Alloc (55), CTextBank local (22), fmt after the name stores (28), the `style >= 2` arm first (179), heap pointer post-increment (90); best score 22. esc157 284 -> 195: name + empty as one struct local (esc155 rule), pos/pivot as CVec2 (an AE W function, R7b), real Utf8ToUnicode (src=EDX))
 // Builds the title text for `style` (0 / 1: the local / second player's name, else the stored title text),
 // formats it into the front-end text heap and lays it out in a new prompt sprite at the left of the screen.
-void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style)
+void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
 {
     CONV_STACK(w);
     UTF16 *heapText = g_feTextHeap;
@@ -562,8 +562,8 @@ extern float g_fe_5707A4;               // 0x005707A4
 
 // Per-frame update of the title widget: slides the title text / arrow sprite in and out by the screen
 // phase and fades the caption text over (dt = the frame time, passed as the 4-byte argument).
-// FUNCTION: 0x000c9460 ?Slot0@C_vt_003AB490@@UAEXH@Z (NONMATCHING block layout and logic match the game (cases 2-5 first, slide-out block last, shared colour store), but XMM numbering differs: game keeps k=XMM2, zero=XMM3, 0.4=XMM4, -1=XMM5 and re-reads g_fe_57070C from memory, ours hoists g_fe_57070C into XMM2 (k lands in XMM3, zero XMM4, -1 XMM6); tried: goto-structured switch with 0/1 first and last (last gives the game layout), literal 0.0f vs a zero local, k/slide declaration order, operand order of the g_fe_57070C product)
-void C_vt_003AB490::Slot0(int arg)
+// FUNCTION: 0x000c9460 ?Slot0@CB3HeadingComponent@@UAEXH@Z (NONMATCHING block layout and logic match the game (cases 2-5 first, slide-out block last, shared colour store), but XMM numbering differs: game keeps k=XMM2, zero=XMM3, 0.4=XMM4, -1=XMM5 and re-reads g_fe_57070C from memory, ours hoists g_fe_57070C into XMM2 (k lands in XMM3, zero XMM4, -1 XMM6); tried: goto-structured switch with 0/1 first and last (last gives the game layout), literal 0.0f vs a zero local, k/slide declaration order, operand order of the g_fe_57070C product)
+void CB3HeadingComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     float k = 1.0f;
@@ -659,7 +659,7 @@ slideOut: {
 }
 
 // FUNCTION: 0x000c97f0
-void C_vt_003AB490::Release()
+void CB3HeadingComponent::Release()
 {
     m_active = false;
     g_feTexDict.Free(m_layer, m_10);
@@ -678,11 +678,11 @@ void C_vt_003AB490::Release()
     }
 }
 
-// FUNCTION: 0x000c8f10 ?FeTitleSetStyle@@YG_NPAVC_vt_003AB490@@H@Z (NONMATCHING XMM numbering and store schedule: game keeps zero in XMM4 and extra in XMM5 (ours XMM3/XMM4, SetupFull here is itself NONMATCHING and clobbers fewer XMMs), pushes esi/edi after the field stores, stores the pivot (0,0) pair at [ebp-8] before the (0,y) pair; the case bodies follow the disassembly and the byte-index table/dword table are reproduced; tried: FeTitleEventTextId stand-in as a clobber (spilled extra) vs a leaf, anchor/pivot declaration order)
+// FUNCTION: 0x000c8f10 ?FeTitleSetStyle@@YG_NPAVCB3HeadingComponent@@H@Z (NONMATCHING XMM numbering and store schedule: game keeps zero in XMM4 and extra in XMM5 (ours XMM3/XMM4, SetupFull here is itself NONMATCHING and clobbers fewer XMMs), pushes esi/edi after the field stores, stores the pivot (0,0) pair at [ebp-8] before the (0,y) pair; the case bodies follow the disassembly and the byte-index table/dword table are reproduced; tried: FeTitleEventTextId stand-in as a clobber (spilled extra) vs a leaf, anchor/pivot declaration order)
 // Activates the title widget in state `type` and builds the sprites for it: the backdrop always,
 // then (types 0-2) an arrow with its sound, (4) the banner icon, (6-9) an icon from the icon table,
 // (10-12) the caption of a style, (14) the caption text of the current event.
-bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int type)
+bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int type)
 {
     CONV_STACK(w);
     CONV_STACK(type);
@@ -765,12 +765,12 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int type)
     }
 }
 
-// FUNCTION: 0x000c9240 (NONMATCHING store order inside the two rect-reset groups (original pos stores first, parent store first; mine puts the xmm1 zero stores last) and the game returns bool (mov al,1; decl is void); tried: int-typed m_18 store, m_18-> per-field stores, forceinline helpers per group, parent-first order, reversed source order, AddChild's pos-before-parent order 37, `pos = CVec2(0,0)` 44; suspect: the scheduler sinks the xorps-zero stores, so the original likely reset the rects through another shape, e.g. a const CVec2/CVec4 copy or a CFeNode reset helper; best score 31)
+// FUNCTION: 0x000c9240 (NONMATCHING store order inside the two rect-reset groups (original pos stores first, parent store first; mine puts the xmm1 zero stores last) and the game returns bool (mov al,1; decl is void); tried: int-typed m_18 store, m_18-> per-field stores, forceinline helpers per group, parent-first order, reversed source order, AddChild's pos-before-parent order 37, `pos = CVec2(0,0)` 44; suspect: the scheduler sinks the xorps-zero stores, so the original likely reset the rects through another shape, e.g. a const CVec2/CVec4 copy or a CGt2dFrame reset helper; best score 31)
 // Sets the title text: style, then a root node under the front end's root with the text layer.
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     FeTitleSetStyle(this, style);
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
     int textLayer = m_layer + 1;
     m_18 = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_18);
@@ -784,7 +784,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 
 // FUNCTION: 0x000c9370
 // Lays the title text out right-aligned in the room left of the arrow, shrinking it to fit.
-void __stdcall FeTitleLayoutText(C_vt_003AB490 *w, const unsigned short *text)
+void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *text)
 {
     CONV_STACK(text);
     float scale = 42.0f;

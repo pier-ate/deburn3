@@ -13,8 +13,8 @@
 #include "game/savegame.h"
 
 SGameOptions g_options;
-// 0xB9620 C_vt_003AB4F0::Open (this and mode on the stack, ret 8; aligned callee).
-bool C_vt_003AB4F0::Open(int mode)
+// 0xB9620 CB3BackgroundComponent::Open (this and mode on the stack, ret 8; aligned callee).
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -23,8 +23,8 @@ bool C_vt_003AB4F0::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-// 0xD0890 C_vt_003AB538::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+// 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
 {
     ALIGN_NEED();
     CONV_STACK(a);
@@ -43,8 +43,8 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
     g_ssSink[11] = p + q;
     g_ssSink[12] = p - q;
 }
-// 0xD1660 C_vt_003AB538::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int C_vt_003AB538::Func_D1660(int a, bool b)
+// 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
+int CB3MessageBoxComponent::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -58,10 +58,10 @@ int C_vt_003AB538::Func_D1660(int a, bool b)
     g_ssSink[23] = w + 2;
     return g_ssSink[18] + b;
 }
-void C_vt_003AB538::Release() { ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB538::Slot0(int arg) { g_ssClob(); }
-void C_vt_003AB5D0::Release() { g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB5D0::Slot0(int arg) { g_ssClob(); }
+void CB3MessageBoxComponent::Release() { ((CSsPinned *)this)->Touch(); }
+void CB3MessageBoxComponent::Slot0(int arg) { g_ssClob(); }
+void CB3PromptsComponent::Release() { g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
+void CB3PromptsComponent::Slot0(int arg) { g_ssClob(); }
 void C_vt_003AC05C::Slot1() { g_ssClob(); }
 C_vt_003AC05C g_screen05C;
 void C_vt_003ABFDC::Slot1() { g_ssClob(); }

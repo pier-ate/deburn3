@@ -14,30 +14,30 @@ void CGraphicsManager::SetSplitViews()
     g_op();
     g_splitSink = m_trailPS;
 }
-// 0x1AE2F0 CEntityMgr::BeginReplayFrame: this=ESI.
+// 0x1AE2F0 CB3World::BeginReplayFrame: this=ESI.
 static volatile int g_replaySink;
-void CEntityMgr::BeginReplayFrame()
+void CB3World::BeginReplayFrame()
 {
     g_op();
     g_replaySink = (int)this;
     g_op();
     g_replaySink = *(int *)this;
 }
-// 0x53700 CHud::SetViews: this=EAX, count=ECX.
-void CHud::SetViews(int count)
+// 0x53700 CB3HUDManager::SetViews: this=EAX, count=ECX.
+void CB3HUDManager::SetViews(int count)
 {
     layoutMode = count;
     g_op();
     g_splitSink = count;
 }
-// 0x17310 CRaceObj::IsShowingReplay: this=EAX, ret AL (shape from hud_standins.h).
+// 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL (shape from hud_standins.h).
 int (*volatile g_replayModeSlot)(void *mode);
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     CLink *cur = current;
     if (!cur)
         return false;
-    CGameMode *m = cur->mode;
+    CB3GameMode *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot(m) == 6)

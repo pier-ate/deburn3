@@ -51,7 +51,7 @@ void CGraphicsManager::RenderWater(int pass)
     g_pB += pass;
 }
 // 0x17F770: this=ESI, view pushed, ret 4.
-void CCoronaFx::Render(int view)
+void CB3EffectsManager::Render(int view)
 {
     CONV_STACK(view);
     g_pFp();
@@ -60,7 +60,7 @@ void CCoronaFx::Render(int view)
     g_pB = (int)this;
 }
 // 0x17F7E0: two pushed, ret 8.
-void __stdcall CoronaFxDraw(CCoronaFx *fx, int view)
+void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
 {
     ALIGN_NEED();
     CONV_STACK(fx); CONV_STACK(view);
@@ -69,7 +69,7 @@ void __stdcall CoronaFxDraw(CCoronaFx *fx, int view)
 }
 PIN_FUNC(CoronaFxDraw);
 // 0x1A4710: world and view pushed, ret 8.
-void __stdcall RenderTraffic(CTrafficWorld *world, int view)
+void __stdcall RenderTraffic(CB3TrafficSystem *world, int view)
 {
     ALIGN_NEED();
     CONV_STACK(world); CONV_STACK(view);

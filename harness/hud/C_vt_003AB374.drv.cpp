@@ -3,14 +3,14 @@
 #include "common/align.h"
 
 // Stand-ins for globals owned by other TUs.
-CRaceObj       g_race;                  // 0x004A71A0 (current, sub)
+CB3Game       g_game;                  // 0x004A71A0 (current, sub)
 CTextBank     *g_textBank;
 CFont         *g_hudFont;
 CRaceState     g_raceState;
 CPlayerCar     g_playerCars[2];
 int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
-CHud g_hud;
+CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9], g_hudSlideDirs[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
@@ -27,7 +27,7 @@ CVec2          g_uvBottomRight;         // 0x0056FDA0
 const int      g_messageTextIds[16] = { 0x697, 0x699 };    // 0x0039E978
 
 CLetterboxWidget g_letterbox;           // 0x003FF2C8 (owned by the HUD manager TU)
-CHudWidget *g_widget = &g_letterbox;
+CB3HUDComponent *g_widget = &g_letterbox;
 float g_t;
 bool g_in;
 int g_a, g_b;
@@ -53,5 +53,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
         InitLetterbox();
     else
         InitLetterboxAgain();
-    g_widget->SetFade(g_t, g_in, g_a, g_b);     // the vtable's slot 1
+    g_widget->UpdateTransition(g_t, g_in, g_a, g_b);     // the vtable's slot 1
 }

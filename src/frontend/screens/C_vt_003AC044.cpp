@@ -28,7 +28,7 @@ extern int g_fe_463AFC;                 // 0x00463AFC
 extern int g_fe_463B20;                 // 0x00463B20 the player slot (0/1) being shown
 extern unsigned char g_fe_463C63;       // 0x00463C63
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
-extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_race+0x28934), 0x24 bytes per player
+extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 void FormatOneString(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst);   // 0x72290 (below)
 
 // esc66 (esc44 wrapper): called straight from the aligned bodies of Slot0 0x71AF0 and OpenCarShow 0x717B0,
@@ -134,11 +134,11 @@ void C_vt_003AC044::Slot0()
     char player = 0;
     if (g_feScreenPhase != 5)
         return;
-    if (!g_race.input.ActivePadsConnected())
+    if (!g_game.input.ActivePadsConnected())
         return;
     if (s->player != 0)
         player = -1;
-    if (s->canBack && g_race.input.MenuBack(player)) {
+    if (s->canBack && g_game.input.MenuBack(player)) {
         if (g_widgetMgr.m_w61C0.EntryFlag(g_feLobby.m_selected)) {
             s->page = g_widgetMgr.m_w61C0.m_page;
             s->vehicleIndex = CarShowIndexInClass(g_feLobby.SlotCar(g_feLobby.m_selected));
@@ -159,7 +159,7 @@ void C_vt_003AC044::Slot0()
     }
     if (s->count > 0) {
         Func_720B0();
-        if (g_race.input.MenuAccept((char)s->player)) {
+        if (g_game.input.MenuAccept((char)s->player)) {
             s->slotCar = g_feLobby.SlotCar(g_feLobby.m_selected);
             s->slotIndex = g_feLobby.SlotIndex(g_feLobby.m_selected);
             if (s->slotCar != 0) {
@@ -169,7 +169,7 @@ void C_vt_003AC044::Slot0()
                         s->page = g_widgetMgr.m_w61C0.m_page;
                         s->vehicleIndex = CarShowIndexInClass(g_feLobby.SlotCar(g_feLobby.m_selected));
                     }
-                    g_fe_557A6C = g_race.input.m_b38;
+                    g_fe_557A6C = g_game.input.m_b38;
                     g_feScreenTimer = g_fe_557838;
                     g_fe_557A68 = 0;
                     g_feFlag_55927F = false;
@@ -188,27 +188,27 @@ void C_vt_003AC044::Slot0()
         }
     }
     int moved = -1;
-    if (g_race.input.MenuUp((char)s->player) && g_widgetMgr.m_w61C0.CanStepBack()) {
+    if (g_game.input.MenuUp((char)s->player) && g_widgetMgr.m_w61C0.CanStepBack()) {
         g_widgetMgr.m_w61C0.BeginStepBack();
         moved = g_feLobby.m_selected;
         g_sfx.Func_141400();
     }
-    if (g_race.input.MenuDown((char)s->player) && g_widgetMgr.m_w61C0.CanStepForward()) {
+    if (g_game.input.MenuDown((char)s->player) && g_widgetMgr.m_w61C0.CanStepForward()) {
         g_widgetMgr.m_w61C0.BeginStepForward();
         moved = g_feLobby.m_selected;
         g_sfx.Func_141400();
     }
-    if (g_race.input.MenuLeft((char)s->player) && g_widgetMgr.m_w61C0.CanPageBack()) {
+    if (g_game.input.MenuLeft((char)s->player) && g_widgetMgr.m_w61C0.CanPageBack()) {
         CarShowPageBack();
         moved = g_feLobby.m_selected;
         g_sfx.Func_141400();
     }
-    if (g_race.input.MenuRight((char)s->player) && g_widgetMgr.m_w61C0.CanPageForward()) {
+    if (g_game.input.MenuRight((char)s->player) && g_widgetMgr.m_w61C0.CanPageForward()) {
         CarShowPageForward();
         moved = g_feLobby.m_selected;
         g_sfx.Func_141400();
     }
-    if (g_race.input.MenuPressed19((char)s->player) && FeLobbyCursorHasVariants()) {
+    if (g_game.input.MenuPressed19((char)s->player) && FeLobbyCursorHasVariants()) {
         int sel = g_feLobby.m_selected;
         g_feLobby.NextVariant();
         g_widgetMgr.m_w60C0.SetSlotFlag(g_feLobby.SlotIndex(sel));
@@ -246,7 +246,7 @@ void C_vt_003AC044::Func_720B0()
         }
         m_35 = false;
     }
-    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     unsigned __int64 mask = w.Raw<unsigned __int64>(0x10);
     int old = w.Raw<int>(0x18);
     int flags = 0;
@@ -319,7 +319,7 @@ static __forceinline void CallSetScreenHeader(int mode, CgsID id)
 
 // FUNCTION: 0x000717b0 OpenCarShow (NONMATCHING MVP draft, mvploop11; the template is CExtrasCredits::Show 0x80BD0)
 // The car-show screen (g_screenMgr+0x2B8): becomes the current screen, sets up the backdrop fader, the
-// header, the car list (C_vt_003AB4E0::Func_BD5E0) and the car stats; `owner` (a lobby car) picks the
+// header, the car list (CB3CarouselComponent::Func_BD5E0) and the car stats; `owner` (a lobby car) picks the
 // class from the car, otherwise `shade` is the class (9 = the event's car, given by `car`).
 void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isTeam, int flag, int one,
                            CgsID car, int colour)

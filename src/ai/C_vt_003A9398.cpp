@@ -26,7 +26,7 @@ void Flow_PickSubState(CPlayerFlow *flow)
 #include "game/racers.h"           // g_raceState.racers (0x73A1A8)
 #include "game/savegame.h"         // g_options (0x4AE1A0; +0x3D per-player view flag)
 
-extern CCoronaFx  g_fx;                     // 0x005A9A00 (its head is a timer)
+extern CB3EffectsManager  g_effectsManager;                     // 0x005A9A00 (its head is a timer)
 extern CAudioGame g_audioGame40E120;        // 0x0040E120
 extern int   g_audio4D53AC;                 // 0x004D53AC (frame count of the last step)
 extern float g_timeStep;                    // 0x004AE1FC (frame time, seconds)
@@ -102,7 +102,7 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
             }
             if (start) {
                 blend->Start(1, 1);
-                ArmTimer((SFxTimer *)&g_fx);
+                ArmTimer((SFxTimer *)&g_effectsManager);
                 PlayMenuLoop();
             }
         }

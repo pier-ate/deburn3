@@ -1,6 +1,6 @@
 // Callee stand-ins of C_vt_003AB478::Func_B8BC0 (0xB8BC0): CHudSprite::SetPromptText (0x5AA60), CFeSprite::SetText
 // (0xF68E0) and MeasurePromptText (0x5DFD0). Own file: hud/hudwidget.h's CFont clashes with render/eatrax.h that
-// widget_standins.h pulls in (same reason as C_vt_003AB500.prompt.cpp).
+// widget_standins.h pulls in (same reason as CB3PostEventComponent.prompt.cpp).
 #include "frontend/fetally.h"
 #include "frontend/feicons.h"
 #include "frontend/C_vt_003AB5D8.h"

@@ -72,9 +72,9 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
         if (!bloom->m_04)
             return false;
         if ((g_raceState.f10 | g_raceState.f0c) == 0)
-            g_race.trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
+            g_game.trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
         else
-            g_race.trackList.GetTrackPath(path, g_race.trackList.ids[g_race.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
+            g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
         strcat(path, "static.dat");
         int size;
         if (g_localOwnerId == 0)

@@ -128,9 +128,9 @@ bool CEnvironment::LoadStep()
         if (!buffer)
             return false;
         if ((g_raceState.f10 | g_raceState.f0c) == 0)
-            g_race.trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
+            g_game.trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
         else
-            g_race.trackList.GetTrackPath(path, g_race.trackList.ids[g_race.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
+            g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
         strcat(path, "enviro.dat");
         (*(int *)((char *)this + 0x144)) = g_loadQueue.Load(path, &m_14C, (void *)(*(int *)((char *)this + 0x148)), g_statusTable.GetValue(4));
         (*(int *)((char *)this + 0x140)) = 3;
@@ -507,7 +507,7 @@ void UpdateRacerTint(CEnvironment *env, int racer)
     CVec4 pos;
     pos = *(const CVec4 *)((char *)&g_raceState.racerPool[racer] + 0x40);
     // f0c, f10: the track ID (read in the call: a CgsID local loads the words in the other order)
-    switch (g_race.trackList.GetRegion(*(const CgsID *)&g_raceState.f0c)) {
+    switch (g_game.trackList.GetRegion(*(const CgsID *)&g_raceState.f0c)) {
     case REGION_AS: {
         float t = (pos.z - 3290.0f) * 0.00714285718f;
         BlendEnvSun(g_envSunKeys[7], g_envSunKeys[8], t, entry);

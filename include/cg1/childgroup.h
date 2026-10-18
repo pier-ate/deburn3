@@ -1,6 +1,6 @@
 // A small component that starts, stops and notifies a list of (child, data) pairs, vtable 0x3A9AEC,
 // 0x50 bytes; src/cg1/render2d/refcounted_3a9aec.cpp (config/tu_split.csv tu 550). Instances are
-// embedded in g_raceObj (0x4A71A0 + 0x2D2C0) and 0x54FF30 + 0x60E0. Placeholder names.
+// embedded in g_game (0x4A71A0 + 0x2D2C0) and 0x54FF30 + 0x60E0. Placeholder names.
 #ifndef CG1_CHILDGROUP_H
 #define CG1_CHILDGROUP_H
 

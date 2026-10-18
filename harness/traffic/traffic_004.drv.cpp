@@ -67,7 +67,7 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
 
 // 0x1a8fce: mov eax,esi; call (TryLink); 0x1a6ddd: mov eax,edi; call (UpdateLink);
 // 0x1a1100: lea edx,[esi+0x127d0]; call (Reset)
-extern "C" __declspec(dllexport) void HarnessEntry(CTrafficDriver *d, int op)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3TrafficVehicle *d, int op)
 {
     if (op == 1) {
         d->Reset();

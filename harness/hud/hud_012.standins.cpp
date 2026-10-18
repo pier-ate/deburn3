@@ -1,4 +1,4 @@
-// Stand-in callees for src/hud/hud_012.cpp (CBarWidget::Refresh): sprite pool, text layout (copied from hud_standins.h without its widget stand-ins).
+// Stand-in callees for src/hud/hud_012.cpp (CB3HUDScore::Refresh): sprite pool, text layout (copied from hud_standins.h without its widget stand-ins).
 // Stand-ins shared by the HUD widget drivers (included by harness/hud/<tu>.standins.cpp).
 // They are definitions of functions owned by other TUs, written so that LTCG gives them the same
 // register conventions as the originals. Each notes the original convention.

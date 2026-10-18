@@ -49,7 +49,7 @@ int CBuddyClient::GetBuddyState(const char *name, int *out)
     return 5;
 }
 // 0xE3140 (this=EAX, row on the stack, ret 4).
-void C_vt_003AB588::Func_E3140(int row)
+void CB3ScrollVSelectComponent::Func_E3140(int row)
 {
     CONV_STACK(row);
     g_rsSink[6] = (int)this;

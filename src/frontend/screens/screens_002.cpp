@@ -14,7 +14,7 @@ extern CFeHelpText g_fe_46889C;         // 0x0046889C
 // The title shown depends on the game mode (slot 13 of the mode object).
 bool C_vt_003AC054::Open(bool canRestart, bool b)
 {
-    CLink *link = g_race.current;
+    CLink *link = g_game.current;
     int mode = link->mode->Slot13();
     SetCurrentScreen(this);
     m_04 = b;

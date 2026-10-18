@@ -3,9 +3,9 @@
 #include "game/raceobj.h"
 
 // Stand-ins for globals owned by other TUs.
-CRaceObj g_race;                        // 0x004A71A0
+CB3Game g_game;                        // 0x004A71A0
 
-// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL): the real body's shape (virtual calls).
+// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): the real body's shape (virtual calls).
 class CReplayRules
 {
 public:
@@ -21,7 +21,7 @@ public:
     virtual int  S36();
     virtual int  S37();
 };
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     if (!current)
         return false;

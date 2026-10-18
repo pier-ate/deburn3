@@ -17,16 +17,16 @@ static volatile int g_p406t;
 static int (*volatile g_p406replay)(void *mode);
 
 CgsID g_trafficCarIds[254];                 // 0x00647B70
-CRaceObj g_race;                            // 0x004A71A0
-void *volatile harness_escape_p406[] = { &g_race, g_trafficCarIds };
+CB3Game g_game;                            // 0x004A71A0
+void *volatile harness_escape_p406[] = { &g_game, g_trafficCarIds };
 
 // 0x17310 (this=EAX, ret AL).
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     CLink *cur = current;
     if (!cur)
         return false;
-    CGameMode *m = cur->mode;
+    CB3GameMode *m = cur->mode;
     if (!m)
         return false;
     if (g_p406replay(m) == 6)

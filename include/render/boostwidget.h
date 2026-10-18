@@ -15,7 +15,7 @@ struct CBoostFlameParticle
     float _pad14[3];
 };
 
-// The flame particles and animation state, embedded at CBoostBarWidget+0x20 (0x4BFC0 passes
+// The flame particles and animation state, embedded at CB3HUDBoostBar+0x20 (0x4BFC0 passes
 // widget+0x20 as the flame sprite's draw context).
 struct CBoostFlames
 {
@@ -46,7 +46,7 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha);  
 extern CVec2 g_boostFlameSize;          // 0x003FCAA0 (360, 28)
 extern CVec2 g_boostGlowSize;           // 0x003FCBE0 (210, 26)
 
-// One of the widget's pop-up messages (0x28 bytes, 7 at CBoostBarWidget+0x570; 0x4D130). Names are
+// One of the widget's pop-up messages (0x28 bytes, 7 at CB3HUDBoostBar+0x570; 0x4D130). Names are
 // placeholders. The glow sprite's draw context is the message itself.
 struct SBoostMsg
 {
@@ -78,16 +78,16 @@ struct SBoostMsgSrc
 };
 struct SBoostRef { char _pad[0xC]; float v; };      // the record at widget +0x68C (v at +0x0C)
 
-class CBoostBarWidget : public CHudWidget
+class CB3HUDBoostBar : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);                                  // 0x4D800
-    virtual void SetFade(float t, bool fadeIn, int a, int b);       // 0x4D830
+    virtual void UpdateTransition(float t, bool fadeIn, int a, int b);       // 0x4D830
 
     // 0x4BFC0 (this=EBX, flags=EAX, anchor=ECX, player/glow/b2/partner on the stack, ret 0x10)
-    bool Init(int anchor, int flags, int player, bool glow, bool b2, CHudWidget *partner);
+    bool Init(int anchor, int flags, int player, bool glow, bool b2, CB3HUDComponent *partner);
     void Animate(float dt);             // 0x4C390 (this=ESI, dt on the stack, ret 4)
-    void UpdateGlow(float dt);          // 0x4D310 (this=EAX, dt on the stack, ret 4)
+    void MessagesUpdate(float dt);          // 0x4D310 (this=EAX, dt on the stack, ret 4)
     bool UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float now, float dt);   // 0x4D130 (this=EDI, idx=EAX, src=EDX, now on the stack, dt=XMM3, ret 4)
     void AttachToPartner();             // 0x4D8B0 (this=ESI)
     void AttachToSelf();                // 0x4D940 (this=ESI)
@@ -103,15 +103,15 @@ public:
     SBoostMsg    m_msgs[7];             // +0x570 pop-up messages
     SBoostMsg   *m_msgList;             // +0x688 live messages
     const SBoostRef *m_ref;             // +0x68C
-    CHudWidget  *m_partner;             // +0x690
+    CB3HUDComponent  *m_partner;             // +0x690
     float        m_slideTime;           // +0x694 (<0: no slide)
     int          m_flamePool;           // +0x698 pool the flame sprite is in
     CHudSprite  *m_partnerRoot;         // +0x69C
     CVec2        m_slidePos;            // +0x6A0
     bool         m_full;                // +0x6A8 faded fully in
 };
-typedef char CheckOffset_CBoostBarWidget3[offsetof(CBoostBarWidget, m_flame) == 0x560 && offsetof(CBoostBarWidget, m_baseY) == 0x56C ? 1 : -1];
-typedef char CheckOffset_CBoostBarWidget2[offsetof(CBoostBarWidget, m_partner) == 0x690 ? 1 : -1];
-typedef char CheckOffset_CBoostBarWidget[offsetof(CBoostBarWidget, m_full) == 0x6A8 ? 1 : -1];
+typedef char CheckOffset_CBoostBarWidget3[offsetof(CB3HUDBoostBar, m_flame) == 0x560 && offsetof(CB3HUDBoostBar, m_baseY) == 0x56C ? 1 : -1];
+typedef char CheckOffset_CBoostBarWidget2[offsetof(CB3HUDBoostBar, m_partner) == 0x690 ? 1 : -1];
+typedef char CheckOffset_CBoostBarWidget[offsetof(CB3HUDBoostBar, m_full) == 0x6A8 ? 1 : -1];
 
 #endif

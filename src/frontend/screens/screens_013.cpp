@@ -8,7 +8,7 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
 #include "cg1/wstring.h"
 
-extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_race+0x28934), 0x24 bytes per player
+extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 
 // The fields NameEntryActivate fills in the screen at g_screenMgr+0x3194 (C_vt_003ABFDC): three menu
 // bodies from +4, the two name buffers, and the menu header.

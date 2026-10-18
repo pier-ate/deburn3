@@ -1,7 +1,7 @@
 // eatrax (config/tu_split.csv tu 57, 0x2DE40-0x2EB50 + 0x2EB50-0x2EBDA, .CRT$XCU segment 51).
 // The "EA Trax" now-playing panel (include/render/eatrax.h): when a song starts, a strip with the
 // artist, title and album slides in at the bottom of the screen, stays for a while and slides
-// away. Split correction: 0x2EB50 (CEATrax::Render, which calls Update) belongs here too; the
+// away. Split correction: 0x2EB50 (CB3EATraxDisplay::Render, which calls Update) belongs here too; the
 // split put it at the start of radialblur.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/maths.h"
@@ -221,7 +221,7 @@ void DrawFontText(const CVec2 *scale, CFont *font, const C2DColour *colour, cons
 // FUNCTION: 0x0002ea40
 // Slides the panel: out when the song info is cleared (after the timer runs out), in when it is
 // shown, and down to the swap point first when the song changes while it is visible.
-void CEATrax::Update()
+void CB3EATraxDisplay::Update()
 {
     CEATraxInfo &info = m_sprite->info;
     float now = g_timeNow;
@@ -266,7 +266,7 @@ void CEATrax::Update()
 // FUNCTION: 0x0002eb50
 // The view's scale follows the safe area of the current screen mode (640x480 units). The named CVec2
 // local (not a temporary) is what gives the EBP frame without `and esp` under an aligned caller (R7b).
-void CEATrax::Render()
+void CB3EATraxDisplay::Render()
 {
     Update();
     if (m_sprite->info.slide != 0.0f) {

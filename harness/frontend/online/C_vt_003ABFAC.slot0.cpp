@@ -45,16 +45,16 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
 }
 
 // The keyboard widget (this=EAX, call out).
-void C_vt_003AB5A8::SelectPage2() { g_s0Sink[0] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::SelectPage3() { g_s0Sink[1] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::SelectPage4() { g_s0Sink[2] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CDF80() { g_s0Sink[3] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE080() { g_s0Sink[4] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE140() { g_s0Sink[5] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE200() { g_s0Sink[6] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE250() { g_s0Sink[7] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectPage2() { g_s0Sink[0] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectPage3() { g_s0Sink[1] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectPage4() { g_s0Sink[2] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CDF80() { g_s0Sink[3] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE080() { g_s0Sink[4] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE140() { g_s0Sink[5] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE200() { g_s0Sink[6] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE250() { g_s0Sink[7] = (int)this; g_s0Clob(); }
 // 0xCF2E0: this=EAX, type and index on the stack, ret 8.
-void C_vt_003AB5A8::Func_CF2E0(int type, int index)
+void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
 {
     CONV_STACK(type);
     CONV_STACK(index);
@@ -63,13 +63,13 @@ void C_vt_003AB5A8::Func_CF2E0(int type, int index)
     g_s0Sink[9] = type + index;
 }
 // 0xD0120: this=ECX, value=EAX; calls out.
-void C_vt_003AB5A8::Func_D0120(int value) { g_s0Sink[10] = value; g_s0Sink[11] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_s0Sink[10] = value; g_s0Sink[11] = (int)this; g_s0Clob(); }
 // 0xD0060: this on the stack, text=ECX, flag on the stack, ret 8.
 struct S0Pinned { void Touch(); };
 void S0Pinned::Touch() { g_s0Sink[12] = (int)this; g_s0Clob(); }
 typedef void (S0Pinned::*PFN_S0Touch)();
 PFN_S0Touch volatile g_s0PinTouch = &S0Pinned::Touch;
-void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
+void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);

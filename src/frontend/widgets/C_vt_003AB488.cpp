@@ -33,11 +33,11 @@ static __forceinline CFeBlock *FeTakeBlock(CFeBlockList *list)
     list->used = block;
     return block;
 }
-// 0x1C1530 CFeNode::AddChild inlined into the widget.
-static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(&parent->kids);
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -49,19 +49,19 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
     n->colour.w = 1.0f;
     return n;
 }
-static __forceinline void FeSetPos(CFeNode *n, float x, float y)
+static __forceinline void FeSetPos(CGt2dFrame *n, float x, float y)
 {
     CVec2 p(x, y);
     n->pos = p;
 }
-static __forceinline void FeSetSize(CFeNode *n, float x, float y)
+static __forceinline void FeSetSize(CGt2dFrame *n, float x, float y)
 {
     CVec2 s(x, y);
     n->size = s;
 }
 
 // Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
-static __forceinline void FeFreeNodeInline(CFeNode *node)
+static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 {
     node->FreeChildren();
     CFeBlock *block = (CFeBlock *)node - 1;
@@ -116,19 +116,19 @@ bool C_vt_003AB488::Open()
     m_active = true;
     m_0B = false;
     ((CFeTallyObj *)&m_tally)->Init(&g_feTexDict, layer + 1, layer);
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
-    CFeNode *n0 = FeAddChildInline(root);
-    *(CFeNode **)(self + 0x70) = n0;
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *n0 = FeAddChildInline(root);
+    *(CGt2dFrame **)(self + 0x70) = n0;
     FeSetPos(n0, 320.0f, 170.0f);
-    FeSetSize(*(CFeNode **)(self + 0x70), 0.8f, 0.8f);
-    CFeNode *n1 = FeAddChildInline(root);
-    *(CFeNode **)(self + 0x74) = n1;
+    FeSetSize(*(CGt2dFrame **)(self + 0x70), 0.8f, 0.8f);
+    CGt2dFrame *n1 = FeAddChildInline(root);
+    *(CGt2dFrame **)(self + 0x74) = n1;
     FeSetPos(n1, 35.0f, 344.0f);
-    FeSetSize(*(CFeNode **)(self + 0x74), 1.0f, 1.0f);
-    CFeNode *n2 = FeAddChildInline(root);
-    *(CFeNode **)(self + 0x78) = n2;
+    FeSetSize(*(CGt2dFrame **)(self + 0x74), 1.0f, 1.0f);
+    CGt2dFrame *n2 = FeAddChildInline(root);
+    *(CGt2dFrame **)(self + 0x78) = n2;
     FeSetPos(n2, 565.0f, 344.0f);
-    FeSetSize(*(CFeNode **)(self + 0x78), 1.0f, 1.0f);
+    FeSetSize(*(CGt2dFrame **)(self + 0x78), 1.0f, 1.0f);
     CTexture **textures = (CTexture **)(self + 0xA4);
     const char **name = g_tallyTextureNames;
     do {
@@ -171,7 +171,7 @@ void C_vt_003AB488::Release()
     char *self = (char *)this;
     int layer = m_layer;
     FeFreeRootSprite(*(CFeSpriteDef **)(self + 0x70));
-    CFeNode **nodes = (CFeNode **)(self + 0x74);
+    CGt2dFrame **nodes = (CGt2dFrame **)(self + 0x74);
     for (int row = 0; row < 2; row++, nodes++) {
         FeFreeNodeInline(*nodes);
         if (m_rows[row][0]) { FreeRowSprite(m_rows[row][0], layer); }

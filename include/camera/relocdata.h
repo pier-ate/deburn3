@@ -1,6 +1,6 @@
 // A loaded data block whose pointers are stored as offsets from the load address (provisional).
 // Relocated once by CRelocSet::Relocate(base) (0x159710, called from 0x1617E on the object at
-// g_race+0x2E204). Layout from the fix-ups only; the meaning of the levels is unknown.
+// g_game+0x2E204). Layout from the fix-ups only; the meaning of the levels is unknown.
 #ifndef CAMERA_RELOCDATA_H
 #define CAMERA_RELOCDATA_H
 

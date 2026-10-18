@@ -121,7 +121,7 @@ void CTournament::Slot4()
 // Scores the race (both players' results in split screen), then re-sorts the running order.
 void CTournament::Slot7()
 {
-    bool split = g_race.current && g_race.current == &g_special;
+    bool split = g_game.current && g_game.current == &g_special;
     m_score[m_race] = RacerScore(&g_raceState.racerPool[0]);
     m_count[m_race] += RacerCount(&g_raceState.racerPool[0]);
     if (split) {
@@ -153,7 +153,7 @@ void CTournament::Slot7()
 void CTournament::Slot5()
 {
     unsigned char races;
-    if (g_race.current && g_race.current == &g_special)
+    if (g_game.current && g_game.current == &g_special)
         races = m_numRaces >> 1;
     else
         races = m_numRaces;
@@ -190,12 +190,12 @@ void CTournament::Slot6()
 // FUNCTION: 0x0002db60
 void CTournament::LoadRace()
 {
-    CLinkSetup *setup = (CLinkSetup *)((char *)g_race.current + 8);
+    CLinkSetup *setup = (CLinkSetup *)((char *)g_game.current + 8);
     setup->event = m_events[m_round];
     setup->track = m_tracks[m_round];
     g_tourEvent = setup->event;
     g_tourTrack = setup->track;
-    g_race.trackList.GetTrackPath(setup->path, g_race.trackList.ids[g_race.trackList.Find(m_tracks[m_round])]);
+    g_game.trackList.GetTrackPath(setup->path, g_game.trackList.ids[g_game.trackList.Find(m_tracks[m_round])]);
     strcat(setup->path, g_gamedataName);
     if (g_tourPairs) {
         unsigned char k = m_race * 2;
@@ -209,6 +209,6 @@ void CTournament::LoadRace()
         setup->raceArg[0] = g_tourRaceArgs[m_race];
     }
     ChangeState(&g_menuFlow, kStateLoading, 0);
-    g_race.state = 8;
+    g_game.state = 8;
     g_752D32 = false;
 }

@@ -1,4 +1,4 @@
-// Stand-ins and data for 0x17E8A0 (CCoronaFx::Construct), batch p357_phys.
+// Stand-ins and data for 0x17E8A0 (CB3EffectsManager::Construct), batch p357_phys.
 #include "physics/corona.h"
 #include "render/sparks.h"
 #include "render/trails.h"
@@ -54,7 +54,7 @@ void CTrail::Init(int type)
 
 // ---- 0x184590 (FxHitEffects) ----
 #include "game/raceobj.h"
-CRaceObj g_race;                            // 0x004A71A0 (input at +0x706C)
+CB3Game g_game;                            // 0x004A71A0 (input at +0x706C)
 bool g_752D33;                              // 0x00752D33
 int g_557A70;                               // 0x00557A70
 int g_fxJoltModeA;                          // 0x004A1CB8
@@ -65,4 +65,4 @@ float g_fxJoltScaleA = 1.0f;                // 0x003C8474
 float g_fxJoltTimeA = 0.05f;                // 0x003C8478
 float g_fxJoltScaleB = 1.0f;                // 0x003C847C
 float g_fxJoltTimeB = 0.1f;                 // 0x003C8480
-void *volatile g_p357_escape2[] = { &g_race, &g_752D33, &g_557A70, &g_fxJoltModeA, &g_fxJoltFadeA, &g_fxJoltModeB, &g_fxJoltFadeB, &g_fxJoltScaleA, &g_fxJoltTimeA, &g_fxJoltScaleB, &g_fxJoltTimeB };
+void *volatile g_p357_escape2[] = { &g_game, &g_752D33, &g_557A70, &g_fxJoltModeA, &g_fxJoltFadeA, &g_fxJoltModeB, &g_fxJoltFadeB, &g_fxJoltScaleA, &g_fxJoltTimeA, &g_fxJoltScaleB, &g_fxJoltTimeB };

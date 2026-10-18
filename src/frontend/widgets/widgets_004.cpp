@@ -1,4 +1,4 @@
-// Event / vehicle picker C_vt_003AB4D0 (g_widgetMgr+0x70): the backwards seek to the nearest
+// Event / vehicle picker CB3SatNavComponent (g_widgetMgr+0x70): the backwards seek to the nearest
 // unlocked entry (config/tu_split.csv tu 317, 0xE21D0-0xE2480, no XCU segment).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -12,7 +12,7 @@
 bool IsOnCourse(int region, int entry, int course);   // 0x1579A0 (assets_010: region=EAX, entry=ECX, course on the stack)
 
 // Parks the picker on entry `index` of the course `course` at list position `pos`.
-static __forceinline void SelectEntry(C_vt_003AB4D0 *w, int region, int pos, bool isVehicle, int index, int course)
+static __forceinline void SelectEntry(CB3SatNavComponent *w, int region, int pos, bool isVehicle, int index, int course)
 {
     w->m_pos = pos;
     w->m_isVehicle = isVehicle;
@@ -26,14 +26,14 @@ static __forceinline void SelectEntry(C_vt_003AB4D0 *w, int region, int pos, boo
     w->m_id = course;
 }
 
-// FUNCTION: 0x000e21d0 ?PrevEntry@C_vt_003AB4D0@@QAE_NXZ
+// FUNCTION: 0x000e21d0 ?PrevEntry@CB3SatNavComponent@@QAE_NXZ
 // esc120: matched by FindTrackIndex in its return form (now TrackIndexOf in assets/trackregion.h, esc167), m_region read once inside a
 // `pos >= 0` guard (the game loads it after the js; a plain `for` hoists it above the guard, a
 // `return false` guard duplicates the exit), and the vehicle-region cases written `if (c == X) break;
 // continue;` as in NextEntry 0xE2480.
 // Walks the region's list of courses backwards from the current position; for each course it
 // looks for an event (then a vehicle) on that course that is unlocked, and parks the picker on it.
-bool C_vt_003AB4D0::PrevEntry()
+bool CB3SatNavComponent::PrevEntry()
 {
     CONV_STACK_THIS();
     int pos = m_pos - 1;

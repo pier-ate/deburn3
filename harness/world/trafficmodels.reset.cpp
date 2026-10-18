@@ -1,5 +1,5 @@
-// Stand-in for CTrafficDriver::Reset 0x1A8C90 (traffic_004, NONMATCHING there): this=EDX, caller-pop. Called by
-// CTrafficWorld::ResetAll (0x1A10E0) in a 254-driver loop.
+// Stand-in for CB3TrafficVehicle::Reset 0x1A8C90 (traffic_004, NONMATCHING there): this=EDX, caller-pop. Called by
+// CB3TrafficSystem::ResetAll (0x1A10E0) in a 254-driver loop.
 #include "traffic/trafficcar.h"
 
 static void (*volatile g_fpReset)();
@@ -8,7 +8,7 @@ static volatile int g_resetSink;
 static void __fastcall ResetSink(int a, int b) { g_resetSink = a + b; }
 void (__fastcall *volatile g_resetPin)(int, int) = ResetSink;
 
-void CTrafficDriver::Reset()
+void CB3TrafficVehicle::Reset()
 {
     // The original is a leaf that clobbers only EAX/ECX/EDX and XMM0-2 (so the caller keeps XMM3+ across it).
     ResetSink(0, (int)this);

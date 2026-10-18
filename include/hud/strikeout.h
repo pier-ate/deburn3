@@ -40,7 +40,7 @@ struct CStrikeProgress
     CScoreCombo *Combo() { return (CScoreCombo *)combo; }
 };
 
-// A font text sprite's draw context (+0x2C, +0x30), set by CStrikeIcon::CreateScoreObject.
+// A font text sprite's draw context (+0x2C, +0x30), set by CB3HUDPrimaryMessageHandler::CreateScoreObject.
 struct CStrikeText
 {
     char  pad00[0x2C];
@@ -94,7 +94,7 @@ struct CStrikePip
 
 // A texture holder that plays through three timed stages, calling the stage callbacks stored at
 // +0x158..+0x160 (each takes the holder, cdecl, and returns true while still running).
-struct CStrikeIcon
+struct CB3HUDPrimaryMessageHandler
 {
     CFeTexDict *dict;                   // +0x00
     int         layerA;                 // +0x04
@@ -113,7 +113,7 @@ struct CStrikeIcon
     int         state;                  // +0x14C 0..2 stages, 3 = done
     float       time;                   // +0x150
     float       duration;               // +0x154
-    bool      (*stage[3])(CStrikeIcon *);   // +0x158
+    bool      (*stage[3])(CB3HUDPrimaryMessageHandler *);   // +0x158
 
     int  IsDone();                      // 0x00054610 (this=EAX, returns int)
     void Free();                        // 0x000561A0 (this=ESI)
@@ -123,23 +123,23 @@ struct CStrikeIcon
     void Advance(float dt);             // 0x00056120 (this=EAX, dt=XMM0)
 };
 void StrikeScoreDraw(CHudSprite *spr, void *ctx);       // 0x00055400 (draw callback of the score text, cdecl)
-bool StrikeIconSpinIn(CStrikeIcon *icon);               // 0x00056300 (stage callback, cdecl)
-bool StrikeIconBurstOut(CStrikeIcon *icon);             // 0x000568A0 (stage callback, cdecl)
-bool StrikeIconRunning(CStrikeIcon *icon);              // 0x00056550 (stage callback, cdecl)
-bool StrikeIconHold(CStrikeIcon *icon);                  // 0x00056570 (stage callback, cdecl)
-bool StrikeIconSlideIn(CStrikeIcon *icon);              // 0x00056B30 (stage callback, cdecl)
-bool StrikeIconFadeOut(CStrikeIcon *icon);              // 0x00056CF0 (stage callback, cdecl)
+bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon);               // 0x00056300 (stage callback, cdecl)
+bool StrikeIconBurstOut(CB3HUDPrimaryMessageHandler *icon);             // 0x000568A0 (stage callback, cdecl)
+bool StrikeIconRunning(CB3HUDPrimaryMessageHandler *icon);              // 0x00056550 (stage callback, cdecl)
+bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon);                  // 0x00056570 (stage callback, cdecl)
+bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon);              // 0x00056B30 (stage callback, cdecl)
+bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon);              // 0x00056CF0 (stage callback, cdecl)
 
 // 0x00055C90 (mode=EAX, nine stack arguments, ret 0x24; not decompiled): starts the award icon `icon` of animation
 // `mode` (0..16) at the normalised position *pos in `root`, with the award's text, bar slot and the two flags.
-void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CHudSprite *root,
+void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, const CVec2 *pos, CHudSprite *root,
                                const unsigned short *text, int slot, int extra, bool flagB, bool zero, bool flagA);
 
-class CStrikeWidget : public CHudWidget
+class CB3HUDPrimaryMessage : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);                                          // 0x00054B20
-    virtual void SetFade(float t, bool fadeIn, int a, int b);               // 0x00054C30
+    virtual void UpdateTransition(float t, bool fadeIn, int a, int b);               // 0x00054C30
     virtual void Slot2(bool on, int state, int prevState);                  // 0x00054C60
 
     void                Tick(float dt);             // 0x00054B50 (this=EAX, dt on the stack, ret 4)
@@ -155,7 +155,7 @@ public:
     float          m_timer;             // +0x34
     int            m_award;             // +0x38 the award message last posted
     char           m_pad3C[0x40 - 0x3C];
-    CStrikeIcon    m_icon;              // +0x40
+    CB3HUDPrimaryMessageHandler    m_icon;              // +0x40
 };
 
 #endif

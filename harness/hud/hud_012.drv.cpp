@@ -11,7 +11,7 @@ extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 CTextBank *g_textBank;
 UTF16 g_minusSign;
 CFont *g_hudFont;
-CHud g_hud;
+CB3HUDManager g_hudManager;
 float g_hudGridRight, g_hudGridLeft;
 static void (*volatile g_hudFp)();
 volatile int g_hudSink;
@@ -41,13 +41,13 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...)
 }
 PIN_FUNC(sprintf);
 
-// CHudWidget's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
-void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_hudSink = a + b; }
-void CHudWidget::Slot2(bool on, int state, int prevState) { g_hudSink = state; }
+// CB3HUDComponent's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
+void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_hudSink = a + b; }
+void CB3HUDComponent::Slot2(bool on, int state, int prevState) { g_hudSink = state; }
 
 // StepBarWidget 0x57040 is the real function now (src/hud/hud_012.cpp); its stand-in callees and globals are in
-// hud_012.step.cpp. CBarWidget::Update (0x58380) calls it.
-CBarWidget g_barWidget;
+// hud_012.step.cpp. CB3HUDScore::Update (0x58380) calls it.
+CB3HUDScore g_barWidget;
 
 CBarGauge g_barGauge;
 CBarEntry g_barEntry;

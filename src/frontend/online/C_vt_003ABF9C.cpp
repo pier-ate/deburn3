@@ -714,22 +714,22 @@ void COnlineScreen3ABF9C::Func_B1080()
 {
     unsigned short *selected = (unsigned short *)((char *)this + 0xf06);
     unsigned short *count = (unsigned short *)((char *)this + 0xf08);
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         Func_B08A0();
         return;
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
     } else {
-        if (g_race.input.MenuUp(0) && *selected != 0) {
+        if (g_game.input.MenuUp(0) && *selected != 0) {
             (*selected)--;
             return;
         }
-        if (g_race.input.MenuDown(0) && (int)*selected + 1 < (int)*count) {
+        if (g_game.input.MenuDown(0) && (int)*selected + 1 < (int)*count) {
             (*selected)++;
             return;
         }
-        if (!g_race.input.MenuPressed10(0))
+        if (!g_game.input.MenuPressed10(0))
             return;
         g_fe_557A68 = 0x24;
     }
@@ -765,7 +765,7 @@ void COnlineScreen3ABF9C::Func_B1190()
     int *first = (int *)(self + 0xEF0);
     short *start = (short *)(self + 0xEF8);
     #define total (*(int *)(self + 0xF00))
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         int entry = view->pos + *first;
         if (entry >= 0 && entry < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
             RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 1, entry, self + 4, 0x10);
@@ -782,11 +782,11 @@ void COnlineScreen3ABF9C::Func_B1190()
         }
         return;
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         Func_B06F0();
         return;
     }
-    if (g_race.input.MenuPressed10(0)) {
+    if (g_game.input.MenuPressed10(0)) {
         g_fe_557A68 = 0x24;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -800,7 +800,7 @@ void COnlineScreen3ABF9C::Func_B1190()
         }
         return;
     }
-    if (g_race.input.MenuUp(0)) {
+    if (g_game.input.MenuUp(0)) {
         if (FeListPrev(view)) {
             list->pos = *start + *first + view->pos;
             list->count = total;
@@ -812,7 +812,7 @@ void COnlineScreen3ABF9C::Func_B1190()
         (*first)--;
         goto reload;
     }
-    if (g_race.input.MenuDown(0)) {
+    if (g_game.input.MenuDown(0)) {
         CFeListPos *v = view;
         if (v->Next()) {
             list->pos = *start + *first + v->pos;
@@ -833,7 +833,7 @@ void COnlineScreen3ABF9C::Func_B1190()
         }
         return;
     }
-    if (g_race.input.MenuPressed16(0)) {
+    if (g_game.input.MenuPressed16(0)) {
         if (*first >= 5) {
             *first -= 5;
             Func_B1EA0(this, *first);
@@ -850,7 +850,7 @@ void COnlineScreen3ABF9C::Func_B1190()
         view->count = count;
         goto reload;
     }
-    if (g_race.input.MenuPressed17(0)) {
+    if (g_game.input.MenuPressed17(0)) {
         if (view->pos + *first + 5 <= RankQueryCount(g_netSession.m_lobby.m_rankQuery) - 5) {
             *first += 5;
             goto reload;

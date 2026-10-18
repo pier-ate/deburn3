@@ -9,8 +9,8 @@ static volatile int g_rsSink[8];
 static const void *volatile g_rsEsc[8];
 static void (*volatile g_rsClob)();
 
-// 0xED090 C_vt_003AB4A8::Func_ED090: this=ECX, first=EDI, five stack arguments (ret 0x14); calls out.
-bool C_vt_003AB4A8::Func_ED090(bool first, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+// 0xED090 CB3TableComponent::Func_ED090: this=ECX, first=EDI, five stack arguments (ret 0x14); calls out.
+bool CB3TableComponent::Func_ED090(bool first, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                const void *table, bool flag)
 {
     CONV_STACK(anchor); CONV_STACK(pivot); CONV_STACK(size); CONV_STACK(table); CONV_STACK(flag);
@@ -19,8 +19,8 @@ bool C_vt_003AB4A8::Func_ED090(bool first, const CVec2 *anchor, const CVec2 *piv
     g_rsClob();
     return true;
 }
-// 0xED6C0 C_vt_003AB4A8::Func_ED6C0: this on the stack (ret 4), calls out.
-void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); g_rsSink[1] = 1; g_rsClob(); }
+// 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out.
+void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); g_rsSink[1] = 1; g_rsClob(); }
 // 0xE2880 C_vt_003AB5D8::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
 bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
 {

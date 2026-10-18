@@ -15,10 +15,10 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CRaceObj g_race;
+CB3Game g_game;
 SGameOptions g_options;
 bool g_feFlag_55927E;
-void *volatile g_escape[] = { &g_race, &g_options, &g_feFlag_55927E, &g_screenMgr, &g_menuFlow };
+void *volatile g_escape[] = { &g_game, &g_options, &g_feFlag_55927E, &g_screenMgr, &g_menuFlow };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[8];

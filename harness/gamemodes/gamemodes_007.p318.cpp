@@ -9,16 +9,16 @@
 static void (*volatile g_fp318)();
 static volatile int g_sink318;
 
-struct CCoronaFx { char pad[0x20]; };
-CCoronaFx g_fx;                         // 0x005A9A00
+struct CB3EffectsManager { char pad[0x20]; };
+CB3EffectsManager g_effectsManager;                         // 0x005A9A00
 char g_55A120[16];
 bool g_hudHidden;
 CBreakerState g_breakerState;
-void *volatile g_p318Esc[] = { &g_fx, g_55A120, &g_hudHidden, &g_breakerState };
+void *volatile g_p318Esc[] = { &g_effectsManager, g_55A120, &g_hudHidden, &g_breakerState };
 
 // 0x17390 (real body shape): this=EAX, returns AL.
 CLink *volatile g_special318;
-bool CRaceObj::Is390()
+bool CB3Game::Is390()
 {
     if (current && current == g_special318)
         return true;
@@ -47,7 +47,7 @@ bool __stdcall Func_72A30(void *screen)
     return true;
 }
 // 0x52AB0: this=EBX (aligned frame).
-bool CHud::Setup()
+bool CB3HUDManager::Setup()
 {
     ALIGN_NEED();
     g_fp318();

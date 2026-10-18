@@ -1,4 +1,4 @@
-// 0xCA090 C_vt_003AB4C0::SetHelp for screens_023: this=EAX (kept in ESI), help=EBX, width=XMM0,
+// 0xCA090 CB3HelpBarComponent::SetHelp for screens_023: this=EAX (kept in ESI), help=EBX, width=XMM0,
 // list and b on the stack, ret 8 (shape of harness/frontend/online/C_vt_003ABE04.drv.cpp's stand-in).
 #include "frontend/widgetmgr.h"
 #include "frontend/C_vt_003AB4C0.h"
@@ -9,7 +9,7 @@ static volatile float g_s23F[2];
 static volatile int g_s23Sink[8];
 static void (*volatile g_s23Clob)();
 
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);

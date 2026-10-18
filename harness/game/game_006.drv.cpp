@@ -1,7 +1,7 @@
 // Harness driver for src/game/game_006.cpp: call sites shaped like the originals.
 #include "game/raceobj.h"
 
-CRaceObj g_race;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
+CB3Game g_game;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 volatile float g_timeNow;               // 0x004AE200
 float g_timeStep;                       // 0x004AE1FC
 volatile int g_sink;
@@ -27,10 +27,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CInput *in, int x)
         g_sink = 2;
     UpdateInput(in, x);
     // 0x677fb: or al,0xff; mov edx,0x4ae20c; call; comiss
-    if (g_race.input.IdleTime(-1) > g_sinkF2)
+    if (g_game.input.IdleTime(-1) > g_sinkF2)
         g_sink = 3;
-    g_race.input.MarkActive(-1);        // 0x6782a
-    g_race.input.StopRumble();          // 0x1679a: lea edi,[ebp+0x706c]; mov eax,edi
-    if (g_race.input.StartPressed())    // 0x153ed4: mov edx,0x4ae20c
+    g_game.input.MarkActive(-1);        // 0x6782a
+    g_game.input.StopRumble();          // 0x1679a: lea edi,[ebp+0x706c]; mov eax,edi
+    if (g_game.input.StartPressed())    // 0x153ed4: mov edx,0x4ae20c
         g_sink = 4;
 }

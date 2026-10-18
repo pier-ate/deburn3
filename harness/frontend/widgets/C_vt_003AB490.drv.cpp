@@ -76,7 +76,7 @@ char g_feScr_55C524[4];
 char g_feScr_559ED0[4];
 char g_feScr_5595A4[4];
 void *volatile g_escScr[] = {g_feScr_559680,g_feScr_55A2A4,g_feScr_55A388,g_feScr_55C624,g_feScr_55A394,g_feScr_55A3C0,g_feScr_55A3F8,g_feScr_55A408,g_feScr_55A420,g_feScr_55A430,g_feScr_55AB60,g_feScr_55AB68,g_feScr_55AB74,g_feScr_55AB9C,g_feScr_55ABA0,g_feScr_55ABC4,g_feScr_55ABEC,g_feScr_55AC44,g_feScr_55AC80,g_feScr_55B650,g_feScr_55B6B0,g_feScr_55B6B4,g_feScr_55CBA0,g_feScr_55DF50,g_feScr_55DF8C,g_feScr_55E07C,g_feScr_55E0B0,g_feScr_55FBD0,g_feScr_55FBDC,g_feScr_55FF70,g_feScr_55FFCC,g_feScr_55FFEC,g_feScr_56014C,g_feScr_560184,g_feScr_5601B0,g_feScr_5601D0,g_feScr_561100,g_feScr_562890,g_feScr_5628A8,g_feScr_5628E0,g_feScr_564230,g_feScr_564284,g_feScr_564438,g_feScr_564490,g_feScr_564900,g_feScr_565008,g_feScr_56500C,g_feScr_565010,g_feScr_565060,g_feScr_565130,g_feScr_565D50,g_feScr_5663B0,g_feScr_55B6D0,g_feScr_5595A4,g_feScr_559648,g_feScr_55C694,g_feScr_55A070,g_feScr_55BD98,g_feScr_55C460,g_feScr_55C524,g_feScr_559ED0,g_feScr_5595A4};
-C_vt_003AB490 g_widget;
+CB3HeadingComponent g_widget;
 
 
 CFont *g_font;
@@ -170,7 +170,7 @@ void CSfxPlayer::PlayMedal(int medal, bool ding)
 #include "net/netsession_min.h"
 #include "game/racers.h"
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);   // 0x5A920
-void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style);                     // 0xC8CD0
+void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style);                     // 0xC8CD0
 // 0xC8F10 FeTitleSetStyle: frontend/widgetmgr.h
 CTextBank *g_textBank;
 extern "C" char g_netSessionStorage[0x31000];   // no vtable of CLobbyClient wanted

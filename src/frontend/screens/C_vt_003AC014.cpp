@@ -40,7 +40,7 @@ bool C_vt_003AC014::Activate()
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
     CVec4 dead;                         // only gives the 16-aligned frame
-    C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
+    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
     switch (g_fe_463AF0) {
     case 0:
         g_raceMusicId = 0x94413FA75E03E9D1ui64;
@@ -112,7 +112,7 @@ void C_vt_003AC014::Slot0()
         }
     }
     if (g_fe_463AF0 == 0) {
-        int count = *(int *)((char *)&g_race + 0x2D0A0);
+        int count = *(int *)((char *)&g_game + 0x2D0A0);
         float f = (float)count * 0.142857149f;
         f = f * g_k3A69B4;
         f = f + g_k3A5600;
@@ -140,7 +140,7 @@ static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 
 void Func_77BC0()
 {
     int kind = 0;
-    C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
+    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
     w->m_active = false;
     w->Close();
     int root = g_feTexDict.m_textureId;

@@ -44,7 +44,7 @@ __declspec(noinline) void FlowPickNext()
 
 // The load-confirm flow state's check bytes and the screen state at g_screenMgr+0x3174+4.
 extern bool g_fe_463CE6;                // 0x00463CE6 (g_frontEndRequest+0x6E)
-extern bool g_fe_4D423D;                // 0x004D423D (g_race+0x2D09D)
+extern bool g_fe_4D423D;                // 0x004D423D (g_game+0x2D09D)
 extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 #define kFeBlankText ((const unsigned short *)L"  ")      // 0x38E8A8 (pooled literal)
@@ -344,10 +344,10 @@ static __forceinline void FlowBBegin()
     C_vt_003ABEFC &scr = g_screenMgr.m_s37E4;
     SetCurrentScreen(&scr);
     scr.m_keepMusic = false;
-    int loaderState = *(int *)((char *)&g_feLoader + 0x23C);
+    int loaderState = *(int *)((char *)&g_frontEnd + 0x23C);
     if (loaderState != 0x18 && loaderState != 1) {
-        g_feLoader.Func_154A0();
-        g_feLoader.StopMovie();
+        g_frontEnd.Func_154A0();
+        g_frontEnd.StopMovie();
     }
     scr.m_fadeTime = g_feMovieFadeA;        // read here, after the loader calls (p495_mix: passing it in hoisted the load)
 }
@@ -364,7 +364,7 @@ static __forceinline int FindCar(CFrontEndRequest *req, bool plain, int cls, int
 static __forceinline void FlowBFaderSetup()
 {
     CONV_ALIGN16_OBJ();
-    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_64 = g_feFlag_55927D;
@@ -383,7 +383,7 @@ static __forceinline void FlowBFader(int movie)
     FlowBFaderSetup();
     g_widgetMgr.m_w0000.Start(0);
     g_widgetMgr.m_w0000.Update();
-    *(int *)((char *)&g_feLoader + 0x240) = movie;
+    *(int *)((char *)&g_frontEnd + 0x240) = movie;
     g_widgetMgr.m_w0D80.Func_D4700(0, 3);
     g_screenMgr.m_s37E4.m_skippable = false;
 }
@@ -638,10 +638,10 @@ static void FlowStartMovie(int movie, int text, float fadeTime, bool keepMusic, 
     C_vt_003ABEFC &scr = g_screenMgr.m_s37E4;
     SetCurrentScreen(&scr);
     scr.m_keepMusic = false;
-    int loaderState = *(int *)((char *)&g_feLoader + 0x23C);
+    int loaderState = *(int *)((char *)&g_frontEnd + 0x23C);
     if (loaderState != 0x18 && loaderState != 1) {
-        g_feLoader.Func_154A0();
-        g_feLoader.StopMovie();
+        g_frontEnd.Func_154A0();
+        g_frontEnd.StopMovie();
     }
     scr.m_fadeTime = fadeTime;
     if (keepMusic) {
@@ -650,7 +650,7 @@ static void FlowStartMovie(int movie, int text, float fadeTime, bool keepMusic, 
     }
     if (help)
         g_widgetMgr.m_w0D08.SetHelpOne(help, 0, 80.0f);
-    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_64 = g_feFlag_55927D;
@@ -664,7 +664,7 @@ static void FlowStartMovie(int movie, int text, float fadeTime, bool keepMusic, 
     g_feTexDict.m_layers[lo].mode = 8;
     fader.Start(0);
     fader.Update();
-    *(int *)((char *)&g_feLoader + 0x240) = movie;
+    *(int *)((char *)&g_frontEnd + 0x240) = movie;
     g_widgetMgr.m_w0D80.Func_D4700(0, 3);
     scr.m_skippable = false;
     if (setupMode >= 0)

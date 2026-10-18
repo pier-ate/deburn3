@@ -38,7 +38,7 @@ void *volatile g_esc4C8[] = { g_fe_572104, &g_fe_572034, &g_fe_572070, g_feCamer
 
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC (esc69: the int form; the bool
 // form is a forceinline forwarder in the header).
-void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);
@@ -91,17 +91,17 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
 
-// 0x1C1740 CFeNode::FreeChildren: this=ECX, calls out.
-void CFeNode::FreeChildren() { g_sink[6] = (int)this; g_clob(); }
-typedef void (CFeNode::*PFN_FreeKids4C8)();
-PIN_METHOD(CFeNode, FreeChildren, PFN_FreeKids4C8);
+// 0x1C1740 CGt2dFrame::FreeChildren: this=ECX, calls out.
+void CGt2dFrame::FreeChildren() { g_sink[6] = (int)this; g_clob(); }
+typedef void (CGt2dFrame::*PFN_FreeKids4C8)();
+PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids4C8);
 int g_feScreenPhase;
-void C_vt_003AB558::Slot0(int arg) { g_sink[7] = arg; }
-void C_vt_003AB558::Release() { g_sink[8] = 1; }
+void CB3VSelectComponent::Slot0(int arg) { g_sink[7] = arg; }
+void CB3VSelectComponent::Release() { g_sink[8] = 1; }
 
-C_vt_003AB4C8 g_w4C8;
-struct CMgrStub { char m_pad[0xB9C]; C_vt_003AB4C8 m_w4C8; } g_mgr4C8;
-C_vt_003AB558 g_w558;
+CB3VOptionsSelectComponent g_w4C8;
+struct CMgrStub { char m_pad[0xB9C]; CB3VOptionsSelectComponent m_w4C8; } g_mgr4C8;
+CB3VSelectComponent g_w558;
 
 __declspec(noinline) void BarCallerA(float t)
 {
@@ -119,7 +119,7 @@ __declspec(noinline) void BarCallerB(float t)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall SinkFast4C8(int a, int b) { g_sink[10] = a + b; g_clob(); }
 PIN_FUNC(SinkFast4C8);
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -162,7 +162,7 @@ const SMenuBody *volatile g_menuBody;
 
 extern "C" __declspec(dllexport) int HarnessEntry(int item, bool on, float t)
 {
-    C_vt_003AB4C8 *w = &g_w4C8;
+    CB3VOptionsSelectComponent *w = &g_w4C8;
     w->SetItemOn(item, 0);            // 0x7AC02: ecx=item, edx=this, push 0
     w->SetSeparatorOn(item, on);        // 0x8E525
     w->SetItemEnabled(item, on);        // 0x7983E: esi=this, al, edi

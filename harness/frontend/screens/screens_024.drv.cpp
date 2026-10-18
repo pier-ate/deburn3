@@ -48,7 +48,7 @@ int g_fe_391C8C[16] = { 0, 1, 0x2b8, 0x2b7, 0, 1, 0x1a0, 0x1a1, 0x1a0, 0x1a1 };
 float g_fe_572104[9];
 void *volatile g_escape024[] = { g_fe_391C8C, g_fe_572104 };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     g_ssSink[6] = (int)header;
@@ -61,7 +61,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     g_ssSink[8] = (int)this;
 }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
-void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);
@@ -73,7 +73,7 @@ void C_vt_003AB4C8::SetItem(int item, int on, float scale)
     g_ssClob();
 }
 // 0xF0D30: this=ESI, on=AL, item=EDI (both kept across calls).
-void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
+void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
 {
     char *p = (char *)this;
     g_ssSink[10] = on;
@@ -85,14 +85,14 @@ void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
     g_ssSink[14] = p[4] + item;
 }
 // 0xF0910 Release (slot 1, called directly): this=ECX.
-void C_vt_003AB4C8::Release() { ((CSsPinned *)this)->Touch(); }
+void CB3VOptionsSelectComponent::Release() { ((CSsPinned *)this)->Touch(); }
 volatile float g_timeNow;
 bool CPad::IsComboHeld() { return g_ssSink[20] != 0; }
 #include "../../../src/game/game_001.cpp"
 #include "../../../src/game/game_002.cpp"
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);

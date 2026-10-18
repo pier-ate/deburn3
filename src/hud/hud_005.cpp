@@ -73,7 +73,7 @@ void CMessageWidget::Update(float dt)
                     CVec2 pos(0.0f, 0.0f);
                     CVec2 pivot = g_hudAnchors[m_anchor];
                     CHudSprite *s = *(CHudSprite *MATCH_VOLATILE *)&m_sprite;   // MATCH_VOLATILE: plain scores 22 -> 47
-                    s->SetPromptText(g_hudFont, m_text, &pos, &pivot, &g_hud.barColour,
+                    s->SetPromptText(g_hudFont, m_text, &pos, &pivot, &g_hudManager.barColour,
                                             m_style, m_flag, 0, 64.0f, 0, FLT_MAX);
                     return;
                 }

@@ -31,46 +31,46 @@ void C_vt_003ABFDC::Slot0()
     CONV_ALIGN_NEED();
     if (g_feScreenPhase != 5)
         return;
-    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     switch ((unsigned char)m_keyboard) {
     case 1: {
-        if (g_race.input.MenuLeft(0)) {
+        if (g_game.input.MenuLeft(0)) {
             w.Func_CE080();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuRight(0)) {
+        if (g_game.input.MenuRight(0)) {
             w.Func_CE140();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuUp(0)) {
+        if (g_game.input.MenuUp(0)) {
             w.Func_CE200();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuDown(0)) {
+        if (g_game.input.MenuDown(0)) {
             w.Func_CE250();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             w.Func_CF2E0(w.m_page.type, w.m_page.index);
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressed12(0)) {
             w.Func_CDF80();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressed13(0)) {
             g_sfx.PlayKbSelect();
             w.SelectPage2();
             return;
         }
         CPad *pads[kNumPads];
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -82,7 +82,7 @@ void C_vt_003ABFDC::Slot0()
                 return;
             }
         }
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -94,27 +94,27 @@ void C_vt_003ABFDC::Slot0()
                 return;
             }
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_sfx.PlayKbDelete();
             HideKeyboard();
         }
         return;
     }
     case 0:
-        if (g_race.input.MenuUp(0)) {
+        if (g_game.input.MenuUp(0)) {
             if (m_field != 0) {
                 m_field--;
                 g_sfx.Func_141400();
                 return;
             }
         }
-        if (g_race.input.MenuDown(0)) {
+        if (g_game.input.MenuDown(0)) {
             if (((CFeListPos *)&m_field)->Next()) {
                 g_sfx.Func_141400();
                 return;
             }
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             g_sfx.Func_141440();
             switch (m_field) {
             case 2: {
@@ -131,7 +131,7 @@ void C_vt_003ABFDC::Slot0()
                 g_feFlag_55927F = false;
                 g_feScreenTimer = g_fe_557838;
                 g_feScreenPhase = 3;
-                g_fe_557A6C = g_race.input.m_b38;
+                g_fe_557A6C = g_game.input.m_b38;
                 PlayFeStartSound();
                 break;
             }
@@ -155,7 +155,7 @@ void C_vt_003ABFDC::Slot0()
                 break;
             }
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_fe_557A68 = 3;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -238,7 +238,7 @@ void C_vt_003AC05C::Slot0()
         return;
     switch (g_widgetMgr.m_w68F0.Func_D1660(0, 1)) {
     case 0: {
-        int cursor = g_race.input.m_b38;
+        int cursor = g_game.input.m_b38;
         g_options.autosave = 0;
         g_fe_557A6C = cursor;
         g_fe_557A68 = 1;
@@ -250,7 +250,7 @@ void C_vt_003AC05C::Slot0()
     }
     case 1:
     case 12:
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;

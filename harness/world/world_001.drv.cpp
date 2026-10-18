@@ -16,10 +16,10 @@ SFxCarVec30 g_carVecs;                          // car+0x204 target (0x30 basis 
 extern "C" { char g_fxFireSysStorage[0x200]; }
 #pragma comment(linker, "/alternatename:?g_fxFireSys@@3USFxFireSys@@A=_g_fxFireSysStorage")
 
-CCoronaFx g_fx;                                 // 0x005A9A00
+CB3EffectsManager g_effectsManager;                                 // 0x005A9A00
 float g_fxEpoch = 0.0f;                         // 0x0060DF78 (never written)
 float g_breakerRandScale = 2.3283064e-10f;      // 0x0054F46C
-void *volatile harness_escape_fire[] = { &g_fx };
+void *volatile harness_escape_fire[] = { &g_effectsManager };
 
 static __declspec(noinline) void SpawnAligned(float intensity, float dt)
 {

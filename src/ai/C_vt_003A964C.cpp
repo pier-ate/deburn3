@@ -8,7 +8,7 @@
 #include "gamemodes/gamemode.h"         // g_racerSlots
 #include "core/maths.h"
 
-// TODO(merge): CRaceObj +0x2E210 (include/game/raceobj.h).
+// TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
 extern float g_raceFrameTime;           // 0x004D53B0
 
 // TODO(merge): CRacer +0x64 (include/game/racers.h).

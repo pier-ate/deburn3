@@ -13,9 +13,9 @@
 // esc136: the bar's v/u are stored through a float* view of the pair (v first), which keeps both stores and
 // the texel scale above Place's position temporaries as in the game; member stores (bar->v, bar->u) gave 51.
 
-bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
+bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
 {
-    CHudWidget::Init(1, player, 3, 1, anchor, flags);
+    CB3HUDComponent::Init(1, player, 3, 1, anchor, flags);
 
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
@@ -28,7 +28,7 @@ bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &g_hud.white, &g_hud.white, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &g_hudManager.white, &g_hudManager.white, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
                               g_textBank->strings[TEXT_TIMER_LABEL]);
 
     CHudSprite *label = m_sprites[LABEL];
@@ -39,14 +39,14 @@ bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
     uv[1] = 0.0f;
     // esc199: the game divides 38 (0x399654) and then multiplies by the folded 27/174 (0x3B2094 = 0.155172408)
     uv[0] = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (27.0f / 174.0f);
-    bar->Place(right, pivot, size, g_hud.barColour, HudDrawBar);
+    bar->Place(right, pivot, size, g_hudManager.barColour, HudDrawBar);
     Refresh();
     return true;
 }
 
 // FUNCTION: 0x0005a5d0
 // (formerly not matching: formerly not matching: only through the tail jump into Refresh, which differs)
-void CTimerWidget::Update(float dt)
+void CB3HUDTimer::Update(float dt)
 {
     if (m_progress->finished) {
         for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -62,7 +62,7 @@ void CTimerWidget::Update(float dt)
 }
 
 // FUNCTION: 0x0005a640  (NONMATCHING: one store scheduled early: the game stores m_shown after the seconds subtraction; tried: m_shown store before/after a secs local, int/float secs locals, store after _snprintf (worse 18), args read through m_shown, /60 vs *1/60 swapped, mins local, ternary clamps, CRaceProgress copy local, text[] declared first, 60*x commuted, m_shown as the clamp variable (worse), permuter 200 s/940 variants; all score 6 = source order insensitive; suspect: scheduler tie from something outside the statement order, e.g. the clamp shape or a callee; best score 6)
-void CTimerWidget::Refresh()
+void CB3HUDTimer::Refresh()
 {
     CONV_STACK_THIS();
     CHudView *view = &m_owner->players[m_player].view;
@@ -81,12 +81,12 @@ void CTimerWidget::Refresh()
     Utf8ToUnicode(text, m_text, 8);
 
     CVec4 colour;
-    colour = g_hud.colourLo;
-    CVec4 colour2 = Lerp(g_hud.colourLo, g_hud.colourHi, 0.75f);
+    colour = g_hudManager.colourLo;
+    CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
     if (t < 11.0f) {
         float f = t - (int)t;
-        colour = Lerp(colour, g_hud.colourHi, f);
-        colour2 = Lerp(colour2, g_hud.colourMid, f);
+        colour = Lerp(colour, g_hudManager.colourHi, f);
+        colour2 = Lerp(colour2, g_hudManager.colourMid, f);
     }
 
     CVec2 pivot(1.0f, g_hudFont->baseline);

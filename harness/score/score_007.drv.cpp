@@ -54,13 +54,13 @@ void *volatile harness_escape_p226c[] = { &g_caster, &g_fwdVec };
 #include "race/playerflow.h"
 #include "world/trafficnet.h"
 #include "world/worldstream.h"
-CRaceObj g_race;
-CTrafficWorld g_trafficWorld;
+CB3Game g_game;
+CB3TrafficSystem g_trafficSystem;
 CWorldStream g_worldStreams[2];
 struct CHudCar;
 int g_hudCarCount;
 CHudCar *g_hudCars[8];
-void *volatile harness_escape_blob[] = { &g_race, &g_trafficWorld, &g_worldStreams, &g_hudCarCount, &g_hudCars };
+void *volatile harness_escape_blob[] = { &g_game, &g_trafficSystem, &g_worldStreams, &g_hudCarCount, &g_hudCars };
 // 0x15D6C0 (this=ECX): the real body (src/camera/C_vt_003AA0C4.cpp).
 float CFlowTimer::Elapsed()
 {

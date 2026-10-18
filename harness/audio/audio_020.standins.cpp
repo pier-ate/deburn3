@@ -115,7 +115,7 @@ void CSoundBankList::Unload(void *bank)
 void CMusicStream::Stop() { g_mpFp(); g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; }
 
 // 0x17310: this=EAX, returns AL.
-bool CRaceObj::IsShowingReplay() { bool r = state != 0; g_mpFp(); return r; }
+bool CB3Game::IsShowingReplay() { bool r = state != 0; g_mpFp(); return r; }
 
 // 0x1D032C (xapilib, stdcall, outside LTCG).
 BOOL WINAPI XGetSoundtrackSongInfo(DWORD a, UINT b, PDWORD c, PDWORD d, PWSTR e, UINT f)
@@ -144,7 +144,7 @@ void CSoundtrackInfo::Load(int index)
 // 0x155DB0: this=ESI.
 void CMusicStream::CreateDecoder() { g_mpFp(); g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; }
 // 0xE2780: this=EAX, returns the CgsID in EDX:EAX.
-CgsID C_vt_003AB4D0::CurrentTrack() { g_mpSink = m_isVehicle; g_mpFp(); return g_mpTrack; }
+CgsID CB3SatNavComponent::CurrentTrack() { g_mpSink = m_isVehicle; g_mpFp(); return g_mpTrack; }
 
 // 0x155D60: this=ESI, song=EAX.
 void CMusicStream::OpenSong(int song) { g_mpSink = song; g_mpFp(); g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; }
@@ -196,7 +196,7 @@ bool CInput::StartPressed() { StartSink(1, this); g_mpFp(); return g_mpSink != 0
 CTextBank *g_textBank;
 extern "C" char g_eaTraxStorage[0x50];
 char g_eaTraxStorage[0x50];
-#pragma comment(linker, "/alternatename:?g_eaTrax@@3VCEATrax@@A=_g_eaTraxStorage")
+#pragma comment(linker, "/alternatename:?g_eaTraxDisplay@@3VCB3EATraxDisplay@@A=_g_eaTraxStorage")
 void *volatile harness_escape_ea2[] = { &g_textBank, g_eaTraxStorage };
 
 // 0x243BD0 strstr (CRT; cdecl, outside LTCG).

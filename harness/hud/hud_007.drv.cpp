@@ -2,7 +2,7 @@
 #include "hud/lapwidget.h"
 
 // Stand-ins for globals owned by other TUs.
-CRaceObj       g_race;                  // 0x004A71A0 (current, sub)
+CB3Game       g_game;                  // 0x004A71A0 (current, sub)
 CTextBank     *g_textBank;
 CFont         *g_hudFont;
 CRaceState     g_raceState;
@@ -15,7 +15,7 @@ extern const float g_k387C04 = 0.06f;
 extern const float g_k3A2D50 = 2.5f;   // 0x003A55F8
 int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
-CHud g_hud;
+CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
@@ -27,10 +27,10 @@ CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
 // The static widget objects (owned by the HUD manager TU).
-CLapWidget g_lapWidget0;                // 0x003FD4F8
-CLapWidget g_lapWidget1;                // 0x003FE648
+CB3HUDLapTimer g_lapWidget0;                // 0x003FD4F8
+CB3HUDLapTimer g_lapWidget1;                // 0x003FE648
 
-CHudWidget *g_widgets[2] = { &g_lapWidget0, &g_lapWidget1 };
+CB3HUDComponent *g_widgets[2] = { &g_lapWidget0, &g_lapWidget1 };
 // The game reloads g_textBank after the m_totalText stores (R6g).
 void *volatile harness_escape[] = { &g_textBank };
 float g_dt;

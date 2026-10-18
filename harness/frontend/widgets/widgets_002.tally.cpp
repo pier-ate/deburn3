@@ -26,19 +26,19 @@ static volatile int g_tSink[24];
 
 float g_worldTime;                      // 0x0060EA20
 float g_engineDuckTime;                 // 0x0040E12C
-CRaceObj g_race;                        // 0x004A71A0
+CB3Game g_game;                        // 0x004A71A0
 // 0x00550C38: a class with virtuals, so raw storage aliased to the extern name (no vtable needed)
-extern "C" char g_wStorage550C38[sizeof(C_vt_003AB4C0)];
-char g_wStorage550C38[sizeof(C_vt_003AB4C0)];
-#pragma comment(linker, "/alternatename:?g_feWidget550C38@@3VC_vt_003AB4C0@@A=_g_wStorage550C38")
-extern C_vt_003AB4C0 g_feWidget550C38;
+extern "C" char g_wStorage550C38[sizeof(CB3HelpBarComponent)];
+char g_wStorage550C38[sizeof(CB3HelpBarComponent)];
+#pragma comment(linker, "/alternatename:?g_feWidget550C38@@3VCB3HelpBarComponent@@A=_g_wStorage550C38")
+extern CB3HelpBarComponent g_feWidget550C38;
 CTextBank *g_textBank;                  // 0x004D532C
 CBreakerState g_breakerState;           // 0x00739C60
 int g_73B938;                           // 0x0073B938
 unsigned short *g_feTextHeap;           // 0x00559278
 CRaceState g_raceState;                 // 0x0073A184
 CSnapSession *g_session;                // 0x004D5370
-void *volatile g_escapeTally[] = { &g_race.crashSetup2P, &g_worldTime, &g_engineDuckTime, &g_race, &g_feWidget550C38,
+void *volatile g_escapeTally[] = { &g_game.crashSetup2P, &g_worldTime, &g_engineDuckTime, &g_game, &g_feWidget550C38,
                                    &g_textBank, &g_breakerState, &g_73B938, &g_feTextHeap, &g_raceState,
                                    &g_session };
 
@@ -79,11 +79,11 @@ void FormatWithText(const UTF16 *const *text, const UTF16 *fmt, UTF16 *dst)
     g_tClob();
 }
 
-void C_vt_003AB4C0::Func_CA700(int pos, bool last)
+void CB3HelpBarComponent::Func_CA700(int pos, bool last)
 {
     CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(last);
     g_tSink[17] = (int)this + pos + last;
     g_tClob();
 }
-__declspec(noinline) void C_vt_003AB4C0::UpdateBounds() { g_tSink[18] = (int)this; g_tClob(); }
-__declspec(noinline) bool CRaceObj::Is390() { g_tSink[19] = (int)this; g_tClob(); return g_tSink[20] != 0; }
+__declspec(noinline) void CB3HelpBarComponent::UpdateBounds() { g_tSink[18] = (int)this; g_tClob(); }
+__declspec(noinline) bool CB3Game::Is390() { g_tSink[19] = (int)this; g_tClob(); return g_tSink[20] != 0; }

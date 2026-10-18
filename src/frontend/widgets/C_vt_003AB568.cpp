@@ -105,7 +105,7 @@ CgsID C_vt_003AB568::Refresh()
 }
 
 // CIdList::GetRegion (0x157630) as the game expands it here (the harness's inline stand-in shape).
-// esc227: called through g_race.trackList.GetRegion / FindTrackIndex the final link called both out of
+// esc227: called through g_game.trackList.GetRegion / FindTrackIndex the final link called both out of
 // line (assets_007, camera_001 define them as plain functions), while the game expands both (the harness
 // had them inline, so it MATCHed): use the expanded twins.
 static __forceinline int IdRegionInline(CgsID id)
@@ -144,8 +144,8 @@ int C_vt_003AB568::BuildList()
     } else {
         {
             int i = 0;
-            while (i < g_race.trackList.count) {
-                CgsID id = g_race.trackList.ids[i];
+            while (i < g_game.trackList.count) {
+                CgsID id = g_game.trackList.ids[i];
                 if (IdRegionInline(id) == m_region) {
                     m_tracks[n] = id;
                     m_trackText[n] = GetTrackVariantNameId(TrackIndexOf(id));

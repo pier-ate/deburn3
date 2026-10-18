@@ -5,7 +5,7 @@
 
 // FUNCTION: 0x001a8c90  (NONMATCHING: +0xC4/+0x11C stores swapped, m_17a load placed late, m_60 zero in XMM1 not XMM3, pop edi/+0x176 order; tried: -1 timers as a 3-trip loop = 36->20 kept, swapping speed/linkDist no change, m_60 earlier/_mm_set_ps worse, 14C-15C as loop worse; suspect: an inline helper grouping the timer/racer stores; best score 20)
 // Three callers (the traffic set-up loops at 0x1A1100, 0x1A1813, 0x1A1E73).
-void CTrafficDriver::Reset()
+void CB3TrafficVehicle::Reset()
 {
     m_matrix.row[0] = g_vecX;
     m_matrix.row[1] = g_vecY;
@@ -66,7 +66,7 @@ void CTrafficDriver::Reset()
 // FUNCTION: 0x001a8e80
 // Caller 0x1A8FCE (0x1A8EE0). Looks for the next link; when it finds one and the route asked for
 // it, clears the request.
-void CTrafficDriver::TryLink()
+void CB3TrafficVehicle::TryLink()
 {
     bool pending = (m_route->m_flags >> 2) & 1;
     if (m_route->FindLink(&m_link, &m_linkDist, &m_pos, m_route->m_4c, pending) && pending) {
@@ -78,7 +78,7 @@ void CTrafficDriver::TryLink()
 // FUNCTION: 0x001a8ee0  (NONMATCHING: one instruction: the game tests the GetTrafficCar result with `test eax,eax`; this build reuses the flags of the add; tried: explicit `car = 0; if ..` and `car != 0` (M38), escaping g_trafficCars in the driver, car-pointer chain `car = car ? GetTrafficCar(car->ahead) : ..` (12), forceinline helper with two `return GetTrafficCar(..)` (17: test appears but the null path is not threaded), same helper with one return (10); suspect: an inline accessor shape that leaves a join before the null test; best score 10)
 // Caller 0x1A6DDD (0x1A6B40). While joining a path: slow down behind the car already on it, or
 // switch over once past the join point. Otherwise looks for the next link and sets the indicators.
-void CTrafficDriver::UpdateLink()
+void CB3TrafficVehicle::UpdateLink()
 {
     CTrafficPath *link = m_link;
     if (link) {
@@ -121,7 +121,7 @@ void CTrafficDriver::UpdateLink()
 
 // FUNCTION: 0x001a9040
 // Moves the vehicle onto `link` at parameter `dist`, with a random lateral offset.
-void CTrafficDriver::EnterLink(CTrafficPath *link, float dist)
+void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float dist)
 {
     float offset = (float)((int)(g_trafficRandom.Int() % 1000) - 500) * 0.0002f + 0.5f;
     unsigned char ahead = m_route->m_45;

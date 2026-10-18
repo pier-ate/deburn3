@@ -6,13 +6,13 @@ extern const float g_k3A7F34 = 10.0f;
 #include "game/racers.h"
 
 float      g_frameTime;                 // 0x0060EA1C
-CRaceObj   g_race;                      // 0x004A71A0
-void *volatile g_pins[] = { &g_frameTime, &g_race };
+CB3Game   g_game;                      // 0x004A71A0
+void *volatile g_pins[] = { &g_frameTime, &g_game };
 static void (*volatile g_fp)();
 volatile int g_sink;
 
 // 0x17310: this in EAX, ret AL.
-bool CRaceObj::IsShowingReplay() { g_sink = state; g_fp(); return g_sink != 0; }
+bool CB3Game::IsShowingReplay() { g_sink = state; g_fp(); return g_sink != 0; }
 
 // 0x1797F0 (ai_018): this in ECX, racer in EAX.
 void CBoostBar::UpdateEffects(CRacer *racer)

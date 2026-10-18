@@ -69,6 +69,6 @@ void __stdcall Func_77DC0(CScreenMgr *mgr)
     g_widgetMgr.m_w0D80.Func_D4700(0x104, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     v->state = 1;
-    g_feLoader.StopMovie();
+    g_frontEnd.StopMovie();
     g_musicPlayer.SetMode(1);
 }

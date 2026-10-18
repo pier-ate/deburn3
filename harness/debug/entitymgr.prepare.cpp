@@ -32,13 +32,13 @@ struct SCrashTableInit;
 struct SStreamCopy;
 struct CTrafficWorldView;
 struct CVehicleBank;
-struct CCoronaFx;
+struct CB3EffectsManager;
 
 // 0x1B5A80: this=ECX, returns true.
 bool CRaceClock::Init() { g_pv1 <<= (int)this; return true; }
 
 // 0x18B250: this=EDI (a local with more uses takes ESI).
-bool CWorldEnv::Prepare()
+bool CB3GameData::Prepare()
 {
     int a = g_pv2;
     g_pvFp();
@@ -77,7 +77,7 @@ bool __stdcall Func_10C5F0(SCrashTableInit *table) { CONV_STACK(table); g_pv9 = 
 PIN_FUNC(Func_10C5F0);
 
 // 0x1A13F0: traffic=EAX.
-__declspec(noinline) bool CTrafficWorld::UpdateLoad() { g_pv10 = (int)this; g_pvFp(); return g_pv10 != 0; }
+__declspec(noinline) bool CB3TrafficSystem::UpdateLoad() { g_pv10 = (int)this; g_pvFp(); return g_pv10 != 0; }
 
 // 0x167220: no arguments.
 __declspec(noinline) bool EntityMgr_LoadRaceFlow() { g_pvFp(); return g_pv10 != 0; }
@@ -123,7 +123,7 @@ __declspec(noinline) void ResetEntityTable(CVehicleBank *bank)   // esc77: recip
 // 0x52AB0: this=EBX.
 // esc77: RULES stand-in recipe 5 (EBX): the loop's two locals live across g_pvFp take ESI/EDI.
 static int g_pvArr[8];
-bool CHud::Setup()
+bool CB3HUDManager::Setup()
 {
     g_pvFp();
     g_pv4 = (int)this;
@@ -144,7 +144,7 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
 PIN_FUNC(UpdateTrafficSections);
 
 // 0x17EE00: fx pushed, ret 4.
-bool __stdcall FxInit17EE00(CCoronaFx *fx) { CONV_STACK(fx); g_pv6 = (int)fx; g_pvFp(); return g_pv6 != 0; }
+bool __stdcall FxInit17EE00(CB3EffectsManager *fx) { CONV_STACK(fx); g_pv6 = (int)fx; g_pvFp(); return g_pv6 != 0; }
 PIN_FUNC(FxInit17EE00);
 
 // 0x1674B0: flow=ESI.

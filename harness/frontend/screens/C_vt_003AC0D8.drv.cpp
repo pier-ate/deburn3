@@ -20,7 +20,7 @@ CFeHelpText g_fe_46889C;
 void *volatile g_74750Escape[] = { &g_fe_46889C };
 
 // 0xE2840 IsSelectedLocked (this=ECX).
-bool C_vt_003AB4D0::IsSelectedLocked()
+bool CB3SatNavComponent::IsSelectedLocked()
 {
     g_ssSink[0] = (int)this;
     g_ssClob();
@@ -42,7 +42,7 @@ int GetEventTextId(int type, bool title)
     return g_ssSink[6];
 }
 // 0xCAD00: this=EDI, text/a/b on the stack, width in XMM0 (ret 0xC).
-void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float width)
+void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, float width)
 {
     ALIGN_NEED();
     CONV_STACK(text);

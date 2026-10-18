@@ -241,7 +241,7 @@ bool OnlineAddGame(SOnlineGameInfo g, COnlineScreen3ABE74 *screen)
             return true;
     }
     CgsID id = ((CgsID)g.idHi << 32) | g.idLo;
-    if (g_race.trackList.Find(id) < 0)
+    if (g_game.trackList.Find(id) < 0)
         return true;
     SOnlineGameEntry e;
     e.m_30 = g.m_30;
@@ -441,14 +441,14 @@ void COnlineScreen3ABE74::Slot0()
     case 1: {
         int prev = m_sel;
         CFeListPos *list = (CFeListPos *)&m_sel;
-        if (m_count > 0 && g_race.input.MenuAccept(0)) {
+        if (m_count > 0 && g_game.input.MenuAccept(0)) {
             int row = m_sel;
             if (!IsBelowLimit(row))
                 return;
             JoinProgress(this, row);
             return;
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_fe_557A68 = 3;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -456,7 +456,7 @@ void COnlineScreen3ABE74::Slot0()
             PlayFeBackSound();
             return;
         }
-        if (g_race.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressed10(0)) {
             g_fe_557A68 = 0x24;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -464,7 +464,7 @@ void COnlineScreen3ABE74::Slot0()
             PlayFeBackSound();
             return;
         }
-        if (!((g_race.input.MenuUp(0) && list->Prev()) || (g_race.input.MenuDown(0) && list->Next())))
+        if (!((g_game.input.MenuUp(0) && list->Prev()) || (g_game.input.MenuDown(0) && list->Next())))
             return;
         if (IsBelowLimit(m_sel))
             g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 3);
@@ -489,11 +489,11 @@ void COnlineScreen3ABE74::Slot0()
             ShowLobbyError(code);
         }
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_fe_557A68 = 0x18;
             goto startTail;
         }
-        if (g_race.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressed10(0)) {
             g_fe_557A68 = 0x24;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -501,7 +501,7 @@ void COnlineScreen3ABE74::Slot0()
             PlayFeBackSound();
             return;
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             m_flag1941 = 0;
             m_idCount = 0;
             g_netSession.m_lobby.ListBuddies((CLobbyClient::BuddyListCb)OnlineListAddId, this);
@@ -568,7 +568,7 @@ void COnlineScreen3ABE74::Slot0()
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             PlayFeStartSound();
             g_sfx.PlayJoinedGame();
             return;

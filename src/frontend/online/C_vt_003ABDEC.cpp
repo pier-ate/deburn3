@@ -38,21 +38,21 @@ bool COnlineScreen3ABDEC::Activate()
 void COnlineScreen3ABDEC::Slot0()
 {
     if (g_feScreenPhase == 5) {
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             OnlineScreenAccept();
             return;
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             OnlineScreenBack(3);
             return;
         }
-        if (g_race.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressed10(0)) {
             OnlineScreenBack(0x24);
             return;
         }
-        if (g_race.input.MenuUp(0) && m_list.Prev())
+        if (g_game.input.MenuUp(0) && m_list.Prev())
             return;
-        if (g_race.input.MenuDown(0))
+        if (g_game.input.MenuDown(0))
             m_list.Next();
     }
 }

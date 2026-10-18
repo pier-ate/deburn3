@@ -19,8 +19,8 @@ extern const int g_onlineRowTexts[]; const int g_onlineRowTexts[8] = { 1, 2, 3, 
 #define ONL_REL_AB5D8
 #include "online_standins.h"
 void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
-// 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX; calls out.
-void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
+// 0xED140 CB3TableComponent::Func_ED140: this=ECX; calls out.
+void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 // 0xEDD80 C_vt_003AB550::Release (called directly): this=ECX, calls out.
 void C_vt_003AB550::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[26] = 3; }
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[1] = 11; }

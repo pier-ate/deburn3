@@ -60,14 +60,14 @@ inline CMaskScreenView *View(C_vt_003ABE3C *s) { return reinterpret_cast<CMaskSc
 void Func_87830();
 
 // Other TUs' functions called from here, shaped as LTCG chose (the callers are all visible).
-class C_vt_003AB500;
-void __stdcall Func_E9C50(C_vt_003AB500 *w);            // 0xE9C50 (this on the stack, ret 4)
-bool Func_E6780(C_vt_003AB500 *w);                      // 0xE6780 (this=EAX)
-bool Func_E6B70(C_vt_003AB500 *w);                      // 0xE6B70 (this=EAX; returns true, result unused by the caller)
-// 0xE54F0 is the member C_vt_003AB500::Func_E54F0 (this=EDI; esc54 removed the free view).
-bool Func_E59A0(C_vt_003AB500 *w);                      // 0xE59A0 (this=EAX)
+class CB3PostEventComponent;
+void __stdcall Func_E9C50(CB3PostEventComponent *w);            // 0xE9C50 (this on the stack, ret 4)
+bool Func_E6780(CB3PostEventComponent *w);                      // 0xE6780 (this=EAX)
+bool Func_E6B70(CB3PostEventComponent *w);                      // 0xE6B70 (this=EAX; returns true, result unused by the caller)
+// 0xE54F0 is the member CB3PostEventComponent::Func_E54F0 (this=EDI; esc54 removed the free view).
+bool Func_E59A0(CB3PostEventComponent *w);                      // 0xE59A0 (this=EAX)
 void Func_61F20(char *table);                           // 0x61F20 (table=EBX; src/frontend/loadscreen.cpp)
-void Func_C8A60(int value, C_vt_003AB490 *w);   // 0xC8A60 (value=EBX, this=ESI)
+void Func_C8A60(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI)
 
 // Placeholders: the menu-state block at 0x463C78 (see modes007.h g_463C78).
 extern char g_463C78[];                 // 0x00463C78

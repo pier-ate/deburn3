@@ -32,10 +32,10 @@ char g_viewFrustum[0x100];                        // 0x004D67F0
 unsigned char g_flowFlagsC20[0xC50 * 2];          // 0x004D0740
 CVec4 g_axisX;                                    // 0x004175F0
 CVec4 g_axisY;                                    // 0x00417600
-CCoronaFx g_fx;                                   // 0x005A9A00
+CB3EffectsManager g_effectsManager;                                   // 0x005A9A00
 CVec4 g_glowVecs[6];                              // 0x00417620
 int g_numFlowCars;                                // 0x00731F9C (g_flowCars is in trafficmodels.drive.cpp)
-void *volatile harness_escape_render[] = { g_worldStreams, &g_modelBlurState, &g_fx, g_viewFrustum, &g_numFlowCars };
+void *volatile harness_escape_render[] = { g_worldStreams, &g_modelBlurState, &g_effectsManager, g_viewFrustum, &g_numFlowCars };
 
 // 0x19D710: this=EDI, callback and context on the stack (ret 8).
 void CWorldStream::ForEachB(BlockFn fn, void *context)
@@ -95,7 +95,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placemen
 }
 
 // 0x187C70: fx=EDI, p=ESI, b=EBX.
-void FxSub187C70(CCoronaFx *fx, void *p, unsigned char b)
+void FxSub187C70(CB3EffectsManager *fx, void *p, unsigned char b)
 {
     g_fpR();
     ((int *)p)[0] = (int)fx;
@@ -110,7 +110,7 @@ static void *volatile g_normEscape;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fpR(); }
 
 // 0x1A5110 etc.: stdcall(traffic, view) from the entity manager's per-view render.
-extern "C" __declspec(dllexport) void HarnessEntryRender(CTrafficWorld *traffic, int view)
+extern "C" __declspec(dllexport) void HarnessEntryRender(CB3TrafficSystem *traffic, int view)
 {
     RenderTraffic(traffic, view);
 }

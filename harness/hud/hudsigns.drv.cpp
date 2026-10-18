@@ -1,18 +1,18 @@
-// Harness driver for src/hud/hudsigns.cpp (sign textures, CHudWidget base methods).
+// Harness driver for src/hud/hudsigns.cpp (sign textures, CB3HUDComponent base methods).
 #include "hud/hudwidget.h"
 #include "common/pin.h"
 
 static CVec4 *volatile g_aligned4;
 
 // Stand-ins for globals owned by other TUs.
-CRaceObj       g_race;
+CB3Game       g_game;
 CTextBank     *g_textBank;
 CFont         *g_hudFont;
 CRaceState     g_raceState;
 CPlayerCar     g_playerCars[2];
 int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
-CHud g_hud;
+CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9], g_hudSlideDirs[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
@@ -45,8 +45,8 @@ bool HudLoadSignTextures();
 static __declspec(noinline) void CallResetSigns() { CVec4 al_v; al_v.x = 1.0f; al_v.y = 2.0f; al_v.z = 3.0f; al_v.w = 4.0f; g_aligned4 = &al_v; HudResetSigns(); }
 
 // A widget like the game's (the base methods are reached from 19 Init call sites, the vtable and
-// three SetVisible / SetPoolLayers callers).
-class CTestWidget : public CHudWidget
+// three SetVisible / AdjustScalingForSplitScreen callers).
+class CTestWidget : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);
@@ -55,13 +55,13 @@ public:
     int  m_pad[8];
 };
 void CTestWidget::Update(float dt) { m_pad[0]++; }
-// 0x51650-style Init: CHudWidget::Init(1, player, 4, 1, anchor, flags), this in ESI.
+// 0x51650-style Init: CB3HUDComponent::Init(1, player, 4, 1, anchor, flags), this in ESI.
 bool CTestWidget::Init(int player, int anchor, int flags)
 {
-    CHudWidget::Init(1, player, 4, 1, anchor, flags);
+    CB3HUDComponent::Init(1, player, 4, 1, anchor, flags);
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
-    SetPoolLayers();
+    AdjustScalingForSplitScreen();
     return true;
 }
 // 0x4EF50-style fade override: calls SetVisible with this in EDI and the flag in EBX.
@@ -74,7 +74,7 @@ void CTestWidget::Fade(float t, bool in)
 }
 
 CTestWidget g_testWidgets[3];
-CHudWidget *g_widgets[3] = { &g_testWidgets[0], &g_testWidgets[1], &g_testWidgets[2] };
+CB3HUDComponent *g_widgets[3] = { &g_testWidgets[0], &g_testWidgets[1], &g_testWidgets[2] };
 float g_t, g_dt;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
@@ -86,7 +86,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     case 1: g_testWidgets[1].Init(1, 5, 2); break;
     case 2: g_testWidgets[2].Fade(g_t, i == 2); break;
     }
-    g_widgets[i % 3]->SetFade(g_t, i != 0, 0, 1);       // 0x4D897: through the vtable
+    g_widgets[i % 3]->UpdateTransition(g_t, i != 0, 0, 1);       // 0x4D897: through the vtable
     g_widgets[i % 3]->Slot2(true, 2, 3);
     g_widgets[i % 3]->Update(g_dt);
 }

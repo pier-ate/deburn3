@@ -13,7 +13,7 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CRaceObj g_race;
+CB3Game g_game;
 CSnapSession *g_session;
 
 static void (*volatile g_clob)();

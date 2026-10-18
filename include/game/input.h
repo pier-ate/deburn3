@@ -1,5 +1,5 @@
 // Controller input: the pad device state, the per-slot pad queries (CPad), the menu repeat state,
-// and CInput, the input object at 0x004AE20C (a member of the game object, g_race+0x706C).
+// and CInput, the input object at 0x004AE20C (a member of the game object, g_game+0x706C).
 //
 // One header for what were include/app/pad.h (CPad, CPadDevice), include/game/input.h (CInput)
 // and the CPadSlot/CPadDevice/CInput declarations of include/frontend/fecommon.h (CPadSlot was
@@ -184,7 +184,7 @@ struct CPad
     float Button18();                   // 0x000210E0
     float Button19Press();              // 0x00021140
     // Two definitions of one body (RULES R6e): the header inline Button16 is expanded in
-    // CButtonWidget::Update (0x51230); ClampedButton16 is the plain function at 0x000211B0
+    // CB3HUDLap::Update (0x51230); ClampedButton16 is the plain function at 0x000211B0
     // (app_006.cpp; this=ECX, ret XMM0, clobbers XMM0/XMM1 only), called by CVehicle::Func_117F90
     // (0x1180B9), which keeps 0.1f in XMM2 across the call.
     float ClampedButton16();
@@ -316,8 +316,8 @@ struct CInput
     void InitDevices();
 };
 
-// The instance is CRaceObj::input (g_race+0x706C, 0x004AE20C; include/game/raceobj.h).
-extern CPadDevice g_padDevices[kNumPads];   // 0x004AE2A4 (= g_race.input+0x98; addressed absolutely)
+// The instance is CB3Game::input (g_game+0x706C, 0x004AE20C; include/game/raceobj.h).
+extern CPadDevice g_padDevices[kNumPads];   // 0x004AE2A4 (= g_game.input+0x98; addressed absolutely)
 
 extern bool g_752D33;                   // 0x00752D33 (rumble blocked: probably "paused")
 extern int  g_557A70;                   // 0x00557A70 (front end: rumble blocked when != 0)

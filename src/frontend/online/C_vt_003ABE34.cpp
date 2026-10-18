@@ -118,7 +118,7 @@ void COnlineScreen3ABE34::Func_B34F0()
         g_widgetMgr.m_w0C8C.Setup(list, items);
     }
     CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         if (p && p->menu.rep[kMenuUp].pressed) {
@@ -129,7 +129,7 @@ void COnlineScreen3ABE34::Func_B34F0()
             break;
         }
     }
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         if (p && p->menu.rep[kMenuDown].pressed) {
@@ -140,7 +140,7 @@ void COnlineScreen3ABE34::Func_B34F0()
             break;
         }
     }
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -166,7 +166,7 @@ void COnlineScreen3ABE34::Func_B34F0()
             OnlineEnterWait();
         }
     }
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         if (p && p->menu.rep[6].pressed) {
@@ -286,14 +286,14 @@ void COnlineScreen3ABE34::Func_B4350()
         g_widgetMgr.m_w0D80.Release();
         g_widgetMgr.m_w0D80.Func_D4700(0x4001, 0);
     }
-    if (count == 4 && g_race.input.MenuAccept(0)) {
+    if (count == 4 && g_game.input.MenuAccept(0)) {
         g_xnetLink.Func_1B6750((char *)this + 0x384);
         m_110 = 2;
         OnlineEnterWait();
         return;
     }
 back:
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         if (count > 0) {
             if (count == 4) {
                 g_widgetMgr.m_w0D80.Release();
@@ -588,7 +588,7 @@ static __forceinline bool AnyPadPressed(int slot)
 {
     CPad *list[kNumPads];
     for (char i = 0; i < kNumPads; i++)
-        list[i] = &g_race.input.pads[i];
+        list[i] = &g_game.input.pads[i];
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = list[i];
         bool pressed = false;

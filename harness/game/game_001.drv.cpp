@@ -2,14 +2,14 @@
 // (0x4AE20C) into EDX or ESI and the player into AL, then test AL.
 #include "game/raceobj.h"
 
-CRaceObj g_race;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
+CB3Game g_game;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 volatile float g_timeNow;               // 0x004AE200
 char g_player;
 volatile int g_sink;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    CInput &in = g_race.input;
+    CInput &in = g_game.input;
     if (!in.ActivePadsConnected())      // 0x6399b
         g_sink = 1;
     if (in.MenuAccept(0))               // 0x7156c: xor al,al; mov esi,0x4ae20c

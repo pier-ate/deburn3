@@ -67,7 +67,7 @@ void ArmTimer(SFxTimer *t)
 
 // FUNCTION: 0x0017f6e0 ClearLists
 // Zeroes the m_0c field of every particle in the three lists' live windows.
-void CCoronaFx::ClearLists()
+void CB3EffectsManager::ClearLists()
 {
     for (int l = 0; l < 3; l++) {
         SFxList &list = lists[l];
@@ -83,7 +83,7 @@ void CCoronaFx::ClearLists()
 
 // FUNCTION: 0x0017f670
 // Anchors the effects 2 units behind the current view's placement and empties the lists.
-void CCoronaFx::ResetAnchor()
+void CB3EffectsManager::ResetAnchor()
 {
     CViewTarget *t = g_currentView->m_target;
     CVec4 dir = PlacementDirection(t->m_placement);
@@ -95,7 +95,7 @@ void CCoronaFx::ResetAnchor()
 // FUNCTION: 0x0017f730
 // Per-car update: the crash particles while the car is live (m_68), then the boost flame glow unless
 // the car is flagged out (m_18fa).
-void CCoronaFx::Func_17F730(SFxCar *car)
+void CB3EffectsManager::Func_17F730(SFxCar *car)
 {
     CONV_STACK(car);
     if (car->m_68)
@@ -110,7 +110,7 @@ void DrawShapePool(CShapeParticlePool *pool, int arg);   // 0x3C390 (pool in EDI
 
 // FUNCTION: 0x0017f770
 // Draws the mesh particles, the skid marks and (unless the HUD is hidden for the view) the scrapes.
-void CCoronaFx::Render(int view)
+void CB3EffectsManager::Render(int view)
 {
     // g_graphicsManager+0x64: byte flag, set while the 3D scene is being drawn (TODO: name it).
     if (*((bool *)&g_graphicsManager + 0x64)) {
@@ -206,7 +206,7 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
 // Per-car crash update: refreshes the car's wheel points, runs the wheel effect for each wheel whose
 // state is not 3 (the wheel order flips with bit 0 of a counter), updates the crashing-vehicle
 // effect points and kicks the sound manager.
-void FxCrashUpdate(CCoronaFx *fx, SFxCrashCar *car)
+void FxCrashUpdate(CB3EffectsManager *fx, SFxCrashCar *car)
 {
     SFxDamage *dmg = car->damage;
     SFxPoints pts;
@@ -256,7 +256,7 @@ struct SFxLineFx
 // FUNCTION: 0x0017fb10 FxSub17FB10 (NONMATCHING transcribed from the disassembly (three anchor/TransformPoint/SpawnSparksAlongLine calls for state 1, per-point inline-transform loop otherwise) but not matching: the game keeps fx=EBX and car=EDI (both loaded from the stack at entry) and a 0xf4 frame with the 0x1c kind slot, while ours loads car into EAX/fx into EDI, frame 0xd4, reloads car->m_215 and car->def and orders the matrix copy and the scalar spills differently; tried: no pin, CONV_STACK on both stack params, SFxLineCar field padding fixed)
 // Sparks along the lines a car's wheels sweep this frame: three anchors transformed by the car matrix for
 // the car in state 1, else one per listed point.
-void __stdcall FxSub17FB10(CCoronaFx *fxArg, SFxCrashCarEx *carArg)
+void __stdcall FxSub17FB10(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
 {
     CONV_STACK(fxArg); CONV_STACK(carArg);
     SFxLineFx *fx = (SFxLineFx *)fxArg;
@@ -346,7 +346,7 @@ struct SFxTrailFx
 // The crash smoke trail of a fast car: from the transformed trail anchor, a point per generator
 // round is added to the fx trail pool, drifting along the car's row 0 with a random velocity
 // that carries the car's own.
-void __stdcall FxSub17FFF0(CCoronaFx *fxArg, SFxCrashCarEx *carArg)
+void __stdcall FxSub17FFF0(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
 {
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
     const SFxTrailSmokeCar *car = (const SFxTrailSmokeCar *)carArg;
@@ -411,7 +411,7 @@ void __stdcall FxSub17FFF0(CCoronaFx *fxArg, SFxCrashCarEx *carArg)
 // materialised in registers), `_mm_set_ps1` 9, C forms (float locals, k > x, !(x >= k), Less helpers) 9-10).
 // Matrix-carrying variant of FxCrashUpdate: with a racer matrix the wheel effect gets the car matrix
 // times it; the points are updated either with the crashing-vehicle effect or the racer's.
-void SFxCrashCarEx::UpdateEffects(CCoronaFx *fx)
+void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)
 {
     bool wet = m_210;
     SFxDamage *dmg = damage;
@@ -489,10 +489,10 @@ typedef char CheckSize_SFxWheelRec[sizeof(SFxWheelRec) == 0xC0 ? 1 : -1];
 // The effects object's per-frame fields the wheel code reads.
 struct SFxWheelFx { char pad00[0x6457C]; float step; float vscale; };
 
-// FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCCoronaFx@@PAUSFxCrashCar@@HPBUCMatrix@@PAUSFxPoints@@_NC@Z (NONMATCHING structure/frame (0x84)/call order match; differs: the original keeps kind in EDI/sk in ESI/w in EBX and fx reloaded into EDI late (ours sk=ESI w=EBX but the XMM zero/vector registers are numbered differently), the three CVec4 slots are old=0x30 new=0x40 vel=0x50 (ours vel=0x30 old=0x40 new=0x50), and the first SpawnSparks call pushes the raw bool in EAX (ours movzx); tried: bool/int flag, shared e/d vector, local declaration order, SFxWheelRec field names)
+// FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCB3EffectsManager@@PAUSFxCrashCar@@HPBUCMatrix@@PAUSFxPoints@@_NC@Z (NONMATCHING structure/frame (0x84)/call order match; differs: the original keeps kind in EDI/sk in ESI/w in EBX and fx reloaded into EDI late (ours sk=ESI w=EBX but the XMM zero/vector registers are numbered differently), the three CVec4 slots are old=0x30 new=0x40 vel=0x50 (ours vel=0x30 old=0x40 new=0x50), and the first SpawnSparks call pushes the raw bool in EAX (ours movzx); tried: bool/int flag, shared e/d vector, local declaration order, SFxWheelRec field names)
 // Per-wheel crash effects: skid points for the surface the wheel runs on, then the colour fades
 // and the spark/smoke streaks along the wheel's last-frame path.
-void __stdcall FxWheelEffect(CCoronaFx *fxArg, SFxCrashCar *car, int wheelIdx, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel)
+void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int wheelIdx, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel)
 {
     SFxWheelFx *fx = (SFxWheelFx *)fxArg;
     SFxWheelRec *w = (SFxWheelRec *)((char *)car + 0x820) + wheelIdx;
@@ -605,7 +605,7 @@ void __stdcall FxWheelEffect(CCoronaFx *fxArg, SFxCrashCar *car, int wheelIdx, c
 // FUNCTION: 0x00180EE0 (NONMATCHING convention (racer=EAX, ret 8), the FP arithmetic order, constants, two inlined TransformPoint/TransformDirection, FxSpawnSteam call set-up and loop match; differs: the game reuses EAX for the block pointer (mov eax,[eax+0x50] after the matrix copy, byte count in AL, fx in ECX) where we take the block into ESI/CL and fx into EAX, and its scalar spill slots are intensity=[esp+0x24], k=[esp+0x2c] (ours the other way round; declaration order and inlining k into the call do not change it); tried: early return vs wrapping if, do-while with byte count, dt/k/intensity declaration orders, k inlined in the call)
 // A steam puff at every point of the racer's smoke list while it is not yet worn out (m_64 < 9) and the
 // damage counter is below 9999; the puffs grow with the damage, the intensity peaks mid-way.
-void __stdcall FxSub180EE0(SFxCrashRacer *racer, CCoronaFx *fx, SFxPoints *pts)
+void __stdcall FxSub180EE0(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoints *pts)
 {
     const SFxRacerSmoke *r = (const SFxRacerSmoke *)racer;
     if (r->m_64 >= 9.0f || r->m_10bc >= 9999)
@@ -660,10 +660,10 @@ struct SFxGlassCar
     SFxFireDmg   *damage;                                  // +0xCC4
 };
 
-// FUNCTION: 0x00181130 ?FxDoVehicleGlass@@YGXPAUCCoronaFx@@PAUSFxCrashCarEx@@PBUSFxPoints@@@Z (NONMATCHING convention (3 stack args, ret 0xC), flow, constants, min via MinF, TransformPoint/Direction and both call set-ups match in shape; differs: frame 0x124 vs 0x114 and local layout (game: hoisted light*1.75 temporaries at the top above light, matrix, lighting pair; ours leaves a 0x20 hole between them), car loaded into ECX/def into EAX where the game has car=EAX/def=ECX, 1.75 in XMM3 vs XMM1; tried: MinF, named scaled locals (frame 0x104 but scaled at the bottom), temporaries via const CVec4& params, car->m_b0*1.75 instead of the light copy)
+// FUNCTION: 0x00181130 ?FxDoVehicleGlass@@YGXPAUCB3EffectsManager@@PAUSFxCrashCarEx@@PBUSFxPoints@@@Z (NONMATCHING convention (3 stack args, ret 0xC), flow, constants, min via MinF, TransformPoint/Direction and both call set-ups match in shape; differs: frame 0x124 vs 0x114 and local layout (game: hoisted light*1.75 temporaries at the top above light, matrix, lighting pair; ours leaves a 0x20 hole between them), car loaded into ECX/def into EAX where the game has car=EAX/def=ECX, 1.75 in XMM3 vs XMM1; tried: MinF, named scaled locals (frame 0x104 but scaled at the bottom), temporaries via const CVec4& params, car->m_b0*1.75 instead of the light copy)
 // Glass shards (and a second spray of fragments) from the car's glass points, then shards from the
 // two per-side point lists.
-void __stdcall FxDoVehicleGlass(CCoronaFx *fx, SFxCrashCarEx *carp, const SFxPoints *pts)
+void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxCrashCarEx *carp, const SFxPoints *pts)
 {
     SFxGlassCar *car = (SFxGlassCar *)carp;
     SFxPoints none;
@@ -728,7 +728,7 @@ void __stdcall FxDoVehicleGlass(CCoronaFx *fx, SFxCrashCarEx *carp, const SFxPoi
 
 // FUNCTION: 0x00181610 ?DoVehicleSteam@SFxCrashCarEx@@ (NONMATCHING convention (this=ECX, ret 0xC, FxSpawnSteam kind=EAX), frame, matrix movaps copy and the call set-up match; scheduling differs: the game reloads this->def into EDX before loading fx/damage and keeps the steam block in ESI (count tested in AL, loop mask in CL), we load fx into EDX and keep steam in EAX/EBX; also the pos result copy order; tried: CMatrix m = x (rep movsd), cached def pointer, p as copy-construct vs assignment, steam/mask loaded first, matrix first)
 // A steam puff at every point of the car's steam list whose damage bit is set.
-void SFxCrashCarEx::DoVehicleSteam(CCoronaFx *fx, float intensity, const SFxPoints *lighting)
+void SFxCrashCarEx::DoVehicleSteam(CB3EffectsManager *fx, float intensity, const SFxPoints *lighting)
 {
     CMatrix m;
     m = ((const SFxSteamDef *)def)->m;
@@ -751,7 +751,7 @@ void SFxCrashCarEx::DoVehicleSteam(CCoronaFx *fx, float intensity, const SFxPoin
 
 // FUNCTION: 0x00181780 ?DoVehicleFire@SFxCrashCarEx@@ (NONMATCHING score 191 (was 201): heat check uses g_k3B03EC (1.8f, now defined in harness/physics/corona.rdata.nogl.cpp), heat kept in a local, guarded do-while loop; remaining: regalloc (game keeps heat in XMM0 and the matrix copy in XMM1, we load row3.y into XMM0), pts pointer in ECX/ESI vs EBX, mask/bit spill slots; tried: heat inline vs local, y before/after mask, pts-first, for vs do-while vs guarded do-while, int vs unsigned char counter; suspect: the game's statement order around the pts/count loads and the bit/mask spill)
 // A flame at every point of the car's fire list (bits 4..) whose damage bit is set, until it has burnt out.
-void SFxCrashCarEx::DoVehicleFire(CCoronaFx *fx, float intensity)
+void SFxCrashCarEx::DoVehicleFire(CB3EffectsManager *fx, float intensity)
 {
     const SFxFireDmg *dmg = (const SFxFireDmg *)damage;
     float heat = dmg->heat;
@@ -786,7 +786,7 @@ void SFxCrashCarEx::DoVehicleFire(CCoronaFx *fx, float intensity)
 // this=ECX/car=ESI): with them in ESI/EDI the body had no register left for pts.
 // The per-point effects of one crashing car: steam and fire by how burnt it is, then whatever the damage
 // flags still have pending (sub effect, sparks, glass).
-void __stdcall FxUpdatePoints(CCoronaFx *fx, SFxCrashCar *car, SFxPoints *pts)
+void __stdcall FxUpdatePoints(CB3EffectsManager *fx, SFxCrashCar *car, SFxPoints *pts)
 {
     SFxUpdCar *c = (SFxUpdCar *)car;
     SFxCrashCarEx *ex = (SFxCrashCarEx *)car;
@@ -984,11 +984,11 @@ static __forceinline void FxScale255(float *d, const float *c)
     d[3] = w * 255.0f;
 }
 
-// FUNCTION: 0x0017e8a0 ?Construct@CCoronaFx@@QAEXXZ (NONMATCHING convention (this=EBX direct, no stack), prologue, loops (pools EDI/ESI, 24 streaks, 6 trails), calls, ctor without null check and constants match; differs: the game stores m_ad78=0x80 before m_ad70, interleaves the three list set-ups differently (items/start/end store order and when n advances), and in the four spark colour blocks loads w,z,y,x then multiplies/stores z,y,x,w with xmm0=255 hoisted first while ours orders mul/store (z,x,y or x,y,z); tried: placement new (null check stays; explicit ctor call fixes it), FxAllocList helper, colour helper in z,y,x,w and x,y,z,w store order, args vs named w,z,y,x loads)
+// FUNCTION: 0x0017e8a0 ?Construct@CB3EffectsManager@@QAEXXZ (NONMATCHING convention (this=EBX direct, no stack), prologue, loops (pools EDI/ESI, 24 streaks, 6 trails), calls, ctor without null check and constants match; differs: the game stores m_ad78=0x80 before m_ad70, interleaves the three list set-ups differently (items/start/end store order and when n advances), and in the four spark colour blocks loads w,z,y,x then multiplies/stores z,y,x,w with xmm0=255 hoisted first while ours orders mul/store (z,x,y or x,y,z); tried: placement new (null check stays; explicit ctor call fixes it), FxAllocList helper, colour helper in z,y,x,w and x,y,z,w store order, args vs named w,z,y,x loads)
 // CB3EffectsManager::Construct (this in EBX): the object's one-time set-up (trail memory, scrape
 // manager, list windows into the shared particle array, shape pools, layers, spark and trail
 // defaults, direction table).
-void CCoronaFx::Construct()
+void CB3EffectsManager::Construct()
 {
     SFxConstructView *f = (SFxConstructView *)this;
     g_trailMemoryUsed = 0;
@@ -1039,7 +1039,7 @@ void CCoronaFx::Construct()
 // FUNCTION: 0x0017ee00 FxInit17EE00 (NONMATCHING only the ambient-tint prelude differs: the game hoists 0.001 into xmm4 before loading the four environment dwords in z,y,x,w order and copies them to three CVec4 temporaries stored in a different order, then compares jb; ours loads y,z,x, keeps the 0.001 as a memory operand and orders the temporaries differently; the rest (lists, pools, layers, sparks, trails, skid/scrape init, seeds) matches instruction for instruction apart from jump offsets; tried: one env copy, three named CVec4 copies in both lane orders, per-lane temporaries, 0.001f < sum vs sum > 0.001f, swapped if/else arms)
 // CB3EffectsManager::Init: resets every pool and list, the ambient tint from the environment, the
 // textures, and seeds the generators.
-bool __stdcall FxInit17EE00(CCoronaFx *fx)
+bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
 {
     static const SFxListName names[3] = { { "coronaglow", 0x48 }, { "coronaboost", 0x48 }, { "coronaboostred", 0 } };
     SFxInitView *f = (SFxInitView *)fx;
@@ -1183,7 +1183,7 @@ static __forceinline void FxWobble(SFxWobbleView *w, SFxWobbleSlot *s, CVec4 &ol
 // FUNCTION: 0x0017f360 (NONMATCHING convention, frame (0x10, one shared CVec4 temp), call and tail match; the loop differs: the game walks slot 0 of each block (eax=this+0x138, +0x100 steps, z-store before the y-store, wobbleB loaded first) while ours rebases the induction pointer mid-block, pads the loop head and orders the x/z loads differently; tried: nested for, do-while 3x8 forceinline helper, per-element local CVec4 (0x80 frame), shared CVec4 reference param, z computed first, int-copy of the vector)
 // CB3EffectsManager::Update: steps the sparks, latches the world time and stamps it on 3x8 slots whose
 // x/z get the wobble scaled by their def; then advances the additive generator.
-void CCoronaFx::Func_17F360()
+void CB3EffectsManager::Func_17F360()
 {
     SFxWobbleView *w = (SFxWobbleView *)this;
     UpdateSparks((SSparkParticle *)&g_fxFireSys, w->m_dt);
@@ -1208,7 +1208,7 @@ void CCoronaFx::Func_17F360()
 // CB3EffectsManager::EndUpdate: latches the frame time (and its inverse), counts the frame, derives
 // two sinusoidal wobble values from the running time (27.07 and 21.05 degrees per second) and
 // updates the skid and scrape managers.
-void CCoronaFx::EndUpdate()
+void CB3EffectsManager::EndUpdate()
 {
     SFxFrameView *v = (SFxFrameView *)this;
     v->m_dt = g_frameTime;
@@ -1301,7 +1301,7 @@ CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE
 // CInput::JoltSmall / JoltLarge as the game expands them (header inlines; src/game/game_004.cpp).
 static __forceinline void FxJoltSmall(char player, float time, unsigned mask = 1)
 {
-    CInput *in = &g_race.input;
+    CInput *in = &g_game.input;
     if (in->rumbleOff || g_752D33 || g_557A70)
         return;
     if (in->CanRumble(player, mask) && time > in->smallTime[player])
@@ -1309,7 +1309,7 @@ static __forceinline void FxJoltSmall(char player, float time, unsigned mask = 1
 }
 static __forceinline void FxJoltLarge(char player, float amount, float time, float fade, unsigned mask = 1)
 {
-    CInput *in = &g_race.input;
+    CInput *in = &g_game.input;
     if (in->rumbleOff || g_752D33 || g_557A70)
         return;
     float *level = &in->largeAmount[player];
@@ -1334,10 +1334,10 @@ static __forceinline void FxJolt(int type, int player, float amount, float time,
 SFxSpeedRamp g_fxTable60DFC0(6.70416689f, 44.6944427f, 90.0f, 360.0f);       // 0x0060dfc0 (XCU 0x2C7560; was `char`)
 struct SFxCarA4 { char pad00[0xA4]; float m_a4; };      // +0xA4 (a car's reference height)
 
-// FUNCTION: 0x00184590 ?FxHitEffects@@YGXPBUSFxHitSrc@@PAUSFxRumbleCar@@PAUCCoronaFx@@PAUSFxHitEnt@@@Z (NONMATCHING convention (src=EAX, car=ECX, ret 8), call set-ups, frame 0x54 and the rumble tail logic are as the game but the register homes differ: game src=EBX (reused for h later), car=EDI, n=ESI, ours src=EDI, car=EBX, n=EDX; game loads dist into XMM0 before each compare (comiss xmm1,xmm0) and keeps 20000 in XMM2, ours compares against memory; the n/k blocks are scheduled differently; vel2 = vel1 - vel2 goes through xmm1 in ours; tried: if (alt) first, ClampF for both clamps; not tried: dist as a local, k/n helpers; esc193: the jolt tail as two FxJolt (CInput::Jolt) expansions with the int player: 350 -> 288, the JoltLarge block keeps the fade-load hoist / missing lea of 0x183EF0; best score 288)
+// FUNCTION: 0x00184590 ?FxHitEffects@@YGXPBUSFxHitSrc@@PAUSFxRumbleCar@@PAUCB3EffectsManager@@PAUSFxHitEnt@@@Z (NONMATCHING convention (src=EAX, car=ECX, ret 8), call set-ups, frame 0x54 and the rumble tail logic are as the game but the register homes differ: game src=EBX (reused for h later), car=EDI, n=ESI, ours src=EDI, car=EBX, n=EDX; game loads dist into XMM0 before each compare (comiss xmm1,xmm0) and keeps 20000 in XMM2, ours compares against memory; the n/k blocks are scheduled differently; vel2 = vel1 - vel2 goes through xmm1 in ours; tried: if (alt) first, ClampF for both clamps; not tried: dist as a local, k/n helpers; esc193: the jolt tail as two FxJolt (CInput::Jolt) expansions with the int player: 350 -> 288, the JoltLarge block keeps the fade-load hoist / missing lea of 0x183EF0; best score 288)
 // Sparks and steam for a contact (scaled by its distance), the kick-up of 0x188600, and the
 // controller jolt for the player's car when the relative speed is high enough.
-void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *fx, SFxHitEnt *e)
+void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CB3EffectsManager *fx, SFxHitEnt *e)
 {
     CVec4 p;
     p = src->pos;
@@ -1404,7 +1404,7 @@ static __forceinline void FxHitRumble0(float amount, int playerId)
     FxJolt(g_fxJoltMode0, playerId, amount * g_fxJoltScale0, g_fxJoltTime0, 0.0f, g_fxJoltFade0, 1);
 }
 
-// FUNCTION: 0x00183ef0 ?FxHit183EF0@@YGXPBUSFxHitSrcB@@PAUSFxRumbleCar@@PAUCCoronaFx@@1@Z NONMATCHING
+// FUNCTION: 0x00183ef0 ?FxHit183EF0@@YGXPBUSFxHitSrcB@@PAUSFxRumbleCar@@PAUCB3EffectsManager@@1@Z NONMATCHING
 // esc193: the rumble tail is CInput::Jolt expanded (FxJolt, int player: the dword m_27d0 load now matches): 264 -> 258;
 // left in the JoltLarge block: ours loads the fade global before the mode switch and drops the game's
 // `lea ecx,[eax*4+level]` (same with a level pointer before/inside the if, const-ref time/fade, mask/delay params);
@@ -1413,7 +1413,7 @@ static __forceinline void FxHitRumble0(float amount, int playerId)
 // wrapper (esc44). Left: (older note follows) calls and push sets, the Steam/Burst/PlacePos/188600 call set-ups and the rumble tail logic match in shape; differs: frame 0x78 vs 0x68 (the game keeps vel2 at +0x60, d at +0x40; ours vel2 at +0x40, d at +0x60) so every later slot shifts, the k/n block is laid out differently (game: n computed once in a join after both k paths, hit arm placed in the middle), the game loads racer->m_27d0 as a dword where ours loads a byte, and the Jolt tail loads/stores differ in constant order; tried: three k/n layouts, int type, 1500<dist operand order, Length once, Dot(-d) without a named temp, open-coded jolt tail (CanRumble became a call))
 // Sparks, steam and rumble for a contact between two cars: like FxHitEffects (0x184590) but the
 // height of the contact is averaged over both cars and both racers get a jolt along the relative velocity.
-void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CCoronaFx *fx, SFxRumbleCar *carB)
+void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3EffectsManager *fx, SFxRumbleCar *carB)
 {
     CONV_STACK(fx);
     CONV_STACK(carB);
@@ -1528,11 +1528,11 @@ struct SFxStreakPool { SFxStreakList list[2]; char pad38[0xBC - 0x38]; float tim
 struct SFxBurnFx { char pad00[0x990]; SFxStreakPool pool; char padA50[0x64558 - 0x990 - sizeof(SFxStreakPool)]; CRandom rng; char pad64560[0x64578 - 0x64560]; float time; float step; };
 typedef char CheckSize_SFxBurnFx[(sizeof(SFxStreakPool) == 0xC0 && offsetof(SFxBurnFx, rng) == 0x64558 && offsetof(SFxBurnFx, time) == 0x64578) ? 1 : -1];
 
-// FUNCTION: 0x00184be0 ?DoVehicleSub184BE0@SFxCrashCarEx@@QAEXPAUCCoronaFx@@USFxPoints@@@Z (NONMATCHING esc179: RandVec4InRange called directly and assigned (game reads the result through EAX), 650->649; first half transcribed and this=ECX/pts/0x180650 call match; differs: frame 0x134 vs ours 0xd4 (the game spills the b0/v60/c0/v40/d0/v20 vectors to stack slots 0x80-0x130), the 0x18ab50 stand-in takes this on the stack/ESI instead of EAX (so its call-site differs), and the loop body is not compared past the emit-count split; tried: movaps copies via assign, PIN_METHOD for this=ECX, stand-in this-first/after/shift-busy-ECX)
+// FUNCTION: 0x00184be0 ?DoVehicleSub184BE0@SFxCrashCarEx@@QAEXPAUCB3EffectsManager@@USFxPoints@@@Z (NONMATCHING esc179: RandVec4InRange called directly and assigned (game reads the result through EAX), 650->649; first half transcribed and this=ECX/pts/0x180650 call match; differs: frame 0x134 vs ours 0xd4 (the game spills the b0/v60/c0/v40/d0/v20 vectors to stack slots 0x80-0x130), the 0x18ab50 stand-in takes this on the stack/ESI instead of EAX (so its call-site differs), and the loop body is not compared past the emit-count split; tried: movaps copies via assign, PIN_METHOD for this=ECX, stand-in this-first/after/shift-busy-ECX)
 // A burning car's flame sparks: once the burn flag is set the flame object is placed at the car's
 // damage point, then for the rest of the burn (fading with its age) streak particles are emitted
 // across the car's body box into the two streak rings, trailing the car's own velocity.
-void SFxCrashCarEx::DoVehicleSub184BE0(CCoronaFx *fxArg, SFxPoints pts)
+void SFxCrashCarEx::DoVehicleSub184BE0(CB3EffectsManager *fxArg, SFxPoints pts)
 {
     SFxBurnCar *car = (SFxBurnCar *)this;
     SFxBurnFx *fx = (SFxBurnFx *)fxArg;
@@ -1693,7 +1693,7 @@ void __stdcall FxImpact(int kind, SFxImpCar *car, void *arg, const CPlayerCar *c
 // FUNCTION: 0x00186d50 (NONMATCHING only the order of the two movaps loads: the game loads car->vel (xmm1) before def->pos (xmm0), we load pos first; everything else (convention, frame, constants, loop, call) matches; tried: pos/vel statement order, scaled temp, constant folding split, dt re-read, vel-first copy (worse, 13 lines), operator-= on a newPos copy, raw _mm_sub_ps/_mm_mul_ps, Vec4Sub on car fields directly (worse); sv67_04: _mm_sub_ps with inline vel*dt, newPos=vel*dt then sub, .v copies, both decls first (all same 6), def-pointer local / vel-first assignment / car->vel*dt (worse); suspect: scheduler tie between two independent movaps, maybe a different helper shape for pos - vel*dt; best score 6)
 // While a crash is under 5 s old, leaves a spark trail along the car's path over the last frame
 // for each of three spark kinds; the trail fades out between 2.5 s and 5 s.
-void __stdcall FxCrashSparks(SFxFlashCar *car, CCoronaFx *fx, const CVec2 *uv)
+void __stdcall FxCrashSparks(SFxFlashCar *car, CB3EffectsManager *fx, const CVec2 *uv)
 {
     CONV_STACK(fx);
     CONV_STACK(uv);
@@ -1786,7 +1786,7 @@ void __stdcall FxSub188600(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *
 // While the car's trail timer (0 .. 1.5 s) is running, spawns a spark line from last frame's
 // position along the car's velocity; the effect fades with the remaining time.
 #pragma inline_depth(0)             // the game calls CVec4::Length (0x13C10) out of line here
-void FxTrailSparks(SFxTrailCar *car, CCoronaFx *fx)
+void FxTrailSparks(SFxTrailCar *car, CB3EffectsManager *fx)
 {
     if (car->m_2b4 <= 0.0f || car->m_2b4 >= 1.5f)
         return;
@@ -1823,7 +1823,7 @@ static SFxGlowVel s_glowVelF = { 0.9f, 0.9f, 0.9f, 0.0f };      // 0x4161F0
 // the distance from the effects anchor (the anchor is taken to the car's local space), and each
 // flag bit at +0x58 selects a slot, velocity and size scale. b picks the two-sided variant for slots 5 and 6.
 #pragma inline_depth(0)             // the game calls TransformPoint (0x13CA0) out of line
-void FxSub187C70(CCoronaFx *fx, void *p, unsigned char b)
+void FxSub187C70(CB3EffectsManager *fx, void *p, unsigned char b)
 {
     SFxMatCar *car = (SFxMatCar *)p;
     CMatrix m;
@@ -1888,7 +1888,7 @@ static __forceinline unsigned SparkRngStep(CRandom *r)
 // Spawns streak segments for a spark moving from oldPos to newPos: the number of segments comes from
 // the length, fade and kind density (jittered by the effects generator, the fraction carried in
 // *flag as a byte); with `second` set the work is done twice, once for each of the two counts.
-void __stdcall SpawnSparksAlongLine(int kind, CCoronaFx *fxArg, const CVec4 *newPos, const CVec4 *oldPos,
+void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CVec4 *newPos, const CVec4 *oldPos,
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
                                     float width, char *flag, int a, int b)
 {
@@ -2016,7 +2016,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CCoronaFx *fxArg, const CVec4 *new
 // generator) times the kind's density, the fractional part going into the caller's byte. Each puff
 // is a streak segment whose velocity is zeroA + (zeroB - zeroA) * random, size and alpha drawn from
 // three ranges derived from the kind table and the lighting pair.
-void __stdcall FxSpawnSteam(int kind, CCoronaFx *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
+void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
                             const SFxPoints *lighting, float intensity, const float *tbl, bool zero, bool one)
 {
     const SFxSteamKind *def = &g_fxSteamKinds[kind];
@@ -2099,7 +2099,7 @@ void __stdcall FxSpawnSteam(int kind, CCoronaFx *fx, const CVec4 *pos, const CVe
 // FUNCTION: 0x001824c0 FxSpawnGlass (NONMATCHING esc179: Rand*InRange called directly and assigned, 272->237;convention matches (tbl=EAX, kind=ECX, ret 0x24, bool flags) and the loop shape is as the game; differs: constants 0.5/0.75 hoisted at entry, x87 frac conversion, smaller frame (0xd4 vs 0xf4), second-flag and force handling (game pushes the raw force dword); tried: kind/tbl declaration order, ternary base, bool zero/one)
 // As FxSpawnSteam, for the glass shards: the velocity is drawn from a symmetric box mirrored to the
 // side of `axis`, the velocity scale comes from vel, and the shard's size/alpha from a four-vector.
-void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CCoronaFx *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,
+void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,
                             float k, const SFxPoints *lighting, float intensity, bool zero, bool one)
 {
     const SFxSteamKind *def = &g_fxSteamKinds[kind];
@@ -2181,7 +2181,7 @@ extern float g_fxSparkAcc;              // 0x0041A530 (.data: fractional spark c
 // Emits int(rate + carry) trail points (and, on every other random draw, a spark) spread along the segment
 // pos .. pos + vel, with random offsets scaled by the length of dir; run twice (the second time at
 // seven times the rate) when `big` is set.
-void __stdcall FxBurst182CB0(const CVec4 *dir, CCoronaFx *fx, const CVec4 *pos, const CVec4 *vel, float rate, float h, bool big)
+void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *vel, float rate, float h, bool big)
 {
     CONV_STACK(fx);
     SFxInitView *f = (SFxInitView *)fx;
@@ -2256,10 +2256,10 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CCoronaFx *fx, const CVec4 *pos, 
 }
 
 // ---- added by p353_phys ----
-// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCCoronaFx@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z (NONMATCHING esc179: Rand*InRange called directly and assigned, 467->405;convention (end=EAX, ret 0x20, FxSpawnSteam/FxGlassSpray call set-ups, rng step and loop flow match in shape); differs: our end/pos land in ESI/EDI the other way round from the game (pos=ESI, end=EDI, fx=EBX), the game keeps rng=ESI while ours takes EDI, ours hoists the 4/6/7-lane range constants into XMM4/XMM6/XMM7 and the dir*1.2 / start copies into XMM3/XMM5 where the game keeps them on the stack ([esp+0x80], [esp+0x70], [esp+0x140]) with a bigger frame (0x144 vs 0x114); tried: end as first param (lands on the stack), end last, end second, signed vs unsigned idx)
+// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCB3EffectsManager@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z (NONMATCHING esc179: Rand*InRange called directly and assigned, 467->405;convention (end=EAX, ret 0x20, FxSpawnSteam/FxGlassSpray call set-ups, rng step and loop flow match in shape); differs: our end/pos land in ESI/EDI the other way round from the game (pos=ESI, end=EDI, fx=EBX), the game keeps rng=ESI while ours takes EDI, ours hoists the 4/6/7-lane range constants into XMM4/XMM6/XMM7 and the dir*1.2 / start copies into XMM3/XMM5 where the game keeps them on the stack ([esp+0x80], [esp+0x70], [esp+0x140]) with a bigger frame (0x144 vs 0x114); tried: end as first param (lands on the stack), end last, end second, signed vs unsigned idx)
 // A burst along the segment start..end: four steam puffs, a glass-style spray, then `count` shape
 // particles whose positions are spread along the segment and pushed out of the plane of `dir`.
-void __stdcall FxBurst1834E0(CCoronaFx *fx, const CVec4 *pos, const CVec4 *start, const CVec4 *dir, float count,
+void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *start, const CVec4 *dir, float count,
                              float h, const SFxPoints *pts, bool flag, const CVec4 *end)
 {
     CONV_STACK(fx); CONV_STACK(pos); CONV_STACK(start); CONV_STACK(dir); CONV_STACK(count); CONV_STACK(h); CONV_STACK(pts); CONV_STACK(flag);
@@ -2388,15 +2388,15 @@ void __stdcall FxSpawnImpact(bool flag, void *fxArg, const CVec4 *p, const CVec4
             ((CTrail *)((char *)fx + 0x39DD0))->AddPoint(count > n, h, pos, w, fx->m_time);
         } while (count != 0);
     }
-    FxGlassSpray183140(vel1, 0, (CCoronaFx *)fx, p, *vel2, 0, *up, scale * 0.6f, h);
+    FxGlassSpray183140(vel1, 0, (CB3EffectsManager *)fx, p, *vel2, 0, *up, scale * 0.6f, h);
 }
 
 
-// FUNCTION: 0x00183140 ?FxGlassSpray183140@@YGXPBUCVec4@@HPAUCCoronaFx@@0ABU1@02MM@Z (NONMATCHING esc224: (stack params..., kind, tbl) / (..., tbl, kind) / (kind, ..., tbl) all 244, callers +3..+5: the register params' homes come from the body (tbl copied to ESI), not the declaration; esc179: RandPointInRange called directly (in-expression for w; w-assigned-first and a named temp both 247), p assigned, 262->244;convention (game: tbl=EAX copied to ESI, fx=EBX, n and the pool pointer spilled to [esp+0x18]/[esp+0x50] because CSparkPool::Add takes vel in EDI; ours keeps tbl in EDX and pool/n in callee-saved registers) and frame (0x104 vs 0xc4); flow, constants and the call set-ups are as the game; tried: tbl first in the declaration, Dot() for the plane test, CSparkPool::Add stand-in fixed to vel=EDI)
+// FUNCTION: 0x00183140 ?FxGlassSpray183140@@YGXPBUCVec4@@HPAUCB3EffectsManager@@0ABU1@02MM@Z (NONMATCHING esc224: (stack params..., kind, tbl) / (..., tbl, kind) / (kind, ..., tbl) all 244, callers +3..+5: the register params' homes come from the body (tbl copied to ESI), not the declaration; esc179: RandPointInRange called directly (in-expression for w; w-assigned-first and a named temp both 247), p assigned, 262->244;convention (game: tbl=EAX copied to ESI, fx=EBX, n and the pool pointer spilled to [esp+0x18]/[esp+0x50] because CSparkPool::Add takes vel in EDI; ours keeps tbl in EDX and pool/n in callee-saved registers) and frame (0x104 vs 0xc4); flow, constants and the call set-ups are as the game; tried: tbl first in the declaration, Dot() for the plane test, CSparkPool::Add stand-in fixed to vel=EDI)
 // A spray of sparks from around pos along the segment tbl..axis, one spark pool per kind: int(size + carry)
 // sparks whose velocities spread from the direction `vel` and are pushed out of its plane. Kind 3 scales the
 // spread by the length of `spd`, the others by the length of tbl.
-void __stdcall FxGlassSpray183140(const CVec4 *tbl, int kind, CCoronaFx *fxArg, const CVec4 *pos, const CVec4 &axis, const CVec4 *spd,
+void __stdcall FxGlassSpray183140(const CVec4 *tbl, int kind, CB3EffectsManager *fxArg, const CVec4 *pos, const CVec4 &axis, const CVec4 *spd,
                                   const CVec4 &vel, float size, float h)
 {
     CONV_STACK(fxArg); CONV_STACK(pos); CONV_STACK(spd); CONV_STACK(size); CONV_STACK(h);
@@ -2460,11 +2460,11 @@ struct SFxHitPose { CVec4 pos; CVec4 up; char pad20[0x40]; };   // the 0x60 byte
 typedef char CheckSize_SFxHitPose[sizeof(SFxHitPose) == 0x60 ? 1 : -1];
 
 
-// FUNCTION: 0x001868a0 ?FxHitSparks1868A0@@YGXPAUCCoronaFx@@PAUSCarBody@@@Z (NONMATCHING frame now 0xb8 like the game (esc47: p/pose/vertical in their own block, so their slots are packed with the later locals); stack slot order and the interleaving of the rng/x87 chain with the vector adds differ; body, calls and call set-ups (FxGlassSpray x2, FxSpawnSteam, Func_187E40) are as the game; tried: CVec4 copy by assignment vs construction, reusing the vertical vector as the offset (the game does: x = z = r*s + s*0.5, y = 1))
+// FUNCTION: 0x001868a0 ?FxHitSparks1868A0@@YGXPAUCB3EffectsManager@@PAUSCarBody@@@Z (NONMATCHING frame now 0xb8 like the game (esc47: p/pose/vertical in their own block, so their slots are packed with the later locals); stack slot order and the interleaving of the rng/x87 chain with the vector adds differ; body, calls and call set-ups (FxGlassSpray x2, FxSpawnSteam, Func_187E40) are as the game; tried: CVec4 copy by assignment vs construction, reusing the vertical vector as the offset (the game does: x = z = r*s + s*0.5, y = 1))
 // Scrape sparks: while the car sits roughly upright (its up row within 30 degrees of vertical) a scrape
 // point is laid at the car's position, nudged by a random offset; then, depending on the car's contact
 // state, the hit spray and steam are spawned when the car is hit hard from above.
-void __stdcall FxHitSparks1868A0(CCoronaFx *fxArg, SCarBody *car)
+void __stdcall FxHitSparks1868A0(CB3EffectsManager *fxArg, SCarBody *car)
 {
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
     {
@@ -2524,20 +2524,20 @@ static __forceinline void HitCarSound(CCueCar *car, float t)
 
 // The hit effects are called through wrappers that hold no aligned object, so FxHitContact's aligned
 // body does not re-home their register parameters on the stack (esc44).
-static __forceinline void CallFxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CCoronaFx *fx, SFxRumbleCar *carB)
+static __forceinline void CallFxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3EffectsManager *fx, SFxRumbleCar *carB)
 {
     FxHit183EF0(src, carA, fx, carB);
 }
-static __forceinline void CallFxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *fx, SFxHitEnt *e)
+static __forceinline void CallFxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CB3EffectsManager *fx, SFxHitEnt *e)
 {
     FxHitEffects(src, car, fx, e);
 }
 
-// FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCCoronaFx@@PAUCTrackCue@@@Z (NONMATCHING both jump tables (kinds 0..7, fall-through cases) are produced and the case bodies follow; differs: register homes (game: cue=ESI, secondary entity=EDI, primary car=EBX loaded late; ours cue=EBX, primary car=ESI loaded in case 0) and the 0x60-vector copies; tried: cached primary-car local vs re-reading p->m_car at every use (macro), if-chain vs fall-through switch)
+// FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCB3EffectsManager@@PAUCTrackCue@@@Z (NONMATCHING both jump tables (kinds 0..7, fall-through cases) are produced and the case bodies follow; differs: register homes (game: cue=ESI, secondary entity=EDI, primary car=EBX loaded late; ours cue=EBX, primary car=ESI loaded in case 0) and the 0x60-vector copies; tried: cached primary-car local vs re-reading p->m_car at every use (macro), if-chain vs fall-through switch)
 // Picks the lower-kind emitter of a contact as primary and spawns the effect for the pair: kinds 0..2 with
 // 0..2 (FxHit183EF0), with 3/4 (FxHitEffects), with 6 (FxImpact), with 7 (a spray at the contact);
 // primary kind 6 with a car (7) only plays the cue sound. Every path then updates the track audio cue.
-void __stdcall FxHitContact(CCoronaFx *fx, CTrackCue *cue)
+void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue)
 {
     CCueEmitter *a = cue->m_a;
     CCueEmitter *b = cue->m_b;
@@ -2635,11 +2635,11 @@ static inline float FxDot3(const CVec4 &a, const CVec4 &b) { return a.x * b.x + 
 // One generator step as the effects inline it: a float in [0, 1).
 static __forceinline float FxRand(CRandom *r) { return (float)(unsigned)r->Int() * g_breakerRandScale; }
 
-// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCCoronaFx@@PAUCCueCar@@@Z (NONMATCHING first draft transcribed from the disassembly, not yet diffed)
+// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z (NONMATCHING first draft transcribed from the disassembly, not yet diffed)
 // fx=EBX, car on the stack, ret 4. A car sliding on its roof/side: a scrape point on the ground
 // (when fast and upright), the spark / smoke / dust streaks along the movement (kinds 0, then 4 or 3),
 // the glass spray when it is hit from above hard (car+0x194 > 3500), then the body sparks and the cue sound.
-void __stdcall FxCar186030(CCoronaFx *fxArg, CCueCar *carArg)
+void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg)
 {
     CONV_STACK(carArg);
     SCarBody *car = (SCarBody *)carArg;
@@ -2724,7 +2724,7 @@ void __stdcall FxCar186030(CCoronaFx *fxArg, CCueCar *carArg)
 }
 
 // ---- mvploop92: 0x18AB50 (a burst of flame/smoke streak segments at a damage point) ----
-extern CCoronaFx g_fx;                  // 0x005A9A00
+extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 
 // FUNCTION: 0x0018ab50 ?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z (NONMATCHING esc179: Rand*InRange called directly, w/q assigned (game reads EAX), u initialised (game reads the slot at 0x18AE1D), 465->450; first draft transcribed from the disassembly, not yet diffed)
 // this=EAX (g_fxFireSys; the generator is at +0xF0), p/up/vel on the stack, ret 0xC. Lays g_fxFlameTune.count
@@ -2756,7 +2756,7 @@ void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
     rangeD.base = lo;
     rangeD.scale.v = _mm_sub_ps(hi.v, lo.v);
     CRandom *rng = (CRandom *)((char *)this + 0xF0);
-    CStreak *streak = (CStreak *)((char *)&g_fx + 0x90 + (t.streak << 8));
+    CStreak *streak = (CStreak *)((char *)&g_effectsManager + 0x90 + (t.streak << 8));
     CStreakList *list = t.second ? &streak->lists[1] : &streak->lists[0];
     int n = t.count;
     do {
@@ -2802,10 +2802,10 @@ void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
 struct SFxBurstList { char *base; int count; int next; int pad0C; float lastTime; };
 struct SFxBurstSet { SFxBurstList lists[4]; int head; char pad54[0xF0 - 0x54]; };
 
-// FUNCTION: 0x00186e70 ?Burst@SFxBurstReq@@QAEXPAUCCoronaFx@@@Z (NONMATCHING esc179: RandPointInRange called directly and assigned, 339->331; first attempt, 197 diff lines: frame 0x94 vs the game's 0xe4, our constants/temps in different slots and registers (game keeps vel*1.15, vel*0.55, both ranges and the sum as separate aligned slots, and reloads fx from [ebp+8] each pass); conventions and call set-up agree; tried: nothing else yet; the dead speed clamp (|v|^2 <= 2500 -> sqrt, result unused) is left out; the type table maps kinds 0/3/5 -> set 3, 1/7 -> 2, 2 -> 5, 4 -> 1, 6 -> 4, 8 -> none)
+// FUNCTION: 0x00186e70 ?Burst@SFxBurstReq@@QAEXPAUCB3EffectsManager@@@Z (NONMATCHING esc179: RandPointInRange called directly and assigned, 339->331; first attempt, 197 diff lines: frame 0x94 vs the game's 0xe4, our constants/temps in different slots and registers (game keeps vel*1.15, vel*0.55, both ranges and the sum as separate aligned slots, and reloads fx from [ebp+8] each pass); conventions and call set-up agree; tried: nothing else yet; the dead speed clamp (|v|^2 <= 2500 -> sqrt, result unused) is left out; the type table maps kinds 0/3/5 -> set 3, 1/7 -> 2, 2 -> 5, 4 -> 1, 6 -> 4, 8 -> none)
 // A 100-particle burst (not called in a normal race): every particle starts at the contact plus a random point
 // of the unit cube and flies with 0.55 of the car's velocity plus up to 0.6 more, plus a random push.
-void SFxBurstReq::Burst(CCoronaFx *fx)
+void SFxBurstReq::Burst(CB3EffectsManager *fx)
 {
     CVec4 pos = rec->pos;
     int k;
@@ -2896,12 +2896,12 @@ extern int         g_fxCueSlotCount;    // 0x00734FA0
 extern SFxHitSlot  g_fxHitSlots[];      // 0x0064B380
 extern int         g_fxHitSlotCount;    // 0x00667E80
 extern SFxBurstReq g_fxBurstReqs[20];   // 0x00734FC0
-void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *car);   // 0x185360 (car=EBX; MVP draft below)
+void __stdcall FxCarEffects185360(CB3EffectsManager *fx, bool player, CCueCar *car);   // 0x185360 (car=EBX; MVP draft below)
 
 // (SFxSurface / FxSurface / FxDot3: above, with FxCar186030.)
 extern float g_fxSkidStep;              // 0x0041A528 (1.0: max distance between skid points)
 extern float g_fxRumbleRoll;            // 0x0041A524 (20.0)
-// Pad rumble state inside g_race.input (indexed by the racer's pad, gated by the pad table).
+// Pad rumble state inside g_game.input (indexed by the racer's pad, gated by the pad table).
 extern signed char g_fxPadIndex[];      // 0x004AED45
 extern bool        g_fxPadEnabled[];    // 0x004AED49
 extern float       g_fxPadSmall[];      // 0x004AED68
@@ -2925,7 +2925,7 @@ extern float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;            // 0x004A1C
 // per-frame effects: the skid trail (scrape manager), surface smoke/dust along the car's path
 // (SpawnSparksAlongLine kinds 2/3/4/surface), the glass spray when sliding hard, 0x187E40, the
 // scrape-spark burst by car+0x194, the car audio step and (player) the side-jolt pad rumble.
-void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
+void __stdcall FxCarEffects185360(CB3EffectsManager *fx, bool player, CCueCar *carArg)
 {
     char *car = (char *)carArg;
     char *f = (char *)fx;
@@ -3190,7 +3190,7 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     }
     if (car[0x215] == 1)
         start = FxPlacePos((SFxPlaceCar *)car, &start);
-    FxBurst182CB0(&vel, (CCoronaFx *)f, &start, &dir, amt, hh, flag != 0);
+    FxBurst182CB0(&vel, (CB3EffectsManager *)f, &start, &dir, amt, hh, flag != 0);
 }
 #endif // B3_MVP (0x187E40)
 
@@ -3227,7 +3227,7 @@ static inline CVec4 FxMad(const CVec4 &base, const CVec4 &range, float t)
 // car's matrix (car+0x10); three glow sprites go into glow pool [flame type] along the exhaust
 // direction (0.08/0.14/0.18) with colours flame*0.5..1, 0.28..0.56, 0.14..0.28 picked by a generator
 // seeded from fx+0x64550 (local copy; the fx state is not advanced).
-void CCoronaFx::Func_1871E0(SFxCar *carArg)
+void CB3EffectsManager::Func_1871E0(SFxCar *carArg)
 {
     char *car = (char *)carArg;
     CBoostFlame fl;
@@ -3284,11 +3284,11 @@ void CCoronaFx::Func_1871E0(SFxCar *carArg)
     }
 }
 
-// FUNCTION: 0x001839e0 ?FxUpdate_1839E0@@YGXPAUCCoronaFx@@@Z (NONMATCHING p551: flow, calls and conventions follow the game; differs: register homes (game keeps fx only in its stack argument slot [esp+0x10], the slot counts in [esp+0xc]/`push ecx`, car=EBX loaded per case, hit-slot pointer in EBP; ours holds the count in a register and car in EDI) and the jump-table/branch displacements; tried: fx as register param (EBX for the whole body), CONV_STACK(fx) (kept: score 162), volatile fx local (195, removed esc104), plain fx (171))
+// FUNCTION: 0x001839e0 ?FxUpdate_1839E0@@YGXPAUCB3EffectsManager@@@Z (NONMATCHING p551: flow, calls and conventions follow the game; differs: register homes (game keeps fx only in its stack argument slot [esp+0x10], the slot counts in [esp+0xc]/`push ecx`, car=EBX loaded per case, hit-slot pointer in EBP; ours holds the count in a register and car in EDI) and the jump-table/branch displacements; tried: fx as register param (EBX for the whole body), CONV_STACK(fx) (kept: score 162), volatile fx local (195, removed esc104), plain fx (171))
 // fx on the stack, ret 4. Contact cues -> FxHitContact; every live car slot of kind 0..2/4/6/7 with
 // car+0x198 set -> its effect by kind (7 also gets the cue sound and the scrape sparks; 7 always the
 // trail sparks); then the pending burst requests.
-void __stdcall FxUpdate_1839E0(CCoronaFx *fx)
+void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx)
 {
     CONV_STACK(fx);
     int n = g_fxCueSlotCount;

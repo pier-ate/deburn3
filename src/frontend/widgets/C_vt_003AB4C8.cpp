@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB4C8 (config/tu_split.csv tu 331, 0xEF060-0xF0E70, g_widgetMgr+0xB9C):
+// Front-end widget CB3VOptionsSelectComponent (config/tu_split.csv tu 331, 0xEF060-0xF0E70, g_widgetMgr+0xB9C):
 // the options-style menu with up to 9 items per column. Init (0xEF060) heads the TU (moved from
 // C_vt_003AB528.cpp by consolidation4); the virtuals (0xEFF90/0xF0910) and SetItem (0xEF600) aren't decompiled yet.
 // (p12_fe)
@@ -24,7 +24,7 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 extern float g_fe_572034;               // 0x00572034
 extern float g_fe_572070;               // 0x00572070
 
-// The start of C_vt_003AB558's layout (include/frontend/widgetmgr.h; the rest is in
+// The start of CB3VSelectComponent's layout (include/frontend/widgetmgr.h; the rest is in
 // src/frontend/widgets/C_vt_003AB558.cpp).
 struct C558Init
 {
@@ -35,7 +35,7 @@ struct C558Init
 };
 
 // Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
-static __forceinline void FeFreeNodeInline(CFeNode *node)
+static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 {
     node->FreeChildren();
     CFeBlock *block = (CFeBlock *)node - 1;
@@ -57,7 +57,7 @@ static __forceinline void FeFreeNodeInline(CFeNode *node)
 // FUNCTION: 0x000f0910 (NONMATCHING structure, branches, every free sequence and the FreeChildren calls agree; game keeps this=EDI and layer=EBP (layer+1/+3/+4 as explicit lea ebp+k then shl, not folded into the displacement), ours this=EBP, layer=ESI/EDI with the +k folded into the displacement; tried: plain layer locals, named layer2 = layer + 2)
 // Virtual slot 1: frees every sprite the menu owns (the four item columns on layers +1..+4, the arrow
 // sprites, the two label nodes and the bar), unregisters the widget and clears its layer.
-void C_vt_003AB4C8::Release()
+void CB3VOptionsSelectComponent::Release()
 {
     int layer = m_layer;
     int layer2 = layer + 2;
@@ -95,14 +95,14 @@ void C_vt_003AB4C8::Release()
     g_feTexDict.FreeInline((void *)m_D0, layer);
     m_D0 = 0;
     g_feTexDict.m_layers[m_layer + 3].m_0C = 0;
-    FeFreeNodeInline((CFeNode *)m_D4);
+    FeFreeNodeInline((CGt2dFrame *)m_D4);
     m_D4 = 0;
-    FeFreeNodeInline((CFeNode *)m_D8);
+    FeFreeNodeInline((CGt2dFrame *)m_D8);
     m_D8 = 0;
 }
 
 // FUNCTION: 0x000ef060
-void C_vt_003AB4C8::Init()
+void CB3VOptionsSelectComponent::Init()
 {
     Register();
     for (int i = 0; i < 9; i++) {
@@ -126,7 +126,7 @@ extern CTexture *g_feTexture4646C8;     // 0x004646C8 the front end's arrow/icon
 // Selector arrows of an item (this=ESI, item on the stack, x=XMM5): a selectable, enabled item
 // gets a left arrow at x - 5 and a right arrow behind its first label (right of the label's
 // width); anything else frees both. The 0xD80 widget is re-opened with the 0x100 flag.
-void C_vt_003AB4C8::Func_EFC60(int item, float x)
+void CB3VOptionsSelectComponent::Func_EFC60(int item, float x)
 {
     int layer = m_layer + 2;
     CItem4C8 *it = &Items()[item];
@@ -179,8 +179,8 @@ extern float g_fe_5720F0;               // 0x005720F0 (the scale a fresh item is
 extern int g_fe_572044;                 // 0x00572044 (the label anchor x of a fresh item, a float bit pattern)
 extern unsigned short *g_feTextHeap;    // 0x00559278 front-end text heap (screens_C_vt_003ABF04.h)
 
-// 0x1C1530 CFeNode::AddChild inlined into the widget (as in C_vt_003AB490.cpp).
-static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined into the widget (as in C_vt_003AB490.cpp).
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -196,7 +196,7 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -230,16 +230,16 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
     n->size = p;
 }
 
-// FUNCTION: 0x000ef170 ?Func_EF170@C_vt_003AB4C8@@QAEXPBUSMenuHeader@@MPBUSMenuBody@@@Z (NONMATCHING the two inlined CFeNode::AddChild copies: the game branches `jne alloc; xor eax,eax; jmp stores` (null block materialised as 0) where ours jumps straight to the stores, which shifts every later offset; prologue order (movsx first, saved layer before the [esi+0xc] stores) now matches except the body load; also the game returns bool (mov al,1; header declares void, 10 callers ignore it); tried: layer read at the top, layer read late; AddChild copied from 0x1C1530 as in C_vt_003AB490.cpp)
+// FUNCTION: 0x000ef170 ?Func_EF170@CB3VOptionsSelectComponent@@QAEXPBUSMenuHeader@@MPBUSMenuBody@@@Z (NONMATCHING the two inlined CGt2dFrame::AddChild copies: the game branches `jne alloc; xor eax,eax; jmp stores` (null block materialised as 0) where ours jumps straight to the stores, which shifts every later offset; prologue order (movsx first, saved layer before the [esi+0xc] stores) now matches except the body load; also the game returns bool (mov al,1; header declares void, 10 callers ignore it); tried: layer read at the top, layer read late; AddChild copied from 0x1C1530 as in C_vt_003AB490.cpp)
 // Opens the menu (this=ESI, header=EAX, centreX=XMM1, body on the stack): two root nodes under
 // the front end's root (the item column frame at m_D4, the item parent at m_D8), a label sprite
 // per column entry (SetItem / Func_EF450), the highlight bar (m_D0) and the bar's position.
-void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
     Raw<float>(0xE0) = -1.0f;
     m_0C = (int)header;
     m_10 = (int)body;
@@ -282,7 +282,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
 // FUNCTION: 0x000ef450
 // Lays out an item's label text (item = index, firstWord = the float x of the label anchor) and
 // shrinks its height until it fits the item's column; falls back to the small font under 18.
-void C_vt_003AB4C8::Func_EF450(int item, int firstWord, bool selected)
+void CB3VOptionsSelectComponent::Func_EF450(int item, int firstWord, bool selected)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);
@@ -334,7 +334,7 @@ void C_vt_003AB4C8::Func_EF450(int item, int firstWord, bool selected)
 }
 
 // FUNCTION: 0x000efed0
-void C_vt_003AB4C8::MoveBar(float t)
+void CB3VOptionsSelectComponent::MoveBar(float t)
 {
     int idx = ((CFeListPos *)m_0C)->pos;
     CFeSpriteDef *item = (CFeSpriteDef *)m_lists[0][idx];
@@ -350,7 +350,7 @@ void C_vt_003AB4C8::MoveBar(float t)
 
 // FUNCTION: 0x000f0cb0
 // Switches an item on or off, unless it is an action or a separator.
-void C_vt_003AB4C8::SetItemOn(int item, int on)
+void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
 {
     unsigned char type = Items()[item].type;
     if (type != 0 && type != 6)
@@ -358,7 +358,7 @@ void C_vt_003AB4C8::SetItemOn(int item, int on)
 }
 
 // FUNCTION: 0x000f0cf0
-void C_vt_003AB4C8::SetSeparatorOn(int item, bool value)
+void CB3VOptionsSelectComponent::SetSeparatorOn(int item, bool value)
 {
     unsigned char type = Items()[item].type;
     int off = 0;
@@ -371,7 +371,7 @@ void C_vt_003AB4C8::SetSeparatorOn(int item, bool value)
 
 // FUNCTION: 0x000f0d30
 // Shows an item as disabled (!on) and refreshes its colours.
-void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
+void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
 {
     Items()[item].disabled = !on;
     Func_EF450(item, *(int *)m_lists[0][item], Raw < int > (0xDC) == item);
@@ -399,7 +399,7 @@ void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
 }
 
 // FUNCTION: 0x000f0df0
-void C_vt_003AB558::Init()
+void CB3VSelectComponent::Init()
 {
     Register(4);
     C558Init *d = (C558Init *)this;
@@ -439,7 +439,7 @@ static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFad
 // ret 0xC): the value box (m_lists[1]), then by type the value text (1/2 fixed string, 3 string table,
 // 4 text-bank id table, 5 a number, 6 Off/On), or for 7/8 the volume bar frame + level (m_lists[2]/[3]).
 // Long text is cut with an ellipsis into the item's buffer at +4.
-void C_vt_003AB4C8::SetItem(int item, int value, float x)
+void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
 {
     int layer = m_layer;
     int layerLevel = layer + 4;         // esc69: the game computes all three layers up front (+4, +3, +2)
@@ -557,7 +557,7 @@ void C_vt_003AB4C8::SetItem(int item, int value, float x)
 
 // Places the value column of item i at x (value box, value text, volume level), as Slot0 does in every
 // phase; `arrows` re-places the selection arrows for the selected item (phases 2-4).
-static void C4C8PlaceValue(C_vt_003AB4C8 *w, int i, float x, bool arrows)
+static void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, float x, bool arrows)
 {
     CItem4C8 *it = &w->Items()[i];
     CFeSpriteDef *box = (CFeSpriteDef *)w->m_lists[1][i];
@@ -581,12 +581,12 @@ static void C4C8PlaceValue(C_vt_003AB4C8 *w, int i, float x, bool arrows)
     lvl->pos.y = val->pos.y;
 }
 
-// FUNCTION: 0x000eff90 ?Slot0@C_vt_003AB4C8@@ (NONMATCHING MVP draft, mvploop11; harness-visible p568)
+// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@ (NONMATCHING MVP draft, mvploop11; harness-visible p568)
 // Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered) and the
 // value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
 // redraws the old and new selection when it changes, then runs the label flash (+0xE0) and the arrow bob
 // (+0xE8/+0xEC).
-void C_vt_003AB4C8::Slot0(int arg)
+void CB3VOptionsSelectComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     CFeListPos *list = (CFeListPos *)m_0C;

@@ -6,9 +6,9 @@ extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 
 extern const float kParticleGravity;
 const float kParticleGravity = -9.8f;           // 0x00387464
-struct CCoronaFx { char pad[0x65000]; };        // as big as the game's (sizeof 0x64590): the unlisted function-local statics placed after it are not "g_fx+off"
-CCoronaFx g_fx;                                 // 0x005A9A00
-void *volatile g_escape002[] = { &g_fx };
+struct CB3EffectsManager { char pad[0x65000]; };        // as big as the game's (sizeof 0x64590): the unlisted function-local statics placed after it are not "g_effectsManager+off"
+CB3EffectsManager g_effectsManager;                                 // 0x005A9A00
+void *volatile g_escape002[] = { &g_effectsManager };
 static volatile int g_sparkSink[8];
 static void (*volatile g_fp)();
 
@@ -16,7 +16,7 @@ struct SSparkParticle;
 void __stdcall UpdateSparks(SSparkParticle *sparks, float dt);
 
 // 0x181A80: kind=EAX, eleven arguments on the stack, ret 0x2C.
-void __stdcall SpawnSparksAlongLine(int kind, CCoronaFx *fx, const CVec4 *newPos, const CVec4 *oldPos,
+void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
                                     float width, char *flag, int a, int b)
 {

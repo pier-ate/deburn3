@@ -7,7 +7,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 
-CRaceObj   g_race;
+CB3Game   g_game;
 CRaceState g_raceState;
 static void (*volatile g_fp)();
 static volatile int g_sink;

@@ -65,11 +65,11 @@ inline bool RacerNoAwards(const CRacer *r) { return *((const char *)r + 0x18FA) 
 inline bool CScoreCombo::Post(int msg, int value, int mask, bool force)
 {
     CONV_STACK(force);
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         if (msg < 0xC8 || msg > 0xD0)
             return false;
     } else if (msg < m_award) {
-        if (g_race.current->mode->ScoreFlags() & mask)
+        if (g_game.current->mode->ScoreFlags() & mask)
             m_awardValue = Max(value, m_awardValue);
         return false;
     }
@@ -81,7 +81,7 @@ inline bool CScoreCombo::Post(int msg, int value, int mask, bool force)
         if (RacerNoAwards(m_racer) && !force)
             return false;
     }
-    if (!(g_race.current->mode->ScoreFlags() & mask))
+    if (!(g_game.current->mode->ScoreFlags() & mask))
         value = 0;
     m_award = msg;
     m_awardValue = Max(value, m_awardValue);

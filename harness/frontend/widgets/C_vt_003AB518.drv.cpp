@@ -29,15 +29,15 @@ char g_feCameraTarget[16];
 void *volatile g_esc518b[] = { g_c518Colours, &g_feFade, &g_textBank, g_feIconUVs, &g_fe_46465C, g_feCameraTarget };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[12] = (int)spr + (int)ctx; }
 #include "frontend/widgets/fe_setimage.h"
-void CFeNode::FreeChildren() { g_feSink[7] = (int)this; g_feClob(); }    // 0x1C1740: this=ECX
-void FeCentreNodes(CFeNode *a, CFeNode *b);
+void CGt2dFrame::FreeChildren() { g_feSink[7] = (int)this; g_feClob(); }    // 0x1C1740: this=ECX
+void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b);
 
-typedef void (CFeNode::*PFN_FreeKids)();
-PIN_METHOD(CFeNode, FreeChildren, PFN_FreeKids);
+typedef void (CGt2dFrame::*PFN_FreeKids)();
+PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids);
 
 C_vt_003AB518 g_w518;
 
-extern "C" __declspec(dllexport) int HarnessEntry(int arg, CFeNode *a, CFeNode *b)
+extern "C" __declspec(dllexport) int HarnessEntry(int arg, CGt2dFrame *a, CGt2dFrame *b)
 {
     CFeWidget *w = &g_w518;
     g_w518.Func_C3370(arg != 0);

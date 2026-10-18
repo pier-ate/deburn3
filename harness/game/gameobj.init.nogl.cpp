@@ -1,4 +1,4 @@
-// p245: non-LTCG XAPI stand-ins for CRaceObj::Init (0x15A60): GetCurrentThreadId 0x1D191E, DuplicateHandle 0x1D1A1B.
+// p245: non-LTCG XAPI stand-ins for CB3Game::Init (0x15A60): GetCurrentThreadId 0x1D191E, DuplicateHandle 0x1D1A1B.
 static void (*volatile g_fp)();
 static const void *volatile g_esc[8];
 extern "C" unsigned long __stdcall GetCurrentThreadId(void) { g_fp(); return 1; }

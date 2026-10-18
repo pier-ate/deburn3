@@ -1,5 +1,5 @@
 // render_003 (config/tu_split.csv tu 335, 0xF29B0-0xF2E70): the draw callback of the message-box item
-// labels (C_vt_003AB538::Func_D1830 installs it through SetupFontText).
+// labels (CB3MessageBoxComponent::Func_D1830 installs it through SetupFontText).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "cg1/twodtext.h"
 #include "frontend/feicons.h"

@@ -43,8 +43,8 @@ bool C_vt_003AB498::ScrollDown() { ALIGN_NEED(); g_s0Sink[8] = (int)this; g_s0Cl
 int C_vt_003AB4D8::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
 void C_vt_003AB4D8::FreeExtra() { g_s0Sink[10] = ((volatile int *)this)[3]; g_s0Clob(); g_s0Sink[11] = ((volatile int *)this)[4]; }
 
-// 0xF1160 C_vt_003AB558::RefreshItem: this and index on the stack, selected=CL, width=XMM5, ret 8.
-void C_vt_003AB558::RefreshItem(int index, bool selected, float width)
+// 0xF1160 CB3VSelectComponent::RefreshItem: this and index on the stack, selected=CL, width=XMM5, ret 8.
+void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
 {
     CONV_STACK_THIS();
     CONV_STACK(index);
@@ -57,8 +57,8 @@ void C_vt_003AB558::RefreshItem(int index, bool selected, float width)
     g_s0Sink[14] = index + (int)this;
 }
 
-// 0xD5DA0 C_vt_003AB5D0::Func_D5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
+// 0xD5DA0 CB3PromptsComponent::Func_D5DA0 (this=ESI, three stack args, ret 0xC).
+void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);

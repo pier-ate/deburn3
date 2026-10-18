@@ -114,7 +114,7 @@ public:
     int         m_step;                 // +0x14
 };
 
-// One entry of a vertical menu (built for C_vt_003AB558::Setup).
+// One entry of a vertical menu (built for CB3VSelectComponent::Setup).
 struct CMenuItem
 {
     const unsigned short *text;         // +0x0

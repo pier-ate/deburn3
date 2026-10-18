@@ -1,4 +1,4 @@
-// Callee stand-ins of C_vt_003AB530::Func_C5B20 (0xC5B20): the real CgsID conversions (0x1AECC0, 0x1AEAA0),
+// Callee stand-ins of CB3GlobeComponent::Func_C5B20 (0xC5B20): the real CgsID conversions (0x1AECC0, 0x1AEAA0),
 // the real Utf8ToUnicodeChecked (0x1B2CE0), the real SetupFontText (0x1C1B20) and the globals it reads.
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
@@ -15,7 +15,7 @@
 #include "frontend/fesprite.h"
 #include "frontend/C_vt_003AB5D8.h"
 
-CRaceObj       g_race;
+CB3Game       g_game;
 SProfileRecord *g_profile;
 char           g_feCameraTarget[16];
 CFeFade        g_feFade;

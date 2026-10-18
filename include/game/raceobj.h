@@ -1,10 +1,10 @@
-// CRaceObj: the global game/race object at 0x004A71A0 (size > 0x2E220).
+// CB3Game: the global game/race object at 0x004A71A0 (size > 0x2E220).
 // Constructed by 0x00015790 from the first .CRT$XCU initializer; owns the 16 game-mode
 // objects (see docs/research/classes.md). Field names are placeholders until understood.
 //
 // Header consolidation: CInput (+0x706C, was the separate global g_input 0x004AE20C), CLapCounter
 // (+0x2E0D0, was g_lapCounter 0x004D5270) and the HUD's views of +0x2E070/+0x2E1D0 (g_raceSub,
-// g_currentMode, g_raceObj in include/hud/hudwidget.h) are now members; 0x004D4008 is g_feLoader
+// g_currentMode, g_game in include/hud/hudwidget.h) are now members; 0x004D4008 is g_frontEnd
 // (was g_thing).
 #ifndef GAME_RACEOBJ_H
 #define GAME_RACEOBJ_H
@@ -17,14 +17,14 @@
 #include "gamemodes/task.h"
 #include "track/lapcounter.h"
 
-class CGameMode;                        // F01 rules object (include/gamemodes/gamemode.h)
+class CB3GameMode;                        // F01 rules object (include/gamemodes/gamemode.h)
 
-// The object CRaceObj::current points at: the active mode/task link (0x004D4798 g_special is
-// one, and the front-end loader g_feLoader is stored there too). Polymorphic: the HUD calls
+// The object CB3Game::current points at: the active mode/task link (0x004D4798 g_special is
+// one, and the front-end loader g_frontEnd is stored there too). Polymorphic: the HUD calls
 // slot 6 on it (0x51910). Its +0x1B8 is the F01 game-mode rules object (`[[0x4D5370]+0x1B8]`
 // slots 36/37 in 0x17310, classes.md section 5); +0x1BC is the owning task. It is not one of the
 // F01 objects themselves: those sit only 0x74 bytes apart (+0x2DED0, +0x2DF44).
-// Was the HUD's `CGameMode` (hudwidget.h) and a non-polymorphic CLink here.
+// Was the HUD's `CB3GameMode` (hudwidget.h) and a non-polymorphic CLink here.
 class CLink
 {
 public:
@@ -41,8 +41,8 @@ public:
     CgsID      VehicleId() const { return *(const CgsID *)(pad004 + 0x70 - 4); }
 
     char       pad004[0x1B8 - 4];
-    CGameMode *mode;                    // +0x1B8
-    CTask     *owner;                   // +0x1BC (e.g. CRaceObj::sub, C_vt_003A962C)
+    CB3GameMode *mode;                    // +0x1B8
+    CTask     *owner;                   // +0x1BC (e.g. CB3Game::sub, C_vt_003A962C)
 };
 
 struct CEventInfo
@@ -53,7 +53,7 @@ struct CEventInfo
 
 // +0x2E070: the series task, track/series.h's CSeries (vtable 0x3A962C, an I05 task,
 // gamemodes/task.h). This is a data view of it without the vtable: CSeries is polymorphic, and a
-// member of that type would give CRaceObj (and every harness that defines g_race) a constructor
+// member of that type would give CB3Game (and every harness that defines g_game) a constructor
 // and a vtable reference. The comparisons with CLink::owner therefore cast its address.
 struct CSeriesView
 {
@@ -62,15 +62,15 @@ struct CSeriesView
     int         stage;                  // +0x10 (0x4D5220) CSeries::m_stage
 };
 
-struct CRaceObj
+struct CB3Game
 {
     char        pad0[0x702C];
     // CGameOptions (input/options.h) is 0x7000..0x7040; padSwitch is its rumble[4] (+0x2C) and the
     // bytes after it (C_vt_003AC114 reads [0x13]).
     bool        padSwitch[0x14];        // 0x702C (0x004AE1CC) per-pad vibration switch (front end)
-    // esc91: the frame clock block (Init 0x15A60, FrameStep 0x165F0), real members since store order
+    // esc91: the frame clock block (Init 0x15A60, Update 0x165F0), real members since store order
     // follows aliasing (esc87 rule).
-    int         clock7040[5];           // 0x7040 cleared by Init / FrameStep
+    int         clock7040[5];           // 0x7040 cleared by Init / Update
     int         frameCount7054;         // 0x7054 copy of g_frameCount
     int         clock7058;              // 0x7058 = 1
     float       frameStep705C;          // 0x705C g_frameStep
@@ -81,11 +81,11 @@ struct CRaceObj
     CInput      input;                  // 0x706C (0x004AE20C)
     // Not members yet (both would drag their dependencies into every user of this header):
     //   0x28980 the two CPlayerFlow objects, g_playerFlows (race/playerflow.h; polymorphic, so
-    //           every harness defining g_race would need the CStateMachine vtable);
+    //           every harness defining g_game would need the CStateMachine vtable);
     //   0x2A220 the CSaveDevice g_saveDevice (cg1/savedevice.h needs <xtl.h>, which clashes with
     //           the HUD's D3D declarations); the former g_saveMode (0x4D1FC0) is its m_error.
     char        pad1[0x28930 - 0x706C - sizeof(CInput)];
-    // esc91: the two local players' name slots (Init 0x15A60, LoadStep 0x15F10, FrameStep 0x165F0).
+    // esc91: the two local players' name slots (Init 0x15A60, LoadStep 0x15F10, Update 0x165F0).
     char       *slot0Entry;             // 0x28930 g_onlinePlayersTable entry
     short       slot0Name[10];          // 0x28934
     int         slot0Pad;               // 0x28948 pad index
@@ -135,7 +135,7 @@ struct CRaceObj
     void       *headBank;               // 0x2e190 Data/Head??.bin
     char        pad2E194[0x2e1d0 - 0x2e194];
     CLink      *current;                // 0x2e1d0 (0x004D5370)
-    CFeLoader  *thing;                  // 0x2e1d4 (pending task; set to &g_feLoader)
+    CB3FrontEnd  *thing;                  // 0x2e1d4 (pending task; set to &g_frontEnd)
     bool        quit;                   // 0x2e1d8 (0x004D5378; set by the front-end flows to leave the race)
     char        pad5[0x2e1dc - 0x2e1d9];
     int         feLocalPlayer;          // 0x2e1dc (0x004D537C; -1 = none; was g_fe_4D537C)
@@ -167,7 +167,7 @@ struct CRaceObj
     bool        b2E21E;                 // 0x2e21e (0x004D53BE; set by flow handlers; was g_race2E21E)
 
     int  Check2d0();
-    void Set2f0(CFeLoader *t);
+    void Set2f0(CB3FrontEnd *t);
     bool IsShowingReplay();             // 0x00017310 (this=EAX, ret AL); placeholder name
     bool Is370();
     bool Is390();
@@ -189,26 +189,26 @@ struct CRaceObj
     // p79_game (src/game/gameobj.cpp). Names are placeholders.
     void FrameService();                // 0x000170B0 (this=EDI): net event, sound service, frame-time scale
     void ShutdownRace();                // 0x00016D00 (this=EDI): tears down the audio/session/flow state
-    void UpdateFrameFlags();            // 0x00016EF0 (this=ESI): pause/resume bookkeeping around the front end    // p308_game: the start-up load state machine (this on the stack, ret 4, returns true when done) and one
+    void UpdatePreSimulation();            // 0x00016EF0 (this=ESI): pause/resume bookkeeping around the front end    // p308_game: the start-up load state machine (this on the stack, ret 4, returns true when done) and one
     // frame of the race object (this on the stack, ret 4). Placeholder names.
     bool LoadStep();                    // 0x00015F10
-    void FrameStep();                   // 0x000165F0
+    void Update();                   // 0x000165F0
 };
 
 // Layout checks (compile-time; a wrong offset gives a negative array size).
-typedef char CRaceObj_check_input[((unsigned)&((CRaceObj *)0)->input == 0x706C) ? 1 : -1];
-typedef char CRaceObj_check_slot1[((unsigned)&((CRaceObj *)0)->slot1Active == 0x28974) ? 1 : -1];
-typedef char CRaceObj_check_trackList[((unsigned)&((CRaceObj *)0)->trackList == 0x2BE60) ? 1 : -1];
-typedef char CRaceObj_check_b2CE62[((unsigned)&((CRaceObj *)0)->b2CE62 == 0x2CE62) ? 1 : -1];
-typedef char CRaceObj_check_setup2P[((unsigned)&((CRaceObj *)0)->crashSetup2P == 0x2D5F8) ? 1 : -1];
-typedef char CRaceObj_check_series[((unsigned)&((CRaceObj *)0)->series == 0x2E070) ? 1 : -1];
-typedef char CRaceObj_check_headBank[((unsigned)&((CRaceObj *)0)->headBank == 0x2E190) ? 1 : -1];
-typedef char CRaceObj_check_current[((unsigned)&((CRaceObj *)0)->current == 0x2E1D0) ? 1 : -1];
-typedef char CRaceObj_check_frameDt[((unsigned)&((CRaceObj *)0)->frameDt == 0x2e210) ? 1 : -1];
-typedef char CRaceObj_check_state[((unsigned)&((CRaceObj *)0)->state == 0x2e214) ? 1 : -1];
+typedef char CRaceObj_check_input[((unsigned)&((CB3Game *)0)->input == 0x706C) ? 1 : -1];
+typedef char CRaceObj_check_slot1[((unsigned)&((CB3Game *)0)->slot1Active == 0x28974) ? 1 : -1];
+typedef char CRaceObj_check_trackList[((unsigned)&((CB3Game *)0)->trackList == 0x2BE60) ? 1 : -1];
+typedef char CRaceObj_check_b2CE62[((unsigned)&((CB3Game *)0)->b2CE62 == 0x2CE62) ? 1 : -1];
+typedef char CRaceObj_check_setup2P[((unsigned)&((CB3Game *)0)->crashSetup2P == 0x2D5F8) ? 1 : -1];
+typedef char CRaceObj_check_series[((unsigned)&((CB3Game *)0)->series == 0x2E070) ? 1 : -1];
+typedef char CRaceObj_check_headBank[((unsigned)&((CB3Game *)0)->headBank == 0x2E190) ? 1 : -1];
+typedef char CRaceObj_check_current[((unsigned)&((CB3Game *)0)->current == 0x2E1D0) ? 1 : -1];
+typedef char CRaceObj_check_frameDt[((unsigned)&((CB3Game *)0)->frameDt == 0x2e210) ? 1 : -1];
+typedef char CRaceObj_check_state[((unsigned)&((CB3Game *)0)->state == 0x2e214) ? 1 : -1];
 
 extern bool     g_paused;               // 0x004A4B90 (first byte of another global)
 extern CLink    g_special;              // 0x004D4798
-extern CRaceObj g_race;                 // 0x004A71A0
+extern CB3Game g_game;                 // 0x004A71A0
 
 #endif

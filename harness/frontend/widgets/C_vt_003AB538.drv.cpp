@@ -61,8 +61,8 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 struct CPinnedD { void Touch(); };
 void CPinnedD::Touch() { g_sink[12] = (int)this; g_clob(); }
-// 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX, calls out.
-void C_vt_003AB4A8::Func_ED140() { g_sink[12] <<= (int)this; g_clob(); }
+// 0xED140 CB3TableComponent::Func_ED140: this=ECX, calls out.
+void CB3TableComponent::Func_ED140() { g_sink[12] <<= (int)this; g_clob(); }
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
                                 const unsigned short *text, const void *params, int a, int b)
@@ -151,11 +151,11 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_sink[6] += size;
 }
 
-CRaceObj g_race;
-void *volatile g_esc538b[] = { &g_race };
+CB3Game g_game;
+void *volatile g_esc538b[] = { &g_game };
 // 0xD2020: this=ECX, pos=EAX; calls out and holds an aligned frame (realign16).
 // The real body (src, B3_MVP only: its harness build puts this/pos on the stack, mvploop94; p568 retest the same) is not built here.
-void C_vt_003AB538::Func_D2020(int pos)
+void CB3MessageBoxComponent::Func_D2020(int pos)
 {
     ALIGN_NEED();
     g_sink[13] = pos;
@@ -195,13 +195,13 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_sink[7] = (int)dst + (int)fmt;
 }
 
-C_vt_003AB538 g_w538;
+CB3MessageBoxComponent g_w538;
 
 int  NewestSaveSlot();
 void FormatThreeNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b, const unsigned *c);
 void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b);
 
-__declspec(noinline) void CallD1830(C_vt_003AB538 *w, int index)
+__declspec(noinline) void CallD1830(CB3MessageBoxComponent *w, int index)
 {
     w->Func_D1830(false, index, 320.0f);
     w->Func_D1830(true, index, 320.0f);
@@ -220,7 +220,7 @@ __declspec(noinline) int CallWidget(int index, float t)
 {
     CVec2 aligned(1.0f, 2.0f);
     g_crtEsc[6] = &aligned;
-    C_vt_003AB538 *w = &g_w538;
+    CB3MessageBoxComponent *w = &g_w538;
     w->Func_D0860(0x8bd, 1, 1, (bool)(int)w, (int)w);
     CallD1830(w, index);
     g_sink[15] = w->Func_D1660(0, 1);
@@ -235,13 +235,13 @@ __declspec(noinline) int CallWidget(int index, float t)
 
 // esc158: the game calls Release directly on global widgets (`mov ecx, <global>; call 0xD1440`, 60 sites,
 // e.g. 0x6463E, 0x686FF); two distinct direct callers like those.
-C_vt_003AB538 g_w538b;
+CB3MessageBoxComponent g_w538b;
 // esc160: the callers are aligned and pad for Release (alignscan --callers: pad=yes), so ReleaseIfShown is
 // NEED (a W leaf) and called from a provider.
 __declspec(noinline) void ReleaseIfShown()
 {
     if (g_sink[13])
-        g_w538.C_vt_003AB538::Release();
+        g_w538.CB3MessageBoxComponent::Release();
     AlignNeedLeaf0();
 }
 __declspec(noinline) void ReleaseProvider()

@@ -30,7 +30,7 @@ static inline void ClearTimer(CEnvTimer *t)
 
 // FUNCTION: 0x0018bc90
 // Per-frame update: the slots get the world time, the channels the racer count.
-void CWorldEnv::Update()
+void CB3GameData::Update()
 {
     if (!Data())
         return;
@@ -48,9 +48,9 @@ void CWorldEnv::Update()
         m_channels[i].Update(&b, &a, numRacers);
 }
 
-// FUNCTION: 0x0018bd60 ?Shutdown@CWorldEnv@@
+// FUNCTION: 0x0018bd60 ?Shutdown@CB3GameData@@
 // Once both halves have finished, clear everything and release the environment's lock.
-void CWorldEnv::Shutdown()
+void CB3GameData::Shutdown()
 {
     if (!m_589 || !m_58A)
         return;
@@ -94,8 +94,8 @@ void CWorldEnv::Shutdown()
         g_statusTable.r340.state = kStatusDone;
 }
 
-// FUNCTION: 0x0018bed0 ?Configure@CWorldEnv@@
-void CWorldEnv::Configure(int kind, int value, bool flag)
+// FUNCTION: 0x0018bed0 ?Configure@CB3GameData@@
+void CB3GameData::Configure(int kind, int value, bool flag)
 {
     m_580 = value;
     m_58B = flag;
@@ -121,8 +121,8 @@ void CWorldEnv::Configure(int kind, int value, bool flag)
     }
 }
 
-// FUNCTION: 0x0018bf50 ?IsIdle@CWorldEnv@@
-bool CWorldEnv::IsIdle()
+// FUNCTION: 0x0018bf50 ?IsIdle@CB3GameData@@
+bool CB3GameData::IsIdle()
 {
     switch (m_file->Poll()) {
     case 1:
@@ -132,7 +132,7 @@ bool CWorldEnv::IsIdle()
     }
 }
 
-// ---- 0x0018B250 CWorldEnv::Prepare: the load state machine ---------------------------------
+// ---- 0x0018B250 CB3GameData::Prepare: the load state machine ---------------------------------
 // The environment file reader's real slots (CEnvFile in worldenv.h only declares Poll).
 class CEnvReader
 {
@@ -169,7 +169,7 @@ public:
 
 struct CSessionView { char pad[0x1B8]; CSessionPads *pads; };
 
-// Raw view of the CWorldEnv fields Prepare touches (offsets as the original reads them).
+// Raw view of the CB3GameData fields Prepare touches (offsets as the original reads them).
 struct CEnvRaw
 {
     struct Slot { char *rec; char pad4[4]; char m_08, m_09; signed char m_0A; char pad0B; CTexture *tex; };
@@ -205,8 +205,8 @@ extern CLock g_lockA;                               // 0x003FA4C4
 extern CLock g_lockB;                               // 0x003FA004
 extern int g_localOwnerId;                          // 0x003FA644
 
-// FUNCTION: 0x0018b250 ?Prepare@CWorldEnv@@ (NONMATCHING frame 0xc vs 8 (game keeps flag bytes/loop counters in stack slots); case 5 table-search loop reloads m_560 per iteration and hoists idLo/idHi in the game; tried: seek as __int64, case order, offset=0 removal, e0/e4 order)
-bool CWorldEnv::Prepare()
+// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (NONMATCHING frame 0xc vs 8 (game keeps flag bytes/loop counters in stack slots); case 5 table-search loop reloads m_560 per iteration and hoists idLo/idHi in the game; tried: seek as __int64, case order, offset=0 removal, e0/e4 order)
+bool CB3GameData::Prepare()
 {
     CEnvRaw *e = (CEnvRaw *)this;
     if (!e->b589 || !e->b58A)
@@ -294,7 +294,7 @@ bool CWorldEnv::Prepare()
             *(int *)(d + 0x3E0) += (int)d;
             *(int *)(d + 0x3E4) += (int)d;
         }
-        *(int *)&g_trafficWorld = *(int *)(e->buf564 + 0x3BC) + (int)e->data;
+        *(int *)&g_trafficSystem = *(int *)(e->buf564 + 0x3BC) + (int)e->data;
         {
             int off;
             if (e->b58B)
@@ -313,20 +313,20 @@ bool CWorldEnv::Prepare()
                 size = *(int *)(e->buf568 + 0x2034 + e->value * 4);
             else
                 size = *(int *)(e->buf564 + 0x3C4);
-            e->file->Read((void *)*(int *)&g_trafficWorld, size);
+            e->file->Read((void *)*(int *)&g_trafficSystem, size);
         }
         e->mode = 11;
     case 11:
         if (!IsIdle())
             return false;
-        ((CTrackScene *)*(int *)&g_trafficWorld)->Relocate(*(int *)&g_trafficWorld);
+        ((CTrackScene *)*(int *)&g_trafficSystem)->Relocate(*(int *)&g_trafficSystem);
         {
             int size;
             if (e->b58B)
                 size = *(int *)(e->buf568 + 0x2034 + e->value * 4);
             else
                 size = *(int *)(e->buf564 + 0x3C4);
-            e->splines = (char *)(*(int *)&g_trafficWorld + size);
+            e->splines = (char *)(*(int *)&g_trafficSystem + size);
         }
         {
             int off = *(int *)(e->buf564 + 0x3D0);

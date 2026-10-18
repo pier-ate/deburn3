@@ -1,4 +1,4 @@
-// Stand-ins for the callees of COnlineScreen3ABF34::UpdateHints (0xA30D0, p455_mix).
+// Stand-ins for the callees of CB3OnlineLobbyPage::UpdateHints (0xA30D0, p455_mix).
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "frontend/widgetmgr.h"
 #include "common/conv.h"
@@ -30,8 +30,8 @@ bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int text
 
 void __fastcall HnFast(int a, int b) { g_hnSink[6] = a + b; }
 void *volatile g_hnPinFast = (void *)&HnFast;
-// 0xD4700 C_vt_003AB5D0::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+// 0xD4700 CB3PromptsComponent::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -43,18 +43,18 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 
-// 0xF1F90 C_vt_003AB558::SetItemDisabled: this=EAX, disabled=CL, index=EDX.
+// 0xF1F90 CB3VSelectComponent::SetItemDisabled: this=EAX, disabled=CL, index=EDX.
 // esc213: the matched body (src/frontend/widgets/C_vt_003AB558.cpp) with raw offsets; the old sink
 // stand-in built index on the stack, callee-pop (standinaudit DIFF).
-void C_vt_003AB558::SetItemDisabled(int index, bool disabled)
+void CB3VSelectComponent::SetItemDisabled(int index, bool disabled)
 {
     char *items = *(char **)(m_data + 4);                       // +0x10
     items[index * 8 + 4] = !disabled;
     RefreshItem(index, *(int *)(m_data + 0x98) == index, *(float *)(m_data + 0xB0));
 }
 
-// 0xF1160 C_vt_003AB558::RefreshItem: this and index on the stack, selected=CL, width=XMM5, ret 8.
-void C_vt_003AB558::RefreshItem(int index, bool selected, float width)
+// 0xF1160 CB3VSelectComponent::RefreshItem: this and index on the stack, selected=CL, width=XMM5, ret 8.
+void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
 {
     CONV_STACK_THIS();
     CONV_STACK(index);

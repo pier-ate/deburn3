@@ -51,7 +51,7 @@ bool CVehicle::Func_11F890(int a, int b)
 }
 // 0x111AC0 (LinkSlot) is real now (src/vehicle/surfaces.cpp).
 
-CTrafficDriver g_trafficDrivers[4];
+CB3TrafficVehicle g_trafficDrivers[4];
 bool g_fe_5A3759;
 static volatile int g_t2, g_t3, g_t4, g_t5;
 // 0x1084E0 (a=EAX, c=ECX, b=EDX, three stack args): not decompiled.
@@ -241,7 +241,7 @@ extern "C" __declspec(dllexport) void HarnessEntry50(char *base, float dt)
 {
     EntityBankUpdate_110AF0(base + 0x3C910, dt);
 }
-extern "C" __declspec(dllexport) void HarnessEntry2(CTrafficDriver *drv)
+extern "C" __declspec(dllexport) void HarnessEntry2(CB3TrafficVehicle *drv)
 {
     RestartDriver(&g_entityTable, drv);
 }
@@ -384,9 +384,9 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CEntitySlot *s)
 
 // ---- callees of 0x114910 ----
 unsigned char g_trafficFrozen;              // 0x00649B97
-CTrafficWorld g_trafficWorld;               // 0x006137E0
+CB3TrafficSystem g_trafficSystem;               // 0x006137E0
 char g_64ACE8[0x100];                       // 0x0064ACE8
-void *volatile harness_escape_114910[] = { &g_trafficFrozen, &g_trafficWorld, g_64ACE8, &g_breakerState };
+void *volatile harness_escape_114910[] = { &g_trafficFrozen, &g_trafficSystem, g_64ACE8, &g_breakerState };
 struct CPoolCar;
 // 0x120BA0 InitCrashRecord is the real body now (src/vehicle/surfaces.cpp, p552); its callees:
 // 0x120EC0 CopySnapshot (src=EAX, dst=ECX).
@@ -443,8 +443,8 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
 // 0x1A06F0 (this on the stack, ret 4), 0x1A0600 (this=EAX), 0x1A75A0 (this=ECX), 0x1A3970 (this=ESI, car=EAX, restart on the stack).
 void CTrafficCar::Unlink() { CONV_STACK_THIS(); g_clob(2); }
 bool CTrafficRoute::Clear() { g_s += (int)this; g_clob(3); return true; }
-void CTrafficDriver::Remove() { g_clob(4); g_s += (int)this; }
-void CTrafficWorld::ReleaseCar(CTrafficDriver *car, bool restart)
+void CB3TrafficVehicle::Remove() { g_clob(4); g_s += (int)this; }
+void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 {
     CONV_STACK(restart);
     g_s += (int)this;

@@ -7,8 +7,8 @@
 #include "core/rdataconst.h"            // g_k3A5600
 #include "render/shapeparticles.h"
 
-struct CCoronaFx;
-extern CCoronaFx g_fx;                          // 0x005A9A00
+struct CB3EffectsManager;
+extern CB3EffectsManager g_effectsManager;                          // 0x005A9A00
 
 // A flying spark: leaves trails with SpawnSparksAlongLine while it is alive (stride 0x30).
 struct SSparkParticle
@@ -20,7 +20,7 @@ struct SSparkParticle
 };
 
 // 0x00181A80 (corona.cpp, not yet decompiled): this=EAX is the trail kind, the rest on the stack.
-void __stdcall SpawnSparksAlongLine(int kind, CCoronaFx *fx, const CVec4 *newPos, const CVec4 *oldPos,
+void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
                                     float width, char *flag, int a, int b);
 
@@ -64,7 +64,7 @@ void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
             else
                 fade = p->life * 1.25f;
             for (int i = 0; i < 3; i++)
-                SpawnSparksAlongLine(g_sparkKinds[i], &g_fx, &newPos, &oldPos, &p->vel, length, fade,
+                SpawnSparksAlongLine(g_sparkKinds[i], &g_effectsManager, &newPos, &oldPos, &p->vel, length, fade,
                                      &uv, fade, &g_sparkFlags[i], 1, 1);
             p->pos = newPos;
             p->vel += gravity.v * dt;

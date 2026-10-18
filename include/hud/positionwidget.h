@@ -6,7 +6,7 @@
 
 #include "hud/hudwidget.h"
 
-class CPositionWidget : public CHudWidget
+class CB3HUDPos : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);      // 0x00054240

@@ -22,7 +22,7 @@ char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 extern "C" char g_feLoaderStorage[0x300];
 char g_feLoaderStorage[0x300];
-#pragma comment(linker, "/alternatename:?g_feLoader@@3UCFeLoader@@A=_g_feLoaderStorage")
+#pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
 COnlinePlayerInput g_onlinePlayers[8];
@@ -75,11 +75,11 @@ bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)thi
 static volatile int g_plSink[32];
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_plSink[0] = (int)this; g_ssClob(); }
-// 0x154A0 CFeLoader::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
-void CFeLoader::Func_154A0() { g_ssClob(); g_plSink[1] = (int)this; g_plSink[2] = (int)this; }
-void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_plSink[3] = (int)this; g_ssClob(); }
+// 0x154A0 CB3FrontEnd::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+void CB3FrontEnd::Func_154A0() { g_ssClob(); g_plSink[1] = (int)this; g_plSink[2] = (int)this; }
+void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_plSink[3] = (int)this; g_ssClob(); }
 // 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
-void C_vt_003AB4F0::Start(int mode)
+void CB3BackgroundComponent::Start(int mode)
 {
     CONV_STACK(mode);
     ALIGN_NEED();
@@ -88,7 +88,7 @@ void C_vt_003AB4F0::Start(int mode)
     g_plSink[5] = mode;
     g_plSink[6] = (int)this;
 }
-void C_vt_003AB4F0::Update() { ALIGN_NEED(); g_ssClob(); g_plSink[7] = (int)this; g_plSink[8] = (int)this; }
+void CB3BackgroundComponent::Update() { ALIGN_NEED(); g_ssClob(); g_plSink[7] = (int)this; g_plSink[8] = (int)this; }
 // 0xC3370: this=ECX, flag=AL.
 bool C_vt_003AB518::Func_C3370(bool flag)
 {
@@ -99,7 +99,7 @@ bool C_vt_003AB518::Func_C3370(bool flag)
     return true;
 }
 // 0xC9240: style=EAX, this=ECX, text on the stack (ret 4).
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     ALIGN_NEED();
@@ -110,7 +110,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xC8F10 FeTitleSetStyle (both on the stack, ret 8, returns true).
-bool __stdcall FeTitleSetStyle(C_vt_003AB490 *widget, int style)
+bool __stdcall FeTitleSetStyle(CB3HeadingComponent *widget, int style)
 {
     CONV_STACK(widget);
     CONV_STACK(style);
@@ -122,7 +122,7 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *widget, int style)
 // 0xD3AF0: this=EDI.
 bool C_vt_003AB4A0::Refresh() { ALIGN_NEED(); g_ssClob(); g_plSink[15] = (int)this; g_plSink[16] = (int)this; return true; }
 // 0xCA200: this=ESI, text on the stack (ret 4).
-bool C_vt_003AB4C0::Func_CA200(const unsigned short *text)
+bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
 {
     CONV_STACK(text);
     ALIGN_NEED();
@@ -133,7 +133,7 @@ bool C_vt_003AB4C0::Func_CA200(const unsigned short *text)
     return true;
 }
 // 0xC9F10 SetHelpOne: this on the stack, text=EAX, b=CL, width=XMM0, ret 4.
-void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, bool b, float width)
+void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float width)
 {
     CONV_STACK_THIS();
     g_plSink[25] = (int)text;

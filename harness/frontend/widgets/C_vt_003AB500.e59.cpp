@@ -1,5 +1,5 @@
 // Stand-ins for 0xE59A0 (p221_fe): the net session, the lobby's score tables, 0xE5570, 0x2B3B0 and the
-// game-mode slot 58 reached through g_race.current->mode.
+// game-mode slot 58 reached through g_game.current->mode.
 #include "frontend/widgets/widget_standins.h"
 #include "common/align.h"
 #include "net/netsession_min.h"

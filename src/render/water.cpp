@@ -650,7 +650,7 @@ void FeViewPassB(CFeViewRecord *recp)
 // two-player crash set-up.
 void FeViewDrawPasses(CFeViewRecord *rec)
 {
-    if (g_feViewPasses && (void *)g_session != (void *)&g_race.crashSetup2P) {
+    if (g_feViewPasses && (void *)g_session != (void *)&g_game.crashSetup2P) {
         FeViewPassA(rec);
         FeViewPassB(rec);
     }
@@ -727,7 +727,7 @@ void CGraphicsManager::CompositeView(const float *view)
 {
     char *self = (char *)this;
     RestoreBackBuffer(this);
-    bool split = (void *)g_session == (void *)&g_race.crashSetup2P && !g_752D80;
+    bool split = (void *)g_session == (void *)&g_game.crashSetup2P && !g_752D80;
     g_rwXbStageTexture[0] = self + 0x890;
     RwXbSetStageState(0, 0, 3);
     RwXbSetStageState(0, 1, 3);
@@ -1180,8 +1180,8 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
 extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream);   // 0x1ADA40 (debug/entitymgr.cpp, B3_MVP)
 struct CRaceState;
 extern CRaceState g_raceState;                                          // 0x0073A184 (game/racers.h)
-class CEntityMgr;
-extern CEntityMgr g_entityMgr;                                          // 0x0060EA00 (app/racetask.h)
+class CB3World;
+extern CB3World g_world;                                          // 0x0060EA00 (app/racetask.h)
 
 // The six cube faces of 0x3FA20 (race: `stream` is the world stream, drawn by 0x1ADA40). The lobby
 // version 0x3FEE0 is RenderLobbyCube above.
@@ -1242,7 +1242,7 @@ void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int
     char *gm = (char *)gmObj;
     const int *cubeFlags = (const int *)((char *)&g_raceState + 0x0C);   // 0x73A190 / 0x73A194
     if (cubeFlags[0] | cubeFlags[1])
-        Mvp_CubeFaces(gmObj, pos, (char *)&g_entityMgr + 0x12ADC8 + view * 0x1CC);
+        Mvp_CubeFaces(gmObj, pos, (char *)&g_world + 0x12ADC8 + view * 0x1CC);
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
 }
 

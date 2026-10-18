@@ -29,7 +29,7 @@ CBreakerState g_breakerState;
 float g_audioTime;
 float g_audio4AE1FC;
 int g_73B938;
-void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_audio4AE1FC, &g_73B938, &g_widgetMgrStorage, &g_breakerState, &g_race, &g_session };
+void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_audio4AE1FC, &g_73B938, &g_widgetMgrStorage, &g_breakerState, &g_game, &g_session };
 
 // 0xB69A0: this=EAX.
 void C_vt_003AB488::ResetTally()
@@ -59,7 +59,7 @@ void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *tally, int extra)
     g_sink[6] = extra;
 }
 // 0xCA700: this, pos, last on the stack (ret 0xC).
-void C_vt_003AB4C0::Func_CA700(int pos, bool last)
+void CB3HelpBarComponent::Func_CA700(int pos, bool last)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);
@@ -69,18 +69,18 @@ void C_vt_003AB4C0::Func_CA700(int pos, bool last)
     g_clob();
     g_sink[8] = last;
 }
-void C_vt_003AB4C0::Slot0(int arg) { g_sink[9] = arg; }
-void C_vt_003AB4C0::Release() { g_clob(); }
+void CB3HelpBarComponent::Slot0(int arg) { g_sink[9] = arg; }
+void CB3HelpBarComponent::Release() { g_clob(); }
 
-// 0x73AE0-style session object: [g_session+0x1B8] slot 40 is called, +0x1BC compared with g_race.series.
+// 0x73AE0-style session object: [g_session+0x1B8] slot 40 is called, +0x1BC compared with g_game.series.
 // Globals read by 0x72CC0.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
 COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
-struct CCoronaFx { char pad[0x20]; };
-CCoronaFx g_fx;
+struct CB3EffectsManager { char pad[0x20]; };
+CB3EffectsManager g_effectsManager;
 bool g_fe_5A3759;
 CSfxPlayer g_sfx;
 int g_feScreenPhase, g_fe_557A68, g_fe_557A6C;
@@ -112,14 +112,14 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_clobS();
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
-void *volatile g_escape72[] = { &g_fx, &g_sfx, &g_fe_5A3759, g_onlinePlayers, &g_onlineActivePlayer, &g_feScreenPhase, &g_fe_557A68, &g_feScreenTimer, &g_fe_557838, &g_feFlag_55927F, g_playerFlowsStorage };
+void *volatile g_escape72[] = { &g_effectsManager, &g_sfx, &g_fe_5A3759, g_onlinePlayers, &g_onlineActivePlayer, &g_feScreenPhase, &g_fe_557A68, &g_feScreenTimer, &g_fe_557838, &g_feFlag_55927F, g_playerFlowsStorage };
 CSnapSession *g_session;
-CRaceObj g_race;
+CB3Game g_game;
 // 0x72CC0 is the target (src/frontend/screens/C_vt_003AC0A4.cpp).
 void C_vt_003AC0A4::Slot1() {}
 C_vt_003AC0A4 g_screen;
 C_vt_003AB488 g_dummyTally;             // keeps the vtables (and so the declared convention of Release) alive
-C_vt_003AB4C0 g_dummyHelp;
+CB3HelpBarComponent g_dummyHelp;
 
 static __declspec(noinline) void CallSlot0(C_vt_003AC0A4 *s)
 {

@@ -190,22 +190,22 @@ void COnlineScreen3AC08C::Slot0()
                 goto back;
             }
         }
-        if (m_count > 0 && g_race.input.MenuAccept(0)) {
+        if (m_count > 0 && g_game.input.MenuAccept(0)) {
             m_04 = m_entries[m_pos].id;
             lobby->SelectRoom(m_04);
             m_state = 2;
             g_widgetMgr.m_w0D80.Release();
         } else {
-            if (g_race.input.MenuBack(0)) {
+            if (g_game.input.MenuBack(0)) {
                 g_fe_557A68 = 3;
                 goto back;
             }
-            if ((g_race.input.MenuUp(0) && ((CFeListPos *)&m_pos)->Prev())
-                || (g_race.input.MenuDown(0) && ((CFeListPos *)&m_pos)->Next())) {
+            if ((g_game.input.MenuUp(0) && ((CFeListPos *)&m_pos)->Prev())
+                || (g_game.input.MenuDown(0) && ((CFeListPos *)&m_pos)->Next())) {
                 RefreshCounts();
                 return;
             }
-            if (g_race.input.MenuPressed10(0)) {
+            if (g_game.input.MenuPressed10(0)) {
                 g_fe_557A68 = 0x24;
                 g_feFlag_55927F = false;
                 g_feScreenTimer = g_fe_557838;
@@ -232,7 +232,7 @@ void COnlineScreen3AC08C::Slot0()
     case 2:
         switch (lobby->GetRequestStatus()) {
         case 2:
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -251,7 +251,7 @@ void COnlineScreen3AC08C::Slot0()
         }
         break;
     case 3:
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             if (m_count == 0) {
                 g_fe_557A68 = 3;
             back:

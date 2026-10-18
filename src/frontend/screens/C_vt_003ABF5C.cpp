@@ -51,7 +51,7 @@ void C_vt_003ABF5C::Slot0()
 {
     if (g_feScreenPhase != 5)
         return;
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feScreenPhase = 3;
         g_feFlag_55927F = false;
@@ -63,30 +63,30 @@ void C_vt_003ABF5C::Slot0()
         return;
     Func_80FF0();
     int sel = -1;
-    if (g_race.input.MenuUp(0) && g_feLobby.m_state == 0 && g_feLobby.m_selected > 0) {
-        ((C_vt_003AB4E0 *)&g_feLobby)->BeginStepBack();
+    if (g_game.input.MenuUp(0) && g_feLobby.m_state == 0 && g_feLobby.m_selected > 0) {
+        ((CB3CarouselComponent *)&g_feLobby)->BeginStepBack();
         sel = g_feLobby.m_selected;
         g_sfx.Func_141400();
     }
-    if (g_race.input.MenuDown(0) && ((C_vt_003AB4E0 *)&g_feLobby)->CanStepForward()) {
-        ((C_vt_003AB4E0 *)&g_feLobby)->BeginStepForward();
+    if (g_game.input.MenuDown(0) && ((CB3CarouselComponent *)&g_feLobby)->CanStepForward()) {
+        ((CB3CarouselComponent *)&g_feLobby)->BeginStepForward();
         sel = g_feLobby.m_selected;
         g_sfx.Func_141400();
     }
-    if (g_race.input.MenuLeft(0) && ((C_vt_003AB4E0 *)&g_feLobby)->CanPageBack()) {
-        ((C_vt_003AB4E0 *)&g_feLobby)->BeginPageBack();
+    if (g_game.input.MenuLeft(0) && ((CB3CarouselComponent *)&g_feLobby)->CanPageBack()) {
+        ((CB3CarouselComponent *)&g_feLobby)->BeginPageBack();
         sel = g_feLobby.m_selected;
         g_sfx.Func_141400();
     }
-    if (g_race.input.MenuRight(0) && ((C_vt_003AB4E0 *)&g_feLobby)->CanPageForward()) {
-        ((C_vt_003AB4E0 *)&g_feLobby)->BeginPageForward();
+    if (g_game.input.MenuRight(0) && ((CB3CarouselComponent *)&g_feLobby)->CanPageForward()) {
+        ((CB3CarouselComponent *)&g_feLobby)->BeginPageForward();
         sel = g_feLobby.m_selected;
         g_sfx.Func_141400();
     }
     if (sel < 0)
         return;
     unsigned __int64 car = g_feLobby.SlotCar(sel);
-    if (car != 0 && ((C_vt_003AB4E0 *)&g_feLobby)->EntryFlag(sel))
+    if (car != 0 && ((CB3CarouselComponent *)&g_feLobby)->EntryFlag(sel))
         g_widgetMgr.m_w60C0.SetSelection(car, g_feLobby.SlotIndex(sel));
     else
         g_widgetMgr.m_w60C0.SetSelection(0, 0);

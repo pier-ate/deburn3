@@ -90,7 +90,7 @@ bool CBoostBar::Reset()
     m_10 = 0.0f;
     m_flame = 0.0f;
     m_20 = 0.0f;
-    if (g_race.IsShowingReplay())
+    if (g_game.IsShowingReplay())
         m_30 = 2;
     return true;
 }

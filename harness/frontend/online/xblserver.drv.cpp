@@ -54,7 +54,7 @@ void CFeTexDict::Free(int layer, void *mem)
     list->heap->freeList = block;
 }
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);

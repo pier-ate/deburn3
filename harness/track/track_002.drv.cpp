@@ -15,7 +15,7 @@ void DrawTrafficDebug2C640();           // 0x0002C640
 static void (*volatile g_opaque)();
 static volatile int g_sink;
 
-CTrafficWorld g_trafficWorld;           // 0x006137E0
+CB3TrafficSystem g_trafficSystem;           // 0x006137E0
 unsigned char g_trafficFrozen;          // 0x00649B97
 CRaceState    g_raceState;              // 0x0073A184
 CRoadSeg      g_roadSegs[256];          // 0x0060EA2C
@@ -34,7 +34,7 @@ void BindShadowTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 void DrawShadowConst5(int a, int b) { g_sink = a + b; g_opaque(); }
 
-void *volatile g_roadEscape[] = { &g_trafficWorld, g_roadSegs, g_pickupState, &g_raceState };
+void *volatile g_roadEscape[] = { &g_trafficSystem, g_roadSegs, g_pickupState, &g_raceState };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {

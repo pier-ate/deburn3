@@ -11,7 +11,7 @@ static void (*volatile g_stepFp)();
 static volatile int g_stepSink;
 static volatile int g_stepSink2;
 
-CRaceObj       g_race;
+CB3Game       g_game;
 CRaceState     g_raceState;
 CSfxPlayer     g_sfx;
 // CNetSession holds a polymorphic CLobbyClient: raw storage under its name.
@@ -22,7 +22,7 @@ float          g_frameTime;
 bool           g_fe_5A3759;
 unsigned char  g_463C60;
 
-#define RULES_STORAGE(name)     __declspec(align(16)) char name##Storage[0x80];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3VCGameMode@@A=?" #name "Storage@@3PADA"))
+#define RULES_STORAGE(name)     __declspec(align(16)) char name##Storage[0x80];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3VCB3GameMode@@A=?" #name "Storage@@3PADA"))
 RULES_STORAGE(g_multiRules0)
 RULES_STORAGE(g_multiRules2)
 RULES_STORAGE(g_teamRules1)
@@ -33,7 +33,7 @@ RULES_STORAGE(g_teamRules1)
 #pragma inline_depth()
 
 // 0x17310 (this=EAX, ret AL): CScoreCombo::Post's out-of-line copy asks it.
-bool CRaceObj::IsShowingReplay() { g_stepFp(); return g_stepSink != 0; }
+bool CB3Game::IsShowingReplay() { g_stepFp(); return g_stepSink != 0; }
 
 // 0x194380 / 0x194430 (this=ECX, ret XMM0): leaves.
 float CRaceProgress::LapDistance() { return distanceOffset; }

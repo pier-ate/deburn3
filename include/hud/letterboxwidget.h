@@ -8,10 +8,10 @@
 #include "hud/hudwidget.h"
 #include "frontend/febar.h"
 
-class CLetterboxWidget : public CHudWidget
+class CLetterboxWidget : public CB3HUDComponent
 {
 public:
-    virtual void SetFade(float t, bool fadeIn, int state, int prevState);   // 0x00050F60 (this=ECX, ret 0x10)
+    virtual void UpdateTransition(float t, bool fadeIn, int state, int prevState);   // 0x00050F60 (this=ECX, ret 0x10)
 
     // 0x000509B0: this=ESI, flags=EAX, anchor=ECX, player on the stack (ret 4).
     bool Init(int player, int anchor, int flags);
@@ -32,9 +32,9 @@ public:
 // has it in pad124).
 inline int RaceMessageId(const CRaceProgress *p) { return *(const int *)((const char *)p + 0x250); }
 
-// CHud+0xE0: a flag byte the letterbox sets (and hud_009's CHud code clears). It is hudwidget.h's
-// CHud::padE0, reached through this accessor (MERGE ITEM: a real bool member).
-inline bool &HudLetterboxFlag(CHud *hud) { return *(bool *)((char *)hud + 0xE0); }
+// CB3HUDManager+0xE0: a flag byte the letterbox sets (and hud_009's CB3HUDManager code clears). It is hudwidget.h's
+// CB3HUDManager::padE0, reached through this accessor (MERGE ITEM: a real bool member).
+inline bool &HudLetterboxFlag(CB3HUDManager *hud) { return *(bool *)((char *)hud + 0xE0); }
 
 // The texture drawn on the bars (0x00464658) and the unit UV rectangle (0x0056FD98 / 0x0056FDA0).
 extern CTexture *g_hudBarTexture;

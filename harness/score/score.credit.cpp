@@ -12,8 +12,8 @@ extern void (*volatile g_fpCredit)();
 void (*volatile g_fpCredit)();
 
 CWorldStream g_worldStreams[2];
-CTrafficWorld g_trafficWorld;
-CTrafficDriver g_trafficDrivers[2];
+CB3TrafficSystem g_trafficSystem;
+CB3TrafficVehicle g_trafficDrivers[2];
 int   g_takedownPoints = 1000;
 int   g_revengePoints = 350;
 int   g_aftertouchPoints = 150;
@@ -53,4 +53,4 @@ int GetTrackRegion(int index)
 }
 
 void *volatile harness_escape_credit[] = { &g_takedownPoints, &g_revengePoints, &g_aftertouchPoints, &g_takedownSlamPoints,
-                                           g_takedownChainPoints, g_worldStreams, &g_trafficWorld, g_trafficDrivers };
+                                           g_takedownChainPoints, g_worldStreams, &g_trafficSystem, g_trafficDrivers };

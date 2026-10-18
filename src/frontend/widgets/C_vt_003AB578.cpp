@@ -175,11 +175,11 @@ extern CVec2 g_carCursorRootSize;       // 0x00406A80 (640 32)
 extern CVec4 g_carCursorArrowColourB;   // 0x00406A90 (1 1 1 1)
 extern CVec4 g_carCursorArrowColourA;   // 0x00406AA0 (0.3 0.3 0.3 1)
 
-// A root node taken from the front end's root (g_feTextureId) child pool (CFeNode::AddChild inlined).
-static inline CFeNode *OpenRootNode()
+// A root node taken from the front end's root (g_feTextureId) child pool (CGt2dFrame::AddChild inlined).
+static inline CGt2dFrame *OpenRootNode()
 {
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
-    CFeNode *node = root->AddChild();
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *node = root->AddChild();
     node->pos = CVec2(0.0f, 0.0f);
     node->size = CVec2(1.0f, 1.0f);
     node->colour.x = node->colour.y = node->colour.z = node->colour.w = 1.0f;
@@ -251,7 +251,7 @@ void C_vt_003AB578::Open(bool b)
         m_a[i] = g_feTexDict.Alloc((int)m_rootPos, m_layer + 1);
         m_sprites[i] = g_feTexDict.Alloc((int)m_rootPos, m_layer + 2);
     }
-    CFeNode *clip = OpenRootNode();
+    CGt2dFrame *clip = OpenRootNode();
     m_root = (CFeSpriteDef *)clip;
     clip->pos = g_carCursorRootPos;
     clip->size = g_carCursorRootSize;

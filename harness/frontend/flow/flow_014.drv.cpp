@@ -28,14 +28,14 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
-CRaceObj g_race;
-CFeLoader g_feLoader;
+CB3Game g_game;
+CB3FrontEnd g_frontEnd;
 CSnapSession *g_session;
 bool g_raceOver;
 CgsID g_raceMusicId;
 CFrontEndRequest g_frontEndRequest;
 CGraphicsManager g_graphicsManager;
-void *volatile g_escape[] = { &g_race, &g_frontEndRequest, &g_raceMusicId, &g_graphicsManager, &g_raceOver, &g_session };
+void *volatile g_escape[] = { &g_game, &g_frontEndRequest, &g_raceMusicId, &g_graphicsManager, &g_raceOver, &g_session };
 
 int *g_lsBase;
 // 0x2D5B0: this=EDX, stage=EAX.
@@ -50,7 +50,7 @@ void CSeries::LoadStage(int stage)
     g_clob();
 }
 // 0x172F0: this=EAX, one stack arg (ret 4).
-void CRaceObj::Set2f0(CFeLoader *t)
+void CB3Game::Set2f0(CB3FrontEnd *t)
 {
     if (mode == 5) {
         thing = t;
@@ -58,7 +58,7 @@ void CRaceObj::Set2f0(CFeLoader *t)
     }
 }
 // 0x17310: this=EAX, returns al.
-bool CRaceObj::IsShowingReplay() { g_sink[2] = (int)this; g_clob(); return g_sink[3] != 0; }
+bool CB3Game::IsShowingReplay() { g_sink[2] = (int)this; g_clob(); return g_sink[3] != 0; }
 // 0x61E40: this=ESI.
 void CFrontEndRequest::Func_61E40()
 {

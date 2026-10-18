@@ -39,7 +39,7 @@ extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0
 // 0x1BCC0 IsTrackOpen: the real body (profile_001).
 bool __stdcall IsTrackOpen(CgsID id)
 {
-    if (g_race.trackList.Find(id) < 0)
+    if (g_game.trackList.Find(id) < 0)
         return false;
     int t = FindTrackIndex(id);
     if (t == -1)
@@ -47,10 +47,10 @@ bool __stdcall IsTrackOpen(CgsID id)
     return g_trackOpen[t];
 }
 struct CGoalSet *g_goalSet;
-void *volatile g_escape0F8[] = { &g_goalSet, &g_textBank, &g_race.trackList, &g_feRandom, g_trackOpen, g_fe_572104 };
+void *volatile g_escape0F8[] = { &g_goalSet, &g_textBank, &g_game.trackList, &g_feRandom, g_trackOpen, g_fe_572104 };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     ALIGN_NEED();
     CONV_STACK(text);
@@ -61,7 +61,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     ALIGN_NEED();
     CONV_STACK(body);
@@ -75,7 +75,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     g_ssSink[8] = (int)this;
 }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
-void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -135,7 +135,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
     }
 }
 // 0xF0D30: this=ESI, on=AL, item=EDI (both kept across calls).
-void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
+void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
 {
     char *p = (char *)this;
     g_ssSink[10] = on;

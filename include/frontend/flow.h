@@ -96,9 +96,9 @@ inline void UpdateStateMachine(CStateMachine *sm)
         sm->m_current->OnMessage(STATEMSG_UPDATE, sm->m_context, 0, 0);
 }
 
-// Two CRaceObj fields the flow states poll (g_race+0x2E1DC/+0x2E1E4; -1 = none).
-// MERGE ITEM: members of CRaceObj (include/game/raceobj.h).
-// They are CRaceObj::feLocalPlayer and CRaceObj::fe2E1E4 (were g_fe_4D537C/g_fe_4D5384).
+// Two CB3Game fields the flow states poll (g_game+0x2E1DC/+0x2E1E4; -1 = none).
+// MERGE ITEM: members of CB3Game (include/game/raceobj.h).
+// They are CB3Game::feLocalPlayer and CB3Game::fe2E1E4 (were g_fe_4D537C/g_fe_4D5384).
 
 // kH2_A/kH2_B are header block H2 (include/core/hconst/h2.h); each TU includes its blocks.
 

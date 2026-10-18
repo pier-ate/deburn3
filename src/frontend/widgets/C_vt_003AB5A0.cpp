@@ -198,7 +198,7 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     else
         rows = Raw<unsigned short>(0x0E);
     if (!Raw<bool>(0x60)) {
-        C_vt_003AB5D0 &overlay = g_widgetMgr.m_w0D80;
+        CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
         CFeWidget *overlayBase = &overlay;
         if (overlay.m_active) {
             Raw<int>(0x88) = overlay.Raw<int>(0x10);
@@ -351,7 +351,7 @@ void C_vt_003AB5A0::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ (NONMATCHING prologue and block layout match; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified C_vt_003AB5D0::Release(), bool/char locals for the 0x60 and m_active tests, volatile m_active store (any byte use of the zero forces EBX), layer+1 fix)
+// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ (NONMATCHING prologue and block layout match; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified CB3PromptsComponent::Release(), bool/char locals for the 0x60 and m_active tests, volatile m_active store (any byte use of the zero forces EBX), layer+1 fix)
 // Release (vtable slot 1): frees the layout sprites and heap blocks, then re-opens the overlay
 // widget with the saved parameters (or releases it when they are all zero).
 void C_vt_003AB5A0::Func_CCC90()
@@ -389,11 +389,11 @@ void C_vt_003AB5A0::Func_CCC90()
     if (!locked && g_feScreenPhase == 5) {
         unsigned __int64 flags = Raw<unsigned __int64>(0x88);
         int c = Raw<int>(0x90);
-        C_vt_003AB5D0 &overlay = g_widgetMgr.m_w0D80;
+        CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
         if (flags == 0 && c == 0) {
             char active = overlay.m_active;
             if (active)
-                overlay.C_vt_003AB5D0::Release();
+                overlay.CB3PromptsComponent::Release();
         } else {
             CFeWidget *overlayBase = &overlay;
             char active = overlay.m_active;
@@ -511,19 +511,19 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
     CONV_STACK(player);
     if (!m_active)
         return 15;
-    if (g_race.input.MenuUp(player) && Raw<unsigned short>(0x0C) != 0) {
+    if (g_game.input.MenuUp(player) && Raw<unsigned short>(0x0C) != 0) {
         Raw<unsigned short>(0x0C) = Raw<unsigned short>(0x0C) - 1;
         return 15;
     }
-    if (g_race.input.MenuDown(player) && Raw<unsigned short>(0x0C) + 1 < Raw<unsigned short>(0x0E)) {
+    if (g_game.input.MenuDown(player) && Raw<unsigned short>(0x0C) + 1 < Raw<unsigned short>(0x0E)) {
         Raw<unsigned short>(0x0C) = Raw<unsigned short>(0x0C) + 1;
         return 15;
     }
     bool pressed;
     if (!accept)
-        pressed = g_race.input.MenuSelect(player);
+        pressed = g_game.input.MenuSelect(player);
     else
-        pressed = g_race.input.MenuAccept(player);
+        pressed = g_game.input.MenuAccept(player);
     if (!pressed)
         return 15;
     char mode = Raw<char>(0x94);

@@ -46,8 +46,8 @@ static inline RowColumn *Columns(void *s) { return (RowColumn *)((char *)s + 0x0
 void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *tally, int extra);
 
 bool FlowsPaused();                     // 0x167DC0
-struct CCoronaFx;
-extern CCoronaFx g_fx;                  // 0x005A9A00 (its head is a timer: value, limit, state)
+struct CB3EffectsManager;
+extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
 struct SModeTimer { float value; float limit; int state; };
 
 // FUNCTION: 0x00072cc0 ?Slot0@C_vt_003AC0A4@@UAEXXZ
@@ -79,7 +79,7 @@ void C_vt_003AC0A4::Slot0()
             Slot2();
             return;
         }
-        SModeTimer *t = (SModeTimer *)&g_fx;
+        SModeTimer *t = (SModeTimer *)&g_effectsManager;
         if (t->state == 0) {
             t->value = 0.0f;
             t->state = 1;
@@ -247,7 +247,7 @@ void C_vt_003AC0A4::Func_73060()
         Arg(this)[q->count] = 0;
         Value(this)[q->count] = 0;
         q->count++;
-        if ((void *)session->owner == (void *)&g_race.series)
+        if ((void *)session->owner == (void *)&g_game.series)
             Func_73950();
     }
     Kind(this)[q->count] = 2;

@@ -14,7 +14,7 @@
 void C_vt_003ABE1C::Slot0()
 {
     char active = 0;
-    CPad *pad = g_race.input.pads;
+    CPad *pad = g_game.input.pads;
     for (short n = 4; n != 0; n--, pad++) {
         if (pad->device->port != -1)
             active++;
@@ -33,17 +33,17 @@ void C_vt_003ABE1C::Slot0()
     if (g_feScreenPhase != 5)
         return;
     CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         if (pads[i] && pads[i]->menu.rep[4].pressed) {
-            g_race.input.m_b38 = i;
+            g_game.input.m_b38 = i;
             int pos = m_list.pos;
             if (m_items[pos].enabled)
                 return;
             if (m_singlePad && m_multiOnly[pos])
                 return;
             m_cursor = pos;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -52,7 +52,7 @@ void C_vt_003ABE1C::Slot0()
             return;
         }
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -60,11 +60,11 @@ void C_vt_003ABE1C::Slot0()
         PlayFeBackSound();
         return;
     }
-    if (g_race.input.MenuUp(0) && m_list.pos != 0) {
+    if (g_game.input.MenuUp(0) && m_list.pos != 0) {
         m_list.pos--;
         return;
     }
-    if (g_race.input.MenuDown(0) && m_list.pos + 1 < m_list.count)
+    if (g_game.input.MenuDown(0) && m_list.pos + 1 < m_list.count)
         m_list.pos++;
 }
 

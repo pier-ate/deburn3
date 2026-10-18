@@ -213,29 +213,29 @@ void HudDrawBar(CHudSprite *spr, void *ctx)
     spr->u = *(float *)ctx;
 }
 
-// ---- 0x4E100 CHudWidget::Init: this + 4 ints on the stack (ret 0x14), nPools=CX, player=AL
-//      0x53DE0 CHudWidget::Register: this=ECX, owner=EDX, player=EAX, 3 ints on the stack (ret 0xC)
-//      0x53BE0 CHudPlayer::AnchorPos: this on the stack, return slot=EAX, anchor=EDX (ret 4)
+// ---- 0x4E100 CB3HUDComponent::Init: this + 4 ints on the stack (ret 0x14), nPools=CX, player=AL
+//      0x53DE0 CB3HUDComponent::Register: this=ECX, owner=EDX, player=EAX, 3 ints on the stack (ret 0xC)
+//      0x53BE0 CB3HUD::GetAlignPos: this on the stack, return slot=EAX, anchor=EDX (ret 4)
 //      0x1C15A0 CSpriteLayer::CreateNode: this=EDX, pos=EDI, scale=ESI, colour on the stack (ret 4)
 
 int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;
 
-#ifndef HUD_REAL_HUD_010         // hud_010.cpp holds the real Register and AnchorPos
-void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int nTexts)
+#ifndef HUD_REAL_HUD_010         // hud_010.cpp holds the real Register and GetAlignPos
+void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts)
 {
     char *v = (char *)&owner->players[player];
     m_poolId = *(short *)(v + 0x58);
     *(int *)(v + 0x58) += nPools;
     *(int *)(v + 0x5C) += nSprites;
     *(int *)(v + 0x60) += nTexts;
-    m_next = *(CHudWidget **)(v + 0x68);
-    *(CHudWidget **)(v + 0x68) = this;
+    m_next = *(CB3HUDComponent **)(v + 0x68);
+    *(CB3HUDComponent **)(v + 0x68) = this;
     g_hudMaxTexts = Max(*(int *)(v + 0x60), g_hudMaxTexts);
     g_hudMaxSprites = Max(*(int *)(v + 0x5C), g_hudMaxSprites);
     g_hudMaxPools = Max(*(int *)(v + 0x58), g_hudMaxPools);
 }
 
-CVec2 CHudPlayer::AnchorPos(int anchor)
+CVec2 CB3HUD::GetAlignPos(int anchor)
 {
     if (anchor == 8)
         return CVec2(0.0f, 0.0f);
@@ -252,8 +252,8 @@ CVec2 CHudPlayer::AnchorPos(int anchor)
 }
 #endif
 
-// esc230: CSpriteLayer::CreateNode is a __forceinline view of CFeNode::AddChildAt 0x1C15A0 (hud/hudwidget.h).
-CFeNode *CFeNode::AddChildAt(const CVec2 *posP, const CVec2 *scaleP, const CVec4 *colourP)
+// esc230: CSpriteLayer::CreateNode is a __forceinline view of CGt2dFrame::AddChildAt 0x1C15A0 (hud/hudwidget.h).
+CGt2dFrame *CGt2dFrame::AddChildAt(const CVec2 *posP, const CVec2 *scaleP, const CVec4 *colourP)
 {
     const CVec2 &pos = *posP;
     const CVec2 &scale = *scaleP;
@@ -280,19 +280,19 @@ CFeNode *CFeNode::AddChildAt(const CVec2 *posP, const CVec2 *scaleP, const CVec4
     s->pos = pos;
     s->size = scale;
     s->colour = colour;
-    return (CFeNode *)s;
+    return (CGt2dFrame *)s;
 }
 
 #ifndef HUD_REAL_WIDGET_BASE    // hudsigns.cpp holds the real base-class methods
 // esc44: Register (this=ECX, player=EAX, owner=EDX) is called through a wrapper with no aligned
 // object, else Init's CVec4 (R11) sends owner to the stack.
-static __forceinline void HudRegisterWidget(CHudWidget *w, int player, int nPools, int nSprites,
+static __forceinline void HudRegisterWidget(CB3HUDComponent *w, int player, int nPools, int nSprites,
                                             int nTexts)
 {
     w->Register(player, w->m_owner, nPools, nSprites, nTexts);
 }
 
-bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
@@ -304,7 +304,7 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
     m_nPools = nPools;
     m_player = player;
     HudRegisterWidget(this, player, nPools, nSprites, nTexts + 1);
-    CVec2 pos = m_owner->players[m_player].AnchorPos(m_anchor);
+    CVec2 pos = m_owner->players[m_player].GetAlignPos(m_anchor);
     CVec4 white;
     white.x = white.y = white.z = white.w = 1.0f;
     CVec2 scale(1.0f, 1.0f);
@@ -313,7 +313,7 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
 }
 
 // ---- 0x4E1B0 slot 1 (virtual, so thiscall)
-void CHudWidget::SetFade(float t, bool fadeIn, int a, int b)
+void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
 {
     if (fadeIn)
         t = 1.0f - t * t;
@@ -321,7 +321,7 @@ void CHudWidget::SetFade(float t, bool fadeIn, int a, int b)
 }
 
 // ---- 0x4E2F0 slot 2 (empty, ret 0xC)
-void CHudWidget::Slot2(bool on, int state, int prevState) {}
+void CB3HUDComponent::Slot2(bool on, int state, int prevState) {}
 #endif
 
 // ---- 0x194380 CRaceProgress::LapDistance (this=ECX, ret XMM0)
@@ -446,15 +446,15 @@ bool IsBonusEvent(unsigned __int64 id)
     return false;
 }
 
-// ---- 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL). Shaped like the original: the mode is
+// ---- 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL). Shaped like the original: the mode is
 //      kept in ESI across its virtual calls (slots 36/37), which clobber EAX/ECX/EDX.
 int (*volatile g_replayModeSlot)(void *mode);
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     CLink *cur = current;
     if (!cur)
         return false;
-    CGameMode *m = cur->mode;
+    CB3GameMode *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot(m) == 6)
@@ -481,9 +481,9 @@ CUVRect::CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &size)
 
 
 // ---- Extra callers of shared callees. Under LTCG a callee's convention depends on all of its
-// callers; the game calls CHudWidget::Init from 19 places, so a TU's single call site is not
+// callers; the game calls CB3HUDComponent::Init from 19 places, so a TU's single call site is not
 // representative. These exported callers stand in for the rest of the HUD.
-struct CStandinWidget : CHudWidget
+struct CStandinWidget : CB3HUDComponent
 {
     int extra[16];
 };

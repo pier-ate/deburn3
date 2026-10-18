@@ -10,8 +10,8 @@
 #include "frontend/fescreen.h"
 #include "game/raceobj.h"
 
-// The game-mode rules object (g_race.current->mode, CGameMode in gamemodes/gamemode.h) with the
-// slots this state uses typed. MERGE ITEM (gamemode.h owner): CGameMode declares V37, V38, V52,
+// The game-mode rules object (g_game.current->mode, CB3GameMode in gamemodes/gamemode.h) with the
+// slots this state uses typed. MERGE ITEM (gamemode.h owner): CB3GameMode declares V37, V38, V52,
 // V54, V55 and V61 as placeholders returning void; slots 37, 38, 62 return int and 52, 61 bool.
 class CFlowModeView
 {

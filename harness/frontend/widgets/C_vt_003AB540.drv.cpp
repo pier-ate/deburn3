@@ -3,8 +3,8 @@
 #define FE_W3B_SET
 #include "frontend/widgets/widget_standins.h"
 
-void C_vt_003AB540::Slot0(int arg) {}
-C_vt_003AB540 g_w540;
+void CB3ChatDisplayComponent::Slot0(int arg) {}
+CB3ChatDisplayComponent g_w540;
 
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
@@ -78,7 +78,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_clob540();
     g_wrapSink540[2] += size;
 }
-extern "C" __declspec(dllexport) void HarnessEntry3(C_vt_003AB540 *w, const unsigned short *text, const char *tag)
+extern "C" __declspec(dllexport) void HarnessEntry3(CB3ChatDisplayComponent *w, const unsigned short *text, const char *tag)
 {
     w->Func_C1ED0(text, tag);
 }
@@ -87,7 +87,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
     w->Release();
     g_w540.Func_C21F0(9);
 }
-extern "C" __declspec(dllexport) void HarnessEntry2(C_vt_003AB540 *w, int mode)
+extern "C" __declspec(dllexport) void HarnessEntry2(CB3ChatDisplayComponent *w, int mode)
 {
     w->Func_C1970(mode);
 }

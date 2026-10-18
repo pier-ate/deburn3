@@ -46,7 +46,7 @@ bool CrashPairPtrsSet(const int *x);
 // 0x001318F0: EAX, two stack dwords, ret 8 (calls Reset 0x12FEE0).
 // 0x0012FA40 (physics_001.cpp comment): damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
 
-// ---- src/physics/corona.cpp (EBX = CCoronaFx effects manager in most) ----
+// ---- src/physics/corona.cpp (EBX = CB3EffectsManager effects manager in most) ----
 // 0x00183BD0, 0x00185360: EBX, two stack dwords, ret 8.   0x00186030, 0x001868A0: EBX, one stack dword, ret 4.
 // 0x001839E0: EBX (forwarded to 0x183BD0), one stack dword, ret 4.   0x00186E70: ECX, one stack dword, ret 4.
 // 0x00182920 FxSpawnImpact: EAX, seven stack dwords, ret 0x1C.        0x0017F7E0: two stack dwords, ret 8.

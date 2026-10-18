@@ -8,7 +8,7 @@
 static const CgsID kTimerSound = 0xBD69B91E81C00000ui64;   // "TIMER"
 
 // The game-mode rules object whose single-player game skips the timer tick (placeholder).
-extern CGameMode g_mode4D4BD8;          // 0x004D4BD8
+extern CB3GameMode g_mode4D4BD8;          // 0x004D4BD8
 
 // A racer's flag at +0x18FA (CRaceProgress + 0x82A) that silences the tick (placeholder).
 // TODO(merge): a field of game/racers.h's CRaceProgress.
@@ -22,12 +22,12 @@ static inline bool TickMuted(const CRacer &racer)
 void CSfxPlayer::PlayTimerTick(float volume)
 {
     if (!m_busy) {
-        if (!g_race.IsShowingReplay()) {
+        if (!g_game.IsShowingReplay()) {
             for (int i = 0; i < g_raceState.numLocal; i++)
                 if (TickMuted(g_raceState.racerPool[i]))
                     return;
         }
-        if (g_race.current && g_race.current->mode == &g_mode4D4BD8 && g_raceState.numHumanRacers == 1)
+        if (g_game.current && g_game.current->mode == &g_mode4D4BD8 && g_raceState.numHumanRacers == 1)
             return;
         int ticks = ++m_tickCount;
         m_busy = 5;

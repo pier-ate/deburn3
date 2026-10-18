@@ -30,7 +30,7 @@ void CScoreCombo::ScoreEvent(int event)
     }
     Post(msg, points, 1, false);
     CRaceProgress *progress = &m_racer->progress;
-    if (g_race.current->mode->ScoreFlags() & 1) {
+    if (g_game.current->mode->ScoreFlags() & 1) {
         int n = (int)(float)points;
         ProgressPointsA(progress) += n;
         ProgressPointsB(progress) += n;

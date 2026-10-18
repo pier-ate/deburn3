@@ -22,24 +22,24 @@ inline void SetSlotBit(unsigned *bits, unsigned char n)
     bits[word] |= 1 << (n % 32);
 }
 
-extern unsigned char g_trafficLaneMask[0x3E80];          // 0x00494F00 (0xFF = free; CTrafficWorld::m_laneMask)
+extern unsigned char g_trafficLaneMask[0x3E80];          // 0x00494F00 (0xFF = free; CB3TrafficSystem::m_laneMask)
 extern unsigned char g_edgeBits[];                      // 0x00498D80 (2 bits per lane edge point)
 
-// What CTrafficWorld::m_data points to (the level's traffic description).
+// What CB3TrafficSystem::m_data points to (the level's traffic description).
 struct CTrafficData
 {
     char m_pad00[0x38];
     int  numLights;                     // +0x38
 };
 
-class CTrafficWorld
+class CB3TrafficSystem
 {
 public:
     CTrafficData   *m_data;                 // +0x00
     char            m_pad0004[0x117CC - 4];
     CTrafficLight   m_lights[1];            // +0x117CC (0x18 bytes each; indexed up to m_numLights)
     char            m_pad117E4[0x127D0 - 0x117E4];
-    unsigned char   m_drivers[254][0x180];  // +0x127D0 CTrafficDriver records (g_trafficDrivers; typed through the casts in Init)
+    unsigned char   m_drivers[254][0x180];  // +0x127D0 CB3TrafficVehicle records (g_trafficDrivers; typed through the casts in Init)
     unsigned char   m_cars[254][0x50];      // +0x2A4D0 CTrafficCar records (g_trafficCars)
     char            m_pad2F430[0x34454 - 0x2F430];
     float           m_racerDist[6][254];    // +0x34454 distance from each racer to each traffic car (g_trafficRacerDist)
@@ -47,7 +47,7 @@ public:
     unsigned char   m_36218[6][0x19];       // +0x36218
     unsigned char   m_362AE[6][8];          // +0x362AE
     char            m_pad362DE[0x362E0 - 0x362DE];
-    unsigned        m_freeDrivers[8];       // +0x362E0 bitmap by CTrafficDriver::m_index: set = idle
+    unsigned        m_freeDrivers[8];       // +0x362E0 bitmap by CB3TrafficVehicle::m_index: set = idle
     unsigned        m_freeRoutes[8];        // +0x36300 bitmap by CTrafficRoute::m_49: set = free
     unsigned        m_36320[8];             // +0x36320
     unsigned        m_36340;                // +0x36340
@@ -58,11 +58,11 @@ public:
     unsigned char   m_36356[6];             // +0x36356
     unsigned char   m_3635C[6];             // +0x3635C
     char            m_pad36362[0x36364 - 0x36362];
-    CTrafficDriver *m_pendingHead;          // +0x36364 queue of drivers waiting to be placed
-    CTrafficDriver *m_pendingTail;          // +0x36368
+    CB3TrafficVehicle *m_pendingHead;          // +0x36364 queue of drivers waiting to be placed
+    CB3TrafficVehicle *m_pendingTail;          // +0x36368
     CTrafficCar    *m_routeCursor;          // +0x3636C head of the free route list (linked through CTrafficCar::behind)
-    CTrafficDriver *m_removedHead;          // +0x36370 queue of removed drivers
-    CTrafficDriver *m_removedTail;          // +0x36374
+    CB3TrafficVehicle *m_removedHead;          // +0x36370 queue of removed drivers
+    CB3TrafficVehicle *m_removedTail;          // +0x36374
     unsigned char   m_removedRing[0x20];    // +0x36378
     char            m_pad36398;
     unsigned char   m_removedRingPos;       // +0x36399
@@ -90,29 +90,29 @@ public:
     void Init();                                        // 0x1A3EA0 (this=EAX)
     void ResetAll();                                    // 0x1A10E0 (this=ESI; p246_world)
     bool TestEdgeBit(int side, unsigned short index);   // 0x1A4150 (this=EAX, ret 8)
-    void QueuePending(CTrafficDriver *d);               // 0x1A41A0 (this=EAX, d=ECX)
-    void QueueRemoved(CTrafficDriver *d);               // 0x1A41F0 (this=EAX, d=ECX)
-    CTrafficDriver *PopPending();                                // 0x1A38F0 (this=EDX)
+    void QueuePending(CB3TrafficVehicle *d);               // 0x1A41A0 (this=EAX, d=ECX)
+    void QueueRemoved(CB3TrafficVehicle *d);               // 0x1A41F0 (this=EAX, d=ECX)
+    CB3TrafficVehicle *PopPending();                                // 0x1A38F0 (this=EDX)
     unsigned char RandomLane();                         // 0x1A30B0 (this=ECX)
     CTrafficCar *AdvanceRouteCursor();                          // 0x1A3A10 (this=EAX)
     void FreeRoute(CTrafficCar *route);                 // 0x1A3A80 (this=ECX, route=EAX)
-    void ReleaseCar(CTrafficDriver *car, bool restart); // 0x1A3970 (this=ESI, car=EAX, ret 4)
+    void ReleaseCar(CB3TrafficVehicle *car, bool restart); // 0x1A3970 (this=ESI, car=EAX, ret 4)
     void SetLaneByKey(struct SLaneKey key, int slot);   // 0x1A2860 (this and the key by value on the stack, ret 0x10)
     bool StepLaneChoice(int value, int idx);            // 0x1A33B0 (this=ESI, ret 8; p84_world)
     void SetLanesFromData();                            // 0x1A2770 (this=ESI; p136_world)
     bool UpdateLoad();                                  // 0x1A13F0 (this=EAX): the traffic load state machine (CB3World::Prepare step), true when done
     bool UpdateModelLoad();                             // 0x1A4260 (this on the stack, ret 4): steps the .btv traffic model loads, true when done
     // 0x1A2B20 (not decompiled; this on the stack, ret 0x38).
-    CTrafficDriver *SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, struct CTrafficPath *path, float pathParam,
+    CB3TrafficVehicle *SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, struct CTrafficPath *path, float pathParam,
                      float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2);
 };
-typedef char CheckSize_TrafficWorldSeed[offsetof(CTrafficWorld, m_seedA) == 0x36348 ? 1 : -1];
-typedef char CheckSize_TrafficWorldDist[offsetof(CTrafficWorld, m_racerDist) == 0x34454 ? 1 : -1];
-typedef char CheckSize_TrafficWorldEnd[offsetof(CTrafficWorld, m_363BC) == 0x363BC ? 1 : -1];
-extern CTrafficWorld g_trafficWorld;                    // 0x006137E0 (same object as g_trafficNet)
+typedef char CheckSize_TrafficWorldSeed[offsetof(CB3TrafficSystem, m_seedA) == 0x36348 ? 1 : -1];
+typedef char CheckSize_TrafficWorldDist[offsetof(CB3TrafficSystem, m_racerDist) == 0x34454 ? 1 : -1];
+typedef char CheckSize_TrafficWorldEnd[offsetof(CB3TrafficSystem, m_363BC) == 0x363BC ? 1 : -1];
+extern CB3TrafficSystem g_trafficSystem;                    // 0x006137E0 (same object as g_trafficNet)
 
 // 0x00111680 (not decompiled): eax = 0x0064B310, ebx = the car.
-void RestartDriver(void *mgr, CTrafficDriver *car);
+void RestartDriver(void *mgr, CB3TrafficVehicle *car);
 extern char g_trafficFrozen2;                           // 0x005A3759 (selects which queue ReleaseCar uses)
 extern char g_driverMgr[];                              // 0x0064B310
 
@@ -120,7 +120,7 @@ extern char g_driverMgr[];                              // 0x0064B310
 int CompareByKeyByte9(const void *a, const void *b);    // 0x1A46D0
 int CompareByFloat4(const void *a, const void *b);      // 0x1A46B0
 int CompareByKeyDword12(const void *a, const void *b);  // 0x1A46F0 (the flow-car draw list: the dword at +0xC, never written)
-// 0x001A4710 CTrafficWorld::Render (stdcall, ret 8): draws the traffic and flow cars of `view`.
-void __stdcall RenderTraffic(CTrafficWorld *traffic, int view);
+// 0x001A4710 CB3TrafficSystem::Render (stdcall, ret 8): draws the traffic and flow cars of `view`.
+void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view);
 
 #endif

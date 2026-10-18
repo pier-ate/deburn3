@@ -6,15 +6,15 @@
 static void (*volatile g_pqClob)();
 static volatile int g_pqSink[16];
 
-void C_vt_003AB5A8::SelectPage2() { g_pqSink[0] = (int)this; g_pqClob(); }
-void C_vt_003AB5A8::SelectPage3() { g_pqSink[11] = (int)this; g_pqClob(); }
-void C_vt_003AB5A8::SelectPage4() { g_pqSink[1] = (int)this; g_pqClob(); }
-void C_vt_003AB5A8::Func_CDF80() { g_pqSink[2] = (int)this; g_pqClob(); }
-void C_vt_003AB5A8::Func_CE080() { g_pqSink[3] = (int)this; g_pqClob(); }
-void C_vt_003AB5A8::Func_CE140() { g_pqSink[4] = (int)this; g_pqClob(); }
-void C_vt_003AB5A8::Func_CE200() { g_pqSink[5] = (int)this; g_pqClob(); }
-void C_vt_003AB5A8::Func_CE250() { g_pqSink[6] = (int)this; g_pqClob(); }
-void C_vt_003AB5A8::Func_CF2E0(int type, int index)
+void CB3OnScreenKeyboardComponent::SelectPage2() { g_pqSink[0] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::SelectPage3() { g_pqSink[11] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::SelectPage4() { g_pqSink[1] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::Func_CDF80() { g_pqSink[2] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::Func_CE080() { g_pqSink[3] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::Func_CE140() { g_pqSink[4] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::Func_CE200() { g_pqSink[5] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::Func_CE250() { g_pqSink[6] = (int)this; g_pqClob(); }
+void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
 {
     CONV_STACK(type);
     CONV_STACK(index);

@@ -30,9 +30,9 @@ int          g_feScreenPhase, g_fe_557A68, g_fe_557A6C;
 bool         g_feFlag_55927F;
 float        g_feScreenTimer, g_fe_557838;
 CTextBank   *g_textBank;
-CRaceObj     g_race;
+CB3Game     g_game;
 CSfxPlayer   g_sfx;
-void *volatile g_escapeBF1C[] = { &g_feScreenPhase, &g_textBank, g_fe_572104, g_widgetMgrStorage, &g_race, &g_sfx, &g_fe_557A68, &g_fe_557A6C };
+void *volatile g_escapeBF1C[] = { &g_feScreenPhase, &g_textBank, g_fe_572104, g_widgetMgrStorage, &g_game, &g_sfx, &g_fe_557A68, &g_fe_557A6C };
 
 // 0x8D020 (this on the stack, ret 4).
 // 0x17790 MenuAccept: this=ESI, player=AL; 0x17810 MenuBack / 0x17850 MenuUp / 0x17890 MenuDown /
@@ -80,7 +80,7 @@ void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 #include "../../../src/assets/assets_007.cpp"
 bool    g_trackOpen[36];                // 0x0044D0CC
 extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
-void *volatile g_escape8D020[] = { &g_race.trackList, g_trackOpen };
+void *volatile g_escape8D020[] = { &g_game.trackList, g_trackOpen };
 const CgsID g_trackVariantsB[2] = { 3, 4 };
 int FindTrackIndex(CgsID id)
 {
@@ -115,7 +115,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
     }
 }
 // 0xF0D30: this=ESI, on=AL, item=EDI (both kept across calls).
-void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
+void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
 {
     char *p = (char *)this;
     g_sk[9] = on;
@@ -127,7 +127,7 @@ void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
     g_sk[12] = p[4] + item;
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     ALIGNED_FRAME();
@@ -141,7 +141,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     g_sk[5] = (int)this;
 }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
-void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);

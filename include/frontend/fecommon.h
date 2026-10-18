@@ -13,7 +13,7 @@
 
 // CTextBank / g_textBank are in include/core/textbank.h.
 
-// CFeLoader (g_feLoader, 0x4D4008) is in include/app/feloader.h.
+// CB3FrontEnd (g_frontEnd, 0x4D4008) is in include/app/feloader.h.
 
 struct CVec2f { float x, y; };
 struct __declspec(align(16)) CFeRect { CVec2f min, max; };

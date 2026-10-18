@@ -32,7 +32,7 @@ char g_netStorage[0x31000];
 #define g_netSession (*(CNetSession *)g_netStorage)
 char g_player[0x20000];
 char g_car[0x2000];
-void *volatile harness_escape[] = { &g_race, &g_raceState, &g_735524, g_laneKeys, g_laneValues, g_breakerIdBase, &g_breakerRandScale, &g_breakerState, g_netStorage, g_player, g_car, g_slotCars, g_envSlotValue, &g_envChannel, &g_envA, &g_envB, &g_session, &g_vtObj };
+void *volatile harness_escape[] = { &g_game, &g_raceState, &g_735524, g_laneKeys, g_laneValues, g_breakerIdBase, &g_breakerRandScale, &g_breakerState, g_netStorage, g_player, g_car, g_slotCars, g_envSlotValue, &g_envChannel, &g_envA, &g_envB, &g_session, &g_vtObj };
 
 // 0x17DF50 BreakerId stand-in: state=EAX, car=ECX, caller-pop.
 int BreakerId(CBreakerState *state, int car)
@@ -43,8 +43,8 @@ int BreakerId(CBreakerState *state, int car)
     return g_sink;
 }
 
-// 0x17310 CRaceObj::IsShowingReplay stand-in: this=EAX, ret AL.
-bool CRaceObj::IsShowingReplay()
+// 0x17310 CB3Game::IsShowingReplay stand-in: this=EAX, ret AL.
+bool CB3Game::IsShowingReplay()
 {
     g_sink = (int)this;
     g_opaque();
@@ -69,7 +69,7 @@ void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *
     g_sink2 += (int)target;
 }
 
-CRaceObj g_race;
+CB3Game g_game;
 CRaceState g_raceState;
 CLapSource *g_735524;
 SLaneKey g_laneKeys[128];

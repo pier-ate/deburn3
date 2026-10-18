@@ -24,7 +24,7 @@ int g_x, g_sh;
 CRaceState      g_raceState;            // 0x0073A184
 CAITuning       g_aiTuning;             // 0x0047A140
 CRacerSlotRec   g_slotCars[8];          // 0x0064B380
-CTrafficDriver  g_trafficDrivers[64];   // 0x00625FB0
+CB3TrafficVehicle  g_trafficDrivers[64];   // 0x00625FB0
 CTrafficFrame   g_trafficFrames[64];    // 0x00642C10
 unsigned char   g_aiNearCarIds[6][25];  // 0x006499F8
 unsigned char   g_aiNearCarCount[8];    // 0x00649B36
@@ -114,25 +114,25 @@ void AIResetShared()
     g_s = 1;
 }
 // 0x18D020: self=EAX.
-void ResetModelState(C_vt_003B1204 *self)
+void ResetModelState(CB3AICar *self)
 {
     g_s = (int)self;
     g_fp();
 }
 
 // Stand-in so the polymorphic class's vtable stays alive.
-bool C_vt_003B1204::Slot0() { return false; }
-void C_vt_003B1204::Slot1() { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */}
-void C_vt_003B1204::Slot2() {}
-void C_vt_003B1204::Slot3(int) {}
-void C_vt_003B1204::Slot4() {}
-CVec4 C_vt_003B1204::Slot5() { CVec4 v; v.v = _mm_setzero_ps(); return v; }
-int C_vt_003B1204::Slot6() { return 0; }
-bool C_vt_003B1204::Slot7() { return true; }
-void C_vt_003B1204::Slot8(bool) {}
+bool CB3AICar::Slot0() { return false; }
+void CB3AICar::Slot1() { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */}
+void CB3AICar::Slot2() {}
+void CB3AICar::Slot3(int) {}
+void CB3AICar::Slot4() {}
+CVec4 CB3AICar::Slot5() { CVec4 v; v.v = _mm_setzero_ps(); return v; }
+int CB3AICar::Slot6() { return 0; }
+bool CB3AICar::Slot7() { return true; }
+void CB3AICar::Slot8(bool) {}
 
 static volatile float g_sinkF;
-extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, C_vt_003B1204 *drv, CAISegHolder *lane,
+extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, CB3AICar *drv, CAISegHolder *lane,
                                                     unsigned short seg, const CVec4 *pos, float *a, float *b, float *c, int k)
 {
     if (k == 4) {

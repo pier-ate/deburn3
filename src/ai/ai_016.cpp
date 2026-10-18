@@ -2086,7 +2086,7 @@ void CB3AIDriver::GenerateProfile()
     if (g_pickupState[0]) {
         int slot = *(signed char *)((char *)m_racer + 0x19BC);
         if (g_pickupState[3] == 0 || slot >= g_pickupState[7]) {
-            g_race.IsShowingReplay();
+            g_game.IsShowingReplay();
             m_9f0 = 0.1f;
             m_9e8 = 0.0f;
             m_9ec = 0.0f;

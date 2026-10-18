@@ -37,7 +37,7 @@
 // opaque here: the base takes 0xC bytes (vptr, m_next, m_layer, m_active, m_0B).
 #define DECLARE_WIDGET_METHODS public:     void Slot0(int arg);     void Release();
 
-class C_vt_003AB490 : public CFeWidget       // size <= 0x2c
+class CB3HeadingComponent : public CFeWidget       // size <= 0x2c
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -55,7 +55,7 @@ private:
 // 0xC8F10 (C_vt_003AB490.cpp; widget and style on the stack, ret 8, returns true): sets the title
 // widget's style up and activates it. One declaration for every caller (esc41: C_vt_003ABE6C and
 // screens_026 had it as `void Func_C8F10`).
-bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style);
+bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style);
 
 class C_vt_003AB4A0 : public CFeWidget       // size <= 0x1c
 {
@@ -71,7 +71,7 @@ public:
 
 // A text box with a pair of highlightable arrow sprites (g_widgetMgr+0x49D0 = 0x554900). Its
 // methods sit in widgets_009 (0xED6C0, 0xED8A0).
-class C_vt_003AB4A8 : public CFeWidget       // size <= 0x40
+class CB3TableComponent : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -119,7 +119,7 @@ public:
     struct CFeSpriteDef    *m_extra;    // +0x24
 };
 
-class C_vt_003AB4F0 : public CFeWidget       // size <= 0x70
+class CB3BackgroundComponent : public CFeWidget       // size <= 0x70
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -165,7 +165,7 @@ public:
     int                 m_1C;
 };
 
-// C_vt_003AB500 (size 0x208): include/frontend/C_vt_003AB500.h
+// CB3PostEventComponent (size 0x208): include/frontend/C_vt_003AB500.h
 
 class C_vt_003AB508 : public CFeWidget       // size <= 0x50
 {
@@ -209,7 +209,7 @@ public:
     // p235_fe (added): 0xC3370 (this=ECX, flag=AL) resets and registers the widget's root node;
     // 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) not decompiled.
     bool Func_C3370(bool flag);
-    struct CFeNode *Func_C3E90(int style, int id);
+    struct CGt2dFrame *Func_C3E90(int style, int id);
 private:
     char m_data[0xa8];
 };
@@ -231,7 +231,7 @@ private:
     char m_data[0x1bc];
 };
 
-class C_vt_003AB530 : public CFeWidget       // size <= 0xc0
+class CB3GlobeComponent : public CFeWidget       // size <= 0xc0
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -257,7 +257,7 @@ private:
     char m_pad68[0xc0 - 0x68];
 };
 
-class C_vt_003AB538 : public CFeWidget       // size <= 0x5e0
+class CB3MessageBoxComponent : public CFeWidget       // size <= 0x5e0
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -315,7 +315,7 @@ private:
     char m_data[0x34];
 };
 
-class C_vt_003AB558 : public CFeWidget       // size <= 0xd8
+class CB3VSelectComponent : public CFeWidget       // size <= 0xd8
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -327,7 +327,7 @@ public:
     // replaces the declaration above.
     void Setup(float x, float y, float itemH, float gap, struct CFeListPos *list,
                struct CMenuItem *items, bool b1C, float width, bool flag);
-    void Func_F1DB0() { C_vt_003AB558::Release(); }    // 0xF1DB0 = Release (slot 1; this ECX); forwarder for the old name
+    void Func_F1DB0() { CB3VSelectComponent::Release(); }    // 0xF1DB0 = Release (slot 1; this ECX); forwarder for the old name
     // 0xF1160 (this and index on the stack, selected=CL, width=XMM5, ret 8): redraws item `index`;
     // callers pass the widget's own float at +0xBC (Width()).
     void RefreshItem(int index, bool selected, float width);
@@ -362,7 +362,7 @@ private:
     char m_data[0x2c];
 };
 
-class C_vt_003AB588 : public CFeWidget       // size <= 0x5c
+class CB3ScrollVSelectComponent : public CFeWidget       // size <= 0x5c
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -420,7 +420,7 @@ struct CPromptButtons { int first, second; };
 extern CPromptButtons g_promptButtons[];    // 0x003EBC98
 extern int            g_buttonTextIds[10];  // 0x003EBC5C (text ids of the button names)
 
-class C_vt_003AB5B8 : public CFeWidget       // size <= 0xf0
+class CB3ConnectionAnimationComponent : public CFeWidget       // size <= 0xf0
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -448,11 +448,11 @@ public:
     char                 m_32[0x38 - 0x32];
 };
 
-// esc67: the 64-bit prompt-flag mask of C_vt_003AB5D0::Func_D4700/Func_D5DA0 built from its two dword
+// esc67: the 64-bit prompt-flag mask of CB3PromptsComponent::Func_D4700/Func_D5DA0 built from its two dword
 // halves, for call sites that still compute the halves apart (a natural u64 form is the follow-up).
 inline unsigned __int64 PromptMask(unsigned lo, unsigned hi) { return (unsigned __int64)hi << 32 | lo; }
 
-class C_vt_003AB5D0: public CFeWidget       // size <= 0xb8
+class CB3PromptsComponent: public CFeWidget       // size <= 0xb8
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -473,22 +473,22 @@ private:
 #undef DECLARE_WIDGET_METHODS
 
 // Layout checks (VC 7.1 has no static_assert).
-typedef char CheckSize_C_vt_003AB4A8[sizeof(C_vt_003AB4A8) == 0x40 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB4A8[sizeof(CB3TableComponent) == 0x40 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB508[sizeof(C_vt_003AB508) == 0x50 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB510[sizeof(C_vt_003AB510) == 0x30 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB5C0[sizeof(C_vt_003AB5C0) == 0x38 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB4F0[sizeof(C_vt_003AB4F0) == 0x70 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB4F0[sizeof(CB3BackgroundComponent) == 0x70 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB478[sizeof(C_vt_003AB478) == 0x88 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB480[sizeof(C_vt_003AB480) == 0x6c ? 1 : -1];
+typedef char CheckSize_C_vt_003AB480[sizeof(CB3EventSummaryComponent) == 0x6c ? 1 : -1];
 typedef char CheckSize_C_vt_003AB498[sizeof(C_vt_003AB498) == 0x30 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB4B0[sizeof(C_vt_003AB4B0) == 0x1c ? 1 : -1];
-typedef char CheckSize_C_vt_003AB4C0[sizeof(C_vt_003AB4C0) == 0x78 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB4E0[sizeof(C_vt_003AB4E0) == 0x268 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB540[sizeof(C_vt_003AB540) == 0x870 ? 1 : -1];
-typedef char CheckSize_C_vt_003AB560[sizeof(C_vt_003AB560) == 0xe90 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB4C0[sizeof(CB3HelpBarComponent) == 0x78 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB4E0[sizeof(CB3CarouselComponent) == 0x268 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB540[sizeof(CB3ChatDisplayComponent) == 0x870 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB560[sizeof(CB3BuddyDisplayComponent) == 0xe90 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB580[sizeof(C_vt_003AB580) == 0x40 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB598[sizeof(C_vt_003AB598) == 0x1c ? 1 : -1];
-typedef char CheckSize_C_vt_003AB5A8[sizeof(C_vt_003AB5A8) == 0x3220 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB5A8[sizeof(CB3OnScreenKeyboardComponent) == 0x3220 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB5B0[sizeof(C_vt_003AB5B0) == 0x20 ? 1 : -1];
 
 class CWidgetMgr
@@ -496,47 +496,47 @@ class CWidgetMgr
 public:
     CWidgetMgr();
 
-    C_vt_003AB4F0  m_w0000;
-    C_vt_003AB4D0  m_w0070;
+    CB3BackgroundComponent  m_w0000;
+    CB3SatNavComponent  m_w0070;
     C_vt_003AB4B0  m_w0A60;
     C_vt_003AB4A0  m_w0A7C;
-    C_vt_003AB490  m_w0A98;
-    C_vt_003AB558  m_w0AC4;
-    C_vt_003AB4C8  m_w0B9C;
-    C_vt_003AB588  m_w0C8C;
+    CB3HeadingComponent  m_w0A98;
+    CB3VSelectComponent  m_w0AC4;
+    CB3VOptionsSelectComponent  m_w0B9C;
+    CB3ScrollVSelectComponent  m_w0C8C;
     C_vt_003AB4F8  m_w0CE8;
-    C_vt_003AB4C0  m_w0D08;
-    C_vt_003AB5D0  m_w0D80;
+    CB3HelpBarComponent  m_w0D08;
+    CB3PromptsComponent  m_w0D80;
     C_vt_003AB528  m_w0E38;
     C_vt_003AB5A0  m_w0E70;
     C_vt_003AB5C0  m_w0F08;
-    C_vt_003AB5A8  m_w0F40;
-    C_vt_003AB540  m_w4160;
-    C_vt_003AB4A8  m_w49D0;
+    CB3OnScreenKeyboardComponent  m_w0F40;
+    CB3ChatDisplayComponent  m_w4160;
+    CB3TableComponent  m_w49D0;
     C_vt_003AB590  m_w4A10;
     C_vt_003AB550  m_w4A30;
     C_vt_003AB498  m_w4A70;
     C_vt_003AB548  m_w4AA0;
     C_vt_003AB510  m_w4AD0;
-    C_vt_003AB5B8  m_w4B00;
-    C_vt_003AB560  m_w4BF0;
+    CB3ConnectionAnimationComponent  m_w4B00;
+    CB3BuddyDisplayComponent  m_w4BF0;
     C_vt_003AB508  m_w5A80;
-    C_vt_003AB480  m_w5AD0;
+    CB3EventSummaryComponent  m_w5AD0;
     C_vt_003AB598  m_w5B3C;
     C_vt_003AB520  m_w5B58;
     C_vt_003AB570  m_w5D20;
-    C_vt_003AB530  m_w5D60;
+    CB3GlobeComponent  m_w5D60;
     C_vt_003AB4B8  m_w5E20;
     C_vt_003AB5D8  m_w6078;
-    C_vt_003AB4E8  m_w60C0;
-    C_vt_003AB4E0  m_w61C0;
+    CB3CarViewComponent  m_w60C0;
+    CB3CarouselComponent  m_w61C0;
     C_vt_003AB578  m_w6428;
     C_vt_003AB488  m_w6468;
     C_vt_003AB5C8  m_w6548;
-    C_vt_003AB500  m_w6620;
+    CB3PostEventComponent  m_w6620;
     C_vt_003AB580  m_w6828;
     C_vt_003AB478  m_w6868;
-    C_vt_003AB538  m_w68F0;
+    CB3MessageBoxComponent  m_w68F0;
     C_vt_003AB5B0  m_w6ED0;
     C_vt_003AB568  m_w6EF0;
     C_vt_003AB518  m_w7580;

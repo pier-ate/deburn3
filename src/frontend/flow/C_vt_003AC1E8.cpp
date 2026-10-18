@@ -13,7 +13,7 @@ void C_vt_003AC1E8::OnMessage(int msg, int a, int b, int c)
     CONV_STACK_THIS();
     switch (msg) {
     case FLOW_MSG_ENTER:
-        if (g_race.IsShowingReplay()) {
+        if (g_game.IsShowingReplay()) {
             g_fe_463AF0 = 3;
             g_menuFlow.SetState(kState_018, 0);
         } else {

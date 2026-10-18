@@ -120,7 +120,7 @@ void COnlineScreen3AC094::Slot0()
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             PlayFeStartSound();
             return;
         }
@@ -138,7 +138,7 @@ void COnlineScreen3AC094::Slot0()
             m_pos.Next();
         return;
     case 2:
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Release();
             g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 3);
@@ -146,7 +146,7 @@ void COnlineScreen3AC094::Slot0()
             Func_AE800();
             return;
         }
-        if (g_race.input.MenuUp(0)) {
+        if (g_game.input.MenuUp(0)) {
             if (m_index > 0) {
                 g_sfx.Func_141400();
                 m_index = m_index - 1;
@@ -154,7 +154,7 @@ void COnlineScreen3AC094::Slot0()
             }
             return;
         }
-        if (g_race.input.MenuDown(0)) {
+        if (g_game.input.MenuDown(0)) {
             if (m_index < 14) {
                 g_sfx.Func_141400();
                 m_index = m_index + 1;

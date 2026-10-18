@@ -5,7 +5,7 @@
 
 #include "hud/hudwidget.h"
 
-class CHudWidget3AB3C8 : public CHudWidget
+class CB3HUDScoreList : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);
@@ -21,6 +21,6 @@ public:
     int         m_poolNext;             // 0x26C m_poolId + 1
     int         m_poolBase;             // 0x270 m_poolId
 };
-typedef char CheckSize_CHudWidget3AB3C8[sizeof(CHudWidget3AB3C8) == 0x274 ? 1 : -1];
+typedef char CheckSize_CHudWidget3AB3C8[sizeof(CB3HUDScoreList) == 0x274 ? 1 : -1];
 
 #endif

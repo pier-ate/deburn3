@@ -25,8 +25,8 @@ void COnlineScreen3ABE04::Slot1() {}
 CFeHelpText g_fe_46889C;
 static volatile float g_pollF[2];
 void *volatile g_pollListEscape[] = { &g_fe_46889C };
-// 0xCA090 C_vt_003AB4C0::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+// 0xCA090 CB3HelpBarComponent::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
     CONV_STACK(b);
@@ -41,9 +41,9 @@ bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_onlSink[27] = x + y + (int)help;
     return true;
 }
-// 0xCAD90 C_vt_003AB4C0::Release (virtual slot 1, called directly): this=ECX.
-void C_vt_003AB4C0::Release() { ((COnlPinned *)this)->Touch(); }
-void C_vt_003AB4C0::Slot0(int arg) { g_onlSink[29] = arg; }
+// 0xCAD90 CB3HelpBarComponent::Release (virtual slot 1, called directly): this=ECX.
+void CB3HelpBarComponent::Release() { ((COnlPinned *)this)->Touch(); }
+void CB3HelpBarComponent::Slot0(int arg) { g_onlSink[29] = arg; }
 COnlineScreen3ABE04 g_screen6BE0;
 
 // 0x977D0: persona=EAX, this and mode on the stack (ret 8); callers hold 8-aligned frames.

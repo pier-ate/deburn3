@@ -22,7 +22,7 @@ UTF16 g_playerNames[2][18];
 void *volatile g_n13Escape[] = { &g_feTextHeap, g_playerNames };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
 static volatile float g_n13F[4];
-void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     ONL_ALIGNED_FRAME();
@@ -36,7 +36,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     g_onlSink[5] = (int)this;
 }
 // 0xCD7F0: this=ECX, kept; calls out.
-bool C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
 bool __stdcall NameEntryActivate(void *screen);
 COption g_items[8];
 extern bool g_flag;

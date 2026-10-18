@@ -19,7 +19,7 @@ extern "C" char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 CRaceState g_raceState;
-CRaceObj g_race;
+CB3Game g_game;
 // Func_153BE0 (0x153BE0): the race mode compared against two mode objects, the random scale and two volume scales.
 void *g_raceMode4D5370;
 char g_mode4D4008[4], g_mode4D4798[4];

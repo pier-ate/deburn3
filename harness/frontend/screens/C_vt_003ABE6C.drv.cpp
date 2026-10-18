@@ -70,7 +70,7 @@ void __stdcall Func_61FC0(const void *request)
     g_ssSink[1] = (int)request;
 }
 // 0xC8F10 FeTitleSetStyle (both on the stack, ret 8, returns true).
-bool __stdcall FeTitleSetStyle(C_vt_003AB490 *widget, int style)
+bool __stdcall FeTitleSetStyle(CB3HeadingComponent *widget, int style)
 {
     CONV_STACK(widget);
     CONV_STACK(style);
@@ -80,7 +80,7 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *widget, int style)
     return true;
 }
 // 0xE5390 (this=EAX): calls out.
-bool C_vt_003AB500::Func_E5390() { g_ssSink[3] = (int)this; g_ssClob(); return true; }
+bool CB3PostEventComponent::Func_E5390() { g_ssSink[3] = (int)this; g_ssClob(); return true; }
 // 0xC4170 (this=ESI): holds a 16-aligned object (the game's frame is `and esp,-16`).
 static CVec4 *volatile g_be6cAligned;
 bool C_vt_003AB4B0::Func_C4170()
@@ -109,7 +109,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 }
 
 // 0xB9C30 (this=ESI, mode on the stack, ret 4) and 0xBA100 (this=ESI): Start holds a 16-aligned object.
-void C_vt_003AB4F0::Start(int mode)
+void CB3BackgroundComponent::Start(int mode)
 {
     CONV_STACK(mode);
     CVec4 v; v.x = 2.0f;
@@ -118,7 +118,7 @@ void C_vt_003AB4F0::Start(int mode)
     m_style = (char)mode;
     m_fade = 1.0f;
 }
-void C_vt_003AB4F0::Update()
+void CB3BackgroundComponent::Update()
 {
     SS_NEED();
     g_ssClob();

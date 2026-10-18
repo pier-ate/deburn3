@@ -20,7 +20,7 @@ void CHudSprite::SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVe
     CVec2 p = *origin - offset;
     pos = p;
     size = *extent;
-    colour = g_hud.barColour;
+    colour = g_hudManager.barColour;
     draw = HudDrawPopupBar;
 }
 
@@ -101,11 +101,11 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
     }
 }
 
-// FUNCTION: 0x0004edc0 ?Init@CHudWidget3AB32C@@QAE_NHHH@Z
-bool CHudWidget3AB32C::Init(int player, int anchor, int flags)
+// FUNCTION: 0x0004edc0 ?Init@CB3HUDCrashCombo@@QAE_NHHH@Z
+bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
 {
     CONV_STACK_THIS();
-    CHudWidget::Init(1, player, 2, 0, anchor, flags);
+    CB3HUDComponent::Init(1, player, 2, 0, anchor, flags);
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     m_progress = (CRaceProgress *)&g_raceState.racerPool[player].progress;
@@ -146,7 +146,7 @@ void FormatScoreLine(int index, UTF16 *buf, int size, const CScoreMessage *msg)
 }
 
 // FUNCTION: 0x0004eee0
-void CHudWidget3AB32C::Update(float dt)
+void CB3HUDCrashCombo::Update(float dt)
 {
     if (*(char *)(*(char **)((char *)m_progress + 0xC8) + 0x18FA)) {
         CPopupBarCtx *c = (CPopupBarCtx *)&m_bar->u;
@@ -165,7 +165,7 @@ void CHudWidget3AB32C::Update(float dt)
 
 // FUNCTION: 0x0004ef50 (NONMATCHING only the XMM allocation: the original keeps t in XMM2 and the shared zero in XMM1 with the constants loaded k5b4-32, t*0, k58c; mine swaps t/zero (XMM1/XMM2) and loads in another order; tried: local rest/slide, u copy (t then XMM2 but the branch layout changes), temp CVec2, mul order, p.y first, literal-first compares (30), named zero local (26); esc154: a `CVec2 base(0, bottom - 32)` local declared after the fadeIn flip gives the game's order (base.y sub first, then t*0, then height*t): 26 -> 16, left: t/zero/base in XMM1/XMM3/XMM2 vs the game's XMM2/XMM1/XMM3 (pure regalloc; base declared at the top or before the flip 31-35, x as base.x*t, a dir vector, ctor form all 16); best score 16)
 // Slides the bar sprite in from below and fades the root sprite's alpha.
-void CHudWidget3AB32C::SetFade(float t, bool fadeIn, int state, int prevState)
+void CB3HUDCrashCombo::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn))
         SetVisible(fadeIn);
@@ -233,10 +233,10 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
     at.y = spr->pos.y;
     float lead = sw * 46.0f;
     CVec4 col;
-    col.x = ((g_hud.white.x - g_hud.barColour.x) * grow + g_hud.barColour.x) * spr->colour.x;
-    col.y = ((g_hud.white.y - g_hud.barColour.y) * grow + g_hud.barColour.y) * spr->colour.y;
-    col.z = ((g_hud.white.z - g_hud.barColour.z) * grow + g_hud.barColour.z) * spr->colour.z;
-    col.w = ((g_hud.white.w - g_hud.barColour.w) * grow + g_hud.barColour.w) * spr->colour.w;
+    col.x = ((g_hudManager.white.x - g_hudManager.barColour.x) * grow + g_hudManager.barColour.x) * spr->colour.x;
+    col.y = ((g_hudManager.white.y - g_hudManager.barColour.y) * grow + g_hudManager.barColour.y) * spr->colour.y;
+    col.z = ((g_hudManager.white.z - g_hudManager.barColour.z) * grow + g_hudManager.barColour.z) * spr->colour.z;
+    col.w = ((g_hudManager.white.w - g_hudManager.barColour.w) * grow + g_hudManager.barColour.w) * spr->colour.w;
     CVec4 shadow;
     shadow.x = 0.0f;
     shadow.y = 0.0f;
@@ -292,10 +292,10 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
         if (0.0f > at.x)
             return;
         idx--;
-        col.x = g_hud.white.x * spr->colour.x;
-        col.y = g_hud.white.y * spr->colour.y;
-        col.z = g_hud.white.z * spr->colour.z;
-        col.w = g_hud.white.w * spr->colour.w;
+        col.x = g_hudManager.white.x * spr->colour.x;
+        col.y = g_hudManager.white.y * spr->colour.y;
+        col.z = g_hudManager.white.z * spr->colour.z;
+        col.w = g_hudManager.white.w * spr->colour.w;
         msg = owner->NextEntry();
     }
 }

@@ -1,4 +1,4 @@
-// Stand-ins and globals for CFeLoader::Stop (0x14D80); the music-player ones are in feloadtask.music.cpp.
+// Stand-ins and globals for CB3FrontEnd::Stop (0x14D80); the music-player ones are in feloadtask.music.cpp.
 #include "core/defs.h"
 #include "common/conv.h"
 #include "common/pin.h"

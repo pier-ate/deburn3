@@ -46,7 +46,7 @@ static __forceinline bool ActivateSessionBool(void *obj, int offset)
 // Restarts the full-screen fader in `style` on its two heap layers (same block as screens_005.cpp). The
 // original's helper held a 16-byte object the optimiser deleted: kept in a helper that calls nothing, the dead
 // CVec4 realigns the caller (`and esp,-16`) without moving the callees' parameters (match_m22).
-static __forceinline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
+static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
     int layer = g_widgetMgr.m_w0000.m_layer;
@@ -119,8 +119,8 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
             v->m_items[1].highlight = false;
             v->m_action[1] = 1;
             n = 2;
-            if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series
-                && g_race.series.stage > 0) {
+            if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series
+                && g_game.series.stage > 0) {
                 v->m_items[2].text = g_textBank->strings[0x2720 / 4];
                 v->m_items[2].enabled = false;
                 v->m_items[2].highlight = false;
@@ -143,7 +143,7 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
             v->m_items[n].text = g_textBank->strings[0x470 / 4];
             v->m_items[n].enabled = *(int *)((char *)&g_raceState + 0x1124) != 0;
         } else {
-            if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series)
+            if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series)
                 v->m_items[n].text = g_textBank->strings[0x480 / 4];
             else
                 v->m_items[n].text = g_textBank->strings[0x47C / 4];
@@ -156,13 +156,13 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
         v->m_list.count = n;
     }
     const unsigned short *title = g_textBank->strings[0x464 / 4];
-    if (!v->m_local && g_session == (CSnapSession *)&g_race.crashSetup2P) {
+    if (!v->m_local && g_session == (CSnapSession *)&g_game.crashSetup2P) {
         unsigned short *buf = g_feTextHeap;
         g_feTextHeap += 0x40;
-        int count = Max(0, g_race.feLocalPlayer);
+        int count = Max(0, g_game.feLocalPlayer);
         void *mode2;
         if (g_session && (mode2 = *(void **)((char *)g_session + 0x1B8)) && ActivateSessionBool(mode2, 0x98))
-            count += *((unsigned char *)&g_race + 0x2E181) * 2;
+            count += *((unsigned char *)&g_game + 0x2E181) * 2;
         count++;
         FormatInt(&count, buf, g_textBank->strings[0x2FF0 / 4]);
         title = buf;
@@ -192,7 +192,7 @@ void C_vt_003ABEEC::Slot0()
     if (*((char *)this + 0x60)) {
         player = 0;
     } else {
-        player = g_race.feLocalPlayer;
+        player = g_game.feLocalPlayer;
         if (player < 0) {
             g_fe_557A68 = 6;
             g_feFlag_55927F = true;
@@ -346,7 +346,7 @@ void C_vt_003ABEEC::Func_86A20(int player)
         }
         break;
     case 4:
-        if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series && g_race.series.stage > 0
+        if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series && g_game.series.stage > 0
             && *(int *)((char *)this + 0x40) == 2)
             g_fe_557A68 = 8;
         else
@@ -578,7 +578,7 @@ void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
                 text = strings[0x4C4 / 4];
             } else {
                 msg = 0x12F;
-                if (g_race.Is370())
+                if (g_game.Is370())
                     msg = 0x130;
                 s->m_state = 0;
                 strings = g_textBank->strings;

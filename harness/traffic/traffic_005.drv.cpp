@@ -24,9 +24,9 @@ void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
 }
 
 // 0x1a6e20: mov eax,[ebp+0xc]; mov ecx,[ebp+8]; push eax; push ecx; mov eax,edi; call
-extern "C" __declspec(dllexport) void HarnessEntry(CTrafficDriver *d, CTrafficRacer *racers, int count)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3TrafficVehicle *d, CTrafficRacer *racers, int count)
 {
     if (!(d->m_type & 4))
-        d->ReactToRacers(racers, count);
+        d->DoTrafficBehaviour(racers, count);
     g_sink = d->m_hornState;
 }

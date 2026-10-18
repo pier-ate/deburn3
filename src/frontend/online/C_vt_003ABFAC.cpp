@@ -57,8 +57,8 @@ static __forceinline void SetImageHere(CFeSpriteDef *def, const CVec2 *pos, cons
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
-// C_vt_003AB588::MoveBar expanded in place (the same body as src/frontend/widgets/C_vt_003AB588.cpp).
-static __forceinline void SlideBarHere(C_vt_003AB588 *w, float t)
+// CB3ScrollVSelectComponent::MoveBar expanded in place (the same body as src/frontend/widgets/C_vt_003AB588.cpp).
+static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
 {
     int idx = w->Raw<signed char>(0x59);
     CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
@@ -124,7 +124,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     m_items[5].enabled = false;
 
     CFeListPos *list = (CFeListPos *)&m_pos;
-    C_vt_003AB588 *w = &g_widgetMgr.m_w0C8C;
+    CB3ScrollVSelectComponent *w = &g_widgetMgr.m_w0C8C;
     int layer = w->m_layer;
     int tex = g_feTexDict.m_textureId;
     w->Raw<float>(0x50) = width;
@@ -201,7 +201,7 @@ void COnlineScreen3ABFAC::Slot0()
     CONV_ALIGN_NEED();                  // the original realigns (`and esp,-8`) with no local of its own
     if (g_feScreenPhase != 5)
         return;
-    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     switch ((unsigned char)m_state) {
     case 3:
         if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
@@ -211,11 +211,11 @@ void COnlineScreen3ABFAC::Slot0()
         m_state = 0;
         return;
     case 0:
-        if (g_race.input.MenuUp(0) && ((CFeListPos *)&m_pos)->Prev())
+        if (g_game.input.MenuUp(0) && ((CFeListPos *)&m_pos)->Prev())
             return;
-        if (g_race.input.MenuDown(0) && ((CFeListPos *)&m_pos)->Next())
+        if (g_game.input.MenuDown(0) && ((CFeListPos *)&m_pos)->Next())
             return;
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             if (m_pos != 5)
                 return;
             m_state = 1;
@@ -225,47 +225,47 @@ void COnlineScreen3ABFAC::Slot0()
             *(int *)&w.m_320C[0] = 0x11;
             return;
         }
-        if (g_race.input.MenuBack(0))
+        if (g_game.input.MenuBack(0))
             OnlineScreenBack(3);
         return;
     case 1: {
-        if (g_race.input.MenuLeft(0)) {
+        if (g_game.input.MenuLeft(0)) {
             w.Func_CE080();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuRight(0)) {
+        if (g_game.input.MenuRight(0)) {
             w.Func_CE140();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuUp(0)) {
+        if (g_game.input.MenuUp(0)) {
             w.Func_CE200();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuDown(0)) {
+        if (g_game.input.MenuDown(0)) {
             w.Func_CE250();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             w.Func_CF2E0(w.m_page.type, w.m_page.index);
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressed12(0)) {
             w.Func_CDF80();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressed13(0)) {
             g_sfx.PlayKbSelect();
             w.SelectPage2();
             return;
         }
         CPad *pads[kNumPads];
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -277,7 +277,7 @@ void COnlineScreen3ABFAC::Slot0()
                 return;
             }
         }
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -289,7 +289,7 @@ void COnlineScreen3ABFAC::Slot0()
                 return;
             }
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_sfx.PlayKbDelete();
             CloseCursor();
         }

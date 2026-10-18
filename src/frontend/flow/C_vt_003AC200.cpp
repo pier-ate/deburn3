@@ -12,7 +12,7 @@
 #include "core/textbank.h"
 #include "core/conv.h"
 
-extern bool g_race_2D09C;               // 0x004D423C (g_race+0x2D09C: profile reset pending)
+extern bool g_race_2D09C;               // 0x004D423C (g_game+0x2D09C: profile reset pending)
 
 struct SScreenState;
 void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (s=ESI, key=ECX; screens_019.cpp)

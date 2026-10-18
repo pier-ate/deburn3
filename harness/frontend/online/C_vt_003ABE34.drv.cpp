@@ -116,12 +116,12 @@ int CXNetLink::Func_1B6640(const char *gamertag)
     g_onlSink[16] = (int)gamertag + (int)this;
     return g_onlSink[16];
 }
-// 0xD5AD0 C_vt_003AB5D0::Release (slot 1): this=ECX (kept).
+// 0xD5AD0 CB3PromptsComponent::Release (slot 1): this=ECX (kept).
 // The real body is a leaf that never writes ECX, and the game pushes ECX after the call (0xB4350). esc84: a
 // leaf stand-in using `this` as a shift count keeps this=ECX and ECX unclobbered (a plain leaf went to this=EAX).
-void C_vt_003AB5D0::Release() { g_onlSink[17] <<= (int)this; g_onlSink[18] = *(short *)((char *)this + 8); *((char *)this + 0xA) = 0; }
-typedef void (C_vt_003AB5D0::*PFN_B34Rel)();
-PFN_B34Rel volatile g_b34PinRel = &C_vt_003AB5D0::Release;
+void CB3PromptsComponent::Release() { g_onlSink[17] <<= (int)this; g_onlSink[18] = *(short *)((char *)this + 8); *((char *)this + 0xA) = 0; }
+typedef void (CB3PromptsComponent::*PFN_B34Rel)();
+PFN_B34Rel volatile g_b34PinRel = &CB3PromptsComponent::Release;
 void COnlineScreen3ABE34::Slot1() {}
 COnlineScreen3ABE34 g_screen;
 
@@ -161,8 +161,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
 
 // ---- 0xB3340's callees ----
 static void *volatile g_b34Esc2[4];
-void C_vt_003AB588::Func_E3980() { ((COnlPinned *)this)->Touch(); g_onlSink[18] = 1; }
-void C_vt_003AB4C8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[19] = 1; }
+void CB3ScrollVSelectComponent::Func_E3980() { ((COnlPinned *)this)->Touch(); g_onlSink[18] = 1; }
+void CB3VOptionsSelectComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[19] = 1; }
 // 0x1B64E0 CXNetLink::UpdateUsers: this=EDI (kept), list on the stack, ret 4.
 bool CXNetLink::UpdateUsers(SXlUserList *list)
 {

@@ -64,7 +64,7 @@ void CNetSession::Func_FC990() { g_fp(); g_sinkA = *(int *)this; ((char *)this)[
 void CFeObject::Func_636D0() { g_fp(); g_sinkA = (int)m_screen; ((char *)this)[4] = 1; }
 
 // 0x1AA720: this on the stack, ret 4.
-void CEntityMgr::Func_1AA720()
+void CB3World::Update()
 {
     CONV_STACK_THIS();
     g_fp();
@@ -91,7 +91,7 @@ void CAudioMgrBase::Pause() { g_fp(); g_sinkA = *(int *)this; }
 void CSoundMgr::DisableEffects() { g_fp(); g_sinkA = 4; }
 void CSoundMgr::Slot1() { g_fp(); g_sinkA = 5; }
 // 0x1AABD0: this=ESI.
-void EntityMgr_ResetEffects(CEntityMgr *mgr) { g_fp(); g_sinkA = *(int *)mgr; ((int *)mgr)[1] = 6; }
+void EntityMgr_ResetEffects(CB3World *mgr) { g_fp(); g_sinkA = *(int *)mgr; ((int *)mgr)[1] = 6; }
 // 0xFCB30: this on the stack, ret 4.
 void CNetSession::Func_FCB30() { CONV_STACK_THIS(); g_fp(); g_sinkA = 7; }
 // 0x13EF40: this=EAX; changes EBP in the game.

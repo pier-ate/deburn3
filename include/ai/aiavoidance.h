@@ -166,7 +166,7 @@ struct __declspec(align(16)) CB3AIAvoidance : CB3AIAvoidanceMap
 };
 
 // 0x1705F0 (this=ESI): resets one AI driver (callers 0x1A9EC0 and 0x1A9F00).
-class C_vt_003B1204;
-void ResetAIDriver(C_vt_003B1204 *self);
+class CB3AICar;
+void ResetAIDriver(CB3AICar *self);
 
 #endif

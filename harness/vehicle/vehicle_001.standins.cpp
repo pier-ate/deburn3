@@ -33,12 +33,12 @@ PIN_METHOD(CPlayerCar, Func_11A8F0, PFN_11A8F0);
 #include "game/racers.h"
 #include "ai/aidriver.h"
 #include "vehicle/vtcar.h"
-CRaceObj g_race;                        // 0x004A71A0
+CB3Game g_game;                        // 0x004A71A0
 CRaceState g_raceState;                 // 0x0073A184
-void *volatile harness_escape_p140[] = { &g_race, &g_raceState };
+void *volatile harness_escape_p140[] = { &g_game, &g_raceState };
 
-// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL).
-bool CRaceObj::IsShowingReplay()
+// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).
+bool CB3Game::IsShowingReplay()
 {
     g_s += (int)this;
     g_clob(0);
@@ -52,7 +52,7 @@ void CPlayerCar::Func_11ECF0()
     g_clob(1);
 }
 // 0x1709F0: both on the stack, ret 8.
-void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint)
+void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint)
 {
     CONV_STACK(d);
     CONV_STACK(toPoint);

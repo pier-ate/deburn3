@@ -524,7 +524,7 @@ void FlushFlareA()
 // itself (SpawnFlare was a trap in the final link). The includes, the history type and 0x38200 below are
 // harness-visible (p565).
 
-// ---- 0x17F7E0: the effects' draw pass after CCoronaFx::Render (MVP draft, mvp_loop45) ----
+// ---- 0x17F7E0: the effects' draw pass after CB3EffectsManager::Render (MVP draft, mvp_loop45) ----
 #include "physics/corona.h"
 #include "render/trails.h"
 #include "render/sparkpool.h"
@@ -560,7 +560,7 @@ extern float g_frameTime;               // 0x0060EA1C
 // FVF xyz|diffuse|tex1, no pixel shader.
 void __fastcall Mvp_TrailHistory_38200(int view, int, bool sparksOn)    // view=ECX, sparksOn on the stack (ret 4)
 {
-    char *race = (char *)&g_race;
+    char *race = (char *)&g_game;
     const CVec4 *cam = (const CVec4 *)((char *)&g_graphicsManager + 0x500);    // 0x004D6670
     float now = g_worldTime;
     float dt = *(float *)(race + 0x2E210);                  // g_raceFrameTime 0x004D53B0
@@ -756,13 +756,13 @@ void __stdcall DrawLightTrails(CTrail *trail)
 // fx on the stack, view on the stack, ret 8. Not drafted yet (left out, not trapped):
 //   0x34130 (draws one CStreakList: the car light streaks, edi = streak, list on the stack).
 // 0x38200 and 0x367C0 x6 (fx+0x39DD0, stride 0xF0) are the drafts above (mvp_loop57).
-void __stdcall CoronaFxDraw(CCoronaFx *fx, int view)
+void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
 {
     char *f = (char *)fx;
     if (!*((char *)&g_graphicsManager + 0x64))
         return;
     char *racer = (char *)&g_raceState + 0x4C + view * 0x27E0;  // racerPool[view] (0x73A1D0)
-    unsigned int *raceFlags = (unsigned int *)((char *)&g_race + 0x295A0 + view * 0xC50);
+    unsigned int *raceFlags = (unsigned int *)((char *)&g_game + 0x295A0 + view * 0xC50);
     bool sparksOn = racer[0x18FA] != 0;
     bool flag10 = (*raceFlags & 0x10) != 0;
     if (sparksOn) {

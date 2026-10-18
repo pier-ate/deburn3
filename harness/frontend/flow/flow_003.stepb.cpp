@@ -20,14 +20,14 @@ static void *volatile g_sbEsc[4];
 
 extern "C" char g_feLoaderStorage[0x300];
 char g_feLoaderStorage[0x300];
-#pragma comment(linker, "/alternatename:?g_feLoader@@3UCFeLoader@@A=_g_feLoaderStorage")
+#pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 void *volatile g_sbEscLoader[] = { g_feLoaderStorage };
 
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_sbSink[0] = (int)this; g_sbClob(); }
-// 0x154A0 CFeLoader::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// 0x154A0 CB3FrontEnd::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
 // esc77: a later-created callee-saved local takes ESI, so `this` keeps EDI (it took ESI on its own).
-void CFeLoader::Func_154A0()
+void CB3FrontEnd::Func_154A0()
 {
     int v = g_sbSink[30];
     g_sbClob();
@@ -37,14 +37,14 @@ void CFeLoader::Func_154A0()
     g_sbSink[2] = (int)this;
     g_sbSink[31] = v;
 }
-void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_sbSink[3] = (int)this; g_sbClob(); }
+void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_sbSink[3] = (int)this; g_sbClob(); }
 // 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
-void C_vt_003AB4F0::Start(int mode) { CONV_STACK(mode); g_sbClob(); g_sbSink[4] = (int)this; g_sbSink[5] = mode; g_sbSink[6] = (int)this; }
-void C_vt_003AB4F0::Update() { g_sbClob(); g_sbSink[7] = (int)this; g_sbSink[8] = (int)this; }
+void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_sbClob(); g_sbSink[4] = (int)this; g_sbSink[5] = mode; g_sbSink[6] = (int)this; }
+void CB3BackgroundComponent::Update() { g_sbClob(); g_sbSink[7] = (int)this; g_sbSink[8] = (int)this; }
 // 0xC3370: this=ECX, flag=AL.
 bool C_vt_003AB518::Func_C3370(bool flag) { g_sbSink[10] = flag; g_sbSink[11] <<= (int)this; g_sbClob(); return true; }
 // 0xC9240: style=EAX, this=ECX, text on the stack (ret 4).
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     g_sbSink[12] = style;
@@ -54,7 +54,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xC8F10 FeTitleSetStyle: both on the stack (ret 8).
-bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style)
+bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
 {
     CONV_STACK(w);
     CONV_STACK(style);
@@ -87,7 +87,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     return true;
 }
 // 0xC9F10 SetHelpOne: this on the stack, text=EAX, b=CL, width=XMM0, ret 4.
-void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, bool b, float width)
+void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float width)
 {
     CONV_STACK_THIS();
     g_sbSink[20] = (int)text;

@@ -101,7 +101,7 @@ public:
     virtual void V00();                                                     // 0x00024750 (slot 0: slots, flags and m_40 reset)
 };
 
-class C_vt_003A9170 : public CGameMode
+class C_vt_003A9170 : public CB3GameMode
 {
 public:
     virtual void V06();                                 // 0x269A0
@@ -188,7 +188,7 @@ public:
     bool  m_4d;                                         // +0x4D
 };
 
-class C_vt_003A9D50 : public CGameMode
+class C_vt_003A9D50 : public CB3GameMode
 {
 public:
     virtual void ResetForRace();                        // 0x24DF0 (slot 27)

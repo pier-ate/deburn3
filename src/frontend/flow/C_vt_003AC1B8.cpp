@@ -99,7 +99,7 @@ void C_vt_003AC1B8::OnMessage(int msg, int a, int b, int c)
         if (ev.m_slot > 0) {
             ev.m_slot--;
             if (ev.m_mode == 2 && ev.m_rules[1] != 4)
-                g_race.input.ReleasePlayer(1);
+                g_game.input.ReleasePlayer(1);
             ShowCar(EventCar(ev.m_slot), ev.m_colours[ev.m_slot]);
             return;
         }
@@ -126,8 +126,8 @@ void C_vt_003AC1B8::OnMessage(int msg, int a, int b, int c)
         if (ev.m_rules[1] == 4) {
             if (!g_fe_463C63) {
                 if (g_fe_463C64 && ev.m_slot == 1) {
-                    g_race.input.m_b3b[1] = 1;
-                    g_race.input.padOfPlayer[1] = (char)c;
+                    g_game.input.m_b3b[1] = 1;
+                    g_game.input.padOfPlayer[1] = (char)c;
                 }
                 ev.m_slot++;
                 if (ev.m_slot < ev.m_numCars) {
@@ -144,8 +144,8 @@ void C_vt_003AC1B8::OnMessage(int msg, int a, int b, int c)
                     ShowCar(EventCar(0), ev.m_colours[0]);
                     return;
                 }
-                g_race.input.padOfPlayer[1] = (char)c;
-                g_race.input.m_b3b[1] = 1;
+                g_game.input.padOfPlayer[1] = (char)c;
+                g_game.input.m_b3b[1] = 1;
                 for (int i = 2; i < ev.m_numCars; i += 2) {
                     EventCar(i) = EventCar(0);
                     EventCar(i + 1) = EventCar(1);
@@ -167,8 +167,8 @@ void C_vt_003AC1B8::OnMessage(int msg, int a, int b, int c)
             return;
         }
         ev.m_slot = 2;
-        g_race.input.m_b3b[1] = 1;
-        g_race.input.padOfPlayer[1] = (char)c;
+        g_game.input.m_b3b[1] = 1;
+        g_game.input.padOfPlayer[1] = (char)c;
         {
             int c0 = EventCarClass(EventCar(0));
             int c1 = EventCarClass(EventCar(1));

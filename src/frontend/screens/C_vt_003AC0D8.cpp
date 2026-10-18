@@ -159,7 +159,7 @@ extern char g_fe_411C15;                // 0x00411C15 (g_soundMgr+0x6905)
 static __forceinline void LeaveScreen(int code, bool pad)
 {
     if (pad)
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
     g_fe_557A68 = code;
     g_feScreenTimer = g_fe_557838;
     g_feScreenPhase = 3;
@@ -199,23 +199,23 @@ void C_vt_003AC0D8::Slot0()
         case 7:
             m_04 = 1;
             Func_74750(false, true);
-            g_widgetMgr.m_w5D60.C_vt_003AB530::Release();
+            g_widgetMgr.m_w5D60.CB3GlobeComponent::Release();
             return;
         default:
             return;
         }
         if (m_12)
             Func_74750(true, true);
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_sfx.Func_141480();
             g_fe_557A68 = 3;
             goto backTail;
         }
-        if (g_race.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressed10(0)) {
             g_sfx.Func_141480();
             goto backCode49;
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             g_sfx.PlayRoadshow();
             g_sfx.Func_141440();
             g_widgetMgr.m_w5D60.m_60 = 0.0f;
@@ -233,13 +233,13 @@ void C_vt_003AC0D8::Slot0()
         }
         {
             unsigned pick = m_08;
-            if (g_race.input.MenuLeft(0) || g_race.input.MenuUp(0)) {
+            if (g_game.input.MenuLeft(0) || g_game.input.MenuUp(0)) {
                 do {
                     pick--;
                     if ((int)pick < 0)
                         pick = 2;
                 } while (!IsRegionAvailable(pick));
-            } else if (g_race.input.MenuRight(0) || g_race.input.MenuDown(0)) {
+            } else if (g_game.input.MenuRight(0) || g_game.input.MenuDown(0)) {
                 do {
                     pick = ((int)(pick + 1) > 2 ? 0 : (int)(pick + 1));
                 } while (!IsRegionAvailable(pick));
@@ -285,17 +285,17 @@ void C_vt_003AC0D8::Slot0()
         }
         if (m_12)
             Func_74750(true, true);
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             if ((CurrentStateId(&g_menuFlow) == kState_2C8 || CurrentStateId(&g_menuFlow) == kState_6D8) &&
                 !g_widgetMgr.m_w0070.m_isVehicle) {
-                g_fe_557A6C = g_race.input.m_b38;
-                *((char *)&g_race + 0x2D09A) = 0;       // 0x004D423A
+                g_fe_557A6C = g_game.input.m_b38;
+                *((char *)&g_game + 0x2D09A) = 0;       // 0x004D423A
                 g_fe_557A68 = 0;
                 g_feFlag_55927F = false;
                 g_feScreenTimer = g_fe_557838;
                 g_feScreenPhase = 3;
                 if (g_sfx.m_started) {
-                    *((char *)&g_race + 0x2D09A) = 0;   // 0x004D423A
+                    *((char *)&g_game + 0x2D09A) = 0;   // 0x004D423A
                     g_feScreenTimer = g_fe_557838;
                     g_feScreenPhase = 3;
                     g_fe_557A68 = 0;
@@ -320,7 +320,7 @@ void C_vt_003AC0D8::Slot0()
             Func_74750(false, true);
             return;
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             if (m_10)
                 g_widgetMgr.m_w0070.Release();
             if (!m_11) {
@@ -337,24 +337,24 @@ void C_vt_003AC0D8::Slot0()
             Func_74750(false, true);
             g_widgetMgr.m_w0000.m_active = false;
             g_widgetMgr.m_w0000.Close();
-            g_feLoader.Func_154A0();
-            g_feLoader.StopMovie();
+            g_frontEnd.Func_154A0();
+            g_frontEnd.StopMovie();
             g_fe_4A1D46 = true;
             g_sfx.PlayGSweep();
             g_sfx.Func_141480();
             return;
         }
-        if (g_race.input.MenuLeft(0)) {
+        if (g_game.input.MenuLeft(0)) {
             if (g_widgetMgr.m_w0070.PrevEntry())
                 g_sfx.PlayIconHilite();
             return;
         }
-        if (g_race.input.MenuRight(0)) {
+        if (g_game.input.MenuRight(0)) {
             if (g_widgetMgr.m_w0070.NextEntry())
                 g_sfx.PlayIconHilite();
             return;
         }
-        if (!g_race.input.MenuPressed10(0))
+        if (!g_game.input.MenuPressed10(0))
             return;
         g_sfx.Func_141480();
     backCode49:
@@ -394,8 +394,8 @@ void C_vt_003AC0D8::Slot0()
         }
         if (m_12)
             Func_74750(true, true);
-        if (g_race.input.MenuAccept(0) && !g_widgetMgr.m_w0070.IsSelectedLocked()) {
-            g_fe_557A6C = g_race.input.m_b38;
+        if (g_game.input.MenuAccept(0) && !g_widgetMgr.m_w0070.IsSelectedLocked()) {
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 0;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
@@ -421,7 +421,7 @@ void C_vt_003AC0D8::Slot0()
             g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
             return;
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_sfx.Func_141480();
             g_widgetMgr.m_w0070.Func_E0E80();
             m_04 = 1;
@@ -429,8 +429,8 @@ void C_vt_003AC0D8::Slot0()
             g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
             return;
         }
-        if ((g_race.input.MenuUp(0) && g_widgetMgr.m_w0070.MovePrev()) ||
-            (g_race.input.MenuDown(0) && g_widgetMgr.m_w0070.MoveNext())) {
+        if ((g_game.input.MenuUp(0) && g_widgetMgr.m_w0070.MovePrev()) ||
+            (g_game.input.MenuDown(0) && g_widgetMgr.m_w0070.MoveNext())) {
             Func_74750(false, false);
             if (g_widgetMgr.m_w0070.IsSelectedLocked()) {
                 g_widgetMgr.m_w0D80.Func_D5DA0(0x800000101ULL, 3);
@@ -439,7 +439,7 @@ void C_vt_003AC0D8::Slot0()
             g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 3);
             return;
         }
-        if (!g_race.input.MenuPressed10(0))
+        if (!g_game.input.MenuPressed10(0))
             return;
         g_sfx.Func_141480();
         goto backCode49;

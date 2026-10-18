@@ -1,5 +1,5 @@
 // Front-end widget C_vt_003AB4B0 (config/tu_split.csv tu 295, .CRT$XCU segment 280: headers H1
-// H2 H3 H5 H4 H6). Split correction: the TU ends at 0xC4620; 0xC4620 is C_vt_003AB480::Init
+// H2 H3 H5 H4 H6). Split correction: the TU ends at 0xC4620; 0xC4620 is CB3EventSummaryComponent::Init
 // (called from the widget manager at 0x60A6B; it writes fields up to +0x60) and heads
 // C_vt_003AB480.cpp. Not decompiled yet: 0xC4170 (set-up) and 0xC4450 (Animate).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
@@ -15,8 +15,8 @@
 #include "hud/timerwidget.h"            // FormatTitleText
 #include <float.h>
 
-// 0x1C1530 CFeNode::AddChild inlined (as in C_vt_003AB4A0.cpp): parent, position, size, colour.
-static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined (as in C_vt_003AB4A0.cpp): parent, position, size, colour.
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -32,7 +32,7 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -71,7 +71,7 @@ bool C_vt_003AB4B0::Func_C4170()
 {
     m_active = true;
     m_0B = false;
-    CFeNode *parent = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
     m_time = 0.0f;
     int layer = m_layer;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);

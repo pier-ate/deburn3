@@ -76,7 +76,7 @@ void C_vt_003ABEDC::Slot0()
         }
         return;
     default:
-        if (!g_race.input.MenuBack(0))
+        if (!g_game.input.MenuBack(0))
             return;
         g_fe_557A68 = 3;
         g_feFlag_55927F = false;

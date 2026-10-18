@@ -20,7 +20,7 @@ extern const float g_k3A7950 = 20.0f;
 extern const float g_k3A2928 = 100.0f;
 extern const float g_k3A55F8 = 0.75f;
 extern const float g_k3A7F34 = 10.0f;
-C_vt_003AB4C0 g_w4C0;
+CB3HelpBarComponent g_w4C0;
 int g_feScreenPhase;
 float g_fe_557A60, g_fe_570814;
 bool g_752D80;
@@ -60,9 +60,9 @@ static volatile float g_sf[16];
 
 // Callees of 0xCA700.
 float g_worldTime, g_audioTime, g_snd_40E12C;
-CHud g_hud;
+CB3HUDManager g_hudManager;
 CSfxPlayer g_sfx;
-void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_snd_40E12C, &g_hud, &g_sfx };   // g_hud: its colourLo/colourHi
+void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_snd_40E12C, &g_hudManager, &g_sfx };   // g_hudManager: its colourLo/colourHi
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
 void __fastcall FmSink(int a, int b) { g_feSink[11] = a + b; }
 PIN_FUNC(FmSink);

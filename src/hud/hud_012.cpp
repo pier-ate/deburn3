@@ -92,9 +92,9 @@ void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 *
 template <class T> static __forceinline T &PField(const void *base, int off) { return *(T *)((char *)base + off); }
 
 extern unsigned char g_463C60;          // 0x00463C60 compared with progress+0x68 (0x24400)
-extern CGameMode g_multiRules0;         // 0x004D4B40
-extern CGameMode g_multiRules2;         // 0x004D4C28
-extern CGameMode g_teamRules1;          // 0x004D4EA0
+extern CB3GameMode g_multiRules0;         // 0x004D4B40
+extern CB3GameMode g_multiRules2;         // 0x004D4C28
+extern CB3GameMode g_teamRules1;          // 0x004D4EA0
 
 // The text ids of the three rank messages (0x38983C: "you are ..." / 0x389848: "N places to ...").
 static const int kRankText[3] = { 0x889, 0x88A, 0x88B };
@@ -114,14 +114,14 @@ static __forceinline const UTF16 *BarText(int index) { return g_textBank->string
 #define BAR_WINDOW(w) ((w)->m_b4 < (w)->m_progress->time && (w)->m_progress->time < (w)->m_progress->time + kBar_bec)
 
 #pragma inline_depth(0)     // CScoreCombo::Post and Max are called out of line here
-// FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCBarWidget@@M@Z (NONMATCHING)
+// FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING)
 // First transcription from the disassembly + Ghidra pseudo-C, one harness run (957 differing lines, frame 0x114
 // vs the game's 0x11c; the game keeps `widget` on the stack, ours loads it into EBP). Guesses to check: the
 // value passed to FormatInt for the ordinal message (0x575d5), the type-4 branch order, the
 // text indexes (strings[] = byte offset / 4). Not tried: flag-variable merging, goto-based layouts.
 // Per-frame state step of the bar widget (the message line under the race HUD): picks the message of the
 // frame (gap to the next rival, split, ordinal lap, boost low, bonus, distance, countdown) and shows it.
-void __stdcall StepBarWidget(CBarWidget *widget, float dt)
+void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
 {
     UTF16 buf[64];                      // auStack_e4
     UTF16 *unitText = 0;                // uStack_f0
@@ -137,7 +137,7 @@ void __stdcall StepBarWidget(CBarWidget *widget, float dt)
     if (widget->m_progress->time < 0.01f)
         return;
 
-    bool twoRacer = g_race.current && g_race.current->mode == &g_multiRules0 && g_raceState.numRacers == 2;
+    bool twoRacer = g_game.current && g_game.current->mode == &g_multiRules0 && g_raceState.numRacers == 2;
 
     if (widget->m_130 == -5.0f) {
         float best = FLT_MAX;
@@ -260,8 +260,8 @@ void __stdcall StepBarWidget(CBarWidget *widget, float dt)
         }
     }
 
-    if (!g_race.current || g_race.current != (CLink *)&g_race.crashSetup2P ||
-        ((CLink *)&g_race.crashSetup2P)->mode == &g_teamRules1) {
+    if (!g_game.current || g_game.current != (CLink *)&g_game.crashSetup2P ||
+        ((CLink *)&g_game.crashSetup2P)->mode == &g_teamRules1) {
         float boost = widget->m_progress->boost;
         if (boost < 0.1f != widget->m_11c[3]) {
             if (boost < 0.1f)
@@ -271,7 +271,7 @@ void __stdcall StepBarWidget(CBarWidget *widget, float dt)
         }
     }
 
-    if (g_race.current->mode == &g_teamRules1 && PField<int>(widget->m_progress, 0x68) == g_463C60 - 1) {
+    if (g_game.current->mode == &g_teamRules1 && PField<int>(widget->m_progress, 0x68) == g_463C60 - 1) {
         if (widget->m_114 == 0.0f)
             widget->m_114 = 4.0f;
         else {
@@ -302,7 +302,7 @@ void __stdcall StepBarWidget(CBarWidget *widget, float dt)
     }
 afterBonus:
 
-    if (g_race.current->mode->V37() == 2) {
+    if (g_game.current->mode->V37() == 2) {
         CRaceProgress *local = &g_raceState.racerPool[0].progress;
         frontMsg = rearMsg = local->finished;
         int n = 0;
@@ -354,14 +354,14 @@ afterBonus:
                 break;
             }
         }
-        if (!PField<bool>(g_race.current->mode, 0x5C))      // TODO(merge): CGameMode+0x5C (m_5c of the group-C modes)
+        if (!PField<bool>(g_game.current->mode, 0x5C))      // TODO(merge): CB3GameMode+0x5C (m_5c of the group-C modes)
             widget->m_118 = 20.0f;
         else {
             countdown = true;
             widget->m_118 -= dt;
         }
     }
-    int lapsLeft = g_race.current->GetLapCount();
+    int lapsLeft = g_game.current->GetLapCount();
 
     if (allDone) {
         shown = BarText(0xC44);
@@ -419,7 +419,7 @@ afterBonus:
     switch (type) {
     case 4: {
         int diff = 0;
-        if (g_race.current && g_race.current->owner == (CTask *)&g_race.series && g_race.current->mode == &g_multiRules2)
+        if (g_game.current && g_game.current->owner == (CTask *)&g_game.series && g_game.current->mode == &g_multiRules2)
             diff = PField<int>(&g_raceState.racerPool[0].progress, 0x68) -
                    PField<int *>(&g_raceState.racerPool[0].progress, 0x80)[2];
         if (diff <= 0)
@@ -453,16 +453,16 @@ afterBonus:
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x00058380 ?Update@CBarWidget@@UAEXM@Z
+// FUNCTION: 0x00058380 ?Update@CB3HUDScore@@UAEXM@Z
 // (formerly not matching: formerly not matching: the game builds an ebp frame with `and esp,-8` (an alignment mode inherited from its callees) and pushes edi then esi; ours has no frame; tried aligned CVec2/CVec4 locals in the 0x57040 and 0x585B0 stand-ins and in the driver entry)
-void CBarWidget::Update(float dt)
+void CB3HUDScore::Update(float dt)
 {
     StepBarWidget(this, dt);
     Refresh(dt);
 }
 
 // FUNCTION: 0x000584f0
-void __fastcall SetBarSlot(int idx, int value, CBarWidget *w)
+void __fastcall SetBarSlot(int idx, int value, CB3HUDScore *w)
 {
     CONV_STACK(w);
     if (w->m_on && w->m_slot[idx] != value) {
@@ -484,7 +484,7 @@ void __fastcall SetBarSlot(int idx, int value, CBarWidget *w)
 }
 
 // FUNCTION: 0x000583b0
-void PlaceBarGauge(CBarGauge *g, CBarWidget *w)
+void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
 {
     float x;
     if (g->slide < kBar_c10) {
@@ -507,8 +507,8 @@ void PlaceBarGauge(CBarGauge *g, CBarWidget *w)
     g->sprite->size = size;
 }
 
-// FUNCTION: 0x000585b0 ?Refresh@CBarWidget@@QAEXM@Z (NONMATCHING frame 0x2c and the bar's pivot/off/size slots now match the game (esc51: the bar is placed with the inline CHudSprite::Place, whose by-reference arguments keep their own slots; was 0x1c); left: m_total is loaded into EDX before the subtract, the Max/Min calls take different registers, and the bar's inverse-width maths is scheduled differently; tried: view per call vs hoisted, shared pivot/pos locals, total local)
-void CBarWidget::Refresh(float dt)
+// FUNCTION: 0x000585b0 ?Refresh@CB3HUDScore@@QAEXM@Z (NONMATCHING frame 0x2c and the bar's pivot/off/size slots now match the game (esc51: the bar is placed with the inline CHudSprite::Place, whose by-reference arguments keep their own slots; was 0x1c); left: m_total is loaded into EDX before the subtract, the Max/Min calls take different registers, and the bar's inverse-width maths is scheduled differently; tried: view per call vs hoisted, shared pivot/pos locals, total local)
+void CB3HUDScore::Refresh(float dt)
 {
     m_10c = *(int *)((char *)m_progress + 0x4C) - m_total;
     m_108 = m_108 + Max((m_10c - m_108) / 20, 1);
@@ -539,7 +539,7 @@ void CBarWidget::Refresh(float dt)
         m_24 = (int)view->AllocSprite(m_poolId + 1, m_root);
         CVec2 pivot(1.0f, 0.5f);
         CVec2 pos(7.0f, kBar_c38 - 22.0f);
-        ((CHudSprite *)m_20)->SetText(&pos, &g_hud.white, &g_hud.white, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
+        ((CHudSprite *)m_20)->SetText(&pos, &g_hudManager.white, &g_hudManager.white, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
                                       g_textBank->strings[0x7DB]);
         CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
         float inv = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
@@ -547,16 +547,16 @@ void CBarWidget::Refresh(float dt)
         m_28 = (int)bar;
         bar->v = inv * 19.0f * 0.14210526f;
         bar->u = inv * 38.0f * 0.14210526f;
-        bar->Place(CVec2(0.0f, kBar_c58 - 22.0f), CVec2(0.5f, 0.5f), size, g_hud.barColour, HudDrawBar);
+        bar->Place(CVec2(0.0f, kBar_c58 - 22.0f), CVec2(0.5f, 0.5f), size, g_hudManager.barColour, HudDrawBar);
     }
-    CVec4 c = g_hud.white;
+    CVec4 c = g_hudManager.white;
     c.w = a;
     ((CHudSprite *)m_20)->colour = c;
     wchar_t *text = (wchar_t *)m_padE8;
     wchar_t *end = FormatInt(text, m_108);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(14.0f, kBar_c38 - 22.0f);
-    ((CHudSprite *)m_24)->SetText(&pos, &g_hud.barColour, &g_hud.colourLo, 30.0f, 1.0f, 0x41, FLT_MAX,
+    ((CHudSprite *)m_24)->SetText(&pos, &g_hudManager.barColour, &g_hudManager.colourLo, 30.0f, 1.0f, 0x41, FLT_MAX,
                                   &pivot, text);
     CVec4 c2;
     c2.x = 1.0f;
@@ -590,12 +590,12 @@ struct SBarBoxParams
 };
 
 #pragma inline_depth(0)     // Lerp (0x340E0) stays a call, as in the game
-// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCBarWidget@@HM_N@Z (NONMATCHING structure, calls, switch targets and the stack/EAX arguments agree; differs in register homes (game: entry=EBX direct and never saved, text copied EAX->ESI, sprite cached in ESI per case, xmm7 kept as zero; ours: text=EBX, entry=ESI, zero in xmm0) and frame 0x48 vs 0x38; tried: member vs __stdcall free function, parameter order (e,text)/(text,e), per-case sprite locals, 0.0f <= slide vs slide >= 0)
+// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING structure, calls, switch targets and the stack/EAX arguments agree; differs in register homes (game: entry=EBX direct and never saved, text copied EAX->ESI, sprite cached in ESI per case, xmm7 kept as zero; ours: text=EBX, entry=ESI, zero in xmm0) and frame 0x48 vs 0x38; tried: member vs __stdcall free function, parameter order (e,text)/(text,e), per-case sprite locals, 0.0f <= slide vs slide >= 0)
 // Sets up or refreshes one text bar: formats the string into the entry, allocates its text sprite
 // from the owner's player view, lays the text out by `type` and then (once the sprite exists)
 // places the gauge, restarting the slide time when `fresh` and otherwise running it down; when it
 // has run out the sprite is freed.
-void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, int type, float dt, bool fresh)
+void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner, int type, float dt, bool fresh)
 {
     if (text) {
         CFeTexDict *dict = (CFeTexDict *)&owner->m_owner->players[owner->m_player].view;
@@ -615,9 +615,9 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, 
         e->sprite->colour.w = 1.0f;
         switch (type) {
         case 1: {
-            CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
+            CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
             CVec4 colour2;
-            colour2 = g_hud.colourHi;
+            colour2 = g_hudManager.colourHi;
             CVec2 pos, pivot;
             pivot.x = 0.5f;
             pivot.y = 0.0f;
@@ -634,7 +634,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, 
             pos.y = 0.0f;
             pivot.x = 0.5f;
             pivot.y = 0.0f;
-            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hud.barColour, 4, 2, 0,
+            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hudManager.barColour, 4, 2, 0,
                                                 32.0f, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
             break;
         }
@@ -648,7 +648,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, 
             pos.y = 0.0f;
             pivot.x = 0.5f;
             pivot.y = 0.0f;
-            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hud.barColour, 1, 2, 0,
+            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hudManager.barColour, 1, 2, 0,
                                                 32.0f, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
             break;
         }
@@ -669,10 +669,10 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, 
             if (lenText > lenBuf) {
                 static SBarBoxParams s_box;
                 CFeSpriteDef *spr = (CFeSpriteDef *)e->m_00;
-                spr->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hud.colourHi, text,
+                spr->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudManager.colourHi, text,
                                                      &s_box, 3, 2);
             } else {
-                ((CHudSprite *)e->m_00)->SetText(&pos, &g_hud.colourHi, &g_hud.colourHi, 30.0f, 1.25f, 9, kBar_bb8,
+                ((CHudSprite *)e->m_00)->SetText(&pos, &g_hudManager.colourHi, &g_hudManager.colourHi, 30.0f, 1.25f, 9, kBar_bb8,
                                               &pivot, buf);
             }
             break;

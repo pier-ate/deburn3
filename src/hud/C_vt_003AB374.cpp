@@ -19,7 +19,7 @@ void Draw2DSprite(CHudSprite *spr, void *ctx);                      // 0x001C193
 // FUNCTION: 0x000509b0  (NONMATCHING the game computes pool+2 early and spills it to the push-ecx slot, ours rematerialises `lea eax,[ebx+2]` at the last Alloc; flag-store regs differ; tried: promptPool local, late m_progress, pools record pointer, promptPool-2 index; suspect: spill/remat heuristic, maybe a real Alloc callee body; best score 7. Driver now calls Init from an aligned provider as 0x53300 does: that removed the and-esp frame; esc123 (score 15) also tried: promptPool local at the top / after m_progress, a CHudPoolRec* for the flag store, a bar-pool copy, a `const int &` inline helper for the prompt Alloc, an array local, short pool, m_poolId re-read per call (76), the real 0x1C6850 Alloc body as the stand-in: all 15 or worse; esc156: a second aligned driver site (the game's 0x5332F and 0x53372 pass the same constants (0, 0, 6), esi = 0x3FF2C8): unchanged at 15)
 bool CLetterboxWidget::Init(int player, int anchor, int flags)
 {
-    CHudWidget::Init(3, player, 6, 0, anchor, flags);
+    CB3HUDComponent::Init(3, player, 6, 0, anchor, flags);
     CHudView *view = &m_owner->players[m_player].view;
     CHudSprite *parent = (CHudSprite *)view->layer;
     int pool = m_poolId;
@@ -118,7 +118,7 @@ void CLetterboxWidget::Rebuild(int mode)
 }
 
 // FUNCTION: 0x00050f60  (NONMATCHING: register allocation; the game keeps fadeIn in EBX and spills the view pointer, here the view takes EBX and fadeIn is reloaded; tried: scalar vs CVec2-temporary maths, local copy of fadeIn, lazy view)
-void CLetterboxWidget::SetFade(float t, bool fadeIn, int state, int prevState)
+void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId + 2;

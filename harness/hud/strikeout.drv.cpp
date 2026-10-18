@@ -22,13 +22,13 @@ extern const float g_k3A55F8 = 0.75f;
 static void (*volatile g_fp)();
 static volatile int g_sink;
 
-CRaceObj g_race;
+CB3Game g_game;
 CRaceState g_raceState;
-void *volatile harness_escape_strike[] = { &g_race, &g_raceState };
+void *volatile harness_escape_strike[] = { &g_game, &g_raceState };
 const SAwardRow g_awardRows[NUM_AWARD_ROWS + 1] = { { 1, 3, 0, 0 } };
 
-// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL).
-bool CRaceObj::IsShowingReplay()
+// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).
+bool CB3Game::IsShowingReplay()
 {
     g_sink = (int)this;
     g_fp();
@@ -42,9 +42,9 @@ void CFeTexDict::Free(int layer, void *mem)
     FreeInline(mem, layer);
 }
 
-// 0x53BE0 / 0x53C90 CHudPlayer::AnchorPos / PivotPos (the real, matching bodies; hidden result in EAX, this on the stack).
+// 0x53BE0 / 0x53C90 CB3HUD::GetAlignPos / PivotPos (the real, matching bodies; hidden result in EAX, this on the stack).
 CVec2 g_hudAnchors[9];
-CVec2 CHudPlayer::AnchorPos(int anchor)
+CVec2 CB3HUD::GetAlignPos(int anchor)
 {
     if (anchor == 8)
         return CVec2(0.0f, 0.0f);
@@ -52,14 +52,14 @@ CVec2 CHudPlayer::AnchorPos(int anchor)
     CVec2 offset = g_hudAnchors[anchor] * size;
     return rectMin + offset;
 }
-CVec2 CHudPlayer::PivotPos(const CVec2 &pivot)
+CVec2 CB3HUD::PivotPos(const CVec2 &pivot)
 {
     CVec2 size = rectMax - rectMin;
     CVec2 offset = pivot * size;
     return rectMin + offset;
 }
 // 0x584F0 SetBarSlot (the game's registers: idx=EDX, value=ECX, w on the stack, ret 4; callers pass idx=1).
-void __fastcall SetBarSlot(int idx, int value, CBarWidget *w)
+void __fastcall SetBarSlot(int idx, int value, CB3HUDScore *w)
 {
     CONV_STACK(w);
     g_sink = idx;
@@ -71,9 +71,9 @@ void __fastcall SetBarSlot(int idx, int value, CBarWidget *w)
 struct StrikeAwardDef { int a; int stages; int type; unsigned char flags; };
 StrikeAwardDef g_strikeAwardDefs[17] = { { 1, 1, 0, 0 }, { 4, 2, 1, 2 } };
 int g_strikePipLayers[32];
-CHud g_hud;
+CB3HUDManager g_hudManager;
 bool g_hudWideBar;
-void *volatile harness_escape_strike5[] = { g_strikeAwardDefs, g_strikePipLayers, &g_hud, &g_hudWideBar };
+void *volatile harness_escape_strike5[] = { g_strikeAwardDefs, g_strikePipLayers, &g_hudManager, &g_hudWideBar };
 // 0x5A920 FormatTitleText (dst=EAX, src=ECX, size and lastWord on the stack, caller-pop).
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
@@ -116,25 +116,25 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
 }
 void *volatile harness_escape_strike3[] = { &g_sfx, &g_textBank };
 
-// CHudWidget's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
-void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
-void CHudWidget::Slot2(bool on, int state, int prevState) { g_sink = state; }
+// CB3HUDComponent's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
+void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
+void CB3HUDComponent::Slot2(bool on, int state, int prevState) { g_sink = state; }
 
 // 0x5C380: the award sprite's draw callback (cdecl).
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink = (int)spr + (int)ctx; }
 
-// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14);
+// 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14);
 // holds an aligned local (the original's frame is realign16: it pads its callers).
 static volatile float g_initF;
 static volatile int g_initI;
 static CVec2 *volatile g_initAl;
-static __declspec(noinline) void RegSink(int player, CHud *owner, int nPools)
+static __declspec(noinline) void RegSink(int player, CB3HUDManager *owner, int nPools)
 {
     g_initI = player;
     g_initI += (int)owner + nPools;
     g_fp();
 }
-bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
@@ -153,8 +153,8 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
     return true;
 }
 
-// 0x4E360 CHudWidget::SetPoolLayers (this=EAX; the real one is a loop over the pool records).
-void CHudWidget::SetPoolLayers()
+// 0x4E360 CB3HUDComponent::AdjustScalingForSplitScreen (this=EAX; the real one is a loop over the pool records).
+void CB3HUDComponent::AdjustScalingForSplitScreen()
 {
     g_sink = m_poolId;
     g_fp();
@@ -310,8 +310,8 @@ void CLink::V04() {}
 void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
 
-void CBarWidget::Update(float dt) { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */ g_sink = (int)dt; }     // keeps the vtable linkable (0x58380)
-CBarWidget g_bar;
+void CB3HUDScore::Update(float dt) { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */ g_sink = (int)dt; }     // keeps the vtable linkable (0x58380)
+CB3HUDScore g_bar;
 static __declspec(noinline) void CallPrepare(int flags, int anchor, int player, int mask)
 {
     ALIGN_PROVIDER();
@@ -320,8 +320,8 @@ static __declspec(noinline) void CallPrepare(int flags, int anchor, int player, 
 
 CStrikePip g_pip;
 
-CStrikeWidget g_strike;
-bool StrikeStage(CStrikeIcon *icon) { return icon->time > 3.0f; }
+CB3HUDPrimaryMessage g_strike;
+bool StrikeStage(CB3HUDPrimaryMessageHandler *icon) { return icon->time > 3.0f; }
 
 // 0x54630 is called from 0x53420 with an aligned frame (it pads).
 // 0x54CB0 is called from 0x55C90 (an `and esp,-16` frame): origin=ESI points at a local.
@@ -351,7 +351,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
     CallScore(i);
     g_strike.Refresh();
     g_strike.Update(dt);                // 0x54B20 is only reached through the vtable
-    g_strike.SetFade(dt, true, 0, 0);
+    g_strike.UpdateTransition(dt, true, 0, 0);
     g_strike.Slot2(true, i, 0);
     g_sink = (int)g_strike.FindAward();
     g_sink = g_strike.m_icon.IsDone();

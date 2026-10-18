@@ -1,8 +1,8 @@
-// The player-adjustable game options at g_race+0x7000 (0x004AE1A0, 0x40 bytes), and the
+// The player-adjustable game options at g_game+0x7000 (0x004AE1A0, 0x40 bytes), and the
 // functions that reset and apply them (input_001, 0x20760-0x2092F). Field names are placeholders
 // unless evidence is noted.
 //
-// MERGE ITEM (include/game/raceobj.h, not owned): CRaceObj's `padSwitch[0x40]` at +0x702C is this
+// MERGE ITEM (include/game/raceobj.h, not owned): CB3Game's `padSwitch[0x40]` at +0x702C is this
 // object's `rumble[4]` (+0x2C); the object itself starts at +0x7000. 0x20800 is called with
 // `lea ebx,[ebp+0x7000]` (0x16552) and with the constant 0x4AE1A0 (0x69567).
 #ifndef INPUT_OPTIONS_H
@@ -12,7 +12,7 @@ struct CGameOptions
 {
     unsigned char  m_00[0x2C];          // 0x00 reset to 0x0F (eleven dwords, rep stosd)
     bool           rumble[4];           // 0x2C per pad (front end's padSwitch; copied to
-                                        //      g_race.input.rumbleOn by ApplySound)
+                                        //      g_game.input.rumbleOn by ApplySound)
     signed char    screenX;             // 0x30 screen position adjust (* 0.0075)
     signed char    screenY;             // 0x31 (* -0.0075)
     char           m_32;

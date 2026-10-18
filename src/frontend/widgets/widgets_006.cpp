@@ -1,4 +1,4 @@
-// Event / vehicle picker helpers (C_vt_003AB4D0, g_widgetMgr+0x70) (config/tu_split.csv tu 319,
+// Event / vehicle picker helpers (CB3SatNavComponent, g_widgetMgr+0x70) (config/tu_split.csv tu 319,
 // 0xE2780-0xE2880, .CRT$XCU segment 302: headers H1 H2 H3 H5 H4 H6). The scroll bar's Init
 // (0xE2880) and SetupArrow (0xE2A60) head the scroll bar's TU, src/frontend/widgets/C_vt_003AB5D8.cpp
 // (consolidation4 moved them there; wave3-frontend-1.md).
@@ -12,7 +12,7 @@
 
 // FUNCTION: 0x000e2780  (NONMATCHING: the game loads m_index per arm, event index in ECX with id lo/hi in EAX/ECX; ours hoists m_index into EAX above the jne and the halves swap; tried: one-call if/else and ternary, vehicle-first, index locals, raw-offset load in one arm, split return of group id, 32-bit split compare; suspect: register choice in the event arm, the hoist follows from it; best score 19)
 // The track of the current event (or vehicle) entry.
-CgsID C_vt_003AB4D0::CurrentTrack()
+CgsID CB3SatNavComponent::CurrentTrack()
 {
     if (!m_isVehicle) {
         CgsID id = g_events[m_index];
@@ -24,14 +24,14 @@ CgsID C_vt_003AB4D0::CurrentTrack()
 }
 
 // FUNCTION: 0x000e27e0
-CgsID C_vt_003AB4D0::SelectedId()
+CgsID CB3SatNavComponent::SelectedId()
 {
     unsigned long index = m_entries[g_widgetMgr.m_w0070.m_sel].index;
     return m_isVehicle ? g_vehicleIds[index] : EventFirstId(index);
 }
 
 // FUNCTION: 0x000e2840
-bool C_vt_003AB4D0::IsSelectedLocked()
+bool CB3SatNavComponent::IsSelectedLocked()
 {
     int index = m_entries[g_widgetMgr.m_w0070.m_sel].index;
     if (index == -1) {

@@ -254,9 +254,9 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
     up.x = 0.0f;
     up.y = 1.0f;
     up.z = 0.0f;
-    bool replay = g_race.IsShowingReplay();
+    bool replay = g_game.IsShowingReplay();
     char hold = false;                  // a char: `hold = car->m_4AC3` is a plain byte copy in the game (no setne)
-    bool twoPlayerCrash = g_session && (void *)g_session == (void *)&g_race.crashSetup2P;
+    bool twoPlayerCrash = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
     bool showIcon;
     if (replay) {
         if (car->m_boost < 2.0f && ((car->m_controls.buttons & 4) || g_hudShowIcon))
@@ -765,7 +765,7 @@ struct CContactAccum
 // surface 0x26, when its corners are all close together, or when the clip against the box leaves less than a triangle.
 void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigned short surface, CContactAccum *acc)
 {
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         if ((char)surface == 0x26)
             return;
         for (int i = 0; i < car->m_numWheels; i++) {
@@ -1083,7 +1083,7 @@ void CVehicle::Func_119C90()
 {
     CReplayTimers *t = (CReplayTimers *)((char *)m_racer + 0x11F4);
     *((char *)this + 0x4AC6) = 1;
-    if (!g_race.IsShowingReplay() && t->m_130 > 0xCF) {
+    if (!g_game.IsShowingReplay() && t->m_130 > 0xCF) {
         if (((ISessionMode16 *)*(void **)((char *)g_session + 0x1B8))->Slot16())
             t->m_134 = Max(0, t->m_134);
     } else {
@@ -1151,7 +1151,7 @@ void CVehicle::Func_11FC60(int a, int b)
     if (CarAt<char>(this, 0x210))
         return;
     CarAt<char>(this, 0x218) = (char)a;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         BreakerAddCar(&g_breakerState, (char *)this);
         char name[13];
         CgsIDToTrimmedString(((SRacerId *)m_racer)->m_id, name);
@@ -1173,10 +1173,10 @@ void CVehicle::Func_11FC60(int a, int b)
         int player = CarAt<int>(m_racer, 0x27D0);
         switch (g_rumbleCrashCrashJoltType0Samll1Large) {
         case 0:
-            JoltSmallInline(&g_race.input, player, g_rumbleCrashCrashJoltTimeS);
+            JoltSmallInline(&g_game.input, player, g_rumbleCrashCrashJoltTimeS);
             break;
         case 1:
-            JoltLargeInline(&g_race.input, player, g_rumbleCrashCrashJoltAmount00To10,
+            JoltLargeInline(&g_game.input, player, g_rumbleCrashCrashJoltAmount00To10,
                             g_rumbleCrashCrashJoltTimeS, g_rumbleCrashCrashFadeTimeS);
             break;
         }
@@ -1200,7 +1200,7 @@ void CVehicle::Func_11FE90()
         other = CarAt<char *>(m_racer, 0x2440);
     if ((state != 2 || (other && other[0x1550])) && notThree)
         Func_11F890(1, 0);
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         char name[13];
         CgsIDToTrimmedString(((SRacerId *)m_racer)->m_id, name);
         if (!strncmp(name, "HEVY", 4))
@@ -1710,7 +1710,7 @@ void CVehicle::Func_11A490()
     if (head != -1) {
         p = &m_matrix->row[3];
         m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
-        if ((void *)g_session == (void *)&g_race.crashSetup2P && m_216 == -1) {
+        if ((void *)g_session == (void *)&g_game.crashSetup2P && m_216 == -1) {
             m_217 = 1 - m_217;
             m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
         }
@@ -2090,7 +2090,7 @@ void CVehicle::Func_117F90()
     if (gear < 0)
         gear = 7;
     pk[2] = (pk[2] & 0xF8) | (unsigned char)gear;
-    CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+    CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
     float boost;
     if (!mode->V35() ||
         0.0f > c->m_racer->m_followed->m_1598 ||
@@ -2212,7 +2212,7 @@ extern CVec4 g_40ADE0;              // 0x0040ADE0 (1,0,0,0)
 void CVehicle::Func_119D60(int arg)
 {
     CRumbleCarView *c = (CRumbleCarView *)this;
-    float amount = g_session && (void *)g_session == (void *)& g_race.crashSetup2P ? 1.0f : 0.75f;
+    float amount = g_session && (void *)g_session == (void *)& g_game.crashSetup2P ? 1.0f : 0.75f;
     CRacerInputView *ri = c->m_racerIn;
     __m128 dv;
     int player = CarAt < int > (ri, 0x27D0);
@@ -2247,14 +2247,14 @@ void CVehicle::Func_119D60(int arg)
     ((CCarView *)this)->Func_120800(arg);
     {
         CRacerRumbleBlock *blk = (CRacerRumbleBlock *)((char *)c->m_racer + 0x11F4);
-        if (!g_race.IsShowingReplay()) {
+        if (!g_game.IsShowingReplay()) {
             if (blk->m_130 > 0) {
-                if ((*(CGameMode * *)(0x1B8 + (char *)g_session))->ScoreFlags()) {
+                if ((*(CB3GameMode * *)(0x1B8 + (char *)g_session))->ScoreFlags()) {
                     blk->m_134 = Max(0, blk->m_134);
                 }
             } else {
                 blk->m_11 = true;
-                (*(CGameMode * *)((char *)g_session + 0x1B8))->ScoreFlags();
+                (*(CB3GameMode * *)((char *)g_session + 0x1B8))->ScoreFlags();
                 blk->m_130 = 0;
                 blk->m_134 = Max(0, blk->m_134);
                 blk->m_138 = CarAt < int > (blk->m_148, 0x10DC);
@@ -2774,7 +2774,7 @@ int CVehicle::Func_11AEF0()
         }
     }
     bool crash = false;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         if (jm > CarAt<float>(c, 0x1534) * 10.0f && head > CarAt<float>(c, 0x1534) * 0.303f)
             crash = true;
     } else if (CarAt<char>(c, 0x190) != 0x20 && !(CarAt<unsigned char>(c, 0x1353) & 8)
@@ -3645,7 +3645,7 @@ void CPlayerCar::Func_11BE50(int arg)
         Func_10DCA0(g_64ACE8, (CSlotCar *)this, CarAt<signed char>(racer, 0x19BC), 0, 0);
     if (!g_session)
         return;
-    CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+    CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
     if (!mode || CarAt<char>(this, 0x215) == 3)
         return;
     if (!(mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5))

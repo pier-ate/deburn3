@@ -4,7 +4,7 @@
 // LTCG placed at the head of the first module (link order) with a call site that didn't inline
 // them, in header definition order (maths.h, vec4.h, matrix.h). The functions are defined in
 // include/core; this file only records the addresses with HEADER_INLINE markers.
-// 0x13B20 (a 31-dword fill with -1, called once from the CRaceObj constructor at 0x15BDF) heads
+// 0x13B20 (a 31-dword fill with -1, called once from the CB3Game constructor at 0x15BDF) heads
 // the same run but isn't a maths helper.
 #include "core/defs.h"
 #include "core/maths.h"
@@ -13,7 +13,7 @@
 
 // FUNCTION: 0x00013b20
 // Sets 30 of the first 31 dwords of a block to -1 (index 2 is left alone); called once, from the
-// CRaceObj constructor (0x15BDF). Block type unknown: placeholder name.
+// CB3Game constructor (0x15BDF). Block type unknown: placeholder name.
 void FillInvalidIds(int *p)
 {
     p[0] = -1;

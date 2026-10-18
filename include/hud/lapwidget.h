@@ -4,7 +4,7 @@
 
 #include "hud/hudwidget.h"
 
-class CLapWidget : public CHudWidget
+class CB3HUDLapTimer : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);

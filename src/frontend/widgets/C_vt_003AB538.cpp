@@ -1,5 +1,5 @@
 // Front-end widgets / presentation (config/tu_split.csv tu 310, 0xD0860-0xD2C40: headers
-// H1 H2 H3 H5 H4 H6 H7). A text-box / list widget (g_widgetMgr+0x68F0, C_vt_003AB538) and the
+// H1 H2 H3 H5 H4 H6 H7). A text-box / list widget (g_widgetMgr+0x68F0, CB3MessageBoxComponent) and the
 // string formatters its screen uses.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -61,25 +61,25 @@ struct SMenuItem
     bool                  m_05;
 };
 
-// FUNCTION: 0x000d0860 ?Func_D0860@C_vt_003AB538@@ (NONMATCHING the game takes only the text id in EDX with all four other arguments on the stack (and a dead push ecx); we put two of them in EAX/ECX; tried: text id first/second/third/fourth/last, CONV_STACK on a/b/c, two leading dummy params, aligned frame in the driver; sv6_04: CallD0860 helper with ALIGN_PROVIDER (no change), dropping Func_D0890's CONV_STACKs (27), D0860 called from a plain noinline helper off HarnessEntry with no CVec2 (30, but then Func_D0890 takes this=EBX direct as in the game; the constant args 1,1 folded); suspect: our Func_D0890 takes this on the stack because of the CVec2 driver frame above it (R7d), fix D0890's entry first, then call D0860 from an unaligned helper with varied args; esc228: not a declaration order case: ours pushes `this` for Func_D0890 (which takes it on the stack, no `and esp,-16`, 925), the game's this=EBX/textId=EDX entry is D0890's EBX this passed through; fix D0890's frame first; best score 24)
-void C_vt_003AB538::Func_D0860(int textId, int a, int b, bool flag, int c)
+// FUNCTION: 0x000d0860 ?Func_D0860@CB3MessageBoxComponent@@ (NONMATCHING the game takes only the text id in EDX with all four other arguments on the stack (and a dead push ecx); we put two of them in EAX/ECX; tried: text id first/second/third/fourth/last, CONV_STACK on a/b/c, two leading dummy params, aligned frame in the driver; sv6_04: CallD0860 helper with ALIGN_PROVIDER (no change), dropping Func_D0890's CONV_STACKs (27), D0860 called from a plain noinline helper off HarnessEntry with no CVec2 (30, but then Func_D0890 takes this=EBX direct as in the game; the constant args 1,1 folded); suspect: our Func_D0890 takes this on the stack because of the CVec2 driver frame above it (R7d), fix D0890's entry first, then call D0860 from an unaligned helper with varied args; esc228: not a declaration order case: ours pushes `this` for Func_D0890 (which takes it on the stack, no `and esp,-16`, 925), the game's this=EBX/textId=EDX entry is D0890's EBX this passed through; fix D0890's frame first; best score 24)
+void CB3MessageBoxComponent::Func_D0860(int textId, int a, int b, bool flag, int c)
 {
     Func_D0890(flag, a, g_textBank->strings[textId], b, c);
 }
 
 // esc44 wrapper (esc73): Func_D0890 realigns (CVec2 locals in its own body); its direct call of Func_D19F0 ->
 // FormatInt 0x589E0 -> WStrFormat 0x1B2FF0 took WStrFormat's EBX param (arg4) away in the whole program.
-static __forceinline unsigned short MsgBoxFillItems(C_vt_003AB538 *box, unsigned sel)
+static __forceinline unsigned short MsgBoxFillItems(CB3MessageBoxComponent *box, unsigned sel)
 {
     return box->Func_D19F0(sel);
 }
 
-// FUNCTION: 0x000d0890 ?Func_D0890@C_vt_003AB538@@ (NONMATCHING p590: the game has `and esp,-16; sub esp,0x48`, this=EBX direct with the four stack args at [ebp+8..], ours `sub esp,0x28` with this at [ebp+8]; a dead CVec4 (CONV_ALIGN16_OBJ) in the body gives `and esp,-16` (diff lines 317 -> 309, this still on the stack), the same in a static helper that calls nothing gives no realign; MVP draft from the disassembly (mvploop8): the item-sprite set-up of the loop is
+// FUNCTION: 0x000d0890 ?Func_D0890@CB3MessageBoxComponent@@ (NONMATCHING p590: the game has `and esp,-16; sub esp,0x48`, this=EBX direct with the four stack args at [ebp+8..], ours `sub esp,0x28` with this at [ebp+8]; a dead CVec4 (CONV_ALIGN16_OBJ) in the body gives `and esp,-16` (diff lines 317 -> 309, this still on the stack), the same in a static helper that calls nothing gives no realign; MVP draft from the disassembly (mvploop8): the item-sprite set-up of the loop is
 // the game's inlined copy of Func_D1830(false, i, 320) and the selection bar its inlined Func_D1930(0); called out of
 // line here)
 // Lays out the message box: mode (+0x90) 0 = text only, 1-4 = text and choices, 5 = choices only, 6 = save
 // slots. The panel goes to +0x88, the text sprite to +0x8C, one label per item to +0x38.., the bar to +0x4C.
-void C_vt_003AB538::Func_D0890(bool flag, int mode, const unsigned short *text, int sel, int wide)
+void CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned short *text, int sel, int wide)
 {
     CONV_STACK(mode);                   // this=EBX, flag=CL, the other four on the stack (as the driver's old stand-in)
     CONV_STACK(text);
@@ -137,12 +137,12 @@ extern float g_fe_571124;              // 0x00571124 (0.4: item slide-in duratio
 extern float g_fe_5710F0;               // 0x005710F0 (2.5 = 1 / 0.4)
 extern float g_fe_57109C;               // 0x0057109C (2.5: selection pulse rate)
 
-// FUNCTION: 0x000d0d80 ?Slot0@C_vt_003AB538@@UAEXH@Z (NONMATCHING MVP draft from the disassembly (mvploop8))
+// FUNCTION: 0x000d0d80 ?Slot0@CB3MessageBoxComponent@@UAEXH@Z (NONMATCHING MVP draft from the disassembly (mvploop8))
 // Per frame (dt on the stack). Phase 2: the items slide in from the left one after another, the bar
 // follows. Phases 3/4: (once) every label is laid out again with the selected one highlighted; the
 // items fade with the transition and the selected one pulses. Phase 5: a cursor move re-lays the old and
 // new labels (and plays the move sound), and the selected label pulses for 0.4 s.
-void C_vt_003AB538::Slot0(int arg)
+void CB3MessageBoxComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     float slide = g_fe_571124;
@@ -244,7 +244,7 @@ void C_vt_003AB538::Slot0(int arg)
 }
 
 // FUNCTION: 0x000d1830
-void C_vt_003AB538::Func_D1830(bool flag, int index, float x)
+void CB3MessageBoxComponent::Func_D1830(bool flag, int index, float x)
 {
     float y = Raw<CVec2 *>(0x88)->y + Raw<float>(0xF4) + 15.0f;
     y += (float)index * 32.0f;
@@ -269,7 +269,7 @@ void C_vt_003AB538::Func_D1830(bool flag, int index, float x)
 }
 
 // FUNCTION: 0x000d1930
-void C_vt_003AB538::Func_D1930(float t)
+void CB3MessageBoxComponent::Func_D1930(float t)
 {
     CFeSpriteDef *sel = Raw<CFeSpriteDef *>(0x38 + Raw<unsigned short>(0x0C) * 4);
     float x = ((sel->size.x + kBarSlide) - kBarEdge) * t + kBarEdge;
@@ -281,11 +281,11 @@ void C_vt_003AB538::Func_D1930(float t)
         ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget, kBarEdge);
 }
 
-// FUNCTION: 0x000d19f0 ?Func_D19F0@C_vt_003AB538@@QAEGI@Z (NONMATCHING structure and per-case stores match the game but register homes differ: the game keeps constants 0/1 in EBX/EDI and `this` in ESI (clobbered as the item pointer in the slot loops, reloaded from the stack slot after), ours keeps this in EBP, 1 in ESI, no zero register and spills the slot index; tried: int vs ushort count/cur, sel<=1 compare, CONV_STACK_THIS, goto-shared FormatInt tails)
+// FUNCTION: 0x000d19f0 ?Func_D19F0@CB3MessageBoxComponent@@QAEGI@Z (NONMATCHING structure and per-case stores match the game but register homes differ: the game keeps constants 0/1 in EBX/EDI and `this` in ESI (clobbered as the item pointer in the slot loops, reloaded from the stack slot after), ours keeps this in EBP, 1 in ESI, no zero register and spills the slot index; tried: int vs ushort count/cur, sel<=1 compare, CONV_STACK_THIS, goto-shared FormatInt tails)
 // Fills the item table (+0x10, 8 bytes per item) for the box's mode (+0x90): the button labels,
 // or, for the save-slot lists (mode 6), one entry per slot. Returns the item count (0 when the
 // widget has no mode); the initial selection `sel` is clamped to the item count and stored at +0x0C.
-unsigned short C_vt_003AB538::Func_D19F0(unsigned sel)
+unsigned short CB3MessageBoxComponent::Func_D19F0(unsigned sel)
 {
     CONV_STACK_THIS();
     int count = 1;
@@ -424,7 +424,7 @@ unsigned short C_vt_003AB538::Func_D19F0(unsigned sel)
 }
 
 // FUNCTION: 0x000d1e10 (NONMATCHING convention, frame and every call match; only instruction order differs in the float tails: game loads 2.0 before the sprite pointer and keeps f in XMM1 across the shared rows tail of cases 6/default (cvtsi2ss after the mulss in case 6), ours loads ecx first and orders cvtsi2ss first; tried: operand swap in case 6 and case 0, f split into two statements either order (all score-neutral), goto-shared tail (worse), sprite-first locals; suspect: the original shares the 6/default tail through a phi the duplicated tails lose, or an inline helper; best score 19)
-CVec2 C_vt_003AB538::Func_D1E10(const unsigned short *text, int n)
+CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
 {
     CONV_STACK(n);
     CVec2 result;
@@ -527,12 +527,12 @@ void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const uns
     WStrFormat(dst, fmt, sa.Get(), sb.Get(), 0, 0);
 }
 
-// FUNCTION: 0x000d1440 ?Release@C_vt_003AB538@@UAEXXZ
+// FUNCTION: 0x000d1440 ?Release@CB3MessageBoxComponent@@UAEXXZ
 // esc160: the entry push edi needs an aligned entry: CFeTexDict::Free 0x1C68C0 is W (ALIGN_NEED in its stand-in)
 // and the driver calls Release from an aligned helper, as the game's padding callers do.
 // Slot 1: gives the box's sprites back to the layer heaps. The three pointer fields at +0x88/+0x8C/+0x4C
 // go through the out-of-line FeFree; the item sprites (+0x38..+0x48) are freed by its inlined copy.
-void C_vt_003AB538::Release()
+void CB3MessageBoxComponent::Release()
 {
     m_active = false;
     g_feTexDict.Free(m_layer, Raw<void *>(0x88));
@@ -572,24 +572,24 @@ void C_vt_003AB538::Release()
 // The list widget's input step (this=EDI; player and accept on the stack, ret 8): up/down move the
 // cursor, back returns 12, accept/select returns the action code of the highlighted entry for the
 // widget's mode (0..11), 13 = nothing happened.
-int C_vt_003AB538::Func_D1660(int a, bool b)
+int CB3MessageBoxComponent::Func_D1660(int a, bool b)
 {
     char player = (char)a;
     if (!m_active || !Raw<char>(0x90))
         return 13;
     unsigned short &cur = Raw<unsigned short>(0xC);
-    if (g_race.input.MenuUp(player) && cur != 0) {
+    if (g_game.input.MenuUp(player) && cur != 0) {
         cur = cur - 1;
-    } else if (g_race.input.MenuDown(player) && cur + 1 < Raw<unsigned short>(0xE)) {
+    } else if (g_game.input.MenuDown(player) && cur + 1 < Raw<unsigned short>(0xE)) {
         cur = cur + 1;
     } else {
-        if (g_race.input.MenuBack(player))
+        if (g_game.input.MenuBack(player))
             return 12;
         bool ok;
         if (!b)
-            ok = g_race.input.MenuSelect(player);
+            ok = g_game.input.MenuSelect(player);
         else
-            ok = g_race.input.MenuAccept(player);
+            ok = g_game.input.MenuAccept(player);
         if (!ok)
             return 13;
         int idx = cur;
@@ -697,13 +697,13 @@ static __forceinline void FormatTwoNumbersW(const unsigned *a, UTF16 *dst, const
     FormatTwoNumbers(a, dst, fmt, b);
 }
 
-// FUNCTION: 0x000d2020 (NONMATCHING MVP draft from the disassembly (mvploop94): the panel behind the rows is the inline body of C_vt_003AB4A8::Func_ED090 (flags 2) in the game, called out of line here; structure, callee set and stores follow the game, order and registers untuned)
+// FUNCTION: 0x000d2020 (NONMATCHING MVP draft from the disassembly (mvploop94): the panel behind the rows is the inline body of CB3TableComponent::Func_ED090 (flags 2) in the game, called out of line here; structure, callee set and stores follow the game, order and registers untuned)
 // The message / statistics box of the profile screens (this=ECX, pos=EAX; slot `pos`): for an empty,
 // unreadable or no-space slot just the message line (text ids 0x22C4, 0x220, 0x22C8); otherwise the
 // slot's profile statistics: name, date of save, playing time, events unlocked, gold medals, as
 // five label/value cells in a two-column table (descriptor at +0xF8, lines at +0x118 / +0x154, cell
 // records at +0x16C) with a panel behind them.
-void C_vt_003AB538::Func_D2020(int pos)
+void CB3MessageBoxComponent::Func_D2020(int pos)
 {
     const void *params = &Raw<char>(0x70);
     SProfileRecord *rec = &g_saveGame.m_slots[pos].profile;

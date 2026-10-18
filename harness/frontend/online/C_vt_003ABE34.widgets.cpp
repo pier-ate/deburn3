@@ -16,9 +16,9 @@
 unsigned short *g_feTextHeap;
 CFeHelpText g_fe_46889C;
 void *volatile g_b34WEsc[] = { &g_feTextHeap, &g_fe_46889C };
-// 0xC97F0 C_vt_003AB490::Release (slot 1, called directly): this=ECX.
-void C_vt_003AB490::Release() { ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB490::Slot0(int arg) { g_ssSink[1] = arg; }
+// 0xC97F0 CB3HeadingComponent::Release (slot 1, called directly): this=ECX.
+void CB3HeadingComponent::Release() { ((CSsPinned *)this)->Touch(); }
+void CB3HeadingComponent::Slot0(int arg) { g_ssSink[1] = arg; }
 // NOTE: the shared SetHelp stand-in (SS_CA090) takes help in EDI and three stack words; the original is this=EAX, help=EBX
 // with two stack words (convprobe DIFF). Not solved (p49_hot ran out of budget). sv85_08: an own copy with the
 // C_vt_003ABE74.activate.cpp shape (x/y locals in ESI/EDI) re-homed help on the stack (`push ebx; mov ebx,[esp+8]`,

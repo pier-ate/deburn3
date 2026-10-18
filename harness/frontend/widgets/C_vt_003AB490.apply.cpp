@@ -8,7 +8,7 @@
 static void (*volatile g_applyClob)();
 static volatile int g_applySink;
 static volatile float g_applySinkF;
-// 0x1B2C60 Utf8ToUnicode: the real body, in C_vt_003AB490.unicode.cpp.
+// 0x1B2C60 Utf8ToUnicode: the real body, in CB3HeadingComponent.unicode.cpp.
 // 0x5A920: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf.
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {

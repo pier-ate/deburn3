@@ -21,7 +21,7 @@ struct CMessageInfo
 inline int ProgressField08(const CRacer *r) { return *(const int *)((const char *)r + 0x10D8); }
 inline int ProgressField608(const CRacer *r) { return *(const int *)((const char *)r + 0x16D8); }
 
-class CMessageWidget : public CHudWidget
+class CMessageWidget : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);      // 0x00050790 (this=ECX, ret 4)

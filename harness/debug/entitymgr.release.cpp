@@ -25,13 +25,13 @@ int   g_5E39AC, g_5E3A9C, g_5E3B8C, g_5E3C7C, g_5E3D6C;
 char  g_flow4CFB20[2 * 0xC50];
 extern "C" char g_hudStorage[0x400];
 char g_hudStorage[0x400];
-#pragma comment(linker, "/alternatename:?g_hud@@3UCHud@@A=_g_hudStorage")
+#pragma comment(linker, "/alternatename:?g_hudManager@@3UCB3HUDManager@@A=_g_hudStorage")
 extern "C" char g_audioGameStorage[0x400];
 char g_audioGameStorage[0x400];
 #pragma comment(linker, "/alternatename:?g_audioGame40E120@@3UCAudioGame@@A=_g_audioGameStorage")
 
-// 0x18BD60 CWorldEnv::Shutdown: this=EAX.
-__declspec(noinline) void CWorldEnv::Shutdown() { g_rs = (int)this; g_rfp(); }
+// 0x18BD60 CB3GameData::Shutdown: this=EAX.
+__declspec(noinline) void CB3GameData::Shutdown() { g_rs = (int)this; g_rfp(); }
 
 // 0x167AA0 CPlayerFlow_Stop: f=ESI (used after opaque calls).
 struct CPlayerFlow;
@@ -72,8 +72,8 @@ __declspec(noinline) void CEnvironment::ResetLighting()
     g_rs2 = (int)this;
 }
 
-// 0x53660 CHud::Shutdown: this=EBX (two locals take ESI/EDI).
-__declspec(noinline) void CHud::Shutdown()
+// 0x53660 CB3HUDManager::Shutdown: this=EBX (two locals take ESI/EDI).
+__declspec(noinline) void CB3HUDManager::Shutdown()
 {
     int a = g_rs2, b = g_rs;
     g_rfp();

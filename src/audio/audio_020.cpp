@@ -99,7 +99,7 @@ void CMusicPlayerImpl::Func_152F30()
     m_stream.Update();
 }
 
-// FUNCTION: 0x001530d0 ?Func_1530D0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING switch, states and conventions match; the game loads all three song strings (esi, edi, edx) before storing them into g_eaTrax and loads the flags byte and the constant 1 (ECX) before the `m_54c == 3` branch with both arms storing ECX; ours interleaves load/store with ESI only and uses EDX/imm for 1; tried: store order, string locals, float local, const one, common m_54c store; esc159: string locals in the game's artist(+0x14)/album(+0x18)/title order 50 (the loads are sunk to the stores again), `int one` shared by both arms 68; best score 49)
+// FUNCTION: 0x001530d0 ?Func_1530D0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING switch, states and conventions match; the game loads all three song strings (esi, edi, edx) before storing them into g_eaTraxDisplay and loads the flags byte and the constant 1 (ECX) before the `m_54c == 3` branch with both arms storing ECX; ours interleaves load/store with ESI only and uses EDX/imm for 1; tried: store order, string locals, float local, const one, common m_54c store; esc159: string locals in the game's artist(+0x14)/album(+0x18)/title order 50 (the loads are sunk to the stores again), `int one` shared by both arms 68; best score 49)
 // Advances the stream state machine (m_54c: 1 waiting for the stream to play, 2 show the song
 // text, 4 waiting for the song to run its time, 3/5 reset).
 void CMusicPlayerImpl::Func_1530D0()
@@ -115,10 +115,10 @@ void CMusicPlayerImpl::Func_1530D0()
         {
             CMusicEntry *entry = MP_RAW(CMusicEntry *, 0x540);
             const unsigned short *const *strings = g_textBank->strings;
-            g_eaTrax.m_album = (const wchar_t *)strings[entry->artistId];
-            g_eaTrax.m_artist = (const wchar_t *)strings[entry->albumId];
-            g_eaTrax.m_title = (const wchar_t *)strings[entry->titleId];
-            g_eaTrax.m_timer = 5.0f;
+            g_eaTraxDisplay.m_album = (const wchar_t *)strings[entry->artistId];
+            g_eaTraxDisplay.m_artist = (const wchar_t *)strings[entry->albumId];
+            g_eaTraxDisplay.m_title = (const wchar_t *)strings[entry->titleId];
+            g_eaTraxDisplay.m_timer = 5.0f;
         }
         m_54c = 4;
     case 4:
@@ -127,9 +127,9 @@ void CMusicPlayerImpl::Func_1530D0()
         m_54c = 5;
     case 3:
     case 5:
-        g_eaTrax.m_title = 0;
-        g_eaTrax.m_artist = 0;
-        g_eaTrax.m_album = 0;
+        g_eaTraxDisplay.m_title = 0;
+        g_eaTraxDisplay.m_artist = 0;
+        g_eaTraxDisplay.m_album = 0;
         unsigned char flags = MP_RAW(unsigned char, 0x564);
         if (m_54c == 3) {
             flags |= 8;
@@ -404,7 +404,7 @@ void CMusicPlayerImpl::Func_155590(int *b, int *a, char *MATCH_VOLATILE path)  /
 {
     CONV_STACK_THIS();
     CgsID track = *(CgsID *)&g_raceState.f0c;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         LoadTrackBank(b, a, track, path, 1, 0);
         return;
     }
@@ -609,7 +609,7 @@ int CMusicPlayer::NextSong()
     if ((g_raceState.f10 | g_raceState.f0c) == 0)   // esc199: game loads 0x73A194 first
         mask = 4;
     else
-        mask = (g_race.IsShowingReplay() ? 2 : 1);
+        mask = (g_game.IsShowingReplay() ? 2 : 1);
     m_d0 = false;
     switch (p->m_548) {
     case 1:
@@ -668,7 +668,7 @@ bool CMusicPlayer::IsReady()
     if ((g_raceState.f10 | g_raceState.f0c) == 0)   // esc62: operand order = the game's load order (0x73A190 first)
         mask = 4;
     else
-        mask = (g_race.IsShowingReplay() ? 2 : 1);
+        mask = (g_game.IsShowingReplay() ? 2 : 1);
     return (*(unsigned char *)&((CMusicEntry *)m_530)[m_554].flags & mask) ? true : false;
 }
 
@@ -944,7 +944,7 @@ bool CMusicPlayerImpl::Func_1543B0()
 void CMusicPlayerImpl::Func_1544C0()
 {
     CONV_STACK_THIS();
-    if (*(int *)((char *)&g_race + 0x2D0A8) < 0x1A)
+    if (*(int *)((char *)&g_game + 0x2D0A8) < 0x1A)
         return;
     switch (MP_RAW(int, 0x5FC)) {
     case 0:
@@ -1058,7 +1058,7 @@ void CMusicPlayer::Update()
     else
         allowStart = false;
     if (((mode != 4 && mode != 5 && mode != 6) || !p->m_streamObj2) && allowStart &&
-        g_race.input.StartPressed()) {
+        g_game.input.StartPressed()) {
         Restart();
         ((char *)this)[0x62F] = 1;
     }
@@ -1084,7 +1084,7 @@ void CMusicPlayer::Update()
         p->Func_1543B0();
     if (p->m_flags618 & 0x20)
         p->Func_154460();
-    if (g_race.IsShowingReplay())
+    if (g_game.IsShowingReplay())
         return;
     p->Func_152F30();
 }
@@ -1245,11 +1245,11 @@ void CMusicPlayerImpl::Func_154A70()
     CONV_STACK_THIS();
     bool all = true;
     bool stopped = false;
-    if (g_numLocalRacers > 1 || g_race.IsShowingReplay()) {
+    if (g_numLocalRacers > 1 || g_game.IsShowingReplay()) {
         ((CMusicPlayer *)this)->Stop();
         return;
     }
-    if (g_race.IsShowingReplay() || g_fe_5A3759 || MP_RAW(bool, 0x62C) || g_gameMode != 0) {
+    if (g_game.IsShowingReplay() || g_fe_5A3759 || MP_RAW(bool, 0x62C) || g_gameMode != 0) {
         if (!m_useStream)
             MP_RAW(unsigned, 0xCC) |= 8;
         else
@@ -1468,10 +1468,10 @@ void CMusicPlayerImpl::Func_1554A0(int *b, char *path, int *a)
 }
 
 // FUNCTION: 0x00153be0 ?Func_153BE0@CMusicPlayer@@QAE_NH@Z (this=EAX, a on the stack, ret 4)
-// The music player's start step, polled by CFeLoader::Start (state 9, a=0) and 0x13EC1D (a=5). State at +0x5F0:
+// The music player's start step, polled by CB3FrontEnd::Start (state 9, a=0) and 0x13EC1D (a=5). State at +0x5F0:
 // 1/0x18/0x19 restart; 2 cue-bank load tail (unless the race mode is 0x4D4008); 4 stop/reset (unless 0x4D4798);
 // 6/0x17 pick a random start offset and restart the stream; 7 play; then (8+) apply the mode and the volume.
-extern void *g_raceMode4D5370;                  // 0x004D5370 (g_race's current mode)
+extern void *g_raceMode4D5370;                  // 0x004D5370 (g_game's current mode)
 extern char  g_mode4D4008[];                    // 0x004D4008
 extern char  g_mode4D4798[];                    // 0x004D4798
 extern signed char g_audioVolumeA;              // 0x004AE1D5 (percent)

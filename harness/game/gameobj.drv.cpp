@@ -94,7 +94,7 @@ extern "C" const void *const vtbl_3AAE18[] = { (void *)0x3AAE18 };
 // Stand-ins for globals owned by other (not yet decompiled) TUs.
 bool   g_paused;
 CLink  g_special;
-CFeLoader g_feLoader;
+CB3FrontEnd g_frontEnd;
 // CLink's virtuals (g_special needs its vtable).
 void CLink::V00() {}
 void CLink::V01() { pad004[1] = 1; }
@@ -116,7 +116,7 @@ bool  g_feFlag_55927D;
 int   g_netClock, g_frameCount;
 CFeObject g_feObject;
 CRaceClock g_raceClock;
-STORAGE(CEntityMgr, g_entityMgr, 0x140000)   // StartRace reaches the slot arrays inside it
+STORAGE(CB3World, g_world, 0x140000)   // StartRace reaches the slot arrays inside it
 extern "C" {
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 int g_rwXbRenderStateNumDirty;
@@ -128,8 +128,8 @@ void *volatile g_escape[] = { &g_screenOffset, &g_screenAccumX, &g_screenAccumY,
 // RenderCurrent keeps an 8-aligned CVec2 (EBP frame, no `and esp`) only when LTCG sees callers that
 // keep the stack aligned (docs/research/wave3-frontend-2.md rule 4): two callers with named CVec2s.
 static CVec2 *volatile g_alignPtr;
-static __declspec(noinline) void RenderCallerA(CRaceObj *s) { CVec2 v(1.0f, 2.0f); g_alignPtr = &v; s->RenderCurrent(); }
-static __declspec(noinline) void RenderCallerB(CRaceObj *s) { CVec2 v(3.0f, 4.0f); g_alignPtr = &v; s->RenderCurrent(); }
+static __declspec(noinline) void RenderCallerA(CB3Game *s) { CVec2 v(1.0f, 2.0f); g_alignPtr = &v; s->RenderCurrent(); }
+static __declspec(noinline) void RenderCallerB(CB3Game *s) { CVec2 v(3.0f, 4.0f); g_alignPtr = &v; s->RenderCurrent(); }
 
 static __declspec(noinline) void SessionCallerA() { CVec2 v(1.0f, 2.0f); g_alignPtr = &v; g_netSession.Func_FC710(); }
 
@@ -141,16 +141,16 @@ void CStateMachine::Init(int context, const CStateEntry *, CStateClock *) { g_si
 // esc20: the other tiny slot bodies are virtual overrides. A qualified (direct) call keeps each
 // one in the link; being virtual, it keeps its declared thiscall (R1).
 static volatile int g_slotSink;
-extern "C" __declspec(dllexport) void KeepSlots(CGameMode *m, CModeCOnline *o, CModeCStates *st,
+extern "C" __declspec(dllexport) void KeepSlots(CB3GameMode *m, CModeCOnline *o, CModeCStates *st,
     C_vt_003A9280 *c80, C_vt_003A98A0 *c98, C_vt_003A9EA0 *cea, C_vt_003A9B18 *b18, C_vt_003A9528 *c528,
     C_vt_003AA240 *a240, C_vt_003A9048 *c48, CModeSlots *sl, C_vt_003A9170 *c170, C_vt_003A93E8 *e8)
 {
     g_slotSink += e8->C_vt_003A93E8::V38();
-    g_slotSink += m->CGameMode::ScoreFlags();
-    g_slotSink += (int)m->CGameMode::GetBoostEarnScale();
-    g_slotSink += m->CGameMode::V37();
-    g_slotSink += m->CGameMode::V15();
-    g_slotSink += m->CGameMode::BothKindZero((CRacer *)o, (CRacer *)st);
+    g_slotSink += m->CB3GameMode::ScoreFlags();
+    g_slotSink += (int)m->CB3GameMode::GetBoostEarnScale();
+    g_slotSink += m->CB3GameMode::V37();
+    g_slotSink += m->CB3GameMode::V15();
+    g_slotSink += m->CB3GameMode::BothKindZero((CRacer *)o, (CRacer *)st);
     g_slotSink += o->CModeCOnline::SlotActive(g_slotSink);
     g_slotSink += o->CModeCOnline::V36();
     o->CModeCOnline::V54();
@@ -184,16 +184,16 @@ CPlayerFlow g_flowVtKeep;
 CTaskLink *volatile g_taskLink;
 typedef bool (CTaskLink::*PFN_StartRace)();
 PIN_METHOD(CTaskLink, StartRace, PFN_StartRace);
-extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rng, const UTF16 *src,
+extern "C" __declspec(dllexport) int HarnessEntry(CB3Game *self, CRandomGen *rng, const UTF16 *src,
                                                    unsigned v)
 {
-    int r = g_race.Check2d0();          // e.g. 0x16aaf: mov eax,0x4a71a0; call; result used as int
-    g_race.Set2f0(&g_feLoader);            // push 0x4d4008; mov eax,0x4a71a0; call
-    if (g_race.Is370())                 // result tested with test al,al
+    int r = g_game.Check2d0();          // e.g. 0x16aaf: mov eax,0x4a71a0; call; result used as int
+    g_game.Set2f0(&g_frontEnd);            // push 0x4d4008; mov eax,0x4a71a0; call
+    if (g_game.Is370())                 // result tested with test al,al
         r++;
-    if (g_race.Is390())                 // 0x261f6: call; test al,al; je
+    if (g_game.Is390())                 // 0x261f6: call; test al,al; je
         r++;
-    if (g_race.IsShowingReplay())       // 0x20a4b etc.: mov eax,0x4a71a0; call; test al,al
+    if (g_game.IsShowingReplay())       // 0x20a4b etc.: mov eax,0x4a71a0; call; test al,al
         r++;
 
     r += rng->Next();                   // mov eax,esi; call 0x15510
@@ -217,14 +217,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rn
     r += global[0] + head[0];
     g_language = r;
     UpdateNumberSeparators();
-    g_race.ShutdownRace();              // 0x1564FA: mov edi,0x4a71a0; call
-    self->UpdateFrameFlags();           // 0x16A76: mov esi,ebp; call
+    g_game.ShutdownRace();              // 0x1564FA: mov edi,0x4a71a0; call
+    self->UpdatePreSimulation();           // 0x16A76: mov esi,ebp; call
     self->FrameService();               // 0x16C12: mov edi,ebp; call
     g_taskLink->StartRace();            // 0x128c6: mov ecx,esi; call
-    g_race.Init();                      // 0x156442: push 0x4a71a0; call 0x15a60 (ret 4)
-    if (g_race.LoadStep())              // 0x15644c: push 0x4a71a0; call 0x15f10; test al,al
+    g_game.Init();                      // 0x156442: push 0x4a71a0; call 0x15a60 (ret 4)
+    if (g_game.LoadStep())              // 0x15644c: push 0x4a71a0; call 0x15f10; test al,al
         r++;
-    g_race.FrameStep();                 // 0x1564a5: push 0x4a71a0; call 0x165f0
+    g_game.Update();                 // 0x1564a5: push 0x4a71a0; call 0x165f0
     ConstructRaceObj(self);             // 0x257586: mov esi,0x4a71a0; call
     return r;
 }

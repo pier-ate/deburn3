@@ -23,7 +23,7 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 bool g_752D80;                          // 0x00752D80
 CRaceState g_raceState;                 // 0x0073A184
-CHud g_hud;                             // 0x0054F900
+CB3HUDManager g_hudManager;                             // 0x0054F900
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
@@ -43,7 +43,7 @@ int FindCarIndex(CgsID id)
 const CgsID g_trafficIds[NUM_TRAFFIC_IDS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 
 // 0x53D20: state=EAX, this=EDI.
-void CHudPlayer::SetState(int s)
+void CB3HUD::SetState(int s)
 {
     g_sink = s;
     __asm xor esi, esi
@@ -55,13 +55,13 @@ void CHudPlayer::SetState(int s)
 }
 
 // Virtual slots that are not under test (vtables must stay alive).
-void C_vt_003B11A0::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
-bool C_vt_003B1204::Slot0() { g_fp(); return g_sink != 0; }
-void C_vt_003B1204::Slot1() { g_fp(); g_sink = 1; }
-void C_vt_003B1204::Slot2() { g_fp(); g_sink = 2; }
-void C_vt_003B1204::Slot4() { g_fp(); g_sink = 4; }
-bool C_vt_003B1204::Slot7() { g_fp(); g_sink = 7; return true; }
-void C_vt_003B1204::Slot8(bool a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
+void CB3PlayerCar::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
+bool CB3AICar::Slot0() { g_fp(); return g_sink != 0; }
+void CB3AICar::Slot1() { g_fp(); g_sink = 1; }
+void CB3AICar::Slot2() { g_fp(); g_sink = 2; }
+void CB3AICar::Slot4() { g_fp(); g_sink = 4; }
+bool CB3AICar::Slot7() { g_fp(); g_sink = 7; return true; }
+void CB3AICar::Slot8(bool a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
 
 // ---- p90_veh: callees and globals of 0x18DD20 / 0x18C2C0 ----
 #include "ai/airoad.h"
@@ -104,7 +104,7 @@ void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
 typedef bool (C_vt_003B11C8::*PFN_18D0E0)();
 PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
 // 0x1709F0 (both on the stack, ret 8): the AI driver's own copy of the road-position reset.
-void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': distinct from the 0x18C940 stand-in (ICF)
+void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': distinct from the 0x18C940 stand-in (ICF)
 bool g_752D33;                          // 0x00752D33
 PIN_FUNC(FindFreeRoadNode);             // the game's caller 0x1709F0 keeps ECX/EDX + 4 stack dwords
 // 0x18DD20 needs no pin: it is CModelBase::Slot2, virtual (esc56).
@@ -124,7 +124,7 @@ char g_trackerStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_tracker@@3VCRaceSetup@@A=_g_trackerStorage")
 extern "C" char g_feLoaderStorage[0x100];
 char g_feLoaderStorage[0x100];
-#pragma comment(linker, "/alternatename:?g_feLoader@@3UCFeLoader@@A=_g_feLoaderStorage")
+#pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 extern "C" char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
 char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
 #pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=_g_vehicleAudioMgrStorage")
@@ -134,7 +134,7 @@ void CAIPlanner::Reset() { g_sink = m_170; g_fp(); }
 // 0x17A8B0 (fx=EAX)
 struct CModelFx;
 void Func_17A8B0(CModelFx *fx) { g_sink = (int)fx; g_fp(); }
-// 0x1706A0 (this=ECX, flag in AL): C_vt_003B1204::Slot0 stand-in above.
+// 0x1706A0 (this=ECX, flag in AL): CB3AICar::Slot0 stand-in above.
 // 0x10A960 (car=EAX; a leaf that touches ECX, XMM0, XMM1)
 void Func_10A960(CPlayerCar *car)
 {
@@ -160,7 +160,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
     g_fp();
     return g_sink;
 }
-// ---- p63_hot: callees of C_vt_003B11A0::Slot1 (0x18C510) ----
+// ---- p63_hot: callees of CB3PlayerCar::Slot1 (0x18C510) ----
 #include "debug/entitymgr.h"
 extern "C" char g_carMgrStorage[0xE6C90];
 char g_carMgrStorage[0xE6C90];
@@ -176,7 +176,7 @@ void Func_17AF50(char *fx)
     g_sink = t;
 }
 // 0x18C940 (stdcall, both on the stack)
-void __stdcall Func_18C940(C_vt_003B11A0 *self, bool p2p) { CONV_STACK(self); CONV_STACK(p2p); g_sink = (int)self + p2p; g_fp(); }
+void __stdcall Func_18C940(CB3PlayerCar *self, bool p2p) { CONV_STACK(self); CONV_STACK(p2p); g_sink = (int)self + p2p; g_fp(); }
 // 0x11F890 (a, b on the stack, this=EDI, ret 8)
 bool CVehicle::Func_11F890(int a, int b)
 {
@@ -193,7 +193,7 @@ bool CVehicle::Func_11F890(int a, int b)
 struct CModelSlot1 { void Func_18D790(); };
 // 0x1711B0 (this=ECX)
 #include "common/leafclob.h"
-void C_vt_003B1204::Func_1711B0() { g_sink = g_sink >> (int)this; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
+void CB3AICar::Func_1711B0() { g_sink = g_sink >> (int)this; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
 // C_vt_003B11C8's other slots (the vtable must stay alive).
 void C_vt_003B11C8::Slot3(int a) { CONV_STACK(a); g_fp(); g_sink = a + 3; }
 CVec4 C_vt_003B11C8::Slot5() { g_fp(); return CVec4(_mm_setzero_ps()); }
@@ -201,24 +201,24 @@ void C_vt_003B11C8::Slot6() { g_fp(); g_sink = 6; }
 C_vt_003B11C8 g_c;
 void *volatile harness_escape2[] = { &g_c, &g_slotCars, &g_streamPool, &g_worldStreams, g_trackerStorage, g_feLoaderStorage, g_vehicleAudioMgrStorage };
 
-C_vt_003B11A0 g_a;
-C_vt_003B1204 g_b;
-void *volatile harness_escape[] = { &g_a, &g_b, &g_hud, &g_raceState, g_carMgrStorage };
+CB3PlayerCar g_a;
+CB3AICar g_b;
+void *volatile harness_escape[] = { &g_a, &g_b, &g_hudManager, &g_raceState, g_carMgrStorage };
 static CVec4 g_out;
 static int g_ints[4];
 
 // esc10: the CVec4 results are taken in their own helper so HarnessEntry stays unaligned; an aligned HarnessEntry
 // re-homes IsRacerIdFree's EBX id on the stack (R7a/R7d).
 // Retire (0x18E050) is the reverse case: the game re-homes its EBX reason on the stack, so it is called from here.
-void __stdcall Func_18E3E0(C_vt_003B11A0 *self);   // 0x18E3E0 (ret 4)
-static __declspec(noinline) void Slot5Calls(C_vt_003B11A0 *a, C_vt_003B1204 *b, CRacer *r, int id)
+void __stdcall Func_18E3E0(CB3PlayerCar *self);   // 0x18E3E0 (ret 4)
+static __declspec(noinline) void Slot5Calls(CB3PlayerCar *a, CB3AICar *b, CRacer *r, int id)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     g_out = a->Slot5();
     g_sink = a->Slot6();
     g_out = b->Slot5();
     r->Retire(id);
 }
-extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B1204 *b, CRacer *r, int id, short stamp, CgsID cid, C_vt_003B11C8 *c, bool flag, CSnapSession *sess)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a, CB3AICar *b, CRacer *r, int id, short stamp, CgsID cid, C_vt_003B11C8 *c, bool flag, CSnapSession *sess)
 {
     g_session = sess;
     g_64B30C = flag;
@@ -230,7 +230,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B12
     g_sink = IsRacerIdFree(r, id, stamp);
     a->SetCar(cid);
     a->Slot0();
-    SetModelOut(b, flag);
+    SetAIControlled(b, flag);
     ResetModelState(b);
     g_sink = RacerSection(r);
     g_sink = c->Slot7();

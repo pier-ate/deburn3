@@ -37,8 +37,8 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[12] 
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[13] = 6; }
 // 0x8A0E0 InitBoardLayout: no arguments, an aligned frame, calls out.
 void InitBoardLayout() { ASM_OPAQUE(); CVec4 al; al.x = 1.0f; g_a4Esc[3] = &al; g_a4Sink[14] = 1; g_a4Clob(); }
-// 0xECB60 C_vt_003AB4A8::Func_ECB60: a=EAX, b=ECX, this and c,d,flag,e,f on the stack (ret 0x18).
-bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+// 0xECB60 CB3TableComponent::Func_ECB60: a=EAX, b=ECX, this and c,d,flag,e,f on the stack (ret 0x18).
+bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     CVec4 al; al.x = 1.0f; g_a4Esc[4] = &al;
@@ -67,10 +67,10 @@ PIN_FUNC(qsort);
 // 0x8A2B0: `this` unused, the argument on the stack (ret 4).
 void COnlineScreen3ABF84::ApplyDecrease(int arg) { CONV_STACK(arg); g_a4Sink[3] = arg; g_a4Clob(); }
 
-// 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX.
-void C_vt_003AB4A8::Func_ED140() { g_a4Sink[4] = 1 << (int)this; g_a4Clob(); }
+// 0xED140 CB3TableComponent::Func_ED140: this=ECX.
+void CB3TableComponent::Func_ED140() { g_a4Sink[4] = 1 << (int)this; g_a4Clob(); }
 // 0xED6C0: this on the stack (ret 4), calls out; realigns the frame.
-void C_vt_003AB4A8::Func_ED6C0()
+void CB3TableComponent::Func_ED6C0()
 {
     CONV_STACK_THIS();
     CVec4 al;

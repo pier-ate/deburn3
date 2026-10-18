@@ -25,7 +25,7 @@
 #include "gamemodes/modec.h"            // g_73B938
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
-extern C_vt_003AB4C0 g_feWidget550C38;  // 0x00550C38 = g_widgetMgr.m_w0D08 (TODO(merge): use the member)
+extern CB3HelpBarComponent g_feWidget550C38;  // 0x00550C38 = g_widgetMgr.m_w0D08 (TODO(merge): use the member)
 extern float g_engineDuckTime;          // 0x0040E12C
 
 // The tally's sprite state bytes as the row play-out writes them (TODO(merge): CFeSprite +0x2C/+0x2D are padding).
@@ -178,7 +178,7 @@ void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
             if (count > 0)
                 g_feWidget550C38.Func_CA700(*(int *)((char *)&g_raceState.racerPool[i] + 0x1754) + count, idx == 1);
         }
-        if (g_session && (void *)g_session == (void *)&g_race.crashSetup2P) {
+        if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P) {
             t->m_parent = t->m_layerW;
             if (!t->m_0c)
                 t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
@@ -297,7 +297,7 @@ void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
         } else {
             if (arg)
                 g_feWidget550C38.Func_CA700(g_73B938, false);
-            if (g_race.Is390() && extra)
+            if (g_game.Is390() && extra)
                 g_feWidget550C38.Func_CA700(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), true);
         }
         t->m_parent = t->m_layerW;
@@ -973,7 +973,7 @@ void __stdcall FeTallySetMode(const wchar_t *text, CFeTallyObj *t, int parent, c
         t->FreeSprites();
         t->FreeAll();
         t->Rebuild(parent, inv);
-        ShowPrompt(t, text, 5, &g_hud.white);
+        ShowPrompt(t, text, 5, &g_hudManager.white);
         break;
     case 13:
         t->m_b58 = 1;

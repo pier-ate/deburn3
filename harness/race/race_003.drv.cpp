@@ -210,7 +210,7 @@ C_vt_003A94F8 g_stateDummy;
 int g_47A134, g_47A110, g_47A12C;  // g_47A100: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A10C: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A0D4: defined in src/race/race_003.cpp (tools/datadefs.py)
 extern const CStateEntry g_flowStateTable[1];
 const CStateEntry g_flowStateTable[1] = { { 0x828A38A1ui64, 0 } };
-CEntityMgr g_entityMgr;
+CB3World g_world;
 class C_vt_003AA0D8 : public CState
 {
 public:

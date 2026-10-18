@@ -10,7 +10,7 @@ static void (*volatile g_fp)();
 static volatile int g_lineSink;
 
 CRaceState     g_raceState;
-CTrafficDriver g_trafficDrivers[254];
+CB3TrafficVehicle g_trafficDrivers[254];
 unsigned char  g_nearTraffic[TRAFFIC_MAX_RACERS][8];
 unsigned char  g_numNearTraffic[TRAFFIC_MAX_RACERS];
 float          g_nearTrafficMargin = 2.0f;

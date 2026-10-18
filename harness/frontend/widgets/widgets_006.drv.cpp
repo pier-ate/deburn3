@@ -30,7 +30,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 
 extern "C" __declspec(dllexport) int HarnessEntry()
 {
-    C_vt_003AB4D0 *w = &g_widgetMgr.m_w0070;
+    CB3SatNavComponent *w = &g_widgetMgr.m_w0070;
     CgsID a = w->CurrentTrack();
     CgsID b = w->SelectedId();
     g_feSink[5] = (int)(a + b);

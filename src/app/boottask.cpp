@@ -538,9 +538,9 @@ void CBootTask::Update()
             *(int *)(r + 0x101c) = 0;
             *(short *)(r + 0x1020) = 0;
         }
-        if (g_race.mode == 5) {
-            g_race.thing = &g_feLoader;
-            g_race.state = 6;
+        if (g_game.mode == 5) {
+            g_game.thing = &g_frontEnd;
+            g_game.state = 6;
         }
     }
 }
@@ -560,7 +560,7 @@ __declspec(noinline) SBtArrow::SBtArrow() {}
 // EntityMgr_Prepare -> RenderStreamDecals -> Setup) in the final link.
 static __forceinline void BtBeginFrame()
 {
-    g_entityMgr.BeginFrame();
+    g_world.BeginFrame();
 }
 
 // FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ (NONMATCHING 300 diff lines; first draft from the disassembly, structure and callees in order; the game keeps matrix=EDI/body=ESI (ours swapped), frame 0x1054 (ours 0x1044, 16 bytes of locals missing), RwCameraBeginUpdate call set-up differs; the arrow loops are the inlined body of CPhysicsBody::DrawOverlay's loops 1 and 2 with colours scaled to 255, written after src/physics/physics_003.cpp; tried: SBtArrow with out-of-line ctor for the vector constructor iterator, DrawOverlay/Update/BeginFrame stand-ins in the original conventions)

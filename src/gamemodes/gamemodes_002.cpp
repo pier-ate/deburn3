@@ -27,7 +27,7 @@ static float s_boostDrain[BOOSTDRAIN_COUNT] = {
 void ReturnToFrontEnd()
 {
     if (!g_noFrontEndReturn) {
-        g_race.current->owner->Slot7();
+        g_game.current->owner->Slot7();
         SetupFrontEnd(&g_frontEndRequest);
         g_frontEndFlow.SetState(kFrontEndReturnState, 0);
     }
@@ -35,13 +35,13 @@ void ReturnToFrontEnd()
 
 // FUNCTION: 0x00023c10
 // ICF keeps this copy for every `return false` virtual in the game (211 vtable slots).
-bool CGameMode::Slot63()
+bool CB3GameMode::Slot63()
 {
     return false;
 }
 
 // FUNCTION: 0x00023c20
-void CGameMode::DrainBoost(CRacer *racer, int unused, int reason)
+void CB3GameMode::DrainBoost(CRacer *racer, int unused, int reason)
 {
     bool nearlyEmpty = racer->progress.boost < g_k3A69C4;
     float amount;

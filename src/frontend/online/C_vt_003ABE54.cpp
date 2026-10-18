@@ -51,13 +51,13 @@ static __forceinline void ClearLowByteThenOr(int *dst, int bits)
 // left/right (or anything else) open the keyboard widget on the name or password page.
 void COnlineScreen3ABE54::Func_983E0()
 {
-    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
-    if (g_race.input.MenuAccept(0)) {
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+    if (g_game.input.MenuAccept(0)) {
         m_04 = m_ac;
         m_08 = m_cc;
         m_0c = m_e8;
         ClearLowByteThenOr(&m_20, m_e4);
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -71,7 +71,7 @@ void COnlineScreen3ABE54::Func_983E0()
         }
         return;
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -85,20 +85,20 @@ void COnlineScreen3ABE54::Func_983E0()
         }
         return;
     }
-    if (g_race.input.MenuUp(0)) {
+    if (g_game.input.MenuUp(0)) {
         unsigned short page = m_40;
         if (page != 0) {
             m_40 = page - 1;
             return;
         }
     }
-    if (g_race.input.MenuDown(0)) {
+    if (g_game.input.MenuDown(0)) {
         if (m_40 + 1 < m_42) {
             m_40++;
             return;
         }
     }
-    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0)) {
+    if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
         switch (m_40) {
         case 0:
             m_e0 = 1;
@@ -154,15 +154,15 @@ void COnlineScreen3ABE54::Slot0()
 void COnlineScreen3ABE54::Func_98680()
 {
     CONV_STACK_THIS();
-    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         if (p && p->menu.rep[6].pressed)
             goto closed;
     }
-    if (g_race.input.MenuLeft(0)) {
+    if (g_game.input.MenuLeft(0)) {
         w.Func_CE080();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
         return;
@@ -171,32 +171,32 @@ void COnlineScreen3ABE54::Func_98680()
         m_e0 = 0;
         return;
     }
-    if (g_race.input.MenuRight(0)) {
+    if (g_game.input.MenuRight(0)) {
         w.Func_CE140();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
         return;
     }
-    if (g_race.input.MenuUp(0)) {
+    if (g_game.input.MenuUp(0)) {
         w.Func_CE200();
         g_sfx.PlayKbMove();
         return;
     }
-    if (g_race.input.MenuDown(0)) {
+    if (g_game.input.MenuDown(0)) {
         w.Func_CE250();
         g_sfx.PlayKbMove();
         return;
     }
-    if (g_race.input.MenuPressed12(0)) {
+    if (g_game.input.MenuPressed12(0)) {
         w.Func_CDF80();
         g_sfx.PlayKbSelect();
         return;
     }
-    if (g_race.input.MenuPressed13(0)) {
+    if (g_game.input.MenuPressed13(0)) {
         w.SelectPage2();
         g_sfx.PlayKbSelect();
         return;
     }
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         bool pressed = false;
@@ -208,7 +208,7 @@ void COnlineScreen3ABE54::Func_98680()
             return;
         }
     }
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         bool pressed = false;
@@ -220,7 +220,7 @@ void COnlineScreen3ABE54::Func_98680()
             return;
         }
     }
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         w.Func_CF2E0(w.m_page.type, w.m_page.index);
         g_sfx.PlayKbSelect();
     }
@@ -294,7 +294,7 @@ void COnlineScreen3ABE54::Func_988D0()
         return;
     }
     int old = *cursor;
-    if (g_race.input.MenuLeft(0)) {
+    if (g_game.input.MenuLeft(0)) {
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
             if (g_sfx.m_enabled)
@@ -304,7 +304,7 @@ void COnlineScreen3ABE54::Func_988D0()
         }
         if (--*cursor < lo)
             *cursor = hi - 1;
-    } else if (g_race.input.MenuRight(0)) {
+    } else if (g_game.input.MenuRight(0)) {
         g_sfx.Func_141400();
         if (++*cursor >= hi)
             *cursor = lo;

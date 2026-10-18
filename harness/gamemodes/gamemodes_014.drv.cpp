@@ -9,7 +9,7 @@
 C_vt_003A98A0 g_mode;
 int g_sink;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CGameMode *mode)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3GameMode *mode)
 {
     if (mode->Slot63())
         g_sink++;

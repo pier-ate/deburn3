@@ -22,7 +22,7 @@ struct CFeObject
     void *m_screen;                     // +0x1F0 the current screen (0x557A70)
 
     void Reset() { ((CFeFade *)this)->Reset(); }   // 0x63670 (this=EAX): CFeFade::Reset (esc54 forwarder)
-    void Func_636D0();                  // 0x636D0 (this=ESI; R1: called by CRaceObj::BeginTask)
+    void Func_636D0();                  // 0x636D0 (this=ESI; R1: called by CB3Game::BeginTask)
     bool Func_63590();                  // 0x63590 (this=ESI; p159_fe: resets the sprite view, HUD slot textures and the request block)
     bool CloseScreen();                 // 0x27D20 (this=EAX): resets the front end if a screen is up
 };
@@ -185,8 +185,8 @@ struct CPlayerKey
 };
 extern CPlayerKey g_localPlayerKey;     // 0x0057C398
 
-// A view of CGameMode's vtable with the signatures the base class leaves out: slot 29 takes a racer,
-// slot 37 returns an int (CGameMode declares them void / argument-less). Cast with ModeIface().
+// A view of CB3GameMode's vtable with the signatures the base class leaves out: slot 29 takes a racer,
+// slot 37 returns an int (CB3GameMode declares them void / argument-less). Cast with ModeIface().
 class CModeIface
 {
 public:
@@ -236,7 +236,7 @@ public:
     virtual void Slot58();
     virtual void Slot59(int value);                             // slot 59 (+0xEC; p43_hot: takes the slot 57 result)
 };
-inline CModeIface &ModeIface(CGameMode *m) { return *reinterpret_cast<CModeIface *>(m); }
+inline CModeIface &ModeIface(CB3GameMode *m) { return *reinterpret_cast<CModeIface *>(m); }
 
 void Func_197840(CRaceProgress *progress);  // 0x00197840 (progress=ESI; not decompiled)
 void DetachNextPart(CRacer *racer);     // 0x00023CF0 (racer=EAX; gamemodes_003)
@@ -281,8 +281,8 @@ struct CNetMsgCarEvent : CNetMsgHeader
 };
 
 // --- p45_hot additions ---
-struct CHud;
-void __stdcall HudInitModeWidgets(CHud *hud);   // 0x00052CE0 (hud on the stack, ret 4; src/hud/hud_009.cpp)
+struct CB3HUDManager;
+void __stdcall HudInitModeWidgets(CB3HUDManager *hud);   // 0x00052CE0 (hud on the stack, ret 4; src/hud/hud_009.cpp)
 void UpdateCarParts();                  // 0x00023DE0 (no arguments; src/gamemodes/gamemodes_003.cpp)
 
 #endif

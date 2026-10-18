@@ -4,7 +4,7 @@
 #include "world/worldenv.h"
 
 // FUNCTION: 0x0018b150
-void CWorldEnv::Reset()
+void CB3GameData::Reset()
 {
     m_588 = false;
     m_589 = false;

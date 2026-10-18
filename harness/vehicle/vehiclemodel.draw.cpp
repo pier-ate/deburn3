@@ -9,10 +9,10 @@
 
 struct CModelBlurState { char pad00[0x18]; bool m_blur; };
 CModelBlurState g_modelBlurState;           // 0x004D6C90
-CCoronaFx g_fx;                             // 0x005A9A00
+CB3EffectsManager g_effectsManager;                             // 0x005A9A00
 CGraphicsManager g_graphicsManager;         // 0x004D6170
 CViewCamera *g_currentView;                 // 0x004D6520
-void *volatile harness_escapeDraw[] = { &g_modelBlurState, &g_fx, &g_graphicsManager, &g_currentView };
+void *volatile harness_escapeDraw[] = { &g_modelBlurState, &g_effectsManager, &g_graphicsManager, &g_currentView };
 
 static void (*volatile g_fpDraw)();
 static volatile int g_sDraw;
@@ -29,7 +29,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placemen
 }
 
 // 0x17F730: this=EAX, car on the stack, ret 4.
-void CCoronaFx::Func_17F730(SFxCar *car)
+void CB3EffectsManager::Func_17F730(SFxCar *car)
 {
     g_sDraw = (int)this;
     g_fpDraw();

@@ -34,7 +34,7 @@ static float kStrike_48 = 0.231f;       // end of the pop-in
 static float kStrike_50 = 0.75f;        // end of the slide-in
 
 // FUNCTION: 0x00054610
-int CStrikeIcon::IsDone()
+int CB3HUDPrimaryMessageHandler::IsDone()
 {
     if (duration <= time)
         return 1;
@@ -146,7 +146,7 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
 }
 
 // FUNCTION: 0x00056550
-bool StrikeIconRunning(CStrikeIcon *icon)
+bool StrikeIconRunning(CB3HUDPrimaryMessageHandler *icon)
 {
     if (icon->duration <= icon->time)
         return false;
@@ -158,13 +158,13 @@ static inline float ProgressTimer(CStrikeProgress *p) { return *(float *)((char 
 static inline int   ProgressBusy(CStrikeProgress *p)  { return *(int *)((char *)p + 0x8); }
 static inline int   ProgressExtra(CStrikeProgress *p) { return *(int *)((char *)p + 0x260); }
 
-// FUNCTION: 0x00054700 ?Refresh@CStrikeWidget@@QAEXXZ (NONMATCHING control flow, switch table and call set-up follow the game, but the frame differs: the game has `and esp,-8`, this=EDI, hp=EBX (lea ebx,[eax+esi]) and the award row spilled to [esp+0x10]; ours has this=EDI but hp spilled and the row in EBX, no `and esp`; Update 0x54B20 still MATCHes; tried: hp named local (this=EBX, hp=EDI), m_owner->players[m_player] expressions (current), hp named only in the anchored branch)
+// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING control flow, switch table and call set-up follow the game, but the frame differs: the game has `and esp,-8`, this=EDI, hp=EBX (lea ebx,[eax+esi]) and the award row spilled to [esp+0x10]; ours has this=EDI but hp spilled and the row in EBX, no `and esp`; Update 0x54B20 still MATCHes; tried: hp named local (this=EBX, hp=EDI), m_owner->players[m_player] expressions (current), hp named only in the anchored branch)
 // Called every update: when a new award is posted (the score combo's row), picks the icon animation for its kind
 // and places it (above the player's anchor, or at the pivot in split screen), then clears the posted award.
-void CStrikeWidget::Refresh()
+void CB3HUDPrimaryMessage::Refresh()
 {
     int extra = 0;
-    bool replay = g_race.IsShowingReplay();
+    bool replay = g_game.IsShowingReplay();
     bool flagA = false;
     CStrikeProgress *pr = m_progress;
     if (0.01f > ProgressTimer(pr))
@@ -184,11 +184,11 @@ void CStrikeWidget::Refresh()
             return;
         flagB = false;
         if (kind == 4 || kind == 3) {
-            CVec2 a = m_owner->players[m_player].AnchorPos(1);
+            CVec2 a = m_owner->players[m_player].GetAlignPos(1);
             pos.x = a.x + 64.0f;
             pos.y = a.y - 4.0f;
         } else {
-            CVec2 a = m_owner->players[m_player].AnchorPos(1);
+            CVec2 a = m_owner->players[m_player].GetAlignPos(1);
             pos.x = a.x + 48.0f;
             pos.y = a.y - 4.0f;
             flagA = true;
@@ -206,7 +206,7 @@ void CStrikeWidget::Refresh()
             CVec2 pivot(0.5f, 0.23f);
             pos = m_owner->players[m_player].PivotPos(pivot);
         } else if (row->kind == 3) {
-            CVec2 a = m_owner->players[m_player].AnchorPos(1);
+            CVec2 a = m_owner->players[m_player].GetAlignPos(1);
             pos.x = a.x + 64.0f;
             pos.y = a.y - 4.0f;
             flagB = false;
@@ -250,8 +250,8 @@ void CStrikeWidget::Refresh()
         // 0x54A1F: edx = idx = 1, ecx = value (the award value, then 0). Passing them swapped indexed
         // m_slot[2] with the award value (up to 0x23): an out-of-bounds store of 1 that hit the speed
         // widget's sprite pointer (mvploop83).
-        SetBarSlot(1, slot, (CBarWidget *)m_arg);
-        SetBarSlot(1, 0, (CBarWidget *)m_arg);
+        SetBarSlot(1, slot, (CB3HUDScore *)m_arg);
+        SetBarSlot(1, 0, (CB3HUDScore *)m_arg);
     } else
         slot = 0;
     CHudSprite *root = m_root;
@@ -266,23 +266,23 @@ void CStrikeWidget::Refresh()
     cb->m_showAward = false;
 }
 
-// FUNCTION: 0x00054b20 ?Update@CStrikeWidget@@UAEXM@Z
-void CStrikeWidget::Update(float dt)
+// FUNCTION: 0x00054b20 ?Update@CB3HUDPrimaryMessage@@UAEXM@Z
+void CB3HUDPrimaryMessage::Update(float dt)
 {
     Tick(dt);
     Refresh();
     m_icon.Advance(dt);
 }
 
-// FUNCTION: 0x00054c30 ?SetFade@CStrikeWidget@@UAEXM_NHH@Z
-void CStrikeWidget::SetFade(float t, bool fadeIn, int a, int b)
+// FUNCTION: 0x00054c30 ?UpdateTransition@CB3HUDPrimaryMessage@@UAEXM_NHH@Z
+void CB3HUDPrimaryMessage::UpdateTransition(float t, bool fadeIn, int a, int b)
 {
     if (t == 1.0f && m_icon.tex0)
         m_icon.Free();
 }
 
-// FUNCTION: 0x00054bf0 ?FindAward@CStrikeWidget@@QAEPBUSAwardRow@@XZ
-const SAwardRow *CStrikeWidget::FindAward()
+// FUNCTION: 0x00054bf0 ?FindAward@CB3HUDPrimaryMessage@@QAEPBUSAwardRow@@XZ
+const SAwardRow *CB3HUDPrimaryMessage::FindAward()
 {
     CStrikeProgress *p = m_progress;
     if (p->Combo()->m_showAward) {
@@ -299,8 +299,8 @@ const SAwardRow *CStrikeWidget::FindAward()
     return 0;
 }
 
-// FUNCTION: 0x00054c60 ?Slot2@CStrikeWidget@@UAEX_NHH@Z
-void CStrikeWidget::Slot2(bool on, int state, int prevState)
+// FUNCTION: 0x00054c60 ?Slot2@CB3HUDPrimaryMessage@@UAEX_NHH@Z
+void CB3HUDPrimaryMessage::Slot2(bool on, int state, int prevState)
 {
     if (m_icon.tex0 && m_icon.duration > m_icon.time)
         m_icon.time = m_icon.duration;
@@ -310,8 +310,8 @@ void CStrikeWidget::Slot2(bool on, int state, int prevState)
     }
 }
 
-// FUNCTION: 0x000561a0 ?Free@CStrikeIcon@@QAEXXZ
-void CStrikeIcon::Free()
+// FUNCTION: 0x000561a0 ?Free@CB3HUDPrimaryMessageHandler@@QAEXXZ
+void CB3HUDPrimaryMessageHandler::Free()
 {
     if (tex0) {
         dict->Free(layerA, tex0);
@@ -328,8 +328,8 @@ void CStrikeIcon::Free()
     state = 3;
 }
 
-// FUNCTION: 0x00056120 ?Advance@CStrikeIcon@@QAEXM@Z
-void CStrikeIcon::Advance(float dt)
+// FUNCTION: 0x00056120 ?Advance@CB3HUDPrimaryMessageHandler@@QAEXM@Z
+void CB3HUDPrimaryMessageHandler::Advance(float dt)
 {
     if (state == 3)
         return;
@@ -353,8 +353,8 @@ void CStrikeIcon::Advance(float dt)
 
 // The game calls the header inline CScoreCombo::Post (0x199350) out of line from here.
 #pragma inline_depth(0)
-// FUNCTION: 0x00054b50 ?Tick@CStrikeWidget@@QAEXM@Z
-void CStrikeWidget::Tick(float dt)
+// FUNCTION: 0x00054b50 ?Tick@CB3HUDPrimaryMessage@@QAEXM@Z
+void CB3HUDPrimaryMessage::Tick(float dt)
 {
     CStrikeProgress *p = m_progress;
     if (p->car->m_18fa && m_owner->players[m_player].state == 2) {
@@ -366,7 +366,7 @@ void CStrikeWidget::Tick(float dt)
                 msg = 0x81;
             else
                 msg = (p->m_506 ? 1 : 0) + 0x7F;
-            if (msg > m_award && !g_race.IsShowingReplay()) {
+            if (msg > m_award && !g_game.IsShowingReplay()) {
                 m_award = msg;
                 ((CScoreCombo *)m_progress->combo)->Post(msg, 0, -1, false);
             }
@@ -376,7 +376,7 @@ void CStrikeWidget::Tick(float dt)
 #pragma inline_depth()
 
 // FUNCTION: 0x00056cf0
-bool StrikeIconFadeOut(CStrikeIcon *icon)
+bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon)
 {
     CStrikeSprite *spr = (CStrikeSprite *)icon->tex0;
     float t = icon->time - icon->duration;
@@ -405,13 +405,13 @@ bool StrikeIconFadeOut(CStrikeIcon *icon)
     return true;
 }
 
-// FUNCTION: 0x00054630 ?Init@CStrikeWidget@@QAE_NHHHH@Z (NONMATCHING store schedule only: game loads m_owner after the m_progress store and stores 0x48/0x18C/0x40/0x44 last, ours hoists the m_owner load and the view/layer stores; tried: 9 store orders incl. icon-first, dict-early, game order; esc223: icon set-up in a local-class static helper 86, game store order through an icon pointer 67; suspect: the icon fields set by an inline helper or through a pointer the compiler cannot disambiguate from this; best score 49)
-bool CStrikeWidget::Init(int player, int anchor, int flags, int arg)
+// FUNCTION: 0x00054630 ?Init@CB3HUDPrimaryMessage@@QAE_NHHHH@Z (NONMATCHING store schedule only: game loads m_owner after the m_progress store and stores 0x48/0x18C/0x40/0x44 last, ours hoists the m_owner load and the view/layer stores; tried: 9 store orders incl. icon-first, dict-early, game order; esc223: icon set-up in a local-class static helper 86, game store order through an icon pointer 67; suspect: the icon fields set by an inline helper or through a pointer the compiler cannot disambiguate from this; best score 49)
+bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
 {
-    CHudWidget::Init(2, player, 3, 0, anchor, flags);
+    CB3HUDComponent::Init(2, player, 3, 0, anchor, flags);
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
-    SetPoolLayers();
+    AdjustScalingForSplitScreen();
     m_player = player;
     m_arg = arg;
     m_progress = (CStrikeProgress *)&g_raceState.racerPool[player].progress;
@@ -419,7 +419,7 @@ bool CStrikeWidget::Init(int player, int anchor, int flags, int arg)
     m_award = 0;
     m_30 = -1;
     m_timer = 0.0f;
-    m_icon.dict = (CFeTexDict *)&m_owner->players[CHudWidget::m_player].view;
+    m_icon.dict = (CFeTexDict *)&m_owner->players[CB3HUDComponent::m_player].view;
     m_icon.layerA = m_poolId + 1;
     m_icon.layerB = m_poolId;
     m_icon.tex0 = 0;
@@ -512,8 +512,8 @@ void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
     Set2DMode(0);
 }
 
-// FUNCTION: 0x00055c90 ?StrikeIconStart@@YGXHPAUCStrikeIcon@@PBUCVec2@@PAUCHudSprite@@PBGHH_N44@Z (NONMATCHING stack slots only: game keeps pivot/org p and every CVec2 operator r temp at [esp+0x38], def spill at 0x2c, base-add r at 0x20; ours p at 0x28, spill 0x24, first product r at 0x10; named product local o fixed the instruction order 52->35; tried: separate pivot+org locals, p reused for half 75, half folded into one expression 52, base+prod swapped 52; suspect: variable structure of p/half; best score 35)
-void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CHudSprite *root,
+// FUNCTION: 0x00055c90 ?StrikeIconStart@@YGXHPAUCB3HUDPrimaryMessageHandler@@PBUCVec2@@PAUCHudSprite@@PBGHH_N44@Z (NONMATCHING stack slots only: game keeps pivot/org p and every CVec2 operator r temp at [esp+0x38], def spill at 0x2c, base-add r at 0x20; ours p at 0x28, spill 0x24, first product r at 0x10; named product local o fixed the instruction order 52->35; tried: separate pivot+org locals, p reused for half 75, half folded into one expression 52, base+prod swapped 52; suspect: variable structure of p/half; best score 35)
+void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, const CVec2 *pos, CHudSprite *root,
                                const unsigned short *text, int slot, int extra, bool flagB, bool zero, bool flagA)
 {
     CVec4 colour;
@@ -539,7 +539,7 @@ void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CH
     } else {
         p.x = 0.5f;
         p.y = 0.0f;
-        maxWidth = (g_hud.layoutMode == 2 && g_hudWideBar) ? 256.0f : 512.0f;
+        maxWidth = (g_hudManager.layoutMode == 2 && g_hudWideBar) ? 256.0f : 512.0f;
     }
     CVec2 scale;
     float off;
@@ -619,8 +619,8 @@ void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CH
     icon->score = slot;
 }
 
-// FUNCTION: 0x00056200 ?CreateScoreObject@CStrikeIcon@@QAEXH@Z (NONMATCHING scheduling only: game loads tex0 before base.y and stores anchor.y after the addss, and loads g_font after the tex1 store; parent local declared after the anchor copy took 34 -> 32; tried: parent inline in the Alloc call 45, front local before anchor 32, split anchor.x/.y copy 69, parent before anchor 34; suspect: SetupFontText stand-in/arg scheduling; best score 32)
-void CStrikeIcon::CreateScoreObject(int score)
+// FUNCTION: 0x00056200 ?CreateScoreObject@CB3HUDPrimaryMessageHandler@@QAEXH@Z (NONMATCHING scheduling only: game loads tex0 before base.y and stores anchor.y after the addss, and loads g_font after the tex1 store; parent local declared after the anchor copy took 34 -> 32; tried: parent inline in the Alloc call 45, front local before anchor 32, split anchor.x/.y copy 69, parent before anchor 34; suspect: SetupFontText stand-in/arg scheduling; best score 32)
+void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
 {
     CONV_STACK_THIS();
     wchar_t *out = text;
@@ -644,7 +644,7 @@ void CStrikeIcon::CreateScoreObject(int score)
     tex1 = spr;
     CVec2 pivot(0.0f, 0.5f);
     // 0x1C1B20: the 2D library's SetupFontText (the same sprite type as CHudSprite).
-    ((CFeSpriteDef *)spr)->SetupFontText(g_font, &anchor, &pivot, &g_hud.textColour, (const unsigned short *)text,
+    ((CFeSpriteDef *)spr)->SetupFontText(g_font, &anchor, &pivot, &g_hudManager.textColour, (const unsigned short *)text,
                                          (PFN_FeSpriteDraw)StrikeScoreDraw, 32.0f);
     CStrikeText *t = (CStrikeText *)spr;
     t->timer = 0.0f;
@@ -653,10 +653,10 @@ void CStrikeIcon::CreateScoreObject(int score)
 
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
 
-// FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCStrikeIcon@@@Z (NONMATCHING only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; esc223: icon->time at every use 93, named half / k folded / nested score if 6; SinCosVec2 stand-in without XmmBusy8 69, g_fp 45, asm subset clobber 108; suspect: rematerialisation order after the call; best score 6)
+// FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCB3HUDPrimaryMessageHandler@@@Z (NONMATCHING only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; esc223: icon->time at every use 93, named half / k folded / nested score if 6; SinCosVec2 stand-in without XmmBusy8 69, g_fp 45, asm subset clobber 108; suspect: rematerialisation order after the call; best score 6)
 // First stage of the icon: the back plate drops in while the icon spirals in (sin/cos of two
 // angles), and the score text fades in from half a second on. Runs until 1.5 s.
-bool StrikeIconSpinIn(CStrikeIcon *icon)
+bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)
 {
     float t = icon->time;
     float rise = 0.0f;
@@ -710,7 +710,7 @@ bool StrikeIconSpinIn(CStrikeIcon *icon)
 // FUNCTION: 0x00056570 StrikeIconHold (NONMATCHING stack slots only: sx spill game esp+0x20 ours 0x18, CVec2 ctor temp / operator* copy slots [8,c] and [18,1c] swapped; XMM fixed by `rem * (inv * 2.0f)` with no span/k locals; tried: block-scoped size, one-expression pos, sx at top, shared half/pos, size scoped in the if; esc223: CVec2(sx, sy) scale vector 59, size declared before c 23; suspect: CVec2 temporaries structure, maybe a Place-like helper (esc51); best score 23)
 // Hold stage: from half a second after the icon's duration the plate squashes (width and height scale
 // by different curves) while its alpha byte ramps; the score text spins out and is freed at half a second.
-bool StrikeIconHold(CStrikeIcon *icon)
+bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)
 {
     CVec4 c;
     CVec2 size;
@@ -782,7 +782,7 @@ bool StrikeIconHold(CStrikeIcon *icon)
 // FUNCTION: 0x000568a0
 // Burst-out stage: from half a second after the icon's duration the plate and back plate grow a
 // quarter while fading out; the score text pops and is freed at half a second.
-bool StrikeIconBurstOut(CStrikeIcon *icon)
+bool StrikeIconBurstOut(CB3HUDPrimaryMessageHandler *icon)
 {
     CVec4 c;
     CVec2 size;
@@ -845,7 +845,7 @@ bool StrikeIconBurstOut(CStrikeIcon *icon)
 }
 
 // FUNCTION: 0x00056b30
-bool StrikeIconSlideIn(CStrikeIcon *icon)
+bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon)
 {
     CVec4 c;
     float t = icon->time;
@@ -889,8 +889,8 @@ bool StrikeIconSlideIn(CStrikeIcon *icon)
     return true;
 }
 
-// 0x1C1530 CFeNode::AddChild inlined into the widget (as in hud_009.cpp's SetRoot).
-static __forceinline CFeNode *StrikeAddChild(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined into the widget (as in hud_009.cpp's SetRoot).
+static __forceinline CGt2dFrame *StrikeAddChild(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -906,7 +906,7 @@ static __forceinline CFeNode *StrikeAddChild(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -919,13 +919,13 @@ static __forceinline CFeNode *StrikeAddChild(CFeNode *parent)
     return n;
 }
 
-// FUNCTION: 0x00056db0 ?Prepare@CBarWidget@@QAE_NHHHH@Z (NONMATCHING structure/stores match; ESI/EDI/EBX homes swapped: the game homes player=EBX (loaded first from [ebp+8]) and mask=EDI, ours player=EDI, mask=EBX, so ~137 lines differ by register; the 3rd-declared param always goes to the stack; tried: 4 declaration orders, p/m copy locals, racer local; the ps2 name is CB3HUDScore::Prepare(int player, EHUDAlign anchor, int flags, int mask))
-bool CBarWidget::Prepare(int anchor, int flags, int player, int mask)
+// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (NONMATCHING structure/stores match; ESI/EDI/EBX homes swapped: the game homes player=EBX (loaded first from [ebp+8]) and mask=EDI, ours player=EDI, mask=EBX, so ~137 lines differ by register; the 3rd-declared param always goes to the stack; tried: 4 declaration orders, p/m copy locals, racer local; the ps2 name is CB3HUDScore::Prepare(int player, EHUDAlign anchor, int flags, int mask))
+bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
 {
-    CHudWidget::Init(2, player, 4, 2, anchor, flags);
+    CB3HUDComponent::Init(2, player, 4, 2, anchor, flags);
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
-    SetPoolLayers();
+    AdjustScalingForSplitScreen();
     m_playerIdx = player;
     CRacer *racer = &g_raceState.racerPool[player];
     m_racer = racer;
@@ -936,9 +936,9 @@ bool CBarWidget::Prepare(int anchor, int flags, int player, int mask)
     m_141 = (mask & 4) == 4;
     m_142 = (mask & 8) == 8;
     m_bonus = false;
-    if (g_race.current && g_race.current->owner == reinterpret_cast<CTask *>(&g_race.series) && g_race.series.event)
-        m_bonus = IsBonusEvent(g_race.series.event->id);
-    if (g_raceState.pointToPoint || g_race.current->GetLapCount() <= 1)
+    if (g_game.current && g_game.current->owner == reinterpret_cast<CTask *>(&g_game.series) && g_game.series.event)
+        m_bonus = IsBonusEvent(g_game.series.event->id);
+    if (g_raceState.pointToPoint || g_game.current->GetLapCount() <= 1)
         m_140 = false;
     m_pos = -1.0f;
     m_d4 = 0;
@@ -959,9 +959,9 @@ bool CBarWidget::Prepare(int anchor, int flags, int player, int mask)
     m_slot[0] = 0;
     m_total = 0;
     m_2c = 0;
-    CFeNode *n = StrikeAddChild((CFeNode *)m_root);
+    CGt2dFrame *n = StrikeAddChild((CGt2dFrame *)m_root);
     m_node = n;
-    CFeNode *r = m_node;
+    CGt2dFrame *r = m_node;
     r->pos.x = 0.0f;        // the game's own reset of the new node's rectangle
     r->pos.y = 0.0f;
     r->size.x = 1.0f;

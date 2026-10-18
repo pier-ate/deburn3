@@ -181,7 +181,7 @@ void COnlineScreen3AC0F0::Func_ABB90()
         g_widgetMgr.m_w0F40.Func_CE250();
         g_sfx.PlayKbMove();
     } else if (in->m_40) {
-        C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+        CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
         w.Func_CF2E0(w.m_page.type, w.m_page.index);
         g_sfx.PlayKbSelect();
     } else if (in->m_A0) {
@@ -199,7 +199,7 @@ void COnlineScreen3AC0F0::Func_ABB90()
             g_sfx.PlayKbSelect();
         } else {
             CPad *pads[kNumPads];
-            g_race.input.GetPads(pads, 0);
+            g_game.input.GetPads(pads, 0);
             for (char i = 0; i < kNumPads; i++) {
                 CPad *p = pads[i];
                 bool hit = false;
@@ -451,7 +451,7 @@ void COnlineScreen3AC0F0::Func_AC440()
 void COnlineScreen3AC0F0::PollTab2()
 {
     if (PromptState() == 2) {
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             BuildMenu();
             g_sfx.Func_141440();
         }

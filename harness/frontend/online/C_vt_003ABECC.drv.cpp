@@ -13,7 +13,7 @@
 CRandom g_feRandom;                     // 0x004D1FD8
 bool    g_trackOpen[36];                // 0x0044D0CC
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
-void *volatile g_escapeECC[] = { &g_race.trackList, &g_feRandom, g_trackOpen };
+void *volatile g_escapeECC[] = { &g_game.trackList, &g_feRandom, g_trackOpen };
 bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag);
 unsigned short *g_feTextHeap;           // 0x00559278
 char g_eccGame[0x30];                  // the lobby game record handed to 0x995F0
@@ -92,12 +92,12 @@ PFN_EccTouch volatile g_eccPinTouch = &CEccPinned::Touch;
 void CSfxPlayer::Func_141440() { g_eccSink[5] = m_enabled; g_eccClob(); }
 // 0xEDD80 / 0xF0910 / 0xD5AD0 Release (called directly or through the vtable): this=ECX.
 void C_vt_003AB550::Release() { ((CEccPinned *)this)->Touch(); g_eccSink[6] = 3; }
-void C_vt_003AB4C8::Release() { ((CEccPinned *)this)->Touch(); }
-void C_vt_003AB5D0::Release() { g_eccClob(); m_active = false; }
+void CB3VOptionsSelectComponent::Release() { ((CEccPinned *)this)->Touch(); }
+void CB3PromptsComponent::Release() { g_eccClob(); m_active = false; }
 // 0xF0CB0 SetItemOn: this=EDX, item=ECX, on on the stack, ret 4.
 static void __fastcall EccSinkFast2(int a, int b) { g_eccSink[0] = a + b; g_eccClob(); }
 PIN_FUNC(EccSinkFast2);
-void C_vt_003AB4C8::SetItemOn(int item, int on)
+void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
 {
     CONV_STACK(on);
     EccSinkFast2(item, (int)this);
@@ -106,7 +106,7 @@ void C_vt_003AB4C8::SetItemOn(int item, int on)
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC.
 static void __fastcall EccSinkFast(int a, int b) { g_eccSink[2] = a + b; g_eccClob(); }
 PIN_FUNC(EccSinkFast);
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -116,7 +116,7 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);
@@ -127,7 +127,7 @@ void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
     g_eccSink[6] = ((volatile int *)this)[2];
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     ECC_FRAME();
@@ -141,7 +141,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     g_eccSink[6] = (int)this;
 }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
-void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);
@@ -153,8 +153,8 @@ void C_vt_003AB4C8::SetItem(int item, int on, float scale)
     g_eccSink[6] = item + on;
     g_eccClob();
 }
-// 0xF0D30 C_vt_003AB4C8::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
-void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
+// 0xF0D30 CB3VOptionsSelectComponent::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
+void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
 {
     char *p = (char *)this;
     g_eccSink[0] = on;

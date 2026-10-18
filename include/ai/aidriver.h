@@ -7,7 +7,7 @@
 #include "ai/aiplanner.h"
 #include "vehicle/modelbase.h"
 
-class C_vt_003B1204
+class CB3AICar
 {
 public:
     virtual bool Slot0();                       // 0x1706A0 (result in AL: false when the model failed to load)
@@ -22,7 +22,7 @@ public:
 
     // 0x18DD20 is the family base's own slot 2 (vehicle/modelbase.h, esc56); this calls it qualified.
     void Func_18DD20() { ((CModelBase *)this)->CModelBase::Slot2(); }
-    static void __stdcall Func_1709F0(C_vt_003B1204 *d, bool toPoint);   // 0x1709F0 (ret 8, both on the stack)
+    static void __stdcall Func_1709F0(CB3AICar *d, bool toPoint);   // 0x1709F0 (ret 8, both on the stack)
     void Update1714C0();                        // 0x1714C0 (this=ECX)
     void Func_1712E0();                         // 0x1712E0 (this=EAX; not decompiled; called from Slot1 0x170820)
     void Func_170B30();                         // 0x170B30 (slot 9 of the driver/model vtables; this=ECX, aligned frame; not declared virtual)

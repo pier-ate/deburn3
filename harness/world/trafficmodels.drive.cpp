@@ -10,7 +10,7 @@
 static void (*volatile g_fp)();
 static volatile int g_dsink, g_dsink2;
 
-CTrafficDriver g_trafficDrivers[8];
+CB3TrafficVehicle g_trafficDrivers[8];
 CFlowCar      *g_flowCars[8];
 CRaceState     g_raceState;
 CCarMgr        g_carMgr;

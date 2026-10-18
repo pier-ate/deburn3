@@ -10,8 +10,8 @@
 static void (*volatile g_fp)();
 static volatile int g_s;
 
-CRaceObj      g_race;
-CFeLoader     g_feLoader;
+CB3Game      g_game;
+CB3FrontEnd     g_frontEnd;
 CRaceState    g_raceState;
 bool          g_752D32;
 const char   *g_gamedataName = "Gamedata.bgd";

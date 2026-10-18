@@ -1,5 +1,5 @@
 // Game options (input_001, 0x20760-0x2092F): reset to defaults and apply to the video, audio and
-// rumble settings. The object is CRaceObj+0x7000 (0x004AE1A0); see include/input/options.h.
+// rumble settings. The object is CB3Game+0x7000 (0x004AE1A0); see include/input/options.h.
 #include "input/options.h"
 #include "game/raceobj.h"
 #include "core/rdataconst.h"            // g_k3A7ED8
@@ -79,5 +79,5 @@ void CGameOptions::ApplySound()
     // A down-counter loop: the game's copy is not unrolled (a plain `i < 4` loop is).
     int n = 4;
     for (int i = 0; n; n--, i++)
-        g_race.input.rumbleOn[i] = rumble[i] != 0;
+        g_game.input.rumbleOn[i] = rumble[i] != 0;
 }

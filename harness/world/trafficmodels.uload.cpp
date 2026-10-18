@@ -1,4 +1,4 @@
-// Stand-ins and globals for CTrafficWorld::UpdateLoad (0x1A13F0, p512_mix).
+// Stand-ins and globals for CB3TrafficSystem::UpdateLoad (0x1A13F0, p512_mix).
 #include "common/pin.h"
 #include "core/conv.h"
 #include "core/vec4.h"
@@ -30,7 +30,7 @@ __declspec(noinline) void CVehicleStats::Register(CgsID id)
     g_ulSink = (int)id;
 }
 
-CRaceObj g_race;                                    // 0x004A71A0
+CB3Game g_game;                                    // 0x004A71A0
 const CVec4 g_vecX = CVec4(_mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f));    // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f));    // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f));    // 0x003F8130

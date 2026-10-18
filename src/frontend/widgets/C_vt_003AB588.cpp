@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB588 (config/tu_split.csv tu 321, 0xE2D30-0xE3AF0, .CRT$XCU segment 303:
+// Front-end widget CB3ScrollVSelectComponent (config/tu_split.csv tu 321, 0xE2D30-0xE3AF0, .CRT$XCU segment 303:
 // headers H1 H2 H3 H5 H4 H6). A list of menu entries (up to m_count rows); Init heads the TU
 // (called with this=EAX from 0x60779 on g_widgetMgr+0xC8C).
 #include <stdlib.h>
@@ -33,8 +33,8 @@ extern CVec4 g_fe_408310;               // 0x00408310 colour scale of rows two a
 extern CVec4 g_fe_408320;               // 0x00408320 colour scale of rows three away
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 
-// FUNCTION: 0x000e2d30 ?Init@C_vt_003AB588@@QAEXXZ
-void C_vt_003AB588::Init()
+// FUNCTION: 0x000e2d30 ?Init@CB3ScrollVSelectComponent@@QAEXXZ
+void CB3ScrollVSelectComponent::Init()
 {
     m_active = false;
     m_0B = false;
@@ -53,10 +53,10 @@ void C_vt_003AB588::Init()
     }
 }
 
-// FUNCTION: 0x000e2d80 ?Setup@C_vt_003AB588@@QAEXPAUCFeListPos@@PAUCMenuItem@@@Z (NONMATCHING first transcription, 393 diff lines: ours takes items on the stack (game list=ECX, items=EDX, tex kept in EBX across the Alloc calls), frame 0x48 vs 0x28 (the game inlines CFeSprite::SetImage and MoveBar(0) with the colour CVec4 spilled; ours calls out-of-line SetImage in the harness); tried: one transcription only, 4 harness fixes)
+// FUNCTION: 0x000e2d80 ?Setup@CB3ScrollVSelectComponent@@QAEXPAUCFeListPos@@PAUCMenuItem@@@Z (NONMATCHING first transcription, 393 diff lines: ours takes items on the stack (game list=ECX, items=EDX, tex kept in EBX across the Alloc calls), frame 0x48 vs 0x28 (the game inlines CFeSprite::SetImage and MoveBar(0) with the colour CVec4 spilled; ours calls out-of-line SetImage in the harness); tried: one transcription only, 4 harness fixes)
 // Opens the vertical menu: one label sprite per row (7), the up/down arrows at the ends and the
 // highlight bar under the selected row.
-void C_vt_003AB588::Setup(CFeListPos *list, CMenuItem *items)
+void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 {
     int layer = m_layer;
     float width = g_fe_571890 - 30.0f - 64.0f;
@@ -102,10 +102,10 @@ void C_vt_003AB588::Setup(CFeListPos *list, CMenuItem *items)
     MoveBar(0.0f);
 }
 
-// FUNCTION: 0x000e3140 ?Func_E3140@C_vt_003AB588@@QAEXH@Z (NONMATCHING the game re-reads the flag (+0x5A) and the list pointer (+0xC) from memory after the colour switch and spills delta/abs(delta) to the stack (frame 0x24, text in EBX); ours caches both in registers, spills text and has a 0x34 frame; reading both through volatile gets the 0x24 frame and EBX=text but delta is still register-resident; tried: dist = flag ? delta != 0 : abs(delta) switch, volatile flag/list reads, index computed after the switch)
+// FUNCTION: 0x000e3140 ?Func_E3140@CB3ScrollVSelectComponent@@QAEXH@Z (NONMATCHING the game re-reads the flag (+0x5A) and the list pointer (+0xC) from memory after the colour switch and spills delta/abs(delta) to the stack (frame 0x24, text in EBX); ours caches both in registers, spills text and has a 0x34 frame; reading both through volatile gets the 0x24 frame and EBX=text but delta is still register-resident; tried: dist = flag ? delta != 0 : abs(delta) switch, volatile flag/list reads, index computed after the switch)
 // Redraws the label of row `row`: the colour fades with the distance from the selected row, the
 // selected one is bigger, and the text shrinks to fit the width at +0x50.
-void C_vt_003AB588::Func_E3140(int row)
+void CB3ScrollVSelectComponent::Func_E3140(int row)
 {
     int delta = row - Raw<signed char>(0x59);
     float y = (float)row * g_fe_5718AC + Raw<float>(0x40);
@@ -157,8 +157,8 @@ void C_vt_003AB588::Func_E3140(int row)
 }
 
 // FUNCTION: 0x000e32f0 (NONMATCHING only instruction scheduling of the SetupBar arguments: the game pushes colour and t before computing the 4th float and the width last; tried: row/bar/arg locals, width local before/after a, a inline in the call, operand order, inline bar cast; suspect: the included NONMATCHING SetupBar 0xFB810 body or callee-side XMM use changes the scheduler, source order has no effect; best score 22)
-// Slides the highlight bar t of the way to the selected row (same shape as C_vt_003AB4C8::MoveBar).
-void C_vt_003AB588::MoveBar(float t)
+// Slides the highlight bar t of the way to the selected row (same shape as CB3VOptionsSelectComponent::MoveBar).
+void CB3ScrollVSelectComponent::MoveBar(float t)
 {
     int idx = Raw<signed char>(0x59);
     CFeSpriteDef *row = Raw<CFeSpriteDef *>(0x14 + idx * 4);
@@ -175,7 +175,7 @@ void C_vt_003AB588::MoveBar(float t)
 }
 
 // The bar slide of MoveBar, expanded in Slot0's phases 2-4 (the phase 5 site calls the out-of-line copy).
-static __forceinline void SlideBar(C_vt_003AB588 *w, float t)
+static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t)
 {
     int idx = w->Raw<signed char>(0x59);
     CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
@@ -192,7 +192,7 @@ static __forceinline void SlideBar(C_vt_003AB588 *w, float t)
 }
 
 // The two arrows fade with the slide time t (the first and last row show them highlighted).
-static __forceinline void FadeArrows(C_vt_003AB588 *w, float t)
+static __forceinline void FadeArrows(CB3ScrollVSelectComponent *w, float t)
 {
     CFeSpriteDef *up = w->Raw<CFeSpriteDef *>(0x30);
     CVec4 c;
@@ -208,11 +208,11 @@ static __forceinline void FadeArrows(C_vt_003AB588 *w, float t)
     down->colour = c2;
 }
 
-// FUNCTION: 0x000e33b0 ?Slot0@C_vt_003AB588@@UAEXH@Z (NONMATCHING 331 diff lines, frame 0x34 and the switch/phase structure agree; the game loads t after the 0.9/n divide and copies it to XMM7 (arrows re-read the global), ours hoists the load above the divide and keeps t in XMM7 only; tried: arrows via global vs t, ternary vs if-assign for the arrow scale, MoveBar body as static forceinline SlideBar)
+// FUNCTION: 0x000e33b0 ?Slot0@CB3ScrollVSelectComponent@@UAEXH@Z (NONMATCHING 331 diff lines, frame 0x34 and the switch/phase structure agree; the game loads t after the 0.9/n divide and copies it to XMM7 (arrows re-read the global), ours hoists the load above the divide and keeps t in XMM7 only; tried: arrows via global vs t, ternary vs if-assign for the arrow scale, MoveBar body as static forceinline SlideBar)
 // Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered
 // by row), phases 3/4 slide them out (3 keeps the selected label and fades it), phase 5 redraws the
 // labels when the selection moved, then runs the selected label's flash.
-void C_vt_003AB588::Slot0(int arg)
+void CB3ScrollVSelectComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     switch (g_feScreenPhase) {
@@ -303,9 +303,9 @@ void C_vt_003AB588::Slot0(int arg)
     Raw<CFeSpriteDef *>(0x14 + Raw<signed char>(0x59) * 4)->m_2C = f;
 }
 
-// FUNCTION: 0x000e3980 ?Func_E3980@C_vt_003AB588@@QAEXXZ (NONMATCHING layer register (game edi, mine esi) and the hoisted (layer+1)*16 + 4 (game keeps the +4 in the loop lea); tried: layer+1 inline, int/short layer local, rowLayer local, m_layer reread)
+// FUNCTION: 0x000e3980 ?Func_E3980@CB3ScrollVSelectComponent@@QAEXXZ (NONMATCHING layer register (game edi, mine esi) and the hoisted (layer+1)*16 + 4 (game keeps the +4 in the loop lea); tried: layer+1 inline, int/short layer local, rowLayer local, m_layer reread)
 // Frees the per-row sprites (layer m_layer + 1), then the three extra blocks (+0x30, +0x34, +0x38) on m_layer.
-void C_vt_003AB588::Func_E3980()
+void CB3ScrollVSelectComponent::Func_E3980()
 {
     m_active = false;
     int layer = m_layer;

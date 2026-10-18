@@ -49,7 +49,7 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
         if (players[i])
             *(float *)((char *)players[i] + 0x184) = g_audioTime;
     }
-    C_vt_003AB490 &w = g_widgetMgr.m_w0A98;
+    CB3HeadingComponent &w = g_widgetMgr.m_w0A98;
     int layer = w.m_layer;
     w.m_active = true;
     w.m_0B = false;
@@ -89,7 +89,7 @@ void C_vt_003ABF14::Slot0()
         return;
     int *state = (int *)((char *)this + 0x14);
     float *startTime = (float *)((char *)this + 0x18);
-    if (g_race.input.IdleTime(-1) > 90.0f) {
+    if (g_game.input.IdleTime(-1) > 90.0f) {
         g_fe_557A68 = 5;
         g_feFlag_55927F = true;
         g_feScreenTimer = g_fe_557838;
@@ -105,14 +105,14 @@ void C_vt_003ABF14::Slot0()
     }
     switch (*state) {
     case 1:
-        if (!g_race.input.MenuAccept(1))
+        if (!g_game.input.MenuAccept(1))
             return;
         if (!(g_audioTime > *startTime + 2.0f))
             return;
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         break;
     case 0:
-        if (!g_race.input.ButtonAPressed(true, -1))
+        if (!g_game.input.ButtonAPressed(true, -1))
             return;
         if (!(g_audioTime > *startTime + 2.0f))
             return;
@@ -129,7 +129,7 @@ void C_vt_003ABF14::Slot0()
             *state = 1;
             return;
         }
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         break;
     default:
         return;

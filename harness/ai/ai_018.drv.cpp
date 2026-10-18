@@ -39,13 +39,13 @@ bool CPlayerFlow::TestFlag(int bit) const
     return (m_flags & ((unsigned __int64)1 << bit)) != 0;
 }
 
-CBoostFx   g_fx[2];
+CBoostFx   g_effectsManager[2];
 CBoostView g_view[2];
 extern "C" __declspec(dllexport) void HarnessBoostFx(CFlameRacer *r, int i)
 {
     // 0x1A6DA: eax = racer, ebx = view, the fx block pushed
-    SetupBoostFx(&g_view[i], (CRacer *)r, &g_fx[i]);
-    SetupBoostFx(&g_view[1], 0, &g_fx[0]);
+    SetupBoostFx(&g_view[i], (CRacer *)r, &g_effectsManager[i]);
+    SetupBoostFx(&g_view[1], 0, &g_effectsManager[0]);
 }
 
 // 0x17A480 (Update) tail-calls UpdateEffects: this=ECX, racer=EAX.

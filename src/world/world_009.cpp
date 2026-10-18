@@ -3,7 +3,7 @@
 #include "world/trafficaxle.h"
 #include "traffic/trafficcar.h"
 
-inline CTrafficDriver *GetTrafficDriver(unsigned char index)
+inline CB3TrafficVehicle *GetTrafficDriver(unsigned char index)
 {
     if (index == 0xFF)
         return 0;
@@ -11,7 +11,7 @@ inline CTrafficDriver *GetTrafficDriver(unsigned char index)
 }
 
 // FUNCTION: 0x0019dbf0
-void CTrafficAxle::Attach(const CTrafficDriver *driver)
+void CTrafficAxle::Attach(const CB3TrafficVehicle *driver)
 {
     const SScriptedLane *scripted = (const SScriptedLane *)driver->m_10c;
     if (scripted) {
@@ -50,7 +50,7 @@ bool CTrafficAxle::Advance()
         return false;
     }
 
-    CTrafficDriver *driver = GetTrafficDriver(m_driver);
+    CB3TrafficVehicle *driver = GetTrafficDriver(m_driver);
     int point;
     CTrafficPath *start;
     const SScriptedLane *scripted = (const SScriptedLane *)driver->m_10c;

@@ -52,7 +52,7 @@ static __forceinline void SetDbgVertex(SRoadDbgVertex *v, const CVec4 &p, CRGBA 
 // Called from CAppState::DrawDebug (0x13FB0) when the app's debug flag at +0x25F1 is set.
 void DrawTrafficDebug2C640()
 {
-    if (!g_trafficWorld.m_data || g_trafficFrozen)
+    if (!g_trafficSystem.m_data || g_trafficFrozen)
         return;
 
     CRGBA colour1;
@@ -69,7 +69,7 @@ void DrawTrafficDebug2C640()
     BindShadowTexture(0);
     RwXbSetRenderState(0x40, 0);
 
-    int index = g_trafficWorld.m_363A4;
+    int index = g_trafficSystem.m_363A4;
     if (index >= g_raceState.numSplits)
         goto done;
 

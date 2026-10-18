@@ -3,7 +3,7 @@
 #define NEED_BOTHKINDZERO
 #include "gamemodes/moderules.standins.h"
 
-CGameMode  g_mode;
+CB3GameMode  g_mode;
 CRacerSlot g_racerSlots[8];
 int        g_sink;
 
@@ -13,7 +13,7 @@ void CRacerSlotObject::Slot2() {}
 void CRacerSlotObject::OnBoostRefilled() { g_sink++; }
 CRacerSlotObject g_slotObject;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CGameMode *mode, CRacer *racer, CModeQuery *q)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3GameMode *mode, CRacer *racer, CModeQuery *q)
 {
     int v;
     mode->GetQueryValue(0, q, &v);

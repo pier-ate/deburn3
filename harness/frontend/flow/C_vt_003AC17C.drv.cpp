@@ -22,9 +22,9 @@ char g_xnetLinkStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_xnetLink@@3VCXNetLink@@A=_g_xnetLinkStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CRaceObj g_race;
+CB3Game g_game;
 bool g_fe_57BD1C;
-void *volatile g_flowEscape[] = { &g_race, &g_fe_57BD1C, &g_xnetLink, &g_netSession, &g_screenMgr, &g_menuFlow };
+void *volatile g_flowEscape[] = { &g_game, &g_fe_57BD1C, &g_xnetLink, &g_netSession, &g_screenMgr, &g_menuFlow };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];

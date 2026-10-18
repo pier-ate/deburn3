@@ -26,11 +26,11 @@ extern const CgsID g_trackVariants[kNumTrackVariants];
 const CgsID g_trackVariants[kNumTrackVariants] = { 0x3333, 0x4444 };
 void *volatile g_escapeBE84c[] = { (void *)g_vehicleIds};
 extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
-void *volatile g_escapeBE84b[] = { &g_race.trackList};
+void *volatile g_escapeBE84b[] = { &g_game.trackList};
 // 0x158640 FindTrackIndex: cdecl, id on the stack.
 int FindTrackIndex(CgsID id) { g_onlSink[12] = (int)id; g_onlClob(); return g_onlSink[13]; }
-// 0xF0D30 C_vt_003AB4C8::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
-void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
+// 0xF0D30 CB3VOptionsSelectComponent::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
+void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
 {
     char *p = (char *)this;
     g_onlSink[3] = on;
@@ -51,7 +51,7 @@ CTextBank   *g_textBank;
 float        g_fe_572104[9];
 void *volatile g_escapeBE84[] = { &g_textBank, g_fe_572104, g_widgetMgrStorage };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     ONL_ALIGNED_FRAME();
@@ -65,7 +65,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     g_onlSink[5] = (int)this;
 }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
-void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);

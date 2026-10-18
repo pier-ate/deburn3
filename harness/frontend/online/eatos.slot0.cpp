@@ -73,16 +73,16 @@ bool CFeListPos::Next()
 }
 
 // The keyboard widget (this=EAX, call out).
-void C_vt_003AB5A8::SelectPage2() { g_s0Sink[0] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::SelectPage3() { g_s0Sink[1] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::SelectPage4() { g_s0Sink[2] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CDF80() { g_s0Sink[3] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE080() { g_s0Sink[4] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE140() { g_s0Sink[5] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE200() { g_s0Sink[6] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE250() { g_s0Sink[7] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectPage2() { g_s0Sink[0] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectPage3() { g_s0Sink[1] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectPage4() { g_s0Sink[2] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CDF80() { g_s0Sink[3] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE080() { g_s0Sink[4] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE140() { g_s0Sink[5] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE200() { g_s0Sink[6] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE250() { g_s0Sink[7] = (int)this; g_s0Clob(); }
 // 0xCF2E0: this=EAX, type and index on the stack, ret 8.
-void C_vt_003AB5A8::Func_CF2E0(int type, int index)
+void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
 {
     CONV_STACK(type);
     CONV_STACK(index);
@@ -91,11 +91,11 @@ void C_vt_003AB5A8::Func_CF2E0(int type, int index)
     g_s0Sink[9] = type + index;
 }
 // 0xD0120: this=ECX, value=EAX; calls out.
-void C_vt_003AB5A8::Func_D0120(int value) { g_s0Sink[10] = value; g_s0Sink[11] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_s0Sink[10] = value; g_s0Sink[11] = (int)this; g_s0Clob(); }
 // 0xD0020 SetTextUtf8: this on the stack, text=EDX, flag on the stack, ret 8.
 static void __fastcall S0Utf8Sink(int a, const char *src) { g_s0Sink[28] += *src + a; g_s0Clob2(); }
 PIN_FUNC(S0Utf8Sink);
-void C_vt_003AB5A8::SetTextUtf8(const char *text, bool flag)
+void CB3OnScreenKeyboardComponent::SetTextUtf8(const char *text, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);
@@ -105,15 +105,15 @@ void C_vt_003AB5A8::SetTextUtf8(const char *text, bool flag)
 // 0xF0CF0 SetSeparatorOn: this=EDX, item=EAX, value on the stack, ret 4.
 static void __fastcall S0SepSink(int a, int b) { g_s0Sink[30] = a + b; g_s0Clob2(); }
 PIN_FUNC(S0SepSink);
-void C_vt_003AB4C8::SetSeparatorOn(int item, bool value)
+void CB3VOptionsSelectComponent::SetSeparatorOn(int item, bool value)
 {
     CONV_STACK(value);
     g_s0Sink[31] = item;
     S0SepSink(1, (int)this);
     g_s0Sink[32] = value;
 }
-// 0xD5DA0 C_vt_003AB5D0::Func_D5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
+// 0xD5DA0 CB3PromptsComponent::Func_D5DA0 (this=ESI, three stack args, ret 0xC).
+void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);

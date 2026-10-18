@@ -7,7 +7,7 @@
 bool CLapCounter::IsOnLastLap()
 {
     unsigned char laps;
-    if (g_race.current && g_race.current == &g_special)
+    if (g_game.current && g_game.current == &g_special)
         laps = numLaps[1] / 2;
     else
         laps = numLaps[1];

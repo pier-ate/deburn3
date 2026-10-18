@@ -78,7 +78,7 @@ void CFeTexDict::Free(int layer, void *mem)
 }
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     ALIGN_NEED();
     CONV_STACK(text);
@@ -89,7 +89,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xB9620 Open: this and mode on the stack, ret 8.
-bool C_vt_003AB4F0::Open(int mode)
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -113,4 +113,4 @@ bool C_vt_003AB4A0::Refresh()
 struct CAcPinned { __declspec(noinline) void Touch() { g_acSink[11] = (int)this; g_acClob(); } };
 typedef void (CAcPinned::*PFN_AcTouch)();
 PIN_METHOD(CAcPinned, Touch, PFN_AcTouch);
-bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CAcPinned *)this)->Touch(); g_acSink[10] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CAcPinned *)this)->Touch(); g_acSink[10] = 1; return true; }

@@ -116,10 +116,10 @@ void *volatile g_escape4E0[] = { &g_vehicleList, g_vehicleUnlocked, &g_feLobby, 
 
 int g_feScreenPhase;
 
-C_vt_003AB4E0 g_w4E0;
+CB3CarouselComponent g_w4E0;
 
 CVec2 g_bddOut;
-__declspec(noinline) void BD0D0Caller(C_vt_003AB4E0 *x)
+__declspec(noinline) void BD0D0Caller(CB3CarouselComponent *x)
 {
     ALIGN_PROVIDER();
     x->Func_BD0D0();
@@ -128,7 +128,7 @@ __declspec(noinline) void BD0D0Caller(C_vt_003AB4E0 *x)
 extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
 {
     w->Slot0(dt);
-    C_vt_003AB4E0 *x = &g_w4E0;
+    CB3CarouselComponent *x = &g_w4E0;
     int r = 0;
     if (x->CanStepForward()) r += 1;
     if (x->CanStepBack()) r += 2;
@@ -142,7 +142,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     r += (int)g_bddOut.x;
     BD0D0Caller(x);
     x->Func_BD9C0();
-    x->C_vt_003AB4E0::Release();
+    x->CB3CarouselComponent::Release();
     x->BeginStepBack();
     Func_BCF50(x);
     r += FeLobbyPageTextId(dt);

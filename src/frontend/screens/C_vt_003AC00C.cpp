@@ -9,7 +9,7 @@
 void C_vt_003AC00C::Slot0()
 {
     if (g_feScreenPhase == 5 &&
-        (g_race.input.MenuAccept(0) ||
-         (g_race.input.MenuAccept(1) && g_race.current && g_race.current == &g_special)))
+        (g_game.input.MenuAccept(0) ||
+         (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_special)))
         BeginScreenExit(true);
 }

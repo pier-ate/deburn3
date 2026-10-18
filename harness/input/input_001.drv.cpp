@@ -3,7 +3,7 @@ extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
 #include "input/options.h"
 #include "game/raceobj.h"
 
-CRaceObj g_race;                        // 0x004A71A0 (the options are at +0x7000)
+CB3Game g_game;                        // 0x004A71A0 (the options are at +0x7000)
 bool  g_pal50Hz;
 char  g_45B9B8;
 int   g_language;
@@ -15,7 +15,7 @@ bool  g_soundMono, g_sfxAltMixer;
 unsigned char g_sfxMixFlagsB;
 unsigned int  g_sfxMixFlagsA;
 
-static CGameOptions *Options() { return (CGameOptions *)((char *)&g_race + 0x7000); }
+static CGameOptions *Options() { return (CGameOptions *)((char *)&g_game + 0x7000); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
@@ -27,7 +27,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
         Options()->ApplySound();        // 0x69554: mov edi,0x4AE1A0
 }
 
-// Address-taken in the game (members of g_race and of the 0x411560 sound block; rule 7).
+// Address-taken in the game (members of g_game and of the 0x411560 sound block; rule 7).
 void *volatile g_optEscapes[] = {
     &g_4D075C, &g_4D13AC, &g_sfxVolume, &g_sfxVolume2, &g_sfxLevelA, &g_sfxLevelB,
     &g_soundMono, &g_sfxMixFlagsA, &g_sfxMixFlagsB, &g_screenOffsetX, &g_screenOffsetY,

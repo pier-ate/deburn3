@@ -74,7 +74,7 @@ bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
 PIN_FUNC(Func_1E2B0);
 
 // Const tables of the game as raw storage (the lookups must stay loads).
-// (g_pickKindIdx / g_pickKindMode live in C_vt_003AB4D0.df960.cpp.)
+// (g_pickKindIdx / g_pickKindMode live in CB3SatNavComponent.df960.cpp.)
 extern "C" int g_pickBgIconsStorage[24];
 extern "C" signed char g_eventRankStorage[96];
 int g_pickBgIconsStorage[24] = { 1, 2, 3, 4, 5, 6 };

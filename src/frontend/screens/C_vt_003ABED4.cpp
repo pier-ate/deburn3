@@ -64,7 +64,7 @@ bool C_vt_003ABED4::Activate()
         g_widgetMgr.m_w0A98.SetText(0xE, (const unsigned short *)&g_musicPlayer.m_4ec[4]);
         g_widgetMgr.m_w0D80.Func_D4700(PromptMask(g_soundtrackModeTextIds[mode], 0), 3);
     }
-    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_64 = g_feFlag_55927D;
@@ -390,7 +390,7 @@ static __forceinline bool AnyPadJustPressed(int button)
 {
     CPad *pads[kNumPads];
     bool any = false;
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         if (p) {
@@ -413,11 +413,11 @@ void C_vt_003ABED4::Slot0()
     int style = 0xF;
     if (g_feScreenPhase != 5)
         return;
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         g_options.m_3A = (m_9C0 == 2);
         ApplySoundtrackFlags(this);
         *(int *)((char *)&g_musicPlayer + 0x568) = m_93C;   // 0x411B50
-    } else if (g_race.input.MenuBack(0)) {
+    } else if (g_game.input.MenuBack(0)) {
         ApplySongOptions();
     } else {
         if (AnyPadJustPressed(18)) {
@@ -436,7 +436,7 @@ void C_vt_003ABED4::Slot0()
                 g_widgetMgr.m_w0D80.Func_D5DA0(0x2800010A, style);
             }
         }
-        if (g_race.input.MenuUp(0)) {
+        if (g_game.input.MenuUp(0)) {
             if (m_938 > 0) {
                 m_938--;
                 RestartSongPreview(this, m_938);
@@ -444,7 +444,7 @@ void C_vt_003ABED4::Slot0()
             }
             return;
         }
-        if (g_race.input.MenuDown(0)) {
+        if (g_game.input.MenuDown(0)) {
             if ((unsigned)m_938 < ((CMusicPreset *)m_9BC)->count - 1) {
                 m_938++;
                 RestartSongPreview(this, m_938);
@@ -454,7 +454,7 @@ void C_vt_003ABED4::Slot0()
         }
         if (!((CSoundtrackInfo *)m_9BC)->m_54)
             return;
-        if (g_race.input.MenuLeft(0)) {
+        if (g_game.input.MenuLeft(0)) {
             int c = SongFlagsToChoice(m_95C);
             do {
                 if (c == 0)
@@ -462,7 +462,7 @@ void C_vt_003ABED4::Slot0()
                 c--;
             } while (!SetSongChoice(m_938, c));
         }
-        if (g_race.input.MenuRight(0)) {
+        if (g_game.input.MenuRight(0)) {
             int c = SongFlagsToChoice(m_95C);
             do {
                 c++;

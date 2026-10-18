@@ -10,17 +10,17 @@ PIN_FUNC(QueryPerformanceFrequency);
 PIN_FUNC(QueryPerformanceCounter);
 
 struct CGameStub { char m_pad[0x2E198]; CFrameTimer m_timer; char m_pad2[0x40]; int m_frames; bool m_hiRate; };
-CGameStub g_game;
+CGameStub g_gameStub;
 extern "C" __declspec(dllexport) void HarnessEntry(int pal)
 {
     if (pal)
-        g_game.m_timer.Init(20.0f, 100.0f);
+        g_gameStub.m_timer.Init(20.0f, 100.0f);
     else
-        g_game.m_timer.Init(16.666666f, 100.0f);
-    if (g_game.m_hiRate)
-        g_game.m_frames = g_game.m_timer.Update(2, 8);
+        g_gameStub.m_timer.Init(16.666666f, 100.0f);
+    if (g_gameStub.m_hiRate)
+        g_gameStub.m_frames = g_gameStub.m_timer.Update(2, 8);
     else
-        g_game.m_frames = g_game.m_timer.Update(1, 4);
+        g_gameStub.m_frames = g_gameStub.m_timer.Update(1, 4);
 }
 
 // CRT 64-bit helpers (the harness links /NODEFAULTLIB); bodies don't matter.

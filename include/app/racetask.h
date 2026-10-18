@@ -1,10 +1,10 @@
 // The in-race tasks (interface I05, family F02; docs/research/classes.md 4.3): objects inside the
-// game object (g_race) that drive one kind of race through eight argument-less virtuals. The task
-// the game runs is CRaceObj::current (0x4D5370).
+// game object (g_game) that drive one kind of race through eight argument-less virtuals. The task
+// the game runs is CB3Game::current (0x4D5370).
 //
-//   vtable 0x3A9ACC  CRaceTask     g_race+0x2D430 (src/app/worldtime.cpp)   single-player race
-//   vtable 0x3A9E5C  CNetRaceTask  g_race+0x2D7C8 (src/app/worldtime.cpp)   online race
-//   vtable 0x3A939C  C_vt_003A939C g_race+0x2D5F8 (src/app/C_vt_003A939C.cpp)
+//   vtable 0x3A9ACC  CB3OnePlayerStage     g_game+0x2D430 (src/app/worldtime.cpp)   single-player race
+//   vtable 0x3A9E5C  CB3OnlineStage  g_game+0x2D7C8 (src/app/worldtime.cpp)   online race
+//   vtable 0x3A939C  C_vt_003A939C g_game+0x2D5F8 (src/app/C_vt_003A939C.cpp)
 //
 // Slots 5 (0x1A8B0) and 6 (0x1A8D0) are shared by all three: they are the base class's, defined in
 // worldtime.cpp. The layout is game/raceobj.h's CLink (mode at +0x1B8, owner at +0x1BC).
@@ -17,7 +17,7 @@
 #include "core/defs.h"
 #include "gamemodes/task.h"
 
-// The game-mode rules object as the tasks see it (the F01 CGameMode of gamemodes/gamemode.h).
+// The game-mode rules object as the tasks see it (the F01 CB3GameMode of gamemodes/gamemode.h).
 // MERGE ITEM: gamemode.h declares these slots as void placeholders (V02, V03, V04, V08, V09, V10,
 // V56); the return types here are the ones the tasks use.
 class CTaskMode
@@ -30,7 +30,7 @@ public:
     virtual void V05(); virtual void V06(); virtual void V07();
     virtual bool WantsExit();                           // slot 8 (+0x20)
     virtual bool IsFinished();                          // slot 9 (+0x24)
-    virtual int  HudLayout();                           // slot 10 (+0x28) -> CHud::m_174
+    virtual int  HudLayout();                           // slot 10 (+0x28) -> CB3HUDManager::m_174
     virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14();
     virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18();
     virtual void V19(); virtual void V20(); virtual void V21(); virtual void V22();
@@ -70,7 +70,7 @@ public:
 };
 
 // 0x3A9ACC: the single-player race.
-class CRaceTask : public CTaskLink
+class CB3OnePlayerStage : public CTaskLink
 {
 public:
     virtual void Reset();                               // 0x00019FE0
@@ -82,7 +82,7 @@ public:
 };
 
 // 0x3A9E5C: the online race (net session 0x572980).
-class CNetRaceTask : public CTaskLink
+class CB3OnlineStage : public CTaskLink
 {
 public:
     virtual void Reset();                               // 0x0001A910
@@ -99,7 +99,7 @@ public:
 };
 
 // 0x3A939C: the two-player split-screen race.
-class CSplitRaceTask : public CTaskLink
+class CB3TwoPlayerSplitScreenStage : public CTaskLink
 {
 public:
     virtual void Reset();                               // 0x00020970
@@ -120,7 +120,7 @@ extern bool  g_raceOver;                // 0x00752D32
 extern bool  g_hudHidden;               // 0x0073BACA
 extern CgsID g_raceMusicId;             // 0x004D4250
 
-// Per-race view state at 0x4CFAD0 (g_race+0x28930; placeholder names).
+// Per-race view state at 0x4CFAD0 (g_game+0x28930; placeholder names).
 struct CPad;
 extern CPad *g_racePad;                 // 0x004CFAD0 the local player's pad
 extern char  g_raceLocalPlayer;         // 0x004CFAE8
@@ -131,7 +131,7 @@ extern bool  g_raceViewReset;           // 0x004CFAF0
 extern float g_raceStartTime2;          // 0x004CFB10
 extern bool  g_raceViewFlag;            // 0x004CFB14
 
-// g_race fields in its unnamed range (MERGE ITEM: CRaceObj members +0x2E1ED, +0x2E1EE, +0x2E1F0).
+// g_game fields in its unnamed range (MERGE ITEM: CB3Game members +0x2E1ED, +0x2E1EE, +0x2E1F0).
 extern bool  g_race2E1ED;               // 0x004D538D
 extern bool  g_race2E1EE;               // 0x004D538E
 extern int   g_race2E1F0;               // 0x004D5390
@@ -143,9 +143,9 @@ struct CLapSource { char pad[0x3B8]; int laps; };
 extern int         g_735520;            // 0x00735520
 extern CLapSource *g_735524;            // 0x00735524
 
-// The game-mode objects inside g_race whose HUD state the online task leaves alone.
-extern char g_modeA[];                  // 0x004D4FFC (g_race+0x2DE5C)
-extern char g_modeB[];                  // 0x004D5070 (g_race+0x2DED0)
+// The game-mode objects inside g_game whose HUD state the online task leaves alone.
+extern char g_modeA[];                  // 0x004D4FFC (g_game+0x2DE5C)
+extern char g_modeB[];                  // 0x004D5070 (g_game+0x2DED0)
 
 // ---- callees owned by other modules (declared here until their owners are decompiled) ----
 class CViewCamera;
@@ -166,15 +166,15 @@ inline void UpdateBoostEffects(CRacer *racers, CViewCamera *camera, CBoostEffect
 }
 
 // The entity manager at 0x0060EA00 (debug/entitymgr.h declares only its clock).
-class CEntityMgr
+class CB3World
 {
 public:
     void BeginFrame();                  // 0x001AE2A0 (this=ESI)
     void BeginReplayFrame();            // 0x001AE2F0 (this=ESI)
-    void Func_1A9C50();                 // 0x001A9C50 (this on the stack, ret 4; p245: CRaceObj::Init)
-    void Func_1AA720();                 // 0x001AA720 (this on the stack, ret 4; R1: called by CRaceObj::UpdateCurrent)
+    void Construct();                 // 0x001A9C50 (this on the stack, ret 4; p245: CB3Game::Init)
+    void Update();                 // 0x001AA720 (this on the stack, ret 4; R1: called by CB3Game::UpdateCurrent)
 };
-extern CEntityMgr g_entityMgr;          // 0x0060EA00
+extern CB3World g_world;          // 0x0060EA00
 
 extern CViewCamera g_viewCamera2;       // 0x004D62A0 (split screen, g_graphicsManager+0x130)
 extern float g_invViewWidth2;           // 0x004D6330

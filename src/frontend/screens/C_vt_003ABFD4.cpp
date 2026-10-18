@@ -61,7 +61,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
     body->m_04 = 0;
     v->m_rows[0] = 0;
     int count = 1;
-    if (!g_race.IsShowingReplay() && !(g_session && (void *)g_session == (void *)&g_race.crashSetup2P)) {
+    if (!g_game.IsShowingReplay() && !(g_session && (void *)g_session == (void *)&g_game.crashSetup2P)) {
         v->m_mode = 1;
         v->m_body1.title = g_textBank->strings[0x186];
         v->m_body1.kind = 7;
@@ -101,7 +101,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
     case 2: {
         g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0x183]);
         a = 0x18A;
-        C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+        CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
         int lo = g_widgetMgr.m_w0000.m_layer + 1;
         int hi = g_widgetMgr.m_w0000.m_layer + 2;
         fader.m_64 = g_feFlag_55927D;
@@ -151,8 +151,8 @@ void C_vt_003ABFD4::Slot0()
     if (g_feScreenPhase != 5)
         return;
     if (v->m_mode != 3 && !g_fe_5A3759)
-        who = (char)g_race.feLocalPlayer;
-    CPad *pad = &g_race.input.pads[g_race.input.padOfPlayer[who]];
+        who = (char)g_game.feLocalPlayer;
+    CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[who]];
 
     if (pad->menu.rep[kMenuUp].pressed && v->m_list.pos != 0) {
         v->m_list.pos--;
@@ -212,7 +212,7 @@ void C_vt_003ABFD4::Slot0()
         }
     } else if (pad->menu.rep[5].pressed) {
         v->m_54 = true;
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -231,7 +231,7 @@ void C_vt_003ABFD4::Slot0()
         if (v->m_mode == 3) {
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
         } else {
             g_fe_557A68 = 6;
             g_feFlag_55927F = true;

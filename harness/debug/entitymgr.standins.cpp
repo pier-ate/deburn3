@@ -42,7 +42,7 @@ bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
     return true;
 }
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink = (int)this; g_sink = reason; g_fp(); }
-bool CRaceObj::IsShowingReplay() { g_sink = (int)this; g_fp(); return g_sink != 0; }
+bool CB3Game::IsShowingReplay() { g_sink = (int)this; g_fp(); return g_sink != 0; }
 // CgsIDToString, CIdList::IsEnabled/Find: the real bodies
 #include "../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../src/assets/assets_007.cpp"

@@ -46,7 +46,7 @@ bool C_vt_003A9EA0::Slot63() { return false; }
 
 C_vt_003A9EA0 g_mode;
 
-extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b)
+extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int b)
 {
     int r = 0;
     mode->V01();

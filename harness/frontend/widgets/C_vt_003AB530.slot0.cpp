@@ -1,4 +1,4 @@
-// Callee stand-ins of C_vt_003AB530::Slot0 (0xC6720): the real CSprite::SetAngles / SetScale (0xF3170, 0xF31B0),
+// Callee stand-ins of CB3GlobeComponent::Slot0 (0xC6720): the real CSprite::SetAngles / SetScale (0xF3170, 0xF31B0),
 // the out-of-line CVec4 copies (operator= 0x116A0), CFeSprite::SetImage (0x1C19A0, the real body),
 // SetupStyledTextB (0x1C4EE0), FloorF (0x1AF40) and the globe sound cue (0x141520).
 #include "frontend/widgetmgr.h"

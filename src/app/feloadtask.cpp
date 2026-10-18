@@ -1,4 +1,4 @@
-// The front-end loader task (vtable 0x3A9E7C, g_feLoader; config/tu_split.csv tu 5,
+// The front-end loader task (vtable 0x3A9E7C, g_frontEnd; config/tu_split.csv tu 5,
 // 0x146E0-0x15510): the state machine's SetState, the texture-table fix-up, the lobby clear and the
 // movie shutdown. include/app/feloadtask.h describes the loader's fields.
 #include "core/defs.h"
@@ -54,7 +54,7 @@ void FixupTextureTable(CPackedTable *table)
     }
 }
 
-// The two sub-objects at CFeLoader+0x1B8 / +0x1BC (placeholder views; only these slots are called).
+// The two sub-objects at CB3FrontEnd+0x1B8 / +0x1BC (placeholder views; only these slots are called).
 struct CFeSubObject
 {
     virtual void V0() = 0;
@@ -64,7 +64,7 @@ struct CFeSubObject
     virtual void V4() = 0;
 };
 
-// Fields CFeLoader::Reset writes (this TU's view of the loader; placeholder names).
+// Fields CB3FrontEnd::Reset writes (this TU's view of the loader; placeholder names).
 struct SFeLoaderReset
 {
     char  m_pad000[0x1B8];
@@ -91,7 +91,7 @@ struct SFeLoaderReset
 };
 
 // FUNCTION: 0x00014760
-void CFeLoader::Reset()
+void CB3FrontEnd::Reset()
 {
     SFeLoaderReset *d = (SFeLoaderReset *)this;
     static bool s_gainRegistered;       // 0x004A1C7B
@@ -126,13 +126,13 @@ void CFeLoader::Reset()
     d->m_1c0 = true;
 }
 
-// FUNCTION: 0x00014c80 ?Slot2@CFeLoader@@
+// FUNCTION: 0x00014c80 ?Slot2@CB3FrontEnd@@
 // (esc123: the game's `mov eax,[..]; test eax,eax; je; mov ecx,eax` vcalls = the member read twice,
 // test and call (a reference here); a pointer local loads ECX directly.)
-void CFeLoader::Slot2()
+void CB3FrontEnd::Slot2()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
-    if (g_race.flag && g_app.paused) {
+    if (g_game.flag && g_app.paused) {
         if (d->m_state == MOVIESTATE_DONE) {
             d->m_movie.Update();
             if (d->m_stream && d->m_stream->m_state != 0xB)
@@ -159,11 +159,11 @@ void FeLoaderSlot3()
     if (g_feCurrentScreen == &g_screenMgr.m_s02B8 || g_feCurrentScreen == &g_screenMgr.m_s1078 ||
         g_feCurrentScreen == &g_screenMgr.m_s37D0 ||
         (g_feCurrentScreen == &g_screenMgr.m_s0D88 && g_screenMgr.m_s0D88.m_flag))
-        EntityMgrSetLobbyCursor(&g_entityMgr, g_widgetMgr.m_w60C0.m_slotB);
+        EntityMgrSetLobbyCursor(&g_world, g_widgetMgr.m_w60C0.m_slotB);
 }
 
 // FUNCTION: 0x000154a0
-void CFeLoader::Func_154A0()
+void CB3FrontEnd::Func_154A0()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
     if (d->m_state != MOVIESTATE_CLOSED) {
@@ -184,10 +184,10 @@ static __forceinline float *VoiceVolume(CStreamVoice *v)
     return (float *)((char *)v + 0x15C);
 }
 
-// FUNCTION: 0x00014fb0 ?LoadMovie@CFeLoader@@ (NONMATCHING: the game pushes EDI (the 0x1CB6C0 Open call's 4th arg) at the dominating block before the id==0x24 test so every later return shares a pop-edi epilogue and the first early-out return stays inline; here EDI is saved only around the call so all return-true blocks merge; tried: single-return restructure, flag-test duplicated branches, if(id != 0x24) else-layout, stand-in conv shaping (this EBX, EDI arg))
+// FUNCTION: 0x00014fb0 ?LoadMovie@CB3FrontEnd@@ (NONMATCHING: the game pushes EDI (the 0x1CB6C0 Open call's 4th arg) at the dominating block before the id==0x24 test so every later return shares a pop-edi epilogue and the first early-out return stays inline; here EDI is saved only around the call so all return-true blocks merge; tried: single-return restructure, flag-test duplicated branches, if(id != 0x24) else-layout, stand-in conv shaping (this EBX, EDI arg))
 // Opens the soundtrack of the current movie (voice or stream) and sets its volume from the music
 // and sfx percentages. Returns false only when the engine refuses to open it.
-bool CFeLoader::LoadMovie()
+bool CB3FrontEnd::LoadMovie()
 {
     CONV_STACK_THIS();
     SFeLoaderData *d = (SFeLoaderData *)this;
@@ -247,7 +247,7 @@ bool CFeLoader::LoadMovie()
     return true;
 }
 
-// Fields CFeLoader::StreamReady uses (this TU's view of the loader; placeholder names).
+// Fields CB3FrontEnd::StreamReady uses (this TU's view of the loader; placeholder names).
 struct SFeLoaderStream
 {
     char  m_pad000[0x1D0];
@@ -281,10 +281,10 @@ static __forceinline void FeBufInit(SFeBuf *b, char *base, int size)
     b->m_active = true;
 }
 
-// FUNCTION: 0x000151d0 ?StreamReady@CFeLoader@@
+// FUNCTION: 0x000151d0 ?StreamReady@CB3FrontEnd@@
 // Once the loader is closed (0x18) sets up its packet buffer, then opens the current movie's file
 // (one step per call); true when the open succeeded or has nothing to do.
-bool CFeLoader::StreamReady()
+bool CB3FrontEnd::StreamReady()
 {
     SFeLoaderStream *d = (SFeLoaderStream *)this;
     switch (d->m_state) {
@@ -340,7 +340,7 @@ static inline void FeReleaseVoice(CStreamVoice *&slot)
 // Stops the movie's soundtrack: the stream (+0x254) is closed and handed back to the engine's stream pool, the
 // music player goes back to mode 1 (SetMode inlined, 0x1530B-0x15418); the voice (+0x258) is faded out (state 5,
 // RenderWare stream state 1) unless already stopping, then released to the voice pool. This on the stack, ret 4.
-void CFeLoader::StopMovie()
+void CB3FrontEnd::StopMovie()
 {
     CONV_STACK_THIS();
     SFeLoaderData *d = (SFeLoaderData *)this;
@@ -369,7 +369,7 @@ extern CTrackBloom g_trackBloom7397B0;      // 0x007397B0
 
 // FUNCTION: 0x00015500
 // Virtual slot 7 of 0x3A9E7C: stores the mode constant 0x19 at +0x238.
-void CFeLoader::Slot7()
+void CB3FrontEnd::Slot7()
 {
     *(int *)((char *)this + 0x238) = 0x19;
 }
@@ -379,7 +379,7 @@ void CFeLoader::Slot7()
 // (+0x25C, Frontend.txd +0x1C8, stagehed.bin +0x1CC), releases the stream buffer and the lobby, resets the
 // lighting and the bloom, stops the owner and the mode, puts the music player back to mode 0 (SetMode
 // inlined) and clears the menu-selection block (tail jump to 0x61BF0).
-void CFeLoader::Stop()
+void CB3FrontEnd::Stop()
 {
     char *c = (char *)this;
     SFeLoaderData *d = (SFeLoaderData *)this;
@@ -419,8 +419,8 @@ void CFeLoader::Stop()
     g_musicPlayer.SetMode(0);
     c[0x263] = 0;
     *(int *)(c + 0x238) = 0x18;
-    *(int *)((char *)&g_race + 0x2E0C0) = 0;     // 0x4D5260
-    *(int *)((char *)&g_race + 0x2E0C4) = 0;     // 0x4D5264
+    *(int *)((char *)&g_game + 0x2E0C0) = 0;     // 0x4D5260
+    *(int *)((char *)&g_game + 0x2E0C4) = 0;     // 0x4D5264
     Func_61BF0(&g_frontEndRequest);
 }
 
@@ -430,8 +430,8 @@ void CFeLoader::Stop()
 #include "render/graphicsmgr.h"
 
 extern CStatusTable g_statusTable;          // 0x003F9CC0
-extern CLoadQueue g_loadQueue;              // 0x004AEDDC (g_race+0x7C3C)
-extern unsigned short g_raceW4AED89;        // 0x004AED89 (g_race+0x7BE9, two bytes set to 1)
+extern CLoadQueue g_loadQueue;              // 0x004AEDDC (g_game+0x7C3C)
+extern unsigned short g_raceW4AED89;        // 0x004AED89 (g_game+0x7BE9, two bytes set to 1)
 extern bool g_feFlag_55927C;                // 0x0055927C
 extern bool g_raceViewReset;                // 0x004CFAF0
 extern bool g_raceViewFlag;                 // 0x004CFB14
@@ -444,12 +444,12 @@ extern bool g_race2E1ED;                    // 0x004D538D
 bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
 
-// FUNCTION: 0x00014860 ?Start@CFeLoader@@ (NONMATCHING not tuned: draft from the disassembly, harness-visible; 1 run)
+// FUNCTION: 0x00014860 ?Start@CB3FrontEnd@@ (NONMATCHING not tuned: draft from the disassembly, harness-visible; 1 run)
 // Front-end loader start (virtual slot 1): status table mode 0, stop the sounds, then the steps
 // (+0x238) 1..0xC: the buffers for Data/Frontend.txd and Data/stagehed.bin, the environment,
 // the bloom, the music player and the SFX banks; then the online lobby hookup, the menu flow's first
 // state, the race task start and the view. Returns true when the front end can run.
-bool CFeLoader::Start()
+bool CB3FrontEnd::Start()
 {
     char *c = (char *)this;
     char *mp = (char *)&g_musicPlayer;

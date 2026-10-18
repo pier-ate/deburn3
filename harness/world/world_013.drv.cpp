@@ -20,7 +20,7 @@ struct CWorldStub
     char          m_pad2[0x363AF - 0x117CC - 32 * 0x18];
     unsigned char m_numLights;
 };
-CWorldStub g_world;
+CWorldStub g_worldStub;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CRoadNetwork *net, const CJunction *j, int pos, float now,
                                                    CTraffic *traffic, CTrafficPath *path, CTrafficCar *car, int k)
@@ -41,7 +41,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CRoadNetwork *net, const CJun
     g_sink += pointA + posA + pointB + posB;
 
     // 0x1A2683: update every light.
-    CTrafficLight *light = g_world.m_lights;
-    for (int i = 0; i < g_world.m_numLights; i++, light++)
+    CTrafficLight *light = g_worldStub.m_lights;
+    for (int i = 0; i < g_worldStub.m_numLights; i++, light++)
         light->Update(now);
 }

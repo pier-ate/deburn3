@@ -58,18 +58,18 @@ unsigned __int64 CFeLobby::SlotCar(int slot)
 // 0x158A60: cdecl, CgsID on the stack.
 int FindCarIndex(CgsID id) { g_ssSink[2] = (int)id + (int)(id >> 32); g_ssClob(); return g_ssSink[3]; }
 // 0xBEAE0 EntryFlag (this=EAX, index=EDX): a leaf.
-unsigned char C_vt_003AB4E0::EntryFlag(int index) { return ((unsigned char *)this)[index * 12 + 0x1F] ^ (unsigned char)(int)this; }
+unsigned char CB3CarouselComponent::EntryFlag(int index) { return ((unsigned char *)this)[index * 12 + 0x1F] ^ (unsigned char)(int)this; }
 // 0xBDF10 CanPageForward (this=EAX): a leaf.
-bool C_vt_003AB4E0::CanPageForward() { return ((int *)this)[0x244 / 4] > 0; }
+bool CB3CarouselComponent::CanPageForward() { return ((int *)this)[0x244 / 4] > 0; }
 // 0xBDF90.
 bool FeLobbyCursorHasVariants() { ASM_OPAQUE(); return g_ssSink[30] > 1; }
 // 0xCAD90 Release (virtual slot 1, called directly): this=ECX.
-void C_vt_003AB4C0::Release() { g_ssSink[24] = (int)this; g_ssClob(); }
-void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[4] = arg; }
+void CB3HelpBarComponent::Release() { g_ssSink[24] = (int)this; g_ssClob(); }
+void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
 // 0xC9F50: this=ECX.
-bool C_vt_003AB4C0::Func_C9F50() { g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
+bool CB3HelpBarComponent::Func_C9F50() { g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
 // 0xC9F10: this on the stack, text=EAX, b=CL, width=XMM0, ret 4.
-void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, bool b, float width)
+void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float width)
 {
     CONV_STACK_THIS();
     g_ssSink[25] = (int)text;
@@ -100,13 +100,13 @@ bool CInput::MenuLeft(char player) { g_ssSink[16] = player; S0MenuSink(0, (int)t
 bool CInput::MenuRight(char player) { g_ssSink[16] = player; S0MenuSink(4, (int)this); return g_ssSink[22] != 0; }
 bool CInput::MenuPressed19(char player) { g_ssSink[16] = player; S0MenuSink(5, (int)this); return g_ssSink[20] != 0; }
 // 0xBDED0.. (this=EAX): leaves.
-bool C_vt_003AB4E0::CanStepBack() { ALIGN_NEED(); g_ssSink[22] = (int)this; g_ssClob(); return g_ssSink[23] != 0; }
-bool C_vt_003AB4E0::CanStepForward() { ALIGN_NEED(); g_ssSink[24] = (int)this; g_ssClob(); return g_ssSink[25] != 0; }
-bool C_vt_003AB4E0::CanPageBack() { ALIGN_NEED(); g_ssSink[26] = (int)this; g_ssClob(); return g_ssSink[27] != 0; }
-void C_vt_003AB4E0::BeginStepBack() { ALIGN_NEED(); g_ssSink[1] = (int)this; g_ssClob(); }
-void C_vt_003AB4E0::BeginStepForward() { ALIGN_NEED(); g_ssSink[3] = (int)this; g_ssClob(); }
-void C_vt_003AB4E0::BeginPageBack() { ALIGN_NEED(); g_ssSink[6] = (int)this; g_ssClob(); }
-void C_vt_003AB4E0::BeginPageForward() { ALIGN_NEED(); g_ssSink[7] = (int)this; g_ssClob(); }
+bool CB3CarouselComponent::CanStepBack() { ALIGN_NEED(); g_ssSink[22] = (int)this; g_ssClob(); return g_ssSink[23] != 0; }
+bool CB3CarouselComponent::CanStepForward() { ALIGN_NEED(); g_ssSink[24] = (int)this; g_ssClob(); return g_ssSink[25] != 0; }
+bool CB3CarouselComponent::CanPageBack() { ALIGN_NEED(); g_ssSink[26] = (int)this; g_ssClob(); return g_ssSink[27] != 0; }
+void CB3CarouselComponent::BeginStepBack() { ALIGN_NEED(); g_ssSink[1] = (int)this; g_ssClob(); }
+void CB3CarouselComponent::BeginStepForward() { ALIGN_NEED(); g_ssSink[3] = (int)this; g_ssClob(); }
+void CB3CarouselComponent::BeginPageBack() { ALIGN_NEED(); g_ssSink[6] = (int)this; g_ssClob(); }
+void CB3CarouselComponent::BeginPageForward() { ALIGN_NEED(); g_ssSink[7] = (int)this; g_ssClob(); }
 // 0xBEB10 SlotIndex: this=ECX, slot=EAX.
 // esc189: kept opaque. The matched leaf body + LEAF_CLOBBER took this=ESI, slot=EDX here (game ECX/EAX):
 // 0x717B0 459->469, 0x71AF0 90->111.
@@ -116,15 +116,15 @@ void CFeLobby::NextVariant() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClo
 // 0xBCA70 FeVehicleIndexInClass: cdecl, three stack dwords.
 int FeVehicleIndexInClass(CgsID id, bool onlyEnabled) { g_ssSink[30] = (int)id + onlyEnabled; g_ssClob(); return g_ssSink[31]; }
 // 0xC0060 SetSlotFlag: this=EAX, v on the stack, ret 4.
-void C_vt_003AB4E8::SetSlotFlag(int v) { CONV_STACK(v); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = v; }
+void CB3CarViewComponent::SetSlotFlag(int v) { CONV_STACK(v); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = v; }
 // 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.
-void C_vt_003AB4E8::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[15] = (int)this; g_ssClob(); g_ssSink[0] = (int)id + c; }
+void CB3CarViewComponent::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[15] = (int)this; g_ssClob(); g_ssSink[0] = (int)id + c; }
 // 0x141400 (this=EAX), 0x142450 (this=ESI).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 void CSfxPlayer::Func_142450() { char *p = (char *)this; g_ssClob(); g_ssSink[4] = p[1]; g_ssClob(); g_ssSink[5] = p[2]; }
 
 // 0xC1530 / 0xBF860: this=ECX.
-__declspec(noinline) void C_vt_003AB4E8::Release() { g_ssSink[25] <<= (int)this; g_ssClob(); }
+__declspec(noinline) void CB3CarViewComponent::Release() { g_ssSink[25] <<= (int)this; g_ssClob(); }
 __declspec(noinline) void C_vt_003AB578::Release() { g_ssSink[26] <<= (int)this; g_ssClob(); }
 C_vt_003AC044 g_slot0Screen;            // keeps the vtable (and Slot0) alive
 C_vt_003AC044 *volatile g_pScreen = &g_slot0Screen;
@@ -143,14 +143,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(const UTF16 *const *arg, cons
 int g_fe_411BE4;
 int GetVehicleClass(CgsID id) { g_ssSink[40] = (int)id; g_ssClob(); return g_ssSink[41]; }
 bool C_vt_003AB4A0::Refresh() { g_ssSink[42] <<= (int)this; g_ssClob(); return true; }
-bool C_vt_003AB4E8::Func_BFCB0(bool a, char b) { g_ssSink[43] = (int)this + a + b; g_ssClob(); return true; }
-void C_vt_003AB4E0::Func_BD5E0(int a, int b, int c, int d, bool e, bool f, int g)
+bool CB3CarViewComponent::Func_BFCB0(bool a, char b) { g_ssSink[43] = (int)this + a + b; g_ssClob(); return true; }
+void CB3CarouselComponent::Func_BD5E0(int a, int b, int c, int d, bool e, bool f, int g)
 {
     g_ssSink[44] = (int)this + a + b + c + d + e + f + g;
     g_ssClob();
 }
-void C_vt_003AB4F0::FadeTo(float f) { g_ssSink[45] = (int)this; g_ssF[6] = f; g_ssClob(); }
-void C_vt_003AB4F0::Func_BA1C0(float f) { g_ssSink[46] = (int)this; g_ssF[7] = f; g_ssClob(); }
+void CB3BackgroundComponent::FadeTo(float f) { g_ssSink[45] = (int)this; g_ssF[6] = f; g_ssClob(); }
+void CB3BackgroundComponent::Func_BA1C0(float f) { g_ssSink[46] = (int)this; g_ssF[7] = f; g_ssClob(); }
 void C_vt_003AB578::Open(bool b) { g_ssSink[47] = (int)this + b; g_ssClob(); }
 void CFeFade::Reset() { g_ssSink[48] = (int)this; g_ssClob(); }
 extern "C" __declspec(dllexport) void HarnessEntryOpen(CCarShowView *s, int shade, CgsID owner, int a, int b, int c,

@@ -11,7 +11,7 @@
 #include "gamemodes/savestate.h"        // g_saveFlow
 #include "core/conv.h"
 
-extern bool g_fe_4D423D;                // 0x004D423D (g_race+0x2D09D)
+extern bool g_fe_4D423D;                // 0x004D423D (g_game+0x2D09D)
 void FlowPickNext();                    // 0x64500 (flow_003.cpp)
 
 // FUNCTION: 0x00068d00 ?OnMessage@C_vt_003AC1EC@@UAEXHHHH@Z

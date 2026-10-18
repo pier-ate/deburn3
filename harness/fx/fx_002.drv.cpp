@@ -14,7 +14,7 @@
 #include "app/racetask.h"
 #include <stdlib.h>
 
-CRaceObj     g_race;
+CB3Game     g_game;
 bool         g_tagsHidden;
 unsigned int g_2dBatchCount;
 
@@ -26,7 +26,7 @@ CRaceState   g_raceState;
 CSnapSession *g_session;
 C_vt_003B122C g_breakerObj;
 char         g_hitCar[0x10];
-void *volatile harness_escape[] = { &g_breakerObj, g_breakerTotals, &g_raceState, &g_752D80, &g_audioTime, &g_session, &g_race.crashSetup2P };
+void *volatile harness_escape[] = { &g_breakerObj, g_breakerTotals, &g_raceState, &g_752D80, &g_audioTime, &g_session, &g_game.crashSetup2P };
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;
@@ -64,14 +64,14 @@ void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
 void Flush2D() { g_opaque(); g_2dBatchCount = 0; }
 void HudEndBatch() { g_opaque(); g_sink++; }
 
-char g_world[0x130000];
+char g_worldStub[0x130000];
 int (__cdecl *volatile g_compare)(const void *, const void *) = CompareTagDistance;
 CTagEntry g_entries[2];
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     // 0x1AE531: lea edx,[edi+0x12B260]; push edx; call
-    ((CRacerTags *)(g_world + 0x12B260 + i))->Render();
+    ((CRacerTags *)(g_worldStub + 0x12B260 + i))->Render();
     g_sink = g_compare(&g_entries[0], &g_entries[1]);
     // 0x165441: mov ecx,[esi+0x40]; mov eax,0x739C60; call
     BreakerAddHit(&g_breakerObj, g_hitCar + i);

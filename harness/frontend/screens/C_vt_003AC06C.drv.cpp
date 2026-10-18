@@ -17,8 +17,8 @@ int   g_fe_4D4244;
 float g_fe_56FDE8;
 float g_fe_56FD58;
 CVec4 g_feListColour;
-CFeLoader g_feLoader;
-void *volatile g_ac06cEscape[] = { &g_fe_4D4248, &g_fe_56FDE8, &g_fe_56FD58, &g_feListColour, &g_feLoader };
+CB3FrontEnd g_frontEnd;
+void *volatile g_ac06cEscape[] = { &g_fe_4D4248, &g_fe_56FDE8, &g_fe_56FD58, &g_feListColour, &g_frontEnd };
 
 // 0x1C57C0 CFeCamera::Setup: the real body (render2d_006, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI,
 // anchor/colour on the stack, ret 8). Unresolved, the call took the default all-stack convention (esc209).
@@ -36,8 +36,8 @@ void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colou
     out->draw = DrawFeCameraSprite;
 }
 
-// 0x154A0 CFeLoader::Func_154A0: this=EDI, calls out.
-void CFeLoader::Func_154A0()
+// 0x154A0 CB3FrontEnd::Func_154A0: this=EDI, calls out.
+void CB3FrontEnd::Func_154A0()
 {
     // A local live across the calls takes ESI, leaving EDI to `this` (headdu.drv.cpp).
     char *p = (char *)g_ssSink[27];
@@ -46,8 +46,8 @@ void CFeLoader::Func_154A0()
     g_ssClob();
     p[0x61] = pad[0x231];
 }
-// 0x152E0 CFeLoader::StopMovie: this on the stack.
-void CFeLoader::StopMovie()
+// 0x152E0 CB3FrontEnd::StopMovie: this on the stack.
+void CB3FrontEnd::StopMovie()
 {
     CONV_STACK_THIS();
     g_ssClob();
@@ -70,7 +70,7 @@ void CFeSpriteDef::SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec
     g_ssSink[24] = *(const int *)&anchor->y + (int)colour + (int)this;
 }
 // 0xB9C30 Start (this=ESI, mode on the stack, ret 4; holds a 16-aligned object) and 0xBA100 Update (this=ESI).
-void C_vt_003AB4F0::Start(int mode)
+void CB3BackgroundComponent::Start(int mode)
 {
     CONV_STACK(mode);
     __declspec(align(16)) float r[4];
@@ -80,7 +80,7 @@ void C_vt_003AB4F0::Start(int mode)
     m_style = (char)mode;
     g_ssSink[8] = (int)this;
 }
-void C_vt_003AB4F0::Update()
+void CB3BackgroundComponent::Update()
 {
     ALIGN_NEED();                           // EBP frame without `and` in the original: W
     g_ssClob();

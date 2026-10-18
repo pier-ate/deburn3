@@ -1,4 +1,4 @@
-// Widget C_vt_003AB5A8 (g_widgetMgr+0x0F40, size 0x3220). Only the fields the decompiled
+// Widget CB3OnScreenKeyboardComponent (g_widgetMgr+0x0F40, size 0x3220). Only the fields the decompiled
 // functions use are named. (Included by widgetmgr.h.)
 #ifndef FRONTEND_C_VT_003AB5A8_H
 #define FRONTEND_C_VT_003AB5A8_H
@@ -38,7 +38,7 @@ struct CFeArrowCell
 void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const struct CFeIconXform *xf,
                      const CFeArrowCell *cell);
 
-class C_vt_003AB5A8 : public CFeWidget
+class CB3OnScreenKeyboardComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xCDCB0

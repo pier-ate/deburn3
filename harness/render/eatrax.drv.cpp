@@ -1,12 +1,12 @@
 // Harness driver for src/render/eatrax.cpp (run with eatrax.twod.cpp and eatrax.texdict.cpp).
-// Call sites: 0x163B1 InitEATraxSprite (sprite from AllocSprite in EDI), 0x16C77 CEATrax::Render
+// Call sites: 0x163B1 InitEATraxSprite (sprite from AllocSprite in EDI), 0x16C77 CB3EATraxDisplay::Render
 // (mov esi,0x45BAD0); DrawEATrax is the sprite's draw callback (cdecl through a pointer).
 #include "render/eatrax.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
 
-CEATrax g_eaTrax;
+CB3EATraxDisplay g_eaTraxDisplay;
 // The game takes the HUD dictionary pointer's address somewhere, so stores may alias it.
 CTexDict **volatile g_pinHudTextures = &g_hudTextures;
 CFont  *g_font;
@@ -45,20 +45,20 @@ void (*g_alignHook)(CVec4 *);
 void RenderAligned()
 {
     ALIGN_PROVIDER();
-    g_eaTrax.Render();
+    g_eaTraxDisplay.Render();
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which)
 {
     if (which == 0) {
         CEATraxSprite *spr = g_allocHook(0);
-        g_eaTrax.m_sprite = spr;
+        g_eaTraxDisplay.m_sprite = spr;
         InitEATraxSprite(spr);
-        g_eaTrax.m_lastTime = g_timeNow;
+        g_eaTraxDisplay.m_lastTime = g_timeNow;
     } else if (which == 1) {
         RenderAligned();
     } else {
-        CEATraxSprite *spr = g_eaTrax.m_sprite;
+        CEATraxSprite *spr = g_eaTraxDisplay.m_sprite;
         spr->draw(spr, &spr->info);
     }
 }

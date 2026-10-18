@@ -220,7 +220,7 @@ void C_vt_003ABF1C::Func_8D020()
 
     int old = *cur;
     CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     bool left = false;
     for (char i = 0; i < kNumPads; i++) {
         if (pads[i] && pads[i]->menu.rep[kMenuLeft].pressed) {
@@ -231,7 +231,7 @@ void C_vt_003ABF1C::Func_8D020()
     if (left) {
         if (--*cur < lo)
             *cur = hi - 1;
-    } else if (g_race.input.MenuRight(0)) {
+    } else if (g_game.input.MenuRight(0)) {
         if (++*cur >= hi)
             *cur = lo;
     }
@@ -259,14 +259,14 @@ void C_vt_003ABF1C::Func_8D020()
         int region = *(int *)(p + 0xCC + *(int *)(p + 0x6B4) * 4);
         *(CgsID *)(p + 0xF0) = PickRandomTrackInRegion(region);
         *(int *)(p + 0x1E0) = 1;
-        for (int i = 0; i < g_race.trackList.count; i++) {
-            CgsID id = g_race.trackList.ids[i];
-            if (g_race.trackList.Find(id) < 0)
+        for (int i = 0; i < g_game.trackList.count; i++) {
+            CgsID id = g_game.trackList.ids[i];
+            if (g_game.trackList.Find(id) < 0)
                 continue;
             int t = FindTrackIndex(id);
             if (t != -1 && !g_trackOpen[t])
                 continue;
-            if (g_race.trackList.GetRegion(id) != region)
+            if (g_game.trackList.GetRegion(id) != region)
                 continue;
             *(CgsID *)(p + 0xF0 + *(int *)(p + 0x1E0) * 8) = id;
             int index = FindTrackIndex(id);
@@ -293,7 +293,7 @@ void C_vt_003ABF1C::Func_8CDF0()
     char *p = (char *)this;
     unsigned short *selected = (unsigned short *)(p + 0x24);
     unsigned short *count = (unsigned short *)(p + 0x26);
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         if (*(int *)(p + 0x20) == 3) {
             int index = *(int *)(p + 0x6bc);
             *(CgsID *)(p + 0x10) = *(CgsID *)(p + 0x1e8 + index * 8);
@@ -306,7 +306,7 @@ void C_vt_003ABF1C::Func_8CDF0()
             *(int *)(p + 0x14) = 0;
             *(int *)(p + 0x18) = *(int *)(p + 0x6c0);
         }
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 0;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -320,7 +320,7 @@ void C_vt_003ABF1C::Func_8CDF0()
         }
         return;
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -334,17 +334,17 @@ void C_vt_003ABF1C::Func_8CDF0()
         }
         return;
     }
-    if (g_race.input.MenuUp(0) && *selected != 0) {
+    if (g_game.input.MenuUp(0) && *selected != 0) {
         (*selected)--;
         g_sfx.Func_141400();
         return;
     }
-    if (g_race.input.MenuDown(0) && (int)*selected + 1 < (int)*count) {
+    if (g_game.input.MenuDown(0) && (int)*selected + 1 < (int)*count) {
         (*selected)++;
         g_sfx.Func_141400();
         return;
     }
-    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+    if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
         Func_8D020();
 }
 
@@ -390,9 +390,9 @@ void C_vt_003ABF1C::Start(int mode)
     *(int *)(p + 0xDC) = 0x2CB;
     countB = 1;
     for (int r = 0; r < 3; r++) {
-        for (int i = 0; i < g_race.trackList.count; i++) {
-            CgsID id = g_race.trackList.ids[i];
-            if (IdListIndexOf(&g_race.trackList, id) < 0)
+        for (int i = 0; i < g_game.trackList.count; i++) {
+            CgsID id = g_game.trackList.ids[i];
+            if (IdListIndexOf(&g_game.trackList, id) < 0)
                 continue;
             int t = TrackIndexOf(id);
             if (t != -1 && !g_trackOpen[t])
@@ -417,9 +417,9 @@ void C_vt_003ABF1C::Start(int mode)
         int region = *(int *)(p + 0xCC + *(int *)(p + 0x6B4) * 4);
         *(CgsID *)(p + 0xF0) = PickRandomTrackInRegion(region);
         countC = 1;
-        for (int i = 0; i < g_race.trackList.count; i++) {
-            CgsID id = g_race.trackList.ids[i];
-            if (IdListIndexOf(&g_race.trackList, id) < 0)
+        for (int i = 0; i < g_game.trackList.count; i++) {
+            CgsID id = g_game.trackList.ids[i];
+            if (IdListIndexOf(&g_game.trackList, id) < 0)
                 continue;
             int t = TrackIndexOf(id);
             if (t != -1 && !g_trackOpen[t])

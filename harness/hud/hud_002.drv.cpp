@@ -2,14 +2,14 @@
 #include "hud/countdownwidget.h"
 
 // Stand-ins for globals owned by other TUs.
-CRaceObj       g_race;                  // 0x004A71A0 (current, sub)
+CB3Game       g_game;                  // 0x004A71A0 (current, sub)
 CTextBank     *g_textBank;
 CFont         *g_hudFont;
 CRaceState     g_raceState;
 CPlayerCar     g_playerCars[2];
 int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
-CHud g_hud;
+CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
@@ -25,8 +25,8 @@ CPlayerSlot    g_playerSlots[8];        // 0x0064B380
 char           g_hudFontStyle[16];      // 0x0054F530
 void DrawHudFontText(CHudSprite *spr, void *ctx) { spr->v = 4.0f; }   // 0x1C5500
 
-CCountdownWidget g_countdownWidget;     // 0x003FDF70
-CHudWidget *g_widget = &g_countdownWidget;
+CB3HUDCrashTimer g_countdownWidget;     // 0x003FDF70
+CB3HUDComponent *g_widget = &g_countdownWidget;
 float g_dt;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)

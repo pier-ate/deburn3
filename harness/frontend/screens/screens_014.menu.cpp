@@ -24,22 +24,22 @@ CViewSlot g_viewSlots[2];               // 0x4CFAD0
 #include "game/savegame.h"
 SProfileRecord *g_profile;              // 0x44CFBC
 
-// 0xF1DB0 C_vt_003AB558::Release: this=ECX.
+// 0xF1DB0 CB3VSelectComponent::Release: this=ECX.
 struct CPgPin014 { void Touch(); };
 void CPgPin014::Touch() { g_pgSink[3] = (int)this; g_pgClob(); }
 typedef void (CPgPin014::*PFN_PgTouch)();
 PFN_PgTouch volatile g_pinPgTouch = &CPgPin014::Touch;
-void C_vt_003AB558::Release() { ((CPgPin014 *)this)->Touch(); g_pgSink[4] = 1; }
+void CB3VSelectComponent::Release() { ((CPgPin014 *)this)->Touch(); g_pgSink[4] = 1; }
 
 // 0xD0120: this=ECX (shift count), value=EAX.
-void C_vt_003AB5A8::Func_D0120(int value)
+void CB3OnScreenKeyboardComponent::Func_D0120(int value)
 {
     g_pgSink[5] = value << (int)this;
     g_pgClob();
 }
 
 // 0xD0060: this on the stack, text=ECX, flag on the stack, ret 8.
-void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
+void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);

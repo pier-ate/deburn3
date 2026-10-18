@@ -47,7 +47,7 @@ void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *b
 }
 void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box) { g_lySink[4] = (int)out + (int)box; g_lyClob(); }
 // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18) / 0xED6C0 (this on the stack, ret 4).
-bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_lySink[5] = a;
@@ -56,7 +56,7 @@ bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
     g_lySink[6] = (int)c + (int)d + flag + (int)e + (int)f;
     return true;
 }
-void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); g_lySink[7] = (int)this; g_lyClob(); }
+void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); g_lySink[7] = (int)this; g_lyClob(); }
 
 // The session's mode object: a vtable of slot stand-ins (this=ECX).
 static int __fastcall ModeSlot6(void *self) { g_lySink[0] += (int)self; g_lyClob(); return g_lySink[1]; }

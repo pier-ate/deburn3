@@ -32,7 +32,7 @@ int CPad::Button12(bool edge)
 // 0x141400 (this=EAX)
 void CSfxPlayer::Func_141400() { m_enabled = false; g_feClob1(); }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
-void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);

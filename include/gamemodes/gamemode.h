@@ -31,7 +31,7 @@ struct CModeQuery
     int  m_98;                          // +0x98 (read by the group C override 0x2BF70)
 };
 
-class CGameMode
+class CB3GameMode
 {
 public:
     // All 67 slots in order, so that virtual calls use the game's offsets. Unknown slots are
@@ -124,14 +124,14 @@ public:
 };
 
 // Group B intermediate base (classes.md 4: V022 0x3A9770 ~ V040 0x3A9FB8, V025 0x3A99A8 ~ V030 0x3A9B18).
-class CGameModeB : public CGameMode
+class CGameModeB : public CB3GameMode
 {
 public:
     virtual bool BothKindZero(const CRacer *a, const CRacer *b);
 };
 
-// 0x3A93E8 (g_raceObj+0x2DC04) and 0x3A9C40 (+0x2DB54) share slot 18 (one class, or ICF).
-class C_vt_003A93E8 : public CGameMode
+// 0x3A93E8 (g_game+0x2DC04) and 0x3A9C40 (+0x2DB54) share slot 18 (one class, or ICF).
+class C_vt_003A93E8 : public CB3GameMode
 {
 public:
     virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x27CC0
@@ -142,7 +142,7 @@ public:
 // Group C modes (65 slots; classes.md 4). Each overrides slot 63 with "state == 8".
 // Their shared slot 27 (0x28900, also in 0x3A9EA0) sets every racer's +0x13A0 to 30 before the
 // base reset, so they get an intermediate base here.
-class CGameModeC : public CGameMode
+class CGameModeC : public CB3GameMode
 {
 public:
     virtual void ResetForRace();                        // 0x28900
@@ -262,7 +262,7 @@ public:
     int   m_80;                                         // +0x80
 };
 
-class C_vt_003A9280 : public CModeCStates     // g_raceObj+0x2DED0
+class C_vt_003A9280 : public CModeCStates     // g_game+0x2DED0
 {
 public:
     virtual void V00();                                 // 0x27D40
@@ -282,7 +282,7 @@ public:
     virtual int  V62();                                 // 0x000156E0: m_64 (gameobj)
 };
 
-class C_vt_003A9EA0 : public CModeCStates   // g_raceObj+? (shares slots 0, 4, 5 with 0x3A9280)
+class C_vt_003A9EA0 : public CModeCStates   // g_game+? (shares slots 0, 4, 5 with 0x3A9280)
 {
 public:
     virtual bool V01();                                 // 0x28450
@@ -297,7 +297,7 @@ public:
     virtual int  V10();                                 // 0x00015630: 13 (also 0x3A9C40 slot 13, ICF; gameobj)
 };
 
-class C_vt_003A98A0 : public CModeCOnline   // g_raceObj+0x2DF44
+class C_vt_003A98A0 : public CModeCOnline   // g_game+0x2DF44
 {
 public:
     virtual bool V01();                                 // 0x2B5E0

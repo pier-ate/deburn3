@@ -67,7 +67,7 @@ void C_vt_003ABE4C::Func_70400(int key)
 }
 void C_vt_003ABE4C::Slot0() {}
 void C_vt_003ABE4C::Slot1() {}
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);
@@ -83,12 +83,12 @@ bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_ssSink[15] = x + y + (int)help;
     return true;
 }
-void C_vt_003AB4C0::Release() { ALIGN_NEED(); g_ssSink[6] = 2; ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[4] = arg; }
-void C_vt_003AB538::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB538::Slot0(int arg) {}
-void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB5D0::Slot0(int arg) {}
+void CB3HelpBarComponent::Release() { ALIGN_NEED(); g_ssSink[6] = 2; ((CSsPinned *)this)->Touch(); }
+void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
+void CB3MessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+void CB3MessageBoxComponent::Slot0(int arg) {}
+void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
+void CB3PromptsComponent::Slot0(int arg) {}
 void *volatile g_flowEscape[] = { &g_fe_463CE5, &g_fe_463D50, &g_fe_463CE9, &g_fe_463CE8, &g_fe_464015, &g_fe_4A1D44, &g_fe_463C98, &g_vehicleUnlocked, &g_profileCopyB, &g_frontEndRequest };
 
 struct CFlowCtx2D { char pad00[0x2D]; bool m_2d; int m_2dPad; int m_2dPad2; };

@@ -10,7 +10,7 @@ CPlayerCar *volatile g_carPtr = &g_cars[0];
 float g_out;
 static void (*volatile g_fp)();
 int g_sink13;
-CHudWidget3AB3C8 g_w13;                  // keeps the vtable (Update) alive
+CB3HUDScoreList g_w13;                  // keeps the vtable (Update) alive
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
@@ -22,7 +22,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 // ---- stand-ins for Func_58F80 (0x58F80) ----
 int g_language;
 UTF16 g_minusSign, g_decimalPoint;
-CHud g_hud;
+CB3HUDManager g_hudManager;
 void *g_fe_4608F4;
 static volatile int g_fmtSink;
 static volatile float g_fmtF;
@@ -54,19 +54,19 @@ void *volatile g_pinDraw2D = (void *)&Draw2DImage;
 CRaceState g_raceState;
 float g_hudGridRight, g_hudGridLeft;
 CTextBank *g_textBank;
-void *volatile harness_escape13[] = { &g_raceState, &g_hud.barColour, &g_hud.colourHi,
-                                      &g_hud.white, &g_hud.colourMid, &g_textBank };
+void *volatile harness_escape13[] = { &g_raceState, &g_hudManager.barColour, &g_hudManager.colourHi,
+                                      &g_hudManager.white, &g_hudManager.colourMid, &g_textBank };
 static volatile int g_initI;
 static volatile float g_initF;
 static CVec2 *volatile g_initAl;
-static __declspec(noinline) void RegSink(int player, CHud *owner, int nPools)
+static __declspec(noinline) void RegSink(int player, CB3HUDManager *owner, int nPools)
 {
     g_initI = player;
     g_initI += (int)owner + nPools;
     g_fp();
 }
-// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
-bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+// 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS(); CONV_STACK(nSprites); CONV_STACK(nTexts); CONV_STACK(anchor); CONV_STACK(flags);
     g_initI <<= nPools;
@@ -123,5 +123,5 @@ void CFeSprite::SetText(const CVec2 *volatile pos, const CVec4 *volatile colour,
 }
 
 // Base-class virtuals the vtable references (0x4E1B0 / 0x4E2F0).
-void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { CONV_STACK(t); CONV_STACK(a); g_sink13 = (int)t + a + b + fadeIn; }
-void CHudWidget::Slot2(bool on, int state, int prev) { CONV_STACK(on); CONV_STACK(state); CONV_STACK(prev); g_sink13 = state + prev + on; }
+void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { CONV_STACK(t); CONV_STACK(a); g_sink13 = (int)t + a + b + fadeIn; }
+void CB3HUDComponent::Slot2(bool on, int state, int prev) { CONV_STACK(on); CONV_STACK(state); CONV_STACK(prev); g_sink13 = state + prev + on; }

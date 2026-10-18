@@ -275,7 +275,7 @@ void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
     int &state = *(int *)((char *)screen + 4);
     if (state != 0x11)
         return;
-    if (*(bool *)((char *)&g_race + 0x2D09C)) {
+    if (*(bool *)((char *)&g_game + 0x2D09C)) {
         g_fe_557A68 = 3;
         g_feScreenPhase = 3;
         g_feFlag_55927F = false;
@@ -295,7 +295,7 @@ void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
 
 // FUNCTION: 0x0007e0d0
 // Starts the save-delete screen (screen=ESI; called with g_screenMgr.m_s17D8 from 0x68980): makes
-// it current, opens its widgets, in state 0 (normal) or 1 (g_race+0x2D09C set: starts the delete).
+// it current, opens its widgets, in state 0 (normal) or 1 (g_game+0x2D09C set: starts the delete).
 bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
 {
     SSimpleScreenView *view = (SSimpleScreenView *)screen;
@@ -312,7 +312,7 @@ bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
     unsigned short *text = g_feTextHeap;
     g_feTextHeap += 0x100;
     view->text = text;
-    if (!*(bool *)((char *)&g_race + 0x2D09C)) {
+    if (!*(bool *)((char *)&g_game + 0x2D09C)) {
         view->state = 0;
         if (g_widgetMgr.m_w68F0.m_active)
             g_widgetMgr.m_w68F0.Release();
@@ -343,7 +343,7 @@ void CheckSaveFlow();                               // 0x18AC0
 // Shows the name keyboard (states 1 and 10 of the screen below).
 static __forceinline void FeProfileShowKeyboard(int &state)
 {
-    C_vt_003AB5A8 &kb = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &kb = g_widgetMgr.m_w0F40;
     state = 0x11;
     if (g_widgetMgr.m_w68F0.m_active)
         g_widgetMgr.m_w68F0.Release();
@@ -371,45 +371,45 @@ void C_vt_003ABEF4::Slot0()
     int &slot = *(int *)((char *)this + 8);
     int &savedAutosave = *(int *)((char *)this + 0x1C);
     float &timer = *(float *)((char *)this + 0x20);
-    C_vt_003AB5A8 &kb = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &kb = g_widgetMgr.m_w0F40;
     if (state == 0x11) {
-        if (g_race.input.MenuLeft(0)) {
+        if (g_game.input.MenuLeft(0)) {
             kb.Func_CE080();
             g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
             return;
         }
-        if (g_race.input.MenuRight(0)) {
+        if (g_game.input.MenuRight(0)) {
             kb.Func_CE140();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuUp(0)) {
+        if (g_game.input.MenuUp(0)) {
             kb.Func_CE200();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuDown(0)) {
+        if (g_game.input.MenuDown(0)) {
             kb.Func_CE250();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             kb.Func_CF2E0(kb.m_page.type, kb.m_page.index);
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressed12(0)) {
             kb.Func_CDF80();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressed13(0)) {
             g_sfx.PlayKbSelect();
             kb.SelectPage2();
             return;
         }
         CPad *pads[kNumPads];
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             if (p && p->menu.rep[14].pressed != 0) {
@@ -418,7 +418,7 @@ void C_vt_003ABEF4::Slot0()
                 return;
             }
         }
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             if (p && p->menu.rep[15].pressed != 0) {
@@ -451,7 +451,7 @@ void C_vt_003ABEF4::Slot0()
             g_options.autosave = false;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
-            if (*(bool *)((char *)&g_race + 0x2D09C))
+            if (*(bool *)((char *)&g_game + 0x2D09C))
                 g_fe_557A68 = 4;
             else
                 g_fe_557A68 = 3;
@@ -498,7 +498,7 @@ void C_vt_003ABEF4::Slot0()
     case 2:
         switch (state) {
         case 8:
-            if (*(bool *)((char *)&g_race + 0x2D09C))
+            if (*(bool *)((char *)&g_game + 0x2D09C))
                 FeStartScreenForward(&g_feFade, 4, false);
             else
                 FeStartScreenBack(&g_feFade, 3, false);
@@ -675,7 +675,7 @@ void C_vt_003AC0B0::Slot0()
             FeLoadProfileExit(3);
             break;
         case 6:
-            if (*(bool *)((char *)&g_race + 0x2D09C))
+            if (*(bool *)((char *)&g_game + 0x2D09C))
                 FeLoadProfileExit(4);
             else
                 FeLoadProfileExit(3);

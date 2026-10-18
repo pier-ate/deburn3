@@ -18,7 +18,7 @@ void HudDrawFontText(CHudSprite *spr, void *ctx);   // include/hud/awardswidget.
 // Frees a root node: its children first, then the node itself from its parent's list into the pool.
 void FeFreeRootSprite(CFeSpriteDef *def)
 {
-    CFeNode *node = (CFeNode *)def;
+    CGt2dFrame *node = (CGt2dFrame *)def;
     node->FreeChildren();
     CFeBlockList *list = &node->parent->kids;
     CFeBlock *block = (CFeBlock *)node - 1;
@@ -37,10 +37,10 @@ void FeFreeRootSprite(CFeSpriteDef *def)
 }
 
 // FUNCTION: 0x001c1740
-void CFeNode::FreeChildren()
+void CGt2dFrame::FreeChildren()
 {
     for (CFeBlock *k = kids.used; k; k = k->next)
-        ((CFeNode *)(k + 1))->FreeChildren();
+        ((CGt2dFrame *)(k + 1))->FreeChildren();
     CFeBlock *head = kids.used;
     if (head) {
         CFeBlock *last = head;
@@ -58,20 +58,20 @@ void CFeNode::FreeChildren()
 // Clips a node into its parent's saved rectangle: the saved position, size and colour become this
 // node's values scaled into `clip` (a parent's savedPos/savedSize/savedColour block), then the
 // children follow with this node's saved block.
-void CFeNode::ApplyClip(const CVec2 *clip)
+void CGt2dFrame::Sync(const CVec2 *clip)
 {
-    // clip is a parent's {pos, size, colour} block (the savedPos/savedSize/savedColour of CFeNode)
+    // clip is a parent's {pos, size, colour} block (the savedPos/savedSize/savedColour of CGt2dFrame)
     savedPos = clip[0] + clip[1] * pos;
     savedSize = clip[1] * size;
     savedColour = colour * *(const CVec4 *)(clip + 2);
     for (CFeBlock *k = kids.used; k; k = k->next)
-        ((CFeNode *)(k + 1))->ApplyClip(&savedPos);
+        ((CGt2dFrame *)(k + 1))->Sync(&savedPos);
 }
 
 // FUNCTION: 0x001c17a0
-void CFeNodeOwner::SaveRect()
+void CGt2dScene::SaveRect()
 {
-    CFeNode *n = m_root;
+    CGt2dFrame *n = m_root;
     // pos and size are copied as four plain dwords, the colour with one movaps
     int *dst = (int *)&n->savedPos;
     const int *src = (const int *)&n->pos;
@@ -81,7 +81,7 @@ void CFeNodeOwner::SaveRect()
     dst[3] = src[3];
     n->savedColour = n->colour;
     for (CFeBlock *k = m_root->kids.used; k; k = k->next)
-        ((CFeNode *)(k + 1))->ApplyClip(&m_root->savedPos);
+        ((CGt2dFrame *)(k + 1))->Sync(&m_root->savedPos);
 }
 
 // FUNCTION: 0x001c4a00
@@ -104,7 +104,7 @@ float MeasureFontAdvance(const CFont *font, const unsigned short *text)
 }
 
 // FUNCTION: 0x001c1530
-CFeNode *CFeNode::AddChild()
+CGt2dFrame *CGt2dFrame::AddChild()
 {
     CFeBlock *block = kids.heap->freeList;
     if (block) {
@@ -120,7 +120,7 @@ CFeNode *CFeNode::AddChild()
         }
         kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
     n->parent = this;
@@ -134,7 +134,7 @@ CFeNode *CFeNode::AddChild()
 }
 
 // FUNCTION: 0x001c15a0
-CFeNode *CFeNode::AddChildAt(const CVec2 *pos, const CVec2 *size, const CVec4 *colour)
+CGt2dFrame *CGt2dFrame::AddChildAt(const CVec2 *pos, const CVec2 *size, const CVec4 *colour)
 {
     CFeBlock *block = kids.heap->freeList;
     if (block) {
@@ -150,7 +150,7 @@ CFeNode *CFeNode::AddChildAt(const CVec2 *pos, const CVec2 *size, const CVec4 *c
         }
         kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = this;
     n->pos = *pos;
     n->size = *size;

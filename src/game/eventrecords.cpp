@@ -37,35 +37,35 @@ extern char g_raceSetupPlayer;          // 0x004D426B
 extern int g_netCars[];                 // 0x00572988
 extern int g_netNumPlayers;             // 0x005729A8
 
-// The team-crash rules objects for one and two players (F01 game modes inside g_race).
-class CGameMode;
-extern CGameMode g_crashRules1P;        // 0x004D4D4C
-extern CGameMode g_crashRules2P;        // 0x004D4DA4
+// The team-crash rules objects for one and two players (F01 game modes inside g_game).
+class CB3GameMode;
+extern CB3GameMode g_crashRules1P;        // 0x004D4D4C
+extern CB3GameMode g_crashRules2P;        // 0x004D4DA4
 
-// The race rules objects (F01 game modes inside g_race) of the multi-car and team races, by the
+// The race rules objects (F01 game modes inside g_game) of the multi-car and team races, by the
 // request's rule (m_rules[0] for the first, m_rules[1] for the second); placeholder names.
-extern CGameMode g_multiRules0;         // 0x004D4B40
-extern CGameMode g_multiRules1;         // 0x004D4B8C
-extern CGameMode g_multiRules2;         // 0x004D4C28
-extern CGameMode g_multiRules3;         // 0x004D4C9C
-extern CGameMode g_mode4D4BD8;          // 0x004D4BD8 the single race's second rules object
-extern CGameMode g_teamRules0;          // 0x004D4E54
-extern CGameMode g_teamRules1;          // 0x004D4EA0
-extern CGameMode g_teamRules2;          // 0x004D4CF4
-extern CGameMode g_teamRules3;          // 0x004D4DFC
-extern CWorldEnv g_worldEnv;            // 0x00734FC0 (the same address as g_vehicleModelSet)
+extern CB3GameMode g_multiRules0;         // 0x004D4B40
+extern CB3GameMode g_multiRules1;         // 0x004D4B8C
+extern CB3GameMode g_multiRules2;         // 0x004D4C28
+extern CB3GameMode g_multiRules3;         // 0x004D4C9C
+extern CB3GameMode g_mode4D4BD8;          // 0x004D4BD8 the single race's second rules object
+extern CB3GameMode g_teamRules0;          // 0x004D4E54
+extern CB3GameMode g_teamRules1;          // 0x004D4EA0
+extern CB3GameMode g_teamRules2;          // 0x004D4CF4
+extern CB3GameMode g_teamRules3;          // 0x004D4DFC
+extern CB3GameData g_gameData;            // 0x00734FC0 (the same address as g_vehicleModelSet)
 
 // The online rules objects, by the request's online rule (m_rules[2]).
-extern CGameMode g_onlineRules0;        // 0x004D4F14
-extern CGameMode g_onlineRules1;        // 0x004D4F78
-extern CGameMode g_onlineRules2;        // 0x004D4FFC
-extern CGameMode g_onlineRules3;        // 0x004D5070
-extern CGameMode g_onlineRules4;        // 0x004D50E4
-extern char      g_onlineOwner[];       // 0x004D5208 (g_race+0x2E068) the online set-up's owner
+extern CB3GameMode g_onlineRules0;        // 0x004D4F14
+extern CB3GameMode g_onlineRules1;        // 0x004D4F78
+extern CB3GameMode g_onlineRules2;        // 0x004D4FFC
+extern CB3GameMode g_onlineRules3;        // 0x004D5070
+extern CB3GameMode g_onlineRules4;        // 0x004D50E4
+extern char      g_onlineOwner[];       // 0x004D5208 (g_game+0x2E068) the online set-up's owner
 extern CgsID     g_tourEvent;           // 0x00463C30 (frontend/online/screens_C_vt_003ABF34.h)
 char g_onlineRaceEvent[] = "OnSgRcF";   // 0x003EC9F8
 
-// The lap counter's event list (g_race.lapCounter, 0x004D5270). TODO(header): fields of
+// The lap counter's event list (g_game.lapCounter, 0x004D5270). TODO(header): fields of
 // track/lapcounter.h's CLapCounter, whose numLaps[0] counts the events and numLaps[1] takes the
 // request's car count here.
 struct CLapEvents
@@ -75,11 +75,11 @@ struct CLapEvents
     CgsID tracks[5];                    // +0x30 (0x004D52A0)
 };
 
-// g_race.trackList.Find (0x1575F0), inlined here: the index of a track id, or -1.
+// g_game.trackList.Find (0x1575F0), inlined here: the index of a track id, or -1.
 static __forceinline int FindTrackIndexInList(CgsID id)
 {
-    for (int i = 0; i < g_race.trackList.count; i++) {
-        if (g_race.trackList.ids[i] == id)
+    for (int i = 0; i < g_game.trackList.count; i++) {
+        if (g_game.trackList.ids[i] == id)
             return i;
     }
     return -1;
@@ -123,9 +123,9 @@ void CEventRequest::Start()
     m_state = 2;
     ChangeState(&g_menuFlow, kStateLoading, 0);
     ResetFrontEndRequest(&g_frontEndRequest);
-    if (g_race.mode == 5) {
-        g_race.thing = reinterpret_cast<CFeLoader *>(setup);
-        g_race.state = 6;
+    if (g_game.mode == 5) {
+        g_game.thing = reinterpret_cast<CB3FrontEnd *>(setup);
+        g_game.state = 6;
     }
 }
 
@@ -389,8 +389,8 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
     CONV_STACK(stage);
     SRaceSetupData *data = g_crashSetup1P.Data();
     memset(data, 0, sizeof(*data));
-    g_crashSetup1P.m_owner = &g_race.series;
-    g_race.series.stage = stage;
+    g_crashSetup1P.m_owner = &g_game.series;
+    g_game.series.stage = stage;
     SCarPick *picks = (SCarPick *)FindEvent((const SEventKey *)StageTable(request)[5 + stage]);
     data->flag = true;
     switch (StageTable(request)[5 + stage]->kind) {
@@ -463,8 +463,8 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
         data->cars[2 + i] = request->m_cars[request->m_used + i];
         data->colours[2 + i] = request->m_colours[request->m_used + i];
     }
-    g_race.trackList.GetTrackPath(data->trackPath,
-        g_race.trackList.ids[FindTrackIndexInList(StageTable(request)[5 + stage]->id)]);
+    g_game.trackList.GetTrackPath(data->trackPath,
+        g_game.trackList.ids[FindTrackIndexInList(StageTable(request)[5 + stage]->id)]);
     sprintf(data->trackPath + strlen(data->trackPath), "%s", g_gameDataFile);
     data->event = StageTable(request)[5 + stage]->track;
     return &g_crashSetup1P;
@@ -492,7 +492,7 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
             data->colours[2 + i] = request->m_colours[request->m_used + i];
         }
         data->event = CgsIDFromString("OffSgRcF");
-        g_worldEnv.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
+        g_gameData.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
                              request->WorldEnvValue(), true);
         break;
     case 1:
@@ -519,7 +519,7 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
         data->event = request->m_firstEvent;
         break;
     }
-    g_race.trackList.GetTrackPath(data->trackPath, g_race.trackList.ids[FindTrackIndexInList(data->track)]);
+    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(data->track)]);
     strcat(data->trackPath, g_gameDataFile);
     return &g_crashSetup1P;
 }
@@ -528,9 +528,9 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
 // The two-player race set-up (mode 2, rules other than the team crash): two local cars as team A.
 CRaceSetup *SetupTeamRace(CEventRequest *request)
 {
-    SRaceSetupData *data = g_race.crashSetup2P.Data();
+    SRaceSetupData *data = g_game.crashSetup2P.Data();
     memset(data, 0, sizeof(*data));
-    g_race.crashSetup2P.m_owner = g_onlineOwner;
+    g_game.crashSetup2P.m_owner = g_onlineOwner;
     request->m_used = 2;
     data->numA = 2;
     data->cars[0] = request->m_cars[0];
@@ -541,7 +541,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
     CgsID track;
     switch (request->m_rules[1]) {
     case 0:
-        g_race.crashSetup2P.m_mode = &g_teamRules0;
+        g_game.crashSetup2P.m_mode = &g_teamRules0;
         data->numB = request->NumOpponents();
         if (data->numB > 4)
             data->numB = 4;
@@ -552,11 +552,11 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
         track = request->m_track;
         data->track = track;
         data->event = CgsIDFromString("OffSgRcF");
-        g_worldEnv.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
+        g_gameData.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
                              request->WorldEnvValue(), true);
         break;
     case 1:
-        g_race.crashSetup2P.m_mode = &g_teamRules1;
+        g_game.crashSetup2P.m_mode = &g_teamRules1;
         data->numB = Min(request->NumOpponents(), 4);
         for (int i = 0; i < data->numB; i++) {
             data->cars[2 + i] = request->m_cars[request->m_used + i];
@@ -567,7 +567,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
         data->event = CgsIDFromString("OffRRgeF");
         break;
     case 2:
-        g_race.crashSetup2P.m_mode = &g_teamRules2;
+        g_game.crashSetup2P.m_mode = &g_teamRules2;
         data->numB = 0;
         data->flag = true;
         track = request->m_track;
@@ -575,7 +575,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
         data->event = request->m_firstEvent;
         break;
     case 3:
-        g_race.crashSetup2P.m_mode = &g_teamRules3;
+        g_game.crashSetup2P.m_mode = &g_teamRules3;
         data->numB = 0;
         data->flag = true;
         track = request->m_track;
@@ -586,14 +586,14 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
         track = data->track;
         break;
     }
-    g_race.trackList.GetTrackPath(data->trackPath, g_race.trackList.ids[FindTrackIndexInList(track)]);
+    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(track)]);
     strcat(data->trackPath, g_gameDataFile);
-    return &g_race.crashSetup2P;
+    return &g_game.crashSetup2P;
 }
 
 // FUNCTION: 0x0005fb20
-// esc131: matches with the track list and the two-player set-up as members of g_race
-// (g_race.trackList, g_race.crashSetup2P), as in the game. As separate globals g_trackList.count
+// esc131: matches with the track list and the two-player set-up as members of g_game
+// (g_game.trackList, g_game.crashSetup2P), as in the game. As separate globals g_trackList.count
 // was loaded between the two halves of the data->event store (score 8; esc129 found the alias
 // cause, esc130 the member recipe). g_crashSetup1P must stay its own symbol for 0x5F4A0.
 // The team crash set-up (mode 2, rule 4): the request's events become the lap counter's list,
@@ -602,8 +602,8 @@ CRaceSetup *SetupTeamCrash(CEventRequest *request)
 {
     CRaceSetup *setup;
     if (request->m_twoPlayers) {
-        setup = &g_race.crashSetup2P;
-        g_race.crashSetup2P.m_mode = &g_crashRules2P;
+        setup = &g_game.crashSetup2P;
+        g_game.crashSetup2P.m_mode = &g_crashRules2P;
         request->m_used = 2;
     } else {
         setup = &g_crashSetup1P;
@@ -612,7 +612,7 @@ CRaceSetup *SetupTeamCrash(CEventRequest *request)
     }
     SRaceSetupData *data = setup->Data();
     memset(data, 0, sizeof(*data));
-    CLapCounter *laps = &g_race.lapCounter;
+    CLapCounter *laps = &g_game.lapCounter;
     CLapEvents *list = (CLapEvents *)laps;
     for (int i = 0; i < request->NumEvents(); i++) {
         CgsID event = request->m_events[i];
@@ -638,7 +638,7 @@ CRaceSetup *SetupTeamCrash(CEventRequest *request)
     data->numB = 0;
     data->track = request->m_track;
     data->event = request->m_firstEvent;
-    g_race.trackList.GetTrackPath(data->trackPath, g_race.trackList.ids[FindTrackIndexInList(data->track)]);
+    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(data->track)]);
     strcat(data->trackPath, g_gameDataFile);
     return setup;
 }
@@ -702,7 +702,7 @@ CRaceSetup *SetupOnlineRace(CEventRequest *request)
         request->m_177 = false;
         g_onlineSetup.m_mode->V51();
     }
-    g_race.trackList.GetTrackPath(data->trackPath, g_race.trackList.ids[FindTrackIndexInList(data->track)]);
+    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(data->track)]);
     strcat(data->trackPath, g_gameDataFile);
     return &g_onlineSetup;
 }

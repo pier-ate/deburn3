@@ -170,7 +170,7 @@ void CNetPlayer::Func_1027C0()
 
 // The player record seen through its virtual interface (vtable 0x003AC6E8; CNetPlayer in
 // net/netsession_min.h has the same layout but no virtuals, so it can be embedded in aggregates).
-class CNetPlayerVt
+class CB3NetworkPlayer
 {
 public:
     virtual bool Vfn00(const char *addr, int a28, int a4, int playerId, struct CNetRaceState *race);   // slot 0 (0x1006C0)
@@ -227,14 +227,14 @@ void CNetRecQueue::Push(const SRec16 *d, const SRec16 *c, int a, int b)
 
 // FUNCTION: 0x00102600
 // Virtual slot 2: the embedded record at +0x4B8.
-char *CNetPlayerVt::Vfn02()
+char *CB3NetworkPlayer::Vfn02()
 {
     return (char *)this + 0x4B8;
 }
 
 // FUNCTION: 0x00102470
 // Virtual slot 1: drops the player's voice peer and clears its connection record.
-void CNetPlayerVt::Reset()
+void CB3NetworkPlayer::Reset()
 {
     g_netComms.RemoveVoicePeer(m_id);
     m_04 = 0;
@@ -1145,7 +1145,7 @@ static __forceinline void PoseSetMaster(const SMat4 *src, SPoseCar *car)
 static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
 {
     int id = e->m_b0;
-    if (!(g_trafficWorld.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
+    if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
         return 0;
     CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
     if (!slot || slot->type != 4)
@@ -1275,7 +1275,7 @@ bool __stdcall Func_101E10(CNetPlayer *p)
     int hits = 0;
     if (g_numFlowCars == 0)
         return true;
-    int cap = g_race.IsShowingReplay() ? 0x18 : 8;
+    int cap = g_game.IsShowingReplay() ? 0x18 : 8;
     int players = 0;
     for (int i = 0; i < g_netSession.m_numPlayers; i++)
         if (g_netSession.m_players[i])
@@ -1773,16 +1773,16 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
     ((CPoseMatrix *)&pair.a)->Unpack((char *)&pair.m_b0, (float *)&pair.z[1], (float *)&pair.z[0],
                                      (const SCarPoseMsg *)((char *)e + 0x30 + n * 0x16));
     int id = pair.m_b0;
-    CTrafficDriver *d = &g_trafficDrivers[id];
+    CB3TrafficVehicle *d = &g_trafficDrivers[id];
     CEntitySlot *slot;
     if (d->m_174 & 2) {
-        if (!(g_trafficWorld.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
+        if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
             return;
         slot = (CEntitySlot *)d->m_16c;
         if (!slot)
             return;
     } else {
-        if (!(g_trafficWorld.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
+        if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
             return;
         slot = (CEntitySlot *)d->m_16c;
         if (!slot)
@@ -1907,10 +1907,10 @@ void HandleFD7D0(CNetMsgHeader *msg, int unused, CNetSession *session);
 void NullFunction();                            // 0x20CD0 (src/app/app_003.cpp)
 extern "C" int __cdecl sscanf(const char *s, const char *format, ...);     // 0x243B8E (libcmt)
 
-// FUNCTION: 0x001006c0 ?Vfn00@CNetPlayerVt@@
+// FUNCTION: 0x001006c0 ?Vfn00@CB3NetworkPlayer@@
 // Virtual slot 0: sets the player up for a new connection (dotted address, ids, race state) and
 // registers it as a voice peer.
-bool CNetPlayerVt::Vfn00(const char *addr, int a28, int a4, int playerId, CNetRaceState *race)
+bool CB3NetworkPlayer::Vfn00(const char *addr, int a28, int a4, int playerId, CNetRaceState *race)
 {
     CNetPlayer *self = (CNetPlayer *)this;
     self->RegisterMessages();
@@ -1993,7 +1993,7 @@ void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned id)
         else
             diff = now - old;
         if (diff > 4)
-            *(int *)((char *)&g_race + 0x2e1c8) = 1;
+            *(int *)((char *)&g_game + 0x2e1c8) = 1;
         RACE->m_1a96 = 0;
     }
     RACE->m_11ee = 0;
@@ -2028,7 +2028,7 @@ extern char g_64ACE8[];                                 // 0x0064ACE8 (placehold
 // Is traffic driver `id` live and a car (slot kind 4)? Returns its car object, else 0 (inlined twice in 0x101790).
 static __forceinline CCarObject *DriverCar(int id)
 {
-    if (g_trafficWorld.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
+    if (g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
         CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
         if (slot && slot->type == 4)
             return slot->obj;
@@ -2070,7 +2070,7 @@ void CNetPlayer::Func_101790(SRingEntry *e)
     }
     unsigned char id = NET_FIELD(unsigned char, 0x4d9d);
     if (id != 0xff) {
-        if (g_trafficWorld.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
+        if (g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
             CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
             if (slot && slot->type == 4)
                 ((SCrashCar *)slot->obj)->Func_10EC10(0, (int)g_64ACE8, 0.0f, true);
@@ -2140,7 +2140,7 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
         if (tail->m_19) {
             CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
             SShuntBlock *r = (SShuntBlock *)(((SLocalSlotView *)a)->m_13f4 + 0x11f4);
-            if (!g_race.IsShowingReplay() && r->m_130 > 0xd0) {
+            if (!g_game.IsShowingReplay() && r->m_130 > 0xd0) {
                 if ((*(CNetVMode **)((char *)g_session + 0x1b8))->S16())
                     r->m_134 = Max(0, r->m_134);
             } else {
@@ -2636,7 +2636,7 @@ void CNetPlayer::Func_1020A0()
         len = 0x30;
     } else {
         ((CPoseMatrixFull *)((char *)&g_raceState + 0x5c))->PackFull((SCarFullMsg *)msg, &pos, &rec, (SByte3 *)((char *)&g_raceState + 0x24c0), &tail, (unsigned short)extra);
-        int cap = g_race.IsShowingReplay() ? 0x18 : 8;
+        int cap = g_game.IsShowingReplay() ? 0x18 : 8;
         int count = 0;
         int n = g_numFlowCars;
         for (int i = 0; i < n; i++) {

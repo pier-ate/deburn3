@@ -20,8 +20,8 @@ extern float g_fe_56FF78;               // 0x0056FF78
 extern float g_fe_56FF00;               // 0x0056FF00
 extern CFeTextBoxParams g_fe_56FF58;    // 0x0056FF58 (offset 0,0; size 24; scale 1; g_fontSmall; -1, -1)
 
-// 0x1C1530 CFeNode::AddChild inlined into the widget.
-static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -37,7 +37,7 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -63,7 +63,7 @@ void C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
 {
     m_active = true;
     m_0B = false;
-    CFeNode *parent = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
     float w = g_fe_56FF78;
     unsigned short *p0 = g_feTextHeap;
     g_feTextHeap += 0x10;

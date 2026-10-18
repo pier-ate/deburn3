@@ -24,7 +24,7 @@ extern bool g_goalDone[20];             // 0x0044D00B (racestats.h's g_savedGoal
 extern int  g_numGoalsDone;             // 0x0044D158
 
 // Track and car lookups elsewhere.
-// g_race.trackList (0x004D3000) and CIdList::Find (0x1575F0, this=ECX, ret 8): assets/idlist.h.
+// g_game.trackList (0x004D3000) and CIdList::Find (0x1575F0, this=ECX, ret 8): assets/idlist.h.
 #include "assets/idlist.h"
 #include "core/maths.h"
 #include <math.h>
@@ -248,7 +248,7 @@ void MarkGoals(SProfileRecord *record, const unsigned *mask)
 // FUNCTION: 0x0001bcc0
 bool __stdcall IsTrackOpen(CgsID id)
 {
-    if (g_race.trackList.Find(id) < 0)
+    if (g_game.trackList.Find(id) < 0)
         return false;
     int t = FindTrackIndex(id);
     if (t == -1)

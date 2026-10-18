@@ -9,7 +9,7 @@
 static void (*volatile g_entryFp)();
 volatile int g_entrySink;
 
-CRaceObj g_race;
+CB3Game g_game;
 CSoundMgr g_soundMgr;
 int g_heapSize360A00, g_heapSize3609FC, g_3F9CD4;
 bool g_loadingFrameDrawn;
@@ -18,7 +18,7 @@ void *g_rwCamera;
 #include "net/netsession_min.h"
 char g_netSessionStorage[sizeof(CNetSession)];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")
-void *volatile harness_escape_entry[] = {&g_race, &g_soundMgr, g_netSessionStorage, &g_heapSize360A00,
+void *volatile harness_escape_entry[] = {&g_game, &g_soundMgr, g_netSessionStorage, &g_heapSize360A00,
     &g_heapSize3609FC, &g_3F9CD4, &g_loadingFrameDrawn, &g_rwCamera};
 
 // CRT / RenderWare: cdecl, outside LTCG.
@@ -36,12 +36,12 @@ void UnregisterBoostBarTuning() { g_entryFp(); g_entrySink = 2; }
 void UnregisterRumbleTuning() { g_entryFp(); g_entrySink = 3; }
 
 // gameobj.cpp: this on the stack, ret 4. ALIGN_NEED: main (0x156400) realigns as a provider (esc34).
-void CRaceObj::Init() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySink = *(int *)this; }
-bool CRaceObj::LoadStep() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); return *(char *)this != 0; }
-void CRaceObj::FrameStep() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySink = ((int *)this)[1]; }
+void CB3Game::Init() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySink = *(int *)this; }
+bool CB3Game::LoadStep() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); return *(char *)this != 0; }
+void CB3Game::Update() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySink = ((int *)this)[1]; }
 // this=EDI (used twice after a call, never written).
 volatile int g_entryLoop;
-void CRaceObj::ShutdownRace() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[2] + n; g_entryFp(); g_entrySink = ((int *)this)[3] + n; }
+void CB3Game::ShutdownRace() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[2] + n; g_entryFp(); g_entrySink = ((int *)this)[3] + n; }
 void CNetSession::Func_FC9F0() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[0] + n; g_entryFp(); g_entrySink = ((int *)this)[1] + n; }
 
 // 0x135500: this=EAX, returns AL.

@@ -6,7 +6,7 @@
 CWidgetMgr g_widgetMgr;                 // 0x0054FF30, constructed by this TU's .CRT$XCU segment 109
 #else
 // MVP boot build (tools/mvplink.py): g_widgetMgr stays in the original .data blob, where it is 16-aligned like the
-// original (0x54FF30). The widget Inits store CVec4 members with movaps (C_vt_003AB5B8::Init 0xC2360 at +0x4B70);
+// original (0x54FF30). The widget Inits store CVec4 members with movaps (CB3ConnectionAnimationComponent::Init 0xC2360 at +0x4B70);
 // the src-defined copy landed 8 mod 16 (even with __declspec(align(16)) on the definition) and faulted with #GP
 // (mvp_loop round 6). The constructor runs on the blob storage instead, as for g_menuFlow.
 #include <new>

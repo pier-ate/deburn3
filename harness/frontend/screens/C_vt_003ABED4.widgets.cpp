@@ -1,4 +1,4 @@
-// Stand-ins for NextSoundtrack (0x84BA0, p203_fe): 0xC97F0 C_vt_003AB490::Release (this=ECX, leaf-ish,
+// Stand-ins for NextSoundtrack (0x84BA0, p203_fe): 0xC97F0 CB3HeadingComponent::Release (this=ECX, leaf-ish,
 // caller-pop) and 0x84570 (screen on the stack, ret 4).
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
@@ -10,7 +10,7 @@
 static void (*volatile g_nsFp)();
 static volatile int g_nsSink[4];
 
-void C_vt_003AB490::Release()
+void CB3HeadingComponent::Release()
 {
     g_nsSink[0] = (int)this;
     g_nsFp();
@@ -20,8 +20,8 @@ void C_vt_003AB490::Release()
 // NextSoundtrack kept &m_w0A98 in ESI for the following SetText (esc154). The game's Release is a
 // vtable slot (address taken); PIN_METHOD on a virtual takes a vcall thunk's address instead, so an
 // instance is built here to emit the vtable.
-void C_vt_003AB490::Slot0(int arg) { g_nsSink[2] = arg; }
-C_vt_003AB490 g_nsPinWidget;
+void CB3HeadingComponent::Slot0(int arg) { g_nsSink[2] = arg; }
+CB3HeadingComponent g_nsPinWidget;
 
 // 0x1B2E60 WStrCat: dst=EAX, src=ECX; a leaf (the real body, partly inlined into 0x84570).
 void WStrCat(UTF16 *dst, const UTF16 *src)

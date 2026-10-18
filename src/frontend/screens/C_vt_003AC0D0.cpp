@@ -20,8 +20,8 @@ void C_vt_003AC0D0::Slot0()
         return;
 
     if (m_mode == 1 && !g_fe_5A3759)
-        player = (char)g_race.feLocalPlayer;
-    CPad *pad = &g_race.input.pads[g_race.input.padOfPlayer[player]];
+        player = (char)g_game.feLocalPlayer;
+    CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[player]];
 
     if (pad->menu.rep[MENU_UP].pressed && m_cursor != 0) {
         m_cursor--;
@@ -34,11 +34,11 @@ void C_vt_003AC0D0::Slot0()
     if (pad->menu.rep[MENU_LEFT].pressed || pad->menu.rep[MENU_RIGHT].pressed) {
         int slot;
         if (m_mode == 1)
-            slot = g_race.input.m_b3b[player] ? g_race.input.padOfPlayer[player] : -1;
+            slot = g_game.input.m_b3b[player] ? g_game.input.padOfPlayer[player] : -1;
         else
             slot = m_cursor;
-        bool was = g_race.padSwitch[slot];
-        g_race.padSwitch[slot] = !was;
+        bool was = g_game.padSwitch[slot];
+        g_game.padSwitch[slot] = !was;
         unsigned char type = ((unsigned char *)g_widgetMgr.m_w0B9C.m_10)[m_cursor * 0x14 + 0xD];
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(m_cursor, !!was, g_fe_572104[type]);
@@ -50,7 +50,7 @@ void C_vt_003AC0D0::Slot0()
     if (pad->menu.rep[MENU_SELECT].pressed) {
         m_accepted = true;
         g_feScreenTimer = g_fe_557838;
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         g_feScreenPhase = 4;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
@@ -58,7 +58,7 @@ void C_vt_003AC0D0::Slot0()
         g_feScreenPhase = 4;
         g_feScreenTimer = g_fe_557838;
         if (m_mode == 0) {
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
         } else {

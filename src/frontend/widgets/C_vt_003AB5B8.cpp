@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB5B8 (config/tu_split.csv tu 292, 0xC2360-0xC2D90, g_widgetMgr+0x4B00).
+// Front-end widget CB3ConnectionAnimationComponent (config/tu_split.csv tu 292, 0xC2360-0xC2D90, g_widgetMgr+0x4B00).
 // Only Init is decompiled so far.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -22,7 +22,7 @@ static __forceinline void SetColour(CVec4 &dst, float x, float y, float z, float
 // FUNCTION: 0x000c2360 (NONMATCHING the game does `add [g_feNextLayer],2` right after the layer store and the g_feWidgets link before the colour stores; we load/add the register later; tried: Register(2), open-coded, unescaped globals, driver calling g_widgetMgr.m_w4B00.Init() (no change), id tables as loops (42), dst.v = c.v (80); suspect: the scheduler sinks the global ops past the non-aliased colour temp stores, the game's temp may have been aliasable; best score 34)
 // Registers the widget (2 layers) and sets its colours (grey and a half-transparent black) and the
 // four-entry id tables at +0x50 and +0x60 to {0, -1, -2, -3}.
-void C_vt_003AB5B8::Init()
+void CB3ConnectionAnimationComponent::Init()
 {
     Register(2);
     SetColour(Raw<CVec4>(0x70), 0.0f, 0.0f, 0.0f, 0.5f);
@@ -61,7 +61,7 @@ static __forceinline CVec4 Zero4()
     return c;
 }
 
-// FUNCTION: 0x000c24e0 ?Slot0@C_vt_003AB5B8@@UAEXH@Z (NONMATCHING frame, structure, switch and all colour stores match; the game reloads *sp into ECX for the Max call (push ecx) so the case arms take EDX/EAX/ECX in rotation, we use EAX first; also the first lerp loop: the game keeps the state in ESI and computes (state+7)*16 at run time, we fold state==1 into constants (lea esi,[ebx+0x80]); tried: pointer-walk vs indexed, zero local sharing, local copy of *sp, int/unsigned state local in the lerp loop)
+// FUNCTION: 0x000c24e0 ?Slot0@CB3ConnectionAnimationComponent@@UAEXH@Z (NONMATCHING frame, structure, switch and all colour stores match; the game reloads *sp into ECX for the Max call (push ecx) so the case arms take EDX/EAX/ECX in rotation, we use EAX first; also the first lerp loop: the game keeps the state in ESI and computes (state+7)*16 at run time, we fold state==1 into constants (lea esi,[ebx+0x80]); tried: pointer-walk vs indexed, zero local sharing, local copy of *sp, int/unsigned state local in the lerp loop)
 // Per-frame update: four sprite pairs follow a colour state machine (states 0..6 pick one of the
 // colour presets at +0x70, +0x10 apart; 5 and 6 also tint the second group of four pairs), stepping
 // every 0.2s; between steps the colours are lerped towards the next preset.
@@ -74,7 +74,7 @@ static __forceinline int MaxOutOfLine(int a, int b) { return Max(a, b); }
 #define FE_B8_STATE     ((int *)((char *)this + 0x50))
 #define FE_B8_COL(k)    (((CVec4 *)((char *)this + 0x70))[k])
 #define FE_B8_TIMER     (*(float *)((char *)this + 0xe0))
-void C_vt_003AB5B8::Slot0(int arg)
+void CB3ConnectionAnimationComponent::Slot0(int arg)
 {
     if (g_feScreenPhase != 5)
         return;
@@ -164,10 +164,10 @@ void C_vt_003AB5B8::Slot0(int arg)
 #undef FE_B8_COL
 #undef FE_B8_TIMER
 
-// FUNCTION: 0x000c28b0 ?Release@C_vt_003AB5B8@@UAEXXZ (NONMATCHING prologue, out-of-line first Free and the first inline unlink match; from the second FreeInline on the game keeps list=ECX / neighbour=EDX in every copy, we put list in EDX and neighbour in ECX (same ECX/EDX swap as 0xB5AE0); tried: spr[0] local before m_active store (fixed the prologue order))
+// FUNCTION: 0x000c28b0 ?Release@CB3ConnectionAnimationComponent@@UAEXXZ (NONMATCHING prologue, out-of-line first Free and the first inline unlink match; from the second FreeInline on the game keeps list=ECX / neighbour=EDX in every copy, we put list in EDX and neighbour in ECX (same ECX/EDX swap as 0xB5AE0); tried: spr[0] local before m_active store (fixed the prologue order))
 // Slot 1: frees the sprites (the first through the out-of-line FeFree, the rest inlined): the
 // first group on the widget's layer and the second group of eight on the one above it.
-void C_vt_003AB5B8::Release()
+void CB3ConnectionAnimationComponent::Release()
 {
     void **spr = (void **)((char *)this + 0x0c);
     void *first = spr[0];

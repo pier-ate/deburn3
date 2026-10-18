@@ -13,8 +13,8 @@ extern const float g_k3A7F34 = 10.0f;       // 0x003A7F34 (rdataconst.h)
 #include "audio/sound3d.h"
 extern float g_raceFrameTime;
 
-CRaceObj g_race;                        // 0x004A71A0
-CRaceObj *volatile g_racePin = &g_race;
+CB3Game g_game;                        // 0x004A71A0
+CB3Game *volatile g_racePin = &g_game;
 CFlowRecord g_flowRecords[2];           // 0x00737710
 CFlowCar   *g_flowCars[16];             // 0x00731E90
 int         g_numFlowCars;              // 0x00731F9C

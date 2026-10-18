@@ -5,7 +5,7 @@
 
 #include "hud/hudwidget.h"
 
-class CButtonWidget : public CHudWidget
+class CB3HUDLap : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);

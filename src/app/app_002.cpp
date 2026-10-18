@@ -96,7 +96,7 @@ void CAppState::DrawDebug()
         d->DrawCollisionTris();
     if (d->showHulls)
         d->DrawHulls();
-    if (g_trafficWorld.m_data) {
+    if (g_trafficSystem.m_data) {
         if (m_25f0)
             DrawNearTrafficBounds();
         if (m_25f1)

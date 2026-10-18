@@ -1,4 +1,4 @@
-// The boot / front-end loader task (vtable 0x3A9154, g_race+0x2D0F0; src/app/boottask.cpp,
+// The boot / front-end loader task (vtable 0x3A9154, g_game+0x2D0F0; src/app/boottask.cpp,
 // config/tu_split.csv tu 4, 0x114E0-0x13B20). A CTaskLink (include/app/racetask.h) with a nested
 // member object at +0x1D0 (its own vtable) and a start-up step at +0x244.
 // Also holds the controller helpers that head the TU (0x12200-0x12580): the online-lobby pad

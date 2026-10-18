@@ -25,8 +25,8 @@ static float s_textY    = 413.0f;       // 0x570B3C
 extern CVec4 g_feListColour;            // 0x00557980 (placeholder name)
 extern CVec2 g_fePivotHalf;             // 0x004075D0 (0.5, 0.5)
 
-// 0x1C1530 CFeNode::AddChild inlined into the widget.
-static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -42,7 +42,7 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -68,7 +68,7 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
     m_31 = 3;
     m_30 = 0;
     int textLayer = layer + 1;
-    CFeNode *parent = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
     m_18 = g_feTexDict.Alloc((int)m_root, layer);
     m_1c = g_feTexDict.Alloc((int)m_root, layer);

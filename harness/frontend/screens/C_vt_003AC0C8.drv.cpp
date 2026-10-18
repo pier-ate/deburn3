@@ -14,7 +14,7 @@ volatile float g_timeNow;
 void *volatile g_c0c8Escape[] = { &g_textBank, &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer };
 
 // 0xB9620: this and mode on the stack, ret 8 (an aligned callee of Activate).
-bool C_vt_003AB4F0::Open(int mode)
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();

@@ -671,7 +671,7 @@ bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
 // Opens "<track>streamed.dat" the first time (state 1 or 0x18), then reports success.
 bool CStreamPool::Open(CgsID track)
 {
-    if (g_race.current == &g_special) {
+    if (g_game.current == &g_special) {
         m_numA = 0x13;
         m_numB = 0x23;
     } else {
@@ -690,8 +690,8 @@ bool CStreamPool::Open(CgsID track)
     }
     if (m_open && m_file == 0) {
         char path[0x100];
-        int index = g_race.trackList.Find(m_track);
-        g_race.trackList.GetTrackPath(path, g_race.trackList.ids[index]);
+        int index = g_game.trackList.Find(m_track);
+        g_game.trackList.GetTrackPath(path, g_game.trackList.ids[index]);
         strcat(path, "streamed.dat");
         m_file = (CStreamFile *)g_fileDevice->OpenFile(path, FILEOPEN_READ | FILEOPEN_ASYNC);
         if (m_file == 0)

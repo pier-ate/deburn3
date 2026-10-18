@@ -21,14 +21,14 @@ volatile int g_sink2;
 volatile float g_fsink, g_fsinkA;
 int (*volatile g_replayModeSlot)(void *mode);
 
-// 0x17310 CRaceObj::IsShowingReplay: this=EAX, ret AL.
-bool CRaceObj::IsShowingReplay()
+// 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL.
+bool CB3Game::IsShowingReplay()
 {
     ALIGN_NEED();
     CLink *cur = current;
     if (!cur)
         return false;
-    CGameMode *m = cur->mode;
+    CB3GameMode *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot(m) == 6)

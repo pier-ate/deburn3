@@ -1,5 +1,5 @@
 // The racer/vehicle-model object with vtable 0x3B11A0 (src/vehicle/vehiclemodel.cpp, 0x18C2C0-0x18E820).
-// Same family as ai/aidriver.h's C_vt_003B1204 (same field offsets): a CRacer-like object that is
+// Same family as ai/aidriver.h's CB3AICar (same field offsets): a CRacer-like object that is
 // also reached through the frontend show-car table (stride 0x2470). Placeholder names; only fields the
 // decompiled code touches are named. Slot names follow aidriver.h.
 #ifndef VEHICLE_VEHICLEMODEL_H
@@ -8,7 +8,7 @@
 #include "core/defs.h"
 #include "core/vec4.h"
 
-class C_vt_003B11A0
+class CB3PlayerCar
 {
 public:
     virtual bool Slot0();
@@ -82,10 +82,10 @@ public:
 
 // 0x18CB60 (self=EAX, on=ECX): sets the "out" flag at +0x27D8; going out resets the planner, coming back
 // restores the car's state. Caller: SModeSlot::Func_27AD0.
-class C_vt_003B1204;
-void SetModelOut(C_vt_003B1204 *self, bool on);
+class CB3AICar;
+void SetAIControlled(CB3AICar *self, bool on);
 // 0x18D020 (self=EAX): clears the model's per-race state (callers 0x1705F0 and 0x1A9F29).
-void ResetModelState(C_vt_003B1204 *self);
+void ResetModelState(CB3AICar *self);
 
 // 0x18E2A0 (self=EDX, id=EBX, stamp on the stack, ret 4): true if no other racer carries this id/stamp pair.
 struct CRacer;

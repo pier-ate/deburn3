@@ -32,7 +32,7 @@ struct CAIDriverRoadView
     CRoadSeg      *m_seg;               // +0x18C4
     unsigned short m_node;              // +0x18C8
 };
-extern void __stdcall Func_18E3E0(C_vt_003B11A0 *self);     // 0x18E3E0 (ret 4; vehiclemodel.cpp)
+extern void __stdcall Func_18E3E0(CB3PlayerCar *self);     // 0x18E3E0 (ret 4; vehiclemodel.cpp)
 
 // The driver fields Slot1 (0x170820) touches.
 struct CAIDriverUpdateView
@@ -74,7 +74,7 @@ struct CAIDriverSlotView
 // Per-frame driver update: runs the two-phase (down, then up) timer pair at +0x1BE4/+0x1BE8, steps the shared model,
 // then, once the car is on the road and the driver is active, keeps the spline position (rebasing the car when the
 // position drifts past 200) and runs the planner; a driver that is not flagged finished re-enters slot 9.
-void C_vt_003B1204::Slot1()
+void CB3AICar::Slot1()
 {
     CAIDriverUpdateView *v = (CAIDriverUpdateView *)this;
     if (v->m_1bf0) {
@@ -121,11 +121,11 @@ void C_vt_003B1204::Slot1()
     v->m_2460 = 0;
 }
 
-// FUNCTION: 0x001709f0 ?Func_1709F0@C_vt_003B1204@@SGXPAV1@_N@Z (NONMATCHING structure and ops match but the register allocation differs: the game keeps seg in EDI and node (zero-extended) in ESI through the walk with d turned into &d->m_node in EBP, ours keeps seg in ESI, node as BP/EAX words and nodes in EDI; tried: nodes local vs re-read, pnode/pseg pointers, unsigned node/next, v->m_seg inline; permuter candidate)
+// FUNCTION: 0x001709f0 ?Func_1709F0@CB3AICar@@SGXPAV1@_N@Z (NONMATCHING structure and ops match but the register allocation differs: the game keeps seg in EDI and node (zero-extended) in ESI through the walk with d turned into &d->m_node in EBP, ours keeps seg in ESI, node as BP/EAX words and nodes in EDI; tried: nodes local vs re-read, pnode/pseg pointers, unsigned node/next, v->m_seg inline; permuter candidate)
 // Puts the car back on the road after a restart: walks the road links (link 1 when `toPoint`, else link 0) to the
 // end of the road, then searches backwards from three nodes before it for the first free node (FindFreeRoadNode
 // stores it in the driver's +0x18C4/+0x18C8) and re-bases the model there (0x18E3E0).
-void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint)
+void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint)
 {
     CAIDriverRoadView *v = (CAIDriverRoadView *)d;
     CRoadSeg *seg = v->m_seg;
@@ -163,13 +163,13 @@ void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint)
         } while (!FindFreeRoadNode((unsigned short)n, seg, (CRacer *)d, toPoint, pseg, pnode) && n != start);
     }
     if ((*pseg)->m_track->m_nodes[*pnode].m_flags & 0xC0)
-        Func_18E3E0((C_vt_003B11A0 *)d);
+        Func_18E3E0((CB3PlayerCar *)d);
     else
-        Func_18E3E0((C_vt_003B11A0 *)d);
+        Func_18E3E0((CB3PlayerCar *)d);
 }
 
 // FUNCTION: 0x00170990
-void C_vt_003B1204::Slot2()
+void CB3AICar::Slot2()
 {
     m_2410 = 0xFF;
     Func_18DD20();
@@ -177,7 +177,7 @@ void C_vt_003B1204::Slot2()
 }
 
 // FUNCTION: 0x001709b0
-void C_vt_003B1204::Slot4()
+void CB3AICar::Slot4()
 {
     Func_1709F0(this, RaceState16());
     m_18fa = false;
@@ -261,7 +261,7 @@ void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the m
 // Slot 9 of the driver/model vtables (called through the vtable only): re-aims the model matrix along the road
 // (the previous direction turned towards the wanted one by at most the tuning angle), re-bases the position on
 // the road lane edges and writes the matrix to the car.
-void C_vt_003B1204::Func_170B30()
+void CB3AICar::Func_170B30()
 {
     CAIDriverMoveView *v = (CAIDriverMoveView *)this;
     CMatrix &m = v->m_mat;
@@ -383,7 +383,7 @@ placed:
 // Tracks which spline entry the car is at: if the car's position (+0x18D0) has not moved on from the remembered
 // entry (+0x245C) by more than one, keep it, else search for the last entry before the position; when the entry is
 // valid store the float change (+0x10DC - +0x2454) at +0x19E0[entry] and advance the entry round the table.
-void C_vt_003B1204::Func_1711B0()
+void CB3AICar::Func_1711B0()
 {
     CAIDriverSplineView *v = (CAIDriverSplineView *)this;
     if (!SplineTable() || !SplineTable()->m_count)
@@ -443,7 +443,7 @@ struct CAIDriverFollowView
 // Checks how far the car has sunk below the road point it is following (the height of the point at the planner's
 // distance and the lane fraction minus the car's height, relative to the car's own offset +0x870): above the
 // threshold the progress is remembered (+0x245A), far below it for long enough the driver is put back (0x1714F0).
-void C_vt_003B1204::Func_1712E0()
+void CB3AICar::Func_1712E0()
 {
     CAIDriverFollowView *v = (CAIDriverFollowView *)this;
     if (v->m_seg && v->m_node != 0xFFFF && v->m_1bd8 != -1) {
@@ -477,7 +477,7 @@ void C_vt_003B1204::Func_1712E0()
 
 // FUNCTION: 0x001714c0
 // Caller 0x1708E4 (Slot1) calls this before 0x1711B0.
-void C_vt_003B1204::Update1714C0()
+void CB3AICar::Update1714C0()
 {
     if (!m_18fa && m_1920 == 1 && m_19a8) {
         m_19a8 = false;
@@ -555,18 +555,18 @@ void Func_1714F0(int value, void *carField, CRacer *driver)
     car->m_f2.v = _mm_setzero_ps();
     car->m_f3.v = _mm_setzero_ps();
     car->m_f4.v = _mm_setzero_ps();
-    C_vt_003B1204 *a = (C_vt_003B1204 *)driver;
+    CB3AICar *a = (CB3AICar *)driver;
     a->m_19c0.v = _mm_setzero_ps();
     a->m_19d0.v = _mm_setzero_ps();
     a->m_planner.Reset();
-    C_vt_003B1204::Func_1709F0(a, RaceState16());
+    CB3AICar::Func_1709F0(a, RaceState16());
     Func_10A960((CPlayerCar *)d->m_car);
 }
 
 // FUNCTION: 0x00171650
 // Slot 8: restart the (shared) vehicle model; on a restart the AI also clears its steering state,
 // otherwise the car's matrix is reset (+0x10) and the car's master matrix is re-applied.
-void C_vt_003B1204::Slot8(bool restart)
+void CB3AICar::Slot8(bool restart)
 {
     ((C_vt_003B11C8 *)this)->C_vt_003B11C8::Slot8(restart);
     if (restart) {
@@ -590,17 +590,17 @@ struct CAIVoiceFlag
     char pad_c6[0x168 - 0xC6];
 };
 
-// FUNCTION: 0x00171100 ?Slot7@C_vt_003B1204@@UAE_NXZ (NONMATCHING: same voice-claim loop problem as 0x18C3D0: the original keeps three induction variables (index, flag pointer, 0x168 offset), shares one `xor eax,eax` for the session-skip and no-free-voice paths and builds the voice as set+i*0x168+0x550 after setting the flag; ours differs in loop layout; tried: i<5 index loop, explicit 3-IV do/while; permuter candidate)
+// FUNCTION: 0x00171100 ?Slot7@CB3AICar@@UAE_NXZ (NONMATCHING: same voice-claim loop problem as 0x18C3D0: the original keeps three induction variables (index, flag pointer, 0x168 offset), shares one `xor eax,eax` for the session-skip and no-free-voice paths and builds the voice as set+i*0x168+0x550 after setting the flag; ours differs in loop layout; tried: i<5 index loop, explicit 3-IV do/while; permuter candidate)
 // Claims an AI engine voice (as the shared C_vt_003B11C8::Slot7 does) and starts it; nothing to do
 // until the race counters are set.
-bool C_vt_003B1204::Slot7()
+bool CB3AICar::Slot7()
 {
     C_vt_003B11C8 *car = (C_vt_003B11C8 *)this;
     if ((g_raceState.f0c | g_raceState.f10) == 0)
         return true;
     if (car->m_voice == 0) {
         CVehicleAudioAI *found = 0;
-        if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_feLoader) {
+        if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
             int i = 0;
             unsigned off = 0;
             const bool *flag = &((CAIVoiceFlag *)&g_vehicleAudioMgr.m_set.m_ai[0])->m_c5;
@@ -688,10 +688,10 @@ struct CAIDriverStartView
     int            m_2464;              // +0x2464
 };
 
-// FUNCTION: 0x001706a0 ?Slot0@C_vt_003B1204@@UAE_NXZ
+// FUNCTION: 0x001706a0 ?Slot0@CB3AICar@@UAE_NXZ
 // Loads the model, then (once a race is set up) resets the driver's steering state and the
 // lane/boost tuning. Returns false if the model failed or the planner could not start.
-bool C_vt_003B1204::Slot0()
+bool CB3AICar::Slot0()
 {
     if (!((C_vt_003B11C8 *)this)->Func_18D0E0())
         return false;

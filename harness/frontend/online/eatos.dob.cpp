@@ -81,7 +81,7 @@ void *volatile g_dbPin[] = { &g_widgetMgr.m_w4A30.m_active };
 // 0xF0CB0 SetItemOn, the int overload: this=EDX, item=ECX, on on the stack, ret 4.
 static void __fastcall DbSinkFast2(int a, int b) { g_dbSink[27] = a + b; g_dbClob(); }
 PIN_FUNC(DbSinkFast2);
-void C_vt_003AB4C8::SetItemOn(int item, int on)
+void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
 {
     CONV_STACK(on);
     DbSinkFast2(item, (int)this);
@@ -99,10 +99,10 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     g_dbSink[20] = (int)(height + anchor->x);
     return true;
 }
-// 0xE2CE0 C_vt_003AB5D8::Release, 0xD5AD0 C_vt_003AB5D0::Release, 0xF0910 C_vt_003AB4C8::Release, 0xEDD80 C_vt_003AB550::Release.
+// 0xE2CE0 C_vt_003AB5D8::Release, 0xD5AD0 CB3PromptsComponent::Release, 0xF0910 CB3VOptionsSelectComponent::Release, 0xEDD80 C_vt_003AB550::Release.
 void C_vt_003AB5D8::Release() { g_dbSink[21] = 2; g_dbClob(); }
-void C_vt_003AB5D0::Release() { g_dbSink[22] = 1 << (int)this; }
-void C_vt_003AB4C8::Release() { g_dbSink[23] = 1; g_dbClob(); }
+void CB3PromptsComponent::Release() { g_dbSink[22] = 1 << (int)this; }
+void CB3VOptionsSelectComponent::Release() { g_dbSink[23] = 1; g_dbClob(); }
 void C_vt_003AB550::Release() { g_dbSink[24] = 3; g_dbClob(); }
 
 // COption records: 0x78D50 InitChoice (this=EAX, five on the stack, ret 0x14), 0x78D90 InitRange (this=EAX,

@@ -141,7 +141,7 @@ void XVoiceFunc_2423E0(int a, int b, int c);             // 0x002423E0 (voice wr
 // Start-up step (race=EBX), by the boot state at +0x2E1F8: 1 or 0x18 resets the input object first; then
 // (1, 2 or 0x18) the DVD device "dvd:" with ShowDiscError as its error callback, RenderWare's file system,
 // the "rw:" device, the file callbacks RW uses, and the sound manager; the state becomes 3. Always true.
-bool WaitDiscReady(CRaceObj *race)
+bool WaitDiscReady(CB3Game *race)
 {
     char *p = (char *)race;
     int &state = *(int *)(p + 0x2E1F8);

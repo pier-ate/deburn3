@@ -9,7 +9,7 @@
 #include "net/netsession_min.h"         // g_netSession, CNetSession::Func_FC9F0 (session shutdown)
 
 // TODO(merge): these belong in the owners' headers (render/, score/, input/).
-// main() drives g_race through CRaceObj::Init (0x15A60), LoadStep (0x15F10), FrameStep (0x165F0)
+// main() drives g_game through CB3Game::Init (0x15A60), LoadStep (0x15F10), Update (0x165F0)
 // and ShutdownRace (0x16D00); esc54 replaced the CGameObjStartup/CNetSessionShutdown views.
 
 void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp; ret 4)
@@ -24,7 +24,7 @@ extern bool  g_loadingFrameDrawn;       // 0x004D6B30
 extern void *g_rwCamera;              // 0x004D64D8 (RwCamera *)
 extern int   g_3F9CD4;                  // 0x003F9CD4
 
-// The race object fields main() touches. TODO(merge): CRaceObj members (game/raceobj.h).
+// The race object fields main() touches. TODO(merge): CB3Game members (game/raceobj.h).
 struct CRaceObjMainView
 {
     char pad0[0x2E1D8];
@@ -50,8 +50,8 @@ int main()
     g_heapSize360A00 = 0x200000;
     g_heapSize3609FC = 0x80000;
 
-    CRaceObj *game = &g_race;
-    CRaceObjMainView *race = (CRaceObjMainView *)&g_race;
+    CB3Game *game = &g_game;
+    CRaceObjMainView *race = (CRaceObjMainView *)&g_game;
     game->Init();
     while (!game->LoadStep()) {
         RenderLoadingFrame(-1.0f);
@@ -59,7 +59,7 @@ int main()
         RwCameraShowRaster(g_rwCamera, 0, 1);
     }
     while (!race->quit)
-        game->FrameStep();
+        game->Update();
 
     UnregisterScoreTuning();
     UnregisterBoostBarTuning();
@@ -71,6 +71,6 @@ int main()
     race->m_2E200 = 0;
     race->mode = 2;
     race->state = 2;
-    g_race.ShutdownRace();
+    g_game.ShutdownRace();
     return 0;
 }

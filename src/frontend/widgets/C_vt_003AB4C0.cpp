@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB4C0 (config/tu_split.csv tu 299, 0xC9870-0xCAE70, .CRT$XCU segment
+// Front-end widget CB3HelpBarComponent (config/tu_split.csv tu 299, 0xC9870-0xCAE70, .CRT$XCU segment
 // 284: headers H1 H2 H3 H5 H4 H6). 13 functions; only Release is decompiled so far.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -22,7 +22,7 @@
 
 // FUNCTION: 0x000cad90
 // Slot 1: free the sprites and the root node.
-void C_vt_003AB4C0::Release()
+void CB3HelpBarComponent::Release()
 {
     m_active = false;
     if (m_sprites[0]) {
@@ -51,7 +51,7 @@ void C_vt_003AB4C0::Release()
 extern CFeHelpText g_fe_46889C;         // 0x0046889C the single help entry
 
 // FUNCTION: 0x000c9f10
-void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, bool b, float width)
+void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float width)
 {
     g_fe_46889C.text = text;
     g_fe_46889C.list.pos = 0;
@@ -59,8 +59,8 @@ void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, bool b, float width)
     SetHelp(&g_fe_46889C, width, &g_fe_46889C.list, b);
 }
 
-// 0x1C1530 CFeNode::AddChild inlined into the widget (as in C_vt_003AB4A0.cpp).
-static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined into the widget (as in C_vt_003AB4A0.cpp).
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -76,7 +76,7 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -89,7 +89,7 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
     return n;
 }
 // The same helper as SetHelp inlines it: the parent is stored between the position and the size.
-static __forceinline CFeNode *FeAddChildInlineB(CFeNode *parent)
+static __forceinline CGt2dFrame *FeAddChildInlineB(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -105,7 +105,7 @@ static __forceinline CFeNode *FeAddChildInlineB(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
     n->parent = parent;
@@ -119,7 +119,7 @@ static __forceinline CFeNode *FeAddChildInlineB(CFeNode *parent)
 }
 // The same helper as the game inlines it into 0xCA200: pos, parent and size are stored relative to the
 // block (the game adds the 8-byte header only before the colour).
-static __forceinline CFeNode *FeAddChildInlineC(CFeNode *parent)
+static __forceinline CGt2dFrame *FeAddChildInlineC(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -138,10 +138,10 @@ static __forceinline CFeNode *FeAddChildInlineC(CFeNode *parent)
     float *raw = (float *)block;
     raw[2] = 0.0f;
     raw[3] = 0.0f;
-    *(CFeNode **)((char *)block + 0x50) = parent;
+    *(CGt2dFrame **)((char *)block + 0x50) = parent;
     raw[4] = 1.0f;
     raw[5] = 1.0f;
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
@@ -149,7 +149,7 @@ static __forceinline CFeNode *FeAddChildInlineC(CFeNode *parent)
     return n;
 }
 // SetHelp's form: the block pointer itself is advanced past the header before the colour stores.
-static __forceinline CFeNode *FeAddChildInlineE(CFeNode *parent)
+static __forceinline CGt2dFrame *FeAddChildInlineE(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -168,18 +168,18 @@ static __forceinline CFeNode *FeAddChildInlineE(CFeNode *parent)
     float *raw = (float *)block;
     raw[2] = 0.0f;
     raw[3] = 0.0f;
-    *(CFeNode **)((char *)block + 0x50) = parent;
+    *(CGt2dFrame **)((char *)block + 0x50) = parent;
     raw[4] = 1.0f;
     raw[5] = 1.0f;
     block++;
-    CFeNode *n = (CFeNode *)block;
+    CGt2dFrame *n = (CGt2dFrame *)block;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
     n->colour.w = 1.0f;
     return n;
 }
-static __forceinline CFeBlock *FeTakeBlock(CFeNode *parent)
+static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (!block)
@@ -197,10 +197,10 @@ static __forceinline CFeBlock *FeTakeBlock(CFeNode *parent)
     parent->kids.used = block;
     return block;
 }
-static __forceinline CFeNode *FeAddChildInlineD(CFeNode *parent)
+static __forceinline CGt2dFrame *FeAddChildInlineD(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(parent);
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
     n->parent = parent;
@@ -227,13 +227,13 @@ extern float g_fe_570848;               // 0x00570848
 extern float g_fe_570868;               // 0x00570868
 extern float g_fe_57087C;               // 0x0057087C
 
-// FUNCTION: 0x000c9f50 ?Func_C9F50@C_vt_003AB4C0@@QAE_NXZ (NONMATCHING control flow now = game: the null-block arm `jne body; xor eax,eax; jmp` comes from an early-return FeTakeBlock helper (score 31 -> 17; try it in Func_CA200/SetHelp/CA3A0 too). Left: the AddChild's first pos zeros are stored block-relative before `add eax,8` in the game, ours after; tried: raw block stores for parent+pos (worse 71), pos as CVec2 temp (38), pos before parent (same), x = g_fe_570868 hoisted (same score, fewer operand rows); suspect: node pointer formed later in the original helper; best score 17)
+// FUNCTION: 0x000c9f50 ?Func_C9F50@CB3HelpBarComponent@@QAE_NXZ (NONMATCHING control flow now = game: the null-block arm `jne body; xor eax,eax; jmp` comes from an early-return FeTakeBlock helper (score 31 -> 17; try it in Func_CA200/SetHelp/CA3A0 too). Left: the AddChild's first pos zeros are stored block-relative before `add eax,8` in the game, ours after; tried: raw block stores for parent+pos (worse 71), pos as CVec2 temp (38), pos before parent (same), x = g_fe_570868 hoisted (same score, fewer operand rows); suspect: node pointer formed later in the original helper; best score 17)
 // Builds the help box's root node: a child of the front end's root, placed above the help text.
-bool C_vt_003AB4C0::Func_C9F50()
+bool CB3HelpBarComponent::Func_C9F50()
 {
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
     m_sprites[0] = 0;
     Raw<bool>(0x6E) = false;
     m_root = (CFeSpriteDef *)FeAddChildInlineD(root);
@@ -247,7 +247,7 @@ bool C_vt_003AB4C0::Func_C9F50()
 }
 
 // FUNCTION: 0x000cae20
-void C_vt_003AB4C0::UpdateBounds()
+void CB3HelpBarComponent::UpdateBounds()
 {
     Raw<float>(0x5c) = m_sprites[1]->pos.x;
     Raw<float>(0x60) = m_sprites[2]->pos.x;
@@ -312,7 +312,7 @@ void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
 }
 
 // FUNCTION: 0x000cad00
-void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float width)
+void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, float width)
 {
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
@@ -333,16 +333,16 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
     }
 }
 
-// FUNCTION: 0x000ca090 ?SetHelp@C_vt_003AB4C0@@ (NONMATCHING; entry (this=EAX, help=EBX, width=XMM0, ret 8), frame and the Alloc call match (esc76: promoted out of B3_MVP, SetHelpOne 0xC9F10 keeps MATCH with this body; the old R7d re-homing is gone). Left: the inlined AddChild: the game stores the parent and the first two colour floats block-relative, then the rest through n (after `add eax,8`), and loads 0x570868 earlier; the tail: the game returns true (`mov al,1`: `bool SetHelp`, needs every SetHelp stand-in changed with it; esc146 made `b` bool, which fixed the raw push of b: 43 -> 24); tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast, FeAddChildInlineC (worse 59: EAX/ECX swap of block/list), FeAddChildInlineE = C with `block++` before the colour (59, same swap); suspect: the original helper's node/block variable structure; best score 24)
+// FUNCTION: 0x000ca090 ?SetHelp@CB3HelpBarComponent@@ (NONMATCHING; entry (this=EAX, help=EBX, width=XMM0, ret 8), frame and the Alloc call match (esc76: promoted out of B3_MVP, SetHelpOne 0xC9F10 keeps MATCH with this body; the old R7d re-homing is gone). Left: the inlined AddChild: the game stores the parent and the first two colour floats block-relative, then the rest through n (after `add eax,8`), and loads 0x570868 earlier; the tail: the game returns true (`mov al,1`: `bool SetHelp`, needs every SetHelp stand-in changed with it; esc146 made `b` bool, which fixed the raw push of b: 43 -> 24); tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast, FeAddChildInlineC (worse 59: EAX/ECX swap of block/list), FeAddChildInlineE = C with `block++` before the colour (59, same swap); suspect: the original helper's node/block variable structure; best score 24)
 // Lays out a help box: a root node placed above the help text, and the text box sprite on it.
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     m_active = true;
     m_0B = false;
     int tex = g_feTexDict.m_textureId;
     Raw<float>(0x50) = width;
     m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
-    m_root = (CFeSpriteDef *)FeAddChildInlineB((CFeNode *)tex);
+    m_root = (CFeSpriteDef *)FeAddChildInlineB((CGt2dFrame *)tex);
     FeResetRect(m_root);
     float w = g_fe_57087C;
     m_root->pos = CVec2(g_fe_570868 - w * 0.5f, g_fe_570848 - 14.0f);
@@ -356,17 +356,17 @@ bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     return true;                        // esc204/esc206: the game ends `mov al,1`, like Func_CA200
 }
 
-// FUNCTION: 0x000ca200 ?Func_CA200@C_vt_003AB4C0@@QAE_NPBG@Z (NONMATCHING ebp frame, convention and the SetPromptText call match; left: the inlined AddChild null arm (game `jne body; xor eax,eax; jmp tail`, same as Func_C9F50/SetHelp) and its colour stores through n after `add eax,8`, plus which of 570868/570848/0.5/28.0 stay in XMM registers; tried: AddChildInlineB, block-relative raw stores + n colour (FeAddChildInlineC), px/py locals, px only)
+// FUNCTION: 0x000ca200 ?Func_CA200@CB3HelpBarComponent@@QAE_NPBG@Z (NONMATCHING ebp frame, convention and the SetPromptText call match; left: the inlined AddChild null arm (game `jne body; xor eax,eax; jmp tail`, same as Func_C9F50/SetHelp) and its colour stores through n after `add eax,8`, plus which of 570868/570848/0.5/28.0 stay in XMM registers; tried: AddChildInlineB, block-relative raw stores + n colour (FeAddChildInlineC), px/py locals, px only)
 // Builds the one-line prompt box: a root node placed above the prompt (a child of the front end's
 // root) and the text sprite laid out by CHudSprite::SetPromptText on it (this=ESI, text on the
 // stack, ret 4). Like SetHelp (0xCA090) without the help list.
-bool C_vt_003AB4C0::Func_CA200(const unsigned short *text)
+bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
 {
     m_active = true;
     m_0B = false;
     int tex = g_feTexDict.m_textureId;
     m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
-    m_root = (CFeSpriteDef *)FeAddChildInlineB((CFeNode *)tex);
+    m_root = (CFeSpriteDef *)FeAddChildInlineB((CGt2dFrame *)tex);
     FeResetRect(m_root);
     float px = g_fe_570868;
     float w = g_fe_57087C;
@@ -391,7 +391,7 @@ extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen 
 // Builds the two-line prompt box (this=EBX, text and optional text2 on the stack, ret 8): up to four
 // sprites on the layer, a root node (a child of the front end's root) and the two text lines laid out
 // by CFeSprite::SetText, the second one on the right.
-bool C_vt_003AB4C0::Func_CA3A0(const unsigned short *text, const unsigned short *text2)
+bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned short *text2)
 {
     int tex = g_feTexDict.m_textureId;
     m_active = true;
@@ -409,7 +409,7 @@ bool C_vt_003AB4C0::Func_CA3A0(const unsigned short *text, const unsigned short 
         m_sprites[3] = g_feTexDict.Alloc(tex, m_layer);
         m_sprites[2] = g_feTexDict.Alloc(tex, m_layer);
     }
-    m_root = (CFeSpriteDef *)FeAddChildInlineC((CFeNode *)tex);
+    m_root = (CFeSpriteDef *)FeAddChildInlineC((CGt2dFrame *)tex);
     FeResetRect(m_root);
     float px = g_fe_570868;
     float w = g_fe_57087C;
@@ -420,9 +420,9 @@ bool C_vt_003AB4C0::Func_CA3A0(const unsigned short *text, const unsigned short 
     Raw<int>(0x10) = 0;
     Raw<signed char>(0x6d) = -1;
     Raw<signed char>(0x6e) = two + 1;
-    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
+    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
     CVec4 colour2;
-    colour2 = g_hud.colourHi;
+    colour2 = g_hudManager.colourHi;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(45.0f, g_fe_570848);
     ((CFeSprite *)m_sprites[0])->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot, text);
@@ -563,15 +563,15 @@ extern float g_snd_40E12C;              // 0x0040E12C (g_soundMgr+0x2E1C, placeh
 // FUNCTION: 0x000ca700
 // Shows an amount of money in the money box: the text goes on the right of the last box or on the
 // left of the first, in the HUD colour, and the sound count cue starts if it is not running.
-void C_vt_003AB4C0::Func_CA700(int pos, bool last)
+void CB3HelpBarComponent::Func_CA700(int pos, bool last)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);
     CONV_STACK(last);
     UTF16 *text = last ? Raw<UTF16 *>(0x4C) : Raw<UTF16 *>(0x48);
     CVec4 base;
-    base = g_hud.colourLo;
-    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, g_k3A55F8);
+    base = g_hudManager.colourLo;
+    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
     FormatMoney(text, pos);
     if (!g_sfx.m_countBusy) {
         g_sfx.Play(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);
@@ -603,13 +603,13 @@ extern float g_fe_570814;               // 0x00570814 (half of the 0.8 s pulse)
 extern bool  g_752D80;                  // 0x00752D80
 extern float g_audioTime;               // 0x004AE200
 
-// FUNCTION: 0x000ca8f0 ?Slot0@C_vt_003AB4C0@@ (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C; not tried for a match.
+// FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@ (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C; not tried for a match.
 // this=ECX, dt on the stack (ret 4), EBP frame with `and esp, -8`)
 // Slot 0, the per-frame update of the help box. During the screen transition (phase 2-4) the box slides down by
 // 32 px times the transition progress; in phase 5 the two arrow sprites pulse for 0.8 s after a press, the
 // arrows slide back to their rest x, and the help text scrolls (+0x24 of the text sprite) or is set up again
 // when the help list's current entry changed.
-void C_vt_003AB4C0::Slot0(int arg)
+void CB3HelpBarComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     CFeSpriteDef *box = m_sprites[0];

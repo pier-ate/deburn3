@@ -28,7 +28,7 @@ unsigned __int64 CFeLobby::SlotCar(int slot)
 // 0x158A60: cdecl, CgsID on the stack.
 int FindCarIndex(CgsID id) { ALIGN_NEED(); g_ssSink[2] = (int)id + (int)(id >> 32); g_ssClob(); return g_ssSink[3]; }
 // 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);
@@ -45,8 +45,8 @@ bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     return true;
 }
 // 0xCAD90 (virtual slot 1, called directly): this=ECX.
-void C_vt_003AB4C0::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[4] = arg; }
+void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
 
 // 0x17810.. (this=EDX, player=AL, returns AL): pinned __fastcall sink gives EDX.
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
@@ -57,21 +57,21 @@ bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)thi
 bool CInput::MenuLeft(char player) { g_ssSink[16] = player; MenuSink(0, (int)this); return g_ssSink[21] != 0; }
 bool CInput::MenuRight(char player) { g_ssSink[16] = player; MenuSink(1, (int)this); return g_ssSink[22] != 0; }
 // 0xBDED0.. (this=EAX): leaves.
-bool C_vt_003AB4E0::CanStepForward() { ALIGN_NEED(); g_ssSink[23] = (int)this; g_ssClob(); return g_ssSink[24] != 0; }
-bool C_vt_003AB4E0::CanPageBack() { ALIGN_NEED(); g_ssSink[25] = (int)this; g_ssClob(); return g_ssSink[26] != 0; }
-bool C_vt_003AB4E0::CanPageForward() { ALIGN_NEED(); g_ssSink[27] = (int)this; g_ssClob(); return g_ssSink[28] != 0; }
-void C_vt_003AB4E0::BeginStepBack() { ALIGN_NEED(); g_ssSink[1] = (int)this; g_ssClob(); }
-void C_vt_003AB4E0::BeginStepForward() { ALIGN_NEED(); g_ssSink[2] = (int)this; g_ssClob(); }
-void C_vt_003AB4E0::BeginPageBack() { ALIGN_NEED(); g_ssSink[3] = (int)this; g_ssClob(); }
-void C_vt_003AB4E0::BeginPageForward() { ALIGN_NEED(); g_ssSink[4] = (int)this; g_ssClob(); }
+bool CB3CarouselComponent::CanStepForward() { ALIGN_NEED(); g_ssSink[23] = (int)this; g_ssClob(); return g_ssSink[24] != 0; }
+bool CB3CarouselComponent::CanPageBack() { ALIGN_NEED(); g_ssSink[25] = (int)this; g_ssClob(); return g_ssSink[26] != 0; }
+bool CB3CarouselComponent::CanPageForward() { ALIGN_NEED(); g_ssSink[27] = (int)this; g_ssClob(); return g_ssSink[28] != 0; }
+void CB3CarouselComponent::BeginStepBack() { ALIGN_NEED(); g_ssSink[1] = (int)this; g_ssClob(); }
+void CB3CarouselComponent::BeginStepForward() { ALIGN_NEED(); g_ssSink[2] = (int)this; g_ssClob(); }
+void CB3CarouselComponent::BeginPageBack() { ALIGN_NEED(); g_ssSink[3] = (int)this; g_ssClob(); }
+void CB3CarouselComponent::BeginPageForward() { ALIGN_NEED(); g_ssSink[4] = (int)this; g_ssClob(); }
 // 0xBEAE0 EntryFlag: this=EAX, index=EDX.
 static void __fastcall EfSink(int a, int b) { g_ssSink[29] = a + b; g_ssClob(); }
 PIN_FUNC(EfSink);
-unsigned char C_vt_003AB4E0::EntryFlag(int index) { ALIGN_NEED(); g_ssSink[31] = (int)this; EfSink(0, index); return (unsigned char)g_ssSink[30]; }
+unsigned char CB3CarouselComponent::EntryFlag(int index) { ALIGN_NEED(); g_ssSink[31] = (int)this; EfSink(0, index); return (unsigned char)g_ssSink[30]; }
 // 0xBEB10 SlotIndex: this=ECX, slot=EAX.
 int CFeLobby::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[7] = slot; g_ssSink[8] <<= (int)this; g_ssClob(); return g_ssSink[9]; }
 // 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.
-void C_vt_003AB4E8::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = (int)id + c; }
+void CB3CarViewComponent::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = (int)id + c; }
 // 0x141400 (this=EAX).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 void C_vt_003ABF5C::Slot1() {}

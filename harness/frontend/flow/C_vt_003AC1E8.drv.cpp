@@ -15,14 +15,14 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
-CRaceObj g_race;
+CB3Game g_game;
 bool g_feFlag_55927D;
 int g_fe_463AF0;
 CFrontEndRequest g_frontEndRequest;
-void *volatile g_escape[] = { &g_race, &g_frontEndRequest };
+void *volatile g_escape[] = { &g_game, &g_frontEndRequest };
 
 // 0x17310: this=EAX, returns al.
-bool CRaceObj::IsShowingReplay() { g_sink[0] = (int)this; g_clob(); return g_sink[1] != 0; }
+bool CB3Game::IsShowingReplay() { g_sink[0] = (int)this; g_clob(); return g_sink[1] != 0; }
 // 0x76010: this=ESI.
 bool C_vt_003ABE6C::Activate()
 {

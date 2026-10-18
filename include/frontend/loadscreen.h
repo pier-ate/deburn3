@@ -44,7 +44,7 @@ struct CFrontEndRequest
     bool m_dirty;                       // +0x39C
 };
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
-extern bool g_fe_464015;                        // 0x00464015 (= g_frontEndRequest+0x39D; CFeLoader::Reset sets it, flow_003 reads it)
+extern bool g_fe_464015;                        // 0x00464015 (= g_frontEndRequest+0x39D; CB3FrontEnd::Reset sets it, flow_003 reads it)
 
 // Texture name tables (.rdata 0x0038A280 / 0x0038A4C0) and the slots' texture pointer tables.
 enum { kNumFeSlotTextures = 143, kNumHudSlotTextures = 30 };

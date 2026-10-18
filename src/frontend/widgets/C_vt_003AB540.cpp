@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB540 (config/tu_split.csv tu 291, 0xC1630-0xC2360, .CRT$XCU segment
+// Front-end widget CB3ChatDisplayComponent (config/tu_split.csv tu 291, 0xC1630-0xC2360, .CRT$XCU segment
 // 276: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far; 0xC1630 (a 6-way style
 // switch, this=EDI, style=EAX), 0xC1970, 0xC1BD0 (set-up), 0xC1ED0 and 0xC21F0 are not.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
@@ -32,10 +32,10 @@ extern float g_fe_5701F0;               // 0x005701F0 (runtime-initialised)
 extern float g_fe_5701FC;               // 0x005701FC (runtime-initialised)
 extern CVec4 g_feListColour;            // 0x00557980
 
-// FUNCTION: 0x000c1630 ?Func_C1630@C_vt_003AB540@@QAEXH@Z (NONMATCHING case 2/3 movss of the height loads before the 1st dword store, game after the 2nd; pivot*size y component loads size.y first, game pivot.y; frame and slots = game; esc141: h read after the first copy (21 -> 20; the game has it between that copy's hi load and store; per-component copies of 0x840 are 107+, h at the end / A8 first / an A8 pointer 44-60), `pivot * size` and `CVec2(size.x, size.y)` 20-25, per-component products with a size pointer 76-80; tried: named off/p temps, one-expression p, CVec2(x,y) temps for root pos/size, ALIGN_NEED in callee stand-in + ALIGN_PROVIDER in C1BD0, operand swap of the product with and without ref locals; fixed: p.y += 2 then store p, anchor in its own block; suspect: per-component commutative operand canonicalisation, height via a different expression; best score 20)
+// FUNCTION: 0x000c1630 ?Func_C1630@CB3ChatDisplayComponent@@QAEXH@Z (NONMATCHING case 2/3 movss of the height loads before the 1st dword store, game after the 2nd; pivot*size y component loads size.y first, game pivot.y; frame and slots = game; esc141: h read after the first copy (21 -> 20; the game has it between that copy's hi load and store; per-component copies of 0x840 are 107+, h at the end / A8 first / an A8 pointer 44-60), `pivot * size` and `CVec2(size.x, size.y)` 20-25, per-component products with a size pointer 76-80; tried: named off/p temps, one-expression p, CVec2(x,y) temps for root pos/size, ALIGN_NEED in callee stand-in + ALIGN_PROVIDER in C1BD0, operand swap of the product with and without ref locals; fixed: p.y += 2 then store p, anchor in its own block; suspect: per-component commutative operand canonicalisation, height via a different expression; best score 20)
 // Lays the log box out for one of four styles (this=EDI, style=EAX): copies the style's four
 // rectangles to +0x840, then sets up the clip node and the two sprites from them and re-wraps.
-void C_vt_003AB540::Func_C1630(int style)
+void CB3ChatDisplayComponent::Func_C1630(int style)
 {
     int mode = 0;
     float h;
@@ -94,7 +94,7 @@ void C_vt_003AB540::Func_C1630(int style)
 // FUNCTION: 0x000c1970
 // Gives the ten text rows their buffers from the screen-text heap (a short one, 0x22 bytes, and a
 // long one, 0x80 bytes, each) and goes on to the set-up (0xC1BD0, a tail call).
-void C_vt_003AB540::Func_C1970(int mode)
+void CB3ChatDisplayComponent::Func_C1970(int mode)
 {
     for (int i = 0; i < 10; i++) {
         unsigned short *s = g_feTextHeap;
@@ -126,8 +126,8 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750 (a draw callback; only its address is stored)
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750 (a draw callback)
 
-// CFeNode::AddChild (0x1C1530) expanded: the game inlines it here.
-static __forceinline CFeNode *AddChildInline(CFeNode *parent)
+// CGt2dFrame::AddChild (0x1C1530) expanded: the game inlines it here.
+static __forceinline CGt2dFrame *AddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -143,7 +143,7 @@ static __forceinline CFeNode *AddChildInline(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
     n->parent = parent;
@@ -168,7 +168,7 @@ static __forceinline CFeNode *AddChildInline(CFeNode *parent)
 // Set-up of the log widget: allocates the two sprites and the clip node, lays the box out
 // (0xC1630), and gives the ten rows their two text cells (colour, height 23, the small font, the
 // row's short/long buffer holding a space) with the cell draw callbacks.
-bool C_vt_003AB540::Func_C1BD0(int mode)
+bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
 {
     CONV_STACK(mode);
     m_active = true;
@@ -176,7 +176,7 @@ bool C_vt_003AB540::Func_C1BD0(int mode)
     int tex = g_feTexDict.m_textureId;  // read once (the game keeps it in ESI across both Allocs)
     m_864 = g_feTexDict.Alloc(tex, m_layer);
     m_860 = g_feTexDict.Alloc(tex, m_layer + 1);
-    CFeNode *root = AddChildInline((CFeNode *)tex);
+    CGt2dFrame *root = AddChildInline((CGt2dFrame *)tex);
     m_root = (CFeSpriteDef *)root;
     root->pos.x = 0.0f;
     root->pos.y = 0.0f;
@@ -248,7 +248,7 @@ bool C_vt_003AB540::Func_C1BD0(int mode)
 
 // FUNCTION: 0x000c1e60
 // Slot 1: free the two sprites and the clip node.
-void C_vt_003AB540::Release()
+void CB3ChatDisplayComponent::Release()
 {
     m_active = false;
     g_feTexDict.Free(m_layer + 1, m_860);
@@ -262,11 +262,11 @@ void C_vt_003AB540::Release()
 
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60 (sprite=ESI)
 
-// FUNCTION: 0x000c1ed0 ?Func_C1ED0@C_vt_003AB540@@QAEXPBGPBD@Z (NONMATCHING structure/calls/constants and the nine unrolled row copies are right; register homes differ: game keeps tag in EBX (loaded at entry, reloaded at the loop head), rows in [esp+0x14], the flag in the dead `this` arg slot [esp+0x38], and has a dead [esp+0x1c] strlen result (frame 0x24 vs ours 0x20, rows in EBX); tried: tag copy local, volatile rows, flag as int, locals after the early return, named strlen local)
+// FUNCTION: 0x000c1ed0 ?Func_C1ED0@CB3ChatDisplayComponent@@QAEXPBGPBD@Z (NONMATCHING structure/calls/constants and the nine unrolled row copies are right; register homes differ: game keeps tag in EBX (loaded at entry, reloaded at the loop head), rows in [esp+0x14], the flag in the dead `this` arg slot [esp+0x38], and has a dead [esp+0x1c] strlen result (frame 0x24 vs ours 0x20, rows in EBX); tried: tag copy local, volatile rows, flag as int, locals after the early return, named strlen local)
 // Appends a line of text at the bottom of the ten-row log: every row moves up one (nine short and nine
 // long copies), the new line is wrapped to the box width, and the first row of the entry carries `tag`
 // followed by a colon in the short column (later rows get a blank).
-void C_vt_003AB540::Func_C1ED0(const unsigned short *text, const char *tag)
+void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char *tag)
 {
     int rows = 10;
     bool flag = false;
@@ -311,12 +311,12 @@ void C_vt_003AB540::Func_C1ED0(const unsigned short *text, const char *tag)
     FeSpriteFunc_1C4A60(m_860);
 }
 
-// FUNCTION: 0x000c21f0 ?Func_C21F0@C_vt_003AB540@@QAEXH@Z (NONMATCHING frame 0x88 vs 0x8c: the game spills the row counter i and keeps `next` in EDX across the memcpy (len in EBX), mine keeps i in EBX and reloads next from the stack after the stores; the rest of the shape and XMM4 limit match; tried: i>=1, i outside for, split condition, end local, cursor assigned before the copy)
+// FUNCTION: 0x000c21f0 ?Func_C21F0@CB3ChatDisplayComponent@@QAEXH@Z (NONMATCHING frame 0x88 vs 0x8c: the game spills the row counter i and keeps `next` in EDX across the memcpy (len in EBX), mine keeps i in EBX and reloads next from the stack after the stores; the rest of the shape and XMM4 limit match; tried: i>=1, i outside for, split condition, end local, cursor assigned before the copy)
 // The widget keeps two parallel tables of text rows: short strings (+0x7F0, 0x22 bytes each) and
 // long ones (+0x818, 0x80 bytes each, one-based from this side). Every long row wider than the box
 // is cut to its first wrapped line; the remainder moves down one row at a time through the rows
 // above it, the short rows alongside.
-void C_vt_003AB540::Func_C21F0(int rows)
+void CB3ChatDisplayComponent::Func_C21F0(int rows)
 {
     CONV_STACK_THIS();
     if (!m_active)

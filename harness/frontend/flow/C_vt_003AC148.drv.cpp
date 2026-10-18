@@ -5,6 +5,7 @@
 #include "input/options.h"
 #include "game/savegame.h"
 #include "common/conv.h"
+#include "common/align.h"
 #include "game/input.h"
 #include "game/raceobj.h"
 #include "frontend/loadscreen.h"
@@ -29,10 +30,10 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
-CRaceObj g_race;
+CB3Game g_game;
 CRaceState g_raceState;
 SGameOptions g_options;
-void *volatile g_escape[] = { &g_race, &g_raceState, &g_options, &g_soundMgrStorage };
+void *volatile g_escape[] = { &g_game, &g_raceState, &g_options, &g_soundMgrStorage };
 
 // Callees of FlowOptionsResult (0x674A0).
 // 0x1B57A0 CInput::SetRumbleEnabled: on=AL, this=EDI.
@@ -42,8 +43,8 @@ void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink[3] = (int)this; g_c
 // 0x61E40 CFrontEndRequest::Func_61E40: this=ESI.
 void CFrontEndRequest::Func_61E40() { g_clob(); g_sink[5] = m_list0[0]; g_sink[6] = m_list0[1]; }
 // 0x828F0: this=EBX, one stack arg (ret 4). 0x82FC0: this=EAX (ECX read), one stack arg (ret 4).
-bool C_vt_003ABFD4::Func_828F0(bool x) { CONV_STACK(x); g_clob(); g_sink[7] = (int)this + x; g_sink[0] = (int)this; return true; }
-void C_vt_003AC0D0::Func_82FC0(bool x) { CONV_STACK(x); g_sink[7] = m_mode + x; g_clob(); }
+bool C_vt_003ABFD4::Func_828F0(bool x) { ALIGN_NEED(); CONV_STACK(x); g_clob(); g_sink[7] = (int)this + x; g_sink[0] = (int)this; return true; }
+void C_vt_003AC0D0::Func_82FC0(bool x) { ALIGN_NEED(); CONV_STACK(x); g_sink[7] = m_mode + x; g_clob(); }
 // 0x26C20 C_vt_003A9170::Func_26C20: this=ECX.
 void C_vt_003A9170::Func_26C20() { g_sink[0] = (int)this; g_clob(); }
 extern "C" char g_sessionStorage[0x200];
@@ -51,7 +52,7 @@ char g_sessionStorage[0x200];
 CSnapSession *g_session = (CSnapSession *)g_sessionStorage;
 CFrontEndRequest g_frontEndRequest;
 CgsID g_raceMusicId;
-CFeLoader g_feLoader;
+CB3FrontEnd g_frontEnd;
 // 0x85F70: this=EBX, two stack args (ret 8).
 bool C_vt_003ABEEC::Activate(bool a, bool instant)
 {

@@ -46,7 +46,7 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
     request->m_data[0] = 0;
 }
 
-CRaceObj g_race;
+CB3Game g_game;
 
 // ---- SetupMultiRace (0x5F4A0) / SetupTeamRace (0x5F7B0).
 CRaceSetup *SetupMultiRace(CEventRequest *request);
@@ -64,8 +64,8 @@ int FindCarIndex(CgsID id)              // 0x158A60 (camera_005)
     }
     return -1;
 }
-CWorldEnv g_worldEnv;
-void CWorldEnv::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=EAX, kind=ECX, value=EDX)
+CB3GameData g_gameData;
+void CB3GameData::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=EAX, kind=ECX, value=EDX)
 {
     m_580 = value;
     m_58B = flag;
@@ -78,7 +78,7 @@ void CWorldEnv::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=EA
     default: m_kind = 0; return;
     }
 }
-#define RULES_STORAGE(name)     __declspec(align(16)) char name##Storage[0x80];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3VCGameMode@@A=?" #name "Storage@@3PADA"))
+#define RULES_STORAGE(name)     __declspec(align(16)) char name##Storage[0x80];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3VCB3GameMode@@A=?" #name "Storage@@3PADA"))
 RULES_STORAGE(g_multiRules0)
 RULES_STORAGE(g_mode4D4BD8)
 RULES_STORAGE(g_multiRules1)
@@ -92,22 +92,22 @@ RULES_STORAGE(g_teamRules3)
 // ---- SetupTeamCrash (0x5FB20) / SetupOnlineRace (0x5FD30).
 CRaceSetup g_crashSetup1P, g_onlineSetup;
 const char *g_gameDataFile = "Gamedata.bgd";
-void *volatile g_trackListAddr = &g_race.trackList;     // the game takes its address (loader)
+void *volatile g_trackListAddr = &g_game.trackList;     // the game takes its address (loader)
 __declspec(align(16)) char g_crashRulesStorage1[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_crashRules1P@@3VCGameMode@@A=?g_crashRulesStorage1@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_crashRules1P@@3VCB3GameMode@@A=?g_crashRulesStorage1@@3PADA")
 __declspec(align(16)) char g_crashRulesStorage2[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_crashRules2P@@3VCGameMode@@A=?g_crashRulesStorage2@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_crashRules2P@@3VCB3GameMode@@A=?g_crashRulesStorage2@@3PADA")
 // Distinct storage per rules object (one shared block makes the case arms identical).
 __declspec(align(16)) char g_onlineRulesStorage0[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules0@@3VCGameMode@@A=?g_onlineRulesStorage0@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules0@@3VCB3GameMode@@A=?g_onlineRulesStorage0@@3PADA")
 __declspec(align(16)) char g_onlineRulesStorage1[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules1@@3VCGameMode@@A=?g_onlineRulesStorage1@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules1@@3VCB3GameMode@@A=?g_onlineRulesStorage1@@3PADA")
 __declspec(align(16)) char g_onlineRulesStorage2[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules2@@3VCGameMode@@A=?g_onlineRulesStorage2@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules2@@3VCB3GameMode@@A=?g_onlineRulesStorage2@@3PADA")
 __declspec(align(16)) char g_onlineRulesStorage3[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules3@@3VCGameMode@@A=?g_onlineRulesStorage3@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules3@@3VCB3GameMode@@A=?g_onlineRulesStorage3@@3PADA")
 __declspec(align(16)) char g_onlineRulesStorage4[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules4@@3VCGameMode@@A=?g_onlineRulesStorage4@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules4@@3VCB3GameMode@@A=?g_onlineRulesStorage4@@3PADA")
 char g_onlineOwner[0x10];
 CgsID g_tourEvent;
 void *volatile g_onlineAddrs[] = { &g_tourEvent, g_onlineOwner };

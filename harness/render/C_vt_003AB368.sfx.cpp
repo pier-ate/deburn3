@@ -1,5 +1,5 @@
 // Stand-in for CSfxPlayer::Play (0x141010: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18) and the
-// sound player global, used by CBoostBarWidget::UpdateGlow (0x4D310).
+// sound player global, used by CB3HUDBoostBar::MessagesUpdate (0x4D310).
 #include "audio/sfxplayer.h"
 #include "core/conv.h"
 

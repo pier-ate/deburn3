@@ -40,14 +40,14 @@ PIN_FUNC(EaUtf8Sink);
 #define UTF8_REAL_XMM_CLOBBER
 #include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was EaUtf8Sink + g_onlClob)
 // 0xCD7F0: this=ECX (kept), calls out.
-bool C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[10] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[10] = 1; return true; }
 float g_fe_572104[16];
 void *volatile g_eaEsc[] = { g_fe_572104, &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), &g_widgetMgr.m_w0F40.Raw<bool>(0x1C) };
 #include "common/xmmparam.h"
 static volatile float g_eaF[2];
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC (esc69: the only out-of-line form;
 // the bool form is a forceinline forwarder in the header).
-void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);
@@ -59,7 +59,7 @@ void C_vt_003AB4C8::SetItem(int item, int on, float scale)
     g_onlClob();
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     ONL_ALIGNED_FRAME();
@@ -72,8 +72,8 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     g_onlClob();
     g_onlSink[5] = (int)this;
 }
-// 0xF0D30 C_vt_003AB4C8::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
-void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
+// 0xF0D30 CB3VOptionsSelectComponent::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
+void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
 {
     char *p = (char *)this;
     g_onlSink[3] = on;

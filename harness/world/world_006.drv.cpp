@@ -21,11 +21,11 @@ struct CWorldStub
     char          m_pad[0x12ADB0];
     CTexAnimOwner m_texAnims;
 };
-CWorldStub   g_world;
+CWorldStub   g_worldStub;
 CTexAnimator g_animator;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CTexAnimator *a)
 {
-    a->Update(&g_world.m_texAnims);     // 0x1AA7BC: lea ecx,[ebp+0x12ADB0]; push ecx; call
+    a->Update(&g_worldStub.m_texAnims);     // 0x1AA7BC: lea ecx,[ebp+0x12ADB0]; push ecx; call
     g_sink++;
 }

@@ -5,7 +5,7 @@
 
 #include "hud/hudwidget.h"
 
-class CBarWidget : public CHudWidget
+class CB3HUDScore : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);              // 0x00058380
@@ -17,7 +17,7 @@ public:
     bool Prepare(int anchor, int flags, int player, int mask);
 
     int          m_20, m_24, m_28, m_2c;    // +0x20
-    struct CFeNode *m_node;             // +0x30
+    struct CGt2dFrame *m_node;             // +0x30
     char         m_pad34[0xB4 - 0x34];
     float        m_b4;                  // +0xB4
     char         m_padB8[0xC0 - 0xB8];
@@ -26,7 +26,7 @@ public:
     char         m_padC6[2];
     struct CRacer *m_racer;             // +0xC8
     struct CRaceProgress *m_progress;   // +0xCC
-    int          m_playerIdx;           // +0xD0 the local player (CHudWidget::m_player is a char at +0x1C)
+    int          m_playerIdx;           // +0xD0 the local player (CB3HUDComponent::m_player is a char at +0x1C)
     int          m_d4, m_d8;            // +0xD4
     int          m_slot[2];             // +0xDC the two shown values (SetBarSlot)
     int          m_total;               // +0xE4 their sum
@@ -72,15 +72,15 @@ struct CBarEntry : CBarGauge
 
 // 0x00057FA0 (entry=EBX, text=EAX, owner/type/dt/fresh on the stack, ret 0x10). Types: 1 centred bar
 // text, 9-12 prompt text, 24 text box (or the type-9 style text when the string is not longer).
-void __stdcall ShowBarEntry(const unsigned short *text, CBarEntry *e, class CBarWidget *owner, int type, float dt, bool fresh);
+void __stdcall ShowBarEntry(const unsigned short *text, CBarEntry *e, class CB3HUDScore *owner, int type, float dt, bool fresh);
 
 // 0x000584F0: store a value in slot `idx` and restart the slide (value=ECX, idx=EDX, widget on the stack, ret 4).
-void __fastcall SetBarSlot(int idx, int value, CBarWidget *w);
+void __fastcall SetBarSlot(int idx, int value, CB3HUDScore *w);
 
 // 0x000583B0: move the gauge's sprite to its slide position (gauge=EAX, widget=ECX).
-void PlaceBarGauge(CBarGauge *g, CBarWidget *w);
+void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w);
 
 // 0x00057040: the widget and dt on the stack (ret 8).
-void __stdcall StepBarWidget(CBarWidget *widget, float dt);
+void __stdcall StepBarWidget(CB3HUDScore *widget, float dt);
 
 #endif

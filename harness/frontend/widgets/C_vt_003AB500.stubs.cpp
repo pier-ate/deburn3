@@ -173,8 +173,8 @@ void CSfxPlayer::Func_141FF0()
 // 0xE6F60: the real body now (src, p564).
 
 
-// 0x1C1740 CFeNode::FreeChildren (this=ECX, caller-pop; calls out): called out of line from Release (0xE99A0).
+// 0x1C1740 CGt2dFrame::FreeChildren (this=ECX, caller-pop; calls out): called out of line from Release (0xE99A0).
 #include "cg1/fenode.h"
-void CFeNode::FreeChildren() { g_stubSink[7] = (int)this; g_stubClob(); }
-typedef void (CFeNode::*PFN_FreeKids500)();
-PIN_METHOD(CFeNode, FreeChildren, PFN_FreeKids500);
+void CGt2dFrame::FreeChildren() { g_stubSink[7] = (int)this; g_stubClob(); }
+typedef void (CGt2dFrame::*PFN_FreeKids500)();
+PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids500);

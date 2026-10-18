@@ -10,7 +10,7 @@ C2DTexture *g_feIconTextures[200];
 int       g_feIconRemap[64];
 CTexDict *g_feTextures;                 // 0x004D41D0
 CIdList   g_vehicleList;                // 0x004D2000
-CRaceObj g_race;
+CB3Game g_game;
 
 C2DTexture  *g_2dTexture;
 unsigned int g_2dBatchCount;

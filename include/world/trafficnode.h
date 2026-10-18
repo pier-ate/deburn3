@@ -60,7 +60,7 @@ struct CSpawnTable
     int          count;                 // +0x04
     int          modulus;               // +0x08
 };
-// The level's traffic description (what CTrafficWorld::m_data points to), as 0x1A2770 and 0x1A5E30 read it.
+// The level's traffic description (what CB3TrafficSystem::m_data points to), as 0x1A2770 and 0x1A5E30 read it.
 struct CTrafficDataEx
 {
     int           fixedKeys[5][2];      // +0x00
@@ -104,7 +104,7 @@ bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigne
 void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car);
 
 // 0x001A4420: copy a driver's orientation into a batch (cdecl, three stack arguments).
-void AddDriverToBatch(CTrafficDriver *driver, int id, CDriverBatch *batch);
+void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch);
 
 // ---- added by p84_world ----
 // 0x001A4490 (pos=ECX, batch=ESI): id of the first matrix of the batch whose four plane tests pass for

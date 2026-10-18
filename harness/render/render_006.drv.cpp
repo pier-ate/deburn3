@@ -123,9 +123,9 @@ extern "C" __declspec(dllexport) void HarnessEntry3(CTrail *t)
 }
 
 // 0x1AE4CB (in 0x1AE340): fx and view pushed, ret 8 (esc75: the real draft since its promotion).
-struct CCoronaFx;
-void __stdcall CoronaFxDraw(CCoronaFx *fx, int view);
-extern "C" __declspec(dllexport) void HarnessEntry4(CCoronaFx *fx, int view)
+struct CB3EffectsManager;
+void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view);
+extern "C" __declspec(dllexport) void HarnessEntry4(CB3EffectsManager *fx, int view)
 {
     CoronaFxDraw(fx, view);
 }

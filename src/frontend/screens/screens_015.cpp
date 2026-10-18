@@ -49,7 +49,7 @@ bool OpenClassMenu7B970(SClassMenu *screen)
     bool no1 = !g_44D128;
     bool no2 = !g_44D129;
     bool last = no2;
-    if (g_race.input.AnyComboHeld())
+    if (g_game.input.AnyComboHeld())
         last = false;
     screen->list.pos = screen->m_start;
     screen->list.count = 8;

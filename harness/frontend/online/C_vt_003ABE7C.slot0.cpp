@@ -52,8 +52,8 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_s0Sink[7] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 
-// 0xD5DA0 C_vt_003AB5D0::Func_D5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
+// 0xD5DA0 CB3PromptsComponent::Func_D5DA0 (this=ESI, three stack args, ret 0xC).
+void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);
@@ -83,10 +83,10 @@ int CLobbyClient::CancelRequest()
     return 0;
 }
 
-// 0xD0120 C_vt_003AB5A8::Func_D0120: this=ECX, value=EAX; calls out.
-void C_vt_003AB5A8::Func_D0120(int value) { g_s0Sink[14] = value; g_s0Sink[15] = (int)this; g_s0Clob(); }
-// 0xD0060 C_vt_003AB5A8::SetText: this on the stack, text=ECX, flag on the stack, ret 8.
-void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
+// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX; calls out.
+void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_s0Sink[14] = value; g_s0Sink[15] = (int)this; g_s0Clob(); }
+// 0xD0060 CB3OnScreenKeyboardComponent::SetText: this on the stack, text=ECX, flag on the stack, ret 8.
+void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);
@@ -95,15 +95,15 @@ void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
     g_s0Sink[17] = flag + (int)this;
 }
 // The dialog's page selectors (this=EAX, call out) and CF2E0 (type and index on the stack, ret 8).
-void C_vt_003AB5A8::SelectPage2() { g_s0Sink[18] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::SelectPage3() { g_s0Sink[19] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::SelectPage4() { g_s0Sink[20] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CDF80() { g_s0Sink[21] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE080() { g_s0Sink[22] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE140() { g_s0Sink[23] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE200() { g_s0Sink[24] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CE250() { g_s0Sink[25] = (int)this; g_s0Clob(); }
-void C_vt_003AB5A8::Func_CF2E0(int type, int index)
+void CB3OnScreenKeyboardComponent::SelectPage2() { g_s0Sink[18] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectPage3() { g_s0Sink[19] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::SelectPage4() { g_s0Sink[20] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CDF80() { g_s0Sink[21] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE080() { g_s0Sink[22] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE140() { g_s0Sink[23] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE200() { g_s0Sink[24] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE250() { g_s0Sink[25] = (int)this; g_s0Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
 {
     CONV_STACK(type);
     CONV_STACK(index);

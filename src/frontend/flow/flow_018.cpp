@@ -87,14 +87,14 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
         return;
     }
     if (g_fe_463D49 && g_fe_463D4A) {
-        ((CSeriesNextView *)&g_race.series)->Slot5();
+        ((CSeriesNextView *)&g_game.series)->Slot5();
         return;
     }
     g_menuFlow.SetState(kState_018, 0);
     g_raceMusicId = 0x94413E09C8514CA1ui64;
-    if (g_race.mode == 5) {
-        g_race.thing = &g_feLoader;
-        g_race.state = 6;
+    if (g_game.mode == 5) {
+        g_game.thing = &g_frontEnd;
+        g_game.state = 6;
     }
 }
 
@@ -106,7 +106,7 @@ static __forceinline void FlowEndSequence()
         return;
     }
     g_menuFlow.SetState(kState_018, 0);
-    g_race.state = 7;
+    g_game.state = 7;
     g_raceOver = false;
 }
 
@@ -124,11 +124,11 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
             case 11:
                 g_menuFlow.SetState(kState_018, 0);
                 g_raceMusicId = 0x94413E09C8514CA1ui64;
-                g_race.Set2f0(&g_feLoader);
+                g_game.Set2f0(&g_frontEnd);
                 return;
             case 8:
                 if (g_fe_463D49) {
-                    ((CSeriesNextView *)&g_race.series)->Restart(true);
+                    ((CSeriesNextView *)&g_game.series)->Restart(true);
                     return;
                 }
             case 7:
@@ -155,7 +155,7 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
                 FlowStepA(self, b);
                 return;
             case 8:
-                if (g_race.IsShowingReplay() && !g_fe_5A3759) {
+                if (g_game.IsShowingReplay() && !g_fe_5A3759) {
                     m_1c = true;
                     FlowEndSequence();
                     return;
@@ -304,7 +304,7 @@ void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
             FlowStepC(self);
             break;
         }
-        g_race.input.ReleasePlayer(1);
+        g_game.input.ReleasePlayer(1);
         FlowStepD(self);
         break;
     case FLOW_MSG_RESULT:
@@ -335,7 +335,7 @@ void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kState_120, 0);
                 break;
             case 1:
-                g_race.input.m_b3b[0] = 1;
+                g_game.input.m_b3b[0] = 1;
                 g_onlineActivePlayer = (signed char)c;
                 g_netComms.SetVoicePort(c);
                 switch (g_fe_55C468) {

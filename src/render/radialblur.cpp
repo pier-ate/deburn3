@@ -1198,7 +1198,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
 
 // ---- 0x2F650 RenderLoadingFrame (MVP draft from the disassembly, mvp_loop33; NONMATCHING, not a harness target) ----
 // The boot/load screen: main() calls it with -1 in its LoadStep loop, C_vt_003AC014 (0x77B96) with a progress
-// value. It clears the frame, polls the pad (when g_race+0x2CE62 and not g_fe_5A3749), opens the view
+// value. It clears the frame, polls the pad (when g_game+0x2CE62 and not g_fe_5A3749), opens the view
 // (RenderWater(0)), draws "LOADING" and a 160x15 progress bar at (240,420) of the 640x480 layout with two
 // gradient rules at y 205 and 260, then closes the view. The bar fill (0x75479C) creeps by 0.01 per frame up to
 // 0.75 when no progress is passed. Before this draft it was a trap: the load loop presented never-drawn frames,
@@ -1238,8 +1238,8 @@ void __stdcall RenderLoadingFrame(float progress)
 
     if (progress > 0.0f)
         s_loadingProgress = progress;
-    if (*((bool *)&g_race + 0x2CE62) && !g_fe_5A3749)
-        g_race.input.Poll();
+    if (*((bool *)&g_game + 0x2CE62) && !g_fe_5A3749)
+        g_game.input.Poll();
     D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
     g_loadingFrameDrawn = true;
     g_graphicsManager.RenderWater(0);
@@ -1315,7 +1315,7 @@ void __stdcall RenderLoadingFrame(float progress)
 // Traffic car draw prep (view = the car's draw view at car+0x1360 in EDI, flag block = car+0x13E0 pushed): the
 // frustum test of the view's bounding sphere (view+0x30, radius = model+0x14) goes to view+0x5B, and the flag
 // block's byte +0x1022 says whether any of the model's wheels (+0x4B2 list, count model+0xC) or parts (+0x4AC
-// list, count model+0xD) shows state 3. Callers: CTrafficWorld::Render 0x1A4D16, 0x1AB02A.
+// list, count model+0xD) shows state 3. Callers: CB3TrafficSystem::Render 0x1A4D16, 0x1AB02A.
 void __stdcall PrepareTrafficView(char *view, char *flags)
 {
     char *model = *(char **)(view + 0x40);

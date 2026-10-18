@@ -19,7 +19,7 @@ void Func_67B40(int c);                                 // 0x00067B40 (c in EAX;
 void __stdcall Func_77DC0(CScreenMgr *mgr);             // 0x00077DC0 (screens_011; mgr on the stack, ret 4)
 
 // FUNCTION: 0x00067a90
-// Slot 0: on enter, stamps the time and either goes on to state +0x4F0 (g_race+0x2D09C set) or
+// Slot 0: on enter, stamps the time and either goes on to state +0x4F0 (g_game+0x2D09C set) or
 // releases the pads and clears the screen manager's flags.
 void C_vt_003AC12C::OnMessage(int msg, int a, int b, int c)
 {
@@ -31,11 +31,11 @@ void C_vt_003AC12C::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_ENTER:
         *(float *)m_data = g_audioTime;
-        g_race.input.MarkActive(-1);
-        if (*(bool *)((char *)&g_race + 0x2D09C)) {
+        g_game.input.MarkActive(-1);
+        if (*(bool *)((char *)&g_game + 0x2D09C)) {
             g_menuFlow.SetState(kState_4F0, 0);
         } else {
-            g_race.input.ReleasePlayers();
+            g_game.input.ReleasePlayers();
             g_fe_5A375A = false;
             *((bool *)&g_screenMgr + 8) = false;
             *((bool *)&g_screenMgr + 9) = false;
@@ -59,7 +59,7 @@ void C_vt_003AC12C::OnMessage(int msg, int a, int b, int c)
 void Func_67B40(int c)
 {
     CViewSlot *slot0 = (CViewSlot *)& g_racePad;
-    *((bool *)& g_race + 0x7BA7) = true;
+    *((bool *)& g_game + 0x7BA7) = true;
     g_onlineActivePlayer = (signed char) c;
     if (g_netComms.m_voip != 0)
         VoipControl(g_netComms.m_voip, 0x706F7274, c);
@@ -93,7 +93,7 @@ void Func_67B40(int c)
             }
             ((CViewSlot *)& g_racePad2)->SetName(name2);
             // esc62: g_fe_4D4960[1] = [0] = 0 (the game stores 0x4D4960 first)
-            *(int *)((char *)& g_race + 0x2D7C4) = *(int *)((char *)& g_race + 0x2D7C0) = 0;
+            *(int *)((char *)& g_game + 0x2D7C4) = *(int *)((char *)& g_game + 0x2D7C0) = 0;
             g_gameMode = 2;
             g_menuFlow.SetState(kState_100, 0);
             break;

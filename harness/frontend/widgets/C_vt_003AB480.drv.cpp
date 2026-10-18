@@ -15,8 +15,8 @@ float g_fe_557A60;
 int   g_feScreenPhase;
 void *volatile g_escape480[] = { &g_fe_557A60, &g_feScreenPhase };
 
-C_vt_003AB480 g_w480;
-struct CMgrStub { char pad[0x5AD0]; C_vt_003AB480 w; };
+CB3EventSummaryComponent g_w480;
+struct CMgrStub { char pad[0x5AD0]; CB3EventSummaryComponent w; };
 extern CMgrStub g_mgr480;
 CMgrStub g_mgr480;
 
@@ -37,7 +37,7 @@ unsigned short *g_o480a, *g_o480b;
 void *volatile g_escape480b[] = { &g_feTextHeap, g_txt480, &g_byte480 };
 
 // Show's inputs: the session's rules object (g_session+0x1B8), the lap source, the race state and race object.
-CRaceObj g_race;
+CB3Game g_game;
 CRaceState g_raceState;
 CSnapSession *g_session;
 CLapSource *g_735524;

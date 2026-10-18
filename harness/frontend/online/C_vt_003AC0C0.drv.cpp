@@ -123,8 +123,8 @@ CFont *g_font;
 CFeHelpText g_fe_46889C;
 unsigned short *g_feTextHeap;
 void *volatile g_onlTosEscape3[] = { &g_fe_46889C, &g_feTextHeap };
-// 0xCA090 C_vt_003AB4C0::SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+// 0xCA090 CB3HelpBarComponent::SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CVec2 v(1.0f, 2.0f);                // an EBP frame holding an aligned local
     g_onlAlignedPtr = &v;

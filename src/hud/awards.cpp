@@ -12,9 +12,9 @@
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
 
 // FUNCTION: 0x00059d20  (NONMATCHING player/pool web EDI vs view EBX swapped, ours EBX/EDI; bar u store scheduled late and v store after size; tried: Place helper for the bar, u before size, u/v after Place 130, pool/view order swap 74, m_progress first 82; suspect: regalloc tie plus store scheduling of the bar block, compare look-alike hud_010 0x53ED0; best score 56)
-bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
+bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
 {
-    CHudWidget::Init(2, player, 5, 1, anchor, flags);
+    CB3HUDComponent::Init(2, player, 5, 1, anchor, flags);
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
 
@@ -52,12 +52,12 @@ bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
     bar->v = texScale / size.x * size.y;
     bar->pos = CVec2(-30.0f, 14.0f) - size * CVec2(0.0f, 0.5f);
     bar->size = size;
-    bar->colour = g_hud.barColour;
+    bar->colour = g_hudManager.barColour;
     bar->draw = HudDrawBar;
 
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    m_label->SetText(&pos, &g_hud.white, &g_hud.white, kSafeMarginY, 1.0f, 9, FLT_MAX, &pivot,
+    m_label->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, 9, FLT_MAX, &pivot,
                      g_textBank->strings[text]);
     Refresh();
     return true;
@@ -65,7 +65,7 @@ bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
 
 // FUNCTION: 0x00059f80
 // (formerly not matching: formerly not matching: only through the tail jumps into Refresh)
-void CAwardsWidget::Update(float dt)
+void CB3HUDTakedowns::Update(float dt)
 {
     int awards = m_alt ? m_progress->awards : m_progress->awards;
     CAwardProgress *progress = m_progress;
@@ -86,7 +86,7 @@ void CAwardsWidget::Update(float dt)
 
 // FUNCTION: 0x0005a010  (NONMATCHING: first draft; frame 0x10 bytes larger, the label/count text set-up and the award branch scheduled differently. SetFontText stand-in is approximate; the copy is the plain WStrCopy 0x1B2DF0 (esc41))
 
-void CAwardsWidget::Refresh()
+void CB3HUDTakedowns::Refresh()
 {
     CONV_STACK_THIS();
     int awards = m_alt ? m_progress->awards : m_progress->awards;
@@ -95,10 +95,10 @@ void CAwardsWidget::Refresh()
     m_shownThresholds = m_progress->thresholds;
     float x = m_label->size.x + m_label->pos.x;
     {
-        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.75f);
+        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
         CVec2 pivot(0.0f, g_hudFont->baseline);
         CVec2 pos(x + 8.0f, 47.0f);
-        m_count->SetText(&pos, &g_hud.colourLo, &colour, kHudTextHeight, 1.5f, 1, FLT_MAX,
+        m_count->SetText(&pos, &g_hudManager.colourLo, &colour, kHudTextHeight, 1.5f, 1, FLT_MAX,
                          &pivot, m_countText);
     }
     if (!m_icons)
@@ -133,12 +133,12 @@ void CAwardsWidget::Refresh()
     CVec2 pos(0.0f, m_label->size.y + m_label->pos.y + 2.0f);
     CHudSprite *spr = m_next;
     // 0x1C1B20: the 2D library's SetupFontText (CHudSprite is the same sprite as CFeSpriteDef).
-    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hud.textColour,
+    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hudManager.textColour,
                                          (const unsigned short *)name, (PFN_FeSpriteDraw)g_hudFontTextDraw, height);
     spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
     spr = m_nextCount;
     pos.x = (float)(int)(m_next->size.x + m_next->pos.x);
-    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hud.textColour,
+    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hudManager.textColour,
                                          (const unsigned short *)m_nextText, (PFN_FeSpriteDraw)g_hudFontTextDraw,
                                          height);
     spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
@@ -148,7 +148,7 @@ void CAwardsWidget::Refresh()
 // FUNCTION: 0x0005a390
 bool CBlankWidget::Init(int anchor, int flags, int player)
 {
-    CHudWidget::Init(1, player, 2, 1, anchor, flags);
+    CB3HUDComponent::Init(1, player, 2, 1, anchor, flags);
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
     m_50 = 0;

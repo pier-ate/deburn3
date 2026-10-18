@@ -30,16 +30,16 @@ void DrawFeTextCB(CFeSpriteDef *spr, void *ctx);    // 0x001C51A0 (2D library te
 
 typedef CFeSpriteDef *CFeSpritePtr;
 
-void BuildPromptLabelFlag(C_vt_003AB5D0 *w, bool flag);   // 0xD44D0
-void BuildPromptLabelLeft(C_vt_003AB5D0 *w);              // 0xD42E0
-void BuildPromptLabelAlt(C_vt_003AB5D0 *w);               // 0xD4080
-void BuildPromptLabelRight(C_vt_003AB5D0 *w);             // 0xD43D0
+void BuildPromptLabelFlag(CB3PromptsComponent *w, bool flag);   // 0xD44D0
+void BuildPromptLabelLeft(CB3PromptsComponent *w);              // 0xD42E0
+void BuildPromptLabelAlt(CB3PromptsComponent *w);               // 0xD4080
+void BuildPromptLabelRight(CB3PromptsComponent *w);             // 0xD43D0
 
 // Prompt labels: a text sprite and a button glyph beside it, each allocated on first use in the
 // layer of the widget. Only called from Func_D4700 (this=EDI).
 
 // FUNCTION: 0x000d4080 BuildPromptLabelAlt (NONMATCHING xmm register assignment only: the game keeps the anchor x in xmm1 with a copy in xmm6 for the button anchor, we get xmm6=x and the copy in xmm0, and builds the button anchor from xmm6/xmm5 into [ebp-0x10]; tried: CVec2 anchor copy, float locals ax/ay, ay-first, x in place, -half+ax; esc11: also tried ax loaded first, x = ax; x -= half, textPos(ax - half), CVec2 anchor copy of g_feLayoutPos[6], re-reading the global for the anchor, x declared at its use; sv53: x loaded then copied to bx before x -= half gives 9 (x now in xmm1 like the game, remaining: half/0.5 in xmm1/xmm4 vs game xmm0, 1.0f in xmm1 vs xmm0); textPos copy of anchor CVec2 (73), anchor at top (21), half after loads, pointer to g_feLayoutPos[6], scoped text block, reuse pivot/textPos for button: all worse or same; suspect: half's first-use order vs x; best score 9)
-void BuildPromptLabelAlt(C_vt_003AB5D0 *w)
+void BuildPromptLabelAlt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
     int texId = g_feTexDict.m_textureId;
@@ -62,7 +62,7 @@ void BuildPromptLabelAlt(C_vt_003AB5D0 *w)
 }
 
 // FUNCTION: 0x000d42e0
-void BuildPromptLabelLeft(C_vt_003AB5D0 *w)
+void BuildPromptLabelLeft(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
     int texId = g_feTexDict.m_textureId;
@@ -82,7 +82,7 @@ void BuildPromptLabelLeft(C_vt_003AB5D0 *w)
 }
 
 // FUNCTION: 0x000d43d0
-void BuildPromptLabelRight(C_vt_003AB5D0 *w)
+void BuildPromptLabelRight(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
     int texId = g_feTexDict.m_textureId;
@@ -101,7 +101,7 @@ void BuildPromptLabelRight(C_vt_003AB5D0 *w)
 }
 
 // FUNCTION: 0x000d44d0
-void BuildPromptLabelFlag(C_vt_003AB5D0 *w, bool flag)
+void BuildPromptLabelFlag(CB3PromptsComponent *w, bool flag)
 {
     int layer = w->m_layer;
     int texId = g_feTexDict.m_textureId;
@@ -121,8 +121,8 @@ void BuildPromptLabelFlag(C_vt_003AB5D0 *w, bool flag)
 }
 
 // Hint rows: a text sprite at +0x1C + slot*4 and its button glyph at +0x48 + slot*4. Opened by Func_D4700.
-// FUNCTION: 0x000d3f30 ?AddHint@C_vt_003AB5D0@@QAEXHHM@Z
-void C_vt_003AB5D0::AddHint(int textId, int slot, float scale)
+// FUNCTION: 0x000d3f30 ?AddHint@CB3PromptsComponent@@QAEXHHM@Z
+void CB3PromptsComponent::AddHint(int textId, int slot, float scale)
 {
     int layer = m_layer;
     int texId = g_feTexDict.m_textureId;
@@ -152,10 +152,10 @@ void C_vt_003AB5D0::AddHint(int textId, int slot, float scale)
     Raw < CFeSpritePtr > (0x48 + slot * 4)->SetupButton(&anchor, &btnPivot, slot);
 }
 
-// FUNCTION: 0x000d4180 ?Func_D4180@C_vt_003AB5D0@@QAEX_N@Z
+// FUNCTION: 0x000d4180 ?Func_D4180@CB3PromptsComponent@@QAEX_N@Z
 // (esc81: the button pivot is declared in each arm; the common stores are hoisted above the branch into the
 // slot the text arms' pivot used. One pivot in a block before the `if` got a slot of its own.)
-void C_vt_003AB5D0::Func_D4180(bool alt)
+void CB3PromptsComponent::Func_D4180(bool alt)
 {
     int layer = m_layer;
     int texId = g_feTexDict.m_textureId;
@@ -187,7 +187,7 @@ void C_vt_003AB5D0::Func_D4180(bool alt)
 }
 
 // FUNCTION: 0x000d45e0
-void C_vt_003AB5D0::Func_D45E0(int textId, bool flag)
+void CB3PromptsComponent::Func_D45E0(int textId, bool flag)
 {
     int layer = m_layer;
     int texId = g_feTexDict.m_textureId;
@@ -215,20 +215,20 @@ void C_vt_003AB5D0::Func_D45E0(int textId, bool flag)
 static const int kHintOrder[11] = { 5, 8, 0, 9, 6, 7, 4, 3, 10, 2, 1 };
 
 // A hint slot takes part in the layout when it has a button sprite and its text sprite is not above 416.
-static __forceinline bool HintVisible(C_vt_003AB5D0 *w, int slot)
+static __forceinline bool HintVisible(CB3PromptsComponent *w, int slot)
 {
     if (!w->Raw<CFeSpritePtr>(0x48 + slot * 4))
         return false;
     return !(416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y);
 }
-static __forceinline int FindPrevHint(C_vt_003AB5D0 *w, int i)
+static __forceinline int FindPrevHint(CB3PromptsComponent *w, int i)
 {
     int j = i - 1;
     while (j >= 0 && !HintVisible(w, kHintOrder[j]))
         j--;
     return j;
 }
-static __forceinline int FindNextHint(C_vt_003AB5D0 *w, int i)
+static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
 {
     int j = i + 1;
     while (j < 11 && !HintVisible(w, kHintOrder[j]))
@@ -241,7 +241,7 @@ static __forceinline int FindNextHint(C_vt_003AB5D0 *w, int i)
 // kHintOrder it finds the nearest visible neighbour (before it for right-aligned hints, after it for
 // left-aligned ones) and, when the text is wider than the room, scales it down about its anchor.
 // this=ECX (kept).
-void C_vt_003AB5D0::Func_D4C80()
+void CB3PromptsComponent::Func_D4C80()
 {
     for (int i = 0; i < 11; i++) {
         int slot = kHintOrder[i];
@@ -331,12 +331,12 @@ static inline void SlideHint(CFeSpriteDef *spr, float y)
     spr->pos.y = y - spr->size.y * 0.5f;
 }
 
-// FUNCTION: 0x000d5180 ?Slot0@C_vt_003AB5D0@@UAEXH@Z (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop8))
+// FUNCTION: 0x000d5180 ?Slot0@CB3PromptsComponent@@UAEXH@Z (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop8))
 // Per frame (dt on the stack): when the bar shows the online hints (bit 6 / bit 36), a buddy message,
 // invite or game invite lights the notification icon (+0xA4) and plays the alert once per kind
 // (+0xB0..+0xB2). Then, in screen phases 2-5, the bar slides in (2, 5) or out (3, 4, or +0xAC set) over
 // 0.4 s: every hint sprite on the bottom row (y >= 416) and its label follow.
-void C_vt_003AB5D0::Slot0(int arg)
+void CB3PromptsComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     int parent = g_feTexDict.m_textureId;
@@ -446,17 +446,17 @@ void C_vt_003AB5D0::Slot0(int arg)
 }
 
 // FUNCTION: 0x000d5da0
-void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 flags, int c)
+void CB3PromptsComponent::Func_D5DA0(unsigned __int64 flags, int c)
 {
     if (m_active)
         Release();
     Func_D4700(flags, c);
 }
 
-// FUNCTION: 0x000d4700 ?Func_D4700@C_vt_003AB5D0@@QAE_N_KH@Z (NONMATCHING sv62_04 best score 10: only the Func_D4C80 call differs: the game passes this in ECX (`mov ecx,ebx` before the +0xB2 store), ours in EAX, so the fix is D4C80's own convention (its body is NONMATCHING). sv62_04 fixed: `Has*() ? true : false` gives the game's test/setne; Has* stand-ins shaped like the real bodies give this=EDI. Older note: the game calls the three CBuddyClient::Has* queries with this=EDI (0x57C1CC, loaded once) and normalises each result (`test al,al / setne`) before the +0xB0..+0xB2 stores; the harness stand-ins take this on the stack and store al directly; everything before (entry, the 64-bit flag tests, xmm7 = -1.0f, the fade switch, all hint chains) matches since esc67's (unsigned __int64 flags, int c) signature. Earlier tries: {a,b} combined by shifts vs a 64-bit view of &a, fade if-chain forms)
+// FUNCTION: 0x000d4700 ?Func_D4700@CB3PromptsComponent@@QAE_N_KH@Z (NONMATCHING sv62_04 best score 10: only the Func_D4C80 call differs: the game passes this in ECX (`mov ecx,ebx` before the +0xB2 store), ours in EAX, so the fix is D4C80's own convention (its body is NONMATCHING). sv62_04 fixed: `Has*() ? true : false` gives the game's test/setne; Has* stand-ins shaped like the real bodies give this=EDI. Older note: the game calls the three CBuddyClient::Has* queries with this=EDI (0x57C1CC, loaded once) and normalises each result (`test al,al / setne`) before the +0xB0..+0xB2 stores; the harness stand-ins take this on the stack and store al directly; everything before (entry, the 64-bit flag tests, xmm7 = -1.0f, the fade switch, all hint chains) matches since esc67's (unsigned __int64 flags, int c) signature. Earlier tries: {a,b} combined by shifts vs a 64-bit view of &a, fade if-chain forms)
 // Opens the button-prompt overlay for the 64-bit prompt-flag mask (c is stored with it): adds a
 // hint for each flag that is set. (this and flags on the stack, c in EDX, ret 0xC)
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 flags, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 flags, int c)
 {
     CONV_STACK_THIS();
     CONV_STACK(flags);
@@ -585,10 +585,10 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 flags, int c)
     return true;
 }
 
-// FUNCTION: 0x000d5ad0 ?Release@C_vt_003AB5D0@@UAEXXZ (NONMATCHING register allocation: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]. p591: in the game `this` stays in ECX all along (never spilled) and the layer is homed at [esp+0x10] (copied `mov edx,edi; shl edx,4` per free, EDI then reused as the node temp and reloaded from the stack); 467 diff lines; tried: one natural form, m_active store before the layer load)
+// FUNCTION: 0x000d5ad0 ?Release@CB3PromptsComponent@@UAEXXZ (NONMATCHING register allocation: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]. p591: in the game `this` stays in ECX all along (never spilled) and the layer is homed at [esp+0x10] (copied `mov edx,edi; shl edx,4` per free, EDI then reused as the node temp and reloaded from the stack); 467 diff lines; tried: one natural form, m_active store before the layer load)
 // // Frees every sprite block the widget holds: two arrays of 11, two of 5 and three singles, all in
 // the widget's own layer (the loop counters are 64-bit in the game).
-void C_vt_003AB5D0::Release()
+void CB3PromptsComponent::Release()
 {
     int layer = m_layer;
     m_active = false;

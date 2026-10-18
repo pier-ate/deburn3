@@ -26,7 +26,7 @@ extern "C" char g_boostEffectViewStore[0x100];
 char g_boostEffectViewStore[0x100];     // 0x004D6340 (CBoostEffectView is incomplete)
 #pragma comment(linker, "/alternatename:?g_boostEffectView@@3UCBoostEffectView@@A=_g_boostEffectViewStore")
 CGraphicsManager g_graphicsManager;     // 0x004D6170
-CEntityMgr g_entityMgr;                 // 0x0060EA00
+CB3World g_world;                 // 0x0060EA00
 CRaceState g_raceState;                 // 0x0073A184
 float g_shadowConst[4];                 // 0x004D6730
 unsigned char g_debugTextured;          // 0x004A1D2A
@@ -60,9 +60,9 @@ void CViewCamera::Update()
     }
     m_invWindow.x = m_viewWindow.x;
 }
-// 0x1AE2A0 CEntityMgr::BeginFrame: this=ESI.
+// 0x1AE2A0 CB3World::BeginFrame: this=ESI.
 static volatile int g_btEntSink;
-void CEntityMgr::BeginFrame()
+void CB3World::BeginFrame()
 {
     ALIGN_NEED();
     g_brOp();

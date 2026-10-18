@@ -139,7 +139,7 @@ extern float g_score3F75B4, g_score3F75B8, g_score3F75BC, g_score3F75C0, g_score
 extern float g_comboBoostRate, g_score3F75D0;
 
 // FUNCTION: 0x00190430
-// Caller 0x1653D (CRaceObj::LoadStep, before RegisterBoostBarTuning). Registers the score tuning
+// Caller 0x1653D (CB3Game::LoadStep, before RegisterBoostBarTuning). Registers the score tuning
 // block 0x3F73A0..0x3F75D0 with the ValueDB (named ResetPlayerSlotsB before p545).
 void RegisterScoreTuning()
 {
@@ -696,7 +696,7 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
     int points = g_tailgatePoints[step];
     combo->Post(g_tailgateMessage[step], points, 1, false);
     CRaceProgress *progress = &combo->m_racer->progress;
-    if (g_race.current->mode->ScoreFlags() & 1) {
+    if (g_game.current->mode->ScoreFlags() & 1) {
         int n = (int)(float)points;
         ProgressPointsA(progress) += n;
         RawAt<int>(progress, 0xB0) += n;
@@ -757,7 +757,7 @@ void ScoreTakedownEvent(CRaceProgress *p)
         c[3] = c[2];
     p->boostBar.Add(g_takedownBoost);
     int n = RawAt<int>(p, 0x590) * g_takedownPointMul;
-    if (g_race.current->mode->ScoreFlags() & 1) {
+    if (g_game.current->mode->ScoreFlags() & 1) {
         int pts = (int)(float)n;
         ProgressPointsA(p) += pts;
         RawAt<int>(p, 0xB8) += pts;
@@ -1038,7 +1038,7 @@ void CRaceProgress::Func_1986A0(int reason)
 {
     RawAt < int > (this, 8) = reason;
     state = 3;
-    if (g_race.IsShowingReplay() && !g_64B30C)
+    if (g_game.IsShowingReplay() && !g_64B30C)
         if (!g_64B30C) {
             ProgressReplayHook(this);
         }
@@ -1049,7 +1049,7 @@ void CRaceProgress::Func_1986A0(int reason)
             }
         }
     }
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         if (!g_64B30C) {
             int v = (int) RawAt < int > (this, 0x98);
             int bronze = (int) RawAt < float > (g_735524, 0x3A8);
@@ -1148,7 +1148,7 @@ void ScoreShuntAward(CRaceProgress *p)
             *pb += n;
         }
         pts = g_shuntPoints;
-        if (!g_race.IsShowingReplay()) {
+        if (!g_game.IsShowingReplay()) {
             if ((*(int *)(0x254 + (char *)p)) > 0x79) {
                 if (1 & (*(ISessionScoring * *)((char *)g_session + 0x1B8))->CountsScore()) {
                     (*(int *)((char *)p + 0x258)) = Max(pts, (*(int *)((char *)p + 0x258)));
@@ -1178,7 +1178,7 @@ struct CAwardTracker
     bool  m_byRacer;                    // +0x00 the hit came from a racer (signature takedown zones)
     bool  m_byTraffic;                  // +0x01 the hit came from a traffic car (m_08 = its driver record)
     char  m_pad02[0x08 - 0x02];
-    char *m_08;                         // +0x08 the hitter (CTrafficDriver record when m_byTraffic)
+    char *m_08;                         // +0x08 the hitter (CB3TrafficVehicle record when m_byTraffic)
 
     void Credit(CScoreCombo *combo, CRacer *racer, int flagA, int flagB);
 };
@@ -1812,7 +1812,7 @@ void CalculateScoreForOncoming(CRaceProgress *p, float dt)
                 *pb += n;
             }
             pts = g_oncomingAwards[RAWF(signed char, p, 0x385)];
-            if (!g_race.IsShowingReplay()) {
+            if (!g_game.IsShowingReplay()) {
                 if (RAWF(int, p, 0x254) > 0x73) {
                     if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1)
                         RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
@@ -1875,7 +1875,7 @@ void CalculateScoreForDrift(CRaceProgress *p, float dt)
                 *pb += n;
             }
             pts = g_driftAwards[RAWF(signed char, p, 0x3a1)];
-            if (!g_race.IsShowingReplay()) {
+            if (!g_game.IsShowingReplay()) {
                 if (RAWF(int, p, 0x254) > 0x71) {
                     if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1)
                         RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
@@ -1948,7 +1948,7 @@ void CalculateScoreForAir(CRaceProgress *p, float dt)
                 *pb += n;
             }
             pts = g_score3F7490[RAWF(signed char, p, 0x369)];
-            if (!g_race.IsShowingReplay()) {
+            if (!g_game.IsShowingReplay()) {
                 if (RAWF(int, p, 0x254) > 0x72) {
                     if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1)
                         RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
@@ -1975,7 +1975,7 @@ void CalculateScoreForAir(CRaceProgress *p, float dt)
         CRacer *car = RAWF(CRacer *, p, 0xC8);
         if (RAWF(int, car, 0x1920) == 0 && RAWF(signed char, p, 0x369) >= 0
             && RAWF(float, RAWF(char *, car, 0x2440), 0xBC) * g_k38994C > g_k3A7950)
-            g_race.input.Jolt(g_rumbleAirBigAirJoltType0Samll1Large, RAWF(char, car, 0x27D0),
+            g_game.input.Jolt(g_rumbleAirBigAirJoltType0Samll1Large, RAWF(char, car, 0x27D0),
                               g_rumbleAirBigAirBaseJoltAmount00To10,
                               RAWF(signed char, p, 0x369) * g_rumbleAirBigAirJoltTimeS, 0.0f,
                               g_rumbleAirBigAirFadeTimeS, 0xFFFF);
@@ -2012,7 +2012,7 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag)
         points += g_tradePointsBonus;
     ScoreComboStep((CScoreCombo *)((char *)pa + 0x124), kind, RawAt<CRacer *>(b, 0x13F4), points, 0);
     float boost = g_tradeBoost;
-    if (!g_race.IsShowingReplay()) {
+    if (!g_game.IsShowingReplay()) {
         float v = (RawAt<float>(pa, 0x118) + RawAt<float>(pa, 0x114)) * boost;
         if (g_session && RawAt<ISessionScoring *>(g_session, 0x1B8))
             v *= RawAt<ISessionScoring *>(g_session, 0x1B8)->ScoreScale();
@@ -2191,7 +2191,7 @@ bool CB3Score::Prepare(int slot)
     S_(CRacer *, 0xC8) = g_raceState.racers[slot];
     S_(CBoostBar, 0xCC).Reset();
     ScoreComboAttach(&S_(CScoreCombo, 0x124), S_(CRacer *, 0xC8));
-    int notRestartable = !g_race.current->mode->CanRestart();
+    int notRestartable = !g_game.current->mode->CanRestart();
     S_(float, 0x280) = -1.0f;
     S_(float, 0x284) = -1.0f;
     S_(float, 0x288) = 0.0f;
@@ -2344,7 +2344,7 @@ bool CB3Score::Prepare(int slot)
         const float *splits = (const float *)g_raceState.splits;
         S_(float, 0x5FC) = splits[(g_raceState.numSplits - 1) * 2] - splits[split * 2];
     }
-    *((char *)g_race.current->mode + 6) = 0;
+    *((char *)g_game.current->mode + 6) = 0;
     return true;
 }
 #undef tb
@@ -2359,9 +2359,9 @@ bool CB3Score::Prepare(int slot)
 #include "vehicle/vehiclesim.h"     // CVehicle::Func_1204C0 0x1204C0, Func_119C90 0x119C90
 #include "ai/aiplanner.h"           // CAIPlanner::Reset 0x179760
 
-struct CHud;
-extern CHud  g_hud;                                     // 0x0054F900
-void __stdcall HudSetAllStates(CHud *hud);              // 0x00053620 (hud_009.cpp)
+struct CB3HUDManager;
+extern CB3HUDManager  g_hudManager;                                     // 0x0054F900
+void __stdcall HudSetAllStates(CB3HUDManager *hud);              // 0x00053620 (hud_009.cpp)
 extern float g_worldTime;                               // 0x0060EA20 world clock
 extern float g_frameTime;                               // 0x0060EA1C
 extern float g_scoreStartArg60E5CC;                     // 0x0060E5CC (the float 0x1204C0 gets at the start)
@@ -2391,7 +2391,7 @@ struct CMvpScoreMode
     virtual int  ModeKind();                            // slot 36 (+0x90)
     virtual int  ReplayType();                          // slot 37 (+0x94)
     virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42();
-    virtual float BoostEarnScale();                     // slot 43 (+0xAC), CGameMode::GetBoostEarnScale
+    virtual float BoostEarnScale();                     // slot 43 (+0xAC), CB3GameMode::GetBoostEarnScale
 };
 static inline CMvpScoreMode *ScoreMode() { return RawAt<CMvpScoreMode *>(g_session, 0x1B8); }
 
@@ -2427,7 +2427,7 @@ static inline float MvpMph(float v) { return v * g_k38994C; }   // 0x38994C
 // The pending best-award message (+0x254 id, +0x258 points, +0x25C stamp) for a finished streak of `lvl`.
 static void MvpScoreStreakMessage(char *p, int pts, int msg, int lvl)
 {
-    if (g_race.IsShowingReplay())
+    if (g_game.IsShowingReplay())
         return;
     if (P_(int, 0x254) < msg + 1) {
         p[0x135] = 0;
@@ -2914,7 +2914,7 @@ void ScoreUpdate(CRaceProgress *progress)
         canRetire = false;
     if (*(int *)(P_(char *, 0xC8) + 0x1920) == 2)
         canRetire = false;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
         if (obj[0x210])
             canRetire = false;
@@ -2959,7 +2959,7 @@ void ScoreUpdate(CRaceProgress *progress)
             P_(int, 0x27C) = 2;
         } else {
             if (1.4f >= P_(float, 0x280) - now)
-                HudSetAllStates(&g_hud);
+                HudSetAllStates(&g_hudManager);
             P_(int, 0x44) = *(short *)p;
             t = 0.0f;
         }
@@ -2981,7 +2981,7 @@ void ScoreUpdate(CRaceProgress *progress)
             P_(int, 0x27C) = 2;
             ProgressStartLap(progress);
         } else {
-            HudSetAllStates(&g_hud);
+            HudSetAllStates(&g_hudManager);
             P_(int, 0x44) = *(short *)p;
             P_(float, 0xC) = 0.0f;
         }
@@ -3116,7 +3116,7 @@ void ScoreUpdate(CRaceProgress *progress)
                 P_(int, 0xB8) += v;
             }
             pts = g_scoreAirPoints3A4A00[(signed char)p[0x3BD]];
-            if (!g_race.IsShowingReplay()) {
+            if (!g_game.IsShowingReplay()) {
                 if (P_(int, 0x254) > 0x75) {
                     if (ScoreMode()->CountsScore() & 1)
                         P_(int, 0x258) = Max(pts, P_(int, 0x258));
@@ -3172,23 +3172,23 @@ extern int   g_lapAwardPointsA;         // 0x003F7468 (500)
 extern float g_lapAwardBoostB;          // 0x003F7428 (240.0) boost of the lap award at +0x2D6
 extern int   g_lapAwardPointsB;         // 0x003F747C (1000)
 extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end of a lap (message 0x76)
-extern CGameMode g_mode4D4BD8;          // 0x004D4BD8 the single race's second rules object
+extern CB3GameMode g_mode4D4BD8;          // 0x004D4BD8 the single race's second rules object
 
 // One lap award: a boost, points when the mode scores, and the best-award message id kept at +0x254..+0x25C.
 static void LapAward(CRaceProgress *p, float boost, const int *points, int msg)
 {
     p->boostBar.Add(boost);
     int v = *points;
-    if (g_race.current->mode->ScoreFlags() & 1) {
+    if (g_game.current->mode->ScoreFlags() & 1) {
         int pts = (int)(float)v;
         ProgressPointsA(p) += pts;
         RawAt<int>(p, 0xB8) += pts;
     }
     v = *points;
-    if (g_race.IsShowingReplay())
+    if (g_game.IsShowingReplay())
         return;
     if (RawAt<int>(p, 0x254) > msg - 1) {
-        if (g_race.current->mode->ScoreFlags() & 1)
+        if (g_game.current->mode->ScoreFlags() & 1)
             RawAt<int>(p, 0x258) = Max(v, RawAt<int>(p, 0x258));
         return;
     }
@@ -3196,7 +3196,7 @@ static void LapAward(CRaceProgress *p, float boost, const int *points, int msg)
     char *owner = RawAt<char *>(p, 0x26C);
     if (owner[0x18FA])
         return;
-    if (!(g_race.current->mode->ScoreFlags() & 1))
+    if (!(g_game.current->mode->ScoreFlags() & 1))
         v = 0;
     RawAt<int>(p, 0x254) = msg - 1;
     RawAt<int>(p, 0x258) = Max(v, RawAt<int>(p, 0x258));
@@ -3255,8 +3255,8 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
     int n = ++p->lap;
     if (p->numLaps > 0 && n >= p->numLaps) {
         CRacer *racer = (CRacer *)RacerOf(p);
-        if (!(g_race.IsShowingReplay() && ((char *)racer)[0x18FA])
-            && !(g_race.current && g_race.current->mode == &g_mode4D4BD8)
+        if (!(g_game.IsShowingReplay() && ((char *)racer)[0x18FA])
+            && !(g_game.current && g_game.current->mode == &g_mode4D4BD8)
             && RawAt<int>(racer, 0x1920) != 2) {
             if (RawAt<bool>(racer, 0x1171)) {
                 if (RawAt<int>(p, 8) == 0 && g_raceState.pointToPoint)
@@ -3264,10 +3264,10 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
             } else if (RawAt<int>(p, 8) == 0)
                 racer->Retire(1);
         }
-    } else if (p->rank == 1 && g_raceState.numRacers > 1 && g_race.current && g_race.current->mode
-               && !g_race.current->mode->Slot44() && !g_fe_5A3759) {
+    } else if (p->rank == 1 && g_raceState.numRacers > 1 && g_game.current && g_game.current->mode
+               && !g_game.current->mode->Slot44() && !g_fe_5A3759) {
         int v = g_lapLeadPoints;
-        if (g_race.current->mode->ScoreFlags()) {
+        if (g_game.current->mode->ScoreFlags()) {
             int pts = (int)(float)v;
             ProgressPointsA(p) += pts;
             RawAt<int>(p, 0xB8) += pts;
@@ -3284,7 +3284,7 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
     RawAt<bool>(p, 0x2D4) = true;
     if (RawAt<bool>(p, 0x11E))
         RawAt<bool>(p, 0x2D6) = true;
-    g_race.current->mode->V26((CRacer *)RacerOf(p));
+    g_game.current->mode->V26((CRacer *)RacerOf(p));
 }
 
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)     // esc64: final link too. p555: harness-visible costs Func_197BE0 0x197BE0 (SlamImpl convention). esc58: the draft
@@ -3367,10 +3367,10 @@ void SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     RawAt<float>(rO, 0x158C) = RawAt<float>(rO, 0x10DC);
     RawAt<bool>(rO, 0x159C) = flag;
     float fill = g_boostBarSizes[0] / (float)(RawAt<int>(rO, 0x11CC) + 1);
-    if (!g_race.IsShowingReplay()) {
+    if (!g_game.IsShowingReplay()) {
         fill = (RawAt<float>(rO, 0x11E8) + RawAt<float>(rO, 0x11E4)) * fill;
         if (g_session) {
-            CGameMode *mode = RawAt<CGameMode *>(g_session, 0x1B8);
+            CB3GameMode *mode = RawAt<CB3GameMode *>(g_session, 0x1B8);
             if (mode)
                 fill = mode->GetBoostEarnScale() * fill;
         }
@@ -3434,7 +3434,7 @@ extern const unsigned char g_slamMsgVictim[];       // 0x003A4B28 (the victim's 
 static void MvpComboAward(CScoreCombo *combo, CRacer *racer, int msg, int value)
 {
     combo->Post(msg, value, 1, false);
-    if (RawAt<CGameMode *>(g_session, 0x1B8)->ScoreFlags() & 1) {
+    if (RawAt<CB3GameMode *>(g_session, 0x1B8)->ScoreFlags() & 1) {
         int n = (int)(float)value;
         RawAt<int>(racer, 0x10D0 + 0x4C) += n;
         RawAt<int>(racer, 0x10D0 + 0xB0) += n;
@@ -3704,7 +3704,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, int flagA, int fl
                         if (tow)
                             d = (char *)&g_trafficDrivers[RawAt<unsigned char>(tow, 0x2429)];
                     }
-                    const int *ids = (const int *)((char *)&g_trafficWorld + 0x34390) + RawAt<unsigned char>(d, 0x176) * 2;
+                    const int *ids = (const int *)((char *)&g_trafficSystem + 0x34390) + RawAt<unsigned char>(d, 0x176) * 2;
                     int idA = ids[0], idB = ids[1];
                     int track = FindTrackIndex(*(CgsID *)&g_raceState.f0c);
                     if (track != -1) {
@@ -3762,15 +3762,15 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, int flagA, int fl
             // the revenge award: CScoreCombo::Post(0xA7, points, 3, m_11) expanded in place
             bool force = combo->m_11;
             points += g_revengePoints;
-            if (!g_race.IsShowingReplay()) {
+            if (!g_game.IsShowingReplay()) {
                 if (combo->m_award > 0xA7) {
-                    if (g_race.current->mode->ScoreFlags() & 3)
+                    if (g_game.current->mode->ScoreFlags() & 3)
                         combo->m_awardValue = Max(points, combo->m_awardValue);
                 } else {
                     combo->m_11 = force;
                     if (!RacerNoAwards(combo->m_racer) || force) {
                         int value = points;
-                        if (!(g_race.current->mode->ScoreFlags() & 3))
+                        if (!(g_game.current->mode->ScoreFlags() & 3))
                             value = 0;
                         combo->m_award = 0xA7;
                         combo->m_awardValue = Max(value, combo->m_awardValue);
@@ -3782,7 +3782,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, int flagA, int fl
         }
     }
     CRaceProgress *p = (CRaceProgress *)((char *)combo->m_racer + 0x10D0);
-    if (g_race.current->mode->ScoreFlags() & 3) {
+    if (g_game.current->mode->ScoreFlags() & 3) {
         int v = (int)(float)points;
         RawAt<int>(p, 0x4C) += v;
         RawAt<int>(p, 0xAC) += v;

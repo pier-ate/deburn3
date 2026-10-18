@@ -23,7 +23,7 @@ bool CFeListPos::Next()
 void CSfxPlayer::Func_141400() { g_b60Sink[0] = (int)this; g_b60Clob(); }
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);

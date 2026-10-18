@@ -1,4 +1,4 @@
-// The race series task (vtable 0x003A962C, the I05 task at g_race+0x2E070) and the stage loader
+// The race series task (vtable 0x003A962C, the I05 task at g_game+0x2E070) and the stage loader
 // that points the game at a track's Gamedata.bgd (config/tu_split.csv tu 51, 0x2D270-0x2D7B0).
 //
 // A series runs a list of stages; the task keeps each racer's points and running order.
@@ -18,10 +18,10 @@ extern const int g_seriesPoints[];      // 0x003A49E0 points by finishing place 
 // Series over: back to the front end.
 void SeriesFinish()
 {
-    // CRaceObj::Set2f0 (0x172F0), inlined.
-    if (g_race.mode == 5) {
-        g_race.thing = &g_feLoader;
-        g_race.state = 6;
+    // CB3Game::Set2f0 (0x172F0), inlined.
+    if (g_game.mode == 5) {
+        g_game.thing = &g_frontEnd;
+        g_game.state = 6;
     }
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
@@ -29,7 +29,7 @@ void SeriesFinish()
 // FUNCTION: 0x0002d300
 void SeriesAbort()
 {
-    g_race.state = 7;
+    g_game.state = 7;
     g_752D32 = false;
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
@@ -38,7 +38,7 @@ void SeriesAbort()
 // `this` in ECX (a virtual keeps thiscall although the base vtable is discarded; esc56/esc227).
 void CRaceTaskBase::Slot6()
 {
-    g_race.state = 7;
+    g_game.state = 7;
     g_752D32 = false;
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
@@ -165,20 +165,20 @@ void CSeries::Slot7()
 }
 
 // FUNCTION: 0x0002d5b0
-// esc131: matches since the track list is the member g_race.trackList (one base symbol with
-// g_race.current); as a separate global g_trackList the 8 was folded into every offset instead of
+// esc131: matches since the track list is the member g_game.trackList (one base symbol with
+// g_game.current); as a separate global g_trackList the 8 was folded into every offset instead of
 // the original's `add ecx,8` (score 20).
 void CSeries::LoadStage(int stage)
 {
-    CLinkSetup *setup = (CLinkSetup *)((char *)g_race.current + 8);
+    CLinkSetup *setup = (CLinkSetup *)((char *)g_game.current + 8);
     m_stage = stage;
     CSeriesStage *s = &m_info->stages[stage];
     setup->track = s->track;
     setup->event = s->event;
-    g_race.trackList.GetTrackPath(setup->path, g_race.trackList.ids[g_race.trackList.Find(s->track)]);
+    g_game.trackList.GetTrackPath(setup->path, g_game.trackList.ids[g_game.trackList.Find(s->track)]);
     strcat(setup->path, g_gamedataName);
     ChangeState(&g_menuFlow, kStateLoading, 0);
-    g_race.state = 8;
+    g_game.state = 8;
     g_752D32 = false;
 }
 
@@ -214,7 +214,7 @@ void CSeries::Score()
     } while (!sorted);
 }
 
-// The single-race task (vtable 0x003A987C, the I05 task at g_race+0x2E068): no stages, so
+// The single-race task (vtable 0x003A987C, the I05 task at g_game+0x2E068): no stages, so
 // "next" and "restart" just leave. Slot 1 (0x29800) lives elsewhere; 2-4 and 7 are empty.
 class CSingleRace
 {

@@ -62,7 +62,7 @@ extern "C" __declspec(dllexport) void HarnessEntryFade() { CallFade(); }
 CVec4 g_strikeColours[2];
 float g_strikeSlide[2];
 float g_breakerRandScale;
-CHud g_hud;
+CB3HUDManager g_hudManager;
 CVec2 g_2dCorners[508];                 // 0x0049FAD0
 CVec2 g_2dUVs[508];                     // 0x004A0AB0
 C2DTexture *g_2dTexture;

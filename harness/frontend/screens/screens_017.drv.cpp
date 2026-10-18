@@ -59,24 +59,24 @@ void ApplyProfile(SProfileRecord *record)
     g_ssClob();
 }
 
-// 0xD1440 C_vt_003AB538::Release (virtual slot 1, called directly: this=ECX).
-void C_vt_003AB538::Release()
+// 0xD1440 CB3MessageBoxComponent::Release (virtual slot 1, called directly: this=ECX).
+void CB3MessageBoxComponent::Release()
 {
     g_ssSink[3] = (int)this;
     g_ssClob();
     m_active = false;
 }
-void C_vt_003AB538::Slot0(int arg) {}
-void C_vt_003AB5D0::Slot0(int arg) {}
-// 0xD5AD0 C_vt_003AB5D0::Release (virtual slot 1, called directly: this=ECX).
-void C_vt_003AB5D0::Release()
+void CB3MessageBoxComponent::Slot0(int arg) {}
+void CB3PromptsComponent::Slot0(int arg) {}
+// 0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX).
+void CB3PromptsComponent::Release()
 {
     g_ssSink[4] = (int)this;
     g_ssClob();
     m_active = false;
 }
-// 0xD0890 C_vt_003AB538::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+// 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
 {
     CONV_STACK(a);
     CONV_STACK(text);
@@ -96,13 +96,13 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
 }
 
 C_vt_003ABEF4 g_s1810keep;
-C_vt_003AB538 g_w538keep;
-C_vt_003AB5D0 g_w5D0keep;
-void C_vt_003AB5A8::Slot0(int arg) {}
-void C_vt_003AB5A8::Release() {}
+CB3MessageBoxComponent g_w538keep;
+CB3PromptsComponent g_w5D0keep;
+void CB3OnScreenKeyboardComponent::Slot0(int arg) {}
+void CB3OnScreenKeyboardComponent::Release() {}
 
-// 0xB9620 C_vt_003AB4F0::Open: this and mode on the stack, ret 8 (realigns).
-bool C_vt_003AB4F0::Open(int mode)
+// 0xB9620 CB3BackgroundComponent::Open: this and mode on the stack, ret 8 (realigns).
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -116,8 +116,8 @@ void StartDelete() { g_ssSink[26]++; g_ssClob(); }
 
 // ---- m19: C_vt_003AC0B0::Slot0 0x7E230 ----
 CSaveJob g_saveJob;
-// 0xD1660 C_vt_003AB538::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int C_vt_003AB538::Func_D1660(int a, bool b)
+// 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
+int CB3MessageBoxComponent::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);

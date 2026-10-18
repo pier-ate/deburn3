@@ -9,7 +9,7 @@
 #include "frontend/loadscreen.h"
 #include "common/align.h"
 
-C_vt_003AB500 g_w500;
+CB3PostEventComponent g_w500;
 void C_vt_003AB520::Slot0(int arg) { g_feSink[7] = arg; }
 void C_vt_003AB520::Release() {}
 C_vt_003AB520 g_w520;
@@ -62,13 +62,13 @@ int g_feIconFlags[8];
 float g_fe_571A24;
 CFeFade g_feFade;
 CFeStringPool g_feStrings;
-CRaceObj g_race;
+CB3Game g_game;
 CVec4 g_fe_4A3490;
 CSfxPlayer g_sfx;
 CTexture *g_feTexture464634, *g_feTexture464650;
 CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
-void *volatile g_escape500[] = { &g_feTexDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, g_fe_4D4960, &g_profile, &g_hudGridRight, &g_hudGridLeft, &g_fe_571A14, &g_fe_5719C8, g_feIconSlotTextures, g_feIconFlags, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_feTexDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, g_fe_4D4960, &g_profile, &g_hudGridRight, &g_hudGridLeft, &g_fe_571A14, &g_fe_5719C8, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 static void CallerA(int type, float f, int flag)
 {
@@ -146,7 +146,7 @@ static __declspec(noinline) void ProviderE5270()
 }
 static __declspec(noinline) void CallRelease()
 {
-    g_w500.C_vt_003AB500::Release();
+    g_w500.CB3PostEventComponent::Release();
 }
 // sv29_02: the game's only caller of 0xE5B10 is 0xE6200 (entry-aligned, at-call A): call it from a provider,
 // not from the aligned CallerA/AlignedHelper frames (esc29).
@@ -160,8 +160,8 @@ static __declspec(noinline) void ProviderE6200()
     ALIGN_PROVIDER();
     g_w500.Func_E6200();
 }
-bool Func_E6780(C_vt_003AB500 *w);
-bool Func_E59A0(C_vt_003AB500 *w);
+bool Func_E6780(CB3PostEventComponent *w);
+bool Func_E59A0(CB3PostEventComponent *w);
 static __declspec(noinline) void ProviderE6780()
 {
     ALIGN_PROVIDER();
@@ -216,7 +216,7 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     ProviderE59A0();
     CallE7C40(f);
 }
-void __stdcall Func_E9C50(C_vt_003AB500 *w);   // 0xE9C50 (w on the stack, ret 4; include/frontend/screens_026.h)
+void __stdcall Func_E9C50(CB3PostEventComponent *w);   // 0xE9C50 (w on the stack, ret 4; include/frontend/screens_026.h)
 static __declspec(noinline) void CallE9C50() { Func_E9C50(&g_w500); }
 extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
 {

@@ -10,9 +10,9 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 
-CRaceObj   g_race;
+CB3Game   g_game;
 CAppState  g_app;
-CHud       g_hud;
+CB3HUDManager       g_hudManager;
 CRaceState g_raceState;
 bool  g_fe_5A3759;
 int   g_localOwnerId;
@@ -35,7 +35,7 @@ unsigned int g_2dBatchCount;
 float g_invViewWidth, g_invViewWidth2;
 CTextBank *g_textBank, *g_textBank2;
 
-CSplitRaceTask g_splitTask;             // g_race+0x2D5F8
+CB3TwoPlayerSplitScreenStage g_splitTask;             // g_game+0x2D5F8
 CTaskLink *volatile g_task = &g_splitTask;
 char *g_blocks[2];
 

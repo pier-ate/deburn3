@@ -1,4 +1,4 @@
-// Widget C_vt_003AB4C0 (g_widgetMgr+0x0D08, size 0x78). Only the fields the decompiled
+// Widget CB3HelpBarComponent (g_widgetMgr+0x0D08, size 0x78). Only the fields the decompiled
 // functions use are named. (Included by widgetmgr.h.)
 #ifndef FRONTEND_C_VT_003AB4C0_H
 #define FRONTEND_C_VT_003AB4C0_H
@@ -14,7 +14,7 @@ struct CFeHelpText
     CFeListPos            list;         // +0x4
 };
 
-class C_vt_003AB4C0 : public CFeWidget
+class CB3HelpBarComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xCA8F0

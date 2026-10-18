@@ -60,8 +60,8 @@ void __fastcall OnlFast(int a, int b) { g_onlSink[30] = a + b; g_onlClob(); }
 PIN_FUNC(OnlFast);
 
 #ifdef ONL_WIDGETS
-// 0xC9240 C_vt_003AB490::SetText: this=ECX, style=EAX, text on the stack, ret 4.
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+// 0xC9240 CB3HeadingComponent::SetText: this=ECX, style=EAX, text on the stack, ret 4.
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     g_onlSink[0] = style;
@@ -70,8 +70,8 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
     return true;
 }
 
-// 0xB9620 C_vt_003AB4F0::Open: this and mode on the stack, ret 8.
-bool C_vt_003AB4F0::Open(int mode)
+// 0xB9620 CB3BackgroundComponent::Open: this and mode on the stack, ret 8.
+bool CB3BackgroundComponent::Open(int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
@@ -80,8 +80,8 @@ bool C_vt_003AB4F0::Open(int mode)
     return true;
 }
 
-// 0xD4700 C_vt_003AB5D0::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+// 0xD4700 CB3PromptsComponent::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -109,8 +109,8 @@ bool C_vt_003AB4A0::Refresh()
 #endif
 
 #ifdef ONL_SHOW_C6690
-// 0xC6690 C_vt_003AB530::Show: this=ESI (kept), calls out.
-bool C_vt_003AB530::Show()
+// 0xC6690 CB3GlobeComponent::Show: this=ESI (kept), calls out.
+bool CB3GlobeComponent::Show()
 {
     char *p = (char *)this;
     g_onlClob();
@@ -121,8 +121,8 @@ bool C_vt_003AB530::Show()
 #endif
 
 #ifdef ONL_SETUP_E2D80
-// 0xE2D80 C_vt_003AB588::Setup: this=ESI (kept), list=ECX, items=EDX; calls out.
-void C_vt_003AB588::Setup(CFeListPos *list, CMenuItem *items)
+// 0xE2D80 CB3ScrollVSelectComponent::Setup: this=ESI (kept), list=ECX, items=EDX; calls out.
+void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 {
     OnlFast((int)list, (int)items);
     char *p = (char *)this;
@@ -132,8 +132,8 @@ void C_vt_003AB588::Setup(CFeListPos *list, CMenuItem *items)
 #endif
 
 #ifdef ONL_SETUP_F0EA0
-// 0xF0EA0 C_vt_003AB558::Setup: this=ESI, flag=CL, eight stack arguments, ret 0x20.
-void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+// 0xF0EA0 CB3VSelectComponent::Setup: this=ESI, flag=CL, eight stack arguments, ret 0x20.
+void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
@@ -341,9 +341,9 @@ extern "C" int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, B
 PIN_FUNC(BuddyApiSendText);
 void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
 void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
-// 0xBC490 C_vt_003AB560::Func_BC490: this=ECX, out on the stack, ret 4.
+// 0xBC490 CB3BuddyDisplayComponent::Func_BC490: this=ECX, out on the stack, ret 4.
 static char *volatile g_bc490Out;
-bool C_vt_003AB560::Func_BC490(char *out)
+bool CB3BuddyDisplayComponent::Func_BC490(char *out)
 {
     CONV_STACK(out);
     g_onlSink[25] = (int)this;
@@ -364,8 +364,8 @@ bool CLobbyClient::SendChat(const char *text)
 #endif
 
 #ifdef ONL_CDDD0
-// 0xCDDD0 C_vt_003AB5A8::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4; calls out.
-void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
+// 0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4; calls out.
+void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
 {
     CONV_STACK(arg);
     g_onlSink[26] = show;
@@ -452,8 +452,8 @@ unsigned short *IntToWStr(unsigned short *out, unsigned value, int minDigits, un
 
 #ifdef ONL_SETTEXT_CAD00
 static volatile float g_onlSinkF;
-// 0xCAD00 C_vt_003AB4C0::SetText: this=EDI (kept), buf/a/b on the stack, width in XMM0, ret 0xC; calls out.
-void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float width)
+// 0xCAD00 CB3HelpBarComponent::SetText: this=EDI (kept), buf/a/b on the stack, width in XMM0, ret 0xC; calls out.
+void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, float width)
 {
     CONV_STACK(text);
     CONV_STACK(a);
@@ -476,13 +476,13 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
 
 #ifdef ONL_REL_AB558
 // Not W: a W Release cost CloseMenuWidget (0xA8B80, a plain tail jump in the game; esc97).
-// 0xF1DB0 C_vt_003AB558::Release (slot 1): this=ECX, calls out.
-void C_vt_003AB558::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[27] = 1; }
+// 0xF1DB0 CB3VSelectComponent::Release (slot 1): this=ECX, calls out.
+void CB3VSelectComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[27] = 1; }
 #endif
 
 #ifdef ONL_REL_AB5D0
-// 0xD5AD0 C_vt_003AB5D0::Release (slot 1): this=ECX and kept (the caller passes it on).
-void C_vt_003AB5D0::Release() { g_onlSink[28] = 1 << (int)this; }
+// 0xD5AD0 CB3PromptsComponent::Release (slot 1): this=ECX and kept (the caller passes it on).
+void CB3PromptsComponent::Release() { g_onlSink[28] = 1 << (int)this; }
 #endif
 
 
@@ -511,8 +511,8 @@ void CLobbyClient::ReportPlayer(int feedback, const char *persona)
 
 
 #ifdef ONL_REL_AB4A8
-// 0xED140 C_vt_003AB4A8::Release (slot 1): this=ECX, calls out.
-void C_vt_003AB4A8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 1; }
+// 0xED140 CB3TableComponent::Release (slot 1): this=ECX, calls out.
+void CB3TableComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 1; }
 #endif
 
 #ifdef ONL_REL_AB5D8

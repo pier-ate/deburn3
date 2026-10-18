@@ -35,9 +35,9 @@ extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...
 }
 PIN_FUNC(_snprintf);
 
-// CHudWidget's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
-void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
-void CHudWidget::Slot2(bool on, int state, int prevState) { g_sink = state; }
+// CB3HUDComponent's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
+void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
+void CB3HUDComponent::Slot2(bool on, int state, int prevState) { g_sink = state; }
 
 // Stand-ins for globals owned by other TUs (the HUD's static widgets, the views' memory).
 SHudWidgetHdr g_hudWidget3FD4A0;
@@ -69,7 +69,7 @@ SHudWidgetHdr g_hudWidget3FF338;
 SHudWidgetHdr g_hudWidget3FF304;
 void *g_hudViewMem[2];
 void *volatile g_hudEsc008[2] = { &g_hudWidget3FD4A0};
-CHud g_hudObj;
+CB3HUDManager g_hudObj;
 void HudResetSigns() { g_fp(); }                 // 0x4DA90 (src/hud/hudsigns.cpp): no arguments, caller-pop
 
 // 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, the rest on the stack (ret 0x10).
@@ -95,5 +95,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, UTF16 *dst)
     g_timeWidget.Update(t);
     UpdateRaceTimeView((SRaceTimeView *)&g_timeWidget);      // 0x521F0 from 0x520D0
     g_hudObj.Construct();               // 0x526C0 from 0x1AA0E0             // 0x51FE0 is only reached through the vtable
-    g_timeWidget.Init(0, 1, 1, true, g_timeFlag);    // 0x52FD6 from CHud::PrepareNormalComponents
+    g_timeWidget.Init(0, 1, 1, true, g_timeFlag);    // 0x52FD6 from CB3HUDManager::PrepareNormalComponents
 }

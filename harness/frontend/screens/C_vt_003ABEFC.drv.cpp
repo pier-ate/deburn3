@@ -19,8 +19,8 @@ float      g_feScreenTimer;
 int        g_feScreenPhase;
 bool       g_feFlag_55927D;
 bool       g_feFlag_55927F;
-CRaceObj   g_race;                      // 0x004A71A0 (input at +0x706C)
-CFeLoader  g_feLoader;
+CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C)
+CB3FrontEnd  g_frontEnd;
 CFeCamera  g_feCamera;
 CFeTexDict g_feTexDict;
 char       g_feCameraTarget[0x40];
@@ -34,10 +34,10 @@ int        g_sink[8];
 
 bool CInput::MenuAccept(char player) { return pads[0].index != 0 || player; }
 bool CInput::ButtonAPressed(bool edge, char player) { return pads[1].index != player && edge; }
-bool CFeLoader::LoadMovie() { pad[0] = 1; return pad[1] != 0; }
-bool CFeLoader::StreamReady() { return pad[2] != 0; }
-void CFeLoader::Func_154A0() { pad[3] = 0; }
-void CFeLoader::StopMovie() { pad[4] = 0; }
+bool CB3FrontEnd::LoadMovie() { pad[0] = 1; return pad[1] != 0; }
+bool CB3FrontEnd::StreamReady() { return pad[2] != 0; }
+void CB3FrontEnd::Func_154A0() { pad[3] = 0; }
+void CB3FrontEnd::StopMovie() { pad[4] = 0; }
 void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_sink[1] = (int)spr + (int)ctx; }
 // 0x1C57C0: the real body (render2d_006, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI, anchor/colour on the
 // stack, ret 8). A sink body gave regs[eax ecx] + 3 stack args (esc209 standinaudit).
@@ -63,10 +63,10 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     return (CFeSpriteDef *)(b + 1);
 }
 void CSfxPlayer::Func_141440() { g_sink[3] = 0; }
-void C_vt_003AB4F0::Close() { m_active = false; m_handle = 0; }
-void C_vt_003AB4F0::FadeTo(float target) { m_fade = target; }
-void C_vt_003AB4F0::Start(int mode) { m_style = (char)mode; }
-void C_vt_003AB4F0::Update() { m_fade += m_fadeTime; }
+void CB3BackgroundComponent::Close() { m_active = false; m_handle = 0; }
+void CB3BackgroundComponent::FadeTo(float target) { m_fade = target; }
+void CB3BackgroundComponent::Start(int mode) { m_style = (char)mode; }
+void CB3BackgroundComponent::Update() { m_fade += m_fadeTime; }
 bool C_vt_003AB518::IsDone() { return m_data[0] != 0; }
 
 void C_vt_003ABEFC::Slot1() {}       // 0x20CD0, the shared empty function

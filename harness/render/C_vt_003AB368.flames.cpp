@@ -12,15 +12,15 @@ static void *volatile g_fl_esc;
 static int g_fl_sink;
 static float g_fl_fa, g_fl_fb;
 
-CRaceObj g_race;
-void *volatile harness_escape_flames[] = {&g_race};
+CB3Game g_game;
+void *volatile harness_escape_flames[] = {&g_game};
 int (*volatile g_flReplaySlot)(void *mode);
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     CLink *cur = current;
     if (!cur)
         return false;
-    CGameMode *m = cur->mode;
+    CB3GameMode *m = cur->mode;
     if (!m)
         return false;
     if (g_flReplaySlot(m) == 6)
@@ -91,12 +91,12 @@ void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const
     g_fl_dcv = (int)origin + (int)uvs + count + (int)colours;
 }
 
-// ---- CBoostBarWidget::Init (0x4BFC0) callees
+// ---- CB3HUDBoostBar::Init (0x4BFC0) callees
 #include "core/textbank.h"
 static int volatile g_bwSink;
 
-// 0x53DE0 CHudWidget::Register: this=ECX, owner=EDX, player=EAX, 3 ints on the stack (ret 0xC)
-void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int nTexts)
+// 0x53DE0 CB3HUDComponent::Register: this=ECX, owner=EDX, player=EAX, 3 ints on the stack (ret 0xC)
+void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts)
 {
     CONV_STACK(nPools); CONV_STACK(nSprites); CONV_STACK(nTexts);
     g_bwSink = player;
@@ -105,8 +105,8 @@ void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int
     g_fl_fp();
     g_bwSink += nPools + nSprites + nTexts;
 }
-// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
-bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+// 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
@@ -123,13 +123,13 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
     return true;
 }
 // 0x4E360 (this=EAX)
-void CHudWidget::SetPoolLayers() { g_bwSink = m_poolId; g_fl_fp(); }
+void CB3HUDComponent::AdjustScalingForSplitScreen() { g_bwSink = m_poolId; g_fl_fp(); }
 
 // 0x1C15A0 as the HUD's CSpriteLayer::CreateNode: this=EDX, pos=EDI, scale=ESI, colour on the stack (ret 4).
 struct CPoolNode { CPoolNode *next; CPoolNode *prev; CHudSprite spr; };
 struct CPoolHeader { char pad[0x10]; CPoolNode *freeList; };
-// esc230: CSpriteLayer::CreateNode is a __forceinline view of CFeNode::AddChildAt (hud/hudwidget.h).
-CFeNode *CFeNode::AddChildAt(const CVec2 *posP, const CVec2 *scaleP, const CVec4 *colourP)
+// esc230: CSpriteLayer::CreateNode is a __forceinline view of CGt2dFrame::AddChildAt (hud/hudwidget.h).
+CGt2dFrame *CGt2dFrame::AddChildAt(const CVec2 *posP, const CVec2 *scaleP, const CVec4 *colourP)
 {
     const CVec2 &pos = *posP;
     const CVec2 &scale = *scaleP;
@@ -156,7 +156,7 @@ CFeNode *CFeNode::AddChildAt(const CVec2 *posP, const CVec2 *scaleP, const CVec4
     s->size = scale;
     s->colour = colour;
     ALIGN_NEED();
-    return (CFeNode *)s;
+    return (CGt2dFrame *)s;
 }
 CTextBank *g_textBank;
 CRaceState g_raceState;

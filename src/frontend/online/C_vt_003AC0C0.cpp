@@ -218,7 +218,7 @@ void COnlineScreen3AC0C0::PollTermsPrompt()
 // acknowledgement, back returns to the previous screen, up/down scroll the text.
 void COnlineScreen3AC0C0::PollTermsText()
 {
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         m_state = 0;
         g_widgetMgr.m_w4A70.Release();
         g_widgetMgr.m_w6078.Release();
@@ -234,20 +234,20 @@ void COnlineScreen3AC0C0::PollTermsText()
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
         g_widgetMgr.m_w0D80.Func_D4700(0, 0);
-    } else if (g_race.input.MenuBack(0)) {
+    } else if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 0x17;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
         g_feScreenPhase = 3;
         PlayFeStartSound();
-    } else if (g_race.input.MenuUp(0)) {
+    } else if (g_game.input.MenuUp(0)) {
         if (g_widgetMgr.m_w4A70.ScrollUp()) {
             int pos = m_list.pos;
             int n = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
             m_list.pos = pos - 1;
             m_list.count = n;
         }
-    } else if (g_race.input.MenuDown(0)) {
+    } else if (g_game.input.MenuDown(0)) {
         if (g_widgetMgr.m_w4A70.ScrollDown()) {
             int pos = m_list.pos;
             int n = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();

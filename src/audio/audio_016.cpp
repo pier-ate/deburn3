@@ -17,7 +17,7 @@ static const CgsID kCarAlarm = 0x5950493B04D7AF00ui64;     // "CARALARMLP" (0x00
 void CTrackAudio::AddCarAlarm(CCarEntity *car)
 {
     CONV_STACK_THIS();                  // the game passes `this` on the stack
-    if (!g_race.IsShowingReplay() || m_numAlarms >= kMaxCarAlarms)
+    if (!g_game.IsShowingReplay() || m_numAlarms >= kMaxCarAlarms)
         return;
     for (int i = 0; i < kMaxCarAlarms; i++)
         if (car == m_alarmCars[i])

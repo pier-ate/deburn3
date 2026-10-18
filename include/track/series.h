@@ -1,4 +1,4 @@
-// The race series task (vtable 0x003A962C; one instance, the I05 task at g_race+0x2E070) and its
+// The race series task (vtable 0x003A962C; one instance, the I05 task at g_game+0x2E070) and its
 // stage list. track/gamedata.cpp. Placeholder names.
 #ifndef TRACK_SERIES_H
 #define TRACK_SERIES_H
@@ -23,9 +23,9 @@ struct CSeriesInfo
     int           numStages;            // +0x38
 };
 
-// The race set-up block at CRaceObj::current + 8 (placeholder; CLink in game/raceobj.h keeps
+// The race set-up block at CB3Game::current + 8 (placeholder; CLink in game/raceobj.h keeps
 // these bytes opaque). esc131: was `struct CRaceSetup`, renamed because that name is the set-up
-// class of game/eventrequest.h, which game/raceobj.h now includes (g_race.crashSetup2P).
+// class of game/eventrequest.h, which game/raceobj.h now includes (g_game.crashSetup2P).
 struct CLinkSetup
 {
     CgsID track;                        // +0x00 (link +0x08)

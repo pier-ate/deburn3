@@ -13,12 +13,12 @@ static volatile int g_slideSink;
 #include "game/eventrequest.h"
 #include "core/textbank.h"
 
-CRaceObj g_race;
+CB3Game g_game;
 char g_feCameraTarget[16];              // 0x00557990
 int g_feScreenPhase;                    // 0x00557A64
 float g_fe_557A60;                      // 0x00557A60
 void *volatile g_escapeCam[] = { g_feCameraTarget, &g_feScreenPhase, &g_fe_557A60 };
-void *volatile g_escapeRace = &g_race;          // the game takes its address
+void *volatile g_escapeRace = &g_game;          // the game takes its address
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
 #pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
@@ -36,7 +36,7 @@ CTexture *g_feTexture46467C;
 CSnapSession *g_session;
 CTextBank *g_textBank;
 void *volatile g_escape598[] = { &g_feTexDict.m_textureId, &g_feBackdropColour, &g_fe_571474, &g_fe_571450, &g_fe_571408, &g_fe_571464,
-                                 &g_feTexture46467C, &g_session, &g_race.crashSetup2P, &g_textBank, &g_font };
+                                 &g_feTexture46467C, &g_session, &g_game.crashSetup2P, &g_textBank, &g_font };
 C_vt_003AB598 g_w598;
 
 // The original caller (0x89DC0, realign16 frame) calls Func_D5DD0 with this=EBX.

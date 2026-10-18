@@ -122,7 +122,7 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     void *mode = *(void **)((char *)g_session + 0x1B8);
     int count;
     if (SessionBool(mode, 0x98) && !SessionBool(mode, 0xA0) && !g_fe_5A3759) {
-        count = *((unsigned char *)&g_race + 0x2E183) + 1;
+        count = *((unsigned char *)&g_game + 0x2E183) + 1;
     } else {
         int n = 0;
         for (int i = 0; i < g_netSession.m_numPlayers; i++)

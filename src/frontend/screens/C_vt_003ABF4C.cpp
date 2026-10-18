@@ -55,9 +55,9 @@ void C_vt_003ABF4C::Slot0()
     g_widgetMgr.m_w0D80.Raw<bool>(0xAC) = b;
     if (g_feScreenPhase == 5) {
         if (b) {
-            if (g_race.input.MenuAccept(0))
+            if (g_game.input.MenuAccept(0))
                 *(float *)&g_widgetMgr.m_w6620.m_13c = 600.0f;
-        } else if (g_race.input.MenuAccept(0)) {
+        } else if (g_game.input.MenuAccept(0)) {
             BeginScreenExit(false);
         }
     }

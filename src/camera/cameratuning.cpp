@@ -1020,7 +1020,7 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
 {
     CShotSubjectEye *e = (CShotSubjectEye *)s;
     CShotLiveEye *live = e->m_live;
-    if (!g_race.IsShowingReplay() && (e->m_mode == 1 || e->m_mode == 2 || e->m_mode == 3)) {
+    if (!g_game.IsShowingReplay() && (e->m_mode == 1 || e->m_mode == 2 || e->m_mode == 3)) {
         CKeyObj *o = e->m_key;
         unsigned short idx = o->m_18C8;
         CKeyHandle *h = (CKeyHandle *)o->m_18C4;
@@ -1426,9 +1426,9 @@ bool Func_162440(const CVec4 &pos, int slot)
                 return true;
         }
     }
-    unsigned char n = g_trafficWorld.m_36350[slot];
+    unsigned char n = g_trafficSystem.m_36350[slot];
     for (int j = 0; j < n; j++) {
-        CTrafficDriver *drv = &g_trafficDrivers[g_trafficWorld.m_racerFlag[slot][j]];
+        CB3TrafficVehicle *drv = &g_trafficDrivers[g_trafficSystem.m_racerFlag[slot][j]];
         CBoxBody *body = (CBoxBody *)drv->m_body;
         CVec4 d = Vec4Sub(drv->m_matrix.row[3], pos);
         float r = body->m_radius + 1.5f;

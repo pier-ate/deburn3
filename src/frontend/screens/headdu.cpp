@@ -18,8 +18,8 @@ struct CTextBankFile
     const unsigned short **strings;     // +0x0C (file offsets until relocated)
 };
 
-extern void      *g_textBankBuffer;     // 0x004D539C (g_race+0x2E1FC) buffer for Data/Global??.bin
-extern void      *g_headBankBuffer;     // 0x004D53A0 (g_race+0x2E200) buffer for Data/Head??.bin
+extern void      *g_textBankBuffer;     // 0x004D539C (g_game+0x2E1FC) buffer for Data/Global??.bin
+extern void      *g_headBankBuffer;     // 0x004D53A0 (g_game+0x2E200) buffer for Data/Head??.bin
 extern int        g_textBankSize;       // 0x003F9CDC size of that buffer (a pool table entry)
 extern int        g_headBankSize;       // 0x003F9CEC
 extern bool       g_fe_463C66;          // 0x00463C66
@@ -28,7 +28,7 @@ extern CVec4      g_feBackdropColour;   // 0x00557980
 enum { TEXT_LANGUAGE_PROMPT = 0x97C };
 
 // FUNCTION: 0x00077430
-bool CRaceObj::SetTextBank(void *data)
+bool CB3Game::SetTextBank(void *data)
 {
     CTextBankFile *bank = (CTextBankFile *)data;
     *(CTextBankFile **)((char *)this + 0x2E18C) = bank;
@@ -41,7 +41,7 @@ bool CRaceObj::SetTextBank(void *data)
 }
 
 // FUNCTION: 0x00077470
-bool CRaceObj::SetHeadBank(void *data)
+bool CB3Game::SetHeadBank(void *data)
 {
     CTextBankFile *bank = (CTextBankFile *)data;
     *(CTextBankFile **)((char *)this + 0x2E190) = bank;
@@ -53,9 +53,9 @@ bool CRaceObj::SetHeadBank(void *data)
     return true;
 }
 
-// The full-screen backdrop case of C_vt_003AB4F0::Open (0xB9620, mode 3), which the game
+// The full-screen backdrop case of CB3BackgroundComponent::Open (0xB9620, mode 3), which the game
 // expands here.
-static __forceinline void OpenBackdrop(C_vt_003AB4F0 *w, int mode)
+static __forceinline void OpenBackdrop(CB3BackgroundComponent *w, int mode)
 {
     w->m_active = true;
     w->m_0B = false;
@@ -80,7 +80,7 @@ static __forceinline void OpenBackdrop(C_vt_003AB4F0 *w, int mode)
 bool C_vt_003AC034::Activate()
 {
     SetCurrentScreen(this);
-    g_feLoader.Func_154A0();
+    g_frontEnd.Func_154A0();
     WStrCpy(m_title, g_textBank->strings[TEXT_LANGUAGE_PROMPT]);
 
     g_language = GetGameLanguage();
@@ -159,10 +159,10 @@ void C_vt_003AC034::Slot0()
         break;
     case 2:
         if (m_globalLoaded && m_headLoaded) {
-            g_race.SetTextBank(m_globalBuf);
-            g_race.SetHeadBank(m_headBuf);
+            g_game.SetTextBank(m_globalBuf);
+            g_game.SetHeadBank(m_headBuf);
             m_state = 0x17;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_463C66 = true;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;

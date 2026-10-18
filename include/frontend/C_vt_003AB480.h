@@ -1,4 +1,4 @@
-// Widget C_vt_003AB480 (g_widgetMgr+0x5AD0, size 0x6C): three 0x14-byte item records and a few
+// Widget CB3EventSummaryComponent (g_widgetMgr+0x5AD0, size 0x6C): three 0x14-byte item records and a few
 // sprites; it registers three heap layers, not five. Names are placeholders.
 #ifndef FRONTEND_C_VT_003AB480_H
 #define FRONTEND_C_VT_003AB480_H
@@ -16,7 +16,7 @@ struct CFeItem480                       // 0x14 bytes
     void      *m_10;                    // +0x10
 };
 
-class C_vt_003AB480 : public CFeWidget
+class CB3EventSummaryComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xC5610 (update)

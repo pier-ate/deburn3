@@ -1,4 +1,4 @@
-// Data and callback stand-ins of C_vt_003AB4D0::Func_DDCF0 (0xDDCF0): the picker backdrop texture tables
+// Data and callback stand-ins of CB3SatNavComponent::Func_DDCF0 (0xDDCF0): the picker backdrop texture tables
 // (.rdata 0x39F830 / 0x39F848), the icon textures/UVs, and the two sprite draw callbacks it stores
 // (Draw2DImage 0x1C1A60, FeEndView 0xFAC70; only their addresses are used).
 #include "frontend/fesprite.h"

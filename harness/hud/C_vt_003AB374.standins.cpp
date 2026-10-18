@@ -8,8 +8,8 @@
 
 void Draw2DSprite(CHudSprite *spr, void *ctx) { spr->v = 5.0f; }
 
-// ---- 0x4E300 CHudWidget::SetVisible (this=EDI, show on the stack, ret 4): the body of hudsigns.cpp.
-void CHudWidget::SetVisible(bool show)
+// ---- 0x4E300 CB3HUDComponent::SetVisible (this=EDI, show on the stack, ret 4): the body of hudsigns.cpp.
+void CB3HUDComponent::SetVisible(bool show)
 {
     CHudView *view = &m_owner->players[m_player].view;
     for (int i = m_poolId; i < m_poolId + m_nPools; i++) {

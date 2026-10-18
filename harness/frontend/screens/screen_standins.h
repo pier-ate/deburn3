@@ -1,26 +1,26 @@
 // Shared stand-ins for the front-end screen harnesses (wave 4, W4B): the widget calls every
 // screen makes, shaped to the original conventions (convprobe xbe, docs/research/ltcg-conventions.md).
 // Include from ONE file per harness case after selecting the pieces:
-//   SS_GLOBALS    g_screenMgr / g_widgetMgr as raw storage, the front-end globals, g_race, g_textBank
+//   SS_GLOBALS    g_screenMgr / g_widgetMgr as raw storage, the front-end globals, g_game, g_textBank
 //   SS_FADE       0x63670 CFeFade::Reset (this=EAX, calls out)
 //   SS_PLAY       0x141010 CSfxPlayer::Play (channel=EAX, the rest on the stack, ret 0x18)
-//   SS_OPEN       0xB9620 C_vt_003AB4F0::Open (this and mode on the stack, ret 8)
-//   SS_SETTEXT    0xC9240 C_vt_003AB490::SetText (this=ECX, style=EAX, text on the stack, ret 4)
+//   SS_OPEN       0xB9620 CB3BackgroundComponent::Open (this and mode on the stack, ret 8)
+//   SS_SETTEXT    0xC9240 CB3HeadingComponent::SetText (this=ECX, style=EAX, text on the stack, ret 4)
 //   SS_REFRESH    0xD3AF0 C_vt_003AB4A0::Refresh (this=EDI)
-//   SS_D4700      0xD4700 C_vt_003AB5D0::Func_D4700 (this, a, b on the stack, c=EDX, ret 0xC)
-//   SS_D5AD0      0xD5AD0 C_vt_003AB5D0::Release (virtual slot 1, called directly: this=ECX)
+//   SS_D4700      0xD4700 CB3PromptsComponent::Func_D4700 (this, a, b on the stack, c=EDX, ret 0xC)
+//   SS_D5AD0      0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX)
 //   SS_SETPROMPT  0xCBDE0 C_vt_003AB5A0::SetPrompt (this on the stack, prompt=ESI, ret 0x10)
 //   SS_PROMPTTEXTS 0xCBE40 C_vt_003AB5A0::SetPromptTexts (this=ECX, flag=AL, 5 stack, ret 0x14)
 //   SS_POLL       0xCD2A0 C_vt_003AB5A0::Poll (this=EDI, player/accept on the stack, ret 8)
 //   SS_E9DA0      0xE9DA0 C_vt_003AB520::Setup (this and six arguments on the stack, ret 0x1C)
-//   SS_F0EA0      0xF0EA0 C_vt_003AB558::Setup (this=ESI, flag=CL, eight on the stack, ret 0x20)
-//   SS_F1160      0xF1160 C_vt_003AB558::RefreshItem (this and index on the stack, selected=CL, width=XMM5, ret 8)
+//   SS_F0EA0      0xF0EA0 CB3VSelectComponent::Setup (this=ESI, flag=CL, eight on the stack, ret 0x20)
+//   SS_F1160      0xF1160 CB3VSelectComponent::RefreshItem (this and index on the stack, selected=CL, width=XMM5, ret 8)
 //   SS_CD350      0xCD350 C_vt_003AB580::Setup (this=ESI, a=EAX, b=ECX)
-//   SS_C4AC0      0xC4AC0 C_vt_003AB480::Show (this=EAX, mode on the stack, ret 4)
-//   SS_CA090      0xCA090 C_vt_003AB4C0::SetHelp (this=EAX, help=EBX, width=XMM0, 2 stack, ret 8)
+//   SS_C4AC0      0xC4AC0 CB3EventSummaryComponent::Show (this=EAX, mode on the stack, ret 4)
+//   SS_CA090      0xCA090 CB3HelpBarComponent::SetHelp (this=EAX, help=EBX, width=XMM0, 2 stack, ret 8)
 //   SS_FINDVEHICLE 0x157720 FindVehicleIndex (cdecl)
-//   SS_CDDD0      0xCDDD0 C_vt_003AB5A8::Func_CDDD0 (this=ECX, show=AL, arg on the stack, ret 4)
-//   SS_F0CB0      0xF0CB0 C_vt_003AB4C8::SetItemOn (this=EDX, item=ECX, on on the stack, ret 4)
+//   SS_CDDD0      0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0 (this=ECX, show=AL, arg on the stack, ret 4)
+//   SS_F0CB0      0xF0CB0 CB3VOptionsSelectComponent::SetItemOn (this=EDX, item=ECX, on on the stack, ret 4)
 //   SS_ALLOC      0x1C6850 CFeTexDict::Alloc (this=ECX, layer=EAX, parent on the stack, ret 4)
 //   SS_SETUPRECT  0x1C18A0 CFeSpriteDef::SetupRect (this on the stack, size=ECX, pivot=EDX,
 //                 anchor=ESI, colour on the stack, ret 8)
@@ -65,7 +65,7 @@ int        g_feScreenPhase;
 bool       g_feFlag_55927D;
 bool       g_feFlag_55927E;
 bool       g_feFlag_55927F;
-CRaceObj   g_race;
+CB3Game   g_game;
 CTextBank *g_textBank;
 int        g_fe_557A68;
 int        g_fe_557A6C;
@@ -74,7 +74,7 @@ CSfxPlayer g_sfx;
 CFeTexDict g_feTexDict;
 // These globals sit inside objects whose addresses escape in the game, so LTCG may not reorder
 // accesses to them (wave1-world-modes-fe.md rule 6).
-void *volatile g_ssEscape[] = { &g_sfx, &g_fe_557A6C, &g_fe_557A68, &g_race, &g_feTexDict.m_layers };
+void *volatile g_ssEscape[] = { &g_sfx, &g_fe_557A6C, &g_fe_557A68, &g_game, &g_feTexDict.m_layers };
 #endif
 
 #ifdef SS_ALIGNED_CALLEE
@@ -97,8 +97,8 @@ typedef void (CSsPinned::*PFN_SsTouch)();
 PFN_SsTouch volatile g_ssPinTouch = &CSsPinned::Touch;
 
 #ifdef SS_CDDD0
-// 0xCDDD0 C_vt_003AB5A8::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4; calls out.
-void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
+// 0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4; calls out.
+void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
 {
     CONV_STACK(arg);
 #ifdef SS_CDDD0_NEED
@@ -115,11 +115,11 @@ void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
 #endif
 
 #ifdef SS_F0CB0
-// 0xF0CB0 C_vt_003AB4C8::SetItemOn: this=EDX, item=ECX, on on the stack, ret 4 (a pinned __fastcall
+// 0xF0CB0 CB3VOptionsSelectComponent::SetItemOn: this=EDX, item=ECX, on on the stack, ret 4 (a pinned __fastcall
 // takes item and this first, which homes them in ECX and EDX).
 static void __fastcall SsSinkFast2(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast2);
-void C_vt_003AB4C8::SetItemOn(int item, int on)
+void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
 {
     CONV_STACK(on);
     SsSinkFast2(item, (int)this);
@@ -147,7 +147,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 #endif
 
 #ifdef SS_OPEN
-bool C_vt_003AB4F0::Open(int mode)
+bool CB3BackgroundComponent::Open(int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
@@ -157,7 +157,7 @@ bool C_vt_003AB4F0::Open(int mode)
 #endif
 
 #ifdef SS_SETTEXT
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     SS_NEED();
@@ -186,7 +186,7 @@ bool C_vt_003AB4A0::Refresh()
 // c=EDX: its first use is the second argument of a pinned __fastcall.
 static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast);
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -199,7 +199,7 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 #endif
 
 #ifdef SS_D5AD0
-void C_vt_003AB5D0::Release() { g_ssClob(); m_active = false; }
+void CB3PromptsComponent::Release() { g_ssClob(); m_active = false; }
 #endif
 
 #ifdef SS_SETPROMPT
@@ -263,8 +263,8 @@ void C_vt_003AB520::Setup(int a, int b, int c, int d, int e, int f)
 #endif
 
 #ifdef SS_F0EA0
-// 0xF0EA0 C_vt_003AB558::Setup: this=ESI, flag=CL, eight stack arguments, ret 0x20.
-void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+// 0xF0EA0 CB3VSelectComponent::Setup: this=ESI, flag=CL, eight stack arguments, ret 0x20.
+void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
@@ -278,8 +278,8 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *
 #endif
 
 #ifdef SS_F1160
-// 0xF1160 C_vt_003AB558::RefreshItem: this and index on the stack, selected=CL, ret 8.
-void C_vt_003AB558::RefreshItem(int index, bool selected, float width)
+// 0xF1160 CB3VSelectComponent::RefreshItem: this and index on the stack, selected=CL, ret 8.
+void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
 {
     CONV_STACK_THIS();
     CONV_STACK(index);
@@ -307,8 +307,8 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
 #endif
 
 #ifdef SS_C4AC0
-// 0xC4AC0 C_vt_003AB480::Show: this=EAX, mode on the stack, ret 4; calls out.
-bool C_vt_003AB480::Show(int mode)
+// 0xC4AC0 CB3EventSummaryComponent::Show: this=EAX, mode on the stack, ret 4; calls out.
+bool CB3EventSummaryComponent::Show(int mode)
 {
     CONV_STACK(mode);
     g_ssSink[0] += (int)this;
@@ -319,13 +319,13 @@ bool C_vt_003AB480::Show(int mode)
 #endif
 
 #ifdef SS_CA090
-// 0xCA090 C_vt_003AB4C0::SetHelp: this=EAX (kept in ESI), help=EBX, width=XMM0, list and b on the
+// 0xCA090 CB3HelpBarComponent::SetHelp: this=EAX (kept in ESI), help=EBX, width=XMM0, list and b on the
 // stack, ret 8.
 #ifdef SS_CA090_HELPEBX
 // esc142 opt-in: `this` used first and dead, help live across the clobbers. In some drivers the body
 // below gives this=EDI, help=EAX instead (screens_002 0x722C0); this one keeps this=EAX, help=EBX (the
 // body of C_vt_003ABE9C.drv.cpp's own stand-in).
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
     CONV_STACK(b);
@@ -342,7 +342,7 @@ bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     return true;
 }
 #else
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
     CONV_STACK(b);

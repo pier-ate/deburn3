@@ -15,8 +15,8 @@ __declspec(noinline) void CScoreCombo::ScoreEvent(int event)
 
 void Func_17BBC0(char *fx);
 
-char g_fx[0x400];
-void *volatile harness_escape[] = { g_fx };
+char g_effectsManager[0x400];
+void *volatile harness_escape[] = { g_effectsManager };
 
 // 0x17AFFD: mov ecx, edi; movss [edi+0x124], xmm0; call 0x17BBC0 (fx kept in EDI across it).
 extern "C" __declspec(dllexport) void HarnessEntry(char *fx)

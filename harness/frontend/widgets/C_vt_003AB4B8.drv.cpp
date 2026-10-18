@@ -25,8 +25,8 @@ void *volatile g_escB[] = { &g_textBank, &g_font, &g_fe_570394 };
 int           g_feNextLayer;
 CFeWidget    *g_feWidgets;
 CFeTexDict    g_feTexDict;
-CRaceObj      g_race;
-void *volatile g_escape4B8[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets, &g_feTexDict.m_textureId, &g_race };
+CB3Game      g_game;
+void *volatile g_escape4B8[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets, &g_feTexDict.m_textureId, &g_game };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).

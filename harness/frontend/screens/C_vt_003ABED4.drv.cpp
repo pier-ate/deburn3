@@ -36,7 +36,7 @@ bool g_sfxAltMixer;
 void *volatile g_actEsc[] = { g_lineBreak, &g_sfxAltMixer };
 
 // 0xB9D10 FadeTo: this=ESI, t on the stack, ret 4; an aligned (and esp,-16) frame.
-void C_vt_003AB4F0::FadeTo(float target)
+void CB3BackgroundComponent::FadeTo(float target)
 {
     CONV_STACK(target);
     CVec4 v;

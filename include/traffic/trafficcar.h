@@ -1,6 +1,6 @@
 // Traffic vehicles (placeholder names; traffic_003/004/005, 0x1A6B40-0x1A98C0).
 //
-// A traffic vehicle (CTrafficDriver) drives along a lane record (CTrafficRoute, the 0x50-byte
+// A traffic vehicle (CB3TrafficVehicle) drives along a lane record (CTrafficRoute, the 0x50-byte
 // traffic car at 0x0063DCB0 that world/trafficlight.h calls CTrafficCar) and reacts to the racers
 // around it (CTrafficRacer, 0x70-byte records passed in by the traffic manager).
 #ifndef TRAFFIC_TRAFFICCAR_H
@@ -83,12 +83,12 @@ enum { TRAFFIC_MAX_RACERS = 6, TRAFFIC_MAX_CARS = 254 };
 // Per racer, the distance to each traffic car (rows of 254 floats, indexed by the car's m_177).
 extern float g_trafficRacerDist[][TRAFFIC_MAX_CARS];   // 0x00647C34
 extern unsigned char g_trafficHornCycle;                // 0x00499D20 (0-4)
-extern const float g_trafficDodgeTime[];                // 0x003A5EA4 (by CTrafficDriver::m_type)
+extern const float g_trafficDodgeTime[];                // 0x003A5EA4 (by CB3TrafficVehicle::m_type)
 extern unsigned char g_trafficFrozen;                   // 0x00649B97
 extern unsigned char g_trafficNoBlink;                  // 0x00649B98
 extern CRandom       g_trafficRandom;                   // 0x00649B28
 
-struct CTrafficDriver;
+struct CB3TrafficVehicle;
 
 // The collision body of a car (racer or traffic): only the local box is known (0x2C140).
 struct CTrafficBody
@@ -107,14 +107,14 @@ struct CTrafficBoundsView
 };
 
 // The traffic update (traffic_003) lists, per racer, up to 8 traffic cars within 4 m.
-extern unsigned char g_nearTraffic[TRAFFIC_MAX_RACERS][8];  // 0x00649A8E (CTrafficDriver::m_index)
+extern unsigned char g_nearTraffic[TRAFFIC_MAX_RACERS][8];  // 0x00649A8E (CB3TrafficVehicle::m_index)
 extern unsigned char g_numNearTraffic[TRAFFIC_MAX_RACERS];  // 0x00649B3C
 extern float         g_nearTrafficMargin;                   // 0x003F73C0 (2.0; box inset for the debug draw)
 
-// The traffic manager at 0x006137E0 is CTrafficWorld g_trafficWorld (world/trafficnet.h): ReleaseCar
+// The traffic manager at 0x006137E0 is CB3TrafficSystem g_trafficSystem (world/trafficnet.h): ReleaseCar
 // 0x1A3970 and FreeRoute 0x1A3A80 are its methods (this view was CTrafficNet).
 
-struct __declspec(align(16)) CTrafficDriver
+struct __declspec(align(16)) CB3TrafficVehicle
 {
     char           m_pad000[0x60];
     CVec4          m_60;                // +0x060
@@ -131,7 +131,7 @@ struct __declspec(align(16)) CTrafficDriver
     float          m_racerAhead[TRAFFIC_MAX_RACERS];   // +0x0F0 racer offset along m_matrix.at
     int            m_108;               // +0x108
     int            m_10c;               // +0x10C
-    CTrafficDriver *m_trailer;          // +0x110 towed vehicle (removed with this one)
+    CB3TrafficVehicle *m_trailer;          // +0x110 towed vehicle (removed with this one)
     CTrafficRoute *m_route;             // +0x114
     CTrafficPath  *m_link;              // +0x118 the path being joined
     float          m_linkDist;          // +0x11C
@@ -172,9 +172,9 @@ struct __declspec(align(16)) CTrafficDriver
     void TryLink();                     // 0x1A8E80 (traffic_004; this=EAX)
     void UpdateLink();                  // 0x1A8EE0 (traffic_004; this=EAX)
     void EnterLink(CTrafficPath *link, float dist);   // 0x1A9040 (traffic_004; this=ECX, link=EAX)
-    void ReactToRacers(CTrafficRacer *racers, int count);         // 0x1A9170 (this=EAX)
-    bool DodgeAhead(CTrafficRacer *racers, int i, float dist);    // 0x1A9360 (this=ECX)
-    bool DodgeBehind(CTrafficRacer *racers, int i, float dist);   // 0x1A9600 (this=ESI, dist=XMM0)
+    void DoTrafficBehaviour(CTrafficRacer *racers, int count);         // 0x1A9170 (this=EAX)
+    bool ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, float dist);    // 0x1A9360 (this=ECX)
+    bool ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i, float dist);   // 0x1A9600 (this=ESI, dist=XMM0)
     void StartHorn(int i);
     void Drive();                       // 0x1A7910 (traffic_003; this=EDI; MVP draft only, not decompiled)
     void Remove();                      // 0x1A75A0 (this=ECX; recursive through m_trailer)
@@ -185,7 +185,7 @@ struct __declspec(align(16)) CTrafficDriver
     void Update(CTrafficRacer *racers, int count);   // 0x1A6B40 (traffic_003; this=EAX, racers and count pushed, ret 8)
     void UpdateTrailerPosition();       // 0x1A8640 (traffic_003; this=EDI; PS2 CB3TrafficVehicle::UpdateTrailerPosition)
 };
-extern CTrafficDriver g_trafficDrivers[];             // 0x00625FB0 (0x180 bytes each, by m_index)
+extern CB3TrafficVehicle g_trafficDrivers[];             // 0x00625FB0 (0x180 bytes each, by m_index)
 
 // 0x0002C140 (track_001): debug draw of racer 0's box and its near traffic.
 void DrawNearTrafficBounds();

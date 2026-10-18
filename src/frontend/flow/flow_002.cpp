@@ -10,12 +10,12 @@
 // front-end loader is the current task, picks the menu state to start in.
 void CMenuFlow::EnterFromGame()
 {
-    if (g_race.current == (CLink *)&g_feLoader)
+    if (g_game.current == (CLink *)&g_frontEnd)
         return;
 
     if (g_752D33) {
         if (g_fe_463AF0 == 3) {
-            if (g_race.IsShowingReplay())
+            if (g_game.IsShowingReplay())
                 SetState(kState_240, 0);
             else
                 SetState(kState_228, 0);

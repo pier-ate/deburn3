@@ -11,7 +11,7 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CRaceObj g_race;
+CB3Game g_game;
 
 // 0x7E960 stand-in: screen on the stack, ret 4; calls out.
 static void (*volatile g_clob7E960)();

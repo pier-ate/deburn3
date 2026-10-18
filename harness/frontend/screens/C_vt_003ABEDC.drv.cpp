@@ -19,8 +19,8 @@ void *volatile g_edcEsc[] = { g_promptButtons, &g_fe_46889C };
 
 // 0xCCC90 (this=ECX).
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
-// 0xCAD90 C_vt_003AB4C0::Release (this=ECX, calls out).
-void C_vt_003AB4C0::Release() { ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
+// 0xCAD90 CB3HelpBarComponent::Release (this=ECX, calls out).
+void CB3HelpBarComponent::Release() { ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 // 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out.
 void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 {

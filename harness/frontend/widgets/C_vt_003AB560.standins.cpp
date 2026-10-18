@@ -13,11 +13,11 @@ static void (*volatile g_s560Clob)();
 static volatile int g_s560Sink[32];
 static void *volatile g_s560Esc[8];
 
-CRaceObj g_race;
+CB3Game g_game;
 CSfxPlayer g_sfx;
 CBuddyClient g_buddyClient;
 float g_fe_406788 = 536.0f;
-void *volatile g_s560Globals[] = { &g_race, &g_sfx, &g_buddyClient, &g_fe_406788 };
+void *volatile g_s560Globals[] = { &g_game, &g_sfx, &g_buddyClient, &g_fe_406788 };
 
 static void __fastcall MenuSink560(int a, int b) { g_s560Sink[20] = a + b; g_s560Clob(); }
 PIN_FUNC(MenuSink560);

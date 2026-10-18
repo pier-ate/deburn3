@@ -81,7 +81,7 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 #define ENV_AWARD(racerExpr, level)                                                                 \
     {                                                                                               \
         char *r2 = (racerExpr) + 0x11f4;                                                            \
-        if (!g_race.IsShowingReplay() && *(int *)(r2 + 0x130) > (level)) {                          \
+        if (!g_game.IsShowingReplay() && *(int *)(r2 + 0x130) > (level)) {                          \
             SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);                             \
             if (mode->V16())                                                                        \
                 *(int *)(r2 + 0x134) = Max(0, *(int *)(r2 + 0x134));                                \
@@ -137,7 +137,7 @@ void CEnvSlot::Update(float time)
                 float radius;
                 if (pt->kind == 4)
                     radius = 1.3f;
-                else if ((g_session && (void *)g_session == (void *)&g_race.crashSetup2P) || g_fe_5A3759)
+                else if ((g_session && (void *)g_session == (void *)&g_game.crashSetup2P) || g_fe_5A3759)
                     radius = 2.7f;
                 else
                     radius = 2.5f;
@@ -774,7 +774,7 @@ int BreakerIdBody(CBreakerState *state, int car)
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
 {
     CONV_STACK(state);
-    if (g_race.IsShowingReplay() && !BreakerFlags(state)[slot]) {
+    if (g_game.IsShowingReplay() && !BreakerFlags(state)[slot]) {
         int left;
         if (state->m_4fa) {
             left = *(int *)((char *)g_735524 + 0x3ac) - state->m_numCars;

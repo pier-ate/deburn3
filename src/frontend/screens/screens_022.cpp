@@ -36,10 +36,10 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
     SMenuBody *body = (SMenuBody *)m_08;
     signed char player = 0;
     if (x) {
-        signed char sel = (signed char)g_race.feLocalPlayer;
+        signed char sel = (signed char)g_game.feLocalPlayer;
         if (sel == -1)
             sel = 0;
-        if (g_race.input.m_b3b[sel] == 0)
+        if (g_game.input.m_b3b[sel] == 0)
             player = -1;
         else
             player = (&g_onlineActivePlayer)[sel];
@@ -67,7 +67,7 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
     if (x) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(0, (int)(g_race.padSwitch[player] == 0), g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(0, (int)(g_game.padSwitch[player] == 0), g_fe_572104[type]);
         g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0x2B8 / 4]);
         // Open (0xB9620), expanded.
         CONV_ALIGN16_OBJ();
@@ -88,7 +88,7 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
         for (int i = 0; i < 4; i++) {
             unsigned char type = g_widgetMgr.m_w0B9C.Items()[i].type;
             if (type != 0 && type != 6)
-                g_widgetMgr.m_w0B9C.SetItem(i, (int)(g_race.padSwitch[i] == 0), g_fe_572104[type]);
+                g_widgetMgr.m_w0B9C.SetItem(i, (int)(g_game.padSwitch[i] == 0), g_fe_572104[type]);
         }
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2B8 / 4]);
         g_widgetMgr.m_w0000.Open(0);

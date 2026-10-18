@@ -36,14 +36,14 @@ struct CEffectsStub
     char       pad[0x5B9B0];
     CScrapeMgr scrapes;
 };
-CEffectsStub *g_fx;
+CEffectsStub *g_effectsManager;
 void *g_fxMem;
 CScrapeEmitter *g_emitter;
 CVec4 *g_pos, *g_normal;
 
 extern "C" __declspec(dllexport) int HarnessEntry(int which)
 {
-    CEffectsStub *fx = g_fx;
+    CEffectsStub *fx = g_effectsManager;
     switch (which) {
     case 0:
         new (&((CEffectsStub *)g_fxMem)->scrapes) CScrapeMgr;

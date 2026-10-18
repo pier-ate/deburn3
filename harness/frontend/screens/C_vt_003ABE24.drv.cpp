@@ -14,7 +14,7 @@ void *volatile g_p19Escape[] = { g_promptButtons};
 
 // Every callee of the original is an aligned (NEED) callee.
 void CFeFade::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
-bool C_vt_003AB4F0::Open(int mode)
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -37,11 +37,11 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const
     g_ssClob();
     g_ssSink[14] = prompt + (int)text + (int)button1 + (int)button2 + style;
 }
-// 0xD1440 C_vt_003AB538::Release / 0xD5AD0 C_vt_003AB5D0::Release (virtual slot 1, called directly: this=ECX).
-void C_vt_003AB538::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB538::Slot0(int arg) {}
-void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB5D0::Slot0(int arg) {}
+// 0xD1440 CB3MessageBoxComponent::Release / 0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX).
+void CB3MessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+void CB3MessageBoxComponent::Slot0(int arg) {}
+void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
+void CB3PromptsComponent::Slot0(int arg) {}
 
 // 0x17810: this=EDX, player=AL, returns AL.
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }

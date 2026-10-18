@@ -7,7 +7,7 @@
 CGameModeB g_mode;
 int g_sink;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CGameMode *mode, CRacer *a, CRacer *b)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3GameMode *mode, CRacer *a, CRacer *b)
 {
     if (mode->BothKindZero(a, b))
         g_sink++;

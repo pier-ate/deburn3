@@ -16,12 +16,12 @@ void CPlPinned::Touch() { g_plSink[15] = (int)this; g_plClob(); }
 typedef void (CPlPinned::*PFN_PlTouch)();
 PFN_PlTouch volatile g_plPinTouch = &CPlPinned::Touch;
 
-// 0xBC2F0 C_vt_003AB560::Func_BC2F0: this=EAX, returns a bool; calls out.
-bool C_vt_003AB560::Func_BC2F0() { g_plSink[0] = (int)this; g_plClob(); return g_plSink[1] != 0; }
-// 0xBBB10 C_vt_003AB560::Release (slot 1, called directly): this=ECX, calls out.
-void C_vt_003AB560::Release() { ((CPlPinned *)this)->Touch(); g_plSink[2] = 1; }
-// 0xD0120 C_vt_003AB5A8::Func_D0120: this=ECX, value=EAX; calls out.
-void C_vt_003AB5A8::Func_D0120(int value) { g_plSink[3] = value; g_plSink[4] = (int)this; g_plClob(); }
+// 0xBC2F0 CB3BuddyDisplayComponent::Func_BC2F0: this=EAX, returns a bool; calls out.
+bool CB3BuddyDisplayComponent::Func_BC2F0() { g_plSink[0] = (int)this; g_plClob(); return g_plSink[1] != 0; }
+// 0xBBB10 CB3BuddyDisplayComponent::Release (slot 1, called directly): this=ECX, calls out.
+void CB3BuddyDisplayComponent::Release() { ((CPlPinned *)this)->Touch(); g_plSink[2] = 1; }
+// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX; calls out.
+void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_plSink[3] = value; g_plSink[4] = (int)this; g_plClob(); }
 // 0x94DD0 (the AddBuddy done callback; address taken, cdecl).
 void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen) { g_plSink[7] = ok; g_plEsc[0] = screen; g_plClob(); }
 

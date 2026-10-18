@@ -94,7 +94,7 @@ void C_vt_003AC03C::Slot0()
 {
     if (g_feScreenPhase != 5)
         return;
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feScreenPhase = 3;
         g_feFlag_55927F = false;
@@ -108,19 +108,19 @@ void C_vt_003AC03C::Slot0()
         }
         return;
     }
-    if (g_race.input.MenuUp(0)) {
+    if (g_game.input.MenuUp(0)) {
         if (g_feLobby.m_state == 0 && g_feLobby.m_selected > 0) {
             g_sfx.Func_141400();
             int index = g_feLobby.m_selected - 1;
-            ((C_vt_003AB4E0 *)&g_feLobby)->BeginStepBack();
+            ((CB3CarouselComponent *)&g_feLobby)->BeginStepBack();
             g_widgetMgr.m_w5D20.Release();
             Func_81320(index);
         }
-    } else if (g_race.input.MenuDown(0)) {
-        if (((C_vt_003AB4E0 *)&g_feLobby)->CanStepForward()) {
+    } else if (g_game.input.MenuDown(0)) {
+        if (((CB3CarouselComponent *)&g_feLobby)->CanStepForward()) {
             g_sfx.Func_141400();
             int index = g_feLobby.m_selected + 1;
-            ((C_vt_003AB4E0 *)&g_feLobby)->BeginStepForward();
+            ((CB3CarouselComponent *)&g_feLobby)->BeginStepForward();
             g_widgetMgr.m_w5D20.Release();
             Func_81320(index);
         }

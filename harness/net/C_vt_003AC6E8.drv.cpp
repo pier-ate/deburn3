@@ -89,7 +89,7 @@ struct CNetRecQueue
 // ExtractRotationBytes (0x102CA0) is now defined in src (p437_mix).
 float g_netAngleToByte;     // 0x5A3900
 
-class CNetPlayerVt
+class CB3NetworkPlayer
 {
 public:
     virtual bool Vfn00(const char *addr, int a28, int a4, int playerId, struct CNetRaceState *race);
@@ -100,7 +100,7 @@ public:
     char m_addr[16];
     int  m_24, m_28;
 };
-CNetPlayerVt g_vtKeep;      // keeps the vtable (and Reset) alive
+CB3NetworkPlayer g_vtKeep;      // keeps the vtable (and Reset) alive
 
 // 0xFF090.. new targets
 CVec4 AbsVec(const CVec4 &a);
@@ -143,11 +143,11 @@ bool __stdcall Func_101E10(CNetPlayer *p);
 static volatile double g_ceilBox;
 extern "C" double __cdecl ceil(double x) { g_ceilBox = x; g_fp(); return g_ceilBox; }
 void *volatile g_pinCeil = (void *)(double (__cdecl *)(double))&ceil;
-CRaceObj g_race;
-void *volatile harness_escape_race197[] = {&g_race};
+CB3Game g_game;
+void *volatile harness_escape_race197[] = {&g_game};
 int g_numFlowCars;
 CFlowCar *g_flowCars[64];
-bool CRaceObj::IsShowingReplay() { g_escape = this; g_fp(); return g_sink != 0; }
+bool CB3Game::IsShowingReplay() { g_escape = this; g_fp(); return g_sink != 0; }
 
 // 0xFBE60 SeqDiff (net_009.cpp, matching): the real body.
 unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window)
@@ -263,10 +263,10 @@ void NullFunction() {}
 extern "C" int __cdecl sscanf(const char *s, const char *f, ...) { g_escape = s; g_escape = f; g_fp(); return g_sink; }
 PIN_FUNC(sscanf);
 
-CTrafficDriver g_trafficDrivers[8];
-CTrafficWorld g_trafficWorld;
+CB3TrafficVehicle g_trafficDrivers[8];
+CB3TrafficSystem g_trafficSystem;
 CCarMgr g_carMgr;
-void *volatile harness_escape_pose[] = {&g_trafficDrivers, &g_trafficWorld, &g_carMgr};
+void *volatile harness_escape_pose[] = {&g_trafficDrivers, &g_trafficSystem, &g_carMgr};
 void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e);
 // 0x114910 (online/vehicle surfaces; this=ECX, six stack args, ret 0x18): stand-in.
 void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
@@ -321,7 +321,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     p->Func_101790((SRingEntry *)h);
     p->Func_1012B0(m, s);
     p->Func_100440();
-    g_sink += ((CNetPlayerVt *)p)->CNetPlayerVt::Vfn00((const char *)m, s, *(int *)(obj + 4), *(int *)(obj + 8), (CNetRaceState *)h);
+    g_sink += ((CB3NetworkPlayer *)p)->CB3NetworkPlayer::Vfn00((const char *)m, s, *(int *)(obj + 4), *(int *)(obj + 8), (CNetRaceState *)h);
     p->RegisterMessages();
     p->Func_100950();
     ApplyCarPose(s, p, (SRingEntry *)h);

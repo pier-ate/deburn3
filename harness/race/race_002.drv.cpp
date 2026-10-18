@@ -5,11 +5,11 @@
 #include "../common/conv.h"
 
 // Stand-ins for globals owned by other TUs.
-CRaceObj g_race;                        // 0x004A71A0
+CB3Game g_game;                        // 0x004A71A0
 bool     g_paused;                      // 0x004A4B90
-// g_race's address is taken in the game, so g_race.b2E21E aliases pointer stores (otherwise
+// g_game's address is taken in the game, so g_game.b2E21E aliases pointer stores (otherwise
 // the m_33 store would be hoisted above the flag store).
-CRaceObj *volatile g_racePin = &g_race;
+CB3Game *volatile g_racePin = &g_game;
 volatile int g_sink;
 static void (*volatile g_fp)();
 volatile float g_fsink;

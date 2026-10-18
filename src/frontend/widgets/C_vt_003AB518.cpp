@@ -20,7 +20,7 @@ struct C518Data
 {
     CFeSpriteDef *sprites[32];          // +0x0C
     CFeSpriteDef *current;              // +0x8C
-    CFeNode      *root;                 // +0x90
+    CGt2dFrame      *root;                 // +0x90
     int           m_94;
     unsigned int  counter;              // +0x98
     float         m_9C;
@@ -31,7 +31,7 @@ struct C518Data
 };
 
 // Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
-static __forceinline void FeFreeNodeInline(CFeNode *node)
+static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 {
     node->FreeChildren();
     CFeBlock *block = (CFeBlock *)node - 1;
@@ -51,7 +51,7 @@ static __forceinline void FeFreeNodeInline(CFeNode *node)
 }
 
 #include "frontend/C_vt_003AB5D8.h"       // CFeSprite
-extern unsigned int g_c518Clock;        // 0x004D4234 (a millisecond counter inside g_race's input block)
+extern unsigned int g_c518Clock;        // 0x004D4234 (a millisecond counter inside g_game's input block)
 extern float g_fe_570418;               // 0x00570418
 extern float g_fe_570410;               // 0x00570410
 extern float g_fe_570414;               // 0x00570414
@@ -63,10 +63,10 @@ struct SC518Entry { unsigned short id, style; };
 extern SC518Entry g_c518Table[];        // 0x003EB150
 extern float g_c518Heights[];           // 0x00396384
 
-void FeCentreNodes(CFeNode *a, CFeNode *b);
+void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b);
 
-// 0x1C1530 CFeNode::AddChild inlined into the widget.
-static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -82,7 +82,7 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -103,7 +103,7 @@ bool C_vt_003AB518::Func_C3370(bool flag)
     C518Data &d = *(C518Data *)m_data;
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
     d.m_A0 = -1.0f;
     d.m_9C = 0.0f;
     d.m_94 = 0;
@@ -156,7 +156,7 @@ void C_vt_003AB518::Release()
         }
         p++;
     } while (--n);
-    CFeNode *&rootRef = *(CFeNode **)((char *)this + 0x90);
+    CGt2dFrame *&rootRef = *(CGt2dFrame **)((char *)this + 0x90);
     FeFreeNodeInline(rootRef);
     rootRef = 0;
 }
@@ -262,7 +262,7 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
     if (i == -1)
         return;
     unsigned short style = g_c518Table[i].style;
-    CFeNode *a = w->Func_C3E90(style, g_c518Table[i].id);
+    CGt2dFrame *a = w->Func_C3E90(style, g_c518Table[i].id);
     float h = g_c518Heights[style & 0xFF] * 0.9f;
     i = d.m_94;
     if (i != -1) {
@@ -272,7 +272,7 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
             d.target = 70.0f;
         if (style & 0x400) {
             unsigned int s2 = g_c518Table[i].style;
-            CFeNode *b = w->Func_C3E90(s2, g_c518Table[i].id);
+            CGt2dFrame *b = w->Func_C3E90(s2, g_c518Table[i].id);
             FeCentreNodes(a, b);
         }
         i = d.m_94;
@@ -303,7 +303,7 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
 extern int g_c518Colours[];           // 0x003963B4: g_feFade colour index per kind
 extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 
-// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@QAEPAUCFeNode@@HH@Z (NONMATCHING see below; esc228: not a declaration order case, this=EBX follows the caller 0xC3D00's stack param; best score 107)
+// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@QAEPAUCGt2dFrame@@HH@Z (NONMATCHING see below; esc228: not a declaration order case, this=EBX follows the caller 0xC3D00's stack param; best score 107)
 // esc76: promoted out of B3_MVP. It used to cost FeCentreNodes 0xC40C0 its match: its CVec2 locals make
 // 0xC3D00 aligned (W) at the FeCentreNodes call, and FeCentreNodes, holding named CVec2 locals, then lost
 // its own `and esp,-8`. FeCentreNodes now stores temporaries into the members (esc75 rule) and keeps MATCH.
@@ -322,10 +322,10 @@ extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 // Lays the next cached sprite out for text id `id` (style's low byte = kind): a banner icon (id
 // 0xF90, kind 10), a prompt text (kinds 8 and 9) or a font text in a g_feFade colour. Returns the
 // sprite, or 0 when nothing was laid out. this=EBX, style=EAX, id on the stack.
-CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
+CGt2dFrame *C_vt_003AB518::Func_C3E90(int style, int id)
 {
     C518Data &d = *(C518Data *)m_data;
-    CFeNode *ret = 0;
+    CGt2dFrame *ret = 0;
     int kind = style & 0xFF;
     if (id != 0xF90) {
         NextSprite();
@@ -344,7 +344,7 @@ CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
             CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&ts;
         }
-        ret = (CFeNode *)d.current;
+        ret = (CGt2dFrame *)d.current;
     } else if (kind == 10) {
         NextSprite();
         CVec2 size(400.0f, 100.0f);
@@ -352,7 +352,7 @@ CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
         CVec2 pos(g_fe_570418 * 0.5f, g_fe_570414);
         ((CFeSprite *)d.current)->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget,
                                            g_fe_46465C, &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
-        ret = (CFeNode *)d.current;
+        ret = (CGt2dFrame *)d.current;
     }
     if (++d.m_94 >= 0x2C2) {
         d.m_94 = -1;
@@ -364,7 +364,7 @@ CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
 // FUNCTION: 0x000c40c0
 // Centres two nodes' x around half the screen width (a static computed on first use): a is placed
 // to end 16 before it, b 16 after.
-void FeCentreNodes(CFeNode *a, CFeNode *b)
+void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b)
 {
     static float half = g_fe_570418 * 0.5f;
     // Temporaries stored into the members, not named CVec2 locals: the game realigns here (and esp,-8)

@@ -71,7 +71,7 @@ void FlowState17C_6ED80(int result)
         g_menuFlow.SetState(kState_0C0, 0);
         MATCH_VOLATILE int *kind = &g_xnetLink.m_18;   // MATCH_VOLATILE: only form found (plain loses 0x6ED80)
         if (*kind == 4 || *kind == 3 || *kind == 5) {
-            reinterpret_cast<char *>(&g_race)[0x2E1D8] = 1;                  // 0x4D5378
+            reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                  // 0x4D5378
             reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
         }
         g_xnetLink.Disconnect();
@@ -95,7 +95,7 @@ void FlowState17C_6ECC0(int result, C_vt_003AC17C *state)
         FlowState17C_ShowEventPrompt(state);
         break;
     case 0x1C:
-        reinterpret_cast<char *>(&g_race)[0x2E1D8] = 1;                      // 0x4D5378
+        reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                      // 0x4D5378
         reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;                // 0x5A374B
         break;
     case 0x29:

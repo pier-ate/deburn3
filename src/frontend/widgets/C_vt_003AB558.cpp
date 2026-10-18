@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB558 (config/tu_split.csv, 0xF0E70-0xF2010, g_widgetMgr+0xAC4): a
+// Front-end widget CB3VSelectComponent (config/tu_split.csv, 0xF0E70-0xF2010, g_widgetMgr+0xAC4): a
 // vertical menu with a highlight bar. Only the small methods are here so far. (p7_fe)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -44,15 +44,15 @@ extern float g_fe_572168;               // 0x00572168
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 
 // FUNCTION: 0x000f0e70
-void C_vt_003AB558::SetupDefault(CFeListPos *list, CMenuItem *items, float width)
+void CB3VSelectComponent::SetupDefault(CFeListPos *list, CMenuItem *items, float width)
 {
     Setup(84.0f, 240.0f, 30.0f, 40.0f, list, items, false, width, false);
 }
 
-// FUNCTION: 0x000f1160 ?RefreshItem@C_vt_003AB558@@QAEXH_NM@Z
+// FUNCTION: 0x000f1160 ?RefreshItem@CB3VSelectComponent@@QAEXH_NM@Z
 // Redraws item `index`: its label (colour by state, shrunk to fit width m_C0) and, if the item has
 // one, the small title above it.
-void C_vt_003AB558::RefreshItem(int index, bool selected, float width)
+void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
 {
     CONV_STACK_THIS();
     C558Data &d = *(C558Data *)m_data;
@@ -98,7 +98,7 @@ void C_vt_003AB558::RefreshItem(int index, bool selected, float width)
 }
 
 // FUNCTION: 0x000f1320 (NONMATCHING constant/zero register scheduling and local slot order (anchor/pivot swapped) differ; tried: CVec2 vs CVec2f locals, declaration order, half as if/ternary, y first)
-void C_vt_003AB558::MoveBar(float t)
+void CB3VSelectComponent::MoveBar(float t)
 {
     C558Data &d = *(C558Data *)m_data;
     int idx = d.list->pos;
@@ -115,7 +115,7 @@ void C_vt_003AB558::MoveBar(float t)
 
 // FUNCTION: 0x000f1db0 (NONMATCHING loop counter counts up with cmp 9 in the game (ours dec/jne) and register swap (ecx/edx) in the 2nd-layer Free; first free matches; tried: layer locals, l2/l3 locals, pointer walk, do-while, char counter)
 // Slot 1: free the item sprites (two rows of nine), the bar sprites and the root node.
-void C_vt_003AB558::Release()
+void CB3VSelectComponent::Release()
 {
     C558Data &d = *(C558Data *)m_data;
     int layer = m_layer;
@@ -149,7 +149,7 @@ void C_vt_003AB558::Release()
 }
 
 // FUNCTION: 0x000f1f90
-void C_vt_003AB558::SetItemDisabled(int index, bool disabled)
+void CB3VSelectComponent::SetItemDisabled(int index, bool disabled)
 {
     C558Data &d = *(C558Data *)m_data;
     d.items[index].enabled = !disabled;
@@ -158,7 +158,7 @@ void C_vt_003AB558::SetItemDisabled(int index, bool disabled)
 
 // FUNCTION: 0x000f1fc0
 // (formerly not matching: formerly not matching the game pushes EDI at entry, before the first branch; ours pushes it inside `if (!a)` (XMM5 width solved, esc3); tried: early return, while, int cast, i declared/initialised at the top, ternary clamp, 0 > x, float zero local)
-void C_vt_003AB558::SetFlags(bool a, bool b)
+void CB3VSelectComponent::SetFlags(bool a, bool b)
 {
     C558Data &d = *(C558Data *)m_data;
     if (d.m_C4 < 0.0f)
@@ -175,7 +175,7 @@ void C_vt_003AB558::SetFlags(bool a, bool b)
 // Lays out the menu: a root node under g_feTextureId, a label sprite per item (layer+2), a title sprite for
 // highlighted items (layer+3; a stale one is freed), each drawn by RefreshItem, then the bar (layer+1).
 // this=ESI, flag=CL, eight arguments on the stack (ret 0x20); returns true (AL) in the game.
-void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     C558Data &d = *(C558Data *)m_data;
@@ -197,7 +197,7 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *
     d.items = items;
     *(int *)(m_data + 0xA4 - 0x0C) = -1;
     d.m_B4 = gap;
-    CFeNode *root = ((CFeNode *)g_feTexDict.m_textureId)->AddChild();
+    CGt2dFrame *root = ((CGt2dFrame *)g_feTexDict.m_textureId)->AddChild();
     d.root = (CFeSpriteDef *)root;
     root->pos.x = 0.0f;
     root->pos.y = 0.0f;
@@ -268,7 +268,7 @@ static void C558SlideItems(C558Data &d, float t, bool flag, bool centred)
 }
 
 // The items other than `keep` move together to the side by (1 - t) * 320; `keep` fades and flashes.
-static void C558SlideOut(C_vt_003AB558 *w, C558Data &d, float t, int keep, bool flag, bool fadeTitle)
+static void C558SlideOut(CB3VSelectComponent *w, C558Data &d, float t, int keep, bool flag, bool fadeTitle)
 {
     if (*(int *)((char *)&d + 0x98) >= 0) {
         *(int *)((char *)&d + 0x98) = -1;
@@ -312,11 +312,11 @@ static void C558SlideOut(C_vt_003AB558 *w, C558Data &d, float t, int keep, bool 
     }
 }
 
-// FUNCTION: 0x000f1410 ?Slot0@C_vt_003AB558@@ (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10))
+// FUNCTION: 0x000f1410 ?Slot0@CB3VSelectComponent@@ (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10))
 // Slot 0, the per-frame update (this=ECX, dt on the stack): the slide in/out of the items (timer +0xC4, or
 // the screen transition in phases 2-4), and in phase 5 the root's glow, the selection change (sound, the old
 // and new items redrawn, the bar moved) and the flash of the selected item (+0xC8).
-void C_vt_003AB558::Slot0(int arg)
+void CB3VSelectComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     C558Data &d = *(C558Data *)m_data;
@@ -426,7 +426,7 @@ void C_vt_003AB558::Slot0(int arg)
 }
 
 // The older eight-argument declaration (screens_009): the same call with flag (CL) clear.
-void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, short *cursor, CMenuItem *items, bool flag,
+void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, short *cursor, CMenuItem *items, bool flag,
                           float width)
 {
     Setup(x, y, itemH, gap, (CFeListPos *)cursor, items, flag, width, false);

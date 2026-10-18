@@ -30,12 +30,12 @@ char  g_feCameraTarget[16];
 void *volatile g_esc558[] = { &g_fe_572148, &g_fe_572168, g_feCameraTarget };
 
 // 0xF0EA0 Setup is the real body now (src/frontend/widgets/C_vt_003AB558.cpp, p552).
-// 0x1C1530 CFeNode::AddChild: this=EDX, returns the child in EAX.
-CFeNode *CFeNode::AddChild()
+// 0x1C1530 CGt2dFrame::AddChild: this=EDX, returns the child in EAX.
+CGt2dFrame *CGt2dFrame::AddChild()
 {
     g_sink[13] = (int)this;
     g_clob();
-    return (CFeNode *)g_sink[14];
+    return (CGt2dFrame *)g_sink[14];
 }
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4).
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
@@ -107,7 +107,7 @@ void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float a, 
 }
 
 
-C_vt_003AB558 g_w558;
+CB3VSelectComponent g_w558;
 
 __declspec(noinline) void BarCallerA(float t)
 {
@@ -124,7 +124,7 @@ __declspec(noinline) void BarCallerB(float t)
 
 extern "C" __declspec(dllexport) int HarnessEntry(CMenuItem *items, CFeListPos *list, float w, int idx, bool b, float t)
 {
-    C_vt_003AB558 *m = &g_w558;
+    CB3VSelectComponent *m = &g_w558;
     m->SetupDefault(list, items, w);
     m->SetItemDisabled(idx, b);
     m->SetFlags(b, !b);

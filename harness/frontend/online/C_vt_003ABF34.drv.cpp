@@ -55,9 +55,9 @@ struct CFont;
 CFont *g_fontSmall;                     // 0x004D6188
 int g_fe_464618;                      // 0x00464618 (g_carSlots+0x600)
 void *volatile g_onlEscIcon[] = { &g_46469C, g_feIconUVs, &g_feFade };
-COnlineScreen3ABF34 g_screenLobby;
-// 0xCDDD0 C_vt_003AB5A8::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.
-void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
+CB3OnlineLobbyPage g_screenLobby;
+// 0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.
+void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
 {
     CONV_STACK(arg);
     ALIGN_NEED();
@@ -179,9 +179,9 @@ int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequest
 PIN_FUNC(BuddyApiSendText);
 void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
 void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
-// 0xBC490 C_vt_003AB560::Func_BC490: this=ECX, out on the stack, ret 4.
+// 0xBC490 CB3BuddyDisplayComponent::Func_BC490: this=ECX, out on the stack, ret 4.
 static char *volatile g_bc490Out;
-bool C_vt_003AB560::Func_BC490(char *out)
+bool CB3BuddyDisplayComponent::Func_BC490(char *out)
 {
     CONV_STACK(out);
     g_onlSink[25] = (int)this;
@@ -216,9 +216,9 @@ void AlignedCaller1(int n)
     g_screenLobby.PollPrompt();
     g_screenLobby.ShowDetail();
     g_screenLobby.Func_A1450();
-    g_screenLobby.Func_A1560();
-    g_screenLobby.Func_A1870();
-    g_screenLobby.Func_A1250();
+    g_screenLobby.UpdateLaunchGame();
+    g_screenLobby.UpdateConfirmLeave();
+    g_screenLobby.UpdateBuddyBanningMode();
     g_screenLobby.Func_A2DC0();
 }
 void AlignedCaller2(int n)
@@ -231,8 +231,8 @@ void AlignedCaller2(int n)
     g_screenLobby.ShowDetail();
     g_screenLobby.PollPrompt();
     g_screenLobby.ConfirmPrompt();
-    g_screenLobby.Func_A1870();
-    g_screenLobby.Func_A1560();
+    g_screenLobby.UpdateConfirmLeave();
+    g_screenLobby.UpdateLaunchGame();
     g_screenLobby.Func_A1450();
 }
 
@@ -266,7 +266,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     AlignedCaller1(a);
     AlignedCaller2(b);
     g_screenLobby.Slot1();
-    g_screenLobby.COnlineScreen3ABF34::Slot0();     // virtual-only in the game (the screen manager)
+    g_screenLobby.CB3OnlineLobbyPage::Slot0();     // virtual-only in the game (the screen manager)
     g_screenLobby.AddEntry(0x4e, 7, false);     // text in ESI, this in EAX
     g_screenLobby.AddEntry(0x1f, 0xa, false);
     g_screenLobby.ScrollBack();
@@ -275,9 +275,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     OnlineLoadGameInfo();
     g_screenLobby.SetRowStyle(a, b);
     g_screenLobby.SetRowBars(a, b);
-    g_screenLobby.Func_A16E0();
+    g_screenLobby.UpdateLatency();
     g_screenLobby.ClearRow(a);
-    g_screenLobby.Func_A1250();
+    g_screenLobby.UpdateBuddyBanningMode();
     g_screenLobby.Func_A2DC0();
     g_screenLobby.Func_9FA60();
     g_screenLobby.UpdateSelectPlayerPageMode();
@@ -285,15 +285,15 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.UpdateBuddyDetailsPageMode();
     g_screenLobby.UpdateNATData();
     g_screenLobby.Func_9F7D0();
-    g_screenLobby.Func_9ED10(c);
+    g_screenLobby.HandleError(c);
     g_screenLobby.BuildGameOptionsText();
-    if (!g_screenLobby.Func_A3C40((CgsID)b * c, g_localPlayerKey.m_32))     // callers test AL
+    if (!g_screenLobby.CheckCarClassLimit((CgsID)b * c, g_localPlayerKey.m_32))     // callers test AL
         g_onlSink[13] = 1;
     g_screenLobby.SetRowLabel(g_screenLobby.At<int>(0x1388), (const char *)b, c != 0, ((const char *)b)[0x32] != 0);
-    g_screenLobby.SetRowValue(g_screenLobby.At<int>(0x1388), c, a != 0, ((const char *)b)[0x32] != 0);
+    g_screenLobby.SetPlayerHeadsetStatus(g_screenLobby.At<int>(0x1388), c, a != 0, ((const char *)b)[0x32] != 0);
     g_screenLobby.SetRowIcon(a, (CgsID)b * c, c);
     OnlineCheckLobbyReady();
-    g_onlSink[12] = g_screenLobby.VehicleClass((CgsID)b * c);
+    g_onlSink[12] = g_screenLobby.GetCarClass((CgsID)b * c);
     g_screenLobby.ClosePopup();
     g_onlEsc2[0] = (void *)OnPlayerListEvent;
     g_onlEsc2[1] = (void *)OnPlayerName;

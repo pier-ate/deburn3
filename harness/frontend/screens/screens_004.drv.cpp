@@ -19,8 +19,8 @@ void *volatile g_s004Esc[] = { g_promptButtons, &g_fe_5707B0, &g_fe_5707EC, &g_f
 static CVec4 *volatile g_s004V16;
 
 static CVec4 *volatile g_s004Align16;
-// 0xB9C30 / 0xBA100 C_vt_003AB4F0::Start / Update (this=ESI); Start holds a 16-aligned local.
-void C_vt_003AB4F0::Start(int mode)
+// 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI); Start holds a 16-aligned local.
+void CB3BackgroundComponent::Start(int mode)
 {
     CONV_STACK(mode);
     CVec4 v16; g_s004Align16 = &v16;
@@ -28,7 +28,7 @@ void C_vt_003AB4F0::Start(int mode)
     m_style = (char)mode;
     m_fade = 1.0f;
 }
-void C_vt_003AB4F0::Update()
+void CB3BackgroundComponent::Update()
 {
     SS_NEED();
     g_ssClob();

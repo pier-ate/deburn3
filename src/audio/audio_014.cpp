@@ -867,7 +867,7 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
         return;
     CEngineAudioParams params;
     GetEngineParamsOf(&params, *src, *(float *)&c);
-    if (g_race.feLocalPlayer != -1) {
+    if (g_game.feLocalPlayer != -1) {
         r->m_48 += 0.016f;
         float speed = *(float *)((char *)g_playerCar + 0x1488);
         float steer = *(float *)((char *)g_playerCar + 0x146C);
@@ -2029,7 +2029,7 @@ static const CgsID kSqueakSoundB = 0xB8C9123D315C0000ULL;   // 0x0039C778
 // FUNCTION: 0x00147800 AssignAmbientSlot (NONMATCHING esc214 127 -> 57 (FindSound id in EBX again, see 0x146530/0x146FA0/UpdateVoice) and the id as a plain CgsID local; left: 0x1c frame (game 0x18: 4 unreferenced bytes at the top; a dword-pair id gives the same), zero in EBX (game EDI, imm byte stores, flags temp EBX), the m_e8 store before the second FindSound; earlier notes: body, float/x87 math, switch and jump table match; the game keeps the zero constant in EDI (byte zero stores are imm) and ours in EBX (bl byte stores, EDI as the flags temp), and ours has a 0x1c frame (game 0x18: an extra 8-byte CgsID temp); tried: char/bool byte fields, id as {lo,hi} dword pair, name[12]/[16], local order; esc211: case 7 stores +0x129 (was m_128), 127; the frame/EDI differences are FindSound 0x1C9E50 taking id on the stack in our build (game EBX), caused by 0x146530's and 0x146FA0's bodies: with their calls bypassed this scores 57, ltcg-matching.md "esc211")
 // Hands a traffic car to a free ambient slot: driver=EAX, carId=ECX, racer=EDX, slot=ESI. Randomises the
 // slot's flags and rate and, by the car's type (+0x173 of the driver), picks its tuning and bank sounds.
-void AssignAmbientSlot(CTrafficDriver *driver, int carId, int racer, CAmbientSlot *slot)
+void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbientSlot *slot)
 {
     struct Raw
     {
@@ -2346,7 +2346,7 @@ void CAmbientSlot::Func_1486D0(CSound *sound, float volume, float rate, CVoice *
     params.m_volume = volume;
     params.m_sound = sound;
     params.m_frequency = (float)sound->m_data->m_sampleRate * rate;
-    if (g_race.IsShowingReplay())
+    if (g_game.IsShowingReplay())
         params.m_maxDistance = g_k3A2808;
     voice->SetParams(&params);
 }
@@ -2371,7 +2371,7 @@ void CAmbientSlot::UpdateParamsB(float level)
     if (params.m_frequency < 0.5f)
         params.m_frequency = 0.5f;
     params.m_frequency = (float)r->sound->m_data->m_sampleRate * params.m_frequency;
-    if (g_race.IsShowingReplay())
+    if (g_game.IsShowingReplay())
         params.m_maxDistance = g_k3A2808;
     r->voice->SetParams(&params);
 }

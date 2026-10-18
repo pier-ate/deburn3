@@ -19,7 +19,7 @@ bool C_vt_003A98A0::Slot63() { return false; }
 C_vt_003A9280 g_modeC;
 int g_sink;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CGameMode *mode)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3GameMode *mode)
 {
     mode->ResetForRace();
     g_sink++;

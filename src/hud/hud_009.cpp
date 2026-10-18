@@ -25,35 +25,35 @@
 
 extern int g_screenWidth, g_screenHeight, g_safeAreaLeft, g_safeAreaRight, g_safeAreaTop;   // 0x004D652C.. (render/eatrax.h clashes with hudwidget.h)
 
-extern CHudWidget3AB3C8 g_hudWidget3AB3C8;      // 0x003FDFF0
-extern CDistanceWidget  g_distanceWidget;       // 0x003FE410
-extern CTimerWidget     g_timerWidget;          // 0x003FDFA8
+extern CB3HUDScoreList g_hudWidget3AB3C8;      // 0x003FDFF0
+extern CB3HUDEscapeDistance  g_distanceWidget;       // 0x003FE410
+extern CB3HUDTimer     g_timerWidget;          // 0x003FDFA8
 // The two-player pairs are separate globals, NOT arrays: the instances are not sizeof apart (dataaudit1: arr[1] landed
 // inside the neighbouring widgets, e.g. g_messageWidgets[1] on the player-1 position widget 0x3FE5F0).
 extern CMessageWidget   g_messageWidget0;       // 0x003FE4B8
 extern CMessageWidget   g_messageWidget1;       // 0x003FF190
 extern CLetterboxWidget g_letterbox;            // 0x003FF2C8
-extern CHudWidget3AB32C g_popupBarWidget;       // 0x003FF338
-extern CButtonWidget    g_buttonWidget;         // 0x003FF304
-extern CCrashBreakerWidget g_crashBreaker0;     // 0x003FDF10
-extern CCrashBreakerWidget g_crashBreaker1;     // 0x003FEF88
-extern CCountdownWidget g_countdownWidget;      // 0x003FDF70
-extern CStrikeWidget    g_strikeWidget0;        // 0x003FE268
-extern CStrikeWidget    g_strikeWidget1;        // 0x003FEFE8
+extern CB3HUDCrashCombo g_popupBarWidget;       // 0x003FF338
+extern CB3HUDLap    g_buttonWidget;         // 0x003FF304
+extern CB3HUDCrashStyle g_crashBreaker0;     // 0x003FDF10
+extern CB3HUDCrashStyle g_crashBreaker1;     // 0x003FEF88
+extern CB3HUDCrashTimer g_countdownWidget;      // 0x003FDF70
+extern CB3HUDPrimaryMessage    g_strikeWidget0;        // 0x003FE268
+extern CB3HUDPrimaryMessage    g_strikeWidget1;        // 0x003FEFE8
 // The strike widgets' Init `arg` is the bar widget of the same player (vtable 0x3AB380 = g_barWidget0/1 below).
-// The widgets CHud::PrepareNormalComponents sets up (one per local player where listed twice).
-extern CBarWidget       g_barWidget0;           // 0x003FDC00
-extern CBarWidget       g_barWidget1;           // 0x003FED50
-extern CSpeedWidget     g_speedWidget0;         // 0x003FDD48
-extern CSpeedWidget     g_speedWidget1;         // 0x003FEE98
-extern CPositionWidget  g_positionWidget0;      // 0x003FD4A0
-extern CPositionWidget  g_positionWidget1;      // 0x003FE5F0
-extern CBoostBarWidget  g_boostWidget0;         // 0x003FD550
-extern CBoostBarWidget  g_boostWidget1;         // 0x003FE6A0
-extern CLapWidget       g_lapWidget0;           // 0x003FD4F8
-extern CLapWidget       g_lapWidget1;           // 0x003FE648
-extern CAwardsWidget    g_awardsWidget0;        // 0x003FDE70
-extern CAwardsWidget    g_awardsWidget1;        // 0x003FEEE8
+// The widgets CB3HUDManager::PrepareNormalComponents sets up (one per local player where listed twice).
+extern CB3HUDScore       g_barWidget0;           // 0x003FDC00
+extern CB3HUDScore       g_barWidget1;           // 0x003FED50
+extern CB3HUDSpeedo     g_speedWidget0;         // 0x003FDD48
+extern CB3HUDSpeedo     g_speedWidget1;         // 0x003FEE98
+extern CB3HUDPos  g_positionWidget0;      // 0x003FD4A0
+extern CB3HUDPos  g_positionWidget1;      // 0x003FE5F0
+extern CB3HUDBoostBar  g_boostWidget0;         // 0x003FD550
+extern CB3HUDBoostBar  g_boostWidget1;         // 0x003FE6A0
+extern CB3HUDLapTimer       g_lapWidget0;           // 0x003FD4F8
+extern CB3HUDLapTimer       g_lapWidget1;           // 0x003FE648
+extern CB3HUDTakedowns    g_awardsWidget0;        // 0x003FDE70
+extern CB3HUDTakedowns    g_awardsWidget1;        // 0x003FEEE8
 extern CBlankWidget     g_blankWidget;          // 0x003FE460
 extern CTimeWidget      g_timeWidget;           // 0x003FDD98
 // 0x003FE250: three fields cleared / set by layout 9 (a byte, then dwords at +4 and +8).
@@ -62,12 +62,12 @@ extern SHud3FE250       g_hud3FE250;            // 0x003FE250
 extern float            g_hudViewWidth;         // 0x0054FA88
 extern float            g_hudViewHeight;        // 0x0054F8F0
 
-extern void HudInitLayoutWidgetsA(CHud *hud);
-extern void HudInitLayoutWidgetsB(CHud *hud);
-extern void HudInitMessageWidgets(CHud *hud);
+extern void HudInitLayoutWidgetsA(CB3HUDManager *hud);
+extern void HudInitLayoutWidgetsB(CB3HUDManager *hud);
+extern void HudInitMessageWidgets(CB3HUDManager *hud);
 
 // FUNCTION: 0x00052ce0
-void __stdcall HudInitModeWidgets(CHud *hud)
+void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
 {
     g_hudWidget3AB3C8.Init();
     if (hud->m_174 == 9) {
@@ -85,7 +85,7 @@ void __stdcall HudInitModeWidgets(CHud *hud)
 // FUNCTION: 0x00052d50
 // Sets up the components every HUD layout shows (score bar, boost bar, speedometer, position, lap
 // counter, time, awards, timer), chosen by the game mode's layout id (m_174, 1..15).
-void CHud::PrepareNormalComponents()
+void CB3HUDManager::PrepareNormalComponents()
 {
     switch (m_174) {
     case 3:
@@ -111,7 +111,7 @@ void CHud::PrepareNormalComponents()
         g_speedWidget0.Init(0, 5, 1);
         g_awardsWidget0.Init(0, 1, 1, false);
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
-        if (g_race.Is370())
+        if (g_game.Is370())
             g_timerWidget.Init(0, 7, 1, false);
         break;
     case 9:
@@ -127,7 +127,7 @@ void CHud::PrepareNormalComponents()
     case 5:
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
-        g_timeWidget.Init(0, 1, 1, true, g_race.Is370());
+        g_timeWidget.Init(0, 1, 1, true, g_game.Is370());
         if (m_174 == 4) {
             g_barWidget0.Prepare(0, 1, 0, 0xEF);
             g_lapWidget0.Init(0, 7, 1, false);
@@ -179,9 +179,9 @@ void CHud::PrepareNormalComponents()
 }
 
 // FUNCTION: 0x00053300
-// Creates the widgets of the single-player HUD layouts (CHud::m_174 1..15; the layout id selects a
+// Creates the widgets of the single-player HUD layouts (CB3HUDManager::m_174 1..15; the layout id selects a
 // letterbox / pop-up bar / button / crash breaker combination).
-void HudInitLayoutWidgetsA(CHud *hud)
+void HudInitLayoutWidgetsA(CB3HUDManager *hud)
 {
     switch (hud->m_174) {
     case 1:
@@ -217,7 +217,7 @@ void HudInitLayoutWidgetsA(CHud *hud)
 
 // FUNCTION: 0x00053420
 // The strike-out / countdown widgets of the same layouts.
-void HudInitLayoutWidgetsB(CHud *hud)
+void HudInitLayoutWidgetsB(CB3HUDManager *hud)
 {
     switch (hud->m_174) {
     case 2:
@@ -251,7 +251,7 @@ void HudInitLayoutWidgetsB(CHud *hud)
 }
 
 // FUNCTION: 0x00053540
-void HudInitMessageWidgets(CHud *hud)
+void HudInitMessageWidgets(CB3HUDManager *hud)
 {
     switch (hud->m_174) {
     case 2:
@@ -271,14 +271,14 @@ void HudInitMessageWidgets(CHud *hud)
 }
 
 // FUNCTION: 0x000535e0
-void CHud::Update(float dt)
+void CB3HUDManager::Update(float dt)
 {
     for (int i = 0; i < layoutMode; i++)
         players[i].Update(dt);
 }
 
 // FUNCTION: 0x00053620
-void __stdcall HudSetAllStates(CHud *hud)
+void __stdcall HudSetAllStates(CB3HUDManager *hud)
 {
     CONV_STACK(hud);
     for (int i = 0; i < hud->layoutMode; i++)
@@ -286,14 +286,14 @@ void __stdcall HudSetAllStates(CHud *hud)
 }
 
 // FUNCTION: 0x00053660
-void CHud::Shutdown()
+void CB3HUDManager::Shutdown()
 {
     for (int i = 0; i < layoutMode; i++) {
-        CHudPlayer *p = &players[i];
+        CB3HUD *p = &players[i];
         p->FreeSprites();
-        CHudWidget *w = p->widgets;
+        CB3HUDComponent *w = p->widgets;
         while (w) {
-            CHudWidget *next = w->m_next;
+            CB3HUDComponent *next = w->m_next;
             w->m_next = 0;
             w = next;
         }
@@ -305,7 +305,7 @@ void CHud::Shutdown()
 }
 
 // FUNCTION: 0x000536c0
-void CHud::Render()
+void CB3HUDManager::Render()
 {
     if (*((char *)&g_graphicsManager + 0x63)) {
         for (int i = 0; i < layoutMode; i++)
@@ -318,34 +318,34 @@ void CHud::Render()
 // then &a->rectMin / &a->rectMax for player 0): the game keeps the stores in source order per base pointer,
 // so rectMin (30, 22) is stored before the computed rectMax. players[n].x stores straight off `this` let the
 // scheduler sink the constant stores (50); a/b player pointers alone gave 23.
-void CHud::SetViews(int count)
+void CB3HUDManager::SetViews(int count)
 {
     layoutMode = count;
     if (count == 2) {
         if (g_hudWideBar) {
             static float halfWidth = g_hudViewWidth * 0.5f;
-            CHudPlayer *a = &players[0];
+            CB3HUD *a = &players[0];
             CVec2 *amin = &a->rectMin;
             amin->x = 30.0f;
             amin->y = 22.0f;
             CVec2 *amax = &a->rectMax;
             amax->x = halfWidth - 30.0f;
             amax->y = g_hudSafeBottom;
-            CHudPlayer *b = &players[1];
+            CB3HUD *b = &players[1];
             b->rectMin.x = halfWidth + 30.0f;
             b->rectMin.y = 22.0f;
             b->rectMax.y = g_hudSafeBottom;
             b->rectMax.x = g_hudSafeRight;
         } else {
             static float halfHeight = g_hudViewHeight * 0.5f;
-            CHudPlayer *a = &players[0];
+            CB3HUD *a = &players[0];
             CVec2 *amin = &a->rectMin;
             amin->x = 30.0f;
             amin->y = 22.0f;
             CVec2 *amax = &a->rectMax;
             amax->x = g_hudSafeRight;
             amax->y = halfHeight - 22.0f;
-            CHudPlayer *b = &players[1];
+            CB3HUD *b = &players[1];
             b->rectMin.y = halfHeight + 22.0f;
             b->rectMin.x = 30.0f;
             b->rectMax.x = g_hudSafeRight;
@@ -364,9 +364,9 @@ void CHud::SetViews(int count)
 }
 
 // FUNCTION: 0x00053970
-void CHudPlayer::Update(float dt)
+void CB3HUD::Update(float dt)
 {
-    CHudWidget *w = widgets;
+    CB3HUDComponent *w = widgets;
     if (fade != -1.0f) {
         fade -= dt;
         if (fade < 0.0f)
@@ -384,24 +384,24 @@ void CHudPlayer::Update(float dt)
 }
 
 // FUNCTION: 0x00053a10 (NONMATCHING the original spills maskPrev to the stack (sub esp,8) and widens `on` with xor/test/setne into EBX; mine keeps both masks in registers; tried: bool/bool, bool/int was, int/int, mask load order)
-void CHudPlayer::SetWidgetsFade(float t)
+void CB3HUD::SetWidgetsFade(float t)
 {
     int maskPrev = g_hudStateMasks[prevState];
     int maskNow = g_hudStateMasks[state];
-    for (CHudWidget *w = widgets; w; w = w->m_next) {
+    for (CB3HUDComponent *w = widgets; w; w = w->m_next) {
         bool on = (w->m_flags & maskNow) != 0;
         bool was = (w->m_flags & maskPrev) != 0;
         if ((int)on != (int)was || (on && t == 1.0f))
-            w->SetFade(t, on, state, prevState);
+            w->UpdateTransition(t, on, state, prevState);
     }
 }
 
 // FUNCTION: 0x00053b70
-void CHudPlayer::FreeSprites()
+void CB3HUD::FreeSprites()
 {
     for (int i = 0; i < 18; i++)
         view.pools[i].layer = 0;
-    CFeNode *node = (CFeNode *)m_64;
+    CGt2dFrame *node = (CGt2dFrame *)m_64;
     if (node) {
         node->FreeChildren();
         CFeBlockList *list = &node->parent->kids;
@@ -425,9 +425,9 @@ void CHudPlayer::FreeSprites()
 // FUNCTION: 0x000538b0
 // Drops the player's sprites and widgets' pools, resets the view and rescales its root node to the
 // safe area (640x480 layout units), then returns to state 0 with state 5 as the previous one.
-void CHudPlayer::ResetView()
+void CB3HUD::ResetView()
 {
-    CFeNode *root = (CFeNode *)view.layer;
+    CGt2dFrame *root = (CGt2dFrame *)view.layer;
     nPools = 0;
     nSprites = 0;
     nTexts = 0;
@@ -435,7 +435,7 @@ void CHudPlayer::ResetView()
         FreeSprites();
     view.Reset();
     // A temporary stored straight into the member, not a named local (esc30/esc75): ResetView is then not "W",
-    // so CHud::Setup does not align for it, and the live slot makes it realign itself (`and esp,-8`), as the game.
+    // so CB3HUDManager::Setup does not align for it, and the live slot makes it realign itself (`and esp,-8`), as the game.
     root->size = CVec2((float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * (1.0f / kScreenWidth),
                        (float)(g_screenHeight - 2 * g_safeAreaTop) * (1.0f / kScreenHeight));
     fade = -1.0f;
@@ -444,8 +444,8 @@ void CHudPlayer::ResetView()
     pending = 6;
 }
 
-// CFeNode::AddChild (0x1C1530) expanded here.
-static __forceinline CFeNode *HudAddChild(CFeNode *parent)
+// CGt2dFrame::AddChild (0x1C1530) expanded here.
+static __forceinline CGt2dFrame *HudAddChild(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -461,7 +461,7 @@ static __forceinline CFeNode *HudAddChild(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
     n->parent = parent;
@@ -475,13 +475,13 @@ static __forceinline CFeNode *HudAddChild(CFeNode *parent)
 }
 
 // FUNCTION: 0x00053aa0 (NONMATCHING only where `add eax,8` is scheduled among the AddChild stores: the original does parent/pos stores block-relative before the add; tried: pos-before-parent, parent-first, block-relative casts, FeResetRect via n/m_64/reload, AddChild as a __forceinline helper with 0x1C1530's store order (12 -> 10); sv82_09: block-relative char* stores of parent/pos before `n = block+8` give the game's exact instruction order but swap parent/block registers (ECX/EAX) and `lea eax,[ecx+8]` for `add eax,8`, score 17; block++ reuse no change; suspect: scheduler, the IL shape of the inlined AddChild; best score 10)
-// Allocates the player's root sprite node (CFeNode::AddChild inlined) and sets its rectangle.
-void CHudPlayer::SetRoot(CVec2 *pos, CVec2 *size)
+// Allocates the player's root sprite node (CGt2dFrame::AddChild inlined) and sets its rectangle.
+void CB3HUD::SetRoot(CVec2 *pos, CVec2 *size)
 {
     CONV_STACK(pos);
     FreeSprites();
-    m_64 = (int)HudAddChild((CFeNode *)view.layer);
-    CFeNode *r = (CFeNode *)m_64;
+    m_64 = (int)HudAddChild((CGt2dFrame *)view.layer);
+    CGt2dFrame *r = (CGt2dFrame *)m_64;
     r->pos.x = 0.0f;        // FeResetRect (the game's own reset after the alloc)
     r->pos.y = 0.0f;
     r->size.x = 1.0f;
@@ -490,30 +490,30 @@ void CHudPlayer::SetRoot(CVec2 *pos, CVec2 *size)
     r->colour.y = 1.0f;
     r->colour.z = 1.0f;
     r->colour.w = 1.0f;
-    ((CFeNode *)m_64)->pos = *pos;
-    ((CFeNode *)m_64)->size = *size;
+    ((CGt2dFrame *)m_64)->pos = *pos;
+    ((CGt2dFrame *)m_64)->size = *size;
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 float g_hudSafeBottom = 458.0f;                          // 0x0054fa94 (XCU sets 458.0; mvploop62)
-extern CHud g_hud;
-CHud g_hud;                                              // 0x0054f900
+extern CB3HUDManager g_hudManager;
+CB3HUDManager g_hudManager;                                              // 0x0054f900
 float g_hudSafeRight;                                    // 0x0054fa98
 // ==== end datadefs ====
 
-// CHud::Setup 0x52AB0: promoted out of B3_MVP by esc75. Two alignment causes cost its neighbours when it was
+// CB3HUDManager::Setup 0x52AB0: promoted out of B3_MVP by esc75. Two alignment causes cost its neighbours when it was
 // compiled: (1) its SetRoot CVec2s in its own body made it "W", so the layout widget Inits below 0x53300/0x53420
 // took `player` on the stack (game EDX): the CVec2s now sit in the forceinline HudSetRootRect (m10, RULES esc44);
 // (2) ResetView 0x538B0 held a *named* CVec2 local, which makes it W, so Setup aligned for it and it lost its own
 // `and esp,-8`; the game stores a temporary straight into the member (RULES esc30), which realigns itself only.
 // Detaches every widget of the player's list (clears the links) and empties the list.
-static __forceinline void HudDropWidgets(CHudPlayer *p)
+static __forceinline void HudDropWidgets(CB3HUD *p)
 {
-    CHudWidget *w = p->widgets;
+    CB3HUDComponent *w = p->widgets;
     if (w) {
-        CHudWidget *next;
+        CB3HUDComponent *next;
         do {
             next = w->m_next;
             w->m_next = 0;
@@ -525,20 +525,20 @@ static __forceinline void HudDropWidgets(CHudPlayer *p)
 
 // Sets a player's root rectangle. Forceinline (m10/esc75, RULES esc44): Setup's pre-inlining body then holds
 // no CVec2, so it is not "W" and does not change the alignment context of the layout widget Inits below it.
-static __forceinline void HudSetRootRect(CHudPlayer *p, float x, float y, float w, float h)
+static __forceinline void HudSetRootRect(CB3HUD *p, float x, float y, float w, float h)
 {
     CVec2 size(w, h);
     CVec2 pos(x, y);
     p->SetRoot(&pos, &size);
 }
 
-// FUNCTION: 0x00052ab0 ?Setup@CHud@@QAE_NXZ
+// FUNCTION: 0x00052ab0 ?Setup@CB3HUDManager@@QAE_NXZ
 // The ResetView loop has its own block-scoped index (`players[j]`): a shared `i` / walked pointer merged the
 // loop's zero with the function-wide zero constant and swapped ESI/EDI (sv74_09).
 // Builds the HUD for the current layout: drops the widgets of the first two views when re-entered
 // (m_178 == 0x17), resets the views, splits the screen for two players (side by side with the wide
 // bar, otherwise top / bottom), then creates the layout widgets and fades every view in.
-bool CHud::Setup()
+bool CB3HUDManager::Setup()
 {
     int i;
     if (m_178 == 0x17) {
@@ -567,7 +567,7 @@ bool CHud::Setup()
     HudInitLayoutWidgetsB(this);
     HudInitMessageWidgets(this);
     for (i = 0; i < layoutMode; i++) {
-        CHudPlayer *p = &players[i];
+        CB3HUD *p = &players[i];
         p->state = 0;
         p->prevState = 5;
         p->SetWidgetsFade(1.0f);

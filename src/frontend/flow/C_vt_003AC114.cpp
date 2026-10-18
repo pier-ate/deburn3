@@ -26,7 +26,7 @@ void C_vt_003AC114::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kState_368, 0);
                 break;
             case 7:
-                if (g_race.padSwitch[0x13])
+                if (g_game.padSwitch[0x13])
                     g_menuFlow.SetState(kState_460, 0);
                 else
                     g_menuFlow.SetState(kState_368, 1);

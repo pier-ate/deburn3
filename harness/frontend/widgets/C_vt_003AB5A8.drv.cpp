@@ -12,7 +12,7 @@
 
 bool g_fe_411C18;
 void *volatile g_escape5A8 = &g_fe_411C18;
-C_vt_003AB5A8 g_w5A8;
+CB3OnScreenKeyboardComponent g_w5A8;
 
 // 0x3973C4: the page ids (read-only data of another TU).
 // Dynamically initialised so that LTCG cannot fold the values into the callers.
@@ -113,7 +113,7 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC; 0xD5AD0 Release (this=ECX).
 void __fastcall FeD4700Sink(int a, int b) { g_feSink[22] = a + b; g_feClob(); }
 PIN_FUNC(FeD4700Sink);
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS(); CONV_STACK(ab);
@@ -125,8 +125,8 @@ struct CFePinned { void Touch(); };
 void CFePinned::Touch() { g_feSink[24] = (int)this; g_feClob(); }
 typedef void (CFePinned::*PFN_FeTouch)();
 PFN_FeTouch volatile g_fePinTouch = &CFePinned::Touch;
-void C_vt_003AB5D0::Release() { ((CFePinned *)this)->Touch(); g_feSink[25] = 1; }
-void C_vt_003AB5D0::Slot0(int arg) { g_feSink[26] = arg; }
+void CB3PromptsComponent::Release() { ((CFePinned *)this)->Touch(); g_feSink[25] = 1; }
+void CB3PromptsComponent::Slot0(int arg) { g_feSink[26] = arg; }
 CVec2 *volatile g_scaleArg;
 // 0x1C4510 DrawFeIconAnchored: icon=EAX, xf=ECX, pos and size on the stack, caller-pop; realigns to 16.
 void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const CVec2 *pos, const CVec2 *size)
@@ -213,7 +213,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
 {
     CE140Again(v);
     w->Release();
-    C_vt_003AB5A8 *x = &g_w5A8;
+    CB3OnScreenKeyboardComponent *x = &g_w5A8;
     CVec4 *pv = (CVec4 *)g_escape5A8;
     g_feSink[1] = FeVec4Equal(pv[0], pv[1]);
     x->Func_CDF80();

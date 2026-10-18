@@ -1,4 +1,4 @@
-// Event / vehicle picker C_vt_003AB4D0 (g_widgetMgr+0x70) and its flash sprites
+// Event / vehicle picker CB3SatNavComponent (g_widgetMgr+0x70) and its flash sprites
 // (config/tu_split.csv tu 316, 0xD6600-0xE21D0, .CRT$XCU segment 301: headers H1 H2 H3 H5 H4 H6 H7).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -33,11 +33,11 @@
 #include "hud/hudwidget.h"           // CHudSprite::SetPromptText (Func_DA0B0)
 
 // esc66 (esc44 wrapper): called straight from the aligned bodies of Slot0 0xD9730, Func_DAED0 and Func_DB4E0,
-// CFeLoader::StreamReady 0x151D0's callee CMovieFrame::Create 0x1C9200 lost EBX in the final link
+// CB3FrontEnd::StreamReady 0x151D0's callee CMovieFrame::Create 0x1C9200 lost EBX in the final link
 // (tools/ebxhunt.py).
 static __forceinline void WidgetStreamPoll()
 {
-    g_feLoader.StreamReady();
+    g_frontEnd.StreamReady();
 }
 #include "hud/timerwidget.h"         // FormatTitleText (Func_DA0B0)
 #include <float.h>                   // FLT_MAX
@@ -291,11 +291,11 @@ float FeBlend(float t, int step)
 bool IsOnCourse(int region, int entry, int course);   // 0x1579A0 (assets_010: region=EAX, entry=ECX, course on the stack)
 CVehicle *FindVehicle(int index);                       // 0x157760 (assets_008)
 
-// FUNCTION: 0x000d80e0 ?Func_D80E0@C_vt_003AB4D0@@QAEHHH@Z (NONMATCHING control flow, both loops, calls and the stack-arg convention (ret 0xC, this on the stack) are right; homes differ: game has slot=EBP, i=ESI, frame 0x14 with the profile pointer and the unlocked counter kept in the dead `this`/`slot` argument slots, ours slot=ESI, i=EBP, frame 0x28 with own spill slots; tried: raw-offset accessors, local profile pointer, inline FindTrackIndex/GetTrackRegion helpers)
+// FUNCTION: 0x000d80e0 ?Func_D80E0@CB3SatNavComponent@@QAEHHH@Z (NONMATCHING control flow, both loops, calls and the stack-arg convention (ret 0xC, this on the stack) are right; homes differ: game has slot=EBP, i=ESI, frame 0x14 with the profile pointer and the unlocked counter kept in the dead `this`/`slot` argument slots, ours slot=ESI, i=EBP, frame 0x28 with own spill slots; tried: raw-offset accessors, local profile pointer, inline FindTrackIndex/GetTrackRegion helpers)
 // Fills the slot's list with the region's entries (events when the slot's course is one of the
 // region's first courses, vehicles otherwise) that run on the slot's course, counting how many of
 // them are unlocked, won (+0x7FC) and carry a reward (+0x86C). Returns the unlocked count.
-int C_vt_003AB4D0::Func_D80E0(int region, int slot)
+int CB3SatNavComponent::Func_D80E0(int region, int slot)
 {
     CONV_STACK_THIS();
     signed char *profile = (signed char *)g_profile;
@@ -376,10 +376,10 @@ int C_vt_003AB4D0::Func_D80E0(int region, int slot)
     return unlocked;
 }
 
-// FUNCTION: 0x000d84d0 ?IndexOfId@C_vt_003AB4D0@@QAEHH@Z
+// FUNCTION: 0x000d84d0 ?IndexOfId@CB3SatNavComponent@@QAEHH@Z
 // A plain indexed for loop keeps the dead second switch skeleton of RegionCounts; a hand-walked
 // do/while pointer loop lets the compiler delete it.
-int C_vt_003AB4D0::IndexOfId(int id)
+int CB3SatNavComponent::IndexOfId(int id)
 {
     int count, full;
     RegionCounts(m_region, count, full);
@@ -389,10 +389,10 @@ int C_vt_003AB4D0::IndexOfId(int id)
     return -1;
 }
 
-// FUNCTION: 0x000d8400 ?RefreshStatus@C_vt_003AB4D0@@QAEXXZ
+// FUNCTION: 0x000d8400 ?RefreshStatus@CB3SatNavComponent@@QAEXXZ
 // esc198 MATCH: its callers E0E80 (a CVec2 temporary in its own body) and D8530 (aligned body, direct call)
 // moved GetCourseStatus's EBX profile param to the stack; PickStoreActive / PickRefreshStatus fix both.
-void C_vt_003AB4D0::RefreshStatus()
+void CB3SatNavComponent::RefreshStatus()
 {
     CONV_STACK_THIS();
     SProfileRecord *profile = (SProfileRecord *)g_profile;
@@ -407,10 +407,10 @@ void C_vt_003AB4D0::RefreshStatus()
     }
 }
 
-// FUNCTION: 0x000e1130 ?MovePrev@C_vt_003AB4D0@@QAE_NXZ
+// FUNCTION: 0x000e1130 ?MovePrev@CB3SatNavComponent@@QAE_NXZ
 // `on` lives for the whole block and `c` is declared in each branch: with both at the top the
 // allocator gives c XMM0 and on XMM1, swapped against the game (esc11, XMM scope rule).
-bool C_vt_003AB4D0::MovePrev()
+bool CB3SatNavComponent::MovePrev()
 {
     if (m_isVehicle) {
         CVec4 on;
@@ -451,7 +451,7 @@ bool C_vt_003AB4D0::MovePrev()
 }
 
 // FUNCTION: 0x000e11f0
-bool C_vt_003AB4D0::MoveNext()
+bool CB3SatNavComponent::MoveNext()
 {
     if (m_isVehicle) {
         CVec4 c;
@@ -506,22 +506,22 @@ extern float g_fe4A1D68;                // 0x004A1D68 (placeholder: a float next
 
 void __stdcall Func_D6D20(void *entry, float alpha, bool selected);   // 0xD6D20 (same TU)
 
-// The loader's state words (g_fe_4D4244 = +0x23C and the flags at +0x240 / +0x232, all inside g_feLoader).
-template <class T> static inline T &FeLoaderRaw(int offset) { return *(T *)((char *)&g_feLoader + offset); }
+// The loader's state words (g_fe_4D4244 = +0x23C and the flags at +0x240 / +0x232, all inside g_frontEnd).
+template <class T> static inline T &FeLoaderRaw(int offset) { return *(T *)((char *)&g_frontEnd + offset); }
 extern void *g_fe4A1D58;                // 0x004A1D58 (placeholder name: a block of the texture heap, layer + 8)
 
-// FUNCTION: 0x000d9730 ?Slot0@C_vt_003AB4D0@@
+// FUNCTION: 0x000d9730 ?Slot0@CB3SatNavComponent@@
 // (esc169 MATCH: the loader wait is a done-flag loop `bool idle = false; while (!idle) { if (state == 0x17)
 // idle = true; else Poll(); }`, which c2 leaves unrotated with 0x17 in a register (`mov edi,0x17; cmp [g],edi;
 // je; call; jmp`); every `while (state != 0x17)`, explicit-peel, goto, for(;;) and esc164 do-while form scored
-// 11-28. The colour reset goes through a `CFeNode *node = m_228` local (`node->colour`), which keeps the node
+// 11-28. The colour reset goes through a `CGt2dFrame *node = m_228` local (`node->colour`), which keeps the node
 // in EBX and adds +0x10 with a lea.)
 // Per-frame update (virtual slot 0; the argument is the frame time, a float in an int slot). Idle
 // until m_8e4; then by screen phase: 5 -> E1F10, 3/4 -> E0440 and, once, switches the background movie
 // back to 0x1A (D:\tracks\_FEMain.xmv): closes the current one (Func_154A0), stops its soundtrack, sets
 // the movie index and polls StreamReady until the loader reports the new movie open (state 0x17); then
 // (also phase 2) the fade colour's alpha at the entry's node is reset.
-void C_vt_003AB4D0::Slot0(int arg)
+void CB3SatNavComponent::Slot0(int arg)
 {
     if (!m_8e4) {
         Func_DE220(*(float *)&arg);
@@ -539,8 +539,8 @@ void C_vt_003AB4D0::Slot0(int arg)
                 g_feTexDict.Free(m_layer + 8, g_fe4A1D58);
                 g_fe4A1D58 = 0;
             }
-            g_feLoader.Func_154A0();
-            g_feLoader.StopMovie();
+            g_frontEnd.Func_154A0();
+            g_frontEnd.StopMovie();
             FeLoaderRaw<int>(0x240) = 0x1A;
             bool idle = false;          // esc169: a done-flag loop (see the note above)
             while (!idle) {
@@ -554,7 +554,7 @@ void C_vt_003AB4D0::Slot0(int arg)
         // fall through
     case 2:
         {
-            CFeNode *node = *(CFeNode **)((char *)this + 0x228);
+            CGt2dFrame *node = *(CGt2dFrame **)((char *)this + 0x228);
             CVec4 c = node->colour;
             c.w = g_fe_557A60;
             node->colour = c;
@@ -641,7 +641,7 @@ template <class T> static __forceinline T &PickerRaw(int offset)
 // icon, label and "locked" badge sprites; when nothing is left it frees the entry's sprites.
 void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
 {
-    C_vt_003AB4D0 &w = g_widgetMgr.m_w0070;
+    CB3SatNavComponent &w = g_widgetMgr.m_w0070;
     int *e = (int *)entryPtr;                       // [0] label, [1] icon, [2] badge, [3] event / vehicle index
     int idx = (int)((char *)entryPtr - w.EntryRaw(0)) >> 4;
     SProfileRecord *profile = g_profile;
@@ -847,9 +847,9 @@ done:
 // FeFreeRootSprite (0x1C1610) with the first level of FreeChildren expanded, as in Release.
 static __forceinline void FreeRootInline(CFeSpriteDef *def)
 {
-    CFeNode *node = (CFeNode *)def;
+    CGt2dFrame *node = (CGt2dFrame *)def;
     for (CFeBlock *k = node->kids.used; k; k = k->next)
-        ((CFeNode *)(k + 1))->FreeChildren();
+        ((CGt2dFrame *)(k + 1))->FreeChildren();
     CFeBlock *head = node->kids.used;
     if (head) {
         CFeBlock *last = head;
@@ -882,11 +882,11 @@ extern void *g_fe4A1D50;                // 0x004A1D50 (a block of the texture he
 extern void (*g_onlineFree)(void *mem);                // 0x007593D8
 extern CFeStreamBuffer *g_memHookOwner;                // 0x004A1ED8
 
-// FUNCTION: 0x000d9860 ?Release@C_vt_003AB4D0@@UAEXXZ (NONMATCHING esc169: 154 -> 148, the final wait loop as Slot0's done-flag loop now matches (EDI = 0x17, no pad); esc167: 208 -> 154 with the esc164 do-while; ours also pads the pair loop's head (`jmp; lea esp,[esp]`, the game does not); prologue sums, the free blocks, the root-sprite free and the loader tail match in shape; the game's two-iteration pair loop at +0x30/+0x34 keeps edi = layer<<4 and adds the 4 in each lea, ours hoists the +4 into edi (add edi,4 before the loop), which shifts every later register/offset; also the root free swaps ecx/edx in its tail; tried: sums in declared order (fixed), cached next pointer, n0 local before the list (kept), index form for the pair loop (worse, 562 vs 518 diff lines); hk2_16: pair loop as do-while or while-post (same 148), inlined m_layer+7 in the pair loop (151), dropping the l9/l5 locals (229); suspect: the game keeps the pair loop's counter in [esp+0x18] and reads layer<<4 from it, so the local set/order of the l7 chain differs; best score 148)
+// FUNCTION: 0x000d9860 ?Release@CB3SatNavComponent@@UAEXXZ (NONMATCHING esc169: 154 -> 148, the final wait loop as Slot0's done-flag loop now matches (EDI = 0x17, no pad); esc167: 208 -> 154 with the esc164 do-while; ours also pads the pair loop's head (`jmp; lea esp,[esp]`, the game does not); prologue sums, the free blocks, the root-sprite free and the loader tail match in shape; the game's two-iteration pair loop at +0x30/+0x34 keeps edi = layer<<4 and adds the 4 in each lea, ours hoists the +4 into edi (add edi,4 before the loop), which shifts every later register/offset; also the root free swaps ecx/edx in its tail; tried: sums in declared order (fixed), cached next pointer, n0 local before the list (kept), index form for the pair loop (worse, 562 vs 518 diff lines); hk2_16: pair loop as do-while or while-post (same 148), inlined m_layer+7 in the pair loop (151), dropping the l9/l5 locals (229); suspect: the game keeps the pair loop's counter in [esp+0x18] and reads layer<<4 from it, so the local set/order of the l7 chain differs; best score 148)
 // Virtual slot 1: frees every heap block of the picker (texture heap and sprite layers), then
-// stops the loader's movie (CFeLoader::Func_154A0 and CFeStreamBuffer::Release expanded) and waits
+// stops the loader's movie (CB3FrontEnd::Func_154A0 and CFeStreamBuffer::Release expanded) and waits
 // for the loader to reach state 0x17.
-void C_vt_003AB4D0::Release()
+void CB3SatNavComponent::Release()
 {
     int l9 = m_layer + 9;
     int l5 = m_layer + 5;
@@ -983,7 +983,7 @@ void C_vt_003AB4D0::Release()
         FreeLayerBlock(Raw<void *>(0x200), l8);
         Raw<void *>(0x200) = 0;
     }
-    SFeLoaderData *ld_ = (SFeLoaderData *)&g_feLoader;
+    SFeLoaderData *ld_ = (SFeLoaderData *)&g_frontEnd;
     if (ld_->m_240 != 0x1A) {
         if (ld_->m_state != 0x18) {
             XMVDecoder_TerminateImmediately(ld_->m_movie.m_decoder);
@@ -1007,7 +1007,7 @@ void C_vt_003AB4D0::Release()
             ((char *)buf)[0] = 0;
         }
         ld_->m_state = 0x18;
-        g_feLoader.StopMovie();
+        g_frontEnd.StopMovie();
         ld_->m_240 = 0x1A;
         bool idle = false;
         while (!idle) {
@@ -1082,11 +1082,11 @@ static __forceinline CFeSpriteDef *PickAlloc(int parent, int layer)
     return spr;
 }
 
-// 0x1C1530 CFeNode::AddChild inlined (parent, position, size, colour).
-static __forceinline CFeNode *PickAddChild(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined (parent, position, size, colour).
+static __forceinline CGt2dFrame *PickAddChild(CGt2dFrame *parent)
 {
     CFeBlock *block = PickTakeBlock(&parent->kids);
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -1113,7 +1113,7 @@ struct SPickImage
     PFN_FeSpriteFn draw;                // +0x3C
 };
 
-// FUNCTION: 0x000dc3e0 ?Func_DC3E0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING; esc174: Min_114E0 stand-in clobbers like the COMDAT original, 1458 -> 1393)
+// FUNCTION: 0x000dc3e0 ?Func_DC3E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING; esc174: Min_114E0 stand-in clobbers like the COMDAT original, 1458 -> 1393)
 // NONMATCHING: the control flow, both Min calls, the null-block free-list pops, the entry/arrow/free loops and the
 // seven sprite set-ups follow the disassembly, and the convention (this=EDI, and esp,-16) agrees. Differs: frame
 // 0x78 vs the game's 0x48 (ours keeps separate slots for the SetText pivot/pos and the Place temporaries, the game
@@ -1126,7 +1126,7 @@ struct SPickImage
 // show, scrolling to it when it is beyond the sixth), and allocates and fills the seven chrome sprites (strips,
 // panel images, title text, label box and the highlight bar).
 // TODO(merge): the sprite pointers at +0x230..+0x248, +0x78C (entries per row), +0x8DC/+0x8E5/+0x8E7 are raw.
-void C_vt_003AB4D0::Func_DC3E0()
+void CB3SatNavComponent::Func_DC3E0()
 {
     int root = g_feTexDict.m_textureId;
     int layer = m_layer;
@@ -1145,7 +1145,7 @@ void C_vt_003AB4D0::Func_DC3E0()
     Count() = (unsigned short)cnt;
     Raw<char>(0x8E5) = -1;
     Raw<int>(0x8DC) = 0;
-    CFeNode *node = PickAddChild((CFeNode *)root);
+    CGt2dFrame *node = PickAddChild((CGt2dFrame *)root);
     Active() = (int)node;
     node->pos.x = 0.0f;
     node->pos.y = 0.0f;
@@ -1157,7 +1157,7 @@ void C_vt_003AB4D0::Func_DC3E0()
     node->colour.w = 1.0f;
     {
         CVec2 p(kPickRootX, 0.0f);
-        ((CFeNode *)Active())->pos = p;
+        ((CGt2dFrame *)Active())->pos = p;
     }
     g_feTexDict.m_layers[l0f].mode = 8;
     g_feTexDict.m_layers[l10].mode = 0x10;
@@ -1377,22 +1377,22 @@ static __forceinline int PickRegionBase(int region)
 
 // esc198: the aligned D8530 body must not call RefreshStatus directly, or LTCG moves GetCourseStatus's EBX
 // profile param to the stack below it (R11/esc57); the game keeps it in EBX (0xD849C).
-static __forceinline void PickRefreshStatus(C_vt_003AB4D0 *w)
+static __forceinline void PickRefreshStatus(CB3SatNavComponent *w)
 {
     w->RefreshStatus();
 }
 
-// FUNCTION: 0x000d8530?Func_D8530@C_vt_003AB4D0@@QAE_NHHH@Z (NONMATCHING first full body: this=EBX, ret 0xC, call sequence and branch structure follow the game; frame 0x78 vs 0x58 (more CVec2/CVec4 temporaries live at once), prologue stores and the unrolled tile/bar loops scheduled differently, dynamic-initialiser constants are placeholders; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
+// FUNCTION: 0x000d8530?Func_D8530@CB3SatNavComponent@@QAE_NHHH@Z (NONMATCHING first full body: this=EBX, ret 0xC, call sequence and branch structure follow the game; frame 0x78 vs 0x58 (more CVec2/CVec4 temporaries live at once), prologue stores and the unrolled tile/bar loops scheduled differently, dynamic-initialiser constants are placeholders; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
 // Opens the picker for a page: resets the state, numbers the region's rows (events first from 0, vehicles
 // from the region's first vehicle), picks the starting row (the page's remembered one, else the first row
 // the profile allows), then builds the backdrop (black rect, six tiles, two panel images, crosshair bars),
 // the track-record list panel and starts the first state. Returns true.
-bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
+bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
 {
     CONV_STACK(kind);
     CONV_STACK(sel);
     CONV_STACK(b);
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
     int l5 = m_layer + 5;
     int l14 = m_layer + 0xE;
     int l6 = m_layer + 6;
@@ -1552,8 +1552,8 @@ bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
     g_feTexDict.m_layers[l6].mode = 0x10;
     g_feTexDict.m_layers[l14].mode = 8;
     g_fe4A1D64 = 0.0f;
-    CFeNode *node = PickAddChild(root);
-    Raw<CFeNode *>(0x228) = node;
+    CGt2dFrame *node = PickAddChild(root);
+    Raw<CGt2dFrame *>(0x228) = node;
     Raw<CFeSpriteDef *>(0x214) = PickAlloc(Raw<int>(0x228), l7);
     Raw<float>(0x10) = 0.41666666f;
     Raw<float>(0x14) = 0.40625f;
@@ -1681,7 +1681,7 @@ bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
         Func_DDCF0();
         Raw<float>(0x28) = g_fe_57164C;
         Raw<float>(0x2C) = g_fe_57177C;
-        *((char *)&g_race + 0x2D09A) = 0;
+        *((char *)&g_game + 0x2D09A) = 0;
     }
     if (kind == 0) {
         switch (b) {
@@ -1708,10 +1708,10 @@ bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
     return true;
 }
 
-// FUNCTION: 0x000dd250 ?Rebuild@C_vt_003AB4D0@@QAEXXZ (NONMATCHING prologue, first free loop, dead region switch and stack slots match; the second loop (build twelve entries): the game keeps its entry guard `cmp word [this+0x252],0; jbe` (count read back from memory after the 0xC store) while ours folds 12 > 0 and drops the guard, which shifts everything after it; tried: byte stores of the count (worse), shared loop index declared first and unsigned sel (these fixed the slots), CVec4 dead local for the `and esp,-16` frame)
+// FUNCTION: 0x000dd250 ?Rebuild@CB3SatNavComponent@@QAEXXZ (NONMATCHING prologue, first free loop, dead region switch and stack slots match; the second loop (build twelve entries): the game keeps its entry guard `cmp word [this+0x252],0; jbe` (count read back from memory after the 0xC store) while ours folds 12 > 0 and drops the guard, which shifts everything after it; tried: byte stores of the count (worse), shared loop index declared first and unsigned sel (these fixed the slots), CVec4 dead local for the `and esp,-16` frame)
 // Rebuilds the entry sprites: frees every entry's blocks, builds all twelve entries fresh (so
 // their bars are set up), then frees the extra six again and restores the selection.
-void C_vt_003AB4D0::Rebuild()
+void CB3SatNavComponent::Rebuild()
 {
     CVec4 deleted;                      // the original's 16-aligned temporary (gives its `and esp,-16` frame)
     (void)deleted;
@@ -1776,7 +1776,7 @@ void C_vt_003AB4D0::Rebuild()
 
 // FUNCTION: 0x000dd630
 // Positions the highlight bar of the selected entry, `t` blending it in from the side.
-void C_vt_003AB4D0::PlaceBar(float t)
+void CB3SatNavComponent::PlaceBar(float t)
 {
     float **rect = (float **)EntryRaw(m_sel);
     float row = (float)m_sel * kBarSpacing + g_k397EE0;
@@ -1805,7 +1805,7 @@ void C_vt_003AB4D0::PlaceBar(float t)
 
 // FUNCTION: 0x000dd740
 // Fades each entry's bar by how far t has run through its slice of [0, 0.9], then places the bar.
-void C_vt_003AB4D0::UpdateBars(float t)
+void CB3SatNavComponent::UpdateBars(float t)
 {
     CVec2 dead(0.0f, 0.0f); (void)dead;
     if (Active() == 0)
@@ -1824,10 +1824,10 @@ void C_vt_003AB4D0::UpdateBars(float t)
     PlaceBar(t);
 }
 
-// FUNCTION: 0x000dd850 ?Func_DD850@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING esc198 72 -> 12: the colour loop reads the entry's +8 sprite (a semantic fix: the game's loop is `lea eax,[esi+0xac]`), the ramp is a ternary and the last sprite is used through `*entry` (this=ESI direct now, frame 0x10); left: the game loads dt first (`movss xmm0,[ebp+8]; addss xmm0,[timer]`, ours the reverse for `dt + timer`, `timer += dt`, `v = dt; v += timer`) and stores g_fe4A1D68 after the loop-guard compare; tried: zero local, store after `int i = 0`, member-offset timer, `timer >= 0` (worse))
+// FUNCTION: 0x000dd850 ?Func_DD850@CB3SatNavComponent@@QAEXM@Z (NONMATCHING esc198 72 -> 12: the colour loop reads the entry's +8 sprite (a semantic fix: the game's loop is `lea eax,[esi+0xac]`), the ramp is a ternary and the last sprite is used through `*entry` (this=ESI direct now, frame 0x10); left: the game loads dt first (`movss xmm0,[ebp+8]; addss xmm0,[timer]`, ours the reverse for `dt + timer`, `timer += dt`, `v = dt; v += timer`) and stores g_fe4A1D68 after the loop-guard compare; tried: zero local, store after `int i = 0`, member-offset timer, `timer >= 0` (worse))
 // Moves the highlight to the newly selected entry (cue sound once), resets the entry flash colours
 // and, while the intro timer runs, ramps the selected entry's +0x2C value.
-void C_vt_003AB4D0::Func_DD850(float dt)
+void CB3SatNavComponent::Func_DD850(float dt)
 {
     signed char &cur = *(signed char *)&m_8e5;
     if (m_sel != cur) {
@@ -1867,11 +1867,11 @@ void C_vt_003AB4D0::Func_DD850(float dt)
     }
 }
 
-// FUNCTION: 0x000dd9c0 ?Func_DD9C0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING esc169: 133 -> 129, the wait loop as Slot0's done-flag loop gives the game's `mov edi,0x17; cmp [g],edi`; only a `lea ecx,[ecx]` head pad is left there, from the register differences in front (esc166); esc167: 141 -> 133 with the esc164 do-while; structure, prologue sums, spill slots and all free blocks match; the callee-saved homes differ: the game keeps the zero in EBX and layer+0x10 in EBP, ours the reverse, which shifts every later register; tried: named sums in the game's lea order, sums declared in reversed order (fixed the spill slots), g_feHeapLayers-based inline free, no layer local)
+// FUNCTION: 0x000dd9c0 ?Func_DD9C0@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc169: 133 -> 129, the wait loop as Slot0's done-flag loop gives the game's `mov edi,0x17; cmp [g],edi`; only a `lea ecx,[ecx]` head pad is left there, from the register differences in front (esc166); esc167: 141 -> 133 with the esc164 do-while; structure, prologue sums, spill slots and all free blocks match; the callee-saved homes differ: the game keeps the zero in EBX and layer+0x10 in EBP, ours the reverse, which shifts every later register; tried: named sums in the game's lea order, sums declared in reversed order (fixed the spill slots), g_feHeapLayers-based inline free, no layer local)
 // Tears the picker's sprites down (p452):clears the layer modes, frees the root sprite and the
 // heap blocks of the bar, flash and entry sprites, then (once) stops the movie and waits for the
 // loader to reach state 0x17.
-void C_vt_003AB4D0::Func_DD9C0()
+void CB3SatNavComponent::Func_DD9C0()
 {
     int l13 = m_layer + 0x13;
     int l14 = m_layer + 0x14;
@@ -1922,8 +1922,8 @@ void C_vt_003AB4D0::Func_DD9C0()
         Raw<void *>(0x224) = 0;
     }
     if (FeLoaderRaw<int>(0x240) != 0x1A) {
-        g_feLoader.Func_154A0();
-        g_feLoader.StopMovie();
+        g_frontEnd.Func_154A0();
+        g_frontEnd.StopMovie();
         FeLoaderRaw<int>(0x240) = 0x1A;
         bool idle = false;              // esc169 done-flag loop (Slot0)
         while (!idle) {
@@ -1945,12 +1945,12 @@ static inline CVec2 LayoutPointOff(int layout, int index)
     return r;
 }
 
-// FUNCTION: 0x000e1af0 ?Func_E1AF0@C_vt_003AB4D0@@QAEXM@Z
+// FUNCTION: 0x000e1af0 ?Func_E1AF0@CB3SatNavComponent@@QAEXM@Z
 // esc107: each arm copies the layout point into float x/y (the game's XMM0/XMM1 loads at the end of each arm),
 // then one CVec2(x, y) temporary feeds operator-.
 // Blends the box corner at +0x28 towards the layout point of the current entry by t and puts the
 // two edge sprites (+0x30, +0x34) on the blended x / y, then updates the rest (DA910).
-void C_vt_003AB4D0::Func_E1AF0(float t)
+void CB3SatNavComponent::Func_E1AF0(float t)
 {
     float x, y;
     if (m_isVehicle) {
@@ -1970,11 +1970,11 @@ void C_vt_003AB4D0::Func_E1AF0(float t)
 
 extern float g_fe408128, g_fe40812C;    // 0x00408128, 0x0040812C (40.0 each: the entry sprites' size numerators)
 
-// FUNCTION: 0x000da910 ?Func_DA910@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING frame, convention (this=ESI, t on the stack, ret 4), both count/limit switches, status switch with its jump table and the sprite stores have the game's shape; differs only in XMM allocation: the game hoists 0 (XMM5), 1.0 (XMM3) and t (XMM2) at entry and keeps 0.5/-0.5 in XMM1/XMM4 and col in XMM6, ours puts 0=XMM6, t=XMM5, 1.0=XMM4 and loads t from memory for the alpha test; tried: col copy as assignment vs copy-init, alpha as else-if vs 0-store then compare, p-pointer for the +0x24/+0x28 stores)
+// FUNCTION: 0x000da910 ?Func_DA910@CB3SatNavComponent@@QAEXM@Z (NONMATCHING frame, convention (this=ESI, t on the stack, ret 4), both count/limit switches, status switch with its jump table and the sprite stores have the game's shape; differs only in XMM allocation: the game hoists 0 (XMM5), 1.0 (XMM3) and t (XMM2) at entry and keeps 0.5/-0.5 in XMM1/XMM4 and col in XMM6, ours puts 0=XMM6, t=XMM5, 1.0=XMM4 and loads t from memory for the alpha test; tried: col copy as assignment vs copy-init, alpha as else-if vs 0-store then compare, p-pointer for the +0x24/+0x28 stores)
 // Updates the region's entry sprites for blend t: releases the flash block of the last selection,
 // then for each entry with a sprite picks its scale / colour index from its status (the selected
 // entry grows with t, the previous one shrinks) and places it on its layout point, size 40 / box.
-void C_vt_003AB4D0::Func_DA910(float t)
+void CB3SatNavComponent::Func_DA910(float t)
 {
     CVec4 col = *(const CVec4 *)g_feCameraTarget;
     Clock() = 0.0f;
@@ -2055,10 +2055,10 @@ void C_vt_003AB4D0::Func_DA910(float t)
     }
 }
 
-// FUNCTION: 0x000d7f00 ?Init@C_vt_003AB4D0@@QAEXXZ
+// FUNCTION: 0x000d7f00 ?Init@CB3SatNavComponent@@QAEXXZ
 // esc48_constsched: the +0x30 and +0x1F0 groups are loops too. A fully unrolled loop ends a scheduling region:
 // the float zero (`xor edx,edx`) and the -1 (`or edx,-1`) are then loaded right after them, as in the game.
-void C_vt_003AB4D0::Init()
+void CB3SatNavComponent::Init()
 {
     Register(0x15);
     Raw<void *>(0x188) = 0;
@@ -2263,16 +2263,16 @@ void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag)
 
 // esc44: Func_DF960 is called through a wrapper holding no aligned object (the caller below
 // holds CVec2 locals, which would move the callee's `this` to the stack).
-static __forceinline void BuildSlotsWrapped(C_vt_003AB4D0 *picker)
+static __forceinline void BuildSlotsWrapped(CB3SatNavComponent *picker)
 {
     picker->Func_DF960();
 }
 
-// FUNCTION: 0x000e0080 ?Func_E0080@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING the body shape follows (EBP frame, ClampF spill pattern, four calls of the plain GetLayoutPointAt 0x1587E0 (R6e, esc41)) but LTCG keeps the declared convention here (this EAX copied to ESI, dt on the stack, ret 4) where the game has this=ESI direct, dt=XMM0, caller-pop, so every register/offset after the entry differs; tried: dt + timer, ternary clamp, CVec2 instead of CVec4 caller frame, slot declaration order. esc198 178 -> 156: the convention is the game's now (this=ESI, dt=XMM0, caller-pop) with `float t = dt; t += Raw(0x708);`: with `dt + timer` or `timer += dt` LTCG makes dt the memory operand of the addss, so dt stays on the stack (R2); left: frame 0x18 vs 0x20, the game stores `&m_isVehicle` (lea [esi+0x8e6]) into the high half of the first GetLayoutPointAt result slot and pushes it again in the reverse arm (an unexplained extra argument or dead copy), shifting the later slots; tried: timer += dt, dt += timer, hi-bound local (all 178))
+// FUNCTION: 0x000e0080 ?Func_E0080@CB3SatNavComponent@@QAEXM@Z (NONMATCHING the body shape follows (EBP frame, ClampF spill pattern, four calls of the plain GetLayoutPointAt 0x1587E0 (R6e, esc41)) but LTCG keeps the declared convention here (this EAX copied to ESI, dt on the stack, ret 4) where the game has this=ESI direct, dt=XMM0, caller-pop, so every register/offset after the entry differs; tried: dt + timer, ternary clamp, CVec2 instead of CVec4 caller frame, slot declaration order. esc198 178 -> 156: the convention is the game's now (this=ESI, dt=XMM0, caller-pop) with `float t = dt; t += Raw(0x708);`: with `dt + timer` or `timer += dt` LTCG makes dt the memory operand of the addss, so dt stays on the stack (R2); left: frame 0x18 vs 0x20, the game stores `&m_isVehicle` (lea [esi+0x8e6]) into the high half of the first GetLayoutPointAt result slot and pushes it again in the reverse arm (an unexplained extra argument or dead copy), shifting the later slots; tried: timer += dt, dt += timer, hi-bound local (all 178))
 // Advances the picker's reveal timer (+0x708, clamped to 0..1.2): below 0.4 it only runs the
 // early phase (E09F0); after that both slide slots follow the current layout point, the first
 // one towards it and the second one away from it, by u = (t - 0.4) * 1.25.
-void C_vt_003AB4D0::Func_E0080(float dt)
+void CB3SatNavComponent::Func_E0080(float dt)
 {
     float t = dt;
     t += Raw<float>(0x708);
@@ -2321,10 +2321,10 @@ static __forceinline void FeFadeSpriteAlpha(CFeSpriteDef *spr, float k)
     }
 }
 
-// FUNCTION: 0x000e0440 ?Func_E0440@C_vt_003AB4D0@@QAEXH@Z
+// FUNCTION: 0x000e0440 ?Func_E0440@CB3SatNavComponent@@QAEXH@Z
 // Fades out the picker's slot sprites: four slots of three sprites (+0x40, stride 0x10), then
 // the extra slot at +0x80 (sprites 1, 2, 3, 0); arg is the frame time (a float, on the stack).
-void C_vt_003AB4D0::Func_E0440(int arg)
+void CB3SatNavComponent::Func_E0440(int arg)
 {
     float k = g_feFadeRate * *(float *)&arg;
     CFeSpriteDef **s = &Raw<CFeSpriteDef *>(0x48);
@@ -2353,16 +2353,16 @@ extern const CVec4 g_fe408150;          // 0x00408150 (.data: the reveal colour)
 
 // UpdateBars (this=EBX) reached through a wrapper with no aligned object (esc44): called directly
 // from the 16-aligned Func_E12D0 it costs UpdateBars 0xDD740 its MATCH.
-static __forceinline void CallUpdateBars(C_vt_003AB4D0 *w, float t)
+static __forceinline void CallUpdateBars(CB3SatNavComponent *w, float t)
 {
     w->UpdateBars(t);
 }
 
-// FUNCTION: 0x000e12d0 ?Func_E12D0@C_vt_003AB4D0@@QAEXM_N@Z (NONMATCHING frame 0x54 vs the game's 0x74 and every instruction after the prologue shifts; the phase tree, sin calls, sprite stores and callee order follow the game; causes: the game keeps the start corner in XMM4/XMM5 and builds each CVec2 operator result through a stack temporary (about 0x20 more frame), and GetLayoutBoxEndAt (0x1588A0, ECX/EDX) gets its index on the stack in the harness (the same unsolved issue as camera_003 GetLayoutBoxEnd); tried: target copied from start vs constructed from the globals)
+// FUNCTION: 0x000e12d0 ?Func_E12D0@CB3SatNavComponent@@QAEXM_N@Z (NONMATCHING frame 0x54 vs the game's 0x74 and every instruction after the prologue shifts; the phase tree, sin calls, sprite stores and callee order follow the game; causes: the game keeps the start corner in XMM4/XMM5 and builds each CVec2 operator result through a stack temporary (about 0x20 more frame), and GetLayoutBoxEndAt (0x1588A0, ECX/EDX) gets its index on the stack in the harness (the same unsolved issue as camera_003 GetLayoutBoxEnd); tried: target copied from start vs constructed from the globals)
 // Lays the picker out for animation time t (flag: the direction of the final grow): slides the
 // corner at +0x28 away (t before the first phase), or the box corner / end towards the layout box in
 // phases, places the two edge pairs and the list sprites, fades them and sets the box sprite (+0x214).
-void C_vt_003AB4D0::Func_E12D0(float t, bool flag)
+void CB3SatNavComponent::Func_E12D0(float t, bool flag)
 {
     CVec2 start(g_fe_571598, g_fe_5716F4);
     CVec2 cur;
@@ -2457,11 +2457,11 @@ void C_vt_003AB4D0::Func_E12D0(float t, bool flag)
     box->draw = (PFN_FeSpriteDraw)Draw2DSprite;
 }
 
-// FUNCTION: 0x000e1f10 ?Func_E1F10@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING switch, calls and arm layout match; ours keeps a zero in EDI for the 5 zero uses of state 6 (xor edi,edi; push edi; stores) where the game uses immediates and no EDI save, and in state 5 stores m_704 before the compare (game: compare, t spill, m_704); tried: int arg with *(float*)&arg (arg went to EDI), float dt param, bool flag param of E12D0, int64 store of the 8DC/8E0 pair, inline_depth(0) around it (kills Raw))
+// FUNCTION: 0x000e1f10 ?Func_E1F10@CB3SatNavComponent@@QAEXM@Z (NONMATCHING switch, calls and arm layout match; ours keeps a zero in EDI for the 5 zero uses of state 6 (xor edi,edi; push edi; stores) where the game uses immediates and no EDI save, and in state 5 stores m_704 before the compare (game: compare, t spill, m_704); tried: int arg with *(float*)&arg (arg went to EDI), float dt param, bool flag param of E12D0, int64 store of the 8DC/8E0 pair, inline_depth(0) around it (kills Raw))
 // Per-frame update of the picker, by state (+0x8E4): 5 slides the layout in, 6 slides it out,
 // 1 blends the box corner to the layout point, 2 and 3 animate the sprites (3 also the reveal).
 // dt is the frame time (on the stack).
-void C_vt_003AB4D0::Func_E1F10(float dt)
+void CB3SatNavComponent::Func_E1F10(float dt)
 {
     switch (Raw<signed char>(0x8E4)) {
     case 5: {
@@ -2541,11 +2541,11 @@ void C_vt_003AB4D0::Func_E1F10(float dt)
     }
 }
 
-// FUNCTION: 0x000e0250 ?Func_E0250@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING convention: the game has this on the stack (copied to EBX) and dt in XMM0 (ret 4, `addss xmm0,[ebx+0x708]`); esc198 104 -> 101: `float timer = dt; timer += field;` (dt read first, the field as the memory operand) gives dt=XMM0, but this now arrives in ESI where the game has it on the stack; probably tied to E0740 (game this=EBX direct, ours stack -> EBX); tried esc198: the CVec2 locals in forceinline helpers (107), dropping the driver's aligned CallE0250/CallE0080/CallE0740 helpers and Slot0's/E1F10's own CVec2/CVec4 (no change to any score); earlier: timer += dt, named sum local, no dt reassignment)
+// FUNCTION: 0x000e0250 ?Func_E0250@CB3SatNavComponent@@QAEXM@Z (NONMATCHING convention: the game has this on the stack (copied to EBX) and dt in XMM0 (ret 4, `addss xmm0,[ebx+0x708]`); esc198 104 -> 101: `float timer = dt; timer += field;` (dt read first, the field as the memory operand) gives dt=XMM0, but this now arrives in ESI where the game has it on the stack; probably tied to E0740 (game this=EBX direct, ours stack -> EBX); tried esc198: the CVec2 locals in forceinline helpers (107), dropping the driver's aligned CallE0250/CallE0080/CallE0740 helpers and Slot0's/E1F10's own CVec2/CVec4 (no change to any score); earlier: timer += dt, named sum local, no dt reassignment)
 // Advances the picker's reveal timer; before g_fePickStart only the early phase (E09F0) runs,
 // afterwards the two slide slots are moved to the current event's track point (the second one
 // beside the first slot's sprite), by u = clamp(t - start, 0, 0.8) * 1.25.
-void C_vt_003AB4D0::Func_E0250(float dt)
+void CB3SatNavComponent::Func_E0250(float dt)
 {
     float start = g_fePickStart;
     float timer = dt;
@@ -2579,10 +2579,10 @@ void C_vt_003AB4D0::Func_E0250(float dt)
 
 extern struct CTexture *g_feTexture464514;      // 0x00464514 (g_carSlots+0x4FC; placeholder name)
 
-// FUNCTION: 0x000e0740 ?Func_E0740@C_vt_003AB4D0@@QAEXXZ (NONMATCHING convention/homes: the game has this=EBX direct (never saved), root=ESI, slot=EDI; ours this=EAX copied to EDI, slot=EBX, three saves, frame 0x3c vs 0x30; control flow and callees follow the disassembly; tried: slot-twice stand-in for FeSlotSlideTo (slot lands in ESI not EDI), extra live local in that stand-in (this went to the stack), a direct ALIGN_PROVIDER caller helper)
+// FUNCTION: 0x000e0740 ?Func_E0740@CB3SatNavComponent@@QAEXXZ (NONMATCHING convention/homes: the game has this=EBX direct (never saved), root=ESI, slot=EDI; ours this=EAX copied to EDI, slot=EBX, three saves, frame 0x3c vs 0x30; control flow and callees follow the disassembly; tried: slot-twice stand-in for FeSlotSlideTo (slot lands in ESI not EDI), extra live local in that stand-in (this went to the stack), a direct ALIGN_PROVIDER caller helper)
 // Builds the picker's first slot for the current event (cue, track point, event-kind caption), and
 // for a locked-in career event with a reward vehicle the second slot's badge sprite.
-void C_vt_003AB4D0::Func_E0740()
+void CB3SatNavComponent::Func_E0740()
 {
     CVec2 zero(0.0f, 0.0f);
     int layer = m_layer;
@@ -2658,7 +2658,7 @@ static __forceinline void FreeSlotBlock(void *mem, int layer)
 
 // FUNCTION: 0x000e09f0
 // Hands the picker's slot sprite blocks (+0x40..+0x7C and +0x80..+0x88) back to their heap layers.
-void C_vt_003AB4D0::Func_E09F0()
+void CB3SatNavComponent::Func_E09F0()
 {
     int layer = m_layer;
     int l10 = layer + 10;
@@ -2699,10 +2699,10 @@ void C_vt_003AB4D0::Func_E09F0()
     }
 }
 
-// FUNCTION: 0x000e0ca0 ?Func_E0CA0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING esc198 111 -> 68: the scale pair stored through a `CVec2 *` view (sc->x, sc->y) makes the game's reload of m_region/m_pos after the stores, and the box lookups read the members directly; left: XMM numbering (game s=XMM2 with the cvt in XMM0, ours s=XMM0) and the +0x20 store is scheduled before the third lookup; tried: offset pair through a second CVec2 view (131), sc[1] for the offset (134), ref-width local first (80), box local (111); earlier: region/pos copy locals, scale helper + named box locals)
+// FUNCTION: 0x000e0ca0 ?Func_E0CA0@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc198 111 -> 68: the scale pair stored through a `CVec2 *` view (sc->x, sc->y) makes the game's reload of m_region/m_pos after the stores, and the box lookups read the members directly; left: XMM numbering (game s=XMM2 with the cvt in XMM0, ours s=XMM0) and the +0x20 store is scheduled before the third lookup; tried: offset pair through a second CVec2 view (131), sc[1] for the offset (134), ref-width local first (80), box local (111); earlier: region/pos copy locals, scale helper + named box locals)
 // Scales the picker so that the current layout box is 416 units wide, puts the offset at the
 // box origin and resets the scroll / flash state (hand-over from the loader).
-void C_vt_003AB4D0::Func_E0CA0()
+void CB3SatNavComponent::Func_E0CA0()
 {
     float s = g_feLayoutRefW / (float)g_layoutBoxes[LayoutBase(m_region) + m_pos].w;
     CVec2 *sc = &Raw<CVec2>(0x18);
@@ -2733,7 +2733,7 @@ extern bool  g_fe4A1D54;                // 0x004A1D54 (placeholder name: flag ne
 extern float g_fe571668;                // 0x00571668 (dynamic initialiser: 0.0)
 
 // The "best time" caption beside a picker entry's flash sprite (Func_DA0B0 expands it in both arms).
-static __forceinline void EntryCaption(C_vt_003AB4D0 *w, CFeSpriteDef **slot2, int layer, CVec2 &pt, float rev)
+static __forceinline void EntryCaption(CB3SatNavComponent *w, CFeSpriteDef **slot2, int layer, CVec2 &pt, float rev)
 {
     if (!*slot2)
         *slot2 = g_feTexDict.Alloc(w->SprParent(), layer);
@@ -2751,12 +2751,12 @@ static __forceinline void EntryCaption(C_vt_003AB4D0 *w, CFeSpriteDef **slot2, i
 
 extern const unsigned char g_pickReverse[];     // 0x0039FA20 (per layout row: slot direction flag)
 
-// FUNCTION: 0x000da0b0 ?Func_DA0B0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING frame (and esp,-16, sub 0xc4) and the call sequence follow the disassembly, but the register homes differ throughout: the game keeps this in EBX (reloaded from [ebp+8] after the A arm clobbers it), the slot pointer in ESI, region in ECX, and reloads g_fe408128/40812C at every use; ours homes this in ESI, count in EBX, hoists the constants into XMM registers and builds the layout index with [eax*4+table] instead of shl eax,2; tried: separate second-slot pointer vs slot+13 (no change), region local at the head (no change), escaping g_fe408128/g_fe40812C in the driver (no change))
+// FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (NONMATCHING frame (and esp,-16, sub 0xc4) and the call sequence follow the disassembly, but the register homes differ throughout: the game keeps this in EBX (reloaded from [ebp+8] after the A arm clobbers it), the slot pointer in ESI, region in ECX, and reloads g_fe408128/40812C at every use; ours homes this in ESI, count in EBX, hoists the constants into XMM registers and builds the layout index with [eax*4+table] instead of shl eax,2; tried: separate second-slot pointer vs slot+13 (no change), region local at the head (no change), escaping g_fe408128/g_fe40812C in the driver (no change))
 // Rebuilds the entries' flash sprites (+0x18C) and caption sprites (+0x1C0) for the current region:
 // each listed entry with a status gets a flash sprite at its layout point (the byte triple depends
 // on the status and on whether the entry is a course), statuses 2 and 3 also get the caption;
 // entries without a status free both. The unused slots up to 12 are freed.
-void C_vt_003AB4D0::Func_DA0B0()
+void CB3SatNavComponent::Func_DA0B0()
 {
     CONV_STACK_THIS();
     int l8 = m_layer + 8;
@@ -2866,7 +2866,7 @@ static __forceinline void PickStoreActive(CVec2 *act, float x)
 // FUNCTION: 0x000e0e80
 // Parks the picker in its idle state (m_8e4 = 6): frees the slot blocks (E09F0), resets the status
 // and the active marker, plays the cue and hands every heap block of the picker back.
-void C_vt_003AB4D0::Func_E0E80()
+void CB3SatNavComponent::Func_E0E80()
 {
     CONV_STACK_THIS();
     CONV_ALIGN_NEED();
@@ -2918,14 +2918,14 @@ extern float g_fe4A1D5C;                // 0x004A1D5C (placeholder: the audio cl
 extern bool  g_fe4A1D6C;                // 0x004A1D6C (placeholder: flag next to g_fe4A1D68)
 extern CVec2 g_fe4080E8;                // 0x004080E8 (2.0, 2.0)
 extern CVec2 g_fe4131C8[];              // 0x004131C8 per picker kind: (120, 180)-style panel offset
-extern int   g_fe_4D4248;               // 0x004D4248 (g_race+0x2D0A8)
+extern int   g_fe_4D4248;               // 0x004D4248 (g_game+0x2D0A8)
 
-// FUNCTION: 0x000daed0 ?Func_DAED0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING esc167: 568 -> 455: the movie choice was inverted (the game plays 0x80 for a locked entry: `if (!IsLocked(sel entry re-read)) m_08 else 0x80`, sete/test from IsLocked), the box position is fetched before the quotients (`CVec2 box = GetLayoutBoxPos(..)`), the two 0x571740/0x571750 pairs are stored as CVec2 copies; the wait loop (esc169: Slot0's done-flag loop, same score as the do-while; at this join head 0x17 stays an immediate in both) and its padded head match except the pad register (game `lea ebx,[ebx]`, ours `lea ecx,[ecx]`). Left: the game copies the box result and the quotient pair into temporaries with integer moves before adding (a by-value sum; CVec2 is align(8), so by-value parameters do not compile: C2719); frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
+// FUNCTION: 0x000daed0 ?Func_DAED0@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc167: 568 -> 455: the movie choice was inverted (the game plays 0x80 for a locked entry: `if (!IsLocked(sel entry re-read)) m_08 else 0x80`, sete/test from IsLocked), the box position is fetched before the quotients (`CVec2 box = GetLayoutBoxPos(..)`), the two 0x571740/0x571750 pairs are stored as CVec2 copies; the wait loop (esc169: Slot0's done-flag loop, same score as the do-while; at this join head 0x17 stays an immediate in both) and its padded head match except the pad register (game `lea ebx,[ebx]`, ours `lea ecx,[ecx]`). Left: the game copies the box result and the quotient pair into temporaries with integer moves before adding (a by-value sum; CVec2 is align(8), so by-value parameters do not compile: C2719); frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
 // esc209: SetupScaled re-declared (out, anchor, colour, pivot, size, scale) and its stand-in given the real
 // body (this=ESI, size=ECX, scale=EDI, pivot=EBX): 493 -> 454.
 // Opens the picker's hand-over: for a vehicle entry a flash sprite and a scaled point list panel, for an
 // event entry the five track-record blink sprites at +0x1F0 (freed again when the record row is negative).
-void C_vt_003AB4D0::Func_DAED0()
+void CB3SatNavComponent::Func_DAED0()
 {
     CONV_STACK_THIS();
     int l8 = m_layer + 8;
@@ -2946,8 +2946,8 @@ void C_vt_003AB4D0::Func_DAED0()
                                               0x40, 0x40, 0xFF);
         g_fe4A1D64 = 0.0f;
         g_fe4A1D6C = false;
-        g_feLoader.Func_154A0();
-        g_feLoader.StopMovie();
+        g_frontEnd.Func_154A0();
+        g_frontEnd.StopMovie();
         // A locked entry plays movie 0x80, any other its own (the game re-reads the selection here).
         if (!IsLocked(Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4)))
             g_fe_4D4248 = pl->m_08;
@@ -3054,11 +3054,11 @@ static __forceinline void FlashWave(CFeFlashSprite *spr, float t)
         spr->p.m_28 = f * 2.0f;
 }
 
-// FUNCTION: 0x000dac70 ?Func_DAC70@C_vt_003AB4D0@@QAEXXZ (NONMATCHING frame (`and esp,-16`, sub 8, count slot [esp+0xc]), switch and convention (this=ESI) match; left: float register allocation (game t=XMM2 with 0/0.5/1/2 hoisted in XMM4/5/3/6, ours t=XMM3 and a rotated loop with different hoists); tried: SetPhase called (not inlined) vs FlashWave inline copy, CVec4 dead local for the frame)
+// FUNCTION: 0x000dac70 ?Func_DAC70@CB3SatNavComponent@@QAEXXZ (NONMATCHING frame (`and esp,-16`, sub 8, count slot [esp+0xc]), switch and convention (this=ESI) match; left: float register allocation (game t=XMM2 with 0/0.5/1/2 hoisted in XMM4/5/3/6, ours t=XMM3 and a rotated loop with different hoists); tried: SetPhase called (not inlined) vs FlashWave inline copy, CVec4 dead local for the frame)
 // Drives the blink of the region's entry sprites: the selected one gets the flash copy and the triangle
 // waves of the clock, the others rest at 0 with a brighter value while their status is 2 or 3. Cues
 // a sound once when the clock is in 0.6-0.8.
-void C_vt_003AB4D0::Func_DAC70()
+void CB3SatNavComponent::Func_DAC70()
 {
     CVec4 aligned;                      // a deleted 16-aligned temporary: the game's frame is `and esp,-16`
     (void)aligned;
@@ -3095,7 +3095,7 @@ void C_vt_003AB4D0::Func_DAC70()
             }
         }
     }
-    *((char *)&g_race + 0x2D09A) = 1;
+    *((char *)&g_game + 0x2D09A) = 1;
     if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
         g_sfx.m_busy = 8;
         g_sfx.Play(g_sfx.m_channelB, 0x7C84FFF9FF6B8A00ui64, g_k3A69B4, 1.0f, false, 0.0f);
@@ -3111,15 +3111,15 @@ extern CVec2 g_fe5715C8;                // 0x005715C8 (dynamic initialiser)
 extern CVec2 g_fe4080D0, g_fe4080D8, g_fe4080E0;      // 0x004080D0 (0.2, 0.0015) / 0x004080D8 (1, 0.0075) / 0x004080E0 (1, 1)
 extern CVec2 g_fe4131C0;                // 0x004131C0 (144, 108)
 extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry-size fraction)
-extern int   g_fe_4D4244;               // 0x004D4244 (g_feLoader+0x23C)
+extern int   g_fe_4D4244;               // 0x004D4244 (g_frontEnd+0x23C)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=EDX; include/render/hudbar.h)
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING first full body: convention (this on stack, ret 4), `and esp,-16`, 35-call sequence follow the game; frame 0x74 equal; game pushes ebx/esi/edi at entry and loads its early locals (region, id, unit, car-slot count) up front while ours shrink-wraps and loads them lazily; tried: a GetLayoutBoxPosAt plain twin (R6e; no help, dropped: 0x158840 matches as the header inline's out-of-line copy) (opaque in the harness) for the out-of-line 0x158840, CVec4 scoped in a block)
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING first full body: convention (this on stack, ret 4), `and esp,-16`, 35-call sequence follow the game; frame 0x74 equal; game pushes ebx/esi/edi at entry and loads its early locals (region, id, unit, car-slot count) up front while ours shrink-wraps and loads them lazily; tried: a GetLayoutBoxPosAt plain twin (R6e; no help, dropped: 0x158840 matches as the header inline's out-of-line copy) (opaque in the harness) for the out-of-line 0x158840, CVec4 scoped in a block)
 // Per-frame step of state 3. A vehicle page scales the point list panel in from the previous entry's
 // position (time since the pick against 0.5 / the phase ends), and once the loader is ready fades the
 // panel and shows the entry's pulse rect; an event page blinks the track-record sprites (five rows at
 // +0x1F0) and re-targets the list panel when the entry changes.
-void C_vt_003AB4D0::Func_DB4E0()
+void CB3SatNavComponent::Func_DB4E0()
 {
     CONV_STACK_THIS();
     int l8 = m_layer + 8;
@@ -3174,8 +3174,8 @@ void C_vt_003AB4D0::Func_DB4E0()
             } else {
                 sc = CVec2(0.0f, 0.0f);
                 if (g_fe_4D4244 == 0x17) {
-                    g_feLoader.Func_154A0();
-                    g_feLoader.StopMovie();
+                    g_frontEnd.Func_154A0();
+                    g_frontEnd.StopMovie();
                     g_fe_4D4248 = mode;
                 }
                 while (g_fe_4D4244 != 0x17)
@@ -3267,7 +3267,7 @@ void C_vt_003AB4D0::Func_DB4E0()
         ext.x = g_fe41A4A8;
     if (ext.y > g_fe41A4A8)
         ext.y = g_fe41A4A8;
-    *((char *)&g_race + 0x2D09A) = 1;
+    *((char *)&g_game + 0x2D09A) = 1;
     int sel = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
     if (Raw<int>(0x300) != sel) {
         CgsID prev = GetEventTrack(EventFirstId(Raw<int>(0x300)));
@@ -3344,9 +3344,9 @@ void C_vt_003AB4D0::Func_DB4E0()
     }
 }
 
-// FUNCTION: 0x000e1ca0 ?Func_E1CA0@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING convention (this and dt on the stack, ret 8), frame (`and esp,-16`), sin, callee set-ups and the list stores follow; left: the game packs its three CVec4 temporaries/two CVec2 zero pairs into a 0x34 frame by overlapping lifetimes (ours 0x44: separate blink/colour/tint slots), keeps the count in ESI/EDI differently and loads the 1.0/10.0 constants in another order; tried: blink temp + colour copy, tint = colour (movaps), panel reloaded vs local, list stores after the join, zero-pair declaration order)
+// FUNCTION: 0x000e1ca0 ?Func_E1CA0@CB3SatNavComponent@@QAEXM@Z (NONMATCHING convention (this and dt on the stack, ret 8), frame (`and esp,-16`), sin, callee set-ups and the list stores follow; left: the game packs its three CVec4 temporaries/two CVec2 zero pairs into a 0x34 frame by overlapping lifetimes (ours 0x44: separate blink/colour/tint slots), keeps the count in ESI/EDI differently and loads the 1.0/10.0 constants in another order; tried: blink temp + colour copy, tint = colour (movaps), panel reloaded vs local, list stores after the join, zero-pair declaration order)
 // Blinks the panel's colour (state 2) and points the panel at the list of the current entry.
-void C_vt_003AB4D0::Func_E1CA0(float dt)
+void CB3SatNavComponent::Func_E1CA0(float dt)
 {
     CONV_STACK_THIS();
     CVec4 colour;
@@ -3436,7 +3436,7 @@ static __forceinline void FreeBlock(void *mem, int layer)
 // FUNCTION: 0x000df6e0 (NONMATCHING structure/regs match through the free blocks; the two spilled layer sums (+2 -> ebp-4, +10 -> ebp-0xc) are emitted in the other order (+10 first) and the reload of +2 lands before the first list store; tried: spilled locals declared top/first-use, swapped declaration order, own forced-inline FreeBlock copy)
 // Hands the picker's sprite blocks back to their heap layers (m_layer .. +3, +10) and parks it at
 // the current layout point.
-void C_vt_003AB4D0::Func_DF6E0()
+void CB3SatNavComponent::Func_DF6E0()
 {
     int layer = m_layer;
     int layer2 = layer + 2;
@@ -3487,10 +3487,10 @@ static __forceinline int EventStatusOf(const signed char *profile, int id)
     return profile[0x386 + id];
 }
 
-// FUNCTION: 0x000df960 ?Func_DF960@C_vt_003AB4D0@@QAEXXZ (NONMATCHING convention (this=EAX, caller-pop), prologue, title/caption section, jump table and every callee set-up match; differs in frame 0x3C vs 0x44 (the game keeps the zero pivot at ebp-0x40, ours ebp-0x38), kind/event registers (game: kind=EDX, event=EAX; ours swapped), the game keeps a second `cmp esi,-1` before the status read that ours folds, and the textBank string-load register names; tried: nested if for the unlocked test, EventStatusOf forceinline helper, ev/kind declaration order, GetLayoutPoint inline copies, slot-2 pointer view)
+// FUNCTION: 0x000df960 ?Func_DF960@CB3SatNavComponent@@QAEXXZ (NONMATCHING convention (this=EAX, caller-pop), prologue, title/caption section, jump table and every callee set-up match; differs in frame 0x3C vs 0x44 (the game keeps the zero pivot at ebp-0x40, ours ebp-0x38), kind/event registers (game: kind=EDX, event=EAX; ours swapped), the game keeps a second `cmp esi,-1` before the status read that ours folds, and the textBank string-load register names; tried: nested if for the unlocked test, EventStatusOf forceinline helper, ev/kind declaration order, GetLayoutPoint inline copies, slot-2 pointer view)
 // Builds both slide slots of the picker for the current layout row: the caption and the
 // event-kind / count text sprites of the first slot, the number sprites and icon of the second.
-void C_vt_003AB4D0::Func_DF960()
+void CB3SatNavComponent::Func_DF960()
 {
     CVec2 zero(0.0f, 0.0f);
     int layer = m_layer;
@@ -3669,10 +3669,10 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
     spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
 }
 
-// FUNCTION: 0x000ddcf0 ?Func_DDCF0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING prologue, frame (0x24), both Alloc calls, the Alloc loop and the 5-store uv copies match; differs in: the inline free-list pops (game keeps a zero register in EDI and compares `cmp eax,edi`; ours uses test and a different list/heap register), the pivot-copy temporaries of the backdrop sprites; tried: parent as local with &g_feTextureId escaped, layer sums in game order, int-wise uv copy, pivot copied through a second CVec2, i++,slots++ loop)
+// FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING prologue, frame (0x24), both Alloc calls, the Alloc loop and the 5-store uv copies match; differs in: the inline free-list pops (game keeps a zero register in EDI and compares `cmp eax,edi`; ours uses test and a different list/heap register), the pivot-copy temporaries of the backdrop sprites; tried: parent as local with &g_feTextureId escaped, layer sums in game order, int-wise uv copy, pivot copied through a second CVec2, i++,slots++ loop)
 // Allocates the picker's five sprites (layers +0, +1, +2, +3 and +10), fills the four backdrop images for the
 // current region and the full-screen fade quad, and clears the clocks (this=EAX; and esp,-16 frame).
-void C_vt_003AB4D0::Func_DDCF0()
+void CB3SatNavComponent::Func_DDCF0()
 {
     int layer = m_layer;
     int parent = g_feTexDict.m_textureId;
@@ -3758,11 +3758,11 @@ static __forceinline void SetSpriteColour(CVec4 &c, CFeSprite *spr, float x, flo
     spr->colour = c;
 }
 
-// FUNCTION: 0x000de220 ?Func_DE220@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING first full body p542_fe: convention (this=ESI, t=XMM0), `and esp,-16` frame 0x48, prologue, the 12-way jump table, case/phase structure, calls and constants all follow the disassembly; differs in: stack slot homes of the SetImage locals (game: pivot 0x8, uv0 0x10, uv1 0x18, size 0x20, pos 0x28, colour 0x30, with the colour temp shared by the sprite-blanking run; ours put colour at 0x40), the ZoomUV operator temporaries (the game keeps c in XMM5/XMM6 loaded from uv1 before the multiply), and the resulting scheduling; tried: c as copy / ctor copy, function-scope vs block-scope pivot/uv0/size/pos/colour, shared colour local vs per-helper temp, Clock/time store order (swapped = game's))
+// FUNCTION: 0x000de220 ?Func_DE220@CB3SatNavComponent@@QAEXM@Z (NONMATCHING first full body p542_fe: convention (this=ESI, t=XMM0), `and esp,-16` frame 0x48, prologue, the 12-way jump table, case/phase structure, calls and constants all follow the disassembly; differs in: stack slot homes of the SetImage locals (game: pivot 0x8, uv0 0x10, uv1 0x18, size 0x20, pos 0x28, colour 0x30, with the colour temp shared by the sprite-blanking run; ours put colour at 0x40), the ZoomUV operator temporaries (the game keeps c in XMM5/XMM6 loaded from uv1 before the multiply), and the resulting scheduling; tried: c as copy / ctor copy, function-scope vs block-scope pivot/uv0/size/pos/colour, shared colour local vs per-helper temp, Clock/time store order (swapped = game's))
 // Per-frame intro animation of the picker (this=ESI, t=XMM0; and esp,-16 frame): advances the clocks, blanks
 // the sprites, then by phase (+0x21C, 0..11 through a jump table, past it the outro) zooms the backdrop
 // images in and fades them, cueing the sounds, and moves to the next phase when the clock passes its time.
-void C_vt_003AB4D0::Func_DE220(float t)
+void CB3SatNavComponent::Func_DE220(float t)
 {
     Raw<float>(0x704) = t + Raw<float>(0x704);
     Clock() = t + Clock();
@@ -3865,7 +3865,7 @@ void C_vt_003AB4D0::Func_DE220(float t)
         break;
     }
     case 5: {
-        *((char *)&g_race + 0x2D09A) = 1;
+        *((char *)&g_game + 0x2D09A) = 1;
         float x = (Raw<float>(0x704) - kIntroT4) / kIntroLen4;
         if (x > 1.0f)
             x = 1.0f;

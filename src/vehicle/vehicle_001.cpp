@@ -210,7 +210,7 @@ struct CRacerLink
     char          pad18CA[0x19A8 - 0x18CA];
     bool          m_19A8;               // +0x19A8
 };
-// The driver object at +0x1568 of the car (beyond C_vt_003B1204's declared members).
+// The driver object at +0x1568 of the car (beyond CB3AICar's declared members).
 struct CDriverView
 {
     char  pad0000[0x1BF8];
@@ -645,7 +645,7 @@ void CPlayerCar::Func_104D30()
 {
     CCarSlotState *s = (CCarSlotState *)this;
     s->m_1552 = false;
-    bool replay = ((CRacerLink *)m_racer)->m_16D8 == 2 && g_race.IsShowingReplay();
+    bool replay = ((CRacerLink *)m_racer)->m_16D8 == 2 && g_game.IsShowingReplay();
     if (((CRacerLink *)m_racer)->m_19A8 && !replay) {
         if (((CRacerLink *)m_racer)->m_134C == 0)
             Func_105150();
@@ -767,7 +767,7 @@ void CPlayerCar::Func_106290()
     CCarSlotState *s = (CCarSlotState *)this;
     CRacerLink *racer = (CRacerLink *)m_racer;
     if (racer->m_route && (racer->m_route->table->entries[racer->m_routeIndex * 10 + 3] & 7) == 5) {
-        C_vt_003B1204::Func_1709F0((C_vt_003B1204 *)s->m_racer, *((bool *)&g_raceState + 0x16));   // esc199: byte at 0x73A19A (CRaceState +0x16)
+        CB3AICar::Func_1709F0((CB3AICar *)s->m_racer, *((bool *)&g_raceState + 0x16));   // esc199: byte at 0x73A19A (CRaceState +0x16)
         return;
     }
     CDriverView *d = (CDriverView *)s->m_racer;
@@ -959,7 +959,7 @@ static __forceinline CRacer *NearestRacer(CPlayerCar *car, CNearCarView *s, floa
     for (int i = 0; i < g_raceState.numLocal; i++) {
         const CVec4 &pos = car->m_matrix->row[3];
         CVec4 p;
-        p = ((C_vt_003B11A0 *)&g_raceState.racerPool[i])->Slot5();
+        p = ((CB3PlayerCar *)&g_raceState.racerPool[i])->Slot5();
         CVec4 d = Vec4Sub(p, pos);
         float d2 = LengthSq(d);
         s->m_1560[i] = d2;

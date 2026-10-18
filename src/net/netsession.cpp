@@ -464,7 +464,7 @@ void __cdecl Crt_2425D0(void *p);                       // 0x002425D0
 void __cdecl Crt_214820(void *p);                       // 0x00214820
 
 // The slots called on CNetPlayer (slot 1: release) and the session's transport (slot 0: Disconnect).
-struct CNetPlayerVt
+struct CB3NetworkPlayer
 {
     virtual void Slot0() = 0;
     virtual void Release() = 0;
@@ -483,7 +483,7 @@ void CNetSession::Func_FC9F0()
         *pBlock2 = 0;
     }
     for (int i = 0; i < m_numPlayers; i++) {
-        CNetPlayerVt *player = (CNetPlayerVt *)m_players[i];
+        CB3NetworkPlayer *player = (CB3NetworkPlayer *)m_players[i];
         if (player)
             player->Release();
     }

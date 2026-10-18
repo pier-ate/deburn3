@@ -1026,7 +1026,7 @@ void CCarView::Func_112170(bool hit, CCarDamageView *damage, char *player)
 
 // FUNCTION: 0x00111680
 // Frees the entity slot of a traffic car: the last slot is moved into the hole and its owner re-pointed.
-void RestartDriver(void *mgr, CTrafficDriver *car)
+void RestartDriver(void *mgr, CB3TrafficVehicle *car)
 {
     CEntityTable *table = (CEntityTable *)mgr;
     int index = ((char *)car->m_16c - (char *)table - 0x70) / (int)sizeof(CEntitySlot);
@@ -1247,7 +1247,7 @@ struct CTrafficHitRules
     TRAF_DUMMY_VSLOT(20)
     virtual void CarHitTraffic(void *car, void *traffic);  // slot 21
     TRAF_DUMMY_VSLOT(22) TRAF_DUMMY_VSLOT(23) TRAF_DUMMY_VSLOT(24)
-    // slot 25 (CGameMode::V25, ret 0x10): a car-vs-car contact of kind 1 (plain bump), 3/5 (light/hard side
+    // slot 25 (CB3GameMode::V25, ret 0x10): a car-vs-car contact of kind 1 (plain bump), 3/5 (light/hard side
     // swipe), 4/6 (light/hard rear shunt) by `attacker` on `victim`; returns whether the mode took it (0x1121F0).
     virtual bool CarContact(int kind, void *attacker, void *victim, float strength);
 };
@@ -1334,7 +1334,7 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
             float mph = Abs(rel.Dot(res->normal) * 2.2369363f);
             res->depth = TrafAt<float>(car, 0x1F0) * 2.0f * mph * g_carTrafficDepthScale * 0.5f;
             float speed, limit;
-            if (g_race.IsShowingReplay()) {
+            if (g_game.IsShowingReplay()) {
                 speed = rel.Length() * 2.2369363f;
                 limit = TrafAt<float>(car, 0x1534) * g_carTrafficCrashMphRep;
             } else {
@@ -2213,9 +2213,9 @@ void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerS
         ((CTrafficRoute *)route)->Clear();
         route = old->m_114;
         ResetRouteFields(route);
-        route->behind = g_trafficWorld.m_routeCursor->m_49;
-        g_trafficWorld.m_routeCursor = route;
-        ClearSlotBit(g_trafficWorld.m_freeRoutes, route->m_49);
+        route->behind = g_trafficSystem.m_routeCursor->m_49;
+        g_trafficSystem.m_routeCursor = route;
+        ClearSlotBit(g_trafficSystem.m_freeRoutes, route->m_49);
         route->m_flags &= ~CARFLAG_FREE;
         old->m_114 = 0;
     }
@@ -2225,11 +2225,11 @@ void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerS
     }
     if (g_trafficFrozen) {
         if (old->m_110)
-            ((CTrafficDriver *)old)->Remove();
+            ((CB3TrafficVehicle *)old)->Remove();
     } else if (old->m_110 && !(old->m_174 & 2)) {
-        ((CTrafficDriver *)old)->Remove();
+        ((CB3TrafficVehicle *)old)->Remove();
     }
-    g_trafficWorld.ReleaseCar((CTrafficDriver *)old, true);
+    g_trafficSystem.ReleaseCar((CB3TrafficVehicle *)old, true);
     old->m_174 = 0;
 }
 
@@ -2514,7 +2514,7 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
     float limit = range;
     if (wide)
         ((CCarView *)car)->Func_127180();
-    for (CTrafficDriver *drv = g_trafficDrivers; drv < g_trafficDrivers + 254; drv++) {
+    for (CB3TrafficVehicle *drv = g_trafficDrivers; drv < g_trafficDrivers + 254; drv++) {
         if ((drv->m_174 & 1) && !(drv->m_174 & 2)) {
             CVec4 dd;
             dd.v = _mm_sub_ps(drv->m_matrix.row[3].v, myPos.v);
@@ -2744,7 +2744,7 @@ void CSlotContact::Func_111CD0(void *world)
     CCarView *carB = (CCarView *)slotB->obj;
     if (!*((char *)carB + 0x210))
         return;
-    bool replay = g_race.IsShowingReplay();
+    bool replay = g_game.IsShowingReplay();
     bool scoreHeat = replay ? ((CSessionRulesOwner *)g_session)->m_rules->IsNetworkReplay() : false;
     CVec4 dir;
     dir.v = _mm_sub_ps(a->model->row[3].v, b->model->row[3].v);
@@ -2805,7 +2805,7 @@ void CSlotContact::Func_111CD0(void *world)
 
 // ---- 0x110AF0: the entity bank's per-frame update (bank and dt on the stack, ret 8) -----------------------
 // From the disassembly (0x110AF0-0x111121). Called by CB3World's update (0x1AA85A) with
-// g_entityMgr+0x3C910. Refits the slot rectangles, sweeps the sorted x extents for overlapping slot pairs
+// g_world+0x3C910. Refits the slot rectangles, sweeps the sorted x extents for overlapping slot pairs
 // (at most 0x100 contacts at +0xE6C90), runs the cars' pre-step (vtable +0x10), the contact handlers, the
 // near lists and crash-prop timers, then every pool object's update (vtable slot 0) and the debris of the
 // crashed racers.

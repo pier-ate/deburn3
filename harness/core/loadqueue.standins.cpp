@@ -37,7 +37,7 @@ CFile *CFileDevice::OpenFile(const char *name, unsigned int flags)
     return r;
 }
 
-// In the game 0x4AED9C lies inside the CRaceObj block (CRaceObj+0x7BFC), whose address escapes, so
+// In the game 0x4AED9C lies inside the CB3Game block (CB3Game+0x7BFC), whose address escapes, so
 // LTCG must assume stores through unknown pointers may change it: Update reloads it after retiring
 // a request. Taking its address here gives the stand-in global the same property.
 CFileDevice **volatile g_fileDeviceAddr = &g_fileDevice;

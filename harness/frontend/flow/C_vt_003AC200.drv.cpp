@@ -54,12 +54,12 @@ bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
 void StartDelete() { W4A_NEEDS_ALIGNED(); g_clob(); g_sink[5] = 1; g_clob(); }
 
 // 0xD1440 / 0xD5AD0 Release (slot 1, called directly: this=ECX).
-void C_vt_003AB538::Release() { W4A_NEEDS_ALIGNED(); g_sink[6] = (int)this; g_clob(); }
-void C_vt_003AB538::Slot0(int arg) { g_sink[7] = arg; }
-void C_vt_003AB5D0::Release() { W4A_NEEDS_ALIGNED(); g_sink[8] = (int)this; g_clob(); }
-void C_vt_003AB5D0::Slot0(int arg) { g_sink[9] = arg; }
+void CB3MessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[6] = (int)this; g_clob(); }
+void CB3MessageBoxComponent::Slot0(int arg) { g_sink[7] = arg; }
+void CB3PromptsComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[8] = (int)this; g_clob(); }
+void CB3PromptsComponent::Slot0(int arg) { g_sink[9] = arg; }
 // 0xD0890 Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
 {
     CONV_STACK(a);
     CONV_STACK(text);

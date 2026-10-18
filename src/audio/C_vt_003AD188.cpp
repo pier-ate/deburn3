@@ -203,7 +203,7 @@ void CVehicleAudioMgr::Func_13EF40()
         inSession = true;
         UpdateStreamGroupMask(audio);
     }
-    if (g_race.feLocalPlayer != -1)
+    if (g_game.feLocalPlayer != -1)
         return;
     audio->m_music.Update();
     if (!inSession)
@@ -344,7 +344,7 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
     unsigned int oldMask = a->m_mask;
     a->m_mask = 1;
     RacerView *pool = (RacerView *)g_raceState.racerPool;
-    if ((void *)s != (void *)&g_feLoader) {
+    if ((void *)s != (void *)&g_frontEnd) {
         unsigned char any = 0;
         for (int i = 0; i < s->m_racers; i++)
             any |= pool[i].m_11ee;
@@ -522,7 +522,7 @@ bool CAudioGame::Func_13EA20()
             return false;
         }
         ((CTrackAudio *)&m_1150)->Func_14CDF0();
-        if (g_race.IsShowingReplay() && !g_752D80)
+        if (g_game.IsShowingReplay() && !g_752D80)
             m_music.Func_155330();
         m_04 = 3;
     case 3:
@@ -581,7 +581,7 @@ bool CAudioGame::Func_13EA20()
         m_3d30 = 0;
         g_audio3EBFD0 = 1.0f;
         if (run)
-            g_race.IsShowingReplay();
+            g_game.IsShowingReplay();
         m_04 = 23;
         return true;
     }
@@ -592,8 +592,8 @@ bool CAudioGame::Func_13EA20()
 // The in-game bank for the current game mode (0 outside a race).
 const char *GetGameBankName()
 {
-    if (g_race.current) {
-        CGameModeTypes *mode = reinterpret_cast<CGameModeTypes *>(g_race.current->mode);
+    if (g_game.current) {
+        CGameModeTypes *mode = reinterpret_cast<CGameModeTypes *>(g_game.current->mode);
         int type = mode->GetType();
         int subType = mode->GetSubType();
         switch (type) {
@@ -643,7 +643,7 @@ bool C_vt_003AD188::Reset(int player)
         m_slot = g_raceState.racerPool[player].progress.slot;
     }
     m_0c = false;
-    bool replay = g_race.IsShowingReplay();
+    bool replay = g_game.IsShowingReplay();
     if (!replay)
         CurrentListener()->m_68 = 1.0f;
     else
@@ -703,7 +703,7 @@ void C_vt_003AD188::Update()
         if (id == kFlowIdA || id == kFlowIdB || id == kFlowIdC)
             pose = true;
         else if (id == kFlowIdD) {
-            if (g_race.IsShowingReplay())
+            if (g_game.IsShowingReplay())
                 pose = true;
         } else if (id == kFlowIdE)
             pose = true;
@@ -899,7 +899,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
                 level = 3;
             else if (award == 0xA6 || award == 0xA2)
                 level = 4;
-            if (g_session && g_race.Is370() && *(char **)((char *)g_session + 0x1B8) == g_mode_4D4C28) {
+            if (g_session && g_game.Is370() && *(char **)((char *)g_session + 0x1B8) == g_mode_4D4C28) {
                 int *other = *(int **)((char *)&g_raceState.racerPool[0] + 0x1150);
                 d = *(int *)((char *)&g_raceState.racerPool[0] + 0x1138) - other[2];
                 if (d > 0) {
@@ -1332,7 +1332,7 @@ void CSfxPlayer::Func_1401F0()
     m_verticalStarted = false;
     m_started = false;
     m_backStarted = false;
-    if ((void *)g_session == (void *)&g_feLoader && g_menuFlow.m_current) {
+    if ((void *)g_session == (void *)&g_frontEnd && g_menuFlow.m_current) {
         struct Id { unsigned lo, hi; };
         const Id id = *(const Id *)((char *)g_menuFlow.m_current + 8);
         if (id.lo == 0xF8506AFE && id.hi == 0x94414018) {

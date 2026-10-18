@@ -75,7 +75,7 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
     g_sink[17] = (int)s;
 }
 // 0xCDDD0 Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.
-void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
+void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
 {
     CONV_STACK(arg);
     g_sink[12] = show;
@@ -85,8 +85,8 @@ void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
     g_clob();
 }
 // 0xD1440 Release (slot 1, called directly: this=ECX).
-void C_vt_003AB538::Release() { W4A_NEEDS_ALIGNED(); g_sink[15] = (int)this; g_clob(); }
-void C_vt_003AB538::Slot0(int arg) { g_sink[16] = arg; }
+void CB3MessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[15] = (int)this; g_clob(); }
+void CB3MessageBoxComponent::Slot0(int arg) { g_sink[16] = arg; }
 
 C_vt_003AC1EC g_state368;
 

@@ -1,4 +1,4 @@
-// The two lane trackers ("axles") at the head of every traffic driver (CTrafficDriver +0x00 and
+// The two lane trackers ("axles") at the head of every traffic driver (CB3TrafficVehicle +0x00 and
 // +0x30; world_009/world_010, 0x19DBF0-0x19E160). Each one keeps a point and direction on the
 // lane surface by intersecting a short vertical probe with the quad of lane-edge vertices around
 // it, walking the path's edge list as the car moves. Placeholder names.
@@ -8,9 +8,9 @@
 #include "core/vec4.h"
 #include "world/trafficlight.h"
 
-struct CTrafficDriver;
+struct CB3TrafficVehicle;
 
-// What CTrafficDriver::m_10c points to when the driver follows a scripted lane: the start point
+// What CB3TrafficVehicle::m_10c points to when the driver follows a scripted lane: the start point
 // and path (TODO(merge): type m_10c in traffic/trafficcar.h).
 struct SScriptedLane
 {
@@ -29,7 +29,7 @@ struct __declspec(align(16)) CTrafficAxle      // 0x30 bytes
     unsigned char  m_path;              // +0x2E index into g_trafficPaths, 0xFF = none
     unsigned char  m_driver;            // +0x2F index into g_trafficDrivers
 
-    void Attach(const CTrafficDriver *driver);  // 0x0019DBF0 (this=EAX, driver=ECX)
+    void Attach(const CB3TrafficVehicle *driver);  // 0x0019DBF0 (this=EAX, driver=ECX)
     bool Advance();                             // 0x0019DC60 (this=EAX)
     bool Probe();                               // 0x0019DDF0 (this=ESI)
     void Follow(const CVec4 *target);           // 0x0019DFD0 (this=ESI, target on the stack)

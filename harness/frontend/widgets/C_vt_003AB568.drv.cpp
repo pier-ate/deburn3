@@ -37,7 +37,7 @@ CVec2 g_carArrowLeftUV1;  // g_carArrowLeftUV0: defined in src/frontend/widgets/
 CTexDict *g_feTextures;
 CVec4 g_feWhite, g_feTextColour, g_feTextColour2;
 CTextBank *g_textBank;
-CRaceObj g_race;
+CB3Game g_game;
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };
 const CgsID g_trackVariants[kNumTrackVariants] = { 2 };
 const int g_trackVariantNameIds[kNumTrackVariants] = { 3 };

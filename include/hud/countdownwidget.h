@@ -9,7 +9,7 @@
 #include "audio/sfxplayer.h"            // g_sfx
 #include "hud/racestate.h"
 
-class CCountdownWidget : public CHudWidget
+class CB3HUDCrashTimer : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);      // 0x0004F9E0

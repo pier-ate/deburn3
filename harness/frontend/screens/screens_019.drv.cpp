@@ -51,8 +51,8 @@ void StartLoad();
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
 void ResetSaveFlows() { g_ssSink[0]++; g_ssClob(); }
 
-// 0xB9620 C_vt_003AB4F0::Open (this and mode on the stack, ret 8; aligned callee).
-bool C_vt_003AB4F0::Open(int mode)
+// 0xB9620 CB3BackgroundComponent::Open (this and mode on the stack, ret 8; aligned callee).
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -61,8 +61,8 @@ bool C_vt_003AB4F0::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-// 0xD0890 C_vt_003AB538::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+// 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
 {
     ALIGN_NEED();
     CONV_STACK(a);
@@ -83,12 +83,12 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
 }
 
 // 0xD1440 / 0xD5AD0 (Release slots, called directly: this=ECX) and the Slot0s of the widgets.
-void C_vt_003AB538::Release() { ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB538::Slot0(int arg) { g_ssClob(); }
+void CB3MessageBoxComponent::Release() { ((CSsPinned *)this)->Touch(); }
+void CB3MessageBoxComponent::Slot0(int arg) { g_ssClob(); }
 // Leaf that never writes ECX (esc84 rule: callers reuse ECX after the call, 0x7FA94 `push ecx`).
 // The real body clobbers EAX/EDX (a divide here), so callers keep their values in ESI (0x801D0).
-void C_vt_003AB5D0::Release() { g_ssSink[4] <<= (int)this; g_ssSink[5] = g_ssSink[6] / g_ssSink[7]; }
-void C_vt_003AB5D0::Slot0(int arg) { g_ssClob(); }
+void CB3PromptsComponent::Release() { g_ssSink[4] <<= (int)this; g_ssSink[5] = g_ssSink[6] / g_ssSink[7]; }
+void CB3PromptsComponent::Slot0(int arg) { g_ssClob(); }
 // 0x18700 StartLoad is the real one from src/game/savegame.cpp; stood in here: no arguments.
 void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
 // 0x18B30 SwitchSaveFlow: no arguments, calls out.
@@ -118,8 +118,8 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 
 unsigned short *g_feTextHeap;
 COnlinePlayerInput g_onlinePlayers[8];
-// 0xD1660 C_vt_003AB538::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int C_vt_003AB538::Func_D1660(int a, bool b)
+// 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
+int CB3MessageBoxComponent::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -134,7 +134,7 @@ int C_vt_003AB538::Func_D1660(int a, bool b)
     return g_ssSink[25] + b;
 }
 // 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.
-void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
+void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -148,7 +148,7 @@ struct CPinText019 { void Touch(); };
 void CPinText019::Touch() { g_ssSink[27] = (int)this; g_ssClob(); }
 typedef void (CPinText019::*PFN_Touch019)();
 PFN_Touch019 volatile g_pinTouch019 = &CPinText019::Touch;
-void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
+void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);
@@ -157,7 +157,7 @@ void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
     g_ssSink[29] = flag;
 }
 // 0xCD7F0: this=ECX, kept; calls out.
-bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[30] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[30] = 1; return true; }
 SProfileRecord *g_profile;
 SGameOptions g_options;
 CSaveJob g_saveJob;

@@ -1,4 +1,4 @@
-// Stand-ins for CWorldEnv::Update's callees (0x18BC90) and its globals.
+// Stand-ins for CB3GameData::Update's callees (0x18BC90) and its globals.
 #include "common/conv.h"
 #include "world/worldenv.h"
 #include "game/racers.h"

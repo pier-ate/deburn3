@@ -25,8 +25,8 @@ C_vt_003AD188 *volatile g_listenerPtr = &g_listenerCtl[1];
 volatile bool g_resetOk;
 CAudioGame *volatile g_audioGamePtr;
 
-CRaceObj g_race;
-void *volatile harness_escape_race_ad188 = &g_race;
+CB3Game g_game;
+void *volatile harness_escape_race_ad188 = &g_game;
 const char *GetGameBankName();
 const char *volatile g_bankOut;
 
@@ -65,7 +65,7 @@ void CVoice::Stop() { g_coreFp(); g_coreSink = m_id; g_coreFp(); g_coreSink = m_
 // 0x1419a0: this=EDI (used twice after a call), left on the stack, ret 4.
 void CSfxPlayer::PlayCountdownTick10(float left) { CONV_STACK(left); int v = (int)left; g_coreFp(); g_coreSink = m_tickCount + v; g_coreFp(); g_coreSink = v + (int)m_busy; g_coreFp(); g_coreSink = v; }
 CRaceSetup g_tracker;
-CFeLoader g_feLoader;
+CB3FrontEnd g_frontEnd;
 CLocalSlot g_localSlotA;
 int g_localCountA;
 CFeShowCar g_feShowCars[5];
@@ -74,7 +74,7 @@ float g_streamNearDist;
 bool g_752D30, g_752D31;
 signed char g_audioVolumeA;
 CAudioGame *volatile g_audioPtr;
-void *volatile harness_escape_mask[] = {&g_session, &g_tracker, &g_feLoader, &g_raceState, &g_localSlotA, &g_localCountA, g_feShowCars, &g_clockState, &g_752D30, &g_752D31, &g_audioVolumeA};
+void *volatile harness_escape_mask[] = {&g_session, &g_tracker, &g_frontEnd, &g_raceState, &g_localSlotA, &g_localCountA, g_feShowCars, &g_clockState, &g_752D30, &g_752D31, &g_audioVolumeA};
 
 // 0x54a9c: the caller (0x54700) is a realigning provider; PlayAward gets an aligned entry (R7d: its params stay on the stack).
 // esc59: 0x54700 realigns to 8 (`and esp,-8`), so the provider holds a double, not a CVec4: a 16-aligned

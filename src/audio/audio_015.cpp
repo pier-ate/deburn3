@@ -87,7 +87,7 @@ void CTrackCar::Func_14D0F0(CTrackAudio *ta, float t)
     if (m_210) {
         if (m_racer->m_kind == 0 && ta->At<bool>(0x8DB) && !ta->At<bool>(0x8E0)) {
             bool play = true;
-            if (g_race.IsShowingReplay()) {
+            if (g_game.IsShowingReplay()) {
                 if (m_1540) {
                     ta->Func_1512C0();
                     if (g_worldTime - ta->At<float>(0x8E8) < 1.0f)
@@ -362,7 +362,7 @@ void CTrackAudio::Func_150040(const CVec4 *pos, float t, char flag)
     params.m_sound = FindBankSound(&kSoundId, r->m_bank, 1);
     float jitter = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -414,7 +414,7 @@ void CTrackAudio::Func_150260(const CVec4 *pos, float t, char flag)
     params.m_sound = FindBankSound(&kSoundId, r->m_bank, 1);
     float jitter = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -918,7 +918,7 @@ void CTrackAudio::Func_150E80(bool active)
     if (!At<CStreamVoice *>(0x884))
         return;
     if (active) {
-        if (!g_race.IsShowingReplay()) {
+        if (!g_game.IsShowingReplay()) {
             if (g_clockState != 1) {
                 ((CChannelLevels *)At<CStreamVoice *>(0x884))->m_level[0] = 0.0f;
                 ((CChannelLevels *)At<CStreamVoice *>(0x884))->m_level[1] = At<float>(0x834) * 0.7f;
@@ -1362,11 +1362,11 @@ void CTrackAudio::Func_150D40(const CVec4 *pos)
 {
     if (g_raceState.numLocal > 1)
         return;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         if (!Func_1518F0(0, pos, 0.8660254f))
             return;
     } else {
-        CEventInfo *event = *(CEventInfo **)((char *)&g_race + 0x5984);
+        CEventInfo *event = *(CEventInfo **)((char *)&g_game + 0x5984);
         CgsID id = 0;                   // esc215: id defaults to 0 when there is no event (both halves in registers)
         if (event)
             id = event->id;
@@ -1436,7 +1436,7 @@ static __forceinline void TrackLoopUpdate(CLayeredLoop *loop, bool active)
 // and the tail has one Func_150E80 call that the compiler tail-duplicates (10 -> 0).
 void CTrackAudio::Update()
 {
-    CLink *cur = g_race.current;
+    CLink *cur = g_game.current;
     bool active = false;
     bool modeThree = false;
     bool aborted = false;
@@ -1464,7 +1464,7 @@ void CTrackAudio::Update()
     Tick(At<unsigned char>(0x51A));
     Tick(At<unsigned char>(0x51B));
     if (cur) {
-        CModeSlot36 *mode = (CModeSlot36 *)g_race.current->mode;
+        CModeSlot36 *mode = (CModeSlot36 *)g_game.current->mode;
         if (mode && mode->Slot36() == 3)
             modeThree = true;
     }
@@ -1476,7 +1476,7 @@ void CTrackAudio::Update()
             active = false;
             aborted = true;
         }
-        const CQuat &quat = *(const CQuat *)((char *)&g_race + 0x28BF0 + i * 0xC50);
+        const CQuat &quat = *(const CQuat *)((char *)&g_game + 0x28BF0 + i * 0xC50);
         At<CMatrix>(0x250 + i * 0x40) = MakeListenerMatrix(quat, *(const CVec4 *)((const char *)&quat + 0x10));
     }
     At<bool>(0x8DF) = g_clockState != 1;
@@ -1555,7 +1555,7 @@ void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, bool flag)
     frac = ClampF(frac, 0.0f, 1.0f);
     float freqScale = (At<float>(0x5D8) - At<float>(0x5CC)) * frac + At<float>(0x5CC);
     float volume = (At<float>(0x5C0) - At<float>(0x5B4)) * frac + At<float>(0x5B4);
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -1602,7 +1602,7 @@ void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)
     frac = ClampF(frac, 0.0f, 1.0f);
     float volume = (At<float>(0x5C4) - At<float>(0x5B8)) * frac + At<float>(0x5B8);
     float freqScale = (At<float>(0x5DC) - At<float>(0x5D0)) * frac + At<float>(0x5D0);
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -1648,7 +1648,7 @@ void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)
     frac = ClampF(frac, 0.0f, 1.0f);
     float volume = (At<float>(0x5BC) - At<float>(0x5B0)) * frac + At<float>(0x5B0);
     float freqScale = (At<float>(0x5D4) - At<float>(0x5C8)) * frac + At<float>(0x5C8);
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -1713,7 +1713,7 @@ void CTrackAudio::Func_14D2C0(CCarEntity *car)
     float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = 3;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
             inCone = inCone || Func_1518F0(i, &pos, g_trackAudioConeCos);
@@ -1770,7 +1770,7 @@ void CTrackAudio::Func_14F130(const CVec4 *pos, float t, bool zero)
     float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = zero ? 1 : 2;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -1820,7 +1820,7 @@ void CTrackAudio::Func_14F3E0(const CVec4 *pos, float t)
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
     float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -1868,7 +1868,7 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
     float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = 3;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -2117,7 +2117,7 @@ void CTrackAudio::Func_14DDF0(CCarEntity *car, float t)
         return;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69C4);
     params.m_priority = 3;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
             inCone = inCone || Func_1518F0(i, &car->m_matrix->row[3], g_trackAudioConeCos);
@@ -2163,7 +2163,7 @@ void CTrackAudio::Func_14EEA0(const CVec4 *pos, float t)
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -2203,7 +2203,7 @@ void CTrackAudio::Func_14EB00(const CVec4 *pos, float t)
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         params.m_maxDistance = 105.0f;
         params.m_volume = params.m_volume * g_k39CC00;
     } else {
@@ -2238,7 +2238,7 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++) {
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -2277,7 +2277,7 @@ void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++) {
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -2318,7 +2318,7 @@ void CTrackAudio::Func_14FE60(const CVec4 *pos, float t)
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++) {
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -2613,7 +2613,7 @@ bool CAudioGame1150::Func_14B600()
     case 0x18: {
         if (!t->m_bank) {
             if (!Fld<bool>(this, 0x8E1)) {
-                if (g_race.IsShowingReplay()) {
+                if (g_game.IsShowingReplay()) {
                     strcpy(&Fld<char>(this, 0x2D0), "sound\\crashmod.awd");
                 } else {
                     char path[0x100];
@@ -2756,7 +2756,7 @@ bool CAudioGame1150::Func_14B600()
         return true;
     }
     {
-        CLink *cur = g_race.current;
+        CLink *cur = g_game.current;
         CTrkModeTypes *mode = cur ? (CTrkModeTypes *)cur->mode : 0;
         if (!mode || !(mode->GetType() == 6 || mode->GetSubType() == 3 || mode->GetSubType() == 4 ||
                        mode->GetSubType() == 5)) {

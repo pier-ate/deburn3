@@ -34,11 +34,11 @@ enum
 // updates the model's effects.
 void CVehicleModelSet::UpdateLights(int player)
 {
-    bool replay = g_race.IsShowingReplay();
+    bool replay = g_game.IsShowingReplay();
     CRacer *racer = &g_raceState.racerPool[player];
     unsigned int flags;
-    if (g_race.current->mode)
-        flags = ((CLightRules *)g_race.current->mode)->LightFlags();
+    if (g_game.current->mode)
+        flags = ((CLightRules *)g_game.current->mode)->LightFlags();
     else
         flags = 0;
     bool lastLap = false;
@@ -51,7 +51,7 @@ void CVehicleModelSet::UpdateLights(int player)
     if ((flags & kLightLastLap) && RacerLapsToGo(p) > 0 && p.numLaps > 0 && p.lap >= p.numLaps - 1)
         lastLap = true;
     if (flags & kLightBrake) {
-        if (p.lap < 0 || (g_race.IsShowingReplay() && !RacerNoAwards(racer))) {
+        if (p.lap < 0 || (g_game.IsShowingReplay() && !RacerNoAwards(racer))) {
             for (int i = 0; i < NumBrakeLights(); i++) {
                 CVec4 colour;
                 colour.x = 0.5f;
@@ -95,7 +95,7 @@ indicators:
             m_indicators[i].light.SetColour(m_indicators[i].material, &colour);
         }
     }
-    if (g_race.current->mode) {
+    if (g_game.current->mode) {
         for (int i = 0; i < m_altData->m_numFx1; i++)
             m_fx1[i].Update(player);
         for (int i = 0; i < m_altData->m_numFx2; i++)

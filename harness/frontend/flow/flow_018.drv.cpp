@@ -29,7 +29,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
-CRaceObj g_race;
+CB3Game g_game;
 CFeFade g_feFade;
 void *g_feCurrentScreen;
 bool g_feFlag_55927D;
@@ -37,11 +37,11 @@ int g_fe_463AF0;
 int g_fe_463AFC;
 float g_audioTime;
 CgsID g_raceMusicId;
-CFeLoader g_feLoader;
+CB3FrontEnd g_frontEnd;
 CSnapSession *g_session;
 bool g_fe_463D49, g_fe_463D4A, g_fe_463D4E, g_fe_463D4F;
 unsigned short *g_fe_467730[2];
-void *volatile g_escape[] = { &g_race, &g_feFade, &g_raceMusicId, &g_fe_463AFC };
+void *volatile g_escape[] = { &g_game, &g_feFade, &g_raceMusicId, &g_fe_463AFC };
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as
 // flow_013's: the original has a 16-byte-aligned EBP frame.
@@ -244,7 +244,7 @@ void *volatile g_escOnMsg[] = { &g_fe_463D4C, &g_fe_463D4D, &g_fe_463D51, &g_fe_
 C_vt_003AC1C4 g_state240;
 C_vt_003AC120 g_state4B8;
 // 0x172F0: this=EAX, one stack arg (ret 4).
-void CRaceObj::Set2f0(CFeLoader *t)
+void CB3Game::Set2f0(CB3FrontEnd *t)
 {
     if (mode == 5) {
         thing = t;
@@ -252,7 +252,7 @@ void CRaceObj::Set2f0(CFeLoader *t)
     }
 }
 // 0x17310: this=EAX, returns al.
-bool CRaceObj::IsShowingReplay() { g_sink[2] = (int)this; g_clob(); return g_sink[3] != 0; }
+bool CB3Game::IsShowingReplay() { g_sink[2] = (int)this; g_clob(); return g_sink[3] != 0; }
 // 0xCBDC0 CFeListPos::Next: this=EAX (the real body, a leaf).
 bool CFeListPos::Next()
 {

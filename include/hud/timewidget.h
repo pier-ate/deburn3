@@ -14,11 +14,11 @@ struct CTimeRacer
     float time;                         // +0x2C8 (FLT_MAX = none)
 };
 
-class CTimeWidget : public CHudWidget
+class CTimeWidget : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);                  // 0x00051FE0 (ret 4, dt unused)
-    // 0x00051C70 (this=ESI, flags=EAX, anchor=ECX, player=EDX, hasBar/b on the stack, ret 8): called from CHud::PrepareNormalComponents
+    // 0x00051C70 (this=ESI, flags=EAX, anchor=ECX, player=EDX, hasBar/b on the stack, ret 8): called from CB3HUDManager::PrepareNormalComponents
     bool Init(int player, int anchor, int flags, bool hasBar, bool b);
 
     CHudSprite  *m_20;                  // +0x20

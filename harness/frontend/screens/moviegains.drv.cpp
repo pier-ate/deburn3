@@ -102,7 +102,7 @@ PIN_FUNC(AudioEndFrame);
 // 0x158A60 FindCarIndex: cdecl, CgsID on the stack.
 int FindCarIndex(CgsID id) { g_ssSink[20] = (int)id; g_ssClob(); return g_ssSink[21]; }
 // 0xBFCB0: this=EBX, flash=AL, m90=CL.
-bool C_vt_003AB4E8::Func_BFCB0(bool flash, char m90)
+bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
 {
     g_ssSink[22] = flash;
     g_ssSink[23] = m90;
@@ -120,7 +120,7 @@ bool C_vt_003AB478::Setup(int mode, int arg)
     return true;
 }
 // 0xB9D10 FadeTo and 0xBA1C0: this=ESI, t on the stack, ret 4; aligned (and esp,-16) frames.
-void C_vt_003AB4F0::FadeTo(float target)
+void CB3BackgroundComponent::FadeTo(float target)
 {
     CONV_STACK(target);
     ALIGN_NEED();
@@ -128,7 +128,7 @@ void C_vt_003AB4F0::FadeTo(float target)
     m_fade = target;
     m_fadeTime = target;
 }
-void C_vt_003AB4F0::Func_BA1C0(float t)
+void CB3BackgroundComponent::Func_BA1C0(float t)
 {
     CONV_STACK(t);
     ALIGN_NEED();

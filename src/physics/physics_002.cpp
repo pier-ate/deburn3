@@ -2338,7 +2338,7 @@ void CPartDyn::Func_12C860()
         }
     }
     if (!haveF) {
-        if (!g_race.IsShowingReplay() || !*(SPartCarRef **)((char *)this + 0x1C))
+        if (!g_game.IsShowingReplay() || !*(SPartCarRef **)((char *)this + 0x1C))
             f = 1.0f;
         else {
             char c = (*(SPartCarRef **)((char *)this + 0x1C))->kind;

@@ -13,7 +13,7 @@ void RefillBoost(CRacer *racer)
 
 // FUNCTION: 0x000241d0
 // Slot 57 of most modes. `this` and `unused` are dropped by LTCG (ret 0xC).
-void CGameMode::GetQueryValue(int unused, const CModeQuery *query, int *out)
+void CB3GameMode::GetQueryValue(int unused, const CModeQuery *query, int *out)
 {
     *out = query->m_value;
 }

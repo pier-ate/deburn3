@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB480 (config/tu_split.csv tu 296, .CRT$XCU segment 281: headers H1
+// Front-end widget CB3EventSummaryComponent (config/tu_split.csv tu 296, .CRT$XCU segment 281: headers H1
 // H2 H3 H5 H4 H6). Split correction: the TU starts at 0xC4620 (Init, which the split puts at the
 // end of C_vt_003AB4B0.cpp). Not decompiled yet: 0xC4690, 0xC4AC0, 0xC5670 (Release), 0xC5A20,
 // 0xC5AC0.
@@ -31,7 +31,7 @@
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
 // FUNCTION: 0x000c4620
-void C_vt_003AB480::Init()
+void CB3EventSummaryComponent::Init()
 {
     Register(3);
     for (int i = 0; i < 3; i++) {
@@ -65,8 +65,8 @@ static const signed char kRowIcon[4] = { 14, 15, 16, 0 };          // 0x396668
 static const signed char kRowPrompt[4] = { 1, 2, 3, 0 };           // 0x396670
 static const int kRowString[6] = { 0x2e4, 0x2e5, 0x2e6, 0xc1c, 0xc1d, 0xc1e };   // 0x396674 (the last three: Show's row values, 0x396680)
 
-// FUNCTION: 0x000c4690 ?BuildRow@C_vt_003AB480@@QAEXHPBG0_N@Z (NONMATCHING first draft written from the disassembly: structure and call order agree, but index/this registers, constant loads, the two CVec2 locals per sprite and the icon UV copy differ; tried: nothing beyond the first draft; the TU statics kRowBase.. are guessed names)
-void C_vt_003AB480::BuildRow(int index, const unsigned short *caption, const unsigned short *value, bool wide)
+// FUNCTION: 0x000c4690 ?BuildRow@CB3EventSummaryComponent@@QAEXHPBG0_N@Z (NONMATCHING first draft written from the disassembly: structure and call order agree, but index/this registers, constant loads, the two CVec2 locals per sprite and the icon UV copy differ; tried: nothing beyond the first draft; the TU statics kRowBase.. are guessed names)
+void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption, const unsigned short *value, bool wide)
 {
     int layer = m_layer;
     CFeItem480 *item = &m_items[index];
@@ -196,7 +196,7 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     spr->draw = fn;
 }
 
-// The free-list pop of CFeTexDict::Alloc (0x1C6850) and the node set-up of CFeNode::AddChild (0x1C1530),
+// The free-list pop of CFeTexDict::Alloc (0x1C6850) and the node set-up of CGt2dFrame::AddChild (0x1C1530),
 // both expanded in place.
 static __forceinline CFeBlock *FeTakeBlock(CFeBlockList *list)
 {
@@ -216,10 +216,10 @@ static __forceinline CFeBlock *FeTakeBlock(CFeBlockList *list)
     list->used = block;
     return block;
 }
-static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(&parent->kids);
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -315,10 +315,10 @@ static __forceinline void FeFormatByteTextW(const unsigned char *value, unsigned
     FeFormatByteText(value, dst, fmt);
 }
 
-// FUNCTION: 0x000c4ac0 ?Show@C_vt_003AB480@@QAE_NH@Z (NONMATCHING esc192 196, no change: no callee of Show takes an EBX argument in the game (convprobe of all 11 callees; standinaudit SAME/benign), so esc188's split-web cause does not apply; lab build/agent_esc192/lab1.cpp: extra and the CSE'd zero become one web when extra is not live across the title LOOP (title loop unrolled, footer first, or the tail in a call), and stay two webs with any loop form after the switch (function-scope i, do-while, counter from a global, slot-pointer loop); on Show itself footer-first gives one EDI web (905) and the unrolled loop still two (952), so the game's single EBX web is not reproduced by any source form found; also tried here: extra declared after big or assigned after root (197/203), count/stats declaration order (196), FeTakeBlock's empty-list arm as `= 0`, without else or `u != 0` (196/201/206); esc184 298 -> 196: the MeasurePromptText stand-in is a leaf with asm register clobbers (the opaque clobber call made kCentreB look writable, so ours kept it in a stack slot where the game re-reads the global after the call; 279), FeInlinePromptText's view stores in the game's order font/text/scale/m_0c/a/c/m_12/d (267), the footer pos.y assigned per branch into pos (266), the title y assigned whole in each arm (`y = i*36 + 140` / `+ 220`: the game stores y at both defs; 202), root read before the flag stores (201), the title slot as &m_48[i] (196); left: the free-list/m_rows/i zero web is EDI in ours, EBX in the game (extra's initial value and the CSE'd zero are one web there; tried no initialiser with extra = 0 in every case, initialiser plus assignments, assignments at the case ends: 358 each; big first/last, `int i = 0`, chained flag stores, int big: no gain), the title loop's i/text[i] registers (EDX vs EAX), the shrink's ratio register, case 15's m_rows store order, the default case's string index load order; esc172 364 -> 298: `extra = 0` as the declaration's initialiser and no assignment in the call-free cases 3/8/9/17 (the game's entry `xor ebx,ebx` and its `mov [esi+0xb],bl` / `mov [esp+0xf],bl` byte stores and case-3 `m_rows = ebx` are that initial value; removing every per-case `extra = 0` instead: 587), one function-scope `i` for the six row loops (stack slots); left: the free-list compares/stores and the m_rows = 0 of cases 3/9/17/15 still use a separate EDI zero (game: EBX = extra's 0; tried extra declared first, assigned after the flag stores, big assigned late, m_rows late in case 15: no better), text[i] reloads (a global escape of text does not give them: the reloads stay CSE'd), the 1.0f XMM; esc161 626 -> 364, instruction count now equal: `extra = 0` written at the end of each case (the game's EBX re-zeroing after FeSplitTitleText and the loops is that per-case assignment, and it puts extra in EBX for the footer), the AddTime result in a local before BuildRow, case 15/20 reading the game mode inside each arm with an int kind, FeTitleLine's size as a struct copy of (*slot)->size and its pivot/pos built again for the shrink; left: (a) the entry zero is EDI in ours, EBX in the game (game `xor ebx,ebx` first, `push edi` late; ours EBX goes to the free-list `next` temp), (b) the title loop reloads text[i] at each use in the game (three loads; ours caches it in EDI across Alloc: text looks globally escaped in the game; tried an inline taking `const unsigned short *const &`, `!= 0` forms), (c) case 2's buf/i registers swapped (game buf=EDI, i=EBX), (d) the hoisted 1.0f in XMM0 vs ours XMM1; tried also: extra declared with its initialiser, extra = 0 first, statement orders of the head stores; best score 364)
+// FUNCTION: 0x000c4ac0 ?Show@CB3EventSummaryComponent@@QAE_NH@Z (NONMATCHING esc192 196, no change: no callee of Show takes an EBX argument in the game (convprobe of all 11 callees; standinaudit SAME/benign), so esc188's split-web cause does not apply; lab build/agent_esc192/lab1.cpp: extra and the CSE'd zero become one web when extra is not live across the title LOOP (title loop unrolled, footer first, or the tail in a call), and stay two webs with any loop form after the switch (function-scope i, do-while, counter from a global, slot-pointer loop); on Show itself footer-first gives one EDI web (905) and the unrolled loop still two (952), so the game's single EBX web is not reproduced by any source form found; also tried here: extra declared after big or assigned after root (197/203), count/stats declaration order (196), FeTakeBlock's empty-list arm as `= 0`, without else or `u != 0` (196/201/206); esc184 298 -> 196: the MeasurePromptText stand-in is a leaf with asm register clobbers (the opaque clobber call made kCentreB look writable, so ours kept it in a stack slot where the game re-reads the global after the call; 279), FeInlinePromptText's view stores in the game's order font/text/scale/m_0c/a/c/m_12/d (267), the footer pos.y assigned per branch into pos (266), the title y assigned whole in each arm (`y = i*36 + 140` / `+ 220`: the game stores y at both defs; 202), root read before the flag stores (201), the title slot as &m_48[i] (196); left: the free-list/m_rows/i zero web is EDI in ours, EBX in the game (extra's initial value and the CSE'd zero are one web there; tried no initialiser with extra = 0 in every case, initialiser plus assignments, assignments at the case ends: 358 each; big first/last, `int i = 0`, chained flag stores, int big: no gain), the title loop's i/text[i] registers (EDX vs EAX), the shrink's ratio register, case 15's m_rows store order, the default case's string index load order; esc172 364 -> 298: `extra = 0` as the declaration's initialiser and no assignment in the call-free cases 3/8/9/17 (the game's entry `xor ebx,ebx` and its `mov [esi+0xb],bl` / `mov [esp+0xf],bl` byte stores and case-3 `m_rows = ebx` are that initial value; removing every per-case `extra = 0` instead: 587), one function-scope `i` for the six row loops (stack slots); left: the free-list compares/stores and the m_rows = 0 of cases 3/9/17/15 still use a separate EDI zero (game: EBX = extra's 0; tried extra declared first, assigned after the flag stores, big assigned late, m_rows late in case 15: no better), text[i] reloads (a global escape of text does not give them: the reloads stay CSE'd), the 1.0f XMM; esc161 626 -> 364, instruction count now equal: `extra = 0` written at the end of each case (the game's EBX re-zeroing after FeSplitTitleText and the loops is that per-case assignment, and it puts extra in EBX for the footer), the AddTime result in a local before BuildRow, case 15/20 reading the game mode inside each arm with an int kind, FeTitleLine's size as a struct copy of (*slot)->size and its pivot/pos built again for the shrink; left: (a) the entry zero is EDI in ours, EBX in the game (game `xor ebx,ebx` first, `push edi` late; ours EBX goes to the free-list `next` temp), (b) the title loop reloads text[i] at each use in the game (three loads; ours caches it in EDI across Alloc: text looks globally escaped in the game; tried an inline taking `const unsigned short *const &`, `!= 0` forms), (c) case 2's buf/i registers swapped (game buf=EDI, i=EBX), (d) the hoisted 1.0f in XMM0 vs ours XMM1; tried also: extra declared with its initialiser, extra = 0 first, statement orders of the head stores; best score 364)
 // Opens the frame for a screen kind (mode 1-20): fills the rows (up to three, through BuildRow), splits the
 // two title lines (or takes them from the text bank), and adds the footer line (a number text) when there is one.
-bool C_vt_003AB480::Show(int mode)
+bool CB3EventSummaryComponent::Show(int mode)
 {
     const unsigned short *text[2];
     unsigned short *extra = 0;
@@ -327,9 +327,9 @@ bool C_vt_003AB480::Show(int mode)
     int stats[3];
     bool big = false;
     int layer2 = m_layer + 2;
-    CGameMode *gm;
+    CB3GameMode *gm;
     m_active = true;
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
     m_0B = false;
     m_68 = false;
     m_60 = (CFeSpriteDef *)FeAddChildInline(root);
@@ -390,7 +390,7 @@ bool C_vt_003AB480::Show(int mode)
         break;
     case 6:
         g_vehicleModelSet.GetStats(&stats[2], &stats[1], &stats[0]);
-        gm = *(CGameMode **)((char *)g_session + 0x1B8);
+        gm = *(CB3GameMode **)((char *)g_session + 0x1B8);
         if (gm->V39())
             count = *(int *)((char *)g_735524 + 0x3ac);
         else
@@ -478,16 +478,16 @@ bool C_vt_003AB480::Show(int mode)
     case 15:
     case 20: {
         m_rows = 0;
-        int kind = *(unsigned char *)((char *)&g_race + 0x2e181);
+        int kind = *(unsigned char *)((char *)&g_game + 0x2e181);
         if (g_fe_5A3759) {
-            if ((*(CGameMode **)((char *)g_session + 0x1B8))->V39())
+            if ((*(CB3GameMode **)((char *)g_session + 0x1B8))->V39())
                 count = *(int *)((char *)g_735524 + 0x3ac);
             else
                 count = *(int *)((char *)g_735524 + 0x3ac);
             text[0] = (const unsigned short *)((char *)&g_raceState + 0x19d0);
         } else {
             int id;
-            if ((*(CGameMode **)((char *)g_session + 0x1B8))->V39()) {
+            if ((*(CB3GameMode **)((char *)g_session + 0x1B8))->V39()) {
                 count = *(int *)((char *)g_735524 + 0x3ac);
                 id = kind + 0x242;
             } else {
@@ -542,7 +542,7 @@ bool C_vt_003AB480::Show(int mode)
 
 // FUNCTION: 0x000c5610
 // Slot 0: fade the frame with the screen while it opens or closes.
-void C_vt_003AB480::Slot0(int arg)
+void CB3EventSummaryComponent::Slot0(int arg)
 {
     if (g_feScreenPhase >= 2 && g_feScreenPhase <= 4) {
         CVec4 colour = m_60->colour;
@@ -551,10 +551,10 @@ void C_vt_003AB480::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000c5670 ?Release@C_vt_003AB480@@UAEXXZ (NONMATCHING prologue: game loads m_layer (eax, lea edi/esi from it) before the +0x68 flag, ours the flag first; tail: ECX/EDX swapped in the inlined root-node unlink and this reloaded via EDX; tried: layer locals, inline layer+1, flag local)
+// FUNCTION: 0x000c5670 ?Release@CB3EventSummaryComponent@@UAEXXZ (NONMATCHING prologue: game loads m_layer (eax, lea edi/esi from it) before the +0x68 flag, ours the flag first; tail: ECX/EDX swapped in the inlined root-node unlink and this reloaded via EDX; tried: layer locals, inline layer+1, flag local)
 // Widget slot 1: frees the items' blocks, the extra blocks and the root node. Byte +0x68 selects
 // the whole-block form (out-of-line FeFree) over the per-item form (FeFree inlined).
-void C_vt_003AB480::Release()
+void CB3EventSummaryComponent::Release()
 {
     int layer = m_layer;
     int layerA = layer + 2;

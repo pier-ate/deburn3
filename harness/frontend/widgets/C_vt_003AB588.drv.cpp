@@ -11,8 +11,8 @@
 #include "render/eatrax.h"
 
 extern "C" int __cdecl _purecall() { return 0; }
-void C_vt_003AB588::Release() {}
-C_vt_003AB588 g_w588;
+void CB3ScrollVSelectComponent::Release() {}
+CB3ScrollVSelectComponent g_w588;
 int g_feScreenPhase;                    // 0x00557A64
 float g_fe_557A60;                      // 0x00557A60
 float g_fe_571940, g_fe_5718B4, g_fe_5718C0, g_fe_571888;
@@ -92,7 +92,7 @@ __declspec(noinline) void CallRow(int row)
 // 0xE33B0 Slot0 (this=ECX, dt on the stack): reached through the vtable only; called from an unaligned helper.
 __declspec(noinline) void CallSlot0(float dt)
 {
-    g_w588.C_vt_003AB588::Slot0(*(int *)&dt);
+    g_w588.CB3ScrollVSelectComponent::Slot0(*(int *)&dt);
 }
 CFeListPos *volatile g_setupList;
 CMenuItem *volatile g_setupItems;

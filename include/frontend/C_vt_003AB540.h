@@ -1,4 +1,4 @@
-// Widget C_vt_003AB540 (g_widgetMgr+0x4160, size 0x870). Only the fields the decompiled
+// Widget CB3ChatDisplayComponent (g_widgetMgr+0x4160, size 0x870). Only the fields the decompiled
 // functions use are named. (Included by widgetmgr.h.)
 #ifndef FRONTEND_C_VT_003AB540_H
 #define FRONTEND_C_VT_003AB540_H
@@ -6,7 +6,7 @@
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
 
-class C_vt_003AB540 : public CFeWidget
+class CB3ChatDisplayComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)

@@ -23,7 +23,7 @@ bool C_vt_003ABFEC::PollPrompt()
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_fe_557A68 = 0;
         g_feFlag_55927F = false;
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         g_feScreenTimer = g_fe_557838;
         g_feScreenPhase = 3;
         PlayFeStartSound();
@@ -37,7 +37,7 @@ bool C_vt_003ABFEC::PollPrompt()
 bool C_vt_003ABFEC::Func_78160()
 {
     char *self = (char *)this;
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         unsigned pos = *(unsigned short *)(self + 0x14);
         if (self[0x1C + pos * 8] != 0)
             return true;
@@ -67,14 +67,14 @@ bool C_vt_003ABFEC::Func_78160()
         PlayFeStartSound();
         return true;
     }
-    if (g_race.input.MenuUp(0)) {
+    if (g_game.input.MenuUp(0)) {
         unsigned short pos = *(unsigned short *)(self + 0x14);
         if (pos != 0) {
             *(unsigned short *)(self + 0x14) = pos - 1;
             return true;
         }
     }
-    if (g_race.input.MenuDown(0)) {
+    if (g_game.input.MenuDown(0)) {
         unsigned short pos = *(unsigned short *)(self + 0x14);
         if (pos + 1 < *(unsigned short *)(self + 0x16))
             *(unsigned short *)(self + 0x14) = pos + 1;
@@ -118,7 +118,7 @@ extern const int g_modeTextIdsOn0[];    // 0x0039DDF0
 extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
 extern const int kPlayText5b[];         // 0x0039DE18 mode 5: the second text
 extern const unsigned g_milestoneNeed[10];  // 0x0039DE4C
-extern int   g_fe_4D4248;               // 0x004D4248 (g_feLoader+0x240: the notice style of the last Show)
+extern int   g_fe_4D4248;               // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
 extern float g_feMovieFadeA;           // 0x0056B0E8
 extern float g_feMovieFadeB;            // 0x0056B0F4
 extern float g_feMovieFadeC;            // 0x0056B0E0
@@ -126,7 +126,7 @@ extern float g_feMovieFadeD;            // 0x0056B0A8
 
 // Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style`; the same block as C_vt_003AC06C.cpp's
 // FeFaderBegin (it realigns the caller's frame `and esp,-16` through a 16-byte object the optimiser deletes).
-static inline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
+static inline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
     int layer = w->m_layer;
@@ -159,8 +159,8 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     SetCurrentScreen(this);
     m_0f = false;
     if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
-        g_feLoader.Func_154A0();
-        g_feLoader.StopMovie();
+        g_frontEnd.Func_154A0();
+        g_frontEnd.StopMovie();
     }
     m_fade = g_feMovieFadeA;
     switch (a) {
@@ -247,7 +247,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         }
         break;
     }
-    C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
+    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
     FeFaderBegin(w, 4);
     w->Start(0);
     w->Update();

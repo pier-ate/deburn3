@@ -51,7 +51,7 @@ enum
 };
 
 // Leaves called from the functions below (stand-ins in the harness).
-void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag);   // 0x1AE340 (mgr on the stack, ret 4, flag=EBX)
+void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag);   // 0x1AE340 (mgr on the stack, ret 4, flag=EBX)
 void Render_Begin();                                            // 0x38D10
 void Render_End();                                              // 0x39140 (tail-called)
 extern CMeshRenderer g_meshRenderer;                            // 0x007397B0 (g_flowRecords[2])
@@ -104,7 +104,7 @@ struct ISessionObj
 };
 
 // The embedded objects the constructor 0x1A9930 sets up (placeholders: only their vtables are known;
-// the classes are C_vt_003B122C, C_vt_003B11A0, C_vt_003B1204 and C_vt_003B11C8).
+// the classes are C_vt_003B122C, CB3PlayerCar, CB3AICar and C_vt_003B11C8).
 
 // FUNCTION: 0x001a98c0
 bool SVehicleFlags::Func_1A98C0()
@@ -138,7 +138,7 @@ int __cdecl VehicleDistanceQSortCallback(const void *a, const void *b)
 
 // FUNCTION: 0x001a98f0
 // Copies a wide-character name (15 characters at most, always terminated) into the manager.
-void EntityMgr_SetName(CEntityMgr *mgr, const short *src)
+void EntityMgr_SetName(CB3World *mgr, const short *src)
 {
     short *dst = &Field<short>(mgr, kMgrName);
     short *end = dst + 15;
@@ -153,8 +153,8 @@ void EntityMgr_SetName(CEntityMgr *mgr, const short *src)
     *end = 0;
 }
 
-// FUNCTION: 0x001ae2f0 ?BeginReplayFrame@CEntityMgr@@QAEXXZ
-void CEntityMgr::BeginReplayFrame()
+// FUNCTION: 0x001ae2f0 ?BeginReplayFrame@CB3World@@QAEXXZ
+void CB3World::BeginReplayFrame()
 {
     EntityMgr_Prepare(this, false);
     EntityMgr_Prepare(this, true);
@@ -162,8 +162,8 @@ void CEntityMgr::BeginReplayFrame()
         (&Field<char *>(this, kMgrViews))[i][0x18F8] = true;
 }
 
-// FUNCTION: 0x001ae2a0 ?BeginFrame@CEntityMgr@@QAEXXZ (NONMATCHING M39: two Prepare calls in an if/else (`if (!g) Prepare(0) else Prepare(1)`) now give the branch/xor-mov ebx and the imm-1 store; left: the guard exit of the loop pops EBX before the jle (the game jumps to one shared pop/ret) and lacks the loop-top pad; tried (M39): while loop, guard+do-while, trailing return, flag local; earlier: bool/int/uchar flag, ternary, bool local, !=0)
-void CEntityMgr::BeginFrame()
+// FUNCTION: 0x001ae2a0 ?BeginFrame@CB3World@@QAEXXZ (NONMATCHING M39: two Prepare calls in an if/else (`if (!g) Prepare(0) else Prepare(1)`) now give the branch/xor-mov ebx and the imm-1 store; left: the guard exit of the loop pops EBX before the jle (the game jumps to one shared pop/ret) and lacks the loop-top pad; tried (M39): while loop, guard+do-while, trailing return, flag local; earlier: bool/int/uchar flag, ternary, bool local, !=0)
+void CB3World::BeginFrame()
 {
     if (!Field<int>(&g_graphicsManager, 0x50))
         EntityMgr_Prepare(this, 0);
@@ -244,7 +244,7 @@ void __stdcall EntityMgr_AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0
 #pragma inline_depth()
 
 // FUNCTION: 0x001aa920
-void EntityMgr_Clock(CEntityMgr *mgr)
+void EntityMgr_Clock(CB3World *mgr)
 {
     bool ready = ((CWorldStream *)((char *)mgr + 0x12ADC8))->Follow();
     if (g_numLocalRacers == 2) {
@@ -334,7 +334,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 
 // FUNCTION: 0x001ab560
 // Late in a race (past 1800 s, 2400 s with the front-end flag) retires every racer that hasn't finished.
-void EntityMgr_RetireLate(CEntityMgr *mgr)
+void EntityMgr_RetireLate(CB3World *mgr)
 {
     float limit = g_k3A5FF0;
     if (g_fe_5A3759)
@@ -362,7 +362,7 @@ void EntityMgr_RenderStream(void *task)
     if (Field<char>(&g_graphicsManager, 0x56)
         && !(&g_hudHidden)[Field<int>(task, 0x1C) * 0x27E0]
         && !g_752D33
-        && (!g_race.IsShowingReplay()
+        && (!g_game.IsShowingReplay()
             || !Field<ISessionObj *>(g_session, 0x1B8)->Slot41())) {
         Render_Begin();
         CMeshGroupList *list = (CMeshGroupList *)(Field<char *>(index, 0x28) + Field<signed char>(Field<void *>(task, 0x1C8), 0x7D) * 8);
@@ -372,19 +372,19 @@ void EntityMgr_RenderStream(void *task)
 }
 
 // FUNCTION: 0x001aae30
-void __stdcall EntityMgr_SetTrack(CEntityMgr *mgr, CgsID track)
+void __stdcall EntityMgr_SetTrack(CB3World *mgr, CgsID track)
 {
     Field<CgsID>(mgr, 0x12B790) = track;
     if (track != 0) {
         char name[16];
         CgsIDToString(track, name);
         Field<bool>(mgr, 0x12B799) = name[3] == 'M';
-        Field<bool>(mgr, 0x12B798) = g_race.trackList.IsEnabled(track);
+        Field<bool>(mgr, 0x12B798) = g_game.trackList.IsEnabled(track);
         bool v;
-        if (g_race.trackList.Find(track) < 0)
+        if (g_game.trackList.Find(track) < 0)
             v = true;
         else
-            v = g_race.trackList.enabled[g_race.trackList.Find(track) + 0x80] != 0;
+            v = g_game.trackList.enabled[g_game.trackList.Find(track) + 0x80] != 0;
         Field<bool>(mgr, 0x12B79A) = v;
     }
 }
@@ -952,7 +952,7 @@ found:
 
 // FUNCTION: 0x001acd20
 // Draws the buffered debug triangles (count at +0x24C4, vertices at +0x1500) when enabled (+0x24D8).
-void EntityMgr_DrawDebugBuffer(CEntityMgr *mgr)
+void EntityMgr_DrawDebugBuffer(CB3World *mgr)
 {
     if (Field<bool>(mgr, 0x24D8) && Field<int>(mgr, 0x24C4) > 0) {
         BeginDebugDraw();
@@ -980,7 +980,7 @@ static __forceinline void DrawCrashProp(const CMatrix *mat)
         LightVolumeDrawInstancesLit(1, (const float *)mat, &g_lightVolume, 0);
 }
 
-// FUNCTION: 0x001ace00 (NONMATCHING register allocation: the game keeps g_streamIndex in EBX (spilled to [esp+0x1c]) and rec offset in [esp+0x14] with the object loads reordered (session first, index second); ours holds index in a different register and re-reads it from the stack; frame (ebp, and esp,-16) and the SetStreamSource/Lit/plain branches now match; tried: stride ternary vs two calls, index local, CGameMode::Slot44 thiscall, CONV_ALIGN16_OBJ)
+// FUNCTION: 0x001ace00 (NONMATCHING register allocation: the game keeps g_streamIndex in EBX (spilled to [esp+0x1c]) and rec offset in [esp+0x14] with the object loads reordered (session first, index second); ours holds index in a different register and re-reads it from the stack; frame (ebp, and esp,-16) and the SetStreamSource/Lit/plain branches now match; tried: stride ternary vs two calls, index local, CB3GameMode::Slot44 thiscall, CONV_ALIGN16_OBJ)
 // The crash props (gm+0x5B): per light-volume type of the stream, the props still standing in the 17 linked
 // sections (state 2 = knocked loose, drawn as an object) and the loose ones. Skipped while the session's
 // mode object (slot 44) says so. this = the table (EDI); numLinks, the base section and the link offsets.
@@ -988,7 +988,7 @@ void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
 {
     CONV_ALIGN16_OBJ();
     SStreamIndex *index = g_streamIndex;
-    CGameMode *obj = Field<CGameMode *>(g_session, 0x1B8);
+    CB3GameMode *obj = Field<CB3GameMode *>(g_session, 0x1B8);
     if (obj && obj->Slot44())
         return;
     for (int t = 0; t < typeCount; t++) {
@@ -1026,7 +1026,7 @@ void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
 
 // FUNCTION: 0x001aabd0
 // Resets the debug counters and the effect render targets (this=ESI).
-void EntityMgr_ResetEffects(CEntityMgr *mgr)
+void EntityMgr_ResetEffects(CB3World *mgr)
 {
     for (int i = 0; i < 6; i++) {
         g_cullTotals[0][i] = 0;
@@ -1321,8 +1321,8 @@ void DrawModel(CModelDrawView *m);                                  // 0x18DE00 
 struct SCarDrawSort { char *car; float dist; };
 struct SVec4Raw { int x, y, z, w; };   // dword-wise copy of the camera position (no SSE load)
 
-// FUNCTION: 0x001aaf00 ?EntityMgr_RenderRaceCars@@YGXPAVCEntityMgr@@HH@Z (NONMATCHING only the second loop's entry test: the game tests the spilled first-loop count (ecx) and reloads the field at the bottom, ours reloads the field before the loop, plus the ecx/esi reload order after CanContinue; tried: list[6], dword camera copy, store-free CanContinue stand-in, real CanContinue body with leaf Elapsed (223), real PrepareTrafficView body, per-iteration stream; suspect: loop-entry form of the second loop or CanContinue stand-in clobbers; best score 15)
-void __stdcall EntityMgr_RenderRaceCars(CEntityMgr *mgr, int player, int view)
+// FUNCTION: 0x001aaf00 ?EntityMgr_RenderRaceCars@@YGXPAVCB3World@@HH@Z (NONMATCHING only the second loop's entry test: the game tests the spilled first-loop count (ecx) and reloads the field at the bottom, ours reloads the field before the loop, plus the ecx/esi reload order after CanContinue; tried: list[6], dword camera copy, store-free CanContinue stand-in, real CanContinue body with leaf Elapsed (223), real PrepareTrafficView body, per-iteration stream; suspect: loop-entry form of the second loop or CanContinue stand-in clobbers; best score 15)
+void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view)
 {
     char *m = (char *)mgr;
     SCarDrawSort list[6];
@@ -1401,12 +1401,12 @@ void __stdcall EntityMgr_RenderRaceCars(CEntityMgr *mgr, int player, int view)
 #ifdef B3_ENTITYMGR_PREPARE_BODY
 // ---- EntityMgr_Prepare (0x1AE340): one view's frame ----
 // Callees are named by address until they are decompiled (stand-ins in the harness).
-extern char g_corona[];                                        // 0x005A9A00 (CCoronaFx)
+extern char g_corona[];                                        // 0x005A9A00 (CB3EffectsManager)
 extern int   g_numNetPlayers;                               // 0x005729A8 (g_netSession+0x28)
 extern void *g_netPlayers[];                                // 0x00572988 (g_netSession+0x8)
 extern bool  g_viewHasWorld;                                // 0x004D61C4 (g_graphicsManager+0x54)
 extern bool  g_playersDrawn;                                // 0x005A3759
-extern int   g_fe4D537C;                                    // 0x004D537C (g_race+0x2E1DC)
+extern int   g_fe4D537C;                                    // 0x004D537C (g_game+0x2E1DC)
 extern unsigned char g_flowFlagC46[];                       // 0x004D0766 (g_playerFlows[n]+0xC46, stride 0xC50)
 extern bool  g_envFlag14C, g_envFlag13C;                    // 0x0060E18C / 0x0060E17C
 extern int   g_envView;                                     // 0x0060E170 (g_environment+0x130)
@@ -1448,7 +1448,7 @@ void Prep_FeReleaseHandle(void *handle);                                    // 0
 void Prep_LinkStream(void *stream);                                         // 0x19D100, this=ESI
 void Prep_RenderWater(int pass);                                            // 0x3D9E0, this=ESI, pass=EDI
 void Prep_PushRenderTarget(int target);                                     // 0x3C810, this=EDI, ret 4
-bool Prep_IsShowingReplay();                                                // 0x17310, this=EAX (g_race)
+bool Prep_IsShowingReplay();                                                // 0x17310, this=EAX (g_game)
 void Prep_DrawDebugBuffer(void *buf);                                       // 0x1ACD20, this=EAX
 
 static __forceinline bool CallSessionSlot(void *obj, int slot)
@@ -1459,7 +1459,7 @@ static __forceinline bool CallSessionSlot(void *obj, int slot)
 
 // (the annotated version of 0x1AE340 is the one further down, which calls the real functions; this older
 // address-stand-in version is kept only as the harness experiment behind B3_ENTITYMGR_PREPARE_BODY)
-void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
+void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
 {
     char *base = (char *)mgr;
     char *racer = base + flag * 0x27E0;
@@ -1533,7 +1533,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     void *blurView = (char *)g_currentView2 + 0x60;
     if (Prep_459C0(flag, blurView)) {
         CSnapSession *sess = g_session;
-        if (sess && (void *)sess == (void *)&g_race.crashSetup2P) {
+        if (sess && (void *)sess == (void *)&g_game.crashSetup2P) {
             if (Prep_IsShowingReplay()) {
                 if (!CallSessionSlot(*(void **)((char *)g_session + 0x1B8), 41)) {
                     if ((void *)g_session == (void *)&g_tracker)
@@ -1543,7 +1543,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
             sess = g_session;
         }
         blurView = (char *)g_currentView2 + 0x60;
-        if (g_feViewPasses && (void *)sess != (void *)&g_race.crashSetup2P) {
+        if (g_feViewPasses && (void *)sess != (void *)&g_game.crashSetup2P) {
             Prep_461C0(blurView);
             Prep_474D0();
         }
@@ -1558,7 +1558,7 @@ done:
 }
 #endif  // B3_ENTITYMGR_PREPARE_BODY
 
-// ---- 0x1A9C50: the world/entity reset of CRaceObj::Init (this on the stack, ret 4; `and esp,-16` frame) ----
+// ---- 0x1A9C50: the world/entity reset of CB3Game::Init (this on the stack, ret 4; `and esp,-16` frame) ----
 // Real source from the disassembly (0x1A9C50-0x1AA0F5); harness stand-ins in harness/debug/entitymgr.world.cpp.
 // Offsets are raw until the manager's layout is known.
 #include "game/locks.h"
@@ -1574,7 +1574,7 @@ done:
 struct CVehicleBank;
 void __stdcall Func_110280(CVehicleBank *bank);         // 0x00110280 (src/vehicle/surfaces.cpp)
 void BuildEffectDome(int pass);                         // 0x00032020 (src/render/render_004.cpp)
-extern CCoronaFx g_fx;                                  // 0x005A9A00
+extern CB3EffectsManager g_effectsManager;                                  // 0x005A9A00
 extern D3DVertexBuffer *g_effectVB;                     // 0x004A1CF8
 extern int   g_effectDrawArg;                           // 0x004A1CFC
 extern int   g_effectDrawArg2;                          // 0x004A1D00
@@ -1584,8 +1584,8 @@ extern int   g_45D120;                                  // 0x0045D120 (placehold
 extern int   g_45D124;                                  // 0x0045D124 (placeholder)
 struct IEntReset { virtual void Reset() = 0; };         // the object at +0x12B260, slot 0
 
-// FUNCTION: 0x001a9c50 ?Func_1A9C50@CEntityMgr@@QAEXXZ (NONMATCHING frame 0x24 vs ours 0x14 and zero-register homes: the game keeps two zero registers (ESI before the ResetAll call, EDI after it, the loop counters on the stack) where ours reuses ESI/EDI and keeps the counters in registers; ours also schedules the 0x12b258/0x12b25c zero stores before the 0x12b164/0x12b250 stores; the game inlines D3DDevice_CreateVertexBuffer2 (XMemAlloc at 0x1A9F98) where the harness stands it in as a call; tried: 1 compile only, written from the disassembly)
-void CEntityMgr::Func_1A9C50()
+// FUNCTION: 0x001a9c50 ?Construct@CB3World@@QAEXXZ (NONMATCHING frame 0x24 vs ours 0x14 and zero-register homes: the game keeps two zero registers (ESI before the ResetAll call, EDI after it, the loop counters on the stack) where ours reuses ESI/EDI and keeps the counters in registers; ours also schedules the 0x12b258/0x12b25c zero stores before the 0x12b164/0x12b250 stores; the game inlines D3DDevice_CreateVertexBuffer2 (XMemAlloc at 0x1A9F98) where the harness stands it in as a call; tried: 1 compile only, written from the disassembly)
+void CB3World::Construct()
 {
     CONV_STACK_THIS();
     char *m = (char *)this;
@@ -1607,7 +1607,7 @@ void CEntityMgr::Func_1A9C50()
     Field<int>(m, 0x12B250) = 1;
     Field<int>(m, 0x12B258) = 0;
     Field<int>(m, 0x12B25C) = 0;
-    ((CTrafficWorld *)(m + 0x4DE0))->ResetAll();
+    ((CB3TrafficSystem *)(m + 0x4DE0))->ResetAll();
     Field<float>(m, 0x3C864) = 0.25f;
     Field<float>(m, 0x3C868) = 0.6f;
     Field<float>(m, 0x3C86C) = 0.6f;
@@ -1631,7 +1631,7 @@ void CEntityMgr::Func_1A9C50()
     Field<int>(m, 0x3C908) = 0;
     Field<char>(m, 0x3C90C) = 0;
     Func_110280((CVehicleBank *)(m + 0x3C910));
-    ((CWorldEnv *)(m + 0x1265C0))->Reset();
+    ((CB3GameData *)(m + 0x1265C0))->Reset();
     Field<int>(m, 0x128C74) = 0;
     Field<int>(m, 0x128C78) = 0;
     Field<int>(m, 0x128C7C) = 0;
@@ -1657,23 +1657,23 @@ void CEntityMgr::Func_1A9C50()
     for (int i = 0; i < 2; i++) {
         char *r = m + 0x12B7D0 + i * 0x27E0;
         Field<int>(r, 0x27D0) = i;
-        ResetAIDriver((C_vt_003B1204 *)r);
+        ResetAIDriver((CB3AICar *)r);
         Field<int>(r, 0x1920) = 0;
         Field<char>(r, 0x27D9) = 0;
         Field<char *>(r, 0x1348) = r + 0x2480;
     }
     for (int i = 0; i < 5; i++)
-        ResetAIDriver((C_vt_003B1204 *)(m + 0x130790 + i * 0x2470));
+        ResetAIDriver((CB3AICar *)(m + 0x130790 + i * 0x2470));
     for (int i = 0; i < 5; i++) {
         char *d = m + 0x13BDC0 + i * 0x1AB0;
-        ResetModelState((C_vt_003B1204 *)d);
+        ResetModelState((CB3AICar *)d);
         Field<int>(d, 0x1A9C) = i;
         Field<int>(d, 0x1920) = 2;
         Field<int>(d, 0x1A98) = 0;
     }
     for (int i = 0x144334; i <= 0x144344; i += 4)
         Field<int>(m, i) = -1;
-    g_fx.Construct();
+    g_effectsManager.Construct();
     g_45D120 = 0x540;
     g_45D124 = 0;
     g_effectVB = D3DDevice_CreateVertexBuffer2(0x41C0);
@@ -1702,11 +1702,11 @@ void CEntityMgr::Func_1A9C50()
     Field<char>(m, 0x28) = 0;
     Field<float>(m, 0x1C) = 0.0f;
     Field<float>(m, 0x20) = 0.0f;
-    g_hud.Construct();
+    g_hudManager.Construct();
     Field<int>(m, 0x144384) = 1;
 }
 #ifdef B3_MVP
-// The TU's .CRT$XCU entry (0x2CB2E0): `mov esi, &g_entityMgr; call 0x1A9930`. The original constructor
+// The TU's .CRT$XCU entry (0x2CB2E0): `mov esi, &g_world; call 0x1A9930`. The original constructor
 // (and 0x1A99F0, whose vector-constructor-iterator calls use the trivial ctor 0x1A9C40) only stores the
 // vtables below. MVP: SEntityLayout's compiler vtables are not the game's, so the initialiser stores the
 // original ones (the extern "C" vtbl_<hex> symbols resolve into the .rdata blob).
@@ -1721,7 +1721,7 @@ static struct SEntityMgrInit
 {
     SEntityMgrInit()
     {
-        char *m = (char *)&g_entityMgr;
+        char *m = (char *)&g_world;
         char *e = m + 0x3C910;
         SetVtables(e + 0x1CB80, 2, 0x4AD0, vtbl_3B1160);
         SetVtables(e + 0x26120, 5, 0x1580, vtbl_3B1240);
@@ -1737,7 +1737,7 @@ static struct SEntityMgrInit
 } s_entityMgrInit;
 #endif  // B3_MVP
 // ---- 0x1AA100: the world load/prepare step (CB3World::Prepare; mgr on the stack, ret 4) ----
-// MVP draft from the disassembly (0x1AA100-0x1AA6A2). CRaceObj::Update steps it every frame (state at
+// MVP draft from the disassembly (0x1AA100-0x1AA6A2). CB3Game::Update steps it every frame (state at
 // +0x144384, set to 1 by 0x1A9C50) and runs the front end while it returns false. With no track id
 // (+0x12B790) state 6 jumps straight to the finish (the front end's path).
 #include "audio/audiogame.h"
@@ -1751,15 +1751,15 @@ bool __stdcall Func_10C5F0(SCrashTableInit *table);             // 0x0010C5F0
 bool Func_18CBC0(SStreamCopy *self);                            // 0x0018CBC0 (self=EAX)
 void ResetEntityTable(CVehicleBank *bank);                      // 0x00110420 (bank=EBX)
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);   // 0x001A28B0
-bool __stdcall FxInit17EE00(CCoronaFx *fx);                     // 0x0017EE00
+bool __stdcall FxInit17EE00(CB3EffectsManager *fx);                     // 0x0017EE00
 bool EntityMgr_LoadRaceFlow();                                  // 0x00167220 (not decompiled)
 void EntityMgr_ResetPlayerFlow(void *flow);                     // 0x001674B0 (flow=ESI; not decompiled)
-void EntityMgr_ComputeBounds(CEntityMgr *mgr);                  // 0x001AB1A0 (mgr=EAX; not decompiled)
+void EntityMgr_ComputeBounds(CB3World *mgr);                  // 0x001AB1A0 (mgr=EAX; not decompiled)
 extern CAudioGame g_audioGame40E120;                            // 0x0040E120
 extern bool  g_feFlag_55927C;                                   // 0x0055927C
 extern int   g_numNetPlayers5729A8;                             // 0x005729A8 (g_netSession+0x28)
 extern char *g_netPlayers572988[];                              // 0x00572988 (g_netSession+0x8)
-extern void *g_raceMode4D5370;                                  // 0x004D5370 (g_race's current mode)
+extern void *g_raceMode4D5370;                                  // 0x004D5370 (g_game's current mode)
 extern char  g_mode4D4290[];                                    // 0x004D4290
 extern char *g_raceSetup4D532C;                                 // 0x004D532C
 extern short g_racerNames4CFAD4[];                              // 0x004CFAD4 (stride 0x24 bytes)
@@ -1776,7 +1776,7 @@ static void SetViewName(char *view, const char *utf8)
     Utf8ToUnicode(utf8, (UTF16 *)(view + 0x1984), 0x10);
 }
 
-// FUNCTION: 0x001aa100 ?EntityMgr_LoadStep@@YG_NPAVCEntityMgr@@@Z (NONMATCHING)
+// FUNCTION: 0x001aa100 ?EntityMgr_LoadStep@@YG_NPAVCB3World@@@Z (NONMATCHING)
 // Promoted from the MVP draft (behaviour unchanged). Differs: the game keeps the constant 2 in ESI from the switch
 // head (state=2 stores, g_numLocalRacers == 2 compares) and a zero register (EDI/EBX) only in the finish block,
 // with `push 0`/`mov [..],0` immediates before it; ours hoists zero into EBX at entry (push ebx, cmp eax,ebx) and
@@ -1787,7 +1787,7 @@ static void SetViewName(char *view, const char *utf8)
 // not make this NEED. The two 0x12B790 tests as one CgsID (64-bit) compare give the game's `mov [790]; or [794]`
 // order: 377 -> 368. Left: the hoisted zero register (ours EBX at entry, the game immediates until the finish block)
 // and the constant 2 in ESI; best score 368.
-bool __stdcall EntityMgr_LoadStep(CEntityMgr *mgr)
+bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
 {
     CONV_ALIGN_NEED();
     char *m = (char *)mgr;
@@ -1804,7 +1804,7 @@ bool __stdcall EntityMgr_LoadStep(CEntityMgr *mgr)
     case 2:
         state = 3;
     case 3:
-        if (!((CWorldEnv *)(m + 0x1265C0))->Prepare())
+        if (!((CB3GameData *)(m + 0x1265C0))->Prepare())
             return false;
         state = 4;
     case 4:
@@ -1870,7 +1870,7 @@ bool __stdcall EntityMgr_LoadStep(CEntityMgr *mgr)
             return false;
         state = 0xD;
     case 0xD:
-        if (!((CTrafficWorld *)(m + 0x4DE0))->UpdateLoad())
+        if (!((CB3TrafficSystem *)(m + 0x4DE0))->UpdateLoad())
             return false;
         state = 0xE;
     case 0xE:
@@ -1921,11 +1921,11 @@ finish:
             if (g_fe_5A3759)
                 SetViewName(view, g_name57C398);
             else
-                EntityMgr_SetName((CEntityMgr *)view, g_racerNames4CFAD4 + Field<int>(view, 0x27D0) * 0x12);
+                EntityMgr_SetName((CB3World *)view, g_racerNames4CFAD4 + Field<int>(view, 0x27D0) * 0x12);
             break;
         case 1: {
             char *tbl = Field<char *>(g_raceSetup4D532C, 0xC);
-            EntityMgr_SetName((CEntityMgr *)view, Field<const short *>(tbl, 0xBF0 + (i - Field<int>(m, 0x12B7C0)) * 4));
+            EntityMgr_SetName((CB3World *)view, Field<const short *>(tbl, 0xBF0 + (i - Field<int>(m, 0x12B7C0)) * 4));
             break;
         }
         case 2:
@@ -1939,7 +1939,7 @@ finish:
     bool track = Field<CgsID>(m, 0x12B790) != 0;
     if (track) {
         ResetEntityTable((CVehicleBank *)(m + 0x3C910));
-        g_hud.Setup();
+        g_hudManager.Setup();
     }
     for (int i = 0; i < g_numNetPlayers5729A8; i++)
         if (g_netPlayers572988[i])
@@ -1950,7 +1950,7 @@ finish:
             a = Field<int>(Field<char *>(m, 0x126B2C), 0x3EC);
         UpdateTrafficSections((CTrafficWorldView *)(m + 0x4DE0), (int)(m + 0x126948), a);
     }
-    FxInit17EE00(&g_fx);
+    FxInit17EE00(&g_effectsManager);
     for (int i = 0x144334; i <= 0x144344; i += 4)
         if (Field<int>(m, i) == -1)
             Field<int>(m, i) = 0;
@@ -1991,7 +1991,7 @@ struct IEntRelease { virtual void v0(); virtual void v1(); virtual void Release(
 // Releases the world: stops the clock, releases the live entities and the environment; with a track loaded
 // also the player flows, the race camera data, the track bloom, the streams, the entity pools and traffic,
 // the lighting, the HUD and the game audio.
-void EntityMgr_Release(CEntityMgr *mgr)
+void EntityMgr_Release(CB3World *mgr)
 {
     char *m = (char *)mgr;
     Field<int>(m, 0x144384) = 0x18;
@@ -2006,7 +2006,7 @@ void EntityMgr_Release(CEntityMgr *mgr)
         Field<int>(m, 0x12B7A8 + i * 4) = 0;
     Field<int>(m, 0x12B79C) = 0;
     Field<int>(m, 0x12B7A4) = 0;
-    ((CWorldEnv *)(m + 0x1265C0))->Shutdown();
+    ((CB3GameData *)(m + 0x1265C0))->Shutdown();
     if (!(Field<int>(m, 0x12B794) | Field<int>(m, 0x12B790)))
         return;
     for (int i = 0; i < Field<int>(m, 0x12B7C0); i++)
@@ -2051,7 +2051,7 @@ void EntityMgr_Release(CEntityMgr *mgr)
     g_environment.ResetLighting();
     g_5B93A4 = 0; g_5C74F4 = 0; g_5D5644 = 0; g_5E3794 = 0; g_5E38BC = 0;
     g_5E39AC = 0; g_5E3A9C = 0; g_5E3B8C = 0; g_5E3C7C = 0; g_5E3D6C = 0;
-    g_hud.Shutdown();
+    g_hudManager.Shutdown();
     g_audioGame40E120.Release();
 }
 
@@ -2060,7 +2060,7 @@ void EntityMgr_Release(CEntityMgr *mgr)
 // Bounds of the track's AI points: the highest index used by the 0x12B778 segments (16 bytes each, a list of
 // ushort pairs at +0 and a count-1 at +0xC) bounds the points at +0x12B774 (16 bytes each). Min at +0x144360, max
 // at +0x144370, centre at +0x144350.
-void EntityMgr_ComputeBounds(CEntityMgr *mgr)
+void EntityMgr_ComputeBounds(CB3World *mgr)
 {
     CONV_ALIGN16_OBJ();
     char *m = (char *)mgr;
@@ -2098,7 +2098,7 @@ extern char  g_racerInfo4CFAD0[];                               // 0x004CFAD0 (s
 extern int   g_numNetPlayers5729A8;                             // 0x005729A8 (g_netSession+0x28)
 extern char *g_netPlayers572988[];                              // 0x00572988 (g_netSession+0x8)
 
-struct SRaceEntityList                 // CEntityMgr +0x12B79C
+struct SRaceEntityList                 // CB3World +0x12B79C
 {
     int   count;                        // +0x12B79C
     int   m_7a0;
@@ -2112,7 +2112,7 @@ struct SRaceEntityList                 // CEntityMgr +0x12B79C
 // FUNCTION: 0x001aacb0
 // Fills the live entity list: numA player cars (+0x12B7D0, stride 0x27E0) then numB opponents (+0x130790,
 // stride 0x2470); in a network race one entry per session player (local car or a network car at +0x13BDC0).
-void __stdcall EntityMgr_StartRace(CEntityMgr *mgr, int numB, int numOpponents, int numA)
+void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, int numA)
 {
     char *m = (char *)mgr;
     SRaceEntityList &e = Field<SRaceEntityList>(m, 0x12B79C);
@@ -2154,12 +2154,12 @@ void __stdcall EntityMgr_StartRace(CEntityMgr *mgr, int numB, int numOpponents, 
         e.list[i] = 0;
 }
 
-// ---- 0x1AA720: the world's per-frame update (this on the stack, ret 4; called by CRaceObj::UpdateCurrent); harness-visible since p561 (/FORCE:UNRESOLVED) ----
+// ---- 0x1AA720: the world's per-frame update (this on the stack, ret 4; called by CB3Game::UpdateCurrent); harness-visible since p561 (/FORCE:UNRESOLVED) ----
 #include "world/texanim.h"
 #include "physics/corona.h"
 void TrafficUpdate_1A20F0(void *traffic);                       // 0x001A20F0 (traffic=EBX; not decompiled)
 void __stdcall EntityBankUpdate_110AF0(void *bank, float dt);   // 0x00110AF0 (ret 8; not decompiled)
-void __stdcall FxUpdate_1839E0(CCoronaFx *fx);                  // 0x001839E0 (fx=EBX and on the stack, ret 4; not decompiled)
+void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx);                  // 0x001839E0 (fx=EBX and on the stack, ret 4; not decompiled)
 void ContactTableUpdate_17AAC0();                               // 0x0017AAC0 (not decompiled)
 struct CRetireView;                                             // defined in vehicle/surfaces.cpp
 void RetireFinishedSlots(CRetireView *bank);                    // 0x00111850 (bank=ESI; vehicle/surfaces.cpp)
@@ -2169,15 +2169,15 @@ struct IEntUpdate { virtual void v0(); virtual void Update(); };   // the entiti
 static inline void EntityMgr_TouchPads(char player)
 {
     CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, player);
+    g_game.input.GetPads(pads, player);
     CPad **p = pads;
     for (int i = 0; i < kNumPads; i++, p++)
         if (*p)
             Field<float>(*p, 0x184) = g_timeNow;
 }
 
-// FUNCTION: 0x001aa720 ?Func_1AA720@CEntityMgr@@ (NONMATCHING p561 promoted draft from the disassembly; esc163: CONV_ALIGN_NEED() here + the aligned driver caller UpdateCurrentAligned (game caller 0x17060 pads) = the game's entry pushes (235 -> 224; either half alone 235); GetPads / CEnvironment::Update / CTexAnimator::Update stand-ins (harness/debug/entitymgr.update.cpp, were undefined externals) 224 -> 203; pointer-walk pad loop 183; 64-bit `!Field<__int64>(0x12B790)` test gives the game's `mov edx,[790]; or edx,[794]` (an int `a | b` loads 794 first in either order) 181. Left: this in EBX (game EBP) because the CEnvironment::Update stand-in takes ESI (game EBX: two live volatiles did not move it); the game unrolls the 2-player pad loop (AL = 0 then 1; an inline helper called twice gives that shape but scores 191) and lays the paused block first (an inverted `if` compiles the same); best score 181)
-void CEntityMgr::Func_1AA720()
+// FUNCTION: 0x001aa720 ?Update@CB3World@@ (NONMATCHING p561 promoted draft from the disassembly; esc163: CONV_ALIGN_NEED() here + the aligned driver caller UpdateCurrentAligned (game caller 0x17060 pads) = the game's entry pushes (235 -> 224; either half alone 235); GetPads / CEnvironment::Update / CTexAnimator::Update stand-ins (harness/debug/entitymgr.update.cpp, were undefined externals) 224 -> 203; pointer-walk pad loop 183; 64-bit `!Field<__int64>(0x12B790)` test gives the game's `mov edx,[790]; or edx,[794]` (an int `a | b` loads 794 first in either order) 181. Left: this in EBX (game EBP) because the CEnvironment::Update stand-in takes ESI (game EBX: two live volatiles did not move it); the game unrolls the 2-player pad loop (AL = 0 then 1; an inline helper called twice gives that shape but scores 191) and lays the paused block first (an inverted `if` compiles the same); best score 181)
+void CB3World::Update()
 {
     CONV_STACK_THIS();
     CONV_ALIGN_NEED();
@@ -2192,7 +2192,7 @@ void CEntityMgr::Func_1AA720()
     }
     if (!Field<CgsID>(m, 0x12B790))
         return;
-    if (g_race.feLocalPlayer == -1)
+    if (g_game.feLocalPlayer == -1)
         EntityMgr_Clock(this);
     if (Field<char>(m, 0x144331) || Field<char>(m, 0x144330))
         return;
@@ -2200,15 +2200,15 @@ void CEntityMgr::Func_1AA720()
         Field<IEntUpdate *>(m, 0x12B7A8 + i * 4)->Update();
     UpdateRaceResults((CRaceResults *)(m + 0x126B50));
     TrafficUpdate_1A20F0(m + 0x4DE0);
-    ((CWorldEnv *)(m + 0x1265C0))->Update();
+    ((CB3GameData *)(m + 0x1265C0))->Update();
     EntityBankUpdate_110AF0(m + 0x3C910, Field<float>(m, 0x1C));
-    g_fx.EndUpdate();
+    g_effectsManager.EndUpdate();
     for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
-        Field<SFxCrashCarEx *>(m, 0x3C98C + i * 0x30)->UpdateEffects(&g_fx);
+        Field<SFxCrashCarEx *>(m, 0x3C98C + i * 0x30)->UpdateEffects(&g_effectsManager);
     for (int i = 0; i < Field<int>(m, 0x12359C); i++)
-        FxCrashUpdate(&g_fx, Field<SFxCrashCar *>(m, 0x123490 + i * 4));
-    FxUpdate_1839E0(&g_fx);
-    g_fx.Func_17F360();
+        FxCrashUpdate(&g_effectsManager, Field<SFxCrashCar *>(m, 0x123490 + i * 4));
+    FxUpdate_1839E0(&g_effectsManager);
+    g_effectsManager.Func_17F360();
     ((CFlowRecord *)(m + 0x128D10))->Func_164FB0(Field<float>(m, 0x1C));
     ((CFlowRecord *)(m + 0x129D60))->Func_164FB0(Field<float>(m, 0x1C));
     ContactTableUpdate_17AAC0();
@@ -2262,7 +2262,7 @@ extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
 #endif  // B3_MVP
 #include "world/trafficnet.h"                                      // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
 // (0x1ADD60 is RenderStreamDecals, above the B3_MVP section.)
-void __stdcall CoronaFxDraw(CCoronaFx *fx, int view);               // 0x0017F7E0 (render/render_006.cpp)
+void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view);               // 0x0017F7E0 (render/render_006.cpp)
 void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; vehicle_012.cpp)
 extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 
@@ -2296,7 +2296,7 @@ static __forceinline void PrepareReflect(CWorldStream *stream)
 }
 
 // FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING p594: entry now flag=EBX, mgr on the stack, ret 4 as in the game (the game's frame is `and esp,-8`, ebp = frame pointer: a deleted CVec2 in a forceinline helper with real work, PrepareReflect, gives it; the lit-stream call goes through a wrapper so RenderGroup 0x1AD050 / RenderStreamLit 0x1AD7A0 keep their MATCH); callers BeginFrame/BeginReplayFrame MATCH with the real body; remaining ~226 diff lines in the body past the prologue not analysed; callee stand-ins in entitymgr.prep.cpp; tried before: plain decl, __stdcall, CONV_STACK(mgr), CONV_ALIGN_NEED (no realign), CONV_ALIGN_OBJ in the body (costs 0x1AD050/0x1AD7A0)
-void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
+void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
 {
     char *base = (char *)mgr;
     char *racer = base + flag * 0x27E0;
@@ -2330,15 +2330,15 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
     PrepareDrawStreamLit(stream);
     g_environment.DrawEffect();
-    g_fx.ResetAnchor();
+    g_effectsManager.ResetAnchor();
     if (Field<bool>(stream, 0x12AE0C - 0x12ADC8))
-        RenderTraffic((CTrafficWorld *)(base + 0x4DE0), flag);
+        RenderTraffic((CB3TrafficSystem *)(base + 0x4DE0), flag);
     EntityMgr_RenderRaceCars(mgr, flag, flag);
-    g_fx.ClearLists();
+    g_effectsManager.ClearLists();
     RenderStreamDecals((CWorldStream *)stream);
     DrawBlobShadows((CScoreShadowView *)((char *)&g_environment + 0x640), flag);
-    g_fx.Render(flag);
-    CoronaFxDraw(&g_fx, flag);
+    g_effectsManager.Render(flag);
+    CoronaFxDraw(&g_effectsManager, flag);
     ((CVehicleModelSet *)(base + 0x1265C0))->UpdateLights(flag);
     EntityMgr_RenderStream(stream);
     if (g_fe_5A3759) {
@@ -2354,7 +2354,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
         }
     }
     if (!Field<bool>(base, 0x144333) && Field<bool>(gm, 0x54)) {
-        if (g_race.IsShowingReplay())
+        if (g_game.IsShowingReplay())
             ((CRacerTags *)(base + 0x12B260))->Render();
         else
             DrawResultTags((CRaceResults *)(base + 0x126B50), flag);
@@ -2365,13 +2365,13 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     if (flag < g_localCountA) {
         CLocalSlot *slot = &g_localSlotA + flag;
         if (slot)
-            EntityMgr_DrawDebugBuffer((CEntityMgr *)((char *)slot + 0x1590));
+            EntityMgr_DrawDebugBuffer((CB3World *)((char *)slot + 0x1590));
     }
     g_environment.SpawnSunFlare();
     g_app.DrawDebug();
-    if (Field<int>(&g_race, 0x2E1DC) == -1)
+    if (Field<int>(&g_game, 0x2E1DC) == -1)
         RenderBloom(&g_graphicsManager, (const float *)((char *)g_currentView2 + 0x50),
-                    Field<unsigned char>(&g_race, 0x295C6 + flag * 0xC50));
+                    Field<unsigned char>(&g_game, 0x295C6 + flag * 0xC50));
     g_environment.SpawnFlareA();
     // FlushFlareC (0x33740, the sun-flare quads). Round 17 left it out (its first call jumped into data
     // from RwXbDrawWithState -> RwXbFlushRenderStates). Round 48: on in every MVP link (fixed ghost-loop
@@ -2384,8 +2384,8 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
         // 0x1AE629-0x1AE698: while a 2P crash setup is current and a replay is showing with session slot 41
         // false, the original can skip the blur passes (its g_tracker compare there is a compiler artifact).
         CSnapSession *sess = g_session;
-        if (sess && (void *)sess == (void *)&g_race.crashSetup2P) {
-            if (g_race.IsShowingReplay()) {
+        if (sess && (void *)sess == (void *)&g_game.crashSetup2P) {
+            if (g_game.IsShowingReplay()) {
                 if (!((PFN)(*(void ***)Field<void *>(g_session, 0x1B8))[41])(Field<void *>(g_session, 0x1B8), 0)) {
                     if ((void *)g_session == (void *)&g_tracker)
                         goto done;
@@ -2393,7 +2393,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
             }
             sess = g_session;
         }
-        if (g_feViewPasses && (void *)sess != (void *)&g_race.crashSetup2P) {
+        if (g_feViewPasses && (void *)sess != (void *)&g_game.crashSetup2P) {
             DrawScreenBlur((const float *)((char *)g_currentView2 + 0x60));
             DrawScreenBlur2((const float *)((char *)g_currentView2 + 0x60));
         }
@@ -2445,7 +2445,7 @@ struct SBlurTune;
 extern SBlurTune g_blurTune;                                        // 0x004D6FE0 (+0x25 a flag; render/radialblur.cpp)
 
 // FUNCTION: 0x001ae6f0 (NONMATCHING harness-visible draft from the disassembly (p556); not tuned: callees are linked with /FORCE:UNRESOLVED)
-void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor)
+void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
 {
     char *base = (char *)mgr;
     char *gm = (char *)&g_graphicsManager;
@@ -2475,7 +2475,7 @@ void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor)
     D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
     EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
     g_environment.DrawEffect();
-    g_fx.ResetAnchor();
+    g_effectsManager.ResetAnchor();
     SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
     if (car) {
         Mvp_SetLobbyLight(car, true);
@@ -2489,15 +2489,15 @@ void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor)
         DrawModel((CModelDrawView *)car);
     }
     ResetBlurDeviceState();
-    g_fx.ClearLists();
+    g_effectsManager.ClearLists();
     EntityMgr_DrawMeshLists(&g_meshRenderer, 1);
     EntityMgr_DrawMeshLists(&g_meshRenderer, 2);
     if (cursor >= 0)
         SetupScoreShadow((CScoreShadowView *)((char *)&g_environment + 0x640), cursor);
     g_environment.SpawnSunFlare();
-    if (Field<int>(&g_race, 0x2E1DC) == -1)
+    if (Field<int>(&g_game, 0x2E1DC) == -1)
         RenderBloom(&g_graphicsManager, (const float *)((char *)g_currentView2 + 0x50),
-                    Field<unsigned char>(&g_race, 0x295C6));
+                    Field<unsigned char>(&g_game, 0x295C6));
     g_environment.SpawnFlareA();
     if (Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
         FlushFlareC();

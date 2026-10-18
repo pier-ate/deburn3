@@ -5,7 +5,7 @@
 
 // FUNCTION: 0x001a75a0
 // Takes the vehicle (and its trailer) out of the traffic. Seven callers.
-void CTrafficDriver::Remove()
+void CB3TrafficVehicle::Remove()
 {
     m_17a |= 1;
     ReleaseRoute();
@@ -15,17 +15,17 @@ void CTrafficDriver::Remove()
     } else if (m_trailer && !(m_174 & 2)) {
         m_trailer->Remove();
     }
-    g_trafficWorld.ReleaseCar(this, true);
+    g_trafficSystem.ReleaseCar(this, true);
     m_174 = 0;
 }
 
 // FUNCTION: 0x001a8c30
-void CTrafficDriver::ReleaseRoute()
+void CB3TrafficVehicle::ReleaseRoute()
 {
     if (m_route) {
         ((CTrafficCar *)m_route)->Unlink();
         m_route->Clear();
-        g_trafficWorld.FreeRoute((CTrafficCar *)m_route);
+        g_trafficSystem.FreeRoute((CTrafficCar *)m_route);
         m_route = 0;
     }
     if (m_link) {
@@ -37,10 +37,10 @@ void CTrafficDriver::ReleaseRoute()
 #include "world/trafficaxle.h"
 #include <math.h>
 #include "game/racers.h"                // g_raceState.numRacers / racers (0x73A19C / 0x73A1A8)
-extern const float g_trafficTypeLean[];                 // 0x003A5E74 (by CTrafficDriver::m_type; -> +0x15C)
+extern const float g_trafficTypeLean[];                 // 0x003A5E74 (by CB3TrafficVehicle::m_type; -> +0x15C)
 extern const int   g_trafficModelTab[];                 // 0x004795E8 (stride 0xB0 by +0x176; dword 0 -> +0x168)
 extern unsigned char g_trafficScriptLock;               // 0x00649B99
-extern CTrafficDriver *g_trafficScriptDriver;           // 0x00739C68
+extern CB3TrafficVehicle *g_trafficScriptDriver;           // 0x00739C68
 
 static __forceinline void ResetAxle(CTrafficAxle &a)
 {
@@ -53,9 +53,9 @@ static __forceinline void ResetAxle(CTrafficAxle &a)
     a.m_points = 0;
 }
 
-// FUNCTION: 0x001a7210 ?Setup@CTrafficDriver@@QAE_NHH@Z (NONMATCHING store schedule differs: the game uses the zero in EBX (xor ebx,ebx, compares of the body flag bytes against BL), loads body (+0xB0) after the axle stores and keeps the axle stores in a different interleave (ax0 point/pos/dir/quads, route/link/points, ax1); the body-vector reads are movaps copies as in the game; tried: loop vs two forceinline ResetAxle calls, CVec4 local copies, integer vs movaps vector copies)
+// FUNCTION: 0x001a7210 ?Setup@CB3TrafficVehicle@@QAE_NHH@Z (NONMATCHING store schedule differs: the game uses the zero in EBX (xor ebx,ebx, compares of the body flag bytes against BL), loads body (+0xB0) after the axle stores and keeps the axle stores in a different interleave (ax0 point/pos/dir/quads, route/link/points, ax1); the body-vector reads are movaps copies as in the game; tried: loop vs two forceinline ResetAxle calls, CVec4 local copies, integer vs movaps vector copies)
 // Initialises a freshly popped driver for a vehicle type (a2 & 1: scripted).
-bool CTrafficDriver::Setup(int type, int a2)
+bool CB3TrafficVehicle::Setup(int type, int a2)
 {
     CTrafficAxle *ax = (CTrafficAxle *)this;
     char *body = (char *)m_body;
@@ -124,10 +124,10 @@ bool CTrafficDriver::Setup(int type, int a2)
     return true;
 }
 
-// FUNCTION: 0x001a7600 ?InitalisePosition@CTrafficDriver@@QAEXXZ
+// FUNCTION: 0x001a7600 ?InitalisePosition@CB3TrafficVehicle@@QAEXXZ
 // Places the driver on its lane car's frame and attaches both axles (the PS2 build's
 // CB3TrafficVehicle::InitalisePosition).
-void CTrafficDriver::InitalisePosition()
+void CB3TrafficVehicle::InitalisePosition()
 {
     CTrafficAxle *ax = (CTrafficAxle *)this;
     m_bc = m_b4 = 0.0f;                 // (chained, and 1.0 stored between the zeros: the game's store order)
@@ -167,16 +167,16 @@ void CTrafficDriver::InitalisePosition()
         m_trailer->InitaliseTrailerPosition();
 }
 
-// FUNCTION: 0x001a8220 ?InitaliseTrailerPosition@CTrafficDriver@@QAEXXZ
+// FUNCTION: 0x001a8220 ?InitaliseTrailerPosition@CB3TrafficVehicle@@QAEXXZ
 // (esc114: the scaled row is `prod = at; prod = prod * k;`, a copy scaled in place; `prod = at * k` swapped
 // the at/prod XMM registers, score 31.)
 // Places every towed vehicle in the chain behind this one (this=EAX): copies the lead's state,
 // derives the trailer's two axles from the lead's frame and refreshes the racer distance lists.
-void CTrafficDriver::InitaliseTrailerPosition()
+void CB3TrafficVehicle::InitaliseTrailerPosition()
 {
-    CTrafficDriver *t = this;
+    CB3TrafficVehicle *t = this;
     do {
-        CTrafficDriver *p = (CTrafficDriver *)t->m_10c;
+        CB3TrafficVehicle *p = (CB3TrafficVehicle *)t->m_10c;
         if (!p)
             return;
         CTrafficAxle *ax = (CTrafficAxle *)t;
@@ -188,7 +188,7 @@ void CTrafficDriver::InitaliseTrailerPosition()
         CVec4 at;
         at = p->m_matrix.row[2];
         CVec4 prod = at;
-        prod = prod * ((CTrafficDriver *)t->m_10c)->m_134;
+        prod = prod * ((CB3TrafficVehicle *)t->m_10c)->m_134;
         CVec4 base = Vec4Add(p->m_matrix.row[3], prod);
         t->m_matrix.row[2] = at;
         t->m_matrix.row[3] = Vec4Add(base, t->m_matrix.row[2] * t->m_138);
@@ -221,7 +221,7 @@ void CTrafficDriver::InitaliseTrailerPosition()
             CVec4 d = Vec4Sub(t->m_matrix.row[3], *(CVec4 *)((char *)g_raceState.racers[r] + 0x40));
             d.y = 0.0f;
             float dist = d.Length();
-            CTrafficWorld &w = g_trafficWorld;
+            CB3TrafficSystem &w = g_trafficSystem;
             w.m_racerDist[r][t->m_index] = dist;
             if (dist < 16.0f)
                 w.m_362AE[r][w.m_3635C[r]++] = t->m_index;      // g_nearTraffic / g_numNearTraffic
@@ -233,7 +233,7 @@ void CTrafficDriver::InitaliseTrailerPosition()
     } while (t);
 }
 
-// FUNCTION: 0x001a8640 ?UpdateTrailerPosition@CTrafficDriver@@QAEXXZ (NONMATCHING)
+// FUNCTION: 0x001a8640 ?UpdateTrailerPosition@CB3TrafficVehicle@@QAEXXZ (NONMATCHING)
 // Differs: the game keeps the matrix pointer in a stack slot ([esp+0x14], spilled at entry) and derives the
 // first `at` pointer from it with `add esi,0x20` (frame slots +4 vs ours); ours keeps the matrix in ESI and
 // addresses [esi+0x20]. Prologue, hitch flag, vector maths and racer loop are the game's. Tried: m pointer
@@ -242,7 +242,7 @@ void CTrafficDriver::InitaliseTrailerPosition()
 // is the lead's position plus its at row * m_134; the axles follow it, the frame is rebuilt from them, the
 // wheel roll angle advances and the racer distance lists are refreshed (the PS2 build's
 // CB3TrafficVehicle::UpdateTrailerPosition). A removed lead (m_17a & 1) just copies the lead's frame.
-void CTrafficDriver::UpdateTrailerPosition()
+void CB3TrafficVehicle::UpdateTrailerPosition()
 {
     CTrafficAxle *ax = (CTrafficAxle *)this;
     bool follow;
@@ -254,7 +254,7 @@ void CTrafficDriver::UpdateTrailerPosition()
         follow = true;
     else
         follow = false;
-    CTrafficDriver *p = (CTrafficDriver *)m_10c;
+    CB3TrafficVehicle *p = (CB3TrafficVehicle *)m_10c;
     CMatrix *m = &m_matrix;
     m_17a = p->m_17a;
     m_blink = p->m_blink;
@@ -319,7 +319,7 @@ void CTrafficDriver::UpdateTrailerPosition()
             CVec4 d = Vec4Sub(m_matrix.row[3], *(CVec4 *)((char *)g_raceState.racers[r] + 0x40));
             d.y = 0.0f;
             float dist = d.Length();
-            CTrafficWorld &w = g_trafficWorld;
+            CB3TrafficSystem &w = g_trafficSystem;
             w.m_racerDist[r][m_index] = dist;
             if (dist < 16.0f)
                 w.m_362AE[r][w.m_3635C[r]++] = m_index;         // g_nearTraffic / g_numNearTraffic
@@ -372,11 +372,11 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->m_3E = 0xFFFF;
 }
 
-// FUNCTION: 0x001a6b40 ?Update@CTrafficDriver@@QAEXPAUCTrafficRacer@@H@Z (NONMATCHING esc45: `this` now arrives in EAX and is copied to EDI like the game, since Drive 0x1A7910 (this=EDI direct) is real source: a function that passes its own used `this` to a callee taking it directly in a callee-saved register receives it in EAX and copies it; first difference now the float constants/xmm homes of the near-racer test (game xmm3/xmm4, ours xmm2/xmm3) and the jle displacement; block layout (nearAny arm, removal as the else-arm last), loops, timers and the inlined Remove now follow the game; tried: if/else restructure of the route test, local copies for the brake/blink/horn timers, driver loop with a live index in the harness (no effect on the convention: a single call gives the same EAX copy))
+// FUNCTION: 0x001a6b40 ?Update@CB3TrafficVehicle@@QAEXPAUCTrafficRacer@@H@Z (NONMATCHING esc45: `this` now arrives in EAX and is copied to EDI like the game, since Drive 0x1A7910 (this=EDI direct) is real source: a function that passes its own used `this` to a callee taking it directly in a callee-saved register receives it in EAX and copies it; first difference now the float constants/xmm homes of the near-racer test (game xmm3/xmm4, ours xmm2/xmm3) and the jle displacement; block layout (nearAny arm, removal as the else-arm last), loops, timers and the inlined Remove now follow the game; tried: if/else restructure of the route test, local copies for the brake/blink/horn timers, driver loop with a live index in the harness (no effect on the convention: a single call gives the same EAX copy))
 // Per frame, per traffic vehicle (this=EAX; racers and count on the stack, ret 8): works out which racers are
-// close (m_17b bit per racer, the g_trafficWorld near lists), removes a vehicle that ran off the end of its
+// close (m_17b bit per racer, the g_trafficSystem near lists), removes a vehicle that ran off the end of its
 // lane, then updates its link, places/reacts/drives it and runs the brake, indicator and horn timers.
-void CTrafficDriver::Update(CTrafficRacer *racers, int count)
+void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
 {
     bool nearAny = false;
     m_c8 = 0xD;
@@ -392,7 +392,7 @@ void CTrafficDriver::Update(CTrafficRacer *racers, int count)
                 m_17b |= (unsigned char)(1 << i);
             else
                 m_17b &= (unsigned char)~(1 << i);
-            g_trafficWorld.m_racerFlag[i][g_trafficWorld.m_36350[i]++] = m_index;
+            g_trafficSystem.m_racerFlag[i][g_trafficSystem.m_36350[i]++] = m_index;
         } else {
             m_17b &= (unsigned char)~(1 << i);
         }
@@ -401,7 +401,7 @@ void CTrafficDriver::Update(CTrafficRacer *racers, int count)
         CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].pos);
         d.y = 0.0f;
         float dist = d.Length();
-        CTrafficWorld &w = g_trafficWorld;
+        CB3TrafficSystem &w = g_trafficSystem;
         w.m_racerDist[i][m_index] = dist;
         if (nearAny && (dist < 100.0f || (m_174 & 4)) && !(m_174 & 2)) {
             if (dist < 16.0f && w.m_3635C[i] < 8)
@@ -427,7 +427,7 @@ void CTrafficDriver::Update(CTrafficRacer *racers, int count)
                 InitalisePosition();
             }
             if (!(m_174 & 4) && !g_trafficFrozen)
-                ReactToRacers(racers, count);
+                DoTrafficBehaviour(racers, count);
             Drive();
             route = (CTrafficCar *)m_route;
             if (0.0f >= route->m_18) {
@@ -491,11 +491,11 @@ void CTrafficDriver::Update(CTrafficRacer *racers, int count)
         m_17a |= 1;
         route->Unlink();
         m_route->Clear();
-        CTrafficCar *r = (CTrafficCar *)m_route;                // CTrafficWorld::FreeRoute, expanded
+        CTrafficCar *r = (CTrafficCar *)m_route;                // CB3TrafficSystem::FreeRoute, expanded
         ResetRouteFields(r);
-        r->behind = g_trafficWorld.m_routeCursor->m_49;
-        g_trafficWorld.m_routeCursor = r;
-        ClearSlotBit(g_trafficWorld.m_freeRoutes, r->m_49);
+        r->behind = g_trafficSystem.m_routeCursor->m_49;
+        g_trafficSystem.m_routeCursor = r;
+        ClearSlotBit(g_trafficSystem.m_freeRoutes, r->m_49);
         r->m_flags &= ~CARFLAG_FREE;
         m_route = 0;
         if (m_link) {
@@ -504,7 +504,7 @@ void CTrafficDriver::Update(CTrafficRacer *racers, int count)
         }
         if (m_trailer && (g_trafficFrozen || !(m_174 & 2)))
             m_trailer->Remove();
-        g_trafficWorld.ReleaseCar(this, true);
+        g_trafficSystem.ReleaseCar(this, true);
         m_174 = 0;
     }
 }
@@ -512,7 +512,7 @@ void CTrafficDriver::Update(CTrafficRacer *racers, int count)
 #include "core/maths.h"
 
 // at = axle0 - axle1 normalised (fallback z = 1); pos = axle0 - at * m_150 (inlined twice in Drive).
-static __forceinline void DriveAxleAt(CTrafficDriver *d)
+static __forceinline void DriveAxleAt(CB3TrafficVehicle *d)
 {
     CTrafficAxle *ax = (CTrafficAxle *)d;
     d->m_matrix.row[2] = Vec4Sub(ax[0].m_pos, ax[1].m_pos);
@@ -521,10 +521,10 @@ static __forceinline void DriveAxleAt(CTrafficDriver *d)
     d->m_matrix.row[3] = Vec4Sub(ax[0].m_pos, d->m_matrix.row[2] * d->m_150);
 }
 
-// FUNCTION: 0x001a7910 ?Drive@CTrafficDriver@@QAEXXZ (NONMATCHING frame 0x38 and the first 88 lines agree; then the game loads m_speed into XMM7 and g_frameTime into XMM2 for step = (speed + g) * ft and keeps the g_frameTime operand in memory for k, where ours folds m_speed/g_frameTime as memory operands (and loads ft into a register for the k arm); the rest differs by that register cascade; tried: delta kept as one function-scope CVec4 (frame 0x48), dt/speed local copies, g_frameTime * (m_speed + g), m_route reloaded for the frame and lateral)
+// FUNCTION: 0x001a7910 ?Drive@CB3TrafficVehicle@@QAEXXZ (NONMATCHING frame 0x38 and the first 88 lines agree; then the game loads m_speed into XMM7 and g_frameTime into XMM2 for step = (speed + g) * ft and keeps the g_frameTime operand in memory for k, where ours folds m_speed/g_frameTime as memory operands (and loads ft into a register for the k arm); the rest differs by that register cascade; tried: delta kept as one function-scope CVec4 (frame 0x48), dt/speed local copies, g_frameTime * (m_speed + g), m_route reloaded for the frame and lateral)
 // One driving step along the lane frame (this=EDI): moves axle 0 toward the lane's target, then rebuilds
 // the vehicle basis from the two axles and eases the steering/lean values.
-void CTrafficDriver::Drive()
+void CB3TrafficVehicle::Drive()
 {
     CTrafficAxle *ax = (CTrafficAxle *)this;
     CVec4 old;
@@ -626,5 +626,5 @@ void CTrafficDriver::Drive()
 }
 
 // (The MVP-only block that ended this file, p593: the Drive 0x1A7910 draft's helpers, the `#if 0` Setup 0x1A7210
-// draft and some includes, all superseded by the real CTrafficDriver::Setup/Drive above; 0x1A4710 RenderTraffic and
+// draft and some includes, all superseded by the real CB3TrafficVehicle::Setup/Drive above; 0x1A4710 RenderTraffic and
 // 0x1A6070 RunLink live in src/world/trafficmodels.cpp.)

@@ -22,7 +22,7 @@ inline CRacer *ProgressRacer(const CRaceProgress *p) { return *(CRacer *const *)
 inline bool CarFlag210(const CRacerSlotObject *car) { return *((const char *)car + 0x210) != 0; }
 inline bool CarFlag4AC6(const CRacerSlotObject *car) { return *((const char *)car + 0x4AC6) != 0; }
 
-class CCrashBreakerWidget : public CHudWidget
+class CB3HUDCrashStyle : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);                      // 0x0004F220

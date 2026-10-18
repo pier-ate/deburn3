@@ -18,8 +18,8 @@ signed char g_onlineActivePlayer;
 CFeHelpText g_fe_46889C;
 void *volatile g_bf44Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_46889C, &g_textBank };
 
-// 0xB9620 C_vt_003AB4F0::Open: this and mode on the stack, ret 8; 8-aligned callee.
-bool C_vt_003AB4F0::Open(int mode)
+// 0xB9620 CB3BackgroundComponent::Open: this and mode on the stack, ret 8; 8-aligned callee.
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -28,9 +28,9 @@ bool C_vt_003AB4F0::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-void C_vt_003AB5D0::Slot0(int arg) {}
-// 0xD5AD0 C_vt_003AB5D0::Release (virtual slot 1, called directly: this=ECX).
-void C_vt_003AB5D0::Release() { ((CSsPinned *)this)->Touch(); g_ssSink[4] = 1; }
+void CB3PromptsComponent::Slot0(int arg) {}
+// 0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX).
+void CB3PromptsComponent::Release() { ((CSsPinned *)this)->Touch(); g_ssSink[4] = 1; }
 void C_vt_003ABF44::Slot1() {}
 C_vt_003ABF44 g_screenInst;
 

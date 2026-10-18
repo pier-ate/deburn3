@@ -25,7 +25,7 @@ C_vt_003A93E8 g_mode;
 CRaceResult   g_result;
 int           g_sink;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CGameMode *mode, CRacer *racer)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3GameMode *mode, CRacer *racer)
 {
     mode->OnRacerResult(racer, &g_result);
     g_sink++;

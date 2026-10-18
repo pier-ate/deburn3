@@ -17,12 +17,12 @@
 // 0xCCC90 C_vt_003AB5A0::Func_CCC90: this=ECX; calls out.
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[14] = 1; }
 
-// 0xD0120 C_vt_003AB5A8::Func_D0120: this=ECX, value=EAX; calls out.
-void C_vt_003AB5A8::Func_D0120(int value) { g_ssSink[16] = value; g_ssSink[17] = (int)this; g_ssClob(); }
-// 0xD0020 C_vt_003AB5A8::SetTextUtf8: this and flag on the stack (ret 8), text=EDX.
+// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX; calls out.
+void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_ssSink[16] = value; g_ssSink[17] = (int)this; g_ssClob(); }
+// 0xD0020 CB3OnScreenKeyboardComponent::SetTextUtf8: this and flag on the stack (ret 8), text=EDX.
 static void __fastcall SsUtf8Sink(int a, const char *text) { g_ssSink[18] = a + *text; }
 PIN_FUNC(SsUtf8Sink);
-void C_vt_003AB5A8::SetTextUtf8(const char *text, bool flag)
+void CB3OnScreenKeyboardComponent::SetTextUtf8(const char *text, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);
@@ -35,7 +35,7 @@ void C_vt_003AB5A8::SetTextUtf8(const char *text, bool flag)
 #include "common/xmmparam.h"
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
 PIN_FUNC(MenuSink);
-CRaceObj *volatile g_raceEsc = &g_race;
+CB3Game *volatile g_raceEsc = &g_game;
 float g_fe_572104[16];
 int g_buttonTextIds[10];
 CPromptButtons g_promptButtons[8];
@@ -43,7 +43,7 @@ void *volatile g_promptEsc[] = { g_promptButtons };
 void *volatile g_fe572104Esc = g_fe_572104;
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
-void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);
@@ -63,9 +63,9 @@ char g_netSessionStorageBE54[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorageBE54")
 void *volatile g_be54Esc[] = { &g_feTextHeap, g_netSessionStorageBE54, &g_feCurrentScreen, &g_feScreenTimer, &g_feScreenPhase, &g_feFlag_55927F, &g_feFlag_55927D, &g_textBank };
 // 0xCD7F0: this=ECX (kept), calls out.
-bool C_vt_003AB5A8::Func_CD7F0() { ((CSsPinned *)this)->Touch(); g_ssSink[10] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((CSsPinned *)this)->Touch(); g_ssSink[10] = 1; return true; }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     SS_ALIGNED_FRAME();

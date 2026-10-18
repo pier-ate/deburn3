@@ -12,9 +12,9 @@
 // m_totalText stores, R6g), and the bar's u/v written through a float pointer (as an inline SetUV would): a
 // store through another pointer may alias the inlined Place's stores, so it stays before them as in the game
 // (bar->u straight off `bar` was sunk past them: 16). The AllocSprite loop order is fixed by a per-iteration root local.
-bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
+bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 {
-    CHudWidget::Init(1, player, 4, 1, anchor, flags);
+    CB3HUDComponent::Init(1, player, 4, 1, anchor, flags);
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
 
@@ -28,14 +28,14 @@ bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
         m_sprites[i] = view->AllocSprite(pool, root);
     }
 
-    m_totalText[1] = (wchar_t)(g_race.current->GetLapCount() + '0');
+    m_totalText[1] = (wchar_t)(g_game.current->GetLapCount() + '0');
     m_totalText[0] = '/';
     m_totalText[2] = 0;
     m_currentText[1] = 0;
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &g_hud.white, &g_hud.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
                               &pivot, g_textBank->strings[TEXT_LAP]);
     Refresh();
 
@@ -58,12 +58,12 @@ bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
     uv[0] = texScale / size.x * size.y;
     CVec2 origin(30.0f, 14.0f);
     CVec2 piv(1.0f, 0.5f);
-    bar->Place(origin, piv, size, g_hud.barColour, HudDrawBar);
+    bar->Place(origin, piv, size, g_hudManager.barColour, HudDrawBar);
     return true;
 }
 
 // FUNCTION: 0x00051910
-void CLapWidget::Update(float dt)
+void CB3HUDLapTimer::Update(float dt)
 {
     CRaceProgress *progress = m_progress;
     if (m_shownLap < progress->lap || m_shownLaps != progress->numLaps) {
@@ -77,7 +77,7 @@ void CLapWidget::Update(float dt)
 }
 
 // FUNCTION: 0x00051970
-void CLapWidget::Refresh()
+void CB3HUDLapTimer::Refresh()
 {
     CVec2 pivot, pos;
     unsigned char align;
@@ -98,8 +98,8 @@ void CLapWidget::Refresh()
     m_shownLaps = m_progress->numLaps;
     m_totalText[1] = (wchar_t)(m_shownLaps + '0');
     {
-        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
-        ((CFeSprite *)m_sprites[TOTAL])->SetText(&pos, &colour, &g_hud.colourHi, kHudTextHeight, 1.5f, align,
+        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+        ((CFeSprite *)m_sprites[TOTAL])->SetText(&pos, &colour, &g_hudManager.colourHi, kHudTextHeight, 1.5f, align,
                                   FLT_MAX, &pivot, m_totalText);
     }
 
@@ -113,12 +113,12 @@ void CLapWidget::Refresh()
         pivot.x = 1.0f;
         height = g_k389CB4;
     }
-    int last = g_race.current->GetLapCount() - 1;
+    int last = g_game.current->GetLapCount() - 1;
     m_shownLap = MinInt(MaxInt(0, m_progress->lap), last);
     m_currentText[0] = (wchar_t)(m_shownLap + '1');
     {
-        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, g_k3A55F8);
-        ((CFeSprite *)m_sprites[CURRENT])->SetText(&pos, &g_hud.colourLo, &colour, height, 1.5f, align,
+        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
+        ((CFeSprite *)m_sprites[CURRENT])->SetText(&pos, &g_hudManager.colourLo, &colour, height, 1.5f, align,
                                     FLT_MAX, &pivot, m_currentText);
     }
 

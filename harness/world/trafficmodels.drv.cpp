@@ -27,7 +27,7 @@ volatile int g_sink;
 unsigned char g_edgeBits[4000];
 bool g_752D80;
 unsigned char g_trafficLaneMask[0x3E80];
-CTrafficWorld g_trafficWorld;
+CB3TrafficSystem g_trafficSystem;
 CTrafficCar g_trafficCars[8];
 CTrafficFrame g_trafficFrames[8];
 unsigned char *g_laneCars;
@@ -40,7 +40,7 @@ char g_driverMgr[0x100];
 // loop's two locals take ESI/EDI, leaving EBX for car).
 static int g_rdArr[8];
 static volatile int g_rdN;
-void RestartDriver(void *mgr, CTrafficDriver *car)
+void RestartDriver(void *mgr, CB3TrafficVehicle *car)
 {
     g_sink = *(int *)mgr;
     g_fp();
@@ -62,11 +62,11 @@ CRoadNetwork g_roadNet;
 int g_laneKeys[128][2];
 int g_laneValues[128];
 CRandom g_trafficRandom;
-void (*volatile g_addfn)(CTrafficDriver *, int, CDriverBatch *) = AddDriverToBatch;
+void (*volatile g_addfn)(CB3TrafficVehicle *, int, CDriverBatch *) = AddDriverToBatch;
 int (*volatile g_cmp)(const void *, const void *);
 
 // A CMatrix temporary: its own noinline helper, so HarnessEntry keeps an unaligned frame.
-static __declspec(noinline) void AxisHelper(CTrafficCar *c, CTrafficDriver *d, int idx)
+static __declspec(noinline) void AxisHelper(CTrafficCar *c, CB3TrafficVehicle *d, int idx)
 {
     *(CMatrix *)c = AxisAlignedRotation(*(const CVec4 *)d, (float)idx);
 }
@@ -79,42 +79,42 @@ char g_racers[0x27E0 * 4];
 CTrafficPath *g_findLink;
 float g_findDist, g_findPos;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDriver *d, int side, unsigned short idx)
+extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVehicle *d, int side, unsigned short idx)
 {
-    TrafficReset_1A1E10(&g_trafficWorld);   // 0x1AAB2C: push traffic; call (ret 4)
-    TrafficUpdate_1A20F0(&g_trafficWorld);  // 0x1AA83F: traffic=EBX
-    g_trafficWorld.ResetAll();   // 0x1A9CF9: this=ESI
-    g_trafficWorld.Init();       // 0x1A1A1A: mov eax,esi
-    StepSectionLoad((CLoadWorld *)&g_trafficWorld, 0.0f);   // 0x1A1B43: push 0; push esi
-    g_sink += (int)g_trafficWorld.SpawnOnLink(side, idx, side + 1, side + 2, idx + 3, side + 4, g_findLink, (float)idx, g_findDist, g_findPos,
+    TrafficReset_1A1E10(&g_trafficSystem);   // 0x1AAB2C: push traffic; call (ret 4)
+    TrafficUpdate_1A20F0(&g_trafficSystem);  // 0x1AA83F: traffic=EBX
+    g_trafficSystem.ResetAll();   // 0x1A9CF9: this=ESI
+    g_trafficSystem.Init();       // 0x1A1A1A: mov eax,esi
+    StepSectionLoad((CLoadWorld *)&g_trafficSystem, 0.0f);   // 0x1A1B43: push 0; push esi
+    g_sink += (int)g_trafficSystem.SpawnOnLink(side, idx, side + 1, side + 2, idx + 3, side + 4, g_findLink, (float)idx, g_findDist, g_findPos,
                                               (unsigned char)side, (unsigned char)idx, (unsigned char)(side + 5));
     c->UpdateFrame();
     c->UpdateSpeed(side, idx != 0, d != 0);   // 0x1A250E: this=EDI, three pushed
     c->Reset();
-    g_sink += g_trafficWorld.RandomLane();
-    g_sink += (int)g_trafficWorld.PopPending();
-    g_sink += (int)g_trafficWorld.AdvanceRouteCursor();
-    g_sink += g_trafficWorld.TestEdgeBit(side, idx);
-    g_trafficWorld.QueuePending(d);
-    g_trafficWorld.QueueRemoved(d);
+    g_sink += g_trafficSystem.RandomLane();
+    g_sink += (int)g_trafficSystem.PopPending();
+    g_sink += (int)g_trafficSystem.AdvanceRouteCursor();
+    g_sink += g_trafficSystem.TestEdgeBit(side, idx);
+    g_trafficSystem.QueuePending(d);
+    g_trafficSystem.QueueRemoved(d);
     c->Unlink();
     // 0x1A255D: mov ecx,ebp; call 0x19F3B0
     g_sink += c->SettleOnLane();
     // 0x1A1728: push esi; call 0x1A4260
-    g_sink += g_trafficWorld.UpdateModelLoad();
-    g_sink += g_trafficWorld.UpdateLoad();   // 0x1AA355: lea eax,[ebp+0x4DE0]; call; test al,al
+    g_sink += g_trafficSystem.UpdateModelLoad();
+    g_sink += g_trafficSystem.UpdateLoad();   // 0x1AA355: lea eax,[ebp+0x4DE0]; call; test al,al
     ((CTrafficRoute *)c)->Clear();
     {
         // 0x1A8EB8 (TryLink): this=EAX, the out values live in the driver (g_findLink...).
         CTrafficRoute *rt = (CTrafficRoute *)c;
         g_sink += rt->FindLink(&g_findLink, &g_findDist, &g_findPos, rt->m_4c, (rt->m_flags & ROUTEFLAG_PENDING) != 0);
     }
-    UpdateTrafficSections((CTrafficWorldView *)&g_trafficWorld, side, idx);
-    UpdateRacerSection(idx, (CTrafficWorldView *)&g_trafficWorld, (float)side, side);   // 0x1A26EC
-    g_trafficWorld.FreeRoute(c);
-    g_trafficWorld.ReleaseCar(d, side != 0);
+    UpdateTrafficSections((CTrafficWorldView *)&g_trafficSystem, side, idx);
+    UpdateRacerSection(idx, (CTrafficWorldView *)&g_trafficSystem, (float)side, side);   // 0x1A26EC
+    g_trafficSystem.FreeRoute(c);
+    g_trafficSystem.ReleaseCar(d, side != 0);
     struct SLaneKey key = { side, idx };
-    g_trafficWorld.SetLaneByKey(key, side + 1);
+    g_trafficSystem.SetLaneByKey(key, side + 1);
     CRoadNode *node = (CRoadNode *)d;
     unsigned __int64 ti = node->GetTypeInfo();
     g_sink += (int)ti + (int)(ti >> 32);
@@ -142,9 +142,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     g_fsink = TrafficCarGap((const CTrafficCar *)c, (const CTrafficCar *)d);
     g_fsink = TrafficCarJitter((const CTrafficCar *)c);
     g_fsink = TrafficCarLaneOffset(c);   // 0x19FE03: mov esi,edi
-    g_sink += g_trafficWorld.StepLaneChoice(side, idx);
+    g_sink += g_trafficSystem.StepLaneChoice(side, idx);
     ((CTrafficRoute *)c)->Attach((CTrafficPath *)d, side != 0, idx);
-    g_trafficWorld.SetLanesFromData();
+    g_trafficSystem.SetLanesFromData();
     g_sink += node->Init((const CNodeLinks *)d);
     node->AssignLinkCars(side);
     BuildRouteFrame((const CVec4 *)c, (const CMatrix *)node, (const CMatrix *)d, (CMatrix *)g_laneKeys, (const CVec4 *)g_laneValues);

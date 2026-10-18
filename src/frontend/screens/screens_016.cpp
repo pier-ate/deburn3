@@ -37,7 +37,7 @@ bool FeProfileScreenStart(C_vt_003ABEF4 *screen)
     } while (--n);
     view->m_08 = -1;
     view->m_20 = 0.0f;
-    if (!*(bool *)((char *)&g_race + 0x2D09C)) {
+    if (!*(bool *)((char *)&g_game + 0x2D09C)) {
         view->state = 1;
         if (g_widgetMgr.m_w68F0.m_active)
             g_widgetMgr.m_w68F0.Release();

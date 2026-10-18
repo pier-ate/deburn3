@@ -9,9 +9,9 @@ static float kBarHeight = 27.0f;        // 0x0054FCCC
 static float kUnitHeight = 27.0f;       // 0x0054FCDC
 
 // FUNCTION: 0x00059850  (NONMATCHING: esc122 tried: a `font` local with y first, a `const CVec2 &up` / `const float *up` for unit->pos, x written straight into np.x (19-20); esc109 59 -> 19: the bar u/v stores through their own `float *uv` pointer keep source order (esc107 rule, B12 now identical), numberPos.y through `float *npy` with x/y computed first keeps the y-then-x stores; left (B13): g_hudFont goes to ESI (game ECX) and x takes XMM0 (game y=XMM0, x=XMM1, the 0x3A55F8 load between the two stores); tried: x/y declaration order, y local only, x local only (20), one CVec2 ctor (76), u/v store swap, CHudSprite::Place for the bar)
-bool CSpeedWidget::Init(int player, int anchor, int flags)
+bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
 {
-    CHudWidget::Init(1, player, 3, 1, anchor, flags);
+    CB3HUDComponent::Init(1, player, 3, 1, anchor, flags);
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
 
@@ -39,14 +39,14 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     uv[1] = v * size.y / size.x;
     bar->pos = CVec2(0.0f, 0.0f) - size * CVec2(1.0f, 1.0f);
     bar->size = size;
-    bar->colour = g_hud.barColour;
+    bar->colour = g_hudManager.barColour;
     bar->draw = HudDrawBar;
 
     {
-        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
+        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
         CVec2 pivot(1.0f, g_hudFont->baseline);
         CVec2 pos(-18.0f, kBarHeight * -0.3f);
-        m_sprites[UNIT]->SetText(&pos, &colour, &g_hud.colourHi, kUnitHeight, 1.25f, 0x11, FLT_MAX,
+        m_sprites[UNIT]->SetText(&pos, &colour, &g_hudManager.colourHi, kUnitHeight, 1.25f, 0x11, FLT_MAX,
                                  &pivot, unitText);
     }
 
@@ -60,9 +60,9 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     *npy = y;
     np.x = x;
     {
-        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, g_k3A55F8);
+        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
         CVec2 pivot(1.0f, g_hudFont->baseline);
-        m_sprites[NUMBER]->SetText(&m_numberPos, &g_hud.colourLo, &colour, 48.0f, 1.5f, 0x31,
+        m_sprites[NUMBER]->SetText(&m_numberPos, &g_hudManager.colourLo, &colour, 48.0f, 1.5f, 0x31,
                                    FLT_MAX, &pivot, m_text);
     }
     m_shownSpeed = 0.0f;
@@ -70,7 +70,7 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
 }
 
 // FUNCTION: 0x00059bd0
-void CSpeedWidget::Update(float dt)
+void CB3HUDSpeedo::Update(float dt)
 {
     CPlayerCar *car = m_car;
     if (m_shownSpeed != car->speed) {
@@ -80,9 +80,9 @@ void CSpeedWidget::Update(float dt)
         else
             speed = car->speed * 3.6f;          // m/s to km/h
         FormatInt(m_text, (int)speed);
-        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, g_k3A55F8);
+        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
         CVec2 pivot(1.0f, g_hudFont->baseline);
-        ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &g_hud.colourLo, &colour, 48.0f, 1.5f, 0x71,
+        ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &g_hudManager.colourLo, &colour, 48.0f, 1.5f, 0x71,
                                    FLT_MAX, &pivot, m_text);
         m_shownSpeed = m_car->speed;
     }

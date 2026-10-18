@@ -24,8 +24,8 @@ float g_fe_5712c4;
 
 void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst);
 
-// 0x1C1530 CFeNode::AddChild inlined into the widget.
-static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -41,7 +41,7 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -79,7 +79,7 @@ bool C_vt_003AB4A0::Refresh()
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
     int textLayer = layer + 1;
     m_18 = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_18);
@@ -99,7 +99,7 @@ bool C_vt_003AB4A0::Refresh()
         CVec2 anchor2(0.0f, g_fe_5712c4);
         ((CFeSpriteSetup *)m_14)->SetupPanel(&anchor2, &pivot2, &size2);
     }
-    if ((void *)g_session != (void *)&g_feLoader) {
+    if ((void *)g_session != (void *)&g_frontEnd) {
         m_10 = g_feTexDict.Alloc((int)m_18, textLayer);
         FeCopySprite(m_0c, m_10);
     }
@@ -174,8 +174,8 @@ void C_vt_003AB4A0::Release()
 }
 
 // FUNCTION: 0x000d3ea0
-// Registers the prompt-hint widget (C_vt_003AB5D0) and clears its slots (this=EAX).
-void C_vt_003AB5D0::Init()
+// Registers the prompt-hint widget (CB3PromptsComponent) and clears its slots (this=EAX).
+void CB3PromptsComponent::Init()
 {
     Register(1);
     int *a = &Raw<int>(0x1C);

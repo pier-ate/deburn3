@@ -19,11 +19,11 @@ static void (*volatile g_tagFp)() = TagClob;
 float g_tagRangeA = 300.0f;             // 0x0060E540
 float g_tagRangeB = 300.0f;             // 0x0060E560
 bool  g_fe_5A3759;                      // 0x005A3759
-CHud g_hud;
+CB3HUDManager g_hudManager;
 CFont *g_font;                          // 0x004D6180
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 void *volatile g_tagEscape[] = { &g_fe_5A3759, &g_font, &g_graphicsManager, &g_tagRangeA, &g_tagRangeB,
-                                 &g_hud.textColour, &g_hud.white, &g_hud.colourLo };
+                                 &g_hudManager.textColour, &g_hudManager.white, &g_hudManager.colourLo };
 
 void Set2DTexelBias(float x, float y) { g_tagSink += (int)x + (int)y; g_tagFp(); }
 // esc100: 0x1C7C90 in the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).

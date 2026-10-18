@@ -1,6 +1,6 @@
-// HUD sign textures and the widget base class CHudWidget (provisional; config/tu_split.csv tu 91,
-// 0x4DA90-0x4E3B0, .CRT$XCU seg 85). The base methods (Init, SetFade, Slot2, SetVisible,
-// SetPoolLayers) are shared by every widget in vtables 0x3AB2FC-0x3AB3C8.
+// HUD sign textures and the widget base class CB3HUDComponent (provisional; config/tu_split.csv tu 91,
+// 0x4DA90-0x4E3B0, .CRT$XCU seg 85). The base methods (Init, UpdateTransition, Slot2, SetVisible,
+// AdjustScalingForSplitScreen) are shared by every widget in vtables 0x3AB2FC-0x3AB3C8.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/hudwidget.h"
 
@@ -119,14 +119,14 @@ bool HudLoadSignTextures()
     return true;
 }
 
-static __forceinline void RegisterWidget(CHudWidget *w, int player, int nPools, int nSprites,
+static __forceinline void RegisterWidget(CB3HUDComponent *w, int player, int nPools, int nSprites,
                                          int nTexts)
 {
     w->Register(player, w->m_owner, nPools, nSprites, nTexts);
 }
 
 // FUNCTION: 0x0004e100
-bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
     m_flags = flags;
@@ -134,7 +134,7 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
     m_nPools = nPools;
     m_player = player;
     RegisterWidget(this, player, nPools, nSprites, nTexts + 1);
-    CVec2 pos = m_owner->players[m_player].AnchorPos(m_anchor);
+    CVec2 pos = m_owner->players[m_player].GetAlignPos(m_anchor);
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;
@@ -147,7 +147,7 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
 }
 
 // FUNCTION: 0x0004e1b0  (NONMATCHING slide-vector temp slots: game offset at esp+0x18 and copy at +0x20, anchor at +0x10, ours swapped; tried: off local + anchor = anchor + off; suspect: operator form, e.g. += or an inline Place-like helper; best score 19)
-void CHudWidget::SetFade(float t, bool fadeIn, int a, int b)
+void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
 {
     if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn))
         SetVisible(fadeIn);
@@ -156,7 +156,7 @@ void CHudWidget::SetFade(float t, bool fadeIn, int a, int b)
     else
         t = t * t;
     if (!(m_flags & 0x10)) {
-        CVec2 anchor = m_owner->players[m_player].AnchorPos(m_anchor);
+        CVec2 anchor = m_owner->players[m_player].GetAlignPos(m_anchor);
         float d = kSlideDistance * t;
         CVec2 off = g_hudSlideDirs[m_anchor] * d;
         anchor = anchor + off;
@@ -171,12 +171,12 @@ void CHudWidget::SetFade(float t, bool fadeIn, int a, int b)
 }
 
 // FUNCTION: 0x0004e2f0
-void CHudWidget::Slot2(bool on, int state, int prevState)
+void CB3HUDComponent::Slot2(bool on, int state, int prevState)
 {
 }
 
 // FUNCTION: 0x0004e300
-void CHudWidget::SetVisible(bool show)
+void CB3HUDComponent::SetVisible(bool show)
 {
     CHudView *view = &m_owner->players[m_player].view;
     {
@@ -196,7 +196,7 @@ void CHudWidget::SetVisible(bool show)
 }
 
 // FUNCTION: 0x0004e360
-void CHudWidget::SetPoolLayers()
+void CB3HUDComponent::AdjustScalingForSplitScreen()
 {
     CHudView *view = &m_owner->players[m_player].view;
     for (int i = 0; i < m_nPools; i++)

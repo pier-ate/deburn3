@@ -10,7 +10,7 @@ static float s_white[4] = { 1.0f, 1.0f, 1.0f, 1.0f };       // 0x003FCDE0
 
 
 // FUNCTION: 0x0004f7f0
-void CCrashBreakerWidget::SetIcon()
+void CB3HUDCrashStyle::SetIcon()
 {
     CVec2 uv1(1.0f, 1.0f);
     CVec2 uv0(0.0f, 0.0f);
@@ -21,7 +21,7 @@ void CCrashBreakerWidget::SetIcon()
 }
 
 // FUNCTION: 0x0004f880
-void CCrashBreakerWidget::SetButton()
+void CB3HUDCrashStyle::SetButton()
 {
     {
         CVec2 uv1(1.0f, 1.0f);
@@ -37,12 +37,12 @@ void CCrashBreakerWidget::SetButton()
 }
 
 // FUNCTION: 0x0004f520  (NONMATCHING: the game builds pos last and keeps its x in XMM2, indexes the text bank with an explicit add (no displacement folding); tried: pos last, colour2 first, text id local)
-void CCrashBreakerWidget::SetLabel(bool bonus)
+void CB3HUDCrashStyle::SetLabel(bool bonus)
 {
     CVec2 pos(m_icon->size.x + m_icon->pos.x + 5.0f, -10.0f);
-    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.75f);
+    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
     CVec4 colour2;
-    colour2 = g_hud.colourLo;
+    colour2 = g_hudManager.colourLo;
     CVec2 pivot(0.0f, 0.6f);
     m_label->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot,
                      g_textBank->strings[0x8A4 + (bonus ? 1 : 0)]);
@@ -56,7 +56,7 @@ static __forceinline int HudBreakersLeft(int slot)
 }
 
 // FUNCTION: 0x0004f630
-void CCrashBreakerWidget::SetCount()
+void CB3HUDCrashStyle::SetCount()
 {
     CONV_STACK_THIS();
     float x = m_label->size.x + m_label->pos.x + 5.0f;
@@ -69,9 +69,9 @@ void CCrashBreakerWidget::SetCount()
     }
     IntToWStr(text, count, 1, 0);
 
-    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
+    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
     CVec4 colour2;
-    colour2 = g_hud.colourHi;
+    colour2 = g_hudManager.colourHi;
     CVec2 pivot(0.0f, 0.6f);
     CVec2 pos(x, -10.0f);
     ((CFeSprite *)m_counter)->SetText(&pos, &colour, &colour2, 45.0f, 1.25f, 0x21, FLT_MAX, &pivot, m_text);
@@ -82,10 +82,10 @@ void CCrashBreakerWidget::SetCount()
 }
 
 // FUNCTION: 0x0004f020  (NONMATCHING: statement scheduling (m_progress store, bar texture-scale maths) and 0x10 more bytes of locals in the game; tried: pool+1 local, root local per AllocSprite)
-bool CCrashBreakerWidget::Init(int player, int anchor, int flags)
+bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
 {
     CONV_STACK_THIS();
-    CHudWidget::Init(2, player, 4, 0, anchor, flags);
+    CB3HUDComponent::Init(2, player, 4, 0, anchor, flags);
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
 
@@ -112,13 +112,13 @@ bool CCrashBreakerWidget::Init(int player, int anchor, int flags)
     bar->v = texScale / width * 27.0f;
     bar->pos = CVec2(-30.0f, -10.0f) - CVec2(width, 27.0f) * CVec2(0.0f, 0.6f);
     bar->size = CVec2(width, 27.0f);
-    bar->colour = g_hud.barColour;
+    bar->colour = g_hudManager.barColour;
     bar->draw = HudDrawBar;
     return true;
 }
 
 // FUNCTION: 0x0004f220  (NONMATCHING: after the m_size/m_centre copies the game loads g_padTime later; the pulse maths and the final scale branch differ in scheduling; tried: g_padTime volatile vs plain, per-branch multiply (103 -> 80), size = m_size + grow)
-void CCrashBreakerWidget::Update(float dt)
+void CB3HUDCrashStyle::Update(float dt)
 {
     CRacer *racer = ProgressRacer(m_progress);
     int slot = racer->progress.slot;

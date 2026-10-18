@@ -391,7 +391,7 @@ void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int 
     if (!mode->IsReplayLike()) {
         if (g_session) {
             void *m = *(void **)((char *)g_session + 0x1B8);
-            if (m == (char *)&g_race + 0x2DB54 || m == (char *)&g_race + 0x2DC04 || m == g_modeA)
+            if (m == (char *)&g_game + 0x2DB54 || m == (char *)&g_game + 0x2DC04 || m == g_modeA)
                 goto usePlayerSlot;
         }
         car->Func_10DD20(zeroA, slot, table, zeroB);
@@ -586,11 +586,11 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
         float f1 = f < 1.0f ? f : 1.0f;
         float f2 = f < 1.0f ? f : 1.0f;
         float score = ((1.0f - (1.0f / ((hi.z - lo.z) * 0.475f)) * fa) + (1.0f - c * 2.0f) + f2 + f1) * 0.25f;
-        if (g_race.IsShowingReplay())
+        if (g_game.IsShowingReplay())
             score *= 8.0f;
         if (rng->Float() < score) {
             CrashStartPart(dyn, &hi, rng, rel.z);
-            if (!g_race.IsShowingReplay())
+            if (!g_game.IsShowingReplay())
                 return;
             if (g_fe_5A3759)
                 return;
@@ -613,7 +613,7 @@ void SCrashCar::Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool 
 {
     CONV_STACK(unused);
     SetPartTarget((const CPartVec3 *)&m_matrix->row[3], (CVehicle *)this);
-    if (g_race.IsShowingReplay()) {
+    if (g_game.IsShowingReplay()) {
         CVec4 buf;
         CarMgrCall((CCarMgr *)&g_carMgr, (CCarView *)this, 1, 0);
         if (!noNet)
@@ -680,7 +680,7 @@ void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt)
     CVec4 contact = car->m_C0;
     if (table->rec[index].f[6] > 0.1f) {
         if (g_session) {
-            CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+            CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
             if (mode) {
                 if (mode->V36() == 6)
                     return;
@@ -756,7 +756,7 @@ void __stdcall Func_10D1C0(CRecordTable *table, float dt)
     if (!g_session) {
         skip = false;
     } else {
-        CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+        CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
         if (!mode) {
             skip = false;
         } else {
@@ -876,7 +876,7 @@ void CSlotCar::Func_10DD20(int zeroA, int slot, void *table, int zeroB)
     char *c = (char *)this;
     if (CrashAt<char>(c, 0x210) || slot == -1)
         return;
-    bool replay = g_race.IsShowingReplay();
+    bool replay = g_game.IsShowingReplay();
     char *racer = CrashAt<char *>(c, 0x13F4);
     (*(IMvpCrashMode **)((char *)g_session + 0x1B8))->S18(c, (void *)zeroA);
     ((IMvpCrashCar *)c)->S2(slot, (void *)zeroA);
@@ -1036,7 +1036,7 @@ tail:
         f24 = 2.0f;
     } else {
         if (replay)
-            tm = g_race.Is390() ? 17.0f : 15.0f;
+            tm = g_game.Is390() ? 17.0f : 15.0f;
         else
             tm = 3.0f;
         f24 = 0.0f;

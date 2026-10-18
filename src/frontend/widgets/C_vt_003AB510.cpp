@@ -118,15 +118,15 @@ void C_vt_003AB510::Func_EE710()
 {
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
-    CFeNode *n0 = root->AddChild();
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *n0 = root->AddChild();
     const CVec4 &white = *(const CVec4 *)g_feCameraTarget;
     n0->colour.x = white.x;
     n0->colour.y = white.y;
     n0->colour.z = white.z;
     n0->colour.w = 0.0f;
     m_root0 = (CFeSpriteDef *)n0;
-    CFeNode *n1 = n0->AddChild();
+    CGt2dFrame *n1 = n0->AddChild();
     m_root1 = (CFeSpriteDef *)n1;
     n1->pos.x = g_fe_4088D0.x;
     n1->pos.y = g_fe_4088D0.y;

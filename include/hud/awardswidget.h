@@ -21,7 +21,7 @@ struct CAwardProgress
     int  *thresholds;                   // 0x80 award count needed per level
 };
 
-class CAwardsWidget : public CHudWidget
+class CB3HUDTakedowns : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);      // 0x00059F80
@@ -46,8 +46,8 @@ public:
     int             m_shownLevel;       // 0x98
 };
 
-// The empty widget at 0x3FE460 (vtable 0x3AB2FC: base Update, SetFade, Slot2).
-class CBlankWidget : public CHudWidget
+// The empty widget at 0x3FE460 (vtable 0x3AB2FC: base Update, UpdateTransition, Slot2).
+class CBlankWidget : public CB3HUDComponent
 {
 public:
     bool Init(int anchor, int flags, int player);   // 0x0005A390

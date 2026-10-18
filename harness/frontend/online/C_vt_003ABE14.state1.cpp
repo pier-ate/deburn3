@@ -20,21 +20,21 @@ static CVec4 *volatile g_s1Aligned;
 #include "core/vec4.h"
 
 volatile float g_timeNow;
-CRaceObj *volatile g_s1RaceEsc = &g_race;
+CB3Game *volatile g_s1RaceEsc = &g_game;
 #include "../../../src/game/game_002.cpp"       // GetPads, MenuRight, MenuPressed12/13 (matching)
 
 #include "../../../src/game/game_001.cpp"       // MenuAccept/Back/Up/Down (matching)
 
 // The 0xF40 widget's page selectors (this=EAX, call out) and CF2E0 (type/index on the stack, ret 8).
-void C_vt_003AB5A8::SelectPage2() { g_s1Sink[0] = (int)this; g_s1Clob(); }
-void C_vt_003AB5A8::SelectPage3() { g_s1Sink[1] = (int)this; g_s1Clob(); }
-void C_vt_003AB5A8::SelectPage4() { g_s1Sink[2] = (int)this; g_s1Clob(); }
-void C_vt_003AB5A8::Func_CDF80() { g_s1Sink[3] = (int)this; g_s1Clob(); }
-void C_vt_003AB5A8::Func_CE080() { g_s1Sink[4] = (int)this; g_s1Clob(); }
-void C_vt_003AB5A8::Func_CE140() { g_s1Sink[5] = (int)this; g_s1Clob(); }
-void C_vt_003AB5A8::Func_CE200() { g_s1Sink[6] = (int)this; g_s1Clob(); }
-void C_vt_003AB5A8::Func_CE250() { g_s1Sink[7] = (int)this; g_s1Clob(); }
-void C_vt_003AB5A8::Func_CF2E0(int type, int index)
+void CB3OnScreenKeyboardComponent::SelectPage2() { g_s1Sink[0] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::SelectPage3() { g_s1Sink[1] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::SelectPage4() { g_s1Sink[2] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CDF80() { g_s1Sink[3] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE080() { g_s1Sink[4] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE140() { g_s1Sink[5] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE200() { g_s1Sink[6] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CE250() { g_s1Sink[7] = (int)this; g_s1Clob(); }
+void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
 {
     CONV_STACK(type);
     CONV_STACK(index);
@@ -46,7 +46,7 @@ void C_vt_003AB5A8::Func_CF2E0(int type, int index)
 struct CS1Pinned { __declspec(noinline) void Touch() { g_s1Sink[11] = (int)this; g_s1Clob(); } };
 typedef void (CS1Pinned::*PFN_S1Touch)();
 PIN_METHOD(CS1Pinned, Touch, PFN_S1Touch);
-bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CS1Pinned *)this)->Touch(); g_s1Sink[10] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CS1Pinned *)this)->Touch(); g_s1Sink[10] = 1; return true; }
 
 // Sound cues (this=EAX); Play comes from fe_standins.h (FE_STANDIN_PLAY).
 void CSfxPlayer::PlayKbMove() { g_s1Sink[12] = (int)this; g_s1Clob(); }
@@ -57,7 +57,7 @@ void CSfxPlayer::PlayKbSelect() { g_s1Sink[13] = (int)this; g_s1Clob(); }
 static void __fastcall S1SinkFast(int a, int b) { g_s1Sink[8] = a + b; g_s1Clob2(); }
 PIN_FUNC(S1SinkFast);
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     ALIGN_NEED();
     CONV_STACK(text);
@@ -68,7 +68,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xB9620 Open: this and mode on the stack, ret 8.
-bool C_vt_003AB4F0::Open(int mode)
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -78,7 +78,7 @@ bool C_vt_003AB4F0::Open(int mode)
     return true;
 }
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -99,7 +99,7 @@ bool C_vt_003AB4A0::Refresh()
     return true;
 }
 // 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.
-void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
@@ -139,5 +139,5 @@ void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_s1Clob(); 
 bool CPad::IsComboHeld() { g_s1Clob(); return g_s1Sink[36] != 0; }
 void *volatile g_s1FadeEsc = &g_feFade;
 
-// 0xD0120 C_vt_003AB5A8::Func_D0120: this=ECX, value=EAX, tail-called by State0; calls out.
-void C_vt_003AB5A8::Func_D0120(int value) { g_s1Sink[14] = value; g_s1Sink[15] = (int)this; g_s1Clob(); }
+// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX, tail-called by State0; calls out.
+void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_s1Sink[14] = value; g_s1Sink[15] = (int)this; g_s1Clob(); }

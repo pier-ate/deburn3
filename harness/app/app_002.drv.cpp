@@ -25,10 +25,10 @@ CAppState g_app;                        // 0x004A4B90
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;
-CTrafficWorld g_trafficWorld;
+CB3TrafficSystem g_trafficSystem;
 CGraphicsManager g_graphicsManager;
 char g_debugVerts4A4390[0x1000];
-void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_trafficWorld, &g_graphicsManager, g_debugVerts4A4390 };
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_trafficSystem, &g_graphicsManager, g_debugVerts4A4390 };
 // Debug passes called by 0x13FB0 (stand-ins; conventions per the original).
 void CDebugDisplay::DrawSkeletons() { CONV_STACK_THIS(); g_sink = (int)this; g_opaque(); }
 void CDebugDisplay::DrawCollisionTris() { CONV_STACK_THIS(); g_sink = (int)this + 1; g_opaque(); }

@@ -44,7 +44,7 @@ struct SEaFormView
 {
     char           m_00[4];
     char           confirm[0x20];       // +0x04
-    SMenuBody      body[7];             // +0x24 the menu bodies handed to C_vt_003AB4C8::Func_EF170
+    SMenuBody      body[7];             // +0x24 the menu bodies handed to CB3VOptionsSelectComponent::Func_EF170
     unsigned short *text[4];            // +0xB0 name, password, confirmation, e-mail (UTF-16)
     unsigned short count;               // +0xC0 (header)
     unsigned short columns;             // +0xC2
@@ -164,7 +164,7 @@ void COnlineScreen3AC02C::Slot0()
     SEaFormView *s = (SEaFormView *)this;
     if (g_feScreenPhase != 5)
         return;
-    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     switch ((unsigned char)s->state) {
     case 2:
         if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
@@ -173,8 +173,8 @@ void COnlineScreen3AC02C::Slot0()
         s->state = 0;
         return;
     case 0:
-        if (g_race.input.MenuUp(0) && ((CFeListPos *)&s->count)->Prev()
-            || g_race.input.MenuDown(0) && ((CFeListPos *)&s->count)->Next()) {
+        if (g_game.input.MenuUp(0) && ((CFeListPos *)&s->count)->Prev()
+            || g_game.input.MenuDown(0) && ((CFeListPos *)&s->count)->Next()) {
             g_sfx.Func_141400();
             if (s->count == 6 && ((char *)s)[0xAA] == 0) {
                 unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
@@ -185,7 +185,7 @@ void COnlineScreen3AC02C::Slot0()
             }
             return;
         }
-        if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0)) {
+        if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
             switch (s->count) {
             case 0:
                 if (s->flag)
@@ -237,7 +237,7 @@ void COnlineScreen3AC02C::Slot0()
             }
             return;
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             g_sfx.Func_141440();
             if (s->count != 6)
                 return;
@@ -247,7 +247,7 @@ void COnlineScreen3AC02C::Slot0()
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
@@ -257,7 +257,7 @@ void COnlineScreen3AC02C::Slot0()
             }
             return;
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_fe_557A68 = 3;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -266,43 +266,43 @@ void COnlineScreen3AC02C::Slot0()
         }
         return;
     case 1: {
-        if (g_race.input.MenuLeft(0)) {
+        if (g_game.input.MenuLeft(0)) {
             w.Func_CE080();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuRight(0)) {
+        if (g_game.input.MenuRight(0)) {
             w.Func_CE140();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuUp(0)) {
+        if (g_game.input.MenuUp(0)) {
             w.Func_CE200();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuDown(0)) {
+        if (g_game.input.MenuDown(0)) {
             w.Func_CE250();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             w.Func_CF2E0(w.m_page.type, w.m_page.index);
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressed12(0)) {
             w.Func_CDF80();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressed13(0)) {
             g_sfx.PlayKbSelect();
             w.SelectPage2();
             return;
         }
         CPad *pads[kNumPads];
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -314,7 +314,7 @@ void COnlineScreen3AC02C::Slot0()
                 return;
             }
         }
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -326,7 +326,7 @@ void COnlineScreen3AC02C::Slot0()
                 return;
             }
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_sfx.PlayKbDelete();
             FinishForm();
         }
@@ -338,7 +338,7 @@ void COnlineScreen3AC02C::Slot0()
         case 0:
             return;
         case 2:
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -674,7 +674,7 @@ static const char s_languageCodes[10][3] = { "nl", "en", "fr", "de", "it", "ja",
 struct SEaDobView
 {
     char           m_00[4];
-    SMenuBody      body[9];             // +0x04 the menu bodies handed to C_vt_003AB4C8::Func_EF170
+    SMenuBody      body[9];             // +0x04 the menu bodies handed to CB3VOptionsSelectComponent::Func_EF170
     unsigned short count;               // +0xB8 (header)
     unsigned short columns;             // +0xBA
     SEaDate       *date;                // +0xBC
@@ -933,13 +933,13 @@ void COnlineScreen3ABF3C::Slot0()
         if (length != 0)
             g_netSession.m_lobby.FreeWebText();
     }
-    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     CPad *pads[kNumPads];
     SLobbyAccount account;
     switch (s->state) {
     case 0:
-        if (g_race.input.MenuUp(0) && s->list.Prev()
-            || g_race.input.MenuDown(0) && s->list.Next()) {
+        if (g_game.input.MenuUp(0) && s->list.Prev()
+            || g_game.input.MenuDown(0) && s->list.Next()) {
             g_sfx.Func_141400();
             unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
             if (s->list.pos == 8 && s->body[8].m_0e == 0 || s->list.pos == 6)
@@ -948,7 +948,7 @@ void COnlineScreen3ABF3C::Slot0()
                 g_widgetMgr.m_w0D80.Func_D5DA0(*d & ~4ULL, 3);
             return;
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             g_sfx.Func_141440();
             switch (s->list.pos) {
             case 8: {
@@ -998,7 +998,7 @@ void COnlineScreen3ABF3C::Slot0()
             }
             return;
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_fe_557A68 = 3;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -1006,12 +1006,12 @@ void COnlineScreen3ABF3C::Slot0()
             PlayFeBackSound();
             return;
         }
-        if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0)) {
+        if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
             switch (s->list.pos) {
             case 0:
-                if (g_race.input.MenuLeft(0))
+                if (g_game.input.MenuLeft(0))
                     s->date->month--;
-                else if (g_race.input.MenuRight(0))
+                else if (g_game.input.MenuRight(0))
                     s->date->month++;
                 ClampMonth();
                 g_widgetMgr.m_w0B9C.SetItemOn(0, (int)s->date->month - 1);
@@ -1019,19 +1019,19 @@ void COnlineScreen3ABF3C::Slot0()
                 g_widgetMgr.m_w0B9C.SetItemOn(1, (int)s->date->day);
                 return;
             case 1:
-                if (g_race.input.MenuLeft(0))
+                if (g_game.input.MenuLeft(0))
                     s->date->day--;
-                else if (g_race.input.MenuRight(0))
+                else if (g_game.input.MenuRight(0))
                     s->date->day++;
                 ClampDay();
                 g_widgetMgr.m_w0B9C.SetItemOn(1, (int)s->date->day);
                 return;
             case 2:
-                if (g_race.input.MenuLeft(0)) {
+                if (g_game.input.MenuLeft(0)) {
                     s->date->year--;
                     if ((unsigned)s->date->year < (unsigned)s->minYear)
                         s->date->year = s->maxYear;
-                } else if (g_race.input.MenuRight(0)) {
+                } else if (g_game.input.MenuRight(0)) {
                     s->date->year++;
                     if ((unsigned)s->date->year > (unsigned)s->maxYear)
                         s->date->year = s->minYear;
@@ -1041,7 +1041,7 @@ void COnlineScreen3ABF3C::Slot0()
                 g_widgetMgr.m_w0B9C.SetItemOn(1, (int)s->date->day);
                 return;
             case 3:
-                if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+                if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
                     ((bool *)s->date)[0xD4] = ((bool *)s->date)[0xD4] == 0;
                 if (((bool *)s->date)[0xD4])
                     g_widgetMgr.m_w0B9C.SetItemOn(3, false);
@@ -1049,20 +1049,20 @@ void COnlineScreen3ABF3C::Slot0()
                     g_widgetMgr.m_w0B9C.SetItemOn(3, true);
                 return;
             case 4:
-                if (g_race.input.MenuLeft(0)) {
+                if (g_game.input.MenuLeft(0)) {
                     if (--s->country < 0)
                         s->country = 10;
-                } else if (g_race.input.MenuRight(0)) {
+                } else if (g_game.input.MenuRight(0)) {
                     s->country = (s->country + 1) % 11;
                 }
                 g_widgetMgr.m_w0B9C.SetItemOn(4, (int)s->country);
                 strncpy((char *)s->date + 0xCC, s_countryCodes[s->country], 3);
                 return;
             case 5:
-                if (g_race.input.MenuLeft(0)) {
+                if (g_game.input.MenuLeft(0)) {
                     if (--s->language < 0)
                         s->language = 9;
-                } else if (g_race.input.MenuRight(0)) {
+                } else if (g_game.input.MenuRight(0)) {
                     s->language = (s->language + 1) % 10;
                 }
                 g_widgetMgr.m_w0B9C.SetItemOn(5, (int)s->language);
@@ -1082,7 +1082,7 @@ void COnlineScreen3ABF3C::Slot0()
         case 0:
             return;
         case 2:
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -1141,7 +1141,7 @@ void COnlineScreen3ABF3C::Slot0()
         s->state = 0;
         return;
     case 4:
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             RefreshDobMenu(s);
             s->state = 0;
             g_widgetMgr.m_w0D80.Func_D5DA0(0x101, 3);
@@ -1162,7 +1162,7 @@ void COnlineScreen3ABF3C::Slot0()
         }
         return;
     case 5:
-        if (g_race.input.MenuBack(0) || g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuBack(0) || g_game.input.MenuAccept(0)) {
             g_netSession.m_lobby.FreeWebText();
             RefreshDobMenu(s);
             g_widgetMgr.m_w4A70.Release();
@@ -1170,16 +1170,16 @@ void COnlineScreen3ABF3C::Slot0()
             g_widgetMgr.m_w6078.Release();
             return;
         }
-        if (g_race.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
+        if (g_game.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
             SetViewRows(&s->view, s->view.pos - 1, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
             return;
         }
-        if (g_race.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown())
+        if (g_game.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown())
             SetViewRows(&s->view, s->view.pos + 1, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
         return;
     case 6:
-        if (g_race.input.MenuUp(0) && s->list.Prev()
-            || g_race.input.MenuDown(0) && s->list.Next()) {
+        if (g_game.input.MenuUp(0) && s->list.Prev()
+            || g_game.input.MenuDown(0) && s->list.Next()) {
             g_sfx.Func_141400();
             unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
             if (s->list.pos == 1 && s->body[1].m_0e == 0)
@@ -1188,7 +1188,7 @@ void COnlineScreen3ABF3C::Slot0()
                 g_widgetMgr.m_w0D80.Func_D5DA0(*d & ~4ULL, 3);
             return;
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             g_sfx.Func_141440();
             if (s->list.pos != 1)
                 return;
@@ -1209,14 +1209,14 @@ void COnlineScreen3ABF3C::Slot0()
             g_widgetMgr.m_w0D80.Release();
             return;
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_widgetMgr.m_w0B9C.Release();
             RebuildDobMenu(s);
             g_widgetMgr.m_w4A30.Release();
             s->state = 0;
             return;
         }
-        if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0)) {
+        if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
             if (s->list.pos != 0)
                 return;
             s->state = 1;
@@ -1229,42 +1229,42 @@ void COnlineScreen3ABF3C::Slot0()
         }
         return;
     case 1: {
-        if (g_race.input.MenuLeft(0)) {
+        if (g_game.input.MenuLeft(0)) {
             w.Func_CE080();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuRight(0)) {
+        if (g_game.input.MenuRight(0)) {
             w.Func_CE140();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuUp(0)) {
+        if (g_game.input.MenuUp(0)) {
             w.Func_CE200();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuDown(0)) {
+        if (g_game.input.MenuDown(0)) {
             w.Func_CE250();
             g_sfx.PlayKbMove();
             return;
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             w.Func_CF2E0(w.m_page.type, w.m_page.index);
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressed12(0)) {
             w.Func_CDF80();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_race.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressed13(0)) {
             g_sfx.PlayKbSelect();
             w.SelectPage2();
             return;
         }
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -1276,7 +1276,7 @@ void COnlineScreen3ABF3C::Slot0()
                 return;
             }
         }
-        g_race.input.GetPads(pads, 0);
+        g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
             bool pressed = false;
@@ -1288,7 +1288,7 @@ void COnlineScreen3ABF3C::Slot0()
                 return;
             }
         }
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             g_sfx.PlayKbDelete();
             FinishEmail();
         }

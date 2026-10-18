@@ -18,7 +18,7 @@
 bool C_vt_003AC00C::Activate()
 {
     CONV_ALIGN_NEED();
-    CLink *link = g_race.current;
+    CLink *link = g_game.current;
     link->mode->Slot13();
     SetCurrentScreen(this);
 

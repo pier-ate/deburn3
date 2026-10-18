@@ -71,8 +71,8 @@ void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
     g_sink[11] = mode;
 }
 // 0xD1440 Release (slot 1, called directly: this=ECX).
-void C_vt_003AB538::Release() { W4A_NEEDS_ALIGNED(); g_sink[15] = (int)this; g_clob(); }
-void C_vt_003AB538::Slot0(int arg) { g_sink[16] = arg; }
+void CB3MessageBoxComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[15] = (int)this; g_clob(); }
+void CB3MessageBoxComponent::Slot0(int arg) { g_sink[16] = arg; }
 
 C_vt_003AC1C0 g_state398;
 

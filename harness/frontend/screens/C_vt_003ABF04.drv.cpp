@@ -93,7 +93,7 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 // 0xD4700: this, a, b on the stack, c=EDX (as SS_D4700), with an aligned local.
 static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast);
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS(); CONV_STACK(ab);
@@ -102,12 +102,12 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     g_ssSink[9] = a + b + (int)this;
     return true;
 }
-// 0xD5AD0 C_vt_003AB5D0::Release: this=ECX, calls out (aligned callee).
-void C_vt_003AB5D0::Release() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[11] = 1; }
+// 0xD5AD0 CB3PromptsComponent::Release: this=ECX, calls out (aligned callee).
+void CB3PromptsComponent::Release() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[11] = 1; }
 // 0x8BD20 / 0x8BFF0 / 0x8AFF0.
 static CVec4 *volatile g_bsAlign16;
-// 0xB9C30 / 0xBA100 C_vt_003AB4F0::Start / Update (this=ESI); Start holds a 16-aligned local.
-void C_vt_003AB4F0::Start(int mode)
+// 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI); Start holds a 16-aligned local.
+void CB3BackgroundComponent::Start(int mode)
 {
     CONV_STACK(mode);
     CVec4 v16; g_bsAlign16 = &v16;
@@ -115,7 +115,7 @@ void C_vt_003AB4F0::Start(int mode)
     m_style = (char)mode;
     m_fade = 1.0f;
 }
-void C_vt_003AB4F0::Update()
+void CB3BackgroundComponent::Update()
 {
     SS_NEED();
     g_ssClob();
@@ -135,9 +135,9 @@ void C_vt_003AB5A0::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)
 
 // 0xCCC90 (this=ECX), 0xED140 (this=ECX), 0xED6C0 (this on the stack, ret 4), 0xECB60.
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
-void C_vt_003AB4A8::Func_ED140() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
-void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
-bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+void CB3TableComponent::Func_ED140() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
+void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
+bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_ssSink[8] = a;

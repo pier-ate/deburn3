@@ -88,11 +88,11 @@ CgsID PickRandomTrackB()
     CgsID id;
     int count = 0;
     int i;
-    for (i = 0; i < g_race.trackList.count; i++) {
-        id = g_race.trackList.ids[i];
+    for (i = 0; i < g_game.trackList.count; i++) {
+        id = g_game.trackList.ids[i];
         int f = -1;
-        for (int j = 0; j < g_race.trackList.count; j++) {
-            if (g_race.trackList.ids[j] == id) {
+        for (int j = 0; j < g_game.trackList.count; j++) {
+            if (g_game.trackList.ids[j] == id) {
                 f = j;
                 break;
             }
@@ -111,11 +111,11 @@ CgsID PickRandomTrackB()
     }
     int pick = g_feRandom.Int() % count;
     int n = 0;
-    for (i = 0; i < g_race.trackList.count; i++) {
-        id = g_race.trackList.ids[i];
+    for (i = 0; i < g_game.trackList.count; i++) {
+        id = g_game.trackList.ids[i];
         int f = -1;
-        for (int j = 0; j < g_race.trackList.count; j++) {
-            if (g_race.trackList.ids[j] == id) {
+        for (int j = 0; j < g_game.trackList.count; j++) {
+            if (g_game.trackList.ids[j] == id) {
                 f = j;
                 break;
             }
@@ -149,12 +149,12 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
     CgsID id;
     int count = 0;
     int i;
-    for (i = 0; i < g_race.trackList.count; i++) {
-        id = g_race.trackList.ids[i];
+    for (i = 0; i < g_game.trackList.count; i++) {
+        id = g_game.trackList.ids[i];
         if (TrackIdRegion(id) == region) {
             int f = -1;
-            for (int j = 0; j < g_race.trackList.count; j++) {
-                if (g_race.trackList.ids[j] == id) {
+            for (int j = 0; j < g_game.trackList.count; j++) {
+                if (g_game.trackList.ids[j] == id) {
                     f = j;
                     break;
                 }
@@ -174,12 +174,12 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
     }
     int pick = g_feRandom.Int() % count;
     int n = 0;
-    for (i = 0; i < g_race.trackList.count; i++) {
-        id = g_race.trackList.ids[i];
+    for (i = 0; i < g_game.trackList.count; i++) {
+        id = g_game.trackList.ids[i];
         if (TrackIdRegion(id) == region) {
             int f = -1;
-            for (int j = 0; j < g_race.trackList.count; j++) {
-                if (g_race.trackList.ids[j] == id) {
+            for (int j = 0; j < g_game.trackList.count; j++) {
+                if (g_game.trackList.ids[j] == id) {
                     f = j;
                     break;
                 }
@@ -210,7 +210,7 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
 // leaves, up/down move the cursor, left/right open the value picker 0x9A3A0.
 void COnlineScreen3ABECC::Func_99B90()
 {
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         int mode = m_mode;
         if (!(m_disabled && mode >= 0 && mode <= m_maxDisabled && m_disabled[mode])) {
             m_701 = m_6e8 == 0;
@@ -226,27 +226,27 @@ void COnlineScreen3ABECC::Func_99B90()
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             PlayFeStartSound();
             return;
         }
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         OnlineScreenBack(3);
         return;
     }
     int cmode = m_mode;
     if (!(m_disabled && cmode >= 0 && cmode <= m_maxDisabled && m_disabled[cmode])) {
-        if (g_race.input.MenuUp(0) && m_list.pos != 0) {
+        if (g_game.input.MenuUp(0) && m_list.pos != 0) {
             m_list.pos--;
             return;
         }
-        if (g_race.input.MenuDown(0) && m_list.Next())
+        if (g_game.input.MenuDown(0) && m_list.Next())
             return;
     }
     if (ItemLocked(m_list.pos))
         return;
-    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+    if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
         Func_9A3A0();
 }
 
@@ -257,7 +257,7 @@ void COnlineScreen3ABECC::Func_99B90()
 // event track of the picked entry; left/right open the picker 0x9A8D0.
 void COnlineScreen3ABECC::Func_99E20()
 {
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         int amode = m_mode;
         if (!(m_disabled && amode >= 0 && amode <= m_maxDisabled && m_disabled[amode])) {
             int mode = amode;
@@ -278,29 +278,29 @@ void COnlineScreen3ABECC::Func_99E20()
             float *timer = &g_feScreenTimer;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             *timer = g_fe_557838;
             g_feScreenPhase = 3;
             PlayFeStartSound();
             return;
         }
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         OnlineScreenBack(3);
         return;
     }
     int mode = m_mode;
     if (!(m_disabled && mode >= 0 && mode <= m_maxDisabled && m_disabled[mode])) {
-        if (g_race.input.MenuUp(0) && m_list.pos != 0) {
+        if (g_game.input.MenuUp(0) && m_list.pos != 0) {
             m_list.pos--;
             return;
         }
-        if (g_race.input.MenuDown(0) && m_list.Next())
+        if (g_game.input.MenuDown(0) && m_list.Next())
             return;
     }
     if (ItemLocked(m_list.pos))
         return;
-    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+    if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
         Func_9A8D0();
 }
 
@@ -308,7 +308,7 @@ void COnlineScreen3ABECC::Func_99E20()
 // Option list input (mode 1): like 0x99B90 with two more selection fields (m_6f8, m_6fc) in the sink.
 void COnlineScreen3ABECC::Func_9A0D0()
 {
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         int mode = m_mode;
         if (!(m_disabled && mode >= 0 && mode <= m_maxDisabled && m_disabled[mode])) {
             m_701 = m_6e8 == 0;
@@ -331,27 +331,27 @@ void COnlineScreen3ABECC::Func_9A0D0()
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             PlayFeStartSound();
             return;
         }
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         OnlineScreenBack(3);
         return;
     }
     int cmode = m_mode;
     if (!(m_disabled && cmode >= 0 && cmode <= m_maxDisabled && m_disabled[cmode])) {
-        if (g_race.input.MenuUp(0) && m_list.pos != 0) {
+        if (g_game.input.MenuUp(0) && m_list.pos != 0) {
             m_list.pos--;
             return;
         }
-        if (g_race.input.MenuDown(0) && m_list.Next())
+        if (g_game.input.MenuDown(0) && m_list.Next())
             return;
     }
     if (ItemLocked(m_list.pos))
         return;
-    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+    if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
         Func_9A3A0();
 }
 
@@ -427,10 +427,10 @@ void COnlineScreen3ABECC::Func_9A3A0()
         return;
     }
     int old = *sel;
-    if (g_race.input.MenuLeft(0)) {
+    if (g_game.input.MenuLeft(0)) {
         if (--*sel < lo)
             *sel = hi - 1;
-    } else if (g_race.input.MenuRight(0)) {
+    } else if (g_game.input.MenuRight(0)) {
         if (++*sel >= hi)
             *sel = lo;
     }
@@ -495,9 +495,9 @@ void COnlineScreen3ABECC::Func_9A3A0()
             m_pairs[0].a = (int)pick;
             m_pairs[0].b = (int)(pick >> 32);
             *(int *)((char *)this + 0x210) = 1;
-            for (int i = 0; i < g_race.trackList.count; i++) {
-                CgsID id = g_race.trackList.ids[i];
-                if (IsTrackOpen(id) && g_race.trackList.GetRegion(id) == region) {
+            for (int i = 0; i < g_game.trackList.count; i++) {
+                CgsID id = g_game.trackList.ids[i];
+                if (IsTrackOpen(id) && g_game.trackList.GetRegion(id) == region) {
                     *(CgsID *)&m_pairs[*(int *)((char *)this + 0x210)] = id;
                     int t = FindTrackIndex(id);
                     int text = t > -1 ? g_optionTextIds[t] : 0x4e9;
@@ -520,7 +520,7 @@ void COnlineScreen3ABECC::Func_9A3A0()
         return;
     if (g_widgetMgr.m_w4A30.m_active)
         g_widgetMgr.m_w4A30.Release();
-    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.Func_D5DA0(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
@@ -592,10 +592,10 @@ void COnlineScreen3ABECC::Func_9A8D0()
         return;
     }
     int old = *sel;
-    if (g_race.input.MenuLeft(0)) {
+    if (g_game.input.MenuLeft(0)) {
         if (--*sel < lo)
             *sel = hi - 1;
-    } else if (g_race.input.MenuRight(0)) {
+    } else if (g_game.input.MenuRight(0)) {
         if (++*sel >= hi)
             *sel = lo;
     }
@@ -643,7 +643,7 @@ void COnlineScreen3ABECC::Func_9A8D0()
         return;
     if (g_widgetMgr.m_w4A30.m_active)
         g_widgetMgr.m_w4A30.Release();
-    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.Func_D5DA0(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
@@ -693,11 +693,11 @@ void COnlineScreen3ABECC::Func_9AFE0()
     *(int *)(p + 0x10c) = 0x2cb;
     *(int *)(p + 0x11c) = 1;
     for (int region = 0; region < 3; region++) {
-        for (int i = 0; i < g_race.trackList.count; i++) {
-            CgsID id = g_race.trackList.ids[i];
+        for (int i = 0; i < g_game.trackList.count; i++) {
+            CgsID id = g_game.trackList.ids[i];
             int f = -1;
-            for (int j = 0; j < g_race.trackList.count; j++) {
-                if (g_race.trackList.ids[j] == id) {
+            for (int j = 0; j < g_game.trackList.count; j++) {
+                if (g_game.trackList.ids[j] == id) {
                     f = j;
                     break;
                 }
@@ -800,7 +800,7 @@ void COnlineScreen3ABECC::Func_9AFE0()
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, g_fe_572104[type]);
     bool on;
-    if (g_race.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
+    if (g_game.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
@@ -815,7 +815,7 @@ void COnlineScreen3ABECC::Func_9AFE0()
     type = g_widgetMgr.m_w0B9C.Items()[4].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, g_fe_572104[type]);
-    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
@@ -833,7 +833,7 @@ void COnlineScreen3ABECC::Func_9AFE0()
 
 // FUNCTION: 0x0009b530 ?Func_9B530@COnlineScreen3ABECC@@ (NONMATCHING)
 // NONMATCHING: the game holds the constant 0 in ESI from entry (cmp eax,esi in the region loops, so
-// g_race.trackList.count is reloaded each pass; ours hoists it into ESI), re-reads the body style byte from
+// g_game.trackList.count is reloaded each pass; ours hoists it into ESI), re-reads the body style byte from
 // [ebx+0xc] in BodyDisabled where ours folds the constant 5, and computes the disabled byte before the
 // title/style stores of the body3 then-arm; same unresolved pattern as 0x9AFE0/0x9BBA0.
 // tried: volatile style read inside BodyDisabled (no gain); 9AFE0's region loop shape.
@@ -847,11 +847,11 @@ void COnlineScreen3ABECC::Func_9B530()
     *(int *)(p + 0x10c) = 0x2cb;
     *(int *)(p + 0x11c) = 1;
     for (int region = 0; region < 3; region++) {
-        for (int i = 0; i < g_race.trackList.count; i++) {
-            CgsID id = g_race.trackList.ids[i];
+        for (int i = 0; i < g_game.trackList.count; i++) {
+            CgsID id = g_game.trackList.ids[i];
             int f = -1;
-            for (int j = 0; j < g_race.trackList.count; j++) {
-                if (g_race.trackList.ids[j] == id) {
+            for (int j = 0; j < g_game.trackList.count; j++) {
+                if (g_game.trackList.ids[j] == id) {
                     f = j;
                     break;
                 }
@@ -974,7 +974,7 @@ void COnlineScreen3ABECC::Func_9B530()
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, g_fe_572104[type]);
     bool on;
-    if (g_race.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
+    if (g_game.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
@@ -1000,7 +1000,7 @@ void COnlineScreen3ABECC::Func_9B530()
         if (type == 6)
             g_widgetMgr.m_w0B9C.SetItem(6, 1, g_fe_572104[6]);
     }
-    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
@@ -1106,7 +1106,7 @@ void COnlineScreen3ABECC::Func_9BBA0()
     type = g_widgetMgr.m_w0B9C.Items()[3].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(3, m_6f4, g_fe_572104[type]);
-    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
@@ -1161,11 +1161,11 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
     *(int *)(p + 0x210) = 1;
     CgsID tid;
     int i;
-    for (i = 0; i < g_race.trackList.count; i++) {
-        tid = g_race.trackList.ids[i];
+    for (i = 0; i < g_game.trackList.count; i++) {
+        tid = g_game.trackList.ids[i];
         int f = -1;
-        for (int j = 0; j < g_race.trackList.count; j++) {
-            if (g_race.trackList.ids[j] == tid) {
+        for (int j = 0; j < g_game.trackList.count; j++) {
+            if (g_game.trackList.ids[j] == tid) {
                 f = j;
                 break;
             }
@@ -1220,13 +1220,13 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
         }
     }
     int idx = -1;
-    for (int j = 0; j < g_race.trackList.count; j++) {
-        if (g_race.trackList.ids[j] == id) {
+    for (int j = 0; j < g_game.trackList.count; j++) {
+        if (g_game.trackList.ids[j] == id) {
             idx = j;
             break;
         }
     }
-    if (idx < 0 || g_race.trackList.enabled[idx] != 0) {
+    if (idx < 0 || g_game.trackList.enabled[idx] != 0) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
@@ -1256,7 +1256,7 @@ static __forceinline CgsID OnlGameTrack(void *game)
 // The tail shared by the first-open paths: the picked track against the unlocked list, then the pick bar item.
 static __forceinline void OpenScreenPickTail(COnlineScreen3ABECC *screen)
 {
-    if (g_race.trackList.IsEnabled(*(CgsID *)&screen->m_pairs[screen->m_6ec])) {
+    if (g_game.trackList.IsEnabled(*(CgsID *)&screen->m_pairs[screen->m_6ec])) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
@@ -1367,7 +1367,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
                 int i = 0;
                 const int *regions = &ONL_FLD(int, screen, 0xFC);
                 do {
-                    if (regions[i] == g_race.trackList.GetRegion(pick))
+                    if (regions[i] == g_game.trackList.GetRegion(pick))
                         break;
                     i++;
                 } while (i < 4);

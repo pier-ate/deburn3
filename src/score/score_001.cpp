@@ -8,11 +8,11 @@
 // replay is showing. 13 callers (score handlers 0x1946D9.., game modes 0x29E7E, AI 0x171DEA).
 void CBoostBar::Add(float amount)
 {
-    if (g_race.IsShowingReplay())
+    if (g_game.IsShowingReplay())
         return;
     amount = (m_bonus + m_multiplier) * amount;
-    CGameMode *mode;
-    if (g_race.current && (mode = g_race.current->mode) != 0)
+    CB3GameMode *mode;
+    if (g_game.current && (mode = g_game.current->mode) != 0)
         amount = mode->GetBoostEarnScale() * amount;
     m_earned += amount;
     m_fill += amount;

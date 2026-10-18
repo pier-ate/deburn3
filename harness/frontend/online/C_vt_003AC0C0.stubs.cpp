@@ -114,9 +114,9 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 void C_vt_003AB550::Release() { ((CTcPinned *)this)->Touch(); }
 // 0xD0610 C_vt_003AB498::PlaceCursor: this=EAX.
 void C_vt_003AB498::PlaceCursor() { g_tcSink[1] = (int)this; g_tcLib(8); }
-// 0xCAD90 C_vt_003AB4C0::Release (virtual slot 1, called directly): this=ECX.
-void C_vt_003AB4C0::Release() { ALIGN_NEED(); ((CTcPinned *)this)->Touch(); }
-void C_vt_003AB4C0::Slot0(int arg) { g_tcSink[2] = arg; }
+// 0xCAD90 CB3HelpBarComponent::Release (virtual slot 1, called directly): this=ECX.
+void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CTcPinned *)this)->Touch(); }
+void CB3HelpBarComponent::Slot0(int arg) { g_tcSink[2] = arg; }
 void C_vt_003AB550::Slot0(int arg) { g_tcSink[2] = arg; }
 
 #include "frontend/online/onlinescreens.h"

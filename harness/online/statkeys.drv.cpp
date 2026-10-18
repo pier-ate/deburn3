@@ -47,7 +47,7 @@ static void *AllocImpl(int size, int flags) { g_statClob(1); return (void *)(siz
 static void FreeImpl(void *p) { g_statClob((int)p); }
 void *(*g_onlineAlloc)(int size, int flags) = AllocImpl;
 void (*g_onlineFree)(void *mem) = FreeImpl;
-CRaceObj g_race;
+CB3Game g_game;
 CRaceState g_raceState;
 SProfileRecord *g_profile;
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
@@ -60,7 +60,7 @@ const char g_lobbyRequestData[] = "";
 void *volatile harness_escape[] = { &g_onlineAlloc, &g_onlineFree, &g_profile, &g_fe_463B00, &g_fe_463B70,
     &g_tourEvent, &g_tourTrack, &g_fe_463B78, &g_profileCar, &g_fe_44D1F8, &g_fe_44D220, &g_fe_44D1D0,
     &g_fe_44D20C, &g_fe_44D234, &g_fe_44D1E4, &g_44D1BC, &g_numGoalsDoneB, &g_numGoalsDone,
-    &g_profileCount1B8, &g_race, &g_raceState };
+    &g_profileCount1B8, &g_game, &g_raceState };
 
 // 0xB4B10: this=EAX.
 static __declspec(noinline) void CallB4B10(C_vt_003ABE64 *s) { s->Func_B4B10(); }

@@ -1,4 +1,4 @@
-// Icon-row size callbacks and C_vt_003AB4A8 helpers (config/tu_split.csv tu 325,
+// Icon-row size callbacks and CB3TableComponent helpers (config/tu_split.csv tu 325,
 // 0xED680-0xED960, .CRT$XCU segment 307: headers H1 H2 H3 H5 H4 H6).
 //
 // 0xED680 / 0xED6A0 are the "size" halves of the {draw, size, data} records that the 2D text
@@ -36,7 +36,7 @@ CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
     return CVec2(box->size.x, box->size.y);
 }
 
-// FUNCTION: 0x000ed6c0 ?Func_ED6C0@C_vt_003AB4A8@@QAEXXZ (NONMATCHING)
+// FUNCTION: 0x000ed6c0 ?Func_ED6C0@CB3TableComponent@@QAEXXZ (NONMATCHING)
 // Conventions, frame size (0x44, via CFeSprite::Place with named locals), this=EBX, i=EDI now agree. Differs: the
 // game reloads m_18[i] (and m_18) at each use while ours keeps &m_18[i] in ESI; the loop constants k*19/k*38 land
 // in other XMM homes (game: xmm6=k*38, [esp+0xc]=k*19); `i = (~flags >> 4) & 1` keeps its movzx byte-not in the game.
@@ -45,7 +45,7 @@ CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
 // Re-lays out the box's sprites after the text changed: the panel takes the text sprite's rect
 // (m_flags 2), or the row sprites (m_flags 8) are placed one per text line under it with their
 // text scale refreshed.
-void C_vt_003AB4A8::Func_ED6C0()
+void CB3TableComponent::Func_ED6C0()
 {
     CONV_STACK_THIS();
     FeSpriteFunc_1C4A60((CFeSpriteDef *)m_0c);
@@ -91,7 +91,7 @@ void C_vt_003AB4A8::Func_ED6C0()
 }
 
 // FUNCTION: 0x000ed8a0
-void C_vt_003AB4A8::SetArrows(int which)
+void CB3TableComponent::SetArrows(int which)
 {
     CVec4 on;
     on.x = 1.0f;

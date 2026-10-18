@@ -23,10 +23,10 @@ void C_vt_003ABFE4::Slot0()
 {
     if (g_feScreenPhase != 5)
         return;
-    CPad *pad = &g_race.input.pads[g_race.input.padOfPlayer[0]];
+    CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (pad->menu.rep[MENU_ACCEPT].pressed) {
         m_selection = At<CFeListPos>(this, 8).pos;
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -76,7 +76,7 @@ bool C_vt_003AC0E0::Activate()
     }
 
     char active = 0;
-    CPad *pad = g_race.input.pads;
+    CPad *pad = g_game.input.pads;
     for (int n = 4; n != 0; n--, pad++)
         if (pad->device->port != -1)
             active++;
@@ -226,7 +226,7 @@ void C_vt_003AC0E0::Func_85AC0()
     CScreen0E0View *v = (CScreen0E0View *)this;
 
     char active = 0;
-    CPad *pad = g_race.input.pads;
+    CPad *pad = g_game.input.pads;
     for (int n = 4; n != 0; n--, pad++)
         if (pad->device->port != -1)
             active++;
@@ -243,7 +243,7 @@ void C_vt_003AC0E0::Func_85AC0()
         return;
     }
 
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         v->m_mode = g_fe_391C8C[v->m_cursor[0]];
         v->m_04b = g_fe_391C8C[v->m_cursor[1] + 4];
         v->m_0d = (char)v->m_cursor[3];
@@ -252,7 +252,7 @@ void C_vt_003AC0E0::Func_85AC0()
             v->m_0c = (char)g_fe_391C8C[v->m_cursor[2] + 10];
         else
             v->m_0c = (char)v->m_cursor[2];
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 0;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -260,7 +260,7 @@ void C_vt_003AC0E0::Func_85AC0()
         PlayFeStartSound();
         return;
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -269,7 +269,7 @@ void C_vt_003AC0E0::Func_85AC0()
         return;
     }
     CFeListPos *list;
-    if (g_race.input.MenuUp(0)) {
+    if (g_game.input.MenuUp(0)) {
         list = (CFeListPos *)&v->m_header;
         unsigned short p = list->pos;
         if (p) {
@@ -277,7 +277,7 @@ void C_vt_003AC0E0::Func_85AC0()
             goto moved;
         }
     }
-    if (g_race.input.MenuDown(0)) {
+    if (g_game.input.MenuDown(0)) {
         list = (CFeListPos *)&v->m_header;
         if (!list->Next())
             goto lr;
@@ -292,7 +292,7 @@ moved:
         return;
     }
 lr:
-    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+    if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
         Func_85DB0();
 }
 
@@ -344,7 +344,7 @@ void C_vt_003AC0E0::Func_85DB0()
     }
 
     CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     bool left = false;
     for (char i = 0; i < kNumPads; i++) {
         if (pads[i] && pads[i]->menu.rep[kMenuLeft].pressed) {
@@ -355,7 +355,7 @@ void C_vt_003AC0E0::Func_85DB0()
     if (left) {
         if (--*cursor < lo)
             *cursor = hi - 1;
-    } else if (g_race.input.MenuRight(0)) {
+    } else if (g_game.input.MenuRight(0)) {
         if (++*cursor >= hi)
             *cursor = lo;
     }

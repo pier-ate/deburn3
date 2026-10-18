@@ -1,12 +1,12 @@
 // Traffic reactions to racers (config/tu_split.csv tu 516, 0x1A9170-0x1A98C0). Placeholder names.
 // Every so often a traffic vehicle looks at the racers near it: one coming up from behind makes it
-// move over (DodgeAhead), one ahead of it makes it swerve (DodgeBehind); either may honk.
+// move over (ApplyNiceSameWayBehaviour), one ahead of it makes it swerve (ApplyNiceOncomingBehaviour); either may honk.
 #include "traffic/trafficcar.h"
 #include "debug/entitymgr.h"
 #include "core/conv.h"
 
 // Starts honking at racer i (one horn pattern of five, handed out in turn).
-inline void CTrafficDriver::StartHorn(int i)
+inline void CB3TrafficVehicle::StartHorn(int i)
 {
     if (m_hornState == 0) {
         m_hornCycle = g_trafficHornCycle;
@@ -18,9 +18,9 @@ inline void CTrafficDriver::StartHorn(int i)
     m_hornRacer = (signed char)i;
 }
 
-// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our DodgeBehind 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game DodgeBehind re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; esc228: done (DodgeBehind re-reads m_route, neutral for both); ReactToRacers' only register param is this, so no declaration order applies: the cause is DodgeBehind's this-on-stack entry (R3f); best score 63)
+// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our ApplyNiceOncomingBehaviour 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game ApplyNiceOncomingBehaviour re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; esc228: done (ApplyNiceOncomingBehaviour re-reads m_route, neutral for both); DoTrafficBehaviour' only register param is this, so no declaration order applies: the cause is ApplyNiceOncomingBehaviour's this-on-stack entry (R3f); best score 63)
 // Caller 0x1A6E20 (0x1A6B40).
-void CTrafficDriver::ReactToRacers(CTrafficRacer *racers, int count)
+void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 {
     CONV_STACK(racers);
     float now = g_worldTime;
@@ -38,11 +38,11 @@ void CTrafficDriver::ReactToRacers(CTrafficRacer *racers, int count)
                 float dist = g_trafficRacerDist[i][m_index];
                 if (dist >= 0.0f && dist < 60.0f) {
                     if (m_matrix.row[2].Dot(racers[i].dir) > 0.0f) {
-                        if (DodgeAhead(racers, i, dist)) {
+                        if (ApplyNiceSameWayBehaviour(racers, i, dist)) {
                             m_nextScan = now + 0.4f;
                             reacted = true;
                         }
-                    } else if (DodgeBehind(racers, i, dist)) {
+                    } else if (ApplyNiceOncomingBehaviour(racers, i, dist)) {
                         m_nextScan = now + 0.8f;
                         reacted = true;
                     }
@@ -60,7 +60,7 @@ void CTrafficDriver::ReactToRacers(CTrafficRacer *racers, int count)
 
 // FUNCTION: 0x001a9360  (NONMATCHING: register allocation of i/racer (game EBX/ESI, here ESI/EDI+EAX); the branches and constants match)
 // A racer coming up behind: move over, away from its side.
-bool CTrafficDriver::DodgeAhead(CTrafficRacer *racers, int i, float dist)
+bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, float dist)
 {
     CONV_STACK(racers); CONV_STACK(i); CONV_STACK(dist);
     CTrafficFrame *frame = &g_trafficFrames[m_route->m_49];
@@ -99,7 +99,7 @@ bool CTrafficDriver::DodgeAhead(CTrafficRacer *racers, int i, float dist)
 
 // FUNCTION: 0x001a9600  (NONMATCHING: the game calls CVec4::Dot out of line (0x13C60) only for side2 and keeps this in ESI; with the game's inliner thresholds (esc27, driver /d2:"-inlT56 -inlfcsw20") the diff score drops 251 -> 213, but this build then also out-lines a second Dot (3 calls vs 2) as the whole-program ltcgfull link does too, and puts this on the stack; esc228: no route local (m_route re-read, as the game) is score-neutral (213): this stays on the stack, ours keeps m_route in ESI; the game also returns early (`xor al,al; pop; ret 8`) for dist >= 20 and keeps dodged in a stack byte; not a declaration order case (racers/i are stack params, dist XMM0); best score 213)
 // A racer ahead: swerve if it is beside the lane.
-bool CTrafficDriver::DodgeBehind(CTrafficRacer *racers, int i, float dist)
+bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i, float dist)
 {
     CONV_STACK(racers); CONV_STACK(i);
     CTrafficFrame *frame = &g_trafficFrames[m_route->m_49];

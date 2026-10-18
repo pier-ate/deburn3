@@ -31,15 +31,15 @@
 HEADER_INLINE(bool IsNearZero(float x))
 
 // FUNCTION: 0x00019fe0
-void CRaceTask::Reset()
+void CB3OnePlayerStage::Reset()
 {
     reset = true;
     mode = 0;
     owner = 0;
 }
 
-// FUNCTION: 0x0001a000 ?Start@CRaceTask@@  (NONMATCHING: block order only; the game places the `g_raceStartDelay > 0` return after the StartRace failure return. if/goto/nesting/inline-helper shapes tried; esc33: `if (delay <= 0) {..} else return false;` (the 0x12790 fix) moves the delay return to the function end, past the body; goto-fail for one or both returns, result variable, do/while(0)+break, four inline RaceBegin helper shapes, StartRace result local: 15-61 lines. One goto label for both returns gives one block with EBX pushed at entry; the game has two copies (StartRace path without xor) with the delay copy placed second; sv21_07 also tried: `bool ok = StartRace(); if (!ok) return ok;` flat/nested (same 28), ok-flag set in if/else then one test, goto fail/run labels in game block order, `||`/`&&` with comma-expr owner fix, g_fe store duplicated into both arms: none better; best score 28)
-bool CRaceTask::Start()
+// FUNCTION: 0x0001a000 ?Start@CB3OnePlayerStage@@  (NONMATCHING: block order only; the game places the `g_raceStartDelay > 0` return after the StartRace failure return. if/goto/nesting/inline-helper shapes tried; esc33: `if (delay <= 0) {..} else return false;` (the 0x12790 fix) moves the delay return to the function end, past the body; goto-fail for one or both returns, result variable, do/while(0)+break, four inline RaceBegin helper shapes, StartRace result local: 15-61 lines. One goto label for both returns gives one block with EBX pushed at entry; the game has two copies (StartRace path without xor) with the delay copy placed second; sv21_07 also tried: `bool ok = StartRace(); if (!ok) return ok;` flat/nested (same 28), ok-flag set in if/else then one test, goto fail/run labels in game block order, `||`/`&&` with comma-expr owner fix, g_fe store duplicated into both arms: none better; best score 28)
+bool CB3OnePlayerStage::Start()
 {
     g_fe_5A3759 = false;
     if (g_raceStartDelay > 0)
@@ -48,30 +48,30 @@ bool CRaceTask::Start()
         g_localOwnerId = 1;
     if (!StartRace())
         return false;
-    g_racePad = &g_race.input.pads[g_race.input.padOfPlayer[g_raceLocalPlayer]];
+    g_racePad = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
     g_raceViewReset = true;
     g_raceStartTime = g_timeNow;
     g_raceViewFlag = false;
     g_graphicsManager.SetView(0);
     int layout = mode->HudLayout();
-    g_hud.players[0].rectMin.x = g_k3A7964;
-    g_hud.players[0].rectMin.y = 22.0f;
-    g_hud.players[0].rectMax.x = g_hudSafeRight;
-    g_hud.players[0].rectMax.y = g_hudSafeBottom;
-    g_hud.m_174 = layout;
-    g_hud.layoutMode = 1;
+    g_hudManager.players[0].rectMin.x = g_k3A7964;
+    g_hudManager.players[0].rectMin.y = 22.0f;
+    g_hudManager.players[0].rectMax.x = g_hudSafeRight;
+    g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
+    g_hudManager.m_174 = layout;
+    g_hudManager.layoutMode = 1;
     g_40E128 = 1;
-    g_hud.players[1].rectMin.x = 0.0f;
-    g_hud.players[1].rectMin.y = 0.0f;
-    g_hud.players[1].rectMax.x = 0.0f;
-    g_hud.players[1].rectMax.y = 0.0f;
+    g_hudManager.players[1].rectMin.x = 0.0f;
+    g_hudManager.players[1].rectMin.y = 0.0f;
+    g_hudManager.players[1].rectMax.x = 0.0f;
+    g_hudManager.players[1].rectMax.y = 0.0f;
     g_raceMusicId = 0x94413FC035B0F871ui64;
     g_race2E1F0 = 0;
     return true;
 }
 
 // FUNCTION: 0x0001a130
-void CRaceTask::Update()
+void CB3OnePlayerStage::Update()
 {
     if (g_app.paused) {
         if (mode)
@@ -79,7 +79,7 @@ void CRaceTask::Update()
         if (owner)
             owner->Slot4();
         if (mode->WantsExit())
-            g_race.state = 12;
+            g_game.state = 12;
         if (g_hudHidden) {
             if (!g_race2E1EE) {
                 g_race2E1F0 = 0;
@@ -90,7 +90,7 @@ void CRaceTask::Update()
             g_race2E1ED = false;
         }
     }
-    g_hud.Update(g_timeStep);
+    g_hudManager.Update(g_timeStep);
     if (g_app.showA)
         mode->Render();
 }
@@ -115,13 +115,13 @@ void DrawWorldTime()
 }
 
 // FUNCTION: 0x0001a6a0  (NONMATCHING: the `and esp,-8` frame now matches (esc5 R7b: a provider of four aligned objects: CONV_ALIGN_NEED plus the camera/boost/entity callees, ALIGN_NEED in their stand-ins); DrawRaceMessages now takes racer in EAX as the game; left: the game reuses EDI (&g_viewCamera) for UpdateBoostEffects' camera (mov ebx,edi) and loads mode into ECX, ours rematerialises the constant and uses EAX; tried: fixing DrawRaceMessages' entry 28->26; suspect: a camera pointer local or SetupBoostFx stand-in convention; best score 26)
-void CRaceTask::Render()
+void CB3OnePlayerStage::Render()
 {
     CONV_ALIGN_NEED();
     g_viewCamera.Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     UpdateBoostEffects(g_raceState.racerPool, &g_viewCamera, &g_boostEffectView);
-    g_entityMgr.BeginFrame();
+    g_world.BeginFrame();
     bool paused;
     if (mode && mode->IsPaused(0))
         paused = true;
@@ -137,7 +137,7 @@ void CRaceTask::Render()
             if (g_2dBatchCount > 0)
                 Flush2D();
             HudEndBatch();
-            g_hud.Render();
+            g_hudManager.Render();
         }
     } else if (!g_feCurrentScreen) {
         if (g_752D33) {
@@ -148,7 +148,7 @@ void CRaceTask::Render()
                 Flush2D();
             HudEndBatch();
         } else {
-            g_hud.Render();
+            g_hudManager.Render();
             HudBeginBatch();
             HudFlush(0);
             DrawRaceMessages(g_raceState.racerPool);
@@ -165,7 +165,7 @@ void CRaceTask::Render()
 }
 
 // FUNCTION: 0x0001a830
-void CRaceTask::Stop()
+void CB3OnePlayerStage::Stop()
 {
     reset = true;
     if (owner)
@@ -206,7 +206,7 @@ int CTaskLink::GetLapCount()
 HEADER_INLINE(CPlayerCar *CCarMgr::GetPlayerCar(int player))
 
 // FUNCTION: 0x0001a910
-void CNetRaceTask::Reset()
+void CB3OnlineStage::Reset()
 {
     reset = true;
     mode = 0;
@@ -224,11 +224,11 @@ struct CNetRaceCar
 };
 extern CNetRaceCar g_netRaceCars[];     // 0x0074A7C0
 
-// FUNCTION: 0x0001a930 ?Start@CNetRaceTask@@UAE_NXZ (NONMATCHING: the body follows the game (cases 1-6 fall through, buddy login, race view set-up) but the game's switch has a 24-entry byte table (cmp 0x17; labels 7..0x18 map to the default block; ours folds them into default: cmp 5), `this` lives in ESI (ours EBX), the `g_raceStartDelay > 0` return is placed after the StartRace failure return (as CRaceTask::Start 0x1A000) and the store order of the case-1 flags differs; tried: case 7..24 labels before default, car pointer walk)
+// FUNCTION: 0x0001a930 ?Start@CB3OnlineStage@@UAE_NXZ (NONMATCHING: the body follows the game (cases 1-6 fall through, buddy login, race view set-up) but the game's switch has a 24-entry byte table (cmp 0x17; labels 7..0x18 map to the default block; ours folds them into default: cmp 5), `this` lives in ESI (ours EBX), the `g_raceStartDelay > 0` return is placed after the StartRace failure return (as CB3OnePlayerStage::Start 0x1A000) and the store order of the case-1 flags differs; tried: case 7..24 labels before default, car pointer walk)
 // Start-up state machine (step 1..6 fall through one another, anything else finishes): link the
 // net players to cars, sort the players, log the buddy client in, then the race view set-up of
-// CRaceTask::Start.
-bool CNetRaceTask::Start()
+// CB3OnePlayerStage::Start.
+bool CB3OnlineStage::Start()
 {
     if (g_raceStartDelay > 0)
         return false;
@@ -252,7 +252,7 @@ bool CNetRaceTask::Start()
                 noHost = true;
             } else {
                 CNetRaceCar *car = noHost ? slot - 1 : slot;
-                if (((CTaskLink *)g_race.current)->mode->ReplayType() != 3) {
+                if (((CTaskLink *)g_game.current)->mode->ReplayType() != 3) {
                     player->m_race = (CNetRaceState *)car;
                     car->ai = player;
                 }
@@ -282,30 +282,30 @@ bool CNetRaceTask::Start()
     case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23: case 24:
     default:
         g_netSession.Func_FCB90();
-        g_racePad = &g_race.input.pads[g_race.input.padOfPlayer[g_raceLocalPlayer]];
+        g_racePad = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
         g_raceViewReset = true;
         g_raceStartTime = g_audioTime;
         g_raceViewFlag = false;
         g_graphicsManager.SetView(0);
         int layout = mode->HudLayout();
-        g_hud.players[0].rectMin.x = g_k3A7964;
-        g_hud.players[0].rectMin.y = 22.0f;
-        g_hud.players[0].rectMax.x = g_hudSafeRight;
-        g_hud.players[0].rectMax.y = g_hudSafeBottom;
-        g_hud.m_174 = layout;
-        g_hud.layoutMode = 1;
+        g_hudManager.players[0].rectMin.x = g_k3A7964;
+        g_hudManager.players[0].rectMin.y = 22.0f;
+        g_hudManager.players[0].rectMax.x = g_hudSafeRight;
+        g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
+        g_hudManager.m_174 = layout;
+        g_hudManager.layoutMode = 1;
         g_40E128 = 1;
-        g_hud.players[1].rectMin.x = 0.0f;
-        g_hud.players[1].rectMin.y = 0.0f;
-        g_hud.players[1].rectMax.x = 0.0f;
-        g_hud.players[1].rectMax.y = 0.0f;
+        g_hudManager.players[1].rectMin.x = 0.0f;
+        g_hudManager.players[1].rectMin.y = 0.0f;
+        g_hudManager.players[1].rectMax.x = 0.0f;
+        g_hudManager.players[1].rectMax.y = 0.0f;
         step = 0x17;
         return true;
     }
 }
 
-// FUNCTION: 0x0001adf0 ?Stop@CNetRaceTask@@UAEXXZ
-void CNetRaceTask::Stop()
+// FUNCTION: 0x0001adf0 ?Stop@CB3OnlineStage@@UAEXXZ
+void CB3OnlineStage::Stop()
 {
     reset = true;
     if (owner)
@@ -335,18 +335,18 @@ void CNetRaceTask::Stop()
 }
 
 // FUNCTION: 0x0001ac30
-void CNetRaceTask::Update()
+void CB3OnlineStage::Update()
 {
     if (g_app.paused) {
         if (mode)
             mode->Update();
         if (owner)
             owner->Slot4();
-        if (mode->WantsExit() && g_race.mode == 5) {
-            g_race.thing = &g_feLoader;
-            g_race.state = 6;
+        if (mode->WantsExit() && g_game.mode == 5) {
+            g_game.thing = &g_frontEnd;
+            g_game.state = 6;
         }
-        g_hud.Update(g_timeStep);
+        g_hudManager.Update(g_timeStep);
         if (mode != (CTaskMode *)g_modeA && mode != (CTaskMode *)g_modeB) {
             if (g_hudHidden) {
                 if (!g_race2E1EE)
@@ -363,21 +363,21 @@ void CNetRaceTask::Update()
 // FUNCTION: 0x0001ad00
 // (esc101: matches with SetupBoostFx declared (view, racer, fx), the sv66_09 fix: all 4 game call sites set up
 // EAX=racer before EBX=view, i.e. view is declared first.)
-void CNetRaceTask::Render()
+void CB3OnlineStage::Render()
 {
     CONV_ALIGN_NEED();
     CViewCamera *camera = &g_viewCamera;
     camera->Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     UpdateBoostEffects(g_raceState.racerPool, camera, &g_boostEffectView);
-    g_entityMgr.BeginFrame();
+    g_world.BeginFrame();
     g_graphicsManager.RenderWater(0);
     if (g_hudHidden) {
         if (!g_feCurrentScreen && !g_752D33)
-            g_hud.Render();
+            g_hudManager.Render();
     } else if (!g_feCurrentScreen) {
         if (!g_752D33)
-            g_hud.Render();
+            g_hudManager.Render();
         HudBeginBatch();
         HudFlush(0);
         DrawRaceMessages(g_raceState.racerPool);
@@ -391,15 +391,15 @@ void CNetRaceTask::Render()
 }
 
 // FUNCTION: 0x0001af20
-void CNetRaceTask::Slot7()
+void CB3OnlineStage::Slot7()
 {
     step = 0x19;
 }
 
-// FUNCTION: 0x0001af30 ?GetLapCount@CNetRaceTask@@UAEHXZ
+// FUNCTION: 0x0001af30 ?GetLapCount@CB3OnlineStage@@UAEHXZ
 // Slot 6. The split put it at the head of profile_001.cpp (p142_tiny filed it there on a view
-// class); it is the last of CNetRaceTask's methods, which all sit in this TU (0x1A910-0x1AF30).
-int CNetRaceTask::GetLapCount() { return m_lapCount; }
+// class); it is the last of CB3OnlineStage's methods, which all sit in this TU (0x1A910-0x1AF30).
+int CB3OnlineStage::GetLapCount() { return m_lapCount; }
 
 // The start countdown and the GO message (MVP draft from mvploop44, now harness-visible)
 #include "cg1/wstring.h"
@@ -408,7 +408,7 @@ int CNetRaceTask::GetLapCount() { return m_lapCount; }
 
 // FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING ~185 diff lines: same
 // branches, constants and calls; racer now arrives in EAX->ESI as in the game (field and mode re-read after the vcall, buf = {0}), frame 0xB8 (ours 0xD8: the
-// UTF16 buf sits at [esp+0x34], unaligned, in the game), the g_race.current load is hoisted ahead of the zeroing; not tuned)
+// UTF16 buf sits at [esp+0x34], unaligned, in the game), the g_game.current load is hoisted ahead of the zeroing; not tuned)
 // The centred race message of player `racer`: the countdown digits (255,230,125) while the race
 // start time is ahead (and the mode does not use a rolling start, slot 46), text 0x4A5 fading in over
 // the last 1.2 s of a rolling start (50 high), and text 0x4A3 (GO) for one second after the start.
@@ -421,7 +421,7 @@ void DrawRaceMessages(CRacer *racer)
     float alpha = 255.0f;
     const UTF16 *msg;
 #define start (*(float *)((char *)racer + 0x1350))
-    if (!((CTaskLink *)g_race.current)->mode->CanRestart() && start >= g_worldTime) {
+    if (!((CTaskLink *)g_game.current)->mode->CanRestart() && start >= g_worldTime) {
         int n = (int)ceil((double)(start - g_worldTime));
         UTF16 *p = buf;
         if (n < 0) {
@@ -434,7 +434,7 @@ void DrawRaceMessages(CRacer *racer)
     } else {
         float now = g_worldTime;
         float d = start - now;
-        if (((CTaskLink *)g_race.current)->mode->CanRestart() && d <= 1.2f && d >= 0.0f) {
+        if (((CTaskLink *)g_game.current)->mode->CanRestart() && d <= 1.2f && d >= 0.0f) {
             msg = (const UTF16 *)g_textBank->strings[0x4A5];
             height = 50.0f;
             float a = (1.2f - d) * 1.0526316f;

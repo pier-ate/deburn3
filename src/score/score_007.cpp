@@ -81,14 +81,14 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
         if (!r[0x18F8])
             continue;
         if (RawAt<int>(r, 0x1920) == 0) {
-            if (((CPlayerFlow *)((char *)&g_race + 0x28980 + view * 0xC50))->CanContinue()) {
+            if (((CPlayerFlow *)((char *)&g_game + 0x28980 + view * 0xC50))->CanContinue()) {
                 ((CScoreShadowCaster *)(r + 0x10))->DrawShadow(&CVec4(RawAt<CVec4>(r, 0x520).v), RawAt<float>(r, 0x52C), 0.06f);
             }
         } else {
             ((CScoreShadowCaster *)(r + 0x10))->DrawShadow(&CVec4(RawAt<CVec4>(r, 0x520).v), RawAt<float>(r, 0x52C), 0.06f);
         }
     }
-    char *tw = (char *)&g_trafficWorld;
+    char *tw = (char *)&g_trafficSystem;
     for (int i = 0; i < (unsigned char)tw[0x36350 + idx]; i++) {
         char *d = tw + 0x127D0 + (unsigned char)tw[0x35C24 + idx * 0xFE + i] * 0x180;
         if (d[0x174] & 4)

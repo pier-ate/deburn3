@@ -8,7 +8,7 @@
 #include "cg1/statemachine.h"
 #include "common/conv.h"
 
-CRaceObj g_race;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
+CB3Game g_game;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 volatile int g_sink;
 C_vt_003AADFC g_vt_3AADFC;         // keeps the vtable (slot 0 = 0x21D60) alive
 C_vt_003AAE18 g_vt_3AAE18;
@@ -103,7 +103,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CInput *in, int x)
 {
     StopRumbleLike(in);
     g_sink = x;
-    g_race.input.OutputRumble();
+    g_game.input.OutputRumble();
     g_sink = (int)CopySlotName(&g_nm);
     g_job.StartSlot(x, g_wname, 1);
     g_job.Setup();

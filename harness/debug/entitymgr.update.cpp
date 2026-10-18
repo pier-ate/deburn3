@@ -1,4 +1,4 @@
-// esc163: callees of CEntityMgr::Func_1AA720 (0x1AA720) that were undefined externals (default conventions).
+// esc163: callees of CB3World::Update (0x1AA720) that were undefined externals (default conventions).
 #include <xtl.h>
 #include <string.h>
 #include "debug/entitymgr.h"

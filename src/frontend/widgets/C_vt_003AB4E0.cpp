@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB4E0 (config/tu_split.csv tu 288, 0xBCA70-0xBEB10, .CRT$XCU segment
+// Front-end widget CB3CarouselComponent (config/tu_split.csv tu 288, 0xBCA70-0xBEB10, .CRT$XCU segment
 // 273: headers H1 H2 H3 H5 H4 H6). 29 functions; only slot 0 is decompiled so far.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -56,7 +56,7 @@ int FeVehicleIndexInClass(CgsID id, bool onlyEnabled)
 // FUNCTION: 0x000bcb10
 // Registers the widget (one layer group of four) and clears its list state (called by the
 // widget manager's set-up).
-void C_vt_003AB4E0::Init()
+void CB3CarouselComponent::Init()
 {
     m_active = false;
     m_0B = false;
@@ -97,10 +97,10 @@ int FeLobbyPageTextId(int page)
 
 // FUNCTION: 0x000bcf50
 // Lays out the page caption and the two arrows beside it (only in the paged mode).
-void __stdcall Func_BCF50(C_vt_003AB4E0 *w)
+void __stdcall Func_BCF50(CB3CarouselComponent *w)
 {
     CONV_STACK(w);
-    C_vt_003AB4E0 *w_0 = w;
+    CB3CarouselComponent *w_0 = w;
     if (w_0->m_mode == 9) {
         const UTF16 *text = g_textBank->strings[FeLobbyPageTextId(w_0->m_page)];
         CTexture *tex = g_feTextures->Find("CarArrow");
@@ -125,7 +125,7 @@ void __stdcall Func_BCF50(C_vt_003AB4E0 *w)
 // FUNCTION: 0x000bd0d0
 // Shows the name of the car at the cursor (this = the lobby, which is this widget) in the
 // caption sprite, unless a prompt is up.
-void C_vt_003AB4E0::Func_BD0D0()
+void CB3CarouselComponent::Func_BD0D0()
 {
     if (Raw<int>(0x230) == 0) {
         unsigned __int64 car = ((CFeLobby *)this)->SlotCar(m_pos);
@@ -148,17 +148,17 @@ void C_vt_003AB4E0::Func_BD0D0()
 // esc59 (esc44 wrapper): the callers of 0xBE250 hold CVec2 objects; called directly, the call took EBX away as
 // a parameter register below 0xBE250 (CIdList::CountOfClass 0x1574A0's this, shared with the matched
 // FeVehicleIndexInClass 0xBCA70). Called through this wrapper (no aligned object) it keeps EBX, as in the game.
-static __forceinline void FillEntries(C_vt_003AB4E0 *w)
+static __forceinline void FillEntries(CB3CarouselComponent *w)
 {
     Func_BE250(w);
 }
 
 #ifndef HARNESS_STANDIN_BD180          // harness only: the C_vt_003AC03C case stands this function in
-// FUNCTION: 0x000bd180 ?Func_BD180@C_vt_003AB4E0@@QAE_NHHH_N@Z (NONMATCHING convention, frame, branch layout and call set-up match; differs: SetVariant(char) gets `xor ecx,ecx; mov cl,al; push ecx` where the game pushes EAX raw, the entry stores load g_feTextureId (push edi) before the member stores instead of after, the caption anchor.y store lands before the pivot zeros, and the CarArrow SetImage `this` goes through EDX (game ECX); tried: sel-in-ESI via Raw<int>(0x230) for the second test, branch arms computing y/h together, CVec2 declaration order, bool c)
+// FUNCTION: 0x000bd180 ?Func_BD180@CB3CarouselComponent@@QAE_NHHH_N@Z (NONMATCHING convention, frame, branch layout and call set-up match; differs: SetVariant(char) gets `xor ecx,ecx; mov cl,al; push ecx` where the game pushes EAX raw, the entry stores load g_feTextureId (push edi) before the member stores instead of after, the caption anchor.y store lands before the pivot zeros, and the CarArrow SetImage `this` goes through EDX (game ECX); tried: sel-in-ESI via Raw<int>(0x230) for the second test, branch arms computing y/h together, CVec2 declaration order, bool c)
 // Sets the widget up for a new list view: the caption text and bar (when `c`), the arrows with
 // their "CarArrow" images, the page caption, and the preview sprite at +0x214 (allocated from
 // g_feTextureId's block list, inlined here). `sel` (+0x230): 0 = car list, 1 = the other layout.
-bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
+bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
 {
     m_pos = a;
     m_prevPos = a;
@@ -278,7 +278,7 @@ bool __stdcall FeVehicleAvailable(CgsID id)
 // (esc81: the id local makes the game push `1` after the GetNthOfClass call; the nested call pushed it first)
 // Positions the list on a vehicle: normalises the class/slot for the paged mode, falls back to
 // the first available vehicle of the class, then stores the selection and rebuilds the list.
-void C_vt_003AB4E0::Func_BD5E0(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
+void CB3CarouselComponent::Func_BD5E0(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
 {
     if (!f265) {
         if (mode == 9 && (cls == 5 || cls == 6)) {
@@ -331,7 +331,7 @@ void C_vt_003AB4E0::Func_BD5E0(int cls, int mode, int sel, int n, bool f264, boo
 // Greys out the four arrow sprites (step back/forward, page back/forward) that cannot be used right
 // now: full colour when the move is possible, dimmed (alpha 0.3) otherwise. Only when the mode
 // at +0x230 is not 1 and +0x260 is -1 (the sprites are fetched from the widget).
-void C_vt_003AB4E0::Func_BD730()
+void CB3CarouselComponent::Func_BD730()
 {
     CVec4 on, off;
     on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
@@ -363,7 +363,7 @@ void C_vt_003AB4E0::Func_BD730()
 // FUNCTION: 0x000bd850
 // Per-frame update of the slide animation (states 1-4; this = EAX, dt a float frame time passed
 // in the int slot). States 1/2 slide the page by the current step, states 3/4 finish a page move.
-void C_vt_003AB4E0::Update(int dt)
+void CB3CarouselComponent::Update(int dt)
 {
     float ft = *(float *)&dt;
     switch (m_state) {
@@ -415,7 +415,7 @@ void C_vt_003AB4E0::Update(int dt)
 // (formerly not matching: formerly not matching, see below)
 // NONMATCHING: harness artefact only. The code is identical (`mov eax,ecx; cmp; jne; jmp Update; ret 4`), but tools/harness.py reads the tail jump as an internal branch when the stand-in lies after the target in our image, because the `jne` over it extends the function (wave3-frontend-2.md, friction).
 // Slot 0: update only while the screen is idle (tail call).
-void C_vt_003AB4E0::Slot0(int arg)
+void CB3CarouselComponent::Slot0(int arg)
 {
     if (g_feScreenPhase == 5)
         Update(arg);
@@ -423,7 +423,7 @@ void C_vt_003AB4E0::Slot0(int arg)
 
 // FUNCTION: 0x000bd9c0
 // Frees the eight sprites of the two groups of four (this = EBX).
-void C_vt_003AB4E0::Func_BD9C0()
+void CB3CarouselComponent::Func_BD9C0()
 {
     void **p = (void **)((char *)this + 0x1FC);
     for (int i = 4; i != 0; i--) {
@@ -462,7 +462,7 @@ static __forceinline void FreeBlockLocal(void *mem, int layer)
 // FUNCTION: 0x000bda90
 // Slot 1: frees the widget's sprites (the first with the out-of-line FeFree, the rest inlined) and the
 // root node's block, which is unlinked from its parent node's child list.
-void C_vt_003AB4E0::Release()
+void CB3CarouselComponent::Release()
 {
     m_active = false;
     if (Raw<void *>(0x20C)) {
@@ -486,7 +486,7 @@ void C_vt_003AB4E0::Release()
         FreeBlockLocal(Raw<void *>(0x22C), m_layer + 3);
         Raw<void *>(0x22C) = 0;
     }
-    CFeNode *node = Raw<CFeNode *>(0x214);
+    CGt2dFrame *node = Raw<CGt2dFrame *>(0x214);
     if (node) {
         node->FreeChildren();
         CFeBlockList *list = &node->parent->kids;
@@ -503,7 +503,7 @@ void C_vt_003AB4E0::Release()
         if (block->next)
             block->next->prev = block;
         list->heap->freeList = block;
-        Raw<CFeNode *>(0x214) = 0;
+        Raw<CGt2dFrame *>(0x214) = 0;
     }
     if (Raw<void *>(0x210)) {
         FreeBlockLocal(Raw<void *>(0x210), m_layer + 2);
@@ -523,7 +523,7 @@ void C_vt_003AB4E0::Release()
 // Position of list row `index` in the sliding list: rows are spaced by a mode-dependent step
 // below a base y, and while the cursor is moving (states 1-4) the whole list eases (a double
 // smoothstep of the state time) one step or slides sideways.
-CVec2 *Func_BDD90(CVec2 *out, C_vt_003AB4E0 *w, int index)
+CVec2 *Func_BDD90(CVec2 *out, CB3CarouselComponent *w, int index)
 {
     int mode = w->Raw<int>(0x230);
     float baseY = 232.0f;
@@ -562,7 +562,7 @@ CVec2 *Func_BDD90(CVec2 *out, C_vt_003AB4E0 *w, int index)
 
 // FUNCTION: 0x000bded0
 // True when idle and not on the last entry.
-bool C_vt_003AB4E0::CanStepForward()
+bool CB3CarouselComponent::CanStepForward()
 {
     if (m_state != 0)
         return false;
@@ -573,7 +573,7 @@ bool C_vt_003AB4E0::CanStepForward()
 
 // FUNCTION: 0x000bdef0
 // True when idle and not on the first entry.
-bool C_vt_003AB4E0::CanStepBack()
+bool CB3CarouselComponent::CanStepBack()
 {
     if (m_state != 0)
         return false;
@@ -584,7 +584,7 @@ bool C_vt_003AB4E0::CanStepBack()
 
 // FUNCTION: 0x000bdf10
 // True in paged mode (9) while idle and the page count has room (4, 5 or 6 pages by the two flags).
-bool C_vt_003AB4E0::CanPageForward()
+bool CB3CarouselComponent::CanPageForward()
 {
     if (m_mode == 9 && m_state == 0) {
         if (!m_260[5]) {
@@ -601,7 +601,7 @@ bool C_vt_003AB4E0::CanPageForward()
 
 // FUNCTION: 0x000bdf60
 // True in paged mode (9), idle, and past the first page.
-bool C_vt_003AB4E0::CanPageBack()
+bool CB3CarouselComponent::CanPageBack()
 {
     if (m_mode != 9)
         return false;
@@ -614,7 +614,7 @@ bool C_vt_003AB4E0::CanPageBack()
 
 // FUNCTION: 0x000bdff0
 // Start stepping forward one entry (state 2) when idle and not on the last entry.
-void C_vt_003AB4E0::BeginStepForward()
+void CB3CarouselComponent::BeginStepForward()
 {
     if (m_state == 0 && m_pos < m_count - 1) {
         m_prevPos = m_pos;
@@ -626,7 +626,7 @@ void C_vt_003AB4E0::BeginStepForward()
 
 // FUNCTION: 0x000be030
 // Start stepping back one entry (state 1) when idle and not on the first entry.
-void C_vt_003AB4E0::BeginStepBack()
+void CB3CarouselComponent::BeginStepBack()
 {
     if (m_state == 0 && m_pos > 0) {
         m_prevPos = m_pos;
@@ -637,7 +637,7 @@ void C_vt_003AB4E0::BeginStepBack()
 }
 
 // FUNCTION: 0x000beae0
-unsigned char C_vt_003AB4E0::EntryFlag(int index)
+unsigned char CB3CarouselComponent::EntryFlag(int index)
 {
     if (m_234 == 4 && (m_state == 3 || m_state == 4))
         return m_entriesB[index].flag;
@@ -667,7 +667,7 @@ bool FeLobbyCursorHasVariants()
 
 // FUNCTION: 0x000be070
 // Start paging forward (state 3) when allowed.
-void C_vt_003AB4E0::BeginPageForward()
+void CB3CarouselComponent::BeginPageForward()
 {
     if (CanPageForward()) {
         Raw<int>(0x254) = m_page;
@@ -684,7 +684,7 @@ void C_vt_003AB4E0::BeginPageForward()
 
 // FUNCTION: 0x000be0d0
 // Start paging back (state 4) in paged mode while idle and past the first page.
-void C_vt_003AB4E0::BeginPageBack()
+void CB3CarouselComponent::BeginPageBack()
 {
     if (m_mode == 9 && m_state == 0 && m_page > 0) {
         Raw<int>(0x254) = m_page;
@@ -792,7 +792,7 @@ struct SFeCarEntry { C2DTexture *tex; signed char idx; signed char cls; unsigned
 // Fills the list's entries (this on the stack, ret 4). Kinds 0/1/2 (m_234) are 10/10/20 fixed entries with
 // flags from the profile; kind 4 is the car list: mode 9 lists the cars of the two classes at +0x254/+0x258
 // (into the A and B halves), otherwise the class m_mode, or only car m_260 of it.
-void __stdcall Func_BE250(C_vt_003AB4E0 *w)
+void __stdcall Func_BE250(CB3CarouselComponent *w)
 {
     char *p = (char *)w;
     SFeCarEntry *a = (SFeCarEntry *)(p + 0x0C);
@@ -896,7 +896,7 @@ extern const unsigned short g_feLockGlyph[];    // 0x00395C34 L"?"
 // Lays out the four visible entries around the cursor (this on the stack, ret 4): per entry a sprite at
 // +0x1EC (layer + 1), plus for a locked car a "?" sprite at +0x1FC. Cars (kind 4) get the vehicle icon in
 // the car's palette (120 high, 150 for the selected one); the other kinds their icon 60 wide.
-void __stdcall Func_BCBA0(C_vt_003AB4E0 *w)
+void __stdcall Func_BCBA0(CB3CarouselComponent *w)
 {
     CONV_STACK(w);
     char *p = (char *)w;

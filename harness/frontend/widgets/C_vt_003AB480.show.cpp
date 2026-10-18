@@ -1,4 +1,4 @@
-// Callee stand-ins of C_vt_003AB480::Show (0xC4AC0): IntToWStr (0x1B2EF0), FormatInt (0x589E0), the
+// Callee stand-ins of CB3EventSummaryComponent::Show (0xC4AC0): IntToWStr (0x1B2EF0), FormatInt (0x589E0), the
 // matched FormatMoney / AddTime (flow_001.cpp), GetStats (vehicle_010.cpp) and MeasurePromptText (0x5DFD0).
 #include "frontend/fetext.h"
 #include "common/conv.h"

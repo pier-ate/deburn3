@@ -15,7 +15,7 @@ static void (*volatile g_fp)();
 static void *volatile g_escape;
 volatile int g_sink;
 
-CRaceObj g_race;
+CB3Game g_game;
 CRaceState g_raceState;
 CRacerSlotRec g_slotCars[2];
 signed char g_onlineActivePlayer;

@@ -8,7 +8,7 @@ volatile int g_axleSink;
 volatile int g_axleSink2;
 
 CTrafficPath   g_trafficPaths[64];
-CTrafficDriver g_trafficDrivers[16];
+CB3TrafficVehicle g_trafficDrivers[16];
 
 // 0x1B2230: seg=EAX, v0=ECX, five stack arguments, caller-pop.
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
@@ -25,7 +25,7 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
     return g_axleSink != 0;
 }
 
-extern "C" __declspec(dllexport) void HarnessEntry(CTrafficDriver *driver, CTrafficAxle *axle)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3TrafficVehicle *driver, CTrafficAxle *axle)
 {
     // 0x1A778A: mov ecx,esi; mov eax,esi; call / lea eax,[esi+0x30]; call
     CTrafficAxle *axles = (CTrafficAxle *)driver;

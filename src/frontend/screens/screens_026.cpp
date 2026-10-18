@@ -240,7 +240,7 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
         break;
     }
 
-    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     fader.m_active = true;
     // esc112: the layer numbers are separate member reads, +1 first, here after the m_active store (the game's order).
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
@@ -280,7 +280,7 @@ bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
 {
     Init(a, list, g_fe_463C88);
     if (g_fe_463D49) {
-        g_widgetMgr.m_w6620.Func_E54F0();   // 0xE54F0 C_vt_003AB500::Func_E54F0 (this=EDI)
+        g_widgetMgr.m_w6620.Func_E54F0();   // 0xE54F0 CB3PostEventComponent::Func_E54F0 (this=EDI)
         if (!g_fe_463D4A)
             m_4d = true;
     } else if (g_fe_463D4F || (g_fe_463D4D && g_fe_463D4E && !g_fe_463D51)) {
@@ -416,7 +416,7 @@ void C_vt_003ABE3C::Slot0()
     if (view->m_48)
         return;
     if (ready) {
-        if (g_race.input.MenuAccept(0))
+        if (g_game.input.MenuAccept(0))
             RawAt<float>(&g_widgetMgr.m_w6620, 0x13C) = 600.0f;
         return;
     }
@@ -470,7 +470,7 @@ void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
         Func_887C0();
         return;
     }
-    if (m_49 && g_race.input.MenuBack(0)) {
+    if (m_49 && g_game.input.MenuBack(0)) {
         g_feFlag_55927F = m_4c;
         g_fe_557A68 = 3;
         g_feScreenTimer = g_fe_557838;
@@ -479,17 +479,17 @@ void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
         return;
     }
     if (g_widgetMgr.m_w0AC4.m_active) {
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             FeStartScreenForward(&g_feFade, ((signed char *)this)[0x2C + ((CFeListPos *)((char *)this + 4))->pos], false);
             return;
         }
-        if (g_race.input.MenuUp(0) && ((CFeListPos *)((char *)this + 4))->pos != 0) {
+        if (g_game.input.MenuUp(0) && ((CFeListPos *)((char *)this + 4))->pos != 0) {
             ((CFeListPos *)((char *)this + 4))->pos--;
             return;
         }
-        if (g_race.input.MenuDown(0))
+        if (g_game.input.MenuDown(0))
             ((CFeListPos *)((char *)this + 4))->Next();
-    } else if (g_race.input.MenuAccept(0)) {
+    } else if (g_game.input.MenuAccept(0)) {
         BeginScreenExit(false);
     }
 }
@@ -547,7 +547,7 @@ void CMaskScreenView::Func_88490(COnlinePlayerInput *player)
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             PlayFeStartSound();
         }
     }
@@ -699,7 +699,7 @@ bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
     g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0x904 / 4]);
     g_widgetMgr.m_w0A7C.Refresh();
 
-    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     // esc112: the layer numbers are separate member reads, +1 first; the stores in Open's order (m_64 after m_style).
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;

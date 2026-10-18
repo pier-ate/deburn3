@@ -224,7 +224,7 @@ void C_vt_003ABFF4::Slot0()
         }
     }
     if (g_feScreenPhase == 5 && g_widgetMgr.m_w6868.m_time > At<float>(&g_widgetMgr.m_w6868, 0x74)) {
-        C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+        CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
         unsigned __int64 bits = 0x10;
         if ((At<unsigned __int64>(&w, 0x10) & bits) != bits) {
             unsigned __int64 mask = At<unsigned __int64>(&w, 0x10);
@@ -232,12 +232,12 @@ void C_vt_003ABFF4::Slot0()
                 w.Release();
             w.Func_D4700(mask | bits, 3);
         }
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             g_fe_557A68 = 2;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             PlayFeStartSound();
         }
     }

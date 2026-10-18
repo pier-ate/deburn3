@@ -1,4 +1,4 @@
-// Stand-ins and data for CTrafficDriver::Update (0x1A6B40, p495_mix): its callees outside the real source.
+// Stand-ins and data for CB3TrafficVehicle::Update (0x1A6B40, p495_mix): its callees outside the real source.
 #include "traffic/trafficcar.h"
 #include "world/trafficnet.h"
 #include "core/conv.h"
@@ -13,9 +13,9 @@ CTrafficPath g_trafficPaths[4];                         // 0x0060EC2C
 void *volatile harness_escape_callees[] = { &g_frameTime, g_trafficPaths };
 
 // 0x1A8EE0: this in EAX.
-void CTrafficDriver::UpdateLink() { g_ceSink = m_index; g_ceFp(); }
+void CB3TrafficVehicle::UpdateLink() { g_ceSink = m_index; g_ceFp(); }
 // 0x1A9170: this in EAX, racers and count on the stack, ret 8.
-void CTrafficDriver::ReactToRacers(CTrafficRacer *racers, int count)
+void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 {
     CONV_STACK(racers);
     CONV_STACK(count);

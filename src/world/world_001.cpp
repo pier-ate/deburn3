@@ -12,11 +12,11 @@
 #include "render/trails.h"
 #include "audio/trackaudio.h"
 
-extern CCoronaFx g_fx;                  // 0x005A9A00
+extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 extern float g_breakerRandScale;        // 0x0054F46C (include/fx/fxtypes.h, which clashes with corona.h)
 
 // One flame kind of SFxFireSys::Spawn (0x40 bytes each, three of them at 0x0041A6D8, .data). Each kind adds
-// segments to the second list of one streak of the effects object (g_fx + 0x90 + (streak << 8)).
+// segments to the second list of one streak of the effects object (g_effectsManager + 0x90 + (streak << 8)).
 struct SFxFireSpawnKind
 {
     int   streak;                       // +0x00 0xF, 0x10, 0x11
@@ -89,7 +89,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
         SFxRandRange rangeD;            // (u, v, inner width, time)
         rangeD.base = loD;
         rangeD.scale.v = _mm_sub_ps(hiD.v, loD.v);
-        CStreakList *list = &((CStreak *)((char *)&g_fx + 0x90 + (k->streak << 8)))->lists[1];
+        CStreakList *list = &((CStreak *)((char *)&g_effectsManager + 0x90 + (k->streak << 8)))->lists[1];
         if (n != 0) {
             do {
                 CVec4 q1;
@@ -130,7 +130,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
 // effects object placed on a spherical shell around the car's box, plus its speed/time ramps.
 struct SFxCarFireRec
 {
-    int   streak;                       // +0x00 which streak of g_fx (fx + 0x90 + (n << 8))
+    int   streak;                       // +0x00 which streak of g_effectsManager (fx + 0x90 + (n << 8))
     int   count;                        // +0x04 segments laid out along the ramp
     float timeBase, timeScale;          // +0x08, +0x0C segment time = epoch + base + scale * ramp
     float radLo, radHi;                 // +0x10, +0x14 shell radius at ramp 0 and 1
@@ -247,7 +247,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     hi2.y = 1.0f;
     for (int r = 0; r < 5; r++) {
         const SFxCarFireRec *rec = &g_fxCarFireRecs[r];
-        CStreak *streak = (CStreak *)((char *)&g_fx + 0x90 + (rec->streak << 8));
+        CStreak *streak = (CStreak *)((char *)&g_effectsManager + 0x90 + (rec->streak << 8));
         int count = rec->count;
         float inv = 1.0f / (float)(count - 1);
         hi1.z = rec->maxZ;

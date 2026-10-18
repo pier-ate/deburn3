@@ -5,7 +5,7 @@
 #define SS_E9DA0
 #include "screen_standins.h"
 
-CRaceObj *volatile g_raceEsc = &g_race;
+CB3Game *volatile g_raceEsc = &g_game;
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
 PIN_FUNC(MenuSink);
 // 0x17810 and friends: this=EDX, player=AL, returns AL.

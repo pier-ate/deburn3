@@ -1,4 +1,4 @@
-// Stand-ins and globals for CWorldEnv::Prepare (0x18B250).
+// Stand-ins and globals for CB3GameData::Prepare (0x18B250).
 #include "common/conv.h"
 #include "common/align.h"
 #include "world/worldenv.h"
@@ -22,13 +22,13 @@ int g_localOwnerId;                     // 0x003FA644
 CFileDevice *g_fileDevice;              // 0x004AED9C
 CTexDict *g_hudTextures;                // 0x004D1FE0
 CSnapSession *g_session;                // 0x004D5370
-CTrafficWorld g_trafficWorld;           // 0x006137E0
+CB3TrafficSystem g_trafficSystem;           // 0x006137E0
 CTrafficPath g_trafficPaths[64];        // 0x0060EC2C
 CRoadSeg g_roadSegs[64];                // 0x0060EA2C
 const char *g_pickupNames[9] = { "a", "b", "c", "d", "e", "f", "g", "h", "i" };
 int g_pickupSplineCount;                // 0x0073A160
 void *volatile harness_escape_prepare[] = { &g_lockA, &g_lockB, &g_localOwnerId, &g_fileDevice, &g_hudTextures,
-    &g_session, &g_trafficWorld, g_trafficPaths, g_roadSegs, g_pickupNames, &g_pickupSplineCount };
+    &g_session, &g_trafficSystem, g_trafficPaths, g_roadSegs, g_pickupNames, &g_pickupSplineCount };
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)

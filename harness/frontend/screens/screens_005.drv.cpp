@@ -13,11 +13,11 @@
 bool __stdcall Func_72A30(void *screen);
 
 CSnapSession *g_session;
-void *volatile g_s005Esc[] = { &g_session, &g_race.crashSetup2P };
+void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P };
 
 static CVec4 *volatile g_s005Align16;
-// 0xB9C30 / 0xBA100 C_vt_003AB4F0::Start / Update (this=ESI); Start holds a 16-aligned local.
-void C_vt_003AB4F0::Start(int mode)
+// 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI); Start holds a 16-aligned local.
+void CB3BackgroundComponent::Start(int mode)
 {
     CONV_STACK(mode);
     CVec4 v16; g_s005Align16 = &v16;
@@ -25,15 +25,15 @@ void C_vt_003AB4F0::Start(int mode)
     m_style = (char)mode;
     m_fade = 1.0f;
 }
-void C_vt_003AB4F0::Update()
+void CB3BackgroundComponent::Update()
 {
     SS_NEED();
     g_ssClob();
     m_fade += m_fadeTime;
     m_fadeTime = 2.0f;
 }
-// 0xCA3A0 C_vt_003AB4C0::Func_CA3A0: this=EBX, two stack arguments (ret 8), holds a 16-aligned local.
-bool C_vt_003AB4C0::Func_CA3A0(const unsigned short *text, const unsigned short *text2)
+// 0xCA3A0 CB3HelpBarComponent::Func_CA3A0: this=EBX, two stack arguments (ret 8), holds a 16-aligned local.
+bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned short *text2)
 {
     CONV_STACK(text);
     CONV_STACK(text2);

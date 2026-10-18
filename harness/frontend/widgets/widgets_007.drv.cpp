@@ -41,11 +41,11 @@ void *volatile g_upEscape[] = { g_savedGoalMet, g_feTexture46468C, &g_fe_557A60,
                                 &g_fe_571B20, &g_fe_571ADC, &g_fe_571B60, &g_fe_571BAC };
 // 0x142480 CSfxPlayer::Func_142480: this=EAX, calls out.
 void CSfxPlayer::Func_142480() { g_ssSink[21] = (int)this; g_ssClob(); }
-// 0x1C1740 CFeNode::FreeChildren (real body: the game inlines one level into 0xEA640).
-inline void CFeNode::FreeChildren()
+// 0x1C1740 CGt2dFrame::FreeChildren (real body: the game inlines one level into 0xEA640).
+inline void CGt2dFrame::FreeChildren()
 {
     for (CFeBlock *k = kids.used; k; k = k->next)
-        ((CFeNode *)(k + 1))->FreeChildren();
+        ((CGt2dFrame *)(k + 1))->FreeChildren();
     CFeBlock *head = kids.used;
     if (head) {
         CFeBlock *last = head;
@@ -58,13 +58,13 @@ inline void CFeNode::FreeChildren()
         kids.used = 0;
     }
 }
-typedef void (CFeNode::*PFN_FreeKids7)();
-PIN_METHOD(CFeNode, FreeChildren, PFN_FreeKids7);
-void C_vt_003AB4A8::Slot0(int arg) {}
-void C_vt_003AB4A8::Release() {}
+typedef void (CGt2dFrame::*PFN_FreeKids7)();
+PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids7);
+void CB3TableComponent::Slot0(int arg) {}
+void CB3TableComponent::Release() {}
 // 0xED140 is also vtable slot 1 (Release): it keeps the declared thiscall.
-typedef void (C_vt_003AB4A8::*PFN_ED140)();
-PIN_METHOD(C_vt_003AB4A8, Func_ED140, PFN_ED140);
+typedef void (CB3TableComponent::*PFN_ED140)();
+PIN_METHOD(CB3TableComponent, Func_ED140, PFN_ED140);
 
 // Stand-ins for the callees of 0xEAA10 C_vt_003AB520::Select (now defined in src).
 char g_feCameraTarget[16];

@@ -1,4 +1,4 @@
-// p245: stand-ins for the callees of CRaceObj::Init (0x15A60) and the globals it touches.
+// p245: stand-ins for the callees of CB3Game::Init (0x15A60) and the globals it touches.
 #include "game/raceobj.h"
 #include "game/statustable.h"
 #include "gamemodes/statustable_aae48.h"
@@ -42,12 +42,12 @@ const CStateEntry g_menuStateTable[1] = {};
 CStateClock g_stateClock;
 float g_frameStep;
 CCarSlots g_carSlots;
-CEATrax g_eaTrax;
+CB3EATraxDisplay g_eaTraxDisplay;
 CFeFade g_feFade;
 CSaveJob g_saveJob;
 SProfileRecord *g_profile;
 CValueDB *g_valueDB;
-void *volatile g_initEscape[] = { g_threads, g_idBlock, &g_frameCountNext, &g_flag3F7B14, &g_frameInterval, &g_499E48, &g_profileResets, g_saveSpaceFree, g_eaTraxMem, &g_carSlots, &g_eaTrax, &g_feFade, &g_saveJob, &g_profile, &g_valueDB, &g_frameStep };
+void *volatile g_initEscape[] = { g_threads, g_idBlock, &g_frameCountNext, &g_flag3F7B14, &g_frameInterval, &g_499E48, &g_profileResets, g_saveSpaceFree, g_eaTraxMem, &g_carSlots, &g_eaTraxDisplay, &g_feFade, &g_saveJob, &g_profile, &g_valueDB, &g_frameStep };
 
 // 0x13B20: block=EAX (real body).
 void FillInvalidIds(int *p)
@@ -125,7 +125,7 @@ void CAppState::Init() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 5; }
 void CNetSession::Func_FC420() { g_sinkI = *(int *)this; g_fp(); }
 
 // 0x1A9C50: this on the stack, ret 4.
-void CEntityMgr::Func_1A9C50() { CONV_STACK_THIS(); g_fp(); g_sinkI = 6; }
+void CB3World::Construct() { CONV_STACK_THIS(); g_fp(); g_sinkI = 6; }
 
 // 0x63050: this=ESI.
 void CFeFade::Func_63050() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 7; }

@@ -71,8 +71,8 @@ bool COnlineScreenSelection::Func_B2520()
         s->vehiclePick = 0;
     s->regionCount = 0;
     for (int region = 0; region < 3; region++) {
-        for (int i = 0; i < g_race.trackList.count; i++) {
-            if (TrackIdRegion(g_race.trackList.ids[i]) == region) {
+        for (int i = 0; i < g_game.trackList.count; i++) {
+            if (TrackIdRegion(g_game.trackList.ids[i]) == region) {
                 s->regions[s->regionCount] = region;
                 int text;
                 switch (region) {
@@ -99,8 +99,8 @@ bool COnlineScreenSelection::Func_B2520()
         s->regionPick = 0;
     int pickedRegion = s->regions[s->regionPick];
     s->trackCount = 0;
-    for (int i = 0; i < g_race.trackList.count; i++) {
-        CgsID id = g_race.trackList.ids[i];
+    for (int i = 0; i < g_game.trackList.count; i++) {
+        CgsID id = g_game.trackList.ids[i];
         if (TrackIdRegion(id) == pickedRegion) {
             s->trackIds[s->trackCount] = id;
             int variant = TrackIndexOf(id);
@@ -147,7 +147,7 @@ void COnlineScreen3ABE84::Slot0()
 void COnlineScreen3ABE84::Func_B2860()
 {
     char *p = (char *)this;
-    if (g_race.input.MenuAccept(0) && p[0x2a + *(unsigned short *)(p + 0x18) * 20] == 0) {
+    if (g_game.input.MenuAccept(0) && p[0x2a + *(unsigned short *)(p + 0x18) * 20] == 0) {
         switch (*(unsigned short *)(p + 0x18)) {
         case 1: {
             int sel = *(int *)(p + 0x648);
@@ -156,7 +156,7 @@ void COnlineScreen3ABE84::Func_B2860()
             *(int *)(p + 0xC) = *(int *)(p + 0x84 + sel * 8);
             *(int *)(p + 0x10) = 0;
             *(int *)(p + 0x14) = 0;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -175,7 +175,7 @@ void COnlineScreen3ABE84::Func_B2860()
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             PlayFeStartSound();
             return;
         }
@@ -183,7 +183,7 @@ void COnlineScreen3ABE84::Func_B2860()
             return;
         }
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -191,7 +191,7 @@ void COnlineScreen3ABE84::Func_B2860()
         PlayFeBackSound();
         return;
     }
-    if (g_race.input.MenuPressed10(0)) {
+    if (g_game.input.MenuPressed10(0)) {
         g_fe_557A68 = 0x24;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -200,20 +200,20 @@ void COnlineScreen3ABE84::Func_B2860()
         return;
     }
     CFeListPos *list = (CFeListPos *)(p + 0x18);
-    if (g_race.input.MenuUp(0)) {
+    if (g_game.input.MenuUp(0)) {
         if (list->pos != 0) {
             list->pos--;
             goto moved;
         }
     }
-    if (g_race.input.MenuDown(0) && list->Next())
+    if (g_game.input.MenuDown(0) && list->Next())
         goto moved;
-    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+    if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
         Func_B2B90();
     return;
 moved:
     {
-        C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+        CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
         if (p[0x2a + list->pos * 20] == 0 && list->pos != 0) {
             unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 4;
             w.Func_D5DA0(flags, 3);
@@ -259,7 +259,7 @@ void COnlineScreen3ABE84::Func_B2B90()
     }
     int old = *cur;
     CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *pad = pads[i];
         if (pad && pad->menu.rep[0].pressed) {
@@ -268,7 +268,7 @@ void COnlineScreen3ABE84::Func_B2B90()
             goto moved;
         }
     }
-    if (g_race.input.MenuRight(0)) {
+    if (g_game.input.MenuRight(0)) {
         *cur = *cur + 1;
         if (*cur >= limit)
             *cur = 0;
@@ -283,8 +283,8 @@ moved:
         return;
     int region = *(int *)(p + 0x58 + *(int *)(p + 0x644) * 4);
     *(int *)(p + 0x170) = 0;
-    for (int i = 0; i < g_race.trackList.count; i++) {
-        CgsID id = g_race.trackList.ids[i];
+    for (int i = 0; i < g_game.trackList.count; i++) {
+        CgsID id = g_game.trackList.ids[i];
         char name[CGSID_MAX_CHARS + 1];
         CgsIDToString(id, name);
         int r;

@@ -15,8 +15,8 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CRaceObj g_race;
-void *volatile g_flowEscape[] = { &g_race, &g_screenMgr, &g_menuFlow };
+CB3Game g_game;
+void *volatile g_flowEscape[] = { &g_game, &g_screenMgr, &g_menuFlow };
 
 // 0x7B730 C_vt_003ABE24::Activate: this on the stack, ret 4.
 bool C_vt_003ABE24::Activate()
@@ -42,7 +42,7 @@ char g_widgetMgrStorage[0x8000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern "C" char g_feLoaderStorage[0x300];
 char g_feLoaderStorage[0x300];
-#pragma comment(linker, "/alternatename:?g_feLoader@@3UCFeLoader@@A=_g_feLoaderStorage")
+#pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 
 static volatile int g_s7[24];
 CTextBank *g_textBank;
@@ -58,14 +58,14 @@ void *volatile g_escape7[] = { &g_textBank, &g_feTexDict.m_layers, &g_feFade, &g
 
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_s7[0] = (int)this; g_clob(); }
-// 0x154A0 CFeLoader::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
-void CFeLoader::Func_154A0() { g_clob(); g_s7[1] = (int)this; g_s7[2] = (int)this; }
-void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob(); }
+// 0x154A0 CB3FrontEnd::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+void CB3FrontEnd::Func_154A0() { g_clob(); g_s7[1] = (int)this; g_s7[2] = (int)this; }
+void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob(); }
 // 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
-void C_vt_003AB4F0::Start(int mode) { CONV_STACK(mode); g_clob(); g_s7[4] = (int)this; g_s7[5] = mode; g_s7[6] = (int)this; }
-void C_vt_003AB4F0::Update() { g_clob(); g_s7[7] = (int)this; g_s7[8] = (int)this; }
+void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_clob(); g_s7[4] = (int)this; g_s7[5] = mode; g_s7[6] = (int)this; }
+void CB3BackgroundComponent::Update() { g_clob(); g_s7[7] = (int)this; g_s7[8] = (int)this; }
 // 0xD4700: this on the stack, a and b on the stack, c in EDX (ret 0xC).
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -77,7 +77,7 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 // 0xC3370: this=ECX, flag=AL.
 bool C_vt_003AB518::Func_C3370(bool flag) { g_s7[10] = flag; g_s7[11] <<= (int)this; g_clob(); return true; }
 // 0xC9240: style=EAX, this=ECX, text on the stack (ret 4).
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     g_s7[12] = style;

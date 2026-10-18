@@ -15,13 +15,13 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CRaceObj g_race;
+CB3Game g_game;
 CFeFade  g_feFade;
 void    *g_feCurrentScreen;
 int      g_fe_463AF0;
 volatile float g_timeNow;
 float    g_timeStep;
-void *volatile g_escape[] = { &g_race, &g_feFade };
+void *volatile g_escape[] = { &g_game, &g_feFade };
 
 // 0x63670 CFeFade::Reset: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }

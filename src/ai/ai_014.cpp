@@ -860,15 +860,15 @@ void CB3AIAvoidanceMap::AddTrafficCars()
 {
     int slot;
     for (int i = 0; i < g_aiNearCarCount[slot = m_racer->m_slot]; i++) {
-        CTrafficDriver *d = &g_trafficDrivers[g_aiNearCarIds[slot][i]];
+        CB3TrafficVehicle *d = &g_trafficDrivers[g_aiNearCarIds[slot][i]];
         CVec4 vel;
         if (!d->m_route) {
-            // m_10c is the lead car (a CTrafficDriver *), cast at every use: a named local lets the
+            // m_10c is the lead car (a CB3TrafficVehicle *), cast at every use: a named local lets the
             // compiler reuse the tested route instead of reloading it as the game does.
-            if (!d->m_10c || !((CTrafficDriver *)d->m_10c)->m_route)
+            if (!d->m_10c || !((CB3TrafficVehicle *)d->m_10c)->m_route)
                 continue;
-            vel = g_trafficFrames[((CTrafficDriver *)d->m_10c)->m_route->m_49].m.row[2] *
-                  ((CTrafficDriver *)d->m_10c)->m_route->m_speed;
+            vel = g_trafficFrames[((CB3TrafficVehicle *)d->m_10c)->m_route->m_49].m.row[2] *
+                  ((CB3TrafficVehicle *)d->m_10c)->m_route->m_speed;
         } else
             vel = g_trafficFrames[d->m_route->m_49].m.row[2] * d->m_route->m_speed;
         if (d->m_174 & 2)
@@ -1128,7 +1128,7 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
 // zero-displacement store as `[edi]` (the lea'd planner). Earlier tries: planner local placement, self copy,
 // LinkAIDriver forceinline helper, planner-based `void **pp` (24).
 // Callers 0x1A9EC0 / 0x1A9F00 (CB3World::Construct): resets one AI driver (this=ESI).
-void ResetAIDriver(C_vt_003B1204 *self)
+void ResetAIDriver(CB3AICar *self)
 {
     if (g_ai3F72C4 == -1)
         g_ai3F72C4 = 0;

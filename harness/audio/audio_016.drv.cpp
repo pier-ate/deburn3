@@ -4,17 +4,17 @@
 #include "game/raceobj.h"
 
 CTrackAudio g_trackAudio;
-CRaceObj g_race;
-void *volatile harness_escape_ta[] = {&g_trackAudio, &g_race};
+CB3Game g_game;
+void *volatile harness_escape_ta[] = {&g_trackAudio, &g_game};
 
-// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL), as in harness/hud/hud_standins.h.
+// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL), as in harness/hud/hud_standins.h.
 int (*volatile g_replayModeSlot)(void *mode);
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     CLink *cur = current;
     if (!cur)
         return false;
-    CGameMode *m = cur->mode;
+    CB3GameMode *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot(m) == 6)

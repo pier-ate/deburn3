@@ -16,7 +16,7 @@ CTextBank *g_textBank;
 void *volatile g_escape006[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_feFlag_55927D };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4; calls out.
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     ALIGN_NEED();
@@ -30,7 +30,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 static void __fastcall FastSink(int a, int b) { g_feSink[6] = a + b; g_feClob2(); }
 static void (__fastcall *volatile g_pinFast)(int, int) = &FastSink;
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();

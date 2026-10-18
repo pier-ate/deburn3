@@ -2,9 +2,9 @@
 // header). Select the pieces with P23_* before including.
 //   P23_TABLES    the static .data tables 0xCB470's callers pass by address
 //   P23_ICONSETUP 0xCB470 C_vt_003AB5B0::Setup (this and 7 stack args, count=EAX, colours=EDX, ret 0x1C)
-//   P23_FADERUPD  0xB9C30 / 0xBA100 C_vt_003AB4F0::Start / Update (this=ESI)
-//   P23_HELPTEXT  0xCAD00 C_vt_003AB4C0::SetText (this=EDI, three stack args, width=XMM0, ret 0xC)
-//   P23_C9F50     0xC9F50 C_vt_003AB4C0::Func_C9F50 (this=ECX)
+//   P23_FADERUPD  0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI)
+//   P23_HELPTEXT  0xCAD00 CB3HelpBarComponent::SetText (this=EDI, three stack args, width=XMM0, ret 0xC)
+//   P23_C9F50     0xC9F50 CB3HelpBarComponent::Func_C9F50 (this=ECX)
 //   P23_D5DD0     0xD5DD0 C_vt_003AB598::Func_D5DD0 (this=EBX)
 #ifndef HARNESS_P23_STANDINS_H
 #define HARNESS_P23_STANDINS_H
@@ -40,7 +40,7 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
 #endif
 
 #ifdef P23_FADERUPD
-void C_vt_003AB4F0::Start(int mode)
+void CB3BackgroundComponent::Start(int mode)
 {
     CONV_STACK(mode);
     SS_NEED();
@@ -48,7 +48,7 @@ void C_vt_003AB4F0::Start(int mode)
     m_style = (char)mode;
     m_fade = 1.0f;
 }
-void C_vt_003AB4F0::Update()
+void CB3BackgroundComponent::Update()
 {
     SS_NEED();
     g_ssClob();
@@ -58,7 +58,7 @@ void C_vt_003AB4F0::Update()
 #endif
 
 #ifdef P23_HELPTEXT
-void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float width)
+void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, float width)
 {
     CONV_STACK(text);
     CONV_STACK(a);
@@ -77,7 +77,7 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
 #endif
 
 #ifdef P23_C9F50
-bool C_vt_003AB4C0::Func_C9F50()
+bool CB3HelpBarComponent::Func_C9F50()
 {
     SS_NEED();
     g_ssSink[10] <<= (int)this;
@@ -105,8 +105,8 @@ bool C_vt_003AB598::Func_D5DD0()
 #endif
 
 #ifdef P23_OPEN
-// 0xB9620 C_vt_003AB4F0::Open: this and mode on the stack, ret 8 (the original holds an aligned local).
-bool C_vt_003AB4F0::Open(int mode)
+// 0xB9620 CB3BackgroundComponent::Open: this and mode on the stack, ret 8 (the original holds an aligned local).
+bool CB3BackgroundComponent::Open(int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
@@ -120,7 +120,7 @@ bool C_vt_003AB4F0::Open(int mode)
 #ifdef P23_EF170
 #include "frontend/C_vt_003AB4C8.h"
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     SS_NEED();
@@ -134,7 +134,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     g_ssSink[5] = (int)this;
 }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC (`on` is a full int).
-void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);

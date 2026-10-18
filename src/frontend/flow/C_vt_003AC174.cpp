@@ -38,8 +38,8 @@ void C_vt_003AC174::OnMessage(int msg, int a, int b, int c)
             break;
         case 6:
             g_menuFlow.SetState(kState_030, 0);
-            if (g_race.feLocalPlayer >= 0)
-                g_race.fe2E1E4 = g_race.feLocalPlayer;
+            if (g_game.feLocalPlayer >= 0)
+                g_game.fe2E1E4 = g_game.feLocalPlayer;
             break;
         case 3:
             if (s->m_fromMain)

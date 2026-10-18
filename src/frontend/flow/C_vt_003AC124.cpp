@@ -15,12 +15,12 @@ void C_vt_003AC124::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case STATEMSG_LEAVE:
-        if (g_race.feLocalPlayer != -1)
-            g_race.fe2E1E4 = 0;
+        if (g_game.feLocalPlayer != -1)
+            g_game.fe2E1E4 = 0;
         break;
 
     case STATEMSG_ENTER: {
-        CGameMode *mode = FeCurrentMode();
+        CB3GameMode *mode = FeCurrentMode();
         if (!g_fe_5A3759 && !mode->CanRestart())
             g_screenMgr.m_s0C0C.Open(false, true);
         else {

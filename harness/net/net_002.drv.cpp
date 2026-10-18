@@ -29,7 +29,7 @@ CFeView       *g_feView;
 CFeViewRecord *g_feViewRecord;
 bool           g_feViewPasses;
 unsigned int   g_feViewHeader[2];
-CRaceObj       g_race;
+CB3Game       g_game;
 CLink          g_special;
 CGraphicsManager g_graphicsManager;
 C2DTexture    *g_2dTexture;
@@ -83,7 +83,7 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 }
 PIN_FUNC(D3DDevice_SetPalette);
 
-// The game stores FeEndView's address as a sprite draw callback in aligned-mode code (C_vt_003AB4D0), so it
+// The game stores FeEndView's address as a sprite draw callback in aligned-mode code (CB3SatNavComponent), so it
 // keeps the declared stack convention and gets an aligned entry (R7c; esc160: saves EBX at entry).
 void *volatile g_feEndViewTaken;
 extern "C" __declspec(dllexport) void HarnessEndView(int a, const CFeBounds *b)

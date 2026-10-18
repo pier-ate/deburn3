@@ -17,11 +17,11 @@
 
 extern "C" char g_feLoaderStorage[0x300];
 char g_feLoaderStorage[0x300];
-#pragma comment(linker, "/alternatename:?g_feLoader@@3UCFeLoader@@A=_g_feLoaderStorage")
+#pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 void *volatile g_escape011[] = { g_feLoaderStorage, &g_textBank, &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer };
 
-// 0x152E0 CFeLoader::StopMovie: this on the stack (ret 4).
-void CFeLoader::StopMovie()
+// 0x152E0 CB3FrontEnd::StopMovie: this on the stack (ret 4).
+void CB3FrontEnd::StopMovie()
 {
     CONV_STACK_THIS();
     g_ssSink[3] = (int)this;

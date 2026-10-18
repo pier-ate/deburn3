@@ -1,5 +1,5 @@
-// Stand-ins for the externals of C_vt_003AB4D0::Release (0xD9860), which expands
-// CFeLoader::Func_154A0 and CFeStreamBuffer::Release: the XMV library calls, the movie, the
+// Stand-ins for the externals of CB3SatNavComponent::Release (0xD9860), which expands
+// CB3FrontEnd::Func_154A0 and CFeStreamBuffer::Release: the XMV library calls, the movie, the
 // online allocator hooks.
 #include <xtl.h>
 #include "common/conv.h"
@@ -14,9 +14,9 @@ static volatile int g_relSink;
 void __stdcall XMVDecoder_TerminateImmediately(XMVDecoder *dec) { g_relSink = (int)dec; g_relFp(); }
 PIN_FUNC(XMVDecoder_TerminateImmediately);
 
-// 0x1C1740 CFeNode::FreeChildren: this=ECX.
+// 0x1C1740 CGt2dFrame::FreeChildren: this=ECX.
 #include "cg1/fenode.h"
-void CFeNode::FreeChildren()
+void CGt2dFrame::FreeChildren()
 {
     g_relSink = 1 << (int)this;
     g_relFp();

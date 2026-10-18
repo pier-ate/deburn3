@@ -1,4 +1,4 @@
-// The per-player flow objects: two 0xC50-byte state-machine owners at g_raceObj+0x28980
+// The per-player flow objects: two 0xC50-byte state-machine owners at g_game+0x28980
 // (0x004CFB20, vtable 0x3AA0E0; classes.md section 3, constructed by 0x15900). Their I01 states
 // receive the owner as the message context (e.g. the handler at 0x167F50).
 // Names are placeholders.
@@ -112,7 +112,7 @@ public:
     bool m_04;                          // +0x04 set once the state has been handed a pose
 };
 
-// MERGE ITEM (include/game/raceobj.h): CRaceObj member array at +0x28980.
+// MERGE ITEM (include/game/raceobj.h): CB3Game member array at +0x28980.
 struct CPlayerFlow : CStateMachine
 {
     CPlayerFlowPart  m_part;            // +0x18
@@ -166,6 +166,6 @@ struct CPlayerFlow : CStateMachine
 };
 typedef char CheckSize_CPlayerFlow[sizeof(CPlayerFlow) == 0xC50 ? 1 : -1];
 
-extern CPlayerFlow g_playerFlows[2];    // 0x004CFB20 (g_raceObj+0x28980)
+extern CPlayerFlow g_playerFlows[2];    // 0x004CFB20 (g_game+0x28980)
 
 #endif

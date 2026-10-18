@@ -17,8 +17,8 @@ SProfileRecord *g_profile;
 unsigned short *g_feTextHeap;
 void *volatile g_s016Escape[] = { &g_profile, &g_feTextHeap };
 
-// 0xB9620 C_vt_003AB4F0::Open: this and mode on the stack, ret 8 (realigns).
-bool C_vt_003AB4F0::Open(int mode)
+// 0xB9620 CB3BackgroundComponent::Open: this and mode on the stack, ret 8 (realigns).
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -41,17 +41,17 @@ bool ResetProfile(SProfileRecord *record)
     g_ssSink[24] = p + q + p * q;
     return true;
 }
-// 0xD1440 C_vt_003AB538::Release (virtual slot 1, called directly: this=ECX).
-void C_vt_003AB538::Release()
+// 0xD1440 CB3MessageBoxComponent::Release (virtual slot 1, called directly: this=ECX).
+void CB3MessageBoxComponent::Release()
 {
     g_ssSink[3] = (int)this;
     g_ssClob();
     m_active = false;
 }
-void C_vt_003AB538::Slot0(int arg) {}
-void C_vt_003AB5D0::Slot0(int arg) {}
-// 0xD0890 C_vt_003AB538::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+void CB3MessageBoxComponent::Slot0(int arg) {}
+void CB3PromptsComponent::Slot0(int arg) {}
+// 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
 {
     CONV_STACK(a);
     CONV_STACK(text);
@@ -71,7 +71,7 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
     g_ssSink[12] = p - q;
 }
 // 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.
-void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
+void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -85,7 +85,7 @@ struct CPinText016 { void Touch(); };
 void CPinText016::Touch() { g_ssSink[15] = (int)this; g_ssClob(); }
 typedef void (CPinText016::*PFN_Touch016)();
 PFN_Touch016 volatile g_pinTouch016 = &CPinText016::Touch;
-void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
+void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);
@@ -94,14 +94,14 @@ void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
     g_ssSink[17] = flag;
 }
 // 0xCD7F0: this=ECX, kept; calls out.
-bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[18] = 1; return true; }
-void C_vt_003AB5A8::Slot0(int arg) {}
-void C_vt_003AB5A8::Release() {}
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[18] = 1; return true; }
+void CB3OnScreenKeyboardComponent::Slot0(int arg) {}
+void CB3OnScreenKeyboardComponent::Release() {}
 void C_vt_003ABEF4::Slot0() { g_ssClob(); }
 void C_vt_003ABEF4::Slot1() {}
 C_vt_003ABEF4 g_s1810keep;
-C_vt_003AB538 g_w538keep;
-C_vt_003AB5D0 g_w5D0keep;
+CB3MessageBoxComponent g_w538keep;
+CB3PromptsComponent g_w5D0keep;
 
 extern "C" __declspec(dllexport) bool HarnessEntry()
 {

@@ -7,7 +7,7 @@
 
 #include "hud/hudwidget.h"
 
-class CTimerWidget : public CHudWidget
+class CB3HUDTimer : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);      // 0x0005A5D0

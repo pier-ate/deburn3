@@ -1,4 +1,4 @@
-// Stand-ins for the callees of CTrafficWorld::UpdateModelLoad (0x1A4260, p185_world).
+// Stand-ins for the callees of CB3TrafficSystem::UpdateModelLoad (0x1A4260, p185_world).
 #include "common/pin.h"
 #include "core/conv.h"
 #include "assets/idlist.h"

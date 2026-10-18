@@ -30,7 +30,7 @@ public:
     char m_pad24[0x40 - 0x24];
     unsigned short m_40;                // +0x40 the keyboard page (2: list at m_e4, 3: list at m_e8)
     unsigned short m_42;                // +0x42 (header columns)
-    SMenuBody m_44[4];                  // +0x44 the four menu bodies handed to C_vt_003AB4C8::Func_EF170
+    SMenuBody m_44[4];                  // +0x44 the four menu bodies handed to CB3VOptionsSelectComponent::Func_EF170
     unsigned short m_94;                // +0x94 lowest value of the m_e8 list
     unsigned short m_96;                // +0x96 highest value of the m_e8 list
     unsigned short *m_98;               // +0x98 destination of the typed name (UTF-16; p232_fe)

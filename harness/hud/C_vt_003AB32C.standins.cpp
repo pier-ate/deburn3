@@ -36,10 +36,10 @@ void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *
 }
 
 
-void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink = (int)t; }
+void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink = (int)t; }
 
-// 0x4E300 CHudWidget::SetVisible (this=EDI, show on the stack, ret 4): the body of hudsigns.cpp.
-void CHudWidget::SetVisible(bool show)
+// 0x4E300 CB3HUDComponent::SetVisible (this=EDI, show on the stack, ret 4): the body of hudsigns.cpp.
+void CB3HUDComponent::SetVisible(bool show)
 {
     CHudView *view = &m_owner->players[m_player].view;
     {
@@ -57,7 +57,7 @@ void CHudWidget::SetVisible(bool show)
         }
     }
 }
-void CHudWidget::Slot2(bool on, int state, int prevState) {}
+void CB3HUDComponent::Slot2(bool on, int state, int prevState) {}
 
 static CVec2 *volatile g_aligned;
 #define ALIGNED_FRAME() CVec2 al_v(1.0f, 2.0f); g_aligned = &al_v
@@ -65,8 +65,8 @@ static volatile float g_initF;
 static volatile int g_initI;
 CVec4 g_feWhite;
 
-// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
-bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+// 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);

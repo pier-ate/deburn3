@@ -35,10 +35,10 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 // 0xB9620, 0xC9240, 0xCA090, 0xCBE40, 0xD3AF0 as aligned callees).
 void C_vt_003AB5A0::Func_CCC90() { ((COnlPinned *)this)->Touch(); g_onlSink[14] = 1; }
 void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active };
-void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
-void C_vt_003AB558::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
+void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
+void CB3VSelectComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
 // 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.
-void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);

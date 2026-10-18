@@ -15,7 +15,7 @@ extern const float g_k3A7964 = 30.0f;        // 0x003A7964 (rdataconst.h)
 #include "common/pin.h"
 #include "score/combo.h"
 #include "gamemodes/moderules.standins.h"
-CRaceObj g_race;
+CB3Game g_game;
 #include "score/replay.standins.h"
 
 extern "C" char g_netSessionStorage[0x31000];
@@ -272,9 +272,9 @@ extern "C" __declspec(dllexport) void HarnessEntryNearMiss2(char *p)
 // ScoreLapEvent 0x194600 (p555) callees: CRacer::Retire 0x18E050 (this=EAX, reason on the stack, ret 4) and the
 // single race's second rules object.
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sinkS = (int)this; g_sinkS = reason; g_fp(); }
-extern "C" char g_mode4D4BD8Storage[0x100];     // 0x004D4BD8 (only its address is compared; CGameMode has virtuals)
+extern "C" char g_mode4D4BD8Storage[0x100];     // 0x004D4BD8 (only its address is compared; CB3GameMode has virtuals)
 char g_mode4D4BD8Storage[0x100];
-#pragma comment(linker, "/alternatename:?g_mode4D4BD8@@3VCGameMode@@A=_g_mode4D4BD8Storage")
+#pragma comment(linker, "/alternatename:?g_mode4D4BD8@@3VCB3GameMode@@A=_g_mode4D4BD8Storage")
 float g_timeStep;                       // 0x004AE1FC (DetectNonSlamTakedowns, p555)
 void *volatile harness_escape_p555[] = { &g_timeStep };
 char g_mvpSlotCars64B380[0x30 * 8];     // 0x0064B380

@@ -13,14 +13,14 @@ int g_feNextLayer;
 CFeWidget *g_feWidgets;
 int g_feScreenPhase;
 CSnapSession *g_session;
-CFeLoader g_feLoader;
+CB3FrontEnd g_frontEnd;
 CVec4 g_feWhite;
-void *volatile g_escape4A0[] = { &g_feScreenPhase, &g_session, &g_feLoader, &g_feTexDict.m_textureId, &g_feNextLayer, &g_feWidgets, &g_fe_557A60 };
+void *volatile g_escape4A0[] = { &g_feScreenPhase, &g_session, &g_frontEnd, &g_feTexDict.m_textureId, &g_feNextLayer, &g_feWidgets, &g_fe_557A60 };
 float g_fe_557A60;
 C_vt_003AB4A0 g_widget;
-void C_vt_003AB5D0::Slot0(int arg) { g_feClob(); }
-void C_vt_003AB5D0::Release() { g_feClob(); }
-C_vt_003AB5D0 g_widget5D0;
+void CB3PromptsComponent::Slot0(int arg) { g_feClob(); }
+void CB3PromptsComponent::Release() { g_feClob(); }
+CB3PromptsComponent g_widget5D0;
 
 // 0xFA780 SetupPanel (real body; matched in net_002).
 void DrawFePanel(CFeSpriteDef *spr, void *ctx) { g_feSink[1] = (int)spr + (int)ctx; }

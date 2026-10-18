@@ -5,21 +5,21 @@
 
 // Only the address of the rules object is used; a plain stand-in type keeps the 67-slot vtable
 // out of the case.
-class CGameMode { public: int pad[4]; };
-CGameMode g_mode4D4BD8;
-CRaceObj g_race;
+class CB3GameMode { public: int pad[4]; };
+CB3GameMode g_mode4D4BD8;
+CB3Game g_game;
 CRaceState g_raceState;
-void *volatile harness_escape_race[] = {&g_race, &g_raceState, &g_mode4D4BD8};
+void *volatile harness_escape_race[] = {&g_game, &g_raceState, &g_mode4D4BD8};
 
-// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL): the mode is kept in ESI across its
+// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): the mode is kept in ESI across its
 // virtual calls (as in harness/hud/hud_standins.h).
 int (*volatile g_replayModeSlot)(void *mode);
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     CLink *cur = current;
     if (!cur)
         return false;
-    CGameMode *m = cur->mode;
+    CB3GameMode *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot(m) == 6)

@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB520 (g_widgetMgr+0x5B58, a selectable list) and C_vt_003AB4A8
+// Front-end widget C_vt_003AB520 (g_widgetMgr+0x5B58, a selectable list) and CB3TableComponent
 // (g_widgetMgr+0x49D0, a text box) (config/tu_split.csv, 0xE9DA0-0xED530). Only the small
 // helpers so far.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
@@ -37,7 +37,7 @@ extern CVec4 g_feBackdropColour;        // 0x00557980
 extern int g_feArrowsEnabled;           // 0x004A1D70 (widgets_009)
 
 // Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
-static inline void FreeRootNodeInline(CFeNode *node)
+static inline void FreeRootNodeInline(CGt2dFrame *node)
 {
     node->FreeChildren();
     CFeBlock *block = (CFeBlock *)node - 1;
@@ -96,7 +96,7 @@ void C_vt_003AB520::Release()
         g_feTexDict.FreeInline(Raw<void *>(0x5C), m_layer + 1);
         Raw<void *>(0x5C) = 0;
     }
-    FreeRootNodeInline(Raw<CFeNode *>(0xD0));
+    FreeRootNodeInline(Raw<CGt2dFrame *>(0xD0));
     Raw<int>(0xD0) = 0;
     Raw<int>(0xD4) = 0;
     for (int k = 0; k < 5; k++) {
@@ -305,15 +305,15 @@ void C_vt_003AB520::Slot0(int arg)
                 v = (Cos(angle) + 1.0f) * 0.25f + 0.5f;
             }
             float w = v * 0.04f;
-            CFeNode *node = Raw<CFeNode *>(0xD4);
+            CGt2dFrame *node = Raw<CGt2dFrame *>(0xD4);
             node->pos = CVec2(w * -320.0f, w * -240.0f);
-            node = Raw<CFeNode *>(0xD4);
+            node = Raw<CGt2dFrame *>(0xD4);
             node->size = CVec2(1.0f + w, 1.0f + w);
         }
         break;
     }
     }
-    Raw<CFeNode *>(0xD0)->colour.v = col.v;
+    Raw<CGt2dFrame *>(0xD0)->colour.v = col.v;
 }
 
 // FUNCTION: 0x000e9da0 ?Setup@C_vt_003AB520@@QAEXHHHHHH@Z (NONMATCHING first compile only: frame 0x64 vs 0x54, this in EDI/constant 1 in EBX where the game has this in EBX and loads the four camera-target dwords after the two byte stores; tried: nothing beyond the Ghidra-shaped first draft; return value not verified (game may return 1 in AL))
@@ -326,7 +326,7 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     m_0B = false;
     CVec4 colour = *(const CVec4 *)g_feCameraTarget;
     Raw<float>(0x100) = -1.0f;
-    CFeNode *parent = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
         parent->kids.heap->freeList = block->next;
@@ -341,7 +341,7 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
         }
         parent->kids.used = block;
     }
-    CFeNode *root = (CFeNode *)(block + 1);
+    CGt2dFrame *root = (CGt2dFrame *)(block + 1);
     root->parent = parent;
     root->pos = CVec2(0.0f, 0.0f);
     root->size = CVec2(1.0f, 1.0f);
@@ -349,9 +349,9 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     root->colour.y = 1.0f;
     root->colour.z = 1.0f;
     root->colour.w = 1.0f;
-    Raw<CFeNode *>(0xD0) = root;
+    Raw<CGt2dFrame *>(0xD0) = root;
     root->colour = colour;
-    CFeNode *second = root;
+    CGt2dFrame *second = root;
     if (useHeap) {
         Raw<unsigned short *>(0xCC) = g_feTextHeap;
         g_feTextHeap += 0x60;
@@ -373,8 +373,8 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     case 0:
         Raw<int>(0x60) = 4;
         for (int i = 0; i < Raw<int>(0x60); i++) {
-            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CFeNode *>(0xD0), m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CFeNode *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
         }
         labels[0] = g_textBank->strings[0xA4C / 4];
         labels[1] = g_textBank->strings[0xA48 / 4];
@@ -385,26 +385,26 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     case 2:
         Raw<int>(0x60) = 1;
         for (int i = 0; i < Raw<int>(0x60); i++) {
-            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CFeNode *>(0xD0), m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CFeNode *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
         }
         labels[0] = g_textBank->strings[0x27AC / 4];
         break;
     case 4:
         second = root->AddChild();
-        Raw<CFeNode *>(0xD4) = second;
+        Raw<CGt2dFrame *>(0xD4) = second;
         Raw<float>(0x100) = 0.0f;
         Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<int>(0x64) * 5 - 1, g_fe_4A1D44, Raw<int>(0x64));
         // fall through
     case 3:
         Raw<int>(0x60) = 4;
         for (int i = 0; i < Raw<int>(0x60); i++) {
-            CFeNode *owner = Raw<int>(0x64) == i ? second : Raw<CFeNode *>(0xD0);
+            CGt2dFrame *owner = Raw<int>(0x64) == i ? second : Raw<CGt2dFrame *>(0xD0);
             (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)owner, m_layer);
             (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)owner, m_layer);
             labels[i] = g_textBank->strings[g_fe_39FB50[i]];
         }
-        Raw<CFeNode *>(0xD0)->pos = CVec2(0.0f, pitch * 0.5f);
+        Raw<CGt2dFrame *>(0xD0)->pos = CVec2(0.0f, pitch * 0.5f);
         break;
     }
     Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc((int)second, m_layer);
@@ -442,9 +442,9 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
     colX[0] = g_fe_571AA8;
     colX[1] = g_fe_571B94;
     colX[2] = g_fe_571B64;
-    CFeNode *owner = WAt<CFeNode *>(w, 0xD4);
+    CGt2dFrame *owner = WAt<CGt2dFrame *>(w, 0xD4);
     if (!owner)
-        owner = WAt<CFeNode *>(w, 0xD0);
+        owner = WAt<CGt2dFrame *>(w, 0xD0);
     float y0 = g_fe_571B2C + 120.0f;
     for (int i = 0; i < count; i++) {
         CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
@@ -474,7 +474,7 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
     for (int k = 0; k < rows; k++) {
         CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x94 + k * 12) = spr;
-        WAt<CFeNode *>(spr, 0x38) = owner;
+        WAt<CGt2dFrame *>(spr, 0x38) = owner;
         float y = (float)k * pitch + y1;
         if (texts) {
             CVec2 anchor(g_fe_571B64, y);
@@ -523,14 +523,14 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
 // root node, each sprite is re-parented to its own child node placed at the sprite's pivot.
 void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned short *const *texts)
 {
-    CFeNode *owner = WAt<CFeNode *>(w, 0xD4);
+    CGt2dFrame *owner = WAt<CGt2dFrame *>(w, 0xD4);
     if (!owner)
-        owner = WAt<CFeNode *>(w, 0xD0);
+        owner = WAt<CGt2dFrame *>(w, 0xD0);
     float x0 = g_fe_571B2C + 120.0f;
     for (int i = 0; i < count; i++) {
         int goal = page * 5 + i;
         int arrow = g_savedGoalMet[goal] ? 0x11 : 10;
-        if (WAt<CFeNode *>(w, 0xD4)) {
+        if (WAt<CGt2dFrame *>(w, 0xD4)) {
             if (FindGoalSlot(&g_frontEndRequest, goal - 1, g_fe_4A1D44, WAt<int>(w, 0x64)) == goal)
                 arrow = 10;
         }
@@ -554,17 +554,17 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
         WAt<CFeSpriteDef *>(w, 0x84 + i * 12) = b;
         CVec2 anchor(g_fe_571BEC, y);
         b->SetupFontText(g_fontSmall, &anchor, &pivotA, &g_fe_5578B0, texts[i], g_2dTextDraw[1], 20.0f);
-        CFeNode *second = WAt<CFeNode *>(w, 0xD4);
+        CGt2dFrame *second = WAt<CGt2dFrame *>(w, 0xD4);
         if (second) {
-            CFeNode *n1 = second->AddChild();
-            WAt<CFeNode *>(w, 0xD8 + i * 4) = n1;
-            CFeNode *n2 = second->AddChild();
-            WAt<CFeNode *>(w, 0xEC + i * 4) = n2;
+            CGt2dFrame *n1 = second->AddChild();
+            WAt<CGt2dFrame *>(w, 0xD8 + i * 4) = n1;
+            CGt2dFrame *n2 = second->AddChild();
+            WAt<CGt2dFrame *>(w, 0xEC + i * 4) = n2;
             float hw = a->size.x * 0.5f;
             float hh = a->size.y * 0.5f;
             n1->pos.x = a->pos.x + hw;
             n1->pos.y = a->pos.y + hh;
-            WAt<CFeNode *>(a, 0x38) = n1;
+            WAt<CGt2dFrame *>(a, 0x38) = n1;
             a->pos.x = 0.0f - hw;
             a->pos.y = 0.0f - hh;
             CVec2 pivotB(0.0f, 0.5f);
@@ -572,7 +572,7 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
             float bh = b->size.y * pivotB.y;
             n2->pos.x = b->pos.x + bw;
             n2->pos.y = b->pos.y + bh;
-            WAt<CFeNode *>(b, 0x38) = n2;
+            WAt<CGt2dFrame *>(b, 0x38) = n2;
             b->pos.x = 0.0f - bw;
             b->pos.y = 0.0f - bh;
         }
@@ -786,7 +786,7 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 }
 
 // The grey strip under the column titles of the list page (shared by the four pages).
-static __forceinline void ListPanel(C_vt_003AB520 *w, CFeNode *owner)
+static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
 {
     CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, w->Raw<short>(8) + 1);
     CVec2 size(g_fe_571BE4, 2.0f);
@@ -800,9 +800,9 @@ static __forceinline void ListPanel(C_vt_003AB520 *w, CFeNode *owner)
 // Rebuilds the sprites of the list page after the selection moved to row `cur` (this=ESI, ret 4).
 void C_vt_003AB520::FeListScroll(int cur)
 {
-    CFeNode *owner = Raw<CFeNode *>(0xD4);
+    CGt2dFrame *owner = Raw<CGt2dFrame *>(0xD4);
     if (!owner)
-        owner = Raw<CFeNode *>(0xD0);
+        owner = Raw<CGt2dFrame *>(0xD0);
     void **row = &Raw<void *>(0x80);
     for (int r = 6; r != 0; r--) {
         void **p = row;
@@ -966,8 +966,8 @@ void C_vt_003AB520::FeListScroll(int cur)
     }
 }
 
-// FUNCTION: 0x000eca20 ?Func_ECA20@C_vt_003AB4A8@@QAE_NPBX000@Z (NONMATCHING scheduling only: push root before its [ebp+8] spill (esc122: the second `back = *size` x/y store order was the FeTextCharSize stand-in not reading memory; it now reads text->+0x10, 8 -> 6); tried esc122: Alloc result local, FeTextCharSize on a sprite local, no `r` local; tried: explicit x/y copy, CVec2 ctor copy, cs/back/head scopes, text local, root load first; suspect: scheduler tie; best score 8)
-bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+// FUNCTION: 0x000eca20 ?Func_ECA20@CB3TableComponent@@QAE_NPBX000@Z (NONMATCHING scheduling only: push root before its [ebp+8] spill (esc122: the second `back = *size` x/y store order was the FeTextCharSize stand-in not reading memory; it now reads text->+0x10, 8 -> 6); tried esc122: Alloc result local, FeTextCharSize on a sprite local, no `r` local; tried: explicit x/y copy, CVec2 ctor copy, cs/back/head scopes, text local, root load first; suspect: scheduler tie; best score 8)
+bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
 {
     const CVec2 *anchor = (const CVec2 *)a;
     const CVec2 *pivot = (const CVec2 *)b;
@@ -1017,7 +1017,7 @@ extern CVec2 g_fe_4085A0, g_fe_4085A8;  // 0x004085A0 (pivot 0,0), 0x004085A8 (s
 extern CVec2 g_fe_4085B0, g_fe_4085B8;  // 0x004085B0 (uv1 .3125,0), 0x004085B8 (uv0 0,0)
 extern CVec2 g_fe_4085C0;               // 0x004085C0 (uv1 .3125,0)
 
-// FUNCTION: 0x000ecb60 ?Func_ECB60@C_vt_003AB4A8@@QAE_NHPAX00_NPBX2@Z (NONMATCHING)
+// FUNCTION: 0x000ecb60 ?Func_ECB60@CB3TableComponent@@QAE_NHPAX00_NPBX2@Z (NONMATCHING)
 // Convention, frame (and esp,-16; 0x54), call sequence, loop body and arrow set-up are in the game's shape;
 // differs: the game's `push esi` sits right after the 0x4A1D70 store (ours later), the loop-invariant
 // constants (k*19, k*38, white, zero) are hoisted into XMM4-XMM6/stack differently, and the SetImage
@@ -1026,7 +1026,7 @@ extern CVec2 g_fe_4085C0;               // 0x004085C0 (uv1 .3125,0)
 // Like Func_ECE60 (a text box over a list: a text sprite and one bar sprite per line, from line 1
 // when `flag` is clear), plus, when `a` is set, the two CarArrow arrows right of the first bar and
 // below the text. this on the stack, a=EAX, size=ECX, ret 0x18.
-bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS();
     CONV_STACK(c);
@@ -1097,14 +1097,14 @@ bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
     return true;
 }
 
-// FUNCTION: 0x000ece60 ?Func_ECE60@C_vt_003AB4A8@@QAE_NPBXPBUCVec2@@11HPAPAUCFeSpriteDef@@@Z (NONMATCHING)
+// FUNCTION: 0x000ece60 ?Func_ECE60@CB3TableComponent@@QAE_NPBXPBUCVec2@@11HPAPAUCFeSpriteDef@@@Z (NONMATCHING)
 // NONMATCHING: convention, frame, call args and stores agree; the game hoists 0.0/1.0/38.0 into
 // xmm3/xmm2/xmm6 before the loop (zero kept in a register, stored from it in the i==0 arm) and ours
 // loads them in the else arm, so the XMM numbers and temp-slot order differ. Tried: list reaches EAX
 // only with size->x read once (sz.x); pivot zero hoisted before the loop with the white colour (worse).
 // Builds a text box over a string list: a text sprite plus one bar sprite per extra line (a
 // panel for the first), each line sized from the laid-out text. this on the stack, list=EAX.
-bool C_vt_003AB4A8::Func_ECE60(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, CFeSpriteDef **sprites)
+bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, CFeSpriteDef **sprites)
 {
     m_active = true;
     m_0B = false;
@@ -1152,12 +1152,12 @@ bool C_vt_003AB4A8::Func_ECE60(const void *list, const CVec2 *anchor, const CVec
     return true;
 }
 
-// FUNCTION: 0x000ed090 ?Func_ED090@C_vt_003AB4A8@@QAE_N_NPBUCVec2@@11PBX0@Z
+// FUNCTION: 0x000ed090 ?Func_ED090@CB3TableComponent@@QAE_N_NPBUCVec2@@11PBX0@Z
 // (match_m26: the old residual, g_feTextureId loaded before the two byte stores, was CFeTexDict::Alloc's
 // argument order; it matches with the original's (parent, layer) declaration.)
 // Builds the box: a text sprite, and with `panel` a backing panel (the size of the text sprite
 // when `panelBox`, else `size`).
-bool C_vt_003AB4A8::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
+bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
 {
     CONV_STACK(anchor);
     CONV_STACK(pivot);
@@ -1188,11 +1188,11 @@ bool C_vt_003AB4A8::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *piv
     return true;
 }
 
-// FUNCTION: 0x000ed140 ?Func_ED140@C_vt_003AB4A8@@ (NONMATCHING only the second loop's start index differs: the game does not cl; movzx edi,cl; shr edi,4; and edi,1 with the row count already loaded in ECX, ours folds to shr ecx,4; and ecx,1 and compares against memory; tried: unsigned char flags, byte inv local, (flags&0x10)==0, ?: form, bool start local, int-from-byte local, while loop, guarded do-while with a count local, if-assigned start, unsigned start local: all the same score, m_flags re-read is worse; suspect: the start value's register web: the game builds it straight in EDI and keeps the count in ECX; best score 25)
+// FUNCTION: 0x000ed140 ?Func_ED140@CB3TableComponent@@ (NONMATCHING only the second loop's start index differs: the game does not cl; movzx edi,cl; shr edi,4; and edi,1 with the row count already loaded in ECX, ours folds to shr ecx,4; and ecx,1 and compares against memory; tried: unsigned char flags, byte inv local, (flags&0x10)==0, ?: form, bool start local, int-from-byte local, while loop, guarded do-while with a count local, if-assigned start, unsigned start local: all the same score, m_flags re-read is worse; suspect: the start value's register web: the game builds it straight in EDI and keeps the count in ECX; best score 25)
 // Frees the box's sprites (this is also the widget's Release, vtable slot 1): the text sprite and
 // the panel, then the optional extra sprites picked by the m_flags bits (4: one more, 8: a row
 // of sprites), then the two arrow sprites while the arrows are enabled.
-void C_vt_003AB4A8::Func_ED140()
+void CB3TableComponent::Func_ED140()
 {
     m_active = false;
     g_feTexDict.Free(m_layer + 1, m_0c);
@@ -1237,9 +1237,9 @@ void C_vt_003AB4A8::Func_ED140()
 }
 
 #ifdef B3_MVP   // mvploop94: the widget is live now (the profile stats box shows it); its harness drivers keep stand-ins
-// vtable 0x3AB4A8: slot 0 is the shared nop (CGameMode::NopArg 0x249B0), slot 1 is Func_ED140 itself.
-void C_vt_003AB4A8::Slot0(int arg) {}
-void C_vt_003AB4A8::Release() { Func_ED140(); }
+// vtable 0x3AB4A8: slot 0 is the shared nop (CB3GameMode::NopArg 0x249B0), slot 1 is Func_ED140 itself.
+void CB3TableComponent::Slot0(int arg) {}
+void CB3TableComponent::Release() { Func_ED140(); }
 #endif
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

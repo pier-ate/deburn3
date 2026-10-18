@@ -51,18 +51,18 @@ void C_vt_003AC0C8::Slot0()
 {
     if (g_feScreenPhase != 5)
         return;
-    if (g_race.input.MenuUp(0) && m_cursor != 0) {
+    if (g_game.input.MenuUp(0) && m_cursor != 0) {
         m_cursor--;
-    } else if (g_race.input.MenuDown(0) && m_cursor + 1 < (unsigned short)m_count) {
+    } else if (g_game.input.MenuDown(0) && m_cursor + 1 < (unsigned short)m_count) {
         m_cursor++;
-    } else if (g_race.input.MenuBack(0)) {
+    } else if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
         g_feScreenPhase = 4;
         PlayFeBackSound();
-    } else if (g_race.input.MenuAccept(0)) {
-        g_fe_557A6C = g_race.input.m_b38;
+    } else if (g_game.input.MenuAccept(0)) {
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 0;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;

@@ -1,4 +1,4 @@
-// Widget C_vt_003AB4E8 (g_widgetMgr+0x60C0, size 0x100): the car-stats showroom view (src name
+// Widget CB3CarViewComponent (g_widgetMgr+0x60C0, size 0x100): the car-stats showroom view (src name
 // carstats.cpp). A 3D viewer component (+0x20), a fade sprite (+0xB0) and a flash sprite (+0xF0),
 // and up to two vehicle slots whose physics values it reads from the value registry. Field names
 // are placeholders. (W4D)
@@ -30,7 +30,7 @@ struct CFeShowCarIface
     virtual void Release() = 0;         // +8
 };
 
-class C_vt_003AB4E8 : public CFeWidget
+class CB3CarViewComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);
@@ -87,10 +87,10 @@ public:
     char           m_fd[3];
 };
 
-typedef char CheckSize_C_vt_003AB4E8[sizeof(C_vt_003AB4E8) == 0x100 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB4E8[sizeof(CB3CarViewComponent) == 0x100 ? 1 : -1];
 
 // 0xC0080 (this and slot on the stack, ret 8): binds the slot's mass and boost speed to the value
 // registry under the car's VehiclePhysics cfg (p213_fe).
-void __stdcall RegisterVehicleValues(C_vt_003AB4E8 *widget, int slot);
+void __stdcall RegisterVehicleValues(CB3CarViewComponent *widget, int slot);
 
 #endif

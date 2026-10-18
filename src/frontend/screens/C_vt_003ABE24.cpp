@@ -55,7 +55,7 @@ void C_vt_003ABE24::Slot0()
     if (g_feScreenPhase == 5) {
         switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
         case 4:
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -63,7 +63,7 @@ void C_vt_003ABE24::Slot0()
             PlayFeStartSound();
             // fall through: the back button is polled too
         default:
-            if (!g_race.input.MenuBack(0))
+            if (!g_game.input.MenuBack(0))
                 break;
             // fall through
         case 5:

@@ -96,7 +96,7 @@ CVec2 g_fe_4A2ED0;
 void *volatile g_actEscape2[] = { &g_feTexDict };
 
 // 0xE3140 (this=EAX, row on the stack, ret 4).
-void C_vt_003AB588::Func_E3140(int row)
+void CB3ScrollVSelectComponent::Func_E3140(int row)
 {
     CONV_STACK(row);
     g_actSink[6] = (int)this;
@@ -129,4 +129,4 @@ CFeUVRect g_feIconUVs[32];              // 0x005576B0
 struct CActPinned { __declspec(noinline) void Touch() { g_actSink[13] = (int)this; g_actLib(0); } };
 typedef void (CActPinned::*PFN_ActTouch)();
 PIN_METHOD(CActPinned, Touch, PFN_ActTouch);
-bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CActPinned *)this)->Touch(); g_actSink[14] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((CActPinned *)this)->Touch(); g_actSink[14] = 1; return true; }

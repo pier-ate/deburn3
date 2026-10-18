@@ -44,12 +44,12 @@ bool C_vt_003ABE6C::Activate()
     g_feScreenPhase = 0;
 
     CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         if (pads[i])
             pads[i]->lastActive = g_audioTime;
     }
-    g_race.input.GetPads(pads, 1);
+    g_game.input.GetPads(pads, 1);
     for (char i = 0; i < kNumPads; i++) {
         if (pads[i])
             pads[i]->lastActive = g_audioTime;
@@ -102,7 +102,7 @@ void C_vt_003ABE6C::Func_76110()
     g_widgetMgr.m_w6620.Func_E5390();
     g_widgetMgr.m_w0A60.Func_C4170();
 
-    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_64 = g_feFlag_55927D;
@@ -151,12 +151,12 @@ void C_vt_003ABE6C::Slot0()
     case 2:
     case 5:
         if (g_widgetMgr.m_w6620.Raw<bool>(0x204)) {
-            if (g_race.input.MenuAccept(0)) {
+            if (g_game.input.MenuAccept(0)) {
                 BeginScreenExit(false);
             } else if (!g_widgetMgr.m_w0D80.m_active) {
                 g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
             }
-        } else if (g_race.input.MenuAccept(0)) {
+        } else if (g_game.input.MenuAccept(0)) {
             g_widgetMgr.m_w6620.Raw<float>(0x13C) = 600.0f;
         }
         break;

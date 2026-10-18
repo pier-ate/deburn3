@@ -224,7 +224,7 @@ void FlowState170_Mode4(int result)
     case 1:
         if (FlowState170_LinkDown()) {
             g_netSession.Func_FC9F0();
-            reinterpret_cast<char *>(&g_race)[0x2E1D8] = 1;                  // 0x4D5378
+            reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                  // 0x4D5378
             reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
             break;
         }

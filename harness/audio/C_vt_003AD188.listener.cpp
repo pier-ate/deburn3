@@ -19,7 +19,7 @@ void CStateMachine::OnEnter(CState *, int b) { g_lsSink = b * 3; g_lsFp(); }
 void CPlayerFlow::Shutdown() { g_lsFp(); }     // 0x167BE0 (declared in playerflow.h since W4A)
 void CPlayerFlow::Init(int, const CStateEntry *, CStateClock *) { g_lsFp(); }   // 0x15560 (game/gameobj.cpp)
 
-// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL): the real shape, mode slots 36/37.
+// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): the real shape, mode slots 36/37.
 class CReplayModeView
 {
 public:
@@ -35,7 +35,7 @@ public:
     virtual int  GetType();
     virtual int  GetSubType();
 };
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     CLink *cur = current;
     if (!cur)

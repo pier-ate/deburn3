@@ -72,7 +72,7 @@ void COnlineScreen3ABE14::SendEnteredText()
 void COnlineScreen3ABE14::CancelWait() { g_sink[7] <<= (int)this; g_clob(); }
 
 // 0xBC490: this=ECX, out on the stack, ret 4.
-bool C_vt_003AB560::Func_BC490(char *out)
+bool CB3BuddyDisplayComponent::Func_BC490(char *out)
 {
     CONV_STACK(out);
     g_sink[8] <<= (int)this;

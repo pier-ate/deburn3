@@ -14,9 +14,9 @@
 #include "frontend/online/onlinefe.h"
 #include "common/align.h"
 
-// 0xF0EA0 C_vt_003AB558::Setup: this=ESI, flag=CL, eight stack arguments, ret 0x20. NEED in the game (its
+// 0xF0EA0 CB3VSelectComponent::Setup: this=ESI, flag=CL, eight stack arguments, ret 0x20. NEED in the game (its
 // callers pad for it: alignscan), so 0x86D90 keeps an aligned frame (sub esp,0xc) around it (esc187).
-void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     ALIGN_NEED();
@@ -58,7 +58,7 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const
 // 0x141440: this=EAX, calls out.
 void CSfxPlayer::Func_141440() { g_e63Sink[3] = m_enabled; g_e63Clob(); }
 // 0x17370 (this=ECX, leaf).
-bool CRaceObj::Is370() { return (int)current == g_e63Sink[4]; }
+bool CB3Game::Is370() { return (int)current == g_e63Sink[4]; }
 // 0x104720: this=EAX, calls out.
 int CNetComms::CycleVoiceMode() { g_e63Sink[5] = (int)this; g_e63Clob(); return g_e63Sink[6]; }
 
@@ -81,7 +81,7 @@ static __declspec(noinline) void Call86B50(C_vt_003ABEEC *s) { s->Func_86B50(0);
 static volatile bool g_eecFlagA, g_eecFlagB;
 static __declspec(noinline) void CallActivate() { g_screen.Activate(g_eecFlagA, g_eecFlagB); }
 unsigned short *g_feTextHeap;
-void *volatile g_eecEsc4[] = { &g_feTextHeap, &g_race.crashSetup2P, &g_textBank };
+void *volatile g_eecEsc4[] = { &g_feTextHeap, &g_game.crashSetup2P, &g_textBank };
 // 0x6FC90 CScreen::MakeCurrent: this and instant on the stack, ret 8.
 bool CScreen::MakeCurrent(bool instant)
 {
@@ -122,8 +122,8 @@ CSnapSession *g_session;
 void *volatile g_eecEsc2[] = { &g_session };
 
 // ---- 0x86D90 / 0x86E70's callees ----
-// 0xF1DB0 C_vt_003AB558::Release: this=ECX.
-void C_vt_003AB558::Release() { ((CSsPinned *)this)->Touch(); g_ssSink[20] = 1; }
+// 0xF1DB0 CB3VSelectComponent::Release: this=ECX.
+void CB3VSelectComponent::Release() { ((CSsPinned *)this)->Touch(); g_ssSink[20] = 1; }
 CNetComms g_netComms;
 CBuddyClient g_buddyClient;
 void *volatile g_eecEsc3[] = { &g_netComms, &g_buddyClient };

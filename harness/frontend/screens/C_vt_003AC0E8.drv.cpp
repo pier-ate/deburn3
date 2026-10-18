@@ -46,8 +46,8 @@ DWORD WINAPI XLaunchNewImageA(LPCSTR path, PLAUNCH_DATA data)
     return 0;
 }
 PIN_FUNC(XLaunchNewImageA);
-// 0xD1660 C_vt_003AB538::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int C_vt_003AB538::Func_D1660(int a, bool b)
+// 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
+int CB3MessageBoxComponent::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -82,14 +82,14 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_ssClob();
     g_ssSink[25] = (int)dst + (int)fmt;
 }
-// 0xD1440 C_vt_003AB538::Release (virtual slot 1, called directly: this=ECX).
-void C_vt_003AB538::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-// 0xD5AD0 C_vt_003AB5D0::Release (this=ECX).
-void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB538::Slot0(int arg) {}
-void C_vt_003AB5D0::Slot0(int arg) {}
-// 0xD0890 C_vt_003AB538::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+// 0xD1440 CB3MessageBoxComponent::Release (virtual slot 1, called directly: this=ECX).
+void CB3MessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+// 0xD5AD0 CB3PromptsComponent::Release (this=ECX).
+void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
+void CB3MessageBoxComponent::Slot0(int arg) {}
+void CB3PromptsComponent::Slot0(int arg) {}
+// 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
 {
     CONV_STACK(a);
     CONV_STACK(text);

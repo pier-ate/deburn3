@@ -98,7 +98,7 @@ typedef int (CLobbyClient::*PFN_GetParams)(SLobbyGameParams *);
 PIN_METHOD(CLobbyClient, GetGameInfo, PFN_GetInfo);
 PIN_METHOD(CLobbyClient, GetGameParams, PFN_GetParams);
 // 0x9EA20: this=EAX, arg on the stack (ret 4).
-bool COnlineScreen3ABF34::Open(int arg)
+bool CB3OnlineLobbyPage::Open(int arg)
 {
     CONV_STACK(arg);
     ALIGN_NEED();   // esc158: aligned in the game (alignscan); keeps ApplyHostResult's EBX save at entry
@@ -107,8 +107,8 @@ bool COnlineScreen3ABF34::Open(int arg)
     g_sink[1] = arg;
     return true;
 }
-void COnlineScreen3ABF34::Slot0() {}
-void COnlineScreen3ABF34::Slot1() {}
+void CB3OnlineLobbyPage::Slot0() {}
+void CB3OnlineLobbyPage::Slot1() {}
 
 #include "flow_013.state.cpp"
 
@@ -231,9 +231,9 @@ void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_sink[2] = (int)thi
 // 0x5E8C0: this=EAX.
 void CEventRequest::Start() { g_sink[4] = (int)this; g_clob(); }
 // 0xA2DC0 / 0xA3000 / 0xA2FC0: this=EAX.
-void COnlineScreen3ABF34::Func_A2DC0() { g_sink[5] = (int)this; g_clob(); }
-void COnlineScreen3ABF34::ShowDetail() { g_sink[6] = (int)this; g_clob(); g_sink[7] = 1; }
-void COnlineScreen3ABF34::ClosePopup() { g_sink[0] = (int)this; g_clob(); g_sink[1] = 2; }
+void CB3OnlineLobbyPage::Func_A2DC0() { g_sink[5] = (int)this; g_clob(); }
+void CB3OnlineLobbyPage::ShowDetail() { g_sink[6] = (int)this; g_clob(); g_sink[7] = 1; }
+void CB3OnlineLobbyPage::ClosePopup() { g_sink[0] = (int)this; g_clob(); g_sink[1] = 2; }
 // 0x977D0: persona=EAX, this and mode on the stack (ret 8); holds an 8-aligned frame.
 bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
 {

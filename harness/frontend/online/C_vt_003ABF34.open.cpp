@@ -1,4 +1,4 @@
-// Stand-ins for the callees of 0x9EA20 COnlineScreen3ABF34::Open (src/frontend/online/C_vt_003ABF34.cpp).
+// Stand-ins for the callees of 0x9EA20 CB3OnlineLobbyPage::Open (src/frontend/online/C_vt_003ABF34.cpp).
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/C_vt_003AB4C0.h"
@@ -26,7 +26,7 @@ PIN_METHOD(COpPinned, Touch, PFN_OpTouch);
 void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[1] = 0; g_opClob(); }
 
 // 0xC9240 SetText: this=ECX, style=EAX, text on the stack, ret 4 (EBP frame, 8-aligned).
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     ALIGN_NEED();
@@ -37,7 +37,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xB9620 Open: this and mode on the stack, ret 8 (`and esp,-16` frame).
-bool C_vt_003AB4F0::Open(int mode)
+bool CB3BackgroundComponent::Open(int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
@@ -60,10 +60,10 @@ bool C_vt_003AB4A0::Refresh()
     return true;
 }
 // 0xC9F50: this=ECX, realigns.
-bool C_vt_003AB4C0::Func_C9F50() { ALIGN_NEED(); g_opSink[5] <<= (int)this; g_opClob(); return true; }
+bool CB3HelpBarComponent::Func_C9F50() { ALIGN_NEED(); g_opSink[5] <<= (int)this; g_opClob(); return true; }
 // 0xCD7F0: this=ECX (kept), calls out (EBP frame, 8-aligned).
-bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((COpPinned *)this)->Touch(); g_opSink[6] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ALIGN_NEED(); ((COpPinned *)this)->Touch(); g_opSink[6] = 1; return true; }
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
-void C_vt_003AB540::Func_C1970(int mode) { CONV_STACK(mode); ALIGN_NEED(); g_opSink[7] = m_layer + mode; g_opClob(); }
+void CB3ChatDisplayComponent::Func_C1970(int mode) { CONV_STACK(mode); ALIGN_NEED(); g_opSink[7] = m_layer + mode; g_opClob(); }
 // 0xA1AC0 Func_A1AC0: now real source in src/frontend/online/C_vt_003ABF34.cpp (p522_mix).
 // 0xA30D0 UpdateHints: now real source in src/frontend/online/C_vt_003ABF34.cpp (p455_mix).

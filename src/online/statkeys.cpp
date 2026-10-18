@@ -50,11 +50,11 @@ void C_vt_003ABE64::Func_B4B10()
         TagFieldSetNumber(results, 0x428, "POINTS", 0);
         int crash = 0;
         if (g_fe_463B00 == 3)
-            crash = *(int *)((char *)&g_race + 0x2df38);
+            crash = *(int *)((char *)&g_game + 0x2df38);
         else if (g_fe_463B00 == 2)
-            crash = *(int *)((char *)&g_race + 0x2dec4);
+            crash = *(int *)((char *)&g_game + 0x2dec4);
         else if (g_fe_463B00 == 4)
-            crash = *(int *)((char *)&g_race + 0x2dfb4);
+            crash = *(int *)((char *)&g_game + 0x2dfb4);
         TagFieldSetNumber(results, 0x428, "CRASHDAMAGE", crash);
     } else {
         TagFieldSetNumber(results, 0x428, "POINTS", *(int *)((char *)this + 0x50));

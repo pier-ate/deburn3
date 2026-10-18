@@ -104,8 +104,8 @@ static __declspec(noinline) void __fastcall WrapSink(int a, int b) { g_wrapSink[
 void *volatile g_wrapSinkPin[] = { (void *)&WrapSink };
 // (round M6: the real FeWrapLine body is in src; the stand-in was removed.)
 
-typedef void (CFeNode::*PFN_ApplyClip)(const CVec2 *);
-PIN_METHOD(CFeNode, ApplyClip, PFN_ApplyClip);
+typedef void (CGt2dFrame::*PFN_ApplyClip)(const CVec2 *);
+PIN_METHOD(CGt2dFrame, Sync, PFN_ApplyClip);
 
 
 // 0x1C75C0 Draw2DFlatRects: rects=EAX, colour=ECX, origin and count on the stack; reads its
@@ -120,7 +120,7 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
 // 0x1C23E0 / 0x1C5500: draw callbacks (address taken); 0x1C5500 is now the src body.
 
 PIN_FUNC(FeDrawIconTextAt);
-CFeNodeOwner g_owner;
+CGt2dScene g_owner;
 void *volatile harness_escape[] = {&g_owner, (void *)&FeDrawCellText, (void *)&FeDrawCellTextA};
 
 // The game's callers of these helpers have 8-aligned frames (named CVec2 locals).
@@ -145,7 +145,7 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);    // 0x1C302
 void *volatile g_textBoxPin[] = { (void *)&Draw2DTextBoxA, (void *)&Draw2DTextBoxShadowA, (void *)&Draw2DTextBoxOutlineA };
 
 static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVec2 *out, CFeIconData *data,
-                                              const unsigned short *text, CVec2 *v2, CVec4 *col, CFeNode *parent, int style, CFeSprite *spr)
+                                              const unsigned short *text, CVec2 *v2, CVec4 *col, CGt2dFrame *parent, int style, CFeSprite *spr)
 {
     FE_ALIGNED_FRAME();
     switch (which) {
@@ -188,7 +188,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
 
 // InitPoolView2D's real caller has no aligned frame: call it from an unaligned entry (RULES R7d).
 extern "C" __declspec(dllexport) void HarnessEntry(int which, CFeSpriteDef *node, CVec2 *out, CFeIconData *data,
-                                                   const unsigned short *text, CVec2 *v2, CVec4 *col, CFeNode *parent, int style, CFeSprite *spr)
+                                                   const unsigned short *text, CVec2 *v2, CVec4 *col, CGt2dFrame *parent, int style, CFeSprite *spr)
 {
     if (which == 17)
         g_sink = InitPoolView2D((int)node, style, (CSpriteView *)parent);

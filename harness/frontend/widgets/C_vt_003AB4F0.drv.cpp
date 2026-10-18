@@ -6,23 +6,23 @@
 #include "widget_standins.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 
-C_vt_003AB4F0 g_widget;
+CB3BackgroundComponent g_widget;
 #include "app/feloader.h"
 #include "frontend/femisc.h"
 #include "frontend/fesprite.h"
-CFeLoader g_feLoader;
+CB3FrontEnd g_frontEnd;
 int g_fe_4D4244;
 bool g_feFlag_55927D;
 CFeCamera g_feCamera;
 float g_fe_56FD0C, g_fe_56FD20, g_fe_56FD54, g_fe_56FD64, g_fe_56FDA8, g_fe_56FDC4, g_fe_56FE18, g_fe_56FDCC;
 CVec2 g_fe_56FD68, g_fe_56FD70;
 int g_fe_56FD98[4], g_fe_56FDB0[4], g_fe_56FD30[4], g_fe_56FE08[4];
-void *volatile g_escape4F0b[] = { &g_feFlag_55927D, &g_feLoader, &g_fe_4D4244, &g_fe_56FD0C, &g_fe_56FD20, &g_fe_56FD54, &g_fe_56FD64, &g_fe_56FDA8, &g_fe_56FDC4, &g_fe_56FE18, &g_fe_56FDCC, &g_fe_56FD68, &g_fe_56FD70, g_fe_56FD98, g_fe_56FDB0, g_fe_56FD30, g_fe_56FE08 };
+void *volatile g_escape4F0b[] = { &g_feFlag_55927D, &g_frontEnd, &g_fe_4D4244, &g_fe_56FD0C, &g_fe_56FD20, &g_fe_56FD54, &g_fe_56FD64, &g_fe_56FDA8, &g_fe_56FDC4, &g_fe_56FE18, &g_fe_56FDCC, &g_fe_56FD68, &g_fe_56FD70, g_fe_56FD98, g_fe_56FDB0, g_fe_56FD30, g_fe_56FE08 };
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { ASM_OPAQUE(); g_feSink[8] = (int)spr; }
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx) { ASM_OPAQUE(); g_feSink[9] = (int)quad; }
 // 0x14FB0 LoadMovie (this on the stack, ret 4) and 0x151D0 StreamReady (this=ESI).
-bool CFeLoader::LoadMovie() { CONV_STACK_THIS(); g_feClob(); return g_feSink[10] != 0; }
-bool CFeLoader::StreamReady() { g_feSink[11] = (int)this; g_feClob(); return g_feSink[12] != 0; }
+bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_feClob(); return g_feSink[10] != 0; }
+bool CB3FrontEnd::StreamReady() { g_feSink[11] = (int)this; g_feClob(); return g_feSink[12] != 0; }
 // 0x1C57C0 Setup: this=ESI, out=EAX, size=ECX, pivot=EDI, anchor/colour on the stack (ret 8).
 // The real body (render2d_006, MATCH): a sink body gave regs[eax ecx] + 3 stack args (esc209 standinaudit).
 void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)

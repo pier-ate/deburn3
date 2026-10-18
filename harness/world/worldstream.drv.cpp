@@ -25,7 +25,7 @@ CWorldStream  g_streams[4];
 // g_statusTable: plain storage under the CStatusTable symbol (no vtable needed).
 __declspec(align(16)) char g_statusTableStorage[0x990];
 #pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCStatusTable@@A=?g_statusTableStorage@@3PADA")
-CRaceObj      g_race;                   // 0x004A71A0 (current, 0x4D5370)
+CB3Game      g_game;                   // 0x004A71A0 (current, 0x4D5370)
 CLink         g_special;                // 0x004D4798
 CIdList       g_vehicleList;            // 0x004D2000
 CFileDevice  *g_fileDevice;             // 0x004AED9C

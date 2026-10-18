@@ -13,16 +13,16 @@ __declspec(align(16)) char g_statusTableStorage[0x990];
 struct CWorldStub
 {
     char      m_pad[0x1265C0];
-    CWorldEnv m_env;
+    CB3GameData m_env;
 };
-CWorldStub g_world;
+CWorldStub g_worldStub;
 extern "C" __declspec(dllexport) void HarnessEntry(int kind, int value)
 {
-    g_world.m_env.Update();
-    g_world.m_env.Shutdown();
-    g_world.m_env.Configure(kind, value, true);
-    if (g_world.m_env.Prepare())
+    g_worldStub.m_env.Update();
+    g_worldStub.m_env.Shutdown();
+    g_worldStub.m_env.Configure(kind, value, true);
+    if (g_worldStub.m_env.Prepare())
         g_sink = 2;
-    if (g_world.m_env.IsIdle())
+    if (g_worldStub.m_env.IsIdle())
         g_sink = 1;
 }

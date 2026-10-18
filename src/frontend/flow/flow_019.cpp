@@ -26,7 +26,7 @@
 #include "camera/tracktables.h"             // GetTrackRegion
 #include "frontend/randomunlock.h"          // PickRandomUnlocked
 
-static inline COnlineScreen3ABF34 *LobbyScreen() { return (COnlineScreen3ABF34 *)&g_screenMgr.m_s3810; }
+static inline CB3OnlineLobbyPage *LobbyScreen() { return (CB3OnlineLobbyPage *)&g_screenMgr.m_s3810; }
 
 template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((char *)p + off); }
 
@@ -208,7 +208,7 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
 {
     CONV_ALIGN_NEED();      // the original holds an 8-aligned temporary here (deleted)
     CLobbyFlowState *st = reinterpret_cast<CLobbyFlowState *>(this);
-    COnlineScreen3ABF34 *scr = LobbyScreen();
+    CB3OnlineLobbyPage *scr = LobbyScreen();
     switch (msg) {
     case STATEMSG_NOTIFY:
         if (b == 0x28) {
@@ -354,7 +354,7 @@ Joined:
 // both then open the lobby screen.
 void CLobbyFlowState::ApplyHostResult(int result)
 {
-    COnlineScreen3ABF34 *scr = LobbyScreen();
+    CB3OnlineLobbyPage *scr = LobbyScreen();
     if (result >= 0) {
         if (result > 2) {
             if (result == 3) {
@@ -477,7 +477,7 @@ void CLobbyFlowState::HandleResult(int result)
 // Applies a lobby request's result: 0..2 copies the tour settings, 3 reads the game parameters.
 void CLobbyFlowState::ApplyResult(int result)
 {
-    COnlineScreen3ABF34 *scr = LobbyScreen();
+    CB3OnlineLobbyPage *scr = LobbyScreen();
     if (result >= 0) {
         if (result > 2) {
             if (result == 3) {
@@ -589,7 +589,7 @@ void CLobbyFlowState::JoinResult(int result)
     case 3: {
         struct { int pad; SLobbyGameInfo info; } w;
         SLobbyGameInfo &info = w.info;
-        COnlineScreen3ABF34 *scr = LobbyScreen();
+        CB3OnlineLobbyPage *scr = LobbyScreen();
         g_netSession.m_lobby.GetGameInfo(&info);
         g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
         scr->At<unsigned>(0x1330) |= 1;

@@ -1,4 +1,4 @@
-// Widget C_vt_003AB560 (g_widgetMgr+0x4BF0, size 0xE90). Only the fields the decompiled
+// Widget CB3BuddyDisplayComponent (g_widgetMgr+0x4BF0, size 0xE90). Only the fields the decompiled
 // functions use are named. (Included by widgetmgr.h.)
 #ifndef FRONTEND_C_VT_003AB560_H
 #define FRONTEND_C_VT_003AB560_H
@@ -57,7 +57,7 @@ struct SBuddyTable                      // 0x20 (at +0x18 of the widget)
     unsigned short *textEnd;            // +0x1C
 };
 
-class C_vt_003AB560 : public CFeWidget
+class CB3BuddyDisplayComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xBB320
@@ -100,13 +100,13 @@ extern float g_fe_40678C;               // 0x0040678C (.data, 272.0: with g_fe_4
 extern float g_fe_406780, g_fe_406784;  // 0x00406780, 0x00406784 (.data, 544.0, 272.0: the panel size)
 extern float g_fe_406790, g_fe_406794;  // 0x00406790, 0x00406794 (.data, 48.0, 112.0: the root position)
 
-#define BUDDY_OFF(m) ((int)&((C_vt_003AB560 *)0)->m)
+#define BUDDY_OFF(m) ((int)&((CB3BuddyDisplayComponent *)0)->m)
 typedef char CheckOff_BuddyHdrRow[BUDDY_OFF(m_hdrRow) == 0xE0 ? 1 : -1];
 typedef char CheckOff_BuddyRows[BUDDY_OFF(m_rows) == 0x110 ? 1 : -1];
 typedef char CheckOff_BuddyIcons2[BUDDY_OFF(m_icons2) == 0x500 ? 1 : -1];
 typedef char CheckOff_BuddyNames[BUDDY_OFF(m_names) == 0x760 ? 1 : -1];
 typedef char CheckOff_BuddyNameA[BUDDY_OFF(m_nameA) == 0xE20 ? 1 : -1];
 typedef char CheckOff_BuddyTable[BUDDY_OFF(m_table) == 0x18 ? 1 : -1];
-typedef char CheckSize_BuddyWidget[sizeof(C_vt_003AB560) == 0xE90 ? 1 : -1];
+typedef char CheckSize_BuddyWidget[sizeof(CB3BuddyDisplayComponent) == 0xE90 ? 1 : -1];
 
 #endif

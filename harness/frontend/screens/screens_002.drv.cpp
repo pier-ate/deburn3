@@ -23,5 +23,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     if (n == 1)
         g_drvSink = g_screenMgr.m_s0C0C.Open(false, true);
     else
-        g_drvSink = g_screenMgr.m_s0C0C.Open(g_race.current->mode->CanRestart(), false);
+        g_drvSink = g_screenMgr.m_s0C0C.Open(g_game.current->mode->CanRestart(), false);
 }

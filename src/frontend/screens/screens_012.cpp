@@ -17,7 +17,7 @@ bool C_vt_003ABE2C::Activate()
     SetCurrentScreen(this);
 
     char active = 0;
-    CPad *pad = g_race.input.pads;
+    CPad *pad = g_game.input.pads;
     for (int n = 4; n != 0; n--, pad++)
         if (pad->device->port != -1)
             active++;

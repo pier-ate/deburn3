@@ -1,4 +1,4 @@
-// Widget C_vt_003AB500 (g_widgetMgr+0x6620, size 0x208): a row of up to eight items (each a
+// Widget CB3PostEventComponent (g_widgetMgr+0x6620, size 0x208): a row of up to eight items (each a
 // bundle of sprites) with per-item types, laid out by the functions of 0xE3AF0-0xE9D20.
 // Only the fields the decompiled functions use are named. (Included by widgetmgr.h.)
 #ifndef FRONTEND_C_VT_003AB500_H
@@ -8,7 +8,7 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "frontend/C_vt_003AB5D8.h"       // CFeUVRect
 
-class C_vt_003AB500;
+class CB3PostEventComponent;
 
 // 0xE3AF0 / 0xE3B30 (this=EDI): the per-frame string pool is reached as g_feFade + 0x19F8
 // (CFeStringPool::m_next of g_feStrings, 0x557A78 + 0x1800); these two are CFeStringPool::AddTime
@@ -34,7 +34,7 @@ struct CFeRowItem
     void Func_E8A70(float value, int flag);     // 0xE8A70 (this=EBX, ret 8) not decompiled yet
 };
 
-class C_vt_003AB500 : public CFeWidget
+class CB3PostEventComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);
@@ -94,26 +94,26 @@ public:
     signed char   m_1c8[0x208 - 0x1c8]; // +0x1C8 per-item type
 };
 
-typedef char CheckSize_C_vt_003AB500[sizeof(C_vt_003AB500) == 0x208 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB500[sizeof(CB3PostEventComponent) == 0x208 ? 1 : -1];
 
-void __fastcall FeRowSetText(C_vt_003AB500 *w, int index, int slot, const unsigned short *text, float scale, float y);   // 0xE41A0 (index=ECX, w=EDX, scale=XMM2, ret 0xC)
+void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, const unsigned short *text, float scale, float y);   // 0xE41A0 (index=ECX, w=EDX, scale=XMM2, ret 0xC)
 
 // 0xE80D0 (index=EAX, text=EDX, scale=XMM0, w and slot on the stack, ret 8; p159_fe): frees the item's text sprite when text is null, else re-lays it out.
-void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scale, C_vt_003AB500 *w, int slot);
+void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scale, CB3PostEventComponent *w, int slot);
 
-void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textId);   // 0xE4270 (w=EDX, index=ECX, ret 8)
+void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, int textId);   // 0xE4270 (w=EDX, index=ECX, ret 8)
 // spr third (esc195, R9): every game call site sets EBX (spr) after the two stack pushes and before ECX/EDX.
-void __fastcall FeRowSetLabel(C_vt_003AB500 *w, int index, CFeSpriteDef *spr, int slot, float scale, float offset);   // 0xE4340 (w=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
+void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, CFeSpriteDef *spr, int slot, float scale, float offset);   // 0xE4340 (w=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
 
-void FeRowSetNames(C_vt_003AB500 *w, int a, int index);   // 0xE79A0 (a=EAX, w=ECX, index=EBX; caller-pop; esc202: w first = the game's set-up order, R9)
+void FeRowSetNames(CB3PostEventComponent *w, int a, int index);   // 0xE79A0 (a=EAX, w=ECX, index=EBX; caller-pop; esc202: w first = the game's set-up order, R9)
 
-bool Func_E6B70(C_vt_003AB500 *w);   // 0xE6B70 (w=EAX; also declared in screens_026.h)
+bool Func_E6B70(CB3PostEventComponent *w);   // 0xE6B70 (w=EAX; also declared in screens_026.h)
 
-void FeRowRefreshItem(int index, C_vt_003AB500 *w);   // 0xE6D40 (index=EAX, w=ECX; caller-pop; not decompiled; p173_fe)
+void FeRowRefreshItem(int index, CB3PostEventComponent *w);   // 0xE6D40 (index=EAX, w=ECX; caller-pop; not decompiled; p173_fe)
 
 
 // w before index (esc196, R9): the game's callers set ECX (index) before EBX (w).
-void __stdcall FeAddPromptSprite(bool flag, C_vt_003AB500 *w, int index, int dst, int src);  // 0xE4410 (flag=AL, index=ECX, w=EBX, ret 8; p126_fe)
+void __stdcall FeAddPromptSprite(bool flag, CB3PostEventComponent *w, int index, int dst, int src);  // 0xE4410 (flag=AL, index=ECX, w=EBX, ret 8; p126_fe)
 int FeTextIdForType(int type);          // 0xE4BA0 (type=EAX)
 int FeTextIdForBit(unsigned bit);            // 0xE6160 (bit=EAX)
 // 0xE4E10 (three stack args, ret 0xC; not decompiled): looks up the sprite string of row flag `flag`
@@ -121,10 +121,10 @@ int FeTextIdForBit(unsigned bit);            // 0xE6160 (bit=EAX)
 CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found);
 // 0xE5B90 (index=EAX, w/bit/mode on the stack, ret 0xC; not decompiled): the sprite string of row bit
 // `bit` (mode 0 or 1), null when it has none.
-CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned bit, int mode);
+CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, unsigned bit, int mode);
 int FeTextIdForFlag(int flag);          // 0xE51F0 (flag=EAX)
 // 0xE5570 (four stack args, ret 0x10; not decompiled; p221_fe): sets up the row item `row` for racer `index` (result slot `slot`).
-void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int index, int slot);
+void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int index, int slot);
 
 extern float g_fe_57198C;                 // 0x0057198C
 extern float g_fe_5719D4;                 // 0x005719D4

@@ -14,8 +14,8 @@ static void *volatile g_pP;
 
 int g_pickupState[10];                                  // 0x0073A164
 char g_64ACE8[0x40];                                    // 0x0064ACE8
-CRaceObj g_race;                                        // 0x004A71A0
-void *volatile harness_escape217[] = { g_pickupState, g_64ACE8, &g_race };
+CB3Game g_game;                                        // 0x004A71A0
+void *volatile harness_escape217[] = { g_pickupState, g_64ACE8, &g_game };
 
 // 0x174960 (idxp=EAX, ctx=ESI, four stack args, caller-pop)
 bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CKeyCtx *ctx)

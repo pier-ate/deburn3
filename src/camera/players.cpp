@@ -97,7 +97,7 @@ bool C_vt_003A9514::Begin(CCamOut *out)
 {
     CONV_ALIGN_NEED();      // the game's frame is 16-aligned (and esp,-16; sub esp,8) with no aligned local of ours
     signed char who;
-    if (g_race.input.m_b3b[m_player])
+    if (g_game.input.m_b3b[m_player])
         who = (&g_onlineActivePlayer)[m_player];
     else
         who = -1;

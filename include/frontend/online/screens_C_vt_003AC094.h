@@ -24,7 +24,7 @@ struct CListCell
 };
 typedef char CheckSize_CListCell[sizeof(CListCell) == 0x50 ? 1 : -1];
 
-// The list layout object at screen+0xAB0 (0x134 bytes) that C_vt_003AB4A8::Func_ECB60 reads.
+// The list layout object at screen+0xAB0 (0x134 bytes) that CB3TableComponent::Func_ECB60 reads.
 struct CListItem { float x, y; bool flag; };                        // 0xC
 struct CListFooter { float a, b; bool c; float d, e; bool f; };     // 0x18
 struct CListRow                                                     // 0x18: two (draw, text, cell) triples

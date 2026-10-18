@@ -1,4 +1,4 @@
-// Widget C_vt_003AB4E0 (g_widgetMgr+0x61C0, size 0x268). Only the members the decompiled
+// Widget CB3CarouselComponent (g_widgetMgr+0x61C0, size 0x268). Only the members the decompiled
 // functions use are declared. (Included by widgetmgr.h.)
 #ifndef FRONTEND_C_VT_003AB4E0_H
 #define FRONTEND_C_VT_003AB4E0_H
@@ -6,7 +6,7 @@
 #include "frontend/feheap.h"
 #include "core/vec2.h"
 
-class C_vt_003AB4E0 : public CFeWidget
+class CB3CarouselComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xBD9A0
@@ -50,12 +50,12 @@ public:
 
 
 #include "cg1/cgsid.h"
-void __stdcall Func_BE250(C_vt_003AB4E0 *w);        // 0xBE250 (ret 4; not yet decompiled)
-void __stdcall Func_BCF50(C_vt_003AB4E0 *w);        // 0xBCF50 (ret 4; p203_fe, not yet decompiled)
-void __stdcall Func_BCBA0(C_vt_003AB4E0 *w);        // 0xBCBA0 (ret 4; not yet decompiled)
+void __stdcall Func_BE250(CB3CarouselComponent *w);        // 0xBE250 (ret 4; not yet decompiled)
+void __stdcall Func_BCF50(CB3CarouselComponent *w);        // 0xBCF50 (ret 4; p203_fe, not yet decompiled)
+void __stdcall Func_BCBA0(CB3CarouselComponent *w);        // 0xBCBA0 (ret 4; not yet decompiled)
 bool FeLobbyCursorHasVariants();                    // 0xBDF90 (p120_fe)
 int  FeVehicleIndexInClass(CgsID id, bool onlyEnabled);   // 0xBCA70 (cdecl; p124_fe): position among the class's (enabled) vehicles, -1 if absent
 int  FeLobbyPageTextId(int page);                   // 0xBCEF0 (page=EAX): text id of the page title
 bool __stdcall FeVehicleAvailable(CgsID id);        // 0xBD580 (ret 8): enabled, in the vehicle list and unlocked
-CVec2 *Func_BDD90(CVec2 *out, C_vt_003AB4E0 *w, int index);   // 0xBDD90 (out=EAX, w=ECX, index=EDX; p192_fe)
+CVec2 *Func_BDD90(CVec2 *out, CB3CarouselComponent *w, int index);   // 0xBDD90 (out=EAX, w=ECX, index=EDX; p192_fe)
 #endif

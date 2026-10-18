@@ -171,7 +171,7 @@ void C_vt_003A9280::V02()
     }
     case 12:
         if (m_4a) {
-            if (V62() < g_race.current->GetLapCount()) {
+            if (V62() < g_game.current->GetLapCount()) {
                 for (int i = 0; i < g_netSession.m_numPlayers; i++) {
                     CNetPlayer *p = g_netSession.m_players[i];
                     if (p)
@@ -193,7 +193,7 @@ void C_vt_003A9280::V02()
         break;
     }
     case 16:
-        g_race.Set2f0(&g_feLoader);
+        g_game.Set2f0(&g_frontEnd);
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
         break;
     case 15:
@@ -279,7 +279,7 @@ bool C_vt_003A9280::V52()
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
         if (IsSessionHost(&LobbyIface())) {
-            if (V62() >= g_race.current->GetLapCount())
+            if (V62() >= g_game.current->GetLapCount())
                 return true;
             if (m_state >= 12 && (m_state <= 13 || m_state == 15))
                 return true;

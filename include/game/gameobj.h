@@ -38,7 +38,7 @@ struct CViewSlot
 void RwXbSetRenderStateOOL(unsigned state, unsigned value);    // 0x00015750 (state=EAX, value=EDX)
 
 // Screen position adjustment (the options screen's TV alignment): the pair at 0x004D6198 is
-// input/options.h's g_screenOffsetX/Y; CRaceObj::RenderCurrent folds its changes into the running
+// input/options.h's g_screenOffsetX/Y; CB3Game::RenderCurrent folds its changes into the running
 // sum and remembers the value it last saw.
 extern CVec2  g_screenOffset;           // 0x004D6198
 extern CVec2  g_screenLast;             // 0x004D61A0
@@ -56,11 +56,11 @@ extern void *g_audioBufA;               // 0x003FA6AC (contiguous audio buffers 
 extern void *g_audioBufB;               // 0x003FA6B0
 extern void *g_audioBufC;               // 0x003FA6B4
 
-// 0x00015900: vtable stores of one CPlayerFlow (this=ECX); 0x00015790 CRaceObj's constructor body.
-struct CRaceObj;
+// 0x00015900: vtable stores of one CPlayerFlow (this=ECX); 0x00015790 CB3Game's constructor body.
+struct CB3Game;
 void ConstructPlayerFlow(char *p);
 // 0x00015900 as a member (this=ECX like the original); raw storage of one CPlayerFlow.
 struct CPlayerFlowStorage { CPlayerFlowStorage *Construct(); };
-CRaceObj *ConstructRaceObj(CRaceObj *self);     // this=ESI
+CB3Game *ConstructRaceObj(CB3Game *self);     // this=ESI
 
 #endif

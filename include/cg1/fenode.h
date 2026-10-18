@@ -1,5 +1,5 @@
 // Front-end 2D library: sprite nodes (config/tu_split.csv, render2d_005, 0x1C0F50-0x1C57C0).
-// A node's payload (node+8 in the block, see feheap.h's CFeBlock) is a CFeNode. Names are placeholders.
+// A node's payload (node+8 in the block, see feheap.h's CFeBlock) is a CGt2dFrame. Names are placeholders.
 #ifndef CG1_FENODE_H
 #define CG1_FENODE_H
 
@@ -9,7 +9,7 @@
 #include "frontend/feheap.h"
 
 
-struct CFeNode
+struct CGt2dFrame
 {
     CVec2        pos;                   // +0x00
     CVec2        size;                  // +0x08
@@ -18,24 +18,24 @@ struct CFeNode
     CVec2        savedSize;             // +0x28
     CVec4        savedColour;           // +0x30
     CFeBlockList kids;                  // +0x40 {pool, first child}
-    CFeNode     *parent;                // +0x48
+    CGt2dFrame     *parent;                // +0x48
 
     void FreeChildren();                // 0x001C1740 (this=ECX, recursive)
-    void ApplyClip(const CVec2 *clip);  // 0x001C1670 (this=ECX, ret 4)
+    void Sync(const CVec2 *clip);  // 0x001C1670 (this=ECX, ret 4)
     // 0x001C1530 (this=EDX): takes a block from the free list as a new child at (0,0), size 1,1, white.
-    CFeNode *AddChild();
+    CGt2dFrame *AddChild();
     // 0x001C15A0 (this=EDX, pos=EDI, size=ESI, colour on the stack, ret 4): the same with values.
-    CFeNode *AddChildAt(const CVec2 *pos, const CVec2 *size, const CVec4 *colour);
+    CGt2dFrame *AddChildAt(const CVec2 *pos, const CVec2 *size, const CVec4 *colour);
 };
 
 struct CFeSpriteDef;
 void FeFreeRootSprite(CFeSpriteDef *node);  // 0x001C1610 (node=EAX)
 
 // The owner of a root node (+0x14): 0x1C17A0 saves the node's rectangle and clips its children.
-struct CFeNodeOwner
+struct CGt2dScene
 {
     char     m_pad00[0x14];
-    CFeNode *m_root;                    // +0x14
+    CGt2dFrame *m_root;                    // +0x14
     void SaveRect();                    // 0x001C17A0 (this=EDI)
 };
 

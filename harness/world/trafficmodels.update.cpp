@@ -17,13 +17,13 @@ float g_worldTime;                      // 0x0060EA20
 int g_hudCarCount;                      // 0x00731F9C
 CQuatPos g_trafficFrozenView;           // 0x004CFD90
 CEntitySlot g_entitySlots[8];           // 0x0064B380
-CEntityMgr g_entityMgr;                 // 0x0060EA00 (only its address is used)
-void *volatile harness_escape_update[] = { &g_worldTime, &g_hudCarCount, &g_trafficFrozenView, g_entitySlots, &g_entityMgr };
+CB3World g_world;                 // 0x0060EA00 (only its address is used)
+void *volatile harness_escape_update[] = { &g_worldTime, &g_hudCarCount, &g_trafficFrozenView, g_entitySlots, &g_world };
 
 // 0x19F1C0 CTrafficCar::Advance is real source in src/world/trafficmodels.cpp since esc60 (stand-in removed).
 
 // 0x1A6B40: this=EAX, racers and count on the stack (ret 8).
-void CTrafficDriver::Update(CTrafficRacer *racers, int count)
+void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
 {
     CONV_STACK(racers);
     CONV_STACK(count);
@@ -33,7 +33,7 @@ void CTrafficDriver::Update(CTrafficRacer *racers, int count)
 }
 
 // 0x1A8640: this=EDI.
-void CTrafficDriver::UpdateTrailerPosition()
+void CB3TrafficVehicle::UpdateTrailerPosition()
 {
     g_upSink = *(int *)this;
     g_upFp();

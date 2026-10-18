@@ -9,7 +9,7 @@ extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
 #include "game/raceobj.h"
 #include "gamemodes/racestats.h"
 
-CRaceObj   g_race;                      // 0x004A71A0
+CB3Game   g_game;                      // 0x004A71A0
 CLink      g_special;                   // 0x004D4798
 void CLink::V00() {}
 void CLink::V01() {}
@@ -19,7 +19,7 @@ void CLink::V04() {}
 void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
 CRaceState g_raceState;                 // 0x0073A184
-CGameMode  g_modeNoGoalsA, g_modeNoGoalsB, g_modeNoGoalsC;
+CB3GameMode  g_modeNoGoalsA, g_modeNoGoalsB, g_modeNoGoalsC;
 CGoalSet  *g_goalSet;
 bool       g_savedGoalMet[kNumGoals];
 CRaceStats g_raceStats;
@@ -92,7 +92,7 @@ bool IsGoalMet(const CGoalSet *set, int goal)
 int g_sink;
 
 // 0x278BF / 0x29DFB: overrides that pass their own two stack arguments through.
-class CModeCaller : public CGameMode
+class CModeCaller : public CB3GameMode
 {
 public:
     virtual bool V45();

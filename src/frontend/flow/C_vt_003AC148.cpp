@@ -39,7 +39,7 @@ void C_vt_003AC148::OnMessage(int msg, int a, int b, int c)
         break;
 
     case STATEMSG_UPDATE:
-        if (g_race.feLocalPlayer != -1 && g_race.fe2E1E4 == -1)
+        if (g_game.feLocalPlayer != -1 && g_game.fe2E1E4 == -1)
             g_menuFlow.SetState(kState_090, 0);
         break;
 
@@ -78,14 +78,15 @@ void C_vt_003AC148::Slot1(int msg, int a, int b, int c)
     }
 }
 
-// FUNCTION: 0x000674a0 (NONMATCHING frame/alignment: the game has an and esp,-8 frame (push ecx, ebx saved; callees 0x828F0/0x82FC0 hold aligned objects) and our build has no frame; the self/code convention and the stand-ins for 0x828F0/0x82FC0/0x26C20 are not yet shaped; tried: one build only (switch layout and case bodies line up)
+// FUNCTION: 0x000674a0 (NONMATCHING frame/alignment: the game has an and esp,-8 frame (push ecx, ebx saved; the switch dispatch runs after the pushes) and our build has no frame; CONV_ALIGN_OBJ() at the top (kept, 204 -> 196) does not realign it; tried: CONV_ALIGN_NEED() at top (204), CONV_ALIGN_NEED() in each W arm (204, worse), ALIGN_NEED in driver stand-ins for 0x828F0/0x82FC0 (no change); suspect: provider count is 3 (self + 0x828F0 + 0x82FC0), needs a 4th W callee (0x146E0 SetState is ALIGNED in alignscan, not tested as W); best score 196)
 // Result of the options dialog (code = the button / message id).
 void FlowOptionsResult(C_vt_003AC148 *self, int code)
 {
+    CONV_ALIGN_OBJ();
     switch (code) {
     case 6:
-        g_race.input.SetRumbleEnabled(false);
-        *((bool *)&g_race + 0x7BE8) = false;
+        g_game.input.SetRumbleEnabled(false);
+        *((bool *)&g_game + 0x7BE8) = false;
         *((bool *)&g_raceState + 0x1A09) = true;
         *((char *)&g_soundMgr + 0x6B4D) = 0;
         break;
@@ -99,18 +100,18 @@ void FlowOptionsResult(C_vt_003AC148 *self, int code)
         g_menuFlow.m_state630.m_82 = false;
         g_frontEndRequest.Func_61E40();
         g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);
-        if (g_race.mode == 5) {
+        if (g_game.mode == 5) {
             g_raceMusicId = 0x94413E09C8514CA1ui64;
-            g_race.thing = &g_feLoader;
-            g_race.state = 6;
+            g_game.thing = &g_frontEnd;
+            g_game.state = 6;
         } else
             g_raceMusicId = 0x94413E09C8514CA1ui64;
         break;
 
     case 65:
-        if (g_session && *(CGameMode **)((char *)g_session + 0x1B8)) {
-            if ((*(CGameMode **)((char *)g_session + 0x1B8))->V36() == 6)
-                ((C_vt_003A9170 *)*(CGameMode **)((char *)g_session + 0x1B8))->Func_26C20();
+        if (g_session && *(CB3GameMode **)((char *)g_session + 0x1B8)) {
+            if ((*(CB3GameMode **)((char *)g_session + 0x1B8))->V36() == 6)
+                ((C_vt_003A9170 *)*(CB3GameMode **)((char *)g_session + 0x1B8))->Func_26C20();
         }
         break;
 

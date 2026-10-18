@@ -13,7 +13,7 @@ CSfxPlayer g_sfx;
 CRaceState g_raceState;
 SGameProgress g_progress;
 CTextBank *g_textBank;
-CHud g_hud;
+CB3HUDManager g_hudManager;
 float g_hudSmall, g_hudHeight;
 
 void CSfxPlayer::PlayCountdownTick5(float left) { g_sink521 = (int)left; g_fp521(); }
@@ -52,8 +52,8 @@ void HudDrawBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 
 static volatile float g_initF008;
 static volatile int g_initI008;
-// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
-bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+// 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
@@ -71,15 +71,15 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
 }
 int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;
 static inline int Max008(int a, int b) { return a > b ? a : b; }
-void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int nTexts)
+void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts)
 {
     char *v = (char *)&owner->players[player];
     m_poolId = *(short *)(v + 0x58);
     *(int *)(v + 0x58) += nPools;
     *(int *)(v + 0x5C) += nSprites;
     *(int *)(v + 0x60) += nTexts;
-    m_next = *(CHudWidget **)(v + 0x68);
-    *(CHudWidget **)(v + 0x68) = this;
+    m_next = *(CB3HUDComponent **)(v + 0x68);
+    *(CB3HUDComponent **)(v + 0x68) = this;
     g_hudMaxTexts = Max008(*(int *)(v + 0x60), g_hudMaxTexts);
     g_hudMaxSprites = Max008(*(int *)(v + 0x5C), g_hudMaxSprites);
     g_hudMaxPools = Max008(*(int *)(v + 0x58), g_hudMaxPools);

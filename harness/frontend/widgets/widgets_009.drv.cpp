@@ -9,9 +9,9 @@
 #include "core/conv.h"
 
 extern "C" int __cdecl _purecall() { return 0; }
-void C_vt_003AB4A8::Slot0(int arg) {}
-void C_vt_003AB4A8::Release() {}
-C_vt_003AB4A8 g_w4A8;
+void CB3TableComponent::Slot0(int arg) {}
+void CB3TableComponent::Release() {}
+CB3TableComponent g_w4A8;
 int g_feArrowsEnabled;
 float g_hudGridRight, g_hudGridLeft;        // 0x54F374, 0x54F394 (written by the HUD set-up)
 

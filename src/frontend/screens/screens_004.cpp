@@ -36,7 +36,7 @@ bool CScreenView0D78::Show(int code, int textId)
     m_08 = textId;
     m_0c = false;
 
-    C_vt_003AB490 &w = g_widgetMgr.m_w0A98;
+    CB3HeadingComponent &w = g_widgetMgr.m_w0A98;
     int layer = w.m_layer;
     w.m_active = true;
     w.m_0B = false;
@@ -61,7 +61,7 @@ bool CScreenView0D78::Show(int code, int textId)
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 
-    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int fl = fader.m_layer;
     fader.m_64 = g_feFlag_55927D;
     fader.m_active = true;

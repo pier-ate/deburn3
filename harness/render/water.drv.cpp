@@ -23,11 +23,11 @@
 
 CGraphicsManager g_graphicsManager;
 CSnapSession    *g_session;
-CRaceObj g_race;
+CB3Game g_game;
 struct CFeViewRecord { char pad[0x2C]; int m_2C; };
 CFeViewRecord   *g_feViewRecord;
 bool             g_feViewPasses;
-void *volatile g_pinWater[] = { &g_graphicsManager, &g_session, &g_race.crashSetup2P, &g_feViewRecord,
+void *volatile g_pinWater[] = { &g_graphicsManager, &g_session, &g_game.crashSetup2P, &g_feViewRecord,
                                 &g_feViewPasses };
 
 static void (*volatile g_fp)();

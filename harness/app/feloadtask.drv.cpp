@@ -26,10 +26,10 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 
 void *g_feCurrentScreen;                // 0x00557A70
-CEntityMgr g_entityMgr;                 // 0x0060EA00
+CB3World g_world;                 // 0x0060EA00
 bool g_feClearedFlag;                   // 0x004D6B30
-CFeLoader g_feLoader;                   // 0x004D4008
-void *volatile harness_escape[] = { &g_feCurrentScreen, &g_entityMgr, &g_screenMgrStorage, &g_feLoader };
+CB3FrontEnd g_frontEnd;                   // 0x004D4008
+void *volatile harness_escape[] = { &g_feCurrentScreen, &g_world, &g_screenMgrStorage, &g_frontEnd };
 
 // 0x34C2E0 D3DDevice_Clear: plain __stdcall (non-LTCG library), ret 0x18.
 void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DCOLOR color, float z, DWORD stencil)
@@ -40,7 +40,7 @@ void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DC
 PIN_FUNC(D3DDevice_Clear);
 
 // 0x1AE6F0: this and cursor on the stack, ret 8.
-void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor)
+void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
 {
     g_sink = (int)mgr + cursor;
     g_fp();
@@ -152,9 +152,9 @@ bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
     return g_sink != 0;
 }
 
-CRaceObj g_race;                        // 0x004A71A0 (flag at +0x2E21C)
+CB3Game g_game;                        // 0x004A71A0 (flag at +0x2E21C)
 CAppState g_app;                        // 0x004A4B90
-void *volatile harness_escape3[] = { &g_race, &g_app };
+void *volatile harness_escape3[] = { &g_game, &g_app };
 
 // 0x1CE9F0 CAudioStream::Resume: this=ESI.
 void CAudioStream::Resume()
@@ -173,15 +173,15 @@ void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
     g_fadeSink(g_shift, flag);
     g_fp();
 }
-typedef void (CFeLoader::*PFN_Reset)();
-PIN_METHOD(CFeLoader, Reset, PFN_Reset);
-typedef void (CFeLoader::*PFN_Slot2)();
-PIN_METHOD(CFeLoader, Slot2, PFN_Slot2);
-typedef void (CFeLoader::*PFN_Slot7)();
-PIN_METHOD(CFeLoader, Slot7, PFN_Slot7);
+typedef void (CB3FrontEnd::*PFN_Reset)();
+PIN_METHOD(CB3FrontEnd, Reset, PFN_Reset);
+typedef void (CB3FrontEnd::*PFN_Slot2)();
+PIN_METHOD(CB3FrontEnd, Slot2, PFN_Slot2);
+typedef void (CB3FrontEnd::*PFN_Slot7)();
+PIN_METHOD(CB3FrontEnd, Slot7, PFN_Slot7);
 
 
-// CFeLoader::Reset (0x14760) callees and globals.
+// CB3FrontEnd::Reset (0x14760) callees and globals.
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
@@ -231,19 +231,19 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
 {
     FixupTextureTable(table);           // 0x14959: mov esi,[ebp+0x1c8]; call
     FeLoaderSlot3();                    // through the loader's vtable
-    g_feLoader.Reset();
-    g_sink = g_feLoader.StreamReady();
-    g_feLoader.Slot2();
-    g_sink = g_feLoader.Start();        // virtual slot 1
-    g_feLoader.Func_154A0();
+    g_frontEnd.Reset();
+    g_sink = g_frontEnd.StreamReady();
+    g_frontEnd.Slot2();
+    g_sink = g_frontEnd.Start();        // virtual slot 1
+    g_frontEnd.Func_154A0();
     ((CFeStreamVoice *)(void *)g_feLoader_voice)->Open(g_feVoiceFile, i, i + 1, i + 2);   // other callers (0x14B600 range)
-    g_sink = g_feLoader.LoadMovie();    // 0x7891b: push &g_feLoader; call; mov [ebx+0xd],al            // 0x14d89
+    g_sink = g_frontEnd.LoadMovie();    // 0x7891b: push &g_frontEnd; call; mov [ebx+0xd],al            // 0x14d89
     // 0x14bb6: push arg2; push arg1; push &g_menuFlow; xor edi,edi; call
     g_menuFlowSM.SetState(0x1234567812345678ui64, 0);
-    g_feLoader.StopMovie();             // 0x64c7c: push edi; call (also 0x14d8f in Stop)
-    ((CFeLoader *)g_feLoader_voice)->StopMovie();
+    g_frontEnd.StopMovie();             // 0x64c7c: push edi; call (also 0x14d8f in Stop)
+    ((CB3FrontEnd *)g_feLoader_voice)->StopMovie();
 }
 
-// 0x14D80 CFeLoader::Stop: virtual slot 4 of 0x3A9E7C (this=ECX).
-typedef void (CFeLoader::*PFN_Stop)();
-PIN_METHOD(CFeLoader, Stop, PFN_Stop);
+// 0x14D80 CB3FrontEnd::Stop: virtual slot 4 of 0x3A9E7C (this=ECX).
+typedef void (CB3FrontEnd::*PFN_Stop)();
+PIN_METHOD(CB3FrontEnd, Stop, PFN_Stop);

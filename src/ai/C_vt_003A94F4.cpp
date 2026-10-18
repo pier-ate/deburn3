@@ -11,7 +11,7 @@ static inline unsigned char &FlowByte(CPlayerFlow *f, int off) { return *(unsign
 static inline int &FlowInt(CPlayerFlow *f, int off)             { return *(int *)((char *)f + off); }
 static inline float &FlowFloat(CPlayerFlow *f, int off)         { return *(float *)((char *)f + off); }
 
-// TODO(merge): CRaceObj +0x2E210 (include/game/raceobj.h).
+// TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
 extern float g_raceFrameTime;           // 0x004D53B0
 
 // FUNCTION: 0x00169390

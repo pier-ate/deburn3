@@ -20,7 +20,7 @@ bool g_752D33;
 COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
 CRaceState g_raceState;
-CFeLoader g_feLoader;
+CB3FrontEnd g_frontEnd;
 CEventRequest g_eventRequest;
 int g_netClock;
 CMusicPlayer g_musicPlayer;
@@ -105,7 +105,7 @@ bool CFeObject::CloseScreen() { g_v02s = (int)this; g_fp(); return g_v02s != 0; 
 void CNetSession::Func_FE410() { g_v02s = (int)this; g_fp(); }
 void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_v02s = (int)this + full; g_fp(); }
 void CEventRequest::Start() { g_v02s = (int)this; g_fp(); }
-void CRaceObj::Set2f0(CFeLoader *t) { CONV_STACK(t); g_v02s = (int)this; g_fp(); }
+void CB3Game::Set2f0(CB3FrontEnd *t) { CONV_STACK(t); g_v02s = (int)this; g_fp(); }
 #ifndef HAVE_V02_SETSTATE
 void CStateMachine::SetState(CgsID id, int arg)     // this and id on the stack, arg in EDI, ret 0xC
 {

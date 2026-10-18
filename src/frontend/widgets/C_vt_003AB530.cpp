@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB530 (config/tu_split.csv, 0xC5B20-0xC7C60, g_widgetMgr+0x5D60): the
+// Front-end widget CB3GlobeComponent (config/tu_split.csv, 0xC5B20-0xC7C60, g_widgetMgr+0x5D60): the
 // globe screen's widget. Only Show (0xC6690) and the transition starter (0xC7C20) are decompiled.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -82,11 +82,11 @@ static __forceinline void FeCountText(CFeSpriteDef *spr, int n, const char *fmt,
     spr->textScale.y = scaleY / spr->size.y;
 }
 
-// FUNCTION: 0x000c5b20 ?Func_C5B20@C_vt_003AB530@@QAE_NH@Z (NONMATCHING convention: game this=EBX with sel on the stack, ours receives this on the stack too (ret 8, frame 0x54 vs 0x48), which shifts every register; flow, call order and field stores follow the disassembly; tried: driver caller with and without FE_ALIGNED_FRAME; sprite blocks and the region lookup are written through helpers, not compared past the prologue; esc165: the region through EventTrackRegion (assets/trackregion.h, one name buffer per step) instead of a separate key buffer, 1288 -> 1224, best score 1224; the this=EBX entry is still the main cause)
+// FUNCTION: 0x000c5b20 ?Func_C5B20@CB3GlobeComponent@@QAE_NH@Z (NONMATCHING convention: game this=EBX with sel on the stack, ours receives this on the stack too (ret 8, frame 0x54 vs 0x48), which shifts every register; flow, call order and field stores follow the disassembly; tried: driver caller with and without FE_ALIGNED_FRAME; sprite blocks and the region lookup are written through helpers, not compared past the prologue; esc165: the region through EventTrackRegion (assets/trackregion.h, one name buffer per step) instead of a separate key buffer, 1288 -> 1224, best score 1224; the this=EBX entry is still the main cause)
 // Builds the globe screen's statistics strip for region `sel`: counts, per region, the events and vehicles of
 // the profile that are finished (state 3), then creates the nine strip sprites (globe plate, two icons with
 // "n/" and "m" counts, and the same for the totals).
-bool C_vt_003AB530::Func_C5B20(int sel)
+bool CB3GlobeComponent::Func_C5B20(int sel)
 {
     m_active = true;
     m_0B = false;
@@ -106,7 +106,7 @@ bool C_vt_003AB530::Func_C5B20(int sel)
     m_54 = 0;
     m_60 = 0.0f;
     profile = g_profile;
-    *((char *)&g_race + 0x2d09a) = 0;
+    *((char *)&g_game + 0x2d09a) = 0;
 
     for (int i = 0; i < 3; i++) {
         FLD(int, 0x70 + i * 4) = 0;
@@ -223,7 +223,7 @@ bool C_vt_003AB530::Func_C5B20(int sel)
 
 // FUNCTION: 0x000c6690
 // Allocates the globe's sprite; when the globe mesh can't be built, frees it again.
-bool C_vt_003AB530::Show()
+bool CB3GlobeComponent::Show()
 {
     int layer = m_layer;
     m_active = true;
@@ -306,7 +306,7 @@ static __forceinline void SetStripColours9(void *const *blk, const CVec4 &white,
 // The globe widget's update: spin / fly-in / strip fade state machine.
 // Slot 0 (update, dt on the stack): m_54 is the state. 8 = intro spin, 0 = fly in, 1 = strip appears, 2 = strip
 // fade-in, 3 / 4 = turn to region m_5c (the two directions), 5 / 6 = fly out, 7 = parked.
-void C_vt_003AB530::Slot0(int arg)
+void CB3GlobeComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     if (!m_sprite) {
@@ -580,7 +580,7 @@ void C_vt_003AB530::Slot0(int arg)
 // FUNCTION: 0x000c7c20
 // Starts moving from the current position m_58 to `target`; m_54 is the transition kind (3 or 4
 // for a step of one, 4 or 3 plus one otherwise, by direction).
-void __fastcall C_vt_003AB530::Func_C7C20(int target)
+void __fastcall CB3GlobeComponent::Func_C7C20(int target)
 {
     int cur = m_58;
     m_60 = 0.0f;
@@ -593,7 +593,7 @@ void __fastcall C_vt_003AB530::Func_C7C20(int target)
 
 // FUNCTION: 0x000c7af0
 // Release: frees the globe mesh lock and every sprite block the widget holds.
-void C_vt_003AB530::Release()
+void CB3GlobeComponent::Release()
 {
     CGlobeMesh *mesh = g_globeMesh;
     m_active = false;

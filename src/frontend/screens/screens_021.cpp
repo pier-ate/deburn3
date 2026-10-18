@@ -80,7 +80,7 @@ bool C_vt_003ABEB4::Show()
 // object in their own body, which took WStrFormat 0x1B2FF0's EBX param (arg4) away in the whole program through
 // RefreshGoalTexts -> FormatGoalText -> FormatCountText -> FormatInt 0x589E0. The game realigns all three and keeps
 // EBX: its aligned objects sit in inlined helpers (SetArrows' end cases), so the objects moved there.
-// SetArrows(1) / SetArrows(2) of C_vt_003AB4A8 (widgets_009.cpp), inlined in Slot0 in the game.
+// SetArrows(1) / SetArrows(2) of CB3TableComponent (widgets_009.cpp), inlined in Slot0 in the game.
 static __forceinline void GoalArrowsLast()
 {
     CVec4 on;
@@ -118,7 +118,7 @@ void C_vt_003ABEB4::Slot0()
 {
     if (g_feScreenPhase != 5)
         return;
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feScreenPhase = 3;
         g_feFlag_55927F = false;
@@ -127,13 +127,13 @@ void C_vt_003ABEB4::Slot0()
         return;
     }
     int *top = (int *)&m_data[0x71C];
-    if (g_race.input.MenuUp(0)) {
+    if (g_game.input.MenuUp(0)) {
         if (*top > 0) {
             --*top;
             RefreshGoalTexts(this);
             g_sfx.Func_141400();
         }
-    } else if (g_race.input.MenuDown(0)) {
+    } else if (g_game.input.MenuDown(0)) {
         if (*top < 25) {
             ++*top;
             RefreshGoalTexts(this);
@@ -553,23 +553,23 @@ void C_vt_003AC004::Slot0()
         return;
     switch (s->m_phase) {
     case 0:
-        if (g_race.input.MenuAccept(0)) {
+        if (g_game.input.MenuAccept(0)) {
             if (!s->m_allMet)
                 return;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 2;
             g_feScreenPhase = 3;
-        } else if (g_race.input.MenuBack(0)) {
+        } else if (g_game.input.MenuBack(0)) {
             g_fe_557A68 = 3;
             g_feScreenPhase = 3;
         } else {
-            if (g_race.input.MenuUp(0)) {
+            if (g_game.input.MenuUp(0)) {
                 g_widgetMgr.m_w5B58.SelectPrev();
                 if (--s->m_group < 0)
                     s->m_group = 0;
                 else
                     g_sfx.Func_141400();
-            } else if (g_race.input.MenuDown(0)) {
+            } else if (g_game.input.MenuDown(0)) {
                 g_widgetMgr.m_w5B58.SelectNext();
                 if (++s->m_group > 3)
                     s->m_group = 3;
@@ -594,7 +594,7 @@ void C_vt_003AC004::Slot0()
         }
         break;
     case 1:
-        if (g_race.input.MenuBack(0)) {
+        if (g_game.input.MenuBack(0)) {
             s->m_phase = 0;
             if (s->m_allMet)
                 g_widgetMgr.m_w5D20.Release();

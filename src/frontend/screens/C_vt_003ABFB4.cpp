@@ -21,7 +21,7 @@ void C_vt_003ABFB4::Slot0()
     if (g_feScreenPhase != 5)
         return;
     CgsID id;
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feScreenPhase = 3;
         g_feFlag_55927F = false;
@@ -35,22 +35,22 @@ void C_vt_003ABFB4::Slot0()
         }
         return;
     }
-    if (g_race.input.MenuLeft(0)) {
+    if (g_game.input.MenuLeft(0)) {
         if (g_widgetMgr.m_w5B58.m_active)
             g_widgetMgr.m_w5B58.Release();
         if (--g_widgetMgr.m_w6EF0.m_index < 0)
             g_widgetMgr.m_w6EF0.m_index = g_widgetMgr.m_w6EF0.m_count - 1;
         id = g_widgetMgr.m_w6EF0.Refresh();
-    } else if (g_race.input.MenuRight(0)) {
+    } else if (g_game.input.MenuRight(0)) {
         if (g_widgetMgr.m_w5B58.m_active)
             g_widgetMgr.m_w5B58.Release();
         id = g_widgetMgr.m_w6EF0.Next();
     } else {
-        if (g_race.input.MenuUp(0)) {
+        if (g_game.input.MenuUp(0)) {
             g_widgetMgr.m_w5B58.SelectPrev();
             return;
         }
-        if (g_race.input.MenuDown(0))
+        if (g_game.input.MenuDown(0))
             g_widgetMgr.m_w5B58.SelectNext();
         return;
     }

@@ -1,15 +1,15 @@
-// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL): stand-in for src/audio/audio_014.cpp (0x148820), as in
+// 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): stand-in for src/audio/audio_014.cpp (0x148820), as in
 // harness/audio/audio_015.callees.cpp.
 #include "game/raceobj.h"
-CRaceObj g_race;
-void *volatile harness_escape_race14[] = {&g_race};
+CB3Game g_game;
+void *volatile harness_escape_race14[] = {&g_game};
 int (*volatile g_replayModeSlot14)(void *mode);
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     CLink *cur = current;
     if (!cur)
         return false;
-    CGameMode *m = cur->mode;
+    CB3GameMode *m = cur->mode;
     if (!m)
         return false;
     if (g_replayModeSlot14(m) == 6)

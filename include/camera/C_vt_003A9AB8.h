@@ -1,4 +1,4 @@
-// A camera object of vtable 0x3A9AB8 (shared interface of the 9 camera vtables: slot 3 CGameMode-like
+// A camera object of vtable 0x3A9AB8 (shared interface of the 9 camera vtables: slot 3 CB3GameMode-like
 // V03(int); slot 4 the per-frame pose update). Placeholder name; only what slot 4 touches is named.
 #ifndef CAMERA_C_VT_003A9AB8_H
 #define CAMERA_C_VT_003A9AB8_H

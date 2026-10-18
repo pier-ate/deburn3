@@ -19,7 +19,7 @@ extern UTF16 *g_feTextHeap;             // 0x00559278 bump allocator for screen 
 UTF16 *FormatVehicleSlotText(int index);   // 0x00074680 (index=EDX)
 extern char g_fe_559F8C[];              // 0x00559F8C
 
-// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAEX_NHHH@Z (NONMATCHING the game inlines C_vt_003AB588::Setup (with its six sprite Allocs and MoveBar) and the text-bank loads; this calls the out-of-line Setup 0xE2D80 instead, so everything after the vehicle loop differs; not compared line by line; tried: one transcription)
+// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAEX_NHHH@Z (NONMATCHING the game inlines CB3ScrollVSelectComponent::Setup (with its six sprite Allocs and MoveBar) and the text-bank loads; this calls the out-of-line Setup 0xE2D80 instead, so everything after the vehicle loop differs; not compared line by line; tried: one transcription)
 // Opens the car-select screen: the 100 vehicle slots (plus the optional "any" row) with their
 // texts and lock flags, the title ("Select a car" or "Car n"), the menu bar and the prompts.
 // `flag` adds the "any" row first; `id` (b, c) is the vehicle that gets the cursor.
@@ -150,11 +150,11 @@ void C_vt_003ABEBC::Slot0()
 {
     if (g_feScreenPhase != 5)
         return;
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         int pos = m_list.pos;
         if (!m_items[pos].locked) {
             m_04 = pos;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -163,7 +163,7 @@ void C_vt_003ABEBC::Slot0()
             return;
         }
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -171,15 +171,15 @@ void C_vt_003ABEBC::Slot0()
         PlayFeBackSound();
         return;
     }
-    if (g_race.input.MenuUp(0) && m_list.pos != 0) {
+    if (g_game.input.MenuUp(0) && m_list.pos != 0) {
         m_list.pos--;
     } else {
-        if (!g_race.input.MenuDown(0))
+        if (!g_game.input.MenuDown(0))
             return;
         if (!m_list.Next())
             return;
     }
-    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
     if (m_items[m_list.pos].locked) {
         unsigned __int64 mask = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;
         w.Func_D5DA0(mask, 3);

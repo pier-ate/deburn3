@@ -92,7 +92,7 @@ void MarkPlayersPending2() { g_ssClob(); }
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC (aligned frame).
 static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast);
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -103,7 +103,7 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xE9C50: this on the stack, ret 4.
-void __stdcall Func_E9C50(C_vt_003AB500 *w)
+void __stdcall Func_E9C50(CB3PostEventComponent *w)
 {
     CONV_STACK(w);
     SS_ALIGNED_FRAME();
@@ -111,13 +111,13 @@ void __stdcall Func_E9C50(C_vt_003AB500 *w)
     g_ssSink[4] = (int)w;
 }
 // 0xE6780 / 0xE6B70 / 0xE59A0: this=EAX, calls out.
-bool Func_E6780(C_vt_003AB500 *w) { g_ssSink[5] = (int)w; g_ssClob(); return true; }
-bool Func_E6B70(C_vt_003AB500 *w) { g_ssSink[6] = (int)w; g_ssClob2(); return true; }
-bool Func_E59A0(C_vt_003AB500 *w) { g_ssSink[7] = (int)w + 1; g_ssClob(); return true; }
+bool Func_E6780(CB3PostEventComponent *w) { g_ssSink[5] = (int)w; g_ssClob(); return true; }
+bool Func_E6B70(CB3PostEventComponent *w) { g_ssSink[6] = (int)w; g_ssClob2(); return true; }
+bool Func_E59A0(CB3PostEventComponent *w) { g_ssSink[7] = (int)w + 1; g_ssClob(); return true; }
 // 0xE54F0: this=EDI (used twice after the opaque call).
-bool C_vt_003AB500::Func_E54F0()
+bool CB3PostEventComponent::Func_E54F0()
 {
-    C_vt_003AB500 *w = this;
+    CB3PostEventComponent *w = this;
     volatile int *p = &g_ssSink[g_ssSink[20]];
     g_ssClob();
     p[0] = (int)w;
@@ -138,7 +138,7 @@ void Func_61F20(char *table)
     g_ssSink[11] = table[0xD5];
 }
 // 0xC8A60: value=EBX, this=ESI.
-void Func_C8A60(int value, C_vt_003AB490 *w)
+void Func_C8A60(int value, CB3HeadingComponent *w)
 {
     __asm xor edi, edi
     SS_ALIGNED_FRAME();
@@ -172,7 +172,7 @@ void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *
     g_ssSink[16] = (int)out + (int)format;
 }
 // 0xC8F10 FeTitleSetStyle (both on the stack, ret 8, returns true).
-bool __stdcall FeTitleSetStyle(C_vt_003AB490 *widget, int style)
+bool __stdcall FeTitleSetStyle(CB3HeadingComponent *widget, int style)
 {
     CONV_STACK(widget);
     CONV_STACK(style);
@@ -188,9 +188,9 @@ C_vt_003ABEA4 g_screenA4;
 // --- 0x87DE0 (C_vt_003ABE3C::Slot0) ---
 CFeHelpText g_fe_46889C;
 CFrontEndRequest g_frontEndRequest;
-void *volatile g_026Escape2[] = { &g_fe_46889C, &g_frontEndRequest, &g_race, &g_onlinePlayers, &g_onlineActivePlayer };
+void *volatile g_026Escape2[] = { &g_fe_46889C, &g_frontEndRequest, &g_game, &g_onlinePlayers, &g_onlineActivePlayer };
 // 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);
@@ -207,10 +207,10 @@ bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     return true;
 }
 // 0xCAD90 (virtual slot 1, called directly): this=ECX.
-void C_vt_003AB4C0::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
-void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[4] = arg; }
+void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
 // 0xC8BF0 SetArrow: this=EBX, dir/value on the stack, ret 8.
-void C_vt_003AB490::SetArrow(int dir, short value)
+void CB3HeadingComponent::SetArrow(int dir, short value)
 {
     ALIGN_NEED();
     CONV_STACK(dir);
@@ -303,9 +303,9 @@ bool COnlineScreen3ABF84::Open(unsigned flags)
     g_ssSink[20] = flags;
     return true;
 }
-// 0xB9C30 / 0xBA100 C_vt_003AB4F0::Start / Update (this=ESI); Start holds a 16-aligned object.
+// 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI); Start holds a 16-aligned object.
 static CVec4 *volatile g_026Align16;
-void C_vt_003AB4F0::Start(int mode)
+void CB3BackgroundComponent::Start(int mode)
 {
     CONV_STACK(mode);
     CVec4 v16; g_026Align16 = &v16;
@@ -313,7 +313,7 @@ void C_vt_003AB4F0::Start(int mode)
     m_style = (char)mode;
     m_fade = 1.0f;
 }
-void C_vt_003AB4F0::Update()
+void CB3BackgroundComponent::Update()
 {
     SS_NEED();
     g_ssClob();

@@ -79,7 +79,7 @@ void C_vt_003AC04C::Slot0()
     if (g_feScreenPhase != 5)
         return;
     CMenuScreenView *v = (CMenuScreenView *)this;
-    CPad *pad = &g_race.input.pads[g_race.input.padOfPlayer[0]];
+    CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
 
     if (pad->menu.rep[MENU_UP].pressed && v->m_list.pos != 0) {
         v->m_list.pos--;
@@ -91,7 +91,7 @@ void C_vt_003AC04C::Slot0()
     }
     if (!pad->menu.rep[MENU_LEFT].pressed && !pad->menu.rep[MENU_RIGHT].pressed) {
         if (pad->menu.rep[MENU_SELECT].pressed) {
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;

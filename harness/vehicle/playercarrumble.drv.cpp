@@ -32,9 +32,9 @@ extern const float g_k3A55F8 = 0.75f;
 extern "C" char g_netSessionStorage[0x31000];
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-CRaceObj g_race;                            // 0x004A71A0
+CB3Game g_game;                            // 0x004A71A0
 CSnapSession *g_session;                    // 0x004D5370
-char g_modeA[0x74], g_modeB[0x74];          // 0x004D4FFC, 0x004D5070 (game-mode objects inside g_race; p544 0x11D460)
+char g_modeA[0x74], g_modeB[0x74];          // 0x004D4FFC, 0x004D5070 (game-mode objects inside g_game; p544 0x11D460)
 CSfxPlayer g_sfx;                           // 0x00411560
 float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };      // 0x0041A4EC
 CTuningBank g_tuningBank;                   // 0x00478A50
@@ -49,7 +49,7 @@ bool        g_netClockFlag;                 // 0x004A1D8C
 int g_60EA24;                               // 0x0060EA24
 float g_audio3EBFD0 = 1.0f;                 // 0x003EBFD0
 CCarMgr g_carMgr;                           // 0x0064B310
-void *volatile harness_escape_pcr[] = { &g_carMgr, &g_race, &g_session, &g_sfx, &g_netStampLead8, &g_netClockFlag, &g_60EA24, &g_audio3EBFD0 };
+void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, &g_netStampLead8, &g_netClockFlag, &g_60EA24, &g_audio3EBFD0 };
 bool (*volatile g_contactCb)(CMeshItem *, CVtCar *) = PlayerContactCallback;     // virtual/callback (0x11BBE0)
 char g_racers[0x27E0 * 2];                  // 0x0073A1D0
 int g_pcSink;
@@ -192,7 +192,7 @@ const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                          // 0x004A1F70
-void *volatile harness_escape_p227[] = { &g_3EBF60, g_vehicleTuning, &g_race.crashSetup2P };
+void *volatile harness_escape_p227[] = { &g_3EBF60, g_vehicleTuning, &g_game.crashSetup2P };
 
 // 0x11A490: virtual slot 4 of C_vt_003B1120 (no direct callers): pinned.
 PIN_METHOD(CVehicle, Func_11A490, PFN_v);

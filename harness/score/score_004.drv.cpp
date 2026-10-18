@@ -8,7 +8,7 @@
 #include "gamemodes/moderules.standins.h"
 
 static void (*volatile g_fp)();
-CRaceObj g_race;
+CB3Game g_game;
 const SScoreEventInfo g_scoreEvents[SCOREEVENT_NONE] = { { 1, 25, 0, 0 } };
 
 #include "score/replay.standins.h"

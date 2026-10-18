@@ -7,11 +7,11 @@
 #include "frontend/fecommon.h"
 #include "audio/musicplayer.h"
 
-// esc66 (esc44 wrapper): called straight from Slot0's aligned body, CFeLoader::StreamReady 0x151D0's callee
+// esc66 (esc44 wrapper): called straight from Slot0's aligned body, CB3FrontEnd::StreamReady 0x151D0's callee
 // CMovieFrame::Create 0x1C9200 (via 0x1C92C0) lost EBX in the final link (tools/ebxhunt.py).
 static __forceinline bool MovieStreamReady()
 {
-    return g_feLoader.StreamReady();
+    return g_frontEnd.StreamReady();
 }
 
 // FUNCTION: 0x000787c0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
@@ -24,13 +24,13 @@ void C_vt_003ABEFC::Slot0()
     if (g_feScreenPhase != 5)
         return;
 
-    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     switch (m_phase) {
     case 0:
         if (!m_keepMusic)
             g_musicPlayer.SetMode(3);
         if (!m_movieReady)
-            m_movieReady = g_feLoader.LoadMovie();
+            m_movieReady = g_frontEnd.LoadMovie();
         else if (!m_streamReady)
             m_streamReady = MovieStreamReady();
         if (m_streamReady && m_movieReady)
@@ -69,7 +69,7 @@ void C_vt_003ABEFC::Slot0()
 
     case 2:
         if (!g_fe_4D4239) {
-            if ((g_race.input.MenuAccept(0) || g_race.input.ButtonAPressed(true, 0)) && m_skippable) {
+            if ((g_game.input.MenuAccept(0) || g_game.input.ButtonAPressed(true, 0)) && m_skippable) {
                 g_sfx.Func_141440();
                 m_phase = 4;
                 return;
@@ -86,8 +86,8 @@ void C_vt_003ABEFC::Slot0()
     case 4: {
         fader.m_active = false;
         fader.Close();
-        g_feLoader.Func_154A0();
-        g_feLoader.StopMovie();
+        g_frontEnd.Func_154A0();
+        g_frontEnd.StopMovie();
         g_musicPlayer.SetMode(1);
         int lo = g_widgetMgr.m_w0000.m_layer + 1;
         int hi = g_widgetMgr.m_w0000.m_layer + 2;
@@ -108,9 +108,9 @@ void C_vt_003ABEFC::Slot0()
         g_feScreenTimer = 0.0f;
         if (m_phase == 3) {
             g_fe_557A68 = 2;
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
         } else {
-            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 0;
         }
         break;

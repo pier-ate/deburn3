@@ -37,11 +37,11 @@ public:
 // in replay type 4, hands over to 0x6A130.
 void C_vt_003AC150::UpdateSessionScreen()
 {
-    CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     switch (mode->ReplayType()) {
     case 4:
         ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskA(mode));
-        if (NetAllPlayersFinished() && ((CFlowModeView *)g_race.current->mode)->m_flag73)
+        if (NetAllPlayersFinished() && ((CFlowModeView *)g_game.current->mode)->m_flag73)
             Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
         break;
     case 3:
@@ -66,7 +66,7 @@ void C_vt_003AC150::AdvanceMode()
 void C_vt_003AC150::Tick()
 {
     m_timer = g_audio4AE1FC + m_timer;
-    CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     if (mode->ReplayType() != 3)
         return;
 
@@ -93,7 +93,7 @@ void C_vt_003AC150::Tick()
 // replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
 void C_vt_003AC150::Enter0()
 {
-    CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     ((int *)m_sent)[0] = 0;
     ((int *)m_sent)[1] = 0;
     for (int i = 0; i < g_netSession.m_numSlots; i++)
@@ -114,14 +114,14 @@ void C_vt_003AC150::Enter0()
         m_mode = 0;
         StatusMaskA(mode);
         View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
-        if (NetAllPlayersFinished() && ((CFlowModeView *)g_race.current->mode)->m_flag73)
+        if (NetAllPlayersFinished() && ((CFlowModeView *)g_game.current->mode)->m_flag73)
             Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
         break;
     case 5:
         m_mode = 1;
         mode->Slot52();
         View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
-        if (*((char *)g_race.current->mode + 0x72))
+        if (*((char *)g_game.current->mode + 0x72))
             Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
         break;
     }
@@ -190,7 +190,7 @@ unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
     case 1:
         if (!mode->Slot52())
             return 1;
-        if (mode->Slot62() >= g_race.current->GetLapCount())
+        if (mode->Slot62() >= g_game.current->GetLapCount())
             return 0x200001;
         return 0x8000000001;
     case 0:
@@ -211,7 +211,7 @@ unsigned __int64 C_vt_003AC150::StatusMaskB(CFlowModeView *mode)
         if (!g_4D538C)
             return 0;
         if (mode->Slot52()) {
-            if (mode->Slot62() >= g_race.current->GetLapCount())
+            if (mode->Slot62() >= g_game.current->GetLapCount())
                 return 0x280000;
             return 0x8000080000;
         }
@@ -253,7 +253,7 @@ static __forceinline void ShowMask(C_vt_003AC150 *self, CFlowModeView *mode, uns
 // session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
 void C_vt_003AC150::Enter1()
 {
-    CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     unsigned __int64 mask;
     for (int k = 0; k < 8; k++)
         m_sent[k] = 0;
@@ -271,7 +271,7 @@ void C_vt_003AC150::Enter1()
         if ((lobby->IsConnected() || g_fe_5A3759) && g_fe_5A375A)
             lobby->IsGameOwner();
         Func_8B210(0x220000, &g_screenMgr.m_s0CA0);
-        Func_6A480(&g_screenMgr.m_s0CA0, (char *)mode == (char *)&g_race + 0x2df44);
+        Func_6A480(&g_screenMgr.m_s0CA0, (char *)mode == (char *)&g_game + 0x2df44);
         break;
     }
     case 3:
@@ -310,11 +310,11 @@ void C_vt_003AC150::OnButton(int button)
     case 0:
     case 1:
     case 2: {
-        CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+        CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
         switch (mode->ReplayType()) {
         case 0:
         case 2:
-            g_race.Set2f0(&g_feLoader);
+            g_game.Set2f0(&g_frontEnd);
             g_menuFlow.SetState(kState_018, 0);
             break;
         default:
@@ -324,11 +324,11 @@ void C_vt_003AC150::OnButton(int button)
         break;
     }
     case 3:
-        switch (((CFlowModeView *)g_race.current->mode)->ReplayType()) {
+        switch (((CFlowModeView *)g_game.current->mode)->ReplayType()) {
         case 0:
         case 2:
             g_menuFlow.m_state630.m_82 = false;
-            g_race.Set2f0(&g_feLoader);
+            g_game.Set2f0(&g_frontEnd);
             g_menuFlow.SetState(kState_018, 0);
             break;
         case 4:
@@ -338,19 +338,19 @@ void C_vt_003AC150::OnButton(int button)
             AdvanceMode();
             break;
         case 5:
-            g_race.Set2f0(&g_feLoader);
+            g_game.Set2f0(&g_frontEnd);
             g_menuFlow.SetState(kState_018, 0);
             break;
         }
         break;
     case 0x41:
         g_menuFlow.m_state630.m_82 = true;
-        g_race.Set2f0(&g_feLoader);
+        g_game.Set2f0(&g_frontEnd);
         g_menuFlow.SetState(kState_018, 0);
         break;
     case 0x42:
         g_menuFlow.m_state630.m_82 = false;
-        g_race.Set2f0(&g_feLoader);
+        g_game.Set2f0(&g_frontEnd);
         g_menuFlow.SetState(kState_018, 0);
         break;
     }
@@ -624,7 +624,7 @@ void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
 // 3 advances the mode, 0x41 / 0x42 leave the step (back to the loading state).
 void C_vt_003AC150::Func_6AE80(int a)
 {
-    CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     switch (a) {
     case 0:
     case 1:
@@ -642,17 +642,17 @@ void C_vt_003AC150::Func_6AE80(int a)
         break;
     case 0x41:
         g_menuFlow.m_state630.m_82 = true;
-        if (g_race.mode == 5) {
-            g_race.thing = &g_feLoader;
-            g_race.state = 6;
+        if (g_game.mode == 5) {
+            g_game.thing = &g_frontEnd;
+            g_game.state = 6;
         }
         g_menuFlow.SetState(kState_018, 0);
         break;
     case 0x42:
         g_menuFlow.m_state630.m_82 = false;
-        if (g_race.mode == 5) {
-            g_race.thing = &g_feLoader;
-            g_race.state = 6;
+        if (g_game.mode == 5) {
+            g_game.thing = &g_frontEnd;
+            g_game.state = 6;
         }
         g_menuFlow.SetState(kState_018, 0);
         break;
@@ -665,7 +665,7 @@ void C_vt_003AC150::Func_6AE80(int a)
 // status mask plus the finished flag) and hands over to 0x6A130 / 0x6A480.
 void C_vt_003AC150::Func_6A970()
 {
-    CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     switch (mode->ReplayType()) {
     case 0:
         ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0C18)->SetMask(0x220000);
@@ -673,7 +673,7 @@ void C_vt_003AC150::Func_6A970()
         break;
     case 2:
         ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0CA0)->SetMask(FlowLobbyMask());
-        Func_6A480(&g_screenMgr.m_s0CA0, (char *)mode == (char *)&g_race + 0x2df44);
+        Func_6A480(&g_screenMgr.m_s0CA0, (char *)mode == (char *)&g_game + 0x2df44);
         break;
     case 3:
         ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskB(mode));
@@ -690,7 +690,7 @@ void C_vt_003AC150::Func_6A970()
             mask = 0x8000800000ui64;
         else
             mask = 0x800000;
-        if (*((char *)g_race.current->mode + 0x72))
+        if (*((char *)g_game.current->mode + 0x72))
             Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
         ScreenSetMask(&g_screenMgr.m_s0D28, mask);
         break;

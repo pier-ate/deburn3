@@ -1,5 +1,5 @@
 // Stand-ins for crashprops callees in other TUs (0x10EC10): CarMgrCall, CSlotCar::Func_125100, CCarView::ReleaseTowed,
-// CRaceObj::IsShowingReplay. Recipes: docs/RULES.md.
+// CB3Game::IsShowingReplay. Recipes: docs/RULES.md.
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/align.h"
@@ -39,7 +39,7 @@ void CCarView::ReleaseTowed()
 }
 
 // 0x17310: this=EAX, returns AL.
-bool CRaceObj::IsShowingReplay()
+bool CB3Game::IsShowingReplay()
 {
     g_s += (int)this;
     g_clob(0);

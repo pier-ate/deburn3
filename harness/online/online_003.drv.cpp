@@ -29,8 +29,8 @@ static void DrawDummyB(CFeSpriteDef *spr, void *ctx) { g_ssSink[1] = (int)spr - 
 static void DrawDummyC(CFeSpriteDef *spr, void *ctx) { g_ssSink[2] = (int)spr ^ (int)ctx; }
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawDummyA, DrawDummyB, DrawDummyC };
 
-// 0xB9620 C_vt_003AB4F0::Open: this and mode on the stack, ret 8 (realigns).
-bool C_vt_003AB4F0::Open(int mode)
+// 0xB9620 CB3BackgroundComponent::Open: this and mode on the stack, ret 8 (realigns).
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -39,9 +39,9 @@ bool C_vt_003AB4F0::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[3] = arg; }
-void C_vt_003AB4C0::Release() { g_ssClob(); }
-C_vt_003AB4C0 g_dummyHelp;
+void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[3] = arg; }
+void CB3HelpBarComponent::Release() { g_ssClob(); }
+CB3HelpBarComponent g_dummyHelp;
 
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 static __declspec(noinline) float MeasureFontText(const CFont *font, const unsigned short *text)

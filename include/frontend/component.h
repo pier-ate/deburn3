@@ -1,5 +1,5 @@
 // C_vt_003A9AEC: small reusable component (0x50 bytes, 6 virtuals, methods 0x1C8720-0x1C8850).
-// Embedded in g_raceObj (+0x2D2C0), the per-player objects and g_widgetMgr (+0x60E0).
+// Embedded in g_game (+0x2D2C0), the per-player objects and g_widgetMgr (+0x60E0).
 // Looks like a list driver: an item array at +0x44, a count at +0x48 and a flag at +0x4C.
 // MERGE ITEM: shared beyond the front end; belongs in include/core/ once someone owns it.
 #ifndef FRONTEND_COMPONENT_H

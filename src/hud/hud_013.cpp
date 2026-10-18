@@ -18,7 +18,7 @@ float CPlayerCar::GetSpeed() const
 }
 
 // 0x00058F80 (defined below): ret 4, the widget on the stack.
-void __stdcall Func_58F80(CHudWidget3AB3C8 *w);
+void __stdcall Func_58F80(CB3HUDScoreList *w);
 
 // Callees in the front-end 2D library (their headers clash with hudwidget.h's CFont; same mangling).
 float MeasureFeText(const unsigned short *text, unsigned char flags);   // 0xF67B0 (text=EAX, flags on the stack)
@@ -27,8 +27,8 @@ struct CFeImageCtx;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A60 (image draw callback)
 extern void *g_fe_4608F4;                                              // 0x4608F4 icon texture
 
-// FUNCTION: 0x00058ad0 ?Init@CHudWidget3AB3C8@@QAEXXZ (NONMATCHING written from the disassembly; 272 diff lines from register homes: the game spills the view pointer to [esp+0x14] (ours keeps it in EBX), uses BL as the loop-1 flag temp, keeps n in EDI/EBX differently and has a 0x68 frame (ours 0x78: one extra CVec4 slot); inlined CFeTexDict::Alloc (harness: inline copy + pointer pin) matches in shape; tried: bool temp for racer flag, CVec4 t temp vs direct)
-void CHudWidget3AB3C8::Init()
+// FUNCTION: 0x00058ad0 ?Init@CB3HUDScoreList@@QAEXXZ (NONMATCHING written from the disassembly; 272 diff lines from register homes: the game spills the view pointer to [esp+0x14] (ours keeps it in EBX), uses BL as the loop-1 flag temp, keeps n in EDI/EBX differently and has a 0x68 frame (ours 0x78: one extra CVec4 slot); inlined CFeTexDict::Alloc (harness: inline copy + pointer pin) matches in shape; tried: bool temp for racer flag, CVec4 t temp vs direct)
+void CB3HUDScoreList::Init()
 {
     CHudView *view = &m_owner->players[m_player].view;
     m_ready = true;
@@ -38,7 +38,7 @@ void CHudWidget3AB3C8::Init()
         if (!done)
             n += 2;
     }
-    CHudWidget::Init(2, 0, n, 1, m_anchor0, m_flags0);
+    CB3HUDComponent::Init(2, 0, n, 1, m_anchor0, m_flags0);
     m_poolNext = m_poolId + 1;
     m_poolBase = m_poolId;
     int i;
@@ -63,7 +63,7 @@ void CHudWidget3AB3C8::Init()
         float y = (float)j * kHud013_90 + 120.0f;
         s->pos = CVec2(-30.0f, y) - size * CVec2(0.0f, 0.0f);
         s->size = size;
-        s->colour = g_hud.barColour;
+        s->colour = g_hudManager.barColour;
         s->draw = HudDrawBar;
         j++;
     }
@@ -74,16 +74,16 @@ void CHudWidget3AB3C8::Init()
     s->v = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (27.0f / 210.0f);
     s->pos = CVec2(-30.0f, 0.0f) - size * CVec2(0.0f, 0.0f);
     s->size = size;
-    s->colour = g_hud.barColour;
+    s->colour = g_hudManager.barColour;
     s->draw = HudDrawBar;
     CVec4 colA, colB;
     int id;
     if (g_raceState.racerPool[0].progress.finished) {
-        colA = g_hud.colourHi;
-        colB = g_hud.colourMid;
+        colA = g_hudManager.colourHi;
+        colB = g_hudManager.colourMid;
         id = 0x89c;
     } else {
-        colA = g_hud.white;
+        colA = g_hudManager.white;
         CVec4 t;
         t.x = 0.2f;
         t.y = 0.4f;
@@ -100,9 +100,9 @@ void CHudWidget3AB3C8::Init()
 }
 
 
-// FUNCTION: 0x00058f70 ?Update@CHudWidget3AB3C8@@
+// FUNCTION: 0x00058f70 ?Update@CB3HUDScoreList@@
 // Slot 0 forwards `this` to 0x58F80 as a tail call (dt is unused).
-void CHudWidget3AB3C8::Update(float dt)
+void CB3HUDScoreList::Update(float dt)
 {
     Func_58F80(this);
 }
@@ -185,15 +185,15 @@ static __forceinline CRacer *RacerAtPosition(int rank, int *index)
 
 // The sprite slots of row `slot`: [2*slot] is the name, [2*slot+1] the distance text; m_50[slot]
 // is the icon that replaces the text for a retired or disabled racer (one of the two is null).
-static __forceinline CHudSprite *&IconSprite(CHudWidget3AB3C8 *w, int slot)
+static __forceinline CHudSprite *&IconSprite(CB3HUDScoreList *w, int slot)
 {
     return *(CHudSprite **)&w->m_50[slot];
 }
 
-// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCHudWidget3AB3C8@@@Z (NONMATCHING register homes and frame: game keeps w=EBX, pos=ESI, slot=EDI and spills the racer/index and view to the stack, ours has the racer in ESI, w in EDI, slot/pos on the stack; frame 0xe4 vs 0xb4; all ops/branch layout agree; tried: lookup loop inline vs forceinline helper, flags as unsigned char, total-before-lap order)
+// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z (NONMATCHING register homes and frame: game keeps w=EBX, pos=ESI, slot=EDI and spills the racer/index and view to the stack, ours has the racer in ESI, w in EDI, slot/pos on the stack; frame 0xe4 vs 0xb4; all ops/branch layout agree; tried: lookup loop inline vs forceinline helper, flags as unsigned char, total-before-lap order)
 // Written from the disassembly: the race standings, one row per unfinished racer in position order
 // (name left, distance to the finish or a retired icon right).
-void __stdcall Func_58F80(CHudWidget3AB3C8 *w)
+void __stdcall Func_58F80(CB3HUDScoreList *w)
 {
     CHudView *view = &w->m_owner->players[w->m_player].view;
     CFeTexDict *dict = (CFeTexDict *)view;
@@ -207,13 +207,13 @@ void __stdcall Func_58F80(CHudWidget3AB3C8 *w)
         CVec4 colA, colB;
         unsigned char flags;
         if (r == &g_raceState.racerPool[0]) {
-            colA = g_hud.barColour;
+            colA = g_hudManager.barColour;
             flags = 1;
         } else {
-            colA = g_hud.white;
+            colA = g_hudManager.white;
             flags = 9;
         }
-        colB = g_hud.white;
+        colB = g_hudManager.white;
         float y = (float)slot * kHud013_90 + 120.0f;
 
         if (r->progress.retired || (r->progress.kind == 2 && r->progress.ai->disabled)) {
@@ -235,7 +235,7 @@ void __stdcall Func_58F80(CHudWidget3AB3C8 *w)
                 CVec2 anchor(kHud013_8c, y);
                 CVec2 pivot(1.0f, 0.0f);
                 CVec2 size(24.0f, 24.0f);
-                icon->Place(anchor, pivot, size, g_hud.barColour, (HudDrawFn)Draw2DImage);
+                icon->Place(anchor, pivot, size, g_hudManager.barColour, (HudDrawFn)Draw2DImage);
             }
         } else {
             // Distance text.
@@ -289,14 +289,14 @@ void __stdcall Func_58F80(CHudWidget3AB3C8 *w)
             HudNCat(buf, unitText, 0x20);
 
             if (behind) {
-                colA = g_hud.colourHi;
-                colB = g_hud.colourMid;
+                colA = g_hudManager.colourHi;
+                colB = g_hudManager.colourMid;
             } else if (r == &g_raceState.racerPool[0]) {
-                colA = g_hud.barColour;
-                colB = g_hud.colourLo;
+                colA = g_hudManager.barColour;
+                colB = g_hudManager.colourLo;
             } else {
-                colA = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
-                colB = g_hud.colourHi;
+                colA = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+                colB = g_hudManager.colourHi;
             }
             CVec2 tpos(kHud013_8c, y);
             CVec2 tpivot(1.0f, 0.0f);

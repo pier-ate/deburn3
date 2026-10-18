@@ -8,7 +8,7 @@
 #include "app/racetask.h"
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
 
-// TODO(merge): CRaceObj +0x2E210 (include/game/raceobj.h).
+// TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
 extern float         g_raceFrameTime;   // 0x004D53B0
 extern bool          g_camFlag1;        // 0x004D53BD
 extern bool          g_camFlag2;        // 0x004D53BE
@@ -236,7 +236,7 @@ public:
 };
 
 extern const CStateEntry g_flowStateTable[];    // 0x003A1C68
-extern CEntityMgr g_entityMgr;                  // 0x0060EA00
+extern CB3World g_world;                  // 0x0060EA00
 
 // FUNCTION: 0x00168260
 void C_vt_003A94F8::OnMessage(int msg, int context, int a, int b)
@@ -260,7 +260,7 @@ void CPlayerFlow::Setup(int index)
 {
     m_index = index;
     m_c28 = 0.0f;
-    CStateMachine::Init((int)this, g_flowStateTable, (CStateClock *)&g_entityMgr);
+    CStateMachine::Init((int)this, g_flowStateTable, (CStateClock *)&g_world);
     ((CFlowPartState *)&m_part)->Init(this);
     m_c44 = false;
     m_padC45 = 0;
@@ -483,7 +483,7 @@ void C_vt_003AA0D8::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// (Round 72 held this behind B3_MVP_R72 for a CHudPlayer::Update widget-walk fault, m_next == 1. Round 76: the
+// (Round 72 held this behind B3_MVP_R72 for a CB3HUD::Update widget-walk fault, m_next == 1. Round 76: the
 // fault does not reproduce on the current tree with this body linked in (mvploop76 r1-r6: 6 crashes, write
 // watchpoints on every registered widget's m_next stayed silent), so the gate is gone.)
 #include "camera/flowblend.h"           // C_vt_003AA118::Start 0x15B690

@@ -123,12 +123,12 @@ bool CBuddyClient::HasGameInvites()
     return false;
 }
 
-void BuildPromptLabelFlag(C_vt_003AB5D0 *w, bool flag);
-void BuildPromptLabelLeft(C_vt_003AB5D0 *w);
-void BuildPromptLabelAlt(C_vt_003AB5D0 *w);
-void BuildPromptLabelRight(C_vt_003AB5D0 *w);
+void BuildPromptLabelFlag(CB3PromptsComponent *w, bool flag);
+void BuildPromptLabelLeft(CB3PromptsComponent *w);
+void BuildPromptLabelAlt(CB3PromptsComponent *w);
+void BuildPromptLabelRight(CB3PromptsComponent *w);
 
-C_vt_003AB5D0 g_widget;
+CB3PromptsComponent g_widget;
 void *volatile g_feEscape5D0[] = { &g_feTexDict, &g_feTexDict.m_textureId, &g_textBank, &g_feFade, &g_feFadeColour2,
                                    &g_feLayoutPos, &g_fe_57131c, &g_fe_571318, &g_fe_57134c,
                                    &g_fe_571394, &g_fe_571348, &g_fe_571368, &g_fe_57132c };

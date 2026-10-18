@@ -20,10 +20,10 @@ int            g_buttonTextIds[10];
 CFont     *g_font;
 CFeFade    g_feFade;
 char       g_feCameraTarget[16];
-CRaceObj   g_race;
+CB3Game   g_game;
 CTexture  *g_promptIconTex[4];
 static volatile float g_fsink[8];
-void *volatile g_esc5A0[] = { &g_feFade, g_feCameraTarget, &g_race, g_promptIconTex };
+void *volatile g_esc5A0[] = { &g_feFade, g_feCameraTarget, &g_game, g_promptIconTex };
 
 int g_feScreenPhase;
 int           g_feNextLayer;
@@ -94,7 +94,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[12] = 
 #include "../../../src/net/net_004.cpp"
 void *volatile g_escPrompt[] = { &g_promptBoxTextH };
 // 0xD4700 (this, a, b on the stack, c=EDX) and 0xD5AD0 (this=ECX): leaves of the overlay widget.
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS(); CONV_STACK(ab);
@@ -103,8 +103,8 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     g_feSink[11] = c;
     return true;
 }
-void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_feSink[12] <<= (int)this; g_feSink[13] = g_feSink[14] / g_feSink[15]; }
-void C_vt_003AB5D0::Slot0(int arg) { g_feSink[13] = arg; }
+void CB3PromptsComponent::Release() { ALIGN_NEED(); g_feSink[12] <<= (int)this; g_feSink[13] = g_feSink[14] / g_feSink[15]; }
+void CB3PromptsComponent::Slot0(int arg) { g_feSink[13] = arg; }
 // 0x141400 / 0x141440 CSfxPlayer front-end cues: this=EAX, call out.
 static void (*volatile g_s5Clob)();
 CSfxPlayer g_sfx;                       // 0x411560

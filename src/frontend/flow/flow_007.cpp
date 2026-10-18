@@ -28,8 +28,8 @@ void C_vt_003AC104::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case 0:
         case 2:
-            reinterpret_cast<char *>(&g_race)[0x2E21F] = 1;                 // 0x4D53BF
-            reinterpret_cast<char *>(&g_race)[0x2E1D8] = 1;                 // 0x4D5378
+            reinterpret_cast<char *>(&g_game)[0x2E21F] = 1;                 // 0x4D53BF
+            reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                 // 0x4D5378
             break;
         case 3:
             g_menuFlow.SetState(kState_290, 0);
@@ -63,8 +63,8 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
     SetCurrentScreen(MOVIESCREEN);
     FieldAt<char>(MOVIESCREEN, 0xF) = 0;
     if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
-        g_feLoader.Func_154A0();
-        g_feLoader.StopMovie();
+        g_frontEnd.Func_154A0();
+        g_frontEnd.StopMovie();
     }
     FieldAt<float>(MOVIESCREEN, 8) = g_feMovieFadeB;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;          // esc112: one read per index, +1 first
@@ -80,7 +80,7 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
     g_feTexDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_w0000.Start(0);
     g_widgetMgr.m_w0000.Update();
-    FieldAt<int>(&g_race, 0x2D0A8) = tag;                                           // 0x4D4248
+    FieldAt<int>(&g_game, 0x2D0A8) = tag;                                           // 0x4D4248
     g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     FieldAt<char>(MOVIESCREEN, 0xE) = 1;
     if (FieldAt<char>(MOVIESCREEN, 0xF) != 0)

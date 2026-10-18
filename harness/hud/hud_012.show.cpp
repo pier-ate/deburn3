@@ -11,7 +11,7 @@ static volatile int g_showSink[8];
 static volatile float g_showF[2];
 
 CFont *g_font;                          // 0x4D6180
-// g_hud (its colourHi, 0x54FA20): defined in hud_012.drv.cpp
+// g_hudManager (its colourHi, 0x54FA20): defined in hud_012.drv.cpp
 UTF16 g_barTitleBuf[0x50];              // 0x463A50
 
 // 0x5A920 FormatTitleText: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf.

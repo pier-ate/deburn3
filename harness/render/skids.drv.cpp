@@ -14,7 +14,7 @@ struct CEffects
     char       pad[0x3A370];
     CSkidMgr   skids;
 };
-CEffects *g_fx;
+CEffects *g_effectsManager;
 
 struct CWheel
 {
@@ -31,7 +31,7 @@ static void (*volatile g_fp)();
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which)
 {
-    CEffects *fx = g_fx;
+    CEffects *fx = g_effectsManager;
     if (which == 0) {
         fx->skids.Init();
         g_fp();

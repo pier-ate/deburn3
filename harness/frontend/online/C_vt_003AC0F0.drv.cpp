@@ -46,7 +46,7 @@ PIN_FUNC(FeDrawCellText);
 PIN_FUNC(DrawFeIcon);
 PIN_FUNC(FeDrawIconTextAt);
 // 0xCD7F0: this=ECX, kept; calls out.
-bool C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
+bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[12] += *src + a; }
 PIN_FUNC(Utf8Sink);
@@ -55,18 +55,18 @@ static void *volatile g_utfEsc;
 #include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was Utf8Sink + g_onlClob)
 void *volatile g_onlEscapeAC[] = { &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
 
-// 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX, calls out.
-void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 3; }
-// 0xECA20 C_vt_003AB4A8::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
-bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+// 0xED140 CB3TableComponent::Func_ED140: this=ECX, calls out.
+void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 3; }
+// 0xECA20 CB3TableComponent::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
+bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     g_onlSink[0] = (int)a + (int)b + (int)c + (int)d;
     g_onlClob();
     return true;
 }
-// 0xED6C0 C_vt_003AB4A8::Func_ED6C0: this on the stack (ret 4), calls out.
-void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_10; g_onlClob(); }
+// 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out.
+void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_10; g_onlClob(); }
 
 // 0x141440 CSfxPlayer::Func_141440 (this=EAX): the real body (src/audio/C_vt_003AD188.cpp).
 void CSfxPlayer::Func_141440()
@@ -201,5 +201,5 @@ int CBuddyClient::Block(const char *name, BuddyDoneT done, void *user)
     m_blockUser = user;
     return BuddyTranslateError(BuddyApiBlock(m_ref, name, BuddyBlockCallback, this));
 }
-// 0xD0120 C_vt_003AB5A8::Func_D0120: this=ECX, value=EAX, tail-called; calls out.
-void C_vt_003AB5A8::Func_D0120(int value) { g_onlSink[27] = value; g_onlSink[28] = (int)this; g_onlClob(); }
+// 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX, tail-called; calls out.
+void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_onlSink[27] = value; g_onlSink[28] = (int)this; g_onlClob(); }

@@ -27,8 +27,8 @@ static volatile int g_sink[8];
 static CVec2 *volatile g_aligned;
 #define ALIGNED_FRAME() CVec2 al_v(1.0f, 2.0f); g_aligned = &al_v
 
-// 0x53D20 CHudPlayer::SetState: this=EDI, state=EAX (caller-pops).
-void CHudPlayer::SetState(int newState)
+// 0x53D20 CB3HUD::SetState: this=EDI, state=EAX (caller-pops).
+void CB3HUD::SetState(int newState)
 {
     g_sink[0] = newState;
     int t = g_sink[1] + newState;
@@ -54,11 +54,11 @@ void CSpriteView::Render(int firstPool, int count)  // esc230: CHudView::Render 
     ALIGNED_FRAME();
 }
 
-// 0x1C1740 CFeNode::FreeChildren (real body, this=ECX).
-void CFeNode::FreeChildren()
+// 0x1C1740 CGt2dFrame::FreeChildren (real body, this=ECX).
+void CGt2dFrame::FreeChildren()
 {
     for (CFeBlock *k = kids.used; k; k = k->next)
-        ((CFeNode *)(k + 1))->FreeChildren();
+        ((CGt2dFrame *)(k + 1))->FreeChildren();
     CFeBlock *head = kids.used;
     if (head) {
         CFeBlock *last = head;
@@ -73,25 +73,25 @@ void CFeNode::FreeChildren()
 }
 
 // Widget Inits. 0x58AD0: this=ESI. 0x50200: this=ESI. 0x5A3F0: this=ESI, 3 args in regs, 1 on the stack.
-void CHudWidget3AB3C8::Init()
+void CB3HUDScoreList::Init()
 {
     ALIGNED_FRAME();
     g_sink[4] = (int)this;
     g_clobber();
     g_sink[5] = m_flags;
 }
-void CHudWidget3AB3C8::Update(float dt) { g_sink[6] = (int)dt; }
+void CB3HUDScoreList::Update(float dt) { g_sink[6] = (int)dt; }
 
-void CDistanceWidget::Init()
+void CB3HUDEscapeDistance::Init()
 {
     ALIGNED_FRAME();
     g_sink[4] = (int)this;
     g_clobber();
     g_sink[5] = m_initFlags;
 }
-void CDistanceWidget::Update(float dt) { g_sink[6] = (int)dt + 1; }
+void CB3HUDEscapeDistance::Update(float dt) { g_sink[6] = (int)dt + 1; }
 
-bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
+bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
 {
     CONV_STACK(blink);
     g_sink[6] = flags;
@@ -103,14 +103,14 @@ bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
     m_shown = 0.0f;
     return true;
 }
-void CTimerWidget::Update(float dt) { g_sink[6] = (int)dt + 2; }
+void CB3HUDTimer::Update(float dt) { g_sink[6] = (int)dt + 2; }
 void CMessageWidget::Update(float dt) { g_sink[6] = (int)dt + 3; }
 
-// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
+// 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
 // A leaf that only touches XMM0, like the real one (its callees are inlined stand-in calls there).
 static volatile float g_initF;
 static volatile int g_initI, g_initP;
-bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(nSprites);
@@ -127,8 +127,8 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
     ALIGNED_FRAME();
     return true;
 }
-void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_initF = t; }
-void CHudWidget::Slot2(bool on, int state, int prevState) {}
+void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_initF = t; }
+void CB3HUDComponent::Slot2(bool on, int state, int prevState) {}
 
 // 0x1C66F0 CSpriteView::Reset: this=EAX, caller-pops.
 void CSpriteView::Reset()
@@ -152,10 +152,10 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
     m_topLine = 0;
     return true;
 }
-void CLetterboxWidget::SetFade(float t, bool fadeIn, int state, int prevState) { g_sink[6] = (int)t + 4; }
+void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int prevState) { g_sink[6] = (int)t + 4; }
 
 // 0x511C0: this=EDI, flags=EAX, anchor=ECX, player on the stack (ret 4).
-bool CButtonWidget::Init(int player, int anchor, int flags)
+bool CB3HUDLap::Init(int player, int anchor, int flags)
 {
     CONV_STACK(player);
     g_sink[6] = flags;
@@ -168,10 +168,10 @@ bool CButtonWidget::Init(int player, int anchor, int flags)
     g_sink[3] = n;
     return true;
 }
-void CButtonWidget::Update(float dt) { g_sink[6] = (int)dt + 5; }
+void CB3HUDLap::Update(float dt) { g_sink[6] = (int)dt + 5; }
 
 // 0x4F020: this on the stack, flags=EAX, anchor=ECX, player=EDX (ret 4); realigns the stack to 16.
-bool CCrashBreakerWidget::Init(int player, int anchor, int flags)
+bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
 {
     CONV_STACK_THIS();
     g_sink[6] = flags;
@@ -182,10 +182,10 @@ bool CCrashBreakerWidget::Init(int player, int anchor, int flags)
     m_label = 0;
     return true;
 }
-void CCrashBreakerWidget::Update(float dt) { g_sink[6] = (int)dt + 6; }
+void CB3HUDCrashStyle::Update(float dt) { g_sink[6] = (int)dt + 6; }
 
 // 0x4EDC0: as 0x4F020 with an 8-aligned frame.
-bool CHudWidget3AB32C::Init(int player, int anchor, int flags)
+bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
 {
     CONV_STACK_THIS();
     g_sink[6] = flags;
@@ -196,11 +196,11 @@ bool CHudWidget3AB32C::Init(int player, int anchor, int flags)
     m_bar = 0;
     return true;
 }
-void CHudWidget3AB32C::Update(float dt) { g_sink[6] = (int)dt + 7; }
-void CHudWidget3AB32C::SetFade(float t, bool fadeIn, int state, int prevState) { g_sink[6] = (int)t + 8; }
+void CB3HUDCrashCombo::Update(float dt) { g_sink[6] = (int)dt + 7; }
+void CB3HUDCrashCombo::UpdateTransition(float t, bool fadeIn, int state, int prevState) { g_sink[6] = (int)t + 8; }
 
 // 0x54630: this=ESI, flags=EAX, anchor=ECX, player=EDX, arg on the stack (ret 4); 8-aligned frame.
-bool CStrikeWidget::Init(int player, int anchor, int flags, int arg)
+bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
 {
     CONV_STACK(arg);
     g_sink[6] = flags;
@@ -212,12 +212,12 @@ bool CStrikeWidget::Init(int player, int anchor, int flags, int arg)
     m_award = 0;
     return true;
 }
-void CStrikeWidget::Update(float dt) { g_sink[6] = (int)dt + 9; }
-void CStrikeWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink[6] = (int)t + 10; }
-void CStrikeWidget::Slot2(bool on, int state, int prevState) { g_sink[6] = state + 11; }
+void CB3HUDPrimaryMessage::Update(float dt) { g_sink[6] = (int)dt + 9; }
+void CB3HUDPrimaryMessage::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink[6] = (int)t + 10; }
+void CB3HUDPrimaryMessage::Slot2(bool on, int state, int prevState) { g_sink[6] = state + 11; }
 
 // 0x4F990: this=ESI, player=EDI, flags=EAX, anchor=ECX, allRacers on the stack (ret 4).
-bool CCountdownWidget::Init(int player, int anchor, int flags, bool allRacers)
+bool CB3HUDCrashTimer::Init(int player, int anchor, int flags, bool allRacers)
 {
     CONV_STACK(allRacers);
     g_sink[6] = flags;
@@ -229,11 +229,11 @@ bool CCountdownWidget::Init(int player, int anchor, int flags, bool allRacers)
     m_sprite = 0;
     return true;
 }
-void CCountdownWidget::Update(float dt) { g_sink[6] = (int)dt + 12; }
+void CB3HUDCrashTimer::Update(float dt) { g_sink[6] = (int)dt + 12; }
 
-// ---- widget Inits called by 0x52D50 CHud::PrepareNormalComponents (conventions read off the original)
+// ---- widget Inits called by 0x52D50 CB3HUDManager::PrepareNormalComponents (conventions read off the original)
 // 0x56DB0: this=ESI, flags=EAX, anchor=ECX, mask=EDX, player on the stack (ret 4).
-bool CBarWidget::Prepare(int anchor, int flags, int player, int mask)
+bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
 {
     CONV_STACK(player);
     g_sink[6] = flags;
@@ -244,9 +244,9 @@ bool CBarWidget::Prepare(int anchor, int flags, int player, int mask)
     m_24 = (int)this;
     return true;
 }
-void CBarWidget::Update(float dt) { g_sink[6] = (int)dt + 20; }
+void CB3HUDScore::Update(float dt) { g_sink[6] = (int)dt + 20; }
 // 0x59850: this=EBX, flags=EAX, anchor=ECX, player on the stack (ret 4).
-bool CSpeedWidget::Init(int player, int anchor, int flags)
+bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
 {
     CONV_STACK(player);
     g_sink[6] = flags;
@@ -258,9 +258,9 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     m_text[2] = (wchar_t)(a - b);
     return true;
 }
-void CSpeedWidget::Update(float dt) { ASM_OPAQUE(); g_sink[6] = (int)dt + 13; }
+void CB3HUDSpeedo::Update(float dt) { ASM_OPAQUE(); g_sink[6] = (int)dt + 13; }
 // 0x53ED0: this=EBX, flags=EAX, anchor=ECX, four ints on the stack (ret 0x10).
-bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bool useSlot, bool compact)
+bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool useSlot, bool compact)
 {
     CONV_STACK(player);
     CONV_STACK(flashLead);
@@ -275,9 +275,9 @@ bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bo
     m_pulse = (float)(a - b + useSlot + compact);
     return true;
 }
-void CPositionWidget::Update(float dt) { g_sink[6] = (int)dt + 14; }
+void CB3HUDPos::Update(float dt) { g_sink[6] = (int)dt + 14; }
 // 0x4BFC0: this=EBX, flags=EAX, anchor=ECX, four values on the stack (ret 0x10).
-bool CBoostBarWidget::Init(int anchor, int flags, int player, bool glow, bool b2, CHudWidget *partner)
+bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2, CB3HUDComponent *partner)
 {
     CONV_STACK(player);
     CONV_STACK(glow);
@@ -294,10 +294,10 @@ bool CBoostBarWidget::Init(int anchor, int flags, int player, bool glow, bool b2
     m_partner = partner;
     return true;
 }
-void CBoostBarWidget::Update(float dt) { g_sink[6] = (int)dt + 15; }
-void CBoostBarWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink[6] = (int)t + 16; }
+void CB3HUDBoostBar::Update(float dt) { g_sink[6] = (int)dt + 15; }
+void CB3HUDBoostBar::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink[6] = (int)t + 16; }
 // 0x51650: this on the stack, flags=EAX, anchor=ECX, player=EDX, compact on the stack (ret 8).
-bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
+bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 {
     CONV_STACK_THIS();
     CONV_STACK(compact);
@@ -309,7 +309,7 @@ bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
     m_compact = compact;
     return true;
 }
-void CLapWidget::Update(float dt) { g_sink[6] = (int)dt + 17; }
+void CB3HUDLapTimer::Update(float dt) { g_sink[6] = (int)dt + 17; }
 // 0x51C70: this=ESI, flags=EAX, anchor=ECX, player=EDX, two bools on the stack (ret 8).
 bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
 {
@@ -326,7 +326,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
 }
 void CTimeWidget::Update(float dt) { g_sink[6] = (int)dt + 18; }
 // 0x59D20: this=ESI, flags=EAX, anchor=ECX, player=EDX, alt on the stack (ret 4).
-bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
+bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
 {
     CONV_STACK(alt);
     g_sink[6] = flags;
@@ -338,7 +338,7 @@ bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
     m_icons = false;
     return true;
 }
-void CAwardsWidget::Update(float dt) { g_sink[6] = (int)dt + 19; }
+void CB3HUDTakedowns::Update(float dt) { g_sink[6] = (int)dt + 19; }
 // 0x5A390: this=ESI, flags=EAX, anchor=ECX, player on the stack (ret 4).
 bool CBlankWidget::Init(int anchor, int flags, int player)
 {
@@ -350,8 +350,8 @@ bool CBlankWidget::Init(int anchor, int flags, int player)
     m_54 = (int)this;
     return true;
 }
-// 0x17370 CRaceObj::Is370 (this=ECX, leaf).
-bool CRaceObj::Is370()
+// 0x17370 CB3Game::Is370 (this=ECX, leaf).
+bool CB3Game::Is370()
 {
     if (current && current->owner == reinterpret_cast<CTask *>(&series))
         return true;

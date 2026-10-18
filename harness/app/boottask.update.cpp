@@ -16,11 +16,11 @@
 #include "traffic/carview.h"
 #include "cg1/viewcamera.h"
 
-CRaceObj g_race;                        // 0x004A71A0
-CFeLoader g_feLoader;                   // 0x004D4008
+CB3Game g_game;                        // 0x004A71A0
+CB3FrontEnd g_frontEnd;                   // 0x004D4008
 CVec4 g_bootAxisX = CVec4(_mm_set_ps(0, 0, 0, 1));      // 0x003F7F70
 CVec4 g_bootAxisY = CVec4(_mm_set_ps(0, 0, 1, 0));      // 0x003F7F80
-void *volatile harness_escape_update[] = { &g_race, &g_feLoader, &g_bootAxisX, &g_bootAxisY };
+void *volatile harness_escape_update[] = { &g_game, &g_frontEnd, &g_bootAxisX, &g_bootAxisY };
 
 static void (*volatile g_buOp)();
 static volatile int g_buSink;

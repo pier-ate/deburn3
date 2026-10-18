@@ -120,7 +120,7 @@ void COnlineScreen3ABE04::PollList()
     // PollDone the deleted double changed PollDone's own code, here it changes nothing.
     CONV_ALIGN_NEED();
     CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
+    g_game.input.GetPads(pads, 0);
     bool up = false;
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
@@ -130,7 +130,7 @@ void COnlineScreen3ABE04::PollList()
         }
     }
     if ((up && m_list.pos != 0 && (m_list.pos--, true)) ||
-        (g_race.input.MenuDown(0) && m_list.pos + 1 < m_list.count && (m_list.pos++, true))) {
+        (g_game.input.MenuDown(0) && m_list.pos + 1 < m_list.count && (m_list.pos++, true))) {
         g_widgetMgr.m_w0D08.Release();
         const unsigned short *help = g_textBank->strings[s_reasonIds[m_list.pos][1]];
         g_fe_46889C.list.pos = 0;
@@ -139,7 +139,7 @@ void COnlineScreen3ABE04::PollList()
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
         return;
     }
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         if (m_mode == 1 || m_list.pos >= 2) {
             FeSetPrompt(7, g_textBank->strings[0xD3F], 5, false);
             m_state = 1;
@@ -150,7 +150,7 @@ void COnlineScreen3ABE04::PollList()
         }
         return;
     }
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         // esc145: each arm does its own screen-exit stores (the online-home exit, then the plain
         // OnlineScreenBack); the compiler merges the common flag/timer stores above the branch
         // and leaves m_mode in EAX. A shared prefix with a mode local kept it in EBP.
@@ -171,7 +171,7 @@ void COnlineScreen3ABE04::PollList()
 // in the game's order); the alignment need this function used to carry moved to PollList.
 void COnlineScreen3ABE04::PollDone()
 {
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         if (m_mode == 1) {
             g_fe_557A68 = 0x25;
             g_feFlag_55927F = false;

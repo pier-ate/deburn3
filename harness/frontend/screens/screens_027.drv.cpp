@@ -27,8 +27,8 @@ CSnapSession *g_session;
 void *volatile g_027Escape[] = { &g_session, &g_textBank, &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenPhase,
                                  &g_feScreenTimer, &g_feFlag_55927D, &g_onlinePlayers, &g_onlineActivePlayer };
 
-// 0xF1DB0 C_vt_003AB558::Release (this=ECX): called out of line from 0x89C70.
-void C_vt_003AB558::Release() { g_ssSink[2] = 1 << (int)this; g_ssClob(); }
+// 0xF1DB0 CB3VSelectComponent::Release (this=ECX): called out of line from 0x89C70.
+void CB3VSelectComponent::Release() { g_ssSink[2] = 1 << (int)this; g_ssClob(); }
 
 void C_vt_003ABE0C::Slot1() {}
 void C_vt_003ABF7C::Slot1() {}

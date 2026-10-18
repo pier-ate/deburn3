@@ -29,7 +29,7 @@ CFeHelpText g_fe_46889C;
 void *volatile g_a8Escape[] = { &g_feTextHeap, &g_fe_57BD1C, &g_fe_46889C };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     g_a8Sink[3] = style;
@@ -39,7 +39,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xB9620 Open: this and mode on the stack, ret 8.
-bool C_vt_003AB4F0::Open(int mode)
+bool CB3BackgroundComponent::Open(int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
@@ -57,8 +57,8 @@ bool C_vt_003AB4A0::Refresh()
     p[1] = (int)m_10;
     return true;
 }
-// 0xC6690 C_vt_003AB530::Show: this=ESI (kept).
-bool C_vt_003AB530::Show()
+// 0xC6690 CB3GlobeComponent::Show: this=ESI (kept).
+bool CB3GlobeComponent::Show()
 {
     char *p = (char *)this;
     g_a8Clob();
@@ -69,7 +69,7 @@ bool C_vt_003AB530::Show()
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 void __fastcall A8Fast(int a, int b) { g_a8Sink[9] = a + b; g_a8Clob(); }
 PIN_FUNC(A8Fast);
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -81,8 +81,8 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     g_a8Sink[10] = a + b + m_data[0];
     return true;
 }
-// 0xCA090 C_vt_003AB4C0::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+// 0xCA090 CB3HelpBarComponent::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
     CONV_STACK(b);
@@ -99,10 +99,10 @@ bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_a8Sink[0] = x + y + (int)help;
     return true;
 }
-// 0xE2D80 C_vt_003AB588::Setup: this=ESI (kept), list=ECX, items=EDX; `and esp,-16` frame.
+// 0xE2D80 CB3ScrollVSelectComponent::Setup: this=ESI (kept), list=ECX, items=EDX; `and esp,-16` frame.
 void __fastcall A8Fast2(int a, int b) { g_a8Sink[1] = a + b; g_a8Clob(); }
 PIN_FUNC(A8Fast2);
-void C_vt_003AB588::Setup(CFeListPos *list, CMenuItem *items)
+void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 {
     CVec4 v16;
     v16.v = _mm_setzero_ps();

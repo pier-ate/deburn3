@@ -16,7 +16,7 @@ extern const float g_k3A69C4 = 0.1f;        // 0x003A69C4 (rdataconst.h)
 char g_contactLock;                         // 0x00478A30
 CWorldStream g_worldStreams[2];             // 0x007397C8
 CSnapSession *g_session;                    // 0x004D5370
-CRaceObj g_race;
+CB3Game g_game;
 
 typedef void (CVtCar::*PFN_v)();
 typedef void (CVtCar::*PFN_ci)(char, int);
@@ -40,7 +40,7 @@ float *volatile g_overlapOut;
 volatile float g_f1, g_f2, g_f3;
 const CVec4 *volatile g_axis;
 const CMatrix *volatile g_boxA, *volatile g_boxB;
-void *volatile harness_escape[] = { &g_velOut,  &g_contactLock, &g_worldStreams, &g_session, &g_race.crashSetup2P };
+void *volatile harness_escape[] = { &g_velOut,  &g_contactLock, &g_worldStreams, &g_session, &g_game.crashSetup2P };
 
 struct CImpulseBody;
 struct COrientedBox;

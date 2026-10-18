@@ -35,8 +35,8 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_ssClob();
     g_sbU8Sink += size;
 }
-// 0xE2D80 C_vt_003AB588::Setup (inlined in Start in the game): this=EAX, list/items on the stack.
-void C_vt_003AB588::Setup(CFeListPos *list, CMenuItem *items)
+// 0xE2D80 CB3ScrollVSelectComponent::Setup (inlined in Start in the game): this=EAX, list/items on the stack.
+void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 {
     CONV_STACK(list);
     CONV_STACK(items);
@@ -106,7 +106,7 @@ bool CFeListPos::Next()
 }
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
+void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK(ab);

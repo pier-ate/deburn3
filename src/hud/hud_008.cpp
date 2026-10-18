@@ -33,12 +33,12 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time)
     FormatRaceTime(time, (UTF16 *)((char *)w + 0x40));
     CHudSprite *bar = w->m_24;
     float bx = bar->pos.x, bw = bar->size.x, by = bar->pos.y;
-    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
+    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
     {
         CVec2 pivot(0.0f, 0.5f);
         {
             CVec2 pos(bw + bx - g_k388E90, g_hudSmall + by - g_k388F08);
-            w->m_20->SetText(&pos, &colour, &g_hud.colourHi, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, (const wchar_t *)((char *)w + 0x40));
+            w->m_20->SetText(&pos, &colour, &g_hudManager.colourHi, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, (const wchar_t *)((char *)w + 0x40));
         }
     }
     if (w->m_cc)
@@ -71,7 +71,7 @@ static const int kTimeIcons[3] = { 6, 5, 4 };   // 0x00388E9C
 // Creates the race-time widget: the time text, and with hasBar a label, an icon and the bar behind them.
 bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
 {
-    CHudWidget::Init(2, player, 5, 0, anchor, flags);
+    CB3HUDComponent::Init(2, player, 5, 0, anchor, flags);
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     int pool2 = pool + 1;
@@ -95,7 +95,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
         bar->v = texScale * 0.135f;
         bar->pos = CVec2(km30, m_d0) - size * CVec2(0.0f, 0.5f);
         bar->size = size;
-        bar->colour = g_hud.barColour;
+        bar->colour = g_hudManager.barColour;
         bar->draw = HudDrawBar;
         m_d0 += 31.0f;
     } else {
@@ -116,7 +116,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     bar2->v = texScale2 * 0.135f;
     bar2->pos = CVec2(km30, m_d0) - size2 * CVec2(0.0f, 0.5f);
     bar2->size = size2;
-    bar2->colour = g_hud.barColour;
+    bar2->colour = g_hudManager.barColour;
     bar2->draw = HudDrawBar;
 
     float t = m_racer->time;
@@ -230,14 +230,14 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
     }
     FormatRaceTime(time, w->text);
     float x = w->m_30->size.x + w->m_30->pos.x - g_k388E90;
-    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.75f);
+    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(x, g_hudSmall - g_k388F08);
-    w->m_2c->SetText(&pos, &g_hud.colourLo, &colour, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, w->text);
+    w->m_2c->SetText(&pos, &g_hudManager.colourLo, &colour, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, w->text);
     if (showText) {
         CVec2 p2(0.0f, 0.0f);
         CVec2 pv(0.0f, 0.5f);
-        w->m_28->SetText(&p2, &g_hud.white, &g_hud.white, g_hudHeight, 1.0f, 0x49, x - 2.0f, &pv,
+        w->m_28->SetText(&p2, &g_hudManager.white, &g_hudManager.white, g_hudHeight, 1.0f, 0x49, x - 2.0f, &pv,
                          g_textBank->strings[0x7E7]);
     } else {
         CVec2 pos2(0.0f, 0.0f);
@@ -283,8 +283,8 @@ extern SHudWidgetHdr g_hudWidget3FF304;      // 0x003FF304
 extern void *g_hudViewMem[2];
 
 // The palette as the original builds it: byte-valued components scaled by 1/255.
-// FUNCTION: 0x000526c0 ?Construct@CHud@@QAEXXZ (NONMATCHING palette code and widget-store sequence match; the game keeps the zero in EBX (loop counter spilled to [esp+0xc], this in EDI, running pointer ESI, rectMin zero stores from XMM2) while ours rematerialises zero in EAX, this in ESI and the counter in EBX; tried: layoutMode/m_174 order, CVec2 temp vs per-float rect stores x2, volatile counter)
-void CHud::Construct()
+// FUNCTION: 0x000526c0 ?Construct@CB3HUDManager@@QAEXXZ (NONMATCHING palette code and widget-store sequence match; the game keeps the zero in EBX (loop counter spilled to [esp+0xc], this in EDI, running pointer ESI, rectMin zero stores from XMM2) while ours rematerialises zero in EAX, this in ESI and the counter in EBX; tried: layoutMode/m_174 order, CVec2 temp vs per-float rect stores x2, volatile counter)
+void CB3HUDManager::Construct()
 {
     layoutMode = 0;
     m_174 = 0;

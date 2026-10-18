@@ -37,7 +37,7 @@ void *volatile g_adEscape[] = { &g_feCurrentScreen, &g_feFlag_55927D, &g_feFlag_
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_adClob(); }
 
 // 0xB9620: this and mode on the stack, ret 8.
-bool C_vt_003AB4F0::Open(int mode)
+bool CB3BackgroundComponent::Open(int mode)
 {
     ALIGN_NEED();
     CONV_STACK_THIS();
@@ -47,7 +47,7 @@ bool C_vt_003AB4F0::Open(int mode)
     return true;
 }
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
-bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     ALIGN_NEED();
     CONV_STACK(text);
@@ -60,7 +60,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall AdSinkFast(int a, int b) { g_adSink[8] = a + b; g_adClob2(); }
 PIN_FUNC(AdSinkFast);
-bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
@@ -81,7 +81,7 @@ bool C_vt_003AB4A0::Refresh()
     return true;
 }
 // 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.
-void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);

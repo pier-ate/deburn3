@@ -42,7 +42,7 @@ void DrawNearTrafficBounds()
     line.a = p[3]; line.b = p[0]; line.Draw(&green);
 
     for (int i = 0; i < count; i++) {
-        CTrafficDriver *d = &g_trafficDrivers[g_nearTraffic[0][i]];
+        CB3TrafficVehicle *d = &g_trafficDrivers[g_nearTraffic[0][i]];
         CTrafficBody *body = d->m_body;
         corner[0].x = body->boxMin.x + g_nearTrafficMargin;
         corner[0].y = 0.0f;

@@ -119,9 +119,9 @@ void C_vt_003AC118::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kState_030, 0);
             break;
         case 8:
-            if (*(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series
-                && ((CSeries *)&g_race.series)->m_info->kind == 2) {
-                ((CSeries *)&g_race.series)->LoadStage(g_race.series.stage);
+            if (*(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series
+                && ((CSeries *)&g_game.series)->m_info->kind == 2) {
+                ((CSeries *)&g_game.series)->LoadStage(g_game.series.stage);
                 break;
             }
             // fall through
@@ -131,7 +131,7 @@ void C_vt_003AC118::OnMessage(int msg, int a, int b, int c)
                 task->Slot6();
                 break;
             }
-            g_race.state = 7;
+            g_game.state = 7;
             g_raceOver = false;
             g_menuFlow.SetState(kState_018, 0);
             break;
@@ -140,8 +140,8 @@ void C_vt_003AC118::OnMessage(int msg, int a, int b, int c)
             g_frontEndRequest.Func_61E40();
             g_menuFlow.SetState(kState_018, 0);
             g_raceMusicId = 0x94413E09C8514CA1ui64;
-            g_race.Set2f0(&g_feLoader);
-            if (g_race.IsShowingReplay())
+            g_game.Set2f0(&g_frontEnd);
+            if (g_game.IsShowingReplay())
                 *((char *)&g_graphicsManager + 0x63) = 1;
             break;
         case 0x4C:
@@ -151,8 +151,8 @@ void C_vt_003AC118::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kState_400, 3);
             return;
         }
-        if (g_race.feLocalPlayer >= 0)
-            g_race.fe2E1E4 = g_race.feLocalPlayer;
+        if (g_game.feLocalPlayer >= 0)
+            g_game.fe2E1E4 = g_game.feLocalPlayer;
         break;
 
     case FLOW_MSG_ENTER: {

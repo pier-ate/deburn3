@@ -4,12 +4,12 @@
 struct CWorldStub
 {
     char      m_pad[0x1265C0];
-    CWorldEnv m_env;
+    CB3GameData m_env;
 };
-CWorldStub g_world;
+CWorldStub g_worldStub;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     // 0x1A9DD1: lea eax,[ebx+0x1265C0]; call.
-    g_world.m_env.Reset();
+    g_worldStub.m_env.Reset();
 }

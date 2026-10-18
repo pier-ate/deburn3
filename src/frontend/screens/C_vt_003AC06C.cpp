@@ -18,8 +18,8 @@
 #include "game/raceobj.h"
 #include "core/textbank.h"
 
-extern int         g_fe_4D4248;         // 0x004D4248 (g_feLoader+0x240: the notice style of the last Show)
-extern signed char g_fe_4AED44;         // 0x004AED44 (g_race+0x7BA4)
+extern int         g_fe_4D4248;         // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
+extern signed char g_fe_4AED44;         // 0x004AED44 (g_game+0x7BA4)
 extern CVec4       g_feListColour;      // 0x00557980 (placeholder name)
 extern float       g_fe_56FDE8;         // 0x0056FDE8
 
@@ -30,8 +30,8 @@ struct SNoticeScreen
     int   step;                         // +0x04 Slot0's state: 0 load/stream, 1 set up, 2 wait for a button, 3/4 close
     float value;                        // +0x08 the fade time Show was given
     bool  needButton;                   // +0x0C
-    bool  streaming;                    // +0x0D the movie stream is ready (g_feLoader.StreamReady)
-    bool  loaded;                       // +0x0E the movie is loaded (g_feLoader.LoadMovie)
+    bool  streaming;                    // +0x0D the movie stream is ready (g_frontEnd.StreamReady)
+    bool  loaded;                       // +0x0E the movie is loaded (g_frontEnd.LoadMovie)
     bool  message;                      // +0x0F a message text (not the movie text 0xF90)
 };
 
@@ -40,7 +40,7 @@ struct SNoticeScreen
 // `and esp,-16` with no 16-byte local of its own: the original's helper held a 16-byte object the optimiser
 // deleted. Kept in a helper that calls nothing, it realigns the caller without moving the callees'
 // EBX parameters to the stack (R11 / esc43; CB5F0's this stays in EBX as in the game).
-static inline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
+static inline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
     int layer = g_widgetMgr.m_w0000.m_layer;
@@ -71,8 +71,8 @@ bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
     SNoticeScreen *s = (SNoticeScreen *)this;
     SetCurrentScreen(this);
     if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
-        g_feLoader.Func_154A0();
-        g_feLoader.StopMovie();
+        g_frontEnd.Func_154A0();
+        g_frontEnd.StopMovie();
     }
     g_fe_4D4248 = style;
     s->step = 0;
@@ -82,7 +82,7 @@ bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
     bool message = textId != 0xF90;
     s->message = message;
     s->value = value;
-    C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
+    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
     if (message) {
         g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[textId]);
         g_widgetMgr.m_w0A7C.Refresh();
@@ -105,11 +105,11 @@ bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
     return true;
 }
 
-// esc66 (esc44 wrapper): called straight from Slot0's aligned body, CFeLoader::StreamReady 0x151D0's callee
+// esc66 (esc44 wrapper): called straight from Slot0's aligned body, CB3FrontEnd::StreamReady 0x151D0's callee
 // CMovieFrame::Create 0x1C9200 lost EBX in the final link (tools/ebxhunt.py).
 static __forceinline bool SaveStreamReady()
 {
-    return g_feLoader.StreamReady();
+    return g_frontEnd.StreamReady();
 }
 
 // FUNCTION: 0x000871d0 ?Slot0@C_vt_003AC06C@@ (NONMATCHING MVP draft from the disassembly; this=ECX)
@@ -124,12 +124,12 @@ void C_vt_003AC06C::Slot0()
     SNoticeScreen *s = (SNoticeScreen *)this;
     if (g_feScreenPhase != 5)
         return;
-    C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
+    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
     switch (s->step) {
     case 0:
         g_musicPlayer.SetMode(0);
         if (!s->loaded) {
-            s->loaded = g_feLoader.LoadMovie();
+            s->loaded = g_frontEnd.LoadMovie();
         } else if (!s->streaming) {
             s->streaming = SaveStreamReady();
         } else {
@@ -176,7 +176,7 @@ void C_vt_003AC06C::Slot0()
             s->step = 3;
             return;
         }
-        if ((g_race.input.MenuAccept(0) || g_race.input.ButtonAPressed(true, 0)) && s->needButton) {
+        if ((g_game.input.MenuAccept(0) || g_game.input.ButtonAPressed(true, 0)) && s->needButton) {
             unsigned st = (unsigned)g_fe_4D4248;
             if (st > 9)
                 g_sfx.Func_141440();
@@ -187,8 +187,8 @@ void C_vt_003AC06C::Slot0()
     case 4:
         w->m_active = false;
         w->Close();
-        g_feLoader.Func_154A0();
-        g_feLoader.StopMovie();
+        g_frontEnd.Func_154A0();
+        g_frontEnd.StopMovie();
         w->Open(3);
         g_feScreenPhase = 3;
         g_feFlag_55927F = false;

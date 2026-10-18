@@ -16,12 +16,12 @@ volatile int g_peersSink;
 CgsID g_raceMusicId;
 void *g_feCurrentScreen;
 CFeFade g_feFade;
-CRaceObj g_race;
-CFeLoader g_feLoader;
+CB3Game g_game;
+CB3FrontEnd g_frontEnd;
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-void *volatile g_peersEscape[] = { &g_feCurrentScreen, &g_race, &g_feLoader, &g_menuFlowStorage, &g_feFade };
+void *volatile g_peersEscape[] = { &g_feCurrentScreen, &g_game, &g_frontEnd, &g_menuFlowStorage, &g_feFade };
 
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_fp(); }                 // this=EAX
 CState *CStateMachine::FindState(CgsID id)

@@ -11,5 +11,5 @@ void CGameModeC::ResetForRace()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)
         g_raceState.racers[i]->progress.startTimer = g_k3A7964;
-    CGameMode::ResetForRace();
+    CB3GameMode::ResetForRace();
 }

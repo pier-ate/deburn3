@@ -10,7 +10,7 @@ static void (*volatile g_p290Fp)();
 static volatile int g_p290Sink;
 
 CRaceState g_raceState;
-CTrafficDriver g_trafficDrivers[64];
+CB3TrafficVehicle g_trafficDrivers[64];
 unsigned char g_aiNearCarIds[6][25];
 unsigned char g_aiNearCarCount[8];
 int g_numLocalRacers;                   // 0x0073A1C0 (owned by another TU)

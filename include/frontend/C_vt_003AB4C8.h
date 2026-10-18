@@ -1,11 +1,11 @@
-// Widget C_vt_003AB4C8 (g_widgetMgr+0xB9C, size 0xF0; slots 0xEFF90/0xF0910).
+// Widget CB3VOptionsSelectComponent (g_widgetMgr+0xB9C, size 0xF0; slots 0xEFF90/0xF0910).
 // Included by include/frontend/widgetmgr.h (it replaced the opaque declaration there).
 #ifndef FRONTEND_C_VT_003AB4C8_H
 #define FRONTEND_C_VT_003AB4C8_H
 
 #include "frontend/feheap.h"
 
-struct CItem4C8                         // p12_fe: an entry of the menu at C_vt_003AB4C8::m_10
+struct CItem4C8                         // p12_fe: an entry of the menu at CB3VOptionsSelectComponent::m_10
 {
     char          m_00[0x0D];
     unsigned char type;                 // +0x0D 0 = action, 6 = separator, 7/8 = no colour
@@ -13,7 +13,7 @@ struct CItem4C8                         // p12_fe: an entry of the menu at C_vt_
     char          m_0F[0x14 - 0x0F];
 };
 
-class C_vt_003AB4C8 : public CFeWidget
+class CB3VOptionsSelectComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xEFF90
@@ -45,7 +45,7 @@ public:
     // SetItem(item, !value, g_fe_572104[6]).
     void SetSeparatorOn(int item, bool value);
     // 0xEFED0 (this=EAX, t on the stack, ret 4): moves the highlight bar t (0..1) of the way to
-    // the selected item (the same job as C_vt_003AB558::MoveBar).
+    // the selected item (the same job as CB3VSelectComponent::MoveBar).
     void MoveBar(float t);
     // 0xEF450 (this, item, first word of the item's sprite, selected on the stack, ret 0x10):
     // not decompiled.

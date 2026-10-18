@@ -2,7 +2,7 @@
 #include "game/raceobj.h"
 
 // Stand-ins for globals owned by other TUs.
-CRaceObj   g_race;                      // 0x004A71A0 (input at +0x706C = 0x004AE20C)
+CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 
 struct CCar { char pad[0x18f8]; bool b18f8; char pad2[0x19a8 - 0x18f9]; bool b19a8; char pad3[0x27d0 - 0x19a9]; char player; };
 
@@ -34,8 +34,8 @@ bool ResetInput(CInput *in)
 extern "C" __declspec(dllexport) bool HarnessEntry(CCar *car)
 {
     // 0x18d9a0: mov dl,[ebx+0x27d0]; xorps xmm0,xmm0; push 0xffff; mov ecx,0x4ae20c; call
-    g_race.input.SetLargeHold(car->player, 0.0f, 0xffff);
+    g_game.input.SetLargeHold(car->player, 0.0f, 0xffff);
     if (!car->b19a8)
         car->b18f8 = false;
-    return ResetInput(&g_race.input);
+    return ResetInput(&g_game.input);
 }

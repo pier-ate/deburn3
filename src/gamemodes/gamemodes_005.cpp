@@ -6,13 +6,13 @@
 #include "gamemodes/gamemode.h"
 #include "gamemodes/racestats.h"
 
-// Game-mode rule objects inside g_race whose races don't count towards the goals.
-extern CGameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_race+0x2DB54)
-extern CGameMode g_modeNoGoalsB;        // 0x004D4D4C (g_race+0x2DBAC)
-extern CGameMode g_modeNoGoalsC;        // 0x004D4DFC (g_race+0x2DC5C)
+// Game-mode rule objects inside g_game whose races don't count towards the goals.
+extern CB3GameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_game+0x2DB54)
+extern CB3GameMode g_modeNoGoalsB;        // 0x004D4D4C (g_game+0x2DBAC)
+extern CB3GameMode g_modeNoGoalsC;        // 0x004D4DFC (g_game+0x2DC5C)
 
 // FUNCTION: 0x000241e0
-void CGameMode::ResetForRace()
+void CB3GameMode::ResetForRace()
 {
     for (int i = 0; i < g_raceState.numLocal; i++) {
         m_timerA[i] = 0.0f;
@@ -24,20 +24,20 @@ void CGameMode::ResetForRace()
 }
 
 // FUNCTION: 0x000242d0
-int CGameMode::Slot60(int value)
+int CB3GameMode::Slot60(int value)
 {
     return value;
 }
 
 // FUNCTION: 0x000242e0  (NONMATCHING push ebp/load of racer at entry instead of just before first use - lazy save; tried: early-return mode checks, forceinline helper for the racer block, progress pointer local, racer early returns, virtual caller using racer after the call; suspect: shrink-wrapping of a stack param's EBP home, see rules esc23 Lazy saves; best score 25)
-void CGameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
+void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
     CGoalSet *set = g_goalSet;
     if (!set)
         return;
     g_raceStats.Record(event, Slot44());
-    CGameMode *mode = g_race.current->mode;
-    if (g_race.current != &g_special && mode != &g_modeNoGoalsA && mode != &g_modeNoGoalsB &&
+    CB3GameMode *mode = g_game.current->mode;
+    if (g_game.current != &g_special && mode != &g_modeNoGoalsA && mode != &g_modeNoGoalsB &&
         mode != &g_modeNoGoalsC && racer->progress.kind == 0 && racer->progress.playerIndex == 0) {
         bool any = false;
         for (int i = 0; i < kNumGoals; i++) {

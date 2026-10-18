@@ -3,7 +3,7 @@
 #include "game/raceobj.h"               // g_race.trackList
 
 CIdList g_vehicleList;                  // 0x004D2000
-CRaceObj g_race;
+CB3Game g_game;
 volatile int g_sink;
 volatile CgsID g_id;
 char g_path[0x100];
@@ -21,5 +21,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, int n, int cls)
     // 0xbca97: push edi; mov ebx,0x4d2000; call
     g_sink = g_vehicleList.CountOfClass(cls);
     // 0x5f423: push hi; push lo; mov eax,0x4d4684; call
-    g_race.trackList.GetTrackPath(g_path, g_race.trackList.ids[n]);
+    g_game.trackList.GetTrackPath(g_path, g_game.trackList.ids[n]);
 }

@@ -19,12 +19,12 @@ CFrontEndRequest g_frontEndRequest;
 extern const int g_fe_39FB50[4] = { 0x6da, 0x6db, 0x6dc, 0x6dd };
 void *volatile g_suEscape[] = { &g_feTextHeap, &g_fe_4A1D44, &g_fe_571AFC, &g_frontEndRequest };
 
-// 0x1C1530 CFeNode::AddChild: this=EDX, returns the child in EAX (0 children: calls out).
-CFeNode *CFeNode::AddChild()
+// 0x1C1530 CGt2dFrame::AddChild: this=EDX, returns the child in EAX (0 children: calls out).
+CGt2dFrame *CGt2dFrame::AddChild()
 {
     g_suSink[1] = (int)this;
     g_suClob();
-    return (CFeNode *)g_suSink[2];
+    return (CGt2dFrame *)g_suSink[2];
 }
 // 0x627B0 FindGoalSlot: req and cur on the stack, plain=AL, key=EDI (callee-pop, ret 8).
 int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key)

@@ -35,8 +35,8 @@ bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
     return ((int *)record)[1] != 0;
 }
 
-// 0xC5B20 C_vt_003AB530::Func_C5B20 (this=EBX, sel on the stack, ret 4)
-bool C_vt_003AB530::Func_C5B20(int sel)
+// 0xC5B20 CB3GlobeComponent::Func_C5B20 (this=EBX, sel on the stack, ret 4)
+bool CB3GlobeComponent::Func_C5B20(int sel)
 {
     CONV_STACK(sel);
     ALIGN_NEED();
@@ -52,8 +52,8 @@ bool C_vt_003AB530::Func_C5B20(int sel)
     return true;
 }
 
-// 0xD8530 C_vt_003AB4D0::Func_D8530 (this=EBX, three stack arguments, ret 0xC)
-bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
+// 0xD8530 CB3SatNavComponent::Func_D8530 (this=EBX, three stack arguments, ret 0xC)
+bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
 {
     CONV_STACK(kind);
     CONV_STACK(sel);

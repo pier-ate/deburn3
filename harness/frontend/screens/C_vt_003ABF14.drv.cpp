@@ -57,7 +57,7 @@ COnlinePlayerInput g_onlinePlayers[4];
 float g_fe_5707B0, g_fe_5707EC;
 void *volatile g_f14Esc2[] = { g_onlinePlayers, &g_fe_5707B0, &g_fe_5707EC };
 // 0xC9F50: this=ECX, realigns.
-bool C_vt_003AB4C0::Func_C9F50() { SS_NEED(); g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
+bool CB3HelpBarComponent::Func_C9F50() { SS_NEED(); g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
 // 0xEE710: this=EBX, realigns.
 // esc188: comes out this=EDI here (game EBX); the two-locals EBX form re-homes it on the stack instead
 // (0x8D790 199 -> 201: an 8-aligned object up the chain, esc57), so it is kept as it was.

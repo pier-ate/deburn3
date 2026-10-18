@@ -94,7 +94,7 @@ void C_vt_003AC0B8::Slot0()
     CScreenView0B8 *view = (CScreenView0B8 *)this;
     if (g_feScreenPhase != 5)
         return;
-    if (g_race.input.MenuBack(0)) {
+    if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 3;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -102,7 +102,7 @@ void C_vt_003AC0B8::Slot0()
         PlayFeBackSound();
         return;
     }
-    if (g_race.input.MenuPressed10(0)) {
+    if (g_game.input.MenuPressed10(0)) {
         g_fe_557A68 = 0x24;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -110,7 +110,7 @@ void C_vt_003AC0B8::Slot0()
         PlayFeBackSound();
         return;
     }
-    if (g_race.input.MenuAccept(0)) {
+    if (g_game.input.MenuAccept(0)) {
         SLobbyFilter *filter = (SLobbyFilter *)view->m_filter;
         filter->kind = kRowValues2[view->m_04];
         ((SLobbyFilter *)view->m_filter)->a = (short)view->m_08;
@@ -123,9 +123,9 @@ void C_vt_003AC0B8::Slot0()
         PlayFeStartSound();
         return;
     }
-    if (g_race.input.MenuUp(0) && ((CFeListPos *)&view->m_header)->Prev())
+    if (g_game.input.MenuUp(0) && ((CFeListPos *)&view->m_header)->Prev())
         return;
-    if (g_race.input.MenuDown(0) && ((CFeListPos *)&view->m_header)->Next())
+    if (g_game.input.MenuDown(0) && ((CFeListPos *)&view->m_header)->Next())
         return;
     Func_AB750();
 }
@@ -155,7 +155,7 @@ void C_vt_003AC0B8::Func_AB750()
     }
     int old;
     old = *value;
-    if (g_race.input.MenuLeft(0)) {
+    if (g_game.input.MenuLeft(0)) {
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
             if (g_sfx.m_enabled)
@@ -165,7 +165,7 @@ void C_vt_003AC0B8::Func_AB750()
         }
         if (--*value < 0)
             *value = count - 1;
-    } else if (g_race.input.MenuRight(0)) {
+    } else if (g_game.input.MenuRight(0)) {
         g_sfx.Func_141400();
         if (++*value >= count)
             *value = 0;

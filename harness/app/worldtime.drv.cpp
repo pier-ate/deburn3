@@ -9,9 +9,9 @@ extern const float g_k396EB0 = 320.0f;
 #include "hud/hudwidget.h"
 
 // Globals owned by other TUs.
-CRaceObj   g_race;
+CB3Game   g_game;
 CAppState  g_app;
-CHud       g_hud;
+CB3HUDManager       g_hudManager;
 CRaceState g_raceState;
 CCarMgr    g_carMgr;
 bool  g_fe_5A3759;
@@ -55,8 +55,8 @@ bool  g_752D33;
 unsigned int g_2dBatchCount;
 float g_invViewWidth;
 
-CRaceTask    g_raceTask;                // g_race+0x2D430
-CNetRaceTask g_netRaceTask;             // g_race+0x2D7C8
+CB3OnePlayerStage    g_raceTask;                // g_game+0x2D430
+CB3OnlineStage g_netRaceTask;             // g_game+0x2D7C8
 CTaskLink   *volatile g_task = &g_raceTask;
 CTaskLink   *volatile g_task2 = &g_netRaceTask;
 

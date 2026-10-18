@@ -16,7 +16,7 @@ public:
 C_vt_003A964C g_state;
 CRaceState g_raceState;                 // 0x0073A184
 CRacerSlot g_racerSlots[6];             // 0x0064B380
-float      g_raceFrameTime;             // 0x004D53B0 (inside g_race)
+float      g_raceFrameTime;             // 0x004D53B0 (inside g_game)
 void *volatile g_pins[] = { &g_raceFrameTime, &g_raceState };
 
 static void (*volatile g_fp)();

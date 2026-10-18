@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB500 (config/tu_split.csv tu 322, 0xE3AF0-0xE9DA0, .CRT$XCU segment
+// Front-end widget CB3PostEventComponent (config/tu_split.csv tu 322, 0xE3AF0-0xE9DA0, .CRT$XCU segment
 // 304: headers H1 H2 H3 H4 H5 H6). A row of up to eight items. Only part of the TU is decompiled.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -90,7 +90,7 @@ void DrawFeRowText(CFeSpriteDef *spr, void *ctx)
 }
 
 // FUNCTION: 0x000e3e90
-void C_vt_003AB500::Init()
+void CB3PostEventComponent::Init()
 {
     Register(5);
     m_12c = 0;
@@ -129,8 +129,8 @@ struct CHudSprite;
 void HudDrawBar(CHudSprite *spr, void *ctx);        // 0x48430
 void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst);     // 0xD3CB0
 
-// 0x1C1530 CFeNode::AddChild inlined (as FeAddChildInline below, declared before its first use here).
-static __forceinline CFeNode *FeAddChildRow(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined (as FeAddChildInline below, declared before its first use here).
+static __forceinline CGt2dFrame *FeAddChildRow(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
@@ -146,7 +146,7 @@ static __forceinline CFeNode *FeAddChildRow(CFeNode *parent)
         }
         parent->kids.used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -170,17 +170,17 @@ static __forceinline void FeResetRectRow(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000e3f20 ?SetRowType@C_vt_003AB500@@QAEXHHH@Z (NONMATCHING esc202: 119 -> 24: `CVec2 sz(width, 30.0f)` first with a literal height (the game folds pivot.y*30 = 15.0f), k*19/k*38 as ky/kx locals, inv = 1/sz.x, invSize = k? * inv * sz.y, `pos = anchor - pivot * sz` through the CVec2 operators (the game's stack temporaries), and item->m_04 re-read after FeCopySprite; left: only the invSize.x multiply/store is scheduled before the pos store where the game puts it after pos.x; tried: y before x (25), x after pos/size (79), x after pivot/anchor (25), CVec2(kx*.., ky*..) ctor (44), CVec2(kx,ky) * s (91-107), h local (123); best score 24)
+// FUNCTION: 0x000e3f20 ?SetRowType@CB3PostEventComponent@@QAEXHHH@Z (NONMATCHING esc202: 119 -> 24: `CVec2 sz(width, 30.0f)` first with a literal height (the game folds pivot.y*30 = 15.0f), k*19/k*38 as ky/kx locals, inv = 1/sz.x, invSize = k? * inv * sz.y, `pos = anchor - pivot * sz` through the CVec2 operators (the game's stack temporaries), and item->m_04 re-read after FeCopySprite; left: only the invSize.x multiply/store is scheduled before the pos store where the game puts it after pos.x; tried: y before x (25), x after pos/size (79), x after pivot/anchor (25), CVec2(kx*.., ky*..) ctor (44), CVec2(kx,ky) * s (91-107), h local (123); best score 24)
 // Makes item `index` a row of kind `b` (a is its type): a centre node under the row's root and a
 // background bar sprite (width by kind), plus a dimmed copy for types from 6 up.
-void C_vt_003AB500::SetRowType(int index, int a, int b)
+void CB3PostEventComponent::SetRowType(int index, int a, int b)
 {
     int layer = m_layer + 1;
     CFeRowItem *item = &m_items[index];
     float width;
     float scale = 1.0f;
     float centre = g_fe_571A14;
-    CFeNode *n = FeAddChildRow((CFeNode *)m_12c);
+    CGt2dFrame *n = FeAddChildRow((CGt2dFrame *)m_12c);
     item->m_08 = (int)n;
     FeResetRectRow((CFeSpriteDef *)item->m_08);
     m_1c8[index] = (signed char)a;
@@ -230,7 +230,7 @@ void C_vt_003AB500::SetRowType(int index, int a, int b)
 
 // FUNCTION: 0x000e41a0
 // Gives item `index` a 22 high text sprite (slot `slot`) in the selected colour, `scale` as the pivot x.
-void __fastcall FeRowSetText(C_vt_003AB500 *w, int index, int slot, const unsigned short *text, float scale, float y)
+void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, const unsigned short *text, float scale, float y)
 {
     int layer = w->m_layer + 2;
     CFeRowItem *item = &w->m_items[index];
@@ -246,9 +246,9 @@ void __fastcall FeRowSetText(C_vt_003AB500 *w, int index, int slot, const unsign
     spr->textScale = ts;
 }
 
-// FUNCTION: 0x000e4270 ?FeRowSetCaption@@YIXPAVC_vt_003AB500@@HHH@Z (NONMATCHING only the order of the two constant loads: game loads zero (xorps xmm1) before 0.5 (movss xmm2), here 0.5 first; tried: pivot/anchor declaration order, named zero, pivot.y assigned later, field-wise stores [worse], zero param-like local, 0*width term like FeRowSetText, pivot.x = anchor.y [worse]; sv66_07 [all score 6 or worse]: text/draw before or inlined into the call, 20+x, CVec2 copy-init, zero/half named locals before or after Alloc, anchor(x+20, pivot.x), forceinline SetupStyledText-like helper taking &g_feRowTextScale; suspect: constant hoist order, unsolved R8b case; best score 6)
+// FUNCTION: 0x000e4270 ?FeRowSetCaption@@YIXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING only the order of the two constant loads: game loads zero (xorps xmm1) before 0.5 (movss xmm2), here 0.5 first; tried: pivot/anchor declaration order, named zero, pivot.y assigned later, field-wise stores [worse], zero param-like local, 0*width term like FeRowSetText, pivot.x = anchor.y [worse]; sv66_07 [all score 6 or worse]: text/draw before or inlined into the call, 20+x, CVec2 copy-init, zero/half named locals before or after Alloc, anchor(x+20, pivot.x), forceinline SetupStyledText-like helper taking &g_feRowTextScale; suspect: constant hoist order, unsolved R8b case; best score 6)
 // Gives item `index` a 28 high caption sprite (text id `textId`) at its left edge + 20.
-void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textId)
+void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, int textId)
 {
     int layer = w->m_layer + 2;
     CFeRowItem *item = &w->m_items[index];
@@ -265,12 +265,12 @@ void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textI
     spr->textScale = ts;
 }
 
-// FUNCTION: 0x000e4340 ?FeRowSetLabel@@YIXPAVC_vt_003AB500@@HPAUCFeSpriteDef@@HMM@Z
+// FUNCTION: 0x000e4340 ?FeRowSetLabel@@YIXPAVCB3PostEventComponent@@HPAUCFeSpriteDef@@HMM@Z
 // esc195: spr (EBX) was re-homed on the stack by the aligned callers' direct calls; every caller now goes through
 // the FeRowLabel wrapper below (no aligned object), E6CB0 calls Func_E6C40 through FeRowSetup, and the driver no
 // longer calls E6C40 directly from its aligned helpers. spr third in the declaration = the game's set-up order.
 // Gives item `index` a 36 high text sprite (`spr` is really the string; slot `slot`) right of its first sprite.
-void __fastcall FeRowSetLabel(C_vt_003AB500 *w, int index, CFeSpriteDef *spr, int slot, float scale, float offset)
+void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, CFeSpriteDef *spr, int slot, float scale, float offset)
 {
     if (!spr)
         return;
@@ -296,11 +296,11 @@ void __fastcall FeRowSetLabel(C_vt_003AB500 *w, int index, CFeSpriteDef *spr, in
 // the game passes it in EBX (ret 8). The pre-inlining direct caller decides, so the wrapper keeps EBX.
 // The same wrapper for FeRowSetNames 0xE79A0 (index=EBX in the game): E6200 124 -> 88, E6B70 46 -> 37, E79A0
 // 82 -> 75 (E9C50 110 -> 113).
-static __forceinline void FeRowNames(int a, C_vt_003AB500 *w, int index)
+static __forceinline void FeRowNames(int a, CB3PostEventComponent *w, int index)
 {
     FeRowSetNames(w, a, index);
 }
-static __forceinline void FeRowLabel(CFeSpriteDef *spr, C_vt_003AB500 *w, int index, int slot, float scale, float offset)
+static __forceinline void FeRowLabel(CFeSpriteDef *spr, CB3PostEventComponent *w, int index, int slot, float scale, float offset)
 {
     FeRowSetLabel(w, index, spr, slot, scale, offset);
 }
@@ -373,10 +373,10 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     spr->draw = fn;
 }
 
-// FUNCTION: 0x000e44d0 ?Func_E44D0@C_vt_003AB500@@QAEXHHH@Z (NONMATCHING body, convention (this=ECX, index=EAX, ret 8), frame, every call and the inlined SetPromptText float code match; left: callee-saved homes and the head schedule: game has this copied to EDI, layer=ESI (reused as the view pointer), item=EDI, spr=EBX and the text pointer spilled to [esp+0x10]; ours item=ESI, layer=EDI, text=EBX, spr=EDI, view in a scratch reg; tried: heap/item/layer order (item first fixes this/index regs), view pointer passed separately, layer inlined at the Alloc call, Measure stand-in clobbering XMM (needed))
+// FUNCTION: 0x000e44d0 ?Func_E44D0@CB3PostEventComponent@@QAEXHHH@Z (NONMATCHING body, convention (this=ECX, index=EAX, ret 8), frame, every call and the inlined SetPromptText float code match; left: callee-saved homes and the head schedule: game has this copied to EDI, layer=ESI (reused as the view pointer), item=EDI, spr=EBX and the text pointer spilled to [esp+0x10]; ours item=ESI, layer=EDI, text=EBX, spr=EDI, view in a scratch reg; tried: heap/item/layer order (item first fixes this/index regs), view pointer passed separately, layer inlined at the Alloc call, Measure stand-in clobbering XMM (needed))
 // Gives item `index` a 30 high title text sprite (the text of id 0xBF4, formatted) right-aligned
 // 20 left of the item's sprite `b`, as slot `a`.
-void C_vt_003AB500::Func_E44D0(int index, int a, int b)
+void CB3PostEventComponent::Func_E44D0(int index, int a, int b)
 {
     CFeRowItem *item = &m_items[index];
     int layer = m_layer + 2;
@@ -395,7 +395,7 @@ void C_vt_003AB500::Func_E44D0(int index, int a, int b)
 
 // FUNCTION: 0x000e47b0 (NONMATCHING: uv stays a stack param (ret 8, game: uv=EAX copied to EDI, ret 4) and the frame is 0x18 not 0x1c; this=EDX/index=ECX do match; tried: layer-first, hoisted uv0/uv1 pointers, local copy of uv, param order (index, uv, slot); esc224: all six orders of (uv, index, slot) score 42, so uv's stack home is a body/frame cause, not the declaration)
 // Gives item `index` a 64x64 image sprite (uv rectangle `uv`) under its first sprite, as slot `slot`.
-void C_vt_003AB500::Func_E47B0(const CFeUVRect *uv, int index, int slot)
+void CB3PostEventComponent::Func_E47B0(const CFeUVRect *uv, int index, int slot)
 {
     int layer = m_layer;
     CFeRowItem *item = &m_items[index];
@@ -409,11 +409,11 @@ void C_vt_003AB500::Func_E47B0(const CFeUVRect *uv, int index, int slot)
                   &uv->uv1, 0);
 }
 
-// FUNCTION: 0x000e4410 ?FeAddPromptSprite@@YGX_NPAVC_vt_003AB500@@HHH@Z
+// FUNCTION: 0x000e4410 ?FeAddPromptSprite@@YGX_NPAVCB3PostEventComponent@@HHH@Z
 // (esc195 FeRowPrompt wrapper put w in EBX; esc196: the layer read before the item address gives flag=AL,
 // index=ECX like the game: MATCH)
 // Adds a prompt text sprite (slot `dst`) at the right end of sprite `src` of item `index`.
-void __stdcall FeAddPromptSprite(bool flag, C_vt_003AB500 *w, int index, int dst, int src)
+void __stdcall FeAddPromptSprite(bool flag, CB3PostEventComponent *w, int index, int dst, int src)
 {
     if (!flag)
         return;
@@ -433,7 +433,7 @@ void __stdcall FeAddPromptSprite(bool flag, C_vt_003AB500 *w, int index, int dst
 
 // FUNCTION: 0x000e4840
 // Gives item `index` its 128x128 icon sprite (the first icon uv rectangle) and plays the intro cue.
-void C_vt_003AB500::Func_E4840(int index)
+void CB3PostEventComponent::Func_E4840(int index)
 {
     int layer = m_layer;
     CFeRowItem *item = &m_items[index];
@@ -451,13 +451,13 @@ extern CTexture *g_feIconSlotTextures[8];  // 0x004646D4 (= g_feIconTextures[0xA
 extern int g_feIconFlags[8];            // 0x004646F4
 extern float g_fe_571A24;               // 0x00571A24
 
-// FUNCTION: 0x000e48e0 ?Func_E48E0@C_vt_003AB500@@QAEXHHHM@Z
+// FUNCTION: 0x000e48e0 ?Func_E48E0@CB3PostEventComponent@@QAEXHHHM@Z
 // esc196: MATCH from three causes together: (1) the FeRowIcon wrapper at every call (E5570 is an aligned body, and
 // the driver's call moved out of the AlignedHelper chain): icon left the stack; (2) the layer read before the item
 // address (`layer = m_layer + 2` first): this=EDX, icon=EAX like the game (item first: this=ECX, icon=EDX);
 // (3) g_fe_571A24 not in the driver's escape array (the game hoists its load above the item store).
 // Gives item `index` a 40 high icon sprite (texture and flags of icon `icon`) at x, as slot `slot`.
-void C_vt_003AB500::Func_E48E0(int index, int icon, int slot, float x)
+void CB3PostEventComponent::Func_E48E0(int index, int icon, int slot, float x)
 {
     int layer = m_layer + 2;
     CFeRowItem *item = &m_items[index];
@@ -471,23 +471,23 @@ void C_vt_003AB500::Func_E48E0(int index, int icon, int slot, float x)
 }
 
 // esc196: the same wrapper for Func_E48E0 (icon=EAX in the game; E5570 is an aligned body).
-static __forceinline void FeRowIcon(C_vt_003AB500 *w, int index, int icon, int slot, float x)
+static __forceinline void FeRowIcon(CB3PostEventComponent *w, int index, int icon, int slot, float x)
 {
     w->Func_E48E0(index, icon, slot, x);
 }
 
 // esc195: the same wrapper for FeAddPromptSprite 0xE4410 (this=EBX in the game): E4990 22 -> 18, E5270 143 -> 141.
-static __forceinline void FeRowPrompt(bool flag, int index, C_vt_003AB500 *w, int dst, int src)
+static __forceinline void FeRowPrompt(bool flag, int index, CB3PostEventComponent *w, int dst, int src)
 {
     FeAddPromptSprite(flag, w, index, dst, src);
 }
 
-// FUNCTION: 0x000e4990 ?Func_E4990@C_vt_003AB500@@QAEXHHHPAUCFeSpriteDef@@0_N1@Z
+// FUNCTION: 0x000e4990 ?Func_E4990@CB3PostEventComponent@@QAEXHHHPAUCFeSpriteDef@@0_N1@Z
 // (esc195 FeRowLabel/FeRowPrompt wrappers 46 -> 15; esc196: FeAddPromptSprite 0xE4410's own convention fixed
 // (layer first) and declared (flag, w, index, ...) by R9: MATCH)
 // Sets item `index` up with a type, a text and a sprite (plus a prompt text), and an optional
 // second sprite with its own prompt text.
-void C_vt_003AB500::Func_E4990(int a, int index, int textIndex, CFeSpriteDef *spr1, CFeSpriteDef *spr2,
+void CB3PostEventComponent::Func_E4990(int a, int index, int textIndex, CFeSpriteDef *spr1, CFeSpriteDef *spr2,
                                bool flag1, bool flag2)
 {
     SetRowType(index, 0, a);
@@ -503,7 +503,7 @@ void C_vt_003AB500::Func_E4990(int a, int index, int textIndex, CFeSpriteDef *sp
 extern CVec4 g_fe_4A3490;               // 0x004A3490
 
 // esc196: the same wrapper for the aligned E6CB0/E68F0 bodies -> Func_E46D0 (this copied to EBX in the game).
-static __forceinline void FeRowPromptText(C_vt_003AB500 *w, int index, float v, int a, int b)
+static __forceinline void FeRowPromptText(CB3PostEventComponent *w, int index, float v, int a, int b)
 {
     w->Func_E46D0(index, v, a, b);
 }
@@ -511,7 +511,7 @@ static __forceinline void FeRowPromptText(C_vt_003AB500 *w, int index, float v, 
 // esc195 (esc44 form): Func_E6CB0's body holds CVec4 copies (`and esp,-16`), and a direct call from it into
 // Func_E6C40 re-homes the EBX string param of E6C40 and FeRowSetLabel 0xE4340 on the stack (the pre-inlining
 // direct caller decides). Calling through this wrapper, which holds no aligned object, keeps spr=EBX.
-static __forceinline void FeRowSetup(C_vt_003AB500 *w, int type, int index, CFeSpriteDef *spr, int textIndex)
+static __forceinline void FeRowSetup(CB3PostEventComponent *w, int type, int index, CFeSpriteDef *spr, int textIndex)
 {
     w->Func_E6C40(type, index, spr, textIndex);
 }
@@ -522,7 +522,7 @@ static __forceinline void FeRowSetup(C_vt_003AB500 *w, int type, int index, CFeS
 // stand-in reads pos/pivot/colour so Func_E46D0 keeps v in XMM2 (the `xorps xmm2`): MATCH)
 // Sets item `index` of the row up: a/b stored per item, then type and text; a type-0xB item gets
 // two extra sprites and its two sprites 3 and 4 coloured.
-void C_vt_003AB500::Func_E6CB0(int a, int b, int index, int type, int textIndex)
+void CB3PostEventComponent::Func_E6CB0(int a, int b, int index, int type, int textIndex)
 {
     m_140[index + 0x10] = (CFeSpriteDef *)a;       // +0x180
     m_140[index + 0x18] = (CFeSpriteDef *)b;       // +0x1A0
@@ -538,7 +538,7 @@ void C_vt_003AB500::Func_E6CB0(int a, int b, int index, int type, int textIndex)
 }
 
 // esc196: the same wrapper for E7640 (an aligned body) -> Func_E6CB0 (index=EDX in the game).
-static __forceinline void FeRowCarItem(C_vt_003AB500 *w, int a, int b, int index, int type, int textIndex)
+static __forceinline void FeRowCarItem(CB3PostEventComponent *w, int a, int b, int index, int type, int textIndex)
 {
     w->Func_E6CB0(a, b, index, type, textIndex);
 }
@@ -580,10 +580,10 @@ extern bool g_fe_463D4F;                // 0x00463D4F
 __declspec(selectany) void *volatile g_linkEscapeFe500[] = { &g_fe_463D4D };
 extern int  g_fe_463C98;               // 0x00463C98 bit flags of the rows to add (0xE6200 walks bits 1..0x200)
 
-// FUNCTION: 0x000e6200 ?Func_E6200@C_vt_003AB500@@QAEXXZ (NONMATCHING esc202: 88 -> 14: FeFindRowSprite now takes index in EAX (its body keeps `index*2 + 0xEC` as an int), FeRowSetNames declared (w, a, index) (R9: both sites set EBX, EAX, ECX), and `spr2 = 0; if (D4D) spr2 = ..; if (!spr2) {..} else E5B10` gives the game's arm order (the `||`/`&&` short-circuit, nested-if, goto and do-while forms all keep the E5B10 arm inline, 80); left: after SetRowType/FeRowSetText the game takes EAX first for the bank chain and g_fe_571A54 (ours ECX, EDX, EAX); esc195: 124 -> 88 with the FeRowNames/FeRowLabel wrappers (FeRowSetNames index now EBX, the label set-up is the game's); left: the FeFindRowSprite 0xE5B90 stand-in index ECX vs EAX and the spr2 branch layout (game `jne` to the E5B10 tail placed last); earlier: body/flow written from the disassembly; callees differ: 0xE79A0 index must be EBX (ours pushed, NONMATCHING FeRowSetNames), 0xE4340 spr=EBX (NONMATCHING FeRowSetLabel), and the 0xE5B90 stand-in takes index in ECX not EAX (tried __stdcall free fn, return from a global, index*2+0xec first use); 4 attempts)
+// FUNCTION: 0x000e6200 ?Func_E6200@CB3PostEventComponent@@QAEXXZ (NONMATCHING esc202: 88 -> 14: FeFindRowSprite now takes index in EAX (its body keeps `index*2 + 0xEC` as an int), FeRowSetNames declared (w, a, index) (R9: both sites set EBX, EAX, ECX), and `spr2 = 0; if (D4D) spr2 = ..; if (!spr2) {..} else E5B10` gives the game's arm order (the `||`/`&&` short-circuit, nested-if, goto and do-while forms all keep the E5B10 arm inline, 80); left: after SetRowType/FeRowSetText the game takes EAX first for the bank chain and g_fe_571A54 (ours ECX, EDX, EAX); esc195: 124 -> 88 with the FeRowNames/FeRowLabel wrappers (FeRowSetNames index now EBX, the label set-up is the game's); left: the FeFindRowSprite 0xE5B90 stand-in index ECX vs EAX and the spr2 branch layout (game `jne` to the E5B10 tail placed last); earlier: body/flow written from the disassembly; callees differ: 0xE79A0 index must be EBX (ours pushed, NONMATCHING FeRowSetNames), 0xE4340 spr=EBX (NONMATCHING FeRowSetLabel), and the 0xE5B90 stand-in takes index in ECX not EAX (tried __stdcall free fn, return from a global, index*2+0xec first use); 4 attempts)
 // The row-adding pass for the second front-end request word: a names row first when the session
 // has two players, then a row per set bit (type, text, sprite label, or the two-sprite variant).
-void C_vt_003AB500::Func_E6200()
+void CB3PostEventComponent::Func_E6200()
 {
     if (g_fe_463D4D || g_fe_463D4F) {
         FeRowNames(4, this, m_138);
@@ -617,11 +617,11 @@ extern float g_fe_571AA4;               // 0x00571AA4
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000e7a70 ?Func_E7A70@C_vt_003AB500@@QAEXMH@Z (NONMATCHING logic and frame shape right; the game keeps the clamp's x/diff in their own stack slots ([esp+0x1c] = the step is written in both arms, frame 0x14 vs our 0x10) and the top value in EBP while ours uses ESI/EBP differently; tried: if/else with Clamp(), default+if with `>`, Min(Max()) nested, value reuse of the top int)
+// FUNCTION: 0x000e7a70 ?Func_E7A70@CB3PostEventComponent@@QAEXMH@Z (NONMATCHING logic and frame shape right; the game keeps the clamp's x/diff in their own stack slots ([esp+0x1c] = the step is written in both arms, frame 0x14 vs our 0x10) and the top value in EBP while ours uses ESI/EBP differently; tried: if/else with Clamp(), default+if with `>`, Min(Max()) nested, value reuse of the top int)
 // Row count-up: the displayed amount of item `index` is (m_1a0 - m_180) scaled by (1 - t) (all of it when t
 // is ~0); formats the gained part as "+n" into the item's second buffer (mode 1) and the remaining value
 // (money for modes 2 and 6) into the first, plays the tick cue while 0 < t < 1 and more than 1 was gained.
-void C_vt_003AB500::Func_E7A70(float t, int index)
+void CB3PostEventComponent::Func_E7A70(float t, int index)
 {
     int value = Raw<int>(0x1a0 + index * 4);
     int diff = value - Raw<int>(0x180 + index * 4);
@@ -673,7 +673,7 @@ void C_vt_003AB500::Func_E7A70(float t, int index)
 // FUNCTION: 0x000e7c40
 // Row slide-in: derives the two fade values of the row from how far `*pos` is behind the row's target
 // (m_13c), plays the first-arrival cue once, and advances `*pos`.
-void C_vt_003AB500::Func_E7C40(float *pos, float *outA, float *outB)
+void CB3PostEventComponent::Func_E7C40(float *pos, float *outA, float *outB)
 {
     float t = *(float *)&m_13c - *pos;
     float a = ClampF(t, 0.0f, 0.25f);
@@ -692,7 +692,7 @@ void C_vt_003AB500::Func_E7C40(float *pos, float *outA, float *outB)
 
 // FUNCTION: 0x000e7db0
 // Colours (camera target colour, alpha `alpha`) and scales the two end sprites of every type-0 item.
-void C_vt_003AB500::Func_E7DB0(float alpha, float scale)
+void CB3PostEventComponent::Func_E7DB0(float alpha, float scale)
 {
     CVec4 c = *(const CVec4 *)g_feCameraTarget;
     c.w = alpha;
@@ -712,8 +712,8 @@ void C_vt_003AB500::Func_E7DB0(float alpha, float scale)
     }
 }
 
-// 0x1C1530 CFeNode::AddChild inlined into the widget (as in C_vt_003AB4A0.cpp).
-static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+// 0x1C1530 CGt2dFrame::AddChild inlined into the widget (as in C_vt_003AB4A0.cpp).
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlockList *kids = &parent->kids;
     CFeBlock *block = kids->heap->freeList;
@@ -730,7 +730,7 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
         }
         kids->used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -754,8 +754,8 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// CFeNode::AddChild (0x1C1530) inlined with its own store order (pos, parent, size, colour).
-static __forceinline CFeNode *FeAddChildInlineOwn(CFeNode *parent)
+// CGt2dFrame::AddChild (0x1C1530) inlined with its own store order (pos, parent, size, colour).
+static __forceinline CGt2dFrame *FeAddChildInlineOwn(CGt2dFrame *parent)
 {
     CFeBlockList *kids = &parent->kids;
     CFeBlock *block = kids->heap->freeList;
@@ -772,7 +772,7 @@ static __forceinline CFeNode *FeAddChildInlineOwn(CFeNode *parent)
         }
         kids->used = block;
     }
-    CFeNode *n = (CFeNode *)(block + 1);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
@@ -795,17 +795,17 @@ static __forceinline void FeRowReparent(CFeRowItem *item, CFeSpriteDef *s)
     }
 }
 
-// FUNCTION: 0x000e6d40 ?FeRowRefreshItem@@YAXHPAVC_vt_003AB500@@@Z
+// FUNCTION: 0x000e6d40 ?FeRowRefreshItem@@YAXHPAVCB3PostEventComponent@@@Z
 // Gives item `index` a centre node (at the middle of its first sprite) under its parent and makes
 // the item's seven sprites its children.
-void FeRowRefreshItem(int index, C_vt_003AB500 *w)
+void FeRowRefreshItem(int index, CB3PostEventComponent *w)
 {
     CFeRowItem *item = &w->m_items[index];
     CFeSpriteDef *ref = item->m_00;
     CVec2 anchor(ref->size.x * 0.5f + ref->pos.x, 0.0f);
     {
-        CFeNode *added = FeAddChildInlineOwn((CFeNode *)item->m_08);
-        CFeNode *n = added;     // the copy is needed: without it the parent store moves after the pos stores
+        CGt2dFrame *added = FeAddChildInlineOwn((CGt2dFrame *)item->m_08);
+        CGt2dFrame *n = added;     // the copy is needed: without it the parent store moves after the pos stores
         item->m_0C = (CFeSpriteDef *)n;
         n->pos = anchor;
     }
@@ -825,13 +825,13 @@ void FeRowRefreshItem(int index, C_vt_003AB500 *w)
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000e4a30 ?Func_E4A30@C_vt_003AB500@@QAEXXZ (NONMATCHING body, stores and loop match; the inlined AddChild differs: game keeps the parent in EDI (mov edi,eax) and works through lea edx,[parent+0x40] with [edx+4] for kids.used, materialises the null block with `xor eax,eax; jmp`, ours folds to [ecx+0x44] and je-skips; shifts everything after; tried: forwarding helper, local kids/heap pointers, open-coded, if/else null arm, do-while loop, int/short tail store loops)
+// FUNCTION: 0x000e4a30 ?Func_E4A30@CB3PostEventComponent@@QAEXXZ (NONMATCHING body, stores and loop match; the inlined AddChild differs: game keeps the parent in EDI (mov edi,eax) and works through lea edx,[parent+0x40] with [edx+4] for kids.used, materialises the null block with `xor eax,eax; jmp`, ours folds to [ecx+0x44] and je-skips; shifts everything after; tried: forwarding helper, local kids/heap pointers, open-coded, if/else null arm, do-while loop, int/short tail store loops)
 // Builds the row widget: a root node under the front end's, empty item/sprite tables and a text buffer.
-void C_vt_003AB500::Func_E4A30()
+void CB3PostEventComponent::Func_E4A30()
 {
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
     m_12c = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_12c);
     m_1c8[0x30] = -1;
@@ -878,9 +878,9 @@ int FeTextIdForType(int type)
     return 0x9cc;
 }
 
-// FUNCTION: 0x000e4bd0 ?Func_E4BD0@C_vt_003AB500@@QAEXHHMMM@Z
+// FUNCTION: 0x000e4bd0 ?Func_E4BD0@CB3PostEventComponent@@QAEXHHMMM@Z
 // Stacks the root sprites of the items [begin, end) at x `z`, `spacing` apart and centred on `x`.
-void C_vt_003AB500::Func_E4BD0(int begin, int end, float x, float spacing, float z)
+void CB3PostEventComponent::Func_E4BD0(int begin, int end, float x, float spacing, float z)
 {
     if (begin == end)
         return;
@@ -892,10 +892,10 @@ void C_vt_003AB500::Func_E4BD0(int begin, int end, float x, float spacing, float
     }
 }
 
-// FUNCTION: 0x000e4cf0 ?Func_E4CF0@C_vt_003AB500@@QAEXHHMMM@Z
+// FUNCTION: 0x000e4cf0 ?Func_E4CF0@CB3PostEventComponent@@QAEXHHMMM@Z
 // Func_E4BD0, then moves the first item's sprites out by the end padding and the last item's out the
 // other way (halved for a row of two).
-void C_vt_003AB500::Func_E4CF0(int begin, int end, float x, float spacing, float z)
+void CB3PostEventComponent::Func_E4CF0(int begin, int end, float x, float spacing, float z)
 {
     CFeRowItem *last;
     CFeRowItem *first;
@@ -923,10 +923,10 @@ void C_vt_003AB500::Func_E4CF0(int begin, int end, float x, float spacing, float
 
 extern bool g_fe_463D4D;                // 0x00463D4D
 
-// FUNCTION: 0x000e5270 ?Func_E5270@C_vt_003AB500@@QAEXXZ (NONMATCHING EBP frame (0x14 locals) and the dword bool pushes to 0xE4990 now match via an 8-aligned {b,a} pair local, but the game keeps flag in EBX with spr/textId spilled because its callees 0xE4340 (spr=EBX) and 0xE4410 (this=EBX, flag=AL) take EBX, which our NONMATCHING FeRowSetLabel/FeAddPromptSprite do not; tried: plain bools, CONV_ALIGN_NEED, aligned pair struct)
+// FUNCTION: 0x000e5270 ?Func_E5270@CB3PostEventComponent@@QAEXXZ (NONMATCHING EBP frame (0x14 locals) and the dword bool pushes to 0xE4990 now match via an 8-aligned {b,a} pair local, but the game keeps flag in EBX with spr/textId spilled because its callees 0xE4340 (spr=EBX) and 0xE4410 (this=EBX, flag=AL) take EBX, which our NONMATCHING FeRowSetLabel/FeAddPromptSprite do not; tried: plain bools, CONV_ALIGN_NEED, aligned pair struct)
 // Adds a row for every flag bit (1..0x20) set in the front end request: type, text, sprite label and
 // prompt sprite(s).
-void C_vt_003AB500::Func_E5270()
+void CB3PostEventComponent::Func_E5270()
 {
     for (unsigned flag = 1; flag < 0x40; flag <<= 1) {
         if (!(g_frontEndRequest.m_1c & flag))
@@ -985,7 +985,7 @@ int FeTextIdForFlag(int flag)
 }
 
 // FUNCTION: 0x000e5390
-bool C_vt_003AB500::Func_E5390()
+bool CB3PostEventComponent::Func_E5390()
 {
     Func_E4A30();
     m_134 = 0;
@@ -994,14 +994,14 @@ bool C_vt_003AB500::Func_E5390()
     return true;
 }
 
-// FUNCTION: 0x000e53e0 ?Func_E53E0@C_vt_003AB500@@QAEXHHH@Z
+// FUNCTION: 0x000e53e0 ?Func_E53E0@CB3PostEventComponent@@QAEXHHH@Z
 // (esc195 FeRowLabel wrapper + esc196 FeRowIcon wrapper and Func_E48E0's own convention fix: MATCH)
 // Fills the row item `row` for the racer `racer` shown in the slot `slot`: place in the series, caption, name
 // and the three sprites; the local player's item is selected.
-void C_vt_003AB500::Func_E53E0(int row, int racer, int slot)
+void CB3PostEventComponent::Func_E53E0(int row, int racer, int slot)
 {
     SetRowType(row, 6, 3);
-    const char *series = (const char *)&g_race.series;
+    const char *series = (const char *)&g_game.series;
     int count = g_raceState.numRacers;
     int pos;
     for (pos = 0; pos < count; pos++) {
@@ -1027,14 +1027,14 @@ found:
 
 // FUNCTION: 0x000e54f0
 // Fills the row with one item per racer.
-bool C_vt_003AB500::Func_E54F0()
+bool CB3PostEventComponent::Func_E54F0()
 {
     Func_E4A30();
     int count = g_raceState.numRacers;
     m_134 = 1;
     m_1c8[0x35] = 1;
     for (int i = 0; i < count; i++) {
-        Func_E53E0(m_138, *((signed char *)&g_race + 0x2e0ba + i), i);
+        Func_E53E0(m_138, *((signed char *)&g_game + 0x2e0ba + i), i);
         m_138++;
     }
     Func_E4BD0(0, m_138, g_k398CC0, g_k39697C,0.0f);
@@ -1047,18 +1047,18 @@ __declspec(selectany) void *volatile g_linkEscapeFeWidgets[] = { &g_font, &g_fe_
 extern bool g_fe_463D50;                // 0x00463D50
 extern bool g_fe_463D51;                // 0x00463D51
 extern bool g_fe_463D4F;                // 0x00463D4F
-bool Func_E6780(C_vt_003AB500 *w);      // 0xE6780 (this=EAX; include/frontend/screens_026.h)
-bool Func_E59A0(C_vt_003AB500 *w);      // 0xE59A0 (this=EAX; include/frontend/screens_026.h)
+bool Func_E6780(CB3PostEventComponent *w);      // 0xE6780 (this=EAX; include/frontend/screens_026.h)
+bool Func_E59A0(CB3PostEventComponent *w);      // 0xE59A0 (this=EAX; include/frontend/screens_026.h)
 
 // Per-item arrays inside the 0x140 sprite block (place +0x1c0 bytes, score +0x180 and +0x1a0 ints).
-static inline unsigned char *RowByte(C_vt_003AB500 *w, int off) { return (unsigned char *)w + off; }
-static inline int *RowInt(C_vt_003AB500 *w, int off) { return (int *)((char *)w + off); }
+static inline unsigned char *RowByte(CB3PostEventComponent *w, int off) { return (unsigned char *)w + off; }
+static inline int *RowInt(CB3PostEventComponent *w, int off) { return (int *)((char *)w + off); }
 
-// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVC_vt_003AB500@@HHH@Z (NONMATCHING esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
+// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
 // Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
 // default row width and a second (copied) sprite, the racer's place and score from the lobby (online) or the
 // race (offline), then the caption, the name text, the label and the place/score figures.
-void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
+void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer)
 {
     CONV_STACK(w);
     CONV_STACK(row);
@@ -1066,7 +1066,7 @@ void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
     CONV_STACK(racer);
     CFeRowItem *item = &w->m_items[row];
     int layer = w->m_layer + 1;
-    CFeNode *n = FeAddChildRow((CFeNode *)w->m_12c);
+    CGt2dFrame *n = FeAddChildRow((CGt2dFrame *)w->m_12c);
     item->m_08 = (int)n;
     FeResetRectRow((CFeSpriteDef *)item->m_08);
     w->m_1c8[row] = 6;
@@ -1110,7 +1110,7 @@ void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
             isRacer = false;
             RowByte(w, 0x1c0)[slot] = (unsigned char)Func_2B3B0(score, id);
         } else {
-            score = g_race.current->mode->V58();
+            score = g_game.current->mode->V58();
             RowByte(w, 0x1c0)[slot] = (unsigned char)Func_2B3B0(score, g_netSession.m_localPlayerId);
         }
         RowInt(w, 0x180)[slot] = g_playerScore[racer];
@@ -1122,18 +1122,18 @@ void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
             g_playerScore[racer] = score;
         }
     } else {
-        int count = *((unsigned char *)&g_race + 0x2e183);
+        int count = *((unsigned char *)&g_game + 0x2e183);
         int i;
         for (i = 0; i < count; i++) {
-            if (*((signed char *)&g_race + 0x2e170 + i) == racer)
+            if (*((signed char *)&g_game + 0x2e170 + i) == racer)
                 break;
         }
         if (i >= count)
             i = 0;
         RowByte(w, 0x1c0)[slot] = (unsigned char)i;
-        int total = *(int *)((char *)&g_race + 0x2e148 + racer * 4);
+        int total = *(int *)((char *)&g_game + 0x2e148 + racer * 4);
         RowInt(w, 0x1a0)[slot] = total;
-        RowInt(w, 0x180)[slot] = total - *(int *)((char *)&g_race + 0x2e128 + racer * 4);
+        RowInt(w, 0x180)[slot] = total - *(int *)((char *)&g_game + 0x2e128 + racer * 4);
     }
     w->Func_E7A70(0.0f, slot);
     FeRowSetCaption(w, row, 0, slot);
@@ -1164,17 +1164,17 @@ void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
     FeRowIcon(w, row, icon, 2, 370.0f);
 }
 
-// FUNCTION: 0x000e59a0 ?Func_E59A0@@YA_NPAVC_vt_003AB500@@@Z
+// FUNCTION: 0x000e59a0 ?Func_E59A0@@YA_NPAVCB3PostEventComponent@@@Z
 // (formerly not matching: formerly not matching body and layout match; only callee-saved pushes: game pushes ecx/ebx/ebp/esi/edi at entry, here EBX is shrink-wrapped (pushed before the second loop, popped after it); tried: separate loop counter, if/else vs separate ifs, FindSlot key order)
 // Fills the row with one item per racer in the result order (the lobby's players for an online race,
 // halved for a split view) and sets each one's place from the lobby's scores.
-bool Func_E59A0(C_vt_003AB500 *w)
+bool Func_E59A0(CB3PostEventComponent *w)
 {
     w->Func_E4A30();
     bool online = g_fe_5A3759;
     int count = g_netSession.m_numPlayers;
     if (!online)
-        count = *((unsigned char *)&g_race + 0x2e183);
+        count = *((unsigned char *)&g_game + 0x2e183);
     w->m_134 = 2;
     w->m_1c8[0x35] = 1;
     if (g_fe_463D51)
@@ -1187,12 +1187,12 @@ bool Func_E59A0(C_vt_003AB500 *w)
         }
     } else {
         for (i = 0; i < count; i++) {
-            Func_E5570(w, w->m_138, i, *((signed char *)&g_race + 0x2e178 + i));
+            Func_E5570(w, w->m_138, i, *((signed char *)&g_game + 0x2e178 + i));
             w->m_138++;
         }
     }
     if (online) {
-        CGameMode *mode = g_race.current->mode;
+        CB3GameMode *mode = g_game.current->mode;
         for (i = 0; i < count; i++) {
             CNetPlayer *p = g_netSession.m_players[i];
             int id;
@@ -1221,7 +1221,7 @@ bool Func_E59A0(C_vt_003AB500 *w)
 // FUNCTION: 0x000e81c0
 // Advances the pending selection scan (+0x1F8 = the position being tested, +0x1F9 = the result,
 // negative while none): finds the next position whose entry (+0x1C0) differs from its own index.
-void C_vt_003AB500::Func_E81C0(int count)
+void CB3PostEventComponent::Func_E81C0(int count)
 {
     if (Raw<signed char>(0x1f9) >= 0)
         return;
@@ -1269,10 +1269,10 @@ static __forceinline void FeCopySpriteInline(const CFeSpriteDef *src, CFeSpriteD
     d[15] = sp[15];
 }
 
-// FUNCTION: 0x000e8260 ?Func_E8260@C_vt_003AB500@@QAEXH_N@Z
+// FUNCTION: 0x000e8260 ?Func_E8260@CB3PostEventComponent@@QAEXH_N@Z
 // Moves the sprites of item `index` two layers up (`up`) or down: each is re-allocated on its new layer
 // as a copy and the old one is freed.
-void C_vt_003AB500::Func_E8260(int index, bool up)
+void CB3PostEventComponent::Func_E8260(int index, bool up)
 {
     CFeRowItem *item = &m_items[index];
     int layer = m_layer;
@@ -1324,10 +1324,10 @@ void CFeRowItem::Func_E8A70(float value, int flag)
         m_10[flag]->colour = Lerp(g_feCaptionColour, g_feRowColourHot, value);
 }
 
-// FUNCTION: 0x000e8b70 ?SetItemsOfType@C_vt_003AB500@@QAEXHMH@Z
+// FUNCTION: 0x000e8b70 ?SetItemsOfType@CB3PostEventComponent@@QAEXHMH@Z
 // esc30: matches with the item in EBX once 0xE8A70 is W (CONV_ALIGN_NEED there) and its only driver caller is a provider (the game's 0xE8BC0).
 // Applies a value to every item of a type.
-void C_vt_003AB500::SetItemsOfType(int type, float value, int flag)
+void CB3PostEventComponent::SetItemsOfType(int type, float value, int flag)
 {
     for (int i = 0; i < m_138; i++) {
         if (m_1c8[i] == type)
@@ -1337,11 +1337,11 @@ void C_vt_003AB500::SetItemsOfType(int type, float value, int flag)
 
 extern int g_44D14C;                    // 0x0044D14C (profile_001.cpp)
 
-// FUNCTION: 0x000e7640 ?Func_E7640@C_vt_003AB500@@QAEXH@Z (NONMATCHING esc195: 263 -> 213 with spr=EBX for FeRowSetLabel (FeRowLabel wrapper, spr third); the frame/EBX-index notes below still stand; best score 213; earlier: the game has an `and esp,-16` EBP frame (entry-unaligned provider: its callees SetRowType/FeRowSetText/FeRowSetLabel/Func_E6CB0/FeRowRefreshItem all hold aligned frames) and keeps the index in EBX with the profile limit in [esp+0x14]; ours has no frame and uses EBP for the index; the control flow (mode 2 first, shared FindNextCar tail, two-row epilogue) and the callee argument sets are written from the disassembly, but five of the callees are this TU's own NONMATCHING bodies with other conventions (FeRowSetLabel spr on the stack); sv16_04: g_profile read once into `prof` at the top = the game's entry `mov eax,[g_profile]`, which moves mode to ECX (caller 0xE78B0 now MATCH); best score 263)
+// FUNCTION: 0x000e7640 ?Func_E7640@CB3PostEventComponent@@QAEXH@Z (NONMATCHING esc195: 263 -> 213 with spr=EBX for FeRowSetLabel (FeRowLabel wrapper, spr third); the frame/EBX-index notes below still stand; best score 213; earlier: the game has an `and esp,-16` EBP frame (entry-unaligned provider: its callees SetRowType/FeRowSetText/FeRowSetLabel/Func_E6CB0/FeRowRefreshItem all hold aligned frames) and keeps the index in EBX with the profile limit in [esp+0x14]; ours has no frame and uses EBP for the index; the control flow (mode 2 first, shared FindNextCar tail, two-row epilogue) and the callee argument sets are written from the disassembly, but five of the callees are this TU's own NONMATCHING bodies with other conventions (FeRowSetLabel spr on the stack); sv16_04: g_profile read once into `prof` at the top = the game's entry `mov eax,[g_profile]`, which moves mode to ECX (caller 0xE78B0 now MATCH); best score 263)
 // Adds the three "cars to unlock" rows of the summary for `mode` (0, 1 or 2): each one a slot with
 // its limit and request value, a text-and-label row of type 10, then the next car of that class
 // (and, when there is one, a second row for it).
-void C_vt_003AB500::Func_E7640(int mode)
+void CB3PostEventComponent::Func_E7640(int mode)
 {
     int *req = (int *)&g_frontEndRequest;
     char *prof = (char *)g_profile;
@@ -1404,8 +1404,8 @@ void C_vt_003AB500::Func_E7640(int mode)
     }
 }
 
-// FUNCTION: 0x000e78b0 ?Func_E78B0@C_vt_003AB500@@QAE_NH@Z
-bool C_vt_003AB500::Func_E78B0(int mode)
+// FUNCTION: 0x000e78b0 ?Func_E78B0@CB3PostEventComponent@@QAE_NH@Z
+bool CB3PostEventComponent::Func_E78B0(int mode)
 {
     Func_E4A30();
     int n = m_138;
@@ -1426,7 +1426,7 @@ bool C_vt_003AB500::Func_E78B0(int mode)
 }
 
 // FUNCTION: 0x000e7e40
-void C_vt_003AB500::SetCameraTarget()
+void CB3PostEventComponent::SetCameraTarget()
 {
     CVec4 c = *(const CVec4 *)g_feCameraTarget;
     c.w = g_fe_557A60;
@@ -1436,10 +1436,10 @@ void C_vt_003AB500::SetCameraTarget()
 extern float g_fe_5719CC;               // 0x005719CC
 extern float g_fe_57198C;               // 0x0057198C (declared in C_vt_003AB500.h)
 
-// FUNCTION: 0x000e7ea0 ?Func_E7EA0@C_vt_003AB500@@QAEXM@Z
+// FUNCTION: 0x000e7ea0 ?Func_E7EA0@CB3PostEventComponent@@QAEXM@Z
 // Per-frame slide-in of the rows. Phases 2 and 5 advance the clock m_13c by dt and move each row's first
 // sprite from g_fe_57198C towards 0; phases 3 and 4 only re-colour the camera target sprite.
-void C_vt_003AB500::Func_E7EA0(float dt)
+void CB3PostEventComponent::Func_E7EA0(float dt)
 {
     float prev;
     switch (g_feScreenPhase) {
@@ -1493,7 +1493,7 @@ void C_vt_003AB500::Func_E7EA0(float dt)
 
 // FUNCTION: 0x000e83c0
 // Centres the sprites of an item vertically on y.
-void C_vt_003AB500::CentreItemY(int index, float y)
+void CB3PostEventComponent::CentreItemY(int index, float y)
 {
     CFeRowItem *item = &m_items[index];
     CFeSpriteDef *spr = item->m_00;
@@ -1508,10 +1508,10 @@ void C_vt_003AB500::CentreItemY(int index, float y)
     }
 }
 
-// FUNCTION: 0x000e6c40 ?Func_E6C40@C_vt_003AB500@@QAEXHHPAUCFeSpriteDef@@H@Z
+// FUNCTION: 0x000e6c40 ?Func_E6C40@CB3PostEventComponent@@QAEXHHPAUCFeSpriteDef@@H@Z
 // esc195: spr (EBX, forwarded) arrives direct once E6CB0 calls this through FeRowSetup and the driver no longer
 // calls it from its aligned CallerA/AlignedHelper frames (the game's only caller is E6CB0).
-void C_vt_003AB500::Func_E6C40(int type, int index, CFeSpriteDef *spr, int textIndex)
+void CB3PostEventComponent::Func_E6C40(int type, int index, CFeSpriteDef *spr, int textIndex)
 {
     int a;
     switch (type) {
@@ -1531,10 +1531,10 @@ void C_vt_003AB500::Func_E6C40(int type, int index, CFeSpriteDef *spr, int textI
     FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
 }
 
-// FUNCTION: 0x000e5b10 ?Func_E5B10@C_vt_003AB500@@QAEXHHHPAUCFeSpriteDef@@0@Z
+// FUNCTION: 0x000e5b10 ?Func_E5B10@CB3PostEventComponent@@QAEXHHHPAUCFeSpriteDef@@0@Z
 // esc195: matched once FeRowSetLabel took spr in EBX (FeRowLabel wrapper, spr third) and the SetupFontText
 // stand-in clobbers XMM3 like the game's (the 1.0 then lives in XMM4 across the two label calls).
-void C_vt_003AB500::Func_E5B10(int a, int index, int textIndex, CFeSpriteDef *spr, CFeSpriteDef *spr2)
+void CB3PostEventComponent::Func_E5B10(int a, int index, int textIndex, CFeSpriteDef *spr, CFeSpriteDef *spr2)
 {
     SetRowType(index, 1, a);
     FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, g_k3A7964);
@@ -1548,7 +1548,7 @@ extern float g_fe_571A7C;               // 0x00571A7C (length of the pulse intro
 extern float g_fe_571A50;               // 0x00571A50
 extern float g_fe_571A38;               // 0x00571A38
 
-// FUNCTION: 0x000e84e0 ?Func_E84E0@C_vt_003AB500@@QAEXM@Z (NONMATCHING; tried: dt as t / separate t, nested
+// FUNCTION: 0x000e84e0 ?Func_E84E0@CB3PostEventComponent@@QAEXM@Z (NONMATCHING; tried: dt as t / separate t, nested
 // tail-call placement, volatile first clock store (kept), split 360 and pi/180 multiplies, function-scope c,
 // prog=0 init, volatile horizon (228), volatile dt param (242), no volatile clock store (235), dropping the unused
 // ClampF ct (223; the game keeps that clamp: 334 insns vs ours 319); suspect: the game keeps horizon in a stack
@@ -1557,7 +1557,7 @@ extern float g_fe_571A38;               // 0x00571A38
 // slots and does not reuse the dt slot for prog); layout, sfx loops and the E80D0/E83C0 call sequence agree.
 // Per-frame update of the rows in the "swap" state (m_134 1 or 2): pulses the selected row, then fades the
 // rows in and slides the tail rows past each other (m_1c8[0x30..0x35] = the flag bytes at +0x1F8..+0x1FD).
-void C_vt_003AB500::Func_E84E0(float dt)
+void CB3PostEventComponent::Func_E84E0(float dt)
 {
     if (g_feScreenPhase < 2)
         return;
@@ -1678,10 +1678,10 @@ void C_vt_003AB500::Func_E84E0(float dt)
     }
 }
 
-// FUNCTION: 0x000e9900 ?Slot0@C_vt_003AB500@@UAEXH@Z
+// FUNCTION: 0x000e9900 ?Slot0@CB3PostEventComponent@@UAEXH@Z
 // p605_like: phase test written `phase > 4 ? (phase == 5 ...) : SetCameraTarget()`, which puts SetCameraTarget's block last as the game has it.
 // Widget slot 0 (per-frame update): dispatches on the row's state to the per-state update.
-void C_vt_003AB500::Slot0(int arg)
+void CB3PostEventComponent::Slot0(int arg)
 {
     CONV_ALIGN_NEED();
     switch (m_134) {
@@ -1711,7 +1711,7 @@ void C_vt_003AB500::Slot0(int arg)
 // Frees a root sprite node: its children, then the node itself from its parent's list.
 static __forceinline void FeRowFreeRoot(void *p)
 {
-    CFeNode *node = (CFeNode *)p;
+    CGt2dFrame *node = (CGt2dFrame *)p;
     node->FreeChildren();
     CFeBlockList *list = &node->parent->kids;
     CFeBlock *block = (CFeBlock *)node - 1;
@@ -1729,9 +1729,9 @@ static __forceinline void FeRowFreeRoot(void *p)
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x000e99a0 ?Release@C_vt_003AB500@@UAEXXZ (NONMATCHING body/frame/spill slots match; differs only in the first sprite free: game computes (layer+1)<<4 then +4 (lea ecx,[edi+1]; shl) where ours folds +0x14 into the displacement, and the order of the two loop-init spills/reloads (i, p); tried: pointer-walk p[-3..5] (the inner pointer walk with do/while gave 350 -> 98 differing lines), short layer, layer1 local, (short)(m_layer+1), per-item struct fields, decl order of i/p)
+// FUNCTION: 0x000e99a0 ?Release@CB3PostEventComponent@@UAEXXZ (NONMATCHING body/frame/spill slots match; differs only in the first sprite free: game computes (layer+1)<<4 then +4 (lea ecx,[edi+1]; shl) where ours folds +0x14 into the displacement, and the order of the two loop-init spills/reloads (i, p); tried: pointer-walk p[-3..5] (the inner pointer walk with do/while gave 350 -> 98 differing lines), short layer, layer1 local, (short)(m_layer+1), per-item struct fields, decl order of i/p)
 // Widget slot 1: hands every item's sprite blocks (and the root node) back to their heaps.
-void C_vt_003AB500::Release()
+void CB3PostEventComponent::Release()
 {
     int layer = m_layer;
     m_active = false;
@@ -1802,7 +1802,7 @@ extern bool g_fe_463D4D;                // 0x00463D4D
 extern bool g_fe_463D4F;                // 0x00463D4F
 extern unsigned short g_fe_74C144[];    // 0x0074C144 (a racer-name-sized string slot after the race state)
 
-// FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXPAVC_vt_003AB500@@HH@Z
+// FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXPAVCB3PostEventComponent@@HH@Z
 // esc202: MATCH (75 -> 16 -> 0): the second text-bank string is read whenever g_fe_463D4D is set (the game tests
 // `first` only for the first FeRowSetText call), and the colour copy moved into FeCopyColour (no entry pad).
 // Sets item `index` up as a two-line entry: line 0 (slot 0, only when there are two) and line 1
@@ -1812,7 +1812,7 @@ extern unsigned short g_fe_74C144[];    // 0x0074C144 (a racer-name-sized string
 // not have. The same copy in a call-free forceinline helper keeps the plain entry (R11: an aligned object inside
 // an inline helper that calls nothing does not count).
 static __forceinline void FeCopyColour(CVec4 *d, const CVec4 *s) { *d = *s; }
-void FeRowSetNames(C_vt_003AB500 *w, int a, int index)
+void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
 {
     w->SetRowType(index, 2, a);
     FeCopyColour(&w->m_items[index].m_00->colour, &g_fe_4A3490);
@@ -1843,10 +1843,10 @@ void FeRowSetNames(C_vt_003AB500 *w, int a, int index)
     FeRowSetText(w, index, 1, second, 1.0f, g_fe_571A54);
 }
 
-// FUNCTION: 0x000e6b70 ?Func_E6B70@@YA_NPAVC_vt_003AB500@@@Z (NONMATCHING esc202: 0xE79A0 now MATCHes (EBX index), score still 37: only the float set-up is left: the game computes `a`, stores it to the outgoing slot, then re-reads ref size+pos for `b`; tried (esc202): item pointer + inline call args, item + s0/s1 locals + inline args, a shared ref-sum local for a only, all-from-item expressions (44), a `half` local (44); earlier: the float set-up: game folds the +0xC item offset into the displacements (ecx=this+row*36), loads 0.5 early and re-adds size+pos for the second value; tried: item pointer vs w->m_items[row] repeated, shared vs repeated size+pos sum)
+// FUNCTION: 0x000e6b70 ?Func_E6B70@@YA_NPAVCB3PostEventComponent@@@Z (NONMATCHING esc202: 0xE79A0 now MATCHes (EBX index), score still 37: only the float set-up is left: the game computes `a`, stores it to the outgoing slot, then re-reads ref size+pos for `b`; tried (esc202): item pointer + inline call args, item + s0/s1 locals + inline args, a shared ref-sum local for a only, all-from-item expressions (44), a `half` local (44); earlier: the float set-up: game folds the +0xC item offset into the displacements (ecx=this+row*36), loads 0.5 early and re-adds size+pos for the second value; tried: item pointer vs w->m_items[row] repeated, shared vs repeated size+pos sum)
 // Starts the results row view: sets up the next entry (state 4), then lays the entry out between its
 // first two sprites and the fixed column at 180.
-bool Func_E6B70(C_vt_003AB500 *w)
+bool Func_E6B70(CB3PostEventComponent *w)
 {
     w->Func_E4A30();
     int row = w->m_138;
@@ -1864,13 +1864,13 @@ bool Func_E6B70(C_vt_003AB500 *w)
     return true;
 }
 
-// FUNCTION: 0x000e8420 ?SwapRows@C_vt_003AB500@@QAEXHH@Z
+// FUNCTION: 0x000e8420 ?SwapRows@CB3PostEventComponent@@QAEXHH@Z
 // Swaps rows `a` and `b`: their type bytes, the 8 bytes their target positions (m_08) point at, the whole
 // items, and the selection byte (+0x1FA) when it names one of them. esc30: the game's type-byte operands are
 // [a + this + 0x1c0] (index register as SIB base); only integer address arithmetic `a + (int)this` in a member
 // gives that order (a free FeRowSwap(w, a, b) with the same form, and `(char *)this + 0x1c0 + a`, give [this + a]).
 // m_08 is re-read for the second store (the first store may alias it).
-void C_vt_003AB500::SwapRows(int a, int b)
+void CB3PostEventComponent::SwapRows(int a, int b)
 {
     CFeRowItem *pa = &m_items[a];
     CFeRowItem *pb = &m_items[b];
@@ -1902,9 +1902,9 @@ float g_fe_5719D4;                                       // 0x005719d4
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000e46d0 ?Func_E46D0@C_vt_003AB500@@QAEXHMHH@Z (NONMATCHING esc196: 107 -> 8: the SetPromptText stand-in now reads pos/pivot/colour (they were dropped), layer read before the item address, g_textBank read at its use, FeRowPromptText wrapper at the aligned E6CB0/E68F0 calls and the driver call out of AlignedHelper (else this goes to the stack); left: `lea eax,[eax+eax*8]` scheduled after the layer movsx (game: before `push esi`); tried: bank/layer/item/buf orders, `m_items + index`; earlier: convention matches (this=ECX, index=EAX, v=XMM2, ret 8; item pointer/layer read before the text bump) but callee-saved homes differ: game keeps this-copy/item in EBX, layer in ESI, buffer in EDI, here item=ESI, layer=EDI, buffer=EBX; tried: layer/item/bank order, ref fields read before Alloc (needed for XMM2); permuter candidate)
+// FUNCTION: 0x000e46d0 ?Func_E46D0@CB3PostEventComponent@@QAEXHMHH@Z (NONMATCHING esc196: 107 -> 8: the SetPromptText stand-in now reads pos/pivot/colour (they were dropped), layer read before the item address, g_textBank read at its use, FeRowPromptText wrapper at the aligned E6CB0/E68F0 calls and the driver call out of AlignedHelper (else this goes to the stack); left: `lea eax,[eax+eax*8]` scheduled after the layer movsx (game: before `push esi`); tried: bank/layer/item/buf orders, `m_items + index`; earlier: convention matches (this=ECX, index=EAX, v=XMM2, ret 8; item pointer/layer read before the text bump) but callee-saved homes differ: game keeps this-copy/item in EBX, layer in ESI, buffer in EDI, here item=ESI, layer=EDI, buffer=EBX; tried: layer/item/bank order, ref fields read before Alloc (needed for XMM2); permuter candidate)
 // Gives item `index` a 36 high prompt text sprite (slot `a`, text `b`, pivot x `v`) right of its first sprite.
-void C_vt_003AB500::Func_E46D0(int index, float v, int a, int b)
+void CB3PostEventComponent::Func_E46D0(int index, float v, int a, int b)
 {
     int layer = m_layer + 2;
     CFeRowItem *item = &m_items[index];
@@ -1927,16 +1927,16 @@ void C_vt_003AB500::Func_E46D0(int index, float v, int a, int b)
 
 extern int g_fe_4D4960[2];              // 0x004D4960 (the two numbers shown by the crash-breaker screen)
 
-// FUNCTION: 0x000e68f0 ?Func_E68F0@C_vt_003AB500@@QAEXHMM@Z (NONMATCHING esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded)
+// FUNCTION: 0x000e68f0 ?Func_E68F0@CB3PostEventComponent@@QAEXHMM@Z (NONMATCHING esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded)
 // Adds the two-figure row at `n`: SetRowType(n, 4, 4) inlined (a centre node and a bar of the kind-4
 // width), then the two signed figures g_fe_4D4960[1] and [0] as labels at offsets `b` and `a`.
-void C_vt_003AB500::Func_E68F0(int n, float b, float a)
+void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
 {
     int layer = m_layer + 1;
     CFeRowItem *item = &m_items[n];
     float scale = 1.0f;
     float centre = g_fe_571A14;
-    CFeNode *node = FeAddChildRow((CFeNode *)m_12c);
+    CGt2dFrame *node = FeAddChildRow((CGt2dFrame *)m_12c);
     item->m_08 = (int)node;
     FeResetRectRow((CFeSpriteDef *)item->m_08);
     m_1c8[n] = 4;
@@ -1983,15 +1983,15 @@ void C_vt_003AB500::Func_E68F0(int n, float b, float a)
     }
 }
 
-// FUNCTION: 0x000e6320 ?Func_E6320@C_vt_003AB500@@QAEXHHHH@Z (NONMATCHING esc202: 251 -> 182 with SetRowType's bar set-up form in both bar blocks (the wrap block: sz2/anchor2 CVec2s first, label->pos.x - 30.0f literal); left: the 1.0 hoist lands in XMM0 (game XMM1) from the AddChild stores on, which renumbers the rest; prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
+// FUNCTION: 0x000e6320 ?Func_E6320@CB3PostEventComponent@@QAEXHHHH@Z (NONMATCHING esc202: 251 -> 182 with SetRowType's bar set-up form in both bar blocks (the wrap block: sz2/anchor2 CVec2s first, label->pos.x - 30.0f literal); left: the 1.0 hoist lands in XMM0 (game XMM1) from the AddChild stores on, which renumbers the rest; prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
 // Adds a tally row (this=EAX, index=EDX): a centre node and a bar sprite of the default row width,
 // then the text (a plain string for a count of 1, else textB with the count formatted in) centred
 // at x=320 in a text sprite, and the bar resized to wrap that text (60 wider, 30 left of it).
-void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
+void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int count)
 {
     CFeRowItem *item = &m_items[index];
     int layer = m_layer + 1;
-    CFeNode *n = FeAddChildRow((CFeNode *)m_12c);
+    CGt2dFrame *n = FeAddChildRow((CGt2dFrame *)m_12c);
     item->m_08 = (int)n;
     FeResetRectRow((CFeSpriteDef *)item->m_08);
     m_1c8[index] = 3;
@@ -2045,9 +2045,9 @@ void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
 }
 
-// FUNCTION: 0x000e66b0 ?Func_E66B0@C_vt_003AB500@@QAEXXZ (NONMATCHING only the load/add schedule of the third count sum (game loads the three ints before the movsx bytes and ends with `sub eax,[0x463fe0]`) - ours reassociates into all adds then all subs; convention, pad and the two other rows match; tried: one expression in both index orders, stepwise += / -= both orders, parenthesised differences, sum-minus-sum, five named diffs, rolled loop skipping i==3 (best of these, 16 diff lines vs 18); esc128: descending loop skipping 3 (28, two loads fewer), an inline cnt-used helper per term (29), `+ -used[i]` terms (29), unsigned used (40); suspect: the game's terms come from separate named fields/globals or an unrolled descending loop, so c2 keeps the left-to-right chain; best score 29)
+// FUNCTION: 0x000e66b0 ?Func_E66B0@CB3PostEventComponent@@QAEXXZ (NONMATCHING only the load/add schedule of the third count sum (game loads the three ints before the movsx bytes and ends with `sub eax,[0x463fe0]`) - ours reassociates into all adds then all subs; convention, pad and the two other rows match; tried: one expression in both index orders, stepwise += / -= both orders, parenthesised differences, sum-minus-sum, five named diffs, rolled loop skipping i==3 (best of these, 16 diff lines vs 18); esc128: descending loop skipping 3 (28, two loads fewer), an inline cnt-used helper per term (29), `+ -used[i]` terms (29), unsigned used (40); suspect: the game's terms come from separate named fields/globals or an unrolled descending loop, so c2 keeps the left-to-right chain; best score 29)
 // Adds a row for each non-zero tally count (this=ESI).
-void C_vt_003AB500::Func_E66B0()
+void CB3PostEventComponent::Func_E66B0()
 {
     char *req = (char *)&g_frontEndRequest;
     const signed char *cnt = (const signed char *)(req + 0x35C);
@@ -2069,10 +2069,10 @@ void C_vt_003AB500::Func_E66B0()
     }
 }
 
-// FUNCTION: 0x000e6780 ?Func_E6780@@YA_NPAVC_vt_003AB500@@@Z
+// FUNCTION: 0x000e6780 ?Func_E6780@@YA_NPAVCB3PostEventComponent@@@Z
 // Starts the results row: the tally rows (or the request's rows), laid out in columns, with the
 // last row's sprite moved under its predecessor.
-bool Func_E6780(C_vt_003AB500 *w)
+bool Func_E6780(CB3PostEventComponent *w)
 {
     w->Func_E4A30();
     float z = g_fe_57198C;
@@ -2106,9 +2106,9 @@ bool Func_E6780(C_vt_003AB500 *w)
     return true;
 }
 
-// FUNCTION: 0x000e80d0 ?FeRowUpdateText@@YGXHPBGMPAVC_vt_003AB500@@H@Z
+// FUNCTION: 0x000e80d0 ?FeRowUpdateText@@YGXHPBGMPAVCB3PostEventComponent@@H@Z
 // Frees slot `slot` of item `index` when text is null, else lays the text out again in the same sprite.
-void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scale, C_vt_003AB500 *w, int slot)
+void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scale, CB3PostEventComponent *w, int slot)
 {
     CONV_STACK(w);
     CONV_STACK(slot);
@@ -2130,10 +2130,10 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
     *(int *)&spr->m_2C = 0;
 }
 
-// FUNCTION: 0x000e9c50 ?Func_E9C50@@YGXPAVC_vt_003AB500@@@Z (NONMATCHING loop homes: the game keeps the row IV `i` and a separate tag-index IV (0xEC, += 2) in stack slots with w in EBP and recomputes the tag pointer as lea [w+(k+j)*2] per column; ours strength-reduces the tag pointer (lea edi,[w+0x1d8], add 2) and keeps i in EBP, w reloaded into ECX; bit8 in BL, the call set-up and slot select match; tried: separate k IV, int-cast address form, &array[k+j] form)
+// FUNCTION: 0x000e9c50 ?Func_E9C50@@YGXPAVCB3PostEventComponent@@@Z (NONMATCHING loop homes: the game keeps the row IV `i` and a separate tag-index IV (0xEC, += 2) in stack slots with w in EBP and recomputes the tag pointer as lea [w+(k+j)*2] per column; ours strength-reduces the tag pointer (lea edi,[w+0x1d8], add 2) and keeps i in EBP, w reloaded into ECX; bit8 in BL, the call set-up and slot select match; tried: separate k IV, int-cast address form, &array[k+j] form)
 // Re-lays out the value text of every RACE RESULTS row that has none yet (tag word without 0x400):
 // FeFindRowSprite fills the tag (back to 0x400 once the row has a text), then FeRowUpdateText draws it.
-void __stdcall Func_E9C50(C_vt_003AB500 *w)
+void __stdcall Func_E9C50(CB3PostEventComponent *w)
 {
     if (w->m_active &&w->m_134 == 3) {
         int k = 0xEC;
@@ -2197,8 +2197,8 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
     if (!net)
         res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
     else {
-        CGameMode *gm = g_race.current->mode;
-        if (gm->V37() == 4 && (!NetAllPlayersFinished() || !((char *)g_race.current->mode)[0x73])) {
+        CB3GameMode *gm = g_game.current->mode;
+        if (gm->V37() == 4 && (!NetAllPlayersFinished() || !((char *)g_game.current->mode)[0x73])) {
             // nothing to show yet
         } else if (mode == 1) {
             int id = -1;
@@ -2312,8 +2312,8 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 // ---- mvp_loop55: the RACE RESULTS rows (BURNOUT POINTS, TAKEDOWNS, ...) ----
 #include "fx/fxtypes.h"                 // BreakerKind
 extern char g_fe_463D49;                // 0x00463D49 g_frontEndRequest+0xD1 (series: show the series totals)
-extern int g_seriesTotalA;              // 0x004D5260 g_race+0x2E0C0 (Func_61FC0 adds the result's +0x4C)
-extern int g_seriesTotalB;              // 0x004D5264 g_race+0x2E0C4 (Func_61FC0 adds the result's +0x68)
+extern int g_seriesTotalA;              // 0x004D5260 g_game+0x2E0C0 (Func_61FC0 adds the result's +0x4C)
+extern int g_seriesTotalB;              // 0x004D5264 g_game+0x2E0C4 (Func_61FC0 adds the result's +0x68)
 extern UTF16 g_feThousandsSep;          // 0x003F7B00 L','
 extern char g_739C60[];                 // 0x00739C60 the breaker state BreakerKind reads (EDX)
 
@@ -2333,13 +2333,13 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
     return (CFeSpriteDef *)buf;
 }
 
-// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVC_vt_003AB500@@IH@Z (NONMATCHING draft from the disassembly, mvp_loop55; esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
+// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING draft from the disassembly, mvp_loop55; esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
 // The value text of RACE RESULTS row `bit` for player `mode`: 1 points (+0x4C; series total in a series),
 // 2 the place name, 4 a time (+0x0C), 8 takedowns (+0x68; series total), 0x10/0x20/0x80 money (+0x84/+0x90/
 // +0x98), 0x40 the breaker kind's name, 0x100 the race money plus the extra, 0x200 a count (+0x88). The row's
 // tag word (w's shorts at 0xEC + index*2 + mode) starts at 0x400 and becomes `bit` when the row has no value;
 // the text is then 0x9CC. Online the values come from the net result records.
-CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned bit, int mode)
+CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, unsigned bit, int mode)
 {
     CONV_STACK(w);                      // index=EAX, the rest on the stack, ret 0xC (as the old stand-in)
     CONV_STACK(bit);
@@ -2355,8 +2355,8 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned b
     if (!net)
         res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
     else {
-        CGameMode *gm = g_race.current->mode;
-        if (gm->V37() == 4 && (!NetAllPlayersFinished() || !((char *)g_race.current->mode)[0x73])) {
+        CB3GameMode *gm = g_game.current->mode;
+        if (gm->V37() == 4 && (!NetAllPlayersFinished() || !((char *)g_game.current->mode)[0x73])) {
             // nothing to show yet
         } else if (mode == 1) {
             int id = -1;
@@ -2439,7 +2439,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned b
             return 0;
         int extra;
         if (net) {
-            if (!recB || !((char *)g_race.current->mode)[0x72]) {
+            if (!recB || !((char *)g_game.current->mode)[0x72]) {
                 tags[0] = 0x100;
                 return RowText(0x9CC);
             }
@@ -2476,7 +2476,7 @@ float g_feRowFadeB[2];                  // 0x004688AC
 
 // One value row of the summary: value, start 0, the value text (E7A70 formats it into m_140[idx]),
 // type 7 (or `type`), the caption, the value label.
-static __forceinline void FeSummaryRow(C_vt_003AB500 *w, int value, int textId, int type, int typeArg)
+static __forceinline void FeSummaryRow(CB3PostEventComponent *w, int value, int textId, int type, int typeArg)
 {
     int idx = w->m_138;
     w->Raw<int>(0x1a0 + idx * 4) = value;
@@ -2488,11 +2488,11 @@ static __forceinline void FeSummaryRow(C_vt_003AB500 *w, int value, int textId, 
     FeRowLabel(spr, w, idx, 1, 1.0f, g_fe_571A54);
 }
 
-// FUNCTION: 0x000e6f60 ?Func_E6F60@C_vt_003AB500@@ (NONMATCHING esc195: 1362 -> 1360 with the FeRowLabel wrapper; esc196: FeSummaryRow `__forceinline` (the game expands those rows inline) 1360 -> 893, ours 400 insns vs 475, 260 moved: next, compare the remaining rows against the disassembly; MVP draft (p564: harness-visible) from the disassembly, round 65; this=ECX, mode=EAX, `and esp,-16`
+// FUNCTION: 0x000e6f60 ?Func_E6F60@CB3PostEventComponent@@ (NONMATCHING esc195: 1362 -> 1360 with the FeRowLabel wrapper; esc196: FeSummaryRow `__forceinline` (the game expands those rows inline) 1360 -> 893, ours 400 insns vs 475, 260 moved: next, compare the remaining rows against the disassembly; MVP draft (p564: harness-visible) from the disassembly, round 65; this=ECX, mode=EAX, `and esp,-16`
 // frame; not tried for a match)
 // The score rows of the race summary for `mode` (0 = BURNOUT POINTS, 1 = TAKEDOWN BREAKDOWN, 2 = the third
 // summary): the rows of the race, then a type-9 total row. In a two-player/online session only the total.
-void C_vt_003AB500::Func_E6F60(int mode)
+void CB3PostEventComponent::Func_E6F60(int mode)
 {
     char *req = (char *)&g_frontEndRequest;
     int total = 0;
@@ -2566,9 +2566,9 @@ static inline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
 // p570: harness-visible this costs SetItemsOfType 0xE8B70 its match (its diff starts at the entry: the game has an `and esp,-16`
 // frame and type in ECX, `sub ecx,0` switch; ours, with the draft's constant-type calls (0xB/9/10), is frameless with type in EAX);
 // tried: CONV_ALIGN16_OBJ in the draft, the driver's provider calling the draft instead of SetItemsOfType, neither.
-// esc75: promoted. With the harness stand-in in C_vt_003AB500.stubs.cpp removed (the p570 test linked the draft
+// esc75: promoted. With the harness stand-in in CB3PostEventComponent.stubs.cpp removed (the p570 test linked the draft
 // next to that stand-in, /FORCE kept the first), SetItemsOfType and the other 25 matches hold (26/58 both ways).
-// FUNCTION: 0x000e8bc0 ?Func_E8BC0@C_vt_003AB500@@QAEXH@Z (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
+// FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
 // the stack, ret 4, `and esp,-16` frame; not tried for a match)
 // Per-frame update of the summary rows (states 5/6): phases 2..4 re-colour the camera target; phase 5 runs the
 // reveal clock m_13c: each row slides in 0.4 s after the previous one (swoosh cue), its value counts up, the
@@ -2577,12 +2577,12 @@ static inline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
 // esc75 (RULES esc44/esc43_traffic): E8BC0's 16-aligned body would re-home the EBX item parameter of 0xE8A70 two
 // levels below (via SetItemsOfType) on the stack; the call into that subtree goes through a wrapper with no
 // aligned object, so the pre-inlining direct caller of SetItemsOfType holds none.
-static __forceinline void CallSetItemsOfType(C_vt_003AB500 *w, int type, float value, int flag)
+static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type, float value, int flag)
 {
     w->SetItemsOfType(type, value, flag);
 }
 
-void C_vt_003AB500::Func_E8BC0(int arg)
+void CB3PostEventComponent::Func_E8BC0(int arg)
 {
     float dt = *(float *)&arg;
     float k = g_fe_5719CC;

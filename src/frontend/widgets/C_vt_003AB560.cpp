@@ -1,4 +1,4 @@
-// Front-end widget C_vt_003AB560 (config/tu_split.csv tu 286, 0xBAB00-0xBC4F0, .CRT$XCU segment
+// Front-end widget CB3BuddyDisplayComponent (config/tu_split.csv tu 286, 0xBAB00-0xBC4F0, .CRT$XCU segment
 // 271: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -73,7 +73,7 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
     return 1;
 }
 
-// FUNCTION: 0x000bab00 ?Func_BAB00@C_vt_003AB560@@QAE_NH@Z NONMATCHING
+// FUNCTION: 0x000bab00 ?Func_BAB00@CB3BuddyDisplayComponent@@QAE_NH@Z NONMATCHING
 // NONMATCHING (esc162: 691 -> 254). Fixed: returns bool (true), the list anchor is (0, 1) and the
 // name/state pivots (0, 0.5) (were 0), name[0x10], the second root reset through m_root, a white
 // CVec4 local per icon (hoisted temporaries + movaps), the used-list link through a local, the panel
@@ -106,7 +106,7 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 // The cell table rows (draw 0x1C3750/0x1C4750, icons 0x1C4A00) follow the disassembly.
 // Activate: lays the nine name buffers out in `arg`, builds the root, the panel and the table of
 // icon/name/state cells, then fills the first page from the buddy library.
-bool C_vt_003AB560::Func_BAB00(int arg)
+bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
 {
     m_active = true;
     m_0B = false;
@@ -313,7 +313,7 @@ bool C_vt_003AB560::Func_BAB00(int arg)
     return true;
 }
 
-// FUNCTION: 0x000bb320 ?Slot0@C_vt_003AB560@@UAEXH@Z NONMATCHING
+// FUNCTION: 0x000bb320 ?Slot0@CB3BuddyDisplayComponent@@UAEXH@Z NONMATCHING
 // NONMATCHING: frame 0x3c vs the game's 0x5c and a different loop shape. The game keeps the "new
 // message" flag in a stack byte initialised before the loop and builds the icon fields through eight
 // CVec2 stack temporaries (one per branch: esp+0x18..0x54, from inlined icon setters), with one
@@ -322,7 +322,7 @@ bool C_vt_003AB560::Func_BAB00(int arg)
 // Tried: 1 structure only (shared setter); the per-branch inline setters were not attempted.
 // Per-frame poll of the roster: refreshes the page after a kick/state change, and for each visible
 // entry picks the status icon (and plays a cue when a new message arrives).
-void C_vt_003AB560::Slot0(int arg)
+void CB3BuddyDisplayComponent::Slot0(int arg)
 {
     if (!g_buddyClient.m_connected)
         return;
@@ -408,7 +408,7 @@ void C_vt_003AB560::Slot0(int arg)
 
 // FUNCTION: 0x000bbb10
 // Slot 1: free the sprites (three layers) and the root node.
-void C_vt_003AB560::Release()
+void CB3BuddyDisplayComponent::Release()
 {
     m_active = false;
     if (m_E70)
@@ -469,7 +469,7 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
     return text[0] ? 0 : 0x11;
 }
 
-// FUNCTION: 0x000bbb90 ?Func_BBB90@C_vt_003AB560@@QAEX_N@Z NONMATCHING
+// FUNCTION: 0x000bbb90 ?Func_BBB90@CB3BuddyDisplayComponent@@QAEX_N@Z NONMATCHING
 // NONMATCHING (esc162: 713 -> 70; esc164: 70 -> 61; esc166: 61 -> 9, register choice only: the game
 // keeps m_scroll and the string offset in ESI and the name's character in DX, ours EAX/EDX and SI.
 // esc166: the loop-head padding was a side effect of ours being 2 bytes longer before the loop (c2 pads
@@ -492,7 +492,7 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 // Refreshes the roster page: the nine visible entries (name, state text, colour) from the buddy
 // library, the online count (with a sound cue when it changes), the list cursor and the scroll.
 // `keepCursor` false: follow the entry that had the cursor by its name.
-void C_vt_003AB560::Func_BBB90(bool keepCursor)
+void CB3BuddyDisplayComponent::Func_BBB90(bool keepCursor)
 {
     int newPos = m_list.pos;
     UTF16 saved[16];
@@ -615,12 +615,12 @@ void C_vt_003AB560::Func_BBB90(bool keepCursor)
 
 // FUNCTION: 0x000bc2f0
 // Menu-pad navigation of the buddy list: returns true when the selection or the scroll changed.
-bool C_vt_003AB560::Func_BC2F0()
+bool CB3BuddyDisplayComponent::Func_BC2F0()
 {
     if (!m_E84 || !m_E7C)
         return false;
     int old = m_list.pos;
-    if (g_race.input.MenuUp(0)) {
+    if (g_game.input.MenuUp(0)) {
         if (m_list.pos != 0) {
             m_list.pos--;
             Func_BC3E0();
@@ -632,7 +632,7 @@ bool C_vt_003AB560::Func_BC2F0()
             g_sfx.Func_141400();
             return true;
         }
-    } else if (g_race.input.MenuDown(0)) {
+    } else if (g_game.input.MenuDown(0)) {
         if (m_list.Next()) {
             Func_BC3E0();
             g_sfx.Func_141400();
@@ -653,9 +653,9 @@ bool C_vt_003AB560::Func_BC2F0()
     return true;
 }
 
-// FUNCTION: 0x000bc3e0 ?Func_BC3E0@C_vt_003AB560@@QAEXXZ
+// FUNCTION: 0x000bc3e0 ?Func_BC3E0@CB3BuddyDisplayComponent@@QAEXXZ
 // Re-anchor the highlight sprite on the selected entry's text.
-void C_vt_003AB560::Func_BC3E0()
+void CB3BuddyDisplayComponent::Func_BC3E0()
 {
     if (!m_E7C)
         return;
@@ -674,7 +674,7 @@ void C_vt_003AB560::Func_BC3E0()
 
 // FUNCTION: 0x000bc490
 // Copies the name of the selected roster entry into `out` (CBuddyClient::GetBuddyName inlined).
-bool C_vt_003AB560::Func_BC490(char *out)
+bool CB3BuddyDisplayComponent::Func_BC490(char *out)
 {
     int index = m_list.pos + m_scroll;
     int err;

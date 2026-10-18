@@ -30,8 +30,8 @@ static int g_sink9;
 
 void CFeFade::Reset() { g_fp(); g_sink9 = 1; }
 
-CRaceObj g_race;
-CGameMode *g_modeSlots;
+CB3Game g_game;
+CB3GameMode *g_modeSlots;
 
 // Stand-ins: the session, its players and the lobby client (this registers as in the game).
 bool CNetSession::IsGameOwner()          // this=ESI
@@ -74,7 +74,7 @@ bool C_vt_003A9280::Slot63() { return false; }
 
 C_vt_003A9280 g_mode;
 
-extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b)
+extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int b)
 {
     int r = 0;
     mode->V00();

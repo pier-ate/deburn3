@@ -86,7 +86,7 @@ bool g_goalDone[20];
 int  g_numGoalsDone;
 extern const CgsID g_carIds[NUM_CARS] = { 1 };
 extern const CgsID g_trackVariants[NUM_TRACKS] = { 2 };
-CRaceObj g_race;
+CB3Game g_game;
 int CIdList::Find(CgsID id)
 {
     CONV_STACK(id);

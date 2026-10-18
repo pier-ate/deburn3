@@ -10,7 +10,7 @@
 #include "gamemodes/savestate.h"        // g_saveFlow
 #include "core/conv.h"
 
-extern bool g_race_2D09C;               // 0x004D423C (g_race+0x2D09C: profile reset pending)
+extern bool g_race_2D09C;               // 0x004D423C (g_game+0x2D09C: profile reset pending)
 
 // FUNCTION: 0x00068620 ?OnMessage@C_vt_003AC1C0@@UAEXHHHH@Z
 // Enter: starts the profile screen. Update: runs the save flow's current state. Results: 3 = back (to state

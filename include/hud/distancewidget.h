@@ -5,7 +5,7 @@
 
 #include "hud/hudwidget.h"
 
-class CDistanceWidget : public CHudWidget
+class CB3HUDEscapeDistance : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);

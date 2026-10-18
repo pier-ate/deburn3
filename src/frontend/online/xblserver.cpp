@@ -223,7 +223,7 @@ void COnlineScreen3ABE44::PollConnected()
         PlayFeStartSound();
         return;
     case LOBBYREQ_DONE:
-        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;

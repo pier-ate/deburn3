@@ -683,7 +683,7 @@ extern int g_safeAreaLeft;              // 0x004D6B20 (esc62: was swapped)
 extern int g_safeAreaRight;             // 0x004D6B24
 extern int g_safeAreaTop;               // 0x004D6B28
 extern int g_fe_4D4244;                 // 0x004D4244 (include/frontend/femisc.h)
-extern int g_fe_4D537C;                 // 0x004D537C (g_race+0x2E1DC)
+extern int g_fe_4D537C;                 // 0x004D537C (g_game+0x2E1DC)
 extern char g_fe_559F8C[];              // 0x00559F8C
 extern CInput g_input;                  // 0x004AE20C
 extern float g_fe_557870;               // 0x00557870
@@ -796,7 +796,7 @@ void CFeObject::Func_636D0()
         } else if (g_widgetMgr.m_w5E20.m_active) {
             g_widgetMgr.m_w5E20.Slot0(*(int *)&dt);
         }
-        if (!g_input.ActivePadsConnected() && *(void **)(c + 0x1F0) != (void *)g_fe_559F8C && g_race.state != 4) {
+        if (!g_input.ActivePadsConnected() && *(void **)(c + 0x1F0) != (void *)g_fe_559F8C && g_game.state != 4) {
             if (g_fe_5A3759) {
                 if (!g_widgetMgr.m_w5E20.m_active) {
                     g_widgetMgr.m_w5E20.m_active = true;
@@ -809,7 +809,7 @@ void CFeObject::Func_636D0()
                 }
                 if (g_fe_4D537C == -1 && *(void **)(c + 0x1F0) == 0) {
                     int id = *(int *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 4);
-                    g_race.feLocalPlayer = *(int *)(id + 0x11C) != -1;
+                    g_game.feLocalPlayer = *(int *)(id + 0x11C) != -1;
                 }
             }
         }
@@ -887,8 +887,8 @@ void Func_61A20(CLoadScreenBlock *block)
         block->m_E2 = 1;
         block->m_DF = 10;
     }
-    *(int *)((char *)&g_race + 0x2D7C0) += block->m_E1;
-    *(int *)((char *)&g_race + 0x2D7C4) += block->m_E2;
+    *(int *)((char *)&g_game + 0x2D7C0) += block->m_E1;
+    *(int *)((char *)&g_game + 0x2D7C4) += block->m_E2;
 }
 
 // FUNCTION: 0x00061aa0
@@ -906,8 +906,8 @@ void Func_61AA0(CLoadScreenBlock *block)
         block->m_DF = 10;
     else
         block->m_DF = (block->m_E2 < block->m_E1) ? 11 : 12;
-    *(int *)((char *)&g_race + 0x2D7C0) += block->m_E1;
-    *(int *)((char *)&g_race + 0x2D7C4) += block->m_E2;
+    *(int *)((char *)&g_game + 0x2D7C0) += block->m_E1;
+    *(int *)((char *)&g_game + 0x2D7C4) += block->m_E2;
 }
 
 // FUNCTION: 0x000627b0
@@ -1099,7 +1099,7 @@ static inline bool IsTeamModeSession_61E40()
     if (!g_session)
         return false;
     char *m = *(char **)((char *)g_session + 0x1B8);
-    if (m == (char *)&g_race + 0x2DB54 || m == (char *)&g_race + 0x2DC04 || m == g_modeA)
+    if (m == (char *)&g_game + 0x2DB54 || m == (char *)&g_game + 0x2DC04 || m == g_modeA)
         return true;
     return false;
 }
@@ -1109,8 +1109,8 @@ static inline bool IsTeamModeSession_61E40()
 void CFrontEndRequest::Func_61E40()
 {
     char *c = (char *)this;
-    CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
-    c[0xD0] = *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series;
+    CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
+    c[0xD0] = *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series;
     c[0xD5] = ((g_session && (void *)g_session == (void *)&g_special) || mode->V39() || mode->V40()) ? 1 : 0;
     c[0xD6] = g_fe_5A3759;
     c[0xD3] = c[0xD6];
@@ -1118,7 +1118,7 @@ void CFrontEndRequest::Func_61E40()
     if (!g_session)
         b = false;
     else {
-        CGameMode *gm = *(CGameMode **)((char *)g_session + 0x1B8);
+        CB3GameMode *gm = *(CB3GameMode **)((char *)g_session + 0x1B8);
         if (!gm)
             b = false;
         else
@@ -1483,7 +1483,7 @@ void Func_60DC0(CLoadScreenBlock *block)
 {
     block->m_D4 = true;
     if (block->m_D6) {
-        CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+        CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
         block->m_DB = (signed char)mode->V62();
         CSessionIface *session = (CSessionIface *)g_session;
         signed char total = (signed char)session->S6();
@@ -1491,15 +1491,15 @@ void Func_60DC0(CLoadScreenBlock *block)
         block->m_DA = true;
         block->m_D2 = block->m_DB < total;
     } else {
-        if (g_race.lapCounter.IsOnLastLap()) {
+        if (g_game.lapCounter.IsOnLastLap()) {
             block->m_DA = true;
-            block->m_D2 = g_race.lapCounter.lap[0] + 1 < g_race.lapCounter.numLaps[0];
+            block->m_D2 = g_game.lapCounter.lap[0] + 1 < g_game.lapCounter.numLaps[0];
         } else {
             block->m_D2 = true;
         }
-        block->m_DB = g_race.lapCounter.lap[0] + 1;
-        block->m_DC = g_race.lapCounter.numLaps[0];
-        block->m_DD = g_race.lapCounter.lap[1];
+        block->m_DB = g_game.lapCounter.lap[0] + 1;
+        block->m_DC = g_game.lapCounter.numLaps[0];
+        block->m_DD = g_game.lapCounter.lap[1];
     }
     block->m_14 = 0x9B9;
     block->m_20 = 0x70;
@@ -1518,7 +1518,7 @@ void Func_60DC0(CLoadScreenBlock *block)
 
 // FUNCTION: 0x00060f60
 // Result layout of the versus/online block: how the local score compares with the other side picks the
-// flags (m_E1/m_E2, added to g_race's win counters) and, offline with one side done, the state byte.
+// flags (m_E1/m_E2, added to g_game's win counters) and, offline with one side done, the state byte.
 void Func_60F60(CLoadScreenBlock *block)
 {
     char *pool1 = 0;
@@ -1551,8 +1551,8 @@ void Func_60F60(CLoadScreenBlock *block)
                 block->m_E1 = 1;
                 block->m_E2 = 1;
             }
-            *(int *)((char *)&g_race + 0x2D7C0) += block->m_E1;
-            *(int *)((char *)&g_race + 0x2D7C4) += block->m_E2;
+            *(int *)((char *)&g_game + 0x2D7C0) += block->m_E1;
+            *(int *)((char *)&g_game + 0x2D7C4) += block->m_E2;
         }
         if (block->m_D9)
             block->m_1C = 0x20;
@@ -1585,8 +1585,8 @@ void Func_60F60(CLoadScreenBlock *block)
 void Func_611F0(CLoadScreenBlock *block)
 {
     block->m_DA = true;
-    block->m_DB = *(signed char *)&g_race.series.stage + 1;
-    int total = *(int *)(*(char **)((char *)&g_race.series + 8) + 0x38);
+    block->m_DB = *(signed char *)&g_game.series.stage + 1;
+    int total = *(int *)(*(char **)((char *)&g_game.series + 8) + 0x38);
     block->m_DC = total;
     block->m_D2 = block->m_DB < block->m_DC;
     block->m_1C = 0xD;
@@ -1616,7 +1616,7 @@ void Func_611F0(CLoadScreenBlock *block)
         block->m_24 = 1;
         block->m_20 = 9;
         for (; i < n; i++) {
-            if (!*((unsigned char *)&g_race.series + 0x44 + i))
+            if (!*((unsigned char *)&g_game.series + 0x44 + i))
                 break;
         }
         switch (i) {
@@ -1864,9 +1864,9 @@ void MarkGoals(SProfileRecord *record, const unsigned *mask);                   
 extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result code)
 extern int g_44D15C;                    // 0x0044D15C events unlocked
 extern int g_44D160;                    // 0x0044D160 vehicles unlocked
-extern CGameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_race+0x2DB54)
-extern CGameMode g_modeNoGoalsB;        // 0x004D4D4C (g_race+0x2DBAC)
-extern CGameMode g_modeNoGoalsC;        // 0x004D4DFC (g_race+0x2DC5C)
+extern CB3GameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_game+0x2DB54)
+extern CB3GameMode g_modeNoGoalsB;        // 0x004D4D4C (g_game+0x2DBAC)
+extern CB3GameMode g_modeNoGoalsC;        // 0x004D4DFC (g_game+0x2DC5C)
 
 // FUNCTION: 0x00061fc0 ?Func_61FC0@@ (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
 // The race is over (C_vt_003A9D50::Func_26D30 and the other mode slot-2 bodies, request = g_frontEndRequest):
@@ -1878,8 +1878,8 @@ void __stdcall Func_61FC0(const void *request)
     CFrontEndRequest *req = (CFrontEndRequest *)request;
     CLoadScreenBlock *blk = (CLoadScreenBlock *)request;
     char *c = (char *)request;
-    CLink *cur = g_race.current;
-    CGameMode *mode = cur->mode;
+    CLink *cur = g_game.current;
+    CB3GameMode *mode = cur->mode;
     ResetFrontEndRequest(req);
     req->Func_61E40();
     c[0x6F] = 0;
@@ -1897,7 +1897,7 @@ void __stdcall Func_61FC0(const void *request)
         break;
     case 1:
         if (c[0xD0]) {
-            int t = *(int *)(*(char **)((char *)&g_race.series + 8) + 0x30);
+            int t = *(int *)(*(char **)((char *)&g_game.series + 8) + 0x30);
             if (t == 1)
                 Func_61420(blk);
             else if (t == 2) {
@@ -1935,8 +1935,8 @@ void __stdcall Func_61FC0(const void *request)
     }
     SProfileRecord *prof = g_profile;
     char *p = (char *)prof;
-    CLink *link = g_race.current;
-    CGameMode *m2 = link->mode;
+    CLink *link = g_game.current;
+    CB3GameMode *m2 = link->mode;
     bool counted = !(link == &g_special || m2 == &g_modeNoGoalsA || m2 == &g_modeNoGoalsB
                      || m2 == &g_modeNoGoalsC);
     c[0x6D] = counted;
@@ -1974,8 +1974,8 @@ void __stdcall Func_61FC0(const void *request)
             AddClamped(prof, *(int *)(res + 0x4C));
             MarkGoals(prof, (const unsigned *)res);
             if (c[0xD1]) {
-                *(int *)((char *)&g_race + 0x2E0C0) += *(int *)(res + 0x4C);     // 0x4D5260
-                *(int *)((char *)&g_race + 0x2E0C4) += *(int *)(res + 0x68);     // 0x4D5264
+                *(int *)((char *)&g_game + 0x2E0C0) += *(int *)(res + 0x4C);     // 0x4D5260
+                *(int *)((char *)&g_game + 0x2E0C4) += *(int *)(res + 0x68);     // 0x4D5264
             }
         }
         ApplyProfile(prof);

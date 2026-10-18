@@ -104,8 +104,8 @@ bool C_vt_003ABF74::Activate()
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 15);
     g_widgetMgr.m_w0A7C.Refresh();
 
-    // C_vt_003AB4F0::Open (mode 7), expanded.
-    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    // CB3BackgroundComponent::Open (mode 7), expanded.
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int layer = fader.m_layer;
     fader.m_64 = g_feFlag_55927D;
     fader.m_0B = false;
@@ -127,8 +127,8 @@ void C_vt_003ABF74::Slot0()
     if (g_feScreenPhase != 5)
         return;
 
-    CPad *pad = &g_race.input.pads[g_race.input.padOfPlayer[0]];
-    if (g_race.input.MenuBack(0)) {
+    CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
+    if (g_game.input.MenuBack(0)) {
         Apply();
         g_fe_557A68 = 3;
         g_feScreenPhase = 3;
@@ -176,13 +176,13 @@ void C_vt_003ABF74::RefreshTexts()
 // Picks the entries that apply to the current mode.
 void C_vt_003ABF74::BuildList()
 {
-    if (g_race.current) {
-        if (g_race.current->owner == (CTask *)&g_race.series) {
+    if (g_game.current) {
+        if (g_game.current->owner == (CTask *)&g_game.series) {
             // (AddItem written out by hand here and below: the game inlines it only at these
             // five places, and BuildList relies on the out-of-line copy's clobbers.)
             if (!g_73B2A8 && m_numShown < 9)
                 m_shown[m_numShown++] = &m_item04;
-            switch (((CFeEventDef *)g_seriesTable[g_race.series.stage])->type) {
+            switch (((CFeEventDef *)g_seriesTable[g_game.series.stage])->type) {
             case 0:
             case 1:
                 AddItem(&m_item74);
@@ -203,7 +203,7 @@ void C_vt_003ABF74::BuildList()
                 break;
             }
         }
-        if (g_race.current && (void *)g_race.current->mode == g_mode_4D4C28 && m_numShown < 9)
+        if (g_game.current && (void *)g_game.current->mode == g_mode_4D4C28 && m_numShown < 9)
             m_shown[m_numShown++] = &m_item8C;
     }
     if (m_numShown < 9)
@@ -223,7 +223,7 @@ void C_vt_003ABF74::BuildList()
 void ForceCompletion(int screen)
 {
     C_vt_003ABF74 *menu = (C_vt_003ABF74 *)screen;
-    switch (((CFeEventDef *)g_seriesTable[g_race.series.stage])->type) {
+    switch (((CFeEventDef *)g_seriesTable[g_game.series.stage])->type) {
     case 0:
         RACER0_AT(float, 0x110C) = menu->m_item74.m_value;
         RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
@@ -303,7 +303,7 @@ void ForceCompletion(int screen)
 // FUNCTION: 0x000771d0
 void C_vt_003ABF74::Apply()
 {
-    if (g_race.current && (void *)g_race.current->mode == g_mode_4D4C28)
+    if (g_game.current && (void *)g_game.current->mode == g_mode_4D4C28)
         g_mode_4D4C74 = !m_item8C.m_value;
     g_debugSwitch_4A1D47 = m_item98.m_value;
     g_debugSwitch_4A1D48 = m_itemA4.m_value;

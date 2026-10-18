@@ -1,4 +1,4 @@
-// Widget C_vt_003AB4D0 (g_widgetMgr+0x70, size 0x9F0): the event / vehicle picker. It lists
+// Widget CB3SatNavComponent (g_widgetMgr+0x70, size 0x9F0): the event / vehicle picker. It lists
 // either career events (g_events) or the unlockable vehicles (g_vehicleIds), split by region
 // (0 = US, 1 = EU, 2 = AS). Only the fields used by widgets_005/widgets_006 are named.
 // Included by include/frontend/widgetmgr.h.
@@ -22,7 +22,7 @@ inline CgsID EventFirstId(int event)
     return id;
 }
 
-class C_vt_003AB4D0 : public CFeWidget
+class CB3SatNavComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);
@@ -168,6 +168,6 @@ extern SPickList5 g_fe_419B90[];        // 0x00419B90
 extern SPickList2 g_fe_41A360[];        // 0x0041A360
 extern float g_fe_39F530[];             // 0x0039F530 per track (const data in the game)
 
-typedef char CheckSize_C_vt_003AB4D0[sizeof(C_vt_003AB4D0) == 0x9F0 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB4D0[sizeof(CB3SatNavComponent) == 0x9F0 ? 1 : -1];
 
 #endif

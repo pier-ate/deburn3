@@ -19,8 +19,8 @@ void CbPinned::Touch() { g_cbSink[0] = (int)this; g_cbClob(); }
 typedef void (CbPinned::*PFN_CbTouch)();
 PFN_CbTouch volatile g_cbPinTouch = &CbPinned::Touch;
 
-// 0xCED80 C_vt_003AB5A8::Func_CED80: this, a and b on the stack, flag=AL, ret 0xC.
-void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
+// 0xCED80 CB3OnScreenKeyboardComponent::Func_CED80: this, a and b on the stack, flag=AL, ret 0xC.
+void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -29,8 +29,8 @@ void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
     g_cbClob();
     g_cbSink[2] = a + b;
 }
-// 0xD0060 C_vt_003AB5A8::SetText: this on the stack, text=ECX, flag on the stack, ret 8.
-void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
+// 0xD0060 CB3OnScreenKeyboardComponent::SetText: this on the stack, text=ECX, flag on the stack, ret 8.
+void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);
