@@ -209,7 +209,6 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     g_w520.Init();
     g_w500.Init();
     ProviderE54F0();
-    ProviderE47B0(type, flag);
     ProviderE4CF0(type, f, f * 3.0f);
     ProviderE5270();
     ProviderE6780();
@@ -228,6 +227,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     ProviderE6200();
     ProviderE48E0(type, flag);
     ProviderE6CB0(type, flag, f);   // esc196: out of the AlignedHelper chain (the game's only caller is E7640)
+    ProviderE47B0(type, flag);      // esc235: out of the AlignedHelper chain (R11: uv went to the stack, ret 8)
     ProviderE46D0(type, flag, f);   // esc196: likewise (game callers E6CB0, E68F0)
     CallerSwap(type, flag);
     ProviderE6B70();

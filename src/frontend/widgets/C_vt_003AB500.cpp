@@ -291,7 +291,7 @@ void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, CFeSpriteDef 
 }
 
 // esc195 (esc44 form): every caller calls FeRowSetLabel through this wrapper, which holds no aligned object.
-// Called directly from the aligned bodies (E5570/E68F0/E7640/E6F60 CVec2/CVec4 locals, E5270's align(8) pair),
+// Called directly from the aligned bodies (E5570/E68F0/E7640/E6F60 CVec2/CVec4 locals, E5270's dead CVec2),
 // LTCG re-homes the string param `spr` on the stack (`push ebx; mov ebx,[ebp+8]`, ret 0xC) for every caller;
 // the game passes it in EBX (ret 8). The pre-inlining direct caller decides, so the wrapper keeps EBX.
 // The same wrapper for FeRowSetNames 0xE79A0 (index=EBX in the game): E6200 124 -> 88, E6B70 46 -> 37, E79A0
@@ -393,14 +393,13 @@ void CB3PostEventComponent::Func_E44D0(int index, int a, int b)
                        g_k3A7964, 0, FLT_MAX);
 }
 
-// FUNCTION: 0x000e47b0 (NONMATCHING: uv stays a stack param (ret 8, game: uv=EAX copied to EDI, ret 4) and the frame is 0x18 not 0x1c; this=EDX/index=ECX do match; tried: layer-first, hoisted uv0/uv1 pointers, local copy of uv, param order (index, uv, slot); esc224: all six orders of (uv, index, slot) score 42, so uv's stack home is a body/frame cause, not the declaration)
+// FUNCTION: 0x000e47b0 (NONMATCHING esc235: 42 -> 15: uv was on the stack because both of its callers were aligned (R11): the driver called it from inside the AlignedHelper chain and E6F60 (`and esp,-16`) called it directly; ProviderE47B0 now runs from HarnessEntry and E6F60 calls it through the FeRowBadge `__forceinline` wrapper (esc44; both halves needed: 38 with only the driver fix), which gives ret 4 and the game's 0x1c frame (the unused [ebp-4] is the register param's slot); the item address before the m_layer read (read at the Alloc call) gives the game's head; left: the param registers are rotated (ours this=ECX, index=EAX, uv=EDX; game this=EDX, index=ECX, uv=EAX) so the layer movsx is scheduled before the uv copy; tried (esc235): free __stdcall (uv, index, w, slot) and (w, index, uv, slot) [uv stays EDX in both], hoisted uv0/uv1 pointers, uv copy local, m_08 key local (31), slot pointer first; best score 15)
 // Gives item `index` a 64x64 image sprite (uv rectangle `uv`) under its first sprite, as slot `slot`.
 void CB3PostEventComponent::Func_E47B0(const CFeUVRect *uv, int index, int slot)
 {
-    int layer = m_layer;
     CFeRowItem *item = &m_items[index];
     float x = item->m_00->pos.x;
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(item->m_08, layer + 2);
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(item->m_08, m_layer + 2);
     item->m_10[slot] = (CFeSpriteDef *)spr;
     CVec2 size(64.0f, 64.0f);
     CVec2 pivot(0.5f, 0.5f);
@@ -713,23 +712,27 @@ void CB3PostEventComponent::Func_E7DB0(float alpha, float scale)
 }
 
 // 0x1C1530 CGt2dFrame::AddChild inlined into the widget (as in C_vt_003AB4A0.cpp).
+static __forceinline CFeBlock *FeBlockTake(CFeBlockList *kids)
+{
+    CFeBlock *block = kids->heap->freeList;
+    if (!block)
+        return 0;
+    kids->heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlock *u = kids->used;
+    if (!u)
+        block->next = u;
+    else {
+        block->next = u;
+        u->prev = block;
+    }
+    kids->used = block;
+    return block;
+}
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
-    CFeBlockList *kids = &parent->kids;
-    CFeBlock *block = kids->heap->freeList;
-    if (block) {
-        kids->heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        CFeBlock *u = kids->used;
-        if (!u)
-            block->next = u;
-        else {
-            block->next = u;
-            u->prev = block;
-        }
-        kids->used = block;
-    }
+    CFeBlock *block = FeBlockTake(&parent->kids);
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
@@ -825,7 +828,7 @@ void FeRowRefreshItem(int index, CB3PostEventComponent *w)
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000e4a30 ?Func_E4A30@CB3PostEventComponent@@QAEXXZ (NONMATCHING body, stores and loop match; the inlined AddChild differs: game keeps the parent in EDI (mov edi,eax) and works through lea edx,[parent+0x40] with [edx+4] for kids.used, materialises the null block with `xor eax,eax; jmp`, ours folds to [ecx+0x44] and je-skips; shifts everything after; tried: forwarding helper, local kids/heap pointers, open-coded, if/else null arm, do-while loop, int/short tail store loops)
+// FUNCTION: 0x000e4a30 ?Func_E4A30@CB3PostEventComponent@@QAEXXZ (NONMATCHING esc235: 85 -> 71: the block take as its own inline helper with `if (!block) return 0;` (FeBlockTake) gives the game's `xor eax,eax; jmp` null arm; left: the game keeps parent in EDI and &kids in EDX (lea edx,[eax+0x40]) where ours folds kids into [ecx+0x44], and the final 8-dword fill goes through `lea eax,[esi+0x1d8]` + ECX value; tried (esc235): pointer-walk fill loop (79), short pair fill (74), tail pointer before the clear loop (71); earlier: body, stores and loop match; the inlined AddChild differs: game keeps the parent in EDI (mov edi,eax) and works through lea edx,[parent+0x40] with [edx+4] for kids.used, materialises the null block with `xor eax,eax; jmp`, ours folds to [ecx+0x44] and je-skips; shifts everything after; tried: forwarding helper, local kids/heap pointers, open-coded, if/else null arm, do-while loop, int/short tail store loops)
 // Builds the row widget: a root node under the front end's, empty item/sprite tables and a text buffer.
 void CB3PostEventComponent::Func_E4A30()
 {
@@ -923,43 +926,44 @@ void CB3PostEventComponent::Func_E4CF0(int begin, int end, float x, float spacin
 
 extern bool g_fe_463D4D;                // 0x00463D4D
 
-// FUNCTION: 0x000e5270 ?Func_E5270@CB3PostEventComponent@@QAEXXZ (NONMATCHING EBP frame (0x14 locals) and the dword bool pushes to 0xE4990 now match via an 8-aligned {b,a} pair local, but the game keeps flag in EBX with spr/textId spilled because its callees 0xE4340 (spr=EBX) and 0xE4410 (this=EBX, flag=AL) take EBX, which our NONMATCHING FeRowSetLabel/FeAddPromptSprite do not; tried: plain bools, CONV_ALIGN_NEED, aligned pair struct)
+// FUNCTION: 0x000e5270 ?Func_E5270@CB3PostEventComponent@@QAEXXZ
+// (esc235: MATCH with plain bools + CONV_ALIGN_OBJ() and the `spr2 = 0; if (D4D) spr2 = ..; if (!spr2) {..}
+// else E4990` arm order. The game's EBP frame with no `and esp` and a/b at the top of the frame is a deleted
+// CVec2 (W class); the 8-aligned {b,a} pair struct gave the frame but put the pair below the spills (16), a
+// double (CONV_ALIGN_NEED) or no aligned object gave an ESP frame (93).)
 // Adds a row for every flag bit (1..0x20) set in the front end request: type, text, sprite label and
 // prompt sprite(s).
 void CB3PostEventComponent::Func_E5270()
 {
+    CONV_ALIGN_OBJ();
     for (unsigned flag = 1; flag < 0x40; flag <<= 1) {
         if (!(g_frontEndRequest.m_1c & flag))
             continue;
-        __declspec(align(8)) struct { bool b; char padB[3]; bool a; char padA[3]; } fp;
-        bool &a = fp.a;
-        bool &b = fp.b;
-        a = false;
-        b = false;
+        bool a = false;
+        bool b = false;
         CFeSpriteDef *spr = FeFindRowSource(flag, 0, &a);
         if (!spr)
             continue;
         int textId = FeTextIdForFlag(flag);
-        if (g_fe_463D4D) {
-            CFeSpriteDef *spr2 = FeFindRowSource(flag, 1, &b);
-            if (spr2) {
-                Func_E4990(4, m_138, textId, spr2, spr, b, a);
-                m_138++;
-                continue;
-            }
+        CFeSpriteDef *spr2 = 0;
+        if (g_fe_463D4D)
+            spr2 = FeFindRowSource(flag, 1, &b);
+        if (!spr2) {
+            int type;
+            if (flag & 0x10)
+                type = 1;
+            else if (flag & 0x20)
+                type = 2;
+            else
+                type = 3;
+            int index = m_138;
+            SetRowType(index, 0, type);
+            FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
+            FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
+            FeRowPrompt(a, index, this, 2, 1);
+        } else {
+            Func_E4990(4, m_138, textId, spr2, spr, b, a);
         }
-        int type;
-        if (flag & 0x10)
-            type = 1;
-        else if (flag & 0x20)
-            type = 2;
-        else
-            type = 3;
-        int index = m_138;
-        SetRowType(index, 0, type);
-        FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
-        FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
-        FeRowPrompt(a, index, this, 2, 1);
         m_138++;
     }
 }
@@ -1337,12 +1341,13 @@ void CB3PostEventComponent::SetItemsOfType(int type, float value, int flag)
 
 extern int g_44D14C;                    // 0x0044D14C (profile_001.cpp)
 
-// FUNCTION: 0x000e7640 ?Func_E7640@CB3PostEventComponent@@QAEXH@Z (NONMATCHING esc195: 263 -> 213 with spr=EBX for FeRowSetLabel (FeRowLabel wrapper, spr third); the frame/EBX-index notes below still stand; best score 213; earlier: the game has an `and esp,-16` EBP frame (entry-unaligned provider: its callees SetRowType/FeRowSetText/FeRowSetLabel/Func_E6CB0/FeRowRefreshItem all hold aligned frames) and keeps the index in EBX with the profile limit in [esp+0x14]; ours has no frame and uses EBP for the index; the control flow (mode 2 first, shared FindNextCar tail, two-row epilogue) and the callee argument sets are written from the disassembly, but five of the callees are this TU's own NONMATCHING bodies with other conventions (FeRowSetLabel spr on the stack); sv16_04: g_profile read once into `prof` at the top = the game's entry `mov eax,[g_profile]`, which moves mode to ECX (caller 0xE78B0 now MATCH); best score 263)
+// FUNCTION: 0x000e7640 ?Func_E7640@CB3PostEventComponent@@QAEXH@Z (NONMATCHING esc235: 205 -> 161: CONV_ALIGN16_OBJ() gives the game's `and esp,-16` frame (sub 0x18; 184) and an if (mode == 2) / else if (mode == 1) / else chain (161); left: the game's mode test is a switch-style chain with case 0 explicit (`sub ecx,0; je C0; dec ecx; je C1; dec ecx; jne C0`, case 2 block first, case 0 = default last) and each block's stores scheduled lim/m_138/req first with lim spilled to [esp+0x14]; tried: switch with `default: case 0:` / `case 0: default:` / 0,1,2 source order (all 184, MSVC reorders), separate identical default block (181), mode==0-first if chain (188), CONV_ALIGN16_OBJ in a static inline helper (deleted, 205); esc195: 263 -> 213 with spr=EBX for FeRowSetLabel (FeRowLabel wrapper, spr third); the frame/EBX-index notes below still stand; best score 213; earlier: the game has an `and esp,-16` EBP frame (entry-unaligned provider: its callees SetRowType/FeRowSetText/FeRowSetLabel/Func_E6CB0/FeRowRefreshItem all hold aligned frames) and keeps the index in EBX with the profile limit in [esp+0x14]; ours has no frame and uses EBP for the index; the control flow (mode 2 first, shared FindNextCar tail, two-row epilogue) and the callee argument sets are written from the disassembly, but five of the callees are this TU's own NONMATCHING bodies with other conventions (FeRowSetLabel spr on the stack); sv16_04: g_profile read once into `prof` at the top = the game's entry `mov eax,[g_profile]`, which moves mode to ECX (caller 0xE78B0 now MATCH); best score 263)
 // Adds the three "cars to unlock" rows of the summary for `mode` (0, 1 or 2): each one a slot with
 // its limit and request value, a text-and-label row of type 10, then the next car of that class
 // (and, when there is one, a second row for it).
 void CB3PostEventComponent::Func_E7640(int mode)
 {
+    CONV_ALIGN16_OBJ();
     int *req = (int *)&g_frontEndRequest;
     char *prof = (char *)g_profile;
     int idx;
@@ -1350,8 +1355,7 @@ void CB3PostEventComponent::Func_E7640(int mode)
     int cur;
     int cls;
     CFeSpriteDef *spr;
-    switch (mode) {
-    case 2:
+    if (mode == 2) {
         lim = *(int *)(prof + 0x44);
         idx = m_138;
         Raw<int>(0x1a0 + idx * 4) = lim;
@@ -1363,8 +1367,7 @@ void CB3PostEventComponent::Func_E7640(int mode)
         FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
         cur = req[0x80 / 4];
         cls = 10;
-        break;
-    case 1:
+    } else if (mode == 1) {
         lim = *(int *)(prof + 0x200) + g_44D14C;
         idx = m_138;
         Raw<int>(0x1a0 + idx * 4) = lim;
@@ -1376,9 +1379,7 @@ void CB3PostEventComponent::Func_E7640(int mode)
         FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
         cur = req[0x7c / 4];
         cls = 5;
-        break;
-    case 0:
-    default:
+    } else {
         lim = *(int *)(prof + 0x40);
         idx = m_138;
         Raw<int>(0x1a0 + idx * 4) = lim;
@@ -1390,7 +1391,6 @@ void CB3PostEventComponent::Func_E7640(int mode)
         FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
         cur = req[0x78 / 4];
         cls = 4;
-        break;
     }
     int n = FindNextCar(cur, lim, cls);
     FeRowRefreshItem(m_138, this);
@@ -2488,6 +2488,14 @@ static __forceinline void FeSummaryRow(CB3PostEventComponent *w, int value, int 
     FeRowLabel(spr, w, idx, 1, 1.0f, g_fe_571A54);
 }
 
+// esc235 (esc44 form): E6F60 is an `and esp,-16` body; called directly from it, Func_E47B0 loses its third
+// register param (uv on the stack, ret 8). The game passes uv=EAX/index=ECX/this=EDX (ret 4). Both halves are
+// needed: this wrapper and the driver's ProviderE47B0 outside the AlignedHelper chain (42 -> 38 without it, 15 with).
+static __forceinline void FeRowBadge(CB3PostEventComponent *w, const CFeUVRect *uv, int index, int slot)
+{
+    w->Func_E47B0(uv, index, slot);
+}
+
 // FUNCTION: 0x000e6f60 ?Func_E6F60@CB3PostEventComponent@@ (NONMATCHING esc195: 1362 -> 1360 with the FeRowLabel wrapper; esc196: FeSummaryRow `__forceinline` (the game expands those rows inline) 1360 -> 893, ours 400 insns vs 475, 260 moved: next, compare the remaining rows against the disassembly; MVP draft (p564: harness-visible) from the disassembly, round 65; this=ECX, mode=EAX, `and esp,-16`
 // frame; not tried for a match)
 // The score rows of the race summary for `mode` (0 = BURNOUT POINTS, 1 = TAKEDOWN BREAKDOWN, 2 = the third
@@ -2510,7 +2518,7 @@ void CB3PostEventComponent::Func_E6F60(int mode)
             m_138++;
             FeSummaryRow(this, *(int *)(req + 0x3C), 0x9E4, 7, 2);
             if (badge1)
-                Func_E47B0(badge1, m_138, 2);
+                FeRowBadge(this, badge1, m_138, 2);
             m_138++;
             FeSummaryRow(this, *(int *)(req + 0x40), 0x9E5, 7, 2);
             m_138++;
@@ -2556,7 +2564,7 @@ void CB3PostEventComponent::Func_E6F60(int mode)
     }
     FeSummaryRow(this, total, 0x9DA, 9, 0);
     if (badge)
-        Func_E47B0(badge, m_138, 2);
+        FeRowBadge(this, badge, m_138, 2);
     FeRowRefreshItem(m_138, this);
     m_138++;
 }
