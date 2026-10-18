@@ -311,7 +311,7 @@ struct SResultEntry
 };
 struct SResultEntries { SResultEntry rows[5]; };
 
-// FUNCTION: 0x0001e8d0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test; tried: single-return int r, r=1 default, SameEntry helper, ternary)
+// FUNCTION: 0x0001e8d0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test, and the name-match break jumps straight to the outer continue in the original; tried: single-return int r, r=1 default, SameEntry helper, ternary, if/else chain with r, goto join, mode local, mode-first compare, name-match direct break (all 88), ternary 2/1 after the chain (127), unsigned r (88), switch on r (125), bool stop flag (88), less-than-first chain (98); suspect: the join block with cmp eax,2 is kept by the original but threaded here; best score 88)
 // Merge the live ranked table into the saved one (src in EDX, dst and mode on the stack).
 void __stdcall MergeScores(SRecordTable *dst, int mode, const SRecordTable *src)
 {
@@ -321,10 +321,10 @@ void __stdcall MergeScores(SRecordTable *dst, int mode, const SRecordTable *src)
             continue;
         for (int j = 0; j < 5; j++) {
             SRecordRow *d = &dst->rows[j];
-            int r = CompareEntry<SRecordRow, int>(s->value, d, s);
+            unsigned int r = CompareEntry<SRecordRow, int>(s->value, d, s);
             if (r == 2)
                 break;
-            if (r == mode) {
+            if ((int)r == mode) {
                 for (int k = 4; k > j; k--)
                     dst->rows[k] = dst->rows[k - 1];
                 *d = *s;
