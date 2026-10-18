@@ -1496,7 +1496,7 @@ static __forceinline float RacerDistance(CRacer *racer)
     return RaceLength(*(int *)((char *)p + 0x350) + 1) + (p->splitFrac * seg + start);
 }
 
-// FUNCTION: 0x0018e0e0 (NONMATCHING same instructions and control flow, different XMM allocation: the game keeps the inlined progress of `me` in XMM3 with seg in XMM1 and the join value in XMM0, ours puts the join value in XMM1/seg in XMM0; also the gap-pointer init/numRacers load order at entry; tried: index vs pointer walk, if/return vs single-result local, pos temp)
+// FUNCTION: 0x0018e0e0 (NONMATCHING same instructions and control flow, different XMM allocation: the game keeps the inlined progress of `me` in XMM3 with seg in XMM1 and the join value in XMM0, ours puts the join value in XMM1/seg in XMM0; also the gap-pointer init/numRacers load order at entry: the game stores the gap pointer to its slot after the `numRacers > 0` test, ours before it; tried: index vs pointer walk, if/return vs single-result local, pos temp, theirs-before-mine order (80), one-expression gap (80), gap>0 tested first (84), one shared v (64), gap pointer inside the if (68-83), v declared at loop top, mine declared before other (97), gap store moved last (97), slot test after the other load (107), ternary best update (64, tie); suspect: the XMM order of the two RacerDistance results (the game's zero path for `mine` lands in XMM3, ours XMM1; RacerDistance's early return may need a different shape, not tested: a helper variant needs a multi-function block); best score 64)
 // Rubber-band gap of a racer: the distance to every other racer is stored at +0x18A4[i]; the biggest 0.005-scaled
 // lead of an AI-controlled racer (or of a racer in last place) goes to +0x11E8, capped at 8.
 void __stdcall UpdateRacerGaps(CRacer *me)
@@ -1512,15 +1512,14 @@ void __stdcall UpdateRacerGaps(CRacer *me)
         float theirs = RacerDistance(other);
         float gap = theirs - mine;
         *gaps = gap;
+        float v;
         if (other->progress.kind == 2 && gap > 0.0f) {
-            float v = gap * 0.005f;
-            if (v > best)
-                best = v;
+            v = gap * 0.005f;
+            best = v > best ? v : best;
         }
         if (other->progress.rank == last && other->progress.kind == 1) {
-            float v = gap * 0.005f;
-            if (v > best)
-                best = v;
+            v = gap * 0.005f;
+            best = v > best ? v : best;
         }
     }
     if (best > 8.0f)
