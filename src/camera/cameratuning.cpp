@@ -1797,7 +1797,7 @@ struct CLaneTable
 };
 struct CLaneHolder { char pad00[4]; CLaneTable *m_table; };
 
-// FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z (NONMATCHING: convention (this=EBX, slot=EAX, mode=EDX), registers (idx=ESI, lane=EDI), blocks and branches match; the compiler schedules the idx*5 computation after the table loads (game: before) and uses ECX-first/DL-temp in the segment tests; tried: ternary vs if for the 90/35 pitch, member vs free function, goto vs flag for the corner result, declaration order of idx/lane; esc148 79 -> 71: the corner walk decrements its counter first (ClearAhead's `count--` at the top, `while (n != 0)`), so `add ecx,0xffff` sits before the cmp as in the game; the corner decision as a __forceinline bool helper scored 108)
+// FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z (NONMATCHING: convention (this=EBX, slot=EAX, mode=EDX), registers (idx=ESI, lane=EDI), blocks and branches match; the compiler schedules the idx*5 computation after the table loads (game: before) and uses ECX-first/DL-temp in the segment tests; tried: ternary vs if for the 90/35 pitch, member vs free function, goto vs flag for the corner result, declaration order of idx/lane; esc148 79 -> 71: the corner walk decrements its counter first (ClearAhead's `count--` at the top, `while (n != 0)`), so `add ecx,0xffff` sits before the cmp as in the game; the corner decision as a __forceinline bool helper scored 108; hk6_05: seg local vs lane->m_table->m_segs[idx] re-read at each test, is5 local, m_5c store before the pitch, if-statements for the pitch (88), o-based table reload: all 71 or worse; suspect: the game does not hoist the [lane+4]/[table+8] table load above the mode test, ours CSEs it into a pre-branch load (edx) and the idx*5 temp lands in EAX not EDX; best score 71)
 // Sets the chase camera up behind racer `slot`: mode 0/1/2 pick the pitch (90 / 0 / 90 or 35) and which side
 // of the lane the camera swings to (the lane's corner direction one segment ahead decides).
 void CChaseState::Setup(int slot, int mode)
@@ -1815,14 +1815,15 @@ void CChaseState::Setup(int slot, int mode)
     lane = (CLaneHolder *)o->m_18C4;
     float ang;
     if (mode == 2) {
-        ang = ((lane->m_table->m_segs[idx].m_type & 7) == 5) ? 90.0f : 35.0f;
+        bool is5 = (lane->m_table->m_segs[idx].m_type & 7) == 5;
+        ang = is5 ? 90.0f : 35.0f;
         c->m_5c = 60.0f;
     } else {
         c->m_5c = 0.0f;
         ang = (mode == 1) ? 0.0f : 90.0f;
     }
-    CLaneSeg *seg = &lane->m_table->m_segs[idx];
     bool inner;
+    CLaneSeg *seg = &lane->m_table->m_segs[idx];
     if (seg->m_4 == 0xFF) {
         inner = false;
     } else if (seg->m_5 == 0xFF) {
