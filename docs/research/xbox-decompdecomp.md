@@ -26,7 +26,7 @@ remote `upstream` = n-delic/decompdecomp; it forked at `c1c45c4`). Commits stay 
 | Phase 1a: XBE reader, kernel imports, disc images, fixture, platform registered (import refused "not finished yet") | done 2026-10-18, fork `0f06053` | [spikes/route-b-phase1a.md](spikes/route-b-phase1a.md) |
 | Patched wibo: stock XDK CL/Link/Lib on Linux, byte-identical on 9 TUs | done 2026-10-18, fork `28e3451`, `d31b9ea` | [spikes/route-b-wibo-patched.md](spikes/route-b-wibo-patched.md) |
 | Phase 1b: 0xCC padding, XDK in Setup, Ghidra XBE loading, library set-aside, project creation, read_data, GUI, guide | next | |
-| Decision: how the patched wibo ships (build at install / release asset on the fork / both) | open, user's call | |
+| How the patched wibo ships | decided and done 2026-10-18: the patches are commits on github.com/pier-ate/wibo branch `xbox`. That fork's own CI (made to publish rather than draft) released `1.2.0-xbox.2`, static, after wibo's tests, with a macOS build fix. decompdecomp's `[wibo-xbox]` toolchain entry pins its `wibo-x86_64`/`wibo-macos` by sha256 (fork `14b324d`), and `packaging/wibo/build.sh` + `wibo.ref` build the same commit locally | fork README `packaging/wibo/README.md` |
 | Phase 2 (LTCG mode), Phase 3 (export) | later | |
 
 ## Spike results (2026-10-18)
