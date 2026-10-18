@@ -864,7 +864,7 @@ static __forceinline bool HexDigitValueInline(char c, unsigned char *out)
     return false;
 }
 
-// FUNCTION: 0x001cc130 (NONMATCHING: control flow, the inlined digit tests, the random step and the odd tail (d <= 10) are the game's; registers differ: game name=ESI / mode copied to EBX / a loaded straight into EDI, ours name=EBX / mode=ESI / a preloaded into DL; tried: name and p4 swapped in the declaration, the 0x14B6A8 call site in a noinline driver helper, valid-digit arm first (same 62), no CONV_STACK pins (64: a goes to DL); suspect: ours CSEs the load of a into DL at entry (game reloads it with `mov dl,[esp+0x14]` in its own fail block) and the name/mode ESI/EBX homes; best score 62)
+// FUNCTION: 0x001cc130 (NONMATCHING: registers differ: game name=ESI / mode=EBX, ours name=EBX / mode=ESI; the strcpy loop temp is BL in the game, AL here; tried: name and p4 swapped in the declaration (link fails: header decl is the merge item), the volatile re-read of a in the else arm (62 -> 22, kept), a volatile re-read also at the buf[a] store (77), a pointer name copy, a named index copy, a mode local, the strcpy as a do-while byte loop, valid-digit arm first (73); suspect: the name/mode ESI/EBX homes come from the declaration order (game order is p4 first); best score 22)
 // p4=EAX, name=ESI, buf/a/b on the stack (cdecl).
 // Copies `name` to `buf` and replaces its character at index `a` (a base-36 digit d) by a variant
 // digit: the count is the digit at index `b` (0 counts as 1); mode 1 = (d + 1) % count, mode 2 = a
@@ -891,12 +891,14 @@ void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name,
             }
         }
     } else {
-        d = a;
+        // MATCH_VOLATILE: only this re-read of the index param matched (score 62 -> 22); tried: plain
+        // `d = a`, a named copy of a, the same re-read also at the buf[a] store (77), pointer name copy.
+        d = *(MATCH_VOLATILE unsigned char *)&a;
     }
     strcpy(buf, name);
     if (d >= 10 && d < 36)
         buf[a] = (char)(d + 'A' - 10);
-    else if (d <= 10)       // sic: the game tests <= 10 (10 never reaches it)
+    else if (d <= 10)
         buf[a] = (char)(d + '0');
 }
 
