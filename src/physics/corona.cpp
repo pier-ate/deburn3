@@ -728,14 +728,15 @@ void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxCrashCarEx *carp, cons
     }
 }
 
-// FUNCTION: 0x00181610 ?DoVehicleSteam@SFxCrashCarEx@@ (NONMATCHING convention (this=ECX, ret 0xC, FxSpawnSteam kind=EAX), frame, matrix movaps copy and the call set-up match; scheduling differs: the game reloads this->def into EDX before loading fx/damage and keeps the steam block in ESI (count tested in AL, loop mask in CL), we load fx into EDX and keep steam in EAX/EBX; also the pos result copy order; tried: CMatrix m = x (rep movsd), cached def pointer, p as copy-construct vs assignment, steam/mask loaded first, matrix first)
+// FUNCTION: 0x00181610 ?DoVehicleSteam@SFxCrashCarEx@@ (NONMATCHING convention (this=ECX, ret 0xC, FxSpawnSteam kind=EAX), frame, matrix movaps copy and the call set-up match; scheduling differs: the game reloads this->def into EDX before loading fx/damage and keeps the steam block in ESI (count tested in AL, loop mask in CL), we load fx into EDX and keep steam in EAX/EBX; also the pos result copy order; tried: CMatrix m = x (rep movsd), cached def pointer, p as copy-construct vs assignment, steam/mask loaded first, matrix first, k computed before the matrix (97), k after steam/mask (77), pos hoisted out of the loop (77), while/while-with-n-- (77), guarded do-while (79), for n>0 (79), unsigned mask/bit (89), int mask/bit (89), local steam def pointer (77); suspect: the game's early `mov edx,[ecx+0xcc0]` reload and fx/damage load order, and the pre-loop count test placement; best score 77)
 // A steam puff at every point of the car's steam list whose damage bit is set.
 void SFxCrashCarEx::DoVehicleSteam(CB3EffectsManager *fx, float intensity, const SFxPoints *lighting)
 {
     CMatrix m;
     m = ((const SFxSteamDef *)def)->m;
     float k = *(float *)((char *)fx + 0x6457C) * 9.87f;
-    const SFxSteamPts *s = ((const SFxSteamDef *)def)->steam;
+    const SFxSteamDef *sd = (const SFxSteamDef *)def;
+    const SFxSteamPts *s = sd->steam;
     unsigned char mask = ((const SFxSteamDmg *)damage)->mask;
     unsigned char bit = 1;
     const SFxGlowPoint *pt = s->pts;
