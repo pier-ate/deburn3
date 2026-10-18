@@ -823,6 +823,9 @@ static __forceinline void JoinFormatWithText(const UTF16 *const *text, const UTF
 // a, b, offset.x, scale, font, size; ours another order) and texture/box homes (game EBX/ESI, ours ESI/EDI);
 // (3) case 3 loads g_fe_463B74 early (ECX) and the stand-in of 0x1B81B0 keeps ECX in the game
 // (`mov edi,ecx`); (4) scheduling of the m_b38 / m_started loads in case 1; (5) padding before the GetPads
+// hk2_20 (score 140, no change): the game's GetPads loops test `p->menu.rep[14].pressed` as setne al/test al
+// (a bool from `pressed != 0`, as in C_vt_003ABE14.cpp:216), ours cmp/jne; the join arm loads fmt before this+0x1274
+// in the game (ours loads dst first). Untried: `bool hit = p->menu.rep[14].pressed != 0` inside the null test.
 // loops (`lea esp,[esp]` vs `mov edi,edi`).
 // tried: bool IsEntryJoinable (loses its own match, `mov al,1`), (char) casts at the call sites (kept);
 // function-scope request/name locals (frame 0x84 -> 0x94, kept); text select as nested ifs vs the
