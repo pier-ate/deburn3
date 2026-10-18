@@ -376,6 +376,9 @@ def current_diffs(tu, group):
     return "\n\n".join(out)
 
 
+TASKS = {}   # va -> the lever an audit tool named for it (--tasks FILE: va<TAB>text lines)
+
+
 def prompt(name, tu, group, soft_turns, diffs=""):
     pack = open(os.path.join(ROOT, "build", f"ctxpack_{name}.md"), encoding="utf-8").read()
     if all(sc == FRESH for _, _, sc in group):   # --fresh: nothing written yet
@@ -392,6 +395,11 @@ def prompt(name, tu, group, soft_turns, diffs=""):
                 f"Scratch: build/agent_{name}/. The matching rules are in your system prompt; the context pack follows. "
                 f"End with the RESULT lines your agent definition describes (start score: new).\n\n{pack}")
     fns = "\n".join(f"- {va:#x} in src/{tu} (score {sc}, {size:#x} bytes)" for va, size, sc in group)
+    if any(va in TASKS for va, _, _ in group):
+        # --tasks: an audit tool already named the lever; the session applies it first, measures, keeps it if better
+        fns += ("\n\nAn audit tool has found a specific cause in these functions. Apply this fix first (a few close "
+                "variants of it in one --variants file), keep it only if the score drops, then go on as usual:\n"
+                + "\n".join(f"- {va:#x}: {TASKS[va]}" for va, _, _ in group if va in TASKS))
     # The matching rules are not in here: they go in as a system-prompt file shared by every session of the round,
     # so after the first session they are a cache read instead of a ~26k-token cache write per session (sv2: cache
     # writes were half of a short session's cost).
@@ -949,6 +957,9 @@ def main():
     ap.add_argument("--max-tries", type=int, default=1,
                     help="with --retry: skip functions that have had this many supervisor sessions (2 = a second "
                          "pass; 2026-10-16: 97 functions tried once had come down to a score of 10 or less)")
+    ap.add_argument("--tasks", metavar="FILE",
+                    help="va<TAB>fix lines (e.g. from build/mktasks.py): work those functions, each prompt naming its "
+                         "fix; implies --vas when --vas and --scores are not given")
     ap.add_argument("--count", type=int, default=8)
     ap.add_argument("--per-session", type=int, default=1)
     ap.add_argument("--slots", type=int, default=2)
@@ -981,6 +992,13 @@ def main():
         a.min_turns = a.soft_turns // 2
     if a.report:
         return report(a.report)
+    if a.tasks:
+        for l in open(a.tasks, encoding="utf-8"):
+            p = l.rstrip("\n").split("\t", 1)
+            if len(p) == 2 and p[0].startswith("0x"):
+                TASKS[int(p[0], 16)] = p[1]
+        if not (a.vas or a.scores):
+            a.vas = ",".join(f"{v:#x}" for v in TASKS)
     if a.round == "auto":
         a.round = next_round_name()
     if not a.round or not (a.scores or a.vas or a.fresh):
