@@ -73,7 +73,7 @@ So the part-effects object is embedded in the damage block, and its +0x14 points
 
 Converting a view is safe only if the TU's matches stay the same. Changing struct types does not change
 codegen by itself, but a mangled name in a `FUNCTION:` annotation changes when a signature type is
-renamed (e.g. `?FxWheelEffect@@YGXPAUCCoronaFx@@PAUSFxCrashCar@@...`). Re-run `progress.py` on the TU
+renamed (e.g. `?FxWheelEffect@@YGXPAUCB3EffectsManager@@PAUSFxCrashCar@@...`). Re-run `progress.py` on the TU
 and fix those annotations.
 
 ## Tooling

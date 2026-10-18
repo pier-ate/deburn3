@@ -37,10 +37,10 @@ New headers: `include/assets/idlist.h`, `events.h`, `skeldebug.h`, `include/game
 1. **Address-taken globals are reloaded after stores through unknown pointers; the others are not.**
    This was the last difference in `CLoadQueue::Update` (0x110E0): after the retire loop's member stores
    the game reloads `g_fileDevice` (0x4AED9C), and the harness kept it in ESI. 0x4AED9C lies inside the
-   game object (`CRaceObj+0x7BFC`), whose address escapes. With `CFileDevice **volatile p = &g_fileDevice;`
+   game object (`CB3Game+0x7BFC`), whose address escapes. With `CFileDevice **volatile p = &g_fileDevice;`
    in the stand-ins, Update matches. The same fix matched the tournament's `Slot6` and `LoadRace`
    (`g_tourEvent`/`g_tourTrack`/`g_tourPairs`). **Stand-in globals must be address-taken when the
-   game's are** (anything inside `g_race`, anything a `&` reaches), or LTCG's alias analysis is too
+   game's are** (anything inside `g_game`, anything a `&` reaches), or LTCG's alias analysis is too
    good.
 2. **`char` loop counters stop small constant loops from unrolling.** `GetPads` (0x17BB0) fills four
    pointers with a `dec edx` loop; an `int` loop unrolled. Conversely `0x2D3A0` (unrolled six-slot reset)
@@ -87,7 +87,7 @@ Then:
 - **The ctor** still gets `this` in EAX, not EDX. Pointer, reference, unsigned and NULL forms all failed.
 
 The driver now passes the game object as a parameter (the game reaches the queue through
-`CRaceObj`'s `this`), and `g_fileDevice` is address-taken.
+`CB3Game`'s `this`), and `g_fileDevice` is address-taken.
 
 ## Not matched
 
@@ -135,7 +135,7 @@ The driver now passes the game object as a parameter (the game reaches the queue
   - `CPadDevice` is polymorphic in the game (vtable slots: Update +4, EnableRumble +8, Open +0xC,
     Close +0x10). `profile_003` uses a cast view, because the `game_005` harness defines plain
     `CPadDevice` globals.
-  - `g_padDevices` is `g_race.input.devices`.
+  - `g_padDevices` is `g_game.input.devices`.
 - **app_006**: make `CPad::IsComboHeld` `bool`, written as one `return ... && ...;` expression. It still
   matches, and 0x17B70 then matches (checked in a scratch build).
 - **`include/cg1/statemachine.h`**: `CStateMachine::SetState` (0x146E0) must be a header inline. Both
@@ -145,7 +145,7 @@ The driver now passes the game object as a parameter (the game reaches the queue
   - `Update` (0x18BD0) and `TryLock` (0x19110) are virtual in the game, so the base vtable needs them.
   - The records really start one word later. `CLock` (busy, owner, pad, value) = `CStatusRec` + 4.
 - **`include/game/raceobj.h`**:
-  - `CRaceObj::Set2f0` is inlined by 0x2D270, so it must be a header inline too.
+  - `CB3Game::Set2f0` is inlined by 0x2D270, so it must be a header inline too.
   - `CLink + 8` is a race set-up block (`CRaceSetup` in `track/series.h`: track +0, race ids +8,
     event +0x68, race args +0x70, path +0xAC).
 - **`include/assets/vehicledb.h`**: `g_vehicleIds` (0x39D870) entries are named like `1G0000USC3V1`

@@ -20,7 +20,7 @@ Nothing that matched before regressed. This agent's share: **17 matched / 24 att
 | `widgets/C_vt_003AB5B0.cpp` | `0xCB560` Release | **1/1** | FeFree inline form (rule 1) |
 | `widgets/C_vt_003AB498.cpp` | `0xD03D0` Release, `0xD0440` ScrollDown, `0xD0560` ScrollUp, `0xD0610` PlaceCursor | 2/4 | ScrollDown: block layout; PlaceCursor: hoisted load |
 | `widgets/C_vt_003AB540.cpp` | `0xC1E60` Release | **1/1** | |
-| `widgets/C_vt_003AB598.cpp` | `0xD60F0` Release | **1/1** | `&g_race` escapes |
+| `widgets/C_vt_003AB598.cpp` | `0xD60F0` Release | **1/1** | `&g_game` escapes |
 | `widgets/C_vt_003AB580.cpp` | `0xCD560` Release | 0/1 | NONMATCHING: `layer*16+4` hoisted (same as 0xEEFD0) |
 | `widgets/C_vt_003AB4B0.cpp` | `0xC43C0` Slot0, `0xC45D0` Release | **2/2** | |
 | `widgets/C_vt_003AB480.cpp` | `0xC4620` Init, `0xC5610` Slot0 | 1/2 | Init: register allocation only |
@@ -71,8 +71,8 @@ No assigned row's evidence column says "not a TU" or "header-inline copies".
    CgsID, a double local and a too-big inline FindVehicleIndex were all tried.
 6. **Slot 0 of the I11 widgets takes a float.** 0xB89E0 does `addss xmm0,[esp+4]`. `CFeWidget`
    declares `Slot0(int)`, so the source reinterprets the argument (merge item).
-7. **Escaping `g_race`** (DECOMP_WORKFLOW recipe 7) fixed 0xD60F0: without it LTCG loads
-   `g_race.current` before the preceding member store.
+7. **Escaping `g_game`** (DECOMP_WORKFLOW recipe 7) fixed 0xD60F0: without it LTCG loads
+   `g_game.current` before the preceding member store.
 8. **An item pair cleared with its own zero register** (0xC4620: `xor edi,edi` for `+4/+8` of each
    0x14-byte record) is an 8-byte sub-struct. It was modelled as one, but the allocation still
    differs.
@@ -102,7 +102,7 @@ No assigned row's evidence column says "not a TU" or "header-inline copies".
   - `C_vt_003AB498` is a scrolling text box: line height `static float` 0x570FA0 = 27, border
     CVec2 0x407B00 = (16,16), and a text window struct at 0x570F10 with the first visible line
     at +0x14;
-  - `C_vt_003AB480::Init` registers **3** heap layers, not 5.
+  - `CB3EventSummaryComponent::Init` registers **3** heap layers, not 5.
 - **New headers** (W3B), all under `include/frontend/`:
   - `screenext.h`, `fesprite.h`, `femisc.h`;
   - `C_vt_003AB478.h`, `C_vt_003AB480.h`, `C_vt_003AB498.h`, `C_vt_003AB4B0.h`, `C_vt_003AB4C0.h`,
@@ -128,22 +128,22 @@ No assigned row's evidence column says "not a TU" or "header-inline copies".
 0x000D0440,C_vt_003AB498::ScrollDown,func,"this=eax",guess,src/frontend/widgets/C_vt_003AB498.cpp,"NONMATCHING: block layout"
 0x000D0560,C_vt_003AB498::ScrollUp,func,"this=ecx",matched,src/frontend/widgets/C_vt_003AB498.cpp,
 0x000D0610,C_vt_003AB498::PlaceCursor,func,"this=eax",guess,src/frontend/widgets/C_vt_003AB498.cpp,"NONMATCHING: hoisted load"
-0x000C1E60,C_vt_003AB540::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB540.cpp,
+0x000C1E60,CB3ChatDisplayComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB540.cpp,
 0x000D60F0,C_vt_003AB598::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB598.cpp,
 0x000D5F30,C_vt_003AB598::SlideBars,func,"this=ecx t=xmm4",likely,,
 0x000CD560,C_vt_003AB580::Release,func,thiscall,guess,src/frontend/widgets/C_vt_003AB580.cpp,"NONMATCHING: +4 hoisted"
 0x000C43C0,C_vt_003AB4B0::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB4B0.cpp,
 0x000C45D0,C_vt_003AB4B0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4B0.cpp,
 0x000C4450,C_vt_003AB4B0::Animate,func,"this=eax dt=stack ret 4",likely,,
-0x000C4620,C_vt_003AB480::Init,func,"this=ecx",guess,src/frontend/widgets/C_vt_003AB480.cpp,"NONMATCHING: regalloc"
-0x000C5610,C_vt_003AB480::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB480.cpp,
-0x000CDD80,C_vt_003AB5A8::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5A8.cpp,
-0x000BD9A0,C_vt_003AB4E0::Slot0,func,"thiscall ret 4",guess,src/frontend/widgets/C_vt_003AB4E0.cpp,"identical; harness tail-jump artefact"
-0x000BD850,C_vt_003AB4E0::Update,func,"this=eax dt=stack ret 4",likely,,
+0x000C4620,CB3EventSummaryComponent::Init,func,"this=ecx",guess,src/frontend/widgets/C_vt_003AB480.cpp,"NONMATCHING: regalloc"
+0x000C5610,CB3EventSummaryComponent::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB480.cpp,
+0x000CDD80,CB3OnScreenKeyboardComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5A8.cpp,
+0x000BD9A0,CB3CarouselComponent::Slot0,func,"thiscall ret 4",guess,src/frontend/widgets/C_vt_003AB4E0.cpp,"identical; harness tail-jump artefact"
+0x000BD850,CB3CarouselComponent::Update,func,"this=eax dt=stack ret 4",likely,,
 0x000B89E0,C_vt_003AB478::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB478.cpp,
 0x000B9180,C_vt_003AB478::Layout,func,"this=edi",likely,,
-0x000CAD90,C_vt_003AB4C0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4C0.cpp,
-0x000BBB10,C_vt_003AB560::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB560.cpp,
+0x000CAD90,CB3HelpBarComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4C0.cpp,
+0x000BBB10,CB3BuddyDisplayComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB560.cpp,
 0x001C6850,CFeTexDict::Alloc,func,"layer=eax this=ecx parent=stack ret 4",likely,,"was Find(int id)"
 0x001C1610,FeFreeRootSprite,func,"node=eax",likely,,
 0x00557A34,g_feRootNode,data,,likely,,"was g_feTextureId; parent passed to 0x1C6850"
@@ -160,7 +160,7 @@ No assigned row's evidence column says "not a TU" or "header-inline copies".
 - **`screens/C_vt_003ABDE4.cpp`:** `0x75F40` is inside `0x75EA0`, not a function.
 - **`0xCD2A0`** belongs to `C_vt_003AB5A0.cpp`, which should end at `0xCD350`. `C_vt_003AB580.cpp`
   starts at `0xCD350` (its set-up, `this=ESI`).
-- **`0xC4620`** is `C_vt_003AB480::Init` and heads `C_vt_003AB480.cpp`. `C_vt_003AB4B0.cpp` ends
+- **`0xC4620`** is `CB3EventSummaryComponent::Init` and heads `C_vt_003AB480.cpp`. `C_vt_003AB4B0.cpp` ends
   at `0xC4620`. This is the wave-2 pattern: a widget's Init heads its TU.
 
 ## Merge items
@@ -187,7 +187,7 @@ No assigned row's evidence column says "not a TU" or "header-inline copies".
     It doesn't fix 0xEEFD0 on its own: same `+4` hoist.
 - **`audio/sfxplayer.h`:** add `CSfxPlayer::Func_141480` (`this=EAX`), now `SfxFunc_141480`.
 - **`game/raceobj.h`:** CLink `+0x70` vehicle CgsID (`FeLinkVehicleId` in `screenext.h`).
-- **`femisc.h`:** `g_fe_411C18` (music player `+0x630`) and `g_fe_4D4244` (`g_feLoader+0x23C`)
+- **`femisc.h`:** `g_fe_411C18` (music player `+0x630`) and `g_fe_4D4244` (`g_frontEnd+0x23C`)
   need owners.
 
 ## Friction

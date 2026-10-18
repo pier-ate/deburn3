@@ -131,7 +131,7 @@ RW-audio-side DSP calls (`0x20A1B0`, `0x20B450`, `0x20BC00`/`40`/`60`, `0x20BCB0
 0x001594E0,CEngineAudioSource::GetEngineParams,func,"this=eax out=edx f=stack ret 4",matched,src/camera/camera_010.cpp,
 0x001595A0,LimitParamChange,func,"cur=ecx prev=edx limits=eax",matched,src/camera/camera_011.cpp,
 0x001596B0,CRelocGroup::Relocate,func,"this=ebx base=edi",matched,src/camera/camera_011.cpp,
-0x00159710,CRelocSet::Relocate,func,"this=esi base=eax",matched,src/camera/camera_011.cpp,"block at g_race+0x2E204"
+0x00159710,CRelocSet::Relocate,func,"this=esi base=eax",matched,src/camera/camera_011.cpp,"block at g_game+0x2E204"
 0x001587E0,GetLayoutPoint,func,"layout=ecx ret=eax idx=stack",guess,src/camera/camera_003.cpp,"NONMATCHING; header inline copy"
 0x00158840,GetLayoutBoxPos,func,"layout=ecx ret=eax idx=stack",matched,src/camera/camera_003.cpp,"header inline copy"
 0x001588A0,GetLayoutBoxEnd,func,"layout=ecx idx=edx ret=eax",guess,src/camera/camera_003.cpp,"NONMATCHING"

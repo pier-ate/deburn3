@@ -561,6 +561,24 @@ def ident(sym):
     return q.split("::")[-1] if q else None
 
 
+_RENAMED_VT = None
+
+
+def renamed_vtable_va(sym):
+    """VA of ??_7<Class>@@6B@ for a class renamed from C_vt_<va> (config/class_renames.csv, esc233), else None."""
+    global _RENAMED_VT
+    if _RENAMED_VT is None:
+        _RENAMED_VT = {}
+        path = os.path.join(ROOT, "config", "class_renames.csv")
+        if os.path.exists(path):
+            for r in csv.DictReader(open(path, encoding="utf-8")):
+                mv = re.fullmatch(r"C_vt_([0-9A-F]{6,8})", r["old"])
+                if mv and r["kind"] == "class":
+                    _RENAMED_VT[r["new"]] = int(mv.group(1), 16)
+    mv = re.match(r"\?\?_7(\w+)@@", sym)
+    return _RENAMED_VT.get(mv.group(1)) if mv else None
+
+
 def load_name_maps():
     funcs, datas = {}, {}
     for r in csv.DictReader(open(os.path.join(ROOT, "config", "symbols.csv"), encoding="utf-8")):
@@ -1674,6 +1692,8 @@ def resolve(s, blobs, fnames, dnames, hits, src_va, zero_data, bad):
         mv = re.search(r"C_vt_([0-9A-F]{6,8})", s)
         if mv and s.startswith("??_7"):
             va = int(mv.group(1), 16)
+    if va is None and s.startswith("??_7"):              # classes renamed from C_vt_<va> (esc233)
+        va = renamed_vtable_va(s)
     if va is None:
         mv = re.match(r"_vtbl_([0-9A-Fa-f]{6,8})$", s)     # extern "C" vtbl_3A9044[] (src/game/gameobj.cpp)
         if mv:

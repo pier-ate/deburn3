@@ -21,10 +21,10 @@ Operators, constructors and destructors need it spelled out:
 
 ```cpp
 // FUNCTION: 0x00017390
-bool CRaceObj::Is390()
+bool CB3Game::Is390()
 
-// FUNCTION: 0x00015790 ??0CRaceObj@@
-CRaceObj::CRaceObj()
+// FUNCTION: 0x00015790 ??0CB3Game@@
+CB3Game::CB3Game()
 ```
 
 ## The loop

@@ -32,7 +32,7 @@ the TU is back to 34/35 (the 29 baseline functions plus 5 new ones).
 | 0x00140D30 | 0xBC | MATCH | 1 | `CSfxPlayer::PlayTakedownHit(level)`. `pitch` is uninitialised for level > 4, as in the game |
 | 0x0013FA60 | 0xC7 | NONMATCHING | 8 | `C_vt_003AD188::Reset(player)` (vtable slot 1). Only one register differs: the replay arm loads the listener into ECX here and into EDX in the game. Tried an inverted if, a local, an inline SetLevel, two ternaries and a real-shaped 0x17310 stand-in |
 | 0x00140110 | 0xDC | MATCH | 1 | `CSfxPlayer::LoadBanks(bool inGame)` (this=ESI, inGame=AL) |
-| 0x0018BC90 | 0xC1 | MATCH | 6 | `CWorldEnv::Update()`. Needed two changes: the floats declared in the order b, a, and the two +0x428 counters stored **through an int pointer**. With direct member stores, the next load moves above them |
+| 0x0018BC90 | 0xC1 | MATCH | 6 | `CB3GameData::Update()`. Needed two changes: the floats declared in the order b, a, and the two +0x428 counters stored **through an int pointer**. With direct member stores, the next load moves above them |
 | 0x00075950 | 0x57 | MATCH | 3 | `CFeTextRecord::operator=` is a **user-written, non-inline** operator=. A compiler-generated one is inlined everywhere under /Ob1, and `inline_depth(0)` stops CVec4::operator= inlining too |
 | 0x001BD970 | 0x59 | MATCH | 1 | `CLobbyClient::FindListEntry(id)` (this=EDI, id=EBX) walks an EA list through 0x21C310, 0x21C230 and 0x21C240 |
 | 0x000833A0 | 0x14B | not-attempted | 0 | Not a function: it is mid-instruction inside 0x83270 and has no callers (tu_split already says so) |
@@ -65,7 +65,7 @@ the TU is back to 34/35 (the 29 baseline functions plus 5 new ones).
 0x003EC230,g_bankSingle,data,,likely,disasm,"also 0x3EC234 roadrage, 0x3EC238 crash, 0x3EC23C elim, 0x3EC264 fe"
 0x0040B840,g_currentListener,data,,guess,disasm,"CSoundMgr+0x530"
 0x001C9C80,CSoundBankList::Load,func,"this+3 args stack; ret 0x10",likely,disasm,
-0x0018BC90,CWorldEnv::Update,func,this=esi,matched,src/world/pickups.cpp,
+0x0018BC90,CB3GameData::Update,func,this=esi,matched,src/world/pickups.cpp,
 0x0017C170,CEnvSlot::Update,func,"this+time stack; ret 8",guess,disasm,
 0x0017D0F0,CEnvChannel::Update,func,"this=eax; ret 0xC",guess,disasm,
 0x00075950,CFeTextRecord::operator=,func,"this=eax o=ecx",matched,src/frontend/screens/screens_008.cpp,

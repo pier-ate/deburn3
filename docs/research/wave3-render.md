@@ -13,7 +13,7 @@ TUs of the list were done; the rest are listed as not attempted.
 
 | TU | Matched | Notes |
 |---|---|---|
-| `eatrax` (new) | 2/5 | `0x2DE40` InitEATraxSprite, `0x2EA40` CEATrax::Update match. `0x2DF00` DrawEATrax, `0x2E7A0` DrawFontText, `0x2EB50` CEATrax::Render NONMATCHING (see below) |
+| `eatrax` (new) | 2/5 | `0x2DE40` InitEATraxSprite, `0x2EA40` CB3EATraxDisplay::Update match. `0x2DF00` DrawEATrax, `0x2E7A0` DrawFontText, `0x2EB50` CB3EATraxDisplay::Render NONMATCHING (see below) |
 | `sparks` (new) | 8/10 | scrape trails ("fxscrape"), a copy of skids. `0x44FE0` Reset and `0x450E0` CScrape::AddPoint NONMATCHING. `0x453F0` DrawScrapes (0x4C5 bytes) not attempted (driver stand-in) |
 | `render_016` (new) | 1/1 | `0x42B00` CGlowPool::Add. `0x42BC0` (draw, 0x460 bytes) not attempted |
 | `skids` (wave 2) | 7/10 (was 6) | `0x3B180` CSkidMgr::Update now matches (rule 2 below) |
@@ -27,7 +27,7 @@ the 2D scratch arrays `g_2dCorners`/`g_2dUVs`).
 
 ### NONMATCHING details
 
-- `0x2EB50` CEATrax::Render: identical except our build realigns the stack (`and esp,-8`) for the
+- `0x2EB50` CB3EATraxDisplay::Render: identical except our build realigns the stack (`and esp,-8`) for the
   `CVec2` temporary (`root->size = CVec2(...)`); the game has a plain EBP frame. Tried: `double`/
   `__m64`/`__int64` unions, a plain struct, dead asm, an aligned caller. Note that `DrawFontText`
   (stack arguments, CVec2 locals) gets the plain EBP frame in our build too.
@@ -77,9 +77,9 @@ the 2D scratch arrays `g_2dCorners`/`g_2dUVs`).
 0x0002DE40,InitEATraxSprite,func,"spr=edi",matched,src/render/eatrax.cpp,
 0x0002DF00,DrawEATrax,func,cdecl,guess,src/render/eatrax.cpp,"sprite draw callback; NONMATCHING"
 0x0002E7A0,DrawFontText,func,"scale=eax font=edi colour,pos,text,maxWidth=stack",guess,src/render/eatrax.cpp,NONMATCHING
-0x0002EA40,CEATrax::Update,func,"this=ecx",matched,src/render/eatrax.cpp,
-0x0002EB50,CEATrax::Render,func,"this=esi",guess,src/render/eatrax.cpp,"NONMATCHING; split: belongs to eatrax"
-0x0045BAD0,g_eaTrax,data,"CEATrax (2D sprite view + panel state)",likely,disasm,
+0x0002EA40,CB3EATraxDisplay::Update,func,"this=ecx",matched,src/render/eatrax.cpp,
+0x0002EB50,CB3EATraxDisplay::Render,func,"this=esi",guess,src/render/eatrax.cpp,"NONMATCHING; split: belongs to eatrax"
+0x0045BAD0,g_eaTraxDisplay,data,"CB3EATraxDisplay (2D sprite view + panel state)",likely,disasm,
 0x004D6180,g_font,data,"CFont* (g_graphicsManager+0x10)",likely,disasm,
 0x0049FAD0,g_2dCorners,data,"CVec2[508] 2D scratch",likely,disasm,"167 refs"
 0x004A0AB0,g_2dUVs,data,"CVec2[508] 2D scratch",likely,disasm,
@@ -103,7 +103,7 @@ the 2D scratch arrays `g_2dCorners`/`g_2dUVs`).
 
 ## Split corrections
 
-- **eatrax ends at 0x2EBDA, not 0x2EB50:** `0x2EB50` (CEATrax::Render, calls Update 0x2EA40 and
+- **eatrax ends at 0x2EBDA, not 0x2EB50:** `0x2EB50` (CB3EATraxDisplay::Render, calls Update 0x2EA40 and
   uses the panel sprite) belongs to eatrax; radialblur starts after it. It is annotated in
   `src/render/eatrax.cpp`.
 - `render_017` (0x42EC0) remains a loop inside 0x42BC0 (as wave 1 said).
@@ -141,7 +141,7 @@ unchanged, no build errors).
 | `graphicsmgr` (new) | 3/3 | `0x3D4A0` GetFormatBitsPerPixel, `0x3D620` CreateSurface, `0x3D500` CreateTiledSurface. `0x3C8A0` Construct, `0x3CA90`, `0x3D690` OpenRenderWare, `0x3D890` not attempted |
 | `render_007` (new) | 7/11 | trail/streak render states `0x35D00` `0x35EA0` `0x35F40` `0x36070`, `0x36220` CPlayerFlow::TestFlag, `0x363C0` CTrailPool::Clear, `0x36450` CTrail::Init. NONMATCHING: `0x340E0` (Lerp copy), `0x35C00`, `0x36250`, `0x365D0`. Not attempted: `0x34130`, `0x35740`, `0x35A80`, `0x367C0`, `0x380D0` |
 | `render_009` (new) | 1/2 | `0x38C60` CLightVolume::SetBox. `0x3A740` Setup NONMATCHING. The rest (`0x38D10`, `0x39140`, `0x393C0`, `0x39D60`, `0x39F60`, `0x3A3C0`) not attempted |
-| `C_vt_003AB368` (new) | 4/10 | `0x48680` SinCosVec, `0x486E0` SinCosVec2, `0x4BF10` CBoostFlames::Reset, `0x4D830` CBoostBarWidget::SetFade. NONMATCHING: `0x487A0`, `0x48800`, `0x4B1C0`, `0x4D800`, `0x4D8B0`, `0x4D940`. 17 more not attempted |
+| `C_vt_003AB368` (new) | 4/10 | `0x48680` SinCosVec, `0x486E0` SinCosVec2, `0x4BF10` CBoostFlames::Reset, `0x4D830` CB3HUDBoostBar::UpdateTransition. NONMATCHING: `0x487A0`, `0x48800`, `0x4B1C0`, `0x4D800`, `0x4D8B0`, `0x4D940`. 17 more not attempted |
 | `render_010` | — | not attempted (both functions are heavy on D3D vertex-shader constants) |
 | large `0x32020`, `0x32580`, `0x38200`, `0x3C390`, `0x44170`, DrawScrapes `0x453F0`, DrawGlowPool `0x42BC0` | — | not attempted |
 | near-misses | — | sparks `0x44FE0`: three CRandom::Int spellings (`>>` on int, `(short)` of the unsigned shift, separate statements) give the same 25-line diff, so the scheduling of the zero stores is the problem, not the random step. The eatrax near-misses were not retried |
@@ -183,7 +183,7 @@ W3E `run.sh`/`fn.py`/`mkvar.py`, plus `rs.py`, which names D3DRS values from the
 - `0x487A0` CHudView::MoveSprite: `spr` arrives on the stack instead of in EAX. The from/to
   registers and the body line up once the declaration order is (spr, from, to). `0x4D8B0` and
   `0x4D940` follow its convention.
-- `0x4D800` CBoostBarWidget::Update: the game has an `and esp,-8` frame with no visible local.
+- `0x4D800` CB3HUDBoostBar::Update: the game has an `and esp,-8` frame with no visible local.
 - `0x48800` CBoostSprite::InitFlame: 3 lines differ; the pos.x store is scheduled one slot later.
 - `0x4B1C0` CBoostSprite::InitGlow: `this` arrives on the stack (in EAX in the game), whether it's
   written as a member or a free function. The body is otherwise identical.
@@ -286,13 +286,13 @@ W3E `run.sh`/`fn.py`/`mkvar.py`, plus `rs.py`, which names D3DRS values from the
 0x0004B1C0,CBoostSprite::InitGlow,func,"this=eax pos=edx pivot=ecx flames=esi",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
 0x0004B4D0,DrawBoostGlow,func,cdecl,likely,disasm,"sprite draw callback"
 0x0004BF10,CBoostFlames::Reset,func,"this=eax",matched,src/render/C_vt_003AB368.cpp,
-0x0004BFC0,CBoostBarWidget::Init,func,,likely,disasm,"12 callers in hud_009"
-0x0004C390,CBoostBarWidget::Animate,func,"this=esi dt=stack ret 4",likely,disasm,
-0x0004D310,CBoostBarWidget::UpdateGlow,func,"this=eax dt=stack ret 4",likely,disasm,
-0x0004D800,CBoostBarWidget::Update,func,thiscall,guess,src/render/C_vt_003AB368.cpp,NONMATCHING
-0x0004D830,CBoostBarWidget::SetFade,func,thiscall,matched,src/render/C_vt_003AB368.cpp,
-0x0004D8B0,CBoostBarWidget::AttachToPartner,func,"this=esi",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
-0x0004D940,CBoostBarWidget::AttachToSelf,func,"this=esi",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x0004BFC0,CB3HUDBoostBar::Init,func,,likely,disasm,"12 callers in hud_009"
+0x0004C390,CB3HUDBoostBar::Animate,func,"this=esi dt=stack ret 4",likely,disasm,
+0x0004D310,CB3HUDBoostBar::MessagesUpdate,func,"this=eax dt=stack ret 4",likely,disasm,
+0x0004D800,CB3HUDBoostBar::Update,func,thiscall,guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x0004D830,CB3HUDBoostBar::UpdateTransition,func,thiscall,matched,src/render/C_vt_003AB368.cpp,
+0x0004D8B0,CB3HUDBoostBar::AttachToPartner,func,"this=esi",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x0004D940,CB3HUDBoostBar::AttachToSelf,func,"this=esi",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
 0x003568C5,D3D_FreeTileTags,func,"index=ebx 2 stack ret 8",likely,disasm,"d3d8ltcg.lib internal (name descriptive)"
 0x0034E0E0,D3D_SetTileNoWait,func,"index=eax tile=ecx",likely,disasm,"d3d8ltcg.lib internal"
 0x00360A7F,XGEncodeResourceHeader,func,"cube=al height=ecx 8 stack ret 0x20",likely,disasm,"xgraphics/d3d lib internal (name descriptive)"
@@ -306,7 +306,7 @@ W3E `run.sh`/`fn.py`/`mkvar.py`, plus `rs.py`, which names D3DRS values from the
 0x0047A270,g_trailMemory,data,"char[] trail point groups",likely,disasm,
 0x003F7318,g_trailMemoryUsed,data,"int (starts at -1)",likely,disasm,
 0x00549E50,g_lightVolume,data,CLightVolume,likely,disasm,
-0x003FD550,g_boostBarWidgets,data,"CBoostBarWidget[2] (0x3FD550, 0x3FE6A0)",guess,config/vtables.csv,
+0x003FD550,g_boostBarWidgets,data,"CB3HUDBoostBar[2] (0x3FD550, 0x3FE6A0)",guess,config/vtables.csv,
 0x003FCAA0,g_boostFlameSize,data,"CVec2 (360,28)",likely,disasm,
 0x003FCBE0,g_boostGlowSize,data,"CVec2 (210,26)",likely,disasm,
 ```

@@ -48,7 +48,7 @@ Refusals, with the reason printed (current tree, 803 unresolved symbols: 200 pla
 | 211 | users in several TUs, neighbours don't decide | mostly the plain `.bss` area `0x41A7AC`-`0x4A71A0` and shared `.data` tables; needs the data-stream analysis of `file-split.md` 1.2 per range |
 | 112 | `T x[]` with unknown bound | give the declaration its bound |
 | 81 | two or more names for one address | header owners merge them (list in the esc14 report) |
-| 80 | inside `g_raceObj` | not a global: make it `g_raceObj.member` |
+| 80 | inside `g_game` | not a global: make it `g_game.member` |
 | 58 | sole user, but the neighbours belong to other TUs | probably a member of a larger object; check the object |
 | 20 | no address | add the `// 0x00XXXXXX` comment |
 | 14 | conflicting declarations (`g_carMgr`, `g_hudBarTexture`, `g_laneKeys`, ...) | merge the declarations |
@@ -103,7 +103,7 @@ Findings:
   those sit in `0x4A1B98`-`0x4A1F70`, the stream of "one or two scalars per TU" (`file-split.md` 1.2). That fits
   explicitly zero-initialised or function-local statics, which no other code can reach (`ltcg-data-layout.md` 3).
   `0x45B9B8`-`0x45B9C0`, `0x49F548`, `0x49C120`, `0x3EC424` are the other non-escaping ones found.
-- `g_race2E1F0` is `g_raceObj+0x2E1F0` and `g_752D80` lies in the 0x60EA00 object's segment. They escape because
+- `g_race2E1F0` is `g_game+0x2E1F0` and `g_752D80` lies in the 0x60EA00 object's segment. They escape because
   the object does: its constructor gets its address. That was the real cause of the `0x27D50` case.
 - The xcu_segments `obj=0x40E120` (`g_audioGame`) is in `.data`, not inside its segment's hull. Treating it as
   extending to that hull's end (`0x5A839C`) escaped half of `.bss` and lost 17 functions; containers are now limited
@@ -121,7 +121,7 @@ fields of the lock tables, aliasing `g_scratchLock`). Applied instead:
 - `src/camera/C_vt_003AA118.cpp`: `g_blendFrom1 = 0.25f`, `g_blendFrom3 = 1.0f` (`.data` tuning stream
   `0x3F7174`/`0x3F71D4`);
 - `src/camera/cameratuning.cpp`: `g_fovMin = 25.0f` (`0x3F7220`);
-- `src/hud/hud_009.cpp`: `g_hud` and the 8 colour/safe-area globals at `0x54F900`-`0x54FA98` (XCU hull,
+- `src/hud/hud_009.cpp`: `g_hudManager` and the 8 colour/safe-area globals at `0x54F900`-`0x54FA98` (XCU hull,
   segment 77-ish). These are probably dynamically initialised in the original (`CVec4` colours): the initialisers
   are still to be decompiled from the segment's `.CRT$XCU` entries.
 

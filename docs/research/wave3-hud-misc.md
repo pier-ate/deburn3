@@ -19,13 +19,13 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 
 | TU | Matched | What it is |
 |---|---|---|
-| input/input_001 | **3/3** | `CGameOptions` (g_race+0x7000): `Reset`, `Apply`, `ApplySound` |
+| input/input_001 | **3/3** | `CGameOptions` (g_game+0x7000): `Reset`, `Apply`, `ApplySound` |
 | app/app_002 | **2/2** of 8 | `CAppState::Init` (0x13EB0), `ApplyPauseRequests` (0x13F10). 6 functions not attempted |
 | fx/fx_002 | **2/2** of 4 | `CRacerTags::Render` (0x17E100), `CompareTagDistance` (qsort callback). `AddHit` 0x17E150 and `Draw` 0x17E2F0 not attempted |
 | hud/hud_002 | **2/2** of 3 | countdown widget `Init`, `Update`. `Refresh` 0x4FA10 not attempted (stand-in in the driver) |
 | hud/hud_013 | **1/1** of 4 | `CPlayerCar::GetSpeed` (0x59840). The widget 0x58AD0/0x58F70/0x58F80 (3.4 KB) not attempted |
-| hud/hud_010 | 2/7 | `CHudPlayer::AnchorPos`, `PivotPos` match; `SetState` 52, `Register` 59 (convention only), position widget drafts |
-| hud/hudsigns | 2/5 of 7 | `CHudWidget::Slot2`, `SetPoolLayers` match; `Init` 41, `SetFade` 44, `SetVisible` 19 (register names only). The sign-texture reset/load 0x4DA90/0x4DD00 not attempted |
+| hud/hud_010 | 2/7 | `CB3HUD::GetAlignPos`, `PivotPos` match; `SetState` 52, `Register` 59 (convention only), position widget drafts |
+| hud/hudsigns | 2/5 of 7 | `CB3HUDComponent::Slot2`, `SetPoolLayers` match; `Init` 41, `SetFade` 44, `SetVisible` 19 (register names only). The sign-texture reset/load 0x4DA90/0x4DD00 not attempted |
 | hud/hud_016 | 1/4 | `FormatTitleText` (0x5A920) matches; timer `Init` 22, `Refresh` 2 (one store), `Update` 2 (only via its tail jump) |
 | hud/awards | 1/4 | `CBlankWidget::Init` (0x5A390) matches; awards `Init` 40, `Update`/`Refresh` 193 (Refresh is a draft) |
 | hud/hud_005, C_vt_003AB374, hud_001, C_vt_003AB32C, hud_008 | — | not attempted (time) |
@@ -35,10 +35,10 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 
 | Function | Before | After | Note |
 |---|---|---|---|
-| hud_007 `0x51650` `CLapWidget::Init` | 56 | 19 | the AllocSprite loop now matches (rule 1); stack-slot packing left |
-| hud_004 `0x50200` `CDistanceWidget::Init` | 51 | 20 | same fix; text-argument scheduling left |
-| hud_006 `0x51230` `CButtonWidget::Update` | 165 | 165 | no change |
-| hud_014 `0x59850` `CSpeedWidget::Init` | 24 | 24 | already used the root local; u/v/pos store scheduling left |
+| hud_007 `0x51650` `CB3HUDLapTimer::Init` | 56 | 19 | the AllocSprite loop now matches (rule 1); stack-slot packing left |
+| hud_004 `0x50200` `CB3HUDEscapeDistance::Init` | 51 | 20 | same fix; text-argument scheduling left |
+| hud_006 `0x51230` `CB3HUDLap::Update` | 165 | 165 | no change |
+| hud_014 `0x59850` `CB3HUDSpeedo::Init` | 24 | 24 | already used the root local; u/v/pos store scheduling left |
 
 ## Matching rules learned
 
@@ -57,12 +57,12 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 4. **`CVec4 colour; colour = g;`** (assignment, movaps) versus `CVec4 colour = g;` (copy, four dword
    moves) again decided a timer-widget block (pilot rule 6).
 5. **Address-taken globals and statement order.** With the options' output globals escaped (they live
-   in `g_race` and the 0x411560 sound block), `float y = ...; float x = ...; g_x = x; g_y = y;`
+   in `g_game` and the 0x411560 sound block), `float y = ...; float x = ...; g_x = x; g_y = y;`
    reproduced 0x20800's load/store order exactly; the stores are not reordered across the loads.
 6. **A non-unrolled four-iteration copy loop** (0x20860) came from
    `int n = 4; for (int i = 0; n; n--, i++)`. `i < 4`, `unsigned`, pointer walks, `do/while` and
    `while (n--)` all unroll or change the loop.
-7. **`bool` virtual arguments are pushed from a 32-bit reload.** `CHudPlayer::SetState` stores the
+7. **`bool` virtual arguments are pushed from a 32-bit reload.** `CB3HUD::SetState` stores the
    flag byte to the stack and reloads it with `mov ebx,[esp+x]`; that only happens when the callee's
    parameter is `bool` (an `int` parameter gives `movzx`). So vtable slot 2 is `Slot2(bool, int, int)`.
 8. **Byte-wide flag test.** `!((unsigned char)XGetVideoFlags() & 0x40)` gives `shr al,6`; without the
@@ -76,25 +76,25 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 
 ## Names, layouts and evidence
 
-- **`CHud` / `CHudPlayer` (`include/hud/hudwidget.h`, restructured).** The HUD object is at
+- **`CB3HUDManager` / `CB3HUD` (`include/hud/hudwidget.h`, restructured).** The HUD object is at
   0x54F900 and holds three 0x70-byte per-player records at `owner + player * 0x70`
   (`AnchorPos`/`Register`/`SetState` all address them that way). Record fields: fade +0x00, state +0x04,
   prevState +0x08, pending +0x0C, player +0x10, the sprite pools (`CHudView`, the 2D library's sprite
   view) at +0x14, the view rectangle `rectMin`/`rectMax` at +0x48/+0x50, pool/sprite/text counts
   +0x58/+0x5C/+0x60, +0x64 (copied into pool records by `SetPoolLayers`), the widget list +0x68.
-  `CHud::views[3]` became `players[3]`, so widget code reads `m_owner->players[m_player].view`; the
+  `CB3HUDManager::views[3]` became `players[3]`, so widget code reads `m_owner->players[m_player].view`; the
   generated code is unchanged (all six earlier HUD files keep their counts).
 - `CHudPoolRec` (16 bytes): flags +0 (bit 0 hides the pool), layer +0xC. `CHudView::pools` is typed.
 - `CSpriteLayer` moved from the HUD stand-ins into `hudwidget.h` (0x1C15A0 `CreateNode`, this=EDX; the
   node's sprite is at node+8).
-- `CHudWidget::Register` takes `(player, owner, ...)`: in the game player=EAX, owner=EDX.
+- `CB3HUDComponent::Register` takes `(player, owner, ...)`: in the game player=EAX, owner=EDX.
 - `g_hudStateMasks` 0x388F78 = {0, 1, 2, 4, 8, 0xF, 0}: the widget flag mask shown per HUD state.
 - `g_hudSlideDirs` 0x3FD458 follows `g_hudAnchors` 0x3FD410 (9 CVec2 each). hudsigns' only TU-local
   initialiser is `kSlideDistance = 80.0f` (0x54F4E4, seg 85).
 - Widgets: timer 0x3FDFA8 (vtable 0x3AB320), awards 0x3FDE70/0x3FEEE8 (0x3AB344), empty widget
   0x3FE460 (0x3AB2FC), position 0x3FD4A0/0x3FE5F0 (0x3AB3B0), countdown 0x3FDF70 (0x3AB350).
-- `CGameOptions` is `g_race+0x7000` (0x4AE1A0, 0x40 bytes): 0x2C bytes reset to 0x0F, rumble[4] at
-  +0x2C (copied to `g_race.input.rumbleOn`), screen offset +0x30/+0x31 (× ±0.0075), music/sfx volume
+- `CGameOptions` is `g_game+0x7000` (0x4AE1A0, 0x40 bytes): 0x2C bytes reset to 0x0F, rumble[4] at
+  +0x2C (copied to `g_game.input.rumbleOn`), screen offset +0x30/+0x31 (× ±0.0075), music/sfx volume
   +0x34/+0x35 (0..100, default 90), stereo +0x39.
 - `CRacerTags` is world+0x12B260 (fx_002): eight recently scoring cars at +0x468 with times at +0x488.
 - 0x4A4B90 is an application object whose first four bytes are pause/display flags; requests in
@@ -103,44 +103,44 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 ## Proposed `config/symbols.csv` rows
 
 ```
-0x00020760,CGameOptions::Reset,func,this=esi,matched,src/input/input_001.cpp,"g_race+0x7000"
+0x00020760,CGameOptions::Reset,func,this=esi,matched,src/input/input_001.cpp,"g_game+0x7000"
 0x00020800,CGameOptions::Apply,func,this=eax,matched,src/input/input_001.cpp,
 0x00020860,CGameOptions::ApplySound,func,this=edi,matched,src/input/input_001.cpp,
-0x004AE1A0,g_gameOptions,data,,likely,src/input/input_001.cpp,"g_race+0x7000"
+0x004AE1A0,g_gameOptions,data,,likely,src/input/input_001.cpp,"g_game+0x7000"
 0x00135740,CSoundMgr::SetMusicVolume,func,"this=esi ret 4",likely,harness/input/input_001.standins.cpp,
 0x00013EB0,CAppState::Init,func,this=esi,matched,src/app/app_002.cpp,"object 0x4A4B90"
 0x00013F10,ApplyPauseRequests,func,app=eax,matched,src/app/app_002.cpp,
 0x0017E100,CRacerTags::Render,func,"this=stack ret 4",matched,src/fx/fx_002.cpp,"world+0x12B260"
 0x0017E2C0,CompareTagDistance,func,cdecl,matched,src/fx/fx_002.cpp,"qsort callback of 0x17E2F0"
 0x0017E2F0,CRacerTags::Draw,func,"this=eax ret=al",guess,harness/fx/fx_002.drv.cpp,
-0x0004E100,CHudWidget::Init,func,"this+4 stack nPools=cx player=al ret 0x14",guess,src/hud/hudsigns.cpp,NONMATCHING
-0x0004E1B0,CHudWidget::SetFade,func,"virtual slot 1",guess,src/hud/hudsigns.cpp,NONMATCHING
-0x0004E2F0,CHudWidget::Slot2,func,"virtual slot 2 (bool,int,int)",matched,src/hud/hudsigns.cpp,
-0x0004E300,CHudWidget::SetVisible,func,"this=edi ret 4",guess,src/hud/hudsigns.cpp,NONMATCHING
-0x0004E360,CHudWidget::SetPoolLayers,func,this=eax,matched,src/hud/hudsigns.cpp,
-0x0004F990,CCountdownWidget::Init,func,"this=esi player=edi ret 4",matched,src/hud/hud_002.cpp,
-0x0004F9E0,CCountdownWidget::Update,func,"slot 0",matched,src/hud/hud_002.cpp,
-0x0004FA10,CCountdownWidget::Refresh,func,this=ebx,guess,harness/hud/hud_002.drv.cpp,
-0x00053BE0,CHudPlayer::AnchorPos,func,"this=stack ret=eax anchor=edx ret 4",matched,src/hud/hud_010.cpp,
-0x00053C90,CHudPlayer::PivotPos,func,"this=stack ret=eax pivot=edx ret 4",matched,src/hud/hud_010.cpp,
-0x00053D20,CHudPlayer::SetState,func,"this=edi state=eax",guess,src/hud/hud_010.cpp,NONMATCHING
-0x00053DE0,CHudWidget::Register,func,"this=ecx player=eax owner=edx ret 0xc",guess,src/hud/hud_010.cpp,NONMATCHING
-0x00053ED0,CPositionWidget::Init,func,"this=ebx ret 0x10",guess,src/hud/hud_010.cpp,NONMATCHING
-0x00054240,CPositionWidget::Update,func,"slot 0",guess,src/hud/hud_010.cpp,NONMATCHING
-0x000542D0,CPositionWidget::Refresh,func,"this=stack ret 4",guess,src/hud/hud_010.cpp,NONMATCHING
+0x0004E100,CB3HUDComponent::Init,func,"this+4 stack nPools=cx player=al ret 0x14",guess,src/hud/hudsigns.cpp,NONMATCHING
+0x0004E1B0,CB3HUDComponent::UpdateTransition,func,"virtual slot 1",guess,src/hud/hudsigns.cpp,NONMATCHING
+0x0004E2F0,CB3HUDComponent::Slot2,func,"virtual slot 2 (bool,int,int)",matched,src/hud/hudsigns.cpp,
+0x0004E300,CB3HUDComponent::SetVisible,func,"this=edi ret 4",guess,src/hud/hudsigns.cpp,NONMATCHING
+0x0004E360,CB3HUDComponent::AdjustScalingForSplitScreen,func,this=eax,matched,src/hud/hudsigns.cpp,
+0x0004F990,CB3HUDCrashTimer::Init,func,"this=esi player=edi ret 4",matched,src/hud/hud_002.cpp,
+0x0004F9E0,CB3HUDCrashTimer::Update,func,"slot 0",matched,src/hud/hud_002.cpp,
+0x0004FA10,CB3HUDCrashTimer::Refresh,func,this=ebx,guess,harness/hud/hud_002.drv.cpp,
+0x00053BE0,CB3HUD::GetAlignPos,func,"this=stack ret=eax anchor=edx ret 4",matched,src/hud/hud_010.cpp,
+0x00053C90,CB3HUD::PivotPos,func,"this=stack ret=eax pivot=edx ret 4",matched,src/hud/hud_010.cpp,
+0x00053D20,CB3HUD::SetState,func,"this=edi state=eax",guess,src/hud/hud_010.cpp,NONMATCHING
+0x00053DE0,CB3HUDComponent::Register,func,"this=ecx player=eax owner=edx ret 0xc",guess,src/hud/hud_010.cpp,NONMATCHING
+0x00053ED0,CB3HUDPos::Init,func,"this=ebx ret 0x10",guess,src/hud/hud_010.cpp,NONMATCHING
+0x00054240,CB3HUDPos::Update,func,"slot 0",guess,src/hud/hud_010.cpp,NONMATCHING
+0x000542D0,CB3HUDPos::Refresh,func,"this=stack ret 4",guess,src/hud/hud_010.cpp,NONMATCHING
 0x00059840,CPlayerCar::GetSpeed,func,"this=eax ret=xmm0",matched,src/hud/hud_013.cpp,
-0x00059D20,CAwardsWidget::Init,func,"this=esi ret 4",guess,src/hud/awards.cpp,NONMATCHING
-0x00059F80,CAwardsWidget::Update,func,"slot 0",guess,src/hud/awards.cpp,NONMATCHING
-0x0005A010,CAwardsWidget::Refresh,func,"this=stack ret 4",guess,src/hud/awards.cpp,NONMATCHING
+0x00059D20,CB3HUDTakedowns::Init,func,"this=esi ret 4",guess,src/hud/awards.cpp,NONMATCHING
+0x00059F80,CB3HUDTakedowns::Update,func,"slot 0",guess,src/hud/awards.cpp,NONMATCHING
+0x0005A010,CB3HUDTakedowns::Refresh,func,"this=stack ret 4",guess,src/hud/awards.cpp,NONMATCHING
 0x0005A390,CBlankWidget::Init,func,"this=esi ret 4",matched,src/hud/awards.cpp,"widget 0x3FE460"
-0x0005A3F0,CTimerWidget::Init,func,"this=esi ret 4",guess,src/hud/hud_016.cpp,NONMATCHING
-0x0005A5D0,CTimerWidget::Update,func,"slot 0",guess,src/hud/hud_016.cpp,NONMATCHING
-0x0005A640,CTimerWidget::Refresh,func,"this=stack ret 4",guess,src/hud/hud_016.cpp,NONMATCHING
+0x0005A3F0,CB3HUDTimer::Init,func,"this=esi ret 4",guess,src/hud/hud_016.cpp,NONMATCHING
+0x0005A5D0,CB3HUDTimer::Update,func,"slot 0",guess,src/hud/hud_016.cpp,NONMATCHING
+0x0005A640,CB3HUDTimer::Refresh,func,"this=stack ret 4",guess,src/hud/hud_016.cpp,NONMATCHING
 0x0005A920,FormatTitleText,func,"dst=eax src=ecx 2 stack",matched,src/hud/hud_016.cpp,"14 callers"
 0x001C0F50,HudFontTextWidth,func,"font=edi text=edx ret=xmm0",likely,harness/hud/hud_text_standins.h,
 0x001C1B20,CHudSprite::SetFontText,func,"this=esi font=eax height=xmm2 ret 0x14",likely,harness/hud/hud_text_standins.h,
 0x000340E0,Lerp,func,"ret=eax cdecl",likely,disasm,"out-of-line copy of core Lerp (0x5440x)"
-0x0054F900,g_hud,data,,likely,harness/hud/hud_010.drv.cpp,CHud
+0x0054F900,g_hudManager,data,,likely,harness/hud/hud_010.drv.cpp,CB3HUDManager
 0x00388F78,g_hudStateMasks,data,,likely,src/hud/hud_010.cpp,
 0x003FD458,g_hudSlideDirs,data,,likely,src/hud/hudsigns.cpp,
 0x004A1D38,g_hudMaxTexts,data,,likely,src/hud/hud_010.cpp,
@@ -153,7 +153,7 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 
 - **input_001 is game options, not rumble tuning.** It resets and applies `CGameOptions`
   (video standard, language, screen offset, volumes, mono, rumble).
-- **hudsigns holds the CHudWidget base class** (0x4E100-0x4E3AF) after the two sign-texture functions.
+- **hudsigns holds the CB3HUDComponent base class** (0x4E100-0x4E3AF) after the two sign-texture functions.
 - **hud_010 holds the HUD per-player view code** (AnchorPos, PivotPos, SetState, Register) before the
   position widget.
 - **awards holds two classes**: the award widget and the empty widget 0x3FE460's `Init` (0x5A390).
@@ -164,7 +164,7 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 ## Merge items
 
 - `include/game/raceobj.h`: `padSwitch[0x40]` at +0x702C is `CGameOptions::rumble` (options at
-  +0x7000, `include/input/options.h`); 0x4D075C/0x4D13AC are `g_race` members.
+  +0x7000, `include/input/options.h`); 0x4D075C/0x4D13AC are `g_game` members.
 - `include/game/input.h`: declare `CInput` member 0x218A0 (device reset; this=ESI) and
   `CPadDevice` member 0x1B5000 (this=EDX) so discerror can be written.
 - `include/game/racers.h`: `CRaceProgress` +0x68 award count, +0x74 award level, +0x80 thresholds
@@ -180,7 +180,7 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 - `include/frontend/feicons.h`: `CFeSpriteDef` and `CHudSprite` are the same 2D-library sprite;
   0x1C1B20 is declared on both.
 - 0x4A4B90 has three names (`g_paused`, `g_debugFont`, `CAppState` here).
-- `include/hud/hudwidget.h` changed shape (`CHud::players`, `CHudPlayer`, `CSpriteLayer`,
+- `include/hud/hudwidget.h` changed shape (`CB3HUDManager::players`, `CB3HUD`, `CSpriteLayer`,
   `Register(player, owner, ...)`, `Slot2(bool, int, int)`); `src/track/track_006.cpp` includes it and
   still compiles.
 
@@ -191,6 +191,6 @@ header edits (`CFileDevice::OpenFile` return type; `screens_009`'s `m_data`), no
 - Bash heredocs containing apostrophes failed again (wave2-misc friction); the Write tool is reliable.
 - `tools/variants.py` reports `ERR` for a variant block that adds a declaration before the
   function; such variants have to be applied to the source.
-- Many HUD functions call one shared base (`CHudWidget::Init`) with a custom convention; the
+- Many HUD functions call one shared base (`CB3HUDComponent::Init`) with a custom convention; the
   `HUD_REAL_WIDGET_BASE` / `HUD_REAL_HUD_010` guards in `harness/hud/hud_standins.h` let the TUs that
   define the real base methods drop the stand-ins.

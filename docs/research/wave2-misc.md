@@ -20,11 +20,11 @@ baseline taken at the start (`build/agent_w2g/baseline_progress.json`).
 |---|---|---|---|
 | gamemodes_002 | 2/3 | **3/3** | SetState stand-in `CONV_STACK_THIS(); CONV_STACK(id);`, `SetupFrontEnd` `__stdcall` (declaration in the src file and the stand-in) |
 | hud_014 | 0/2 | **1/2** | `FormatNumber` stand-in replaced by the recipe shape (out/value first, two pins, opaque call): `0x59BD0` Update matches. Init: 105 → 24 diff lines (see below) |
-| hud_006 | 0/2 | **1/2** | `CHudWidget::Init` stand-in pinned (`this` + 4 ints) → SAME; then `0x511C0` needed `g_hudTextures` escaped in the driver (wave-1 rule 6) → **MATCH** |
+| hud_006 | 0/2 | **1/2** | `CB3HUDComponent::Init` stand-in pinned (`this` + 4 ints) → SAME; then `0x511C0` needed `g_hudTextures` escaped in the driver (wave-1 rule 6) → **MATCH** |
 
 All five HUD TUs share `harness/hud/hud_standins.h`; hud_003/004/007 keep their match counts.
 Other stand-in fixes made there:
-- `CRaceObj::IsShowingReplay` (0x17310): body-shaped (mode in ESI, calls), this=EAX → SAME.
+- `CB3Game::IsShowingReplay` (0x17310): body-shaped (mode in ESI, calls), this=EAX → SAME.
 - `CHudView::FreeSprite` (0x1C68C0): the old stand-in had `this`=ECX, pool=EAX, sprite on the stack
   (the game: `this` on the stack, pool=ECX, sprite=EAX). Fixed with `CONV_STACK_THIS()`, the sprite
   used first, and the pool used as a **variable shift count** (forces ECX).
@@ -142,7 +142,7 @@ camera_008. Observations for the next agent:
   - `CMeshGroup` is 0x60 bytes, with its batch at +0x40.
   - 0x1AD050 is `CMeshRenderer::RenderGroup` (renderer 0x7397B0).
 - **Game modes** (`include/gamemodes/gamemode.h`):
-  - `CGameMode` now declares all 67 slots in order (placeholders `Vnn`). Named: 7 OnQuit, 11, 13,
+  - `CB3GameMode` now declares all 67 slots in order (placeholders `Vnn`). Named: 7 OnQuit, 11, 13,
     18 OnRacerResult, 27 ResetForRace, 43, 44, 57, 60, 63, 64, 65.
   - Fields: +0x08/+0x10/+0x18 are per-local-player timers (0, 10, 4).
   - Group C has an intermediate `CGameModeC`, whose slot 27 is 0x28900.
@@ -150,7 +150,7 @@ camera_008. Observations for the next agent:
     `g_goalSet` 0x44CFBC, and the saved flags 0x44D00B.
 - **Save flow:**
   - `C_vt_003AADEC` (instance 0x3F9AE0) is a `CState` of the static owner 0x3F9BA0 (vtable 0x3AAE28).
-  - It polls `g_saveDevice` = `g_race+0x2A220` (0x4D13C0); `0x4D1FC0` is `g_race+0x2AE20`.
+  - It polls `g_saveDevice` = `g_game+0x2A220` (0x4D13C0); `0x4D1FC0` is `g_game+0x2AE20`.
 - **Audio:**
   - `CSfxPlayer` = 0x411560. This is `CFe411560` in frontend/fecommon.h.
     - +0x04 looped voice, +0x50 cooldown, +0x68/+0x69 busy flags, +0x78/+0x7C channels.
@@ -181,9 +181,9 @@ camera_008. Observations for the next agent:
 0x0019B4A0,CMeshGroupList::Relocate,func,"this=esi",matched,src/world/world_007.cpp,
 0x0019B4E0,CStaticWorld::Relocate,func,"this=edi",guess,src/world/world_007.cpp,NONMATCHING
 0x001C8E20,CWorldObject::Relocate,func,"this=ecx",guess,harness/world/world_007.drv.cpp,
-0x000241E0,CGameMode::ResetForRace,func,"thiscall slot 27",matched,src/gamemodes/gamemodes_005.cpp,
-0x000242D0,CGameMode::Slot60,func,"thiscall ret 4",matched,src/gamemodes/gamemodes_005.cpp,"returns its argument"
-0x000242E0,CGameMode::RecordGoals,func,"this=ecx ret 8",guess,src/gamemodes/gamemodes_005.cpp,NONMATCHING
+0x000241E0,CB3GameMode::ResetForRace,func,"thiscall slot 27",matched,src/gamemodes/gamemodes_005.cpp,
+0x000242D0,CB3GameMode::Slot60,func,"thiscall ret 4",matched,src/gamemodes/gamemodes_005.cpp,"returns its argument"
+0x000242E0,CB3GameMode::RecordGoals,func,"this=ecx ret 8",guess,src/gamemodes/gamemodes_005.cpp,NONMATCHING
 0x0001B4A0,CRaceStats::Record,func,"this=eax event=edx flag=bl",likely,harness/gamemodes/gamemodes_005.drv.cpp,
 0x0001D2C0,IsGoalMet,func,"set=edx goal=edi ret=al",likely,harness/gamemodes/gamemodes_005.drv.cpp,
 0x0044D620,g_raceStats,data,,likely,src/gamemodes/gamemodes_005.cpp,"profile+0xB00"
@@ -263,9 +263,9 @@ camera_008. Observations for the next agent:
   and 0x194200 `IsAhead`. They are currently free `__stdcall`/`__fastcall` stand-ins of the same
   interface in `gamemodes/racestats.h` and `vehicle/raceresults.h`.
 - **`include/game/input.h` (not owned).** `CPad::Button16` behaves like an inline at 0x51230 (rule 1).
-  Making it an in-class inline fixes the clamp block of `CButtonWidget::Update`.
+  Making it an in-class inline fixes the clamp block of `CB3HUDLap::Update`.
 - **`include/game/raceobj.h` (not owned).**
-  - `g_saveDevice` (+0x2A220) and `g_saveMode` (+0x2AE20) are `CRaceObj` members.
+  - `g_saveDevice` (+0x2A220) and `g_saveMode` (+0x2AE20) are `CB3Game` members.
   - `g_raceState.racerPool[0].progress.slot` is the `0x73BB8C` byte read by 0x18E820.
 - **`include/core/random.h` (not owned):** add `CRandom::Int()`; see `RandomInt` in `audio/ambientaudio.h`.
 - **`include/frontend/fecommon.h` (not owned):** `CFe411560` is `CSfxPlayer` (`audio/sfxplayer.h`).
@@ -281,8 +281,8 @@ camera_008. Observations for the next agent:
   is unchanged (47).
 - **Duplicate track table.** The camera tables use `g_trackVariants` (0x39EBC0) from
   `assets/events.h`; `IsEventLocked` mirrors frontend's `IsLocked`.
-- **`CGameMode` slot views.** `frontend/femode.h` (`CFeModeView`) and `score/boostbar.h`
-  (`CBoostRules`) can now use `CGameMode` directly; all 67 slots are declared in order.
+- **`CB3GameMode` slot views.** `frontend/femode.h` (`CFeModeView`) and `score/boostbar.h`
+  (`CBoostRules`) can now use `CB3GameMode` directly; all 67 slots are declared in order.
 - **`include/hud/hudwidget.h`:** `CPlayerInput` is now `typedef CPad` (includes `game/input.h`).
 
 ## Friction

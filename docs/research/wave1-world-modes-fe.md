@@ -13,15 +13,15 @@ listed under `F_world_modes_fe` in `build/wave1.json`. Every harness run used
 | `src/gamemodes/gamemodes_010.cpp` | `0x28440` `C_vt_003A9280::Slot63` | 1/1 | needed `if (x) return true; return false;` (rule 1) |
 | `src/gamemodes/gamemodes_014.cpp` | `0x2C070` `C_vt_003A98A0::Slot63` | 1/1 | same as above |
 | `src/gamemodes/gamemodes_006.cpp` | `0x243A0` `CGameModeB::BothKindZero` | 1/1 | returns `int`; `this` dropped, `ret 8` |
-| `src/gamemodes/gamemodes_004.cpp` | `0x241A0` `RefillBoost`, `0x241D0` `CGameMode::GetQueryValue` | 2/2 | racer in EDX, tail `jmp [edx+0xC]` |
+| `src/gamemodes/gamemodes_004.cpp` | `0x241A0` `RefillBoost`, `0x241D0` `CB3GameMode::GetQueryValue` | 2/2 | racer in EDX, tail `jmp [edx+0xC]` |
 | `src/gamemodes/gamemodes_016.cpp` | `0x2C0D0` `NormaliseLength(CVec4&)` | 1/1 | an out-of-line copy of a vector helper (54 callers) |
 | `src/world/world_012.cpp` | `0x19E210` `CDistancePath::DistanceBetween` | 1/1 | `this` EAX, `a` XMM2, `b` on the stack |
 | `src/world/world_011.cpp` | `0x19E160` `CDistancePath::ParamAt` | 0/1 | loop pointer bias (rule 3) |
-| `src/world/world_003.cpp` | `0x18B150` `CWorldEnv::Reset` | 1/1 | matched on the first try |
+| `src/world/world_003.cpp` | `0x18B150` `CB3GameData::Reset` | 1/1 | matched on the first try |
 | `src/world/world_006.cpp` | `0x19B1E0` `CTexAnimator::Update` | 0/1 | aliasing and register allocation (rule 6) |
 | `src/world/world_013.cpp` | 7 traffic functions `0x19E2A0`-`0x19E860` | 5/7 | `0x19E430` differs only in register allocation; `0x19E860` has one hoisted conversion |
 | `src/frontend/screens/screens_031.cpp` | `0x8D630` `PickRandomUnlocked` | 0/1 | RNG add order, and the pick/id registers |
-| `src/frontend/widgets/C_vt_003AB528.cpp` | `0xEEFD0` `C_vt_003AB528::Release`, `0xEF060` `C_vt_003AB4C8::Init` | 1/2 | `Release`: the `+4` is folded into the hoisted index |
+| `src/frontend/widgets/C_vt_003AB528.cpp` | `0xEEFD0` `C_vt_003AB528::Release`, `0xEF060` `CB3VOptionsSelectComponent::Init` | 1/2 | `Release`: the `+4` is folded into the hoisted index |
 | `src/frontend/widgets/C_vt_003AB548.cpp` | `0xEE490` `C_vt_003AB548::Release` | 0/1 | same `FeFree` folding as `0xEEFD0` |
 
 New headers (all new files):
@@ -86,7 +86,7 @@ No state-machine code was touched, so this wave makes **no assumptions about `CS
 ## Names, layouts and evidence
 
 - **Game modes.**
-  - `C_vt_003A9280` (`g_raceObj+0x2DED0`) and `C_vt_003A98A0` (`+0x2DF44`) both override slot 63 as `state == 8`, with the state at `+0x60` and `+0x68` respectively.
+  - `C_vt_003A9280` (`g_game+0x2DED0`) and `C_vt_003A98A0` (`+0x2DF44`) both override slot 63 as `state == 8`, with the state at `+0x60` and `+0x68` respectively.
   - Slot 57 (`0x241D0`) is shared by six modes and returns `query->+0x4C` through an out-pointer.
   - Slot 65 (`0x243A0`) is shared by `0x3A9B18`/`0x3A9FB8` and tests two racers' `+0x1920`.
 - **Racer** (`0x27E0` bytes):
@@ -139,7 +139,7 @@ No state-machine code was touched, so this wave makes **no assumptions about `CS
     - `+0xA`/`+0xB` flags.
   - Per-layer heaps at `*0x557A4C` (16-byte records: mode, heap (free list at `+0x10`), used list). Blocks have an 8-byte `{next, prev}` header.
   - Slot 1 of `0x3AB528` and `0x3AB548` frees their blocks.
-  - `0xEF060` is `C_vt_003AB4C8::Init`, called from `0x60784` with `g_widgetMgr+0xB9C`.
+  - `0xEF060` is `CB3VOptionsSelectComponent::Init`, called from `0x60784` with `g_widgetMgr+0xB9C`.
   - `0x8D630` picks a random unlocked id from 100 u64 ids (`0x39D870`) and flags (`0x44D068`, profile `+0x548`). It uses a front-end RNG at `0x4D1FD8` with a `(short)` high half.
 
 ### Proposed `config/symbols.csv` rows
@@ -149,11 +149,11 @@ No state-machine code was touched, so this wave makes **no assumptions about `CS
 0x0002C070,C_vt_003A98A0::Slot63,func,thiscall,matched,src/gamemodes/gamemodes_014.cpp,"state(+0x68) == 8"
 0x000243A0,CGameModeB::BothKindZero,func,"ret 8 (this dropped)",matched,src/gamemodes/gamemodes_006.cpp,slot 65
 0x000241A0,RefillBoost,func,"racer=edx",matched,src/gamemodes/gamemodes_004.cpp,
-0x000241D0,CGameMode::GetQueryValue,func,"ret 0xC (this dropped)",matched,src/gamemodes/gamemodes_004.cpp,slot 57
+0x000241D0,CB3GameMode::GetQueryValue,func,"ret 0xC (this dropped)",matched,src/gamemodes/gamemodes_004.cpp,slot 57
 0x0002C0D0,NormaliseLength,func,"vec=eax ret xmm0",matched,src/gamemodes/gamemodes_016.cpp,"CVec4 header inline; out-of-line copy"
 0x0019E210,CDistancePath::DistanceBetween,func,"this=eax a=xmm2 b=stack ret 4",matched,src/world/world_012.cpp,
 0x0019E160,CDistancePath::ParamAt,func,"this=eax d=xmm0",guess,src/world/world_011.cpp,"NONMATCHING: loop pointer bias"
-0x0018B150,CWorldEnv::Reset,func,"this=eax",matched,src/world/world_003.cpp,
+0x0018B150,CB3GameData::Reset,func,"this=eax",matched,src/world/world_003.cpp,
 0x0019B1E0,CTexAnimator::Update,func,"ret 4 (this dropped)",guess,src/world/world_006.cpp,"NONMATCHING"
 0x0019E2A0,CTrafficPath::CarNear,func,"this=eax param=stack ret 4",matched,src/world/world_013.cpp,
 0x0019E430,CTraffic::NearestNeighbour,func,"ret 8 (this dropped)",guess,src/world/world_013.cpp,"NONMATCHING: regalloc"
@@ -164,7 +164,7 @@ No state-machine code was touched, so this wave makes **no assumptions about `CS
 0x0019E860,CTrafficLights::QueueCars,func,"ret 4 (this dropped)",guess,src/world/world_013.cpp,"NONMATCHING: one hoisted cvttss2si"
 0x0008D630,PickRandomUnlocked,func,"ret edx:eax",guess,src/frontend/screens/screens_031.cpp,"NONMATCHING"
 0x000EEFD0,C_vt_003AB528::Release,func,thiscall,guess,src/frontend/widgets/C_vt_003AB528.cpp,"NONMATCHING: FeFree folding"
-0x000EF060,C_vt_003AB4C8::Init,func,"this=eax",matched,src/frontend/widgets/C_vt_003AB528.cpp,"probably C_vt_003AB4C8's own TU"
+0x000EF060,CB3VOptionsSelectComponent::Init,func,"this=eax",matched,src/frontend/widgets/C_vt_003AB528.cpp,"probably CB3VOptionsSelectComponent's own TU"
 0x000EE490,C_vt_003AB548::Release,func,thiscall,guess,src/frontend/widgets/C_vt_003AB548.cpp,"NONMATCHING: FeFree folding"
 0x0064B380,g_racerSlots,data,,likely,,0x30-byte records
 0x0060EC2C,g_trafficPaths,data,,likely,,0x4C-byte records; CDistancePath first
@@ -183,13 +183,13 @@ No state-machine code was touched, so this wave makes **no assumptions about `CS
 ## Merge items
 
 - **Racer layout.** `include/gamemodes/racer.h` unions the fields in `gamemode.h` (`CRacer`) and `hud/racestate.h` (`CRacer`/`CRaceProgress`). One shared racer header should replace all three.
-- **Game-mode base.** `include/gamemodes/moderules.h` re-declares `CGameMode` because it can't include `gamemode.h` (two different `CRacer`s). Fold the two into one header.
+- **Game-mode base.** `include/gamemodes/moderules.h` re-declares `CB3GameMode` because it can't include `gamemode.h` (two different `CRacer`s). Fold the two into one header.
 - **`NormaliseLength`** belongs in `include/core/vec4.h` as a `CVec4` member next to `Normalise`. The src file would then keep only a `HEADER_INLINE` marker.
 - **Front-end widgets.**
   - `include/frontend/feheap.h`'s `g_feHeapLayers` is `fecommon.h`'s `g_feLayers`.
   - `CFeWidget` is `widgetmgr.h`'s `CWidget` with its fields.
   - `widgetmgr.h` should include the per-widget headers (`C_vt_003AB528.h`, `C_vt_003AB548.h`, `C_vt_003AB4C8.h`) instead of declaring opaque copies.
-- **TU split.** `0xEF060` (`C_vt_003AB4C8::Init`) is probably the head of `C_vt_003AB4C8`'s own TU (its virtuals follow at `0xEFF90`/`0xF0910`), not part of `C_vt_003AB528.cpp`.
+- **TU split.** `0xEF060` (`CB3VOptionsSelectComponent::Init`) is probably the head of `CB3VOptionsSelectComponent`'s own TU (its virtuals follow at `0xEFF90`/`0xF0910`), not part of `C_vt_003AB528.cpp`.
 - **Traffic path vs distance table.** `CTrafficPath` (in `trafficlight.h`) embeds `CDistancePath` (in `distancetable.h`). `world_011`, `world_012` and `world_013` share these; world_011/012 may be one TU (adjacent and tightly related).
 - **H1–H7 header-constant includes** are still `TODO(merge)` in every file.
 

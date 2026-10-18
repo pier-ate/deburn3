@@ -121,7 +121,7 @@ These are placeholders unless noted. `config/symbols.csv` rows are proposed belo
   64 is `0x23C20` `DrainBoost(racer, unused, reason)`, which reads the drain table `0x4D58D0` =
   {0.04, 0.04, 0, 0, 0, 0, 0.025, 0.15, 0.15}. Reasons 4-6 are scaled by `0x60EA1C` (frame time,
   inside the object at `0x60EA00`). Reasons 7-8 never empty the bar.
-- **`[g_race.current + 0x1BC]`** is an I05 task (for example `C_vt_003A962C` at `g_race+0x2E070`).
+- **`[g_game.current + 0x1BC]`** is an I05 task (for example `C_vt_003A962C` at `g_game+0x2E070`).
   `0x23BD0` calls its slot 7.
 - **F03 state machine** (`classes.md` §4): `+4` current state, `+0xC` the `{u64 id, offset}`
   table, `+0x10` a context whose `+0x20` is copied to `+0x14` and into the new state's `+0x10`.
@@ -149,8 +149,8 @@ These are placeholders unless noted. `config/symbols.csv` rows are proposed belo
 0x00134F80,CVehicleAudioMgr::CVehicleAudioMgr,func,"this=esi",guess,src/audio/vehicleaudiomgr.cpp,"NONMATCHING: this reg"
 0x00134FE0,CVehicleAudioSet::CVehicleAudioSet,func,"this=eax",matched,src/audio/vehicleaudiomgr.cpp,
 0x00023BD0,ReturnToFrontEnd,func,,guess,src/gamemodes/gamemodes_002.cpp,"NONMATCHING: callee conventions"
-0x00023C10,CGameMode::Slot63,func,thiscall,matched,src/gamemodes/gamemodes_002.cpp,"return false; ICF copy for 211 slots"
-0x00023C20,CGameMode::DrainBoost,func,"thiscall ret 0xC",matched,src/gamemodes/gamemodes_002.cpp,
+0x00023C10,CB3GameMode::Slot63,func,thiscall,matched,src/gamemodes/gamemodes_002.cpp,"return false; ICF copy for 211 slots"
+0x00023C20,CB3GameMode::DrainBoost,func,"thiscall ret 0xC",matched,src/gamemodes/gamemodes_002.cpp,
 0x00048430,DrawSplitBar,func,cdecl,matched,src/render/render_026.cpp,"HUD callback at element+0x3C"
 0x000485F0,Lerp(CVec2),func,"a=ecx b=edx ret=stack",guess,src/render/render_026.cpp,"NONMATCHING: 4 insns"
 0x000458C0,DivideInPlace(CVec4),func,"v=ecx s=xmm0 ret=eax",matched,src/render/render_022.cpp,

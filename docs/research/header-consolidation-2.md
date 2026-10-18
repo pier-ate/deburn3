@@ -33,7 +33,7 @@ Closer, still NONMATCHING (diff lines):
 
 | Function | Before | After | Change |
 |---|---|---|---|
-| 0x51230 `CButtonWidget::Update` (hud_006) | 245 | 165 | `CPad::Button16` is a header inline, so the clamp is inlined as in the game |
+| 0x51230 `CB3HUDLap::Update` (hud_006) | 245 | 165 | `CPad::Button16` is a header inline, so the clamp is inlined as in the game |
 | 0xEEFD0 `C_vt_003AB528::Release` | 46 | 8 | FeFree is the `inline` `CFeTexDict::Free` (see below) |
 | 0xEE490 `C_vt_003AB548::Release` | 287 | 242 | same |
 | 0x1419F0 (audio_005) | 42 | 40 | `CSoundParams` constructor defaults |
@@ -83,11 +83,11 @@ drivers include `cg1/hddfile.h` themselves.
   `HEADER_INLINE`; its driver forces the out-of-line call with `#pragma inline_depth(0)`.
 
 ### Game object, racers, cars
-- `CRaceObj` (`game/raceobj.h`) gained:
+- `CB3Game` (`game/raceobj.h`) gained:
   - `padSwitch` +0x702C (0x4AE1CC, was the front end's `g_fe_4AE1CC`);
   - `feLocalPlayer` +0x2E1DC and `fe2E1E4` +0x2E1E4 (were `g_fe_4D537C`/`g_fe_4D5384`);
   - `b2E21E` +0x2E21E (was race_002's `g_race2E21E`).
-  The race_002 driver now takes `&g_race` instead of the old global's address.
+  The race_002 driver now takes `&g_game` instead of the old global's address.
 - **`g_saveMode` is `g_saveDevice.m_error`.** 0x4D1FC0 = 0x4D13C0 + 0xC00, which is
   `CSaveDevice::m_error`. C_vt_003AADEC uses it so.
 - `CRaceProgress` (`game/racers.h`) gained `time` +0x0C, `boostBar` (`CBoostBar`) +0xCC,
@@ -106,7 +106,7 @@ drivers include `cg1/hddfile.h` themselves.
 ### Game modes, status table, random, sound
 - `gamemodes/gamemode.h`: slot 46 is `CanRestart`. Slots 7, 13 and 43 were already declared. The
   views `frontend/femode.h`'s `CFeModeView` and `score/boostbar.h`'s `CBoostRules` were removed;
-  `FeCurrentMode()` returns `CGameMode*`.
+  `FeCurrentMode()` returns `CB3GameMode*`.
 - `game/statustable.h`: the base vtable is now
   `V00, V01, Update, TryLock, SetDone, V05, GetValue`. That is what the derived vtable 0x3AAE48
   shows: slot 2 0x23800 calls 0x18BD0, and slots 3, 4 and 6 tail-jump to 0x19110, 0x19460 and
@@ -177,8 +177,8 @@ end of the TU that absorbs them. No rows were moved or deleted.
 | 538 / 539 | 0x1BD970 moves to online_006; online_007 starts at 0x1BD9D0 |
 | 214 / 215 | screens_017 runs to 0x7E660; screens_018 is not a TU |
 | 226 | 0x833A0 is not a function (n_funcs 3 → 2) |
-| 320 / 321 | 0xE2D30 (`C_vt_003AB588::Init`) starts C_vt_003AB588's TU |
-| 330 / 331 | 0xEF060 (`C_vt_003AB4C8::Init`) starts C_vt_003AB4C8's TU (first-pass item; the source still sits in C_vt_003AB528.cpp) |
+| 320 / 321 | 0xE2D30 (`CB3ScrollVSelectComponent::Init`) starts CB3ScrollVSelectComponent's TU |
+| 330 / 331 | 0xEF060 (`CB3VOptionsSelectComponent::Init`) starts CB3VOptionsSelectComponent's TU (first-pass item; the source still sits in C_vt_003AB528.cpp) |
 | 421 / 422 | 0x156EB0 is the tail of 0x156D50; assets_005 starts at 0x156F20 |
 | evidence only | 29/30 (input code), 69 (render_011 marker), 386/388 (vehicle-physics file), 474 (boost-bar code), 530/541 (two groups each), 551 (camera code), 556 (water light packer), 560 (range confirmed: 0x1CEFC0 ends at 0x1CF05E) |
 
@@ -187,7 +187,7 @@ end of the TU that absorbs them. No rows were moved or deleted.
 
 ## Deferred
 
-- **`CStateMachine::SetState` and `CRaceObj::Set2f0` as header inlines: not done.** Both were
+- **`CStateMachine::SetState` and `CB3Game::Set2f0` as header inlines: not done.** Both were
   tried and both lose matches.
   - **`SetState`:**
     - Evidence for a header inline: 0x146E0 is the first function of feloadtask.cpp (tu 5),
@@ -204,16 +204,16 @@ end of the TU that absorbs them. No rows were moved or deleted.
       so 0x172F0 would be lost. `gamedata.cpp` keeps its hand-inlined copy.
   - Both need the tooling item PROGRESS 3(a) (headers' `// FUNCTION:` annotations), or a
     harness mode that keeps out-of-line copies of inlines.
-- **Not made `CRaceObj` members:**
+- **Not made `CB3Game` members:**
   - `g_playerFlows` (+0x28980): `CPlayerFlow` is polymorphic, so every driver that defines
-    `g_race` would need the whole `CStateMachine` vtable.
+    `g_game` would need the whole `CStateMachine` vtable.
   - `g_saveDevice` (+0x2A220): `cg1/savedevice.h` includes `<xtl.h>`, which clashes with the
     HUD's own D3D declarations once `raceobj.h` includes it. That was tried, and five HUD files
     stopped compiling.
 - **Members still declared as free functions:**
   - `CRaceProgress::SetResult` (0x197750, still the `__stdcall` `SetRaceResult`) and `IsAhead`
     (0x194200): converting them changes the stand-in conventions in two harnesses;
-  - `CRaceObj`'s `CLink+8` race set-up block (`CRaceSetup` in `track/series.h`).
+  - `CB3Game`'s `CLink+8` race set-up block (`CRaceSetup` in `track/series.h`).
 - **One `CFrontEnd` object at 0x557880:**
   - it should absorb `g_feFade`, `g_feScreenPhase`, `g_feCurrentScreen`, `g_feWidgets`,
     `g_feHeapLayers`, `g_feStrings` and `g_feTexDict`;

@@ -25,7 +25,7 @@ before regressed: screenmgr, widgetmgr, menuflow 3/3, C_vt_003AB528 1/2 are unch
 | `widgets/widgets_008.cpp` | `0xED530` DrawFeIconRow | 0/1 | NONMATCHING: 16-aligned 0x24 frame and temp copy order |
 | `flow/C_vt_003AC178.cpp` | `0x69760` OnMessage | **1/1** | |
 | `screens/screens_018.cpp` | — | **not a TU** | `0x7E490` is the tail of `0x7E230` (split correction) |
-| `widgets/C_vt_003AB5D8.cpp` | `0xE2B50` Slot0, `0xE2CE0` Release | 1/2 | Slot0 NONMATCHING (one int→float conversion is CSE'd in the harness); `0xE2D30` belongs to C_vt_003AB588 |
+| `widgets/C_vt_003AB5D8.cpp` | `0xE2B50` Slot0, `0xE2CE0` Release | 1/2 | Slot0 NONMATCHING (one int→float conversion is CSE'd in the harness); `0xE2D30` belongs to CB3ScrollVSelectComponent |
 | `render/render_006.cpp` | `0xF8F30` | not attempted | |
 | `screens/C_vt_003AC0D0.cpp` | `0x83270` Slot0, `0x834F0` Slot1 | 1/2 | Slot0 is a NONMATCHING draft (allocation everywhere); `0x833A0` is not a function |
 | `widgets/widgets_001.cpp` | `0xB52A0`, `0xB53F0` | not attempted | `0xB52A0` is a sprite set-up like rule 10 (8 `_ftol2` colour bytes) |
@@ -165,7 +165,7 @@ It didn't match before or after.
 0x000ED530,DrawFeIconRow,func,cdecl,guess,src/frontend/widgets/widgets_008.cpp,"NONMATCHING"
 0x000E2B50,C_vt_003AB5D8::Slot0,func,"thiscall ret 4",guess,src/frontend/widgets/C_vt_003AB5D8.cpp,"NONMATCHING"
 0x000E2CE0,C_vt_003AB5D8::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5D8.cpp,
-0x000E2D30,C_vt_003AB588::Init,func,"this=eax",likely,,"head of C_vt_003AB588's TU"
+0x000E2D30,CB3ScrollVSelectComponent::Init,func,"this=eax",likely,,"head of CB3ScrollVSelectComponent's TU"
 0x000F91D0,GetFeIcon,func,"id=eax kind=ecx",matched,src/frontend/render/render_007.cpp,
 0x000F9240,CFeSpriteDef::SetupIcon,func,"this=stack id=eax kind=ecx size=esi pivot=edi ret 0x10",guess,src/frontend/render/render_007.cpp,"NONMATCHING: scheduling"
 0x000F9650,DrawFeQuadIcon90,func,cdecl,matched,src/frontend/render/render_008.cpp,
@@ -189,8 +189,8 @@ It didn't match before or after.
 0x00464418,g_feIconTextures,data,,likely,,C2DTexture*[]
 0x0039EA68,g_feIconRemap,data,,guess,,
 0x00408BA0,g_feButtonSizes,data,,likely,,CVec2[]
-0x004D537C,g_fe_4D537C,data,,guess,,g_race+0x2E1DC
-0x004D5384,g_fe_4D5384,data,,guess,,g_race+0x2E1E4
+0x004D537C,g_fe_4D537C,data,,guess,,g_game+0x2E1DC
+0x004D5384,g_fe_4D5384,data,,guess,,g_game+0x2E1E4
 0x005A3759,g_fe_5A3759,data,,guess,,
 ```
 
@@ -199,7 +199,7 @@ It didn't match before or after.
 - **`screens_018.cpp` (tu 215) is not a TU.** `0x7E490` is a false function start inside `0x7E230`, which
   runs to `0x7E65F`. `screens_017.cpp` should end at `0x7E660`.
 - **`0x833A0`** is inside 0x83270 (C_vt_003AC0D0), not a function.
-- **`0xE2D30`** is `C_vt_003AB588::Init`, called from 0x60779 with `g_widgetMgr+0xC8C`.
+- **`0xE2D30`** is `CB3ScrollVSelectComponent::Init`, called from 0x60779 with `g_widgetMgr+0xC8C`.
   - `C_vt_003AB5D8.cpp` should end at `0xE2D30`.
   - `C_vt_003AB588.cpp` should start there, the same pattern as wave 1's `0xEF060`.
   - So the widgets' `Init` functions head their own TUs.
@@ -207,9 +207,9 @@ It didn't match before or after.
 ## Merge items
 
 - **`include/game/raceobj.h` (game owner):**
-  - add the CRaceObj fields `+0x2E1DC`/`+0x2E1E4`, declared in `flow.h` as `g_fe_4D537C`/`g_fe_4D5384`;
+  - add the CB3Game fields `+0x2E1DC`/`+0x2E1E4`, declared in `flow.h` as `g_fe_4D537C`/`g_fe_4D5384`;
   - add the per-pad switch array at `+0x702C` (0x4AE1CC).
-- **`include/gamemodes/gamemode.h` (gamemodes owner):** add the low CGameMode slots 7 (`OnQuit`),
+- **`include/gamemodes/gamemode.h` (gamemodes owner):** add the low CB3GameMode slots 7 (`OnQuit`),
   13 and 46 (`CanRestart`). Then drop `include/frontend/femode.h`'s `CFeModeView`.
 - **`include/game/input.h`:** `CInput::AnyPressed` is `MenuAccept` (0x17790). The front end now uses
   `MenuAccept`, so the old declarations `AnyPressed` and `Func_179D0` can go.

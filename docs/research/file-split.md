@@ -53,7 +53,7 @@ The largest TUs are `0x0D6600`–`0x0E21D0` (frontend widget, seg 301, 47 functi
 `.data` is initialised up to `0x41A7AC` (raw size `0x6844C`); `.bss` runs `0x41A7AC`–`0x76B93C`.
 Inside `.bss`, the **destination hulls of the XCU segments tile `0x4A71A0`–`0x754798` with no
 gaps**: 515 of 525 consecutive hull pairs touch exactly, and every other gap is ≤ `0xE8` except
-`0x1800` between seg 517 and 518. Seg 0's object `g_raceObj` is `0x4A71A0`–`0x4D53C0` and seg 1's
+`0x1800` between seg 517 and 518. Seg 0's object `g_game` is `0x4A71A0`–`0x4D53C0` and seg 1's
 first destination is exactly `0x4D53C0`.
 
 So this `.bss` region holds the *dynamically initialised* globals of each TU in link order: header
@@ -112,7 +112,7 @@ Each function *i* gets a weight `E[i][k]` for segment *k* from every data addres
 inside segment *k*'s ownership intervals:
 - the `.bss` hull (§1.1);
 - the clusters of its `.data` destinations (multi-store entries);
-- `g_raceObj` `0x4A71A0`–`0x4D53C0` for seg 0.
+- `g_game` `0x4A71A0`–`0x4D53C0` for seg 0.
 
 Per address *a* with user set *U*: `w = base × locality / |U|`, where:
 - `base` is 4 for a header-block copy (tiled H1–H7 entries) and 1 for TU-local destinations;
@@ -267,8 +267,8 @@ Ranges are hulls: a directory's TUs need not be contiguous (`game/` also holds `
 - **`gamemodes/`**: the range `0x22520`–`0x2C140` (the game-mode code plus the static F03/I01 state
   objects before it) splits into 18 TUs once shared base slots are excluded from the affinity. This fits `classes.md`'s "one file per intermediate base, followed by
   its derived modes", but the boundaries are low confidence.
-- Named examples: `game/gameobj.cpp` `0x15510`–`0x17750` (seg 0, the `g_raceObj` constructor
-  `0x15790`, its inline virtuals `0x15590`–`0x15740` and the `CRaceObj` methods `0x172D0`–`0x17390`);
+- Named examples: `game/gameobj.cpp` `0x15510`–`0x17750` (seg 0, the `g_game` constructor
+  `0x15790`, its inline virtuals `0x15590`–`0x15740` and the `CB3Game` methods `0x172D0`–`0x17390`);
   `game/savegame.cpp` `0x182E0`–`0x18B30`; `frontend/widgetmgr.cpp` `0x603A0`;
   `frontend/screenmgr.cpp` `0x63B80`; `frontend/flow/menuflow.cpp` `0x64230`;
   `net/netsession.cpp` `0xFC300`; `audio/vehicleaudiomgr.cpp` `0x134ED0`;
@@ -401,9 +401,9 @@ neighbours:
 | Item | Decision | Evidence |
 |---|---|---|
 | pad.cpp 0x1B57A0 (CInput::SetRumbleEnabled), 0x1B57E0 (CInput::PollDevices) | **split was wrong**: pad.cpp now ends at 0x1B5880, timer.cpp starts there | both are CInput code; timer.cpp's first function is 0x1B5880; the row's own note (wave1-cg1) already said "ends at 0x1B5880" |
-| C_vt_003AB528 0xEF060 (C_vt_003AB4C8::Init) | **file was wrong**: moved to C_vt_003AB4C8.cpp (tu 331, already starts at 0xEF060) | "Init heads its widget's TU" (0xE2D30, 0xEF060); its virtuals follow at 0xEFF90/0xF0910 |
+| C_vt_003AB528 0xEF060 (CB3VOptionsSelectComponent::Init) | **file was wrong**: moved to C_vt_003AB4C8.cpp (tu 331, already starts at 0xEF060) | "Init heads its widget's TU" (0xE2D30, 0xEF060); its virtuals follow at 0xEFF90/0xF0910 |
 | widgets_006 0xE2880 (C_vt_003AB5D8::Init), 0xE2A60 (SetupArrow) | **file was wrong**: moved to C_vt_003AB5D8.cpp (tu 320, already 0xE2880-0xE2D30) | same pattern; header-consolidation-2 / wave3-frontend-1.md had settled the row |
 | score_004 0x199350 (CScoreCombo::Post) | **neither**: a `HEADER_INLINE` marker (out-of-line COMDAT copy of a header inline, in score.cpp's range) | not a definition; the check now skips HEADER_INLINE markers |
 | src/core/vec4.cpp | **not a TU, by design**: HEADER_INLINE markers for the maths inlines' COMDAT copies at the head of boottask (0x114E0-0x11FA8) | file comment; the check skips HEADER_INLINE markers |
 | src/core/random.cpp (CRandom::Float 0x48760) | **file was wrong**: moved into src/render/C_vt_003AB368.cpp (tu 90) | 0x48760 reads seg 84's own H1 copy (`fmul [0x54F46C]` at 0x4878E, §1.3); seg 84 is tu 90's segment, so Float was compiled there |
-| profile_001 0x1AF30 (CNetRaceTask::GetLapCount, slot 6) | **split was wrong**: worldtime.cpp now ends at 0x1AF40, profile_001 starts there | it is the last of CNetRaceTask's methods (0x1A910-0x1AF30, all in worldtime.cpp); p142 had filed it on a view class at profile_001's head |
+| profile_001 0x1AF30 (CB3OnlineStage::GetLapCount, slot 6) | **split was wrong**: worldtime.cpp now ends at 0x1AF40, profile_001 starts there | it is the last of CB3OnlineStage's methods (0x1A910-0x1AF30, all in worldtime.cpp); p142 had filed it on a view class at profile_001's head |

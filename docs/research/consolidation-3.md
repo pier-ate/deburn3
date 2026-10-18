@@ -170,8 +170,8 @@ New matches:
 
 | Item | Reason |
 |---|---|
-| `CPadDevice` → `CXInputPad` | `CInput` holds four devices **by value**, and `CRaceObj` holds `CInput`. Making the device polymorphic gives `CRaceObj` a constructor and a `CXInputPad` vtable reference, and that breaks every harness defining `g_race` (28 users of game/input.h). It needs a plan for the vtable (for example, one shared stand-in TU defining the 5 virtuals) before it can be done safely |
-| `CSeries` as a `CRaceObj` member | The same constructor and vtable problem, plus series.h pulls in menuflow.h. Done as the `CSeriesView` data view instead |
+| `CPadDevice` → `CXInputPad` | `CInput` holds four devices **by value**, and `CB3Game` holds `CInput`. Making the device polymorphic gives `CB3Game` a constructor and a `CXInputPad` vtable reference, and that breaks every harness defining `g_game` (28 users of game/input.h). It needs a plan for the vtable (for example, one shared stand-in TU defining the 5 virtuals) before it can be done safely |
+| `CSeries` as a `CB3Game` member | The same constructor and vtable problem, plus series.h pulls in menuflow.h. Done as the `CSeriesView` data view instead |
 | HUD / front-end 2D sprite-node unification (`CHudSprite`, `CFeSpriteDef`, `CFeSprite`; `SetupFontText`/`SetImage` declared twice) and `CHudView`/`CSpriteView` | A large cross-subsystem retype (hud, frontend, render, net) whose stand-ins pin conventions per type. Not attempted in this pass: it needs its own agent and a full run per step |
 | `Lerp` reconciliation (0x340E0) | Naming the parameters in the asm makes render_007 0x340E0 match, but loses hud_007 0x51910/0x51970 and hud_014 0x59BD0 (−3 for +1). Reverted |
 | `CNetPlayer` message-slot members (netclock.h's free `NetPlayerAddSlot`/`RemoveSlot`), `CFeWidget::Slot0(float)`, gamemodes_001's local `NotifyMenuFlowInline` copies, savegame.h duplicate names, racers.h/carentity.h new fields, `CSound3D`=`CVoice` | Lower priority, not attempted |
@@ -191,7 +191,7 @@ These are also in `ltcg-matching.md`.
    moves every field by 4 (the same effect hddfile.h notes for `IFile`). Reach such fields through an
    accessor (`CLink::VehicleId()`). Adding a `CgsID` member to `CLink` broke C_vt_003AC124 and
    screens_010 until it was removed.
-4. **Don't put polymorphic members in globally-defined aggregates.** `g_race` is defined in dozens of
+4. **Don't put polymorphic members in globally-defined aggregates.** `g_game` is defined in dozens of
    harness drivers. A virtual member gives it a constructor and a vtable reference.
 5. **A stand-in may already exist as `harness/<tu>.<name>.cpp`.** progress.py links every
    `<tu>.*.cpp` file, so check for one before adding a stand-in to a driver. A duplicate definition

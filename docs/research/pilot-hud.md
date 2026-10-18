@@ -11,38 +11,38 @@ friction in the workflow.
 | TU | VA | Function | Status |
 |---|---|---|---|
 | hud_003 | `0x4FCA0` | `HudDrawBoostIcon` (sprite draw callback) | NONMATCHING, best effort |
-| hud_004 | `0x50200` | `CDistanceWidget::Init` | NONMATCHING: first ~40 instructions and the bar setup match; one call's operand order |
-| hud_004 | `0x503D0` | `CDistanceWidget::Update` | **MATCH** |
-| hud_004 | `0x503E0` | `CDistanceWidget::Refresh` | NONMATCHING: `FormatNumber` stand-in convention, register allocation |
-| hud_006 | `0x511C0` | `CButtonWidget::Init` | NONMATCHING: only the base-`Init` stand-in convention differs |
-| hud_006 | `0x51230` | `CButtonWidget::Update` | NONMATCHING: same structure, register allocation and stand-in conventions |
-| hud_007 | `0x51650` | `CLapWidget::Init` | NONMATCHING: stack packing and one loop's operand order |
-| hud_007 | `0x51910` | `CLapWidget::Update` | **MATCH** |
-| hud_007 | `0x51970` | `CLapWidget::Refresh` | **MATCH** |
-| hud_014 | `0x59850` | `CSpeedWidget::Init` | NONMATCHING: frame 16 bytes larger, operand order |
-| hud_014 | `0x59BD0` | `CSpeedWidget::Update` | NONMATCHING: *only* the `FormatNumber` stand-in convention (one extra `push`) |
+| hud_004 | `0x50200` | `CB3HUDEscapeDistance::Init` | NONMATCHING: first ~40 instructions and the bar setup match; one call's operand order |
+| hud_004 | `0x503D0` | `CB3HUDEscapeDistance::Update` | **MATCH** |
+| hud_004 | `0x503E0` | `CB3HUDEscapeDistance::Refresh` | NONMATCHING: `FormatNumber` stand-in convention, register allocation |
+| hud_006 | `0x511C0` | `CB3HUDLap::Init` | NONMATCHING: only the base-`Init` stand-in convention differs |
+| hud_006 | `0x51230` | `CB3HUDLap::Update` | NONMATCHING: same structure, register allocation and stand-in conventions |
+| hud_007 | `0x51650` | `CB3HUDLapTimer::Init` | NONMATCHING: stack packing and one loop's operand order |
+| hud_007 | `0x51910` | `CB3HUDLapTimer::Update` | **MATCH** |
+| hud_007 | `0x51970` | `CB3HUDLapTimer::Refresh` | **MATCH** |
+| hud_014 | `0x59850` | `CB3HUDSpeedo::Init` | NONMATCHING: frame 16 bytes larger, operand order |
+| hud_014 | `0x59BD0` | `CB3HUDSpeedo::Update` | NONMATCHING: *only* the `FormatNumber` stand-in convention (one extra `push`) |
 
 Several non-matches are blocked by **stand-in callee conventions**, not by the TU's own code (see
 "Friction" below). Fixing the shared stand-ins (`harness/hud/hud_standins.h`) would likely turn
-`CSpeedWidget::Update` and `CButtonWidget::Init` into matches.
+`CB3HUDSpeedo::Update` and `CB3HUDLap::Init` into matches.
 
 ## The widget family (classes.md F04 / I10)
 
-All in-game HUD widgets derive from one base, `CHudWidget` (`include/hud/hudwidget.h`). They are
+All in-game HUD widgets derive from one base, `CB3HUDComponent` (`include/hud/hudwidget.h`). They are
 constant-initialised static objects (vptr only), set up by an `Init()` called from the HUD manager
 (hud_009, `0x52Dxx`-`0x533xx`), and driven through three virtuals: slot 0 `Update(float dt)`
 (`ret 4`), slot 1 `SetFade(float, bool, int, int)` (`0x4E1B0`, `ret 0x10`), slot 2 (empty, `ret 0xC`).
 
 | Offset | Base field | Evidence |
 |---|---|---|
-| `+0x04` | `CHud *m_owner`; views at `owner+0x14`, stride `0x70`; `owner+0x170` layout mode (2 = small, widgets scale 0.75) | every Init |
+| `+0x04` | `CB3HUDManager *m_owner`; views at `owner+0x14`, stride `0x70`; `owner+0x170` layout mode (2 = small, widgets scale 0.75) | every Init |
 | `+0x08` | root sprite node (`0x1C15A0`) | `0x4E19C` |
 | `+0x0C` | next widget in the view's list | `0x53E15` |
 | `+0x10` / `+0x12` | sprite pool id / pool count | `0x53DE5`, `0x4E127` |
 | `+0x14` / `+0x18` | flags / anchor (anchor indexes 9 pivots at `0x3FD410`) | `0x4E110` |
 | `+0x1C` | player (char) | `0x4E12E` |
 
-`CHudWidget::Init` (`0x4E100`) is `Init(nPools /*ECX*/, player /*EAX*/, nSprites, nTexts, anchor, flags)`
+`CB3HUDComponent::Init` (`0x4E100`) is `Init(nPools /*ECX*/, player /*EAX*/, nSprites, nTexts, anchor, flags)`
 with `this` and the last four on the stack (`ret 0x14`).
 
 Sprite nodes (`CHudSprite`): `pos +0`, `size +8`, `CVec4 colour +0x10`, per-draw data `+0x20`..`+0x37`
@@ -59,8 +59,8 @@ Shared callees (stand-ins in `harness/hud/hud_standins.h`):
 | `0x1C19A0` | `CHudSprite::SetImage(...)` | this + 5 stack (`ret 0x18`), size ECX, pivot EDI, uv1 EDX |
 | `0xF67B0` | `HudMeasureText(text, flags)` | text EAX, flags stack, **caller-pop** |
 | `0x1B2EF0` | `FormatNumber(out, value, minDigits, sep)` | out EAX, value ECX, 2 stack, caller-pop |
-| `0x53DE0` | `CHudWidget::Register(owner, player, ...)` | this ECX, owner EDX, player EAX, 3 stack |
-| `0x53BE0` | `CHudView::AnchorPos(anchor)` | this stack, return slot EAX, anchor EDX |
+| `0x53DE0` | `CB3HUDComponent::Register(owner, player, ...)` | this ECX, owner EDX, player EAX, 3 stack |
+| `0x53BE0` | `CHudView::GetAlignPos(anchor)` | this stack, return slot EAX, anchor EDX |
 | `0x2DDF0` | `CTexDict::Find(name)` | this ESI, name stack, `ret 4` |
 | `0x194380` | `CRaceProgress::LapDistance()` | this ECX, ret XMM0 |
 
@@ -68,7 +68,7 @@ Other names and layouts (all placeholders, see the headers): `CRaceState` at `0x
 racer table `0x73A1A8`, racer objects `0x73A1D0` stride `0x27E0`, progress sub-object at
 `racer+0x10D0` — so the lap widget's `0x73B2A0 + i*0x27E0` is `&racer[i].progress`), player cars
 `0x667E90` stride `0x4AD0` (speed `+0xBC` m/s), localised strings `[[0x4D532C]+0xC][id]` (ids in
-`hudwidget.h`), `g_currentMode = [0x4D5370]` (= `g_race.current`; vslot 6 = lap count).
+`hudwidget.h`), `g_currentMode = [0x4D5370]` (= `g_game.current`; vslot 6 = lap count).
 
 ## Matching rules learned
 
@@ -123,7 +123,7 @@ racer table `0x73A1A8`, racer objects `0x73A1D0` stride `0x27E0`, progress sub-o
 - **Stand-in conventions dominate.** Every HUD function calls 5-10 shared callees with custom
   conventions. Writing stand-ins that LTCG gives the *same* convention took far longer than the
   targets themselves, and a stand-in's convention can differ between builds: the identical
-  `CHudWidget::Init` stand-in gets `this` on the stack in the hud_004/007/014 builds but in EBX in
+  `CB3HUDComponent::Init` stand-in gets `this` on the stack in the hud_004/007/014 builds but in EBX in
   hud_006's. `FormatNumber`'s `out`-in-EAX could not be reproduced at all. Suggestions:
   - a way to **pin a stand-in's convention** (e.g. a `// CONVENTION this=stack eax=a ecx=b` directive
     that makes harness.py emit a naked asm thunk with that convention, if LTCG treats naked
@@ -150,11 +150,11 @@ racer table `0x73A1A8`, racer objects `0x73A1D0` stride `0x27E0`, progress sub-o
 - `include/hud/hudmath.h`: `Lerp`, `MinF`/`MaxF`, the `CVec2` component product → core. `MinInt`/
   `MaxInt` conflict with core `Min`/`Max` (forced inlining, operand order; rule 3).
 - `include/hud/racestate.h` (racers, player cars, splits) belongs to the race code.
-- `hudwidget.h` declares `g_currentMode`, `g_raceSub`, `g_raceObj.IsShowingReplay()` (`0x17310`),
-  which are `g_race` members (`raceobj.h`'s `CLink` is really the polymorphic game mode with
-  `owner` at `+0x1BC`; `0x4D521C` is `g_race.sub+0xC`). The `current && current->owner == &sub` test
-  inlined at `0x511F7` is `CRaceObj::Is370`, so that function is probably a header inline.
+- `hudwidget.h` declares `g_currentMode`, `g_raceSub`, `g_game.IsShowingReplay()` (`0x17310`),
+  which are `g_game` members (`raceobj.h`'s `CLink` is really the polymorphic game mode with
+  `owner` at `+0x1BC`; `0x4D521C` is `g_game.sub+0xC`). The `current && current->owner == &sub` test
+  inlined at `0x511F7` is `CB3Game::Is370`, so that function is probably a header inline.
 - Static widget instances (`0x3FD4F8`, `0x3FE648`, `0x3FE410`, `0x3FDD48`, `0x3FEE98`, `0x3FF304`) are
   defined in the drivers as stand-ins; their owner TU (hud_009 or the widget TUs) is undecided.
-- Proposed `config/symbols.csv` rows: `0x51910 CLapWidget::Update`, `0x51970 CLapWidget::Refresh`,
-  `0x503D0 CDistanceWidget::Update` (matched), plus the callee table above as `guess`.
+- Proposed `config/symbols.csv` rows: `0x51910 CB3HUDLapTimer::Update`, `0x51970 CB3HUDLapTimer::Refresh`,
+  `0x503D0 CB3HUDEscapeDistance::Update` (matched), plus the callee table above as `guess`.

@@ -65,16 +65,16 @@ looked at; all remaining unattempted functions, including those 0x400-0x5FF byte
 - C_vt_003ABED4 is the custom-soundtrack screen. `CMusicPreset` (`include/audio/musicpreset.h`, 0x58 bytes at
   0x3EC870) points (+0x4C) at 44 entries of 0x18 bytes whose +0x14 flags (bits 1/2/4) mirror the first 44 bytes
   of the options block (0x4AE1A0).
-- 0x1B2E20 is `WStrNCpy`; 0xF0CB0 is `C_vt_003AB4C8::SetItemOn` (this=EDX, item=ECX, `on` on the stack, ret 4);
-  0xF1160 is `C_vt_003AB558::RefreshItem` (this+index on the stack, selected=CL, width=XMM5, ret 8).
-- C_vt_003AB520 (0x5B58) has a six-argument setup at 0xE9DA0; C_vt_003AB4C0::SetHelp 0xCA090 lays out a
+- 0x1B2E20 is `WStrNCpy`; 0xF0CB0 is `CB3VOptionsSelectComponent::SetItemOn` (this=EDX, item=ECX, `on` on the stack, ret 4);
+  0xF1160 is `CB3VSelectComponent::RefreshItem` (this+index on the stack, selected=CL, width=XMM5, ret 8).
+- C_vt_003AB520 (0x5B58) has a six-argument setup at 0xE9DA0; CB3HelpBarComponent::SetHelp 0xCA090 lays out a
   one-entry list (`CFeHelpText`, 0x46889C).
 - vtable 0x3AC0E8 slot 1 is a thunk to ResetSaveFlows (0x7F9C0).
 
 ## Merge items
 
 - `include/frontend/feheap.h`: added `CFeWidget::Raw<T>(offset)` (escape hatch; replace by named fields).
-- `include/frontend/widgetmgr.h`: added `C_vt_003AB520::Setup`, `C_vt_003AB558::{RefreshItem,Items,Selected,Width}`.
+- `include/frontend/widgetmgr.h`: added `C_vt_003AB520::Setup`, `CB3VSelectComponent::{RefreshItem,Items,Selected,Width}`.
 - `include/frontend/C_vt_003AB4C8.h`: added `SetItemOn`. `C_vt_003AB4C0.h`: added `SetHelp`, `CFeHelpText`.
   `C_vt_003AB480.h`: added `Show` (0xC4AC0). `C_vt_003AB580.h`: added `Setup` (0xCD350).
 - `include/game/savegame.h`: declared `ResetSaveFlows()`. New headers `include/audio/musicpreset.h` and
@@ -105,8 +105,8 @@ looked at; all remaining unattempted functions, including those 0x400-0x5FF byte
 0x00084A00,C_vt_003ABED4::SetSongChoice,func,"this=ebx song=edx choice=stack ret 4",matched,src/frontend/screens/C_vt_003ABED4.cpp,
 0x00084DD0,ApplySongOptions,func,,guess,src/frontend/screens/C_vt_003ABED4.cpp,NONMATCHING
 0x000848A0,C_vt_003ABED4::Slot1,func,thiscall,guess,src/frontend/screens/C_vt_003ABED4.cpp,NONMATCHING SetMode inline
-0x000F0CB0,C_vt_003AB4C8::SetItemOn,func,"this=edx item=ecx on=stack ret 4",likely,,
-0x000F1160,C_vt_003AB558::RefreshItem,func,"this+index=stack selected=cl width=xmm5 ret 8",likely,,
+0x000F0CB0,CB3VOptionsSelectComponent::SetItemOn,func,"this=edx item=ecx on=stack ret 4",likely,,
+0x000F1160,CB3VSelectComponent::RefreshItem,func,"this+index=stack selected=cl width=xmm5 ret 8",likely,,
 0x00084260,C_vt_003ABED4::Slot0,func,thiscall,likely,,784 bytes; 0x84320 and 0x84330 are inside it
 0x0007A1C0,C_vt_003ABE2C::Slot1,func,thiscall,guess,src/frontend/screens/C_vt_003ABE2C.cpp,NONMATCHING; spans to 0x7A4A1
 0x0007A030,C_vt_003ABE2C::Activate,func,"this=eax",guess,src/frontend/screens/screens_012.cpp,NONMATCHING

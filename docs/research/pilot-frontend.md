@@ -164,12 +164,12 @@ with headers in `include/frontend/` and drivers in `harness/frontend/`.
   - `CStateMachine`/`CState`/`CStateEntry` are also used by the game object (`0x3AA0E0`) and the static state
     groups. They should move to a core header.
   - `CStateMachine::ChangeState` (`0x146E0`) belongs to `src/app/feloadtask.cpp`.
-- `include/frontend/component.h`: `C_vt_003A9AEC` is shared with `g_raceObj`.
+- `include/frontend/component.h`: `C_vt_003A9AEC` is shared with `g_game`.
 - `include/frontend/musicplayer.h`: `CMusicPlayer` and its `__forceinline SetMode` belong in `include/audio/`.
 - `include/frontend/fecommon.h`:
   - `CInput`/`CPadSlot` (with `include/game` input work);
   - `CTextBank`;
-  - `CFeLoader` (`0x4D4008`, which `include/game/raceobj.h` calls `CThing g_thing`; the name and type need
+  - `CB3FrontEnd` (`0x4D4008`, which `include/game/raceobj.h` calls `CThing g_thing`; the name and type need
     unifying);
   - the H5 `kScreenWidth`.
 - `include/frontend/flow.h`: the H2 constants `kH2_A`/`kH2_B`.

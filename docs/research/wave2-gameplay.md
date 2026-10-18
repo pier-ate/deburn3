@@ -16,7 +16,7 @@ Results of wave 2's `W2E_gameplay` assignment. Flags: `/O2 /Ob1 /G6 /GF /Gy /arc
 | `ai/ai_015` | 2/2 | `CarGapAhead` (0x1717B0), `CAIDriver::IsCarFlag1550` (0x171880) |
 | `ai/ai_018` | 1/4 | `CBoostBar::GetFlame` (0x179F30). Not started: 0x1797F0 (boost effect update), 0x179C90/0x179FD0 (boost blur params; 4-register conventions) |
 | `ai/aituning` | 0/1 | not started: 0x16AFD0, 5 KB of defaults plus 73 `RegisterFloat` calls (needs the RegisterFloat stand-in, below) |
-| `traffic/traffic_004` | 1/4 | `CTrafficDriver::TryLink` (0x1A8E80). Not started: 0x1A8C90, 0x1A8EE0, 0x1A9040 |
+| `traffic/traffic_004` | 1/4 | `CB3TrafficVehicle::TryLink` (0x1A8E80). Not started: 0x1A8C90, 0x1A8EE0, 0x1A9040 |
 | `traffic/traffic_005` | 0/3 | not started (0x1A9170 gap scan, 0x1A9360, 0x1A9600) |
 | `race/race_002` | 2/2 | `CPlayerFlowPart::Reset` (0x166EB0), `CPlacement::GetMatrix` (0x166EE0) |
 | `score/score_002` | 1/1 | `CBoostBar::TryStart` (0x17A5B0) |
@@ -33,7 +33,7 @@ No rows were "not a TU" or "header-inline copies". But see the split corrections
   - boost start and end times.
   - `Add` scales by the multiplier and by game-mode rules slot 43 (`GetBoostEarnScale`, returned on x87).
   - `TryStart` notifies the player's flow state machine (`Notify(0,0)`).
-- **`CPlayerFlow`** (`include/race/playerflow.h`): the two 0xC50 per-player state-machine owners at `g_raceObj+0x28980` (0x4CFB20).
+- **`CPlayerFlow`** (`include/race/playerflow.h`): the two 0xC50 per-player state-machine owners at `g_game+0x28980` (0x4CFB20).
   - A sub-object at +0x18 (`CPlayerFlowPart`).
   - An `__int64` flag word at +0xC20 (bits 0x4/0x8/0x10/0x20/0x400 are tested).
   - A quaternion at +0x270.
@@ -49,7 +49,7 @@ No rows were "not a TU" or "header-inline copies". But see the split corrections
 
 1. **Globals whose address is never taken don't alias pointer stores** in VC 7.1.
    - VC hoists their loads above `this->` stores, sinks their stores below them, and treats `this->` stores across them as dead.
-   - In the game most "globals" are members of big objects (`g_race`, the world object 0x60EA00) or are otherwise address-taken, so they *do* alias.
+   - In the game most "globals" are members of big objects (`g_game`, the world object 0x60EA00) or are otherwise address-taken, so they *do* alias.
    - Stand-in globals in drivers must be pinned (`T *volatile pin = &g;`) to reproduce this: 0x166EB0 (`g_race2E21E`), 0x179760 (`g_worldTime`), 0x169490.
    - The reverse also happens: `g_aiTuning` (0x47A140) must **not** be pinned.
 2. **`QuatToMatrix` is a member function.** `q.ToMatrix()` (this = q in EDX, slot in EAX) makes callers set up `lea eax,[slot]` before `lea edx,[q]`; the free function gives the reverse order.
@@ -85,7 +85,7 @@ No rows were "not a TU" or "header-inline copies". But see the split corrections
 0x00132D10,CVehicleTuning::Register,func,"this=eax car=ebx",likely,vehiclephysics,
 0x00134AC0,CVehicleStats::Register,func,"this=eax id=stack",likely,vehiclephysics,
 0x00134DA0,CVehicleStats::Unregister,func,"this=eax",matched,physics_005,
-0x001A8E80,CTrafficDriver::TryLink,func,"this=eax",matched,traffic_004,
+0x001A8E80,CB3TrafficVehicle::TryLink,func,"this=eax",matched,traffic_004,
 0x001A0750,CTrafficRoute::FindLink,func,"this=eax stack5 ret 0x14",guess,traffic,
 0x001AEF80,CValueRegistry::Find,func,"this=edi var=stack ret 4",likely,valuedb,
 0x003F72DC,g_minBoostTime,data,,likely,boostbar,
@@ -94,7 +94,7 @@ No rows were "not a TU" or "header-inline copies". But see the split corrections
 0x003F72F4,g_boostEarningMult,data,,likely,boostbar,"float[4]"
 0x003F7304,g_boostRate,data,,likely,boostbar,"float[4]"
 0x00415CC0,s_flameColour,data,,likely,ai_018,"2 x CVec4"
-0x004CFB20,g_playerFlows,data,,likely,race,"2 x 0xC50 (g_raceObj+0x28980)"
+0x004CFB20,g_playerFlows,data,,likely,race,"2 x 0xC50 (g_game+0x28980)"
 0x0047A140,g_aiTuning,data,,likely,aituning,
 0x0047A138,g_aiEventId,data,,likely,ai_002,
 0x00478A50,g_vehicleTuning,data,,likely,physics_004,"6 x 0x1D0"

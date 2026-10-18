@@ -57,7 +57,7 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
   64-bit `CgsID` at `info+8`). `g_vehicleIds[100]` (0x39D870) maps IDs to save/unlock indices.
 - **`CHull::MakeBox`**: builds a box as a convex hull (8 vertices, 12 triangle planes, 18 edges).
   The axis constants are at 0x4130C0–0x413110.
-- **`CLapCounter`** (0x4D5270 = `g_race+0x2E0D0`): lap bytes at +0xB0..+0xB3. In the
+- **`CLapCounter`** (0x4D5270 = `g_game+0x2E0D0`): lap bytes at +0xB0..+0xB3. In the
   `g_special` mode (0x4D4798), half the laps count.
 
 ## Matching rules learned
@@ -124,12 +124,12 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
   - `MaxF` belongs in `include/core/maths.h`, before any user. Its out-of-line copy is at the
     start of `game_009`.
 - **`include/game/raceobj.h`** (not edited):
-  - `CLapCounter` (`include/track/lapcounter.h`) is a `CRaceObj` member at +0x2E0D0.
+  - `CLapCounter` (`include/track/lapcounter.h`) is a `CB3Game` member at +0x2E0D0.
   - `CInput` is at +0x706C.
   - `g_timeStep`/`g_timeNow` (0x4AE1FC/0x4AE200) are probably members too, of a timer at about
     +0x7058.
-  - `g_thing` (0x4D4008) is `g_feLoader` in `fecommon.h`. `game_003` compares
-    `g_race.current` with it through a `(CLink *)` cast.
+  - `g_thing` (0x4D4008) is `g_frontEnd` in `fecommon.h`. `game_003` compares
+    `g_game.current` with it through a `(CLink *)` cast.
 - **`include/game/racers.h`** duplicates the racer block in `include/hud/racestate.h` and
   `include/vehicle/netsnapshot.h` (0x73A1C0 count, 0x73A1D0 records of 0x27E0).
 - **`CTexDict`** (`track_006`) is declared in `include/hud/hudwidget.h` and should move to a
@@ -187,11 +187,11 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
 0x00157720,FindVehicleIndex,func,cdecl,matched,assets_008,"inline; 19 callers use this copy"
 0x00157760,FindVehicle,func,cdecl,matched,assets_008,
 0x00157850,FindVehicleClass,func,cdecl,matched,assets_009,
-0x004AE20C,g_input,data,,likely,game_005,"CInput (g_race+0x706C)"
+0x004AE20C,g_input,data,,likely,game_005,"CInput (g_game+0x706C)"
 0x004AE2A4,g_padDevices,data,,likely,game_005,"4 x 0x120"
 0x004AE200,g_timeNow,data,,likely,app_003,"volatile float clock"
 0x004AE1FC,g_timeStep,data,,likely,game_003,"frame time"
-0x004D5270,g_lapCounter,data,,likely,track_003,"g_race+0x2E0D0"
+0x004D5270,g_lapCounter,data,,likely,track_003,"g_game+0x2E0D0"
 0x004D1FE8,g_vehicleDb,data,,likely,assets_008,
 0x0039D870,g_vehicleIds,data,,likely,assets_008,"100 x CgsID"
 0x00384168,g_menuButtons,data,,likely,game_009,"31 ints"

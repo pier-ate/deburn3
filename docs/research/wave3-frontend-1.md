@@ -37,11 +37,11 @@ No row's evidence column said "not a TU" or "header-inline copies".
 ### Notes on the unattempted TUs
 
 - `C_vt_003ABE2C` 0x7A1C0 (menu screen, same layout as C_vt_003ABE1C) is blocked on `0xF1160`
-  (C_vt_003AB558::SetItem: this + index on the stack, selected in CL, item height in **XMM5**, ret 8). Do
-  C_vt_003AB558 first.
-- `widgets_005` 0xE2480 is C_vt_003AB4D0::NextEntry (event/vehicle picker); it needs the CgsID<->string
+  (CB3VSelectComponent::SetItem: this + index on the stack, selected in CL, item height in **XMM5**, ret 8). Do
+  CB3VSelectComponent first.
+- `widgets_005` 0xE2480 is CB3SatNavComponent::NextEntry (event/vehicle picker); it needs the CgsID<->string
   stand-ins 0x1AECC0 (out=EDI) / 0x1AEAA0.
-- Several Releases (C_vt_003AB568 0xCAEF0, C_vt_003AB588 0xE3980, ...) **inline** FeFree (`CFeTexDict::Free`)
+- Several Releases (C_vt_003AB568 0xCAEF0, CB3ScrollVSelectComponent 0xE3980, ...) **inline** FeFree (`CFeTexDict::Free`)
   while the ones matched here call it out of line. Their harnesses need W3B's `W3B_INLINE_FEFREE` approach.
 - `online/password` 0x991F0 talks to the EA online SDK (0x1BAD70, 0x2116D0...). `0x99360` in the row is not a
   real function start (Ghidra mis-split; it is the tail of 0x991F0's case).
@@ -88,7 +88,7 @@ No row's evidence column said "not a TU" or "header-inline copies".
   C_vt_003AC074 int (`%s: %d`), C_vt_003ABF64 time (`%s: %02d:%02d:%02d`, FLT_MAX = none), C_vt_003AC01C YES/NO,
   C_vt_003ABF24 action (`m_func(m_arg)`, e.g. 0x76FD0). Layout +0xBC list, +0xC0 CMenuItem[9], +0x108 shown
   entries[9], +0x12C count, +0x130 text buffers[9]. Apply (0x771D0) writes 0x4A1D47..49 and 0x4D4C74.
-- **C_vt_003AB4D0** (g_widgetMgr+0x70, new `include/frontend/C_vt_003AB4D0.h`): the event / vehicle picker
+- **CB3SatNavComponent** (g_widgetMgr+0x70, new `include/frontend/C_vt_003AB4D0.h`): the event / vehicle picker
   (+0x250 selection, +0x254 region, +0x25C index, +0x8E6 "vehicle list").
 - **C_vt_003AB4D8** (g_widgetMgr+0x7634): a masked four-character entry box ("****"), Init 0xD06F0 (this EDI).
 - **C_vt_003AB4F8** (g_widgetMgr+0xCE8): caption showing the selected entry of a list at (320, 120); its TU's
@@ -135,14 +135,14 @@ No row's evidence column said "not a TU" or "header-inline copies".
 0x000CBDC0,CFeListPos::Next,func,"this=eax",matched,src/frontend/widgets/C_vt_003AB5C0.cpp,
 0x000D65B0,C_vt_003AB570::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB570.cpp,
 0x000D3E40,C_vt_003AB4A0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4A0.cpp,
-0x000C97F0,C_vt_003AB490::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB490.cpp,
+0x000C97F0,CB3HeadingComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB490.cpp,
 0x000BC9C0,C_vt_003AB508::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB508.cpp,
 0x000EEEA0,C_vt_003AB510::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB510.cpp,
-0x000BA980,C_vt_003AB4F0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4F0.cpp,"tail-jumps to Close 0xBA990"
-0x000E2480,C_vt_003AB4D0::NextEntry,func,"this=stack ret 4",guess,,
-0x000E2780,C_vt_003AB4D0::CurrentTrack,func,"this=eax",guess,src/frontend/widgets/widgets_006.cpp,NONMATCHING
-0x000E27E0,C_vt_003AB4D0::SelectedId,func,"this=eax ret edx:eax",guess,src/frontend/widgets/widgets_006.cpp,NONMATCHING
-0x000E2840,C_vt_003AB4D0::IsSelectedLocked,func,"this=ecx",guess,src/frontend/widgets/widgets_006.cpp,NONMATCHING
+0x000BA980,CB3BackgroundComponent::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4F0.cpp,"tail-jumps to Close 0xBA990"
+0x000E2480,CB3SatNavComponent::NextEntry,func,"this=stack ret 4",guess,,
+0x000E2780,CB3SatNavComponent::CurrentTrack,func,"this=eax",guess,src/frontend/widgets/widgets_006.cpp,NONMATCHING
+0x000E27E0,CB3SatNavComponent::SelectedId,func,"this=eax ret edx:eax",guess,src/frontend/widgets/widgets_006.cpp,NONMATCHING
+0x000E2840,CB3SatNavComponent::IsSelectedLocked,func,"this=ecx",guess,src/frontend/widgets/widgets_006.cpp,NONMATCHING
 0x000E2880,C_vt_003AB5D8::Init,func,"this=stack list=eax pivot=ecx anchor=stack height=xmm0 ret 8",likely,src/frontend/widgets/widgets_006.cpp,NONMATCHING
 0x000E2A60,C_vt_003AB5D8::SetupArrow,func,"this=ecx which=esi",likely,src/frontend/widgets/widgets_006.cpp,NONMATCHING
 0x000818F0,C_vt_003ABEB4::Show,func,"this=eax",likely,,
@@ -159,7 +159,7 @@ No row's evidence column said "not a TU" or "header-inline copies".
 0x005576B0,g_feIconUVs,data,,guess,,"16-byte UV rects"
 0x00464654,g_feArrowTexture,data,,guess,,
 0x00463AF0,g_fe_463AF0,data,,guess,,"3 = race result to show"
-0x004D5220,g_seriesStage,data,,likely,,"CSeries::m_stage of g_race.sub"
+0x004D5220,g_seriesStage,data,,likely,,"CSeries::m_stage of g_game.sub"
 0x004A1D47,g_debugSwitch_4A1D47,data,,guess,,
 0x004D4C28,g_mode_4D4C28,data,,guess,,"a CLink::mode object"
 ```
@@ -171,7 +171,7 @@ No row's evidence column said "not a TU" or "header-inline copies".
 - **`0xE2880` (C_vt_003AB5D8::Init) and `0xE2A60` (its SetupArrow) belong to the scroll bar's TU.** By the
   "Init heads its widget's TU" pattern (0xE2D30, 0xEF060), `C_vt_003AB5D8.cpp` should start at 0xE2880 and
   `widgets_006.cpp` should end there. They are in `widgets_006.cpp` for now (the row as given).
-- **`widgets_006` 0xE2780-0xE2840 and `widgets_005` 0xE2480 are C_vt_003AB4D0 (g_widgetMgr+0x70) methods**;
+- **`widgets_006` 0xE2780-0xE2840 and `widgets_005` 0xE2480 are CB3SatNavComponent (g_widgetMgr+0x70) methods**;
   together they are probably one TU (the picker's helpers).
 - `C_vt_003AB5C0.cpp` ends with two CFeListPos methods (0xCBDA0 Prev, 0xCBDC0 Next), used by 26+10 callers.
 - `online/password.cpp`: 0x99360 is not a function start.
@@ -184,7 +184,7 @@ No row's evidence column said "not a TU" or "header-inline copies".
   same 2D-library node. `SetupFontText`/`SetFontText` (0x1C1B20) and `SetImage` (0x1C19A0) are declared twice.
 - **`include/frontend/fecommon.h`/`hudwidget.h`:** `g_hudFont` (hudwidget.h) and `g_font` (render/eatrax.h) are
   both 0x4D6180; feicons.h now forward-declares `g_font` too.
-- **`include/game/raceobj.h`:** `CSub` at g_race+0x2E070 is `CSeries` (track/series.h); its `m_stage`
+- **`include/game/raceobj.h`:** `CSub` at g_game+0x2E070 is `CSeries` (track/series.h); its `m_stage`
   (0x4D5220) is declared as `g_seriesStage` in screens_010.cpp.
 - **`include/frontend/randomunlock.h` vs `assets/vehicledb.h`:** 0x39D870 is `g_unlockableIds` and
   `g_vehicleIds`.

@@ -245,7 +245,7 @@ Tests (dev copy, `--jobs 4`, run beside permuter batch 12; harness evidence only
 ## Tidy pass
 
 A matching variant carries cosmetic noise that doesn't affect codegen: redundant casts
-(`((CTrafficDriver *) driver)->x`), `++x;` for `x++;`, yoda compares (`-1 == index`), extra parentheses
+(`((CB3TrafficVehicle *) driver)->x`), `++x;` for `x++;`, yoda compares (`-1 == index`), extra parentheses
 (`0 == (a[i])`), braces round single statements, and `(T *) p` spacing. `permuter_core/tidy.py` removes it with the
 score as the oracle. It is greedy and one change at a time, so it costs about one build per candidate (4–8 builds,
 6–11 s on the validation cases). The caller passes `score(body) -> int | None`; in the B3 adapter that is
@@ -274,7 +274,7 @@ with `--tidy`. The function body is built inside the current `src/<tu>.cpp`. Bot
 
 | Match | Reference | Result |
 |---|---|---|
-| 0x1A4420 `world/trafficmodels` | current src body | 4 edits, 5 builds: the 3 casts to `(CTrafficDriver *) driver` and `++batch->count` → `batch->count++` revert to the original form |
+| 0x1A4420 `world/trafficmodels` | current src body | 4 edits, 5 builds: the 3 casts to `(CB3TrafficVehicle *) driver` and `++batch->count` → `batch->count++` revert to the original form |
 | 0x1A4420 | none (generic only) | 7 edits, 8 builds: the typer drops each cast, then the parentheses, and `++x;` becomes `x++;` |
 | 0xE2840 `frontend/widgets/widgets_006` | none (generic only) | 3 edits, 4 builds: `-1 == index` → `index == -1`, `0 == (g_eventUnlocked[index])` → `g_eventUnlocked[index] == 0` |
 

@@ -94,7 +94,7 @@ A watch is `ADDRESS[:TYPE[:LABEL]]`:
 
 | Part | Forms |
 |---|---|
-| ADDRESS | `0x550884`; `0x54FFA0+0x8E4` (object + field); `+0x8E4` (field of `--base`, or of the `--sheet` section's instance); `*0x4D532C+0xC` (follow the pointer at 0x4D532C, then +0xC); `[[0x4D532C]+0x10]+4` (longer pointer chains); names: `g_textBank`, `g_frameCount` (data in `config/symbols.csv`) or a sheet class (`C_vt_003AB4D0+0x8E4`) |
+| ADDRESS | `0x550884`; `0x54FFA0+0x8E4` (object + field); `+0x8E4` (field of `--base`, or of the `--sheet` section's instance); `*0x4D532C+0xC` (follow the pointer at 0x4D532C, then +0xC); `[[0x4D532C]+0x10]+4` (longer pointer chains); names: `g_textBank`, `g_frameCount` (data in `config/symbols.csv`) or a sheet class (`CB3SatNavComponent+0x8E4`) |
 | TYPE | `byte` `word` `short` `dword` (default) `int` `float` `double` `qword` `ptr` `bool` `i8` `i16`, `str32` / `wstr32` (text, N characters), `hex16` (N raw bytes) |
 | LABEL | any text; the default is the address |
 

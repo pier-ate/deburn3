@@ -13,7 +13,7 @@ session was interrupted once by an API limit. TUs listed as "not started" were n
 | TU | Matched | Notes |
 |---|---|---|
 | `traffic/traffic_005` | 0/3 | `ReactToRacers` 0x1A9170, `DodgeAhead` 0x1A9360, `DodgeBehind` 0x1A9600. All NONMATCHING: register allocation. The game calls `CVec4::Dot` out of line (0x13C60) in 0x1A9600 |
-| `traffic/traffic_003` | 2/2 attempted | `CTrafficDriver::Remove` 0x1A75A0 (recursive through the trailer), `ReleaseRoute` 0x1A8C30. Not started: 0x1A6B40, 0x1A7210, 0x1A7600, 0x1A7910, 0x1A8220, 0x1A8640 (7 KB) |
+| `traffic/traffic_003` | 2/2 attempted | `CB3TrafficVehicle::Remove` 0x1A75A0 (recursive through the trailer), `ReleaseRoute` 0x1A8C30. Not started: 0x1A6B40, 0x1A7210, 0x1A7600, 0x1A7910, 0x1A8220, 0x1A8640 (7 KB) |
 | `traffic/traffic_004` (leftover) | 1/4 | `TryLink` still matches. NONMATCHING: `Reset` 0x1A8C90 (store scheduling of three `-1.0f` stores), `UpdateLink` 0x1A8EE0 (one missing `test eax,eax`), `EnterLink` 0x1A9040 (the `CRandom::Int` step is scheduled differently, the same problem as screens_031 0x8D630) |
 | `ai/aituning` (leftover) | 0/1 | `CAITuning::Init` 0x16AFD0. **Matches byte for byte once `RegisterFloat` is declared (name, group, var, cfg, min, max, count, flags)**: see merge item 1. All 73 fields are named from their ValueDB keys |
 | `ai/ai_004` | 1/3 | `CAIBehaviour::TryAttack` 0x16A950 matches. `StartFlash` 0x16A830 differs only in the `pop edi`/`fstp` order; `UpdateFlash` 0x16A8C0 in a redundant `and edx,1` and immediate operands |
@@ -95,7 +95,7 @@ is a header-inline copy (see the split corrections).
 0x00167CE0,CPlayerFlow::Func_167CE0,func,"this=esi what=stack ret 4",likely,race,
 0x0047A132,g_replayCamera,data,,guess,,bool
 0x0047A134,g_replayCameraBase,data,,guess,,
-0x004D53B0,g_raceFrameTime,data,,likely,,"g_race+0x2E210"
+0x004D53B0,g_raceFrameTime,data,,likely,,"g_game+0x2E210"
 0x00022660,C_vt_003AAE00::Init,func,thiscall,matched,src/gamemodes/gamemodes_001.cpp,"g_saveFlowMaster"
 0x000226D0,C_vt_003AAE44::OnMessage,func,thiscall,matched,src/gamemodes/gamemodes_001.cpp,
 0x00022790,C_vt_003AAE40::OnMessage,func,thiscall,matched,src/gamemodes/gamemodes_001.cpp,
@@ -122,14 +122,14 @@ is a header-inline copy (see the split corrections).
 0x0017A6B0,CarNameText,func,"car=ecx",matched,src/score/score_003.cpp,
 0x003A08D0,g_trafficNameText,data,,likely,,"int[40] text ids"
 0x0019A030,CScoreCombo::CurrentEvent,func,"this=eax",matched,src/score/score_006.cpp,
-0x001A75A0,CTrafficDriver::Remove,func,"this=ecx",matched,src/traffic/traffic_003.cpp,
-0x001A8C30,CTrafficDriver::ReleaseRoute,func,"this=esi",matched,src/traffic/traffic_003.cpp,
-0x001A8C90,CTrafficDriver::Reset,func,"this=edx",guess,src/traffic/traffic_004.cpp,
-0x001A8EE0,CTrafficDriver::UpdateLink,func,"this=eax",guess,src/traffic/traffic_004.cpp,
-0x001A9040,CTrafficDriver::EnterLink,func,"this=ecx link=eax dist=stack ret 4",guess,src/traffic/traffic_004.cpp,
-0x001A9170,CTrafficDriver::ReactToRacers,func,"this=eax ret 8",guess,src/traffic/traffic_005.cpp,
-0x001A9360,CTrafficDriver::DodgeAhead,func,"this=ecx ret 0xC",guess,src/traffic/traffic_005.cpp,
-0x001A9600,CTrafficDriver::DodgeBehind,func,"this=esi dist=xmm0 ret 8",guess,src/traffic/traffic_005.cpp,
+0x001A75A0,CB3TrafficVehicle::Remove,func,"this=ecx",matched,src/traffic/traffic_003.cpp,
+0x001A8C30,CB3TrafficVehicle::ReleaseRoute,func,"this=esi",matched,src/traffic/traffic_003.cpp,
+0x001A8C90,CB3TrafficVehicle::Reset,func,"this=edx",guess,src/traffic/traffic_004.cpp,
+0x001A8EE0,CB3TrafficVehicle::UpdateLink,func,"this=eax",guess,src/traffic/traffic_004.cpp,
+0x001A9040,CB3TrafficVehicle::EnterLink,func,"this=ecx link=eax dist=stack ret 4",guess,src/traffic/traffic_004.cpp,
+0x001A9170,CB3TrafficVehicle::DoTrafficBehaviour,func,"this=eax ret 8",guess,src/traffic/traffic_005.cpp,
+0x001A9360,CB3TrafficVehicle::ApplyNiceSameWayBehaviour,func,"this=ecx ret 0xC",guess,src/traffic/traffic_005.cpp,
+0x001A9600,CB3TrafficVehicle::ApplyNiceOncomingBehaviour,func,"this=esi dist=xmm0 ret 8",guess,src/traffic/traffic_005.cpp,
 0x0019FFA0,CTrafficRoute::GetFrame,func,"this=ecx ret 8",likely,world/trafficmodels,
 0x001A06F0,CTrafficRoute::Unlink,func,"this=stack ret 4",likely,world/trafficmodels,
 0x001A0600,CTrafficRoute::Clear,func,"this=eax",likely,world/trafficmodels,
@@ -154,7 +154,7 @@ is a header-inline copy (see the split corrections).
 - **0x22EF0 is `g_saveFlow`'s Init** (vtable 0x3AAE28), the same code as gamemodes_001's
   0x22660. It probably ends the save-flow TU (C_vt_003AADEC 0x22520 + gamemodes_001); the
   status table (vtable 0x3AAE48) would start at 0x22F60.
-- **traffic_003/004/005 are one class's methods** (`CTrafficDriver`, the traffic vehicle) and call
+- **traffic_003/004/005 are one class's methods** (`CB3TrafficVehicle`, the traffic vehicle) and call
   `world/trafficmodels.cpp` (tu 513) for the lane records.
 - **ai_001 / C_vt_003A964C** are per-player flow states (race/playerflow.h owners), not AI driving
   code. The same holds for wave 2's C_vt_003A9D4C.

@@ -197,7 +197,7 @@ Recipe: keep `CVec4` temporaries/locals out of `HarnessEntry` (wrap those calls 
 original's pushes before a call: entry esp is 4 mod 8 (12 mod 16); a function in alignment mode is
 aligned at its calls. This is probably also the open question below about 0x44EF0/0x44E10.
 
-esc4: the same happens to a **library-shaped** callee two levels down. In the C_vt_003AB538 harness the
+esc4: the same happens to a **library-shaped** callee two levels down. In the CB3MessageBoxComponent harness the
 aligned `CVec2` in HarnessEntry made WStrFormat (0x1B2FF0, the real body) take arg4 from the stack
 (`push ebx; mov ebx,[esp+0x1c]`) instead of EBX, so 0xD2A90/0xD2B90 pushed 0 instead of
 `xor ebx,ebx`; moving the formatter calls into a noinline helper did **not** help while HarnessEntry
@@ -385,7 +385,7 @@ wrongly: they are leaves, or the float is not a parameter. What was learned:
   takes XMM0. Declaration order and lexical scope don't matter on their own: a top-level `float c;`
   assigned in each arm gives the same code as the per-arm declaration
   (build/agent_esc11/x1/x1.cpp: `Top` gives c=XMM0/on=XMM1, `Inner` and `TopSplit` give
-  on=XMM0/c=XMM1). This matched **0xE1130** `C_vt_003AB4D0::MovePrev`, where the notes had tried
+  on=XMM0/c=XMM1). This matched **0xE1130** `CB3SatNavComponent::MovePrev`, where the notes had tried
   declaration orders, a global reload and a reference. The sibling 0xE11F0 MoveNext uses the global
   directly for the arrow that never changes, and it already matched.
 - **Emission order of hoisted loop-invariant loads is not a register choice.** 0x179D0 (dead zone
@@ -416,7 +416,7 @@ other order (the callee's own allocator, not declaration order, picks the regist
 - `Utf8ToUnicode` 0x1B2C60 is `(const char *src, UTF16 *dst, int size)` (dst=EAX, src=EDX): each
   caller checked sets `lea eax,dst` before `lea edx,src` (inside 0x589E0, 0x58A40, 0xD2A90, 0x17A720;
   0x1B2CE0's callers set EAX first too, e.g. 0xC6182/0xC6241). With `(dst, src, size)` they came out the other way. Fixing the shared declaration
-  matched hud_012 0x589E0/0x58A40, C_vt_003AB538 0xD2A90/0xD2B90 (with an R7a harness fix),
+  matched hud_012 0x589E0/0x58A40, CB3MessageBoxComponent 0xD2A90/0xD2B90 (with an R7a harness fix),
   score_003 0x17A720 and gamemodes_015 0x2C080. UnicodeToUtf8 was already source-first.
 - `FormatStrUnit` 0x17C0A0 is `(str, dst, fmt, unit)` (unit=EAX, str=ECX, like
   `FormatIntUnit(value, dst, fmt, unit)`): the call at 0x17A814 (in 0x17A720) sets EAX (unit) before ECX (str).
@@ -498,7 +498,7 @@ too. Its exceptions are the NONMATCHING cluster of esc19: 0x487A0, 0x4B1C0, 0xB6
 |---|---|---|
 | "The game passes at most two int args in registers; the harness uses EDX for the third" (`WStrNCpy`, `WStrNCat`, `IntToWStr`, `Utf8ToUnicode`, 0x32D80) | In the original the third parameter was address-taken (or otherwise memory-homed, R2). The body is identical either way | `CONV_STACK(size)`: `WStrNCpy`/`WStrNCat` now **match**. e19 V3/V4 reproduce 0x1B2E20's entry `mov edx,[esp+4]; push esi; mov si,[ecx]` byte for byte |
 | "`out` in EAX in the game, on the stack for the stand-in" (FormatNumber = 0x1B2EF0) | The stand-in used `out` late (after the digit loop, R2) | A stand-in that uses `out` and `value` first: 0x59BD0 **matches** |
-| "Same stand-in, different conventions in different TU builds" / "`this` in EBX in one build, on the stack in another" (CHudWidget::Init) | The stand-in's allocation depends on its callees and on which uses can be memory operands, and those differ per build | Pin every stack parameter and `this`: SAME in hud_004/006/007/014 |
+| "Same stand-in, different conventions in different TU builds" / "`this` in EBX in one build, on the stack in another" (CB3HUDComponent::Init) | The stand-in's allocation depends on its callees and on which uses can be memory operands, and those differ per build | Pin every stack parameter and `this`: SAME in hud_004/006/007/014 |
 | "`this` on the stack in the game, EAX in the harness" (0x146E0, 0x155420, 0x1552E0, CLoadQueue::Load) | `this` memory-homed in the original, most likely by inline asm or code naming it | `CONV_STACK_THIS()`: all SAME |
 | "ESI/EDX swapped" / "`this` in EDX instead of ESI" | A stand-in callee clobbers less than the real one (R6), so LTCG keeps the value in a scratch register | Give stand-ins an opaque call |
 | "Callee-popped stack args" for ShowDiscError | It never returns (R5) | `__declspec(noreturn)` |
@@ -639,9 +639,9 @@ the match, applies the recipe as scripted edits, and matches again. Results on 2
 |---|---|---|
 | `string_001` 0x1B2E20 `WStrNCpy` | `CONV_STACK(size)` in the target | differs → **MATCH** |
 | `string_001` 0x1B2EA0 `WStrNCat` | `CONV_STACK(size)` | differs → **MATCH** (TU 2/7 → 4/7) |
-| `hud_014` 0x59BD0 `CSpeedWidget::Update` | FormatNumber stand-in: out/value first, two pins, opaque call | differs → **MATCH**; stand-in DIFF → SAME |
+| `hud_014` 0x59BD0 `CB3HUDSpeedo::Update` | FormatNumber stand-in: out/value first, two pins, opaque call | differs → **MATCH**; stand-in DIFF → SAME |
 | `gamemodes_002` 0x23BD0 `ReturnToFrontEnd` | SetState `CONV_STACK_THIS(); CONV_STACK(id);`, SetupFrontEnd `__stdcall` | differs → **MATCH** (TU 3/3); both stand-ins SAME |
-| `hud_006` 0x511C0 `CButtonWidget::Init` | CHudWidget::Init: `this` + 4 stack ints pinned | stand-in DIFF → SAME in hud_004/006/007/014. The target still differs in the scheduling of the `Find` set-up, a non-convention difference |
+| `hud_006` 0x511C0 `CB3HUDLap::Init` | CB3HUDComponent::Init: `this` + 4 stack ints pinned | stand-in DIFF → SAME in hud_004/006/007/014. The target still differs in the scheduling of the `Find` set-up, a non-convention difference |
 | `core/loadqueue` | Load `CONV_STACK_THIS()`; `__declspec(noreturn) ShowDiscError` (header shadowed in the case dir); Open: pins + `this` used after calls and to the end | Load: convention now SAME (remaining: `push edi` placement). Update: `this` now EDI like the game, first half matches. Open stand-in SAME |
 | `flow_013` stand-ins 0x146E0/0x155420/0x1552E0/0x86F70 | stack pins; `Reset` stand-in clobbers; Show reuses EBX/ESI | all four DIFF → SAME. Targets still differ in their own bodies (tail duplication, allocation) |
 | `flags_loops` 0x4E300 `SetHidden` | `CONV_STACK(hide)` | bool now on the stack, `ret 4` as in the game; `this` EDX vs EDI is body allocation (the game's loop keeps `i` in EBP) |

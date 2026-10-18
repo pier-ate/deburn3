@@ -112,7 +112,7 @@ third column is the number of Ghidra functions in the range.
 | `0x012760`–`0x015590` | 38 | app tasks: boot and frontend loader, movie glue | med | task vtables `0x3A9154`, `0x3A9E7C`; `0x14860` loads `Data/stagehed.bin` and `Data/Frontend.txd`; `0x14FB0` loads `ovid\movie.xwb`; `0x151D0` indexes `.xmv` table `0x383600` |
 | `0x015590`–`0x015790` | 28 | tiny virtuals shared by the game-mode classes | high | 4–24-byte methods used by many of the 16 mode vtables |
 | `0x015790`–`0x0172D0` | 12 | **startup + game object `0x4A71A0`** | high | `0x15790` constructor (installs ~40 vtables); `0x15900` sub-objects; `0x15A60` init; `0x15F10` data load and ValueDB registration; `0x173B0` language files |
-| `0x0172D0`–`0x018300` | 39 | game-state object methods (`CRaceObj`) | med | `0x172D0`–`0x17390` harness-matched |
+| `0x0172D0`–`0x018300` | 39 | game-state object methods (`CB3Game`) | med | `0x172D0`–`0x17390` harness-matched |
 | `0x018300`–`0x019FE0` | 24 | save game + lock records | high | `0x18510`/`0x185C0`/`0x185F0`, `0x18BB0` |
 | `0x019FE0`–`0x01B5C0` | 23 | app tasks: world time, per-frame | low | vtables `0x3A9ACC`, `0x3A9E5C`, `0x3A939C`; `World Time %.5f` `0x1A590` |
 | `0x01B5C0`–`0x01F7C0` | 61 | profile and controller-slot support | low | objects `0x44CFC8`…`0x44D4B8` inside the profile block `0x44CB20` |

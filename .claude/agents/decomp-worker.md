@@ -29,7 +29,7 @@ Never open the Ghidra project.
 ## Rules
 - No previously matching function may regress. Run `python tools/progress.py <filter>` before and after each TU; editing a caller can change an already-matching callee, so re-run the whole TU.
 - Shared headers (include/): only **add** declarations. Never change or remove existing ones; list those changes as merge items. Your task may name headers you own outright.
-- Never put a class with virtual functions inside a globally defined aggregate such as `g_race`.
+- Never put a class with virtual functions inside a globally defined aggregate such as `g_game`.
 - Never run git. Scratch files go under build/agent_<task name>/.
 - No tool call may block for more than 4 minutes (your prompt cache expires after 5 idle minutes and the next call re-writes your whole context). Run anything longer with `run_in_background` and poll it in bounded chunks of at most 4 minutes.
 - A harness MATCH is per-function evidence only. Never call anything "byte-identical".

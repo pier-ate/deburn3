@@ -253,6 +253,14 @@ against the Xbox `.bss` layout (`bss-order.md`); assign virtual-slot names throu
 (reverse tree order of `__vt__` children) for classes whose slot counts match; match `Unreferenced`
 symbols against Xbox functions with no PS2 counterpart.
 
+## Applied (2026-10-18, esc233): class names in source
+
+55 classes, 9 globals and the unique-identifier methods were renamed tree-wide to the prototype's class
+names (for example `CRaceObj` -> `CB3Game`, `g_race` -> `g_game`, `CFeNode` -> `CGt2dFrame`,
+`C_vt_003AB4E0` -> `CB3CarouselComponent`) with `tools/renameclasses.py` and `config/class_renames.csv`;
+the full old -> new table is `classes.md` §11, the evidence per name `build/rename/class_map.csv`.
+File names did not change. The `review` rows of the map (merges, splits, low confidence) are still open.
+
 ## Applied (2026-10-03): high-confidence names in symbols.csv
 
 `python tools/ps2apply.py [--level high|medium]` writes proposals into `config/symbols.csv` as metadata only; it renames no source. Reruns are idempotent.

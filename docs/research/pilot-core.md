@@ -29,7 +29,7 @@ python tools/harness.py harness/core/verify_maths.cpp --flags "/O2 /Ob1 /G6 /GF 
 | Range | What | Source |
 |---|---|---|
 | 0x11000-0x1102F | `` `vector constructor iterator' `` (`??_H`): stdcall, `ret 0x10`, `call ebx` with `this` in ECX, `lea ebx,[ebx]` loop padding. Called by game code and by RW/CRT code (0x24E206 and later) with the ICF-shared empty constructor 0x1A9C40 (`mov eax,ecx; ret`) | compiler-generated, not written. The harness couldn't make VC emit it (arrays of empty-ctor objects, `new[]`, member arrays, `noinline` ctors all become inline loops), so it's unverified |
-| 0x11030-0x114DF | `CLoadQueue`: ctor, `Abort`, `Update`, `Load`, `Cancel`. A 24-entry ring of file loads at `CRaceObj+0x7C3C` (0x4AEDDC), constructed from `CRaceObj`'s ctor (0x15C42) | `src/core/loadqueue.cpp`. Probably the first game TU in link order |
+| 0x11030-0x114DF | `CLoadQueue`: ctor, `Abort`, `Update`, `Load`, `Cancel`. A 24-entry ring of file loads at `CB3Game+0x7C3C` (0x4AEDDC), constructed from `CB3Game`'s ctor (0x15C42) | `src/core/loadqueue.cpp`. Probably the first game TU in link order |
 | 0x114E0-0x11FA8 | out-of-line copies of maths header inlines | `include/core/*.h`, recorded in `src/core/vec4.cpp` |
 | 0x11FB0- | pad/input helpers called once from 0x12AC0: that module's own code | (app; CSV `boottask.cpp`) |
 
@@ -198,7 +198,7 @@ Consequences:
 
 ```
 0x00011000,`vector constructor iterator',func,stdcall,likely,disasm,"compiler-generated ??_H; ctor 0x1A9C40"
-0x00011030,CLoadQueue::CLoadQueue,func,this=edx,guess,core/loadqueue,"queue at 0x4AEDDC (CRaceObj+0x7C3C)"
+0x00011030,CLoadQueue::CLoadQueue,func,this=edx,guess,core/loadqueue,"queue at 0x4AEDDC (CB3Game+0x7C3C)"
 0x00011080,CLoadQueue::Abort,func,this=esi,matched,core/loadqueue,
 0x000110E0,CLoadQueue::Update,func,this=edi,guess,core/loadqueue,
 0x00011240,CLoadQueue::Load,func,"all stack, ret 0x14",guess,core/loadqueue,"returns request id"
@@ -223,6 +223,6 @@ Consequences:
 0x00011E50,QuatUp,func,"q=edx ret=eax",matched,core/vec4,
 0x00011F10,CRGBA::Set,func,"this=esi c=ecx",matched,core/vec4,
 0x00048760,CRandom::Float,func,"this=eax ret=st0",matched,core/random,
-0x004AEDDC,g_loadQueue,data,,likely,core/loadqueue,"CRaceObj+0x7C3C"
+0x004AEDDC,g_loadQueue,data,,likely,core/loadqueue,"CB3Game+0x7C3C"
 0x004AED9C,g_fileDevice,data,,guess,core/loadqueue,"CFileDevice*"
 ```

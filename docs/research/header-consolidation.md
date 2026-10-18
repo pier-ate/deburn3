@@ -115,7 +115,7 @@ Harness matches per subsystem:
   - **NONMATCHING `QuatToMatrix`.** Frame, products and stores match; the register allocation
     differs. 15 product orderings were tried (`build/agent_merge/qvar.py`).
   - **NONMATCHING `ToMatrix`.** Only two argument set-up instructions are in a different order.
-  - **0x13B20** isn't maths: a 31-dword fill to -1, called from the CRaceObj constructor. Not
+  - **0x13B20** isn't maths: a 31-dword fill to -1, called from the CB3Game constructor. Not
     attempted.
 
 ### Input: `include/game/input.h`
@@ -144,7 +144,7 @@ Harness matches per subsystem:
   - the gamemodes `CRacer`s.
 - **Game-mode headers.**
   - `gamemodes/moderules.h` and `gamemodes/racer.h` were folded into `gamemodes/gamemode.h`: one
-    `CGameMode` with slots 57/63/64/65 in order, plus the racer slots.
+    `CB3GameMode` with slots 57/63/64/65 in order, plus the racer slots.
   - `hud/racestate.h` now holds only the player cars.
 
 ### Sound: `CSoundMgr`
@@ -154,16 +154,16 @@ The types stay in `audio/soundparams.h`.
 
 ### raceobj (`include/game/raceobj.h`)
 
-- **New members** of `CRaceObj`:
+- **New members** of `CB3Game`:
   - `input` (+0x706C), replacing `g_input` everywhere;
   - `lapCounter` (+0x2E0D0), replacing `g_lapCounter`;
   - `sub.event` (+0x2E07C);
   - `IsShowingReplay` (0x17310).
-- **0x4D4008 is `g_feLoader`.** `CFeLoader` moved to the new `include/app/feloader.h`.
+- **0x4D4008 is `g_frontEnd`.** `CB3FrontEnd` moved to the new `include/app/feloader.h`.
 - **`CLink` is polymorphic.** It has slot 6 `GetLapCount`, `mode` at +0x1B8 and `owner` at +0x1BC,
-  which is now a `CTask*`. It absorbed the HUD's `CGameMode`/`g_currentMode`, `g_raceSub` and
-  `g_raceObj`.
-- **Why `CLink` isn't the F01 `CGameMode`.** `current+0x1B8` is the F01 rules object, and the F01
+  which is now a `CTask*`. It absorbed the HUD's `CB3GameMode`/`g_currentMode`, `g_raceSub` and
+  `g_game`.
+- **Why `CLink` isn't the F01 `CB3GameMode`.** `current+0x1B8` is the F01 rules object, and the F01
   objects are only 0x74 bytes apart (+0x2DED0 and +0x2DF44), so none of them can have an `owner`
   field at +0x1BC.
 
@@ -178,7 +178,7 @@ The types stay in `audio/soundparams.h`.
   - `widgetmgr.h`'s `CWidget` became `CFeWidget`, whose slot 1 is `Release`;
   - `widgetmgr.h` now includes the three per-widget headers;
   - the opaque `m_data` arrays shrank by the 8 bytes of base fields;
-  - `C_vt_003AB4F0` uses the base's `m_layer`/`m_active`/`m_0B`.
+  - `CB3BackgroundComponent` uses the base's `m_layer`/`m_active`/`m_0B`.
 - **`CgsID`** is typedef'd once, in `core/defs.h`. Five headers used to declare it.
 
 ## Deferred
@@ -192,17 +192,17 @@ The types stay in `audio/soundparams.h`.
   - give the 2D library (`render/twod.h`) and `g_frameTime` (`0x60EA00` object) their owners;
   - include the H blocks in the render TUs (14 `TODO(merge)` notes);
   - give `CTexDict` a render home.
-- **`CRaceObj::Is370` as a header inline.** It wasn't moved, and the evidence is against it: 0x17370
+- **`CB3Game::Is370` as a header inline.** It wasn't moved, and the evidence is against it: 0x17370
   sits inside the gameobj module, not in a run of copies at a module head.
 - **Same objects under two names:**
   - `g_racerSlots` (gamemode.h) is `g_playerSlots` (vehicle/carentity.h), and its object is the
     `CCarEntity`;
   - `hud/racestate.h`'s `CPlayerCar` overlaps `CCarEntity`;
-  - `g_padDevices` is `g_race.input+0x98`;
-  - `g_timeStep`/`g_timeNow` are `g_race` members (+0x705C/+0x7060).
+  - `g_padDevices` is `g_game.input+0x98`;
+  - `g_timeStep`/`g_timeNow` are `g_game` members (+0x705C/+0x7060).
 - **0x13B20 and the two app_001 non-matches** (above).
 - **TU split corrections** (`config/`, not mine):
-  - 0xEF060 belongs to `C_vt_003AB4C8`'s own TU;
+  - 0xEF060 belongs to `CB3VOptionsSelectComponent`'s own TU;
   - world_011/012 may be one TU.
 
 ## Scratch

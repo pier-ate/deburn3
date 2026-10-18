@@ -121,7 +121,7 @@ Every vtable is installed by one of these 10 functions, or by static `.data` ini
 
 | Container global | Constructor (`this` reg) | Called from | Vtables installed | Contents |
 |---|---|---|---|---|
-| `0x4A71A0` game object (`g_raceObj`) | `0x15790` (esi) | dynamic initialiser `0x257580` | 27 | <ul><li>16 game-mode objects at `+0x2D9A0`…`+0x2DF44` (F01)</li><li>8 task/state objects (I05)</li><li>`CValueDB` at `+0x83F0`</li><li>4× `CPad` at `+0x7104`</li><li>`0x3A9AEC` at `+0x2D2C0`</li></ul> |
+| `0x4A71A0` game object (`g_game`) | `0x15790` (esi) | dynamic initialiser `0x257580` | 27 | <ul><li>16 game-mode objects at `+0x2D9A0`…`+0x2DF44` (F01)</li><li>8 task/state objects (I05)</li><li>`CValueDB` at `+0x83F0`</li><li>4× `CPad` at `+0x7104`</li><li>`0x3A9AEC` at `+0x2D2C0`</li></ul> |
 | ↳ 2 × `0xC50` at `0x4A71A0+0x28980` (one per player) | `0x15900` (ecx; called in a 2-iteration loop from `0x157D8`) | `0x15790` | 23 (37 stores) | <ul><li>root vtable `0x3AA0E0` (F03)</li><li>11 I01 states (one of them, `0x3AAE18`, is shared with a static group)</li><li>10 I04 5-slot objects</li><li>4× `0x3A9AEC`</li></ul> |
 | `0x54FF30` | `0x603A0` (eax) | `0x269510` (`mov eax,..; jmp`) | 46 | root `0x3AB4F0`, 44 2-slot I11 objects (frontend widgets per `subsystems.md`) and `0x3A9AEC` |
 | `0x559390` | `0x63B80` (eax) | `0x26AED0` | 91 (99 stores) | root `0x3ABFEC`; 2-slot I13 objects and a few 4-slot ones (frontend screens; EA account and Xbox Live strings) |
@@ -137,7 +137,7 @@ Consequences:
   `0x134F80` and `0x1A9930`.
   - `0x4D990` takes stack arguments and installs no vtable.
   - The only `atexit` registration is `0x2CC1F0` (from `0x257580`). It destroys the non-polymorphic member
-    at `g_raceObj+0x2D0CC` through `0x1C9600`.
+    at `g_game+0x2D0CC` through `0x1C9600`.
 - **A container's own class can be polymorphic.** `0x603A0`, `0x63B80` and `0x64230` store a vtable at
   `[this+0]` before storing the members' vtables. The container *is* an object of that class.
 - **Constructors are almost entirely inlined.** Under LTCG a member's constructor is just a
@@ -186,8 +186,8 @@ implied base B_F08  (slot2 0x109E10, slot5 0x1A98C0)
    (F08 and F09 share interface shape 4/0/8/0/0/0: probably one root entity interface)
 
 implied base B_F10 (controllers/drivers; slots 3,5,6 = 0x18E010/0x18DFD0/0x18E000 shared)
- ├─ V293 C_vt_003B11A0  10 slots, 2 x @ 0x60EA00+0x12B7D0 (+0x27E0)  (per player)
- ├─ V296 C_vt_003B1204  10 slots, 5 x 0x2470                          (per opponent)
+ ├─ V293 CB3PlayerCar  10 slots, 2 x @ 0x60EA00+0x12B7D0 (+0x27E0)  (per player)
+ ├─ V296 CB3AICar  10 slots, 5 x 0x2470                          (per opponent)
  └─ V294 C_vt_003B11C8   9 slots, 5 x 0x1AB0
 
 implied base B_F01 "game-mode rules" (65-68 slots; defaults 0x155D0-0x15740 and 0x22040-0x2C140)
@@ -392,7 +392,7 @@ All other classes keep `C_vt_<vtable>` placeholders. `notes` holds role hints, m
 |---|---|---|
 | `CVehicleAudio` | `0x3AD130` | methods reference ValueDB group `VehicleAudio` and `../Export/ValueDB/VehicleAudio/%s.cfg`, plus the turbo/dump-valve keys; 2 instances in `0x40E120` |
 | `CVehicleAudioAI` | `0x3AD15C` | `VehicleAudioAI` and `../Export/ValueDB/VehicleAudioAI/%s.cfg`, `sound\generic.awd`; 5 instances with stride `0x168` |
-| `CValueDB` (descriptive) | `0x3A9FA4` | the tuning registry of `subsystems.md` §5 at `g_raceObj+0x83F0`; slots Remove/Apply/IsFileEnabled (CRC `0x1AF250` + binary search) |
+| `CValueDB` (descriptive) | `0x3A9FA4` | the tuning registry of `subsystems.md` §5 at `g_game+0x83F0`; slots Remove/Apply/IsFileEnabled (CRC `0x1AF250` + binary search) |
 | `CPad` (descriptive) | `0x3A9B04` | exactly 4 instances (controller ports) with stride `0x120`; slot 2 `0x1B5650` calls the XPP/XInput library (`0x363CF9`) |
 
 Strong role hints, not names: `0x3AC6F8` EA lobby client (protocol tags `NAME`/`PASS`/`GTAG`/`KICK`…;
@@ -407,6 +407,105 @@ text loader (`Data/Global??.bin`), `0x3AAD58` the file-system device.
 - Map the 16 mode vtables to event types. Slot 10 returns a per-class id (`1`–`0xF`), and `0x5F4A0`
   selects modes by object address (`subsystems.md` §4).
 - Attribute more of the 1,590 unresolved vtable-shaped calls. That needs field-type propagation, for
-  example pointers stored into `[g_raceObj+0x2E1D0]`.
+  example pointers stored into `[g_game+0x2E1D0]`.
 - Write harness cases for one inlined container constructor, for example `0x134FE0`: 7 stores, 2 classes,
   `this` in EAX. That would confirm that the base-vtable stores disappear with our flags.
+
+<!-- renameclasses: keep -->
+## 11. Renamed to the PS2 prototype names (esc233, 2026-10-18)
+
+55 classes, 9 globals and the unique-identifier methods below were renamed tree-wide to the class names of the
+PS2 prototype build (src/, include/, harness/, config/symbols.csv, config/vtables.csv notes, config/tu_split.csv
+evidence, the smoke goldens, tools/xemurun.py anchors and the docs outside `docs/research/batches/`). Batch reports
+and `config/waves/` keep the old names: use this table to read them. File names and include paths did not change
+(for example `include/hud/hudwidget.h`, `src/frontend/widgets/C_vt_003AB4E0.cpp`, `src/ai/C_vt_003B1204.cpp`).
+
+- Evidence: `build/rename/class_map.csv` (one row per name: evidence, conflicts, counts; section `rename` was
+  applied, section `review` was not), built from takedawn (MIT; `docs/research/takedawn.md`,
+  `build/takedawn/candidate_names.csv`), our PS2 symbol correlation (`docs/research/ps2-map.md`,
+  `build/ps2/*.csv`: the prototype's vtable slot counts and function names), Nahelam's SLES list (evidence only,
+  cited by name), and the user's answers in `docs/research/frontend-widgets-questions.md`.
+- Mechanics: `tools/renameclasses.py` driven by `config/class_renames.csv` (whole-word, MSVC-decorated forms
+  `PAU<name>@@`/`PAV<name>@@`/`??0<name>@@`/`??_7<name>@@`, path tokens and `#include` lines untouched).
+  Harness stand-ins that were already called `g_game` / `g_world` became `g_gameStub` / `g_worldStub`.
+- The free functions `EntityMgr_*` keep their names (smoke-test milestones); `CFeNodeView` is a different struct
+  and was not renamed; `g_race2E1F0`-style address-suffixed placeholders are different identifiers.
+
+| Old | New | Vtable | Confidence |
+|---|---|---|---|
+| `CRaceObj` | `CB3Game` | (none; global `0x4A71A0`) | high |
+| `CHud` | `CB3HUDManager` | (none; `0x54F900`) | high |
+| `CHudPlayer` | `CB3HUD` | (none; 2 x 0x70 in `CB3HUDManager`) | high |
+| `CHudWidget` | `CB3HUDComponent` | shared base of `0x3AB2FC`..`0x3AB3C8` | high |
+| `CBoostBarWidget` | `CB3HUDBoostBar` | `0x3AB368` | high |
+| `CTimerWidget` | `CB3HUDTimer` | `0x3AB320` | high |
+| `CAwardsWidget` | `CB3HUDTakedowns` | `0x3AB344` | high |
+| `CLapWidget` | `CB3HUDLapTimer` | `0x3AB3A4` | high |
+| `CBarWidget` | `CB3HUDScore` | `0x3AB380` | high |
+| `CStrikeIcon` | `CB3HUDPrimaryMessageHandler` | | medium |
+| `CStrikeWidget` | `CB3HUDPrimaryMessage` | `0x3AB38C` | medium |
+| `CHudWidget3AB32C` | `CB3HUDCrashCombo` | `0x3AB32C` | medium |
+| `CCrashBreakerWidget` | `CB3HUDCrashStyle` | `0x3AB308` | medium |
+| `CCountdownWidget` | `CB3HUDCrashTimer` | `0x3AB350` | medium |
+| `CDistanceWidget` | `CB3HUDEscapeDistance` | `0x3AB314` | medium |
+| `CButtonWidget` | `CB3HUDLap` | `0x3AB35C` | medium |
+| `CPositionWidget` | `CB3HUDPos` | `0x3AB3B0` | medium |
+| `CHudWidget3AB3C8` | `CB3HUDScoreList` | `0x3AB3C8` | medium |
+| `CSpeedWidget` | `CB3HUDSpeedo` | `0x3AB3BC` | medium |
+| `CTrafficWorld` | `CB3TrafficSystem` | (none; `0x6137E0`) | high |
+| `CTrafficDriver` | `CB3TrafficVehicle` | | high |
+| `CEntityMgr` | `CB3World` | (none; `0x60EA00`) | high |
+| `CWorldEnv` | `CB3GameData` | (none; `0x734FC0`) | high |
+| `CCoronaFx` | `CB3EffectsManager` | (none; `0x5A9A00`) | high |
+| `COnlineScreen3ABF34` | `CB3OnlineLobbyPage` | `0x3ABF34` | high |
+| `C_vt_003B1204` | `CB3AICar` | `0x3B1204` | high |
+| `C_vt_003B11A0` | `CB3PlayerCar` | `0x3B11A0` | high |
+| `CRaceTask` | `CB3OnePlayerStage` | `0x3A9ACC` | high |
+| `CNetRaceTask` | `CB3OnlineStage` | `0x3A9E5C` | high |
+| `CSplitRaceTask` | `CB3TwoPlayerSplitScreenStage` | `0x3A939C` | high |
+| `CFeLoader` | `CB3FrontEnd` | `0x3A9E7C` | high |
+| `CGameMode` | `CB3GameMode` | base of the 16 mode vtables | medium |
+| `CEATrax` | `CB3EATraxDisplay` | (none; `0x45BAD0`) | medium |
+| `CFeNode` | `CGt2dFrame` | | high |
+| `CFeNodeOwner` | `CGt2dScene` | | medium |
+| `CNetPlayerVt` | `CB3NetworkPlayer` | `0x3AC6E8` | medium |
+| `C_vt_003AB4D0` | `CB3SatNavComponent` | `0x3AB4D0` | medium |
+| `C_vt_003AB500` | `CB3PostEventComponent` | `0x3AB500` | medium |
+| `C_vt_003AB530` | `CB3GlobeComponent` | `0x3AB530` | high |
+| `C_vt_003AB538` | `CB3MessageBoxComponent` | `0x3AB538` | high |
+| `C_vt_003AB5A8` | `CB3OnScreenKeyboardComponent` | `0x3AB5A8` | high |
+| `C_vt_003AB4C8` | `CB3VOptionsSelectComponent` | `0x3AB4C8` | high |
+| `C_vt_003AB5D0` | `CB3PromptsComponent` | `0x3AB5D0` | high |
+| `C_vt_003AB560` | `CB3BuddyDisplayComponent` | `0x3AB560` | high |
+| `C_vt_003AB4E8` | `CB3CarViewComponent` | `0x3AB4E8` | high |
+| `C_vt_003AB490` | `CB3HeadingComponent` | `0x3AB490` | high |
+| `C_vt_003AB4F0` | `CB3BackgroundComponent` | `0x3AB4F0` | high |
+| `C_vt_003AB480` | `CB3EventSummaryComponent` | `0x3AB480` | medium |
+| `C_vt_003AB4C0` | `CB3HelpBarComponent` | `0x3AB4C0` | high |
+| `C_vt_003AB4E0` | `CB3CarouselComponent` | `0x3AB4E0` | high |
+| `C_vt_003AB558` | `CB3VSelectComponent` | `0x3AB558` | high |
+| `C_vt_003AB4A8` | `CB3TableComponent` | `0x3AB4A8` | medium |
+| `C_vt_003AB588` | `CB3ScrollVSelectComponent` | `0x3AB588` | medium |
+| `C_vt_003AB540` | `CB3ChatDisplayComponent` | `0x3AB540` | high |
+| `C_vt_003AB5B8` | `CB3ConnectionAnimationComponent` | `0x3AB5B8` | medium |
+
+Globals: `g_race` / `g_raceObj` -> `g_game` (`0x4A71A0`), `g_hud` -> `g_hudManager` (`0x54F900`), `g_trafficWorld`
+-> `g_trafficSystem` (`0x6137E0`), `g_entityMgr` -> `g_world` (`0x60EA00`), `g_worldEnv` -> `g_gameData`
+(`0x734FC0`), `g_eaTrax` -> `g_eaTraxDisplay` (`0x45BAD0`), `g_fx` -> `g_effectsManager` (`0x5A9A00`),
+`g_feLoader` -> `g_frontEnd` (`0x4D4008`).
+
+Methods (unique identifiers only): `CRaceObj::FrameStep` -> `CB3Game::Update` (`0x165F0`), `UpdateFrameFlags` ->
+`UpdatePreSimulation` (`0x16EF0`), `CHudPlayer::AnchorPos` -> `CB3HUD::GetAlignPos` (`0x53BE0`), `SetFade` ->
+`UpdateTransition` (HUD slot 1), `SetPoolLayers` -> `AdjustScalingForSplitScreen` (`0x4E360`), `UpdateGlow` ->
+`MessagesUpdate`, `ReactToRacers` / `DodgeAhead` / `DodgeBehind` -> `DoTrafficBehaviour` /
+`ApplyNiceSameWayBehaviour` / `ApplyNiceOncomingBehaviour`, `CEntityMgr::Func_1A9C50` / `Func_1AA720` ->
+`CB3World::Construct` / `Update`, the `COnlineScreen3ABF34` set `Func_9ED10` `Func_A1250` `Func_A1560` `Func_A16E0`
+`Func_A1870` `Func_A3C40` `SetRowValue` `VehicleClass` -> `HandleError` `UpdateBuddyBanningMode` `UpdateLaunchGame`
+`UpdateLatency` `UpdateConfirmLeave` `CheckCarClassLimit` `SetPlayerHeadsetStatus` `GetCarClass`,
+`CFeNode::ApplyClip` -> `CGt2dFrame::Sync`, the free function `SetModelOut` (`0x18CB60`) -> `SetAIControlled`.
+The "qualified edit only" method rows of `class_map.csv` (Init/Prepare, Refresh, Slot1, Slot2, Start/Stop/Reset,
+Setup, Render, Shutdown, AddChild/AddChildAt, SetRowLabel/SetRowIcon) and every `review` row (CLetterboxWidget,
+CMessageWidget, C_vt_003B11C8, C_vt_003AB478, C_vt_003AB590, C_vt_003AB5A0, CRaceProgress, CAIPlanner,
+SFxCrashCarEx, the AI lane/spline structs, CLobbyClient, CGraphicsManager, CWorldStream, CModeCOnline, CTaskLink,
+CHudCar) were not applied.
+<!-- /renameclasses: keep -->

@@ -564,8 +564,8 @@ ORIG_SCREEN_VAR = 0x557A70                     # plain .xiso runs of the origina
 ORIG_SCREENMGR = 0x559390
 DEFAULT_ANCHORS = [                            # (map symbol in our build, original VA)
     ("?Func_EE710@C_vt_003AB510@@QAEXXZ", 0xEE710),             # title screen built
-    ("?Func_CE2B0@C_vt_003AB5A8@@QAEXXZ", 0xCE2B0),             # name keyboard laid out
-    ("?Func_D0890@C_vt_003AB538@@QAEX_NHPBGHH@Z", 0xD0890),     # yes/no question box
+    ("?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ", 0xCE2B0),     # name keyboard laid out
+    ("?Func_D0890@CB3MessageBoxComponent@@QAEX_NHPBGHH@Z", 0xD0890),   # yes/no question box
     ("?Func_77DC0@@YGXPAVCScreenMgr@@@Z", 0x77DC0),             # main menu
 ]
 # A macro recorded on the original (tools/xemurecord.py C:/Tools/b3.xiso) names its anchors by original address;

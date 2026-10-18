@@ -8,7 +8,7 @@ compile-and-compare attempts in total. Harness MATCH is per-function evidence on
 | 0x000F9170 | 0x5a | MATCH | 1 | `GetVehicleIcon(n=EAX, cls)`: vehicle-list icon texture by name; real callees built from their own sources |
 | 0x000F9320 | 0xe8 | NONMATCHING | 8 | `CFeSpriteDef::SetupVehicleIcon`; game keeps `id` in EBX with five stack words (ret 0x14), here `id` stays on the stack whatever the declaration order |
 | 0x000F9410 | 0x231 | NONMATCHING | 5 | `DrawFeIconSprite`; maths/calls match, zero constant hoisted to XMM4 and CVec2 temporaries scheduled differently (about 130 lines) |
-| 0x0004FA10 | 0x289 | NONMATCHING | 9 | `CCountdownWidget::Refresh`; convention (this=EBX), loop and constants match; only stack-slot layout differs (47 lines). Update 0x4F9E0 and Init still MATCH |
+| 0x0004FA10 | 0x289 | NONMATCHING | 9 | `CB3HUDCrashTimer::Refresh`; convention (this=EBX), loop and constants match; only stack-slot layout differs (47 lines). Update 0x4F9E0 and Init still MATCH |
 | 0x0019D7F0 | 0x7d | MATCH | 3 | `BlockContains(bounds=EAX,pos=ECX)`: raw intrinsics with float locals whose address is taken |
 | 0x0019D990 | 0xd5 | MATCH | 1 | `CStreamPool::Close` |
 | 0x0019D870 | 0x118 | MATCH | 2 | `CStreamPool::Open(CgsID)`: needs `OpenFile` stand-in with this=ESI (copy the loadqueue stand-in body) |
@@ -56,7 +56,7 @@ compile-and-compare attempts in total. Harness MATCH is per-function evidence on
 0x000F9170,GetVehicleIcon,func,"n=eax cls=stack",likely,src/frontend/render/render_007.cpp,"icon texture by vehicle name; matched"
 0x000F9320,CFeSpriteDef::SetupVehicleIcon,func,"this=esi size=edi id=ebx 5 stack ret 0x14",guess,src/frontend/render/render_007.cpp,"NONMATCHING"
 0x000F9410,DrawFeIconSprite,func,"spr/ctx on stack",guess,src/frontend/render/render_007.cpp,"icon draw callback; NONMATCHING"
-0x0004FA10,CCountdownWidget::Refresh,func,"this=ebx",guess,src/hud/hud_002.cpp,"NONMATCHING stack layout"
+0x0004FA10,CB3HUDCrashTimer::Refresh,func,"this=ebx",guess,src/hud/hud_002.cpp,"NONMATCHING stack layout"
 0x0019D7F0,BlockContains,func,"bounds=eax pos=ecx",likely,src/world/worldstream.cpp,"matched"
 0x0019D990,CStreamPool::Close,func,"this=esi",likely,src/world/worldstream.cpp,"matched"
 0x0019D870,CStreamPool::Open,func,"this=ebx track=stack ret 8",likely,src/world/worldstream.cpp,"matched"
@@ -85,7 +85,7 @@ compile-and-compare attempts in total. Harness MATCH is per-function evidence on
 
 - `include/game/statustable.h`: slot 5 should be `virtual int V05(int type, int index)` (ret 8);
   C_vt_003AAE48's GetOwnerValue then becomes the override.
-- `include/gamemodes/gamemode.h` (CGameMode): slot 17 `V17` is `int GetTitle()` (returns a text pointer).
+- `include/gamemodes/gamemode.h` (CB3GameMode): slot 17 `V17` is `int GetTitle()` (returns a text pointer).
 - `include/game/racers.h`: CRaceState `f0c`/`f10` are one `unsigned __int64` (0x73A190); the world
   streamer tests it as one value.
 - `include/world/worldstream.h` (added only): SStreamBlock link table at +0x12A (`SStreamLink`,

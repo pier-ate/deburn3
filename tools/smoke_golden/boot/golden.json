@@ -4,7 +4,7 @@
  "recorded": "2026-10-10T20:50:58",
  "traps": [
   "?Func_CB5F0@C_vt_003AB5C0@@QAEXH@Z",
-  "?Func_D2020@C_vt_003AB538@@QAEXH@Z",
+  "?Func_D2020@CB3MessageBoxComponent@@QAEXH@Z",
   "?Func_FDAC0@CNetSession@@QAEXXZ",
   "?Init@CAudioGame1A90@@QAEXXZ",
   "?Init@CVehicleAudioSet@@QAEXXZ",

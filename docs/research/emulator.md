@@ -151,8 +151,8 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
   count starts at 0). A press that is lost stalls the chain instead of landing on the wrong screen.
 - The route to the main menu, chained (build/agent_mvploop10/prof.sh):
   `--keys-from ?Func_EE710@C_vt_003AB510@@QAEXXZ` (title), `+6:start,+20:start`,
-  `@?Func_CE2B0@C_vt_003AB5A8@@QAEXXZ` (keyboard laid out) `+12:a` (Done),
-  `@?Func_D0890@C_vt_003AB538@@QAEX_NHPBGHH@Z` (save question) `+8:a` (NO),
+  `@?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ` (keyboard laid out) `+12:a` (Done),
+  `@?Func_D0890@CB3MessageBoxComponent@@QAEX_NHPBGHH@Z` (save question) `+8:a` (NO),
   `@?Func_D0890@...` (autosave question) `+8:up,+14:a` (YES), `@?Func_77DC0@@YGXPAVCScreenMgr@@@Z` (main menu).
   Worked first time in every run after the input fix (r7-r10).
 - **Hold d-pad presses short (0.15 s).** The menus auto-repeat a held direction; once the input fix kept the full
@@ -167,7 +167,7 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
     whole run (so record and replay count hits the same way). Same effect for the mvploop11 case.
 
 ### Working key routes (mvploop15, pinned HDD with one profile)
-- Intro skip: `@?LoadMovie@CFeLoader@@QAE_NXZ:1` then A at +1.5/+3.5/+5.5/+7.5 only. The title (Func_EE710) comes
+- Intro skip: `@?LoadMovie@CB3FrontEnd@@QAE_NXZ:1` then A at +1.5/+3.5/+5.5/+7.5 only. The title (Func_EE710) comes
   ~9 s after the first LoadMovie; A presses that run on past it select LOAD PROFILE at SELECT OPTION (r1).
 - NEW PROFILE: `build/agent_mvploop15/r1.keys` (title +6 START, +18 down*0.15, +24 A, then the mvploop10 chain):
   main menu at ~126 s. LOAD PROFILE: `build/agent_mvploop15/load.keys` (SELECT OPTION is itself a Func_D0890 box:
@@ -425,7 +425,7 @@ python tools/smoketest.py --profile boot --dry-run           # print the xemurun
     ends with a no-op `back` tap so xemurun does not resend the boost A presses onto the results screens). On the
     original (2026-10-10): race 1 finish 198 s, autosave 207, points 211, breakdown 221, race 2 load 238, finish 400
     (PASS). On mvp_82c the race profile and loop faulted intermittently (`#PF` cr2=1 in
-    `CHudSprite::SetText` from `CSpeedWidget::Update`; cause found and fixed in round 83: swapped SetBarSlot
+    `CHudSprite::SetText` from `CB3HUDSpeedo::Update`; cause found and fixed in round 83: swapped SetBarSlot
     arguments, the loop passed twice on mvp_83b and its golden was re-recorded; the loop's shots are absolute
     `20:5` since `race+` counts from race 2); and the post-race screens (results, ABE3C, autosave box, BURNOUT POINTS, TAKEDOWN BREAKDOWN, select
     flow) are advanced by the recorded START presses. Milestones: `C_vt_003ABE4C::Activate` (AUTOSAVE),

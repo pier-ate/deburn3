@@ -20,7 +20,7 @@ matching function in any file was lost.
 | game/eventrecords | **4/5** (+6 large not attempted) | CEventRequest::Start, IsTeamEvent, FindEvent, SetupTracker. The mode handlers 0x5EC40-0x5FD30 (0.5-1.1 KB each) are stand-ins |
 | game/game_010 | not started | 2D draw-list builders, 16 KB of SSE. 0x5AA60 has 34 callers and is the same sprite-setup family as net_002/004 |
 | world/worldstream | **15/18** | streamed-block pool and streamers. Not attempted: 0x19CF20, 0x19D100, 0x19D400, 0x19D7F0 (SSE), 0x19D870, 0x19D990 |
-| world/pickups | **3/3** (+2 not attempted) | CWorldEnv::Shutdown/Configure/IsIdle. 0x18B250 (2.5 KB) and 0x18BC90 remain |
+| world/pickups | **3/3** (+2 not attempted) | CB3GameData::Shutdown/Configure/IsIdle. 0x18B250 (2.5 KB) and 0x18BC90 remain |
 | profile/profile_001 | **8/9** (of 48) | small accessors only. 0x1AF30 and 0x1AF40 (FloorF) are header-inline copies |
 | profile/profile_002 | **6/6** (of 19) | leaderboard walkers, including MergeRecords 0x1F6F0 |
 | net/net_002 | **1/1** (of 3) | a front-end sprite set-up, not net code |
@@ -107,7 +107,7 @@ Totals: **53 functions matched out of 61 attempted.**
 0x00018AC0,CheckSaveFlow,func,,matched,src/game/savegame.cpp,
 0x00420C88,g_saveGame,data,,likely,src/game/savegame.cpp,"3 x 0xEA00 save slots at +0x1C"
 0x0044D680,g_progress,data,,likely,src/game/savegame.cpp,"0xE330 bytes; SRecords (profile/records.h)"
-0x004AE1A0,g_options,data,,likely,src/game/savegame.cpp,"= g_race+0x7000, 0x40 bytes"
+0x004AE1A0,g_options,data,,likely,src/game/savegame.cpp,"= g_game+0x7000, 0x40 bytes"
 0x0005E8C0,CEventRequest::Start,func,this=EAX,matched,src/game/eventrecords.cpp,
 0x0005EA00,CRaceSetup::ApplyCars,func,"this=EAX request stack ret 4",likely,src/game/eventrecords.cpp,NONMATCHING
 0x0005EB90,IsTeamEvent,func,ret AL,matched,src/game/eventrecords.cpp,
@@ -116,7 +116,7 @@ Totals: **53 functions matched out of 61 attempted.**
 0x00062DE0,CCarSlots::Set,func,"all on stack ret 0x14",guess,,
 0x00463AF0,g_eventRequest,data,,likely,src/game/eventrecords.cpp,"flow.h g_fe_463AF0 is +0, netsnapshot g_gameMode +4"
 0x00464018,g_carSlots,data,,guess,,
-0x004D4290,g_tracker,data,,likely,src/game/eventrecords.cpp,"= g_race+0x2D0F0"
+0x004D4290,g_tracker,data,,likely,src/game/eventrecords.cpp,"= g_game+0x2D0F0"
 0x0019C640,UnpackLight,func,"p=EDX light=ECX",matched,src/world/worldstream.cpp,
 0x0019C6E0,CWorldStream::Reset,func,this=EAX,matched,src/world/worldstream.cpp,
 0x0019C740,CWorldStream::Start,func,"all on stack ret 0xC",likely,src/world/worldstream.cpp,NONMATCHING
@@ -139,9 +139,9 @@ Totals: **53 functions matched out of 61 attempted.**
 0x007397B4,g_streamIndex,data,,likely,src/world/worldstream.cpp,"= 0x60EA00+0x12ADB4"
 0x007397C8,g_worldStreams,data,,likely,,"0x1CC-byte CWorldStream array (0x199646)"
 0x00494EF8,g_streamOwner,data,,likely,src/world/worldstream.cpp,
-0x0018BD60,CWorldEnv::Shutdown,func,this=EAX,matched,src/world/pickups.cpp,
-0x0018BED0,CWorldEnv::Configure,func,"this=EAX kind=ECX value=EDX flag stack ret 4",matched,src/world/pickups.cpp,
-0x0018BF50,CWorldEnv::IsIdle,func,this=EAX,matched,src/world/pickups.cpp,
+0x0018BD60,CB3GameData::Shutdown,func,this=EAX,matched,src/world/pickups.cpp,
+0x0018BED0,CB3GameData::Configure,func,"this=EAX kind=ECX value=EDX flag stack ret 4",matched,src/world/pickups.cpp,
+0x0018BF50,CB3GameData::IsIdle,func,this=EAX,matched,src/world/pickups.cpp,
 0x0001BA90,SelectedTrackA,func,,matched,src/profile/profile_001.cpp,
 0x0001BAB0,CarAOf,func,record=EAX,matched,src/profile/profile_001.cpp,
 0x0001BB80,SelectedTrackB,func,,matched,src/profile/profile_001.cpp,
@@ -194,7 +194,7 @@ Totals: **53 functions matched out of 61 attempted.**
    |---|---|
    | `SProfileRecord` | `racestats.h`'s `CGoalSet` (`goalCounts` = `values`, +0x344) |
    | `g_goalSet` | the live profile record (0x44CFBC) |
-   | `g_options` | `g_race+0x7000` (raceobj.h's `padSwitch` at +0x702C lies inside it) |
+   | `g_options` | `g_game+0x7000` (raceobj.h's `padSwitch` at +0x702C lies inside it) |
    | `MergeProgress` | profile_002's `MergeRecords` (0x1F6F0) |
    | `SGameProgress` | `SRecords` |
 3. `SCarId`: the car-slot code passes car ids as `{lo, hi}` structs. Decide whether CgsID

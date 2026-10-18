@@ -11,7 +11,7 @@ evidence only; nothing here is claimed byte-identical.
 | 0x0019FF80 | 26 | MATCH | 1 | CTrafficCar::UpdateFrame |
 | 0x001A0940 | 164 | NONMATCHING | 6 | CTrafficCar::Reset; flags byte is load/and/store in BL, not one RMW |
 | 0x001A06F0 | 86 | MATCH | 2 | CTrafficCar::Unlink (`this` on stack; reads `g_trafficNet->numLights`) |
-| 0x001A30B0 | 87 | MATCH | 2 | CTrafficWorld::RandomLane (plain-int seed step, signed `>>16`) |
+| 0x001A30B0 | 87 | MATCH | 2 | CB3TrafficSystem::RandomLane (plain-int seed step, signed `>>16`) |
 | 0x001A38F0 | 121 | NONMATCHING | 4 | PopPending; null case should be an in-line ret before the pushes |
 | 0x001A3970 | 150 | NONMATCHING | 1 | ReleaseCar; 0x111680 stand-in cannot take car in EBX alone |
 | 0x001A3A10 | 106 | NONMATCHING | 1 | same early-ret layout as PopPending |
@@ -82,7 +82,7 @@ Totals: 20 MATCH of 35 attempted. Everything else in the assigned TUs was not st
 
 1. `include/world/trafficlight.h` (owned): `CTrafficCar` now holds every field of the 0x50-byte record. It is the
    same record as `traffic/trafficcar.h`'s `CTrafficRoute`; merge there.
-2. `traffic/trafficcar.h`'s `CTrafficNet` is a method-only view of `CTrafficWorld` in the new
+2. `traffic/trafficcar.h`'s `CTrafficNet` is a method-only view of `CB3TrafficSystem` in the new
    `include/world/trafficnet.h`; one should replace the other.
 3. `include/net/netsession_min.h` (owned) gained fields (`m_state0`, `m_clockStart`, `m_slots`, tick/grid messages
    in CNetPlayer, `SNetSlot`, `CNetEventSink`, `m_phase` etc.) and pad splits. Another agent (W4C) edits the same
@@ -111,9 +111,9 @@ C_vt_003AC6E8, most of trafficmodels, world_008, most of environment, net_013 0x
 ```
 0x0019FF80,CTrafficCar::UpdateFrame,func,"this=ecx",matched,src/world/trafficmodels.cpp,
 0x001A06F0,CTrafficCar::Unlink,func,"this=stack ret 4",matched,src/world/trafficmodels.cpp,
-0x001A30B0,CTrafficWorld::RandomLane,func,"this=ecx",matched,src/world/trafficmodels.cpp,
-0x001A41A0,CTrafficWorld::QueuePending,func,"this=eax d=ecx",matched,src/world/trafficmodels.cpp,
-0x001A41F0,CTrafficWorld::QueueRemoved,func,"this=eax d=ecx",matched,src/world/trafficmodels.cpp,
+0x001A30B0,CB3TrafficSystem::RandomLane,func,"this=ecx",matched,src/world/trafficmodels.cpp,
+0x001A41A0,CB3TrafficSystem::QueuePending,func,"this=eax d=ecx",matched,src/world/trafficmodels.cpp,
+0x001A41F0,CB3TrafficSystem::QueueRemoved,func,"this=eax d=ecx",matched,src/world/trafficmodels.cpp,
 0x001A46B0,CompareByFloat4,func,cdecl,matched,src/world/trafficmodels.cpp,
 0x001A46D0,CompareByKeyByte9,func,cdecl,matched,src/world/trafficmodels.cpp,
 0x000FC300,CNetPlayer::PostTick,func,"this=eax",matched,src/net/netsession.cpp,

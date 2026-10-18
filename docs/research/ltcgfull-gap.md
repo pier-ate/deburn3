@@ -43,7 +43,7 @@ together, starting with the hot callees below.
    addresses onto one new address, and `harness.compare`'s 1:1 address-mapping check failed it, even when every
    instruction was equal. The fix: `harness.compare(..., unresolved=(lo, hi))` excludes new-side addresses in the
    PE header page `[base, base+0x1000)` from the mapping check. The default is off, so harness.py is unchanged.
-   Example: `0x1A830` CRaceTask::Stop, whose stores go to 8 globals and all landed on `0x10000000`.
+   Example: `0x1A830` CB3OnePlayerStage::Stop, whose stores go to 8 globals and all landed on `0x10000000`.
 2. **Overloads and same-named functions in other TUs** were reported as "ambiguous". The tool now prefers the
    candidate defined in the TU's own object (the map's Lib:Object column): +4 (vec4, FormatWithText, FindEvent).
 3. `--reuse` (compare the last build) and `--relink` (relink the existing objects) for quick experiments.
@@ -93,7 +93,7 @@ The definition is listed first, then the name the callers use:
 - `0x1AD4A0` `WorldSectionAt` returns `int` versus `char`.
 - `0x120470` `CVehicle::SetVelocityRatios` versus `CPlayerCar::`; `0x1575F0` `CIdList::Find` versus
   `CTrackList::Find`; `0x19B440` `CMeshBatch::Relocate` versus `CWorldObject::`; `0x1A06F0` `CTrafficCar::Unlink`
-  versus `CTrafficRoute::`; `0x1A3970`/`0x1A3A80` `CTrafficWorld::ReleaseCar/FreeRoute` versus `CTrafficNet::`
+  versus `CTrafficRoute::`; `0x1A3970`/`0x1A3A80` `CB3TrafficSystem::ReleaseCar/FreeRoute` versus `CTrafficNet::`
   (argument types differ too); `0x1C67D0` `CSpriteView::Render` versus `CHudView::`; `0x1CCDD0`
   `CVoice::IsPlaying` versus `CSound3D::`; `0x1CE1F0` `CAudioStreamPool::StopAll` versus
   `CSoundPlayer`/`CSoundStreams::StopAll`; `0x2D510` `CSeries::Slot5` versus `CSeriesNextView::Slot5`.

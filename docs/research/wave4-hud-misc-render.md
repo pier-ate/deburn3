@@ -55,10 +55,10 @@ C_vt_003B122C, render_010, radialblur, water, render_006. Deferred as >= 0x600: 
 - 0x3AB308 is the **Crash Breaker widget** (instances 0x3FDF10/0x3FEF88): count of Crash Breakers left (0x17E030, slot in ESI,
   state at 0x739C60), "HUD_crash_breaker" and "B_Button" textures. TU locals (seg 87): `s_pulseMid` 0.175 at 0x54F5E4, white
   CVec4 at 0x3FCDE0.
-- 0x3AB338 is a **message widget** (0x3FE4B8/0x3FF190): picks a title line by `CHud::m_174` (2 or 8) and formats it with
+- 0x3AB338 is a **message widget** (0x3FE4B8/0x3FF190): picks a title line by `CB3HUDManager::m_174` (2 or 8) and formats it with
   FormatTitleText into `m_text` (+0x30, 128 wchar); 0x5AA60 is the prompt-text routine
   (`CHudSprite::SetPromptText`: font=EAX, text=ECX, this=EDI, 9 stack, ret 0x24). 0x508B0 really ends at 0x509B0.
-- `CHud+0xE0` is a flag byte (set by the letterbox Init, cleared in hud_009); it lies inside `players[2]`.
+- `CB3HUDManager+0xE0` is a flag byte (set by the letterbox Init, cleared in hud_009); it lies inside `players[2]`.
 - 0x0017E030 (fx/C_vt_003B122C TU) takes the state pushed and the racer slot in ESI; stand-in in hud_001.standins.cpp.
 - 0x218A0 resets CInput (XInitDevices, four `CPadDevice::Reset` = 0x1B5000, then Init); 0x1B5000 is `CXInputPad::Init`.
 
@@ -81,13 +81,13 @@ C_vt_003B122C, render_010, radialblur, water, render_006. Deferred as >= 0x600: 
 ```
 0x000509B0,CLetterboxWidget::Init,func,"this=esi flags=eax anchor=ecx player=stack ret 4",guess,src/hud/C_vt_003AB374.cpp,NONMATCHING
 0x00050A70,CLetterboxWidget::Rebuild,func,"this+mode on stack ret 8",guess,src/hud/C_vt_003AB374.cpp,NONMATCHING
-0x00050F60,CLetterboxWidget::SetFade,func,"this=ecx ret 0x10",guess,src/hud/C_vt_003AB374.cpp,NONMATCHING
-0x0004F020,CCrashBreakerWidget::Init,func,"this=stack flags=eax anchor=ecx player=edx ret 4",guess,src/hud/hud_001.cpp,NONMATCHING
-0x0004F220,CCrashBreakerWidget::Update,func,"slot 0",guess,src/hud/hud_001.cpp,NONMATCHING
-0x0004F520,CCrashBreakerWidget::SetLabel,func,"this=ecx ret 4",guess,src/hud/hud_001.cpp,NONMATCHING
-0x0004F630,CCrashBreakerWidget::SetCount,func,"this=stack ret 4",matched,src/hud/hud_001.cpp,
-0x0004F7F0,CCrashBreakerWidget::SetIcon,func,this=eax,guess,src/hud/hud_001.cpp,NONMATCHING
-0x0004F880,CCrashBreakerWidget::SetButton,func,this=esi,guess,src/hud/hud_001.cpp,NONMATCHING
+0x00050F60,CLetterboxWidget::UpdateTransition,func,"this=ecx ret 0x10",guess,src/hud/C_vt_003AB374.cpp,NONMATCHING
+0x0004F020,CB3HUDCrashStyle::Init,func,"this=stack flags=eax anchor=ecx player=edx ret 4",guess,src/hud/hud_001.cpp,NONMATCHING
+0x0004F220,CB3HUDCrashStyle::Update,func,"slot 0",guess,src/hud/hud_001.cpp,NONMATCHING
+0x0004F520,CB3HUDCrashStyle::SetLabel,func,"this=ecx ret 4",guess,src/hud/hud_001.cpp,NONMATCHING
+0x0004F630,CB3HUDCrashStyle::SetCount,func,"this=stack ret 4",matched,src/hud/hud_001.cpp,
+0x0004F7F0,CB3HUDCrashStyle::SetIcon,func,this=eax,guess,src/hud/hud_001.cpp,NONMATCHING
+0x0004F880,CB3HUDCrashStyle::SetButton,func,this=esi,guess,src/hud/hud_001.cpp,NONMATCHING
 0x00050790,CMessageWidget::Update,func,"slot 0",guess,src/hud/hud_005.cpp,NONMATCHING
 0x000508B0,CMessageWidget::ChooseMessage,func,"this=eax ret=al",matched,src/hud/hud_005.cpp,"needs HARNESS_STOP_AT_END=1"
 0x0005AA60,CHudSprite::SetPromptText,func,"this=edi font=eax text=ecx 9 stack ret 0x24",likely,harness/hud/hud_prompt_standins.h,

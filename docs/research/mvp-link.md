@@ -135,11 +135,11 @@ the XISO with `tools/xisopatch.py`, runs xemu under its GDB stub and kills xemu 
 - The first trap is in an initialiser: `??0CUVRect@@QAE@ABUCVec2@@00@Z`, from `_$E13` in vehicle_011. The
   constructor is declared in `include/hud/hudwidget.h` but has no body and no address. MakeUVRect `0x4D990`
   takes its arguments in a different order, so it is not an alias.
-- In `main`, `CRaceObj::Init` (0x15A60, decompiled) runs. It hits the traps `CStatusTable::V00` (no VA),
-  `CGraphicsManager::Construct` 0x3C8A0, `CNetSession::Func_FC420` 0xFC420, `CEntityMgr::Func_1A9C50` 0x1A9C50
+- In `main`, `CB3Game::Init` (0x15A60, decompiled) runs. It hits the traps `CStatusTable::V00` (no VA),
+  `CGraphicsManager::Construct` 0x3C8A0, `CNetSession::Func_FC420` 0xFC420, `CB3World::Construct` 0x1A9C50
   and `CFeFade::Func_63050` (no VA). With `--skip-traps` they are skipped.
 - **The first crash** is a #PF writing to `0x140`, in `InitPoolView2D` (0x1C17F0). The backtrace is
-  `InitSpriteView` (0x1C6660) ← `CRaceObj::Init` ← `main`. Cause: a semantic bug in the decompiled
+  `InitSpriteView` (0x1C6660) ← `CB3Game::Init` ← `main`. Cause: a semantic bug in the decompiled
   `InitSpriteView` (`src/cg1/render2d/render2d_006.cpp`). It passes `rest + nodeBytes` as the root address.
   The original passes `poolEnd + nodeBytes`: at 0x1C66B0 the `[esp+0x20]` read follows the callee-pops call
   to `CPool::Init` 0x1BEF30, so it addresses the slot that 0x1C6692 filled with `poolEnd` (`[esp+0x28]` before
@@ -154,7 +154,7 @@ Tooling fixes made during the boot work (all in `tools/mvplink.py`):
   - The final pass still uses `/OPT:REF`.
 - **Class-member address comments are read.** `decl_function_addresses` reads lines such as
   `    void Init();   // 0x00015A60` inside `struct X { ... }` as `X::Init`; there are 2,061 of them. On their own
-  they turned 9 traps into `src-other-name` aliases, for example `CGameObjStartup::Init` → `CRaceObj::Init`.
+  they turned 9 traps into `src-other-name` aliases, for example `CGameObjStartup::Init` → `CB3Game::Init`.
   The rest give their traps a VA.
 - **`LIB_DATA` gains the D3D push-buffer globals.** `main` writes 0x360A00 = 0x200000 and 0x3609FC = 0x80000.
   This is `Direct3D_SetPushBufferSize(PushBufferSize, KickOffSize)` inlined, and the targets are
@@ -189,16 +189,16 @@ Tooling fixes made during the boot work (all in `tools/mvplink.py`):
 
 ## Boot loop (mvp_loop, 2026-10-07)
 
-The boot now gets through `CRaceObj::Init` and most of `LoadStep`: Global.txd, the text banks, the vehicle and
+The boot now gets through `CB3Game::Init` and most of `LoadStep`: Global.txd, the text banks, the vehicle and
 track lists, PrgData.bin, the profile and the records all load. It stops in `CSoundMgr::Start`, where the RW
 audio code calls `SetI3DL2Source` on a voice that has no I3DL2 settings. The full log is
 `build/reports/mvp_loop.txt`.
 
 Facts learned:
-- **Hull globals must stay in the blob.** `g_race` (0x4A71A0) contains about 105 other declared globals, for
-  example `g_loadQueue` at +0x7C3C and `g_fileDevice` at +0x7BFC. If src defines `g_race`, those names alias to
+- **Hull globals must stay in the blob.** `g_game` (0x4A71A0) contains about 105 other declared globals, for
+  example `g_loadQueue` at +0x7C3C and `g_fileDevice` at +0x7BFC. If src defines `g_game`, those names alias to
   the blob copies instead, which are separate storage, and loading stalls. mvplink compiles with `/DB3_MVP`, and
-  `gameobj.cpp` only declares `g_race` under it. `g_screenMgr` is probably another hull.
+  `gameobj.cpp` only declares `g_game` under it. `g_screenMgr` is probably another hull.
 - **Some low-confidence data relocations are real pointers.** `relocs.py` marks pointers that no code
   references as low confidence. That includes the vtable pointers of statically initialised `.data` objects,
   for example `g_saveFlow` 0x3F9BA0 → 0x3AAE44. mvplink now relocates the ones that are 4-aligned, point into
@@ -246,7 +246,7 @@ its background movie, frame and "Press START to continue" (build/xemurun/055349_
   later movie: every later screen was black. A run of `node -> next` dumps of the layer-0 used list found it
   (original: only the camera node; ours: camera, then the black SetupRect node).
 - **Src-defined globals must keep the original alignment mod 16.** `g_widgetMgr` (0x54FF30) landed 8 mod 16 when
-  src-defined; the widget Inits store CVec4 members with `movaps` (#GP in C_vt_003AB5B8::Init). `__declspec(align(16))`
+  src-defined; the widget Inits store CVec4 members with `movaps` (#GP in CB3ConnectionAnimationComponent::Init). `__declspec(align(16))`
   on the definition had no effect under /LTCG here. It is now a B3_MVP blob hull (placement-new, like g_menuFlow).
 - **mvplink bit-op heuristic vs jump tables.** `bitop_imm_sites` decoded the jump table at 0x2080D0 as
   `and byte ptr cs:[eax], 0` and kept its first entry raw; the RW-audio update (0x207F70) jumped to 0x20802E in
@@ -271,16 +271,16 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   bytes of src-defined .bss globals that xcu_store_sites does not list. Before _main only the XCU bodies write
   .bss. No change in this build (53 globals / 91 dwords before and after); it is a safety net.
 - **Drafts (B3_MVP only):** FeTitleBackDraw 0xC7FF0 (the title backdrop: banner strip, two gradient lines, the arc
-  texture g_carSlots+0x650 as a 4+3 point strip) and C_vt_003AB4C0::Slot0 0xCA8F0 (the help box per-frame
+  texture g_carSlots+0x650 as a 4+3 point strip) and CB3HelpBarComponent::Slot0 0xCA8F0 (the help box per-frame
   update).
-- **After START** the popup screen traps: C_vt_003AB538::Func_D0890 0xD0890 (0x4DF, popup text, from
+- **After START** the popup screen traps: CB3MessageBoxComponent::Func_D0890 0xD0890 (0x4DF, popup text, from
   CPopupView::Start), CFeSpriteDef::SetupFlagBox 0xF24A0 (0xD0, sets the draw callback 0xF2570, 0x435), Slot0 of
-  C_vt_003AB5D0 0xD5180 (0x934, per frame) and FeTextDrawA 0xF7C20 (0x84B, per frame). The "Change"/"Confirm"
+  CB3PromptsComponent 0xD5180 (0x934, per frame) and FeTextDrawA 0xF7C20 (0x84B, per frame). The "Change"/"Confirm"
   help bar is drawn at the top edge, and the old title's EA line stays on screen.
 
 ## Boot loop round 10 (mvp_loop10, 2026-10-07): main menu complete, SINGLE EVENT reached
 - The main menu now matches the original (items, selection bar with its arrows, scrolling help line, Change /
-  Select bar) and navigates with the d-pad: C_vt_003AB558::Setup 0xF0EA0 and Slot0 0xF1410, SetHelp 0xCA090
+  Select bar) and navigates with the d-pad: CB3VSelectComponent::Setup 0xF0EA0 and Slot0 0xF1410, SetHelp 0xCA090
   (the old #if 0 body under B3_MVP), FeHelpLayoutLine 0xC9B00.
 - **Trap skip = infinite loop.** DrawHelpBox (0xC9990) loops until FeHelpLayoutLine has advanced past the box;
   the skipped trap returned 0 and the game hung in the menu (run r7). A trap in a loop condition is not a no-op.
@@ -306,17 +306,17 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     `mvplink.interior_aliases()` writes `build/mvp/interior_aliases.csv` (symbol, original VA, container,
     offset) after every link. Sizes come from the gap to the next symbol of our map, so small globals are
     over-estimated (g_fovMin, g_reverbRoomApplied): read the list as candidates. Big containers (g_widgetMgr,
-    g_race, g_screenMgr) had no other entries in round 11.
+    g_game, g_screenMgr) had no other entries in round 11.
   - Superseded in round 42: `interior_pairs()` sizes containers with `sizeof`, and `redirect_interiors()` fixes
     the real rows in the link itself.
 
 ## Round 12 (mvp_loop12, 2026-10-07): car selectable, event start, race loading screen
 - The profile unlock passes (Profile_1C340/1D4C0/1DBB0 = 0x1C340/0x1D4C0/0x1DBB0) were traps: every car showed locked.
-  Writing them exposed a NONMATCHING-draft bug in CRaceObj::LoadStep (0x15F10): `Relocate(p)` relocated
-  Data/PrgData.bin (the vehicle database, g_vehicleDb = g_race+0x2AE48) against `this` instead of the file's own
-  address, so db->groups pointed into g_race (found with `--watch 0x83dde804`: CRelocSet::Relocate wrote 0x36a160).
+  Writing them exposed a NONMATCHING-draft bug in CB3Game::LoadStep (0x15F10): `Relocate(p)` relocated
+  Data/PrgData.bin (the vehicle database, g_vehicleDb = g_game+0x2AE48) against `this` instead of the file's own
+  address, so db->groups pointed into g_game (found with `--watch 0x83dde804`: CRelocSet::Relocate wrote 0x36a160).
 - Blob vtable slots for close/stop were traps that skip-traps could not get past: 0x71F10 (C_vt_003AC044 slot 1),
-  0x14D80 (CFeLoader slot 4, the front end's Stop). The latter left the hint movie streaming and the guest died with
+  0x14D80 (CB3FrontEnd slot 4, the front end's Stop). The latter left the hint movie streaming and the guest died with
   KeBugCheck 0x7F (double fault) 0.3 s after the transition with no #PF report; bracketing with `--arm-after` +
   `--break` on the main-loop calls showed every main-thread call returning, which points at another thread.
 - Furthest point: RACE -> car pick (cars unlocked) -> A -> "RACE TRAINING" first-time hint -> race loading screen
@@ -329,7 +329,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   vehicle sound bank, and reaches the track-collision queries. Still skipped with `--trap-ret ...=1`: the audio bank step
   CAudioGame1150::Func_14B600 (0xEAE) and the traffic load EntityMgr_LoadTraffic 0x1A13F0 (0x8F8).
 - **EntityMgr_StartRace 0x1AACB0 fills the live entity list** (+0x12B79C count, +0x12B7A8 pointers). While it was a trap the
-  list stayed empty, so no car was ever loaded or updated; writing it exposed the car-load chain (C_vt_003B11A0 slot 0).
+  list stayed empty, so no car was ever loaded or updated; writing it exposed the car-load chain (CB3PlayerCar slot 0).
 - **src-other-name aliases with a different signature are call-convention bugs.** `Func_1318F0Part(fx, m, parts)` (stdcall)
   was aliased to `SCarPartFx::Func_1318F0(def, damage)` (thiscall); the car model load faulted in PartProbeExtents
   (cr2 0x1068). Fixed at the call site under B3_MVP. A signature-diff list of all 79 such aliases is in the round-13 report.
@@ -356,9 +356,9 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   first race frame faulted in UpdateLayerGroup (`[null+8]`). datadefs reads header externs only as
   `// 0x00XXXXXX` on the declaration line, one declarator per line. Fixing 17 such declarations took zero-data
   48 -> 31.
-- `CSpriteLayer::CreateNode` (no VA) is CFeNode::AddChildAt 0x1C15A0 under a second name; a B3_MVP forwarder in
-  hudsigns.cpp replaces the trap (CHudWidget::Init got a null root: #PF in SetFade).
-- Furthest point: the race frame loop (CRaceObj::FrameStep: AI, car physics, entity updates, HUD) runs for ~13 s
+- `CSpriteLayer::CreateNode` (no VA) is CGt2dFrame::AddChildAt 0x1C15A0 under a second name; a B3_MVP forwarder in
+  hudsigns.cpp replaces the trap (CB3HUDComponent::Init got a null root: #PF in SetFade).
+- Furthest point: the race frame loop (CB3Game::Update: AI, car physics, entity updates, HUD) runs for ~13 s
   behind the "HAVE YOU DRIVEN..." loading screen, then faults in AILaneLength because CAIPlanner::UpdateTarget
   (0x175B10, 0x579 bytes) is a skipped trap.
 
@@ -385,7 +385,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   the race frame loop ran from 337 s to the 540 s timeout (r1).
 - **The loading screen** ("HAVE YOU PLAYED..." / "HAVE YOU DRIVEN...") stays because the race mode's per-frame
   state machine 0x26D30 (slot 2 of 0x3A9048/0x3A9770/0x3A9FB8, the tail of 0x3A9D50's V02, called by
-  CRaceTask::Update) was a trap: the mode never left its intro state 1, whose armed frame sets the menu flow to
+  CB3OnePlayerStage::Update) was a trap: the mode never left its intro state 1, whose armed frame sets the menu flow to
   the in-race state 0x94413E497BA7576B and g_752D30. 0x26D30 is C_vt_003A99A8::V02 0x25050 without the
   car-part / V67 / AI-driver steps (same music jump table: old mode 4 is the special arm).
 - Forwarders for second names of decompiled functions: CHudSprite::SetImage -> CFeSprite::SetImage 0x1C19A0,
@@ -394,7 +394,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 ## Round 17 (mvp_loop17, 2026-10-09): the race's 3D frame, off-screen target and composite
 - **Why the loading picture stayed:** presents were fine (r3: RwCameraShowRaster and D3DDevice_Swap hit every race frame), but
-  the race's 3D frame was a trap. CRaceTask::Render -> CEntityMgr::BeginFrame -> **EntityMgr_Prepare 0x1AE340** (per view:
+  the race's 3D frame was a trap. CB3OnePlayerStage::Render -> CB3World::BeginFrame -> **EntityMgr_Prepare 0x1AE340** (per view:
   env set-up, 0x3FA20, RenderWater(view+1), PushRenderTarget(1), ReflectView, SetViewTransforms, restore target, Clear(z|stencil,
   colour too when g_loadingFrameDrawn 0x4D6B30), stream/cars/corona/lights/tags, blur, RwCameraEndUpdate, RestoreBackBuffer).
   Its draft was behind B3_ENTITYMGR_PREPARE_BODY with address-named stand-ins, so the MVP linked a trap.
@@ -467,7 +467,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   mvploop25 o2). Check SampleLight into car+0x6C and the blur constant c = 1 - block+0x370 * 0.6.
 - Traffic: `TrafficUpdate_1A20F0` and the lane-car advance `0x19F1C0` are drafted (`src/world/trafficmodels.cpp`,
   B3_MVP), and SpawnOnLink `0x1A2B20` (an `#if 0` NONMATCHING body) is compiled for B3_MVP. No fault. Spawning now
-  stops at the CTrafficDriver::Setup trap `0x1A7210`, so no driver goes live. Still to draft for visible, moving
+  stops at the CB3TrafficVehicle::Setup trap `0x1A7210`, so no driver goes live. Still to draft for visible, moving
   traffic: Setup `0x1A7210`, the driver update `0x1A6B40` (+ `0x1A7600`, `0x1A7910`), `0x1A8640`, and the traffic
   render `0x1A4710` (`Mvp_RenderTraffic_1A4710`, called from EntityMgr_Prepare).
 
@@ -637,18 +637,18 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 ## Round 32 (mvp_loop32, 2026-10-09): traffic drives and is drawn
 - **No traffic driver ever went live in the race_start.keys event because its spawn path is RunLink `0x1A6070`.**
   That was a trap. Traffic spawns in one of two ways:
-  - through `CRoadNode::StepLink` `0x1A5910` when g_trafficWorld+0x363B8 or +0x363B7 is set (round 25's path);
+  - through `CRoadNode::StepLink` `0x1A5910` when g_trafficSystem+0x363B8 or +0x363B7 is set (round 25's path);
   - otherwise through UpdateRacerSection -> StepLaneSpan -> RunLink.
 - MVP drafts under `#ifdef B3_MVP` in `src/traffic/traffic_003.cpp`, all checked against the disassembly:
   - RunLink;
-  - CTrafficDriver::Setup `0x1A7210`;
+  - CB3TrafficVehicle::Setup `0x1A7210`;
   - the driver update `0x1A6B40`;
   - place-on-lane `0x1A7600` (the trailer follow `0x1A8220` is omitted);
   - the drive step `0x1A7910`;
   - a reduced traffic render `Mvp_RenderTraffic_1A4710` `0x1A4710`. It keeps LOD, frustum, sort, SampleLight and
-    DrawModelAtLod with the shared block g_trafficWorld+0x363C0. It omits the block-visibility table, wheel
+    DrawModelAtLod with the shared block g_trafficSystem+0x363C0. It omits the block-visibility table, wheel
     spin/steer (the wheels sit at their rest matrices), the car lights `0x187C70` and the traffic-light glows.
-- **Measuring traffic: count the bits of the active-driver bitmap** g_trafficWorld+0x362E0 (original `0x649AC0`) at
+- **Measuring traffic: count the bits of the active-driver bitmap** g_trafficSystem+0x362E0 (original `0x649AC0`) at
   TrafficUpdate. Rivals can't be told from traffic by a glance at a screenshot.
   - The original has 9-11 drivers 25-32 s into the race.
   - Ours had 0 before this round and has 3-13 after it.
@@ -719,7 +719,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   1. gm+0x890 -> +0x8A8 (320x240), PS `0x3EA068`: four taps, each minus the threshold c1 = 0.75, summed. This is a
      bright pass.
   2. -> +0x8C0 (160x120), PS `0x3EA158`: a vertical 4-tap blur weighted 0.18/0.42/0.42/0.18.
-  3. -> +0x8D8, VS +0x490 / PS `0x3EA248`: a horizontal 3-tap blur weighted 0.4. Unless arg 3 (g_race+0x295C6 +
+  3. -> +0x8D8, VS +0x490 / PS `0x3EA248`: a horizontal 3-tap blur weighted 0.4. Unless arg 3 (g_game+0x295C6 +
      player*0xC50) is set, it blends over the last frame's bloom with ONE + CONSTANTALPHA, where alpha = view+8 * 244.
 - **Fix.**
   - `0x3E520` is drafted under B3_MVP as `Mvp_RenderWaterView_3E520` at the end of src/render/graphicsmgr.cpp.
@@ -767,26 +767,26 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 ## Round 35 (mvp_loop35, 2026-10-09): the in-race HUD
 - **Symptom:** no HUD in the race (no POS, LAP, mph, boost bar), while menus and the LOADING screen drew 2D fine.
-- **The render chain was never the problem.** CRaceTask::Render 0x1A6A0 -> CHud::Render 0x536C0 -> CSpriteView::Render
-  0x1C67D0 ran every frame. g_hud's views, pool records (modes, used lists) and sprite callbacks had the same shape
-  as the original's (dumps at CHud::Render #600 in both builds).
+- **The render chain was never the problem.** CB3OnePlayerStage::Render 0x1A6A0 -> CB3HUDManager::Render 0x536C0 -> CSpriteView::Render
+  0x1C67D0 ran every frame. g_hudManager's views, pool records (modes, used lists) and sprite callbacks had the same shape
+  as the original's (dumps at CB3HUDManager::Render #600 in both builds).
 - **Cause: every HUD sprite had colour (0,0,0,0).** The HUD palette is not six globals. 0x54FA00..0x54FA5F lies
-  inside g_hud (0x54F900, sizeof 0x17C): CHud::Construct 0x526C0 writes it at this+0xF0..+0x160, and the widgets
+  inside g_hudManager (0x54F900, sizeof 0x17C): CB3HUDManager::Construct 0x526C0 writes it at this+0xF0..+0x160, and the widgets
   read the same bytes by absolute address. Our src had separate definitions (hud_009 datadefs: g_hudBarColour
   +0x100, g_hudTextColour +0x110, g_hudColourHi +0x120, g_hudWhite +0x130, g_hudColourMid +0x140, g_hudColourLo
-  +0x150). Construct filled g_hud's copy, the widgets read the zeroed separate ones. mvplink had flagged it in
-  `interior_aliases.csv` ("src:g_hudBarColour,0x54fa00,g_hud,0x100"): that list is worth reading whenever
+  +0x150). Construct filled g_hudManager's copy, the widgets read the zeroed separate ones. mvplink had flagged it in
+  `interior_aliases.csv` ("src:g_hudBarColour,0x54fa00,g_hudManager,0x100"): that list is worth reading whenever
   something stays zero.
-  - Fix (MVP): `include/hud/hudwidget.h` maps the six names to g_hud+offset under `#ifdef B3_MVP` (the
+  - Fix (MVP): `include/hud/hudwidget.h` maps the six names to g_hudManager+offset under `#ifdef B3_MVP` (the
     g_feLobbyCursor pattern); hud_009.cpp `#undef`s them before its datadefs. (Round 42 replaced these macros
-    with mvplink's `redirect_interiors`.) **MERGE ITEM:** make them CHud
-    members (CHud::pad150 is wrong: players[2] overlaps the palette. Likely layout: 2 players (Construct's loop runs
+    with mvplink's `redirect_interiors`.) **MERGE ITEM:** make them CB3HUDManager
+    members (CB3HUDManager::pad150 is wrong: players[2] overlaps the palette. Likely layout: 2 players (Construct's loop runs
     to 2) = 0xE0, a byte at +0xE0 (cleared by Setup), the palette +0xF0..+0x16F, then layoutMode +0x170).
 - **Text:** the HUD's upright text draws through FeTextDrawB 0xF6DC0 (SetText with flags & 0x10 clear), a trap.
   Drafted with its layout helper BuildFeTextRects 0xF6B40 under B3_MVP in src/frontend/render/render_004.cpp: the
   FeTextDrawA passes (shadow 2, outline 1, flat 8, vertical / horizontal(4) gradient, glow +0x17) drawn as glyph
   rectangles through Draw2DRects 0x1C7430; the gradient draws each glyph as a 4-point strip (0x1C7960).
-- **Boost bar:** CBoostBarWidget::Animate 0x4C390 (0xD9C bytes) and BoostFlameFrame 0x488A0 were traps; with
+- **Boost bar:** CB3HUDBoostBar::Animate 0x4C390 (0xD9C bytes) and BoostFlameFrame 0x488A0 were traps; with
   Animate trapped the bar length m_500[1] = (boost count + 1) / 4 stayed 0. A reduced Animate (length, fill,
   shade/glow levels, flame sprite slide; no particle bursts/spawns) and BoostFlameFrame are drafted under B3_MVP
   in src/render/C_vt_003AB368.cpp.
@@ -912,7 +912,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 - **Symptom.** With RT only, our car ended on kerbs and against the town fence at 30-50 mph, while the original
   stays near 120 mph.
-- **Measured** (break on CRaceTask::Render 0x1A6A0, every 50th hit; dumps through g_playerCar 0x73C610):
+- **Measured** (break on CB3OnePlayerStage::Render 0x1A6A0, every 50th hit; dumps through g_playerCar 0x73C610):
   - the steering input +0x1408 stays 0 in both builds, so the input path is not the cause;
   - ours accelerated faster (51 vs 37 m/s at t=7.4 s after the race start);
   - after a shallow fence contact at t~10 s, ours sat at 13.4 m/s with full throttle for 9 s. The original
@@ -951,9 +951,9 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   0x3F7220) "spanned" 0x3788 bytes and 85 rows. With `sizeof` from our source:
   - 291 rows are false: the offset is beyond the container. g_fovMin 85, g_reverbRoomApplied 80, g_fe_56FC40
     27, g_boostRate 21, g_3F7278 21, g_environment 12 (sizeof 0x150; the rows at +0x1C0.. are g_fxFireSys, g_fxRng
-    and g_entityMgr 0x60EA00, all blob-aliased, so consistent anyway), g_aiTuningCfg 12, g_blendFrom3 9, and 18
+    and g_world 0x60EA00, all blob-aliased, so consistent anyway), g_aiTuningCfg 12, g_blendFrom3 9, and 18
     rows over 12 smaller containers.
-  - 6 rows are real: the HUD palette g_hudBarColour..g_hudColourLo = g_hud+0x100..+0x150 (round 35; the old
+  - 6 rows are real: the HUD palette g_hudBarColour..g_hudColourLo = g_hudManager+0x100..+0x150 (round 35; the old
     list blamed g_hudWhite for two of them).
   - 1 row was a src type error: g_feGlyphOrigins was `float[6][8]` with a zero 6th row. The original 0x407960 has
     5 rows, and g_feGlyphSize follows at +0xA0 (data dump). Fixed to `[5][8]` in
@@ -995,7 +995,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     the container's padding, as the g_feGlyphOrigins zero row would have done. Check the original's layout
     whenever a new row appears.
   - Give one original object one definition in src. The redirect is an MVP stopgap. Merge items: the palette as
-    CHud members; g_blendFrom1/3 as g_blendWaves fields; g_47A0D4/100/10C as CKfsLoad fields; g_2dTexelBias as
+    CB3HUDManager members; g_blendFrom1/3 as g_blendWaves fields; g_47A0D4/100/10C as CKfsLoad fields; g_2dTexelBias as
     g_2dVSConst[6..7]; g_debugDisplay5A7F9C as g_debugColour[3]; one name each for 0x46889C and
     0x4A1CB0..0x4A1CC4.
 
@@ -1042,7 +1042,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     link still succeeds with traps. Check `compiled: N objects, 0 failures`.
 - **Per-frame render traps left (r3):**
   - FlushFlareA `0x33130` and SpawnFlare (the sun flare);
-  - CModelFx `0x17A8B0`, CCoronaFx `0x1871E0`/`0x1839E0`, Mvp_CoronaDraw `0x17F7E0`;
+  - CModelFx `0x17A8B0`, CB3EffectsManager `0x1871E0`/`0x1839E0`, Mvp_CoronaDraw `0x17F7E0`;
   - Mvp_ScoreShadow `0x19A580`, Mvp_DrawResults `0x18EA50`;
   - HUD: DrawRaceMessages `0x1A1E0`, the boost flames, DrawBoostGlow, PromptDrawA, StepBarWidget.
 
@@ -1062,7 +1062,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   the slip-curve normaliser (read at 0x11E0D4).
   - Rule: before drafting, dump every `.data` constant the function reads from the running original. A zero in the
     image may be filled in at run time.
-- **Result.** Census at CRaceTask::Render, every 50th hit:
+- **Result.** Census at CB3OnePlayerStage::Render, every 50th hit:
   - Speed now equals the original's within 1%: 37.6 vs 37.4 m/s at hit 400 (t=7.4 s) and 44.2 vs 44.2 at hit 500.
     The stand-in gave 50.9 at hit 400.
   - Drive force, gear changes (2->3->4->5 at the same hits), rpm and rear wheel spins all agree.
@@ -1084,7 +1084,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     `config/tu_split.csv`, split into menus/boot and race by the race-start anchor.
 - **Census of one race** (`build/reports/trap_census_race.txt`; RT held 220 s, no fault): 54 traps were hit, 26 of
   them first in the race. The once-a-frame traps sit at about 11966 hits (about 55 frames per second for 218 s):
-  - effects: SpawnFlare (~9 per frame), FlushFlareA, CCoronaFx;
+  - effects: SpawnFlare (~9 per frame), FlushFlareA, CB3EffectsManager;
   - AI: CalculateSteerAngle 0x171E30 (5 per frame), AddBox 0x16E5E0;
   - player car: Func_105FC0;
   - HUD: StepBarWidget, BoostFlameDrawA and the side pieces;
@@ -1107,7 +1107,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   pair, so the lower half of GO read colours past the four stops and came out green. It is fixed: both points of
   a pair get the pair's colour.
 - **Left on the HUD:** the boost flames, DrawBoostGlow, and StepBarWidget (scope with sizes in mvp_loop.txt
-  ROUND 44). The flames need CBoostBarWidget::Animate 0x4C390 completed first. Round 35's reduced draft spawns
+  ROUND 44). The flames need CB3HUDBoostBar::Animate 0x4C390 completed first. Round 35's reduced draft spawns
   no particles, so even a drafted BoostFlameDrawA would draw nothing.
 - **Rules.**
   - To size up trap work, run a census (`--count-silenced`) instead of reading silenced-at-20 logs. Hit counts
@@ -1121,7 +1121,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 - **Drafts.** All under B3_MVP, from the disassembly, in `src/render/C_vt_003AB368.cpp`. Full table:
   `build/reports/mvploop47.txt`.
-  - **CBoostBarWidget::Animate 0x4C390 is complete.**
+  - **CB3HUDBoostBar::Animate 0x4C390 is complete.**
     - Every frame an RNG byte goes into flags[1].
     - A level change sets the mode at +0x53A and starts its timer at -0.5. Mode 1 (a segment lost) bursts 20
       back particles. Mode 2 (a segment gained) plays PlayBoostGain at 0.3 s and shakes the flame by
@@ -1146,7 +1146,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   1 and the fill stays at or below 0.03; the original reaches level 2 about 22 s after the start. The likely
   feeder is the trap Func_105FC0, the near-racer drafting/near-miss results called 5 times a frame.
 - **Left on the HUD.**
-  - StepBarWidget 0x57040 (~0x1300 bytes). It is the CBarWidget race-message state machine: distance to the
+  - StepBarWidget 0x57040 (~0x1300 bytes). It is the CB3HUDScore race-message state machine: distance to the
     leader, final lap, bonus timer, countdown, and cues through the jump table at 0x57F74. It then calls 0x57FA0
     with the chosen text.
   - BoostFlameEdge 0x48C00.
@@ -1218,7 +1218,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     visible fraction of an earlier query goes into g_flareFade `0x45D180`. Its v scale `0x4D920C` (0.765625)
     comes from a .CRT$XCU initialiser, which the MVP link doesn't run, so the draft keeps its own copy.
   - FlushFlareC `0x33740` draws the sun quad and 12 ghosts scaled by that fade.
-- **0x17F7E0 is the effects draw pass** after CCoronaFx::Render: sparks, the 24 streaks (Begin/CStreak::Update/
+- **0x17F7E0 is the effects draw pass** after CB3EffectsManager::Render: sparks, the 24 streaks (Begin/CStreak::Update/
   EndTrails), three glow pools, two screen flashes, CScreenFade::Update. The light trails (`0x34130`, `0x38200`,
   `0x367C0`, about 14 KB) are not drafted.
 - **0x19A580 draws the blob shadows** of racers, near traffic and HUD cars through DrawShadow `0x19A7C0`.
@@ -1243,7 +1243,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Layout facts.** A CB3AIDriver is the AI racer + 0x1A00 (0x740B90 + 0x2470 i; the player's racer has one at
   0x73BBD0), and it is also the planner. A g_slotCars record (0x30) holds racer+0x10 at +4, the car at +0xC and
   the position at +0x10, so one 72-dword dump gives every car's position (build/agent_mvploop46/rivals.py).
-- **Rival census** (CRaceTask::Render): every build matches the original until GO. At GO driver 1's wanted
+- **Rival census** (CB3OnePlayerStage::Render): every build matches the original until GO. At GO driver 1's wanted
   direction (+0x770, copied to +0x7B0; written by UpdateSteering `0x16AAC0`) points backwards in every build,
   also with the drafts off. The original's only swings sideways. The cause is upstream of the drafts.
   - Drafts off: rivals pile up and stop by 20-25 s. No fault.
@@ -1377,7 +1377,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     0x1EE80 is NONMATCHING, Func_61CF0, RefreshMenuLists). Unresolved: dump g_frontEndRequest (0x463C78) after 0x61FC0
     in both builds and compare.
   - CONTINUE then hits traps 0x15EF00 / 0x15E040 (slots called by CPlayerFlow_Stop+0xA7), 0x6FDA0 (from
-    CFeObject::Func_636D0) and faults in CFeLoader::StreamReady+0x2C (write to 0): the race -> front-end transition.
+    CFeObject::Func_636D0) and faults in CB3FrontEnd::StreamReady+0x2C (write to 0): the race -> front-end transition.
 - `Mvp_DrawResults_18EA50` is misnamed: 0x18EA50 draws the rivals' rank tags in the race, not results.
 - Rule: a vtable slot body reached only from blob `.rdata` resolves to a src definition through its FUNCTION
   annotation, so its virtual must carry the real signature (V02 takes `out`, ret 4).
@@ -1442,7 +1442,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - FxCarEffects185360 `0x185360` (per car, per frame): skid trail, surface smoke/dust (SpawnSparksAlongLine),
     glass spray, `0x187E40`, the scrape-spark burst, the car audio step and the player's side rumble.
   - SFxHitCar::Func_187E40 `0x187E40`: body-scrape sparks along the box face nearest a plane, into FxBurst182CB0.
-  - CCoronaFx::Func_1871E0 `0x1871E0`: the boost flame glow, three CGlowPool sprites per exhaust.
+  - CB3EffectsManager::Func_1871E0 `0x1871E0`: the boost flame glow, three CGlowPool sprites per exhaust.
 - **DrawSparkList `0x44170` was `#if 0`**, so the effects pass could never draw a spark. Enabled under
   `B3_MVP_R54`; its CSparkPoolFull had a 0xC0-byte pad that moved `config` to +0xE1D0 (fault at DrawSparkList+0xb5).
 - **Runs.** No fault in 170 s (r3) and 150 s (r4) of race; the drafted functions left the trap census.
@@ -1494,12 +1494,12 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   so Func_61CF0 takes the totals path and doesn't write +0x68. Next: dump the block at the race start in both builds,
   and find the writers of +0x40/+0x68/+0x78/+0x7C (0x86B is a text id).
 - **CONTINUE (original, o2).** CPlayerFlow_Stop calls camera slot 1 (0x15EF00 x2, 0x15E040 x6; both are ReleaseSlot
-  0x160710 thunks of the 64-bit id at +0x10 / +0x20), then **CFeLoader::Start 0x14860 runs at once**: loader
+  0x160710 thunks of the 64-bit id at +0x10 / +0x20), then **CB3FrontEnd::Start 0x14860 runs at once**: loader
   +0x238 goes 0x18 -> 4 -> 0xB -> 0x17 and its step 2 takes the stream buffer (+0x25C = 0x82EC0400). Then the fader
-  (C_vt_003AB4F0::Slot0) calls LoadMovie 0x14FB0 and StreamReady 0x151D0 (+0x23C 0x18 -> 2), and the AUTOSAVE screen's
+  (CB3BackgroundComponent::Slot0) calls LoadMovie 0x14FB0 and StreamReady 0x151D0 (+0x23C 0x18 -> 2), and the AUTOSAVE screen's
   update C_vt_003ABE4C slot 1 0x6FDA0 runs every frame (this = 0x55C504 = g_obj_559390+0x3174).
 - **Our StreamReady fault explained.** Start's jump table (0x14C50 bytes / 0x14C20 targets) maps state 0x18, the
-  state CFeLoader::Stop leaves, to step 1, so the restart retakes the buffer. Our Start draft had only `case 1`, so
+  state CB3FrontEnd::Stop leaves, to step 1, so the restart retakes the buffer. Our Start draft had only `case 1`, so
   0x18 fell to the tail, +0x25C stayed 0 and StreamReady's memset wrote to 0 (r4: from the fader <- CFeObject::
   Func_636D0). Fixed (`case 0x18:` in feloadtask.cpp); **not run yet** (turn limit).
 - **Drafts gated B3_MVP_R55 (never reached in ours: the fault came first):** the AUTOSAVE update 0x6FDA0
@@ -1515,7 +1515,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - No drift (2421). Full report: build/reports/mvploop55.txt. Check-ins: build/agent_mvploop55/checkins.txt
 
 ## Round 57 (mvp_loop57, 2026-10-10): boost glow, crash sparks, the particle-trail pass
-- **Boost glow is visible** (round 54's CCoronaFx `0x1871E0`): blue glows behind both exhausts after A at race+36, as
+- **Boost glow is visible** (round 54's CB3EffectsManager `0x1871E0`): blue glows behind both exhausts after A at race+36, as
   in the original. Round 54 had boosted only inside the crash (race_start.keys crashes at ~+40..46).
 - **Crash sparks.** DrawSparkList `0x44170`'s gate B3_MVP_R54 is lifted: >100 calls in the crash state without
   fault. Our crash shows a grey particle spray at the contact; the original shows yellow spark streaks.
@@ -1539,7 +1539,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 ## Round 59 (mvp_loop59, 2026-10-10): CONTINUE -> AUTOSAVE -> "Autosave successful"
 
-- **CFeLoader::Start case 0x18 confirmed** (round 55's fix): CONTINUE from RACE RESULTS reaches the AUTOSAVE screen with
+- **CB3FrontEnd::Start case 0x18 confirmed** (round 55's fix): CONTINUE from RACE RESULTS reaches the AUTOSAVE screen with
   no StreamReady fault (r5). B3_MVP_R55 lifted: the AUTOSAVE update 0x6FDA0 and the ReleaseSlot thunks 0x15E040 /
   0x15EF00 are plain B3_MVP drafts now.
 - **"Autosaving" forever = a trapped flow-master state.** The save-master slot writer C_vt_003AADF4::OnMessage 0x22040
@@ -1568,7 +1568,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     for the player's car (vtable 0x3B1160) CVehicle::Func_119C00, then 0x11FE90 and the part-state copy
     0x118E60.
   - 0x11FE90 calls the racer's vslot 4, which places the car:
-    - the human player (racer vtable 0x3B11A0): C_vt_003B11A0::Slot4 0x18C820 -> Func_18C940 -> 0x18E3E0;
+    - the human player (racer vtable 0x3B11A0): CB3PlayerCar::Slot4 0x18C820 -> Func_18C940 -> 0x18E3E0;
     - AI racers: 0x1709B0 -> 0x1709F0 -> 0x18E3E0.
 
     Func_18C940 starts from the racer's road key (+0x18C4 segment, +0x18C8 node, which KeyAcquire updates every
@@ -1780,7 +1780,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - Func_1121F0 (surfaces.cpp): the plain car-vs-car contact, ~13/s in a race. It pushes the cars apart by
     mass and applies the two-body impulse 0x10F8D0 plus a side push scaled by each car's spin (+0x1408). Above
     150 mph closing speed, g_collideTable may crash either car (0x10DCA0). It then tells the mode (rules slot 25,
-    CGameMode::V25) the contact kind:
+    CB3GameMode::V25) the contact kind:
     - 1: a plain bump;
     - 4/6: a light or hard rear shunt (one car's nose at t=1 on the other's tail at t=0, along the car lengths);
     - 3/5: a light or hard side swipe, when the speed beats a line that depends on the heading difference
@@ -1850,13 +1850,13 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Drafts (B3_MVP, NONMATCHING):**
   - FlowStepA 0x64BD0 (flow_003.cpp): all 20 cases. The three inlined movie-screen activations are one static
     helper. 0x782F0 and 0x71000 stay traps.
-  - C_vt_003AB500::Func_E6F60 (the score rows of each summary) and Func_E8BC0 (their per-frame reveal), in
+  - CB3PostEventComponent::Func_E6F60 (the score rows of each summary) and Func_E8BC0 (their per-frame reveal), in
     C_vt_003AB500.cpp.
   - The two runtime-set fade floats 0x56B0E8/0x56B0F4 (300/29.97 and 510/29.97) were dumped from the running
     original.
 - **Ours:**
   - r1 (FlowStepA only): BURNOUT POINTS title over an empty panel; A was ignored for good.
-    C_vt_003ABF4C::Slot0 waits for C_vt_003AB500+0x204, and only the trapped animator 0xE8BC0 sets it.
+    C_vt_003ABF4C::Slot0 waits for CB3PostEventComponent+0x204, and only the trapped animator 0xE8BC0 sets it.
   - r2: all three FlowStepA calls behave as in the original.
     - BURNOUT POINTS shows its rows, totals and Continue (gallery mvploop65), then TAKEDOWN BREAKDOWN, then
       SELECT MODE.
@@ -1865,7 +1865,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
       the SIGNATURE row (g_feUV_571A88 is not XCU-set).
 - **Rule:** a results screen that shows its title, an empty panel and ignores A usually has a trapped widget
   animator. The screen's Slot0 polls a "reveal done" byte that only the animator sets.
-- progress.py flow_003 / C_vt_003AB500: 2421 (unchanged). Report: build/reports/mvploop65.txt.
+- progress.py flow_003 / CB3PostEventComponent: 2421 (unchanged). Report: build/reports/mvploop65.txt.
 
 ## Round 68 (mvp_loop68, 2026-10-10): a trap-skip artefact, combo pop-ups, round 67's fault reproduced
 
@@ -1940,7 +1940,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     at a junction (594.png, 610.png), fade with distance, and are drawn over the buildings.
   - They are on screen in race 1 too (round 68, runs/20261010_082252_b3_mvp_25/214.png), so they are not a reset
     issue.
-  - They are not the boost glows. The CCoronaFx glow pools are reset each frame as the original does it:
+  - They are not the boost glows. The CB3EffectsManager glow pools are reset each frame as the original does it:
     ResetAnchor 0x17F670 zeroes the counts, ClearLists 0x17F6E0 zeroes the unused ranges, and the pools draw with
     the coronaglow/coronaboost/coronaboostred textures.
   - Most likely they mark the closed roads of the event's route, drawn by a world pass that the original skips or
@@ -1983,7 +1983,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     `Mvp_CrashParts_123000`, which is stdcall(car, dt) with ret 8. The original is car=ECX with dt on the stack,
     ret 4. Nothing calls slot 0 through the vtable yet.
   - aliaspop.py (src-other-name) and blobconv.py (blob-func) found nothing harmful.
-- Unrelated, seen once (r3, old link): a #PF at race+37 in CStrikeWidget::Update -> CFeSprite::SetText+0x129
+- Unrelated, seen once (r3, old link): a #PF at race+37 in CB3HUDPrimaryMessage::Update -> CFeSprite::SetText+0x129
   (cr2=1), probably from round 70's in-progress HUD edits.
 - playercarrumble.cpp 22/54; 2421 matched (unchanged). Report: build/reports/mvploop71.txt.
 
@@ -2004,8 +2004,8 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Ours:** the ring fills the same way. CRASHED! is drawn with its animation (gallery mvploop72; r8 ungated, no fault
   to 170 s). HudDrawPopupBar and its helpers all run, but the bar stays hidden. The flow never leaves its race state,
   because 0x167F50 was a silenced rdata trap.
-- **With 0x167F50 (r6):** #PF in CHudPlayer::Update+0x85 at the crash, cr2=1. A widget's m_next (+0xC) is 1. This is
-  the same signature as round 71's CStrikeWidget::Update -> CFeSprite::SetText cr2=1. Open.
+- **With 0x167F50 (r6):** #PF in CB3HUD::Update+0x85 at the crash, cr2=1. A widget's m_next (+0xC) is 1. This is
+  the same signature as round 71's CB3HUDPrimaryMessage::Update -> CFeSprite::SetText cr2=1. Open.
 - **Rule:** a silenced CState::OnMessage rdata trap (ret 0x10) freezes its flow without a fault. When a draw runs on full
   data and shows nothing, check that the state machine fading its widget in actually changes state.
 - 2423 matched before and after (no loss). Report: build/reports/mvploop72.txt.
@@ -2091,21 +2091,21 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 ## Round 76 (mvp_loop76, 2026-10-10): the crash reason line was 0.001 units wide
 
 - **The R72 gate is gone.** C_vt_003A9510::OnMessage 0x167F50 (harness MATCH) is now in the default MVP link.
-  - Round 72's fault (CHudPlayer::Update, a widget's m_next = 1) did not come back on today's tree. Runs r1-r6 on
+  - Round 72's fault (CB3HUD::Update, a widget's m_next = 1) did not come back on today's tree. Runs r1-r6 on
     the R72 link had 6 crashes and no fault.
-  - Write watchpoints (`--watch`) on the m_next of all 9 race widgets and on g_hud.players[0].widgets fired only in
-    CHud::Construct and Register. The widgets are .data blob statics at their original addresses: 0x3FD4A0,
+  - Write watchpoints (`--watch`) on the m_next of all 9 race widgets and on g_hudManager.players[0].widgets fired only in
+    CB3HUDManager::Construct and Register. The widgets are .data blob statics at their original addresses: 0x3FD4A0,
     0x3FD4F8, 0x3FD550, 0x3FDC00, 0x3FDD48, 0x3FE268, 0x3FF2C8, 0x3FF304, and 0x3FF338 (the popup bar).
   - The likely earlier cause is round 71's Func_1239C0 stack overwrite, now fixed. This is not proven.
 - **The state flow agrees with the original** (o2 vs r6).
-  - At a crash: the flow's ENTER, CHudPlayer::SetState(2) from C_vt_003B11A0::Slot3 (0x18C812), then NOTIFY 0x13.
+  - At a crash: the flow's ENTER, CB3HUD::SetState(2) from CB3PlayerCar::Slot3 (0x18C812), then NOTIFY 0x13.
   - About 5 s later: NOTIFY 0x11 (-> SetState A6D42A7F), LEAVE, and SetState(1) from Slot4 (0x18C927).
 - **Cause.** HudDrawPopupBar 0x4E450 ran in both builds. Dumping the sprite copy that the view passes (`*esp+0x4`)
   showed the difference in size.x:
   - original: pos (0, 365.4), size (640, 23.3);
   - ours: size.x = 0.001.
 
-  CHudWidget3AB32C::Init 0x4EDC0 takes the panel width and the bar extent.x from [0x54F5C0]. That is the TU's H5
+  CB3HUDCrashCombo::Init 0x4EDC0 takes the panel width and the bar extent.x from [0x54F5C0]. That is the TU's H5
   copy of 640, filled by .CRT$XCU. The draft used kH4_Epsilon. The harness masks addresses, so it cannot see which
   static a load reads. Init is still NONMATCHING; its status is unchanged.
 - **Result (b3):** a crash shows CRASHED! + IMPACT TIME + "Into Car + 58ft Side Panel Skid + Into Rival + 0.8s Air +
@@ -2216,9 +2216,9 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 ## Round 81 (mvploop81, 2026-10-10): the A button icon of IMPACT TIME
 
-- **The icon is CButtonWidget (hud_006):** an "A_Button" image sprite (CFeSprite::SetImage 0x1C19A0) next to the
+- **The icon is CB3HUDLap (hud_006):** an "A_Button" image sprite (CFeSprite::SetImage 0x1C19A0) next to the
   IMPACT TIME label, with uv0/uv1 from the file static s_buttonUV (0x54F800, built by its own .CRT$XCU entry).
-  A break on CButtonWidget::Update 0x51230 in both builds showed the same pos, size, colour and texture. Ours had uv
+  A break on CB3HUDLap::Update 0x51230 in both builds showed the same pos, size, colour and texture. Ours had uv
   (30, 610)-(27, 31) where the original has (1/32, 1/32)-(1, 1), so the icon sampled outside its texture.
 - **Cause: mvplink's generated initialisers.** A `--watch` on our s_buttonUV (0x6E9868) showed the CUVRect
   constructor writing the right values, then `_MvpXcuSrcInit` overwriting them. The initialiser bounded each src
@@ -2252,12 +2252,12 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - Reading `mov esi, A; sub esi, ecx; lea eax, [ecx+K]; ... [esi+eax]`: the base is A + K, not A (a wrong turn here).
 - Report: build/reports/mvploop82.txt.
 
-## Round 83 (mvp_loop83, 2026-10-11): the CSpeedWidget #PF was a swapped SetBarSlot call
+## Round 83 (mvp_loop83, 2026-10-11): the CB3HUDSpeedo #PF was a swapped SetBarSlot call
 
 - **Cause.** `#PF cr2=1` at CFeSprite::SetText+0x129 (`mov [ebx], ecx`, a write) means the sprite `this` was 1: g_speedWidget0
   +0x20 (m_sprites[NUMBER]) had been overwritten. `xemurun --watch 0x32d448` (VA from the link's map symbol) on the faulting
   link (82c; the fault repeats at ~60 s on the race.keys route) logged the writer as the second hit:
-  SetBarSlot+0x89 with edx = 0x23. CStrikeWidget::Refresh (strikeout.cpp) passed (slot, 1) where the original (0x54A1F,
+  SetBarSlot+0x89 with edx = 0x23. CB3HUDPrimaryMessage::Refresh (strikeout.cpp) passed (slot, 1) where the original (0x54A1F,
   0x54A2F) passes edx = idx = 1, ecx = value (the award value, then 0); `w->m_slot[idx]` with idx up to 0x23 stored 1 up to
   0x8C bytes past the 2-entry array, onto the next static widget. Intermittent because it needs an award value > 1.
 - **Fix.** Callers pass SetBarSlot(1, slot, w) and (1, 0, w) (src + the hud_012 harness driver). hud_012 5/6 and
@@ -2275,7 +2275,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Missing pieces (all skipped traps in the car-pick screen):** the lobby 3D pass `EntityMgrSetLobbyCursor` 0x1AE6F0 (called every
   frame by FeLoaderSlot3 0x14D20: EntityMgr_Prepare for view 0 without a stream, a cube pass 0x3FEE0, the garage = g_meshRenderer's
   "static.dat" world, and the selected car drawn mirrored then upright), `Func_BA1C0` (the loader picture's four sprites) and
-  `Func_C0230` (the show-car state machine; it sets g_feLobbyCursor, which is C_vt_003AB4E8::m_slotB, so with it trapped the cursor
+  `Func_C0230` (the show-car state machine; it sets g_feLobbyCursor, which is CB3CarViewComponent::m_slotB, so with it trapped the cursor
   stays -1 and no centre car is ever loaded).
 - **Drafted (B3_MVP, NONMATCHING):** 0x1AE6F0, 0x3FEE0 (face loop shared with 0x3FA20 via Mvp_CubeFaces), 0xBA1C0. They run every
   frame without fault, but the noise background stays: a purple clear inside 0x1AE6F0 never showed, so the noise quad is drawn by
@@ -2285,9 +2285,9 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 ## Round 85 (mvploop85, 2026-10-11): trailer trap fixed, car select scene renders
 
-- **Race smoke PASS again.** The new trap was `CTrafficDriver::InitaliseTrailerPosition` 0x1A8220 (reached once Setup left B3_MVP). It is
+- **Race smoke PASS again.** The new trap was `CB3TrafficVehicle::InitaliseTrailerPosition` 0x1A8220 (reached once Setup left B3_MVP). It is
   now harness-visible source in traffic_003.cpp (NONMATCHING, one register swap; stand-in removed from traffic_003.axle.cpp). The racer
-  loop matches once the near-traffic arrays are written as members of `g_trafficWorld` (see ltcg notes in the report).
+  loop matches once the near-traffic arrays are written as members of `g_trafficSystem` (see ltcg notes in the report).
 - **Func_C0230 written** (carstats.cpp, harness-visible, NONMATCHING; harness gains real SetCar, PlayStart/SlotIndex stand-ins). With the
   show car loaded the lobby 3D pass shows: garage, mirrored floor, big centre car (ours build/xemurun/runs/20261011_013956_b3_mvp_22/98.jpg
   vs original .../20261011_001509_b3_mvp/82.jpg). The "noise background" was the unrendered scene sampled by the FE camera sprite.
@@ -2309,7 +2309,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 ## Round 87 (mvploop87, 2026-10-11): traffic in the crash camera, takedown camera confirmed
 
-- **Bug 4 fixed and confirmed.** 0x1A4710 (CTrafficWorld::Render) is now written whole from the disassembly as `RenderTraffic` in src/world/trafficmodels.cpp
+- **Bug 4 fixed and confirmed.** 0x1A4710 (CB3TrafficSystem::Render) is now written whole from the disassembly as `RenderTraffic` in src/world/trafficmodels.cpp
   (harness-visible, TARGET in harness/world/trafficmodels.render.cpp, NONMATCHING; the MVP draft in traffic_003.cpp is gone). The missing piece was the
   FLOW-CAR loop: a traffic car a racer hits leaves the near list and becomes a `g_flowCars` physics body (draw view at car+0x1360, flag block +0x13E0), and the
   game draws those in a second list (sorted by distance and by the dword at +0xC that the game never writes, comparator 0x1A46F0 = CompareByKeyDword12, MATCH).
@@ -2384,26 +2384,26 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 ## Round 93 (mvploop93, 2026-10-11): bug 9 (EA Trax now-playing pop-up) fixed; bug 8 cause found
 
-- **Bug 9 had two causes** (build/reports/mvploop93.txt). (1) Race: `CMusicPlayerImpl::Func_154A70` (0x154A70, mode 5 = in-race music step of `CMusicPlayer::Update`) was a trap, so no song ever started in a race (`--peek race+N:0x4115E8+0x538:14` on both builds: original state 2 / m_54c 4 at race+2 s, ours state 0 / m_54c 1). Written as harness-visible NONMATCHING source in `audio_020.cpp` (stand-ins in audio_020.standins.cpp). (2) `gameobj.cpp` allocated the panel sprite with `g_feTexDict.Alloc` (0x557A20) where the original does `mov ecx, 0x45BAD0; call 0x1C6850` (g_eaTrax): the sprite sat in the front end's view (drawn among the menu sprites, and the FE view is not rendered in a race). The harness masks addresses, so it had matched with the wrong global. Fixed with `((CFeTexDict *)&g_eaTrax)->Alloc(...)`.
+- **Bug 9 had two causes** (build/reports/mvploop93.txt). (1) Race: `CMusicPlayerImpl::Func_154A70` (0x154A70, mode 5 = in-race music step of `CMusicPlayer::Update`) was a trap, so no song ever started in a race (`--peek race+N:0x4115E8+0x538:14` on both builds: original state 2 / m_54c 4 at race+2 s, ours state 0 / m_54c 1). Written as harness-visible NONMATCHING source in `audio_020.cpp` (stand-ins in audio_020.standins.cpp). (2) `gameobj.cpp` allocated the panel sprite with `g_feTexDict.Alloc` (0x557A20) where the original does `mov ecx, 0x45BAD0; call 0x1C6850` (g_eaTraxDisplay): the sprite sat in the front end's view (drawn among the menu sprites, and the FE view is not rendered in a race). The harness masks addresses, so it had matched with the wrong global. Fixed with `((CFeTexDict *)&g_eaTraxDisplay)->Alloc(...)`.
 - Confirmed on screen: race+4 s original runs/20261011_100727_b3_mvp/100.jpg, ours after runs/20261011_103344_b3_mvp_22/125.jpg (same panel, same place); menu runs/20261011_103344_b3_mvp_22/84.jpg (panel over the frame).
-- **Bug 8 cause (not fixed):** `C_vt_003AB538::Func_D2020` (0xD2020, 0x988 bytes, the message box's layout incl. the save-slot stats rows) is a trap; the LOAD PROFILE screen shows the list but no stats and two stray panel outlines (ours runs/20261011_103344_b3_mvp_22/69.jpg, original runs/20261011_100727_b3_mvp/48.jpg). Structure notes in the report: write it next (stand-ins for 0x1C2790, 0x1C32C0, 0xED6C0, 0xED140, 0x1B5BC0/0x1B5CE0, 0x1BE60, 0x1B2EF0, 0x18510).
+- **Bug 8 cause (not fixed):** `CB3MessageBoxComponent::Func_D2020` (0xD2020, 0x988 bytes, the message box's layout incl. the save-slot stats rows) is a trap; the LOAD PROFILE screen shows the list but no stats and two stray panel outlines (ours runs/20261011_103344_b3_mvp_22/69.jpg, original runs/20261011_100727_b3_mvp/48.jpg). Structure notes in the report: write it next (stand-ins for 0x1C2790, 0x1C32C0, 0xED6C0, 0xED140, 0x1B5BC0/0x1B5CE0, 0x1BE60, 0x1B2EF0, 0x18510).
 - Method: when a widget is missing in a race and mis-ordered on menus, check which sprite view it was allocated from (pool free-list head in the view struct vs the original).
 
 ## Round 94 (mvploop94, 2026-10-11): bug 8 (LOAD PROFILE stats box) fixed
 
-- `C_vt_003AB538::Func_D2020` (0xD2020, 0x988 bytes) is written from the disassembly (src/frontend/widgets/C_vt_003AB538.cpp, NONMATCHING, `#ifdef B3_MVP`). It builds the message line (text ids 0x22C4 / 0x220 / 0x22C8) for empty, unreadable and no-space slots, and otherwise the stats table: five label/value styled cells (`DrawFeCellFitB` 0x1C3750 / `FeDrawCellText` 0x1C4750 records at +0x16C, cells at +0x1F0 / +0x380), the table descriptor at +0xF8, the profile's name, save date (`CDateTime::FromSeconds` + `ToLocalTime`, month/day/year), playing time, events (`g_44D15C + g_44D160`) and gold medals (`g_44D1BC`) from `ApplyProfile`, and the panel (the game expands `C_vt_003AB4A8::Func_ED090` inline).
+- `CB3MessageBoxComponent::Func_D2020` (0xD2020, 0x988 bytes) is written from the disassembly (src/frontend/widgets/C_vt_003AB538.cpp, NONMATCHING, `#ifdef B3_MVP`). It builds the message line (text ids 0x22C4 / 0x220 / 0x22C8) for empty, unreadable and no-space slots, and otherwise the stats table: five label/value styled cells (`DrawFeCellFitB` 0x1C3750 / `FeDrawCellText` 0x1C4750 records at +0x16C, cells at +0x1F0 / +0x380), the table descriptor at +0xF8, the profile's name, save date (`CDateTime::FromSeconds` + `ToLocalTime`, month/day/year), playing time, events (`g_44D15C + g_44D160`) and gold medals (`g_44D1BC`) from `ApplyProfile`, and the panel (the game expands `CB3TableComponent::Func_ED090` inline).
 - On screen ours (build/xemurun/runs/20261011_111955_b3_mvp_22/72.jpg) equals the original (runs/20261011_100727_b3_mvp/48.jpg): NAME BURNOUT, DATE OF SAVE 10/9/2026, PLAYING TIME 0 HOURS 5 MINS, EVENTS UNLOCKED 5, GOLD MEDALS 1, one panel outline.
-- Why it is not harness source: as harness source its convention comes out as this/pos on the stack (game: ECX/EAX), which cost `Func_D1660`, `FormatThreeNumbers` and `FormatTwoNumbers` their matches (the formatters through R7a: a CVec2 in D2020 re-homes WStrFormat's EBX argument; plain `float x, y` structs fix that part). Tried: plain structs for the 8-byte pairs, the game's goto structure, early uses of `this`, no 16-byte local, ALIGN_NEED stand-ins. A body with the stats part cut gets this=EDI and pos on the stack: the full body's register allocation drops one of the two parameters. The driver keeps its stand-in; C_vt_003AB538 stays 5/13.
-- New in the stats path: the widget `C_vt_003AB4A8` (g_widgetMgr+0x49D0) is live, so its vtable slots run: `Slot0` (the shared nop) and `Release` (= `Func_ED140`) were traps (race smoke FAIL on mvp_97: 2 new traps); now defined under `B3_MVP` in widgets_007.cpp (the harness drivers keep their own stand-ins).
+- Why it is not harness source: as harness source its convention comes out as this/pos on the stack (game: ECX/EAX), which cost `Func_D1660`, `FormatThreeNumbers` and `FormatTwoNumbers` their matches (the formatters through R7a: a CVec2 in D2020 re-homes WStrFormat's EBX argument; plain `float x, y` structs fix that part). Tried: plain structs for the 8-byte pairs, the game's goto structure, early uses of `this`, no 16-byte local, ALIGN_NEED stand-ins. A body with the stats part cut gets this=EDI and pos on the stack: the full body's register allocation drops one of the two parameters. The driver keeps its stand-in; CB3MessageBoxComponent stays 5/13.
+- New in the stats path: the widget `CB3TableComponent` (g_widgetMgr+0x49D0) is live, so its vtable slots run: `Slot0` (the shared nop) and `Release` (= `Func_ED140`) were traps (race smoke FAIL on mvp_97: 2 new traps); now defined under `B3_MVP` in widgets_007.cpp (the harness drivers keep their own stand-ins).
 - Audit DA1 check: `mvpcallcheck.py --data --link build/mvp_98` lists only SplineBasis 0x19EBA0 under "ours only"; the five fixed functions are gone.
 - Method: a vtable slot of a widget that was never active before is a hidden trap; after making a widget live, run the race smoke at once (new traps show as "NEW trap vs the golden run").
 
 ## Audit DA1 (dataaudit1, 2026-10-11): wrong-global sweep with `mvpcallcheck.py --data`
 
 Report: build/reports/dataaudit1.txt. The 54 "ours only" functions of the first run (mvp_96) split into: 4 real bugs, 1 duplicate-name symbols.csv row, and the rest tool artefacts that the tool now drops (list in its docstring).
-- **Real: `CFeLoader::Reset` 0x14760** stored `g_frontEndRequest.m_dirty` (+0x39C = 0x464014) where the original stores the byte 0x464015 (`g_fe_464015`, flow_003's "award entered" flag). Fixed.
+- **Real: `CB3FrontEnd::Reset` 0x14760** stored `g_frontEndRequest.m_dirty` (+0x39C = 0x464014) where the original stores the byte 0x464015 (`g_fe_464015`, flow_003's "award entered" flag). Fixed.
 - **Real: the HUD two-player widget pairs** were declared `T g_x[2]`, but the original's two instances are not `sizeof(T)` apart (message widgets 0x3FE4B8/0x3FF190 = 0xCD8, crash breakers 0x3FDF10/0x3FEF88 = 0x1078, strike widgets 0x3FE268/0x3FEFE8 = 0xD80). `g_messageWidgets[1]` landed on the player-1 position widget 0x3FE5F0 and `g_strikeArgs[1]` (0x3FDC00+0x20) was neither 0x3FED50. Split into `g_messageWidget0/1`, `g_crashBreaker0/1`, `g_strikeWidget0/1`; the strike `arg` is `&g_barWidget0/1` (same addresses).
-- **Real: `g_feTextLimit`** was two symbols.csv rows (0x571BC8 box width, 0x570E18 right edge) with one name, so `C_vt_003AB5A8::Func_CFCC0` and its FeFitText callers read 0x571BC8 where the original reads 0x570E18. The 0x570E18 row is now `g_feTextRightEdge`. Also renamed the other duplicates: `g_feIconTextures` 0x4646D4 (a sub-array of 0x464418: `g_feIconSlotTextures`), `g_splineBasis` 0x417390 (`g_splineBasisFrame`), `g_saveSpaceFree` 0x44CB20 (`g_profileBuf44CB20`).
+- **Real: `g_feTextLimit`** was two symbols.csv rows (0x571BC8 box width, 0x570E18 right edge) with one name, so `CB3OnScreenKeyboardComponent::Func_CFCC0` and its FeFitText callers read 0x571BC8 where the original reads 0x570E18. The 0x570E18 row is now `g_feTextRightEdge`. Also renamed the other duplicates: `g_feIconTextures` 0x4646D4 (a sub-array of 0x464418: `g_feIconSlotTextures`), `g_splineBasis` 0x417390 (`g_splineBasisFrame`), `g_saveSpaceFree` 0x44CB20 (`g_profileBuf44CB20`).
 - **Artefacts** (now filtered): offsets past the end of a src global that are really header statics (`kRandScale`, `kScreenWidth` copies), immediates that look like addresses (0x5C3A78, 0x2A002A), indexed-vs-absolute access of one symbol, functions.csv sizes cut at a branch, aliases of one address mapping to different originals. Still listed, harmless: callee inlined in the original and called out of line in ours (`CNetSession::FindSlot` in Func_2B4C0/Func_E59A0, `g_feTexDict.Free` in C_vt_003AB5B0::Release).
 - Method: a symbols.csv name that appears twice with different addresses is a wrong-global trap (`python build/agent_dataaudit/dupnames.py`-style check); an `extern T g_x[N]` with a comment listing several addresses must have those addresses `sizeof(T)` apart.
 - Smoke-test items: 2-player HUD layouts 2/8/14 (message, crash breaker, strike widgets), front-end loader Reset (the dirty flag is no longer set there: check a menu to race transition and back), widgets using FeFitText/Func_CFCC0 text limits (online/menu captions).

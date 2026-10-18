@@ -99,7 +99,7 @@ loaded the lean definition, and a second run finished it.
   searched for were **examples and bodies**:
   - sibling src/driver/stand-in files to copy the shape of (C_vt_003ABDFC.cpp, C_vt_003ABE54.cpp,
     C_vt_003AC1F8.drv.cpp, online stand-ins);
-  - full class definitions (screenmgr.h, CGameMode, netsession virtuals, racetask.h), where the pack
+  - full class definitions (screenmgr.h, CB3GameMode, netsession virtuals, racetask.h), where the pack
     gives only names and locations.
 - **Next ctxpack improvements:**
   - embed a trimmed sibling driver and stand-in file per TU;
@@ -129,7 +129,7 @@ before the batch ran).
   the g_awardRows+0x28xxx pooled literals and g_pickupState+0xac. 0x73A210 now reads
   `g_raceState racerPool[0]+0x40`.
 - **Struct guesses** are only made when none of the function's own, `this` (decl/vtable base) or caller-passed types
-  explains an offset, and only from structs the TU already uses. That removed CHudPlayer, CAITuning, CXNetLink,
+  explains an offset, and only from structs the TU already uses. That removed CB3HUD, CAITuning, CXNetLink,
   CLightLanes, aibehaviour and CVehicleTuning.
 - **Declarations**: an address comment counts as a declaration only on the declaration line, or on a comment line
   that starts with the address directly above a declaration that has no address of its own. Prose ranges and
@@ -138,7 +138,7 @@ before the batch ran).
 - **New content**:
   - per TU, a trimmed matching sibling src and driver (when the TU has no matching function yet);
   - the declaration blocks of the `this` types and callee classes (touched fields kept when cut);
-  - the vtable base class from interface peers (C_vt_003AB38C → CHudWidget, slots 1-2 of 17 peers);
+  - the vtable base class from interface peers (C_vt_003AB38C → CB3HUDComponent, slots 1-2 of 17 peers);
   - `HEADER INLINE ... needs inline_depth(0)` on callees;
   - the fitting declaration for `ret N` functions (0x103F50 → `__fastcall`);
   - stand-in clobber hints;
