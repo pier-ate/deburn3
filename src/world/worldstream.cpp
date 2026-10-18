@@ -79,7 +79,7 @@ void CWorldStream::Reset()
     m_state = 1;
 }
 
-// FUNCTION: 0x0019c740 ?Start@CWorldStream@@  (NONMATCHING: register allocation of the release/acquire loops and the shared-tail layout of the state switch differ)
+// FUNCTION: 0x0019c740 ?Start@CWorldStream@@  (NONMATCHING: 2 moved, the g_streamOwner/m_locked stores vs the loop-A guard (`cmp [this+8]`) order; tried: memset vs unrolled float loop for m_light (memset wins 82->22), int-store loop (80), pointer-walk loops (42), function-scope int i (22->6), copy locals na/nb (112), store order variants (6, tie); suspect: scheduling of the first loop guard against the two global/flag stores; best score 6)
 // Run the start-up states: claim the slots, queue the first blocks, then stream until the ring
 // is full. Returns true once streaming (or when there is nothing to do).
 bool CWorldStream::Start(bool flag, int owner)
@@ -110,9 +110,9 @@ bool CWorldStream::Start(bool flag, int owner)
         m_numB = 18;
         m_busy = true;
         m_state = 2;
-    case 2:
-        for (int i = 0; i < 9; i++)
-            m_light[i] = 0.0f;
+    case 2: {
+        int i = 0;
+        memset(m_light, 0, sizeof(m_light));
         memset(m_near[0], 0, sizeof(m_near[0]));
         memset(m_near[1], 0, sizeof(m_near[1]));
         memset(m_near[2], 0, sizeof(m_near[2]));
@@ -120,19 +120,20 @@ bool CWorldStream::Start(bool flag, int owner)
         m_1C8 = 0;
         if (!m_busy && !g_streamPool.m_open)
             goto stream;
-        g_streamOwner = -1;
         m_locked = false;
-        for (int i = 0; i < m_numA; i++) {
+        g_streamOwner = -1;
+        for (i = 0; i < m_numA; i++) {
             if (m_blocksA[i]) {
                 g_streamPool.ReleaseA(m_blocksA[i]);
                 m_blocksA[i] = 0;
             }
         }
-        for (int i = 0; i < m_numB; i++) {
+        for (i = 0; i < m_numB; i++) {
             if (m_blocksB[i]) {
                 g_streamPool.ReleaseB(m_blocksB[i]);
                 m_blocksB[i] = 0;
             }
+        }
         }
         m_state = 4;
         return false;
