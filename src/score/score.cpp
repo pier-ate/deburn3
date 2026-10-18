@@ -1183,7 +1183,7 @@ struct CAwardTracker
     void Credit(CScoreCombo *combo, CRacer *racer, int flagA, int flagB);
 };
 
-// FUNCTION: 0x00198e60 (NONMATCHING register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=EAX i=EDX tmp=EBP) and early-load order of [p+0xc]/[p+0x68]/[p+0x80]; same shape otherwise; tried: index loop, ++ forms, levels local, i/lp declaration order)
+// FUNCTION: 0x00198e60 (NONMATCHING register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67)
 // Registers the hit of `p`'s racer on `victim`: marks the contact, advances the level and credits the award.
 // victim=EDI, p=ESI. Returns false if the victim was already hit.
 bool Func_198E60(CRacer *victim, CRaceProgress *p)
@@ -1196,11 +1196,12 @@ bool Func_198E60(CRacer *victim, CRaceProgress *p)
         RawAt<bool>(victim, 0x15D6) = true;
         RawAt<bool>(victim, 0x15D7) = true;
         RawAt<int>(p, 0x500) = RawAt<int>(p, 0xC);
+        const int *levels = RawAt<const int *>(p, 0x80);
         int hits = RawAt<int>(p, 0x68) + 1;
         RawAt<int>(p, 0x68) = hits;
         RawAt<CRacer *>(p, 0x4D4) = victim;
-        if (RawAt<const int *>(p, 0x80)) {
-            const int *lp = RawAt<const int *>(p, 0x80) + 3;
+        if (levels) {
+            const int *lp = levels + 3;
             int i = 3;
             do {
                 lp--;
