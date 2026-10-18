@@ -46,12 +46,13 @@ void DetachNextPart(CRacer *racer)
     }
 }
 
-// FUNCTION: 0x00023de0 (NONMATCHING phase-1 detach block: game loads the state through ECX=[car+0xCC4] then `lea ecx` and stores via [ecx], ours stores [eax+ebp+0x4B2] (1 byte shorter), plus eax/ecx/edx naming at the PlayEffect set-up and the IsStructuralPart table; tried: hoisted type/count locals, state read forms, char&/char* state locals, damage local before/after the effects, do-while phase 2; esc154: a forceinline `DetachIfOn(char *p)` / `(char &s)` helper for the phase-1 store 68 (the game's phase 2 is the lea-first form, phase 1 loads [ecx+ebp+0x4B2] before its lea); the PlayEffect set-up and the d load are an EAX/ECX rename (game racer=ECX, d=ECX; ours EAX); suspect: the phase-1 store form, the phase-2 loop's alignment padding follows the byte size; best score 44)
+// FUNCTION: 0x00023de0 (NONMATCHING phase-1 detach block: game loads the state through ECX=[car+0xCC4] then `lea ecx` and stores via [ecx], ours stores [eax+ebp+0x4B2] (1 byte shorter), plus eax/ecx/edx naming at the PlayEffect set-up and the IsStructuralPart table; tried: hoisted type/count locals, state read forms, char&/char* state locals, damage local before/after the effects, do-while phase 2; esc154: a forceinline `DetachIfOn(char *p)` / `(char &s)` helper for the phase-1 store 68 (the game's phase 2 is the lea-first form, phase 1 loads [ecx+ebp+0x4B2] before its lea); the PlayEffect set-up and the d load are an EAX/ECX rename (game racer=ECX, d=ECX; ours EAX); hk3_35: pointer-walk outer loop over g_playerSlots (ps++) 44 = same, CCarEntity** walk 52, `char *p = &CarDamage(car)->...` re-evaluated after PlayEffect 68, `CRacer *racer` local 44 = same, `char *p` ptr-read form 68; the UpdateCarParts-only driver (build/agent_hk3_35/drv_upd.cpp) shows no diff rows for 0x23de0 (rows print for DetachNextPart only), so the remaining diff is unseen; suspect: the PlayEffect stand-in (this=EBX via asm xor esi/edi, the notes' "NOT yet reproduced") sets the post-call register homes (racer ECX vs EAX), and the phase-1 store form; best score 44)
 void UpdateCarParts()
 {
-    for (int slot = 0; slot < g_raceState.numRacers; slot++) {
+    CPlayerSlot *ps = g_playerSlots;
+    for (int slot = 0; slot < g_raceState.numRacers; slot++, ps++) {
         int count = 0;
-        CCarEntity *car = g_playerSlots[slot].car;
+        CCarEntity *car = ps->car;
         int numParts;
 
         if (CarPartsLocked(car))
@@ -92,7 +93,8 @@ void UpdateCarParts()
                     if (CarDamage(car)->m_partState[part] == PART_ATTACHED) {
                         if (car->m_control == 1)
                             CarEffects(car)->FlashPart(car, part, 1.0f, 0.5f);
-                        CarEffects(car)->PlayEffect(car, car->m_racer->progress.snapA, car->m_racer->progress.snapB, 1.0f, 0.5f);
+                        CRacer *racer = car->m_racer;
+                        CarEffects(car)->PlayEffect(car, racer->progress.snapA, racer->progress.snapB, 1.0f, 0.5f);
                         CCarDamage *d = CarDamage(car);
                         char s2 = d->m_partState[part];
                         char *p = &d->m_partState[part];
