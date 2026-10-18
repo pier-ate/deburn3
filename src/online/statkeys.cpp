@@ -37,11 +37,10 @@ extern CgsID g_fe_463B78;                   // 0x00463B78
 extern const char g_lobbyRequestData[];     // 0x003830E0 ""
 extern void (*g_onlineFree)(void *mem);     // 0x007593D8
 
-// FUNCTION: 0x000b4b10 ?Func_B4B10@C_vt_003ABE64@@QAEXXZ (NONMATCHING regalloc only: the RSURVDIST value at +0x51c is in EBX (reusing the dead this) in the game, EAX here; tried: dist local, function-scope dist, reusing idx, reusing the m_data copy, const m_data, two direct reads, RTRACK/RSURVDISTVEH call forms, permuter 200 s/1019 variants; suspect: a value live across the RSURVDIST call in the original; esc185: the real FindCarIndex 0x158A60 body as the stand-in (3); the Tag* stand-ins are /GL (harness/cg1/online/lobbystubs.h) while DirtySock 0x213630 may be non-LTCG (untested: a .nogl copy); best score 3. One CRASHEXTRA call after the mode-2/mode-4 if/else-if fixed the shared tail, 33 -> 3)
+// FUNCTION: 0x000b4b10 ?Func_B4B10@C_vt_003ABE64@@QAEXXZ (NONMATCHING regalloc only: the RSURVDIST value at +0x51c is in EBX (reusing the dead this) in the game, EAX here; tried: dist local, function-scope dist, reusing idx, reusing the m_data copy, const m_data, two direct reads, RTRACK/RSURVDISTVEH call forms, no m_data local (this everywhere), dist read via this after the lap block, dist read before the lap block (score 12), dist assigned inside the if condition (3), permuter 200 s/1019 variants; suspect: a value live across the RSURVDIST call in the original; esc185: the real FindCarIndex 0x158A60 body as the stand-in (3); the Tag* stand-ins are /GL (harness/cg1/online/lobbystubs.h) while DirtySock 0x213630 may be non-LTCG (untested: a .nogl copy); best score 3. One CRASHEXTRA call after the mode-2/mode-4 if/else-if fixed the shared tail, 33 -> 3)
 void C_vt_003ABE64::Func_B4B10()
 {
     char name[12];
-    const char *m_data = (const char *)this;    // the offsets below are from this
     char *results = (char *)g_onlineAlloc(0x428, 0);
     char *record = (char *)g_onlineAlloc(0x47e, 0);
     memset(results, 0, 0x428);
@@ -58,7 +57,7 @@ void C_vt_003ABE64::Func_B4B10()
             crash = *(int *)((char *)&g_race + 0x2dfb4);
         TagFieldSetNumber(results, 0x428, "CRASHDAMAGE", crash);
     } else {
-        TagFieldSetNumber(results, 0x428, "POINTS", *(int *)(m_data + 0x50));
+        TagFieldSetNumber(results, 0x428, "POINTS", *(int *)((char *)this + 0x50));
         TagFieldSetNumber(results, 0x428, "CRASHDAMAGE", 0);
     }
     CgsID fav;
@@ -72,13 +71,13 @@ void C_vt_003ABE64::Func_B4B10()
     if (idx == -1)
         idx = 0;
     TagFieldSetNumber(results, 0x428, "FAVVEH", idx);
-    TagFieldSetNumber(results, 0x428, "ONLINETAKEDOWNS", *(int *)(m_data + 0x6c));
-    TagFieldSetNumber(results, 0x428, "ONCOMING", (int)*(float *)(m_data + 0x60));
+    TagFieldSetNumber(results, 0x428, "ONLINETAKEDOWNS", *(int *)((char *)this + 0x6c));
+    TagFieldSetNumber(results, 0x428, "ONCOMING", (int)*(float *)((char *)this + 0x60));
     idx = FindTrackIndex(g_tourTrack);
     if (idx == -1)
         idx = 0;
     TagFieldSetNumber(results, 0x428, "ONCOMINGTRACK", idx);
-    TagFieldSetNumber(results, 0x428, "DRIFT", (int)*(float *)(m_data + 0x68));
+    TagFieldSetNumber(results, 0x428, "DRIFT", (int)*(float *)((char *)this + 0x68));
     idx = FindCarIndex(*(CgsID *)&g_fe_463B70);
     if (idx == -1)
         idx = 0;
@@ -96,13 +95,13 @@ void C_vt_003ABE64::Func_B4B10()
     TagFieldSetNumber(results, 0x428, "DISC", 0);
     if (g_fe_463B00 == 0 || g_fe_463B00 == 1) {
         TagFieldSetNumber(results, 0x428, "RTRACK", FindTrackIndex(g_tourTrack));
-        float lap = *(float *)(m_data + 0x40);
+        float lap = *(float *)((char *)this + 0x40);
         if (lap != 3.40282347e+38f && lap != 0.0f) {
             TagFieldSetNumber(results, 0x428, "RLAPTIME", (int)(lap * 1000.0f));
             TagFieldSetNumber(results, 0x428, "RLAPVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
         }
-        int dist = *(int *)(m_data + 0x6c);
-        if (dist > 0) {
+        int dist;
+        if ((dist = *(int *)((char *)this + 0x6c)) > 0) {
             TagFieldSetNumber(results, 0x428, "RSURVDIST", dist);
             TagFieldSetNumber(results, 0x428, "RSURVDISTVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
         }
@@ -110,7 +109,7 @@ void C_vt_003ABE64::Func_B4B10()
     } else if (g_fe_463B00 != 3) {
         TagFieldSetNumber(results, 0x428, "CTRACK", FindVehicleIndex(g_tourEvent));
         if (g_fe_463B00 == 2) {
-            TagFieldSetNumber(results, 0x428, "CD", *(int *)(m_data + 0x50));
+            TagFieldSetNumber(results, 0x428, "CD", *(int *)((char *)this + 0x50));
             TagFieldSetNumber(results, 0x428, "CDVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
             TagFieldSetNumber(results, 0x428, "DCD", 0);
             TagFieldSetNumber(results, 0x428, "DCDP1VEH", 0);
@@ -119,7 +118,7 @@ void C_vt_003ABE64::Func_B4B10()
         } else if (g_fe_463B00 == 4) {
             TagFieldSetNumber(results, 0x428, "CD", 0);
             TagFieldSetNumber(results, 0x428, "CDVEH", 0);
-            TagFieldSetNumber(results, 0x428, "DCD", *(int *)(m_data + 0x50));
+            TagFieldSetNumber(results, 0x428, "DCD", *(int *)((char *)this + 0x50));
             TagFieldSetNumber(results, 0x428, "DCDP1VEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
             TagFieldSetNumber(results, 0x428, "DCDP2VEH", FindCarIndex(g_fe_463B78));
             UnicodeToUtf8((const UTF16 *)((char *)g_raceState.racers[1] + 0x1984), name, 9);
