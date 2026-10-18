@@ -14,15 +14,16 @@ struct CDebugMesh
     unsigned char  numTris;             // +0x19
 };
 
-// FUNCTION: 0x00156f20  (NONMATCHING esc120: the inlined asm transform block (TransformPointsInline, in place on `ends`) and the frame now match; left: the ToMatrix return slot sits below `view` in ours (slot offsets), the CLine3D::Draw stand-in takes this in ESI where the game has EDI; tried: view declared first; best score 88)
+// FUNCTION: 0x00156f20  (NONMATCHING esc120: the inlined asm transform block and the frame now match; left: the camera pointer is loaded from our g_cameraHolder (harness 0x10003010) not the game's g_currentView 0x4D6520 (+0x68 camera), so the load's register and its place differ, and the ToMatrix return slot sits at -0x110 vs the game's -0xD0; tried: view declared first; g_cameraHolder->camera hoisted to the top (cam_first, 88 -> 78); g_currentView via a cast (needs the global defined in the driver, not done); suspect: harness global identity plus the slot layout of the hidden return slot; best score 78)
 // Draws each triangle's normal from its centre (with the triangle number when `labels` is set),
 // when the camera is within 50 units.
 void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVec4 *normals,
                                const CVec4 *verts, bool labels)
 {
+    CCamera *cam = g_cameraHolder->camera;
     CColourF lineColour = { 1.0f, 0.0f, 0.0f, 1.0f };
     CMatrix view;
-    view =g_cameraHolder->camera->view.ToMatrix();
+    view = cam->view.ToMatrix();
     CVec4 d = Vec4Sub(model->row[3], view.row[3]);
     if (LengthSq(d) < 2500.0f) {
         CVec4 zero;
