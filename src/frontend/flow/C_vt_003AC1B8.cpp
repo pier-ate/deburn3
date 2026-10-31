@@ -13,34 +13,27 @@
 void C_vt_003AC1B8::ShowCar(CgsID car, int colour)
 {
     CEventView &ev = EventView();
-    int slot = ev.m_slot;
-
+    int mode = ev.m_mode;
     CarShow().m_phase = 0;
     CgsID owner = 0;
-    bool flag;
-    switch (ev.m_mode) {
-    case 0: {
-        CLobbySlot *lobby = g_fe_463C08;
-        if (lobby && lobby->type == 2)
-            owner = lobby->id;
-        flag = true;
+    switch (mode) {
+    case 0:
+        if (g_fe_463C08) {
+            if (2 == g_fe_463C08->type)
+                owner = g_fe_463C08->id;
+        }
         break;
-    }
     case 2:
         if (ev.m_rules[1] != 4 || g_fe_463C64)
-            CarShow().m_phase = slot % 2;
-        flag = true;
-        break;
-    case 3:
-        flag = false;
-        if (ev.m_rules[2] != 1)
-            flag = true;
-        break;
-    default:
-        flag = true;
+            CarShow().m_phase = ev.m_slot % 2;
         break;
     }
-    OpenCarShow(&CarShow(), ev.m_shade[slot], owner, IsTeamEvent(), flag, 1, car, colour);
+    bool flag;
+    if (mode == 3 && ev.m_rules[2] == 1)
+        flag = false;
+    else
+        flag = true;
+    OpenCarShow(&CarShow(), ev.m_shade[ev.m_slot], owner, IsTeamEvent(), flag, 1, car, colour);
 }
 
 #include "game/eventrequest.h"
@@ -57,28 +50,40 @@ static inline CgsID &EventCar(int i) { return *(CgsID *)&EventView().m_cars[i]; 
 
 // The class used for the random opponents: GetVehicleClass, with class 5 split by the car on show
 // (inlined three times in the game; it tests the car on show, not `car`).
-static inline int EventCarClass(CgsID car)
+static __forceinline int EventCarClass(CgsID car)
 {
     int cls = GetVehicleClass(car);
     if (cls == 5) {
-        CgsID cur = CarShowCar();
-        if (cur == 0x790798FBA1173200ui64)
+        // A switch on the 64-bit id: the game's binary compare tree.
+        switch (CarShowCar()) {
+        case 0x790798FBA1173200ui64:
             cls = 4;
-        else if (cur == 0x7704283867422A00ui64)
+            break;
+        case 0x7704283867422A00ui64:
             cls = 6;
-        else if (cur == 0x790798FBA1153E00ui64)
+            break;
+        case 0x790798FBA1153E00ui64:
             cls = 3;
-        else if (cur == 0x790798FBA1163800ui64)
+            break;
+        case 0x790798FBA1163800ui64:
             cls = 2;
-        else if (cur == 0x790798FBA1192600ui64 || cur == 0x790798FBA11A2000ui64)
+            break;
+        case 0x790798FBA1192600ui64:
+        case 0x790798FBA11A2000ui64:
             cls = 5;
-        else
+            break;
+        default:
             cls = 1;
+            break;
+        }
     }
     return cls;
 }
 
-// FUNCTION: 0x00066490 ?OnMessage@C_vt_003AC1B8@@ (NONMATCHING draft from the Ghidra pseudo-C and the disassembly (mvploop10); harness-visible since p563)
+// FUNCTION: 0x00066490 ?OnMessage@C_vt_003AC1B8@@
+// Matched: switch(msg)/switch(b)/switch(mode) give the game's sub/je chains and case order (3/4 before 2);
+// the state is read through EventView() (one object, so the slot is re-read after each car store), the loops
+// through EventView() each time (indexed, the count re-read); EventCarClass is a 64-bit switch (compare tree).
 // The car pick of an event: on enter, shows the first car; a screen result 0 stores the car on show in the
 // current slot and moves on (next slot, random opponents of the class, then CEventRequest::Start or the
 // state 0x4B8), result 3 steps back a slot or leaves to the mode's previous state. c = the pad.
@@ -86,104 +91,115 @@ void C_vt_003AC1B8::OnMessage(int msg, int a, int b, int c)
 {
     CEventView &ev = EventView();
     CEventCars &cars = *(CEventCars *)&g_eventRequest;
-    if (msg == FLOW_MSG_ENTER) {
-        if (ev.m_mode > 0 && ev.m_mode < 3)
-            ShowCar(EventCar(0), ev.m_colours[0]);
-        else
-            ShowCar(0, 0);
-        return;
-    }
-    if (msg != FLOW_MSG_RESULT)
-        return;
-    if (b == 3) {
-        if (ev.m_slot > 0) {
-            ev.m_slot--;
-            if (ev.m_mode == 2 && ev.m_rules[1] != 4)
-                g_game.input.ReleasePlayer(1);
-            ShowCar(EventCar(ev.m_slot), ev.m_colours[ev.m_slot]);
-            return;
-        }
-        if (ev.m_mode == 1)
-            g_menuFlow.SetState(kState_0E0, 0);
-        else if (ev.m_mode == 2)
-            g_menuFlow.SetState(ev.m_rules[1] == 4 ? kState_158 : kState_100, 0);
-        else
-            g_menuFlow.SetState(kState_1A8, 0);
-        return;
-    }
-    if (b != 0)
-        return;
-    CgsID cur = CarShowCar();
-    EventCar(ev.m_slot) = cur;
-    ev.m_colours[ev.m_slot] = CarShowColour();
-    switch (ev.m_mode) {
-    case 1:
-        ev.m_slot = 1;
-        cars.PickRandomCars(EventCarClass(cur));
-        g_menuFlow.SetState(kState_4B8, 0);
-        return;
-    case 2:
-        if (ev.m_rules[1] == 4) {
-            if (!g_fe_463C63) {
-                if (g_fe_463C64 && ev.m_slot == 1) {
+    switch (msg) {
+    case FLOW_MSG_RESULT:
+        switch (b) {
+        case 3:
+            if (ev.m_slot > 0) {
+                ev.m_slot--;
+                if (ev.m_mode == 2 && ev.m_rules[1] != 4)
+                    g_game.input.ReleasePlayer(1);
+                ShowCar(ev.m_cars[ev.m_slot], ev.m_colours[ev.m_slot]);
+                return;
+            }
+            switch (ev.m_mode) {
+            case 1:
+                g_menuFlow.SetState(kState_0E0, 3);
+                return;
+            case 2:
+                if (ev.m_rules[1] == 4)
+                    g_menuFlow.SetState(kState_158, 3);
+                else
+                    g_menuFlow.SetState(kState_100, 3);
+                return;
+            default:
+                g_menuFlow.SetState(kState_1A8, 3);
+                return;
+            }
+        case 0:
+            // Through EventView() itself, not the `ev` reference: stores through the reference may
+            // alias the (escaped) screen manager and force the car on show to be re-read (esc242).
+            EventView().m_cars[EventView().m_slot] = CarShowCar();
+            EventView().m_colours[EventView().m_slot] = CarShowColour();
+            switch (ev.m_mode) {
+            case 1:
+                ev.m_slot = 1;
+                cars.PickRandomCars(EventCarClass(CarShowCar()));
+                g_menuFlow.SetState(kState_4B8, 0);
+                return;
+            case 3:
+            case 4:
+                ev.m_slot = 1;
+                g_eventRequest.Start();
+                return;
+            case 2:
+                if (ev.m_rules[1] == 4) {
+                    if (g_fe_463C63) {
+                        if (g_fe_463C64) {
+                            if (ev.m_slot == 0) {
+                                ev.m_slot = 1;
+                                ShowCar(ev.m_cars[0], ev.m_colours[0]);
+                                return;
+                            }
+                            g_game.input.padOfPlayer[1] = (char)c;
+                            g_game.input.m_b3b[1] = 1;
+                            for (int i = 2; i < EventView().m_numCars; i += 2) {
+                                EventView().m_cars[i] = EventView().m_cars[0];
+                                EventView().m_cars[i + 1] = EventView().m_cars[1];
+                            }
+                            ev.m_slot = 0;
+                            g_eventRequest.Start();
+                            return;
+                        }
+                        for (int i = 1; i < EventView().m_numCars; i++) {
+                            EventView().m_cars[i] = EventView().m_cars[0];
+                            EventView().m_colours[i] = EventView().m_colours[0];
+                        }
+                        g_eventRequest.Start();
+                        return;
+                    }
+                    if (g_fe_463C64 && ev.m_slot == 1) {
+                        g_game.input.m_b3b[1] = 1;
+                        g_game.input.padOfPlayer[1] = (char)c;
+                    }
+                    ev.m_slot++;
+                    if (ev.m_slot < ev.m_numCars) {
+                        ShowCar(ev.m_cars[ev.m_slot - 1], ev.m_colours[ev.m_slot - 1]);
+                        return;
+                    }
+                    g_eventRequest.Start();
+                    ev.m_slot = 0;
+                    return;
+                }
+                if (ev.m_slot >= 1) {
+                    ev.m_slot = 2;
                     g_game.input.m_b3b[1] = 1;
                     g_game.input.padOfPlayer[1] = (char)c;
+                    int c0 = EventCarClass(ev.m_cars[0]);
+                    int c1 = EventCarClass(ev.m_cars[1]);
+                    CEventRequest *req = &g_eventRequest;
+                    if (c0 < c1)
+                        ((CEventCars *)req)->PickRandomCars(c0);
+                    else
+                        ((CEventCars *)req)->PickRandomCars(c1);
+                    req->Start();
+                    return;
                 }
                 ev.m_slot++;
-                if (ev.m_slot < ev.m_numCars) {
-                    ShowCar(EventCar(ev.m_slot - 1), ev.m_colours[ev.m_slot - 1]);
-                    return;
-                }
-                g_eventRequest.Start();
-                ev.m_slot = 0;
+                ShowCar(ev.m_cars[ev.m_slot], ev.m_colours[ev.m_slot]);
+                return;
+            default:
+                ev.m_slot = 1;
+                g_menuFlow.SetState(kState_4B8, 0);
                 return;
             }
-            if (g_fe_463C64) {
-                if (ev.m_slot == 0) {
-                    ev.m_slot = 1;
-                    ShowCar(EventCar(0), ev.m_colours[0]);
-                    return;
-                }
-                g_game.input.padOfPlayer[1] = (char)c;
-                g_game.input.m_b3b[1] = 1;
-                for (int i = 2; i < ev.m_numCars; i += 2) {
-                    EventCar(i) = EventCar(0);
-                    EventCar(i + 1) = EventCar(1);
-                }
-                ev.m_slot = 0;
-                g_eventRequest.Start();
-                return;
-            }
-            for (int i = 1; i < ev.m_numCars; i++) {
-                EventCar(i) = EventCar(0);
-                ev.m_colours[i] = ev.m_colours[0];
-            }
-            g_eventRequest.Start();
-            return;
         }
-        if (ev.m_slot < 1) {
-            ev.m_slot++;
-            ShowCar(EventCar(ev.m_slot), ev.m_colours[ev.m_slot]);
-            return;
-        }
-        ev.m_slot = 2;
-        g_game.input.m_b3b[1] = 1;
-        g_game.input.padOfPlayer[1] = (char)c;
-        {
-            int c0 = EventCarClass(EventCar(0));
-            int c1 = EventCarClass(EventCar(1));
-            cars.PickRandomCars(c0 < c1 ? c0 : c1);
-        }
-        g_eventRequest.Start();
         return;
-    case 3:
-    case 4:
-        ev.m_slot = 1;
-        g_eventRequest.Start();
-        return;
-    default:
-        ev.m_slot = 1;
-        g_menuFlow.SetState(kState_4B8, 0);
+    case FLOW_MSG_ENTER:
+        if (ev.m_mode > 0 && ev.m_mode <= 2)
+            ShowCar(ev.m_cars[0], ev.m_colours[0]);
+        else
+            ShowCar(0, 0);
         return;
     }
 }

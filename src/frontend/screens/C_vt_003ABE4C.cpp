@@ -18,6 +18,23 @@ extern CFeHelpText g_fe_46889C;         // 0x0046889C
 // MERGE ITEM: name it in the class (unsigned short *m_text).
 static inline unsigned short *&TextSlice(C_vt_003ABE4C *s) { return *(unsigned short **)((char *)s + 0xC); }
 
+// Back to the autosave question (the load-confirm prompt with the 0x8BC text): Screen_EnterState707E0(6)'s body, inline.
+__forceinline void AutosaveBackToAsk()
+{
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    if (g_widgetMgr.m_w0D08.m_active)
+        g_widgetMgr.m_w0D08.Release();
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_fe_46889C.text = kFeBlankText;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
+}
+
 // FUNCTION: 0x0006fcf0
 // The SetText call is written in each arm; the compiler tail-merges the two calls.
 bool C_vt_003ABE4C::Activate()
@@ -45,12 +62,14 @@ bool C_vt_003ABE4C::Activate()
 }
 
 // FUNCTION: 0x000709e0 ?Func_709E0@C_vt_003ABE4C@@
-// Sets up the screen's message box and help line; with the option flag set it then starts the load.
+// Resets the load prompt to its first state: with autosave on, shows the "loading" message box (state 2) and starts the load;
+// otherwise shows the autosave question (state 0) with its confirm widget.
 void C_vt_003ABE4C::Func_709E0()
 {
-    *(float *)((char *)this + 8) = 0.0f;
+    const int kStateAsk = 0, kStateLoading = 2;
+    *(float *)((char *)this + 8) = 0.0f;     // state timer
     if (g_options.autosave) {
-        *(int *)((char *)this + 4) = 2;
+        *(int *)((char *)this + 4) = kStateLoading;  // state
         if (g_widgetMgr.m_w68F0.m_active)
             g_widgetMgr.m_w68F0.Release();
         if (g_widgetMgr.m_w0D08.m_active)
@@ -64,7 +83,7 @@ void C_vt_003ABE4C::Func_709E0()
             g_widgetMgr.m_w0D80.Release();
         StartLoad();
     } else {
-        *(int *)((char *)this + 4) = 0;
+        *(int *)((char *)this + 4) = kStateAsk;
         if (g_widgetMgr.m_w68F0.m_active)
             g_widgetMgr.m_w68F0.Release();
         if (g_widgetMgr.m_w0D08.m_active)
@@ -85,9 +104,9 @@ void Screen_EnterState707E0(int state);
 // FUNCTION: 0x000707e0
 // (esc146: matches once SetHelpOne/SetHelp take `b` as bool, the game's `xor cl,cl`; the textBank
 // register order came from the driver stand-in taking b on the stack, fixed by a shift-count use of b.)
-// Enters sub-state `state` of the load-confirm screen: tears down the message box, help line and the
+// Enters sub-state `subState` of the load-confirm screen: tears down the message box, help line and the
 // widget at +0xD80, then rebuilds them for that state. The state is passed in ESI by both callers.
-void Screen_EnterState707E0(int state)
+void Screen_EnterState707E0(int subState)
 {
     if (g_widgetMgr.m_w68F0.m_active)
         g_widgetMgr.m_w68F0.Release();
@@ -97,7 +116,7 @@ void Screen_EnterState707E0(int state)
     g_fe_46889C.list.count = 1;
     g_fe_46889C.text = kFeBlankText;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-    switch (state) {
+    switch (subState) {
     case 0:
         g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
         if (g_widgetMgr.m_w0D80.m_active)
@@ -145,8 +164,11 @@ void Screen_EnterState707E0(int state)
 
 extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
 
-// FUNCTION: 0x00070400 ?Func_70400@C_vt_003ABE4C@@QAEXH@Z (NONMATCHING the dispatch order and shared setup blocks are written, but the game is an aligned-mode function (push ecx pad, push edi for the SetState arg = 0) and has the layout [state 6][state 3][state 2]; our build has no pad/edi and the 0x34 arm and the repeated release/help setup are placed differently (the harness alignment context of the driver HarnessEntry4 is probably wrong, no ALIGN_NEED on the Func_D0890/SetHelp stand-ins in this run); tried: switch-order for state 6 (0x35 before 0x34), case order 6/3/2)
-// Key handler of the save-confirm screen (this+4 = its step: 2 asks, 3 saves, 6 reports).
+// FUNCTION: 0x00070400 ?Func_70400@C_vt_003ABE4C@@QAEXH@Z
+// (esc242, from decompdecomp: the body is unchanged; it matches with ddc's driver: a larger SetState
+// stand-in (a loop before the arg store), plus the Slot1 callees Func_D1660 / BeginScreenExit (SS_PLAY).)
+// Key handler of the save-confirm screen (this+4 = its step: 2 asks, 3 saves, 6 reports): moves the screen
+// to the next step and rebuilds the help/message widgets for it.
 void C_vt_003ABE4C::Func_70400(int key)
 {
     int *step = (int *)((char *)this + 4);
@@ -272,22 +294,22 @@ static inline void AutosaveBackToAsk(C_vt_003ABE4C *s)
 // timed steps (0/8: leave after 3 s in an online game, 6: count, 7: 1 s then step 8) run.
 void C_vt_003ABE4C::Slot1()
 {
-    int &step = *(int *)((char *)this + 4);
-    float &timer = *(float *)((char *)this + 8);
     if (g_feScreenPhase != 5)
         return;
-    if (step == 0x10) {
+    int *step = (int *)((char *)this + 4);
+    float *timer = (float *)((char *)this + 8);
+    if (*step == 0x10) {
         int device = *(int *)&g_saveDevice;
         if (device != 0 && device != 0xd)
             return;
-        step = 3;
+        *step = 3;
         if (g_widgetMgr.m_w68F0.m_active)
             g_widgetMgr.m_w68F0.Release();
         if (g_widgetMgr.m_w0D08.m_active)
             g_widgetMgr.m_w0D08.Release();
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.list.count = 1;
-        g_fe_46889C.text = kFeBlankText;
+        g_fe_46889C.text = 0;
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
@@ -298,57 +320,65 @@ void C_vt_003ABE4C::Slot1()
     }
     switch (g_widgetMgr.m_w68F0.Func_D1660(0, true)) {
     case 0:
-        if (step == 0) {
+        switch (*step) {
+        case 0:
             g_fe_4D423D = 1;
             BeginScreenExit(false);
-        } else if (step == 1) {
+            break;
+        case 1:
             g_options.autosave = false;
             BeginScreenExit(false);
-        } else if (step == 3) {
-            step = 2;
+            break;
+        case 3:
+            *step = 2;
             Screen_EnterState707E0(0);
             StartLoad();
+            break;
         }
         break;
-    case 1:
-        if (step == 0) {
-            if (!g_options.autosave)
-                BeginScreenExit(false);
-            else {
-                step = 1;
-                Screen_EnterState707E0(1);
-            }
-        } else if (step == 1 || step == 3)
-            AutosaveBackToAsk(this);
-        break;
     case 2:
-        if (step == 8)
+        switch (*step) {
+        case 8:
             BeginScreenExit(false);
-        else if (step == 9)
-            AutosaveBackToAsk(this);
+            break;
+        case 9:
+            *step = 0;
+            *timer = 0.0f;
+            AutosaveBackToAsk();
+            break;
+        }
         break;
     case 3:
-        if (step == 9)
+        if (*step == 9)
             Func_709E0();
         break;
+    case 1:
+        switch (*step) {
+        case 0:
+            if (g_options.autosave) {
+                *step = 1;
+                Screen_EnterState707E0(1);
+            } else
+                BeginScreenExit(false);
+            break;
+        case 1:
+        case 3:
+            *timer = 0.0f;
+            *step = 0;
+            AutosaveBackToAsk();
+            break;
+        }
+        break;
     }
-    switch (step) {
-    case 0:
-    case 8:
-        if (!g_fe_5A375A)
-            return;
-        timer += g_timeStep;
-        if (timer > 3.0f)
-            BeginScreenExit(false);
-        return;
+    switch (*step) {
     case 6:
-        timer += g_timeStep;
+        *timer += g_timeStep;
         return;
     case 7:
-        timer += g_timeStep;
-        if (timer > 1.0f) {
-            step = 8;
-            timer = 0.0f;
+        *timer += g_timeStep;
+        if (*timer > 1.0f) {
+            *step = 8;
+            *timer = 0.0f;
             if (g_widgetMgr.m_w68F0.m_active)
                 g_widgetMgr.m_w68F0.Release();
             if (g_widgetMgr.m_w0D08.m_active)
@@ -362,6 +392,20 @@ void C_vt_003ABE4C::Slot1()
                 g_widgetMgr.m_w0D80.Release();
             g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
         }
+        return;
+    case 8:
+        if (!g_fe_5A375A)
+            return;
+        *timer += g_timeStep;
+        if (*timer > 3.0f)
+            BeginScreenExit(false);
+        return;
+    case 0:
+        if (!g_fe_5A375A)
+            return;
+        *timer += g_timeStep;
+        if (*timer > 3.0f)
+            BeginScreenExit(false);
         return;
     }
 }

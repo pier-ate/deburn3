@@ -53,6 +53,10 @@ unsigned short *CFeFrontEnd::AddMoney(int value)
     return s;
 }
 
+extern unsigned short *g_feTextHeap;  // 0x00559278
+extern float g_fe_5719C8;  // 0x005719C8
+extern float g_fe_571A14;  // 0x00571A14
+
 // Draw callback of the row text: an outline pass, grown by params[1] * 0.2 (draw 0x1C2210), then a
 // fading pass grown by params[0] with the alpha scaled by cos(params[0] * 90 degrees) (draw 0x1C2080).
 // `ctx` is the CFeTextCtx; the +0xC dword is a pointer to the two fade values.
@@ -60,32 +64,29 @@ struct CFeRowTextRect { CVec2 pos; CVec2 size; CVec4 colour; };
 // FUNCTION: 0x000e3b70 (NONMATCHING frame 0x44, calls, constants and control flow match; the CVec2 temporaries differ: the game keeps the grown size in XMM registers (stored to r.size after the pos sub) where ours stores it first and reloads; tried: one expression per statement, named grow/grow2/d/h, named ns stored after pos, separate second local (frame +0x20, fixed by reusing r))
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx)
 {
-    const float *params = *(const float **)((char *)ctx + 0xC);
-    CFeRowTextRect r = *(CFeRowTextRect *)spr;
-    if (params && params[1] >= 0.0f) {
-        CVec2 grow = r.size * params[1];
-        CVec2 grow2 = grow * g_k3A69B4;
-        r.size = grow2 + r.size;
-        CVec2 d = spr->size - r.size;
-        CVec2 h = d * 0.5f;
-        r.pos = h + r.pos;
-    }
-    Draw2DTextOutlineA((CFeSpriteDef *)&r, (CFeTextCtx *)ctx);
-    if (params && params[0] >= 0.0f) {
-        float c = Cos(params[0] * 90.0f * g_k3A1248);
-        r.pos = spr->pos;
-        r.size = spr->size;
-        r.colour = spr->colour;
-        CVec2 grow = r.size * params[0];
-        r.size = grow + r.size;
-        r.colour.x = spr->colour.x;
-        r.colour.y = spr->colour.x;
-        r.colour.z = spr->colour.x;
-        r.colour.w = spr->colour.w * c;
-        CVec2 d = spr->size - r.size;
-        CVec2 h = d * 0.5f;
-        r.pos = h + r.pos;
-        Draw2DTextA((CFeSpriteDef *)&r, (CFeTextCtx *)ctx);
+    const float *params = *(const float * *)((char *) ctx + 0xC);
+    {
+        CFeRowTextRect r = *(CFeRowTextRect *) spr;
+        if (params && (params[1]) >= 0.0f) {
+            r.size = ((r.size * params[1]) * g_k3A69B4) + r.size;
+            r.pos = ((spr->size - r.size) * 0.5f) + r.pos;
+        }
+        Draw2DTextOutlineA((CFeSpriteDef *) & r, (CFeTextCtx *) ctx);
+        if (params && params[0] >= 0.0f) {
+            float c = Cos(params[0] * 9e+01f * g_k3A1248);
+            r.pos = spr->pos;
+            r.size = spr->size;
+            r.colour = spr->colour;
+            CVec2 grow = r.size * params[0];
+            r.size = grow + r.size;
+            r.colour.x = spr->colour.x;
+            r.colour.y = spr->colour.x;
+            r.colour.z = spr->colour.x;
+            r.colour.w = spr->colour.w * c;
+            CVec2 h = (spr->size - r.size) * 0.5f;
+            r.pos = h + r.pos;
+            Draw2DTextA((CFeSpriteDef *) & r, (CFeTextCtx *) ctx);
+        }
     }
 }
 
@@ -150,13 +151,32 @@ static __forceinline CGt2dFrame *FeAddChildRow(CGt2dFrame *parent)
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
-    n->colour.x = 1.0f;
-    n->colour.y = 1.0f;
-    n->colour.z = 1.0f;
-    n->colour.w = 1.0f;
-    return n;
+          n->size.x = g_k3B168C[0];
+      n->size.y = g_k3B168C[0];
+      n->colour.x = g_k3B168C[0];
+      n->colour.y = g_k3B168C[0];
+      n->colour.z = g_k3B168C[0];
+      n->colour.w = g_k3B168C[0];
+      return n;
+  }
+
+// FeFree with the layer table read straight from g_feTexDict.m_layers (0x557A4C)
+static __forceinline void FreeSpriteLayer(void *mem, int layer)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
 }
 static __forceinline void FeResetRectRow(CFeSpriteDef *n)
 {
@@ -178,11 +198,19 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
     int layer = m_layer + 1;
     CFeRowItem *item = &m_items[index];
     float width;
-    float scale = 1.0f;
+    float scale = g_k3B168C[0];
     float centre = g_fe_571A14;
     CGt2dFrame *n = FeAddChildRow((CGt2dFrame *)m_12c);
     item->m_08 = (int)n;
-    FeResetRectRow((CFeSpriteDef *)item->m_08);
+    CFeSpriteDef *rs = (CFeSpriteDef *)item->m_08;
+    rs->pos.x = 0.0f;
+    rs->pos.y = 0.0f;
+    rs->size.x = g_k3B168C[0];
+    rs->size.y = g_k3B168C[0];
+    rs->colour.x = g_k3B168C[0];
+    rs->colour.y = g_k3B168C[0];
+    rs->colour.z = g_k3B168C[0];
+    rs->colour.w = g_k3B168C[0];
     m_1c8[index] = (signed char)a;
     m_1c8[8 + index] = (signed char)b;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
@@ -206,24 +234,26 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
         width = g_fe_5719C8;
         break;
     }
-    CVec2 sz(width, 30.0f);             // esc202: a literal height (the game folds pivot.y * 30 into 15.0f, 0x3B16B4)
-    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    CVec2 sz(width, 30.0f);
+    float k = g_k3B168C[0] / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float ky = k * 19.0f;
     float kx = k * 38.0f;
-    float inv = 1.0f / sz.x;
-    spr->invSize.x = kx * inv * sz.y;
-    spr->invSize.y = ky * inv * sz.y;
+    float inv = g_k3B168C[0] / sz.x;
+    float iy = ky * inv;
+    float ix = kx * inv;
+    spr->invSize.x = iy * sz.y;
+    spr->invSize.y = ix * sz.y;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(centre, 0.0f);
-    spr->pos = anchor - pivot * sz;     // esc202: CVec2 operators (the game's stack temporaries)
+    spr->pos = anchor - pivot * sz;
     spr->size = sz;
-    spr->colour = *(const CVec4 *)g_feCameraTarget;
+    spr->colour = g_feWhite;
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
     if (a >= 6) {
         CFeSpriteDef *second = g_feTexDict.Alloc(item->m_08, m_layer);
         item->m_04 = second;
         FeCopySprite(item->m_00, second);
-        item->m_04->colour = g_feRowColourDim2;     // esc202: re-read after the copy (the game reloads [esi+4])
+        item->m_04->colour = g_feRowColourDim2;
         item->m_00->colour = g_feRowColourDim;
     }
 }
@@ -256,7 +286,7 @@ void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, i
     float x = ref->pos.x;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_10[slot] = spr;
-    CVec2 pivot(0.0f, 0.5f);
+    CVec2 pivot(0.0f, 0.5f + 0.0f);
     CVec2 anchor(x + 20.0f, 0.0f);
     PFN_FeSpriteDraw draw = g_2dTextDraw[2];
     const unsigned short *text = g_textBank->strings[textId + 0x24b];
@@ -336,11 +366,11 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     view->font = font;
     view->text = text;
     view->m_10 = (unsigned char)a;
-    view->m_13 = (unsigned char)d;
     view->scale = 1.0f;
     view->m_0c = 0.0f;
     view->type = (char)c;
     view->m_12 = 0;
+    view->m_13 = (unsigned char)d;
     view->tableValue = g_hudPromptTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
@@ -373,33 +403,35 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
     spr->draw = fn;
 }
 
-// FUNCTION: 0x000e44d0 ?Func_E44D0@CB3PostEventComponent@@QAEXHHH@Z (NONMATCHING body, convention (this=ECX, index=EAX, ret 8), frame, every call and the inlined SetPromptText float code match; left: callee-saved homes and the head schedule: game has this copied to EDI, layer=ESI (reused as the view pointer), item=EDI, spr=EBX and the text pointer spilled to [esp+0x10]; ours item=ESI, layer=EDI, text=EBX, spr=EDI, view in a scratch reg; tried: heap/item/layer order (item first fixes this/index regs), view pointer passed separately, layer inlined at the Alloc call, Measure stand-in clobbering XMM (needed))
+// FUNCTION: 0x000e44d0 ?Func_E44D0@CB3PostEventComponent@@QAEXHHH@Z (esc242: matches with decompdecomp's body; earlier note: body, convention (this=ECX, index=EAX, ret 8), frame, every call and the inlined SetPromptText float code match; left: callee-saved homes and the head schedule: game has this copied to EDI, layer=ESI (reused as the view pointer), item=EDI, spr=EBX and the text pointer spilled to [esp+0x10]; ours item=ESI, layer=EDI, text=EBX, spr=EDI, view in a scratch reg; tried: heap/item/layer order (item first fixes this/index regs), view pointer passed separately, layer inlined at the Alloc call, Measure stand-in clobbering XMM (needed))
 // Gives item `index` a 30 high title text sprite (the text of id 0xBF4, formatted) right-aligned
-// 20 left of the item's sprite `b`, as slot `a`.
-void CB3PostEventComponent::Func_E44D0(int index, int a, int b)
+// 20 left of the item's sprite `refSlot`, stored as sprite slot `slot`.
+void CB3PostEventComponent::Func_E44D0(int index, int slot, int refSlot)
 {
+    int layer = 2 + m_layer;
     CFeRowItem *item = &m_items[index];
-    int layer = m_layer + 2;
     unsigned short *text = g_feTextHeap;
     g_feTextHeap += 0x40;
-    FormatTitleText((wchar_t *)text, (const wchar_t *)g_textBank->strings[0xBF4], 0x40, false);
-    CFeSpriteDef *ref = item->m_10[b];
-    float x = ref->pos.x;
-    CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
-    item->m_10[a] = spr;
+    FormatTitleText((wchar_t *) text, (const wchar_t *) g_textBank->strings[0xBF4], 0x40, false);
+    CFeSpriteDef *refSprite = item->m_10[refSlot];
+    float refX = refSprite->pos.x;
+    CFeSpriteDef *sprite = g_feTexDict.Alloc(item->m_08, layer);
+    item->m_10[slot] = sprite;
     CVec2 pivot(1.0f, 0.5f);
-    CVec2 anchor(x - 20.0f, 0.0f);
-    FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_font, (const wchar_t *)text, &anchor, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 1,
-                       g_k3A7964, 0, FLT_MAX);
+    CVec2 anchor(refX - 20.0f, 0.0f);
+    FeInlinePromptText(sprite, (CPromptTextView *)((char *) sprite + 0x20), g_font, (const wchar_t *) text, &anchor, &pivot, (const CVec4 *) g_feCameraTarget, 1, 1, 1, 30.0f, 0, FLT_MAX);
 }
 
-// FUNCTION: 0x000e47b0 (NONMATCHING esc235: 42 -> 15: uv was on the stack because both of its callers were aligned (R11): the driver called it from inside the AlignedHelper chain and E6F60 (`and esp,-16`) called it directly; ProviderE47B0 now runs from HarnessEntry and E6F60 calls it through the FeRowBadge `__forceinline` wrapper (esc44; both halves needed: 38 with only the driver fix), which gives ret 4 and the game's 0x1c frame (the unused [ebp-4] is the register param's slot); the item address before the m_layer read (read at the Alloc call) gives the game's head; left: the param registers are rotated (ours this=ECX, index=EAX, uv=EDX; game this=EDX, index=ECX, uv=EAX) so the layer movsx is scheduled before the uv copy; tried (esc235): free __stdcall (uv, index, w, slot) and (w, index, uv, slot) [uv stays EDX in both], hoisted uv0/uv1 pointers, uv copy local, m_08 key local (31), slot pointer first; best score 15)
+// FUNCTION: 0x000e47b0 (uv on the stack unless E6F60 calls it through the FeRowBadge wrapper and the driver's
+// ProviderE47B0 runs outside the AlignedHelper chain; the m_layer read first, as in FeRowSetText/E4840, gives the
+// game's this=EDX, index=ECX, uv=EAX: MATCH)
 // Gives item `index` a 64x64 image sprite (uv rectangle `uv`) under its first sprite, as slot `slot`.
 void CB3PostEventComponent::Func_E47B0(const CFeUVRect *uv, int index, int slot)
 {
+    int layer = m_layer + 2;
     CFeRowItem *item = &m_items[index];
     float x = item->m_00->pos.x;
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(item->m_08, m_layer + 2);
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(item->m_08, layer);
     item->m_10[slot] = (CFeSpriteDef *)spr;
     CVec2 size(64.0f, 64.0f);
     CVec2 pivot(0.5f, 0.5f);
@@ -595,14 +627,14 @@ void CB3PostEventComponent::Func_E6200()
         if (!spr)
             continue;
         int textId = FeTextIdForBit(bit);
-        CFeSpriteDef *spr2 = 0;         // esc202: null-initialised, then one `if (!spr2)` (the game's arm order)
+        CFeSpriteDef *spr2 = 0;
         if (g_fe_463D4D)
             spr2 = FeFindRowSprite(m_138, this, bit, 1);
         if (!spr2) {
             int index = m_138;
             SetRowType(index, 1, g_fe_463D4F ? 4 : 1);
-            FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
-            FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
+            FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, 30.0f);
+            FeRowLabel(spr, this, index, 1, g_k3B168C[0], g_fe_571A54);
         } else
             Func_E5B10(4, m_138, textId, spr2, spr);
         m_138++;
@@ -622,34 +654,38 @@ extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen 
 // (money for modes 2 and 6) into the first, plays the tick cue while 0 < t < 1 and more than 1 was gained.
 void CB3PostEventComponent::Func_E7A70(float t, int index)
 {
-    int value = Raw<int>(0x1a0 + index * 4);
-    int diff = value - Raw<int>(0x180 + index * 4);
+    short index_0 = index;
+    int value = Raw<int>(0x1a0 + index_0 * 4);
+    int diff = value - Raw<int>(0x180 + index_0 * 4);
     int gained;
-    if (Abs(t) <= 1.0f / 65536.0f)
+    if (Abs(t) <= g_k384208) {
         gained = diff;
-    else {
-        gained = (int)((1.0f - t) * (float)diff);
+    } else {
+        gained = (int)((g_k3B168C[0] - t) * diff);
         gained = Clamp(gained, 0, diff);
     }
     value -= gained;
-    if (!m_140[index]) {
+    if (!m_140[index_0]) {
         UTF16 *heap = g_feTextHeap;
         g_feTextHeap += 0x20;
-        m_140[index] = (CFeSpriteDef *)heap;
+        m_140[index_0] = (CFeSpriteDef *)heap;
     }
-    UTF16 *text = (UTF16 *)m_140[index];
-    if (t > 0.0f && 1.0f > t && gained > 1)
-        g_sfx.Func_1421A0();
+    UTF16 *text = (UTF16 *)m_140[index_0];
+    if (t > 0.0f && g_k3B168C[0] > t) {
+        if (gained > 1) {
+            g_sfx.Func_1421A0();
+        }
+    }
     if (m_134 == 1) {
         if (gained <= 0) {
-            m_140[index + 8] = 0;
+            m_140[index_0 + 8] = 0;
         } else {
-            if (!m_140[index + 8]) {
+            if (!m_140[index_0 + 8]) {
                 UTF16 *heap = g_feTextHeap;
                 g_feTextHeap += 0x20;
-                m_140[index + 8] = (CFeSpriteDef *)heap;
+                m_140[index_0 + 8] = (CFeSpriteDef *)heap;
             }
-            UTF16 *plus = (UTF16 *)m_140[index + 8];
+            UTF16 *plus = (UTF16 *)m_140[index_0 + 8];
             *plus++ = g_plusSign;
             IntToWStr(plus, gained, 1, g_thousandSep);
         }
@@ -670,23 +706,23 @@ void CB3PostEventComponent::Func_E7A70(float t, int index)
 }
 
 // FUNCTION: 0x000e7c40
-// Row slide-in: derives the two fade values of the row from how far `*pos` is behind the row's target
-// (m_13c), plays the first-arrival cue once, and advances `*pos`.
-void CB3PostEventComponent::Func_E7C40(float *pos, float *outA, float *outB)
+// Row slide-in: derives the row's two fade values from how far `*slidePos` is behind the row's
+// target (m_13c), plays the first-arrival cue once, and advances `*slidePos`.
+void CB3PostEventComponent::Func_E7C40(float *slidePos, float *outFade, float *outOffset)
 {
-    float t = *(float *)&m_13c - *pos;
-    float a = ClampF(t, 0.0f, 0.25f);
-    float b = ClampF(t - 0.02f, 0.0f, 0.25f);
-    a = 1.0f - g_fe_5719BC * a;
-    if (a == 0.0f && 1.0f - g_fe_5719BC * b > 0.0f && !g_sfx.m_busy) {
+    float remaining = *(float *)&m_13c - *slidePos;
+    float fadeIn = ClampF(remaining, 0.0f, 0.25f);
+    float fadeInDelayed = ClampF(remaining - 0.02f, 0.0f, 0.25f);
+    fadeIn = 1.0f - g_fe_5719BC * fadeIn;
+    if (fadeIn == 0.0f && 1.0f - g_fe_5719BC * fadeInDelayed > 0.0f && !g_sfx.m_busy) {
         g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
         g_sfx.m_busy = 5;
     }
-    *outA = g_fe_571AA4 * a;
-    float c = ClampF(t, 0.0f, g_k3A69B4);
-    float g = g_fe_571A08;
-    *outB = c * g;
-    *pos += g_fe_571A0C;
+    *outFade = g_fe_571AA4 * fadeIn;
+    float offset = ClampF(remaining, 0.0f, g_k3A69B4);
+    float offsetScale = g_fe_571A08;
+    *outOffset = offset * offsetScale;
+    *slidePos += g_fe_571A0C;
 }
 
 // FUNCTION: 0x000e7db0
@@ -801,16 +837,16 @@ static __forceinline void FeRowReparent(CFeRowItem *item, CFeSpriteDef *s)
 // FUNCTION: 0x000e6d40 ?FeRowRefreshItem@@YAXHPAVCB3PostEventComponent@@@Z
 // Gives item `index` a centre node (at the middle of its first sprite) under its parent and makes
 // the item's seven sprites its children.
-void FeRowRefreshItem(int index, CB3PostEventComponent *w)
+void FeRowRefreshItem(int index, CB3PostEventComponent *widget)
 {
-    CFeRowItem *item = &w->m_items[index];
-    CFeSpriteDef *ref = item->m_00;
-    CVec2 anchor(ref->size.x * 0.5f + ref->pos.x, 0.0f);
+    CFeRowItem *item = &widget->m_items[index];
+    CFeSpriteDef *sprite = item->m_00;
+    CVec2 anchor(sprite->size.x * 0.5f + sprite->pos.x, 0.0f);
     {
         CGt2dFrame *added = FeAddChildInlineOwn((CGt2dFrame *)item->m_08);
-        CGt2dFrame *n = added;     // the copy is needed: without it the parent store moves after the pos stores
-        item->m_0C = (CFeSpriteDef *)n;
-        n->pos = anchor;
+        CGt2dFrame *centre = added;     // the copy is needed: without it the parent store moves after the pos stores
+        item->m_0C = (CFeSpriteDef *)centre;
+        centre->pos = anchor;
     }
     FeRowReparent(item, item->m_04);
     FeRowReparent(item, item->m_00);
@@ -818,24 +854,36 @@ void FeRowRefreshItem(int index, CB3PostEventComponent *w)
     FeRowReparent(item, item->m_10[1]);
     FeRowReparent(item, item->m_10[2]);
     FeRowReparent(item, item->m_10[3]);
-    ref = item->m_0C;   // `ref` reused for the centre node: a second local changes the store order above
-    CFeSpriteDef *s4 = item->m_10[4];
-    if (s4) {
-        s4->pos = s4->pos - ref->pos;
-        *(CFeSpriteDef **)s4->m_38 = ref;
+    sprite = item->m_0C;   // `sprite` reused for the centre node: a second local changes the store order above
+    CFeSpriteDef *child4 = item->m_10[4];
+    if (child4) {
+        child4->pos = child4->pos - sprite->pos;
+        *(CFeSpriteDef **)child4->m_38 = sprite;
     }
 }
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000e4a30 ?Func_E4A30@CB3PostEventComponent@@QAEXXZ (NONMATCHING esc235: 85 -> 71: the block take as its own inline helper with `if (!block) return 0;` (FeBlockTake) gives the game's `xor eax,eax; jmp` null arm; left: the game keeps parent in EDI and &kids in EDX (lea edx,[eax+0x40]) where ours folds kids into [ecx+0x44], and the final 8-dword fill goes through `lea eax,[esi+0x1d8]` + ECX value; tried (esc235): pointer-walk fill loop (79), short pair fill (74), tail pointer before the clear loop (71); earlier: body, stores and loop match; the inlined AddChild differs: game keeps the parent in EDI (mov edi,eax) and works through lea edx,[parent+0x40] with [edx+4] for kids.used, materialises the null block with `xor eax,eax; jmp`, ours folds to [ecx+0x44] and je-skips; shifts everything after; tried: forwarding helper, local kids/heap pointers, open-coded, if/else null arm, do-while loop, int/short tail store loops)
+// FUNCTION: 0x000e4a30 ?Func_E4A30@CB3PostEventComponent@@QAEXXZ (esc242: matches with decompdecomp's body; earlier note: esc235: 85 -> 71: the block take as its own inline helper with `if (!block) return 0;` (FeBlockTake) gives the game's `xor eax,eax; jmp` null arm; left: the game keeps parent in EDI and &kids in EDX (lea edx,[eax+0x40]) where ours folds kids into [ecx+0x44], and the final 8-dword fill goes through `lea eax,[esi+0x1d8]` + ECX value; tried (esc235): pointer-walk fill loop (79), short pair fill (74), tail pointer before the clear loop (71); earlier: body, stores and loop match; the inlined AddChild differs: game keeps the parent in EDI (mov edi,eax) and works through lea edx,[parent+0x40] with [edx+4] for kids.used, materialises the null block with `xor eax,eax; jmp`, ours folds to [ecx+0x44] and je-skips; shifts everything after; tried: forwarding helper, local kids/heap pointers, open-coded, if/else null arm, do-while loop, int/short tail store loops)
 // Builds the row widget: a root node under the front end's, empty item/sprite tables and a text buffer.
 void CB3PostEventComponent::Func_E4A30()
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
-    m_12c = (CFeSpriteDef *)FeAddChildInline(root);
+    CFeBlockList *blockList = &((CGt2dFrame *)g_feTexDict.m_textureId)->kids;
+    CGt2dFrame *feRoot = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CFeBlock *block = FeBlockTake(blockList);
+    CGt2dFrame *node = (CGt2dFrame *)(block + 1);
+    node->parent = feRoot;
+    node->pos.x = 0.0f;
+    node->pos.y = 0.0f;
+    node->size.x = 1.0f;
+    node->size.y = 1.0f;
+    node->colour.x = 1.0f;
+    node->colour.y = 1.0f;
+    node->colour.z = 1.0f;
+    node->colour.w = 1.0f;
+    m_12c = (CFeSpriteDef *)node;
     FeResetRect(m_12c);
     m_1c8[0x30] = -1;
     m_1c8[0x31] = -1;
@@ -848,10 +896,10 @@ void CB3PostEventComponent::Func_E4A30()
     m_1c8[0x34] = 0;
     m_1c8[0x33] = 0;
     m_1c8[0x35] = 0;
-    unsigned short *buf = g_feTextHeap;
+    unsigned short *textBuf = g_feTextHeap;
     g_feTextHeap += 0x20;
-    m_130 = (int)buf;
-    FormatTitleText((wchar_t *)buf, (const wchar_t *)g_textBank->strings[0x9af], 0x20, false);
+    m_130 = (int)textBuf;
+    FormatTitleText((wchar_t *)textBuf, (const wchar_t *)g_textBank->strings[0x9af], 0x20, false);
     int i = 0;
     do {
         m_140[i] = 0;
@@ -861,9 +909,12 @@ void CB3PostEventComponent::Func_E4A30()
         m_140[24 + i] = 0;
         i++;
     } while (i < 8);
-    int *tail = (int *)&m_1c8[0x10];
-    for (int k = 0; k < 8; k++)
-        tail[k] = 0x4000400;
+    unsigned int *packedTail = (unsigned int *)&m_1c8[0x10];
+    int j = 0;
+    do {
+        packedTail[j] = 0x4000400;
+        j++;
+    } while (j < 8);
 }
 
 // FUNCTION: 0x000e4ba0
@@ -882,44 +933,44 @@ int FeTextIdForType(int type)
 }
 
 // FUNCTION: 0x000e4bd0 ?Func_E4BD0@CB3PostEventComponent@@QAEXHHMMM@Z
-// Stacks the root sprites of the items [begin, end) at x `z`, `spacing` apart and centred on `x`.
-void CB3PostEventComponent::Func_E4BD0(int begin, int end, float x, float spacing, float z)
+// Stacks the root sprites of the items [first, last) at x `column`, `spacing` apart and centred on `center`.
+void CB3PostEventComponent::Func_E4BD0(int first, int last, float center, float spacing, float column)
 {
-    if (begin == end)
+    if (first == last)
         return;
-    float y = x - (float)(end - begin - 1) * spacing * 0.5f;
-    for (int i = begin; i < end; i++) {
+    float y = center - (float)(last - first - 1) * spacing * 0.5f;
+    for (int i = first; i < last; i++) {
         CFeSpriteDef *root = (CFeSpriteDef *)m_items[i].m_08;
-        root->pos = CVec2(z, y);
+        root->pos = CVec2(column, y);
         y += spacing;
     }
 }
 
 // FUNCTION: 0x000e4cf0 ?Func_E4CF0@CB3PostEventComponent@@QAEXHHMMM@Z
-// Func_E4BD0, then moves the first item's sprites out by the end padding and the last item's out the
-// other way (halved for a row of two).
-void CB3PostEventComponent::Func_E4CF0(int begin, int end, float x, float spacing, float z)
+// Lays out the items [beginIndex, endIndex) with Func_E4BD0, then pushes the first item's sprites out by the
+// row end padding and the last item's out the other way (padding halved for a row of two).
+void CB3PostEventComponent::Func_E4CF0(int beginIndex, int endIndex, float x, float spacing, float z)
 {
-    CFeRowItem *last;
-    CFeRowItem *first;
-    if (begin != end) {
-        Func_E4BD0(begin, end, x, spacing, z);
-        if ((end - begin) == 1)
+    CFeRowItem *lastItem;
+    CFeRowItem *firstItem;
+    if (beginIndex != endIndex) {
+        Func_E4BD0(beginIndex, endIndex, x, spacing, z);
+        if ((endIndex - beginIndex) == 1)
             return;
-        first = &m_items[begin];
+        firstItem = &m_items[beginIndex];
         {
-            last = (end - 1) + m_items;
+            lastItem = (endIndex - 1) + m_items;
             CVec2 pad;
             pad = g_feRowEndPad;
-            if ((end - begin) == 2) {
+            if ((endIndex - beginIndex) == 2) {
                 pad.x *= 0.5f;
                 pad.y *= 0.5f;
             }
-            first->m_00->pos = first->m_00->pos - pad;
-            first->m_10[0]->pos = first->m_10[0]->pos - pad;
-            last->m_00->pos = last->m_00->pos + pad;
-            CFeSpriteDef *c0 = last->m_10[0];
-            c0->pos = last->m_10[0]->pos + pad;
+            firstItem->m_00->pos = firstItem->m_00->pos - pad;
+            firstItem->m_10[0]->pos = firstItem->m_10[0]->pos - pad;
+            lastItem->m_00->pos = lastItem->m_00->pos + pad;
+            CFeSpriteDef *lastSprite = lastItem->m_10[0];
+            lastSprite->pos = lastItem->m_10[0]->pos + pad;
         }
     }
 }
@@ -927,42 +978,42 @@ void CB3PostEventComponent::Func_E4CF0(int begin, int end, float x, float spacin
 extern bool g_fe_463D4D;                // 0x00463D4D
 
 // FUNCTION: 0x000e5270 ?Func_E5270@CB3PostEventComponent@@QAEXXZ
+// Adds a row for every flag bit (1..0x20) set in the front end request: type, text, sprite label and
+// prompt sprite(s).
 // (esc235: MATCH with plain bools + CONV_ALIGN_OBJ() and the `spr2 = 0; if (D4D) spr2 = ..; if (!spr2) {..}
 // else E4990` arm order. The game's EBP frame with no `and esp` and a/b at the top of the frame is a deleted
 // CVec2 (W class); the 8-aligned {b,a} pair struct gave the frame but put the pair below the spills (16), a
 // double (CONV_ALIGN_NEED) or no aligned object gave an ESP frame (93).)
-// Adds a row for every flag bit (1..0x20) set in the front end request: type, text, sprite label and
-// prompt sprite(s).
 void CB3PostEventComponent::Func_E5270()
 {
     CONV_ALIGN_OBJ();
     for (unsigned flag = 1; flag < 0x40; flag <<= 1) {
         if (!(g_frontEndRequest.m_1c & flag))
             continue;
-        bool a = false;
-        bool b = false;
-        CFeSpriteDef *spr = FeFindRowSource(flag, 0, &a);
-        if (!spr)
+        bool primaryFlag = false;
+        bool secondaryFlag = false;
+        CFeSpriteDef *primarySrc = FeFindRowSource(flag, 0, &primaryFlag);
+        if (!primarySrc)
             continue;
         int textId = FeTextIdForFlag(flag);
-        CFeSpriteDef *spr2 = 0;
+        CFeSpriteDef *secondarySrc = 0;
         if (g_fe_463D4D)
-            spr2 = FeFindRowSource(flag, 1, &b);
-        if (!spr2) {
-            int type;
+            secondarySrc = FeFindRowSource(flag, 1, &secondaryFlag);
+        if (!secondarySrc) {
+            int rowType;
             if (flag & 0x10)
-                type = 1;
+                rowType = 1;
             else if (flag & 0x20)
-                type = 2;
+                rowType = 2;
             else
-                type = 3;
-            int index = m_138;
-            SetRowType(index, 0, type);
-            FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
-            FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
-            FeRowPrompt(a, index, this, 2, 1);
+                rowType = 3;
+            int row = m_138;
+            SetRowType(row, 0, rowType);
+            FeRowSetText(this, row, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
+            FeRowLabel(primarySrc, this, row, 1, 1.0f, g_fe_571A54);
+            FeRowPrompt(primaryFlag, row, this, 2, 1);
         } else {
-            Func_E4990(4, m_138, textId, spr2, spr, b, a);
+            Func_E4990(4, m_138, textId, secondarySrc, primarySrc, secondaryFlag, primaryFlag);
         }
         m_138++;
     }
@@ -999,22 +1050,21 @@ bool CB3PostEventComponent::Func_E5390()
 }
 
 // FUNCTION: 0x000e53e0 ?Func_E53E0@CB3PostEventComponent@@QAEXHHH@Z
-// (esc195 FeRowLabel wrapper + esc196 FeRowIcon wrapper and Func_E48E0's own convention fix: MATCH)
 // Fills the row item `row` for the racer `racer` shown in the slot `slot`: place in the series, caption, name
 // and the three sprites; the local player's item is selected.
 void CB3PostEventComponent::Func_E53E0(int row, int racer, int slot)
 {
     SetRowType(row, 6, 3);
     const char *series = (const char *)&g_game.series;
-    int count = g_raceState.numRacers;
-    int pos;
-    for (pos = 0; pos < count; pos++) {
-        if (series[0x44 + pos] == racer)
+    int numRacers = g_raceState.numRacers;
+    int place;
+    for (place = 0; place < numRacers; place++) {
+        if (series[0x44 + place] == racer)
             goto found;
     }
-    pos = 0;
+    place = 0;
 found:
-    Raw<signed char>(0x1c0 + slot) = (signed char)pos;
+    Raw<signed char>(0x1c0 + slot) = (signed char)place;
     Raw<int>(0x180 + slot * 4) = ((const int *)(series + 0x2c))[racer];
     Raw<int>(0x1a0 + slot * 4) = ((const int *)(series + 0x14))[racer];
     Func_E7A70(0.0f, slot);
@@ -1068,16 +1118,40 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
     CONV_STACK(row);
     CONV_STACK(slot);
     CONV_STACK(racer);
-    CFeRowItem *item = &w->m_items[row];
+    CGt2dFrame *parent = (CGt2dFrame *)w->m_12c;
     int layer = w->m_layer + 1;
-    CGt2dFrame *n = FeAddChildRow((CGt2dFrame *)w->m_12c);
+    CFeRowItem *item = &w->m_items[row];
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = g_k3B168C[0];
+    n->size.y = g_k3B168C[0];
+    n->colour.x = g_k3B168C[0];
+    n->colour.y = g_k3B168C[0];
+    n->colour.z = g_k3B168C[0];
+    n->colour.w = g_k3B168C[0];
     item->m_08 = (int)n;
     FeResetRectRow((CFeSpriteDef *)item->m_08);
     w->m_1c8[row] = 6;
     w->m_1c8[8 + row] = 4;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
-    CVec2 sz(g_fe_5719C8, 30.0f);       // esc202: SetRowType's bar set-up form (0xE3F20)
+    CVec2 sz(g_fe_5719C8, 30.0f);
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float ky = k * 19.0f;
     float kx = k * 38.0f;
@@ -1169,56 +1243,55 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
 }
 
 // FUNCTION: 0x000e59a0 ?Func_E59A0@@YA_NPAVCB3PostEventComponent@@@Z
-// (formerly not matching: formerly not matching body and layout match; only callee-saved pushes: game pushes ecx/ebx/ebp/esi/edi at entry, here EBX is shrink-wrapped (pushed before the second loop, popped after it); tried: separate loop counter, if/else vs separate ifs, FindSlot key order)
 // Fills the row with one item per racer in the result order (the lobby's players for an online race,
 // halved for a split view) and sets each one's place from the lobby's scores.
-bool Func_E59A0(CB3PostEventComponent *w)
+bool Func_E59A0(CB3PostEventComponent *component)
 {
-    w->Func_E4A30();
-    bool online = g_fe_5A3759;
-    int count = g_netSession.m_numPlayers;
-    if (!online)
-        count = *((unsigned char *)&g_game + 0x2e183);
-    w->m_134 = 2;
-    w->m_1c8[0x35] = 1;
+    component->Func_E4A30();
+    bool isOnline = g_fe_5A3759;
+    int playerCount = g_netSession.m_numPlayers;
+    if (!isOnline)
+        playerCount = *((unsigned char *)&g_game + 0x2e183);
+    component->m_134 = 2;
+    component->m_1c8[0x35] = 1;
     if (g_fe_463D51)
-        count /= 2;
+        playerCount /= 2;
     int i;
-    if (online) {
-        for (i = 0; i < count; i++) {
-            Func_E5570(w, w->m_138, i, (signed char)g_playerOrder[i]);
-            w->m_138++;
+    if (isOnline) {
+        for (i = 0; i < playerCount; i++) {
+            Func_E5570(component, component->m_138, i, (signed char)g_playerOrder[i]);
+            component->m_138++;
         }
     } else {
-        for (i = 0; i < count; i++) {
-            Func_E5570(w, w->m_138, i, *((signed char *)&g_game + 0x2e178 + i));
-            w->m_138++;
+        for (i = 0; i < playerCount; i++) {
+            Func_E5570(component, component->m_138, i, *((signed char *)&g_game + 0x2e178 + i));
+            component->m_138++;
         }
     }
-    if (online) {
+    if (isOnline) {
         CB3GameMode *mode = g_game.current->mode;
-        for (i = 0; i < count; i++) {
-            CNetPlayer *p = g_netSession.m_players[i];
-            int id;
-            int key;
-            if (p) {
-                id = p->id;
-                SNetSlot *slot = g_netSession.FindSlot(id);
+        for (i = 0; i < playerCount; i++) {
+            CNetPlayer *player = g_netSession.m_players[i];
+            int playerId;
+            int sortKey;
+            if (player) {
+                playerId = player->id;
+                SNetSlot *slot = g_netSession.FindSlot(playerId);
                 if (slot) {
-                    key = slot->m_44;
-                    if (key < 0)
-                        key = g_playerScore[i];
+                    sortKey = slot->m_44;
+                    if (sortKey < 0)
+                        sortKey = g_playerScore[i];
                 } else {
-                    key = g_playerScore[i];
+                    sortKey = g_playerScore[i];
                 }
             } else {
-                id = g_netSession.m_localPlayerId;
-                key = mode->V58();
+                playerId = g_netSession.m_localPlayerId;
+                sortKey = mode->V58();
             }
-            g_playerOrder[Func_2B3B0(key, id)] = (unsigned char)i;
+            g_playerOrder[Func_2B3B0(sortKey, playerId)] = (unsigned char)i;
         }
     }
-    w->Func_E4BD0(0, w->m_138, g_k395BF0, g_k399654,0.0f);
+    component->Func_E4BD0(0, component->m_138, g_k395BF0, g_k399654,0.0f);
     return true;
 }
 
@@ -1279,33 +1352,33 @@ static __forceinline void FeCopySpriteInline(const CFeSpriteDef *src, CFeSpriteD
 void CB3PostEventComponent::Func_E8260(int index, bool up)
 {
     CFeRowItem *item = &m_items[index];
-    int layer = m_layer;
-    int fromRest = layer + 2;
-    int fromFirst = layer + 1;
-    int toFirst = fromFirst;
-    int toRest = fromRest;
+    int baseLayer = m_layer;
+    int fromRestLayer = baseLayer + 2;
+    int fromFirstLayer = baseLayer + 1;
+    int toFirstLayer = fromFirstLayer;
+    int toRestLayer = fromRestLayer;
     if (up) {
-        toFirst = fromFirst + 2;
-        toRest += 2;
+        toFirstLayer = fromFirstLayer + 2;
+        toRestLayer += 2;
     } else {
-        fromFirst += 2;
-        fromRest += 2;
+        fromFirstLayer += 2;
+        fromRestLayer += 2;
     }
     CFeSpriteDef **slot = &item->m_00;
     if (*slot) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(*(int *)(*slot)->m_38, toFirst);
-        FeCopySprite(*slot, spr);
-        g_feTexDict.Free(fromFirst, *slot);
-        *slot = spr;
+        CFeSpriteDef *newSprite = g_feTexDict.Alloc(*(int *)(*slot)->m_38, toFirstLayer);
+        FeCopySprite(*slot, newSprite);
+        g_feTexDict.Free(fromFirstLayer, *slot);
+        *slot = newSprite;
     }
     slot = item->m_10;
-    for (int i = 5; i != 0; i--, slot++) {
+    for (int remaining = 5; remaining != 0; remaining--, slot++) {
         if (*slot) {
             int parent = *(int *)(*slot)->m_38;
-            CFeSpriteDef *spr = g_feTexDict.Alloc(parent, toRest);
-            FeCopySpriteInline(*slot, spr);
-            g_feTexDict.FreeInline(*slot, fromRest);
-            *slot = spr;
+            CFeSpriteDef *newSprite = g_feTexDict.Alloc(parent, toRestLayer);
+            FeCopySpriteInline(*slot, newSprite);
+            g_feTexDict.FreeInline(*slot, fromRestLayer);
+            *slot = newSprite;
         }
     }
 }
@@ -1321,7 +1394,9 @@ void CFeRowItem::Func_E8A70(float value, int flag)
     }
     if (m_04 && m_00) {
         float d = value * 6.0f;
-        m_04->pos = CVec2(m_00->pos.x + d, m_00->pos.y + d);
+        CVec2 p(m_00->pos.x + d, 0.0f);
+        m_04->pos.x = p.x;
+        m_04->pos.y = m_00->pos.y + d;
         m_00->colour = Lerp(g_feRowColourDim, g_feWhite, value);
     }
     if (flag >= 0)
@@ -1350,18 +1425,17 @@ void CB3PostEventComponent::Func_E7640(int mode)
     CONV_ALIGN16_OBJ();
     int *req = (int *)&g_frontEndRequest;
     char *prof = (char *)g_profile;
-    int idx;
     int lim;
     int cur;
     int cls;
-    CFeSpriteDef *spr;
     if (mode == 2) {
         lim = *(int *)(prof + 0x44);
-        idx = m_138;
+        int idx = m_138;
+        int r = req[0x80 / 4];
         Raw<int>(0x1a0 + idx * 4) = lim;
-        Raw<int>(0x180 + idx * 4) = req[0x80 / 4];
+        Raw<int>(0x180 + idx * 4) = r;
         Func_E7A70(0.0f, idx);
-        spr = m_140[idx];
+        CFeSpriteDef *spr = m_140[idx];
         SetRowType(idx, 10, 4);
         FeRowSetText(this, idx, 0, g_textBank->strings[0x9d8], 0.0f, g_k3A7964);
         FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
@@ -1369,11 +1443,12 @@ void CB3PostEventComponent::Func_E7640(int mode)
         cls = 10;
     } else if (mode == 1) {
         lim = *(int *)(prof + 0x200) + g_44D14C;
-        idx = m_138;
+        int idx = m_138;
+        int r = req[0x7c / 4];
         Raw<int>(0x1a0 + idx * 4) = lim;
-        Raw<int>(0x180 + idx * 4) = req[0x7c / 4];
+        Raw<int>(0x180 + idx * 4) = r;
         Func_E7A70(0.0f, idx);
-        spr = m_140[idx];
+        CFeSpriteDef *spr = m_140[idx];
         SetRowType(idx, 10, 4);
         FeRowSetText(this, idx, 0, g_textBank->strings[0x9e2], 0.0f, g_k3A7964);
         FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
@@ -1381,24 +1456,25 @@ void CB3PostEventComponent::Func_E7640(int mode)
         cls = 5;
     } else {
         lim = *(int *)(prof + 0x40);
-        idx = m_138;
+        int idx = m_138;
+        int r = req[0x78 / 4];
         Raw<int>(0x1a0 + idx * 4) = lim;
-        Raw<int>(0x180 + idx * 4) = req[0x78 / 4];
+        Raw<int>(0x180 + idx * 4) = r;
         Func_E7A70(0.0f, idx);
-        spr = m_140[idx];
+        CFeSpriteDef *spr = m_140[idx];
         SetRowType(idx, 10, 4);
         FeRowSetText(this, idx, 0, g_textBank->strings[0x9d9], 0.0f, g_k3A7964);
         FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
         cur = req[0x78 / 4];
         cls = 4;
     }
-    int n = FindNextCar(cur, lim, cls);
+    cls = FindNextCar(cur, lim, cls);
     FeRowRefreshItem(m_138, this);
     m_138++;
-    if (n > 0) {
-        FeRowCarItem(this, n, n, m_138, 0xb, 0x9e0);
+    if (cls > 0) {
+        FeRowCarItem(this, cls, cls, m_138, 0xb, 0x9e0);
         FeRowRefreshItem(m_138, this);
-        if (n <= lim)
+        if (cls <= lim)
             m_1c8[0x36] = (signed char)m_138;
         m_138++;
     }
@@ -1441,47 +1517,47 @@ extern float g_fe_57198C;               // 0x0057198C (declared in C_vt_003AB500
 // sprite from g_fe_57198C towards 0; phases 3 and 4 only re-colour the camera target sprite.
 void CB3PostEventComponent::Func_E7EA0(float dt)
 {
-    float prev;
+    float prevTime;
     switch (g_feScreenPhase) {
     case 2 :
     case 5 :
         if (m_1c8[0x3c] == 0) {
-            float k = g_fe_5719CC;
-            prev = *(float *)& m_13c;
-            float acc = 0.0f;
+            float slideScale = g_fe_5719CC;
+            prevTime = *(float *)& m_13c;
+            float rowStart = 0.0f;
             {
-                unsigned char any = false;
+                unsigned char anyRowPending = false;
                 *(float *)& m_13c += dt;
                 {
                     int i = 0;
                     while (i < m_138) {
-                        int *row = &m_items[i].m_08;
-                        CVec2 p = ((CFeSpriteDef *)* row)->pos;
-                        if ((prev - acc) <= 0.0f) {
-                            if (*(float *)& m_13c - acc >= 0.0f) {
+                        int *spritePtr = &m_items[i].m_08;
+                        CVec2 pos = ((CFeSpriteDef *)* spritePtr)->pos;
+                        if ((prevTime - rowStart) <= 0.0f) {
+                            if (*(float *)& m_13c - rowStart >= 0.0f) {
                                 g_sfx.Func_141F90(0.75f, 1.25992f);
                             }
                         }
-                        if ((prev - acc) <= 0.4f) {
-                            if ((*(float *)& m_13c - acc) >= 0.4f) {
+                        if ((prevTime - rowStart) <= 0.4f) {
+                            if ((*(float *)& m_13c - rowStart) >= 0.4f) {
                                 g_sfx.Func_141400();
                             }
                         }
-                        p.x = g_fe_57198C + (k * ClampF(*(float *)& m_13c - acc, 0.0f, 0.4f)) * (0.0f - g_fe_57198C);
-                        ((CFeSpriteDef *)* row)->pos = p;
-                        acc += 0.4f;
+                        pos.x = g_fe_57198C + (slideScale * ClampF(*(float *)& m_13c - rowStart, 0.0f, 0.4f)) * (0.0f - g_fe_57198C);
+                        ((CFeSpriteDef *)* spritePtr)->pos = pos;
+                        rowStart += 0.4f;
                         if (m_1c8[i] == 0)
-                            any = true;
+                            anyRowPending = true;
                         i++;
                     }
                 }
-                if (any) {
+                if (anyRowPending) {
                     float a, b;
-                    Func_E7C40(&acc, &a, &b);
+                    Func_E7C40(&rowStart, &a, &b);
                     Func_E7DB0(b, a);
                 }
             }
-            m_1c8[0x3c] = *(float *)& m_13c > acc ? 1 : 0;
+            m_1c8[0x3c] = *(float *)& m_13c > rowStart ? 1 : 0;
         }
         break;
     case 3 :
@@ -1573,13 +1649,13 @@ void CB3PostEventComponent::Func_E84E0(float dt)
     if (m_1c8[0x3c] != 0) {
         if (m_1c8[0x32] < 0)
             return;
-        dt = *clock + dt;
-        *(MATCH_VOLATILE float *)clock = dt;
-        *clock = dt - (float)(int)dt;
-        dt = *clock * g_fe_571990;
-        dt = dt * 360.0f;
-        dt = dt * g_k3A1248;
-        c = Cos(dt);
+        float t = *clock + dt;
+        *(MATCH_VOLATILE float *)clock = t;
+        *clock = t - (float)(int)t;
+        float ph = *clock * g_fe_571990;
+        ph = ph * 360.0f;
+        ph = ph * g_k3A1248;
+        c = Cos(ph);
         m_items[m_1c8[0x32]].Func_E8A70((1.0f - c) * 0.5f, 3);
         return;
     }
@@ -1645,8 +1721,8 @@ void CB3PostEventComponent::Func_E84E0(float dt)
                 *clock = 0.0f;
             return;
         }
-        dt = *clock - horizon;
-        bool big = dt > 0.25f;
+        float d0 = *clock - horizon;
+        bool big = d0 > 0.25f;
         if (Raw<bool>(0x1fb) == big) {
             Raw<bool>(0x1fb) = !Raw<bool>(0x1fb);
             Func_E8260(m_1c8[0x31], Raw<bool>(0x1fb));
@@ -1664,7 +1740,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
         } else {
             float y1 = ((CFeSpriteDef *)m_items[i1].m_08)->pos.y;
             float y0 = ((CFeSpriteDef *)m_items[i0].m_08)->pos.y;
-            float cr = ClampF(dt, 0.0f, 0.25f);
+            float cr = ClampF(d0, 0.0f, 0.25f);
             float s = cr * g_fe_571A38;
             float d = (y1 - y0) * s;
             if (s >= 0.5f) {
@@ -1729,6 +1805,27 @@ static __forceinline void FeRowFreeRoot(void *p)
     list->heap->freeList = block;
 }
 
+// FeRowFreeRoot with the block taken before the parent's list (CB3PostEventComponent::Release's root).
+static __forceinline void FeFreeRootNode(void *p)
+{
+    CGt2dFrame *node = (CGt2dFrame *)p;
+    node->FreeChildren();
+    CFeBlock *block = (CFeBlock *)node - 1;
+    CFeBlockList *list = &node->parent->kids;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
 // FUNCTION: 0x000e99a0 ?Release@CB3PostEventComponent@@UAEXXZ (NONMATCHING body/frame/spill slots match; differs only in the first sprite free: game computes (layer+1)<<4 then +4 (lea ecx,[edi+1]; shl) where ours folds +0x14 into the displacement, and the order of the two loop-init spills/reloads (i, p); tried: pointer-walk p[-3..5] (the inner pointer walk with do/while gave 350 -> 98 differing lines), short layer, layer1 local, (short)(m_layer+1), per-item struct fields, decl order of i/p)
 // Widget slot 1: hands every item's sprite blocks (and the root node) back to their heaps.
 void CB3PostEventComponent::Release()
@@ -1744,11 +1841,11 @@ void CB3PostEventComponent::Release()
     for (; i < 8; i++, p += 9) {
         int type = m_1c8[i];
         if (p[-3]) {
-            g_feTexDict.FreeInline(p[-3], layer + 1);
+            FreeSpriteLayer(p[-3], layer + 1);
             p[-3] = 0;
         }
         if (p[-2]) {
-            g_feTexDict.FreeInline(p[-2], layer);
+            FreeSpriteLayer(p[-2], layer);
             p[-2] = 0;
         }
         if (p[0]) {
@@ -1759,19 +1856,23 @@ void CB3PostEventComponent::Release()
             FeRowFreeRoot(p[-1]);
             p[-1] = 0;
         }
-        void **q = p;
         int j = 0;
+        void **q = p + 1;
         do {
-            q++;
             if (*q) {
-                int l = (type == 0 && (j == 2 || j == 4)) ? layer + 3 : layer + 2;
-                g_feTexDict.FreeInline(*q, l);
+                int l;
+                if (type != 0 || (j != 2 && j != 4))
+                    l = layer + 2;
+                else
+                    l = layer + 3;
+                FreeSpriteLayer(*q, l);
                 *q = 0;
             }
             j++;
+            q++;
         } while (j < 5);
     }
-    FeRowFreeRoot(m_12c);
+    FeFreeRootNode(m_12c);
     m_12c = 0;
     m_130 = 0;
 }
@@ -1852,13 +1953,10 @@ bool Func_E6B70(CB3PostEventComponent *w)
     int row = w->m_138;
     w->m_134 = 4;
     FeRowNames(4, w, row);
-    w->m_138++;
-    CFeSpriteDef *ref = w->m_items[row].m_00;
-    CFeSpriteDef *s0 = w->m_items[row].m_10[0];
-    CFeSpriteDef *s1 = w->m_items[row].m_10[1];
-    float a = s0->size.x * 0.5f + s0->pos.x - (ref->size.x + ref->pos.x);
-    float b = s1->size.x * 0.5f + s1->pos.x - (ref->size.x + ref->pos.x);
-    w->Func_E68F0(w->m_138, b, a);
+    int n = ++w->m_138;
+    float ref = w->m_items[row].m_00->size.x + w->m_items[row].m_00->pos.x;
+    float a = w->m_items[row].m_10[0]->size.x * 0.5f + w->m_items[row].m_10[0]->pos.x - ref;
+    w->Func_E68F0(n, w->m_items[row].m_10[1]->size.x * 0.5f + w->m_items[row].m_10[1]->pos.x - (w->m_items[row].m_00->size.x + w->m_items[row].m_00->pos.x), a);
     int end = ++w->m_138;
     w->Func_E4BD0(0, end, 180.0f, 34.0f, g_fe_57198C);
     return true;
@@ -1906,23 +2004,19 @@ extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen 
 // Gives item `index` a 36 high prompt text sprite (slot `a`, text `b`, pivot x `v`) right of its first sprite.
 void CB3PostEventComponent::Func_E46D0(int index, float v, int a, int b)
 {
-    int layer = m_layer + 2;
-    CFeRowItem *item = &m_items[index];
-    unsigned short *buf = g_feTextHeap;
+    int layer = 2 + m_layer;
+    CFeRowItem *item = m_items + index;
+    unsigned short *text = g_feTextHeap;
     g_feTextHeap += 0x40;
-    FormatTitleText((wchar_t *)buf, (const wchar_t *)g_textBank->strings[b], 0x40, false);
+    FormatTitleText((wchar_t *) text, (const wchar_t *) g_textBank->strings[b], 0x40, false);
     CFeSpriteDef *ref = item->m_00;
     float width = ref->size.x;
     float refX = ref->pos.x;
-    CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(item->m_08, layer);
-    float x = width - 60.0f;
-    x = x * v;
-    x = x + refX;
-    item->m_10[a] = (CFeSpriteDef *)spr;
+    CHudSprite *spr = (CHudSprite *) g_feTexDict.Alloc(item->m_08, layer);
+    item->m_10[a] = (CFeSpriteDef *) spr;
     CVec2 pivot(v, 0.5f);
-    CVec2 pos(x + g_k3A7964, 0.0f);
-    spr->SetPromptText(g_font, (const wchar_t *)buf, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
-                       1, 1, 0, 36.0f, 0, FLT_MAX);
+    CVec2 pos((width - 60.0f) * v + refX + 30.0f, 0.0f);
+    spr->SetPromptText(g_font, (const wchar_t *) text, &pos, &pivot, (const CVec4 *) g_feCameraTarget, 1, 1, 0, 36.0f, 0, FLT_MAX);
 }
 
 extern int g_fe_4D4960[2];              // 0x004D4960 (the two numbers shown by the crash-breaker screen)
@@ -1935,39 +2029,37 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     int layer = m_layer + 1;
     CFeRowItem *item = &m_items[n];
     float scale = 1.0f;
-    float centre = g_fe_571A14;
-    CGt2dFrame *node = FeAddChildRow((CGt2dFrame *)m_12c);
-    item->m_08 = (int)node;
-    FeResetRectRow((CFeSpriteDef *)item->m_08);
-    m_1c8[n] = 4;
-    m_1c8[8 + n] = 4;
+    UTF16 *dst_0;
+    item->m_08 = (int) FeAddChildRow((CGt2dFrame *) m_12c);
+    FeResetRectRow((CFeSpriteDef *) item->m_08);
+    m_1c8[8 + n] = m_1c8[n] = 4;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
-    CVec2 sz(g_fe_5719C8, 30.0f);       // esc202: SetRowType's bar set-up form (0xE3F20)
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    float ky = k * 19.0f;
-    float kx = k * 38.0f;
-    float inv = 1.0f / sz.x;
-    spr->invSize.x = kx * inv * sz.y;
-    spr->invSize.y = ky * inv * sz.y;
+    float inv = 1.0f / g_fe_5719C8;
+    float w = g_fe_5719C8;
+    CVec2 sz(w, 30.0f);
+    spr->invSize.x = k * inv * sz.y;
+    spr->invSize.y = k * inv * sz.y;
     CVec2 pivot(scale, 0.5f);
-    CVec2 anchor(centre, 0.0f);
-    spr->pos = anchor - pivot * sz;
+    CVec2 anchor(g_fe_571A14, 0.0f);
+    CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
+    spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
     spr->size = sz;
-    spr->colour = *(const CVec4 *)g_feCameraTarget;
-    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    spr->colour = *(const CVec4 *) g_feCameraTarget;
+    spr->draw = (PFN_FeSpriteDraw) HudDrawBar;
     FeRowPromptText(this, n, 0.0f, 0, 0x9cd);
     {
         UTF16 *text = g_feTextHeap;
+        dst_0 = text;
         g_feTextHeap += 0x10;
-        UTF16 *dst = text;
         int v = g_fe_4D4960[1];
         if (v < 0) {
-            *dst++ = g_minusSign;
             v = -v;
+            *dst_0++ = g_minusSign;
         }
-        IntToWStr(dst, v, 1, 0);
-        FeRowLabel((CFeSpriteDef *)text, this, n, 1, 0.5f, b);
+        IntToWStr(dst_0, v, 1, 0);
+        FeRowLabel((CFeSpriteDef *) text, this, n, 1, 0.5f, b);
     }
     {
         UTF16 *text = g_feTextHeap;
@@ -1979,7 +2071,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
             v = -v;
         }
         IntToWStr(dst, v, 1, 0);
-        FeRowLabel((CFeSpriteDef *)text, this, n, 2, 0.5f, a);
+        FeRowLabel((CFeSpriteDef *) text, this, n, 2, 0.5f, a);
     }
 }
 
@@ -1993,23 +2085,31 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     int layer = m_layer + 1;
     CGt2dFrame *n = FeAddChildRow((CGt2dFrame *)m_12c);
     item->m_08 = (int)n;
-    FeResetRectRow((CFeSpriteDef *)item->m_08);
+    CFeSpriteDef *rs = (CFeSpriteDef *)item->m_08;
+    rs->pos.x = 0.0f;
+    rs->pos.y = 0.0f;
+    rs->size.x = g_k3B168C[0];
+    rs->size.y = g_k3B168C[0];
+    rs->colour.x = g_k3B168C[0];
+    rs->colour.y = g_k3B168C[0];
+    rs->colour.z = g_k3B168C[0];
+    rs->colour.w = g_k3B168C[0];
     m_1c8[index] = 3;
     m_1c8[8 + index] = 4;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
-    CVec2 sz(g_fe_5719C8, 30.0f);       // esc202: SetRowType's bar set-up form (0xE3F20)
-    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    CVec2 sz(g_fe_5719C8, g_k3A7964);
+    float k = g_k3B168C[0] / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float ky = k * 19.0f;
-    float kx = k * 38.0f;
-    float inv = 1.0f / sz.x;
+    float kx = k * g_k399654;
+    float inv = g_k3B168C[0] / sz.x;
     spr->invSize.x = kx * inv * sz.y;
     spr->invSize.y = ky * inv * sz.y;
-    CVec2 pivot(1.0f, 0.5f);
+    CVec2 pivot(g_k3B168C[0], 15.0f);
     CVec2 anchor(g_fe_571A14, 0.0f);
     spr->pos = anchor - pivot * sz;
     spr->size = sz;
-    spr->colour = *(const CVec4 *)g_feCameraTarget;
+    spr->colour = g_feWhite;
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
     const UTF16 *text;
     if (count == 1) {
@@ -2024,18 +2124,17 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     item->m_10[0] = label;
     CVec2 labelPivot(0.5f, 0.5f);
     CVec2 labelPos(320.0f, 0.0f);
-    ((CHudSprite *)label)->SetPromptText(g_font, text, &labelPos, &labelPivot, (const CVec4 *)g_feCameraTarget, 1, 1, 0,
-                                         28.0f, 0, FLT_MAX);
+    ((CHudSprite *)label)->SetPromptText(g_font, text, &labelPos, &labelPivot, &g_feWhite, 1, 1, 0, 28.0f, 0, FLT_MAX);
     spr = item->m_00;
     label = item->m_10[0];
     CVec2 oldPos = spr->pos;
     CVec2 oldSize = spr->size;
     CVec2 sz2(label->size.x + 60.0f, oldSize.y);
     CVec2 anchor2(label->pos.x - 30.0f, oldPos.y);
-    float k2 = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float k2 = g_k3B168C[0] / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float ky2 = k2 * 19.0f;
-    float kx2 = k2 * 38.0f;
-    float inv2 = 1.0f / sz2.x;
+    float kx2 = k2 * g_k399654;
+    float inv2 = g_k3B168C[0] / sz2.x;
     spr->invSize.x = kx2 * inv2 * sz2.y;
     spr->invSize.y = ky2 * inv2 * sz2.y;
     CVec2 pivot2(0.0f, 0.0f);
@@ -2045,14 +2144,16 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
 }
 
+// The tally counts (bytes, g_frontEndRequest+0x35C..0x363 = 0x463FD4..) and the counts already shown
+// (ints, +0x368..0x384 = 0x463FE0..).
+static inline int TallyCount(int i) { return ((signed char *)&g_frontEndRequest)[0x35C + i]; }
+static inline int TallyUsed(int i) { return ((int *)((char *)&g_frontEndRequest + 0x368))[i]; }
 // FUNCTION: 0x000e66b0 ?Func_E66B0@CB3PostEventComponent@@QAEXXZ (NONMATCHING only the load/add schedule of the third count sum (game loads the three ints before the movsx bytes and ends with `sub eax,[0x463fe0]`) - ours reassociates into all adds then all subs; convention, pad and the two other rows match; tried: one expression in both index orders, stepwise += / -= both orders, parenthesised differences, sum-minus-sum, five named diffs, rolled loop skipping i==3 (best of these, 16 diff lines vs 18); esc128: descending loop skipping 3 (28, two loads fewer), an inline cnt-used helper per term (29), `+ -used[i]` terms (29), unsigned used (40); suspect: the game's terms come from separate named fields/globals or an unrolled descending loop, so c2 keeps the left-to-right chain; best score 29)
 // Adds a row for each non-zero tally count (this=ESI).
 void CB3PostEventComponent::Func_E66B0()
 {
     char *req = (char *)&g_frontEndRequest;
-    const signed char *cnt = (const signed char *)(req + 0x35C);
-    const int *used = (const int *)(req + 0x368);
-    int n = cnt[7] - used[7];
+    int n = TallyCount(7) - TallyUsed(7);
     if (n > 0) {
         Func_E6320(m_138, 0x9BC, 0x9BD, n);
         m_138++;
@@ -2062,7 +2163,8 @@ void CB3PostEventComponent::Func_E66B0()
         Func_E6320(m_138, 0x9BE, 0x9BF, n);
         m_138++;
     }
-    n = cnt[5] - used[5] + cnt[4] - used[4] + cnt[2] - used[2] + cnt[1] - used[1] + cnt[0] - used[0];
+    n = TallyCount(5) - TallyUsed(5) + TallyCount(4) - TallyUsed(4) + TallyCount(2) - TallyUsed(2) + TallyCount(1) - TallyUsed(1) + TallyCount(0);
+    n -= TallyUsed(0);
     if (n > 0) {
         Func_E6320(m_138, 0x9C0, 0x9C1, n);
         m_138++;
@@ -2072,36 +2174,36 @@ void CB3PostEventComponent::Func_E66B0()
 // FUNCTION: 0x000e6780 ?Func_E6780@@YA_NPAVCB3PostEventComponent@@@Z
 // Starts the results row: the tally rows (or the request's rows), laid out in columns, with the
 // last row's sprite moved under its predecessor.
-bool Func_E6780(CB3PostEventComponent *w)
+bool Func_E6780(CB3PostEventComponent *comp)
 {
-    w->Func_E4A30();
-    float z = g_fe_57198C;
-    int begin = w->m_138;
-    w->m_134 = 3;
-    bool tail;
+    comp->Func_E4A30();
+    float colX = g_fe_57198C;
+    int firstRow = comp->m_138;
+    comp->m_134 = 3;
+    bool stackLastRow;
     if (g_fe_463D4D) {
-        w->Func_E6200();
-        w->Func_E4BD0(begin, w->m_138, 150.0f, 34.0f, z);
-        begin = w->m_138;
-        w->Func_E5270();
-        w->Func_E4BD0(begin, w->m_138, g_k38875C,50.0f, z);
-        tail = g_fe_463D50;
+        comp->Func_E6200();
+        comp->Func_E4BD0(firstRow, comp->m_138, 150.0f, 34.0f, colX);
+        firstRow = comp->m_138;
+        comp->Func_E5270();
+        comp->Func_E4BD0(firstRow, comp->m_138, g_k38875C,50.0f, colX);
+        stackLastRow = g_fe_463D50;
     } else {
-        w->Func_E66B0();
-        w->Func_E4CF0(begin, w->m_138, 180.0f, 34.0f, z);
-        begin = w->m_138;
+        comp->Func_E66B0();
+        comp->Func_E4CF0(firstRow, comp->m_138, 180.0f, 34.0f, colX);
+        firstRow = comp->m_138;
         if (g_frontEndRequest.m_1c & 0x10)
-            w->Func_E5270();
-        w->Func_E6200();
-        w->Func_E4BD0(begin, w->m_138, g_k398378, g_k39697C, z);
-        tail = g_fe_463D4F;
+            comp->Func_E5270();
+        comp->Func_E6200();
+        comp->Func_E4BD0(firstRow, comp->m_138, g_k398378, g_k39697C, colX);
+        stackLastRow = g_fe_463D4F;
     }
-    if (tail && w->m_138 > 1) {
-        w->Func_E4BD0(0, w->m_138 - 1, 150.0f, 34.0f, z);
-        int n = w->m_138;
-        CFeSpriteDef *prev = (CFeSpriteDef *)w->m_items[n - 2].m_08;
-        CFeSpriteDef *last = (CFeSpriteDef *)w->m_items[n - 1].m_08;
-        last->pos = CVec2(z, prev->pos.y + 50.0f);
+    if (stackLastRow && comp->m_138 > 1) {
+        comp->Func_E4BD0(0, comp->m_138 - 1, 150.0f, 34.0f, colX);
+        int rowCount = comp->m_138;
+        CFeSpriteDef *prevSprite = (CFeSpriteDef *)comp->m_items[rowCount - 2].m_08;
+        CFeSpriteDef *lastSprite = (CFeSpriteDef *)comp->m_items[rowCount - 1].m_08;
+        lastSprite->pos = CVec2(colX, prevSprite->pos.y + 50.0f);
     }
     return true;
 }
@@ -2135,20 +2237,29 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
 // FeFindRowSprite fills the tag (back to 0x400 once the row has a text), then FeRowUpdateText draws it.
 void __stdcall Func_E9C50(CB3PostEventComponent *w)
 {
-    if (w->m_active &&w->m_134 == 3) {
-        int k = 0xEC;
-        for (int i = 0; i < w->m_138; i++, k += 2) {
-            for (int j = 0; j < 2; j++) {
-                short *tag = &((short *)w)[k + j];
-                if (!(*tag & 0x400)) {
-                    bool bit = ((unsigned)(int)*tag >> 8) & 1;
-                    CFeSpriteDef *spr = FeFindRowSprite(i, w, *tag, j);
-                    if (*tag & 0x400) {
-                        int slot = bit ? 1 : (j == 0) + 1;
-                        FeRowUpdateText(i, (const unsigned short *)spr, 1.0f, w, slot);
+    if (w->m_active && w->m_134 == 3) {
+        int i = 0;
+        if (i < w->m_138) {
+            volatile int k = 0xEC;
+            do {
+                for (int j = 0; j < 2; j++) {
+                    short *tag = (short *)w + k + j;
+                    if (!(*tag & 0x400)) {
+                        int bit = ((unsigned)(int)*tag >> 8) & 1;
+                        CFeSpriteDef *spr = FeFindRowSprite(i, w, *tag, j);
+                        if (*tag & 0x400) {
+                            int slot = bit ? 1 : (j == 0) + 1;
+                            FeRowUpdateText(i, (const unsigned short *)spr, 1.0f, w, slot);
+                        }
                     }
                 }
-            }
+                int ni = i + 1;
+                int nk = k + 2;
+                int n = w->m_138;
+                i = ni;
+                k = nk;
+                if (i >= n) break;
+            } while (1);
         }
     }
 }
@@ -2171,12 +2282,22 @@ extern char *g_572988[];                // 0x00572988 net player objects (+8 id)
 extern int g_5A3400;                    // 0x005A3400 net result records
 extern char g_5A3180[];                 // 0x005A3180 net result records (0x50 bytes, +0 id)
 
-static char *NetRecordOf(int id)
+static __forceinline char *NetRecordOf(int id)
 {
     for (int i = 0; i < g_5A3400; i++)
-        if (*(int *)(g_5A3180 + i * 0x50) == id)
+        if (id == *(int *)(g_5A3180 + i * 0x50))
             return g_5A3180 + i * 0x50;
     return 0;
+}
+
+#include "profile/records.h"
+// Whether `player` holds one of the table's five places.
+static __forceinline bool RecordHeldBy(const SRecordTable *table, int player)
+{
+    for (int i = 0; i < 5; i++)
+        if (table->rows[i].player == player)
+            return true;
+    return false;
 }
 
 // FUNCTION: 0x000e4e10 FeFindRowSource (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
@@ -2189,37 +2310,41 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
     CONV_STACK(flag);
     CONV_STACK(mode);
     CONV_STACK(found);
-    bool net = g_fe_5A3759 != 0;
     unsigned short *result = 0;
-    char *res = 0;                      // ESI: the racer's result copy (racerPool[mode] + 0x16D0)
-    char *recA = 0;                     // EDI: net record (mode 1)
-    char *recB = 0;                     // EBX: net record of the other player (two players)
-    if (!net)
-        res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
-    else {
+    bool net = g_fe_5A3759;
+    char *res;
+    char *recA;
+    char *recB = 0;
+    if (net) {
         CB3GameMode *gm = g_game.current->mode;
         if (gm->V37() == 4 && (!NetAllPlayersFinished() || !((char *)g_game.current->mode)[0x73])) {
-            // nothing to show yet
+            recA = 0;
+            res = 0;
         } else if (mode == 1) {
             int id = -1;
             for (int i = 0; i < g_5729A8; i++)
                 if (g_572988[i])
                     id = *(int *)(g_572988[i] + 8);
+            res = 0;
             recA = NetRecordOf(id);
         } else {
             res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+            recA = 0;
+            int id = -1;
             if (g_5729A8 == 2) {
-                int id = -1;
-                for (int i = 0; i < 2; i++)
+                for (int i = 0; i < g_5729A8; i++)
                     if (g_572988[i])
                         id = *(int *)(g_572988[i] + 8);
                 recB = NetRecordOf(id);
             }
         }
+    } else {
+        res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+        recA = 0;
     }
     CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
     if (flag & 0xF) {
-        char *track = (char *)&g_progress + FindTrackIndex(g_45B9B0) * 0x230;
+        STrackRecords *track = (STrackRecords *)&g_progress + FindTrackIndex(g_45B9B0);
         int kind;
         switch (flag) {
         case 1:
@@ -2239,15 +2364,21 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
         case 2: {
             result = g_feTextHeap;
             g_feTextHeap += 0x10;
-            if (res || recA) {
-                int v = res ? *(int *)(res + 0x68) : *(int *)(recA + 0x24);
-                UTF16 *p = result;
-                if (v < 0) {
-                    *p++ = g_minusSign;
-                    v = -v;
-                }
-                IntToWStr(p, v, 1, 0);
+            int v;
+            if (res)
+                v = *(int *)(res + 0x68);
+            else if (recA)
+                v = *(int *)(recA + 0x24);
+            else {
+                kind = 1;
+                break;
             }
+            UTF16 *p = result;
+            if (v < 0) {
+                *p++ = g_minusSign;
+                v = -v;
+            }
+            IntToWStr(p, v, 1, 0);
             kind = 1;
             break;
         }
@@ -2270,42 +2401,39 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
         default:
             return 0;
         }
-        const signed char *e = (const signed char *)(track + 0x14 + kind * 0x8C);
-        for (int i = 0; i < 5; i++, e += 0x1C)
-            if (*e == mode) {
-                *found = true;
-                return (CFeSpriteDef *)result;
-            }
-        *found = false;
+        *found = RecordHeldBy(&track->tables[kind], mode);
         return (CFeSpriteDef *)result;
     }
-    // The car's record tables (0x00452540 = g_progress + 0x4EC0, 0x17C bytes per car).
-    char *car = (char *)&g_progress + 0x4EC0 + FindVehicleIndex(g_44D678) * 0x17C;
-    if (flag == 0x10) {
-        if (res || recA)
-            result = fe->AddMoney(res ? *(int *)(res + 0x98) : *(int *)(recA + 0x40));
-        const signed char *e = (const signed char *)(car + 0x14);
-        for (int i = 0; i < 5; i++, e += 0x1C)
-            if (*e == mode) {
-                *found = true;
-                return (CFeSpriteDef *)result;
-            }
-        *found = false;
+    SEventRecords *car = ((SRecords *)&g_progress)->events + FindVehicleIndex(g_44D678);
+    switch (flag) {
+    case 0x20: {
+        if (mode)
+            return 0;
+        int extra;
+        if (net) {
+            if (!recB)
+                break;
+            extra = *(int *)(recB + 0x40);
+        } else
+            extra = g_73E118;
+        int money = *(int *)(res + 0x98) + extra;
+        if (money == -1)
+            break;
+        result = fe->AddMoney(money);
+        *found = HasResultFor(&car->results, 0);
         return (CFeSpriteDef *)result;
     }
-    if (flag != 0x20 || mode != 0)
+    case 0x10:
+        if (res)
+            result = fe->AddMoney(*(int *)(res + 0x98));
+        else if (recA)
+            result = fe->AddMoney(*(int *)(recA + 0x40));
+        *found = RecordHeldBy(&car->times, mode);
+        return (CFeSpriteDef *)result;
+    default:
         return 0;
-    int extra;
-    if (net) {
-        if (!recB)
-            return (CFeSpriteDef *)result;
-        extra = *(int *)(recB + 0x40);
-    } else
-        extra = g_73E118;
-    if (*(int *)(res + 0x98) + extra == -1)
-        return (CFeSpriteDef *)result;
-    result = fe->AddMoney(*(int *)(res + 0x98) + extra);
-    *found = HasResultFor((const SResultTable *)(car + 0x8C), 0);
+    }
+    *found = false;
     return (CFeSpriteDef *)result;
 }
 
@@ -2318,6 +2446,13 @@ extern UTF16 g_feThousandsSep;          // 0x003F7B00 L','
 extern char g_739C60[];                 // 0x00739C60 the breaker state BreakerKind reads (EDX)
 
 static inline CFeSpriteDef *RowText(int id) { return (CFeSpriteDef *)g_textBank->strings[id]; }
+
+// esc44 form: BreakerKind called through a wrapper that holds no aligned object, so it keeps its third
+// register parameter (state=EDX, as the game).
+static __forceinline int RowBreakerKind(unsigned char a, unsigned char b)
+{
+    return BreakerKind(&g_breakerState, a, b);
+}
 
 // A signed count into a 0x10-character slice of the screen text heap.
 static CFeSpriteDef *RowCount(int v, UTF16 sep)
@@ -2341,123 +2476,202 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
 // the text is then 0x9CC. Online the values come from the net result records.
 CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, unsigned bit, int mode)
 {
-    CONV_STACK(w);                      // index=EAX, the rest on the stack, ret 0xC (as the old stand-in)
+    CONV_STACK(w);
     CONV_STACK(bit);
     CONV_STACK(mode);
-    bool net = g_fe_5A3759 != 0;
-    int t = index * 2 + 0xEC;           // the game keeps this short index (`lea eax,[eax+eax+0xec]`, [esp+0x14])
-    unsigned short *tags = (unsigned short *)w + t;
+    CFeSpriteDef *result = 0;
+    char *recB = 0;
+    bool net = g_fe_5A3759;
+    int t = index * 2 + 0xEC;
     unsigned short *tag = (unsigned short *)w + (t + mode);
     *tag = 0x400;
-    char *res = 0;                      // EAX: the racer's result copy (racerPool[mode] + 0x16D0)
-    char *recA = 0;                     // EDI: net record (mode 1)
-    char *recB = 0;                     // EBP: net record of the other player (two players)
-    if (!net)
-        res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
-    else {
+    char *res;
+    char *recA;
+    UTF16 *buf;
+    int v;
+    if (net) {
         CB3GameMode *gm = g_game.current->mode;
         if (gm->V37() == 4 && (!NetAllPlayersFinished() || !((char *)g_game.current->mode)[0x73])) {
-            // nothing to show yet
+            recA = 0;
+            res = 0;
         } else if (mode == 1) {
             int id = -1;
             for (int i = 0; i < g_5729A8; i++)
                 if (g_572988[i])
                     id = *(int *)(g_572988[i] + 8);
+            res = 0;
             recA = NetRecordOf(id);
         } else {
             res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+            recA = 0;
+            int id = -1;
             if (g_5729A8 == 2) {
-                int id = -1;
-                for (int i = 0; i < 2; i++)
+                for (int i = 0; i < g_5729A8; i++)
                     if (g_572988[i])
                         id = *(int *)(g_572988[i] + 8);
                 recB = NetRecordOf(id);
             }
         }
+    } else {
+        res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+        recA = 0;
     }
     CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
     switch (bit) {
     case 0x01: {
-        int v = g_fe_463D49 ? g_seriesTotalA : res ? *(int *)(res + 0x4C) : recA ? *(int *)(recA + 0x40) : 0;
-        return RowCount(v, g_feThousandsSep);
+        v = 0;
+        buf = g_feTextHeap;
+        g_feTextHeap += 0x10;
+        result = (CFeSpriteDef *)buf;
+        if (g_fe_463D49)
+            v = g_seriesTotalA;
+        else if (res)
+            v = *(int *)(res + 0x4C);
+        else if (recA)
+            v = *(int *)(recA + 0x40);
+        UTF16 *p = buf;
+        if (v < 0) {
+            *p = g_minusSign;
+            v = -v;
+            p++;
+        }
+        IntToWStr(p, v, 1, g_feThousandsSep);
+        break;
     }
     case 0x02:
         return RowText(0x24A + *(short *)res);
     case 0x04:
         if (res)
-            return (CFeSpriteDef *)fe->AddTime(*(float *)(res + 0xC));
-        if (recA)
-            return (CFeSpriteDef *)fe->AddTime(*(float *)(recA + 0x1C));
-        *tag = (unsigned short)bit;
-        return RowText(0x9CC);
-    case 0x08: {
-        int v = g_fe_463D49 ? g_seriesTotalB : res ? *(int *)(res + 0x68) : recA ? *(int *)(recA + 0x24) : 0;
-        return RowCount(v, 0);
-    }
+            result = (CFeSpriteDef *)fe->AddTime(*(float *)(res + 0xC));
+        else if (recA)
+            result = (CFeSpriteDef *)fe->AddTime(*(float *)(recA + 0x1C));
+        else {
+            *tag = (unsigned short)bit;
+            return RowText(0x9CC);
+        }
+        break;
+    case 0x08:
+        v = 0;
+        buf = g_feTextHeap;
+        g_feTextHeap += 0x10;
+        result = (CFeSpriteDef *)buf;
+        if (g_fe_463D49)
+            v = g_seriesTotalB;
+        else if (res)
+            v = *(int *)(res + 0x68);
+        else if (recA)
+            v = *(int *)(recA + 0x24);
+        goto fmt;
     case 0x10:
-    case 0x20:
-    case 0x80: {
-        int ro = bit == 0x10 ? 0x84 : bit == 0x20 ? 0x90 : 0x98;
-        int ao = bit == 0x10 ? 0x2C : bit == 0x20 ? 0x38 : 0x40;
         if (res)
-            return (CFeSpriteDef *)fe->AddMoney(*(int *)(res + ro));
-        if (recA)
-            return (CFeSpriteDef *)fe->AddMoney(*(int *)(recA + ao));
-        *tag = (unsigned short)bit;
-        return RowText(0x9CC);
-    }
+            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(res + 0x84));
+        else if (recA)
+            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(recA + 0x2C));
+        else {
+            *tag = (unsigned short)bit;
+            goto notext;
+        }
+        break;
+    case 0x20:
+        if (res)
+            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(res + 0x90));
+        else if (recA)
+            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(recA + 0x38));
+        else {
+            *tag = (unsigned short)bit;
+            goto notext;
+        }
+        break;
     case 0x40: {
         unsigned char b = 0;
         if (g_fe_463D51) {
-            if (net)
-                b = mode == 0 ? (recB ? (unsigned char)recB[0x3C] : 0xFF) : *(unsigned char *)(g_739C60 + 0x1CD4);
-            else
+            if (net) {
+                if (mode == 0) {
+                    if (!recB)
+                        goto fail40;
+                    b = (unsigned char)recB[0x3C];
+                } else
+                    b = *(unsigned char *)(g_739C60 + 0x1CD4);
+            } else
                 b = *((unsigned char *)g_739C60 + 0x1CD4 + (mode == 0) * 0x27E0);
-            if (b == 0xFF) {
-                *tag = 0x40;
-                return RowText(0x9CC);
-            }
+            if (b == 0xFF)
+                goto fail40;
         }
         unsigned char a;
-        if (net && mode != 0) {
-            if (!recA) {
-                *tag = 0x40;
-                return RowText(0x9CC);
-            }
-            a = (unsigned char)recA[0x3C];
-        } else {
-            if (net && !res) {
-                tags[0] = 0x40;
-                return RowText(0x9CC);
-            }
+        if (net) {
+            if (mode == 0) {
+                if (!res) {
+                    ((unsigned short *)w)[t + mode] = (unsigned short)bit;
+                    return RowText(0x9CC);
+                }
+                a = (unsigned char)res[0x94];
+            } else if (recA)
+                a = (unsigned char)recA[0x3C];
+            else
+                goto fail40;
+        } else
             a = (unsigned char)res[0x94];
-        }
-        return RowText(FeTextIdForType(BreakerKind((const CBreakerState *)g_739C60, a, b)));
+        return RowText(FeTextIdForType(BreakerKind(&g_breakerState, a, b)));
+    fail40:
+        *tag = (unsigned short)bit;
+        return RowText(0x9CC);
     }
+    case 0x80:
+        if (res)
+            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(res + 0x98));
+        else if (recA)
+            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(recA + 0x40));
+        else {
+            *tag = (unsigned short)bit;
+            goto notext;
+        }
+        break;
     case 0x100: {
         if (mode != 0)
             return 0;
         int extra;
         if (net) {
-            if (!recB || !((char *)g_game.current->mode)[0x72]) {
-                tags[0] = 0x100;
+            if (!recB) {
+                ((unsigned short *)w)[t + mode] = (unsigned short)bit;
                 return RowText(0x9CC);
+            }
+            if (!((char *)g_game.current->mode)[0x72]) {
+                ((unsigned short *)w)[t + mode] = (unsigned short)bit;
+                goto notext;
             }
             extra = *(int *)(recB + 0x40);
         } else
             extra = g_73E118;
-        return (CFeSpriteDef *)fe->AddMoney(*(int *)(res + 0x98) + extra);
+        int money = *(int *)(res + 0x98) + extra;
+        result = (CFeSpriteDef *)fe->AddMoney(money);
+        break;
     }
     case 0x200: {
-        if (!res && !recA) {
-            g_feTextHeap += 0x10;
-            *tag = 0x200;
-            return RowText(0x9CC);
+        buf = g_feTextHeap;
+        g_feTextHeap += 0x10;
+        result = (CFeSpriteDef *)buf;
+        if (res)
+            v = *(int *)(res + 0x88);
+        else if (recA)
+            v = *(int *)(recA + 0x30);
+        else {
+            *tag = (unsigned short)bit;
+            goto notext;
         }
-        return RowCount(res ? *(int *)(res + 0x88) : *(int *)(recA + 0x30), 0);
+    fmt:
+        UTF16 *p = buf;
+        if (v < 0) {
+            *p = g_minusSign;
+            v = -v;
+            p++;
+        }
+        IntToWStr(p, v, 1, 0);
+        break;
     }
     }
-    return 0;
+    return result;
+notext:
+    return RowText(0x9CC);
 }
 
 // MVP drafts (round 65): the race-summary rows 0xE6F60 (harness-visible since p564) and their per-frame reveal 0xE8BC0 (still B3_MVP only).
@@ -2479,8 +2693,8 @@ float g_feRowFadeB[2];                  // 0x004688AC
 static __forceinline void FeSummaryRow(CB3PostEventComponent *w, int value, int textId, int type, int typeArg)
 {
     int idx = w->m_138;
-    w->Raw<int>(0x1a0 + idx * 4) = value;
     w->Raw<int>(0x180 + idx * 4) = 0;
+    w->Raw<int>(0x1a0 + idx * 4) = value;
     w->Func_E7A70(0.0f, idx);
     CFeSpriteDef *spr = w->m_140[idx];
     w->SetRowType(idx, type, typeArg);
@@ -2496,40 +2710,28 @@ static __forceinline void FeRowBadge(CB3PostEventComponent *w, const CFeUVRect *
     w->Func_E47B0(uv, index, slot);
 }
 
-// FUNCTION: 0x000e6f60 ?Func_E6F60@CB3PostEventComponent@@ (NONMATCHING esc195: 1362 -> 1360 with the FeRowLabel wrapper; esc196: FeSummaryRow `__forceinline` (the game expands those rows inline) 1360 -> 893, ours 400 insns vs 475, 260 moved: next, compare the remaining rows against the disassembly; MVP draft (p564: harness-visible) from the disassembly, round 65; this=ECX, mode=EAX, `and esp,-16`
-// frame; not tried for a match)
+// FUNCTION: 0x000e6f60 ?Func_E6F60@CB3PostEventComponent@@ (NONMATCHING 99.9%, score 9: only mode 2's
+// `lea eax,[edx+ecx]` (v64+v60) comes out `[ecx+edx]`. Mode 2 if/else but modes 1/0 with an early `break` puts the
+// shared FeRowSetLabel tail in mode 2's block like the game; the mode 0 sum indexed off g_frontEndRequest itself
+// (not `req`) keeps it unreduced. The lea flips only when v60 is a named 2-use local, which loses row 1's `mov eax,ecx`.)
 // The score rows of the race summary for `mode` (0 = BURNOUT POINTS, 1 = TAKEDOWN BREAKDOWN, 2 = the third
 // summary): the rows of the race, then a type-9 total row. In a two-player/online session only the total.
 void CB3PostEventComponent::Func_E6F60(int mode)
 {
+    CONV_ALIGN16_OBJ();
     char *req = (char *)&g_frontEndRequest;
-    int total = 0;
     const CFeUVRect *badge = 0;
-    if (mode == 1) {
-        const CFeUVRect *badge1 = 0;
+    int total = 0;
+    char *prof = (char *)g_profile;
+    int row;
+    switch (mode) {
+    case 2:
         if (req[0x6F] || g_fe_463D4E) {
-            total = *(int *)((char *)g_profile + 0x200) - *(int *)(req + 0x7C) + g_44D14C;
-        } else {
-            if ((signed char)req[0x35E] - *(int *)(req + 0x370) > 0)
-                badge1 = &g_feUV_571A88;
-            for (int *p = (int *)(req + 0x38); p < (int *)(req + 0x44); p++)
-                total += *p;
-            FeSummaryRow(this, *(int *)(req + 0x38), 0x9E3, 7, 2);
-            m_138++;
-            FeSummaryRow(this, *(int *)(req + 0x3C), 0x9E4, 7, 2);
-            if (badge1)
-                FeRowBadge(this, badge1, m_138, 2);
-            m_138++;
-            FeSummaryRow(this, *(int *)(req + 0x40), 0x9E5, 7, 2);
-            m_138++;
-        }
-    } else if (mode == 2) {
-        if (req[0x6F] || g_fe_463D4E) {
-            total = *(int *)((char *)g_profile + 0x44) - *(int *)(req + 0x80);
+            total = *(int *)(prof + 0x44) - *(int *)(req + 0x80);
         } else {
             if ((signed char)req[0x361] - *(int *)(req + 0x37C) > 0)
                 badge = &g_feUV_5719F8;
-            total = *(int *)(req + 0x64) + *(int *)(req + 0x60);
+            total = *(int *)(req + 0x60) + *(int *)(req + 0x64);
             switch (*(int *)(req + 0x68)) {
             case 4: total /= 2; break;
             case 5: total *= 2; break;
@@ -2546,25 +2748,67 @@ void CB3PostEventComponent::Func_E6F60(int mode)
             FeRowLabel(label, this, idx, 1, 1.0f, g_fe_571A54);
             m_138++;
         }
-    } else {
+        break;
+    case 1: {
+        const CFeUVRect *badge1 = 0;
         if (req[0x6F] || g_fe_463D4E) {
-            total = *(int *)((char *)g_profile + 0x40) - *(int *)(req + 0x78);
-        } else {
-            for (int i = 0; i < 4; i++)
-                if (req[0x72 + i])
-                    total += *(int *)(req + 0x28 + i * 4);
-            static const int kText[4] = { 0x9DC, 0x9DD, 0x9DF, 0x9DE };
-            for (int i = 0; i < 4; i++) {
-                if (!req[0x72 + i])
-                    continue;
-                FeSummaryRow(this, *(int *)(req + 0x28 + i * 4), kText[i], 7, 2);
-                m_138++;
-            }
+            total = *(int *)(prof + 0x200) - *(int *)(req + 0x7C) + g_44D14C;
+            break;
         }
+        if ((signed char)req[0x35E] - *(int *)(req + 0x370) > 0)
+            badge1 = &g_feUV_571A88;
+        int i = 0;
+        do {
+            total += *(int *)(req + 0x38 + i * 4);
+            i++;
+        } while (i < 3);
+        FeSummaryRow(this, *(int *)(req + 0x38), 0x9E3, 7, 2);
+        m_138++;
+        row = m_138;
+        FeSummaryRow(this, *(int *)(req + 0x3C), 0x9E4, 7, 2);
+        if (badge1)
+            FeRowBadge(this, badge1, row, 2);
+        m_138++;
+        FeSummaryRow(this, *(int *)(req + 0x40), 0x9E5, 7, 2);
+        m_138++;
+        break;
     }
+    default:
+        goto zero;
+    case 0:
+    zero: {
+        if (req[0x6F] || g_fe_463D4E) {
+            total = *(int *)(prof + 0x40) - *(int *)(req + 0x78);
+            break;
+        }
+        int j = 0;
+        do {
+            if (((char *)&g_frontEndRequest)[0x72 + j])
+                total += ((int *)&g_frontEndRequest)[10 + j];
+        } while (++j < 4);
+        if (req[0x72]) {
+            FeSummaryRow(this, *(int *)(req + 0x28), 0x9DC, 7, 2);
+            m_138++;
+        }
+        if (req[0x73]) {
+            FeSummaryRow(this, *(int *)(req + 0x2C), 0x9DD, 7, 2);
+            m_138++;
+        }
+        if (req[0x74]) {
+            FeSummaryRow(this, *(int *)(req + 0x30), 0x9DF, 7, 2);
+            m_138++;
+        }
+        if (req[0x75]) {
+            FeSummaryRow(this, *(int *)(req + 0x34), 0x9DE, 7, 2);
+            m_138++;
+        }
+        break;
+    }
+    }
+    row = m_138;
     FeSummaryRow(this, total, 0x9DA, 9, 0);
     if (badge)
-        FeRowBadge(this, badge, m_138, 2);
+        FeRowBadge(this, badge, row, 2);
     FeRowRefreshItem(m_138, this);
     m_138++;
 }
@@ -2597,7 +2841,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
     float &clock = *(float *)&m_13c;
     if (g_feScreenPhase < 2)
         return;
-    if (g_feScreenPhase < 5) {
+    if (g_feScreenPhase <= 4) {
         SetCameraTarget();
         return;
     }
@@ -2607,9 +2851,12 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
     if (Raw<char>(0x204)) {
         if (Raw<signed char>(0x1fe) >= 0) {
             float t = clock + dt;
-            clock = t;
-            clock = t - (float)(int)t;
-            float c = (float)cos((t - (float)(int)t) * g_fe_571998 * 360.0f * g_k3A1248);
+            float fr = t - (float)(int)t;
+            clock = fr;
+            float arg2 = fr * g_fe_571998;
+            arg2 = arg2 * 3.6e+02f;
+            arg2 = arg2 * g_k3A1248;
+            float c = (float)cos(arg2);
             CallSetItemsOfType(this, 0xB, (1.0f - c) * 0.5f, 1);
         }
         return;
@@ -2629,7 +2876,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         }
     }
 
-    char *prev = 0;                     // the previous row with a sliding body (m_items[i])
+    char *prev = 0;
     int prevType = 0;
     for (int i = 0; i < m_138; i++) {
         signed char type = m_1c8[i];

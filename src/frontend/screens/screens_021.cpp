@@ -112,8 +112,8 @@ static __forceinline void RefreshGoalTextsW(C_vt_003ABEB4 *screen)
 }
 
 // FUNCTION: 0x000819a0 ?Slot0@C_vt_003ABEB4@@
-// Per-frame input of the goal list: back leaves, up/down scroll the list (25 = last first row) and
-// the two arrows dim at either end. SetArrows' two end cases are inlined here.
+// Per-frame input of the goal list screen: back leaves the screen, up/down scroll the list (first visible row
+// 0..25) and the two scroll arrows dim at either end. SetArrows' two end cases are inlined here.
 void C_vt_003ABEB4::Slot0()
 {
     if (g_feScreenPhase != 5)
@@ -126,28 +126,28 @@ void C_vt_003ABEB4::Slot0()
         PlayFeStartSound();
         return;
     }
-    int *top = (int *)&m_data[0x71C];
+    int *firstRow = (int *)&m_data[0x71C];
     if (g_game.input.MenuUp(0)) {
-        if (*top > 0) {
-            --*top;
+        if (*firstRow > 0) {
+            --*firstRow;
             RefreshGoalTexts(this);
             g_sfx.Func_141400();
         }
     } else if (g_game.input.MenuDown(0)) {
-        if (*top < 25) {
-            ++*top;
+        if (*firstRow < 25) {
+            ++*firstRow;
             RefreshGoalTexts(this);
             g_sfx.Func_141400();
         }
     }
-    int pos = *top;
-    if (pos > 0) {
-        if (pos < 25) {
+    int row = *firstRow;
+    if (row > 0) {
+        if (row < 25) {
             g_widgetMgr.m_w49D0.SetArrows(0);
         } else {
             GoalArrowsLast();
         }
-    } else if (pos < 25) {
+    } else if (row < 25) {
         GoalArrowsFirst();
     }
 }
@@ -208,7 +208,17 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     fmt:
         FormatSigned(out, value);
         return true;
-    case 11: FormatSigned(out, g_44D15C + g_44D160); return true;
+    case 11: {
+        int v = g_44D15C + g_44D160;
+        UTF16 *o = out;
+        if (v < 0) {
+            UTF16 minus = g_minusSign;
+            v = -v;
+            *o++ = minus;
+        }
+        IntToWStr(o, v, 1, g_thousandSep);
+        return true;
+    }
     case 12: FormatBankText(out, g_44D1C0, 0xAD); return true;
     case 13:
         FormatSigned(out, g_44D1BC);
@@ -405,60 +415,69 @@ struct SGoalScreenView
 };
 typedef char CheckSize_SGoalScreenView[sizeof(SGoalScreenView) == 0x72C ? 1 : -1];
 
+// Layout constants of the goal list (.rdata).
+extern const float g_k3A35C4;  // 0x003A35C4
+extern const float g_k398CC0;  // 0x00398CC0
+extern const float g_k395BE0;  // 0x00395BE0
+
 // FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@ (NONMATCHING instruction sequence/callees/stores in the same order, but the loop's base register differs (ours bases the cell rows on the text field, +0x28, game on the cell start) and the hoisted constants load in another order; tried: one build, struct view from the disassembly; permuter candidate)
 // Builds the goal list: the column table, the name and description cells and the list widget.
 void C_vt_003ABEB4::Func_82010()
 {
-    SGoalScreenView *v = (SGoalScreenView *)this;
+    SGoalScreenView *v = (SGoalScreenView *) this;
+    CVec4 colour;
+    colour.v = g_feColourSelected.v;
     v->m_630 = v->hooks;
     v->m_634 = v->m_610;
-    CVec2 none(-1.0f, -1.0f);
-    *(CVec2 *)v->m_618 = none;
+    *(CVec2 *) v->m_618 = CVec2((-1.0f), (-1.0f));
     v->m_674 = 48.0f;
     v->m_678 = 304.0f;
-    v->m_684 = 136.0f;
+    v->m_62C = &v->m_674;
     v->m_620 = 5;
     v->m_624 = 2;
     v->m_628 = v->columns;
-    v->m_62C = &v->m_674;
     v->m_67C = false;
     v->m_680 = 0.0f;
     v->m_688 = false;
-    for (int i = 0; i < 5; i++) {
-        if (i == 0)
+    v->m_684 = 136.0f;
+    float c0 = g_fe_56BD78;
+    float gap = g_k3A35C4;
+    for (int i = 0; 5 > i; i++) {
+        if (i == 0) {
             v->columns[i].x = 0.0f;
-        else
-            v->columns[i].x = 24.0f;
-        v->columns[i].y = g_fe_56BD78;
+        } else {
+            v->columns[i].x = gap;
+        }
+        v->columns[i].y = c0;
         v->columns[i].flag = false;
     }
     CVec2 left(0.0f, 0.5f);
     CVec2 right(1.0f, 0.5f);
     for (int i = 0; i < 5; i++) {
-        SGoalCell *desc = &v->descRows[i].cell;
-        SGoalCell *name = &v->nameRows[i].cell;
-        *(CVec2 *)desc->pivot = left;
-        *(CVec4 *)desc->colour = g_feColourSelected;
-        desc->text = v->descs[i];
-        desc->scale = g_fe_56BD78;
-        desc->font = g_fontSmall;
-        *(CVec2 *)name->pivot = right;
-        desc->m_2C = 0;
-        *(CVec4 *)name->colour = g_feColourSelected;
-        name->text = v->names[i];
-        name->scale = g_fe_56BD78;
-        name->font = g_fontSmall;
+        SGoalRow *drow = &v->descRows[i];
+        SGoalRow *nrow = &v->nameRows[i];
+        *(CVec2 *) drow->cell.pivot = left;
+        *(CVec4 *) drow->cell.colour = colour;
+        drow->cell.text = v->descs[i];
+        drow->cell.scale = c0;
+        drow->cell.font = g_fontSmall;
+        *(CVec2 *) nrow->cell.pivot = right;
+        drow->cell.m_2C = 0;
+        *(CVec4 *) nrow->cell.colour = colour;
+        nrow->cell.text = v->names[i];
+        nrow->cell.scale = c0;
+        nrow->cell.font = g_fontSmall;
         v->hooks[2 * i].draw = (void (*)())DrawFeCellFitB;
         v->hooks[2 * i].drawText = (void (*)())FeDrawCellText;
-        v->hooks[2 * i].row = &v->descRows[i];
+        v->hooks[2 * i].row = drow;
+        v->hooks[2 * i + 1].row = nrow;
+        nrow->cell.m_2C = 0;
         v->hooks[2 * i + 1].draw = (void (*)())DrawFeCellFitB;
         v->hooks[2 * i + 1].drawText = (void (*)())FeDrawCellText;
-        v->hooks[2 * i + 1].row = &v->nameRows[i];
-        name->m_2C = 0;
     }
-    CVec2 size(520.0f, 240.0f);
-    CVec2 origin(40.0f, 128.0f);
     CVec2 zero(0.0f, 0.0f);
+    CVec2 size(5.2e+02f, g_k398CC0);
+    CVec2 origin(4e+01f, g_k395BE0);
     g_widgetMgr.m_w49D0.Func_ECB60(1, &size, &origin, &zero, true, v->m_618, &v->m_pad704[0]);
     RefreshGoalTextsW(this);
 }
@@ -480,18 +499,30 @@ extern CFeHelpText g_fe_46889C;         // 0x0046889C
 // with an open goal) and a blank help bar.
 bool CExtrasSlide::Show()
 {
-    CVec4 colours[4];
-    float uvs[8];
-    float positions[8];
-    float zeros[8];
-    float pivots[8];
-    float sizes[8];
     int   ids[4];
-    positions[1] = 160.0f; positions[3] = 208.0f; positions[5] = 256.0f;
-    positions[0] = 48.0f; positions[2] = 48.0f; positions[4] = 48.0f; positions[6] = 48.0f; positions[7] = 304.0f;
-    sizes[1] = 48.0f; sizes[3] = 48.0f; sizes[5] = 48.0f; sizes[7] = 48.0f;
+    float sizes[8];
+    float pivots[8];
+    float zeros[8];
+    float positions[8];
+    float uvs[8];
+    CVec4 colours[4];
+    positions[1] = 160.0f;
+    positions[3] = 208.0f;
+    positions[5] = 256.0f;
+    positions[0] = 48.0f;
+    positions[2] = 48.0f;
+    positions[4] = 48.0f;
+    positions[6] = 48.0f;
+    positions[7] = 304.0f;
+    sizes[1] = 48.0f;
+    sizes[3] = 48.0f;
+    sizes[5] = 48.0f;
+    sizes[7] = 48.0f;
     ids[0] = 0x87; ids[1] = 0x87; ids[2] = 0x87; ids[3] = 0x87;
-    sizes[0] = 32.0f; sizes[2] = 32.0f; sizes[4] = 32.0f; sizes[6] = 32.0f;
+    sizes[0] = 32.0f;
+    sizes[2] = 32.0f;
+    sizes[4] = 32.0f;
+    sizes[6] = 32.0f;
     colours[0].x = 1.0f; colours[0].y = 1.0f; colours[0].z = 1.0f; colours[0].w = 1.0f;
     colours[1].x = 1.0f; colours[1].y = 1.0f; colours[1].z = 1.0f; colours[1].w = 1.0f;
     colours[2].x = 1.0f; colours[2].y = 1.0f; colours[2].z = 1.0f; colours[2].w = 1.0f;
@@ -537,50 +568,58 @@ bool CExtrasSlide::Show()
     return true;
 }
 
-// FUNCTION: 0x000826f0 ?Slot0@C_vt_003AC004@@UAEXXZ (NONMATCHING)
-// Differs: the frame now matches (and esp,-8 + push ecx via CONV_ALIGN_NEED, ALIGN_NEED in the D5DA0/SelectPrev/
-// SelectNext stand-ins), but the game keeps a zero in EBX (xor ebx,ebx at entry: `sub eax,ebx`, `cmp [edi+0xc],bl`,
-// stores from BL, `push ebx` args) where ours uses immediates/`test`, and so the blocks are laid out differently
-// (it needs >= 4 zero stores, we have 3: m_phase, m_group clamp, g_feFlag_55927F); the sfx Play tails and
-// Release (call+ret in the game, jmp tail in ours) follow from that. Tried: icon via if instead of ?:,
-// CONV_ALIGN_NEED, ALIGN_NEED stand-ins.
-// Slot 0: the goal group chooser's per-frame input (only while the front end is in phase 5).
+// FUNCTION: 0x000826f0 ?Slot0@C_vt_003AC004@@UAEXXZ
+// (esc242: matches with decompdecomp's body.)
+// Goal group chooser's per-frame input (only while the front end is in phase 5): up/down
+// changes the group, accept/back leaves the screen, back in phase 1 returns to phase 0.
 void C_vt_003AC004::Slot0()
 {
     CONV_ALIGN_NEED();
-    SGroupScreen *s = static_cast<SGroupScreen *>(static_cast<CScreen *>(this));
+    SGroupScreen *screen = static_cast<SGroupScreen *>(static_cast<CScreen *>(this));
     if (g_feScreenPhase != 5)
         return;
-    switch (s->m_phase) {
+    int zero = 0;
+    switch (screen->m_phase) {
+    case 1:
+        if (g_game.input.MenuBack(0)) {
+            if (screen->m_allMet) {
+                screen->m_phase = zero;
+                g_widgetMgr.m_w5D20.Release();
+            } else {
+                screen->m_phase = zero;
+            }
+        }
+        break;
     case 0:
         if (g_game.input.MenuAccept(0)) {
-            if (!s->m_allMet)
+            if (!screen->m_allMet)
                 return;
-            g_fe_557A6C = g_game.input.m_b38;
+            int acceptedValue = g_game.input.m_b38;
             g_fe_557A68 = 2;
             g_feScreenPhase = 3;
+            g_fe_557A6C = acceptedValue;
         } else if (g_game.input.MenuBack(0)) {
             g_fe_557A68 = 3;
             g_feScreenPhase = 3;
         } else {
             if (g_game.input.MenuUp(0)) {
                 g_widgetMgr.m_w5B58.SelectPrev();
-                if (--s->m_group < 0)
-                    s->m_group = 0;
+                if (--screen->m_group < 0)
+                    screen->m_group = zero;
                 else
                     g_sfx.Func_141400();
             } else if (g_game.input.MenuDown(0)) {
                 g_widgetMgr.m_w5B58.SelectNext();
-                if (++s->m_group > 3)
-                    s->m_group = 3;
+                if (++screen->m_group > 3)
+                    screen->m_group = 3;
                 else
                     g_sfx.Func_141400();
             }
-            s->m_allMet = AllGoalsMet();
-            int icon = 0x101;
+            screen->m_allMet = AllGoalsMet();
+            int promptIcon = 0x101;
             if (AllGoalsMet())
-                icon = 0x111;
-            g_widgetMgr.m_w0D80.Func_D5DA0(PromptMask(icon, 0), 3);
+                promptIcon = 0x111;
+            g_widgetMgr.m_w0D80.Func_D5DA0(PromptMask(promptIcon, 0), 3);
             return;
         }
         g_feFlag_55927F = false;
@@ -591,13 +630,6 @@ void C_vt_003AC004::Slot0()
                 g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
-        }
-        break;
-    case 1:
-        if (g_game.input.MenuBack(0)) {
-            s->m_phase = 0;
-            if (s->m_allMet)
-                g_widgetMgr.m_w5D20.Release();
         }
         break;
     }

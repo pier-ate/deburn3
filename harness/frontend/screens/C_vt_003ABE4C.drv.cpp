@@ -5,6 +5,7 @@
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_D4700
+#define SS_PLAY                         // Slot1's BeginScreenExit jingle (channel=EAX, the rest on the stack)
 #include "screen_standins.h"
 #include "../flow/w4a_align.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
@@ -16,6 +17,11 @@ SGameOptions g_options;
 unsigned short *g_feTextHeap;
 CFeHelpText g_fe_46889C;
 void *volatile g_p19Escape[] = { &g_options, &g_feTextHeap, &g_fe_46889C, &g_textBank };
+// Slot1's data (the game writes them elsewhere).
+float g_timeStep;
+bool g_fe_5A375A;
+char g_fe_4D423D;
+void *volatile g_slot1Escape[] = { &g_timeStep, &g_fe_5A375A, &g_fe_4D423D };
 
 // Every callee of the original is an aligned (NEED) callee.
 void CFeFade::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
@@ -79,6 +85,21 @@ void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float w
     g_ssF[5] = width;
     g_ssClob();
 }
+// 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX (same shape as the sibling units' stand-in).
+int CB3MessageBoxComponent::Func_D1660(int a, bool b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    int w = g_ssSink[20];
+    g_ssClob();
+    g_ssSink[17] = (int)this;
+    g_ssSink[21] = w;
+    g_ssClob();
+    g_ssSink[19] = (int)this + a;
+    g_ssSink[22] = w + 1;
+    g_ssSink[23] = w + 2;
+    return g_ssSink[18] + b;
+}
 void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
 
 void C_vt_003ABE4C::Slot0() {}
@@ -130,9 +151,13 @@ void CStateMachine::SetState(CgsID id, int arg)
 {
     CONV_STACK_THIS();
     CONV_STACK(id);
+    for (int i = 0; i < 3; i++) {
+        g_ssClob();
+        g_ssSink[18] += i;
+    }
     g_ssSink[17] = arg;
     g_ssClob();
-    g_ssSink[18] = arg + 1;
+    g_ssSink[17] ^= arg;
 }
 volatile int g_key70;
 extern "C" __declspec(dllexport) void HarnessEntry4()

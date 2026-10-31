@@ -26,10 +26,21 @@ extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h; flow_001.cp
 #include "../../../src/frontend/flow/flow_001.cpp"
 #include "../flow/flow_001.string.cpp"
 #undef IntToWStr
-// 0x1B2EF0 IntToWStr: the no-loop stand-in of common/inttowstr_leaf.h (esc127: 7544 -> 7509; the earlier
-// CONV_STACK'd digit-loop copy came out value=ECX only, dst pushed; the real body also pushes dst here,
-// because the TU's callers are aligned-mode).
-#include "common/inttowstr_leaf.h"
+// 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits/separator on the stack (caller pops). Shaped like
+// C_vt_003AC094.callees.cpp's: value pinned to ECX as a shift count, dst stored first. The leaf of
+// common/inttowstr_leaf.h came out with value pushed here, the digit-loop copy and the real body with dst pushed.
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    g_stubSink[3] = (int)dst;
+    g_stubSink[13] <<= (int)value;
+    g_stubSink[4] = (int)value;
+    dst[0] = (UTF16)value;
+    dst[1] = 0;
+    g_stubSink[5] = minDigits + separator;
+    return dst + 1;
+}
 
 
 

@@ -70,6 +70,9 @@ CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
 void *volatile g_escape500[] = { &g_feTexDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, g_fe_4D4960, &g_profile, &g_hudGridRight, &g_hudGridLeft, &g_fe_571A14, &g_fe_5719C8, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
+bool g_fe_463D4E;                       // 0x00463D4E (written by the session code)
+void *volatile g_escape463D4E = &g_fe_463D4E;
+
 static void CallerA(int type, float f, int flag)
 {
     FE_ALIGNED_FRAME();
@@ -83,7 +86,7 @@ static void CallerB(int type, float f, int flag)
 static __declspec(noinline) void ProviderE47B0(int index, int slot)
 {
     ALIGN_PROVIDER();
-    g_w500.Func_E47B0(&g_feIconUVs[slot], index, slot + 1);
+    // E6F60's call shape: uv=EAX, index=ECX (m_138), this=EDX, slot pushed as 2
     g_w500.Func_E4840(index);
     g_w500.Func_E4990(4, index, slot, (CFeSpriteDef *)g_feWidgets, (CFeSpriteDef *)g_feTexDict.m_layers, g_feIconFlags[0] != 0, g_feIconFlags[1] != 0);
 }
@@ -193,7 +196,6 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     FE_ALIGNED_FRAME();
     CallerA(type, f, flag);
     CallerB(type, f, flag);
-    g_w500.Func_E78B0(type);
     CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
     g_feSink[1] = (int)fe->AddTime(f);
     g_feSink[2] = (int)fe->AddMoney(type);
@@ -217,9 +219,13 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
 }
 void __stdcall Func_E9C50(CB3PostEventComponent *w);   // 0xE9C50 (w on the stack, ret 4; include/frontend/screens_026.h)
 static __declspec(noinline) void CallE9C50() { Func_E9C50(&g_w500); }
+// The game's only caller of 0xE78B0 (0x76430) does not align for it, so 0xE6F60 below it realigns
+// (`and esp,-16`): call it outside the AlignedHelper chain.
+static __declspec(noinline) void CallE78B0(int type) { g_w500.Func_E78B0(type); }
 extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
 {
     CallE9C50();
+    CallE78B0(type);
     CallE84E0(f);
     AlignedHelper(type, f, flag);
     ProviderE8B70(type, f, flag);
@@ -235,3 +241,39 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     CFeSpriteDef *rs = (CFeSpriteDef *)g_rowSink[0];
     DrawFeRowText(rs, g_rowSink[1]);
 }
+int g_73E118;                           // money of the race (FeFindRowSprite)
+int g_5729A8;                           // net players
+int g_seriesTotalA;                     // g_game+0x2E0C0
+int g_seriesTotalB;                     // g_game+0x2E0C4
+char *g_572988[8];                      // net player objects
+char g_739C60[0x10000];                 // breaker state (FeFindRowSprite reads it at +0x1CD4)
+unsigned short g_feThousandsSep;        // L','
+char g_fe_463D49;
+int g_5A3400;                           // net result records (count)
+char g_5A3180[0x50 * 8];                // net result records (0x50 bytes, +0 id)
+// 0x17DC40 BreakerKind (a=AL, b=CL, state=EDX): the real body (src/fx/C_vt_003B122C.cpp), which gives
+// FeFindRowSprite's call set-up.
+#include "fx/fxtypes.h"
+CBreakerState g_breakerState;           // 0x00739C60 (FeFindRowSprite passes it to BreakerKind in EDX)
+int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
+{
+    if (a & 1)
+        return 4;
+    if (state->m_4fa) {
+        if (b & 1)
+            return 4;
+        if ((a & 4) && (b & 4))
+            return 6;
+        if ((a & 2) && (b & 2))
+            return 5;
+        return 9;
+    }
+    if (a & 4)
+        return 6;
+    return (a & 2) == 2 ? 5 : 9;
+}
+// FeFindRowSprite's call takes state in EDX as the game only through the source's RowBreakerKind forceinline
+// wrapper (esc44 form). A direct call pushed state; with no effect: noinline, a second call site (plain and
+// through ALIGN_UNTRUSTED_CALL), an address escape of the state, g_breakerState instead of a char array,
+// a read of state->m_4fa at the stand-in's entry, E6200's provider without ALIGN_PROVIDER, an escape of
+// &g_breakerState.

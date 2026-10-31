@@ -33,14 +33,17 @@ bool IsTeamEvent()
 }
 
 // 0x717B0 (C_vt_003AC044::Show): this and nine arguments on the stack, ret 0x28.
-void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isTeam, int flag, int one,
-                           CgsID car, int colour)
+// Defined with bool isTeam/flag (the real one only passes them on as bools) and bound to the int-typed
+// name the unit calls, so LTCG sees byte arguments.
+void __stdcall OpenCarShowBool(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, int one,
+                               CgsID car, int colour)
 {
     CONV_STACK(screen); CONV_STACK(shade); CONV_STACK(owner); CONV_STACK(isTeam);
     CONV_STACK(flag); CONV_STACK(one); CONV_STACK(car); CONV_STACK(colour);
     g_clob();
     g_sink[0] = shade + isTeam + flag + one + colour + (int)owner + (int)car;
 }
+#pragma comment(linker, "/alternatename:?OpenCarShow@@YGXPAUCCarShowView@@H_KHHH1H@Z=?OpenCarShowBool@@YGXPAUCCarShowView@@H_K_N2H1H@Z")
 
 C_vt_003AC1B8 g_state120;
 void *volatile g_escape[] = { &g_eventRequest, &g_fe_463C08 };

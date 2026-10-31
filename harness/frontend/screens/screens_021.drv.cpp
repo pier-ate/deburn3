@@ -172,7 +172,11 @@ CFont *g_fontSmall;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[12] = 1; }
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[13] = 1; }
-void *volatile g_goalEsc[] = { &g_feColourSelected, &g_fe_56BD78, &g_fontSmall };
+void *volatile g_goalEsc[] = { &g_fontSmall };
+// .rdata float constants Func_82010 loads by address
+extern const float g_k3A35C4 = 24.0f;
+extern const float g_k398CC0 = 240.0f;
+extern const float g_k395BE0 = 128.0f;
 
 char g_fe_559F8C[4];                // 0x559F8C (compared by address)
 CFeHelpText g_fe_46889C;            // 0x46889C
