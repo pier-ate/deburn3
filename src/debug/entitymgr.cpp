@@ -1621,18 +1621,20 @@ void CB3World::Construct()
     Field<char>(m, 0x3C2F4) = 0;
     Field<int>(m, 0x3C2F0) = 0;
     int lock = g_snapBufferLock.TryAcquire(g_localOwnerId);
+    int pad = g_snapBufferLock.pad;
     Field<int>(m, 0x3C900) = lock;
     Field<int>(m, 0x3C8EC) = lock;
     Field<int>(m, 0x3C8F0) = lock;
     Field<int>(m, 0x3C8F4) = lock;
     Field<int>(m, 0x3C8E8) = 0;
-    Field<int>(m, 0x3C8F8) = g_snapBufferLock.pad;
+    Field<int>(m, 0x3C8F8) = pad;
     Field<int>(m, 0x3C8FC) = 0;
     Field<int>(m, 0x3C904) = 0;
     Field<int>(m, 0x3C908) = 0;
     Field<char>(m, 0x3C90C) = 0;
     Func_110280((CVehicleBank *)(m + 0x3C910));
     ((CB3GameData *)(m + 0x1265C0))->Reset();
+    IEntReset *ent = (IEntReset *)(m + 0x12B260);
     Field<int>(m, 0x128C74) = 0;
     Field<int>(m, 0x128C78) = 0;
     Field<int>(m, 0x128C7C) = 0;
@@ -1641,11 +1643,15 @@ void CB3World::Construct()
     Field<int>(m, 0x128C80) = 0;
     Field<int>(m, 0x128C8C) = 0;
     Field<int>(m, 0x128C88) = 0;
-    ((IEntReset *)(m + 0x12B260))->Reset();
+    ent->Reset();
     ((CFlowRecord *)(m + 0x128D10))->Setup();
     ((CFlowRecord *)(m + 0x129D60))->Setup();
-    for (int i = 0x12B7A8; i <= 0x12B7BC; i += 4)
-        Field<int>(m, i) = 0;
+    Field<int>(m, 0x12B7A8) = 0;
+    Field<int>(m, 0x12B7AC) = 0;
+    Field<int>(m, 0x12B7B0) = 0;
+    Field<int>(m, 0x12B7B4) = 0;
+    Field<int>(m, 0x12B7B8) = 0;
+    Field<int>(m, 0x12B7BC) = 0;
     for (int i = 0; i < 0x40; i++)
         Field<int>(m, 0x2C + i * 8) = i;
     Field<int>(m, 0x12B7C0) = 1;
@@ -1663,8 +1669,10 @@ void CB3World::Construct()
         Field<char>(r, 0x27D9) = 0;
         Field<char *>(r, 0x1348) = r + 0x2480;
     }
-    for (int i = 0; i < 5; i++)
-        ResetAIDriver((CB3AICar *)(m + 0x130790 + i * 0x2470));
+    for (int i = 0; i < 5; i++) {
+        char *a = m + 0x130790 + i * 0x2470;
+        ResetAIDriver((CB3AICar *)a);
+    }
     for (int i = 0; i < 5; i++) {
         char *d = m + 0x13BDC0 + i * 0x1AB0;
         ResetModelState((CB3AICar *)d);
@@ -1672,8 +1680,11 @@ void CB3World::Construct()
         Field<int>(d, 0x1920) = 2;
         Field<int>(d, 0x1A98) = 0;
     }
-    for (int i = 0x144334; i <= 0x144344; i += 4)
-        Field<int>(m, i) = -1;
+    Field<int>(m, 0x144334) = -1;
+    Field<int>(m, 0x144338) = -1;
+    Field<int>(m, 0x14433C) = -1;
+    Field<int>(m, 0x144340) = -1;
+    Field<int>(m, 0x144344) = -1;
     g_effectsManager.Construct();
     g_45D120 = 0x540;
     g_45D124 = 0;

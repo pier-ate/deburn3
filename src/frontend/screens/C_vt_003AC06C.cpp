@@ -128,15 +128,10 @@ void C_vt_003AC06C::Slot0()
     switch (s->step) {
     case 0:
         g_musicPlayer.SetMode(0);
-        if (!s->loaded) {
+        if (!s->loaded)
             s->loaded = g_frontEnd.LoadMovie();
-        } else if (!s->streaming) {
+        else if (!s->streaming)
             s->streaming = SaveStreamReady();
-        } else {
-            if (s->loaded)
-                s->step = 1;
-            return;
-        }
         if (s->streaming && s->loaded)
             s->step = 1;
         return;
@@ -144,23 +139,16 @@ void C_vt_003AC06C::Slot0()
         w->m_active = false;
         w->Close();
         if (s->message) {
-            int layer = w->m_layer;
-            w->m_64 = g_feFlag_55927D;
-            w->m_fadeTime = -1.0f;
-            w->m_active = true;
-            w->m_0B = false;
-            w->m_style = 10;
-            w->m_68 = false;
-            g_feTexDict.m_layers[layer + 2].mode = 16;
-            g_feTexDict.m_layers[layer + 1].mode = 8;
+            int textureId = g_feTexDict.m_textureId;
+            int layer = FeFaderBegin(w, 10);
             w->m_67 = true;
             w->m_66 = true;
             w->m_fade = 0.0f;
-            CFeSpriteDef *spr = g_feTexDict.Alloc(g_feTexDict.m_textureId, layer);
+            CFeSpriteDef *spr = g_feTexDict.Alloc(textureId, layer);
             w->m_handle = (int)spr;
-            CVec2 anchor(0.0f, 64.0f);
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
+            CVec2 anchor(0.0f, 64.0f);
             g_feCamera.Setup(spr, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size);
             w->FadeTo(-1.0f);
             w->Update();
@@ -177,8 +165,8 @@ void C_vt_003AC06C::Slot0()
             return;
         }
         if ((g_game.input.MenuAccept(0) || g_game.input.ButtonAPressed(true, 0)) && s->needButton) {
-            unsigned st = (unsigned)g_fe_4D4248;
-            if (st > 9)
+            int st = g_fe_4D4248;
+            if (st != 0 && st != 1 && st != 2 && st != 3 && st != 4 && st != 5 && st != 6 && st != 7 && st != 8 && st != 9)
                 g_sfx.Func_141440();
             s->step = 4;
         }
@@ -198,8 +186,8 @@ void C_vt_003AC06C::Slot0()
             g_fe_557A68 = 2;
             g_fe_557A6C = g_fe_4AED44;
         } else {
-            g_fe_557A6C = g_fe_4AED44;
             g_fe_557A68 = 0;
+            g_fe_557A6C = g_fe_4AED44;
         }
         return;
     }

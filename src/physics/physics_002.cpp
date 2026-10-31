@@ -2693,16 +2693,18 @@ void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
     SCarPartFx *fx = (SCarPartFx *)this;
     SCarDamage *damage = (SCarDamage *)damage_;
     SCarDefinition *def = (SCarDefinition *)def_;
+    CRandom *rng = (CRandom *)fx;
     fx->m_045 = 0;
     fx->m_046 = 0;
     fx->m_024 = 1.0f;
     fx->m_18c = 0;
     for (int i = 0; i < def->model->numParts; i++) {
-        float u0 = (PartFxRand(fx) + 1.0f) * 0.5f;
-        damage->partFA8[i] = u0 * 0.1f;
-        float u1 = (PartFxRand(fx) + 1.0f) * 0.5f;
-        damage->partFC0[i] = u1 * 0.17f;
-        damage->partFD8[i] = (PartFxRand(fx) * 0.3f + 0.7f) * 0.2f;
+        float r;
+        r = ((float)rng->Int() * g_breakerRandScale + 1.0f) * 0.5f;
+        damage->partFA8[i] = r * 0.1f;
+        r = ((float)rng->Int() * g_breakerRandScale + 1.0f) * 0.5f;
+        damage->partFC0[i] = r * 0.17f;
+        damage->partFD8[i] = ((float)rng->Int() * g_breakerRandScale * 0.3f + 0.7f) * 0.2f;
     }
     for (int i = 0; i < 8; i++) {
         PartSetIdentity(&damage->partResult[i]);
@@ -2712,32 +2714,32 @@ void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
     for (int i = 0; i < def->model->numParts; i++) {
         if (def->model)
             damage->partBase[i] = def->model->partBase[i];
-        for (char j = 0; j < 2; j++) {
-            int k = i * 2 + j;
-            *(float *)&damage->pairFlag[k] = 0.0f;
-            PartSetIdentity(&damage->partPairA[k]);
+        for (int j = 0; j < 2; j++) {
+            *(float *)&damage->pairFlag[i * 2 + j] = 0.0f;
+            PartSetIdentity(&damage->partPairA[i * 2 + j]);
             if (def->model) {
-                damage->partPairB[k] = def->model->pairRest[k];
-                ((int *)((char *)damage + 0x4A0))[k] = ((int *)def->model)[k];   // overlaps wheelState; cleared below
+                damage->partPairB[i * 2 + j] = def->model->pairRest[i * 2 + j];
+                damage->pairData[i * 2 + j] = def->model->m_a90[i * 2 + j];
             }
         }
     }
-    for (int i = 0; i < 6; i++)
+    int i;
+    for (i = 0; i < 6; i++)
         if (def->model)
             damage->body[i] = def->model->bodyRest[i];
     damage->m_101b = 0;
-    for (int i = 0; i < def->model->numParts; i++)
+    for (i = 0; i < def->model->numParts; i++)
         damage->partFlags[i] = 0;
     damage->level = 0;
     *(float *)&damage->m_1010 = 0.0f;
     damage->pending = 0;
     damage->pointMask = 0;
-    for (int i = 0; i < 6; i++) {
+    for (i = 0; i < 6; i++) {
         damage->wheelState[i] = 0;
         *(float *)&damage->wheelTimer2[i] = 0.0f;
         *(float *)&damage->wheelTimer[i] = 0.0f;
     }
-    for (int i = 0; i < def->model->numParts; i++) {
+    for (i = 0; i < def->model->numParts; i++) {
         damage->partState[i] = 0;
         damage->partF90[i] = 0.0f;
     }
@@ -2753,22 +2755,23 @@ void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
     fx->m_03c = 8;
     fx->m_040 = 4;
     fx->m_045 = 0;
-    for (int i = 0; i < 7; i++)
+    for (i = 0; i < 6; i++)
         fx->m_160[i] = 0.0f;
+    fx->m_178 = 0.0f;
     fx->pairA = 4;
     fx->pairB = 4;
+    fx->m_17c = 0.0f;
     fx->m_180 = 0.0f;
     fx->m_140.v = _mm_setzero_ps();
     ((CVec4 *)fx->m_150)->v = _mm_setzero_ps();
-    for (int i = 0; i < 4; i++) {
-        SCarPartHit *h = &fx->hits[i];
-        h->dirTime.x = 0.0f;
-        h->dirTime.y = 0.0f;
-        h->dirTime.z = 0.0f;
-        h->dirTime.w = 0.0f;
-        h->pos.x = 0.0f;
-        h->pos.y = 0.0f;
-        h->pos.z = 0.0f;
+    for (i = 0; i < 4; i++) {
+        fx->hits[i].dirTime.x = 0.0f;
+        fx->hits[i].dirTime.y = 0.0f;
+        fx->hits[i].dirTime.z = 0.0f;
+        fx->hits[i].dirTime.w = 0.0f;
+        fx->hits[i].pos.x = 0.0f;
+        fx->hits[i].pos.y = 0.0f;
+        fx->hits[i].pos.z = 0.0f;
     }
 }
 

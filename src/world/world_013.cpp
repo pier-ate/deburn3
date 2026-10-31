@@ -165,7 +165,8 @@ void CTrafficLight::ReleaseCars()
 // to date, or find the first car approaching the line that can still stop and queue it.
 void CTrafficLights::QueueCars(CTrafficLight *light)
 {
-    for (int i = 0; i < light->m_lanes->numLanes; i++) {
+    unsigned char *const laneCars = g_laneCars;
+    for (int i = 0; i < (int)light->m_lanes->numLanes; i++) {
         int pathIndex = light->m_lanes->path[i];
         CTrafficPath *path = &g_trafficPaths[pathIndex];
         if (light->m_queued[i] != TRAFFICCAR_NONE) {
@@ -176,29 +177,40 @@ void CTrafficLights::QueueCars(CTrafficLight *light)
                     car->stopDistance = -1.0f;
                 }
                 light->m_queued[i] = TRAFFICCAR_NONE;
-            } else {
-                float d = path->curve.DistanceAt((float)light->m_lanes->approachParam[i])
-                        - path->curve.DistanceAt(car->pathParam);
-                if (d < 0.0f)
-                    d = 0.0f;
-                if (car->mode == TRAFFICCAR_STOPPING)
-                    car->stopDistance = d;
+                continue;
             }
-        } else {
-            int approach = light->m_lanes->approachParam[i];
-            unsigned char last = g_laneCars[path->laneBase + approach];
-            unsigned char first = (last != TRAFFICCAR_NONE) ? GetTrafficCar(last)->ahead : path->firstCar;
-            float stopAt = (float)light->m_lanes->stopParam[i];
-            float from = (float)approach;
-            for (CTrafficCar *car = GetTrafficCar(first); car; car = GetTrafficCar(car->ahead)) {
-                float d = path->curve.DistanceAt(from) - path->curve.DistanceAt(car->pathParam);
-                float past = path->curve.DistanceAt(car->pathParam) - path->curve.DistanceAt(stopAt);
-                if (d > 0.0f && past > 0.0f && car->m_2C > d * 0.8f) {
-                    if (car->mode == TRAFFICCAR_DRIVING) {
-                        car->mode = TRAFFICCAR_STOPPING;
-                        car->stopDistance = d;
-                        light->m_queued[i] = car->m_49;
-                    } else if (d < car->stopDistance) {
+            float at = car->pathParam;
+            float d = path->curve.DistanceAt((float)light->m_lanes->approachParam[i]) - path->curve.DistanceAt(at);
+            if (d < 0.0f) {
+                d = 0.0f;
+            }
+            if (TRAFFICCAR_STOPPING == car->mode) {
+                car->stopDistance = d;
+            }
+            continue;
+        }
+        int approach = light->m_lanes->approachParam[i];
+        unsigned char last = laneCars[path->laneBase + approach];
+        CTrafficCar *car;
+        if (last != TRAFFICCAR_NONE)
+            car = GetTrafficCar(GetTrafficCar(last)->ahead);
+        else
+            car = GetTrafficCar(path->firstCar);
+        while (car) {
+            float from = approach;
+            float at = car->pathParam;
+            float d = path->curve.DistanceAt(from) - path->curve.DistanceAt(at);
+            float to = (float)light->m_lanes->stopParam[i];
+            float past = path->curve.DistanceAt(car->pathParam) - path->curve.DistanceAt(to);
+            if (d > 0.0f && past > 0.0f) {
+                if (car->m_2C > d * 0.8f) {
+                    if (car->mode != TRAFFICCAR_DRIVING) {
+                        if (d < car->stopDistance) {
+                            car->mode = TRAFFICCAR_STOPPING;
+                            car->stopDistance = d;
+                            light->m_queued[i] = car->m_49;
+                        }
+                    } else {
                         car->mode = TRAFFICCAR_STOPPING;
                         car->stopDistance = d;
                         light->m_queued[i] = car->m_49;
@@ -206,6 +218,7 @@ void CTrafficLights::QueueCars(CTrafficLight *light)
                     break;
                 }
             }
+            car = GetTrafficCar(car->ahead);
         }
     }
 }

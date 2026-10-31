@@ -1022,19 +1022,26 @@ void COnlineScreen3ABDF4::Func_A86D0()
         (&RawAt<SMenuCol>(this, 0x78))[i].b = 26.0f;
         (&RawAt<SMenuCol>(this, 0x78))[i].flag = false;
     }
-    for (int i = 0; i < 9; i++) {
-        SMenuStyle &s = (&RawAt<SMenuStyle>(this, 0x160))[i];
-        s.colour = g_feFade.colour;
-        s.size = 26.0f;
-        s.font = g_fontSmall;
-        s.text = m_rows[i];
-        s.m_4c = 0;
-        s.pos = CVec2(0.0f, 0.5f);
-        SMenuCellFns &f = (&RawAt<SMenuCellFns>(this, 0xF0))[i];
-        f.fit = (void *)DrawFeCellFitB;
-        f.text = (void *)(void (*)(CVec2 *, int, CFeStyledCell *))FeDrawCellText;
-        f.style = &s;
-    }
+#define FE_MENU_ROW(i)                                                                              \
+    (&RawAt<SMenuStyle>(this, 0x160))[i].colour = g_feFade.colour;                                  \
+    (&RawAt<SMenuStyle>(this, 0x160))[i].size = 26.0f;                                              \
+    (&RawAt<SMenuStyle>(this, 0x160))[i].font = g_fontSmall;                                        \
+    (&RawAt<SMenuStyle>(this, 0x160))[i].text = m_rows[i];                                          \
+    (&RawAt<SMenuStyle>(this, 0x160))[i].m_4c = 0;                                                  \
+    (&RawAt<SMenuStyle>(this, 0x160))[i].pos = CVec2(0.0f, 0.5f);                                   \
+    (&RawAt<SMenuCellFns>(this, 0xF0))[i].fit = (void *)DrawFeCellFitB;                             \
+    (&RawAt<SMenuCellFns>(this, 0xF0))[i].text = (void *)(void (*)(CVec2 *, int, CFeStyledCell *))FeDrawCellText; \
+    (&RawAt<SMenuCellFns>(this, 0xF0))[i].style = &(&RawAt<SMenuStyle>(this, 0x160))[i];
+    FE_MENU_ROW(0)
+    FE_MENU_ROW(1)
+    FE_MENU_ROW(2)
+    FE_MENU_ROW(3)
+    FE_MENU_ROW(4)
+    FE_MENU_ROW(5)
+    FE_MENU_ROW(6)
+    FE_MENU_ROW(7)
+    FE_MENU_ROW(8)
+#undef FE_MENU_ROW
 }
 
 // FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ

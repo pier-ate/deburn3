@@ -429,8 +429,121 @@ template <class T> static inline T &WAt(void *p, int off) { return *(T *)((char 
 extern float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0;   // 0x571AA8, 0x571B94, 0x571B64, 0x571AD0
 extern float g_fe_4084C0, g_fe_4084C4;  // 0x004084C0 / 0x004084C4 (64.0f, 32.0f, .data)
 extern CVec4 g_fe_4084F0;               // 0x004084F0 (.data: 1.0f first)
+extern "C" int __cdecl _stricmp(const char *a, const char *b);
 
-// FUNCTION: 0x000eb5e0 (NONMATCHING first draft, 1 compile; the extent is 0xEB5E0-0xEBE1F (the start list wrongly cuts it at 0xEBB00). Logic follows the disassembly: every sprite is made by g_feTexDict.Alloc + SetupFontText, where the game calls Alloc and SetFontText only in the first loop and expands both (the inline free-list pop and a hand-placed font-text sprite with colour g_feColourSelected) in the other three; the car-icon branch uses CTexDict::Find where the game walks the dictionary with _stricmp; not tried: registers, frame (game 0xB4), the expanded Alloc/Place shapes)
+// FeListAlloc: CFeTexDict::Alloc (0x1C6850) expanded in place, with the result kept apart from the free-list
+// head (0 until a block is taken): the game keeps that zero in a register for the pop's compares and stores
+// (0xEB5E0's text-cell loops).
+static __forceinline CFeSpriteDef *FeListAllocZ(int parent, int layer)
+{
+    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    CFeBlock *block = list->heap->freeList;
+    CFeBlock *res = 0;
+    if (block) {
+        list->heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *used = list->used;
+        if (!used) {
+            block->next = 0;
+        } else {
+            block->next = used;
+            used->prev = block;
+        }
+        list->used = block;
+        res = block;
+    }
+    ((int *)res)[0x10] = parent;
+    return (CFeSpriteDef *)(res + 1);
+}
+
+// The same pop as a block taker (0 when the heap is empty); the caller stores the parent.
+static __forceinline CFeBlock *FeListTakeBlock(CFeBlockList *list)
+{
+    CFeBlock *block = list->heap->freeList;
+    if (!block)
+        return 0;
+    list->heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlock *used = list->used;
+    if (!used) {
+        block->next = 0;
+    } else {
+        block->next = used;
+        used->prev = block;
+    }
+    list->used = block;
+    return block;
+}
+
+// CFeSpriteDef::SetupFontText (0x1C1B20) expanded in place.
+static __forceinline void FeListText(CFeSpriteDef *spr, CFont *font, const CVec2 *anchor, const CVec2 *pivot,
+                                     const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw,
+                                     float height)
+{
+    float w = HudFontTextWidth(font, text);
+    CVec2 sz(w * height, height);
+    *(CFont **)&spr->invSize.x = font;
+    *(const unsigned short **)&spr->invSize.y = text;
+    *(float *)&spr->m_28 = 1.0f / w;
+    CVec2 off(*pivot * sz);
+    spr->pos = *anchor - off;
+    spr->size = sz;
+    spr->colour = *colour;
+    spr->draw = draw;
+}
+
+// FeListText with the anchor's x (a column) taken by reference and read at its use; y from the row's point.
+static __forceinline void FeListTextAt(CFeSpriteDef *spr, CFont *font, const float &x, const CVec2 *row,
+                                       const CVec2 *pivot, const CVec4 *colour, const unsigned short *text,
+                                       PFN_FeSpriteDraw draw, float height)
+{
+    float w = HudFontTextWidth(font, text);
+    CVec2 sz(w * height, height);
+    *(CFont **)&spr->invSize.x = font;
+    *(const unsigned short **)&spr->invSize.y = text;
+    *(float *)&spr->m_28 = 1.0f / w;
+    CVec2 off(*pivot * sz);
+    spr->pos = CVec2(x, row->y) - off;
+    spr->size = sz;
+    spr->colour = *colour;
+    spr->draw = draw;
+}
+
+// CTexDict::Find (0x2DDF0) expanded in place.
+static __forceinline CTexture *FeListFindTexture(CTexDict *dict, const char *name)
+{
+    for (int i = 0; i < dict->count; i++) {
+        CTexture *t = dict->entries[i].tex;
+        if (_stricmp(t->name, name) == 0)
+            return t;
+    }
+    return 0;
+}
+
+// CFeSprite::SetImage (0x1C19A0) expanded in place.
+static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
+                                      const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1,
+                                      int flags)
+{
+    int *raw = (int *)spr;
+    raw[0xC] = (int)texture;
+    raw[0xD] = flags;
+    raw[8] = ((const int *)uv0)[0];
+    raw[9] = ((const int *)uv0)[1];
+    raw[0xA] = ((const int *)uv1)[0];
+    raw[0xB] = ((const int *)uv1)[1];
+    CVec2 off = *size * *pivot;
+    spr->pos = *pos - off;
+    spr->size = *size;
+    spr->colour = *colour;
+    spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
+}
+
+// FUNCTION: 0x000eb5e0 (NONMATCHING ported from ddc (96.7% there): scheduling/allocation rows only. The text-cell loops
+// read the column x through a reference to the layout global at its use; (a) the game loads x before the 1/w store, ours
+// after; (b) loop 4 keeps pitch in memory ([esp+0x64]) with 1/w in XMM6; (c) the COMPCAR1 search's [eax+esi+8] base/index order)
 // Builds the rows of the 3-column list page `w` (the caller is FeListScroll 0xEAC60): `count` header
 // texts, then `rows` rows of two text cells and a third cell that is either a text (texts != 0) or a
 // car icon (car ids in carIdx, frame numbers in frames, -999 = the plain icon).
@@ -438,82 +551,77 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
                           const unsigned short *const *cellB, const int *carIdx, const int *frames,
                           const unsigned short *const *texts, const unsigned short *const *titles)
 {
+    int j;
+    float y0 = g_fe_571B2C + g_k3A1A00;
     float colX[3];
     colX[0] = g_fe_571AA8;
     colX[1] = g_fe_571B94;
     colX[2] = g_fe_571B64;
-    CGt2dFrame *owner = WAt<CGt2dFrame *>(w, 0xD4);
-    if (!owner)
-        owner = WAt<CGt2dFrame *>(w, 0xD0);
-    float y0 = g_fe_571B2C + 120.0f;
+    CGt2dFrame *owner = WAt<CGt2dFrame *>(w, 0xD4) ? WAt<CGt2dFrame *>(w, 0xD4) : WAt<CGt2dFrame *>(w, 0xD0);
     for (int i = 0; i < count; i++) {
         CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x80 + i * 4) = spr;
+        CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(colX[i], y0);
-        CVec2 pivot(0.0f, 0.0f);
-        spr->SetupFontText(g_fontSmall, &anchor, &pivot, &g_fe_5578B0, titles[i], g_2dTextDraw[1], 25.0f);
+        spr->SetupFontText(g_fontSmall, &anchor, &pivot, &g_fe_5578B0, titles[i], (PFN_FeSpriteDraw)Draw2DTextB, 25.0f);
     }
-    float y1 = g_fe_571AD0 + 120.0f;
+    float y1 = g_fe_571AD0 + g_k3A1A00;
     float pitch = g_fe_571BA4;
-    for (int j = 1; j <= rows; j++) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+    for (j = 1; j <= rows; j++) {
+        CFeSpriteDef *spr = FeListAllocZ((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x8C + (j - 1) * 12) = spr;
-        CVec2 anchor(g_fe_571AA8, (float)(j - 1) * pitch + y1);
-        CVec2 pivot(0.0f, 0.0f);
-        spr->SetupFontText(g_fontSmall, &anchor, &pivot, &g_feColourSelected, cellA[j - 1], g_2dTextDraw[1], 20.0f);
+        CVec2 row(0.0f, (float)(j - 1) * pitch + y1);
+        CVec2 piv(0.0f, 0.0f);
+        FeListTextAt(spr, g_fontSmall, g_fe_571AA8, &row, &piv, &g_feColourSelected, cellA[j - 1],
+                     (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
     }
-    for (int j = 1; j <= rows; j++) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+    for (j = 1; j <= rows; j++) {
+        CFeSpriteDef *spr = FeListAllocZ((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x90 + (j - 1) * 12) = spr;
-        CVec2 anchor(g_fe_571B94, (float)(j - 1) * pitch + y1);
-        CVec2 pivot(0.0f, 0.0f);
-        spr->SetupFontText(g_fontSmall, &anchor, &pivot, &g_feColourSelected, cellB[j - 1], g_2dTextDraw[1], 20.0f);
+        CVec2 row(0.0f, (float)(j - 1) * pitch + y1);
+        CVec2 piv(0.0f, 0.0f);
+        FeListTextAt(spr, g_fontSmall, g_fe_571B94, &row, &piv, &g_feColourSelected, cellB[j - 1],
+                     (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
     }
     if (!texts)
         y1 += g_fe_4084C4 * 0.5f;
-    for (int k = 0; k < rows; k++) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
-        WAt<CFeSpriteDef *>(w, 0x94 + k * 12) = spr;
+    for (j = 1; j <= rows; j++) {
+        CFeBlock *block = FeListTakeBlock(&g_feTexDict.m_layers[WAt<short>(w, 8) + 1].blocks);
+        CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
         WAt<CGt2dFrame *>(spr, 0x38) = owner;
-        float y = (float)k * pitch + y1;
+        WAt<CFeSpriteDef *>(w, 0x94 + (j - 1) * 12) = spr;
         if (texts) {
-            CVec2 anchor(g_fe_571B64, y);
-            CVec2 pivot(0.0f, 0.0f);
-            spr->SetupFontText(g_fontSmall, &anchor, &pivot, &g_feColourSelected, texts[k], g_2dTextDraw[1], 20.0f);
+            CVec2 at(colX[2], (float)(j - 1) * pitch + y1);
+            CVec2 piv(0.0f, 0.0f);
+            FeListText(WAt<CFeSpriteDef *>(w, 0x94 + (j - 1) * 12), g_fontSmall, &at, &piv, &g_feColourSelected,
+                       texts[j - 1], (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
             continue;
         }
-        int car = carIdx[k];
+        int car = carIdx[j - 1];
         CgsID id = (car != -1 && car < 0x43) ? g_carIds[car] : 0x5B55839B95EB4000ui64;
         char name[16];
         CgsIDToString(id, name);
-        for (char *p = name + 11; p >= name && *p == ' '; p--)
+        for (char *p = name + 11; *p == ' ' && p >= name; p--)
             *p = 0;
-        CTexture *tex = g_feTextures->Find(name);
+        CTexture *tex = FeListFindTexture(g_feTextures, name);
         if (!tex)
-            tex = g_feTextures->Find("COMPCAR1");
+            tex = FeListFindTexture(g_feTextures, "COMPCAR1");
         CVec4 colour;
-        int frame = 0;
-        if (frames[k] == -999) {
-            colour = *(const CVec4 *)&g_fe_4084F0;
+        int frame;
+        if (frames[j - 1] == -999) {
+            colour = g_fe_4084F0;
+            frame = 0;
         } else {
             unsigned char nframes = *(unsigned char *)((char *)tex + 0x69);
             colour = *(const CVec4 *)g_feCameraTarget;
-            if (nframes > 1)
-                frame = frames[k] % nframes;
+            frame = nframes > 1 ? frames[j - 1] % nframes : 0;
         }
-        WAt<CTexture *>(spr, 0x30) = tex;
-        WAt<int>(spr, 0x34) = frame;
-        WAt<float>(spr, 0x20) = 0.0f;
-        WAt<float>(spr, 0x24) = 0.0f;
-        WAt<float>(spr, 0x28) = 1.0f;
-        WAt<float>(spr, 0x2C) = 1.0f;
-        CVec2 size(g_fe_4084C0, g_fe_4084C4);
-        CVec2 pivot(0.0f, 0.5f);
-        spr->pos.x = (g_fe_571B64 - 10.0f) - size.x * pivot.x;
-        spr->pos.y = y - size.y * pivot.y;
-        spr->size = size;
-        spr->colour = colour;
-        spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
+        CVec2 uv0(0.0f, 0.0f);
+        CVec2 uv1(1.0f, 1.0f);
+        CVec2 at(colX[2] - 10.0f, (float)(j - 1) * pitch + y1);
+        CVec2 piv(0.0f, 0.5f);
+        FeListImage(WAt<CFeSpriteDef *>(w, 0x94 + (j - 1) * 12), &at, &piv, (const CVec2 *)&g_fe_4084C0, &colour, tex,
+                    &uv0, &uv1, frame);
     }
 }
 
@@ -1054,33 +1162,39 @@ bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, 
     text->SetupAnchoredRect(e, anchor, &g_feBackdropColour, pivot, size);
     m_18 = (CFeSpriteDef **)f;
     m_20 = (void *)e;
-    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    float ky = k * 19.0f;
-    float kx = k * 38.0f;
-    CVec4 white;
-    white.x = 1.0f;
-    white.y = 1.0f;
-    white.z = 1.0f;
-    white.w = 1.0f;
-    CVec2 pv(0.0f, 0.0f);
-    for (int i = first; i < *(int *)((char *)e + 8); i++) {
-        CVec2 head;
-        head.x = anchor->x;
-        CVec2 pos;
-        head.y = FeTextCharPos((CFeSpriteDef *)m_0c, &pos, i)->y;
-        CVec2 sz = *size;
-        CVec2 cs;
-        sz.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
-        CFeSpriteDef *s = g_feTexDict.Alloc(root, m_layer);
-        m_18[i] = s;
-        s = m_18[i];
-        float inv = 1.0f / sz.x;
-        s->invSize.y = ky * inv * sz.y;
-        s->invSize.x = kx * inv * sz.y;
-        s->pos = head - pv * sz;
-        s->size = sz;
-        s->colour = white;
-        s->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    int i = first;
+    if (i < *(int *)((char *)m_20 + 8)) {
+        CVec4 white;
+        white.x = 1.0f;
+        white.y = 1.0f;
+        white.z = 1.0f;
+        white.w = 1.0f;
+        float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+        float kx = k * 38.0f;
+        CVec2 scale(kx, k * 19.0f);
+        CVec2 pv(0.0f, 0.0f);
+        do {
+            CVec2 head;
+            head.x = anchor->x;
+            CVec2 pos;
+            head.y = FeTextCharPos((CFeSpriteDef *)m_0c, &pos, i)->y;
+            CVec2 sz = *size;
+            CVec2 cs;
+            sz.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
+            CFeSpriteDef *s = g_feTexDict.Alloc(root, m_layer);
+            m_18[i] = s;
+            s = m_18[i];
+            float inv = 1.0f / sz.x;
+            float sx = inv * kx;
+            float sy = scale.y * inv;
+            s->invSize.x = sx * sz.y;
+            s->invSize.y = sy * sz.y;
+            s->pos = head - pv * sz;
+            s->size = sz;
+            s->colour = white;
+            s->draw = (PFN_FeSpriteDraw)HudDrawBar;
+            i++;
+        } while (i < *(int *)((char *)m_20 + 8));
     }
     if (g_fe_4A1D70) {
         CTexture *arrow = g_feTextures->Find("CarArrow");
@@ -1088,10 +1202,14 @@ bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, 
         m_arrow1 = 0;
         m_arrow0 = g_feTexDict.Alloc(root, m_layer + 1);
         m_arrow1 = g_feTexDict.Alloc(root, m_layer + 1);
-        CVec2 at(m_18[0]->size.x + m_18[0]->pos.x + 5.0f, ((CFeSpriteDef *)m_0c)->pos.y);
+        CVec2 at;
+        at.x = m_18[0]->size.x + m_18[0]->pos.x + 5.0f;
+        at.y = ((CFeSpriteDef *)m_0c)->pos.y;
         ((CFeSprite *)m_arrow0)->SetImage(&at, &g_fe_4A34C0, &g_fe_4085A8, (const CVec4 *)g_feCameraTarget,
                                           arrow, &g_fe_4A34C8, &g_fe_4085C0, 0);
-        CVec2 at2(m_18[0]->size.x + m_18[0]->pos.x + 5.0f, ((CFeSpriteDef *)m_0c)->size.y + ((CFeSpriteDef *)m_0c)->pos.y);
+        CVec2 at2;
+        at2.x = m_18[0]->size.x + m_18[0]->pos.x + 5.0f;
+        at2.y = ((CFeSpriteDef *)m_0c)->size.y + ((CFeSpriteDef *)m_0c)->pos.y;
         ((CFeSprite *)m_arrow1)->SetImage(&at2, &g_fe_4085A0, &g_fe_4085A8, (const CVec4 *)g_feCameraTarget,
                                           arrow, &g_fe_4085B8, &g_fe_4085B0, 0);
     }
