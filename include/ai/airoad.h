@@ -135,7 +135,7 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 int __stdcall RoadLaneCheck(unsigned char slot, int a, unsigned short from, unsigned short to);
 
 // 0x174F70 (ai_016): seg=ESI, node=EDI, delta=DL; caller-pop; returns the segment reached.
-CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg);
+CRoadSeg *RoadAdvanceNode(unsigned short *node, signed char delta, CRoadSeg *seg);
 
 // 0x178830 (ai_016): p=EAX, v=ECX; clears the path state, returns true.
 bool CAIPathReset(CAIPathState *p, int v);

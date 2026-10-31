@@ -926,7 +926,7 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
         CVec4 poly[3];
         TransformPointsInline(&inv, poly, tri, 3);
         CVec4 clip[32];
-        int n = ClipTriangleToBox(poly, clip, box);
+        int n = ClipTriangleAabb(clip, poly, box);
         if (n < 3)
             continue;
         hit = true;

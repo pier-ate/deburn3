@@ -57,8 +57,9 @@ int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int n, int axis, float lo, float 
 
 // 0x001B0C00 (tri=EAX, out=EDI, box=ESI): clips a triangle against the box on the x, z and y
 // axes in turn; returns the corner count of the result in `out`, 0 when less than a triangle is
-// left.
-int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box);
+// left. esc256: out is declared FIRST: the game's call site (0x11AD90 in 0x11AC30) sets up tri (EAX)
+// before out (EDI), and call sites evaluate right to left in declaration order (R9); 0x11AC30 MATCH.
+int ClipTriangleAabb(CVec4 *out, const CVec4 *tri, const CAabb *box);
 
 // 0x001B23F0 (cdecl, hand-written asm): frustum (g_graphicsManager+0x680) vs eight corners.
 int FrustumTest(void *frustum, const void *corners);

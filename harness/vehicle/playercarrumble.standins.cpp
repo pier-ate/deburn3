@@ -366,8 +366,9 @@ CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
     return out;
 }
 
-// 0x1B0C00 ClipTriangleToBox: tri=EAX, out=EDI, box=ESI (callee-saved, used after opaque calls), aligned frame.
-int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box)
+// 0x1B0C00 ClipTriangleAabb: tri=EAX, out=EDI, box=ESI (callee-saved, used after opaque calls), aligned frame.
+// Declared (out, tri, box) as the game's call site evaluates tri before out (esc256, R9).
+int ClipTriangleAabb(CVec4 *out, const CVec4 *tri, const CAabb *box)
 {
     // tri read before the first call (scratch EAX); out and box used after the calls (EDI, ESI)
     ALIGN_NEED();

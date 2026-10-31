@@ -617,7 +617,7 @@ int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int vertexCount, int axis, float 
 }
 
 // FUNCTION: 0x001b0c00
-int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box)
+int ClipTriangleAabb(CVec4 *out, const CVec4 *tri, const CAabb *box)
 {
     CVec4 tmp[15];
     int n = ClipPolyAxis(out, tri, 3, 0, box->b.x, box->a.x);

@@ -619,7 +619,8 @@ none:
 // neighbouring segment (link 0, then 1) and returns it.
 // esc24: `n` declared after the early returns stays in CX until the &n store; the wrap re-reads
 // seg->m_track (the `mov ecx,edx` copy); the nested `if (!r) return 0;` keeps the second test.
-CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg)
+// esc256: node is declared before delta: the one game call site (0x1757CE) sets DL before EDI (R9).
+CRoadSeg *RoadAdvanceNode(unsigned short *node, signed char delta, CRoadSeg *seg)
 {
     int v = *node + delta;
     if (v >= 0 && v < seg->m_track->m_count) {
@@ -2531,7 +2532,7 @@ static __forceinline CRoadSeg *RoadAdvanceNodeInl(signed char delta, unsigned sh
     return r;
 }
 
-// FUNCTION: 0x001756e0 ?KeyLookupSeg@@YIPAUCRoadSeg@@HPAU1@PAGPAUCKeyCtx@@@Z (NONMATCHING esc252 118 -> 8 (ddc's form): unsigned short node/cur, a forceinline RoadAdvanceNodeInl returning seg/0 for the forward step, each branch `s = step(&cur); if (!s) break; node = cur; seg = s;`, flags re-read with cur; left: RoadAdvanceNode's `or dl,0xff` before `lea edi` and cur in EDI where the game has EBP at the KeyNodeFlags call (ddc 8 too); before: branch/call structure and ops match except two things: the game does not know seg != 0 after the in-line forward step (one shared `test eax,eax` before `from = 4`, the first StepLink success jumps past it) where ours drops the test and duplicates `mov ebx,4`, and the register homes of the 0x175570 sibling (node in EBP via xor ebp,ebp/mov bp,[idx], ctx re-read from its slot, edi = next) differ in the prologue; tried: forceinline AdvanceNode(+1) helper (test appears but node moves to memory, worse), node/cur/next variable layouts, PIN_FUNC(KeyNodeFlags); esc228 declaration orders: __fastcall (unused, seg, idx, ctx) 118, plain (idx, ctx, seg) 121, (seg, idx, ctx) 121: seg's EDX is not the declaration (the game forwards it to KeyNodeFlags' EDX and loads idx into EAX first; ours copies seg EAX->ESI before the idx load): a body cause; permuter candidate)
+// FUNCTION: 0x001756e0 ?KeyLookupSeg@@YIPAUCRoadSeg@@HPAU1@PAGPAUCKeyCtx@@@Z (NONMATCHING esc256 8 -> 2: RoadAdvanceNode 0x174F70 declared (node, delta, seg) - the game sets DL (delta) before EDI (&cur), right to left in declaration order (R9); 0x174F70 MATCH kept; left: at the KeyNodeFlags call cur is in EDI, the game's in EBP (mov ecx,ebp before mov edx,esi); esc252 118 -> 8 (ddc's form): unsigned short node/cur, a forceinline RoadAdvanceNodeInl returning seg/0 for the forward step, each branch `s = step(&cur); if (!s) break; node = cur; seg = s;`, flags re-read with cur; left: RoadAdvanceNode's `or dl,0xff` before `lea edi` and cur in EDI where the game has EBP at the KeyNodeFlags call (ddc 8 too); before: branch/call structure and ops match except two things: the game does not know seg != 0 after the in-line forward step (one shared `test eax,eax` before `from = 4`, the first StepLink success jumps past it) where ours drops the test and duplicates `mov ebx,4`, and the register homes of the 0x175570 sibling (node in EBP via xor ebp,ebp/mov bp,[idx], ctx re-read from its slot, edi = next) differ in the prologue; tried: forceinline AdvanceNode(+1) helper (test appears but node moves to memory, worse), node/cur/next variable layouts, PIN_FUNC(KeyNodeFlags); esc228 declaration orders: __fastcall (unused, seg, idx, ctx) 118, plain (idx, ctx, seg) 121, (seg, idx, ctx) 121: seg's EDX is not the declaration (the game forwards it to KeyNodeFlags' EDX and loads idx into EAX first; ours copies seg EAX->ESI before the idx load): a body cause; permuter candidate)
 // Same walk as KeyLookup (0x175570) but with the forward step (AdvanceNode, +1) expanded in line and
 // the other steps (RoadAdvanceNode -1, StepLink 0/1) called: starts at node *idx of `seg` (EDX), follows
 // the key flags towards the node nearest ctx (at most 0x80 steps, never reversing), writes the node to *idx
@@ -2559,7 +2560,7 @@ CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *start, unsigned short *
         } else if (flags & 8) {
             if (from == 4)
                 break;
-            CRoadSeg *s = RoadAdvanceNode(-1, &cur, seg);
+            CRoadSeg *s = RoadAdvanceNode(&cur, -1, seg);
             if (!s)
                 break;
             node = cur;

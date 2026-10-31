@@ -194,7 +194,7 @@ extern "C" __declspec(dllexport) int HarnessEntry14(unsigned char slot, int a, u
 // 0x1757ce: this=ESI, node=EDI, delta=DL.
 extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry15(CRoadSeg *seg, unsigned short *node)
 {
-    return RoadAdvanceNode(-1, node, seg);
+    return RoadAdvanceNode(node, -1, seg);
 }
 
 // 0x175a17: p=EAX, v=ECX.

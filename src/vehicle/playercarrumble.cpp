@@ -761,7 +761,12 @@ struct CContactAccum
     unsigned short surface;             // +0xDC
 };
 
-// FUNCTION: 0x0011ac30 (NONMATCHING esc252 116 -> 6 (ddc's form): clipped[15] (the game's frame), `long flat`, the sum as a CVec4 copy of clipped[0], CVec4 += for the sums, `acc > surface` compare and PointsClose(near, far) with PointsClose's parameters swapped (b, a: d = *b - *a; PointsClose still MATCH); left: the game sets up ClipTriangleToBox's EAX (p) before EDI (clipped), ours EDI first (ddc too; maybe the real parameter order, which would touch math_001 and C_vt_003B1188); esc120: the EBP frame and the transform block are the inlined asm TransformPointsInline (core/matrix.h), now matching with the ClipTriangleToBox stand-in's tri=EAX/out=EDI/box=ESI; left: p sits at ebp-0x50 where the game has ebp-0x60 (one more 16-byte local above it), `flat` in AL where the game keeps it in EDI, the sum/min-max tail; best score 116)
+// FUNCTION: 0x0011ac30
+// esc256 (6 -> MATCH): ClipTriangleAabb 0x1B0C00 is declared (out, tri, box): the call sets up tri (EAX) before
+// out (EDI), i.e. right to left in declaration order (R9). esc252 (ddc's form, 116 -> 6): clipped[15] (the
+// game's frame), `long flat`, the sum as a CVec4 copy of clipped[0], CVec4 += for the sums, `acc > surface` and
+// PointsClose(near, far) with PointsClose's parameters swapped (b, a: d = *b - *a). esc120: the EBP frame and
+// the transform block are the inlined asm TransformPointsInline (core/matrix.h).
 // Adds one world-mesh triangle to the car's contact sums: skipped in the replay when the surface or any wheel is
 // surface 0x26, when its corners are all close together, or when the clip against the box leaves less than a triangle.
 void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigned short surface, CContactAccum *acc)
@@ -786,7 +791,7 @@ void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigne
             return;
     }
     CVec4 clipped[15];
-    int n = ClipTriangleToBox(p, clipped, &acc->box);
+    int n = ClipTriangleAabb(clipped, p, &acc->box);
     if (n < 3)
         return;
     long flat = tri->n.y > 0.7f;
