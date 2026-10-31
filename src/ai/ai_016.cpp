@@ -849,13 +849,15 @@ CRoadSeg *CRoadSeg::StepLink(int link, unsigned short *node)
     }
     return 0;
 }
-// FUNCTION: 0x00178520 ?LaneState@CRoadSeg@@QAEIPAUCAIPlanner@@G@Z (NONMATCHING: the body is now the game's, entry push esi + nodes in ESI + index in ECX, but `this` arrives on the stack (ret 8) instead of ECX; tried: nd pointer form 41, kind local without CONV_STACK 38 with node going to EAX, r = 0 after kind 43, nodes/track local, int index, mode local, p first, unsigned kind; suspect: `this` is dropped to the stack when r = 0 is live from entry; check the driver and AILaneAfter call shape, the noconv variant gave 15 diff lines (not scored); best score 24; esc105: CONV_STACK(node) dropped (24 -> 20): node now arrives in ECX and this on the stack, the game has this=ECX and node on the stack (word-width first use); tried: track local first, int index copy)
+// FUNCTION: 0x00178520 ?RoadLaneState@@YIIPAUCRoadSeg@@PAUCAIPlanner@@G@Z
+// (esc247: seg=ECX, pl=EDX, node on the stack, ret 4 is plain __fastcall; as the member CRoadSeg::LaneState
+// `this` went to the stack and node to ECX, every body form tried kept that; airoad.h's member declaration is unused now.)
 // Lane state of node `node` on this segment for the planner: 4 = blocked, 1 = lane free, 4/1
 // from the planner's side flags otherwise.
-unsigned CRoadSeg::LaneState(CAIPlanner *pl, unsigned short node)
+unsigned __fastcall RoadLaneState(CRoadSeg *seg, CAIPlanner *pl, unsigned short node)
 {
     unsigned r = 0;
-    unsigned char kind = m_track->m_nodes[node].m_flags & 7;
+    unsigned char kind = seg->m_track->m_nodes[node].m_flags & 7;
     const char *p = (const char *)pl;
     if (kind == 5)
         return 4;
@@ -1527,7 +1529,7 @@ static __forceinline unsigned short LaneWrapNode(const CRoadTrack *t, int x)
 // The tail of the lane step: the angle (degrees) between the directions at the two nodes.
 #define LANE_STEP_ANGLE(self, seg)     do {         CVec4 p0, p1;         (seg)->Point((self)->m_214, &p0);         (seg)->Point((self)->m_node218, &p1);         p0.Normalise();         p1.Normalise();         *(float *)((char *)(self) + 0x2A0) = AIAcosf(p0.Dot(p1)) * 57.29578f;     } while (0)
 
-// FUNCTION: 0x001772a0 (NONMATCHING loops, Clamp/idiv wrap and the Point/Normalise/Dot tail match; the corner-distance block differs: original keeps (ushort)ftol in ECX via `xor ecx,ecx; mov cx,ax` in each arm with the base in EAX, a=EBX, seg=EDI, self=ESI and *a/*c loaded into DX/AX before the test, ours has self in EDI, total in ESI/EDI and extends after the join; tried: ushort extra, base+extra order, loading *a/*c into locals first, split mulss; permuter candidate)
+// FUNCTION: 0x001772a0 (NONMATCHING esc247 252 -> 177: second loop's dist reads m_c (+4) not m_node, total = extra + base in each arm; left: the game zero-extends extra with `xor ecx,ecx; mov cx,ax` per arm and loads *a (`xor edx,edx; mov dx,[ebx]`) before the `if (back)` test, ours movzx and sinks the load; tried (esc247): int/unsigned extra with the add after the join (185), per-arm ushort extra local (177). Earlier: loops, Clamp/idiv wrap and the Point/Normalise/Dot tail match; the corner-distance block differs: original keeps (ushort)ftol in ECX via `xor ecx,ecx; mov cx,ax` in each arm with the base in EAX, a=EBX, seg=EDI, self=ESI and *a/*c loaded into DX/AX before the test, ours has self in EDI, total in ESI/EDI and extends after the join; tried: ushort extra, base+extra order, loading *a/*c into locals first, split mulss; permuter candidate)
 // Looks the segment up in the lane table, from the planner's node onward: the first entry ahead
 // gives the lane state; the nodes are then moved by the corner distance (more when drifting).
 bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
@@ -1573,18 +1575,17 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
         float v = self->m_driver->m_car->m_speed * 2.23694f;
         v = v * 0.00666666683f;             // 1/150 (0x3BDA740E at 0x3B1B60; esc208: was 0.00666667f)
         float t = MinF(v, 1.0f);
-        int base;
+        int total;
         unsigned short extra;
         if (*(float *)((char *)self + 0x1EC) > *d) {
             *i = 1;
             extra = (unsigned short)(g_aiTuning.m_cornerExtraSegmentsDrifting * t);
-            base = g_aiTuning.m_cornerStartSegmentsDrifting;
+            total = extra + g_aiTuning.m_cornerStartSegmentsDrifting;
         } else {
             *i = 0;
             extra = (unsigned short)(g_aiTuning.m_cornerExtraSegments * t);
-            base = g_aiTuning.m_cornerStartSegments;
+            total = extra + g_aiTuning.m_cornerStartSegments;
         }
-        int total = base + extra;
         short back = (short)-total;
         unsigned short na = *a;
         if (back)
@@ -1599,7 +1600,7 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
     for (int k = 0; k < g_pickupState[6]; k++) {
         int id = *(int *)seg;
         if (id == LANE_TABLE[k].m_seg) {
-            int dist = LANE_TABLE[k].m_node - node;
+            int dist = LANE_TABLE[k].m_c - node;     // esc247: +4 (`movzx eax,[esi-4]` at 0x1776B0), not m_node
             if (dist < 0) {
                 if (!seg->m_track->m_loops)
                     continue;
@@ -2063,7 +2064,9 @@ struct CAIProfileEntry { float m_speed, m_a, m_b, m_c; };
 // g_pickupState[0] header: +0x10 entry count, entries from +0x24.
 struct CAIProfileRoad { char pad00[0x10]; unsigned m_count; char pad14[0x24 - 0x14]; CAIProfileEntry m_entries[1]; };
 
-// FUNCTION: 0x00172870 ?GenerateProfile@CB3AIDriver@@QAEXXZ (NONMATCHING ddc body (record arm first, LerpF blend): 1 extra mov ecx,[g_session] hoisted above the m_9f4 store and the m_a12 byte store lands after it (game stores a12 first, then loads g_session); tried: racer local vs m_racer, T7/T8 macros vs float* locals, wA local, ddc arm order + LerpF; suspect: scheduling of the g_session load; best score 8)
+// FUNCTION: 0x00172870 ?GenerateProfile@CB3AIDriver@@QAEXXZ
+// (esc247: matched once the driver escapes &g_session; unescaped, LTCG hoisted the g_session load above the
+// m_9f4/m_a12 stores.)
 // Builds the driver's speed profile: the 8 x entry-count tables at +0x7C0 / +0x8C0 (index j * 8 + i) and
 // the handicap values at +0x9E0..+0x9F8 (this=EAX). Free-for-all uses fixed values, a car with a
 // record blends its two weight tables over the road entries, otherwise the road speed is scaled by the
@@ -2764,13 +2767,12 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
     return true;
 }
 
-// FUNCTION: 0x00178b80 (NONMATCHING esc148 315 -> 192: the first step is peeled (out-of-line ClearAhead call, the loop's copy expanded), the k&1 arm re-reads the node through the saved n and the other arm through nd->m_next[side], and `*out = *at` (CVec4 copy) gives the game's `and esp,-16` frame; left: node arrives on the stack and at in EAX (game: node=EAX, view=ECX, at=EDX, copied to EDI/EBX/ESI), probably the AILaneLerp 0x178AD0 caller's shape (its own note); esc210: now a CAILaneView member (192 -> 185; ours this=stack, node=ECX, at=EAX). Knob test: with AILaneLerp's two calls removed it gets three register params (at=EAX, node=ECX, this=EDX: picked by the first use, the KeyNodeFlags fastcall set-up) = the R11 two-register limit comes in through the AILaneLerp edge (not from AILaneLerp's own CVec4s: removing them changed nothing; a forceinline wrapper on AISplineEval's call made everything worse); the game's node=EAX/this=ECX/at=EDX is plain declaration order (node, view, at), so the KeyNodeFlags call must not demand ECX/EDX first in the real source)
+// FUNCTION: 0x00178b80 (NONMATCHING esc247 185 -> 167 via RoadLaneState's __fastcall; ruled out for the stack `this`: aligned ancestors (all vectors stripped from AILaneLerp/AISplineEval and no CalculateSplineVectors: unchanged), extra driver call sites (now #if 0), CONV_STACK(unk/out) (dropped, no effect), *out = *at, a free __fastcall AILaneAfter(v, at, node, ..) (v still on the stack, and it was inlined into AILaneLerp); esc148 315 -> 192: the first step is peeled (out-of-line ClearAhead call, the loop's copy expanded), the k&1 arm re-reads the node through the saved n and the other arm through nd->m_next[side], and `*out = *at` (CVec4 copy) gives the game's `and esp,-16` frame; left: node arrives on the stack and at in EAX (game: node=EAX, view=ECX, at=EDX, copied to EDI/EBX/ESI), probably the AILaneLerp 0x178AD0 caller's shape (its own note); esc210: now a CAILaneView member (192 -> 185; ours this=stack, node=ECX, at=EAX). Knob test: with AILaneLerp's two calls removed it gets three register params (at=EAX, node=ECX, this=EDX: picked by the first use, the KeyNodeFlags fastcall set-up) = the R11 two-register limit comes in through the AILaneLerp edge (not from AILaneLerp's own CVec4s: removing them changed nothing; a forceinline wrapper on AISplineEval's call made everything worse); the game's node=EAX/this=ECX/at=EDX is plain declaration order (node, view, at), so the KeyNodeFlags call must not demand ECX/EDX first in the real source)
 // Walks the lane from `node` of the view (a road segment) along the side (link 0 or 1) that KeyNodeFlags(at)
 // selects, one node at a time while the next node is clear and its lane state (0x178520) has bit 4 clear; with
 // neither side selected the position is passed through unchanged (*out = *at).
 void CAILaneView::After(unsigned short node, CVec4 *at, int unk, CVec4 *out)
 {
-    CONV_STACK(unk); CONV_STACK(out);
     CRoadSeg *seg = (CRoadSeg *)this;
     unsigned f = KeyNodeFlags(node, seg, (CKeyCtx *)at);
     int side;
@@ -2789,7 +2791,7 @@ void CAILaneView::After(unsigned short node, CVec4 *at, int unk, CVec4 *out)
     if (id == 0xFF || !g_roadSegs[id].m_track->ClearAhead(n, 1))
         k = 4;
     else
-        k = g_roadSegs[id].LaneState((CAIPlanner *)(*(char **)((char *)unk + 0x154) + 0x1A00), n);
+        k = RoadLaneState(&g_roadSegs[id], (CAIPlanner *)(*(char **)((char *)unk + 0x154) + 0x1A00), n);
     while (!(k & 4)) {
         if (k & 1)
             nd = &g_roadSegs[nd->m_seg[side]].m_track->m_nodes[n];
@@ -2800,7 +2802,7 @@ void CAILaneView::After(unsigned short node, CVec4 *at, int unk, CVec4 *out)
         if (id == 0xFF || !LaneClearAhead(g_roadSegs[id].m_track, n, 1))
             k = 4;
         else
-            k = g_roadSegs[id].LaneState((CAIPlanner *)(*(char **)((char *)unk + 0x154) + 0x1A00), n);
+            k = RoadLaneState(&g_roadSegs[id], (CAIPlanner *)(*(char **)((char *)unk + 0x154) + 0x1A00), n);
     }
 }
 

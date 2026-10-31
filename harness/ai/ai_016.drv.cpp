@@ -166,6 +166,9 @@ extern "C" __declspec(naked) void _CIacos()
 int g_pickupState[10];                  // 0x0073A164
 struct CSnapSession;
 CSnapSession *g_session;                 // 0x004D5370
+// esc247: the game's g_session is address-taken elsewhere (stored through pointers), so its load is not
+// hoisted above the record stores in GenerateProfile 0x172870.
+void *volatile harness_escape_session[] = { &g_session };
 
 // 0x175a17 etc: p87_ai call sites.
 // 0x178310 CRoadSeg::LanesAreSideBySide (this=ECX, from=EDX, two stack args, ret 8): the real body (src).
@@ -241,10 +244,12 @@ extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry21(CRoadSeg *seg, unsigne
 }
 
 // 0x178c1d: this=ECX (seg), planner in EDX, push node.
+#if 0   // esc247 test
 extern "C" __declspec(dllexport) unsigned HarnessEntry22(CRoadSeg *seg, CAIPlanner *pl, unsigned short node)
 {
     return seg->LaneState(pl, node);
 }
+#endif
 
 // 0x171ba0: this=EDI.
 extern "C" __declspec(dllexport) void HarnessEntry23(CB3AIDriver *d)
@@ -317,10 +322,12 @@ void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int u
 }
 #endif
 // 0x179340: node=EDI, out=ESI, push unk, view, t.
+#if 0
 extern "C" __declspec(dllexport) void HarnessEntry29(unsigned short node, CVec4 *out, int unk, CAILaneView *v, float t)
 {
     AILaneLerp(unk, v, node, out, t);
 }
+#endif
 
 // 0x170e1d: this=ECX, push 0 (link), push &node.
 extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry30(CRoadSeg *seg, unsigned short n)
@@ -466,10 +473,12 @@ extern "C" __declspec(dllexport) bool HarnessEntryLinkReaches(CRoadSeg *seg, CRo
 }
 
 // 0x178b71 is AILaneLerp's tail call; a direct call for the target: node=EAX, view=ECX, at=EDX, unk and out pushed.
+#if 0   // esc247: a second call site; the game's only caller is AILaneLerp (reached from HarnessEntry29/AISplineEval)
 extern "C" __declspec(dllexport) void HarnessEntryAfter(unsigned short node, CAILaneView *v, CVec4 *at, int unk, CVec4 *out)
 {
     v->After(node, at, unk, out);
 }
+#endif
 
 // p310_ai: callees of CB3AIDriver::Update 0x171A10 (called from 0x170943 with this=EAX).
 // 0x16AAC0 CAIPlanner::UpdateSteering: this and keep on the stack, ret 8 (0x171a26: push 0; push esi).
