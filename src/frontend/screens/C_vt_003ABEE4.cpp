@@ -88,7 +88,7 @@ bool C_vt_003ABEE4::Activate()
     return true;
 }
 
-// FUNCTION: 0x0007c060 (NONMATCHING only the up arm: the game keeps the list pointer in ESI (lea esi,[edi+80Ch] after the push esi, then [esi] load/store, selection=esi) where ours addresses [edi+80Ch] directly; with a pointer local we get lea eax,[ecx-1] instead of dec ecx; everything else matches; tried: ListPrev inline, comma-local, pre-decrement, arm-local pointers, harness inline CFeListPos::Prev, ushort temp, sv57_09: shared else-block pointer local 21, arm-local `if (l->pos) m_selection = --l->pos; return;` 23, `ListPrev(list = ...)` 23, real member m_list 20, ListPrev if/else form 20; esc125: ListPrev with a pos value local 20, a derived-struct inline member Prev 20, `(l = EntryList(this))->pos != 0` in the && test 23; suspect: allocator materialises the pointer only with some IL shape not yet found, maybe an inlined header Prev with a different body; best score 20)
+// FUNCTION: 0x0007c060 (NONMATCHING esc257: ddc's `CFeListPos *l = EntryList(this)` before both tests (ListPrev(l), l->Next(), the up arm re-reads EntryList(this)->pos) 20 -> 15 (= ddc): ESI now holds the list, but formed once before the test where the game forms it inside each arm. Before: only the up arm: the game keeps the list pointer in ESI (lea esi,[edi+80Ch] after the push esi, then [esi] load/store, selection=esi) where ours addresses [edi+80Ch] directly; with a pointer local we get lea eax,[ecx-1] instead of dec ecx; everything else matches; tried: ListPrev inline, comma-local, pre-decrement, arm-local pointers, harness inline CFeListPos::Prev, ushort temp, sv57_09: shared else-block pointer local 21, arm-local `if (l->pos) m_selection = --l->pos; return;` 23, `ListPrev(list = ...)` 23, real member m_list 20, ListPrev if/else form 20; esc125: ListPrev with a pos value local 20, a derived-struct inline member Prev 20, `(l = EntryList(this))->pos != 0` in the && test 23; suspect: allocator materialises the pointer only with some IL shape not yet found, maybe an inlined header Prev with a different body; best score 20)
 // While idle: accept leaves through the fade-out (phase 3), back leaves (phase 4), up/down move the
 // selection and rebuild the icon.
 void C_vt_003ABEE4::Slot0()
@@ -111,10 +111,11 @@ void C_vt_003ABEE4::Slot0()
         g_feScreenPhase = 4;
         PlayFeBackSound();
     } else {
-        if (P23Raw<short>(player, 0x28) && ListPrev(&m_list)) {
-            m_selection = m_list.pos;
+        CFeListPos *l = EntryList(this);
+        if (P23Raw<short>(player, 0x28) && ListPrev(l)) {
+            m_selection = EntryList(this)->pos;
             Func_7CB90(m_selection);
-        } else if (P23Raw<short>(player, 0x34) && EntryList(this)->Next()) {
+        } else if (P23Raw<short>(player, 0x34) && l->Next()) {
             m_selection = EntryList(this)->pos;
             Func_7CB90(m_selection);
         }

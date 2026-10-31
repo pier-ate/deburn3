@@ -1027,7 +1027,7 @@ static inline bool IsFlowFxKind(unsigned char t)
     return t == 0 || t == 1 || t == 2 || t == 4;
 }
 
-// FUNCTION: 0x001643b0 (NONMATCHING: same code, but the original anchors the contact pointer on e[0] (mov ecx,g_fxContacts; [ecx],[ecx+4],[ecx+8],[ecx-4]) and keeps the first kind flag in DL; ours anchors on e[1] ([edx-4]..) with CL; tried: index loop, pointer count-down loop, tail-field view, struct view with leading stamp dword at table-4, stamp as *(int*)((char*)c-4), walking an SFxEnt** pointer; suspect: IV base choice follows the harness's g_fxContacts placement or a different original struct origin; best score 30)
+// FUNCTION: 0x001643b0 (NONMATCHING esc257: ddc's split if/else inner test with two store orders, kinds computed e[1] first and tested active && b && a: 30 -> 4, registers and instruction count match; left: ours still anchors the contact IV on e[1] (ecx = c+4: [ecx-4] e[0], [ecx+4] active, [ecx-8] stamp), the game on e[0]; the game-order form (a first, e[0] tested first) is the same with the anchor unchanged, 14-19; single `||` inner test 21; earlier: index loop, count-down pointer, stamp views, SFxEnt** walk; best score 4)
 // For every active contact between two flow-kind objects, resets the entries whose car is one of the
 // pair and stamps them with the contact's leading dword (this=EDI).
 void CFlowRecord::ApplyContacts()
@@ -1036,16 +1036,23 @@ void CFlowRecord::ApplyContacts()
         return;
     SFxContact *c = g_fxContacts;
     for (int n = g_fxContactCount; n; n--, c++) {
-        bool a = IsFlowFxKind(c->e[0]->type);
         bool b = IsFlowFxKind(c->e[1]->type);
-        if (c->active && a && b) {
+        bool a = IsFlowFxKind(c->e[0]->type);
+        if (c->active && b && a) {
             CFlowEntryFx *e = (CFlowEntryFx *)m_entries;
             for (int j = 0; j < m_numEntries; j++, e++) {
                 char *car = (char *)e->m_car;
-                if (car == c->e[0]->owner || car == c->e[1]->owner) {
+                if (car != c->e[1]->owner) {
+                    if (car == c->e[0]->owner) {
+                        e->m_4C = ((int *)c)[-1];
+                        e->m_54 = 0.0f;
+                        e->m_48 = e->m_50 = 0.0f;
+                        e->m_44 = 0;
+                        e->m_68 = true;
+                    }
+                } else {
                     e->m_4C = ((int *)c)[-1];
-                    e->m_48 = 0.0f;
-                    e->m_50 = 0.0f;
+                    e->m_50 = e->m_48 = 0.0f;
                     e->m_54 = 0.0f;
                     e->m_44 = 0;
                     e->m_68 = true;

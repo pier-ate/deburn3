@@ -232,6 +232,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
     XmmBusy4();
 }
 CFont *g_font;
+void *volatile harness_escape_font[] = { &g_font };     // the game loads its font elsewhere (esc257, from ddc)
 // 2D library: texture binding state, 0x1C69C0 Flush2D, D3D SetPalette, 0x1C7430 Draw2DRects (corners=EAX,
 // colour=ECX, origin/count/uvs on the stack; an `and esp,-8` frame).
 C2DTexture *g_2dTexture, *g_2dBoundTexture;

@@ -116,7 +116,7 @@ static inline SSphereNode *NodeOfLink(SListLink *link)
     return (SSphereNode *)((char *)link - 0x14);
 }
 
-// FUNCTION: 0x001bf0b0  (NONMATCHING body = game except the Insert call: ours pushes this, game passes this in EDI + push-edi placement; tried: -inlT56 driver link, node->m_parent in Insert; suspect: Insert draft keeps leaf in EDI and this on the stack, game Insert reloads leaf from [ebp+8] and uses node->m_parent; best score 39)
+// FUNCTION: 0x001bf0b0  (NONMATCHING esc257: the chained `link->m_next = link->m_prev = NULL` gives the game's +4-then-+0 store order, 18 -> 12 (= ddc); left: two schedule moves, the game sets list EAX before parent ECX for Insert (against R9's right-to-left; Insert has this one caller, its declaration order is MATCHed so not swapped) and pushes Recompute's this after the lea edi; best score 12)
 // Inserts the pending leaves (while free nodes last) and refits the dirty nodes.
 void CSphereTree::Update()
 {
@@ -129,8 +129,7 @@ void CSphereTree::Update()
         SListLink *link = m_dirty.m_prev;
         ((SSphereNode *)((char *)link - 0x1C))->Recompute(this);
         link->Unlink();
-        link->m_next = NULL;
-        link->m_prev = NULL;
+        link->m_next = link->m_prev = NULL;
     }
 }
 

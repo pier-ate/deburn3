@@ -408,7 +408,7 @@ static inline unsigned short ListSetCountInline(CFeListPos *l, int n)
     return p;
 }
 
-// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING esc128: the SetCount helper returns the clamped p and m_24 = p + m_scroll (29 -> 16, the Release vcall regalloc went with it); left: game `mov dx,cx; add dx,[m_scroll]` and stores m_26 before m_24, ours `mov ax,[m_scroll]; add ax,cx`, m_24 first; tried (all 16): q = p; q += scroll, short add, m_scroll + p, m_24 = p; m_24 += .., int p, the call inside the sum, a sum local, a short total local; m_26 before the call 19; best score 16)
+// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING esc257: ddc's form, m_24/m_26 written through a CFeListPos view pointer with top = pos + scroll read after SetCount and the prompts widget in a local, 16 -> 3; left: the sum in AX where the game uses DX (regalloc only); view->pos vs m_24 = top same 3; esc128 tried before: q = p; q += scroll, short add, int p, a sum local; best score 3)
 // State 2 (the game list): refreshes the nine rows from the lobby list, then handles the pads: up/down
 // move the cursor (scrolling at the ends), accept asks for the picked name, back returns to the menu.
 void COnlineScreen3ABDF4::Func_A76D0()
@@ -426,16 +426,19 @@ void COnlineScreen3ABDF4::Func_A76D0()
     int shown = total - m_scroll;
     if (shown >= 9)
         shown = 9;
-    unsigned short p = ListSetCountInline(&m_gameList, shown);
-    m_26 = (short)total;
-    m_24 = (unsigned short)(p + m_scroll);
-    unsigned __int64 flags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10) | 4;
+    ListSetCountInline(&m_gameList, shown);
+    CFeListPos *view = (CFeListPos *)&m_24;     // m_24/m_26 = the scrolled view (pos, count)
+    unsigned short top = (unsigned short)(m_gameList.pos + m_scroll);
+    view->count = (unsigned short)total;
+    view->pos = top;
+    CB3PromptsComponent *pr = &g_widgetMgr.m_w0D80;
+    unsigned __int64 flags = pr->Raw<unsigned __int64>(0x10) | 4;
     Style(m_gameList.pos) = g_feFade.colour;
-    if (g_widgetMgr.m_w0D80.m_active) {
-        CFeWidget *w = &g_widgetMgr.m_w0D80;
+    if (pr->m_active) {
+        CFeWidget *w = pr;
         w->Release();
     }
-    g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
+    pr->Func_D4700(flags, 3);
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];

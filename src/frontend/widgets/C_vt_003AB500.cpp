@@ -2179,9 +2179,10 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
 
 // The tally counts (bytes, g_frontEndRequest+0x35C..0x363 = 0x463FD4..) and the counts already shown
 // (ints, +0x368..0x384 = 0x463FE0..).
-static inline int TallyCount(int i) { return ((signed char *)&g_frontEndRequest)[0x35C + i]; }
-static inline int TallyUsed(int i) { return ((int *)((char *)&g_frontEndRequest + 0x368))[i]; }
-// FUNCTION: 0x000e66b0 ?Func_E66B0@CB3PostEventComponent@@QAEXXZ (NONMATCHING only the load/add schedule of the third count sum (game loads the three ints before the movsx bytes and ends with `sub eax,[0x463fe0]`) - ours reassociates into all adds then all subs; convention, pad and the two other rows match; tried: one expression in both index orders, stepwise += / -= both orders, parenthesised differences, sum-minus-sum, five named diffs, rolled loop skipping i==3 (best of these, 16 diff lines vs 18); esc128: descending loop skipping 3 (28, two loads fewer), an inline cnt-used helper per term (29), `+ -used[i]` terms (29), unsigned used (40); suspect: the game's terms come from separate named fields/globals or an unrolled descending loop, so c2 keeps the left-to-right chain; best score 29)
+static inline int TallyCount(int i) { return g_frontEndRequest.m_count[i]; }
+static inline int TallyUsed(int i) { return g_frontEndRequest.m_used[i]; }
+// FUNCTION: 0x000e66b0 ?Func_E66B0@CB3PostEventComponent@@QAEXXZ
+// (esc257 MATCH: the third sum as one `n += count - used` statement per list, 5 down to 0 skipping 3)
 // Adds a row for each non-zero tally count (this=ESI).
 void CB3PostEventComponent::Func_E66B0()
 {
@@ -2196,8 +2197,11 @@ void CB3PostEventComponent::Func_E66B0()
         Func_E6320(m_138, 0x9BE, 0x9BF, n);
         m_138++;
     }
-    n = TallyCount(5) - TallyUsed(5) + TallyCount(4) - TallyUsed(4) + TallyCount(2) - TallyUsed(2) + TallyCount(1) - TallyUsed(1) + TallyCount(0);
-    n -= TallyUsed(0);
+    n = TallyCount(5) - TallyUsed(5);
+    n += TallyCount(4) - TallyUsed(4);
+    n += TallyCount(2) - TallyUsed(2);
+    n += TallyCount(1) - TallyUsed(1);
+    n += TallyCount(0) - TallyUsed(0);
     if (n > 0) {
         Func_E6320(m_138, 0x9C0, 0x9C1, n);
         m_138++;

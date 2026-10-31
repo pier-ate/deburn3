@@ -71,7 +71,7 @@ void Solve(const CMatrix *basis, CVec4 *out, const CVec4 *dir, float f, float g)
     out->v = TransformPoint(m, p).v;
 }
 
-// FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXPAUCRigOwner@@HPBUCVec4@@HMHH_N@Z (NONMATCHING: only the lea ebx,&m_a0 / lea esi,&row[3] placement differs: ours forms them before the first store through them, the game after; tried: owner/mode declaration order, pointer locals for a0/row[3], rp-pointer join of both arms (worse); kept: c4 copy local before the branch, SnapToGround result copied straight from the call, harness SnapToGround stand-in fixed to pos=EAX/stream=ECX/stack slot; suspect: scheduling of the lea vs the store, maybe m_a0/row[3] written through a helper; best score 22)
+// FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXPAUCRigOwner@@HPBUCVec4@@HMHH_N@Z (NONMATCHING esc257: ddc's `CMatrix *m = &m_mat` row stores and the TransformPoint result bound to a const reference before p = &row[3] (game reads [eax], not a slot copy), 22 -> 14 (= ddc); left: lea ebx,&m_a0 placement (a raw-offset m_a0 store: same 14). Before: only the lea ebx,&m_a0 / lea esi,&row[3] placement differs: ours forms them before the first store through them, the game after; tried: owner/mode declaration order, pointer locals for a0/row[3], rp-pointer join of both arms (worse); kept: c4 copy local before the branch, SnapToGround result copied straight from the call, harness SnapToGround stand-in fixed to pos=EAX/stream=ECX/stack slot; suspect: scheduling of the lea vs the store, maybe m_a0/row[3] written through a helper; best score 22)
 // Starts the rig on a subject: stores the mode, owner and look point, builds the basis through the
 // camera control (Select), puts the rig matrix at the transformed look point, and drops that point to
 // the ground (through the key line when `flag` is set); then hands `b` on.
@@ -98,12 +98,14 @@ void CCamRig::Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f
     v->m_c4 = c;
     v->m_d0 = flag;
     ((CCamCtl *)this)->Select(v->m_owner->m_40);
-    m_mat.row[0].v = g_vecX.v;
-    m_mat.row[1].v = g_vecY.v;
-    m_mat.row[2].v = g_vecZ.v;
-    m_mat.row[3].v = g_vecOrigin.v;
+    CMatrix *m = &m_mat;
+    m->row[0].v = g_vecX.v;
+    m->row[1].v = g_vecY.v;
+    m->row[2].v = g_vecZ.v;
+    m->row[3].v = g_vecOrigin.v;
+    const CVec4 &t = TransformPoint(m_look, m_a0);
     CVec4 *p = &m_mat.row[3];
-    p->v = TransformPoint(m_look, m_a0).v;
+    p->v = t.v;
     int c4 = v->m_c4;
     CVec4 r;
     if (v->m_d0) {
@@ -118,7 +120,7 @@ void CCamRig::Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f
     Resume(*(float *)&b);
 }
 
-// FUNCTION: 0x00159e80 FlowShotSetup (NONMATCHING: body near-identical but fov arrives in XMM1 (original XMM0) so the first loads/xmm numbers differ, and the game forms &m_90 in ECX early (z stored through it) which only appears here when a pointer local is used, and that local sends fov to the stack; tried: dir pointer local at x/z/all stores, bool one2 (original reads byte [ebp+0x38]; race_001 decl and stand-in changed to bool), store orders; this session: fov copy local (f0) and fov stored first, both score 81 or worse, no gain; the variant builds of --variants failed with C3861 'x74' in this session, so those were run as Edit + tryfn; suspect: fov gets XMM1 at entry (game XMM0, c takes XMM1 after it), an allocation tie LTCG picks differently, not store order; best score 81)
+// FUNCTION: 0x00159e80 FlowShotSetup (NONMATCHING esc257: ddc's body, fov stored first, m_c4 before m_d0, `CVec4 *dir = &m_90` + `float w = b` copy, `CMatrix *m` row stores, the result stored through rig->m_mat.row[3].y, 81 -> 21 (= ddc); left 3 load-schedule moves (idx load, look.row[3] store); m_d0 first 22. Before: body near-identical but fov arrives in XMM1 (original XMM0) so the first loads/xmm numbers differ, and the game forms &m_90 in ECX early (z stored through it) which only appears here when a pointer local is used, and that local sends fov to the stack; tried: dir pointer local at x/z/all stores, bool one2 (original reads byte [ebp+0x38]; race_001 decl and stand-in changed to bool), store orders; this session: fov copy local (f0) and fov stored first, both score 81 or worse, no gain; the variant builds of --variants failed with C3861 'x74' in this session, so those were run as Edit + tryfn; suspect: fov gets XMM1 at entry (game XMM0, c takes XMM1 after it), an allocation tie LTCG picks differently, not store order; best score 81)
 // Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
 // distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
 // dropped to the ground (through the key line when d0 is set) unless `noGround`; then hands `x74` on.
@@ -134,9 +136,9 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
     CONV_STACK(ctl); CONV_STACK(look); CONV_STACK(x74); CONV_STACK(idx); CONV_STACK(one1); CONV_STACK(one2);
     CCamRig *rig = (CCamRig *)out;
     CRigStartView *v = (CRigStartView *)rig;
+    rig->m_b0 = fov;
     rig->m_b8 = c;
     rig->m_mode = mode;
-    rig->m_b0 = fov;
     rig->m_b4 = a;
     v->m_owner = (CRigOwner *)e;
     ((float *)rig)[0xbc / 4] = d;
@@ -146,19 +148,22 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
     rig->m_look.row[2].v = ((CMatrix *)ctl)->row[2].v;
     rig->m_look.row[3].v = ((CMatrix *)ctl)->row[3].v;
     v->m_c8 = six;
-    v->m_d0 = one1;
     v->m_c4 = idx;
+    v->m_d0 = one1;
 
-    rig->m_90.x = pos->x;
-    rig->m_90.y = pos->y;
-    rig->m_90.z = pos->z;
-    rig->m_90.w = b;
-    rig->m_mat.row[0].v = g_vecX.v;
-    rig->m_mat.row[1].v = g_vecY.v;
-    rig->m_mat.row[2].v = g_vecZ.v;
-    rig->m_mat.row[3].v = g_vecOrigin.v;
+    CVec4 *dir = &rig->m_90;
+    float w = b;
+    dir->x = pos->x;
+    dir->y = pos->y;
+    dir->z = pos->z;
+    rig->m_90.w = w;
+    CMatrix *m = &rig->m_mat;
+    m->row[0].v = g_vecX.v;
+    m->row[1].v = g_vecY.v;
+    m->row[2].v = g_vecZ.v;
+    m->row[3].v = g_vecOrigin.v;
     CVec4 *p = &rig->m_mat.row[3];
-    Solve(&rig->m_look, p, &rig->m_90, rig->m_b0, rig->m_b4);
+    Solve(&rig->m_look, p, dir, rig->m_b0, rig->m_b4);
     rig->m_a0.v = TransformPoint(*look, *p).v;
     if (!one2) {
         CVec4 r;
@@ -170,7 +175,7 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
         } else {
             r.v = SnapToGround(p, v->m_c4).v;
         }
-        p->y = rig->m_a0.y + r.y;
+        rig->m_mat.row[3].y = rig->m_a0.y + r.y;
     }
     rig->Resume(*(float *)&x74);
 }

@@ -316,6 +316,15 @@ static const float kLayoutFadeTime[5] = { 0.3f, 0.3f, 0.3f, 0.25f, 0.6f };
 static const unsigned char kLayoutLayer[5] = { 0, 0, 0, 1, 1 };
 extern float g_fe_56FCA0;               // 0x0056FCA0
 
+// Scalar times vector, scalar first (Layout's pulse scale of an element's base size).
+static inline CVec2 ScaleVec2(float s, const CVec2 &v)
+{
+    CVec2 r;
+    r.x = s * v.x;
+    r.y = s * v.y;
+    return r;
+}
+
 // The members of the widget Layout touches (offsets from `this`, which has the vptr and CFeWidget header).
 struct SLayout478
 {
@@ -331,7 +340,7 @@ struct SLayout478
 };
 typedef char CheckLayout478Time[offsetof(SLayout478, time) == 0x70 ? 1 : -1];
 
-// FUNCTION: 0x000b9180 ?Layout@C_vt_003AB478@@QAEXXZ (NONMATCHING control flow, jump table, Play/_ftol2 calls, ebx=1 and the per-iteration sprite re-reads match; differs in XMM numbering (game loads 1.0 into XMM1 at the top and keeps inv in XMM2, ours XMM3/XMM1), frame 0xa8 vs 0x88 (game has more distinct CVec2 temp slots and separate ClampF slots) and the stack offsets that follow; tried: sprite cached in a local (worse, ebx lost), re-read v->spr[i] each use (best), else-arm for c.w (219, worse), split clamp arg (210, tie), named one=1.0f constant (213), inv computed before the colour copy (210, tie); suspect: the ClampF inline stores its 0/1 bounds to stack slots before the division (game 0x1c/0x5c slots) and the CVec4 copy order; best score 210)
+// FUNCTION: 0x000b9180 ?Layout@C_vt_003AB478@@QAEXXZ (NONMATCHING esc257: ddc's pulse block, `* g_k3A1248 * 360.0f` (radians first), ns = ScaleVec2(s, size) by value, h = (ns - size) * 0.5f and pos = base - h in one expression, 210 -> 24 (= ddc): frame and XMM numbering now right; left only s * size.x (game copies s: movaps xmm2,xmm0; mulss xmm2,[x]; ours loads x first), v.x * s and mixed orders same 24. Before: control flow, jump table, Play/_ftol2 calls, ebx=1 and the per-iteration sprite re-reads match; differs in XMM numbering (game loads 1.0 into XMM1 at the top and keeps inv in XMM2, ours XMM3/XMM1), frame 0xa8 vs 0x88 (game has more distinct CVec2 temp slots and separate ClampF slots) and the stack offsets that follow; tried: sprite cached in a local (worse, ebx lost), re-read v->spr[i] each use (best), else-arm for c.w (219, worse), split clamp arg (210, tie), named one=1.0f constant (213), inv computed before the colour copy (210, tie); suspect: the ClampF inline stores its 0/1 bounds to stack slots before the division (game 0x1c/0x5c slots) and the CVec4 copy order; best score 210)
 // Animates the five elements (this=EDI): fades each in over its duration, runs the per-element effect
 // (sound cue, pulse, alpha) and fades it out again once its end time has passed.
 void C_vt_003AB478::Layout()
@@ -361,13 +370,11 @@ void C_vt_003AB478::Layout()
             break;
         case 1:
         case 2: {
-            float s = (Sin((v->time - (v->start[i] + kLayoutFadeTime[i])) * 360.0f * g_k3A1248) * 0.05f + 1.0f) *
+            float s = (Sin((v->time - (v->start[i] + kLayoutFadeTime[i])) * g_k3A1248 * 360.0f) * 0.05f + 1.0f) *
                           (1.0f - inv) + 0.001f;
-            CVec2 ns(s * v->size[i - 1].x, s * v->size[i - 1].y);
-            CVec2 d = ns - v->size[i - 1];
-            CVec2 h = d * 0.5f;
-            CVec2 p = v->pos[i - 1] - h;
-            v->spr[i]->pos = p;
+            CVec2 ns = ScaleVec2(s, v->size[i - 1]);
+            CVec2 h = (ns - v->size[i - 1]) * 0.5f;
+            v->spr[i]->pos = v->pos[i - 1] - h;
             v->spr[i]->size = ns;
             if (!v->played[i]) {
                 g_sfx.Func_1423F0();

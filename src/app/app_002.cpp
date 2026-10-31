@@ -176,25 +176,28 @@ extern const CGlyph3D g_glyphPunct[];           // 0x003C7F70 (indexed from '!')
 extern const CGlyph3D g_glyphDigits[];          // 0x003C8018
 extern const CGlyph3D g_glyphLetters[];         // 0x003C8108
 
+// a + b as a by-value sum (the endpoint b is built as cursor + x + y in fresh registers).
+static inline CVec4 Vec4Sum(const CVec4 &a, const CVec4 &b)
+{
+    CVec4 r;
+    r.v = _mm_add_ps(a.v, b.v);
+    return r;
+}
+
 // One stroke of a glyph as a world-space line. The line is built in a helper so that CText3D::Draw itself
 // writes no aligned vector object (R11: the game calls CLine3D::Draw with this=EDI).
 static __forceinline void DrawGlyphSegment(const CVec4 &cursor, const CMatrix *view, float s, const unsigned char *seg, const CColourF *colour)
 {
     CLine3D line;
     CVec4 ya = view->row[1] * s * (float)seg[1];
-    CVec4 xa = view->row[0] * -s * (float)seg[0];
     line.a = cursor;
-    line.a.v = _mm_add_ps(line.a.v, xa.v);
+    line.a.v = _mm_add_ps(line.a.v, (view->row[0] * -s * seg[0]).v);
     line.a.v = _mm_add_ps(line.a.v, ya.v);
-    CVec4 yb = view->row[1] * s * (float)seg[3];
-    CVec4 xb = view->row[0] * -s * (float)seg[2];
-    line.b = cursor;
-    line.b.v = _mm_add_ps(line.b.v, xb.v);
-    line.b.v = _mm_add_ps(line.b.v, yb.v);
+    line.b = Vec4Sum(Vec4Sum(cursor, view->row[0] * -s * seg[2]), view->row[1] * s * seg[3]);
     line.Draw(colour);
 }
 
-// FUNCTION: 0x000141d0 ?Draw@CText3D@@QAEXPAUCFont@@PBDPBUCMatrix@@MPBUCColourF@@@Z (NONMATCHING: convention, prologue, glyph selection and segment loop match through the Y/X products; left: the game builds each endpoint as a copy of the cursor in a fresh register (movaps xmm1,xmm7; addps xmm1,X; addps xmm1,Y) and keeps xmm7, ours adds in place into the cursor register / xmm5 and the block is 6 bytes shorter; tried: nested _mm_add_ps, operand swap, Vec4Add, stepwise adds; CONV_STACK(font,text,view,colour) needed to keep the stack params)
+// FUNCTION: 0x000141d0 ?Draw@CText3D@@QAEXPAUCFont@@PBDPBUCMatrix@@MPBUCColourF@@@Z (NONMATCHING esc257: ddc's forms, *text re-read in every range test (no char copy) and endpoint b as one by-value sum cursor + x + y (Vec4Sum), 31 -> 18; left only endpoint a (game copies the cursor into xmm1 then adds x, y; ours adds into a copy in xmm5); a by-value sum for a too 40. Before: convention, prologue, glyph selection and segment loop match through the Y/X products; left: the game builds each endpoint as a copy of the cursor in a fresh register (movaps xmm1,xmm7; addps xmm1,X; addps xmm1,Y) and keeps xmm7, ours adds in place into the cursor register / xmm5 and the block is 6 bytes shorter; tried: nested _mm_add_ps, operand swap, Vec4Add, stepwise adds; CONV_STACK(font,text,view,colour) needed to keep the stack params)
 // Draws `text` as 3D line segments starting at `pos`, along the view matrix's right and up rows
 // (identity when view is null); the cursor advances along the right row by 1.3 * scale per
 // character. `font` is the debug font object and goes unused.
@@ -218,19 +221,18 @@ void CText3D::Draw(CFont *font, const char *text, const CMatrix *view, float sca
         do {
             const CGlyph3D *table;
             int index;
-            char c = *text;
-            if (c >= '0' && c <= '9') {
+            if (*text >= '0' && *text <= '9') {
                 table = g_glyphDigits;
-                index = c - '0';
-            } else if (c >= 'a' && c <= 'z') {
+                index = *text - '0';
+            } else if (*text >= 'a' && *text <= 'z') {
                 table = g_glyphLetters;
-                index = c - 'a';
-            } else if (c >= 'A' && c <= 'Z') {
+                index = *text - 'a';
+            } else if (*text >= 'A' && *text <= 'Z') {
                 table = g_glyphLetters;
-                index = c - 'A';
-            } else if (c >= ':' && c <= '@') {
+                index = *text - 'A';
+            } else if (*text >= ':' && *text <= '@') {
                 table = g_glyphPunct;
-                index = c - '!';
+                index = *text - '!';
             } else {
                 goto advance;
             }

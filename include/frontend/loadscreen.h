@@ -39,8 +39,8 @@ struct CFrontEndRequest
             signed char m_n5;           // +0x364
         };
     };
-    char pad368[0x398 - 0x368];
-    int  m_398;                         // +0x398 the list the menu starts on (-1 = none)
+    int  m_used[12];                    // +0x368 rows already shown per list (0xE66B0 subtracts them from m_count)
+    int  m_398;                        // +0x398 the list the menu starts on (-1 = none)
     bool m_dirty;                       // +0x39C
 };
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78

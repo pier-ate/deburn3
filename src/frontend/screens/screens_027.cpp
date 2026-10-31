@@ -230,7 +230,7 @@ void Func_89C70(CChoiceView *self)
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[title]);
 }
 
-// FUNCTION: 0x00089dc0 ?Func_89DC0@C_vt_003ABE0C@@QAE_N_N@Z (NONMATCHING the screen pointer lives in EDI (the game: ESI, reloaded after the 0xD4700 call, `this` of Start/Update) and a few scratch registers (layer in ECX/EDX swapped) follow from that; frame, call order and store order match; tried: dead CVec4 for `and esp,-16`, escaped globals for the store order, member vs __stdcall free function, no `screen` copy local (same 43), no dead CVec4 (58: frame not aligned, this in EBP), `layer+1+1` index; suspect: live-range split of the stack `this` around the Start/Update ESI calls, maybe SetCurrentScreen inline + phase=0 / an inlined fader Open helper (untested); esc113: fader lo/hi reads through the global at the top (esc112 rule) fix the fader block, 43 -> 31; what is left is the `this` register (ESI in the game, EDI reloaded in ours))
+// FUNCTION: 0x00089dc0 ?Func_89DC0@C_vt_003ABE0C@@QAE_N_N@Z (NONMATCHING esc257: ddc's `view->m_04 = 0` before the help-line test (the game stores it after the two calls; sunk by the compiler) 31 -> 24 (ddc 22): this now in EDI loaded once, the game ESI and reloaded after D4700. Before: the screen pointer lives in EDI (the game: ESI, reloaded after the 0xD4700 call, `this` of Start/Update) and a few scratch registers (layer in ECX/EDX swapped) follow from that; frame, call order and store order match; tried: dead CVec4 for `and esp,-16`, escaped globals for the store order, member vs __stdcall free function, no `screen` copy local (same 43), no dead CVec4 (58: frame not aligned, this in EBP), `layer+1+1` index; suspect: live-range split of the stack `this` around the Start/Update ESI calls, maybe SetCurrentScreen inline + phase=0 / an inlined fader Open helper (untested); esc113: fader lo/hi reads through the global at the top (esc112 rule) fix the fader block, 43 -> 31; what is left is the `this` register (ESI in the game, EDI reloaded in ours))
 // Makes the screen current and opens the front-end fader in mode 8 (CB3BackgroundComponent::Open expanded),
 // with the help line when `flag` is set.
 bool C_vt_003ABE0C::Func_89DC0(bool flag)
@@ -264,11 +264,11 @@ bool C_vt_003ABE0C::Func_89DC0(bool flag)
         fader.Update();
     }
     g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
+    view->m_04 = 0;
     if (view->m_08) {
         g_widgetMgr.m_w0A7C.Refresh();
         g_widgetMgr.m_w0D08.Func_C9F50();
     }
-    view->m_04 = 0;
     g_widgetMgr.m_w5B3C.Func_D5DD0();
     return true;
 }
