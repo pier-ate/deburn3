@@ -193,7 +193,12 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
     }
 }
 
-// FUNCTION: 0x00180520 FxCrashUpdate (NONMATCHING esc221: still 2 (callsiteaudit --padshape does not list it: the spare 4 bytes are ours, game frame 0xC = dmg + pts); tried: `int i` at the top, while-loop counter (2, tie, kept), dmg in a block (18), flip first (16), count local (27), no wheel local (3), dmg re-read (19), pts declared before a separately assigned dmg, `i ^ flip` without the wheel local and explicit true/(signed char)-1 (3); without the FxSoundSub call the 2 frame rows stay (diagnostic); esc219: best score 2, only the frame: sub esp 0x10 vs the game's 0xC (4 spare bytes at the top; slots, homes, SIB and call set-up match); fixed by the Func18A170/Func_14D580 stand-ins (53 -> 13), plain dmg/pts locals instead of the struct (13 -> 8) and FxUpdatePoints declared (fx, car, pts) (8 -> 2); tried: pts declared first, unsigned flip, no wheel local, dmg re-read (25), a non-aligned noinline driver helper; suspect: a dead spill slot)
+// FUNCTION: 0x00180520 FxCrashUpdate
+// esc248: harness MATCH with this body once the callee stand-ins took decompdecomp's shapes (CStreak::AddSegment
+// as the real leaf body in corona.streak.cpp, CScrapeEmitter::AddPoint / Func_14E780 reading their EDX params,
+// GetFlame shaped like the real body; all four in one step, so which one removed the 4 spare frame bytes is not
+// isolated).
+// Earlier notes (esc221, score 2; the spare 4 bytes are ours, game frame 0xC = dmg + pts); tried: `int i` at the top, while-loop counter (2, tie, kept), dmg in a block (18), flip first (16), count local (27), no wheel local (3), dmg re-read (19), pts declared before a separately assigned dmg, `i ^ flip` without the wheel local and explicit true/(signed char)-1 (3); without the FxSoundSub call the 2 frame rows stay (diagnostic); esc219: best score 2, only the frame: sub esp 0x10 vs the game's 0xC (4 spare bytes at the top; slots, homes, SIB and call set-up match); fixed by the Func18A170/Func_14D580 stand-ins (53 -> 13), plain dmg/pts locals instead of the struct (13 -> 8) and FxUpdatePoints declared (fx, car, pts) (8 -> 2); tried: pts declared first, unsigned flip, no wheel local, dmg re-read (25), a non-aligned noinline driver helper; suspect: a dead spill slot)
 // sv19_09 (best score 53): cause is the callee 0x181900 FxUpdatePoints: ours takes pts on the stack (lea ecx; push ecx) where the game
 // passes pts=EDI direct, which pulls our car/flip homes (EDI/ESI) and fx (ECX->EBX) off; fix that convention first. Untried: swapping the
 // (fx, car) declaration order (needs entitymgr.cpp:2194 + header + driver edits).
@@ -344,66 +349,65 @@ struct SFxTrailFx
     float    m_dt;                                                   // +0x6457C
 };
 
-// FUNCTION: 0x0017fff0 FxSub17FFF0 (NONMATCHING branch/FP/RNG/call structure and constants match (p setup, operator*= x2, Float, AddPoint call set-up); differs: stack layout, the game's frame is 0xb4 with the height float h at [esp+0x3c] inside an otherwise unused 16-byte slot (n at 0x14, count at 0x18) and the TransformPoint result sharing the vel slot, ours is 0xa4 with h/n/count in the scalar area, and the game takes edi=block+0xe80 once for the e80/e90 reads; tried: reverse/forward p stores, p from locals, `float *q = &b->m_e80`, h as CVec4.w (frame size matches then but a 7th slot appears), declaration order, dead named CVec4 temp)
+// FUNCTION: 0x0017fff0 FxSub17FFF0 (NONMATCHING esc248: decompdecomp's body (pool constants g_k3A69B8/g_k3B1B54/g_k3A5600/g_k3B1684/g_k3B168C[0], e80/e90 through one CVec4 pointer, body inside `if (1 == m_215)`) plus the AddPoint stand-in without an opaque call: 118 -> 40; left: in the loop the game sinks the v.z fsub/fstp and the 0.19 fmul below the fourth generator step and moves `movaps xmm5,xmm6` (h) after the v store; tried: r4 as a local before v.z (93), v.z after sc (93), z in a float local stored after sc (40); older notes: branch/FP/RNG/call structure and constants match (p setup, operator*= x2, Float, AddPoint call set-up); differs: stack layout, the game's frame is 0xb4 with the height float h at [esp+0x3c] inside an otherwise unused 16-byte slot (n at 0x14, count at 0x18) and the TransformPoint result sharing the vel slot, ours is 0xa4 with h/n/count in the scalar area, and the game takes edi=block+0xe80 once for the e80/e90 reads; tried: reverse/forward p stores, p from locals, `float *q = &b->m_e80`, h as CVec4.w (frame size matches then but a 7th slot appears), declaration order, dead named CVec4 temp)
 // The crash smoke trail of a fast car: from the transformed trail anchor, a point per generator
 // round is added to the fx trail pool, drifting along the car's row 0 with a random velocity
 // that carries the car's own.
 void __stdcall FxSub17FFF0(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
 {
+    // esc248: decompdecomp's body (pool constants as g_k objects, the e80/e90 reads through one CVec4
+    // pointer q, the whole body inside `if (m_215 == 1)`, v block-scoped in the loop).
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
     const SFxTrailSmokeCar *car = (const SFxTrailSmokeCar *)carArg;
-    if (car->m_215 != 1)
-        return;
-    if (car->racer->m_18fa)
-        return;
-    float speed = car->vel.w;
-    if (8.938889f > speed)
-        return;
-    float k;
-    if (62.572224f > speed)
-        k = (speed - 8.938889f) * 1.6780609f + 120.0f;
-    else
-        k = 210.0f;
-    float n = fx->m_dt * k;
-    CMatrix m;
-    CVec4 p;
-    m = car->def->m;
-    SFxTrailBlock *b = car->def->block;
-    float pz = b->m_e98 * 0.95f;
-    float py = b->m_e94;
-    float px = b->m_e90;
-    p.x = px;
-    p.y = py;
-    p.z = pz;
-    p = TransformPoint(m, p);
-    CVec4 d = m.row[0] * (b->m_e80 - b->m_e90);
-    p.v = _mm_add_ps(p.v, (d * 0.099999994f).v);
-    d *= 0.8f;
-    p.y -= car->def->block->m_18 * 0.5f;
-    float h = car->dmg->heat + m.row[3].y - p.y;
-    int count = (int)n;
-    CVec4 vel;
-    vel = car->vel;
-    if (count <= 0)
-        return;
-    d *= 1.0f / n;
-    float r = fx->rng.Float();
-    CVec4 v = d * r;
-    p += v;
-    do {
-        unsigned r1 = fx->rng.Int();
-        unsigned r2 = fx->rng.Int();
-        unsigned r3 = fx->rng.Int();
-        v.x = (float)r3 * g_breakerRandScale - 0.5f;
-        v.y = (float)r2 * g_breakerRandScale + 1.5f + speed * 0.025f;
-        v.z = (float)r1 * g_breakerRandScale - 0.5f;
-        unsigned r4 = fx->rng.Int();
-        float sc = (float)r4 * g_breakerRandScale * 0.19f + 0.8f;
-        v.v = _mm_add_ps(v.v, (vel * sc).v);
-        ((CTrail *)((char *)fx + 0x39DD0))->AddPoint(false, h, p, v, fx->m_time);
-        p.v = _mm_add_ps(p.v, d.v);
-        h = d.y + h;
-    } while (--count);
+    if (1 == car->m_215) {
+        if (car->racer->m_18fa)
+            return;
+        float speed = car->vel.w;
+        if (8.938889f > speed)
+            return;
+        float k;
+        if (62.572224f > speed)
+            k = (speed - 8.938889f) * 1.6780609f + 120.0f;
+        else
+            k = 210.0f;
+        CMatrix m;
+        float n = fx->m_dt * k;
+        CVec4 p;
+        m = car->def->m;
+        const CVec4 *q = (const CVec4 *)((char *)car->def->block + 0xe80);
+        k = q[1].z * g_k3A69B8;
+        float py = q[1].y;
+        p.x = q[1].x;
+        p.y = py;
+        p.z = k;
+        p = TransformPoint(m, p);
+        CVec4 d = m.row[0] * (q[0].x - q[1].x);
+        p.v = _mm_add_ps(p.v, (d * g_k3B1B54).v);
+        d *= g_k3A5600;
+        p.y -= car->def->block->m_18 * g_k3B1684;
+        float h = car->dmg->heat + m.row[3].y - p.y;
+        CVec4 vel;
+        vel = car->vel;
+        int count = (int)n;
+        if (count <= 0)
+            return;
+        d *= g_k3B168C[0] / n;
+        p += d * fx->rng.Float();
+        do {
+            CVec4 v;
+            unsigned r1 = fx->rng.Int();
+            unsigned r2 = fx->rng.Int();
+            v.x = (float)fx->rng.Int() * g_breakerRandScale - 0.5f;
+            v.y = speed * 0.025f + ((float)r2 * g_breakerRandScale + 1.5f);
+            v.z = (float)r1 * g_breakerRandScale - 0.5f;
+            float sc = (float)fx->rng.Int() * g_breakerRandScale * 0.19f + 0.8f;
+            v.v = _mm_add_ps(v.v, (vel * sc).v);
+            CTrail *trail = (CTrail *)((char *)fx + 0x39DD0);
+            trail->AddPoint(false, h, p, v, fx->m_time);
+            p.v = _mm_add_ps(p.v, d.v);
+            h = d.y + h;
+        } while (--count);
+    }
 }
 
 // FUNCTION: 0x001803c0 ?UpdateEffects@SFxCrashCarEx@@
@@ -1337,10 +1341,10 @@ static __forceinline void FxJolt(int type, int player, float amount, float time,
 SFxSpeedRamp g_fxTable60DFC0(6.70416689f, 44.6944427f, 90.0f, 360.0f);       // 0x0060dfc0 (XCU 0x2C7560; was `char`)
 struct SFxCarA4 { char pad00[0xA4]; float m_a4; };      // +0xA4 (a car's reference height)
 
-// FUNCTION: 0x00184590 ?FxHitEffects@@YGXPBUSFxHitSrc@@PAUSFxRumbleCar@@PAUCB3EffectsManager@@PAUSFxHitEnt@@@Z (NONMATCHING convention (src=EAX, car=ECX, ret 8), call set-ups, frame 0x54 and the rumble tail logic are as the game but the register homes differ: game src=EBX (reused for h later), car=EDI, n=ESI, ours src=EDI, car=EBX, n=EDX; game loads dist into XMM0 before each compare (comiss xmm1,xmm0) and keeps 20000 in XMM2, ours compares against memory; the n/k blocks are scheduled differently; vel2 = vel1 - vel2 goes through xmm1 in ours; tried: if (alt) first, ClampF for both clamps; not tried: dist as a local, k/n helpers; esc193: the jolt tail as two FxJolt (CInput::Jolt) expansions with the int player: 350 -> 288, the JoltLarge block keeps the fade-load hoist / missing lea of 0x183EF0; best score 288)
+// FUNCTION: 0x00184590 ?FxHitEffects@@YGXPAUSFxRumbleCar@@PBUSFxHitSrc@@PAUCB3EffectsManager@@PAUSFxHitEnt@@@Z (NONMATCHING convention (src=EAX, car=ECX, ret 8), call set-ups, frame 0x54 and the rumble tail logic are as the game but the register homes differ: game src=EBX (reused for h later), car=EDI, n=ESI, ours src=EDI, car=EBX, n=EDX; game loads dist into XMM0 before each compare (comiss xmm1,xmm0) and keeps 20000 in XMM2, ours compares against memory; the n/k blocks are scheduled differently; vel2 = vel1 - vel2 goes through xmm1 in ours; tried: if (alt) first, ClampF for both clamps; not tried: dist as a local, k/n helpers; esc193: the jolt tail as two FxJolt (CInput::Jolt) expansions with the int player: 350 -> 288, the JoltLarge block keeps the fade-load hoist / missing lea of 0x183EF0; best score 288)
 // Sparks and steam for a contact (scaled by its distance), the kick-up of 0x188600, and the
 // controller jolt for the player's car when the relative speed is high enough.
-void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CB3EffectsManager *fx, SFxHitEnt *e)
+void __stdcall FxHitEffects(SFxRumbleCar *car, const SFxHitSrc *src, CB3EffectsManager *fx, SFxHitEnt *e)
 {
     CVec4 p;
     p = src->pos;
@@ -1656,10 +1660,33 @@ void SFxCrashCarEx::DoVehicleSub184BE0(CB3EffectsManager *fxArg, SFxPoints pts)
     } while (count != 0);
 }
 
-// FUNCTION: 0x00184ad0 (NONMATCHING hk1_19: 3 -> 3; frame 0x58 vs 0x48 still open; tried this session: vel1/vel2 declared before p, p.v = pos->v, __m128 results then copied (12), per-call blocks, shared outer CVec4 temp t (3), vel1-only copy (3), operator= assignment forms (3), vel2 declared before vel1 (3), vel1 = vel2 copy chain (12); asm shows p at 0x20 (pushed), call 1 returns into 0x30 via temp at 0x40 that is vel2's slot, call 2 self-copies 0x40, so the game has one fewer 16-byte slot than ours (0x58 vs 0x48); esc221: still 3: the game's return temp (both calls) shares vel2's slot at 0x40 (frame 0x48; `movaps [esp+0x40],xmm0` copies the slot onto itself), ours puts the one temp at 0x50 (frame 0x58); tried: `vel1.v = ..VelocityAt(&p).v` / `vel2.v = ...v` (3), the result through an `__m128` local then into vel2 (3), vel2 filled by a static inline `*out = c->VelocityAt(q)` helper (3), each call in its own block with a named `CVec4 t` (12), `const CVec4 &vel2 = ...` (does not compile: FxSub188600 takes CVec4 *); esc219: best score 3 (FxSub188600 reordered, the mov eax,table / lea ecx,vel2 order now matches); left the frame 0x58 vs 0x48; tried: no CONV_STACK(vel2)/(up) in FxSpawnImpact, no CONV_STACK_ASM in FxGlassSpray183140, the matched VelocityAt 0x1066A0 body as stand-in (no change); older notes: convention (car=EAX, kind=EDI, three stack args, ret 0xC) and flow match; the game returns both VelocityAt results through one temp slot that is also vel2 (frame 0x48, vel1 at 0x30, vel2/temp at 0x40) where we keep three separate slots (frame 0x58); also mov eax,table before lea ecx,vel2 swapped; tried: vel1/vel2 declaration order, direct-init of vel2 (drops the copy), assignment forms, CVec4 p copy forms; sv40_08: dropping the CONV_STACKs (no change), vel2.v = ...v (no change), dropping CONV_STACK(p/vel1) in FxSub188600 (worse, 4->13); sv64_08: VelocityAt stand-in `const CVec4 *volatile p` instead of CONV_STACK (worse 36, lost a TU match), vel2 + rest in an inner block (no change), MaxF(vel2,vel1) in 0x188600 (0x188600 10->13); esc149: both direct-init (26, drops both copies), `CVec4 vel2, vel1;` (4), first result through vel2 then copied (66), FxSub188600 declared (vel2, tbl, arg, ...) as all 4 game call sites set tbl then vel2 last (FxImpact 12, 0x188600 12; reverted); suspect: the slot sharing depends on FxSub188600/FxSpawnImpact chain escape or on 0x188600's own entry (ours passes vel2 in EDX, game ECX); best score 4)
+// FxImpact's spray (kinds 3, 5, 6, 8). vel2 comes in by value: as an expanded parameter it is a compiler
+// temporary, so it shares the VelocityAt return slot (the game's vel2 holds both returns and is copied
+// onto itself; a named CVec4 vel2 gets a slot of its own). From decompdecomp (esc248).
+static __forceinline void FxImpactSpray(int kind, SFxImpCar *car, void *arg, const CVec4 &p, const CVec4 &vel1,
+                                        __m128 vel2, bool noRacer, bool flag)
+{
+    float h = p.y - car->def->m_34 + car->dmg->m_49c;
+    switch (kind) {
+    case 3:
+    case 5:
+    case 6:
+    case 8: {
+        float f;
+        if (noRacer)
+            f = 1.5f;
+        else
+            f = 1.0f;
+        FxSub188600(arg, &p, &vel1, (CVec4 *)&vel2, (const char *)&g_fxTable60DFD0, h, f, flag);
+        break;
+    }
+    }
+}
+
+// FUNCTION: 0x00184ad0 (NONMATCHING esc248: 3 -> 2 with decompdecomp's FxImpactSpray (vel2 as an __m128 parameter of a forceinline helper): only the frame (0x58 vs 0x48) is left, the second VelocityAt result still gets its own slot at 0x50; tried: the call passed straight into the __m128 parameter (2), a const CVec4 & parameter (42), a CVec4 by-value parameter (C2719: aligned formal); hk1_19: 3 -> 3; frame 0x58 vs 0x48 still open; tried this session: vel1/vel2 declared before p, p.v = pos->v, __m128 results then copied (12), per-call blocks, shared outer CVec4 temp t (3), vel1-only copy (3), operator= assignment forms (3), vel2 declared before vel1 (3), vel1 = vel2 copy chain (12); asm shows p at 0x20 (pushed), call 1 returns into 0x30 via temp at 0x40 that is vel2's slot, call 2 self-copies 0x40, so the game has one fewer 16-byte slot than ours (0x58 vs 0x48); esc221: still 3: the game's return temp (both calls) shares vel2's slot at 0x40 (frame 0x48; `movaps [esp+0x40],xmm0` copies the slot onto itself), ours puts the one temp at 0x50 (frame 0x58); tried: `vel1.v = ..VelocityAt(&p).v` / `vel2.v = ...v` (3), the result through an `__m128` local then into vel2 (3), vel2 filled by a static inline `*out = c->VelocityAt(q)` helper (3), each call in its own block with a named `CVec4 t` (12), `const CVec4 &vel2 = ...` (does not compile: FxSub188600 takes CVec4 *); esc219: best score 3 (FxSub188600 reordered, the mov eax,table / lea ecx,vel2 order now matches); left the frame 0x58 vs 0x48; tried: no CONV_STACK(vel2)/(up) in FxSpawnImpact, no CONV_STACK_ASM in FxGlassSpray183140, the matched VelocityAt 0x1066A0 body as stand-in (no change); older notes: convention (car=EAX, kind=EDI, three stack args, ret 0xC) and flow match; the game returns both VelocityAt results through one temp slot that is also vel2 (frame 0x48, vel1 at 0x30, vel2/temp at 0x40) where we keep three separate slots (frame 0x58); also mov eax,table before lea ecx,vel2 swapped; tried: vel1/vel2 declaration order, direct-init of vel2 (drops the copy), assignment forms, CVec4 p copy forms; sv40_08: dropping the CONV_STACKs (no change), vel2.v = ...v (no change), dropping CONV_STACK(p/vel1) in FxSub188600 (worse, 4->13); sv64_08: VelocityAt stand-in `const CVec4 *volatile p` instead of CONV_STACK (worse 36, lost a TU match), vel2 + rest in an inner block (no change), MaxF(vel2,vel1) in 0x188600 (0x188600 10->13); esc149: both direct-init (26, drops both copies), `CVec4 vel2, vel1;` (4), first result through vel2 then copied (66), FxSub188600 declared (vel2, tbl, arg, ...) as all 4 game call sites set tbl then vel2 last (FxImpact 12, 0x188600 12; reverted); suspect: the slot sharing depends on FxSub188600/FxSpawnImpact chain escape or on 0x188600's own entry (ours passes vel2 in EDX, game ECX); best score 4)
 // Impact effect for kinds 3, 5, 6, 8: the contact velocities of both cars at pos and the height of
 // pos above the car's reference point go to the effect spawner (0x188600).
-void __stdcall FxImpact(int kind, SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos)
+void __stdcall FxImpact(SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind)
 {
     CONV_STACK(arg);
     CONV_STACK(car2);
@@ -1674,23 +1701,8 @@ void __stdcall FxImpact(int kind, SFxImpCar *car, void *arg, const CPlayerCar *c
     p = *pos;
     CVec4 vel1;
     vel1 = ((const CPlayerCar *)car)->VelocityAt(&p);
-    CVec4 vel2;
-    vel2 = car2->VelocityAt(&p);
-    float h = p.y - car->def->m_34 + car->dmg->m_49c;
-    switch (kind) {
-    case 3:
-    case 5:
-    case 6:
-    case 8: {
-        float f;
-        if (noRacer)
-            f = 1.5f;
-        else
-            f = 1.0f;
-        FxSub188600(arg, &p, &vel1, &vel2, (const char *)&g_fxTable60DFD0, h, f, flag);
-        break;
-    }
-    }
+    __m128 vel2 = car2->VelocityAt(&p).v;
+    FxImpactSpray(kind, car, arg, p, vel1, vel2, noRacer, flag);
 }
 
 // FUNCTION: 0x00186d50 (NONMATCHING only the order of the two movaps loads: the game loads car->vel (xmm1) before def->pos (xmm0), we load pos first; everything else (convention, frame, constants, loop, call) matches; tried: pos/vel statement order, scaled temp, constant folding split, dt re-read, vel-first copy (worse, 13 lines), operator-= on a newPos copy, raw _mm_sub_ps/_mm_mul_ps, Vec4Sub on car fields directly (worse); sv67_04: _mm_sub_ps with inline vel*dt, newPos=vel*dt then sub, .v copies, both decls first (all same 6), def-pointer local / vel-first assignment / car->vel*dt (worse); suspect: scheduler tie between two independent movaps, maybe a different helper shape for pos - vel*dt; best score 6)
@@ -2510,8 +2522,14 @@ void __stdcall FxHitSparks1868A0(CB3EffectsManager *fxArg, SCarBody *car)
 
 // ---- p407_phys: 0x183BD0 (the contact dispatcher of the effects manager) ----
 
+// The cue table's sound kind for a car (by its record's byte +2).
+static __forceinline int CueKind(const CCueCar *car)
+{
+    return g_cueTable[car->m_220[2]];
+}
+
 // The cue sound for a car by its contact state (0: steady at the car's position, 2: crash cue, else the typed one).
-static __forceinline void HitCarSound(CCueCar *car, float t)
+static __forceinline void HitCarSound(CCueCar *car, const float &t)
 {
     unsigned char state = *(unsigned char *)&car->m_2BA;
     if (state == 0)
@@ -2530,19 +2548,38 @@ static __forceinline void CallFxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *c
 }
 static __forceinline void CallFxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CB3EffectsManager *fx, SFxHitEnt *e)
 {
-    FxHitEffects(src, car, fx, e);
+    FxHitEffects(car, src, fx, e);
 }
 
-// FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCB3EffectsManager@@PAUCTrackCue@@@Z (NONMATCHING both jump tables (kinds 0..7, fall-through cases) are produced and the case bodies follow; differs: register homes (game: cue=ESI, secondary entity=EDI, primary car=EBX loaded late; ours cue=EBX, primary car=ESI loaded in case 0) and the 0x60-vector copies; tried: cached primary-car local vs re-reading p->m_car at every use (macro), if-chain vs fall-through switch)
+// FxImpact's body (0x184AD0) as an expansion, in FxImpact's (kind-last) parameter order: FxHitContact's
+// car-on-car contact is it with kind 8.
+static __forceinline void FxImpactBody(SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind)
+{
+    bool noRacer = car->racer->m_1920 == 0;
+    bool flag;
+    if (car->m_210 || kind == 8)
+        flag = true;
+    else
+        flag = false;
+    CVec4 p;
+    p = *pos;
+    CVec4 vel1;
+    vel1 = ((const CPlayerCar *)car)->VelocityAt(&p);
+    __m128 vel2 = car2->VelocityAt(&p).v;
+    FxImpactSpray(kind, car, arg, p, vel1, vel2, noRacer, flag);
+}
+
+// FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCB3EffectsManager@@PAUCTrackCue@@@Z (NONMATCHING esc248: 290 -> 18 with decompdecomp's body (b loaded first, case 7 as FxImpactBody with kind 8, CueKind, HitCarSound taking const float &, empty case-6/7 blocks reading m_t), FxImpact declared kind-last, FxHitEffects car-first and no driver call to FxHitEffects; left: three scheduling swaps, `lea edx,[esp+0x20]` before `test ecx,ecx` in case 7 and `push 0` before `add edx,0x30` at both Func_150480 calls (the game pushes after, also at 0x183AFC and 0x14EA3D); tried for those: the 0x150480 stand-in with flag tested instead of CONV_STACK (76, convention broke), pos used after the opaque call (150), CONV_STACK_ASM(flag) (bool operand does not assemble); older notes: both jump tables (kinds 0..7, fall-through cases) are produced and the case bodies follow; differs: register homes (game: cue=ESI, secondary entity=EDI, primary car=EBX loaded late; ours cue=EBX, primary car=ESI loaded in case 0) and the 0x60-vector copies; tried: cached primary-car local vs re-reading p->m_car at every use (macro), if-chain vs fall-through switch)
 // Picks the lower-kind emitter of a contact as primary and spawns the effect for the pair: kinds 0..2 with
 // 0..2 (FxHit183EF0), with 3/4 (FxHitEffects), with 6 (FxImpact), with 7 (a spray at the contact);
 // primary kind 6 with a car (7) only plays the cue sound. Every path then updates the track audio cue.
 void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue)
 {
-    CCueEmitter *a = cue->m_a;
     CCueEmitter *b = cue->m_b;
+    signed char tb = b->m_type;
+    CCueEmitter *a = cue->m_a;
     CCueEmitter *p, *s;
-    if (a->m_type < b->m_type) {
+    if (a->m_type < tb) {
         p = a;
         s = b;
     } else {
@@ -2582,37 +2619,40 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue)
             break;
         case 5:
             break;
-        case 6: {
-            CCueCar *sc = s->m_car;
-            int kind = g_cueTable[sc->m_220[2]];
-            FxImpact(kind, (SFxImpCar *)pc, fx, (const CPlayerCar *)sc, &cue->m_pos);
+        case 6:
+            FxImpact((SFxImpCar *)pc, fx, (const CPlayerCar *)s->m_car, &cue->m_pos, CueKind(s->m_car));
             break;
-        }
-        case 7: {
-            CCueCar *sc = s->m_car;
-            CVec4 pos = cue->m_pos;
-            bool slow = *(int *)((char *)pc->racer + 0x1920) == 0;
-            CVec4 vel1;
-            vel1.v = ((CPlayerCar *)pc)->VelocityAt(&pos).v;
-            CVec4 vel2;
-            vel2.v = ((CPlayerCar *)sc)->VelocityAt(&pos).v;
-            float h = pos.y - pc->def->m.row[3].y + pc->damage->heat;
-            float f = slow ? 1.5f : 1.0f;
-            FxSub188600(fx, &pos, &vel1, &vel2, (const char *)&g_fxTable60DFD0, h, f, true);
-            HitCarSound(sc, sc->m_194);
+        case 7:
+            FxImpactBody((SFxImpCar *)pc, fx, (const CPlayerCar *)s->m_car, &cue->m_pos, 8);
+            HitCarSound(s->m_car, s->m_car->m_194);
             break;
-        }
+        default:
+            break;
         }
         break;
     }
     case 3:
     case 4:
     case 5:
-    case 7:
         break;
     case 6:
-        if (s->m_type == 7)
+        switch (s->m_type) {
+        case 6: {
+            float t = cue->m_t;
+            break;
+        }
+        case 7:
             HitCarSound(s->m_car, cue->m_t);
+            break;
+        default:
+            break;
+        }
+        break;
+    case 7: {
+        float t = cue->m_t;
+        break;
+    }
+    default:
         break;
     }
     g_trackAudio.Func_14E960(cue);
@@ -2634,8 +2674,17 @@ static inline const SFxSurface *FxSurface(int idx) { return (const SFxSurface *)
 static inline float FxDot3(const CVec4 &a, const CVec4 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 // One generator step as the effects inline it: a float in [0, 1).
 static __forceinline float FxRand(CRandom *r) { return (float)(unsigned)r->Int() * g_breakerRandScale; }
+// The same step addressing the manager's generator words through fx (+0x64558 a, +0x6455C b; ddc).
+static __forceinline float FxRandAt(char *f)
+{
+    int &a = *(int *)(f + 0x64558);
+    int &b = *(int *)(f + 0x6455C);
+    a = (a << 16) + ((a >> 16) + b);
+    b += a;
+    return (float)(unsigned)a * g_breakerRandScale;
+}
 
-// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z (NONMATCHING first draft transcribed from the disassembly, not yet diffed)
+// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z (NONMATCHING esc248: decompdecomp's body, 803 -> 486 (in ddc's own build 395, where the fx offsets are D_ symbols); left: the frame (0x98 vs 0xa8) and slot layout, the surface index as xor/mov dl/and 0xff, x87/SSE interleaving of the rng steps)
 // fx=EBX, car on the stack, ret 4. A car sliding on its roof/side: a scrape point on the ground
 // (when fast and upright), the spark / smoke / dust streaks along the movement (kinds 0, then 4 or 3),
 // the glass spray when it is hit from above hard (car+0x194 > 3500), then the body sparks and the cue sound.
@@ -2644,80 +2693,76 @@ void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg)
     CONV_STACK(carArg);
     SCarBody *car = (SCarBody *)carArg;
     char *f = (char *)fxArg;
-    CRandom *rnd = &((SFxTrailFx *)fxArg)->rng;
+    // esc248: decompdecomp's body (locals declared up front, V/V0/Q2 reused as the game reuses their slots;
+    // the smoke amount is MinF(1, m * 2 + smoke), not m2 * 2).
     CVec4 A;
-    A = car->m_160;
-    CVec4 U;
-    U = car->m_170;
-    float t = car->m_194;
-    float h = A.y - car->def->m.row[3].y + car->damage->heat;
-    const SFxSurface *surf = FxSurface(car->m_190);
-    float dt = *(float *)(f + 0x6457C);
-    CVec4 V = car->vel * dt;
-    float k = *(float *)((char *)car + 0xBC) * dt;
+    CVec4 V;
+    CVec4 Q1;
     SFxPoints pts;
+    float h;
+    CVec4 V0;
+    float t;
+    CVec4 Q2;
+    CVec4 U;
+    A = car->m_160;
+    U = car->m_170;
+    t = car->m_194;
+    h = A.y - car->def->m.row[3].y + car->damage->heat;
+    const SFxSurface *surf = FxSurface(*(unsigned char *)((char *)car + 0x190) & 0xFF);
+    V = car->vel * *(float *)(f + 0x6457C);
+    float k = *(float *)((char *)car + 0xBC) * *(float *)(f + 0x6457C);
     FxPoints180650((const float *)((char *)car->def + 0x5C), &pts);
-    float r0 = FxRand(rnd) * 0.25f + 0.125f;
-    CVec4 W;
-    W.x = r0;
-    W.y = 0.0f;
-    W.z = r0;
-    W.w = 0.0f;
-    CVec4 upY;
-    upY.x = 0.0f;
-    upY.y = 1.0f;
-    upY.z = 0.0f;
-    upY.w = 0.0f;
-    float upDot = FxDot3(upY, U);
-    if (k > 12.0f && upDot > 0.866f) {
+    CRandom *rng = (CRandom *)(f + 0x64558);
+    float r = FxRand(rng) * 0.25f + 0.125f;
+    Q2.x = r;
+    Q2.y = 0.0f;
+    Q2.z = r;
+    V0.x = 0.0f;
+    V0.y = 1.0f;
+    V0.z = 0.0f;
+    float up = V0.Dot(U);
+    if (k > 12.0f && up > 0.866f) {
         CVec4 p;
-        p.v = _mm_add_ps(A.v, W.v);
+        p.v = _mm_add_ps(A.v, Q2.v);
         FxScrapeAddPoint((CScrapeEmitter *)((char *)car + 0x11B0), (CScrapeMgr *)(f + 0x5B9B0), p, U, 0, 0);
     }
     if (k > 0.005f) {
-        CVec4 Q1, Q2;
+        V0.y = 0.1f;
+        V.y = 0.0f;
         Q1 = A;
         Q2 = A;
-        CVec4 V0;
-        V0.x = 0.0f;
-        V0.y = 0.1f;
-        V0.z = 0.0f;
-        V0.w = 0.0f;
-        V.y = 0.0f;
-        char *dmg = (char *)car->damage;
-        Q2.x += (FxRand(rnd) - 0.5f) * 4.0f;
-        Q2.z += (FxRand(rnd) - 0.5f) * 4.0f;
-        V0.x = (FxRand(rnd) - 0.5f) * 8.0f;
-        float vz = FxRand(rnd) - 0.5f;
+        Q2.x += (FxRand(rng) - 0.5f) * 4.0f;
+        Q2.z += (FxRand(rng) - 0.5f) * 4.0f;
+        V0.x = (FxRand(rng) - 0.5f) * 8.0f;
+        float vz = FxRand(rng) - 0.5f;
         float m = MinF(1.0f, k * 10.0f);
         V0.z = vz * 8.0f;
-        float q = (FxRand(rnd) + 1.0f) * (m * 0.5f) * 0.5f;
+        float q = (FxRand(rng) + 1.0f) * (m * 0.5f) * 0.5f;
         float w = MinF(q + q, 1.0f);
         SpawnSparksAlongLine(0, fxArg, &Q2, &Q1, &V0, 0.3f, (q * 0.25f + 0.75f) * 4.0f, (const CVec2 *)&pts,
-                             w, dmg + 0x1017, 0, 1);
-        Q2.x += (FxRand(rnd) - 0.5f) * 4.0f;
-        Q2.z += (FxRand(rnd) - 0.5f) * 4.0f;
-        V0.x = (FxRand(rnd) - 0.5f) * 8.0f;
-        V0.z = (FxRand(rnd) - 0.5f) * 8.0f;
+                             w, (char *)car->damage + 0x1017, 0, 1);
+        Q2.x += (FxRand(rng) - 0.5f) * 4.0f;
+        Q2.z += (FxRandAt(f) - 0.5f) * 4.0f;
+        V0.x = (FxRandAt(f) - 0.5f) * 8.0f;
+        V0.z = (FxRandAt(f) - 0.5f) * 8.0f;
         float m2 = MinF(1.0f, surf->dust * m);
         if (m2 > 0.05f) {
-            float q2 = (FxRand(rnd) + 1.0f) * m2 * 0.5f;
+            float q2 = (FxRandAt(f) + 1.0f) * m2 * 0.5f;
             SpawnSparksAlongLine(4, fxArg, &Q2, &Q1, &V0, 0.3f, (q2 * 0.25f + 0.75f) * 4.0f, (const CVec2 *)&pts,
-                                 q2, dmg + 0x1019, 0, 1);
+                                 q2, (char *)car->damage + 0x1019, 0, 1);
         } else {
-            float m3 = MinF(1.0f, m2 * 2.0f + surf->smoke);
-            float q3 = (FxRand(rnd) + 1.0f) * m3 * 0.5f;
+            float m3 = MinF(1.0f, m * 2.0f + surf->smoke);
+            float q3 = (FxRandAt(f) + 1.0f) * m3 * 0.5f;
             float w3 = MinF(q3 + q3, 1.0f);
             SpawnSparksAlongLine(3, fxArg, &Q2, &Q1, &V0, 0.3f, (q3 * 0.25f + 0.75f) * 4.0f, (const CVec2 *)&pts,
-                                 w3, dmg + 0x1018, 0, 1);
+                                 w3, (char *)car->damage + 0x1018, 0, 1);
         }
     }
-    CVec4 B0;
-    B0 = car->vel;
+    V0 = car->vel;
     CVec4 N = -U;
-    if (0.707f > FxDot3(V, N) && t > 3500.0f) {
-        CVec4 S = B0 * 0.75f;
-        FxGlassSpray183140(&S, 3, fxArg, &A, S, &B0, U, 150.0f, h);
+    if (0.707f > V.Dot(N) && t > 3500.0f) {
+        V = V0 * 0.75f;
+        FxGlassSpray183140(&V, 3, fxArg, &A, V, &V0, U, 150.0f, h);
     }
     ((SFxHitCar *)car)->Func_187E40((int)fxArg, &g_fxTable60DFD0);
     g_trackAudio.Func_14D2C0((CCarEntity *)car);

@@ -144,9 +144,12 @@ __declspec(noinline) void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, flo
 // 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4; realigns the stack.
 CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
-    CONV_STACK(p);
+    // esc248: the game's body (m_B0 + m_D0 x (p - position), as decompdecomp's import has it).
+    CVec4 pos = m_matrix->row[3];
     CVec4 out;
-    out.v = _mm_add_ps(_mm_mul_ps(p->v, g_p72v.v), *(const __m128 *)((const char *)this + 0xB0));
+    CVec4 tmp0;
+    tmp0 = Vec4Cross(m_D0, Vec4Sub(*p, pos));
+    out.v = _mm_add_ps(tmp0.v, *(const __m128 *)&m_B0);
     return out;
 }
 extern "C" __declspec(naked) void _ftol2()
@@ -157,6 +160,16 @@ extern "C" __declspec(naked) void _ftol2()
         mov     eax, [esp - 8]
         mov     edx, [esp - 4]
         xor     ecx, ecx
+        // esc248 (from decompdecomp): the CRT's _ftol2 is library code LTCG can't see into, so its
+        // callers keep no XMM value across it
+        xorps   xmm0, xmm0
+        xorps   xmm1, xmm1
+        xorps   xmm2, xmm2
+        xorps   xmm3, xmm3
+        xorps   xmm4, xmm4
+        xorps   xmm5, xmm5
+        xorps   xmm6, xmm6
+        xorps   xmm7, xmm7
         ret
     }
 }
@@ -225,9 +238,11 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
 // 0x14D2C0: this=ECX, car=EAX (used before the call, so it stays in the caller-saved register).
 void CTrackAudio::Func_14D2C0(CCarEntity *car)
 {
-    g_s2 = (int)car + (g_s4 << (int)this);   // esc219: this as a shift count = ECX (was on the stack)
+    // esc219: this as a shift count = ECX (was on the stack); car as a dividend = EAX (was EDX; ddc).
+    g_s2 = (int)car / g_s1 + (g_s4 << (int)this);
     g_s3 = m_randA;
     g_fp();
+    g_s1 = 0;                                   // the game's returns with ret, not a tail jump
 }
 // 0x14D580: this=ECX, car=ESI.
 void CTrackAudio::Func_14D580(CCarEntity *car)
@@ -290,7 +305,7 @@ static __declspec(noinline) void CallStreaks(SFxGlowOwner *o, SFxMatCar *car, co
 // FxSpawnImpact (0x182920) is the real body in src/physics/corona.cpp (p407_phys).
 static __declspec(noinline) void CallImpact(SFxImpCar *car, int kind, void *arg, const CPlayerCar *car2, const CVec4 *pos)
 {
-    FxImpact(kind, car, arg, car2, pos);        // 0x183cea
+    FxImpact(car, arg, car2, pos, kind);        // 0x183cea
 }
 int g_fxSparkKinds[3] = { 0x14, 0x15, 0x16 };     // 0x0041A514
 char g_fxSparkFlags[3];                           // 0x007547CC
@@ -320,10 +335,8 @@ static __declspec(noinline) void CallPlacePos(SFxPlaceCar *car, const CVec4 *pos
     g_placeOut = r;
 }
 
-static __declspec(noinline) void CallGlass(const CVec4 *pos, const CVec4 *axis, const CVec4 *vel, float k, const SFxPoints *pts, float intensity)
-{
-    FxSpawnGlass(12, 0, &g_effectsManager, pos, axis, vel, k, pts, intensity, false, true);   // 0x1813c3: eax = 0, ecx = 0xc
-}
+// FxSpawnGlass (0x1824C0): its only callers are FxDoVehicleGlass's two (0x1813c3: eax = 0, ecx = 0xc); esc248:
+// no driver call (ddc).
 
 static void CallInit17EE00();
 static __declspec(noinline) void CallBurst1834E0(const CVec4 *end, const CVec4 *pos, const CVec4 *start, float count, const SFxPoints *pts, bool flag)
@@ -355,7 +368,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     FxUpdate_1839E0(&g_effectsManager);                 // 0x1aa8cf: push 0x5a9a00 (fx on the stack and in EBX)
     CallCar186030((CCueCar *)hc);
     CallHit183EF0((const SFxHitSrcB *)a, (SFxRumbleCar *)hc, (SFxRumbleCar *)e);
-    FxHitEffects((const SFxHitSrc *)a, (SFxRumbleCar *)hc, &g_effectsManager, e);   // 0x183cc1: eax = src, ecx = car, push e; push fx
+    // FxHitEffects: its one call site is FxHitContact's (0x183cc1: eax = src, ecx = car, push e; push fx).
+    // esc248: no driver call (a second call site changed LTCG's choice of registers; ddc).
     CallInit17EE00();
     CallBurst(a, b, vel, size, size, arg != 0);
     CallPlacePos((SFxPlaceCar *)hc, a);
@@ -366,9 +380,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     CallCrashSparks((SFxFlashCar *)hc, &g_effectsManager, (const CVec2 *)b);
     CallTrail((SFxTrailCar *)hc, &g_effectsManager);
     CallRand4(&g_rngA, (const SFxRandRange *)b, out);
-    CallGlass(a, b, vel, size, (const SFxPoints *)o, size);
     CallBurst1834E0(a, b, vel, size, (const SFxPoints *)o, arg != 0);   // 0x1840f6
-    FxDoVehicleGlass(&g_effectsManager, (SFxCrashCarEx *)e, (const SFxPoints *)o);   // 0x181a5c: push pts; push car; push fx
+    // FxDoVehicleGlass: its one call site is FxUpdatePoints' (0x181a5c: push pts; push car; push fx), reached
+    // through UpdateEffects below (esc248: a driver call is a second site; ddc).
     ((SFxCrashCarEx *)e)->UpdateEffects(&g_effectsManager);
     ((SFxCrashCarEx *)e)->DoVehicleSteam(&g_effectsManager, size, (const SFxPoints *)a);   // 0x181971: ecx = car
     ((SFxCrashCarEx *)e)->DoVehicleFire(&g_effectsManager, 1.0f);   // 0x18199a: push 1.0f; push fx; ecx = car
@@ -470,7 +484,9 @@ void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time
     g_sparkF = height;
     XmmBusy5();
     g_sparkF = height;
+    int k = g_s2;                       // a later local takes ESI so spin lands in EDI (ddc)
     g_fp();
-    g_s2 = (int)&spin + (int)spin.x;
-    g_s3 = (int)spin.y + (int)&spin;
+    g_s2 = (int)&spin + (int)spin.x + k;
+    g_s3 = (int)spin.y + (int)&spin + k;
+    g_s4 = k + (int)spin.x + k + k;
 }

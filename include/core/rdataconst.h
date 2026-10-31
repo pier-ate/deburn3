@@ -85,5 +85,7 @@ extern const float g_k3A5FF4;   // 0x003A5FF4  2400.0f
 extern const float g_k3A1248;   // 0x003A1248  0.017453292f (pi/180)
 extern const float g_k3895BC;   // 0x003895BC  1.25f
 extern const float g_k3879E4;   // 0x003879E4  -3.0f
+extern const float g_k3B1B54;   // 0x003B1B54  0.099999994f (LTCG pool; FxSub17FFF0 0x17FFF0, esc248)
+extern const float g_k3B1684;   // 0x003B1684  0.5f (LTCG pool; FxSub17FFF0 0x17FFF0, esc248)
 
 #endif

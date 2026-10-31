@@ -210,8 +210,10 @@ struct SFxImpCar                         // CPlayerCar seen by 0x184AD0
 // esc219: vel2/tbl declared after the stack params p/vel1 (esc210 rule): vel2 then takes ECX and the
 // stack vel1 EDX, as in the game; (arg, vel2, tbl, p, vel1, ...) gave vel2=EDX (0x188600 10 -> MATCH).
 void __stdcall FxSub188600(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float h, float f, bool flag);
-// 0x184AD0 (car=EAX, kind=EDI, arg/car2/pos on the stack, ret 0xC).
-void __stdcall FxImpact(int kind, SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos);
+// 0x184AD0 (car=EAX, kind=EDI, arg/car2/pos on the stack, ret 0xC). kind declared last (esc248, from
+// decompdecomp): arguments are evaluated right to left, so its cue-table lookup comes before the pushes as at
+// the game's call site (FxHitContact 0x183CEA: car2 in EAX, kind in EDI).
+void __stdcall FxImpact(SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind);
 
 
 // ---- added by p165_phys: 0x186D50 (crash flash sparks) ----
@@ -412,8 +414,9 @@ struct SFxRumbleCar                      // the car record as 0x184590 sees it
     SFxRumbleRacer *racer;              // +0x13F4
 };
 struct SFxHitSrc { CVec4 pos; char pad10[0x10]; float dist; };    // +0x00 contact position, +0x20 a distance
-// 0x184590 (src=EAX, car=ECX, fx and e on the stack, ret 8; caller 0x183CC1).
-void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CB3EffectsManager *fx, SFxHitEnt *e);
+// 0x184590 (src=EAX, car=ECX, fx and e on the stack, ret 8; caller 0x183CC1). Declared car first (esc248,
+// from decompdecomp): with its one call site (no driver call), (src, car) gave src=ECX/car=EAX.
+void __stdcall FxHitEffects(SFxRumbleCar *car, const SFxHitSrc *src, CB3EffectsManager *fx, SFxHitEnt *e);
 extern SFxSpeedRamp g_fxTable60DFC0;    // 0x0060DFC0 {15 mph, 100 mph, 90, 360} (XCU 0x2C7560); 0x184188, 0x184790
 extern int   g_fxJoltModeA;             // 0x004A1CB8 (0 small motor, 1 large)
 extern float g_fxJoltFadeA;             // 0x004A1CBC
