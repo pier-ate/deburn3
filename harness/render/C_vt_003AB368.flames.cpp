@@ -73,7 +73,8 @@ void *volatile harness_escape_side0[] = { &g_bf3B0, &g_bf424, &g_bf460, &g_boost
 // 0x49AD0 BoostFlameSide1 is real source now (p554); its data (0x54F3E4..0x54F4B4, tile textures and tint):
 float g_bf3E4 = 1.25f, g_bf3F0 = 0.5f, g_bf418 = 0.75f, g_bf44C = 0.3f, g_bf450 = 0.1f, g_bf4B4 = 0.2f;
 C2DTexture *g_boostTileTex[30];         // 0x004607C8
-CVec4 g_boostTileTint;                  // 0x003FCAF0
+extern const CVec4 g_boostTileTint;     // 0x003FCAF0 (.rdata)
+const CVec4 g_boostTileTint(_mm_set_ps(1.0f, 1.0f, 1.0f, 1.0f));
 void *volatile harness_escape_side1[] = { &g_bf3E4, &g_bf3F0, &g_bf418, &g_bf44C, &g_bf450, &g_bf4B4, g_boostTileTex };
 // BoostFlameSide3 (0x4A470) is real now (src); its data and its draw call:
 float g_bf430 = 1.5f, g_bf458 = 2.5f, g_bf470 = 3.5f, g_bf4AC = 4.5f, g_bf4B8 = 5.5f;   // 0x54F430..0x54F4B8

@@ -50,8 +50,23 @@ void __stdcall DetachPart(CCarEntity *car, int part)
 void DetachNextPart(CRacer *racer);
 void UpdateCarParts();
 
-extern "C" __declspec(dllexport) void HarnessEntry(CRacer *racer)
+// The game's sites (OnV25+0x89, V25+0x89) load the racer from a mode block: mov eax,[edi+0x13f4].
+struct SDetachOwner { char pad[0x13F4]; CRacer *racer; };
+static __declspec(noinline) void DetachFromOwner(SDetachOwner *owner)
 {
-    DetachNextPart(racer);
+    DetachNextPart(owner->racer);
+    g_fp();
+}
+// The game has two such sites (OnV25 in gamemodes_007, V25 in gamemodes_013).
+static __declspec(noinline) void DetachFromOwner2(SDetachOwner *owner)
+{
+    DetachNextPart(owner->racer);
+    g_fp();
+    g_det2 = 0;
+}
+extern "C" __declspec(dllexport) void HarnessEntry(SDetachOwner *owner)
+{
+    DetachFromOwner(owner);
+    DetachFromOwner2(owner);
     UpdateCarParts();
 }

@@ -6,9 +6,13 @@ struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A5A58 = 0.28f;   // 0x003A5A58 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
+// Streak's (0x1A55D0) glow owner, escaped so LTCG keeps the loads.
+char g_corona[0x40];                    // 0x005A9A00
+void *volatile harness_escape_streak[] = { g_corona };
 #include "core/matrix.h"
 CMatrix AxisAlignedRotation(const CVec4 &axis, float radians);
 void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref);
+void __stdcall RunLink(int link, struct CRoadNode *node, int pos, int point, int side, int racers, int count, bool mode);
 
 void __stdcall TrafficReset_1A1E10(void *traffic);   // 0x1A1E10
 void TrafficUpdate_1A20F0(void *traffic);            // 0x1A20F0 (traffic=EBX)
@@ -40,13 +44,18 @@ char g_driverMgr[0x100];
 // loop's two locals take ESI/EDI, leaving EBX for car).
 static int g_rdArr[8];
 static volatile int g_rdN;
+// A direct call out whose body LTCG sees: like the game's callees it uses EAX/ECX/EDX but no XMM register, so a
+// caller can keep XMM values across it (StepLaneSpan keeps its float constants in XMM3-6 across ReleaseCar/Remove).
+int g_callOut[3];
+void *volatile harness_escape_callout[] = { g_callOut };
+__declspec(noinline) void HarnessCallOut() { g_callOut[0] = g_callOut[1] / g_callOut[2] << (g_callOut[0] & 31); }
 void RestartDriver(void *mgr, CB3TrafficVehicle *car)
 {
     g_sink = *(int *)mgr;
-    g_fp();
+    HarnessCallOut();
     g_sink = *(int *)car;
     int *p = g_rdArr;
-    for (int n = g_rdN; n; n--, p++) { g_fp(); *p = n; }
+    for (int n = g_rdN; n; n--, p++) { HarnessCallOut(); *p = n; }
     g_sink = ((int *)car)[2];
     g_sink = ((int *)car)[3];
 }
@@ -103,7 +112,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     // 0x1A1728: push esi; call 0x1A4260
     g_sink += g_trafficSystem.UpdateModelLoad();
     g_sink += g_trafficSystem.UpdateLoad();   // 0x1AA355: lea eax,[ebp+0x4DE0]; call; test al,al
-    ((CTrafficRoute *)c)->Clear();
+    d->m_route->Clear();   // 0x1A.. mov eax,[edi+0x114]; call
     {
         // 0x1A8EB8 (TryLink): this=EAX, the out values live in the driver (g_findLink...).
         CTrafficRoute *rt = (CTrafficRoute *)c;
@@ -130,9 +139,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     g_sink += cur;
     node->StepLinks(side, idx);
     {
-        // 0x1A0A75 (Attach): this=EDI, four stack arguments
-        unsigned char dirOut;
-        g_sink += node->PickOffset(&dirOut, side, idx, (float *)g_laneValues);
     }
     node->UpdateLinks(side != 0, idx, side, (float)idx, idx != 0);
     UpdateLaneLink((CPathLanes *)node, side, c);
@@ -155,4 +161,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     g_sink += (int)PickSpawnEntry(side);
     g_cmp = CompareByFloat4;
     g_cmp = CompareByKeyByte9;
+    {
+        // 0x1A0A75 (Attach): this=EDI, four stack arguments; last, so node is dead after the call
+        unsigned char dirOut;
+        g_sink += node->PickOffset(&dirOut, side, idx, (float *)g_laneValues);
+    }
 }

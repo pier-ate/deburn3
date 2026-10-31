@@ -20,12 +20,20 @@ __declspec(noinline) void CChannelLevels::SetLevel(int channel, float level)
     m_level[channel] = level;
 }
 
-// 0x1CC110: this=ECX.
-int CVoiceList::CountKind1() { g_p314Sink = (int)this; g_p314Fp(); return g_p314Sink; }
-typedef int (CVoiceList::*PFN_CountKind1)();
-PIN_METHOD(CVoiceList, CountKind1, PFN_CountKind1);
+// 0x1CC110: this=ECX. The real body (cg1/audio/audioengine): Func_14B600 expands it inline in the game.
+int CVoiceList::CountKind1()
+{
+    int n = 0;
+    for (CVoiceNode *v = m_head; v; v = v->m_next) {
+        if (v->m_kind == 1)
+            n++;
+    }
+    return n;
+}
 
-// 0x1CB6C0: this=EAX, path=ECX, c=EDI, a and b on the stack, ret 8.
+// 0x1CB6C0: this=EAX, path=ECX, c=EDI, a and b on the stack, ret 8. This stand-in gives path=EDX, c=ESI.
+// Tried (both pushed c on the stack instead): path as a shift count with this used after the calls; path
+// as a shift count with a this-derived pointer held across the calls (the real body's mov esi,eax shape).
 bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
 {
     CONV_STACK(a); CONV_STACK(b);

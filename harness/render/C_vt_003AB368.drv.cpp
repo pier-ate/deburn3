@@ -1,4 +1,5 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // Harness driver for src/render/C_vt_003AB368.cpp: the widget's virtuals are reached through the
 // vtable, so the driver calls them through a pointer; stand-ins for the big members follow.
 #include "core/random.h"
@@ -14,6 +15,9 @@ bool g_fadeIn;
 int g_a, g_b;
 
 static void (*volatile g_hook)(int);
+
+extern "C" void VctorPinAB368();       // C_vt_003AB368.vctor.nogl.cpp (keeps ??_H stdcall)
+void *volatile harness_escape_vctor[] = { (void *)&VctorPinAB368 };
 
 // 0x49E40 callees (2D library): Flush2D, SetPalette (non-LTCG, callee-pop), Draw2DRects (corners=EAX, colour=ECX).
 CVec4 g_boostSpriteTint;
@@ -42,7 +46,8 @@ float g_boostAlpha;
 
 // 0x4D130 reads these tuning floats.
 float g_boostMsgX, g_boostMsgSlide, g_boostMsgRise, g_boostMsgDrop, g_boostMsgRange = 5.0f;
-void *volatile g_boostMsgEsc[] = { &g_boostMsgX, &g_boostMsgSlide, &g_boostMsgRise, &g_boostMsgDrop, &g_boostMsgRange };
+// &g_boostMsgX stays unescaped: the game loads it ahead of the m->next/m_msgList stores (address never taken).
+void *volatile g_boostMsgEsc[] = { &g_boostMsgSlide, &g_boostMsgRise, &g_boostMsgDrop, &g_boostMsgRange };
 SBoostMsgSrc g_msgSrc;
 // 0x4D310 (MessagesUpdate) is the game's caller of 0x4D130: it needs a provider frame (calls with this=EDI).
 // 0x4D130 call sites: `this` in EDI, idx in EAX, src in EDX, `now` pushed, dt in XMM3.
@@ -50,7 +55,7 @@ static __declspec(noinline) void MsgHelper()
 {
     ALIGN_PROVIDER();
     g_esc = (void *)(int)g_boostWidgets[0].UpdateBoostMessage(0, &g_msgSrc, 100.0f, g_dt);
-    g_esc = (void *)(int)g_boostWidgets[0].UpdateBoostMessage(2, &g_msgSrc + 1, 100.0f, g_dt);
+    g_esc = (void *)(int)g_boostWidgets[0].UpdateBoostMessage(g_a, &g_msgSrc + 1, 0.0f, g_dt);
 }
 
 // 0x4C390: this in ESI (used twice after a call, never written), dt on the stack, ret 4.
@@ -89,11 +94,14 @@ static __declspec(noinline) void RandomHelper(int i)
     g_rout[2] = g_rout[2] - g_rng[0].Float() * g_rk2;
 }
 
+// The game's caller is a static initialiser (0x266790, not aligned), so 0x4D990 realigns with
+// `and esp,-8`: reach it through ALIGN_UNTRUSTED_CALL, from a helper with no aligned locals.
+CVec2 g_uvTex, g_uvAt;
+CUVRect g_uvRect;
 static __declspec(noinline) void UVHelper()
 {
-    CVec2 tex(1.0f, 1.0f), at(g_dt, g_dt);
-    static CUVRect r = MakeUVRect(tex, g_piv, at);
-    g_esc = &r;
+    ALIGN_UNTRUSTED_CALL(g_uvRect = MakeUVRect(g_uvAt, g_piv, g_uvTex));
+    g_esc = &g_uvRect;
 }
 
 // 0x52DE1: this=EBX (g_boostBarWidgets), flags=EAX=1, anchor=ECX=3, then 0, glow, b2, partner on the stack.
@@ -118,6 +126,11 @@ static __declspec(noinline) void GlowHelper()
     g_esc = (void *)(int)BoostGlowLayout(&g_glowMsg, &g_glowPos, &scale);
 }
 
+// .rdata float objects the src reads (core/rdataconst.h convention).
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4
+extern const float g_k384A80 = 0.15f;   // 0x00384A80
+extern const float g_k387C04 = 0.06f;   // 0x00387C04
+
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     GlowHelper();
@@ -137,3 +150,12 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     DrawBoostSprite(g_boostDrawSpr, g_boostShade, g_boostAlpha);
     InitHelper();
 }
+// DrawBoostGlow's inputs (values come from the game's data; addresses in the comments).
+float g_bf3F8 = 0.5f;
+float g_bf3FC = 0.5f;
+float g_bf3BC = 1.0f;
+float g_bf454 = 1.0f;
+C2DTexture *g_boostPipTex;
+float g_bfSignStyle[8];
+CB3HUDManager g_hudManager;             // 0x0054F900
+void *volatile g_drawGlowEsc[] = { &g_bf3F8, &g_bf3FC, &g_bf3BC, &g_bf454, &g_boostPipTex, g_bfSignStyle, &g_hudManager };

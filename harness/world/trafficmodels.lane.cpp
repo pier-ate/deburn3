@@ -8,34 +8,54 @@ static void (*volatile g_fpLane)();
 static volatile int g_laneSink;
 static volatile float g_laneFSink;
 
+// The real bodies (world_013.cpp / world_012.cpp), so LTCG sees which XMM registers each one leaves alone:
+// TrafficCarLaneOffset (0x1A0B70) keeps 0.0f in XMM6 across NearestNeighbour and DistanceBetween, and
+// re-zeroes it after CarNear.
 // 0x19E430: both arguments on the stack, `this` dropped (ret 8).
 CTrafficCar *CTraffic::NearestNeighbour(const CTrafficPath *path, const CTrafficCar *car)
 {
     CONV_STACK(path);
     CONV_STACK(car);
-    g_laneSink = (int)path + (int)car;
-    g_fpLane();
-    return (CTrafficCar *)g_laneSink;
+    if (car->behind == TRAFFICCAR_NONE)
+        return GetTrafficCar(car->ahead);
+    CTrafficCar *nearest = &g_trafficCars[car->behind];
+    if (car->ahead != TRAFFICCAR_NONE) {
+        CTrafficCar *ahead = &g_trafficCars[car->ahead];
+        const CDistancePath &curve = path->curve;
+        float d0 = curve.DistanceAt(nearest->pathParam);
+        float d1 = curve.DistanceAt(car->pathParam);
+        float toBehind = d0 - d1;
+        float d2 = curve.DistanceAt(car->pathParam);
+        float d3 = curve.DistanceAt(ahead->pathParam);
+        if (d2 - d3 > toBehind)
+            return nearest;
+        return ahead;
+    }
+    return nearest;
 }
 
 // 0x19E2A0: this=EAX, param on the stack (ret 4).
 CTrafficCar *CTrafficPath::CarNear(float param)
 {
     CONV_STACK(param);
-    g_laneSink = (int)this;
-    g_fpLane();
-    g_laneFSink = param;
-    return (CTrafficCar *)g_laneSink;
+    unsigned char index = g_laneCars[laneBase + (unsigned short)param];
+    if (index == TRAFFICCAR_NONE)
+        return GetTrafficCar(firstCar);
+    CTrafficCar *car = &g_trafficCars[index];
+    if (car->ahead != TRAFFICCAR_NONE) {
+        CTrafficCar *next = &g_trafficCars[car->ahead];
+        float toCar = curve.DistanceAt(car->pathParam) - curve.DistanceAt(param);
+        float toNext = curve.DistanceAt(param) - curve.DistanceAt(next->pathParam);
+        if (toNext > toCar)
+            return car;
+        return next;
+    }
+    return car;
 }
 
 // 0x19E210: this=EAX, a=XMM2, b on the stack (ret 4); result XMM0.
 float CDistancePath::DistanceBetween(float a, float b) const
 {
     CONV_STACK(b);
-    g_laneSink = (int)this;
-    g_laneFSink = a;
-    XmmBusy2();
-    g_laneFSink = a + b;
-    g_fpLane();
-    return g_laneFSink;
+    return DistanceAt(a) - DistanceAt(b);
 }

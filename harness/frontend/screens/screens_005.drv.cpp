@@ -13,7 +13,7 @@
 bool __stdcall Func_72A30(void *screen);
 
 CSnapSession *g_session;
-void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P };
+void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_feFlag_55927D };   // the flag is written by other screens too
 
 static CVec4 *volatile g_s005Align16;
 // 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI); Start holds a 16-aligned local.
@@ -51,5 +51,6 @@ char g_screenObj[0x180];
 
 extern "C" __declspec(dllexport) bool HarnessEntry()
 {
-    return Func_72A30(g_screenObj);
+    // 0x26050+0x71C (C_vt_003A9170::V02): push 0x55A120 (g_screenMgr.m_s0D90) -> call
+    return Func_72A30(&g_screenMgr.m_s0D90);
 }

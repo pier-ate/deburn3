@@ -27,6 +27,7 @@ extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
 // module in link order that calls it without inlining it. Also called by hud_010 (0x542D0).
 HEADER_INLINE(CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t))
 
+
 bool g_trailsPassB;                     // 0x0045D190
 bool g_trailsPassA;                     // 0x0045D191
 
@@ -58,6 +59,24 @@ struct CStreakView
     int              blend;             // +0xF8
 };
 typedef char CheckOfs_CStreakView[(offsetof(CStreakView, def) == 0x3C && offsetof(CStreakView, one) == 0x70 && offsetof(CStreakView, mode) == 0xB0 && offsetof(CStreakView, blend) == 0xF8) ? 1 : -1];
+
+static inline CVec4 ToVec4(float x, float y, float z, float w);     // defined above CTrail::Init
+
+// Sets all four lanes in place (arguments evaluated w first, as VC does).
+static inline void SetVec4(CVec4 &v, float x, float y, float z, float w)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    v.w = w;
+}
+
+static inline void SetVec3(float *v, float x, float y, float z)
+{
+    v[0] = x;
+    v[1] = y;
+    v[2] = z;
+}
 
 static __forceinline void StreakByteColour(CVec4 &dst, const unsigned char *src)
 {
@@ -455,96 +474,78 @@ void CStreak::DrawList(CStreakList *list)
     ResetTrailBlend((const CStreak *)this);
 }
 
-// FUNCTION: 0x00035740 (NONMATCHING field sequence, switch and jump table right; game batches the four byte loads of each colour before the stores (our loads stay interleaved), re-reads this->def per group, stores zero(0x80) before one(0x70) before dir(0x90), copies def+0x44 with movss; tried: helper with pointer, per-group def local, float locals fwd/rev, store group permutations)
-void CStreak::Init(int type)
+// FUNCTION: 0x00035740 (matches with the decompdecomp rewrite of the body (esc239); earlier notes: field sequence, switch and jump table right; game batches the four byte loads of each colour before the stores (our loads stay interleaved), re-reads this->def per group, stores zero(0x80) before one(0x70) before dir(0x90), copies def+0x44 with movss; tried: helper with pointer, per-group def local, float locals fwd/rev, store group permutations)
+// Sets up a streak (trail) effect from the definition table entry `defIndex`: allocates its two segment
+// lists, copies the colours (dimmed by 0.5, or 0.25 for dim definitions) and the shape parameters, and
+// picks the render mode from the definition's mode and second-list flag.
+void CStreak::Init(int defIndex)
 {
-    CStreakView *s = (CStreakView *)this;
-    const CStreakDef *d = &g_streakDefs[type];
-    s->def = d;
-    s->texture = 0;
-    int n0 = d->count0;
-    s->lists[0].count = n0;
-    s->lists[0].next = 0;
-    s->lists[0].interval = 0.0f;
-    if (n0 == 0)
-        s->lists[0].segs = 0;
+    CStreakView *streak = (CStreakView *)this;
+    streak->def = &g_streakDefs[defIndex];
+    streak->texture = 0;
+    int count0 = streak->def->count0;
+    streak->lists[0].count = count0;
+    streak->lists[0].next = 0;
+    streak->lists[0].interval = 0.0f;
+    if (count0 == 0)
+        streak->lists[0].segs = 0;
     else
-        s->lists[0].segs = (CStreakSegment *)g_onlineAlloc(n0 * (int)sizeof(CStreakSegment), 0);
-    int n1 = s->def->count1;
-    s->lists[1].count = n1;
-    s->lists[1].next = 0;
-    s->lists[1].interval = 0.0f;
-    if (n1 == 0)
-        s->lists[1].segs = 0;
+        streak->lists[0].segs = (CStreakSegment *)g_onlineAlloc(count0 * (int)sizeof(CStreakSegment), 0);
+    int count1 = streak->def->count1;
+    streak->lists[1].count = count1;
+    streak->lists[1].next = 0;
+    streak->lists[1].interval = 0.0f;
+    if (count1 == 0)
+        streak->lists[1].segs = 0;
     else
-        s->lists[1].segs = (CStreakSegment *)g_onlineAlloc(n1 * (int)sizeof(CStreakSegment), 0);
-    {
-        const CStreakDef *dd = s->def;
-        s->colour[0].w = (float)dd->colour[0][3];
-        s->colour[0].z = (float)dd->colour[0][2];
-        s->colour[0].y = (float)dd->colour[0][1];
-        s->colour[0].x = (float)dd->colour[0][0];
-    }
-    {
-        const CStreakDef *dd = s->def;
-        s->colour[1].w = (float)dd->colour[1][3];
-        s->colour[1].z = (float)dd->colour[1][2];
-        s->colour[1].y = (float)dd->colour[1][1];
-        s->colour[1].x = (float)dd->colour[1][0];
-    }
-    {
-        const CStreakDef *dd = s->def;
-        s->colour[2].w = (float)dd->colour[2][3];
-        s->colour[2].z = (float)dd->colour[2][2];
-        s->colour[2].y = (float)dd->colour[2][1];
-        s->colour[2].x = (float)dd->colour[2][0];
-    }
-    float v = 0.5f;
-    if (s->def->dim == 0)
-        v = 0.25f;
+        streak->lists[1].segs = (CStreakSegment *)g_onlineAlloc(count1 * (int)sizeof(CStreakSegment), 0);
+    SetVec4(streak->colour[0], streak->def->colour[0][0], streak->def->colour[0][1], streak->def->colour[0][2], streak->def->colour[0][3]);
+    SetVec4(streak->colour[1], streak->def->colour[1][0], streak->def->colour[1][1], streak->def->colour[1][2], streak->def->colour[1][3]);
+    SetVec4(streak->colour[2], streak->def->colour[2][0], streak->def->colour[2][1], streak->def->colour[2][2], streak->def->colour[2][3]);
+    float shade = 0.5f;
+    if (streak->def->dim == 0)
+        shade = 0.25f;
     CVec4 scale;
-    scale.x = scale.y = scale.z = v;
+    scale.x = scale.y = scale.z = shade;
     scale.w = 1.0f;
-    s->colour[0] *= scale;
-    s->colour[1] *= scale;
-    s->colour[2] *= scale;
-    s->dir[0] = 0.0f; s->dir[1] = 0.0f; s->dir[2] = 0.0f;
-    s->one.x = 1.0f; s->one.y = 1.0f; s->one.z = 1.0f; s->one.w = 1.0f;
-    s->zero.x = 0.0f; s->zero.y = 0.0f; s->zero.z = 0.0f; s->zero.w = 0.0f;
-    s->f9C = s->def->f70;
-    s->fA4 = s->def->f44;
-    s->fA0 = 0.0f;
-    s->fA8 = 0.0f;
-    s->fAC = s->def->f74;
-    s->time = 0.0f;
-    s->fB4 = s->def->f10;
-    s->fB8 = s->def->f14;
-    s->fC8 = s->def->f34;
-    s->fCC = s->def->f38;
-    s->fC0 = s->def->f3C;
-    s->fC4 = s->def->f40;
-    s->fD4 = s->def->f28;
-    s->fD8 = s->def->f2C;
-    s->fDC = s->def->f30;
-    s->fE8 = s->def->f58;
-    s->fE0 = s->def->f4C;
-    s->fE4 = Sqrt(1.0f - s->def->f4C * s->def->f4C);
-    s->fD0 = s->def->f6C;
-    s->fF4 = s->fB4;
-    s->fF0 = s->def->f78 * s->fB4;
-    s->blend = s->def->blend;
-    switch (s->def->mode) {
+    streak->colour[0] *= scale;
+    streak->colour[1] *= scale;
+    streak->colour[2] *= scale;
+    SetVec4(streak->zero, 0.0f, 0.0f, 0.0f, 0.0f);
+    SetVec4(streak->one, 1.0f, 1.0f, 1.0f, 1.0f);
+    SetVec3(streak->dir, 0.0f, 0.0f, 0.0f);
+    streak->f9C = streak->def->f70;
+    SetVec3(&streak->fA0, 0.0f, streak->def->f44, 0.0f);
+    streak->fAC = streak->def->f74;
+    streak->time = 0.0f;
+    streak->fB4 = streak->def->f10;
+    streak->fB8 = streak->def->f14;
+    streak->fC8 = streak->def->f34;
+    streak->fCC = streak->def->f38;
+    streak->fC0 = streak->def->f3C;
+    streak->fC4 = streak->def->f40;
+    streak->fD4 = streak->def->f28;
+    streak->fD8 = streak->def->f2C;
+    streak->fDC = streak->def->f30;
+    streak->fE8 = streak->def->f58;
+    streak->fE0 = streak->def->f4C;
+    streak->fE4 = Sqrt(1.0f - streak->def->f4C * streak->def->f4C);
+    streak->fD0 = streak->def->f6C;
+    streak->fF4 = streak->fB4;
+    streak->fF0 = streak->def->f78 * streak->fB4;
+    streak->blend = streak->def->blend;
+    switch (streak->def->mode) {
     case 0:
-        s->mode = s->def->hasList1 != 0;
+        streak->mode = streak->def->hasList1 != 0;
         break;
     case 1:
-        s->mode = (s->def->hasList1 != 0) + 2;
+        streak->mode = (streak->def->hasList1 != 0) + 2;
         break;
     case 2:
-        s->mode = 4;
+        streak->mode = 4;
         break;
     case 3:
-        s->mode = 5;
+        streak->mode = 5;
         break;
     }
 }
@@ -554,37 +555,37 @@ void CStreak::Init(int type)
 // The direction's z takes y again (as in the game).
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 {
-    CStreakStyle *style = Style();
     CVec4 limit;
-    {
-        CVec4 max;
-        max.w = 1.0f;
-        if (style->bright) {
-            max.x = 1.99f;
-            max.y = 1.99f;
-            max.z = 1.99f;
-        } else {
-            max.x = 1.0f;
-            max.y = 1.0f;
-            max.z = 1.0f;
-        }
-        limit = max;
+    CVec4 d;
+    CVec4 max;
+    CVec4 tmp0 = max;
+    tmp0.w = 1.0f;
+    if (0 != Style()->bright) {
+        max.x = 1.99f;
+        max.y = 1.99f;
+        max.z = 1.99f;
+    } else {
+        max.x = 1.0f;
+        max.z = 1.0f;
+        CVec4 tmp1 = max;
+        tmp1.y = 1.0f;
+        max.y = 1.0f;
     }
-    ColourA() = colour * style->scaleA;
+    limit = max;
+    ColourA() = colour * Style()->scaleA;
     ColourB() = colour * Style()->scaleB;
     ColourA().w = 1.0f;
     ColourB().w = 1.0f;
     ColourA() = Vec4Min(ColourA(), limit);
     ColourB() = Vec4Min(ColourB(), limit);
-    CVec4 d;
     d = dir;
     d.x = dir.x;
     d.y = Style()->dirY * dir.y;
     d.z = dir.z;
     d.Normalise();
-    Dir()[0] = d.x;
-    Dir()[1] = d.y;
-    Dir()[2] = d.y;
+    float *c0 = Dir();
+    (*c0) = d.x;
+    Dir()[2] = c0[1] = d.y;
 }
 
 // FUNCTION: 0x00035c00 (NONMATCHING: convention; the game has this=EAX, pos=EDX, colour on the stack, the
@@ -600,35 +601,39 @@ bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, f
 {
     CStreakList *list = second ? &lists[1] : &lists[0];
     CStreakSegment *seg = &list->segs[list->next];
-    if (!force && time - seg->time < list->interval)
-        return false;
-    CONV_STACK_ASM(colour);
-    seg->pos[0] = pos.x;
+    float *c0 = seg->colour;
+    if (!force) {
+        if (time - seg->time < list->interval) {
+            return false;
+        }
+    }
     seg->pos[1] = pos.y;
+    seg->pos[0] = pos.x;
     seg->pos[2] = pos.z;
-    seg->time = segTime;
     CVec4 c = colour;
-    seg->colour[0] = c.x;
-    seg->colour[1] = c.y;
-    seg->colour[2] = c.z;
+    seg->time = segTime;
+    c0[0] = c.x;
+    c0[1] = c.y;
+    c0[2] = c.z;
     seg->alpha = alpha;
     seg->inner = width * 0.5f;
-    seg->outer = seg->inner + inner;
+    seg->outer = inner + seg->inner;
     seg->u = u;
     seg->v = v;
     list->lastTime = segTime;
-    if (list->next == 0)
+    if (!list->next) {
         list->next = list->count;
+    }
     list->next--;
     return true;
 }
 
 // FUNCTION: 0x00035d00
-// Blend states for one trail style; called by the ribbon draw (0x34130) before flushing states.
-void SetTrailBlend(const CStreak *style)
+// Sets the texture and D3D blend render states for a trail style (alpha, subtract or additive); called by the ribbon draw (0x34130) before flushing states.
+void SetTrailBlend(const CStreak *trailStyle)
 {
-    g_rwXbStageTexture[0] = style->texture;
-    switch (style->blend) {
+    g_rwXbStageTexture[0] = trailStyle->texture;
+    switch (trailStyle->blend) {
     case TRAILBLEND_ALPHA:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
@@ -660,9 +665,9 @@ void ResetTrailBlend(const CStreak *style)
 }
 
 // FUNCTION: 0x00035f40
-// States for the whole trail pass: blended, alpha test set to alpha > 2 but left off, no z-write, the manager's
-// trail shaders. The two flags select which halves of each trail get drawn (read at 0x17F91E and
-// 0x17F954).
+// Sets up render states and shaders for the trail pass: alpha blending on, alpha test configured (alpha > 2) but
+// disabled, no z-write, dither on, plus the graphics manager's trail vertex/pixel shaders. The two flags choose
+// which halves of each trail get drawn later.
 void BeginTrails(bool passB, bool passA)
 {
     RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
@@ -678,7 +683,7 @@ void BeginTrails(bool passB, bool passA)
 }
 
 // FUNCTION: 0x00036070
-// Restores the defaults the trail pass changed.
+// Ends the trail render pass: disables texture stage 0 and restores default wrap, depth, blend and dither states.
 void EndTrails()
 {
     RwXbSetStageState(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
@@ -709,30 +714,31 @@ bool CPlayerFlow::TestFlag(int bit) const
 // carves each ring's groups out of the shared trail memory, 16-byte aligned.
 void CTrailPool::Init(bool big, const CTrailDef *def)
 {
-    float points;
-    if (big)
-        points = def->pointsBig * 0.6666667f;
-    else
-        points = def->points;
-    if (points < 1.0f) {
+    float points = big ? (0.6666667f * def->pointsBig) : def->points;
+    if (1.0f > points) {
         current = -1;
-        memset(ring, 0, sizeof(ring));
+        memset(ring, 0, sizeof (ring));
         return;
     }
-    float scale = points / (def->life[3] + def->life[1] + def->life[0] + def->life[2]);
+    float total = def->life[3];
+    total += def->life[1];
+    total += def->life[0];
+    total += def->life[2];
+    float scale = points / total;
     ring[0].count = ((int)(def->life[0] * scale) + 3) & ~3;
     ring[1].count = ((int)(def->life[1] * scale) + 3) & ~3;
     ring[2].count = ((int)(scale * def->life[2]) + 3) & ~3;
-    int used = (g_trailMemoryUsed + 15) & ~15;
-    ring[0].groups = (CTrailGroup *)&g_trailMemory[used];
     ring[3].count = ((int)(def->life[3] * scale) + 3) & ~3;
-    used = (used + ring[0].count / 4 * (int)sizeof(CTrailGroup) + 15) & ~15;
-    ring[1].groups = (CTrailGroup *)&g_trailMemory[used];
-    used = (used + ring[1].count / 4 * (int)sizeof(CTrailGroup) + 15) & ~15;
-    ring[2].groups = (CTrailGroup *)&g_trailMemory[used];
-    used = (used + ring[2].count / 4 * (int)sizeof(CTrailGroup) + 15) & ~15;
-    ring[3].groups = (CTrailGroup *)&g_trailMemory[used];
-    g_trailMemoryUsed = used + ring[3].count / 4 * (int)sizeof(CTrailGroup);
+    int used = (g_trailMemoryUsed + 15) & ~15;
+    ring[0].groups = (CTrailGroup *)(g_trailMemory + used);
+    used = (used + ring[0].count / 4 * sizeof (CTrailGroup) + 15) & ~15;
+    ring[1].groups = (CTrailGroup *)(g_trailMemory + used);
+    used = (used + ring[1].count / 4 * sizeof (CTrailGroup) + 15) & ~15;
+    ring[2].groups = (CTrailGroup *)(g_trailMemory + used);
+    used = (used + ring[2].count / 4 * sizeof (CTrailGroup) + 15) & ~15;
+    CTrailGroup *last = (CTrailGroup *)(g_trailMemory + used);
+    g_trailMemoryUsed = used + ring[3].count / 4 * sizeof (CTrailGroup);
+    ring[3].groups = last;
     ring[0].life = def->life[0];
     ring[1].life = def->life[1];
     ring[2].life = def->life[2];
@@ -766,9 +772,11 @@ static inline CVec4 ToVec4(float x, float y, float z, float w)
 }
 
 // FUNCTION: 0x00036450
-void CTrail::Init(int type)
+// Binds the trail to its definition and initialises the two point pools; the four colours are the
+// definition's colours scaled by a shared factor.
+void CTrail::Init(int trailType)
 {
-    def = &g_trailDefs[type];
+    def = &g_trailDefs[trailType];
     pools[0].Init(false, def);
     pools[1].Init(true, def);
     colour[0] = ToVec4(def->colour[0][0], def->colour[0][1], def->colour[0][2], def->colour[0][3]) * g_k395BE0;
@@ -788,48 +796,62 @@ void CTrail::Init(int type)
 void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel, float time)
 {
     CONV_STACK_THIS();
-    CTrailPool *pool = big ? &pools[1] : &pools[0];
+    CONV_STACK_ASM(pos);
+    CONV_STACK_ASM(vel);
+    CTrailPool *pool;
+    if (big)
+        pool = &pools[1];
+    else
+        pool = &pools[0];
     CTrailRing *ring = &pool->ring[pool->current];
     int index = ring->next;
     CTrailGroup *group = &ring->groups[index / 4];
-    CTrailPoint *point = &group->points[index & 3];
-    ring->next = index + 1;
-    if (index + 1 == ring->count)
+    int slot = index & 3;
+    CTrailPoint *point = &group->points[slot];
+    ring->next = ++index;
+    if (index == ring->count)
         ring->next = 0;
     pool->current = (pool->current + 1) & 3;
-
     float vy = vel.y;
     if (vy < 0.0f && height <= 0.0f)
         vy = 0.0f - vy;
-    float disc = vy * vy - def->gravity * 2.0f * height;
-    if (disc > 0.0f) {
+    float disc = vy * vy - height * (def->gravity * 2.0f);
+    if (!(disc <= 0.0f)) {
         float vEnd = ring->life * def->gravity + vy;
-        if (disc < vEnd * vEnd) {
+        if (!(disc >= vEnd * vEnd)) {
             float t = (Sqrt(disc) + vy) * (-1.0f / def->gravity);
             float dv = def->gravity * t;
             float bounce = 0.0f - (dv + vy) * def->drag - dv;
+            float py = pos.y;
+            float pz = pos.z;
             point->pos.x = pos.x;
-            point->pos.y = pos.y;
-            point->pos.z = pos.z;
-            point->pos.w = (pos.y - height) - bounce * t - def->gravity * 0.5f * t * t;
+            point->pos.y = py;
+            point->pos.z = pz;
+            point->pos.w = (py - height) - bounce * t - t * (t * (def->gravity * 0.5f));
+            float wy = vel.y;
+            float wz = vel.z;
             point->vel.x = vel.x;
-            point->vel.y = vel.y;
-            point->vel.z = vel.z;
+            point->vel.y = wy;
+            point->vel.z = wz;
             point->vel.w = bounce;
-            group->time[index & 3] = time;
+            group->time[slot] = time;
             ring->lastTime = time;
             return;
         }
     }
+    float py = pos.y;
+    float pz = pos.z;
     point->pos.x = pos.x;
-    point->pos.y = pos.y;
-    point->pos.z = pos.z;
-    point->pos.w = pos.y;
+    point->pos.y = py;
+    point->pos.z = pz;
+    point->pos.w = py;
+    float wy = vel.y;
+    float wz = vel.z;
     point->vel.x = vel.x;
-    point->vel.y = vel.y;
-    point->vel.z = vel.z;
-    point->vel.w = vel.y;
-    group->time[index & 3] = time;
+    point->vel.y = wy;
+    point->vel.z = wz;
+    point->vel.w = wy;
+    group->time[slot] = time;
     ring->lastTime = time;
 }
 
@@ -840,24 +862,25 @@ static inline int RingPoints(float life, float scale)
 }
 
 // FUNCTION: 0x000380d0  (NONMATCHING: the game loads each life into XMM4 and multiplies by the scale (keeping the scale), this build copies the scale and multiplies by memory; the two hoisted constants load in the other order. Same symptom as CTrailPool::Init above. Tried open-coded, int locals, a by-value and a const& helper; esc11: same XMM numbers for the constants (0.6666667 XMM2, 1.0 XMM3), only their emission order differs; `pointsBig * (0.6666667f * inv)` gets the life-into-XMM4 shape of the first block but swaps sum/inv (15 lines); ptr/while/do loops and a sum local are worse)
-// Sizes the trail point memory: every def's normal and big pools, for 48 trails of 0x24 bytes
-// per point.
+// Sizes and allocates the trail point memory: for every trail def, the points of its normal and big
+// pools are split over its four lifetimes; each point takes 48 trails * 0x24 bytes.
 void AllocTrailMemory()
 {
-    int total = 0;
-    for (int i = 0; i < kNumTrailDefs; i++) {
-        const CTrailDef *def = &g_trailDefs[i];
-        float inv = 1.0f / (def->life[3] + def->life[2] + def->life[1] + def->life[0]);
+    int totalPoints = 0;
+    float bigPoolScale = 0.6666667f;
+    for (int defIndex = 0; defIndex < kNumTrailDefs; defIndex++) {
+        const CTrailDef *def = &g_trailDefs[defIndex];
+        float invLifeSum = 1.0f / (def->life[3] + def->life[2] + def->life[1] + def->life[0]);
         if (def->points) {
-            float scale = def->points * inv;
-            total += RingPoints(def->life[0], scale) + RingPoints(def->life[1], scale)
-                   + RingPoints(def->life[2], scale) + RingPoints(def->life[3], scale);
+            float pointsPerLife = def->points * invLifeSum;
+            totalPoints += RingPoints(def->life[0], pointsPerLife) + RingPoints(def->life[1], pointsPerLife)
+                         + RingPoints(def->life[2], pointsPerLife) + RingPoints(def->life[3], pointsPerLife);
         }
         if (def->pointsBig) {
-            float scale = def->pointsBig * 0.6666667f * inv;
-            total += RingPoints(def->life[0], scale) + RingPoints(def->life[1], scale)
-                   + RingPoints(def->life[2], scale) + RingPoints(def->life[3], scale);
+            float pointsPerLife = (def->pointsBig * bigPoolScale) * invLifeSum;
+            totalPoints += RingPoints(def->life[0], pointsPerLife) + RingPoints(def->life[1], pointsPerLife)
+                         + RingPoints(def->life[2], pointsPerLife) + RingPoints(def->life[3], pointsPerLife);
         }
     }
-    g_trailBuffer = g_onlineAlloc(total * 0x6C0, 0);
+    g_trailBuffer = g_onlineAlloc(totalPoints * 0x6C0, 0);
 }

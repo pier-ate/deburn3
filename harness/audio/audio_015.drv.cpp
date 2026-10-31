@@ -2,13 +2,43 @@
 #define SOUNDCORE_MGR
 #define SOUNDCORE_OWN_DISABLEFX
 #define SOUNDCORE_FINDBANK_NOGL
+#define SOUNDCORE_OWN_FINDSOUND
 #include "soundcore.standins.h"
+// 0x1C9E50: this=EAX, id=EBX, flags on the stack, ret 4 (id read after the loop too, as in audio_022's harness).
+// (The shared real-shaped body without the after-loop use takes id on the stack here, also with Func_14B600
+// called from an unaligned helper.)
+#ifdef SOUNDCORE_OWN_FINDSOUND
+CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
+{
+    // The id stays in a register only with a use after the loop; it lands in EDI here, EBX in the game.
+    // The real body keeps flags in EDI (loaded from the stack at entry) and id in EBX. Tried: CONV_STACK(flags)
+    // with flags also used after the loop: id went to the stack.
+    // Also tried: a loop counter outranking id (CONV_STACK(flags)): id went to the stack.
+    struct Bank { char pad[0x3AA]; bool loaded; };
+    struct Node { Node *next; Node *prev; Bank bank; };
+    // The game's body keeps the flag (loaded from the stack at entry) in EDI across the loop; a copy made
+    // before the walk gives it a callee-saved home and leaves id for EBX (the game's id register).
+    int f = flags;
+    for (Node *node = *(Node **)&m_pad[0x34]; node; node = node->next) {
+        Bank *b = &node->bank;
+        if (b->loaded) {
+            CSound *sound = FindBankSound(id, b, f);
+            if (sound)
+                return sound;
+        }
+    }
+    g_coreSink = (int)*id;
+    g_coreFp();
+    return 0;
+}
+#endif
 #include "sfxplayer.standins.h"
 #include "audio/trackaudio.h"
 #include "debug/entitymgr.h"
 #include "audio/audiogame.h"
 #include "core/valuedb.h"
 #include <string.h>
+#include <stdio.h>
 
 // .rdata const objects at their original addresses (core/rdataconst.h)
 extern const float g_k39CC00 = 0.85f;
@@ -80,7 +110,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     g_trackAudio.Func_14D2C0(car);              // 0x186887: mov eax,edi; mov ecx,0x40F270
     g_trackAudio.Func_14D580(car);              // 0x181A66: mov ecx,0x40F270 (esi = car)
     g_trackAudio.Func_14EAC0(&car->m_matrix->row[3], t);   // 0x12A893: edi = pos, esi = 0x40F270
-    g_trackAudio.Func_14E780(type != 0, type, &car->m_matrix->row[3], t);  // 0x183B42: push 0x40F270; cl = flag
+    g_trackAudio.Func_14E780((char)(type != 0), type, &car->m_matrix->row[3], t);  // 0x183B42: push 0x40F270; cl = flag
     g_trackAudio.Func_14FC30(type, &car->m_matrix->row[3], 100.0f);        // 0x125AB6
     g_trackAudio.Func_14F690(&car->m_matrix->row[3], t);   // 0x14e878: pos=EAX, push t, push this
     g_trackAudio.Func_14DDF0(car, *(float *)((char *)car + 0x194));   // 0x183b1c: xmm0 = [car+0x194]; push car; mov eax,0x40F270
@@ -121,3 +151,22 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
 unsigned g_audio3EC404 = 12;
 float g_audio3EC408;
 void *volatile harness_escape_ta2[] = {&g_audio3EC404};
+
+// MakeSoundPath 0x1CC260: the original passes the name in ESI and dir/ext/out/p4 on the stack: it forwards
+// name straight to BuildLangDir 0x1CC130 (p4=EAX, name=ESI). Shaped like the real pair (src/auto/b3_cg1_audio_audioengine.cpp).
+unsigned char g_audioLangA, g_audioLangB;
+__declspec(noinline) void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
+{
+    int mode = p4;
+    if (name[b] == 0)
+        mode = 0;
+    strcpy(buf, name);
+    buf[a] = (char)(name[a] + mode);
+}
+__declspec(noinline) void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out, int p4)
+{
+    CONV_STACK(p4);
+    char lang[0x100];
+    BuildLangDir(lang, g_audioLangA, g_audioLangB, name, p4);
+    sprintf(out, "%s%s%s", dir, lang, ext);
+}

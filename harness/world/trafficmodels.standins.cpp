@@ -16,14 +16,24 @@ CRoadNode g_roadNodes[64];
 #include "game/gameobj.h"
 #include "vehicle/entitytable.h"
 // 0x1A7210: this=ECX, two stack arguments, ret 8.
+// Shaped like the real body (src/auto/b3_traffic_traffic_003.cpp): no calls, this kept in a register,
+// the vehicle type stored as a signed char and only bit 0 of the flags read.
 bool CB3TrafficVehicle::Setup(int type, int a2)
 {
-    CONV_STACK(type);
-    CONV_STACK(a2);
-    g_s2 = (int)this;
-    g_fp2();
-    g_s2 = type + a2;
-    return g_s2 != 0;
+    m_route = 0;
+    m_link = 0;
+    m_10c = 0;
+    m_trailer = 0;
+    m_type = (signed char)type;
+    m_174 = 1;
+    if (m_type > 5 && m_type < 11)
+        m_174 = 5;
+    if (a2 & 1) {
+        if (g_s3)
+            return false;
+        m_174 |= 8;
+    }
+    return true;
 }
 // 0x15510 (matched in src/game/gameobj.cpp): this=EAX.
 int CRandomGen::Next()
@@ -34,11 +44,14 @@ int CRandomGen::Next()
     return m_a;
 }
 // 0x111620 (matched in src/vehicle/surfaces.cpp): this=ESI, car=ECX.
+// Shaped like the real body: car only read before the calls, this used before and after them.
 void CEntityTable::AddCrashedCar(CCrashCar *car)
 {
-    g_s2 = (int)car;
+    int n = *(int *)((char *)this + 0x1CB70);
+    g_s2 = (int)car + n;
     g_fp2();
-    g_s2 = (int)this;
+    g_s3 = (int)this;
+    *(int *)((char *)this + 0x1CB70) += 1;
 }
 #if 0
 // 0x1A2B20: this and thirteen arguments, all on the stack (ret 0x38).

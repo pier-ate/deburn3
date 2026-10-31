@@ -20,4 +20,8 @@ void CValueRegistry::RegisterFloat(const char *name, const char *group, float *v
     g_vdEscape = (void *)group;
     g_vdEscape = (void *)name;
     g_vdFp();
+    g_vdEscape = this;
+    g_vdEscape = var;
+    g_vdEscape = (void *)cfg;
+    g_vdSink = (int)min + (int)max + count;
 }

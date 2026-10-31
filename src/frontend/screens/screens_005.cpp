@@ -27,10 +27,10 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     int layer = g_widgetMgr.m_w0000.m_layer;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    w->m_64 = g_feFlag_55927D;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = style;
+    w->m_64 = g_feFlag_55927D;
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
@@ -39,13 +39,14 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     return layer;
 }
 
-// FUNCTION: 0x00072a30 Func_72A30 (NONMATCHING esc188 276 -> 161: the Func_CA3A0 stand-in gave this=ECX (game EBX); two locals live across its clobbers now take ESI/EDI and `this` arrives in EBX, which brings back the game's split EBX zero web. Left: register homes after the session test (game `cmp al,bl`, a zero in EBX across the vcall). Earlier note, one attempt only: logic follows the disassembly, but the frame/register homes differ (game and esp,-16 with push ecx, ours and esp,-16 with EBX/EBP pushes and the session test first) and the 16-aligned callee stand-ins/Slot38 vcall are untuned; tried: single compile)
+// FUNCTION: 0x00072a30 Func_72A30 (matches with the ddc src/driver (esc239: the driver passes &g_screenMgr.m_s0D90 as the game's caller does, and escapes g_feFlag_55927D); earlier notes: esc188 276 -> 161: the Func_CA3A0 stand-in gave this=ECX (game EBX); two locals live across its clobbers now take ESI/EDI and `this` arrives in EBX, which brings back the game's split EBX zero web. Left: register homes after the session test (game `cmp al,bl`, a zero in EBX across the vcall). Earlier note, one attempt only: logic follows the disassembly, but the frame/register homes differ (game and esp,-16 with push ecx, ours and esp,-16 with EBX/EBP pushes and the session test first) and the 16-aligned callee stand-ins/Slot38 vcall are untuned; tried: single compile)
 // Makes the results screen (g_screenMgr.m_s0D90) current (phase 2), opens the fader and the prompt
 // widgets, shows the two-line caption for the local result and clears the row queue
 // (layout: C_vt_003AC0A4.cpp CRowQueue).
+// Enters the two-player-aware frontend screen: resets fade/state, starts the fader, sets the title text and clears the per-player rows.
 bool __stdcall Func_72A30(void *screen)
 {
-    char *s = (char *)screen;
+    char *screenBytes = (char *)screen;
     if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
         g_feFlag_55927D = false;
@@ -54,7 +55,7 @@ bool __stdcall Func_72A30(void *screen)
     g_feFlag_55927F = false;
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
-    s[0x178] = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
+    screenBytes[0x178] = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int layer = FeFaderBegin(&fader, 8);
@@ -66,34 +67,40 @@ bool __stdcall Func_72A30(void *screen)
     g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 
-    int place = 0;
-    if (g_session) {
-        CModeBoolView38 *mode = *(CModeBoolView38 **)((char *)g_session + 0x1B8);
-        if (mode && mode->Slot38())
-            place = *(unsigned char *)((char *)&g_game + 0x2E181);     // g_game.lapCounter + 0xB1
-    }
-    const unsigned short *const *strings = g_textBank->strings;
-    if (s[0x178])
-        g_widgetMgr.m_w0D08.Func_CA3A0(strings[0x2F4 + place * 2], strings[0x2F5 + place * 2]);
+    int textOffset;
+    CModeBoolView38 *mode;
+    bool hasMode = false;
+    if (g_session && (mode = *(CModeBoolView38 **)((char *)g_session + 0x1B8)) != 0)
+        hasMode = mode->Slot38();
+    if (hasMode)
+        textOffset = *(unsigned char *)((char *)&g_game + 0x2E181);
     else
-        g_widgetMgr.m_w0D08.Func_CA3A0(strings[0x2F4 + place], 0);
+        textOffset = 0;
+    if (screenBytes[0x178]) {
+        textOffset *= 2;
+        g_widgetMgr.m_w0D08.Func_CA3A0(g_textBank->strings[0x2F4 + textOffset], g_textBank->strings[0x2F5 + textOffset]);
+    } else
+        g_widgetMgr.m_w0D08.Func_CA3A0(g_textBank->strings[0x2F4 + textOffset], 0);
 
-    *(float *)(s + 0x170) = -1.0f;
-    s[0x176] = 0;
-    s[0x177] = 0;
-    s[0x179] = 0;
-    int *arg = (int *)(s + 0x78);
-    int *pos = (int *)(s + 0x160);
-    for (int i = 0; i < 2; i++) {
-        pos[i] = 0;
-        pos[i + 2] = 0;
+    *(float *)(screenBytes + 0x170) = -1.0f;
+    screenBytes[0x176] = 0;
+    screenBytes[0x177] = 0;
+    screenBytes[0x179] = 0;
+    int *row = (int *)(screenBytes + 0x78);
+    int *pos = (int *)(screenBytes + 0x168);
+    for (int player = 2; player != 0; player--) {
+        pos[-2] = 0;
+        pos[0] = 0;
+        int *cells = row;
         for (int j = 0; j < 29; j++)
-            arg[i * 29 + j] = 0;
+            cells[j] = 0;
+        pos++;
+        row += 29;
     }
-    int *kind = (int *)(s + 4);
+    int *kind = (int *)(screenBytes + 4);
     for (int j = 0; j < 29; j++)
         kind[j] = 0x15;
-    s[0x174] = 0;
-    s[0x175] = 0;
+    screenBytes[0x175] = 0;
+    screenBytes[0x174] = 0;
     return true;
 }
