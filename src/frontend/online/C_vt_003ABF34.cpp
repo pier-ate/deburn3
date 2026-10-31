@@ -767,7 +767,7 @@ void CB3OnlineLobbyPage::ShowDetail()
     }
 }
 
-// FUNCTION: 0x000a3b30 ?GetCarClass@CB3OnlineLobbyPage@@ (NONMATCHING: the game keeps the id low word in its stack slot and reloads it for the fallback return (no ESI use); we cache it in ESI; every strncmp/return block otherwise matches; tried: *(int*)&id, volatile id, id copy, masked return)
+// FUNCTION: 0x000a3b30 ?GetCarClass@CB3OnlineLobbyPage@@
 // The class of a vehicle id is the first four characters of its name (see GetVehicleClass,
 // 0x157300); an id of another class gives its own low word.
 int CB3OnlineLobbyPage::GetCarClass(CgsID id)
@@ -788,7 +788,7 @@ int CB3OnlineLobbyPage::GetCarClass(CgsID id)
         return 5;
     if (strncmp(name, "HEVY", 4) == 0)
         return 6;
-    return (int)id;
+    return *(volatile int *)&id;   // only-matching form: the game reloads the id's low word from its slot
 }
 
 // FUNCTION: 0x000a30d0 ?UpdateHints@CB3OnlineLobbyPage@@ (NONMATCHING register homes and frame: the game keeps this in EBP, flagsB in EBX and base in EDI, flagsA at [esp+0x10] and kind in the dead `this` argument slot (frame 0x48, the 0x3C-byte lobby info above 12 spare bytes); ours puts flagsA in EBX/EBP and frames 0x3C-0x44, so the registers, the status==2 compare (game: xor edx,edx / sete dl / cmp ecx,edx; ours bool or sbb idiom) and the extra test al,al after the entry test differ; structure, calls and conventions agree; tried: separate base local, volatile flagsA/kind (slots swapped, frame 0x40), unsigned short selector, bool vs int locked, one EDC70 call per arm. esc163: ALIGN_NEED() in the Func_D4700 stand-in (callsiteaudit alignfix `callee`; its plain callers 0x70400/0x70ED0 pad for it) gives the game's entry pushes, 248 -> 218; the status==2 compare written inline twice (`enabled == (GetRequestStatus() == 2)`, then SetItemDisabled(idx, GetRequestStatus() == 2)) gives the game's sete form, 203. Left: the frame (0x48 vs 0x40: kind in the dead `this` slot, flagsA at [esp+0x10]) and the selector test (game: m_state, enabled, then m_state again, `test al,al; je` to the m_state == 1 test); best score 203)
@@ -989,34 +989,40 @@ static inline CVec4 OnlineColour(float r, float g, float b, float a)
     return c;
 }
 
-// FUNCTION: 0x000a2ae0 ?SetRowBars@CB3OnlineLobbyPage@@ (NONMATCHING: the game takes `level` in ESI (this=ECX, row=EAX, no push) and has the colour copy of the last two arms (0.8,0.8,0,1 and g_feFade.colour) as out-of-line CVec4::operator= calls; we get level in EDX and all arms inlined; tried: statement orders, level>-1 form, reversed arm chain, switch, #pragma inline_depth(0) (then this=EDX/level=ECX), SOnlineBar struct, level stored after the arms (level then ESI but this moves to EDX))
+#pragma inline_depth(0)
+// FUNCTION: 0x000a2ae0 ?SetRowBars@CB3OnlineLobbyPage@@
 // Gives the visible row `row` its signal bars: `level` 0..3 picks the colour (a negative level
 // has none).
 inline void CB3OnlineLobbyPage::SetRowBars(int row, int level)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-        char *r = (char *)this + row * 0x48;
         if (level > -1) {
-            *(void **)(r + 0x1A0) = (void *)DrawFeIconRow;
-            *(void **)(r + 0x1A4) = (void *)SizeFeIconRow;
+            *(void **)((char *)this + row * 0x48 + 0x1A0) = (void *)DrawFeIconRow;
+            *(void **)((char *)this + row * 0x48 + 0x1A4) = (void *)SizeFeIconRow;
         } else {
-            *(void **)(r + 0x1A0) = 0;
-            *(void **)(r + 0x1A4) = 0;
+            *(void **)((char *)this + row * 0x48 + 0x1A0) = 0;
+            *(void **)((char *)this + row * 0x48 + 0x1A4) = 0;
         }
-        char *bar = (char *)this + row * 0x50;
-        *(int *)(bar + 0xF68) = level;
-        CVec4 &colour = *(CVec4 *)(bar + 0xF20);
+        char *rowBars = (char *)this + row * 0x50;
+        *(int *)(rowBars + 0xF68) = level;
         if (level < 1) {
-            colour = OnlineColour(0.0f, 0.0f, 0.0f, 1.0f);
+            CVec4 colour;
+            colour.x = 0.0f; colour.y = 0.0f; colour.z = 0.0f; colour.w = 1.0f;
+            ((CVec4 *)(rowBars + 0xF20))->v = colour.v;
         } else if (level < 2) {
-            colour = OnlineColour(0.8f, 0.0f, 0.0f, 1.0f);
+            CVec4 colour;
+            colour.x = 0.8f; colour.y = 0.0f; colour.z = 0.0f; colour.w = 1.0f;
+            ((CVec4 *)(rowBars + 0xF20))->v = colour.v;
         } else if (level < 4) {
-            colour = OnlineColour(0.8f, 0.8f, 0.0f, 1.0f);
+            CVec4 colour;
+            colour.x = 0.8f; colour.y = 0.8f; colour.z = 0.0f; colour.w = 1.0f;
+            *(CVec4 *)(rowBars + 0xF20) = colour;
         } else {
-            colour = g_feFade.colour;
+            *(CVec4 *)(rowBars + 0xF20) = g_feFade.colour;
         }
     }
 }
+#pragma inline_depth()
 
 // FUNCTION: 0x000a2640 ?SetRowLabel@CB3OnlineLobbyPage@@ (NONMATCHING: convention and prologue match (this=EDI, name=EDX, flagB=BL, flagA on the stack, ret 4) and so does the first colour arm; in the other five colour copies the game inlines operator= only for g_feRowColours[0] and [2] and calls 0x116A0 for the rest, we inline all but one; tried: shared vs per-arm destination reference, named globals vs (&g_feFade.colour)[n], const rows, flagB-outer, pointer select, dummy copies)
 // Sets the label of the visible row `row` to `name` and its colour: the highlighted row of the
@@ -2447,7 +2453,7 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
 
 void PromptCallbackA(char flag, void *user);        // 0xADF10 (src/frontend/online/C_vt_003AC0F0.cpp)
 
-// FUNCTION: 0x000a0ea0 ?UpdateBuddyDetailsPageMode@CB3OnlineLobbyPage@@ (NONMATCHING only the kick-prompt arms 10/12: the game keeps the FIRST copy of the shared FeSetPrompt(7,..,5) tail inside case 10 and case 12 jumps back into it; we merge at the last copy (case 12 body followed by the tail), so case 10 jumps forward; tried: separate full copies, shared goto label after case 10, FeSetPrompt helper vs open-coded buttons, sv38: `text` local + label inside case 10 with case 12 `goto` = 51 (stub still jumps forward, ECX/EDX zeroing swapped); suspect: esc33 late merge of source-different copies; esc213: cases 10/12 swapped in the source (42, layout unchanged), case-10/12 goto with a text local (51), one `case 10: case 12:` arm with an `m_ids[pos] == 10` if/else (22: game layout, plus one extra cmp/jne, kept); best score 22)
+// FUNCTION: 0x000a0ea0 ?UpdateBuddyDetailsPageMode@CB3OnlineLobbyPage@@
 // The buddy details page's input (state at +0x50 is the buddy name): up / down move the selection,
 // accept runs the entry (block the buddy, report text, game-parameter prompts, ...).
 void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
@@ -2497,17 +2503,13 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
                     At<int>(0x13A0) = 0x2C;
                     return;
                 case 10:
+                    m_state = 7;
+                    FeSetPrompt(7, g_textBank->strings[0x47], 5, false);
+                    break;
                 case 12:
-                    // esc213 best form (42 -> 22): the game's layout (case 10 keeps the shared prompt
-                    // tail, case 12 jumps back) but one extra `cmp ecx,0xa; jne`; separate cases are 42.
-                    if (m_ids[list.pos] == 10) {
-                        m_state = 7;
-                        FeSetPrompt(7, g_textBank->strings[0x47], 5, false);
-                    } else {
-                        m_state = 8;
-                        FeSetPrompt(7, g_textBank->strings[0x3A4], 5, false);
-                    }
-                    return;
+                    m_state = 8;
+                    FeSetPrompt(7, g_textBank->strings[0x3A4], 5, false);
+                    break;
                 case 11:
                     g_netSession.m_lobby.GetGameParams(&params);
                     params.m_params[2] &= ~1;
@@ -2516,9 +2518,8 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
                     FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
                     At<int>(0x13A0) = 0x2A;
                     return;
-                default:
-                    return;
                 }
+                return;
             }
         }
         if (input->m_58 == 0)

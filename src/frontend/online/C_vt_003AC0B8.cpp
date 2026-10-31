@@ -86,7 +86,7 @@ bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
     return true;
 }
 
-// FUNCTION: 0x000ab520 ?Slot0@C_vt_003AC0B8@@UAEXXZ (NONMATCHING convention (this=ECX) and branch order right; ours tail-merges the Back / Pressed10 / Accept stores and the Play calls into shared blocks (game keeps each block's stores whole, loads the cue flag before them and shares only the Play call), different layout; tried: OnlineScreenBack helper, else-if chain, filter local)
+// FUNCTION: 0x000ab520 ?Slot0@C_vt_003AC0B8@@UAEXXZ
 // Per-frame input of the screen once it is fully shown (phase 5): back / the home button leave, accept
 // writes the three rows back into the filter, up / down move the selected row, left / right change it.
 void C_vt_003AC0B8::Slot0()
@@ -99,7 +99,13 @@ void C_vt_003AC0B8::Slot0()
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
         g_feScreenPhase = 4;
-        PlayFeBackSound();
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (!g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+        }
         return;
     }
     if (g_game.input.MenuPressed10(0)) {

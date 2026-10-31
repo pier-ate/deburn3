@@ -64,7 +64,18 @@ static __forceinline void FillBody(SMenuBody *b, const unsigned short *title, vo
     b->m_04 = 0;
 }
 
-// FUNCTION: 0x0008dca0 (NONMATCHING only the Func_EF170 call set-up differs: game places `push ecx; mov esi,0x550ACC` after the body[6] stores, ours before them; tried: CheckForm expanded (56->44), FillBody with ternary title for body[6] (->24), state=0 before Func_CD7F0 (->16); suspect: scheduling of the stack arg vs the body stores; best score 16)
+// FillBody without the link field (m_04), which the caller sets afterwards.
+static __forceinline void FillBodyHead(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char kind, unsigned char m0e)
+{
+    b->title = title;
+    b->items = items;
+    b->style = style;
+    b->kind = kind;
+    b->m_0e = m0e;
+    b->m_10 = 0;
+}
+
+// FUNCTION: 0x0008dca0
 // Makes the second terms (account form) screen current: text buffers for the name, the masked password
 // and confirmation and the e-mail, then the form's menu.
 bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
@@ -127,8 +138,9 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
     FillBody(&s->body[3], g_textBank->strings[0x3D1], s->text[3], 1, 2, 0);
     FillBody(&s->body[4], g_textBank->strings[0x3D2], 0, 0, 6, 0);
     FillBody(&s->body[5], g_textBank->strings[0x3D3], 0, 0, 6, 0);
-    FillBody(&s->body[6], s->flag ? g_textBank->strings[0x3F9] : g_textBank->strings[0x11E], 0, 0, 0, 1);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, &s->body[0]);
+    FillBodyHead(&s->body[6], s->flag ? g_textBank->strings[0x3F9] : g_textBank->strings[0x11E], 0, 0, 0, 1);
+    s->body[6].m_04 = 0;
+    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, s->body);
     {
         int on = 0;
         if (g_widgetMgr.m_w0B9C.Items()[4].type == 6) {
@@ -145,7 +157,7 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
             g_widgetMgr.m_w0B9C.SetItem(5, on, g_fe_572104[6]);
         }
     }
-    g_widgetMgr.m_w0B9C.SetItemEnabled(6, ((COnlineScreen3AC02C *)s)->IsFormValid());   // CheckForm, expanded here
+    g_widgetMgr.m_w0B9C.SetItemEnabled(6, screen->IsFormValid());   // CheckForm, expanded here
     s->state = 0;
     g_widgetMgr.m_w0F40.Func_CD7F0();
     return true;

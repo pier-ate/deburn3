@@ -213,7 +213,7 @@ void COnlineScreen3AC0C0::PollTermsPrompt()
                                       (int)g_textBank->strings[0xB4], 32.0f, true, g_fe_56ECCC, 0x67, 0);
 }
 
-// FUNCTION: 0x000a5aa0 ?PollTermsText@COnlineScreen3AC0C0@@ (NONMATCHING best score 16 (esc151, from 178): the text box block matches since BuildText calls SetupTextBox through m_30; the scroll arms read pos before NumRows and store pos/count after it (pos/n locals); the driver's LobbySessionGetId/TagFieldSetNumber/LobbySessionSend stand-ins are PIN_FUNC'd (cdecl) and ScrollDown takes this=EAX. Left: the game releases m_w0D80 through the vtable (`call [eax+4]`); `CFeWidget *w = &m_w0D80; w->Release()` gives that call but hoists a function-wide EBX zero (78); suspect: the vtable call's clobber/opaqueness in the harness)
+// FUNCTION: 0x000a5aa0 ?PollTermsText@COnlineScreen3AC0C0@@
 // State 10, the terms text on screen: accept closes the text and asks for the lobby's TOS
 // acknowledgement, back returns to the previous screen, up/down scroll the text.
 void COnlineScreen3AC0C0::PollTermsText()
@@ -232,7 +232,7 @@ void COnlineScreen3AC0C0::PollTermsText()
         g_netSession.m_lobby.m_busy = true;
         g_netSession.m_lobby.m_aborted = false;
         if (g_widgetMgr.m_w0D80.m_active)
-            g_widgetMgr.m_w0D80.Release();
+            ((CFeWidget *)&g_widgetMgr.m_w0D80)->Release();
         g_widgetMgr.m_w0D80.Func_D4700(0, 0);
     } else if (g_game.input.MenuBack(0)) {
         g_fe_557A68 = 0x17;
@@ -240,20 +240,16 @@ void COnlineScreen3AC0C0::PollTermsText()
         g_feScreenTimer = g_fe_557838;
         g_feScreenPhase = 3;
         PlayFeStartSound();
-    } else if (g_game.input.MenuUp(0)) {
-        if (g_widgetMgr.m_w4A70.ScrollUp()) {
-            int pos = m_list.pos;
-            int n = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
-            m_list.pos = pos - 1;
-            m_list.count = n;
-        }
-    } else if (g_game.input.MenuDown(0)) {
-        if (g_widgetMgr.m_w4A70.ScrollDown()) {
-            int pos = m_list.pos;
-            int n = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
-            m_list.pos = pos + 1;
-            m_list.count = n;
-        }
+    } else if (g_game.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
+        int row = m_list.pos;
+        int rowCount = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+        m_list.pos = row - 1;
+        m_list.count = rowCount;
+    } else if (g_game.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown()) {
+        int row = m_list.pos;
+        int rowCount = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+        m_list.pos = row + 1;
+        m_list.count = rowCount;
     }
 }
 

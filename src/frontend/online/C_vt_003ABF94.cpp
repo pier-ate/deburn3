@@ -1649,54 +1649,45 @@ void COnlineScreen3ABF94::Func_932B0()
     }
 }
 
-// FUNCTION: 0x00093b60 ?PollDialog10@COnlineScreen3ABF94@@ (NONMATCHING only the roster-name loop: the game keeps a top-tested loop (two back edges to the head, `xor edi,edi` before the m_ref load, `lea esi,[ebp+4]` recomputed after strncpy), ours rotates it (second copy of the NameAt call at the bottom, esi hoisted) which shifts every later jump; frame (0x24, two 0x10 buffers worth), the prompt block, the poll tail and the page-key arms match; tried: for(;;)+break, while((name=..)!=0), goto-loop (identical output), buffer 0x10 vs 0x20; esc171: the done-flag loop (and esc164's do-while, do..while(!done): same) gives the game's top-tested loop exactly, 173 -> 106; left: ours pads the loop's exit block (`lea esp,[esp]` before the m_150 test) where the game pads the later loop head (+0x14F nop), and the 0x4D text arm loads g_textBank into EAX where the game uses EDX)
+// FUNCTION: 0x00093b60 ?PollDialog10@COnlineScreen3ABF94@@
 // State 0xA: once the typed name is confirmed it is matched (ignoring case) against the roster and
 // the answer is asked; accepting it moves on to state 3, else the list is shown again. In the other
 // states the page list is steered by the menu keys.
 void COnlineScreen3ABF94::PollDialog10()
 {
     CONV_STACK_THIS();
+    char rosterName[0x10];
+    CPad *pads[kNumPads];
     if (m_state == 0xA) {
         if (m_152) {
-            bool known = m_150;
+            bool wasFound = m_150;
             m_152 = false;
-            if (known) {
+            if (wasFound) {
                 m_150 = false;
-                int i = 0;
+                int index = 0;
                 const char *name;
-                char buffer[0x20];
-                // A done-flag loop: c2 merges its two `name == 0` tests and leaves the loop top-tested (esc171).
-                bool done = false;
-                while (!done) {
-                    name = BuddyApiNameAt(g_buddyClient.m_ref, i);
+                bool finished = false;
+                while (!finished) {
+                    name = BuddyApiNameAt(g_buddyClient.m_ref, index);
                     if (!name) {
-                        done = true;
+                        finished = true;
                     } else {
-                        strncpy(buffer, name, 0x10);
-                        i++;
-                        if (_stricmp(buffer, m_pad04) == 0) {
+                        strncpy(rosterName, name, 0x10);
+                        index++;
+                        if (_stricmp(rosterName, m_pad04) == 0) {
                             m_150 = true;
-                            strcpy(m_pad04, buffer);
+                            strcpy(m_pad04, rosterName);
                         }
                     }
                 }
             }
-            const unsigned short *text;
             if (m_150) {
                 g_widgetMgr.m_w0E70.Func_CCC90();
-                text = g_textBank->strings[0x4C];
+                FeSetPrompt(2, g_textBank->strings[0x4C], 0, false);
             } else {
                 g_widgetMgr.m_w0E70.Func_CCC90();
-                text = g_textBank->strings[0x4D];
+                FeSetPrompt(2, g_textBank->strings[0x4D], 0, false);
             }
-            const unsigned short *const *strings = g_textBank->strings;
-            const unsigned short *button1 = 0;
-            const unsigned short *button2 = 0;
-            if (g_promptButtons[4].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[4].first]];
-            if (g_promptButtons[4].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[4].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
         }
         if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
             return;
@@ -1717,69 +1708,56 @@ void COnlineScreen3ABF94::PollDialog10()
         }
         return;
     }
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
+    CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_w0F40;
     if (g_game.input.MenuLeft(0)) {
-        w.Func_CE080();
-    playBack:
+        keyboard.Func_CE080();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-        return;
-    }
-    if (g_game.input.MenuRight(0)) {
-        w.Func_CE140();
-        goto playBack;
-    }
-    if (g_game.input.MenuUp(0)) {
-        w.Func_CE200();
+    } else if (g_game.input.MenuRight(0)) {
+        keyboard.Func_CE140();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_game.input.MenuUp(0)) {
+        keyboard.Func_CE200();
         g_sfx.PlayKbMove();
-        return;
-    }
-    if (g_game.input.MenuDown(0)) {
-        w.Func_CE250();
+    } else if (g_game.input.MenuDown(0)) {
+        keyboard.Func_CE250();
         g_sfx.PlayKbMove();
-        return;
-    }
-    if (g_game.input.MenuAccept(0)) {
-        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+    } else if (g_game.input.MenuAccept(0)) {
+        keyboard.Func_CF2E0(keyboard.m_page.type, keyboard.m_page.index);
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (g_game.input.MenuPressed12(0)) {
-        w.Func_CDF80();
+    } else if (g_game.input.MenuPressed12(0)) {
+        keyboard.Func_CDF80();
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (g_game.input.MenuPressed13(0)) {
-        w.SelectPage2();
+    } else if (g_game.input.MenuPressed13(0)) {
+        keyboard.SelectPage2();
         g_sfx.PlayKbSelect();
-        return;
-    }
-    CPad *pads[kNumPads];
-    g_game.input.GetPads(pads, 0);
-    for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        bool pressed = false;
-        if (p)
-            pressed = p->menu.rep[14].pressed != 0;
-        if (pressed) {
-            w.SelectPage3();
-            g_sfx.PlayKbSelect();
-            return;
+    } else {
+        g_game.input.GetPads(pads, 0);
+        for (char padIndex = 0; padIndex < kNumPads; padIndex++) {
+            CPad *pad = pads[padIndex];
+            bool pressed = false;
+            if (pad)
+                pressed = pad->menu.rep[14].pressed != 0;
+            if (pressed) {
+                keyboard.SelectPage3();
+                g_sfx.PlayKbSelect();
+                return;
+            }
         }
-    }
-    g_game.input.GetPads(pads, 0);
-    for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        bool pressed = false;
-        if (p)
-            pressed = p->menu.rep[15].pressed != 0;
-        if (pressed) {
-            g_sfx.PlayKbSelect();
-            w.SelectPage4();
-            return;
+        g_game.input.GetPads(pads, 0);
+        for (char padIndex = 0; padIndex < kNumPads; padIndex++) {
+            CPad *pad = pads[padIndex];
+            bool pressed = false;
+            if (pad)
+                pressed = pad->menu.rep[15].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                keyboard.SelectPage4();
+                return;
+            }
         }
-    }
-    if (g_game.input.MenuBack(0)) {
-        CloseBusyDialog();
-        g_sfx.PlayKbDelete();
+        if (g_game.input.MenuBack(0)) {
+            CloseBusyDialog();
+            g_sfx.PlayKbDelete();
+        }
     }
 }
