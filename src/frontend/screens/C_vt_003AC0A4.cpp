@@ -44,10 +44,7 @@ static inline CRowQueue *Q(void *s) { return (CRowQueue *)s; }
 typedef int RowColumn[29];              // Kind, Arg and Value are columns [0..2] of one table at +0x04
 static inline RowColumn *Columns(void *s) { return (RowColumn *)((char *)s + 0x04); }
 
-// 0xB5D80 (widgets_002): starts a tally row; type=EAX, arg=ECX, tally=EDX, extra on the stack (ret 4).
-// Declared (type, tally, arg, extra): our LTCG gives its two copied register parameters ECX/EDX in reverse
-// declaration order.
-void __stdcall TallyStartRow(int type, C_vt_003AB488 *tally, int arg, int extra);
+// TallyStartRow 0xB5D80 (widgets_002) is declared in frontend/C_vt_003AB488.h.
 
 bool FlowsPaused();                     // 0x167DC0
 struct CB3EffectsManager;
