@@ -86,12 +86,25 @@ static __forceinline CTexture *FindInline(CTexDict *dict, const char *name)
     return 0;
 }
 
-// FUNCTION: 0x0004dd00 ?HudLoadSignTextures@@YA_NXZ (NONMATCHING the sprintf/Find loops and name table match; the game's inline lookups keep &dict->count in a register and spill &dict->entries to a stack slot (esi = index*16) where ours keeps the dictionary pointer in ESI, so buf sits 4 bytes lower and every inline loop differs; tried: buf size 16/20, FindInline as forceinline pointer-param helper)
+// The same lookup through an entry pointer (the 'boostfireover' loop's form: its address operands
+// come out entries-index, not index-entries, only this way).
+static __forceinline CTexture *FindInline2(CTexDict *dict, const char *name)
+{
+    for (int i = 0; i < dict->count; i++) {
+        CTexDict::Entry *e = &dict->entries[i];
+        CTexture *t = e->tex;
+        if (_stricmp(t->name, name) == 0)
+            return t;
+    }
+    return 0;
+}
+
+// FUNCTION: 0x0004dd00 ?HudLoadSignTextures@@YA_NXZ
 // Looks the HUD's sign and boost-effect textures up by name in the HUD texture dictionary (called
 // from 0x6362A, the HUD set-up).
 bool HudLoadSignTextures()
 {
-    char name[20];
+    char name[16];
     int *tex = g_signTex;                       // 0x004607C8: 30 core frames, then the tail array
     for (int i = 0; i < 30; i++) {
         sprintf(name, "boostfirecore%02d", i + 1);
@@ -104,7 +117,7 @@ bool HudLoadSignTextures()
     }
     for (int i = 0; i < 20; i++) {
         sprintf(name, "boostfireover%02d", i + 1);
-        g_signA[i] = (int)FindInline(g_hudTextures, name);
+        g_signA[i] = (int)FindInline2(g_hudTextures, name);
     }
     g_signBits = FindInline(g_hudTextures, "boostbits");
     g_signCore = FindInline(g_hudTextures, "boostearnflame");

@@ -17,6 +17,7 @@ CVec2          g_hudAnchors[9], g_hudSlideDirs[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
 CTexDict      *g_hudTextures;
+void *volatile harness_escape_hudTextures = &g_hudTextures;   // written elsewhere in the game (the HUD set-up loads it)
 CPlayerInput **g_playerInputs;
 float          g_padTime, g_worldTime;
 bool           g_hudShowIcon;

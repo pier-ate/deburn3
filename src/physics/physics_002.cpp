@@ -552,18 +552,58 @@ extern CVec4 g_partAngleAxis2;          // 0x0040AF80 (.data; second axis vector
     }
 
 #pragma inline_depth()
-// FUNCTION: 0x00129770 (NONMATCHING esc200: the body is GetBox(6) expanded into a local CDebugBox (GetBoxFrom: the "by-value copies" at esp+0x20/0x30 are the box's min/max stores, the compare reads the sorted box.max.y at esp+0x34), with `if (..) return false; return true;`: 95 -> 29; left: the min/max asm's out/pa pointer slots ([esp+8]/[esp+0xc]) are swapped and our out store is hoisted to the entry; tried (esc200): box declared first, a `pb = &box` local, `r` assigned instead of initialised (70); earlier: Vec4Min/Max helpers vs hand asm, pointer scale, CVec4 scale, extra temporary copies; best score 29)
+// CPartFx::PartPos (0x1289B0) as LTCG inlines it here.
+static __forceinline CVec4 WheelPartPos(CPartDyn *dyn, int part)
+{
+    CPartFx *fx = (CPartFx *)dyn;
+    if (part == 2)
+        return fx->m_50;
+    if (part == 3)
+        return fx->m_60;
+    return fx->m_model->slot[g_partSlotTable[part]].pos;
+}
+
+// The part-6 box as GetBox (0x128D40) builds it from the part's position: box[0] the high corner, box[1]
+// the low one.
+static __forceinline void PartBox6(CPartDyn *dyn, const CVec4 &pos, CVec4 *box)
+{
+    CVec4 p;
+    p = pos;
+    __m128 scale;
+    switch (*(int *)((char *)dyn + 0x38)) {
+    case 0:
+    case 2:
+        scale = g_boxScale6.v;
+        break;
+    case 1:
+        scale = g_boxScaleB6.v;
+        break;
+    default:
+        scale = g_boxScaleOne.v;
+        break;
+    }
+    CVec4 e;
+    e.v = _mm_mul_ps(pos.v, scale);
+    p.x = (p.x - e.x) * g_k3925A4 + p.x;
+    box[0] = p;
+    box[1] = e;
+    CVec4 lo = Vec4Min(box[1], box[0]);
+    CVec4 hi = Vec4Max(box[1], box[0]);
+    box[1] = lo;
+    box[0] = hi;
+}
+
+// FUNCTION: 0x00129770 ?Func_129770@CPartDyn@@QAE_NXZ
 // True when the part-6 pose matrix's height is not above the part-6 box's sorted lower corner (GetBox's
 // maths for part 6, scaled per model type): the car is not airborne-ish.
 bool CPartDyn::Func_129770()
 {
-    CVec4 r = ((CPartFx *)this)->m_model->slot[g_partSlotTable[6]].pos;
-    CDebugBox box;
-    GetBoxFrom((CPhysicsDebug *)this, 6, r, &box);
-    CMatrix m = *(const CMatrix *)((char *)m_pose + (g_partSlotTable[6] + 0x1C) * 64);
-    CVec4 p3;
-    p3 = m.row[3];
-    if (p3.y > box.max.y)
+    CVec4 box[2];
+    PartBox6(this, WheelPartPos(this, 6), box);
+    CMatrix pose = *(const CMatrix *)(64 * (g_partSlotTable[6] + 0x1C) + (char *)m_pose);
+    CVec4 position;
+    position = pose.row[3];
+    if (position.y > box[1].y)
         return false;
     return true;
 }
@@ -772,7 +812,7 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
 #pragma inline_depth()
 
 #pragma inline_depth(0)                 // the game calls CVec4::Length, TransformPoint out of line here
-// FUNCTION: 0x00129FF0 (NONMATCHING convention (this on the stack, ret 0x14), calls (SignedAngleAbout, two out-of-line TransformPoint, two Length) and the vector maths are the game's; register homes differ: the game holds this in EBX for the two search loops, keeps the type-4 index only in its stack slot [esp+0x18] and precomputes (b+6)<<6 / (b+0x34)<<6 into EDI/EBX before the first call, we keep the index in EDI and the offsets in ESI/EDI, so everything after the loops is shifted; also the game's scalar abs spills len to [esp+0x1c] and divides by it; tried: model local, named po/mo offsets, forceinline Abs)
+// FUNCTION: 0x00129FF0 (NONMATCHING convention (this on the stack, ret 0x14), calls (SignedAngleAbout, two out-of-line TransformPoint, two Length) and the vector maths are the game's; register homes differ: the game holds this in EBX for the two search loops, keeps the type-4 index only in its stack slot [esp+0x18] and precomputes (b+6)<<6 / (b+0x34)<<6 into EDI/EBX before the first call, we keep the index in EDI and the offsets in ESI/EDI, so everything after the loops is shifted; also the game's scalar abs spills len to [esp+0x1c] and divides by it; tried: model local, named po/mo offsets, forceinline Abs; ddcb6: ddc's early-return body with a 3-arg FindPartId (out of line under inline_depth(0): 297) or hand-expanded loops (275) and a g_k3B1684[0] pool read (no gain), reverted)
 // For the pair of parts (type 4 and type 2): the angle of the model's anchor about the vertical (angleOut),
 // the vertical gap between the two part midpoints, taken through their pose matrices relative to the
 // part's rest offset (zOut, with the head's scaled by 0.9 when flag), and the pair's length ratio.
@@ -1713,7 +1753,7 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
     }
 }
 
-// FUNCTION: 0x0012e3a0 (NONMATCHING only an extra xor ecx,ecx before the call to 0x1293D0: the real callee is a custom-convention part=EDX function with no ECX param, ours is the pinned __fastcall with a dummy ECX; this=EBX now direct via the PairPart esc44 wrapper in 0x12E4D0; tried: uninit dummy, &d dummy (45), refs vs direct rows, Vec4Sub/_mm_sub_ps, diff local, unpinning 0x1293D0 (part then goes to ECX), unpinned __stdcall (fx, v, part) (score 7); esc187: unpinned non-fastcall with the dead first param kept (LTCG drops the dead param before assigning registers: part=ECX, v=EDX, 18); suspect: 0x1293D0's own body (NONMATCHING) decides part=EDX once unpinned; best score 4)
+// FUNCTION: 0x0012e3a0 (NONMATCHING only an extra xor ecx,ecx before the call to 0x1293D0: the real callee is a custom-convention part=EDX function with no ECX param, ours is the pinned __fastcall with a dummy ECX; this=EBX now direct via the PairPart esc44 wrapper in 0x12E4D0; tried: uninit dummy, &d dummy (45), refs vs direct rows, Vec4Sub/_mm_sub_ps, diff local, unpinning 0x1293D0 (part then goes to ECX), unpinned __stdcall (fx, v, part) (score 7); esc187: unpinned non-fastcall with the dead first param kept (LTCG drops the dead param before assigning registers: part=ECX, v=EDX, 18); suspect: 0x1293D0's own body (NONMATCHING) decides part=EDX once unpinned; best score 4; ddcb6: ddc's body is identical, it matched because its Func_1293D0 is an external stand-in (__fastcall (unused, part, fx, v) calling g_fs(1, part), harness fx1293d0.cpp) not an in-TU definition: needs a harness build that leaves our 0x1293D0 out)
 void CPartFx::Func_12E3A0(int part)
 {
     SPartPose *pose = m_pose;
@@ -2102,7 +2142,7 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
     }
 }
 
-// FUNCTION: 0x001314d0 ?PartMeshRefit@@YGXPAUSPartRefitHull@@PAUCPartBoxProbe@@PBUCVec4@@@Z (NONMATCHING body and call tail match instruction-for-instruction in shape; ours hoists a zero into EBX (xor ebx,ebx; cmp al,bl) that the game does not (test al,al, immediate 0 stores), which re-homes the triangle-loop offsets (ECX/EDX swapped); tried: guard ifs, do-while, shared/unsigned loop counters, pointer-walk)
+// FUNCTION: 0x001314d0 ?PartMeshRefit@@YGXPAUSPartRefitHull@@PAUCPartBoxProbe@@PBUCVec4@@@Z (NONMATCHING ddcb6: ddc's triangle loop (inline Vec4Cross/Vec4Sub on hull->tris[i*3+k], no zero local) 130 -> 21; left: the call tail, the game computes probe+0x28 (add edi,0x28; push edi) before the two g_partVerts stores, ours stores first and uses lea edx; tried: scale pointer local before the stores (no change); suspect: PartBoxFit argument order in the source (ddc wrote (&g_partVerts, &box, ..) against its own declaration); best score 21)
 // Rebuilds a part's collision hull from fresh vertices: copies them in, recomputes every triangle's plane
 // (unit normal, w = -n.v0; (0,0,1) for a degenerate one), lets the probe fit sixteen corner records to
 // the mesh (0x130C80), then derives the part box and the twelve-point hull from them (the sixteen records
@@ -2112,24 +2152,21 @@ void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const C
 {
     for (int i = 0; i < hull->numVerts; i++)
         hull->verts[i] = src[i];
-    float zero = 0.0f;
     for (int i = 0; i < hull->numTris; i++) {
-        const unsigned char *t = hull->tris + i * 3;
-        int a = t[0];
-        int b = t[1];
-        int c = t[2];
-        CVec4 v0 = Vec4Sub(hull->verts[b], hull->verts[a]);
-        CVec4 v1 = Vec4Sub(hull->verts[c], hull->verts[a]);
-        CVec4 n = Vec4Cross(v1, v0);
+        int a = hull->tris[i * 3];
+        CVec4 n = Vec4Cross(Vec4Sub(hull->verts[hull->tris[i * 3 + 2]], hull->verts[a]),
+                            Vec4Sub(hull->verts[hull->tris[i * 3 + 1]], hull->verts[a]));
         if (LengthSq(n) < kVec4ZeroLenSq) {
             n.x = 0.0f;
             n.y = 0.0f;
             n.z = 1.0f;
-        } else
+        } else {
             n.Normalise();
-        hull->planes[i].x = n.x;
-        hull->planes[i].y = n.y;
-        hull->planes[i].z = n.z;
+        }
+        CVec4 *pl = &hull->planes[i];
+        pl->x = n.x;
+        pl->y = n.y;
+        pl->z = n.z;
         hull->planes[i].w = 0.0f - n.Dot(hull->verts[a]);
     }
     SPartVert recs[16];
@@ -2140,7 +2177,7 @@ void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const C
     g_partVerts.verts = recs;
     g_partVerts.mesh = hull;
     PartBoxFit(&box, &g_partVerts, probe->m_s);
-    SPartBoxPts *r = PartBoxFromVerts(&box, &g_partVerts);
+    SPartBoxPts *r =PartBoxFromVerts(&box, &g_partVerts);
     BuildHull128180((CPartHull *)&g_partVerts, (const CVec4 *)r);
 }
 
@@ -2657,13 +2694,8 @@ bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
     return true;
 }
 
-// FUNCTION: 0x00129640 Func_129640 (NONMATCHING m=EAX, angle=XMM0, return slot/axis/k on the stack, ret 0xC; frame,
-// slots, calls and both copies match (score 21); left: the game stores the k temporary for row2*k after the three
-// row copies (ours before them) and computes pos+off in XMM0 with the product moved to XMM1 (ours: sum in XMM1);
-// tried (M6): r = r * rot (copy read via EAX), back from t vs r, back *= k, pos += off / -= back, Vec4Add/Vec4Sub,
-// (r = t).row[2] * k; a 15-minute permuter run found nothing better; sv62: named back local + _mm_add/_mm_sub in
-// one or two statements, Vec4Add(off, pos), separate sum local, r = r * rot: all 21 or worse; suspect: the
-// product's XMM0->XMM1 move is the out-of-line operator* temp shape of the original, not reproducible inline)
+// FUNCTION: 0x00129640 ?Func_129640@@YG?AUCMatrix@@PBU1@MPBUCVec4@@M@Z
+// (ddcb6: matched with `back = r.row[2]; back *= k;` and one sub(add()) statement)
 // m's rotation part times Rotation(axis, angle); the translation is m's, moved by k along m's row 2 and back by
 // k along the result's row 2 (a turn about the point k ahead on row 2). The src callers pass k = 0.
 CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, float k)
@@ -2680,9 +2712,9 @@ CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, 
     r.row[3].v = _mm_setzero_ps();
     CMatrix t = r * rot;
     r = t;
-    CVec4 back = r.row[2] * k;
-    r.row[3].v = _mm_add_ps(pos.v, off.v);
-    r.row[3].v = _mm_sub_ps(r.row[3].v, back.v);
+    CVec4 back = r.row[2];
+    back *= k;
+    r.row[3].v = _mm_sub_ps(_mm_add_ps(pos.v, off.v), back.v);
     return r;
 }
 
