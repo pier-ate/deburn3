@@ -21,7 +21,7 @@
 // 0x674A0: the dialog's result handler; self=EAX, code=ECX.
 void FlowOptionsResult(C_vt_003AC148 *self, int code);
 
-// FUNCTION: 0x00067420
+// FUNCTION: 0x00067420 (NONMATCHING harness differs since at least 2026-10-18 though this was annotated matching; ltcg-matching.md: the CVec2 experiment on 0x674A0 cost it; not re-investigated)
 // Sub-state at +0x58: 0 = waiting for the options dialog's result, 1 = result handled through slot 1.
 void C_vt_003AC148::OnMessage(int msg, int a, int b, int c)
 {
