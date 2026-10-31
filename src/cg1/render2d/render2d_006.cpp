@@ -26,14 +26,16 @@
 // 0x1C7710).
 // Sets up the camera's backdrop sprite: pos = anchor - pivot * size, white-balanced inverse size from
 // the active viewport, draw callback 0x1C59A0.
-void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
-                      const CVec2 *size)
+// esc263: a free function with the camera last, not CFeCamera::Setup: the game's callers set ESI (camera) up
+// before ECX/EDI (R9); CFeCamera::Setup is an inline forwarder in fecommon.h.
+void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+                             const CVec2 *size, const CFeCamera *camera)
 {
     CONV_STACK(anchor);
     CONV_STACK(colour);
-    const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
+    const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
     out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    *(const CFeCamera **)&out->m_30 = this;        // +0x30 owner (the union's first bytes)
+    *(const CFeCamera **)&out->m_30 = camera;      // +0x30 owner (the union's first bytes)
     *((unsigned char *)out + 0x34) = 0;
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
@@ -46,16 +48,17 @@ void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colou
 // pointer-typed owner store `*(CFeCamera **)&out->m_30 = this` may alias `out` itself and the scheduler kept it
 // after the invSize.y copy (16); the dead-asm pin leaves `out` unaliased and the stores interleave as in the game.
 // Camera text backdrop: like Setup, but the sprite also keeps scale / size at +0x28 and a flag byte 1.
-// this=ESI, size=ECX, scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC); `and esp,-16` frame.
-void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
-                            const CVec2 *size, const CVec2 *scale)
+// camera=ESI, size=ECX, scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC); `and esp,-16` frame.
+// esc263: camera last (the callers set ESI first), as FeCameraSetup.
+void __stdcall FeCameraSetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+                                   const CVec2 *size, const CVec2 *scale, const CFeCamera *camera)
 {
     CONV_STACK_ASM(out);
     CONV_STACK(anchor);
     CONV_STACK(colour);
-    const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
+    const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
     out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    *(const CFeCamera **)&out->m_30 = this;        // +0x30 owner (the union's first bytes)
+    *(const CFeCamera **)&out->m_30 = camera;      // +0x30 owner (the union's first bytes)
     *((unsigned char *)out + 0x34) = 1;
     CVec2 ratio(scale->x / size->x, scale->y / size->y);
     *(CVec2 *)&out->m_28 = ratio;

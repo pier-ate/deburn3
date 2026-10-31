@@ -22,6 +22,7 @@ struct CMatrix2D
 };
 
 // 0x48090: dst and src on the stack (caller pops), count in ECX, matrix in EAX. dst may equal src.
-void TransformPoints(CVec2 *dst, const CVec2 *src, int count, const CMatrix2D &m);
+// esc263: m before count (R9): every game call site sets ECX=count before EAX=m.
+void TransformPoints(CVec2 *dst, const CVec2 *src, const CMatrix2D &m, int count);
 
 #endif

@@ -156,7 +156,7 @@ void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
     g_2dCorners[6].y = 1.0f;
     g_2dCorners[7].x = 1.0f;
     g_2dCorners[7].y = 0.0f;
-    TransformPoints(g_2dCorners, g_2dCorners, 4, m);
+    TransformPoints(g_2dCorners, g_2dCorners, m, 4);
     CTexture *texture = ((CTexture **) ctx)[0];
     Set2DTexture(texture);
     CVec2 origin(0.0f, 0.0f);

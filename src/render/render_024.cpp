@@ -10,7 +10,7 @@
 // integer register (core/vec2.h); the sum is accumulated into a copy of the translation by hand.
 // Matching notes: the first add must read `r.x + a.x`, the second `b.x + r.x`; with m first in
 // the parameter list the two reloads after the unrolled loop come out swapped.
-void TransformPoints(CVec2 *dst, const CVec2 *src, int count, const CMatrix2D &m)
+void TransformPoints(CVec2 *dst, const CVec2 *src, const CMatrix2D &m, int count)
 {
     for (int i = 0; i < count; i++) {
         const CVec2 &p = src[i];

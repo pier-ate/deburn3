@@ -196,13 +196,13 @@ static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
     CVec2 pivot(0.0f, 0.0f);
     CVec2 size(g_fe_56FD58, 352.0f);
     CVec2 anchor(0.0f, 64.0f);
-    g_feCamera.Setup(spr, &anchor, colour, &pivot, &size);
+    FeCameraSetup(spr, &anchor, colour, &pivot, &size, &g_feCamera);
 }
 
 // FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@ (NONMATCHING 98.4%: m_fade*g_fe_56FDCC and m_fade+dt load
 // the other operand first (VC canonicalises; a float& to m_fade over the ramp block fixes both but then the
-// post-LoadMovie zero becomes `movaps xmm1,xmm0` instead of `xorps xmm1,xmm1`); `mov esi,g_feCamera` is
-// scheduled after the Setup leas)
+// post-LoadMovie zero becomes `movaps xmm1,xmm0` instead of `xorps xmm1,xmm1`); esc263: the Setup call's
+// `mov esi,g_feCamera` order fixed by FeCameraSetup's camera-last declaration, 15 -> 8)
 // Per-frame update (slot 0; the argument is the frame time as a float): fades by m_style, loads
 // the movie and sets the camera sprite up once it streams.
 void CB3BackgroundComponent::Slot0(int arg)
@@ -289,8 +289,9 @@ extern CVec2   g_feUnitUV5576B0[2];     // 0x005576B0 (uv0, uv1 of the unit rect
 extern CTexture *g_feTexture464718;     // 0x00464718
 
 // FUNCTION: 0x000b9620 ?Open@CB3BackgroundComponent@@ (NONMATCHING 95.9%: every instruction and register is the
-// game's except the stack slots of the case-local vectors and spills (ours 8 lower; cases 3/6 and 2 reversed) and
-// `mov esi,g_feCamera` scheduled after the Setup leas; this on the stack, mode on the stack, ret 8)
+// game's except the stack slots of the case-local vectors and spills (ours 8 lower; cases 3/6 and 2 reversed);
+// esc263: the Setup calls' `mov esi,g_feCamera` order fixed by FeCameraSetup (camera last), 126 -> 106;
+// this on the stack, mode on the stack, ret 8)
 // Opens the fader/overlay in `mode`: 0/1 a 64..352 box (over the movie when the loader mode is 0x17), fading
 // to 0.8 / out; 2 the full-screen movie picture plus a 10x10 marker sprite; 3/6 a plain full-screen rectangle;
 // 5 the letterbox texture; 9 fade to 1.0/0.8; 10 the movie box fading in; 11 no sprite; others restart.
@@ -345,7 +346,7 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
             pivot.y = 0.0f;
             anchor.x = 0.0f;
             anchor.y = 64.0f;
-            g_feCamera.Setup((CFeSpriteDef *)m_handle, (CVec2 *)&anchor, (CVec4 *)((char *)this + 0x10), (CVec2 *)&pivot, (CVec2 *)&size);
+            FeCameraSetup((CFeSpriteDef *)m_handle, (CVec2 *)&anchor, (CVec4 *)((char *)this + 0x10), (CVec2 *)&pivot, (CVec2 *)&size, &g_feCamera);
         } else {
             V2 size, anchor, pivot;
             size.x = g_fe_56FD58;
@@ -377,7 +378,7 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
             pivot.y = 0.0f;
             anchor.x = 0.0f;
             anchor.y = 64.0f;
-            g_feCamera.Setup((CFeSpriteDef *)m_handle, (CVec2 *)&anchor, (CVec4 *)((char *)this + 0x10), (CVec2 *)&pivot, (CVec2 *)&size);
+            FeCameraSetup((CFeSpriteDef *)m_handle, (CVec2 *)&anchor, (CVec4 *)((char *)this + 0x10), (CVec2 *)&pivot, (CVec2 *)&size, &g_feCamera);
         } else {
             V2 size, anchor, pivot;
             size.x = g_fe_56FD58;
@@ -408,7 +409,7 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
         pivot.y = 0.0f;
         anchor.x = 0.0f;
         anchor.y = 64.0f;
-        g_feCamera.Setup(spr, (CVec2 *)&anchor, (const CVec4 *)g_feCameraTarget, (CVec2 *)&pivot, (CVec2 *)&size);
+        FeCameraSetup(spr, (CVec2 *)&anchor, (const CVec4 *)g_feCameraTarget, (CVec2 *)&pivot, (CVec2 *)&size, &g_feCamera);
         FadeTo(-1.0f);
         Update();
         return true;
@@ -422,7 +423,7 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
         pos.y = 0.0f;
         pivot.x = 0.0f;
         pivot.y = 0.0f;
-        g_feCamera.Setup(spr, (CVec2 *)&pivot, (const CVec4 *)g_feCameraTarget, (CVec2 *)&pos, (CVec2 *)&size);
+        FeCameraSetup(spr, (CVec2 *)&pivot, (const CVec4 *)g_feCameraTarget, (CVec2 *)&pos, (CVec2 *)&size, &g_feCamera);
         CFeSprite *mark = (CFeSprite *)g_feTexDict.Alloc(texId, l2);
         *(CFeSprite **)((char *)this + 0x38) = mark;
         struct __declspec(align(16)) V4 { float x, y, z, w; } colour;

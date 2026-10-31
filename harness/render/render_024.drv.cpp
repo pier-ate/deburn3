@@ -11,6 +11,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     m.x.x = g_f[0]; m.x.y = g_f[1];
     m.y.x = g_f[2]; m.y.y = g_f[3];
     m.t.x = g_f[4]; m.t.y = g_f[5];
-    TransformPoints(g_quad, g_quad, 4, m);
-    TransformPoints(g_quad2, g_quad, n, m);
+    TransformPoints(g_quad, g_quad, m, 4);
+    TransformPoints(g_quad2, g_quad, m, n);
 }

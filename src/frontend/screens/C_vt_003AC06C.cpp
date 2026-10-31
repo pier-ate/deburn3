@@ -149,7 +149,7 @@ void C_vt_003AC06C::Slot0()
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            g_feCamera.Setup(spr, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size);
+            FeCameraSetup(spr, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size, &g_feCamera);
             w->FadeTo(-1.0f);
             w->Update();
             w->m_fadeTime = s->value;

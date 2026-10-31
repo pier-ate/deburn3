@@ -32,15 +32,15 @@ void GetTrackInfo(CTrackInfo *out, CgsID id)
 // 0x1C58A0: this=ESI, size=ECX, scale=EDI, pivot=EBX; out/anchor/colour on the stack, ret 0xC.
 // The real body (render2d_006, 16): the sink body built as regs[ecx eax] + 5 stack args (esc209 standinaudit).
 void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_daSink[7] = (int)spr + (int)ctx; }
-void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
-                            const CVec2 *size, const CVec2 *scale)
+void __stdcall FeCameraSetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+                                   const CVec2 *size, const CVec2 *scale, const CFeCamera *camera)
 {
     CONV_STACK_ASM(out);                // esc237: CONV_STACK(&out) made every store a possible alias of out
     CONV_STACK(anchor);
     CONV_STACK(colour);
-    const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
+    const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
     out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    *(const CFeCamera **)&out->m_30 = this;
+    *(const CFeCamera **)&out->m_30 = camera;
     *((unsigned char *)out + 0x34) = 1;
     CVec2 ratio(scale->x / size->x, scale->y / size->y);
     *(CVec2 *)&out->m_28 = ratio;

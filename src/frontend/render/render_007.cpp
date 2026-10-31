@@ -103,7 +103,7 @@ void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)
     g_2dCorners[5].x = 0.0f; g_2dCorners[5].y = 0.0f;
     g_2dCorners[6].x = 1.0f; g_2dCorners[6].y = 1.0f;
     g_2dCorners[7].x = 1.0f; g_2dCorners[7].y = 0.0f;
-    TransformPoints(g_2dCorners, quad, 4, m);
+    TransformPoints(g_2dCorners, quad, m, 4);
     C2DTexture *tex = c->texture;
     if (!tex)
         return;

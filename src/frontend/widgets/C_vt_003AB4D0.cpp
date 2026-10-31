@@ -189,7 +189,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         g_2dCorners[1] = CVec2(hx, 0.0f - hy);
         g_2dCorners[2] = CVec2(0.0f - hx, hy);
         colour.w = (1.0f - ctx->m_08) * colour.w;
-        TransformPoints(g_2dCorners, g_2dCorners, 4, rot);
+        TransformPoints(g_2dCorners, g_2dCorners, rot, 4);
         Set2DTextureOutOfLine(g_feIconTextures[(signed char)ctx->m_15]);
         Draw2DTexturedStrip(&colour, &centre, g_2dCorners, 4, &g_2dCorners[4]);
     }
@@ -207,7 +207,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     g_2dCorners[3] = CVec2(hx, hy);
     g_2dCorners[1] = CVec2(hx, 0.0f - hy);
     g_2dCorners[2] = CVec2(0.0f - hx, hy);
-    TransformPoints(g_2dCorners, g_2dCorners, 4, rot);
+    TransformPoints(g_2dCorners, g_2dCorners, rot, 4);
     Set2DTexture(g_feIconTextures[(signed char)ctx->m_14]);
     Draw2DTexturedStrip(&spr->colour, &centre, g_2dCorners, 4, &g_2dCorners[4]);
     if (ctx->m_16 == 0xFF || ctx->m_14 == 0x35)
@@ -2140,7 +2140,7 @@ void CB3SatNavComponent::Init()
 
 static float kPickMax   = 1.2f;                     // 0x5715A8 (dynamic initialiser in the game)
 static float kPickScale = 1.25f;                    // 0x571710 (1 / (1.2 - 0.4))
-void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u);           // 0xD6670 (p ECX, slot EDI, u XMM0; same TU, not decompiled)
+void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u);           // 0xD6670 (p ECX, slot EDI, u XMM0; slot first: callers set ECX before EDI, R9 esc263)
 void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag);   // 0xD6980 (p ECX, slot EDI, u XMM0, flag on the stack, ret 4)
 
 extern float g_fe_5715F8;               // 0x005715F8 (dynamic initialiser)
@@ -2168,11 +2168,11 @@ struct SSlideToSlot
     signed char   dir;                  // +0x0C
 };
 
-// FUNCTION: 0x000d6670 ?FeSlotSlideTo@@YAXPBUCVec2@@PAUCPickSlot@@M@Z
+// FUNCTION: 0x000d6670 ?FeSlotSlideTo@@YAXPAUCPickSlot@@PBUCVec2@@M@Z
 // Slides the picker's text sprite out (u 0..1 = how far): beside the layout point p (a fraction of
 // the reference sprite), its width grows from the widest follower, both followers sit on it and
 // everything fades with the unit alpha. The mirror of FeSlotSlideFrom.
-void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u)
+void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
 {
     SSlideToSlot *s = (SSlideToSlot *)slot;
     if (!s->spr[0])
@@ -2311,7 +2311,7 @@ void CB3SatNavComponent::Func_E0080(float dt)
     if (!a->spr0)
         BuildSlotsWrapped(this);
     if (!a->reverse) {
-        FeSlotSlideTo(&GetLayoutPointAt(m_region, m_pos), a, u);
+        FeSlotSlideTo(a, &GetLayoutPointAt(m_region, m_pos), u);
         float w = a->spr0->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
         CVec2 p = GetLayoutPointAt(m_region, m_pos);
         CVec2 v(p.x + w, p.y);
@@ -2321,7 +2321,7 @@ void CB3SatNavComponent::Func_E0080(float dt)
         float w = b->spr1->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
         CVec2 p = GetLayoutPointAt(m_region, m_pos);
         CVec2 v(p.x - w, p.y);
-        FeSlotSlideTo(&v, a, u);
+        FeSlotSlideTo(a, &v, u);
     }
 }
 
@@ -2595,7 +2595,7 @@ void CB3SatNavComponent::Func_E0250(float dt)
         float u = ClampF(e, 0.0f, 0.8f);
         u = u * kPickScale;
         CVec2 p = *GetTrackPoint(GetEventTrack(EventFirstId(Raw<int>(0x300))));
-        FeSlotSlideTo(&p, a, u);
+        FeSlotSlideTo(a, &p, u);
     }
     CPickSlot *b = &Raw<CPickSlot>(0x80);
     if (b->spr1) {
@@ -2634,7 +2634,7 @@ void CB3SatNavComponent::Func_E0740()
     int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
     slot->spr1->SetupFontText(g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget,
                               g_textBank->strings[EventKindText(entry)], (PFN_FeSpriteDraw)Draw2DTextB, 18.0f);
-    FeSlotSlideTo(&p, slot, 0.0f);
+    FeSlotSlideTo(slot, &p, 0.0f);
     entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
     CVehicle *veh = FindEventVehicle(entry);
     signed char *profile = (signed char *)g_profile;
@@ -3001,8 +3001,8 @@ void CB3SatNavComponent::Func_DAED0()
         *(CVec2 *)&g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
         if (!g_fe4A1D58)
             g_fe4A1D58 = g_feTexDict.Alloc(Raw<int>(0x228), l8);
-        g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, &anchor2, (const CVec4 *)g_feCameraTarget, &half,
-                               &zero, &g_fe4080E8);
+        FeCameraSetupScaled((CFeSpriteDef *)g_fe4A1D58, &anchor2, (const CVec4 *)g_feCameraTarget, &half,
+                            &zero, &g_fe4080E8, &g_feCamera);
         SUiItemList *list = &Raw<SUiItemList>(0x294);
         list->m_items = pl->items;
         list->m_count = pl->count;
@@ -3230,8 +3230,8 @@ void CB3SatNavComponent::Func_DB4E0()
                 g_fe57173C_8 = (float)((short *)pl)[1];
             }
             CVec2 sz(sc.x * g_fe4131C0.x / Raw<float>(0x18), sc.y * g_fe4131C0.y / Raw<float>(0x1C));
-            g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, (const CVec2 *)&g_fe57173C_14,
-                                   (const CVec4 *)g_feCameraTarget, &half, &sz, &g_fe4080E8);
+            FeCameraSetupScaled((CFeSpriteDef *)g_fe4A1D58, (const CVec2 *)&g_fe57173C_14,
+                                (const CVec4 *)g_feCameraTarget, &half, &sz, &g_fe4080E8, &g_feCamera);
             return;
         }
         // steady state: the panel zooms in at the entry
@@ -3252,8 +3252,8 @@ void CB3SatNavComponent::Func_DB4E0()
                 sc = CVec2(0.0f, 0.0f);
             }
             CVec2 sz(sc.x * g_fe4131C0.x / Raw<float>(0x18), sc.y * g_fe4131C0.y / Raw<float>(0x1C));
-            g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, &a2, (const CVec4 *)g_feCameraTarget, &half, &sz,
-                                   &g_fe4080E8);
+            FeCameraSetupScaled((CFeSpriteDef *)g_fe4A1D58, &a2, (const CVec4 *)g_feCameraTarget, &half, &sz,
+                                &g_fe4080E8, &g_feCamera);
         } else {
             if (g_fe4A1D58) {
                 g_feTexDict.Free(l8, g_fe4A1D58);
@@ -3616,7 +3616,7 @@ shown:
         info->SetupFontText(g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget, text,
                             (PFN_FeSpriteDraw)Draw2DTextB, 18.0f);
         CVec2 p = GetLayoutPoint(m_region, m_pos);
-        FeSlotSlideTo(&p, slot0, 0.0f);
+        FeSlotSlideTo(slot0, &p, 0.0f);
     }
     CFeSpriteDef **slot2 = (CFeSpriteDef **)base2;      // the second slot: sprites at +0, +4, +8, +0xC
     slot2[1] = g_feTexDict.Alloc(root, l11);
