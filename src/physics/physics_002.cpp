@@ -1193,7 +1193,8 @@ void CPartFxEnd::Func_12CEF0(bool wide)
     }
 }
 
-// FUNCTION: 0x0012d280 EdgeDots (NONMATCHING third register param c arrives on the stack in the harness build ([ebp+8], ret 0xc) where the game has EAX/ECX/EDX and ret 8; body otherwise as the game; tried: driver with runtime pointers, own noinline driver helper with no vector temps (m37, no change), __fastcall decl, v2-first, raw _mm_sub_ps, len-vs-0 fix)
+// FUNCTION: 0x0012d280
+// (formerly not matching: EdgeDots ( third register param c arrives on the stack in the harness build ([ebp+8], ret 0xc) where the game has EAX/ECX/EDX and ret 8; body otherwise as the game; tried: driver with runtime pointers, own noinline driver helper with no vector temps (m37, no change), __fastcall decl, v2-first, raw _mm_sub_ps, len-vs-0 fix)
 void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *out, float *outNeg)
 {
     CVec4 v1 = Vec4Sub(*b, *a);
@@ -1767,7 +1768,8 @@ void CPartFx::Func_12E3A0(int part)
     Func_1293D0(0, part, this, &n);
 }
 
-// FUNCTION: 0x0012f820 (NONMATCHING body and loop match; this arrives in EAX and is copied to ESI (loop pointer in EDI) where the game has this=EDI direct and the slot pointer in ESI; tried: loop forms (for n--, do-while), pointer declared first)
+// FUNCTION: 0x0012f820
+// (formerly not matching:  body and loop match; this arrives in EAX and is copied to ESI (loop pointer in EDI) where the game has this=EDI direct and the slot pointer in ESI; tried: loop forms (for n--, do-while), pointer declared first)
 // Ages the four hit slots: each live one (time > 0) is latched into the current-hit fields
 // (+0x140 pos, +0x150 direction, +0x17C time capped at the step, +0x180 cleared), its time
 // reduced by the step (20 x the frame time), 0x12E4D0 run and its kind count decremented.

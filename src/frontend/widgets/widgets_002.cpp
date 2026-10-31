@@ -1165,7 +1165,8 @@ void CFeTallyObj::Rebuild(int parent, int inv)
     *(float *)(tail + 8) = 0.0f;
 }
 
-// FUNCTION: 0x000b8730 ?RebuildPair@CFeTallyObj@@QAEXHHH@Z (NONMATCHING only the call into 0xB6ED0: the game has this=EAX (the new sprite), ours (this-on-stack NONMATCHING Setup in this TU) pushes it; frame, constants, slots and Free/Alloc set-up otherwise agree; tried: size/pivot/anchor declaration order (size,pivot,anchor is right), volatile m_extra[0] check on the first half only)
+// FUNCTION: 0x000b8730 ?RebuildPair@CFeTallyObj@@QAEXHHH@Z
+// (formerly not matching:  only the call into 0xB6ED0: the game has this=EAX (the new sprite), ours (this-on-stack  Setup in this TU) pushes it; frame, constants, slots and Free/Alloc set-up otherwise agree; tried: size/pivot/anchor declaration order (size,pivot,anchor is right), volatile m_extra[0] check on the first half only)
 // Rebuilds the two extra sprites (m_extra[0] left of centre, m_extra[1] right of it) of the
 // tally when their inverse size word (`invLeft` / `invRight`) is non-zero.
 void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)

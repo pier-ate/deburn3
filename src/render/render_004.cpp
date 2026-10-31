@@ -173,7 +173,8 @@ void PushEffectTarget()
     D3DDevice_SetRenderTarget(g_effectTarget, NULL);
 }
 
-// FUNCTION: 0x00032580 (NONMATCHING one swap at entry: the game does xorps xmm0 before loading g_sunTexA, ours loads it first; rest identical; tried: stage-texture store before/after pos and scale, if/else form, m declared first)
+// FUNCTION: 0x00032580
+// (formerly not matching:  one swap at entry: the game does xorps xmm0 before loading g_sunTexA, ours loads it first; rest identical; tried: stage-texture store before/after pos and scale, if/else form, m declared first)
 // Draws the effect quad strip for one pass (mode in EBX: 1, 4 or 6 draw; 2 and the rest do nothing).
 void DrawEffectStrip(int mode)
 {

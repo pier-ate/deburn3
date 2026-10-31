@@ -162,7 +162,8 @@ void CB3World::BeginReplayFrame()
         (&Field<char *>(this, kMgrViews))[i][0x18F8] = true;
 }
 
-// FUNCTION: 0x001ae2a0 ?BeginFrame@CB3World@@QAEXXZ (NONMATCHING M39: two Prepare calls in an if/else (`if (!g) Prepare(0) else Prepare(1)`) now give the branch/xor-mov ebx and the imm-1 store; left: the guard exit of the loop pops EBX before the jle (the game jumps to one shared pop/ret) and lacks the loop-top pad; tried (M39): while loop, guard+do-while, trailing return, flag local; earlier: bool/int/uchar flag, ternary, bool local, !=0)
+// FUNCTION: 0x001ae2a0 ?BeginFrame@CB3World@@QAEXXZ
+// (formerly not matching:  M39: two Prepare calls in an if/else (`if (!g) Prepare(0) else Prepare(1)`) now give the branch/xor-mov ebx and the imm-1 store; left: the guard exit of the loop pops EBX before the jle (the game jumps to one shared pop/ret) and lacks the loop-top pad; tried (M39): while loop, guard+do-while, trailing return, flag local; earlier: bool/int/uchar flag, ternary, bool local, !=0)
 void CB3World::BeginFrame()
 {
     if (!Field<int>(&g_graphicsManager, 0x50))

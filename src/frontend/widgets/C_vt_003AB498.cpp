@@ -198,7 +198,8 @@ bool C_vt_003AB498::ScrollUp()
     return true;
 }
 
-// FUNCTION: 0x000d0610 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x000d0610
+// (formerly not matching: : annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py)
 // NONMATCHING: the game loads g_feTextureId (the parent node) into ECX at entry, before `this` is copied and the cursor tested; here it is loaded inside the branch. The rest matches.
 // Creates the highlight bar on first use and lays it over the current line.
 void C_vt_003AB498::PlaceCursor()

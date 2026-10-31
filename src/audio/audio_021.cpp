@@ -317,7 +317,8 @@ void CMusicStream::SetMixLevels(float front, float rear, float centre, float sub
     IDirectSoundStream_SetMixBinVolumes(m_stream, &m_mixBins);
 }
 
-// FUNCTION: 0x00155f70  (NONMATCHING: harness artifact only: build/map/functions.csv gives this function 0xFFE bytes, so the tail jump to the adjacent XDK stub counts as internal; the code is identical)
+// FUNCTION: 0x00155f70
+// (formerly not matching: : harness artifact only: build/map/functions.csv gives this function 0xFFE bytes, so the tail jump to the adjacent XDK stub counts as internal; the code is identical)
 void CMusicStream::SetVolume(float gain)
 {
     IDirectSoundStream_SetVolume(m_stream, GainToMillibels(gain));

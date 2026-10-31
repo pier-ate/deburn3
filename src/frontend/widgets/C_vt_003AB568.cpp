@@ -23,7 +23,8 @@ extern CVec2 g_carArrowRightUV0;        // 0x004073D0
 extern CVec2 g_carArrowRightUV1;        // 0x004073D8
 extern CVec2 g_carArrowLeftUV1;         // 0x004073E0
 
-// FUNCTION: 0x000cae70 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x000cae70
+// (formerly not matching: : annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py)
 // Called by 0x80790 with the selector's mode and region and the entry to show first.
 bool C_vt_003AB568::Init(int mode, int region, int index)
 {

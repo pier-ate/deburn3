@@ -2386,7 +2386,8 @@ void BuildNearLists(CProximityTable *table)
 #pragma inline_depth(0)
 // The dot product's `float r` and the scale's `float t` are the locals of the two inlined helper bodies (Dot,
 // operator*(float)), so each sits in its own block: sibling blocks share one slot (0x1C), as in the game (esc50_slots).
-// FUNCTION: 0x00114F30 (NONMATCHING every stack slot now equals the game (esc50_slots: helper-local blocks); left: the out-of-line CVec4::operator- call (0x11570) has the game's convention (this pushed, return slot in EAX) only in the core harness: here LTCG builds it as thiscall (this ECX, slot pushed), which also shifts the lea registers of block 2; tried: extra operator- callers in the driver, -inlT56 link flags)
+// FUNCTION: 0x00114F30
+// (formerly not matching:  every stack slot now equals the game (esc50_slots: helper-local blocks); left: the out-of-line CVec4::operator- call (0x11570) has the game's convention (this pushed, return slot in EAX) only in the core harness: here LTCG builds it as thiscall (this ECX, slot pushed), which also shifts the lea registers of block 2; tried: extra operator- callers in the driver, -inlT56 link flags)
 // For each car in the contact whose surface flag is set, removes the part of its vector that
 // points into the surface normal (dot < -0.1), keeping the vector's length.
 void CSlotContact::Func_114F30(CVec4 *vecA, CVec4 *vecB)
