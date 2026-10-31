@@ -38,14 +38,23 @@ void CTrackCar::Func_14D0F0(CTrackAudio *ta, float t)
     ALIGN_NEED();
     g_s570 = (int)this;
     g_fp570();
-    g_s570 += (int)ta + (int)t;
+    g_s570 += (int)this + (int)ta + (int)t;    // the real body keeps this (ESI) across its calls (ddc)
 }
 
 // 0x179F30: this=ECX, out=EAX, strong on the stack, ret 4.
 void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 {
-    CONV_STACK(strong);
-    g_s570 = (int)this + (int)out;
-    g_fp570();
-    g_s570 += strong;
+    // Shaped like the real body (ai_018, from decompdecomp): reads this->m_flame first, writes out after.
+    if (m_flame > 0.0f) {
+        if (strong) {
+            out->type = 2;
+            out->intensity = m_flame * 0.72f;
+        } else {
+            out->type = 1;
+            out->intensity = m_flame * 0.6f;
+        }
+        out->colour.v = _mm_set1_ps(m_flame);
+    } else {
+        out->intensity = 0.0f;
+    }
 }

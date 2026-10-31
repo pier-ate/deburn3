@@ -33,5 +33,5 @@ void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel
     XmmBusy5();
     g_tpSinkF = height;
     g_tpSink = (int)&pos + (int)&vel + (int)time + (int)this;
-    g_tpFp();
+    // esc248 (ddc): no opaque call: the real 0x365D0 calls nothing, so its callers keep XMM6/XMM7 live across it.
 }

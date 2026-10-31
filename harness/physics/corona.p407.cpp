@@ -19,6 +19,7 @@ void CScrapeEmitter::AddPoint(CScrapeMgr *mgr, const CVec4 &pos, const CVec4 &no
 {
     CONV_STACK_ASM(pos); CONV_STACK_ASM(normal); CONV_STACK(type); CONV_STACK(mat);
     FSink407(g_s407, (int)mgr);
+    g_esc407[0] = (void *)mgr;                  // the game reads mgr (EDX) in its own body (ddc)
     g_esc407[0] = (void *)&pos;
     g_esc407[1] = (void *)&normal;
     int n = g_s407 + type + (int)mat;
@@ -51,6 +52,7 @@ void CTrackAudio::Func_14E780(char flag, int type, const CVec4 *pos, float t)
 {
     CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(t);
     FSink407(flag, type);
+    g_s407 = type;                      // the game reads type (EDX) in its own body (ddc)
     g_fp407();
     g_s407 = (int)pos + (int)t + m_randA;
 }
