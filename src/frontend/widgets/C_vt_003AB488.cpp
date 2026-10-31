@@ -33,12 +33,22 @@ static __forceinline CFeBlock *FeTakeBlock(CFeBlockList *list)
     list->used = block;
     return block;
 }
+// A heap block holding a frame: the block header, then the CGt2dFrame payload at +0x08 (its parent at
+// block + 0x50). The payload is not a CGt2dFrame member here: CVec4's 16-byte alignment would move it to +0x10.
+struct CFeFrameBlock
+{
+    CFeBlock    hdr;                    // +0x00
+    char        m_08[0x50 - 0x08];      // +0x08 CGt2dFrame pos .. kids
+    CGt2dFrame *parent;                 // +0x50 = CGt2dFrame::parent (+0x48) of the payload
+};
+typedef char CheckOffset_CFeFrameBlock_parent[offsetof(CFeFrameBlock, parent) == 8 + offsetof(CGt2dFrame, parent) ? 1 : -1];
+
 // 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(&parent->kids);
     // the parent store through the block (n->parent at block + 0x50) comes first in the game (esc254 from ddc)
-    *(CGt2dFrame **)((char *)block + 0x50) = parent;
+    ((CFeFrameBlock *)block)->parent = parent;
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;

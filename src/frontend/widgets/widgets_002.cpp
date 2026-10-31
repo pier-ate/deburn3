@@ -23,19 +23,27 @@
 #include "frontend/loadscreen.h"        // FormatWithText
 #include "frontend/C_vt_003AB4C0.h"
 #include "gamemodes/modec.h"            // g_73B938
+#include "core/rdataconst.h"            // g_k3B1684
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 extern CB3HelpBarComponent g_feWidget550C38;  // 0x00550C38 = g_widgetMgr.m_w0D08 (TODO(merge): use the member)
 extern float g_engineDuckTime;          // 0x0040E12C
 
 // The tally's sprite state bytes as the row play-out writes them (TODO(merge): CFeSprite +0x2C/+0x2D are padding).
+// The animation block at +0x20 (case 4 of TallyStartRow addresses it through its own pointer, `add edi,0x20`).
+struct STallyAnim
+{
+    char          pad00[8];
+    float         time;                 // +0x28 of the sprite
+    unsigned char state;                // +0x2C
+    unsigned char flags : 1;            // +0x2D bit 0 (the game sets it with a load/or/store: a bitfield)
+};
 struct STallySpriteState
 {
-    char          pad00[0x28];
-    float         time;                 // +0x28
-    unsigned char state;                // +0x2C
-    unsigned char flags;                // +0x2D
+    char          pad00[0x20];
+    STallyAnim    anim;                 // +0x20
 };
+typedef char CheckOffset_STallyAnim_state[sizeof(STallySpriteState) == 0x30 ? 1 : -1];
 
 // Per-row duration of TallyStartRow's row types (.rdata 0x3953C8).
 static const float s_rowDuration[21] = {
@@ -48,8 +56,8 @@ static __forceinline void RestartSprite(CFeSprite *spr, unsigned char state)
 {
     STallySpriteState *s = (STallySpriteState *)spr;
     if (s) {
-        s->state = state;
-        s->time = 0.0f;
+        s->anim.state = state;
+        s->anim.time = 0.0f;
     }
 }
 
@@ -82,28 +90,79 @@ static __forceinline void PlayModeCue(int mode)
     }
 }
 
-// FUNCTION: 0x000b5d80 ?TallyStartRow@@ (NONMATCHING entry registers differ: the game takes type=EAX, arg=ECX, w=EDX, extra on the stack (ret 4, `push ebp; mov ebp,esp; sub esp,0x20`), ours type=ECX, arg=EAX, w=EDX; the cause is the body (ours holds t=&w->m_tally in ESI and extra in EBP, the game keeps arg in ESI, w in EDI, extra in EBX and recomputes w+0x10); p590 tried: swapped declaration order of type/arg (no change), a named `kind = type` copy (no change); the 0xB70-byte draft was never tuned)
+static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour);
+
+// The tally sub-object of the widget (+0x10); TallyLayer(w) is its m_layerW (w+0x70), which the game
+// re-reads through w at every FeTallySetMode call.
+static __forceinline CFeTallyObj *TallyOf(C_vt_003AB488 *w) { return (CFeTallyObj *)&w->m_tally; }
+static __forceinline int TallyLayer(C_vt_003AB488 *w) { return TallyOf(w)->m_layerW; }
+
+// The tally's sprites go under `parent`; its own sprite is allocated on first use.
+static __forceinline void TallySetParent(CFeTallyObj *t, int parent)
+{
+    t->m_parent = parent;
+    if (!t->m_0c)
+        t->m_0c = t->m_dict->Alloc(parent, t->m_layerA);
+}
+
+// The centre row shows `text` (FeTallySetMode mode 5).
+static __forceinline void TallyShowCentre(CFeTallyObj *t, int parent, const wchar_t *text)
+{
+    if (!t->m_sprite[0] && text)
+        t->ShowCentre(parent, false, text);
+    CopyRects(t, 0, t->m_sprite[0]);
+    t->m_text[0] = text;
+    t->m_4c = g_audioTime;
+    t->m_b50[0] = 1;
+    t->m_b52[0] = 0;
+    t->m_b54[0] = 0;
+    t->m_b56 = 1;
+}
+
+// The left and right rows show `text` and `text2` (FeTallySetMode mode 6).
+static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2)
+{
+    for (int i = 0; i < 2; i++) {
+        if (!t->m_sprite[i]) {
+            if (i == 0) {
+                if (!text)
+                    continue;
+                t->ShowLeft(parent, false, text);
+            } else {
+                if (!text2)
+                    continue;
+                t->ShowRight(parent, false, text2);
+            }
+        }
+        CopyRects(t, i, t->m_sprite[i]);
+        if (i == 0)
+            t->m_text[i] = text;
+        else
+            t->m_text[i] = text2;
+        t->m_4c = g_audioTime;
+        t->m_b50[i] = 1;
+        t->m_b52[i] = 0;
+        t->m_b54[i] = 0;
+        t->m_b56 = 0;
+    }
+}
+
+// FUNCTION: 0x000b5d80 ?TallyStartRow@@ (NONMATCHING score 340, was 1525: esc255 port of ddc's body (with FeTallySetMode (t, text), the 0x3B1684 pivot load in ShowPrompt, the case 4 `add edi,0x20` anim pointer, faithful sfx bodies + an aligned provider chain in the harness): entry convention, frame, case layout and the shared 19/20 tail follow the game; left (ddc's notes): case 6 strength-reduces racerPool[i] into a pointer IV (game keeps `imul` and EBX=0 as a zero register), case 17 homes mode in EBX/text in [ebp+8] (game the reverse), register-allocation ties in cases 4, 9-11, 13)
 // Starts a tally row of type `type` on the tally widget w: stamps the row clock (+0xD4 time, +0xD8 duration)
 // and then, per type, sets the prompt text and sprites of the tally (FeTallySetMode / Rebuild / RebuildPair)
 // and plays the cue. arg and extra are the two counts/modes the caller (0x72FE0) reads from its row queue.
-// NOT MATCHING: written from the disassembly in one pass, never tuned; the inlined tally helpers (ShowLeft/
-// ShowRight/Alloc sequences) and the shared sprite loops are a first guess. Case 6 stores sp[3] where the game
-// stores the text pointer for row 1 (the register is reused); here it stores 0. Case 17's default arm reads an
-// uninitialised local in the game (ebx=[ebp-0x10]); here it is 0.
-void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
+// Declared (type, w, arg, extra): see frontend/C_vt_003AB488.h. Case 17's default arm passes an unset text
+// (the game reads an uninitialised local, [ebp-0x10]).
+void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
 {
-    CFeTallyObj *t = (CFeTallyObj *)&w->m_tally;
-    int *counts = (int *)&w->m_a4[0xcc - 0xa4];            // +0xCC, +0xD0 row counts (TODO(merge): name)
-    float *clock = (float *)&w->m_a4[0xd4 - 0xa4];         // +0xD4 start time, +0xD8 duration
-    int &rowIdx = *(int *)&w->m_a4[0xdc - 0xa4];           // +0xDC
     bool breakerFlag = (&g_breakerState.m_4fa)[1];         // 0x73A15B (TODO(merge): CBreakerState +0x4FB is unnamed)
-    const unsigned short *const *str = g_textBank->strings;
+    int points;
 
-    clock[0] = g_audioTime;
-    clock[1] = s_rowDuration[type];
+    *(float *)&w->m_a4[0xd4 - 0xa4] = g_audioTime;          // +0xD4 start time
+    *(float *)&w->m_a4[0xd8 - 0xa4] = s_rowDuration[type];  // +0xD8 duration
     switch (type) {
     case 0:
-        FeTallySetMode(str[0x229c / 4], t, t->m_layerW, 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), g_textBank->strings[0x229c / 4], TallyLayer(w), 0, 0, 0, 0);
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
     case 3:
@@ -113,58 +172,40 @@ void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
         const wchar_t *text = (const wchar_t *)g_feTextHeap;
         g_feTextHeap += 0x10;
         FormatMoney((UTF16 *)text, w->AddPoints(arg, 0));
-        t->m_parent = t->m_layerW;
-        if (!t->m_0c)
-            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
-        if (!t->m_sprite[0] && text)
-            t->ShowCentre(t->m_layerW, false, text);
-        CopyRects(t, 0, t->m_sprite[0]);
-        t->m_text[0] = text;
-        t->m_4c = g_audioTime;
-        t->m_b50[0] = 1;
-        t->m_b52[0] = 0;
-        t->m_b54[0] = 0;
-        t->m_b56 = 1;
-        rowIdx++;
-        RestartSprite(w->m_rows[0][rowIdx], 0x18);
+        CFeTallyObj *t = TallyOf(w);
+        int parent = t->m_layerW;
+        TallySetParent(t, parent);
+        TallyShowCentre(t, parent, text);
+        int row = ++*(int *)&w->m_a4[0xdc - 0xa4];
+        STallyAnim *anim = &((STallySpriteState *)w->m_rows[0][row])->anim;   // no null test here in the game
+        anim->state = 0x18;
+        anim->time = 0.0f;
         g_sfx.PlayCashBonus();
         return;
     }
     case 5: {
-        const wchar_t *textL = 0, *textR = 0;
-        if (arg || counts[0] > 0) {
+        int *score = (int *)&w->m_a4[0xcc - 0xa4];
+        const wchar_t *textR;
+        const wchar_t *textL;
+        if (arg || score[0] > 0) {
             textL = (const wchar_t *)g_feTextHeap;
             g_feTextHeap += 0x10;
             FormatMoney((UTF16 *)textL, w->AddPoints(arg, 0));
+        } else {
+            textL = 0;
         }
-        if (extra || counts[1] > 0) {
+        if (extra || score[1] > 0) {
             textR = (const wchar_t *)g_feTextHeap;
             g_feTextHeap += 0x10;
             FormatMoney((UTF16 *)textR, w->AddPoints(extra, 1));
+        } else {
+            textR = 0;
         }
-        t->m_parent = t->m_layerW;
-        if (!t->m_0c)
-            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
-        for (int i = 0; i < 2; i++) {
-            if (!t->m_sprite[i]) {
-                if (i == 0) {
-                    if (!textL)
-                        continue;
-                    t->ShowLeft(t->m_layerW, false, textL);
-                } else {
-                    if (!textR)
-                        continue;
-                    t->ShowRight(t->m_layerW, false, textR);
-                }
-            }
-            CopyRects(t, i, t->m_sprite[i]);
-            t->m_text[i] = i == 0 ? textL : textR;
-            t->m_4c = g_audioTime;
-            t->m_b50[i] = 1;
-            t->m_b52[i] = 0;
-            t->m_b54[i] = 0;
-            t->m_b56 = 0;
-        }
+        CFeTallyObj *t = TallyOf(w);
+        int parent = t->m_layerW;
+        TallySetParent(t, parent);
+        TallyShowPair(t, parent, textL, textR);
+        int &rowIdx = *(int *)&w->m_a4[0xdc - 0xa4];
         rowIdx++;
         for (int k = 0; k < 10; k += 5)
             RestartSprite(w->m_rows[0][rowIdx + k], 0x18);
@@ -172,77 +213,58 @@ void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
         return;
     }
     case 6: {
-        for (int i = 0; i < 2; i++) {
+        int i = 0;
+        do {
             int idx = breakerFlag ? (i == 0) : i;
-            int count = counts[idx];
+            int count = ((int *)&w->m_a4[0xcc - 0xa4])[idx];
             if (count > 0)
                 g_feWidget550C38.Func_CA700(*(int *)((char *)&g_raceState.racerPool[i] + 0x1754) + count, idx == 1);
-        }
+        } while (++i < 2);
+        CFeTallyObj *t = TallyOf(w);
         if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P) {
-            t->m_parent = t->m_layerW;
-            if (!t->m_0c)
-                t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
-            for (int i = 0; i < 2; i++) {
-                if (t->m_sprite[i]) {
-                    CopyRects(t, i, t->m_sprite[i]);
-                    t->m_text[i] = 0;
-                    t->m_4c = g_audioTime;
-                    t->m_b50[i] = 1;
-                    t->m_b52[i] = 0;
-                    t->m_b54[i] = 0;
-                    t->m_b56 = 0;
-                }
-            }
+            int parent = t->m_layerW;
+            TallySetParent(t, parent);
+            TallyShowPair(t, parent, 0, 0);
             return;
         }
-        t->m_parent = t->m_layerW;
-        if (!t->m_0c)
-            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
-        CopyRects(t, 0, t->m_sprite[0]);
-        t->m_text[0] = 0;
-        t->m_4c = g_audioTime;
-        t->m_b50[0] = 1;
-        t->m_b52[0] = 0;
-        t->m_b54[0] = 0;
-        t->m_b56 = 1;
+        int parent = t->m_layerW;
+        TallySetParent(t, parent);
+        TallyShowCentre(t, parent, 0);
         g_sfx.PlayCashBonus();
         return;
     }
     case 7:
-        FeTallySetMode(str[0x22a0 / 4], t, t->m_layerW, 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), g_textBank->strings[0x22a0 / 4], TallyLayer(w), 0, 0, 0, 0);
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
     case 8: {
-        const unsigned short *text = str[0x22a4 / 4];
-        t->m_parent = t->m_layerW;
-        if (!t->m_0c)
-            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        CFeTallyObj *t = TallyOf(w);
+        int parent = t->m_layerW;
+        const wchar_t *text = g_textBank->strings[0x22a4 / 4];
+        TallySetParent(t, parent);
         t->FreeSprites();
-        float pivot[2] = { 0.5f, 0.0f };        // plain floats: a CVec2 local would limit every callee to two register params (R11)
-        float pos[2] = { 0.0f, 0.0f };
-        ((CHudSprite *)t->m_0c)->SetPromptText(g_font, (const wchar_t *)text, (const CVec2 *)pos, (const CVec2 *)pivot, &g_feColourOne, 4,
-                                               0, 0, 52.0f, 0, FLT_MAX);
+        ShowPrompt(t, text, 4, &g_feColourOne);
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
     }
     case 9: {
         int n = w->GetCount(arg);
-        t->m_parent = t->m_layerW;
-        if (!t->m_0c)
-            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        CFeTallyObj *t = TallyOf(w);
+        int parent = t->m_layerW;
+        TallySetParent(t, parent);
         t->FreeSprites();
-        t->Rebuild(t->m_layerW, n);
+        t->Rebuild(parent, n);
         PlayModeCue(arg);
         return;
     }
     case 10: {
         int a = w->GetCount(extra);
         int b = w->GetCount(arg);
-        t->m_parent = t->m_layerW;
-        if (!t->m_0c)
-            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        CFeTallyObj *t = TallyOf(w);
+        int parent = t->m_layerW;
+        TallySetParent(t, parent);
         t->FreeSprites();
-        t->RebuildPair(b, t->m_layerW, a);
+        t->RebuildPair(b, parent, a);
         PlayModeCue(arg);
         PlayModeCue(extra);
         return;
@@ -250,42 +272,50 @@ void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
     case 11: {
         int a = w->GetCount(extra);
         int b = w->GetCount(arg);
-        t->m_parent = t->m_layerW;
-        if (!t->m_0c)
-            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        CFeTallyObj *t = TallyOf(w);
+        int parent = t->m_layerW;
+        TallySetParent(t, parent);
         t->FreeSprites();
-        t->RebuildPair(b, t->m_layerW, a);
-        t->m_parent = t->m_layerW;
-        if (!t->m_0c)
-            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        t->RebuildPair(b, parent, a);
+        TallySetParent(t, TallyLayer(w));
         t->m_b57 = 1;
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
     }
     case 12: {
-        bool both = arg == extra && arg && extra;
-        int n = 0;
-        if (both)
-            n = w->GetCount(arg);
-        t->m_parent = t->m_layerW;
-        if (!t->m_0c)
-            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
-        for (int i = 0; i < 2; i++) {
-            STallySpriteState *s = (STallySpriteState *)t->m_extra[i];
-            if (s) {
-                if (both && n) {
-                    s->state = 1;
-                } else {
-                    s->flags |= 1;
-                    s->state = 0x21;
-                }
-                s->time = 0.0f;
+        CFeTallyObj *t = TallyOf(w);
+        if (arg == extra && arg && extra) {
+            int n = w->GetCount(arg);
+            TallySetParent(t, t->m_layerW);
+            int i = 0;
+            if (n) {
+                do {
+                    RestartSprite((CFeSprite *)t->m_extra[i], 1);
+                } while (++i < 2);
+            } else {
+                do {
+                    STallySpriteState *s = (STallySpriteState *)t->m_extra[i];
+                    if (s) {
+                        s->anim.state = 0x21;
+                        s->anim.flags = 1;
+                        s->anim.time = 0.0f;
+                    }
+                } while (++i < 2);
             }
-        }
-        if (both)
             g_sfx.PlayCount();
-        else
+        } else {
+            TallySetParent(t, t->m_layerW);
+            int i = 0;
+            do {
+                STallySpriteState *s = (STallySpriteState *)t->m_extra[i];
+                if (s) {
+                    s->anim.state = 0x21;
+                    s->anim.flags = 1;
+                    s->anim.time = 0.0f;
+                }
+            } while (++i < 2);
             g_sfx.PlayNMulti();
+        }
         return;
     }
     case 13: {
@@ -300,22 +330,25 @@ void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
             if (g_game.Is390() && extra)
                 g_feWidget550C38.Func_CA700(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), true);
         }
-        t->m_parent = t->m_layerW;
-        if (!t->m_0c)
-            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
-        for (int i = 0; i < 2; i++)
+        CFeTallyObj *t = TallyOf(w);
+        TallySetParent(t, t->m_layerW);
+        int i = 0;
+        do {
             RestartSprite((CFeSprite *)t->m_extra[i], 1);
+        } while (++i < 2);
+        int &rowIdx = *(int *)&w->m_a4[0xdc - 0xa4];
         rowIdx++;
         for (int k = 0; k < 10; k += 5)
             RestartSprite(w->m_rows[0][rowIdx + k], 0x18);
         return;
     }
     case 14:
-        FeTallySetMode(str[0x261c / 4], t, t->m_layerW, 0, 0xc, *(int *)&w->m_a4[0xc0 - 0xa4], 0);
+        FeTallySetMode(TallyOf(w), g_textBank->strings[0x261c / 4], TallyLayer(w), 0, 0xc,
+                       *(int *)&w->m_a4[0xc0 - 0xa4], 0);
         g_sfx.PlaySteal();
         return;
     case 15:
-        FeTallySetMode(0, t, t->m_layerW, 0, 0xd, 0, 0);
+        FeTallySetMode(TallyOf(w), 0, TallyLayer(w), 0, 0xd, 0, 0);
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
     case 16:
@@ -324,60 +357,71 @@ void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
         g_sfx.PlaySteal();
         return;
     case 17: {
-        const unsigned short *text = 0;           // the game reads an uninitialised local here
         int mode = extra;
-        if (arg == 13) {
-            text = str[0x99c / 4];
+        const wchar_t *text;                    // the game leaves it unset for other awards
+        switch (arg) {
+        case 13:
+            text = g_textBank->strings[0x99c / 4];
             mode = 2;
             g_engineDuckTime = g_worldTime + 0.25f;
             g_sfx.Play(g_sfx.m_channelA, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);
             g_sfx.Play(g_sfx.m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
-        } else if (arg == 12) {
-            text = str[0x998 / 4];
+            break;
+        case 12:
+            text = g_textBank->strings[0x998 / 4];
             mode = 3;
             g_sfx.PlayMedal(1, false);
-        } else if (arg == 11) {
-            text = str[0x994 / 4];
+            break;
+        case 11:
+            text = g_textBank->strings[0x994 / 4];
             mode = 4;
             g_sfx.PlayMedal(2, false);
+            break;
         }
-        FeTallySetMode(text, t, t->m_layerW, 0, mode, 0, 0);
+        FeTallySetMode(TallyOf(w), text, TallyLayer(w), 0, mode, 0, 0);
         return;
     }
     case 18: {
-        const unsigned short *text;
+        const wchar_t *text;
         if (arg == 10) {
-            text = str[0x2824 / 4];
+            text = g_textBank->strings[0x2824 / 4];
+        } else if (arg == 8) {
+            unsigned short *s = g_feTextHeap;
+            g_feTextHeap += 0x10;
+            const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
+            const UTF16 *name = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
+            FormatWithText(&name, fmt, s);
+            text = s;
         } else {
             unsigned short *s = g_feTextHeap;
             g_feTextHeap += 0x10;
-            const UTF16 *name = (const UTF16 *)((char *)&g_raceState.racerPool[arg == 8 ? 0 : 1] + 0x1984);
-            FormatWithText(&name, str[0xbc0 / 4], s);
+            const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
+            const UTF16 *name = (const UTF16 *)((char *)&g_raceState.racerPool[1] + 0x1984);
+            FormatWithText(&name, fmt, s);
             text = s;
         }
-        FeTallySetMode(text, t, t->m_layerW, 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), text, TallyLayer(w), 0, 0, 0, 0);
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
     }
     case 19:
-    case 20: {
-        int points;
-        if (type == 19) {
-            FeTallySetMode(str[0xb78 / 4], t, t->m_layerW, 0, 0, 0, 0);
-            points = g_73B938;
-        } else {
-            FeTallySetMode(str[0xbbc / 4], t, t->m_layerW, 0, 0, 0, 0);
-            points = g_73B938 + *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
-        }
-        unsigned short *s = g_feTextHeap;
-        g_feTextHeap += 0x10;
-        FormatMoney(s, points);
-        FeTallySetMode(s, t, t->m_layerW, 0, 5, 0, 0);
-        g_sfx.Func_141F90(1.0f, 1.0f);
-        g_sfx.PlayCashBonus();
+        FeTallySetMode(TallyOf(w), g_textBank->strings[0xb78 / 4], TallyLayer(w), 0, 0, 0, 0);
+        points = g_73B938;
+        break;
+    case 20:
+        FeTallySetMode(TallyOf(w), g_textBank->strings[0xbbc / 4], TallyLayer(w), 0, 0, 0, 0);
+        points = g_73B938 + *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
+        break;
+    default:
         return;
     }
-    }
+    // types 19 and 20: the points total in the centre row
+    unsigned short *s = g_feTextHeap;
+    g_feTextHeap += 0x10;
+    FormatMoney(s, points);
+    FeTallySetMode(TallyOf(w), s, TallyLayer(w), 0, 5, 0, 0);
+    g_sfx.Func_141F90(1.0f, 1.0f);
+    g_sfx.PlayCashBonus();
 }
 
 // FUNCTION: 0x000b69a0
@@ -864,31 +908,16 @@ void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
 // Prompt text on the tally's own sprite (m_0c): centred at the top, `style` picks the layout.
 static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour)
 {
+    CVec2 pivot(g_k3B1684, 0.0f);           // the game loads its 0.5 from 0x3B1684 (esc255 from ddc)
     CVec2 pos(0.0f, 0.0f);
-    CVec2 pivot(0.5f, 0.0f);
     ((CHudSprite *)t->m_0c)->SetPromptText(g_font, text, &pos, &pivot, colour, style, 0, 0, 52.0f, 0, FLT_MAX);
 }
 
-// Records row `i`'s rest rect (pos, size) and starts its pop-in clock.
-static __forceinline void TallyCapture(CFeTallyObj *t, int i, const wchar_t *text)
-{
-    CFeSpriteDef *s = t->m_sprite[i];
-    t->m_v[0][i] = s->pos;
-    t->m_v[1][i] = s->size;
-    ((const wchar_t **)((char *)t + 0x40))[i] = text;
-    t->m_4c = g_audioTime;
-    t->m_b50[i] = 1;
-    t->m_b52[i] = 0;
-    t->m_b54[i] = 0;
-}
-
-// FUNCTION: 0x000b7a30 ?FeTallySetMode@@YGXPBGPAUCFeTallyObj@@H0HHH@Z (NONMATCHING the game has text=EAX (copied to EBX) and t=ECX, ours puts text on the stack and t in EAX, so every offset and the prologue differ; the case bodies and jump table follow the original (14 cases, tail-merged prompt calls not checked); tried: member function, free __stdcall (text, t, ...))
+// FUNCTION: 0x000b7a30 ?FeTallySetMode@@ (NONMATCHING esc255: now declared (t, text, ...) as ddc (R9: the game's call sites set text up before t); before that: the game has text=EAX (copied to EBX) and t=ECX, ours puts text on the stack and t in EAX, so every offset and the prologue differ; the case bodies and jump table follow the original (14 cases, tail-merged prompt calls not checked); tried: member function, free __stdcall (text, t, ...))
 // Sets the tally's prompt state: `mode` selects the prompt style / the row-slide set-up (0-13).
-void __stdcall FeTallySetMode(const wchar_t *text, CFeTallyObj *t, int parent, const wchar_t *text2, int mode, int inv, int inv2)
+void __stdcall FeTallySetMode(CFeTallyObj *t, const wchar_t *text, int parent, const wchar_t *text2, int mode, int inv, int inv2)
 {
-    *(int *)((char *)t + 0x48) = parent;
-    if (!t->m_0c)
-        t->m_0c = t->m_dict->Alloc(parent, t->m_layerA);
+    TallySetParent(t, parent);
     switch (mode) {
     case 0:
         t->FreeAll();
@@ -915,27 +944,10 @@ void __stdcall FeTallySetMode(const wchar_t *text, CFeTallyObj *t, int parent, c
         ShowPrompt(t, text, 3, &g_feColourOne);
         break;
     case 5:
-        if (!t->m_sprite[0] && text)
-            t->ShowCentre(parent, false, text);
-        TallyCapture(t, 0, text);
-        t->m_b56 = 1;
+        TallyShowCentre(t, parent, text);
         break;
     case 6:
-        for (int i = 0; i < 2; i++) {
-            if (!t->m_sprite[i]) {
-                if (i == 0) {
-                    if (!text)
-                        continue;
-                    t->ShowLeft(parent, false, text);
-                } else {
-                    if (!text2)
-                        continue;
-                    t->ShowRight(parent, false, text2);
-                }
-            }
-            TallyCapture(t, i, i == 0 ? text : text2);
-            t->m_b56 = 0;
-        }
+        TallyShowPair(t, parent, text, text2);
         break;
     case 7:
         t->FreeSprites();
@@ -945,35 +957,34 @@ void __stdcall FeTallySetMode(const wchar_t *text, CFeTallyObj *t, int parent, c
         t->FreeSprites();
         t->RebuildPair(inv, parent, inv2);
         break;
-    case 9:
-        for (int i = 0; i < 2; i++) {
-            if (t->m_extra[i]) {
-                t->m_extra[i]->mode = 1;
-                *(float *)&t->m_extra[i]->m_28 = 0.0f;
-            }
-        }
+    case 9: {
+        int i = 0;
+        do {
+            RestartSprite((CFeSprite *)t->m_extra[i], 1);
+        } while (++i < 2);
         break;
+    }
     case 10:
         t->m_b57 = 1;
         break;
-    case 11:
+    case 11: {
+        int i = 0;
         if (inv) {
-            for (int i = 0; i < 2; i++) {
-                if (t->m_extra[i]) {
-                    t->m_extra[i]->mode = 1;
-                    *(float *)&t->m_extra[i]->m_28 = 0.0f;
-                }
-            }
+            do {
+                RestartSprite((CFeSprite *)t->m_extra[i], 1);
+            } while (++i < 2);
         } else {
-            for (int i = 0; i < 2; i++) {
-                if (t->m_extra[i]) {
-                    t->m_extra[i]->mode = 0x21;
-                    t->m_extra[i]->kind |= 1;
-                    *(float *)&t->m_extra[i]->m_28 = 0.0f;
+            do {
+                STallySpriteState *s = (STallySpriteState *)t->m_extra[i];
+                if (s) {
+                    s->anim.state = 0x21;
+                    s->anim.flags = 1;
+                    s->anim.time = 0.0f;
                 }
-            }
+            } while (++i < 2);
         }
         break;
+    }
     case 12:
         t->FreeSprites();
         t->FreeAll();
@@ -994,14 +1005,14 @@ float g_fe_56FC40 = 0.496000022f;     // 0x0056FC40 show delay, second cue
 float g_fe_56FB90 = 0.0f;       // 0x0056FB90 squash strength of DrawTallySprite (0.0 in the image: set by an initialiser, value NOT read yet)
 float g_fe_56FC3C = 0.0f;       // 0x0056FC3C shadow offset scale of DrawTallySprite (same)
 
-// FUNCTION: 0x000b7e60 ?Update@CFeTally@@QAEXM@Z (NONMATCHING structure agrees, registers differ: game keeps elapsed in XMM3 and reuses temp slots (frame 0x28 vs ours 0x38), extra[0] addressed via a cached &m_extra[0] in EDI; tried: cached parent local, static vs extern timing globals, operand order of grow/pos sums, named vs temporary CVec2, pointer-walk over m_extra)
+// FUNCTION: 0x000b7e60 ?Update@CFeTally@@QAEXM@Z (NONMATCHING score 245, was 371: esc255 from ddc (nested ifs, `float f; if/else`, the -0.5 pool load g_k3B16A4, a `short i` while loop over m_extra); before: structure agrees, registers differ: game keeps elapsed in XMM3 and reuses temp slots (frame 0x28 vs ours 0x38), extra[0] addressed via a cached &m_extra[0] in EDI; tried: cached parent local, static vs extern timing globals, operand order of grow/pos sums, named vs temporary CVec2, pointer-walk over m_extra)
 // Per-frame update of the tally's prompt rows: pops the row sprites in over time, then slides the
 // two extra sprites (m_extra) off screen.
 void CFeTally::Update(float dt)
 {
     CFeTallyObj *t = (CFeTallyObj *)this;
-#define TALLY_TEXT(i) (((const wchar_t **)((char *)t + 0x40))[i])
-#define TALLY_PARENT (*(int *)((char *)t + 0x48))
+#define TALLY_TEXT(i) (t->m_text[i])
+#define TALLY_PARENT (t->m_parent)
     float elapsed = g_audioTime - t->m_4c;
     for (int i = 0; i < 2; i++) {
         if (!t->m_b50[i] || !t->m_sprite[i])
@@ -1013,16 +1024,18 @@ void CFeTally::Update(float dt)
             continue;
         }
         if (TALLY_TEXT(i)) {
-            if (!t->m_b52[i] && elapsed > g_fe_56FB98) {
-                if (i == 0) {
-                    if (t->m_b56)
-                        t->ShowCentre(TALLY_PARENT, true, TALLY_TEXT(0));
-                    else
-                        t->ShowLeft(TALLY_PARENT, true, TALLY_TEXT(0));
-                } else {
-                    t->ShowRight(TALLY_PARENT, true, TALLY_TEXT(i));
+            if (!t->m_b52[i]) {
+                if (elapsed > g_fe_56FB98) {
+                    if (i == 0) {
+                        if (t->m_b56)
+                            t->ShowCentre(TALLY_PARENT, true, TALLY_TEXT(0));
+                        else
+                            t->ShowLeft(TALLY_PARENT, true, TALLY_TEXT(0));
+                    } else {
+                        t->ShowRight(TALLY_PARENT, true, TALLY_TEXT(i));
+                    }
+                    t->m_b52[i] = 1;
                 }
-                t->m_b52[i] = 1;
             }
             if (!t->m_b54[i] && elapsed > g_fe_56FC40) {
                 if (i == 0) {
@@ -1036,17 +1049,23 @@ void CFeTally::Update(float dt)
                 t->m_b54[i] = 1;
             }
         }
-        float f = elapsed;
+        float f;
         if (elapsed > g_fe_56FBC4)
             f = g_fe_56FBC4 - (elapsed - g_fe_56FBC4);
-        f = f * 0.5f;
+        else
+            f = elapsed;
+        f *= 0.5f;
         CVec2 grow = t->m_v[1][i] * f;
         t->m_sprite[i]->size = grow + t->m_v[1][i];
-        t->m_sprite[i]->pos = grow * -0.5f + t->m_v[0][i];
+        t->m_sprite[i]->pos = CVec2(grow.x * g_k3B16A4 + t->m_v[0][i].x, grow.y * g_k3B16A4 + t->m_v[0][i].y);
     }
-    for (int i = 0; i < 2; i++) {
-        if (t->m_extra[i])
-            *(float *)&t->m_extra[i]->m_28 += dt;
+    {
+        short i = 0;
+        while (i < 2) {
+            if (t->m_extra[i])
+                ((STallySpriteState *)t->m_extra[i])->anim.time += dt;
+            i++;
+        }
     }
     if (t->m_b58) {
         CFeSpriteDef *s = t->m_extra[0];
@@ -1054,12 +1073,12 @@ void CFeTally::Update(float dt)
         if (p.y >= 255.0f) {
             p.y = 255.0f;
             s->pos = p;
-            char *tail = (char *)t->m_extra[0] + 0x20;
-            *(tail + 0xc) = 2;
-            *(float *)(tail + 8) = 0.0f;
+            STallyAnim *tail = &((STallySpriteState *)t->m_extra[0])->anim;
+            tail->state = 2;
+            tail->time = 0.0f;
             t->m_b58 = 0;
         } else {
-            p.y = p.y + g_fe_56FBE8 / (1.0f / dt);
+            p.y += g_fe_56FBE8 / (1.0f / dt);
             s->pos = p;
         }
     }
@@ -1079,17 +1098,19 @@ void CFeTally::Update(float dt)
             }
         }
         s = t->m_extra[1];
-        if (s && t->m_b57) {
-            CVec2 q = s->size * CVec2(0.5f, 0.0f) + s->pos;
-            if (q.x <= 0.0f) {
-                s->pos = CVec2(0.0f, q.y) - s->size * CVec2(0.5f, 0.0f);
-                t->m_b57 = 0;
-                if (t->m_extra[0]) {
-                    t->m_dict->Free(t->m_layerB, t->m_extra[0]);
-                    t->m_extra[0] = 0;
+        if (s) {
+            if (t->m_b57) {
+                CVec2 q = s->size * CVec2(0.5f, 0.0f) + s->pos;
+                if (q.x <= 0.0f) {
+                    s->pos = CVec2(0.0f, q.y) - s->size * CVec2(0.5f, 0.0f);
+                    t->m_b57 = 0;
+                    if (t->m_extra[0]) {
+                        t->m_dict->Free(t->m_layerB, t->m_extra[0]);
+                        t->m_extra[0] = 0;
+                    }
+                } else {
+                    s->pos = CVec2(q.x - 120.0f / (0.8f / dt), q.y) - s->size * CVec2(0.5f, 0.0f);
                 }
-            } else {
-                s->pos = CVec2(q.x - 120.0f / (0.8f / dt), q.y) - s->size * CVec2(0.5f, 0.0f);
             }
         }
     }

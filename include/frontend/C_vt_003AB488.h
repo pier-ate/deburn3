@@ -33,4 +33,11 @@ public:
 
 typedef char CheckSize_C_vt_003AB488[sizeof(C_vt_003AB488) == 0xe0 ? 1 : -1];
 
+// 0xB5D80 (widgets_002): starts a tally row of type `type` on w. Game: type=EAX, arg=ECX, w=EDX, extra
+// on the stack (ret 4); one call site (0x73042 in C_vt_003AC0A4, edx = &g_widgetMgr.m_w6468).
+// Declared (type, w, arg, extra): LTCG gives the two copied register parameters ECX/EDX in reverse
+// declaration order, so this order gives the game's arg=ECX, w=EDX (esc255; was declared twice with
+// two different orders, an unresolved symbol in the final link).
+void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra);
+
 #endif

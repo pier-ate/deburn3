@@ -58,6 +58,8 @@ struct CFeTallyObj                      // 0x6C bytes
 };
 
 // 0xB7A30 (text=EAX, t=ECX, five stack arguments, ret 0x14): sets the prompt state of the tally; mode 0-13.
-void __stdcall FeTallySetMode(const wchar_t *text, CFeTallyObj *t, int parent, const wchar_t *text2, int mode, int inv, int inv2);
+// Declared (t, text, ...): LTCG gives the two copied register parameters EAX/ECX in reverse declaration
+// order, and the game's call sites set text up before t (R9; esc255 from ddc).
+void __stdcall FeTallySetMode(CFeTallyObj *t, const wchar_t *text, int parent, const wchar_t *text2, int mode, int inv, int inv2);
 
 #endif

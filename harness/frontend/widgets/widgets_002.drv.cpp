@@ -146,18 +146,31 @@ static __declspec(noinline) void UpdateCaller(CFeTallyObj *t, float dt)
     ((CFeTally *)t)->Update(dt);
 }
 
-static __declspec(noinline) void SetModeCaller(CFeTallyObj *t, const wchar_t *text, int parent, int mode, int a, int b)
-{
-    ALIGNED_FRAME();
-    FeTallySetMode(text, t, parent, text, mode, a, b);
-}
-
 // 0xB5770 C_vt_003AB488::Open: Init's one caller; it realigns for itself and gives Init no aligned entry
 // (Init realigns with `and esp,-8`). Layers come from registers, not constants. HarnessEntry is a
 // provider, so a direct caller would be AE: reach Init through a pointer instead (esc254 from ddc).
 static CFeTallyObj *g_initTally;
 
-void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *tally, int extra);   // 0xB5D80
+// TallyStartRow 0xB5D80 is declared in frontend/C_vt_003AB488.h.
+// 0x73042 in C_vt_003AC0A4::Func_72FE0: the row queue's columns (kind +0x04, arg +0x78, value +0xEC)
+// indexed by the row: push value; ecx = arg; eax = kind; edx = &g_widgetMgr.m_w6468 (0x556398), so the
+// widget is raw storage at a link-time constant address like the original's (esc255 from ddc).
+static char g_tallyWidgetStorage[sizeof(C_vt_003AB488)];
+void *volatile g_escapeTallyWidget[] = { g_tallyWidgetStorage };
+// 0x72FE0 is entered aligned and pads its call (`push ecx`), so TallyStartRow, FeTallySetMode and their
+// callees run aligned (FeTallySetMode's `sub esp,0x18`); reached from a provider. FeTallySetMode's only
+// callers are TallyStartRow's nine calls, so the driver does not call it.
+static __declspec(noinline) void StartRowCaller(char *queue, int i)
+{
+    ALIGN_NEED();
+    TallyStartRow(((int *)(queue + 4))[i], (C_vt_003AB488 *)g_tallyWidgetStorage, ((int *)(queue + 0x78))[i],
+                  ((int *)(queue + 0xEC))[i]);
+}
+static __declspec(noinline) void StartRowProvider(char *queue, int i)
+{
+    ALIGN_PROVIDER();
+    StartRowCaller(queue, i);
+}
 
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent, const wchar_t *text,
                                                    int mode, int idx)
@@ -180,6 +193,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent,
     RebuildPairCaller(t, idx, parent, mode);
     t->FreeSprites();
     UpdateCaller(t, g_audioTime);
-    SetModeCaller(t, text, parent, mode, idx, parent);
-    TallyStartRow(mode, idx, w, parent);        // 0x73042: type=EAX, arg=ECX, tally=EDX, extra pushed
+    StartRowProvider((char *)text, idx);        // 0x73042: type=EAX, arg=ECX, tally=EDX, extra pushed
 }

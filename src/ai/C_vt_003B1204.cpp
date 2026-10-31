@@ -121,7 +121,7 @@ void CB3AICar::Slot1()
     v->m_2460 = 0;
 }
 
-// FUNCTION: 0x001709f0 ?Func_1709F0@CB3AICar@@SGXPAV1@_N@Z (NONMATCHING structure and ops match but the register allocation differs: the game keeps seg in EDI and node (zero-extended) in ESI through the walk with d turned into &d->m_node in EBP, ours keeps seg in ESI, node as BP/EAX words and nodes in EDI; tried: nodes local vs re-read, pnode/pseg pointers, unsigned node/next, v->m_seg inline; permuter candidate)
+// FUNCTION: 0x001709f0 ?Func_1709F0@CB3AICar@@SGXPAV1@_N@Z (NONMATCHING score 17, was 177: esc255 from ddc: `int side = toPoint != 0`, an int node, a `nodes` local re-read per step, `ok = Find(..) ? true : found` then `while (!ok) { ..; if (Find(..) || node == start) break; }`. Before: structure and ops match but the register allocation differs: the game keeps seg in EDI and node (zero-extended) in ESI through the walk with d turned into &d->m_node in EBP, ours keeps seg in ESI, node as BP/EAX words and nodes in EDI; tried: nodes local vs re-read, pnode/pseg pointers, unsigned node/next, v->m_seg inline; permuter candidate)
 // Puts the car back on the road after a restart: walks the road links (link 1 when `toPoint`, else link 0) to the
 // end of the road, then searches backwards from three nodes before it for the first free node (FindFreeRoadNode
 // stores it in the driver's +0x18C4/+0x18C8) and re-bases the model there (0x18E3E0).
@@ -131,36 +131,40 @@ void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint)
     CRoadSeg *seg = v->m_seg;
     if (!seg)
         return;
+    int side = toPoint != 0;
+    CRoadNode *nodes = seg->m_track->m_nodes;
     unsigned short *pnode = &v->m_node;
-    unsigned short node = *pnode;
-    unsigned char id = seg->m_track->m_nodes[node].m_seg[toPoint];
-    unsigned short next = seg->m_track->m_nodes[node].m_next[toPoint];
+    int node = *pnode;
+    unsigned char id = nodes[node].m_seg[side];
+    unsigned short next = nodes[node].m_next[side];
     MATCH_VOLATILE bool found = false;   // MATCH_VOLATILE: only form found (plain: score 177 -> 188)
     while (id != 0xFF) {
         seg = &g_roadSegs[id];
         node = next;
-        id = seg->m_track->m_nodes[node].m_seg[toPoint];
-        next = seg->m_track->m_nodes[node].m_next[toPoint];
+        nodes = seg->m_track->m_nodes;
+        id = nodes[node].m_seg[side];
+        next = nodes[node].m_next[side];
     }
-    int n = node - 3;
-    if (n < 0) {
+    node -= 3;
+    if (node < 0) {
         if (seg->m_track->m_loops)
-            n += seg->m_track->m_count;
+            node += seg->m_track->m_count;
         else
-            n = 0;
+            node = 0;
     }
     CRoadSeg **pseg = &v->m_seg;
-    if (!(FindFreeRoadNode((unsigned short)n, seg, (CRacer *)d, toPoint, pseg, pnode) || found)) {
-        int start = n;
-        do {
-            n--;
-            if (n < 0) {
-                if (seg->m_track->m_loops)
-                    n += seg->m_track->m_count;
-                else
-                    n = start;
-            }
-        } while (!FindFreeRoadNode((unsigned short)n, seg, (CRacer *)d, toPoint, pseg, pnode) && n != start);
+    bool ok = FindFreeRoadNode((unsigned short)node, seg, (CRacer *)d, toPoint, pseg, pnode) ? true : found;
+    int start = node;
+    while (!ok) {
+        node--;
+        if (node < 0) {
+            if (seg->m_track->m_loops)
+                node += seg->m_track->m_count;
+            else
+                node = start;
+        }
+        if (FindFreeRoadNode((unsigned short)node, seg, (CRacer *)d, toPoint, pseg, pnode) || node == start)
+            break;
     }
     if ((*pseg)->m_track->m_nodes[*pnode].m_flags & 0xC0)
         Func_18E3E0((CB3PlayerCar *)d);

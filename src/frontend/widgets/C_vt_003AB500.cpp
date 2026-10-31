@@ -130,6 +130,37 @@ struct CHudSprite;
 void HudDrawBar(CHudSprite *spr, void *ctx);        // 0x48430
 void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst);     // 0xD3CB0
 
+// The same with the 1.0f (pool 0x3B168C) passed in: SetRowType loads it once into a register at entry and
+// stores it for both the node and the row (esc255; six g_k3B168C[0] reads reload it per store, 143 vs 24).
+static __forceinline CGt2dFrame *FeAddChildRowK(CGt2dFrame *parent, float one)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = one;
+    n->size.y = one;
+    n->colour.x = one;
+    n->colour.y = one;
+    n->colour.z = one;
+    n->colour.w = one;
+    return n;
+}
+
 // 0x1C1530 CGt2dFrame::AddChild inlined (as FeAddChildInline below, declared before its first use here).
 static __forceinline CGt2dFrame *FeAddChildRow(CGt2dFrame *parent)
 {
@@ -190,7 +221,7 @@ static __forceinline void FeResetRectRow(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000e3f20 ?SetRowType@CB3PostEventComponent@@QAEXHHH@Z (NONMATCHING esc202: 119 -> 24: `CVec2 sz(width, 30.0f)` first with a literal height (the game folds pivot.y*30 = 15.0f), k*19/k*38 as ky/kx locals, inv = 1/sz.x, invSize = k? * inv * sz.y, `pos = anchor - pivot * sz` through the CVec2 operators (the game's stack temporaries), and item->m_04 re-read after FeCopySprite; left: only the invSize.x multiply/store is scheduled before the pos store where the game puts it after pos.x; tried: y before x (25), x after pos/size (79), x after pivot/anchor (25), CVec2(kx*.., ky*..) ctor (44), CVec2(kx,ky) * s (91-107), h local (123); best score 24)
+// FUNCTION: 0x000e3f20 ?SetRowType@CB3PostEventComponent@@QAEXHHH@Z (NONMATCHING score 24 again (esc255: esc240's incomplete-array g_k3B168C made every read a reload, 143; one `const float one = g_k3B168C[0]` local for the node, row and k/inv, scale its own copy); esc202: 119 -> 24: `CVec2 sz(width, 30.0f)` first with a literal height (the game folds pivot.y*30 = 15.0f), k*19/k*38 as ky/kx locals, inv = 1/sz.x, invSize = k? * inv * sz.y, `pos = anchor - pivot * sz` through the CVec2 operators (the game's stack temporaries), and item->m_04 re-read after FeCopySprite; left: only the invSize.x multiply/store is scheduled before the pos store where the game puts it after pos.x; tried: y before x (25), x after pos/size (79), x after pivot/anchor (25), CVec2(kx*.., ky*..) ctor (44), CVec2(kx,ky) * s (91-107), h local (123); best score 24)
 // Makes item `index` a row of kind `b` (a is its type): a centre node under the row's root and a
 // background bar sprite (width by kind), plus a dimmed copy for types from 6 up.
 void CB3PostEventComponent::SetRowType(int index, int a, int b)
@@ -198,19 +229,20 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
     int layer = m_layer + 1;
     CFeRowItem *item = &m_items[index];
     float width;
-    float scale = g_k3B168C[0];
+    const float one = g_k3B168C[0];         // one load at entry (the game's xmm1); scale is its own copy (xmm6)
+    float scale = one;
     float centre = g_fe_571A14;
-    CGt2dFrame *n = FeAddChildRow((CGt2dFrame *)m_12c);
+    CGt2dFrame *n = FeAddChildRowK((CGt2dFrame *)m_12c, one);
     item->m_08 = (int)n;
     CFeSpriteDef *rs = (CFeSpriteDef *)item->m_08;
     rs->pos.x = 0.0f;
     rs->pos.y = 0.0f;
-    rs->size.x = g_k3B168C[0];
-    rs->size.y = g_k3B168C[0];
-    rs->colour.x = g_k3B168C[0];
-    rs->colour.y = g_k3B168C[0];
-    rs->colour.z = g_k3B168C[0];
-    rs->colour.w = g_k3B168C[0];
+    rs->size.x = one;
+    rs->size.y = one;
+    rs->colour.x = one;
+    rs->colour.y = one;
+    rs->colour.z = one;
+    rs->colour.w = one;
     m_1c8[index] = (signed char)a;
     m_1c8[8 + index] = (signed char)b;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
@@ -235,10 +267,10 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
         break;
     }
     CVec2 sz(width, 30.0f);
-    float k = g_k3B168C[0] / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float k = one / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float ky = k * 19.0f;
     float kx = k * 38.0f;
-    float inv = g_k3B168C[0] / sz.x;
+    float inv = one / sz.x;
     float iy = ky * inv;
     float ix = kx * inv;
     spr->invSize.x = iy * sz.y;
@@ -2075,7 +2107,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     }
 }
 
-// FUNCTION: 0x000e6320 ?Func_E6320@CB3PostEventComponent@@QAEXHHHH@Z (NONMATCHING esc202: 251 -> 182 with SetRowType's bar set-up form in both bar blocks (the wrap block: sz2/anchor2 CVec2s first, label->pos.x - 30.0f literal); left: the 1.0 hoist lands in XMM0 (game XMM1) from the AddChild stores on, which renumbers the rest; prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
+// FUNCTION: 0x000e6320 ?Func_E6320@CB3PostEventComponent@@QAEXHHHH@Z (NONMATCHING score 221 (was 262 after esc240's g_k3B168C[] change): esc255 `one` local for the first bar block; esc202: 251 -> 182 with SetRowType's bar set-up form in both bar blocks (the wrap block: sz2/anchor2 CVec2s first, label->pos.x - 30.0f literal); left: the 1.0 hoist lands in XMM0 (game XMM1) from the AddChild stores on, which renumbers the rest; prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
 // Adds a tally row (this=EAX, index=EDX): a centre node and a bar sprite of the default row width,
 // then the text (a plain string for a count of 1, else textB with the count formatted in) centred
 // at x=320 in a text sprite, and the bar resized to wrap that text (60 wider, 30 left of it).
@@ -2083,29 +2115,30 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
 {
     CFeRowItem *item = &m_items[index];
     int layer = m_layer + 1;
-    CGt2dFrame *n = FeAddChildRow((CGt2dFrame *)m_12c);
+    const float one = g_k3B168C[0];         // one load, kept in a register (as SetRowType)
+    CGt2dFrame *n = FeAddChildRowK((CGt2dFrame *)m_12c, one);
     item->m_08 = (int)n;
     CFeSpriteDef *rs = (CFeSpriteDef *)item->m_08;
     rs->pos.x = 0.0f;
     rs->pos.y = 0.0f;
-    rs->size.x = g_k3B168C[0];
-    rs->size.y = g_k3B168C[0];
-    rs->colour.x = g_k3B168C[0];
-    rs->colour.y = g_k3B168C[0];
-    rs->colour.z = g_k3B168C[0];
-    rs->colour.w = g_k3B168C[0];
+    rs->size.x = one;
+    rs->size.y = one;
+    rs->colour.x = one;
+    rs->colour.y = one;
+    rs->colour.z = one;
+    rs->colour.w = one;
     m_1c8[index] = 3;
     m_1c8[8 + index] = 4;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
     CVec2 sz(g_fe_5719C8, g_k3A7964);
-    float k = g_k3B168C[0] / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float k = one / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float ky = k * 19.0f;
     float kx = k * g_k399654;
-    float inv = g_k3B168C[0] / sz.x;
+    float inv = one / sz.x;
     spr->invSize.x = kx * inv * sz.y;
     spr->invSize.y = ky * inv * sz.y;
-    CVec2 pivot(g_k3B168C[0], 15.0f);
+    CVec2 pivot(one, 15.0f);
     CVec2 anchor(g_fe_571A14, 0.0f);
     spr->pos = anchor - pivot * sz;
     spr->size = sz;
@@ -2131,7 +2164,7 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     CVec2 oldSize = spr->size;
     CVec2 sz2(label->size.x + 60.0f, oldSize.y);
     CVec2 anchor2(label->pos.x - 30.0f, oldPos.y);
-    float k2 = g_k3B168C[0] / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float k2 = g_k3B168C[0] / ((g_hudGridRight - g_hudGridLeft) * 32.0f);   // re-read: `one` here 225 vs 221
     float ky2 = k2 * 19.0f;
     float kx2 = k2 * g_k399654;
     float inv2 = g_k3B168C[0] / sz2.x;
