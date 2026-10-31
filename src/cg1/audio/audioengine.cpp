@@ -1428,7 +1428,8 @@ struct SSetVoiceRaw
     unsigned char  noScale;             // +0x3F
 };
 
-// FUNCTION: 0x001cc3e0 ?SetParams@CVoice@@QAEXPBUCSoundParams@@@Z (NONMATCHING only XMM register numbers: the game keeps the frequency in XMM1 and the hoisted 0.0 in XMM2, ours the reverse, which re-homes the flags&0x10 arms' temporaries and the shared RwSoundSetParam tail; tried: group volume loaded first (fixed the entry), !(f<0), ternary clamp, one shared scale local; p591: level inlined at each use (160 lines), level declared inside the if (212), level*m_20 operand order (184), all worse than the current)
+// FUNCTION: 0x001cc3e0 ?SetParams@CVoice@@QAEXPBUCSoundParams@@@Z
+// (formerly NONMATCHING XMM numbering: fixed by one shared `out` float for the handle values and the volume, as ddc / Func_1CC700)
 void CVoice::SetParams(const CSoundParams *params)
 {
     SSetVoiceRaw *v = (SSetVoiceRaw *)this;
@@ -1448,37 +1449,44 @@ void CVoice::SetParams(const CSoundParams *params)
                 RwSoundSetParam(v->sound->handle, 5, 1, params->m_maxDistance);
             v->m_2c = params->m_maxDistance;
         }
-        if (!(params->m_frequency < 0.0f))
+        if (params->m_frequency >= 0.0f)
             v->m_20 = params->m_frequency;
-        if (v->flags & 0x10) {
+        float out;
+        void *handle;
+        if (0x10 & v->flags) {
             v->sound->m_78 = v->m_20 * level;
-            if (v->sound->handle)
-                RwSoundSetParam(v->sound->handle, 6, 1, v->m_20 * level);
+            handle = v->sound->handle;
+            if (handle) {
+                out = v->m_20 * level;
+                RwSoundSetParam(handle, 6, 1, out);
+            }
         } else {
-            v->sound->m_78 = v->m_20 * g_streamBaseVolume * level;
-            if (v->sound->handle)
-                RwSoundSetParam(v->sound->handle, 6, 1, v->m_20 * g_streamBaseVolume * level);
+            float base = g_streamBaseVolume;
+            v->sound->m_78 = level * (v->m_20 * base);
+            handle = v->sound->handle;
+            if (handle) {
+                out = level * (v->m_20 * base);
+                RwSoundSetParam(handle, 6, 1, out);
+            }
         }
         if (params->m_volume >= 0.0f) {
-            float vol = params->m_volume;
-            v->volume = vol;
-            if (vol < 0.0f)
-                vol = 0.0f;
-            else if (vol > 1.0f)
-                vol = 1.0f;
-            v->volume = vol;
+            float requested = params->m_volume;
+            v->volume = requested;
+            v->volume = requested < 0.0f ? 0.0f : (requested > 1.0f ? 1.0f : requested);
         }
-        float out = v->volume;
         if (!v->noScale)
-            out *= g_audio4A1EF0;
+            out = v->volume * g_audio4A1EF0;
+        else
+            out = v->volume;
         out *= groupVol;
         if (out < 0.0f)
             out = 0.0f;
         else if (out > 1.0f)
             out = 1.0f;
         v->sound->volume = (unsigned char)(unsigned)(out * 255.0f);
-        if (v->sound->handle)
-            RwSoundSetParam(v->sound->handle, 7, 1, out);
+        handle = v->sound->handle;
+        if (handle)
+            RwSoundSetParam(handle, 7, 1, out);
         if (params->m_vx != FLT_MIN || params->m_vy != FLT_MIN || params->m_vz != FLT_MIN) {
             v->sound->vel = *(const CVec3f *)&params->m_vx;
             if (v->sound->handle)
@@ -1495,16 +1503,12 @@ void CVoice::SetParams(const CSoundParams *params)
                 RwSoundSetParam(v->sound->handle, 9, 1, *(const float *)&params->m_voice);
         }
         v->started = 0;
-        PoolVoiceUpdate((CPoolVoice *)this);
-        v->flags |= 0x20;
-    } else {
-        if (v->flags & 0x80) {
-            v->flags &= 0x7F;
-            v->started = 1;
-        }
-        PoolVoiceUpdate((CPoolVoice *)this);
-        v->flags |= 0x20;
+    } else if (v->flags & 0x80) {
+        v->started = 1;
+        v->flags &= 0x7F;
     }
+    PoolVoiceUpdate((CPoolVoice *)this);
+    v->flags |= 0x20;
 }
 
 // FUNCTION: 0x001cc700 Func_1CC700 (MATCH: the game multiplies master as `master * (m_20 * base)` in the base arm, and the b3f arm is `if (!b3f) f = m_1C * g_audio4A1EF0; else f = m_1C;` (the global multiply in its own arm); the swapped-operand and `g * f` spellings scored 26)
@@ -2425,7 +2429,7 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
     }
 }
 
-// FUNCTION: 0x001cae30 (NONMATCHING entry now equal (esc201: the serial copy `mov ecx,eax` is the inline NextChannelSerial(), 131 -> 114); left: from +0x102 the hoisted 0.0 sits in XMM1 in the game (ours XMM2), which moves the group-volume product to XMM0 and the clamp's `store 1.0; ja; store v` select; tried: serial local vs ch->serial = g++, sound+8 reloaded per call vs cached, >= 0 compares, esc201: ternary clamp `v < 0 ? 0 : (v > 1 ? 1 : v)` (114, same); best score 114)
+// FUNCTION: 0x001cae30 (NONMATCHING hk: ddc's clamp/min/max-distance arm shapes ported (114 -> 40); left: the game computes the volume in XMM0 with the hoisted 0.0 in XMM1 (mulss xmm0,[gain] memory operand), ours has 0.0 in XMM2 and loads gain into a register; tried: const aliases of g_audio4A1EF0/g_streamBaseVolume (ddc read them as extern const D_ objects; no change), v = v * gain; suspect: XMM allocation, best score 40; older notes: entry now equal (esc201: the serial copy `mov ecx,eax` is the inline NextChannelSerial(), 131 -> 114); left: from +0x102 the hoisted 0.0 sits in XMM1 in the game (ours XMM2), which moves the group-volume product to XMM0 and the clamp's `store 1.0; ja; store v` select; tried: serial local vs ch->serial = g++, sound+8 reloaded per call vs cached, >= 0 compares, esc201: ternary clamp `v < 0 ? 0 : (v > 1 ? 1 : v)` (114, same); best score 114)
 // Starts the cue `params` on the channel: detaches what the handles played, sets the pitch, gain, ranges,
 // velocity and start offset on both handles (a stereo cue has a second one) and leaves the channel idle.
 void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
@@ -2464,27 +2468,34 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
     else
         v = g_audio4A1EF0 * groupVol;
     v *= ch->gain;
-    v = v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
-    RwDspSetValueF(ch->handleA, v);
-    if (ch->handleB)
-        RwDspSetValueF(ch->handleB, v);
-    if (params->m_minDistance != FLT_MIN) {
-        Rw20BC40(ch->handleA, params->m_minDistance);
-        if (ch->handleB)
-            Rw20BC40(ch->handleB, params->m_minDistance);
+    float clamped;
+    if (v < 0.0f) {
+        clamped = 0.0f;
     } else {
+        clamped = 1.0f;
+        if (!(v > clamped))
+            clamped = v;
+    }
+    RwDspSetValueF(ch->handleA, clamped);
+    if (ch->handleB)
+        RwDspSetValueF(ch->handleB, clamped);
+    if (params->m_minDistance == FLT_MIN) {
         Rw20BC40(ch->handleA, 10.0f);
         if (ch->handleB)
             Rw20BC40(ch->handleB, 10.0f);
-    }
-    if (params->m_maxDistance != FLT_MIN) {
-        Rw20BC60(ch->handleA, params->m_maxDistance);
-        if (ch->handleB)
-            Rw20BC60(ch->handleB, params->m_maxDistance);
     } else {
+        Rw20BC40(ch->handleA, params->m_minDistance);
+        if (ch->handleB)
+            Rw20BC40(ch->handleB, params->m_minDistance);
+    }
+    if (params->m_maxDistance == FLT_MIN) {
         Rw20BC60(ch->handleA, 50.0f);
         if (ch->handleB)
             Rw20BC60(ch->handleB, 50.0f);
+    } else {
+        Rw20BC60(ch->handleA, params->m_maxDistance);
+        if (ch->handleB)
+            Rw20BC60(ch->handleB, params->m_maxDistance);
     }
     if (params->m_vx != FLT_MIN || params->m_vy != FLT_MIN || params->m_vz != FLT_MIN) {
         RwSoundSetVelocity(ch->handleA, &params->m_vx);

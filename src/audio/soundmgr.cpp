@@ -16,6 +16,7 @@
 #include "game/savegame.h"
 #include "input/options.h"
 #include "app/racetask.h"
+#include "core/conv.h"
 
 extern CLock g_audioLockA;              // 0x003FA67C (busy, owner, pad, value)
 extern CLock g_audioLockB;              // 0x003FA69C
@@ -117,7 +118,12 @@ bool CSoundMgr::Start()
     return true;
 }
 
-// FUNCTION: 0x00135350 ?ApplyOptions@CSoundMgr@@QAEXPBUCGameOptions@@@Z (NONMATCHING only the g_sfxScaleB load comes after the two volume stores, game loads it right after the levelA store; tried: store orders, scaleB local, `float levelB = g_sfxScaleB * volume;` before the volume stores (sibling 0x153DBF shape: load right, mulss hoisted, score 7), volume2 = mix->volume, unescaping g_sfxScaleB in the driver puts the load right but hoists the mulss too; suspect: aliasing/escape of g_sfxScaleB or the volume fields being a real CMusicPlayer member; esc185 (all 3 with the
+extern const float g_sfxScaleBc;
+#pragma comment(linker, "/alternatename:?g_sfxScaleBc@@3MB=?g_sfxScaleB@@3MA")
+
+// FUNCTION: 0x00135350 ?ApplyOptions@CSoundMgr@@QAEXPBUCGameOptions@@@Z
+// g_sfxScaleB is read through a const alias (g_sfxScaleBc, ddc matched with an extern const object): with the MATCH_VOLATILE
+// volume stores a non-const global would be reloaded after them. (formerly NONMATCHING score 3: only the g_sfxScaleB load comes after the two volume stores, game loads it right after the levelA store; tried: store orders, scaleB local, `float levelB = g_sfxScaleB * volume;` before the volume stores (sibling 0x153DBF shape: load right, mulss hoisted, score 7), volume2 = mix->volume, unescaping g_sfxScaleB in the driver puts the load right but hoists the mulss too; suspect: aliasing/escape of g_sfxScaleB or the volume fields being a real CMusicPlayer member; esc185 (all 3 with the
 // escaped driver, all 7 with g_sfxScaleA/B unescaped and written by a noinline loader as 0x153B80 does, which the game's
 // four plain references allow): levelB from mix->volume / mix->volume2, volume * scaleB, chained volume stores,
 // levelB local before the volume stores, scaleB local after levelA, v2 local, levelB from volume/volume2 reload, scaleB*volume after the stores as two statements: all 7, the mulss is hoisted above the 0x62D8 store; best score 3)
@@ -151,9 +157,11 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
         volume = options->sfxVolume * g_sfxVolumeStep;
     }
     mix->levelA = g_sfxScaleA * volume;
-    mix->volume = volume;
-    mix->volume2 = mix->volume;
-    mix->levelB = g_sfxScaleB * volume;
+    // MATCH_VOLATILE: plain stores let MSVC hoist the levelB multiply above them (ddc's only matching form).
+    MATCH_VOLATILE float *volumes = &mix->volume;
+    volumes[0] = volume;
+    volumes[3] = volume;
+    mix->levelB = g_sfxScaleBc * volume;
     if (options->stereo) {
         mix->mono = false;
         if (mix->altMixer)

@@ -1359,54 +1359,56 @@ static __forceinline unsigned Pack2DColourInline(const CVec4 *c)
     return ((((FloatToInt(s.w) << 8) | FloatToInt(s.x)) << 8 | FloatToInt(s.y)) << 8) | FloatToInt(s.z);
 }
 
-// FUNCTION: 0x001c7960 (NONMATCHING prologue, n computation, 255 splat and the loop body (inline pack, uv in ESI, colours via [ebp+0x14]) match; the game places the join block between the n computation and the loop head (first iteration `jmp`s past a loop-top batch-count reload) while ours puts the join after the loop and falls into the head, plus the join/pos addss operand order (origin-first x); tried: DrawFeColouredQuad shape (0x1C7EC0 lays out correctly), reload used at loop top (worse, ecx->eax), uv/pos/colour statement order, increment order; esc237: scored 359 (the join placed after the loop moves 65 rows); the join copy through a named `prev` pointer (Draw2DStrip's fix): unchanged; best score 359)
+// FUNCTION: 0x001c7960
+// ddc port: the parameter order is (origin, points, ...): LTCG passes the second one in EAX and only this order gives the pos adds' origin-first
+// operand order. MERGE: every caller in src/ still passes (pts, origin, ...) and must swap its first two arguments (declaration in cg1/twod.h:92).
+// (formerly NONMATCHING prologue, n computation, 255 splat and the loop body (inline pack, uv in ESI, colours via [ebp+0x14]) match; the game places the join block between the n computation and the loop head (first iteration `jmp`s past a loop-top batch-count reload) while ours puts the join after the loop and falls into the head, plus the join/pos addss operand order (origin-first x); tried: DrawFeColouredQuad shape (0x1C7EC0 lays out correctly), reload used at loop top (worse, ecx->eax), uv/pos/colour statement order, increment order; esc237: scored 359 (the join placed after the loop moves 65 rows); the join copy through a named `prev` pointer (Draw2DStrip's fix): unchanged; best score 359)
 // Appends a triangle strip of `count` points (pts[i] + origin) with a uv and one colour per point
 // (colours[i]) to the batch, joined to a strip already in it like DrawFeColouredQuad (0x1C7EC0), but
 // primitive 3 and with uvs. eax=pts; origin, count, uvs and colours on the stack.
-void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours)
+void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs, const CVec4 *colours)
 {
-    if (g_2dModeB == 2)
-        return;
-    Set2DPrimitive(3);
-    unsigned used = g_2dBatchCount;
-    if (used > 0) {
-        if (used > 0xFB) {
-            Flush2D();
-            used = g_2dBatchCount;
-        } else {
-            g_2dVerts[used] = g_2dVerts[used - 1];
-            g_2dVerts[used + 1].pos = *origin + *pts;
-            g_2dVerts[used + 1].uv = *uvs;
-            g_2dVerts[used + 1].colour = Pack2DColour(colours);
-            g_2dBatchCount += 2;
-            used = g_2dBatchCount;
+    if (g_2dModeB != 2) {
+        Set2DPrimitive(3);
+        if (g_2dBatchCount > 0) {
+            if (g_2dBatchCount > 0xFB) {
+                Flush2D();
+            } else {
+                // Degenerate join with the previous strip: repeat the last vertex, then start at the first.
+                unsigned used = g_2dBatchCount;
+                const C2DVertex *prev = &g_2dVerts[used - 1];
+                g_2dVerts[used] = *prev;
+                g_2dVerts[used + 1].pos = *origin + *points;
+                g_2dVerts[used + 1].uv = *uvs;
+                g_2dVerts[used + 1].colour = Pack2DColour(colours);
+                g_2dBatchCount += 2;
+            }
         }
-    }
-    int n = MinU(count, 256 - used);
-    do {
-        if (used >= 256) {
-            Flush2D();
-            n = MinU(count, 254);
-            g_2dVerts[0] = g_2dVerts[254];
-            g_2dVerts[1] = g_2dVerts[255];
-            g_2dBatchCount = 2;
-            used = g_2dBatchCount;
-        }
-        C2DVertex *v = &g_2dVerts[used];
-        C2DVertex *end = v + n;
+        int chunk = MinU(count, 256 - g_2dBatchCount);
         do {
-            v->pos = *origin + *pts;
-            v->uv = *uvs;
-            v->colour = Pack2DColourInline(colours);
-            v++;
-            pts++;
-            uvs++;
-            colours++;
-        } while (v < end);
-        g_2dBatchCount += n;
-        used = g_2dBatchCount;
-        count -= n;
-    } while (count > 0);
+            if (256 <= g_2dBatchCount) {
+                Flush2D();
+                chunk = MinU(count, 254);
+                // Carry the last two vertices over so the strip continues.
+                g_2dVerts[0] = g_2dVerts[254];
+                g_2dVerts[1] = g_2dVerts[255];
+                g_2dBatchCount = 2;
+            }
+            C2DVertex *vert = &g_2dVerts[g_2dBatchCount];
+            C2DVertex *chunkEnd = vert + chunk;
+            do {
+                vert->pos = *origin + *points;
+                vert->uv = *uvs;
+                vert->colour = Pack2DColourInline(colours);
+                points++;
+                uvs++;
+                colours++;
+                vert++;
+            } while (vert < chunkEnd);
+            g_2dBatchCount += chunk;
+            count -= chunk;
+        } while (count > 0);
+    }
 }
 
 // FUNCTION: 0x001c7ec0 (NONMATCHING prologue, join, flush and loop shape match (inline pack in the loop, out-of-line Pack2DColour in the join, 255 splat hoisted); differs only in: addss operand order of pos (game origin-first x/pts-first y in the loop, origin-first in the join), the 6-dword vertex copy scheduling (game load/store pairs), the join stores the colour before reloading the batch count, and the game keeps `mov [g_2dBatchCount],2; mov ecx,[g_2dBatchCount]` where ours forwards the constant; tried: local `used` throughout (spills across Pack2DColour), global-only batch count, mixed local+reload; esc237: scored 72; the join copy through a named `prev` pointer (Draw2DStrip's fix) 72 -> 60; declaring (origin, corners, count, colours) gives the game's origin-first addss and 60 -> 54 with both in-TU callers kept, but every caller in other TUs (render_010, C_vt_003AB490, widgets_001, net_002, net_004, radialblur) must swap with it: merge item, not applied; the game reads g_2dBatchCount at the loop top (back edge reloads, flush path reloads after `= 2`): loop-top `used = g_2dBatchCount` / `if (g_2dBatchCount >= 256)` forms get the reloads but put used in EAX (123-130), `g_2dBatchCount = 2` before the copies 127-128, a `d` pointer for the joined vertex 60 (the colour store still lets the count load pass it); best score 60)

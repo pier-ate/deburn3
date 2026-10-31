@@ -214,20 +214,27 @@ static inline bool FlowState170_LinkDown()
     return false;
 }
 
-// FUNCTION: 0x0006e370 (NONMATCHING default `jne` lands on the case-3 ret copy, game's on the final ret; tried: inline bool helper with returns + switch fallthrough (63 -> 1), return/break per arm, default: break, if/else in case 1 (7), if/else-if form (79), duplicated case-3 body with return (7), goto into case 3 (1), guard return (22), switch default return (20), plain-read helper (20); suspect: which identical ret copy the default edge picks; best score 1)
+// FUNCTION: 0x0006e370
+// ddc port (MATCH 11/11): case 1 as an if/else with both arms calling Func_FC9F0 first, volatile int* compares.
+// (formerly NONMATCHING score 1: default `jne` lands on the case-3 ret copy, game's on the final ret; tried: inline bool helper with returns + switch fallthrough (63 -> 1), return/break per arm, default: break, if/else in case 1 (7), if/else-if form (79), duplicated case-3 body with return (7), goto into case 3 (1), guard return (22), switch default return (20), plain-read helper (20); suspect: which identical ret copy the default edge picks; best score 1)
 // The m_18 chain is an inlined bool helper with per-test returns (esc23). The helper reads the field as volatile: with a plain read the
 // game's reload per compare is lost and the score is 20 (hk1_01).
 // Sub-state 4.
 void FlowState170_Mode4(int result)
 {
     switch (result) {
-    case 1:
-        if (FlowState170_LinkDown()) {
+    case 1: {
+        MATCH_VOLATILE int *kind = &g_xnetLink.m_18;    // ddc: a volatile read per compare is the only form that matches
+        if (!(*kind == 4 || *kind == 6 || *kind == 3 || *kind == 5)) {
+            g_netSession.Func_FC9F0();
+            g_menuFlow.SetState(kState_610, 0);
+        } else {
             g_netSession.Func_FC9F0();
             reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                  // 0x4D5378
             reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
-            break;
         }
+        break;
+    }
     case 3:
         g_netSession.Func_FC9F0();
         g_menuFlow.SetState(kState_610, 0);

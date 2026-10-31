@@ -1,26 +1,42 @@
 // View camera update and its texture-projection matrix (config/tu_split.csv tu 551).
 #include "cg1/viewcamera.h"
+#include "core/rdataconst.h"
+
+// Row by row through CVec4::operator= (what CMatrix's implicit copy would do).
+static inline void CopyMatrix(CMatrix &dst, const CMatrix &src)
+{
+    dst.row[0] = src.row[0];
+    dst.row[1] = src.row[1];
+    dst.row[2] = src.row[2];
+    dst.row[3] = src.row[3];
+}
 
 // FUNCTION: 0x001c8870  (NONMATCHING: convention matches; SSE scheduling differs: the game keeps -0.5f as a memory operand and 0.5f in XMM2)
-CMatrix TexProjection(const CMatrix &cam, const CVec2 &invWindow, const CVec2 &offset)
+CMatrix TexProjection(const CMatrix &cam, const CVec2 &offset, const CVec2 &invWindow)
 {
-    float sx = invWindow.x * -0.5f;
-    float sy = invWindow.y * -0.5f;
-    float tx = 0.5f - sx * offset.x;
     CMatrix r;
-
-    CVec4 c0 = Vec4Add(cam.row[0] * sx, cam.row[2] * tx);
-    r.row[0].x = c0.x;
-    r.row[1].x = c0.y;
-    r.row[2].x = c0.z;
-    r.row[3].x = 0.5f - (tx + cam.row[3].Dot(c0));
-
-    float ty = offset.y * sy + 0.5f;
-    CVec4 c1 = Vec4Add(cam.row[1] * sy, cam.row[2] * ty);
-    r.row[0].y = c1.x;
-    r.row[1].y = c1.y;
-    r.row[2].y = c1.z;
-    r.row[3].y = 0.5f - (ty + cam.row[3].Dot(c1));
+    float sy;
+    {
+        float sx = invWindow.x * -0.5f;
+        sy = invWindow.y * -0.5f;
+        float tx = 0.5f - sx * offset.x;
+        CVec4 c0;
+        c0.v = _mm_add_ps(_mm_mul_ps(cam.row[0].v, _mm_load1_ps(&sx)), _mm_mul_ps(cam.row[2].v, _mm_load1_ps(&tx)));
+        r.row[0].x = c0.x;
+        r.row[1].x = c0.y;
+        r.row[2].x = c0.z;
+        r.row[3].x = 0.5f - (tx + cam.row[3].Dot(c0));
+    }
+    {
+        float s = sy;
+        float ty = offset.y * sy + 0.5f;
+        CVec4 c1;
+        c1.v = _mm_add_ps(_mm_mul_ps(cam.row[1].v, _mm_load1_ps(&s)), _mm_mul_ps(cam.row[2].v, _mm_load1_ps(&ty)));
+        r.row[0].y = c1.x;
+        r.row[1].y = c1.y;
+        r.row[2].y = c1.z;
+        r.row[3].y = 0.5f - (ty + cam.row[3].Dot(c1));
+    }
 
     r.row[0].z = cam.row[2].x;
     r.row[1].z = cam.row[2].y;
@@ -29,7 +45,9 @@ CMatrix TexProjection(const CMatrix &cam, const CVec2 &invWindow, const CVec2 &o
     return r;
 }
 
-// FUNCTION: 0x001c8a60  (NONMATCHING: CQuatPos::ToMatrix is now called out of line as in the game (esc1: it is a plain function); remaining: `this` in ESI where the game has EDI (and the matrix pointer in EDI/ESI swapped); tried (esc1): 3 bracketings of the fov product, (fov * 0.5f) * DEG_TO_RAD keeps the two mulss)
+// FUNCTION: 0x001c8a60
+// (ddc port: w/h locals, `inv` reference, tmp0/tmp1 pointer copies place the RwMatrixUpdate push, CopyMatrix places the add esp;
+// TexProjection takes (cam, offset, invWindow) so invWindow lands in EDX)
 void CViewCamera::Update()
 {
     CMatrix m;
@@ -48,20 +66,24 @@ void CViewCamera::Update()
     mat->at.z    = m.row[2].z;
     mat->pos.x   = m.row[3].x;
     mat->pos.y   = m.row[3].y;
+    RwMatrix *tmp0 = mat;
     mat->pos.z   = m.row[3].z;
-    mat->flags   = rwMATRIXTYPEORTHONORMAL;
+    RwMatrix *tmp1 = tmp0;
+    tmp1->flags  = rwMATRIXTYPEORTHONORMAL;
     RwMatrixUpdate(mat);
     mat->flags   = rwMATRIXTYPEORTHONORMAL;
     RwFrameUpdateObjects(frame);
 
     float fov = m_target->m_fov;
-    float t = Tan((fov * 0.5f) * DEG_TO_RAD);
-    m_viewWindow.x = m_windowScale * t;
-    m_viewWindow.y = m_viewWindow.x / m_aspect;
-    m_invWindow.x  = 1.0f / m_viewWindow.x;
-    m_invWindow.y  = 1.0f / m_viewWindow.y;
+    float w = Tan((fov * 0.5f) * DEG_TO_RAD) * m_windowScale;
+    m_viewWindow.x = w;
+    float h = w / m_aspect;
+    m_viewWindow.y = h;
+    CVec2 &inv = m_invWindow;
+    inv.x = 1.0f / w;
+    inv.y = 1.0f / h;
     RwCameraSetViewWindow(m_camera, (const RwV2d *)&m_viewWindow);
     m_fov = fov;
 
-    m_texProj = TexProjection(m, m_invWindow, m_offset);
+    CopyMatrix(m_texProj, TexProjection(m, m_offset, inv));
 }

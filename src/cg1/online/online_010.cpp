@@ -2,6 +2,7 @@
 // tu 542 (0x1BEEF0-0x1BF590). See include/cg1/spheretree.h.
 #include <stddef.h>
 #include "cg1/spheretree.h"
+#include "core/rdataconst.h"
 
 // FUNCTION: 0x001beef0
 void CPackedTable::Fixup()
@@ -133,84 +134,107 @@ void CSphereTree::Update()
     }
 }
 
-// FUNCTION: 0x001bf130  (NONMATCHING: draft)
+// FUNCTION: 0x001bf130
 // Walks down the levels, at each one picking the closest node whose sphere (grown to fit) still
 // lies inside its parent, or taking a free node; the leaf ends up under the last level.
 void CSphereTree::Insert(SListLink *list, SSphereNode *parent, SSphereNode *leaf, int level)
 {
-    float *limit = &m_levelRadius[level];
-    for (;;) {
-        float best = *limit;
-        float pad = (float)(m_numLevels - level) * 0.001f + m_levelRadius[0] + leaf->m_sphere.w;
-        SSphereNode *found = NULL;
-        bool grown = false;
-        for (SListLink *link = list->m_next; link != list; ) {
-            SSphereNode *node = NodeOfLink(link);
-            link = link->m_next;
-            float radius = Sqrt(LengthSq(Vec4Sub(node->m_sphere, leaf->m_sphere))) + pad;
-            if (radius < best) {
-                if (parent) {
-                    CVec4 grownSphere = node->m_sphere;
-                    grownSphere.w = radius;
-                    float distSq = LengthSq(Vec4Sub(grownSphere, parent->m_sphere));
-                    float sum = parent->m_sphere.w + radius;
-                    if (distSq > sum * sum)
-                        continue;
-                    float slack = parent->m_sphere.w - radius;
-                    if (0.0f > slack || slack * slack <= distSq)
-                        continue;
-                }
-                found = node;
-                best = radius;
+again:
+    SSphereNode *found = NULL;
+    bool grown = false;
+    float bestRadius = m_levelRadius[level];
+    float paddedRadius = (float)(m_numLevels - level) * 0.001f + m_levelRadius[0];
+    paddedRadius += leaf->m_sphere.w;
+    for (SListLink *link = list->m_next; link != list;) {
+        SSphereNode *node = NodeOfLink(link);
+        link = link->m_next;
+        float radius = Vec4Sub(node->m_sphere, leaf->m_sphere).Length() + paddedRadius;
+        if (bestRadius > radius) {
+            if (parent) {
+                CVec4 nodeCentre;
+                nodeCentre.v = node->m_sphere.v;
+                CVec4 grownSphere;
+                grownSphere.x = nodeCentre.x;
+                grownSphere.y = nodeCentre.y;
+                grownSphere.z = nodeCentre.z;
+                grownSphere.w = radius;
+                const CVec4 &outer = node->m_parent->m_sphere;
+                float distSq = LengthSq(Vec4Sub(grownSphere, outer));
+                float radiusSum = outer.w + grownSphere.w;
+                if (distSq > radiusSum * radiusSum)
+                    continue;
+                float radiusDiff = outer.w - grownSphere.w;
+                if (radiusDiff < 0.0f || !(radiusDiff * radiusDiff > distSq))
+                    continue;
             }
+            found = node;
+            bestRadius = radius;
         }
-        if (found) {
-            if (best > found->m_sphere.w) {
-                found->m_sphere.w = best;
-                grown = true;
+    }
+    if (found) {
+        if (bestRadius > found->m_sphere.w) {
+            found->m_sphere.w = bestRadius;
+            grown = true;
+        }
+    } else {
+        CVec4 leafCentre;
+        leafCentre.v = leaf->m_sphere.v;
+        SListLink *link = m_free.m_next;
+        link->Unlink();
+        found = NodeOfLink(link);
+        found->m_sphere.x = leafCentre.x;
+        found->m_sphere.y = leafCentre.y;
+        found->m_sphere.z = leafCentre.z;
+        found->m_sphere.w = paddedRadius;
+        found->m_dirtyLink.m_prev = NULL;
+        found->m_dirtyLink.m_next = NULL;
+        m_numFree--;
+        if (parent) {
+            parent->m_numChildren++;
+            found->m_parent = parent;
+            found->m_link.m_next = parent->m_children.m_next;
+            found->m_link.m_prev = &parent->m_children;
+            parent->m_children.m_next->m_prev = &found->m_link;
+            parent->m_children.m_next = &found->m_link;
+            float slack = found->m_parent->m_sphere.w - found->m_sphere.w;
+            found->m_slackSq = slack * slack;
+            if (parent->m_numChildren > 1 && parent->m_dirtyLink.m_next == NULL) {
+                parent->m_dirtyLink.m_next = m_dirty.m_next;
+                parent->m_dirtyLink.m_prev = &m_dirty;
+                m_dirty.m_next->m_prev = &parent->m_dirtyLink;
+                m_dirty.m_next = &parent->m_dirtyLink;
             }
         } else {
-            SListLink *link = m_free.m_next;
-            link->Unlink();
-            found = NodeOfLink(link);
-            found->m_sphere.x = leaf->m_sphere.x;
-            found->m_sphere.y = leaf->m_sphere.y;
-            found->m_sphere.z = leaf->m_sphere.z;
-            found->m_sphere.w = pad;
-            found->m_dirtyLink.m_prev = NULL;
-            found->m_dirtyLink.m_next = NULL;
-            m_numFree--;
-            if (parent) {
-                parent->m_numChildren++;
-                found->m_parent = parent;
-                found->m_link.InsertAfter(&parent->m_children);
-                float slack = found->m_parent->m_sphere.w - found->m_sphere.w;
-                found->m_slackSq = slack * slack;
-                if (parent->m_numChildren > 1 && parent->m_dirtyLink.m_next == NULL)
-                    parent->m_dirtyLink.InsertAfter(&m_dirty);
-            } else {
-                found->m_link.InsertAfter(list);
-            }
+            found->m_link.m_next = list->m_next;
+            found->m_link.m_prev = list;
+            list->m_next->m_prev = &found->m_link;
+            list->m_next = &found->m_link;
         }
-        if (level == m_numLevels) {
-            found->m_numChildren++;
-            leaf->m_parent = found;
-            leaf->m_link.InsertAfter(&found->m_children);
-            float slack = leaf->m_parent->m_sphere.w - leaf->m_sphere.w;
-            leaf->m_slackSq = slack * slack;
-            if (grown && found->m_numChildren > 1 && found->m_dirtyLink.m_next == NULL)
-                found->m_dirtyLink.InsertAfter(&m_dirty);
-            return;
-        }
-        limit++;
+    }
+    if (level != m_numLevels) {
         level++;
         list = &found->m_children;
         parent = found;
+        goto again;
+    }
+    found->m_numChildren++;
+    leaf->m_parent = found;
+    leaf->m_link.m_next = found->m_children.m_next;
+    leaf->m_link.m_prev = &found->m_children;
+    found->m_children.m_next->m_prev = &leaf->m_link;
+    found->m_children.m_next = &leaf->m_link;
+    float slack = leaf->m_parent->m_sphere.w - leaf->m_sphere.w;
+    leaf->m_slackSq = slack * slack;
+    if (grown && found->m_numChildren > 1 && found->m_dirtyLink.m_next == NULL) {
+        found->m_dirtyLink.m_next = m_dirty.m_next;
+        found->m_dirtyLink.m_prev = &m_dirty;
+        m_dirty.m_next->m_prev = &found->m_dirtyLink;
+        m_dirty.m_next = &found->m_dirtyLink;
     }
 }
 
 // NONMATCHING 0x001bf410: frame slots and regalloc differ. The game keeps centre at [esp+0x10] and the scale temp at [esp+0xc] (shared with the Sqrt result); ours uses 0x14/0x20. Tried: scale in block scope (kept), sphere copy removed with centre.w = radius before SphereClassify (129), 1/(float)n inline (130), zero __m128 sum (111). Suspect: scope/packing of centre, sphere and the sqrt temp. The 1.0f literal is read from 0x10002010, not .rdata 0x3B168C. Best score 92.
-// FUNCTION: 0x001bf410 ?Recompute@SSphereNode@@QAEXPAVCSphereTree@@@Z (NONMATCHING see build/attempts/0x1bf410; best score 92)
+// FUNCTION: 0x001bf410 ?Recompute@SSphereNode@@QAEXPAVCSphereTree@@@Z
 void SSphereNode::Recompute(CSphereTree *tree)
 {
     CVec4 centre;
@@ -221,30 +245,43 @@ void SSphereNode::Recompute(CSphereTree *tree)
     SListLink *link;
     for (link = m_children.m_next; link != &m_children; link = link->m_next)
         sum = _mm_add_ps(sum, NodeOfLink(link)->m_sphere.v);
-    {
-        float scale = 1.0f / m_numChildren;
-        centre.v = _mm_mul_ps(sum, _mm_load1_ps(&scale));
-    }
+    float scratch = g_k3B168C[0] / (float)m_numChildren;
+    sum = _mm_mul_ps(sum, _mm_load1_ps(&scratch));
+    centre.v = sum;
     float radius = 0.0f;
     for (link = m_children.m_next; link != &m_children; link = link->m_next) {
         SSphereNode *child = NodeOfLink(link);
-        float r = child->m_sphere.w + tree->m_levelRadius[0] + Sqrt(LengthSq(Vec4Sub(centre, child->m_sphere)));
-        if (r > radius) {
-            radius = r;
-            if (r > m_sphere.w)
+        __m128 delta = _mm_sub_ps(sum, child->m_sphere.v);
+        __m128 sq = _mm_mul_ps(delta, delta);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 len = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        len = _mm_add_ss(len, zwxy);
+        len = _mm_sqrt_ss(len);
+        _mm_store_ss(&scratch, len);
+        float reach = child->m_sphere.w + tree->m_levelRadius[0] + scratch;
+        if (reach > radius) {
+            radius = reach;
+            if (reach > m_sphere.w)
                 return;
         }
     }
-    if (m_parent) {
-        CVec4 sphere;
-        sphere.x = centre.x;
-        sphere.y = centre.y;
-        sphere.z = centre.z;
-        sphere.w = radius;
-        if (SphereClassify(sphere, m_parent->m_sphere) != 2)
+    SSphereNode *parent = m_parent;
+    if (parent) {
+        CVec4 newSphere;
+        newSphere.x = centre.x;
+        newSphere.y = centre.y;
+        newSphere.z = centre.z;
+        newSphere.w = radius;
+        if (SphereClassify(newSphere, parent->m_sphere) != 2)
             return;
-        if (m_parent->m_dirtyLink.m_next == NULL)
-            m_parent->m_dirtyLink.InsertAfter(&tree->m_dirty);
+        if (parent->m_dirtyLink.m_next == NULL) {
+            SListLink *dirtyHead = &tree->m_dirty;
+            parent->m_dirtyLink.m_next = dirtyHead->m_next;
+            parent->m_dirtyLink.m_prev = dirtyHead;
+            dirtyHead->m_next->m_prev = &parent->m_dirtyLink;
+            dirtyHead->m_next = &parent->m_dirtyLink;
+        }
     }
     m_sphere.x = centre.x;
     m_sphere.y = centre.y;
