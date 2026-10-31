@@ -22,9 +22,65 @@ C_vt_003AB578 g_w578;
 
 extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int slot, float dt)
 {
-    g_w578.Open(slot != 0);              // p567: keeps the Open draft (0xBEC10) linked
+    reinterpret_cast<C_vt_003AB578 *>(0x556358)->Open(slot != 0);   // OpenCarShow: esi = 0x556358, push bool (esc251, ddc)
     g_w578.Init();                  // 0x60A76: lea eax,[edi+0x6428]
     w->Release();
     w->Slot0(*(int *)&dt);
     return g_feLobby.SlotIndex(slot);    // 0x71A2C: eax=slot, ecx=0x5560F0
+}
+
+// esc251: Open (0xBEC10)'s callees and data, ported from decompdecomp's driver.
+// Stand-in for CFeTexDict::Alloc (0x1C6850): this=ECX, layer=EAX, parent on the stack, ret 4 (the callers' call sites).
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+{
+    CONV_STACK(parent);
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *b = list->heap->freeList;
+    if (b) {
+        list->heap->freeList = b->next;
+        if (b->next)
+            b->next->prev = 0;
+        b->next = list->used;
+        if (list->used)
+            list->used->prev = b;
+        list->used = b;
+    }
+    CFeSpriteDef *s = (CFeSpriteDef *)(b + 1);
+    *(int *)((char *)s + 0x38) = parent;
+    return s;
+}
+
+#include "cg1/fenode.h"
+#include "core/textbank.h"
+#include "track/texdict.h"
+CTextBank *g_textBank;                  // 0x004D532C
+CFont     *g_fontSmall;                 // 0x004D6188
+CTexDict  *g_feTextures;                // 0x004D41D0
+CVec4      g_feItemColour;              // 0x00557880
+CVec2      g_carCursorTextPivot;        // 0x00406A20
+CVec2      g_carCursorArrowPivot;       // 0x00406A28
+CVec2      g_carCursorArrowSize;        // 0x00406A30
+CVec2      g_carCursorArrowUV0;         // 0x00406A50
+CVec2      g_carCursorArrowUV1;         // 0x00406A58
+CVec2      g_carCursorTextOffset;       // 0x00406A60
+CVec2      g_carCursorArrowOffset;      // 0x00406A68
+CVec2      g_carCursorScale;            // 0x00406A70
+CVec2      g_carCursorRootPos;          // 0x00406A78
+CVec2      g_carCursorRootSize;         // 0x00406A80
+CVec4      g_carCursorArrowColourB;     // 0x00406A90
+CVec4      g_carCursorArrowColourA;     // 0x00406AA0
+// g_feItemColour is not escaped: Open loads it once before the first HudFontTextWidth call and keeps it in
+// XMM4 across both texts' sprite stores, so nothing the game stores through a pointer can reach it.
+void *volatile g_escape578b[] = { &g_textBank, &g_fontSmall, &g_feTextures };
+
+// 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0 (a leaf: the caller keeps XMM2-XMM4 across it).
+__declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
+{
+    const CFontGlyph *g = font->Find(*text);
+    float w = -g->offset.x;
+    while (*++text) {
+        w = g->advance + w;
+        g = font->Find(*text);
+    }
+    return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }

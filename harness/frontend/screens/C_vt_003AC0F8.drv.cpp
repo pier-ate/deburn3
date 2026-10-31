@@ -163,6 +163,9 @@ char g_fe_559F8C[4];                    // 0x00559F8C
 char g_unlocked[100];                   // 0x0044D068
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };   // 0x0039D870
 void *volatile g_escape78DD0[] = { g_unlocked, (void *)g_vehicleIds };
+// Front-end screen state every screen's Open writes (0x557A70 current screen, 0x55927F, 0x557A5C timer, 0x557A64
+// phase): escaped so 0x78DD0 keeps its stores (esc251, as decompdecomp's driver).
+void *volatile g_escapeFeCurrent[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };
 // 0x8D630 PickRandomUnlocked: no arguments, u64 in EDX:EAX.
 static volatile CgsID g_unlockSink;
 CgsID PickRandomUnlocked() { g_ssClob(); return g_unlockSink; }

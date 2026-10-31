@@ -476,7 +476,7 @@ struct CStrikeTextCtx
     float  scale;                       // +0x10
 };
 
-// FUNCTION: 0x00055400 (NONMATCHING esc176: the two ring offsets as Vec2(...) reference temporaries through cg1/twodtext.h's DrawRectsRef (the game copies them through a temp into one slot, [esp+0x58]): 1030 -> 1021, the ring-draw blocks 0x554BE-0x55586 now nearly equal; the bulk of the score is the scale-about-centre corner loop (game 258 insns at 0x55650, ours a 128-insn loop) and the frame (0x74 vs 0x54); earlier notes: semantics follow the Ghidra pseudo-C (5 draws, scale about centre, additive pass) and the frame/prologue/ctx-spr homes are close, but the game frame is 0x74 (ours 0x54-0x44): its CVec2 operator temporaries for the offset/negation chain and the corner loop occupy more slots, ESI/EDI are swapped (game ESI=ctx, EDI=spr) and the first offset is (inv*K)*size.x where ours reassociates to (inv*size.x)*K; tried: CVec4 col zero via _mm_setzero_ps vs scalars, operator- negation vs float locals, index vs pointer loop, stepwise d=*p-c, ctx-first declaration)
+// FUNCTION: 0x00055400 (NONMATCHING esc251: 1021 -> 14 with decompdecomp's body: the corner loop scales TWO corners per rect (the game's 4x-unrolled 8-corner loop; ours scaled only n), the tex local, size.x * (k * inv), the (-x,-y) offset written field by field into a CVec2 passed as a copy; left: k/product XMM pair swapped (game k = XMM1) and one store scheduled earlier. Older: esc176: the two ring offsets as Vec2(...) reference temporaries through cg1/twodtext.h's DrawRectsRef (the game copies them through a temp into one slot, [esp+0x58]): 1030 -> 1021, the ring-draw blocks 0x554BE-0x55586 now nearly equal; the bulk of the score is the scale-about-centre corner loop (game 258 insns at 0x55650, ours a 128-insn loop) and the frame (0x74 vs 0x54); earlier notes: semantics follow the Ghidra pseudo-C (5 draws, scale about centre, additive pass) and the frame/prologue/ctx-spr homes are close, but the game frame is 0x74 (ours 0x54-0x44): its CVec2 operator temporaries for the offset/negation chain and the corner loop occupy more slots, ESI/EDI are swapped (game ESI=ctx, EDI=spr) and the first offset is (inv*K)*size.x where ours reassociates to (inv*size.x)*K; tried: CVec4 col zero via _mm_setzero_ps vs scalars, operator- negation vs float locals, index vs pointer loop, stepwise d=*p-c, ctx-first declaration)
 // Draw callback of the score text (cdecl): the digits are drawn four times offset to the corners (black, the
 // outline), once in the sprite colour, then scaled about their centre and drawn again in additive mode.
 void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
@@ -486,23 +486,32 @@ void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
     int n = FeTextRectsB(spr, (CFeTextCtx *)ctx);
     if (!n)
         return;
+    C2DTexture *tex = ctx->font->texture;
     CVec4 col(_mm_setzero_ps());
     col.w = spr->colour.w;
-    Set2DTexture(ctx->font->texture);
-    CVec2 off(ctx->invWidth * kStrike_64 * spr->size.x, spr->size.y * kStrike_64);
+    Set2DTexture(tex);
+    CVec2 off(spr->size.x * (kStrike_64 * ctx->invWidth), spr->size.y * kStrike_64);
     Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
+    CVec2 neg;
     float nx = 0.0f - off.x;
+    neg.x = nx;
     float ny = 0.0f - off.y;
-    DrawRectsRef(&col, Vec2(nx, ny), n);
+    neg.y = ny;
+    DrawRectsRef(&col, CVec2(neg), n);
     off.x = nx;
     Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
     DrawRectsRef(&col, Vec2(0.0f - off.x, ny), n);
-    off = CVec2(0.0f, 0.0f);
+    off.x = 0.0f;
+    off.y = 0.0f;
     Draw2DRects((const C2DColour *)&spr->colour, &off, g_2dCorners, n, g_2dUVs);
-    CVec2 centre = spr->pos + spr->size * 0.5f;
     CVec2 *p = g_2dCorners;
-    for (int i = 0; i < n; i++, p++)
+    CVec2 centre = spr->pos + spr->size * 0.5f;
+    for (int i = 0; i < n; i++) {       // two corners per rect (the game unrolls it 4x: 8 corners per pass)
         *p = (*p - centre) * ctx->scale + centre;
+        p++;
+        *p = (*p - centre) * ctx->scale + centre;
+        p++;
+    }
     col.x = 1.0f;
     col.y = 1.0f;
     col.z = 1.0f;

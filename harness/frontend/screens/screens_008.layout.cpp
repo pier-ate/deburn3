@@ -31,7 +31,8 @@ void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
 {
     CONV_STACK(dst);
     CONV_STACK(fmt);
-    g_lySink[2] = (int)name.text;
+    g_lySink[2] = 1 << (int)&name;      // the shift count pins name to ECX, as the game passes it (esc251, ddc)
+    g_lyEsc = name.text;
     g_lyClob();
     g_lyEsc = dst;
     g_lyEsc = fmt;
@@ -50,13 +51,14 @@ void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box) { g_lySink[4] = (int
 bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
-    g_lySink[5] = a;
+    g_lySink[6] = a;
+    g_lySink[5] = 1 << (int)b;          // the shift count pins b to ECX (a=EAX, b=ECX in the game; esc251, ddc)
     g_lyClob();
-    g_lyEsc = b;
     g_lySink[6] = (int)c + (int)d + flag + (int)e + (int)f;
     return true;
 }
-void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); g_lySink[7] = (int)this; g_lyClob(); }
+// The game's 0xED6C0 never reads its stacked `this` (it works on g_widgetMgr's table directly; esc251, ddc).
+void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); g_lySink[7] = 1; g_lyClob(); }
 
 // The session's mode object: a vtable of slot stand-ins (this=ECX).
 static int __fastcall ModeSlot6(void *self) { g_lySink[0] += (int)self; g_lyClob(); return g_lySink[1]; }
@@ -96,7 +98,18 @@ SResultStyle g_fe_56D660, g_fe_56D730;
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
 SCellCb g_fe_467760[45];
 void *volatile g_lyEscape[] = { &g_fe_56D890, &g_fe_467AB4, &g_fe_56D660, &g_fe_56D730, g_fe_467760, &g_numLocalRacers,
-                                &g_fe_56AA20, &g_fe_56AA44, &g_fe_56AA74, &g_fe_56AA6C, &g_fe_467738 };
+                                &g_fe_467738 };
+// The board box metrics are written by name elsewhere in the game, never through a pointer: the game loads
+// each once in 0x759F0 and keeps it across the stores through `screen`. Written here so they aren't constants
+// (esc251, as decompdecomp's harness; they were escaped before).
+static void SetupBoxMetrics()
+{
+    g_fe_56AA20 = (float)g_lySink[0];
+    g_fe_56AA44 = (float)g_lySink[1];
+    g_fe_56AA74 = (float)g_lySink[2];
+    g_fe_56AA6C = (float)g_lySink[3];
+}
+static int g_setupDummy2 = (SetupBoxMetrics(), 0);
 struct SFeCellRaw { float x, y, z; };
 SFeCellRaw g_fe_467980[14];
 void *volatile g_lyEscape2[] = { g_fe_467980 };

@@ -174,8 +174,274 @@ static __forceinline void LeaveScreen(int code, bool pad)
     g_feScreenPhase = 3;
 }
 
-// FUNCTION: 0x00074c60 ?Slot0@C_vt_003AC0D8@@UAEXXZ (NONMATCHING first transcription from the disassembly, not compared line by line: the Ghidra control flow (page switch 0..4 with the shared exit tails as gotos) is written out, the shared back/confirm sound tails are written with the fescreen.h helpers or by hand; Func_74750's CL argument per call site is a guess from the `xor cl,cl` / `mov cl,bl` set-ups (true when it follows `if (m_12)`); the widget fields at g_widgetMgr+0xAC4+0xC4/0xD2/0xD3 are Raw<> accesses)
+// Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style` on its two heap layers: the block every
+// movie/notice screen opens with (see C_vt_003AC06C.cpp). The original's helper held a 16-byte object the
+// optimiser deleted, so its callers realign `and esp,-16` (core/conv.h).
+static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
+{
+    CONV_ALIGN16_OBJ();
+    int l1 = w->m_layer + 1;
+    int l2 = w->m_layer + 2;
+    w->m_64 = g_feFlag_55927D;
+    w->m_active = true;
+    w->m_0B = false;
+    w->m_style = style;
+    w->m_fade = -1.0f;
+    w->m_fadeTime = -1.0f;
+    w->m_68 = false;
+    g_feTexDict.m_layers[l2].mode = 16;
+    g_feTexDict.m_layers[l1].mode = 8;
+}
+
+// FUNCTION: 0x00074c60 ?Slot0@C_vt_003AC0D8@@UAEXXZ (NONMATCHING esc251: decompdecomp's live body (Func_74750's first argument inverted at every call site vs the first transcription, exits written with PlayFeBackSound/PlayFeStartSound, g_profile stored to a MATCH_VOLATILE slot) and its Slot0 callee stand-ins (harness .slot0.cpp, SS_F0EA0))
 // The page screen's per-frame update: page 0 (region list), 1 (vehicle picker), 2/4 (event picker).
+void C_vt_003AC0D8::Slot0()
+{
+    // MATCH_VOLATILE: the game stores g_profile into its one frame slot at entry and never reads it back
+    // (a plain local, an address-taken one and a pinned one are all optimised away).
+    SProfileRecord *MATCH_VOLATILE profile = g_profile;
+    if (g_feScreenPhase != 5)
+        return;
+    m_08 = g_widgetMgr.m_w5D60.m_58;
+    switch (m_04) {
+    case 0:
+        if (g_fe_4A1D46 && g_widgetMgr.m_w0000.Open(0))
+            g_fe_4A1D46 = false;
+        if (g_fe_411BE4 != 1) {
+            g_fe_411C15 = 0;
+            g_fe_411BE4 = 1;
+        }
+        switch (g_widgetMgr.m_w5D60.m_54) {
+        case 1:
+            if (g_widgetMgr.m_w0AC4.m_active)
+                g_widgetMgr.m_w0AC4.Func_F1DB0();
+            g_widgetMgr.m_w0AC4.Setup(440.0f, 150.0f, 30.0f, 40.0f, (CFeListPos *)&m_14, (CMenuItem *)m_items, false, 136.0f, true);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0xF);
+            m_11 = true;
+            return;
+        case 2:
+            break;
+        case 6:
+            if (m_10)
+                return;
+            g_widgetMgr.m_w0070.Func_D8530(0, m_08, 0);
+            m_10 = true;
+            return;
+        case 7:
+            m_04 = 1;
+            Func_74750(true, true);
+            g_widgetMgr.m_w5D60.CB3GlobeComponent::Release();
+            return;
+        default:
+            return;
+        }
+        if (m_12)
+            Func_74750(false, true);
+        if (g_game.input.MenuBack(0)) {
+            g_sfx.Func_141480();
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            return;
+        }
+        if (g_game.input.MenuPressed10(0)) {
+            g_sfx.Func_141480();
+            g_fe_557A68 = 0x49;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            return;
+        }
+        if (g_game.input.MenuAccept(0)) {
+            g_sfx.PlayRoadshow();
+            g_sfx.Func_141440();
+            g_widgetMgr.m_w5D60.m_60 = 0.0f;
+            g_widgetMgr.m_w5D60.m_54 = 5;
+            if (g_widgetMgr.m_w0AC4.Raw<float>(0xC4) < 0.0f)
+                g_widgetMgr.m_w0AC4.Raw<float>(0xC4) = 0.0f;
+            g_widgetMgr.m_w0AC4.Raw<char>(0xD2) = 1;
+            g_widgetMgr.m_w0AC4.Raw<char>(0xD3) = 1;
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
+            g_widgetMgr.m_w0000.m_active = false;
+            g_widgetMgr.m_w0000.Close();
+            g_fe_4A1D46 = true;
+            Func_74750(true, true);
+            return;
+        }
+        {
+            int pick;
+            if (g_game.input.MenuLeft(0) || g_game.input.MenuUp(0)) {
+                pick = m_08;
+                do {
+                    if (--pick < 0)
+                        pick = 2;
+                } while (!IsRegionAvailable(pick));
+            } else if (g_game.input.MenuRight(0) || g_game.input.MenuDown(0)) {
+                pick = m_08;
+                do {
+                    pick = pick + 1 < 3 ? pick + 1 : 0;
+                } while (!IsRegionAvailable(pick));
+            } else {
+                return;
+            }
+            if (pick == m_08)
+                return;
+            m_08 = pick;
+            m_14 = (short)pick;
+            g_sfx.PlayGTurn();
+            g_widgetMgr.m_w5D60.Func_C7C20(m_08);
+            return;
+        }
+    case 1:
+        if (g_fe_4A1D46) {
+            FeFaderBegin(&g_widgetMgr.m_w0000, 4);
+            g_widgetMgr.m_w0000.Start(0);
+            g_widgetMgr.m_w0000.Update();
+            g_fe_4A1D46 = false;
+        }
+        if (g_fe_411BE4 != 2) {
+            g_fe_411C15 = 0;
+            g_fe_411BE4 = 2;
+        }
+        {
+            int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
+            if (picker == 2 && m_0C != 2 && m_0C != 1)
+                g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0xC);
+            m_0C = picker;
+            if (picker != 2)
+                return;
+        }
+        if (m_12)
+            Func_74750(false, true);
+        if (g_game.input.MenuAccept(0)) {
+            if ((CurrentStateId(&g_menuFlow) == kState_2C8 || CurrentStateId(&g_menuFlow) == kState_6D8) &&
+                !g_widgetMgr.m_w0070.m_isVehicle) {
+                *((char *)&g_game + 0x2D09A) = 0;       // 0x004D423A
+                g_fe_557A68 = 0;
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 3;
+                g_fe_557A6C = g_game.input.m_b38;
+                PlayFeStartSound();
+                return;
+            }
+            g_widgetMgr.m_w0070.Func_E0CA0();
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
+            if (g_widgetMgr.m_w0070.m_isVehicle) {
+                m_04 = 2;
+                Func_74750(true, true);
+                return;
+            }
+            m_04 = 4;
+            Func_74750(true, true);
+            return;
+        }
+        if (g_game.input.MenuBack(0)) {
+            if (m_10)
+                g_widgetMgr.m_w0070.Release();
+            if (!m_11) {
+                if (g_widgetMgr.m_w0AC4.m_active)
+                    g_widgetMgr.m_w0AC4.Func_F1DB0();
+                g_widgetMgr.m_w0AC4.Setup(440.0f, 150.0f, 30.0f, 40.0f, (CFeListPos *)&m_14, (CMenuItem *)m_items, false, 136.0f, true);
+                m_11 = true;
+            } else {
+                g_widgetMgr.m_w0AC4.SetFlags(false, true);
+            }
+            m_10 = false;
+            g_widgetMgr.m_w5D60.Func_C5B20(m_08);
+            m_04 = 0;
+            Func_74750(true, true);
+            g_widgetMgr.m_w0000.m_active = false;
+            g_widgetMgr.m_w0000.Close();
+            g_frontEnd.Func_154A0();
+            g_frontEnd.StopMovie();
+            g_fe_4A1D46 = true;
+            g_sfx.PlayGSweep();
+            g_sfx.Func_141480();
+            return;
+        }
+        if (g_game.input.MenuLeft(0)) {
+            if (g_widgetMgr.m_w0070.PrevEntry())
+                g_sfx.PlayIconHilite();
+            return;
+        }
+        if (g_game.input.MenuRight(0)) {
+            if (g_widgetMgr.m_w0070.NextEntry())
+                g_sfx.PlayIconHilite();
+            return;
+        }
+        if (g_game.input.MenuPressed10(0)) {
+            g_sfx.Func_141480();
+            g_fe_557A68 = 0x49;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+        }
+        return;
+    case 2:
+    case 4:
+        {
+            int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
+            if (picker == 3 && m_0C != 3) {
+                if (g_widgetMgr.m_w0070.IsSelectedLocked())
+                    g_widgetMgr.m_w0D80.Func_D5DA0(0x800000101ULL, picker);
+                else
+                    g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, picker);
+            }
+            m_0C = picker;
+            if (g_fe_411BE4 != 3)
+                g_fe_411BE4 = 3;
+            if (*(signed char *)&g_widgetMgr.m_w0070.m_8e4 != 3)
+                return;
+        }
+        if (m_12)
+            Func_74750(false, true);
+        if (g_game.input.MenuAccept(0) && !g_widgetMgr.m_w0070.IsSelectedLocked()) {
+            g_fe_557A68 = 0;
+            g_feFlag_55927F = false;
+            g_fe_557A6C = g_game.input.m_b38;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+            return;
+        }
+        if (g_game.input.MenuBack(0)) {
+            g_sfx.Func_141480();
+            g_widgetMgr.m_w0070.Func_E0E80();
+            m_04 = 1;
+            Func_74750(true, true);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
+            return;
+        }
+        if ((g_game.input.MenuUp(0) && g_widgetMgr.m_w0070.MovePrev()) ||
+            (g_game.input.MenuDown(0) && g_widgetMgr.m_w0070.MoveNext())) {
+            Func_74750(false, false);
+            if (g_widgetMgr.m_w0070.IsSelectedLocked()) {
+                g_widgetMgr.m_w0D80.Func_D5DA0(0x800000101ULL, 3);
+                return;
+            }
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 3);
+            return;
+        }
+        if (g_game.input.MenuPressed10(0)) {
+            g_sfx.Func_141480();
+            g_fe_557A68 = 0x49;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+        }
+        return;
+    default:
+        return;
+    }
+}
+
+#if 0   // esc251: the first transcription (Func_74750 arguments guessed the other way round), kept for reference
 void C_vt_003AC0D8::Slot0()
 {
     if (g_feScreenPhase != 5)
@@ -456,6 +722,7 @@ void C_vt_003AC0D8::Slot0()
         return;
     }
 }
+#endif
 
 // FUNCTION: 0x000755d0
 void C_vt_003AC0D8::Slot1()

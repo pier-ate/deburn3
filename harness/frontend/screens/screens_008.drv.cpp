@@ -63,16 +63,8 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     g_ssSink[12] = minDigits + separator;
     return (UTF16 *)g_ssSink[10];
 }
-// 0x243816 _snprintf (non-LTCG CRT): opaque, pointers escape, out-buffer written.
-extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...)
-{
-    g_p394Esc2[1] = buf;
-    g_p394Esc2[2] = (void *)fmt;
-    buf[0] = fmt[0];
-    buf[n - 1] = 0;
-    g_ssClob();
-    return 0;
-}
+// 0x243816 _snprintf (non-LTCG CRT): in screens_008.crt.nogl.cpp (esc251, as decompdecomp: compiled
+// without /GL, so the caller sees an opaque cdecl call).
 int CompareResultEntries(const void *pa, const void *pb);
 char g_results[8][0x38];
 #include "frontend/fetextrecord.h"
@@ -85,6 +77,24 @@ void CopyTextRecords()
     g_textRecords[g_textIndex] = g_textTemplate;
 }
 volatile int g_drvSink;
+// esc251: Slot2 is a vtable slot in the game (address taken: plain thiscall, this=ECX, arg on the stack);
+// without the pin LTCG gave the direct call this-on-stack / arg=EAX.
+typedef void (C_vt_003ABFC4::*PFN_Slot2)(int);
+PIN_METHOD(C_vt_003ABFC4, Slot2, PFN_Slot2);
+
+#include "common/align.h"
+// Show's callers in the game (the flow states' OnMessage) reach it with an aligned stack: it keeps
+// its CVec2's EBP frame without `and esp,-8`. A provider helper gives the driver's calls that entry
+// (esc251, as decompdecomp's driver).
+static __declspec(noinline) void CallShow(int n)
+{
+    ALIGN_PROVIDER();
+    // Callers like 0x6D537: prompt=EAX, messageId=EBX, title and this pushed.
+    if (n == 1)
+        g_drvSink = g_screenMgr.m_s0F0C.Show(0x81, 0x44F, 2);
+    else
+        g_drvSink = g_screenMgr.m_s0F0C.Show(0x81, 0x63, 9);
+}
 
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
@@ -92,9 +102,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     qsort(g_results, 8, 0x38, CompareResultEntries);
     g_screenMgr.m_s0C58.Slot2(n);
     CopyTextRecords();
-    // Callers like 0x6D537: prompt=EAX, messageId=EBX, title and this pushed.
-    if (n == 1)
-        g_drvSink = g_screenMgr.m_s0F0C.Show(0x81, 0x44F, 2);
-    else
-        g_drvSink = g_screenMgr.m_s0F0C.Show(0x81, 0x63, 9);
+    CallShow(n);
 }

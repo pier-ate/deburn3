@@ -18,7 +18,7 @@ public:
     void Update(float dt);              // 0xBF5F0 (this=ECX, ret 4)
     // 0xBEC10 (mvploop11 added; placeholder name, not decompiled): opens the widget (allocates its
     // sprites); this=ESI, b on the stack (ret 4). Called by OpenCarShow 0x717B0.
-    void Open(bool b);                  // 0xBEC10
+    bool Open(bool b);                  // 0xBEC10 (returns true in AL; OpenCarShow ignores it)
 
     CFeSpriteDef *m_a[2];               // +0x0C (layer + 1)
     CFeSpriteDef *m_sprites[2];         // +0x14 (layer + 2)

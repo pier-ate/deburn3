@@ -10,6 +10,7 @@
 #define SS_OPEN
 #define SS_REFRESH
 #define SS_D4700
+#define SS_F0EA0                        // Slot0's CB3VSelectComponent::Setup (this=ESI, flag=CL; esc251, as ddc)
 #include "screen_standins.h"
 #include "frontend/C_vt_003AB4D0.h"
 #include "assets/events.h"

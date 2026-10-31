@@ -175,95 +175,154 @@ extern CVec2 g_carCursorRootSize;       // 0x00406A80 (640 32)
 extern CVec4 g_carCursorArrowColourB;   // 0x00406A90 (1 1 1 1)
 extern CVec4 g_carCursorArrowColourA;   // 0x00406AA0 (0.3 0.3 0.3 1)
 
-// A root node taken from the front end's root (g_feTextureId) child pool (CGt2dFrame::AddChild inlined).
-static inline CGt2dFrame *OpenRootNode()
+extern "C" int __cdecl _stricmp(const char *a, const char *b);
+
+// 0x1C1530 CGt2dFrame::AddChild inlined (render2d_005's body; esc251: decompdecomp's form of Open's helpers).
+static __forceinline CGt2dFrame *CursorAddChild(CGt2dFrame *parent)
 {
-    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
-    CGt2dFrame *node = root->AddChild();
-    node->pos = CVec2(0.0f, 0.0f);
-    node->size = CVec2(1.0f, 1.0f);
-    node->colour.x = node->colour.y = node->colour.z = node->colour.w = 1.0f;
-    return node;
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
 }
 
-// Sprite fields as Open fills them (text: font, string, 1/width; image: uvs, texture).
-struct SCursorSprite
+// A node back at (0,0), size 1x1, white.
+static __forceinline void CursorResetNode(CGt2dFrame *n)
 {
-    CVec2            pos;               // +0x00
-    CVec2            size;              // +0x08
-    CVec4            colour;            // +0x10
-    union {
-        struct { const CFont *font; const unsigned short *text; float invWidth; } t;   // +0x20
-        struct { float uv0[2]; float uv1[2]; CTexture *texture; int zero; } i;    // +0x20
-    };
-    char             m_38[0x3C - 0x38];
-    void            *draw;              // +0x3C
-};
-
-static void OpenCursorText(SCursorSprite *s, const unsigned short *text, const CVec2 &at)
-{
-    CVec2 base(g_carCursorTextOffset.x + g_carCursorScale.x * at.x,
-               g_carCursorTextOffset.y + g_carCursorScale.y * at.y);
-    float w = HudFontTextWidth(g_fontSmall, text);
-    float width = w * 20.0f;
-    s->t.font = g_fontSmall;
-    s->t.text = text;
-    s->t.invWidth = 1.0f / w;
-    s->pos.x = base.x - width * g_carCursorTextPivot.x;
-    s->pos.y = base.y - 20.0f * g_carCursorTextPivot.y;
-    s->size.x = width;
-    s->size.y = 20.0f;
-    s->colour = g_feItemColour;
-    s->draw = (void *)Draw2DTextA;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
 }
 
-static void OpenCursorArrow(SCursorSprite *s, const CVec2 &at, const CVec4 &colour)
+// 0x2DDF0 CTexDict::Find inlined (track_006's body).
+static __forceinline CTexture *CursorFindTexture(CTexDict *dict, const char *name)
 {
-    CTexture *tex = g_feTextures->Find("CarArrow");
-    CVec2 size(g_carCursorArrowSize.x * g_carCursorScale.x, g_carCursorArrowSize.y * g_carCursorScale.y);
-    CVec2 pos(at.x * g_carCursorScale.x + g_carCursorArrowOffset.x,
-              at.y * g_carCursorScale.y + g_carCursorArrowOffset.y);
-    s->i.texture = tex;
-    s->i.zero = 0;
-    s->i.uv0[0] = g_carCursorArrowUV0.x;
-    s->i.uv0[1] = g_carCursorArrowUV0.y;
-    s->i.uv1[0] = g_carCursorArrowUV1.x;
-    s->i.uv1[1] = g_carCursorArrowUV1.y;
-    s->pos.x = pos.x - size.x * g_carCursorArrowPivot.x;
-    s->pos.y = pos.y - size.y * g_carCursorArrowPivot.y;
-    s->size = size;
-    s->colour = colour;
-    s->draw = (void *)Draw2DImage;
+    for (int i = 0; i < dict->count; i++) {
+        CTexture *t = dict->entries[i].tex;
+        if (_stricmp(t->name, name) == 0)
+            return t;
+    }
+    return 0;
 }
 
-// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (NONMATCHING p567 harness build (was an MVP draft, mvploop12); returns true in AL, which OpenCarShow ignores)
+// 0x1C1B20 CFeSpriteDef::SetupFontText inlined.
+static __forceinline void CursorSetupText(CFeSpriteDef *spr, CFont *font, const CVec2 *anchor, const CVec2 *pivot,
+                                          const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw,
+                                          float height)
+{
+    float w = HudFontTextWidth(font, text);
+    float sw = w * height;
+    CVec2 sz(sw, height);
+    *(CFont **)&spr->invSize.x = font;
+    *(const unsigned short **)&spr->invSize.y = text;
+    *(float *)&spr->m_28 = 1.0f / w;
+    CVec2 off = *pivot * sz;
+    spr->pos = *anchor - off;
+    spr->size = sz;
+    spr->colour = *colour;
+    spr->draw = draw;
+}
+
+static __forceinline void CursorSetupTextAt(CFeSpriteDef *spr, CFont *font, const CVec2 &anchor, const CVec2 *pivot,
+                                            const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw,
+                                            float height)
+{
+    CursorSetupText(spr, font, &anchor, pivot, colour, text, draw, height);
+}
+
+// 0x1C19A0 CFeSprite::SetImage (Draw2DImage callback) inlined.
+static __forceinline void CursorSetImage(CFeSpriteDef *def, const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
+                                         const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1)
+{
+    CFeSprite *spr = (CFeSprite *)def;
+    int *raw = (int *)spr;
+    raw[0xC] = (int)texture;
+    raw[0xD] = 0;
+    raw[8] = ((const int *)uv0)[0];
+    raw[9] = ((const int *)uv0)[1];
+    raw[0xA] = ((const int *)uv1)[0];
+    raw[0xB] = ((const int *)uv1)[1];
+    CVec2 off = *size * *pivot;
+    spr->pos = *pos - off;
+    spr->size = *size;
+    spr->colour = *colour;
+    spr->draw = (PFN_FeSpriteFn)Draw2DImage;
+}
+
+// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (NONMATCHING esc251: decompdecomp's body (CGt2dFrame::AddChild, CTexDict::Find, SetupFontText and SetImage inlined as forceinline helpers; returns true) and its driver (CFeTexDict::Alloc stand-in, Open's globals defined, the call on 0x556358 as OpenCarShow); was a p567 harness build of the mvploop12 draft)
 // Opens the widget: two root nodes (+0x34 the sprites' parent, +0x38 the clip of the three layers at
 // (0,384) 640x32), per player a name text (strings 0x16E/0x170) on layer +0 and two "CarArrow" images
 // (dim on layer +1, white on layer +2) at g_carCursorPos.
-void C_vt_003AB578::Open(bool b)
+bool C_vt_003AB578::Open(bool b)
 {
     m_active = true;
     m_0B = false;
-    m_rootPos = (CFeSpriteDef *)OpenRootNode();
+    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
+    m_rootPos = (CFeSpriteDef *)CursorAddChild(root);
+    CursorResetNode((CGt2dFrame *)m_rootPos);
     m_3e = b;
     for (int i = 0; i < 2; i++) {
         m_b[i] = g_feTexDict.Alloc((int)m_rootPos, m_layer);
         m_a[i] = g_feTexDict.Alloc((int)m_rootPos, m_layer + 1);
         m_sprites[i] = g_feTexDict.Alloc((int)m_rootPos, m_layer + 2);
     }
-    CGt2dFrame *clip = OpenRootNode();
-    m_root = (CFeSpriteDef *)clip;
-    clip->pos = g_carCursorRootPos;
-    clip->size = g_carCursorRootSize;
+    m_root = (CFeSpriteDef *)CursorAddChild(root);
+    CursorResetNode((CGt2dFrame *)m_root);
+    m_root->pos = g_carCursorRootPos;
+    m_root->size = g_carCursorRootSize;
     g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
     g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_root;
     g_feTexDict.m_layers[m_layer + 2].m_0C = (int)m_root;
-    OpenCursorText((SCursorSprite *)m_b[0], g_textBank->strings[0x16E], g_carCursorPos[0]);
-    OpenCursorText((SCursorSprite *)m_b[1], g_textBank->strings[0x170], g_carCursorPos[1]);
+    CVec4 colour(g_feItemColour.v);
+    {
+        const unsigned short *text = g_textBank->strings[0x16E];
+        CursorSetupTextAt(m_b[0], g_fontSmall, g_carCursorScale * g_carCursorPos[0] + g_carCursorTextOffset,
+                          &g_carCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
+    }
+    {
+        const unsigned short *text = g_textBank->strings[0x170];
+        CursorSetupTextAt(m_b[1], g_fontSmall, g_carCursorPos[1] * g_carCursorScale + g_carCursorTextOffset,
+                          &g_carCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
+    }
     for (int i = 0; i < 2; i++) {
-        OpenCursorArrow((SCursorSprite *)m_a[i], g_carCursorPos[i], g_carCursorArrowColourA);
-        OpenCursorArrow((SCursorSprite *)m_sprites[i], g_carCursorPos[i], g_carCursorArrowColourB);
+        CTexture *tex = CursorFindTexture(g_feTextures, "CarArrow");
+        CVec2 size = g_carCursorArrowSize * g_carCursorScale;
+        CVec2 anchor = g_carCursorPos[i] * g_carCursorScale + g_carCursorArrowOffset;
+        CursorSetImage(m_a[i], &anchor, &g_carCursorArrowPivot, &size, &g_carCursorArrowColourA, tex,
+                       &g_carCursorArrowUV0, &g_carCursorArrowUV1);
+        tex = CursorFindTexture(g_feTextures, "CarArrow");
+        CVec2 sizeB = g_carCursorArrowSize * g_carCursorScale;
+        CVec2 anchorB = g_carCursorPos[i] * g_carCursorScale + g_carCursorArrowOffset;
+        CursorSetImage(m_sprites[i], &anchorB, &g_carCursorArrowPivot, &sizeB, &g_carCursorArrowColourB, tex,
+                       &g_carCursorArrowUV0, &g_carCursorArrowUV1);
     }
     m_want = false;
     m_shown = false;
+    return true;
 }

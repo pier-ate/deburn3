@@ -11,6 +11,7 @@
 #include "camera/cartables.h"
 #include "app/feloader.h"
 #include "common/conv.h"
+#include "common/xmmparam.h"
 #include "../flow/w4a_align.h"
 
 static void (*volatile g_sbClob)();
@@ -22,6 +23,7 @@ extern "C" char g_feLoaderStorage[0x300];
 char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 void *volatile g_sbEscLoader[] = { g_feLoaderStorage };
+void *volatile g_sbEscScreen[] = { &g_feCurrentScreen };    // written elsewhere in the game (SetCurrentScreen callers; esc251, from ddc)
 
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_sbSink[0] = (int)this; g_sbClob(); }
@@ -93,7 +95,8 @@ void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float w
     g_sbSink[20] = (int)text;
     g_sbSink[21] <<= b;         // esc77: a byte-width first use sent b to the stack (ret 8); shift count = CL
     g_sbF[0] = width;
-    g_sbClob();
+    g_sbSink[23] = (int)this;
+    XmmBusy6();                 // clobbers XMM0..5 only: the caller keeps -1.0f in XMM6 across this one (esc251, ddc)
 }
 // 0xB8850: this=EAX, mode=ECX (shift count), arg=EDX.
 bool C_vt_003AB478::Setup(int mode, int arg)
@@ -137,14 +140,21 @@ bool Func_1E5C0(SProfileRecord *record, int skip)
 int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur)
 {
     CONV_STACK(cur);
+    int v = g_sbSink[37];       // esc77: a busier local takes ESI, cls EDI, so req lands in EBX (esc251, ddc)
     g_sbSink[30] = plain;
     g_sbClob();
     g_sbSink[31] = *(volatile int *)req;
     g_sbSink[32] = cls;
+    g_sbSink[37] = v;
     g_sbClob();
     g_sbSink[35] = *(volatile int *)req;
     g_sbSink[36] = cls;
+    g_sbSink[38] = v;
+    g_sbSink[39] = v;
     g_sbClob();
+    g_sbSink[36] = cls + v;
+    g_sbSink[32] = cls;
+    g_sbSink[38] = v;
     *(volatile int *)req = g_sbSink[33];
     g_sbSink[34] = cur;
     return g_sbSink[33];

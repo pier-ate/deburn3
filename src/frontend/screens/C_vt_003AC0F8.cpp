@@ -512,6 +512,32 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
 extern char g_fe_559F8C[];              // 0x00559F8C a front-end screen object
 extern char g_unlocked[];               // 0x0044D068
 
+// CIdList::IsEnabled (0x1575A0) on the track list, as an inline copy.
+static __forceinline bool TrackListEnabled(CgsID id)
+{
+    for (int i = 0; i < g_game.trackList.count; i++) {
+        if (g_game.trackList.ids[i] == id)
+            return g_game.trackList.enabled[i] != 0;
+    }
+    return true;
+}
+
+// TrackAvailable with CIdList::IsEnabled / Find and FindTrackIndex written out, as 0x78DD0 has them inlined
+// (esc251: decompdecomp's form).
+static __forceinline bool TrackAvailableInl(CgsID id)
+{
+    char name[16];
+    CgsIDToString(id, name);
+    if (name[3] == 'M')
+        return false;
+    if (TrackListEnabled(id))
+        return false;
+    if (IdListIndexOf(&g_game.trackList, id) < 0)
+        return false;
+    int variant = TrackIndexOf(id);
+    return variant == -1 || g_trackOpen[variant];
+}
+
 // The track filter both loops of 0x78DD0 share: skip names with an 'M' in the fourth character, tracks
 // that are enabled already or not in the list, and variants that are not open.
 static __forceinline bool TrackAvailable(CgsID id)
@@ -528,7 +554,7 @@ static __forceinline bool TrackAvailable(CgsID id)
     return t == -1 || g_trackOpen[t];
 }
 
-// FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z (NONMATCHING logic follows the disassembly; this arrives on the stack (the game has this=EBX direct, value=EAX, no `and esp`) so the whole frame and every home differ; tried: unrolled for vs do-while (rolled, 651 -> 615 diff lines), TrackAvailable forceinline helper)
+// FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z (NONMATCHING esc251: 610 -> 17 with decompdecomp's body (TrackAvailableInl: CIdList::IsEnabled/Find and the variant search written out; FindTrackIndex as an inline j loop; region/t declared once for both loops; the text id as an if) and the driver escaping g_feCurrentScreen/55927F/timer/phase (41 without it). Older note: logic follows the disassembly; this arrives on the stack (the game has this=EBX direct, value=EAX, no `and esp`) so the whole frame and every home differ; tried: unrolled for vs do-while (rolled, 651 -> 615 diff lines), TrackAvailable forceinline helper)
 // Sets the screen up (this=EBX, value=EAX = the mode): lists the unlocked cars, one random track per
 // region (US, EU, AS) and the tracks of the chosen region, then builds the menu for the mode.
 bool CScreenView2A08::Func_78DD0(int value)
@@ -555,7 +581,10 @@ bool CScreenView2A08::Func_78DD0(int value)
     do {        // rolled in the game (a do-while keeps the loop from unrolling)
         if (!IsLocked(i)) {
             F(CgsID, 0x1E8 + F(int, 0x6B0) * 8) = g_vehicleIds[i];
-            F(int, 0x518 + F(int, 0x6B0) * 4) = i < 0 ? 0x47B : i + 0x5AD;
+            int text = i + 0x5AD;
+            if (i < 0)
+                text = 0x47B;
+            F(int, 0x518 + F(int, 0x6B0) * 4) = text;
             F(int, 0x6B0)++;
         }
         i++;
@@ -565,15 +594,17 @@ bool CScreenView2A08::Func_78DD0(int value)
     F(int, 0xCC) = 3;
     F(int, 0xDC) = 0x2CB;
     F(int, 0xEC) = 1;
-    for (int k = 0; k < 3; k++) {
-        for (int t = 0; t < g_game.trackList.count; t++) {
+    int region;
+    int t;
+    for (region = 0; region < 3; region++) {
+        for (t = 0; t < g_game.trackList.count; t++) {
             CgsID id = g_game.trackList.ids[t];
-            if (!TrackAvailable(id))
+            if (!TrackAvailableInl(id))
                 continue;
-            if (TrackIdRegion(id) == k) {
-                F(int, 0xCC + F(int, 0xEC) * 4) = k;
+            if (TrackIdRegion(id) == region) {
+                F(int, 0xCC + F(int, 0xEC) * 4) = region;
                 int text;
-                switch (k) {
+                switch (region) {
                 case 0:  text = 0x2CC; break;
                 case 1:  text = 0x2CD; break;
                 case 2:  text = 0x2CE; break;
@@ -592,16 +623,22 @@ bool CScreenView2A08::Func_78DD0(int value)
         F(CgsID, 0xF0) = PickRandomTrackA();
         F(int, 0x1E0) = 1;
     } else {
-        int region = F(int, 0xCC + F(int, 0x6B4) * 4);
+        region = F(int, 0xCC + F(int, 0x6B4) * 4);
         F(CgsID, 0xF0) = PickRandomTrackAInRegion(region);
         F(int, 0x1E0) = 1;
-        for (int t = 0; t < g_game.trackList.count; t++) {
+        for (t = 0; t < g_game.trackList.count; t++) {
             CgsID id = g_game.trackList.ids[t];
-            if (!TrackAvailable(id))
+            if (!TrackAvailableInl(id))
                 continue;
             if (TrackIdRegion(id) == region) {
                 F(CgsID, 0xF0 + F(int, 0x1E0) * 8) = id;
-                int v = FindTrackIndex(id);
+                int v = -1;
+                for (int j = 0; j < kNumTrackVariants; j++) {
+                    if (g_trackVariants[j] == id) {
+                        v = j;
+                        break;
+                    }
+                }
                 F(int, 0x190 + F(int, 0x1E0) * 4) = v > -1 ? g_optionTextIds[v] : 0x4E9;
                 F(int, 0x1E0)++;
             }

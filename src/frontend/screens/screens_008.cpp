@@ -216,25 +216,24 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);              
 void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen);    // 0x759F0 (screen on the stack, ret 4)
 
 // operator= of CFeTextRecord, inlined here (the game calls it out of line elsewhere).
+// Slot2 copies +0x10/+0x18/+0x30 as CVec2 pairs (dword moves) and +0x40 as a float (movss), so the
+// pairs are copied through CVec2 views here (esc251, decompdecomp's form).
 static __forceinline void CopyTextRecord(CFeTextRecord *d, const CFeTextRecord *o)
 {
     d->m_00 = o->m_00;
-    d->m_10 = o->m_10;
-    d->m_14 = o->m_14;
-    d->m_18 = o->m_18;
-    d->m_1c = o->m_1c;
+    *(CVec2 *)&d->m_10 = *(const CVec2 *)&o->m_10;
+    *(CVec2 *)&d->m_18 = *(const CVec2 *)&o->m_18;
     d->m_20 = o->m_20;
-    d->m_30 = o->m_30;
-    d->m_34 = o->m_34;
+    *(CVec2 *)&d->m_30 = *(const CVec2 *)&o->m_30;
     d->m_38 = o->m_38;
     d->m_3c = o->m_3c;
-    d->m_40 = o->m_40;
+    *(float *)&d->m_40 = *(const float *)&o->m_40;
     d->m_44 = o->m_44;
     d->m_text = o->m_text;
     d->m_4c = o->m_4c;
 }
 
-// FUNCTION: 0x000755e0 ?Slot2@C_vt_003ABFC4@@ (NONMATCHING structure/callees match but the frame (0x44 vs ours 0x34, the game keeps this in ESI and the two 0.5/0 CVec2 locals in the frame), the template-copy schedule (game loads 0x56D864/0x56D860 first, then the CVec4s; ours movaps first, rec at a different base) and the inline wide-string copy loop differ; tried: CopyTextRecord inline helper + CVec2 locals, qsort/_snprintf/Utf8ToUnicode/IntToWStr pinned stand-ins; the record/callback/text tables (0x46779C, 0x467B86, 0x56C850) are placeholder externs)
+// FUNCTION: 0x000755e0 ?Slot2@C_vt_003ABFC4@@ (NONMATCHING esc251: 405 -> 31 with decompdecomp's body (CResultEntry view, the template's m_text set before the copy, CVec2 size stored as a pair) + CopyTextRecord copying +0x10/+0x18/+0x30 as CVec2 pairs (212 -> 31) + harness: Slot2 pinned (vtable slot: thiscall; 246 -> 212), _snprintf in a .nogl.cpp, CallShow aligned provider. Older note: structure/callees match but the frame (0x44 vs ours 0x34, the game keeps this in ESI and the two 0.5/0 CVec2 locals in the frame), the template-copy schedule (game loads 0x56D864/0x56D860 first, then the CVec4s; ours movaps first, rec at a different base) and the inline wide-string copy loop differ; tried: CopyTextRecord inline helper + CVec2 locals, qsort/_snprintf/Utf8ToUnicode/IntToWStr pinned stand-ins; the record/callback/text tables (0x46779C, 0x467B86, 0x56C850) are placeholder externs)
 // Adds a row to the results board, re-sorts it and rebuilds the first and third cell of every
 // row (name or "Pending", and the score or the "no score" text) with the board's text styles.
 void C_vt_003ABFC4::Slot2(int arg)
@@ -245,60 +244,52 @@ void C_vt_003ABFC4::Slot2(int arg)
         g_widgetMgr.m_w49D0.Func_ED140();
         LayoutResultCells(this);
     }
-    int count = RawAt<int>(g_fe_56D810, 8);
-    for (int n = 1; n < count; n++) {
-        const SOnlineBoardRow *row = &g_onlineBoard[n - 1];
+    const CResultEntry *entries = (const CResultEntry *)g_onlineBoard;
+    for (int n = 1; n < RawAt<int>(g_fe_56D810, 8); n++) {
         char name[36];
-        if (row->m_used)
-            _snprintf(name, 0x23, "%s", (const char *)RawAt<int>((void *)row, 0x34));
-        else
+        if (entries[n - 1].valid) {
+            _snprintf(name, 0x23, "%s", entries[n - 1].name);
+            Utf8ToUnicode(name, g_fe_467B86[n - 1][0], 0x23);
+        } else {
             _snprintf(name, 0x23, "%s", "Pending");
-        UTF16 *dst = g_fe_467B86[n - 1][0];
-        Utf8ToUnicode(name, dst, 0x23);
-        CFeTextRecord *rec = &g_fe_56C850[n][0];
+            Utf8ToUnicode(name, g_fe_467B86[n - 1][0], 0x23);
+        }
+        g_fe_56D850.m_text = (const char *)g_fe_467B86[n - 1][0];
+        CopyTextRecord(&g_fe_56C850[n][0], &g_fe_56D850);
+        g_fe_56C850[n][0].m_20 = g_feColourSelected;
         CVec2 size(0.0f, 0.5f);
-        CopyTextRecord(rec, &g_fe_56D850);
-        rec->m_20 = g_feColourSelected;
-        rec->m_text = (const char *)dst;
-        rec->m_30 = size.x;
-        rec->m_34 = size.y;
-        g_fe_56D850.m_text = (const char *)dst;
+        *(CVec2 *)&g_fe_56C850[n][0].m_30 = size;
         g_fe_46779C[n - 1][0].draw = (void *)DrawFeCellFitB;
         g_fe_46779C[n - 1][0].size = (void *)FeDrawCellText;
-        g_fe_46779C[n - 1][0].rec = rec;
+        g_fe_46779C[n - 1][0].rec = &g_fe_56C850[n][0];
     }
+    int count = RawAt<int>(g_fe_56D810, 8);
     for (int n = 1; n < count; n++) {
-        const SOnlineBoardRow *row = &g_onlineBoard[n - 1];
-        UTF16 *dst = g_fe_467B86[n - 1][2];
-        if (row->m_used) {
-            if (row->m_score >= 0) {
-                IntToWStr(dst, row->m_score, 0, g_thousandSep);
+        if (entries[n - 1].valid) {
+            if (entries[n - 1].score >= 0) {
+                IntToWStr(g_fe_467B86[n - 1][2], entries[n - 1].score, 0, g_thousandSep);
             } else {
+                UTF16 *dst = g_fe_467B86[n - 1][2];
                 const UTF16 *src = g_textBank->strings[0x2ec];
-                UTF16 *end = dst + 0x22;
+                UTF16 *last = dst + 0x22;
                 UTF16 *d = dst;
                 *d = *src;
-                for (; d < end; d++, src++) {
+                while (d < last) {
                     if (*src == 0)
-                        break;
-                    d[1] = src[1];
-                    if (d + 1 >= end) {
-                        *end = 0;
-                        break;
-                    }
+                        goto copied;
+                    *++d = *++src;
                 }
+                *last = 0;
+            copied:;
             }
-            CFeTextRecord *rec = &g_fe_56C850[n][2];
+            g_fe_56D850.m_text = (const char *)g_fe_467B86[n - 1][2];
+            CopyTextRecord(&g_fe_56C850[n][2], &g_fe_56D850);
+            g_fe_56C850[n][2].m_20 = g_feCaptionColour;
             CVec2 size(1.0f, 0.5f);
-            CopyTextRecord(rec, &g_fe_56D850);
-            rec->m_20 = g_feCaptionColour;
-            rec->m_text = (const char *)dst;
-            rec->m_30 = size.x;
-            rec->m_34 = size.y;
-            g_fe_56D850.m_text = (const char *)dst;
+            *(CVec2 *)&g_fe_56C850[n][2].m_30 = size;
             g_fe_46779C[n - 1][2].draw = (void *)DrawFeCellFitA;
             g_fe_46779C[n - 1][2].size = (void *)FeDrawCellTextA;
-            g_fe_46779C[n - 1][2].rec = rec;
+            g_fe_46779C[n - 1][2].rec = &g_fe_56C850[n][2];
         } else {
             g_fe_46779C[n - 1][2].draw = 0;
             g_fe_46779C[n - 1][2].size = 0;
