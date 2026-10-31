@@ -36,7 +36,9 @@ extern C2DTexture *g_promptIconTex[];   // 0x004645EC (one texture per row; the 
 extern CVec2 g_meterUV0[4];             // 0x00409590 (top-left UV of each row's segment)
 extern CVec2 g_meterUV1[4];             // 0x004095B0 (bottom-right UV)
 
-// FUNCTION: 0x000fa5f0 ?DrawFeMeter@@ (NONMATCHING the inner loop as `if (i < count) { origin; do..while }` puts the zero origin stores after the count test as in the game, 44 -> 30; still differs: the game loads pos.x/pos.y into registers, ours folds them as memory operands, so cell width/height sit in XMM2/XMM3 instead of XMM3/XMM4; tried: x/y scalars, `x = pos.x; x += ..`, y before x, named CVec2 tl, `tl = spr->pos` copy (48), pos + CVec2 offset via operator+ (89); suspect: a helper taking pos by reference or the M5 field-load-order quirk; best score 30)
+// FUNCTION: 0x000fa5f0 ?DrawFeMeter@@
+// (the inner loop as `if (i < count) { origin; do..while }` puts the zero origin stores after the count test;
+// esc245, ddc's form: the cell offset as a CVec2, then x/y scalars pos + offset.)
 // Draw callback of the meter sprite: lights counts[row] six-per-line cells, rows 3..0 in turn.
 void DrawFeMeter(CFeSpriteDef *spr, void *ctx)
 {
@@ -55,9 +57,11 @@ void DrawFeMeter(CFeSpriteDef *spr, void *ctx)
             CVec2 origin(0.0f, 0.0f);
             do {
                 CVec2 corners[2];
-                CVec2 tl(spr->pos.x + (float)(cell % 6) * cellW, spr->pos.y + (float)(cell / 6) * cellH);
-                corners[0] = tl;
-                corners[1] = CVec2(tl.x + cellW, tl.y + cellH);
+                CVec2 offset((float)(cell % 6) * cellW, (float)(cell / 6) * cellH);
+                float x = spr->pos.x + offset.x;
+                float y = spr->pos.y + offset.y;
+                corners[0] = CVec2(x, y);
+                corners[1] = CVec2(x + cellW, y + cellH);
                 Draw2DRects((const C2DColour *)&spr->colour, &origin, corners, 1, uv);
                 cell++;
             } while (++i < c->counts[row]);

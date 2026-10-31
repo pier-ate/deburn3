@@ -803,7 +803,7 @@ struct SNetMsgEntry
 };
 __declspec(noinline) SNetMsgEntry::SNetMsgEntry() { }
 
-// FUNCTION: 0x000fc3d0 (NONMATCHING this arrives in EAX not EBX (game: EBX, kept across the ??_H call and returned in EAX), and LTCG expands the array construction into an inline loop calling the element ctor per entry where the game keeps one `call 0x11000` (??_H, ctor 0x1A9C40) per record; the 8-record loop is also rotated; tried: placement new[] (while/for/do forms, typed pointer, this-based), noinline ctor with a volatile self-copy, driver helper call, element ctor defined out of line in a nogl TU (still loops, 74), declared element dtor (score 51 -> 50); suspect: what makes MSVC pick the 4-arg iterator over the loop for the element class (dtor/EH-related element shape?); best score 50)
+// FUNCTION: 0x000fc3d0 (ddc's form: an explicit ??_H call per record; esc245: the driver must define the element ctor 0x1A9C40, else it and ??_H both resolve to the same /FORCE:UNRESOLVED address)
 // The session constructor body, from the static initialiser 0x2B7CD0 (this=EBX): the vtables of the Xbox
 // Live link (+0x92A8) and the lobby client (+0x937C), then each of the 8 player records (+0x9A60, 0x4DB0
 // bytes): its vtable and the constructor loop over its 24 message entries (+0x3B70).

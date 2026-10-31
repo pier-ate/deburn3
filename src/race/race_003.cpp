@@ -47,41 +47,41 @@ void CFlowCamera::Start()
     }
 }
 
-// FUNCTION: 0x00167040 (NONMATCHING: harness score 85 -> 56; the global-first `*(volatile float *)&g_raceFrameTime + now` and the hoisted `nxt = cur + 1` fixed the operand and index-scaling shape; left: key base in EAX (game ECX), next pointer in ECX/EAX swapped, tail index reloaded into ECX not ESI; tried: 10 variants (global order, nxt hoist, tail local, keys pointer for reads, pointer arithmetic next, curKey pointer, nxt after keys); suspect: register homes of keys/next/index (EBP/ECX) across the Func_167CE0 call; best score 56)
+// FUNCTION: 0x00167040
 // Steps the track: advances the time and enters the next key once it is reached (this=EAX).
 void CFlowCamera::Update()
 {
-    CFlowCameraTrack *self = (CFlowCameraTrack *)this;
+    CFlowCameraTrack *track = (CFlowCameraTrack *)this;
     if (mode == 3)
         return;
-    int cur = self->index;
+    int cur = track->index;
     int nxt = cur + 1;
     if (!active)
-        self->now = *(volatile float *)&g_raceFrameTime + self->now;
+        track->now += g_raceFrameTime;
     else if (mode == 0)
-        self->now = self->flow->ProgressPercent();
+        track->now = track->flow->ProgressPercent();
     else
-        self->now = self->flow->m_c28;
-    CCamKey *keys = self->Keys();
-    CCamKey *next = keys + nxt;
-    if ((next->flags & 0x80000000) == 0x80000000 && self->now >= next->time) {
-        if (self->pending || (keys[cur].flags & 0xF0) == 0) {
-            self->flow->m_ab8 = next;
-            self->flow->Func_167CE0(0xB);
-            self->pending = false;
+        track->now = track->flow->m_c28;
+    CCamKey *keys = track->Keys();
+    if ((keys[nxt].flags & 0x80000000) == 0x80000000 && track->now >= keys[nxt].time) {
+        if (track->pending || (keys[cur].flags & 0xF0) == 0) {
+            track->flow->m_ab8 = &keys[nxt];
+            track->flow->Func_167CE0(0xB);
+            track->pending = false;
         }
-        int ni = self->index + 1;
-        self->index = ni;
+        track->index++;
         if (active) {
-            unsigned int event = (self->Keys()[ni].flags >> 8) & 3;
-            if (event == 1)
-                g_camFlag1 = true;
-            else if (event == 2)
-                g_camFlag2 = true;
+            // Stores through a char pointer: the game reloads the index after them (a plain `= true`
+            // store is known not to alias *track and scores 40; esc245).
+            unsigned int keyEvent = (track->Keys()[track->index].flags >> 8) & 3;
+            if (keyEvent == 1)
+                *(char *)&g_camFlag1 = 1;
+            else if (keyEvent == 2)
+                *(char *)&g_camFlag2 = 1;
         }
-        if (mode == 1 && (self->Keys()[ni].flags & 0xC00) == 0x800)
-            self->flow->m_c47 = false;
-        self->Advance();
+        if (mode == 1 && (track->Keys()[track->index].flags & 0xC00) == 0x800)
+            track->flow->m_c47 = false;
+        track->Advance();
     }
 }
 

@@ -17,6 +17,10 @@ unsigned g_netClock32;
 int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 
 CNetSession g_netSession;
+// 0x1A9C40, the element constructor Func_FC3D0 passes to ??_H (0x11000): defined so that it does not
+// resolve to the same /FORCE:UNRESOLVED address as ??_H itself (esc245: that alone scored 2).
+struct SVehicleFlags { SVehicleFlags *Func_1A9C40(); };
+SVehicleFlags *SVehicleFlags::Func_1A9C40() { return this; }
 char g_lobbyAddrText[16];
 unsigned g_lobbyAddr;
 

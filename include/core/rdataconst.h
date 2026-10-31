@@ -27,6 +27,8 @@ extern const float g_k3B172C;   // 0x003B172C  FLT_MAX (opaque to LTCG: SnapToGr
 // 0x003B168C 1.0f (LTCG pool). An incomplete array, not a scalar: SetupVehicleIcon 0xF9320 matches only with
 // `g_k3B168C[0]` (a scalar const object or the literal 1.0f moves its pos.x store after a spill, score 8; esc240).
 extern const float g_k3B168C[];
+// 0x00386EF4 0.6666667f (.rdata). Incomplete array read as [0]: AllocTrailMemory 0x380D0 (esc245).
+extern const float g_k386EF4[];
 extern const float g_k3A35C4;   // 0x003A35C4  24.0f
 extern const float g_k388F08;   // 0x00388F08  22.0f
 extern const float g_k395BE0;   // 0x00395BE0  128.0f

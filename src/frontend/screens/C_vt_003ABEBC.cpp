@@ -103,19 +103,23 @@ CgsID GetPickedVehicle(const SVehiclePick *picker)
     return g_vehicleIds[picker->m_index];
 }
 
-// FUNCTION: 0x00074680 (NONMATCHING index arrives in EDX via a __fastcall dummy first param (PIN_FUNC in the driver; callers pass 0 first) and number/negate are placed as the game's; the text heap pointer goes to EBX directly (game: loads ECX, copies to EBX), the tail copy of the name is a `cmp [eax],0`/`test cx,cx` form the game does not use; tried: index+1 first/late, number after heap store/after p (43), negate before the sign store (35, kept), heap-last ordering (82), index-based sign test (69), dummy unused (void) (same), tail variants (same); suspect: buf/heap register copy and tail loop shape; best score 35)
+// Takes `count` characters from the front-end text heap (inline in FormatVehicleSlotText; ddc's form).
+static __forceinline UTF16 *AllocFeText(int count)
+{
+    UTF16 *p = g_feTextHeap;
+    g_feTextHeap += count;
+    return p;
+}
+
+// FUNCTION: 0x00074680 (index arrives in EDX via a __fastcall dummy first param: PIN_FUNC in the driver; esc245: ddc's AllocFeText/WStrLen form)
 // Builds "<[-]index + 1>. <name>" in the front-end text heap and returns it; the name is text 0x5AD +
 // index (0x47B for a negative index).
 UTF16 *__fastcall FormatVehicleSlotText(int unused, int index)
 {
     const UTF16 *name = g_textBank->strings[index >= 0 ? index + 0x5AD : 0x47B];
-    int length = 0;
-    while (name[length])
-        length++;
-    UTF16 *buf = g_feTextHeap;
-    g_feTextHeap = buf + length + 6;
-    int number = index + 1;
+    UTF16 *buf = AllocFeText(WStrLen(name) + 6);
     UTF16 *p = buf;
+    int number = index + 1;
     if (number < 0) {
         number = -number;
         *p++ = g_minusSign;
@@ -130,9 +134,9 @@ UTF16 *__fastcall FormatVehicleSlotText(int unused, int index)
         p++;
         *p = *s;
     }
+    const UTF16 *n = name;
     while (*p)
         p++;
-    const UTF16 *n = name;
     *p = *n;
     while (*n) {
         n++;

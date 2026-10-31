@@ -24,11 +24,12 @@
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 extern bool g_fe_4A1D46;                // 0x004A1D46
+extern const unsigned short g_feBlankText[];    // 0x0038F358  L" " (an object: a literal scores 5 in 0x74750, esc245)
 // 0x1E3D0 (flag=EAX, record=EBX, region on the stack, ret 4): whether a vehicle (flag) or event of
 // the profile belongs to `region`; defined in src/profile/profile_001.cpp.
 bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);
 
-// FUNCTION: 0x00074750 (NONMATCHING structure matches (switch, ids in regs, SetText/SetHelp tails) but the game pads the frame (push ecx; push ebx at entry: alignment frame not reproduced by ALIGN_PROVIDER in the driver or a noinline provider helper) and tail-duplicates the two text-bank lookups into every switch arm; tried: shared lookup after the switch, per-arm lookups with goto (folds ids to constants), provider variants)
+// FUNCTION: 0x00074750 (esc245: the blank text is the .rdata object g_feBlankText, stored help-then-title; the driver pins IsSelectedLocked and gives SetText a loop, as ddc's)
 // Sets the header (g_widgetMgr+0xA98) and the help text (+0xD08) for the page: `state` set shows a blank.
 void C_vt_003AC0D8::Func_74750(bool state, bool title)
 {
@@ -74,7 +75,7 @@ void C_vt_003AC0D8::Func_74750(bool state, bool title)
         a = g_textBank->strings[idA];
         b = g_textBank->strings[idB];
     } else {
-        a = b = (const unsigned short *)L" ";   // .rdata 0x38F358
+        b = a = g_feBlankText;
     }
     if (title) {
         if (g_widgetMgr.m_w0A98.m_active) {

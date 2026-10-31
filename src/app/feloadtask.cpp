@@ -444,6 +444,70 @@ extern bool g_race2E1ED;                    // 0x004D538D
 bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
 
+// CMusicPlayer::SetMode (audio/musicplayer.h) as Start inlines it: the game forwards the just-stored
+// mode here (no `m_mode == 4` test on the paths with no call after the store), so it goes through a
+// plain view of m_mode, not the header's volatile one (which Stop and StopMovie need). (ddc's form, esc245)
+static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
+{
+    int &cur = *(int *)&m.m_mode;
+    int old = cur;
+    bool restarted = false;
+    bool stopB = true;
+    bool stopA = stopB;
+    float fade;
+    if (mode == 5) {
+        m.m_paused = 1;
+        fade = g_sfxScaleD;
+    } else {
+        m.m_paused = 0;
+        if (mode == 4 || mode == 6)
+            fade = g_sfxScaleD;
+        else
+            fade = g_sfxScaleC;
+    }
+    m.m_fade = fade;
+    g_musicFlag_40FBAE = (mode == 5 || mode == 6);
+    if (old == mode)
+        return;
+
+    cur = mode;
+    switch (old) {
+    case 4:
+        if (mode == 5 && m.m_state != 13) {
+            stopB = false;
+            stopA = false;
+        }
+        // fall through
+    case 1:
+    case 2:
+    case 3:
+    case 5:
+        if (m.m_state != 1 || mode == 4) {
+            if (stopA)
+                m.Func_155330();
+            if (cur != 3 && stopB) {
+                if (m.IsIdle() || !m.IsReady()) {
+                    m.Restart();
+                    restarted = true;
+                }
+                if (m.m_d0)
+                    m.m_state = 11;
+                else {
+                    m.Func_153230();
+                    m.m_state = 0;
+                }
+            }
+        }
+        break;
+    }
+    if (cur == 4) {
+        m.Func_1552E0();
+        if (!restarted && (!m.m_538 || m.m_566 || !m.IsReady()))
+            m.Restart();
+        m.m_state = 0;
+    }
+}
+
 // FUNCTION: 0x00014860 ?Start@CB3FrontEnd@@ (NONMATCHING not tuned: draft from the disassembly, harness-visible; 1 run)
 // Front-end loader start (virtual slot 1): status table mode 0, stop the sounds, then the steps
 // (+0x238) 1..0xC: the buffers for Data/Frontend.txd and Data/stagehed.bin, the environment,
@@ -507,39 +571,9 @@ bool CB3FrontEnd::Start()
         if (!UpdateTrackBloom(&g_trackBloom7397B0))
             return false;
         state = 9;
-    case 9: {
-        CMusicPlayer *music = &g_musicPlayer;
-        mp[0x564] &= ~4;
-        int mstate = *(int *)(mp + 0x5F8);
-        *(float *)(mp + 4) = g_sfxScaleC;
-        bool restarted = false;
-        g_musicFlag_40FBAE = false;
-        if (mstate != 1) {
-            *(int *)(mp + 0x5F8) = 1;
-            if (mstate >= 2 && mstate <= 5 && *(int *)(mp + 0x5F4) != 1) {
-                music->Func_155330();
-                if (*(int *)(mp + 0x5F8) != 3) {
-                    if (music->IsIdle() || !music->IsReady()) {
-                        music->Restart();
-                        restarted = true;
-                    }
-                    if (mp[0xD0]) {
-                        *(int *)(mp + 0x5F4) = 0xB;
-                    } else {
-                        music->Func_153230();
-                        *(int *)(mp + 0x5F4) = 0;
-                    }
-                }
-                if (*(int *)(mp + 0x5F8) == 4) {
-                    music->Func_1552E0();
-                    if (!restarted && (!g_sfxAltMixer || mp[0x566] || !music->IsReady()))
-                        music->Restart();
-                    *(int *)(mp + 0x5F4) = 0;
-                }
-            }
-        }
+    case 9:
+        MusicSetModeFwd(g_musicPlayer, 1);
         state = 0xA;
-    }
     case 0xA:
         if (!g_musicPlayer.Func_153BE0(1))
             return false;

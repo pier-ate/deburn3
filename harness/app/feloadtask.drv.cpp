@@ -179,6 +179,9 @@ typedef void (CB3FrontEnd::*PFN_Slot2)();
 PIN_METHOD(CB3FrontEnd, Slot2, PFN_Slot2);
 typedef void (CB3FrontEnd::*PFN_Slot7)();
 PIN_METHOD(CB3FrontEnd, Slot7, PFN_Slot7);
+// 0x14860 CB3FrontEnd::Start: reached only through the loader's vtable (this=ECX, plain ret; ddc, esc245).
+typedef bool (CB3FrontEnd::*PFN_Start)();
+PIN_METHOD(CB3FrontEnd, Start, PFN_Start);
 
 
 // CB3FrontEnd::Reset (0x14760) callees and globals.
@@ -234,7 +237,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
     g_frontEnd.Reset();
     g_sink = g_frontEnd.StreamReady();
     g_frontEnd.Slot2();
-    g_sink = g_frontEnd.Start();        // virtual slot 1
+    {
+        CTaskLink *task = (CTaskLink *)&g_frontEnd;
+        g_sink = task->Start();         // virtual slot 1 (called through the base: this in ecx)
+    }
     g_frontEnd.Func_154A0();
     ((CFeStreamVoice *)(void *)g_feLoader_voice)->Open(g_feVoiceFile, i, i + 1, i + 2);   // other callers (0x14B600 range)
     g_sink = g_frontEnd.LoadMovie();    // 0x7891b: push &g_frontEnd; call; mov [ebx+0xd],al            // 0x14d89

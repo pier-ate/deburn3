@@ -1300,7 +1300,11 @@ void CVehicle::Func_109BB0()
     Func_109190(ix, iy, iz);
 }
 
-// FUNCTION: 0x00108240 (NONMATCHING structure/dots/stores match; left: constant hoisting - game keeps -2 in XMM7 and -0.001 in XMM2 and reads 2.0/0.001 from memory, ours hoists -2 and 2.0 and reloads -0.001 per axis; tried: rolled loop, CVec4 vs __m128 row copies, CONV_STACK(res), *res vs memcpy, __forceinline per-axis helper, swapped compares/mul operands, -x*2 / 0-x*2 / -(x*2), nested if forms, d array vs scalars, scale locals, Dot operand swap, `m2 = -2.0f` local (hoist_neg2), eps local for +-0.001f (eps_local), else-if chains, float local copies of limits (localfloats, scores 69 tie), `const float &` scale of row (refloc: 259, worse); suspect: hoist-candidate tie, all four are pool literals 0x3B1688-0x3B1A54, and the game's stack-spilled scale (`movss [esp+4]; lea esi; movss xmm0,[esi]; shufps`) = a by-reference float that LTCG did not reproduce; best score 69)
+// The pool's -0.001f, read through an incomplete array (esc240; esc245): as a literal LTCG hoists -2 and
+// 2.0 and reloads -0.001 per axis (score 69); 2.0f and 0.001f through arrays too are worse (88).
+extern const float g_k3B1A54[];         // 0x003B1A54  -0.001f
+
+// FUNCTION: 0x00108240
 // Moves the box centre to the face/edge side of the box that point `in` lies on, per axis
 // (written to `res`), and fills `out6` with the (min, max) offsets of each axis' limit.
 CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *in)
@@ -1315,7 +1319,7 @@ CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *
     float dotY = in->Dot(box->m_frame.row[1]);
     const float minusTwo = -2.0f;
     float dotZ = in->Dot(box->m_frame.row[2]);
-    const float lowEdge = (-0.001f);
+    const float lowEdge = g_k3B1A54[0];
     if (dotX < lowEdge) {
         pos += CVec4(axisX) * box->m_limit[0];
         out6[0] = box->m_limit[0] * minusTwo;

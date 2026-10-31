@@ -566,57 +566,54 @@ static __forceinline CVec4 SlabCross(const CVec4 &prev, const CVec4 &cur, float 
     return r;
 }
 
-// FUNCTION: 0x001b09c0 (NONMATCHING prologue only: game keeps n in EDX and loads dst after the loop guard, ours keeps n in ESI and loads dst at entry; tried: count init before prevSide = 37->19, dst walked directly instead of an out copy = 15, CONV_STACK n on/off, src[n-1] form of pv; suspect: dst load hoist / n home, maybe a do-while or explicit n>0 guard; best score 15)
-int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int n, int axis, float lo, float hi)
+// FUNCTION: 0x001b09c0
+// Clips a polygon against the slab lo..hi on one axis (Sutherland-Hodgman); returns the output vertex count.
+// (esc245, ddc's form: dst indexed by the count instead of walked, the count declared before lastCoord.)
+int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int vertexCount, int axis, float lo, float hi)
 {
     CONV_STACK(dst);
     CONV_STACK(src);
     CONV_STACK(axis);
-    const float *f = (const float *)src;
-    const float *pv = &((const float *)&src[n - 1])[axis];
-    int count = 0;
-    int prevSide;
-    if (lo > *pv)
+    const float *coords = (const float *)src;
+    register int outCount = 0;
+    const float *lastCoord = &((const float *)&src[vertexCount - 1])[axis];
+    long prevSide;
+    if (lo > *lastCoord)
         prevSide = 1;
-    else if (*pv > hi)
+    else if (*lastCoord > hi)
         prevSide = 2;
     else
         prevSide = 0;
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < vertexCount; i++) {
         const CVec4 *cur = &src[i];
-        float val = f[i * 4 + axis];
+        float val = coords[i * 4 + axis];
         int side = SlabSide(val, lo, hi);
         if (prevSide != side) {
-            int prev;
+            unsigned long prevIdx;
             if (i != 0)
-                prev = i - 1;
+                prevIdx = i - 1;
             else
-                prev = n - 1;
-            const CVec4 *pp = &src[prev];
-            float prevVal = f[prev * 4 + axis];
+                prevIdx = vertexCount - 1;
+            const CVec4 *prevVert = &src[prevIdx];
+            register float prevVal = coords[prevIdx * 4 + axis];
             float inv = 1.0f / (val - prevVal);
             if (prevSide == 1) {
-                count++;
-                *dst++ = SlabCross(*pp, *cur, lo, prevVal, inv);
+                dst[outCount++] = SlabCross(*prevVert, *cur, lo, prevVal, inv);
             } else if (prevSide == 2) {
-                count++;
-                *dst++ = SlabCross(*pp, *cur, hi, prevVal, inv);
+                dst[outCount++] = SlabCross(*prevVert, *cur, hi, prevVal, inv);
             }
             if (side == 1) {
-                count++;
-                *dst++ = SlabCross(*pp, *cur, lo, prevVal, inv);
+                dst[outCount++] = SlabCross(*prevVert, *cur, lo, prevVal, inv);
             } else if (side == 2) {
-                count++;
-                *dst++ = SlabCross(*pp, *cur, hi, prevVal, inv);
+                dst[outCount++] = SlabCross(*prevVert, *cur, hi, prevVal, inv);
             }
         }
         if (side == 0) {
-            count++;
-            *dst++ = *cur;
+            dst[outCount++] = *cur;
         }
         prevSide = side;
     }
-    return count;
+    return outCount;
 }
 
 // FUNCTION: 0x001b0c00

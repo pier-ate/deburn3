@@ -254,7 +254,8 @@ void CVehicleAudioMgr::Func_13EF40()
     }
 }
 
-// FUNCTION: 0x0013f3f0 (NONMATCHING only the duck store: the game does `mulss xmm1,[-0.92]; addss xmm1,xmm2; store g_audio3EBFD0` before reloading the timer; ours folds r*-0.92+1 into `1 - r*0.92` (subss, store after the timer subtract); PlaceVoice is __stdcall now; tried: r*-0.92f+1, 1+r*-0.92f, -0.92f*r+1, separate duck local, LerpF(1,0.08,r) and `r *= -0.92f; g = r + 1` [both give the game's mulss/addss/store order but r lands in XMM0 with an extra movaps, score 24], LerpF over a forceinline smoothstep helper [24]; suspect: the unfolded form is right, the remaining gap is r's XMM1 phi web; best score 10)
+// FUNCTION: 0x0013f3f0
+// (esc245, ddc's form: the duck curve starts at 0 and the clamp tests nest, then LerpF(1, 0.08, smooth).)
 // Per frame while the take-loop timer (+0x3D30, seconds left) runs: sets the take loop's volume from a
 // smoothstep of the timer, ducks the global volume (g_audio3EBFD0) with a second smoothstep, counts the
 // timer down and stops the handle once it is spent (this=EDI).
@@ -287,14 +288,14 @@ void CAudioGame::UpdateTakeLoop()
             v = 1.0f - (*timer - g_audio5A8558) / g_audio3EC22C;
         else
             v = *timer / g_audio5A8558;
-        float r;
-        if (0.0f > v)
-            r = 0.0f;
-        else if (v >= 1.0f)
-            r = 1.0f;
-        else
-            r = (3.0f - v * 2.0f) * v * v;
-        g_audio3EBFD0 = -0.92f * r + 1.0f;
+        float smooth = 0.0f;
+        if (!(0.0f > v)) {
+            if (v >= 1.0f)
+                smooth = 1.0f;
+            else
+                smooth = (3.0f - v * 2.0f) * v * v;
+        }
+        g_audio3EBFD0 = LerpF(1.0f, 0.08f, smooth);
         *timer = *timer - (float)g_audio4D53AC * g_audio4AE1FC;
     }
     if (m_3d34 && ((CSoundHandle *)m_3d34)->IsActive() && *timer <= 0.0f) {

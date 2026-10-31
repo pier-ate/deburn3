@@ -4,6 +4,7 @@
 #include "core/vec2.h"
 #include "core/maths.h"
 #include "core/conv.h"
+#include "core/rdataconst.h"            // g_k3B168C
 #include "camera/cameratuning.h"
 #include <math.h>
 
@@ -67,22 +68,24 @@ void UiListExtent(const SUiItemList *list, CVec2 *out)
     *out = CVec2(maxX - minX, maxY - minY);
 }
 
-// FUNCTION: 0x001c0890 (NONMATCHING identical up to the divss; then the original scales dy,dx in place (xmm1,xmm2 *= inv; xmm0 = -xmm1) and keeps the x component in XMM2 across the edge loads, ours allocates XMM3 and re-orders the dot-product operands; ours keeps inv in XMM3 and sinks the 0-x negation past the edge loads; tried: separate uy/ny locals, CVec2 u, in-place d*=inv, CVec2 n, swapped dot operands (no change), named dot locals, nx=0-nx reassign, scalar dx/dy copies, -(x) negation, e1/e2 declared early; suspect: an inline helper (normalise/perp) whose expansion makes the scaled d and its negation consumed before the edge loads; best score 49)
+// FUNCTION: 0x001c0890
+// (esc245, ddc's form: dir scaled in place y then x, 1.0f read through the incomplete array g_k3B168C[].)
 // True when both side edges of the quad lie within `tolerance` of the p0-p3 edge line (the item is
 // flat enough to draw as one piece).
 bool UiItemIsLeaf(SUiItem *item, float tolerance)
 {
     const CVec2 *p = (const CVec2 *)item;
-    CVec2 d = p[3] - p[0];
-    float len = Sqrt(d.x * d.x + d.y * d.y);
-    float inv = 1.0f / len;
-    float nx = 0.0f - d.y * inv;
-    float ny = d.x * inv;
-    CVec2 e1 = p[1] - p[0];
-    CVec2 e2 = p[2] - p[3];
-    float dist1 = Abs(e1.x * nx + e1.y * ny);
-    float dist2 = Abs(e2.x * nx + e2.y * ny);
-    return tolerance > MaxF(dist1, dist2);
+    CVec2 dir = p[3] - p[0];
+    float invLen = g_k3B168C[0] / Sqrt(dir.x * dir.x + dir.y * dir.y);
+    dir.y *= invLen;
+    dir.x *= invLen;
+    float normalX = 0.0f - dir.y;
+    float normalY = dir.x;
+    CVec2 edge1 = p[1] - p[0];
+    CVec2 edge2 = p[2] - p[3];
+    float offset1 = Abs(edge1.x * normalX + edge1.y * normalY);
+    float offset2 = Abs(edge2.x * normalX + edge2.y * normalY);
+    return tolerance > MaxF(offset1, offset2);
 }
 
 // FUNCTION: 0x001c0520 (NONMATCHING same instructions modulo: inlined clock Init store order (original: startFrame, rate, newRate, tickTime, zeros; ours puts tickTime before rate/newRate), m_count/m_list stores hoisted above the 1/extent divides in the original, and the extent local sits at the lowest slot [esp+8] in the original (ours [esp+0x10]); tried: Init order variants (rate/newRate first made 1 live in EAX), named inv local, count/list before/after)

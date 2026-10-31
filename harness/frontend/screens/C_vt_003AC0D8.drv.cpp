@@ -17,6 +17,7 @@
 #include "core/textbank.h"
 
 CFeHelpText g_fe_46889C;
+extern const unsigned short g_feBlankText[] = { L' ', 0 };     // 0x38F358
 void *volatile g_74750Escape[] = { &g_fe_46889C };
 
 // 0xE2840 IsSelectedLocked (this=ECX).
@@ -26,6 +27,8 @@ bool CB3SatNavComponent::IsSelectedLocked()
     g_ssClob();
     return g_ssSink[1] != 0;
 }
+typedef bool (CB3SatNavComponent::*PFN_IsSelectedLocked)();
+PIN_METHOD(CB3SatNavComponent, IsSelectedLocked, PFN_IsSelectedLocked);  // address taken: keeps this=ECX (ddc)
 // 0x157C20 EventText (cup=EAX).
 int EventText(int cup)
 {
@@ -50,6 +53,11 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, fl
     CONV_STACK(b);
     g_ssF[1] = width;
     g_ssClob();
+    char *p = (char *)this;
+    for (int i = 0; i < 4; i++) {       // the loop takes ESI; this gets EDI (as the real body; ddc)
+        g_ssClob();
+        g_ssSink[10] += p[i];
+    }
     g_ssSink[7] = (int)text + a + b;
     g_ssSink[8] = ((volatile int *)this)[1];
     g_ssSink[9] = ((volatile int *)this)[2];
