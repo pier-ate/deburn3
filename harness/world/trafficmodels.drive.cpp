@@ -8,7 +8,7 @@
 #include "hud/racestate.h"
 
 static void (*volatile g_fp)();
-static volatile int g_dsink, g_dsink2;
+static volatile int g_dsink, g_dsink2, g_dsink3, g_dsink4, g_dsink5, g_dsink6, g_dsink7;
 
 CB3TrafficVehicle g_trafficDrivers[8];
 CFlowCar      *g_flowCars[8];
@@ -21,11 +21,18 @@ void *volatile harness_escape_drive[] = { g_trafficDrivers, g_flowCars, &g_raceS
 CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero)
 {
     CONV_STACK(other); CONV_STACK(zero);
+    // esc144 shape (gamemodes_007.drv.cpp): the game never writes EBX/ESI (racer/mgr direct) and keeps two
+    // values in EBP/EDI across calls.
+    int a = g_dsink3;
+    int b = g_dsink4;
     g_fp();
     g_dsink = (int)racer;
     g_dsink2 = (int)mgr;
+    g_dsink3 = a;
     g_fp();
-    g_dsink = (int)racer;
-    g_dsink2 = (int)mgr;
+    g_dsink5 = (int)racer;
+    g_dsink6 = (int)mgr;
+    g_dsink4 = b + a;
+    g_dsink7 = (int)mgr;
     return (CSlotCar *)g_dsink2;
 }

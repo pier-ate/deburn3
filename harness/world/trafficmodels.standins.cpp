@@ -131,7 +131,8 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
 }
 
 // p136_world
-// 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
+// 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87. (esc258: the game's leaf body as a noinline
+// stand-in, identical code to 0x48760, made PickOffset 0x1A6680 168 -> 265 and changed no other function: kept opaque.)
 float CRandom::Float()
 {
     g_s2 = a;

@@ -32,14 +32,16 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
     g_upSink = (int)racers + count;
 }
 
-// 0x1A8640: this=EDI.
+// 0x1A8640: this=EDI (a later local q takes ESI, so `this` arrives directly in EDI: recipe 5).
+static int *volatile g_upQ;
 void CB3TrafficVehicle::UpdateTrailerPosition()
 {
-    g_upSink = *(int *)this;
+    int a = g_upSink;
     g_upFp();
-    g_upSink = ((int *)this)[1];
+    g_upSink = a; g_upSink = (int)this;
     g_upFp();
-    g_upSink = ((int *)this)[2];
+    g_upSink = a + 1; g_upSink = a + 2;
+    g_upSink = (int)this;
 }
 
 // 0x19B890: this=EDI, flag and now on the stack (ret 8).
@@ -47,9 +49,12 @@ void CTrafficJunction::Update(bool flag, float now)
 {
     CONV_STACK(flag);
     CONV_STACK(now);
-    g_upSink = *(int *)this;
+    int a = g_upSink;
     g_upFp();
-    g_upSink = ((int *)this)[1] + flag;
+    g_upSink = a; g_upSink = (int)this;
+    g_upFp();
+    g_upSink = a + flag; g_upSink = a + 2;
+    g_upSink = (int)this;
     g_upFSink = now;
 }
 
