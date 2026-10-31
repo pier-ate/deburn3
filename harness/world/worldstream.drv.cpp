@@ -18,7 +18,6 @@ CStreamPool   g_streamPool;
 SStreamIndex *g_streamIndex;
 int           g_streamOwner;
 // In the game both lie inside the world object (0x60EA00+...), whose address escapes: take theirs.
-int           *volatile g_streamOwnerAddr = &g_streamOwner;
 SStreamIndex **volatile g_streamIndexAddr = &g_streamIndex;
 CWorldStream  g_streams[4];
 #pragma comment(linker, "/ALTERNATENAME:?g_worldStreams@@3PAVCWorldStream@@A=?g_streams@@3PAVCWorldStream@@A")

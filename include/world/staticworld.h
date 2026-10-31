@@ -108,6 +108,16 @@ struct CMeshGroupList
     void Relocate();                    // 0x0019B4A0 (this=ESI)
 };
 
+// A water type (0x28 bytes), indexed by a water group's data (RenderWater).
+struct CWaterType
+{
+    char          pad00[0x1C];
+    float         scroll;                 // +0x1C UV scroll
+    char          pad20[0x25 - 0x20];
+    unsigned char flags;                  // +0x25 (2 = scrolls)
+    char          pad26[0x28 - 0x26];
+};
+
 struct CStaticInstance                  // 0x28 bytes
 {
     char   pad00[0xC];

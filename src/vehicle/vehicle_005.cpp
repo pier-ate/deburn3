@@ -77,24 +77,31 @@ void CPlayerCar::FUN_10EF80()
 bool CPlayerCar::FUN_10EFB0()
 {
     CMatrix *mat = m_matrix;
-    if (WorldSectionAt(&g_worldStreams[0], &mat->row[3]) < 0)
+    if (0 > WorldSectionAt(&g_worldStreams[0], &mat->row[3])) {
         return false;
-    if (m_1554)
-        return false;
-    CVec4 buf;
-    const CVec4 *p = g_racerFirst->GetPos(&buf);
-    CVec4 d = Vec4Sub(*p, mat->row[3]);
-    float distSq = LengthSq(d);
-    if (m_input->m_1AA0) {
-        if (distSq > 19600.0f)
-            return false;
-    } else {
-        if (distSq > 15625.0f)
-            return false;
     }
-    if (m_input->m_1A98->disabled)
+    if (m_1554) {
         return false;
-    return m_input->m_1A95 ? true : false;
+    }
+    register CVec4 buf;
+    float distSq = LengthSq(Vec4Sub(*g_racerFirst->GetPos(&buf), (mat->row[(bool) 3])));
+    if (m_input->m_1AA0) {
+        if (19600.0f < distSq) {
+            return false;
+        }
+    }
+    if (!m_input->m_1AA0) {
+        if (distSq > 15625.0f) {
+            return false;
+        }
+    }
+    if (m_input->m_1A98->disabled) {
+        return false;
+    }
+    if (m_input->m_1A95) {
+        return true;
+    }
+    return false;
 }
 
 // FUNCTION: 0x0010f080
@@ -188,93 +195,87 @@ static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)
     ((CSlotCar *)car)->Func_10DD20(0, slot, g_64ACE8, 0);
 }
 
-// FUNCTION: 0x0010f370 (NONMATCHING; the CSlotCar::Func_10DD20 call now goes through CallSlotCarStep (esc44 wrapper, this=EBX kept: 83 -> 70); left: the compiler hoists the m_210 byte load above the first mode test (mov cl,[esi+0x210]) where the game re-reads it in each branch (cmp byte [esi+0x210],bl x3), so the first branches lay out differently; tried: && chain, nested if + goto, bool active local, mode-first and mode-zero-first arm orders (145/200/132, worse), no mode local (same 83); suspect: the game's m_210 reads sit in separate arms after a re-test of mode; best score 70)
+// FUNCTION: 0x0010f370 (the CSlotCar::Func_10DD20 call goes through CallSlotCarStep: this=EBX kept)
 void CPlayerCar::Func_10F370(int arg)
 {
     Slot7();
-    if (!m_racer->m_19A8)
+    if (!m_racer->m_19A8) {
         return;
-    m_20E = *(char *)&m_input->m_1A98->disabled != 0;
+    }
+    m_20E = *(char *) & m_input->m_1A98->disabled != 0;
     CMatrix tmp;
+    CPlayerInput *in;
     if (m_input->m_1A94) {
         m_input->m_1A94 = false;
         FUN_10EE20();
-        if (m_input->m_1A25)
+        if (m_input->m_1A25) {
             m_1528 = 1;
+        }
         m_1446 = m_input->m_1A26 != 0;
         m_1524 = m_input->m_1A28;
-        if (m_input->m_1A24 == 0) {
-            if (m_210 != 0) {
-                int slot = m_racer->m_19BC;
-                g_racerTimers[slot].timeLeft = -1.0f;
-                Func_114D10((CEntityTable *)&g_carMgr, slot);
-                V3();
-                m_1554 = false;
-                FUN_10EE20();
-                m_input->m_1A40 = FUN_10F200(this, arg, &tmp);
-                m_input->m_1A40 = false;
-                goto joined;
-            }
-        } else if (m_210 == 0) {
+        if (m_input->m_1A24 == 0 && m_210 != 0) {
+            int slot = m_racer->m_19BC;
+            g_racerTimers[slot].timeLeft = -1.0f;
+            Func_114D10((CEntityTable *) & g_carMgr, slot);
+            V3();
+            m_1554 = false;
+            FUN_10EE20();
+            m_input->m_1A40 = FUN_10F200(this, arg, &tmp);
+            m_input->m_1A40 = false;
+        } else if (m_input->m_1A24 != 0 && m_210 == 0) {
             CallSlotCarStep(this, m_racer->m_19BC);
             m_input->m_1A40 = FUN_10F100(this, &tmp);
             m_input->m_1A40 = false;
-            goto joined;
-        }
-        if (m_210 != 0 && m_input->m_1A24 != 0)
+        } else if (m_210 != 0 && m_input->m_1A24 != 0) {
             m_input->m_1A40 = FUN_10F100(this, &tmp);
-        else
+        } else {
             m_input->m_1A40 = FUN_10F200(this, arg, &tmp);
-    }
-joined:
-    CPlayerInput *in = m_input;
-    if (in->m_1A40) {
-        if (in->m_1AA0) {
+        }
+        in = m_input;
+        if (in->m_1A40 && in->m_1AA0) {
             FUN_10F080();
         } else if (!m_1554) {
             in->m_1A90 = 0;
             FUN_10EEF0(&tmp);
         }
-    } else if (in->m_1A23) {
-        in->m_1A23 = false;
+    } else if (m_input->m_1A23) {
+        m_input->m_1A23 = false;
         FUN_10EE20();
         FUN_10EF80();
         m_1524 = m_input->m_1A28;
         m_input->m_1A40 = FUN_10F100(this, &tmp);
         in = m_input;
-        if (in->m_1A40) {
-            if (in->m_1AA0) {
-                FUN_10F080();
-            } else if (!m_1554) {
-                in->m_1A90 = 0;
-                FUN_10EEF0(&tmp);
-            }
-        } else if (in->m_1A90 > 0) {
+        if (in->m_1A40 && in->m_1AA0) {
             FUN_10F080();
+        } else if (!m_1554) {
+            in->m_1A90 = 0;
+            FUN_10EEF0(&tmp);
         }
-    } else if (in->m_1A90 > 0) {
+    } else if (m_input->m_1A90 > 0) {
         FUN_10F080();
     }
     bool isNear = FUN_10EFB0();
     in = m_input;
-    bool active = in->m_1AA0;
-    if (active && !isNear) {
+    if (in->m_1AA0 && !isNear) {
         in->m_1AA0 = false;
         FUN_10F7E0();
-    } else if (!active && isNear) {
-        FUN_10EEF0(&in->m_19C0);
-        m_input->m_1AA0 = true;
-        FUN_10F8A0();
-        if (m_210 == 0 && m_input->m_1A24 == 0) {
-            float t = m_BC;
-            Func_11F890(0, 0);
-            Func_1204C0(t);
-        } else {
-            ((CVehicle *)this)->Refresh();
+    } else if (!in->m_1AA0) {
+        if (isNear) {
+            FUN_10EEF0(&in->m_19C0);
+            m_input->m_1AA0 = true;
+            FUN_10F8A0();
+            if (m_210 == 0 && m_input->m_1A24 == 0) {
+                float t = m_BC;
+                Func_11F890(0, 0);
+                Func_1204C0(t);
+            } else {
+                ((CVehicle *) this)->Refresh();
+            }
         }
     }
-    if (m_input->m_1AA0)
+    if (m_input->m_1AA0) {
         Func_11BE50(arg);
+    }
 }
 
 // FUNCTION: 0x0010f670
@@ -329,17 +330,26 @@ static __forceinline void ResetMotionF(CCarFields *f)
 // FUNCTION: 0x0010f7e0 (NONMATCHING only the m_1524 store sits before `xorps xmm0` (game: after it); esc83 fixed the vptr and m_matrix loads (ZeroForcesV, B0..BC through a float pointer in a CCarFields helper); tried: m_1524 in/out of the helper, in the body after the loop, after D0, between D0/E0, after B0..BC (worse), .v zero stores, CVec4(_mm_setzero_ps()) stores, one __m128 local for D0/E0, chained D0=E0 (worse), sv67_02: brute force of all orders of {1524, D0, E0, B0..BC, C0} in the body (best 6, none match), m_1524 after ZeroForcesV, __m128/float zero locals; suspect: scheduler tie-break, the stores keep source order and only `xorps xmm0` is hoisted less than the game's; best score 6)
 void CPlayerCar::FUN_10F7E0()
 {
-    m_1160 = 0;
-    m_198 = 0;
+    m_198 = m_1160 = 0;
     m_212 = 0;
     m_211 = 0;
-    for (int i = 0; i < m_numWheels; i++) {
-        m_wheels[i].m_63 = 0;
-        m_wheels[i].m_60 = 0;
-        m_wheels[i].m_28 = 0;
+    {
+        int i = 0;
+        while (i < m_numWheels) {
+            m_wheels[i].m_60 = m_wheels[i].m_63 = 0;
+            m_wheels[i].m_28 = 0;
+            ++i;
+        }
     }
-    ResetMotionF(this);
-    ZeroForcesV();
+    m_D0 = CVec4(_mm_setzero_ps());
+    m_1524 = 0;
+    m_E0 = CVec4(_mm_setzero_ps());
+    m_B0 = 0.0f;
+    m_B4 = 0.0f;
+    m_B8 = 0.0f;
+    m_BC = 0.0f;
+    m_C0 = m_matrix->row[2];
+    ZeroForces();
     Slot7();
 }
 

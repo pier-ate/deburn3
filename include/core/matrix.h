@@ -254,7 +254,11 @@ struct __declspec(align(16)) CMatrix
             q.z = (m[2][0] + m[0][2]) * t;
             break;
         case 1:
-            s = Sqrt(m[1][1] - (m[0][0] + m[2][2]) + 1.0f);
+            {
+                float d = m[0][0];
+                float e = d + m[2][2];
+                s = Sqrt(m[1][1] - e + 1.0f);
+            }
             q.y = s * 0.5f;
             t = 0.5f / s;
             q.w = (m[2][0] - m[0][2]) * t;
@@ -314,7 +318,11 @@ inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
         q.z = (m[2][0] + m[0][2]) * t;
         break;
     case 1:
-        s = Sqrt(m[1][1] - (m[0][0] + m[2][2]) + 1.0f);
+        {
+            float d = m[0][0];
+            float e = d + m[2][2];
+            s = Sqrt(m[1][1] - e + 1.0f);
+        }
         q.y = s * 0.5f;
         t = 0.5f / s;
         q.w = (m[2][0] - m[0][2]) * t;

@@ -24,11 +24,12 @@ void CB3World::BeginReplayFrame()
     g_replaySink = *(int *)this;
 }
 // 0x53700 CB3HUDManager::SetViews: this=EAX, count=ECX.
+static volatile int g_viewsOne = 1;
 void CB3HUDManager::SetViews(int count)
 {
     layoutMode = count;
+    g_splitSink = g_viewsOne << count;     // a shift count homes count in ECX
     g_op();
-    g_splitSink = count;
 }
 // 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL (shape from hud_standins.h).
 int (*volatile g_replayModeSlot)(void *mode);

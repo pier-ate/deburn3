@@ -1,7 +1,7 @@
 // Vehicle database checks and lookups (config/tu_split.csv tu 426, 0x157680-0x157850).
 #include "assets/vehicledb.h"
 
-// FUNCTION: 0x00157680  (NONMATCHING: first loop matches; in the second the inlined FindVehicleIndex search is unrolled x5 here, the original keeps a simple pointer loop and re-reads numClasses)
+// FUNCTION: 0x00157680
 // Start-up consistency check of the player-vehicle group (group 1). The results only fed
 // asserts, which are compiled out of the retail build; the loops remain.
 void CheckVehicleDb()
@@ -15,10 +15,15 @@ void CheckVehicleDb()
             n -= groups[1].classes[c].numVehicles;
         }
     }
-    for (int c = 0; c < groups[1].numClasses; c++) {
-        CVehicleClass *cls = &groups[1].classes[c];
-        for (int v = 0; v < cls->numVehicles; v++)
-            FindVehicleIndex(cls->vehicles[v].info->id);
+    CVehicleGroup *g1 = &groups[1];
+    for (int c = 0; c < g1->numClasses; c++) {
+        CVehicleClass *cls = &g1->classes[c];
+        for (int v = 0; v < cls->numVehicles; v++) {
+            CgsID id = cls->vehicles[v].info->id;
+            for (const CgsID *p = g_vehicleIds; (int)p < (int)(g_vehicleIds + kNumVehicleIds); p++)
+                if (*p == id)
+                    break;
+        }
     }
 }
 

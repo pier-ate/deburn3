@@ -1,6 +1,9 @@
 // Front-end screen C_vt_003AC0D8 (g_screenMgr+0xCE0) (config/tu_split.csv tu 190, 0x74750-0x755DF,
 // .CRT$XCU segment 183: headers H1 H2 H3 H5 H4 H6). 0x74750 and 0x74940 are its helpers, Slot0
 // (0x74C60, 2412 bytes) is the main update. 0x755D0 is Slot1, the 5-byte tail of the TU.
+// 0x74940's inlined SetMode(1) jumps from the default/m_state==1 paths straight past the `m_mode == 4`
+// test: the compiler forwarded the just-stored m_mode, which it can't with the header's volatile field.
+#define MUSIC_MODE_VOLATILE
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -30,54 +33,55 @@ bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);
 void C_vt_003AC0D8::Func_74750(bool state, bool title)
 {
     m_12 = state;
-    int idA, idB;                       // left unassigned on the paths where no page matched
+    int idA, idB;
     const unsigned short *a, *b;
-    if (state) {
-        a = b = (const unsigned short *)L" ";
-    } else {
+    if (!state) {
         switch (m_04) {
-        case 0:
+        case 0 :
             idA = 0xE3;
             idB = 0xE4;
             break;
-        case 1:
+        case 1 :
             idA = 0xE8;
             switch (m_08) {
-            case 2:
+            case 2 :
                 idB = 0xEC;
                 break;
-            case 1:
+            case 1 :
                 idB = 0xEB;
                 break;
-            case 0:
+            case 0 :
                 idB = 0xEA;
                 break;
             }
             break;
-        case 2:
-        {
-            int index = g_widgetMgr.m_w0070.m_entries[g_widgetMgr.m_w0070.m_sel].index;
+        case 2 :
+            {
+                int index = g_widgetMgr.m_w0070.m_entries[g_widgetMgr.m_w0070.m_sel].index;
+                idA = 0xF5;
+                if (g_widgetMgr.m_w0070.IsSelectedLocked()) {
+                    idB = (0xA15 + index);
+                } else {
+                    idB = EventText(index);
+                }
+                break;
+            }
+        case 4 :
             idA = 0xF5;
-            if (g_widgetMgr.m_w0070.IsSelectedLocked())
-                idB = index + 0xA15;
-            else
-                idB = EventText(index);
-            break;
-        }
-        case 4:
-            idA = 0xF5;
-            idB = GetEventTextId(g_widgetMgr.m_w0070.m_entries[g_widgetMgr.m_w0070.m_sel].index,
-                                 g_widgetMgr.m_w0070.IsSelectedLocked());
+            idB = GetEventTextId(g_widgetMgr.m_w0070.m_entries[g_widgetMgr.m_w0070.m_sel].index, g_widgetMgr.m_w0070.IsSelectedLocked());
             break;
         }
         a = g_textBank->strings[idA];
         b = g_textBank->strings[idB];
+    } else {
+        a = b = (const unsigned short *)L" ";   // .rdata 0x38F358
     }
     if (title) {
-        if (g_widgetMgr.m_w0A98.m_active)
-            g_widgetMgr.m_w0A98.Raw<const unsigned short *>(0x20) = a;
-        else
+        if (g_widgetMgr.m_w0A98.m_active) {
+            g_widgetMgr.m_w0A98.Raw < const unsigned short * > (0x20) = a;
+        } else {
             g_widgetMgr.m_w0A98.SetText(0xE, a);
+        }
     }
     if (g_widgetMgr.m_w0D08.m_active) {
         g_widgetMgr.m_w0D08.SetText(b, true, false, 80.0f);
@@ -89,7 +93,10 @@ void C_vt_003AC0D8::Func_74750(bool state, bool title)
     }
 }
 
-// FUNCTION: 0x00074940 (NONMATCHING register homes: the game keeps a zero in EBX (xor ebx,ebx; stores/pushes through BL/EBX) and this in EDI, ours uses this=EBX and immediates; opcode sequence otherwise agrees; tried: this-ebx stand-ins for 0xC5B20/0xD8530 (fixed the callee homes), reorder of SetCurrentScreen; hk2_06: region loop text-first / locked-first / g_profile for the record / named zero bool / int zero / no CONV_STACK ctx; all equal or worse; the music switch (inlined SetMode, header) is 0x182 vs ours 0x138 and is the larger diff; suspect: the SetMode inline's case bodies and the zero-in-EBX home; best score 203)
+// FUNCTION: 0x00074940
+// Matches with plain m_mode (MUSIC_MODE_VOLATILE above), the harness's Func_1E3D0 taking record in EBX
+// (that freed EBX for the zero) and the item written through a reference (it biases the loop pointer
+// to +0x1D as the game does).
 // Activates the page screen: resets the fade, plays the click, starts the menu music, lists the
 // three regions (name, locked, has content), then opens the picker for `mode` (0 = region list,
 // 1 = vehicles, 4/other = events) and the course panel.
@@ -109,9 +116,10 @@ bool C_vt_003AC0D8::Func_74940(int a, int mode, int b)
     for (int i = 0; i < 3; i++) {
         bool locked = !IsRegionAvailable(i);
         bool hasContent = Func_1E3D0(true, profile, i) || Func_1E3D0(false, profile, i);
-        m_items[i].text = g_textBank->strings[379 + i];
-        m_items[i].locked = locked;
-        m_items[i].hasContent = hasContent;
+        SItem &item = m_items[i];
+        item.text = g_textBank->strings[379 + i];
+        item.locked = locked;
+        item.hasContent = hasContent;
         if (m_08 == i && locked)
             m_08 = 0;
     }

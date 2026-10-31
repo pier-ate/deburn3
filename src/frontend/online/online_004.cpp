@@ -691,11 +691,10 @@ void Func_A8BA0()
 {
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
     CB3ChatDisplayComponent &w = g_widgetMgr.m_w4160;
-    w.Raw<CVec2>(0x848) = g_fe_4A3270;
-    w.Raw<CVec2>(0x850) = g_fe_406C88;
-    w.Raw<CVec2>(0x858) = g_fe_406C88;
-    w.Raw<CVec2>(0x10) = g_fe_406C88;
     w.Raw<CVec2>(0x840) = g_fe_406C80;
+    w.Raw<CVec2>(0x848) = g_fe_4A3270;
+    w.Raw<CVec2>(0x858) = w.Raw<CVec2>(0x850) = g_fe_406C88;
+    w.Raw<CVec2>(0x10) = g_fe_406C88;
     w.Raw<float>(0xA8) = 9.0f;
     {
         CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
@@ -704,8 +703,7 @@ void Func_A8BA0()
     CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x848) * w.Raw<CVec2>(0x850);
     w.m_root->pos = CVec2(off.x, off.y + 2.0f);
     w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
-    ((CFeSpriteSetup *)w.m_864)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848),
-                                              &w.Raw<CVec2>(0x850), 0x1E, 0);
+    ((CFeSpriteSetup *)w.m_864)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x850), 0x1E, 0);
     w.Func_C21F0(9);
 }
 
@@ -741,18 +739,35 @@ bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4,
 // State 8 (waiting for the lobby while leaving): any answer backs out of the screen.
 void COnlineScreen3ABDF4::PollLobbyRequest()
 {
-    // Called through a pointer: the game's call is virtual.
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (lobby->GetRequestStatus()) {
+    case LOBBYREQ_DONE:
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        if (g_sfx.m_backStarted)
+            return;
+        break;
     case LOBBYREQ_FAILED:
         lobby->m_failed = false;
         lobby->m_busy = false;
         lobby->m_aborted = true;
-        // fall through
-    case LOBBYREQ_DONE:
-        OnlineScreenBack(3);
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        if (g_sfx.m_backStarted)
+            return;
         break;
+    default:
+        return;
     }
+    g_sfx.m_backStarted = true;
+    if (g_sfx.m_enabled)
+        g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+    else
+        g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
 }
 
 // FUNCTION: 0x000a8e60 ?PollLeavePrompt@COnlineScreen3ABDF4@@
@@ -776,13 +791,8 @@ void COnlineScreen3ABDF4::Func_A9120()
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
-        if (p && p->menu.rep[6].pressed) {
-            g_sfx.Play(g_sfx.m_channelB, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
-            w.Func_CDDD0(false, 0);
-            CloseMenuWidget();
-            Func_A84A0();
-            return;
-        }
+        if (p && p->menu.rep[6].pressed)
+            goto backArm;
     }
     if (g_game.input.MenuLeft(0)) {
         w.Func_CE080();
@@ -790,6 +800,7 @@ void COnlineScreen3ABDF4::Func_A9120()
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
         return;
     }
+backArm:
     if (g_game.input.MenuRight(0)) {
         w.Func_CE140();
         goto playBack;
@@ -936,15 +947,15 @@ void COnlineScreen3ABDF4::Func_A8F80()
 // invited / blocked flags choose which of the five rows are greyed out (this EDI).
 void COnlineScreen3ABDF4::Func_A84A0()
 {
-    CONV_ALIGN_NEED();      // W in the game: PollPrompt6 0xA93B0 pads for it (esc97)
+    CONV_ALIGN_NEED();
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool pending = entry ? BuddyRosterIsPending(entry) == 1 : false;
+    bool pending = entry && BuddyRosterIsPending(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool online = entry ? BuddyRosterFlag(entry) == 1 : false;
+    bool online = entry && BuddyRosterFlag(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool invited = entry ? BuddyRosterIsInvited(entry) == 1 : false;
+    bool invited = entry && BuddyRosterIsInvited(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool blocked = entry ? BuddyRosterIsBlocked(entry) == 1 : false;
+    bool blocked = entry && BuddyRosterIsBlocked(entry) == 1;
     bool plain = !pending && !invited && !blocked;
     if (m_464 == m_gameList.pos) {
         m_items[0].text = g_textBank->strings[0x4f];
@@ -1040,7 +1051,7 @@ void COnlineScreen3ABDF4::Func_A86D0()
     }
 }
 
-// FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING prelude, widget calls, global copies and frame match; same unsolved schedule as Func_A8BA0 after SetupAnchoredRect (game loads m_root early and stores pos.x as an integer from the temp; ours loads m_root late via xmm0), plus the EAX/ECX arg-load order of SetupAnchoredRect; tried: root local (worse, 79), root pos stores via w.m_root (57), pos.y before pos.x (53), float locals px/py (49, kept), size before pos (110), flags as bool locals (57), m_3208 store after Func_CED80B (55); suspect: the game's pos/size stores scheduling plus SetupAnchoredRect arg order; best score 49)
+// FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ
 // Enters state 1 (remembering the old state in m_45c): closes the arrows widget and builds the
 // framed help text box with the prompt hint (this EAX). The box is laid out like Func_A8BA0's.
 void COnlineScreen3ABDF4::Func_A80F0()
@@ -1065,11 +1076,9 @@ void COnlineScreen3ABDF4::Func_A80F0()
         CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
         w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feListColour, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
     }
-    CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x848) * w.Raw<CVec2>(0x850);
-    float px = off.x;
-    float py = off.y + 2.0f;
-    w.m_root->pos.x = px;
-    w.m_root->pos.y = py;
+    CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x850) * w.Raw<CVec2>(0x848);
+    off.y += 2.0f;
+    w.m_root->pos = off;
     w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
     ((CFeSpriteSetup *)w.m_864)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848),
                                               &w.Raw<CVec2>(0x850), 0x1D, 0);

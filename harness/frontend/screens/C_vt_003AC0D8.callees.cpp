@@ -21,17 +21,22 @@ bool IsRegionAvailable(int region)
     g_cbClob();
     return g_cbSink[1] != 0;
 }
+// The game calls it from other units too, so it keeps cdecl (`push region`); pinned so LTCG doesn't
+// give it a register argument from this unit's call sites alone.
+PIN_FUNC(IsRegionAvailable);
 
 // 0x1E3D0 (flag=EAX, record=EBX, region on the stack, ret 4)
 bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
 {
     CONV_STACK(region);
+    // Three values live across the calls (as loadscreen's stand-in) so `record` is homed in EBX, the
+    // game's register for it; with two it landed in EDI and pushed 0x74940's `this` into EBX.
     g_cbSink[2] = flag;
-    int x = g_cbSink[3];
+    int x = g_cbSink[3], y = g_cbSink[13];
     g_cbClob();
-    ((int *)record)[0] = region + x;
+    ((int *)record)[0] = region + x + y;
     g_cbClob();
-    g_cbSink[4] = x * 3;
+    g_cbSink[3] = x + 1; g_cbSink[13] = y + 2; g_cbSink[4] = x * y;
     return ((int *)record)[1] != 0;
 }
 

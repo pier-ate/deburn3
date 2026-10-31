@@ -21,6 +21,34 @@
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
+// A menu body's fields in the order InitAction (0x7A4B0) stores a COption's (the same helper as
+// screens_013's: Activate's four bodies are written in exactly this store order).
+static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, void *items, unsigned char style,
+                               unsigned char kind)
+{
+    body->title = title;
+    body->items = items;
+    body->style = style;
+    body->kind = kind;
+    body->m_0e = 0;
+    body->m_10 = 0;
+    body->m_04 = 0;
+}
+
+// A list body over a [min, max] pair of shorts: its style is the span, read back through the stored
+// items pointer (the game loads min/max only after the items store).
+static inline void SetMenuRange(SMenuBody *body, const unsigned short *title, unsigned short *range, unsigned char kind)
+{
+    body->title = title;
+    body->items = range;
+    unsigned short *r = (unsigned short *)body->items;
+    body->style = (unsigned char)(r[1] - r[0]);
+    body->kind = kind;
+    body->m_0e = 0;
+    body->m_10 = 0;
+    body->m_04 = 0;
+}
+
 // FUNCTION: 0x00098b70 ?ClearResult@COnlineScreen3ABE54@@
 void COnlineScreen3ABE54::ClearResult()
 {
@@ -353,7 +381,7 @@ void COnlineScreen3ABE54::Func_98BC0()
                                       (int)m_a8, 26.0f, true, s_helpSize.x - 16.0f, 3, 0);
 }
 
-// FUNCTION: 0x00098050 ?Activate@COnlineScreen3ABE54@@ (NONMATCHING prologue, heap stores, strncpy/Utf8ToUnicode calls and the tail match; the four menu-body stores differ: the game keeps `mov word [0x42],4` immediate and loads `mov al,4` only at body 2, ours hoists 4 into a register early and orders title/items loads differently; tried: temp-pointer heap allocs, escaped g_fe globals, local range pointer for m_94, items-before-title, body pointer vs direct member stores)
+// FUNCTION: 0x00098050 ?Activate@COnlineScreen3ABE54@@
 // Makes the keyboard screen current: text buffers, title widgets, then the four menu pages (name,
 // password, two lists) filled from the values the caller left in the screen (m_04, m_08, m_0c, m_20).
 bool COnlineScreen3ABE54::Activate()
@@ -406,56 +434,40 @@ bool COnlineScreen3ABE54::Activate()
     m_96 = 8;
     m_e0 = 0;
     m_e8 = m_0c;
-    if (m_04 == 0)
-        strncpy(m_ac, (const char *)&g_netSession + 0x9704, 0x20);
-    else
+    if (m_04 == 0) {
+        strncpy(m_ac, 0x9704 + (const char *) & g_netSession, 0x20);
+    } else {
         strncpy(m_ac, m_04, 0x20);
-    if (m_08 != 0)
+    }
+    if (m_08) {
         strncpy(m_cc, m_08, 0x11);
-    else
+    } else {
         m_cc[0] = 0;
+    }
     Utf8ToUnicode(m_ac, m_98, 0x20);
     Utf8ToUnicode(m_cc, m_9c, 0x11);
-    SMenuHeader *header = (SMenuHeader *)&m_40;
+    SMenuHeader *header = (SMenuHeader *) & m_40;
     header->count = 0;
     header->columns = 4;
-    m_44[0].title = g_textBank->strings[0x3B9];
-    m_44[0].items = m_98;
-    m_44[0].style = 1;
-    m_44[0].kind = 2;
-    m_44[0].m_0e = 0;
-    m_44[0].m_10 = 0;
-    m_44[0].m_04 = 0;
-    m_44[0].m_04 = (int)m_a0;
-    m_44[1].title = g_textBank->strings[0x3BA];
-    m_44[1].items = m_9c;
-    m_44[1].style = 1;
-    m_44[1].kind = 2;
-    m_44[1].m_0e = 0;
-    m_44[1].m_10 = 0;
-    m_44[1].m_04 = 0;
-    m_44[1].m_04 = (int)m_a4;
-    m_44[2].title = g_textBank->strings[0x3BB];
-    m_44[2].items = (void *)0x393524;
-    m_44[2].style = 4;
-    m_44[2].kind = 4;
-    m_44[2].m_0e = 0;
-    m_44[2].m_10 = 0;
-    m_44[2].m_04 = 0;
-    m_44[3].title = g_textBank->strings[0x3BC];
-    m_44[3].items = &m_94;
-    m_44[3].style = (unsigned char)(m_96 - m_94);
-    m_44[3].kind = 5;
-    m_44[3].m_0e = 0;
-    m_44[3].m_10 = 0;
-    m_44[3].m_04 = 0;
+    SetMenuBody(&m_44[0], g_textBank->strings[0x3B9], m_98, 1, 2);
+    m_44[0].m_04 = (int) m_a0;
+    SetMenuBody(&m_44[1], g_textBank->strings[0x3BA], m_9c, 1, 2);
+    m_44[1].m_04 = (int) m_a4;
+    SetMenuBody(&m_44[2], g_textBank->strings[0x3BB], (void *) 0x393524, 4, 4);
+    SetMenuRange(&m_44[3], g_textBank->strings[0x3BC], &m_94, 5);
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, &m_44[0]);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(2, m_e4, g_fe_572104[type]);
+    if (type != 0) {
+        if (type != 6) {
+            g_widgetMgr.m_w0B9C.SetItem(2, m_e4, g_fe_572104[type]);
+        }
+    }
     type = g_widgetMgr.m_w0B9C.Items()[3].type;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(3, m_e8, g_fe_572104[type]);
+    if (type != 0) {
+        if (type != 6) {
+            g_widgetMgr.m_w0B9C.SetItem(3, m_e8, g_fe_572104[type]);
+        }
+    }
     Func_98BC0();
     return true;
 }

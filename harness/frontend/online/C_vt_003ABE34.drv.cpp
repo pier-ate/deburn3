@@ -23,7 +23,8 @@ CTextBank *g_textBank;
 
 #include <xtl.h>
 int g_language;
-void *volatile g_b34Esc[] = { &g_netSession, &g_feFade };
+// g_textBank escapes too: 0xB34F0 reloads it after each store into the screen (the game's code takes its address).
+void *volatile g_b34Esc[] = { &g_netSession, &g_feFade, &g_textBank };
 // 0xB3340 is decompiled now (src).
 // 0x1B9480 CLobbyClient::Func_1B9480: this=ECX, six stack arguments, ret 0x18; calls out.
 bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),

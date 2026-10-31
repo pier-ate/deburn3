@@ -44,7 +44,21 @@ struct SSelectionView
     int   state;                        // +0x650
 };
 
-// FUNCTION: 0x000b2520 (NONMATCHING only the frame: 0x20 vs the game's 0x18, ours has a dead dword below the spills and one above the name buffer, every other instruction is the game's (12 stack-slot, best score 12); esc165: 83 -> 12 from the trackregion.h twins (TrackIdRegion, TrackIndexOf) and the text as one `variant > -1 ? .. : 0x4E9` ternary; tried before: for vs do-while vehicle loop, one shared name buffer, per-site buffers, ALIGN_PROVIDER entry, the second loop's id read twice instead of a local (worse); esc168: the 13 `int &` field references were not it (SSelectionView members: 12, kept as the readable form), nor TrackIdRegion's by-value CgsID (a `const CgsID &` twin in both loops: 12); `const CgsID &id` in the second loop 114; without the TrackIndexOf line the frame grows to 0x28, so the dead dwords are spill-allocation leftovers, not a named local; frame layout game i/pickedRegion/name at 0/4/8, ours 4/8/0xC with dead dwords at 0 and 0x1C)
+// TrackIdRegion (trackregion.h) with the 13-byte name buffer: the game's frame is 0x18 with it, 0x20 with name[16].
+static __forceinline int TrackIdRegion13(CgsID id)
+{
+    char name[13];
+    CgsIDToString(id, name);
+    switch (name[0]) {
+    case 'A':
+        return REGION_AS;
+    case 'E':
+        return REGION_EU;
+    }
+    return name[0] == 'U' ? REGION_US : REGION_NONE;
+}
+
+// FUNCTION: 0x000b2520
 // Entering the lobby's selection screen: lists the vehicles, one entry per region that has tracks
 // and the tracks of the chosen region, then shows the menu.
 bool COnlineScreenSelection::Func_B2520()
@@ -70,9 +84,11 @@ bool COnlineScreenSelection::Func_B2520()
     if (s->vehiclePick >= s->vehicleCount)
         s->vehiclePick = 0;
     s->regionCount = 0;
-    for (int region = 0; region < 3; region++) {
-        for (int i = 0; i < g_game.trackList.count; i++) {
-            if (TrackIdRegion(g_game.trackList.ids[i]) == region) {
+    int region = 0;
+    while (region < 3) {
+        int i = 0;
+        while (i < g_game.trackList.count) {
+            if (TrackIdRegion13(g_game.trackList.ids[i]) == region) {
                 s->regions[s->regionCount] = region;
                 int text;
                 switch (region) {
@@ -93,7 +109,9 @@ bool COnlineScreenSelection::Func_B2520()
                 s->regionCount++;
                 break;
             }
+            i++;
         }
+        region++;
     }
     if (s->regionPick >= s->regionCount)
         s->regionPick = 0;
@@ -101,7 +119,7 @@ bool COnlineScreenSelection::Func_B2520()
     s->trackCount = 0;
     for (int i = 0; i < g_game.trackList.count; i++) {
         CgsID id = g_game.trackList.ids[i];
-        if (TrackIdRegion(id) == pickedRegion) {
+        if (TrackIdRegion13(id) == pickedRegion) {
             s->trackIds[s->trackCount] = id;
             int variant = TrackIndexOf(id);
             s->trackText[s->trackCount] = variant > -1 ? g_optionTextIds[variant] : 0x4E9;
@@ -167,10 +185,8 @@ void COnlineScreen3ABE84::Func_B2860()
         case 2: {
             int sel = *(int *)(p + 0x64C);
             *(int *)(p + 4) = 2;
-            CgsID id = *(CgsID *)(p + 0x178 + sel * 8);
-            CgsID track = GetEventTrack(id);
-            *(CgsID *)(p + 0x10) = id;
-            *(CgsID *)(p + 8) = track;
+            *(int *)(p + 0x10) = *(int *)(p + 0x178 + sel * 8);
+            *(CgsID *)(p + 8) = GetEventTrack(*(CgsID *)(p + 0x178 + sel * 8));
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;

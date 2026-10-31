@@ -26,7 +26,8 @@ struct SGameOptions
     char  pad00[0x30];
     char  steerX;                       // +0x30 (0x4AE1D0) signed, *0.0075 into 0x4D6198
     char  steerY;                       // +0x31 (0x4AE1D1) signed, *-0.0075 into 0x4D619C
-    char  pad32[0x3A - 0x32];
+    char  pad32[0x39 - 0x32];
+    signed char m_39;                   // +0x39 (0x4AE1D9) sound-options toggle 0/1 (C_vt_003ABFD4, signed compares)
     bool  m_3A;                         // +0x3A (0x4AE1DA) custom soundtrack on (C_vt_003ABED4)
     char  pad3B[0x3D - 0x3B];
     bool  flag3D;                       // +0x3D (0x4AE1DD) picks mode 2 or 5 for 0x4D075C

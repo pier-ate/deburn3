@@ -11,6 +11,10 @@ struct CMatrix2D
     CVec2 x;        // +0x00
     CVec2 y;        // +0x08
     CVec2 t;        // +0x10
+
+    CMatrix2D() {}
+    CMatrix2D(const CVec2 &ax, const CVec2 &ay, const CVec2 &at) : x(ax), y(ay), t(at) {}
+    CMatrix2D(const CVec2 &ax, const CVec2 &ay) : x(ax), y(ay), t(0.0f, 0.0f) {}
 };
 
 // 0x48090: dst and src on the stack (caller pops), count in ECX, matrix in EAX. dst may equal src.

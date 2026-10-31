@@ -24,6 +24,16 @@
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
+// Leaving the screen: where to go next (g_fe_557A68), its flag, and the restarted timer in the
+// fade-out phase (4).
+__forceinline void LeaveSoundScreen(int next, bool flag)
+{
+    g_fe_557A68 = next;
+    g_feFlag_55927F = flag;
+    g_feScreenTimer = g_fe_557838;
+    g_feScreenPhase = 4;
+}
+
 // This screen's members: the cursor/count pair, three menu descriptions (the first two are
 // headings, the last one lists the options) and the kind of each row.
 struct CSoundScreenView
@@ -46,7 +56,7 @@ typedef char CheckSize_SoundScreenView[sizeof(CSoundScreenView) == 0x58 ? 1 : -1
 bool C_vt_003ABFD4::Func_828F0(bool x)
 {
     CSoundScreenView *v = (CSoundScreenView *)this;
-    CVec4 align16;  // the original realigns to 16 (and esp,-16)
+    CVec4 align16;
     (void)align16;
     SetCurrentScreen(this);
     v->m_54 = false;
@@ -60,7 +70,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
     body->m_10 = 0;
     body->m_04 = 0;
     v->m_rows[0] = 0;
-    int count = 1;
+    volatile int count = 1;
     if (!g_game.IsShowingReplay() && !(g_session && (void *)g_session == (void *)&g_game.crashSetup2P)) {
         v->m_mode = 1;
         v->m_body1.title = g_textBank->strings[0x186];
@@ -91,12 +101,11 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
         v->m_rows[i] = 3;
     v->m_list.pos = 0;
     v->m_list.count = count;
-    int a;
-    int c = 0xF;
+    volatile int a;
+    volatile int c = 0xF;
     switch (v->m_mode) {
     case 0:
         c = 0xC;
-        // fall through
     case 1:
     case 2: {
         g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0x183]);
@@ -131,7 +140,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
     return true;
 }
 
-// FUNCTION: 0x00082bb0 ?Slot0@C_vt_003ABFD4@@UAEXXZ (NONMATCHING all code and registers match (row in EDI, pad kept in ECX because the real Button12 keeps ECX) but the block layout of the left/right volume arms differs: game lays [row2, row1, row0, beep, refresh+netsink-call+ret, right arms], ours puts beep/refresh/netsink right after row 2 and rows 1/0 after the ret; tried: goto beep/refresh labels, bool beep flag, case order 2-1-0 (the compiler sorts), effects-first test order)
+// FUNCTION: 0x00082bb0 ?Slot0@C_vt_003ABFD4@@UAEXXZ
 // Idle input of the sound-options screen: runs the sound test of the row under the cursor, then (once the
 // screen is showing) up/down move the cursor, left/right change the volume or toggle the option under it, and
 // select/back/accept leave.
@@ -162,35 +171,39 @@ void C_vt_003ABFD4::Slot0()
         v->m_list.pos++;
         return;
     }
-    bool beep = false;
     if (pad->menu.rep[kMenuLeft].pressed) {
+        bool beep = false;
         switch (row) {
         case 2:
-            if (((char *)&g_options)[0x39]-- == 0)
-                ((char *)&g_options)[0x39] = 1;
+            if (g_options.m_39-- == 0)
+                g_options.m_39 = 1;
             beep = true;
             break;
         case 1:
             if (g_audioVolumeA >= 5) {
                 g_audioVolumeA -= 5;
                 beep = true;
-            break;
             }
             break;
         case 0:
             if (g_audioVolumeB > 5) {
                 g_audioVolumeB -= 5;
                 beep = true;
-            break;
             }
             break;
         }
+        if (beep)
+            g_sfx.Func_141400();
+        Func_82F30(v->m_list.pos);
+        if (g_menuFlow.m_current)
+            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
     } else if (pad->menu.rep[kMenuRight].pressed) {
+        bool beep = false;
         switch (v->m_list.pos) {
         case 2:
-            ((char *)&g_options)[0x39]++;
-            if (((char *)&g_options)[0x39] > 1)
-                ((char *)&g_options)[0x39] = 0;
+            g_options.m_39++;
+            if (g_options.m_39 > 1)
+                g_options.m_39 = 0;
             beep = true;
             break;
         case 1:
@@ -210,63 +223,41 @@ void C_vt_003ABFD4::Slot0()
             beep = true;
             break;
         }
+        if (beep)
+            g_sfx.Func_141400();
+        Func_82F30(v->m_list.pos);
+        if (g_menuFlow.m_current)
+            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
     } else if (pad->menu.rep[5].pressed) {
+        float t = g_fe_557838;
         v->m_54 = true;
-        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
+        g_feScreenTimer = t;
         g_feScreenPhase = 4;
-        if (!g_sfx.m_backStarted) {
-            g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
-        }
-        return;
-    } else if (pad->Button12(true)) {
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
+        g_fe_557A6C = g_game.input.m_b38;
+        PlayFeBackSound();
+    } else if ((char)pad->Button12(true)) {
         if (v->m_mode == 3) {
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
             g_fe_557A6C = g_game.input.m_b38;
+            PlayFeBackSound();
         } else {
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
             g_fe_557A68 = 6;
             g_feFlag_55927F = true;
+            PlayFeBackSound();
         }
-        if (!g_sfx.m_backStarted) {
-            g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
-        }
-        return;
     } else if (pad->menu.rep[6].pressed) {
         v->m_54 = true;
         g_menuFlow.Notify(0x4A, 0);
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
-        if (!g_sfx.m_backStarted) {
-            g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-            else
-                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
-        }
-        return;
-    } else {
-        return;
+        LeaveSoundScreen(3, false);
+        PlayFeBackSound();
     }
-    if (beep)
-        g_sfx.Func_141400();
-    Func_82F30(v->m_list.pos);
-    if (g_menuFlow.m_current)
-        g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
 }
 
 // FUNCTION: 0x00082f10

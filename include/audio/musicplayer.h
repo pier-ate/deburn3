@@ -6,6 +6,13 @@
 #define AUDIO_MUSICPLAYER_H
 #include "core/conv.h"                  // MATCH_VOLATILE
 
+// m_mode is MATCH_VOLATILE by default; a TU whose inlined SetMode forwards the just-stored mode (the
+// game skips the `m_mode == 4` test on the paths with no call after `m_mode = mode`, 0x74940) defines
+// MUSIC_MODE_VOLATILE empty before including this header.
+#ifndef MUSIC_MODE_VOLATILE
+#define MUSIC_MODE_VOLATILE MATCH_VOLATILE
+#endif
+
 extern bool g_musicFlag_40FBAE;         // 0x0040FBAE
 extern float g_sfxScaleC;               // 0x003EC930 (0.455, .data: the normal music fade)
 extern float g_sfxScaleD;               // 0x003EC934 (0.6, .data: the fast fade, modes 4/5/6)
@@ -136,7 +143,7 @@ public:
     bool           m_566;               // +0x566
     char           m_567[0x5f4 - 0x567];
     int            m_state;             // +0x5F4
-    MATCH_VOLATILE int m_mode;          // +0x5F8 (re-read after every store in the original; plain int loses MATCH 0x154110 / 0x153F80, esc173)
+    MUSIC_MODE_VOLATILE int m_mode;     // +0x5F8 (re-read after every store in the original; plain int loses MATCH 0x154110 / 0x153F80, esc173)
 };
 
 extern CMusicPlayer g_musicPlayer;      // 0x004115E8

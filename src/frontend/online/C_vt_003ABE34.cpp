@@ -57,6 +57,19 @@ struct CSignInScreenView
     int             m_378;              // +0x378
 };
 
+// The sign-in list's fields (0xB34F0). Members rather than `(char *)this + N` pointers: the game addresses
+// the items as [this+0x17C] and only forms the pointer for the Setup call.
+struct CSignInListView
+{
+    void           *m_vptr;             // +0x00
+    char            m_pad04[0x6c - 0x04];
+    SXlUserList     m_users;            // +0x6C the signed-in users (count, names)
+    const char     *m_moreNames[0x42];  // +0x74 (m_users.m_names runs on into these)
+    CMenuItem       m_items[0x2a];      // +0x17C two fixed entries, then one per user
+    CFeListPos      m_list;             // +0x2CC
+    unsigned short *m_texts[0x28];      // +0x2D0
+};
+
 // FUNCTION: 0x000b2fb0 ?OnlineMessageGroup@@
 int OnlineMessageGroup(unsigned kind)
 {
@@ -86,37 +99,41 @@ int OnlineMessageGroup(unsigned kind)
 int  OnlineReadPadChar();
 void OnlineEnterWait();
 
-// FUNCTION: 0x000b34f0 ?Func_B34F0@COnlineScreen3ABE34@@ (NONMATCHING structure, callees, pad scans and the accept/back blocks follow the disassembly; the list-building loop differs: the game keeps the loop index in [esp+0x24] and walks the texts pointer (ESI, names read at ESI-0x260) and items pointer (EDI) with the count reloaded from [EBX], ours indexes with ESI and walks the names in EBX; later blocks shift accordingly; tried: n local for the first count read (now matches the head), initial index form)
+// FUNCTION: 0x000b34f0 ?Func_B34F0@COnlineScreen3ABE34@@
+// Matches through CSignInListView members (names read this-relative, the count through `users`), items by
+// reference, the request flags read before the stores, and g_textBank escaped in the harness driver.
 // The sign-in list's state (this on the stack): rebuilds the list from the signed-in users while
 // they change, then up/down move the cursor, accept picks the entry (a user: starts selecting
 // that user; the first two: the exit prompt) and back leaves the screen.
 void COnlineScreen3ABE34::Func_B34F0()
 {
-    SXlUserList *users = (SXlUserList *)((char *)this + 0x6C);
-    unsigned short **texts = (unsigned short **)((char *)this + 0x2D0);
-    CMenuItem *items = (CMenuItem *)((char *)this + 0x17C);
-    CFeListPos *list = (CFeListPos *)((char *)this + 0x2CC);
+    CSignInListView *v = (CSignInListView *)this;
+    SXlUserList *users = &v->m_users;
     if (!g_xnetLink.UpdateUsers(users)) {
         g_widgetMgr.m_w0C8C.Func_E3980();
         int n = users->m_count;
         if (n > 0) {
-            list->pos = 2;
-            list->count = (unsigned short)(n + 2);
+            v->m_list.pos = 2;
+            v->m_list.count = (unsigned short)(n + 2);
             for (int i = 0; i < users->m_count; i++) {
-                Utf8ToUnicode(users->m_names[i], texts[i], 0x32);
-                items[2 + i].text = texts[i];
-                items[2 + i].enabled = false;
+                Utf8ToUnicode(v->m_users.m_names[i], v->m_texts[i], 0x32);
+                CMenuItem &item = v->m_items[2 + i];
+                item.text = v->m_texts[i];
+                item.enabled = false;
             }
         } else {
-            list->pos = 0;
-            list->count = 1;
+            v->m_list.pos = 0;
+            v->m_list.count = 1;
         }
-        items[0].text = g_textBank->strings[0x57];
-        items[0].enabled = false;
-        items[1].text = g_textBank->strings[0x8D];
-        items[1].enabled = false;
-        g_widgetMgr.m_w0C8C.Setup(list, items);
+        CMenuItem &back = v->m_items[0];
+        back.text = g_textBank->strings[0x57];
+        back.enabled = false;
+        CMenuItem &signOut = v->m_items[1];
+        signOut.text = g_textBank->strings[0x8D];
+        signOut.enabled = false;
+        g_widgetMgr.m_w0C8C.Setup(&v->m_list, v->m_items);
     }
+    CFeListPos *list = &v->m_list;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
@@ -156,10 +173,11 @@ void COnlineScreen3ABE34::Func_B34F0()
         } else {
             char *req = (char *)&g_screenMgr.m_s4BFC + 4;
             memset(req, 0, 0x3C);
+            unsigned flags = *(unsigned *)(req + 0x18);
             *(int *)(req + 8) = 6;
             *(unsigned char *)(req + 0x1F) = 3;
-            *(unsigned *)(req + 0x18) = (*(unsigned *)(req + 0x18) & 0xFF01FFFF) | 0x10000;
-            strcpy((char *)this + 4, users->m_names[list->pos - 2]);
+            *(unsigned *)(req + 0x18) = (flags & 0xFF01FFFF) | 0x10000;
+            strcpy((char *)this + 4, v->m_users.m_names[list->pos - 2]);
             g_xnetLink.Func_1B6640((const char *)this + 4);
             *(int *)((char *)this + 0x374) = list->pos - 2;
             m_110 = 2;
@@ -384,41 +402,46 @@ void COnlineScreen3ABE34::PollExitPrompt()
 // texts at +0x2D0, items at +0x17C, the list position at +0x2CC) before showing it.
 void COnlineScreen3ABE34::Func_B3340()
 {
-    if (g_widgetMgr.m_w0A98.m_active)
+    if (g_widgetMgr.m_w0A98.m_active) {
         g_widgetMgr.m_w0A98.Release();
+    }
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x76]);
     m_110 = 1;
-    if (g_widgetMgr.m_w0C8C.m_active)
+    if (g_widgetMgr.m_w0C8C.m_active) {
         g_widgetMgr.m_w0C8C.Func_E3980();
-    if (g_widgetMgr.m_w0B9C.m_active)
+    }
+    if (g_widgetMgr.m_w0B9C.m_active) {
         g_widgetMgr.m_w0B9C.Release();
-    if (g_widgetMgr.m_w0E70.m_active)
+    }
+    if (g_widgetMgr.m_w0E70.m_active) {
         g_widgetMgr.m_w0E70.Func_CCC90();
-    XlUserRefT *ref = (XlUserRefT *)RawAt<void *>(&g_netSession, 0x9344);
-    if (XlUserGetState(ref) != 3)
+    }
+    XlUserRefT *ref = (XlUserRefT *) RawAt < void * > (&g_netSession, 0x9344);
+    if (XlUserGetState(ref) != 3) {
         XlUserSetState(ref, 2);
-    SXlUserList *users = (SXlUserList *)((char *)this + 0x6C);
-    unsigned short **texts = (unsigned short **)((char *)this + 0x2D0);
-    CMenuItem *items = (CMenuItem *)((char *)this + 0x17C);
-    CFeListPos *list = (CFeListPos *)((char *)this + 0x2CC);
+    }
+    SXlUserList *users = (SXlUserList *)(0x6C + (char *) this);
+    unsigned short **texts = (unsigned short * *)((char *) this + 0x2D0);
+    CMenuItem *items = (CMenuItem *)((char *) this + 0x17C);
+    CFeListPos *list = (CFeListPos *)((char *) this + 0x2CC);
     users->m_count = 0;
     g_xnetLink.UpdateUsers(users);
     if (users->m_count > 0) {
         list->pos = 2;
-        list->count = (unsigned short)(users->m_count + 2);
+        list->count = (users->m_count + 2);
         for (int i = 0; i < users->m_count; i++) {
-            Utf8ToUnicode(users->m_names[i], texts[i], 0x32);
-            items[2 + i].text = texts[i];
+            unsigned short *c0 = texts[i];
+            Utf8ToUnicode(users->m_names[i], c0, 0x32);
             items[2 + i].enabled = false;
+            items[2 + i].text = c0;
         }
     } else {
         list->pos = 0;
         list->count = 1;
     }
     items[0].text = g_textBank->strings[0x57];
-    items[0].enabled = false;
+    items[0].enabled = items[1].enabled = false;
     items[1].text = g_textBank->strings[0x8D];
-    items[1].enabled = false;
     g_widgetMgr.m_w0C8C.Setup(list, items);
     g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x76], false, false, 80.0f);
 }
@@ -532,12 +555,15 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     s.empty[0] = 0;
     s.name = view->m_texts[view->m_374];
     WStrFormat(buffer, format, s.name ? s.name : s.empty, 0, 0, 0);
-    if (g_widgetMgr.m_w0E70.m_active)
+    bool a0 = g_widgetMgr.m_w0E70.m_active;
+    if (a0)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    if (g_widgetMgr.m_w0A98.m_active)
+    bool a1 = g_widgetMgr.m_w0A98.m_active;
+    if (a1)
         g_widgetMgr.m_w0A98.Release();
     g_widgetMgr.m_w0A98.SetText(0xE, title);
-    if (g_widgetMgr.m_w4A30.m_active) {
+    bool a2 = g_widgetMgr.m_w4A30.m_active;
+    if (a2) {
         g_widgetMgr.m_w4A30.m_active = false;
         g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
         if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {

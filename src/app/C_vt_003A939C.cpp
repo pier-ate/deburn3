@@ -43,20 +43,23 @@ void CB3TwoPlayerSplitScreenStage::Reset()
 }
 
 extern float g_audioTime; // 0x004AE200
-// FUNCTION: 0x000209a0 ?Start@CB3TwoPlayerSplitScreenStage@@ (NONMATCHING the game has two return copies, StartRace-failure `pop esi; pop ebp; ret` and the delay `xor al,al; pop ebp; ret`; ours merges them, so the constant 2 lands in EAX instead of ESI for the whole function; tried: int local for the 2, `bool started` returned as-is, const alias; sv76_05: writing the view globals as g_game.slot0/slot1 members keeps the game's first, dead slot0Time store, 62 -> 55; hk3_13: now=g_audioTime (0x4AE200, the game's source; driver defines it) and reversed compare, both still 55; owner re-read from g_localOwnerId 65; suspect: game keeps owner=2 in ESI across StartRace (push esi before mov esi,2), ours folds the constant so EAX is scratch; the two return copies also differ; best score 55)
+// FUNCTION: 0x000209a0 ?Start@CB3TwoPlayerSplitScreenStage@@
 bool CB3TwoPlayerSplitScreenStage::Start()
 {
     g_fe_5A3759 = false;
-    if (g_raceStartDelay > 0)
+    bool started = false;
+    if (g_raceStartDelay <= 0) {
+        if (g_localOwnerId != 2)
+            g_localOwnerId = 2;
+        if (!StartRace())
+            return false;
+        started = true;
+    }
+    if (!started)
         return false;
-    int owner = 2;
-    if (owner != g_localOwnerId)
-        g_localOwnerId = owner;
-    if (!StartRace())
-        return false;
+    g_game.slot0Entry = (char *)&g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
     float now = g_audioTime;
     g_game.slot0Time = now;
-    g_game.slot0Entry = (char *)&g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
     g_game.slot1Entry = (char *)&g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer2]];
     g_game.slot0Active = true;
     g_game.slot0Time = now;
@@ -67,8 +70,8 @@ bool CB3TwoPlayerSplitScreenStage::Start()
     else
         g_graphicsManager.SetSplitViews();
     g_hudManager.m_174 = mode->HudLayout();
-    g_hudManager.SetViews(owner);
-    g_40E128 = owner;
+    g_hudManager.SetViews(2);
+    g_40E128 = 2;
     g_raceMusicId = 0x94413FC035B0F871ui64;
     g_race2E1ED = true;
     g_race2E1F0 = 0;

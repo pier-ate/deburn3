@@ -79,19 +79,19 @@ void CWorldStream::Reset()
     m_state = 1;
 }
 
-// FUNCTION: 0x0019c740 ?Start@CWorldStream@@  (NONMATCHING: 2 moved, the g_streamOwner/m_locked stores vs the loop-A guard (`cmp [this+8]`) order; tried: memset vs unrolled float loop for m_light (memset wins 82->22), int-store loop (80), pointer-walk loops (42), function-scope int i (22->6), copy locals na/nb (112), store order variants (6, tie); suspect: scheduling of the first loop guard against the two global/flag stores; best score 6)
+// FUNCTION: 0x0019c740 ?Start@CWorldStream@@
 // Run the start-up states: claim the slots, queue the first blocks, then stream until the ring
 // is full. Returns true once streaming (or when there is nothing to do).
 bool CWorldStream::Start(bool flag, int owner)
 {
+    int i;
     switch (m_state) {
-    case 1:
-    case 24:
+    case 1 :
+    case 24 :
         g_streamOwner = -1;
         m_18 = flag;
         m_owner = owner;
-        m_locked = false;
-        m_flush = false;
+        m_flush = m_locked = false;
         m_doneA = false;
         m_doneB = false;
         m_phase = 0;
@@ -110,18 +110,20 @@ bool CWorldStream::Start(bool flag, int owner)
         m_numB = 18;
         m_busy = true;
         m_state = 2;
-    case 2: {
-        int i = 0;
-        memset(m_light, 0, sizeof(m_light));
-        memset(m_near[0], 0, sizeof(m_near[0]));
-        memset(m_near[1], 0, sizeof(m_near[1]));
-        memset(m_near[2], 0, sizeof(m_near[2]));
+    case 2 :
+        memset(m_light, 0, sizeof (m_light));
+        memset(m_near[0], 0, sizeof (m_near[0]));
+        memset(m_near[1], 0, sizeof (m_near[1]));
+        memset(m_near[2], 0, sizeof (m_near[2]));
         m_1C4 = 0;
         m_1C8 = 0;
-        if (!m_busy && !g_streamPool.m_open)
-            goto stream;
-        m_locked = false;
+        if (!m_busy) {
+            if (!g_streamPool.m_open) {
+                goto stream;
+            }
+        }
         g_streamOwner = -1;
+        m_locked = false;
         for (i = 0; i < m_numA; i++) {
             if (m_blocksA[i]) {
                 g_streamPool.ReleaseA(m_blocksA[i]);
@@ -134,56 +136,60 @@ bool CWorldStream::Start(bool flag, int owner)
                 m_blocksB[i] = 0;
             }
         }
-        }
         m_state = 4;
         return false;
-    case 4: {
-        int count = g_streamIndex->m_numSections;
-        if (g_streamPool.m_file->Poll() != 1)
-            return false;
-        for (int i = 0; i < m_numA - 1; i++) {
-            if (!m_blocksA[i]) {
-                m_blocksA[i] = g_streamPool.AcquireA();
-                if (!m_blocksA[i])
-                    return false;
+    case 4 :
+        {
+            int count = g_streamIndex->m_numSections;
+            if (1 != g_streamPool.m_file->Poll()) {
+                return false;
+            } else {
+                for (i = 0; i < m_numA - 1; i++) {
+                    if (!m_blocksA[i]) {
+                        m_blocksA[i] = g_streamPool.AcquireA();
+                        if (!m_blocksA[i]) {
+                            return false;
+                        }
+                    }
+                }
+                for (i = 0; i < m_numB - 1; i++) {
+                    if (!m_blocksB[i]) {
+                        m_blocksB[i] = g_streamPool.AcquireB();
+                        if (!m_blocksB[i]) {
+                            return false;
+                        }
+                    }
+                }
+                m_doneA = m_flush = false;
+                m_doneB = false;
+                m_phase = 0;
+                m_stepA = 0;
+                m_stepB = 0;
+                m_loadedA = 0;
+                m_loadedB = 0;
+                m_4C = 0;
+                m_48 = 0;
+                m_nextB = (g_streamPool.m_section + count - 8) % count;
+                m_nextA = (g_streamPool.m_section + count - 4) % count;
+                m_wantB = 17;
+                m_wantA = 9;
+                m_busy = false;
             }
         }
-        for (int i = 0; i < m_numB - 1; i++) {
-            if (!m_blocksB[i]) {
-                m_blocksB[i] = g_streamPool.AcquireB();
-                if (!m_blocksB[i])
-                    return false;
-            }
-        }
-        m_flush = false;
-        m_doneA = false;
-        m_doneB = false;
-        m_phase = 0;
-        m_stepA = 0;
-        m_stepB = 0;
-        m_loadedA = 0;
-        m_loadedB = 0;
-        m_4C = 0;
-        m_48 = 0;
-        m_nextB = (g_streamPool.m_section + count - 8) % count;
-        m_nextA = (g_streamPool.m_section + count - 4) % count;
-        m_wantB = 17;
-        m_wantA = 9;
-        m_busy = false;
-    }
-    stream:
+    stream :
         m_state = 5;
-    case 5:
+    case 5 :
         Update();
-        if (!m_flush)
+        if (!m_flush) {
             return false;
+        }
         m_curB = 8;
         m_curA = 4;
         m_4C = 8;
         m_48 = 4;
         m_state = 2;
         return true;
-    default:
+    default :
         return true;
     }
 }
@@ -392,76 +398,85 @@ int CWorldStream::SectionOfB(int slot)
 // the lighting block (m_4C) and the geometry slot (m_48) for the racer's section.
 bool CWorldStream::Follow()
 {
-    if (*(unsigned __int64 *)&g_raceState.f0c == 0)
+    if (*(unsigned __int64 *) & g_raceState.f0c == 0) {
         return true;
+    }
     Update();
     int owner = m_owner;
     int section = RacerSection(&g_raceState.racerPool[owner]);
-    if (section == -1)
+    if (section == -1) {
         section = m_curB;
-
+    }
     if (m_curB < section) {
-        if (section > m_curB + 8)
+        if (section > m_curB + 8) {
             goto release;
+        }
     } else if (section < m_curB) {
-        if (m_numB + section > m_curB + 8)
+        if (m_numB + section > m_curB + 8) {
             goto release;
+        }
     } else {
         goto release;
     }
     if (!m_locked) {
         int current = g_streamOwner;
         if (current == -1) {
-            current = owner;
-            g_streamOwner = current;
+            g_streamOwner = current = owner;
         }
         if (current == owner) {
-            if (QueueNext())
+            if (QueueNext()) {
                 m_locked = true;
+            }
         }
     }
     goto released;
-release:
-    if (g_streamOwner == owner)
+release :
+    if (g_streamOwner == owner) {
         g_streamOwner = -1;
-released:
-
+    }
+released :
     if (m_locked) {
         bool tooFar = false;
         if (section > m_curB) {
-            if (section <= m_curB + 8 && section - m_curB > 4)
-                tooFar = true;
+            if (section <= m_curB + 8) {
+                if (section - m_curB > 4) {
+                    tooFar = true;
+                }
+            }
         } else if (section < m_curB) {
-            if (m_numB + section <= m_curB + 8 && m_numB - m_curB + section > 4)
-                tooFar = true;
+            if (m_numB + section <= m_curB + 8) {
+                if (4 < m_numB - m_curB + section) {
+                    tooFar = true;
+                }
+            }
         }
         if (m_loadedB == m_wantB) {
             m_locked = false;
-            g_streamOwner = -1;
             m_curB = (m_curB + 1) % m_numB;
             m_curA = (m_curA + 1) % m_numA;
+            g_streamOwner = -1;
         } else if (tooFar) {
             return false;
         }
     }
-
     if (section >= m_curB) {
-        if (!(section > m_curB + 4))
+        if (!(section > m_curB + 4)) {
             m_4C = section;
+        }
     } else {
-        if (m_numB + section <= m_curB + 4)
+        if (m_numB + section <= 4 + m_curB) {
             m_4C = section;
+        }
     }
-    int lightSlot = m_4C;
     m_48 = -1;
-    SStreamBlock *lightBlock = ReadyB(lightSlot);
+    SStreamBlock *lightBlock = ReadyB(m_4C);
     for (int i = m_curA - 4; i <= m_curA + 4; i++) {
         int slot = i;
-        if (slot < 0)
+        if (slot < 0) {
             slot += m_numA;
+        }
         slot %= m_numA;
-        SStreamBlock *block = ReadyA(slot);
-        if (block->section == lightBlock->section) {
+        if (ReadyA(slot)->section == lightBlock->section) {
             m_48 = slot;
             break;
         }
@@ -475,66 +490,71 @@ released:
 // (geometry, lighting, lighting table) with the blocks that neighbour maps to.
 void CWorldStream::Link()
 {
-    if (!m_flush)
+    if (!m_flush) {
         return;
+    }
     SStreamBlock *blockA = ReadyA(m_curA);
     int slotB = m_48;
-    SStreamBlock **links = (SStreamBlock **)&m_1C4;
+    SStreamBlock **links = (SStreamBlock * *) & m_1C4;
     links[0] = blockA;
     SStreamBlock *blockB = ReadyA(slotB);
     links[1] = blockB;
-
     int numSections = g_streamIndex->m_numSections;
     int sectionB = blockB->section;
     int sectionA = blockA->section;
     int delta = 0;
     if (sectionB >= sectionA) {
-        if (sectionB <= sectionA + 4)
+        if (sectionB <= sectionA + 4) {
             delta = sectionB - sectionA;
+        }
     } else {
-        if (sectionB + numSections <= sectionA + 4)
+        if (sectionB + numSections <= sectionA + 4) {
             delta = sectionB - sectionA + numSections;
+        }
     }
-
-    memset(m_near[0], 0, sizeof(m_near[0]));
-    memset(m_near[1], 0, sizeof(m_near[1]));
-    memset(m_near[2], 0, sizeof(m_near[2]));
-
+    memset(m_near[0], 0, sizeof (m_near[0]));
+    memset(m_near[1], 0, sizeof (m_near[1]));
+    memset(m_near[2], 0, sizeof (m_near[2]));
     SStreamBlock **entry = m_near[0];
     for (int j = 0; j < kStreamLinks * 0xA9; j += 0xA9, entry++) {
-        int offset = ((signed char *)m_1C4)[j + 0x12A];
-        const char *link = (const char *)m_1C8 + 0x12B;
+        int offset = ((signed char *) m_1C4)[j + 0x12A];
+        const char *link = (const char *) m_1C8 + 0x12B;
         for (int e = 0; e < kStreamLinks; e++, link += 0xA9) {
-            if (offset - delta == link[-1] && link[0] == 1) {
-                SStreamBlock *geometry = 0;
-                bool distant = false;
-                if (AbsInt(offset) > 4) {
-                    distant = true;
-                } else {
-                    int slot = ((signed char *)m_1C4)[j + 0x12A] + m_curA;
-                    if (slot < 0)
-                        slot += m_numA;
-                    slot %= m_numA;
-                    geometry = ReadyA(slot);
-                }
-                int slot = ((signed char *)m_1C4)[j + 0x12A] + m_curB;
-                if (slot < 0)
-                    slot += m_numB;
-                slot %= m_numB;
-                SStreamBlock *light = ReadyB(slot);
-                if (distant) {
-                    if (StreamBlockCount(light) > 0) {
-                        entry[0] = light;
-                        goto counted;
+            if (offset - delta == link[-1]) {
+                if (link[0] == 1) {
+                    SStreamBlock *geometry = 0;
+                    short distant = false;
+                    if (AbsInt(offset) > 4) {
+                        distant = true;
+                    } else {
+                        int slot = ((signed char *) m_1C4)[j + 0x12A] + m_curA;
+                        if (slot < 0) {
+                            slot += m_numA;
+                        }
+                        slot %= m_numA;
+                        geometry = ReadyA(slot);
                     }
-                } else {
-                    entry[0] = geometry;
-                counted:
-                    if (StreamBlockCount(light) > 0)
-                        entry[18] = light;
+                    int slot = ((signed char *) m_1C4)[j + 0x12A] + m_curB;
+                    if (slot < 0) {
+                        slot += m_numB;
+                    }
+                    slot %= m_numB;
+                    SStreamBlock *light = ReadyB(slot);
+                    if (distant) {
+                        if (StreamBlockCount(light) > 0) {
+                            entry[0] = light;
+                            goto counted;
+                        }
+                    } else {
+                        entry[0] = geometry;
+                    counted :
+                        if (StreamBlockCount(light) > 0) {
+                            entry[18] = light;
+                        }
+                    }
+                    entry[36] = (SStreamBlock *)((char *) light + 0xA8);
+                    break;
                 }
-                entry[36] = (SStreamBlock *)((char *)light + 0xA8);
-                break;
             }
         }
     }
@@ -572,8 +592,8 @@ struct SLightHit
     char                  pad5C[4];
     const unsigned short *tri;          // +0x60 light indices at +6 +8 +0xA +0xC
     int                   flip;         // +0x64
-    char                  pad68[0x68];
-};
+    char                  pad68[8];
+};  // 0x70 bytes: SampleLight's frame ends right after it (hit at esp+0xB0, frame 0x118 + 2 saves)
 
 // FUNCTION: 0x0019d400 ?SampleLight@CWorldStream@@ (NONMATCHING structure, prologue, calls and ReadyB inline match; only the SSE schedule of the 9-element blend differs (game loads A,B,C into xmm3,xmm1,xmm2 and subtracts C-A first); tried: single expression, dc/db temps, base/s/t temps)
 void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float depth)
@@ -581,12 +601,12 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
     if (slot < 0)
         return;
     SStreamBlock *block = ReadyB(slot);
+    CVec4 ray[2];
+    ray[0] = *pos;
     CVec4 down;
     down.x = 0.0f;
     down.y = 0.0f - depth;
     down.z = 0.0f;
-    CVec4 ray[2];
-    ray[0] = *pos;
     ray[1].v = _mm_add_ps(ray[0].v, down.v);
     SLightHit hit;
     if (!g_worldStreams[m_owner].QueryB(slot, ray, &hit))
