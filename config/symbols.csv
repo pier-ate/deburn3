@@ -5886,3 +5886,7 @@ address,name,kind,convention,confidence,source,notes
 0x00557A20,g_feTexDict,data,,high,takedawn,"CFeTexDict (include/frontend/feheap.h); takedawn widescreen-hud.md calls it the front-end CGt2dScene (menus, loading, race intro, results)"
 0x0045B9BC,g_language,data,,high,takedawn,"include/input/options.h; takedawn patches.json: language index (0/1 = US English, miles)"
 0x0035D6A0,g_d3dDeviceContext,data,,likely,takedawn,"the static D3D8 device context g_pD3DDevice (0x35FB48) points to; xboxrecomp docs/technical/d3d8ltcg-device-context.md: +0x2C/+0x30 fence, +0x1DBC vblank event, +0x1DE8 vblank counter, +0x2478 frame counter"
+0x004D53BC,g_4D53BC,data,char,guess,esc243,"g_game+0x2E21C; when set and the game is paused the trail camera history times are not aged (0x38200)"
+0x004D61D4,g_4D61D4,data,unsigned char,guess,esc243,"CoronaFxDraw 0x17F7E0 returns at once when zero (fx pass enabled)"
+0x00549280,g_549280,data,CVec4,guess,esc243,"just before g_trailCamHist; dotted with the camera's third row in 0x38200 (result unused)"
+0x0060E0F0,g_60E0F0,data,CVec4[],guess,esc243,"per environment view light direction (stride 0x40, indexed by g_envView), negated for CStreak::Update in 0x17F7E0"

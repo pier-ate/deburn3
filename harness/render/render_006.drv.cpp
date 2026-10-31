@@ -46,6 +46,9 @@ extern float g_flareSkyVScale;
 CEnvironment g_environment;
 extern "C" void VctorPin();             // render_006.vctor.nogl.cpp (keeps ??_H stdcall)
 void *volatile harness_escape_a[] = { &g_environment, &g_flareSkyVScale, (void *)&VctorPin };
+// 0x1A9C40: the folded empty constructor FlushFlareA's vector constructor iterator calls run (the real body).
+#include "debug/entitymgr.h"
+SVehicleFlags *SVehicleFlags::Func_1A9C40() { return this; }
 // 0x189660 EnvDirToAngle: the real body from world/environment.cpp (dir=EAX, angle=ECX, radial pushed, ret 4).
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial)
 {
@@ -107,11 +110,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTexture *tex, int arg, void 
 }
 
 // 0x17F9C9: view=ECX, sparksOn pushed (ret 4); virtual-free single caller 0x17F7E0 is MVP-only. p565 promoted draft.
+// The game calls it from CoronaFxDraw only (0x17F9C9); no driver call, so LTCG specialises it to that one site.
 void __fastcall Mvp_TrailHistory_38200(int view, int, bool sparksOn);
-extern "C" __declspec(dllexport) void HarnessEntry2(int view, bool sparksOn)
-{
-    Mvp_TrailHistory_38200(view, 0, sparksOn);
-}
+// D3D__DirtyFlags is address-taken in the full program: escaped, or LTCG keeps the inlined
+// SetTransform's flags in a register across the rep movsd (as in render_020's driver).
+extern "C" DWORD D3D__DirtyFlags;
+void *volatile harness_escape_d3d[] = { (void *)&D3D__DirtyFlags };
+// Address-taken so the real lib keeps its standard (stack) conventions, as in the full program.
+extern "C" __declspec(dllexport) void *g_keepD3D[] = { (void *)D3DDevice_SetPixelShader, (void *)D3DDevice_SetVertexShader };
 
 // 0x17F7E0: push trail; call 0x367C0 (ret 4), six times; the driver calls it from two sites so it stays out of line.
 #include "render/trails.h"
@@ -140,8 +146,8 @@ float g_worldTime;
 void *g_pD3DDevice;
 float g_flareSizeY_unused;
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
-const SFlareGhost g_flareGhostTab[12] = { {0.1f, 0.2f, 1, 1, 1, 0}, {0.2f, 0.3f, 1, 1, 1, 1}, {0.3f, 0.4f, 1, 1, 1, 2}, {0.4f, 0.5f, 1, 1, 1, 3}, {0.5f, 0.2f, 1, 1, 1, 4}, {0.6f, 0.2f, 1, 1, 1, 5}, {0.7f, 0.2f, 1, 1, 1, 6}, {0.8f, 0.2f, 1, 1, 1, 7}, {0.9f, 0.2f, 1, 1, 1, 0}, {1.0f, 0.2f, 1, 1, 1, 1}, {1.1f, 0.2f, 1, 1, 1, 2}, {1.2f, 0.2f, 1, 1, 1, 3} };
-const CFlareVertex g_flareGhostUV[8] = {};
+extern const SFlareGhost g_flareGhostTab[12] = { {0.1f, 0.2f, 1, 1, 1, 0}, {0.2f, 0.3f, 1, 1, 1, 1}, {0.3f, 0.4f, 1, 1, 1, 2}, {0.4f, 0.5f, 1, 1, 1, 3}, {0.5f, 0.2f, 1, 1, 1, 4}, {0.6f, 0.2f, 1, 1, 1, 5}, {0.7f, 0.2f, 1, 1, 1, 6}, {0.8f, 0.2f, 1, 1, 1, 7}, {0.9f, 0.2f, 1, 1, 1, 0}, {1.0f, 0.2f, 1, 1, 1, 1}, {1.1f, 0.2f, 1, 1, 1, 2}, {1.2f, 0.2f, 1, 1, 1, 3} };
+extern const CFlareVertex g_flareGhostUV[8] = { { 0.0f, 0.0f, 1.0f, 0.0f, 0, 1.0f, 1.0f, 0.0f, 1.0f } };
 static volatile unsigned g_oolSink;
 static void (*volatile g_oolFp)();
 static void __fastcall OolSink(int a, unsigned b) { g_oolSink = a + b; g_oolFp(); }
@@ -165,3 +171,14 @@ void BlurSlotSet(int slot, int id, int value)
 }
 void D3D_DestroyResource(void *res) { g_fp(); }
 void *volatile harness_escape_c[] = { &g_flareFade, &g_flareAlpha, &g_flareNoZ, g_flareSunVerts, &g_rwXbStageTexture1, &g_pD3DDevice };
+// ---- 0x38200 (Mvp_TrailHistory) data: the game's globals it reads, with their real types ----
+#include "game/raceobj.h"
+CB3Game g_game;
+bool g_paused;
+struct STrailCamHist { CVec4 row[4]; float time; };    // as src/auto/b3_render_render_006.cpp
+STrailCamHist g_trailCamHist[2][18];
+float g_raceFrameTime;                                  // 0x004D53B0 (g_game+0x2E210)
+int g_fe4D537C;                                         // 0x004D537C (g_game+0x2E1DC)
+char g_4D53BC;                                          // 0x004D53BC (g_game+0x2E21C)
+unsigned char g_flowFlagsC20[2 * 0xC50];                // 0x004D0740 (g_game+0x295A0; per view 0xC50)
+extern const CVec4 g_549280 = CVec4(_mm_set1_ps(0.0f)); // 0x00549280 (just before g_trailCamHist)

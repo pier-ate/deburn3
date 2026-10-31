@@ -62,6 +62,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     g_u8Dst = dst;
+    g_u8Sink += *src;
     Utf8Sink(1, src);
     g_feClob();
     g_u8Sink += size;
@@ -133,9 +134,9 @@ void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const C
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(pos);
     CONV_STACK(size);
-    CVec4 v; v.x = 1.0f;
+    g_feSink[28] = (int)icon;
+    CVec4 v; v.x = xf->scale.x * pos->x;
     static CVec4 *volatile keep; keep = &v;
-    g_feSink[28] = (int)icon + (int)xf;
     g_feClob();
     g_feSink[30] = (int)pos + (int)size;
 }

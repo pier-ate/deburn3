@@ -46,6 +46,8 @@ extern bool g_cupDone[5];                           // 0x0044D122 (indexed by cu
 extern const int g_goalCarTable[20];                // 0x0039FB00
 bool Profile_1B3A0(bool *list);                     // 0x1B3A0 (list=EDX)
 void UpdateCupFlags();                              // 0x1CED0
+extern int g_44D15C;  // 0x0044D15C
+extern int g_44D160;  // 0x0044D160
 
 static inline int FindCarIdx(CgsID id)       // inlined copy of FindCarIndex (0x158A60)
 {
@@ -396,6 +398,7 @@ static __forceinline int MinI(int a, int b)
 }
 
 // FUNCTION: 0x0001be60
+// Applies a loaded profile record to the game state, then recomputes the 0-100 profile completion score.
 void ApplyProfile(SProfileRecord *record)
 {
     Profile_1B3A0(g_carUnlocked);
@@ -412,9 +415,9 @@ void ApplyProfile(SProfileRecord *record)
     Profile_1C9D0(record);
     UpdateCupFlags();
     Profile_1CF50(record);
-    float n = MaxF((float)(g_profileCount1B8 + g_numCarsUnlocked - 3), 0.0f);   // esc62: the game loads 0x44D1B8 first
-    float p = (float)pow(2.0, (double)(n * 0.00421940908f));
-    g_profileScore = (int)Floor(p * g_k3A2928 - g_k3A2928 + 0.5f);
+    float progress = MaxF((float)(g_profileCount1B8 + g_numCarsUnlocked - 3), 0.0f);   // esc62: the game loads 0x44D1B8 first
+    float curve = (float)pow(2.0, (double)(progress * 0.00421940908f));
+    g_profileScore = (int)Floor(curve * g_k3A2928 - g_k3A2928 + 0.5f);
     int score = MaxI(g_profileScore, 0);
     g_profileScore = MinI(score, 100);
 }
@@ -562,46 +565,55 @@ struct SVehicleFlagView
     char          pad20[4];
     unsigned char members[4];           // +0x24
 };
+// SVehicleFlagView::flags bits
+enum
+{
+    kVehFlagNeedsPrevEvent = 0x01,      // only after the preceding event
+    kVehFlagBonusPick      = 0x04,      // needs a level-3 pick
+    kVehFlagLinkedMembers  = 0x08,      // unlocked through one of members[]
+    kVehFlagSameClass      = 0x20       // unlocked by an event of the same class
+};
+enum { kNoMember = 0xFF };
 
 // FUNCTION: 0x0001e1a0 Func_1E1A0
-// Whether event `event` is still open to this profile and fits its current pick (best = ECX). esc106: the
+// Whether event `event` is still open to this profile and fits its current pick (bestRank = ECX). esc106: the
 // last statement is `return true` (the game's final block is the true epilogue; a trailing `return false` puts
 // the false epilogue last), the member-loop hit jumps to it, and every other exit is an early `return false`.
-bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event)
+bool __stdcall Func_1E1A0(int bestRank, SProfileRecord *profile, int event)
 {
     const SSelectView *p = (const SSelectView *)profile;
     if (!g_eventUnlocked[event])
         return false;
     if (p->eventLevel[event] > 0)
         return false;
-    if (g_eventRank[event] == best)
+    if (g_eventRank[event] == bestRank)
         return true;
     char picked = p->eventPicked;
     if (picked <= 0)
         return false;
-    const SVehicleFlagView *v = (const SVehicleFlagView *)FindEventVehicle(event);
-    unsigned flags = v->flags;
-    if (flags & 4) {
+    const SVehicleFlagView *vehicle = (const SVehicleFlagView *)FindEventVehicle(event);
+    unsigned flags = vehicle->flags;
+    if (flags & kVehFlagBonusPick) {
         if (picked != 3 || p->prevEventLevel == picked)
             return false;
     } else if (p->prevEventLevel > 0) {
         return false;
     }
-    if ((flags & 1) && p->eventIndex != event - 1)
+    if ((flags & kVehFlagNeedsPrevEvent) && p->eventIndex != event - 1)
         return false;
-    if (flags & 8) {
+    if (flags & kVehFlagLinkedMembers) {
         for (int k = 0; k < 4; k++) {
-            if (v->members[k] != 0xFF) {
-                CgsID id = FindVehicleIdByKey(v->members[k]);
+            if (vehicle->members[k] != kNoMember) {
+                CgsID id = FindVehicleIdByKey(vehicle->members[k]);
                 if (id != 0) {
-                    int index = FindEvent(id);
-                    if (index != -1 && index == p->eventIndex)
+                    int memberEvent = FindEvent(id);
+                    if (memberEvent != -1 && memberEvent == p->eventIndex)
                         goto linked;
                 }
             }
         }
     }
-    if (!(flags & 0x20))
+    if (!(flags & kVehFlagSameClass))
         return false;
     if (FindEventClass(p->eventIndex) != FindEventClass(event))
         return false;
@@ -663,32 +675,43 @@ struct SProfileState
 // Clear the first part of the profile block (dst=EDX).
 bool Profile_1B2B0(bool *dst)
 {
-    SProfileState *s = (SProfileState *)dst;
-    memset(s->head, 0, sizeof(s->head));
-    memset(&s->f43, 0, 5 * sizeof(int));
-    memset(s->mid, 0, sizeof(s->mid));
-    memset(s->block, 0, sizeof(s->block));
-    s->a104[0] = 0;
-    s->a104[1] = 0;
-    s->a104[2] = 0;
-    s->a104[3] = 0;
-    s->a104[4] = 0;
-    s->a104[5] = 0;
-    s->a104[6] = 0;
-    s->a104[7] = 0;
-    s->a104[8] = 0;
-    s->f128 = 0;
-    s->f12c = 0;
+    SProfileState *s = (SProfileState *) dst;
+    memset(s->head, 0, sizeof (s->head));
+    int z1 = 0;
+    s->f43 = z1;
+    s->f47 = z1;
+    s->f4b = z1;
+    s->f4f = z1;
+    s->f53 = z1;
+    memset(s->mid, 0, sizeof (s->mid));
+    memset(s->block, 0, sizeof (s->block));
+    int z2 = 0;
+    s->a104[0] = z2;
+    s->a104[1] = z2;
+    s->a104[2] = z2;
+    s->a104[3] = z2;
+    s->a104[4] = z2;
+    s->a104[5] = z2;
+    s->a104[6] = z2;
+    s->a104[7] = z2;
+    s->a104[8] = z2;
+    int z3 = 0;
+    s->f128 = z3;
+    s->f12c = z3;
     s->f130 = 0;
     s->f132 = 0;
     s->f136 = 0;
     s->f13a = 0;
-    for (int i = 0; i < 5; i++)
-        s->a13c[i] = 0;
-    s->f150 = 0;
-    s->f154 = 0;
+    s->a13c[0] = z3;
+    s->a13c[1] = z3;
+    s->a13c[2] = z3;
+    s->a13c[3] = z3;
+    s->a13c[4] = z3;
+    int z4 = 0;
+    s->f150 = z4;
+    s->f154 = z4;
     s->f158 = 0;
-    s->f15a = 0;
+    s->f15a = z4;
     s->f15e = 0;
     s->f15f = 0;
     s->f161 = 0;
@@ -696,42 +719,42 @@ bool Profile_1B2B0(bool *dst)
 }
 
 // FUNCTION: 0x0001b3a0
-// Clear the whole profile block (list=EDX).
-bool Profile_1B3A0(bool *list)
+// Reset the whole profile block to defaults: clears the head part, then sets car/track selections to -1 (none) and zeroes the remaining counters and tables.
+bool Profile_1B3A0(bool *profileBlock)
 {
-    SProfileState *s = (SProfileState *)list;
-    Profile_1B2B0(list);
-    s->f16c = 0.0f;
-    s->f174 = 0.0f;
-    s->car = -1;
-    s->trackA = -1;
-    s->trackB = -1;
-    s->f178 = 0;
-    s->f17c = 0;
-    s->t[3][4] = 0;
+    SProfileState *profile = (SProfileState *)profileBlock;
+    Profile_1B2B0(profileBlock);
+    profile->f16c = 0.0f;
+    profile->f174 = 0.0f;
+    profile->car = -1;
+    profile->trackA = -1;
+    profile->trackB = -1;
+    profile->f178 = 0;
+    profile->f17c = 0;
+    profile->t[3][4] = 0;
     for (int i = 0; i < 10; i++)
-        s->a180[i] = 0;
-    s->t[0][4] = 0;
-    s->t[1][4] = 0;
-    s->t[2][4] = 0;
-    s->t[0][0] = 0;
-    s->t[1][0] = 0;
-    s->t[2][0] = 0;
-    s->t[3][0] = 0;
-    s->t[0][1] = 0;
-    s->t[1][1] = 0;
-    s->t[2][1] = 0;
-    s->t[3][1] = 0;
-    s->t[0][2] = 0;
-    s->t[1][2] = 0;
-    s->t[2][2] = 0;
-    s->t[3][2] = 0;
-    s->f1f8 = 0;
-    s->t[0][3] = 0;
-    s->t[1][3] = 0;
-    s->t[2][3] = 0;
-    s->t[3][3] = 0;
-    s->f274 = 0;
+        profile->a180[i] = 0;
+    profile->t[0][4] = 0;
+    profile->t[1][4] = 0;
+    profile->t[2][4] = 0;
+    profile->t[0][0] = 0;
+    profile->t[1][0] = 0;
+    profile->t[2][0] = 0;
+    profile->t[3][0] = 0;
+    profile->t[0][1] = 0;
+    profile->t[1][1] = 0;
+    profile->t[2][1] = 0;
+    profile->t[3][1] = 0;
+    profile->t[0][2] = 0;
+    profile->t[1][2] = 0;
+    profile->t[2][2] = 0;
+    profile->t[3][2] = 0;
+    profile->f1f8 = 0;
+    profile->t[0][3] = 0;
+    profile->t[1][3] = 0;
+    profile->t[2][3] = 0;
+    profile->t[3][3] = 0;
+    profile->f274 = 0;
     return true;
 }
 
@@ -807,26 +830,26 @@ bool IsGoalDone(const SProfileRecord *record, int goal)
 bool IsGoalMet(const CGoalSet *set, int goal)
 {
     bool met = false;
-    unsigned v = 0;
-    const unsigned *c = g_raceStats.counts;
+    unsigned value = 0;
+    const unsigned *live = g_raceStats.counts;
     switch (g_goalTypes[goal]) {
-    case 0:  v = c[5] > set->values[5] ? c[5] : set->values[5];  break;
-    case 1:  v = c[0] > set->values[0] ? c[0] : set->values[0];  break;
-    case 2:  v = c[3] > set->values[3] ? c[3] : set->values[3];  break;
-    case 3:  v = c[1] > set->values[1] ? c[1] : set->values[1];  break;
-    case 4:  v = c[2] > set->values[2] ? c[2] : set->values[2];  break;
-    case 5:  v = c[4] > set->values[4] ? c[4] : set->values[4];  break;
-    case 6:  v = c[9] > set->values[9] ? c[9] : set->values[9];  break;
-    case 7:  v = c[10] > set->values[10] ? c[10] : set->values[10]; break;
-    case 8:  v = c[11] > set->values[11] ? c[11] : set->values[11]; break;
-    case 9:  v = c[12] > set->values[12] ? c[12] : set->values[12]; break;
-    case 10: v = c[6] > set->values[6] ? c[6] : set->values[6];  break;
-    case 11: v = c[13] > set->values[13] ? c[13] : set->values[13]; break;
-    case 12: v = c[14] > set->values[14] ? c[14] : set->values[14]; break;
-    case 13: v = c[7] > set->values[7] ? c[7] : set->values[7];  break;
-    case 14: v = *(const unsigned *)((const char *)set + 0x200) + g_44D14C + *(const unsigned *)((const char *)&g_raceState.racerPool[0] + 0x1138); break;
+    case 0:  value = live[5] > set->values[5] ? live[5] : set->values[5];  break;
+    case 1:  value = live[0] > set->values[0] ? live[0] : set->values[0];  break;
+    case 2:  value = live[3] > set->values[3] ? live[3] : set->values[3];  break;
+    case 3:  value = live[1] > set->values[1] ? live[1] : set->values[1];  break;
+    case 4:  value = live[2] > set->values[2] ? live[2] : set->values[2];  break;
+    case 5:  value = live[4] > set->values[4] ? live[4] : set->values[4];  break;
+    case 6:  value = live[9] > set->values[9] ? live[9] : set->values[9];  break;
+    case 7:  value = live[10] > set->values[10] ? live[10] : set->values[10]; break;
+    case 8:  value = live[11] > set->values[11] ? live[11] : set->values[11]; break;
+    case 9:  value = live[12] > set->values[12] ? live[12] : set->values[12]; break;
+    case 10: value = live[6] > set->values[6] ? live[6] : set->values[6];  break;
+    case 11: value = live[13] > set->values[13] ? live[13] : set->values[13]; break;
+    case 12: value = live[14] > set->values[14] ? live[14] : set->values[14]; break;
+    case 13: value = live[7] > set->values[7] ? live[7] : set->values[7];  break;
+    case 14: value = *(const unsigned *)((const char *)set + 0x200) + g_44D14C + *(const unsigned *)((const char *)&g_raceState.racerPool[0] + 0x1138); break;
     }
-    if ((int)v >= (int)g_goalTargets[goal])
+    if ((int)value >= (int)g_goalTargets[goal])
         met = true;
     return met;
 }
@@ -867,27 +890,28 @@ bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
 // As Func_1E3D0, but skipping what the profile has marked done (flag=EAX, record=EBX, region on the stack).
 extern bool g_44D558[kNumVehicleIds];   // 0x0044D558
 extern bool g_44D50F[kNumEvents];       // 0x0044D50F (g_goalDoneCopy+0x14)
-bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region)
+// Return true if the profile still has something not yet obtained in the given region: a locked vehicle (carMode) or an event (otherwise).
+bool __stdcall Func_1E4C0(bool carMode, SProfileRecord *record, int region)
 {
-    if (flag) {
+    if (carMode) {
         int rank = Func_1E050();
-        for (int i = 0; i < kNumVehicleIds; i++) {
-            if (Func_1E2B0(record, i, rank) && IsInRegion(i, region) && !g_44D558[i])
+        for (int vehicle = 0; vehicle < kNumVehicleIds; vehicle++) {
+            if (Func_1E2B0(record, vehicle, rank) && IsInRegion(vehicle, region) && !g_44D558[vehicle])
                 return true;
         }
         return false;
     }
-    int best = -1;
-    for (int i = 0; i < kNumEvents; i++) {
-        if (g_eventUnlocked[i] && g_eventRank[i] > best)
-            best = g_eventRank[i];
+    int bestRank = -1;
+    for (int ev = 0; ev < kNumEvents; ev++) {
+        if (g_eventUnlocked[ev] && g_eventRank[ev] > bestRank)
+            bestRank = g_eventRank[ev];
     }
-    for (int i = 0; i < kNumEvents; i++) {
-        if (Func_1E1A0(best, record, i)) {
-            CgsID id = g_events[i];
+    for (int ev = 0; ev < kNumEvents; ev++) {
+        if (Func_1E1A0(bestRank, record, ev)) {
+            CgsID id = g_events[ev];
             if (id < kNumEventGroups)
                 id = g_eventGroups[id][0];
-            if (region == GetTrackRegion(TrackIndexOf(GetEventTrack(id))) && !g_44D50F[i])
+            if (region == GetTrackRegion(TrackIndexOf(GetEventTrack(id))) && !g_44D50F[ev])
                 return true;
         }
     }
@@ -909,9 +933,8 @@ extern int  g_goalExtraCount;                   // 0x0044D23C
 extern bool g_goalExtraCopy[10];                // 0x0044D118
 
 // FUNCTION: 0x0001b4a0
-// esc22: the byte table sends type 11 (not 9) to the counts[4] arm; 5 arms over range 11 -> byte-index table.
-// Counts a race event for the local player (this=EAX, event=EDX, flag=BL); counts[14] is the
-// field at +0x4C that racestats.h does not declare (the array there stops at counts[13]).
+// Counts a race event for the local player into the stats counters (flag selects the alternate
+// counter set); counts[14] is the field at +0x4C that racestats.h does not declare.
 void CRaceStats::Record(const CRaceEvent *event, bool flag)
 {
     if (event->racer != g_raceState.racerPool)
@@ -920,11 +943,11 @@ void CRaceStats::Record(const CRaceEvent *event, bool flag)
         counts[10]++;
     else
         counts[9]++;
-    const char *e = (const char *)event;
-    const char *rs = (const char *)&g_raceState;
-    if (e[0x13D9] && *(const char *const *)(e + 0x13E0)) {
+    const char *eventBytes = (const char *)event;
+    const char *raceBytes = (const char *)&g_raceState;
+    if (eventBytes[0x13D9] && *(const char *const *)(eventBytes + 0x13E0)) {
         counts[8]++;
-        switch (*(const signed char *)(*(const char *const *)(e + 0x13E0) + 0x173)) {
+        switch (*(const signed char *)(*(const char *const *)(eventBytes + 0x13E0) + 0x173)) {
         case 1:
             counts[0]++;
             break;
@@ -944,71 +967,72 @@ void CRaceStats::Record(const CRaceEvent *event, bool flag)
             break;
         }
     }
-    if (e[0x13D8] && !flag)
+    if (eventBytes[0x13D8] && !flag)
         counts[5]++;
-    if (rs[0x1247])
+    if (raceBytes[0x1247])
         counts[7]++;
-    if (rs[0x1248] && !flag)
+    if (raceBytes[0x1248] && !flag)
         counts[6]++;
-    if (*(const int *)(rs + 0x1354) == 2 || *(const int *)(rs + 0x1368) == 2)
+    if (*(const int *)(raceBytes + 0x1354) == 2 || *(const int *)(raceBytes + 0x1368) == 2)
         counts[11]++;
-    if (*(const int *)(rs + 0x1354) == 3 || *(const int *)(rs + 0x1368) == 3)
+    if (*(const int *)(raceBytes + 0x1354) == 3 || *(const int *)(raceBytes + 0x1368) == 3)
         counts[12]++;
-    if (*(const int *)(rs + 0x135C) == 5)
+    if (*(const int *)(raceBytes + 0x135C) == 5)
         counts[13]++;
-    if (rs[0x1246])
+    if (raceBytes[0x1246])
         (&counts[0])[14]++;
 }
 
 // FUNCTION: 0x0001e050
-// The highest rank among the unlocked vehicles (-1 when none).
+// Returns the highest rank among the unlocked vehicles (-1 when none are unlocked).
+// A vehicle's rank is its rank-table entry (by slot within a group of 20) plus 13 per group.
 int Func_1E050()
 {
-    int best = -1;
+    int bestRank = -1;
     {
-        int i = 0;
-        while (i < kNumVehicleIds) {
-            if (g_unlocked[i]) {
-                if ((g_rankTable[i % 20] + i / 20 * 13) > best) {
-                    best = g_rankTable[i % 20] + i / 20 * 13;
+        int vehicle = 0;
+        while (vehicle < kNumVehicleIds) {
+            if (g_unlocked[vehicle]) {
+                if ((g_rankTable[vehicle % 20] + vehicle / 20 * 13) > bestRank) {
+                    bestRank = g_rankTable[vehicle % 20] + vehicle / 20 * 13;
                 }
             }
-            i++;
+            vehicle++;
         }
     }
     {
-        return best;
+        return bestRank;
     }
 }
 
 struct SVehKeys { char pad00[0x1C]; unsigned flags; char pad20[4]; unsigned char keys[4]; };
 // FUNCTION: 0x0001e2b0 Func_1E2B0
-// Same shape as Func_1E1A0 (esc106): index loop over the keys, final statement `return true`.
-bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
+// Whether vehicle `vehicle` is still open to this profile and fits its current pick (best = rank to match).
+bool __stdcall Func_1E2B0(SProfileRecord *profile, int vehicle, int bestRank)
 {
-    const signed char *p = (const signed char *)profile;
-    if (!g_unlocked[entry])
+    const SSelectView *view = (const SSelectView *)profile;
+    if (!g_unlocked[vehicle])
         return false;
-    if (p[0x3CF + entry] > 0)
+    if (view->vehicleLevel[vehicle] > 0)
         return false;
-    if (entry / 20 * 13 + g_rankTable[entry % 20] == x)
+    if (vehicle / 20 * 13 + g_rankTable[vehicle % 20] == bestRank)
         return true;
-    signed char kind = p[0x497];
-    if (kind <= 0)
+    signed char picked = view->vehiclePicked;
+    if (picked <= 0)
         return false;
-    const SVehKeys *veh = (const SVehKeys *)FindVehicle(entry);
+    const SVehKeys *veh = (const SVehKeys *)FindVehicle(vehicle);
     unsigned flags = veh->flags;
     if (flags & 4) {
-        if (kind != 3)
+        if (picked != 3)
             return false;
-        if (p[0x499] == kind)
+        if (view->prevVehicleLevel == picked)
             return false;
     } else {
-        if (p[0x499] > 0)
+        if (view->prevVehicleLevel > 0)
             return false;
     }
     if (flags & 1) {
-        if (p[0x495] != entry - 1)
+        if (view->vehicleIndex != vehicle - 1)
             return false;
     }
     if (flags & 8) {
@@ -1016,8 +1040,8 @@ bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
             if (veh->keys[k] != 0xFF) {
                 CgsID id = FindVehicleIdByKey(veh->keys[k]);
                 if (id != 0) {
-                    int idx = FindVehicleIndex(id);
-                    if (idx != -1 && idx == p[0x495])
+                    int index = FindVehicleIndex(id);
+                    if (index != -1 && index == view->vehicleIndex)
                         goto linked;
                 }
             }
@@ -1025,50 +1049,51 @@ bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
     }
     if (!(flags & 0x20))
         return false;
-    if (FindVehicleClass(p[0x495]) != FindVehicleClass(entry))
+    if (FindVehicleClass(view->vehicleIndex) != FindVehicleClass(vehicle))
         return false;
 linked:
     return true;
 }
 
 // FUNCTION: 0x0001d090
-// Copies the ten flags at +0x447 to the live table and counts the set ones (record=EAX).
+// Copies the ten goal-extra flags at +0x447 of the profile record to the live table and counts the set ones.
 void Profile_1D090(SProfileRecord *record)
 {
-    const bool *src = (const bool *)record + 0x447;
+    const bool *savedFlags = (const bool *)record + 0x447;
     g_goalExtraCount = 0;
     for (int i = 0; i < 10; i++) {
-        if (src[i])
+        if (savedFlags[i])
             g_goalExtraCount++;
-        g_goalExtraCopy[i] = src[i];
+        g_goalExtraCopy[i] = savedFlags[i];
     }
 }
 
 // FUNCTION: 0x0001de50
-// Event/goal percentages and counts of the record (record=ESI).
+// Computes the record's two percentage stats (each defaults to 50 when its two counts are equal)
+// and counts its completed goals.
 void Profile_1DE50(SProfileRecord *record)
 {
-    const unsigned *f = (const unsigned *)record;
-    if (f[0x200 / 4] == f[0x208 / 4])
+    const unsigned *fields = (const unsigned *)record;
+    if (fields[0x200 / 4] == fields[0x208 / 4])
         g_profilePctA = 50;
     else
-        g_profilePctA = (int)((float)f[0x208 / 4] / (float)(f[0x208 / 4] + f[0x200 / 4]) * g_k3A2928);
+        g_profilePctA = (int)((float)fields[0x208 / 4] / (float)(fields[0x208 / 4] + fields[0x200 / 4]) * g_k3A2928);
     g_44D14C = 0;
-    g_44D14C = f[0x154 / 4];
-    g_44D14C += f[0x158 / 4];
-    g_44D14C += f[0x15C / 4];
-    g_44D14C += f[0x160 / 4];
-    g_44D14C += f[0x164 / 4];
-    g_44D14C += f[0x168 / 4];
-    g_44D14C += f[0x16C / 4];
-    g_44D14C -= f[0x200 / 4];
-    if ((unsigned)g_44D14C == f[0x204 / 4])
+    g_44D14C = fields[0x154 / 4];
+    g_44D14C += fields[0x158 / 4];
+    g_44D14C += fields[0x15C / 4];
+    g_44D14C += fields[0x160 / 4];
+    g_44D14C += fields[0x164 / 4];
+    g_44D14C += fields[0x168 / 4];
+    g_44D14C += fields[0x16C / 4];
+    g_44D14C -= fields[0x200 / 4];
+    if ((unsigned)g_44D14C == fields[0x204 / 4])
         g_profilePctB = 50;
     else
-        g_profilePctB = (int)((float)f[0x204 / 4] / (float)(f[0x204 / 4] + g_44D14C) * g_k3A2928);
+        g_profilePctB = (int)((float)fields[0x204 / 4] / (float)(fields[0x204 / 4] + g_44D14C) * g_k3A2928);
     g_numGoalsDoneB = 0;
-    for (int i = 0; i < 20; i++) {
-        if (record->goalDone[i])
+    for (int goal = 0; goal < 20; goal++) {
+        if (record->goalDone[goal])
             g_numGoalsDoneB++;
     }
 }
@@ -1077,22 +1102,22 @@ void Profile_1DE50(SProfileRecord *record)
 extern const int g_vehicleCategory[0x43];       // 0x0039FEA8 (frontend/online/screens_C_vt_003ABECC.h)
 
 // FUNCTION: 0x0001b820
-// Credit `amount` to a record's per-category / per-track counters, raise its goal counters to the live race stats and (flag) add it
+// Credit `amount` to a record's per-category / per-track counters, raise its goal counters to the live race stats and (addToTotal) add it
 // to the clamped total at +0x200 (amount=EDI, record=ESI).
-void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag)
+void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool addToTotal)
 {
-    char *r = (char *)record;
-    int c = FindCarIndex(car);
-    if (c != -1)
+    char *base = (char *)record;
+    int carIndex = FindCarIndex(car);
+    if (carIndex != -1)
     {
-        int cat = g_vehicleCategory[c];
-        ((int *)(r + 0x154))[cat] += amount;
+        int category = g_vehicleCategory[carIndex];
+        ((int *)(base + 0x154))[category] += amount;
     }
-    int t = FindTrackIndex(track);
-    if (t != -1)
-        *(int *)(r + 0x170 + t * 4) += amount;
+    int trackIndex = FindTrackIndex(track);
+    if (trackIndex != -1)
+        *(int *)(base + 0x170 + trackIndex * 4) += amount;
     const unsigned *stats = g_raceStats.counts;
-    unsigned *goal = (unsigned *)(r + 0x344);
+    unsigned *goal = (unsigned *)(base + 0x344);
     if (stats[0] > goal[0])
         goal[0] = stats[0];
     if (stats[1] > goal[1])
@@ -1123,13 +1148,13 @@ void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsI
         goal[13] = stats[13];
     if (stats[14] > goal[14])
         goal[14] = stats[14];
-    if (flag) {
-        int *total = (int *)(r + 0x200);
-        *total += amount;
-        int v = *total;
-        v = Max(v, 0);
-        v = Min(v, 1999999999);
-        *total = v;
+    if (addToTotal) {
+        int *totalPtr = (int *)(base + 0x200);
+        *totalPtr += amount;
+        int total = *totalPtr;
+        total = Max(total, 0);
+        total = Min(total, 1999999999);
+        *totalPtr = total;
     }
 }
 
@@ -1154,37 +1179,31 @@ static inline CgsID EventMemberOf(CgsID cup, int j)
 // Open the tracks of every unlocked, played event of the record (cups expand to their member events), then count the open tracks.
 void __stdcall Profile_1C9D0(SProfileRecord *record)
 {
-    const SSelectView *r = (const SSelectView *)record;
     memset(g_trackOpen, 0, 9 * 4);
     for (int i = 0; i < kNumEvents; i++) {
-        if (!g_eventUnlocked[i] || !g_eventSelectable[i] || r->eventLevel[i] <= 0)
+        if (!g_eventUnlocked[i]) {
             continue;
-        CgsID cup = g_events[i];
-        int count = EventMemberCount(cup);
+        } else if (!g_eventSelectable[i]) {
+            continue;
+        } else if (0 >= ((const SSelectView *) record)->eventLevel[i]) {
+            continue;
+        }
+        int count = EventMemberCount(g_events[i]);
         for (int j = 0; j < count; j++) {
-            CgsID event = EventMemberOf(cup, j);
-            char name[16];
-            CgsIDToString(event, name);
-            // "0A0000USC3V1" -> "US_C3_V1"
-            name[0] = name[6];
-            name[1] = name[7];
-            name[2] = '_';
-            name[3] = name[8];
-            name[4] = name[9];
-            name[5] = '_';
-            name[6] = name[10];
-            name[7] = name[11];
-            name[8] = 0;
-            int track = TrackIndexOf(CgsIDFromString(name));
-            if (track != -1)
-                g_trackOpen[track] = true;
+            CgsID event = EventMemberOf(g_events[i], j);
+            CgsID track = EventTrackOf(event);
+            int index = TrackIndexOf(track);
+            if (index != -1) {
+                g_trackOpen[index] = true;
+            }
         }
     }
     g_trackOpen[4] = true;
     g_trackOpenCount = 0;
-    for (int i = 0; i < kNumTrackVariants; i++) {
-        if (g_trackOpen[i])
-            g_trackOpenCount++;
+    for (int i = 0; i < kNumTrackVariants; ++i) {
+        if (g_trackOpen[i]) {
+            ++g_trackOpenCount;
+        }
     }
 }
 
@@ -1198,26 +1217,26 @@ extern int g_goalExtraCount;            // 0x0044D23C
 // (record=EAX).
 void Profile_1BFD0(SProfileRecord *record)
 {
-    char *p = (char *)record;
+    char *raw = (char *)record;
     for (int i = 0; i < 0x49; i++) {
         g_eventUnlocked[i] = 1;
-        p[0x386 + i] = 3;
+        raw[0x386 + i] = 3;
     }
     g_44D15C = 0x49;
-    p[0x494] = 0x48;
+    raw[0x494] = 0x48;
     for (int i = 0; i < 100; i++) {
         g_unlocked[i] = 1;
-        p[0x3CF + i] = 3;
+        raw[0x3CF + i] = 3;
     }
     g_44D160 = 100;
-    p[0x495] = 99;
+    raw[0x495] = 99;
     for (int i = 0; i < NUM_CARS; i++) {
         g_carUnlocked[i] = true;
         record->carOwned[i] = true;
     }
     g_numCarsUnlocked = NUM_CARS;
     for (int i = 0; i < 10; i++)
-        p[0x447 + i] = 1;
+        raw[0x447 + i] = 1;
     for (int i = 0; i < 20; i++)
         g_savedGoalMet[i] = true;
     g_goalExtraCount = 10;
@@ -1228,30 +1247,30 @@ void Profile_1BFD0(SProfileRecord *record)
     for (int i = 0; i < 20; i++)
         g_goalDone[i] = true;
     for (int i = 0; i < 36; i++) {
-        *(int *)(p + 0x170 + i * 4) = 1000;
-        *(float *)(p + 0x20C + i * 4) = g_k3A340C;
-        *(float *)(p + 0x2A0 + i * 4) = g_k3A340C;
+        *(int *)(raw + 0x170 + i * 4) = 1000;
+        *(float *)(raw + 0x20C + i * 4) = g_k3A340C;
+        *(float *)(raw + 0x2A0 + i * 4) = g_k3A340C;
     }
     for (int i = 0; i < 7; i++)
-        *(int *)(p + 0x154 + i * 4) = 1000;
+        *(int *)(raw + 0x154 + i * 4) = 1000;
     record->carA = 0;
     record->carB = 0;
-    *(int *)(p + 0x200) = 1000;
-    *(int *)(p + 0x344) = 1000;
-    *(int *)(p + 0x348) = 1000;
-    *(int *)(p + 0x34C) = 1000;
-    *(int *)(p + 0x350) = 1000;
-    *(int *)(p + 0x354) = 1000;
-    *(int *)(p + 0x358) = 1000;
-    *(int *)(p + 0x35C) = 1000;
-    *(int *)(p + 0x360) = 1000;
-    *(int *)(p + 0x364) = 1000;
-    *(int *)(p + 0x368) = 1000;
-    *(int *)(p + 0x36C) = 1000;
-    *(int *)(p + 0x370) = 1000;
-    *(int *)(p + 0x374) = 1000;
-    *(int *)(p + 0x378) = 1000;
-    *(int *)(p + 0x37C) = 1000;
+    *(int *)(raw + 0x200) = 1000;
+    *(int *)(raw + 0x344) = 1000;
+    *(int *)(raw + 0x348) = 1000;
+    *(int *)(raw + 0x34C) = 1000;
+    *(int *)(raw + 0x350) = 1000;
+    *(int *)(raw + 0x354) = 1000;
+    *(int *)(raw + 0x358) = 1000;
+    *(int *)(raw + 0x35C) = 1000;
+    *(int *)(raw + 0x360) = 1000;
+    *(int *)(raw + 0x364) = 1000;
+    *(int *)(raw + 0x368) = 1000;
+    *(int *)(raw + 0x36C) = 1000;
+    *(int *)(raw + 0x370) = 1000;
+    *(int *)(raw + 0x374) = 1000;
+    *(int *)(raw + 0x378) = 1000;
+    *(int *)(raw + 0x37C) = 1000;
     memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
 }
 
@@ -1260,45 +1279,45 @@ void Profile_1BFD0(SProfileRecord *record)
 // goals, owned cars, per-track counters and bests, then snapshot the block into copy B (record=EDX).
 void Profile_1C1D0(SProfileRecord *record)
 {
-    SSelectView *r = (SSelectView *)record;
-    char *p = (char *)record;
+    SSelectView *view = (SSelectView *)record;
+    char *raw = (char *)record;
     memcpy(g_carUnlocked, g_profileCopyA, 0x9E * 4);
     for (int i = 0; i < 0x49; i++)
-        r->eventLevel[i] = (char)0xFF;
-    r->eventIndex = (char)0xFF;
+        view->eventLevel[i] = (char)0xFF;
+    view->eventIndex = (char)0xFF;
     for (int i = 0; i < 100; i++)
-        r->vehicleLevel[i] = (char)0xFF;
-    r->vehicleIndex = (char)0xFF;
+        view->vehicleLevel[i] = (char)0xFF;
+    view->vehicleIndex = (char)0xFF;
     for (int i = 0; i < 10; i++)
-        p[0x447 + i] = 0;
+        raw[0x447 + i] = 0;
     for (int i = 0; i < 20; i++)
         record->goalDone[i] = false;
     for (int i = 0; i < 67; i++)
         record->carOwned[i] = false;
     memset(g_savedGoalMet, 0, 20);
     for (int i = 0; i < 36; i++) {
-        *(int *)(p + 0x170 + i * 4) = 0;
-        *(float *)(p + 0x20C + i * 4) = 0.0f;
-        *(float *)(p + 0x2A0 + i * 4) = 0.0f;
+        *(int *)(raw + 0x170 + i * 4) = 0;
+        *(float *)(raw + 0x20C + i * 4) = 0.0f;
+        *(float *)(raw + 0x2A0 + i * 4) = 0.0f;
     }
     for (int i = 0; i < 7; i++)
-        *(int *)(p + 0x154 + i * 4) = 0;
-    *(int *)(p + 0x200) = 0;
-    *(int *)(p + 0x344) = 0;
-    *(int *)(p + 0x348) = 0;
-    *(int *)(p + 0x34C) = 0;
-    *(int *)(p + 0x350) = 0;
-    *(int *)(p + 0x354) = 0;
-    *(int *)(p + 0x358) = 0;
-    *(int *)(p + 0x35C) = 0;
-    *(int *)(p + 0x360) = 0;
-    *(int *)(p + 0x364) = 0;
-    *(int *)(p + 0x368) = 0;
-    *(int *)(p + 0x36C) = 0;
-    *(int *)(p + 0x370) = 0;
-    *(int *)(p + 0x374) = 0;
-    *(int *)(p + 0x378) = 0;
-    *(int *)(p + 0x37C) = 0;
+        *(int *)(raw + 0x154 + i * 4) = 0;
+    *(int *)(raw + 0x200) = 0;
+    *(int *)(raw + 0x344) = 0;
+    *(int *)(raw + 0x348) = 0;
+    *(int *)(raw + 0x34C) = 0;
+    *(int *)(raw + 0x350) = 0;
+    *(int *)(raw + 0x354) = 0;
+    *(int *)(raw + 0x358) = 0;
+    *(int *)(raw + 0x35C) = 0;
+    *(int *)(raw + 0x360) = 0;
+    *(int *)(raw + 0x364) = 0;
+    *(int *)(raw + 0x368) = 0;
+    *(int *)(raw + 0x36C) = 0;
+    *(int *)(raw + 0x370) = 0;
+    *(int *)(raw + 0x374) = 0;
+    *(int *)(raw + 0x378) = 0;
+    *(int *)(raw + 0x37C) = 0;
     memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
 }
 
@@ -1320,36 +1339,77 @@ static __forceinline void ProfileCopyName(unsigned short *dst, const unsigned sh
     *end = 0;
 }
 
-// FUNCTION: 0x0001af70 (NONMATCHING harness-visible p552 (60 diff lines): the game clears 0x330-0x380 and 0x433-0x451 with unrolled dword stores from one zero register, ours uses memset/rep stos; not tuned (draft from the disassembly, mvploop9))
-// Resets a profile record (record=EDX) to a new profile: the default name (text 0xC8, "BURNOUT")
-// and the two other default strings (texts 0x1A4 / 0x1A5), all counters and best times cleared,
-// the id tables set to -1 and the record marked empty (+0x49B) and +0x49A set.
+// FUNCTION: 0x0001af70
+// Resets a profile record to a fresh profile: default name ("BURNOUT") and two other default
+// strings, all counters and best times cleared, id tables set to -1, record marked empty.
 void Profile_1AF70(SProfileRecord *record)
 {
-    char *r = (char *)record;
-    *(float *)(r + 4) = 0.0f;
-    ProfileCopyName((unsigned short *)(r + 0x08), g_textBank->strings[0xC8], 8);
-    ProfileCopyName((unsigned short *)(r + 0x1A), g_textBank->strings[0x1A4], 8);
-    ProfileCopyName((unsigned short *)(r + 0x2C), g_textBank->strings[0x1A5], 8);
-    *(int *)(r + 0x40) = 0;
-    *(int *)(r + 0x44) = 0;
-    memset(r + 0x48, 0, 0x43 * 4);
-    memset(r + 0x154, 0, 0x20C - 0x154);
+    char *base = (char *)record;
+    *(float *)(base + 4) = 0.0f;
+    ProfileCopyName((unsigned short *)(base + 0x08), g_textBank->strings[0xC8], 8);
+    ProfileCopyName((unsigned short *)(base + 0x1A), g_textBank->strings[0x1A4], 8);
+    ProfileCopyName((unsigned short *)(base + 0x2C), g_textBank->strings[0x1A5], 8);
+    for (int i = 0; i < 2; i++)
+        ((int *)(base + 0x40))[i] = 0;
+    for (int i = 0; i < 0x43; i++)
+        ((int *)(base + 0x48))[i] = 0;
+    *(int *)(base + 0x154) = 0;
+    *(int *)(base + 0x158) = 0;
+    *(int *)(base + 0x15C) = 0;
+    *(int *)(base + 0x160) = 0;
+    *(int *)(base + 0x164) = 0;
+    *(int *)(base + 0x168) = 0;
+    *(int *)(base + 0x16C) = 0;
+    for (int i = 0; i < 0x24; i++)
+        ((int *)(base + 0x170))[i] = 0;
+    *(int *)(base + 0x200) = 0;
+    *(int *)(base + 0x204) = 0;
+    *(int *)(base + 0x208) = 0;
     for (int i = 0; i < 0x24; i++) {
-        ((float *)(r + 0x20C))[i] = 0.0f;
-        ((float *)(r + 0x2A0))[i] = 0.0f;
+        ((float *)(base + 0x20C))[i] = 0.0f;
+        ((float *)(base + 0x2A0))[i] = 0.0f;
     }
-    *(int *)(r + 0x29C) = 0;
-    memset(r + 0x330, 0, 0x380 - 0x330);
-    memset(r + 0x386, 0xFF, 0x12 * 4 + 1);
-    memset(r + 0x3CF, 0xFF, 0x19 * 4);
-    memset(r + 0x433, 0, 0x451 - 0x433);
-    memset(r + 0x451, 0, 0x10 * 4 + 3);
-    r[0x384] = 0;
-    *(int *)(r + 0x380) = -1;
-    r[0x49B] = 1;
-    memset(r + 0x494, 0xFF, 6);
-    r[0x49A] = 1;
+    *(int *)(base + 0x29C) = 0;
+    *(int *)(base + 0x330) = 0;
+    *(int *)(base + 0x334) = 0;
+    *(int *)(base + 0x338) = 0;
+    *(int *)(base + 0x33C) = 0;
+    *(int *)(base + 0x340) = 0;
+    *(int *)(base + 0x348) = 0;
+    *(int *)(base + 0x34C) = 0;
+    *(int *)(base + 0x354) = 0;
+    *(int *)(base + 0x358) = 0;
+    *(int *)(base + 0x35C) = 0;
+    *(int *)(base + 0x360) = 0;
+    *(int *)(base + 0x364) = 0;
+    *(int *)(base + 0x368) = 0;
+    *(int *)(base + 0x378) = 0;
+    *(int *)(base + 0x37C) = 0;
+    *(int *)(base + 0x344) = 0;
+    *(int *)(base + 0x350) = 0;
+    *(int *)(base + 0x370) = 0;
+    *(int *)(base + 0x374) = 0;
+    *(int *)(base + 0x36C) = 0;
+    for (int i = 0; i < 0x49; i++)
+        base[0x386 + i] = (char)0xFF;
+    for (int i = 0; i < 0x64; i++)
+        base[0x3CF + i] = (char)0xFF;
+    for (int i = 0; i < 20; i++)
+        record->goalDone[i] = false;
+    for (int i = 0; i < 10; i++)
+        base[0x447 + i] = 0;
+    for (int i = 0; i < 67; i++)
+        record->carOwned[i] = false;
+    base[0x384] = 0;
+    *(int *)(base + 0x380) = -1;
+    record->empty = true;
+    base[0x494] = (char)0xFF;
+    base[0x495] = (char)0xFF;
+    base[0x496] = (char)0xFF;
+    base[0x497] = (char)0xFF;
+    base[0x498] = (char)0xFF;
+    base[0x499] = (char)0xFF;
+    record->m_49A = true;
 }
 
 extern const CgsID g_carUnlockEvents[]; // 0x003A0620 the event that unlocks a car, by rank
@@ -1393,6 +1453,7 @@ bool IsCarEarned(const SProfileRecord *record, int car)
 {
     const unsigned char *r = (const unsigned char *)record;
     unsigned arg = CarUnlockArg(car);
+    bool earned = false;
     int i;
     switch (CarUnlockKind(car)) {
     case 0:
@@ -1405,16 +1466,20 @@ bool IsCarEarned(const SProfileRecord *record, int car)
     case 3: {
         int lo, hi;
         switch (arg) {
+        case 0: lo = 0; hi = 10; break;
         case 1: lo = 0x0B; hi = 0x17; break;
         case 2: lo = 0x18; hi = 0x25; break;
         case 3: lo = 0x26; hi = 0x36; break;
         case 4: lo = 0x37; hi = 0x48; break;
         default: lo = 0; hi = 10; break;
         }
+        earned = true;
         for (i = lo; i <= hi; i++)
-            if (r[0x386 + i] != 3)
-                return false;
-        return true;
+            if (r[0x386 + i] != 3) {
+                earned = false;
+                break;
+            }
+        return earned;
     }
     case 4:
         return arg <= *(const unsigned *)(r + 0x40);
@@ -1423,15 +1488,21 @@ bool IsCarEarned(const SProfileRecord *record, int car)
     case 6:
         return (int)arg <= g_fe_44D220 + g_fe_44D1F8 + g_fe_44D1D0;
     case 7:
+        earned = true;
         for (i = 0; i <= 0x48; i++)
-            if (r[0x386 + i] != 3)
-                return false;
-        return true;
+            if (r[0x386 + i] != 3) {
+                earned = false;
+                break;
+            }
+        return earned;
     case 8:
+        earned = true;
         for (i = 0; i <= 99; i++)
-            if (r[0x3CF + i] != 3)
-                return false;
-        return true;
+            if (r[0x3CF + i] != 3) {
+                earned = false;
+                break;
+            }
+        return earned;
     case 9:
         return g_fe_44D1BC > 0xAC;
     case 10:
@@ -1441,7 +1512,7 @@ bool IsCarEarned(const SProfileRecord *record, int car)
             if (r[0x433 + i] == 0)
                 return false;
         return true;
-    case 0xC:   // false either way below 20 (the game's own code)
+    case 0xC:
         if (g_fe_44D158 > 0x13)
             return true;
         for (i = 0; i < 20; i++)
@@ -1456,10 +1527,13 @@ bool IsCarEarned(const SProfileRecord *record, int car)
                 return false;
         return false;
     case 0xE:
+        earned = true;
         for (i = 0; i < 10; i++)
-            if (r[0x447 + i] == 0)
-                return false;
-        return true;
+            if (r[0x447 + i] == 0) {
+                earned = false;
+                break;
+            }
+        return earned;
     }
     return false;
 }
@@ -1484,6 +1558,8 @@ struct SUnlockInfo { CgsID track; CgsID id; };  // CVehicleInfo with its first i
 
 struct SRegionCount { int byLevel[4]; int total; };     // 0x14: entries by best level 1..3, all entries
 extern SRegionCount g_regionCounts[4];  // 0x0044D16C
+extern SRegionCount g_regionSplit[6];  // 0x0044D1C4
+extern int g_44D1C0;  // 0x0044D1C0
 extern SRegionCount g_regionSplit[6];   // 0x0044D1C4
 extern int  g_44D1BC;                   // 0x0044D1BC
 extern int  g_44D1C0;                   // 0x0044D1C0
@@ -1494,6 +1570,21 @@ extern bool g_44D0F0[10];               // 0x0044D0F0
 extern bool g_44D0FA[10];               // 0x0044D0FA
 extern float g_44D134;                  // 0x0044D134
 extern float g_44D13C;                  // 0x0044D13C
+// The special-event flags and region tallies as one block (0x0044D0F0-0x0044D23B): one object, so a store
+// through split[] (variable level) or a flag (variable index) may alias the counters and VC keeps each
+// increment in place. The gap holds the summary fields other code names separately (g_44D104 .. g_44D160).
+struct SProfileStats
+{
+    bool         specialUnlocked[10];   // 0x0044D0F0 (g_44D0F0)
+    bool         specialGold[10];       // 0x0044D0FA (g_44D0FA)
+    char         pad104[0x168 - 0x104];
+    int          specialWon;            // 0x0044D168 (g_44D168)
+    SRegionCount counts[4];             // 0x0044D16C (g_regionCounts)
+    int          won;                   // 0x0044D1BC (g_44D1BC)
+    int          played;                // 0x0044D1C0 (g_44D1C0)
+    SRegionCount split[6];              // 0x0044D1C4 (g_regionSplit)
+};
+extern SProfileStats g_profileStats;    // 0x0044D168
 // g_regionCounts: US, EU, AS, [3] all (its total = entries played). g_regionSplit: per region
 // [2r] events, [2r+1] vehicles. g_44D1BC entries won (not reset here), g_44D1C0 entries played,
 // g_44D168 special events won, g_44D15C/g_44D160 events/vehicles unlocked, g_44D0F0/g_44D0FA
@@ -1506,25 +1597,36 @@ static inline int VehicleSlot(CgsID id)
             return i;
     return -1;
 }
+// An unlock entry's vehicle info (its ids).
+static __forceinline const SUnlockInfo *EntryInfo(const SUnlockEntry *e)
+{
+    return (const SUnlockInfo *)e->info;
+}
 static inline bool UnlockPlayed(char level, unsigned flags)
 {
     return (flags & 4) ? level == 3 : level > 0;
 }
 // Flag 8: the entries named by the keys played (all of them, or any with flag 0x10).
-static bool UnlockByKeys(const SSelectView *r, const SUnlockEntry *e)
+static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry *e)
 {
     unsigned flags = e->flags;
-    bool any = (flags & 0x10) != 0;
+    unsigned any = flags & 0x10;
+    bool result = true;
+    if (any)
+        result = false;
     for (int k = 0; k < 4; k++) {
         if (e->keys[k] == 0xFF)
             continue;
+        bool played = false;
         CgsID id = FindVehicleIdByKey(e->keys[k]);
         if (id == 0) {
-            if (any)
-                return true;
-            continue;
+            if (!any)
+                continue;
+        found:
+            result = true;
+            break;
         }
-        char level = 0;
+        int level = 0;
         int ev = FindEvent(id);
         if (ev == -1) {
             int v = VehicleSlot(id);
@@ -1533,15 +1635,21 @@ static bool UnlockByKeys(const SSelectView *r, const SUnlockEntry *e)
         } else {
             level = r->eventLevel[ev];
         }
-        bool played = UnlockPlayed(level, flags);
+        if (flags & 4) {
+            if (level == 3)
+                played = true;
+        } else if (level > 0) {
+            played = true;
+        }
         if (any) {
             if (played)
-                return true;
+                goto found;
         } else if (!played) {
-            return false;
+            result = false;
+            break;
         }
     }
-    return !any;
+    return result;
 }
 
 // FUNCTION: 0x0001c340 (NONMATCHING draft from the disassembly, mvploop12)
@@ -1550,7 +1658,6 @@ static bool UnlockByKeys(const SSelectView *r, const SUnlockEntry *e)
 void __stdcall Profile_1C340(SProfileRecord *record)
 {
     SSelectView *r = (SSelectView *)record;
-    unsigned played = *(unsigned *)((char *)record + 0x40);
     memset(g_eventUnlocked, 0, kNumEvents);
     memset(g_unlocked, 0, kNumUnlockables);
     g_44D15C = 0;
@@ -1559,9 +1666,8 @@ void __stdcall Profile_1C340(SProfileRecord *record)
         CVehicleGroup *group = &g_vehicleDb->groups[g];
         for (int c = 0; c < group->numClasses; c++) {
             CVehicleClass *cls = &group->classes[c];
-            SUnlockEntry *entries = (SUnlockEntry *)cls->vehicles;
             for (int i = 0; i < cls->numVehicles; i++) {
-                SUnlockEntry *e = &entries[i];
+                SUnlockEntry *e = &((SUnlockEntry *)cls->vehicles)[i];
                 int ev = FindEvent(e->info->id);
                 if (ev == -1)
                     continue;
@@ -1570,12 +1676,13 @@ void __stdcall Profile_1C340(SProfileRecord *record)
                 if (e->flags == 0)
                     g_eventUnlocked[ev] = 1;
                 if (e->flags & 1) {
-                    if (ev == 0)
+                    if (ev != 0) {
+                        if (r->eventLevel[ev - 1] > 0)
+                            g_eventUnlocked[ev] = 1;
+                    } else
                         g_eventUnlocked[0] = 1;
-                    else if (r->eventLevel[ev - 1] > 0)
-                        g_eventUnlocked[ev] = 1;
                 }
-                if ((e->flags & 2) && played >= e->need)
+                if ((e->flags & 2) && *(unsigned *)((char *)record + 0x40) >= e->need)
                     g_eventUnlocked[ev] = 1;
                 if (e->flags & 8)
                     g_eventUnlocked[ev] = UnlockByKeys(r, e);
@@ -1583,11 +1690,16 @@ void __stdcall Profile_1C340(SProfileRecord *record)
                 if (flags & 0x20) {
                     bool result = true;
                     for (int j = 0; j < i; j++) {
-                        int ev2 = FindEvent(entries[j].info->id);
+                        int ev2 = FindEvent(((SUnlockEntry *)cls->vehicles)[j].info->id);
                         if (ev2 == -1)
                             continue;
-                        char level = r->eventLevel[ev2];
-                        if ((flags & 4) ? level != 3 : level > 0) {
+                        int level = r->eventLevel[ev2];
+                        if (flags & 4) {
+                            if (level != 3) {
+                                result = false;
+                                break;
+                            }
+                        } else if (level > 0) {
                             result = false;
                             break;
                         }
@@ -1603,9 +1715,8 @@ void __stdcall Profile_1C340(SProfileRecord *record)
         CVehicleGroup *group = &g_vehicleDb->groups[g];
         for (int c = 0; c < group->numClasses; c++) {
             CVehicleClass *cls = &group->classes[c];
-            SUnlockEntry *entries = (SUnlockEntry *)cls->vehicles;
             for (int i = 0; i < cls->numVehicles; i++) {
-                SUnlockEntry *e = &entries[i];
+                SUnlockEntry *e = &((SUnlockEntry *)cls->vehicles)[i];
                 int v = VehicleSlot(e->info->id);
                 if (v == -1)
                     continue;
@@ -1614,12 +1725,13 @@ void __stdcall Profile_1C340(SProfileRecord *record)
                 if (e->flags == 0)
                     g_unlocked[v] = 1;
                 if (e->flags & 1) {
-                    if (v == 0)
+                    if (v != 0) {
+                        if (r->vehicleLevel[v - 1] > 0 && g_unlocked[v - 1])
+                            g_unlocked[v] = 1;
+                    } else
                         g_unlocked[0] = 1;
-                    else if (r->vehicleLevel[v - 1] > 0 && g_unlocked[v - 1])
-                        g_unlocked[v] = 1;
                 }
-                if ((e->flags & 2) && played >= e->need)
+                if ((e->flags & 2) && *(unsigned *)((char *)record + 0x40) >= e->need)
                     g_unlocked[v] = 1;
                 if (e->flags & 8)
                     g_unlocked[v] = UnlockByKeys(r, e);
@@ -1627,11 +1739,16 @@ void __stdcall Profile_1C340(SProfileRecord *record)
                 if (flags & 0x20) {
                     bool result = true;
                     for (int j = 0; j < i; j++) {
-                        int v2 = VehicleSlot(entries[j].info->id);
+                        int v2 = VehicleSlot(((SUnlockEntry *)cls->vehicles)[j].info->id);
                         if (v2 == -1)
                             continue;
-                        char level = r->vehicleLevel[v2];
-                        if ((flags & 4) ? level != 3 : level > 0) {
+                        int level = r->vehicleLevel[v2];
+                        if (flags & 4) {
+                            if (level != 3) {
+                                result = false;
+                                break;
+                            }
+                        } else if (level > 0) {
                             result = false;
                             break;
                         }
@@ -1648,13 +1765,13 @@ void __stdcall Profile_1C340(SProfileRecord *record)
 // The region of a track variant from its id's first letter: U 0, E 1, A 2, else 3. GetTrackRegion
 // (0x1586A0) inlined: the game reads g_trackVariants[variant] at the call. It is TrackRegionAt in
 // assets/trackregion.h (esc167 replaced this TU's private TrackRegion).
-static void CountLevel(int region, int kind, int level)
+static __forceinline void CountLevel(int region, int kind, int level)
 {
-    g_regionCounts[region].byLevel[level]++;
-    g_regionCounts[3].byLevel[level]++;
-    g_regionCounts[3].total++;
-    g_44D1C0++;
-    g_regionSplit[region * 2 + kind].byLevel[level]++;
+    g_profileStats.counts[region].byLevel[level]++;
+    g_profileStats.counts[3].byLevel[level]++;
+    g_profileStats.counts[3].total++;
+    g_profileStats.played++;
+    g_profileStats.split[region * 2 + kind].byLevel[level]++;
 }
 
 // FUNCTION: 0x0001d4c0 (NONMATCHING draft from the disassembly, mvploop12)
@@ -1662,17 +1779,67 @@ static void CountLevel(int region, int kind, int level)
 void __stdcall Profile_1D4C0(SProfileRecord *record)
 {
     SSelectView *r = (SSelectView *)record;
-    memset(g_regionCounts, 0, sizeof(SRegionCount) * 4);
-    memset(g_regionSplit, 0, sizeof(SRegionCount) * 6);
-    g_44D1C0 = 0;
-    g_44D168 = 0;
-    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
-        CVehicleGroup *group = &g_vehicleDb->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
+    SProfileStats &s = g_profileStats;
+    int g, i, c;
+    CVehicleGroup *group;
+    s.counts[0].byLevel[0] = 0;
+    s.counts[1].byLevel[0] = 0;
+    s.counts[2].byLevel[0] = 0;
+    s.counts[3].byLevel[0] = 0;
+    s.split[0].byLevel[0] = 0;
+    s.split[1].byLevel[0] = 0;
+    s.split[2].byLevel[0] = 0;
+    s.split[3].byLevel[0] = 0;
+    s.split[4].byLevel[0] = 0;
+    s.split[5].byLevel[0] = 0;
+    s.counts[0].byLevel[1] = 0;
+    s.counts[1].byLevel[1] = 0;
+    s.counts[2].byLevel[1] = 0;
+    s.counts[3].byLevel[1] = 0;
+    s.split[0].byLevel[1] = 0;
+    s.split[1].byLevel[1] = 0;
+    s.split[2].byLevel[1] = 0;
+    s.split[3].byLevel[1] = 0;
+    s.split[4].byLevel[1] = 0;
+    s.split[5].byLevel[1] = 0;
+    s.counts[0].byLevel[2] = 0;
+    s.counts[1].byLevel[2] = 0;
+    s.counts[2].byLevel[2] = 0;
+    s.counts[3].byLevel[2] = 0;
+    s.split[0].byLevel[2] = 0;
+    s.split[1].byLevel[2] = 0;
+    s.split[2].byLevel[2] = 0;
+    s.split[3].byLevel[2] = 0;
+    s.split[4].byLevel[2] = 0;
+    s.split[5].byLevel[2] = 0;
+    s.counts[0].byLevel[3] = 0;
+    s.counts[1].byLevel[3] = 0;
+    s.counts[2].byLevel[3] = 0;
+    s.counts[3].byLevel[3] = 0;
+    s.split[0].byLevel[3] = 0;
+    s.split[1].byLevel[3] = 0;
+    s.split[2].byLevel[3] = 0;
+    s.split[3].byLevel[3] = 0;
+    s.split[4].byLevel[3] = 0;
+    s.split[5].byLevel[3] = 0;
+    s.counts[0].total = 0;
+    s.counts[1].total = 0;
+    s.counts[2].total = 0;
+    s.counts[3].total = 0;
+    s.played = 0;
+    s.specialWon = 0;
+    s.split[0].total = 0;
+    s.split[1].total = 0;
+    s.split[2].total = 0;
+    s.split[3].total = 0;
+    s.split[4].total = 0;
+    s.split[5].total = 0;
+    for (g = 0; g < g_vehicleDb->numGroups; g++) {
+        group = &g_vehicleDb->groups[g];
+        for (c = 0; c < group->numClasses; c++) {
             CVehicleClass *cls = &group->classes[c];
-            SUnlockEntry *entries = (SUnlockEntry *)cls->vehicles;
-            for (int i = 0; i < cls->numVehicles; i++) {
-                const SUnlockInfo *info = (const SUnlockInfo *)entries[i].info;
+            for (i = 0; i < cls->numVehicles; i++) {
+                const SUnlockInfo *info = (const SUnlockInfo *)((SUnlockEntry *)cls->vehicles)[i].info;
                 int ev = FindEvent(info->id);
                 if (ev == -1)
                     continue;
@@ -1680,41 +1847,63 @@ void __stdcall Profile_1D4C0(SProfileRecord *record)
                 if (t == -1)
                     continue;
                 int region = TrackRegionAt(t);
-                if (region < 3) {
-                    g_regionSplit[region * 2].total++;
-                    g_regionCounts[region].total++;
+                switch (region) {
+                case REGION_US:
+                    s.split[0].total++;
+                    s.counts[0].total++;
+                    break;
+                case REGION_EU:
+                    s.split[2].total++;
+                    s.counts[1].total++;
+                    break;
+                case REGION_AS:
+                    s.split[4].total++;
+                    s.counts[2].total++;
+                    break;
                 }
-                if (!g_eventUnlocked[ev])
+                bool unlocked = g_eventUnlocked[ev] != 0;
+                if (!unlocked)
                     continue;
                 int k;
                 for (k = 0; k < NUM_SPECIAL_EVENTS; k++)
-                    if (FindEvent(g_specialEvents[k]) == ev) {
-                        g_44D0F0[k] = 1;
+                    if (ev == FindEvent(g_specialEvents[k])) {
+                        s.specialUnlocked[k] = 1;
                         break;
                     }
                 int level = r->eventLevel[ev];
-                if (level <= 0 || region > 2)
+                if (level <= 0)
                     continue;
-                CountLevel(region, 0, level);
+                switch (region) {
+                case REGION_US:
+                    CountLevel(0, 0, level);
+                    break;
+                case REGION_EU:
+                    CountLevel(1, 0, level);
+                    break;
+                case REGION_AS:
+                    CountLevel(2, 0, level);
+                    break;
+                default:
+                    continue;
+                }
                 if (level == 3) {
-                    g_44D1BC++;
+                    s.won++;
                     for (k = 0; k < NUM_SPECIAL_EVENTS; k++)
-                        if (FindEvent(g_specialEvents[k]) == ev) {
-                            g_44D0FA[k] = 1;
-                            g_44D168++;
+                        if (ev == FindEvent(g_specialEvents[k])) {
+                            s.specialGold[k] = 1;
+                            s.specialWon++;
                             break;
                         }
                 }
             }
         }
     }
-    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
-        CVehicleGroup *group = &g_vehicleDb->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
+    for (g = 0; g < g_vehicleDb->numGroups; g++) {
+        group = &g_vehicleDb->groups[g];
+        for (c = 0; c < group->numClasses; c++) {
             CVehicleClass *cls = &group->classes[c];
-            SUnlockEntry *entries = (SUnlockEntry *)cls->vehicles;
-            for (int i = 0; i < cls->numVehicles; i++) {
-                const SUnlockInfo *info = (const SUnlockInfo *)entries[i].info;
+            for (i = 0; i < cls->numVehicles; i++) {
+                const SUnlockInfo *info = (const SUnlockInfo *)((SUnlockEntry *)cls->vehicles)[i].info;
                 int v = VehicleSlot(info->id);
                 if (v == -1)
                     continue;
@@ -1722,18 +1911,41 @@ void __stdcall Profile_1D4C0(SProfileRecord *record)
                 if (t == -1)
                     continue;
                 int region = TrackRegionAt(t);
-                if (region < 3) {
-                    g_regionSplit[region * 2 + 1].total++;
-                    g_regionCounts[region].total++;
+                switch (region) {
+                case REGION_US:
+                    s.split[1].total++;
+                    s.counts[0].total++;
+                    break;
+                case REGION_EU:
+                    s.split[3].total++;
+                    s.counts[1].total++;
+                    break;
+                case REGION_AS:
+                    s.split[5].total++;
+                    s.counts[2].total++;
+                    break;
                 }
-                if (!g_unlocked[v])
+                bool unlocked = g_unlocked[v] != 0;
+                if (!unlocked)
                     continue;
                 int level = r->vehicleLevel[v];
-                if (level < 1 || region > 2)
+                if (level <= 0)
                     continue;
-                CountLevel(region, 1, level);
+                switch (region) {
+                case REGION_US:
+                    CountLevel(0, 1, level);
+                    break;
+                case REGION_EU:
+                    CountLevel(1, 1, level);
+                    break;
+                case REGION_AS:
+                    CountLevel(2, 1, level);
+                    break;
+                default:
+                    continue;
+                }
                 if (level == 3)
-                    g_44D1BC++;
+                    s.won++;
             }
         }
     }
@@ -1743,33 +1955,34 @@ extern float g_44D134;                 // 0x0044D134 best A value (g_profileTrac
 extern float g_44D13C;                  // 0x0044D13C best B value (g_profileTrackB's)
 
 // FUNCTION: 0x0001dbb0
-// The most used car (record+0x48 counts) and the best A/B values over the track variants.
+// Scans a profile record for the favourites: the most used car (per-car use counts at record+0x48)
+// and the track variants with the best A and B values.
 // record=ESI.
 void Profile_1DBB0(SProfileRecord *record)
 {
-    unsigned most = 0;
+    unsigned mostUses = 0;
     g_profileCar = -1;
-    int i = 0;
-    const unsigned *uses = (const unsigned *)((const char *)record + 0x48);
-    for (; i < 0x43; i++, uses++)
-        if (most < *uses) {
-            g_profileCar = i;
-            most = *uses;
+    int car = 0;
+    const unsigned *carUses = (const unsigned *)((const char *)record + 0x48);
+    for (; car < 0x43; car++, carUses++)
+        if (mostUses < *carUses) {
+            g_profileCar = car;
+            mostUses = *carUses;
         }
-    const SBestViewA *a = (const SBestViewA *)record;
-    const SBestViewB *b = (const SBestViewB *)record;
+    const SBestViewA *bestA = (const SBestViewA *)record;
+    const SBestViewB *bestB = (const SBestViewB *)record;
     g_profileTrackA = -1;
     g_44D134 = 0.0f;
     g_profileTrackB = -1;
     g_44D13C = 0.0f;
-    for (int i = 0; i < kNumTrackVariants; i++) {
-        if (a->best[i] > g_44D134) {
-            g_44D134 = a->best[i];
-            g_profileTrackA = i;
+    for (int track = 0; track < kNumTrackVariants; track++) {
+        if (bestA->best[track] > g_44D134) {
+            g_44D134 = bestA->best[track];
+            g_profileTrackA = track;
         }
-        if (b->best[i] > g_44D13C) {
-            g_44D13C = b->best[i];
-            g_profileTrackB = i;
+        if (bestB->best[track] > g_44D13C) {
+            g_44D13C = bestB->best[track];
+            g_profileTrackB = track;
         }
     }
 }

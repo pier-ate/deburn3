@@ -455,6 +455,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
 
 // ---- p207_gm: callees of 0x24400 / 0x25500 ----
 unsigned char g_463C60;
+void *volatile g_esc463C60[] = { &g_463C60 };   // the game sets the lap limit elsewhere
 CRacerSlot g_racerSlots[8];
 // 0x241A0 (real body shape): racer=EDX, tail call of slot 3.
 void RefillBoost(CRacer *racer)
@@ -477,14 +478,13 @@ void Func_1714F0(int value, void *carField, CRacer *driver)
 static float g_t1204;
 void CVehicle::Func_1204C0(float t)
 {
-    ASM_OPAQUE();
     g_sink = (int)this;
     g_t1204 = t;
+    g_fp();                             // the game's 0x1204C0 calls out: not a leaf
 }
 void *volatile harness_escape4[] = { g_racerSlots, &g_463C60 };
 
 // p79: 0x27500 is slot 25 of three other mode vtables as well, so it keeps its declared convention.
 typedef bool (C_vt_003A99A8::*PFN_Func_27500)(int, CRacer *, CRacer *, CRacer *);
 PIN_METHOD(C_vt_003A99A8, Func_27500, PFN_Func_27500);
-
 

@@ -38,6 +38,8 @@
 // Link-only escape (p572): see gamemodes_013.cpp. The game reloads/orders its stores around g_60EA24.
 __declspec(selectany) void *volatile g_linkEscapeModes007[] = { &g_60EA24, &g_raceOver, &g_752D81 };
 
+// Boost tables by their original addresses (the game's references name them so).
+
 // FUNCTION: 0x000243d0
 bool C_vt_003A9B18::V01()
 {
@@ -335,7 +337,7 @@ void C_vt_003A9048::OnRaceEvent(CRacer *a, CRacer *b)
     RecordGoals((const CRaceEvent *)a, b);
     if (b->progress.kind == 0) {
         int player = b->progress.playerIndex;
-        if (a && *((char *)&g_options + 0x3B) && BothKindZero(b, a)) {
+        if (a && *((char *)&g_options + 0x3B) && BothKindZero(b, a)) {      // 0x004AE1DB
             if (m_slots[player].Check())
                 m_slots[player].Activate();
         }
@@ -407,9 +409,9 @@ void SModeSlot::Release()
 }
 
 // FUNCTION: 0x00027ad0 ?Func_27AD0@SModeSlot@@QAEXXZ
-// Per-frame update of an active trigger slot (this=ESI): releases it when the racer is out or the
-// 4.8 s window ended; before 2.8 s the model stays out, from 2.5 s the slot is told to the player
-// flow and the HUD.
+// Per-frame update of an active trigger slot: advances its timer and releases the slot when the
+// racer is out or the 4.8 s window has ended. Before 2.8 s the racer is AI-controlled; from 2.5 s
+// the target's slot is reported to the player flow and the HUD.
 void SModeSlot::Func_27AD0()
 {
     if (!active)
@@ -420,35 +422,35 @@ void SModeSlot::Func_27AD0()
         Release();
         return;
     }
-    int slotId = -1;
+    int targetSlot = -1;
     if (target)
-        slotId = target->progress.slot;
+        targetSlot = target->progress.slot;
     if (!(g_k385A00 > time)) {
         Release();
         return;
     }
-    bool inWindow = time < g_k385A00;
-    bool early = g_k395E88 > time;
-    bool early2 = g_k395E88 > time;
-    if (RawField<bool>(racer, 0x27D8) && !early) {
+    bool beforeWindowEnd = time < g_k385A00;
+    bool beforeEarlyEnd = g_k395E88 > time;
+    bool aiMode = g_k395E88 > time;
+    if (RawField<bool>(racer, 0x27D8) && !beforeEarlyEnd) {
         void *car = g_slotCars[racer->progress.slot].car;
         if (RawField<int>(car, 0x1524) == 4)
             RawField<int>(car, 0x1524) = 0;
     }
-    SetAIControlled((CB3AICar *)racer, early);
-    g_60EA24 = early2 ? 5 : 1;
-    if (!m_0d && time >= g_k3A2D50 && slotId != -1) {
-        ((CStateMachine *)&g_playerFlows[player])->Notify(10, (int)&slotId);
+    SetAIControlled((CB3AICar *)racer, beforeEarlyEnd);
+    g_60EA24 = aiMode ? 5 : 1;
+    if (!m_0d && time >= g_k3A2D50 && targetSlot != -1) {
+        ((CStateMachine *)&g_playerFlows[player])->Notify(10, (int)&targetSlot);
         g_hudManager.players[player].SetState(1);
         m_0d = true;
     }
-    if (armed && time >= g_k3A2D50 && slotId != -1)
+    if (armed && time >= g_k3A2D50 && targetSlot != -1)
         armed = false;
-    if (early) {
+    if (beforeEarlyEnd) {
         if (m_0f && !RawField<bool>(racer, 0x11F1))
             RawField<char>(racer, 0x2417) = 1;
-        RawField<bool>(racer, 0x245D) = inWindow;
-    } else if (inWindow) {
+        RawField<bool>(racer, 0x245D) = beforeWindowEnd;
+    } else if (beforeWindowEnd) {
         void *car = g_slotCars[racer->progress.slot].car;
         RawField<unsigned char>(car, 0x1353) |= 0x18;
     }
@@ -643,7 +645,7 @@ void C_vt_003A9170::Func_26C20()
     m_51 = true;
     g_game.b2E21E = true;
     if (!g_752D33) {
-        CSnapSession *session = g_session;
+        void *session = (void *)g_session;
         ((CB3GameMode *)*(void **)((char *)session + 0x1BC))->OnQuit();
         Func_61FC0(&g_463C78);
         g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
@@ -756,15 +758,19 @@ void C_vt_003A9048::ResetForRace()
 void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
-    racer->progress.opponent->progress.boostBar.m_full = false;
     if (racer->progress.opponent->progress.boostBar.m_55 && racer->progress.opponent->progress.boostBar.m_56) {
         CBoostBar *bar = &racer->progress.opponent->progress.boostBar;
-        if (!bar->m_full && !bar->m_infinite) {
-            bar->m_fill -= bar->m_size * bar->m_multiplier;
-            if (0.0f >= bar->m_fill) {
-                bar->m_fill = 0.0f;
-                if (bar->m_boosting && !bar->m_55)
-                    bar->m_53 = true;
+        if (!bar->m_full) {
+            if (!bar->m_infinite) {
+                bar->m_fill -= bar->m_size * bar->m_multiplier;
+                if (!(0.0f < bar->m_fill)) {
+                    bar->m_fill = 0.0f;
+                    if (bar->m_boosting) {
+                        if (!bar->m_55) {
+                            bar->m_53 = true;
+                        }
+                    }
+                }
             }
         }
         bar = &racer->progress.opponent->progress.boostBar;
@@ -783,12 +789,13 @@ void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
             bar->m_rate = g_boostRate[level];
             bar->m_multiplier = g_boostEarningMult[level];
             bar->m_minFill = bar->m_rate * g_minBoostTime;
-            if (bar->m_fill > bar->m_size)
+            if (bar->m_fill > bar->m_size) {
                 bar->m_fill = bar->m_size;
+            }
             bar->m_full = false;
         }
     }
-    racer->progress.opponent->progress.boostBar.m_55 = false;
+    racer->progress.opponent->progress.boostBar.m_full = racer->progress.opponent->progress.boostBar.m_55 = false;
     racer->progress.opponent->progress.boostBar.m_56 = false;
 }
 
@@ -803,40 +810,40 @@ struct CRacerVtView
 };
 
 // FUNCTION: 0x00025ab0 ?ResetForRace@C_vt_003A99A8@@UAEXXZ
-// Slot 27 (shared with 0x3A9B18): every racer is activated, its handicap and lap-tuning pointers
-// are reset, and the per-player flag/state arrays at +0x68/+0x6C are cleared.
+// Race-start reset (shared with 0x3A9B18): activates every racer, resets its handicap and
+// lap-tuning pointers, and clears the per-player flag/state arrays at +0x68/+0x6C.
 void C_vt_003A99A8::ResetForRace()
 {
     CB3GameMode::ResetForRace();
-    for (int i = 0; i < g_raceState.numRacers; i++) {
-        CRacer *r = g_raceState.racers[i];
-        bool wasZero = (RawField < int > (r, 0x16C8)) == 0;
-        RawField < int > (r, 0x16C8) = 1;
-        if (wasZero != false) {
-            if (wasZero)
+    for (int racerIdx = 0; racerIdx < g_raceState.numRacers; racerIdx++) {
+        CRacer *racer = g_raceState.racers[racerIdx];
+        bool wasInactive = (RawField < int > (racer, 0x16C8)) == 0;
+        RawField < int > (racer, 0x16C8) = 1;
+        if (wasInactive != false) {
+            if (wasInactive)
                 g_raceState.numHumanRacers++;
             else
                 g_raceState.numHumanRacers--;
         }
-        if (r->progress.kind == 0)
-            RawField < float > (r, 0x16C4) = 1.0f - (float) g_463B28 * g_k3A7ED8;
+        if (racer->progress.kind == 0)
+            RawField < float > (racer, 0x16C4) = 1.0f - (float) g_463B28 * g_k3A7ED8;
         else
-            RawField < float > (r, 0x16C4) = 1.0f;
-        if (r->progress.kind == 1) {
-            if (RawField < char > (r, 0x19A8)) {
-                RawField < char > (r, 0x19A8) = 0;
-                ((CRacerVtView *)r)->Slot8(false);
+            RawField < float > (racer, 0x16C4) = 1.0f;
+        if (racer->progress.kind == 1) {
+            if (RawField < char > (racer, 0x19A8)) {
+                RawField < char > (racer, 0x19A8) = 0;
+                ((CRacerVtView *)racer)->Slot8(false);
             }
-            bool wasZero2 = (RawField < int > (r, 0x16C8)) == 0;
-            RawField < int > (r, 0x16C8) = 0;
-            if (wasZero2 != true) {
-                if (wasZero2)
+            bool wasInactive2 = (RawField < int > (racer, 0x16C8)) == 0;
+            RawField < int > (racer, 0x16C8) = 0;
+            if (wasInactive2 != true) {
+                if (wasInactive2)
                     g_raceState.numHumanRacers++;
                 else
                     g_raceState.numHumanRacers--;
             }
         }
-        RawField < float > (this, 0x50 + i * 4) = 0.0f;
+        RawField < float > (this, 0x50 + racerIdx * 4) = 0.0f;
     }
     int *tuning = 0;
     if (g_raceState.numLocal == 1) {
@@ -845,17 +852,17 @@ void C_vt_003A99A8::ResetForRace()
         g_3C84B4[2] = (int) RawField < float > (g_735524, 0x3A0);
         tuning = g_3C84B4;
     }
-    for (int i = 0; i < g_raceState.numLocal; i++) {
-        CRacer *r = &g_raceState.racerPool[i];
-        RawField < int > (r, 0x1340) = 0x87;
-        RawField < char > (this, 0x68 + i) = 0;
+    for (int playerIdx = 0; playerIdx < g_raceState.numLocal; playerIdx++) {
+        CRacer *localRacer = &g_raceState.racerPool[playerIdx];
+        RawField < int > (localRacer, 0x1340) = 0x87;
+        RawField < char > (this, 0x68 + playerIdx) = 0;
         if (g_session) {
             if (*(void * *)((char *)g_session + 0x1BC) == (void *)& g_game.series) {
-                RawField < int * > (r, 0x1150) = tuning;
-                RawField < float > (r, 0x13A0) = 180.0f;
+                RawField < int * > (localRacer, 0x1150) = tuning;
+                RawField < float > (localRacer, 0x13A0) = 180.0f;
             }
         }
-        RawField < int > (this, 0x6C + i * 4) = 4;
+        RawField < int > (this, 0x6C + playerIdx * 4) = 4;
     }
 }
 
@@ -954,27 +961,27 @@ static __forceinline void StepBoostLevel(CBoostBar &bar)
 }
 
 // FUNCTION: 0x000273f0 ?V23@CModeSlots@@UAEXPAUCRacer@@0@Z
-// Slot 23 of 0x3A9770 / 0x3A9D50 / 0x3A9FB8: the 0x3A9048 race-event handling, then the boost bar
-// steps up one level (capped at 3) and earns boost for the event.
-void CModeSlots::V23(CRacer *a, CRacer *b)
+// Race-event handler (vtable slot 23): runs the base race-event handling, steps the second racer's boost level
+// up (capped at 3) and awards boost, scaled by the game mode; no award during replays.
+void CModeSlots::V23(CRacer *racerA, CRacer *racerB)
 {
-    ((C_vt_003A9048 *)this)->OnRaceEvent(a, b);
-    if (b->progress.boostBar.m_30 < 3)
-        StepBoostLevel(b->progress.boostBar);
-    float earn = g_boostEarnBase;
+    ((C_vt_003A9048 *)this)->OnRaceEvent(racerA, racerB);
+    if (racerB->progress.boostBar.m_30 < 3)
+        StepBoostLevel(racerB->progress.boostBar);
+    float boostEarned = g_boostEarnBase;
     if (g_game.IsShowingReplay()) {
         return;
     }
     CB3GameMode *mode;
-    earn = (b->progress.boostBar.m_multiplier + b->progress.boostBar.m_bonus) * earn;
+    boostEarned = (racerB->progress.boostBar.m_multiplier + racerB->progress.boostBar.m_bonus) * boostEarned;
     if (g_game.current) {
         if (g_game.current && (mode = g_game.current->mode) != 0)
-            earn = earn * ((*mode).GetBoostEarnScale());
+            boostEarned = boostEarned * ((*mode).GetBoostEarnScale());
     }
-    b->progress.boostBar.m_earned += earn;
-    b->progress.boostBar.m_fill += earn;
-    if (b->progress.boostBar.m_size < b->progress.boostBar.m_fill) {
-        b->progress.boostBar.m_fill = b->progress.boostBar.m_size;
+    racerB->progress.boostBar.m_earned += boostEarned;
+    racerB->progress.boostBar.m_fill += boostEarned;
+    if (racerB->progress.boostBar.m_size < racerB->progress.boostBar.m_fill) {
+        racerB->progress.boostBar.m_fill = racerB->progress.boostBar.m_size;
     }
 }
 
@@ -982,32 +989,32 @@ extern char g_649B9E;                   // 0x00649B9E (byte +3 of g_taskFlag649B
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00024f10
-// A racer has finished: take the next finishing place, retire, then (for non-AI racers) award a
-// vehicle takedown-style message and tell every other human racer via its score combo.
-void C_vt_003A9D50::Func_24F10(CRacer *racer)
+// A racer has finished: assign the next finishing place and retire it. For non-AI racers, post a place
+// message to every other human racer's score combo.
+void C_vt_003A9D50::Func_24F10(CRacer *finisher)
 {
-    *(short *)((char *)racer + 0x10D2) = (short)++m_4c;
-    racer->Retire(2);
-    bool wasZero = *(int *)((char *)racer + 0x16C8) == 0;
-    *(int *)((char *)racer + 0x16C8) = 0;
+    *(short *)((char *)finisher + 0x10D2) = (short)++m_4c;
+    finisher->Retire(2);
+    bool wasZero = *(int *)((char *)finisher + 0x16C8) == 0;
+    *(int *)((char *)finisher + 0x16C8) = 0;
     if (wasZero != true) {
         if (wasZero)
             g_raceState.numHumanRacers++;
         else
             g_raceState.numHumanRacers--;
     }
-    int slot = racer->progress.slot;
+    int slot = finisher->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
-    if (!*((char *)racer + 0x18FA)) {
+    if (!*((char *)finisher + 0x18FA)) {
         Func_10DCA0(g_64ACE8, car, slot, 0, 0);
         car->Func_125100(10, 0.4f, *(char **)((char *)car + 0x204) + 0x10);
         *(unsigned char *)(*(char **)((char *)car + 0xCC4) + 0x1015) |= 0x18;
     }
-    if (racer->progress.kind == 0)
+    if (finisher->progress.kind == 0)
         g_649B9E = 1;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *other = &g_raceState.racerPool[i];
-        if (other && *((char *)other + 0x19A8) && other != racer) {
+        if (other && *((char *)other + 0x19A8) && other != finisher) {
             int place = 5 - g_raceState.numHumanRacers;
             if (place >= 0 && place < 4)
                 ((CScoreCombo *)((char *)other + 0x11F4))->Post(0x89 + place, 0, -1, false);
@@ -1018,51 +1025,51 @@ void C_vt_003A9D50::Func_24F10(CRacer *racer)
 // Rule check for OnV25's event kinds 1..6 (the jump table at 0x27658): kind 1 marks the two opponents'
 // progress as met, 2 compares them, 3/4 and 5/6 call the score tests; for 5/6 the result also counts
 // towards the "second hit" bonus (m_46 reaching 2 posts message 0x90 to the opponent's combo).
-bool C_vt_003A99A8::Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c)
+bool C_vt_003A99A8::Func_27500(int kind, CRacer *racerA, CRacer *racerB, CRacer *extra)
 {
-    bool ok;
-    bool armed = false;
+    bool passed;
+    bool bonusEligible = false;
     switch (kind) {
     case 1:
-        ScoreMarkMet(&a->progress.opponent->progress, b->progress.opponent);
-        ScoreMarkMet(&b->progress.opponent->progress, a->progress.opponent);
-        ok = true;
+        ScoreMarkMet(&racerA->progress.opponent->progress, racerB->progress.opponent);
+        ScoreMarkMet(&racerB->progress.opponent->progress, racerA->progress.opponent);
+        passed = true;
         break;
     case 2:
-        ok = Func_197EA0(a->progress.opponent, b->progress.opponent);
+        passed = Func_197EA0(racerA->progress.opponent, racerB->progress.opponent);
         break;
     case 3:
-        ok = Func_197D20((CCarEntity *)a, (CCarEntity *)b, (int)c, 0);
+        passed = Func_197D20((CCarEntity *)racerA, (CCarEntity *)racerB, (int)extra, 0);
         break;
     case 4:
-        ok = Func_197D20((CCarEntity *)a, (CCarEntity *)b, (int)c, 1);
+        passed = Func_197D20((CCarEntity *)racerA, (CCarEntity *)racerB, (int)extra, 1);
         break;
     case 5:
-        ok = Func_197BE0((CCarEntity *)a, false, (CCarEntity *)b, (int)c);
-        if (b->progress.opponent->progress.kind == 0)
-            armed = true;
+        passed = Func_197BE0((CCarEntity *)racerA, false, (CCarEntity *)racerB, (int)extra);
+        if (racerB->progress.opponent->progress.kind == 0)
+            bonusEligible = true;
         else
             m_45 = false;
         break;
     case 6:
-        ok = Func_197BE0((CCarEntity *)a, true, (CCarEntity *)b, (int)c);
-        if (b->progress.opponent->progress.kind == 0)
-            armed = true;
+        passed = Func_197BE0((CCarEntity *)racerA, true, (CCarEntity *)racerB, (int)extra);
+        if (racerB->progress.opponent->progress.kind == 0)
+            bonusEligible = true;
         else
             m_45 = false;
         break;
     default:
-        ok = false;
+        passed = false;
         break;
     }
-    if (m_45 && armed && ok) {
-        char &count = reinterpret_cast<char &>(m_46);
-        if (++count == 2) {
-            ((CScoreCombo *)((char *)b->progress.opponent + 0x11F4))->Post(0x90, 0, -1, false);
+    if (m_45 && bonusEligible && passed) {
+        char &hitCount = reinterpret_cast<char &>(m_46);
+        if (++hitCount == 2) {
+            ((CScoreCombo *)((char *)racerB->progress.opponent + 0x11F4))->Post(0x90, 0, -1, false);
             m_45 = false;
         }
     }
-    return ok;
+    return passed;
 }
 
 #pragma inline_depth()
@@ -1136,28 +1143,7 @@ bool __stdcall Func_72A30(void *screen);    // 0x00072A30 (one stack argument, r
 // SetMode(6) with the scaled fade (the music player's inline SetMode; the old modes all take StopTrack).
 static __forceinline void SetMusicMode6()
 {
-    CMusicPlayer &mp = g_musicPlayer;
-    int old = mp.m_mode;
-    bool restarted = false;
-    g_sfxMixFlagsB &= ~4;
-    mp.m_fade = g_sfxScaleD;
-    g_musicFlag_40FBAE = true;
-    if (old == 6)
-        return;
-    mp.m_mode = 6;
-    switch (old) {
-    case 1: mp.StopTrack(restarted); break;
-    case 2: mp.StopTrack(restarted); break;
-    case 3: mp.StopTrack(restarted); break;
-    case 4: mp.StopTrack(restarted); break;
-    case 5: mp.StopTrack(restarted); break;
-    }
-    if (mp.m_mode == 4) {
-        mp.Func_1552E0();
-        if (!restarted && (!mp.m_538 || mp.m_566 || !mp.IsReady()))
-            mp.Restart();
-        mp.m_state = 0;
-    }
+    g_musicPlayer.SetMode(6);
 }
 
 void C_vt_003A9170::V02()
@@ -1326,7 +1312,7 @@ static __forceinline void ArmRacerTimers()
     }
 }
 
-// FUNCTION: 0x00025050 ?V02@C_vt_003A99A8@@UAEXXZ (NONMATCHING: 4 operand diffs left, data-address and loop-pointer order only; tried: mode read before the flag store (68->20), restarted local before the flag store (->18), direct g_musicPlayer.m_state reads instead of a state local (->10), rest/restarted/stop order (->4 with restarted before stop), flow pointer before racer (worse); suspect: the allOut loop's racer/flow pointer init order (game inits EDI=racerPool first, ours ESI first), and the g_sfxMixFlagsB store is scheduled after restarted=false in the game; best score 4)
+// FUNCTION: 0x00025050 ?V02@C_vt_003A99A8@@UAEXXZ
 // Slot 2 (the mode's per-frame state machine; shared with 0x3A9B18). State 2 (starting): switches the
 // music to mode 5, then arms the racers' timers and, once every local racer has finished (state 3),
 // ends the race (or lets a pad press pick the local player); state 1 (finished): back to the front
@@ -1336,20 +1322,20 @@ void C_vt_003A99A8::V02()
     Func_27700();
     switch (m_40) {
     case 2: {
-        int old = g_musicPlayer.m_mode;
-        bool rest = true;
+        int prevMusicMode = g_musicPlayer.m_mode;
+        bool canRestartMusic = true;
         bool restarted = false;
-        bool stop = true;
+        bool canStopMusic = true;
         g_sfxMixFlagsB |= 4;
         g_musicPlayer.m_fade = g_sfxScaleD;
         g_musicFlag_40FBAE = true;
-        if (old != 5) {
+        if (prevMusicMode != 5) {
             g_musicPlayer.m_mode = 5;
-            switch (old) {
+            switch (prevMusicMode) {
             case 4:
                 if (g_musicPlayer.m_state != 13) {
-                    rest = false;
-                    stop = false;
+                    canRestartMusic = false;
+                    canStopMusic = false;
                 }
                 // fall through
             case 1:
@@ -1357,12 +1343,12 @@ void C_vt_003A99A8::V02()
             case 3:
             case 5:
                 if (g_musicPlayer.m_state != 1) {
-                    if (stop) {
+                    if (canStopMusic) {
                         g_musicPlayer.Func_155330();
                         if (g_musicPlayer.m_mode == 3)
                             goto stopped;
                     }
-                    if (rest) {
+                    if (canRestartMusic) {
                         if (g_musicPlayer.IsIdle() || !g_musicPlayer.IsReady()) {
                             g_musicPlayer.Restart();
                             restarted = true;
@@ -1388,18 +1374,18 @@ void C_vt_003A99A8::V02()
         m_48 = -1.0f;
         if (!CanRestart())
             ArmRacerTimers();
-        bool allOut = true;
+        bool allFinished = true;
         for (int i = 0; i < g_raceState.numLocal; i++) {
-            CRacer *r = &g_raceState.racerPool[i];
-            if (RawField<int>(r, 0x134C) == 3) {
-                CStateMachine *flow = &g_playerFlows[i];
+            CStateMachine *flow = &g_playerFlows[i];
+            char *done = &RawField<char>(&g_raceState.racerPool[i], 0x27D9);
+            if (RawField<int>(&g_raceState.racerPool[i], 0x134C) == 3) {
                 flow->Notify(0x12, 0);
-                RawField<char>(r, 0x27D9) = 1;
+                *done = 1;
             } else {
-                allOut = false;
+                allFinished = false;
             }
         }
-        if (allOut) {
+        if (allFinished) {
             m_40 = 3;
             if (!g_752D33) {
                 g_game.current->owner->Slot7();
@@ -1410,10 +1396,10 @@ void C_vt_003A99A8::V02()
             UpdateCarParts();
             V67();
             if (g_game.feLocalPlayer == -1 && !g_752D33) {
-                for (char p = 0; p < 2; p++) {
-                    if ((&g_raceViewReset)[p * 0x24]) {
-                        if (g_game.input.ButtonAPressed(true, p))
-                            RawField<int>(&g_game, 0x2E1E0) = p;
+                for (char pad = 0; pad < 2; pad++) {
+                    if ((&g_raceViewReset)[pad * 0x24]) {
+                        if (g_game.input.ButtonAPressed(true, pad))
+                            RawField<int>(&g_game, 0x2E1E0) = pad;
                     }
                 }
             }
@@ -1447,11 +1433,11 @@ void C_vt_003A99A8::V02()
     for (int i = 0; i < g_raceState.numRacers; i++)
         ScoreUpdate(&g_raceState.racers[i]->progress);
     for (int i = 0; i < g_raceState.numRemote; i++) {
-        CAIDriverSlot *d = &g_raceState.aiDrivers[i];
-        if (g_raceState.pointToPoint && RawField<int>(d, 0x18D0) >= g_raceState.numSplits - 20 &&
-            RawField<char>(d, 0x19A8)) {
-            RawField<char>(d, 0x19A8) = 0;
-            ((CRacerVtView *)d)->Slot8(false);
+        CAIDriverSlot *driver = &g_raceState.aiDrivers[i];
+        if (g_raceState.pointToPoint && RawField<int>(driver, 0x18D0) >= g_raceState.numSplits - 20 &&
+            RawField<char>(driver, 0x19A8)) {
+            RawField<char>(driver, 0x19A8) = 0;
+            ((CRacerVtView *)driver)->Slot8(false);
         }
     }
 }
@@ -1478,57 +1464,57 @@ void ProgressReplayHook(CRaceProgress *p);      // 0x198390 (this=EAX)
 void C_vt_003A9D50::V02()
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
-        CRacer *r = g_raceState.racers[i];
-        if (RawField<int>(r, 0x10D8) == 2 && !RawField<char>(r, 0x18FA) && RawField<char>(r, 0x19A8) &&
-            RawField<int>(r, 0x1920) == 1) {
-            RawField<char>(r, 0x19A8) = 0;
-            ((CRacerVtView *)r)->Slot8(false);
+        CRacer *racer = g_raceState.racers[i];
+        if (RawField<int>(racer, 0x10D8) == 2 && !RawField<char>(racer, 0x18FA) && RawField<char>(racer, 0x19A8) &&
+            RawField<int>(racer, 0x1920) == 1) {
+            RawField<char>(racer, 0x19A8) = 0;
+            ((CRacerVtView *)racer)->Slot8(false);
         }
     }
     if (g_raceState.numHumanRacers == 1) {
         for (int i = 0; i < g_raceState.numRacers; i++) {
-            CRacer *r = g_raceState.racers[i];
-            if (RawField<int>(r, 0x134C) != 2)
+            CRacer *racer = g_raceState.racers[i];
+            if (RawField<int>(racer, 0x134C) != 2)
                 continue;
-            ((CB3GameMode *)*(void **)((char *)g_session + 0x1B8))->V31(r, 5);
-            RawField<int>(r, 0x18F0) = RawField<int>(r, 0x18D0);
-            RawField<int>(r, 0x18F4) = RawField<signed char>(g_slotCars[r->progress.slot].car, 0x216);
-            CRaceProgress *p = &r->progress;
-            RawField<int>(p, 8) = 5;
-            RawField<int>(p, 0x27C) = 3;
+            ((CB3GameMode *)*(void **)((char *)g_session + 0x1B8))->V31(racer, 5);
+            RawField<int>(racer, 0x18F0) = RawField<int>(racer, 0x18D0);
+            RawField<int>(racer, 0x18F4) = RawField<signed char>(g_slotCars[racer->progress.slot].car, 0x216);
+            CRaceProgress *progress = &racer->progress;
+            RawField<int>(progress, 8) = 5;
+            RawField<int>(progress, 0x27C) = 3;
             if (g_session) {
                 CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
                 if (mode && (mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5)) {
                     if (!g_64B30C)
-                        ProgressReplayHook(p);
+                        ProgressReplayHook(progress);
                 }
                 if (g_session) {
                     mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
                     if (mode && (mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5)) {
                         if (g_64B30C)
                             break;
-                        int v = RawField<int>(p, 0x98);
-                        int t0 = (int)RawField<float>(g_735524, 0x3A8);
-                        int t1 = (int)RawField<float>(g_735524, 0x3A4);
-                        int t2 = (int)RawField<float>(g_735524, 0x3A0);
-                        if (v >= t2)
-                            RawField<int>(p, 0x78) = 2;
-                        else if (v >= t1)
-                            RawField<int>(p, 0x78) = 1;
+                        int score = RawField<int>(progress, 0x98);
+                        int threshold0 = (int)RawField<float>(g_735524, 0x3A8);
+                        int threshold1 = (int)RawField<float>(g_735524, 0x3A4);
+                        int threshold2 = (int)RawField<float>(g_735524, 0x3A0);
+                        if (score >= threshold2)
+                            RawField<int>(progress, 0x78) = 2;
+                        else if (score >= threshold1)
+                            RawField<int>(progress, 0x78) = 1;
                         else
-                            RawField<int>(p, 0x78) = v >= t0 ? 0 : 4;
+                            RawField<int>(progress, 0x78) = score >= threshold0 ? 0 : 4;
                     }
                 }
             }
             if (!g_64B30C)
-                memcpy(&RawField<char>(r, 0x16D0), p, 200);
+                memcpy(&RawField<char>(racer, 0x16D0), progress, 200);
             break;
         }
     }
     Func_26D30();
 }
 
-// FUNCTION: 0x00026d30 ?Func_26D30@C_vt_003A9D50@@QAEXXZ (NONMATCHING not tuned: draft from the disassembly (mvploop16), harness-visible (p555))
+// FUNCTION: 0x00026d30 ?Func_26D30@C_vt_003A9D50@@QAEXXZ
 // Slot 2 of 0x3A9048/0x3A9770/0x3A9FB8 (tail of 0x3A9D50's): the race mode's per-frame state machine, the
 // sibling of C_vt_003A99A8::V02 0x25050 without its car-part/V67/AI-driver steps. State 1 (intro): music
 // mode 4, then on the armed frame the menu flow goes to the in-race state 0x94413E497BA7576B (g_752D30 set:
@@ -1541,34 +1527,33 @@ void C_vt_003A9D50::Func_26D30()
     self->Func_27700();
     switch (self->m_40) {
     case 2: {
-        bool rest = true;
-        bool stop = true;
+        int prevMusicMode = g_musicPlayer.m_mode;
+        bool canRestartMusic = true;
+        bool restarted = false;
+        bool canStopMusic = true;
         g_sfxMixFlagsB |= 4;
         g_musicPlayer.m_fade = g_sfxScaleD;
-        bool restarted = false;
         g_musicFlag_40FBAE = true;
-        int old = g_musicPlayer.m_mode;
-        if (old != 5) {
+        if (prevMusicMode != 5) {
             g_musicPlayer.m_mode = 5;
-            int state = g_musicPlayer.m_state;
-            switch (old) {      // byte-free jump table 0x27154: old 4 -> 0x26DB0, 1/2/3/5 -> 0x26DB9
+            switch (prevMusicMode) {
             case 4:
-                if (state != 13) {
-                    rest = false;
-                    stop = false;
+                if (g_musicPlayer.m_state != 13) {
+                    canRestartMusic = false;
+                    canStopMusic = false;
                 }
                 // fall through
             case 1:
             case 2:
             case 3:
             case 5:
-                if (state != 1) {
-                    if (stop) {
+                if (g_musicPlayer.m_state != 1) {
+                    if (canStopMusic) {
                         g_musicPlayer.Func_155330();
                         if (g_musicPlayer.m_mode == 3)
-                            goto stopped26;
+                            goto stopped;
                     }
-                    if (rest) {
+                    if (canRestartMusic) {
                         if (g_musicPlayer.IsIdle() || !g_musicPlayer.IsReady()) {
                             g_musicPlayer.Restart();
                             restarted = true;
@@ -1580,7 +1565,7 @@ void C_vt_003A9D50::Func_26D30()
                             g_musicPlayer.m_state = 0;
                         }
                     }
-                stopped26:
+                stopped:
                     if (g_musicPlayer.m_mode == 4) {
                         g_musicPlayer.Func_1552E0();
                         if (!restarted && (!g_musicPlayer.m_538 || g_musicPlayer.m_566 || !g_musicPlayer.IsReady()))
@@ -1594,17 +1579,18 @@ void C_vt_003A9D50::Func_26D30()
         self->m_48 = -1.0f;
         if (!self->CanRestart())
             ArmRacerTimers();
-        bool allOut = true;
+        bool allFinished = true;
         for (int i = 0; i < g_raceState.numLocal; i++) {
-            CRacer *r = &g_raceState.racerPool[i];
-            if (RawField<int>(r, 0x134C) == 3) {
-                g_playerFlows[i].Notify(0x12, 0);
-                RawField<char>(r, 0x27D9) = 1;
+            CStateMachine *flow = &g_playerFlows[i];
+            char *done = &RawField<char>(&g_raceState.racerPool[i], 0x27D9);
+            if (RawField<int>(&g_raceState.racerPool[i], 0x134C) == 3) {
+                flow->Notify(0x12, 0);
+                *done = 1;
             } else {
-                allOut = false;
+                allFinished = false;
             }
         }
-        if (allOut) {
+        if (allFinished) {
             self->m_40 = 3;
             if (!g_752D33) {
                 g_game.current->owner->Slot7();
@@ -1612,10 +1598,10 @@ void C_vt_003A9D50::Func_26D30()
                 ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
             }
         } else if (g_game.feLocalPlayer == -1 && !g_752D33) {
-            for (char p = 0; p < 2; p++) {
-                if ((&g_raceViewReset)[p * 0x24]) {
-                    if (g_game.input.ButtonAPressed(true, p))
-                        RawField<int>(&g_game, 0x2E1E0) = p;
+            for (char pad = 0; pad < 2; pad++) {
+                if ((&g_raceViewReset)[pad * 0x24]) {
+                    if (g_game.input.ButtonAPressed(true, pad))
+                        RawField<int>(&g_game, 0x2E1E0) = pad;
                 }
             }
         }
@@ -1659,86 +1645,100 @@ extern int g_3F7530[];            // 0x003F7530 (score per award step: 100, 250,
 void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
 {
     int active = (*(int *)((char *)(racer) + (0x16C8)));
-    if (active != -1 && active > 0) {
-        (*(int *)((char *)(racer) + (0x16C8))) = --active;
-        if (active == 0)
-            g_raceState.numHumanRacers--;
+    if (active != -1) {
+        if (active > 0) {
+            (*(int *)((char *)(racer) + (0x16C8))) = --active;
+            if (active == 0) {
+                g_raceState.numHumanRacers--;
+            }
+        }
     }
     (*(float *)((char *)(racer) + (0x16C4))) -= 1.0f;
-    if ((*(float *)((char *)(racer) + (0x16C4))) < 0.0f)
-        (*(float *)((char *)(racer) + (0x16C4))) = 0.0f;
+    if ((*(float *)((char *)(racer) + (0x16C4))) < 0.0f) {
+        (*(float *)(((char *)(racer)) + (0x16C4))) = 0.0f;
+    }
     if ((*(int *)((char *)(racer) + (0x16C8))) != 0) {
         (*(float *)((char *)(racer) + (0x16C4))) = 1.0f;
         return;
     }
     if (racer->progress.kind == 0) {
-        if (!m_4c)
+        if (!m_4c) {
             return;
+        }
         if ((*(int *)((char *)(racer) + (0x10D8))) == 0) {
-            if ((*(int *)((char *)(racer) + (0x1144))) == 4)
+            if (4 == (*(int *)((char *)(racer) + (0x1144)))) {
                 racer->Retire(4);
-            else
+            } else {
                 racer->Retire(5);
+            }
         }
         g_60EA24 = 5;
         g_649B9E = 1;
     }
-    if (other)
+    if (other) {
         (*(int *)((char *)(other) + (0x113C)))++;
-    int *score = (int *)((char *)&g_raceState.racerPool[0] + 0x117C);
-    for (int i = 0; i < g_raceState.numLocal; i++, score = (int *)((char *)score + sizeof(CRacer))) {
-        char *b = (char *)score;
-        if ((*(int *)(b + (1356))) == 0 || (char *)other != b - 0x117C)
+    }
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacer *r = &g_raceState.racerPool[i];
+        if ((*(int *)((char *)r + 0x16C8)) == 0) {
             continue;
+        } else if (other != r) {
+            continue;
+        }
+        int *points = (int *)((char *)r + 0x117C);
+        void *tuning = (*(void * *)((char *)r + 0x1150));
         int amount = 0;
-        void *tuning = (*(void * *)(b + (-44)));
         if (tuning) {
             int step;
-            switch ((*(int *)(b + (-56)))) {
-            case 0:
+            switch ((*(int *)((char *)r + 0x1144))) {
+            case 0 :
                 step = 1;
                 break;
-            case 1:
+            case 1 :
                 step = 2;
                 break;
-            case 2:
-                step = Min((*(int *)(b + (-68))) - (*(int *)((char *)(tuning) + (8))) + 3, 7);
+            case 2 :
+                step = Min((*(int *)((char *)r + 0x1138)) - (*(int *)((8) + (char *)(tuning))) + 3, 7);
                 break;
-            default:
+            default :
                 step = 0;
                 break;
             }
+            CB3GameMode *mode = (CB3GameMode *) * (void * *)((char *) g_session + 0x1B8);
             amount = g_3F7530[step];
-            if (((CB3GameMode *)*(void **)((char *)g_session + 0x1B8))->ScoreFlags() & 2) {
-                int d = (int)(float)amount;
-                (*(int *)(b + (-96))) += d;
-                *score += d;
+            if (mode->ScoreFlags() & 2) {
+                int d = (int)(float) amount;
+                (*(int *)((char *)r + 0x111C)) += d;
+                *points += d;
             }
-            int shown = (*(int *)((char *)(this) + (0x6C + i * 4)));
-            int stage = (*(int *)(b + (-56)));
-            if (shown != stage) {
-                (*(int *)((char *)(this) + (0x6C + i * 4))) = stage;
-                ((CScoreCombo *)&(*(char *)(b + (120))))->PostAward((*(int *)(b + (-56))), 0);
+            int *last = (int *)((char *)(this) + (0x6C + i * 4));
+            if (*last != (*(int *)((char *)r + 0x1144))) {
+                *last = (*(int *)((char *)r + 0x1144));
+                ((CScoreCombo *)((char *)r + 0x11F4))->PostAward((*(int *)((char *)r + 0x1144)), 0);
             }
         }
-        bool seen = (*(bool *)(b + (137)));
-        if (g_game.IsShowingReplay())
+        bool seen = (*(bool *)((char *)r + 0x1205));
+        if (g_game.IsShowingReplay()) {
             continue;
-        int countdown = (*(int *)(b + (424)));
-        if (countdown > 0x85) {
-            if (((CB3GameMode *)*(void **)((char *)g_session + 0x1B8))->ScoreFlags() & 2)
-                (*(int *)(b + (428))) = Max(amount, (*(int *)(b + (428))));
+        }
+        if ((*(int *)((char *)r + 0x1324)) > 0x85) {
+            if (((CB3GameMode *) * (void * *)((char *) g_session + 0x1B8))->ScoreFlags() & 2) {
+                (*(int *)((char *)r + 0x1328)) = Max(amount, (*(int *)((char *)r + 0x1328)));
+            }
         } else {
-            CRacer *target = (*(CRacer * *)(b + (448)));
-            (*(bool *)(b + (137))) = seen;
-            if ((*(char *)((char *)(target) + (0x18FA))) && !seen)
-                continue;
-            if (!(((CB3GameMode *)*(void **)((char *)g_session + 0x1B8))->ScoreFlags() & 2))
+            (*(bool *)((char *)r + 0x1205)) = seen;
+            if (*(char *)((char *)(*(CRacer **)((char *)r + 0x133C)) + (0x18FA))) {
+                if (!seen) {
+                    continue;
+                }
+            }
+            if (!(((CB3GameMode *) * (void * *)((char *) g_session + 0x1B8))->ScoreFlags() & 2)) {
                 amount = 0;
-            (*(int *)(b + (424))) = 0x85;
-            (*(int *)(b + (428))) = Max(amount, (*(int *)(b + (428))));
-            (*(int *)(b + (432))) = (*(int *)((char *)(target) + (0x10DC)));
-            (*(bool *)(b + (136))) = true;
+            }
+            (*(int *)((char *)r + 0x1324)) = 0x85;
+            (*(int *)((char *)r + 0x1328)) = Max(amount, (*(int *)((char *)r + 0x1328)));
+            (*(int *)((char *)r + 0x132C)) = (*(int *)((char *)(*(CRacer **)((char *)r + 0x133C)) + (0x10DC)));
+            (*(bool *)((char *)r + 0x1204)) = true;
         }
     }
 }
@@ -1748,69 +1748,70 @@ void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
 // per-function flag dword (0x754B84), so the initialiser must not fold to a plain constant.
 static inline float StaticIdentity(float v) { return v; }
 
-// FUNCTION: 0x00025500 ?V67@C_vt_003A99A8@@UAEXXZ (NONMATCHING control flow, constant-1-in-EBX and guard-bit statics match; the game strength-reduces the driver walk on driver+0x2440 (edi, [edi]=car) where ours picks +0x16C8, the else-if re-tests car for null (we drop it), worldTime is loaded into xmm1 before the numLocal==1 branch, and the 0x16C8 test goes through a loaded register; tried: car local at top (hoists the load), c-pointer walk on the car field (CSE to the driver base), p ternary order, wasZero != false form, CarIdle forceinline helper (sete junk, loses EBX=1), ternary/if for i/2)
+// FUNCTION: 0x00025500 ?V67@C_vt_003A99A8@@UAEXXZ
 // Slot 67: each remote (AI) racer that is not out is released into the race on a timer against
 // the local racer it is chasing (the per-slot timers are at this+0x50). A racer far ahead of or
 // behind the player, or one that has not started yet, gets its position moved by 30, its boost
 // refilled and its car kicked (0x1204C0), then the timer restarts at +4 s.
+// Per-frame update of the extra (remote) racers: while a racer is active, every 4 seconds it is moved
+// 30 splits ahead of or behind its target racer when the gap is large (catch-up); a racer that has not
+// started yet is placed near its target and given a full boost once its staggered start time passes.
 void C_vt_003A99A8::V67()
 {
     for (int i = 0; i < g_raceState.numRemote; i++) {
-        CRacer *d = (CRacer *)&g_raceState.aiDrivers[i];
-        if (!RawField<char>(d, 0x18FA)) {
-            CRacer *p = g_raceState.numLocal == 0
-                ? 0 : &g_raceState.racerPool[RawField<signed char>(RawField<void *>(d, 0x2440), 0x1554)];
-            if (!g_raceState.pointToPoint || RawField<int>(p, 0x18D0) < g_raceState.numSplits - 0x1E) {
-                if (RawField<char>(d, 0x19A8)) {
-                    if (RawField<float>(this, 0x50 + RawField<signed char>(d, 0x19BC) * 4) < g_worldTime) {
-                        float gap = RawField<float>(d, 0x18A4 + RawField<signed char>(p, 0x19BC) * 4);
-                        void *car = RawField<void *>(d, 0x2440);
-                        if ((!car || !RawField<char>(car, 0x1550)) && RawField<int>(car, 0x1558) == 3
-                            && gap > 140.0f) {
-                            if (!g_raceState.pointToPoint
-                                || RawField<int>(p, 0x18D0) + 0x1E < g_raceState.numSplits - 0x19) {
-                                Func_1714F0(RawField<int>(p, 0x18D0) + 0x1E,
-                                            RawField<void *>(RawField<void *>(p, 0x2440), 0x204), d);
-                                RefillBoost(d);
+        CRacer *racer = (CRacer *)&g_raceState.aiDrivers[i];
+        void **pcar = &RawField < void * > (racer, 0x2440);
+        if (!RawField < char > (racer, 0x18FA)) {
+            CRacer *target = g_raceState.numLocal == 0 ? 0 : &g_raceState.racerPool[RawField < signed char > (*pcar, 0x1554)];
+            if (!g_raceState.pointToPoint || RawField < int > (target, 0x18D0) < g_raceState.numSplits - 0x1E) {
+                if (RawField < char > (racer, 0x19A8)) {
+                    if (RawField < float > (this, 0x50 + RawField < signed char > (racer, 0x19BC) * 4) < g_worldTime) {
+                        float gap = RawField < float > (racer, 0x18A4 + RawField < signed char > (target, 0x19BC) * 4);
+                        if ((!*pcar || !RawField < char > (*pcar, 0x1550)) && RawField < int > (*pcar, 0x1558) == 3 && gap > 140.0f) {
+                            if (!g_raceState.pointToPoint || RawField < int > (target, 0x18D0) + 0x1E < g_raceState.numSplits - 0x19) {
+                                Func_1714F0(RawField < int > (target, 0x18D0) + 0x1E, RawField < void * > (RawField < void * > (target, 0x2440), 0x204), racer);
+                                RefillBoost(racer);
                                 static float s0 = StaticIdentity(13.4112f);
-                                ((CVehicle *)RawField<void *>(d, 0x2440))->Func_1204C0(s0);
-                                RawField<float>(this, 0x50 + RawField<signed char>(d, 0x19BC) * 4) = g_worldTime + 4.0f;
+                                ((CVehicle *) *pcar)->Func_1204C0(s0);
+                                RawField < float > (this, 0x50 + RawField < signed char > (racer, 0x19BC) * 4) = g_worldTime + 4.0f;
                             }
-                        } else if ((!car || !RawField<char>(car, 0x1550)) && RawField<int>(car, 0x1558) == 2
-                                   && gap < -160.0f) {
-                            if (!g_raceState.pointToPoint || RawField<int>(p, 0x18D0) - 0x1E > 0) {
-                                Func_1714F0(RawField<int>(p, 0x18D0) - 0x1E,
-                                            RawField<void *>(RawField<void *>(p, 0x2440), 0x204), d);
-                                RefillBoost(d);
+                        } else if ((!*pcar || !RawField < char > (*pcar, 0x1550)) && RawField < int > (*pcar, 0x1558) == 2 && gap < -160.0f) {
+                            if (!g_raceState.pointToPoint || RawField < int > (target, 0x18D0) - 0x1E > 0) {
+                                Func_1714F0(RawField < int > (target, 0x18D0) - 0x1E, RawField < void * > (RawField < void * > (target, 0x2440), 0x204), racer);
+                                RefillBoost(racer);
                                 static float s1 = StaticIdentity(44.704f);
-                                ((CVehicle *)RawField<void *>(d, 0x2440))->Func_1204C0(s1);
-                                RawField<float>(this, 0x50 + RawField<signed char>(d, 0x19BC) * 4) = g_worldTime + 4.0f;
+                                ((CVehicle *) *pcar)->Func_1204C0(s1);
+                                RawField < float > (this, 0x50 + RawField < signed char > (racer, 0x19BC) * 4) = g_worldTime + 4.0f;
                             }
                         }
                     }
                 } else {
-                    bool ready = g_worldTime > (float)(g_raceState.numLocal != 1 ? i / 2 : i) * 5.0f;
-                    if (RawField<int>(d, 0x16C8) == 0 && ready) {
-                        Func_1714F0(RawField<int>(p, 0x18D0) + 0x1E,
-                                    RawField<void *>(RawField<void *>(p, 0x2440), 0x204), d);
-                        int old = RawField<int>(d, 0x16C8);
-                        bool wasZero = old == 0;
-                        RawField<int>(d, 0x16C8) = 1;
-                        if (wasZero != false) {
-                            if (wasZero)
-                                g_raceState.numHumanRacers++;
-                            else
-                                g_raceState.numHumanRacers--;
+                    bool startTimePassed;
+                    if (g_raceState.numLocal == 1)
+                        startTimePassed = g_worldTime > i * 5.0f;
+                    else
+                        startTimePassed = g_worldTime > (i / 2) * 5.0f;
+                    if (RawField < int > (racer, 0x16C8) == 0) {
+                        if (startTimePassed) {
+                            Func_1714F0(RawField < int > (target, 0x18D0) + 0x1E, RawField < void * > (RawField < void * > (target, 0x2440), 0x204), racer);
+                            bool wasZero = RawField < int > (racer, 0x16C8) == 0;
+                            RawField < int > (racer, 0x16C8) = 1;
+                            if (wasZero != false) {
+                                if (wasZero)
+                                    g_raceState.numHumanRacers++;
+                                else
+                                    g_raceState.numHumanRacers--;
+                            }
+                            RawField < float > (racer, 0x16C4) = 1.0f;
+                            ((CRacerSlotObject *) g_slotCars[RawField < signed char > (racer, 0x19BC)].car)->OnBoostRefilled();
+                            if (RawField < char > (racer, 0x19A8) != 1) {
+                                RawField < char > (racer, 0x19A8) = 1;
+                                ((CRacerVtView *) racer)->Slot8(true);
+                            }
+                            static float s2 = StaticIdentity(13.4112f);
+                            ((CVehicle *) *pcar)->Func_1204C0(s2);
+                            RawField < float > (this, 0x50 + RawField < signed char > (racer, 0x19BC) * 4) = g_worldTime + 4.0f;
                         }
-                        RawField<float>(d, 0x16C4) = 1.0f;
-                        ((CRacerSlotObject *)g_slotCars[RawField<signed char>(d, 0x19BC)].car)->OnBoostRefilled();
-                        if (RawField<char>(d, 0x19A8) != 1) {
-                            RawField<char>(d, 0x19A8) = 1;
-                            ((CRacerVtView *)d)->Slot8(true);
-                        }
-                        static float s2 = StaticIdentity(13.4112f);
-                        ((CVehicle *)RawField<void *>(d, 0x2440))->Func_1204C0(s2);
-                        RawField<float>(this, 0x50 + RawField<signed char>(d, 0x19BC) * 4) = g_worldTime + 4.0f;
                     }
                 }
             }
@@ -1863,24 +1864,28 @@ void C_vt_003A9B18::V67()
     CRacer *racers[2];
     bool reached[2];
     bool absent[2];
-    for (int i = 0; i < 2; i++) {
-        racers[i] = &g_raceState.racerPool[i];
-        reached[i] = RawField<int>(racers[i], 0x1138) >= g_463C60;
+    int i;
+    for (i = 0; i < 2; i++) {
+        CRacer *r = &g_raceState.racerPool[i];
+        racers[i] = r;
+        int lap = RawField<int>(r, 0x1138);
+        int laps = g_463C60;
+        reached[i] = lap >= laps;
         if (reached[i])
             anyReached = true;
-        absent[i] = RawField<int>(racers[i], 0x16C8) == 0;
+        absent[i] = RawField<int>(r, 0x16C8) == 0;
         if (absent[i]) {
             anyAbsent = true;
             missing++;
         }
     }
     if (anyAbsent) {
-        for (int i = 0; i < 2; i++) {
+        for (i = 0; i < 2; i++) {
             if (!absent[i] && RawField<int>(racers[i], 0x10D8) == 0 && missing == g_raceState.numLocal - 1)
                 FinishLocalRacer(racers[i], 5);
         }
     } else if (anyReached) {
-        for (int i = 0; i < 2; i++) {
+        for (i = 0; i < 2; i++) {
             if (RawField<int>(racers[i], 0x10D8) == 0) {
                 if (reached[i])
                     FinishLocalRacer(racers[i], 5);

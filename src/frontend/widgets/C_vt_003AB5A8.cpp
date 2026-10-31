@@ -74,13 +74,13 @@ void CB3OnScreenKeyboardComponent::Release()
 // FUNCTION: 0x000cddd0 ?Func_CDDD0@CB3OnScreenKeyboardComponent@@QAEX_NH@Z
 // Shows (show) or hides the music-player panel; hiding re-selects the page and, on screen phase 5,
 // puts the prompt widget (g_widgetMgr+0xD80) back to the hint saved at +0x3210.
-void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
+void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int pageArg)
 {
     g_fe_411C18 = !show;
     if (show) {
         if (m_active)
             Release();
-        Func_CDAD0(arg);
+        Func_CDAD0(pageArg);
         if (g_feCurrentScreen == &g_screenMgr.m_s3810) {
             Raw<void *>(0x35C) = 0;
             Raw<bool>(0x1FA1) = false;
@@ -89,9 +89,9 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
             Raw<bool>(0x1FA1) = true;
         }
         FeSpriteFunc_1C4A60(m_4C);
-        CFeIdPair pg = g_fePageIds[6];
-        m_page = pg;
-        Func_CF0D0(true, pg.type, pg.index);
+        CFeIdPair pageId = g_fePageIds[6];
+        m_page = pageId;
+        Func_CF0D0(true, pageId.type, pageId.index);
         if (g_widgetMgr.m_w0D80.m_active) {
             Raw<int>(0x3210) = g_widgetMgr.m_w0D80.Raw<int>(0x10);
             Raw<int>(0x3214) = g_widgetMgr.m_w0D80.Raw<int>(0x14);
@@ -113,13 +113,13 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
             Release();
         if (g_feScreenPhase == 5) {
             if (Raw<unsigned __int64>(0x3210) != 0 || Raw<int>(0x3218) != 0) {
-                unsigned __int64 flags = Raw<unsigned __int64>(0x3210);
-                int c = Raw<int>(0x3218);
+                unsigned __int64 savedFlags = Raw<unsigned __int64>(0x3210);
+                int savedStyle = Raw<int>(0x3218);
                 if (g_widgetMgr.m_w0D80.m_active) {
                     CFeWidget *prompt = &g_widgetMgr.m_w0D80;
                     prompt->Release();
                 }
-                g_widgetMgr.m_w0D80.Func_D4700(flags, c);
+                g_widgetMgr.m_w0D80.Func_D4700(savedFlags, savedStyle);
             } else if (g_widgetMgr.m_w0D80.m_active) {
                 g_widgetMgr.m_w0D80.Release();
             }
@@ -188,61 +188,48 @@ bool CB3OnScreenKeyboardComponent::Func_CD7F0()
 {
     const float *o;
     switch (g_language) {
-    case 4:  o = g_feGlyphOrigins[3]; break;
-    case 5:  o = g_feGlyphOrigins[2]; break;
-    case 6:  o = g_feGlyphOrigins[4]; break;
-    case 11: o = g_feGlyphOrigins[1]; break;
-    default: o = g_feGlyphOrigins[0]; break;
+    case 4 :
+        o = g_feGlyphOrigins[3];
+        break;
+    case 5 :
+        o = g_feGlyphOrigins[2];
+        break;
+    case 6 :
+        o = g_feGlyphOrigins[4];
+        break;
+    case 11 :
+        o = g_feGlyphOrigins[1];
+        break;
+    default :
+        o = g_feGlyphOrigins[0];
+        break;
     }
-    {
-        float y = o[1];
-        float x = o[0];
-        float iw = 1.0f / g_feAtlasSize[0];
-        float ih = 1.0f / g_feAtlasSize[1];
-        CVec2 mn(x * iw, y * ih);
-        CVec2 mx((g_feGlyphSize[0] + x) * iw, (g_feGlyphSize[1] + y) * ih);
-        g_feGlyphUv[0].min = mn;
-        g_feGlyphUv[0].max = mx;
+    for (int i = 0; i < 4; i++) {
+        float y = o[2 * i + 1];
+        float x = o[2 * i];
+        SFeGlyphUv uv;
+        float iw = 1.0f / g_feAtlasSize[i * 2];
+        uv.min.x = iw * x;
+        float ih = 1.0f / g_feAtlasSize[i * 2 + 1];
+        uv.min.y = ih * y;
+        uv.max.x = (g_feGlyphSize[i * 2] + x) * iw;
+        uv.max.y = (g_feGlyphSize[i * 2 + 1] + y) * ih;
+        g_feGlyphUv[i] = uv;
     }
-    {
-        float y = o[3];
-        float x = o[2];
-        float iw = 1.0f / g_feAtlasSize[2];
-        float ih = 1.0f / g_feAtlasSize[3];
-        CVec2 mn(x * iw, y * ih);
-        CVec2 mx((g_feGlyphSize[2] + x) * iw, (g_feGlyphSize[3] + y) * ih);
-        g_feGlyphUv[1].min = mn;
-        g_feGlyphUv[1].max = mx;
-    }
-    {
-        float y = o[5];
-        float x = o[4];
-        float iw = 1.0f / g_feAtlasSize[4];
-        float ih = 1.0f / g_feAtlasSize[5];
-        CVec2 mn(x * iw, y * ih);
-        CVec2 mx((g_feGlyphSize[4] + x) * iw, (g_feGlyphSize[5] + y) * ih);
-        g_feGlyphUv[2].min = mn;
-        g_feGlyphUv[2].max = mx;
-    }
-    {
-        float y = o[7];
-        float x = o[6];
-        float iw = 1.0f / g_feAtlasSize[6];
-        float ih = 1.0f / g_feAtlasSize[7];
-        CVec2 mn(x * iw, y * ih);
-        CVec2 mx((g_feGlyphSize[6] + x) * iw, (g_feGlyphSize[7] + y) * ih);
-        g_feGlyphUv[3].min = mn;
-        g_feGlyphUv[3].max = mx;
-    }
-    Raw<UTF16 *>(0x30D4) = g_feTextHeap;
+    UTF16 *p = g_feTextHeap;
     g_feTextHeap += 0x40;
-    Raw<UTF16 *>(0x30D8) = g_feTextHeap;
+    Raw < UTF16 * > (0x30D4) = p;
+    p = g_feTextHeap;
     g_feTextHeap += 0x40;
-    UTF16 **label = &Raw<UTF16 *>(0x30DC);
-    for (int row = 0; row < 5; row++) {
-        for (int col = 0; col < 15; col++) {
-            *label++ = g_feTextHeap;
-            g_feTextHeap += 2;
+    Raw < UTF16 * > (0x30D8) = p;
+    {
+        UTF16 **label = &Raw < UTF16 * > (0x30DC);
+        for (int row = 0; row < 5; row++) {
+            for (int col = 0; col < 15; col++) {
+                p = g_feTextHeap;
+                g_feTextHeap += 2;
+                *label++ = p;
+            }
         }
     }
     return true;
@@ -285,28 +272,25 @@ void CB3OnScreenKeyboardComponent::SelectPage4()
 // decrements (skipping 0xB on type 2) and wraps to 0xE.
 void CB3OnScreenKeyboardComponent::Func_CE080()
 {
+    bool yes = true;
     Func_CF0D0(false, m_page.type, m_page.index);
     if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
         m_page.index = 8;
-        Func_CF0D0(true, m_page.type, m_page.index);
-        return;
-    }
-    if (m_page.type == 4 && m_page.index >= 8 && m_page.index < 12) {
+        Func_CF0D0(yes, m_page.type, m_page.index);
+    } else if (m_page.type == 4 && m_page.index >= 8 && m_page.index < 12) {
         m_page.index = 7;
-        Func_CF0D0(true, m_page.type, m_page.index);
-        return;
-    }
-    if (m_page.type == 4 && m_page.index >= 2 && m_page.index < 8) {
+        Func_CF0D0(yes, m_page.type, m_page.index);
+    } else if (m_page.type == 4 && m_page.index >= 2 && m_page.index < 8) {
         m_page.index = 1;
-        Func_CF0D0(true, m_page.type, m_page.index);
-        return;
+        Func_CF0D0(yes, m_page.type, m_page.index);
+    } else {
+        --m_page.index;
+        if (m_page.type == 2 && m_page.index == 0xB)
+            --m_page.index;
+        if (m_page.index < 1)
+            m_page.index = 0xE;
+        Func_CF0D0(yes, m_page.type, m_page.index);
     }
-    m_page.index--;
-    if (m_page.type == 2 && m_page.index == 0xB)
-        m_page.index--;
-    if (m_page.index < 1)
-        m_page.index = 0xE;
-    Func_CF0D0(true, m_page.type, m_page.index);
 }
 
 // FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants)
@@ -316,24 +300,19 @@ void CB3OnScreenKeyboardComponent::Func_CE140()
     Func_CF0D0(false, m_page.type, m_page.index);
     if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
         m_page.index = 12;
-        Func_CF0D0(true, m_page.type, m_page.index);
-        return;
-    }
-    if (m_page.type == 4 && m_page.index >= 8 && m_page.index < 12) {
+    } else if (m_page.type == 4 && m_page.index >= 8 && m_page.index < 12) {
         m_page.index = 12;
-        Func_CF0D0(true, m_page.type, m_page.index);
-        return;
-    }
-    if (m_page.type == 4 && m_page.index >= 2 && m_page.index < 8) {
+    } else if (m_page.type == 4 && m_page.index >= 2 && m_page.index < 8) {
         m_page.index = 8;
-        Func_CF0D0(true, m_page.type, m_page.index);
-        return;
-    }
-    m_page.index = (m_page.index + 1) % 15;
-    if (m_page.type == 2 && m_page.index == 0xB)
+    } else {
         m_page.index = (m_page.index + 1) % 15;
-    if (m_page.index == 0)
-        m_page.index = 1;
+        if (m_page.type == 2 && m_page.index == 0xB) {
+            m_page.index = (m_page.index + 1) % 15;
+        }
+        if (m_page.index == 0) {
+            m_page.index = 1;
+        }
+    }
     Func_CF0D0(true, m_page.type, m_page.index);
 }
 
@@ -428,33 +407,33 @@ void CB3OnScreenKeyboardComponent::Func_D0120(int value)
 extern CFont *g_fontSmall;              // 0x004D6188
 extern float g_feTextRightEdge;         // 0x00570E18 (NOT g_feTextLimit 0x571BC8: same name before dataaudit1 linked both to 0x571BC8)
 
-// FUNCTION: 0x000cf640 ?FeDrawScaledText@@ (NONMATCHING esc224: declared (pos, style, scale, text), register params after the stack ones with the EAX one last, the entry registers are the game's (121 -> 78); left: the rect offset/scale block's schedule (game interleaves the size products with the position sums); before: structure right (SetupText, rect copy, in-place offset/scale, Vec4Min, draw callback) but with pos/style on the stack our text arrives in EDX and the CVec2 temporaries are scheduled differently (game: text=EAX, scale=ECX; temps through [esp+0x10..0x18]); tried: natural params, CONV_STACK(pos,style), rect built from products directly vs copied then modified)
-// Lays the text out at pos + scale * pivot (SetupText), then calls the sprite's draw callback with
-// a rectangle whose position, size and colour have the style's offset/scale/colour applied (the
-// colour clamped to 1). The scale is the 2D-library convention: CVec2 products as in 0x1C4510.
+// FUNCTION: 0x000cf640 ?FeDrawScaledText@@ (esc224 declaration: (pos, style, scale, text), register params after the stack ones with the EAX one last; ddc's rect schedule)
+// Lays the text out at pos + scale * pivot (SetupText), then calls the sprite's draw callback with a rectangle
+// whose position, size and colour have the style's offset/scale/colour applied (colour clamped to 1).
 void FeDrawScaledText(const CVec2 *pos, const SFeTextStyle *style, const CVec2 *scale, const SFeScaledText *text)
 {
-    CONV_STACK(pos);
-    CONV_STACK(style);
-    CVec4 one;
-    one.x = 1.0f;
-    one.y = 1.0f;
-    one.z = 1.0f;
-    one.w = 1.0f;
-    CVec2 anchor = *pos + *scale * text->pivot;
+    CVec4 maxColour;
+    maxColour.x = 1.0f;
+    maxColour.y = 1.0f;
+    maxColour.z = 1.0f;
+    maxColour.w = 1.0f;
     CFeSpriteDef sprite;
-    sprite.SetupText(&anchor, &text->pivot, &text->size, 1, 0.0f);
-    struct { CVec2 pos; CVec2 size; CVec4 colour; } rect;
+    const CVec2 *pivot = &text->pivot;
+    CVec2 anchor = *pos + *scale * *pivot;
+    sprite.SetupText(&anchor, pivot, &text->size, 1, 0.0f);
+    SFeIconRect rect;
     rect.pos = sprite.pos;
     rect.size = sprite.size;
     rect.colour = sprite.colour;
     rect.pos = style->offset + style->scale * rect.pos;
-    rect.size = style->scale * rect.size;
-    rect.colour = Vec4Min(rect.colour * style->colour, one);
-    ((void (*)(void *, void *))sprite.draw)(&rect, &sprite.invSize);
+    rect.size = rect.size * style->scale;
+    CVec4 tinted = rect.colour * style->colour;
+    rect.colour = Vec4Min(tinted, maxColour);
+    ((void (*)(SFeIconRect *, void *))sprite.draw)(&rect, (char *)&sprite + 0x20);
 }
 
 extern CVec4 g_fe_4A33A0;               // 0x004A33A0 (the "text cell" marker colour)
+extern CVec4 g_fe_4A33A0;  // 0x004A33A0
 void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);  // 0x1C7C90 (game order, esc100)
 
 // FUNCTION: 0x000cf820 (NONMATCHING structure, branch layout, calls and the pointsRight arms match; ours has frame 0x94 against 0x74 (game shares [esp+0x20..] between the clamped colour / pos*scale / size*arrowScale temporaries and [esp+0x40] between the tint and the points) and a different load order of the products; the 0xCF640 callee arrives with text in EDX (its own NONMATCHING); tried: tint in an inner block, pts brace-init, unnamed scaled/base, tint inline in Vec4Min)
@@ -473,13 +452,16 @@ void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeI
         FeDrawScaledText(pos, (const SFeTextStyle *)xf, size, (const SFeScaledText *)cell);
     else
         DrawFeIconAnchored((const CFeImageBox *)cell, xf, pos, size);
-    CVec2 scaled = *pos * xf->scale;
-    SFeIconRect out;
-    out.pos = xf->offset + scaled;
-    CVec4 tint = cell->tint * xf->tint;
-    out.colour = Vec4Min(tint, one);
-    CVec2 base = out.pos + cell->size * cell->arrowScale;
     CVec2 pts[3];
+    CVec4 colour;
+    CVec2 at;
+    CVec2 scaled;
+    scaled = *pos * xf->scale;
+    at = xf->offset + scaled;
+    CVec4 tint = cell->tint * xf->tint;
+    colour = Vec4Min(tint, one);
+    CVec2 base;
+    base = at + cell->size * cell->arrowScale;
     pts[0] = base;
     pts[1] = base;
     pts[2] = base;
@@ -497,7 +479,13 @@ void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeI
         pts[2].y += 8.0f;
     }
     CVec2 zero(0.0f, 0.0f);
-    Draw2DStrip(&out.colour, &zero, pts, 3);
+    Draw2DStrip(&colour, &zero, pts, 3);
+}
+
+// The entry text from the cursor on (text +0x30D4, cursor +0x0C).
+static __forceinline UTF16 *KeyboardCursorText(CB3OnScreenKeyboardComponent *k)
+{
+    return k->Raw<UTF16 *>(0x30D4) + k->Raw<int>(0x0C);
 }
 
 // FUNCTION: 0x000cfa90 ?Func_CFA90@CB3OnScreenKeyboardComponent@@QAEXG@Z (NONMATCHING only the load schedule of the two WStrNCat/WStrNCpy tails in cases 8 and default: the game loads text, n, lea ecx, then max and pushes it, and pushes max before loading the dst for the final WStrNCpy; ours loads max first; everything else (prologue, case order, calls, conventions) matches; tried: arguments inline, rest local, room local, text/n/room locals, sv25_08: char*/int address arithmetic for rest, unsigned size, nested NCpy-in-NCat call (all no better); suspect: scheduler tie, maybe a size expression the game computed differently; best score 32)
@@ -507,12 +495,14 @@ void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeI
 void CB3OnScreenKeyboardComponent::Func_CFA90(unsigned short key)
 {
     UTF16 buf[64];
-    if (Raw<bool>(0x1D) && key != 10) {
-        Raw<bool>(0x1D) = false;
-        memset(Raw<UTF16 *>(0x30D4), 0, 0x40);
-        Raw<UTF16 *>(0x30CC) = Raw<UTF16 *>(0x30D4);
-        Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D4);
-        Raw<int>(0x0C) = 0;
+    if (Raw<bool>(0x1D)) {
+        if (key != 10) {
+            Raw<bool>(0x1D) = false;
+            memset(Raw<UTF16 *>(0x30D4), 0, 0x40);
+            Raw<UTF16 *>(0x30CC) = Raw<UTF16 *>(0x30D4);
+            Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D4);
+            Raw<int>(0x0C) = 0;
+        }
     }
     switch (key) {
     case 7:
@@ -524,8 +514,7 @@ void CB3OnScreenKeyboardComponent::Func_CFA90(unsigned short key)
     case 10:
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x1B, 0);
-        *Raw<UTF16 *>(0x30D4) = 0;
-        Raw<int>(0x0C) = 0;
+        Raw<int>(0x0C) = *Raw<UTF16 *>(0x30D4) = 0;
         Raw<UTF16 *>(0x30CC) = Raw<UTF16 *>(0x30D4);
         Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D4);
         return;
@@ -533,10 +522,9 @@ void CB3OnScreenKeyboardComponent::Func_CFA90(unsigned short key)
         if (Raw<int>(0x0C) <= 0)
             return;
         UTF16 *end = WStrNCpy(buf, Raw<UTF16 *>(0x30D4), Raw<int>(0x0C));
-        UTF16 *rest = &Raw<UTF16 *>(0x30D4)[Raw<int>(0x0C)];
-        WStrNCat(end, rest, Raw<int>(0x320C));
+        WStrNCat(end, &Raw<UTF16 *>(0x30D4)[Raw<int>(0x0C)], Raw<int>(0x320C));
         WStrNCpy(Raw<UTF16 *>(0x30D4), buf, Raw<int>(0x320C));
-        Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D0) - 1;
+        --Raw<UTF16 *>(0x30D0);
         Func_CFCC0();
         Raw<bool>(0x1E) = true;
         Raw<float>(0x20) = 0.0f;
@@ -549,11 +537,11 @@ void CB3OnScreenKeyboardComponent::Func_CFA90(unsigned short key)
         while (*end != 0)
             end++;
         *end++ = key;
-        *end = 0;
         UTF16 *rest = &Raw<UTF16 *>(0x30D4)[Raw<int>(0x0C)];
+        *end = 0;
         WStrNCat(end, rest, Raw<int>(0x320C));
         WStrNCpy(Raw<UTF16 *>(0x30D4), buf, Raw<int>(0x320C));
-        Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D0) + 1;
+        Raw<UTF16 *>(0x30D0) += 1;
         Func_CFDE0();
         return;
     }
@@ -596,36 +584,35 @@ void CB3OnScreenKeyboardComponent::Func_CFDE0()
 }
 
 // FUNCTION: 0x000cfcc0
-// Takes one character off the shown text (scrolling the window start back by up to ten when the
-// cursor sat at the end), then shortens the end of the window until the line fits the limit.
-// this=EBX.
+// Backspace: removes the last typed character, scrolls the visible window back (by up to ten)
+// when the cursor sat at the end, then trims the window end until the text fits the field width.
 void CB3OnScreenKeyboardComponent::Func_CFCC0()
 {
-    UTF16 buf[64];
-    int n = Raw<int>(0x0C);
-    if (n == 0)
+    UTF16 visibleText[64];
+    int length = Raw<int>(0x0C);
+    if (length == 0)
         return;
-    UTF16 *start = Raw<UTF16 *>(0x30D4);
-    n--;
-    UTF16 *cursor = Raw<UTF16 *>(0x30CC);
-    Raw<int>(0x0C) = n;
-    if (start + n + 1 == cursor) {
-        if (n > 10)
-            Raw<UTF16 *>(0x30CC) = start + n - 10;
+    UTF16 *textStart = Raw<UTF16 *>(0x30D4);
+    length--;
+    UTF16 *windowStart = Raw<UTF16 *>(0x30CC);
+    Raw<int>(0x0C) = length;
+    if (textStart + length + 1 == windowStart) {
+        if (length > 10)
+            Raw<UTF16 *>(0x30CC) = textStart + length - 10;
         else
-            Raw<UTF16 *>(0x30CC) = start;
+            Raw<UTF16 *>(0x30CC) = textStart;
     }
     if (*Raw<UTF16 *>(0x30CC) == 0)
         return;
-    WStrNCpy(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
-    float limit = g_feTextRightEdge - 5.0f;
-    float width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
-    while (width > limit) {
+    WStrNCpy(visibleText, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
+    float maxWidth = g_feTextRightEdge - 5.0f;
+    float textWidth = HudFontTextWidth(g_fontSmall, visibleText) * 29.0f;
+    while (textWidth > maxWidth) {
         Raw<UTF16 *>(0x30D0)--;
         if (Raw<UTF16 *>(0x30D0) == Raw<UTF16 *>(0x30CC))
             break;
-        CopyText(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
-        width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
+        CopyText(visibleText, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
+        textWidth = HudFontTextWidth(g_fontSmall, visibleText) * 29.0f;
     }
 }
 
@@ -731,53 +718,53 @@ static __forceinline bool FeRowHasChar(const UTF16 *row, UTF16 c)
 // +0x3200): each cell shows one character of a text-bank row, is lit (1.0, else 0.25) when that
 // character also occurs in the row of the current keyboard mode (m_3208), and the two shift keys'
 // captions come from three fixed strings.
-void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool b)
+void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char shifted, bool symbols, bool accents)
 {
-    int row = 0x27e;
+    int layoutRow = 0x27e;
     if (m_3208 == 0x282)
-        row = 0x27f;
-    int idx;
-    if (a)
-        idx = 0x34;
-    else if (b)
-        idx = (flag ? 0x1a : 0) + 0x4e;
+        layoutRow = 0x27f;
+    int charIdx;
+    if (symbols)
+        charIdx = 0x34;
+    else if (accents)
+        charIdx = (shifted ? 0x1a : 0) + 0x4e;
     else
-        idx = flag ? 0x1a : 0;
-    for (int o = 1; o < 4; o++) {
-        int count = (o == 1) ? 0xc : (o == 2) ? 0xb : 9;
-        for (int j = 2; j < count; j++, idx++) {
-            UTF16 **buf = &Raw<UTF16 *>(0x30E4 + o * 0x3C + (j - 2) * 4);
-            **buf = g_textBank->strings[row][idx];
-            (*buf)[1] = 0;
-            bool *on = &Raw<bool>(0x3080 + o * 0xF + j);
-            float *alpha = &Raw<float>(0x71C + o * 0x870 + (j - 2) * 0x90);
-            if (FeRowHasChar(g_textBank->strings[m_3208], **buf)) {
-                *on = true;
+        charIdx = shifted ? 0x1a : 0;
+    for (int keyRow = 1; keyRow < 4; keyRow++) {
+        int keyCount = (keyRow == 1) ? 0xc : (keyRow == 2) ? 0xb : 9;
+        for (int col = 2; col < keyCount; col++, charIdx++) {
+            UTF16 **caption = &Raw<UTF16 *>(0x30E4 + keyRow * 0x3C + (col - 2) * 4);
+            **caption = g_textBank->strings[layoutRow][charIdx];
+            (*caption)[1] = 0;
+            bool *enabled = &Raw<bool>(0x3080 + keyRow * 0xF + col);
+            float *alpha = &Raw<float>(0x71C + keyRow * 0x870 + (col - 2) * 0x90);
+            if (FeRowHasChar(g_textBank->strings[m_3208], **caption)) {
+                *enabled = true;
                 *alpha = 1.0f;
             } else {
-                *on = false;
+                *enabled = false;
                 *alpha = 0.25f;
             }
         }
     }
-    int idx2 = 0x82;
-    for (int o = 1; o < 4; o++) {
-        for (int j = 12; j < 15; j++, idx2++) {
-            UTF16 **buf = &Raw<UTF16 *>(0x30E4 + o * 0x3C + (j - 2) * 4);
-            **buf = g_textBank->strings[row][idx2];
-            (*buf)[1] = 0;
-            bool *on = &Raw<bool>(0x3080 + o * 0xF + j);
-            float *alpha = &Raw<float>(0x71C + o * 0x870 + (j - 2) * 0x90);
-            if (FeRowHasChar(g_textBank->strings[m_3208], **buf)) {
-                *on = true;
+    int sideIdx = 0x82;
+    for (int keyRow = 1; keyRow < 4; keyRow++) {
+        for (int col = 12; col < 15; col++, sideIdx++) {
+            UTF16 **caption = &Raw<UTF16 *>(0x30E4 + keyRow * 0x3C + (col - 2) * 4);
+            **caption = g_textBank->strings[layoutRow][sideIdx];
+            (*caption)[1] = 0;
+            bool *enabled = &Raw<bool>(0x3080 + keyRow * 0xF + col);
+            float *alpha = &Raw<float>(0x71C + keyRow * 0x870 + (col - 2) * 0x90);
+            if (FeRowHasChar(g_textBank->strings[m_3208], **caption)) {
+                *enabled = true;
                 *alpha = 1.0f;
             } else {
-                *on = false;
+                *enabled = false;
                 *alpha = 0.25f;
             }
         }
     }
-    *Raw<UTF16 *>(0x3200) = g_textBank->strings[row][idx2];
+    *Raw<UTF16 *>(0x3200) = g_textBank->strings[layoutRow][sideIdx];
     Raw<UTF16 *>(0x3200)[1] = 0;
     if (FeRowHasChar(g_textBank->strings[m_3208], *Raw<UTF16 *>(0x3200))) {
         Raw<bool>(0x30C9) = true;
@@ -786,11 +773,11 @@ void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool 
         Raw<bool>(0x30C9) = false;
         Raw<float>(0x2F0C) = 0.25f;
     }
-    if (a)
+    if (symbols)
         Raw<const UTF16 *>(0x1FF8) = g_textBank->strings[0x276];
     else
         Raw<const UTF16 *>(0x1FF8) = g_textBank->strings[0x278];
-    if (b)
+    if (accents)
         Raw<const UTF16 *>(0x2868) = g_textBank->strings[0x276];
     else
         Raw<const UTF16 *>(0x2868) = g_textBank->strings[0x277];
@@ -805,20 +792,20 @@ void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char flag, bool a, bool 
 void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
 {
     const CFeIdPair *page = (const CFeIdPair *)&type;
-    unsigned char shiftState = m_18 ^ m_19;
+    bool shiftState = m_18 ^ m_19;
     bool altState = m_1A;
     bool symState = m_1B;
-    if (Raw<bool>(0x3080 + type * 15 + index) == 0)
+    if (Raw<bool>(0x3080 + type * 15 + index) == false)
         return;
     if (type == 1 && index == 1) {
-        m_18 = (m_18 == 0);
+        m_18 = (m_18 == false);
     } else if (type == 2 && index == 1) {
-        m_19 = (m_19 == 0);
+        m_19 = (m_19 == false);
     } else if (type == 3 && index == 1) {
-        m_1A = (altState == 0);
+        m_1A = (altState == false);
         m_1B = false;
     } else if (page->Is(g_fePageIds[3].type, g_fePageIds[3].index)) {
-        m_1B = (symState == 0);
+        m_1B = (symState == false);
         m_1A = false;
     } else if (page->Is(g_fePageIds[7].type, g_fePageIds[7].index)) {
         if (Raw<int>(0x0C) > 0) {
@@ -843,13 +830,15 @@ void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
         } else {
             key = *Raw<UTF16 *>(0x30DC + (type * 15 + index) * 4);
         }
-        Func_CFA90(key);
-        if (!m_1A && m_18) {
-            m_18 = false;
-            Func_CF0D0(false, g_fePageIds[0].type, g_fePageIds[0].index);
+        if (!m_1A) {
+            if (m_18) {
+                m_18 = false;
+                Func_CF0D0(false, g_fePageIds[0].type, g_fePageIds[0].index);
+            }
         }
+        Func_CFA90(key);
     }
-    if (shiftState != (unsigned char)(m_18 ^ m_19) || altState != m_1A || symState != m_1B)
+    if (shiftState != (m_18 ^ m_19) || altState != m_1A || symState != m_1B)
         Func_CED80B(m_18 ^ m_19, m_1A, m_1B);
     Func_CF0D0(true, type, index);
 }
@@ -929,77 +918,80 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *dat
         return;
     CFeImageBox *box = &cell->box;
     if (FeVec4Equal(g_fe_4A33A0, box->colour))
-        FeDrawScaledText(pos, (const SFeTextStyle *)xf, size, (const SFeScaledText *)box);
+        FeDrawScaledText(pos, (const SFeTextStyle *)xf, size, (const SFeScaledText *)&cell->box);
     else
         DrawFeIconAnchored(box, xf, pos, size);
     CVec2 p = *pos;
     p.x = cell->offset.x + p.x;
     p.y = cell->offset.y + p.y;
-    DrawFeCellFitB(&p, cell->fixedSize ? &cell->box.size : size, (unsigned short *)arg, xf,
-                   (CFeStyledCell *)cell);
-    if (cell->cursorOffset.x != -1.0f) {
-        p.x = cell->cursorOffset.x + p.x;
+    if (cell->fixedSize)
+        DrawFeCellFitB(&p, &cell->box.size, (unsigned short *)arg, xf, (CFeStyledCell *)cell);
+    else
+        DrawFeCellFitB(&p, size, (unsigned short *)arg, xf, (CFeStyledCell *)cell);
+    float cx = cell->cursorOffset.x;
+    if (cx != -1.0f) {
+        p.x = cx + p.x;
         p.y = cell->cursorOffset.y + p.y;
         CFeTextRecord rec;
         rec = cell->text;
         UTF16 cursor[2];
-        Utf8ToUnicode(g_feKbCursor, cursor, 2);
         rec.m_text = (const char *)cursor;
+        Utf8ToUnicode(g_feKbCursor, cursor, 2);
         DrawFeCellFitB(&p, size, (unsigned short *)arg, xf, (CFeStyledCell *)&rec);
     }
 }
 
 // FUNCTION: 0x000cf0d0 ?Func_CF0D0@CB3OnScreenKeyboardComponent@@QAEX_NHH@Z
-// Highlights (flag) or un-highlights key (type, index): the key's background takes the selected
-// colour and its text the selected text colour. The wide keys map to their first cell; the arrows
-// (4,12)/(4,14) have their own cells; Shift/Caps Lock keep a faint highlight while latched
+// Highlights (highlight) or un-highlights the key at (row, column): the key's background takes the
+// selected colour and its text the selected text colour. The wide keys map to their first cell; the
+// arrows (4,12)/(4,14) have their own cells; Shift/Caps Lock keep a faint highlight while latched
 // (m_18/m_19); keys that are greyed out (flag table +0x3080) keep a quarter alpha.
-void CB3OnScreenKeyboardComponent::Func_CF0D0(bool flag, int type, int index)
+void CB3OnScreenKeyboardComponent::Func_CF0D0(bool highlight, int row, int column)
 {
-    CONV_STACK(type);                   // the game keeps type/index on the stack (ret 8)
-    CONV_STACK(index);
-    if (type == 3) {
-        if (index >= 9 && index < 12)
-            index = 9;
-    } else if (type == 4) {
-        if (index >= 8 && index < 12)
-            index = 8;
-        else if (index >= 2 && index < 8)
-            index = 2;
+    CONV_STACK(row);                    // the game keeps row/column on the stack (ret 8)
+    CONV_STACK(column);
+    if (row == 3) {
+        if (column >= 9 && column < 12)
+            column = 9;
+    } else if (row == 4) {
+        if (column >= 8 && column < 12)
+            column = 8;
+        else if (column >= 2 && column < 8)
+            column = 2;
     }
-    if (flag) {
-        if (type == 4 && index == 12) {
+    if (highlight) {
+        if (row == 4 && column == 12) {
             Raw<CFeArrowCell>(0x3000).colour = g_feKeyHighlight;
             Raw<CFeArrowCell>(0x3000).tint = g_feColourSelected;
-        } else if (type == 4 && index == 14) {
+        } else if (row == 4 && column == 14) {
             Raw<CFeArrowCell>(0x3040).colour = g_feKeyHighlight;
             Raw<CFeArrowCell>(0x3040).tint = g_feColourSelected;
         } else {
-            KeyCell(this, type * 15 + index).box.colour = g_feKeyHighlight;
-            KeyCell(this, type * 15 + index).text.m_20 = g_feColourSelected;
+            KeyCell(this, row * 15 + column).box.colour = g_feKeyHighlight;
+            KeyCell(this, row * 15 + column).text.m_20 = g_feColourSelected;
         }
-    } else if (type == 1 && index == 1 && m_18) {
+    } else if (row == 1 && column == 1 && m_18) {
         KeyCell(this, 16).box.colour = g_feKeyHighlight;
         KeyCell(this, 16).box.colour.w = 0.25f;
         KeyCell(this, 16).text.m_20 = g_feColourSelected;
         KeyCell(this, 16).text.m_20.w = 0.5f;
-    } else if (type == 2 && index == 1 && m_19) {
+    } else if (row == 2 && column == 1 && m_19) {
         KeyCell(this, 31).box.colour = g_feKeyHighlight;
         KeyCell(this, 31).box.colour.w = 0.25f;
         KeyCell(this, 31).text.m_20 = g_feColourSelected;
         KeyCell(this, 31).text.m_20.w = 0.5f;
-    } else if (type == 4 && index == 12) {
+    } else if (row == 4 && column == 12) {
         Raw<CFeArrowCell>(0x3000).colour = g_fe_4A33A0;
         Raw<CFeArrowCell>(0x3000).tint = g_feFade.colour;
-    } else if (type == 4 && index == 14) {
+    } else if (row == 4 && column == 14) {
         Raw<CFeArrowCell>(0x3040).colour = g_fe_4A33A0;
         Raw<CFeArrowCell>(0x3040).tint = g_feFade.colour;
     } else {
-        KeyCell(this, type * 15 + index).box.colour = g_fe_4A33A0;
-        KeyCell(this, type * 15 + index).text.m_20 = g_feFade.colour;
+        KeyCell(this, row * 15 + column).box.colour = g_fe_4A33A0;
+        KeyCell(this, row * 15 + column).text.m_20 = g_feFade.colour;
     }
-    if (!Raw<char>(0x3080 + type * 15 + index))
-        KeyCell(this, type * 15 + index).text.m_20.w = 0.25f;
+    if (!Raw<char>(0x3080 + row * 15 + column))
+        KeyCell(this, row * 15 + column).text.m_20.w = 0.25f;
 }
 
 // FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING MVP draft (mvploop9))

@@ -139,6 +139,8 @@ float g_44D134, g_44D13C;               // Profile_1DBB0 0x1DBB0 is real (src)
 // address-taken in the game: Profile_1DBB0 re-reads the use count after storing g_profileCar and
 // stores the best values in the loop (not sunk out of it)
 void *volatile harness_escape_1dbb0[] = { &g_profileCar, &g_44D134, &g_44D13C };
+// address-taken in the game: Profile_1C9D0 counts the open tracks into g_trackOpenCount in memory
+void *volatile harness_escape_1c9d0[] = { g_trackOpen };
 
 extern "C" __declspec(naked) void _CIpow()
 {
@@ -198,6 +200,24 @@ char IsInRegion(int entry, int region)
 CgsID GetEventTrack(CgsID event) { g_fp(); return event + 1; }
 int GetTrackRegion(int index) { g_s4 = index; g_fp(); return g_s5; }
 bool g_44D127, g_44D128, g_44D129;
+// Profile_1D4C0's data (types as src/auto/b3_profile_profile_001.cpp declares them; SRegionCount lives only there).
+struct SRegionCount { int byLevel[4]; int total; };
+SRegionCount g_regionCounts[4];         // 0x0044D16C
+SRegionCount g_regionSplit[6];          // 0x0044D1C4
+int g_44D168, g_44D1BC, g_44D1C0;       // 0x0044D168, 0x0044D1BC, 0x0044D1C0
+struct SProfileStats
+{
+    bool specialUnlocked[10], specialGold[10];
+    char pad104[0x168 - 0x104];
+    int specialWon;
+    SRegionCount counts[4];
+    int won, played;
+    SRegionCount split[6];
+};
+SProfileStats g_profileStats;           // 0x0044D0F0
+// GLOBAL: 0x0044D0F0 g_profileStats
+bool g_44D0F0[10], g_44D0FA[10];        // 0x0044D0F0, 0x0044D0FA
+extern const CgsID g_specialEvents[NUM_SPECIAL_EVENTS] = { 1, 2 };   // 0x0039E880
 int g_44D14C;
 extern const int g_goalTypes[20] = { 1 };
 extern const int g_goalTargets[20] = { 2 };
