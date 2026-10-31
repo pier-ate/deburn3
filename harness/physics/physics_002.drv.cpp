@@ -17,7 +17,6 @@ CTrackAudio g_trackAudio;                   // 0x0040F270
 void *g_ambientBank;                        // 0x0040FAF0
 int g_partSlotTable[8];                     // 0x003EBFAC
 int g_partPairTable[8];                     // 0x003EBF8C
-PIN_FUNC(Func_1293D0);
 void __stdcall Func_12EBA0(SCarPartFx *fx);     // 0x12EBA0 (fx on the stack, ret 4)
 PIN_FUNC(Func_12EBA0);
 void __stdcall Func_12B390(void *record);       // 0x12B390 (record = fx on the stack, ret 4)
@@ -177,7 +176,7 @@ SPartBoxPts g_partBoxOut;
 void *volatile harness_escape_box[] = {&g_partVerts};
 static __declspec(noinline) void CallBox()
 {
-    SPartBoxPts *r = PartBoxFromVerts(&g_partBoxOut, &g_partVerts);     // 0x131764: eax = out, edx = 0x478a48
+    SPartBoxPts *r = PartBoxFromVerts(&g_partVerts, &g_partBoxOut);     // 0x131764: eax = out, edx = 0x478a48
     BuildHull128180((CPartHull *)&g_partVerts, (const CVec4 *)r);       // 0x131770: edx = the box, eax = 0x478a48
     g_sinkP = (int)r;
 }

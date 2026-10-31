@@ -87,7 +87,7 @@ struct CPartFx
 extern int g_partPairTable[];           // 0x003EBF8C (part -> paired part)
 
 // 0x1293D0 (part=EDX, ECX unused, fx and v on the stack, ret 8; not yet decompiled).
-void __fastcall Func_1293D0(int unused, int part, CPartFx *fx, const CVec4 *v);
+void __stdcall Func_1293D0(int part, CPartFx *fx, const CVec4 *v);
 
 // 0x1280C0 (this=EDI, a=ECX, b=EDX, c and d on the stack, ret 8): view of an object whose +4 holds
 // a block with the point array at +8.
@@ -243,7 +243,7 @@ struct SPartVert { CVec4 pos; CVec4 aux; };                 // 0x20 bytes
 struct SPartVertRef { const SPartVert *verts; };            // the global at 0x478A48 starts with the vertex pointer
 struct SPartBoxPts { CVec4 c[12]; };                           // twelve points: 8 corners, then 4 fitted ones
 // 0x127CC0 (box=EAX, src=EDX, caller-pop; returns box): fits the part box from sixteen vertices.
-SPartBoxPts *PartBoxFromVerts(SPartBoxPts *box, const SPartVertRef *src);
+SPartBoxPts *PartBoxFromVerts(const SPartVertRef *src, SPartBoxPts *box);
 
 // ---- added by p353_phys ----
 // 0x128180 (hull=EAX, src=EDX, caller-pop): fills the twelve-point hull block at hull->m_arr.
@@ -309,7 +309,7 @@ struct SPartVertRefEx : SPartVertRef { const void *mesh; };
 extern SPartVertRefEx g_partVerts;      // 0x00478A48
 // 0x127340 (box=EAX, ref=ECX, probe floats on the stack, ret 4; not yet decompiled): fits the part box from
 // the sixteen vertices `ref` points at.
-void __stdcall PartBoxFit(SPartBoxPts *box, SPartVertRefEx *ref, const float *scale);
+void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *scale);
 struct SPartRefitHull                   // the mesh block 0x1314D0 rebuilds (collision hull layout)
 {
     const unsigned char *tris;          // +0x00 three vertex indices per triangle
