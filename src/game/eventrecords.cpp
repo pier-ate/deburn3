@@ -645,6 +645,14 @@ CRaceSetup *SetupTeamCrash(CEventRequest *request)
     return setup;
 }
 
+// The case 0/1 arms go through an inlined helper: written out twice the tail merge keeps case 1's copy.
+static __forceinline void SetupOnlineRaceArm(SRaceSetupData *data, CEventRequest *request)
+{
+    data->numOpponents = request->NumPlayers() - 1;
+    data->track = request->m_track;
+    data->event = CgsIDFromString(g_onlineRaceEvent);
+}
+
 // FUNCTION: 0x0005fd30  (NONMATCHING only the case 0/1 arms: the game keeps the shared tail in case 0 and case 1 jumps back to it, this build the reverse; tried: case order 0/1 1/0, goto label in case 0 from case 1 either order, default arm, case 0+1 with if/else/ternary/two ifs on the mode = 38, count/event/track copy locals, &arr[0], g_onlineSetup.Data direct, numOpponents-- = worse; suspect: source-different arms merged late per esc33; best score 16)
 // The online set-up (mode 3): the local car first, the other players' cars from slot 7.
 CRaceSetup *SetupOnlineRace(CEventRequest *request)
@@ -664,18 +672,14 @@ CRaceSetup *SetupOnlineRace(CEventRequest *request)
         }
     }
     data->flag = request->m_171 != false;
-    switch (request->m_rules[2]) {
+    switch ((unsigned)request->m_rules[2]) {
     case 0:
         g_onlineSetup.m_mode = &g_onlineRules0;
-        data->numOpponents = request->NumPlayers() - 1;
-        data->track = request->m_track;
-        data->event = CgsIDFromString(g_onlineRaceEvent);
+        SetupOnlineRaceArm(data, request);
         break;
     case 1:
         g_onlineSetup.m_mode = &g_onlineRules1;
-        data->numOpponents = request->NumPlayers() - 1;
-        data->track = request->m_track;
-        data->event = CgsIDFromString(g_onlineRaceEvent);
+        SetupOnlineRaceArm(data, request);
         break;
     case 4:
         g_onlineSetup.m_mode = &g_onlineRules4;

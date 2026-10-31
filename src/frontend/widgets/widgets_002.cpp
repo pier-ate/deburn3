@@ -1146,17 +1146,19 @@ void CFeTallyObj::ShowRight(int parent, bool second, const wchar_t *text)
     }
 }
 
-// FUNCTION: 0x000b8690 (NONMATCHING only the Free call: the game reloads m_extra[0] after pushing m_dict, ours reuses the tested EAX; tried: volatile on the test or the argument (gives the reload but swaps parent/inv ECX/EDX and the constant schedule, score 19; with pivot,size,anchor order 9 diff lines), a copy local, slot pointer (plain/volatile), dict local, int-cast test, CVec2s after Alloc (55), block scope; suspect: the test or argument goes through an inline helper not yet found; best score 8. Setup's this=EAX came from the SetupTallySprite esc44 wrapper)
+// FUNCTION: 0x000b8690 ?Rebuild@CFeTallyObj@@QAEXHH@Z
 void CFeTallyObj::Rebuild(int parent, int inv)
 {
-    if (m_extra[0]) {
+    if (*(CFeSpriteDef * MATCH_VOLATILE *)&m_extra[0]) {   // MATCH_VOLATILE: the game reloads m_extra[0] for the Free call, as in RebuildPair
         m_dict->Free(m_layerB, m_extra[0]);
         m_extra[0] = 0;
     }
     CVec2 size(70.0f, 70.0f);
     CVec2 pivot(0.5f, 0.0f);
     CVec2 anchor(0.0f, 55.0f);
-    m_extra[0] = m_dict->Alloc(parent, m_layerB);
+    int layer = m_layerB;
+    CFeTexDict *dict = m_dict;
+    m_extra[0] = dict->Alloc(parent, layer);
     SetupTallySprite(m_extra[0], &anchor, &pivot, &size, inv, 0);
     char *tail = (char *)m_extra[0] + 0x20;
     *(tail + 0xc) = 2;

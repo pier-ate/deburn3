@@ -732,46 +732,40 @@ unsigned char BreakerPlayedCount(CBreakerState *state, int slot)
 static __forceinline int BreakerFindCarN(const CBreakerState *state, int car)
 {
     int n = state->m_numCars;
-    const int *p = state->m_cars;
-    for (int i = 0; i < n; i++, p++) {
-        if (*p == car)
+    for (int i = 0; i < n; i++) {
+        if (state->m_cars[i] == car)
             return i;
     }
     return -1;
 }
 
-// FUNCTION: 0x0017df50 ?BreakerIdBody@@YAHPAUCBreakerState@@H@Z (NONMATCHING entry registers and loop exit; ours state=ECX car=EAX, original state=EAX car=ECX (`movzx edx,[eax+0x4af]` is the first read), and our loop tail is `cmp eax,edx` where the original checks `cmp ecx,-1` after a found-exit; tried: for/while/pointer loops, named copies of car/state, hoisted scale load, unsigned/uchar count, the found-check `if (i == -1)`; suspect: body allocation gives car the first scratch register, not the declaration; best score 47)
+// FUNCTION: 0x0017df50 ?BreakerIdBody@@YAHPAUCBreakerState@@H@Z
 int BreakerIdBody(CBreakerState *state, int car)
 {
-    int n = state->m_numCars;
-    int i = 0;
-    while (i < n)
-    {
-        if (state->m_cars[i] == car)
-            break;
-        i++;
-    }
-    if (i >= n)
+    int i = BreakerFindCarN(state, car);
+    if (i == -1) {
         return 0;
+    }
     float f = *(float *)(*(char **)(car + 0xcc4) + 0x370);
-    if (f < 0.1f)
+    if (f < 0.1f) {
         f = 0.1f;
-    f = f * 1.69f;
-    if (f > 1.0f)
+    }
+    f *= 1.69f;
+    if (1.0f < f) {
         f = 1.0f;
-    int v = (int)((float)state->m_ids[i] * f);
-    if (v > 100000)
+    }
+    int v = (int)(state->m_ids[i] * f);
+    if (100000 < v) {
         v = 100000;
+    }
     int a = state->m_10;
-    int b = state->m_14;
     a = (a << 16) + (a >> 16);
-    a += b;
-    state->m_10 = a;
-    state->m_14 = a + b;
-    float r = (float)(unsigned)state->m_10 * g_breakerRandScale;
-    r = r * -1.0f;
-    r = r * -25.0f;
-    return v - (int)(unsigned)r;
+    a = state->m_10 = a + state->m_14;
+    state->m_14 = a + state->m_14;
+    float r = g_breakerRandScale * (unsigned)state->m_10;
+    r *= -1.0f;
+    r *= -25.0f;
+    return v - (int)r;
 }
 
 // FUNCTION: 0x0017e030 ?CrashBreakersLeft@@

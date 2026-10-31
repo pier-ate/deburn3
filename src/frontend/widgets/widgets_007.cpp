@@ -974,10 +974,11 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
     const CVec2 *size = (const CVec2 *)c;
     m_active = true;
     m_0B = false;
-    int root = g_feTexDict.m_textureId;
+    unsigned long root = g_feTexDict.m_textureId;
     m_flags = 5;
     Raw<int>(0x1C) = 0;
-    m_0c = g_feTexDict.Alloc(root, m_layer + 1);
+    int layer = m_layer + 1;
+    m_0c = g_feTexDict.Alloc(root, layer);
     ((CFeSpriteDef *)m_0c)->SetupAnchoredRect(d, anchor, &g_feBackdropColour, pivot, size);
     CVec2 cs;
     CVec2 back;

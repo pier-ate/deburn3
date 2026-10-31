@@ -6,7 +6,7 @@
 
 static float kUnitHeight = 25.0f;       // 0x0054F708 (the TU's one local initialiser)
 
-// FUNCTION: 0x00050200  (NONMATCHING: the label's `this` (m_sprites[LABEL]) is loaded into EBX before the pushes, the game loads it into EDX after them, and the bar block schedules differently (pos.x = 30 - 216 runs before the v store); tried: Place with named locals, pos local first, v/u/pos orders, pivot reuse, hoisted label pointer, inline CVec2 temps, text pointer local, bar->size before pos (78, kept); suspect: scheduler tie around the SetText call; best score 78)
+// FUNCTION: 0x00050200 ?Init@CB3HUDEscapeDistance@@QAEXXZ
 void CB3HUDEscapeDistance::Init()
 {
     m_active = true;
@@ -22,20 +22,16 @@ void CB3HUDEscapeDistance::Init()
     m_sprites[BAR] = view->AllocSprite(pool, root);
 
     CVec2 pivot(1.0f, 0.5f);
-    CVec2 pos(0.0f, kHudTop - 22.0f);
-    m_sprites[LABEL]->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
-                              &pivot, g_textBank->strings[TEXT_DISTANCE]);
-
+    CVec2 labelPos(0.0f, kHudTop - 22.0f);
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&labelPos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
+                                             &pivot, g_textBank->strings[TEXT_DISTANCE]);
+    CVec2 barSize(216.0f, 27.0f);
+    CVec2 barPos(30.0f, 14.0f);
     CHudSprite *bar = m_sprites[BAR];
-    CVec2 size(216.0f, 27.0f);
-    float texScale = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    bar->v = 0.0f;
-    bar->u = texScale * (size.y / size.x);
-    bar->size = size;
-    bar->pos = CVec2(30.0f, 14.0f) - size * CVec2(1.0f, 0.5f);
-    bar->colour = g_hudManager.barColour;
-    bar->draw = HudDrawBar;
-
+    float *uv = &bar->u;
+    uv[1] = 0.0f;
+    uv[0] = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (27.0f / 216.0f);
+    bar->Place(barPos, pivot, barSize, g_hudManager.barColour, HudDrawBar);
     Refresh();
 }
 
@@ -43,6 +39,35 @@ void CB3HUDEscapeDistance::Init()
 void CB3HUDEscapeDistance::Update(float dt)
 {
     Refresh();
+}
+
+// CRaceProgress::LapDistance (0x194380) expanded (the point-to-point test folds away in Refresh).
+static __forceinline float RacerLapDistance(CRaceProgress *p)
+{
+    if (g_raceState.numSplits == 0)
+        return 0.0f;
+    CSplit *sp = g_raceState.splits;
+    float start = 0.0f;
+    if (p->split)
+        start = sp[p->split - 1].distance;
+    float seg = sp[p->split].distance - start;
+    if (g_raceState.pointToPoint)
+        return p->splitFrac * seg + start;
+    return RaceLength(p->lapIndex + 1) + (p->splitFrac * seg + start);
+}
+
+// Distance left for a racer to cover (inlined into Refresh).
+static inline float DistanceToGo(CRaceProgress *p)
+{
+    float d;
+    if (g_raceState.pointToPoint) {
+        float total = RaceLength(p->numLaps);
+        d = total - RacerLapDistance(p) - p->distanceOffset;
+    } else {
+        float total = RaceLength(p->numLaps);
+        d = total - p->LapProgress();
+    }
+    return d;
 }
 
 // FUNCTION: 0x000503e0  (NONMATCHING: IntToWStr stand-in convention (out pushed, game passes EAX); register allocation of this/p)
@@ -58,19 +83,10 @@ void CB3HUDEscapeDistance::Refresh()
     }
 
     float distance;
-    if (leader) {
-        CRaceProgress *p = &leader->progress;
-        CSplit *splits = g_raceState.splits;
-        if (g_raceState.pointToPoint) {
-            float total = (float)p->numLaps * splits[g_raceState.numSplits - 1].distance;
-            distance = total - p->SplitDistance() - p->distanceOffset;
-        } else {
-            float total = (float)p->numLaps * splits[g_raceState.numSplits - 1].distance;
-            distance = total - p->LapProgress();
-        }
-    } else {
+    if (leader)
+        distance = DistanceToGo(&leader->progress);
+    else
         distance = 0.0f;
-    }
 
     int unit;
     if (g_language == 0 || g_language == 1) {

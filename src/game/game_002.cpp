@@ -2,6 +2,7 @@
 // tu 8, 0x17910-0x17C50).
 #include <string.h>
 #include "game/input.h"
+#include "core/rdataconst.h"
 
 // FUNCTION: 0x00017910
 bool CInput::MenuRight(char player)
@@ -39,16 +40,29 @@ bool CInput::MenuPressed10(char player)
     return false;
 }
 
-// FUNCTION: 0x000179d0  (NONMATCHING: the two hoisted constants load in the other order: the original loads the dead zone before zeroing XMM1; esc11: same registers, only the emission order of the two loop-invariant constants differs (same kind as 0x24A40/0x380D0); tried 0.0f < v, local v, pad local, PressValue body shapes, open-coded body with dz/zero locals hoisted, literal 0.15f, kPadDeadZone < Abs, do-while, continue, else-zero, harness file order, /d2 -inlT56 -inlfcsw20, sv66: int result flag, while loop, continue-guards, CPad *p local, open-coded else-zero, driver fn using kPadDeadZone first; suspect: c2 constant-hoist order from global constant numbering in the whole game module, not source; best score 6)
+// FUNCTION: 0x000179d0 ?ButtonAPressed@CInput@@QAE_N_ND@Z
+// esc11 constant-hoist order: matches with the dead zone as an extern const (g_k384A80, defined in a nogl harness file), not the kPadDeadZone constexpr (ddcb5)
 // Analogue value 12 of the player's pads, optionally only on the frame it was pressed.
 bool CInput::ButtonAPressed(bool edge, char player)
 {
     CPad *list[kNumPads];
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
-        if (list[i] && list[i]->PressValue(12, edge) > 0.0f) {
-            m_b38 = i;
-            return true;
+        CPad *pad = list[i];
+        if (pad) {
+            CPadDevice *device = pad->device;
+            float v = 0.0f;
+            if (device->connected) {
+                v = device->value[12];
+                if (edge && !device->JustPressed(12))
+                    v = 0.0f;
+            }
+            if (Abs(v) > g_k384A80)
+                pad->lastActive = g_timeNow;
+            if (v > 0.0f) {
+                m_b38 = i;
+                return true;
+            }
         }
     }
     return false;
