@@ -29,23 +29,83 @@ static void (*volatile g_fpWrap540)();
 static __declspec(noinline) void __fastcall WrapSink540(int a, int b) { g_wrapSink540[0] = a; g_wrapSink540[1] = b; }
 void *volatile g_wrapSinkPin540[] = { (void *)&WrapSink540 };
 static float g_tcF540, g_tcF2540;
+// The real body (ddcb4: the sink-shaped stand-in moved 0xC1ED0's call set-up).
 float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
-                          const unsigned short **next, bool flag)
+                           const unsigned short **next, bool flag)
 {
-    CONV_STACK(next);
-    CONV_STACK(flag);
-    WrapSink540((int)cursor, (int)text);
-    int t = g_wrapSink540[6];
-    g_tcF540 = scale;
-    XmmBusy3();
-    g_tcF2540 = scale;
-    WrapSink540(t, 3);
-    g_wrapSink540[3] = (int)font;
-    g_wrapSink540[4] = (int)font + t;
-    g_wrapSink540[7] = t;
-    g_wrapSink540[6] = t + 1;
-    *next = (const unsigned short *)g_wrapSink540[5];
-    return g_tcF2540;
+    // NEED but not W: 0xC1ED0 keeps one fixed aligned frame around its FeWrapLine calls (all pushes at
+    // entry), while 0xC21F0, which calls only FeWrapLine, is not NEED (depth 1) and shrink-wraps its saves.
+    const unsigned short **out = next;
+    float limit = scale / font->texSize.x;
+    bool sawSpace = false;
+    unsigned short c = *text;
+    while (c == ' ' || c == 0x0A) {
+        c = *++text;
+        if (!c) {
+            *out = text;
+            *cursor = text;
+            return 0.0f;
+        }
+    }
+    if (!font)
+        AlignNeedLeaf0();
+    *cursor = text;
+    const CFontGlyph *g = font->Find(*text);
+    c = *++text;
+    float x = 0.0f - g->offset.x;
+    float best;
+    const unsigned short *brk = 0;
+    if (c) {
+        do {
+            if (c == 0x0A) {
+                float e = g->offset.x + g->uvSize.x + x;
+                if (e >= limit && sawSpace)
+                    goto atBreak;
+                *out = text;
+                return e * font->texSize.x;
+            }
+            if (c == ' ') {
+                float e = g->offset.x + g->uvSize.x + x;
+                sawSpace = true;
+                if (e >= limit) {
+                    if (brk)
+                        goto atBreak;
+                    goto tail;
+                }
+                brk = text;
+                best = e;
+            }
+            if (flag && !sawSpace) {
+                float e = g->offset.x + g->uvSize.x + x;
+                if (limit > e)
+                    best = e;
+            }
+            x = g->advance + x;
+            g = font->Find(c);
+            if (flag && !sawSpace && x >= limit) {
+                x = (x - g->advance) + g->offset.x + g->uvSize.x;
+                *out = text - 1;
+                return x * font->texSize.x;
+            }
+            c = *++text;
+        } while (c);
+    }
+tail:
+    if (brk || flag) {
+        if (g->offset.x + g->uvSize.x + x >= limit) {
+            if (!brk) {
+                if (flag)
+                    *out = text - 1;
+                return best * font->texSize.x;
+            }
+            goto atBreak;
+        }
+    }
+    *out = text;
+    return (g->offset.x + g->uvSize.x + x) * font->texSize.x;
+atBreak:
+    *out = brk;
+    return best * font->texSize.x;
 }
 
 extern unsigned short *g_feTextHeap;
@@ -78,9 +138,15 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_clob540();
     g_wrapSink540[2] += size;
 }
+// The game's callers (Open 0xB?, OnPlayerName) reach 0xC1ED0 with an aligned stack: call it from a provider.
+static __declspec(noinline) void CallC1ED0(CB3ChatDisplayComponent *w, const unsigned short *text, const char *tag)
+{
+    ALIGN_PROVIDER();
+    w->Func_C1ED0(text, tag);
+}
 extern "C" __declspec(dllexport) void HarnessEntry3(CB3ChatDisplayComponent *w, const unsigned short *text, const char *tag)
 {
-    w->Func_C1ED0(text, tag);
+    CallC1ED0(w, text, tag);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
 {

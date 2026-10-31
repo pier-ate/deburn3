@@ -19,6 +19,7 @@
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
 #include "core/rdataconst.h"
+#include "vehicle/collisionhull.h"      // Vec4Min
 
 static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row.m_pad30[4]; }
 
@@ -455,7 +456,7 @@ bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
     return true;
 }
 
-// FUNCTION: 0x0008b370 (NONMATCHING branch layout: orig pushes ESI before the a[1] split and shares the return blocks (jne to the common test, bl holds b[3]/b[2]); ours threads the jumps and pops without ESI; tried: nested if/else vs two ifs (also for the a[3]/a[2] flag pairs), typed struct, ge/le operand order, goto neg/pos labels at the end in two orders; the a[1]==0 paths do not share the ESI-saving exit blocks the game shares, and the last score compare becomes setle/dec instead of jl/jg)
+// FUNCTION: 0x0008b370 ?CompareBoardRows@@YAHPBX0@Z
 // qsort callback of the board: empty rows last, then the flagged rows (descending +0x10, descending
 // score, ascending +0x14), the second-flag rows by float key, the rest by score.
 int __cdecl CompareBoardRows(const void *pa, const void *pb)
@@ -483,27 +484,27 @@ int __cdecl CompareBoardRows(const void *pa, const void *pb)
             return -1;
         if (*(int *)(a + 0x14) > *(int *)(b + 0x14))
             return 1;
-        return 0;
-    }
-    if (a[3]) {
-        if (!b[3])
+    } else {
+        if (a[3]) {
+            if (b[3]) {
+                if (*(float *)(b + 8) > *(float *)(a + 8))
+                    return -1;
+                return 1;
+            }
+        }
+        if (a[3])
             return -1;
-        if (*(float *)(b + 8) > *(float *)(a + 8))
-            return -1;
-        return 1;
-    }
-    if (b[3])
-        return 1;
-    if (a[2]) {
-        if (!b[2])
+        if (b[3])
             return 1;
-    } else if (b[2]) {
-        return -1;
+        if (!a[2] && b[2])
+            return -1;
+        if (a[2] && !b[2])
+            return 1;
+        if (*(int *)(a + 0x2C) < *(int *)(b + 0x2C))
+            return 1;
+        if (*(int *)(a + 0x2C) > *(int *)(b + 0x2C))
+            return -1;
     }
-    if (*(int *)(a + 0x2C) < *(int *)(b + 0x2C))
-        return 1;
-    if (*(int *)(a + 0x2C) > *(int *)(b + 0x2C))
-        return -1;
     return 0;
 }
 
@@ -669,43 +670,58 @@ struct SPromptOwner
     CVec4 colour;                       // 0x30
 };
 
-// FUNCTION: 0x0008a340 ?DrawPromptText@@YAXPBUCVec2@@0PAGPBUSPromptOwner@@PBUSPromptText@@@Z (NONMATCHING structure, calls and the out-of-line WStrCpy/WStrCat agree; the game builds the owner-space sprite through stack round trips (integer moves of each float) and calls a pointer-form min helper (esi/edi to minps), and keeps the 1.0 vector as four scalar stores; ours schedules the maths in registers; tried: _mm_set_ps1 vs scalar limit, inline_depth(0) (inlined nothing else), HARNESS-LINK -inlT56)
-// // Draws a prompt text: when `buf` is given the text is copied there and cut (and "& " appended)
+// The placed quad a prompt sprite's draw callback gets (the head of a CHudSprite).
+struct SPromptQuad
+{
+    CVec2 pos;
+    CVec2 size;
+    CVec4 colour;
+};
+
+// FUNCTION: 0x0008a340 ?DrawPromptText@@YAXPBUCVec2@@0PAGPBUSPromptOwner@@PBUSPromptText@@@Z (MATCH with the SPromptQuad + Vec4Min form, ddcb4; the cut mark is the .rdata string L"\x2026")
+// Draws a prompt text: when `buf` is given the text is copied there and cut (and "& " appended)
 // until it fits `maxSize->x`; then it is laid out by SetPromptText and drawn through the
 // resulting sprite's own draw callback in the owner's space.
 void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf,
                     const SPromptOwner *owner, const SPromptText *item)
 {
-    CVec4 limit;
-    limit.x = limit.y = limit.z = limit.w = 1.0f;
-    if (*item->text == 0)
-        return;
-    const unsigned short *text = item->text;
-    if (buf) {
-        WStrCopy(buf, item->text);
-        float w = HudFontTextWidth(item->font, buf) * item->height;
-        if (w > maxSize->x) {
-            float ell = HudFontTextWidth(item->font, L"& ") * item->height;
-            int len = WStrLen(buf);
-            w = HudFontTextWidth(item->font, buf) * item->height;
-            while (len > 0 && ell + w > maxSize->x) {
-                buf[--len] = 0;
-                w = HudFontTextWidth(item->font, buf) * item->height;
+    CVec4 colourMax;
+    colourMax.x = 1.0f;
+    colourMax.y = 1.0f;
+    colourMax.z = 1.0f;
+    colourMax.w = 1.0f;
+    if (*item->text) {
+        const unsigned short *text;
+        if (buf) {
+            WStrCopy(buf, item->text);
+            text = buf;
+            float textWidth = HudFontTextWidth(item->font, buf);
+            float width = textWidth * item->height;
+            if (maxSize->x < width) {
+                float ellipsisWidth = HudFontTextWidth(item->font, L"\x2026") * item->height;   // 0x3925AC
+                int len = WStrLen(buf);
+                width = item->height * HudFontTextWidth(item->font, buf);
+                while ((0 < len) && ellipsisWidth + width > maxSize->x) {
+                    buf[--len] = 0;
+                    width = HudFontTextWidth(item->font, buf) * item->height;
+                }
+                WStrCat(buf, L"\x2026");
             }
-            WStrCat(buf, L"& ");
+        } else {
+            text = item->text;
         }
-        text = buf;
+        CVec2 pos = *anchor + *maxSize * item->pivot;
+        CHudSprite sprite;
+        sprite.SetPromptText(item->font, text, &pos, &item->pivot, &item->colour, item->a, item->b, 0, item->height, 0, 3.4028235e38f);
+        SPromptQuad quad;
+        quad.pos = sprite.pos;
+        quad.size = sprite.size;
+        quad.colour = sprite.colour;
+        quad.pos = owner->origin + owner->scale * quad.pos;
+        quad.size = owner->scale * quad.size;
+        quad.colour = Vec4Min(quad.colour * owner->colour, colourMax);
+        sprite.draw((CHudSprite *)&quad, &sprite.u);
     }
-    CVec2 pos(anchor->x + maxSize->x * item->pivot.x, anchor->y + item->pivot.y * maxSize->y);
-    CHudSprite spr;
-    spr.SetPromptText(item->font, text, &pos, &item->pivot, &item->colour, item->a, item->b, 0,
-                      item->height, 0, 3.4028235e38f);
-    CHudSprite out;
-    out.pos = CVec2(owner->origin.x + owner->scale.x * spr.pos.x,
-                    owner->origin.y + owner->scale.y * spr.pos.y);
-    out.size = CVec2(owner->scale.x * spr.size.x, owner->scale.y * spr.size.y);
-    out.colour = CVec4(_mm_min_ps((spr.colour * owner->colour).v, limit.v));
-    spr.draw(&out, &spr.u);
 }
 
 // The two button names of a prompt (indexes above 9 mean "none") and the prompt box itself.

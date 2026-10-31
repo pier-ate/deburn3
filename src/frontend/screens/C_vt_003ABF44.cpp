@@ -119,7 +119,7 @@ bool C_vt_003ABF44::Show()
 // The online player record's input words read by Slot0 (placeholder names).
 static inline unsigned short PadWord(COnlinePlayerInput *p, int off) { return *(unsigned short *)((char *)p + off); }
 
-// FUNCTION: 0x000804d0 (NONMATCHING cursor update: game keeps list.pos in ECX with `dec ecx` after `xor ecx,ecx; mov cx,[esi+8]` and does not merge the three SetValue+Func_806D0 tails; ours merges them and loads pos differently; tried: ushort/int pos, goto form, cur local, per-case returns)
+// FUNCTION: 0x000804d0 ?Slot0@C_vt_003ABF44@@UAEXXZ (MATCH: list.pos-- / ++ in place, `int selected = list.pos`, break out of the switch to the shared Func_806D0; ddcb4)
 // Per-frame input of the menu: back leaves (phase 4), up/down move the cursor (re-laying out the grid
 // panel), accept on the last entry continues (phase 3).
 void C_vt_003ABF44::Slot0()
@@ -142,11 +142,10 @@ void C_vt_003ABF44::Slot0()
         }
         return;
     }
-    int pos;
     if (PadWord(p, 0x28) && v->list.pos) {
-        pos = v->list.pos - 1;
+        v->list.pos--;
     } else if (PadWord(p, 0x34) && v->list.pos + 1 < v->list.count) {
-        pos = v->list.pos + 1;
+        v->list.pos++;
     } else {
         if (PadWord(p, 0x40) && v->list.pos == 3) {
             g_feScreenPhase = 3;
@@ -164,21 +163,18 @@ void C_vt_003ABF44::Slot0()
         }
         return;
     }
-    v->list.pos = (unsigned short)pos;
-    v->selection = (unsigned short)pos;
-    switch ((unsigned short)pos) {
+    int selected = v->list.pos;
+    v->selection = selected;
+    switch (selected) {
     case 0:
         g_widgetMgr.m_w6548.SetValue(1);
-        Func_806D0();
-        return;
+        break;
     case 1:
         g_widgetMgr.m_w6548.SetValue(2);
-        Func_806D0();
-        return;
+        break;
     case 2:
         g_widgetMgr.m_w6548.SetValue(0);
-        Func_806D0();
-        return;
+        break;
     case 3:
         g_widgetMgr.m_w6548.FreeSprites();
         break;

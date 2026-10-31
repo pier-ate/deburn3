@@ -32,7 +32,24 @@ int SongFlagsToChoice(unsigned flags);
 void C_vt_003ABED4_Layout(C_vt_003ABED4 *screen);   // 0x837F0 (this=ESI; the layout)
 void __stdcall Func_84570(C_vt_003ABED4 *screen);   // 0x84570 (defined below)
 
-// FUNCTION: 0x00083500 (NONMATCHING the inlined SetMode(3) (same allocation failure as Slot1 0x848A0) takes the registers: this goes to the stack ([ebp+8], the original keeps it in EBX and puts the constant 3 in ESI) and the frame is `and esp,-8` where the game has -16; without the SetMode call this arrives in EBX; tried: direct call from HarnessEntry, noinline caller helper, CVec4 locals in the FadeTo/layout stand-ins, SS_R7B stand-ins, mode local / if-else forms)
+static __forceinline void ResetSoundtrackFader()
+{
+    CONV_ALIGN16_OBJ();
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = 9;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
+    g_feTexDict.m_layers[hi].mode = 0x10;
+    g_feTexDict.m_layers[lo].mode = 8;
+}
+
+// FUNCTION: 0x00083500 (NONMATCHING only the store order differs: the game stores g_feCurrentScreen/flag/timer/phase before this->m_9B8/m_9BC, ours hoists the m_9B8/m_9BC stores above them (7 operand, 3 moved); ResetSoundtrackFader helper (CONV_ALIGN16_OBJ) + g_musicPlayer.m_538 branch ported from ddc took 132 -> 27; tried earlier: direct call from HarnessEntry, noinline caller helper, CVec4 locals in stand-ins, SS_R7B stand-ins; best score 27)
 // Entering the soundtrack screen: sets up the caption, the hints and the fader, switches the music
 // player to mode 3 and starts the preview of the current soundtrack.
 bool C_vt_003ABED4::Activate()
@@ -64,19 +81,12 @@ bool C_vt_003ABED4::Activate()
         g_widgetMgr.m_w0A98.SetText(0xE, (const unsigned short *)&g_musicPlayer.m_4ec[4]);
         g_widgetMgr.m_w0D80.Func_D4700(PromptMask(g_soundtrackModeTextIds[mode], 0), 3);
     }
+    ResetSoundtrackFader();
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    fader.m_64 = g_feFlag_55927D;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = 9;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_feTexDict.m_layers[hi].mode = 0x10;
-    g_feTexDict.m_layers[lo].mode = 8;
-    fader.FadeTo(fader.m_64 ? 1.0f : 0.8f);
+    if (fader.m_64)
+        fader.FadeTo(1.0f);
+    else
+        fader.FadeTo(0.8f);
     fader.Update();
     g_widgetMgr.m_w0A7C.Refresh();
     g_musicPlayer.SetMode(3);

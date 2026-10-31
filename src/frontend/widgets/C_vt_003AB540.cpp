@@ -262,53 +262,52 @@ void CB3ChatDisplayComponent::Release()
 
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60 (sprite=ESI)
 
-// FUNCTION: 0x000c1ed0 ?Func_C1ED0@CB3ChatDisplayComponent@@QAEXPBGPBD@Z (NONMATCHING structure/calls/constants and the nine unrolled row copies are right; register homes differ: game keeps tag in EBX (loaded at entry, reloaded at the loop head), rows in [esp+0x14], the flag in the dead `this` arg slot [esp+0x38], and has a dead [esp+0x1c] strlen result (frame 0x24 vs ours 0x20, rows in EBX); tried: tag copy local, volatile rows, flag as int, locals after the early return, named strlen local)
+// FUNCTION: 0x000c1ed0 ?Func_C1ED0@CB3ChatDisplayComponent@@QAEXPBGPBD@Z
 // Appends a line of text at the bottom of the ten-row log: every row moves up one (nine short and nine
 // long copies), the new line is wrapped to the box width, and the first row of the entry carries `tag`
 // followed by a colon in the short column (later rows get a blank).
 void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char *tag)
 {
-    int rows = 10;
-    bool flag = false;
-    if (!m_active)
-        return;
-    float limit = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
-    const unsigned short *cursor = text;
-    const unsigned short *next;
-    FeWrapLine(&cursor, text, g_fontSmall, limit, &next, true);
-    if (cursor == next)
-        return;
-    for (;;) {
-        rows--;
-        for (int k = 0; k < 9; k++) {
-            memcpy(Raw<unsigned short *>(0x7F0 + k * 4), Raw<unsigned short *>(0x7F4 + k * 4), 0x20);
-            memcpy(Raw<unsigned short *>(0x818 + k * 4), Raw<unsigned short *>(0x81C + k * 4), 0x80);
+    int rowsLeft = 10;
+    bool tagWritten = false;
+    if (m_active) {
+        float wrapWidth = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
+        const unsigned short *lineStart = text;
+        const unsigned short *lineEnd;
+        FeWrapLine(&lineStart, text, g_fontSmall, wrapWidth, &lineEnd, true);
+        if (lineStart == lineEnd)
+            return;
+        for (;;) {
+            rowsLeft--;
+            for (int row = 0; row < 9; row++) {
+                memcpy(Raw<unsigned short *>(0x7F0 + row * 4), Raw<unsigned short *>(0x7F4 + row * 4), 0x20);
+                memcpy(Raw<unsigned short *>(0x818 + row * 4), Raw<unsigned short *>(0x81C + row * 4), 0x80);
+            }
+            if (!tagWritten && strlen(tag) != 0) {
+                char tagText[0x11];
+                _snprintf(tagText, 0x11, "%s:", tag);
+                Utf8ToUnicode(tagText, Raw<unsigned short *>(0x814), 0x11);
+                tagWritten = true;
+                FeSpriteFunc_1C4A60(m_860);
+                wrapWidth = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
+                rowsLeft = 9;
+            } else {
+                Raw<unsigned short *>(0x814)[0] = 0x20;
+                Raw<unsigned short *>(0x814)[1] = 0;
+            }
+            FeWrapLine(&lineStart, lineStart, g_fontSmall, wrapWidth, &lineEnd, true);
+            if (lineStart == lineEnd)
+                break;
+            int byteCount = (int)(lineEnd - lineStart) * 2;
+            memcpy(Raw<unsigned short *>(0x83C), lineStart, byteCount);
+            *(unsigned short *)((char *)Raw<unsigned short *>(0x83C) + byteCount) = 0;
+            lineStart = lineEnd;
+            if (*lineEnd == 0)
+                break;
         }
-        if (!flag && strlen(tag) != 0) {
-            char buf[0x11];
-            _snprintf(buf, 0x11, "%s:", tag);
-            Utf8ToUnicode(buf, Raw<unsigned short *>(0x814), 0x11);
-            flag = true;
-            FeSpriteFunc_1C4A60(m_860);
-            limit = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
-            rows = 9;
-        } else {
-            unsigned short *name = Raw<unsigned short *>(0x814);
-            name[0] = 0x20;
-            name[1] = 0;
-        }
-        FeWrapLine(&cursor, cursor, g_fontSmall, limit, &next, true);
-        if (cursor == next)
-            break;
-        int len = (int)(next - cursor) * 2;
-        memcpy(Raw<unsigned short *>(0x83C), cursor, len);
-        *(unsigned short *)((char *)Raw<unsigned short *>(0x83C) + len) = 0;
-        cursor = next;
-        if (*next == 0)
-            break;
+        Func_C21F0(rowsLeft - 1);
+        FeSpriteFunc_1C4A60(m_860);
     }
-    Func_C21F0(rows - 1);
-    FeSpriteFunc_1C4A60(m_860);
 }
 
 // FUNCTION: 0x000c21f0 ?Func_C21F0@CB3ChatDisplayComponent@@QAEXH@Z (NONMATCHING frame 0x88 vs 0x8c: the game spills the row counter i and keeps `next` in EDX across the memcpy (len in EBX), mine keeps i in EBX and reloads next from the stack after the stores; the rest of the shape and XMM4 limit match; tried: i>=1, i outside for, split condition, end local, cursor assigned before the copy)

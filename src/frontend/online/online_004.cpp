@@ -129,6 +129,13 @@ void COnlineScreen3ABDF4::Slot0()
     }
 }
 
+static __forceinline void SetMenuItem(CMenuItem *item, const unsigned short *text, bool enabled)
+{
+    item->text = text;
+    item->enabled = enabled;
+    item->highlight = false;
+}
+
 // FUNCTION: 0x000a8b80 ?CloseMenuWidget@@YAXXZ
 // Closes the menu widget (g_widgetMgr+0xAC4) if it is open. Inlined in most callers; this is the
 // out-of-line copy (a tail jump to the widget's Release).
@@ -138,30 +145,21 @@ inline void CloseMenuWidget()
         g_widgetMgr.m_w0AC4.Release();
 }
 
-// FUNCTION: 0x000a7ff0 ?ResetMenu@COnlineScreen3ABDF4@@ (NONMATCHING items[2]/[3] stores go through ESI+0x10 instead of EDI+0x40 (6 lines); tried: local items pointer placement (before [2], before [3], at top), m_items everywhere with list local or &m_list (lea esi then hoists one item earlier, 33), items only for [3] (11); esc187: items local only for Setup with m_items stores (33, before [2] or at the top), CMenuItem refs for [2]/[3] (18), no locals (33); suspect: game's lea esi sits before [2] without feeding the stores: maybe an inlined helper taking items/list params; best score 6)
+// FUNCTION: 0x000a7ff0 ?ResetMenu@COnlineScreen3ABDF4@@ (MATCH with the SetMenuItem __forceinline helper, ddcb4)
 // Back to the four-entry main menu (this EDI); leaves any lobby game still open.
 void COnlineScreen3ABDF4::ResetMenu()
 {
     CONV_ALIGN_NEED();      // W in the game: PollLeavePrompt 0xA8E60 pads for it (esc97)
     m_state = STATE_MENU;
-    m_items[0].text = g_textBank->strings[0x417];
-    m_items[0].enabled = false;
-    m_items[0].highlight = false;
-    m_items[1].text = g_textBank->strings[0x416];
-    m_items[1].enabled = false;
-    m_items[1].highlight = false;
-    CMenuItem *items = m_items;
-    items[2].text = g_textBank->strings[0x399];
-    items[2].enabled = false;
-    items[2].highlight = false;
-    items[3].text = g_textBank->strings[0x418];
-    items[3].enabled = false;
-    items[3].highlight = false;
-    CFeListPos *list = &m_list;
-    list->pos = 0;
-    list->count = 4;
+    SetMenuItem(&m_items[0], g_textBank->strings[0x417], false);
+    SetMenuItem(&m_items[1], g_textBank->strings[0x416], false);
+    SetMenuItem(&m_items[2], g_textBank->strings[0x399], false);
+    SetMenuItem(&m_items[3], g_textBank->strings[0x418], false);
+    CFeListPos *menuList = &m_list;
+    menuList->pos = 0;
+    menuList->count = 4;
     CloseMenuWidget();
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_items, false, kScreenWidth, false);
     g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     if (g_fe_57BD1C) {
@@ -684,7 +682,7 @@ extern CVec2 g_fe_406C80;
 extern CVec2 g_fe_406C88;
 extern CVec2 g_fe_4A3270;
 
-// FUNCTION: 0x000a8ba0 (NONMATCHING frame 0x18, the global copies, SetupAnchoredRect, the operator* / operator- chain and the C21F0/SetupPanelEx calls match; left: root->pos store schedule (game loads m_root early, stores x as an integer from the temp, then y+2 through a stack copy; ours stores x through xmm0 and loads m_root late) so the register choice differs from there to the end; tried: named prod local, operator+ with CVec2(0,2), pos=off then pos.y fix, x/y separate stores, scoped anchor (fixed frame size))
+// FUNCTION: 0x000a8ba0 (MATCH: spritePos local, y += 2, root loaded into a local, then the pos store; ddcb4)
 // Sets up the help text box after a pop-up state (called from RestoreState): hides the prompt
 // widget, copies the layout into the text widget g_widgetMgr+0x4160 and builds its frame sprites.
 void Func_A8BA0()
@@ -700,8 +698,10 @@ void Func_A8BA0()
         CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
         w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feListColour, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
     }
-    CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x848) * w.Raw<CVec2>(0x850);
-    w.m_root->pos = CVec2(off.x, off.y + 2.0f);
+    CVec2 spritePos = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x850) * w.Raw<CVec2>(0x848);
+    spritePos.y += 2.0f;
+    CFeSpriteDef *root = w.m_root;
+    root->pos = spritePos;
     w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
     ((CFeSpriteSetup *)w.m_864)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x850), 0x1E, 0);
     w.Func_C21F0(9);
@@ -735,7 +735,7 @@ bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4,
     return true;
 }
 
-// FUNCTION: 0x000a8ea0 ?PollLobbyRequest@COnlineScreen3ABDF4@@ (NONMATCHING block order: the game tests status 1, then 2, with the case-2 transition inline and the case-1 block after it; ours hoists the 0/1 constants and puts the flag block first; tried: switch/fallthrough, if-else chain, duplicate OnlineScreenBack per case)
+// FUNCTION: 0x000a8ea0 ?PollLobbyRequest@COnlineScreen3ABDF4@@ (MATCH with the Play tail written in each case, ddcb4)
 // State 8 (waiting for the lobby while leaving): any answer backs out of the screen.
 void COnlineScreen3ABDF4::PollLobbyRequest()
 {
@@ -748,7 +748,12 @@ void COnlineScreen3ABDF4::PollLobbyRequest()
         g_feScreenPhase = 4;
         if (g_sfx.m_backStarted)
             return;
-        break;
+        g_sfx.m_backStarted = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+        else
+            g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        return;
     case LOBBYREQ_FAILED:
         lobby->m_failed = false;
         lobby->m_busy = false;
@@ -759,15 +764,15 @@ void COnlineScreen3ABDF4::PollLobbyRequest()
         g_feScreenPhase = 4;
         if (g_sfx.m_backStarted)
             return;
-        break;
+        g_sfx.m_backStarted = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+        else
+            g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        return;
     default:
         return;
     }
-    g_sfx.m_backStarted = true;
-    if (g_sfx.m_enabled)
-        g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-    else
-        g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
 }
 
 // FUNCTION: 0x000a8e60 ?PollLeavePrompt@COnlineScreen3ABDF4@@
@@ -942,47 +947,54 @@ void COnlineScreen3ABDF4::Func_A8F80()
     }
 }
 
-// FUNCTION: 0x000a84a0 ?Func_A84A0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING this=EDI and the flag logic match; the game computes &m_items (ESI) and &m_list (EBP) inside each arm of the m_464 test and keeps ESI/EBX/EBP saved (sub esp,8 + 3 pushes), ours hoists the leas before the compare (EBX) and saves fewer registers; tried: top locals, per-arm locals, phi locals, direct m_items/m_list)
+// FUNCTION: 0x000a84a0 ?Func_A84A0@COnlineScreen3ABDF4@@QAEXXZ
 // State 3: rebuilds the buddy-name menu for the picked name. The roster entry's pending / online /
 // invited / blocked flags choose which of the five rows are greyed out (this EDI).
 void COnlineScreen3ABDF4::Func_A84A0()
 {
     CONV_ALIGN_NEED();
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool pending = entry && BuddyRosterIsPending(entry) == 1;
+    bool pending;
+    if (!entry)
+        pending = false;
+    else
+        pending = BuddyRosterIsPending(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool online = entry && BuddyRosterFlag(entry) == 1;
+    bool online;
+    if (!entry)
+        online = false;
+    else
+        online = BuddyRosterFlag(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool invited = entry && BuddyRosterIsInvited(entry) == 1;
+    bool invited;
+    if (!entry)
+        invited = false;
+    else
+        invited = BuddyRosterIsInvited(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool blocked = entry && BuddyRosterIsBlocked(entry) == 1;
+    bool blocked;
+    if (!entry)
+        blocked = false;
+    else
+        blocked = BuddyRosterIsBlocked(entry) == 1;
     bool plain = !pending && !invited && !blocked;
+    CFeListPos *menuList;
     if (m_464 == m_gameList.pos) {
-        m_items[0].text = g_textBank->strings[0x4f];
-        m_items[0].enabled = false;
-        m_items[0].highlight = false;
-        m_list.count = 1;
+        menuList = &m_list;
+        SetMenuItem(&m_items[0], g_textBank->strings[0x4f], false);
+        menuList->count = 1;
     } else {
-        m_items[0].text = g_textBank->strings[0x4e];
-        m_items[0].enabled = !(plain && g_buddyClient.m_connected);
-        m_items[0].highlight = false;
-        m_items[1].text = g_textBank->strings[0x1c];
-        m_items[1].enabled = !(pending && g_buddyClient.m_connected);
-        m_items[1].highlight = false;
-        m_items[2].text = g_textBank->strings[0x4f];
-        m_items[2].enabled = false;
-        m_items[2].highlight = false;
-        m_items[3].text = g_textBank->strings[0x1f];
-        m_items[3].enabled = online || !g_buddyClient.m_connected;
-        m_items[3].highlight = false;
-        m_items[4].text = g_textBank->strings[0x42b];
-        m_items[4].enabled = false;
-        m_items[4].highlight = false;
-        m_list.count = 5;
+        SetMenuItem(&m_items[0], g_textBank->strings[0x4e], !(plain && g_buddyClient.m_connected));
+        SetMenuItem(&m_items[1], g_textBank->strings[0x1c], !(pending && g_buddyClient.m_connected));
+        SetMenuItem(&m_items[2], g_textBank->strings[0x4f], false);
+        SetMenuItem(&m_items[3], g_textBank->strings[0x1f], online || !g_buddyClient.m_connected);
+        SetMenuItem(&m_items[4], g_textBank->strings[0x42b], false);
+        menuList = &m_list;
+        menuList->count = 5;
     }
-    m_list.pos = 0;
+    menuList->pos = 0;
     CloseMenuWidget();
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_items, false, kScreenWidth, false);
     m_state = STATE_3;
     g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
