@@ -31,8 +31,10 @@ GAME = (0x11000, 0x1CF05E)
 def attempted():
     out = {}
     for f in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
-        for m in re.finditer(r"//\s*FUNCTION:\s*0x([0-9a-fA-F]+)([^\n]*)", open(f, encoding="utf-8", errors="replace").read()):
-            out[int(m.group(1), 16)] = "NONMATCHING" not in m.group(2)
+        # DISABLED-FUNCTION: an attempt kept out of the build because enabling it costs a matching neighbour
+        # (w01, 2026-10-31: the last three "unattempted" functions were all of this kind)
+        for m in re.finditer(r"//\s*(DISABLED-)?FUNCTION:\s*0x([0-9a-fA-F]+)([^\n]*)", open(f, encoding="utf-8", errors="replace").read()):
+            out[int(m.group(2), 16)] = not m.group(1) and "NONMATCHING" not in m.group(3)
     return out
 
 
