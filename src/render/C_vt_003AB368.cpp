@@ -1337,7 +1337,7 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
         cols[1] = MvpLerp4(cHi, cLo, t1);
         cols[2] = cols[0];
         cols[3] = cols[1];
-        Draw2DColouredVerts(pts, &zero, 4, uvs, cols);
+        Draw2DColouredVerts(&zero, pts, 4, uvs, cols);
     }
     if (msg->level > 0 || msg->m_24 > 0.0f) {
         float x = (*lastX1 - spr->pos.x) + (g_bf454 * 0.5f + 12.0f) * scale.x;
@@ -1456,8 +1456,8 @@ void BoostFlameSide0(CHudSprite *spr, float y, float v)
         k++;
     } while (fk * tStep < 0.999f);
     Set2DTexture(g_boostFlameTex);
-    Draw2DColouredVerts(pts1, &spr->pos, n, uvs1, cols1);
-    Draw2DColouredVerts(pts2, &spr->pos, n, uvs2, cols2);
+    Draw2DColouredVerts(&spr->pos, pts1, n, uvs1, cols1);
+    Draw2DColouredVerts(&spr->pos, pts2, n, uvs2, cols2);
 }
 
 extern float g_bf3E4;                   // 0x0054F3E4 side tiles: left limit (sprite widths)
@@ -1520,7 +1520,7 @@ void BoostFlameSide1(float y, float v, CHudSprite *spr)
             uvs[2].x = u1;   uvs[2].y = 0.0f;
             rect[3].x = x1;  rect[3].y = yBot;
             uvs[3].x = u1;   uvs[3].y = 1.0f;
-            Draw2DColouredVerts(rect, &origin, 4, uvs, cols);
+            Draw2DColouredVerts(&origin, rect, 4, uvs, cols);
         }
         yTop = spr->size.y - yTop;
         yBot = spr->size.y - yBot;
@@ -1614,5 +1614,5 @@ void BoostFlameSide3(CHudSprite *spr, float y, float v)
     uvs[n - 1].y = 1.0f;
     cols[n - 1] = clear;
     Set2DTexture(g_boostGlowTex[(int)(v * g_k3A795C) % 20]);
-    Draw2DColouredVerts(pts, &spr->pos, n, uvs, cols);
+    Draw2DColouredVerts(&spr->pos, pts, n, uvs, cols);
 }

@@ -86,10 +86,9 @@ void Set2DMode(int mode);                                          // 0x001C82E0
 // 0x001C7710 Draw2DTexturedStrip (pts=EAX, colour=ECX, origin/count/uvs on the stack; p249_cg1, placeholder
 // name) and 0x001C7C90 Draw2DStrip (the untextured strip): declared above in the game's order.
 
-// 0x001C7960 (pts=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.
-// The definition (render2d_006, matched) is (origin, pts, ...): the callers below still pass (pts, origin)
-// and must be swapped together with their harness stand-ins (see the note at the definition).
-void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours);
+// 0x001C7960 (points=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.
+// `origin` is the single offset vector added to every point. LTCG passes the second parameter (points) in EAX.
+void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs, const CVec4 *colours);
 
 // 0x001BF760: resets the RenderWare Xbox render/stage states to the 2D library defaults (tail-jumps RwXbFlushRenderStates).
 void Reset2DRenderState();

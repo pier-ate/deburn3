@@ -62,7 +62,7 @@ void DrawFeQuad(CFeQuad *quad, void *ctx)
     colours[1] = bottom;
     colours[3] = bottom;
     CVec2 origin(0.0f, 0.0f);
-    Draw2DColouredVerts(pts, &origin, 4, uvs, colours);
+    Draw2DColouredVerts(&origin, pts, 4, uvs, colours);
 }
 
 // The tab panel's data (esc220; only DrawFeTabPanel reads them, placeholder names). Separate CVec2
@@ -182,5 +182,5 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
         Set2DTexture(g_feTabTexLarge);
     else
         Set2DTexture(g_feTabTexSmall);
-    Draw2DColouredVerts(pts, &g_feTabOrigin, 10, uvs, colours);
+    Draw2DColouredVerts(&g_feTabOrigin, pts, 10, uvs, colours);
 }

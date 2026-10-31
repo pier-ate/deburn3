@@ -23,7 +23,7 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 PIN_FUNC(D3DDevice_SetPalette);
 // 0x1C7960 stand-in (DrawFeQuad 0xF96F0 is real source since esc60): pts=EAX, four stack arguments,
 // caller-pop, an 8-aligned-frame callee.
-void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours)
+void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs, const CVec4 *colours)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
     ALIGN_NEED();

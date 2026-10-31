@@ -83,7 +83,7 @@ CVec4 g_boostGlowTint;                  // 0x003FCB00
 void *volatile harness_escape_side3[] = { &g_bf430, &g_bf458, &g_bf470, &g_bf4AC, &g_bf4B8, g_boostGlowTex };   // m30: &g_boostGlowTint (0x3FCB00) is never written by the game (standinaudit)
 // 0x1C7960 Draw2DColouredVerts: pts=EAX, the rest on the stack (caller-pop).
 static volatile int g_fl_dcv;
-void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours)
+void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs, const CVec4 *colours)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
     ALIGN_NEED();

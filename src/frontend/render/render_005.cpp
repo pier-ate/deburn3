@@ -215,7 +215,7 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
             cols[2].z = (c1.z - c0.z) * ty + c0.z; cols[2].w = (c1.w - c0.w) * ty + c0.w;
             cols[1] = cols[0];
             cols[3] = cols[2];
-            Draw2DColouredVerts(q, &origin, 4, q + (g_2dUVs - g_2dCorners), cols);
+            Draw2DColouredVerts(&origin, q, 4, q + (g_2dUVs - g_2dCorners), cols);
             if (q <= g_2dCorners)
                 break;
         }

@@ -246,8 +246,8 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 #endif
 }
 
-// 0x1C7960 (pts=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.
-void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs,
+// 0x1C7960 (points=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.
+void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs,
                          const CVec4 *colours);
 extern CVec4 g_promptPalette[3][4];     // 0x003FFA80 (placeholder; three styles of four colour stops)
 
@@ -319,7 +319,7 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
         cols[pairs * 2] = GradientAt(stop, t1);
         cols[pairs * 2 + 1] = cols[pairs * 2];
         pairs++;
-        Draw2DColouredVerts(pts, origin, pairs * 2, tex, cols);
+        Draw2DColouredVerts(origin, pts, pairs * 2, tex, cols);
     }
 }
 

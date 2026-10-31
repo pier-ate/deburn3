@@ -26,7 +26,7 @@ void Flush2D() { g_clob(); g_2dBatchCount = 0; }
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
 void *volatile g_escBar[] = { g_2dCorners, g_feBarUV, &g_feArrowTexture, &g_2dTexture };
 // 0x1C7960: pts=EAX, four stack arguments, caller-pop.
-void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours)
+void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs, const CVec4 *colours)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
     ALIGN_NEED();

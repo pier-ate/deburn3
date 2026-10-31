@@ -242,7 +242,7 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
             for (CVec2 *q = g_2dCorners + count - 4; ; q -= 6) {
                 for (int i = 0; i < 4; i++)
                     FeLerp(&cols[i], c0, c1, (q[i].x - x0) * inv);
-                Draw2DColouredVerts(q, &zero, 4, q + (g_2dUVs - g_2dCorners), cols);
+                Draw2DColouredVerts(&zero, q, 4, q + (g_2dUVs - g_2dCorners), cols);
                 if (q <= g_2dCorners)
                     break;
             }
@@ -254,7 +254,7 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
                 cols[1] = cols[0];
                 FeLerp(&cols[2], c0, c1, (q[2].y - y0) * inv);
                 cols[3] = cols[2];
-                Draw2DColouredVerts(q, &zero, 4, q + (g_2dUVs - g_2dCorners), cols);
+                Draw2DColouredVerts(&zero, q, 4, q + (g_2dUVs - g_2dCorners), cols);
                 if (q <= g_2dCorners)
                     break;
             }
@@ -381,7 +381,7 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
                 cols[1] = cols[0];
                 FeLerp(&cols[2], c0, c1, (r[1].x - x0) * inv);
                 cols[3] = cols[2];
-                Draw2DColouredVerts(pts, &zero, 4, uv, cols);
+                Draw2DColouredVerts(&zero, pts, 4, uv, cols);
             }
         } else {
             float y0 = spr->pos.y - spr->size.y * 0.005f;
@@ -396,7 +396,7 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
                 cols[1] = cols[0];
                 FeLerp(&cols[2], c0, c1, (r[0].y - y0) * inv);
                 cols[3] = cols[2];
-                Draw2DColouredVerts(pts, &zero, 4, uv, cols);
+                Draw2DColouredVerts(&zero, pts, 4, uv, cols);
             }
         }
     }

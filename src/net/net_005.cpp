@@ -23,7 +23,7 @@ extern float g_feBarUV[12];
 
 // 0x001C7960 (pts=EAX, origin/count/uvs/colours on the stack, caller-pop; render2d_006, not
 // decompiled; placeholder name): draws `count` vertices with per-vertex colours.
-void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs,
+void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs,
                          const CVec4 *colours);
 
 // Eight frontend harnesses include this file next to their own DrawFeBar stand-in and define
@@ -65,14 +65,14 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx)
     pts[2] = CVec2(pts[1].x - arrow.x, y1 - arrow.y);
     pts[3] = CVec2(pts[2].x, y1);
     pts[5] = CVec2(pts[4].x, y1);
-    Draw2DColouredVerts(pts, &origin, 6, uvs, colours);
+    Draw2DColouredVerts(&origin, pts, 6, uvs, colours);
     pts[0].x += tail;
     pts[3].x = pts[0].x + arrow.x;
     pts[1].x += tail;
     pts[2] = CVec2(pts[3].x, pts[0].y);
     pts[4] = CVec2(spr->pos.x + spr->size.x, spr->pos.y);
     pts[5] = CVec2(pts[4].x, spr->pos.y + spr->size.y);
-    Draw2DColouredVerts(pts, &origin, 6, uvs, colours);
+    Draw2DColouredVerts(&origin, pts, 6, uvs, colours);
 }
 #endif
 
@@ -119,7 +119,7 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctxp)
     pts[4] = CVec2(spr->pos.x, top);
     pts[5] = CVec2(spr->pos.x, bottom);
     CVec2 zero(0.0f, 0.0f);
-    Draw2DColouredVerts(pts, &zero, 6, uvs, cols);
+    Draw2DColouredVerts(&zero, pts, 6, uvs, cols);
     x += gap;
     pts[0] = CVec2(x, top);
     pts[1] = CVec2(x, bottom);
@@ -127,6 +127,6 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctxp)
     pts[3] = CVec2(x + tipW, top + tipH);
     pts[4] = CVec2(spr->pos.x + spr->size.x, top);
     pts[5] = CVec2(spr->pos.x + spr->size.x, bottom);
-    Draw2DColouredVerts(pts, &zero, 6, uvs, cols);
+    Draw2DColouredVerts(&zero, pts, 6, uvs, cols);
 }
 #endif // B3_NET005_DRAWFEBAR_DRAFT

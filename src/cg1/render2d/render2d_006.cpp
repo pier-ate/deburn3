@@ -1361,7 +1361,7 @@ static __forceinline unsigned Pack2DColourInline(const CVec4 *c)
 
 // FUNCTION: 0x001c7960
 // ddc port: the parameter order is (origin, points, ...): LTCG passes the second one in EAX and only this order gives the pos adds' origin-first
-// operand order. MERGE: every caller in src/ still passes (pts, origin, ...) and must swap its first two arguments (declaration in cg1/twod.h:92).
+// operand order. The declaration in cg1/twod.h and all callers use this order.
 // (formerly NONMATCHING prologue, n computation, 255 splat and the loop body (inline pack, uv in ESI, colours via [ebp+0x14]) match; the game places the join block between the n computation and the loop head (first iteration `jmp`s past a loop-top batch-count reload) while ours puts the join after the loop and falls into the head, plus the join/pos addss operand order (origin-first x); tried: DrawFeColouredQuad shape (0x1C7EC0 lays out correctly), reload used at loop top (worse, ecx->eax), uv/pos/colour statement order, increment order; esc237: scored 359 (the join placed after the loop moves 65 rows); the join copy through a named `prev` pointer (Draw2DStrip's fix): unchanged; best score 359)
 // Appends a triangle strip of `count` points (pts[i] + origin) with a uv and one colour per point
 // (colours[i]) to the batch, joined to a strip already in it like DrawFeColouredQuad (0x1C7EC0), but
