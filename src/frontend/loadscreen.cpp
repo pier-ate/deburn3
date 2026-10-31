@@ -41,6 +41,7 @@
 extern int g_44D14C;                            // 0x0044D14C (profile_001.cpp)
 __declspec(selectany) void *volatile g_linkEscapeSession[] = { &g_session, &g_textBank, &g_44D14C, &g_73B8A8 };
 
+
 // FUNCTION: 0x00061e00
 // Applies a pending profile change (this = the request block in EBX).
 void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int b)
@@ -114,73 +115,74 @@ static __forceinline bool IsPlain(const SProfileRecord *p)
 }
 
 // FUNCTION: 0x00062470
-// Rebuilds the menu lists of the request block, then picks the list the menu starts on.
-void __stdcall RefreshMenuLists(CFrontEndRequest *req)
+// Rebuilds the menu lists of the request block (one pass per list), then picks the region the
+// menu starts on.
+void __stdcall RefreshMenuLists(CFrontEndRequest *request)
 {
     SProfileRecord *profile = g_profile;
-    for (int step = 0; step < 12; step++) {
-        int v = -1;
-        req->m_count[step] = 0;
+    for (int listIdx = 0; listIdx < 12; listIdx++) {
+        int entry = -1;
+        request->m_count[listIdx] = 0;
         do {
-            switch (step) {
+            switch (listIdx) {
             case 0:
-                v = NextUnset(g_savedGoalMet, g_goalDoneCopy, 20, v);
-                req->m_listA[req->m_count[0]++] = v;
+                entry = NextUnset(g_savedGoalMet, g_goalDoneCopy, 20, entry);
+                request->m_listA[request->m_count[0]++] = entry;
                 break;
             case 1:
-                v = NextOpenCup(v, 0, (int)profile);
-                req->m_list0[req->m_count[1]++] = v;
+                entry = NextOpenCup(entry, 0, (int)profile);
+                request->m_list0[request->m_count[1]++] = entry;
                 break;
             case 2:
-                v = NextUnset(g_44D104, g_44D5F4, 20, v);
-                req->m_list1[req->m_count[2]++] = v;
+                entry = NextUnset(g_44D104, g_44D5F4, 20, entry);
+                request->m_list1[request->m_count[2]++] = entry;
                 break;
             case 3:
-                v = NextUnset(g_44D0F0, g_44D5E0, 10, v);
-                req->m_list2[req->m_count[3]++] = v;
+                entry = NextUnset(g_44D0F0, g_44D5E0, 10, entry);
+                request->m_list2[request->m_count[3]++] = entry;
                 break;
             case 4:
-                v = NextUnset(g_44D0FA, g_44D5EA, 10, v);
-                req->m_list3[req->m_count[4]++] = v;
+                entry = NextUnset(g_44D0FA, g_44D5EA, 10, entry);
+                request->m_list3[request->m_count[4]++] = entry;
                 break;
             case 7:
-                v = NextUnset(g_vehicleUnlocked, g_profileCopyB, 0x43, v);
-                req->m_list7[req->m_count[7]++] = v;
+                entry = NextUnset(g_vehicleUnlocked, g_profileCopyB, 0x43, entry);
+                request->m_list7[request->m_count[7]++] = entry;
                 break;
             case 6:
-                v = NextUnset(g_44D122, g_44D612, 5, v);
-                req->m_list5[req->m_count[6]++] = v;
+                entry = NextUnset(g_44D122, g_44D612, 5, entry);
+                request->m_list5[request->m_count[6]++] = entry;
                 break;
             case 5:
-                v = NextUnset(g_goalExtraCopy, g_44D608, 10, v);
-                req->m_list4[req->m_count[5]++] = v;
+                entry = NextUnset(g_goalExtraCopy, g_44D608, 10, entry);
+                request->m_list4[request->m_count[5]++] = entry;
                 break;
             case 8:
-                v = NextUnset(g_44D127, g_44D617, 3, v);
-                req->m_list6[req->m_count[8]++] = v;
+                entry = NextUnset(g_44D127, g_44D617, 3, entry);
+                request->m_list6[request->m_count[8]++] = entry;
                 break;
             case 9:
             case 10:
             case 11:
-                v = -1;
+                entry = -1;
                 break;
             }
-        } while (v != -1);
+        } while (entry != -1);
     }
-    req->m_398 = -1;
-    int first = g_tourRaceArgs[8];
+    request->m_398 = -1;
+    int currentRegion = g_tourRaceArgs[8];
     for (int region = 0; region < 3; region++) {
-        if (region != first && Func_1E3D0(IsPlain(profile), profile, region)) {
-            if (first != 0 && Func_1E4C0(IsPlain(profile), profile, 0)) {
-                req->m_398 = 0;
+        if (region != currentRegion && Func_1E3D0(IsPlain(profile), profile, region)) {
+            if (currentRegion != 0 && Func_1E4C0(IsPlain(profile), profile, 0)) {
+                request->m_398 = 0;
                 return;
             }
-            if (first != 1 && Func_1E4C0(IsPlain(profile), profile, 1)) {
-                req->m_398 = 1;
+            if (currentRegion != 1 && Func_1E4C0(IsPlain(profile), profile, 1)) {
+                request->m_398 = 1;
                 return;
             }
-            if (first != 2 && Func_1E4C0(IsPlain(profile), profile, 2))
-                req->m_398 = 2;
+            if (currentRegion != 2 && Func_1E4C0(IsPlain(profile), profile, 2))
+                request->m_398 = 2;
             return;
         }
     }
@@ -374,42 +376,42 @@ void Func_615D0(CLoadScreenBlock *block)
         first = second;
     } else {
         bool allDone = true;
-        for (int i = 0; i < g_raceState.numRacers; i++) {
-            char *r = (char *)g_raceState.racers[i];
-            if (*(char *)(r + 0x1170) == 0 && *(int *)(r + 0x16D8) == 0)
-                allDone = false;
+        {
+            int i = 0;
+            while (i < g_raceState.numRacers) {
+                char *r = (char *) g_raceState.racers[i];
+                if (*(char *)(r + 0x1170) == 0) {
+                    if (*(int *)(r + 0x16D8) == 0) {
+                        allDone = false;
+                    }
+                }
+                i++;
+            }
         }
-        bool done = *(bool *)((char *)&g_raceState.racerPool[0] + 0x1770);
-        if (g_73B8A8 == 1 && done) {
+        if ((g_73B8A8 == 1) && (*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770))) {
             block->m_0C = 4;
             first = 0x36F;
             second = 0x359;
             third = 0xF90;
             flagB = true;
-        } else if (g_73B8A8 == 4 && !done && !allDone) {
-            block->m_0C = 4;
-            first = 0x36F;
-            second = 0x263;
-            third = 0xF90;
-            flagB = true;
-        } else {
+        } else if (!(g_73B8A8 == 4 && !(*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770)) && !allDone)) {
             switch (g_73B8A8) {
-            case 1:
+            case 1 :
                 flagA = false;
                 break;
-            case 4:
-                flagA = !done;
+            case 4 :
+                flagA = !(*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770));
                 break;
-            case 5:
-                flagA = done;
+            case 5 :
+                flagA = (*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770));
                 break;
             }
-            if (done == flagA) {
-                first = 0x357;
-                block->m_0C = 1;
-            } else {
+            if ((*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770)) != flagA) {
                 first = 0x358;
                 block->m_0C = 4;
+            } else {
+                first = 0x357;
+                block->m_0C = 1;
             }
             if (flagA) {
                 second = 0x35A;
@@ -418,33 +420,42 @@ void Func_615D0(CLoadScreenBlock *block)
                 second = 0x359;
                 third = 0x35B;
             }
+        } else {
+            block->m_0C = 4;
+            first = 0x36F;
+            second = 0x263;
+            third = 0xF90;
+            flagB = true;
         }
     }
-    if (first < 0xF90)
+    if (first < 0xF90) {
         block->m_00 = g_textBank->strings[first];
-    if (second < 0xF90)
+    }
+    if (second < 0xF90) {
         block->m_04 = g_textBank->strings[second];
-    if (third < 0xF90)
+    }
+    if (0xF90 > third) {
         block->m_08 = g_textBank->strings[third];
+    }
     if (second == 0x359) {
-        struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
+        struct { UTF16 empty[0x1E]; const UTF16 * str; } t;
         t.empty[0] = 0;
+        const UTF16 *fmt;
         if (flagB) {
-            const UTF16 *fmt = block->m_04;
-            t.str = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
-            WStrFormat((UTF16 *)((char *)block + 0x84), fmt, t.str ? t.str : t.empty, 0, 0, 0);
+            fmt = block->m_04;
+            t.str = (const UTF16 *)((char *) & g_raceState.racerPool[0] + 0x1984);
         } else {
-            const UTF16 *fmt = block->m_04;
-            t.str = (const UTF16 *)FindLoadScreenRacerInfo();
-            WStrFormat((UTF16 *)((char *)block + 0x84), fmt, t.str ? t.str : t.empty, 0, 0, 0);
+            fmt = block->m_04;
+            t.str = (const UTF16 *) FindLoadScreenRacerInfo();
         }
-        block->m_04 = (const unsigned short *)((char *)block + 0x84);
+        WStrFormat((UTF16 *)((char *) block + 0x84), fmt, t.str ? t.str : t.empty, 0, 0, 0);
+        block->m_04 = (const unsigned short *)((char *) block + 0x84);
     }
 }
 
 // FUNCTION: 0x000617d0
-// Sets up the result screen layout for the other ranked outcome (block = ESI): the heading by the
-// lobby state (g_73B8A8), and in a ranked result (m_D0) the texts and mode by the player's rank;
+// Fills a load-screen block with the race result layout (block = ESI): the first text by the lobby
+// state (g_73B8A8); then, for a ranked result (m_D0), heading/caption/mode by the player's rank,
 // otherwise by whether the race value beats the track record.
 void Func_617D0(CLoadScreenBlock *block)
 {
@@ -454,196 +465,196 @@ void Func_617D0(CLoadScreenBlock *block)
     block->m_73 = 0;
     block->m_74 = 0;
     block->m_75 = 0;
-    int first;
+    int firstTextId;
     switch (g_73B8A8) {
     case 4:
     case 5:
-        first = 0x330;
+        firstTextId = 0x330;
         break;
     case 1:
-        first = 0x323;
+        firstTextId = 0x323;
         break;
     default:
-        first = 0x331;
+        firstTextId = 0x331;
         break;
     }
-    int heading;
-    int caption;
+    int headingId;
+    int captionId;
     if (block->m_D0) {
         switch (*(int *)((char *)&g_raceState.racerPool[0] + 0x1744)) {
         case 0:
-            heading = 0x334;
-            caption = 0x317;
+            headingId = 0x334;
+            captionId = 0x317;
             block->m_0C = 3;
             block->m_C4 = 2;
             break;
         case 1:
-            heading = 0x333;
-            caption = 0x316;
+            headingId = 0x333;
+            captionId = 0x316;
             block->m_0C = 2;
             block->m_C4 = 1;
             break;
         case 2:
-            heading = 0x332;
-            caption = 0x315;
+            headingId = 0x332;
+            captionId = 0x315;
             block->m_0C = 1;
             block->m_C4 = 0;
             break;
         default:
-            heading = 0x335;
-            caption = 0x318;
+            headingId = 0x335;
+            captionId = 0x318;
             block->m_0C = 4;
             break;
         }
     } else {
-        int best = 0x7FFFFFFF;
+        int bestRecord = 0x7FFFFFFF;
         CgsID track = *(CgsID *)&g_raceState.f0c;
         char *record = (char *)&g_progress + FindTrackIndex(track) * 0x230;
         if (record)
-            best = *(int *)(record + 0x114);
-        if (*(int *)((char *)&g_raceState.racerPool[0] + 0x1738) > best) {
-            heading = 0x337;
-            caption = 0x339;
+            bestRecord = *(int *)(record + 0x114);
+        if (*(int *)((char *)&g_raceState.racerPool[0] + 0x1738) > bestRecord) {
+            headingId = 0x337;
+            captionId = 0x339;
             block->m_0C = 1;
         } else {
-            heading = 0x338;
-            caption = 0x33A;
+            headingId = 0x338;
+            captionId = 0x33A;
             block->m_0C = 4;
         }
     }
-    if (first < 0xF90)
-        block->m_00 = g_textBank->strings[first];
-    if (heading < 0xF90)
-        block->m_04 = g_textBank->strings[heading];
-    if (caption < 0xF90)
-        block->m_08 = g_textBank->strings[caption];
+    if (firstTextId < 0xF90)
+        block->m_00 = g_textBank->strings[firstTextId];
+    if (headingId < 0xF90)
+        block->m_04 = g_textBank->strings[headingId];
+    if (captionId < 0xF90)
+        block->m_08 = g_textBank->strings[captionId];
 }
 
 // FUNCTION: 0x000610d0
-// Sets up the result screen layout for the race outcome (block = ESI): in a ranked/online result
-// (m_D0) the heading and caption texts and the mode by the player's rank; otherwise by whether the
-// race time beats the track's best.
-void Func_610D0(CLoadScreenBlock *block)
+// Sets up the result screen layout for the race outcome: in a ranked/online result (m_D0) the heading
+// and caption texts and the mode follow the player's rank; otherwise they depend on whether the race
+// time beats the track's best.
+void Func_610D0(CLoadScreenBlock *screen)
 {
-    block->m_1C = 0xD;
-    block->m_20 = 1;
-    block->m_72 = 0;
-    block->m_73 = 0;
-    int heading;
-    int caption;
-    if (block->m_D0) {
-        block->m_14 = 0x9B2;
+    screen->m_1C = 0xD;
+    screen->m_20 = 1;
+    screen->m_72 = 0;
+    screen->m_73 = 0;
+    int headingId;
+    int captionId;
+    if (screen->m_D0) {
+        screen->m_14 = 0x9B2;
         switch (*(int *)((char *)&g_raceState.racerPool[0] + 0x1740)) {
         default:
-            heading = 0x343;
-            caption = 0x318;
-            block->m_0C = 4;
+            headingId = 0x343;
+            captionId = 0x318;
+            screen->m_0C = 4;
             break;
         case 2:
-            heading = 0x340;
-            caption = 0x315;
-            block->m_0C = 1;
-            block->m_C4 = 0;
+            headingId = 0x340;
+            captionId = 0x315;
+            screen->m_0C = 1;
+            screen->m_C4 = 0;
             break;
         case 1:
-            heading = 0x341;
-            caption = 0x316;
-            block->m_0C = 2;
-            block->m_C4 = 1;
+            headingId = 0x341;
+            captionId = 0x316;
+            screen->m_0C = 2;
+            screen->m_C4 = 1;
             break;
         case 0:
-            heading = 0x342;
-            caption = 0x317;
-            block->m_0C = 3;
-            block->m_C4 = 2;
+            headingId = 0x342;
+            captionId = 0x317;
+            screen->m_0C = 3;
+            screen->m_C4 = 2;
             break;
         }
     } else {
-        float best = FLT_MAX;
-        block->m_14 = 0x9B1;
+        float bestTime = FLT_MAX;
+        screen->m_14 = 0x9B1;
         CgsID track = *(CgsID *)&g_raceState.f0c;
-        char *record = (char *)&g_progress + FindTrackIndex(track) * 0x230;
-        if (record)
-            best = *(float *)(record + 0x88);
-        if (best > *(float *)((char *)&g_raceState.racerPool[0] + 0x170C)) {
-            heading = 0x346;
-            caption = 0x348;
-            block->m_0C = 1;
+        char *trackRecord = (char *)&g_progress + FindTrackIndex(track) * 0x230;
+        if (trackRecord)
+            bestTime = *(float *)(trackRecord + 0x88);
+        if (bestTime > *(float *)((char *)&g_raceState.racerPool[0] + 0x170C)) {
+            headingId = 0x346;
+            captionId = 0x348;
+            screen->m_0C = 1;
         } else {
-            heading = 0x347;
-            caption = 0x349;
-            block->m_0C = 4;
+            headingId = 0x347;
+            captionId = 0x349;
+            screen->m_0C = 4;
         }
     }
-    block->m_04 = g_textBank->strings[heading];
-    if (caption < 0xF90)
-        block->m_08 = g_textBank->strings[caption];
+    screen->m_04 = g_textBank->strings[headingId];
+    if (captionId < 0xF90)
+        screen->m_08 = g_textBank->strings[captionId];
 }
 
 // FUNCTION: 0x00061420
-// Sets up the result screen layout for the lobby/online outcome (block = EAX): heading, caption
-// and mode by the lobby state (g_73B8A8 2/3) or the place in g_block73B8A0.
+// Sets up the result screen layout for the lobby/online outcome: picks the title, heading and
+// caption text ids and the mode by the lobby state (g_73B8A8 2/3) or by the finishing place in g_block73B8A0.
 void Func_61420(CLoadScreenBlock *block)
 {
     block->m_1C = 0xD;
     block->m_20 = 9;
     block->m_14 = 0x9B0;
-    int first;
-    int heading;
-    int caption;
+    int titleId;
+    int headingId;
+    int captionId;
     if (g_73B8A8 == 2) {
-        heading = 0x257;
+        headingId = 0x257;
         block->m_C4 = 3;
-        caption = 0x318;
+        captionId = 0x318;
         block->m_0C = 4;
-        first = heading;
+        titleId = headingId;
     } else if (g_73B8A8 == 3) {
-        heading = 0x345;
+        headingId = 0x345;
         block->m_C4 = 3;
-        caption = 0x318;
+        captionId = 0x318;
         block->m_0C = 4;
-        first = heading;
+        titleId = headingId;
     } else {
         short place = *(short *)&g_block73B8A0;
         switch (place) {
         case 1:
-            heading = 0x321;
-            caption = 0x315;
+            headingId = 0x321;
+            captionId = 0x315;
             block->m_0C = 1;
             block->m_C4 = 0;
             break;
         case 2:
-            heading = 0x322;
-            caption = 0x316;
+            headingId = 0x322;
+            captionId = 0x316;
             block->m_0C = 2;
             block->m_C4 = 1;
             break;
         case 3:
-            heading = 0x323;
-            caption = 0x317;
+            headingId = 0x323;
+            captionId = 0x317;
             block->m_0C = 3;
             block->m_C4 = 2;
             break;
         default:
-            heading = 0x324;
-            caption = 0x318;
+            headingId = 0x324;
+            captionId = 0x318;
             block->m_0C = 4;
             break;
         }
         if (!block->m_D0) {
             block->m_C4 = 3;
-            caption = *(short *)&g_block73B8A0 + 0x318;
+            captionId = *(short *)&g_block73B8A0 + 0x318;
         }
-        first = *(short *)&g_block73B8A0 + 0x30C;
-        if (first >= 0xF90)
-            goto skipFirst;
+        titleId = *(short *)&g_block73B8A0 + 0x30C;
+        if (titleId >= 0xF90)
+            goto skipTitle;
     }
-    block->m_00 = g_textBank->strings[first];
-skipFirst:
-    if (heading < 0xF90)
-        block->m_04 = g_textBank->strings[heading];
-    if (caption < 0xF90)
-        block->m_08 = g_textBank->strings[caption];
+    block->m_00 = g_textBank->strings[titleId];
+skipTitle:
+    if (headingId < 0xF90)
+        block->m_04 = g_textBank->strings[headingId];
+    if (captionId < 0xF90)
+        block->m_08 = g_textBank->strings[captionId];
 }
 
 // FUNCTION: 0x00060ee0
@@ -706,7 +717,7 @@ void CFeObject::Func_636D0()
     float sy = (float)(g_screenHeight - g_safeAreaTop * 2) * g_fe_5592C8;
     sy = sy * 4.3402778e-6f;
     float *root = *(float **)(c + 0x1B4);
-    CONV_ALIGN_NEED();  // esc57: a CVec2 here takes EBX from every callee (FindState 0x1B4260)
+    CONV_ALIGN_NEED();
     root[2] = sx;
     root[3] = sy;
     float &timer = *(float *)(c + 0x1DC);
@@ -1216,55 +1227,55 @@ void Func_61930(CLoadScreenBlock *block)
 extern int g_44D14C;                            // 0x0044D14C (profile_001.cpp)
 
 // FUNCTION: 0x00061bf0
-// Clears the menu-selection block's per-session state (only when the flag at +0x39D is set): the two
+// Resets the request's per-session state (only when the reset flag at +0x39D is set): the two
 // seven-entry tables, the profile counters, the -1 list heads and the twelve "unlocked" slots.
 void Func_61BF0(CFrontEndRequest *request)
 {
-    char *c = (char *)request;
-    int *w = (int *)request;
-    if (!c[0x39D])
+    char *bytes = (char *)request;
+    int *words = (int *)request;
+    if (!bytes[0x39D])
         return;
     SProfileRecord *profile = g_profile;
-    int *p = w + 0x44 / 4;
-    for (char n = 4; n; n--, p++) {
-        p[-7] = 0;
-        p[0] = 0;
+    int *entry = words + 0x44 / 4;
+    for (char count = 4; count; count--, entry++) {
+        entry[-7] = 0;
+        entry[0] = 0;
     }
-    p = w + 0x54 / 4;
-    for (char n = 3; n; n--, p++) {
-        p[-7] = 0;
-        p[0] = 0;
+    entry = words + 0x54 / 4;
+    for (char count = 3; count; count--, entry++) {
+        entry[-7] = 0;
+        entry[0] = 0;
     }
-    w[0x60 / 4] = 0;
-    w[0x64 / 4] = 0;
+    words[0x60 / 4] = 0;
+    words[0x64 / 4] = 0;
     if (profile == 0) {
-        w[0x78 / 4] = 0;
-        w[0x7C / 4] = 0;
-        w[0x80 / 4] = 0;
+        words[0x78 / 4] = 0;
+        words[0x7C / 4] = 0;
+        words[0x80 / 4] = 0;
     } else {
-        w[0x78 / 4] = *(int *)((char *)profile + 0x40);
-        w[0x7C / 4] = *(int *)((char *)profile + 0x200) + g_44D14C;
-        w[0x80 / 4] = *(int *)((char *)profile + 0x44);
+        words[0x78 / 4] = *(int *)((char *)profile + 0x40);
+        words[0x7C / 4] = *(int *)((char *)profile + 0x200) + g_44D14C;
+        words[0x80 / 4] = *(int *)((char *)profile + 0x44);
     }
-    w[0xE4 / 4] = -1;
+    words[0xE4 / 4] = -1;
     request->m_list0[0] = -1;
     request->m_list1[0] = -1;
     request->m_list2[0] = -1;
     request->m_list3[0] = -1;
-    w[0x1F8 / 4] = -1;
+    words[0x1F8 / 4] = -1;
     request->m_list4[0] = -1;
     request->m_list5[0] = -1;
     request->m_list6[0] = -1;
-    w[0x68 / 4] = 9;
-    c[0x6C] = 1;
-    c[0x6D] = 0;
-    c[0x6E] = 0;
-    c[0x70] = 0;
-    c[0x71] = 0;
-    c[0x39D] = 0;
-    for (int i = 0; i < 12; i++) {
-        c[0x35C + i] = 1;
-        w[0x368 / 4 + i] = 1;
+    words[0x68 / 4] = 9;
+    bytes[0x6C] = 1;
+    bytes[0x6D] = 0;
+    bytes[0x6E] = 0;
+    bytes[0x70] = 0;
+    bytes[0x71] = 0;
+    bytes[0x39D] = 0;
+    for (int slot = 0; slot < 12; slot++) {
+        bytes[0x35C + slot] = 1;
+        words[0x368 / 4 + slot] = 1;
     }
 }
 
@@ -1313,9 +1324,9 @@ bool CCarSlots::Func_62BD0()
     case 4: {
         char *image = (char *)m_table;
         m_numEntries = *image;
-        SLoadScrnEntry *src = (SLoadScrnEntry *)(image + 8);
-        for (int i = 0; i < m_numEntries; i++)
-            entries[i] = src[i];
+        SLoadScrnEntry *directory = (SLoadScrnEntry *)(image + 8);
+        for (int entry = 0; entry < m_numEntries; entry++)
+            entries[entry] = directory[entry];
         m_file->Close();
         m_file = 0;
         g_lsTexLocks[8].busy = 2;
@@ -1323,10 +1334,10 @@ bool CCarSlots::Func_62BD0()
     }
     // fall through
     case 5:
-        for (int i = 0; i < 8; i++) {
-            if (!m_tex[i]) {
-                m_tex[i] = (CPackedTexture *)g_lsTexLocks[i].TryAcquire(g_localOwnerId);
-                if (!m_tex[i])
+        for (int slot = 0; slot < 8; slot++) {
+            if (!m_tex[slot]) {
+                m_tex[slot] = (CPackedTexture *)g_lsTexLocks[slot].TryAcquire(g_localOwnerId);
+                if (!m_tex[slot])
                     break;
             }
         }
@@ -1339,7 +1350,7 @@ bool CCarSlots::Func_62BD0()
 }
 
 // FUNCTION: 0x00062ee0
-// Steps the background load of the next LoadScrn.bin image (this = EDI): open, seek to a random
+// Steps the background load of the next LoadScrn.bin image: open, seek to a random
 // entry, read it, then fix up the table. Returns true once the image is ready.
 bool CCarSlots::Func_62EE0()
 {
@@ -1352,12 +1363,12 @@ bool CCarSlots::Func_62EE0()
         }
     }
     switch (*(int *)((char *)this + 0x6B8)) {
-    case 0:
+    case 0: // open the file
         m_file = g_fileDevice->OpenFile("Data\\LoadScrn.bin", 0x11);
         if (m_file)
             *(int *)((char *)this + 0x6B8) = 1;
         return false;
-    case 1:
+    case 1: // pick the next entry (random start) and seek to it
         if (m_cur == -1)
             m_cur = g_feRandom.Int() % m_numEntries;
         m_cur++;
@@ -1366,11 +1377,11 @@ bool CCarSlots::Func_62EE0()
         m_file->Seek((__int64)(entries[m_cur].m_offset + 0x800), 0);
         *(int *)((char *)this + 0x6B8) = 2;
         return false;
-    case 2:
+    case 2: // read the entry's data
         m_file->Read(m_table, entries[m_cur].m_size);
         *(int *)((char *)this + 0x6B8) = 3;
         return false;
-    case 3: {
+    case 3: { // close, fix up textures, publish the image
         m_file->Close();
         CPackedTable *table = m_table;
         m_file = 0;
@@ -1387,28 +1398,28 @@ bool CCarSlots::Func_62EE0()
 // Loads the car's texture into slot `index` (a packed copy) unless it already holds it.
 bool CCarSlots::Set(int index, SCarId car, int colour)
 {
-    char name[16];
-    CgsIDToString(*(CgsID *)&car, name);
-    char *p = name + 11;
-    while (*p == ' ' && p >= name)
-        *p-- = 0;
-    if (!m_tex[index] || strcmp((const char *)m_tex[index] + 0x48, name) != 0)
+    char texName[16];
+    CgsIDToString(*(CgsID *)&car, texName);
+    char *end = texName + 11;
+    while (*end == ' ' && end >= texName)
+        *end-- = 0;
+    if (!m_tex[index] || strcmp((const char *)m_tex[index] + 0x48, texName) != 0)
     {
-        CPackedTexture *src = (CPackedTexture *)g_feTextures->Find(name);
-        CPackedTexture *dst = m_tex[index];
-        int size = src->GetDataSize();
-        src->Unfixup();
-        memcpy(dst, src, size);
-        src->Fixup();
-        dst->Fixup();
-        m_colour[index] = colour % src->m_numSurfaces;
+        CPackedTexture *srcTex = (CPackedTexture *)g_feTextures->Find(texName);
+        CPackedTexture *dstTex = m_tex[index];
+        int size = srcTex->GetDataSize();
+        srcTex->Unfixup();
+        memcpy(dstTex, srcTex, size);
+        srcTex->Fixup();
+        dstTex->Fixup();
+        m_colour[index] = colour % srcTex->m_numSurfaces;
     }
     return true;
 }
 
 // FUNCTION: 0x00061cf0
-// Refreshes the result block's running totals: from the race state when `fromRace`, else
-// shifts the previous totals and adds the new increments (this = the block, ECX).
+// Refreshes the load screen block's running totals: from the race state when `fromRace`, else
+// shifts the previous totals and adds the new increments from the race state.
 void Func_61CF0(bool fromRace, CLoadScreenBlock *block)
 {
     if (fromRace) {
@@ -1432,37 +1443,37 @@ void Func_61CF0(bool fromRace, CLoadScreenBlock *block)
         block->m_71 = block->m_D6;
     } else {
         if (block->m_DB == 1) {
-            for (char i = 0; i < 4; i++)
-                block->m_28[i] = 0;
-            for (char i = 4; i < 7; i++)
-                block->m_28[i] = 0;
+            for (char slot = 0; slot < 4; slot++)
+                block->m_28[slot] = 0;
+            for (char slot = 4; slot < 7; slot++)
+                block->m_28[slot] = 0;
         } else if (block->m_6C == block->m_DB) {
             {
-                char i = 0;
-                while (i < 4) {
-                    block->m_28[i] = block->m_44[i];
-                    i++;
+                char slot = 0;
+                while (slot < 4) {
+                    block->m_28[slot] = block->m_44[slot];
+                    slot++;
                 }
             }
             {
-                char i = 4;
-                while (i < 7) {
-                    block->m_28[i] = block->m_44[i];
-                    i++;
+                char slot = 4;
+                while (slot < 7) {
+                    block->m_28[slot] = block->m_44[slot];
+                    slot++;
                 }
             }
         }
-        const int *add = (const int *)(((char *)& g_raceState) + 0x17C8);
-        for (char i = 0; i < 4; i++) {
-            int *c0 = block->m_28;
-            int old = c0[i];
-            block->m_44[i] = old;
-            block->m_28[i] = old + add[i];
+        const int *increments = (const int *)(((char *)& g_raceState) + 0x17C8);
+        for (char slot = 0; slot < 4; slot++) {
+            int *totals = block->m_28;
+            int previous = totals[slot];
+            block->m_44[slot] = previous;
+            block->m_28[slot] = previous + increments[slot];
         }
-        for (char i = 4; i < 7; i++) {
-            int old = block->m_28[i];
-            block->m_44[i] = old;
-            block->m_28[i] = old + add[i];
+        for (char slot = 4; slot < 7; slot++) {
+            int previous = block->m_28[slot];
+            block->m_44[slot] = previous;
+            block->m_28[slot] = previous + increments[slot];
         }
         block->m_6C = block->m_DB;
         block->m_70 = block->m_D6;
@@ -1478,7 +1489,7 @@ struct CSessionIface
 };
 
 // FUNCTION: 0x00060dc0
-// Sets up the lap-counter result screen layout (block = ESI).
+// Fills in the load screen block's lap/progress counters (current, total, flags) and layout offsets.
 void Func_60DC0(CLoadScreenBlock *block)
 {
     block->m_D4 = true;
@@ -1505,10 +1516,10 @@ void Func_60DC0(CLoadScreenBlock *block)
     block->m_20 = 0x70;
     block->m_10 = 0x371 + (block->m_D2 ? 0x649 : 0);
     if (block->m_D9) {
-        unsigned char dd = block->m_DD;
-        dd <<= 1;
+        unsigned char doubled = block->m_DD;
+        doubled <<= 1;
         block->m_20 = 0x170;
-        block->m_DD = dd;
+        block->m_DD = doubled;
     } else {
         block->m_20 = 0xF0;
     }
@@ -1521,30 +1532,30 @@ void Func_60DC0(CLoadScreenBlock *block)
 // flags (m_E1/m_E2, added to g_game's win counters) and, offline with one side done, the state byte.
 void Func_60F60(CLoadScreenBlock *block)
 {
-    char *pool1 = 0;
+    char *opponentPool = 0;
     block->m_20 = 0x70;
     if (block->m_D6) {
-        int id = -1;
+        int localId = -1;
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             if (g_netSession.m_players[i])
-                id = *(int *)((char *)g_netSession.m_players[i] + 8);
+                localId = *(int *)((char *)g_netSession.m_players[i] + 8);
         }
         int slot = 0;
         for (; slot < g_netSession.m_numSlots; slot++) {
-            if (id == g_netSession.m_slots[slot].id)
+            if (localId == g_netSession.m_slots[slot].id)
                 break;
         }
         if (block->m_D9)
             block->m_20 = 0x170;
     } else {
-        pool1 = (char *)&g_raceState.racerPool[1] + 0x16D0;
+        opponentPool = (char *)&g_raceState.racerPool[1] + 0x16D0;
         if (!block->m_D9) {
-            int mine = g_73B938;
-            int other = *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
-            if (mine > other) {
+            int myScore = g_73B938;
+            int theirScore = *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
+            if (myScore > theirScore) {
                 block->m_E1 = 1;
                 block->m_E2 = 0;
-            } else if (mine < other) {
+            } else if (myScore < theirScore) {
                 block->m_E1 = 0;
                 block->m_E2 = 1;
             } else {
@@ -1569,57 +1580,57 @@ void Func_60F60(CLoadScreenBlock *block)
             Func_61F20((char *)block);
         }
     } else {
-        int other = *(int *)(pool1 + 0x98);
-        if (g_73B938 > other)
+        int theirScore = *(int *)(opponentPool + 0x98);
+        if (g_73B938 > theirScore)
             block->m_DF = 0xB;
         else
-            block->m_DF = (g_73B938 < other) ? 12 : 10;
+            block->m_DF = (g_73B938 < theirScore) ? 12 : 10;
     }
     int flags = block->m_20;
     block->m_20 = flags | 0x80;
 }
 
 // FUNCTION: 0x000611f0
-// Result layout of the series screen: the stage reached against the series length picks the title,
-// caption and button texts (all ids below 0xF90 are looked up in the text bank).
+// Fills the series results screen: the stage reached against the series length picks the title, caption
+// and button texts (ids below 0xF90 are looked up in the text bank).
 void Func_611F0(CLoadScreenBlock *block)
 {
     block->m_DA = true;
     block->m_DB = *(signed char *)&g_game.series.stage + 1;
-    int total = *(int *)(*(char **)((char *)&g_game.series + 8) + 0x38);
-    block->m_DC = total;
+    int stageCount = *(int *)(*(char **)((char *)&g_game.series + 8) + 0x38);
+    block->m_DC = stageCount;
     block->m_D2 = block->m_DB < block->m_DC;
     block->m_1C = 0xD;
-    int heading;
+    int headingId;
     if (*(short *)&g_block73B8A0 == 6) {
-        heading = 0x324;
+        headingId = 0x324;
         block->m_0C = 4;
     } else {
-        heading = 0x34A;
+        headingId = 0x34A;
         block->m_0C = 1;
     }
     int place = *(short *)&g_block73B8A0;
-    int first = g_73B8A8;
-    int caption = place + 0x34E;
-    if (first == 2)
-        first = 0x257;
+    int titleId = g_73B8A8;
+    int captionId = place + 0x34E;
+    if (titleId == 2)
+        titleId = 0x257;
     else
-        first = place + 0x30C;
+        titleId = place + 0x30C;
     if (block->m_D2) {
         block->m_24 = 0xF;
         block->m_14 = 0x9BB;
     } else {
-        int n = g_raceState.numRacers;
-        int i = 0;
+        int racerCount = g_raceState.numRacers;
+        int firstUnfinished = 0;
         block->m_14 = 0x9B8;
         block->m_10 = 0x371;
         block->m_24 = 1;
         block->m_20 = 9;
-        for (; i < n; i++) {
-            if (!*((unsigned char *)&g_game.series + 0x44 + i))
+        for (; firstUnfinished < racerCount; firstUnfinished++) {
+            if (!*((unsigned char *)&g_game.series + 0x44 + firstUnfinished))
                 break;
         }
-        switch (i) {
+        switch (firstUnfinished) {
         case 0:
             block->m_C8 = 0;
             break;
@@ -1633,15 +1644,15 @@ void Func_611F0(CLoadScreenBlock *block)
             block->m_C8 = 3;
             break;
         }
-        block->m_18 = i + 0x30D;
+        block->m_18 = firstUnfinished + 0x30D;
         block->m_DF = 3;
     }
-    if (first < 0xF90)
-        block->m_00 = g_textBank->strings[first];
-    if (heading < 0xF90)
-        block->m_04 = g_textBank->strings[heading];
-    if (caption < 0xF90)
-        block->m_08 = g_textBank->strings[caption];
+    if (titleId < 0xF90)
+        block->m_00 = g_textBank->strings[titleId];
+    if (headingId < 0xF90)
+        block->m_04 = g_textBank->strings[headingId];
+    if (captionId < 0xF90)
+        block->m_08 = g_textBank->strings[captionId];
 }
 
 // p566: Func_60570 below is harness-visible (the B3_MVP guard is gone).
@@ -1665,147 +1676,172 @@ static __forceinline void FeRegisterWidget(char *w, int layers)
     g_feWidgets = (CFeWidget *)w;
 }
 
-// FUNCTION: 0x00060570 Func_60570 (NONMATCHING MVP draft, harness-visible (p566), generated from the Ghidra pseudo-C and the call-site registers of the
-// disassembly; not tried for a match; mgr=EDI)
+// FUNCTION: 0x00060570 Func_60570
+// (mgr=EDI; matched in the ddc project.)
 // Initialises the 45 front-end widgets of g_widgetMgr: each one is linked into g_feWidgets (0x557A58) with its run of
 // sprite layers from g_feNextLayer (0x557A54), either by its own Init or inline here, and its handles are cleared.
 // Without it every widget has layer 0 and CFeFade::Reset (0x63670) finds no widget to release.
 void Func_60570(CWidgetMgr *mgr)
 {
     char *m = (char *)mgr;
-    ((C_vt_003AB478 *)&mgr->m_w0000)->Init();   // 0xB95B0 (the fader's Init, 6 layers)
+    char *w;
+    ((C_vt_003AB478 *)&mgr->m_w0000)->Init();
     FeRegisterWidget(m + 0x7580, 1);
     mgr->m_w0070.Init();
-    FeRegisterWidget(m + 0x5d60, 3);
-    *(int *)(m + 0x5d80) = 0;
-    *(int *)(m + 0x5d90) = 0;
-    *(int *)(m + 0x5d94) = 0;
-    *(int *)(m + 0x5d98) = 0;
-    *(int *)(m + 0x5d9c) = 0;
-    *(int *)(m + 0x5da0) = 0;
-    *(int *)(m + 0x5da4) = 0;
-    *(int *)(m + 0x5da8) = 0;
-    *(int *)(m + 0x5dac) = 0;
-    *(int *)(m + 0x5db0) = 0;
+    w = m + 0x5d60;
+    FeRegisterWidget(w, 3);
+    *(int *)(w + 0x20) = 0;
+    *(int *)(w + 0x30) = 0;
+    *(int *)(w + 0x34) = 0;
+    *(int *)(w + 0x38) = 0;
+    *(int *)(w + 0x3c) = 0;
+    *(int *)(w + 0x40) = 0;
+    *(int *)(w + 0x44) = 0;
+    *(int *)(w + 0x48) = 0;
+    *(int *)(w + 0x4c) = 0;
+    *(int *)(w + 0x50) = 0;
     mgr->m_w60C0.Init();
-    FeRegisterWidget(m + 0xa60, 1);
-    *(int *)(m + 0xa6c) = 0;
-    *(int *)(m + 0xa74) = 0;
-    *(int *)(m + 0xa70) = 0;
-    FeRegisterWidget(m + 0xa7c, 2);
-    *(int *)(m + 0xa88) = 0;
-    *(int *)(m + 0xa8c) = 0;
-    *(int *)(m + 0xa90) = 0;
-    *(int *)(m + 0xa94) = 0;
-    FeRegisterWidget(m + 0x4160, 2);
-    *(int *)(m + 0x49c4) = 0;
-    *(int *)(m + 0x49c0) = 0;
-    *(int *)(m + 0x49c8) = 0;
+    w = m + 0xa60;
+    FeRegisterWidget(w, 1);
+    *(int *)(w + 0xc) = 0;
+    *(int *)(w + 0x14) = 0;
+    *(int *)(w + 0x10) = 0;
+    w = m + 0xa7c;
+    FeRegisterWidget(w, 2);
+    *(int *)(w + 0xc) = 0;
+    *(int *)(w + 0x10) = 0;
+    *(int *)(w + 0x14) = 0;
+    *(int *)(w + 0x18) = 0;
+    w = m + 0x4160;
+    FeRegisterWidget(w, 2);
+    *(int *)(w + 0x864) = 0;
+    *(int *)(w + 0x860) = 0;
+    *(int *)(w + 0x868) = 0;
     mgr->m_w61C0.Init();
-    FeRegisterWidget(m + 0xa98, 3);
-    *(int *)(m + 0xaa4) = 0;
-    *(int *)(m + 0xaa8) = 0;
-    *(int *)(m + 0xaac) = 0;
-    *(int *)(m + 0xab0) = 0;
+    w = m + 0xa98;
+    FeRegisterWidget(w, 3);
+    *(int *)(w + 0xc) = 0;
+    *(int *)(w + 0x10) = 0;
+    *(int *)(w + 0x14) = 0;
+    *(int *)(w + 0x18) = 0;
     mgr->m_w5B58.Init();
-    FeRegisterWidget(m + 0x6ed0, 1);
-    *(int *)(m + 0x6edc) = 0;
-    *(int *)(m + 0x6ee0) = 0;
-    *(int *)(m + 0x6ee4) = 0;
-    *(int *)(m + 0x6ee8) = 0;
+    w = m + 0x6ed0;
+    FeRegisterWidget(w, 1);
+    *(int *)(w + 0xc) = 0;
+    *(int *)(w + 0x10) = 0;
+    *(int *)(w + 0x14) = 0;
+    *(int *)(w + 0x18) = 0;
     mgr->m_w0AC4.Init();
     mgr->m_w0C8C.Init();
     mgr->m_w0B9C.Init();
     FeRegisterWidget(m + 0xce8, 1);
-    FeRegisterWidget(m + 0xd08, 1);
-    *(int *)(m + 0xd1c) = 0;
-    *(int *)(m + 0xd28) = 0;
-    *(int *)(m + 0xd20) = 0;
-    *(int *)(m + 0xd24) = 0;
-    *(int *)(m + 0xd14) = 0;
-    *(int *)(m + 0xd18) = 0;
+    w = m + 0xd08;
+    FeRegisterWidget(w, 1);
+    *(int *)(w + 0x14) = 0;
+    *(int *)(w + 0x20) = 0;
+    *(int *)(w + 0x18) = 0;
+    *(int *)(w + 0x1c) = 0;
+    *(int *)(w + 0xc) = 0;
+    *(int *)(w + 0x10) = 0;
     FeRegisterWidget(m + 0xf08, 2);
-    *(int *)(m + 0xe44) = 0;
-    *(int *)(m + 0xe48) = 0;
-    FeRegisterWidget(m + 0xe38, 1);
+    w = m + 0xe38;
+    *(int *)(w + 0xc) = 0;
+    *(int *)(w + 0x10) = 0;
+    FeRegisterWidget(w, 1);
     mgr->m_w4B00.Init();
-    FeRegisterWidget(m + 0x68f0, 2);
-    *(int *)(m + 0x6978) = 0;
-    *(int *)(m + 0x697c) = 0;
-    FeRegisterWidget(m + 0x49d0, 2);
-    *(int *)(m + 0x49dc) = 0;
-    FeRegisterWidget(m + 0x4a10, 1);
-    *(int *)(m + 0x4a24) = 0;
-    FeRegisterWidget(m + 0x5a80, 3);
-    *(int *)(m + 0x5ab0) = 0;
-    FeRegisterWidget(m + 0x4bf0, 3);
-    *(int *)(m + 0x5a60) = 0;
-    *(int *)(m + 0x5a5c) = 0;
-    FeRegisterWidget(m + 0x4a30, 2);
-    *(int *)(m + 0x4a60) = 0;
-    *(int *)(m + 0x4a64) = 0;
-    *(int *)(m + 0x4a88) = 0;
-    *(int *)(m + 0x4a8c) = 0;
-    FeRegisterWidget(m + 0x4a70, 2);
+    w = m + 0x68f0;
+    FeRegisterWidget(w, 2);
+    *(int *)(w + 0x88) = 0;
+    *(int *)(w + 0x8c) = 0;
+    w = m + 0x49d0;
+    FeRegisterWidget(w, 2);
+    *(int *)(w + 0xc) = 0;
+    w = m + 0x4a10;
+    FeRegisterWidget(w, 1);
+    *(int *)(w + 0x14) = 0;
+    w = m + 0x5a80;
+    FeRegisterWidget(w, 3);
+    *(int *)(w + 0x30) = 0;
+    w = m + 0x4bf0;
+    FeRegisterWidget(w, 3);
+    *(int *)(w + 0xe70) = 0;
+    *(int *)(w + 0xe6c) = 0;
+    w = m + 0x4a30;
+    FeRegisterWidget(w, 2);
+    *(int *)(w + 0x30) = 0;
+    *(int *)(w + 0x34) = 0;
+    w = m + 0x4a70;
+    *(int *)(w + 0x18) = 0;
+    *(int *)(w + 0x1c) = 0;
+    FeRegisterWidget(w, 2);
     FeRegisterWidget(m + 0x6078, 1);
     mgr->m_w5AD0.Init();
     mgr->m_w6428.Init();
-    FeRegisterWidget(m + 0x6548, 3);
-    *(int *)(m + 0x661c) = 1;
-    *(int *)(m + 0x6558) = 0;
-    *(int *)(m + 0x6564) = 0;
-    *(int *)(m + 0x6570) = 0;
-    *(int *)(m + 0x655c) = 0;
-    *(int *)(m + 0x6568) = 0;
-    *(int *)(m + 0x6574) = 0;
-    *(int *)(m + 0x6560) = 0;
-    *(int *)(m + 0x656c) = 0;
-    *(int *)(m + 0x6578) = 0;
+    w = m + 0x6548;
+    FeRegisterWidget(w, 3);
+    *(int *)(w + 0xd4) = 1;
+    *(int *)(w + 0x10) = 0;
+    *(int *)(w + 0x1c) = 0;
+    *(int *)(w + 0x28) = 0;
+    *(int *)(w + 0x14) = 0;
+    *(int *)(w + 0x20) = 0;
+    *(int *)(w + 0x2c) = 0;
+    *(int *)(w + 0x18) = 0;
+    *(int *)(w + 0x24) = 0;
+    *(int *)(w + 0x30) = 0;
     mgr->m_w6620.Init();
-    FeRegisterWidget(m + 0x5d20, 2);
-    *(int *)(m + 0x5d2c) = 0;
-    *(int *)(m + 0x5d30) = 0;
-    *(int *)(m + 0x5d38) = 0;
-    FeRegisterWidget(m + 0xf40, 3);
-    *(int *)(m + 0xf88) = 0;
-    *(int *)(m + 0xf8c) = 0;
-    FeRegisterWidget(m + 0x4ad0, 2);
-    *(int *)(m + 0x4adc) = 0;
-    *(int *)(m + 0x4ae0) = 0;
-    *(int *)(m + 0x4ae4) = 0;
-    *(int *)(m + 0x4ae8) = 0;
-    *(int *)(m + 0x4aec) = 0;
-    *(int *)(m + 0x4af0) = 0;
-    *(int *)(m + 0x4af4) = 0;
-    *(int *)(m + 0x4af8) = 0;
+    w = m + 0x5d20;
+    FeRegisterWidget(w, 2);
+    *(int *)(w + 0xc) = 0;
+    *(int *)(w + 0x10) = 0;
+    *(int *)(w + 0x18) = 0;
+    w = m + 0xf40;
+    FeRegisterWidget(w, 3);
+    *(int *)(w + 0x48) = 0;
+    *(int *)(w + 0x4c) = 0;
+    w = m + 0x4ad0;
+    FeRegisterWidget(w, 2);
+    *(int *)(w + 0xc) = 0;
+    *(int *)(w + 0x10) = 0;
+    *(int *)(w + 0x14) = 0;
+    *(int *)(w + 0x18) = 0;
+    *(int *)(w + 0x1c) = 0;
+    *(int *)(w + 0x20) = 0;
+    *(int *)(w + 0x24) = 0;
+    *(int *)(w + 0x28) = 0;
     FeRegisterWidget(m + 0x4aa0, 2);
-    *(int *)(m + 0x4ab8) = 0;
-    *(int *)(m + 0x4ac0) = 0;
-    *(int *)(m + 0x4ac4) = 0;
-    *(int *)(m + 0x4abc) = 0;
-    *(int *)(m + 0x4ac8) = 0;
-    *(int *)(m + 0x4acc) = 0;
-    *(int *)(m + 0x4aac) = 0;
-    *(int *)(m + 0x4ab0) = 0;
-    *(int *)(m + 0x4ab4) = 0;
-    FeRegisterWidget(m + 0x5b3c, 2);
-    *(int *)(m + 0x5b48) = 0;
-    *(int *)(m + 0x5b4c) = 0;
-    *(int *)(m + 0x5b50) = 0;
-    *(int *)(m + 0x5b54) = 0;
+    w = m + 0x4aa0;
+    *(int *)(w + 0x18) = 0;
+    *(int *)(w + 0x20) = 0;
+    *(int *)(w + 0x24) = 0;
+    *(int *)(w + 0x1c) = 0;
+    *(int *)(w + 0x28) = 0;
+    *(int *)(w + 0x2c) = 0;
+    *(int *)(w + 0xc) = 0;
+    *(int *)(w + 0x10) = 0;
+    *(int *)(w + 0x14) = 0;
+    w = m + 0x5b3c;
+    FeRegisterWidget(w, 2);
+    *(int *)(w + 0xc) = 0;
+    *(int *)(w + 0x10) = 0;
+    *(int *)(w + 0x14) = 0;
+    *(int *)(w + 0x18) = 0;
     mgr->m_w0D80.Init();
     FeRegisterWidget(m + 0x6468, 2);
     FeRegisterWidget(m + 0x6828, 1);
     FeRegisterWidget(m + 0x6868, 2);
-    FeRegisterWidget(m + 0x6ef0, 1);
-    *(int *)(m + 0x7570) = 0;
-    *(int *)(m + 0x7574) = 0;
-    *(int *)(m + 0x7578) = 0;
-    FeRegisterWidget(m + 0x7634, 2);
-    *(int *)(m + 0x764c) = 0;
-    FeRegisterWidget(m + 0xe70, 2);
-    *(int *)(m + 0xef0) = 0;
-    *(int *)(m + 0xef4) = 0;
+    w = m + 0x6ef0;
+    FeRegisterWidget(w, 1);
+    *(int *)(w + 0x680) = 0;
+    *(int *)(w + 0x684) = 0;
+    *(int *)(w + 0x688) = 0;
+    w = m + 0x7634;
+    FeRegisterWidget(w, 2);
+    *(int *)(w + 0x18) = 0;
+    w = m + 0xe70;
+    FeRegisterWidget(w, 2);
+    *(int *)(w + 0x80) = 0;
+    *(int *)(w + 0x84) = 0;
     mgr->m_w5E20.Init();
 }
 
@@ -1819,6 +1855,38 @@ extern int g_fe559668;                         // 0x00559668
 extern int g_fe55966C;                         // 0x0055966C
 void Func_60570(CWidgetMgr *mgr);              // 0x00060570 (MVP draft above, unresolved in the harness)
 
+static inline void SetColour(CVec4 &c, float r, float g, float b, float a)
+{
+    c.x = r;
+    c.y = g;
+    c.z = b;
+    c.w = a;
+}
+
+static __forceinline void SetColourF(CVec4 &c, const float &r, const float &g, const float &b, const float &a)
+{
+    c.x = r;
+    c.y = g;
+    c.z = b;
+    c.w = a;
+}
+
+static inline void SetColourP(CVec4 *c, float r, float g, float b, float a)
+{
+    c->x = r;
+    c->y = g;
+    c->z = b;
+    c->w = a;
+}
+
+static inline void SetColourI(CVec4 &c, int r, int g, int b, float a)
+{
+    c.x = (float)r;
+    c.y = (float)g;
+    c.z = (float)b;
+    c.w = a;
+}
+
 // FUNCTION: 0x00063050 ?Func_63050@CFeFade@@ (NONMATCHING p561 promoted draft from the disassembly; not tried for a match)
 // Front-end start-up (this = g_feFade 0x557880, ESI): the sprite view at +0x1A0, the 26 front-end
 // colours (0..255 RGB, scaled to 0..1 by 0x3FFE70), the glyph UVs and the widget manager.
@@ -1826,25 +1894,40 @@ void CFeFade::Func_63050()
 {
     char *c = (char *)this;
     InitSpriteView(0x3000, 0x64, (CSpriteView *)(c + 0x1A0), 0x77, 0xF, g_feViewMem464730);
-    static const float kColours[26][4] = {
-        {175, 210, 255, 1}, {212, 231, 255, 1}, {175, 210, 255, 0.4f}, {88, 147, 180, 1},
-        {193, 239, 255, 1}, {36, 62, 78, 1}, {254, 254, 248, 1}, {106, 79, 7, 1},
-        {248, 245, 251, 1}, {129, 138, 152, 1}, {209, 202, 157, 1}, {160, 101, 10, 1},
-        {12, 15, 26, 1}, {90, 153, 192, 1}, {45, 77.5f, 96, 1}, {128, 128, 128, 0.2f},
-        {0, 0, 0, 1}, {255, 255, 255, 1}, {90, 153, 192, 1}, {34, 42, 53, 1},
-        {17, 36, 64, 1}, {54, 89, 145, 1}, {255, 180, 73, 1}, {255, 106, 32, 1},
-        {255, 210, 0, 1}, {255, 0, 0, 1},
-    };
-    *(float *)(c + 0x1DC) = 0.0f;
+    CVec4 *col = (CVec4 *)c;
     *(int *)(c + 0x1E4) = 6;
+    SetColour(col[0], 175.0f, 210.0f, 255.0f, 1.0f);
+    *(float *)(c + 0x1DC) = 0.0f;
     *(int *)(c + 0x1F0) = 0;
     *(int *)(c + 0x1D8) = 0;
     c[0x19FF] = 0;
-    float *out = (float *)c;
-    const float *scale = (const float *)&g_feColourScale3FFE70;
+    SetColour(col[1], 212.0f, 231.0f, 255.0f, 1.0f);
+    SetColour(col[2], 175.0f, 210.0f, 255.0f, 0.4f);
+    SetColour(col[3], 88.0f, 147.0f, 180.0f, 1.0f);
+    SetColour(col[4], 193.0f, 239.0f, 255.0f, 1.0f);
+    SetColour(col[5], 36.0f, 62.0f, 78.0f, 1.0f);
+    SetColour(col[6], 254.0f, 254.0f, 248.0f, 1.0f);
+    SetColour(col[7], 106.0f, 79.0f, 7.0f, 1.0f);
+    SetColour(col[8], 248.0f, 245.0f, 251.0f, 1.0f);
+    SetColour(col[9], 129.0f, 138.0f, 152.0f, 1.0f);
+    SetColour(col[10], 209.0f, 202.0f, 157.0f, 1.0f);
+    SetColour(col[11], 160.0f, 101.0f, 10.0f, 1.0f);
+    SetColour(col[18], 90.0f, 153.0f, 192.0f, 1.0f);
+    SetColour(col[19], 34.0f, 42.0f, 53.0f, 1.0f);
+    SetColour(col[20], 17.0f, 36.0f, 64.0f, 1.0f);
+    SetColour(col[21], 54.0f, 89.0f, 145.0f, 1.0f);
+    SetColour(col[22], 255.0f, 180.0f, 73.0f, 1.0f);
+    SetColour(col[23], 255.0f, 106.0f, 32.0f, 1.0f);
+    SetColour(col[12], 12.0f, 15.0f, 26.0f, 1.0f);
+    SetColour(col[13], 90.0f, 153.0f, 192.0f, 1.0f);
+    SetColour(col[14], 45.0f, 77.5f, 96.0f, 1.0f);
+    SetColour(col[15], 128.0f, 128.0f, 128.0f, 0.2f);
+    SetColour(col[16], 0.0f, 0.0f, 0.0f, 1.0f);
+    SetColour(col[17], 255.0f, 255.0f, 255.0f, 1.0f);
+    SetColour(col[24], 255.0f, 210.0f, 0.0f, 1.0f);
+    SetColour(col[25], 255.0f, 0.0f, 0.0f, 1.0f);
     for (int i = 0; i < 26; i++)
-        for (int k = 0; k < 4; k++)
-            out[i * 4 + k] = kColours[i][k] * scale[k];
+        col[i].v = _mm_mul_ps(col[i].v, g_feColourScale3FFE70.v);
     InitFeGlyphUvs();
     Func_60570(&g_widgetMgr);
     c[0x19FD] = 0;
@@ -1884,7 +1967,10 @@ void __stdcall Func_61FC0(const void *request)
     req->Func_61E40();
     c[0x6F] = 0;
     int kind = mode->V12();
-    blk->m_24 = c[0xD6] ? 9 : 3;
+    if (c[0xD6])
+        blk->m_24 = 9;
+    else
+        blk->m_24 = 3;
     switch (kind) {
     case 0:
         c[0xD8] = 1;
@@ -1895,23 +1981,28 @@ void __stdcall Func_61FC0(const void *request)
         else
             Func_60EE0(blk);
         break;
+    case 2:
+        Func_610D0(blk);
+        break;
     case 1:
         if (c[0xD0]) {
             int t = *(int *)(*(char **)((char *)&g_game.series + 8) + 0x30);
-            if (t == 1)
+            switch (t) {
+            case 1:
                 Func_61420(blk);
-            else if (t == 2) {
+                break;
+            case 2:
                 c[0xD1] = 1;
                 Func_611F0(blk);
-            } else if (t == 8)
+                break;
+            case 8:
                 Func_61370(blk);
+                break;
+            }
         } else if (c[0xD5])
             Func_61A20(blk);
         else
             Func_61420(blk);
-        break;
-    case 2:
-        Func_610D0(blk);
         break;
     case 3:
         if (c[0xD6])
@@ -1945,7 +2036,7 @@ void __stdcall Func_61FC0(const void *request)
         CgsID track = *(const CgsID *)((char *)cur + 8);
         int trackLo = *(int *)((char *)cur + 8), trackHi = *(int *)((char *)cur + 0xC);
         char *racer = (char *)&g_raceState.racerPool[0];
-        char *res = racer + 0x16D0;                     // the result copy CRacer::Retire made (0x73B8A0)
+        char *res = racer + 0x16D0;
         if (c[0xD8]) {
             if (c[0xD6] && c[0xD5])
                 c[0x39C] = 1;
@@ -1974,8 +2065,8 @@ void __stdcall Func_61FC0(const void *request)
             AddClamped(prof, *(int *)(res + 0x4C));
             MarkGoals(prof, (const unsigned *)res);
             if (c[0xD1]) {
-                *(int *)((char *)&g_game + 0x2E0C0) += *(int *)(res + 0x4C);     // 0x4D5260
-                *(int *)((char *)&g_game + 0x2E0C4) += *(int *)(res + 0x68);     // 0x4D5264
+                *(int *)((char *)&g_game + 0x2E0C0) += *(int *)(res + 0x4C);
+                *(int *)((char *)&g_game + 0x2E0C4) += *(int *)(res + 0x68);
             }
         }
         ApplyProfile(prof);

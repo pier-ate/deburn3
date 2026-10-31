@@ -59,7 +59,17 @@ void *volatile g_escape7[] = { &g_textBank, &g_feTexDict.m_layers, &g_feFade, &g
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_s7[0] = (int)this; g_clob(); }
 // 0x154A0 CB3FrontEnd::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
-void CB3FrontEnd::Func_154A0() { g_clob(); g_s7[1] = (int)this; g_s7[2] = (int)this; }
+// esc77: a later-created callee-saved local takes ESI, so `this` keeps EDI.
+void CB3FrontEnd::Func_154A0()
+{
+    int v = g_s7[21];
+    g_clob();
+    g_s7[1] = (int)this;
+    g_s7[21] = v;
+    g_clob();
+    g_s7[2] = (int)this;
+    g_s7[22] = v;
+}
 void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob(); }
 // 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
 void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_clob(); g_s7[4] = (int)this; g_s7[5] = mode; g_s7[6] = (int)this; }
@@ -87,7 +97,17 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xD3AF0: this=EDI.
-bool C_vt_003AB4A0::Refresh() { g_clob(); g_s7[15] = (int)this; g_s7[16] = (int)this; return true; }
+bool C_vt_003AB4A0::Refresh()
+{
+    int v = g_s7[23];           // esc77: the later local takes ESI, `this` keeps EDI
+    g_clob();
+    g_s7[15] = (int)this;
+    g_s7[23] = v;
+    g_clob();
+    g_s7[16] = (int)this;
+    g_s7[20] = v;
+    return true;
+}
 // 0x782F0 CMovieScreen::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
 bool CMovieScreen::Play(int movie, int a, bool b)
 {

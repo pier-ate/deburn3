@@ -50,6 +50,7 @@ char g_modeA[0x70];
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
 #pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
+int g_44D15C, g_44D160, g_44D670;           // 0x0044D15C, 0x0044D160, 0x0044D670
 bool g_fe_5A3759;
 CTextBank *g_textBank;                  // 0x004D532C
 int g_73B8A8;
@@ -155,6 +156,29 @@ PIN_FUNC(FindTrackIndex);
 static __declspec(noinline) void Call63590() { ALIGN_PROVIDER(); g_ldSink = (void *)g_feObject.Func_63590(); }
 static __declspec(noinline) void Call636D0() { g_feObject.Func_636D0(); }
 void __stdcall Func_61FC0(const void *request);
+void Func_60570(CWidgetMgr *mgr);
+// CFeFade::Func_63050 0x63050: data owned by other TUs.
+char  g_feViewMem464730[0x3000];        // 0x00464730
+CVec4 g_feColourScale3FFE70;            // 0x003FFE70 (1/255, 1/255, 1/255, 1)
+int   g_fe559668;                       // 0x00559668
+int   g_fe55966C;                       // 0x0055966C
+void *volatile g_ldEsc63050[] = { g_feViewMem464730, &g_feColourScale3FFE70, &g_fe559668, &g_fe55966C };
+// Func_60570: the widget list (owned by the widgets TU; every widget's Init writes them).
+int        g_feNextLayer;               // 0x00557A54
+CFeWidget *g_feWidgets;                 // 0x00557A58
+void *volatile g_ldEsc60570[] = { &g_feNextLayer, &g_feWidgets };
+// 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10.
+void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, int numPools, int layers, void *mem)
+{
+    CONV_STACK(view); CONV_STACK(numPools); CONV_STACK(layers); CONV_STACK(mem);
+    g_ldSink = (void *)totalSize;
+    g_ldSink = (void *)nodeCount;
+    g_ldClob();
+    g_ldSink = view;
+    g_ldSink = mem;
+    g_ldSink = (void *)(numPools + layers);
+}
+PIN_FUNC(InitSpriteView);
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
 {
     g_out[0] = NextList0(&g_frontEndRequest, g_frontEndRequest.m_list0[0], g_hudPlainMode);

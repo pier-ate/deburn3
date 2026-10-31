@@ -67,11 +67,13 @@ void Func_61F20(char *table)
 {
     if (table[0xDF] != 13)
         return;
-    __asm xor esi, esi
-    __asm xor edi, edi
-    g_onlClob();
+    // Stand-in recipe 5 (no asm: asm sends params to the stack): the loop's two locals take ESI/EDI.
+    volatile int *p = &g_onlSink[24];
+    for (int n = g_onlSink[23]; n; n--, p++) {
+        g_onlClob();
+        *p = n;
+    }
     g_onlSink[10] = table[0xD8];
-    g_onlClob();
     g_onlSink[11] = table[0xD5];
 }
 // 0xC8A60: value=EBX, this=ESI.
@@ -246,12 +248,17 @@ static __declspec(noinline) void PlainCaller(C_vt_003AC150 *s, int n)
 }
 
 // 0x6A7C0: the state's OnMessage (virtual; the callers are the state machine).
-extern "C" __declspec(dllexport) void HarnessEntry(int msg, int n)
+// The aligned frame lives in its own helper (esc29): an aligned HarnessEntry would make PlainCaller aligned too.
+static __declspec(noinline) void AlignedCallers(C_vt_003AC150 *s, int msg, int n)
 {
     W4A_NEEDS_ALIGNED();
-    C_vt_003AC150 *s = &g_flowState178;
     s->OnMessage(msg, 0, n, 0);
     OtherCaller1(s, n);
     OtherCaller2(s, n);
+}
+extern "C" __declspec(dllexport) void HarnessEntry(int msg, int n)
+{
+    C_vt_003AC150 *s = &g_flowState178;
+    AlignedCallers(s, msg, n);
     PlainCaller(s, n);
 }

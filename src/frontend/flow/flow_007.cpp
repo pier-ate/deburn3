@@ -56,30 +56,47 @@ template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((c
 #define CLASSMENU       (reinterpret_cast<SClassMenu *>(&g_screenMgr.m_s0F98))     // 0x55A328
 #define g_fe_55a330     FieldAt<int>(&g_screenMgr.m_s0F98, 8)                      // 0x55A330 selects the step
 
+// Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style` on its two heap layers: the block every
+// movie/notice screen opens with (see screens C_vt_003AC06C.cpp). The original's helper held a 16-byte
+// object the optimiser deleted, so its callers realign `and esp,-16`; it calls nothing (core/conv.h).
+static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
+{
+    CONV_ALIGN16_OBJ();
+    int layer = g_widgetMgr.m_w0000.m_layer;
+    int l1 = g_widgetMgr.m_w0000.m_layer + 1;
+    int l2 = g_widgetMgr.m_w0000.m_layer + 2;
+    w->m_64 = g_feFlag_55927D;
+    w->m_active = true;
+    w->m_0B = false;
+    w->m_style = style;
+    w->m_fade = -1.0f;
+    w->m_fadeTime = -1.0f;
+    w->m_68 = false;
+    g_feTexDict.m_layers[l2].mode = 16;
+    g_feTexDict.m_layers[l1].mode = 8;
+    return layer;
+}
+
+static inline void MovieScreenClearF()
+{
+    FieldAt<char>(MOVIESCREEN, 0xF) = 0;
+}
+
 // One step screen (inlined five times, tag 0x1B..0x1F, caption string 0xCA5..0xCA9): makes the movie
 // screen current, stops the loader's movie, sets up the front-end widgets and the caption.
 static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
 {
     SetCurrentScreen(MOVIESCREEN);
-    FieldAt<char>(MOVIESCREEN, 0xF) = 0;
+    MovieScreenClearF();
     if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
         g_frontEnd.Func_154A0();
         g_frontEnd.StopMovie();
     }
     FieldAt<float>(MOVIESCREEN, 8) = g_feMovieFadeB;
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;          // esc112: one read per index, +1 first
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
-    FieldAt<char>(&g_widgetMgr, 0x64) = g_feFlag_55927D;
-    FieldAt<char>(&g_widgetMgr, 0xA) = 1;
-    FieldAt<char>(&g_widgetMgr, 0xB) = 0;
-    FieldAt<char>(&g_widgetMgr, 0x69) = 4;
-    FieldAt<float>(&g_widgetMgr, 0x5C) = -1.0f;
-    FieldAt<float>(&g_widgetMgr, 0x60) = -1.0f;
-    FieldAt<char>(&g_widgetMgr, 0x68) = 0;
-    g_feTexDict.m_layers[hi].mode = 0x10;
-    g_feTexDict.m_layers[lo].mode = 8;
-    g_widgetMgr.m_w0000.Start(0);
-    g_widgetMgr.m_w0000.Update();
+    CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
+    FeFaderBegin(w, 4);
+    w->Start(0);
+    w->Update();
     FieldAt<int>(&g_game, 0x2D0A8) = tag;                                           // 0x4D4248
     g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     FieldAt<char>(MOVIESCREEN, 0xE) = 1;
@@ -93,14 +110,15 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
     s->m_done = 1;
 }
 
-// FUNCTION: 0x00067eb0 ?OnMessage@C_vt_003AC11C@@ (NONMATCHING the game has a 16-aligned frame (`and esp,-16`, `this` saved in a stack slot, five full StartStep copies) where ours realigns to 8 (`and esp,-8`); CONV_ALIGN16_OBJ gives the 16 frame but breaks 0x67E50's MATCH (SetState stand-in id pushes become movs), so CONV_ALIGN_NEED is kept; tried: CONV_ALIGN_NEED, CONV_ALIGN16_OBJ; behaviour follows the disassembly)
+// FUNCTION: 0x00067eb0 ?OnMessage@C_vt_003AC11C@@
+// (the `and esp,-16` frame comes from FeFaderBegin's deleted 16-byte object, inlined in each StartStep)
 // msg 3 (enter) clears the step and opens the class menu; msg 5 with result 0/2 starts the next step
 // screen (g_fe_55a330: 0..4 the five caption screens, 5..7 play movie 0/1/2), result 3 goes on to the
 // next state. A result that arrives while a step is running reopens the menu.
 void C_vt_003AC11C::OnMessage(int msg, int a, int b, int c)
 {
-    CONV_ALIGN_NEED();      // the original holds a 16-aligned temporary here (deleted)
     SFlowState11C *s = static_cast<SFlowState11C *>(static_cast<CState *>(this));
+    CMovieScreen *movie = reinterpret_cast<CMovieScreen *>(MOVIESCREEN);
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
@@ -130,15 +148,15 @@ void C_vt_003AC11C::OnMessage(int msg, int a, int b, int c)
                 StartStep(s, 0x1F, 0xCA9);
                 break;
             case 7:
-                reinterpret_cast<CMovieScreen *>(MOVIESCREEN)->Play(2, 8, 1);
+                movie->Play(2, 8, true);
                 s->m_done = 1;
                 break;
             case 5:
-                reinterpret_cast<CMovieScreen *>(MOVIESCREEN)->Play(0, 8, 1);
+                movie->Play(0, 8, true);
                 s->m_done = 1;
                 break;
             case 6:
-                reinterpret_cast<CMovieScreen *>(MOVIESCREEN)->Play(1, 8, 1);
+                movie->Play(1, 8, true);
                 s->m_done = 1;
                 break;
             default:

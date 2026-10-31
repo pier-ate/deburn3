@@ -23,10 +23,22 @@ void *volatile g_c8f10Esc[] = { &g_fe_5707B0, &g_fe_5707EC, &g_fe_570748, &g_fe_
 void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *pivot, float h,
                                const wchar_t *text, float maxWidth)
 {
-    g_c8f10Sink[1] = (int)spr;
+    // Use counts after the opaque calls pick the callee-saved homes (R3): spr most (ESI), pivot (EDI), pos (EBX).
+    CONV_STACK(h); CONV_STACK(text); CONV_STACK(maxWidth);
     g_c8f10Clob();
-    g_c8f10Sink[2] = (int)pos + (int)pivot + (int)text;
-    g_c8f10Sink[3] = (int)(h + maxWidth);
+    g_c8f10Sink[1] = (int)spr;
+    g_c8f10Sink[2] = (int)pos;
+    g_c8f10Sink[3] = (int)pivot;
+    g_c8f10Clob();
+    g_c8f10Sink[1] += (int)spr;
+    g_c8f10Sink[2] += (int)pos;
+    g_c8f10Sink[3] += (int)pivot;
+    g_c8f10Clob();
+    g_c8f10Sink[1] += (int)spr;
+    g_c8f10Sink[3] += (int)pivot;
+    g_c8f10Clob();
+    g_c8f10Sink[1] += (int)spr;
+    g_c8f10Sink[5] = (int)text + (int)(h + maxWidth);
 }
 // 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_c8f10Sink[4] = (int)spr; }

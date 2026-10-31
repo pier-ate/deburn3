@@ -2,6 +2,7 @@
 // headers H1 H2 H3 H5 H4).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/maths.h"
+#include "core/rdataconst.h"
 #include "assets/idlist.h"
 #include "cg1/cgsid.h"
 #include "render/matrix2d.h"
@@ -59,7 +60,9 @@ void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec
     invSize = CVec2(1.0f, 1.0f) / this->size;
 }
 
-// FUNCTION: 0x000f9320  (NONMATCHING: convention now right (id=EBX direct, ret 0x14: esc10 R7d, unaligned HarnessEntry); remaining: only the pos.x store is scheduled after the pos.y temp spill instead of before it; draw-after-colour + `invSize = CVec2(1,1) / size` as in SetupIcon 0xF9240 fixed the draw store (16 -> 8); tried: pos local, pos.x/.y from a local (28), off local, size copy local, sv81_06: m_30/m_31 order, texture local, size reference, anchor copy block (28), size*pivot, non-constant flag in the driver (all 8 or worse); next to try: declare size before id (game caller 0xBCDC8 sets EBX id up first and EDI size last = R9 esc101 says size is the earlier-declared register param; needs feicons.h + 0xBCBA0 call site + driver); suspect: scheduler tie from context, SetupIcon has the same body and matches; best score 8)
+// FUNCTION: 0x000f9320
+// (id=EBX direct, ret 0x14: esc10 R7d. The pos.x store lands before the pos.y spill only with the `off` local
+// and 1.0 read from the incomplete array g_k3B168C[] (ddc project's form; esc240): literal 1.0f scores 8.)
 // Callers 0xBCDC8. size=EDI, id=EBX (kept as a byte at +0x30), this=ESI.
 void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, int id, const CVec2 *size, bool flag)
 {
@@ -70,33 +73,32 @@ void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, con
     m_2F = (unsigned char)cls;
     m_31 = flag;
     m_30 = (unsigned char)id;
-    pos = *anchor - *pivot * *size;
+    CVec2 off = *pivot * *size;
+    pos = *anchor - off;
     this->size = *size;
     this->colour = *colour;
+    float one = g_k3B168C[0];           // the pool's 1.0f through an incomplete array (a literal moves the pos.x store)
     draw = DrawFeIconSprite;
-    invSize = CVec2(1.0f, 1.0f) / this->size;
+    invSize = CVec2(one, one) / this->size;
 }
 
 // FUNCTION: 0x000f9410  (NONMATCHING with the real d3d8ltcg linked (SetPalette matches): same maths and calls, but the zero constant is hoisted into XMM4 and the CVec2 temporaries are scheduled differently; 6 attempts: scalar vs CVec2 half, sin/cos order, scalar neg, if-form angle; frame is 0x5c vs 0x4c)
 // Draw callback: a (possibly rotated) textured quad centred in the sprite rectangle.
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)
 {
-    CFeIconCtx *c = (CFeIconCtx *)ctx;
+    CFeIconCtx *c = (CFeIconCtx *) ctx;
     CVec2 half = spr->size * 0.5f;
-    float angle = c->rotValid < 0 ? 0.0f : (float)c->rot;
-    angle = angle * DEG_TO_RAD;
+    float angle = (c->rotValid >= 0 ? (float) c->rot : 0.0f) * 0.0174532924f;
     float s = Sin(angle);
     float co = Cos(angle);
-    CMatrix2D m;
-    m.x = CVec2(co, -s);
-    m.y = CVec2(s, co);
-    m.t = CVec2(spr->pos.x + half.x, spr->pos.y + half.y);
+    CMatrix2D m(CVec2(co, -s), CVec2(s, co), CVec2(0.0f, 0.0f));
+    m.t = spr->pos + half;
     CVec2 quad[4];
-    CVec2 neg = CVec2(0.0f - half.x, 0.0f - half.y);
-    quad[0] = CVec2(neg.x, half.y);
-    quad[1] = neg;
+    quad[0].x = -half.x;
+    quad[0].y = half.y;
+    quad[1] = CVec2(quad[0].x, -half.y);
     quad[2] = half;
-    quad[3] = CVec2(half.x, neg.y);
+    quad[3] = CVec2(-quad[0].x, quad[1].y);
     g_2dCorners[4].x = 0.0f; g_2dCorners[4].y = 1.0f;
     g_2dCorners[5].x = 0.0f; g_2dCorners[5].y = 0.0f;
     g_2dCorners[6].x = 1.0f; g_2dCorners[6].y = 1.0f;
@@ -105,12 +107,13 @@ void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)
     C2DTexture *tex = c->texture;
     if (!tex)
         return;
-    if (c->palette == 0) {
+    signed char pal = c->palette;
+    if (pal == 0) {
         Set2DTexture(tex);
     } else {
         if (g_2dBatchCount > 0)
             Flush2D();
-        D3DDevice_SetPalette(0, (&tex->palette)[c->palette]);
+        D3DDevice_SetPalette(0, (&tex->palette)[pal]);
         g_2dBoundTexture = tex;
         g_2dTexture = tex;
     }

@@ -19,6 +19,8 @@
 #include "app/racetask.h"
 #include "race/playerflow.h"
 
+extern int g_73E118;  // 0x0073E118
+
 // Where the private m_data of C_vt_003AC0A4 keeps its fields.
 // MERGE ITEM: replace C_vt_003AC0A4::m_data[0x178] with these members.
 // The queue length and the playout index sit at +0x174/+0x175, and the split-screen flag at +0x178.
@@ -42,13 +44,16 @@ static inline CRowQueue *Q(void *s) { return (CRowQueue *)s; }
 typedef int RowColumn[29];              // Kind, Arg and Value are columns [0..2] of one table at +0x04
 static inline RowColumn *Columns(void *s) { return (RowColumn *)((char *)s + 0x04); }
 
-// 0xB5D80 (not decompiled): starts a tally row; type=EAX, arg=ECX, tally=EDX, extra on the stack (ret 4).
-void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *tally, int extra);
+// 0xB5D80 (widgets_002): starts a tally row; type=EAX, arg=ECX, tally=EDX, extra on the stack (ret 4).
+// Declared (type, tally, arg, extra): our LTCG gives its two copied register parameters ECX/EDX in reverse
+// declaration order.
+void __stdcall TallyStartRow(int type, C_vt_003AB488 *tally, int arg, int extra);
 
 bool FlowsPaused();                     // 0x167DC0
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
 struct SModeTimer { float value; float limit; int state; };
+extern unsigned char g_73B934;  // 0x0073B934 racer 0's takedown flags (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
 
 // FUNCTION: 0x00072cc0 ?Slot0@C_vt_003AC0A4@@UAEXXZ
 // Per-frame update of the results screen: a pad press skips ahead to the last rows; while waiting it
@@ -56,59 +61,59 @@ struct SModeTimer { float value; float limit; int state; };
 void C_vt_003AC0A4::Slot0()
 {
     CONV_ALIGN_NEED();
-    CRowQueue *q = Q(this);
+    CRowQueue *rows = Q(this);
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
-    if (q->phase == 1 && *(short *)((char *)player + 0x40) != 0 && q->next < q->count - 2) {
-        q->next = q->count - 2;
+    if (rows->phase == 1 && *(short *)((char *)player + 0x40) != 0 && rows->next < rows->count - 2) {
+        rows->next = rows->count - 2;
         g_widgetMgr.m_w6468.ResetTally();
         g_widgetMgr.m_w6468.FreeRows();
-        int first = g_73B938;
-        q->pos[0] = 0;
-        g_widgetMgr.m_w0D08.Func_CA700(first, false);
-        if (q->splitScreen) {
-            int second = *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
-            q->pos[1] = 0;
-            g_widgetMgr.m_w0D08.Func_CA700(second, true);
+        int firstRow = g_73B938;
+        rows->pos[0] = 0;
+        g_widgetMgr.m_w0D08.Func_CA700(firstRow, false);
+        if (rows->splitScreen) {
+            int secondRow = *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
+            rows->pos[1] = 0;
+            g_widgetMgr.m_w0D08.Func_CA700(secondRow, true);
         }
     }
-    switch (q->phase) {
+    switch (rows->phase) {
     case 0: {
         if (*(short *)((char *)player + 0x40) != 0)
-            q->started = true;
-        if (!q->started && !FlowsPaused()) {
+            rows->started = true;
+        if (!rows->started && !FlowsPaused()) {
             Slot2();
             return;
         }
-        SModeTimer *t = (SModeTimer *)&g_effectsManager;
-        if (t->state == 0) {
-            t->value = 0.0f;
-            t->state = 1;
-            t->limit = 0.5f;
+        SModeTimer *timer = (SModeTimer *)&g_effectsManager;
+        if (timer->state == 0) {
+            timer->value = 0.0f;
+            timer->state = 1;
+            timer->limit = 0.5f;
             return;
         }
-        if (t->state == 1 && !(t->value > t->limit * 0.5f))
+        if (timer->state == 1 && !(timer->value > timer->limit * 0.5f))
             return;
         if (g_fe_5A3759) {
-            q->phase = 2;
+            rows->phase = 2;
             return;
         }
-        q->phase = 1;
-        q->started = false;
-        int a, b;
+        rows->phase = 1;
+        rows->started = false;
+        int firstRacer, secondRacer;
         if (*((char *)&g_breakerState + 0x4fb)) {
-            a = 1;
-            b = 0;
+            firstRacer = 1;
+            secondRacer = 0;
         } else {
-            a = 0;
-            b = 1;
+            firstRacer = 0;
+            secondRacer = 1;
         }
-        int first = *(int *)((char *)&g_raceState.racerPool[a] + 0x1754);
-        q->pos[0] = 0;
-        g_widgetMgr.m_w0D08.Func_CA700(first, false);
-        if (q->splitScreen) {
-            int second = *(int *)((char *)&g_raceState.racerPool[b] + 0x1754);
-            q->pos[1] = 0;
-            g_widgetMgr.m_w0D08.Func_CA700(second, true);
+        int firstRow = *(int *)((char *)&g_raceState.racerPool[firstRacer] + 0x1754);
+        rows->pos[0] = 0;
+        g_widgetMgr.m_w0D08.Func_CA700(firstRow, false);
+        if (rows->splitScreen) {
+            int secondRow = *(int *)((char *)&g_raceState.racerPool[secondRacer] + 0x1754);
+            rows->pos[1] = 0;
+            g_widgetMgr.m_w0D08.Func_CA700(secondRow, true);
         }
         g_widgetMgr.m_w6468.Open();
         Func_73060();
@@ -120,17 +125,17 @@ void C_vt_003AC0A4::Slot0()
     }
     case 1:
         if (Func_72FE0())
-            q->phase = 2;
+            rows->phase = 2;
         break;
     case 2:
-        if (!q->started) {
+        if (!rows->started) {
             g_fe_557A68 = 0x40;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
             PlayFeStartSound();
             g_widgetMgr.m_w6468.ResetTally();
-            q->started = true;
+            rows->started = true;
         }
         break;
     }
@@ -168,7 +173,7 @@ bool C_vt_003AC0A4::Func_72FE0()
                 g_widgetMgr.m_w6468.Release();
                 return true;
             }
-            TallyStartRow(Kind(this)[i], Arg(this)[i], &g_widgetMgr.m_w6468, Value(this)[i]);
+            TallyStartRow(Kind(this)[i], &g_widgetMgr.m_w6468, Arg(this)[i], Value(this)[i]);
             q->next++;
         }
         return false;
@@ -181,134 +186,136 @@ bool C_vt_003AC0A4::Func_72FE0()
 // per-player takedown rows, then the mode's closing rows.
 void C_vt_003AC0A4::Func_73060()
 {
-    CRowQueue *q = Q(this);
-    q->count = 0;
-    q->next = 0;
-    int players = (q->splitScreen != 0) + 1;
-    unsigned char total = 0;
-    for (int i = 0; i < players; i++)
-        total += g_breakerState.m_numAwards[g_raceState.racerPool[i].progress.slot];
-    if (total > 0) {
-        Kind(this)[q->count] = 0;
-        Arg(this)[q->count] = 0;
-        Value(this)[q->count] = 0;
-        q->count++;
+    CRowQueue *queue = Q(this);
+    queue->count = 0;
+    queue->next = 0;
+    int numPlayers = (queue->splitScreen != 0) + 1;
+    unsigned char totalAwards = 0;
+    for (int i = 0; i < numPlayers; i++)
+        totalAwards += g_breakerState.m_numAwards[g_raceState.racerPool[i].progress.slot];
+    if (totalAwards > 0) {
+        Kind(this)[queue->count] = 0;
+        Arg(this)[queue->count] = 0;
+        Value(this)[queue->count] = 0;
+        queue->count++;
         Func_732E0();
-        Kind(this)[q->count] = 1;
-        Arg(this)[q->count] = 0;
-        Value(this)[q->count] = 0;
-        q->count++;
-        Kind(this)[q->count] = 6;
-        Arg(this)[q->count] = 0;
-        Value(this)[q->count] = 0;
-        q->count++;
+        Kind(this)[queue->count] = 1;
+        Arg(this)[queue->count] = 0;
+        Value(this)[queue->count] = 0;
+        queue->count++;
+        Kind(this)[queue->count] = 6;
+        Arg(this)[queue->count] = 0;
+        Value(this)[queue->count] = 0;
+        queue->count++;
     }
-    bool any = false;
-    bool flagB = false;
+    bool anyTakedowns = false;
+    bool anyFlag8 = false;
     CRacer *racer = g_raceState.racerPool;
-    for (int i = 0; i < players; i++) {
-        unsigned char f = *((unsigned char *)racer + 0x1764);
-        int n = 0;
-        if (f & 1)
-            n++;
-        if (f & 4)
-            n++;
-        if (f & 2)
-            n++;
-        if (n > 0)
-            any = true;
-        if (f & 8)
-            flagB = true;
+    for (int i = 0; i < numPlayers; i++) {
+        unsigned char flags = *((unsigned char *)racer + 0x1764);
+        int numSet = 0;
+        if (flags & 1)
+            numSet++;
+        if (flags & 4)
+            numSet++;
+        if (flags & 2)
+            numSet++;
+        if (numSet > 0)
+            anyTakedowns = true;
+        if (flags & 8)
+            anyFlag8 = true;
         racer++;
     }
-    if (any) {
-        Kind(this)[q->count] = 7;
-        Arg(this)[q->count] = 0;
-        Value(this)[q->count] = 0;
-        q->count++;
-        Func_73490(flagB);
-        Kind(this)[q->count] = 2;
-        Arg(this)[q->count] = 0;
-        Value(this)[q->count] = 0;
-        q->count++;
+    if (anyTakedowns) {
+        Kind(this)[queue->count] = 7;
+        Arg(this)[queue->count] = 0;
+        Value(this)[queue->count] = 0;
+        queue->count++;
+        Func_73490(anyFlag8);
+        Kind(this)[queue->count] = 2;
+        Arg(this)[queue->count] = 0;
+        Value(this)[queue->count] = 0;
+        queue->count++;
     }
     CLink *session = (CLink *)g_session;
-    if (q->splitScreen) {
+    if (queue->splitScreen) {
         if (session->mode->V40()) {
-            Func_739F0(flagB);
+            Func_739F0(anyFlag8);
         } else {
-            Kind(this)[q->count] = 0x14;
-            Arg(this)[q->count] = 0;
-            Value(this)[q->count] = 0;
-            q->count++;
+            Kind(this)[queue->count] = 0x14;
+            Arg(this)[queue->count] = 0;
+            Value(this)[queue->count] = 0;
+            queue->count++;
         }
     } else {
-        Kind(this)[q->count] = 0x13;
-        Arg(this)[q->count] = 0;
-        Value(this)[q->count] = 0;
-        q->count++;
+        Kind(this)[queue->count] = 0x13;
+        Arg(this)[queue->count] = 0;
+        Value(this)[queue->count] = 0;
+        queue->count++;
         if ((void *)session->owner == (void *)&g_game.series)
             Func_73950();
     }
-    Kind(this)[q->count] = 2;
-    Arg(this)[q->count] = 0;
-    Value(this)[q->count] = 0;
-    q->count++;
+    Kind(this)[queue->count] = 2;
+    Arg(this)[queue->count] = 0;
+    Value(this)[queue->count] = 0;
+    queue->count++;
 }
 
-// FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ (NONMATCHING only the two spill reloads after the inner award loop come out swapped: game reloads column base EAX then most EDX; tried: column = i*29 before/after slot/shown, racer pointer walk with i*29 - worse 36, function-scope column IV += 29 - worse 12, int copy of most as inner bound, Columns(this)[i+1][first+k] 2-D table - same 2, unsigned k - worse 5, row pointer col = Columns[i+1] - build fail, second computed per k - worse 294, int first/second - worse 198, int most - worse 111, unsigned players/i - worse 30-33, ++k - same 2, unsigned char shown - same 2, k != most - worse 5, if/else award chain - worse 69, players ternary - same 2, max via ternary - same 2, count = count + 1 - same 2, second store before first - worse 4, shown == 0 test - same 2; suspect: the outer column-offset / most spill assignment, set by an earlier statement; best score 2)
+// FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ
+// (matched in the ddc project; the earlier best was 2, the two spill reloads after the inner award loop swapped)
 // Queues the crash-breaker award rows: one header row per award of the player with the most awards
 // (kind 3), then as many rows (kind 4, or 5 in split screen), whose arguments are each player's
 // award kinds (player 0 in the arg column, player 1 in the value column).
 void C_vt_003AC0A4::Func_732E0()
 {
-    CRowQueue *q = Q(this);
-    int players = q->splitScreen ? 2 : 1;
-    unsigned char first = q->count;
-    unsigned char most = 0;
-    for (int i = 0; i < players; i++) {
-        unsigned char n = g_breakerState.m_numAwards[g_raceState.racerPool[i].progress.slot];
-        if (n > most)
-            most = n;
+    CRowQueue *queue = Q(this);
+    int numPlayers = (queue->splitScreen != 0) + 1;
+    unsigned char headerStart = queue->count;
+    unsigned char maxAwards = 0;
+    for (int player = 0; player < numPlayers; player++) {
+        unsigned char awardCount = g_breakerState.m_numAwards[g_raceState.racerPool[player].progress.slot];
+        if (awardCount > maxAwards) {
+            maxAwards = awardCount;
+        }
     }
-    unsigned char second = first + most;
-    for (int n = most; n > 0; n--) {
-        Kind(this)[q->count] = 3;
-        q->count++;
+    unsigned char detailStart = headerStart + maxAwards;
+    for (int row = 0; row < maxAwards; row++) {
+        Kind(this)[queue->count] = 3;
+        queue->count++;
     }
-    for (int n = most; n > 0; n--) {
-        if (q->splitScreen)
-            Kind(this)[q->count] = 5;
-        else
-            Kind(this)[q->count] = 4;
-        q->count++;
+    for (int row = 0; row < maxAwards; row++) {
+        if (queue->splitScreen) {
+            Kind(this)[queue->count] = 5;
+        } else {
+            Kind(this)[queue->count] = 4;
+        }
+        queue->count++;
     }
-    for (int i = 0; i < players; i++) {
-        int slot = g_raceState.racerPool[i].progress.slot;
-        unsigned char shown = 0;
-        for (int k = 0; k < most; ++k) {
-            switch (g_breakerState.m_awards[slot][k]) {
-            case 1:
-                if (shown == 0 && g_breakerState.m_numAwards[slot + 4] != 0) {
-                    Columns(this)[i + 1][first + k] = 4;
-                    Columns(this)[i + 1][second + k] = 4;
-                    shown = 1;
+    for (int player = 0; player < numPlayers; player++) {
+        CRacer *racer = &g_raceState.racerPool[player];
+        int slot = racer->progress.slot;
+        int column = player * 29;
+        bool shownBonus = false;
+        for (int award = 0; award < maxAwards; award++) {
+            switch (g_breakerState.m_awards[slot][award]) {
+            case 1 :
+                if (!shownBonus && g_breakerState.m_numAwards[slot + 4]) {
+                    Arg(this)[column + detailStart + award] = Arg(this)[column + headerStart + award] = 4;
+                    shownBonus = true;
                 } else {
-                    Columns(this)[i + 1][first + k] = 1;
-                    Columns(this)[i + 1][second + k] = 1;
+                    Arg(this)[column + detailStart + award] = Arg(this)[column + headerStart + award] = 1;
                 }
                 break;
-            case 2:
-                Columns(this)[i + 1][first + k] = 2;
-                Columns(this)[i + 1][second + k] = 2;
+            case 2 :
+                Arg(this)[column + detailStart + award] = Arg(this)[column + headerStart + award] = 2;
                 break;
-            case 3:
-                Columns(this)[i + 1][first + k] = 3;
-                Columns(this)[i + 1][second + k] = 3;
+            case 3 :
+                Arg(this)[column + headerStart + award] = 3;
+                Arg(this)[column + detailStart + award] = 3;
                 break;
-            default:
-                Columns(this)[i + 1][first + k] = 0;
-                Columns(this)[i + 1][second + k] = 0;
+            default :
+                Arg(this)[column + headerStart + award] = 0;
+                Arg(this)[column + detailStart + award] = 0;
                 break;
             }
         }
@@ -363,9 +370,11 @@ void C_vt_003AC0A4::Func_73490(bool flag)
         players = 1;
         rowKind = 9;
     }
+    unsigned char start = q->count;
     int most = 0;
-    for (int i = 0; i < players; i++) {
-        unsigned char f = RacerFlags(i);
+    unsigned char *flags = &g_73B934;
+    for (int i = players; i > 0; i--, flags += 0x27e0) {
+        unsigned char f = *flags;
         int n = 0;
         if (f & 1)
             n++;
@@ -376,12 +385,15 @@ void C_vt_003AC0A4::Func_73490(bool flag)
         if (n > most)
             most = n;
     }
-    unsigned char start = q->count;
     for (int j = 0; j < most; j++)
         Kind(this)[start + j] = rowKind;
     bool any = false;
     for (int i = 0; i < players; i++) {
-        unsigned char f = flag ? RacerFlags(i == 0 ? 1 : 0) : RacerFlags(i);
+        unsigned char f;
+        if (flag)
+            f = (i == 0) ? (&g_73B934)[0x27e0] : g_73B934;
+        else
+            f = (&g_73B934)[i * 0x27e0];
         unsigned char a = 0;
         if (f & 2) {
             Arg(this)[i * 29 + a + start] = 5;
@@ -411,20 +423,20 @@ void C_vt_003AC0A4::Func_73490(bool flag)
     int idxA = flag ? 1 : 0;
     int idxB = flag ? 0 : 1;
     bool m = g_breakerState.m_4fa;
-    int ra = RowArg(PickRow(RacerFlags(idxA), q->splitScreen ? RacerFlags(idxB) : 0, m));
+    int ra = RowArg(PickRow((&g_73B934)[idxA * 0x27e0], q->splitScreen ? (&g_73B934)[idxB * 0x27e0] : 0, m));
     int rb = 0;
     if (q->splitScreen)
-        rb = RowArg(PickRow(RacerFlags(idxB), RacerFlags(idxA), m));
+        rb = RowArg(PickRow((&g_73B934)[idxB * 0x27e0], (&g_73B934)[idxA * 0x27e0], m));
     CLink *session = (CLink *)g_session;
     if (q->splitScreen && session->mode->V39()) {
         Kind(this)[q->count] = 0xB;
         if (ra == 0 && rb == 0) {
-            unsigned char f0 = RacerFlags(0);
+            unsigned char f0 = (&g_73B934)[0];
             Arg(this)[q->count] = (f0 & 1) ? 7 : (f0 & 4) ? 6 : (f0 & 2) ? 5 : 0;
             if (!q->splitScreen) {
                 Value(this)[q->count] = 0;
             } else {
-                unsigned char f1 = RacerFlags(1);
+                unsigned char f1 = (&g_73B934)[0x27e0];
                 Value(this)[q->count] = (f1 & 1) ? 7 : (f1 & 4) ? 6 : (f1 & 2) ? 5 : 0;
             }
         } else {
@@ -492,7 +504,7 @@ void C_vt_003AC0A4::Func_739F0(bool flag)
         q->count++;
     }
     int mine = g_73B938;
-    int other = *(int *)((char *)&g_raceState + 0x3F94);
+    int other = g_73E118;
     Kind(this)[q->count] = 0x12;
     int v = 8;
     if (mine == other)

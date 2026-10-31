@@ -64,8 +64,20 @@ static volatile int g_sink;
 char g_viewStorage[0x100];
 CViewCamera *g_currentView = (CViewCamera *)g_viewStorage;
 CGraphicsManager g_graphicsManager;
-// 0x43BF0 BindShadowTexture: texture=EAX (outside the module's LTCG view: opaque).
-void BindShadowTexture(void *texture) { g_sink = (int)texture; g_fp(); }
+// 0x43BF0 BindShadowTexture: texture=EAX. In the game it is a leaf that writes RW stage-state globals and
+// touches no XMM register, so its callers keep floats in XMM across the call (0xF5D50 keeps 500/z in XMM0).
+void *g_bstTexture;
+unsigned char g_bstTextured;
+__declspec(noinline) void BindShadowTexture(void *texture)
+{
+    if (texture) {
+        g_bstTexture = texture;
+        g_bstTextured = 1;
+        return;
+    }
+    g_bstTexture = 0;
+    g_bstTextured = 0;
+}
 // 0x1D7D50 RW draw (cdecl, outside LTCG)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 {
@@ -76,10 +88,8 @@ PIN_FUNC(RwXbDrawWithState);
 static CVec4 *volatile g_quadArg;
 static __declspec(noinline) void CallQuads() { DrawGlobeQuads(g_quadArg); }
 void *g_fe_4645C4;                      // 0x004645C4
-// 0xF58EC: where=EDI, colour and angle pushed.
-static volatile float g_backdropAngle;
-static volatile unsigned g_backdropColour;
-static __declspec(noinline) void CallBackdrop() { DrawGlobeBackdrop(g_quadArg, g_backdropColour, g_backdropAngle); }
+// DrawGlobeBackdrop (0xF5D50) has one call site, in DrawGlobe (0xF58EC: where=EDI, colour and angle pushed):
+// the driver doesn't call it, so the linker specialises it for that call.
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i, float x, int e)
 {
@@ -93,7 +103,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, float x, int e)
     *(bool *)&g_widgets[2].pad[0x20] = InitGlobeSprite(&g_sprites[0]);
     g_widgets[3].v60 = InitGlobeSprite(&g_sprites[1]);
     CallQuads();
-    CallBackdrop();
     CallGlobe();
 }
 

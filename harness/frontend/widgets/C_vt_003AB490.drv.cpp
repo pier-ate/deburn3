@@ -13,6 +13,7 @@
 #include "frontend/screens_026.h"
 
 int g_gameMode, g_gameSubMode;
+// g_k3A1248 (FeArrowDraw's pi/180), g_k3A7964 (FeTitleApplyStyle's title x) and g_k3A2928: C_vt_003AB490.consts.nogl.cpp.
 void *g_feCurrentScreen;
 char g_feScr_559680[4];
 char g_feScr_55A2A4[4];
@@ -90,6 +91,12 @@ C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
 CVec2 g_2dCorners[508], g_2dUVs[508];
+// FeTitleBackDraw's colours, arc size and arc texture (written by the game's front-end set-up elsewhere).
+CVec4 g_feBackdropColour, g_fePanelColourA, g_fePanelColourB, g_fe_407250;
+CVec2 g_fe_407240;
+CTexture *g_feTitleArcTexture;
+void *volatile g_escBackDraw[] = { &g_feBackdropColour, &g_fePanelColourA, &g_fePanelColourB, &g_fe_407250,
+                                   &g_fe_407240, &g_feTitleArcTexture, g_2dCorners };
 void Flush2D() { g_feClob(); }
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall

@@ -41,9 +41,9 @@ int CLobbyClient::RequestRankUsers(int board, int column, int sort, int around, 
 int CBuddyClient::GetBuddyName(int index, char *out)
 {
     CONV_STACK(out);
-    g_bacSink[9] = index << (int)this;
-    out[0] = (char)index;
-    out[1] = 0;
+    g_bacSink[9] = index;
+    g_bacSink[12] = (int)this;
+    out[0] = 0;
     return 0;
 }
 // 0x1BE360 CBuddyClient::IsPending: this=ECX, name=EAX, out=ESI (caller-pop).

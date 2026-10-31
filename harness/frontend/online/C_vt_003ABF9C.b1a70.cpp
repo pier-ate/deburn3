@@ -45,13 +45,13 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
 CVec2 SizeFeIconBox(void *text, CFeIconBox *box) { g_b1aSink[6] = (int)text; return CVec2(0.0f, 0.0f); }
 // (DrawFeCellFitB and FeDrawCellText already have stand-ins in the other harness files of this TU.)
 // 0x158AA0 GetCarId: index=ECX, returns EDX:EAX.
-CgsID GetCarId(int index) { g_b1aSink[9] = index; g_b1aClob(); return g_b1aCar; }
+CgsID GetCarId(int index) { g_b1aSink[9] <<= index; g_b1aClob(); return g_b1aCar; }   // shift count: ECX
 // 0x1BD370 CLobbyClient::GetRankField: this=EDI, entry=ESI, column/buffer/size on the stack, ret 0xC.
 int CLobbyClient::GetRankField(int column, int entry, char *buf, int size)
 {
     CONV_STACK(column); CONV_STACK(buf); CONV_STACK(size);
-    g_b1aSink[10] = column + size;
-    g_b1aClob();
-    buf[0] = (char)entry;
-    return g_b1aSink[11];
+    // Shaped like the real body (online_005): entry is live across a call, so it arrives in ESI.
+    if (entry >= 0 && entry < RankQueryCount(m_rankQuery))
+        return RankQueryGetField(m_rankQuery, column, entry, buf, size) ? 2 : 1;
+    return 1;
 }

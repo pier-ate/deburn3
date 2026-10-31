@@ -11,7 +11,18 @@
 #include "physics/physicsdebug.h"       // BindShadowTexture
 #include "cg1/twod.h"                   // g_2dState8F, g_2dBatchCount, Flush2D
 #include "rw/rwcore.h"                  // RwXbSetRenderState
+#include "cg1/viewcamera.h"
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
+static inline CVec4 MakeVec4(float x, float y, float z, float w)
+{
+    CVec4 c;
+    c.x = x;
+    c.y = y;
+    c.z = z;
+    c.w = w;
+    return c;
+}
+extern void *g_fe_4645C4;  // 0x004645C4
 
 // FUNCTION: 0x000f3170
 // The two multiplies stay separate statements (written as one expression the compiler folds them
@@ -31,31 +42,28 @@ void CSprite::SetScale(float x, float y)
     scale1 = (unsigned short)(y * g_k3A69D0);
 }
 
-// FUNCTION: 0x000f2e70  (NONMATCHING: the game recomputes the latitude clamp and lat*90-90 inside the column loop (lat lives in its stack slot, reloaded after each call) where this hoists them; also the out-of-line CMatrix::Rotation (0x11900: axis=EAX, slot pushed) has another convention here. tried: address-taken lat)
-// Fills the globe's three tables, one vertex per (row, column).
+// FUNCTION: 0x000f2e70
+// (matched in the ddc project; the game recomputes the latitude clamp and lat*90-90 inside the column loop)
+// Fills the globe's three vertex tables (up vector, direction, flat map position), one vertex per (row, column).
 void CGlobeMesh::Build()
 {
-    int n = 0;
-    for (int i = 0; i < kGlobeRows; i++) {
-        float lat = (float)(i - 16) * 0.0625f;
-        for (int j = 0; j < kGlobeCols; j++) {
-            float lon = (float)(j - 32) * 0.03125f;
-
-            float c = lat;
-            if (c > g_k39922C)
-                c = g_k39922C;
-            else if (c < -0.875f)
-                c = -0.875f;
-            c *= 1.1428572f;
-            pos[n] = Vec4Add(g_unitX * (lon * 2.0f), g_unitY * c);
-
-            CMatrix m1;
-            m1 = CMatrix::Rotation(g_unitY, lon * -180.0f);
-            CMatrix m2;
-            m2 = CMatrix::Rotation(m1.row[0], lat * 90.0f - 90.0f);
-            up[n] = m2.row[1];
-            dir[n] = GlobeDirection(lon, lat);
-            n++;
+    int row = 0;
+    CVec4 *vert = up;
+    for (; row < kGlobeRows; row++) {
+        for (int col = 0; col < kGlobeCols; col++, vert++) {
+            float lat = (float)(row - 16) * 0.0625f;
+            float lon = (float)(col - 32) * 0.03125f;
+            float flatY = lat;
+            if (flatY > g_k39922C)
+                flatY = g_k39922C;
+            else if (flatY < -0.875f)
+                flatY = -0.875f;
+            flatY *= 1.1428572f;
+            vert[2 * kGlobeVerts] = Vec4Add(g_unitX * (lon * 2.0f), g_unitY * flatY);
+            CMatrix lonRot;
+            lonRot = CMatrix::Rotation(g_unitY, lon * -180.0f);
+            vert[0].v = CMatrix::Rotation(lonRot.row[0], lat * 90.0f - 90.0f).row[1].v;
+            vert[kGlobeVerts] = GlobeDirection(lon, lat);
         }
     }
 }
@@ -173,7 +181,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
 
     // Colours: the sprite's with its alpha scaled, with the fade alpha, and a dimmed copy for the grid lines.
     GlobeTemps t;
-    float alpha = (float)ctx->alpha * (1.0f / 255.0f);
+    float alpha = (float)ctx->alpha * 0.003921569f;
     CRGBA colA, colB, colC;
     {
         CVec4 cA;
@@ -183,7 +191,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         cB = spr->colour;
         if (ctx->spin != 0xFFFF)
             cB.w = 0.0f;
-        float shade = alpha * 0.75f + 0.25f;
+        float shade = alpha * g_k3A55F8 + 0.25f;
         t.r.x = shade * 0.8156863f;
         t.r.y = shade * 0.8980392f;
         t.r.z = shade;
@@ -194,13 +202,13 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         colC.Set(t.r);
     }
 
-    float flat = (float)ctx->flat * (1.0f / 65535.0f);
-    float pitchDeg = (float)ctx->pitch * 180.0f * (1.0f / 65535.0f);
+    float flat = (float)ctx->flat * 1.5259022e-05f;
+    float pitchDeg = (float)ctx->pitch * 1.8e+02f * 1.5259022e-05f;
     float keep = 1.0f - flat;
-    float lon0 = (float)ctx->yaw * 360.0f * (1.0f / 65535.0f)
-               - (float)ctx->spin * (1.0f / 65535.0f) * keep * 28.125f;
+    float lon0 = (float)ctx->yaw * 3.6e+02f * 1.5259022e-05f
+               - (float)ctx->spin * 1.5259022e-05f * keep * 28.125f;
     if (lon0 < 0.0f)
-        lon0 += 360.0f;
+        lon0 += 3.6e+02f;
 
     if (g_2dState8F != true) {
         if (g_2dBatchCount > 0)
@@ -212,7 +220,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         Flush2D();
     HudEndBatch();
 
-    int n = (int)(lon0 * (1.0f / 5.625f));
+    int n = (int)(lon0 * 0.17777778f);
     lon0 = lon0 - (float)n * 5.625f;
 
     CMatrix mx;
@@ -234,7 +242,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     DrawGlobeQuads(&m.row[3]);
 
     // The globe's latitude (y) and longitude (x) offsets of every vertex.
-    float latDeg = pitchDeg * (1.0f / 90.0f);
+    float latDeg = pitchDeg * 0.011111111f;
     if (latDeg > g_k39922C)
         latDeg = g_k39922C;
     else if (latDeg < -0.875f)
@@ -348,7 +356,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         }
 
         CVec4 sel = g_feColourSelected;
-        sel.w = (float)ctx->alpha2 * (1.0f / 255.0f) * g_feColourSelected.w;
+        sel.w = (float)ctx->alpha2 * 0.003921569f * g_feColourSelected.w;
         colA.Set(sel);
         unsigned stripColour = *(unsigned *)&colA;
 
@@ -422,23 +430,35 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     }
 }
 
-// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING not verified: written from the disassembly's structure (500/scale, the 0.8125 / 1.08333
-// half extents, Rotation + TransformPoint for the two far-side quads, four plain quads' worth of vertices, then one
-// SetVertexShaderConstant4 + RwXbDrawWithState per quad); the corner/uv assignment of each vertex and the stack slot
-// layout are inferred, not compared line by line; tried: nothing beyond the first compile)
+// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING 85.8%: instructions, corners and uvs follow the
+// game; scale is computed before size is copied (that order gives the game's `size.x` load, `mulss [where+8]`); the uv
+// rect is built in MakeUvRect's local and copied out, as the game does. Left: the game doesn't CSE the quad base
+// (stores [esi+0x19230..], then `add esi,0x19230; push esi`), ours keeps mesh+0x19230 from the first vertex and spills
+// it; the game pops the Rotation push before the first TransformPoint (ours defers it); scale/size/x/y slots and the
+// colour load/store schedule differ)
 // DrawGlobeQuads' textured twin: the quad around `where` is split into four quarters (half extents hw, hh scaled by
 // 500 / where->z); when `angle` >= 180 the two left quarters are built through a rotation of (angle - 270) degrees
 // (0 from 270 on) about Y, the right quarters are always flat. Every vertex is offset by `where`.
 extern void *g_fe_4645C4;               // 0x004645C4 (g_carSlots + 0x5AC: the texture bound by BindShadowTexture)
 
-static __forceinline void PutGlobeVertex(SGlobeVertex *v, const CVec4 &p, float u, float t, unsigned colour)
+static inline CFeUvRect MakeUvRect(float u0, float v0, float u1, float v1)
 {
-    v->x = p.x;
-    v->y = p.y;
-    v->z = p.z;
-    v->u = u;
-    v->v = t;
-    v->colour = colour;
+    CFeUvRect r;
+    r.u0 = u0;
+    r.v0 = v0;
+    r.u1 = u1;
+    r.v1 = v1;
+    return r;
+}
+
+static __forceinline void SetBackdropVertex(int i, const CVec4 &p, unsigned colour, float u, float v)
+{
+    g_globeMesh->quad[i].x = p.x;
+    g_globeMesh->quad[i].y = p.y;
+    g_globeMesh->quad[i].z = p.z;
+    g_globeMesh->quad[i].colour = colour;
+    g_globeMesh->quad[i].u = u;
+    g_globeMesh->quad[i].v = v;
 }
 
 static __forceinline void DrawGlobeQuad()
@@ -447,58 +467,126 @@ static __forceinline void DrawGlobeQuad()
     RwXbDrawWithState(6, 4, (int)g_globeMesh->quad, 0x20);
 }
 
+extern void *g_fe_4645C4;
+
 void DrawGlobeBackdrop(const CVec4 *where, unsigned colour, float angle)
 {
-    const float *view = (const float *)g_currentView;
-    float sizeX = view[0x48 / 4];
-    float sizeY = view[0x4C / 4];
-    float scale = 500.0f / where->z;
+    float scale = g_k3A2808 / where->z;
+    CVec2 size = g_currentView->m_viewWindow;
     BindShadowTexture(g_fe_4645C4);
-    float lo = 0.001953125f;
-    float hi = 0.998046875f;
+    CFeUvRect uv = MakeUvRect(0.001953125f, 0.001953125f, 0.9980469f, 0.9980469f);
+    float x, y;
+    CVec4 p, t;
 
-    float hw, hh;
-    if (angle >= 180.0f) {
-        float rot = 0.0f;
-        if (angle < 270.0f)
-            rot = angle - 180.0f - 90.0f;
+    if (angle >= 1.8e+02f) {
+        float rot = angle >= 2.7e+02f ? 0.0f : angle - 1.8e+02f - 9e+01f;
         CMatrix m;
         m = CMatrix::Rotation(g_unitY, rot);
-        hw = sizeX * where->z * 0.8125f * scale;
-        hh = sizeY * where->z * 1.0833334f * scale;
-        float qx[2][4] = { { 0.0f, -hw, 0.0f, -hw }, { 0.0f, -hw, 0.0f, -hw } };
-        float qy[2][4] = { { hh, hh, 0.0f, 0.0f }, { 0.0f, 0.0f, -hh, -hh } };
-        for (int q = 0; q < 2; q++) {
-            for (int k = 0; k < 4; k++) {
-                CVec4 p;
-                p.x = qx[q][k];
-                p.y = qy[q][k];
-                p.z = 0.0f;
-                CVec4 r;
-                r = TransformPoint(m, p);
-                CVec4 t = Vec4Add(r, *where);
-                PutGlobeVertex(&g_globeMesh->quad[k], t, (k & 1) ? hi : lo, (k & 2) ? hi : lo, colour);
-            }
-            DrawGlobeQuad();
-        }
-    }
-    hw = sizeX * where->z * 0.8125f * scale;
-    hh = sizeY * where->z * 1.0833334f * scale;
-    for (int q = 0; q < 2; q++) {
-        float y0 = q ? 0.0f : hh;
-        float y1 = q ? -hh : 0.0f;
-        float px[4] = { hw, 0.0f, hw, 0.0f };
-        float py[4] = { y0, y0, y1, y1 };
-        for (int k = 0; k < 4; k++) {
-            CVec4 p;
-            p.x = px[k];
-            p.y = py[k];
-            p.z = 0.0f;
-            CVec4 t = Vec4Add(p, *where);
-            PutGlobeVertex(&g_globeMesh->quad[k], t, (k & 1) ? hi : lo, (k & 2) ? hi : lo, colour);
-        }
+
+        x = 0.0f - ((size.x * where->z) * 0.8125f) * scale;
+        y = ((size.y * where->z) * 1.0833334f) * scale;
+        p.x = 0.0f;
+        p.y = y;
+        p.z = 0.0f;
+        t = TransformPoint(m, p);
+        t += *where;
+        SetBackdropVertex(0, t, colour, uv.u1, uv.v0);
+        p.x = x;
+        p.y = y;
+        p.z = 0.0f;
+        t = TransformPoint(m, p);
+        t += *where;
+        SetBackdropVertex(1, t, colour, uv.u0, uv.v0);
+        p.x = 0.0f;
+        p.y = 0.0f;
+        p.z = 0.0f;
+        t = TransformPoint(m, p);
+        t += *where;
+        SetBackdropVertex(2, t, colour, uv.u1, uv.v1);
+        p.x = x;
+        p.y = 0.0f;
+        p.z = 0.0f;
+        t = TransformPoint(m, p);
+        t += *where;
+        SetBackdropVertex(3, t, colour, uv.u0, uv.v1);
+        DrawGlobeQuad();
+
+        x = 0.0f - ((size.x * where->z) * 0.8125f) * scale;
+        y = 0.0f - ((size.y * where->z) * 1.0833334f) * scale;
+        p.x = 0.0f;
+        p.y = 0.0f;
+        p.z = 0.0f;
+        t = TransformPoint(m, p);
+        t += *where;
+        SetBackdropVertex(0, t, colour, uv.u1, uv.v1);
+        p.x = x;
+        p.y = 0.0f;
+        p.z = 0.0f;
+        t = TransformPoint(m, p);
+        t += *where;
+        SetBackdropVertex(1, t, colour, uv.u0, uv.v1);
+        p.x = 0.0f;
+        p.y = y;
+        p.z = 0.0f;
+        t = TransformPoint(m, p);
+        t += *where;
+        SetBackdropVertex(2, t, colour, uv.u1, uv.v0);
+        p.x = x;
+        p.y = y;
+        p.z = 0.0f;
+        t = TransformPoint(m, p);
+        t += *where;
+        SetBackdropVertex(3, t, colour, uv.u0, uv.v0);
         DrawGlobeQuad();
     }
+
+    x = ((size.x * where->z) * 0.8125f) * scale;
+    y = ((size.y * where->z) * 1.0833334f) * scale;
+    t.x = x;
+    t.y = y;
+    t.z = 0.0f;
+    t += *where;
+    SetBackdropVertex(0, t, colour, uv.u0, uv.v0);
+    t.x = 0.0f;
+    t.y = y;
+    t.z = 0.0f;
+    t += *where;
+    SetBackdropVertex(1, t, colour, uv.u1, uv.v0);
+    t.x = x;
+    t.y = 0.0f;
+    t.z = 0.0f;
+    t += *where;
+    SetBackdropVertex(2, t, colour, uv.u0, uv.v1);
+    t.x = 0.0f;
+    t.y = 0.0f;
+    t.z = 0.0f;
+    t += *where;
+    SetBackdropVertex(3, t, colour, uv.u1, uv.v1);
+    DrawGlobeQuad();
+
+    x = ((size.x * where->z) * 0.8125f) * scale;
+    y = 0.0f - ((size.y * where->z) * 1.0833334f) * scale;
+    t.x = x;
+    t.y = 0.0f;
+    t.z = 0.0f;
+    t += *where;
+    SetBackdropVertex(0, t, colour, uv.u0, uv.v1);
+    t.x = 0.0f;
+    t.y = 0.0f;
+    t.z = 0.0f;
+    t += *where;
+    SetBackdropVertex(1, t, colour, uv.u1, uv.v1);
+    t.x = x;
+    t.y = y;
+    t.z = 0.0f;
+    t += *where;
+    SetBackdropVertex(2, t, colour, uv.u0, uv.v0);
+    t.x = 0.0f;
+    t.y = y;
+    t.z = 0.0f;
+    t += *where;
+    SetBackdropVertex(3, t, colour, uv.u1, uv.v0);
+    DrawGlobeQuad();
 }
 
 // FUNCTION: 0x000f59b0 DrawGlobeQuads (NONMATCHING instruction mix, constants and calls agree; game keeps the mesh pointer in ESI, the colour in EDI and a 0x24 frame (the CVec4 temp at +0x14 holds the third strip), ours puts the quad address in EBX and a 0x18 frame, and orders the vertex stores differently; tried: CRGBA vs unsigned vertex colour, quad pointer local vs direct member stores, escaped g_globeMesh (reloads every store), CVec4 temp reuse)
@@ -506,50 +594,93 @@ void DrawGlobeBackdrop(const CVec4 *where, unsigned colour, float angle)
 // view (scaled 0.704 / -0.717 of its height) and a band around `where` (x, y, scale in z).
 void DrawGlobeQuads(const CVec4 *where)
 {
+    CVec2 size = *(const CVec2 *)((const char *)g_currentView + 0x48);
     CRGBA black;
     black.r = 0;
-    black.g = 0;
     black.b = 0;
+    black.g = 0;
     black.a = 0;
-    unsigned packed = *(unsigned *)&black;
-    const float *view = (const float *)g_currentView;
-    CVec2 size = *(const CVec2 *)(view + 0x48 / 4);
     BindShadowTexture(0);
-    g_globeMesh->quad[0].x = size.x;  g_globeMesh->quad[0].y = size.y;  g_globeMesh->quad[0].z = 1.0f;  g_globeMesh->quad[0].colour = packed;
-    g_globeMesh->quad[1].x = -size.x; g_globeMesh->quad[1].y = size.y;  g_globeMesh->quad[1].z = 1.0f;  g_globeMesh->quad[1].colour = packed;
-    float top = size.y * 0.704166651f;  // 0x3F344444 at 0x3B1EA4 (169/240; 0.704167f rounds to 0x3F34444A)
-    g_globeMesh->quad[2].x = size.x;  g_globeMesh->quad[2].y = top;     g_globeMesh->quad[2].z = 1.0f;  g_globeMesh->quad[2].colour = packed;
-    g_globeMesh->quad[3].x = -size.x; g_globeMesh->quad[3].y = top;     g_globeMesh->quad[3].z = 1.0f;  g_globeMesh->quad[3].colour = packed;
-    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
-    RwXbDrawWithState(6, 4, (int)g_globeMesh->quad, 0x20);
-
-    float bottom = size.y * -0.716666639f;  // 0xBF377777 at 0x3B1EA0 (-43/60)
-    g_globeMesh->quad[0].x = size.x;  g_globeMesh->quad[0].y = bottom;   g_globeMesh->quad[0].z = 1.0f;  g_globeMesh->quad[0].colour = packed;
-    g_globeMesh->quad[1].x = -size.x; g_globeMesh->quad[1].y = bottom;   g_globeMesh->quad[1].z = 1.0f;  g_globeMesh->quad[1].colour = packed;
-    g_globeMesh->quad[2].x = size.x;  g_globeMesh->quad[2].y = -size.y;  g_globeMesh->quad[2].z = 1.0f;  g_globeMesh->quad[2].colour = packed;
-    g_globeMesh->quad[3].x = -size.x; g_globeMesh->quad[3].y = -size.y;  g_globeMesh->quad[3].z = 1.0f;  g_globeMesh->quad[3].colour = packed;
-    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
-    RwXbDrawWithState(6, 4, (int)g_globeMesh->quad, 0x20);
-
+    unsigned packed = *(unsigned *)&black;
+    float one = 1.0f;
+    float nx = -size.x;
+    g_globeMesh->quad[0].x = size.x;
+    g_globeMesh->quad[0].y = size.y;
+    g_globeMesh->quad[0].z = one;
+    g_globeMesh->quad[0].colour = packed;
+    g_globeMesh->quad[1].x = nx;
+    g_globeMesh->quad[1].y = size.y;
+    g_globeMesh->quad[1].z = one;
+    g_globeMesh->quad[1].colour = packed;
+    float top = size.y * 0.704166651f;
+    g_globeMesh->quad[2].x = size.x;
+    g_globeMesh->quad[2].y = top;
+    g_globeMesh->quad[2].z = one;
+    g_globeMesh->quad[2].colour = packed;
+    g_globeMesh->quad[3].x = nx;
+    g_globeMesh->quad[3].y = top;
+    g_globeMesh->quad[3].z = one;
+    g_globeMesh->quad[3].colour = packed;
+    FlushGlobeStrip(6, 4);
+    one = 1.0f;
+    float bottom = size.y * -0.716666639f;
+    g_globeMesh->quad[0].x = size.x;
+    g_globeMesh->quad[0].y = bottom;
+    g_globeMesh->quad[0].z = one;
+    g_globeMesh->quad[0].colour = packed;
+    g_globeMesh->quad[1].x = nx;
+    g_globeMesh->quad[1].y = bottom;
+    g_globeMesh->quad[1].z = one;
+    g_globeMesh->quad[1].colour = packed;
+    g_globeMesh->quad[2].x = size.x;
+    g_globeMesh->quad[2].y = -size.y;
+    g_globeMesh->quad[2].z = one;
+    g_globeMesh->quad[2].colour = packed;
+    g_globeMesh->quad[3].x = nx;
+    g_globeMesh->quad[3].y = -size.y;
+    g_globeMesh->quad[3].z = one;
+    g_globeMesh->quad[3].colour = packed;
+    FlushGlobeStrip(6, 4);
     float sx = where->z * size.x;
     float sy = size.y * where->z;
-    float hw = sx * 0.8125f;
-    float hh = sy * 1.0833334f;         // 13/12 (0x3F8AAAAB at 0x3B1E8C; 1.08333f rounds to 0x3F8AAA8F)
+    float x0 = sx * 0.8125f;
+    float x1 = sx * -0.8125f;
+    float y0 = sy * 1.08333337f;
+    float y1 = sy * -1.08333337f;
     CVec4 t;
-    t.x = hw;        t.y = hh;        t.z = 0.0f;
-    t = Vec4Add(t, *where);
-    g_globeMesh->quad[0].x = t.x; g_globeMesh->quad[0].y = t.y; g_globeMesh->quad[0].z = t.z; g_globeMesh->quad[0].colour = packed;
-    t.x = -hw;       t.y = hh;        t.z = 0.0f;
-    t = Vec4Add(t, *where);
-    g_globeMesh->quad[1].x = t.x; g_globeMesh->quad[1].y = t.y; g_globeMesh->quad[1].z = t.z; g_globeMesh->quad[1].colour = packed;
-    t.x = hw;        t.y = -hh;       t.z = 0.0f;
-    t = Vec4Add(t, *where);
-    g_globeMesh->quad[2].x = t.x; g_globeMesh->quad[2].y = t.y; g_globeMesh->quad[2].z = t.z; g_globeMesh->quad[2].colour = packed;
-    t.x = -hw;       t.y = -hh;       t.z = 0.0f;
-    t = Vec4Add(t, *where);
-    g_globeMesh->quad[3].x = t.x; g_globeMesh->quad[3].y = t.y; g_globeMesh->quad[3].z = t.z; g_globeMesh->quad[3].colour = packed;
-    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
-    RwXbDrawWithState(6, 4, (int)g_globeMesh->quad, 0x20);
+    t.x = x0;
+    t.y = y0;
+    t.z = 0.0f;
+    t += *where;
+    g_globeMesh->quad[0].x = t.x;
+    g_globeMesh->quad[0].y = t.y;
+    g_globeMesh->quad[0].z = t.z;
+    g_globeMesh->quad[0].colour = packed;
+    t.x = x1;
+    t.y = y0;
+    t.z = 0.0f;
+    t += *where;
+    g_globeMesh->quad[1].x = t.x;
+    g_globeMesh->quad[1].y = t.y;
+    g_globeMesh->quad[1].z = t.z;
+    g_globeMesh->quad[1].colour = packed;
+    t.x = x0;
+    t.y = y1;
+    t.z = 0.0f;
+    t += *where;
+    g_globeMesh->quad[2].x = t.x;
+    g_globeMesh->quad[2].y = t.y;
+    g_globeMesh->quad[2].z = t.z;
+    g_globeMesh->quad[2].colour = packed;
+    t.x = x1;
+    t.y = y1;
+    t.z = 0.0f;
+    t += *where;
+    g_globeMesh->quad[3].x = t.x;
+    g_globeMesh->quad[3].y = t.y;
+    g_globeMesh->quad[3].z = t.z;
+    g_globeMesh->quad[3].colour = packed;
+    FlushGlobeStrip(6, 4);
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

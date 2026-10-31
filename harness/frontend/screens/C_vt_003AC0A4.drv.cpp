@@ -25,11 +25,15 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 CRaceState g_raceState;
+// Racer flags (g_raceState+0x17B0, stride 0x27E0: racer 1's at 0x73E114) and racer 1's money (0x73E118), which
+// the unit reads by absolute address.
+unsigned char g_73B934;                 // 0x0073B934 (the harness never runs, so racer 1's read past it is harmless)
+int g_73E118;                           // 0x0073E118 (g_73E118 in the b3_frontend_widgets_C_vt_003AB500 unit)
 CBreakerState g_breakerState;
 float g_audioTime;
 float g_audio4AE1FC;
 int g_73B938;
-void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_audio4AE1FC, &g_73B938, &g_widgetMgrStorage, &g_breakerState, &g_game, &g_session };
+void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_audio4AE1FC, &g_73B938, &g_73E118, &g_widgetMgrStorage, &g_breakerState, &g_game, &g_session };
 
 // 0xB69A0: this=EAX.
 void C_vt_003AB488::ResetTally()
@@ -47,15 +51,16 @@ void C_vt_003AB488::FreeRows()
 // 0xB5AE0 (slot 1, called directly): this=ECX.
 void C_vt_003AB488::Release() { ALIGN_NEED(); g_sink[1] = (int)this; g_clob(); }
 void C_vt_003AB488::Slot0(int arg) { g_sink[2] = arg; }
-// 0xB5D80: type=EAX, arg=ECX, tally=EDX, extra on the stack (ret 4).
-void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *tally, int extra)
+// 0xB5D80: type=EAX, arg=ECX, tally=EDX, extra on the stack (ret 4). Declared (type, tally, arg, extra) as in
+// widgets_002: the pinned __fastcall sink takes arg in ECX and tally in EDX (recipe 16), type stays EAX.
+static __declspec(noinline) void __fastcall TallyStartSink(int a, int b) { g_sink[4] = a + b; g_clob(); }
+void (__fastcall *volatile g_pinTallyStartSink)(int, int) = &TallyStartSink;
+void __stdcall TallyStartRow(int type, C_vt_003AB488 *tally, int arg, int extra)
 {
     CONV_STACK(extra);
     ALIGN_NEED();
     g_sink[3] = type;
-    g_sink[4] = arg;
-    g_sink[5] = (int)tally;
-    g_clob();
+    TallyStartSink(arg, (int)tally);
     g_sink[6] = extra;
 }
 // 0xCA700: this, pos, last on the stack (ret 0xC).

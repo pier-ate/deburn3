@@ -93,9 +93,10 @@ void C_vt_003AC150::Tick()
 // replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
 void C_vt_003AC150::Enter0()
 {
+    int zero = 0;
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
-    ((int *)m_sent)[0] = 0;
-    ((int *)m_sent)[1] = 0;
+    ((int *)m_sent)[0] = zero;
+    ((int *)m_sent)[1] = zero;
     for (int i = 0; i < g_netSession.m_numSlots; i++)
         g_netSession.m_slots[i].m_4D = 0;
     switch (mode->ReplayType()) {
@@ -180,23 +181,30 @@ unsigned __int64 FlowLobbyMask()
     return 0x220000;
 }
 
-// FUNCTION: 0x0006b240 ?StatusMaskA@C_vt_003AC150@@ (NONMATCHING: the game tests m_mode==0 first and places the case-0 block last, before the uninitialised-result default (reads the 8-byte stack slot); ours tests m_mode==1 first; tried: switch case order 0/1 and 1/0, explicit default first/last, two ifs (1 then 0) with result last, if/else chain, goto labels for the zero case and default, result variable with break; suspect: block order of the case-0 tail; best score 54)
+// FUNCTION: 0x0006b240 ?StatusMaskA@C_vt_003AC150@@
+// (Matches with a result variable and break per case, case 0 first; from the ddc project.)
 // The status mask shown for the current step. The game falls off the switch for any other m_mode
 // and returns the 8-byte stack slot unset.
 unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
 {
     unsigned __int64 result;
-    if (m_mode == 1) {
-        if (!mode->Slot52())
-            return 1;
-        if (mode->Slot62() >= g_game.current->GetLapCount())
-            return 0x200001;
-        return 0x8000000001;
-    }
-    if (m_mode == 0) {
+    switch (m_mode) {
+    case 0:
         if (g_4D538C && NetAllPlayersFinished())
-            return 0x10;
-        return 0;
+            result = 0x10;
+        else
+            result = 0;
+        break;
+    case 1:
+        if (mode->Slot52()) {
+            if (mode->Slot62() >= g_game.current->GetLapCount())
+                result = 0x200001;
+            else
+                result = 0x8000000001;
+        } else {
+            result = 1;
+        }
+        break;
     }
     return result;
 }
@@ -206,25 +214,22 @@ unsigned __int64 C_vt_003AC150::StatusMaskB(CFlowModeView *mode)
 {
     unsigned __int64 result;
     switch (m_mode) {
+    case 0:
+        if (!g_4D538C)
+            return 0;
+        return mode->Slot61() ? 0x40010 : 0x40000;
     case 1:
         if (!g_4D538C)
             return 0;
         if (mode->Slot52()) {
-            if (mode->Slot62() >= g_game.current->GetLapCount())
+            int laps = g_game.current->GetLapCount();
+            if (mode->Slot62() >= laps)
                 return 0x280000;
             return 0x8000080000;
         }
         return 0x80000;
-    case 0:
-        if (g_4D538C) {
-            if (mode->Slot61())
-                return 0x40010;
-            return 0x40000;
-        }
-        return 0;
-    default:
-        return result;
     }
+    return result;
 }
 
 // Slot 38 read as the byte the 0x6A480 screen takes: the game pushes the result without a bool conversion
@@ -247,17 +252,17 @@ static __forceinline void ShowMask(C_vt_003AC150 *self, CFlowModeView *mode, uns
 }
 
 // FUNCTION: 0x0006ac10 ?Enter1@C_vt_003AC150@@
-// (esc222: m_sent[8] cleared by an 8-step byte loop, which the compiler turns into two dword stores.)
 // Starts the online step in its second form: clears the per-player flags and opens the screen the
 // session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
+// (m_sent[8] cleared by an 8-step byte loop, which the compiler turns into two dword stores.)
 void C_vt_003AC150::Enter1()
 {
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
-    unsigned __int64 mask;
-    for (int k = 0; k < 8; k++)
-        m_sent[k] = 0;
-    for (int i = 0; i < g_netSession.m_numSlots; i++)
-        g_netSession.m_slots[i].m_4D = 0;
+    unsigned __int64 statusMask;
+    for (int byteIdx = 0; byteIdx < 8; byteIdx++)
+        m_sent[byteIdx] = 0;
+    for (int slotIdx = 0; slotIdx < g_netSession.m_numSlots; slotIdx++)
+        g_netSession.m_slots[slotIdx].m_4D = 0;
     switch (mode->ReplayType()) {
     case 0:
         m_mode = 1;
@@ -276,20 +281,21 @@ void C_vt_003AC150::Enter1()
     case 3:
         Func_6B130();
         m_mode = 1;
-        mask = StatusMaskB(mode);
-        ShowMask(this, mode, mask);
+        statusMask = StatusMaskB(mode);
+        ShowMask(this, mode, statusMask);
         break;
     case 4:
         m_mode = 1;
-        mask = StatusMaskA(mode);
-        ShowMask(this, mode, mask);
+        statusMask = StatusMaskA(mode);
+        ShowMask(this, mode, statusMask);
         break;
     }
 }
 
 // FUNCTION: 0x0006af90 ?OnButton@C_vt_003AC150@@
-// The step's button handler: confirm / back / select presses go to the status screen, the pad
-// codes 0..3 leave the step (back to the loading state) or advance it.
+// Button handler of the post-race step: 0x41-0x47 drive the status screen prompts or leave to the
+// front end (0x41/0x42 set the m_82 flag first); pad codes 0..3 leave the step or advance the
+// game mode depending on its replay type.
 void C_vt_003AC150::OnButton(int button)
 {
     switch (button) {
@@ -309,15 +315,15 @@ void C_vt_003AC150::OnButton(int button)
     case 0:
     case 1:
     case 2: {
-        CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
-        switch (mode->ReplayType()) {
+        CFlowModeView *flowMode = (CFlowModeView *)g_game.current->mode;
+        switch (flowMode->ReplayType()) {
         case 0:
         case 2:
             g_game.Set2f0(&g_frontEnd);
             g_menuFlow.SetState(kState_018, 0);
             break;
         default:
-            mode->Slot55();
+            flowMode->Slot55();
             break;
         }
         break;
@@ -383,6 +389,18 @@ public:
     virtual int  Key();                                         // slot 58 (+0xE8)
 };
 typedef void (__fastcall *PFN_ScreenPost)(void *self, int unused, const void *msg);                        // slot 2
+// The results screen 0x6A480 posts to: slot 2 takes one packed peer message (thiscall, ret 4).
+class CPeerScreenView
+{
+public:
+    virtual void V00(); virtual void V01();
+    virtual void Post(const void *msg);                         // slot 2 (+0x08)
+};
+// The 14-word packed peer message (a session slot keeps one at +0x14).
+struct SPeerMsgWords
+{
+    int w[14];
+};
 #define VSLOT(obj, n) ((void **)*(void ***)(obj))[n]
 
 // The body of Func_87830 (reset of the results widgets) as the game expands it inside 0x6A130.
@@ -407,11 +425,12 @@ static __forceinline void ResetResultWidgets()
 #define POST_SLOT_PEERS(BLK)                                                                    \
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {                                       \
         CNetPlayer *pl = g_netSession.m_players[i];                                             \
-        if (!pl)                                                                                \
+        if (pl == 0)                                                                            \
             continue;                                                                           \
+        int id = pl->id;                                                                        \
         SNetSlot *slot = 0;                                                                     \
         for (int n = 0; n < g_netSession.m_numSlots; n++) {                                     \
-            if (g_netSession.m_slots[n].id == pl->id) {                                         \
+            if (id == g_netSession.m_slots[n].id) {                                             \
                 slot = &g_netSession.m_slots[n];                                                \
                 break;                                                                          \
             }                                                                                   \
@@ -445,14 +464,14 @@ void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
         int numRacers = g_raceState.numRacers;
         for (int i = 0; i < numRacers; i++) {
             char *racer = (char *)g_raceState.racers[i];
-            const void *peer = racer + 0x16D0;
-            int has = *(int *)(racer + 0x16D8);
+            char *peer = racer + 0x16D0;
+            bool has = *(int *)(peer + 0x08) != 0;
             int kind = *(int *)(racer + 0x1920);
             blk = peer;
             if (kind == 0 && has && !SENT(i)) {
                 int outA;
-                if (*(float *)(racer + 0x170C) > 10000.0f)
-                    *(int *)(racer + 0x170C) = *(int *)(racer + 0x16DC);
+                if (*(float *)(peer + 0x3C) > 10000.0f)
+                    *(int *)(peer + 0x3C) = *(int *)(peer + 0x0C);
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->Send(g_netSession.m_localPlayerId, peer, &outA);
                 msg[11] = outA;
@@ -485,86 +504,87 @@ __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
     CONV_STACK_THIS();
     CONV_STACK(screen);
     CONV_STACK(flag);
-    void *net = *(void **)((char *)g_session + 0x1B8);
-    unsigned char *sent = (unsigned char *)this + 0x20;
+    CSessionLinkView *net = *(CSessionLinkView **)((char *)g_session + 0x1B8);
     int msg[14];
     int out;
-    const SBlock200 *blk = 0;
+    const void *blk;
     if (flag) {
         int local = *(signed char *)((char *)&g_raceState + 0x1A08);
-        if (g_73B8A8 && !sent[local]) {
+        if (g_73B8A8 && !m_sent[local]) {
+            int out1;
             PackPeer((SPeerMsg *)msg, (const SPeerRec *)&g_block73B8A0);
-            ((PFN_SessionSend)VSLOT(net, 57))(net, 0, g_netSession.m_localPlayerId, &g_block73B8A0, &out);
-            msg[11] = out;
+            net->Send(g_netSession.m_localPlayerId, &g_block73B8A0, &out1);
             msg[13] = (int)&g_localPlayerKey;
-            msg[12] = ((PFN_SessionKey)VSLOT(net, 58))(net, 0);
-            ((PFN_ScreenPost)VSLOT(screen, 2))(screen, 0, msg);
-            sent[local] = 1;
+            msg[11] = out1;
+            msg[12] = net->Key();
+            ((CPeerScreenView *)screen)->Post(msg);
+            m_sent[local] = 1;
         }
-        blk = &g_block73B8A0;
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             CNetPlayer *pl = g_netSession.m_players[i];
-            if (!pl)
+            if (pl == 0)
                 continue;
+            int id = pl->id;
             SNetSlot *slot = 0;
             for (int n = 0; n < g_netSession.m_numSlots; n++) {
-                if (g_netSession.m_slots[n].id == pl->id) {
+                if (id == g_netSession.m_slots[n].id) {
                     slot = &g_netSession.m_slots[n];
                     break;
                 }
             }
             if (slot && slot->m_4C && !slot->m_4D) {
-                for (int k = 0; k < 14; k++)
-                    msg[k] = ((int *)((char *)slot + 0x14))[k];
-                msg[13] = (int)&slot->id + 1;
-                ((PFN_SessionSend)VSLOT(net, 57))(net, 0, slot->id, blk, &out);
-                ((PFN_ScreenPost)VSLOT(screen, 2))(screen, 0, msg);
+                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)((char *)slot + 0x14);
+                msg[13] = (int)(&slot->id + 1);
+                net->Send(slot->id, &g_block73B8A0, &out);
+                ((CPeerScreenView *)screen)->Post(msg);
                 slot->m_4D = 1;
             }
         }
     } else {
-        for (int i = 0; i < g_raceState.numRacers; i++) {
+        int numRacers = g_raceState.numRacers;
+        for (int i = 0; i < numRacers; i++) {
             char *racer = (char *)g_raceState.racers[i];
-            const SBlock200 *peer = (const SBlock200 *)(racer + 0x16D0);
-            int has = *(int *)(racer + 0x16D8);
+            char *peer = racer + 0x16D0;
+            bool has = *(int *)(peer + 0x08) != 0;
             int kind = *(int *)(racer + 0x1920);
             blk = peer;
-            if (kind == 0 && has && !sent[i]) {
-                if (*(float *)(racer + 0x170C) > 10000.0f)
-                    *(int *)(racer + 0x170C) = *(int *)(racer + 0x16DC);
+            if (kind == 0 && has && !m_sent[i]) {
+                if (*(float *)(peer + 0x3C) > 10000.0f)
+                    *(int *)(peer + 0x3C) = *(int *)(peer + 0x0C);
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
-                ((PFN_SessionSend)VSLOT(net, 57))(net, 0, g_netSession.m_localPlayerId, peer, &out);
-                msg[11] = out;
+                net->Send(g_netSession.m_localPlayerId, peer, &out);
                 msg[13] = (int)&g_localPlayerKey;
-            } else if (kind == 1 && has && !sent[i]) {
-                PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
-                ((PFN_SessionSend)VSLOT(net, 57))(net, 0, 0, peer, &out);
                 msg[11] = out;
+            } else if (kind == 1 && has && !m_sent[i]) {
+                int outB;
+                PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
+                net->Send(0, peer, &outB);
                 msg[13] = (int)g_cpuNames[i - 1];
+                msg[11] = outB;
             } else {
                 continue;
             }
-            msg[12] = ((PFN_SessionKey)VSLOT(net, 58))(net, 0);
-            ((PFN_ScreenPost)VSLOT(screen, 2))(screen, 0, msg);
-            sent[i] = 1;
+            msg[12] = net->Key();
+            ((CPeerScreenView *)screen)->Post(msg);
+            m_sent[i] = 1;
         }
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             CNetPlayer *pl = g_netSession.m_players[i];
-            if (!pl)
+            if (pl == 0)
                 continue;
+            int id = pl->id;
             SNetSlot *slot = 0;
             for (int n = 0; n < g_netSession.m_numSlots; n++) {
-                if (g_netSession.m_slots[n].id == pl->id) {
+                if (id == g_netSession.m_slots[n].id) {
                     slot = &g_netSession.m_slots[n];
                     break;
                 }
             }
             if (slot && slot->m_4C && !slot->m_4D) {
-                for (int k = 0; k < 14; k++)
-                    msg[k] = ((int *)((char *)slot + 0x14))[k];
-                msg[13] = (int)&slot->id + 1;
-                ((PFN_SessionSend)VSLOT(net, 57))(net, 0, slot->id, blk, &out);
-                ((PFN_ScreenPost)VSLOT(screen, 2))(screen, 0, msg);
+                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)((char *)slot + 0x14);
+                msg[13] = (int)(&slot->id + 1);
+                net->Send(slot->id, blk, &out);
+                ((CPeerScreenView *)screen)->Post(msg);
                 slot->m_4D = 1;
             }
         }
@@ -572,11 +592,13 @@ __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
 }
 
 // FUNCTION: 0x0006a7c0 ?OnMessage@C_vt_003AC150@@
-// (esc222: the m_sent byte loop; memset(&m_20,0,8) went through lea ecx,[edi+0x20], score 12.)
+// Lobby flow state: on enter clears the per-slot sent flags and timer, on notify dispatches the
+// button/result by mode, on update ticks the session screen for the current mode.
+// (the m_sent byte loop is needed: memset(&m_20,0,8) went through lea ecx,[edi+0x20] and missed.)
 void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
-    case 3: {
+    case STATEMSG_ENTER: {
         for (int k = 0; k < 8; k++)
             m_sent[k] = 0;
         for (int i = 0; i < g_netSession.m_numSlots; i++)
@@ -588,11 +610,11 @@ void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
         Enter0();
         break;
     }
-    case 2:
+    case STATEMSG_LEAVE:
         if (g_feCurrentScreen)
             g_feFade.Reset();
         break;
-    case 5:
+    case STATEMSG_NOTIFY:
         switch (m_mode) {
         case 0:
             Func_6AE80(a);
@@ -606,7 +628,7 @@ void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
             break;
         }
         break;
-    case 4:
+    case STATEMSG_UPDATE:
         Tick();
         if (m_mode == 0)
             UpdateSessionScreen();
@@ -617,22 +639,20 @@ void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x0006ae80 ?Func_6AE80@C_vt_003AC150@@
-// (esc222: the m_sent byte loop; the old `int i = 0; m_20 = i; m_24 = i;` shared the zero web with the
-// loop counter and left the vtable load in EAX, score 2.)
 // The step's button handler while in mode 0: pad codes 0..2 restart the step in its second form,
 // 3 advances the mode, 0x41 / 0x42 leave the step (back to the loading state).
-void C_vt_003AC150::Func_6AE80(int a)
+void C_vt_003AC150::Func_6AE80(int padCode)
 {
-    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
-    switch (a) {
+    CFlowModeView *modeView = (CFlowModeView *)g_game.current->mode;
+    switch (padCode) {
     case 0:
     case 1:
     case 2: {
-        for (int k = 0; k < 8; k++)
-            m_sent[k] = 0;
+        for (int slot = 0; slot < 8; slot++)
+            m_sent[slot] = 0;
         for (int i = 0; i < g_netSession.m_numSlots; i++)
             g_netSession.m_slots[i].m_4D = 0;
-        mode->Slot54();
+        modeView->Slot54();
         Enter1();
         break;
     }
@@ -664,34 +684,34 @@ void C_vt_003AC150::Func_6AE80(int a)
 // status mask plus the finished flag) and hands over to 0x6A130 / 0x6A480.
 void C_vt_003AC150::Func_6A970()
 {
-    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
-    switch (mode->ReplayType()) {
+    CFlowModeView *flowMode = (CFlowModeView *)g_game.current->mode;
+    switch (flowMode->ReplayType()) {
     case 0:
         ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0C18)->SetMask(0x220000);
-        Func_6A480(&g_screenMgr.m_s0C18, Slot38AsBool(mode));
+        Func_6A480(&g_screenMgr.m_s0C18, Slot38AsBool(flowMode));
         break;
     case 2:
         ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0CA0)->SetMask(FlowLobbyMask());
-        Func_6A480(&g_screenMgr.m_s0CA0, (char *)mode == (char *)&g_game + 0x2df44);
+        Func_6A480(&g_screenMgr.m_s0CA0, (char *)flowMode == (char *)&g_game + 0x2df44);
         break;
     case 3:
-        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskB(mode));
-        Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskB(flowMode));
+        Func_6A130(&g_screenMgr.m_s0D28, flowMode->Slot38());
         break;
     case 4:
-        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskA(mode));
-        Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskA(flowMode));
+        Func_6A130(&g_screenMgr.m_s0D28, flowMode->Slot38());
         break;
     case 5: {
-        bool done = mode->Slot52();
-        unsigned __int64 mask;
-        if (done)
-            mask = 0x8000800000ui64;
+        bool finished = flowMode->Slot52();
+        unsigned __int64 statusMask;
+        if (finished)
+            statusMask = 0x8000800000ui64;
         else
-            mask = 0x800000;
+            statusMask = 0x800000;
         if (*((char *)g_game.current->mode + 0x72))
-            Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
-        ScreenSetMask(&g_screenMgr.m_s0D28, mask);
+            Func_6A130(&g_screenMgr.m_s0D28, flowMode->Slot38());
+        ScreenSetMask(&g_screenMgr.m_s0D28, statusMask);
         break;
     }
     }
