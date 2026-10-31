@@ -5,6 +5,7 @@ usage: python tools/ddcscore.py [--ddc DIR] [--tu SUBSTR] [--all]
   --ddc  the decompdecomp project root (default %USERPROFILE%/Decomp/burnout-3-burnout3)
   --tu   only our TUs whose path contains SUBSTR
   --all  print every scored function, not only the ones ddc does better
+  (a --tu run writes build/reports/ddcscore_<tu>.tsv, leaving the tree-wide ranking alone)
 
 Ours: the last progress.py build of each TU (build/harness/src__<tu>/case.dll + case.map, targets from src/<tu>.cpp).
 Theirs: ddc's last build of the same unit (build/burnout3/ltcg/<unit>/<unit>.dll + .map, targets from its
@@ -31,13 +32,10 @@ def scorer():
     orig = H.Xbe(repo_paths.orig("default.xbe"))
     starts = H.original_function_starts()
     img = (orig.base, orig.base + orig.hdr["size_image"])
-    cache = {}
-
     def orig_insns(va):
-        if va not in cache:
-            end = next((f for f in starts if f > va), None)
-            cache[va] = H.func_insns(H.orig_code(orig, va, end), va, end)
-        return cache[va]
+        # (no cache: each function is scored once per side, and caching every function's insns took ~1.8 GB)
+        end = next((f for f in starts if f > va), None)
+        return H.func_insns(H.orig_code(orig, va, end), va, end)
 
     def score_dll(dll, mapf, src):
         """{va: score} for every target of src found in the DLL's map."""
@@ -97,7 +95,9 @@ def main():
             if a.all or t < o:
                 rows.append((va, key, o, t, o - t))
     rows.sort(key=lambda r: (-(r[3] == 0), -r[4]))
-    out = os.path.join(ROOT, "build", "reports", "ddcscore.tsv")
+    # a filtered run writes its own file: agents run --tu, and it used to replace the tree-wide ranking (2026-11-01)
+    out = os.path.join(ROOT, "build", "reports", "ddcscore.tsv" if not a.tu else
+                       "ddcscore_" + a.tu.replace("/", "_").replace("\\", "_") + ".tsv")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as fh:
         fh.write("va\ttu\tours\tddc\tgain\n")
