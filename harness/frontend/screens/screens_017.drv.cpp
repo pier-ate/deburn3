@@ -2,13 +2,29 @@
 // Harness driver for src/frontend/screens/screens_017.cpp.
 #define SS_GLOBALS
 #define SS_CDDD0
-#define SS_D4700
 #define SS_FADE
 #define SS_R7B
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_PLAY
 #include "screen_standins.h"
+
+// 0xD4700 CB3PromptsComponent::Func_D4700: this and the flags on the stack, c=EDX, ret 0xC. The game's
+// stores EDX at once ([ebx+0x18]), so this one reads it first, then keeps it in EDX through a pinned
+// __fastcall's second argument (ddc's stand-in, esc260).
+static void __fastcall S017SinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
+PIN_FUNC(S017SinkFast);
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
+{
+    int a = (int)ab, b = (int)(ab >> 32);
+    CONV_STACK_THIS();
+    CONV_STACK(ab);
+    SS_NEED();
+    g_ssSink[10] = c;
+    S017SinkFast(0, c);
+    g_ssSink[9] = a + b + (int)this;
+    return true;
+}
 #include "frontend/screens_017.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "game/savegame.h"
@@ -82,7 +98,8 @@ void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *
     CONV_STACK(text);
     CONV_STACK(b);
     CONV_STACK(c);
-    int p = g_ssSink[8];                // two longer-lived locals take ESI and EDI, leaving EBX
+    ALIGN_NEED();                       // the game's has an aligned frame (and esp,-16; args via EBP)
+    int p = g_ssSink[8];               // two longer-lived locals take ESI and EDI, leaving EBX
     int q = g_ssSink[9];
     m_active = true;
     m_0B = false;
@@ -164,5 +181,22 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     FeProfileNameConfirm(&g_screenMgr.m_s1810);     // mov eax,0x55ABA0
     DeleteStart();
     FeProfileMenuSetup(g_ssSink[30], &g_screenMgr.m_s1810);    // mov edi,mode; mov esi,0x55ABA0
-    FeProfileMenuKey(&g_screenMgr.m_s1810, g_ssSink[31]);     // mov eax,key; mov ecx,0x55ABA0
+    // C_vt_003AC1C0::OnMessage's 14 call sites, each with a constant key (mov eax,key; mov ecx,0x55ABA0).
+    C_vt_003ABEF4 *screen = &g_screenMgr.m_s1810;
+    switch (g_ssSink[31]) {
+    case 0x30: FeProfileMenuKey(screen, 0x30); return;
+    case 0x2E: FeProfileMenuKey(screen, 0x2E); return;
+    case 0x32: FeProfileMenuKey(screen, 0x32); return;
+    case 0x35: FeProfileMenuKey(screen, 0x35); return;
+    case 0x34: FeProfileMenuKey(screen, 0x34); return;
+    case 0x36: FeProfileMenuKey(screen, 0x36); return;
+    case 0x37: FeProfileMenuKey(screen, 0x37); return;
+    case 0x38: FeProfileMenuKey(screen, 0x38); return;
+    case 0x39: FeProfileMenuKey(screen, 0x39); return;
+    case 0x3C: FeProfileMenuKey(screen, 0x3C); return;
+    case 0x3B: FeProfileMenuKey(screen, 0x3B); return;
+    case 0x2F: FeProfileMenuKey(screen, 0x2F); return;
+    case 0x3A: FeProfileMenuKey(screen, 0x3A); return;
+    case 0x33: FeProfileMenuKey(screen, 0x33); return;
+    }
 }

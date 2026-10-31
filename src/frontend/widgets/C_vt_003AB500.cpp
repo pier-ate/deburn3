@@ -1140,7 +1140,7 @@ bool Func_E59A0(CB3PostEventComponent *w);      // 0xE59A0 (this=EAX; include/fr
 static inline unsigned char *RowByte(CB3PostEventComponent *w, int off) { return (unsigned char *)w + off; }
 static inline int *RowInt(CB3PostEventComponent *w, int off) { return (int *)((char *)w + off); }
 
-// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
+// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
 // Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
 // default row width and a second (copied) sprite, the racer's place and score from the lobby (online) or the
 // race (offline), then the caption, the name text, the label and the place/score figures.
@@ -1171,12 +1171,13 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = g_k3B168C[0];
-    n->size.y = g_k3B168C[0];
-    n->colour.x = g_k3B168C[0];
-    n->colour.y = g_k3B168C[0];
-    n->colour.z = g_k3B168C[0];
-    n->colour.w = g_k3B168C[0];
+    const float one = g_k3B168C[0];         // one load (the game's xmm0), not a reload per store
+    n->size.x = one;
+    n->size.y = one;
+    n->colour.x = one;
+    n->colour.y = one;
+    n->colour.z = one;
+    n->colour.w = one;
     item->m_08 = (int)n;
     FeResetRectRow((CFeSpriteDef *)item->m_08);
     w->m_1c8[row] = 6;

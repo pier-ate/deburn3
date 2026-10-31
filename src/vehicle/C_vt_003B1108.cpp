@@ -1283,7 +1283,7 @@ void CVehicle::Func_109560(float dt)
     SetVelocity(vel);
 }
 
-// FUNCTION: 0x00109bb0 (NONMATCHING frame, maxss spills and the divides match; the three half-size spill slots are +0x1C/+0x14/+0x18 (x/y/z) here vs +0x1C/+0x18/+0x14 in the game, with y*y/z*z and the 0.5/1.0 constant loads scheduled in another order; a dead CVec4 local reproduces the `and esp,-16`; the game computes the first argument (xmm0 = 1/(yy+zz)) first and pushes c last, ours computes the stack arg c first; tried: yy/zz/xx order, one-expression call, mass local (worse), c-first order, xx after a (same), sums as locals then 1/x in the call (same), squares inline in the call (52); suspect: expression-tree/inline-helper shape of the original, e.g. an inertia helper; best score 50)
+// FUNCTION: 0x00109bb0 (NONMATCHING esc260: 43 -> 42 with one `const float one` for the three divides (the game loads 1.0 once into xmm4); frame, maxss spills and the divides match; the three half-size spill slots are +0x1C/+0x14/+0x18 (x/y/z) here vs +0x1C/+0x18/+0x14 in the game, with y*y/z*z and the 0.5/1.0 constant loads scheduled in another order; a dead CVec4 local reproduces the `and esp,-16`; the game computes the first argument (xmm0 = 1/(yy+zz)) first and pushes c last, ours computes the stack arg c first; tried: yy/zz/xx order, one-expression call, mass local (worse), c-first order, xx after a (same), sums as locals then 1/x in the call (same), squares inline in the call (52); suspect: expression-tree/inline-helper shape of the original, e.g. an inertia helper; best score 50)
 void CVehicle::Func_109BB0()
 {
     CVehicleBox *v = (CVehicleBox *) this;
@@ -1294,9 +1294,10 @@ void CVehicle::Func_109BB0()
     float xx = hx * hx;
     float zz = hz * hz;
     float yy = hy * hy;
-    float iz = g_k3B168C[0] / ((xx + yy) * v->m_1f0 * 0.5f);
-    float iy = g_k3B168C[0] / ((xx + zz) * v->m_1f0 * 0.5f);
-    float ix = g_k3B168C[0] / ((yy + zz) * v->m_1f0 * 0.5f);
+    const float one = g_k3B168C[0];
+    float iz = one / ((xx + yy) * v->m_1f0 * 0.5f);
+    float iy = one / ((xx + zz) * v->m_1f0 * 0.5f);
+    float ix = one / ((yy + zz) * v->m_1f0 * 0.5f);
     Func_109190(ix, iy, iz);
 }
 

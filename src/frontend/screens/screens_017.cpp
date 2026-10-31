@@ -105,7 +105,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
     }
 }
 
-// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVC_vt_003ABEF4@@H@Z (NONMATCHING all blocks, tables, registers match except state 5: the game's `key==0x31` there is `jmp 0x7dc09` into the state-0/0x31 block (state=2; close prompt), ours a 0x20-byte inline copy; so later offsets shift; tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant; esc106: switch(key) form for case 5, `state = key - 0x2F`, case 5 falling into case 0 / goto to the case-0 key switch (score 42: jump threaded but the check is laid out before the dispatch, not after case 0); ours DOES cross-jump case 6/0x32's partial tail into the 0x31 block, only the whole-block copy stays; fixed: slot byte loaded before the state=9/0xF stores (B33/B38); hk3_34: state 5 check before the dispatch (prefilter) 145, state 5 as its own case before case 0 or as a switch with goto state0 both 42 = best; the game's state-5 `cmp 0x31; jne; jmp 0x7dc09` sits after the state-0 switch and needs the shared 0x31 block, still unsolved; best score 42)
+// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVC_vt_003ABEF4@@H@Z (NONMATCHING score 14 (was 42; esc260 from ddc): only the case 6/0x34 slot byte goes through AL where the game uses DL (one byte shorter store, so later branch offsets shift by 1). The arms end in `break` rather than `return`: that, with the driver's 14 constant-key call sites, lets the compiler cross-jump state 5's copy of the 0x31 block into case 0's, the game's `jmp 0x7dc09`. Tried for DL (ddc + esc260): no local (DL, but the load moves below the state store), unsigned char/bool local, an int local narrowed at the store, statement orders, mode first. Older notes: tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant; esc106: switch(key) form for case 5, `state = key - 0x2F`, case 5 falling into case 0 / goto to the case-0 key switch (score 42: jump threaded but the check is laid out before the dispatch, not after case 0); ours DOES cross-jump case 6/0x32's partial tail into the 0x31 block, only the whole-block copy stays; fixed: slot byte loaded before the state=9/0xF stores (B33/B38); hk3_34: state 5 check before the dispatch (prefilter) 145, state 5 as its own case before case 0 or as a switch with goto state0 both 42 = best; the game's state-5 `cmp 0x31; jne; jmp 0x7dc09` sits after the state-0 switch and needs the shared 0x31 block, still unsolved; best score 42)
 // Profile/save menu key handler (key=EAX, screen=ECX; called with g_screenMgr.m_s1810 from
 // 0x68620): a two-level switch on the screen's state and the key, moving to the next state, opening
 // the prompt boxes and calling the state setup (0x7D8B0).
@@ -114,33 +114,28 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
     int &state = *(int *)((char *)screen + 4);
     int mode = 0x10;
     switch (state) {
-    case 5:
-        if (key != 0x31)
-            return;
-        goto state0;
     case 0:
-    state0:
         switch (key) {
         case 0x31:
             state = 2;
             if (g_widgetMgr.m_w68F0.m_active)
                 g_widgetMgr.m_w68F0.Release();
-            return;
+            break;
         case 0x2E:
             ShowPrompt6Off();
             state = 5;
-            return;
+            break;
         case 0x32:
             state = 5;
             ShowPrompt6Off();
-            return;
+            break;
         case 0x36:
         case 0x37:
         case 0x38:
         case 0x39:
             state = 5;
             ShowPrompt6Off();
-            return;
+            break;
         case 0x2F: {
             state = 3;
             if (g_widgetMgr.m_w68F0.m_active)
@@ -152,7 +147,7 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
             g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
-            return;
+            break;
         }
         case 0x3A:
             if (g_widgetMgr.m_w68F0.m_active)
@@ -160,21 +155,28 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
             g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x88], 1, 0);
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            if (state == 0x12) {
+            if (state == 0x12)
                 g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
-                state = mode;
-                return;
-            }
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
+            else
+                g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
             state = mode;
-            return;
+            break;
         case 0x33:
             if (g_widgetMgr.m_w68F0.m_active)
                 g_widgetMgr.m_w68F0.Release();
             state = mode;
-            return;
+            break;
         }
-        return;
+        break;
+    case 5:
+        switch (key) {
+        case 0x31:
+            state = 2;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            break;
+        }
+        break;
     case 2:
         switch (key) {
         case 0x30:
@@ -184,27 +186,27 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
             FeProfileMenuSetup(mode, screen);
             StartLoad();
         }
-        return;
+        break;
     case 6:
         switch (key) {
         case 0x35:
             state = 7;
-            return;
+            break;
         case 0x34: {
             char slot = *((char *)screen + 0x1C);
             state = 9;
             ((char *)&g_options)[0x3F] = slot;
             mode = 5;
             FeProfileMenuSetup(mode, screen);
-            return;
+            break;
         }
         case 0x32:
             state = 0xD;
             if (g_widgetMgr.m_w68F0.m_active)
                 g_widgetMgr.m_w68F0.Release();
-            return;
+            break;
         }
-        return;
+        break;
     case 0xE:
         switch (key) {
         case 0x3C:
@@ -212,17 +214,17 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
             mode = 3;
             FeProfileMenuSetup(mode, screen);
             SwitchSaveFlow();
-            return;
+            break;
         case 0x3B: {
             char slot = *((char *)screen + 0x1C);
             state = 0xF;
             ((char *)&g_options)[0x3F] = slot;
             mode = 0xC;
             FeProfileMenuSetup(mode, screen);
-            return;
+            break;
         }
         }
-        return;
+        break;
     case 3:
     case 0xC:
     case 0xD:
@@ -232,7 +234,7 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
             state = mode;
             FeProfileMenuSetup(mode, screen);
         }
-        return;
+        break;
     }
 }
 
@@ -354,7 +356,15 @@ static __forceinline void FeProfileShowKeyboard(int &state)
     g_widgetMgr.m_w0D80.Func_D4700(0x104, 0xF);
 }
 
-// FUNCTION: 0x0007cf30 ?Slot0@C_vt_003ABEF4@@ (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop9))
+// Moves the screen to a new state with its timer cleared and opens that state's prompt.
+static __forceinline void FeProfileEnterState(C_vt_003ABEF4 *screen, int mode, int newState)
+{
+    *(int *)((char *)screen + 4) = newState;
+    *(float *)((char *)screen + 0x20) = 0.0f;
+    FeProfileMenuSetup(mode, screen);
+}
+
+// FUNCTION: 0x0007cf30 ?Slot0@C_vt_003ABEF4@@ (NONMATCHING score 91 (was 1157; esc260 ported ddc's body and its harness: the real CInput query bodies, keyboard/sfx/save stand-ins in screens_017.slot0.cpp). Left, scheduling only: the game cross-jumps state 10's prompt-bar call into state 5's (mov edx before push this in both, jmp into the shared push this; call D4700; call 141480 tail), sets the state-5 D0890's EBX/CL before the last push, and loads g_timeStep first (movss [g_timeStep]; addss [timer], as 0x6FDA0 does too); `g_timeStep + timer`, `+=` and a dt local all give ours timer first. The back-to-menu cases and the three save slots are written out one by one on purpose: those duplicate zero stores give the game's zero in EBX (ddc))
 // Per-frame update of the DRIVER DETAILS / NEW PROFILE screen (vtable 0x3ABEF4 slot 0, this=ECX),
 // only while the front end is in phase 5. State 0x11 is the name keyboard (g_widgetMgr.m_w0F40):
 // the pad moves its cursor and A presses the key under it. Every other state polls the message
@@ -410,7 +420,10 @@ void C_vt_003ABEF4::Slot0()
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
-            if (p && p->menu.rep[14].pressed != 0) {
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[14].pressed != 0;
+            if (pressed) {
                 g_sfx.PlayKbSelect();
                 kb.SelectPage3();
                 return;
@@ -419,7 +432,10 @@ void C_vt_003ABEF4::Slot0()
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
-            if (p && p->menu.rep[15].pressed != 0) {
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[15].pressed != 0;
+            if (pressed) {
                 g_sfx.PlayKbSelect();
                 kb.SelectPage4();
                 return;
@@ -428,117 +444,8 @@ void C_vt_003ABEF4::Slot0()
         return;
     }
 
-    int choice = g_widgetMgr.m_w68F0.Func_D1660(0, true);
-    switch (choice) {
-    case 0:
-        switch (state) {
-        case 1:                         // start a new profile: the name keyboard
-            g_sfx.Func_141440();
-            ResetProfile(g_profile);
-            FeProfileShowKeyboard(state);
-            break;
-        case 10:                        // "save your profile?" YES: pick a save slot
-            state = 0;
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
-            HideHintWidget();
-            StartLoad();
-            break;
-        case 11:                        // "autosave will be disabled" YES: leave without saving
-            g_options.autosave = false;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            if (*(bool *)((char *)&g_game + 0x2D09C))
-                g_fe_557A68 = 4;
-            else
-                g_fe_557A68 = 3;
-            g_feScreenPhase = 3;
-            PlayFeStartSound();
-            break;
-        case 12:                        // overwrite confirmed: save into the slot
-            state = 6;
-            timer = 0.0f;
-            savedAutosave = (signed char)g_options.autosave;
-            g_options.autosave = true;
-            g_saveJob.StartSlot(slot, g_profile->name, 1);
-            FeProfileMenuSetup(3, this);
-            break;
-        case 13:
-            state = 0xE;
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            CheckSaveFlow();
-            break;
-        }
-        break;
-    case 1:
-        switch (state) {
-        case 1:
-            FeStartScreenForward(&g_feFade, 3, false);
-            break;
-        case 10:
-            state = 0xB;
-            FeProfileMenuSetup(7, this);
-            break;
-        case 11:
-            state = 0xA;
-            FeProfileMenuSetup(6, this);
-            break;
-        case 12:
-        case 13:
-            state = 0;
-            FeProfileMenuSetup(0, this);
-            StartLoad();
-            break;
-        }
-        break;
-    case 2:
-        switch (state) {
-        case 8:
-            if (*(bool *)((char *)&g_game + 0x2D09C))
-                FeStartScreenForward(&g_feFade, 4, false);
-            else
-                FeStartScreenBack(&g_feFade, 3, false);
-            break;
-        case 9:
-        case 15:
-            FeProfileMenuSetup(0, this);
-            state = 0;
-            StartLoad();
-            break;
-        case 16:
-            FeStartScreenBack(&g_feFade, 3, false);
-            break;
-        }
-        break;
-    case 3:
-        if (state == 0x10) {
-            state = 0;
-            FeProfileMenuSetup(0, this);
-            StartLoad();
-        }
-        break;
-    case 9:
-    case 10:
-    case 11:
-        if (state == 5) {
-            int s = choice - 9;
-            if (g_saveGame.m_slots[s].profile.empty) {
-                state = 6;
-                timer = 0.0f;
-                savedAutosave = (signed char)g_options.autosave;
-                g_options.autosave = true;
-                g_saveJob.StartSlot(s, g_profile->name, 1);
-                FeProfileMenuSetup(3, this);
-            } else {
-                slot = s;
-                state = 0xC;
-                FeProfileMenuSetup(8, this);
-            }
-        }
-        break;
-    case 12:
+    switch (g_widgetMgr.m_w68F0.Func_D1660(0, true)) {
+    case 12:                            // B
         switch (state) {
         case 1:
             g_fe_557A68 = 3;
@@ -566,17 +473,165 @@ void C_vt_003ABEF4::Slot0()
             break;
         }
         break;
+    case 0:
+        switch (state) {
+        case 1:                         // start a new profile: the name keyboard
+            g_sfx.Func_141440();
+            ResetProfile(g_profile);
+            FeProfileShowKeyboard(state);
+            break;
+        case 10:                        // "save your profile?" YES: pick a save slot
+            state = 0;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            HideHintWidget();
+            StartLoad();
+            break;
+        case 11:                        // "autosave will be disabled" YES: leave without saving
+            g_options.autosave = false;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            if (*(bool *)((char *)&g_game + 0x2D09C)) {
+                g_fe_557A68 = 4;
+                g_feScreenPhase = 3;
+                PlayFeStartSound();
+            } else {
+                g_fe_557A68 = 3;
+                g_feScreenPhase = 3;
+                PlayFeStartSound();
+            }
+            break;
+        case 13:
+            state = 0xE;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            CheckSaveFlow();
+            break;
+        case 12:                        // overwrite confirmed: save into the slot
+            state = 6;
+            timer = 0.0f;
+            savedAutosave = (signed char)g_options.autosave;
+            g_options.autosave = true;
+            g_saveJob.StartSlot(slot, g_profile->name, 1);
+            FeProfileMenuSetup(3, this);
+            break;
+        }
+        break;
+    case 1:
+        switch (state) {
+        case 1:
+            FeStartScreenForward(&g_feFade, 3, false);
+            break;
+        case 10:
+            state = 0xB;
+            FeProfileMenuSetup(7, this);
+            break;
+        case 11:
+            state = 0xA;
+            FeProfileMenuSetup(6, this);
+            break;
+        case 12:                        // the back-to-menu cases are written out one by one on purpose:
+            FeProfileMenuSetup(0, this);    // those duplicate zero stores give the game's zero in EBX (ddc)
+            state = 0;
+            StartLoad();
+            break;
+        case 13:
+            FeProfileMenuSetup(0, this);
+            state = 0;
+            StartLoad();
+            break;
+        }
+        break;
+    case 2:
+        switch (state) {
+        case 8:
+            if (*(bool *)((char *)&g_game + 0x2D09C))
+                FeStartScreenForward(&g_feFade, 4, false);
+            else
+                FeStartScreenBack(&g_feFade, 3, false);
+            break;
+        case 9:
+            FeProfileMenuSetup(0, this);
+            state = 0;
+            StartLoad();
+            break;
+        case 15:
+            FeProfileMenuSetup(0, this);
+            state = 0;
+            StartLoad();
+            break;
+        case 16:
+            FeStartScreenBack(&g_feFade, 3, false);
+            break;
+        }
+        break;
+    case 3:
+        if (state == 0x10) {
+            state = 0;
+            FeProfileMenuSetup(0, this);
+            StartLoad();
+        }
+        break;
+    case 9:                             // save slots 0..2, written out per slot (constant slot numbers)
+        if (state == 5) {
+            if (g_saveGame.m_slots[0].profile.empty) {
+                state = 6;
+                timer = 0.0f;
+                savedAutosave = (signed char)g_options.autosave;
+                g_options.autosave = true;
+                g_saveJob.StartSlot(0, g_profile->name, 1);
+                FeProfileMenuSetup(3, this);
+            } else {
+                slot = 0;
+                state = 0xC;
+                FeProfileMenuSetup(8, this);
+            }
+        }
+        break;
+    case 10:
+        if (state == 5) {
+            if (g_saveGame.m_slots[1].profile.empty) {
+                state = 6;
+                timer = 0.0f;
+                savedAutosave = (signed char)g_options.autosave;
+                g_options.autosave = true;
+                g_saveJob.StartSlot(1, g_profile->name, 1);
+                FeProfileMenuSetup(3, this);
+            } else {
+                slot = 1;
+                state = 0xC;
+                FeProfileMenuSetup(8, this);
+            }
+        }
+        break;
+    case 11:
+        if (state == 5) {
+            if (g_saveGame.m_slots[2].profile.empty) {
+                state = 6;
+                timer = 0.0f;
+                savedAutosave = (signed char)g_options.autosave;
+                g_options.autosave = true;
+                g_saveJob.StartSlot(2, g_profile->name, 1);
+                FeProfileMenuSetup(3, this);
+            } else {
+                slot = 2;
+                state = 0xC;
+                FeProfileMenuSetup(8, this);
+            }
+        }
+        break;
     }
 
-    if (state == 6) {
+    switch (state) {
+    case 6:
         timer = g_timeStep + timer;
-    } else if (state == 7) {
+        break;
+    case 7:
         timer = g_timeStep + timer;
-        if (timer > 1.0f) {
-            state = 8;
-            timer = 0.0f;
-            FeProfileMenuSetup(4, this);
-        }
+        if (timer > 1.0f)
+            FeProfileEnterState(this, 4, 8);
+        break;
     }
 }
 
