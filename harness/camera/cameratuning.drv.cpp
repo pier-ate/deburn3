@@ -11,7 +11,7 @@ extern const float g_k3A7F34 = 10.0f;            // 0x003A7F34
 extern const float g_k3A795C = 25.0f;            // 0x003A795C
 extern const float g_k3A69C0 = 0.9f;             // 0x003A69C0
 extern const float g_k39A25C = 1.5707964f;       // 0x0039A25C
-extern const float g_k395D78 = 57.29578f;        // 0x00395D78
+// g_k395D78 (0x00395D78) is in cameratuning.rdata.nogl.cpp (esc250)
 extern const float g_k387C04 = 0.06f;   // 0x00387C04
 extern const float g_k3B03EC = 1.8f;    // 0x003B03EC
 #include "common/pin.h"

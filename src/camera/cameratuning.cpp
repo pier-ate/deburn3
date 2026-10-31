@@ -123,8 +123,10 @@ void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the m
 extern float g_camAimLimit;             // 0x003F7228 (0.2)
 extern float g_camAimStep;              // 0x003F722C (0.3)
 struct CAimRacer { char pad00[0x40]; CVec4 m_pos; };    // +0x40 position
+// The same racer seen from +0x10 (V04 0x160080 forms racer + 0x10 first: esc250, from decompdecomp).
+struct CAimRacerBody { char pad10[0x30]; CVec4 m_pos; };    // racer +0x40 position
 
-// FUNCTION: 0x00160080 ?V04@C_vt_003A9AB8@@UAEXPAUCCamOut@@M@Z (NONMATCHING semantics reconstructed from the disassembly, harness not iterated: the same shape as CCamRig::Prepare 0x15A970 (aim matrix steered by capped yaw/pitch steps, roll levelled, Orthonormalise), so expect the same slot-layout and register differences; tried: nothing yet)
+// FUNCTION: 0x00160080 ?V04@C_vt_003A9AB8@@UAEXPAUCCamOut@@M@Z (NONMATCHING best score 4: esc250 ported ddc's body (racer + 0x10, look = a, CMatrix temporaries, ternary roll, quat/pos stored back) and made g_k395D78 opaque (cameratuning.rdata.nogl.cpp: a known 57.29578 lets VC fold `0.0f - x*k`), 319 -> 6; GetQuatOf(pose->rot, a) gives the game's EAX-before-ECX order (4) but passes &a in ESI kept from Orthonormalise where the game re-does lea eax,[esp+0x20] (the game's 0xFF270 never writes ESI); a.GetQuat: lea right, order wrong (6). Before: the same shape as CCamRig::Prepare 0x15A970 (aim matrix steered by capped yaw/pitch steps, roll levelled, Orthonormalise), so expect the same slot-layout and register differences; tried: nothing yet)
 // Re-aims the shot held in `out` at racer m_10: the quat/pos in out give the current pose; the yaw and
 // pitch toward the racer are capped by steps scaled by out->m_10 (the fov), the roll is levelled, the
 // fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
@@ -132,22 +134,20 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
 {
     if (m_20 != 0)
         return;
-    CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_10];
+    CMatrix rot;
+    CAimRacerBody *racer = (CAimRacerBody *)((char *)g_raceState.racers[m_10] + 0x10);
+    CQuatPos *pose = (CQuatPos *)&out->quat;
     CMatrix a;
-    a = ((CQuatPos *)&out->quat)->ToMatrix();
+    a = pose->ToMatrix();
     CMatrix look;
-    look.row[0].v = a.row[0].v;
-    look.row[1].v = a.row[1].v;
-    look.row[2].v = a.row[2].v;
-    look.row[3].v = a.row[3].v;
+    look = a;
     NormaliseLook(&look);
     CVec4 d;
     d.v = TransformPoint(look, racer->m_pos).v;
-    float len = d.Length();
-    float yaw = ATan2(d.x, d.z);
-    float s = d.y / len;
+    float s = d.Length();
+    float yaw = ATan2(d.x, d.GetZ()) * g_k395D78;
+    s = d.y / s;
     float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
-    yaw = yaw * g_k395D78;
     float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
     float lim = out->m_10 * g_camAimLimit;
     if (Abs(yaw) > lim)
@@ -165,32 +165,41 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
     CVec4 d4;
     d4.v = _mm_sub_ps(racer->m_pos.v, a.row[3].v);
     CVec4 q;
+    q.z = FovFromDist(d4.Length()) - out->m_10;
     q.x = pn;
     q.y = yaw;
-    q.z = FovFromDist(d4.Length()) - out->m_10;
-    out->m_10 = out->m_10 + q.z;
+    CVec4 ang;
+    ang.v = q.v;
+    out->m_10 = out->m_10 + ang.z;
     CVec4 saved;
     saved.v = a.row[3].v;
     a.row[3].v = _mm_setzero_ps();
-    CMatrix rot;
-    rot = CMatrix::Rotation(a.row[1], q.y);
-    a = a * rot;
-    rot = CMatrix::Rotation(a.row[0], q.x);
-    a = a * rot;
+    rot = CMatrix::Rotation(a.row[1], ang.y);
+    {
+        CMatrix t = a * rot;
+        a = t;
+    }
+    rot = CMatrix::Rotation(a.row[0], ang.x);
+    {
+        CMatrix t = a * rot;
+        a = t;
+    }
     float roll;
     if (Abs(a.row[0].y) <= g_k384208) {
-        roll = 0.0f;
-        if (a.row[1].Dot(g_camUp) < 0.0f)
-            roll = 180.0f;
+        roll = (a.row[1].Dot(g_camUp) < 0.0f) ? 180.0f : 0.0f;
     } else {
         float r = a.row[0].y;
         roll = 0.0f - ATan2(r, Sqrt(1.0f - r * r)) * g_k395D78;
     }
     rot = CMatrix::Rotation(a.row[2], roll);
-    a = a * rot;
+    {
+        CMatrix t = a * rot;
+        a = t;
+    }
     a.row[3].v = saved.v;
     Orthonormalise(&a);
-    out->Pose().FromMatrix(a);
+    GetQuatOf(pose->rot, a);
+    pose->pos.v = a.row[3].v;
 }
 
 // mvp_loop52 draft constants (.rdata of 0x15F5E0).

@@ -110,76 +110,184 @@ extern CTexture *g_feTitleLogo4645D0;   // 0x004645D0 (the BURNOUT 3 logo textur
 extern CVec2     g_feTitleLogoUV[2];    // 0x00557760 (uv0, uv1)
 extern float     g_feClock4AE200;       // 0x004AE200
 
-// FUNCTION: 0x000ee710 ?Func_EE710@C_vt_003AB510@@ (NONMATCHING MVP draft (p564: harness-visible) from the disassembly and the Ghidra pseudo-C; not tried for a match;
-// this=EBX, returns true)
+// 0x1C1530 CGt2dFrame::AddChild inlined (as in C_vt_003AB4C8.cpp): the free-list take with the
+// early `return 0`.
+static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
+{
+    CFeHeap *heap = parent->kids.heap;
+    CFeBlock *block = heap->freeList;
+    if (!block)
+        return 0;
+    heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlock *u = parent->kids.used;
+    if (!u)
+        block->next = u;
+    else {
+        block->next = u;
+        u->prev = block;
+    }
+    parent->kids.used = block;
+    return block;
+}
+
+// The first node: parent, then the rect and colour.
+static __forceinline CGt2dFrame *FeAddChildNode(CGt2dFrame *parent)
+{
+    CFeBlock *block = FeTakeBlock(parent);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// The second node: parent, pos and size stored block-relative, the header added before the colour.
+static __forceinline CGt2dFrame *FeAddChildBlock(CGt2dFrame *parent)
+{
+    CFeBlock *block = FeTakeBlock(parent);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    block++;
+    n = (CGt2dFrame *)block;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+static __forceinline void FeResetRect(CFeSpriteDef *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+}
+
+// FUNCTION: 0x000ee710 ?Func_EE710@C_vt_003AB510@@ (esc250: decompdecomp's body and harness context (real AddChild /
+// SetupFontText / SetImage bodies, the data escaped); this=EBX, returns true)
 // Builds the title screen (the screen at 0x55A0xx, C_vt_003ABF14::Func_8D790): a root node under the front-end root
 // (white, alpha 0: Slot0 fades it in) and an inner node at 0x4088D0, then the texts "A Criterion Games Production"
 // (#188, 26 high), the EA line (#3395, 21 high), the prompt (#0, 27 high, drawn by Draw2DTextB in layer + 1), the
 // two-part line #189 + #190 (23 high, centred together in g_fe_571F2C, 30 to the right) and the logo (455x146).
-void C_vt_003AB510::Func_EE710()
+bool C_vt_003AB510::Func_EE710()
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
-    CGt2dFrame *n0 = root->AddChild();
-    const CVec4 &white = *(const CVec4 *)g_feCameraTarget;
-    n0->colour.x = white.x;
-    n0->colour.y = white.y;
-    n0->colour.z = white.z;
-    n0->colour.w = 0.0f;
-    m_root0 = (CFeSpriteDef *)n0;
-    CGt2dFrame *n1 = n0->AddChild();
-    m_root1 = (CFeSpriteDef *)n1;
-    n1->pos.x = g_fe_4088D0.x;
-    n1->pos.y = g_fe_4088D0.y;
-    n1->size.x = g_fe_4088D0.z;
-    n1->size.y = g_fe_4088D0.w;
-    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)n1;
-    int parent = (int)m_root0;
-    m_14 = g_feTexDict.Alloc(parent, m_layer);
-    m_18 = g_feTexDict.Alloc(parent, m_layer);
-    m_1c = g_feTexDict.Alloc(parent, m_layer + 1);
-    m_20 = g_feTexDict.Alloc(parent, m_layer);
-    m_24 = g_feTexDict.Alloc(parent, m_layer);
-    m_28 = g_feTexDict.Alloc(parent, m_layer);
-    const unsigned short *const *str = g_textBank->strings;
-    CVec4 c;
+    CVec4 camColour = *(const CVec4 *)g_feCameraTarget;
+    CVec4 fadeColour = g_feFade.colour;                 // front-end colour 0 (175, 210, 255)
+    CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
+    CGt2dFrame *rootNode = FeAddChildNode(parent);
+    m_root0 = (CFeSpriteDef *)rootNode;
+    camColour.w = 0.0f;
+    rootNode->colour = camColour;
+    CGt2dFrame *contentNode = FeAddChildBlock((CGt2dFrame *)m_root0);
+    m_root1 = (CFeSpriteDef *)contentNode;
+    FeResetRect(m_root1);
+    m_root1->pos = ((const CVec2 *)&g_fe_4088D0)[0];
+    m_root1->size = ((const CVec2 *)&g_fe_4088D0)[1];
+    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_root1;
+    m_14 = g_feTexDict.Alloc((int)m_root0, m_layer);
+    m_18 = g_feTexDict.Alloc((int)m_root0, m_layer);
+    m_1c = g_feTexDict.Alloc((int)m_root0, m_layer + 1);
+    m_20 = g_feTexDict.Alloc((int)m_root0, m_layer);
+    m_24 = g_feTexDict.Alloc((int)m_root0, m_layer);
+    m_28 = g_feTexDict.Alloc((int)m_root0, m_layer);
+    float titleX = g_fe_571F34;
     if (m_14) {
-        CVec2 a(g_fe_571F34, 26.0f), p(0.5f, 0.0f);
-        c.x = c.y = c.z = 0.9f;
-        c.w = 1.0f;
-        m_14->SetupFontText(g_font, &a, &p, &c, str[0x2F0 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 26.0f);
+        CVec4 grey;
+        grey.x = 0.9f;
+        grey.y = 0.9f;
+        grey.z = 0.9f;
+        grey.w = 1.0f;
+        CVec2 pivot(0.5f, 0.0f);
+        CVec2 anchor(titleX, 26.0f);
+        m_14->SetupFontText(g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F0 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 26.0f);
     }
     if (m_18) {
-        CVec2 a(g_fe_571F34, 46.0f), p(0.5f, 0.0f);
-        c = *(const CVec4 *)&g_feFade;                 // front-end colour 0 (175, 210, 255)
-        m_18->SetupFontText(g_font, &a, &p, &c, str[0x350C / 4], (PFN_FeSpriteDraw)Draw2DTextA, 21.0f);
+        CVec2 pivot(0.5f, 0.0f);
+        CVec2 anchor(titleX, 46.0f);
+        m_18->SetupFontText(g_font, &anchor, &pivot, &fadeColour, g_textBank->strings[0x350C / 4], (PFN_FeSpriteDraw)Draw2DTextA, 21.0f);
     }
     {
-        CVec2 a(g_fe_571F40, 414.0f), p(0.5f, 1.0f);
-        m_1c->SetupFontText(g_font, &a, &p, &white, str[0], (PFN_FeSpriteDraw)Draw2DTextB, 27.0f);
+        CVec2 pivot(0.5f, 1.0f);
+        CVec2 anchor(g_fe_571F40, 414.0f);
+        m_1c->SetupFontText(g_font, &anchor, &pivot, &camColour, g_textBank->strings[0], (PFN_FeSpriteDraw)Draw2DTextB, 27.0f);
     }
-    c.x = c.y = c.z = 0.75f;
-    c.w = 1.0f;
+    float labelX = g_fe_571F3C;
     {
-        CVec2 a(g_fe_571F3C, g_fe_571EC4), p(0.5f, 0.5f);
-        m_20->SetupFontText(g_font, &a, &p, &c, str[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
-        m_24->SetupFontText(g_font, &a, &p, &c, str[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
-    }
-    {
-        float w20 = m_20->size.x;
-        float x = (g_fe_571F2C - (w20 + m_24->size.x)) * 0.5f + 30.0f;
-        CVec2 a(x, g_fe_571EC4), p(0.0f, 0.5f);
-        m_20->SetupFontText(g_font, &a, &p, &c, str[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
-        CVec2 a2(w20 + x, g_fe_571EC4);
-        m_24->SetupFontText(g_font, &a2, &p, &c, str[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
+        CVec4 grey;
+        grey.x = 0.75f;
+        grey.y = 0.75f;
+        grey.z = 0.75f;
+        grey.w = 1.0f;
+        CVec2 pivot(0.5f, 0.5f);
+        CVec2 anchor(labelX, g_fe_571EC4);
+        m_20->SetupFontText(g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
     }
     {
-        CVec2 pos(g_fe_571F24, g_fe_571F38), pivot(0.5f, 0.5f), size(455.0f, 146.0f);
-        CVec4 one;
-        one.x = one.y = one.z = one.w = 1.0f;
-        ((CFeSprite *)m_28)->SetImage(&pos, &pivot, &size, &one, g_feTitleLogo4645D0, &g_feTitleLogoUV[0],
+        CVec4 grey;
+        grey.x = 0.75f;
+        grey.y = 0.75f;
+        grey.z = 0.75f;
+        grey.w = 1.0f;
+        CVec2 pivot(0.5f, 0.5f);
+        CVec2 anchor(labelX, g_fe_571EC4);
+        m_24->SetupFontText(g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
+    }
+    CVec2 size20 = m_20->size;
+    CVec2 size24 = m_24->size;
+    float leftX = (g_fe_571F2C - (size24.x + size20.x)) * 0.5f + 30.0f;
+    {
+        CVec4 grey;
+        grey.x = 0.75f;
+        grey.y = 0.75f;
+        grey.z = 0.75f;
+        grey.w = 1.0f;
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 anchor(leftX, g_fe_571EC4);
+        m_20->SetupFontText(g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
+    }
+    {
+        CVec4 grey;
+        grey.x = 0.75f;
+        grey.y = 0.75f;
+        grey.z = 0.75f;
+        grey.w = 1.0f;
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 anchor(size20.x + leftX, g_fe_571EC4);
+        m_24->SetupFontText(g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
+    }
+    {
+        CVec2 logoSize(455.0f, 146.0f);
+        CVec2 logoPos;
+        logoPos.x = g_fe_571F24;
+        CVec4 white;
+        white.x = 1.0f;
+        white.y = 1.0f;
+        white.z = 1.0f;
+        white.w = 1.0f;
+        CVec2 pivot(0.5f, 0.5f);
+        logoPos.y = g_fe_571F38;
+        ((CFeSprite *)m_28)->SetImage(&logoPos, &pivot, &logoSize, &white, g_feTitleLogo4645D0, &g_feTitleLogoUV[0],
                                       &g_feTitleLogoUV[1], 0);
     }
-    m_2c = *(int *)&g_feClock4AE200;
+    *(float *)&m_2c = g_feClock4AE200;
+    return true;
 }

@@ -224,6 +224,19 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
                                  const CVec4 *colour, const unsigned short *text,
                                  PFN_FeSpriteDraw draw, float height)
 {
+#ifdef FE_FONTTEXT_GAMEBODY
+    // render2d_005's body (1/w in XMM3, the height kept in XMM2); from decompdecomp (esc250).
+    float w = MeasureFontText(font, text);
+    *(const unsigned short **)&invSize.y = text;
+    *(CFont **)&invSize.x = font;
+    float sw = height * w;
+    *(float *)&m_28 = 1.0f / w;
+    CVec2 off(*pivot * CVec2(sw, height));
+    pos = *anchor - off;
+    size = CVec2(sw, height);
+    this->colour = *colour;
+    this->draw = draw;
+#else
     float w = MeasureFontText(font, text);
     *(CFont **)&invSize.x = font;
     *(const unsigned short **)&invSize.y = text;
@@ -237,6 +250,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
     this->draw = draw;
 #ifdef FE_FONTTEXT_XMM3
     XmmBusy4();   // esc195: the game's body computes 1/w in XMM3; callers keep 1.0 in XMM4 across it
+#endif
 #endif
 }
 #endif

@@ -112,19 +112,31 @@ void CSaveGame::Load(int slot)
     m_checksum = m_slots[slot].checksum;
 }
 
-// FUNCTION: 0x00018510 ?Validate@CSaveGame@@  (NONMATCHING: the game places the shared `return 2` after the third test and walks a profile pointer by 0x49C in the one-pass loop; registers at entry match)
+// Validate's integrity test (version, checksum, signature), inlined there (esc250, ddc's form).
+static __forceinline bool SaveSlotIntact(CSaveGame *save, int slot)
+{
+    const SSaveSlot *s = &save->m_slots[slot];
+    if (s->version != kSaveVersion)
+        return false;
+    if (save->Checksum(slot) != s->checksum)
+        return false;
+    return save->VerifySignature(slot);
+}
+
+// FUNCTION: 0x00018510 ?Validate@CSaveGame@@  (NONMATCHING best score 1: esc250 ported ddc's forceinline SaveSlotIntact helper and loop form (96 -> 1); left only the timestamp compare direction: the game loads the profile's timestamp and does cmp [m_timestamp], edx, ours cmp edx, [m_timestamp]; `m_timestamp != ts`, `!(m_timestamp == ts)`, a ts temp all load m_timestamp instead (VC loads the left operand). Before: the game places the shared `return 2` after the third test and walks a profile pointer by 0x49C in the one-pass loop; registers at entry match)
 // 2: the slot is damaged; 1: it differs from what was loaded; 0: unchanged.
 int CSaveGame::Validate(int slot)
 {
     SSaveSlot *s = &m_slots[slot];
-    if (s->version != kSaveVersion || Checksum(slot) != s->checksum || !VerifySignature(slot))
+    if (!SaveSlotIntact(this, slot))
         return 2;
     if (m_checksum != s->checksum)
         return 1;
     for (unsigned i = 0; i < 1; i++) {
-        if (m_empty[i] != (s->profile.empty != 0))
+        bool empty = (&s->profile)[i].empty != 0;
+        if (m_empty[i] != empty)
             return 1;
-        if (!m_empty[i] && m_timestamp[i] != s->profile.timestamp)
+        if (!m_empty[i] && !((&s->profile)[i].timestamp == m_timestamp[i]))
             return 1;
     }
     return 0;

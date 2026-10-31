@@ -185,7 +185,7 @@ class C_vt_003AB510 : public CFeWidget       // size <= 0x30
     DECLARE_WIDGET_METHODS
 public:
     void Func_EEF50(float t);           // 0xEEF50 (this=EAX, t on the stack, ret 4; p122_fe)
-    void Func_EE710();                  // 0xEE710 (this=EBX; realigns; p372_fron)
+    bool Func_EE710();                  // 0xEE710 (this=EBX; realigns; returns true; p372_fron)
     struct CFeSpriteDef *m_root0;       // +0x0C root nodes
     struct CFeSpriteDef *m_root1;       // +0x10
     struct CFeSpriteDef *m_14;          // +0x14

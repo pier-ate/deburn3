@@ -291,29 +291,68 @@ float FeBlend(float t, int step)
 bool IsOnCourse(int region, int entry, int course);   // 0x1579A0 (assets_010: region=EAX, entry=ECX, course on the stack)
 CVehicle *FindVehicle(int index);                       // 0x157760 (assets_008)
 
-// FUNCTION: 0x000d80e0 ?Func_D80E0@CB3SatNavComponent@@QAEHHH@Z (NONMATCHING control flow, both loops, calls and the stack-arg convention (ret 0xC, this on the stack) are right; homes differ: game has slot=EBP, i=ESI, frame 0x14 with the profile pointer and the unlocked counter kept in the dead `this`/`slot` argument slots, ours slot=ESI, i=EBP, frame 0x28 with own spill slots; tried: raw-offset accessors, local profile pointer, inline FindTrackIndex/GetTrackRegion helpers)
+// A profile entry's state byte (3 = done); entry -1 counts as done (esc250, ddc's form).
+static __forceinline int ProfileEntryState(const signed char *profile, int base, int entry)
+{
+    if (entry == -1)
+        return 3;
+    return profile[base + entry];
+}
+
+// FUNCTION: 0x000d80e0 ?Func_D80E0@CB3SatNavComponent@@QAEHHH@Z
+// (esc250: decompdecomp's body (CONV_STACK(slot), events loop first, TrackIndexOf/TrackRegionAt, ProfileEntryState)
+// and stand-ins (the real FindEventVehicle/FindEvent integer-only bodies; IsOnCourse/IsEventOnCourse read all args).)
 // Fills the slot's list with the region's entries (events when the slot's course is one of the
 // region's first courses, vehicles otherwise) that run on the slot's course, counting how many of
 // them are unlocked, won (+0x7FC) and carry a reward (+0x86C). Returns the unlocked count.
 int CB3SatNavComponent::Func_D80E0(int region, int slot)
 {
-    CONV_STACK_THIS();
-    signed char *profile = (signed char *)g_profile;
-    Raw<int>(0x7FC + slot * 4) = 0;
-    Raw<int>(0x71C + slot * 4) = 0;
-    Raw<int>(0x86C + slot * 4) = 0;
-    Raw<int>(0x78C + slot * 4) = 0;
-    int cur = m_ids[region][slot];
+    CONV_STACK(slot);
     int unlocked = 0;
-    int full;
+    signed char *profile = (signed char *)g_profile;
+    CgsID event;
+    int s = slot;
+    Raw<int>(0x71C + s * 4) = Raw<int>(0x7FC + s * 4) = 0;
+    Raw<int>(0x86C + s * 4) = 0;
+    Raw<int>(0x78C + s * 4) = 0;
+    int course = m_ids[region][s];
+    int courseCount;
     switch (region) {
-    case 0: full = 6; break;
-    case 1: full = 8; break;
-    case 2: full = 4; break;
-    default: full = 0; break;
+    case 0: courseCount = 6; break;
+    case 1: courseCount = 8; break;
+    case 2: courseCount = 4; break;
+    default: courseCount = 0; break;
     }
-    if (cur >= full) {
-        for (int i = 0; i < kNumVehicleIds; i++) {
+    int i = 0;
+    if (course < courseCount) {
+        for (; i < kNumEvents; i++) {
+            event = g_events[i];
+            if (event < kNumEventGroups)
+                event = *g_eventGroups[event];
+            CgsID track = GetEventTrack(event);
+            int index = TrackIndexOf(track);
+            if (region != TrackRegionAt(index))
+                continue;
+            if (!IsEventOnCourse(i, region, course))
+                continue;
+            Raw<int>(0x304 + (s * 12 + Raw<int>(0x78C + s * 4)) * 4) = i;
+            Raw<int>(0x78C + s * 4)++;
+            if (IsEventLocked(i))
+                continue;
+            unlocked++;
+            Raw<int>(0x71C + s * 4) = unlocked;
+            if (ProfileEntryState(profile, 0x386, i) == 3)
+                Raw<int>(0x7FC + s * 4)++;
+            char *vehicle = (char *)FindEventVehicle(i);
+            if (!vehicle)
+                continue;
+            if (*(CgsID *)(vehicle + 0x10) != 0 && ProfileEntryState(profile, 0x386, i) != 3)
+                Raw<int>(0x86C + s * 4)++;
+            else if (*(int *)(vehicle + 0x30) == 2 && ProfileEntryState(profile, 0x386, i) < 1)
+                Raw<int>(0x86C + s * 4)++;
+        }
+    } else {
+        for (; i < kNumVehicleIds; i++) {
             char name[16];
             CgsIDToString(g_vehicleIds[i], name);
             switch (region) {
@@ -332,45 +371,21 @@ int CB3SatNavComponent::Func_D80E0(int region, int slot)
             default:
                 continue;
             }
-            if (!IsOnCourse(region, i, cur))
+            if (!IsOnCourse(region, i, course))
                 continue;
-            Raw<int>(0x304 + (slot * 12 + Raw<int>(0x78C + slot * 4)) * 4) = i;
-            Raw<int>(0x78C + slot * 4)++;
+            Raw<int>(0x304 + (s * 12 + Raw<int>(0x78C + s * 4)) * 4) = i;
+            Raw<int>(0x78C + s * 4)++;
             if (IsLocked(i))
                 continue;
             unlocked++;
-            Raw<int>(0x71C + slot * 4) = unlocked;
-            if (i == -1 || profile[0x3CF + i] == 3)
-                Raw<int>(0x7FC + slot * 4)++;
-            char *v = (char *)FindVehicle(i);
-            if (v && (*(int *)(v + 0x10) | *(int *)(v + 0x14)) != 0)
-                Raw<int>(0x86C + slot * 4)++;
-        }
-    } else {
-        for (int i = 0; i < kNumEvents; i++) {
-            CgsID event = g_events[i];
-            if (event < kNumEventGroups)
-                event = *g_eventGroups[(int)event];
-            CgsID track = GetEventTrack(event);
-            if (region != TrackVariantRegion(track))
-                continue;
-            if (!IsEventOnCourse(i, region, cur))
-                continue;
-            Raw<int>(0x304 + (slot * 12 + Raw<int>(0x78C + slot * 4)) * 4) = i;
-            Raw<int>(0x78C + slot * 4)++;
-            if (IsEventLocked(i))
-                continue;
-            unlocked++;
-            Raw<int>(0x71C + slot * 4) = unlocked;
-            if (i == -1 || profile[0x386 + i] == 3)
-                Raw<int>(0x7FC + slot * 4)++;
-            char *v = (char *)FindEventVehicle(i);
-            if (!v)
-                continue;
-            if ((*(int *)(v + 0x10) | *(int *)(v + 0x14)) != 0 && i != -1 && profile[0x386 + i] != 3)
-                Raw<int>(0x86C + slot * 4)++;
-            else if (*(int *)(v + 0x30) == 2 && i != -1 && profile[0x386 + i] < 1)
-                Raw<int>(0x86C + slot * 4)++;
+            Raw<int>(0x71C + s * 4) = unlocked;
+            if (ProfileEntryState(profile, 0x3CF, i) == 3)
+                ++Raw<int>(0x7FC + s * 4);
+            char *vehicle = (char *)FindVehicle(i);
+            if (vehicle) {
+                if (*(CgsID *)(vehicle + 0x10) != 0)
+                    Raw<int>(0x86C + s * 4)++;
+            }
         }
     }
     return unlocked;
@@ -2464,7 +2479,10 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
     box->draw = (PFN_FeSpriteDraw)Draw2DSprite;
 }
 
-// FUNCTION: 0x000e1f10 ?Func_E1F10@CB3SatNavComponent@@QAEXM@Z (NONMATCHING switch, calls and arm layout match; ours keeps a zero in EDI for the 5 zero uses of state 6 (xor edi,edi; push edi; stores) where the game uses immediates and no EDI save, and in state 5 stores m_704 before the compare (game: compare, t spill, m_704); tried: int arg with *(float*)&arg (arg went to EDI), float dt param, bool flag param of E12D0, int64 store of the 8DC/8E0 pair, inline_depth(0) around it (kills Raw))
+// FUNCTION: 0x000e1f10 ?Func_E1F10@CB3SatNavComponent@@QAEXM@Z
+// (esc250, from decompdecomp: the state-6 test against the pool zero g_k3B16E0 (kills the EDI zero), state 1 as
+// if/else with the 0.4 pool constant g_k3B16E8, and g_fe571668 no longer escaped in the driver (the game only writes it
+// from its dynamic initialiser), so state 5 loads it before its +0x704 store.)
 // Per-frame update of the picker, by state (+0x8E4): 5 slides the layout in, 6 slides it out,
 // 1 blends the box corner to the layout point, 2 and 3 animate the sprites (3 also the reveal).
 // dt is the frame time (on the stack).
@@ -2502,7 +2520,7 @@ void CB3SatNavComponent::Func_E1F10(float dt)
         float t = Raw<float>(0x704) - dt;
         Raw<float>(0x704) = t;
         Raw<int>(0x9B4) = 0;
-        if (t > 0.0f) {
+        if (t > g_k3B16E0) {
             Func_E12D0(t, false);
         } else {
             Func_E12D0(0.0f, false);
@@ -2519,22 +2537,18 @@ void CB3SatNavComponent::Func_E1F10(float dt)
         break;
     }
     case 1: {
-        float t = dt + m_710;
-        m_710 = t;
-        if (0.4f > t) {
-            dt = t * g_fe57173C;
-            Func_E1AF0(dt);
-            break;
+        m_710 = dt + m_710;
+        if (g_k3B16E8 > m_710) {
+            dt = m_710 * g_fe57173C;
+        } else {
+            dt = 1.0f;
+            m_last = m_pos;
+            m_710 = 0.0f;
+            Raw<float>(0x708) = 0.0f;
+            Raw<signed char>(0x8E4) = 2;
+            Raw<bool>(0x290) = true;
+            Raw<CVec2>(0x28) = GetLayoutPointAt(m_region, m_pos);
         }
-        m_last = m_pos;
-        dt = 1.0f;
-        m_710 = 0.0f;
-        Raw<float>(0x708) = 0.0f;
-        Raw<signed char>(0x8E4) = 2;
-        Raw<bool>(0x290) = true;
-        CVec2 p = GetLayoutPointAt(m_region, m_pos);
-        Raw<float>(0x28) = p.x;
-        Raw<float>(0x2C) = p.y;
         Func_E1AF0(dt);
         break;
     }

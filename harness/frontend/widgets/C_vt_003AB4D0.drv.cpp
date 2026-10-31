@@ -232,8 +232,10 @@ static __declspec(noinline) void CallBars(float t)
 // 0xE09F0 is the real function now (src). 0xDF960: this=EAX, holds an aligned frame.
 void *g_fe4A1D50;
 bool g_fe4A1D54;
+// g_fe571668 not escaped (esc250): the game only writes it from its dynamic initialiser, never takes its address,
+// so 0xE1F10 loads it before its own +0x704 store.
 float g_fe571668;
-void *volatile g_drvEscapeE0E80[] = { &g_fe4A1D50, &g_fe4A1D54, &g_fe571668 };
+void *volatile g_drvEscapeE0E80[] = { &g_fe4A1D50, &g_fe4A1D54 };
 static __declspec(noinline) void CallE0740()
 {
     ALIGN_PROVIDER();

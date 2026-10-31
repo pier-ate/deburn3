@@ -25,6 +25,7 @@ bool IsOnCourse(int region, int entry, int course)
     CONV_STACK(course);
     g_d80Sink[1] = region;
     g_d80Sink[2] = entry;
+    g_d80Sink[7] = course;
     g_d80Clob();
     return g_d80Sink[3] != 0;
 }
@@ -33,6 +34,8 @@ bool IsEventOnCourse(int event, int region, int course)
     CONV_STACK(region);
     CONV_STACK(course);
     g_d80Sink[0] <<= event;     // shift count: event arrives in ECX like the game's
+    g_d80Sink[1] = region;
+    g_d80Sink[2] = course;
     g_d80Clob();
     return g_d80Sink[4] != 0;
 }
@@ -44,12 +47,40 @@ CVehicle *FindVehicle(int index)
     return (CVehicle *)g_d80Sink[6];
 }
 PIN_FUNC(FindVehicle);
+// FindEventVehicle 0x157ED0 with FindEvent 0x157E60 inside: the real bodies (integer-only, so LTCG
+// sees that callers' XMM registers survive the call; 0xD6D20 keeps its y and alpha across it). esc250, from
+// decompdecomp.
+extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 2 };    // 0x0039E778 (.rdata)
+static int FindEventD80(CgsID id)
+{
+    for (int e = 0; e < kNumEvents; e++) {
+        CgsID entry = g_events[e];
+        if (entry < kNumEventGroups) {
+            for (int i = 0; i < g_eventGroupSizes[entry]; i++) {
+                if (g_eventGroups[entry][i] == id)
+                    return e;
+            }
+        } else if (entry == id) {
+            return e;
+        }
+    }
+    return -1;
+}
 CVehicle *FindEventVehicle(int event)
 {
     CONV_STACK(event);
-    g_d80Sink[6] = event;
-    g_d80Clob();
-    return (CVehicle *)g_d80Sink[7];
+    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
+        CVehicleGroup *group = &g_vehicleDb->groups[g];
+        for (int c = 0; c < group->numClasses; c++) {
+            CVehicleClass *cls = &group->classes[c];
+            for (int v = 0; v < cls->numVehicles; v++) {
+                CVehicle *veh = &cls->vehicles[v];
+                if (FindEventD80(veh->info->id) == event)
+                    return veh;
+            }
+        }
+    }
+    return 0;
 }
 PIN_FUNC(FindEventVehicle);
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"   // CgsIDToString 0x1AECC0 (the real body)
