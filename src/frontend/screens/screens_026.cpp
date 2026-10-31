@@ -442,7 +442,7 @@ void C_vt_003ABE3C::Slot0()
     view->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);
 }
 
-// FUNCTION: 0x00087f40 ?Func_87F40@CMaskScreenView@@ (NONMATCHING only load scheduling: the game loads `mov al,[edi+4c]` / `movsx edx,[b38]` before the sound-flag test and the timer xmm0 after it, and indexes the signed bytes with ECX (ours EDX, shifting the jcc offsets by 1); ours loads the timer first; tried: BeginScreenExit helper vs open-coded stores with the pad in a local, CFeListPos pos index, 557A6C last, store order of flag/557A68, sv31_06: open-coded exit with g_onlinePlayers[4] for b38 and 557A6C stored last (38, same), 557A68 before the flag in the back arm (43); suspect: register preference, ours gives m_4c ECX and b38 EAX so the sfx-flag load is scheduled first; best score 38)
+// FUNCTION: 0x00087f40 ?Func_87F40@CMaskScreenView@@ (NONMATCHING esc259 38 -> 25 with ddc's body; earlier: only load scheduling: the game loads `mov al,[edi+4c]` / `movsx edx,[b38]` before the sound-flag test and the timer xmm0 after it, and indexes the signed bytes with ECX (ours EDX, shifting the jcc offsets by 1); ours loads the timer first; tried: BeginScreenExit helper vs open-coded stores with the pad in a local, CFeListPos pos index, 557A6C last, store order of flag/557A68, sv31_06: open-coded exit with g_onlinePlayers[4] for b38 and 557A6C stored last (38, same), 557A68 before the flag in the back arm (43); suspect: register preference, ours gives m_4c ECX and b38 EAX so the sfx-flag load is scheduled first; best score 38)
 // Per-frame input of the mask screen. With the session flag set the prompt of the screen's kind
 // (m_38: 0 results, 1 select, 2 confirm, 3 countdown) is polled; otherwise back leaves (when the
 // mask allows it), and with the button bar showing the pad moves the selection (+4 of the
@@ -471,11 +471,24 @@ void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
         return;
     }
     if (m_49 && g_game.input.MenuBack(0)) {
-        g_feFlag_55927F = m_4c;
-        g_fe_557A68 = 3;
-        g_feScreenTimer = g_fe_557838;
+        bool flag = m_4c;
+        float timer = g_fe_557838;
+        if (!g_sfx.m_backStarted) {
+            g_feScreenPhase = 4;
+            g_feScreenTimer = timer;
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = flag;
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            return;
+        }
         g_feScreenPhase = 4;
-        PlayFeBackSound();
+        g_feScreenTimer = timer;
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = flag;
         return;
     }
     if (g_widgetMgr.m_w0AC4.m_active) {
@@ -490,7 +503,12 @@ void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
         if (g_game.input.MenuDown(0))
             ((CFeListPos *)((char *)this + 4))->Next();
     } else if (g_game.input.MenuAccept(0)) {
-        BeginScreenExit(false);
+        g_fe_557A68 = 2;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        g_fe_557A6C = g_game.input.m_b38;
+        PlayFeStartSound();
     }
 }
 

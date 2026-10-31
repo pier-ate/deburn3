@@ -1148,13 +1148,13 @@ struct CFeTextBoxLayout                 // the 0x571DA0 block's tail (CFeTextBox
     short  lastLine;                    // +0x16 last line (-1: no limit; else relative to firstLine)
 };
 
-// FUNCTION: 0x001c2790 ?SetupTextBox@CFeSpriteDef@@ (NONMATCHING esc216: 81 -> 79 with `scale` declared before `boxH` (the loop sum then loads p->scale first as the game; source operand order of the sum had no effect); m_30/draw placement before/after sz/pos and at the end: 79-96;this=ESI now matches but height arrives on the stack (original XMM6; ret 0x20 vs 0x1c) with the FeWrapLine 0x1C1060 stand-in (ECX/EDX/EDI/XMM3 reproduced, XmmBusy6 clobber) in the driver; the body also loads/stores in other order; tried: bool flag, local boxH/scale order, stand-in clobbers XmmBusy3/6 and g_fp vs known noinline sink; sv39_05: invSize = CVec2(1/height, 1/boxH) 122->113; sv63_06: `CVec2 sz(height, boxH); pos = *pos - *pivot * sz; size = sz;` 113->81 and height=XMM6/scale=XMM5 as in the game (FeTextCellSize 0x1C4950 MATCH); left: store order of m_2C/0x30/0x34/invSize.x and the draw-table load placement; best score 81)
+// FUNCTION: 0x001c2790 ?SetupTextBox@CFeSpriteDef@@ (NONMATCHING esc259 79 -> 25: ddc's body (invSize = CVec2(1, 1) / sz after sz is built, origin and the draw pointer read into locals before the stores); left: the invSize divss pair is scheduled before the +0x28 store and its slots/regs shift (esp+0x18 vs +0x1c); esc216: 81 -> 79 with `scale` declared before `boxH` (the loop sum then loads p->scale first as the game; source operand order of the sum had no effect); m_30/draw placement before/after sz/pos and at the end: 79-96;this=ESI now matches but height arrives on the stack (original XMM6; ret 0x20 vs 0x1c) with the FeWrapLine 0x1C1060 stand-in (ECX/EDX/EDI/XMM3 reproduced, XmmBusy6 clobber) in the driver; the body also loads/stores in other order; tried: bool flag, local boxH/scale order, stand-in clobbers XmmBusy3/6 and g_fp vs known noinline sink; sv39_05: invSize = CVec2(1/height, 1/boxH) 122->113; sv63_06: `CVec2 sz(height, boxH); pos = *pos - *pivot * sz; size = sz;` 113->81 and height=XMM6/scale=XMM5 as in the game (FeTextCellSize 0x1C4950 MATCH); left: store order of m_2C/0x30/0x34/invSize.x and the draw-table load placement; best score 81)
 // Lays `text` out in the box: counts the wrapped lines to get the box height, then fills in the sprite.
 void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
     const CFeTextBoxLayout *p = (const CFeTextBoxLayout *)params;
-    float scale = height / p->size;     // esc216: declared before boxH: the loop sum then loads p->scale first (81 -> 79)
+    float scale = height / p->size;
     float boxH = 0.0f - p->scale;
     const unsigned short *cursor = text;
     const unsigned short *next;
@@ -1166,16 +1166,18 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
         boxH = (p->size + p->scale) + boxH;
         cursor = next;
     } while (*next != 0);
+    CVec2 sz(height, boxH);
+    invSize = CVec2(1.0f, 1.0f) / sz;
     m_28 = (int)text;
-    invSize = CVec2(1.0f / height, 1.0f / boxH);
     *(const void **)&m_2C = params;
     *(float *)((char *)this + 0x34) = scale;
     *(int *)((char *)this + 0x30) = a;
-    CVec2 sz(height, boxH);
-    this->pos = *pos - *pivot * sz;
+    CVec2 org = *pos - *pivot * sz;
+    PFN_FeSpriteDraw fn = g_2dTextBoxDraw[b];
+    this->pos = org;
     this->size = sz;
     colour = *(const CVec4 *)fade;
-    draw = g_2dTextBoxDraw[b];         // mvploop8: the box table 0x3A7B18 (was g_2dTextDraw, 0x3A7ADC)
+    draw = fn;
 }
 
 // FUNCTION: 0x001c4030 (NONMATCHING esc40: the copy is now the plain WStrCopy 0x1B2DF0 (R6e), called out of line as in the game without inline_depth(0) or a link switch; left: from the entry, the game loads the cell (ebx=[ebp+0x18]) after `push ebx` and calls WStrCopy before the font-width setup, ours loads it into EDX first and keeps the text in EBX, and the ellipsis is the literal at 0x3A7B60 in the game where ours builds 0x2026,0 on the stack; the rest (fit loop, HudFontTextWidth/WStrCat calls, SetupTextBox args, xf transform and draw callback) is in the game's shape; tried: inline_depth(0) around the whole function (turns every CVec2/CVec4 operator into calls), __forceinline FitPlace/FitDraw helpers)
@@ -1516,23 +1518,22 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
 }
 
-// FUNCTION: 0x001c4510 (NONMATCHING esc216: 40 -> 34 with `CVec2 off, at;` declared up front and assigned; off before at (118), a pivot pointer (42), size/colour copy order (46), operand swaps (34, no change);~16 instrs: x product and size*pivot operand order (game size-first/pivot-first, ours the reverse), temp store/load order of the second pos component, spr.size/colour loads scheduled after the pos temp, offset+scaled add order; frame, regs (EAX/ECX + 2 stack) and sprite/xform layout match; the compiler reverses only the x component of one product: swapping both products' operands flips product 2 x/y alike and product 1 x not at all, game wants x and y in opposite orders; tried: operand order of the two products (both swapped: still 40), scalar per-component sp.x/sp.y local (135), off local, store order of pos/size/colour, offset+scaled, scale*size; suspect: an inline sprite-placement helper (esc51 Place-like, operands by reference) not yet identified; esc234 tried: CFeSprite::Place (34-38), forceinline SetupRect-like helpers with pointer/reference params (40), a pivot pointer local for the second product (36), the real SetupRect 0x1C18A0 call (242: not inlined); the flipped x of `icon->pivot * icon->size` follows the first product's read of pivot.x (ltcg-matching.md esc234); best score 34)
+// FUNCTION: 0x001c4510 (NONMATCHING esc259 34 -> 26: ddc's body (CONV_STACK on a pos copy, spr declared first, at/off as expressions, tint declared then assigned); esc216: 40 -> 34 with `CVec2 off, at;` declared up front and assigned; off before at (118), a pivot pointer (42), size/colour copy order (46), operand swaps (34, no change);~16 instrs: x product and size*pivot operand order (game size-first/pivot-first, ours the reverse), temp store/load order of the second pos component, spr.size/colour loads scheduled after the pos temp, offset+scaled add order; frame, regs (EAX/ECX + 2 stack) and sprite/xform layout match; the compiler reverses only the x component of one product: swapping both products' operands flips product 2 x/y alike and product 1 x not at all, game wants x and y in opposite orders; tried: operand order of the two products (both swapped: still 40), scalar per-component sp.x/sp.y local (135), off local, store order of pos/size/colour, offset+scaled, scale*size; suspect: an inline sprite-placement helper (esc51 Place-like, operands by reference) not yet identified; esc234 tried: CFeSprite::Place (34-38), forceinline SetupRect-like helpers with pointer/reference params (40), a pivot pointer local for the second product (36), the real SetupRect 0x1C18A0 call (242: not inlined); the flipped x of `icon->pivot * icon->size` follows the first product's read of pivot.x (ltcg-matching.md esc234); best score 34)
 // Draws an image box placed at pos + size * pivot (minus box size * pivot), transformed by xf like
 // DrawFeIcon; the sprite fields are inlined here (icon = EAX, xf = ECX, pos and anchor on the stack).
 void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const CVec2 *pos, const CVec2 *size)
 {
-    CONV_STACK(pos);
+    const CVec2 *tmp0 = pos;
+    CONV_STACK(tmp0);
     CONV_STACK(size);
+    CFeSprite spr;
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;
     white.z = 1.0f;
     white.w = 1.0f;
-    CFeSprite spr;
-    CVec2 off, at;                      // esc216: declared up front, then assigned (40 -> 34)
-    at = *pos + *size * icon->pivot;
-    off = icon->pivot * icon->size;
-    spr.pos = at - off;
+    CVec2 at = *pos + *size * icon->pivot;
+    spr.pos = at - (icon->pivot * icon->size);
     spr.size = icon->size;
     spr.colour = icon->colour;
     spr.draw = Draw2DSprite;
@@ -1540,12 +1541,12 @@ void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const C
     out.pos = spr.pos;
     out.size = spr.size;
     out.colour = spr.colour;
-    CVec2 scaled = out.pos * xf->scale;
-    out.pos = xf->offset + scaled;
+    out.pos = xf->offset + (out.pos * xf->scale);
     out.size = xf->scale * out.size;
-    CVec4 tint = out.colour * xf->tint;
+    CVec4 tint;
+    tint = out.colour * xf->tint;
     out.colour = Vec4Min(tint, white);
-    ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
+    ((void(*)(SFeIconRect *, void *)) spr.draw)(&out, spr.m_20);
 }
 
 // ---- 0x001C4FA0 text rectangles (set B) ----------------------------------------------------------

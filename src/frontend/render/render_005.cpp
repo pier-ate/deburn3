@@ -6,29 +6,26 @@
 void NullFunction();
 void DrawTextSpriteCb(CTextSprite *spr, void *ctx);     // 0xF8B90
 
-// FUNCTION: 0x000f8480 (NONMATCHING only the frame differs: ours is AE `sub esp,8` with ts at [ebp-8], the game has `and esp,-8; sub esp,0xc` with ts at [esp+0x10]; the loop body now = game (sum before Find, 63->26); tried: ALIGN-free driver, named CVec2 copy, local order, CVec2 in an inline helper, caller reaching it via an inline wrapper (no change); suspect: the caller 0xF8590 (and esp,-16) is treated as aligning for it in ours but not in the game; best score 26)
+// FUNCTION: 0x000f8480 (NONMATCHING esc259 26 -> 25 with ddc's body; earlier: only the frame differs: ours is AE `sub esp,8` with ts at [ebp-8], the game has `and esp,-8; sub esp,0xc` with ts at [esp+0x10]; the loop body now = game (sum before Find, 63->26); tried: ALIGN-free driver, named CVec2 copy, local order, CVec2 in an inline helper, caller reaching it via an inline wrapper (no change); suspect: the caller 0xF8590 (and esp,-16) is treated as aligning for it in ours but not in the game; best score 26)
 float MeasureFontText(const wchar_t *text)
 {
     CFont *font = g_font;
+    float result = 0.0f;
     const CFontGlyph *g = font->Find(' ');
-    float kern = g->advance * -0.2f;
+    float kern = -0.2f * g->advance;
     g = font->Find(*text);
     bool first = g->uv.x >= 0.0f;
-    bool visible = first;
     float sum = 0.0f - g->offset.x;
+    bool visible = first;
     text++;
-    while (*text)
-    {
-        sum = g->advance + sum + kern;
+    for (; *text; ++text) {
+        sum = sum + kern + g->advance;
         g = font->Find(*text);
-        visible = visible || g->uv.x >= 0.0f;
-        text++;
+        visible = visible || (0.0f <= g->uv.x);
     }
-    float result = 0.0f;
-    if (visible)
-    {
+    if (visible) {
         CVec2 ts = font->texSize;
-        result = (g->offset.x + g->uvSize.x + sum) * ts.x;
+        result = ts.x * (g->offset.x + g->uvSize.x + sum);
     }
     return result;
 }

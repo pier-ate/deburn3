@@ -45,7 +45,7 @@ struct SMusicSongs
 extern int g_numLocalRacers;            // 0x0073A1C0
 extern bool g_fe_5A3759;                // 0x005A3759 (frontend/femode.h; app/racetask.h)
 
-// FUNCTION: 0x00152f30 (NONMATCHING the game has a dead `eax = (f0c|f10) ? g_numLocalRacers : f0c|f10` before Allocate (ours: volatile load into ECX) and loads/schedules the Play args as m_55c, m_550, imul, m_554 with the song in EAX, ours differs in register assignment of the three; tried: volatile read forms, song/offset locals, `int n = f0c|f10; if (n) n = g` (76, spills), real Allocate body as the stand-in (no change); suspect: the dead load is an inlined helper result the game keeps in EAX, only call site of Allocate with it; best score 29)
+// FUNCTION: 0x00152f30 (NONMATCHING esc259 29 -> 25: ddc's bank/song locals in a block for the Play call; left: Play arg loads m_550/m_554 order and scratch registers (tried mode local first/middle 29, inline args 29); earlier: the game has a dead `eax = (f0c|f10) ? g_numLocalRacers : f0c|f10` before Allocate (ours: volatile load into ECX) and loads/schedules the Play args as m_55c, m_550, imul, m_554 with the song in EAX, ours differs in register assignment of the three; tried: volatile read forms, song/offset locals, `int n = f0c|f10; if (n) n = g` (76, spills), real Allocate body as the stand-in (no change); suspect: the dead load is an inlined helper result the game keeps in EAX, only call site of Allocate with it; best score 29)
 // Per-frame step of the EATrax stream (m_streamState: 0/5 allocate a stream, 1 start playing the
 // song, 2 apply the volumes and resume, 3 wait for the song to end and pick the next one).
 void CMusicPlayerImpl::Func_152F30()
@@ -54,15 +54,19 @@ void CMusicPlayerImpl::Func_152F30()
     switch (m_streamState) {
     case 0:
     case 5:
-        (void)((g_raceState.f0c | g_raceState.f10) ? *(MATCH_VOLATILE int *)&g_numLocalRacers : 0);   // MATCH_VOLATILE: dead load kept (plain 29 -> 43)
+        if (g_raceState.f0c | g_raceState.f10) (void)*(MATCH_VOLATILE int *)&g_numLocalRacers;   // MATCH_VOLATILE: dead load kept (plain 29 -> 43)
         m_streamObj = g_audioStreamPool.Allocate();
         if (m_streamObj == 0)
             return;
         MP_RAW(unsigned char, 0x564) &= 0xDF;
         m_streamState = 1;
     case 1:
-        if (!m_streamObj->Play((const char *)this + 0x4C4, s->m_song - s->m_bankHigh * 0x16, s->m_550))
-            return;
+        {
+            int bank = s->m_bankHigh * 0x16;
+            int song = s->m_song - bank;
+            if (!m_streamObj->Play((const char *)this + 0x4C4, song, s->m_550))
+                return;
+        }
         MP_RAW(unsigned char, 0x564) &= 0xEF;
         m_streamState = 2;
     case 2:
@@ -1171,64 +1175,72 @@ bool CMusicPlayer::Func_153F80()
     return true;
 }
 
-// FUNCTION: 0x00154800 ?Func_154800@CMusicPlayerImpl@@QAEXXZ (NONMATCHING structure, jump table, conventions and calls match, ~40 lines differ only in scratch-register choice: the game builds the path lea in EDX/EAX and chains m_streamObj2 loads through one register (mov eax,[ebx+5E0]; mov eax,[eax+24]) where ours alternates ECX/EAX/EDX; tried: unsigned CountKind1 compare, range/pick locals for the random pick, LoadBank/Play stand-in conventions, pick+608 operand order, no state local, volume operand order; suspect: temp numbering from callee stand-ins vs real cg1 bodies; best score 41)
+// FUNCTION: 0x00154800 ?Func_154800@CMusicPlayerImpl@@QAEXXZ (NONMATCHING esc259 41 -> 18: ddc's body (m_state re-read in both tests, pick folded into the 0x600 store, case 8 as if/else-if) and the volume scale read as the scalar g_k3EC960 (g_sfxScaleDefaults[10]: 24); left: scratch registers EAX/ECX/EDX in four blocks; earlier: structure, jump table, conventions and calls match, ~40 lines differ only in scratch-register choice: the game builds the path lea in EDX/EAX and chains m_streamObj2 loads through one register (mov eax,[ebx+5E0]; mov eax,[eax+24]) where ours alternates ECX/EAX/EDX; tried: unsigned CountKind1 compare, range/pick locals for the random pick, LoadBank/Play stand-in conventions, pick+608 operand order, no state local, volume operand order; suspect: temp numbering from callee stand-ins vs real cg1 bodies; best score 41)
 // Mode 4 (race soundtrack from the DJ banks) step of CMusicPlayer::Update: m_state 0/0xB stop and reset,
 // 4 allocate a stream and pick the bank, 5 load it and pick the start song, 6 play it, 7 start the
 // cue and wait for the stream, 8 hand over once the stream runs; any other state is left alone.
 void CMusicPlayerImpl::Func_154800()
 {
-    if (MP_RAW(bool, 0x62C) || g_numLocalRacers > 1 || g_fe_5A3759 || g_gameMode != 0)
+    if (MP_RAW(bool, 0x62C) || g_numLocalRacers > 1 || g_fe_5A3759 || g_gameMode != 0) {
         MP_RAW(int, 0x5F4) = 0xD;
+    }
     switch (MP_RAW(int, 0x5F4)) {
-    case 0:
-        ((CMusicPlayer *)this)->Stop();
-    case 0xB:
+    case 0 :
+        ((CMusicPlayer *) this)->Stop();
+    case 0xB :
         MP_RAW(int, 0x5F4) = 4;
-    case 4:
+    case 4 :
         Func_154270();
         m_streamObj2 = g_audioStreamPool.Allocate();
-        if (!m_streamObj2)
+        if (!m_streamObj2) {
             return;
-        Func_155590(&MP_RAW(int, 0x608), &MP_RAW(int, 0x60C), (char *)&m_56c);
-        MP_RAW(int, 0x5F4) = 5;
-    case 5:
-        if ((unsigned)((CVoiceList *)&g_soundMgr.m_voicePool)->CountKind1() > 0) {
-            int state = m_streamObj2->m_state;
-            if (state > 9 || state == 0)
-                return;
         }
-        if (!m_streamObj2->LoadBank((const char *)&m_56c))
+        Func_155590(&MP_RAW(int, 0x608), &MP_RAW(int, 0x60C), (char *) & m_56c);
+        MP_RAW(int, 0x5F4) = 5;
+    case 5 :
+        if ((unsigned)((CVoiceList *) & g_soundMgr.m_voicePool)->CountKind1() > 0) {
+            if (m_streamObj2->m_state > 9 || m_streamObj2->m_state == 0) {
+                return;
+            }
+        }
+        if (!m_streamObj2->LoadBank((const char *) & m_56c)) {
             return;
-        MP_RAW(int, 0x604) = *(int *)((char *)m_streamObj2->m_format + 4);
-        if (MP_RAW(int, 0x60C) == 0)
+        }
+        MP_RAW(int, 0x604) = *(int *)((char *) m_streamObj2->m_format + 4);
+        if (MP_RAW(int, 0x60C) == 0) {
             MP_RAW(int, 0x60C) = MP_RAW(int, 0x604);
+        }
         {
             unsigned range = MP_RAW(int, 0x60C) - MP_RAW(int, 0x608);
-            unsigned pick = g_rand4A1BE0.Int() % range;
+            MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + (g_rand4A1BE0.Int() % range);
             MP_RAW(int, 0x5F4) = 6;
-            MP_RAW(int, 0x600) = pick + MP_RAW(int, 0x608);
         }
-    case 6:
-        if (!m_streamObj2->Play((const char *)&m_56c, MP_RAW(int, 0x600), 0))
+    case 6 :
+        if (!m_streamObj2->Play((const char *) & m_56c, MP_RAW(int, 0x600), 0)) {
             return;
+        }
         MP_RAW(int, 0x5F4) = 7;
-    case 7:
-        if (m_handle && m_handle->IsActive())
+    case 7 :
+        if (m_handle && m_handle->IsActive()) {
             return;
+        }
         ReleaseHandle();
         Func_154460();
         Func_1543B0();
         m_streamObj2->SetMixVolumes(1.0f, 0.0f, 0.125f, 0.0f);
         m_streamObj2->Resume();
         m_streamObj2->m_group = 14;
-        m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_sfxScaleDefaults[10];
+        m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_k3EC960;
         m_flags618 |= 2;
         MP_RAW(int, 0x5F4) = 8;
-    case 8:
-        if (m_streamObj2->m_state == 0xB || m_streamObj2->m_state == 0xA)
+    case 8 :
+        if (m_streamObj2->m_state == 0xB) {
             return;
+        } else if (0xA == m_streamObj2->m_state) {
+            return;
+        }
         m_flags618 &= ~2u;
-        ((CMusicPlayer *)this)->Func_1552E0();
+        ((CMusicPlayer *) this)->Func_1552E0();
         MP_RAW(int, 0x5F4) = 0xD;
     }
 }

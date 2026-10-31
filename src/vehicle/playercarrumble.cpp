@@ -75,7 +75,7 @@ static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 #endif
 }
 
-// FUNCTION: 0x00117240 PackQuat (NONMATCHING prologue, abs/sign/length block and the clamp/atan chain match; differs: the -1.0 clamp bound is loaded before the 1/len multiply in the game (xmm3, ours later in xmm2, so the clamp temps swap xmm3/xmm4/xmm2) and the final x87 chain is `fld az; fmul 2/pi; fimul 2k` where ours is `fild 2k; fld az; fmul 2/pi; fmulp`; tried: len>=/len< branch order (len< matches the layout), float cast vs int operand for 2k, named ring int, named t)
+// FUNCTION: 0x00117240 PackQuat (NONMATCHING esc259: 46 -> 15 with the pool constants as g_k externs (ddc's D_ form) and 1.0 read once into `one`; left: the tail computes 511 * (2/pi) first and multiplies polar last (game: polar * 2/pi * 511 left to right), tried p = polar * k first 17, 511 literal 17, all literals 21, t first 15; earlier: prologue, abs/sign/length block and the clamp/atan chain match; differs: the -1.0 clamp bound is loaded before the 1/len multiply in the game (xmm3, ours later in xmm2, so the clamp temps swap xmm3/xmm4/xmm2) and the final x87 chain is `fld az; fmul 2/pi; fimul 2k` where ours is `fild 2k; fld az; fmul 2/pi; fmulp`; tried: len>=/len< branch order (len< matches the layout), float cast vs int operand for 2k, named ring int, named t)
 // Packs a unit quaternion into 32 bits (UnpackQuat is the inverse): bits 0..9 |w| * 1023, bits 10..13 the signs of
 // x, y, z, w, and above bit 14 two angles of the direction (x, y, z)/|xyz| on a square-root grid
 // (k = the polar angle in 0..511, then a position within the 2k+1 steps of that ring).
@@ -99,19 +99,22 @@ unsigned PackQuat(const CQuat *q)
     u.z = v.z;
     float len = u.Length();
     float polar, azimuth;
-    if (len < 0.001f) {
-        polar = 1.5707964f;
+    if (len < g_k3B16D0) {
+        polar = g_k39A25C;
         azimuth = 0.0f;
     } else {
-        u = u * (1.0f / len);
-        u.x = ClampF(u.x, -1.0f, 1.0f);
-        u.y = ClampF(u.y, -1.0f, 1.0f);
-        u.z = ClampF(u.z, -1.0f, 1.0f);
-        polar = 1.5707964f - ATan2(u.y, Sqrt(1.0f - u.y * u.y));
-        azimuth = ATan2(u.x, Sqrt(1.0f - u.x * u.x));
+        const float one = g_k3B168C[0];
+        float inv = one / len;
+        u = u * inv;
+        u.x = ClampF(u.x, g_k3B16C0, one);
+        u.y = ClampF(u.y, g_k3B16C0, one);
+        u.z = ClampF(u.z, g_k3B16C0, one);
+        float s = u.y;
+        polar = g_k39A25C - ATan2(s, Sqrt(one - s * s));
+        azimuth = ATan2(u.x, Sqrt(one - u.x * u.x));
     }
-    int k = (int)(polar * 0.63661975f * 511.0f);
-    float t = azimuth * 0.63661975f;
+    int k = (int)(polar * g_k3B1A4C[0] * g_k3B1A48);
+    float t = azimuth * g_k3B1A4C[0];
     int j = (int)(t * (k * 2));
     return (unsigned)(j + k * k) << 14 | mag;
 }
@@ -1007,21 +1010,20 @@ CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
 // Racer record fields read by AcquireTuning: the id at +0x1970.
 struct SRacerId { char pad000[0x1970]; CgsID m_id; };
 
-// FUNCTION: 0x0011a810 (NONMATCHING regalloc: game i=ESI, car reloaded into EDI/EBX per path, bank=EBP; RegisterTuning 0x132D10 stand-in takes car in EBX but re-homed from the stack; tried: volatile car (55), plain car + recipe-5 EBX stand-in (42), call from an unaligned driver entry HarnessEntryAcq (R11, 33); suspect: remaining regalloc of i/bank/car homes, check RegisterTuning --dump for direct EBX; best score 33)
+// FUNCTION: 0x0011a810 (NONMATCHING esc259: 33 -> 20 with ddc's body (i declared before the loop, &bank[i] repeated at each use, the id compare through a cast instead of an id local); left: car still loaded once at entry into EBX (the game reloads it from the stack per path, EDI in the loop, EBX in the new-slot arm) and CopyTuning's EAX/ECX setup order in the first arm; earlier: regalloc: game i=ESI, car reloaded into EDI/EBX per path, bank=EBP; RegisterTuning 0x132D10 stand-in takes car in EBX but re-homed from the stack; tried: volatile car (55), plain car + recipe-5 EBX stand-in (42), call from an unaligned driver entry HarnessEntryAcq (R11, 33); suspect: remaining regalloc of i/bank/car homes, check RegisterTuning --dump for direct EBX; best score 33)
 CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *car)
 {
     CTuningBank *b = (CTuningBank *)bank;
-    for (int i = 0; i < 6; i++) {
+    int i = 0;
+    for (; i < 6; i++) {
         CVehicleTuning *t = b->m_slots[i];
         if (!t) {
-            t = &bank[i];
-            b->m_slots[i] = t;
-            RegisterTuning(t, car);
-            CopyTuning(car, t);
+            b->m_slots[i] = &bank[i];
+            RegisterTuning(&bank[i], car);
+            CopyTuning(car, &bank[i]);
             return b->m_slots[i];
         }
-        SRacerId *id = (SRacerId *)car->m_racer;
-        if (t->m_id == id->m_id) {
+        if (t->m_id == ((SRacerId *)car->m_racer)->m_id) {
             CopyTuning(car, b->m_slots[i]);
             return b->m_slots[i];
         }
@@ -1697,38 +1699,32 @@ void ApplyForceCapped(CCarForceView *car, const CVec4 &force, const CVec4 &point
 
 // ---- p227_veh: 0x11A490 (slot 4), 0x11A8F0 (SetInput helper) and 0x11C490 (multi-step update) ----
 
-// FUNCTION: 0x0011a490 ?Func_11A490@CVehicle@@ (NONMATCHING ESI/EDI roles swapped: the game keeps the saved list in ESI and the section-lookup position in EDI (lea edi,[eax+0x30]), ours the reverse, and it hoists the row-3 add into a callee-saved register instead of reloading m_204 per block; tried: int section, saved at top vs lazy, p declared early, p=0 init, inline &row[3] x2)
+// FUNCTION: 0x0011a490 ?Func_11A490@CVehicle@@ (NONMATCHING esc259: 184 -> 10: ddc's branch order (`head == -1` gather arm first, section lookup in the else), the new radius computed before `old` is read (the game loads +0x1CC twice), and the driver pins CVtCar::Func_109EA0 so its call keeps this=ECX; left: `p = &m_matrix->row[3]` is computed after the m_217 load (game: lea edi,[eax+0x30] first), tried p uninitialised/row + 3/stream local/inner q local: all 10; earlier: ESI/EDI roles swapped: the game keeps the saved list in ESI and the section-lookup position in EDI (lea edi,[eax+0x30]), ours the reverse, and it hoists the row-3 add into a callee-saved register instead of reloading m_204 per block; tried: int section, saved at top vs lazy, p declared early, p=0 init, inline &row[3] x2)
 // Keeps the contact triangles around the car: while the car stays inside the anchor radius they are kept,
 // otherwise the anchor moves to the car and the triangles are gathered again (into the scratch list at
 // 0x5A3AA0, the saved list receives a copy when it fits).
 void CVehicle::Func_11A490()
 {
     int section = m_216;
-    const CVec4 *p = 0;
+    const CVec4 *p;
     CContactList *saved = CarAt<CContactList *>(this, 0x200);
-    int &head = CarAt<int>(this, 0x230);                // the rumble buffer's head (-1 = no anchor)
-    CVec4 &anchor = CarAt<CVec4>(this, 0x560);          // anchor position, radius in w
+    int &head = CarAt<int>(this, 0x230);
+    CVec4 &anchor = CarAt<CVec4>(this, 0x560);
     float &radius = CarAt<float>(this, 0x1CC);
     if (head != -1) {
         CVec4 pos = m_matrix->row[3];
         float dist = Vec4Sub(anchor, pos).Length();
         if (radius + dist > anchor.w)
-            head = -1;
+            CarAt<int>(this, 0x230) = -1;
     }
-    if (head != -1) {
-        p = &m_matrix->row[3];
-        m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
-        if ((void *)g_session == (void *)&g_game.crashSetup2P && m_216 == -1) {
-            m_217 = 1 - m_217;
-            m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
-        }
-    } else {
+    if (CarAt<int>(this, 0x230) == -1) {
         CVec4 pos = m_matrix->row[3];
         anchor.x = pos.x;
         anchor.y = pos.y;
         anchor.z = pos.z;
-        float old = radius;
-        radius = anchor.w = old + g_rumbleAnchorPad;
+        float nw = radius + g_rumbleAnchorPad;
+        float old = CarAt<float>(this, 0x1CC);
+        radius = anchor.w = nw;
         CarAt<CContactList *>(this, 0x200) = (CContactList *)&g_rumbleHead;
         g_rumbleHead.m_0 = 0;
         g_rumbleHead.m_4 = g_rumblePoolA;
@@ -1741,6 +1737,13 @@ void CVehicle::Func_11A490()
             memcpy(saved->ids, CarAt<CContactList *>(this, 0x200)->ids, saved->count * 2);
         }
         radius = old;
+    } else {
+        p = &m_matrix->row[3];
+        m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
+        if ((void *)g_session == (void *)&g_game.crashSetup2P && m_216 == -1) {
+            m_217 = 1 - m_217;
+            m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
+        }
     }
     if (section == -1) {
         if (m_216 == -1)
@@ -2008,7 +2011,7 @@ struct CRumbleCarView
     bool             m_4AC4;            // +0x4AC4
 };
 
-// FUNCTION: 0x00117f90 (NONMATCHING: esc40: the Button16 reload is fixed: the call goes to the plain CPad::ClampedButton16 0x211B0 (R6e), and 0.1f stays in xmm2 across it as in the game (no inline_depth(0)); left, also present with inline_depth(0) as of esc40: Receive 0x18FFB0 gets this in ESI (game EAX, stand-in convention), two `sub cl/dl,al` where the game adds, `(int)(m_1408 * 127.0f)` goes through _ftol (game mulss + cvttss2si), and the TimeSinceMarkC 0x198210 call pushes this (game EAX=this); tried earlier: reload of racer locals, CCarControls pointer vs member bytes, unsigned ftol casts; sv27_07: (char) cast on the steer store - same score 33; suspect: ftol paths are an unsigned-char/bitfield packet type, see CControlPacket in carcontrols.h; esc150: the steer byte stored as signed char gives the game's mulss+cvttss2si (33 -> 27; float->unsigned char goes through x87 _ftol, float->signed char through cvttss2si); still `sub` for the game's `add` in both 5/3-bit packs (tried value-first, `&=` then `+=` (66), uchar local, (int) casts: all keep sub), `mov ecx,7` for `mov cl,7` (tried ternary, uchar gear with else (33)), TimeSinceMarkC `add eax,0x10d0` not hoisted (tried &m_progress[0], CRacerMark local (34)); best score 27)
+// FUNCTION: 0x00117f90(NONMATCHING: esc259 27 -> 14: the gear bits in an unsigned char local set to 7 when gear < 0 (mov cl,7, ddc's form) and (int) casts on the two packs; left: the two `sub cl/dl,al`: VC rewrites `b + (int)(x * 31.0f)` as `b - (int)(x * -31.0f)` (our pool holds -31.0, checked in case.dll), the game keeps +31.0 at 0x3B1E24 and adds; an opaque g_k3B1E24/g_k3B1708 stops the rewrite but loads the constant first (fld k; fmul [m], 23, ddc's 22 form); and the TimeSinceMarkC `add eax,0x10d0` placement; esc40: the Button16 reload is fixed: the call goes to the plain CPad::ClampedButton16 0x211B0 (R6e), and 0.1f stays in xmm2 across it as in the game (no inline_depth(0)); left, also present with inline_depth(0) as of esc40: Receive 0x18FFB0 gets this in ESI (game EAX, stand-in convention), two `sub cl/dl,al` where the game adds, `(int)(m_1408 * 127.0f)` goes through _ftol (game mulss + cvttss2si), and the TimeSinceMarkC 0x198210 call pushes this (game EAX=this); tried earlier: reload of racer locals, CCarControls pointer vs member bytes, unsigned ftol casts; sv27_07: (char) cast on the steer store - same score 33; suspect: ftol paths are an unsigned-char/bitfield packet type, see CControlPacket in carcontrols.h; esc150: the steer byte stored as signed char gives the game's mulss+cvttss2si (33 -> 27; float->unsigned char goes through x87 _ftol, float->signed char through cvttss2si); still `sub` for the game's `add` in both 5/3-bit packs (tried value-first, `&=` then `+=` (66), uchar local, (int) casts: all keep sub), `mov ecx,7` for `mov cl,7` (tried ternary, uchar gear with else (33)), TimeSinceMarkC `add eax,0x10d0` not hoisted (tried &m_progress[0], CRacerMark local (34)); best score 27)
 void CVehicle::Func_117F90()
 {
     CRumbleCarView *c = (CRumbleCarView *)this;
@@ -2081,9 +2084,9 @@ void CVehicle::Func_117F90()
     else
         c->m_racerIn->m_18FD = false;
     unsigned char *pk = c->m_racerIn->m_pack;
-    *pk = (*pk & 0xE0) + (unsigned)(c->m_1414 * 31.0f);
+    pk[0] = (unsigned char)((pk[0] & 0xE0) + (int)(c->m_1414 * 31.0f));
     pk = c->m_racerIn->m_pack;
-    *pk = (*pk & 0x1F) + ((unsigned)(c->m_1404 * 7.0f) << 5);
+    pk[0] = (unsigned char)((pk[0] & 0x1F) + ((int)(c->m_1404 * 7.0f) << 5));
     ((signed char *)c->m_racerIn->m_pack)[1] = (signed char)(c->m_1408 * 127.0f);
     pk = c->m_racerIn->m_pack;
     if (c->m_13FC & 8)
@@ -2097,9 +2100,10 @@ void CVehicle::Func_117F90()
         pk[2] &= 0xF7;
     pk = c->m_racerIn->m_pack;
     int gear = c->m_gear;
+    unsigned char bits = (unsigned char)gear;
     if (gear < 0)
-        gear = 7;
-    pk[2] = (pk[2] & 0xF8) | (unsigned char)gear;
+        bits = 7;
+    pk[2] = (pk[2] & 0xF8) | bits;
     CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
     float boost;
     if (!mode->V35() ||

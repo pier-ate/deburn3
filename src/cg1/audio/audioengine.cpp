@@ -2125,7 +2125,7 @@ struct SStreamVoiceFile
 };
 
 
-// FUNCTION: 0x001cb5b0(NONMATCHING only the order of the three loads/stores from +0x130..+0x138 into +0x114/+0x118/+0x11c (game: loads 138,134,130; stores 11c first, 114 after the self store, 118 late; game pushes &self before loading handle); tried: source orders ascending, descending, game order, temporaries, field-order inline reads, static inline init helper with value params (same code), desc sub-struct pointer (57, worse); esc128: Rw1F9350 stand-in moved to a .nogl.cpp (27, no change), the request block written through an int pointer (57/68), only self through it (37), &self or handle read first (27), a second this copy (27); suspect: the game loads all three before any store, as if the stores went through a pointer the compiler could not prove distinct; best score 27)
+// FUNCTION: 0x001cb5b0(NONMATCHING esc259 27 -> 24: ddc's `int *self = &v->self; *self = v;` pointer store; left: the game computes lea eax,[esi+0x100], pushes it and stores esi through it before the field stores (ours stores through esi and pushes late); earlier: only the order of the three loads/stores from +0x130..+0x138 into +0x114/+0x118/+0x11c (game: loads 138,134,130; stores 11c first, 114 after the self store, 118 late; game pushes &self before loading handle); tried: source orders ascending, descending, game order, temporaries, field-order inline reads, static inline init helper with value params (same code), desc sub-struct pointer (57, worse); esc128: Rw1F9350 stand-in moved to a .nogl.cpp (27, no change), the request block written through an int pointer (57/68), only self through it (37), &self or handle read first (27), a second this copy (27); suspect: the game loads all three before any store, as if the stores went through a pointer the compiler could not prove distinct; best score 27)
 bool CStreamVoice::Func_1CB5B0(const char *path, int b)
 {
     SStreamVoiceFile *v = (SStreamVoiceFile *)this;
@@ -2142,9 +2142,12 @@ bool CStreamVoice::Func_1CB5B0(const char *path, int b)
             if (*p == '/')
                 *p = '\\';
         }
-        int c138 = v->m138, c134 = v->m134, c130 = v->m130;
+        int c138 = v->m138;
+        int c134 = v->m134;
+        int c130 = v->m130;
         v->m11c = c138;
-        v->self = v;
+        int *self = (int *)&v->self;
+        *self = (int)v;
         v->m114 = c134;
         v->m104 = 1;
         v->m10c = 0;
@@ -2155,7 +2158,7 @@ bool CStreamVoice::Func_1CB5B0(const char *path, int b)
         v->m128 = b;
         v->m12c = 0;
         v->m124 = 1;
-        Rw1F9350(handle, (int)&v->self);
+        Rw1F9350(handle, (int)self);
         state = 1;
         v->m194 = 1;
     }

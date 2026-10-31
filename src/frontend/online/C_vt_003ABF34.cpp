@@ -1106,9 +1106,10 @@ static inline int OnlineCountPlayers()
     return count;
 }
 
-// FUNCTION: 0x000a16e0 ?UpdateLatency@CB3OnlineLobbyPage@@ (NONMATCHING: depends on SetRowBars' convention (level=ESI in the game); loop/count/divide structure and the inlined SetRowBars(row,-1) tail match, but we keep `this` and the float constants in registers across the calls (the game reloads `this` from [ebp+8] and the constants each time) and the inlined tail copies the colour with four integer moves instead of movaps)
+// FUNCTION: 0x000a16e0 ?UpdateLatency@CB3OnlineLobbyPage@@ (NONMATCHING esc259 56 -> 26 with ddc's body (8 moved rows left, no register or operand diffs); earlier: depends on SetRowBars' convention (level=ESI in the game); loop/count/divide structure and the inlined SetRowBars(row,-1) tail match, but we keep `this` and the float constants in registers across the calls (the game reloads `this` from [ebp+8] and the constants each time) and the inlined tail copies the colour with four integer moves instead of movaps)
 // Refreshes the signal bars of the player rows from each player's lag (60..500 ms mapped to 4..0)
 // and of the own row from their mean; without players the own row has none.
+static __forceinline void OnlineNoBars(CB3OnlineLobbyPage *s, int row);
 void CB3OnlineLobbyPage::UpdateLatency()
 {
     CONV_STACK_THIS();
@@ -1118,11 +1119,14 @@ void CB3OnlineLobbyPage::UpdateLatency()
         CNetPlayer *player = g_netSession.m_players[i];
         if (player != 0) {
             float lag = OnlinePlayerLag(player);
-            if (lag > 500.0f)
+            if (lag > 500.0f) {
                 lag = 500.0f;
-            else if (60.0f > lag)
+            } else if (60.0f > lag) {
                 lag = 60.0f;
-            float level = (500.0f - lag) * (1.0f / 440.0f) * 4.0f;
+            }
+            float scale = 1.0f / 440.0f;
+            float level = (500.0f - lag) * scale;
+            level = level * 4.0f;
             sum = level + sum;
             SetRowBars(i, (int)level);
         }
@@ -1138,8 +1142,15 @@ void CB3OnlineLobbyPage::UpdateLatency()
             break;
         }
     }
-    if (slot > -1)
-        SetRowBars(At<int>(0x138C), -1);
+    if (slot > -1) {
+        int row = At<int>(0x138C);
+        if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
+            *(void **)((char *)this + row * 0x48 + 0x1A0) = 0;
+            *(void **)((char *)this + row * 0x48 + 0x1A4) = 0;
+            *(int *)((char *)this + (row * 5 << 4) + 0xF68) = -1;
+            ((CVec4 *)((char *)this + (row * 5 << 4) + 0xF20))->v = OnlineColour(0.0f, 0.0f, 0.0f, 1.0f).v;
+        }
+    }
 }
 
 // FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (NONMATCHING best 24 (esc254 from ddc, was 67): SetRowLabel written out with the colour copy through the inline_depth(0) OnlineCopyColour wrapper under inline_depth(1) gives the game's one operator= call; left: SetRowBars' +0x1A0/+0x1A4 stores scheduled before the colour build (game after) and ECX/EAX swapped in the flag clears (pointer-copy form same 24))

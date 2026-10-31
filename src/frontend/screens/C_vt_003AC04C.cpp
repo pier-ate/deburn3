@@ -72,54 +72,81 @@ bool C_vt_003AC04C::Func_84E20()
     return true;
 }
 
-// FUNCTION: 0x00084f90 (NONMATCHING the m_backStarted check is duplicated in the accept and back arms but the Play body is one shared copy (accept jumps in after `mov eax,1`); ours inlines both fully or checks once; tried: PlayFeBackSound once at end, once per arm, left/right block first or last)
+// FUNCTION: 0x00084f90 (NONMATCHING esc259 140 -> 26: ddc's body (nested ifs per pad test, the back-sound body written out in both arms); left: the g_sfx.m_backStarted load is hoisted above the g_fe_557A6C store (game after it) and movsx into EAX vs ECX; earlier: the m_backStarted check is duplicated in the accept and back arms but the Play body is one shared copy (accept jumps in after `mov eax,1`); ours inlines both fully or checks once; tried: PlayFeBackSound once at end, once per arm, left/right block first or last)
 // Idle input: up/down move the cursor, left/right flip the option under it, accept and back leave.
 void C_vt_003AC04C::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feScreenPhase != 5) {
         return;
-    CMenuScreenView *v = (CMenuScreenView *)this;
+    }
+    CMenuScreenView *v = (CMenuScreenView *) this;
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
-
-    if (pad->menu.rep[MENU_UP].pressed && v->m_list.pos != 0) {
-        v->m_list.pos--;
-        return;
-    }
-    if (pad->menu.rep[MENU_DOWN].pressed && v->m_list.pos + 1 < v->m_list.count) {
-        v->m_list.pos++;
-        return;
-    }
-    if (!pad->menu.rep[MENU_LEFT].pressed && !pad->menu.rep[MENU_RIGHT].pressed) {
-        if (pad->menu.rep[MENU_SELECT].pressed) {
-            g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
-            PlayFeBackSound();
-        } else if (pad->menu.rep[MENU_BACK].pressed) {
-            g_menuFlow.Notify(0x4A, 0);
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
-            PlayFeBackSound();
+    if ((pad->menu.rep[MENU_UP]).pressed) {
+        if (v->m_list.pos) {
+            v->m_list.pos--;
+            return;
         }
-        return;
+    }
+    if ((pad->menu.rep[MENU_DOWN]).pressed) {
+        if (v->m_list.pos + 1 < v->m_list.count) {
+            v->m_list.pos++;
+            return;
+        }
+    }
+    if (!pad->menu.rep[MENU_LEFT].pressed) {
+        if (!pad->menu.rep[MENU_RIGHT].pressed) {
+            if (pad->menu.rep[MENU_SELECT].pressed) {
+                g_fe_557A6C = g_game.input.m_b38;
+                g_fe_557A68 = 1;
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 4;
+                if (g_sfx.m_backStarted) {
+                    return;
+                }
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled) {
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                } else {
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                }
+                return;
+            } else if (pad->menu.rep[MENU_BACK].pressed) {
+                g_menuFlow.Notify(0x4A, 0);
+                g_fe_557A68 = 3;
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 4;
+                if (g_sfx.m_backStarted) {
+                    return;
+                }
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled) {
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                } else {
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                }
+                return;
+            }
+            return;
+        }
     }
     switch (v->m_list.pos) {
-    case 0: {
-        char &flag = ((char *)&g_options)[0x3B];
-        flag = (flag != 1);
-        g_widgetMgr.m_w0B9C.SetItemOn(v->m_list.pos, *(bool *)&flag);
-        break;
-    }
-    case 1:
+    case 0 :
+        {
+            char &flag = ((char *) & g_options)[0x3B];
+            flag = (1 != flag);
+            g_widgetMgr.m_w0B9C.SetItemOn(v->m_list.pos, (int)flag);
+            break;
+        }
+    case 1 :
         g_hudShowIcon = !g_hudShowIcon;
-        g_widgetMgr.m_w0B9C.SetItemOn(v->m_list.pos, *(char *)&g_hudShowIcon != 0);
+        g_widgetMgr.m_w0B9C.SetItemOn(v->m_list.pos, (int)(*(char *)&g_hudShowIcon != 0));
         break;
     }
     g_sfx.Func_141400();
-    if (g_menuFlow.m_current)
-        g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
+    CState *cur = g_menuFlow.m_current;
+    if (cur) {
+        cur->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
+    }
 }

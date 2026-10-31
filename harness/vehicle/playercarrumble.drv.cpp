@@ -196,6 +196,10 @@ void *volatile harness_escape_p227[] = { &g_3EBF60, g_vehicleTuning, &g_game.cra
 
 // 0x11A490: virtual slot 4 of C_vt_003B1120 (no direct callers): pinned.
 PIN_METHOD(CVehicle, Func_11A490, PFN_v);
+// 0x109EA0 keeps the standard this=ECX at all three game call sites (0x1073CF, 0x11A706, 0x122F81; one is in
+// another TU): pinned so LTCG doesn't move `this` to EAX (esc259: 0x11A490's last register diff).
+typedef void (CVtCar::*PFN_vtv)();
+PIN_METHOD(CVtCar, Func_109EA0, PFN_vtv);
 
 // 0x11A8F0: callers 0x1049A9 / 0x10EDFE (this=ECX, one stack argument).
 int g_p227Sink;

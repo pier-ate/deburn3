@@ -91,5 +91,10 @@ extern const float g_k3B16A4;   // 0x003B16A4  -0.5f (LTCG pool; CFeTally::Updat
 extern const float g_k3B16E0;   // 0x003B16E0  0.0f (LTCG pool; CB3SatNavComponent::Func_E1F10 0xE1F10, esc250)
 extern const float g_k3B16E8;   // 0x003B16E8  0.4f (LTCG pool; CB3SatNavComponent::Func_E1F10 0xE1F10, esc250)
 extern const float g_k3EC95C;   // 0x003EC95C  0.75f (.data, g_sfxScaleDefaults[9]; never written; CMusicPlayerImpl::Func_1544C0, dds1)
+extern const float g_k3EC960;   // 0x003EC960  0.75f (.data, g_sfxScaleDefaults[10]; read as a scalar like g_k3EC95C; CMusicPlayerImpl::Func_154800, esc259)
+extern const float g_k3B16C0;   // 0x003B16C0  -1.0f (LTCG pool; PackQuat 0x117240, esc259)
+extern const float g_k3B16D0;   // 0x003B16D0  0.001f (LTCG pool; PackQuat 0x117240, esc259)
+extern const float g_k3B1A48;   // 0x003B1A48  511.0f (LTCG pool; PackQuat 0x117240, esc259)
+extern const float g_k3B1A4C[]; // 0x003B1A4C  0.63661975f (2/pi; LTCG pool; PackQuat 0x117240 reads it twice: an incomplete array, every [0] a reload, esc259)
 
 #endif

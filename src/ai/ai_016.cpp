@@ -289,31 +289,53 @@ CVec4Raw CAIPathState::GetDirection()
 
 struct CRoadDist { float m_d; float m_pad; };       // 8-byte entries at CRoadTrack+0x04
 
-// FUNCTION: 0x00175190 (NONMATCHING: original reloads g_roadSegs[id].m_track in the ClearAhead loop (keeps id*8 in EDX) and keeps next in ESI, ours keeps the track in EBP and spills id; tried: ClearAhead call, expanded ClearAhead, nodes cached vs reloaded, for(;;) vs while, CONV_STACK all params; r3b: no tn local (g_roadSegs[id].m_track-> at each use) and a CRoadSeg *s local: 66/67 diff lines vs 58 now; esc171: the outer walk as a done-flag loop is unrotated like the game, 123 -> 91 (esc164 do-while same 91; ClearAhead as a call 140; failure as done=true 91; tn local 93; no CONV_STACK 93-103))
+// FUNCTION: 0x00175190 (NONMATCHING esc259: 91 -> 17 with ddc's body (n = &nodes[nd] row pointer, ClearAhead written out as a count/from loop with a CRoadSeg *c0 copy); left: next ESI vs count EDI swapped and a 3-byte loop-head pad before the unrotated walk (tried: from before count 21, int count 27, next loaded first 81, no n 60, do-while 17); earlier: original reloads g_roadSegs[id].m_track in the ClearAhead loop (keeps id*8 in EDX) and keeps next in ESI, ours keeps the track in EBP and spills id; tried: ClearAhead call, expanded ClearAhead, nodes cached vs reloaded, for(;;) vs while, CONV_STACK all params; r3b: no tn local (g_roadSegs[id].m_track-> at each use) and a CRoadSeg *s local: 66/67 diff lines vs 58 now; esc171: the outer walk as a done-flag loop is unrotated like the game, 123 -> 91 (esc164 do-while same 91; ClearAhead as a call 140; failure as done=true 91; tn local 93; no CONV_STACK 93-103))
 // Follows `link` from `node` of `seg` through successive segments while the node reached is
 // clear (CRoadTrack::ClearAhead(next, 1)); outSeg/outNode get the last clear segment and node
 // (0xFF / 0xFFFF when there is none).
 void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode)
 {
-    CONV_STACK(seg); CONV_STACK(node); CONV_STACK(link); CONV_STACK(outSeg); CONV_STACK(outNode);
+    CONV_STACK(seg);
+    CONV_STACK(node);
+    CONV_STACK(link);
+    CONV_STACK(outSeg);
+    CONV_STACK(outNode);
+    unsigned short *outNode_0 = outNode;
     *outSeg = 0xFF;
-    *outNode = 0xFFFF;
+    *outNode_0 = 0xFFFF;
+    unsigned int nd = node;
     CRoadNode *nodes = seg->m_track->m_nodes;
-    // A done-flag loop: c2 merges its two `id == 0xFF` tests, leaving the game's unrotated walk (esc171).
+    CRoadNode *n = &nodes[nd];
     bool done = false;
     while (!done) {
-        unsigned char id = nodes[node].m_seg[link];
-        unsigned short next = nodes[node].m_next[link];
-        if (id == 0xFF) {
+        unsigned char id = n->m_seg[link];
+        unsigned short next = nodes[nd].m_next[link];
+        if (0xFF == id) {
             done = true;
-        } else {
-            if (!ClearAheadInline(g_roadSegs[id].m_track, next, 1))
-                return;
-            *outSeg = id;
-            *outNode = next;
-            nodes = g_roadSegs[id].m_track->m_nodes;
-            node = next;
+            continue;
         }
+        unsigned short count = 1;
+        unsigned short from = next;
+        while (count != 0) {
+            --count;
+            if ((g_roadSegs[id].m_track->m_nodes[from].m_flags & 7) != 5) {
+                ++from;
+                CRoadSeg *c0 = g_roadSegs;
+                if (from >= c0[id].m_track->m_count) {
+                    if (!c0[id].m_track->m_loops) {
+                        break;
+                    }
+                    from = 0;
+                }
+            } else {
+                return;
+            }
+        }
+        *outSeg = id;
+        *outNode_0 = next;
+        nodes = g_roadSegs[id].m_track->m_nodes;
+        nd = next;
+        n = &nodes[nd];
     }
 }
 
@@ -1900,71 +1922,81 @@ unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ct
 #undef PT
 #undef POS
 
-// FUNCTION: 0x00175570 ?KeyLookup@@YIPAUCKeyHandle@@GIPAGPAUCKeyCtx@@@Z (NONMATCHING ops, branches and arm order match; register homes differ: the game keeps node in EBP (xor ebp,ebp; mov bp,[idx]) and reloads ctx from its stack slot for every KeyNodeFlags call, with EDI a free temp for the next node, ours keeps ctx in EBP and the node in EDI and splits the loop-entry loads; tried: next-node ushort locals per arm, CONV_STACK(idx/ctx), volatile ctx (count then moves to EBP); permuter candidate)
+// FUNCTION: 0x00175570 ?KeyLookup@@YIPAUCKeyHandle@@GIPAGPAUCKeyCtx@@@Z (NONMATCHING esc259: 119 -> 24 with ddc's body (for loop re-calling KeyNodeFlags in the increment, cur an unsigned short, arms index the nodes by cur, from set before node); left only from EBX vs node EDI swapped (tried: declaration orders 24-29, unsigned from 24, seg declared last 56); earlier: ops, branches and arm order match; register homes differ: the game keeps node in EBP (xor ebp,ebp; mov bp,[idx]) and reloads ctx from its stack slot for every KeyNodeFlags call, with EDI a free temp for the next node, ours keeps ctx in EBP and the node in EDI and splits the loop-entry loads; tried: next-node ushort locals per arm, CONV_STACK(idx/ctx), volatile ctx (count then moves to EBP); permuter candidate)
 // Walks the road from `seg` (passed as `id`) and node *idx towards the node that `ctx` is nearest (at most 0x80
 // steps, never reversing the direction it came from), writes that node to *idx and returns its segment.
 CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
 {
-    CRoadSeg *seg = (CRoadSeg *)id;
+    CRoadSeg *seg = (CRoadSeg *) id;
     unsigned short node = *idx;
     int from = 16;
     int count = 0;
-    unsigned cur = node;
-    unsigned flags = KeyNodeFlags(node, seg, ctx);
-    while (flags) {
-        if (++count == 0x80)
+    unsigned short cur = node;
+    unsigned flags;
+    for (flags = KeyNodeFlags(node, seg, ctx); flags; flags = KeyNodeFlags(node, seg, ctx)) {
+        if (0x80 == ++count) {
             break;
+        }
         if (flags & 4) {
-            if (from == 8)
+            if (from == 8) {
                 break;
-            CRoadSeg *s = seg->AdvanceNode((unsigned short *)&cur, 1);
-            if (!s)
+            }
+            CRoadSeg *s = seg->AdvanceNode(&cur, 1);
+            if (!s) {
                 break;
-            node = (unsigned short)cur;
-            seg = s;
+            }
             from = 4;
-        } else if (flags & 8) {
-            if (from == 4)
-                break;
-            CRoadSeg *s = seg->AdvanceNode((unsigned short *)&cur, -1);
-            if (!s)
-                break;
-            node = (unsigned short)cur;
+            node = cur;
             seg = s;
+        } else if (flags & 8) {
+            if (from == 4) {
+                break;
+            }
+            CRoadSeg *s = seg->AdvanceNode(&cur, -1);
+            if (!s) {
+                break;
+            }
             from = 8;
+            node = cur;
+            seg = s;
         } else if (flags & 1) {
-            if (from == 2)
+            if (from == 2) {
                 break;
-            CRoadNode *nd = &seg->m_track->m_nodes[node];
-            if (nd->m_seg[0] == 0xFF)
+            }
+            CRoadNode *nd = &seg->m_track->m_nodes[cur];
+            if (nd->m_seg[0] == 0xFF) {
                 break;
+            }
             unsigned short next = nd->m_next[0];
             cur = next;
             CRoadSeg *s = &g_roadSegs[nd->m_seg[0]];
-            if (!s)
+            if (!s) {
                 break;
+            }
             from = 1;
             node = next;
             seg = s;
         } else if (flags & 2) {
-            if (from == 1)
+            if (from == 1) {
                 break;
-            CRoadNode *nd = &seg->m_track->m_nodes[node];
-            if (nd->m_seg[1] == 0xFF)
+            }
+            CRoadNode *nd = &seg->m_track->m_nodes[cur];
+            if (nd->m_seg[1] == 0xFF) {
                 break;
+            }
             unsigned short next = nd->m_next[1];
             cur = next;
             CRoadSeg *s = &g_roadSegs[nd->m_seg[1]];
-            if (!s)
+            if (!s) {
                 break;
+            }
             from = 2;
             node = next;
             seg = s;
         }
-        flags = KeyNodeFlags(node, seg, ctx);
     }
     *idx = node;
-    return (CKeyHandle *)seg;
+    return (CKeyHandle *) seg;
 }
 
 // FUNCTION: 0x00175a10
@@ -3415,10 +3447,30 @@ struct CSpeedMatchRacer
     int                 m_2450;         // +0x2450
     CRaceProgress      *Progress() { return (CRaceProgress *)((char *)this + 0x10D0); }
 };
+// The racer's progress block (+0x10D0) as CalcSpeedMatchSpeed's boost test reads it.
+struct CSpeedMatchProg
+{
+    char  pad000[0xC];
+    float time;                         // +0x00C (racer +0x10DC)
+    char  pad010[0xF0 - 0x10];
+    float m_f0;                         // +0x0F0 (racer +0x11C0)
+    char  pad0F4[0x11E - 0xF4];
+    bool  m_11e;                        // +0x11E (racer +0x11EE)
+    bool  BoostedFor(float t) { return m_11e && time - m_f0 > t; }
+};
 struct CSpeedMatchCar
 {
     char  pad00[0x1570];
     float m_1570;                       // +0x1570
+};
+// The block at racer+0x119C whose +0x34/+0x38 floats CalcSpeedMatchSpeed compares (the game keeps the dead
+// `add eax,0x119c` of this pointer).
+struct CSpeedMatchSteer
+{
+    char  pad00[0x34];
+    float m_34;                         // +0x34 (racer +0x11D0)
+    float m_38;                         // +0x38 (racer +0x11D4)
+    float Diff() { return Abs(m_34 - m_38); }
 };
 struct CSpeedMatchDriver
 {
@@ -3429,64 +3481,58 @@ struct CSpeedMatchDriver
     CSpeedMatchRacer  *m_racer;         // +0x7A0
 };
 
-// FUNCTION: 0x00172fa0 ?CalcSpeedMatchSpeed@CB3AIDriver@@QAEMM@Z (NONMATCHING all ops/branches match (284 vs 284 insns, only the dead fabs, constants and register homes differ); the game keeps a zero constant in XMM5 (xorps at entry) and EBP (live into mode 4 until the target is loaded there), me=EBX, &me.progress=EDI, target=EBP, ours uses EBX for zero, EDI for me and a register for &target.progress, loads 0.0/0.01 etc. from memory; the game also has a dead `add eax,0x119c` before the Abs; the m_a30 = ahead && gap>10 tail is sete/xor in ours vs the game's shared al=1 / xor eax,eax with the hoisted EAX=1; tried: cached racer locals vs reloads, progress pointer local, dead Abs, real LapFraction body in the harness; permuter candidate)
+// FUNCTION: 0x00172fa0 ?CalcSpeedMatchSpeed@CB3AIDriver@@QAEMM@Z (NONMATCHING esc259: 199 -> 15 with ddc's body (0.01f literal, ClampF(..) * speedB, CSpeedMatchSteer::Diff for the dead add eax,0x119c, CSpeedMatchProg::BoostedFor, combined && tests, goto tail); left only me EBX vs &me->progress EDI swapped (tried: mp via Progress(), mp after flag, mp first, mp from d->m_racer, limit local, split declarations: all 15); earlier: all ops/branches match (284 vs 284 insns, only the dead fabs, constants and register homes differ); the game keeps a zero constant in XMM5 (xorps at entry) and EBP (live into mode 4 until the target is loaded there), me=EBX, &me.progress=EDI, target=EBP, ours uses EBX for zero, EDI for me and a register for &target.progress, loads 0.0/0.01 etc. from memory; the game also has a dead `add eax,0x119c` before the Abs; the m_a30 = ahead && gap>10 tail is sete/xor in ours vs the game's shared al=1 / xor eax,eax with the hoisted EAX=1; tried: cached racer locals vs reloads, progress pointer local, dead Abs, real LapFraction body in the harness; permuter candidate)
 // The speed the driver aims for while matching another car's pace (this=ESI, road speed on the stack, ret 4):
 // the target car's speed adjusted by their gap, the lap distances and the tuned thresholds. Sets the boost
 // request (m_a17), the "ahead" memory (m_a30) and the remembered target (m_a1c). Modes 1/2/3 simply follow the
 // target's speed or the road speed, mode 4 is the full catch-up logic, mode 5 clamps to +-1 of the own speed.
 float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
 {
-    CSpeedMatchDriver *d = (CSpeedMatchDriver *)this;
+    CSpeedMatchDriver *d = (CSpeedMatchDriver *) this;
     if (d->m_mode == 0) {
         m_a1c = 0;
         return speed;
     }
     float speedA = g_slotCars[d->m_racer->m_slot].car->velocity.w;
     float speedB = g_slotCars[d->m_target->m_slot].car->velocity.w;
-    float gap = CarGapAhead((const CCarEntity *)d->m_racer, (const CCarEntity *)d->m_target);
+    float gap = CarGapAhead((const CCarEntity *) d->m_racer, (const CCarEntity *) d->m_target);
     bool ahead = gap > 0.0f;
-    float adj = ClampF(gap * g_k3A7ED8, -1.0f, 1.0f);
-    float matched = MaxF(g_aiTuning.m_minSpeedMps, adj * speedB + speedB);
+    float adj = ClampF(gap * 0.01f, -1.0f, 1.0f) * speedB;
+    float matched = MaxF(g_aiTuning.m_minSpeedMps, adj + speedB);
     if (d->m_mode == 5) {
         float r = ClampF(matched, speedA - 1.0f, speedA + 1.0f);
         m_9d8 = r;
         m_a1c = 0;
-        CSpeedMatchRacer *t = d->m_target;
+        CSpeedMatchRacer *t_0 = d->m_target;
         bool boost = false;
-        if (t->m_11ee) {
-            if (t->m_10dc - t->m_11c0 > 1.5f)
-                boost = true;
+        if (t_0->m_11ee && ((CSpeedMatchProg *) t_0->Progress())->BoostedFor(1.5f)) {
+            boost = true;
         }
         m_a17 = boost;
         m_a18 = boost;
         return r;
     }
     if (d->m_mode == 4) {
-        float steerDiff = Abs(d->m_racer->m_11d0 - d->m_racer->m_11d4);   // dead in the game too (its asm stays)
+        float steerDiff = ((CSpeedMatchSteer *)((char *) d->m_racer + 0x119C))->Diff();
         CSpeedMatchRacer *me = d->m_racer;
-        float result = speed;
+        CRaceProgress *mp = &((CRacer *) me)->progress;
         bool flag = true;
-        CRaceProgress *mp = me->Progress();
-        float limit = me->m_16c0;
-        if (limit != -1.0f) {
-            if (!(mp->time > limit + 1.0f)) {
-                CSpeedMatchRacer *other = *(CSpeedMatchRacer **)((char *)mp + 0x5EC);   // progress+0x5EC = racer+0x16BC
-                if (other && other->m_kind == 0)
-                    flag = false;
-            }
-        }
-        CSpeedMatchRacer *t = d->m_target;
-        if (t->Progress()->LapFraction() == 0.0f) {
-            if (me->m_1394 > 0 && g_pickupState[0])
+        if (me->m_16c0 != -1.0f && !(mp->time > me->m_16c0 + 1.0f)) {
+            CSpeedMatchRacer *other = *(CSpeedMatchRacer * *)((char *) mp + 0x5EC);
+            if (other && other->m_kind == 0)
                 flag = false;
         }
+        if (d->m_target->Progress()->LapFraction() == 0.0f && me->m_1394 > 0 && g_pickupState[0])
+            flag = false;
+        float result = speed;
+        CSpeedMatchRacer *t = d->m_target;
         if (me->m_2450 != 1) {
             float myDist = mp->LapDistance();
             float tDist = t->Progress()->LapDistance();
             float dd = tDist - myDist;
-            if ((int)t == m_a1c) {
-                float pred = speedB + 5.0f + tDist - (myDist + speedA);
+            if (m_a1c == (int) t) {
                 bool done = false;
+                float pred = tDist + (speedB + 5.0f) - (myDist + speedA);
                 if (flag && dd > 0.0f) {
                     result = g_aiTuning.m_topSpeedMps;
                     m_a17 = true;
@@ -3494,8 +3540,9 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
                 }
                 if (!done) {
                     if (dd < 10.0f && pred > 10.0f) {
-                        if (speedA - speedB > 13.4112f)
+                        if (speedA - speedB > 13.4112f) {
                             m_a17 = true;
+                        }
                     }
                     float want = MaxF(speedB, pred + speedA);
                     result = want;
@@ -3509,22 +3556,21 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
             } else {
                 m_a30 = ahead;
             }
-            m_a1c = (int)d->m_target;
+            m_a1c = (int) d->m_target;
             m_a20 = speedA;
             m_a24 = speedB;
         } else {
             result = matched;
-            if ((int)t == m_a1c) {
+            if (m_a1c == (int) t) {
                 if (m_a30 && flag) {
-                    if (gap > m_9e0 * g_aiTuning.m_extraDistanceFrontBoostRelativeAggression
-                                  + g_aiTuning.m_farFrontBoostSpeedMatchingPlayer) {
+                    if (gap > m_9e0 * g_aiTuning.m_extraDistanceFrontBoostRelativeAggression + g_aiTuning.m_farFrontBoostSpeedMatchingPlayer) {
                         result = g_aiTuning.m_topSpeedMps;
                         m_a17 = true;
                     }
                 }
             } else {
                 m_a30 = ahead && gap > 10.0f;
-                m_a1c = (int)t;
+                m_a1c = (int) t;
             }
         }
         if (m_a17) {
@@ -3535,13 +3581,23 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
                 }
             }
         }
-        if (m_a19 && !m_a17)
+        if (m_a19 && !m_a17) {
             d->m_racer->m_car->m_1570 = g_worldTime + 1.0f;
+        }
         return result;
     }
     m_a1c = 0;
-    if (d->m_mode == 3 || (ahead ? d->m_mode == 1 : d->m_mode == 2))
-        return g_slotCars[d->m_target->m_slot].car->velocity.w;
+    if (d->m_mode != 3) {
+        if (!ahead) {
+            if (d->m_mode != 2)
+                goto road;
+        } else {
+            if (d->m_mode != 1)
+                goto road;
+        }
+    }
+    return g_slotCars[d->m_target->m_slot].car->velocity.w;
+road:
     return speed;
 }
 
