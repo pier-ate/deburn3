@@ -727,7 +727,8 @@ struct CContactItem { char pad00[0x10]; CVec4 normal; char pad20[0x60 - 0x20]; C
 struct CContactCar { char pad00[0xB0]; CVec4 m_b0; };
 
 // FUNCTION: 0x0011abb0
-bool PointsClose(const CVec4 *a, const CVec4 *b)
+// The game's callers pass the far corner second (set up first, in EAX), the near one first (ECX).
+bool PointsClose(const CVec4 *b, const CVec4 *a)
 {
     CVec4 d = Vec4Sub(*b, *a);
     if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < g_k3A69B4)
@@ -760,7 +761,7 @@ struct CContactAccum
     unsigned short surface;             // +0xDC
 };
 
-// FUNCTION: 0x0011ac30 (NONMATCHING esc120: the EBP frame and the transform block are the inlined asm TransformPointsInline (core/matrix.h), now matching with the ClipTriangleToBox stand-in's tri=EAX/out=EDI/box=ESI; left: p sits at ebp-0x50 where the game has ebp-0x60 (one more 16-byte local above it), `flat` in AL where the game keeps it in EDI, the sum/min-max tail; best score 116)
+// FUNCTION: 0x0011ac30 (NONMATCHING esc252 116 -> 6 (ddc's form): clipped[15] (the game's frame), `long flat`, the sum as a CVec4 copy of clipped[0], CVec4 += for the sums, `acc > surface` compare and PointsClose(near, far) with PointsClose's parameters swapped (b, a: d = *b - *a; PointsClose still MATCH); left: the game sets up ClipTriangleToBox's EAX (p) before EDI (clipped), ours EDI first (ddc too; maybe the real parameter order, which would touch math_001 and C_vt_003B1188); esc120: the EBP frame and the transform block are the inlined asm TransformPointsInline (core/matrix.h), now matching with the ClipTriangleToBox stand-in's tri=EAX/out=EDI/box=ESI; left: p sits at ebp-0x50 where the game has ebp-0x60 (one more 16-byte local above it), `flat` in AL where the game keeps it in EDI, the sum/min-max tail; best score 116)
 // Adds one world-mesh triangle to the car's contact sums: skipped in the replay when the surface or any wheel is
 // surface 0x26, when its corners are all close together, or when the clip against the box leaves less than a triangle.
 void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigned short surface, CContactAccum *acc)
@@ -779,35 +780,33 @@ void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigne
         CVec4 d = Vec4Sub(p[0], p[1]);
         if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < g_k3A69B4)
             return;
-        if (PointsClose(&p[2], &p[0]))
+        if (PointsClose(&p[0], &p[2]))
             return;
-        if (PointsClose(&p[2], &p[1]))
+        if (PointsClose(&p[1], &p[2]))
             return;
     }
-    CVec4 clipped[16];
+    CVec4 clipped[15];
     int n = ClipTriangleToBox(p, clipped, &acc->box);
     if (n < 3)
         return;
-    bool flat = tri->n.y > 0.7f;
-    __m128 sum = clipped[0].v;
+    long flat = tri->n.y > 0.7f;
+    CVec4 sum = clipped[0];
     for (int i = 1; i < n; i++)
-        sum = _mm_add_ps(sum, clipped[i].v);
-    CVec4 total;
-    total.v = sum;
-    CVec4 c = total * (1.0f / (float)n);
+        sum.v = _mm_add_ps(sum.v, clipped[i].v);
+    CVec4 c = sum * (1.0f / (float)n);
     if (flat) {
         if (c.y > g_k39B2B0)
             return;
-        acc->nWall.v = _mm_add_ps(acc->nWall.v, tri->n.v);
-        acc->sumWall.v = _mm_add_ps(acc->sumWall.v, c.v);
+        acc->nWall += tri->n;
+        acc->sumWall += c;
         acc->countWall++;
     } else {
         acc->nLo = Vec4Min(acc->nLo, tri->n);
         acc->nHi = Vec4Max(acc->nHi, tri->n);
-        acc->sumFlat.v = _mm_add_ps(acc->sumFlat.v, c.v);
+        acc->sumFlat += c;
         acc->countFlat++;
     }
-    if ((acc->surface & 0xFF) == 0 || (surface & 0xFF) < (acc->surface & 0xFF))
+    if ((acc->surface & 0xFF) == 0 || (acc->surface & 0xFF) > (surface & 0xFF))
         acc->surface = surface;
 }
 

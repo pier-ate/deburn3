@@ -36,7 +36,7 @@ extern CVec2 g_feJoinSize;                      // 0x004053C8
 extern CVec2 g_feJoinPivot;                     // 0x004A2FB0
 extern float g_feJoinUnused;                    // 0x0056EA84
 
-// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (NONMATCHING esc153 181 -> 173 from the by-reference ShowTextPanel height; esc177 173 -> 141: the two name copies are the strcpy intrinsic (`sub ecx,eax; lea esi,[ecx+0x15C4]` pointer-difference loop), and the SelectRoom stand-in now uses this. Left: the text-heap pointer is loaded before the title WStrLen loop (game: after it, EAX; moving the load after the loop, as a statement or via an inline allocator, strength-reduces the loop to a pointer walk, 169); Func_9E160 gets this in ECX (game EAX; that callee is unmatched); the tail reloads this into EAX not EDI. Earlier: the game keeps this in ESI and a zero in EBX for the whole body; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS; best score 141)
+// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (NONMATCHING esc252 140 -> 10 (ddc's form): the title length as an index loop `while (title[len] != 0) len++;` before `text = g_feTextHeap; g_feTextHeap += len + 0x20;` (the heap load now follows the loop), strcpy to `(char *)this + off`, and the two tables as one list (b = list[n + 9], a = list[n] declared after b's stores); left: the strcpy intrinsic's address operand order ([eax+esi] vs [esi+eax]) and one push placement before the 0x243215 call (ddc 10 too); esc153 181 -> 173 from the by-reference ShowTextPanel height; esc177 173 -> 141: the two name copies are the strcpy intrinsic (`sub ecx,eax; lea esi,[ecx+0x15C4]` pointer-difference loop), and the SelectRoom stand-in now uses this. Left: the text-heap pointer is loaded before the title WStrLen loop (game: after it, EAX; moving the load after the loop, as a statement or via an inline allocator, strength-reduces the loop to a pointer walk, 169); Func_9E160 gets this in ECX (game EAX; that callee is unmatched); the tail reloads this into EAX not EDI. Earlier: the game keeps this in ESI and a zero in EBX for the whole body; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS; best score 141)
 // Opens the friends list (the "join friend" screen): allocates the screen's text blocks, shows the
 // title, the help bar and the text box with its panel; remembers the host and room names of a game
 // being joined and asks the lobby to move to its room, or else clears both tables and asks the
@@ -67,8 +67,11 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
         slots++;
     } while (--left);
     const unsigned short *title = g_textBank->strings[0x1C8 / 4];
+    int len = 0;
+    while (title[len] != 0)
+        len++;
     text = g_feTextHeap;
-    g_feTextHeap = text + WStrLen(title) + 0x20;
+    g_feTextHeap += len + 0x20;
     RawAt<unsigned short *>(this, 0x1274) = text;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xE28 / 4]);
     g_widgetMgr.m_w0000.Open(0);
@@ -92,8 +95,8 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     if (hostName) {
         RawAt<int>(this, 0x1B10) = value;
         RawAt<char>(this, 0x1B15) = 3;
-        strcpy(&RawAt<char>(this, 0x15C4), hostName);
-        strcpy(&RawAt<char>(this, 0x15A4), roomName);
+        strcpy((char *)this + 0x15C4, hostName);
+        strcpy((char *)this + 0x15A4, roomName);
         const unsigned short *const *strings = g_textBank->strings;
         const unsigned short *prompt = strings[0xA8 / 4];
         const unsigned short *button1 = 0;
@@ -117,11 +120,10 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     RawAt<int>(this, 0x1B10) = -1;
     m_count = 0;
     RawAt<int>(this, 0x1B0C) = 0;
-    SOnlineListEntry1 *listA = (SOnlineListEntry1 *)((char *)this + 0x15E8);
-    SOnlineListEntry1 *listB = (SOnlineListEntry1 *)((char *)this + 0x1870);
+    // The two tables are contiguous: nine entries of the game list (+0x15E8), then nine of the second (+0x1870).
+    SOnlineListEntry1 *list = (SOnlineListEntry1 *)((char *)this + 0x15E8);
     for (int n = 0; n < 9; n++) {
-        SOnlineListEntry1 &b = listB[n];
-        SOnlineListEntry1 &a = listA[n];
+        SOnlineListEntry1 &b = list[n + 9];
         b.m_3C = 0;
         sprintf(b.name, g_lobbyRequestData);
         b.id = 0;
@@ -131,6 +133,7 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
         b.m_38 = 0;
         b.m_44 = 0;
         b.m_40 = -1;
+        SOnlineListEntry1 &a = list[n];
         a.m_3C = 0;
         sprintf(a.name, g_lobbyRequestData);
         a.m_34 = -1;

@@ -306,22 +306,27 @@ void CCarView::Func_1253C0(bool arg)
     }
 }
 
-// FUNCTION: 0x00121eb0 (NONMATCHING the load of m_basis is scheduled before the diagonal stores instead of after them, the b store +0x14 comes after +0x24, frame 0xcc vs 0x9c: the game shares one Mat3Mul result slot for both products; tried: CMat3 operator= vs struct copy, copy-from-copy, float* diagonal stores, row-pointer stores, stdcall stand-ins, real leaf Mat3Transpose stand-in (worse 19), Mat3Mul stand-in without CONV_STACK (same); suspect: Mat3Mul declaration/stand-in shape or a shared named result local; best score 16)
+// FUNCTION: 0x00121eb0 (NONMATCHING esc252 16 -> 6 (ddc's form): the diagonal stored through copies of the row pointer (c0 = c1 = row, row[2].y through a second copy) moves the m_basis load after the stores and `rt = r = *m_basis` orders the copies; one copy only 15, c0/c1 without the second alias 7-8; left: +0x24 stored before +0x20 and the frame 0xcc vs 0x9c (the game's two Mat3Mul results share one slot; a named t for both 31); earlier: the load of m_basis is scheduled before the diagonal stores instead of after them, the b store +0x14 comes after +0x24, frame 0xcc vs 0x9c: the game shares one Mat3Mul result slot for both products; tried: CMat3 operator= vs struct copy, copy-from-copy, float* diagonal stores, row-pointer stores, stdcall stand-ins, real leaf Mat3Transpose stand-in (worse 19), Mat3Mul stand-in without CONV_STACK (same); suspect: Mat3Mul declaration/stand-in shape or a shared named result local; best score 16)
 void CInertiaView::Init(float a, float b, float c)
 {
-    m_local.row[0].x = a;
-    m_local.row[0].y = 0.0f;
-    m_local.row[0].z = 0.0f;
-    m_local.row[1].x = 0.0f;
-    m_local.row[1].z = 0.0f;
-    m_local.row[1].y = b;
-    m_local.row[2].x = 0.0f;
-    m_local.row[2].y = 0.0f;
-    m_local.row[2].z = c;
-    CMat3 r;
-    r = *m_basis;
+    // stores through row-pointer copies: the game loads m_basis only after the diagonal stores
+    CVec4 *c1;
+    CVec4 *c0;
+    c0 = c1 = m_local.row;
+    c0[0].x = a;
+    c0[0].y = 0.0f;
+    c0[0].z = 0.0f;
+    c0[1].x = 0.0f;
+    c1[1].y = b;
+    c0[1].z = 0.0f;
+    CVec4 *row = c1;
+    CVec4 *row2 = row;
+    c1[2].x = 0.0f;
+    row2[2].y = 0.0f;
     CMat3 rt;
-    rt = r;
+    c1[2].z = c;
+    CMat3 r;
+    rt = r = *m_basis;
     Mat3Transpose(&rt);
     m_world = Mat3Mul(m_local, rt);
     m_world = Mat3Mul(r, m_world);

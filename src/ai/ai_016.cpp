@@ -2509,73 +2509,84 @@ void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx
     }
 }
 
-// FUNCTION: 0x001756e0 ?KeyLookupSeg@@YIPAUCRoadSeg@@HPAU1@PAGPAUCKeyCtx@@@Z (NONMATCHING branch/call structure and ops match except two things: the game does not know seg != 0 after the in-line forward step (one shared `test eax,eax` before `from = 4`, the first StepLink success jumps past it) where ours drops the test and duplicates `mov ebx,4`, and the register homes of the 0x175570 sibling (node in EBP via xor ebp,ebp/mov bp,[idx], ctx re-read from its slot, edi = next) differ in the prologue; tried: forceinline AdvanceNode(+1) helper (test appears but node moves to memory, worse), node/cur/next variable layouts, PIN_FUNC(KeyNodeFlags); esc228 declaration orders: __fastcall (unused, seg, idx, ctx) 118, plain (idx, ctx, seg) 121, (seg, idx, ctx) 121: seg's EDX is not the declaration (the game forwards it to KeyNodeFlags' EDX and loads idx into EAX first; ours copies seg EAX->ESI before the idx load): a body cause; permuter candidate)
+// RoadAdvanceNode's body (0x174F70), expanded in line by KeyLookupSeg's forward step.
+static __forceinline CRoadSeg *RoadAdvanceNodeInl(signed char delta, unsigned short *node, CRoadSeg *seg)
+{
+    int v = *node + delta;
+    if (v >= 0 && v < seg->m_track->m_count) {
+        *node = (unsigned short)v;
+        return seg;
+    }
+    if (seg->m_track->m_loops) {
+        *node = (unsigned short)((v + seg->m_track->m_count) % seg->m_track->m_count);
+        return seg;
+    }
+    unsigned short n = *node;
+    CRoadSeg *r = seg->StepLink(0, &n);
+    if (!r) {
+        r = seg->StepLink(1, &n);
+        if (!r)
+            return 0;
+    }
+    return r;
+}
+
+// FUNCTION: 0x001756e0 ?KeyLookupSeg@@YIPAUCRoadSeg@@HPAU1@PAGPAUCKeyCtx@@@Z (NONMATCHING esc252 118 -> 8 (ddc's form): unsigned short node/cur, a forceinline RoadAdvanceNodeInl returning seg/0 for the forward step, each branch `s = step(&cur); if (!s) break; node = cur; seg = s;`, flags re-read with cur; left: RoadAdvanceNode's `or dl,0xff` before `lea edi` and cur in EDI where the game has EBP at the KeyNodeFlags call (ddc 8 too); before: branch/call structure and ops match except two things: the game does not know seg != 0 after the in-line forward step (one shared `test eax,eax` before `from = 4`, the first StepLink success jumps past it) where ours drops the test and duplicates `mov ebx,4`, and the register homes of the 0x175570 sibling (node in EBP via xor ebp,ebp/mov bp,[idx], ctx re-read from its slot, edi = next) differ in the prologue; tried: forceinline AdvanceNode(+1) helper (test appears but node moves to memory, worse), node/cur/next variable layouts, PIN_FUNC(KeyNodeFlags); esc228 declaration orders: __fastcall (unused, seg, idx, ctx) 118, plain (idx, ctx, seg) 121, (seg, idx, ctx) 121: seg's EDX is not the declaration (the game forwards it to KeyNodeFlags' EDX and loads idx into EAX first; ours copies seg EAX->ESI before the idx load): a body cause; permuter candidate)
 // Same walk as KeyLookup (0x175570) but with the forward step (AdvanceNode, +1) expanded in line and
 // the other steps (RoadAdvanceNode -1, StepLink 0/1) called: starts at node *idx of `seg` (EDX), follows
 // the key flags towards the node nearest ctx (at most 0x80 steps, never reversing), writes the node to *idx
 // and returns the segment reached.
-CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx)
+CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *start, unsigned short *idx, CKeyCtx *ctx)
 {
-    unsigned node = *idx;
+    CRoadSeg *seg = start;
+    unsigned short node = *idx;
     int from = 16;
     int count = 0;
-    unsigned next = node;
-    unsigned flags = KeyNodeFlags((unsigned short)node, seg, ctx);
+    unsigned short cur = node;
+    unsigned flags = KeyNodeFlags(node, seg, ctx);
     while (flags) {
         if (++count == 0x80)
             break;
-        CRoadSeg *r;
         if (flags & 4) {
             if (from == 8)
                 break;
-            int v = (unsigned short)next + 1;
-            if (v >= 0 && v < seg->m_track->m_count) {
-                next = v;
-                r = seg;
-            } else if (seg->m_track->m_loops) {
-                int n = seg->m_track->m_count;
-                next = (v + n) % n;
-                r = seg;
-            } else {
-                unsigned short n = (unsigned short)next;
-                r = seg->StepLink(0, &n);
-                if (!r) {
-                    r = seg->StepLink(1, &n);
-                    if (!r)
-                        break;
-                }
-            }
-            if (!r)
+            CRoadSeg *s = RoadAdvanceNodeInl(1, &cur, seg);
+            if (!s)
                 break;
+            node = cur;
+            seg = s;
             from = 4;
         } else if (flags & 8) {
             if (from == 4)
                 break;
-            r = RoadAdvanceNode(-1, (unsigned short *)&next, seg);
-            if (!r)
+            CRoadSeg *s = RoadAdvanceNode(-1, &cur, seg);
+            if (!s)
                 break;
+            node = cur;
+            seg = s;
             from = 8;
         } else if (flags & 1) {
             if (from == 2)
                 break;
-            r = seg->StepLink(0, (unsigned short *)&next);
-            if (!r)
+            CRoadSeg *s = seg->StepLink(0, &cur);
+            if (!s)
                 break;
+            node = cur;
+            seg = s;
             from = 1;
         } else if (flags & 2) {
             if (from == 1)
                 break;
-            r = seg->StepLink(1, (unsigned short *)&next);
-            if (!r)
+            CRoadSeg *s = seg->StepLink(1, &cur);
+            if (!s)
                 break;
+            node = cur;
+            seg = s;
             from = 2;
-        } else
-            r = seg;
-        node = next;
-        seg = r;
-        flags = KeyNodeFlags((unsigned short)node, seg, ctx);
+        }
+        flags = KeyNodeFlags(cur, seg, ctx);
     }
-    *idx = (unsigned short)node;
+    *idx = node;
     return seg;
 }
 static __forceinline __m128 AIDriftCross(__m128 a, __m128 b)

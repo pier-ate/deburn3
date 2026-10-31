@@ -711,7 +711,7 @@ extern int   g_awardValueC;             // 0x003F7488 (15)
 extern int   g_awardValueB;             // 0x003F748C (10)
 void __fastcall Func_197920(CRaceProgress *progress, int arg);
 
-// FUNCTION: 0x001942f0 (NONMATCHING block layout: orig puts the shared `xor al,al; ret` right after the 2nd frac compare and the slot compare after it, ours moves the false-return to the end; tried: early returns, if(c)return true forms, !(y>x) nesting; m35: `if (y>x) return false; return slot compare`, return d<half / d<-half forms: 27-35 diff lines, worse; esc150: racer pointer locals (29), slot compare swapped y<x (30), signed char pointer locals (29), `if (y>x) return false` + if-return slot (29), one result variable (51), goto to a shared false label (50); the slot loads' order (game loads both racers before the byte) also stays; best score 29)
+// FUNCTION: 0x001942f0 (NONMATCHING esc252 29 -> 4 (ddc's form): `if (y > x) return false; else if (slot compare) return true; else return false;`, `if (d >= half) return false; return true;` and `if (!(d < 0 && d >= -half)) return true; else return false;` give the game's block layout; left: the game loads both racer pointers before the slot byte (racer locals, y first, change nothing; a direct bool return 27); before esc252: block layout: orig puts the shared `xor al,al; ret` right after the 2nd frac compare and the slot compare after it, ours moves the false-return to the end; tried: early returns, if(c)return true forms, !(y>x) nesting; m35: `if (y>x) return false; return slot compare`, return d<half / d<-half forms: 27-35 diff lines, worse; esc150: racer pointer locals (29), slot compare swapped y<x (30), signed char pointer locals (29), `if (y>x) return false` + if-return slot (29), one result variable (51), goto to a shared false label (50); the slot loads' order (game loads both racers before the byte) also stays; best score 29)
 // True if the racer x is ahead of racer y (this=none: x=EDI, y=ESI). Splits are compared with
 // wrap-around over half the split count on a circuit.
 bool RacerAhead(CRaceProgress *x, CRaceProgress *y)
@@ -721,23 +721,24 @@ bool RacerAhead(CRaceProgress *x, CRaceProgress *y)
     if (d == 0) {
         if (x->splitFrac > y->splitFrac)
             return true;
-        if (!(y->splitFrac > x->splitFrac)) {
-            if (RawAt<signed char>(RacerOf(x), 0x19BC) > RawAt<signed char>(RacerOf(y), 0x19BC))
-                return true;
+        if (y->splitFrac > x->splitFrac)
             return false;
-        }
-        return false;
+        else if (RawAt<signed char>(RacerOf(x), 0x19BC) > RawAt<signed char>(RacerOf(y), 0x19BC))
+            return true;
+        else
+            return false;
     }
     if (g_raceState.pointToPoint)
         return d > 0;
     if (d > 0) {
-        if (d < half)
-            return true;
-        return false;
+        if (d >= half)
+            return false;
+        return true;
     }
-    if (d < 0 && d >= -half)
+    if (!(d < 0 && d >= -half))
+        return true;
+    else
         return false;
-    return true;
 }
 
 // FUNCTION: 0x00197a20
@@ -1437,29 +1438,30 @@ static __forceinline bool MarkWithin(CRaceProgress *q, int off)
     return (RawAt<float>(RacerOf(q), off) < 0.0f || RawAt<float>(RacerOf(q), 0x10DC) > RawAt<float>(RacerOf(q), off) + 1.0f) ? false : true;
 }
 
-// FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z (NONMATCHING esc114: 37 -> 31 with `times[i]` / `racers[i]` indexed off a loop-invariant `times` (the game then derives the racer address from the time walker, `racers - 0x4D8 - p`); left: the game forms that difference against p (`sub ecx,ebp`) after the jle and loads numRacers into EAX before the pushes, ours against times (`sub ecx,eax`) before the jle; victim kind lands in ECX not EAX; tried: >= 0 form, char/bool/RacerNoAwards forms, stamp as local, pointer-walk fp/rp (37), lim local, !(lim>time); esc114: raw `p + 0x4D8 + i*4` / float-index / cast forms (70-77, everything indexed off EBX), an `n` local (78); esc223: 31 -> 27: the game re-tests the victim's kind after the first arm's `me` test fails (`jne` to `cmp ecx,2`), so the net-flag block is `if (victim kind 0 && me kind 2) A; else if (victim kind 2 && me kind 0) B;` (kind now in ECX like the game) with no `stamp` local (`*fp + window`; with the local the add operands flip); left: the entry (numRacers into EAX before the pushes, racer offset formed against p); a member-array overlay / raw index of the times is 67; hk6_02: outer `if (numRacers > 0)` guard 84, victim fetched before the timer test 62, `int n` bound local 83; best score 27)
+// FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z (NONMATCHING esc252 27 -> 7 (ddc's form): guarded do-while (`if (i < n) { times = ..; do .. while (++i < n); }`, times declared inside the guard: outside it 27) and the chained `a = b = false` flag clear; left: `sub ecx,ebp` (racers - 0x4D8 - p) where ours subtracts the times walker; esc114: 37 -> 31 with `times[i]` / `racers[i]` indexed off a loop-invariant `times` (the game then derives the racer address from the time walker, `racers - 0x4D8 - p`); left: the game forms that difference against p (`sub ecx,ebp`) after the jle and loads numRacers into EAX before the pushes, ours against times (`sub ecx,eax`) before the jle; victim kind lands in ECX not EAX; tried: >= 0 form, char/bool/RacerNoAwards forms, stamp as local, pointer-walk fp/rp (37), lim local, !(lim>time); esc114: raw `p + 0x4D8 + i*4` / float-index / cast forms (70-77, everything indexed off EBX), an `n` local (78); esc223: 31 -> 27: the game re-tests the victim's kind after the first arm's `me` test fails (`jne` to `cmp ecx,2`), so the net-flag block is `if (victim kind 0 && me kind 2) A; else if (victim kind 2 && me kind 0) B;` (kind now in ECX like the game) with no `stamp` local (`*fp + window`; with the local the add operands flip); left: the entry (numRacers into EAX before the pushes, racer offset formed against p); a member-array overlay / raw index of the times is 67; hk6_02: outer `if (numRacers > 0)` guard 84, victim fetched before the timer test 62, `int n` bound local 83; best score 27)
 // Pays out the takedowns whose window has closed (or that were confirmed) against every racer.
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
 {
-    float *times = (float *)((char *)p + 0x4D8);
-    for (int i = 0; i < g_raceState.numRacers; i++) {
-        float *fp = times + i;
-        if (*fp >= 0.0f) {
-            if (p->time >= *fp + g_takedownWindow || RawAt<bool>(p, 0x4F0 + i)) {
-                if (!RawAt<bool>(RacerOf(p), 0x18FA) || RawAt<bool>(p, 0x4F0 + i)) {
-                    CRacer *victim = g_raceState.racers[i];
-                    if (Func_198E60(victim, p)) {
-                        if (victim->progress.kind == 0 && ((CRacer *)RacerOf(p))->progress.kind == 2)
-                            NetFlag01_A(&g_netSession, RawAt<signed char>(RacerOf(p), 0x19BC));
-                        else if (victim->progress.kind == 2 && ((CRacer *)RacerOf(p))->progress.kind == 0)
-                            NetFlag01_B(&g_netSession, RawAt<signed char>(victim, 0x19BC));
+    int i = 0;
+    if (i < g_raceState.numRacers) {
+        float *times = (float *)((char *)p + 0x4D8);
+        do {
+            if (times[i] >= 0.0f) {
+                if (p->time >= times[i] + g_takedownWindow || RawAt<bool>(p, 0x4F0 + i)) {
+                    if (!RawAt<bool>(RacerOf(p), 0x18FA) || RawAt<bool>(p, 0x4F0 + i)) {
+                        CRacer *victim = g_raceState.racers[i];
+                        if (Func_198E60(victim, p)) {
+                            if (victim->progress.kind == 0 && ((CRacer *)RacerOf(p))->progress.kind == 2)
+                                NetFlag01_A(&g_netSession, RawAt<signed char>(RacerOf(p), 0x19BC));
+                            else if (victim->progress.kind == 2 && ((CRacer *)RacerOf(p))->progress.kind == 0)
+                                NetFlag01_B(&g_netSession, RawAt<signed char>(victim, 0x19BC));
+                        }
                     }
+                    times[i] = -1.0f;
+                    RawAt<bool>(p, 0x4F6 + i) = RawAt<bool>(p, 0x4F0 + i) = false;
                 }
-                *fp = -1.0f;
-                RawAt<bool>(p, 0x4F0 + i) = false;
-                RawAt<bool>(p, 0x4F6 + i) = false;
             }
-        }
+        } while (++i < g_raceState.numRacers);
     }
     CRacer *last = RawAt<CRacer *>(p, 0x4D4);
     if (last && !RacerNoAwards(last))

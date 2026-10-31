@@ -4,17 +4,19 @@
 #include "core/hconst/h6.h"
 #include "frontend/fedraw.h"
 
-// FUNCTION: 0x000ed530  (NONMATCHING: the game builds the temporaries in a 16-aligned 0x24 frame with a different copy order; ~80 lines differ)
+// FUNCTION: 0x000ed530  (NONMATCHING esc252 118 -> 4 (ddc's form): an aligned s = scale * size, at = s, t built by hand from at and p, at reused for scale * (18, 12) and t - at; left: s at [esp+0x10] in the game, [esp+0x20] in ours (p/at/t declared first 4, s unaligned 35, the old {size, pos} aligned struct with this body 113))
 void DrawFeIconRow(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
 {
-    struct __declspec(align(16)) { CVec2 size; CVec2 pos; } r;
+    __declspec(align(16)) CVec2 s = row->scale * *size;
     CVec2 p = *pos;
-    r.size = row->scale * *size;
-    r.pos = p + r.size - row->scale * CVec2(18.0f, 12.0f);
-    r.pos.x = r.pos.x + 18.0f - 1.0f - row->spacing;
-    r.pos.y = r.pos.y + 1.0f;
+    CVec2 at = s;
+    CVec2 t(at.x + p.x, p.y + at.y);
+    at = row->scale * CVec2(18.0f, 12.0f);
+    at = t - at;
+    at.x = at.x + 18.0f - 1.0f - row->spacing;
+    at.y = at.y + 1.0f;
     for (int i = 0; i < row->count; i++) {
-        DrawFeIcon(&r.pos, size, a, b, row);
-        r.pos.x = r.pos.x - row->spacing - 2.0f;
+        DrawFeIcon(&at, size, a, b, row);
+        at.x = at.x - row->spacing - 2.0f;
     }
 }

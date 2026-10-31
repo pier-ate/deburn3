@@ -161,7 +161,7 @@ extern int  g_netStampLead8;            // 0x003EBDC0 (g_netStampLead+0x8, init 
 extern bool g_netClockFlag;             // 0x004A1D8C (g_netClock+0x8)
 
 // 0x0011ABB0 (a=EAX, b=ECX): true when b is within 0.5 of a in height and within sqrt(0.2) in the ground plane.
-bool PointsClose(const CVec4 *a, const CVec4 *b);
+bool PointsClose(const CVec4 *b, const CVec4 *a);
 
 // 0x0011BBE0 (item and car on the stack, caller-pop): world-mesh callback of the player car.
 struct CMeshItem;

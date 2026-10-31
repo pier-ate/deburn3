@@ -310,7 +310,7 @@ void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char 
     }
 }
 
-// FUNCTION: 0x000c21f0 ?Func_C21F0@CB3ChatDisplayComponent@@QAEXH@Z (NONMATCHING frame 0x88 vs 0x8c: the game spills the row counter i and keeps `next` in EDX across the memcpy (len in EBX), mine keeps i in EBX and reloads next from the stack after the stores; the rest of the shape and XMM4 limit match; tried: i>=1, i outside for, split condition, end local, cursor assigned before the copy)
+// FUNCTION: 0x000c21f0 ?Func_C21F0@CB3ChatDisplayComponent@@QAEXH@Z (NONMATCHING esc252 124 -> 6 (ddc's form): next/buf declared at the top, guarded do-while over a row pointer walking down from +0x818 + n*4 (name row = row[-10]), `from` copy of cursor after FeWrapLine; left: the game loads cursor before g_fontSmall for FeWrapLine (a font local: no change); before: frame 0x88 vs 0x8c: the game spills the row counter i and keeps `next` in EDX across the memcpy (len in EBX), mine keeps i in EBX and reloads next from the stack after the stores; the rest of the shape and XMM4 limit match; tried: i>=1, i outside for, split condition, end local, cursor assigned before the copy)
 // The widget keeps two parallel tables of text rows: short strings (+0x7F0, 0x22 bytes each) and
 // long ones (+0x818, 0x80 bytes each, one-based from this side). Every long row wider than the box
 // is cut to its first wrapped line; the remainder moves down one row at a time through the rows
@@ -318,40 +318,45 @@ void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char 
 void CB3ChatDisplayComponent::Func_C21F0(int rows)
 {
     CONV_STACK_THIS();
+    const unsigned short *next;
+    unsigned short buf[64];
     if (!m_active)
         return;
     float limit = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
-    for (int i = rows; i > 0; i--) {
-        unsigned short **row = &Raw<unsigned short *>(0x818 + i * 4);
-        if (**row == 0 || !(HudFontTextWidth(g_fontSmall, *row) > limit))
-            continue;
-        unsigned short buf[64];
-        memcpy(buf, *row, sizeof(buf));
-        const unsigned short *cursor = buf;
-        const unsigned short *next;
-        do {
-            FeWrapLine(&cursor, cursor, g_fontSmall, limit, &next, true);
-            if (cursor == next)
-                break;
-            int len = (int)(next - cursor) * 2;
-            memcpy(*row, cursor, len);
-            *(unsigned short *)((char *)*row + len) = 0;
-            cursor = next;
-            if (*next == 0)
-                break;
-            if (i > 0) {
-                unsigned short **s = &Raw<unsigned short *>(0x7F0);
-                int k = i;
-                do {
-                    memcpy(s[0], s[1], 0x20);
-                    memcpy(s[10], s[11], 0x80);
-                    s++;
-                    k--;
-                } while (k != 0);
-            }
-            unsigned short *name = Raw<unsigned short *>(0x7F0 + i * 4);
-            name[0] = 0x20;
-            name[1] = 0;
-        } while (*next != 0);
-    }
+    int n = rows;
+    if (n <= 0)
+        return;
+    unsigned short **row = &Raw<unsigned short *>(0x818) + n;   // the text rows; row[-10] is the name row
+    do {
+        if (**row != 0 && HudFontTextWidth(g_fontSmall, *row) > limit) {
+            memcpy(buf, *row, sizeof(buf));
+            const unsigned short *cursor = buf;
+            do {
+                FeWrapLine(&cursor, cursor, g_fontSmall, limit, &next, true);
+                const unsigned short *from = cursor;
+                if (from == next)
+                    break;
+                int len = (int)(next - from) * 2;
+                memcpy(*row, from, len);
+                *(unsigned short *)((char *)*row + len) = 0;
+                cursor = next;
+                if (*next == 0)
+                    break;
+                if (n >= 1) {
+                    unsigned short **s = &Raw<unsigned short *>(0x7F0);
+                    int k = n;
+                    do {
+                        memcpy(s[0], s[1], 0x20);
+                        memcpy(s[10], s[11], 0x80);
+                        s++;
+                        k--;
+                    } while (k != 0);
+                }
+                row[-10][0] = 0x20;
+                row[-10][1] = 0;
+            } while (*next != 0);
+        }
+        n--;
+        row--;
+    } while (n > 0);
 }

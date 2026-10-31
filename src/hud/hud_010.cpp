@@ -133,26 +133,33 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
     return true;
 }
 
-// FUNCTION: 0x00054240  (NONMATCHING: first draft; branch layout and the tail jumps into Refresh)
+// FUNCTION: 0x00054240
+// esc252 (ddc's form): countChanged as a flag set by an if, the two position tests and the flag each
+// `goto changed`, the pulse decay then `goto done` (was 88 with the bool-expression / else-if form).
 void CB3HUDPos::Update(float dt)
 {
-    bool countChanged = m_shownCount != g_raceState.numHumanRacers;
-    bool posChanged;
-    if (m_useSlot)
-        posChanged = m_shownPos != *(int *)((char *)m_progress + 4);
-    else
-        posChanged = m_shownPos != m_progress->rank;
-    if (posChanged || countChanged) {
-        if (m_progress->time > 0.0f) {
-            m_pulse = 0.1f;
-            Refresh();
-            return;
-        }
-    } else if (m_pulse > 0.0f) {
+    bool countChanged = false;
+    if (m_shownCount != g_raceState.numHumanRacers)
+        countChanged = true;
+    if (m_useSlot) {
+        if (m_shownPos != *(int *)((char *)m_progress + 4))
+            goto changed;
+    } else {
+        if (m_shownPos != m_progress->rank)
+            goto changed;
+    }
+    if (countChanged)
+        goto changed;
+    if (m_pulse > 0.0f) {
         m_pulse -= dt;
         if (m_pulse < 0.0f)
             m_pulse = 0.0f;
     }
+    goto done;
+changed:
+    if (m_progress->time > 0.0f)
+        m_pulse = 0.1f;
+done:
     Refresh();
 }
 
