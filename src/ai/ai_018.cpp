@@ -6,6 +6,8 @@
 #include "core/matrix.h"
 #include "core/maths.h"
 #include "vehicle/carentity.h"
+#include <math.h>
+#include "core/conv.h"
 
 // Flame colours, normal and strong (.data 0x00415CC0).
 static __m128 s_flameColour[2] = {
@@ -118,65 +120,69 @@ void CBoostBar::UpdateEffects(CRacer *racer)
         m_08 = MaxF(m_08 - step, u);
 }
 
-// FUNCTION: 0x00179c90 ?ComputeBoostFx@@ (NONMATCHING: convention and maths written out; the game has flow=ECX, racer=EDI, view=EBX, fx=ESI and the bar on the stack, flags tested before the ToMatrix calls; this build homes racer/bar differently. 4 attempts; esc228: declaration (bar, view, racer, fx, flow) = stack param first, scratch flow last (8 orders scored: flow last 73 for the caller, flow first 79; this function 344 in all), the car lookup moved after each ToMatrix call (as the game: racer is then live across a call, so EDI; the caller 73 -> 31), LerpF for the two blends (score-neutral, the game's -0.55/-0.00999999 constants); left: the three separate bar->m_04 loads, the 0x20 flag test before the quat copy, x87-free maths order; best score 342)
+// FUNCTION: 0x00179c90 ?ComputeBoostFx@@ (ddc port: matches with __stdcall (include/score/boostfx.h declaration changed, merge item), CONV_ALIGN_NEED, the blur scales stored through a MATCH_VOLATILE pointer (the game treats the CQuat::ToMatrix calls as writing *fx), per-arm quat copy + car lookup after ToMatrix)
 // Steering lean of the boost blur: the blur centre follows how much the car turns against the
 // flow's orientation, scaled by the boost bar. Both branches measure the car's direction
 // (the matrix up row, or the previous direction while bit 5 of the flow's flags is set).
-void ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRacer *racer, CBoostFx *fx,
-                    CPlayerFlow *flow)
+void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRacer *racer, CBoostFx *fx,
+                              CPlayerFlow *flow)
 {
-    float t = bar->m_04;
-    float u = bar->m_04;
-    float v = bar->m_04;
+    CONV_ALIGN_NEED();
+    float a = LerpF(1.0f, 0.45f, bar->m_04);
+    float b = LerpF(0.995f, 0.985f, bar->m_04);
+    float v = LerpF(0.0f, 1.0f, bar->m_04);
+    // MATCH_VOLATILE (documented exception): the game treats the CQuat::ToMatrix calls below as writing
+    // *fx and re-reads the blur scales after them (`fadd [esi+8]`, the tail's [esi+0xc]); every
+    // plain form tried carries `a` across the call instead.
+    MATCH_VOLATILE float *scale = &fx->m_08;
     fx->m_00 = 0.5f;
     fx->m_04 = 0.5f;
-    float a = LerpF(1.0f, 0.45f, t);
-    float b = LerpF(0.995f, 0.985f, u);
-    fx->m_08 = a;
-    fx->m_0c = a;
+    scale[0] = a;
+    scale[1] = a;
     fx->m_10 = b;
-    fx->m_14 = b;
+    fx->m_14 = fx->m_10;
     fx->m_18 = 1.0f;
     fx->m_1c = v;
 
-    CQuat q = *(const CQuat *)((char *)flow + 0x270);
-    CCarEntity *car;
-    CMatrix m;
-    CVec4 dir;
-    float d;
     if (flow->m_flags & 0x20) {
-        m = q.ToMatrix();
-        car = g_playerSlots[racer->progress.slot].car;
-        dir = *(const CVec4 *)((char *)car + 0xC0);
-        fx->m_30 = (*(unsigned short *)((char *)car + 0x1160) & 0x2200) != 0;
-        d = fx->m_dir.Dot(m.row[0]);
+        CQuat q = *(const CQuat *)((char *)flow + 0x270);
+        CMatrix m = q.ToMatrix();
+        CCarEntity *car = g_playerSlots[racer->progress.slot].car;
+        CVec4 dir = *(const CVec4 *)((char *)car + 0xC0);
+        unsigned short state = *(unsigned short *)((char *)car + 0x1160);
+        fx->m_30 = (state & 0x200) || (state & 0x2000);
+        float d = fx->m_dir.Dot(m.row[0]);
         if (d > 0.49f)
             d = 0.49f;
         else if (d < -0.49f)
             d = -0.49f;
         fx->m_00 = d + 0.5f;
-        fx->m_08 = Abs(d) * 2.5f + fx->m_08;
+        fx->m_08 += fabs(d) * 2.5f;
+        fx->m_dir = dir;
     } else {
-        m = q.ToMatrix();
-        car = g_playerSlots[racer->progress.slot].car;
-        dir = car->m_matrix->row[2];
-        fx->m_30 = (*(unsigned short *)((char *)car + 0x1160) & 0x2200) != 0;
-        d = m.row[0].Dot(dir) * -1.0f;
+        CQuat q = *(const CQuat *)((char *)flow + 0x270);
+        CMatrix m = q.ToMatrix();
+        CCarEntity *car = g_playerSlots[racer->progress.slot].car;
+        CVec4 dir = car->m_matrix->row[2];
+        unsigned short state = *(unsigned short *)((char *)car + 0x1160);
+        fx->m_30 = (state & 0x200) || (state & 0x2000);
+        float d = m.row[0].Dot(dir) * -1.0f;
         if (d > 0.49f)
             d = 0.49f;
         else if (d < -0.49f)
             d = -0.49f;
         fx->m_00 = d + 0.5f;
-        fx->m_08 = Abs(d) * 4.0f + fx->m_08;
+        fx->m_08 += fabs(d) * 4.0f;
+        fx->m_dir = dir;
     }
-    fx->m_dir = dir;
 
     float inv = 1.0f / view->m_70;
-    fx->m_08 = fx->m_08 * inv;
-    fx->m_0c = fx->m_0c * (view->m_74 * inv * 0.75f);
+    float s = view->m_74 * inv * 0.75f;
+    fx->m_08 *= inv;
+    fx->m_0c *= s;
 }
 
-// FUNCTION: 0x00179fd0  (NONMATCHING: esc228: 79 -> 31 by ComputeBoostFx's declaration order (bar, view, racer, fx, flow) and its car lookup after ToMatrix (racer=EDI, view=EBX forwarded); left: the game's frame is 0xc (ours 8), the neutral-path stores are scheduled around pop edi/esi, our ComputeBoostFx call is followed by `add esp,4` (callee-pop in the game); best score 31)
+// FUNCTION: 0x00179fd0  (NONMATCHING: 31 -> 17 with __stdcall ComputeBoostFx + ddc driver (ALIGN_PROVIDER, global racers/view/fx); left: the neutral-path stores are scheduled around pop edi/esi (ours stores m_18 before m_10/m_14, xorps early); tried: field-order permutations, SetBlur inline, shared m_94 tail; best score 17)
 // Boost blur parameters for a racer: the live values while the racer is boosting (or its player
 // flow is in the right state), the neutral ones otherwise.
 void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
@@ -185,8 +191,7 @@ void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
     fx->m_54 = g_boostFxB;
     if (racer) {
         CPlayerFlow *flow = &g_playerFlows[racer->progress.playerIndex];
-        unsigned __int64 flags = flow->m_flags;
-        if ((flags & 4) || (flags & 8) || (flags & 0x10) || flow->TestFlag(5)) {
+        if ((flow->m_flags & 4) || (flow->m_flags & 8) || (flow->m_flags & 0x10) || flow->TestFlag(5)) {
             fx->m_58 = racer->progress.boostBar.m_08 * 0.4f + 0.5f;
             ComputeBoostFx(&racer->progress.boostBar, view, racer, fx, flow);
             fx->m_94 = 0.0f;

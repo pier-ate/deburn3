@@ -101,7 +101,7 @@ float CSoundCurve::EvalPitch(float a, float b)
     return ClampF(r, g_k3A7ED8, 2.0f);
 }
 
-// FUNCTION: 0x00142550 (NONMATCHING the body and calls match in order; the game has an `and esp,-8` frame (provider) and one shared fail epilogue, ours gets `sub esp,0xc` (aligned entry, since the real CAmbientSlots::Reset aligns for it) and per-path epilogues; tried: ALIGN_NEED in the Load/FindBankSound stand-ins; not tried: ALIGN_UNTRUSTED_CALL / a deleted-double provider)
+// FUNCTION: 0x00142550 (matched: a deleted CVec2 local gives the `and esp,-8` frame, and the driver reaches Init only through CAmbientSlots::Reset via an unaligned caller; nested if/else shape with one shared fail return)
 // Resets the loop's fields, loads the menu bank and the generic bank, and looks up the crash and
 // traffic-skid sounds. Returns false when a bank fails to load.
 bool CAmbientLoop::Init()
@@ -117,37 +117,39 @@ bool CAmbientLoop::Init()
         void   *m_bankGeneric;          // +0x44
         CSound *m_crash;                // +0x48
     };
-    Raw *r = (Raw *)this;
+    CVec2 alignNeed(0.0f, 0.0f);        // deleted: the game's `and esp,-8` frame
     m_04 = 0;
-    m_00 = 0;
+    Raw *self = (Raw *)this;
+    m_00 = m_04;
     *(float *)&((char *)this)[0x20] = 1.0f;
     *(float *)&((char *)this)[0x24] = 0.0f;
-    *(float *)&((char *)this)[0x30] = 1.0f;
-    *(float *)&((char *)this)[0x34] = 1.0f;
-    if (!r->m_bankA) {
-        r->m_bankA = g_soundMgr.m_banks.Load(g_menuBankPath, 1, 0x2000);
-        if (!r->m_bankA)
+    *(float *)&((char *)this)[0x34] = *(float *)&((char *)this)[0x30] = 1.0f;
+    if (self->m_bankA == 0) {
+        self->m_bankA = g_soundMgr.m_banks.Load(g_menuBankPath, 1, 0x2000);
+        if (!self->m_bankA) {
             return false;
+        }
     }
-    if (!r->m_bankGeneric)
-        r->m_bankGeneric = g_soundMgr.m_banks.Load("sound\\generic.awd", 1, 0x2000);
-    void *generic = r->m_bankGeneric;
-    if (!generic)
+    if (!self->m_bankGeneric) {
+        self->m_bankGeneric = g_soundMgr.m_banks.Load("sound\\generic.awd", 1, 0x2000);
+    }
+    if (self->m_bankGeneric) {
+        CgsID crashId = CgsIDFromString("crashescap");
+        self->m_crash = FindBankSound(&crashId, self->m_bankGeneric, 0);
+        if (self->m_bankA) {
+            CgsID skidSmall1Id = CgsIDFromString("smltrafskd12");
+            self->m_skidSmall1 = FindBankSound(&skidSmall1Id, self->m_bankA, 0);
+            CgsID skidSmall2Id = CgsIDFromString("smltrafskd22");
+            self->m_skidSmall2 = FindBankSound(&skidSmall2Id, self->m_bankA, 0);
+            CgsID skidLargeId = CgsIDFromString("lrgtrafskd");
+            self->m_skidLarge = FindBankSound(&skidLargeId, self->m_bankA, 0);
+        }
+        StopVoice();
+        StopVoices();
+        return !self->m_bankA;
+    } else {
         return false;
-    CgsID crash = CgsIDFromString("crashescap");
-    r->m_crash = FindBankSound(&crash, generic, 0);
-    void *bank = r->m_bankA;
-    if (bank) {
-        CgsID skid1 = CgsIDFromString("smltrafskd12");
-        r->m_skidSmall1 = FindBankSound(&skid1, bank, 0);
-        CgsID skid2 = CgsIDFromString("smltrafskd22");
-        r->m_skidSmall2 = FindBankSound(&skid2, bank, 0);
-        CgsID skid3 = CgsIDFromString("lrgtrafskd");
-        r->m_skidLarge = FindBankSound(&skid3, bank, 0);
     }
-    StopVoice();
-    StopVoices();
-    return r->m_bankA == 0;
 }
 
 extern int  g_numLocalRacers;           // 0x0073A1C0
@@ -260,7 +262,7 @@ struct SSkidCurves
     float speedLoB, speedHiB, volLoB, volHiB, pitchLoB, pitchHiB;
 };
 
-// FUNCTION: 0x00142e70 ?UpdateSkid@CAmbientLoop@@QAEXXZ (NONMATCHING everything up to the state test matches; the game keeps only the x87 pitch chain and the rate fild in each arm and shares one tail (volume lerp, jge/fadd 2^32, fmulp, fstp, vel copy) with lo/hi in XMM0/XMM1, ours duplicates the whole tail per arm (v3) or computes pitch in SSE (v2); also the game loads the speed after the state compares; tried: arms setting t/lo/hi/sound/scaled with a shared tail, full per-arm expressions, one statement per value)
+// FUNCTION: 0x00142e70 ?UpdateSkid@CAmbientLoop@@QAEXXZ (matched: each arm computes only the volume lerp into `volume` and the pitch/frequency chain; the m_volume store is one shared tail after the if/else)
 // Per-frame update of an ambient loop's skid voice (+0x18): the level (+0x34) drifts by 0.05 up or down
 // and is clamped to 0..1, then the voice gets the owner's position and velocity, a volume and a
 // pitch that follow the owner's speed through the curves of the owner's state (3-5 use set B).
@@ -285,17 +287,19 @@ void CAmbientLoop::UpdateSkid()
     r->m_34 = level;
     r->m_30 = level * 0.25f + 1.0f;
     int state = *(int *)(r->owner + 0x2420);
+    float volume;
     if (state == 3 || state == 4 || state == 5) {
         float t = ClampF((*(float *)(r->owner + 0xBC) - c->speedLoB) / (c->speedHiB - c->speedLoB), 0.0f, 1.0f);
+        volume = (c->volHiB - c->volLoB) * t + c->volLoB;
         params.m_frequency = (float)r->soundB->m_data->m_sampleRate *
                              (((c->pitchHiB - c->pitchLoB) * t + c->pitchLoB) * (r->m_24 + 1.0f) * r->m_30);
-        params.m_volume = r->m_20 * r->m_34 * ((c->volHiB - c->volLoB) * t + c->volLoB);
     } else {
         float t = ClampF((*(float *)(r->owner + 0xBC) - c->speedLoA) / (c->speedHiA - c->speedLoA), 0.0f, 1.0f);
+        volume = (c->volHiA - c->volLoA) * t + c->volLoA;
         params.m_frequency = (float)r->soundA->m_data->m_sampleRate *
                              (((c->pitchHiA - c->pitchLoA) * t + c->pitchLoA) * (r->m_24 + 1.0f) * r->m_30);
-        params.m_volume = r->m_20 * r->m_34 * ((c->volHiA - c->volLoA) * t + c->volLoA);
     }
+    params.m_volume = r->m_20 * r->m_34 * volume;
     CVec4 vel;
     vel = *(CVec4 *)(r->owner + 0xB0);
     params.m_vx = vel.x;
@@ -774,42 +778,44 @@ struct CHornState
     unsigned char m_cycleLow;           // +0xD2 variant counter of the low horn
 };
 
-// FUNCTION: 0x00146360 (NONMATCHING esc214 111 -> 76 (high in BL again with FindSound's EBX fixes); the game's tail per arm is `n<10 -> digit; n>=36 -> (n>10 ? uninit : digit); letter`, with the digit block shared by both arms; convention and the body up to the counter update match; the game shares one `n>=36 -> (n>10 ? uninit : '0'+n)` tail across both counter arms and keeps the '0'+n block once, ours duplicates it per arm; tried: per-arm tails, shared tail after if/else, `n<=10` third arm, n>=10&&n<36)
+// FUNCTION: 0x00146360 (matched: each counter arm returns early for the letter range 10..35 and falls into one shared `variant <= 10 -> '0' + variant` tail with an uninitialised fallback char)
 // Picks the next variant of a horn sound: the id's last character is the number of variants, the
 // one before it is replaced by the counter.
 CgsID NextHornSoundId(bool high, CHornState *state)
 {
-    char buf[CGSID_MAX_CHARS + 1];
-    unsigned char count;
-    char variant;
-    CgsIDToString(high ? 0xBEADD71AAF0A9F27ui64 : 0xBEC06656E82A9F25ui64, buf);
-    for (char *p = &buf[CGSID_MAX_CHARS - 1]; *p == ' ' && p >= buf; p--)
+    char name[CGSID_MAX_CHARS + 1];
+    unsigned char variantCount;
+    char variantChar;
+    CgsIDToString(high ? 0xBEADD71AAF0A9F27ui64 : 0xBEC06656E82A9F25ui64, name);
+    for (char *p = &name[CGSID_MAX_CHARS - 1]; *p == ' ' && p >= name; p--)
         *p = 0;
-    char c = buf[CGSID_MAX_CHARS - 1];
-    if (c >= 'A' && c <= 'Z')
-        count = c - 'A' + 10;
-    else if (c >= 'a' && c <= 'z')
-        count = c - 'a' + 10;
-    else if (c >= '0' && c <= '9')
-        count = c - '0';
+    char lastChar = name[CGSID_MAX_CHARS - 1];
+    if (lastChar >= 'A' && lastChar <= 'Z')
+        variantCount = lastChar - 'A' + 10;
+    else if (lastChar >= 'a' && lastChar <= 'z')
+        variantCount = lastChar - 'a' + 10;
+    else if (lastChar >= '0' && lastChar <= '9')
+        variantCount = lastChar - '0';
+    unsigned char variant;
     if (high) {
-        state->m_cycleHigh = (unsigned char)(state->m_cycleHigh + 1) % count;
-        unsigned char n = state->m_cycleHigh + 1;
-        if (n < 10)
-            variant = (char)('0' + n);
-        else if (n < 36)
-            variant = (char)(n + 'A' - 10);
-        buf[CGSID_MAX_CHARS - 2] = variant;
-        return CgsIDFromString(buf);
+        state->m_cycleHigh = (unsigned char)(state->m_cycleHigh + 1) % variantCount;
+        variant = state->m_cycleHigh + 1;
+        if (variant >= 10 && variant < 36) {
+            name[CGSID_MAX_CHARS - 2] = (char)(variant + 'A' - 10);
+            return CgsIDFromString(name);
+        }
+    } else {
+        state->m_cycleLow = (unsigned char)(state->m_cycleLow + 1) % variantCount;
+        variant = state->m_cycleLow + 1;
+        if (variant >= 10 && variant < 36) {
+            name[CGSID_MAX_CHARS - 2] = (char)(variant + 'A' - 10);
+            return CgsIDFromString(name);
+        }
     }
-    state->m_cycleLow = (unsigned char)(state->m_cycleLow + 1) % count;
-    unsigned char n = state->m_cycleLow + 1;
-    if (n < 10)
-        variant = (char)('0' + n);
-    else if (n < 36)
-        variant = (char)(n + 'A' - 10);
-    buf[CGSID_MAX_CHARS - 2] = variant;
-    return CgsIDFromString(buf);
+    if (variant <= 10)
+        variantChar = (char)('0' + variant);
+    name[CGSID_MAX_CHARS - 2] = variantChar;
+    return CgsIDFromString(name);
 }
 
 // FUNCTION: 0x00146480

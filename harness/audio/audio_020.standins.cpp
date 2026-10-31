@@ -194,10 +194,8 @@ bool CInput::StartPressed() { StartSink(1, this); g_mpFp(); return g_mpSink != 0
 #include "core/textbank.h"
 #include "render/eatrax.h"
 CTextBank *g_textBank;
-extern "C" char g_eaTraxStorage[0x50];
-char g_eaTraxStorage[0x50];
-#pragma comment(linker, "/alternatename:?g_eaTraxDisplay@@3VCB3EATraxDisplay@@A=_g_eaTraxStorage")
-void *volatile harness_escape_ea2[] = { &g_textBank, g_eaTraxStorage };
+CB3EATraxDisplay g_eaTraxDisplay;
+void *volatile harness_escape_ea2[] = { &g_textBank, &g_eaTraxDisplay };
 
 // 0x243BD0 strstr (CRT; cdecl, outside LTCG).
 char *strstr(const char *a, const char *b) { g_mpEscape = (void *)a; g_mpEscape = (void *)b; g_mpFp(); return (char *)a + b[0]; }

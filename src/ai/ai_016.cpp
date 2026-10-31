@@ -1851,43 +1851,47 @@ bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsi
     return true;
 }
 
-// FUNCTION: 0x00174050 (NONMATCHING all four sections and the Vec4Sub/Cross/neg/Dot expansions match op for op; allocation differs: the game keeps ctx in EBX (loaded before the pushes), flags in EAX and the node pair through one pointer in ECX (`lea ecx,[edx+ecx*4]`, [ecx],[ecx+4],[ecx+2],[ecx+6]) with g_pickupState[4] in ESI, ours keeps flags in EBX, reloads ctx into EAX and indexes [edx+eax*4+k]; tried: pts local vs reload per use, SRoadPtPair vs ushort walk, pos local vs direct, CONV_STACK(ctx) vs none; permuter candidate)
+// FUNCTION: 0x00174050 (matched: `flags` declared first puts it in EAX and ctx in EBX; the four CVec4 temporaries are declared up front, the negation applies to the Cross result in one expression)
 // Classifies the key node `node` of `seg` against the position `ctx` (a CVec4): returns a mask: 4 = continue
 // forwards along the node list, 8 = backwards, 1 / 2 = leave the segment through link 0 / 1. Each bit is the
 // side of a lane edge (the edge's flat right vector against the offset from its start point) the position is on.
 unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
 {
-    // The point table holds one index pair per node: this node's (p0, p1) and the next node's (p2, p3).
-    const unsigned short *w = (const unsigned short *)seg->m_track->m_points + node * 2;
-    unsigned short p0 = w[0], p2 = w[2], p1 = w[1], p3 = w[3];
+    // The point table holds one index pair per node: this node's (left0, right0) and the next node's (left1, right1).
+    unsigned flags = 0;
+    const unsigned short *indices = (const unsigned short *)seg->m_track->m_points + 2 * node;
+    CVec4 backEdge;
+    CVec4 rightEdgeNormal;
+    CVec4 leftEdgeNormal;
+    CVec4 offset;
+    unsigned short left0 = indices[0], left1 = indices[2], right0 = indices[1], right1 = indices[3];
 #define POS (*(const CVec4 *)ctx)
 #define PT(i) (((const CVec4 *)g_pickupState[4])[i])
-    unsigned flags = 0;
-    if (p2 != p3) {
-        CVec4 d = Vec4Sub(PT(p3), PT(p2));
-        CVec4 r = Vec4Cross(d, g_vecUp);
-        CVec4 n = -r;
-        if (Vec4Sub(POS, PT(p2)).Dot(n) > 0.0f)
+    if (left1 != right1) {
+        leftEdgeNormal = -Vec4Cross(Vec4Sub(PT(right1), PT(left1)), g_vecUp);
+        offset = Vec4Sub(POS, PT(left1));
+        if (offset.Dot(leftEdgeNormal) > 0.0f) {
             flags = 4;
+        }
     }
     {
-        CVec4 d = Vec4Sub(PT(p2), PT(p0));
-        CVec4 r = Vec4Cross(d, g_vecUp);
-        CVec4 n = -r;
-        if (Vec4Sub(POS, PT(p0)).Dot(n) > 0.0f)
-            flags |= 1;
+        leftEdgeNormal = -Vec4Cross(Vec4Sub(PT(left1), PT(left0)), g_vecUp);
+        if (Vec4Sub(POS, PT(left0)).Dot(leftEdgeNormal) > 0.0f) {
+            flags = 1 | flags;
+        }
     }
     {
-        CVec4 d = Vec4Sub(PT(p3), PT(p1));
-        CVec4 r = Vec4Cross(d, g_vecUp);
-        if (Vec4Sub(POS, PT(p1)).Dot(r) > 0.0f)
+        rightEdgeNormal = Vec4Cross(Vec4Sub(PT(right1), PT(right0)), g_vecUp);
+        offset = Vec4Sub(POS, PT(right0));
+        if (offset.Dot(rightEdgeNormal) > 0.0f) {
             flags |= 2;
+        }
     }
-    if (p1 != p0) {
-        CVec4 d = Vec4Sub(PT(p1), PT(p0));
-        CVec4 r = Vec4Cross(d, g_vecUp);
-        if (Vec4Sub(POS, PT(p0)).Dot(r) > 0.0f)
+    if (right0 != left0) {
+        backEdge = Vec4Sub(PT(right0), PT(left0));
+        if (Vec4Sub(POS, PT(left0)).Dot(Vec4Cross(backEdge, g_vecUp)) > 0.0f) {
             flags |= 8;
+        }
     }
     return flags;
 }
@@ -2059,7 +2063,7 @@ struct CAIProfileEntry { float m_speed, m_a, m_b, m_c; };
 // g_pickupState[0] header: +0x10 entry count, entries from +0x24.
 struct CAIProfileRoad { char pad00[0x10]; unsigned m_count; char pad14[0x24 - 0x14]; CAIProfileEntry m_entries[1]; };
 
-// FUNCTION: 0x00172870 ?GenerateProfile@CB3AIDriver@@QAEXXZ (NONMATCHING same ops/arms; racer lands in EAX / 0x2450 value in ECX (game: racer ECX, value EAX) and g_pickupState[0] in ECX, the 9e0 copy is scheduled earlier than the game's, and in the blend arm the game keeps the table index/pointer in ESI/ECX stepping by 0x10/0x20 with the second weight loaded before the first store, ours indexes via ECX+ESI differently and enters the loop with a jmp; tried: racer local vs m_racer at each use, T7/T8 macros vs float* locals (locals hoist lea of 7c0), wA local before the stores; permuter candidate)
+// FUNCTION: 0x00172870 ?GenerateProfile@CB3AIDriver@@QAEXXZ (NONMATCHING ddc body (record arm first, LerpF blend): 1 extra mov ecx,[g_session] hoisted above the m_9f4 store and the m_a12 byte store lands after it (game stores a12 first, then loads g_session); tried: racer local vs m_racer, T7/T8 macros vs float* locals, wA local, ddc arm order + LerpF; suspect: scheduling of the g_session load; best score 8)
 // Builds the driver's speed profile: the 8 x entry-count tables at +0x7C0 / +0x8C0 (index j * 8 + i) and
 // the handicap values at +0x9E0..+0x9F8 (this=EAX). Free-for-all uses fixed values, a car with a
 // record blends its two weight tables over the road entries, otherwise the road speed is scaled by the
@@ -2085,42 +2089,48 @@ void CB3AIDriver::GenerateProfile()
         return;
     }
     if (g_pickupState[0]) {
-        int slot = *(signed char *)((char *)m_racer + 0x19BC);
-        if (g_pickupState[3] == 0 || slot >= g_pickupState[7]) {
+        int slot;
+        if (g_pickupState[3] != 0 && (slot = *(signed char *)((char *)m_racer + 0x19BC)) < g_pickupState[7]) {
+            const CAIProfileRec *rec = (const CAIProfileRec *)g_pickupState[3] + slot;
+            m_9e4 = rec->m_97 * g_k3A7ED8;
+            m_9e8 = rec->m_93 * g_k3A7ED8;
+            m_9ec = g_k3A7ED8 * rec->m_90;
+            m_9f0 = rec->m_92 * g_k3A7ED8;
+            m_9f4 = rec->m_91 * g_k3A7ED8;
+            m_9e0 = m_9ec;
+            m_9f8 = rec->m_95;
+            m_a12 = (rec->m_96 & 1) == 1;
+            int laneCount = ((CSnapSessionSlots *)g_session)->Slot6();
+            if (laneCount == 0) {
+                laneCount = 1;
+            }
+            unsigned total = ROAD->m_count * laneCount;
+            for (int lane = 0; lane < laneCount; lane++) {
+                for (unsigned entry = 0; entry < ROAD->m_count; entry++) {
+                    unsigned weightIdx = ((ROAD->m_count * lane + entry) * 16) / total;
+                    const CAIProfileEntry *e = &ROAD->m_entries[entry];
+                    float weightB = rec->m_wB[weightIdx];
+                    float weightA = rec->m_wA[weightIdx];
+                    T7(entry, lane) = LerpF(e->m_b, e->m_a, weightB);
+                    T8(entry, lane) = LerpF(e->m_b, e->m_a, weightA);
+                }
+            }
+        } else {
             g_game.IsShowingReplay();
-            m_9f0 = 0.1f;
             m_9e8 = 0.0f;
+            m_9f0 = 0.1f;
             m_9ec = 0.0f;
             m_9f4 = 1.0f;
             m_9e0 = 0.0f;
             m_9f8 = 1;
             m_a12 = false;
-            for (int i = 0; i < 8; i++)
-                for (unsigned j = 0; j < ROAD->m_count; j++) {
-                    T7(j, i) = ROAD->m_entries[j].m_speed / g_aiTuning.m_topSpeedMps;
-                    T8(j, i) = ROAD->m_entries[j].m_speed / g_aiTuning.m_minSpeedMps;
+            for (int lane = 0; lane < 8; lane++) {
+                for (unsigned entry = 0; entry < ROAD->m_count; entry++) {
+                    const CAIProfileEntry *e = &ROAD->m_entries[entry];
+                    T7(entry, lane) = e->m_speed / g_aiTuning.m_topSpeedMps;
+                    T8(entry, lane) = e->m_speed / g_aiTuning.m_minSpeedMps;
                 }
-        } else {
-            const CAIProfileRec *rec = (const CAIProfileRec *)g_pickupState[3] + slot;
-            m_9e4 = rec->m_97 * g_k3A7ED8;
-            m_9e8 = rec->m_93 * g_k3A7ED8;
-            m_9ec = rec->m_90 * g_k3A7ED8;
-            m_9f0 = rec->m_92 * g_k3A7ED8;
-            m_9e0 = m_9ec;
-            m_9f4 = rec->m_91 * g_k3A7ED8;
-            m_9f8 = rec->m_95;
-            m_a12 = (rec->m_96 & 1) == 1;
-            int n = ((CSnapSessionSlots *)g_session)->Slot6();
-            if (n == 0)
-                n = 1;
-            unsigned total = ROAD->m_count * n;
-            for (int k = 0; k < n; k++)
-                for (unsigned j = 0; j < ROAD->m_count; j++) {
-                    unsigned w = ((ROAD->m_count * k + j) * 16) / total;
-                    float wA = rec->m_wA[w];
-                    T7(j, k) = (ROAD->m_entries[j].m_a - ROAD->m_entries[j].m_b) * rec->m_wB[w] + ROAD->m_entries[j].m_b;
-                    T8(j, k) = (ROAD->m_entries[j].m_a - ROAD->m_entries[j].m_b) * wA + ROAD->m_entries[j].m_b;
-                }
+            }
         }
     }
 #undef ROAD

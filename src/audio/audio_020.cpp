@@ -106,42 +106,47 @@ void CMusicPlayerImpl::Func_1530D0()
 {
     switch (m_54c) {
     case 1:
-        if (MP_RAW(CMusicEntry *, 0x540) == 0 || m_565 != 0 || m_streamObj == 0 || m_streamObj->m_state != STREAM_PLAYING)
+        if (MP_RAW(CMusicEntry *, 0x540) == 0) {
             return;
+        } else if (0 != m_565) {
+            return;
+        } else if (m_streamObj == 0 || m_streamObj->m_state != STREAM_PLAYING) {
+            return;
+        }
         m_54c = 2;
     case 2:
-        if (!(MP_RAW(unsigned char, 0x564) & 8))
+        if (!(MP_RAW(unsigned char, 0x564) & 8)) {
             MP_RAW(int, 0x560) = m_streamObj->m_rate * m_streamObj->m_packetsDone + 5000;
+        }
         {
-            CMusicEntry *entry = MP_RAW(CMusicEntry *, 0x540);
-            const unsigned short *const *strings = g_textBank->strings;
-            g_eaTraxDisplay.m_album = (const wchar_t *)strings[entry->artistId];
-            g_eaTraxDisplay.m_artist = (const wchar_t *)strings[entry->albumId];
-            g_eaTraxDisplay.m_title = (const wchar_t *)strings[entry->titleId];
+            CMusicEntry *currentTrack = MP_RAW(CMusicEntry *, 0x540);
+            const wchar_t *artistText = (const wchar_t *)g_textBank->strings[currentTrack->artistId];
+            const wchar_t *albumText = (const wchar_t *)g_textBank->strings[currentTrack->albumId];
+            const wchar_t *titleText = (const wchar_t *)g_textBank->strings[currentTrack->titleId];
+            g_eaTraxDisplay.m_title = titleText;
+            g_eaTraxDisplay.m_artist = albumText;
+            g_eaTraxDisplay.m_album = artistText;
             g_eaTraxDisplay.m_timer = 5.0f;
         }
         m_54c = 4;
     case 4:
-        if (m_streamObj->m_rate * m_streamObj->m_packetsDone < MP_RAW(int, 0x560))
+        if (m_streamObj->m_packetsDone * m_streamObj->m_rate < MP_RAW(int, 0x560)) {
             return;
+        }
         m_54c = 5;
     case 3:
     case 5:
         g_eaTraxDisplay.m_title = 0;
         g_eaTraxDisplay.m_artist = 0;
         g_eaTraxDisplay.m_album = 0;
-        unsigned char flags = MP_RAW(unsigned char, 0x564);
         if (m_54c == 3) {
-            flags |= 8;
+            MP_RAW(unsigned char, 0x564) |= 8;
             m_565 = 0;
-            MP_RAW(unsigned char, 0x564) = flags;
-            m_54c = 1;
         } else {
-            flags &= 0xF7;
+            MP_RAW(unsigned char, 0x564) &= 0xF7;
             m_565 = 1;
-            MP_RAW(unsigned char, 0x564) = flags;
-            m_54c = 1;
         }
+        m_54c = 1;
     }
 }
 

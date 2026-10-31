@@ -152,15 +152,16 @@ bool IsEventOnCourse(int event, int region, int course)
     return false;
 }
 
-// FUNCTION: 0x00158120 (NONMATCHING lea esi courses ptr scheduled before xor eax i=0, game after; tried: i declared first, comma for-init, indexed g_courses - all worse; suspect: scheduling tie; best score 6)
+// FUNCTION: 0x00158120 (matched: `int start = CourseStart(region); int i;` declared before the loop, indexed g_courses[start + i])
 int GetEventCourse(int event, int region)
 {
     CONV_STACK(region);
     CgsID e = g_events[event];
     CgsID id = CourseOfTrack(GetEventTrack(e < kNumEventGroups ? g_eventGroups[e][0] : e));
-    const CgsID *courses = &g_courses[CourseStart(region)];
-    for (int i = 0; i < CourseCount(region); i++, courses++) {
-        if (id == *courses)
+    int start = CourseStart(region);
+    int i;
+    for (i = 0; i < CourseCount(region); i++) {
+        if (id == g_courses[start + i])
             return i;
     }
     return -1;

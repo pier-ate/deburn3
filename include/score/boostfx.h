@@ -40,8 +40,8 @@ extern float g_boostFxB;                // 0x007397C4
 // 0x179C90: fills `fx` for racer `racer` (flow=ECX, racer=EDI, view=EBX, fx=ESI, bar on the stack,
 // ret 4).
 // esc228: the stack param first, the scratch one (flow) last (SetupBoostFx 79 -> 73).
-void ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRacer *racer, CBoostFx *fx,
-                    CPlayerFlow *flow);
+void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRacer *racer, CBoostFx *fx,
+                              CPlayerFlow *flow);
 // 0x179FD0: racer=EAX (or 0), view=EBX, fx on the stack (caller-pop).
 void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx);
 

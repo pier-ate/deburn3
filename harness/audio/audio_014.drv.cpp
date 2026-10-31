@@ -78,6 +78,11 @@ void *volatile harness_escape_amb[] = {&g_ambMaxPitchGain, &g_ambMinPitchGain, &
     &g_ambSqueakVolumeRange, &g_ambRailsVolume, &g_ambMaxDistance, &g_ambMinDistance, &g_ambSqueakBasePitch,
     &g_ambSqueakPitchRange, &g_ambSqueakLength, &g_ambSqueakGap, &g_ambSqueakLengthVar, &g_ambSqueakGapVar,
     &g_ambGroup, &g_ambCfgPath, &g_ambTuningRegistered};
+static CAmbientSlots *g_resetSlots;
+static bool g_resetOk;
+// CAmbientSlots::Reset's caller (0x13EE8C) isn't aligned in the game: reach it through a pointer held in data.
+static void ResetCaller() { g_resetOk = g_resetSlots->Reset(); }
+static void (*volatile g_resetCaller)() = &ResetCaller;
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
 
@@ -101,8 +106,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     banks->Init();                      // 0x13E990 (this=EAX)
     AudioGameInitCaller((CAudioGame *)audio);
     slot->InitTuning();                 // 0x143502: mov eax,ebp (the 16-slot loop)
-    if (loop->Init())                   // 0x145F27 (this=EAX)
-        r++;
+    // CAmbientLoop::Init's only caller is CAmbientSlots::Reset (0x145F27, this=EAX), in the unit.
     loop->m_00 = g_abPick();            // 0x14266E: this in EDI across the call
     loop->StopVoice();
     r += loop->m_00;
@@ -112,8 +116,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     AmbientLoopStart(loop);             // 0x14277d (loop pushed)
     AmbientLoopStartSkid(loop);         // 0x14279b (loop pushed)
     ((CAudioGame1A90 *)audio)->Func_145F60();   // 0x13F0B7 (this pushed)
-    if (audio->Reset())                 // 0x13EE8C (this pushed)
-        r++;
+    // 0x13EE8C (this pushed): the game's caller doesn't align for Reset, so CAmbientLoop::Init realigns itself.
+    g_resetSlots = audio;
+    g_resetCaller();
+    r += g_resetOk;
     CAmbientVoice *av = (CAmbientVoice *)((char *)slot + 0x10);
     av->Reset(r, g_abPick());           // 0x147828 (this=EDI, two pushes)
     GetVehicleModelPath(id, slot->m_15 != 0, out);   // 0x148F5D

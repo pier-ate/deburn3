@@ -38,15 +38,19 @@ void CB3OnePlayerStage::Reset()
     owner = 0;
 }
 
-// FUNCTION: 0x0001a000 ?Start@CB3OnePlayerStage@@  (NONMATCHING: block order only; the game places the `g_raceStartDelay > 0` return after the StartRace failure return. if/goto/nesting/inline-helper shapes tried; esc33: `if (delay <= 0) {..} else return false;` (the 0x12790 fix) moves the delay return to the function end, past the body; goto-fail for one or both returns, result variable, do/while(0)+break, four inline RaceBegin helper shapes, StartRace result local: 15-61 lines. One goto label for both returns gives one block with EBX pushed at entry; the game has two copies (StartRace path without xor) with the delay copy placed second; sv21_07 also tried: `bool ok = StartRace(); if (!ok) return ok;` flat/nested (same 28), ok-flag set in if/else then one test, goto fail/run labels in game block order, `||`/`&&` with comma-expr owner fix, g_fe store duplicated into both arms: none better; best score 28)
+// FUNCTION: 0x0001a000 ?Start@CB3OnePlayerStage@@  (matched via a `bool raceStarted` flag set inside `if (delay <= 0)` and tested after it: the delay return then lands after the StartRace failure return)
 bool CB3OnePlayerStage::Start()
 {
     g_fe_5A3759 = false;
-    if (g_raceStartDelay > 0)
-        return false;
-    if (g_localOwnerId != 1)
-        g_localOwnerId = 1;
-    if (!StartRace())
+    bool raceStarted = false;
+    if (g_raceStartDelay <= 0) {
+        if (g_localOwnerId != 1)
+            g_localOwnerId = 1;
+        if (!StartRace())
+            return false;
+        raceStarted = true;
+    }
+    if (!raceStarted)
         return false;
     g_racePad = &g_game.input.pads[g_game.input.padOfPlayer[g_raceLocalPlayer]];
     g_raceViewReset = true;
@@ -114,16 +118,18 @@ void DrawWorldTime()
     DrawFontString(g_font, wtext, x, y, size, colour);
 }
 
-// FUNCTION: 0x0001a6a0  (NONMATCHING: the `and esp,-8` frame now matches (esc5 R7b: a provider of four aligned objects: CONV_ALIGN_NEED plus the camera/boost/entity callees, ALIGN_NEED in their stand-ins); DrawRaceMessages now takes racer in EAX as the game; left: the game reuses EDI (&g_viewCamera) for UpdateBoostEffects' camera (mov ebx,edi) and loads mode into ECX, ours rematerialises the constant and uses EAX; tried: fixing DrawRaceMessages' entry 28->26; suspect: a camera pointer local or SetupBoostFx stand-in convention; best score 26)
+// FUNCTION: 0x0001a6a0  (matched with a `CViewCamera *camera = &g_viewCamera` local (EDI reused for UpdateBoostEffects' camera) and a `CTaskMode *currentMode = mode` local; CONV_ALIGN_NEED gives the `and esp,-8` frame)
 void CB3OnePlayerStage::Render()
 {
     CONV_ALIGN_NEED();
-    g_viewCamera.Update();
+    CViewCamera *camera = &g_viewCamera;
+    camera->Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
-    UpdateBoostEffects(g_raceState.racerPool, &g_viewCamera, &g_boostEffectView);
+    UpdateBoostEffects(g_raceState.racerPool, camera, &g_boostEffectView);
     g_world.BeginFrame();
+    CTaskMode *currentMode = mode;
     bool paused;
-    if (mode && mode->IsPaused(0))
+    if (currentMode && currentMode->IsPaused(0))
         paused = true;
     else
         paused = false;
@@ -224,20 +230,25 @@ struct CNetRaceCar
 };
 extern CNetRaceCar g_netRaceCars[];     // 0x0074A7C0
 
-// FUNCTION: 0x0001a930 ?Start@CB3OnlineStage@@UAE_NXZ (NONMATCHING: the body follows the game (cases 1-6 fall through, buddy login, race view set-up) but the game's switch has a 24-entry byte table (cmp 0x17; labels 7..0x18 map to the default block; ours folds them into default: cmp 5), `this` lives in ESI (ours EBX), the `g_raceStartDelay > 0` return is placed after the StartRace failure return (as CB3OnePlayerStage::Start 0x1A000) and the store order of the case-1 flags differs; the switch now lowers to the game's `cmp 0x17` byte table because cases 7..24 and default all `goto dflt;` into one shared body (56, was 76); the car slot is indexed per iteration `&g_netRaceCars[i]` (50); the delay return is a goto to a shared `noStart: return false;` at the end (no change). Still differs: the delay-false tail (game puts `xor al,al` at the end, ours inlines it at the top: `jle +0x1a` vs `jg +0x39`), the case-6 buddy-login store `mov [0x57c29c],5` (game immediate, ours a register), and the case-1 loop-guard order. tried: case 7..24 labels before default, car pointer walk, hoisted m_numPlayers (154), whole body inside `if (delay <= 0)` (81), StartRace nested in one if (115), int noHost (159); suspect: the early-return tail placement and the FeBuddyLogin inline's constant store; best score 50)
+// FUNCTION: 0x0001a930 ?Start@CB3OnlineStage@@UAE_NXZ (matched: `bool started` flag like CB3OnePlayerStage::Start, case 24 shares case 1, cases 7..23 and default `goto dflt`, the buddy login written out in case 6, m_174 stored after g_40E128)
 // Start-up state machine (step 1..6 fall through one another, anything else finishes): link the
 // net players to cars, sort the players, log the buddy client in, then the race view set-up of
 // CB3OnePlayerStage::Start.
 bool CB3OnlineStage::Start()
 {
-    if (g_raceStartDelay > 0)
-        goto noStart;
-    if (g_localOwnerId != 1)
-        g_localOwnerId = 1;
-    if (!StartRace())
+    bool started = false;
+    if (g_raceStartDelay <= 0) {
+        if (g_localOwnerId != 1)
+            g_localOwnerId = 1;
+        if (!StartRace())
+            return false;
+        started = true;
+    }
+    if (!started)
         return false;
     switch (step) {
-    case 1: {
+    case 1:
+    case 24: {
         g_menuFlow.m_state630.m_81 = true;
         g_menuFlow.m_state630.m_82 = true;
         g_raceMusicId = 0x94413E09C8514CA1ui64;
@@ -275,12 +286,16 @@ bool CB3OnlineStage::Start()
             if (g_netSession.m_players[i])
                 g_netSession.m_players[i]->m_5D4 = 1;
         }
-        FeBuddyLogin(&g_buddyClient);
+        if (g_buddyClient.m_state != BUDDYSTATE_6) {
+            g_buddyClient.m_state = (EBuddyState)5;
+            BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+            BuddyApiPresence(g_buddyClient.m_ref, 5, g_buddyClient.m_presence, g_buddyClient.m_user, 0);
+        }
         step = 7;
         g_5A3718 = 0.0f;
         goto dflt;
     case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
-    case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23: case 24:
+    case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23:
         goto dflt;
     default:
     dflt:
@@ -290,14 +305,14 @@ bool CB3OnlineStage::Start()
         g_raceStartTime = g_audioTime;
         g_raceViewFlag = false;
         g_graphicsManager.SetView(0);
-        int layout = mode->HudLayout();
+        int hudLayout = mode->HudLayout();
         g_hudManager.players[0].rectMin.x = g_k3A7964;
         g_hudManager.players[0].rectMin.y = 22.0f;
         g_hudManager.players[0].rectMax.x = g_hudSafeRight;
         g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
-        g_hudManager.m_174 = layout;
         g_hudManager.layoutMode = 1;
         g_40E128 = 1;
+        g_hudManager.m_174 = hudLayout;
         g_hudManager.players[1].rectMin.x = 0.0f;
         g_hudManager.players[1].rectMin.y = 0.0f;
         g_hudManager.players[1].rectMax.x = 0.0f;
@@ -305,8 +320,6 @@ bool CB3OnlineStage::Start()
         step = 0x17;
         return true;
     }
-noStart:
-    return false;
 }
 
 // FUNCTION: 0x0001adf0 ?Stop@CB3OnlineStage@@UAEXXZ
