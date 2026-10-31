@@ -94,6 +94,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 int CLobbyClient::StartListGames(int count, int room, bool async, void *cb, int arg)
 {
     CONV_STACK(count); CONV_STACK(room); CONV_STACK(async); CONV_STACK(cb); CONV_STACK(arg);
+    g_acSink[26] <<= (int)this;             // the real one uses this in ECX (shift count pins it)
     g_acEsc[0] = cb;
     g_acEsc[1] = (void *)arg;
     g_acSink[24] = count + room + async;
@@ -102,12 +103,4 @@ int CLobbyClient::StartListGames(int count, int room, bool async, void *cb, int 
 }
 // 0x63670 CFeFade::Reset: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_acClob(); }
-// 0x216460 (EA lobby library, cdecl, outside LTCG).
-extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag)
-{
-    g_acEsc[3] = lobby;
-    g_acSink[4] = tag;
-    g_acClob();
-    return (LobbyInfoT *)g_acEsc[4];
-}
-PIN_FUNC(LobbyApiGetInfo);
+// 0x216460 LobbyApiGetInfo (EA lobby library, cdecl, outside LTCG): lobby.nogl.cpp.

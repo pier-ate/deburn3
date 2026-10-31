@@ -125,9 +125,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int a, int b)
     ONL_ALIGNED_FRAME();
     AlignedCaller1();
     AlignedCaller2(row);
-    // 0xAA4D0 calls these with this in EBX.
-    if (g_screenBrowser.IsBelowLimit(row))
-        g_onlSink[3] = 1;
     // The callbacks are passed to the lobby library as pointers.
     g_crtEsc[0] = (void *)OnlineListGames;
     g_crtEsc[1] = (void *)OnlineListAddId;

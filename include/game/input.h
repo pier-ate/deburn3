@@ -122,6 +122,14 @@ enum
 
 struct CPad;
 
+// Pad input indices tested by CPad::IsComboHeld (purpose of each not yet known).
+enum
+{
+    kPadInput12 = 12, kPadInput13 = 13,
+    kPadInput17 = 17, kPadInput18 = 18, kPadInput19 = 19,
+    kPadInput20 = 20, kPadInput21 = 21, kPadInput22 = 22, kPadInput23 = 23,
+};
+
 // Menu view of one pad: two digital-ish axes and a repeat state per menu input.
 struct CMenuInput                       // 0x17C bytes, at CPad+8
 {

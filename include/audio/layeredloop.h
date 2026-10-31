@@ -24,6 +24,8 @@ struct CLayeredLoop                     // 0x40 bytes
     void Update(bool up);                       // 0x00152290 (this=ECX, up=AL)
     void Start(int layer, CSound *sound);       // 0x00152330 (this=EBX, sound=EDX, layer on the stack, ret 4)
     void UpdateLayer(int layer);                // 0x00152400 (this=ESI, layer=EDX)
+
+    float LifeScale() const { return (float)m_life * 0.04f; }
 };
 
 #endif

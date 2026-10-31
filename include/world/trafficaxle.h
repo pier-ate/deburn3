@@ -33,6 +33,26 @@ struct __declspec(align(16)) CTrafficAxle      // 0x30 bytes
     bool Advance();                             // 0x0019DC60 (this=EAX)
     bool Probe();                               // 0x0019DDF0 (this=ESI)
     void Follow(const CVec4 *target);           // 0x0019DFD0 (this=ESI, target on the stack)
+
+    // Off every path (inlined twice in CB3TrafficVehicle::Setup 0x1A7210).
+    void Reset()
+    {
+        m_path = 0xFF;
+        m_point = -1;
+        m_driver = 0xFF;
+        m_quad[0] = 0xFFFF;
+        m_quad[1] = 0xFFFF;
+        m_quad[2] = 0xFFFF;
+        m_quad[3] = 0xFFFF;
+        m_points = 0;
+        m_pos.x = 0.0f;
+        m_pos.y = 0.0f;
+        m_pos.z = 0.0f;
+        m_pos.w = 0.0f;
+        m_dir.x = 0.0f;
+        m_dir.y = 1.0f;
+        m_dir.z = 0.0f;
+    }
 };
 
 // 0x001B2230 (seg=EAX, v0=ECX, the rest on the stack): intersects the segment seg[0]..seg[1] with

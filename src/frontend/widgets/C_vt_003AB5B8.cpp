@@ -18,20 +18,35 @@ static __forceinline void SetColour(CVec4 &dst, float x, float y, float z, float
     c.w = w;
     dst = c;
 }
+static __forceinline CVec4 MakeColour(float x, float y, float z, float w)
+{
+    CVec4 c;
+    c.x = x;
+    c.y = y;
+    c.z = z;
+    c.w = w;
+    return c;
+}
 
-// FUNCTION: 0x000c2360 (NONMATCHING the game does `add [g_feNextLayer],2` right after the layer store and the g_feWidgets link before the colour stores; we load/add the register later; tried: Register(2), open-coded, unescaped globals, driver calling g_widgetMgr.m_w4B00.Init() (no change), id tables as loops (42), dst.v = c.v (80); suspect: the scheduler sinks the global ops past the non-aliased colour temp stores, the game's temp may have been aliasable; best score 34)
-// Registers the widget (2 layers) and sets its colours (grey and a half-transparent black) and the
-// four-entry id tables at +0x50 and +0x60 to {0, -1, -2, -3}.
+// FUNCTION: 0x000c2360
+// (formerly not matching:  the game does `add [g_feNextLayer],2` right after the layer store and the g_feWidgets link before the colour stores; we load/add the register later; tried: Register(2), open-coded, unescaped globals, driver calling g_widgetMgr.m_w4B00.Init() (no change), id tables as loops (42), dst.v = c.v (80); suspect: the scheduler sinks the global ops past the non-aliased colour temp stores, the game's temp may have been aliasable; best score 34)
+// Registers the widget (2 layers) and sets its colour palette (black at half alpha, light grey, dark
+// grey) and the two four-entry slot id tables at +0x50 and +0x60 to {0, -1, -2, -3}.
 void CB3ConnectionAnimationComponent::Init()
 {
-    Register(2);
-    SetColour(Raw<CVec4>(0x70), 0.0f, 0.0f, 0.0f, 0.5f);
-    SetColour(Raw<CVec4>(0x80), 0.6f, 0.6f, 0.6f, 1.0f);
-    SetColour(Raw<CVec4>(0x90), 0.298039f, 0.298039f, 0.298039f, 1.0f);
-    SetColour(Raw<CVec4>(0xa0), 0.298039f, 0.298039f, 0.298039f, 1.0f);
-    SetColour(Raw<CVec4>(0xb0), 0.298039f, 0.298039f, 0.298039f, 1.0f);
-    SetColour(Raw<CVec4>(0xc0), 0.6f, 0.6f, 0.6f, 1.0f);
-    SetColour(Raw<CVec4>(0xd0), 0.6f, 0.6f, 0.6f, 0.5f);
+    m_active = false;
+    m_0B = false;
+    m_layer = (short)g_feNextLayer;
+    g_feNextLayer += 2;
+    m_next = g_feWidgets;
+    g_feWidgets = this;
+    Raw<CVec4>(0x70) = MakeColour(0.0f, 0.0f, 0.0f, 0.5f);
+    Raw<CVec4>(0x80) = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
+    Raw<CVec4>(0x90) = MakeColour(0.29803923f, 0.29803923f, 0.29803923f, 1.0f);
+    Raw<CVec4>(0xa0) = MakeColour(0.29803923f, 0.29803923f, 0.29803923f, 1.0f);
+    Raw<CVec4>(0xb0) = MakeColour(0.29803923f, 0.29803923f, 0.29803923f, 1.0f);
+    Raw<CVec4>(0xc0) = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
+    Raw<CVec4>(0xd0) = MakeColour(0.6f, 0.6f, 0.6f, 0.5f);
     Raw<float>(0xe0) = 0.0f;
     Raw<int>(0x60) = 0;
     Raw<int>(0x64) = -1;
@@ -66,7 +81,11 @@ static __forceinline CVec4 Zero4()
 // colour presets at +0x70, +0x10 apart; 5 and 6 also tint the second group of four pairs), stepping
 // every 0.2s; between steps the colours are lerped towards the next preset.
 #pragma inline_depth(0)             // the game calls Max (0x11510) out of line here
-static __forceinline int MaxOutOfLine(int a, int b) { return Max(a, b); }
+static __forceinline int MaxOutOfLine(int a, int b)
+{
+    short b_1 = b;
+    return Max(a, b_1);
+}
 #pragma inline_depth()
 // Field views of the update (offsets from the widget): sprites +0x10 (pairs; the second group of
 // four pairs starts at +0x30), colour states +0x50 (+0x60: their restart values), colour presets
@@ -74,6 +93,8 @@ static __forceinline int MaxOutOfLine(int a, int b) { return Max(a, b); }
 #define FE_B8_STATE     ((int *)((char *)this + 0x50))
 #define FE_B8_COL(k)    (((CVec4 *)((char *)this + 0x70))[k])
 #define FE_B8_TIMER     (*(float *)((char *)this + 0xe0))
+#pragma inline_depth(0)
+#pragma inline_depth()
 void CB3ConnectionAnimationComponent::Slot0(int arg)
 {
     if (g_feScreenPhase != 5)
@@ -184,9 +205,10 @@ void CB3ConnectionAnimationComponent::Release()
     g_feTexDict.FreeInline(spr[9], m_layer + 1);
     g_feTexDict.FreeInline(spr[10], m_layer + 1);
     g_feTexDict.FreeInline(spr[11], m_layer + 1);
+    short tmp0 = m_layer;
     g_feTexDict.FreeInline(spr[12], m_layer + 1);
-    g_feTexDict.FreeInline(spr[13], m_layer + 1);
+    g_feTexDict.FreeInline(spr[13], tmp0 + 1);
     g_feTexDict.FreeInline(spr[14], m_layer + 1);
     g_feTexDict.FreeInline(spr[15], m_layer + 1);
-    g_feTexDict.FreeInline(spr[16], m_layer + 1);
+    g_feTexDict.FreeInline(spr[16], 1 + m_layer);
 }

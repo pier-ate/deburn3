@@ -35,6 +35,8 @@ struct CRoadSeg
     char          m_pad01[3];
     CRoadTrack   *m_track;              // +0x04
 
+    CRoadNode *Node(unsigned short n) { return &m_track->m_nodes[n]; }
+
     bool      IsBefore(unsigned short a, unsigned short b); // 0x174A50 (this=EAX, a on the stack, b=ESI; ret 4)
     void      Func1746F0(unsigned short node, CVec4 *out);  // 0x1746F0 (this=ECX, ret 8)
     CRoadSeg *Step(unsigned short *node, int link);         // 0x175360 (this=EAX, node=ECX, link on the stack; ret 4)

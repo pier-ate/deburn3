@@ -20,22 +20,21 @@ extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen 
 extern float g_fe_56B3D8;               // 0x0056B3D8 (placeholder: the menu width)
 
 // FUNCTION: 0x0007adf0 ?Activate@C_vt_003ABFBC@@
-// Matched once g_fe_56B3D8 left the harness escape array: an escaped global may alias this->m_10,
-// so the `m_10 = -1` store could not sink below its load (sv81_09).
-// The debug unlock menu: becomes the current screen, fills in its four choices and lays the list out.
+// Opens the debug unlock menu: makes it the current screen, allocates the nine item texts,
+// fills in the four choice labels, builds the item list and sets up the list widget.
 bool C_vt_003ABFBC::Activate()
 {
     SetCurrentScreen(this);
     CFeListPos *list = &m_list;
     list->pos = m_04;
     list->count = 9;
-    int i = 0;
+    int item = 0;
     do {
         unsigned short *text = g_feTextHeap;
         g_feTextHeap += 64;
-        m_texts[i] = text;
-        i++;
-    } while (i < 9);
+        m_texts[item] = text;
+        item++;
+    } while (item < 9);
     Utf8ToUnicode("Unlock All", m_texts[0], 0x40);
     Utf8ToUnicode("Lock All", m_texts[1], 0x40);
     Utf8ToUnicode("Show All Race Awards", m_texts[2], 0x40);
@@ -66,27 +65,27 @@ static __forceinline void Fill(CMenuItem *m, unsigned short *t)
 // their locked/unlocked tag, the DNAS error) and copies the nine texts into the menu items.
 void C_vt_003ABFBC::BuildItems()
 {
-    char buf[0x40];
+    char text[0x40];
     SProfileRecord *profile = g_profile;
-    unsigned bonus = *(unsigned *)((char *)profile + 0x40);
+    unsigned bonusPoints = *(unsigned *)((char *)profile + 0x40);
     unsigned cash = *(unsigned *)((char *)profile + 0x44);
-    _snprintf(buf, 0x40, "BPs : %u", bonus);
-    Utf8ToUnicode(buf, m_texts[4], 0x40);
-    _snprintf(buf, 0x40, "C$s: %u", cash);
-    Utf8ToUnicode(buf, m_texts[5], 0x40);
-    _snprintf(buf, 0x36, "[%s] ", g_savedGoalMet[m_08] ? "UL" : "L");
-    Utf8ToUnicode(buf, m_texts[6], 0xA);
+    _snprintf(text, 0x40, "BPs : %u", bonusPoints);
+    Utf8ToUnicode(text, m_texts[4], 0x40);
+    _snprintf(text, 0x40, "C$s: %u", cash);
+    Utf8ToUnicode(text, m_texts[5], 0x40);
+    _snprintf(text, 0x36, "[%s] ", g_savedGoalMet[m_08] ? "UL" : "L");
+    Utf8ToUnicode(text, m_texts[6], 0xA);
     WStrNCat(m_texts[6], g_textBank->strings[g_modeTextIds3[m_08]], 0x36);
-    _snprintf(buf, 0x36, "[%s] ", profile->goalDone[m_0C] ? "UL" : "L");
-    Utf8ToUnicode(buf, m_texts[7], 0xA);
+    _snprintf(text, 0x36, "[%s] ", profile->goalDone[m_0C] ? "UL" : "L");
+    Utf8ToUnicode(text, m_texts[7], 0xA);
     WStrNCat(m_texts[7], g_textBank->strings[g_goalTextIds[m_0C]], 0x36);
-    _snprintf(buf, 0x40, "DNAS err : %u", g_dnasError);
-    Utf8ToUnicode(buf, m_texts[8], 0x40);
+    _snprintf(text, 0x40, "DNAS err : %u", g_dnasError);
+    Utf8ToUnicode(text, m_texts[8], 0x40);
     for (int i = 0; i < 9; i++) {
-        CMenuItem *m = &m_menu[i];
-        m->text = m_texts[i];
-        m->enabled = false;
-        m->highlight = false;
+        CMenuItem *item = &m_menu[i];
+        item->text = m_texts[i];
+        item->enabled = false;
+        item->highlight = false;
     }
 }
 
@@ -162,6 +161,8 @@ static __forceinline void StartForward(int result, bool flag)
     g_feFlag_55927F = flag;
     g_feScreenTimer = restart;
     g_feScreenPhase = 3;
+    if (result < 3)
+        g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)
@@ -187,136 +188,107 @@ static __forceinline void StartBack(int result, bool flag)
     }
 }
 
-// FUNCTION: 0x0007af50 ?Slot0@C_vt_003ABFBC@@UAEXXZ (NONMATCHING structure differs only in the forward-fade tails: the game has one copy of the phase stores for cases 0/1 (laid out right after case 0, case 1 jumps to it), one for cases 2/3 (after case 3) and one shared sound tail, we expand StartForward in each case; the remaining arms (back, cursor, the five value rows) match; tried: separate vs shared case bodies, direct g_dnasError reads (fixed the DNAS arm))
+// FUNCTION: 0x0007af50 ?Slot0@C_vt_003ABFBC@@UAEXXZ
+// (case 7's `profile` local copy of g_profile gives the game's load order: profile into EAX before m_0C.)
 // Per-frame input of the debug unlock menu: accept runs the chosen row (unlock/lock all, show the
 // award screens, step a goal), back leaves, up/down move the cursor and left/right change the
 // value of the row (two profile counters, the goal index, the mode index, the DNAS error).
 void C_vt_003ABFBC::Slot0()
 {
-    if (g_feScreenPhase != 5)
+    if (g_feScreenPhase != 5) {
         return;
-    COnlinePlayerInput *in = &g_onlinePlayers[g_onlineActivePlayer];
-    if (PadWord(in, 0x40)) {
+    }
+    COnlinePlayerInput *input = (g_onlinePlayers + g_onlineActivePlayer);
+    if (PadWord(input, 0x40)) {
         m_04 = m_list.pos;
         switch (m_list.pos) {
-        case 0:
+        case 0 :
             Profile_1BFD0(g_profile);
-            g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
             StartForward(2, false);
             break;
-        case 1:
+        case 1 :
             Profile_1C1D0(g_profile);
-            g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
             StartForward(2, false);
             break;
-        case 2:
-            g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
+        case 2 :
             g_fe_4A1D44 = true;
             StartForward(2, false);
             break;
-        case 3:
-            g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
+        case 3 :
             g_fe_4A1D44 = true;
             StartForward(2, false);
             break;
-        case 6:
+        case 6 :
             RaiseGoalCounter(m_08);
             BuildItems();
             break;
-        case 7: {
-            char *flag = (char *)(m_0C + (int)g_profile + 0x433);
-            *flag = *flag == 0;
-            BuildItems();
-            break;
-        }
+        case 7 :
+            {
+                SProfileRecord *profile = g_profile;
+                profile->goalDone[m_0C] = !profile->goalDone[m_0C];
+                BuildItems();
+                break;
+            }
         }
         return;
     }
-    if (PadWord(in, 0x58)) {
+    if (PadWord(input, 0x58)) {
         StartBack(3, false);
         return;
     }
-    if (in->m_28) {
-        unsigned short pos = m_list.pos;
-        if (pos) {
-            m_list.pos = pos - 1;
+    if (input->m_28) {
+        if (m_list.pos) {
+            m_list.pos -= 1;
             return;
         }
     }
-    if (in->m_34) {
-        if (m_list.Next())
+    if (input->m_34) {
+        if (m_list.Next()) {
             return;
+        }
     }
-    unsigned short left = PadWord(in, 0x10);
-    if (!left && !PadWord(in, 0x1c))
-        return;
-    SProfileRecord *rec = g_profile;
+    unsigned short left = PadWord(input, 0x10);
+    if (!left) {
+        if (!PadWord(input, 0x1c)) {
+            return;
+        }
+    }
+    SProfileRecord *profile = g_profile;
     switch (m_list.pos) {
-    case 4: {
-        CAwardCounter *c = (CAwardCounter *)((char *)rec + 0x40);
-        if (left && c->m_value > 0) {
-            c->Adjust(-1);
-            BuildItems();
-            return;
-        }
-        if (PadWord(in, 0x1c) && c->m_value < 0xFFFFFFFF) {
-            c->Adjust(1);
-            BuildItems();
-            return;
-        }
+    case 4 :
+        if (left && *(unsigned *)((char *) profile + 0x40) > 0)
+            ((CAwardCounter *)((char *) profile + 0x40))->Adjust(-1);
+        else if (PadWord(input, 0x1c) && ((CAwardCounter *)((char *) profile + 0x40))->m_value < 0xFFFFFFFF)
+            ((CAwardCounter *)((char *) profile + 0x40))->Adjust(1);
         BuildItems();
-        return;
-    }
-    case 5: {
-        CAwardCounter *c = (CAwardCounter *)((char *)rec + 0x44);
-        if (left && c->m_value > 0) {
-            c->Adjust(-1);
-            BuildItems();
-            return;
-        }
-        if (PadWord(in, 0x1c) && c->m_value < 0xFFFFFFFF) {
-            c->Adjust(1);
-            BuildItems();
-            return;
-        }
+        break;
+    case 5 :
+        if (left && *(unsigned *)((char *) profile + 0x44) > 0)
+            ((CAwardCounter *)((char *) profile + 0x44))->Adjust(-1);
+        else if (PadWord(input, 0x1c) && ((CAwardCounter *)((char *) profile + 0x44))->m_value < 0xFFFFFFFF)
+            ((CAwardCounter *)((char *) profile + 0x44))->Adjust(1);
         BuildItems();
-        return;
-    }
-    case 6:
-        if (left && m_08 > 0) {
+        break;
+    case 6 :
+        if (left && m_08 > 0)
             m_08--;
-            BuildItems();
-            return;
-        }
-        if (PadWord(in, 0x1c) && m_08 < 19) {
+        else if (PadWord(input, 0x1c) && m_08 < 19)
             m_08++;
-            BuildItems();
-            return;
-        }
         BuildItems();
-        return;
-    case 7:
-        if (left && m_0C > 0) {
+        break;
+    case 7 :
+        if (left && m_0C > 0)
             m_0C--;
-            BuildItems();
-            return;
-        }
-        if (PadWord(in, 0x1c) && m_0C < 19) {
+        else if (PadWord(input, 0x1c) && m_0C < 19)
             m_0C++;
-            BuildItems();
-            return;
-        }
         BuildItems();
-        return;
-    case 8:
-        if (left && g_dnasError > 0) {
-            g_dnasError--;
-            BuildItems();
-            return;
-        }
-        if (PadWord(in, 0x1c) && g_dnasError < 1000)
+        break;
+    case 8 :
+        if (left && g_dnasError > 0)
+            --g_dnasError;
+        else if (PadWord(input, 0x1c) && g_dnasError < 1000)
             g_dnasError++;
         BuildItems();
-        return;
+        break;
     }
 }

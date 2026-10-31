@@ -22,9 +22,10 @@ void C_vt_003A93BC::V03(int) { g_sink = 3; }
 // 0x1637C0: path in EAX, point in EDX (caller-pop).
 void AddPoint(CCamPathObj *path, const CVec4 *p)
 {
+    // The shift needs CL before p is read, so p can't be homed in ECX (the game passes it in EDX).
     g_fsink2 = p->x;
     g_sink <<= g_sink2;
-    g_fsink = path->m_960 + g_fsink2;
+    g_fsink = path->m_960 + p->y;
     path->m_964 = (int)g_fsink2;
 }
 
@@ -60,17 +61,35 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     return m;
 }
 
+// Clobbers EAX, ECX and EDX (the real FlowScanEntries calls BreakerAddHit).
+static __declspec(noinline) void IntBusy() { g_sink = (g_sink / g_sink2) << g_sink2; }
+
 // 0x1653A0: rec in EDI, t0 in XMM0, dt in XMM1, the count in EAX.
 int FlowScanEntries(CFlowRecord *rec, float t0, float dt)
 {
     g_fsink = t0 + dt;
     int k = g_sink;
-    g_fp();
+    XmmBusy1();
+    g_fsink2 = dt;
+    XmmBusy7();
+    IntBusy();
     g_sink = *(volatile int *)rec;
     g_sink = k;
     g_sink2 = *((volatile int *)rec + 1) + k;
     g_sink2 = k + 1;
     return g_sink;
+}
+
+// Uses all eight XMM registers (the real PosAt's spline maths does; the caller spills around it).
+__m128 g_xmmBusy[8];
+static __declspec(noinline) void XmmBusy7Hi()
+{
+    __m128 a = g_xmmBusy[0], b = g_xmmBusy[1], c = g_xmmBusy[2], d = g_xmmBusy[3];
+    __m128 e = g_xmmBusy[4], f = g_xmmBusy[5], g = g_xmmBusy[6], h = g_xmmBusy[7];
+    g_xmmBusy[0] = _mm_mul_ps(_mm_add_ps(_mm_mul_ps(a, b), _mm_mul_ps(c, d)),
+                              _mm_add_ps(_mm_mul_ps(e, f), _mm_mul_ps(g, h)));
+    g_xmmBusy[1] = _mm_sub_ps(_mm_add_ps(a, c), _mm_add_ps(e, g));
+    g_xmmBusy[2] = _mm_sub_ps(_mm_add_ps(b, d), _mm_add_ps(f, h));
 }
 
 // 0x163C90: this in EDX, the return slot in EAX, t on the stack (ret 4); an 8-aligned frame.
@@ -79,9 +98,11 @@ CVec4 CCamPathObj::PosAt(float t)
     CONV_STACK(t);
     CVec4 r;
     ALIGN_NEED();
-    g_fsink = m_960 * t;
+    for (int i = g_sink2; i; i--)       // the key walk: the counter takes ECX, this EDX
+        g_fsink = m_960 * t;
     r.x = g_fsink;
-    g_fp();
+    XmmBusy7Hi();
+    r.y = (float)g_sink;
     return r;
 }
 

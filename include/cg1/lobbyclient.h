@@ -311,6 +311,15 @@ public:
     void Login(const char *name, const char *pass, int unused);     // 0x1BA7E0 (slot 10, this=ECX, ret 0xC): 'NAME'/'PASS'/'TOS' then the 'GTAG' session send
     int  StartListGames(int count, int room, bool async, void *cb, int arg);   // 0x1BB1E0 (slot 46, this=ECX, ret 0x14): 'gsea' request
 
+    // Values of m_error while ProcessLoginState runs the login sequence.
+    enum LoginState {
+        LOGIN_IDLE = 0,
+        LOGIN_WAIT_SELF_INFO = 1,       // waiting for our own account info
+        LOGIN_WAIT_LOOKUP = 2,          // waiting for the 'gget' lookup reply
+        LOGIN_PICK_ROOM = 3,            // list the rooms, move into ours
+        LOGIN_WAIT_MOVE = 4             // waiting for the room move reply
+    };
+
     LobbyApiRefT *m_lobby;              // +0x04
     void       *m_session;              // +0x08 destroyed by 0x21B0A0 on logout
     char        m_pad0c[0x10 - 0x0c];

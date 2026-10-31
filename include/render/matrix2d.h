@@ -15,6 +15,10 @@ struct CMatrix2D
     CMatrix2D() {}
     CMatrix2D(const CVec2 &ax, const CVec2 &ay, const CVec2 &at) : x(ax), y(ay), t(at) {}
     CMatrix2D(const CVec2 &ax, const CVec2 &ay) : x(ax), y(ay), t(0.0f, 0.0f) {}
+    CMatrix2D(float xx, float xy, float yx, float yy, float tx, float ty)
+        : x(xx, xy), y(yx, yy), t(tx, ty) {}
+    // A rotation (no translation) from its cosine and sine.
+    CMatrix2D(float c, float s) : x(c, -s), y(s, c), t(0.0f, 0.0f) {}
 };
 
 // 0x48090: dst and src on the stack (caller pops), count in ECX, matrix in EAX. dst may equal src.

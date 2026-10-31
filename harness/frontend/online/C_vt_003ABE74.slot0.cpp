@@ -19,22 +19,80 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 bool g_titleKeySet;
 
-// 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; calls out, returns AL.
+// 0x17BB0 CInput::GetPads: the real body (game_002); this=EDX, out=EDI, player=AL.
+void CInput::GetPads(CPad *out[kNumPads], char player)
+{
+    if (player < 0) {
+        for (char i = 0; i < kNumPads; i++)
+            out[i] = &pads[i];
+        return;
+    }
+    if (m_b3b[player]) {
+        memset(out, 0, sizeof(CPad *) * kNumPads);
+        out[padOfPlayer[player]] = &pads[padOfPlayer[player]];
+        return;
+    }
+    for (char i = 0; i < kNumPads; i++)
+        out[i] = &pads[i];
+    for (char p = 0; p < kNumPlayers; p++) {
+        if (m_b3b[p])
+            out[padOfPlayer[p]] = 0;
+    }
+}
+// 0x17790 MenuAccept (this=ESI), 0x17810/0x17850/0x17890/0x17990 (this=EDX): the real bodies (game_001/002),
+// player=AL passed straight on to GetPads, returns AL.
 bool CInput::MenuAccept(char player)
 {
-    if (player < 0)
-        g_s0Sink[2] = 1;
-    g_s0Clob();
-    m_b38 = padOfPlayer[0];
-    return pads[1].index != 0;
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i] && list[i]->menu.rep[4].pressed) {
+            m_b38 = i;
+            return true;
+        }
+    }
+    return false;
 }
-// 0x17810/0x17850/0x17890/0x17990: this=EDX, player=AL, returns AL.
-static void __fastcall S0MenuSink(int a, int b) { g_s0Sink[20] = a + b; g_s0Clob2(); }
-PIN_FUNC(S0MenuSink);
-bool CInput::MenuBack(char player) { g_s0Sink[16] = player; S0MenuSink(1, (int)this); return g_s0Sink[17] != 0; }
-bool CInput::MenuUp(char player) { g_s0Sink[16] = player; S0MenuSink(2, (int)this); return g_s0Sink[18] != 0; }
-bool CInput::MenuDown(char player) { g_s0Sink[16] = player; S0MenuSink(3, (int)this); return g_s0Sink[19] != 0; }
-bool CInput::MenuPressed10(char player) { g_s0Sink[16] = player; S0MenuSink(4, (int)this); return g_s0Sink[21] != 0; }
+bool CInput::MenuBack(char player)
+{
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i] && list[i]->menu.rep[6].pressed)
+            return true;
+    }
+    return false;
+}
+bool CInput::MenuUp(char player)
+{
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i] && list[i]->menu.rep[2].pressed)
+            return true;
+    }
+    return false;
+}
+bool CInput::MenuDown(char player)
+{
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i] && list[i]->menu.rep[3].pressed)
+            return true;
+    }
+    return false;
+}
+bool CInput::MenuPressed10(char player)
+{
+    CPad *list[kNumPads];
+    GetPads(list, player);
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i] && list[i]->menu.rep[10].pressed)
+            return true;
+    }
+    return false;
+}
 
 // 0xCBDA0 CFeListPos::Prev (this=ECX) and 0xCBDC0 Next (this=EAX): the real bodies.
 bool CFeListPos::Prev()

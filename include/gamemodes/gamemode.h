@@ -229,6 +229,20 @@ public:
     int   m_state;                                      // +0x60
 };
 
+// States of the C_vt_003A9528 mode's state machine (m_state, +0x60).
+enum ModeFlowState
+{
+    MODE_STATE_START = 0,
+    MODE_STATE_MUSIC_UP = 1,
+    MODE_STATE_NET_CLOCK = 2,
+    MODE_STATE_SYNC_OWNER = 3,
+    MODE_STATE_SYNC_GUEST = 4,
+    MODE_STATE_LOBBY_IDLE = 5,
+    MODE_STATE_RACING = 6,
+    MODE_STATE_FRONT_END_READY = 7,
+    MODE_STATE_DONE = 8
+};
+
 class C_vt_003A9528 : public CModeCStated
 {
 public:

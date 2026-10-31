@@ -145,14 +145,14 @@ DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *
             stream->m_readOffset -= STREAM_RING_SIZE;
     }
     if (stream->m_readOffset + size > STREAM_RING_SIZE) {
+        BYTE *wrap = stream->m_wrap;
         DWORD first = STREAM_RING_SIZE - stream->m_readOffset;
         memcpy(stream->m_wrap, stream->m_ring + stream->m_readOffset, first);
-        BYTE *dst = stream->m_wrap + first;
         stream->m_available -= first;
         stream->m_readPos += first;
         DWORD rest = size - first;
         stream->m_readOffset = 0;
-        memcpy(dst, stream->m_ring, rest);
+        memcpy(stream->m_wrap + first, stream->m_ring, rest);
         stream->m_readOffset += rest;
         stream->m_readPos += rest;
         stream->m_available -= rest;
@@ -169,33 +169,32 @@ DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *
 }
 
 // FUNCTION: 0x001ce3b0
-// esc37: buffer arrives in EDI only when the body leaves EDI free: the descriptor zeroing (desc before format) and one
-// `data` local for the ring/data size (computed once after m_packets) keep size in ECX instead of a callee-saved home.
-// `buffer` holds the bank header (0x800), the decoded packets and the ring at its end.
-void CAudioStream::Init(BYTE *buffer, CFileDevice *device, int size)
+// Creates the DirectSound stream (stereo 16-bit 44.1 kHz PCM), sets its mix volumes, and carves the
+// caller's buffer into the bank header (0x800), the decoded packets and the ring at its end.
+void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
 {
-    CONV_STACK(device);
-    CONV_STACK(size);
-    DSSTREAMDESC desc = { 0 };
-    WAVEFORMATEX format = { 0 };
-    format.wFormatTag = WAVE_FORMAT_PCM;
-    format.nChannels = 2;
-    format.nSamplesPerSec = 44100;
-    format.wBitsPerSample = 16;
-    format.nBlockAlign = 4;
-    format.nAvgBytesPerSec = 44100 * 4;
-    desc.dwMaxAttachedPackets = STREAM_NUM_PACKETS;
-    desc.lpwfxFormat = &format;
-    desc.lpfnCallback = StreamPacketDone;
-    desc.lpvContext = this;
-    DirectSoundCreateStream(&desc, &m_stream);
+    CONV_STACK(fileDevice);
+    CONV_STACK(bufferSize);
+    DSSTREAMDESC streamDesc = { 0 };
+    WAVEFORMATEX pcmFormat = { 0 };
+    pcmFormat.wFormatTag = WAVE_FORMAT_PCM;
+    pcmFormat.nChannels = 2;
+    pcmFormat.nSamplesPerSec = 44100;
+    pcmFormat.wBitsPerSample = 16;
+    pcmFormat.nBlockAlign = 4;
+    pcmFormat.nAvgBytesPerSec = 44100 * 4;
+    streamDesc.dwMaxAttachedPackets = STREAM_NUM_PACKETS;
+    streamDesc.lpwfxFormat = &pcmFormat;
+    streamDesc.lpfnCallback = StreamPacketDone;
+    streamDesc.lpvContext = this;
+    DirectSoundCreateStream(&streamDesc, &m_stream);
     SetMixBins();
     m_volume = 1.0f;
     SetMixVolumes(1.0f, 0.708f, 0.0f, 0.125f);
     m_packets = buffer + STREAM_HEADER_SIZE;
-    int data = size - STREAM_RING_SIZE - STREAM_HEADER_SIZE;
+    int dataSize = bufferSize - STREAM_RING_SIZE - STREAM_HEADER_SIZE;
     m_224 = STREAM_HEADER_SIZE;
-    m_ring = m_packets + data;
+    m_ring = m_packets + dataSize;
     m_1C = STREAM_HEADER_SIZE;
     m_available = 0;
     m_writeOffset = 0;
@@ -211,15 +210,15 @@ void CAudioStream::Init(BYTE *buffer, CFileDevice *device, int size)
     m_file = NULL;
     m_decoder = NULL;
     m_header = (SStreamBankHeader *)buffer;
-    m_228 = data;
+    m_228 = dataSize;
     m_ringSize = STREAM_RING_SIZE;
     m_wrap = m_ring + STREAM_RING_SIZE;
-    m_device = device;
+    m_device = fileDevice;
     m_handle = INVALID_HANDLE_VALUE;
 }
 
 // FUNCTION: 0x001ce500
-// Opens a music bank and reads its header and song table (one step per call).
+// Opens a music bank and reads its header and song table (one step per call; returns true once ready).
 bool CAudioStream::LoadBank(const char *path)
 {
     switch (m_state) {
@@ -250,10 +249,10 @@ bool CAudioStream::LoadBank(const char *path)
             return false;
         SStreamBankHeader *header = m_header;
         m_format = (SStreamFormat *)((BYTE *)header + header->m_formatOffset);
-        unsigned int sector = m_format->m_sectorSize;
-        int size = (header->m_tableSize + header->m_tableOffset - 1 + sector) / sector * sector;
-        if (size > STREAM_HEADER_SIZE)
-            m_file->Read((BYTE *)header + STREAM_HEADER_SIZE, size - STREAM_HEADER_SIZE);
+        unsigned int sectorSize = m_format->m_sectorSize;
+        int headerAndTableSize = (header->m_tableSize + header->m_tableOffset - 1 + sectorSize) / sectorSize * sectorSize;
+        if (headerAndTableSize > STREAM_HEADER_SIZE)
+            m_file->Read((BYTE *)header + STREAM_HEADER_SIZE, headerAndTableSize - STREAM_HEADER_SIZE);
         m_state = STREAM_READ_TABLE;
     }
     case STREAM_READ_TABLE:
@@ -282,15 +281,15 @@ bool CAudioStream::Play(const char *path, int song, int offset)
         if (!LoadBank(path))
             return false;
     case STREAM_READY: {
-        BYTE *table = m_table;
-        SStreamEntry *entry = (SStreamEntry *)(song * m_format->m_entrySize + table);
+        SStreamEntry *entry = (SStreamEntry *)(m_table + m_format->m_entrySize * song);
         m_entry = entry;
         if (offset >= (int)entry->m_length)
             offset = entry->m_length - 0x2800;
         if (offset < 0)
             offset = 0;
         m_dataStart = m_header->m_dataOffset;
-        m_dataStart += entry->m_offset;
+        int start = entry->m_offset;
+        m_dataStart += start;
         m_dataEnd = (offset + 0x7ff) / 0x800 * 0x800 + m_dataStart;
         m_file->Seek(m_dataStart, FILE_BEGIN);
         m_state = STREAM_SEEKING;
@@ -379,16 +378,34 @@ void CAudioStream::SetPaused(bool pause)
     ApplyPause(pause);
 }
 
-// FUNCTION: 0x001ce9f0  (NONMATCHING: the inlined pause tail uses a load/modify/store where the game uses `and [mem]` shared by both arms' flushed paths; tried: flags copy local, joined bool + one ApplyPause, ternary bool, hand-inlined goto tail, state store per arm; esc124 also: early-return helper, `m_flags = m_flags | x`, `DWORD *flags` pointer (55), separate flushed bool (116), a duplicated clear per path (17), one ApplyPause(p) (111), return per arm (49), false arm written out with the flushed test and final clear through `DWORD *f = &m_flags` (34); suspect: game's tail block merges paths with different EAX values so it does RMW, ours forwards EAX; best score 16)
+// FUNCTION: 0x001ce9f0
+// ApplyPause written out per arm: both arms' flushed tests share one `clear:` block (the game's
+// `and [mem]`), and a stream not in a pausable state skips straight to the final state store.
 void CAudioStream::Resume()
 {
     if (m_flags & STREAMF_FLUSHED) {
         m_flags |= STREAMF_PAUSE;
-        ApplyPause(true);
-    } else {
-        m_flags &= ~STREAMF_HELD;
-        ApplyPause(false);
+        if (!(m_state == STREAM_PLAYING || m_state == STREAM_PAUSED || m_state == STREAM_STARTING ||
+              m_state == STREAM_PRIMING) || (m_flags & STREAMF_HELD))
+            goto done;
+        if (m_flags & STREAMF_FLUSHED)
+            goto clear;
+        IDirectSoundStream_Pause(m_stream, DSSTREAMPAUSE_PAUSE);
+        m_state = STREAM_PAUSED;
+        m_flags &= ~STREAMF_PAUSE;
+        goto done;
     }
+    m_flags &= ~STREAMF_HELD;
+    if (!(m_state == STREAM_PLAYING || m_state == STREAM_PAUSED || m_state == STREAM_STARTING ||
+          m_state == STREAM_PRIMING) || (m_flags & STREAMF_HELD))
+        goto done;
+    if (!(m_flags & STREAMF_FLUSHED)) {
+        IDirectSoundStream_Pause(m_stream, DSSTREAMPAUSE_RESUME);
+        m_state = STREAM_PLAYING;
+    }
+clear:
+    m_flags &= ~STREAMF_PAUSE;
+done:
     m_state = STREAM_PLAYING;
 }
 
@@ -419,9 +436,10 @@ int CAudioStream::Update()
     if (status & XMO_STATUSF_ACCEPT_OUTPUT_DATA) {
         DWORD streamStatus;
         m_stream->GetStatus(&streamStatus);
-        if (m_flags & STREAMF_FLUSHED) {
-            if (streamStatus & 0x10000)
+        if (STREAMF_FLUSHED & m_flags) {
+            if (streamStatus & 0x10000) {
                 return CountQueuedPackets();
+            }
             m_flags &= ~STREAMF_FLUSHED;
             if (m_flags & STREAMF_PAUSE) {
                 m_flags &= ~STREAMF_PAUSE;
@@ -430,44 +448,58 @@ int CAudioStream::Update()
                 SetPaused(true);
             }
         }
-        for (int count = 0; ; count++) {
-            int i;
-            for (i = 0; i < STREAM_NUM_PACKETS; i++) {
-                if (m_packetStatus[i] != XMEDIAPACKET_STATUS_PENDING)
+        {
+            long count = 0;
+            while (true) {
+                int i = 0;
+                while (STREAM_NUM_PACKETS > i) {
+                    if (m_packetStatus[i] != XMEDIAPACKET_STATUS_PENDING) {
+                        break;
+                    }
+                    i++;
+                }
+                if (i >= STREAM_NUM_PACKETS) {
                     break;
-            }
-            if (i >= STREAM_NUM_PACKETS)
-                break;
-            if (!(streamStatus & XMO_STATUSF_ACCEPT_INPUT_DATA))
-                break;
-            if (m_lastPacket || m_readPending || count >= 8)
-                break;
-            XMEDIAPACKET packet = { 0 };
-            packet.pvBuffer = m_packets + i * STREAM_PACKET_SIZE;
-            packet.dwMaxSize = STREAM_PACKET_SIZE;
-            packet.pdwCompletedSize = &m_decoded;
-            m_decoder->Process(NULL, &packet);
-            packet.pdwStatus = &m_packetStatus[i];
-            packet.dwMaxSize = m_decoded;
-            packet.pdwCompletedSize = NULL;
-            packet.pContext = NULL;
-            if (m_decoded != STREAM_PACKET_SIZE || m_entry->m_length <= m_readPos) {
-                m_lastPacket = true;
-                packet.pContext = (LPVOID)1;
-            }
-            if (m_decoded == 0) {
-                memset(packet.pvBuffer, 0, STREAM_PACKET_SIZE);
+                }
+                if (!(streamStatus & XMO_STATUSF_ACCEPT_INPUT_DATA)) {
+                    break;
+                }
+                if (m_lastPacket) {
+                    break;
+                } else if (m_readPending || count >= 8) {
+                    break;
+                }
+                XMEDIAPACKET packet = { 0 };
+                packet.pvBuffer = m_packets + i * STREAM_PACKET_SIZE;
                 packet.dwMaxSize = STREAM_PACKET_SIZE;
+                packet.pdwCompletedSize = &m_decoded;
+                m_decoder->Process(NULL, &packet);
+                packet.pdwStatus = &m_packetStatus[i];
+                packet.pdwCompletedSize = NULL;
+                packet.dwMaxSize = m_decoded;
+                packet.pContext = NULL;
+                if (m_decoded != STREAM_PACKET_SIZE || m_entry->m_length <= m_readPos) {
+                    m_lastPacket = true;
+                    packet.pContext = (LPVOID) 1;
+                }
+                if (m_decoded == 0) {
+                    memset(packet.pvBuffer, 0, STREAM_PACKET_SIZE);
+                    packet.dwMaxSize = STREAM_PACKET_SIZE;
+                }
+                if (!(m_flags & STREAMF_FLUSHED)) {
+                    m_stream->Process(&packet, NULL);
+                    m_packetsQueued++;
+                }
+                m_playPos = SetFilePointer(m_handle, 0, NULL, FILE_CURRENT) - m_dataStart;
+                m_stream->GetStatus(&streamStatus);
+                ++count;
             }
-            if (!(m_flags & STREAMF_FLUSHED)) {
-                m_stream->Process(&packet, NULL);
-                m_packetsQueued++;
-            }
-            m_playPos = SetFilePointer(m_handle, 0, NULL, FILE_CURRENT) - m_dataStart;
-            m_stream->GetStatus(&streamStatus);
         }
-        if (m_lastPacket && !(m_flags & STREAMF_FLUSHED))
-            m_stream->Discontinuity();
+        if (m_lastPacket) {
+            if (!(m_flags & STREAMF_FLUSHED)) {
+                m_stream->Discontinuity();
+            }
+        }
     }
     return CountQueuedPackets();
 }
@@ -528,6 +560,7 @@ static inline LONG VolumeToMillibels(float volume)
 }
 
 // FUNCTION: 0x001cedb0
+// Sets the stream's per-speaker mix bin volumes (front L/R, rear L/R, center, LFE) and applies them to DirectSound.
 void CAudioStream::SetMixVolumes(float front, float rear, float center, float lfe)
 {
     m_mixVolumes[0].lVolume = VolumeToMillibels(front);

@@ -88,6 +88,13 @@ typedef char CheckSize_COnlineScreen3ABDFC[sizeof(COnlineScreen3ABDFC) == 0x3C ?
 
 // g_screenMgr+0x4CEC (C_vt_003ABE8C): the password screen. m_state: 0 asks the lobby client to
 // connect, 1 waits for the login, 2 shows the error prompt (password.cpp).
+enum
+{
+    PASSWORD_STATE_WAIT_LOBBY = 0,      // waiting for the lobby client, then join with the password
+    PASSWORD_STATE_WAIT_LOGIN = 1,      // waiting for the join, then log the buddy client in
+    PASSWORD_STATE_ERROR = 2            // error prompt is showing
+};
+
 class COnlineScreen3ABE8C : public CScreen
 {
 public:

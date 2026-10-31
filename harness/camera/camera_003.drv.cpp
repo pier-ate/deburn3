@@ -15,13 +15,26 @@ static __forceinline void StoreEnd(const CVec2 &c, float f)
 }
 
 // 0xE1300: GetLayoutBoxPos inlined by hand (the caller's inliner did it), then the call.
-void DrawBox(int layout, int index, float f)
+struct __declspec(align(16)) CAligned { float v[4]; };
+CAligned g_al;
+struct CPicker { char pad[0x10]; int m_region; int m_pos; void Draw(float f); };
+CPicker g_picker;
+// esc195 wrapper form (R11): a direct call from Draw's aligned body limits GetLayoutBoxEndAt to two
+// register params (index went to the stack); through this wrapper it keeps layout=ECX, index=EDX.
+static __forceinline CVec2 BoxEndAt(int layout, int index)
 {
-    int i = LayoutBase(layout) + index;
-    g_out[4].x = (float)g_layoutBoxes[i].x;
-    g_out[4].y = (float)g_layoutBoxes[i].y;
-    g_out[2] = GetLayoutBoxEndAt(layout, index);
-    g_out[3].x = f;
+    return GetLayoutBoxEndAt(layout, index);
+}
+void CPicker::Draw(float f)
+{
+    CAligned tmp = g_al;
+    CVec2 pos = GetLayoutBoxPos(m_region, m_pos);
+    CVec2 end = BoxEndAt(m_region, m_pos);
+    tmp.v[0] += pos.x;
+    tmp.v[1] += end.x;
+    tmp.v[2] += end.y + pos.y;
+    tmp.v[3] = f;
+    g_al = tmp;
 }
 
 #pragma inline_depth(0)
@@ -37,6 +50,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CWidget *w, int i, float f)
     g_out[1].x = b.x + f;
     CVec2 b2 = GetLayoutBoxPos(w->layout, i + 2);
     g_out[1].y = b2.x + f;
-    DrawBox(w->layout, i, f);
+    g_picker.Draw(f);
 }
 #pragma inline_depth()

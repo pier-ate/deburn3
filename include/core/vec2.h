@@ -16,6 +16,14 @@ struct __declspec(align(8)) CVec2
     CVec2() {}
     CVec2(float ax, float ay) : x(ax), y(ay) {}
 
+    // In-place set. Inlined, `this` keeps its thiscall preference for ECX: the game copies the
+    // pointer (`mov ecx,esi; movss [ecx],..; movss [ecx+4],..`) at each call (0x2DF00).
+    void Set(float ax, float ay)
+    {
+        x = ax;
+        y = ay;
+    }
+
     // No out-of-line copy found yet; placed first, as in the render pilot's header (header order is address order).
     CVec2 operator+(const CVec2 &o) const
     {
@@ -32,6 +40,22 @@ struct __declspec(align(8)) CVec2
         r.x = x - o.x;
         r.y = y - o.y;
         return r;
+    }
+
+    // Componentwise +=, in place (0xDAED0 adds the layout box position into the point it built).
+    CVec2 &operator+=(const CVec2 &o)
+    {
+        x += o.x;
+        y += o.y;
+        return *this;
+    }
+
+    // Componentwise -=, in place.
+    CVec2 &operator-=(const CVec2 &o)
+    {
+        x -= o.x;
+        y -= o.y;
+        return *this;
     }
 
     // 0x0002DDC0

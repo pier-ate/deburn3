@@ -71,33 +71,32 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
 }
 
 // FUNCTION: 0x000d3af0
-// (formerly not matching: formerly not matching only the final `mov al,1`: the game returns bool, the shared declaration is void (7 harness stand-ins define it as void); everything else matches)
 // Builds the widget: a root node, a panel on the widget's layer and one on the text layer, and
 // (unless the lobby loader owns the session) a copy of the first for the shadow.
 bool C_vt_003AB4A0::Refresh()
 {
-    int layer = m_layer;
+    int panelLayer = m_layer;
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
-    int textLayer = layer + 1;
-    m_18 = (CFeSpriteDef *)FeAddChildInline(root);
+    CGt2dFrame *rootFrame = (CGt2dFrame *)g_feTexDict.m_textureId;
+    int textLayer = panelLayer + 1;
+    m_18 = (CFeSpriteDef *)FeAddChildInline(rootFrame);
     FeResetRect(m_18);
     if (g_feScreenPhase == 0)
         FeSetPos(m_18, 0.0f, g_fe_5712dc);
-    m_0c = g_feTexDict.Alloc((int)m_18, layer);
+    m_0c = g_feTexDict.Alloc((int)m_18, panelLayer);
     m_14 = g_feTexDict.Alloc((int)m_18, textLayer);
     {
-        CVec2 size(g_fe_571268, g_fe_5712a0);
-        CVec2 pivot(0.0f, 1.0f);
-        CVec2 anchor(0.0f, g_fe_571288);
-        ((CFeSpriteSetup *)m_0c)->SetupPanel(&anchor, &pivot, &size);
+        CVec2 panelSize(g_fe_571268, g_fe_5712a0);
+        CVec2 panelPivot(0.0f, 1.0f);
+        CVec2 panelAnchor(0.0f, g_fe_571288);
+        ((CFeSpriteSetup *)m_0c)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
     }
     {
-        CVec2 size2(g_fe_571268, 64.0f);
-        CVec2 pivot2(0.0f, 1.0f);
-        CVec2 anchor2(0.0f, g_fe_5712c4);
-        ((CFeSpriteSetup *)m_14)->SetupPanel(&anchor2, &pivot2, &size2);
+        CVec2 textSize(g_fe_571268, 64.0f);
+        CVec2 textPivot(0.0f, 1.0f);
+        CVec2 textAnchor(0.0f, g_fe_5712c4);
+        ((CFeSpriteSetup *)m_14)->SetupPanel(&textAnchor, &textPivot, &textSize);
     }
     if ((void *)g_session != (void *)&g_frontEnd) {
         m_10 = g_feTexDict.Alloc((int)m_18, textLayer);
@@ -122,9 +121,10 @@ __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *ds
         d[i] = s[i];
 }
 
-// FUNCTION: 0x000d3d00 ?Slot0@C_vt_003AB4A0@@ (NONMATCHING phases 2-4 only: 11 lines of float scheduling/registers differ (orig computes scale*32 into xmm0 before the x/y copies and subtracts in xmm1; ours subtracts in xmm0); jump table, frame and the other phases match; tried: FeSetPos, named CVec2 copy + y -= off, p.x=p.x, off hoisted, constructed CVec2 store, -96 expression forms (named `off` for the tail matches), FeSetPos(p.x,p.y-off) 53, CVec2 q(p.x,p.y-off) 53, p=CVec2(..) 53; `m_0c->pos = p - CVec2(0.0f, off)` gives the game's exact instruction shape (x through xmm1, subss xmm1,xmm0) but operator-'s `r` gets its own slot pair (frame 0x10 vs 8), score 38; suspect: the game's r shares p's slot: try `m_14->pos - CVec2(0,off)` without the p copy, or an inline helper whose result reuses p; best score 24)
+// FUNCTION: 0x000d3d00 ?Slot0@C_vt_003AB4A0@@
 // Slot 0: places the shadow panel (m_0c) against the text panel (m_14) while the screen fades, and
-// slides the root node with the fade (the argument is unused).
+// slides the root node with the fade (the argument is unused). Phases 2-4 raise the copied position
+// in place (CVec2::operator-=: x -= 0 round-trips x through XMM1 into the same slot).
 void C_vt_003AB4A0::Slot0(int arg)
 {
     switch (g_feScreenPhase) {
@@ -134,8 +134,8 @@ void C_vt_003AB4A0::Slot0(int arg)
         if (g_widgetMgr.m_w0D08.m_active) {
             float off = g_fe_557A60 * 32.0f;
             CVec2 p = m_14->pos;
-            p.y -= off;
-            m_0c->pos = CVec2(p.x, p.y);
+            p -= CVec2(0.0f, off);
+            m_0c->pos = p;
         }
         break;
     case 5:

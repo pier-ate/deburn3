@@ -22,18 +22,17 @@ CVec2 GetLayoutPointAt(int layout, int index)
 // FUNCTION: 0x00158840 ?GetLayoutBoxPos@@
 HEADER_INLINE(CVec2 GetLayoutBoxPos(int layout, int index))
 
-// FUNCTION: 0x001588a0 ?GetLayoutBoxEndAt@@ (NONMATCHING index arrives on the stack not in EDX, so XMM numbers/load order shift; tried: plain twin instead of HEADER_INLINE copy, index-first add, swapped decl, pointer to row, CVec2 ctor return, out-pointer form, caller storing straight to a global; suspect: body shape that makes the allocator keep index in EDX, maybe an out-param or different row read; best score 27)
+// FUNCTION: 0x001588a0 ?GetLayoutBoxEndAt@@
 // The plain twin of the header inline GetLayoutBoxEnd (R6e): 0xE12D0 calls it out of line with
-// layout=ECX, index=EDX, return slot=EAX; a COMDAT copy of the inline would keep index on the stack.
+// layout=ECX, index=EDX, return slot=EAX (the driver calls it through an esc195 wrapper, R11).
+// The schedule (x loaded first, the adds kept in the size registers) needs the position built
+// first, the width read twice without a named local, and the size vector added to in place.
 CVec2 GetLayoutBoxEndAt(int layout, int index)
 {
     int i = LayoutBase(layout) + index;
-    float x = (float)g_layoutBoxes[i].x;
-    float y = (float)g_layoutBoxes[i].y;
-    float w = (float)g_layoutBoxes[i].w;
-    float sw = w * 400.0f;
-    CVec2 r;
-    r.x = sw * (1.0f / 416.0f) + x;
-    r.y = w + y;
+    CVec2 pos((float)g_layoutBoxes[i].x, (float)g_layoutBoxes[i].y);
+    float sw = (float)g_layoutBoxes[i].w * 400.0f;
+    CVec2 r(sw * 0.00240384624f, (float)g_layoutBoxes[i].w);
+    r += pos;
     return r;
 }

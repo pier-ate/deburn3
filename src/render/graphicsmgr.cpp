@@ -38,8 +38,8 @@ void CreateSurface(D3DSurface *surface, UINT width, UINT height, D3DFORMAT forma
 }
 
 // FUNCTION: 0x0003d500
-// The same for a tiled render target: tile register `tileIndex` covers the surface, with the
-// height rounded up to 16 lines and the size to the tile alignment.
+// Allocates write-combined memory for a render target surface and covers it with tile register
+// `tileIndex`, with the height rounded up to 16 lines and the size to the tile alignment.
 void CreateTiledSurface(DWORD tileIndex, D3DSurface *surface, UINT width, UINT height, D3DFORMAT format)
 {
     UINT pitch = GetFormatBitsPerPixel(format) * width >> 3;
@@ -92,9 +92,9 @@ struct RwXbStartParams
     RwXbVideoMode *mode;
 };
 
-// FUNCTION: 0x0003d690 ?OpenRenderWare@CGraphicsManager@@QAEXXZ (NONMATCHING the game keeps the constant 0 in EBX (cmp al,bl / push ebx / byte stores) and ours picks 1 (EBX=1, test al,al, immediate 0 stores); the inlined GetDepthStencilSurface2 uses cmp ecx,ebx in the game and test ecx,ecx here; PAL arms laid out the other way round; tried: ternary vs if for flags, refresh/flags order, mode field store orders, AV-pack compare form, stdcall Clear/Swap stand-ins, forceinline GetDepthStencilSurface2 stand-in)
-// Brings RenderWare up in the video mode the console is set to (this in ESI), then clears and
-// swaps the first two frames.
+// FUNCTION: 0x0003d690 ?OpenRenderWare@CGraphicsManager@@QAEXXZ (MATCH: PAL_60Hz set keeps 60 Hz, and the PAL arms share one
+// Brings RenderWare up in the video mode the console is set to (PAL50/PAL60/NTSC, 480p HDTV,
+// widescreen), then clears and swaps the first two frames to blank the screen.
 void CGraphicsManager::OpenRenderWare()
 {
     m_bitsPerPixel = 32;
@@ -102,55 +102,51 @@ void CGraphicsManager::OpenRenderWare()
     m_height = 480;
     m_displayWidth = 640;
     m_displayHeight = 480;
-    m_pal50 = false;
-    g_pal50Hz = false;
+    g_pal50Hz = m_pal50 = false;
     g_45B9B8 = 0;
     m_9b0 = 0;
     m_9b4 = 0;
     m_9b8 = 16;
     m_9a8 = 640;
     m_9ac = 448;
-
     RwEngineInit(NULL, 1, 0x4000);
     RwEngineFunc_1DD310(0);
     RwEngineFunc_1ED200();
-    RwXbVideoMode mode;
-    RwXbStartParams start;
-    RwEngineOpen(&mode);
-    start.mode = &mode;
-
-    mode.flags = 0x100;
-    if (m_widescreen)
-        mode.flags = 0x110;
-    if (XGetVideoStandard() == XC_VIDEO_STANDARD_PAL_I) {
+    RwXbVideoMode videoMode;
+    RwXbStartParams startParams;
+    RwEngineOpen(&videoMode);
+    startParams.mode = &videoMode;
+    videoMode.flags = 0x100;
+    if (m_widescreen) {
+        videoMode.flags = 0x110;
+    }
+    if (XC_VIDEO_STANDARD_PAL_I == XGetVideoStandard()) {
         if (XGetVideoFlags() & XC_VIDEO_FLAGS_PAL_60Hz) {
-            mode.flags |= 0x20;
-            mode.refreshRate = 60;
+            videoMode.refreshRate = 60;
         } else {
             m_pal50 = true;
             m_displayHeight = 480;
-            mode.refreshRate = 50;
+            videoMode.refreshRate = 50;
             g_pal50Hz = true;
-            mode.flags |= 0x20;
         }
+        videoMode.flags |= 0x20;
     } else {
-        if (XGetAVPack() == XC_AV_PACK_HDTV && (XGetVideoFlags() & XC_VIDEO_FLAGS_HDTV_480p)) {
-            mode.flags |= 0x40;
-            g_45B9B8 = 1;
+        if (!((XGetAVPack() == XC_AV_PACK_HDTV) && (XGetVideoFlags() & XC_VIDEO_FLAGS_HDTV_480p))) {
+            videoMode.flags |= 0x20;
         } else {
-            mode.flags |= 0x20;
+            videoMode.flags |= 0x40;
+            g_45B9B8 = 1;
         }
-        mode.refreshRate = 60;
+        videoMode.refreshRate = 60;
     }
-    mode.width = m_displayWidth;
-    mode.height = m_displayHeight;
-    mode.format = 0x12;
-    mode.backBufferCount = 1;
-    mode.multiSample = 0x11;
-    mode.depthFormat = 0x2E;
-    mode.interval = 1;
-    RwEngineFunc_1DB150(&start);
-
+    videoMode.backBufferCount = 1;
+    videoMode.width = m_displayWidth;
+    videoMode.height = m_displayHeight;
+    videoMode.format = 0x12;
+    videoMode.depthFormat = 0x2E;
+    videoMode.multiSample = 0x11;
+    videoMode.interval = 1;
+    RwEngineFunc_1DB150(&startParams);
     if (!RwEngineStart()) {
         RwEngineFunc_1DADC0();
         RwEngineFunc_1DAE20();
@@ -174,10 +170,10 @@ void __stdcall CreateBlurTargets(CGraphicsManager *gm)
     CreateSurface((D3DSurface *)gm->m_blurSurfaces[2], 160, 120, D3DFMT_LIN_R5G6B5);
     CreateSurface((D3DSurface *)gm->m_blurSurfaces[3], 160, 120, D3DFMT_LIN_R5G6B5);
 
-    for (int i = 0; i < 4; i++) {
-        D3DDevice_CreateTexture(g_blurTextureSizes[i], g_blurTextureSizes[i], 1, 0, D3DFMT_R5G6B5, 0,
-                                &gm->m_blurTextures[i]);
-        D3DTexture_GetSurfaceLevel(gm->m_blurTextures[i], 0, &gm->m_renderTargets[i]);
+    for (int level = 0; level < 4; level++) {
+        D3DDevice_CreateTexture(g_blurTextureSizes[level], g_blurTextureSizes[level], 1, 0, D3DFMT_R5G6B5, 0,
+                                &gm->m_blurTextures[level]);
+        D3DTexture_GetSurfaceLevel(gm->m_blurTextures[level], 0, &gm->m_renderTargets[level]);
     }
     gm->m_renderTargetCount = 4;
 }
@@ -287,33 +283,6 @@ void CGraphicsManager::Construct()
     GM_VS(g_vsDecl387604, g_vs3E9760, 0x438);
     GM_PS(g_ps3E97D8, 0x43C);
     GM_PS(g_ps3E98C8, 0x440);
-    GM_VS(g_vsDecl3875A4, g_vs3EA338, 0x460);
-    GM_PS(g_ps3EA3E0, 0x464);
-    GM_VS(g_vsDecl3875A4, g_vs3EA4D0, 0x468);
-    GM_PS(g_ps3EA588, 0x46C);
-    GM_VS(g_vsDecl3875BC, g_vs3EA678, 0x418);
-    GM_PS(g_ps3EA700, 0x41C);
-    GM_VS(g_vsDecl387614, g_vs3E99B8, 0x444);
-    GM_VS(g_vsDecl387614, g_vs3E9A50, 0x448);
-    GM_PS(g_ps3E9B08, 0x44C);
-    GM_VS(g_vsDecl387640, g_vs3E9D70, 0x458);
-    GM_PS(g_ps3E9DB8, 0x45C);
-    GM_VS(g_vsDecl38762C, g_vs3E9BF8, 0x450);
-    GM_PS(g_ps3E9C80, 0x454);
-    GM_PS(g_ps3E9EA8, 0x4A4);
-    GM_VS(g_vsDecl387658, g_vs3E9F98, 0x48C);
-    GM_VS(g_vsDecl387674, g_vs3E9FF0, 0x490);
-    GM_VS(g_vsDecl38768C, g_vs3EA034, 0x494);
-    GM_PS(g_ps3EA068, 0x498);
-    GM_PS(g_ps3EA158, 0x49C);
-    GM_PS(g_ps3EA248, 0x4A0);
-    GM_VS(g_vsDecl3876A0, g_vs3EA7F0, 0x470);
-    GM_PS(g_ps3EA868, 0x474);
-    GM_PS(g_ps3EA958, 0x478);
-    GM_PS(g_ps3EAA48, 0x480);
-    GM_VS(g_vsDecl3876AC, g_vs3EAB38, 0x47C);
-    GM_PS(g_ps3EAB90, 0x488);
-    GM_VS(g_vsDecl3875A4, g_vs3EAC80, 0x484);
 
     *GM_FIELD(0x9C4) = 0x900;
     *GM_FIELD(0x9BC) = 0;
@@ -325,7 +294,7 @@ void CGraphicsManager::Construct()
     *(void **)((char *)raster + g_rasterExtOffset) = m_blurSurfaces[0];
     CRenderTarget *target = (CRenderTarget *)GM_FIELD(0x8F0);
     target->CreateFromRasters(raster, zRaster);
-    target->m_90 = 1.0f;            // this+0x980
+    target->m_90 = 1.0f;
 
     for (int i = 0; i < 256; i++) {
         BYTE v = (BYTE)(int)(pow((double)i * (1.0f / 255.0f), 0.95) * 255.0f);

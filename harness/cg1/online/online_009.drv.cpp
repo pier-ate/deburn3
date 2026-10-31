@@ -1,4 +1,5 @@
 // Harness driver for src/cg1/online/online_009.cpp.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "cg1/peerjoin.h"
 #include "common/pin.h"
 
@@ -31,3 +32,9 @@ extern "C" __declspec(dllexport) int HarnessBuddy(const char *name)
 
 // The net session registers the packet callback by address (0x100CD0).
 void (*volatile g_joinCallback)(SJoinPacket *, int, CPeerJoin *) = JoinPacketCallback;
+extern "C" __declspec(dllexport) void HarnessEntry(CPeerJoin *join, SJoinPacket *packet)
+{
+    // OnPacket's only caller in the game is JoinPacketCallback; reach it through the callback pointer
+    // so the linker picks OnPacket's registers from that call site alone.
+    g_joinCallback(packet, 0, join);
+}

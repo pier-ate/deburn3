@@ -22,6 +22,7 @@ static inline LONG GainToMillibels(float gain)
 __declspec(selectany) void *volatile g_linkEscapeMusic[] = { &g_musicRandom, &g_musicBufferClaimed };
 
 // FUNCTION: 0x00155720
+// Creates the 44.1kHz stereo DirectSound stream, sets up its mix bins, claims the shared music buffer if available, counts the user's soundtracks and resets playback state.
 void CMusicStream::Init()
 {
     DSSTREAMDESC desc = { 0 };
@@ -52,24 +53,24 @@ void CMusicStream::Init()
     SetMixLevels(1.0f, 0.83f, 0.0f, 0.14f);
     m_stream->SetHeadroom(0);
 
-    BYTE *buffer;
+    BYTE *musicBuffer;
     if (g_musicBufferOwner >= 0 && g_musicBufferOwner != g_localOwnerId) {
-        buffer = 0;
+        musicBuffer = 0;
     } else if (g_musicBufferClaimed) {
-        buffer = 0;
+        musicBuffer = 0;
     } else {
-        buffer = g_musicBuffer;
+        musicBuffer = g_musicBuffer;
         g_musicBufferClaimed = -1;
     }
-    m_buffer = buffer;
+    m_buffer = musicBuffer;
     m_bc = g_musicBufferSize;
 
-    HANDLE find = XFindFirstSoundtrack(&data);
-    if (find != INVALID_HANDLE_VALUE) {
+    HANDLE findHandle = XFindFirstSoundtrack(&data);
+    if (findHandle != INVALID_HANDLE_VALUE) {
         do
             m_numSoundtracks++;
-        while (XFindNextSoundtrack(find, &data));
-        XFindClose(find);
+        while (XFindNextSoundtrack(findHandle, &data));
+        XFindClose(findHandle);
     }
 
     memset(m_packetStatus, 0, sizeof(m_packetStatus));
@@ -88,88 +89,112 @@ void CMusicStream::Init()
 }
 
 
-// FUNCTION: 0x00155900  (NONMATCHING: the game keeps a zero in EBP across the switch and shapes the free-packet search differently; the state logic lines up)
-// The stream's state machine, run every frame; ends by applying the volume. Recursive, so it
-// keeps the declared thiscall convention.
+// FUNCTION: 0x00155900
+// (formerly not matching: : the game keeps a zero in EBP across the switch and shapes the free-packet search differently; the state logic lines up)
+// Per-frame state machine of the music stream: finishes opening the file, creates the decoder, keeps the
+// stream fed with decoded packets, tears everything down on close; ends by applying the volume. Recursive,
+// so it keeps the declared thiscall convention.
 void CMusicStream::Update()
 {
     switch (m_state) {
-    case MUSIC_OPENING: {
-        int status = m_file->Poll();
-        if (status == 2)
-            break;
-        if (m_flags & MUSICF_REOPEN) {
-            if (status == 1)
-                m_file->Close();
-            m_flags &= ~(MUSICF_REOPEN | MUSICF_CLOSE);
-            m_file = 0;
-            m_fileHandle = INVALID_HANDLE_VALUE;
+    case MUSIC_OPENING :
+        {
+            unsigned fileStatus = m_file->Poll();
+            if (fileStatus == 2) {
+                break;
+            }
+            if (m_flags & MUSICF_REOPEN) {
+                if (fileStatus == 1) {
+                    m_file->Close();
+                }
+                m_flags &= ~(MUSICF_REOPEN | MUSICF_CLOSE);
+                m_file = 0;
+                m_fileHandle = INVALID_HANDLE_VALUE;
+                m_state = MUSIC_IDLE;
+                OpenSong(m_song);
+                break;
+            }
+            if (MUSICF_CLOSE & m_flags) {
+                if (fileStatus == 1) {
+                    m_file->Close();
+                }
+                m_file = 0;
+                m_fileHandle = INVALID_HANDLE_VALUE;
+                m_state = MUSIC_IDLE;
+                m_flags &= ~MUSICF_CLOSE;
+                break;
+            }
+            m_fileHandle = m_file->m_handle;
             m_state = MUSIC_IDLE;
-            OpenSong(m_song);
+            if (!(m_flags & MUSICF_DECODER)) {
+                break;
+            }
+            CreateDecoder();
+        }
+    case MUSIC_DECODER :
+        if (!m_decoder) {
             break;
         }
-        if (m_flags & MUSICF_CLOSE) {
-            if (status == 1)
-                m_file->Close();
-            m_file = 0;
-            m_fileHandle = INVALID_HANDLE_VALUE;
-            m_state = MUSIC_IDLE;
-            m_flags &= ~MUSICF_CLOSE;
-            break;
-        }
-        m_fileHandle = m_file->m_handle;
-        m_state = MUSIC_IDLE;
-        if (!(m_flags & MUSICF_DECODER))
-            break;
-        CreateDecoder();
-    }
-    // fall through
-    case MUSIC_DECODER:
-        if (!m_decoder)
-            break;
-        if (m_flags & MUSICF_STOPPED) {
+        if (MUSICF_STOPPED & m_flags) {
             m_state = MUSIC_CLOSING;
             Update();
             break;
         }
         m_state = MUSIC_PLAYING;
-        // fall through
-    case MUSIC_PLAYING: {
-        m_decoder->DoWork();
-        DWORD status;
-        m_decoder->GetStatus(&status);
-        if (!(status & XMO_STATUSF_ACCEPT_OUTPUT_DATA))
-            break;
-        for (int submitted = 0;; submitted++) {
-            int i = 0;
-            while (m_packetStatus[i] == XMEDIAPACKET_STATUS_PENDING)
-                if (++i >= MUSIC_PACKETS)
-                    goto done;
-            if (submitted >= 4)
-                break;
-            XMEDIAPACKET packet = { 0 };
-            packet.pvBuffer = m_buffer + i * MUSIC_PACKET_SIZE;
-            packet.dwMaxSize = MUSIC_PACKET_SIZE;
-            packet.pdwCompletedSize = &m_decoded;
-            if (FAILED(m_decoder->Process(0, &packet)))
-                break;
-            if (!m_decoded) {
-                Stop();
-                OpenSong(g_musicPlayer.NextSong());
-                if (m_mode == 3 || (m_flags & MUSICF_LOOP))
-                    Resume();
+    case MUSIC_PLAYING :
+        {
+            m_decoder->DoWork();
+            DWORD decoderStatus;
+            m_decoder->GetStatus(&decoderStatus);
+            if (!(XMO_STATUSF_ACCEPT_OUTPUT_DATA & decoderStatus)) {
                 break;
             }
-            packet.pdwStatus = &m_packetStatus[i];
-            packet.pdwCompletedSize = 0;
-            packet.pContext = 0;
-            if (m_stream->Process(&packet, 0) != 0)
-                break;
+            for (int submitted = 0; ; ++submitted) {
+                int slot = 0;
+                DWORD *packetStatus = m_packetStatus;
+                do {
+                    if (*packetStatus != XMEDIAPACKET_STATUS_PENDING) {
+                        goto found;
+                    }
+                    ++slot;
+                    ++packetStatus;
+                } while (slot < MUSIC_PACKETS);
+                goto done;
+            found:
+                if (submitted >= 4) {
+                    break;
+                }
+                XMEDIAPACKET packet;
+                memset(&packet, 0, sizeof (packet));
+                packet.pvBuffer = m_buffer + slot * MUSIC_PACKET_SIZE;
+                packet.dwMaxSize = MUSIC_PACKET_SIZE;
+                packet.pdwCompletedSize = &m_decoded;
+                if (FAILED(m_decoder->Process(0, &packet))) {
+                    break;
+                }
+                if (!m_decoded) {
+                    Stop();
+                    OpenSong(g_musicPlayer.NextSong());
+                    if (m_mode != 3) {
+                        if (MUSICF_LOOP & m_flags) {
+                            Resume();
+                        }
+                    } else {
+                        Resume();
+                    }
+                    break;
+                }
+                packet.pdwStatus = &m_packetStatus[slot];
+                packet.pdwCompletedSize = 0;
+                packet.pContext = 0;
+                if (m_stream->Process(&packet, 0) != 0) {
+                    break;
+                }
+            }
+        done :
+            break;
         }
-    done:
-        break;
-    }
-    case MUSIC_CLOSING:
+    case MUSIC_CLOSING :
         m_decoder->Release();
         m_decoder = 0;
         m_file->Close();
@@ -280,6 +305,7 @@ void CMusicStream::CreateDecoder()
 }
 
 // FUNCTION: 0x00155e10
+// Sets the music stream's per-speaker mix-bin volumes (front pair, rear pair, centre, sub) from linear gains.
 void CMusicStream::SetMixLevels(float front, float rear, float centre, float sub)
 {
     m_mixPairs[0].lVolume = GainToMillibels(front);

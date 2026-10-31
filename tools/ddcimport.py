@@ -13,6 +13,16 @@ file must equal this repo's current file (EOLs aside); a file that fails it is r
 
     python tools/ddcimport.py --old D1 --new D2            # report only
     python tools/ddcimport.py --old D1 --new D2 --apply    # write the changed files
+    python tools/ddcimport.py --old D1 --old D1b --new D3 --conflict-theirs --apply   # a later round
+
+A later round passes every revision already brought back as another --old: a file equal to one of them is replaced,
+a file edited here since (a hand fix) is merged three-way from the closest one (conflicts saved under
+build/ddcimport_tmp/, or resolved to the project's side with --conflict-theirs).
+
+The live project is the Windows one (`%USERPROFILE%\\Decomp\\burnout-3-burnout3`; the WSL copy stopped on
+2026-10-21). Bring back committed revisions only (`git archive`): its working tree holds agents' unfinished edits.
+Then judge per TU with tools/progress.py and keep only TUs with a gain and no loss. The project's harness links with
+/FORCE:UNRESOLVED, so its code often names undefined `D_<addr>` globals that never link here.
 
 Ghidra's own units (`src/auto/text_*`, `harness/text_*`) have no counterpart here and are only listed.
 """
@@ -22,6 +32,7 @@ import argparse
 import json
 import posixpath
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -62,6 +73,32 @@ class Mapper:
         return None
 
 
+FUNC_ANN = re.compile(r"^[ \t]*//[ \t]*FUNCTION:")
+EXTERN_DECL = re.compile(r'^extern[ \t]+"C"[^{}()]*;[ \t]*(//.*)?$')
+
+
+def hoist_externs(text: str) -> tuple[str, int]:
+    """Move one-line `extern "C" ...;` declarations that sit between a `// FUNCTION:` annotation (and the comment
+    lines after it) and the definition up above the annotation. The project's tools pair an annotation with whatever
+    comes next; ours report "symbol not found" for such a function (15 NONMATCHING functions vanished from
+    progress.json in ddc02 until this ran). Plain `extern T x;` lines there are fine here and stay."""
+    lines = text.split("\n")
+    out, i, moved = [], 0, 0
+    while i < len(lines):
+        if not FUNC_ANN.match(lines[i]):
+            out.append(lines[i])
+            i += 1
+            continue
+        block, ext, j = [lines[i]], [], i + 1
+        while j < len(lines) and (lines[j].lstrip().startswith("//") or EXTERN_DECL.match(lines[j])):
+            (ext if EXTERN_DECL.match(lines[j]) else block).append(lines[j])
+            j += 1
+        out += ext + block
+        moved += len(ext)
+        i = j
+    return "\n".join(out), moved
+
+
 def norm(text: str) -> str:
     return text.replace("\r\n", "\n")
 
@@ -82,7 +119,7 @@ def learn_includes(old_text: str, cur_text: str) -> dict[str, str]:
 
 
 def reverse(text: str, ddc_path: str, our_path: str, mapper: Mapper, exists,
-            known: dict[str, str] | None = None) -> tuple[str, list[str]]:
+            known: dict[str, str] | None = None, hoist: bool = False) -> tuple[str, list[str]]:
     notes = []
 
     def fix(m):
@@ -114,6 +151,10 @@ def reverse(text: str, ddc_path: str, our_path: str, mapper: Mapper, exists,
     if extra:
         notes.append(f"{len(extra)} GLOBAL line(s) outside the import block kept")
     text = NO_DRIVER.sub("", text)
+    if hoist and our_path.startswith("src/"):
+        text, moved = hoist_externs(text)
+        if moved:
+            notes.append(f"{moved} extern line(s) moved above their function's annotation")
     return text, notes
 
 
@@ -124,15 +165,23 @@ def files(d: Path) -> dict[str, Path]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--old", type=Path, required=True, help="export of the import commit")
+    ap.add_argument("--old", type=Path, required=True, action="append",
+                    help="export of the import commit; repeat for later revisions already brought back (a file "
+                         "equal to any of them is replaced, one edited here since is merged three-way)")
     ap.add_argument("--new", type=Path, required=True, help="export of the revision to bring back")
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--conflict-theirs", action="store_true",
+                    help="resolve three-way conflicts with the project's side (re-apply hand fixes afterwards)")
     ap.add_argument("--only", type=Path, help="file of TUs (one `<tu>` per line, e.g. `ai/ai_003`): bring back only "
                     "their src/<tu>.cpp and harness/<tu>.* files, plus include/ when --with-include")
     ap.add_argument("--with-include", action="store_true", help="with --only: also include/ headers")
+    ap.add_argument("--include-only", type=Path, help="with --only: just these include/ paths (one per line)")
     ap.add_argument("--report", type=Path, default=ROOT / "build" / "reports" / "ddcimport.json")
     args = ap.parse_args()
     only = None
+    inc_only = None
+    if args.include_only:
+        inc_only = {t.strip() for t in args.include_only.read_text().splitlines() if t.strip()}
     if args.only:
         only = {t.strip().replace("\\", "/").removesuffix(".cpp") for t in args.only.read_text().splitlines() if t.strip()}
 
@@ -140,7 +189,7 @@ def main() -> None:
         if only is None:
             return True
         if ours.startswith("include/"):
-            return args.with_include
+            return ours in inc_only if inc_only is not None else args.with_include
         if ours.startswith("src/"):
             return ours[len("src/"):-len(".cpp")] in only
         if ours.startswith("harness/"):
@@ -149,14 +198,18 @@ def main() -> None:
 
     units = {u: t for u, t in json.loads((args.new / "config/burnout3/b3_units.json").read_text()).items()}
     mapper = Mapper(units)
-    old, new = files(args.old), files(args.new)
-    exists_old = lambda p: p in old  # noqa: E731
-    exists_new = lambda p: p in new or p in old  # noqa: E731
-    rep = {"written": [], "added": [], "deleted": [], "unchanged_after_reverse": [], "verify_failed": [],
-           "unmapped_changed": [], "notes": {}}
-    for p in sorted(set(old) | set(new)):
-        o, n = old.get(p), new.get(p)
-        if o and n and o.read_bytes() == n.read_bytes():
+    olds = [files(d) for d in args.old]  # the import commit first, then later revisions already brought back
+    old = olds[0]
+    new = files(args.new)
+    exists_old = lambda p: any(p in o for o in olds)  # noqa: E731
+    exists_new = lambda p: p in new or exists_old(p)  # noqa: E731
+    rep = {"written": [], "merged": [], "added": [], "deleted": [], "unchanged_after_reverse": [],
+           "verify_failed": [], "unmapped_changed": [], "notes": {}}
+    tmp = ROOT / "build" / "ddcimport_tmp"
+    for p in sorted(set().union(*olds) | set(new)):
+        vers = [o[p] for o in olds if p in o]
+        n = new.get(p)
+        if n and vers and all(v.read_bytes() == n.read_bytes() for v in vers):
             continue
         ours = mapper.path(p)
         if ours is None:
@@ -167,19 +220,24 @@ def main() -> None:
         dst = ROOT / ours
         cur = norm(dst.read_text(encoding="utf-8", errors="replace")) if dst.is_file() else None
         known = None
-        if o:
-            otext = norm(o.read_text(encoding="utf-8", errors="replace"))
-            known = learn_includes(otext, cur or "")
-            want_old, _ = reverse(otext, p, ours, mapper, exists_old, known)
-            if (cur if cur is not None else "") != want_old:
-                rep["verify_failed"].append(f"{p} -> {ours}")
-                continue
+        bases = []  # this repo's form of each baseline version of the file
+        for v in vers:
+            otext = norm(v.read_text(encoding="utf-8", errors="replace"))
+            k = learn_includes(otext, cur or "")
+            known = known or k
+            bases.append(reverse(otext, p, ours, mapper, exists_old, k or known)[0])
+        # clean: this repo's file is one of the baselines (absent counts, where a baseline lacks the file)
+        clean = (cur is None and len(vers) < len(olds)) or (cur is not None and cur in bases) or not vers
         if n is None:
-            rep["deleted"].append(ours)
-            if args.apply and dst.is_file():
-                dst.unlink()
+            if clean:
+                rep["deleted"].append(ours)
+                if args.apply and dst.is_file():
+                    dst.unlink()
+            else:
+                rep["verify_failed"].append(f"{p} -> {ours} (deleted there, edited here)")
             continue
-        text, notes = reverse(n.read_text(encoding="utf-8", errors="replace"), p, ours, mapper, exists_new, known)
+        text, notes = reverse(n.read_text(encoding="utf-8", errors="replace"), p, ours, mapper, exists_new, known,
+                              hoist=True)
         if notes:
             rep["notes"][ours] = notes
         if cur == text:
@@ -187,7 +245,30 @@ def main() -> None:
             continue
         if cur is None and not text.strip():
             continue
-        rep["added" if cur is None else "written"].append(ours)
+        kind = "added" if cur is None else "written"
+        if not clean:
+            # edited here since a baseline (a hand fix after an earlier bring-back): three-way merge from the
+            # baseline closest to this repo's file
+            import difflib  # noqa: PLC0415
+            mine = (cur or "").splitlines()
+            base = max(bases, key=lambda b: difflib.SequenceMatcher(None, b.splitlines(), mine).ratio())
+            cur = cur or ""
+            tmp.mkdir(parents=True, exist_ok=True)
+            fs = []
+            for nm, t in (("ours", cur), ("base", base), ("theirs", text)):
+                f = tmp / nm
+                f.write_bytes(t.encode("utf-8"))
+                fs.append(str(f))
+            r = subprocess.run(["git", "merge-file", "-p", *(["--theirs"] if args.conflict_theirs else []), *fs],
+                               capture_output=True)
+            if r.returncode != 0:
+                conflict = tmp / (ours.replace("/", "__") + ".merge")
+                conflict.write_bytes(r.stdout)
+                rep["verify_failed"].append(f"{p} -> {ours} (three-way merge conflicts: {r.returncode}; "
+                                            f"{conflict.relative_to(ROOT).as_posix()})")
+                continue
+            text, kind = r.stdout.decode("utf-8"), "merged"
+        rep[kind].append(ours)
         if args.apply:
             crlf = dst.is_file() and b"\r\n" in dst.read_bytes()
             dst.parent.mkdir(parents=True, exist_ok=True)

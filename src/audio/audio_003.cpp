@@ -15,6 +15,14 @@ static inline void ClampRef(float &value, const float &lo, const float &hi)
         value = hi;
 }
 
+static inline void ClampInPlace(float &value, float lo, float hi)
+{
+    if (value < lo)
+        value = lo;
+    else if (value > hi)
+        value = hi;
+}
+
 static inline float ClampVal(float value, float lo, float hi)
 {
     if (value < lo)
@@ -33,46 +41,51 @@ static inline float ClampRise(float value, float lo, float hi)
     return value;
 }
 
-// FUNCTION: 0x0013e640  (NONMATCHING XMM numbering: game keeps rpm/change in XMM0, trigger in XMM2, maxFall in XMM1; rise branch keeps minRise in a reg and the final add is change+[m_rpm]; tried: by-ref ClampRef, plain if/else, by-value ClampVal with a trigger local (the compiler threads away the >hi test), ClampRise helper and a minRise local for the rise branch, m_rpm = change + m_rpm, separate ifs in the trigger arm (61), rpm declared per arm (74), hoisted lo (62), ClampRef into a local (62), fade constant as two stores or a local (55), swapped trigger compare (55, kept), swapped trigger+minRise compares (62); suspect: the rise-branch clamp shape / the variable structure of change (game's change lives in a [esp+4] slot reloaded after the trigger clamp; rise arm compares in the other operand order); best score 55)
+// FUNCTION: 0x0013e640
+// (formerly not matching:  XMM numbering: game keeps rpm/change in XMM0, trigger in XMM2, maxFall in XMM1; rise branch keeps minRise in a reg and the final add is change+[m_rpm]; tried: by-ref ClampRef, plain if/else, by-value ClampVal with a trigger local (the compiler threads away the >hi test), ClampRise helper and a minRise local for the rise branch, m_rpm = change + m_rpm, separate ifs in the trigger arm (61), rpm declared per arm (74), hoisted lo (62), ClampRef into a local (62), fade constant as two stores or a local (55), swapped trigger compare (55, kept), swapped trigger+minRise compares (62); suspect: the rise-branch clamp shape / the variable structure of change (game's change lives in a [esp+4] slot reloaded after the trigger clamp; rise arm compares in the other operand order); best score 55)
+// Tracks the engine RPM drop when the throttle is released: a big fall starts the decel sound
+// (scaled by the fall), the RPM then follows within the rise limits, and the decel level
+// is a smoothstep of the RPM between the fade start and end.
 void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
 {
     CCarEntity *car = g_playerSlots[racer->progress.slot].car;
     float rpm;
-    if (car->m_throttle > 0.0f && car->m_engineOff == 0) {
-        rpm = car->m_engineSpeed * 9.549296f;
+    if (car->m_throttle > 0.0f && 0 == car->m_engineOff) {
+        // Throttle on: fade out any decel voice still playing.
+        rpm = 9.549296f * car->m_engineSpeed; // rad/s to RPM
         CVoice *voice = m_voice;
-        if (voice && voice->m_id == m_voiceId) {
-            voice->flags37 |= 4;
-            voice->m_fadeA = 0.125f;
-            voice->m_fadeB = 0.125f;
-            m_voice = 0;
-            m_voiceId = 0;
+        if (voice) {
+            if (voice->m_id == m_voiceId) {
+                voice->flags37 |= 4;
+                voice->m_fadeB = 0.125f;
+                voice->m_fadeA = voice->m_fadeB;
+                m_voice = 0;
+                m_voiceId = 0;
+            }
         }
     } else {
         rpm = 0.0f;
     }
-
     float change = rpm - m_rpm;
-    if (cfg->m_trigger > change) {
-        change = ClampVal(change, cfg->m_maxFall, cfg->m_trigger);
-        Start(racer, cfg, change / cfg->m_maxFall * m_level);
+    if (change < cfg->m_trigger) {
+        ClampInPlace(change, cfg->m_maxFall, cfg->m_trigger);
+        float fallRatio = change / cfg->m_maxFall;
+        Start(racer, cfg, m_level * fallRatio);
     } else if (change < cfg->m_minRise) {
         change = cfg->m_minRise;
     } else if (change >= cfg->m_maxRise) {
         change = cfg->m_maxRise;
     }
-    m_rpm += change;
-
-    float start = cfg->m_fadeStart;
-    float end = cfg->m_fadeEnd;
+    m_rpm = change + m_rpm;
+    float fadeStart = cfg->m_fadeStart;
     float level;
-    if (m_rpm < start) {
+    float fadeEnd = cfg->m_fadeEnd;
+    if (m_rpm < fadeStart) {
         level = 0.0f;
-    } else if (m_rpm >= end) {
+    } else if (fadeEnd <= m_rpm) {
         level = 1.0f;
     } else {
-        float t = (m_rpm - start) / (end - start);
-        level = (3.0f - t * 2.0f) * t * t;
+        level = (3.0f - ((m_rpm - fadeStart) / (fadeEnd - fadeStart)) * 2.0f) * ((m_rpm - fadeStart) / (fadeEnd - fadeStart)) * ((m_rpm - fadeStart) / (fadeEnd - fadeStart));
     }
     m_level = level;
     UpdateVoice(racer);
@@ -80,7 +93,7 @@ void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
 
 // FUNCTION: 0x0013e7b0
 // racer arrives in ECX and cfg in EAX although racer is declared first.
-// Starts the sound unless it is still playing; louder and earlier into the sample as level rises.
+// Starts the engine-decel sound unless it is still playing; louder and earlier into the sample as throttle-off level rises.
 void CEngineDecel::Start(CRacer *racer, const CEngineDecelCfg *cfg, float level)
 {
     if (m_sound) {
@@ -92,10 +105,10 @@ void CEngineDecel::Start(CRacer *racer, const CEngineDecelCfg *cfg, float level)
             return;
         params.m_voice = (1.0f - level) * cfg->m_offsetRange;
         params.m_sound = m_sound;
-        const CRacerSoundPos *pos = (const CRacerSoundPos *)racer;
-        params.m_x = pos->x;
-        params.m_y = pos->y;
-        params.m_z = pos->z;
+        const CRacerSoundPos *racerPos = (const CRacerSoundPos *)racer;
+        params.m_x = racerPos->x;
+        params.m_y = racerPos->y;
+        params.m_z = racerPos->z;
         m_voice = g_soundMgr.m_player.Play(&params);
         if (m_voice)
             m_voiceId = m_voice->m_id;

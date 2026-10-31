@@ -59,11 +59,18 @@ struct CSound3D
     void SetParams(const CSound3DParams *params) { ((CVoice *)this)->SetParams((const CSoundParams *)params); }
 };
 
+// Transitional: 1 while harness/b3_vehicle_crashprops.drv.cpp's stand-in for 0x10DD20 is linked instead of
+// src/vehicle/crashprops.cpp's body.
+#define CRASHPROPS_10DD20_STANDIN 1
+
 // The car object of a racer slot (g_racerSlots, 0x64B380): only its velocity is read here.
 struct CSlotCar
 {
     char  pad00[0xB0];
     CVec4 velocity;                     // +0xB0
+    // Transitional draft of 0x10DD20's body (crashprops.cpp), judged under its own name while the harness
+    // stand-in serves Func_10DCA0; renamed to Func_10DD20 once it matches.
+    void func_0010DD20(int zeroA, int slot, void *table, int zeroB);
     void Func_10DD20(int zeroA, int slot, void *table, int zeroB);  // 0x0010DD20 (this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8; not decompiled)
     void Func_125100(int a, float b, void *c);  // 0x00125100 (this=ESI, three stack arguments, ret 0xC; src/traffic/C_vt_003B1188.cpp)
 };

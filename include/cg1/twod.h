@@ -87,6 +87,8 @@ void Set2DMode(int mode);                                          // 0x001C82E0
 // name) and 0x001C7C90 Draw2DStrip (the untextured strip): declared above in the game's order.
 
 // 0x001C7960 (pts=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.
+// The definition (render2d_006, matched) is (origin, pts, ...): the callers below still pass (pts, origin)
+// and must be swapped together with their harness stand-ins (see the note at the definition).
 void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours);
 
 // 0x001BF760: resets the RenderWare Xbox render/stage states to the 2D library defaults (tail-jumps RwXbFlushRenderStates).

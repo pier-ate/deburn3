@@ -48,9 +48,8 @@ bool C_vt_003A93BC::V02(CCamOut *out)
         }
     } else {
         SReplayCamData *base = (SReplayCamData *)g_replayCameraBase;
-        const CVec4 *p = base->pts;
-        for (int i = 0; i < base->count; i++, p++)
-            AddPoint(m_path, p);
+        for (int i = 0; i < base->count; i++)
+            AddPoint(m_path, &base->pts[i]);
     }
     m_path->BuildTangents();
     float limit;
@@ -88,37 +87,46 @@ bool C_vt_003A93BC::V02(CCamOut *out)
 // The game calls CMatrix::GetQuat out of line.
 #pragma inline_depth(0)
 
-// FUNCTION: 0x00159a80  (NONMATCHING: logic follows the disassembly, not matched: harness stand-ins for FlowScanEntries (dt stays on the stack instead of XMM1, rec lands in EAX not EDI), CCamPathObj::PosAt (game: this=EDX, slot=EAX) and CamLookAt (LTCG convention differs) were not settled, so the diff is dominated by call set-up; the game keeps 40.0f in XMM7 across the body and does not save EBX; tried: inline_depth(0) with natural operator= (calls out of line), raw .v row copies + const ref to the LookAt result, CVec4 raw storage so the vptr is not padded)
+// FUNCTION: 0x00159a80
+// Advances the camera along its path at a speed eased towards a target chosen by how many flow
+// entries lie ahead, then aims the camera at a point a little further along the path.
 void C_vt_003A93BC::Update(CCamOut *out, float dt)
 {
     CONV_STACK_ASM(out);
-    float len = m_path->m_960 * m_t;
+    CCamPathObj *pathObj = m_path;
+    float pathPos = pathObj->m_960 * m_t;
     if (!m_fixed) {
-        int n = FlowScanEntries(m_scan, len, 40.0f);
-        float target;
-        if (n == 0)
-            target = g_camScanSpeed0;
-        else if (n > 7)
-            target = g_camScanSpeedHigh;
-        else
-            target = g_camScanSpeedMid;
-        m_speed += (target - m_speed) * 0.05f;
+        float targetSpeed;
+        int entryCount = FlowScanEntries(m_scan, pathPos, 40.0f);
+        if (entryCount == 0) {
+            targetSpeed = g_camScanSpeed0;
+        } else {
+            if (7 < entryCount) {
+                targetSpeed = g_camScanSpeedHigh;
+            } else {
+                targetSpeed = g_camScanSpeedMid;
+            }
+        }
+        m_speed += (targetSpeed - m_speed) * 0.05f;
     }
-    m_t += m_speed * dt / m_path->m_960;
-    float step = 40.0f / m_path->m_960;
-    if (m_t + step > m_limit)
+    m_t += (m_speed * dt) / m_path->m_960;
+    float lookAheadT = 40.0f / m_path->m_960;
+    if (m_limit < lookAheadT + m_t) {
         m_reached = true;
-    if (1.0f > m_t + step) {
-        CMatrix m;
-        m.row[3].v = m_path->PosAt(m_t).v;
-        Target().v = m_path->PosAt(m_t + step).v;
-        Target().y -= 4.0f;
-        const CMatrix &r = CamLookAt(&m, &Target(), &g_camUp);
-        m.row[0].v = r.row[0].v;
-        m.row[1].v = r.row[1].v;
-        m.row[2].v = r.row[2].v;
-        m.row[3].v = r.row[3].v;
-        out->Pose().FromMatrix(m);
+    }
+    if (1.0f > lookAheadT + m_t) {
+        CMatrix camMatrix;
+        camMatrix.row[3].v = m_path->PosAt(m_t).v;
+        ((CVec4 *)m_targetRaw)->v = m_path->PosAt(m_t + lookAheadT).v;
+        ((CVec4 *)m_targetRaw)->y -= 4.0f;
+        const CMatrix *lookMatrix = &CamLookAt(&camMatrix, (CVec4 *)m_targetRaw, &g_camUp);
+        camMatrix.row[0].v = lookMatrix->row[0].v;
+        camMatrix.row[1].v = lookMatrix->row[1].v;
+        camMatrix.row[2].v = lookMatrix->row[2].v;
+        camMatrix.row[3].v = lookMatrix->row[3].v;
+        CVec4 *outQuat = &out->quat;
+        GetQuatOf(*outQuat, camMatrix);
+        outQuat[1].v = camMatrix.row[3].v;
     }
 }
 #pragma inline_depth()

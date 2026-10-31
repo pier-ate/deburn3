@@ -56,12 +56,12 @@ void __stdcall ClearPendingSends(CPeerJoin *join)
 }
 
 // FUNCTION: 0x001bea60  (NONMATCHING: arg set-up for OnPacket 0x1BED00 differs because OnPacket's own convention is wrong in our build - game type=ECX from=ESI port=EAX, ours type=ESI from=EAX port=ECX - and the flags byte is in BL vs AL; tried: OnPacket variants - wrapping if, switch on type, copy locals, decl orders, inline OnStarting helper, dropping the value slot - all tie or worse; suspect: fix OnPacket's register tie first, then this follows; best score 36)
-void JoinPacketCallback(SJoinPacket *packet, int unused, CPeerJoin *join)
+void __cdecl JoinPacketCallback(SJoinPacket *packet, int unused, CPeerJoin *join)
 {
-    if (packet->m_flags & 1) {
-        packet->m_flags &= ~1;
-        join->OnPacket(packet->m_type, packet->m_from, packet->m_value, packet->m_port);
-    }
+    if (!(packet->m_flags & 1))
+        return;
+    packet->m_flags &= ~1;
+    join->OnPacket(packet->m_type, packet->m_from, packet->m_port, packet->m_value);
 }
 
 // FUNCTION: 0x001bea90
@@ -81,9 +81,11 @@ void CPeerJoin::OnIdle(int type, int from, unsigned short port)
 }
 
 // FUNCTION: 0x001beae0
+// Host side of the join handshake: handles a join packet from a peer (request, accept, ack, restart);
+// once every session player has acked, the host starts the session.
 void CPeerJoin::OnHosting(int type, int from, unsigned short port)
 {
-    int a;
+    int ackIdx;
     switch (type) {
     case JOINPKT_REQUEST :
         QueueEvent(2, from);
@@ -95,48 +97,34 @@ void CPeerJoin::OnHosting(int type, int from, unsigned short port)
         return;
     case JOINPKT_ACK :
         {
-            {
-                {
-                    int i = 0;
-                    for (; i < m_numAcked; i++) {
-                        {
-                            if (m_acked[i] == from)
-                                break;
-                        }
-                    }
-                    if (i == m_numAcked && m_numAcked < PEERJOIN_MAX_PLAYERS) {
-                        if (m_numAcked < PEERJOIN_MAX_PLAYERS) {
-                            m_acked[m_numAcked] = from;
-                            m_numAcked++;
-                        }
-                    }
-                }
-                SJoinPlayerView *player;
-                {
-                    int p = 0;
-                    while (p < m_session->m_numPlayers) {
-                        player = m_session->m_players[p];
-                        {
-                            if (player) {
-                                for (a = 0; a < PEERJOIN_MAX_PLAYERS; a++)
-                                    if (m_acked[a] == player->m_id)
-                                        break;
-                                if (a == PEERJOIN_MAX_PLAYERS)
-                                    return;
-                            }
-                        }
-                        p++;
-                    }
+            int i = 0;
+            for (; i < m_numAcked; i++) {
+                if (m_acked[i] == from)
+                    break;
+            }
+            if (i == m_numAcked && m_numAcked < PEERJOIN_MAX_PLAYERS) {
+                if (m_numAcked < PEERJOIN_MAX_PLAYERS) {
+                    m_acked[m_numAcked] = from;
+                    m_numAcked++;
                 }
             }
-            {
-                unsigned long localId = m_session->m_localPlayerId;
-                m_started = true;
-                m_820 = m_81c = 0;
-                {
-                    m_target = localId;
+            SJoinPlayerView *player;
+            int playerIdx = 0;
+            while (playerIdx < m_session->m_numPlayers) {
+                player = m_session->m_players[playerIdx];
+                if (player) {
+                    for (ackIdx = 0; ackIdx < PEERJOIN_MAX_PLAYERS; ackIdx++)
+                        if (m_acked[ackIdx] == player->m_id)
+                            break;
+                    if (ackIdx == PEERJOIN_MAX_PLAYERS)
+                        return;
                 }
+                playerIdx++;
             }
+            unsigned long localId = m_session->m_localPlayerId;
+            m_started = true;
+            m_820 = m_81c = 0;
+            m_target = localId;
             m_restartValue = m_817c;
             m_816a = true;
             QueueEvent(6, -1);
@@ -172,7 +160,7 @@ void CPeerJoin::OnJoining(int type, int from, unsigned short port)
 }
 
 // FUNCTION: 0x001bec90
-void CPeerJoin::OnRestarting(int type, int from, unsigned short port)
+void CPeerJoin::OnRestarting(int from, int type, unsigned short port)
 {
     switch (type) {
     case JOINPKT_REFUSE:
@@ -195,29 +183,37 @@ void CPeerJoin::OnRestarting(int type, int from, unsigned short port)
     }
 }
 
-// FUNCTION: 0x001bed00 (NONMATCHING: register assignment of the arguments (game: type=ECX, from=ESI, port=EAX; here type=ESI, from=EAX, port=ECX); the tail-call structure matches; M38: declaration orders (from, port, value, type) and (port, type, from, value) give the identical allocation, the body decides, not the order; sv52_09 tried: wrapping if + breaks (16, kept), (from, type, ...) decl+caller swap (16), no value-slot pin (worse), switch(type) in STARTING arm (worse), int port copy (worse); suspect: which of the 3 params is pushed out to ESI is an allocator tie, maybe a different STARTING-arm source; best score 16)
+// FUNCTION: 0x001bed00
+// (formerly not matching: : register assignment of the arguments (game: type=ECX, from=ESI, port=EAX; here type=ESI, from=EAX, port=ECX); the tail-call structure matches; M38: declaration orders (from, port, value, type) and (port, type, from, value) give the identical allocation, the body decides, not the order; sv52_09 tried: wrapping if + breaks (16, kept), (from, type, ...) decl+caller swap (16), no value-slot pin (worse), switch(type) in STARTING arm (worse), int port copy (worse); suspect: which of the 3 params is pushed out to ESI is an allocator tie, maybe a different STARTING-arm source; best score 16)
 void CPeerJoin::OnPacket(int type, int from, unsigned short value, unsigned short port)
 {
-    { const void *valueAddr = &value; (void)valueAddr; }   // value is unused but keeps its stack slot in the game
-    if (m_session->m_localPlayerId >= 0) {
-        switch (m_state) {
-        case JOINSTATE_IDLE:
-            OnIdle(type, from, port);
-            break;
-        case JOINSTATE_HOSTING:
-            OnHosting(type, from, port);
-            break;
-        case JOINSTATE_STARTING:
-            if (type == JOINPKT_REQUEST)
-                QueueEvent(2, from);
-            break;
-        case JOINSTATE_JOINING:
-            OnJoining(type, from, port);
-            break;
-        case JOINSTATE_RESTARTING:
-            OnRestarting(type, from, port);
+    {
+        const void *valueAddr = &value;
+        (void) valueAddr;
+    }
+    if (0 > m_session->m_localPlayerId) {
+        return;
+    }
+    switch (m_state) {
+    case JOINSTATE_IDLE :
+        OnIdle(type, from, port);
+        return;
+    case JOINSTATE_HOSTING :
+        OnHosting(type, from, port);
+        return;
+    case JOINSTATE_STARTING :
+        switch (type) {
+        case JOINPKT_REQUEST :
+            QueueEvent(2, from);
             break;
         }
+        return;
+    case JOINSTATE_JOINING :
+        OnJoining(type, from, port);
+        return;
+    case JOINSTATE_RESTARTING :
+        OnRestarting(from, type, port);
+        return;
     }
 }
 
@@ -239,42 +235,43 @@ void CPeerJoin::Restart(int host, unsigned short port)
 }
 
 // FUNCTION: 0x001bedf0
-// Appends to the event queue, first compacting it so the oldest entry is at the front.
-void CPeerJoin::QueueEvent(int type, int arg)
+// Appends an event to the queue; if the queue has leading empty slots it is first shifted
+// down so the oldest entry is at the front.
+void CPeerJoin::QueueEvent(int eventType, int eventArg)
 {
-    bool found = false;
-    int first;
-    for (first = 0; first < PEERJOIN_MAX_EVENTS; first++) {
-        if (found)
+    bool foundEvent = false;
+    int firstUsed;
+    for (firstUsed = 0; firstUsed < PEERJOIN_MAX_EVENTS; firstUsed++) {
+        if (foundEvent)
             break;
-        if (m_events[first] != 0)
-            found = true;
+        if (m_events[firstUsed] != 0)
+            foundEvent = true;
     }
-    if (!found) {
-        m_events[0] = type;
-        m_eventArgs[0] = arg;
+    if (!foundEvent) {
+        m_events[0] = eventType;
+        m_eventArgs[0] = eventArg;
         return;
     }
-    first--;
-    if (first != 0) {
+    firstUsed--;
+    if (firstUsed != 0) {
         int count = 0;
-    for (int i = 0; i < PEERJOIN_MAX_EVENTS - first; i++) {
-        m_events[i] = m_events[i + first];
-        m_eventArgs[i] = m_eventArgs[i + first];
-        if (m_events[i] != 0)
-            count = i + 1;
-    }
-    m_events[count] = type;
-    m_eventArgs[count] = arg;
-    for (int i = count + 1; i < PEERJOIN_MAX_EVENTS; i++) {
-        m_events[i] = 0;
-        m_eventArgs[i] = -1;
-    }
+        for (int i = 0; i < PEERJOIN_MAX_EVENTS - firstUsed; i++) {
+            m_events[i] = m_events[i + firstUsed];
+            m_eventArgs[i] = m_eventArgs[i + firstUsed];
+            if (m_events[i] != 0)
+                count = i + 1;
+        }
+        m_events[count] = eventType;
+        m_eventArgs[count] = eventArg;
+        for (int i = count + 1; i < PEERJOIN_MAX_EVENTS; i++) {
+            m_events[i] = 0;
+            m_eventArgs[i] = -1;
+        }
     } else {
         for (int i = 0; i < PEERJOIN_MAX_EVENTS; i++) {
             if (m_events[i] == 0) {
-                m_events[i] = type;
-                m_eventArgs[i] = arg;
+                m_events[i] = eventType;
+                m_eventArgs[i] = eventArg;
                 return;
             }
         }

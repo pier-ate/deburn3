@@ -17,7 +17,7 @@
 // 0xF0EA0 CB3VSelectComponent::Setup: this=ESI, flag=CL, eight stack arguments, ret 0x20. NEED in the game (its
 // callers pad for it: alignscan), so 0x86D90 keeps an aligned frame (sub esp,0xc) around it (esc187).
 void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
-                          CMenuItem *items, bool b1C, float width, bool flag)
+                            CMenuItem *items, bool b1C, float width, bool flag)
 {
     ALIGN_NEED();
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
@@ -41,6 +41,7 @@ static volatile int g_e63Sink[8];
 CPromptButtons g_promptButtons[16];             // 0x003EBC98
 int            g_buttonTextIds[10];             // 0x003EBC5C
 int            g_fe_5A3740;                     // 0x005A3740
+void *volatile g_eecEsc5[] = { &g_fe_5A3740, &g_feFlag_55927E };  // written elsewhere in the game
 float          g_audioTime;                     // 0x004AE200
 // g_netSession (0x00572980) has virtual members: raw storage.
 extern "C" { char g_netSessionStorage[0x1000]; }
@@ -50,10 +51,9 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const
                                    const unsigned short *button2, int style, bool flag)
 {
     CONV_STACK(prompt); CONV_STACK(text); CONV_STACK(button1); CONV_STACK(button2); CONV_STACK(style);
-    g_e63Sink[0] = (int)this;
-    g_e63Sink[1] = prompt + (int)text + (int)button1 + (int)button2 + style;
     g_e63Sink[2] = flag;
-    g_e63Clob();
+    ((CSsPinned *)this)->Touch();       // this=ECX as the game's thiscall
+    g_e63Sink[1] = prompt + (int)text + (int)button1 + (int)button2 + style;
 }
 // 0x141440: this=EAX, calls out.
 void CSfxPlayer::Func_141440() { g_e63Sink[3] = m_enabled; g_e63Clob(); }
@@ -117,6 +117,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     Call86B50(&g_screen);
     CallActivate();
 }
+// Is370 has many callers in the game (thiscall, this=ECX): its address escapes so LTCG keeps that convention.
+bool (CB3Game::*volatile g_eecIs370)() = &CB3Game::Is370;
 #include "vehicle/netsnapshot.h"
 CSnapSession *g_session;
 void *volatile g_eecEsc2[] = { &g_session };

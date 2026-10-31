@@ -36,7 +36,8 @@ bool COnlineScreen3ABE74::IsBelowLimit(int row)
     return m_entries[row].players < m_entries[row].maxPlayers;
 }
 
-// FUNCTION: 0x000a9590 ?Activate@COnlineScreen3ABE74@@ NONMATCHING
+// FUNCTION: 0x000a9590 ?Activate@COnlineScreen3ABE74@@
+// (formerly not matching: )
 // NONMATCHING score 89 (esc188: 193 -> 187 `this` on the stack (CONV_STACK_THIS; mode/filter follow it),
 // -> 99 driver caller with a dead double instead of the ONL_ALIGNED_FRAME CVec2 (it re-homed SetHelp's help=EBX,
 // which hides the game's split EBX zero web: `xor ebx,ebx` per arm of the SetCurrentScreen head), -> 89 the
@@ -58,34 +59,37 @@ static CVec2 s_joinBoxPivot  = CVec2(0.5f, 0.5f);          // 0x405938
 static CVec2 s_joinPanelSize = CVec2(64.0f, 112.0f);       // 0x405940
 static CVec2 s_joinPanelAnchor = CVec2(513.0f, 113.0f);    // 0x405948
 
-bool COnlineScreen3ABE74::Activate(int mode, void *filter)
+// Opens the online "join game" screen: allocates row text buffers from the frontend text heap,
+// sets up widgets and help text, clears the game entry list and starts listing lobby games.
+__declspec(noinline) bool COnlineScreen3ABE74::Activate(int mode, void *filter)
 {
     CONV_STACK_THIS();
     SetCurrentScreen(this);
     *(bool *)((char *)&g_netSession + 0x9A56) = false;
-    for (int i = 0; i < 9; i++) {
-        unsigned short *text = g_feTextHeap;
+    for (int row = 0; row < 9; row++) {
+        unsigned short *nameText = g_feTextHeap;
         g_feTextHeap += 0x20;
-        m_rowTextB[i] = text;
-        unsigned short *cell = g_feTextHeap;
+        m_rowTextB[row] = nameText;
+        unsigned short *cellText = g_feTextHeap;
         g_feTextHeap += 6;
-        m_rowText[i] = cell;
+        m_rowText[row] = cellText;
     }
-    unsigned short *buf = g_feTextHeap;
+    unsigned short *scratchText = g_feTextHeap;
     g_feTextHeap += 0x20;
-    m_1570 = buf;
+    m_1570 = scratchText;
     const unsigned short *joinCaption = g_textBank->strings[0x72];
-    int len = 0;
-    while (joinCaption[len] != 0)
-        len++;
-    unsigned short *status = g_feTextHeap;
-    g_feTextHeap += len + 0x20;
-    m_1574 = status;
+    int captionLen = 0;
+    while (joinCaption[captionLen] != 0)
+        captionLen++;
+    unsigned short *statusText = g_feTextHeap;
+    g_feTextHeap += captionLen + 0x20;
+    m_1574 = statusText;
     m_mode = mode;
     m_filter = filter;
-    const unsigned short **strings = g_textBank->strings;
-    const unsigned short *title = mode == 1 ? strings[0xC46] : strings[0xC45];
-    g_widgetMgr.m_w0A98.SetText(0xE, title);
+    if (mode == 1)
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xC46]);
+    else
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xC45]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x41, 0);
     g_widgetMgr.m_w0A7C.Refresh();
@@ -103,33 +107,34 @@ bool COnlineScreen3ABE74::Activate(int mode, void *filter)
     m_sel = 0;
     m_selCount = 1;
     m_count = 0;
-    for (int i = 0; i < 9; i++) {
-        SOnlineGameEntry *e = &m_entries[i];
-        e->m_30 = -1;
-        sprintf(e->name, g_lobbyRequestData);
-        e->m_20 = 0;
-        e->m_24 = 0;
-        e->m_28 = 0;
-        e->m_2c = 0;
-        e->players = 0;
-        e->maxPlayers = 0;
-        e->distance = 0x7FFFFFFF;
-        e->m_44 = 0;
-        e->m_48 = -1;
+    SOnlineGameEntry *entry = m_entries;
+    for (int i = 0; i < 9; i++, entry++) {
+        entry->m_30 = -1;
+        sprintf(entry->name, g_lobbyRequestData);
+        entry->m_20 = 0;
+        entry->m_24 = 0;
+        entry->m_28 = 0;
+        entry->m_2c = 0;
+        entry->players = 0;
+        entry->maxPlayers = 0;
+        entry->distance = 0x7FFFFFFF;
+        entry->m_44 = 0;
+        entry->m_48 = -1;
     }
     g_netSession.m_lobby.StartListGames(500, -1, false, (void *)OnlineListGames, (int)this);
-    const char *info = (const char *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self');
+    const char *selfInfo = (const char *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self');
+    m_distance = *(const unsigned *)(selfInfo + 0x24);
     m_1938 = 0;
     m_done = false;
     m_cur = 0;
-    m_distance = *(const unsigned *)(info + 0x24);
     m_1934 = -1;
     return true;
 }
 
 // FUNCTION: 0x000a98e0 ?ShowLobbyError@COnlineScreen3ABE74@@
-// Closes the table's widgets and shows the lobby error `code` as a prompt (this EAX, code on the stack).
-void COnlineScreen3ABE74::ShowLobbyError(int code)
+// Switches to the error state, closes the screen's open widgets (freeing their textures) and shows
+// the lobby error for `errorCode` as a prompt (this in EAX, code on the stack).
+void COnlineScreen3ABE74::ShowLobbyError(int errorCode)
 {
     m_state = 3;
     if (g_widgetMgr.m_w49D0.m_active)
@@ -152,7 +157,7 @@ void COnlineScreen3ABE74::ShowLobbyError(int code)
     }
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    FE_SET_PROMPT_DIRECT(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);   // pads for SetPromptTexts (esc97)
+    FE_SET_PROMPT_DIRECT(2, g_textBank->strings[g_netSession.ErrorTextId(errorCode)], 0, false);   // pads for SetPromptTexts (esc97)
 }
 
 // FUNCTION: 0x000a99f0 ?OnlineListGames@@YA_NHPAVCOnlineScreen3ABE74@@@Z
@@ -161,7 +166,7 @@ bool OnlineListGames(int count, COnlineScreen3ABE74 *screen)
 {
     if (count > 0) {
         int before = screen->m_count;
-        g_netSession.m_lobby.ListGames((void *)OnlineListGames, screen);
+        g_netSession.m_lobby.ListGames((void *)OnlineAddGame, screen);
         if (before < screen->m_count)
             qsort(screen->m_entries, screen->m_count, sizeof(SOnlineGameEntry), CompareGameEntries);
     }
@@ -183,16 +188,7 @@ bool OnlineListAddId(int id, int b, int c, int d, char flag, COnlineScreen3ABE74
     return true;
 }
 
-// FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NUSOnlineGameInfo@@PAVCOnlineScreen3ABE74@@@Z NONMATCHING
-// NONMATCHING: logic and call set-up follow the disassembly (callback, 14 dwords by value + screen, cdecl).
-// Differs: the game loads the format as a byte straight from the argument (movsx [esp+0x24]) and exits
-// through its own un-pushed `mov al,1; ret` before saving registers, with screen=EBP, group=EBX (shr 0x18),
-// type=ESI, diff=EDI; ours loads the dword once (union byte/dword views get CSE'd), pushes all four registers
-// first, and merges flags&1/&4 into `test cl,5`. Tried: signed char cast of the dword, union byte/dword
-// views, locals for group/type; 4 attempts.
-// Callback of the game-list query: filters one found session (video format, distance class, full, flags,
-// the filter) and inserts it into the table, keeping the tenth slot as the "worst" for the sort.
-// Returns false once the join progress is shown (stop listing), true to continue.
+static __forceinline bool OnlineAddGameBody(SOnlineGameInfo &g, COnlineScreen3ABE74 *screen);
 bool OnlineAddGame(SOnlineGameInfo g, COnlineScreen3ABE74 *screen)
 {
     if (g.format != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
@@ -203,7 +199,108 @@ bool OnlineAddGame(SOnlineGameInfo g, COnlineScreen3ABE74 *screen)
     unsigned diff = distance > g.distance ? distance - g.distance : g.distance - distance;
     int ref = (int)screen->m_entries[screen->m_cur].distance;
     unsigned other = (int)distance > ref ? distance - ref : ref - distance;
-    if (diff > other || (g.flags & 1) || (g.flags & 4) || g.players == g.maxPlayers || (g.flags & 2))
+    if (diff > other)
+        return true;
+    if (g.flags & 1)
+        return true;
+    if (g.flags & 4)
+        return true;
+    if (g.players == g.maxPlayers)
+        return true;
+    if (g.flags & 2)
+        return true;
+    switch (type) {
+    case 1:
+        if (diff > 1000 || distance == 0)
+            return true;
+        break;
+    case 2:
+        if (diff > 2000 || distance == 0)
+            return true;
+        break;
+    case 3:
+        if (diff > 5000 || distance == 0)
+            return true;
+        break;
+    }
+    if (screen->m_mode == 0) {
+        const SOnlineFilter *f = (const SOnlineFilter *)screen->m_filter;
+        switch (f->type) {
+        case 1:
+            if (diff > 1000)
+                return true;
+            break;
+        case 2:
+            if (diff > 2000)
+                return true;
+            break;
+        case 3:
+            if (diff > 5000)
+                return true;
+            break;
+        }
+        if (f->level != 5 && f->level != g.m_38)
+            return true;
+        if (f->group != 0 && (unsigned)f->group != group && !(f->group == 1 && group == 0))
+            return true;
+    }
+    CgsID id = ((CgsID)g.idHi << 32) | g.idLo;
+    if (g_game.trackList.Find(id) < 0)
+        return true;
+    SOnlineGameEntry e;
+    e.m_30 = g.m_30;
+    strncpy(e.name, g.name, 0x20);
+    e.m_2c = g.m_2c;
+    e.players = g.players;
+    e.m_48 = ((unsigned char *)&g.typeWord)[1];
+    e.maxPlayers = g.maxPlayers;
+    e.m_38 = g.m_38;
+    e.m_20 = g.idLo;
+    e.m_24 = g.idHi;
+    e.m_28 = g.m_28;
+    e.distance = diff;
+    e.m_44 = g.m_44;
+    if (screen->m_cur == 9 && CompareGameEntries(&e, &screen->m_entries[9]) >= 0)
+        return true;
+    bool free = screen->m_entries[screen->m_cur].m_30 == -1;
+    screen->m_entries[screen->m_cur] = e;
+    int row = screen->m_cur;
+    if (free) {
+        screen->m_count++;
+        screen->m_cur = row + 1;
+    }
+    if (screen->m_mode == 1 && screen->ShowJoinProgress(row))
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NUSOnlineGameInfo@@PAVCOnlineScreen3ABE74@@@Z NONMATCHING
+// NONMATCHING: logic and call set-up follow the disassembly (callback, 14 dwords by value + screen, cdecl).
+// Differs: the game loads the format as a byte straight from the argument (movsx [esp+0x24]) and exits
+// through its own un-pushed `mov al,1; ret` before saving registers, with screen=EBP, group=EBX (shr 0x18),
+// type=ESI, diff=EDI; ours loads the dword once (union byte/dword views get CSE'd), pushes all four registers
+// first, and merges flags&1/&4 into `test cl,5`. Tried: signed char cast of the dword, union byte/dword
+// views, locals for group/type; 4 attempts.
+// Callback of the game-list query: filters one found session (video format, distance class, full, flags,
+// the filter) and inserts it into the table, keeping the tenth slot as the "worst" for the sort.
+// Returns false once the join progress is shown (stop listing), true to continue.
+static __forceinline bool OnlineAddGameBody(SOnlineGameInfo &g, COnlineScreen3ABE74 *screen)
+{
+    unsigned group = g.fmtGroup >> 24;
+    unsigned type = g.typeWord & 0xFF;
+    unsigned distance = screen->m_distance;
+    unsigned diff = distance > g.distance ? distance - g.distance : g.distance - distance;
+    int ref = (int)screen->m_entries[screen->m_cur].distance;
+    unsigned other = (int)distance > ref ? distance - ref : ref - distance;
+    if (diff > other)
+        return true;
+    if (g.flags & 1)
+        return true;
+    if (g.flags & 4)
+        return true;
+    if (g.players == g.maxPlayers)
+        return true;
+    if (g.flags & 2)
         return true;
     switch (type) {
     case 1:
@@ -403,6 +500,7 @@ static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)((char *)&g_
 // esc66 (esc44 wrapper): called straight from Slot0's aligned body, ShowJoinProgress 0xAA2F0's callee
 // WStrFormat 0x1B2FF0 lost EBX in the final link (tools/ebxhunt.py).
 static __forceinline bool JoinProgress(COnlineScreen3ABE74 *s, int row) { return s->ShowJoinProgress(row); }
+static __forceinline bool RowBelowLimit(COnlineScreen3ABE74 *s, int row) { return s->IsBelowLimit(row); }
 
 // FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@ NONMATCHING
 // esc151 (200 -> 196): case 3's text box now calls SetupTextBox through m_30 (the SetupTextBox block matches);
@@ -449,7 +547,7 @@ void COnlineScreen3ABE74::Slot0()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_fe_557A68 = 3;
+            *(volatile int *)&g_fe_557A68 = 3;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 4;
@@ -457,7 +555,7 @@ void COnlineScreen3ABE74::Slot0()
             return;
         }
         if (g_game.input.MenuPressed10(0)) {
-            g_fe_557A68 = 0x24;
+            *(volatile int *)&g_fe_557A68 = 0x24;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 4;
@@ -494,11 +592,18 @@ void COnlineScreen3ABE74::Slot0()
             goto startTail;
         }
         if (g_game.input.MenuPressed10(0)) {
+            bool started = g_sfx.m_backStarted;
             g_fe_557A68 = 0x24;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 4;
-            PlayFeBackSound();
+            if (!started) {
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            }
             return;
         }
         if (g_game.input.MenuAccept(0)) {
@@ -513,7 +618,7 @@ void COnlineScreen3ABE74::Slot0()
         if (!m_flag1941)
             return;
         m_191c = 0;
-        m_18c4 = m_ids[0];
+        m_18c4 = m_ids[m_191c];
         g_netSession.m_lobby.SelectRoom(m_18c4);
         MenuFlowRoom() = m_18c4;
         m_state = 6;
@@ -524,9 +629,6 @@ void COnlineScreen3ABE74::Slot0()
         m_state = 1;
         g_widgetMgr.m_w0E70.Func_CCC90();
         g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x6F], false, false, 80.0f);
-        // esc121: ShowTextPanel (frontend/textpanel.h) written out; the header inline is declined in this
-        // large function (call 0x..., 409), the game expanded it: the panel's texture read, then
-        // BuildText's own read (`root`, kept as the `mov ebx,ecx` copy) and BuildText's store order.
         const unsigned short *text = g_textBank->strings[0x6F];
         int texture = g_feTexDict.m_textureId;
         g_widgetMgr.m_w4A30.m_active = true;
@@ -538,7 +640,6 @@ void COnlineScreen3ABE74::Slot0()
         g_feTextBoxParams.size = 32.0f;
         g_feTextBoxParams.a = -1;
         g_feTextBoxParams.b = -1;
-        // esc151: through the member, as in BuildText.
         g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
         g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot,
                                                                      &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
@@ -574,9 +675,9 @@ void COnlineScreen3ABE74::Slot0()
             return;
         case 1: {
             int code = g_netSession.m_lobby.m_resultCount;
-            g_netSession.m_lobby.m_aborted = true;
-            g_netSession.m_lobby.m_busy = false;
             g_netSession.m_lobby.m_failed = false;
+            g_netSession.m_lobby.m_busy = false;
+            g_netSession.m_lobby.m_aborted = true;
             ShowLobbyError(code);
             return;
         }
@@ -613,9 +714,9 @@ void COnlineScreen3ABE74::Slot0()
                 return;
             }
             int code = g_netSession.m_lobby.m_resultCount;
-            g_netSession.m_lobby.m_aborted = true;
-            g_netSession.m_lobby.m_busy = false;
             g_netSession.m_lobby.m_failed = false;
+            g_netSession.m_lobby.m_busy = false;
+            g_netSession.m_lobby.m_aborted = true;
             ShowLobbyError(code);
             return;
         }
@@ -653,99 +754,99 @@ struct SOnlineWords2 { int w[2]; };     // 8-byte halves of g_fe_557740 (the gam
 // The highlight bar of table row i (0x40 bytes each from +0x12E0; the rows' cells point at them).
 static inline char *TableBar(COnlineScreen3ABE74 *s, int i) { return (char *)s + 0x12E0 + i * 0x40; }
 
-// FUNCTION: 0x000aad00 ?OnlineInitTable@@YAXPAVCOnlineScreen3ABE74@@@Z (NONMATCHING esc197 452 -> 76: only the entry block's schedule (the game loads 238/-1/24/11 into XMM1/0/3/2 and materialises the 0.0f in XMM1 after the 70.0f store; ours loads 238 in XMM0, hoists xorps xmm1 to the top and rotates every single-use constant through XMM0) and the `xor edi,edi` / `lea` order in the k==2/3 arm differ; same as Func_9E160 0x9E160; fixed: column loop with an array index, not a `c` pointer local (that unrolled it), 1.0f not 5.0f, cell index written as `j * 5 + k` at every use (an `r` local before the k branches kept k from folding per arm), bar addressed through TableBar() per statement and g_fe_557740 copied as two 8-byte integer structs; tried (hk4_23, all 76 or worse): entry store order with the neg CVec2 copied early / late / first (80), constants as early 11/24 stores (88), named const float locals (76), float locals for neg split 1578/157C (76); column loop as a rolled do-while (76, same as the counted for); suspect: the game keeps 238/-1/24/11 live in XMM1/XMM0/XMM3/XMM2 across the entry block, ours reloads one constant at a time (regalloc of hoisted constants, esc48-style); best score 76)
+// FUNCTION: 0x000aad00 ?OnlineInitTable@@YAXPAVCOnlineScreen3ABE74@@@Z
+// (formerly not matching:  esc197 452 -> 76: only the entry block's schedule (the game loads 238/-1/24/11 into XMM1/0/3/2 and materialises the 0.0f in XMM1 after the 70.0f store; ours loads 238 in XMM0, hoists xorps xmm1 to the top and rotates every single-use constant through XMM0) and the `xor edi,edi` / `lea` order in the k==2/3 arm differ; same as Func_9E160 0x9E160; fixed: column loop with an array index, not a `c` pointer local (that unrolled it), 1.0f not 5.0f, cell index written as `j * 5 + k` at every use (an `r` local before the k branches kept k from folding per arm), bar addressed through TableBar() per statement and g_fe_557740 copied as two 8-byte integer structs; tried (hk4_23, all 76 or worse): entry store order with the neg CVec2 copied early / late / first (80), constants as early 11/24 stores (88), named const float locals (76), float locals for neg split 1578/157C (76); column loop as a rolled do-while (76, same as the counted for); suspect: the game keeps 238/-1/24/11 live in XMM1/XMM0/XMM3/XMM2 across the entry block, ours reloads one constant at a time (regalloc of hoisted constants, esc48-style); best score 76)
 // Sets up the table's column geometry and its 10 x 5 grid of labels and cells (this=EAX): row 0 is the
 // caption row (text ids from g_onlineRowTexts), the other rows get the item colour, a pointer into the
 // row's text slots and the draw callbacks.
-void OnlineInitTable(COnlineScreen3ABE74 *s)
+void OnlineInitTable(COnlineScreen3ABE74 *screen)
 {
-    char *p = (char *)s;
-#define OF(off) (*(float *)(p + (off)))
-#define OP(off) (*(void **)(p + (off)))
-    OF(0x1620) = 238.0f;
-    OP(0x1590) = p + 0x164C;
-    OF(0x1628) = 10.0f;
-    CVec2 neg(-1.0f, -1.0f);
-    OF(0x162C) = 105.0f;
+    char *base = (char *)screen;
+#define OF(off) (*(float *)(base + (off)))
+#define OP(off) (*(void **)(base + (off)))
+    *(int *)(base + 0x1580) = 10;
+    *(int *)(base + 0x1584) = 5;
+    OP(0x1588) = base + 0x1598;
+    OP(0x158C) = base + 0x1610;
+    OP(0x1590) = base + 0x164C;
     OP(0x1594) = OP(0x1570);
-    *(CVec2 *)(p + 0x1578) = neg;
+    *(CVec2 *)(base + 0x1578) = CVec2(-1.0f, -1.0f);
     OF(0x1610) = 7.0f;
-    OF(0x1638) = 78.0f;
-    OF(0x1644) = 70.0f;
-    OF(0x1598) = 5.0f;
-    OP(0x1588) = p + 0x1598;
-    OP(0x158C) = p + 0x1610;
-    OF(0x161C) = 5.0f;
-    OF(0x1634) = 5.0f;
-    OF(0x1640) = 5.0f;
-    *(int *)(p + 0x1580) = 10;
-    *(int *)(p + 0x1584) = 5;
     OF(0x1614) = 11.0f;
-    p[0x1618] = 0;
-    p[0x1624] = 0;
-    p[0x1630] = 0;
-    p[0x163C] = 0;
-    p[0x1648] = 0;
+    base[0x1618] = 0;
+    OF(0x161C) = 5.0f;
+    OF(0x1620) = 238.0f;
+    base[0x1624] = 0;
+    OF(0x1628) = 10.0f;
+    OF(0x162C) = 105.0f;
+    base[0x1630] = 0;
+    OF(0x1634) = 5.0f;
+    OF(0x1638) = 78.0f;
+    base[0x163C] = 0;
+    OF(0x1640) = 5.0f;
+    OF(0x1644) = 70.0f;
+    base[0x1648] = 0;
+    OF(0x1598) = 5.0f;
     OF(0x159C) = 24.0f;
-    p[0x15A0] = 0;
+    base[0x15A0] = 0;
     OF(0x15A4) = 0.0f;
     OF(0x15A8) = 24.0f;
-    p[0x15AC] = 0;
+    base[0x15AC] = 0;
     {
-        char *cp = p + 0x15B4;               // do-while stays rolled (the game's 8-trip loop)
-        int cnt = 8;
+        char *column = base + 0x15B4;
+        int remaining = 8;
         do {
-            *(float *)(cp - 4) = 1.0f;
-            *(float *)cp = 24.0f;
-            *(unsigned char *)(cp + 4) = 0;
-            cp += 12;
-        } while (--cnt != 0);
+            *(float *)(column - 4) = 1.0f;
+            *(float *)column = 24.0f;
+            *(unsigned char *)(column + 4) = 0;
+            column += 12;
+        } while (--remaining != 0);
     }
-    for (int j = 0; j < 10; j++) {
-        for (int k = 0; k < 5; k++) {
-            if (k == 0) {
-                if (j > 0) {
-                    *(CVec2 *)(TableBar(s, j - 1) + 0x10) = CVec2(11.0f, 14.0f);
-                    *(CVec4 *)TableBar(s, j - 1) = *(CVec4 *)&g_feFade;
-                    *(int *)(TableBar(s, j - 1) + 0x30) = g_46469C;
-                    *(SOnlineWords2 *)(TableBar(s, j - 1) + 0x20) = *(const SOnlineWords2 *)&g_fe_557740[0];
-                    *(SOnlineWords2 *)(TableBar(s, j - 1) + 0x28) = *(const SOnlineWords2 *)&g_fe_557740[2];
-                    *(CVec2 *)(TableBar(s, j - 1) + 0x18) = CVec2(0.5f, 0.5f);
-                    s->Cell(j * 5 + k).data = TableBar(s, j - 1);
+    for (int row = 0; row < 10; row++) {
+        for (int col = 0; col < 5; col++) {
+            if (col == 0) {
+                if (row > 0) {
+                    *(CVec2 *)(TableBar(screen, row - 1) + 0x10) = CVec2(11.0f, 14.0f);
+                    *(CVec4 *)TableBar(screen, row - 1) = *(CVec4 *)&g_feFade;
+                    *(int *)(TableBar(screen, row - 1) + 0x30) = g_46469C;
+                    *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x20) = *(const SOnlineWords2 *)&g_fe_557740[0];
+                    *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x28) = *(const SOnlineWords2 *)&g_fe_557740[2];
+                    *(CVec2 *)(TableBar(screen, row - 1) + 0x18) = CVec2(0.5f, 0.5f);
+                    screen->Cell(row * 5 + col).data = TableBar(screen, row - 1);
                 }
-                s->Cell(j * 5 + k).draw = 0;
-                s->Cell(j * 5 + k).drawText = 0;
+                screen->Cell(row * 5 + col).draw = 0;
+                screen->Cell(row * 5 + col).drawText = 0;
                 continue;
             }
-            if (j == 0) {
-                *(CVec4 *)s->Label(j * 5 + k).colour = g_feTextColour;
-                s->Label(j * 5 + k).text = g_textBank->strings[g_onlineRowTexts[11 + k]];
-                s->Cell(j * 5 + k).draw = (void (*)())DrawFeCellFitB;
-                s->Cell(j * 5 + k).drawText = (void (*)())FeDrawCellText;
+            if (row == 0) {
+                *(CVec4 *)screen->Label(row * 5 + col).colour = g_feTextColour;
+                screen->Label(row * 5 + col).text = g_textBank->strings[g_onlineRowTexts[11 + col]];
+                screen->Cell(row * 5 + col).draw = (void (*)())DrawFeCellFitB;
+                screen->Cell(row * 5 + col).drawText = (void (*)())FeDrawCellText;
             } else {
-                *(CVec4 *)s->Label(j * 5 + k).colour = *(CVec4 *)&g_feFade;
-                if (k == 1) {
-                    s->Label(j * 5 + k).text = *(const unsigned short **)(p + 0x1548 + j * 4);
-                    s->Cell(j * 5 + k).draw = (void (*)())DrawFeCellFitB;
-                    s->Cell(j * 5 + k).drawText = (void (*)())FeDrawCellText;
-                } else if (k == 4) {
-                    s->Label(j * 5 + k).text = *(const unsigned short **)(p + 0x1520 + j * 4);
-                    s->Cell(j * 5 + k).draw = (void (*)())DrawFeCellFitB;
-                    s->Cell(j * 5 + k).drawText = (void (*)())FeDrawCellText;
+                *(CVec4 *)screen->Label(row * 5 + col).colour = *(CVec4 *)&g_feFade;
+                if (col == 1) {
+                    screen->Label(row * 5 + col).text = *(const unsigned short **)(base + 0x1548 + row * 4);
+                    screen->Cell(row * 5 + col).draw = (void (*)())DrawFeCellFitB;
+                    screen->Cell(row * 5 + col).drawText = (void (*)())FeDrawCellText;
+                } else if (col == 4) {
+                    screen->Label(row * 5 + col).text = *(const unsigned short **)(base + 0x1520 + row * 4);
+                    screen->Cell(row * 5 + col).draw = (void (*)())DrawFeCellFitB;
+                    screen->Cell(row * 5 + col).drawText = (void (*)())FeDrawCellText;
                 } else {
-                    s->Cell(j * 5 + k).draw = 0;
-                    s->Label(j * 5 + k).text = 0;
-                    s->Cell(j * 5 + k).drawText = 0;
+                    screen->Label(row * 5 + col).text = 0;
+                    screen->Cell(row * 5 + col).draw = 0;
+                    screen->Cell(row * 5 + col).drawText = 0;
                 }
             }
-            if (k == 4)
-                *(CVec2 *)(s->Label(j * 5 + k).m_10) = CVec2(0.5f, 0.0f);
+            if (col == 4)
+                *(CVec2 *)(screen->Label(row * 5 + col).m_10) = CVec2(0.5f, 0.0f);
             else
-                *(CVec2 *)(s->Label(j * 5 + k).m_10) = CVec2(0.0f, 0.0f);
-            *(float *)(&s->Label(j * 5 + k).m_10[0x10]) = 24.0f;
-            *(CFont **)(&s->Label(j * 5 + k).m_10[0x14]) = g_fontSmall;
-            *(int *)(&s->Label(j * 5 + k).m_2c[0]) = 0;
-            s->Cell(j * 5 + k).data = (char *)&s->Label(j * 5 + k) - 0x20;
+                *(CVec2 *)(screen->Label(row * 5 + col).m_10) = CVec2(0.0f, 0.0f);
+            *(float *)(&screen->Label(row * 5 + col).m_10[0x10]) = 24.0f;
+            *(CFont **)(&screen->Label(row * 5 + col).m_10[0x14]) = g_fontSmall;
+            *(int *)(&screen->Label(row * 5 + col).m_2c[0]) = 0;
+            screen->Cell(row * 5 + col).data = (char *)&screen->Label(row * 5 + col) - 0x20;
         }
     }
 #undef OF
@@ -808,13 +909,13 @@ bool COnlineScreen3ABE74::SelectRow(int row)
 }
 
 // FUNCTION: 0x000ab130 ?SetRowHeader@COnlineScreen3ABE74@@
-// Sets the caption of column 3 of a table row (this EDX, row EAX, kind ECX): one of five texts, or
-// nothing.
-void COnlineScreen3ABE74::SetRowHeader(int row, int kind)
+// Sets the caption of the third cell of a table row (this EDX, row EAX, headerKind ECX): one of five
+// texts from the text bank, or nothing (kind 5 clears the text and the draw callbacks too).
+void COnlineScreen3ABE74::SetRowHeader(int row, int headerKind)
 {
     Cell(row * 5 + 7).drawText = (void (*)())FeDrawCellText;
     Cell(row * 5 + 7).draw = (void (*)())DrawFeCellFitB;
-    switch (kind) {
+    switch (headerKind) {
     case 0:
         Label(row * 5 + 7).text = g_textBank->strings[0x2c5];
         break;
@@ -843,15 +944,8 @@ void COnlineScreen3ABE74::SetRowHeader(int row, int kind)
 }
 
 // FUNCTION: 0x000aa2f0 ?ShowJoinProgress@COnlineScreen3ABE74@@
-// esc168: WStrFormat's EBX argument went to the stack because this body holds an aligned CVec2 (the
-// inline ShowTextPanel's temporary): R11/esc43, an aligned caller re-homes its callees' EBX params. The
-// call through WStrFormat1 (cg1/wstring.h, a `static __forceinline` wrapper with no aligned object, RULES
-// esc44; esc168's TU-local JoinFormat, shared since esc170) gives
-// the game's `xor ebx,ebx` (9 -> MATCH). esc155: the dead [ebp-0x88]/[ebp-0x4c] stores are the 0x9EA20
-// name struct (an aggregate whose address escapes keeps its member stores; frame 0x8C), passed as
-// `s.name ? s.name : s.empty`, with fmt and dst read into locals first.
-// Selects the row's session, closes the front end's text widgets and shows the "joining <name>" text box
-// with its panel (state 7).
+// Selects the row's session, closes the front end's text widgets and shows the "joining <name>"
+// text box with its panel (state 7).
 bool COnlineScreen3ABE74::ShowJoinProgress(int row)
 {
     if (!SelectRow(row))
@@ -870,16 +964,15 @@ bool COnlineScreen3ABE74::ShowJoinProgress(int row)
         g_widgetMgr.m_w4A30.Release();
     if (g_widgetMgr.m_w6078.m_active)
         g_widgetMgr.m_w6078.Release();
-    struct { UTF16 empty[0x1E]; UTF16 *name; UTF16 buf[0x20]; } s;
-    Utf8ToUnicode(m_name, s.buf, 0x20);
-    const UTF16 *fmt = g_textBank->strings[0x72];
-    UTF16 *dst = JoinText();
-    s.empty[0] = 0;
-    s.name = s.buf;
-    WStrFormat1(dst, fmt, s.name ? s.name : s.empty);
+    // Aggregate whose address escapes: the game keeps its member stores (frame 0x8C).
+    struct { UTF16 empty[0x1E]; UTF16 *name; UTF16 buf[0x20]; } nameStr;
+    Utf8ToUnicode(m_name, nameStr.buf, 0x20);
+    const UTF16 *format = g_textBank->strings[0x72];
+    UTF16 *text = JoinText();
+    nameStr.empty[0] = 0;
+    nameStr.name = nameStr.buf;
+    WStrFormat1(text, format, nameStr.name ? nameStr.name : nameStr.empty);
     g_widgetMgr.m_w0D08.SetText(JoinText(), false, false, 80.0f);
-    // esc121: the header-inline ShowTextPanel (frontend/textpanel.h); its CVec2 offset temporary sits in
-    // the inline helper (esc66 had scalar stores here to keep the frame unaligned).
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_joinBoxPos, &s_joinBoxPivot, &s_joinPanelAnchor, &g_fe_4A3050,
                                       &s_joinPanelSize, (int)JoinText(), 32.0f, true, g_fe_56F024, 0x67, 0);
     return true;
