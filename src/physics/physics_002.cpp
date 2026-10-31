@@ -626,11 +626,10 @@ static __forceinline CVec4 SlotPos(CPartFx *fx, int part)
     return fx->m_model->slot[g_partSlotTable[part]].pos;
 }
 
-// FUNCTION: 0x001298b0 ?Func_1298B0@CPartFx@@QAEXM@Z (NONMATCHING esc249: ddc body outside inline_depth(0) 313 -> 87: t now
-// arrives in XMM3 as in the game; left: frame 0x94 vs 0xa4 (the game keeps `amount` at [esp+0x5c], ours 0x1c) and the
-// two ClampF expansions' hi/lo/x slots in another order (50 stack-slot rows); tried: opaque 0.25 pool const (no change);
-// decompdecomp's build scores 5 with the same body: its driver/stand-ins differ (separate D_0040F80C global for the
-// 0x59C level, consts .nogl, flap/replay stand-ins); best score 87)
+// FUNCTION: 0x001298b0 ?Func_1298B0@CPartFx@@QAEXM@Z (NONMATCHING score 5: esc249 ddc body outside inline_depth(0) 313 -> 87;
+// esc253 87 -> 5: pass level's bits as *(void **)&level - the old union { float f; void *p; } temporary was an extra
+// frame slot that shifted the whole layout (0x94 vs 0xa4). Left: SIB base/index order [esi+edi] vs the game's [edi+esi]
+// in the second flap block (5 rows, ddc 5 too))
 // Opens the flap parts by t (0..1): parts 7 and 6 drop by t down to the part-6 box's lower corner, the flap
 // parts with type ids 0 and 1 follow by the ratio of that height, parts 7 and 6 are reposed, and the creak is
 // heard when t is positive.
@@ -709,11 +708,8 @@ void CPartFx::Func_1298B0(float t)
         const CVec4 *pos = &m_matrix->row[3];
         float level = amount * 40.0f;
         if (g_ambientBank) {
-            if (level > g_trackAudio.At<float>(0x59C)) {
-                union { float f; void *p; } bits;
-                bits.f = level;
-                g_trackAudio.Func_14DB50(pos, bits.p, false);
-            }
+            if (level > g_trackAudio.At<float>(0x59C))
+                g_trackAudio.Func_14DB50(pos, *(void **)&level, false);
             g_trackAudio.Func_14EB00(pos, level);
         }
     }

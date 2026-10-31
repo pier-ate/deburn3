@@ -2730,7 +2730,9 @@ void CB3SatNavComponent::Func_E09F0()
     }
 }
 
-// FUNCTION: 0x000e0ca0 ?Func_E0CA0@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc198 111 -> 68: the scale pair stored through a `CVec2 *` view (sc->x, sc->y) makes the game's reload of m_region/m_pos after the stores, and the box lookups read the members directly; left: XMM numbering (game s=XMM2 with the cvt in XMM0, ours s=XMM0) and the +0x20 store is scheduled before the third lookup; tried: offset pair through a second CVec2 view (131), sc[1] for the offset (134), ref-width local first (80), box local (111); earlier: region/pos copy locals, scale helper + named box locals)
+// FUNCTION: 0x000e0ca0 ?Func_E0CA0@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc253 68 -> 16 (ddc's nx/ny locals stored after both
+// lookups, CVec2 assignment to Active()); left: the +0x20 store before the second cvt and the dead [ebp-0x10] spill's place
+// (ddc 14, with D_ externs for the globals). Older: esc198 111 -> 68: the scale pair stored through a `CVec2 *` view (sc->x, sc->y) makes the game's reload of m_region/m_pos after the stores, and the box lookups read the members directly; left: XMM numbering (game s=XMM2 with the cvt in XMM0, ours s=XMM0) and the +0x20 store is scheduled before the third lookup; tried: offset pair through a second CVec2 view (131), sc[1] for the offset (134), ref-width local first (80), box local (111); earlier: region/pos copy locals, scale helper + named box locals)
 // Scales the picker so that the current layout box is 416 units wide, puts the offset at the
 // box origin and resets the scroll / flash state (hand-over from the loader).
 void CB3SatNavComponent::Func_E0CA0()
@@ -2740,19 +2742,19 @@ void CB3SatNavComponent::Func_E0CA0()
     sc->x = s;
     sc->y = s;
     Raw<char>(0x8E7) = 0;
-    Raw<float>(0x20) = 0.0f - GetLayoutBoxPos(m_region, m_pos).x * s;
-    Raw<float>(0x24) = 0.0f - GetLayoutBoxPos(m_region, m_pos).y * s;
+    float nx = 0.0f - GetLayoutBoxPos(m_region, m_pos).x * s;
+    float ny = 0.0f - GetLayoutBoxPos(m_region, m_pos).y * s;
+    Raw<float>(0x20) = nx;
+    Raw<float>(0x24) = ny;
     Raw<char>(0x8E4) = 5;
     Raw<float>(0x704) = 0.0f;
     g_fe4A1D64 = 0.0f;
     Raw<int>(0x9B4) = 0;
     Raw<int>(0x9B8) = 0;
     Func_DC3E0();
-    float *act = (float *)Active();
-    if (act) {
-        act[0] = (g_fe571778 - g_fe571610) * 0.0f + g_fe571610;
-        act[1] = 0.0f;
-    }
+    CVec2 *act = (CVec2 *)Active();
+    if (act)
+        *act = CVec2((g_fe571778 - g_fe571610) * 0.0f + g_fe571610, 0.0f);
     if (!g_sfx.m_countBusy) {
         g_sfx.m_countBusy = 60;
         g_sfx.Play(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);

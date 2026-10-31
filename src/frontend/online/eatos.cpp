@@ -1330,12 +1330,38 @@ void StartEaTosDownload()
 extern float g_fe_572104[];                     // 0x00572104 the scale per item type
 extern unsigned short *g_feTextHeap;            // 0x00559278
 
-// FUNCTION: 0x00090c50 ?Func_90C50@COnlineScreen3ABF3C@@ (NONMATCHING block layout now equal; differs only in register allocation: shared prompt tail has text in EBX/button idx in EDI (game: EDI/EBX), strchr args in EAX (game EDX); tried: CheckEmail call vs expanded, text local shared vs duplicated, goto layouts, button2 declared before button1 in the tail (51 -> 49); suspect: the prompt arms are separate copies merged late, or FeSetPrompt-style helper expansion; best score 49)
+// The e-mail check's message box (text with the prompt's two buttons); 0x90C50 expands it in three arms,
+// one of them reading the text by id inside (esc253, from ddc).
+static __forceinline void ShowEmailPrompt(const unsigned short *text)
+{
+    const unsigned short *const *strings = g_textBank->strings;
+    const unsigned short *button1 = 0;
+    const unsigned short *button2 = 0;
+    if (g_promptButtons[2].first <= 9)
+        button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+    if (g_promptButtons[2].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+    g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+}
+
+static __forceinline void ShowEmailPromptId(int id)
+{
+    const unsigned short *const *strings = g_textBank->strings;
+    const unsigned short *text = strings[id];
+    const unsigned short *button1 = 0;
+    const unsigned short *button2 = 0;
+    if (g_promptButtons[2].first <= 9)
+        button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+    if (g_promptButtons[2].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+    g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+}
+
+// FUNCTION: 0x00090c50 ?Func_90C50@COnlineScreen3ABF3C@@ (NONMATCHING score 11 (esc253, was 49): ddc's if/else-if arms with ShowEmailPrompt/ShowEmailPromptId helpers; left: text EBX vs game EDI and the button index register swapped (ddc 11 too); button2-first in the helper 13. Older note: differs only in register allocation: shared prompt tail has text in EBX/button idx in EDI (game: EDI/EBX), strchr args in EAX (game EDX); tried: CheckEmail call vs expanded, text local shared vs duplicated, goto layouts, button2 declared before button1 in the tail (51 -> 49); suspect: the prompt arms are separate copies merged late, or FeSetPrompt-style helper expansion; best score 49)
 // The e-mail was typed: copies it into the date record and checks it. Too short, no '.' or '@', or ending
 // in one of them shows a message; otherwise the form can go on.
 void COnlineScreen3ABF3C::Func_90C50()
 {
-    const unsigned short *text;
     if (m_state != 1)
         return;
     if (m_phase != 0)
@@ -1352,51 +1378,25 @@ void COnlineScreen3ABF3C::Func_90C50()
         m_state = 3;
         m_dd = 3;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-        text = g_textBank->strings[0x3D8];
-        goto prompt;
-    }
-    if (strchr(m_date->email, '.')) {
-        if (strchr(m_date->email, '@')) {
-            if (m_date->email[strlen(m_date->email) - 1] != '.') {
-                if (m_date->email[strlen(m_date->email) - 1] != '@') {
-                valid:
-                    m_state = 6;
-                    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-                    goto check;
-                }
-            }
-            {
-                m_state = 3;
-                m_dd = 3;
-                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-                const unsigned short *const *strings = g_textBank->strings;
-                const unsigned short *text2 = strings[0x3D9];
-                const unsigned short *button1 = 0;
-                const unsigned short *button2 = 0;
-                if (g_promptButtons[2].first <= 9)
-                    button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-                if (g_promptButtons[2].second <= 9)
-                    button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-                g_widgetMgr.m_w0E70.SetPromptTexts(2, text2, button1, button2, 0, false);
-                CheckEmail();
-                return;
-            }
+        ShowEmailPrompt(g_textBank->strings[0x3D8]);
+    } else if (strchr(m_date->email, '.') && strchr(m_date->email, '@')) {
+        if (m_date->email[strlen(m_date->email) - 1] != '.' && m_date->email[strlen(m_date->email) - 1] != '@') {
+        valid:
+            m_state = 6;
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        } else {
+            m_state = 3;
+            m_dd = 3;
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            ShowEmailPromptId(0x3D9);
+            CheckEmail();
+            return;
         }
+    } else {
+        m_state = 3;
+        m_dd = 3;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        ShowEmailPrompt(g_textBank->strings[0x3D9]);
     }
-    m_state = 3;
-    m_dd = 3;
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-    text = g_textBank->strings[0x3D9];
-prompt: {
-        const unsigned short *const *strings = g_textBank->strings;
-        const unsigned short *button2 = 0;
-        const unsigned short *button1 = 0;
-        if (g_promptButtons[2].first <= 9)
-            button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-        if (g_promptButtons[2].second <= 9)
-            button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-        g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
-    }
-check:
     g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());      // CheckEmail, expanded here
 }

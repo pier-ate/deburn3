@@ -2585,6 +2585,8 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
 // ---- p340_cg1: StartVoice 0x1CC910, CSoundPlayer::Init 0x1CD200, Func_1CDBC0 0x1CDBC0 ----
 
 // Mix-bin selector remap of the player init block (inlined six times by 0x1CD200).
+// ORIGINAL BUG: there is no default case, so an unknown selector returns an uninitialised r. The game's
+// code reads it from a dead stack slot (the spent loop counter, 0 in practice); a port should return 0.
 static __forceinline int RemapMixBin(int v)
 {
     int r;
@@ -2599,14 +2601,10 @@ static __forceinline int RemapMixBin(int v)
         r = v - 1;
         break;
     case 10:
-        r = 7;
-        break;
+        return 7;
     case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20:
     case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29: case 30:
         r = v - 3;
-        break;
-    default:
-        r = 0;
         break;
     }
     return r;
@@ -2769,7 +2767,7 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
     v->priority = 0;
 }
 
-// FUNCTION: 0x001cd200 (NONMATCHING first half through Rw1FBE70 matches with the dead CVec4 (and esp,-16 frame); the six inlined RemapMixBin switches differ: the game hoists constant 7 into ECX and takes the default 0 from the spent loop counter [esp+0x14] with one shared store per switch, ours uses mov eax,7 / xor eax,eax; the game also keeps the dead early store cfg.m_0c = effects (frame 0x74, ours 0x64); tried: return-style switch, result-variable switch, none=0 local, cfg store orders, cfg.m_00 init)
+// FUNCTION: 0x001cd200 (NONMATCHING score 1 (esc253, was 143): only the frame size differs, sub esp,0x74 vs ours 0x64 - every slot agrees, the game reserves 16 more bytes at the top (the dead aligned CVec4's space?); tried CVec4 aligned[2]. Decided by ddc's forms: RemapMixBin without a default (the game's uninitialised r), cfg.m_00 = effects after Rw1FBE70, the unsigned chained-store level loop)
 // Brings the player up: the 16 one-shot channels, 24 effect handles, the 140 pool voices.
 void CSoundPlayer::Init(SPlayerInit *init)
 {
@@ -2784,14 +2782,14 @@ void CSoundPlayer::Init(SPlayerInit *init)
     int *handle = (int *)(self + 0x2810);
     for (int i = 0; i < 24; i++, handle++) {
         struct SDspDesc { unsigned flags; int pad04, pad08; int *items; } desc;
-        struct SMixItem { int a, b; } items[7];
         Rw1F8580(Rw1F8B10(0, kRwGuid36EA4C, 0), &desc.flags);
+        struct SMixItem { int a, b; } items[7];
         if (init->m_surround) {
+            items[0].a = 7;
             items[0].b = init->m_mix10;
             items[1].b = init->m_mix14;
             items[2].b = init->m_mix20;
             items[3].b = init->m_mix24;
-            items[0].a = 7;
             items[4].b = init->m_mix18;
             items[5].b = init->m_mix1c;
             items[6].b = 0xb;
@@ -2800,9 +2798,9 @@ void CSoundPlayer::Init(SPlayerInit *init)
         desc.flags |= 0x1000000;
         *handle = Rw20B450((int)init->m_effects, &desc, 2, 0, 0);
     }
-    Rw1FBE70(init->m_effects, self + 0x2810, 24);
     SVoiceInitCfg cfg;
-    cfg.m_0c = (int)init->m_effects;
+    Rw1FBE70(init->m_effects, self + 0x2810, 24);
+    cfg.m_00 = (int)init->m_effects;
     cfg.m_1c = init->m_surround;
     cfg.m_04 = RemapMixBin(init->m_mix10);
     cfg.m_08 = RemapMixBin(init->m_mix14);
@@ -2813,10 +2811,8 @@ void CSoundPlayer::Init(SPlayerInit *init)
     CPoolVoice *voice = (CPoolVoice *)(self + 4);
     for (int i = 0; i < 140; i++, voice++)
         InitPoolVoice(voice, &cfg);
-    for (int i = 0; i < 16; i++) {
-        g_streamGroupLevels[i].master = 1.0f;
-        g_streamGroupLevels[i].volume = 1.0f;
-    }
+    for (unsigned long i = 0; i < 16; i++)
+        g_streamGroupLevels[i].master = g_streamGroupLevels[i].volume = 1.0f;
     Update(1.0f, 1.0f, 0.0f, 0.0f);
 }
 

@@ -153,11 +153,9 @@ void COnlineScreen3ABE84::Slot0()
     }
 }
 
-// FUNCTION: 0x000b2860 ?Func_B2860@COnlineScreen3ABE84@@QAEXXZ NONMATCHING
-// NONMATCHING: logic and block order agree; the game keeps a 4-byte stack local (push ecx) and no EBP, stores
-// [edi+0x10] before the GetEventTrack call (hi/lo copied from ECX/EAX via EDX), and sinks the g_fe_557A6C store
-// below the phase store in case 2 (ours hoists it); ours pushes EBP/ESI for the track id.
-// tried: list reference vs raw reads, CgsID vs int halves, store order of A6C.
+// FUNCTION: 0x000b2860 ?Func_B2860@COnlineScreen3ABE84@@QAEXXZ
+// (esc253, from ddc: CgsID copies, the stored +0x10 id passed to GetEventTrack, timer locals, the +0x14 store
+// through a pointer copy, and the two back paths written differently so they are not tail-merged.)
 // Slot 0's case 0: the options menu's input. Accept on an enabled column 1/2 stores the chosen value
 // (columns 1 and 2 index the tables at +0x80 and +0x178) and leaves the screen (phase 3, confirm
 // jingle); back / MenuPressed10 leave with phase 4 and the back jingle; up/down move the highlighted
@@ -169,15 +167,16 @@ void COnlineScreen3ABE84::Func_B2860()
         switch (*(unsigned short *)(p + 0x18)) {
         case 1: {
             int sel = *(int *)(p + 0x648);
+            float timer = g_fe_557838;
             *(int *)(p + 4) = 1;
-            *(int *)(p + 8) = *(int *)(p + 0x80 + sel * 8);
-            *(int *)(p + 0xC) = *(int *)(p + 0x84 + sel * 8);
+            *(CgsID *)(p + 8) = *(CgsID *)(p + 0x80 + sel * 8);
             *(int *)(p + 0x10) = 0;
-            *(int *)(p + 0x14) = 0;
+            int *eventId = (int *)(p + 0x14);
+            *eventId = 0;
             g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
+            g_feScreenTimer = timer;
             g_feScreenPhase = 3;
             PlayFeStartSound();
             return;
@@ -185,11 +184,13 @@ void COnlineScreen3ABE84::Func_B2860()
         case 2: {
             int sel = *(int *)(p + 0x64C);
             *(int *)(p + 4) = 2;
-            *(int *)(p + 0x10) = *(int *)(p + 0x178 + sel * 8);
-            *(CgsID *)(p + 8) = GetEventTrack(*(CgsID *)(p + 0x178 + sel * 8));
+            *(CgsID *)(p + 0x10) = *(CgsID *)(p + 0x178 + sel * 8);
+            CgsID track = GetEventTrack(*(CgsID *)(p + 0x10));
+            float timer = g_fe_557838;
+            *(CgsID *)(p + 8) = track;
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
+            g_feScreenTimer = timer;
             g_feScreenPhase = 3;
             g_fe_557A6C = g_game.input.m_b38;
             PlayFeStartSound();
@@ -204,26 +205,33 @@ void COnlineScreen3ABE84::Func_B2860()
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
         g_feScreenPhase = 4;
-        PlayFeBackSound();
+        // PlayFeBackSound with the channel test inverted: keeps this copy apart from the 0x24 one below.
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (!g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+        }
         return;
     }
     if (g_game.input.MenuPressed10(0)) {
-        g_fe_557A68 = 0x24;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
-        PlayFeBackSound();
+        OnlineScreenBack(0x24);
         return;
     }
-    CFeListPos *list = (CFeListPos *)(p + 0x18);
+    CFeListPos *list;
     if (g_game.input.MenuUp(0)) {
+        list = (CFeListPos *)(p + 0x18);
         if (list->pos != 0) {
             list->pos--;
             goto moved;
         }
     }
-    if (g_game.input.MenuDown(0) && list->Next())
-        goto moved;
+    if (g_game.input.MenuDown(0)) {
+        list = (CFeListPos *)(p + 0x18);
+        if (list->Next())
+            goto moved;
+    }
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))
         Func_B2B90();
     return;

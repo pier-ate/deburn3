@@ -301,50 +301,59 @@ extern CgsID g_tourEvent;               // 0x00463C30
 extern float g_camDropMax;              // 0x003F7134 (25.0)
 extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
 
-// FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ (NONMATCHING: structure, ESI = &m_mat.row[3] (no pointer local) and callees match; SnapToGround stand-in takes its hidden return slot in ESI here (game: pos EAX, slot pushed) so the mode-0 ground call differs, the frame is 0x38 vs 0x28 (eye at +0x10 vs +0x20), MinF as _mm_min_ss intrinsic does not reproduce the game's spill/reload (memory operand minss through a stored limit), idx is spilled instead of kept in EBX; tried: p local vs per-use &row[3], MinF vs intrinsic)
+// The key line's point under ctx (KeyUpdate returns the result slot it is given).
+static __forceinline __m128 KeyPoint(CKeyObj *o, CVec4 *ctx)
+{
+    CVec4 t;
+    return ((CVec4 *)KeyUpdate(o, (unsigned)&t, (CKeyCtx *)ctx))->v;
+}
+
+// FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ (NONMATCHING score 12 (esc253, was 118; ddc's form: default inline depth, block-scoped eye, p = &m_mat.row[3], KeyPoint helper, MinF per branch). Left: lea esi,[edi+0x70] is placed before the TransformPoint call (game after), and the final add is addss xmm0,xmm1 (game addss xmm1,xmm0, r.y in xmm1); tried: TransformPoint result in a local before p, r.y + MinF / MinF + r.y / r.y += MinF)
 // Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
 // position; the look point and the rig position follow, and the rig is dropped onto the ground (the key
 // line in mode 0 when d0 is set, snapped otherwise); in mode 1 the drop below the key line is capped
 // (45 for the 100th vehicle of the tour, 25 otherwise).
+#pragma inline_depth()
 void CCamRig::Refresh()
 {
     CRigStartView *v = (CRigStartView *)this;
-    CVec4 eye;
-    if (m_mode == 0)
-        SubjectEye((CShotSubject *)((CRefreshSubj *)v->m_owner)->m_40, &eye);
-    else
-        eye.v = ((CRefreshSubj *)v->m_owner)->m_40->m_live->m_pos.v;
-    m_look.row[3].v = eye.v;
-    m_90.x = eye.x;
-    m_90.y = eye.y;
-    m_90.z = eye.z;
+    {
+        CVec4 eye;
+        if (m_mode == 0) {
+            CShotSubject *s = (CShotSubject *)((CRefreshSubj *)v->m_owner)->m_40;
+            SubjectEye(s, &eye);
+        } else {
+            eye.v = ((CRefreshSubj *)v->m_owner)->m_40->m_live->m_pos.v;
+        }
+        m_look.row[3].v = eye.v;
+        m_90.x = eye.x;
+        m_90.y = eye.y;
+        m_90.z = eye.z;
+    }
     UpdateLookPoint();
-    m_mat.row[3].v = TransformPoint(m_look, m_a0).v;
+    CVec4 *p = &m_mat.row[3];
+    p->v = TransformPoint(m_look, m_a0).v;
     if (m_mode == 0) {
         CVec4 r;
         if (v->m_d0) {
             CFlowRecord *rec = &g_flowRecords[v->m_c4];
-            CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
-            CVec4 tmp;
-            r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)&m_mat.row[3]))->v;
+            r.v = KeyPoint(rec->m_entries[rec->m_cur].m_car->m_driver, p);
         } else {
-            r.v = SnapToGround(&m_mat.row[3], v->m_c4).v;
+            r.v = SnapToGround(p, v->m_c4).v;
         }
         m_mat.row[3].y = m_a0.y + r.y;
     } else if (m_mode == 1) {
         int idx = FindVehicleIndex(g_tourEvent) + 1;
-        CKeyObj *ko = ((CRefreshSubj *)v->m_owner)->m_40->m_key;
-        CVec4 tmp;
         CVec4 r;
-        r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)&m_mat.row[3]))->v;
+        r.v = KeyPoint(((CRefreshSubj *)v->m_owner)->m_40->m_key, p);
         float d = m_mat.row[3].y - r.y;
-        float lim = (idx == 100) ? g_camDropMaxTour : g_camDropMax;
-        __m128 mn = _mm_min_ss(_mm_set_ss(d), _mm_set_ss(lim));
-        float m;
-        _mm_store_ss(&m, mn);
-        m_mat.row[3].y = r.y + m;
+        if (idx == 100)
+            m_mat.row[3].y = MinF(d, g_camDropMaxTour) + r.y;
+        else
+            m_mat.row[3].y = MinF(d, g_camDropMax) + r.y;
     }
 }
+#pragma inline_depth(0)
 
 void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the matrix in ESI)
 

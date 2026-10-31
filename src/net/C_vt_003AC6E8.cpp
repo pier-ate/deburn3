@@ -1489,32 +1489,36 @@ extern CVec4 g_netWorldMin, g_netWorldMax, g_netWorldMargin;
 // Sign-magnitude 8.8 fixed point (bit 15 = sign).
 static __forceinline float UnpackFixed88(unsigned short w)
 {
-    int hi = (w >> 8) & 0x7f;
-    int lo = w & 0xff;
-    float frac = (float)lo * 0.00390625f;
-    float v = (float)hi + frac;
+    // High byte first: the game converts hi (temp ECX) and then adds the scaled low byte (temp EDX).
+    float v = (float)((w >> 8) & 0x7f);
+    v += (float)(w & 0xff) * 0.00390625f;
     if (w & 0x8000)
         v = 0.0f - v;
     return v;
 }
 
+// A position packed as 16-bit fractions of the world bounds (padded by the margin).
+static __forceinline CVec4 UnpackPosition(const unsigned short *pos)
+{
+    CVec4 r;
+    CVec4 f;
+    CVec4 lo = Vec4Sub(g_netWorldMin, g_netWorldMargin);
+    CVec4 range = Vec4Sub(Vec4Add(g_netWorldMax, g_netWorldMargin), lo);
+    f.x = (float)pos[0] * (1.0f / 65536.0f);
+    f.y = (float)pos[1] * (1.0f / 65536.0f);
+    f.z = (float)pos[2] * (1.0f / 65536.0f);
+    r.v = _mm_add_ps(_mm_mul_ps(f.v, range.v), lo.v);
+    return r;
+}
 
-// FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@ (NONMATCHING esc10: the ring/out1 EBX convention is now right (unaligned HarnessEntry, R7d); remaining is body. Old note: out1 arrives on the stack and is loaded into EBX (extra push ebx, ret 0xc) where the original receives out1 directly in EBX with only two stack params (ret 8); fixed-point decode picks ECX/EDX for lo/hi the other way round; position maths order differs; this=EAX, msg=EDI and the byte-register call of 0x102FD0 agree; tried: free __stdcall, member + 3 declaration orders, decode forms)
+// FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@ (NONMATCHING score 13 (esc253, was 163; ddc's forms: UnpackPose wrapper in ApplyCarPose keeps out1 in EBX (R11), UnpackPosition helper, hi-first UnpackFixed88). Left: the game moves range out of XMM0 (movaps xmm2,xmm0 after the f.z mulss) so f/product/sum share XMM0; ours keeps range in XMM0 and copies the product back (ddc 13 too))
 // Unpacks a car pose message: rotation (angle bytes) and position into this matrix, two vectors
 // into out1 / out2 and the tag byte into *tag.
 bool CPoseMatrix::Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg)
 {
-    CMatrix *m = this;
-    BuildRotationBytes(msg->a, msg->b, msg->c, m);
-    CVec4 lo, hi;
-    lo.v = _mm_sub_ps(g_netWorldMin.v, g_netWorldMargin.v);
-    hi.v = _mm_add_ps(g_netWorldMax.v, g_netWorldMargin.v);
-    CVec4 f;
-    f.x = (float)msg->pos[0] * 1.5258789e-05f;
-    f.y = (float)msg->pos[1] * 1.5258789e-05f;
-    f.z = (float)msg->pos[2] * 1.5258789e-05f;
-    m->row[3].v = _mm_add_ps(_mm_mul_ps(f.v, _mm_sub_ps(hi.v, lo.v)), lo.v);
-    Orthonormalise(m);
+    BuildRotationBytes(msg->a, msg->b, msg->c, (CMatrix *)this);
+    row[3] = UnpackPosition(msg->pos);
+    Orthonormalise(this);
     out1[0] = UnpackFixed88(msg->v[0]);
     out1[1] = UnpackFixed88(msg->v[1]);
     out1[2] = UnpackFixed88(msg->v[2]);
@@ -1777,6 +1781,13 @@ void MatrixAxisAngle(CVec4 *axis, float *angle, CVec4 *pos, CMatrix *m)
     *pos += t.row[2] * m->row[3].z;
 }
 
+// esc44 wrapper (from ddc): ApplyCarPose holds the aligned SMatPair, so a direct call from its body limits
+// Unpack to two register params (R11: out1 re-homed on the stack); through this it keeps out1 in EBX.
+static __forceinline bool UnpackPose(CPoseMatrix *m, char *tag, float *out2, float *out1, const SCarPoseMsg *msg)
+{
+    return m->Unpack(tag, out2, out1, msg);
+}
+
 // FUNCTION: 0x001014f0 ?ApplyCarPose@@YGXHPAUCNetPlayer@@PAUSRingEntry@@@Z (NONMATCHING ret 8 / n=EAX / stack p,e now right (CONV_STACK); body logic agrees but the in-TU CPoseMatrix::Unpack (0x103660, itself NONMATCHING: ret 0xc, out1 on stack) gives a different call set-up so ebx/esi homes and the scratch frame (0xd4 vs 0xc4) differ; tried: plain stdcall, CONV_STACK p,e, unsigned id>>5, if/else duplicated bit test)
 // Applies pose n of a received snapshot entry (poses are 0x16 bytes each from +0x30): unpacks it
 // into a scratch matrix pair, finds the traffic car it names (assigning it to this player's racer
@@ -1789,8 +1800,8 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
     SMatPair pair;
     char *b = (char *)p;
     b[0x4d78] = 1;
-    ((CPoseMatrix *)&pair.a)->Unpack((char *)&pair.m_b0, (float *)&pair.z[1], (float *)&pair.z[0],
-                                     (const SCarPoseMsg *)((char *)e + 0x30 + n * 0x16));
+    UnpackPose((CPoseMatrix *)&pair.a, (char *)&pair.m_b0, (float *)&pair.z[1], (float *)&pair.z[0],
+               (const SCarPoseMsg *)((char *)e + 0x30 + n * 0x16));
     int id = pair.m_b0;
     CB3TrafficVehicle *d = &g_trafficDrivers[id];
     CEntitySlot *slot;

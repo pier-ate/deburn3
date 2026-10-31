@@ -1066,8 +1066,11 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
     }
 }
 
-#pragma inline_depth(0)
-// FUNCTION: 0x0016fb50 (NONMATCHING hk3_38: frac/d/len statement orders, frac before/after the dot store, d/len as its own local, pointer-held d, MATCH_VOLATILE d (all 43, no change); the game stores d then computes frac after the store, ours hoists the m_444/m_44c loads above the second addss (scheduler); suspect: the game's store through a pointer may alias this, ours (local d) doesn't; best score 43. Earlier: sv85_04:AILanePoint stand-in now clobbers ECX (not XMM4+), Max/Min as two statements, `v *= g_aiRiskScale` as its own statement and the pos-p difference in a named CVec4: 69 -> 43. Left: the game stores the dot product before computing frac = (m_444-m_44c)/m_444 into XMM0 (ours hoists frac above the store, into XMM1), and GetChannelRisk's stack args are loaded in another order; tried: frac local before/after the dot, -frac + d/len, pointer store of d, diff via two statements, sq in a CVec4 (all 43); suspect: the dot was an inline helper (Dot's own `r`) whose store the game cannot hoist past, best score 43. mvploop75: entry, frame, slots and the AILanePoint set-up match. Earlier: param order lane/seg swapped, seg as unsigned int, Clamp vs Min(Max()), hand-expanded Abs/Dot under inline_depth(0), XMM-clobbering stand-ins)
+// FUNCTION: 0x0016fb50 (NONMATCHING score 12 (esc253, was 43): ddc's body at the default inline depth (the old
+// inline_depth(0) pair is gone; Abs/Dot/Max/Min as the headers have them) and its corrected maths - the offset is
+// divided by the length of the racer's lane (or this one) and scaled by |this lane's length|, the old body had the two
+// swapped. Left: the game spills `here` to the len slot right after the first call (ours only in the merge); tried:
+// len = here + if (24 -> 22), len = first call result + if (15), d declared first (15). Older: hk3_38: frac/d/len statement orders, frac before/after the dot store, d/len as its own local, pointer-held d, MATCH_VOLATILE d (all 43, no change); the game stores d then computes frac after the store, ours hoists the m_444/m_44c loads above the second addss (scheduler); suspect: the game's store through a pointer may alias this, ours (local d) doesn't; best score 43. Earlier: sv85_04:AILanePoint stand-in now clobbers ECX (not XMM4+), Max/Min as two statements, `v *= g_aiRiskScale` as its own statement and the pos-p difference in a named CVec4: 69 -> 43. Left: the game stores the dot product before computing frac = (m_444-m_44c)/m_444 into XMM0 (ours hoists frac above the store, into XMM1), and GetChannelRisk's stack args are loaded in another order; tried: frac local before/after the dot, -frac + d/len, pointer store of d, diff via two statements, sq in a CVec4 (all 43); suspect: the dot was an inline helper (Dot's own `r`) whose store the game cannot hoist past, best score 43. mvploop75: entry, frame, slots and the AILanePoint set-up match. Earlier: param order lane/seg swapped, seg as unsigned int, Clamp vs Min(Max()), hand-expanded Abs/Dot under inline_depth(0), XMM-clobbering stand-ins)
 int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
                                           float *a, float *b, float *c)
 {
@@ -1076,46 +1079,28 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     *c = 0.0f;
     if (m_444 == 0.0f)
         return 0;
-    float len = AILaneLength(seg, lane, seg);
-    float alen = len;
-#if defined(_M_IX86)
-    __asm fld alen
-    __asm fabs
-    __asm fstp alen
-#else
-    alen = Abs(alen);
-#endif
+    float here = AILaneLength(seg, lane, seg);
+    float alen = Abs(here);
     if (alen <= 1.5258789e-05f)
         return 0;
-    float racerLen;
-    if (seg != m_racer->m_seg || lane != m_racer->m_lane)
-        racerLen = AILaneLength(m_racer->m_seg, m_racer->m_lane, m_racer->m_seg);
-    else
-        racerLen = len;
+    float len = (seg != m_racer->m_seg || lane != m_racer->m_lane)
+                    ? AILaneLength(m_racer->m_seg, m_racer->m_lane, m_racer->m_seg)
+                    : here;
     CVec4 p;
     AILanePoint(lane, seg, 1, &p);
     CVec4 dir;
     AILaneRight(lane, seg, &dir);
     dir.y = 0.0f;
     dir.Normalise();
-    CVec4 diff;
-    diff.v = _mm_sub_ps(pos->v, p.v);
-    __m128 sq = _mm_mul_ps(diff.v, dir.v);
-    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-    __m128 sum3 = _mm_add_ss(sq, yzwx);
-    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-    sum3 = _mm_add_ss(sum3, zwxy);
-    float d;
-    _mm_store_ss(&d, sum3);
-    float frac = (m_444 - m_44c) / m_444;
-    float v = (d / len - frac) * racerLen;
+    float d = Vec4Sub(*pos, p).Dot(dir);
+    float v = (d / len - (m_444 - m_44c) / m_444) * alen;
     v *= g_aiRiskScale;
-    int idx = Max((int)(-v - -128.0f), 0);
-    idx = Min(idx, 255);
+    int iv = (int)(-v - -128.0f);
+    iv = Max(iv, 0);
+    int idx = Min(iv, 255);
     GetChannelRisk(idx, a, b, c);
     return m_a[idx];
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x001705f0
 // esc231: matched by writing planner+0 as `raw[0x1A00 / 4] = planner` (self-based, like the other eight) instead of

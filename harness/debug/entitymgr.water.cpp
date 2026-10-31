@@ -43,6 +43,7 @@ void D3DFASTCALL D3DDevice_SetVertexShaderConstant1(INT reg, CONST void *data)
     dst[2] = src[2];
     dst[3] = src[3];
 }
+PIN_FUNC(D3DDevice_SetVertexShaderConstant1);   // keep the real ECX/EDX fastcall (esc253, from ddc)
 
 // 0x3A840 (stdcall, ret 0x10) and 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8).
 void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all)

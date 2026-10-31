@@ -759,7 +759,9 @@ void COnlineScreen3ABDF4::PollLeavePrompt()
     }
 }
 
-// FUNCTION: 0x000a9120 ?Func_A9120@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING block layout: the game lays out the Left arm (CE080 + shared Play tail) right after the pad loop, then the back arm (Play, CDDD0, Release, A84A0), then Right/Up/...; we put the back arm first, inside the loop; same family as State1 0xAFF30; tried: back arm inside loop, goto back label placed after the Left arm)
+// FUNCTION: 0x000a9120 ?Func_A9120@COnlineScreen3ABDF4@@QAEXXZ
+// (esc253, from ddc: back arm inside the pad loop and an if/else-if chain for the rest; the previous body had
+// lost the back arm's code entirely.)
 // State 5 (the page list is shown): navigation of the 0xF40 widget by the pads and the menu buttons;
 // back (any pad's sixth repeat) returns to the main menu.
 void COnlineScreen3ABDF4::Func_A9120()
@@ -770,67 +772,59 @@ void COnlineScreen3ABDF4::Func_A9120()
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
-        if (p && p->menu.rep[6].pressed)
-            goto backArm;
-    }
-    if (g_game.input.MenuLeft(0)) {
-        w.Func_CE080();
-    playBack:
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-        return;
-    }
-backArm:
-    if (g_game.input.MenuRight(0)) {
-        w.Func_CE140();
-        goto playBack;
-    }
-    if (g_game.input.MenuUp(0)) {
-        w.Func_CE200();
-        g_sfx.PlayKbMove();
-        return;
-    }
-    if (g_game.input.MenuDown(0)) {
-        w.Func_CE250();
-        g_sfx.PlayKbMove();
-        return;
-    }
-    if (g_game.input.MenuAccept(0)) {
-        w.Func_CF2E0(w.m_page.type, w.m_page.index);
-        g_sfx.PlayKbSelect();
-        return;
-    }
-    if (g_game.input.MenuPressed12(0)) {
-        w.Func_CDF80();
-        g_sfx.PlayKbSelect();
-        return;
-    }
-    if (g_game.input.MenuPressed13(0)) {
-        w.SelectPage2();
-        g_sfx.PlayKbSelect();
-        return;
-    }
-    g_game.input.GetPads(pads, 0);
-    for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        bool pressed = false;
-        if (p)
-            pressed = p->menu.rep[14].pressed != 0;
-        if (pressed) {
-            w.SelectPage3();
-            g_sfx.PlayKbSelect();
+        if (p && p->menu.rep[6].pressed) {
+            g_sfx.Play(g_sfx.m_channelB, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
+            w.Func_CDDD0(false, 0);
+            CloseMenuWidget();
+            Func_A84A0();
             return;
         }
     }
-    g_game.input.GetPads(pads, 0);
-    for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        bool pressed = false;
-        if (p)
-            pressed = p->menu.rep[15].pressed != 0;
-        if (pressed) {
-            g_sfx.PlayKbSelect();
-            w.SelectPage4();
-            return;
+    if (g_game.input.MenuLeft(0)) {
+        w.Func_CE080();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_game.input.MenuRight(0)) {
+        w.Func_CE140();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_game.input.MenuUp(0)) {
+        w.Func_CE200();
+        g_sfx.PlayKbMove();
+    } else if (g_game.input.MenuDown(0)) {
+        w.Func_CE250();
+        g_sfx.PlayKbMove();
+    } else if (g_game.input.MenuAccept(0)) {
+        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        g_sfx.PlayKbSelect();
+    } else if (g_game.input.MenuPressed12(0)) {
+        w.Func_CDF80();
+        g_sfx.PlayKbSelect();
+    } else if (g_game.input.MenuPressed13(0)) {
+        w.SelectPage2();
+        g_sfx.PlayKbSelect();
+    } else {
+        g_game.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[14].pressed != 0;
+            if (pressed) {
+                w.SelectPage3();
+                g_sfx.PlayKbSelect();
+                return;
+            }
+        }
+        g_game.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[15].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                w.SelectPage4();
+                return;
+            }
         }
     }
 }

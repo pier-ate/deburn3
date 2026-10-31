@@ -457,14 +457,15 @@ static __forceinline void RenderReflGroup(CMeshRenderer *r, CMeshGroup *g)
     r->RenderGroup(g);
 }
 
-// FUNCTION: 0x001ad120 (NONMATCHING register allocation of the last loop: the game keeps ty in EBX and spills part to [esp+0x1c] with list in EDI, ours takes part or ty for the third callee-saved register and moves list (EDI) to the stack (ret 0x10); first two loops, the reflection pass and the prologue match; tried: copy local of the float, part declared first/last, ty recomputed in the test, scroll/still order; part hoisted above ty (86); idx then part (119); ty base hoisted out of loop (119); locals at loop top (83); call per arm (83); int mask (see attempts); suspect: the game's mask lives in memory [esp+0x14] and its loop counter is a byte offset (i*0x60), ours keeps mask/i in registers; best score 83)
+// FUNCTION: 0x001ad120 (NONMATCHING score 12 (esc253, was 83): ddc's form - one function-scope `int i` for all four loops, part read before ty, a SetVertexShaderConstant1 call per arm - plus the driver pinning the D3D stand-in's ECX/EDX fastcall. Left: the game tests [ecx+eax*8+0x25] before the lea ebx,ty (ours lea first; 1 moved + branch offsets, ddc 12 too); tried: ty only inside the scroll arm (49))
 // The stream's water: frustum-tests the water groups (one bit each), draws the visible ones with the
 // blur-pass states, the reflected groups through ReflectView(fov)/SetViewTransforms, then the visible
 // water again with the trail-pass states and the type's UV scroll in VS constant 0x63.
 void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList *refl)
 {
     unsigned mask = 0;
-    for (int i = 0; i < list->count; i++) {
+    int i;
+    for (i = 0; i < list->count; i++) {
         CBoxCorners box;
         box.Build((const CBoxBasis *)&list->groups[i]);
         if (FrustumTest(Frustum(), &box))
@@ -473,7 +474,7 @@ void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList 
     if (!mask)
         return;
     SetBlurPassStates();
-    for (int i = 0; i < list->count; i++) {
+    for (i = 0; i < list->count; i++) {
         if (mask & (1u << i)) {
             CMeshGroup *g = &list->groups[i];
             CMeshPart *part = g->batch.parts;
@@ -483,34 +484,33 @@ void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList 
     }
     if (refl) {
         g_graphicsManager.ReflectView(fov);
-        for (int i = 0; i < refl->count; i++)
+        for (i = 0; i < refl->count; i++)
             RenderReflGroup(&g_meshRenderer, &refl->groups[i]);
         SetViewTransforms((SWaterView *)&g_graphicsManager);
     }
     SetTrailPassStates();
-    for (int i = 0; i < list->count; i++) {
-        if (!(mask & (1u << i)))
-            continue;
-        CVec4 still, scroll;
-        CMeshGroup *g = &list->groups[i];
-        int idx = *(short *)g->data;
-        char *ty = Field<char *>(Field<void *>(this, 4), 8) + idx * 0x28;
-        const CVec4 *v;
-        if (Field<unsigned char>(ty, 0x25) & 2) {
-            scroll.x = 1.0f - (Field<float>(ty, 0x1C) - (float)floor(Field<float>(ty, 0x1C)));
-            scroll.y = 0.0f;
-            scroll.z = 0.0f;
-            v = &scroll;
-        } else {
-            still.x = 0.0f;
-            still.y = 0.0f;
-            still.z = 0.0f;
-            v = &still;
+    for (i = 0; i < list->count; i++) {
+        if (mask & (1u << i)) {
+            CMeshGroup *g = &list->groups[i];
+            int idx = *(short *)g->data;
+            CMeshPart *part = g->batch.parts;
+            char *ty = Field<char *>(Field<void *>(this, 4), 8) + idx * 0x28;
+            if (Field<unsigned char>(ty, 0x25) & 2) {
+                CVec4 scroll;
+                scroll.x = 1.0f - (Field<float>(ty, 0x1C) - (float)floor(Field<float>(ty, 0x1C)));
+                scroll.y = 0.0f;
+                scroll.z = 0.0f;
+                D3DDevice_SetVertexShaderConstant1(0x63, &scroll);
+            } else {
+                CVec4 still;
+                still.x = 0.0f;
+                still.y = 0.0f;
+                still.z = 0.0f;
+                D3DDevice_SetVertexShaderConstant1(0x63, &still);
+            }
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&g->batch, 0x1C);
+            LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
         }
-        D3DDevice_SetVertexShaderConstant1(0x63, v);
-        D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&g->batch, 0x1C);
-        CMeshPart *part = g->batch.parts;
-        LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
     }
 }
 
