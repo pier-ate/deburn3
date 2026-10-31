@@ -31,10 +31,12 @@ static struct FontSlotsInit
 {
     FontSlotsInit()
     {
-        for (int i = 0; i < 3; i++) {
-            g_fontSlots[i].font = (CFont *)g_fontSrc;
-            g_fontSlots[i].dict = (CTexDict *)g_fontSrc;
-        }
+        g_fontSlots[0].font = (CFont *)g_fontSrc;
+        g_fontSlots[0].dict = (CTexDict *)g_fontSrc;
+        g_fontSlots[1].font = (CFont *)g_fontSrc;
+        g_fontSlots[1].dict = (CTexDict *)g_fontSrc;
+        g_fontSlots[2].font = (CFont *)g_fontSrc;
+        g_fontSlots[2].dict = (CTexDict *)g_fontSrc;
     }
 } g_fontSlotsInit;
 

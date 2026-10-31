@@ -86,6 +86,10 @@ char g_frontEndFlowStorage[0x100];
 float g_73B8AC;
 int   g_73B938;
 bool  g_race_4D0767, g_race_4D13B7, g_40FC80;
+// The target loads these by D_ address (g_session 0x4D5370, the breaker scale 0x73B938): definitions under those names, escaped so LTCG keeps the loads.
+extern "C" CSnapSession *g_session = 0;
+extern "C" int g_73B938 = 0;
+void *volatile g_d13Esc[] = { &g_session, &g_73B938 };
 
 // Stand-ins
 CPlayerKey g_localPlayerKey;
@@ -484,7 +488,7 @@ bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
     g_fp();
     return g_sink13 != 0;
 }
-bool CSnapshotBuffer::FillHeader() { g_fp(); g_sink13 = f60; return g_sink13 != 0; }   // this=EAX
+bool CSnapshotBuffer::FillHeader() { int v = f60; g_fp(); g_sink13 = v; return g_sink13 != 0; }   // this=EAX
 bool g_hudHidden;
 CEventRequest g_eventRequest;
 CMusicPlayer g_musicPlayer;
@@ -598,7 +602,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int 
     r += Func_2AB80();
     ReturnToFrontEndIfNeeded();
     g_mode98a0.V01();
-    g_mode98a0.CModeCOnline::V20(car);
+    mode->V20(car);                     // 0x29D30 is only reached through the vtable
     g_modeAA240.C_vt_003AA240::V20(car);
     g_modeAA240.C_vt_003AA240::V25(a, car, car2, b);
     g_modeAA240.V19(car);
@@ -616,6 +620,6 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int 
     r += Func_2A440((CModeCOnline *)mode);
     r += Func_2A5D0();
     r += Func_2A720();
-    r += (int)((C_vt_003A98A0 *)&g_mode98a0)->C_vt_003A98A0::V17();
-    return r;
+          r += (int)((C_vt_003A98A0 *)&g_mode98a0)->C_vt_003A98A0::V17();
+      return r;
 }

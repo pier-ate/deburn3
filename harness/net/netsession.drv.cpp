@@ -37,8 +37,17 @@ void __stdcall NetPollLobbyPeer(CNetSession *sess);
 void CNetSession::Func_1B7CC0() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }
 
 void CNetPlayer::Func_1020A0() { CONV_STACK_THIS(); g_sink = (int)this; g_fp(); }
+// 0x101C90: this=EAX at its one call site (0xFC8F5 loop in Func_FC710).
+void CNetPlayer::Func_101C90() { g_sink = (int)this + 2; g_fp(); }
 volatile int g_sink2;
 void CNetSession::Func_1B7EB0() { CONV_STACK_THIS(); g_sink2 = (int)this + 1; g_fp(); }
+// 0x1B7EF0: this pushed on the stack (Func_FC710 0xFC8BB `push esi`).
+void CNetSession::Func_1B7EF0() { CONV_STACK_THIS(); g_sink2 = (int)this + 3; g_fp(); }
+// g_buddyClient (0x57C1CC): Func_FC710's presence update names it directly.
+CBuddyClient g_buddyClient;
+// g_netComms, g_net478928/468924 and g_timeStep stay unresolved: defining them (95.6%) let LTCG
+// schedule the m_30DD8 load after the float stores, unlike the game (98.2% unresolved).
+void *volatile g_netEscBuddy[] = { &g_buddyClient };
 
 
 // ---- stand-ins for 0xFC9F0 ----
@@ -50,6 +59,8 @@ bool SPeerLink::Close() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)thi
 extern "C" {
 void BuddyApiDisconnect(BuddyApiRefT *r) { g_fp(); g_sink = (int)r + 7; }
 void BuddyApiFlush(BuddyApiRefT *r) { g_fp(); g_sink = (int)r + 8; }
+void BuddyApiUpdate(BuddyApiRefT *r) { g_fp(); g_sink = (int)r + 10; }
+void BuddyApiSetPresence(BuddyApiRefT *r, int state) { g_fp(); g_sink = (int)r + state; }
 void BuddyApiDestroy(BuddyApiRefT *r) { g_fp(); g_sink = (int)r + 9; }
 }
 extern "C" { IDirect3DDevice8 *D3D__pDevice; }

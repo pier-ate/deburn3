@@ -1,4 +1,5 @@
 // Stand-ins for the callees of 0xFC3D0, 0xFCB30, 0xFCB90, 0xFCD60, 0xFD490 and 0xFD6B0 (p425_net).
+#include <string.h>
 #include "core/conv.h"
 #include "net/netsession_min.h"
 #include "cg1/netclock.h"
@@ -92,16 +93,38 @@ void CNetSession::Func_1B7AB0(int id) { CONV_STACK(id); q_sink[10] = (int)this +
 typedef void (CNetSession::*PFN_Q1)(int);
 PIN_METHOD(CNetSession, Func_1B7AB0, PFN_Q1);
 
+struct SPlayerInitQ { virtual void Init(int a1, int a2, void *transport, int id, int a3); };
+
 // 0x1B7D80: this=EAX, id=EBX, three stack arguments (ret 0xC).
 void CNetSession::Func_1B7D80(int id, int a1, int a2, int a3)
 {
     CONV_STACK(a1);
     CONV_STACK(a2);
     CONV_STACK(a3);
-    q_sink[11] = (int)this + a1 + a2 + a3;
-    q_fp();
-    q_sink[12] = id;
-    q_fp();
+    // Shaped like the real body (online_001): a search of the pending list, then a virtual Init.
+    char *b = (char *)this;
+    CNetPlayer **conns = (CNetPlayer **)(b + 0x50);
+    for (int i = 0; i < *(int *)(b + 0x70); i++) {
+        if (conns[i] && conns[i]->m_numMsgSlots == a3) {
+            m_players[m_numPlayers] = conns[i];
+            conns[i] = 0;
+            m_numPlayers++;
+            return;
+        }
+    }
+    (*(int *)(b + 0x4C))--;
+    SPlayerInitQ *p = *(SPlayerInitQ **)(b + 0x2C + *(int *)(b + 0x4C) * 4);
+    m_players[m_numPlayers] = (CNetPlayer *)p;
+    m_numPlayers++;
+    p->Init(a1, a2, *(void **)(b + 0x7C), id, a3);
+    memcpy((void *)q_sink, q_arr, 0x40);              // rep movs: keeps id out of ESI/EDI
+    for (int j = 0; j < 8; j++) {
+        if (q_sink[j] < 0) {
+            q_sink[j] = id;
+            q_fp();
+            break;
+        }
+    }
     q_sink[13] = id;
 }
 
@@ -128,8 +151,18 @@ void CNetSession::Func_1B86A0()
 // 0xFEF30: this=ESI, name=EDI.
 void CRecentPlayers::Add(const char *name)
 {
-    q_fp();
-    q_sink[15] = count;
-    q_fp();
-    q_sink[15] += name[0];
+    // The real body (net_017).
+    unsigned char i;
+    for (i = 0; i < count; i++) {
+        if (_stricmp(names[i], name) == 0)
+            return;
+    }
+    if (count == 10) {
+        for (i = 0; i < count - 1; i++)
+            strncpy(names[i], names[i + 1], 16);
+        count--;
+    }
+    strncpy(names[count], name, 16);
+    if (count < 10)
+        count++;
 }

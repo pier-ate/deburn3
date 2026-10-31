@@ -35,6 +35,8 @@
 // visible to LTCG and removed by /OPT:REF, so it adds no bytes to the image.
 __declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80, &g_localOwnerId };
 
+// Original data by address: the session pointer (0x4D5370) and the breaker scale word (0x73B938).
+
 // The online pad record's short at +0x42 (g_onlinePlayers[active], stride 0x188), cleared on entry to the
 // "front end ready" state of the online state machines.
 static __forceinline void ClearOnlinePadShort()
@@ -304,7 +306,7 @@ void C_vt_003AA240::ResetForRace()
         CNetPlayer *player = g_netSession.m_players[i];
         CRacer *racer;
         CPlayerKey *key;
-        if (player == 0) {
+        if (!player) {
             racer = &g_raceState.racerPool[0];
             key = &g_localPlayerKey;
         } else {
@@ -324,9 +326,10 @@ void C_vt_003AA240::ResetForRace()
                     CB3GameMode *mode;
                     if (g_game.current && (mode = g_game.current->mode) != 0)
                         amount = mode->GetBoostEarnScale() * amount;
+                    float earned = amount + bar.m_earned;
                     float fill = amount + bar.m_fill;
-                    bar.m_earned += amount;
                     bar.m_fill = fill;
+                    bar.m_earned = earned;
                     if (fill > bar.m_size)
                         bar.m_fill = bar.m_size;
                 }
@@ -458,54 +461,54 @@ bool C_vt_003A9528::V01()
 }
 
 // FUNCTION: 0x00029970
-// The mode's state machine (per frame; the state is at +0x60). States: 0 start, 1 music up,
-// 2 net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready.
+// Per-frame state machine of the online lobby/race mode: starts music, syncs the net clock,
+// waits in the lobby, runs the race, then returns to the front end.
 void C_vt_003A9528::V02()
 {
     g_netSession.Func_FCE80(0);
     switch (m_state) {
-    case 0:
-        m_state = 1;
+    case MODE_STATE_START:
+        m_state = MODE_STATE_MUSIC_UP;
         return;
-    case 1:
+    case MODE_STATE_MUSIC_UP:
         g_musicPlayer.SetModeOol(4);
         if (Func_2A060(false, true))
-            m_state = 2;
+            m_state = MODE_STATE_NET_CLOCK;
         return;
-    case 2:
+    case MODE_STATE_NET_CLOCK:
         m_54 = g_audioTime;
         g_netSession.Func_FCE80(1);
         Func_2A160();
-        m_state = g_netSession.IsGameOwner() ? 3 : 4;
+        m_state = g_netSession.IsGameOwner() ? MODE_STATE_SYNC_OWNER : MODE_STATE_SYNC_GUEST;
         return;
-    case 3:
+    case MODE_STATE_SYNC_OWNER:
         if (Func_2A180(this))
-            m_state = 5;
+            m_state = MODE_STATE_LOBBY_IDLE;
         return;
-    case 4:
+    case MODE_STATE_SYNC_GUEST:
         if (Func_2A440(this))
-            m_state = 5;
+            m_state = MODE_STATE_LOBBY_IDLE;
         return;
-    case 5:
+    case MODE_STATE_LOBBY_IDLE:
         Func_2A580();
         return;
-    case 6:
+    case MODE_STATE_RACING:
         g_musicPlayer.SetModeOol(5);
         if (Func_2A5D0()) {
-            CStateMachine &flow = g_playerFlows[0];
-            flow.Notify(0x12, 0);
+            CStateMachine &playerFlow = g_playerFlows[0];
+            playerFlow.Notify(0x12, 0);
             *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
             ReturnToFrontEndIfNeeded();
-            m_state = 7;
+            m_state = MODE_STATE_FRONT_END_READY;
         } else {
             Func_2B2B0();
         }
         return;
-    case 7:
+    case MODE_STATE_FRONT_END_READY:
         *(short *)&g_onlinePlayers[g_onlineActivePlayer].m_pad00[0x42] = 0;
         if (Func_2A720()) {
             g_block565064 = g_block73B8A0;
-            m_state = 8;
+            m_state = MODE_STATE_DONE;
         }
         return;
     }
@@ -933,19 +936,18 @@ bool Func_2AD10(C_vt_003A98A0 *mode)
             }
         }
     }
-    bool done = true;
     g_snapshot.FillHeader();
+    bool done = true;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
         if (!p)
             continue;
         if (g_audioTime - *(float *)((char *)p + 0x4D7C) > 60.0f)
             continue;
-        int id = p->id;
         int *served = (int *)(m + 0x24);
         bool found = false;
         for (int k = 0; k < 8; k++) {
-            if (id == served[k]) {
+            if (p->id == served[k]) {
                 found = true;
                 break;
             }
@@ -976,7 +978,8 @@ void ReceiveSnapshot()
     h = *g_snapshotInHeader;
     memcpy(g_snapshot.data, g_snapshotInData, h.size);
     g_snapshot.Prepare();
-    unsigned end = g_snapshot.base + h.size;
+    unsigned size = g_snapshot.hdr.size;
+    unsigned end = size + g_snapshot.base;
     g_snapshot.end = end;
     if (end > g_snapshot.highWater)
         g_snapshot.highWater = end;
@@ -1116,31 +1119,31 @@ static __forceinline SNetSlot *FindSlotInline(int id)
 }
 
 // FUNCTION: 0x0002b4c0
-// The local player's place: every lobby player with a slot, plus the local one, sorted by score; 7 if
-// the local pair is not found.
-int __stdcall Func_2B4C0(float key, int id)
+// Returns the local player's place: every lobby player with a slot, plus the local one, is sorted by
+// score and the entry matching (score, playerId) is looked up; 7 if the pair is not found.
+int __stdcall Func_2B4C0(float score, int playerId)
 {
     SRankEntryF entries[8];
-    int n = 0;
+    int count = 0;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
-        CNetPlayer *p = g_netSession.m_players[i];
-        if (p) {
-            int pid = p->id;
-            SNetSlot *slot = FindSlotInline(pid);
+        CNetPlayer *player = g_netSession.m_players[i];
+        if (player) {
+            int id = player->id;
+            SNetSlot *slot = FindSlotInline(id);
             if (slot) {
-                entries[n].m_key = slot->m_1C;
-                entries[n].m_tie = p->id;
-                n++;
+                entries[count].m_key = slot->m_1C;
+                entries[count].m_tie = player->id;
+                count++;
             }
         }
     }
-    entries[n].m_key = g_73B8AC;
-    entries[n].m_tie = g_netSession.m_localPlayerId;
-    n++;
-    qsort(entries, n, sizeof(SRankEntryF), (int (__cdecl *)(const void *, const void *))CompareRankEntriesF);
-    for (int i = 0; i < n; i++) {
-        if (entries[i].m_key == key && entries[i].m_tie == id)
-            return i;
+    entries[count].m_key = g_73B8AC;
+    entries[count].m_tie = g_netSession.m_localPlayerId;
+    count++;
+    qsort(entries, count, sizeof(SRankEntryF), (int (__cdecl *)(const void *, const void *))CompareRankEntriesF);
+    for (int place = 0; place < count; place++) {
+        if (entries[place].m_key == score && entries[place].m_tie == playerId)
+            return place;
     }
     return 7;
 }
@@ -1181,36 +1184,41 @@ bool C_vt_003A98A0::V01()
 void C_vt_003A98A0::V02()
 {
     g_netSession.Func_FCE80(0);
-    if (m_state == 15)
+    if (m_state == 15) {
         return;
-    if (Func_2AB80())
+    }
+    if (Func_2AB80()) {
         m_11e = true;
+    }
     if (m_11f) {
         m_state = 13;
     } else if (m_49 && !m_120 && m_state != 11 && m_11e) {
         m_120 = true;
         Func_2AC30();
         m_state = 10;
-    } else if (m_4a && !m_121 && m_state != 11) {
-        m_121 = true;
-        int ahead = V62();
-        if (ahead >= g_game.current->GetLapCount()) {
-            m_state = 14;
-        } else if (g_netSession.IsGameOwner()) {
-            for (int i = 0; i < g_netSession.m_numPlayers; i++) {
-                CNetPlayer *p = g_netSession.m_players[i];
-                if (p)
-                    ((CNetMsgCarEvent *)((char *)p + 0x1640))->Post(8);
+    } else if (m_4a && !m_121) {
+        if (m_state != 11) {
+            m_121 = true;
+            int ahead = V62();
+            if (ahead >= g_game.current->GetLapCount()) {
+                m_state = 14;
+            } else if (g_netSession.IsGameOwner()) {
+                for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+                    CNetPlayer *p = g_netSession.m_players[i];
+                    if (p) {
+                        ((CNetMsgCarEvent *)((char *) p + 0x1640))->Post(8);
+                    }
+                }
+                m_state = 12;
+                return;
             }
-            m_state = 12;
-            return;
         }
     }
     switch (m_state) {
-    case 0:
+    case 0 :
         m_state = 1;
         break;
-    case 1:
+    case 1 :
         g_musicPlayer.SetModeOol(4);
         if (Func_2A060(false, true)) {
             m_11d = false;
@@ -1218,98 +1226,109 @@ void C_vt_003A98A0::V02()
             m_state = 2;
         }
         break;
-    case 2:
+    case 2 :
         g_musicPlayer.SetModeOol(5);
         if (Func_2A140()) {
-            if (!g_752D33)
-                m_6c++;
+            if (!g_752D33) {
+                ++m_6c;
+            }
             Func_2A160();
             m_state = g_netSession.IsGameOwner() ? 3 : 4;
         }
         break;
-    case 3:
-        if (Func_2A180(this))
+    case 3 :
+        if (Func_2A180(this)) {
             m_state = 5;
+        }
         break;
-    case 4:
-        if (Func_2A440(this))
+    case 4 :
+        if (Func_2A440(this)) {
             m_state = 5;
+        }
         break;
-    case 5:
+    case 5 :
         Func_2A580();
         break;
-    case 6: {
-        if (m_11d) {
-            if (m_11c)
-                g_raceState.racerPool[0].Retire(6);
-        } else if (g_hudHidden) {
-            m_11d = true;
+    case 6 :
+        {
+            if (m_11d) {
+                if (m_11c) {
+                    g_raceState.racerPool[0].Retire(6);
+                }
+            } else if (g_hudHidden) {
+                m_11d = true;
+            }
+            bool snapshotDone = g_752D33 && g_snapshot.f7c + 4 >= g_snapshot.f80;
+            if (!Func_2A5D0() && !snapshotDone) {
+                Func_2B2B0();
+                return;
+            }
+            if (!g_752D33) {
+                int out;
+                GetQueryValue(g_netSession.m_localPlayerId, (const CModeQuery *) & g_block73B8A0, &out);
+                ModeIface(this).Slot59(out);
+            }
+            if (g_73B8A8 == 1) {
+                CStateMachine &flow = g_playerFlows[0];
+                flow.Notify(0x12, 0);
+                *((char *) & g_raceState.racerPool[0] + 0x27D9) = 1;
+            }
+            ReturnToFrontEndIfNeeded();
+            m_state = 7;
+            break;
         }
-        bool snapshotDone = g_752D33 && g_snapshot.f7c + 4 >= g_snapshot.f80;
-        if (!Func_2A5D0() && !snapshotDone) {
-            Func_2B2B0();
-            return;
-        }
-        if (!g_752D33) {
-            int out;
-            GetQueryValue(g_netSession.m_localPlayerId, (const CModeQuery *)&g_block73B8A0, &out);
-            ModeIface(this).Slot59(out);
-        }
-        if (g_73B8A8 == 1) {
-            CStateMachine &flow = g_playerFlows[0];
-            flow.Notify(0x12, 0);
-            *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
-        }
-        ReturnToFrontEndIfNeeded();
-        m_state = 7;
-        break;
-    }
-    case 7:
+    case 7 :
         ClearOnlinePadShort();
-        if (g_752D33 || Func_2A720())
+        if (g_752D33 || Func_2A720()) {
             m_state = 9;
+        }
         break;
-    case 9:
+    case 9 :
         g_snapshot.FillHeader();
         SyncSnapshotToSession();
         m_state = 11;
         m_11d = false;
         m_11c = false;
         break;
-    case 10:
+    case 10 :
         if (Func_2AD10(this)) {
             SyncSnapshotToSession();
             m_state = 11;
-            m_11d = false;
             m_11c = false;
+            m_11d = false;
         }
         break;
-    case 12: {
-        bool all = true;
-        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
-            CNetPlayer *p = g_netSession.m_players[i];
-            if (p && !p->m_dropped) {
-                int id = p->id;
-                bool found = false;
-                for (int k = 0; k < 8; k++) {
-                    if (m_f4[k] == id) {
-                        found = true;
-                        break;
+    case 12 :
+        {
+            {
+                bool all = true;
+                for (int i = 0; i < g_netSession.m_numPlayers; ++i) {
+                    CNetPlayer *p = g_netSession.m_players[i];
+                    if (p) {
+                        if (!p->m_dropped) {
+                            bool found = false;
+                            for (int k = 0; 8 > k; k++) {
+                                if (m_f4[k] == p->id) {
+                                    found = true;
+                                    break;
+                                }
+                                if (m_f4[k] == -1) {
+                                    break;
+                                }
+                            }
+                            if (!found) {
+                                all = false;
+                            }
+                        }
                     }
-                    if (m_f4[k] == -1)
-                        break;
                 }
-                if (!found)
-                    all = false;
+                if (all) {
+                    m_state = V62() >= g_game.current->GetLapCount() ? 14 : 13;
+                }
             }
+            break;
         }
-        if (all) {
-            int laps = g_game.current->GetLapCount();
-            m_state = V62() >= laps ? 14 : 13;
-        }
-        break;
-    }
-    case 13:
+    case 13 :
         g_netSession.Func_FCB90();
         g_feObject.CloseScreen();
         g_netSession.Func_FE410();
@@ -1317,7 +1336,7 @@ void C_vt_003A98A0::V02()
         g_eventRequest.Start();
         m_state = 15;
         break;
-    case 14:
+    case 14 :
         g_feObject.CloseScreen();
         g_game.Set2f0(&g_frontEnd);
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
@@ -1527,27 +1546,28 @@ void C_vt_003A98A0::V32(int, int selected)
 }
 
 // FUNCTION: 0x00029f30 ?V25@CModeCOnline@@UAE_NHPAUCCarEntity@@0H@Z
-// Slot 25 base: the score-side reaction to a racer pair event, one callee per event kind; false for
-// an unknown kind. `this` is unused. Kind 1 returns an uninitialised result (original bug): the game
-// reads the low byte of b's dead argument slot, which is where VC homed `result`.
-bool CModeCOnline::V25(int kind, CCarEntity *a, CCarEntity *b, int d)
+// Online mode's reaction to a car-vs-car event (virtual slot 25): the event kind picks one score
+// callee (1 = mutual "met" marks, 2 = racer check, 3/4 and 5/6 = trade/slam variants); false for an
+// unknown kind. `this` is unused. Kind 1 returns an uninitialised result (original bug): the game
+// reads the low byte of carB's dead argument slot, which is where VC homed `result`.
+bool CModeCOnline::V25(int eventKind, CCarEntity *carA, CCarEntity *carB, int extra)
 {
     bool result;
-    switch (kind) {
+    switch (eventKind) {
     case 1:
-        ScoreMarkMet(&a->m_racer->progress, b->m_racer);
-        ScoreMarkMet(&b->m_racer->progress, a->m_racer);
+        ScoreMarkMet(&carA->m_racer->progress, carB->m_racer);
+        ScoreMarkMet(&carB->m_racer->progress, carA->m_racer);
         break;
     case 2:
-        return Func_197EA0(a->m_racer, b->m_racer);
+        return Func_197EA0(carA->m_racer, carB->m_racer);
     case 3:
-        return Func_197D20(a, b, d, 0);
+        return Func_197D20(carA, carB, extra, 0);
     case 4:
-        return Func_197D20(a, b, d, 1);
+        return Func_197D20(carA, carB, extra, 1);
     case 5:
-        return Func_197BE0(a, false, b, d);
+        return Func_197BE0(carA, false, carB, extra);
     case 6:
-        return Func_197BE0(a, true, b, d);
+        return Func_197BE0(carA, true, carB, extra);
     default:
         return false;
     }
@@ -1562,7 +1582,7 @@ extern int g_netClockBase;              // 0x005A3760 (the lobby clock base)
 // Leaving an online mode: restart the race clock, return the menu flow to its idle state, tell
 // the player flow whether the mode was restartable, flag every connected player and re-base the
 // network clock.
-// esc56: CModeCOnline's own OnQuit (base vtable dead; every concrete mode's OnQuit calls it qualified).
+// CModeCOnline's own OnQuit (base vtable dead; every concrete mode's OnQuit calls it qualified).
 void CModeCOnline::OnQuit()
 {
     g_752D30 = false;
@@ -1571,20 +1591,20 @@ void CModeCOnline::OnQuit()
         g_raceClock.m_running = true;
     }
     ChangeState(&g_frontEndFlow, kFrontEndState030, 0);
-    CStateMachine &flow = g_playerFlows[0];
+    CStateMachine &playerFlow = g_playerFlows[0];
     if (CanRestart())
-        flow.Notify(0x10, 0);
+        playerFlow.Notify(0x10, 0);
     else
-        flow.Notify(0x11, 0);
+        playerFlow.Notify(0x11, 0);
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
-        CNetPlayer *p = g_netSession.m_players[i];
-        if (p)
-            *(short *)((char *)p + 0x6EA) = 5;
+        CNetPlayer *player = g_netSession.m_players[i];
+        if (player)
+            *(short *)((char *)player + 0x6EA) = 5;
     }
-    unsigned short clock = (unsigned short)g_netClock;
-    if (clock == 0xFFFF)
-        clock = 0;
-    g_netClockBase = clock;
+    unsigned short netClock = (unsigned short)g_netClock;
+    if (netClock == 0xFFFF)
+        netClock = 0;
+    g_netClockBase = netClock;
     g_netSession.Func_FD400();
     g_40FC80 = false;
 }
@@ -1597,10 +1617,10 @@ void CModeCOnline::V23(CRacer *a, CRacer *b)
 {
     RecordGoals((const CRaceEvent *)a, b);
     if (b->progress.boostBar.m_30 < 3) {
-        b->progress.boostBar.m_30++;
-        b->progress.boostBar.m_size = g_boostBarSizes[b->progress.boostBar.m_30];
-        b->progress.boostBar.m_rate = g_boostRate[b->progress.boostBar.m_30];
-        b->progress.boostBar.m_multiplier = g_boostEarningMult[b->progress.boostBar.m_30];
+        int lvl = ++b->progress.boostBar.m_30;
+        b->progress.boostBar.m_size = g_boostBarSizes[lvl];
+        b->progress.boostBar.m_rate = g_boostRate[lvl];
+        b->progress.boostBar.m_multiplier = g_boostEarningMult[lvl];
         b->progress.boostBar.m_minFill = g_minBoostTime * b->progress.boostBar.m_rate;
     } else if (!b->progress.boostBar.m_full) {
         ((CScoreCombo *)((char *)b + 0x11F4))->PostAwardC3();
@@ -1641,35 +1661,36 @@ struct CSessionSnapView
 void SyncSnapshotToSession()
 {
     g_netSession.Func_FCE80(0);
-    CSessionSnapView *s = (CSessionSnapView *)g_session;
-    int numLocal = g_snapshot.hdr.numLocal;
+    CSessionSnapView *s = (CSessionSnapView *) g_session;
     int numRemote = g_snapshot.hdr.numRemote;
-    bool changed = false;
-    if (s->numLocal != numLocal || s->numRemote != numRemote || s->fB0 != 0) {
+    int numLocal = g_snapshot.hdr.numLocal;
+    volatile bool changed = false;
+    if (s->numLocal != numLocal || s->numRemote != numRemote || 0 != s->fB0) {
         changed = true;
         s->numLocal = numLocal;
         s->numRemote = numRemote;
         s->fB0 = 0;
     }
-    int f18 = g_snapshot.hdr.f18;
+    unsigned short f18 = g_snapshot.hdr.f18;
     if (s->f08 != f18 || s->f0c != g_snapshot.hdr.f1c) {
         s->f08 = f18;
-        s->f0c = g_snapshot.hdr.f1c;
         changed = true;
+        s->f0c = g_snapshot.hdr.f1c;
     }
-    for (int i = 0; i < numLocal; i++) {
-        if (s->racers[i].a != g_snapshot.hdr.racers[i].a || s->racers[i].b != g_snapshot.hdr.racers[i].b
-            || s->flags[i] != g_snapshot.hdr.racerFlag[i]) {
-            s->racers[i].a = g_snapshot.hdr.racers[i].a;
+    for (long i = 0; i < numLocal; i++) {
+        if (s->racers[i].a != g_snapshot.hdr.racers[i].a || s->racers[i].b != g_snapshot.hdr.racers[i].b || s->flags[i] != g_snapshot.hdr.racerFlag[i]) {
             s->racers[i].b = g_snapshot.hdr.racers[i].b;
             s->flags[i] = g_snapshot.hdr.racerFlag[i];
             changed = true;
+            s->racers[i].a = g_snapshot.hdr.racers[i].a;
         }
     }
     g_752D30 = false;
-    if (!g_752D31 && !g_raceClock.m_running) {
-        g_raceClock.Update();
-        g_raceClock.m_running = true;
+    if (!g_752D31) {
+        if (!g_raceClock.m_running) {
+            g_raceClock.Update();
+            g_raceClock.m_running = true;
+        }
     }
     g_game.state = changed ? 10 : 12;
 }
@@ -1679,36 +1700,42 @@ static __forceinline int CallSlot58(CB3GameMode *mode)
     return mode->V58();
 }
 
-// FUNCTION: 0x0002b3b0 (NONMATCHING loop roles swapped: orig keeps the player in ESI and the entry pointer in EBX, ours the reverse; block layout, FindSlot inline and the sort/search tail match; tried: hoisted pid local, pid reuse for tie, explicit entry pointer, player pointer declared outside the loop, key local)
-// The integer twin of Func_2B4C0: every lobby player's score (the slot's value, or the local
-// score table's when it has none), plus the local mode's own, sorted descending; the position of
-// (key, id), or 7.
-int __stdcall Func_2B3B0(int key, int id)
+// FUNCTION: 0x0002b3b0
+// (formerly not matching:  loop roles swapped: orig keeps the player in ESI and the entry pointer in EBX, ours the reverse; block layout, FindSlot inline and the sort/search tail match; tried: hoisted pid local, pid reuse for tie, explicit entry pointer, player pointer declared outside the loop, key local)
+// Returns the 0-based place of (score, playerId) among the lobby sorted by descending score:
+// each lobby player's score (the slot's value, or the local score table's when it has none)
+// plus the local game mode's own. Returns 7 if the pair isn't found.
+int __stdcall Func_2B3B0(int score, int playerId)
 {
     SRankEntry entries[8];
-    int n = 0;
+    int count = 0;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
-        CNetPlayer *p = g_netSession.m_players[i];
-        if (p) {
-            SNetSlot *slot = g_netSession.FindSlot(p->id);
-            if (slot) {
-                entries[n].m_key = slot->m_44;
-                if (entries[n].m_key < 0)
-                    entries[n].m_key = g_playerScore[i];
+        CNetPlayer *player = g_netSession.m_players[i];
+        if (player) {
+            int pid = player->id;
+            SNetSlot *slot = FindSlotInline(pid);
+            if (!slot) {
+                entries[count].m_key = g_playerScore[i];
             } else {
-                entries[n].m_key = g_playerScore[i];
+                entries[count].m_key = slot->m_44;
+                if (entries[count].m_key < 0) {
+                    entries[count].m_key = g_playerScore[i];
+                }
             }
-            entries[n].m_tie = p->id;
-            n++;
+            entries[count].m_tie = player->id;
+            count++;
         }
     }
-    entries[n].m_key = CallSlot58(g_game.current->mode);
-    entries[n].m_tie = g_netSession.m_localPlayerId;
-    n++;
-    qsort(entries, n, sizeof(SRankEntry), (int (__cdecl *)(const void *, const void *))CompareRankEntries);
-    for (int i = 0; i < n; i++) {
-        if (entries[i].m_key == key && entries[i].m_tie == id)
-            return i;
+    entries[count].m_key = CallSlot58(g_game.current->mode);
+    entries[count].m_tie = g_netSession.m_localPlayerId;
+    count++;
+    qsort(entries, count, sizeof (SRankEntry), (int(__cdecl *)(const void *, const void *)) CompareRankEntries);
+    for (int place = 0; place < count; place++) {
+        if (entries[place].m_key == score) {
+            if (entries[place].m_tie == playerId) {
+                return place;
+            }
+        }
     }
     return 7;
 }
@@ -1722,24 +1749,29 @@ bool __stdcall Func_2A440(CModeCOnline *mode)
 {
     if (!mode->m_51) {
         if ((LobbyIface().IsConnected() || g_5A3759) && IsSessionHost(&LobbyIface())) {
-            int clock = g_netClock;
-            if ((unsigned short)clock == 0xFFFF)
+            unsigned int clock = g_netClock;
+            if ((unsigned short)clock == 0xFFFF) {
                 clock = 0;
-            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, (unsigned short)clock);
+            }
+            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, (unsigned short)clock | 0u);
         } else {
-            unsigned short clock = (unsigned short)g_netClock;
-            if (clock == 0xFFFF)
+            unsigned short clock = g_netClock;
+            if (clock == 0xFFFF) {
                 clock = 0;
+            }
             ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_5A3718, clock);
         }
     }
     g_netSession.Func_FCE80(1);
-    if (g_netSession.IsClockStable() && const_cast<float &>(g_timeNow) - mode->m_54 > 1.0f && !mode->m_51
-        && !g_netSession.IsGameOwner()) {
-        int host = g_netSession.GetHostId();
-        CNetPlayer *player = g_netSession.FindPlayer(host);
-        PostMsg0A((CNetMsgHeader *)((char *)player + 0xBC0));
-        mode->m_51 = true;
+    if (g_netSession.IsClockStable()) {
+        if (const_cast<float &>(g_timeNow) - mode->m_54 > 1.0f) {
+            if (!mode->m_51) {
+                if (!g_netSession.IsGameOwner()) {
+                    PostMsg0A((CNetMsgHeader *)((char *)g_netSession.FindPlayer(g_netSession.GetHostId()) + 0xBC0));
+                    mode->m_51 = true;
+                }
+            }
+        }
     }
     if (g_5A376C) {
         mode->m_58 = g_5A3764;
@@ -1779,35 +1811,35 @@ bool Func_2A5D0()
     CONV_ALIGN_NEED();
     g_netSession.Func_FCE80(0);
     SOnlineInputView *input = (SOnlineInputView *)&g_onlinePlayers[g_onlineActivePlayer];
-    for (int i = 0; i < g_raceState.numRacers; i++) {
-        CRacer *racer = g_raceState.racers[i];
-        float *timer = (float *)((char *)racer + 0x1350);
-        if (0.0f > *timer)
-            *timer = racer->progress.finished ? 7.0f : 3.0f;
+    for (int racerIdx = 0; racerIdx < g_raceState.numRacers; racerIdx++) {
+        CRacer *racer = g_raceState.racers[racerIdx];
+        float *scoreTimer = (float *)((char *)racer + 0x1350);
+        if (0.0f > *scoreTimer)
+            *scoreTimer = racer->progress.finished ? 7.0f : 3.0f;
         ScoreUpdate(&racer->progress);
     }
     SOnlinePad *pad = input->pad;
-    float v = 0.0f;
+    float stickValue = 0.0f;
     if (pad->connected) {
-        v = pad->stick;
+        stickValue = pad->stick;
         if (!pad->b31 || pad->b15)
-            v = 0.0f;
+            stickValue = 0.0f;
     }
-    if (Abs(v) > 0.15f)
+    if (Abs(stickValue) > 0.15f)
         input->lastActive = const_cast<float &>(g_timeNow);
-    if (v > 0.0f && !g_feCurrentScreen) {
+    if (stickValue > 0.0f && !g_feCurrentScreen) {
         *((char *)&g_soundMgr + 0x6B4D) = 1;
         *((char *)&g_raceState.racerPool[0] + 0x19BD) = 0;
         g_game.input.SetRumbleEnabled(true);
         g_game.input.rumbleOff = true;
         ((C_vt_003ABEEC *)g_screen5593E4)->Activate(true, true);
     }
-    bool finished = true;
-    for (int i = 0; i < g_raceState.numLocal; i++) {
-        if (g_raceState.racerPool[i].progress.state != 3)
-            finished = false;
+    bool allFinished = true;
+    for (int localIdx = 0; localIdx < g_raceState.numLocal; localIdx++) {
+        if (g_raceState.racerPool[localIdx].progress.state != 3)
+            allFinished = false;
     }
-    if (finished)
+    if (allFinished)
         return true;
     return false;
 }
@@ -1822,30 +1854,27 @@ public:
 };
 
 // FUNCTION: 0x0002bcb0 ?V17@C_vt_003A98A0@@UAEPBGXZ
-// (nested if/else with one shared return of the buffer fixed the no-player path; esc185: the fmt load's register
-// came from the harness: with FormatWithText 0x2C080's real body linked (gamemodes_013.fmt.cpp) it is ECX, as in
-// the game; the shift-count stand-in that pinned name=ECX gave EAX)
-// Slot 17: the status line of the online lobby for the current state: "waiting for everyone"
-// style strings, or the "<name> is choosing" line built in the mode's text buffer (+0x74).
+// Slot 17: returns the status line for the online lobby's current state: a fixed text-bank string, or
+// the "<name> is choosing" line formatted into the mode's text buffer (+0x74).
 const UTF16 *C_vt_003A98A0::V17()
 {
     switch (m_state) {
     case 9:
         return g_textBank->strings[0x10A0 / 4];
     case 10: {
-        CNetPlayer *p = g_netSession.FindPlayer(m_slot[0]);
-        bool ready;
-        if (p) {
-            ready = *(bool *)((char *)p + 0x4F8);
+        CNetPlayer *player = g_netSession.FindPlayer(m_slot[0]);
+        bool allReady;
+        if (player) {
+            allReady = *(bool *)((char *)player + 0x4F8);
         } else {
-            ready = true;
+            allReady = true;
             for (int i = 0; i < g_netSession.m_numPlayers; i++) {
-                CNetPlayer *q = g_netSession.m_players[i];
-                if (q && !*((char *)q + 0x4F5))
-                    ready = false;
+                CNetPlayer *other = g_netSession.m_players[i];
+                if (other && !*((char *)other + 0x4F5))
+                    allReady = false;
             }
         }
-        if (ready)
+        if (allReady)
             return g_textBank->strings[0x10A4 / 4];
         return g_textBank->strings[0x1518 / 4];
     }
@@ -1853,16 +1882,16 @@ const UTF16 *C_vt_003A98A0::V17()
         if (!g_4D538C)
             return g_textBank->strings[0x10A8 / 4];
         if (m_120) {
-            CUtf8Text name;
+            CUtf8Text playerName;
             if (m_slot[0] == g_netSession.m_localPlayerId) {
-                const UTF16 *fmt = g_textBank->strings[0xBB8 / 4];
-                name.text = (const char *)&g_localPlayerKey;
-                FormatWithText(name, (UTF16 *)&m_pad74, fmt);
+                const UTF16 *format = g_textBank->strings[0xBB8 / 4];
+                playerName.text = (const char *)&g_localPlayerKey;
+                FormatWithText(playerName, (UTF16 *)&m_pad74, format);
             } else {
-                CNetPlayer *p = g_netSession.FindPlayer(m_slot[0]);
-                if (p) {
-                    name.text = ((CNetPlayerNameView *)p)->Name();
-                    FormatWithText(name, (UTF16 *)&m_pad74, g_textBank->strings[0xBB8 / 4]);
+                CNetPlayer *player = g_netSession.FindPlayer(m_slot[0]);
+                if (player) {
+                    playerName.text = ((CNetPlayerNameView *)player)->Name();
+                    FormatWithText(playerName, (UTF16 *)&m_pad74, g_textBank->strings[0xBB8 / 4]);
                 } else {
                     *(UTF16 *)&m_pad74 = 0;
                 }
@@ -1889,8 +1918,8 @@ static inline CSessionTaskView *SessionTask()
 }
 
 // FUNCTION: 0x000289d0 ?V02@C_vt_003AA240@@UAEXXZ
-// The mode's state machine (per frame; the state is at +0x60). States: 0 start, 1 music up,
-// 2 net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready.
+// Per-frame state machine of the online race mode (state at +0x60): 0 start, 1 music up,
+// 2 net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing (retire/finish logic), 7 front end ready.
 void C_vt_003AA240::V02()
 {
     g_netSession.Func_FCE80(0);
@@ -1931,12 +1960,12 @@ void C_vt_003AA240::V02()
             ReturnToFrontEndIfNeeded();
             m_state = 7;
         }
-        bool anyFlag = false;
+        bool anyFlagged = false;
         for (int i = 0; i < g_raceState.numRacers; i++) {
             if (*((char *)g_raceState.racers[i] + 0x1172))
-                anyFlag = true;
+                anyFlagged = true;
         }
-        if (anyFlag) {
+        if (anyFlagged) {
             if (g_raceState.racerPool[0].progress.finished) {
                 if (g_73B8A8 == 0)
                     g_raceState.racerPool[0].Retire(4);
@@ -1948,28 +1977,28 @@ void C_vt_003AA240::V02()
                 g_raceState.racerPool[0].Retire(5);
             }
         }
-        bool allOk = true;
+        bool allSettled = true;
         for (int i = 0; i < g_raceState.numRacers; i++) {
-            CRacer *r = g_raceState.racers[i];
-            if (r->progress.finished)
+            CRacer *racer = g_raceState.racers[i];
+            if (racer->progress.finished)
                 continue;
-            int kind = r->progress.kind;
+            int kind = racer->progress.kind;
             bool notDisabled = true;
-            if (kind == 2 && r->progress.time > g_k3A7F34)
-                notDisabled = !r->progress.ai->disabled;
-            bool atPlace = *(int *)((char *)r + 0x16D8) == 2;
-            if (notDisabled && !r->progress.retired) {
-                if (!(kind == 2 && r->progress.ai->disabled) && !atPlace)
-                    allOk = false;
+            if (kind == 2 && racer->progress.time > g_k3A7F34)
+                notDisabled = !racer->progress.ai->disabled;
+            bool atPlace = *(int *)((char *)racer + 0x16D8) == 2;
+            if (notDisabled && !racer->progress.retired) {
+                if (!(kind == 2 && racer->progress.ai->disabled) && !atPlace)
+                    allSettled = false;
             }
         }
-        if (allOk) {
+        if (allSettled) {
             if (g_raceState.racerPool[0].progress.finished) {
                 if (g_73B8A8 == 0) {
                     bool noneAt4 = true;
                     for (int i = 0; i < g_raceState.numRacers; i++) {
-                        CRacer *r = g_raceState.racers[i];
-                        if (!*((char *)r + 0x1770) && *(int *)((char *)r + 0x16D8) == 4)
+                        CRacer *racer = g_raceState.racers[i];
+                        if (!*((char *)racer + 0x1770) && *(int *)((char *)racer + 0x16D8) == 4)
                             noneAt4 = false;
                     }
                     if (!noneAt4) {
@@ -1985,10 +2014,10 @@ void C_vt_003AA240::V02()
             }
         }
         if (!g_raceState.racerPool[0].progress.finished) {
-            float t = g_raceState.racerPool[0].progress.time;
-            if (t > 2.0f)
+            float raceTime = g_raceState.racerPool[0].progress.time;
+            if (raceTime > 2.0f)
                 *(float *)((char *)&g_raceState.racerPool[0] + 0x1354) =
-                    g_raceState.racerPool[0].progress.startTimer - t;
+                    g_raceState.racerPool[0].progress.startTimer - raceTime;
         }
         Func_2B2B0();
         return;
@@ -2007,86 +2036,82 @@ void C_vt_003AA240::V02()
 // Per-frame lobby step of an online group C mode: the host answers the clients' clock requests and a
 // client syncs to the host, the player list is checked, and once everyone said hello (or the wait
 // timed out) every player gets a start message with the common timeout. Returns whether to go on.
-bool __stdcall Func_2A180(CModeCOnline *MATCH_VOLATILE mode)   // MATCH_VOLATILE: plain loses inlining (esc104; 286 -> 720)
+bool __stdcall Func_2A180(CModeCOnline *volatile mode)
 {
-    if (LobbyIface().IsConnected() || g_5A3759) {
-        if (g_fe_5A375A) {
-            if (!LobbyIface().IsGameOwner())
-                goto sync;
-        } else if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId) {
-            goto sync;
-        }
-        {
-            int clock = g_netClock;
-            if ((unsigned short)clock == 0xFFFF)
-                clock = 0;
-            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, (unsigned short)clock);
-        }
-        goto synced;
-    }
-sync:
-    {
-        unsigned short clock = (unsigned short)g_netClock;
-        if (clock == 0xFFFF)
+    if ((LobbyIface().IsConnected() || g_5A3759) && IsSessionHost(&LobbyIface())) {
+        unsigned short clock = g_netClock;
+        if (clock == 0xFFFF) {
             clock = 0;
-        ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_5A3718, clock);
+        }
+        ((CNetMsgPairTable *)((char *) & g_netSession + 0x30D90))->Reply(true, g_5A3718, clock);
+    } else {
+        int clock = g_netClock;
+        if ((unsigned short) clock == 0xFFFF) {
+            clock = 0;
+        }
+        ((CNetClockSync *)((char *) & g_netSession + 0x30D10))->Update(&g_5A3718, clock);
     }
-synced:
     g_netSession.Func_FCE80(1);
     int numPlayers = g_netSession.m_numPlayers;
     int self = g_netSession.m_localPlayerId;
     if (g_5A376C) {
         mode->m_58 = g_5A3764;
-        int *id;
-        for (id = g_netSession.m_rankOrder; id < g_netSession.m_rankOrder + NET_MAX_PLAYERS; id++) {
-            if (*id == g_5A3768)
-                break;
-            if (*id == self)
+        for (int i = 0; i < NET_MAX_PLAYERS; ++i) {
+            if (g_netSession.m_rankOrder[i] == g_5A3768) {
+                goto waiting;
+            }
+            if (g_netSession.m_rankOrder[i] == self) {
                 return true;
+            }
         }
-        if (id == g_netSession.m_rankOrder + NET_MAX_PLAYERS)
-            return true;
+        return true;
     } else {
         mode->m_58 = -1.0f;
     }
+waiting :
     float timeout;
-    if (((char *)mode)[0x5E])
+    if (((char *) mode)[0x5E]) {
         timeout = 45.0f;
-    else if (mode->V38())
+    } else if (mode->V38()) {
         timeout = 60.0f;
-    else
-        timeout = g_k3A7F34;
+    } else {
+        timeout = 10.0f;
+    }
     int present = 0;
-    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
-        if (g_netSession.m_players[i])
+    for (int i = 0; i < g_netSession.m_numPlayers; ++i) {
+        if (g_netSession.m_players[i]) {
             present++;
+        }
     }
     if (g_netSession.m_numHello != present) {
-        if (!(g_audioTime - mode->m_54 > timeout))
+        if (!(timeout < g_audioTime - mode->m_54)) {
             return false;
+        }
     }
-    mode->m_58 = g_5A3718 + (mode->Slot44() ? g_k3A7F34 : 5.0f);
-    for (int i = 0; i < numPlayers; i++) {
+    mode->m_58 = mode->Slot44() ? (g_5A3718 + (10.0f)) : (g_5A3718 + (5.0f));
+    for (int i = 0; numPlayers > i; i++) {
         CNetPlayer *player = g_netSession.m_players[i];
-        if (!player)
+        if (!player) {
             continue;
-        int *payload = (int *)((char *)player + 0xBE0);
+        }
+        int *payload = (int *)((char *) player + 0xBE0);
         payload[0] = self;
-        *(float *)&payload[1] = mode->m_58;
-        payload[2] = -1;
-        payload[3] = -1;
+        *(float *) & payload[1] = mode->m_58;
+        payload[3] = payload[2] = -1;
         payload[4] = -1;
         payload[5] = -1;
         payload[6] = -1;
         payload[7] = -1;
         payload[8] = -1;
         payload[9] = -1;
-        unsigned short clock = (unsigned short)g_netClock;
-        if (clock == 0xFFFF)
+        unsigned short clock = g_netClock;
+        if (clock == 0xFFFF) {
             clock = 0;
-        CNetMsgHeader *msg = (CNetMsgHeader *)((char *)player + 0xBD0);
-        if (msg->flags & NETMSG_STALE)
+        }
+        CNetMsgHeader *msg = (CNetMsgHeader *)((char *) player + 0xBD0);
+        if (msg->flags & NETMSG_STALE) {
             msg->flags &= ~NETMSG_STALE;
+        }
         msg->stamp = clock;
         msg->flags |= NETMSG_PENDING;
         msg->type = 0x0B;

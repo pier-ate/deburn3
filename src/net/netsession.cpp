@@ -92,26 +92,31 @@ bool CNetSession::Func_FCC90(bool b)
     return late;
 }
 
+// The shared 32-bit network clock wraps: a value just past zero is later than one near the top.
+static inline bool NetClockAfter(unsigned a, unsigned b)
+{
+    return (a < 0x55555555 && b > 0xAAAAAAAA) || (!(b < 0x55555555 && a > 0xAAAAAAAA) && a > b);
+}
+static inline unsigned NetClockSub(unsigned a, unsigned b)
+{
+    if (a < 0x55555555 && b > 0xAAAAAAAA)
+        return a - b - 1;
+    return a - b;
+}
+// Signed clock difference a - b.
+static __forceinline int NetClockDelta(unsigned a, unsigned b)
+{
+    if (NetClockAfter(a, b))
+        return NetClockSub(a, b);
+    return -(int)NetClockSub(b, a);
+}
+
 // FUNCTION: 0x000fd400 (NONMATCHING block layout/regs: original has four straight-line return blocks and keeps -(other-now-1) as sub/dec/neg; mine adds bool temps in EBX/DL; tried: signed negations, nowWrapped/otherWrapped bools, combined conditions)
 void CNetSession::Func_FD400()
 {
-    unsigned now = (unsigned)g_netClock;
     m_30DD8 = true;
     m_30DD4 = 0;
-    unsigned other = g_netClock32;
-    bool nowWrapped = now < 0x55555555 && other > 0xAAAAAAAA;
-    bool otherWrapped = other < 0x55555555 && now > 0xAAAAAAAA;
-    if (nowWrapped || (!otherWrapped && now > other)) {
-        if (nowWrapped)
-            m_30DD0 = now - other - 1;
-        else
-            m_30DD0 = now - other;
-    } else {
-        if (otherWrapped)
-            m_30DD0 = -(other - now - 1);
-        else
-            m_30DD0 = -(other - now);
-    }
+    m_30DD0 = NetClockDelta((unsigned)g_netClock, g_netClock32);
 }
 
 // FUNCTION: 0x000fc360
@@ -208,7 +213,7 @@ void CNetSession::Func_FCE80(bool b)
         if (t == 0xFFFF)
             t = 0;
         m_30DC8 = false;
-        t = t + (g_pal50Hz ? -100 : 0) + 600;
+        t += (g_pal50Hz ? -100 : 0) + 600;
         m_30DC6 = t;
         if (t == 0xFFFF)
             m_30DC6 = 0;
@@ -471,6 +476,9 @@ struct CB3NetworkPlayer
 };
 
 // FUNCTION: 0x000fc9f0
+// Tears the session down: frees the lobby and player buffers, releases players, closes the peer
+// link (retrying until it closes), destroys the buddy client, disconnects the transport and
+// returns to phase 1.
 void CNetSession::Func_FC9F0()
 {
     char *base = (char *)this;
@@ -487,20 +495,20 @@ void CNetSession::Func_FC9F0()
         if (player)
             player->Release();
     }
-    bool closed;
+    bool linkClosed;
     do {
         m_transport = 0;
         *(int *)(base + 0x94) = 0;
         if (!((SPeerLink *)(base + 0x4E0))->Close()) {
-            closed = false;
+            linkClosed = false;
         } else {
             m_state0 = 0x18;
-            closed = true;
+            linkClosed = true;
         }
         SD3DWaitView *dev = (SD3DWaitView *)D3D__pDevice;
         dev->fence = 0;
         KeWaitForSingleObject(dev->event, 6, 1, 0, 0);
-    } while (!closed);
+    } while (!linkClosed);
 
     CBuddyClient *buddy = (CBuddyClient *)(base + 0x984C);
     if (buddy->m_created) {
@@ -538,6 +546,8 @@ bool IsReliableMsgType(int type);                   // 0x000FED70
 bool LeaveOnlineSession(int unused, CNetSession *session);  // 0x000FE5F0
 
 // FUNCTION: 0x000fc420
+// Resets the net session: clears the link and its buffers, constructs the 8 player records and
+// their pointer ring, then initialises the lobby client, message tables and session state.
 void CNetSession::Func_FC420()
 {
     char *self = (char *)this;
@@ -547,12 +557,12 @@ void CNetSession::Func_FC420()
     link->m_recvBuf = g_netBufB470928;
     link->m_08 = 0x8000;
     link->m_recvSize = 0x400;
-    CNetPlayer **ring = (CNetPlayer **)(self + 0x307E0);
-    char *rec = self + 0x9A60;
-    for (int i = 8; i != 0; i--) {
-        ((CNetPlayer *)rec)->Func_FFF00((int)this, (int)(self + 0xFAC));
-        *ring++ = (CNetPlayer *)rec;
-        rec += 0x4DB0;
+    CNetPlayer **playerRing = (CNetPlayer **)(self + 0x307E0);
+    char *playerRec = self + 0x9A60;
+    for (int remaining = 8; remaining != 0; remaining--) {
+        ((CNetPlayer *)playerRec)->Func_FFF00((int)this, (int)(self + 0xFAC));
+        *playerRing++ = (CNetPlayer *)playerRec;
+        playerRec += 0x4DB0;
     }
     Func_1B7460((const int *)(self + 0x307E0), (int)g_netBufA468928, 0x8000, 0x400, 8);
     CLobbyClient *lobby = &m_lobby;
@@ -575,9 +585,9 @@ void CNetSession::Func_FC420()
 }
 
 // FUNCTION: 0x000fc5d0
-// Steps the session start-up: phase 1 connects the Xbox Live link (session+0x92A8) when `online`,
-// else drops to phase 3; phase 2 waits for the link; phase 3 records reason 9 and moves to 4; any
-// other phase resets the clock/lobby state and the players and enters phase 0x17 (in a game).
+// Steps the session start-up: phase 1 connects the Xbox Live link when `online`, else drops to
+// phase 3; phase 2 waits for the link; phase 3 records reason 9 and moves to 4; any other phase
+// resets the clock/lobby state and the players and enters phase 0x17 (in a game).
 // Returns true when the caller can move on.
 bool CNetSession::Func_FC5D0(int online)
 {
@@ -586,12 +596,12 @@ bool CNetSession::Func_FC5D0(int online)
     case 1:
         if ((char)online) {
             self[0x30DC9] = 1;
-            int st = ((CXNetLink *)(self + 0x92A8))->Connect();
-            if (st == 1)
+            int linkStatus = ((CXNetLink *)(self + 0x92A8))->Connect();
+            if (linkStatus == 1)
                 return false;
-            if (st == 2) {
+            if (linkStatus == 2) {
                 self[0x92E8] = 1;
-                m_phase = st;
+                m_phase = linkStatus;
             } else {
                 self[0x30DC9] = 0;
                 m_phase = 1;
@@ -608,12 +618,12 @@ bool CNetSession::Func_FC5D0(int online)
             clock = 0;
         NetConnIdle();
         *(int *)(self + 0x92B8) = clock;
-        int st = *(int *)(self + 0x92BC);
-        if (st == 1)
+        int linkStatus = *(int *)(self + 0x92BC);
+        if (linkStatus == 1)
             return false;
         self[0x30DC9] = 0;
-        if (st == 3) {
-            m_phase = st;
+        if (linkStatus == 3) {
+            m_phase = linkStatus;
             return true;
         }
     }
@@ -668,9 +678,22 @@ extern float g_net478928;                               // 0x00478928 (set to 50
 extern float g_net468924;                               // 0x00468924 (same)
 extern float g_timeStep;                                // 0x004AE1FC (frame time, seconds)
 void __stdcall NetPollLobbyPeer(CNetSession *sess);     // 0x000FD830 (below)
-void __stdcall BuddyApiUpdate(BuddyApiRefT *ref);                  // 0x00211690 (not decompiled; name from its caller)
-void __stdcall BuddyApiSetPresence(BuddyApiRefT *ref, int presence);   // 0x00211750 (not decompiled; stores into the roster entry)
+extern "C" void BuddyApiUpdate(BuddyApiRefT *ref);                  // 0x00211690 (EA buddy API, cdecl; not decompiled)
+extern "C" void BuddyApiSetPresence(BuddyApiRefT *ref, int presence);   // 0x00211750 (EA buddy API, cdecl; stores into the roster entry)
 static const float kNetDefaultRange = 50.0f;            // 0x003B16B8
+extern CBuddyClient g_buddyClient;                      // 0x0057C1CC (the session's buddy client, named directly)
+
+// Services NetConn and stamps the link (+0x10) with the 16-bit net clock; returns the link status (+0x14).
+static inline int NetLinkPoll(CXNetLink *link)
+{
+    unsigned short clock = (unsigned short)g_netClock;
+    if (clock == 0xFFFF)
+        clock = 0;
+    NetConnIdle();
+    int status = link->m_14;
+    *(int *)link->m_pad10 = clock;
+    return status;
+}
 
 // FUNCTION: 0x000fc710 ?Func_FC710@CNetSession@@ (NONMATCHING p561: written from the disassembly, not compared in detail; this=ESI)
 // Per-frame session service; everything happens only while a game is running (phase 0x17): the voice route
@@ -684,7 +707,7 @@ void CNetSession::Func_FC710()
     VoipRefT *voip = g_netComms.m_voip;
     bool headset = false;
     if (voip)
-        headset = ((VoipLocal(voip) >> 6) & 1) != 0;
+        headset = (((unsigned)VoipLocal(voip) >> 6) & 1) != 0;
     if (!headset) {
         voip = g_netComms.m_voip;
         if (g_netComms.m_voiceMode == VOICE_HEADSET && voip) {
@@ -705,30 +728,17 @@ void CNetSession::Func_FC710()
     g_net478928 = kNetDefaultRange;
     g_net468924 = kNetDefaultRange;
     m_30D98 += g_timeStep;
-    unsigned now = (unsigned)g_netClock;
-    if (m_30DD8) {
-        unsigned other = g_netClock32;
-        bool nowWrapped = now < 0x55555555 && other > 0xAAAAAAAA;
-        bool otherWrapped = other < 0x55555555 && now > 0xAAAAAAAA;
-        if (nowWrapped || (!otherWrapped && now > other)) {
-            unsigned ahead = nowWrapped ? now - other - 1 : now - other;
-            m_30DD4 = m_30DD0 - ahead;
-        } else {
-            unsigned behind = otherWrapped ? other - now - 1 : other - now;
-            m_30DD4 = m_30DD0 + behind;
-        }
-    } else {
+    if (m_30DD8)
+        m_30DD4 = m_30DD0 - NetClockDelta((unsigned)g_netClock, g_netClock32);
+    else
         m_30DD4 = 0;
-    }
-    unsigned short stamp = (unsigned short)now;
-    m_clockStart = stamp == 0xFFFF ? 0 : stamp;
-    if (m_state0 == 0x17)
-        Func_1B7EF0();
-    stamp = (unsigned short)g_netClock;
+    unsigned short stamp = (unsigned short)g_netClock;
     if (stamp == 0xFFFF)
         stamp = 0;
-    NetConnIdle();
-    *(int *)((char *)this + 0x92B8) = stamp;
+    m_clockStart = stamp;
+    if (m_state0 == 0x17)
+        Func_1B7EF0();
+    NetLinkPoll((CXNetLink *)((char *)this + 0x92A8));
     for (int i = 0; i < m_numPlayers; i++)
         if (m_players[i])
             m_players[i]->Func_101C90();
@@ -740,12 +750,11 @@ void CNetSession::Func_FC710()
     }
     VoipRefT *v = *(VoipRefT **)((char *)this + 0x91B8);
     if (v) {
-        int hs = (signed char)VoipLocal(v) & 0x40;
-        hs >>= 6;
-        if (buddy->m_presence != hs) {
-            buddy->m_presence = hs;
-            if (buddy->m_ref)
-                BuddyApiSetPresence(buddy->m_ref, hs);
+        int hs = (unsigned)((signed char)VoipLocal(v) & 0x40) >> 6;
+        if (g_buddyClient.m_presence != hs) {
+            g_buddyClient.m_presence = hs;
+            if (g_buddyClient.m_ref)
+                BuddyApiSetPresence(g_buddyClient.m_ref, hs);
         }
     }
     NetPollLobbyPeer(this);
@@ -781,6 +790,10 @@ extern "C" const void *const vtbl_3AC7CC[];
 extern "C" const void *const vtbl_3AC6F8[];
 extern "C" const void *const vtbl_3AC6E8[];
 
+class __single_inheritance Unk;
+struct SVehicleFlags { SVehicleFlags *Func_1A9C40(); };
+void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callback)());
+
 // One of the 24 message entries of a player record (0xC0 bytes); its constructor 0x1A9C40 only returns this.
 struct SNetMsgEntry
 {
@@ -802,8 +815,7 @@ CNetSession *CNetSession::Func_FC3D0()
     char *rec = self + 0x9A60;
     for (int n = 8; n != 0; n--) {
         *(const void *const **)rec = vtbl_3AC6E8;
-        SNetMsgEntry *e = (SNetMsgEntry *)(rec + 0x3B70);
-        new (e) SNetMsgEntry[24];
+        func_00011000((Unk *)(rec + 0x3B70), 0xC0, 0x18, (void (Unk::*)())&SVehicleFlags::Func_1A9C40);
         rec += 0x4DB0;
     }
     return this;
@@ -876,27 +888,27 @@ void CNetSession::Func_FDAC0()
 extern bool g_fe_5A3759;                                // 0x005A3759
 
 // FUNCTION: 0x000fcd60
-// Host change (this=ESI, id=EAX): stamps the clock, re-registers the pair table (or restarts the sync) around
+// Host change: stamps the clock, re-registers the pair table (or restarts the sync) around
 // the new host id, and tells the active screen's listener (slot 32) about the old and new host.
-void CNetSession::Func_FCD60(int id)
+void CNetSession::Func_FCD60(int newHostId)
 {
-    unsigned short clock = (unsigned short)g_netClock;
-    if (clock == 0xFFFF)
-        clock = 0;
-    m_30DC6 = clock;
+    unsigned short clockStamp = (unsigned short)g_netClock;
+    if (clockStamp == 0xFFFF)
+        clockStamp = 0;
+    m_30DC6 = clockStamp;
     CLobbyClient *lobby = &g_netSession.m_lobby;
     char *base = (char *)&g_netSession;
     if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
         ((CNetMsgPairTable *)(base + 0x30D90))->UnregisterAll();
     else
         ((SNetMsgPair *)(base + 0x30D10))->Func_1B88F0();
-    int oldHost = g_fe_5A3759 ? g_netSession.m_hostPlayerId : lobby->GetHostPlayerId();
-    m_hostPlayerId = id;
+    int oldHostId = g_fe_5A3759 ? g_netSession.m_hostPlayerId : lobby->GetHostPlayerId();
+    m_hostPlayerId = newHostId;
     char *screen = g_activeScreen;                      // 0x4D5370, also named g_session (CSnapSession *)
     if (screen) {                                       // (reloaded after the host-id store: escaped in the driver)
         void *listener = *(void **)(screen + 0x1B8);
         if (listener)
-            ((SListenerSlot32View *)listener)->HostChanged(oldHost, id);
+            ((SListenerSlot32View *)listener)->HostChanged(oldHostId, newHostId);
     }
     if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
         ((CNetMsgPairTable *)(base + 0x30D90))->RegisterAll();
@@ -945,50 +957,50 @@ static __forceinline void CopyText(char *dst, const char *src)
     } while (c != 0);
 }
 
-// FUNCTION: 0x000fd490 (NONMATCHING register homes and address folding: the game keeps the session (arg 9) in EBP and the strcpy destinations as `lea edx,[ebp+K]; sub edx,src`, ours keeps it in EDI and adds K after the subtraction; the flags bits compile with the right operations; tried: index-form and pointer-difference copy loops, byte-3 read through &flags, !(flags & 1) vs == 0)
+// FUNCTION: 0x000fd490
+// (formerly not matching:  register homes and address folding: the game keeps the session (arg 9) in EBP and the strcpy destinations as `lea edx,[ebp+K]; sub edx,src`, ours keeps it in EDI and adds K after the subtraction; the flags bits compile with the right operations; tried: index-form and pointer-difference copy loops, byte-3 read through &flags, !(flags & 1) vs == 0)
 // Lobby callback for a player entering the room (9 stack arguments, address-taken: the 0xFD6B0 listener).
-// `joined`: the local player (fills the session's own record at +0x9A18); otherwise a remote player (takes
-// a pending player for `id`, fills its record at +0x4B8 and remembers the name in the recent list).
-// Then, when `refresh`, re-derives the host id and marks the session as in a game if we own it.
-bool LobbyPlayerCallback(const char *name, int id, bool joined, int v4, int v5, unsigned flags,
-                         const char *text, bool refresh, CNetSession *s)
+// `isLocal`: the local player (fills the session's own record at +0x9A18); otherwise a remote player (takes
+// a pending player for `playerId`, fills its record at +0x4B8 and remembers the name in the recent list).
+// Then, when `refreshHost`, re-derives the host id and marks the session as in a game if we own it.
+bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int stat0, int stat1, unsigned flags,
+                         const char *address, bool refreshHost, CNetSession *session)
 {
-    char *self = (char *)s;
-    if (joined) {
-        s->ParseLobbyAddress();
-        s->m_numPlayers++;
-        s->m_localPlayerId = id;
+    char *self = (char *)session;
+    if (isLocal) {
+        session->ParseLobbyAddress();
+        session->m_numPlayers++;
+        session->m_localPlayerId = playerId;
         g_netSession.Func_1B7AB0(g_netSession.m_lobby.m_userId);
         g_netSession.m_active = true;
-        *(int *)(self + 0x9A44) = id;
-        CopyText(self + 0x9A28, text);
+        *(int *)(self + 0x9A44) = playerId;
+        strcpy(self + 0x9A28, address);
         *(int *)(self + 0x9A40) = *((unsigned char *)&flags + 3);
-        CopyText(self + 0x9A18, name);
+        strcpy(self + 0x9A18, playerName);
         self[0x9A48] = 0;
-        *(int *)(self + 0x9A3C) = v5;
-        *(int *)(self + 0x9A38) = v4;
-        self[0x9A49] = !(flags & 1);
+        *(int *)(self + 0x9A38) = stat0;
+        *(int *)(self + 0x9A3C) = stat1;
+        self[0x9A49] = (flags & 1) == 1;
         self[0x9A4A] = (flags & 2) == 2;
     } else {
-        s->Func_1B7D80(id, (int)text, 1000, 0);
-        char *rec = (char *)s->FindPlayer(id);
-        *(int *)(rec + 0x4E4) = id;
-        CopyText(rec + 0x4C8, text);
+        session->Func_1B7D80(playerId, (int)address, 1000, 0);
+        char *rec = (char *)session->FindPlayer(playerId);
+        *(int *)(rec + 0x4E4) = playerId;
+        strcpy(rec + 0x4C8, address);
         *(int *)(rec + 0x4E0) = *((unsigned char *)&flags + 3);
-        CopyText(rec + 0x4B8, name);
-        *(int *)(rec + 0x4D8) = v4;
-        *(int *)(rec + 0x4DC) = v5;
+        strcpy(rec + 0x4B8, playerName);
+        *(int *)(rec + 0x4D8) = stat0;
+        *(int *)(rec + 0x4DC) = stat1;
         rec[0x4E8] = 0;
-        rec[0x4E9] = !(flags & 1);
+        rec[0x4E9] = (flags & 1) == 1;
         rec[0x4EA] = (flags & 2) == 2;
-        ((CRecentPlayers *)(self + 0x9970))->Add(name);
+        ((CRecentPlayers *)(self + 0x9970))->Add(playerName);
     }
     (*(int *)(self + 0x30D9C))++;
-    if (refresh) {
-        s->Func_1B86A0();
-        CLobbyClient *lobby = &s->m_lobby;
-        s->m_hostPlayerId = s->m_isHost ? s->m_hostPlayerId : lobby->GetHostPlayerId();
-        if (s->IsGameOwner())
+    if (refreshHost) {
+        session->Func_1B86A0();
+        session->m_hostPlayerId = session->m_isHost ? session->m_hostPlayerId : session->m_lobby.GetHostPlayerId();
+        if (session->IsGameOwner())
             self[0x9A56] = 1;
     }
     return true;
@@ -1023,11 +1035,14 @@ struct CNetPlayerAddr
 // looks for a player still at state 0 (+0x4F0), asks the lobby's list entry for it through the
 // +0x30E1C block and waits (state 1); when the block reports an address the player gets it (state 2) and
 // the voice peer is connected, otherwise (or after 15 s) the player is failed (state 4).
+extern float g_padTime;  // 0x004AE200
+void NullFunction();
 void __stdcall NetPollLobbyPeer(CNetSession *sess)
 {
     char *base = (char *)sess;
-    float now = g_audioTime;
+    float now = g_padTime;
     int r;
+    int outA, outB;
     if (sess->m_9A50 == 0)
         return;
     if (*(void **)(base + 0x30E1C) == 0) {
@@ -1044,7 +1059,6 @@ void __stdcall NetPollLobbyPeer(CNetSession *sess)
     if (*(int *)(base + 0x30E20) != -1) {
         void *blk = *(void **)(base + 0x30E1C);
         Crt_NullSub20CD0(blk);
-        int outA, outB;
         r = Crt_214910(*(void **)(base + 0x30E1C), &outA, &outB);
         if (r == 0)
             return;

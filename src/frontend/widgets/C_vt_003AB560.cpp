@@ -31,6 +31,9 @@ struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x1C4750
 extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (placeholder name; non-LTCG, caller-pop)
+extern "C" {
+extern const float g_k3A7F34;  // 0x003A7F34
+}
 
 static inline void SetWhite(CVec4 &v) { v.x = 1.0f; v.y = 1.0f; v.z = 1.0f; v.w = 1.0f; }
 // Resets a sprite node to the origin, unit size, white. Func_BAB00 resets the new root twice, once
@@ -45,6 +48,17 @@ static inline void ResetSprite(CFeSpriteDef *s)
 }
 // The texture index of a car-slot icon (g_carSlots+0x5F0..0x60C hold one per state).
 static inline int CarSlotIcon(int offset) { return *(int *)((char *)&g_carSlots + offset); }
+// One row icon of Slot0, inlined into each icon branch: each statement indexes the row again (the stores
+// into the widget may alias m_scroll, so the game reloads it every time).
+static __forceinline void SetBuddyIconAt(CB3BuddyDisplayComponent *w, int i, int icon)
+{
+    w->m_icons[i - w->m_scroll].size = CVec2(24.0f, 24.0f);
+    w->m_icons[i - w->m_scroll].uv0 = g_feIconUVs[0].uv0;
+    w->m_icons[i - w->m_scroll].uv1 = g_feIconUVs[0].uv1;
+    if (icon == 0x5FC)
+        w->m_icons[i - w->m_scroll].pivot = CVec2(0.0f, 0.5f);
+    w->m_icons[i - w->m_scroll].texture = CarSlotIcon(icon);
+}
 // Inlined twin of WStrCmp 0x1B3150 (string_001.cpp, same results; esc164: the do-while keeps the loop
 // unrotated like the game's). esc166: written with one walked pointer and a byte offset to the other
 // string, because c2 always keeps the SECOND string's pointer as the loop's induction variable when it
@@ -169,7 +183,6 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
 
     m_E6C = g_feTexDict.Alloc((int)m_root, m_layer + 2);
     {
-        // esc184: block-scoped (254 -> 250: the pair's slots move towards the game's 0x40/0x48)
         CVec2 listPivot(0.0f, 0.0f);
         CVec2 listAnchor(0.0f, 1.0f);
         m_E6C->SetupAnchoredRect(&m_table, &listAnchor, &g_feListColour, &listPivot, (const CVec2 *)&g_fe_406788);
@@ -183,9 +196,9 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     m_table.textEnd = m_E68;
     m_table.size = *(const CVec2 *)&g_fe_406788;
     m_colDims[0].a = 9.0f;
-    m_colDims[1].a = 10.0f;
-    m_colDims[2].a = 10.0f;
-    m_colDims[3].a = 10.0f;
+    m_colDims[1].a = g_k3A7F34;
+    m_colDims[2].a = g_k3A7F34;
+    m_colDims[3].a = g_k3A7F34;
     m_rowDims[0].a = 1.0f;
     m_colDims[0].b = 24.0f;
     m_colDims[0].c = true;
@@ -204,7 +217,6 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         m_rowDims[i].c = false;
     }
 
-    // Header row: two caption labels in the name and state columns.
     SBuddyRowText *hdr = (SBuddyRowText *)((char *)this + 0xDA0);
     hdr[0].colour = g_feColourHighlight;
     hdr[0].height = 24.0f;
@@ -265,28 +277,25 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         st.pivot = CVec2(0.0f, 0.5f);
         st.text = m_nameB[i];
         st.m_2C = 0;
-        // esc192: the terminator written from the field just stored (250 -> 178): the m_nameB[i] reload then
-        // ends the walker's live range, so the walker is spilled across the j loop and j takes ESI, as in the
-        // game. A scoring device, not the original form: the game loads m_nameB[i] once (an nb local: 308-323).
         *m_nameB[i] = (unsigned short)st.m_2C;
+        SBuddyRowSlot *row = &m_rows[i];
         for (int j = 0; j < 4; j++) {
-            SBuddyRowSlot &r = m_rows[i];
             if (j == 3) {
-                r.cell[3].draw = (void *)DrawFeCellFitB;
-                r.cell[3].drawText = (void *)FeDrawCellText;
-                r.cell[3].data = (char *)&m_names[i] - 0x20;
+                row->cell[3].draw = (void *)DrawFeCellFitB;
+                row->cell[3].drawText = (void *)FeDrawCellText;
+                row->cell[3].data = (char *)&m_names[i] - 0x20;
             } else if (j == 2) {
-                r.cell[2].draw = (void *)DrawFeCellFitB;
-                r.cell[2].drawText = (void *)FeDrawCellText;
-                r.cell[2].data = (char *)&m_states[i] - 0x20;
+                row->cell[2].draw = (void *)DrawFeCellFitB;
+                row->cell[2].drawText = (void *)FeDrawCellText;
+                row->cell[2].data = (char *)&m_states[i] - 0x20;
             } else if (j == 0) {
-                r.cell[0].draw = 0;
-                r.cell[0].drawText = (void *)FeDrawIconTextAt;
-                r.cell[0].data = &m_icons[i];
+                row->cell[0].draw = 0;
+                row->cell[0].drawText = (void *)FeDrawIconTextAt;
+                row->cell[0].data = &m_icons[i];
             } else if (j == 1) {
-                r.cell[1].draw = 0;
-                r.cell[1].drawText = (void *)FeDrawIconTextAt;
-                r.cell[1].data = &m_icons2[i];
+                row->cell[1].draw = 0;
+                row->cell[1].drawText = (void *)FeDrawIconTextAt;
+                row->cell[1].data = &m_icons2[i];
             }
         }
     }
@@ -313,7 +322,8 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     return true;
 }
 
-// FUNCTION: 0x000bb320 ?Slot0@CB3BuddyDisplayComponent@@UAEXH@Z NONMATCHING
+// FUNCTION: 0x000bb320 ?Slot0@CB3BuddyDisplayComponent@@UAEXH@Z
+// (formerly not matching: )
 // NONMATCHING: frame 0x3c vs the game's 0x5c and a different loop shape. The game keeps the "new
 // message" flag in a stack byte initialised before the loop and builds the icon fields through eight
 // CVec2 stack temporaries (one per branch: esp+0x18..0x54, from inlined icon setters), with one
@@ -331,74 +341,89 @@ void CB3BuddyDisplayComponent::Slot0(int arg)
     if (kicked)
         Func_BBB90(false);
     bool newMsg = false;
-    int i = m_scroll;
-    if (i < BuddyApiRosterCount(g_buddyClient.m_ref)) {
-        for (; i < m_scroll + 9; ) {
-            char name[0x14];
-            BuddyRosterT *e = BuddyApiGetRoster(g_buddyClient.m_ref, i);
-            if (e)
-                strncpy(name, BuddyRosterName(e), 0x10);
-            BuddyRosterT *a = BuddyApiFind(g_buddyClient.m_ref, name);
-            bool pending = a ? BuddyRosterFlag(a) == 1 : false;
-            a = BuddyApiFind(g_buddyClient.m_ref, name);
-            bool invited = a ? BuddyRosterIsInvited(a) == 1 : false;
-            a = BuddyApiFind(g_buddyClient.m_ref, name);
-            bool blocked = a ? BuddyRosterIsBlocked(a) == 1 : false;
-            a = BuddyApiFind(g_buddyClient.m_ref, name);
-            bool inGame = a ? BuddyRosterIsInGame(a) == 1 : false;
-            bool hasInvite = false;
-            a = BuddyApiFind(g_buddyClient.m_ref, name);
-            if (a) {
-                unsigned f = BuddyRosterGetFlags(a);
-                if ((f & 0x400000) && !(f & 8))
-                    hasInvite = true;
-            }
-            int state;
-            g_buddyClient.GetBuddyState(name, &state);
-            bool hasJoin = false;
-            a = BuddyApiFind(g_buddyClient.m_ref, name);
-            if (a) {
-                unsigned f = BuddyRosterGetFlags(a);
-                if ((f & 0x20000) && !(f & 8))
-                    hasJoin = true;
-            }
-            a = BuddyApiFind(g_buddyClient.m_ref, name);
-            int hasMsg = a ? BuddyRosterHasMessage(a) : 0;
-            int row = i - m_scroll;
-            m_rows[row].cell[0].draw = (void *)DrawFeIcon;
-            m_rows[row].cell[1].draw = hasMsg ? (void *)DrawFeIcon : 0;
-            int icon = -1;
-            a = BuddyApiFind(g_buddyClient.m_ref, name);
-            if (hasInvite) {
-                icon = 0x60C;
-            } else if (a && BuddyRosterMsgCount(a) > 0) {
-                icon = 0x5FC;
+    for (int i = m_scroll; i < BuddyApiRosterCount(g_buddyClient.m_ref); i++) {
+        if (i >= m_scroll + 9)
+            break;
+        char name[0x10];
+        BuddyRosterT *e = BuddyApiGetRoster(g_buddyClient.m_ref, i);
+        if (e)
+            strncpy(name, BuddyRosterName(e), 0x10);
+        bool pending;
+        e = BuddyApiFind(g_buddyClient.m_ref, name);
+        if (e == NULL)
+            pending = false;
+        else
+            pending = BuddyRosterFlag(e) == 1;
+        bool invited;
+        e = BuddyApiFind(g_buddyClient.m_ref, name);
+        if (e == NULL)
+            invited = false;
+        else
+            invited = BuddyRosterIsInvited(e) == 1;
+        bool blocked;
+        e = BuddyApiFind(g_buddyClient.m_ref, name);
+        if (e == NULL)
+            blocked = false;
+        else
+            blocked = BuddyRosterIsBlocked(e) == 1;
+        bool inGame;
+        e = BuddyApiFind(g_buddyClient.m_ref, name);
+        if (e == NULL)
+            inGame = false;
+        else
+            inGame = BuddyRosterIsInGame(e) == 1;
+        bool hasInvite = false;
+        e = BuddyApiFind(g_buddyClient.m_ref, name);
+        if (e) {
+            unsigned f = BuddyRosterGetFlags(e);
+            if ((f & 0x400000) && !(f & 8))
+                hasInvite = true;
+        }
+        int state;
+        g_buddyClient.GetBuddyState(name, &state);
+        bool hasJoin = false;
+        e = BuddyApiFind(g_buddyClient.m_ref, name);
+        if (e) {
+            unsigned f = BuddyRosterGetFlags(e);
+            if ((f & 0x20000) && !(f & 8))
+                hasJoin = true;
+        }
+        int hasMsg;
+        e = BuddyApiFind(g_buddyClient.m_ref, name);
+        if (e == NULL)
+            hasMsg = 0;
+        else
+            hasMsg = BuddyRosterHasMessage(e);
+        m_rows[i - m_scroll].cell[0].draw = (void *)DrawFeIcon;
+        if (hasMsg)
+            m_rows[i - m_scroll].cell[1].draw = (void *)DrawFeIcon;
+        else
+            m_rows[i - m_scroll].cell[1].draw = 0;
+        if (hasInvite) {
+            SetBuddyIconAt(this, i, 0x60C);
+        } else {
+            int msgs;
+            e = BuddyApiFind(g_buddyClient.m_ref, name);
+            if (e == NULL)
+                msgs = 0;
+            else
+                msgs = BuddyRosterMsgCount(e);
+            if (msgs > 0) {
+                SetBuddyIconAt(this, i, 0x5FC);
                 newMsg = true;
             } else if (hasJoin) {
-                icon = 0x5F8;
+                SetBuddyIconAt(this, i, 0x5F8);
             } else if (pending) {
-                icon = 0x5F0;
+                SetBuddyIconAt(this, i, 0x5F0);
             } else if (invited) {
-                icon = 0x5F4;
+                SetBuddyIconAt(this, i, 0x5F4);
             } else if (blocked) {
-                icon = 0x600;
+                SetBuddyIconAt(this, i, 0x600);
             } else if (state == 1 && !inGame) {
-                icon = 0x608;
-            }
-            if (icon >= 0) {
-                SBuddyIcon &ic = m_icons[i - m_scroll];
-                ic.size = CVec2(24.0f, 24.0f);
-                ic.uv0 = g_feIconUVs[0].uv0;
-                ic.uv1 = g_feIconUVs[0].uv1;
-                if (icon == 0x5FC)
-                    ic.pivot = CVec2(0.0f, 0.5f);
-                ic.texture = CarSlotIcon(icon);
+                SetBuddyIconAt(this, i, 0x608);
             } else {
                 m_rows[i - m_scroll].cell[0].draw = 0;
             }
-            i++;
-            if (!(i < BuddyApiRosterCount(g_buddyClient.m_ref)))
-                break;
         }
     }
     if (!m_hadMsg && newMsg)
