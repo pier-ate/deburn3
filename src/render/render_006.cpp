@@ -776,8 +776,6 @@ extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; s
 struct CCarEntity;
 extern CCarEntity *g_playerCar;         // 0x0073C610 (the first racer's car; stride 0x27E0)
 extern const float g_k3A69C4;  // 0x003A69C4
-extern int g_envView;  // 0x0060E170
-extern unsigned char g_60E0F0[];        // 0x0060E0F0 (per environment view light direction, stride 0x40)
 // FUNCTION: 0x0017f7e0 CoronaFxDraw (NONMATCHING draft; the streak draws 0x34130 are not drafted; esc75: promoted out of B3_MVP: compiled and called from the driver it costs no match in this TU)
 // fx on the stack, view on the stack, ret 8. Not drafted yet (left out, not trapped):
 //   0x34130 (draws one CStreakList: the car light streaks, edi = streak, list on the stack).
@@ -802,7 +800,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
         CStreak *s = (CStreak *)(f + 0x90 + i * 0x100);
         CVec4 dir;
         {
-            CVec4 env = *(const CVec4 *)(g_60E0F0 + g_envView * 0x40);
+            CVec4 env = g_environment.m_entries[g_environment.m_130].m_color;
             dir = -env;
         }
         s->Update(*(const CVec4 *)(f + 0x64530), dir);

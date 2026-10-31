@@ -53,10 +53,8 @@ unsigned char g_4D61D4;                 // 0x004D61D4
 extern unsigned char g_flowFlagsC20[];  // 0x004D0740 (render_006.drv.cpp)
 bool          g_hudHidden;              // 0x0073BACA
 CCarEntity   *g_playerCar;              // 0x0073C610
-int           g_envView;                // 0x0060E170
-unsigned char g_60E0F0[0x100];          // 0x0060E0F0
-bool          g_trailsPassB;            // 0x0045D190
+bool          g_trailsPassB;           // 0x0045D190
 bool          g_trailsPassA;            // 0x0045D191
 bool g_752D81;                          // 0x00752D81
-void *volatile g_cfEscape[] = { &g_4D61D4, g_flowFlagsC20, &g_hudHidden, &g_playerCar, &g_envView, g_60E0F0,
+void *volatile g_cfEscape[] = { &g_4D61D4, g_flowFlagsC20, &g_hudHidden, &g_playerCar,
                                 &g_trailsPassB, &g_trailsPassA, &g_752D81 };
