@@ -189,7 +189,7 @@ void CVehicleTuning::Unregister()
 // FUNCTION: 0x00134710 CopyTuning
 // Copies the registered tuning record into the car's physics state (car=EAX, record=ECX). The car view is
 // CVehicle's provisional layout, so the fields are addressed by dword index (byte offset / 4).
-void CopyTuning(CVehicle *car, CVehicleTuning *record)
+void CopyTuning(CVehicleTuning *record, CVehicle *car)
 {
     int *d = (int *)car;
     const int *s = (const int *)record;

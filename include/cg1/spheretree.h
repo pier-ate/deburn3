@@ -75,8 +75,6 @@ struct __declspec(align(16)) SSphereNode
     SListLink    m_children;        // +0x28
     float        m_slackSq;         // +0x30 (parent radius - radius)^2
     char         m_pad34[0x0C];
-
-    void Recompute(class CSphereTree *tree);    // 0x1BF410 (this=EDI, ret 4): refit around the children
 };
 
 class CSphereTree
@@ -84,7 +82,8 @@ class CSphereTree
 public:
     bool Init();                                        // 0x1BF040 (this=ECX)
     void Update();                                      // 0x1BF0B0 (this=EBX)
-    void Insert(SListLink *list, SSphereNode *parent, SSphereNode *leaf, int level);   // 0x1BF130 (this=EDI, list=EAX, parent=ECX; ret 8)
+    void RefitNode(SSphereNode *node);  // 0x1BF410 (this on the stack, node=EDI, ret 4): refit node around its children (esc262: R9, `lea edi` before `push tree`)
+    void Insert(SSphereNode *parent, SListLink *list, SSphereNode *leaf, int level);   // 0x1BF130 (this=EDI, list=EAX, parent=ECX; ret 8; esc262: parent first, R9 order at the Update call)
     void RemoveChild(SSphereNode *node);                // 0x1BF590 (this=ECX, ret 4): detaches `node` from its parent; an emptied parent goes to the free list
 
     SListLink    m_roots;           // +0x00

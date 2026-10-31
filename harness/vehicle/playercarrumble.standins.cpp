@@ -133,7 +133,7 @@ void RegisterTuning(CVehicleTuning *record, CVehicle *car)
 }
 
 // 0x134710 (car=EAX, record=ECX): leaf, keeps EAX.
-void CopyTuning(CVehicle *car, CVehicleTuning *record)
+void CopyTuning(CVehicleTuning *record, CVehicle *car)
 {
     ASM_OPAQUE();   // the game body expands Cos (fcos asm)
     char *r = (char *)car->m_racer;

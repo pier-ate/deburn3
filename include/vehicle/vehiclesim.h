@@ -178,7 +178,7 @@ void Func_125E20(CVehicle *car);
 CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *car);
 // 0x00132D10 (record=EAX, car=EBX) and 0x00134710 (car=EAX, record=ECX): callees of AcquireTuning.
 void RegisterTuning(CVehicleTuning *record, CVehicle *car);
-void CopyTuning(CVehicle *car, CVehicleTuning *record);
+void CopyTuning(CVehicleTuning *record, CVehicle *car);   // record=ECX, car=EAX (esc262: R9 order)
 
 // 0x00107E90 (matrix=EAX, axis=ECX, two float out-pointers on the stack, caller-pop): projects a box onto an axis (min, max).
 void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi);

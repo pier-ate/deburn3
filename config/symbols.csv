@@ -1161,7 +1161,7 @@ address,name,kind,convention,confidence,source,notes
 0x001BF040,CSphereTree::Init,func,this=ecx,guess,src/cg1/online/online_010.cpp,
 0x001BF0B0,CSphereTree::Update,func,this=ebx,guess,src/cg1/online/online_010.cpp,
 0x001BF130,CSphereTree::Insert,func,this=edi list=eax parent=ecx ret 8,guess,src/cg1/online/online_010.cpp,
-0x001BF410,SSphereNode::Recompute,func,this=edi ret 4,guess,src/cg1/online/online_010.cpp,
+0x001BF410,CSphereTree::RefitNode,func,tree pushed (this) node=edi,guess,src/cg1/online/online_010.cpp,esc262: tree is this on the stack and the node in EDI (was SSphereNode::Recompute)
 0x001B0650,SphereClassify,func,outer=eax inner=ecx,likely,disasm,math_001; 0 apart 1 overlap 2 inside
 0x00141B00,CSfxPlayer::StartSpeakerTest,func,this=stack ret 4,matched,src/audio/audio_006.cpp,SFXTESTL/R
 0x00141D20,CSfxPlayer::StartEffectsTest,func,this=stack ret 4,matched,src/audio/audio_007.cpp,BOOSTLOOP/FIRE

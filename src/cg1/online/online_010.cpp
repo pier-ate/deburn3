@@ -116,18 +116,21 @@ static inline SSphereNode *NodeOfLink(SListLink *link)
     return (SSphereNode *)((char *)link - 0x14);
 }
 
-// FUNCTION: 0x001bf0b0  (NONMATCHING esc257: the chained `link->m_next = link->m_prev = NULL` gives the game's +4-then-+0 store order, 18 -> 12 (= ddc); left: two schedule moves, the game sets list EAX before parent ECX for Insert (against R9's right-to-left; Insert has this one caller, its declaration order is MATCHed so not swapped) and pushes Recompute's this after the lea edi; best score 12)
+// FUNCTION: 0x001bf0b0
+// (esc257: the chained `link->m_next = link->m_prev = NULL` gives the game's +4-then-+0 store order; esc262: R9 on
+// both calls: Insert declared (parent, list, ...) since the game sets list EAX before parent ECX, and the refit is
+// the tree's member RefitNode(node) since the game sets node EDI before pushing the tree.)
 // Inserts the pending leaves (while free nodes last) and refits the dirty nodes.
 void CSphereTree::Update()
 {
     while (m_pending.m_prev != &m_pending && m_numFree >= m_numLevels) {
         SListLink *link = m_pending.m_prev;
         link->Unlink();
-        Insert(&m_roots, NULL, NodeOfLink(link), 1);
+        Insert(NULL, &m_roots, NodeOfLink(link), 1);
     }
     while (m_dirty.m_prev != &m_dirty) {
         SListLink *link = m_dirty.m_prev;
-        ((SSphereNode *)((char *)link - 0x1C))->Recompute(this);
+        RefitNode((SSphereNode *)((char *)link - 0x1C));
         link->Unlink();
         link->m_next = link->m_prev = NULL;
     }
@@ -136,7 +139,7 @@ void CSphereTree::Update()
 // FUNCTION: 0x001bf130
 // Walks down the levels, at each one picking the closest node whose sphere (grown to fit) still
 // lies inside its parent, or taking a free node; the leaf ends up under the last level.
-void CSphereTree::Insert(SListLink *list, SSphereNode *parent, SSphereNode *leaf, int level)
+void CSphereTree::Insert(SSphereNode *parent, SListLink *list, SSphereNode *leaf, int level)
 {
 again:
     SSphereNode *found = NULL;
@@ -233,8 +236,10 @@ again:
 }
 
 // NONMATCHING 0x001bf410: frame slots and regalloc differ. The game keeps centre at [esp+0x10] and the scale temp at [esp+0xc] (shared with the Sqrt result); ours uses 0x14/0x20. Tried: scale in block scope (kept), sphere copy removed with centre.w = radius before SphereClassify (129), 1/(float)n inline (130), zero __m128 sum (111). Suspect: scope/packing of centre, sphere and the sqrt temp. The 1.0f literal is read from 0x10002010, not .rdata 0x3B168C. Best score 92.
-// FUNCTION: 0x001bf410 ?Recompute@SSphereNode@@QAEXPAVCSphereTree@@@Z
-void SSphereNode::Recompute(CSphereTree *tree)
+// FUNCTION: 0x001bf410 ?RefitNode@CSphereTree@@
+// (esc262: a CSphereTree member taking the node in EDI with the tree pushed: Update sets up `lea edi` before
+// `push tree`, R9's "this last"; was SSphereNode::Recompute(tree).)
+void CSphereTree::RefitNode(SSphereNode *node)
 {
     CVec4 centre;
     centre.x = 0.0f;
@@ -242,13 +247,13 @@ void SSphereNode::Recompute(CSphereTree *tree)
     centre.z = 0.0f;
     __m128 sum = centre.v;
     SListLink *link;
-    for (link = m_children.m_next; link != &m_children; link = link->m_next)
+    for (link = node->m_children.m_next; link != &node->m_children; link = link->m_next)
         sum = _mm_add_ps(sum, NodeOfLink(link)->m_sphere.v);
-    float scratch = g_k3B168C[0] / (float)m_numChildren;
+    float scratch = g_k3B168C[0] / (float)node->m_numChildren;
     sum = _mm_mul_ps(sum, _mm_load1_ps(&scratch));
     centre.v = sum;
     float radius = 0.0f;
-    for (link = m_children.m_next; link != &m_children; link = link->m_next) {
+    for (link = node->m_children.m_next; link != &node->m_children; link = link->m_next) {
         SSphereNode *child = NodeOfLink(link);
         __m128 delta = _mm_sub_ps(sum, child->m_sphere.v);
         __m128 sq = _mm_mul_ps(delta, delta);
@@ -258,14 +263,14 @@ void SSphereNode::Recompute(CSphereTree *tree)
         len = _mm_add_ss(len, zwxy);
         len = _mm_sqrt_ss(len);
         _mm_store_ss(&scratch, len);
-        float reach = child->m_sphere.w + tree->m_levelRadius[0] + scratch;
+        float reach = child->m_sphere.w + m_levelRadius[0] + scratch;
         if (reach > radius) {
             radius = reach;
-            if (reach > m_sphere.w)
+            if (reach > node->m_sphere.w)
                 return;
         }
     }
-    SSphereNode *parent = m_parent;
+    SSphereNode *parent = node->m_parent;
     if (parent) {
         CVec4 newSphere;
         newSphere.x = centre.x;
@@ -275,18 +280,18 @@ void SSphereNode::Recompute(CSphereTree *tree)
         if (SphereClassify(newSphere, parent->m_sphere) != 2)
             return;
         if (parent->m_dirtyLink.m_next == NULL) {
-            SListLink *dirtyHead = &tree->m_dirty;
+            SListLink *dirtyHead = &m_dirty;
             parent->m_dirtyLink.m_next = dirtyHead->m_next;
             parent->m_dirtyLink.m_prev = dirtyHead;
             dirtyHead->m_next->m_prev = &parent->m_dirtyLink;
             dirtyHead->m_next = &parent->m_dirtyLink;
         }
     }
-    m_sphere.x = centre.x;
-    m_sphere.y = centre.y;
-    m_sphere.z = centre.z;
-    m_sphere.w = radius;
-    for (link = m_children.m_next; link != &m_children; link = link->m_next) {
+    node->m_sphere.x = centre.x;
+    node->m_sphere.y = centre.y;
+    node->m_sphere.z = centre.z;
+    node->m_sphere.w = radius;
+    for (link = node->m_children.m_next; link != &node->m_children; link = link->m_next) {
         SSphereNode *child = NodeOfLink(link);
         float slack = child->m_parent->m_sphere.w - child->m_sphere.w;
         child->m_slackSq = slack * slack;
