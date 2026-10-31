@@ -237,11 +237,8 @@ void RegisterScoreTuning();                     // 0x190430 (src/score/score.cpp
 
 // 0x1965F0 (progress=ESI, idx=EDI, m and b pushed, ret 8); caller 0x195490's escape loop (an MVP draft).
 struct CMatrix;
-bool DetectCrashNearMiss(char *p, int idx, const CMatrix *m, const char *b);
-extern "C" __declspec(dllexport) bool HarnessEntryNearMiss(char *p, int idx, const CMatrix *m, const char *b)
-{
-    return DetectCrashNearMiss(p, idx, m, b);
-}
+// Reached only through DetectAndScoreCrashEscape's two call sites (as in the game): a direct driver call
+// would be a third call site and change the convention LTCG picks (esc246, ddc's driver).
 // 0x194A80 (progress=ESI): called from CB3Score::Update 0x1935F0 (an MVP draft), p555.
 void DetectNonSlamTakedowns(char *p);
 // p556: data the near-miss / crash-escape drafts read (0x194EE0, 0x195490).

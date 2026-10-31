@@ -1133,19 +1133,13 @@ bool FixupLoadedModel(void *buffer);    // 0x000310F0 (buffer=ESI)
 // RelocateBlurFile 0x31010 lost its EBX parameter in the final link (esc57). A wrapper with no aligned object.
 static __forceinline bool CallFixupLoadedModel(void *buffer) { return FixupLoadedModel(buffer); }
 
-// A matrix copy as four movaps pairs (the game copies the rows inline; CMatrix::operator= would be a call under inline_depth(0)).
-static __forceinline void CopyMatrixRows(CMatrix *dst, const CMatrix *src)
-{
-    dst->row[0].v = src->row[0].v;
-    dst->row[1].v = src->row[1].v;
-    dst->row[2].v = src->row[2].v;
-    dst->row[3].v = src->row[3].v;
-}
 #ifdef B3_MVP   // MVP glue (p593, kept: not proven unneeded): physics/cardamage.h declares the part-effects/damage views (SCarPartFx, CPartEffects) this TU casts to
 #include "physics/cardamage.h"
 #endif
 #pragma inline_depth(0)                 // the game calls GetAltValue (0x18C260) out of line
-// FUNCTION: 0x0018d0e0 (NONMATCHING prologue, switch table, case 1/2/3 bodies agree up to the CLock::TryAcquire call set-up (the stand-in in vehiclemodel.p289.cpp puts the lock in ESI where the game passes it in ECX/EDX) and the 0x1318F0 / 0x192EA0 callee conventions are unverified guesses; the rest (case 23 matrix copies, flags, key lookup, score prepare) is written but its diff is dominated by the first shift; tried: pragma inline_depth(0) with CMatrix operator= (out-of-line copies, wrong), .v row copies, dead CVec4 frame local for and esp,-16, g_session escaped, owner read once)
+// FUNCTION: 0x0018d0e0
+// Under inline_depth(0): matrix rows copied inline as .v moves (CMatrix::operator= would be a call).
+// esc246: matched with ddc's case-23 body (was 248); g_raceState.f10 | f0c order fixes ddc's swapped DATA.
 bool C_vt_003B11C8::Func_18D0E0()
 {
     CBgvModelView *v = (CBgvModelView *)this;
@@ -1207,27 +1201,46 @@ bool C_vt_003B11C8::Func_18D0E0()
         v->m_1978 = 23;
     // fall through
     case 23: {
+        // esc246 (ddc): the placement through a `def` pointer, the matrix copies as inline row loops, and the
+        // six-float blocks (+0xFF0, +0x18A4) zeroed by i<6 loops through float pointers.
         v->m_10.row[0].v = g_vecX.v;
-        v->m_10.row[1].v = g_vecY.v;
-        v->m_10.row[2].v = g_vecZ.v;
-        v->m_10.row[3].v = g_vecOrigin.v;
-        for (int i = 0; i < v->m_50->m_0d; i++)
-            CopyMatrixRows(&v->m_90[i], &v->m_50->m_b80[i]);
-        for (int i = 0; i < v->m_50->m_0c; i++)
-            CopyMatrixRows(&v->m_210[i], &v->m_50->m_d00[i]);
-        v->m_ff0 = 0.0f; v->m_ff4 = 0.0f; v->m_ff8 = 0.0f; v->m_ffc = 0.0f; v->m_1000 = 0.0f; v->m_1004 = 0.0f;
+        CMatrix *def = &v->m_10;
+        def->row[1].v = g_vecY.v;
+        def->row[2].v = g_vecZ.v;
+        def->row[3].v = g_vecOrigin.v;
+        for (int i = 0; i < v->m_50->m_0d; i++) {
+            CMatrix *d = &v->m_90[i];
+            const CMatrix *s = &v->m_50->m_b80[i];
+            d->row[0].v = s->row[0].v;
+            d->row[1].v = s->row[1].v;
+            d->row[2].v = s->row[2].v;
+            d->row[3].v = s->row[3].v;
+        }
+        for (int i = 0; i < v->m_50->m_0c; i++) {
+            CMatrix *d = &v->m_210[i];
+            const CMatrix *s = &v->m_50->m_d00[i];
+            d->row[0].v = s->row[0].v;
+            d->row[1].v = s->row[1].v;
+            d->row[2].v = s->row[2].v;
+            d->row[3].v = s->row[3].v;
+        }
+        float *ff = &v->m_ff0;
+        for (int i = 0; i < 6; i++)
+            ff[i] = 0.0f;
         if (v->m_69 >= v->m_50->m_60->m_69)
             v->m_69 = v->m_69 % v->m_50->m_60->m_69;
         // The real 0x1318F0 is SCarPartFx::Func_1318F0(def, damage) with this = the part effects (v+0x390), def = v+0x10
         // (its +0x40 is m_50) and damage = v+0x90. (p586: the 3-argument stdcall alias Func_1318F0Part left the
         // target with its declared convention in the final link.)
-        ((SCarPartFx *)v->m_390)->Func_1318F0((SCarDefinition *)&v->m_10, (SCarDamage *)v->m_90);
+        ((SCarPartFx *)v->m_390)->Func_1318F0((SCarDefinition *)def, (SCarDamage *)v->m_90);
         for (int i = 0; i < v->m_50->m_0d; i++) {
             v->m_560[i] = v->m_50->m_1c[i] * v->m_50->m_18;
             v->m_578[i] = 0.0f;
         }
         v->m_18fa = false;
-        v->m_18a4 = 0.0f; v->m_18a8 = 0.0f; v->m_18ac = 0.0f; v->m_18b0 = 0.0f; v->m_18b4 = 0.0f; v->m_18b8 = 0.0f;
+        float *gaps = &v->m_18a4;
+        for (int i = 0; i < 6; i++)
+            gaps[i] = 0.0f;
         int idLo = v->m_1970;
         int idHi = v->m_1974;
         v->m_64 = 0.0f;
@@ -1262,18 +1275,21 @@ bool C_vt_003B11C8::Func_18D0E0()
         v->m_18cc = 0.0f;
         v->m_18d0 = -1;
         v->m_19ab = false;
-        v->m_1930[0].v = g_vecX.v;
-        v->m_1930[1].v = g_vecY.v;
-        v->m_1930[2].v = g_vecZ.v;
-        v->m_1930[3].v = g_vecOrigin.v;
+        CVec4 *m = v->m_1930;
+        m[0].v = g_vecX.v;
+        m[1].v = g_vecY.v;
+        m[2].v = g_vecZ.v;
+        m[3].v = g_vecOrigin.v;
         v->m_58 = 1.0f;
         v->m_60 = 1.0f;
-        v->m_54 = 0.0f;
-        v->m_5c = 0.0f;
-        v->m_524 = 1.0f;
-        v->m_520 = 0.0f;
-        v->m_528 = 0.0f;
-        v->m_52c = *(int *)&v->m_50->m_18;
+        float *sc = &v->m_54;
+        sc[0] = 0.0f;
+        sc[2] = 0.0f;
+        float *fx = &v->m_520;
+        fx[1] = 1.0f;
+        fx[0] = 0.0f;
+        fx[2] = 0.0f;
+        ((int *)fx)[3] = *(int *)&v->m_50->m_18;
         v->m_19ac = -1.0f;
         v->m_19b4 = 0.0f;
         v->m_19b0 = 0.0f;
@@ -1289,10 +1305,10 @@ bool C_vt_003B11C8::Func_18D0E0()
         v->m_1904 = 0;
         v->m_1908 = 0;
         v->m_190c = 0.0f; v->m_1910 = 0.0f; v->m_1914 = 0.0f; v->m_1918 = 0.0f; v->m_191c = 0.0f;
-        if (g_raceState.f0c | g_raceState.f10) {
+        if (g_raceState.f10 | g_raceState.f0c) {    // f10 first: f0c | f10 matched with DATA? WRONG (swapped)
             ((CB3Score *)((char *)v + 0x10D0))->Prepare(v->m_19bc);
             if (!g_raceOver)
-                ((CB3FinishedScore *)((char *)v + 0x16D0))->Prepare(v->m_19bc);
+                ((CB3FinishedScore *)((char *)v + 0x16D0))->Prepare((short)(unsigned)v->m_19bc);
         }
         v->m_18fb = true;
         v->m_18fe = false;
@@ -1502,30 +1518,53 @@ static __forceinline float RacerDistance(CRacer *racer)
     return RaceLength(*(int *)((char *)p + 0x350) + 1) + (p->splitFrac * seg + start);
 }
 
-// FUNCTION: 0x0018e0e0 (NONMATCHING same instructions and control flow, different XMM allocation: the game keeps the inlined progress of `me` in XMM3 with seg in XMM1 and the join value in XMM0, ours puts the join value in XMM1/seg in XMM0; also the gap-pointer init/numRacers load order at entry: the game stores the gap pointer to its slot after the `numRacers > 0` test, ours before it; tried: index vs pointer walk, if/return vs single-result local, pos temp, theirs-before-mine order (80), one-expression gap (80), gap>0 tested first (84), one shared v (64), gap pointer inside the if (68-83), v declared at loop top, mine declared before other (97), gap store moved last (97), slot test after the other load (107), ternary best update (64, tie); suspect: the XMM order of the two RacerDistance results (the game's zero path for `mine` lands in XMM3, ours XMM1; RacerDistance's early return may need a different shape, not tested: a helper variant needs a multi-function block); best score 64)
+// FUNCTION: 0x0018e0e0
+// esc246: matched with ddc's body (own distance written out with a zero arm, others through RacerDistance,
+// gaps stored by index; was 64 with a gap pointer walk and two RacerDistance calls).
 // Rubber-band gap of a racer: the distance to every other racer is stored at +0x18A4[i]; the biggest 0.005-scaled
 // lead of an AI-controlled racer (or of a racer in last place) goes to +0x11E8, capped at 8.
 void __stdcall UpdateRacerGaps(CRacer *me)
 {
-    float *gaps = (float *)((char *)me + 0x18A4);
     float best = 0.0f;
     int last = g_raceState.numRacers - 1;
-    for (int i = 0; i < g_raceState.numRacers; i++, gaps++) {
+    for (long i = 0; i < g_raceState.numRacers; i++) {
         if (i == me->progress.slot)
             continue;
         CRacer *other = g_raceState.racers[i];
-        float mine = RacerDistance(me);
-        float theirs = RacerDistance(other);
-        float gap = theirs - mine;
-        *gaps = gap;
-        float v;
-        if (other->progress.kind == 2 && gap > 0.0f) {
-            v = gap * 0.005f;
-            best = v > best ? v : best;
+        // esc246 (ddc): our own distance written out here (RacerDistance's body with a zero arm for no
+        // splits), the other's through RacerDistance; the gap stored by index.
+        float mine;
+        if (g_raceState.numSplits == 0) {
+            mine = 0.0f;
+        } else {
+            CRaceProgress *p = &me->progress;
+            CSplit *sp = g_raceState.splits;
+            float start = 0.0f;
+            if (p->split)
+                start = sp[p->split - 1].distance;
+            float seg = sp[p->split].distance - start;
+            float d;
+            if (g_raceState.pointToPoint)
+                d = p->splitFrac * seg + start;
+            else
+                d = RaceLength(*(int *)((char *)p + 0x350) + 1) + (p->splitFrac * seg + start);
+            mine = d;
         }
-        if (other->progress.rank == last && other->progress.kind == 1) {
-            v = gap * 0.005f;
-            best = v > best ? v : best;
+        float gap = RacerDistance(other) - mine;
+        ((float *)((char *)me + 0x18A4))[i] = gap;
+        if (other->progress.kind == 2) {
+            if (gap > 0.0f) {
+                float v = gap * 0.005f;
+                if (v > best)
+                    best = v;
+            }
+        }
+        if (other->progress.rank == last) {
+            if (other->progress.kind == 1) {
+                float v = 0.005f * gap;
+                if (v > best)
+                    best = v;
+            }
         }
     }
     if (best > 8.0f)

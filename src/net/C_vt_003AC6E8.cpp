@@ -798,7 +798,9 @@ void CNetPlayer::Func_1002F0()
     *(int *)(b + 0x1760) = 0;
 }
 
-// FUNCTION: 0x00100f00 (NONMATCHING esc10: the ring/out1 EBX convention is now right (unaligned HarnessEntry, R7d); remaining is body. Old note: original takes the ring in EBX (and stamp in EDX) with no stack param; mine puts the ring on the stack (ret 4 member / push ebx), same unresolved cause as 0x101080; body shape agrees; tried: free fn, member + FindStamp forceinline, index loop, pointer-walk while; esc207: StampNewer helper + `p = &m_e[j]` in the arm 76 -> 71 (the game strength-reduces p - m_e into a byte-offset IV in EBP and divides it with imul 0x38E38E39; it places the `!e` early return with its own epilogue and spills ref to [esp+0x14] for the final FindStamp); best score 71)
+// FUNCTION: 0x00100f00
+// esc246: matched once the final lookup is written out as its own loop (ddc) instead of a second FindStamp
+// call (was 71; esc10/esc207 history: ring in EBX, StampNewer helper, `p = &m_e[j]` in the arm).
 // Finds the entry with the given stamp, drops every entry older than it (RemoveEntry inlined),
 // then looks the stamp up again (ring EBX, stamp EDX, result EAX).
 SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
@@ -820,7 +822,14 @@ SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
             j--;
         }
     }
-    return FindStamp(ref);
+    SRingEntry *result = 0;             // esc246 (ddc): the second search written out, not FindStamp again
+    for (int i = 0; i < m_count; i++) {
+        if (m_e[i].m_stamp == ref) {
+            result = &m_e[i];
+            break;
+        }
+    }
+    return result;
 }
 
 // CVec4::NormaliseFast (0xFF030) as the game inlines it here (vec4.h declares it out of line).
@@ -852,7 +861,9 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
 
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
 
-// FUNCTION: 0x000ffdd0 Func_FFDD0 (NONMATCHING only scheduling: original stores the slerp result rows to the local m before `add esp,0x14`, mine after; tried: inline_depth(0), temp t vs m, Vec4Sub vs intrinsic sub, *dst = m = f(), copy local, sv46_09: row-by-row dst copy, new result local r, block-scoped m/r/id, id declared first, named float t, named null angle ptr; all 3 lines or worse; suspect: scheduler input outside this body, e.g. the NONMATCHING MatrixSlerp 0xFF830 or harness context; best score 9)
+// FUNCTION: 0x000ffdd0 Func_FFDD0
+// esc246: MATCH with the row-by-row copy of the slerp result into dst (ddc). sv46_09 had tried that copy
+// alone at score 9; it matched here together with this TU's other ddc bodies (0xFF270, 0x100F00).
 // Builds the per-step transform towards matrix `a`: dst = normalised(src) * a, out = (a.pos -
 // src.pos) / n, then dst = slerp(identity, dst, 1 / n). src = EDI, dst = ESI, rest on the stack.
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src)
@@ -873,7 +884,10 @@ void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix
     id.row[2].v = g_vecZ.v;
     id.row[3].v = g_vecOrigin.v;
     m = MatrixSlerp(id, *dst, 1.0f / f, 0);
-    *dst = m;
+    dst->row[0] = m.row[0];             // esc246 (ddc): row by row, not *dst = m
+    dst->row[1] = m.row[1];
+    dst->row[2] = m.row[2];
+    dst->row[3] = m.row[3];
 }
 
 // FUNCTION: 0x001024c0 ?SendSnapshotStep@CNetPlayer@@
@@ -1399,21 +1413,25 @@ void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatr
 #define ORTHO_CROSS_TO(dst, a, b)                                                  {                                                                                  __m128 a1_ = _mm_shuffle_ps((a)->v, (a)->v, 0xC9);                             __m128 b1_ = _mm_shuffle_ps((b)->v, (b)->v, 0xD2);                             __m128 a2_ = _mm_shuffle_ps(a1_, a1_, 0xC9);                                   __m128 b2_ = _mm_shuffle_ps(b1_, b1_, 0xD2);                                   (dst)->v = _mm_sub_ps(_mm_mul_ps(a1_, b1_), _mm_mul_ps(a2_, b2_));         }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x000ff270 (NONMATCHING structure/inlining agree (degenerate cases inline cross, main case calls Dot/Vec4Cross/operator=/Normalise out of line; whole fn under inline_depth(0) with spelled-out cross products); differs: the original keeps l0/l1 in the d.x/d.y stack slots [esp+0x10]/[esp+0x14] (stored after each NormaliseLength call, reloaded for the compares) while mine promotes them to xmm4/xmm5 (volatile locals give the same store/reload at other slots), and the A/B/C block order of the final 3-way pick; tried: nested ifs, 4-way if/else, A-C-B returns, goto-merged B, early returns, helper function for the main case, volatile l0/l1)
+// FUNCTION: 0x000ff270
+// Whole function under inline_depth(0) with spelled-out cross products in the degenerate cases.
 // Orthonormalises the rotation rows of the matrix in ESI. The rows are normalised first; a row of
 // zero length is rebuilt as a cross product of the other two; otherwise the two rows least
 // aligned (smallest |dot|) with the third are rebuilt from the cross products.
 void Orthonormalise(CMatrix *m)
 {
+    // esc246 (ddc): the two lengths live in d.x/d.y (the game's [esp+0x10]/[esp+0x14] slots, reused for the
+    // dots), the row pointers taken after each previous NormaliseLength, `0.0f < l` compares, and the
+    // 3-way pick as plain nested if/else (no early returns or goto).
     CVec4 *r0 = &m->row[0];
-    CVec4 *r1 = &m->row[1];
-    CVec4 *r2 = &m->row[2];
     CVec4 d;
-    MATCH_VOLATILE float l0 = r0->NormaliseLength();   // MATCH_VOLATILE: plain scores 87 -> 89
-    MATCH_VOLATILE float l1 = r1->NormaliseLength();
+    d.x = r0->NormaliseLength();
+    CVec4 *r1 = &m->row[1];
+    d.y = r1->NormaliseLength();
+    CVec4 *r2 = &m->row[2];
     float l2 = r2->NormaliseLength();
-    if (l0 > 0.0f) {
-        if (l1 > 0.0f) {
+    if (0.0f < d.x) {
+        if (0.0f < d.y) {
             if (l2 > 0.0f) {
                 d.x = r1->Dot(*r2);
                 d.y = r2->Dot(*r0);
@@ -1425,23 +1443,25 @@ void Orthonormalise(CMatrix *m)
                         r0->Normalise();
                         *r2 = Vec4Cross(*r0, *r1);
                         r2->Normalise();
-                        return;
+                    } else {
+                        *r2 = Vec4Cross(*r0, *r1);
+                        r2->Normalise();
+                        *r1 = Vec4Cross(*r2, *r0);
+                        r1->Normalise();
                     }
-                skip:
-                    *r2 = Vec4Cross(*r0, *r1);
-                    r2->Normalise();
-                    *r1 = Vec4Cross(*r2, *r0);
-                    r1->Normalise();
-                    return;
+                } else {
+                    if (d.z > d.y) {
+                        *r1 = Vec4Cross(*r2, *r0);
+                        r1->Normalise();
+                        *r0 = Vec4Cross(*r1, *r2);
+                        r0->Normalise();
+                    } else {
+                        *r2 = Vec4Cross(*r0, *r1);
+                        r2->Normalise();
+                        *r1 = Vec4Cross(*r2, *r0);
+                        r1->Normalise();
+                    }
                 }
-                if (d.z > d.y) {
-                    *r1 = Vec4Cross(*r2, *r0);
-                    r1->Normalise();
-                    *r0 = Vec4Cross(*r1, *r2);
-                    r0->Normalise();
-                    return;
-                }
-                goto skip;
             } else {
                 ORTHO_CROSS_TO(r2, r0, r1);
                 r2->Normalise();
@@ -2112,8 +2132,20 @@ struct SLocalSlotView { char pad[0x13F4]; char *m_13f4; };
 
 bool Func_198E60(CRacer *victim, CRaceProgress *p);     // 0x198E60 (score.cpp)
 
+// The race object's byte at +0x19A8 (inlined accessors).
+static inline bool NetRaceFlag(CNetVObj *race) { return *((char *)race + 0x19a8) != 0; }
+static inline void NetRaceSetFlag(CNetVObj *race, bool on)
+{
+    if (*((bool *)race + 0x19a8) != on) {
+        *((bool *)race + 0x19a8) = on;
+        race->S08(on);
+    }
+}
 
-// FUNCTION: 0x00102810 (NONMATCHING two diffs, rest identical incl. p=EBX tail=EBP: the game tests the race byte twice (`test al,al; je; test al,al; je`, an inlined `if (f)` helper) where CSE leaves one; its first mode->S16() reaches g_session via EAX (`mov eax,[g_session]; mov ecx,[eax+0x1b8]`) where mine uses ECX; tried: nested ifs, __forceinline helper with/without a bool param, per-case racer hoist; esc207: 109 -> 26 from the RegisterNetworkSlam/TradingPaint stand-ins (racer now EDX as in the game); then a bool-returning inline flag reader, a bool local tested twice, a mode local: all 26; best score 26)
+// FUNCTION: 0x00102810
+// esc246 (ddc): the race byte's double test comes from the accessors taking p's race pointer twice,
+// `NetRaceFlag(race)` then `NetRaceSetFlag(race, false)`; a session local in the first S16 branch gives its
+// EAX load (was 26).
 // Applies the shunt/slam tail of a received car message: cools down a pending contact, restarts the
 // local slot's contact timer and the effects, then registers the event the tail names (0..4)
 // against the racer it names.
@@ -2140,7 +2172,8 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
             CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
             SShuntBlock *r = (SShuntBlock *)(((SLocalSlotView *)a)->m_13f4 + 0x11f4);
             if (!g_game.IsShowingReplay() && r->m_130 > 0xd0) {
-                if ((*(CNetVMode **)((char *)g_session + 0x1b8))->S16())
+                CSnapSession *session = g_session;
+                if ((*(CNetVMode **)((char *)session + 0x1b8))->S16())
                     r->m_134 = Max(0, r->m_134);
             } else {
                 r->m_11 = 1;
@@ -2154,15 +2187,8 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
         }
     }
     *(unsigned char *)((char *)p + 0x4d9d) = tail->m_0C;
-    if (tail->m_1a) {
-        CNetVObj *race = *(CNetVObj **)((char *)p + 0x6f0);
-        if (*((unsigned char *)race + 0x19a8)) {
-            if (*((unsigned char *)race + 0x19a8)) {
-                *((unsigned char *)race + 0x19a8) = 0;
-                race->S08(0);
-            }
-        }
-    }
+    if (tail->m_1a && NetRaceFlag(*(CNetVObj **)((char *)p + 0x6f0)))
+        NetRaceSetFlag(*(CNetVObj **)((char *)p + 0x6f0), false);
     switch (tail->m_2c) {
     case 4: {
         CRacer *other = g_raceState.racers[tail->m_28];

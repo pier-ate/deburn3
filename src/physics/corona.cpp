@@ -500,8 +500,8 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int whe
     SFxWheelRec *w = (SFxWheelRec *)((char *)car + 0x820) + wheelIdx;
     bool active = w->active;
     bool wet = ((unsigned char *)car)[0x215] == 1;
-    unsigned kind = w->kind;
-    CVec4 off, e, vel, newPos, oldPos;
+    int kind = w->kind;                 // esc246 (ddc): int kind, vectors declared at first use
+    CVec4 off;
     off.x = 0.0f;
     off.y = 0.125f;
     off.z = 0.0f;
@@ -546,10 +546,10 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int whe
     FxFadeByte(&w->col[0], t0, fx->step);
     FxFadeByte(&w->col[1], t1, fx->step);
     FxFadeByte(&w->col[2], t2, fx->step);
-    if (kindIdx == 0x1A && !w->col[1] && !w->col[0] && !w->col[2])
+    if (kindIdx == 0x1A && !(w->col[1] | w->col[0] | w->col[2]))
         return;
-    e = Vec4Sub(w->m_00, w->prev);
-    vel = e * fx->vscale;
+    CVec4 e = Vec4Sub(w->m_00, w->prev);
+    CVec4 vel = e * fx->vscale;
     float len = e.Length();
     if (len > 100.0f) {
         e.x = 0.0f; e.y = 0.0f; e.z = 0.0f;
@@ -575,8 +575,8 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int whe
     }
     if (0.001f > len)
         return;
-    oldPos = Vec4Add(w->pos, off);
-    newPos = Vec4Sub(oldPos, e);
+    CVec4 oldPos = Vec4Add(w->pos, off);
+    CVec4 newPos = Vec4Sub(oldPos, e);
     if (mat) {
         newPos = TransformPoint(*mat, newPos);
         oldPos = TransformPoint(*mat, oldPos);

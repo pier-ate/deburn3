@@ -740,27 +740,28 @@ bool RacerAhead(CRaceProgress *x, CRaceProgress *y)
     return true;
 }
 
-// FUNCTION: 0x00197a20 (NONMATCHING esc144: the counters through one `int *c` (28 -> 6); left: ours loads [0xC] (time) before [590], game the reverse; tried with c: streak local first, c[2]++ first (21), c[0]++ first (20), float pointer for the time (19), int copy of time, `best` pointer (19), 0x590 pointer (30); esc223: SCount struct pointer 6, `++c[2] > c[3]` 6, c[0]++ before the time 20, streak local 28; suspect: the counters are a struct with the time stored through a helper; best score 6)
+// FUNCTION: 0x00197a20
 // A takedown-style event for the racer: bumps the counters, adds boost and (when the mode scores)
-// points. progress=EDI.
+// points. progress=EDI. esc246 (ddc body): the time copied as an int, the streak computed into a local
+// before the stores, and the work inside `if (state != 3)` (the int *c forms all stayed at score 6).
 void ScoreTakedownEvent(CRaceProgress *p)
 {
-    if (p->state == 3)
-        return;
-    if (RacerNoAwards((CRacer *)RacerOf(p)))
-        return;
-    int *c = &RawAt<int>(p, 0x588);
-    *(float *)&c[1] = p->time;
-    c[0]++;
-    c[2]++;
-    if (c[2] > c[3])
-        c[3] = c[2];
-    p->boostBar.Add(g_takedownBoost);
-    int n = RawAt<int>(p, 0x590) * g_takedownPointMul;
-    if (g_game.current->mode->ScoreFlags() & 1) {
-        int pts = (int)(float)n;
-        ProgressPointsA(p) += pts;
-        RawAt<int>(p, 0xB8) += pts;
+    if (p->state != 3) {
+        if (RacerNoAwards((CRacer *)RacerOf(p)))
+            return;
+        int streak = RawAt<int>(p, 0x590) + 1;
+        RawAt<int>(p, 0x58C) = *(int *)&p->time;
+        RawAt<int>(p, 0x588) = RawAt<int>(p, 0x588) + 1;
+        RawAt<int>(p, 0x590) = streak;
+        if (RawAt<int>(p, 0x590) > RawAt<int>(p, 0x594))
+            RawAt<int>(p, 0x594) = RawAt<int>(p, 0x590);
+        p->boostBar.Add(g_takedownBoost);
+        int n = RawAt<int>(p, 0x590) * g_takedownPointMul;
+        if (g_game.current->mode->ScoreFlags() & 1) {
+            int pts = (int)(float)n;
+            ProgressPointsA(p) += pts;
+            RawAt<int>(p, 0xB8) += pts;
+        }
     }
 }
 
@@ -1078,28 +1079,20 @@ extern int   g_shuntPoints;                     // 0x003F743C (50)
 void ScoreComboExpire(CScoreCombo *combo);      // 0x1991B0 (this=EAX)
 
 struct SComboSlot { float a; int b; unsigned c[6]; };   // one 0x20-byte history entry
-static __forceinline void FillMinusOne(unsigned *c)
-{
-    c[0] = 0xbf800000;
-    c[1] = 0xbf800000;
-    c[2] = 0xbf800000;
-    c[3] = 0xbf800000;
-    c[4] = 0xbf800000;
-    c[5] = 0xbf800000;
-}
 
-// FUNCTION: 0x001991f0 (NONMATCHING history loop: orig recomputes ebx=slot+8 per pass, stores c[0..4] then c[5] after the add/dec, zero in EDX and -1 in EDI; ours strength-reduces two pointers; tail stores not yet compared; tried: unrolled stores, pointer c, forward statements, forceinline fill helper, SComboSlot struct)
+// FUNCTION: 0x001991f0
 // Clears the combo state: history table back to -1 and every timer disarmed. this=EAX, returned.
+// esc246 (ddc body): counted for loops for the history (an inner j<6 loop of -1.0f) and the six timers at
+// +0xF8; the do/while with unrolled stores strength-reduced two pointers.
 CScoreCombo *ScoreComboReset(CScoreCombo *combo)
 {
     SComboSlot *slot = (SComboSlot *)((char *)combo + 0x14);
-    int n = 6;
-    do {
+    for (int i = 0; i < 6; i++, slot++) {
         slot->b = 0;
         slot->a = -1.0f;
-        FillMinusOne(slot->c);
-        slot++;
-    } while (--n);
+        for (int j = 0; j < 6; j++)
+            ((float *)slot->c)[j] = -1.0f;
+    }
     combo->m_lastEvent = 0;
     combo->m_d8 = -1.0f;
     combo->m_lastTime = -1.0f;
@@ -1123,12 +1116,8 @@ CScoreCombo *ScoreComboReset(CScoreCombo *combo)
     RawAt<float>(combo, 0x120) = -1.0f;
     RawAt<int>(combo, 0x124) = 0;
     RawAt<int>(combo, 0x128) = 0;
-    RawAt<float>(combo, 0xF8) = -1.0f;
-    RawAt<float>(combo, 0xFC) = -1.0f;
-    RawAt<float>(combo, 0x100) = -1.0f;
-    RawAt<float>(combo, 0x104) = -1.0f;
-    RawAt<float>(combo, 0x108) = -1.0f;
-    RawAt<float>(combo, 0x10C) = -1.0f;
+    for (int k = 0; k < 6; k++)
+        (&RawAt<float>(combo, 0xF8))[k] = -1.0f;
     return combo;
 }
 
@@ -2759,47 +2748,64 @@ void DetectNonSlamTakedowns(char *p)
 extern char  g_mvpSlotCars64B380[];     // 0x0064B380 racer slot records (0x30 each), car at +0xC
 
 // Record the nearest crash distance of slot idx (+0x4A0[idx], -1 = none).
-static inline bool MvpCrashNearRecord(char *p, int idx, float d)
+static __forceinline bool MvpCrashNearRecord(char *p, int idx, float d)
 {
     float &r = P_(float, 0x4A0 + idx * 4);
     if (r == -1.0f || r > d)
         r = d;
     return true;
 }
-static inline CVec4 MvpFlat(const CVec4 &a) { CVec4 v = a; v.y = 0.0f; return v; }
-static inline CVec4 MvpMad(const CVec4 &a, const CVec4 &d, float s) { CVec4 r = d * s; r += a; return r; }
 
-// FUNCTION: 0x001965f0 DetectCrashNearMiss (NONMATCHING draft from the disassembly (mvploop56); progress=ESI, idx=EDI, ret 8)
-// Is the wreck (matrix m, model box b) near us and not behind: flat centre distance under 8 + 20 m, 60 degrees
-// either side of our heading; then within 8 m centre to centre or bumper to bumper (front/back points of both
-// boxes along the headings). Keeps the nearest distance in +0x4A0[idx].
-bool DetectCrashNearMiss(char *p, int idx, const CMatrix *m, const char *b)
+// FUNCTION: 0x001965f0 DetectCrashNearMiss
+// Is the wreck (matrix wreckMat, model box wreckBox) near us and not behind: flat centre distance under 8 + 20 m,
+// 60 degrees either side of our heading; then within 8 m centre to centre or bumper to bumper (front/back
+// points of both boxes along the headings). Keeps the nearest distance in +0x4A0[idx].
+// progress=ESI, idx=EDI, ret 8: __stdcall (the callee pops the two stack args). esc246 (ddc body): the flat
+// vectors written out (y = 0 after each subtraction, one reused `delta`/`offset`), the slot object read
+// from g_racerSlotObjs64B38C.
+bool __stdcall DetectCrashNearMiss(char *p, int idx, const CMatrix *wreckMat, const char *wreckBox)
 {
     char *own = P_(char *, 0xC8);
-    CVec4 otherPos = m->row[3];
-    CVec4 ownPos = *(const CVec4 *)(own + 0x40);
-    CVec4 d = MvpFlat(Vec4Sub(otherPos, ownPos));
-    float len = d.NormaliseLength();
-    if (len > g_score3F73D4 + 20.0f)
+    CVec4 ownPos;
+    ownPos.v = ((const CVec4 *)(own + 0x40))->v;
+    CVec4 wreckPos;
+    wreckPos.v = wreckMat->row[3].v;
+    CVec4 delta = Vec4Sub(wreckPos, ownPos);
+    delta.y = 0.0f;
+    float dist = delta.NormaliseLength();
+    if (dist > g_score3F73D4 + 20.0f)
         return false;
-    char *ownCar = *(char **)(g_mvpSlotCars64B380 + *(signed char *)(own + 0x19BC) * 0x30 + 0xC);
-    CVec4 fwd = MvpFlat(*(const CVec4 *)(ownCar + 0xC0));
-    fwd.Normalise();
-    if (0.5f > d.Dot(fwd))
+    char *ownCar = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(own + 0x19BC) * 0x30);
+    CVec4 heading = *(const CVec4 *)(ownCar + 0xC0);
+    heading.y = 0.0f;
+    heading.Normalise();
+    if (0.5f > delta.Dot(heading))
         return false;
-    if (g_score3F73D4 > len)
-        return MvpCrashNearRecord(p, idx, len);
-    const char *ob = *(char **)(own + 0x50) + 0xE80;
-    CVec4 of = *(const CVec4 *)(own + 0x30);
-    CVec4 a1 = MvpMad(ownPos, of, *(const float *)(ob + 0x18));       // front / back bumper points
-    CVec4 a2 = MvpMad(ownPos, of, *(const float *)(ob + 0x8));
-    CVec4 b1 = MvpMad(otherPos, m->row[2], *(const float *)(b + 0x18));
-    CVec4 b2 = MvpMad(otherPos, m->row[2], *(const float *)(b + 0x8));
-    float e;
-    if (g_score3F73D4 > (e = MvpFlat(Vec4Sub(a1, b1)).Length())) return MvpCrashNearRecord(p, idx, e);
-    if (g_score3F73D4 > (e = MvpFlat(Vec4Sub(a1, b2)).Length())) return MvpCrashNearRecord(p, idx, e);
-    if (g_score3F73D4 > (e = MvpFlat(Vec4Sub(a2, b1)).Length())) return MvpCrashNearRecord(p, idx, e);
-    if (g_score3F73D4 > (e = MvpFlat(Vec4Sub(a2, b2)).Length())) return MvpCrashNearRecord(p, idx, e);
+    if (g_score3F73D4 > dist)
+        return MvpCrashNearRecord(p, idx, dist);
+    const char *ownBox = *(char **)(own + 0x50) + 0xE80;
+    CVec4 offset;
+    offset = *(const CVec4 *)(own + 0x30) * *(const float *)(ownBox + 0x18);       // front / back bumper points
+    CVec4 ownFront = Vec4Add(ownPos, offset);
+    offset = *(const CVec4 *)(own + 0x30) * *(const float *)(ownBox + 0x8);
+    CVec4 ownBack = Vec4Add(ownPos, offset);
+    offset = wreckMat->row[2] * *(const float *)(wreckBox + 0x18);
+    CVec4 wreckFront = Vec4Add(wreckPos, offset);
+    offset = wreckMat->row[2] * *(const float *)(wreckBox + 0x8);
+    CVec4 wreckBack = Vec4Add(wreckPos, offset);
+    float gap;
+    delta = Vec4Sub(ownFront, wreckFront);
+    delta.y = 0.0f;
+    if (g_score3F73D4 > (gap = delta.Length())) return MvpCrashNearRecord(p, idx, gap);
+    delta = Vec4Sub(ownFront, wreckBack);
+    delta.y = 0.0f;
+    if (g_score3F73D4 > (gap = delta.Length())) return MvpCrashNearRecord(p, idx, gap);
+    delta = Vec4Sub(ownBack, wreckFront);
+    delta.y = 0.0f;
+    if (g_score3F73D4 > (gap = delta.Length())) return MvpCrashNearRecord(p, idx, gap);
+    delta = Vec4Sub(ownBack, wreckBack);
+    delta.y = 0.0f;
+    if (g_score3F73D4 > (gap = delta.Length())) return MvpCrashNearRecord(p, idx, gap);
     return false;
 }
 
@@ -3176,7 +3182,9 @@ extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end o
 extern CB3GameMode g_mode4D4BD8;          // 0x004D4BD8 the single race's second rules object
 
 // One lap award: a boost, points when the mode scores, and the best-award message id kept at +0x254..+0x25C.
-static void LapAward(CRaceProgress *p, float boost, const int *points, int msg)
+// esc246 (ddc): the message goes through the combo's Post (inlined), message ids 0x77/0x78 (game: mov edi,0x77 at
+// 0x19472C, mov edi,0x78 at 0x194845).
+static __forceinline void LapAward(CRaceProgress *p, float boost, const int *points, int msg)
 {
     p->boostBar.Add(boost);
     int v = *points;
@@ -3185,27 +3193,12 @@ static void LapAward(CRaceProgress *p, float boost, const int *points, int msg)
         ProgressPointsA(p) += pts;
         RawAt<int>(p, 0xB8) += pts;
     }
-    v = *points;
-    if (g_game.IsShowingReplay())
-        return;
-    if (RawAt<int>(p, 0x254) > msg - 1) {
-        if (g_game.current->mode->ScoreFlags() & 1)
-            RawAt<int>(p, 0x258) = Max(v, RawAt<int>(p, 0x258));
-        return;
-    }
-    RawAt<char>(p, 0x135) = 0;
-    char *owner = RawAt<char *>(p, 0x26C);
-    if (owner[0x18FA])
-        return;
-    if (!(g_game.current->mode->ScoreFlags() & 1))
-        v = 0;
-    RawAt<int>(p, 0x254) = msg - 1;
-    RawAt<int>(p, 0x258) = Max(v, RawAt<int>(p, 0x258));
-    RawAt<float>(p, 0x25C) = RawAt<float>(owner, 0x10DC);
-    RawAt<bool>(p, 0x134) = true;
+    ((CScoreCombo *)((char *)p + 0x124))->Post(msg, *points, 1, false);
 }
 
-// FUNCTION: 0x00194600 ?ScoreLapEvent@@ (NONMATCHING not tuned: draft from the disassembly (mvploop49), harness-visible (p555))
+// FUNCTION: 0x00194600 ?ScoreLapEvent@@
+// esc246 (ddc body): lap read in each arm, the medal loop as a do/while down a threshold pointer, the racer
+// pointer taken inside the finish test; LapAward posts through the combo (ids 0x77/0x78).
 // Called by ScoreGateCheckA when the racer crosses the lap gate: records the lap time and the best lap, the
 // lap's medal (thresholds at +0x7C), the two lap awards, advances the lap; at the last lap retires the racer
 // (finish), otherwise a leader on a multi-racer race gets message 0x76. Clears the split counters.
@@ -3214,11 +3207,13 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
     RawAt<int>(p, 0x1C + p->lap * 4) = RawAt<int>(p, 0x2C8);
     RawAt<int>(p, 0x318 + p->lap * 4) = RawAt<int>(p, 0x338);
     RawAt<float>(p, 0x2CC) = p->time;
-    int lap = p->lap;
+    int lap;
     if (RawAt<bool>(p, 0x2C1)) {
+        lap = p->lap;
         if (lap == RawAt<int>(p, 0x40))
             RawAt<int>(p, 0x40) = -1;
     } else {
+        lap = p->lap;
         RawAt<int>(p, 0x18)++;
         if (lap == 0) {
             RawAt<float>(p, 0x3C) = RawAt<float>(p, 0x1C);
@@ -3232,33 +3227,37 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
     const float *medals = RawAt<const float *>(p, 0x7C);
     if (medals) {
         float t = TruncateTimeToHundredths(RawAt<float>(p, 0x2C8));
-        for (int i = 2; i >= 0; i--) {
-            if (medals[i] >= t) {
+        int tier = 3;
+        const float *threshold = medals + 3;
+        do {
+            threshold--;
+            tier--;
+            if (*threshold >= t) {
                 int cur = RawAt<int>(p, 0x70);
-                if (i > cur || cur == 4) {
-                    RawAt<int>(p, 0x70) = i;
+                if (tier > cur || cur == 4) {
+                    RawAt<int>(p, 0x70) = tier;
                     break;
                 }
             }
-        }
+        } while (tier != 0);
     }
     if (RawAt<bool>(p, 0x2D4)) {
         RawAt<bool>(p, 0x2D5) = true;
-        LapAward(p, g_lapAwardBoostA, &g_lapAwardPointsA, 0x78);
+        LapAward(p, g_lapAwardBoostA, &g_lapAwardPointsA, 0x77);
     } else
         RawAt<bool>(p, 0x2D5) = false;
     if (RawAt<bool>(p, 0x2D6)) {
         RawAt<bool>(p, 0x2D7) = true;
-        LapAward(p, g_lapAwardBoostB, &g_lapAwardPointsB, 0x79);
+        LapAward(p, g_lapAwardBoostB, &g_lapAwardPointsB, 0x78);
     } else
         RawAt<bool>(p, 0x2D7) = false;
 
     int n = ++p->lap;
     if (p->numLaps > 0 && n >= p->numLaps) {
-        CRacer *racer = (CRacer *)RacerOf(p);
-        if (!(g_game.IsShowingReplay() && ((char *)racer)[0x18FA])
+        if (!(g_game.IsShowingReplay() && ((char *)RacerOf(p))[0x18FA])
             && !(g_game.current && g_game.current->mode == &g_mode4D4BD8)
-            && RawAt<int>(racer, 0x1920) != 2) {
+            && RawAt<int>(RacerOf(p), 0x1920) != 2) {
+            CRacer *racer = (CRacer *)RacerOf(p);
             if (RawAt<bool>(racer, 0x1171)) {
                 if (RawAt<int>(p, 8) == 0 && g_raceState.pointToPoint)
                     racer->Retire(4);
@@ -3432,32 +3431,36 @@ extern const unsigned char g_slamMsgOwn[];          // 0x003A4B18 (slam kind * 4
 extern const unsigned char g_slamMsgVictim[];       // 0x003A4B28 (the victim's message for the same slam)
 
 // Post the message on a combo and, in a scoring mode, add the points to its racer's totals.
-static void MvpComboAward(CScoreCombo *combo, CRacer *racer, int msg, int value)
+// esc246 (ddc): forceinline, racer by const reference, the stats block (+0x10D0) as a pointer.
+static __forceinline void MvpComboAward(CScoreCombo *combo, CRacer *const &racer, int msg, int value)
 {
     combo->Post(msg, value, 1, false);
+    char *stats = (char *)racer + 0x10D0;
     if (RawAt<CB3GameMode *>(g_session, 0x1B8)->ScoreFlags() & 1) {
         int n = (int)(float)value;
-        RawAt<int>(racer, 0x10D0 + 0x4C) += n;
-        RawAt<int>(racer, 0x10D0 + 0xB0) += n;
+        RawAt<int>(stats, 0x4C) += n;
+        RawAt<int>(stats, 0xB0) += n;
     }
 }
 
-// FUNCTION: 0x0019a050 (NONMATCHING draft from the disassembly (mvploop68); p553: harness-visible, not tuned)
+// FUNCTION: 0x0019a050
 // One scoring event on a racer's combo (kind: 1 streak, 3/4 takedown kinds, 5 slam; victim the other racer).
 // A repeat on the same victim within a second of the last step grows the combo count (kind 2, or 3 when the
 // victim's own combo targets us and is newer; 4 for another victim) and posts the repeat message and points on
 // both sides. Otherwise the event's message: slams from the slam tables (own and victim), others from the event
 // table, where 0x40 is a takedown (0x41/0x43 with the trade bonus flag +0x11EE, else 0x40/0x42). Records the
 // victim and the time on both.
+// esc246 (ddc body): separate time stores in both chain arms, the repeat level and the table index computed
+// at each read, the slam index built up in steps, 1.0f read as g_k3B168C[0].
 void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int value, int event)
 {
     char *c = (char *)combo;
     CRacer *racer = combo->m_racer;
     float now = RawAt<float>(racer, 0x10DC);
-    CScoreCombo *vc = (CScoreCombo *)((char *)victim + 0x11F4);
-    bool reset = RawAt<CRacer *>(c, 0xD4) != victim && (kind == 3 || kind == 4);
-    unsigned msg, msg2 = 0;
-    bool victimPoints = false;
+    bool reset = false;
+    if (RawAt<CRacer *>(c, 0xD4) != victim && (kind == 3 || kind == 4))
+        reset = true;
+    unsigned msg, msg2;
     if (RawAt<int>(c, 0xE4) == 0 || reset) {
         RawAt<int>(c, 0xE4) = 1;
         RawAt<int>(c, 0xE8) = 0;
@@ -3465,45 +3468,52 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
         RawAt<float>(c, 0xDC) = RawAt<float>(racer, 0x10DC);
     } else {
         if (kind != 5)
-            RawAt<bool>(c, 0xEC) = false;
+            RawAt<bool>(c, 0xEC) = reset;
         int k;
         if (RawAt<CRacer *>(c, 0xD4) == victim)
             k = (RawAt<CRacer *>(c, 0xF0) == victim && RawAt<float>(c, 0xF4) > RawAt<float>(c, 0xD8)) ? 3 : 2;
         else
             k = 4;
-        if (RawAt<float>(racer, 0x10DC) > RawAt<float>(c, 0xDC) + 1.0f) {
+        if (RawAt<float>(racer, 0x10DC) > RawAt<float>(c, 0xDC) + g_k3B168C[0]) {
             if (RawAt<int>(c, 0xE4) == k) {
                 RawAt<int>(c, 0xE8) += 1;
+                RawAt<float>(c, 0xDC) = RawAt<float>(racer, 0x10DC);
             } else {
                 RawAt<int>(c, 0xE4) = k;
                 RawAt<int>(c, 0xE8) = 1;
+                RawAt<float>(c, 0xDC) = RawAt<float>(racer, 0x10DC);
             }
-            RawAt<float>(c, 0xDC) = RawAt<float>(racer, 0x10DC);
-            int i = Min(RawAt<int>(c, 0xE8), 2) + RawAt<int>(c, 0xE4) * 2;
+            int level = Min(RawAt<int>(c, 0xE8), 2);
             int bonus;
             if (RawAt<bool>(c, 0xEC)) {
-                msg = g_comboRepeatMsgSlam[i];
-                bonus = g_comboRepeatPointsSlam[i];
+                msg = g_comboRepeatMsgSlam[level + RawAt<int>(c, 0xE4) * 2];
+                bonus = g_comboRepeatPointsSlam[level + RawAt<int>(c, 0xE4) * 2];
             } else {
-                msg = g_comboRepeatMsg[i];
-                bonus = g_comboRepeatPoints[i];
+                msg = g_comboRepeatMsg[level + RawAt<int>(c, 0xE4) * 2];
+                bonus = g_comboRepeatPoints[level + RawAt<int>(c, 0xE4) * 2];
             }
             if (msg)
-                MvpComboAward(combo, racer, msg, value + bonus);
+                MvpComboAward(combo, combo->m_racer, msg, value + bonus);
             if (k == 3)
-                MvpComboAward(vc, victim, msg, bonus + value);
+                MvpComboAward((CScoreCombo *)((char *)victim + 0x11F4), victim, msg, bonus + value);
             if (msg)
                 goto done;
         }
     }
+    bool victimPoints = false;
     if (kind == 5) {
-        int i = (RawAt<char>(c, 4) ? 1 : 0) + (RawAt<char>(c, 5) ? 2 : 0) + RawAt<int>(c, 0) * 4;
+        int i = 0;
+        if (RawAt<char>(c, 4))
+            i = 1;
+        if (RawAt<char>(c, 5))
+            i += 2;
+        i += RawAt<int>(c, 0) * 4;
         msg2 = g_slamMsgVictim[i];
         msg = g_slamMsgOwn[i];
     } else {
         msg = g_comboEventMsg[event + kind * 3];
         if (msg == 0x40) {
-            if (RawAt<char>(racer, 0x11EE)) {
+            if (RawAt<char>(combo->m_racer, 0x11EE)) {
                 msg = 0x41;
                 msg2 = 0x43;
             } else {
@@ -3515,9 +3525,9 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
         }
     }
     if (msg)
-        MvpComboAward(combo, racer, msg, value);
+        MvpComboAward(combo, combo->m_racer, msg, value);
     if (msg2)
-        MvpComboAward(vc, victim, msg2, victimPoints ? value : 0);
+        MvpComboAward((CScoreCombo *)((char *)victim + 0x11F4), victim, msg2, victimPoints ? value : 0);
 done:
     RawAt<int>(c, 0xE0) = kind;
     RawAt<float>(c, 0xD8) = now;

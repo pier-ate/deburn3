@@ -752,11 +752,11 @@ struct CContactAccum
     CVec4          nWall;               // +0x60
     CVec4          nLo;                 // +0x70
     CVec4          nHi;                 // +0x80
-    char           pad90[0xB0 - 0x90];
+    CVec4          pad90[2];            // +0x90 (zeroed by Func_11AEF0, unused here)
     CAabb          box;                 // +0xB0 (0x20 bytes)
     int            countFlat;           // +0xD0
     int            countWall;           // +0xD4
-    char           padD8[4];            // +0xD8 (ddc: CVehicle *car, set by Func_11AEF0)
+    CVehicle      *car;                 // +0xD8 the colliding car (set by Func_11AEF0)
     unsigned short surface;             // +0xDC
 };
 
@@ -1133,21 +1133,24 @@ static __forceinline void JoltSmallInline(CInput *in, char player, float time)
     if (in->CanRumble(player, 1) && time > in->smallTime[player])
         in->smallTime[player] = time;
 }
-static __forceinline void JoltLargeInline(CInput *in, char player, float amount, float time, float fade)
+// esc246 (ddc): time stored before the amount, the fade global read in the helper (the game loads the time
+// before the amount store and the fade after it).
+static __forceinline void JoltLargeInline(CInput *in, char player, float amount, float time)
 {
     if (in->rumbleOff || g_752D33 || g_557A70)
         return;
     if (in->CanRumble(player, 1) && amount > in->largeAmount[player]) {
-        float *level = &in->largeAmount[player];
-        *level = amount;
         in->largeTime[player] = time;
-        in->largeFade[player] = fade;
-        if (*level > 0.999999f)
-            *level = 0.999999f;
+        in->largeAmount[player] = amount;
+        in->largeFade[player] = g_rumbleCrashCrashFadeTimeS;
+        if (in->largeAmount[player] > 0.999999f)
+            in->largeAmount[player] = 0.999999f;
     }
 }
 
-// FUNCTION: 0x0011fc60 ?Func_11FC60@CVehicle@@ (NONMATCHING only the inlined large-motor jolt block: the game loads the 0.6 time constant (xmm1) before the amount store and the 0.2 fade after it, ours loads each right before its store; everything else (this=EBX, lea ecx, racer slot, small block) matches; tried: char/int player, pointer local before/inside the if, store order, helper params; sv52: the jolt args are the rumble tuning globals 0x3C8460/64/68 (game reads them, not literals: data fix, score-neutral); best score 14)
+// FUNCTION: 0x0011fc60 ?Func_11FC60@CVehicle@@
+// The jolt reads the rumble tuning globals 0x3C8460/64/68 (sv52). esc246: matched with ddc's JoltLargeInline
+// (fade read inside the helper, time stored before the amount; was 14).
 void CVehicle::Func_11FC60(int a, int b)
 {
     if (CarAt<char>(this, 0x210))
@@ -1178,8 +1181,7 @@ void CVehicle::Func_11FC60(int a, int b)
             JoltSmallInline(&g_game.input, player, g_rumbleCrashCrashJoltTimeS);
             break;
         case 1:
-            JoltLargeInline(&g_game.input, player, g_rumbleCrashCrashJoltAmount00To10,
-                            g_rumbleCrashCrashJoltTimeS, g_rumbleCrashCrashFadeTimeS);
+            JoltLargeInline(&g_game.input, player, g_rumbleCrashCrashJoltAmount00To10, g_rumbleCrashCrashJoltTimeS);
             break;
         }
     }
@@ -1849,7 +1851,9 @@ bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
     return true;
 }
 
-// FUNCTION: 0x0011c490 ?Func_11C490@CPlayerCar@@ (NONMATCHING esc244: ddc's loop (counter copied first, if/do-while, continue on the last double step) gives score 1: only `mov ecx,edi` vs our `mov eax,edi` before the Func_11AEF0 call (+0xd1): our Func_11AEF0 draft takes this in EAX; ddc's matched with its reworked 11AEF0 body (acc.car = this, pad90 as CVec4[2], the early-out as one if block), not ported (179 lines, D_003B1744); earlier: the game keeps the loop counter in a stack slot ([esp+0xc], stored before the first call with steps in EBX) and reloads it into ESI at the outer loop head (+0xb0); ours keeps i in ESI throughout; remaining: ECX vs EAX for `this` before the 0x11AEF0 call (+0xd1), ESI/EAX for steps at +0x84; the state load now sits in the zero-block condition (fixed the hoist, 74 -> 58); tried: i declared at top vs before the loop, volatile counter at top (72, worse), ternary vs per-arm calls, state via goto label (58, same); suspect: regalloc tie from the counter's stack home; best score 58)
+// FUNCTION: 0x0011c490 ?Func_11C490@CPlayerCar@@
+// esc244 ported ddc's loop (score 1: `this` for the 0x11AEF0 call in EAX, game ECX); esc246: MATCH once the
+// callee 0x11AEF0 has ddc's body too (its convention follows its body: this=ECX).
 // Advances the car by `steps` physics steps of dt (the first argument is a float passed as raw bits: the
 // caller, vehicle_005.cpp, declares it int). Steps run two at a time while more than one remains.
 void CPlayerCar::Func_11C490(int a, int steps)
@@ -2636,7 +2640,7 @@ struct CMvpWallCrash
     int  zC;            // +C
 };
 
-// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read; esc193: driver at the game's inliner thresholds (-inlT57), TransformPoint 0x13CA0 now out of line as in the game: 2038 -> 1798; best score 1798)
+// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read; esc193: driver at the game's inliner thresholds (-inlT57), TransformPoint 0x13CA0 now out of line as in the game: 2038 -> 1798; esc246: ddc's body (one if block, acc.car, MinF, Dot members) 1798 -> 400; best score 400)
 // Body contact: every contact triangle (+0x200 list) and, while the racer is player-driven (racer+0x1920 == 0), the
 // car's extra triangles (+0x1590, count +0x3A50, surface 0x20) are clipped against the body box by AddContactTriangle
 // 0x11AC30. Flat hits (countFlat) give a side contact: kind 1 at +0x198, point +0x160 (box height 1/3), normal +0x170
@@ -2647,165 +2651,174 @@ int CVehicle::Func_11AEF0()
 {
     char *c = (char *)this;
     CMvpModeSlots *mode = *(CMvpModeSlots **)((char *)g_session + 0x1B8);
-    if (CarAt<unsigned char>(c, 0x1353) & 5) {
+    // esc246 (ddc body): the work inside one `if (!(flags & 5))` block, acc.car = this, the reserved +0x90
+    // vectors zeroed, the flat/wall arms in game order.
+    if (!(CarAt<unsigned char>(c, 0x1353) & 5)) {
+        CContactAccum acc;
+        char *racer = CarAt<char *>(c, 0x13F4);
+        char *self = (CarAt<int>(racer, 0x1920) != 0) ? 0 : c;
+        acc.m = CarAt<CMatrix>(c, 0x70);
+        acc.surface = 0;
+        CVec4 zero;
+        zero.v = _mm_setzero_ps();
+        acc.sumFlat = zero;
+        acc.sumWall = zero;
+        acc.nWall = zero;
+        acc.nLo = zero;
+        acc.nHi = zero;
+        acc.pad90[0] = zero;
+        acc.pad90[1] = zero;
+        acc.box = CarAt<CAabb>(c, 0x1D0);
+        acc.countFlat = 0;
+        acc.countWall = 0;
+        acc.car = this;
+        for (int i = 0; i < *CarAt<int *>(c, 0x200); i++)
+            AddContactTriangle(this, (const CContactTri *)(CarAt<char **>(c, 0x200)[1] + i * 0x40),
+                               ((unsigned short **)CarAt<char **>(c, 0x200))[2][i], &acc);
+        if (self && CarAt<int>(self, 0x3A50) > 0) {
+            int before = acc.countFlat;
+            unsigned short surf = 0x20;
+            for (int i = 0; i < CarAt<int>(self, 0x3A50); i++)
+                AddContactTriangle(this, (const CContactTri *)(self + 0x1590 + i * 0x40), surf, &acc);
+            if (before < acc.countFlat) {
+                CVec4 &f = CarAt<CVec4>(c, 0xF0);
+                f = MvpAdd(f, CarAt<CVec4>(c, 0xC0) * CarAt<float>(c, 0x1F0) * -1000.0f);
+            }
+        }
         CarAt<int>(c, 0x198) = 0;
-        return 0;
-    }
-    CContactAccum acc;
-    acc.m = CarAt<CMatrix>(c, 0x70);
-    CVec4 zero;
-    zero.v = _mm_setzero_ps();
-    acc.sumFlat = zero;
-    acc.sumWall = zero;
-    acc.nWall = zero;
-    acc.nLo = zero;
-    acc.nHi = zero;
-    memset(acc.pad90, 0, sizeof(acc.pad90));
-    acc.box = CarAt<CAabb>(c, 0x1D0);
-    acc.countFlat = 0;
-    acc.countWall = 0;
-    acc.surface = 0;
-    char *racer = CarAt<char *>(c, 0x13F4);
-    char *self = CarAt<int>(racer, 0x1920) == 0 ? c : 0;
-    char *list = CarAt<char *>(c, 0x200);
-    for (int i = 0; i < *(int *)list; i++)
-        AddContactTriangle(this, (const CContactTri *)(*(char **)(list + 4) + i * 0x40),
-                           *(unsigned short *)(*(char **)(list + 8) + i * 2), &acc);
-    if (self && CarAt<int>(self, 0x3A50) > 0) {
-        int before = acc.countFlat;
-        for (int i = 0; i < CarAt<int>(self, 0x3A50); i++)
-            AddContactTriangle(this, (const CContactTri *)(self + 0x1590 + i * 0x40), 0x20, &acc);
-        if (before < acc.countFlat) {
-            CVec4 &f = CarAt<CVec4>(c, 0xF0);
-            f = MvpAdd(f, CarAt<CVec4>(c, 0xC0) * (CarAt<float>(c, 0x1F0) * -1000.0f));
-        }
-    }
-    CarAt<int>(c, 0x198) = 0;
-    const CMatrix *m = m_matrix;
-    if (acc.countFlat == 0) {
-        if (acc.countWall == 0)
-            return 0;
-        acc.sumWall = acc.sumWall * (1.0f / (float)acc.countWall);
-        CarAt<int>(c, 0x198) = 2;
-        CVec4 &pt = CarAt<CVec4>(c, 0x160);
-        pt = TransformPoint(*m, acc.sumWall);
-        CarAt<CVec4>(c, 0x1A0) = pt;
-        CarAt<CVec4>(c, 0x1B0) = pt;
-        CVec4 &n = CarAt<CVec4>(c, 0x170);
-        n = acc.nWall;
-        n.Normalise();
-        CarAt<unsigned short>(c, 0x190) = acc.surface;
-        CVec4 vel;
-        vel.v = ((CPlayerCar *)this)->VelocityAt(&pt).v;
-        CVec4 imp;
-        CarAt<float>(c, 0x194) = Func_106720((CImpulseBody *)this, &n, &pt, &vel, 0.0f, &imp);
-        return acc.countFlat;
-    }
-    // Horizontal wall direction: nLo + nHi, or the one facing the car's right row when they cancel.
-    CVec4 dir = MvpAdd(acc.nLo, acc.nHi);
-    if (MvpDot3(dir, dir) < 2.3283064e-10f)
-        dir = MvpDot3(m->row[0], acc.nHi) >= 0.0f ? acc.nHi : acc.nLo;
-    acc.sumFlat = acc.sumFlat * (1.0f / (float)acc.countFlat);
-    dir.y = 0.0f;
-    dir.Normalise();
-    CVec4 &pt = CarAt<CVec4>(c, 0x160);
-    pt = acc.sumFlat;
-    pt.y = (CarAt<float>(c, 0x1D4) - CarAt<float>(c, 0x1E4)) * 0.33f + CarAt<float>(c, 0x1E4);
-    pt = TransformPoint(*m, pt);
-    CVec4 &n = CarAt<CVec4>(c, 0x170);
-    n = dir;
-    CarAt<float>(c, 0x194) = 0.0f;
-    CarAt<unsigned short>(c, 0x190) = acc.surface;
-    CarAt<int>(c, 0x198) = 1;
-    CVec4 row0 = m->row[0];
-    CVec4 row2 = m->row[2];
-    const CVec4 &s = acc.sumFlat;
-    float pen = Abs(s.x - CarAt<float>(c, 0x1D0));
-    float t = Abs(s.x - CarAt<float>(c, 0x1E0));
-    if (t <= pen) pen = t;
-    t = Abs(s.z - CarAt<float>(c, 0x1D8));
-    if (t <= pen) pen = t;
-    t = Abs(s.z - CarAt<float>(c, 0x1E8));
-    if (t <= pen) pen = t;
-    float a = MvpDot3(dir, row0);
-    float b = MvpDot3(dir, row2);
-    CVec4 v = MvpAdd(row0 * a, row2 * b);
-    if (MvpDot3(v, v) < 2.3283064e-10f)
-        return 0;
-    n = v;
-    n.Normalise();
-    CVec4 &push = CarAt<CVec4>(c, 0x130);
-    push = MvpAdd(push, v * (pen * 1.5f));
-    float along = Abs(MvpDot3(dir, CarAt<CVec4>(c, 0xC0)));
-    float head = Abs(b);
-    CVec4 &vel4 = CarAt<CVec4>(c, 0xB0);
-    if (head > 0.707f) {
-        float k = 1.0f - (head - 0.707f) * 0.1f;
-        vel4.x *= k; vel4.y *= k; vel4.z *= k; vel4.w *= k;
-    }
-    if (self) {
-        float k = CarAt<float>(self, 0x13A8);
-        vel4.x *= k; vel4.y *= k; vel4.z *= k; vel4.w *= k;
-        if (CarAt<int>(self, 0x14C8) == -1)
-            CarAt<float>(c, 0x1434) *= -1.0f;
-    } else if (!CarAt<char>(c, 0x153E)) {
-        vel4.x *= 0.99f; vel4.y *= 0.99f; vel4.z *= 0.99f; vel4.w *= 0.99f;
-    }
-    CVec4 point = TransformPoint(*m, acc.sumFlat);
-    CVec4 pv = ((CPlayerCar *)this)->VelocityAt(&point);
-    CVec4 imp;
-    float jm = Func_106720((CImpulseBody *)this, &n, &point, &pv, 0.0f, &imp) / CarAt<float>(c, 0x1F0);
-    if (jm > 0.0f) {
-        float spd = CarAt<float>(c, 0xBC);
-        if (spd > 89.408f) spd = 89.408f;
-        float g = along * 1.75f;
-        if (g > 0.9f) g = 0.9f;
-        float fr = ((1.0f - spd * 0.011184681f) * 0.9f + (1.0f - g)) * CarAt<float>(c, 0x1F0) * jm * 0.175f;
-        CarAt<float>(c, 0x194) = fr;
-        CVec4 up = m->row[1];
-        CVec4 tg = n;
-        float d = MvpDot3(up, tg);
-        tg.v = _mm_sub_ps(tg.v, (up * d).v);
-        tg.Normalise();
-        CVec4 force = tg * fr;
-        if (CarAt<float>(c, 0x1404) > 0.1f) {
-            CVec4 &f = CarAt<CVec4>(c, 0x110);
-            f = MvpAdd(f, force);
-        } else {
-            ApplyForceCapped((CCarForceView *)this, force, point);
-        }
-    }
-    bool crash = false;
-    if (g_game.IsShowingReplay()) {
-        if (jm > CarAt<float>(c, 0x1534) * 10.0f && head > CarAt<float>(c, 0x1534) * 0.303f)
-            crash = true;
-    } else if (CarAt<char>(c, 0x190) != 0x20 && !(CarAt<unsigned char>(c, 0x1353) & 8)
-               && jm > CarAt<float>(c, 0x1534) * 27.5f && head > CarAt<float>(c, 0x1534) * 0.707f) {
-        crash = true;
-    }
-    racer = CarAt<char *>(c, 0x13F4);
-    if (CarAt<int>(racer, 0x1920) != 2 && crash) {
-        CMvpWallCrash rec;
-        rec.b1 = 0;
-        rec.kind = 1;
-        unsigned short sf = CarAt<unsigned short>(c, 0x190);
-        rec.surface = sf & 0xFF;
-        rec.z8 = 0;
-        rec.zC = 0;
-        CarAt<unsigned char>(racer, 0x15CC) = (unsigned char)((sf >> 15) & 1);
-        Func_10DCA0(g_64ACE8, (CSlotCar *)this, CarAt<signed char>(CarAt<char *>(c, 0x13F4), 0x19BC), 0, (int)&rec);
-        return acc.countFlat;
-    }
-    if (CarAt<char>(c, 0x211) == 1 && MvpDot3(n, Vec4Sub(CarAt<CVec4>(c, 0x150), point)) >= 0.0f) {
-        int other = CarAt<int>(racer, 0x1650);
-        int slot = CarAt<signed char>(racer, 0x19BC);
-        char *o = other != -1 ? ((char **)g_racerSlots73A1A8)[other] : 0;
-        if (o && (o[0x162E + slot] || o[0x1628 + slot])) {
-            mode->S25(2, *(int *)(g_racerSlotObjs64B38C + CarAt<signed char>(o, 0x19BC) * 0x30), c, 1.0f);
+        if (acc.countFlat != 0) {
+            CVec4 s;
+            // Horizontal wall direction: nLo + nHi, or the one facing the car's right row when they cancel.
+            CVec4 dir = MvpAdd(acc.nLo, acc.nHi);
+            if (dir.Dot(dir) < 2.3283064e-10f) {
+                if (0.0f > m_matrix->row[0].Dot(acc.nHi))
+                    dir = acc.nLo;
+                else
+                    dir = acc.nHi;
+            }
+            acc.sumFlat = acc.sumFlat * (1.0f / (float)acc.countFlat);
+            dir.y = 0.0f;
+            dir.Normalise();
+            CVec4 &pt = CarAt<CVec4>(c, 0x160);
+            pt = acc.sumFlat;
+            pt.y = (CarAt<float>(c, 0x1D4) - CarAt<float>(c, 0x1E4)) * 0.33f + CarAt<float>(c, 0x1E4);
+            pt = TransformPoint(*m_matrix, pt);
+            CVec4 &n = CarAt<CVec4>(c, 0x170);
+            n = dir;
+            CarAt<float>(c, 0x194) = 0.0f;
+            CarAt<unsigned short>(c, 0x190) = acc.surface;
+            CarAt<int>(c, 0x198) = 1;
+            CVec4 row0 = m_matrix->row[0];
+            CVec4 row2 = m_matrix->row[2];
+            s = acc.sumFlat;
+            float pen = Abs(s.x - CarAt<float>(c, 0x1D0));
+            pen = MinF(pen, Abs(s.x - CarAt<float>(c, 0x1E0)));
+            pen = MinF(pen, Abs(s.z - CarAt<float>(c, 0x1D8)));
+            pen = MinF(pen, Abs(s.z - CarAt<float>(c, 0x1E8)));
+            float a = dir.Dot(row0);
+            float b = dir.Dot(row2);
+            CVec4 v = MvpAdd(row0 * a, row2 * b);
+            if (v.Dot(v) < 2.3283064e-10f)
+                return 0;
+            n = v;
+            n.Normalise();
+            CVec4 &push = CarAt<CVec4>(c, 0x130);
+            push = MvpAdd(push, v * (pen * 1.5f));
+            float along = Abs(dir.Dot(CarAt<CVec4>(c, 0xC0)));
+            float head = Abs(dir.Dot(row2));
+            CVec4 &vel4 = CarAt<CVec4>(c, 0xB0);
+            if (Abs(head) > 0.707f) {
+                float k = 1.0f - (head - 0.707f) * 0.1f;
+                CVec4 t = vel4 * k;
+                vel4.x = t.x; vel4.y = t.y; vel4.z = t.z;
+                vel4.w *= k;
+            }
+            if (self) {
+                CVec4 t = vel4 * CarAt<float>(self, 0x13A8);
+                vel4.x = t.x; vel4.y = t.y; vel4.z = t.z;
+                vel4.w = CarAt<float>(self, 0x13A8) * vel4.w;
+                if (CarAt<int>(self, 0x14C8) == -1)
+                    CarAt<float>(c, 0x1434) *= -1.0f;
+            } else if (!CarAt<char>(c, 0x153E)) {
+                CVec4 t = vel4 * 0.99f;
+                vel4.x = t.x; vel4.y = t.y; vel4.z = t.z;
+                vel4.w *= 0.99f;
+            }
+            s = acc.sumFlat;
+            CVec4 point;
+            point.v = TransformPoint(*m_matrix, s).v;
+            CVec4 pv;
+            pv.v = ((CPlayerCar *)this)->VelocityAt(&point).v;
+            CVec4 imp;
+            float jm = Func_106720((CImpulseBody *)this, &n, &point, &pv, 0.0f, &imp) / CarAt<float>(c, 0x1F0);
+            if (jm > 0.0f) {
+                float spd = MinF(CarAt<float>(c, 0xBC), 89.408f);
+                float g = MinF(0.9f, along * 1.75f);
+                float fr = ((1.0f - spd * 0.011184681f) * 0.9f + (1.0f - g)) * jm * CarAt<float>(c, 0x1F0) * 0.175f;
+                CVec4 tg = n;
+                CarAt<float>(c, 0x194) = fr;
+                float d = m_matrix->row[1].Dot(tg);
+                tg.v = _mm_sub_ps(tg.v, (m_matrix->row[1] * d).v);
+                tg.Normalise();
+                if (CarAt<float>(c, 0x1404) > 0.1f) {
+                    CVec4 &f = CarAt<CVec4>(c, 0x110);
+                    f = MvpAdd(f, tg * fr);
+                } else {
+                    ApplyForceCapped((CCarForceView *)this, tg * fr, point);
+                }
+            }
+            bool crash;
+            if (g_game.IsShowingReplay())
+                crash = jm > CarAt<float>(c, 0x1534) * 10.0f && head > CarAt<float>(c, 0x1534) * 0.303f;
+            else
+                crash = CarAt<char>(c, 0x190) != 0x20 && !(CarAt<unsigned char>(c, 0x1353) & 8)
+                        && jm > CarAt<float>(c, 0x1534) * 27.5f && head > CarAt<float>(c, 0x1534) * 0.707f;
+            if (CarAt<int>(CarAt<char *>(c, 0x13F4), 0x1920) != 2 && crash) {
+                CMvpWallCrash rec;
+                unsigned short sf = CarAt<unsigned short>(c, 0x190);
+                rec.b1 = 0;
+                rec.kind = 1;
+                rec.surface = sf & 0xFF;
+                rec.z8 = 0;
+                rec.zC = 0;
+                CarAt<unsigned char>(CarAt<char *>(c, 0x13F4), 0x15CC) = (unsigned char)((sf >> 15) & 1);
+                Func_10DCA0(g_64ACE8, (CSlotCar *)this, CarAt<signed char>(CarAt<char *>(c, 0x13F4), 0x19BC), 0, (int)&rec);
+                return acc.countFlat;
+            }
+            CVec4 rel;
+            rel.v = _mm_sub_ps(CarAt<CVec4>(c, 0x150).v, point.v);
+            if (CarAt<char>(c, 0x211) == 1 && n.Dot(rel) >= 0.0f) {
+                racer = CarAt<char *>(c, 0x13F4);
+                int slot = CarAt<signed char>(racer, 0x19BC);
+                int other = CarAt<int>(racer, 0x1650);
+                char *o = other != -1 ? ((char **)g_racerSlots73A1A8)[other] : 0;
+                if (o && (o[0x162E + slot] || o[0x1628 + slot])) {
+                    mode->S25(2, *(int *)(g_racerSlotObjs64B38C + CarAt<signed char>(o, 0x19BC) * 0x30), c, 1.0f);
+                    return acc.countFlat;
+                }
+            }
             return acc.countFlat;
         }
+        if (acc.countWall != 0) {
+            acc.sumWall = acc.sumWall * (1.0f / (float)acc.countWall);
+            CarAt<int>(c, 0x198) = 2;
+            CarAt<CVec4>(c, 0x160) = TransformPoint(*m_matrix, acc.sumWall);
+            CarAt<CVec4>(c, 0x1A0) = CarAt<CVec4>(c, 0x160);
+            CarAt<CVec4>(c, 0x1B0) = CarAt<CVec4>(c, 0x160);
+            CVec4 &n = CarAt<CVec4>(c, 0x170);
+            n = acc.nWall;
+            n.Normalise();
+            CarAt<unsigned short>(c, 0x190) = acc.surface;
+            CVec4 vel;
+            vel.v = ((CPlayerCar *)this)->VelocityAt(&CarAt<CVec4>(c, 0x160)).v;
+            CVec4 imp;
+            CarAt<float>(c, 0x194) = Func_106720((CImpulseBody *)this, &n, &CarAt<CVec4>(c, 0x160), &vel, 0.0f, &imp);
+            return acc.countFlat;
+        }
+        return 0;
     }
-    return acc.countFlat;
+    CarAt<int>(c, 0x198) = 0;
+    return 0;
 }
 
 struct CRaceProgress;
