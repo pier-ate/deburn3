@@ -88,9 +88,50 @@ CRT_STUBS = {
 }
 
 
+POOL_DECL = re.compile(r"^extern const float (g_k([0-9A-Fa-f]{6,8}))(\[\])?;", re.M)
+
+
+def pool_stubs():
+    """Default definitions of the .rdata pool constants declared in include/core/rdataconst.h, read from the XBE.
+
+    A src file that reads `g_k<addr>` is also #included as a callee by other harnesses, which then fail to link
+    unless each defines it (ddcb5, 2026-11-01: game_002.cpp's g_k384A80 broke 29 harnesses). One object per
+    constant in support.lib, compiled without /GL (so LTCG can't fold the value, as the .nogl.cpp definitions
+    do): the linker pulls one in only when a harness leaves the symbol unresolved, so a harness's own
+    definition still wins."""
+    hdr = os.path.join(ROOT, "include", "core", "rdataconst.h")
+    if not os.path.exists(hdr):
+        return {}
+    orig = Xbe(repo_paths.orig("default.xbe"))
+    out = {}
+    for m in POOL_DECL.finditer(open(hdr, encoding="utf-8", errors="replace").read()):
+        name, va, arr = m.group(1), int(m.group(2), 16), m.group(3)
+        for s in orig.sections:
+            if s["va"] <= va < s["va"] + s["rsize"]:
+                v = struct.unpack_from("<f", orig.d, s["raw"] + va - s["va"])[0]
+                if v != v or v in (float("inf"), float("-inf")):
+                    break  # (not representable as a literal; a harness must define it)
+                lit = "%.9gf" % v
+                if "." not in lit and "e" not in lit:
+                    lit = lit[:-1] + ".0f"
+                out[name] = (f"extern const float {name}[] = {{ {lit} }};\n" if arr
+                             else f"extern const float {name} = {lit};\n")
+                break
+    return out
+
+
 def build_support(outdir):
     """The CRT stub library (support.lib) in outdir (raises BuildError)."""
     stub_objs = []
+    for name, body in pool_stubs().items():
+        c = os.path.join(outdir, f"pool_{name}.cpp")
+        o = os.path.join(outdir, f"pool_{name}.obj")
+        with open(c, "w") as f:
+            f.write(body)
+        r = xdk.run("cl", ["/nologo", "/c", "/O1", c, f"/Fo{o}"], capture_output=True, text=True)
+        if r.returncode:
+            raise BuildError(r.stdout + r.stderr)
+        stub_objs.append(o)
     for name, body in CRT_STUBS.items():
         c = os.path.join(outdir, f"crt_{name}.c")
         o = os.path.join(outdir, f"crt_{name}.obj")
