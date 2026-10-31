@@ -23,12 +23,13 @@ extern char g_contactLock;              // 0x00478A30
 
 extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
 
+#include "core/rdataconst.h"            // g_k3B168C[] (0x003B168C, 1.0f, pool)
+extern CVec4 g_gravity4;  // 0x0040A8A0
+
 // FUNCTION: 0x00106d00 ?Func_106D00@CVtCar@@
-// With the game's inliner thresholds in the driver (esc27: /d2:"-inlT56 -inlfcsw20") operator*=, Dot,
-// operator*, operator= and -= are called out of line as in the game. `CVec4 d; d = ...` and
-// `CVec4 t; t = TransformDirection(..)` (assignment, not initialisation) give the game's operator= calls and
-// the temp read through EAX. match_m25: no `const CVec4 &up` reference for row[1] (a bound reference is
-// materialised as a pointer and swapped EBX/EDI here), and Func_106630 below must take the car in EAX.
+// Per-frame physics step for a car: applies quadratic drag to the force accumulator, damps or
+// zeroes the velocity when slow/sliding, applies the vehicle update, and when m_2BA == 1 shifts the
+// matrix translation by the transformed offset.
 void CVtCar::Func_106D00(float dt)
 {
     if (Flag4D0()) {
@@ -43,21 +44,21 @@ void CVtCar::Func_106D00(float dt)
     if (m_2BA != 0) {
         m_E0 *= 0.98f;
     } else if (m_212) {
-        float side = Abs(m_matrix->row[0].Dot(m_170));
-        if (speed < g_k3A69C4 && side < g_k3A69C4)
+        float sideSpeed = Abs(m_matrix->row[0].Dot(m_170));
+        if (speed < g_k3A69C4 && sideSpeed < g_k3A69C4)
             m_E0 = g_vecZero4A3830;
-        if (m_212 && side < g_k3A69C4) {
+        if (m_212 && sideSpeed < g_k3A69C4) {
             Func_106630((CPlayerCar *)this);
-            CVec4 d;
-            d = m_matrix->row[1] * m_matrix->row[1].Dot(m_E0);
-            m_E0 -= d;
+            CVec4 upComponent;
+            upComponent = m_matrix->row[1] * m_matrix->row[1].Dot(m_E0);
+            m_E0 -= upComponent;
         }
     }
     ((CVehicle *)this)->Func_109560(*(int *)&dt);
     if (m_2BA == 1) {
-        CVec4 t;
-        t = TransformDirection(*m_matrix, m_260);
-        m_matrix->row[3] -= t;
+        CVec4 offset;
+        offset = TransformDirection(*m_matrix, m_260);
+        m_matrix->row[3] -= offset;
         m_70 = *m_matrix;
         NormaliseLook(&m_70);
     }
@@ -135,19 +136,20 @@ void CVtCar::Arm(char value, int)
     }
 }
 
-// FUNCTION: 0x00109e40 (NONMATCHING scheduling only: game puts mov edi,esi right after lea and the 0xff store between the rep-stos setup and rep stos; tried: ~20 orders of the byte stores/memset/vector stores, pointer local, sub-struct inline Reset, zero loop, zero local, memset helper; suspect: scheduler/LTCG context, not source order; best score 28)
+// FUNCTION: 0x00109e40
+// (ddc: matches in this harness. History, best score 28: game puts mov edi,esi right after lea and the 0xff store between the rep-stos setup and rep stos; tried: ~20 orders of the byte stores/memset/vector stores, pointer local, sub-struct inline Reset, zero loop, zero local, memset helper; suspect: scheduler/LTCG context, not source order; best score 28)
 void CVtCar::Reset()
 {
-    m_20E = false;
     m_armed = false;
-    memset(&m_160, 0, 0x60);
+    m_20E = false;
     m_armValue = -1;
-    m_160 = CVec4(_mm_setzero_ps());
+    memset(&m_160, 0, 0x60);
+    m_160.v = _mm_setzero_ps();
+    m_170.v = _mm_setzero_ps();
     m_190 = 0;
-    m_198 = 0;
-    m_170 = CVec4(_mm_setzero_ps());
     m_194 = 0.0f;
-    m_150 = CVec4(_mm_setzero_ps());
+    m_198 = 0;
+    m_150.v = _mm_setzero_ps();
 }
 
 // FUNCTION: 0x0010a440
@@ -192,26 +194,26 @@ struct CImpulseBody
 };
 
 // FUNCTION: 0x00106720
-// Collision impulse along n at `point` for a closing velocity `vel`: out = n * |-(e + 1) (n.vel) /
-// (1/m + n.((I^-1 (r x n)) x r))|, r = point - position (car=EAX, n=ECX, the rest on the stack, ret 0x10).
-float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
+// Collision impulse along normal at `point` for a closing velocity `vel`: out = normal * |-(e + 1) (n.vel) /
+// (1/m + n.((I^-1 (r x n)) x r))|, r = point - position (car=EAX, normal=ECX, the rest on the stack, ret 0x10).
+float __stdcall Func_106720(CImpulseBody *car, const CVec4 *normal, const CVec4 *point, const CVec4 *vel, float restitution, CVec4 *out)
 {
-    __m128 nv = n->v;                   // n stays in XMM1 for the final scale
-    float vn = n->Dot(*vel);
-    CVec4 r = Vec4Sub(*point, car->m_matrix->row[3]);
-    CVec4 rxn = Vec4Cross(r, *n);
-    float x = rxn.x, y = rxn.y, z = rxn.z;
+    __m128 normalV = normal->v;         // normal stays in XMM1 for the final scale
+    float closingSpeed = normal->Dot(*vel);
+    CVec4 arm = Vec4Sub(*point, car->m_matrix->row[3]);
+    CVec4 armCrossN = Vec4Cross(arm, *normal);
+    float x = armCrossN.x, y = armCrossN.y, z = armCrossN.z;
     __m128 pz = _mm_mul_ps(car->m_invInertia.row[2].v, _mm_load1_ps(&z));
     __m128 py = _mm_mul_ps(car->m_invInertia.row[1].v, _mm_load1_ps(&y));
     __m128 px = _mm_mul_ps(car->m_invInertia.row[0].v, _mm_load1_ps(&x));
-    CVec4 w;
-    w.v = _mm_add_ps(_mm_add_ps(px, py), pz);
-    float denom = 1.0f / car->m_mass + Vec4Cross(w, r).Dot(*n);
-    float num = (e + 1.0f) * vn;
-    float j = (0.0f - num) / denom;
-    float aj = fabsf(j);                // the x87 intrinsic (scheduled into), not the asm Abs
-    out->v = _mm_mul_ps(nv, _mm_load1_ps(&aj));
-    return j;
+    CVec4 angularResponse;
+    angularResponse.v = _mm_add_ps(_mm_add_ps(px, py), pz);
+    float denom = 1.0f / car->m_mass + Vec4Cross(angularResponse, arm).Dot(*normal);
+    float num = (restitution + 1.0f) * closingSpeed;
+    float impulse = (0.0f - num) / denom;
+    float magnitude = fabsf(impulse);   // the x87 intrinsic (scheduled into), not the asm Abs
+    out->v = _mm_mul_ps(normalV, _mm_load1_ps(&magnitude));
+    return impulse;
 }
 
 // FUNCTION: 0x0010a8e0
@@ -289,31 +291,31 @@ struct COrientedBox
 };
 
 // FUNCTION: 0x00108080
-// The box corner on the far side of p: the centre moved by each half extent against the sign of p's
-// component along that axis (box=ECX, return slot=EAX, p on the stack).
-CVec4 Func_108080(const COrientedBox *box, const CVec4 *p)
+// Returns the box corner on the far side of point_dir: the centre moved by each half extent against the
+// sign of point_dir's component along that axis (box=ECX, return slot=EAX, point_dir on the stack).
+CVec4 Func_108080(const COrientedBox *box, const CVec4 *point_dir)
 {
-    CVec4 a0, a1, a2, r;
-    a0.v = box->m_axis[0].v;
-    a1.v = box->m_axis[1].v;
-    a2.v = box->m_axis[2].v;
-    r.v = box->m_centre.v;
-    float d0 = p->Dot(a0);
-    float d1 = p->Dot(a1);
-    float d2 = p->Dot(a2);
-    if (d0 < -0.001f)
-        r.v = _mm_add_ps(r.v, (a0 * box->m_extent[0]).v);
-    else if (d0 > 0.001f)
-        r.v = _mm_sub_ps(r.v, (a0 * box->m_extent[0]).v);
-    if (d1 < -0.001f)
-        r.v = _mm_add_ps(r.v, (a1 * box->m_extent[1]).v);
-    else if (d1 > 0.001f)
-        r.v = _mm_sub_ps(r.v, (a1 * box->m_extent[1]).v);
-    if (d2 < -0.001f)
-        r.v = _mm_add_ps(r.v, (a2 * box->m_extent[2]).v);
-    else if (d2 > 0.001f)
-        r.v = _mm_sub_ps(r.v, (a2 * box->m_extent[2]).v);
-    return r;
+    CVec4 axis0, axis1, axis2, corner;
+    axis0.v = box->m_axis[0].v;
+    axis1.v = box->m_axis[1].v;
+    axis2.v = box->m_axis[2].v;
+    corner.v = box->m_centre.v;
+    float proj0 = point_dir->Dot(axis0);
+    float proj1 = point_dir->Dot(axis1);
+    float proj2 = point_dir->Dot(axis2);
+    if (proj0 < -0.001f)
+        corner.v = _mm_add_ps(corner.v, (axis0 * box->m_extent[0]).v);
+    else if (proj0 > 0.001f)
+        corner.v = _mm_sub_ps(corner.v, (axis0 * box->m_extent[0]).v);
+    if (proj1 < -0.001f)
+        corner.v = _mm_add_ps(corner.v, (axis1 * box->m_extent[1]).v);
+    else if (proj1 > 0.001f)
+        corner.v = _mm_sub_ps(corner.v, (axis1 * box->m_extent[1]).v);
+    if (proj2 < -0.001f)
+        corner.v = _mm_add_ps(corner.v, (axis2 * box->m_extent[2]).v);
+    else if (proj2 > 0.001f)
+        corner.v = _mm_sub_ps(corner.v, (axis2 * box->m_extent[2]).v);
+    return corner;
 }
 
 // (p568: harness-visible, was B3_MVP.) An oriented box as 0x1084E0 builds it on its stack: the two corner vectors it came from, then the
@@ -352,7 +354,7 @@ bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *
     boxC.corner[1] = cc[1];
     boxC.centre.v = _mm_mul_ps(_mm_add_ps(cc[1].v, cc[0].v), _mm_set1_ps(0.5f));
     boxC.extent.v = _mm_mul_ps(_mm_sub_ps(cc[0].v, cc[1].v), _mm_set1_ps(0.5f));
-    boxC.axis[0].v = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);   // 0x0040A5B0 identity rows
+    boxC.axis[0].v = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);
     boxC.axis[1].v = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
     boxC.axis[2].v = _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f);
     CVec4 axes[15];
@@ -461,29 +463,31 @@ bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const C
 // the call (0x109270 reloads its 0.0f/1.0f after it) although the body leaves XMM7 free; as a plain
 // function LTCG let the callers keep XMM7 live (0x109270 73 -> 19, 0x10A490 365 -> 339; R8/esc174).
 inline __declspec(noinline)
-CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b)
+// Multiplies two 3x3 matrices (rows stored as SSE vectors): each result row is the sum of lhs rows
+// scaled by the components of the matching rhs row.
+CMat3 __stdcall Mat3Mul(const CMat3 &lhs, const CMat3 &rhs)
 {
-    CONV_STACK_ASM(b);
-    CMat3 r;
+    CONV_STACK_ASM(rhs);
+    CMat3 result;
     {
-        CVec4 pz = a.row[2] * b.row[0].z;
-        CVec4 py = a.row[1] * b.row[0].y;
-        CVec4 px = a.row[0] * b.row[0].x;
-        r.row[0].v = _mm_add_ps(_mm_add_ps(px.v, py.v), pz.v);
+        CVec4 scaledZ = lhs.row[2] * rhs.row[0].z;
+        CVec4 scaledY = lhs.row[1] * rhs.row[0].y;
+        CVec4 scaledX = lhs.row[0] * rhs.row[0].x;
+        result.row[0].v = _mm_add_ps(_mm_add_ps(scaledX.v, scaledY.v), scaledZ.v);
     }
     {
-        CVec4 pz = a.row[2] * b.row[1].z;
-        CVec4 py = a.row[1] * b.row[1].y;
-        CVec4 px = a.row[0] * b.row[1].x;
-        r.row[1].v = _mm_add_ps(_mm_add_ps(px.v, py.v), pz.v);
+        CVec4 scaledZ = lhs.row[2] * rhs.row[1].z;
+        CVec4 scaledY = lhs.row[1] * rhs.row[1].y;
+        CVec4 scaledX = lhs.row[0] * rhs.row[1].x;
+        result.row[1].v = _mm_add_ps(_mm_add_ps(scaledX.v, scaledY.v), scaledZ.v);
     }
     {
-        CVec4 pz = a.row[2] * b.row[2].z;
-        CVec4 py = a.row[1] * b.row[2].y;
-        CVec4 px = a.row[0] * b.row[2].x;
-        r.row[2].v = _mm_add_ps(_mm_add_ps(px.v, py.v), pz.v);
+        CVec4 scaledZ = lhs.row[2] * rhs.row[2].z;
+        CVec4 scaledY = lhs.row[1] * rhs.row[2].y;
+        CVec4 scaledX = lhs.row[0] * rhs.row[2].x;
+        result.row[2].v = _mm_add_ps(_mm_add_ps(scaledX.v, scaledY.v), scaledZ.v);
     }
-    return r;
+    return result;
 }
 
 // What 0x109190 touches of the vehicle: the diagonal tensor at +0x10, the world-space product at +0x40
@@ -542,10 +546,10 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
 {
     CHitBoxCar *a = (CHitBoxCar *)carA;
     CHitMassCar *b = (CHitMassCar *)carB;
-    float e = *(float *)&stamp;
     float x = MaxF(a->m_1d0, 0.0f - a->m_1e0);
     float y = MaxF(a->m_1d4, 0.0f - a->m_1e4);
     float z = MaxF(a->m_1d8, 0.0f - a->m_1e8);
+    CMatrix *m = a->m_matrix;
     CMat3 d;
     d.row[0].x = 1.0f / ((y * y + z * z) * b->m_mass * 0.5f);
     d.row[0].y = 0.0f;
@@ -557,22 +561,22 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
     d.row[2].y = 0.0f;
     d.row[2].z = 1.0f / ((x * x + y * y) * b->m_mass * 0.5f);
     CMat3 r;
-    r = *(CMat3 *)a->m_matrix;
+    r = *(CMat3 *)m;
     CMat3 rt;
     rt = r;
     Mat3Transpose(&rt);
-    d = Mat3Mul(d, rt);
-    d = Mat3Mul(r, d);
+    CMat3 t;
+    t = Mat3Mul(d, rt);
+    CMat3 w;
+    w = Mat3Mul(r, t);
     float vn = normal->Dot(*vel);
-    CVec4 ra = Vec4Sub(*point, a->m_matrix->row[3]);
+    CVec4 ra = Vec4Sub(*point, m->row[3]);
     CVec4 rb = Vec4Sub(*point, b->m_a0);
     CVec4 ca = HitAngular(a->m_invInertia, ra, *normal);
-    CVec4 cb = HitAngular(d, rb, *normal);
+    CVec4 cb = HitAngular(w, rb, *normal);
     CVec4 sum = Vec4Add(ca, cb);
-    float denom = 1.0f / a->m_mass + 1.0f / b->m_mass + sum.Dot(*normal);
-    float num = (e + 1.0f) * vn;
-    float j = (0.0f - num) / denom;
-    float mag = -Abs(j);
+    float j = (0.0f - ((*(float *)&stamp + 1.0f) * vn)) / (1.0f / a->m_mass + 1.0f / b->m_mass + sum.Dot(*normal));
+    float mag = -(float)fabs(j);
     force->v = _mm_mul_ps(normal->v, _mm_load1_ps(&mag));
     return j;
 }
@@ -580,23 +584,27 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
 // FUNCTION: 0x00109190 (NONMATCHING esc179: not a RandPointInRange site (the blockscan cluster is a shape match; this block is the Mat3Mul call after Mat3Transpose); tried Mat3Transpose returning CMat3* (the game's callee never touches EAX, yet both callers re-lea: no change, 31), named result temp t (54), CMat3 *w = &m_world (39), CMat3 *prt (31); the b store (+0x24) is scheduled after the c store instead of before the +0x30/+0x34 zeros, the original re-leas the rt address after the Mat3Transpose call (real callee keeps EAX) and shares one Mat3Mul result slot (0x74) for both products; same sibling as 0x121EB0; the m_basis load is hoisted above the diagonal stores (game: after); the Mat3Mul call set-up differs because our 0x109040 takes b=ECX/slot pushed where the game has slot=EAX, a=EDX, b pushed; tried: memory-order stores, zeros-first, b-first, construct order, row reference, forceinline SetDiag(CMat3&), CMat3* / float* store pointer, copy-construct r/rt, per-row basis copy; hk5_02 also tried: rt = *basis directly (55-86), Mat3Mul result temp t (49), rt/r declared rt-first (31), CMat3 *pt = &rt (31), CMat3 *pw = &m_world (39); the audit's return-slot read (game re-leas rt after Mat3Transpose) did not reproduce; suspect: Mat3Mul's declaration (maybe a CMat3 member taking b) or Mat3Transpose's clobber model fixes the call set-up; best score 31)
 void CVehicle::Func_109190(float a, float b, float c)
 {
-    CVehicleTensor *v = (CVehicleTensor *)this;
+    CVehicleTensor *v = (CVehicleTensor *) this;
     v->m_local.row[0].x = a;
     v->m_local.row[0].y = 0.0f;
     v->m_local.row[0].z = 0.0f;
     v->m_local.row[1].x = 0.0f;
     v->m_local.row[1].z = 0.0f;
-    v->m_local.row[1].y = b;
-    v->m_local.row[2].x = 0.0f;
-    v->m_local.row[2].y = 0.0f;
-    v->m_local.row[2].z = c;
+    CVec4 *tmp6 = v->m_local.row;
+    tmp6[1].y = b;
+    CVehicleTensor *tmp2 = v;
+    CVehicleTensor *tmp8 = tmp2;
+    CVec4 tmp0 = v->m_local.row[2];
+    tmp8->m_local.row[2].x = 0.0f;
+    tmp0.y = 0.0f;
+    CVehicleTensor *tmp1 = v;
+    CVehicleTensor *tmp3 = tmp1;
+    tmp3->m_local.row[2].z = c;
     CMat3 r;
-    r = *v->m_basis;
     CMat3 rt;
-    rt = r;
-    CMat3 *pt = &rt;
-    Mat3Transpose(pt);
-    v->m_world = Mat3Mul(v->m_local, *pt);
+    rt = r = *v->m_basis;
+    Mat3Transpose(&rt);
+    v->m_world = Mat3Mul(v->m_local, rt);
     v->m_world = Mat3Mul(r, v->m_world);
 }
 
@@ -645,35 +653,37 @@ typedef char CheckSize_RumbleSlotB[sizeof(CRumbleSlotB) == 0x4D0 ? 1 : -1];
 
 
 // FUNCTION: 0x001068a0 (memset of the two 0x20-byte zero blocks at +0x270/+0x290 gives the game's per-block fresh zero; Clear() members and loops did not. tried: Clear() member, forceinline helpers, pointer locals, for loops, constructor assignment)
-void Func_1068A0(CRumbleSlotB *s)
+// Initialises a rumble slot: links it to the global rumble head, resets its transform to identity,
+// zeroes its state and rebuilds the sub-table pointers inside its embedded table.
+void Func_1068A0(CRumbleSlotB *slot)
 {
-    s->m_215 = 0;
-    s->m_204 = 0;
-    s->m_200 = &g_rumbleHead;
+    slot->m_215 = 0;
+    slot->m_204 = 0;
+    slot->m_200 = &g_rumbleHead;
     g_rumbleHead.m_0 = 0;
     g_rumbleHead.m_4 = g_rumblePoolA;
     g_rumbleHead.m_8 = g_rumblePoolB;
-    Func_109270((CRumbleSlot *)s);
-    s->m_215 = 7;
-    s->m_220 = g_vecX;
-    s->m_230 = g_vecY;
-    s->m_240 = g_vecZ;
-    s->m_250 = g_vecOrigin;
-    s->m_2b0 = 0;
-    s->m_2b8 = 0;
-    s->m_2bb = 0;
-    s->m_2ba = 3;
-    s->m_260 = CVec4(_mm_setzero_ps());
-    s->m_2b4 = 0.0f;
-    memset((char *)s + 0x270, 0, 0x20);
-    memset((char *)s + 0x290, 0, 0x20);
-    CRumbleTable *b = &s->m_2c0;
-    memset(b, 0, sizeof(CRumbleTable));
-    b->m_4 = (char *)b + 0x40;
-    b->m_0 = (char *)b + 0x1C;
-    b->m_8 = (char *)b + 0x100;
-    b->m_c = (char *)b + 0x180;
-    b->m_10 = (char *)b + 0x1A4;
+    Func_109270((CRumbleSlot *)slot);
+    slot->m_215 = 7;
+    slot->m_220 = g_vecX;
+    slot->m_230 = g_vecY;
+    slot->m_240 = g_vecZ;
+    slot->m_250 = g_vecOrigin;
+    slot->m_2b0 = 0;
+    slot->m_2b8 = 0;
+    slot->m_2bb = 0;
+    slot->m_2ba = 3;
+    slot->m_260 = CVec4(_mm_setzero_ps());
+    slot->m_2b4 = 0.0f;
+    memset((char *)slot + 0x270, 0, 0x20);
+    memset((char *)slot + 0x290, 0, 0x20);
+    CRumbleTable *table = &slot->m_2c0;
+    memset(table, 0, sizeof(CRumbleTable));
+    table->m_4 = (char *)table + 0x40;
+    table->m_0 = (char *)table + 0x1C;
+    table->m_8 = (char *)table + 0x100;
+    table->m_c = (char *)table + 0x180;
+    table->m_10 = (char *)table + 0x1A4;
 }
 
 // ---- p265_vehi: 0x1069C0 binds a manager object (the 0x4E0-byte records of the entity table) to a car part ----
@@ -739,64 +749,66 @@ template <class T> static __forceinline void InitBoxHull(T *o)
 }
 
 // FUNCTION: 0x001069c0
+// Binds a manager object to a car part (kind 0: wheel sphere, 1: damage-part box, 2: detached-part box):
+// sets up its owner, collision shape and extents, then finishes with Func_109BB0.
 // part=EAX, car=ECX, obj=ESI (the stack argument of 0x109270 too), kind on the stack, ret 4.
 bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CMgrObj *obj)
 {
-    CBindObj *o = (CBindObj *)obj;
-    CBindCar *c = (CBindCar *)car;
-    Func_109270((CRumbleSlot *)o);
-    o->m_2b0 = c;
-    o->m_2b8 = (short)part;
-    o->m_2ba = kind;
-    o->m_2b4 = 0.0f;
-    o->m_2bb = 0xFF;
-    o->m_4d0 = 0;
+    CBindObj *bound = (CBindObj *)obj;
+    CBindCar *owner = (CBindCar *)car;
+    Func_109270((CRumbleSlot *)bound);
+    bound->m_2b0 = owner;
+    bound->m_2b8 = (short)part;
+    bound->m_2ba = kind;
+    bound->m_2b4 = 0.0f;
+    bound->m_2bb = 0xFF;
+    bound->m_4d0 = 0;
     if (kind == 0) {
-        o->m_204 = c->m_cc8[part];
-        float w = c->m_870[part].m_00;
-        o->m_20c = 1;
-        o->m_208 = (CHull *)&o->m_2c0;
-        o->m_1cc = w;
-        ((CHullVec *)&o->m_1e0)->Set(-0.1f, 0.0f - w, 0.0f - w);
-        ((CHullVec *)&o->m_1d0)->Set(g_k3A69C4, w, w);
-        InitBoxHull(o);
-        o->m_260 = CVec4(_mm_setzero_ps());
-        o->m_1f8 = 0.7f;
+        bound->m_204 = owner->m_cc8[part];
+        float radius = owner->m_870[part].m_00;
+        bound->m_20c = 1;
+        bound->m_208 = (CHull *)&bound->m_2c0;
+        bound->m_1cc = radius;
+        ((CHullVec *)&bound->m_1e0)->Set(-0.1f, 0.0f - radius, 0.0f - radius);
+        ((CHullVec *)&bound->m_1d0)->Set(g_k3A69C4, radius, radius);
+        InitBoxHull(bound);
+        bound->m_260 = CVec4(_mm_setzero_ps());
+        bound->m_1f8 = 0.7f;
     } else if (kind == 1) {
-        o->m_204 = &c->m_damage->m_180[part];
-        o->m_20c = 1;
-        o->m_208 = (CHull *)&o->m_2c0;
-        const CVec4 *box = (const CVec4 *)(c->m_def->m_40 + (part + 0x75) * 32);
-        CVec4 *ext = &o->m_1d0;
-        ext[0] = box[0];
-        ext[1] = box[1];
-        InitBoxHull(o);
-        o->m_1cc = o->m_1d0.Length();
-        o->m_260 = BoxSum(o->m_1e0, o->m_1d0) * 0.5f;
-        int flags = c->m_def->m_40[o->m_2b8 + 0xADC];
-        if (flags == 0) {
-            o->m_260.y = 0.0f;
-        } else if (flags == 1) {
-            o->m_260.x = 0.0f;
-        } else if (flags == 2) {
-            o->m_260.z = 0.0f;
-            o->m_260.y = 0.0f;
+        bound->m_204 = &owner->m_damage->m_180[part];
+        bound->m_20c = 1;
+        bound->m_208 = (CHull *)&bound->m_2c0;
+        const CVec4 *srcBox = (const CVec4 *)(owner->m_def->m_40 + (part + 0x75) * 32);
+        CVec4 *ext = &bound->m_1d0;
+        ext[0] = srcBox[0];
+        ext[1] = srcBox[1];
+        InitBoxHull(bound);
+        bound->m_1cc = bound->m_1d0.Length();
+        bound->m_260 = BoxSum(bound->m_1e0, bound->m_1d0) * 0.5f;
+        int axisFlag = owner->m_def->m_40[bound->m_2b8 + 0xADC];
+        if (axisFlag == 0) {
+            bound->m_260.y = 0.0f;
+        } else if (axisFlag == 1) {
+            bound->m_260.x = 0.0f;
+        } else if (axisFlag == 2) {
+            bound->m_260.z = 0.0f;
+            bound->m_260.y = 0.0f;
         }
     } else if (kind == 2) {
-        CBindPartRec *rec = &c->m_damage->m_1024->m_8[part];
-        o->m_220 = rec->m_10;
-        o->m_204 = &o->m_220;
-        o->m_20c = 1;
-        o->m_208 = (CHull *)&o->m_2c0;
-        const CVec4 *box = (const CVec4 *)(c->m_def->m_40 + (rec->m_0c + 0x7B) * 32);
-        CVec4 *ext = &o->m_1d0;
-        ext[0] = box[0];
-        ext[1] = box[1];
-        InitBoxHull(o);
-        o->m_1cc = o->m_1d0.Length();
+        CBindPartRec *rec = &owner->m_damage->m_1024->m_8[part];
+        bound->m_220 = rec->m_10;
+        bound->m_204 = &bound->m_220;
+        bound->m_20c = 1;
+        bound->m_208 = (CHull *)&bound->m_2c0;
+        const CVec4 *srcBox = (const CVec4 *)(owner->m_def->m_40 + (rec->m_0c + 0x7B) * 32);
+        CVec4 *ext = &bound->m_1d0;
+        ext[0] = srcBox[0];
+        ext[1] = srcBox[1];
+        InitBoxHull(bound);
+        bound->m_1cc = bound->m_1d0.Length();
     }
-    o->m_1f0 = 260.0f;
-    ((CVehicle *)o)->Func_109BB0();
+    bound->m_1f0 = 260.0f;
+    ((CVehicle *)bound)->Func_109BB0();
     return true;
 }
 
@@ -842,49 +854,56 @@ struct CBoxCar
 typedef char CheckOff_BoxCar[offsetof(CBoxCar, m_2c0) == 0x2C0 && offsetof(CBoxCar, m_70) == 0x70 && offsetof(CBoxCar, m_204) == 0x204 && offsetof(CBoxCar, m_2ba) == 0x2BA ? 1 : -1];
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
 
-// FUNCTION: 0x00106f20 (NONMATCHING push of &m_70 for NormaliseLook scheduled before the row stores, ecx/eax naming of the wheel-vector lea, ecx/edx swap in the inlined InitBoxHull leas; the random fsub/fmul 0.5 deferral was fixed by `rv.x = ..; rv.x -= 0.5f;` split statements; tried: m_70 assigned in the call argument, separate assignment, pointer local, m_70 = *m_204 (worse), float locals for the random terms (worse); suspect: scheduler tie; best score 22)
-// this=EAX.
+// FUNCTION: 0x00106f20
+// Initialises a detached car part (this=EAX): places it using the owner car's transform, gives it a
+// velocity inherited from the owner (plus a random kick for kind 2), and sets up its box hull.
 void CCarView::Func_106F20()
 {
-    CBoxCar *b = (CBoxCar *)this;
-    if (b->m_2b0->m_218 >= 0)
-        ((CBoxCarVtbl *)b)->Release(b->m_2b0->m_218, 0);
-    CMatrix m = *b->m_204 * *b->m_2b0->m_204;
-    *b->m_204 = m;
-    CMatrix *look = &b->m_70;
-    *look = m;
+    CBoxCar *part = (CBoxCar *) this;
+    if (part->m_2b0->m_218 >= 0) {
+        ((CBoxCarVtbl *) part)->Release(part->m_2b0->m_218, 0);
+    }
+    const CMatrix worldMat = *part->m_204 * *part->m_2b0->m_204;
+    *part->m_204 = worldMat;
+    CMatrix *look = &part->m_70;
+    look->row[0] = worldMat.row[0];
+    look->row[1] = worldMat.row[1];
+    look->row[2] = worldMat.row[2];
+    look->row[3] = worldMat.row[3];
     NormaliseLook(look);
-    CVec4 vel = ((CPlayerCar *)b->m_2b0)->VelocityAt(&b->m_204->row[3]) * 1.0f;
-    if (b->m_2ba == 2) {
-        CRandom &rng = *(CRandom *)g_64ACE8;
-        CVec4 rv;
-        rv.x = (float)(unsigned)rng.Int() * g_breakerRandScale;
-        rv.x -= 0.5f;
-        rv.y = (float)(unsigned)rng.Int() * g_breakerRandScale;
-        rv.y *= 0.5f;
-        rv.z = (float)(unsigned)rng.Int() * g_breakerRandScale;
-        rv.z -= 0.5f;
-        float t = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * 15.0f;
-        vel += rv * t;
+    CVec4 vel = ((CPlayerCar *) part->m_2b0)->VelocityAt(&part->m_204->row[3]) * 1.0f;
+    if (2 == part->m_2ba) {
+        CRandom &rng = *(CRandom *) g_64ACE8;
+        {
+            CVec4 randomDir;
+            randomDir.x = g_breakerRandScale * (float)(unsigned) rng.Int();
+            randomDir.x -= 0.5f;
+            randomDir.y = ((float)(unsigned) rng.Int() * g_breakerRandScale);
+            randomDir.y *= 0.5f;
+            randomDir.z = (float)(unsigned) rng.Int() * g_breakerRandScale;
+            randomDir.z -= 0.5f;
+            float speed = (rng.Int() * g_breakerRandScale + 1.0f) * 15.0f;
+            vel += randomDir * speed;
+        }
     }
-    ((CVehicle *)b)->SetVelocity(vel);
-    if (b->m_2ba == 0) {
-        b->m_100 = b->m_204->row[0] * (b->m_BC / b->m_10);
+    ((CVehicle *) part)->SetVelocity(vel);
+    if (part->m_2ba == 0) {
+        part->m_100 = part->m_204->row[0] * (part->m_BC / part->m_10);
     } else {
-        b->m_E0 = b->m_2b0->m_E0;
-        float k = b->m_1f0 / b->m_2b0->m_1f0;
-        b->m_E0 *= k;
-        const CMatrix &tm = *b->m_2b0->m_204;
-        b->m_E0 += TransformDirection(tm, *(const CVec4 *)((char *)b->m_2b0 + 0xD70 + b->m_2b8 * 0xC0));
-        b->m_E0 *= 2.5f;
+        part->m_E0 = part->m_2b0->m_E0;
+        float massRatio = part->m_1f0 / part->m_2b0->m_1f0;
+        part->m_E0 *= massRatio;
+        const CVec4 &wheelVel = *(const CVec4 *)((char *) part->m_2b0 + 0xD70 + part->m_2b8 * 0xC0);
+        part->m_E0 += TransformDirection(*part->m_2b0->m_204, wheelVel);
+        part->m_E0 *= 2.5f;
     }
-    if (b->m_2ba == 1) {
-        b->m_1e0 -= b->m_260;
-        b->m_1d0 -= b->m_260;
+    if (part->m_2ba == 1) {
+        part->m_1e0 -= part->m_260;
+        part->m_1d0 -= part->m_260;
     }
-    b->m_20c = 1;
-    b->m_208 = (CHull *)&b->m_2c0;
-    InitBoxHull(b);
+    part->m_20c = 1;
+    part->m_208 = (CHull *) & part->m_2c0;
+    InitBoxHull(part);
 }
 
 // ---- 0x109BB0: the box inertia: half-sizes from the +0x1D0 / -(+0x1E0) extents, mass +0x1F0 ----
@@ -908,6 +927,8 @@ static __forceinline void MoveByOffset(CVtCar *car)
 }
 
 // FUNCTION: 0x001072a0
+// Per-frame car update: when not disabled, resets the contact list to the rumble pool, then
+// collects surfaces and runs the mode-dependent movement step (m_2BA selects the mode).
 void CVtCar::Func_1072A0()
 {
     if (m_20E) {
@@ -1004,7 +1025,9 @@ struct CVtCarBody
 void __stdcall Func_1073E0(CVtCar *carIn)
 {
     CONV_STACK(carIn);
-    CVtCarBody *car = (CVtCarBody *)carIn;
+    CVtCarBody *car = (CVtCarBody *) carIn;
+    CVec4 tq;
+    CVec4 imp;
     CContactList *list = car->m_contacts;
     car->m_hit = false;
     car->m_198 = 0;
@@ -1019,78 +1042,96 @@ void __stdcall Func_1073E0(CVtCar *carIn)
     sumP.y = 0.0f;
     sumP.z = 0.0f;
     int hits = 0;
-    if (list->count == 0)
+    int count = list->count;
+    if (count == 0) {
         return;
+    }
     CVec4 pos;
-    const CVec4 &mp = car->m_matrix->row[3];
-    pos.x = mp.x;
-    pos.y = mp.y;
-    pos.z = mp.z;
+    const CVec4 *row3 = &car->m_matrix->row[3];
+    pos.x = row3->x;
+    pos.y = row3->y;
+    pos.z = row3->z;
     pos.w = car->m_radius;
-    for (int i = 0; i < car->m_contacts->count; i++) {
-        if (car->m_up.Dot(list->tris[i].row[3]) < 0.1f) {
+    for (int i = 0; i < count; i++) {
+        if (0.1f > car->m_up.Dot(list->tris[i].row[3])) {
             CVec4 n;
-            if (TriangleBoxTest(&list->tris[i].row[1], &list->tris[i].row[2], (const CAabb *)&pos, &list->tris[i].row[0], &n)) {
+            if (TriangleBoxTest(&list->tris[i].row[1], &list->tris[i].row[2], (const CAabb *) & pos, &list->tris[i].row[0], &n)) {
                 sumN += n;
                 sumP += Vec4Add(n * (0.0f - pos.w), pos);
                 car->m_hit = true;
-                float depth = MaxF(0.0f, pos.w - Vec4Sub(pos, list->tris[i].row[0]).Dot(n));
-                car->m_push += n * depth;
+                car->m_push += n * MaxF(0.0f, pos.w - Vec4Sub(pos, list->tris[i].row[0]).Dot(n));
                 list = car->m_contacts;
-                hits++;
                 car->m_surface = list->ids[i];
+                hits++;
+            }
+        }
+        count = car->m_contacts->count;
+    }
+    if (car->m_hit) {
+        float inv = 1.0f / (float) hits;
+        car->m_198 = 1;
+        car->m_point = sumP * inv;
+        if (sumN.Dot(sumN) < 2.3283064e-10f) {
+            sumN = -car->m_up;
+        } else {
+            sumN.Normalise();
+        }
+        car->m_normal = sumN;
+        CVec4 v;
+        v = ((CPlayerCar *) car)->VelocityAt(&car->m_point);
+        float j = Func_106720((CImpulseBody *) car, &car->m_normal, &car->m_point, &v, car->m_restitution, &imp);
+        if (j > 0.0f) {
+            ((CCarEntity *) car)->ApplyForce(imp, car->m_point);
+            car->m_194 = j;
+            car->m_213 = true;
+        } else {
+            car->m_194 = 0.0f;
+        }
+        CVec4 slide = Vec4Sub(v, car->m_normal * v.Dot(car->m_normal)) * car->m_mass * -0.5f;
+        if (slide.Dot(slide) > 1.0f) {
+            car->m_force += slide;
+            ((CCarEntity *) car)->TorqueAt(tq, car->m_point, slide);
+            car->m_torque += tq;
+        } else {
+            CVec4 d = car->m_vel * 0.95f;
+            car->m_vel.x = d.x;
+            car->m_vel.y = d.y;
+            car->m_vel.z = d.z;
+            car->m_vel.w *= 0.95f;
+        }
+        car->m_E0 *= 0.99f;
+        if (car->m_spin.Dot(car->m_spin) < 1.0f) {
+            if (car->m_vel.w < 1.0f) {
+                car->m_20E = true;
             }
         }
     }
-    if (!car->m_hit)
-        return;
-    float inv = 1.0f / (float)hits;
-    car->m_198 = 1;
-    car->m_point = sumP * inv;
-    if (sumN.Dot(sumN) < 2.3283064e-10f)
-        sumN = -car->m_up;
-    else
-        sumN.Normalise();
-    car->m_normal = sumN;
-    CVec4 v;
-    v.v = ((CPlayerCar *)car)->VelocityAt(&car->m_point).v;
-    CVec4 imp;
-    float j = Func_106720((CImpulseBody *)car, &car->m_normal, &car->m_point, &v, car->m_restitution, &imp);
-    if (j > 0.0f) {
-        ((CCarEntity *)car)->ApplyForce(imp, car->m_point);
-        car->m_194 = j;
-        car->m_213 = true;
-    } else {
-        car->m_194 = 0.0f;
-    }
-    float along = v.Dot(car->m_normal);
-    CVec4 slide = Vec4Sub(v, car->m_normal * along) * car->m_mass * -0.5f;
-    if (slide.Dot(slide) > 1.0f) {
-        car->m_force += slide;
-        CVec4 tq;
-        ((CCarEntity *)car)->TorqueAt(tq, car->m_point, slide);
-        car->m_torque += tq;
-    } else {
-        car->m_vel = car->m_vel * 0.95f;
-    }
-    car->m_E0 = car->m_E0 * 0.99f;
-    if (car->m_spin.Dot(car->m_spin) < 1.0f && car->m_vel.w < 1.0f)
-        car->m_20E = true;
 }
 
 // FUNCTION: 0x00107e90
-void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi)
+// Projects an oriented box onto `axis` and returns the covered interval [*outMin, *outMax].
+void Func_107E90(const CMatrix *box, const CVec4 *axis, float *outMin, float *outMax)
 {
-    const CBoxView *b = (const CBoxView *)box;
+    const CBoxView *view = (const CBoxView *)box;
     CVec4 proj;
-    proj.x = axis->Dot(b->m_axis[0]);
-    proj.y = axis->Dot(b->m_axis[1]);
-    proj.z = axis->Dot(b->m_axis[2]);
-    proj = AbsOf(proj) * b->m_half;
-    float r = proj.z + proj.y + proj.x;
-    float c = b->m_centre.Dot(*axis);
-    *lo = c - r;
-    *hi = c + r;
+    proj.x = axis->Dot(view->m_axis[0]);
+    proj.y = axis->Dot(view->m_axis[1]);
+    proj.z = axis->Dot(view->m_axis[2]);
+    proj = AbsOf(proj) * view->m_half;
+    float radius = proj.z + proj.y + proj.x;
+    float centre = view->m_centre.Dot(*axis);
+    *outMin = centre - radius;
+    *outMax = centre + radius;
+}
+
+// R^T of a rotation's 3x3 part, built lane by lane (0x109560 inlines it and copies the result out).
+static __forceinline CMat3 Mat3Transposed(const CMat3 &r)
+{
+    CMat3 rt;
+    rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
+    rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
+    rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
+    return rt;
 }
 
 // What 0x109560 reads and writes of the vehicle's rigid body (the CVtCar/CCarEntity layout, one struct).
@@ -1146,25 +1187,30 @@ void CVehicle::Func_109560(float dt)
     if (b->m_211)
         b->m_20E = 0;
     CVec4 s;
-    s.x = 1.0f;
+    s.x = g_k3B168C[0];
     s.y = b->m_mass;
-    s.z = 1.0f;
-    g.v = _mm_mul_ps(g.v, s.v);
+    s.z = g_k3B168C[0];
+    g *= s;
     if (!b->m_210 && b->m_215 != 6) {
         b->m_impulse.v = _mm_add_ps(b->m_impulse.v, g.v);
     } else {
+        CMatrix *mat = b->m_matrix;
+        __m128 pos = mat->row[3].v;
+        __m128 up = mat->row[1].v;
+        float arm = b->m_arm;
         CVec4 point;
-        point.v = _mm_add_ps(b->m_matrix->row[3].v, (b->m_matrix->row[1] * b->m_arm).v);
+        point.v = _mm_add_ps(_mm_mul_ps(up, _mm_load1_ps(&arm)), pos);
         ((CCarEntity *)b)->ApplyImpulse(g, point);
     }
     if (b->m_20E) {
         b->m_w.v = _mm_setzero_ps();
         b->m_L.v = _mm_setzero_ps();
-        b->m_vel.x = 0.0f;
-        b->m_vel.y = 0.0f;
-        b->m_vel.z = 0.0f;
-        b->m_vel.w = 0.0f;
-        b->m_up.v = b->m_matrix->row[2].v;
+        float *vel0 = &b->m_vel.x;
+        vel0[0] = 0.0f;
+        vel0[1] = 0.0f;
+        vel0[2] = 0.0f;
+        vel0[3] = 0.0f;
+        b->m_up = b->m_matrix->row[2];
         b->m_impulse.v = _mm_setzero_ps();
         b->m_angImpulse.v = _mm_setzero_ps();
         b->m_force.v = _mm_setzero_ps();
@@ -1175,32 +1221,34 @@ void CVehicle::Func_109560(float dt)
         b->m_212 = 0;
         b->m_213 = 0;
     }
-    b->m_force.v = _mm_add_ps(b->m_force.v, _mm_mul_ps(b->m_impulse.v, dtv.v));
+    b->m_force += CVec4(_mm_mul_ps(b->m_impulse.v, dtv.v));
+    CVec4 da;
+    da.v = _mm_mul_ps(b->m_angImpulse.v, dtv.v);
     CVec4 zero(_mm_setzero_ps());
-    b->m_torque.v = _mm_add_ps(b->m_torque.v, _mm_mul_ps(b->m_angImpulse.v, dtv.v));
-    b->m_impulse.v = zero.v;
+    b->m_impulse = zero;
+    b->m_torque += da;
     float mass = b->m_mass;
     CVec4 sum;
     sum.v = _mm_add_ps(b->m_vel.v, _mm_div_ps(b->m_force.v, _mm_load1_ps(&mass)));
-    b->m_angImpulse.v = zero.v;
+    b->m_angImpulse = zero;
     b->m_vel.x = sum.x;
     b->m_vel.y = sum.y;
     b->m_vel.z = sum.z;
     CVec4 v;
     v.v = b->m_vel.v;
-    b->m_force.v = zero.v;
+    b->m_force = zero;
     if (v.y > 120.0f) {
         b->m_vel.x = v.x;
         b->m_vel.y = 120.0f;
         b->m_vel.z = v.z;
     }
-    b->m_L.v = _mm_add_ps(b->m_L.v, b->m_torque.v);
-    b->m_torque.v = zero.v;
-    float wx = b->m_L.x, wy = b->m_L.y, wz = b->m_L.z;
-    CVec4 pz = b->m_invInertia.row[2] * wz;
-    CVec4 py = b->m_invInertia.row[1] * wy;
-    CVec4 px = b->m_invInertia.row[0] * wx;
-    b->m_w.v = _mm_add_ps(_mm_add_ps(px.v, py.v), pz.v);
+    b->m_L += b->m_torque;
+    b->m_torque = zero;
+    float x = b->m_L.x, y = b->m_L.y, z = b->m_L.z;
+    __m128 pz = _mm_mul_ps(b->m_invInertia.row[2].v, _mm_load1_ps(&z));
+    __m128 py = _mm_mul_ps(b->m_invInertia.row[1].v, _mm_load1_ps(&y));
+    __m128 px = _mm_mul_ps(b->m_invInertia.row[0].v, _mm_load1_ps(&x));
+    b->m_w = Vec4Add(CVec4(_mm_add_ps(px, py)), CVec4(pz));
     float len2 = b->m_w.Dot(b->m_w);
     if (len2 > 10000.0f) {
         b->m_w.Normalise();
@@ -1208,7 +1256,7 @@ void CVehicle::Func_109560(float dt)
         b->m_w *= k;
         b->m_L *= 0.95f;
     }
-    b->m_matrix->row[3].v = _mm_add_ps(b->m_matrix->row[3].v, _mm_mul_ps(b->m_vel.v, dtv.v));
+    b->m_matrix->row[3] += CVec4(_mm_mul_ps(b->m_vel.v, dtv.v));
     CMatrix *m = b->m_matrix;
     CVec4 w;
     w.v = _mm_mul_ps(b->m_w.v, dtv.v);
@@ -1217,14 +1265,14 @@ void CVehicle::Func_109560(float dt)
     m->row[0].v = _mm_sub_ps(m->row[0].v, Vec4Cross(m->row[0], w).v);
     Orthonormalise(m);
     m->row[3].v = _mm_add_ps(m->row[3].v, b->m_shift.v);
-    b->m_shift.v = zero.v;
+    b->m_shift = zero;
+    CMat3 rt;
     CMat3 r;
     r = *(const CMat3 *)m;
-    CMat3 rt;
     rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
     rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
     rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
-    CMat3 t = Mat3Mul(b->m_local, rt);  // initialised: the game reads the result slot (esc182)
+    CMat3 t = Mat3Mul(b->m_local, CMat3(rt));
     b->m_invInertia = t;
     CMat3 t2 = Mat3Mul(r, b->m_invInertia);
     b->m_invInertia = t2;
@@ -1238,40 +1286,43 @@ void CVehicle::Func_109560(float dt)
 // FUNCTION: 0x00109bb0 (NONMATCHING frame, maxss spills and the divides match; the three half-size spill slots are +0x1C/+0x14/+0x18 (x/y/z) here vs +0x1C/+0x18/+0x14 in the game, with y*y/z*z and the 0.5/1.0 constant loads scheduled in another order; a dead CVec4 local reproduces the `and esp,-16`; the game computes the first argument (xmm0 = 1/(yy+zz)) first and pushes c last, ours computes the stack arg c first; tried: yy/zz/xx order, one-expression call, mass local (worse), c-first order, xx after a (same), sums as locals then 1/x in the call (same), squares inline in the call (52); suspect: expression-tree/inline-helper shape of the original, e.g. an inertia helper; best score 50)
 void CVehicle::Func_109BB0()
 {
-    CVehicleBox *v = (CVehicleBox *)this;
+    CVehicleBox *v = (CVehicleBox *) this;
     CVec4 dead(_mm_setzero_ps());
     float hx = MaxF(v->m_1d0, 0.0f - v->m_1e0);
     float hy = MaxF(v->m_1d4, 0.0f - v->m_1e4);
     float hz = MaxF(v->m_1d8, 0.0f - v->m_1e8);
+    float xx = hx * hx;
     float zz = hz * hz;
     float yy = hy * hy;
-    float xx = hx * hx;
-    float a = 1.0f / ((yy + zz) * v->m_1f0 * 0.5f);
-    float b = 1.0f / ((xx + zz) * v->m_1f0 * 0.5f);
-    float c = 1.0f / ((xx + yy) * v->m_1f0 * 0.5f);
-    Func_109190(a, b, c);
+    float iz = g_k3B168C[0] / ((xx + yy) * v->m_1f0 * 0.5f);
+    float iy = g_k3B168C[0] / ((xx + zz) * v->m_1f0 * 0.5f);
+    float ix = g_k3B168C[0] / ((yy + zz) * v->m_1f0 * 0.5f);
+    Func_109190(ix, iy, iz);
 }
 
 // FUNCTION: 0x00108240 (NONMATCHING structure/dots/stores match; left: constant hoisting - game keeps -2 in XMM7 and -0.001 in XMM2 and reads 2.0/0.001 from memory, ours hoists -2 and 2.0 and reloads -0.001 per axis; tried: rolled loop, CVec4 vs __m128 row copies, CONV_STACK(res), *res vs memcpy, __forceinline per-axis helper, swapped compares/mul operands, -x*2 / 0-x*2 / -(x*2), nested if forms, d array vs scalars, scale locals, Dot operand swap, `m2 = -2.0f` local (hoist_neg2), eps local for +-0.001f (eps_local), else-if chains, float local copies of limits (localfloats, scores 69 tie), `const float &` scale of row (refloc: 259, worse); suspect: hoist-candidate tie, all four are pool literals 0x3B1688-0x3B1A54, and the game's stack-spilled scale (`movss [esp+4]; lea esi; movss xmm0,[esi]; shufps`) = a by-reference float that LTCG did not reproduce; best score 69)
+// Moves the box centre to the face/edge side of the box that point `in` lies on, per axis
+// (written to `res`), and fills `out6` with the (min, max) offsets of each axis' limit.
 CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *in)
 {
     CONV_STACK(res);
-    const float neg2 = -2.0f;
-    const __m128 r0 = box->m_frame.row[0].v;
-    const __m128 r1 = box->m_frame.row[1].v;
-    const __m128 r2 = box->m_frame.row[2].v;
+    const __m128 axisX = box->m_frame.row[0].v;
+    const __m128 axisY = box->m_frame.row[1].v;
+    const __m128 axisZ = box->m_frame.row[2].v;
     CVec4 pos;
     pos = box->m_frame.row[3];
-    float d0 = in->Dot(box->m_frame.row[0]);
-    float d1 = in->Dot(box->m_frame.row[1]);
-    float d2 = in->Dot(box->m_frame.row[2]);
-    if (d0 < -0.001f) {
-        pos += CVec4(r0) * box->m_limit[0];
-        out6[0] = box->m_limit[0] * neg2;
+    float dotX = in->Dot(box->m_frame.row[0]);
+    float dotY = in->Dot(box->m_frame.row[1]);
+    const float minusTwo = -2.0f;
+    float dotZ = in->Dot(box->m_frame.row[2]);
+    const float lowEdge = (-0.001f);
+    if (dotX < lowEdge) {
+        pos += CVec4(axisX) * box->m_limit[0];
+        out6[0] = box->m_limit[0] * minusTwo;
         out6[1] = 0.0f;
     } else {
-        if (d0 > 0.001f) {
-            pos -= CVec4(r0) * box->m_limit[0];
+        if (dotX > 0.001f) {
+            pos -= CVec4(axisX) * box->m_limit[0];
             out6[0] = 0.0f;
             out6[1] = box->m_limit[0] * 2.0f;
         } else {
@@ -1279,13 +1330,13 @@ CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *
             out6[1] = box->m_limit[0];
         }
     }
-    if (d1 < -0.001f) {
-        pos += CVec4(r1) * box->m_limit[1];
-        out6[2] = box->m_limit[1] * neg2;
+    if (dotY < lowEdge) {
+        pos += CVec4(axisY) * box->m_limit[1];
+        out6[2] = box->m_limit[1] * minusTwo;
         out6[3] = 0.0f;
     } else {
-        if (d1 > 0.001f) {
-            pos -= CVec4(r1) * box->m_limit[1];
+        if (dotY > 0.001f) {
+            pos -= CVec4(axisY) * box->m_limit[1];
             out6[2] = 0.0f;
             out6[3] = box->m_limit[1] * 2.0f;
         } else {
@@ -1293,13 +1344,13 @@ CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *
             out6[3] = box->m_limit[1];
         }
     }
-    if (d2 < -0.001f) {
-        pos += CVec4(r2) * box->m_limit[2];
-        out6[4] = box->m_limit[2] * neg2;
+    if (dotZ < lowEdge) {
+        pos += CVec4(axisZ) * box->m_limit[2];
+        out6[4] = box->m_limit[2] * minusTwo;
         out6[5] = 0.0f;
     } else {
-        if (d2 > 0.001f) {
-            pos -= CVec4(r2) * box->m_limit[2];
+        if (dotZ > 0.001f) {
+            pos -= CVec4(axisZ) * box->m_limit[2];
             out6[4] = 0.0f;
             out6[5] = box->m_limit[2] * 2.0f;
         } else {
@@ -1359,7 +1410,7 @@ bool __stdcall Func_109270(CRumbleSlot *slot)
     r.row[1].x = 0.0f; r.row[1].y = 1.0f; r.row[1].z = 0.0f;
     r.row[2].x = 0.0f; r.row[2].y = 0.0f; r.row[2].z = 1.0f;
     CMat3 rt(id);
-    CMat3 t = Mat3Mul(s->m_local, rt);  // initialised: the game reads the result slot (esc182)
+    CMat3 t = Mat3Mul(s->m_local, rt);
     s->m_world = t;
     CMat3 t2 = Mat3Mul(r, s->m_world);
     s->m_world = t2;
@@ -1393,7 +1444,7 @@ bool __stdcall Func_109270(CRumbleSlot *slot)
     s->m_170 = zero4;
     s->m_190 = 0;
     s->m_198 = 0;
-    s->m_20c = 0;       // esc225: written before the m_150 store, c2 sinks that movaps below them (19 -> 14)
+    s->m_20c = 0;
     s->m_208 = 0;
     s->m_150 = zero4;
     s->m_1c0 = 0.0f;

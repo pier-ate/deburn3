@@ -81,31 +81,9 @@ CFont *g_font;                                  // 0x4D6180
 HudDrawFn g_hudFontTextDraw;                    // 0x3A7B88
 CFeFade g_feFade;                               // 0x557880
 CVec4 g_feColourSelected;                       // 0x557890
-// 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, five stack arguments, ret 0x14.
-void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
-                                 const unsigned short *text, PFN_FeSpriteDraw draw, float height)
-{
-    CONV_STACK(anchor); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(text); CONV_STACK(draw);
-    g_sk[3] = (int)font;
-    g_sk[4] = (int)anchor + (int)pivot + (int)colour + (int)text + (int)draw;
-    g_skf = height;
-    XmmBusy2();
-    g_skf2 = height;
-    g_clob();
-    size.x = g_skf;
-    size.y = g_skf2;
-}
-// 0xB52A0 CFeBarSprite::Setup: this=ESI, centre=EDI, five stack arguments, ret 0x14.
-void CFeBarSprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *centre,
-                         float fadeFrac, const CVec4 *outer)
-{
-    CONV_STACK(anchor); CONV_STACK(pivot); CONV_STACK(size); CONV_STACK(fadeFrac); CONV_STACK(outer);
-    g_sk[5] = (int)centre;
-    g_sk[6] = (int)anchor + (int)pivot + (int)size + (int)outer;
-    g_clob();
-    this->size = *size;
-    this->colour.w = fadeFrac;
-}
+// 0x1C1B20 CFeSpriteDef::SetupFontText: the real body, in harness/b3_frontend_widgets_C_vt_003AB5C8.fonttext.cpp.
+// 0xB52A0 CFeBarSprite::Setup: the matched body (this=ESI, outer=EDI, the rest on the stack, ret 0x14),
+// in harness/b3_frontend_widgets_C_vt_003AB5C8.febar.cpp.
 
 void C_vt_003AB5C8::Slot0(int arg) {}
 
@@ -149,11 +127,11 @@ static __declspec(noinline) void CallSetValueAligned()
     g_w5C8.SetValue(g_setValueArg);     // 0x805E8: push 1; mov eax,0x556478
 }
 
-// 0xD3079: Layout (aligned, ebp frame) calls LayoutMeters.
-static __declspec(noinline) void CallLayoutMeters()
-{
-    g_w5C8.LayoutMeters();
-}
+// 0xD3079: Layout (real source, reached from Open) is LayoutMeters' only caller, as in the game.
+
+// Layout's per-row origins (zero in the image, set by the TU's initialisers).
+float g_settingsRowX[3];                    // 0x571214
+float g_settingsRowY[3];                    // 0x571220
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int v)
 {
@@ -162,5 +140,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int v)
     w->Release();
     g_setValueArg = v;
     CallSetValueAligned();
-    CallLayoutMeters();
 }

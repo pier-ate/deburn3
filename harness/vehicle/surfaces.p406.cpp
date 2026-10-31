@@ -36,8 +36,10 @@ bool CB3Game::IsShowingReplay()
     return false;
 }
 
-// 0x10C550 (x=EAX, caller-pop, leaf).
-bool CrashKindIsLow(const unsigned char *kind)
+// 0x10C550 (x=EAX, caller-pop, leaf). An out-of-line copy of an inline helper (COMDAT, esc225): the game's callers
+// (0x113960) keep nothing in ECX/EDX across the call, as for a standard clobber set; a plain function lets LTCG
+// keep them live.
+inline __declspec(noinline) bool CrashKindIsLow(const unsigned char *kind)
 {
     return *kind == 2 || *kind == 0 || *kind == 1;
 }
@@ -50,7 +52,6 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
 {
     CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(two);
     CONV_STACK(one); CONV_STACK(pos); CONV_STACK(dir); CONV_STACK(dist); CONV_STACK(one2);
-    ALIGN_NEED();
     g_p406s <<= c;
     g_p406id = (CgsID)damage;
     g_p406clob(0);
@@ -81,4 +82,10 @@ void CBreakerState::Func_17DD20(char *car, float a, float b, char *other)
 extern "C" __declspec(dllexport) void HarnessEntry31(CSlotContact *c, void *world)
 {
     c->Func_111CD0(world);
+}
+// A call of CrashKindIsLow here, so its out-of-line copy is emitted (an unreferenced inline function is not):
+// kind in EAX, as at 0x113960's sites.
+extern "C" __declspec(dllexport) void HarnessEntry32(const unsigned char *kind)
+{
+    g_p406t = CrashKindIsLow(kind);
 }

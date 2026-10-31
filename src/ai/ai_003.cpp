@@ -7,6 +7,7 @@
 #include "core/maths.h"
 #include "ai/airoad.h"                // g_vecUp
 #include "debug/entitymgr.h"           // g_worldTime
+#include "ai/aicar.h"
 
 static __forceinline float UnitSign(float x)
 {
@@ -283,54 +284,54 @@ flagged:
 #pragma inline_depth()
 
 // FUNCTION: 0x00169bd0
+// Picks the racer a new AI attack will target: the local racer with the smallest gap to the
+// owner, if it is within the attack distance window and fast enough. Returns false if none.
 // Matched with &g_aiTuning escaped in the driver: the game reloads the tuning field after the m_target store.
-// Picks the target racer for a new attack (this=EDI, result AL; caller 0x169649): the local racer with
-// the smallest speed-gap to the owner, if any is close enough ahead/behind and fast enough.
-bool AIBehaviour_PickTarget(CAIBehaviour *b)
+bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
 {
-    CAIRacerView *o = (CAIRacerView *)b->m_owner;
-    CRacer *pick = 0;
-    b->m_target = pick;
-    if (o->m_23e0 < g_aiTuning.m_minAggressionAttacking)
+    CAIRacerView *owner = (CAIRacerView *)behaviour->m_owner;
+    CRacer *candidate = 0;
+    behaviour->m_target = candidate;
+    if (owner->m_23e0 < g_aiTuning.m_minAggressionAttacking)
         return false;
     if (g_raceState.numLocal == 1) {
-        pick = &g_raceState.racerPool[0];
+        candidate = &g_raceState.racerPool[0];
     } else {
-        float best = 3.4028235e+38f;
+        float bestGap = 3.4028235e+38f;
         for (int i = 0; i < g_raceState.numLocal; i++) {
-            CRacer *r = &g_raceState.racerPool[i];
-            CAIRacerView *rv = (CAIRacerView *)r;
-            int slot = rv->m_slot;
-            CAIRacerView *ow = (CAIRacerView *)b->m_owner;
-            if (r != (CRacer *)ow && Abs(((CAIRacerView *)b->m_owner)->m_18a4[slot]) <= best && !rv->m_18fa) {
-                pick = r;
-                best = Abs(((CAIRacerView *)b->m_owner)->m_18a4[slot]);
+            CRacer *racer = &g_raceState.racerPool[i];
+            CAIRacerView *racerView = (CAIRacerView *)racer;
+            int slot = racerView->m_slot;
+            CAIRacerView *ownerView = (CAIRacerView *)behaviour->m_owner;
+            if (racer != (CRacer *)ownerView && Abs(((CAIRacerView *)behaviour->m_owner)->m_18a4[slot]) <= bestGap && !racerView->m_18fa) {
+                candidate = racer;
+                bestGap = Abs(((CAIRacerView *)behaviour->m_owner)->m_18a4[slot]);
             }
         }
-        if (best > 50.0f) {
+        if (bestGap > 50.0f) {
             if (g_raceState.numLocal == 0)
                 return false;
-            pick = &g_raceState.racerPool[*((signed char *)((CAIRacerView *)b->m_owner)->m_car + 0x1554)];
+            candidate = &g_raceState.racerPool[*((signed char *)((CAIRacerView *)behaviour->m_owner)->m_car + 0x1554)];
         }
     }
-    if (!pick)
+    if (!candidate)
         return false;
-    CAIRacerView *pv = (CAIRacerView *)pick;
-    if (pick == (CRacer *)b->m_owner || (pv->m_1920 == 0 && pv->m_27d8))
+    CAIRacerView *candidateView = (CAIRacerView *)candidate;
+    if (candidate == (CRacer *)behaviour->m_owner || (candidateView->m_1920 == 0 && candidateView->m_27d8))
         return false;
-    if (((CAIRacerView *)b->m_owner)->m_2450 == 0) {
-        float a = pick->progress.LapDistance();
-        float c = ((CRacer *)b->m_owner)->progress.LapDistance();
-        float d = a - c;
-        if (d > g_aiTuning.m_maxDistanceApartBeginAttackingBehind)
+    if (((CAIRacerView *)behaviour->m_owner)->m_2450 == 0) {
+        float targetLap = candidate->progress.LapDistance();
+        float ownerLap = ((CRacer *)behaviour->m_owner)->progress.LapDistance();
+        float gap = targetLap - ownerLap;
+        if (gap > g_aiTuning.m_maxDistanceApartBeginAttackingBehind)
             return false;
-        if (0.0f - g_aiTuning.m_maxDistanceApartBeginAttackingAhead > d)
+        if (0.0f - g_aiTuning.m_maxDistanceApartBeginAttackingAhead > gap)
             return false;
-        if (g_slotCars[pv->m_slot].car->velocity.w * g_k38994C < g_aiTuning.m_minTargetSpeedConsiderAttackingMph)
+        if (g_slotCars[candidateView->m_slot].car->velocity.w * g_k38994C < g_aiTuning.m_minTargetSpeedConsiderAttackingMph)
             return false;
     }
-    b->m_target = pick;
-    b->UpdateGaps();
+    behaviour->m_target = candidate;
+    behaviour->UpdateGaps();
     return true;
 }
 
@@ -340,43 +341,34 @@ bool AIBehaviour_PickTarget(CAIBehaviour *b)
 // result AL)? Caller 0x16A7F9 (UpdateGaps).
 bool AIBehaviour_Check169D70(CAIBehaviour *b)
 {
-    if (!b->m_target)
+    if (!b->m_target) {
         return false;
-    float tv = g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * g_k38994C;
-    if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tv)
-        return false;
-    int flag = tv - g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * g_k38994C
-        > g_aiTuning.m_maxDifferenceSpeedsMPH ? 1 : 0;
-#if defined(_M_IX86)
-    // HAND-ASM: Criterion's inline AbsInt (core/maths.h), spelled out because inline_depth(0) is in force.
-    int ab;
-    __asm {
-        mov     eax, flag
-        cdq
-        xor     eax, edx
-        sub     eax, edx
-        mov     ab, eax
     }
-#else
-    int ab = flag < 0 ? -flag : flag;
-#endif
-    if (ab)
+    CAIRacerView *tgt = (CAIRacerView *) b->m_target;
+    float tv = g_slotCars[tgt->m_slot].car->velocity.w * 2.2369363f;
+    if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tv) {
         return false;
+    }
+    CAIRacerView *ow = (CAIRacerView *) b->m_owner;
+    if (tv - g_slotCars[ow->m_slot].car->velocity.w * 2.2369363f > g_aiTuning.m_maxDifferenceSpeedsMPH) {
+        return false;
+    }
     float gap = b->m_3c;
     bool close;
-    if (!(gap < 0.0f))
+    if (!(gap < 0.0f)) {
         close = g_aiTuning.m_maxDistanceBetweenCarsAheadMeters > gap;
-    else {
-        close = 0.0f - gap < ((CAIRacerView *)b->m_owner)->m_2448 * 0.5f;
+    } else {
+        close = (0.0f - gap < ow->m_2448 * 0.5f);
     }
-    if (!close)
+    if (!close) {
         return false;
-    CAIRacerView *ow = (CAIRacerView *)b->m_owner;
-    float dot = ((CVec4 *)((char *)ow + 0x30))->Dot(*(CVec4 *)((char *)ow + 0x18E0));
-    if (g_aiTuning.m_maxCosAngleOffLaneStop > dot)
+    }
+    if (g_aiTuning.m_maxCosAngleOffLaneStop > (((CVec4 *)((char *) ow + 0x30))->Dot(*(CVec4 *)((char *) ow + 0x18E0)))) {
         return false;
-    if (b->m_38 > 10.0f)
+    }
+    if (b->m_38 > 10.0f) {
         return false;
+    }
     return true;
 }
 #pragma inline_depth()
@@ -386,53 +378,67 @@ bool AIBehaviour_Check169D70(CAIBehaviour *b)
 // when flagged, otherwise chases (aim vector) / backs off (state 2) / ends the task (state 5).
 void AIBehaviour_Steer(CAIBehaviour *b)
 {
-    CAIRacerView *o = (CAIRacerView *)b->m_owner;
+    CAIRacerView *o = (CAIRacerView *) b->m_owner;
     CSlotCar *car = g_slotCars[o->m_slot].car;
     float dur;
     if (b->m_24) {
         dur = g_aiTuning.m_steerOutTimeSeconds;
         b->m_state = 6;
         b->m_startTime = g_worldTime;
-        if (dur != -1.0f)
+        if (dur != -1.0f) {
             b->m_endTime = dur + b->m_startTime;
-        else
-            b->m_endTime = -1.0f;
-        b->m_34 = 0.0f - b->m_34;
-    } else {
-        CAIRacerView *t = (CAIRacerView *)b->m_target;
-        CVec4 d;
-        d.v = _mm_sub_ps(((CVec4 *)((char *)o + 0x40))->v, ((CVec4 *)((char *)t + 0x40))->v);
-        float side = d.Dot(*(CVec4 *)((char *)o + 0x10));
-        if (UnitSign(b->m_34) != UnitSign(side)) {
-            dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
-            if ((dur < 0.1f || o->m_2450 != 0) && t && !t->m_18fa) {
-back_off:
-                b->m_state = 2;
-                b->m_startTime = g_worldTime;
-                b->m_endTime = b->m_startTime + 1.0f;
-                return;
-            }
         } else {
-            if (b->m_40) {
-                float s = car->velocity.w * 0.1f;
-                b->m_10.v = _mm_add_ps(((CVec4 *)((char *)t + 0x40))->v,
-                                       _mm_mul_ps(((CVec4 *)((char *)t + 0x30))->v, _mm_load1_ps(&s)));
-                b->m_20 = AIBehaviour_CanOvertake((int)o, b);
-                return;
-            }
-            if (t->m_1920 != 1)
-                goto back_off;
-            dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
-        }
-        b->m_state = 5;
-        b->m_startTime = g_worldTime;
-        if (dur != -1.0f)
-            b->m_endTime = dur + b->m_startTime;
-        else
             b->m_endTime = -1.0f;
-        b->m_20 = false;
-        o->m_1bf1 = 0;
+        }
+        b->m_34 = 0.0f - b->m_34;
+        b->m_21 = false;
+        b->m_22 = false;
+        b->m_target = 0;
+        b->m_38 = 0.0f;
+        b->m_3c = 0.0f;
+        b->m_40 = false;
+        b->m_41 = false;
+        b->m_42 = false;
+        return;
     }
+    CAIRacerView *t = (CAIRacerView *) b->m_target;
+    CVec4 d;
+    d.v = _mm_sub_ps(((CVec4 *)((char *) o + 0x40))->v, ((CVec4 *)((char *) t + 0x40))->v);
+    float side = d.Dot(*(CVec4 *)((char *) o + 0x10));
+    float cur = b->m_34;
+    float sc = UnitSign(cur);
+    float ss = UnitSign(side);
+    if (sc != ss) {
+        dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+        if ((dur < 0.1f || o->m_2450 != 0) && b->m_target && !((CAIRacerView *) b->m_target)->m_18fa) {
+            b->m_state = 2;
+            b->m_startTime = g_worldTime;
+            b->m_endTime = b->m_startTime + 1.0f;
+            return;
+        }
+    } else if (!b->m_40) {
+        if (t->m_1920 != 1) {
+            b->m_state = 2;
+            b->m_startTime = g_worldTime;
+            b->m_endTime = b->m_startTime + 1.0f;
+            return;
+        }
+        dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+    } else {
+        float s = car->velocity.w * 0.1f;
+        b->m_10.v = _mm_add_ps(((CVec4 *)((char *) t + 0x40))->v, _mm_mul_ps(((CVec4 *)((char *) t + 0x30))->v, _mm_load1_ps(&s)));
+        b->m_20 = AIBehaviour_CanOvertake((int) o, b);
+        return;
+    }
+    b->m_state = 5;
+    b->m_startTime = g_worldTime;
+    if (dur != -1.0f) {
+        b->m_endTime = dur + b->m_startTime;
+    } else {
+        b->m_endTime = -1.0f;
+    }
+    b->m_20 = false;
+    o->m_1bf1 = 0;
     b->m_21 = false;
     b->m_22 = false;
     b->m_target = 0;
@@ -443,7 +449,7 @@ back_off:
     b->m_42 = false;
 }
 
-// FUNCTION: 0x0016a0a0 (NONMATCHING frame (and esp, sub 0x28), calls, slot cars and shuffles match; the game spills the target position tp to [esp+0x20] across the calls and reloads m_10 from memory (xmm5 holds the 0.25 splat, one extra live value in ours: tp kept in XMM4, 0.25 in XMM6) and sets up its dead CanOvertake arg without xor ecx; tried: CVec4 operators (Vec4Sub/Vec4Add/operator*/+=), assigned vs copy-constructed tp, split scale statement; permuter candidate; esc175: 153 -> 147 with the NormaliseLength COMDAT stand-in)
+// FUNCTION: 0x0016a0a0 (NONMATCHING 2 leas: the game's CanOvertake call leaves ECX unset (LTCG dropped the dead dummy), but the harness pins CanOvertake, so ECX must carry the dummy. Passing oc (already reloaded into ECX after the second LapDistance) costs no instruction but moves the gap / 5.0 splat leas to EDX / EAX (game: ECX / EDX). Tried: int unused (one extra mov ecx), &gap or a named gap copy as the dummy (slots move). Unpinning breaks the matched AimAtTarget's registers)
 // Starts a pass on the target (this=ESI, result AL; callers 0x1696AC, 0x169710): gives up (state 5) if
 // the target is too slow, otherwise aims beside it and records the side.
 bool AIBehaviour_StartPass(CAIBehaviour *b)
@@ -458,7 +464,9 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
         b->m_startTime = g_worldTime;
         float end = -1.0f;
         if (dur != -1.0f)
-            end = b->m_startTime + dur;
+            end = b->m_startTime;
+        if (dur != -1.0f)
+            end += dur;
         b->m_20 = false;
         b->m_endTime = end;
         o->m_1bf1 = 0;
@@ -484,14 +492,20 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
         gap = gap + 50.0f;
     else
         gap = 50.0f - gap;
-    float side = UnitSign(b->m_34);
-    CVec4 cr = Vec4Cross(g_vecUp, *(CVec4 *)((char *)t + 0x18E0));
-    float sc = side;
-    b->m_10.v = _mm_add_ps(tp.v, _mm_mul_ps(((CVec4 *)((char *)o + 0x18E0))->v, _mm_load1_ps(&gap)));
-    float five = 5.0f;
-    cr.v = _mm_mul_ps(cr.v, _mm_load1_ps(&sc));
-    b->m_10.v = _mm_add_ps(b->m_10.v, _mm_mul_ps(cr.v, _mm_load1_ps(&five)));
-    bool ov = AIBehaviour_CanOvertake(0, b);
+    union { float f; unsigned u; } s;
+    s.f = b->m_34;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    // The side vector: up x the target's heading (shuffles in the game's order).
+    __m128 b1 = _mm_shuffle_ps(((CVec4 *)((char *)t + 0x18E0))->v, ((CVec4 *)((char *)t + 0x18E0))->v, 0xD2);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    __m128 a1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xC9);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    CVec4 side;
+    side.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    CVec4 cr = side * s.f;
+    b->m_10 = Vec4Add(tp, *(CVec4 *)((char *)o + 0x18E0) * gap);
+    b->m_10 += cr * 5.0f;
+    bool ov = AIBehaviour_CanOvertake((int)oc, b);
     b->m_20 = ov;
     ((CAIRacerView *)b->m_owner)->m_1bf1 = ov;
     b->m_34 = d.Dot(*(CVec4 *)((char *)b->m_owner + 0x10));
@@ -518,20 +532,31 @@ void AIBehaviour_End(CAIBehaviour *b)
     b->m_42 = false;
 }
 
-// FUNCTION: 0x0016a360 (NONMATCHING block order only: the game emits the shared `return false` block right after the m_1550 test, this build at the end or after the float test; tried: nested ifs, early returns, single && condition, negated && condition, goto label in the m_1550 arm, inline bool helpers for the car test and the float test, bool `active` ternary local, forceinline helper for the segment test, ternary vs ! for the last return; suspect: source-different return-false copies merged late per esc33; best score 31)
+// CAIDriver::IsCarFlag1550 (0x171880, ai_015), inlined into 0x16A360 in the game.
+static __forceinline bool OwnerCarFlag1550(CAIRacerView *o)
+{
+    if (o->m_car)
+        return o->m_car->m_1550;
+    return false;
+}
+
+// FUNCTION: 0x0016a360
+// (ddc: matches with the `if (!flag) return false; else {...}` arms (was score 31). History: the game emits the shared `return false` block right after the m_1550 test, this build at the end or after the float test; tried: nested ifs, early returns, single && condition, negated && condition, goto label in the m_1550 arm, inline bool helpers for the car test and the float test, bool `active` ternary local, forceinline helper for the segment test, ternary vs ! for the last return; suspect: source-different return-false copies merged late per esc33; best score 31)
 // Behaviour in EDX; result in AL. Callers 0x169AE2, 0x16A089, 0x16A2B6, 0x16A60D.
 bool __fastcall AIBehaviour_CanOvertake(int unused, CAIBehaviour *b)
 {
     CAIRacerView *o = (CAIRacerView *)b->m_owner;
-    if (o->m_car && o->m_car->m_1550) {
+    if (!OwnerCarFlag1550(o)) {
+        return false;
+    } else {
         CAIRacerBack *r = o->m_1198;
         if (r->m_1598 < 0.0f || r->m_1598 + 2.0f < r->m_time) {
             if (((CAIRacerView *)b->m_owner)->m_18c4->m_array->m_recs[((CAIRacerView *)b->m_owner)->m_18c8].m_2 == 0xFF)
                 return true;
             return o->m_1c12 ? false : true;
         }
+        return false;
     }
-    return false;
 }
 
 // The owner is on a track segment flagged 0xFF (an inlined helper: owner in ESI in the game).
@@ -547,85 +572,93 @@ static __forceinline bool OnEnd(CAIRacerView *o)
 // 0x1696B7, 0x16A4ED, 0x16A803.
 bool AIBehaviour_SimilarProgress(CAIBehaviour *b)
 {
-    if (!b->m_target)
-        return false;
-    CAIRacerView *t = (CAIRacerView *)b->m_target;
-    CAIRacerView *o = (CAIRacerView *)b->m_owner;
-    float dv = g_slotCars[t->m_slot].car->velocity.w * g_k38994C
-             - g_slotCars[o->m_slot].car->velocity.w * g_k38994C;
-    if (Abs(dv) > 20.0f)
-        return false;
-    float d = 0.0f - (((CRacer *)t)->progress.LapDistance() - ((CRacer *)o)->progress.LapDistance());
-    if (o->m_2448 + 0.0001f > d)
-        return false;
-    if (d > o->m_2448 + g_aiTuning.m_maxDistanceAheadBlockingMeters)
-        return false;
-    return OnEnd(o);
+    if (b->m_target) {
+        CAIRacerView *t = (CAIRacerView *)b->m_target;
+        CAIRacerView *o = (CAIRacerView *)b->m_owner;
+        float dv = g_slotCars[t->m_slot].car->velocity.w * g_k38994C
+                 - g_slotCars[o->m_slot].car->velocity.w * g_k38994C;
+        if (Abs(dv) > g_k3A7950)
+            return false;
+        float d = 0.0f - (((CRacer *)t)->progress.LapDistance() - ((CRacer *)o)->progress.LapDistance());
+        if (o->m_2448 + 0.0001f > d)
+            return false;
+        if (d > o->m_2448 + g_aiTuning.m_maxDistanceAheadBlockingMeters)
+            return false;
+        return OnEnd(o);
+    }
+    return false;
 }
 
-// FUNCTION: 0x0016a4e0 (NONMATCHING the game spills the target position to [esp+0x20] and loads the sign into XMM4 right after the and/or trick, with all scalar temporaries (Dot r, sign, u) sharing [esp+0xc]; ours keeps the position in XMM4; Vec4Add for the first m_10 step took 72 -> 45; tried: t/o order, tp local vs reloaded field, Vec4Sub/operator-=, +=/Vec4Add second step, union/pointer-cast/param-cast/plain-inline sign helpers, block-scoped sign, one-expression u; esc175: 30 with the NormaliseLength stand-in as a COMDAT; esc180: 10 with the sign through a MATCH_VOLATILE union (only form giving the shared slot))
-bool AIBehaviour_AimAtTarget(CAIBehaviour *b)
+// FUNCTION: 0x0016a4e0
+// (ddc: matches in this harness. History, best score 10: the game spills the target position to [esp+0x20] and loads the sign into XMM4 right after the and/or trick, with all scalar temporaries (Dot r, sign, u) sharing [esp+0xc]; ours keeps the position in XMM4; Vec4Add for the first m_10 step took 72 -> 45; tried: t/o order, tp local vs reloaded field, Vec4Sub/operator-=, +=/Vec4Add second step, union/pointer-cast/param-cast/plain-inline sign helpers, block-scoped sign, one-expression u; esc175: 30 with the NormaliseLength stand-in as a COMDAT; esc180: 10 with the sign through a MATCH_VOLATILE union (only form giving the shared slot))
+// Sets the aim point for an overtaking behaviour: a point ahead of the target (scaled by the lap
+// distance gap), pushed sideways away from the target's side of the owner, then checks if overtaking is possible.
+bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
 {
-    if (!AIBehaviour_SimilarProgress(b))
+    if (!AIBehaviour_SimilarProgress(behaviour)) {
         return false;
-    CAIRacerView *t = (CAIRacerView *)b->m_target;
-    CAIRacerView *o = (CAIRacerView *)b->m_owner;
-    CVec4 d = Vec4Sub(*(CVec4 *)((char *)o + 0x40), *(CVec4 *)((char *)t + 0x40));
-    d.NormaliseLength();
-    MATCH_VOLATILE union { float f; unsigned int u; } s;
-    s.f = d.Dot(*(CVec4 *)((char *)o + 0x10));
-    s.u = (s.u & 0xbf800000) | 0x3f800000;
-    float side = s.f;
-    float ahead = ((CRacer *)t)->progress.LapDistance();
-    float gap = 0.0f - (ahead - ((CRacer *)o)->progress.LapDistance());
-    float u = gap / (o->m_2448 + g_aiTuning.m_maxDistanceAheadBlockingMeters);
-    float scale = 15.0f;
-    u = u * scale;
-    u = u + scale;
-    b->m_10 = Vec4Add(*(CVec4 *)((char *)t + 0x40), *(CVec4 *)((char *)t + 0x30) * u);
-    b->m_10 += *(CVec4 *)((char *)((CAIRacerView *)b->m_target) + 0x10) * (0.0f - side);
-    b->m_20 = AIBehaviour_CanOvertake(0, b);
+    }
+    CAIRacerView *target = (CAIRacerView *) behaviour->m_target;
+    CVec4 targetPos;
+    targetPos.v = ((CVec4 *)((char *) target + 0x40))->v;
+    CAIRacerView *owner = (CAIRacerView *) behaviour->m_owner;
+    CVec4 toOwner;
+    toOwner.v = _mm_sub_ps(((CVec4 *)((char *) owner + 0x40))->v, targetPos.v);
+    toOwner.NormaliseLength();
+    MATCH_VOLATILE union { float f; unsigned int u; } sideBits;   // MATCH_VOLATILE: only form giving the game's shared sign slot
+    sideBits.f = toOwner.Dot(*(CVec4 *)((char *) owner + 0x10));
+    sideBits.u = (sideBits.u & 0xbf800000) | 0x3f800000;
+    float side = sideBits.f;
+    float lead = (0.0f - ((((CRacer *) target)->progress.LapDistance()) - ((CRacer *) owner)->progress.LapDistance())) / (owner->m_2448 + g_aiTuning.m_maxDistanceAheadBlockingMeters);
+    lead *= 15.0f;
+    lead += 15.0f;
+    CVec4 aim;
+    aim.v = _mm_add_ps(targetPos.v, (*(CVec4 *)((char *) target + 0x30) * lead).v);
+    behaviour->m_10 = aim;
+    CAIRacerView *currentTarget = (CAIRacerView *) behaviour->m_target;
+    behaviour->m_10 += *(CVec4 *)((char *) currentTarget + 0x10) * (0.0f - side);
+    behaviour->m_20 = AIBehaviour_CanOvertake((int) currentTarget, behaviour);
     return true;
 }
 
 // FUNCTION: 0x0016a620
 // Is the target a candidate for sticking beside (close in lap distance, similar or fast enough)?
 // this=ESI, result AL; caller 0x16A80B (UpdateGaps).
-bool AIBehaviour_Check16A620(CAIBehaviour *b)
+bool AIBehaviour_Check16A620(CAIBehaviour *behaviour)
 {
-    if (!b->m_target)
+    if (!behaviour->m_target)
         return false;
-    CAIRacerView *o = (CAIRacerView *)b->m_owner;
-    if (o->m_2431)
+    CAIRacerView *owner = (CAIRacerView *)behaviour->m_owner;
+    if (owner->m_2431)
         return false;
-    CRaceProgress *op = &((CRacer *)o)->progress;
-    CAIRacerBack *r = o->m_1198;
-    if (!(r->m_1598 < 0.0f || r->m_1598 + 3.0f < r->m_time))
+    CRaceProgress *ownerProgress = &((CRacer *)owner)->progress;
+    CAIRacerBack *back = owner->m_1198;
+    if (!(back->m_1598 < 0.0f || back->m_1598 + 3.0f < back->m_time))
         return false;
-    float lim = 40.0f;
-    if (o->m_2450 != 1)
-        lim = g_aiTuning.m_maximumDistanceFromPlayerStickySpeed;
-    lim = (lim - 3.0f) * o->m_23e0 + 3.0f;
-    float lo = op->LapDistance();
-    float lt = ((CRacer *)b->m_target)->progress.LapDistance();
-    if (Abs(lo - lt) > lim)
+    float maxLapGap = 40.0f;
+    if (owner->m_2450 != 1)
+        maxLapGap = g_aiTuning.m_maximumDistanceFromPlayerStickySpeed;
+    maxLapGap = (maxLapGap - 3.0f) * owner->m_23e0 + 3.0f;
+    float ownerLap = ownerProgress->LapDistance();
+    float targetLap = ((CRacer *)behaviour->m_target)->progress.LapDistance();
+    if (Abs(ownerLap - targetLap) > maxLapGap)
         return false;
-    if (!b->m_22 && ((CAIRacerView *)b->m_owner)->m_2450 != 1) {
-        float dv = g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * g_k38994C
-                 - g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * g_k38994C;
-        if (Abs(dv) > g_aiTuning.m_maximumDiffenceSpeedsStickySpeedMatching)
+    if (!behaviour->m_22 && ((CAIRacerView *)behaviour->m_owner)->m_2450 != 1) {
+        float speedDiff = g_slotCars[((CAIRacerView *)behaviour->m_owner)->m_slot].car->velocity.w * g_k38994C
+                 - g_slotCars[((CAIRacerView *)behaviour->m_target)->m_slot].car->velocity.w * g_k38994C;
+        if (Abs(speedDiff) > g_aiTuning.m_maximumDiffenceSpeedsStickySpeedMatching)
             return false;
     }
-    CAIRacerView *ow = (CAIRacerView *)b->m_owner;
-    int mode = ow->m_2450;
+    CAIRacerView *ownerView = (CAIRacerView *)behaviour->m_owner;
+    int mode = ownerView->m_2450;
     float minSpeed = g_k3A2928;
     if (mode == 1)
         minSpeed = 60.0f;
-    if (minSpeed > g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * g_k38994C)
+    if (minSpeed > g_slotCars[((CAIRacerView *)behaviour->m_target)->m_slot].car->velocity.w * g_k38994C)
         return false;
-    if (mode == 0 && AIOwner(b->m_target)->m_11ee)
+    if (mode == 0 && AIOwner(behaviour->m_target)->m_11ee)
         return false;
-    if (((CAIRacerView *)b->m_owner)->m_2444 * 1.1f > b->m_38)
+    if (((CAIRacerView *)behaviour->m_owner)->m_2444 * 1.1f > behaviour->m_38)
         return false;
     return true;
 }

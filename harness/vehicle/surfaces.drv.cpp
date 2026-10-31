@@ -1,5 +1,5 @@
 // Harness driver for src/vehicle/surfaces.cpp. Call sites shaped like the originals.
-// HARNESS-LINK: /FORCE:UNRESOLVED
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20" /FORCE:UNRESOLVED
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
@@ -62,40 +62,58 @@ bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *
     CONV_STACK(s1);
     CONV_STACK(pt);
     CONV_STACK(dir);
-    g_fsink84E0(c, (int)b);
-    g_s = (int)a;
-    g_s <<= c;
+    // This gives a=EAX, b=EDX, c=ESI (HandleCrashedPair 1174). Tried, worse (1251): integer reads of b, a, c
+    // before the first call (a=ECX, b=EDX, c=ESI); SSE reads in that order, with or without ALIGN_NEED
+    // (a=EAX, c=ECX, b=ESI).
+    // (SSE reads in the order c, a, b also gave a=EAX, c=ECX, b=ESI: the read order doesn't move b.)
+    // c only as a shift count before any call (CL: c=ECX), b forwarded as the fastcall sink's second
+    // argument (EDX), a used first (EAX).
+    g_s = ((int)a << c) ^ (int)b;
+    g_fsink84E0(0, (int)b);
     g_s += (int)s1;
     g_clob((int)pt + (int)dir);
     return g_s != 0;
 }
-// 0x197A20: progress=EDI (callee-saved, used after an opaque call).
+// 0x197A20: progress=EDI (score.cpp). Shaped like the real body: the boost bar's Add (0x17A530, this=ESI, amount
+// on the stack, ret 4) takes ESI, so progress, kept across Add and the mode's virtual call, gets EDI.
+float g_takedownBoostH;                      // 0x003F7420 (score tuning)
+int g_takedownPointMulH;                    // 0x003F7430 (score tuning)
+void *volatile harness_escape_takedown[] = { &g_takedownBoostH, &g_takedownPointMulH };
+void CBoostBar::Add(float amount)
+{
+    CONV_STACK(amount);
+    g_t2 = (int)amount;
+    g_clob(0);
+    g_t3 = (int)this;
+    g_t4 = (int)this + 4;
+}
+// The real body's statements (score.cpp), the mode's ScoreFlags virtual call as g_clob.
 void ScoreTakedownEvent(CRaceProgress *p)
 {
-    g_clob(0);
-    g_s += *(char *)p;
-    g_t2 = ((char *)p)[1];
+    char *q = (char *)p;
+    if (*(int *)(q + 0x27C) != 3) {
+        if (*(*(char **)(q + 0xC8) + 0x18FA))
+            return;
+        int streak = *(int *)(q + 0x590) + 1;
+        *(int *)(q + 0x58C) = *(int *)(q + 0xC);
+        *(int *)(q + 0x588) = *(int *)(q + 0x588) + 1;
+        *(int *)(q + 0x590) = streak;
+        if (*(int *)(q + 0x590) > *(int *)(q + 0x594))
+            *(int *)(q + 0x594) = *(int *)(q + 0x590);
+        p->boostBar.Add(g_takedownBoostH);
+        int n = *(int *)(q + 0x590) * g_takedownPointMulH;
+        if (g_clob(0) & 1) {
+            int pts = (int)(float)n;
+            *(int *)(q + 0x4C) += pts;
+            *(int *)(q + 0xB8) += pts;
+        }
+    }
 }
 // 0x11A020 (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4; aligned frame): not decompiled.
 int g_crashCueCount;                        // 0x00737680
 unsigned g_crashCues[16];                   // 0x00737690
 static CVec4 *volatile g_v4Sink;
-bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
-{
-    CONV_STACK(cue);
-    CVec4 loc = *(const CVec4 *)model;
-    g_v4Sink = &loc;
-    g_s = (int)this;
-    g_clob(0);
-    g_t3 = ((int *)model)[0];
-    g_t4 = ((int *)model)[1];
-    g_t5 = ((int *)vec)[0];
-    g_s += ((int *)vec)[1];
-    g_s += (int)cue;
-    g_t2 = ((int *)this)[1];
-    g_t4 = ((int *)this)[2];
-    return true;
-}
+// CCrashObj::Init 0x11A020: the real body (with its callees) in surfaces.crashobj.cpp.
 void CCrashObj::v0() {}
 void CCrashObj::Release() { g_clob(9); }
 // 0x113960: the real body (src/vehicle/surfaces.cpp, p567; was an aligned-frame stand-in).
@@ -212,6 +230,15 @@ extern "C" __declspec(dllexport) void HarnessEntry9(CEntityTable *mgr, int index
 {
     Func_114D10(mgr, index);                // 0x106189 / 0x10D40E: mgr=g_carMgr, racer index
 }
+// 0x111BD0 as RetireFinishedSlots calls it (+0x1BD: table in EDX, index in EDI, kept after the call).
+void func_00111BD0(CEntityTable *table, int index);
+extern "C" __declspec(dllexport) void HarnessEntry71(CEntityTable *table, int index)
+{
+    g_clob(index);
+    func_00111BD0(table, index);
+    g_sink = index;
+    g_t2 = (int)table;
+}
 extern "C" __declspec(dllexport) void HarnessEntry7(CRacer *racer, int index)
 {
     g_entityTable.InitRacerSlot(racer, index);
@@ -267,7 +294,13 @@ typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int)
 PIN_METHOD(CEntityTable, Func_114910, PFN_114910);
 extern "C" __declspec(dllexport) CSlotCar *HarnessEntry6(CRacer *racer, CRacer *other)
 {
-    return Func_111750(racer, (CCarMgr *)&g_entityTable, other, 0);
+    return Func_111750(racer, (CCarMgr *)&g_entityTable, other, 0);   // 0x26ADB C_vt_003A9170::OnV21 (zero 0)
+}
+// 0x111750 from CTrafficCar::UpdateSpeed (+0x2CE, b3_world_trafficmodels): racer=EBX, other pushed, zero 1.
+extern "C" __declspec(dllexport) void HarnessEntry6b(CRacer *racer, CRacer **others, int n)
+{
+    for (int i = 0; i < n; i++)
+        Func_111750(racer, (CCarMgr *)&g_entityTable, others[i], 1);
 }
 
 // 0x111850: table=ESI (single caller 0x1AA907: lea esi,[ebp+0x3C910]; call).
@@ -386,15 +419,25 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CEntitySlot *s)
 unsigned char g_trafficFrozen;              // 0x00649B97
 CB3TrafficSystem g_trafficSystem;               // 0x006137E0
 char g_64ACE8[0x100];                       // 0x0064ACE8
-void *volatile harness_escape_114910[] = { &g_trafficFrozen, &g_trafficSystem, g_64ACE8, &g_breakerState };
+void *volatile harness_escape_114910[] = { &g_trafficFrozen, &g_trafficSystem, g_64ACE8, &g_breakerState, &g_session };
 struct CPoolCar;
 // 0x120BA0 InitCrashRecord is the real body now (src/vehicle/surfaces.cpp, p552); its callees:
-// 0x120EC0 CopySnapshot (src=EAX, dst=ECX).
+// 0x120EC0 CopySnapshot (src=ECX, dst=EAX in the game): the real body (src/traffic/traffic_001.cpp).
 void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
 {
-    g_s += (int)src;
-    g_s <<= (int)dst;
-    g_clob(4);
+    CCarSnapshot &r = *dst;
+    const CCarSnapshot *p = src;
+    r.m_vec[0] = p->m_vec[0];
+    r.m_vec[1] = p->m_vec[1];
+    r.m_vec[2] = p->m_vec[2];
+    r.m_vec[3] = p->m_vec[3];
+    for (int i = 0; i < 6; i++)
+        r.m_40[i] = p->m_40[i];
+    r.m_58 = p->m_58;
+    r.m_59 = p->m_59;
+    r.m_5A = p->m_5A;
+    r.m_5B = p->m_5B;
+    memcpy(r.m_5C, p->m_5C, sizeof(r.m_5C));
 }
 // 0x109BB0: this=EAX.
 void CVehicle::Func_109BB0() { g_s = (int)this; g_clob(5); }
@@ -407,49 +450,68 @@ void CVehicle::Func_122830(const void *a, const void *b)
     g_clob(6);
     g_s += (int)this + (int)a;
     g_clob(7);
-    g_s += (int)b;
+    g_s += (int)this + (int)b;
 }
 // 0x134ED0 SetTrafficAudioParams (car=EAX, params=ECX).
-struct CTrafficAudioCar;
-struct CTrafficAudioParams;
+// The real body (src/audio/vehicleaudiomgr.cpp).
+#include "audio/vehicleaudiomgr.h"
 void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params)
 {
-    g_s += (int)car;
-    g_s <<= (int)params;
-    g_clob(8);
+    car->m_model = params->m_model;
+    car->m_front[3] = params->m_front[3];
+    car->m_front[2] = params->m_front[1];
+    car->m_front[1] = params->m_front[2];
+    car->m_front[0] = params->m_front[0];
+    car->m_rear[3] = params->m_rear[2];
+    car->m_rear[2] = params->m_rear[0];
+    car->m_rear[1] = params->m_rear[1];
+    car->m_rear[0] = params->m_rear[3];
+
+    for (int i = 0; i < car->m_numWheels; i++) {
+        if (i < 2)
+            car->m_wheels[i].m_param = car->m_front[0];
+        else
+            car->m_wheels[i].m_param = car->m_rear[0];
+    }
 }
 char g_vehicleStatsBytes[0xB0 * 40];    // 0x00479560 g_vehicleStats (0xB0-byte records)
 void *volatile harness_escape_crash[] = { g_vehicleStatsBytes };
+int g_numFlowCars;                          // 0x00731F9C
+void *volatile harness_escape_flow[] = { &g_numFlowCars };
 // 0x10E580 (index=EAX, owner=ECX, table=ESI; ESI used twice after an opaque call).
 void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table)
 {
-    g_s += index + (int)owner;
-    g_clob(1);
+    g_s *= index;
+    owner->ResetSlot(index, 0);     // owner is the virtual call's this (ECX); only table lives across calls
     ((int *)table)[0] = 1;
     g_clob(2);
     ((int *)table)[1] = 2;
 }
 // 0x17DA40 (state=EAX, car=EDI, obj and hit on the stack, ret 8).
+// The real body (src/fx/C_vt_003B122C.cpp) with its inlined BreakerFindCar.
+int g_breakerIdBase[0x100];                 // 0x00647C00
+void *volatile harness_escape_breaker[] = { g_breakerIdBase };
 void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit)
 {
-    CONV_STACK(obj);
-    CONV_STACK(hit);
-    g_s += (int)state;
-    g_clob(1);
-    car[0] = 1;
-    g_clob(2);
-    car[1] = (char)(int)obj + hit;
+    for (int i = 0; i < state->m_numCars; i++) {
+        if (state->m_cars[i] == (int)car)
+            return;
+    }
+    state->m_hit[state->m_numCars] = hit;
+    state->m_cars[state->m_numCars] = (int)car;
+    state->m_ids[state->m_numCars] = g_breakerIdBase[*(unsigned char *)(obj + 0x176)];
+    state->m_numCars++;
 }
 // 0x1A06F0 (this on the stack, ret 4), 0x1A0600 (this=EAX), 0x1A75A0 (this=ECX), 0x1A3970 (this=ESI, car=EAX, restart on the stack).
 void CTrafficCar::Unlink() { CONV_STACK_THIS(); g_clob(2); }
 bool CTrafficRoute::Clear() { g_s += (int)this; g_clob(3); return true; }
-void CB3TrafficVehicle::Remove() { g_clob(4); g_s += (int)this; }
+void CB3TrafficVehicle::Remove() { g_s += (int)this; g_clob(4); }
 void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 {
     CONV_STACK(restart);
-    g_s += (int)this;
+    g_s += (int)car;                // car only before the first call (EAX), this across both (ESI)
     g_clob(5);
-    g_s += (int)car + restart;
+    g_s += (int)this + restart;
     g_clob(6);
     g_s += (int)this;
 }
@@ -491,3 +553,13 @@ extern "C" __declspec(dllexport) void HarnessEntry30(CSlotContact *c)
 
 // ---- p406_veh: 0x111CD0 (caller 0x110DF4: lea edi,[table+0xE6C90]; push table; mov eax,edi): entry and stand-ins in
 // surfaces.p406.cpp (re-enabled esc44).
+// 0x1A9xxx second CopySnapshot caller (InitCrashRecord's site shape: src in ECX, dst in EAX).
+extern "C" __declspec(dllexport) void HarnessEntryCopySnap(const CCarSnapshot *src, CCarSnapshot *dst)
+{
+    CopySnapshot(src, dst);
+}
+// Car-contact tuning globals read by Func_1121F0 (non-const, zero-initialised: LTCG must not fold them).
+float g_carCarCrashMph, g_carCarLightFraction, g_carCarPushScale, g_carCarRearMphBase, g_carCarRearMphRange;
+float g_carCarRestitution, g_carCarSwipeAngle, g_carCarSwipeMph, g_carCarSwipeMphBase, g_carCarSwipeMphLow;
+float g_carCarSwipeMphRange, g_carCarSwipeSpeedGap, g_carTrafficDepthScale, g_carTrafficImpulseCap, g_carTrafficLift;
+unsigned int g_carCarSwipeGuard;

@@ -14,6 +14,7 @@
 #include "frontend/feicons.h"           // g_font, CFeSpriteDef::SetupFontText
 #include "frontend/febar.h"             // CFeBarSprite::Setup
 #include "hud/awardswidget.h"           // g_hudFontTextDraw
+#include "core/rdataconst.h"
 
 // This TU's own layout statics (0x571130-0x571174; .CRT$XCU initialisers).
 static float kPanelWidth  = 368.0f;     // 0x571154
@@ -46,6 +47,35 @@ DEFINE_CELL_GETTER(CellC, SEL_C)
 DEFINE_CELL_GETTER(CellD, SEL_D)
 DEFINE_CELL_GETTER(CellRest, SEL_REST)
 
+// Open's form of the getters: each row's column switch yields one value, so the arms load into one
+// register and merge before the result is taken.
+#define DEFINE_CELL_GETTER_ROW(NAME, SEL) \
+static __forceinline int NAME##Row(const CSettingCell *c12, const CSettingCell *c0, int col) \
+{ \
+    int r; \
+    switch (col) { \
+    case 1:  r = SEL(c12[0]); break; \
+    case 2:  r = SEL(c12[1]); break; \
+    default: r = SEL(*c0); break; \
+    } \
+    return r; \
+} \
+static __forceinline int NAME(int row, int col) \
+{ \
+    int v; \
+    switch (row) { \
+    case 0:  v = NAME##Row(g_settingsCol12[0], &g_settingsCol0[0], col); break; \
+    case 1:  v = NAME##Row(g_settingsCol12[1], &g_settingsCol0[1], col); break; \
+    case 2:  v = NAME##Row(g_settingsCol12[2], &g_settingsCol0[2], col); break; \
+    default: v = 0; break; \
+    } \
+    return v; \
+}
+DEFINE_CELL_GETTER_ROW(CellAm, SEL_A)
+DEFINE_CELL_GETTER_ROW(CellBm, SEL_B)
+DEFINE_CELL_GETTER_ROW(CellCm, SEL_C)
+DEFINE_CELL_GETTER_ROW(CellDm, SEL_D)
+
 extern float g_meterPosY[3];                    // 0x005711FC
 extern float g_meterPosX[3];                    // 0x00571208
 
@@ -77,8 +107,18 @@ static __forceinline void WriteSigned(UTF16 *p, int v)
     }
     IntToWStr(p, v, 1, 0);
 }
+// Open's form: the value is negated before the sign is written.
+static __forceinline void WriteSignedN(UTF16 *p, int v)
+{
+    if (v < 0) {
+        v = -v;
+        *p++ = g_minusSign;
+    }
+    IntToWStr(p, v, 1, 0);
+}
 
 // FUNCTION: 0x000d2c40
+// Builds the settings panel: a textured background sprite with a right-aligned title text above it.
 // esc122: the title text is read in the argument list (a `text` local loads it before the pushes, into ECX),
 // and the SetText stand-in reads *pivot (without that, the tpivot stores were scheduled before the pushes).
 void C_vt_003AB5C8::BuildPanel()
@@ -98,40 +138,40 @@ void C_vt_003AB5C8::BuildPanel()
     CFeSprite *title = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
     m_title = title;
     {
-    CVec2 tpivot(1.0f, 0.0f);
+    CVec2 titlePivot(1.0f, 0.0f);
     title->SetText(&s_titlePos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21, 3.4028235e38f,
-                   &tpivot, g_textBank->strings[0x9AB]);
+                   &titlePivot, g_textBank->strings[0x9AB]);
     }
 }
 
 // FUNCTION: 0x000d3860
-// Frees the entry sprites.
+// Releases the three rows of sprites back to the frontend texture dictionary and clears the pointers.
 void C_vt_003AB5C8::FreeSprites()
 {
-    for (int i = 0; i < 3; i++) {
-        if (m_a[i]) {
-            g_feTexDict.FreeInline(m_a[i], m_layer + 1);
-            m_a[i] = 0;
+    for (int row = 0; row < 3; row++) {
+        if (m_a[row]) {
+            g_feTexDict.FreeInline(m_a[row], m_layer + 1);
+            m_a[row] = 0;
         }
-        if (m_b[i]) {
-            g_feTexDict.FreeInline(m_b[i], m_layer + 1);
-            m_b[i] = 0;
+        if (m_b[row]) {
+            g_feTexDict.FreeInline(m_b[row], m_layer + 1);
+            m_b[row] = 0;
         }
-        if (m_c[i]) {
-            g_feTexDict.FreeInline(m_c[i], m_layer + 1);
-            m_c[i] = 0;
+        if (m_c[row]) {
+            g_feTexDict.FreeInline(m_c[row], m_layer + 1);
+            m_c[row] = 0;
         }
-        if (m_d[i]) {
-            g_feTexDict.FreeInline(m_d[i], m_layer + 2);
-            m_d[i] = 0;
+        if (m_d[row]) {
+            g_feTexDict.FreeInline(m_d[row], m_layer + 2);
+            m_d[row] = 0;
         }
-        if (m_f[i]) {
-            g_feTexDict.FreeInline(m_f[i], m_layer + 2);
-            m_f[i] = 0;
+        if (m_f[row]) {
+            g_feTexDict.FreeInline(m_f[row], m_layer + 2);
+            m_f[row] = 0;
         }
-        if (m_g[i]) {
-            g_feTexDict.FreeInline(m_g[i], m_layer + 2);
-            m_g[i] = 0;
+        if (m_g[row]) {
+            g_feTexDict.FreeInline(m_g[row], m_layer + 2);
+            m_g[row] = 0;
         }
     }
 }
@@ -162,6 +202,9 @@ void C_vt_003AB5C8::SetValue(int v)
 extern CVec4 g_feColourSelected;                // 0x00557890
 extern float g_fe_571174, g_fe_571164;          // 0x571174, 0x571164
 extern CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarCentreB, g_feBarOuterB;  // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
+extern float g_settingsRowX[3];                 // 0x00571214
+extern float g_settingsRowY[3];                 // 0x00571220
+extern CVec4 g_feItemColour;                    // 0x00557880
 
 // FUNCTION: 0x000d3060 (NONMATCHING first draft, 1 compile (harness stand-ins for SetFontText/Setup are new, the Layout stand-in is gone); the game keeps ~25 locals in the frame (0xD0) with the three CVec2 per bar built in the prologue, we have not matched the frame or the XMM homes; logic follows the disassembly: per row five Allocs (m_b, m_c, m_a at layer + 1, m_f, m_g at + 2), three CFeBarSprite::Setup bars under the meter, then label/value text laid out twice (left aligned, then centred as a pair); not tried: register homes, local CVec2 scopes, the bar locals shared between calls)
 // Lays out the rows of the settings box: for each of the three rows the meter bars and the label /
@@ -170,76 +213,107 @@ void C_vt_003AB5C8::Layout()
 {
     int root = g_feTexDict.m_textureId;
     LayoutMeters();
-    const float *mp = g_meterPosX;      // +3: column x (0x571214), +6: row y (0x571220)
-    CVec2 barSize(95.0f, 2.0f);
-    CVec2 zero(0.0f, 0.0f);
+    CVec2 size1(95.0f, 2.0f);
+    CVec2 zero1(0.0f, 0.0f);
+    CVec2 size2(95.0f, 2.0f);
+    CVec2 zero2(0.0f, 0.0f);
+    CVec2 size3;
+    size3.x = 95.0f;
+    CVec2 zero3(0.0f, 0.0f);
+    CVec2 pivot1(0.5f, 0.0f);
+    CVec2 pivot2(0.5f, 0.0f);
+    CVec2 pivot3(0.0f, 1.0f);
+    CVec2 pivot4(0.0f, 1.0f);
     for (int row = 0; row < 3; row++) {
-        m_b[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
-        m_c[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
-        m_a[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
-        m_f[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
-        m_g[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
-        CFeSprite *meter = m_d[row];
+        // The row's sprites, through the m_b slot (the arrays are 3 pointers apart).
+        CFeSprite **spr = &m_b[row];
+        spr[0] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+        spr[3] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+        spr[-3] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+        spr[12] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
+        spr[15] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
+        CFeSprite *meter = spr[6];
         float top = meter->size.y + meter->pos.y - meter->pos.y;
-        float y2 = top + 12.0f + 30.0f;
-        float x1 = mp[row + 3];
-        float y1 = mp[row + 6];
-        CVec2 anchor1(x1, y1);
-        ((CFeBarSprite *)m_b[row])->Setup(&anchor1, &zero, &barSize, &g_feBarCentreA, 0.0f, &g_feBarOuterA);
-        CVec2 anchor2(x1, y1 + y2 + 2.0f);
-        ((CFeBarSprite *)m_c[row])->Setup(&anchor2, &zero, &barSize, &g_feBarCentreA, 0.0f, &g_feBarOuterA);
-        CVec2 size3(95.0f, y2);
-        CVec2 anchor3(x1, y1 + 2.0f);
-        ((CFeBarSprite *)m_a[row])->Setup(&anchor3, &zero, &size3, &g_feBarCentreB, 0.0f, &g_feBarOuterB);
-        CFeSpriteDef *label = (CFeSpriteDef *)m_f[row];
-        CFeSpriteDef *value = (CFeSpriteDef *)m_g[row];
-        const unsigned short *labelText = m_label[row * 3 + m_current];
-        const unsigned short *valueText = m_value[row * 3 + m_current];
-        float x0 = g_fe_571174 + x1;
-        CVec2 anchorL(x0, y1 + top + 14.0f);
-        label->SetupFontText(g_font, &anchorL, &zero, &g_feColourSelected, labelText,
+        float y2 = top + 12.0f;
+        y2 += g_k3A7964;
+        {
+            CVec2 pos(g_settingsRowX[row], g_settingsRowY[row]);
+            ((CFeBarSprite *)spr[0])->Setup(&pos, &zero1, &size1, &g_feBarOuterA, 0.0f, &g_feBarCentreA);
+        }
+        {
+            CVec2 pos(g_settingsRowX[row], g_settingsRowY[row] + y2 + 2.0f);
+            ((CFeBarSprite *)spr[3])->Setup(&pos, &zero2, &size2, &g_feBarOuterA, 0.0f, &g_feBarCentreA);
+        }
+        {
+            size3.y = y2;
+            CVec2 pos(g_settingsRowX[row], g_settingsRowY[row] + 2.0f);
+            ((CFeBarSprite *)spr[-3])->Setup(&pos, &zero3, &size3, &g_feBarOuterB, 0.0f, &g_feBarCentreB);
+        }
+        CFeSpriteDef *&label = (CFeSpriteDef *&)spr[12];
+        CFeSpriteDef *&value = (CFeSpriteDef *&)spr[15];
+        CFeSprite *&bar = spr[3];
+        {
+            CFeSpriteDef *s = label;
+            CVec2 pos(g_fe_571174 + g_settingsRowX[row], g_settingsRowY[row] + top + 14.0f);
+            s->SetupFontText(g_font, &pos, &pivot1, &g_feColourSelected, m_label[row * 3 + m_current],
                              (PFN_FeSpriteDraw)g_hudFontTextDraw, g_fe_571164);
-        *(CVec2 *)&label->textScale = CVec2(2.0f / label->size.x, 2.0f / label->size.y);
-        CVec2 anchorV(label->size.x + x0 + 0.0f, y1 + top + 14.0f + label->size.y * 0.4f);
-        value->SetupFontText(g_font, &anchorV, &zero, &g_feFade.colour, valueText,
-                             (PFN_FeSpriteDraw)g_hudFontTextDraw, 24.0f);
-        *(CVec2 *)&value->textScale = CVec2(2.0f / value->size.x, 2.0f / value->size.y);
-        float centred = x0 - (value->size.x + label->size.x + 6.0f) * 0.5f;
-        CVec2 anchorL2(centred, m_c[row]->size.y + m_c[row]->pos.y - 4.0f);
-        label->SetupFontText(g_font, &anchorL2, &zero, &g_feColourSelected, labelText,
+            CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
+            *(CVec2 *)&s->textScale = inv;
+        }
+        {
+            float k = label->size.y * 0.4f;
+            CVec2 pos;
+            pos = CVec2(k + (label->size.x + g_fe_571174 + g_settingsRowX[row]),
+                        g_settingsRowY[row] + top + 14.0f + k);
+            CFeSpriteDef *s = value;
+            s->SetupFontText(g_font, &pos, &pivot2, &g_feFade.colour, m_value[row * 3 + m_current],
+                             (PFN_FeSpriteDraw)g_hudFontTextDraw, g_k3A35C4);
+            CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
+            *(CVec2 *)&s->textScale = inv;
+        }
+        float centred;
+        {
+            CFeSpriteDef *s = label;
+            centred = g_fe_571174 + g_settingsRowX[row] - (value->size.x + s->size.x + 6.0f) * 0.5f;
+            CVec2 pos(centred, bar->size.y + bar->pos.y - 4.0f);
+            s->SetupFontText(g_font, &pos, &pivot3, &g_feColourSelected, m_label[row * 3 + m_current],
                              (PFN_FeSpriteDraw)g_hudFontTextDraw, g_fe_571164);
-        *(CVec2 *)&label->textScale = CVec2(2.0f / label->size.x, 2.0f / label->size.y);
-        CVec2 anchorV2(label->size.x + centred + 3.0f, anchorL2.y);
-        value->SetupFontText(g_font, &anchorV2, &zero, &g_feFade.colour, valueText,
-                             (PFN_FeSpriteDraw)g_hudFontTextDraw, 24.0f);
-        *(CVec2 *)&value->textScale = CVec2(2.0f / value->size.x, 2.0f / value->size.y);
+            CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
+            *(CVec2 *)&s->textScale = inv;
+        }
+        {
+            CVec2 pos(label->size.x + centred + 3.0f, bar->size.y + bar->pos.y - 4.0f);
+            CFeSpriteDef *s = value;
+            s->SetupFontText(g_font, &pos, &pivot4, &g_feFade.colour, m_value[row * 3 + m_current],
+                             (PFN_FeSpriteDraw)g_hudFontTextDraw, g_k3A35C4);
+            CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
+            *(CVec2 *)&s->textScale = inv;
+        }
     }
 }
 
-// FUNCTION: 0x000d3590 ?Open@C_vt_003AB5C8@@ (NONMATCHING convention/frame/body shape agree; differs: the game copies the bump-allocator pointer eax->ecx->edi and enters the row loop with `jmp` over an alignment pad (ours loads straight into edi and falls into a `lea esp,[esp]` pad); rest of the diff was offset-shifted so not verified line by line; tried: += 0x80 vs AllocText inline, base/buf copy, do/while loops, CONV_STACK_THIS)
-// 
-// Builds the nine label / "/value" text pairs from the settings tables, then the panel and the
-// entry sprites.
-bool C_vt_003AB5C8::Open(int v)
+// FUNCTION: 0x000d3590 ?Open@C_vt_003AB5C8@@
+// ddc: matches with the per-row merged getters (CellAm..CellDm) and the negate-first WriteSignedN.
+// Opens the panel on the given entry: builds the nine label and "/value" text pairs
+// (3x3 grid) from the settings tables, then the panel and the entry sprites.
+bool C_vt_003AB5C8::Open(int currentEntry)
 {
     CONV_STACK_THIS();
-    m_current = v;
+    m_current = currentEntry;
     m_active = true;
     m_0B = false;
-    UTF16 *buf = AllocText(0x80);
+    UTF16 *text = AllocText(0x80);
     for (int row = 0; row < 3; row++) {
         for (int col = 0; col < 3; col++) {
-            int c = CellC(row, col);
-            int a = CellA(row, col);
-            int b = CellB(row, col);
-            WriteSigned(buf, a + b + c);
-            m_label[row * 3 + col] = buf;
-            buf += WStrLen(buf) + 1;
-            int d = CellD(row, col);
-            UTF16 *end = CatEnd(buf, L"/");
-            WriteSigned(end, d);
-            m_value[row * 3 + col] = buf;
-            buf += WStrLen(buf) + 1;
+            int cm = CellCm(row, col);
+            int bm = CellBm(row, col);
+            int am = CellAm(row, col);
+            WriteSignedN(text, am + bm + cm);
+            m_label[row * 3 + col] = text;
+            text += WStrLen(text) + 1;
+            WriteSignedN(CatEnd(text, L"/"), CellDm(row, col));
+            m_value[row * 3 + col] = text;
+            text += WStrLen(text) + 1;
         }
     }
     BuildPanel();
@@ -254,11 +328,10 @@ void C_vt_003AB5C8::LayoutMeters()
     int root = g_feTexDict.m_textureId;
     CVec2 pivot(0.0f, 0.0f);
     for (int i = 0; i < 3; i++) {
-        int cur = m_current;
-        int c = CellC(i, cur);
-        int b = CellB(i, cur);
-        int a = CellA(i, cur);
-        int d = CellRest(i, cur);
+        int c = CellC(i, m_current);
+        int b = CellB(i, m_current);
+        int a = CellA(i, m_current);
+        int d = CellRest(i, m_current);
         CFeSpriteSetup *s = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer + 2);
         m_d[i] = (CFeSprite *)s;
         CVec2 anchor(g_meterPosX[i], g_meterPosY[i]);

@@ -2,6 +2,7 @@
 #include "ai/aigaps.h"
 extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
+// g_k3A7950 (20.0f), which AIBehaviour_SimilarProgress loads by address: ai_003.consts.nogl.cpp.
 #include "ai/aituning.h"
 #include "audio/sound3d.h"
 #include "debug/entitymgr.h"
@@ -83,8 +84,6 @@ extern "C" __declspec(dllexport) void HarnessEntry3(CAIBehaviour *b, int op)
         b->m_20 = false;
         if (AIBehaviour_PickTarget(b))
             g_sink = 3;
-    } else if (op == 1) {
-        AIBehaviour_Steer(b);
     } else if (AIBehaviour_StartPass(b)) {
         g_sink = 4;
     }

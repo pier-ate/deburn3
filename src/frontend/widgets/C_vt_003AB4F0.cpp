@@ -31,9 +31,9 @@ void CB3BackgroundComponent::Update()
 {
     int parent = g_feTexDict.m_textureId;
     CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(parent, m_layer + 2);
+    Raw<CFeSprite *>(0x38) = spr;
     float base = g_fe_56FD1C;
     CVec2 uv0(base, base);
-    Raw<CFeSprite *>(0x38) = spr;
     CVec2 uv1(g_fe_56FDD8 - base, g_fe_56FDFC - base);
     CVec2 size(g_fe_56FD78, g_fe_56FDEC);
     CVec2 pivot(0.0f, 0.0f);
@@ -103,6 +103,43 @@ static __forceinline void FadeImage(CFeSprite *s, float anchorY, const int *uv, 
 
 // The two icon quads: two floats in place of the texture, four uv dwords.
 static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
+                                   const CVec4 &colour, const CVec2 &sz)
+{
+    ((float *)s)[0xC] = f0;
+    ((float *)s)[0xD] = f1;
+    int *raw = (int *)s;
+    raw[8] = uv[0];
+    raw[9] = uv[1];
+    raw[0xA] = uv[2];
+    raw[0xB] = uv[3];
+    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), sz, colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+}
+// The first icon quad also reads the icon height (between its two uv pairs), which the second reuses.
+static __forceinline float FadeIconSized(CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
+                                         const CVec4 &colour)
+{
+    ((float *)s)[0xC] = f0;
+    ((float *)s)[0xD] = f1;
+    CVec2 *uvs = (CVec2 *)((char *)s + 0x20);
+    uvs[0] = ((const CVec2 *)uv)[0];
+    float h = g_fe_56FD64;
+    uvs[1] = ((const CVec2 *)uv)[1];
+    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(g_fe_56FD58, h), colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+    return h;
+}
+static __forceinline void FadeIconSized(float h, CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
+                                        const CVec4 &colour)
+{
+    ((float *)s)[0xC] = f0;
+    ((float *)s)[0xD] = f1;
+    int *raw = (int *)s;
+    raw[8] = uv[0];
+    raw[9] = uv[1];
+    raw[0xA] = uv[2];
+    raw[0xB] = uv[3];
+    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(g_fe_56FD58, h), colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+}
+static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
                                    const CVec4 &colour)
 {
     ((float *)s)[0xC] = f0;
@@ -116,7 +153,7 @@ static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float 
              (PFN_FeSpriteFn)DrawFeQuadIcon90);
 }
 
-// FUNCTION: 0x000b9d10 ?FadeTo@CB3BackgroundComponent@@QAEXM@Z (NONMATCHING prologue/frame, the 4-sprite alloc loop and the stores of each sprite match structurally; scheduling differs: the game loads g_fe_56FD58 into XMM2 right after the target compare (hoisted, shared by the SetImage pos and all Place sizes) and keeps target in XMM5 where ours has XMM4, with pos/size locals stored in another order; tried: one build (FadeImage/FadeIcon forceinline helpers over CFeSprite::Place))
+// FUNCTION: 0x000b9d10 ?FadeTo@CB3BackgroundComponent@@QAEXM@Z
 // Sets the fader to `target` (0..1): allocates its five sprites on first use, rebuilds the
 // camera-tinted image (+0x34) with alpha = target and refreshes the four overlay quads.
 void CB3BackgroundComponent::FadeTo(float target)
@@ -134,16 +171,16 @@ void CB3BackgroundComponent::FadeTo(float target)
         tint.w = target;
         if (!Raw<CFeSprite *>(0x34))
             Raw<CFeSprite *>(0x34) = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
-        CVec2 pos(g_fe_56FD58, g_fe_56FD54);
+        CVec2 size(g_fe_56FD58, g_fe_56FD54);
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 size(0.0f, g_fe_56FD0C);
+        CVec2 pos(0.0f, g_fe_56FD0C);
         Raw<CFeSprite *>(0x34)->SetImage(&pos, &pivot, &size, &tint, g_feTexture464658, &g_fe_56FD68, &g_fe_56FD70, 0);
     }
     const CVec4 &cam = *(const CVec4 *)g_feCameraTarget;
     FadeImage(Raw<CFeSprite *>(0x24), 0.0f, g_fe_56FD98, cam);
     FadeImage(Raw<CFeSprite *>(0x30), g_fe_56FDC4, g_fe_56FDB0, cam);
-    FadeIcon(Raw<CFeSprite *>(0x28), g_fe_56FE18, 1.0f, target, g_fe_56FD30, cam);
-    FadeIcon(Raw<CFeSprite *>(0x2C), g_fe_56FDA8, target, 1.0f, g_fe_56FE08, cam);
+    float h = FadeIconSized(Raw<CFeSprite *>(0x28), g_fe_56FE18, 1.0f, target, g_fe_56FD30, cam);
+    FadeIconSized(h, Raw<CFeSprite *>(0x2C), g_fe_56FDA8, target, 1.0f, g_fe_56FE08, cam);
 }
 
 // esc66 (esc44 wrapper): called straight from Slot0's aligned body, CB3FrontEnd::StreamReady 0x151D0's callee
@@ -153,9 +190,19 @@ static __forceinline bool IconStreamReady()
     return g_frontEnd.StreamReady();
 }
 
-// FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@ (NONMATCHING the game has an `and esp,-8` frame (EBX=this, EDI/ESI saved, limit at [esp+0x10]); ours has a plain EBP frame with ESI=this because the harness does not put Slot0 in alignment mode (stand-ins for Start/Update/FadeTo/Setup need ALIGN_NEED + an aligned provider, R7b) and uses the limit variable as the minss operand through the arg slot; control flow, x87 time conversion and jump-table cases are written to the decoded game flow; tried: one build)
-// esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size) and its stand-in given the real body
-// (this=ESI, size=ECX, pivot=EDI): 254 -> 140.
+// The 64..352 box the movie shows in, drawn through the front-end camera.
+static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
+{
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 size(g_fe_56FD58, 352.0f);
+    CVec2 anchor(0.0f, 64.0f);
+    g_feCamera.Setup(spr, &anchor, colour, &pivot, &size);
+}
+
+// FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@ (NONMATCHING 98.4%: m_fade*g_fe_56FDCC and m_fade+dt load
+// the other operand first (VC canonicalises; a float& to m_fade over the ramp block fixes both but then the
+// post-LoadMovie zero becomes `movaps xmm1,xmm0` instead of `xorps xmm1,xmm1`); `mov esi,g_feCamera` is
+// scheduled after the Setup leas)
 // Per-frame update (slot 0; the argument is the frame time as a float): fades by m_style, loads
 // the movie and sets the camera sprite up once it streams.
 void CB3BackgroundComponent::Slot0(int arg)
@@ -188,22 +235,23 @@ void CB3BackgroundComponent::Slot0(int arg)
             if (g_feFlag_55927D) {
                 Start(0);
                 Update();
-                m_64 = g_feFlag_55927D;
-                return;
+            } else {
+                Close();
             }
-            Close();
             m_64 = g_feFlag_55927D;
         }
         return;
-    case 9:
-        if (g_feFlag_55927D != m_64) {
-            m_64 = g_feFlag_55927D;
-            if (g_feFlag_55927D)
+    case 9: {
+        bool flag = g_feFlag_55927D;
+        if (flag != m_64) {
+            m_64 = flag;
+            if (flag)
                 FadeTo(1.0f);
             else
                 FadeTo(0.8f);
         }
         return;
+    }
     default:
         return;
     }
@@ -223,14 +271,11 @@ void CB3BackgroundComponent::Slot0(int arg)
             speed = 1.0f;
             m_fade = -1.0f;
         }
-        m_fade = m_fade + dt;
+        m_fade += dt;
         FadeTo((limit - 1.0f) * speed + 1.0f);
     }
     if (m_65 && m_67 && m_66 && g_fe_4D4244 == 0x17) {
-        CVec2 pivot(0.0f, 0.0f);
-        CVec2 size(g_fe_56FD58, 352.0f);
-        CVec2 anchor(0.0f, 64.0f);
-        g_feCamera.Setup((CFeSpriteDef *)m_handle, &anchor, (const CVec4 *)((char *)this + 0x10), &pivot, &size);
+        SetupMovieBox((CFeSpriteDef *)m_handle, (const CVec4 *)((char *)this + 0x10));
         m_65 = false;
     }
 }
@@ -243,128 +288,201 @@ extern CVec4   g_feListColour;          // 0x00557980 (placeholder name)
 extern CVec2   g_feUnitUV5576B0[2];     // 0x005576B0 (uv0, uv1 of the unit rectangle)
 extern CTexture *g_feTexture464718;     // 0x00464718
 
-// FUNCTION: 0x000b9620 ?Open@CB3BackgroundComponent@@ (NONMATCHING draft from the disassembly, harness-visible since p563; this on the stack, mode on the stack, ret 8)
+// FUNCTION: 0x000b9620 ?Open@CB3BackgroundComponent@@ (NONMATCHING 95.9%: every instruction and register is the
+// game's except the stack slots of the case-local vectors and spills (ours 8 lower; cases 3/6 and 2 reversed) and
+// `mov esi,g_feCamera` scheduled after the Setup leas; this on the stack, mode on the stack, ret 8)
 // Opens the fader/overlay in `mode`: 0/1 a 64..352 box (over the movie when the loader mode is 0x17), fading
 // to 0.8 / out; 2 the full-screen movie picture plus a 10x10 marker sprite; 3/6 a plain full-screen rectangle;
 // 5 the letterbox texture; 9 fade to 1.0/0.8; 10 the movie box fading in; 11 no sprite; others restart.
-bool CB3BackgroundComponent::Open(int mode)
+#pragma inline_depth(0)
+extern const float g_k3A7F34;  // 0x003A7F34
+bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
 {
-    CONV_STACK_THIS();                  // this and mode on the stack, ret 8 (as the old stand-ins; keeps the callers' matches)
-    CONV_STACK(mode);
+    // MATCH_VOLATILE: the game never enregisters `mode` (a byte read of its stack slot for m_style, a fresh
+    // load for the switch). CONV_STACK(mode), CONV_STACK_ASM(mode) and `*(char *)&mode` all let VC keep it
+    // in ECX, which shifts every register of the prologue (92.0% with volatile, 90.0% without).
+    struct V2 { float x, y; };
+    CONV_STACK_THIS();
+    int texId;
+    V2 pos, size, pivot;
     int layer = m_layer;
-    int texId = g_feTexDict.m_textureId;
+    int l1 = m_layer + 1;
+    int l2 = m_layer + 2;
     m_active = true;
     m_0B = false;
+    texId = g_feTexDict.m_textureId;
     m_style = (char)mode;
     m_64 = g_feFlag_55927D;
     m_fade = -1.0f;
     m_fadeTime = -1.0f;
     m_68 = false;
-    g_feTexDict.m_layers[layer + 2].mode = 16;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
-    CVec4 &tint = *(CVec4 *)((char *)this + 0x10);
+    g_feTexDict.m_layers[l2].mode = 16;
+    g_feTexDict.m_layers[l1].mode = 8;
     switch (mode) {
-    case 0:
-    case 1: {
-        m_handle = (int)g_feTexDict.Alloc(texId, layer);
-        if (mode == 0) {
-            if (g_fe_4D4248 != 0x1A) {
-                g_frontEnd.Func_154A0();
-                g_fe_4D4248 = 0x1A;
-            }
-        } else {
-            g_fe_4D4248 = 0x1A;
-        }
-        tint = *(const CVec4 *)g_feCameraTarget;
-        CVec2 size(g_fe_56FD58, 352.0f);
-        CVec2 anchor(0.0f, 64.0f);
-        CVec2 pivot(0.0f, 0.0f);
-        if (g_fe_4D4244 == 0x17) {
-            g_feCamera.Setup((CFeSpriteDef *)m_handle, &anchor, &tint, &pivot, &size);
-        } else {
-            m_67 = false;
-            m_66 = false;
-            m_65 = true;
-            ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feListColour);
-        }
-        FadeTo(mode == 0 ? 0.8f : -1.0f);
-        Update();
-        return true;
-    }
-    case 2: {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
-        m_handle = (int)spr;
-        CVec2 size(g_fe_56FD58, 480.0f);
-        CVec2 anchor(0.0f, 0.0f);
-        CVec2 pivot(0.0f, 0.0f);
-        g_feCamera.Setup(spr, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size);
-        CFeSprite *mark = (CFeSprite *)g_feTexDict.Alloc(texId, layer + 2);
-        *(CFeSprite **)((char *)this + 0x38) = mark;
-        CVec2 pos(0.0f, 0.0f);
-        CVec2 mpivot(0.0f, 0.0f);
-        CVec2 msize(10.0f, 10.0f);
-        CVec4 colour(_mm_setzero_ps());
-        mark->SetImage(&pos, &mpivot, &msize, &colour, g_feTexture464658, &g_feUnitUV5576B0[0], &g_feUnitUV5576B0[1], 0);
-        return true;
-    }
     case 3:
     case 6: {
         CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
         m_handle = (int)spr;
-        CVec2 size(g_fe_56FD58, g_fe_56FDE8);
-        CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(0.0f, 0.0f);
-        spr->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+        V2 size, pivot, anchor;
+        size.x = g_fe_56FD58;
+        size.y = g_fe_56FDE8;
+        pivot.x = 0.0f;
+        pivot.y = 0.0f;
+        anchor.x = 0.0f;
+        anchor.y = 0.0f;
+        spr->SetupRect((CVec2 *)&anchor, (CVec2 *)&pivot, (CVec2 *)&size, &g_feListColour);
         return true;
     }
-    case 5: {
-        CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
-        m_handle = (int)spr;
-        CVec2 pos(0.0f, 64.0f);
-        CVec2 pivot(0.0f, 0.0f);
-        CVec2 size(g_fe_56FD58, 384.0f);
-        spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464718, &g_feUnitUV5576B0[0],
-                      &g_feUnitUV5576B0[1], 0);
-        break;
+    case 1: {
+        m_handle = (int)g_feTexDict.Alloc(texId, layer);
+        g_fe_4D4248 = 0x1A;
+        *(CVec4 *)((char *)this + 0x10) = *(const CVec4 *)g_feCameraTarget;
+        if (g_fe_4D4244 == 0x17) {
+            V2 size, anchor, pivot;
+            size.x = g_fe_56FD58;
+            size.y = 352.0f;
+            pivot.x = 0.0f;
+            pivot.y = 0.0f;
+            anchor.x = 0.0f;
+            anchor.y = 64.0f;
+            g_feCamera.Setup((CFeSpriteDef *)m_handle, (CVec2 *)&anchor, (CVec4 *)((char *)this + 0x10), (CVec2 *)&pivot, (CVec2 *)&size);
+        } else {
+            V2 size, anchor, pivot;
+            size.x = g_fe_56FD58;
+            size.y = 352.0f;
+            pivot.x = 0.0f;
+            pivot.y = 0.0f;
+            anchor.x = 0.0f;
+            anchor.y = 64.0f;
+            m_67 = false;
+            m_66 = false;
+            m_65 = true;
+            ((CFeSpriteDef *)m_handle)->SetupRect((CVec2 *)&anchor, (CVec2 *)&pivot, (CVec2 *)&size, &g_feListColour);
+        }
+        FadeTo(-1.0f);
+        Update();
+        return true;
     }
-    case 7:
-        return true;
-    case 8:
-        if (!m_64)
-            return true;
-        // fall through
-    default:
-        Start(0);
+    case 0: {
+        m_handle = (int)g_feTexDict.Alloc(texId, layer);
+        if (g_fe_4D4248 != 0x1A)
+            g_frontEnd.Func_154A0();
+        g_fe_4D4248 = 0x1A;
+        *(CVec4 *)((char *)this + 0x10) = *(const CVec4 *)g_feCameraTarget;
+        if (g_fe_4D4244 == 0x17) {
+            V2 size, anchor, pivot;
+            size.x = g_fe_56FD58;
+            size.y = 352.0f;
+            pivot.x = 0.0f;
+            pivot.y = 0.0f;
+            anchor.x = 0.0f;
+            anchor.y = 64.0f;
+            g_feCamera.Setup((CFeSpriteDef *)m_handle, (CVec2 *)&anchor, (CVec4 *)((char *)this + 0x10), (CVec2 *)&pivot, (CVec2 *)&size);
+        } else {
+            V2 size, anchor, pivot;
+            size.x = g_fe_56FD58;
+            size.y = 352.0f;
+            pivot.x = 0.0f;
+            pivot.y = 0.0f;
+            anchor.x = 0.0f;
+            anchor.y = 64.0f;
+            m_67 = false;
+            m_66 = false;
+            m_65 = true;
+            ((CFeSpriteDef *)m_handle)->SetupRect((CVec2 *)&anchor, (CVec2 *)&pivot, (CVec2 *)&size, &g_feListColour);
+        }
+        FadeTo(0.8f);
         Update();
         return true;
-    case 9:
-        FadeTo(m_64 ? 1.0f : 0.8f);
-        Update();
-        return true;
+    }
     case 10: {
         m_67 = true;
         m_66 = true;
         m_fade = 0.0f;
         CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
         m_handle = (int)spr;
-        CVec2 size(g_fe_56FD58, 352.0f);
-        CVec2 anchor(0.0f, 64.0f);
-        CVec2 pivot(0.0f, 0.0f);
-        g_feCamera.Setup(spr, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size);
+        V2 size, anchor, pivot;
+        size.x = g_fe_56FD58;
+        size.y = 352.0f;
+        pivot.x = 0.0f;
+        pivot.y = 0.0f;
+        anchor.x = 0.0f;
+        anchor.y = 64.0f;
+        g_feCamera.Setup(spr, (CVec2 *)&anchor, (const CVec4 *)g_feCameraTarget, (CVec2 *)&pivot, (CVec2 *)&size);
         FadeTo(-1.0f);
         Update();
         return true;
     }
+    case 2: {
+        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
+        m_handle = (int)spr;
+        size.x = g_fe_56FD58;
+        size.y = 480.0f;
+        pos.x = 0.0f;
+        pos.y = 0.0f;
+        pivot.x = 0.0f;
+        pivot.y = 0.0f;
+        g_feCamera.Setup(spr, (CVec2 *)&pivot, (const CVec4 *)g_feCameraTarget, (CVec2 *)&pos, (CVec2 *)&size);
+        CFeSprite *mark = (CFeSprite *)g_feTexDict.Alloc(texId, l2);
+        *(CFeSprite **)((char *)this + 0x38) = mark;
+        struct __declspec(align(16)) V4 { float x, y, z, w; } colour;
+        V2 mpos;
+        colour.x = 0.0f;
+        colour.y = 0.0f;
+        colour.z = 0.0f;
+        colour.w = 0.0f;
+        size.x = 10.0f;
+        size.y = 10.0f;
+        pivot.x = 0.0f;
+        pivot.y = 0.0f;
+        mpos.x = 0.0f;
+        mpos.y = 0.0f;
+        mark->SetImage((CVec2 *)&mpos, (CVec2 *)&pivot, (CVec2 *)&size, (CVec4 *)&colour, g_feTexture464658, &g_feUnitUV5576B0[0], &g_feUnitUV5576B0[1], 0);
+        return true;
+    }
+    case 5: {
+        CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
+        m_handle = (int)spr;
+        size.x = g_fe_56FD58;
+        size.y = 384.0f;
+        pivot.x = 0.0f;
+        pivot.y = 0.0f;
+        pos.x = 0.0f;
+        pos.y = 64.0f;
+        spr->SetImage((CVec2 *)&pos, (CVec2 *)&pivot, (CVec2 *)&size, (const CVec4 *)g_feCameraTarget, g_feTexture464718, &g_feUnitUV5576B0[0],
+                      &g_feUnitUV5576B0[1], 0);
+        break;
+    }
+    case 8:
+        if (!m_64)
+            return true;
+        // fall through
+    case 4:
+    default:
+        Start(0);
+        Update();
+        return true;
+    case 7:
+        return true;
+    case 9:
+        if (m_64) {
+            FadeTo(1.0f);
+            Update();
+            return true;
+        }
+        FadeTo(0.8f);
+        Update();
+        return true;
     case 11:
         m_handle = 0;
-        tint = *(const CVec4 *)g_feCameraTarget;
+        *(CVec4 *)((char *)this + 0x10) = *(const CVec4 *)g_feCameraTarget;
         break;
     }
     FadeTo(-1.0f);
     Func_BA1C0(-1.0f);
     return true;
 }
-
+#pragma inline_depth()
 // ---- 0xBA1C0 (promoted from the mvploop84 MVP draft; this=ESI, t on the stack, ret 4) ----
 // The sibling of FadeTo for the loader picture: allocates its four sprites at +0x38/+0x3C/+0x40/+0x44 (layer + 2)
 // on first use and lays them out over g_feTexture464660: +0x38 the picture at (0, 0) with its original size
@@ -432,35 +550,38 @@ void CB3BackgroundComponent::Func_BA1C0(float t)
     BA1C0Sprite(Raw<CFeSprite *>(0x40), g_fe_56FDA8, p, p * 0.0625f - base, flag, 1.0f, false, base, right, width);
 }
 
-// FUNCTION: 0x000ba990 (NONMATCHING only the `xor ebx,ebx` zero is scheduled after the m_67/m_66 stores and the +0x20 load (game: before them); this=EAX, the precomputed layer+k locals, the rolled do-while over +0x24/+0x38 and the m_65 store slot match; tried: layer locals in game lea order, m_65 after a copy of the +0x20 sprite (bool copy materialises setne), flag stores after the locals; sv46_03: ~20 orderings of the layer locals/m_67/m_66/m_65 stores, chained `m_67 = m_66 = true`, flags first, m_handle member vs copy local, indexed for loop - none moves the xor; suspect: scheduler tie on the constant-zero web, not source order; best score 8. M2 fixed a draft bug: +0x50 is freed in layer+5, not +1)
+// FUNCTION: 0x000ba990
+// (ddc: matches in this harness; earlier attempts (score 8) left the `xor ebx,ebx` after the m_67/m_66 stores.)
 // Closes the fader: frees its sprites (+0x20 layer, +0x4C/+0x58 layers 3/4, +0x50 layer 1, +0x54 layer 4, the
 // five +0x24 sprites in layer 1 and the five +0x38 sprites in layer 2).
+// Marks the background closed and frees all its allocations (main handle, four extra buffers
+// and the two rows of five per-slot buffers) back to the pool.
 void CB3BackgroundComponent::Close()
 {
     int layer = m_layer;
-    int layer1 = layer + 1;
-    int layer2 = layer + 2;
-    int layer5 = layer + 5;
-    int layer4 = layer + 4;
+    int layerPlus1 = layer + 1;
+    int layerPlus2 = layer + 2;
+    int layerPlus5 = layer + 5;
+    int layerPlus4 = layer + 4;
+    int layerPlus3 = layer + 3;
+    m_65 = false;
     m_67 = true;
     m_66 = true;
-    int layer3 = layer + 3;
-    char *p = (char *)this;
-    m_65 = false;
+    char *self = (char *)this;
     if (m_handle) { g_feTexDict.Free(layer, (void *)m_handle); m_handle = 0; }
-    void *&s4c = *(void **)(p + 0x4C);
-    if (s4c) { g_feTexDict.Free(layer3, s4c); s4c = 0; }
-    void *&s58 = *(void **)(p + 0x58);
-    if (s58) { g_feTexDict.Free(layer4, s58); s58 = 0; }
-    void *&s50 = *(void **)(p + 0x50);
-    if (s50) { g_feTexDict.Free(layer5, s50); s50 = 0; }
-    void *&s54 = *(void **)(p + 0x54);
-    if (s54) { g_feTexDict.Free(layer4, s54); s54 = 0; }
-    void **b = (void **)(p + 0x38);
-    int n = 5;
+    void *&buf4c = *(void **)(self + 0x4C);
+    if (buf4c) { g_feTexDict.Free(layerPlus3, buf4c); buf4c = 0; }
+    void *&buf58 = *(void **)(self + 0x58);
+    if (buf58) { g_feTexDict.Free(layerPlus4, buf58); buf58 = 0; }
+    void *&buf50 = *(void **)(self + 0x50);
+    if (buf50) { g_feTexDict.Free(layerPlus5, buf50); buf50 = 0; }
+    void *&buf54 = *(void **)(self + 0x54);
+    if (buf54) { g_feTexDict.Free(layerPlus4, buf54); buf54 = 0; }
+    void **slotBuf = (void **)(self + 0x38);
+    int remaining = 5;
     do {
-        if (b[-5]) { g_feTexDict.FreeInline(b[-5], layer1); b[-5] = 0; }
-        if (b[0]) { g_feTexDict.FreeInline(b[0], layer2); b[0] = 0; }
-        b++;
-    } while (--n);
+        if (slotBuf[-5]) { g_feTexDict.FreeInline(slotBuf[-5], layerPlus1); slotBuf[-5] = 0; }
+        if (slotBuf[0]) { g_feTexDict.FreeInline(slotBuf[0], layerPlus2); slotBuf[0] = 0; }
+        slotBuf++;
+    } while (--remaining);
 }

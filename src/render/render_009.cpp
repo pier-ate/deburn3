@@ -15,6 +15,7 @@
 #include "game/gameobj.h"                  // RwXbSetRenderStateOOL
 #include <math.h>
 #include "world/texanim.h"                 // g_texAnimPhase
+#include "cg1/viewcamera.h"
 
 extern float g_worldTime;               // 0x0060EA20 (debug/entitymgr.h)
 
@@ -41,6 +42,13 @@ struct SEnvFogView                      // starts at entry +0x10
     float m_fogRange;                   // +0x24 > 0 enables the fog states
 };
 
+// The negated colour of an environment entry.
+static inline CVec4 NegatedColour(const CVec4 &c)
+{
+    CVec4 n = -c;
+    return n;
+}
+
 extern float g_549E08;                  // 0x00549E08 (x of the fog vertex-shader constant)
 
 // FUNCTION: 0x00038d10 Render_Begin (NONMATCHING frame is 0x54 not 0x64: our neg temp shares a slot with lightB (game keeps 5 vec slots, lightB lowest, temp highest), fog fields addressed off entry base not entry+0x10; tried: local declaration orders x6, entry view at +0x0/+0x10)
@@ -49,21 +57,18 @@ extern float g_549E08;                  // 0x00549E08 (x of the fog vertex-shade
 void Render_Begin()
 {
     CVec4 col = g_environment.m_entries[g_environment.m_130].m_color;
-    CVec4 negCol = -col;
-    const SEnvFogView &e = *(const SEnvFogView *)((char *)&g_environment.m_entries[g_environment.m_130] + 0x10);
-    float m2 = -2.0f;
-    CVec4 lightB = *(CVec4 *)((char *)&g_graphicsManager + 0x660);
+    CVec4 negCol = NegatedColour(col);
+    const SEnvFogView &e = *(const SEnvFogView *)((char *) & g_environment.m_entries[g_environment.m_130] + 0x10);
+    CVec4 lightB = *(CVec4 *)(0x660 + (char *) & g_graphicsManager);
     SConst4 fog(g_549E08, 0.0f, e.m_fogEnd, 0.0f);
-    if (e.m_fogRange > 0.0f) {
+    float b;
+    float m2 = -2.0f;
+    if (0.0f < e.m_fogRange) {
         float a = e.m_fogEnd * 0.05f;
-        float b = (e.m_fogEnd - a) / e.m_fogRange + a;
-        int r = (int)(e.m_fogRGB[0] * 127.5f);
-        int g = (int)(e.m_fogRGB[1] * 127.5f);
-        int bl = (int)(e.m_fogRGB[2] * 127.5f);
-        unsigned rgb = (((r | 0xFFFFFF00) << 8 | (g & 0xFF)) << 8) | (bl & 0xFF);
-        RwXbSetRenderState(0x8A, rgb);
-        RwXbSetRenderState(0x5E, *(RwUInt32 *)&a);
-        RwXbSetRenderState(0x5F, *(RwUInt32 *)&b);
+        b = (e.m_fogEnd - a) / e.m_fogRange + a;
+        RwXbSetRenderState(0x8A, ((((((int)(127.5f * e.m_fogRGB[0])) | 0xFFFFFF00) << 8 | (((int)(e.m_fogRGB[1] * 127.5f)) & 0xFF)) << 8) | (((int)(e.m_fogRGB[2] * 127.5f)) & 0xFF)));
+        RwXbSetRenderState(0x5E, *(RwUInt32 *) & a);
+        RwXbSetRenderState(0x5F, *(RwUInt32 *) & b);
         RwXbSetRenderState(0x5D, 3);
         RwXbSetRenderState(0x5C, 1);
     }
@@ -74,18 +79,18 @@ void Render_Begin()
     RwXbSetRenderState(0x3D, 0x40);
     RwXbSetRenderState(0x3A, 0x204);
     RwXbSetRenderState(0x9D, 0x3F666666);
-    RwXbSetStageState(0, 6, *(RwUInt32 *)&m2);
+    RwXbSetStageState(0, 6, *(RwUInt32 *) & m2);
     RwXbSetStageState(0, 3, 2);
     RwXbSetStageState(0, 4, 2);
     RwXbSetStageState(0, 5, 2);
-    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+    D3DDevice_SetVertexShaderConstant4(0x70, (char *) & g_graphicsManager + 0x5C0);
     D3DDevice_SetVertexShaderConstant1(0x61, &negCol);
     D3DDevice_SetVertexShaderConstant1(0x60, &lightB);
 }
 
 // FUNCTION: 0x00039140
-// Puts the render and texture-stage states of the blur passes back to their defaults through the
-// RenderWare Xbox driver's deferred state queues, unbinds the stream and drops the held resource.
+// Restores the default render and texture-stage states after the blur passes (via the RenderWare Xbox
+// driver's deferred state queues), unbinds the vertex stream and releases the held resource.
 void ResetBlurPassStates()
 {
     RwXbSetRenderState(0x93, 0x900);
@@ -115,9 +120,9 @@ void ResetBlurPassStates()
 // render states and stage 0 reading the second blur texture.
 void SetBlurPassStates()
 {
-    SConst4 t(16777200.0f, 0.0f, 0.5f, -0.5f);  // esc62: the game's 0x4B7FFFF0 (0x386FD8), not 2^24
-    SConst4 c = t;
-    D3DDevice_SetVertexShaderConstant1(100, &c);
+    SConst4 blurConstants(16777200.0f, 0.0f, 0.5f, -0.5f);  // esc62: the game's 0x4B7FFFF0 (0x386FD8), not 2^24
+    SConst4 shaderConstant = blurConstants;
+    D3DDevice_SetVertexShaderConstant1(100, &shaderConstant);
     RwXbSetVertexShader(g_graphicsManager.m_blurVS);
     RwXbSetPixelShader(g_graphicsManager.m_blurPS);
     RwXbSetRenderState(0x3B, 0);
@@ -141,9 +146,9 @@ void SetBlurPassStates()
 // and the stage states of two stages (stage 0 reading the trail texture, stage 1 a bump matrix).
 void SetTrailPassStates()
 {
-    SConst4 t(0.0f, 0.0f, 0.5f, -0.5f);
-    SConst4 c = t;
-    D3DDevice_SetVertexShaderConstant1(100, &c);
+    SConst4 constTemplate(0.0f, 0.0f, 0.5f, -0.5f);
+    SConst4 shaderConst = constTemplate;
+    D3DDevice_SetVertexShaderConstant1(100, &shaderConst);
     RwXbSetRenderState(0x40, 1);
     RwXbSetRenderState(0x3B, 1);
     RwXbSetRenderState(0x43, 0x01010101);
@@ -159,8 +164,8 @@ void SetTrailPassStates()
     RwXbSetStageState(0, 4, 3);
     RwXbSetStageState(0, 0, 1);
     RwXbSetStageState(0, 1, 1);
-    float m1 = -1.0f;
-    RwXbSetStageState(0, 6, *(RwUInt32 *)&m1);
+    float minusOne = -1.0f;
+    RwXbSetStageState(0, 6, *(RwUInt32 *)&minusOne);
     g_rwXbStageTexture[1] = (void *)GM_WORD(0x4A8);
     RwXbSetStageState(1, 0, 3);
     RwXbSetStageState(1, 1, 3);
@@ -168,22 +173,18 @@ void SetTrailPassStates()
     RwXbSetStageState(1, 0x17, 0);
     RwXbSetStageState(1, 0x19, 0);
     RwXbSetStageState(1, 0x18, 0);
-    float h = 0.5f;
-    RwXbSetStageState(1, 0x16, *(RwUInt32 *)&h);
+    float half = 0.5f;
+    RwXbSetStageState(1, 0x16, *(RwUInt32 *)&half);
     RwXbSetStageState(1, 0x17, 0);
     RwXbSetStageState(1, 0x19, 0);
-    RwXbSetStageState(1, 0x18, *(RwUInt32 *)&h);
+    RwXbSetStageState(1, 0x18, *(RwUInt32 *)&half);
 }
 
 // FUNCTION: 0x0003a740
-// esc31: Rotation (0x11900) takes the axis in EAX and the return slot on the stack only when it calls
-// Normalise out of line, i.e. with the game's inliner thresholds (driver HARNESS-LINK /d2:"-inlT56
-// -inlfcsw20"); `rotate` arrives in BL because SetBox is an out-of-line copy of a header inline
-// (a COMDAT callee clobbers all scratch registers as far as its callers know).
 // Sets the volume up for one draw: geometry, range test, an optional spin about z driven by the
-// world clock (`spin` turns per second), the type's state, and the vertex stream.
+// world clock (`turnsPerSecond` turns per second), the type's state, and the vertex stream.
 void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, float nearDist,
-                         float farDist, float spin, bool rotate)
+                         float farDist, float turnsPerSecond, bool rotate)
 {
     vertexBuffer = vb;
     rangeMode = mode;
@@ -196,7 +197,7 @@ void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, fl
         axis.x = 0.0f;
         axis.y = 0.0f;
         axis.z = 1.0f;
-        float radians = g_worldTime * spin * 6.2831855f;
+        float radians = g_worldTime * turnsPerSecond * 6.2831855f;
         matrix = CMatrix::Rotation(axis, radians * g_k395D78);
     }
     SetType(type);
@@ -226,14 +227,16 @@ struct SRgba { float x, y, z, w; };
 
 static inline DWORD GmShader(int off) { return *(DWORD *)((char *)&g_graphicsManager + off); }
 
-// FUNCTION: 0x0003a3c0 ?SetTypeB@CLightVolume@@QAEXPAH@Z (NONMATCHING only `mov ecx,0x63` follows `lea edx` (game: before; the game's other 0x34F840 sites set EDX first); esc124: flags is one unsigned short (the scroll test `flags & 0x200`, not a byte flags2) fixed the stage-state block's ECX/EDX, 17 -> 6; esc124 also tried: the D3DDevice_SetVertexShaderConstant(3,&v,1) dispatcher with a NotInline stand-in (10), v.y before v.z (8), float x local (17), pointer/INT locals for the args (6); earlier: CVec4 col/c/v locals per arm, stage value in a local, value as *2 / ?4:0 / ((f>>1)&1)<<2, (f2>>1)&1, (f&1)==1, v.y=v.z=0, D3DDevice_SetVertexShaderConstant(3,&v,1) inline (NotInline unresolved in harness); suspect: the game has one more integer use of constant 1 (EBX): permuter's wrong `flags2 & (bool)2` (test [esi+0x25],bl) fixes the whole stage block, score 11; esc187: (float)floor as SetType (6), the 0x93 ternary (65), SetType's whole tail (67), a second driver site through a table entry as 0x1AD66D (46); SetType 0x393C0 has the same join block and gets the order right; best score 6)
-// Binds the shaders, constants and render state a light-volume type needs (sibling of SetType).
-void CLightVolume::SetTypeB(int *t)
+// FUNCTION: 0x0003a3c0 ?SetTypeB@CLightVolume@@QAEXPAH@Z
+// Binds the vertex/pixel shaders, pixel-shader constant, texture and render state for a light-volume
+// type record (sibling of SetType). The scroll constant is built and sent in each arm of the flag test
+// (a CVec4 per arm): the tail-merged call puts `mov ecx,0x63` before `lea edx` as the game does.
+void CLightVolume::SetTypeB(int *typeRecord)
 {
-    SLightTypeB *ty = (SLightTypeB *)t;
-    type = t;
+    SLightTypeB *rec = (SLightTypeB *)typeRecord;
+    type = typeRecord;
     RwXbSetRenderState(0x43, 0x10101);
-    switch (*t) {
+    switch (*typeRecord) {
     case 4:
         RwXbSetVertexShader(GmShader(0x418));
         RwXbSetPixelShader(GmShader(0x41C));
@@ -242,16 +245,16 @@ void CLightVolume::SetTypeB(int *t)
         g_2dBoundTexture = NULL;
         return;
     case 10: {
-        CVec4 col = *(const CVec4 *)((char *)&g_environment + 0x60);
-        CVec4 c;
-        c.x = col.x;
-        c.y = col.y;
-        c.z = col.z;
-        c.w = ty->factor;
+        CVec4 envColor = *(const CVec4 *)((char *)&g_environment + 0x60);
+        CVec4 psConst;
+        psConst.x = envColor.x;
+        psConst.y = envColor.y;
+        psConst.z = envColor.z;
+        psConst.w = rec->factor;
         RwXbSetVertexShader(GmShader(0x3F0));
         RwXbSetPixelShader(GmShader(0x410));
         RwXbSetRenderStateOOL(0x43, 0x1010101);
-        D3DDevice_SetPixelShaderConstant(0, &c, 1);
+        D3DDevice_SetPixelShaderConstant(0, &psConst, 1);
         break;
     }
     case 3:
@@ -259,51 +262,56 @@ void CLightVolume::SetTypeB(int *t)
         RwXbSetPixelShader(GmShader(0x400));
         break;
     case 6: {
-        CVec4 c;
-        c.x = 0.0f;
-        c.y = 0.0f;
-        c.z = 0.0f;
-        c.w = ty->factor;
+        CVec4 psConst;
+        psConst.x = 0.0f;
+        psConst.y = 0.0f;
+        psConst.z = 0.0f;
+        psConst.w = rec->factor;
         RwXbSetVertexShader(GmShader(0x3F0));
         RwXbSetPixelShader(GmShader(0x404));
-        D3DDevice_SetPixelShaderConstant(0, &c, 1);
+        D3DDevice_SetPixelShaderConstant(0, &psConst, 1);
         break;
     }
     default: {
-        CVec4 c;
-        c.x = 0.0f;
-        c.y = 0.0f;
-        c.z = 0.0f;
-        c.w = ty->factor;
+        CVec4 psConst;
+        psConst.x = 0.0f;
+        psConst.y = 0.0f;
+        psConst.z = 0.0f;
+        psConst.w = rec->factor;
         RwXbSetVertexShader(GmShader(0x3F0));
         RwXbSetPixelShader(GmShader(0x400));
-        D3DDevice_SetPixelShaderConstant(0, &c, 1);
+        D3DDevice_SetPixelShaderConstant(0, &psConst, 1);
         break;
     }
     }
-    if (ty->textures)
-        g_2dBoundTexture = ty->textures[ty->texIndex];
+    if (rec->textures)
+        g_2dBoundTexture = rec->textures[rec->texIndex];
     else
         g_2dBoundTexture = NULL;
     RwXbSetRenderState(0x40, 1);
     RwXbSetRenderState(0x97, 0);
-    if (ty->flags & 1)
+    if (rec->flags & 1)
         RwXbSetRenderState(0x3B, 1);
     else
         RwXbSetRenderState(0x3B, 0);
-    RwXbSetStageState(0, 0xB, (ty->flags & 2) << 1);
-    if (ty->flags & 0x20)
+    RwXbSetStageState(0, 0xB, (rec->flags & 2) << 1);
+    if (rec->flags & 0x20)
         RwXbSetRenderState(0x93, 0);
     else
         RwXbSetRenderState(0x93, g_rsDefault93);
-    CVec4 v;
-    if (ty->flags & 0x200)
-        v.x = 1.0f - (ty->scroll - floor(ty->scroll));
-    else
-        v.x = 0.0f;
-    v.z = 0.0f;
-    v.y = 0.0f;
-    D3DDevice_SetVertexShaderConstant1(0x63, &v);
+    if (rec->flags & 0x200) {
+        CVec4 scrollConst;
+        scrollConst.x = 1.0f - (rec->scroll - floor(rec->scroll));
+        scrollConst.y = 0.0f;
+        scrollConst.z = 0.0f;
+        D3DDevice_SetVertexShaderConstant1(0x63, &scrollConst);
+    } else {
+        CVec4 scrollConst;
+        scrollConst.x = 0.0f;
+        scrollConst.y = 0.0f;
+        scrollConst.z = 0.0f;
+        D3DDevice_SetVertexShaderConstant1(0x63, &scrollConst);
+    }
 }
 
 // ---- 0x393C0 CLightVolume::SetType (first drafted from the disassembly in mvp_loop18) ----
@@ -331,20 +339,20 @@ struct SLightTypeA
 // B3_MVP_CULL_WORKAROUND (mvp_loop19r) is OFF since mvploop24: with the camera following the car (round 20)
 // and the physics fixes (round 22) the light chains draw with the original's CULLMODE; see the end of SetType.
 // FUNCTION: 0x000393c0 ?SetType@CLightVolume@@QAEXPAH@Z NONMATCHING
-// NONMATCHING: frame size (0x98), case order, jump table and the per-case code shapes agree; the
-// stack slots of the per-case CVec4 locals differ (game: pc 0x10, vc 0x20, e 0x30, splat temp 0x5c;
-// ours: vc 0x20, pc 0x30, splat 0x4c, e 0x50), so the tail (shared SetPixelShaderConstant push) is laid
-// out differently. Tried: one function-scope pc, per-case block locals + ps pointer, case order from the
-// jump table, if/else vertex-shader select (fixed the sbb/neg select), local declaration order.
+// Each case sends its own pixel-shader constant (the game cross-jumps the calls' tails); the scroll
+// constant is built per arm as in SetTypeB, which also puts every stack slot where the game has it.
+// Case 8 sets pc.w in each arm (that places the pending pop after the w load, as the game does).
+// NONMATCHING (97.3%): case 2 loads g_currentView into EAX (game: ECX), which rotates the scratch
+// registers of case 2 and the default case; cases 6/10/default compute `lea` before `add esp,8`
+// (game: after), so 6/9/10 cross-jump into the default's add/push.
 void CLightVolume::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;
     type = t;
-    const CVec4 *ps;                     // pixel constant 0
     const CVec4 &env = *(const CVec4 *)((char *)&g_environment + 0x60);
     switch (*t) {
     case 7: {
-        CVec4 pc, vc;
+        CVec4 vc, pc;
         vc.x = 1.0f; vc.y = 0.0f; vc.z = 0.0f; vc.w = ty->b;
         CVec4 e = env * ty->a;
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
@@ -354,11 +362,11 @@ void CLightVolume::SetType(int *t)
             RwXbSetVertexShader(GmShader(0x3F4));
         RwXbSetPixelShader(GmShader(0x40C));
         D3DDevice_SetVertexShaderConstant1(0x62, &vc);
-        ps = &pc;
+        D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
     case 1: {
-        CVec4 pc, vc;
+        CVec4 vc, pc;
         vc.x = 1.0f; vc.y = 0.0f; vc.z = 0.0f; vc.w = ty->b;
         CVec4 e = env * ty->a;
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
@@ -370,18 +378,18 @@ void CLightVolume::SetType(int *t)
         if (ty->flags & 0x10)
             RwXbSetRenderStateOOL(0x3D, 4);
         D3DDevice_SetVertexShaderConstant1(0x62, &vc);
-        ps = &pc;
+        D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
     case 3: {
-        CVec4 e = env;
         CVec4 vc, pc;
         vc.x = 0.5f; vc.y = 320.0f; vc.z = 240.0f; vc.w = -240.0f;
+        CVec4 e = env;
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
         RwXbSetVertexShader(GmShader(0x484));
         RwXbSetPixelShader(GmShader(0x488));
         D3DDevice_SetVertexShaderConstant1(0x64, &vc);
-        ps = &pc;
+        D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
     case 10: {
@@ -390,7 +398,7 @@ void CLightVolume::SetType(int *t)
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
         RwXbSetVertexShader(GmShader(0x3F0));
         RwXbSetPixelShader(GmShader(0x410));
-        ps = &pc;
+        D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
     case 6: {
@@ -398,7 +406,7 @@ void CLightVolume::SetType(int *t)
         pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
         RwXbSetVertexShader(GmShader(0x3F0));
         RwXbSetPixelShader(GmShader(0x404));
-        ps = &pc;
+        D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
     case 4:
@@ -415,24 +423,32 @@ void CLightVolume::SetType(int *t)
     case 8: {
         CVec4 pc;
         RwXbSetVertexShader(GmShader(0x424));
-        pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
         if (ty->flags & 0x18) {
             RwXbSetPixelShader(GmShader(0x42C));
+            pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f;
+            pc.w = ty->factor;
         } else if (ty->flags & 0x80) {
             RwXbSetPixelShader(GmShader(0x430));
-            pc.x = env.x; pc.y = env.y; pc.z = env.z;
+            CVec4 e = env;
+            pc.x = e.x; pc.y = e.y; pc.z = e.z;
+            pc.w = ty->factor;
         } else {
             RwXbSetPixelShader(GmShader(0x428));
+            pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f;
+            pc.w = ty->factor;
         }
-        ps = &pc;
+        D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
     case 9: {
         CVec4 pc;
         pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
         RwXbSetVertexShader(GmShader(0x420));
-        RwXbSetPixelShader(GmShader((ty->flags & 0x18) ? 0x404 : 0x400));
-        ps = &pc;
+        if (ty->flags & 0x18)
+            RwXbSetPixelShader(GmShader(0x404));
+        else
+            RwXbSetPixelShader(GmShader(0x400));
+        D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
     case 2: {
@@ -441,16 +457,15 @@ void CLightVolume::SetType(int *t)
         c30.x = 1.0f; c30.y = 1.0f; c30.z = 1.0f; c30.w = 1.0f;
         CVec4 e = env * ty->a;
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
-        CMatrix m = ((const CQuatPos *)(*(char **)((char *)g_currentView + 0x68) + 0x20))->ToMatrix();
-        const float *r = (const float *)&m;
-        c10.x = r[0]; c10.y = r[1]; c10.z = r[2]; c10.w = 1.0f;
+        const CVec4 &right = g_currentView->m_target->m_placement.ToMatrix().row[0];
+        c10.x = right.x; c10.y = right.y; c10.z = right.z; c10.w = 1.0f;
         RwXbSetVertexShader(GmShader(0x3FC));
         RwXbSetPixelShader(GmShader(0x414));
         D3DDevice_SetVertexShaderConstant1(0x64, &pc);
         D3DDevice_SetVertexShaderConstant1(0x65, &c40);
         D3DDevice_SetVertexShaderConstant1(0x67, &c10);
         D3DDevice_SetVertexShaderConstant1(0x68, &c30);
-        ps = &pc;
+        D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
     default: {
@@ -458,12 +473,14 @@ void CLightVolume::SetType(int *t)
         pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
         RwXbSetVertexShader(GmShader(0x3F0));
         RwXbSetPixelShader(GmShader(0x400));
-        ps = &pc;
+        D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
     }
-    D3DDevice_SetPixelShaderConstant(0, ps, 1);
-    g_2dBoundTexture = ty->textures ? ty->textures[ty->texIndex] : NULL;
+    if (ty->textures)
+        g_2dBoundTexture = ty->textures[ty->texIndex];
+    else
+        g_2dBoundTexture = NULL;
     if (*t == 3) {
         RwXbSetStageState(1, 0, 3);
         RwXbSetStageState(1, 1, 3);
@@ -489,24 +506,21 @@ void CLightVolume::SetType(int *t)
         RwXbSetRenderState(0x3C, 0);
     }
     RwXbSetStageState(0, 0xB, (ty->flags & 2) << 1);
-    RwXbSetRenderState(0x93, (ty->flags & 0x20) ? 0 : g_rsDefault93);
-    CVec4 v;
-    if (ty->flags & 0x200)
-        v.x = 1.0f - (ty->scroll - (float)floor(ty->scroll));
+    if (ty->flags & 0x20)
+        RwXbSetRenderState(0x93, 0);
     else
-        v.x = 0.0f;
-    v.y = 0.0f;
-    v.z = 0.0f;
-    D3DDevice_SetVertexShaderConstant1(0x63, &v);
-#ifdef B3_MVP_CULL_WORKAROUND
-    // MVP WORKAROUND (mvp_loop19r r12/r13), not the original's behaviour: with D3DRS_CULLMODE (0x93) =
-    // g_rsDefault93 (gm+0x9C4 = 0x900 CW after SetViewTransforms, as in the original) every light-chain
-    // triangle (the road, the sky dome, the near scenery) is culled, so their winding reaches the GPU
-    // flipped relative to the original. With culling off they draw with correct depth.
-    // mvploop24: no longer needed and not defined. The flip came from the camera, not from this binder:
-    // in round 19 the view still used the front end's car-show target. Now the D3D FRONTFACE/CULLMODE
-    // values, the viewport, the view/proj matrices and the strip parity at DrawLightChainA all equal the
-    // original's, and the road draws with culling on (mvploop24 r2/r6).
-    RwXbSetRenderState(0x93, 0);
-#endif
+        RwXbSetRenderState(0x93, g_rsDefault93);
+    if (ty->flags & 0x200) {
+        CVec4 scrollConst;
+        scrollConst.x = 1.0f - (ty->scroll - floor(ty->scroll));
+        scrollConst.y = 0.0f;
+        scrollConst.z = 0.0f;
+        D3DDevice_SetVertexShaderConstant1(0x63, &scrollConst);
+    } else {
+        CVec4 scrollConst;
+        scrollConst.x = 0.0f;
+        scrollConst.y = 0.0f;
+        scrollConst.z = 0.0f;
+        D3DDevice_SetVertexShaderConstant1(0x63, &scrollConst);
+    }
 }

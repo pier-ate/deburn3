@@ -165,55 +165,58 @@ void CSeries::Slot7()
 }
 
 // FUNCTION: 0x0002d5b0
+// Starts loading the given stage of the series: fills the link setup with the stage's track and event,
+// builds the track's gamedata path and switches the menu flow and game to the loading state.
 // esc131: matches since the track list is the member g_game.trackList (one base symbol with
 // g_game.current); as a separate global g_trackList the 8 was folded into every offset instead of
 // the original's `add ecx,8` (score 20).
 void CSeries::LoadStage(int stage)
 {
-    CLinkSetup *setup = (CLinkSetup *)((char *)g_game.current + 8);
+    CLinkSetup *linkSetup = (CLinkSetup *)((char *)g_game.current + 8);
     m_stage = stage;
-    CSeriesStage *s = &m_info->stages[stage];
-    setup->track = s->track;
-    setup->event = s->event;
-    g_game.trackList.GetTrackPath(setup->path, g_game.trackList.ids[g_game.trackList.Find(s->track)]);
-    strcat(setup->path, g_gamedataName);
+    CSeriesStage *stageInfo = &m_info->stages[stage];
+    linkSetup->track = stageInfo->track;
+    linkSetup->event = stageInfo->event;
+    g_game.trackList.GetTrackPath(linkSetup->path, g_game.trackList.ids[g_game.trackList.Find(stageInfo->track)]);
+    strcat(linkSetup->path, g_gamedataName);
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = 8;
     g_752D32 = false;
 }
 
-// FUNCTION: 0x0002d6c0 ?Score@CSeries@@QAEXXZ NONMATCHING: game keeps n in a stack slot and reloads it at the sort loop head, counts the copy loop down in EBX with the racer pointer in ESI, and holds sorted in BL; ours loads g_numRacers into EBX/EDX and copies sorted through a stack slot; tried: racer load first, n guard before copy loop, sorted-after-guard, pointer-walk do-swap, index do-swap, while-countdown copy loop; suspect: the loop-counter/n stack-slot layout; best score 89)
+// FUNCTION: 0x0002d6c0 ?Score@CSeries@@QAEXXZ
+// ddc/esc241: matches with the sort loop walking a pointer into m_order and the points read into
+// locals before the compare, and no `n < 2` early return (was score 89).
 // Adds the stage's points, then re-sorts the running order (bubble sort, most points first;
 // ties keep human racers ahead).
 void CSeries::Score()
 {
     int n = g_raceState.numRacers;
-    int i = 0;
-    while (i < n) {
+    for (int i = 0; i < n; i++) {
         CRacer *r = g_raceState.racers[i];
         m_lastPoints[i] = m_points[i];
         m_lastOrder[i] = m_order[i];
         short place = *(short *)((char *)r + 0x16D0);
         if (place > 0)
             m_points[i] += g_seriesPoints[place];
-        i++;
     }
     bool sorted;
     do {
         sorted = true;
-        if (n < 2)
-            return;
-        for (int i = 1; i < n; i++) {
-            char a = m_order[i - 1];
-            char b = m_order[i];
-            if (m_points[a] == m_points[b]) {
+        for (int j = 1; j < n; j++) {
+            char *p = &m_order[j];
+            char a = p[-1];
+            int pa = m_points[a];
+            int b = p[0];
+            int pb = m_points[b];
+            if (pa == pb) {
                 if (g_raceState.racers[b]->progress.kind != 0)
                     continue;
-            } else if (m_points[a] >= m_points[b]) {
+            } else if (pa >= pb) {
                 continue;
             }
-            m_order[i] = a;
-            m_order[i - 1] = b;
+            p[0] = a;
+            p[-1] = b;
             sorted = false;
         }
     } while (!sorted);

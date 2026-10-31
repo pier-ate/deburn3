@@ -30,6 +30,44 @@ void DrawFeTextCB(CFeSpriteDef *spr, void *ctx);    // 0x001C51A0 (2D library te
 
 typedef CFeSpriteDef *CFeSpritePtr;
 
+// FeFree with the layer table g_feTexDict.m_layers (0x557A4C) indexed by byte offset.
+static __forceinline void FreeSpriteLayer(void *mem, int layer)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = (CFeBlockList *)((char *)&g_feTexDict.m_layers->blocks + layer * sizeof(CFeHeapLayer));
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// The same free with the layer's list formed before the block (Release's order).
+static __forceinline void FreeSpriteInLayer(int layer, void *mem)
+{
+    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
 void BuildPromptLabelFlag(CB3PromptsComponent *w, bool flag);   // 0xD44D0
 void BuildPromptLabelLeft(CB3PromptsComponent *w);              // 0xD42E0
 void BuildPromptLabelAlt(CB3PromptsComponent *w);               // 0xD4080
@@ -46,11 +84,13 @@ void BuildPromptLabelAlt(CB3PromptsComponent *w)
     float x = g_feLayoutPos[6].x;
     float y = g_feLayoutPos[6].y;
     float bx = x;
-    x -= g_feButtonSizes[3].x * 0.5f + 5.0f;
+    float half = g_feButtonSizes[3].x;
+    half = half * 0.5f + 5.0f;
+    x -= half;
     if (!w->Raw<CFeSpritePtr>(0x28))
         w->Raw<CFeSpritePtr>(0x28) = g_feTexDict.Alloc(texId, layer);
-    const unsigned short *text = g_textBank->strings[0xBFA];
     CVec2 pivot(1.0f, 0.5f);
+    const unsigned short *text = g_textBank->strings[0xBFA];
     CVec2 textPos(x, y);
     w->Raw<CFeSpritePtr>(0x28)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
                                               DrawFeTextCB, g_k3A35C4);
@@ -82,46 +122,50 @@ void BuildPromptLabelLeft(CB3PromptsComponent *w)
 }
 
 // FUNCTION: 0x000d43d0
-void BuildPromptLabelRight(CB3PromptsComponent *w)
+// Build the right-hand prompt: a text label and its button icon, anchored at the fourth layout position.
+void BuildPromptLabelRight(CB3PromptsComponent *prompts)
 {
-    int layer = w->m_layer;
+    int layer = prompts->m_layer;
     int texId = g_feTexDict.m_textureId;
-    float x = g_feLayoutPos[4].x - (g_feButtonSizes[3].x * 0.5f + 5.0f);
-    if (!w->Raw<CFeSpritePtr>(0x84))
-        w->Raw<CFeSpritePtr>(0x84) = g_feTexDict.Alloc(texId, layer);
-    const unsigned short *text = g_textBank->strings[0x1C7];
-    CVec2 pivot(1.0f, 0.5f);
-    CVec2 textPos(x, g_feLayoutPos[4].y);
-    w->Raw<CFeSpritePtr>(0x84)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
-                                              DrawFeTextCB, g_k3A35C4);
-    if (!w->Raw<CFeSpritePtr>(0x98))
-        w->Raw<CFeSpritePtr>(0x98) = g_feTexDict.Alloc(texId, layer);
-    CVec2 btnPivot(0.5f, 0.5f);
-    w->Raw<CFeSpritePtr>(0x98)->SetupButton(&g_feLayoutPos[4], &btnPivot, 3);
+    float labelX = g_feLayoutPos[4].x - (g_feButtonSizes[3].x * 0.5f + 5.0f);
+    if (!prompts->Raw<CFeSpritePtr>(0x84))
+        prompts->Raw<CFeSpritePtr>(0x84) = g_feTexDict.Alloc(texId, layer);
+    const unsigned short *labelText = g_textBank->strings[0x1C7];
+    CVec2 labelPivot(1.0f, 0.5f);
+    CVec2 labelPos(labelX, g_feLayoutPos[4].y);
+    prompts->Raw<CFeSpritePtr>(0x84)->SetupFontText(g_font, &labelPos, &labelPivot, &g_feFade.colour, labelText,
+                                                    DrawFeTextCB, g_k3A35C4);
+    if (!prompts->Raw<CFeSpritePtr>(0x98))
+        prompts->Raw<CFeSpritePtr>(0x98) = g_feTexDict.Alloc(texId, layer);
+    CVec2 buttonPivot(0.5f, 0.5f);
+    prompts->Raw<CFeSpritePtr>(0x98)->SetupButton(&g_feLayoutPos[4], &buttonPivot, 3);
 }
 
 // FUNCTION: 0x000d44d0
-void BuildPromptLabelFlag(CB3PromptsComponent *w, bool flag)
+// Builds the prompts component's label sprite (text string 0x1C5 or 0x1C6 by flag) and its button sprite.
+void BuildPromptLabelFlag(CB3PromptsComponent *prompts, bool flag)
 {
-    int layer = w->m_layer;
-    int texId = g_feTexDict.m_textureId;
-    int textId = flag ? 0x1C5 : 0x1C6;
-    float x = g_feLayoutPos[3].x - (g_feButtonSizes[8].x * 0.5f + 5.0f);
-    if (!w->Raw<CFeSpritePtr>(0x80))
-        w->Raw<CFeSpritePtr>(0x80) = g_feTexDict.Alloc(texId, layer);
-    const unsigned short *text = g_textBank->strings[textId];
-    CVec2 pivot(1.0f, 0.5f);
-    CVec2 textPos(x, g_feLayoutPos[3].y);
-    w->Raw<CFeSpritePtr>(0x80)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
-                                              DrawFeTextCB, g_k3A35C4);
-    if (!w->Raw<CFeSpritePtr>(0x94))
-        w->Raw<CFeSpritePtr>(0x94) = g_feTexDict.Alloc(texId, layer);
-    CVec2 btnPivot(0.5f, 0.5f);
-    w->Raw<CFeSpritePtr>(0x94)->SetupButton(&g_feLayoutPos[3], &btnPivot, 8);
+    int layer = prompts->m_layer;
+    int texDictId = g_feTexDict.m_textureId;
+    int stringId = flag ? 0x1C5 : 0x1C6;
+    float labelX = g_feLayoutPos[3].x - (g_feButtonSizes[8].x * 0.5f + 5.0f);
+    if (!prompts->Raw<CFeSpritePtr>(0x80))
+        prompts->Raw<CFeSpritePtr>(0x80) = g_feTexDict.Alloc(texDictId, layer);
+    const unsigned short *text = g_textBank->strings[stringId];
+    CVec2 labelPivot(1.0f, 0.5f);
+    CVec2 labelPos(labelX, g_feLayoutPos[3].y);
+    prompts->Raw<CFeSpritePtr>(0x80)->SetupFontText(g_font, &labelPos, &labelPivot, &g_feFade.colour, text,
+                                                    DrawFeTextCB, g_k3A35C4);
+    if (!prompts->Raw<CFeSpritePtr>(0x94))
+        prompts->Raw<CFeSpritePtr>(0x94) = g_feTexDict.Alloc(texDictId, layer);
+    CVec2 buttonPivot(0.5f, 0.5f);
+    prompts->Raw<CFeSpritePtr>(0x94)->SetupButton(&g_feLayoutPos[3], &buttonPivot, 8);
 }
 
 // Hint rows: a text sprite at +0x1C + slot*4 and its button glyph at +0x48 + slot*4. Opened by Func_D4700.
 // FUNCTION: 0x000d3f30 ?AddHint@CB3PromptsComponent@@QAEXHHM@Z
+// Adds a button hint to the prompts bar: a button sprite plus its text label for the given slot, placed by
+// scale (negative = use the slot's default); the label goes left or right of the button depending on the side.
 void CB3PromptsComponent::AddHint(int textId, int slot, float scale)
 {
     int layer = m_layer;
@@ -129,90 +173,92 @@ void CB3PromptsComponent::AddHint(int textId, int slot, float scale)
     if (scale < 0.0f)
         scale = g_hintScale[slot];
     float pivotX = 0.0f;
-    float y = (g_fe_571368 - g_fe_571348) * scale + g_fe_571348;
-    float x = g_fe_57131c;
+    float buttonX = (g_fe_571368 - g_fe_571348) * scale + g_fe_571348;
+    float posY = g_fe_57131c;
     if (g_feScreenPhase == 5)
-        x = g_fe_57131c + g_fe_571394;
+        posY = g_fe_57131c + g_fe_571394;
     float textX;
-    float half = 0.5f * g_feButtonSizes[slot].x + 5.0f;
+    float halfWidth = 0.5f * g_feButtonSizes[slot].x + 5.0f;
     if (scale > 0.5f) {
         pivotX = 1.0f;
-        textX = y - half;
+        textX = buttonX - halfWidth;
     } else
-        textX = half + y;
+        textX = halfWidth + buttonX;
     if (!Raw < CFeSpritePtr > (0x1C + slot * 4))
         Raw < CFeSpritePtr > (0x1C + slot * 4) = g_feTexDict.Alloc(texId, layer);
-    CVec2 pivot(pivotX, 0.5f);
-    CVec2 textPos(textX, x);
-    Raw < CFeSpritePtr > (0x1C + slot * 4)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, g_textBank->strings[textId], DrawFeTextCB, g_k3A35C4);
+    CVec2 textPivot(pivotX, 0.5f);
+    CVec2 textPos(textX, posY);
+    Raw < CFeSpritePtr > (0x1C + slot * 4)->SetupFontText(g_font, &textPos, &textPivot, &g_feFadeColour2, g_textBank->strings[textId], DrawFeTextCB, g_k3A35C4);
     if (!Raw < CFeSpritePtr > (0x48 + slot * 4))
         Raw < CFeSpritePtr > (0x48 + slot * 4) = g_feTexDict.Alloc(texId, layer);
-    CVec2 btnPivot(0.5f, 0.5f);
-    CVec2 anchor(y, x);
-    Raw < CFeSpritePtr > (0x48 + slot * 4)->SetupButton(&anchor, &btnPivot, slot);
+    CVec2 buttonPivot(0.5f, 0.5f);
+    CVec2 buttonPos(buttonX, posY);
+    Raw < CFeSpritePtr > (0x48 + slot * 4)->SetupButton(&buttonPos, &buttonPivot, slot);
 }
 
 // FUNCTION: 0x000d4180 ?Func_D4180@CB3PromptsComponent@@QAEX_N@Z
-// (esc81: the button pivot is declared in each arm; the common stores are hoisted above the branch into the
-// slot the text arms' pivot used. One pivot in a block before the `if` got a slot of its own.)
-void CB3PromptsComponent::Func_D4180(bool alt)
+// Sets up a prompt's label text and button icon sprites; the alternate layout (slot 5) or the default one (slot 1).
+// (esc81: the pivots are declared in each arm; one pivot in a block before the `if` got a slot of its own.)
+void CB3PromptsComponent::Func_D4180(bool useAltLayout)
 {
     int layer = m_layer;
     int texId = g_feTexDict.m_textureId;
     if (!Raw<CFeSpritePtr>(0x78))
         Raw<CFeSpritePtr>(0x78) = g_feTexDict.Alloc(texId, layer);
-    float half = g_feButtonSizes[5].x * 0.5f + 5.0f;
-    if (alt) {
-        const unsigned short *text = g_textBank->strings[0x14];
-        CVec2 pivot(0.0f, 0.5f);
-        CVec2 textPos(g_feLayoutPos[5].x + half, g_feLayoutPos[5].y);
-        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
+    float textOffsetX = g_feButtonSizes[5].x * 0.5f + 5.0f;
+    if (useAltLayout) {
+        const unsigned short *label = g_textBank->strings[0x14];
+        CVec2 textPivot(0.0f, 0.5f);
+        CVec2 textPos(g_feLayoutPos[5].x + textOffsetX, g_feLayoutPos[5].y);
+        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_font, &textPos, &textPivot, &g_feFadeColour2, label,
                                                DrawFeTextCB, g_k3A35C4);
     } else {
-        const unsigned short *text = g_textBank->strings[0x14];
-        CVec2 pivot(0.0f, 0.5f);
-        CVec2 textPos(g_feLayoutPos[1].x + half, g_feLayoutPos[1].y);
-        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
+        const unsigned short *label = g_textBank->strings[0x14];
+        CVec2 textPivot(0.0f, 0.5f);
+        CVec2 textPos(g_feLayoutPos[1].x + textOffsetX, g_feLayoutPos[1].y);
+        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_font, &textPos, &textPivot, &g_feFade.colour, label,
                                                DrawFeTextCB, g_k3A35C4);
     }
     if (!Raw<CFeSpritePtr>(0x8C))
         Raw<CFeSpritePtr>(0x8C) = g_feTexDict.Alloc(texId, layer);
-    if (alt) {
-        CVec2 pivot(0.5f, 0.5f);
-        Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[5], &pivot, 5);
+    if (useAltLayout) {
+        CVec2 buttonPivot(0.5f, 0.5f);
+        Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[5], &buttonPivot, 5);
     } else {
-        CVec2 pivot(0.5f, 0.5f);
-        Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[1], &pivot, 5);
+        CVec2 buttonPivot(0.5f, 0.5f);
+        Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[1], &buttonPivot, 5);
     }
 }
 
 // FUNCTION: 0x000d45e0
+// Lays out one prompt entry: its label text sprite (offset 21 right of the anchor) and the
+// flag box sprite at the anchor, creating the sprites on first use.
 void CB3PromptsComponent::Func_D45E0(int textId, bool flag)
 {
     int layer = m_layer;
-    int texId = g_feTexDict.m_textureId;
-    float x = g_fe_571318;
-    float y = g_fe_57131c;
+    int texDictId = g_feTexDict.m_textureId;
+    float anchorX = g_fe_571318;
+    float anchorY = g_fe_57131c;
     if (!flag)
-        x = g_fe_57134c;
+        anchorX = g_fe_57134c;
     if (g_feScreenPhase == 5)
-        y = g_fe_571394 + g_fe_57131c;
+        anchorY = g_fe_571394 + g_fe_57131c;
     if (!Raw<CFeSpritePtr>(0x9C))
-        Raw<CFeSpritePtr>(0x9C) = g_feTexDict.Alloc(texId, layer);
+        Raw<CFeSpritePtr>(0x9C) = g_feTexDict.Alloc(texDictId, layer);
     const unsigned short *text = g_textBank->strings[textId];
-    CVec2 pivot(0.0f, 0.5f);
-    CVec2 textPos(x + 21.0f, y);
-    Raw<CFeSpritePtr>(0x9C)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
+    CVec2 textPivot(0.0f, 0.5f);
+    CVec2 textPos(anchorX + 21.0f, anchorY);
+    Raw<CFeSpritePtr>(0x9C)->SetupFontText(g_font, &textPos, &textPivot, &g_feFadeColour2, text,
                                            DrawFeTextCB, g_k3A35C4);
     if (!Raw<CFeSpritePtr>(0xA0))
-        Raw<CFeSpritePtr>(0xA0) = g_feTexDict.Alloc(texId, layer);
+        Raw<CFeSpritePtr>(0xA0) = g_feTexDict.Alloc(texDictId, layer);
     CVec2 boxPivot(0.5f, 0.5f);
-    CVec2 anchor(x, y);
-    Raw<CFeSpritePtr>(0xA0)->SetupFlagBox(&anchor, &boxPivot, Raw<int>(0x18));
+    CVec2 boxAnchor(anchorX, anchorY);
+    Raw<CFeSpritePtr>(0xA0)->SetupFlagBox(&boxAnchor, &boxPivot, Raw<int>(0x18));
 }
 
 // Hint placement order (0x397B24, .rdata): the slots in the order the layout pass visits them.
-static const int kHintOrder[11] = { 5, 8, 0, 9, 6, 7, 4, 3, 10, 2, 1 };
+extern const int kHintOrder[11] = { 5, 8, 0, 9, 6, 7, 4, 3, 10, 2, 1 };
 
 // A hint slot takes part in the layout when it has a button sprite and its text sprite is not above 416.
 static __forceinline bool HintVisible(CB3PromptsComponent *w, int slot)
@@ -220,6 +266,17 @@ static __forceinline bool HintVisible(CB3PromptsComponent *w, int slot)
     if (!w->Raw<CFeSpritePtr>(0x48 + slot * 4))
         return false;
     return !(416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y);
+}
+// The same test returning the slot's button sprite (NULL when the slot is skipped): Func_D4C80 tests the
+// pointer again after the height check.
+static __forceinline CFeSpriteDef *VisibleHintButton(CB3PromptsComponent *w, int slot)
+{
+    CFeSpriteDef *button = w->Raw<CFeSpritePtr>(0x48 + slot * 4);
+    if (button) {
+        if (416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y)
+            button = 0;
+    }
+    return button;
 }
 static __forceinline int FindPrevHint(CB3PromptsComponent *w, int i)
 {
@@ -243,78 +300,76 @@ static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
 // this=ECX (kept).
 void CB3PromptsComponent::Func_D4C80()
 {
+    int e, j;
+    float limit;
     for (int i = 0; i < 11; i++) {
         int slot = kHintOrder[i];
         CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x1C + slot * 4);
         if (!hint || 416.0f > hint->pos.y)
             continue;
-        float anchorX, centreY, pivotX, limit;
-        const float pivotY = 0.5f;
+        CVec2 anchor, pivot;
         if (0.5f >= g_hintScale[slot] || (slot == 2 && (Raw<unsigned __int64>(0x10) & 0x80))) {
-            // left-aligned: anchored at the text's own position, bounded by the next visible hint
-            anchorX = hint->pos.x;
-            pivotX = 0.0f;
-            centreY = hint->size.y * 0.5f + hint->pos.y;
-            int e;
-            int j = 0;
-            if (slot == 0 && (Raw<unsigned __int64>(0x10) & 0x80))
+            anchor = hint->pos;
+            pivot = CVec2(0.0f, 0.5f);
+            anchor.y = hint->size.y * 0.5f + anchor.y;
+            if (slot == 0 && (Raw<unsigned __int64>(0x10) & 0x80)) {
                 e = 2;
-            else {
-                j = FindNextHint(this, i);
-                e = kHintOrder[j < 11 ? j : 10];
+            } else {
+                for (j = i + 1; j < 11; j++) {
+                    e = kHintOrder[j];
+                    if (HintVisible(this, e))
+                        break;
+                }
             }
             CFeSpriteDef *right = Raw<CFeSpritePtr>(0xA4);
-            CFeSpriteDef *mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
-            if (right && right->pos.x > mine->pos.x)
-                limit = right->pos.x - mine->pos.x - 5.0f;
-            else if (j < 11 && Raw<CFeSpritePtr>(0xA0) && g_hintScale[e] > 0.5f &&
-                     Raw<CFeSpritePtr>(0xA0)->pos.x > mine->pos.x)
-                limit = Raw<CFeSpritePtr>(0xA0)->pos.x - mine->pos.x - 5.0f;
-            else {
-                int k = FindNextHint(this, i);
-                if (k == 11)
+            if (right && right->pos.x > Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x) {
+                limit = right->pos.x - Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x - 5.0f;
+            } else if (j < 11 && Raw<CFeSpritePtr>(0xA0) && g_hintScale[e] > 0.5f
+                       && Raw<CFeSpritePtr>(0xA0)->pos.x > Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x) {
+                limit = Raw<CFeSpritePtr>(0xA0)->pos.x - Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x - 5.0f;
+            } else {
+                for (j = i + 1; j < 11; j++) {
+                    e = kHintOrder[j];
+                    if (HintVisible(this, e))
+                        break;
+                }
+                limit = Raw<CFeSpritePtr>(0x48 + e * 4)->pos.x - Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x - 5.0f;
+                if (j == 11)
                     limit = g_fe_57132c;
-                else
-                    limit = Raw<CFeSpritePtr>(0x48 + kHintOrder[k] * 4)->pos.x - mine->pos.x - 5.0f;
             }
         } else {
-            // right-aligned: anchored at the text's far edge, bounded by the previous visible hint
             CFeSpriteDef *mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
-            anchorX = mine->size.x + mine->pos.x;
-            float anchorY = mine->size.y + mine->pos.y;
-            pivotX = 1.0f;
-            centreY = hint->size.y * 0.5f + anchorY;
-            int j = FindPrevHint(this, i);
-            bool done = false;
-            if (Raw<CFeSpritePtr>(0xA0) && j >= 0 && !(0.5f < g_hintScale[kHintOrder[j]])) {
-                CFeSpriteDef *box = Raw<CFeSpritePtr>(0x9C);
-                mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
-                if (mine->size.x + mine->pos.x > box->size.x + box->pos.x) {
-                    limit = (mine->size.x + mine->pos.x) - (box->size.x + box->pos.x) - 5.0f;
-                    done = true;
-                }
+            anchor = mine->size + mine->pos;
+            pivot = CVec2(1.0f, 0.5f);
+            anchor.y = hint->size.y * 0.5f + anchor.y;
+            for (j = i - 1; j >= 0; j--) {
+                e = kHintOrder[j];
+                if (HintVisible(this, e))
+                    break;
             }
-            if (!done) {
-                int k = FindPrevHint(this, i);
-                if (k < 0)
-                    limit = g_fe_57132c;
-                else {
-                    int e = kHintOrder[k];
-                    CFeSpriteDef *ref = (0.5f < g_hintScale[e]) ? Raw<CFeSpritePtr>(0x48 + e * 4)
-                                                                 : Raw<CFeSpritePtr>(0x1C + e * 4);
-                    mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
-                    limit = (mine->size.x + mine->pos.x) - (ref->size.x + ref->pos.x) - 5.0f;
+            CFeSpriteDef *ref;
+            if (Raw<CFeSpritePtr>(0xA0) && j >= 0 && !(0.5f < g_hintScale[e])
+                && Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x
+                   > Raw<CFeSpritePtr>(0x9C)->size.x + Raw<CFeSpritePtr>(0x9C)->pos.x) {
+                ref = Raw<CFeSpritePtr>(0x9C);
+            } else {
+                for (j = i - 1; j >= 0; j--) {
+                    e = kHintOrder[j];
+                    if (HintVisible(this, e))
+                        break;
                 }
+                ref = (0.5f < g_hintScale[e]) ? Raw<CFeSpritePtr>(0x48 + e * 4) : Raw<CFeSpritePtr>(0x1C + e * 4);
             }
+            mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
+            limit = (mine->size.x + mine->pos.x) - (ref->size.x + ref->pos.x) - 5.0f;
+            if (j < 0)
+                limit = g_fe_57132c;
         }
         CFeSpriteDef *t = Raw<CFeSpritePtr>(0x1C + slot * 4);
         if (t->size.x > limit) {
-            float f = limit / t->size.x;
-            t->size.x = t->size.x * f;
-            t->size.y = t->size.y * f;
+            t->size = t->size * (limit / t->size.x);
             t = Raw<CFeSpritePtr>(0x1C + slot * 4);
-            t->pos.x = anchorX - t->size.x * pivotX;
-            t->pos.y = centreY - t->size.y * pivotY;
+            t->pos = anchor - t->size * pivot;
         }
     }
 }
@@ -408,7 +463,6 @@ void CB3PromptsComponent::Slot0(int arg)
             }
             break;
         }
-        // fall through: the bar is held hidden
     case 3:
     case 4:
         timer -= dt;
@@ -453,90 +507,91 @@ void CB3PromptsComponent::Func_D5DA0(unsigned __int64 flags, int c)
     Func_D4700(flags, c);
 }
 
-// FUNCTION: 0x000d4700 ?Func_D4700@CB3PromptsComponent@@QAE_N_KH@Z (NONMATCHING sv62_04 best score 10: only the Func_D4C80 call differs: the game passes this in ECX (`mov ecx,ebx` before the +0xB2 store), ours in EAX, so the fix is D4C80's own convention (its body is NONMATCHING). sv62_04 fixed: `Has*() ? true : false` gives the game's test/setne; Has* stand-ins shaped like the real bodies give this=EDI. Older note: the game calls the three CBuddyClient::Has* queries with this=EDI (0x57C1CC, loaded once) and normalises each result (`test al,al / setne`) before the +0xB0..+0xB2 stores; the harness stand-ins take this on the stack and store al directly; everything before (entry, the 64-bit flag tests, xmm7 = -1.0f, the fade switch, all hint chains) matches since esc67's (unsigned __int64 flags, int c) signature. Earlier tries: {a,b} combined by shifts vs a 64-bit view of &a, fade if-chain forms)
-// Opens the button-prompt overlay for the 64-bit prompt-flag mask (c is stored with it): adds a
-// hint for each flag that is set. (this and flags on the stack, c in EDX, ret 0xC)
-bool CB3PromptsComponent::Func_D4700(unsigned __int64 flags, int c)
+// FUNCTION: 0x000d4700 ?Func_D4700@CB3PromptsComponent@@QAE_N_KH@Z
+// (ddc: matches with D4C80 pinned as a plain thiscall in the driver (this=ECX at both game sites). History: sv62_04 best score 10, only the Func_D4C80 call differed. sv62_04 fixed: `Has*() ? true : false` gives the game's test/setne; Has* stand-ins shaped like the real bodies give this=EDI. Older note: the game calls the three CBuddyClient::Has* queries with this=EDI (0x57C1CC, loaded once) and normalises each result (`test al,al / setne`) before the +0xB0..+0xB2 stores; the harness stand-ins take this on the stack and store al directly; everything before (entry, the 64-bit flag tests, xmm7 = -1.0f, the fade switch, all hint chains) matches since esc67's (unsigned __int64 flags, int c) signature. Earlier tries: {a,b} combined by shifts vs a 64-bit view of &a, fade if-chain forms)
+// Opens the button-prompt overlay for the 64-bit prompt-flag mask (extra is stored with it): adds a
+// hint for each flag that is set. (this and flags on the stack, extra in EDX, ret 0xC)
+bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
 {
     CONV_STACK_THIS();
-    CONV_STACK(flags);
-    int id;                            // left unassigned on the paths where no flag matched
+    CONV_STACK(promptFlags);
+    int stringId;                      // left unassigned on the paths where no flag matched
     m_active = true;
     m_0B = false;
-    Raw<unsigned __int64>(0x10) = flags;
-    Raw<int>(0x18) = c;
+    Raw<unsigned __int64>(0x10) = promptFlags;
+    Raw<int>(0x18) = extra;
     Raw<bool>(0xAC) = false;
-    float fade;
+    float fadeAlpha;
     switch (g_feScreenPhase) {
     case 2: case 3: case 4:
-        fade = g_fe_557A60 * 0.4f;
+        fadeAlpha = g_fe_557A60 * 0.4f;
         break;
     case 5:
-        fade = 0.4f;
+        fadeAlpha = 0.4f;
         break;
     default:
-        fade = 0.0f;
+        fadeAlpha = 0.0f;
         break;
     }
-    Raw<float>(0xA8) = fade;
-    if (flags & 0x419E9003) {
-        if (flags & 1)
-            id = 0x13D;
-        else if (flags & 2)
-            id = 0x13E;
-        else if (flags & 0x1000)
-            id = 0x1AC;
-        else if (flags & 0x8000)
-            id = 0x1AD;
-        else if (flags & 0x20000)
-            id = 0x148;
-        else if (flags & 0x800000)
-            id = 0x2F2;
-        else if (flags & 0x40000)
-            id = 0x2ED;
-        else if (flags & 0x80000)
-            id = 0x258;
-        else if (flags & 0x100000)
-            id = 0x146;
-        else if (flags & 0x1000000)
-            id = 0x82;
-        else if (flags & 0x40000000)
-            id = 0xBFB;
-        AddHint(id, 0, -1.0f);
+    Raw<float>(0xA8) = fadeAlpha;
+    if (promptFlags & 0x419E9003) {
+        if (promptFlags & 1)
+            stringId = 0x13D;
+        else if (promptFlags & 2)
+            stringId = 0x13E;
+        else if (promptFlags & 0x1000)
+            stringId = 0x1AC;
+        else if (promptFlags & 0x8000)
+            stringId = 0x1AD;
+        else if (promptFlags & 0x20000)
+            stringId = 0x148;
+        else if (promptFlags & 0x800000)
+            stringId = 0x2F2;
+        else if (promptFlags & 0x40000)
+            stringId = 0x2ED;
+        else if (promptFlags & 0x80000)
+            stringId = 0x258;
+        else if (promptFlags & 0x100000)
+            stringId = 0x146;
+        else if (promptFlags & 0x1000000)
+            stringId = 0x82;
+        else if (promptFlags & 0x40000000)
+            stringId = 0xBFB;
+        AddHint(stringId, 0, -1.0f);
     }
-    unsigned __int64 f = Raw<unsigned __int64>(0x10);
-    if (f & 0x1C00020681CULL) {
-        if (f & 4)
-            id = 0x13F;
-        else if (f & 8)
-            id = 0x140;
-        else if (f & 0x10)
-            id = 0x144;
-        else if (f & 0x800)
-            id = 0x1AB;
-        else if (f & 0x4000)
-            id = 0x1A9;
-        else if (f & 0x2000)
-            id = 0x1AD;
-        else if (f & 0x200000)
-            id = 0x2F1;
-        else if (f & 0x4000000000ULL)
-            id = 0xC3D;
-        else if (f & 0x8000000000ULL)
-            id = 0xBF6;
-        else if (f & 0x10000000000ULL)
-            id = 0xC4D;
-        AddHint(id, 1, -1.0f);
+    unsigned __int64 flags = Raw<unsigned __int64>(0x10);
+    if (flags & 0x1C00020681CULL) {
+        if (flags & 4)
+            stringId = 0x13F;
+        else if (flags & 8)
+            stringId = 0x140;
+        else if (flags & 0x10)
+            stringId = 0x144;
+        else if (flags & 0x800)
+            stringId = 0x1AB;
+        else if (flags & 0x4000)
+            stringId = 0x1A9;
+        else if (flags & 0x2000)
+            stringId = 0x1AD;
+        else if (flags & 0x200000)
+            stringId = 0x2F1;
+        else if (flags & 0x4000000000ULL)
+            stringId = 0xC3D;
+        else if (flags & 0x8000000000ULL)
+            stringId = 0xBF6;
+        else if (flags & 0x10000000000ULL)
+            stringId = 0xC4D;
+        AddHint(stringId, 1, -1.0f);
     }
     if (Raw<unsigned __int64>(0x10) & 0x480) {
         float scale = -1.0f;
         if (Raw<unsigned __int64>(0x10) & 0x400)
-            id = 0x396;
+            stringId = 0x396;
         else if (Raw<unsigned __int64>(0x10) & 0x80) {
             scale = 0.24f;
-            id = 0x145;
+            stringId = 0x145;
         }
-        AddHint(id, 2, scale);
+        AddHint(stringId, 2, scale);
     }
     if (Raw<unsigned __int64>(0x10) & 0x4000000)
         AddHint(0x986, 6, -1.0f);
@@ -553,15 +608,15 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 flags, int c)
     if (Raw<unsigned __int64>(0x10) & 0x18000000)
         BuildPromptLabelFlag(this, (Raw<unsigned __int64>(0x10) & 0x10000000) == 0x10000000);
     if (Raw<unsigned __int64>(0x10) & 0x20) {
-        id = 0x143;
-        AddHint(id, 3, -1.0f);
+        stringId = 0x143;
+        AddHint(stringId, 3, -1.0f);
     }
     if (Raw<unsigned __int64>(0x10) & 0x1000000040ULL) {
         if (Raw<unsigned __int64>(0x10) & 0x40)
-            id = 0x13;
+            stringId = 0x13;
         else if (Raw<unsigned __int64>(0x10) & 0x1000000000ULL)
-            id = 0xBF0;
-        AddHint(id, 4, -1.0f);
+            stringId = 0xBF0;
+        AddHint(stringId, 4, -1.0f);
     }
     if (Raw<unsigned __int64>(0x10) & 0x10000)
         AddHint(0x411, 4, -1.0f);
@@ -590,41 +645,42 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 flags, int c)
 // the widget's own layer (the loop counters are 64-bit in the game).
 void CB3PromptsComponent::Release()
 {
+    unsigned __int64 i;
     int layer = m_layer;
     m_active = false;
-    CFeSpritePtr *a = &Raw<CFeSpritePtr>(0x1C);     // [11] at +0x1C, [11] at +0x48
-    CFeSpritePtr *b = &Raw<CFeSpritePtr>(0x74);     // [5] at +0x74, [5] at +0x88
-    for (unsigned __int64 i = 0; i < 11; i++) {
+    CFeSpritePtr *a = &Raw < CFeSpritePtr > (0x1C);
+    CFeSpritePtr *b = &Raw < CFeSpritePtr > (0x74);
+    i = 0;
+    while (i < 11) {
         if (a[i]) {
-            g_feTexDict.FreeInline(a[i], layer);
+            FreeSpriteLayer(a[i], layer);
             a[i] = 0;
-        }
-        if (a[i + 11]) {
-            g_feTexDict.FreeInline(a[i + 11], layer);
+            FreeSpriteLayer(a[i + 11], layer);
             a[i + 11] = 0;
         }
+        i++;
     }
-    for (unsigned __int64 i = 0; i < 5; i++) {
-        if (b[i]) {
-            g_feTexDict.FreeInline(b[i], layer);
-            b[i] = 0;
-        }
-        if (b[i + 5]) {
-            g_feTexDict.FreeInline(b[i + 5], layer);
-            b[i + 5] = 0;
-        }
+    i = 0;
+    if (i < 5) {
+        do {
+            if (b[i]) {
+                FreeSpriteLayer(b[i], layer);
+                b[i] = 0;
+                FreeSpriteLayer(b[i + 5], layer);
+                b[i + 5] = 0;
+            }
+            i++;
+        } while (i < 5);
     }
-    CFeSpritePtr *c = &Raw<CFeSpritePtr>(0x9C);     // three singles
-    if (c[0]) {
-        g_feTexDict.FreeInline(c[0], layer);
-        c[0] = 0;
+    a = &Raw < CFeSpritePtr > (0x9C);
+    if (a[0]) {
+        FreeSpriteLayer(a[0], layer);
+        a[0] = 0;
+        FreeSpriteLayer(a[1], layer);
+        a[1] = 0;
     }
-    if (c[1]) {
-        g_feTexDict.FreeInline(c[1], layer);
-        c[1] = 0;
-    }
-    if (c[2]) {
-        g_feTexDict.FreeInline(c[2], layer);
-        c[2] = 0;
+    if (a[2]) {
+        FreeSpriteLayer(a[2], layer);
+        a[2] = 0;
     }
 }

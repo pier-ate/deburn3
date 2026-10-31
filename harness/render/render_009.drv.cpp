@@ -41,12 +41,16 @@ static volatile int g_psSink;
 void WINAPI D3DDevice_SetPixelShaderConstant(DWORD reg, CONST void *data, DWORD count)
 {
     CONV_STACK(data);
-    ALIGN_NEED();
     g_psSink = count;
     g_psSink = reg;
     g_psSink = (int)data;
     g_psFp();
 }
+// CQuatPos::ToMatrix (0x13E50) has 17 call sites in the game (this=EAX, return slot pushed, ret 4):
+// one more here keeps LTCG from specialising it for SetType's.
+CQuatPos *g_quatPos;
+CMatrix g_quatPosMatrix;
+extern "C" __declspec(dllexport) void HarnessEntryToMatrix() { g_quatPosMatrix = g_quatPos->ToMatrix(); }
 void *g_vb;
 int *g_type;
 float g_f[3];

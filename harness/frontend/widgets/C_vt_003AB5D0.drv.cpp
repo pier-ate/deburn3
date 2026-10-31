@@ -129,6 +129,10 @@ void BuildPromptLabelAlt(CB3PromptsComponent *w);
 void BuildPromptLabelRight(CB3PromptsComponent *w);
 
 CB3PromptsComponent g_widget;
+// 0xD4C80 keeps the plain thiscall (this=ECX) at both of its call sites in the game.
+#include "common/pin.h"
+typedef void (CB3PromptsComponent::*PFN_PromptsVoid)();
+PIN_METHOD(CB3PromptsComponent, Func_D4C80, PFN_PromptsVoid);
 void *volatile g_feEscape5D0[] = { &g_feTexDict, &g_feTexDict.m_textureId, &g_textBank, &g_feFade, &g_feFadeColour2,
                                    &g_feLayoutPos, &g_fe_57131c, &g_fe_571318, &g_fe_57134c,
                                    &g_fe_571394, &g_fe_571348, &g_fe_571368, &g_fe_57132c };

@@ -136,13 +136,23 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
 CHitCar *volatile g_hitB;
 CHitCar *volatile g_hitA;
 volatile int g_hitStamp;
+// The game's site (HandleCarContact): point = res, normal = &res->normal (res+0x10), vel and force are locals.
+struct CHitRes6 { CVec4 point; CVec4 normal; };
+CHitRes6 *volatile g_hitRes6;
 extern "C" __declspec(dllexport) void HarnessEntry6()
 {
-    g_f1 = Func_10A490(g_hitB, g_hitA, g_pt, g_dir, g_axis, g_hitStamp, g_pt);
+    CHitRes6 *res = g_hitRes6;
+    CVec4 vel;
+    vel.v = g_dir->v;
+    CVec4 force;
+    float strength = Func_10A490(g_hitB, g_hitA, &res->point, &vel, &res->normal, g_hitStamp, &force);
+    if (strength > 0.0f)
+        g_pt->v = force.v;
 }
 
 // ---- p337: 0x109560 CVehicle::Func_109560(float dt) (this=ECX, dt on the stack, ret 4) ----
 CVec4 g_gravity4;                          // 0x0040A8A0 (0, -20, 0, 0)
+// 0x003B168C (1.0f, pool): g_k3B168C[] is defined in C_vt_003B1108.consts.nogl.cpp.
 static volatile int g_orthoSink;
 extern int (*volatile g_clob)(int);
 // 0xFF270 (m=ESI, used twice after an opaque call).
@@ -160,3 +170,6 @@ extern "C" __declspec(dllexport) void HarnessEntry40()
 {
     g_car109560->Func_109560(g_dt109560);
 }
+// The game calls 0x109560 from five places in three units (0x106D00, 0x11A330, 0x11BE50, ...) with the standard
+// thiscall (this=ECX): its address escapes here so the linker can't give it a custom register convention.
+void (CVehicle::*volatile g_esc109560)(float) = &CVehicle::Func_109560;
