@@ -207,12 +207,11 @@ void CTrafficJunction::StepLane(int lane)
         return;
     const CJunctionLaneSet *l = m_lanes;
     int pathIdx = l->path[lane];
-    unsigned char q = m_queued[lane];
-    CTrafficPath *path = &g_trafficPaths[pathIdx];
     int minP = l->minParam[lane];
     int maxP = l->maxParam[lane];
-    if (q != TRAFFICCAR_NONE) {
-        CTrafficCar *held = &g_trafficCars[q];
+    CTrafficPath *path = &g_trafficPaths[pathIdx];
+    if (m_queued[lane] != TRAFFICCAR_NONE) {
+        CTrafficCar *held = &g_trafficCars[m_queued[lane]];
         if (held->path != pathIdx) {
             if (held->mode == TRAFFICCAR_STOPPING) {
                 held->mode = TRAFFICCAR_DRIVING;
@@ -229,38 +228,33 @@ void CTrafficJunction::StepLane(int lane)
         return;
     }
     unsigned char c = g_laneCars[path->laneBase + maxP];
-    unsigned char next = (c != TRAFFICCAR_NONE) ? g_trafficCars[c].ahead : path->firstCar;
-    if (next == TRAFFICCAR_NONE)
-        return;
-    CTrafficCar *car = GetTrafficCar(next);
+    CTrafficCar *car;
+    if (c != TRAFFICCAR_NONE)
+        car = GetTrafficCar(GetTrafficCar(c)->ahead);
+    else
+        car = GetTrafficCar(path->firstCar);
     if (!car)
         return;
     unsigned char owner = car->m_49;
-    if (owner == m_17) {
-        unsigned char n = GetTrafficCar(m_17)->ahead;
-        if (n == TRAFFICCAR_NONE)
-            return;
-        car = &g_trafficCars[n];
-    } else if (owner == m_18) {
-        unsigned char n = GetTrafficCar(m_18)->ahead;
-        if (n == TRAFFICCAR_NONE)
-            return;
-        car = &g_trafficCars[n];
-    }
+    if (owner == m_17)
+        car = GetTrafficCar(GetTrafficCar(m_17)->ahead);
+    else if (owner == m_18)
+        car = GetTrafficCar(GetTrafficCar(m_18)->ahead);
     if (!car)
         return;
+    float from = (float)maxP;
     do {
-        float dStop = path->curve.DistanceAt((float)maxP) - path->curve.DistanceAt(car->pathParam);
-        float dPast = path->curve.DistanceAt(car->pathParam) - path->curve.DistanceAt((float)minP);
+        float at = car->pathParam;
+        float dStop = path->curve.DistanceAt(from) - path->curve.DistanceAt(at);
+        float to = (float)minP;
+        float dPast = path->curve.DistanceAt(car->pathParam) - path->curve.DistanceAt(to);
         if (dStop > 0.0f && dPast > 0.0f) {
             car->mode = TRAFFICCAR_STOPPING;
             car->stopDistance = dStop;
             m_queued[lane] = car->m_49;
             return;
         }
-        if (car->ahead == TRAFFICCAR_NONE)
-            return;
-        car = &g_trafficCars[car->ahead];
+        car = GetTrafficCar(car->ahead);
     } while (car);
 }
 
@@ -269,9 +263,13 @@ bool CTrafficJunction::LaneClear(int lane)
 {
     if (lane == 1 && !m_1C)
         return true;
-    unsigned char c = g_laneCars[g_trafficPaths[m_lanes->path[lane]].laneBase + m_lanes->minParam[lane]];
-    int maxP = m_lanes->maxParam[lane];
-    return c == TRAFFICCAR_NONE ? true : (int)g_trafficCars[c].pathParam > maxP;
+    const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)m_lanes;
+    int maxP = l->maxParam[lane];
+    unsigned char c = g_laneCars[g_trafficPaths[l->path[lane]].laneBase + l->minParam[lane]];
+    if (c == TRAFFICCAR_NONE)
+        return true;
+    int p = (int)GetTrafficCar(c)->pathParam;
+    return p > maxP;
 }
 
 // FUNCTION: 0x0019c250 (NONMATCHING score 41; LaneClear 0x19C1F0 is the open cause: it must clobber ECX so lane moves to ESI across the call (not yet reproduced: best LaneClear 61); tried in FirstCar: ifelse next, direct car ptr (no change). Older note: p478: root cause is LaneClear 0x19C1F0's body, not this function's boundary; the game's LaneClear clobbers ECX (cvttss2si ecx; setg al) so lane must live in ESI across the call, ours uses EDX/EBX and leaves ECX intact so LTCG keeps lane in ECX; 3 LaneClear variants (maxP first, early return) did not get closer. caller of the unmatched LaneClear: the game keeps this in EDI and lane in ESI and loads minParam before maxParam; mine takes this in ESI/lane ECX; tried: minP/maxP local order, GetTrafficCar form; esc135: the lane car's `ahead` read through GetTrafficCar(c)->ahead gives the game's `add eax,g_trafficCars; mov al,[eax+0x45]` (51 -> 41); the final GetTrafficCar's `test eax,eax` is the open 0x1A8EE0 cause)
@@ -383,32 +381,45 @@ void CTrafficJunction::UpdateLane(int lane, bool flag)
     }
 }
 
-// FUNCTION: 0x0019c4a0 (NONMATCHING same shape but lane/junction arrive in ECX/EDX (orig lane=EAX, this=ECX copied to ESI, m_1C spilled to the stack, g_laneCars in EBP); tried: member vs free fn, helper reading m_lanes each time vs cached, self copy, n/path-first loop forms)
-bool JunctionAllClear(int lane, CTrafficJunction *j)
+// LaneClear's test without the lane-1 check: the lane's first car is past maxParam (or there is none).
+static __forceinline bool LaneCarPast(CTrafficJunction *j, int lane)
+{
+    const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)j->m_lanes;
+    int maxP = l->maxParam[lane];
+    unsigned char c = g_laneCars[g_trafficPaths[l->path[lane]].laneBase + l->minParam[lane]];
+    if (c == TRAFFICCAR_NONE)
+        return true;
+    int p = (int)GetTrafficCar(c)->pathParam;
+    return p > maxP;
+}
+
+// FUNCTION: 0x0019c4a0
+// True when no traffic car is still in the way of a junction movement: the entry lane's cars must be past, and every lane checked in the lane set must be empty at its crossing point.
+bool JunctionAllClear(int lane, CTrafficJunction *junction)
 {
     if (lane == 0) {
-        if (!LaneIsClear(j, 0))
-            return false;
-        if (j->m_1C && !LaneIsClear(j, 1))
+        if (!LaneCarPast(junction, 0) || (junction->m_1C && !LaneCarPast(junction, 1)))
             return false;
     } else if (lane == 2) {
-        if (!LaneIsClear(j, 2))
+        if (!LaneCarPast(junction, 2))
             return false;
     } else if (lane == 3) {
-        if (!LaneIsClear(j, 3))
+        if (!LaneCarPast(junction, 3))
             return false;
     }
-    bool open = j->m_1C;
-    const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)j->m_lanes;
-    int n = l->count;
-    if (!open)
-        n++;
-    for (int i = 0; i < n; i++) {
-        if (i == 1 && !open)
+    bool hasSecondEntry = junction->m_1C;
+    const CJunctionLaneSetFull *laneSet = (const CJunctionLaneSetFull *)junction->m_lanes;
+    int laneCount = laneSet->count;
+    if (!hasSecondEntry)
+        laneCount++;
+    for (int i = 0; i < laneCount; i++) {
+        if (i == 1 && !hasSecondEntry)
             continue;
-        int base = (i > 3) ? 0 : l->maxParam[i] + 1;
-        unsigned char c = g_laneCars[g_trafficPaths[l->path[i]].laneBase + base];
-        if (c != TRAFFICCAR_NONE && (int)g_trafficCars[c].pathParam <= l->limit[i])
+        int pathIndex = laneSet->path[i];
+        int slotOffset = (i > 3) ? 0 : laneSet->maxParam[i] + 1;
+        int paramLimit = laneSet->limit[i];
+        unsigned char carId = g_laneCars[g_trafficPaths[pathIndex].laneBase + slotOffset];
+        if (carId != TRAFFICCAR_NONE && (int)GetTrafficCar(carId)->pathParam <= paramLimit)
             return false;
     }
     return true;

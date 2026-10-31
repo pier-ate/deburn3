@@ -1401,11 +1401,12 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
     q->m_best = box->c.x / (((const CVec4 *)node)->w * 2.0f) * f * w + q->m_best;
     return true;
 }
-// 0x164DB0 (not decompiled): this=ESI is a direction, two stack args, ret 8, result in XMM0.
+// 0x164DB0: `this` is the ray's origin (on the stack, [ebp+8]), dir arrives in ESI, pos at [ebp+0xc]; ret 8,
+// result in XMM0. The game's call: push pos; push origin; lea esi,[dir]; call.
 struct __declspec(align(16)) CFlowRay
 {
-    CVec4 m_dir;
-    float Reach(const void *b, const void *keyCtx);
+    CVec4 m_origin;
+    float Reach(const void *dir, const void *pos);
 };
 
 // esc66 (esc44 wrapper): called straight from the aligned bodies of 0x164C80 and 0x166DA0,
@@ -1415,20 +1416,21 @@ static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQu
     ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
 }
 
-// FUNCTION: 0x00164c80 (NONMATCHING: Reach 0x164DB0 still gets this pushed on the stack (game this=ESI, lea esi) so the call set-up and the v copy-back order differ; tried: ctx block scope (62->54), owner loaded inside the ctx block after m_best (54->41), neg-direct `v = -query[1]` (73), ray pointer local (49), m_live first (92), m_best after owner (56); suspect: Reach's own body allocation decides its this register (esc58), fix Reach's entry first; best score 41)
+// FUNCTION: 0x00164c80
+// Matched with: Reach's `this` = b (the ray origin), the reversed direction a temporary copy negated into its own
+// local (`-CVec4(query[1])`: one slot, the game's copy-back order), no CONV_STACK(query), and 0x166DA0 calling Query
+// through FlowTreeQuery too (Query keeps ctx=EDX only when no aligned body calls it directly).
 // Best flow weight of the entries near the query: the replay path first tries the reversed direction
 // against the owner's key context and returns its non-zero result outright (this=EAX, two stack
 // args, ret 8).
 float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
 {
-    CONV_STACK(query);
     CONV_STACK(b);
     float x = 0.0f;
     if (g_game.IsShowingReplay()) {
-        CVec4 v = query[1];
-        v = -v;
+        CVec4 dir = -CVec4(query[1]);
         CFlowKeyCar *o1 = *(CFlowKeyCar **)pad1000;
-        x = ((CFlowRay *)&v)->Reach(b, (char *)o1->m_live + 0x30);
+        x = ((CFlowRay *)b)->Reach(&dir, (char *)o1->m_live + 0x30);
         if (x != 0.0f)
             return x;
     }
@@ -1463,11 +1465,15 @@ extern unsigned char g_flowSlotCount;       // 0x0073554C
 extern float         g_flowReachSqA;        // 0x005A9278
 extern float         g_flowReachSqB;        // 0x005A9288
 
-// FUNCTION: 0x00164db0 (NONMATCHING: esc109 84 -> 52 (no CONV_STACK(pa), m_dir read in the d3 line instead of the dir copy): prologue, loop and switch table agree; left: the game has this=ESI and re-reads pa from [ebp+8] each pass, ours has pa in ESI and this on the stack ([ebp+8]), hence the XMM numbering; tried: CONV_STACK(pa) / CONV_STACK_ASM(pa) / both args pinned (84), a `const CVec4 *dir = &m_dir` local (52), Vec4Sub on the entry vs a CVec4 copy, count/n copy, dir as local copy-construct/assign)
-// Sums the weights of the attractors that lie ahead of the ray (this = direction) and close to it: for every
-// enabled slot with positive projection t on the direction from `a`, the squared distance from `b` and the squared
-// distance of the entity from the ray each give a falloff factor; the kind picks the weight (this=ESI, ret 8).
-float CFlowRay::Reach(const void *pa, const void *pb)
+// FUNCTION: 0x00164db0 (NONMATCHING score 351: instructions, conventions and the ESI/[ebp+8] roles agree (this = origin
+// on the stack, dir = ESI); left: XMM colouring, game d1=XMM2/dot temps XMM1, dir=XMM4/yzwx+f XMM3, ours swapped in both
+// pairs (plus the game's `movaps xmm1,xmm2` before the third square); unmoved by: a dir copy, d1 -= / d3 = (d1 -= ..),
+// Vec4Sub twice (CSE), dir->Dot(d1), continue-form loop, GetPos() by-value copies; all-locals-at-top flips p1 to an XMM
+// copy and gives the game's first-dot colours, so the p1/p2 stack copies are the lead; earlier form with this=dir scored 52)
+// Sums the weights of the attractors that lie ahead of the ray (this = origin) and close to it: for every enabled
+// slot with positive projection t on `dir` from the origin, the squared distance from `pos` and the squared
+// distance of the entity from the ray each give a falloff factor; the kind picks the weight (dir=ESI, ret 8).
+float CFlowRay::Reach(const void *dir, const void *pos)
 {
     float total = 0.0f;
     int count = g_flowSlotCount;
@@ -1477,17 +1483,15 @@ float CFlowRay::Reach(const void *pa, const void *pb)
         do {
             if (!s->m_disabled) {
                 const SFlowAttractor *e = s->m_entity;
-                CVec4 dir;
-                dir = m_dir;
                 CVec4 p1 = e->m_pos;
-                CVec4 d1 = Vec4Sub(p1, *(const CVec4 *)pa);
-                float t = d1.Dot(dir);
+                CVec4 d1 = Vec4Sub(p1, m_origin);
+                float t = d1.Dot(*(const CVec4 *)dir);
                 if (t > 0.0f) {
                     CVec4 p2 = e->m_pos;
-                    CVec4 d2 = Vec4Sub(p2, *(const CVec4 *)pb);
+                    CVec4 d2 = Vec4Sub(p2, *(const CVec4 *)pos);
                     float f = 1.0f - d2.Dot(d2) * g_flowReachSqA;
                     if (f > 0.0f) {
-                        CVec4 d3 = Vec4Sub(d1, m_dir * t);
+                        CVec4 d3 = Vec4Sub(d1, *(const CVec4 *)dir * t);
                         float g = 1.0f - d3.Dot(d3) * g_flowReachSqB;
                         if (g > 0.0f) {
                             float w = 0.0f;

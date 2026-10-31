@@ -75,7 +75,7 @@ void CB3TrafficVehicle::TryLink()
     }
 }
 
-// FUNCTION: 0x001a8ee0  (NONMATCHING: one instruction: the game tests the GetTrafficCar result with `test eax,eax`; this build reuses the flags of the add; tried: explicit `car = 0; if ..` and `car != 0` (M38), escaping g_trafficCars in the driver, car-pointer chain `car = car ? GetTrafficCar(car->ahead) : ..` (12), forceinline helper with two `return GetTrafficCar(..)` (17: test appears but the null path is not threaded), same helper with one return (10); suspect: an inline accessor shape that leaves a join before the null test; best score 10)
+// FUNCTION: 0x001a8ee0
 // Caller 0x1A6DDD (0x1A6B40). While joining a path: slow down behind the car already on it, or
 // switch over once past the join point. Otherwise looks for the next link and sets the indicators.
 void CB3TrafficVehicle::UpdateLink()
@@ -88,20 +88,20 @@ void CB3TrafficVehicle::UpdateLink()
             if (m_route->m_state == 6 || m_route->m_state == 7)
                 m_route->m_state = 1;
         } else {
-            unsigned char next = g_laneCars[link->laneBase + (unsigned short)m_linkDist];
-            if (next != TRAFFICCAR_NONE)
-                next = GetTrafficCar(next)->ahead;
+            unsigned char laneCarId = g_laneCars[link->laneBase + (unsigned short)m_linkDist];
+            CTrafficCar *carAhead;
+            if (laneCarId != TRAFFICCAR_NONE)
+                carAhead = GetTrafficCar(GetTrafficCar(laneCarId)->ahead);
             else
-                next = link->firstCar;
-            CTrafficCar *car = GetTrafficCar(next);
-            if (car) {
-                float gap = m_linkDist - car->pathParam;
-                if (gap < 3.0f) {
-                    if (m_pos - route->m_30 > gap)
-                        route->m_state = 6;
-                    else
-                        route->m_state = 7;
-                }
+                carAhead = GetTrafficCar(link->firstCar);
+            if (!carAhead)
+                return;
+            float gap = m_linkDist - carAhead->pathParam;
+            if (gap < 3.0f) {
+                if (m_pos - route->m_30 > gap)
+                    route->m_state = 6;
+                else
+                    route->m_state = 7;
             }
         }
     } else if (m_route->m_48 > 0) {
