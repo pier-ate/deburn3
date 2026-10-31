@@ -43,7 +43,7 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);
-    g_pgSink[6] = *text;
+    g_pgSink[6] <<= (int)text;          // first use as a shift count: text in ECX (dds1, from ddc)
     g_pgClob();
-    g_pgSink[7] = flag;
+    g_pgSink[7] = flag + (int)this;
 }

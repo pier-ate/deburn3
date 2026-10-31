@@ -2429,7 +2429,8 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
     }
 }
 
-// FUNCTION: 0x001cae30 (NONMATCHING hk: ddc's clamp/min/max-distance arm shapes ported (114 -> 40); left: the game computes the volume in XMM0 with the hoisted 0.0 in XMM1 (mulss xmm0,[gain] memory operand), ours has 0.0 in XMM2 and loads gain into a register; tried: const aliases of g_audio4A1EF0/g_streamBaseVolume (ddc read them as extern const D_ objects; no change), v = v * gain; suspect: XMM allocation, best score 40; older notes: entry now equal (esc201: the serial copy `mov ecx,eax` is the inline NextChannelSerial(), 131 -> 114); left: from +0x102 the hoisted 0.0 sits in XMM1 in the game (ours XMM2), which moves the group-volume product to XMM0 and the clamp's `store 1.0; ja; store v` select; tried: serial local vs ch->serial = g++, sound+8 reloaded per call vs cached, >= 0 compares, esc201: ternary clamp `v < 0 ? 0 : (v > 1 ? 1 : v)` (114, same); best score 114)
+// FUNCTION: 0x001cae30
+// (history: was NONMATCHING; dds1: clamp reads g_k3B168C[0], handleB local, Rw20BC60 stand-in unfolded from Rw20BC40; hk: ddc's clamp/min/max-distance arm shapes ported (114 -> 40); left: the game computes the volume in XMM0 with the hoisted 0.0 in XMM1 (mulss xmm0,[gain] memory operand), ours has 0.0 in XMM2 and loads gain into a register; tried: const aliases of g_audio4A1EF0/g_streamBaseVolume (ddc read them as extern const D_ objects; no change), v = v * gain; suspect: XMM allocation, best score 40; older notes: entry now equal (esc201: the serial copy `mov ecx,eax` is the inline NextChannelSerial(), 131 -> 114); left: from +0x102 the hoisted 0.0 sits in XMM1 in the game (ours XMM2), which moves the group-volume product to XMM0 and the clamp's `store 1.0; ja; store v` select; tried: serial local vs ch->serial = g++, sound+8 reloaded per call vs cached, >= 0 compares, esc201: ternary clamp `v < 0 ? 0 : (v > 1 ? 1 : v)` (114, same); best score 114)
 // Starts the cue `params` on the channel: detaches what the handles played, sets the pitch, gain, ranges,
 // velocity and start offset on both handles (a stereo cue has a second one) and leaves the channel idle.
 void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
@@ -2472,7 +2473,7 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
     if (v < 0.0f) {
         clamped = 0.0f;
     } else {
-        clamped = 1.0f;
+        clamped = g_k3B168C[0];
         if (!(v > clamped))
             clamped = v;
     }
@@ -2504,12 +2505,13 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
     } else {
         float zero[3] = { 0.0f, 0.0f, 0.0f };
         RwSoundSetVelocity(ch->handleA, zero);
-        if (ch->handleB)
-            RwSoundSetVelocity(ch->handleB, zero);
+        int handleB = ch->handleB;
+        if (handleB)
+            RwSoundSetVelocity(handleB, zero);
     }
     if (params->m_voice != 0xFFFFFFFF) {
         CSoundFormat fmt = *(CSoundFormat *)(((CSoundFormatHolder *)params->m_sound)->m_src + 0x10);
-        unsigned int length = (unsigned int)((float)fmt.m_size * (8.0f / fmt.m_bits));
+        unsigned int length =(unsigned int)((float)fmt.m_size * (8.0f / fmt.m_bits));
         if (params->m_voice < length) {
             RwSoundSetPosition((void *)ch->handleA, params->m_voice);
             if (ch->handleB)

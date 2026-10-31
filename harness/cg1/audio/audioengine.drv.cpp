@@ -279,7 +279,7 @@ int g_channelSerial;                                   // 0x4A1EE8
 static float g_cs12;
 extern "C" void RwSoundSetVelocity(int h, const float *v) { g_cs11 = h; g_esc = (void *)v; g_cs12 = v[0] + v[2]; g_fp(); }
 extern "C" void Rw20BC40(int h, float v) { g_cs11 = h; g_cs12 = v; g_fp(); }
-extern "C" void Rw20BC60(int h, float v) { g_cs11 = h; g_cs12 = v; g_fp(); }
+extern "C" void Rw20BC60(int h, float v) { g_cs12 = v; g_cs11 = h; g_fp(); }   // body differs from Rw20BC40's so the link doesn't fold them
 extern "C" void RwSoundSetPan(int h, float v) { g_cs11 = h; g_cs12 = v; }       // 0x20C290: leaf, keeps EDX
 extern "C" void RwSoundSetLooped(int h, int v) { g_cs11 = h; g_cs11 = v; }      // 0x20BDC0: leaf, keeps EDX
 extern "C" void RwDspSetPosition(int h, const CVec3f *pos) { g_cs11 = h; g_esc = (void *)pos; g_cs12 = pos->x; g_fp(); }

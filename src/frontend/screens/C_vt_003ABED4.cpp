@@ -49,7 +49,8 @@ static __forceinline void ResetSoundtrackFader()
     g_feTexDict.m_layers[lo].mode = 8;
 }
 
-// FUNCTION: 0x00083500 (NONMATCHING only the store order differs: the game stores g_feCurrentScreen/flag/timer/phase before this->m_9B8/m_9BC, ours hoists the m_9B8/m_9BC stores above them (7 operand, 3 moved); ResetSoundtrackFader helper (CONV_ALIGN16_OBJ) + g_musicPlayer.m_538 branch ported from ddc took 132 -> 27; tried earlier: direct call from HarnessEntry, noinline caller helper, CVec4 locals in stand-ins, SS_R7B stand-ins; best score 27)
+// FUNCTION: 0x00083500
+// (history: was NONMATCHING; dds1: m_538 branch, ActivateCaller through a volatile pointer, front-end globals in the driver escape (ddc's context); only the store order differs: the game stores g_feCurrentScreen/flag/timer/phase before this->m_9B8/m_9BC, ours hoists the m_9B8/m_9BC stores above them (7 operand, 3 moved); ResetSoundtrackFader helper (CONV_ALIGN16_OBJ) + g_musicPlayer.m_538 branch ported from ddc took 132 -> 27; tried earlier: direct call from HarnessEntry, noinline caller helper, CVec4 locals in stand-ins, SS_R7B stand-ins; best score 27)
 // Entering the soundtrack screen: sets up the caption, the hints and the fader, switches the music
 // player to mode 3 and starts the preview of the current soundtrack.
 bool C_vt_003ABED4::Activate()
@@ -74,7 +75,7 @@ bool C_vt_003ABED4::Activate()
     }
     m_93C = *(int *)g_musicPlayer.m_534;
     m_938 = 0;
-    if (g_sfxAltMixer) {
+    if (g_musicPlayer.m_538) {
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x184]);
         g_widgetMgr.m_w0D80.Func_D4700(PromptMask(g_soundtrackModeTextIds[mode], 0), 0xF);
     } else {

@@ -1,9 +1,30 @@
 // Harness driver for src/frontend/widgets/widgets_007.cpp.
 #define SS_GLOBALS
 #define SS_PLAY
-#define SS_ALLOC
 #define SS_ALIGNED_CALLEE
 #include "../screens/screen_standins.h"
+// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body, a leaf that
+// clobbers ECX/EDX (0xE9DA0 reloads `this` before each call). (dds1: from ddc, replaces the SS_ALLOC sink stand-in)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+{
+    CONV_STACK(parent);
+    CFeHeap *heap = m_layers[layer].blocks.heap;
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *used = list->used;
+        block->next = used;
+        if (used)
+            used->prev = block;
+        list->used = block;
+    }
+    CFeSpriteDef *s = (CFeSpriteDef *)(block + 1);
+    *(int *)((char *)s + 0x38) = parent;
+    return s;
+}
 #include "frontend/fetextfit.h"
 #include "frontend/febar.h"
 #include "cg1/fenode.h"

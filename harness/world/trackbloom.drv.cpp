@@ -15,7 +15,12 @@
 
 CValueDB *g_valueDB;                    // 0x004A1E94
 int       g_localOwnerId;               // 0x003FA644
-int       g_3FA5F4, g_3FA154, g_3F9E34;
+// The three lock slots are 16-byte CLocks (the unit reads ->pad at +8): give each its full size (dds1, from ddc).
+extern "C" CLock g_lock3FA5F4, g_lock3FA154, g_lock3F9E34;
+CLock g_lock3FA5F4, g_lock3FA154, g_lock3F9E34;
+#pragma comment(linker, "/alternatename:?g_3FA5F4@@3HA=_g_lock3FA5F4")
+#pragma comment(linker, "/alternatename:?g_3FA154@@3HA=_g_lock3FA154")
+#pragma comment(linker, "/alternatename:?g_3F9E34@@3HA=_g_lock3F9E34")
 CRaceState g_raceState;
 CB3Game g_game;
 const char *g_cfgPathPrefix;
@@ -98,13 +103,7 @@ int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
     return (int)buffer + size + (int)this;
 }
 
-// 0x19B4E0 CStaticWorld::Relocate: this=EDI.
-void CStaticWorld::Relocate()
-{
-    g_fp();
-    g_sink[0] = (int)instances;
-    g_sink[1] = numInstances;
-}
+// 0x19B4E0 CStaticWorld::Relocate (this=EDI): the real one, in trackbloom.world007.cpp.
 
 extern "C" __declspec(dllexport) void HarnessEntry(CTrackBloom *b)
 {

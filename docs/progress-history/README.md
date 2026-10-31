@@ -2,6 +2,54 @@
 
 One copy of `docs/images/progress.svg` per change, written by `tools/progressmap.py` (run by `tools/progress.py`). Newest first; `history.json` has the totals. Entries marked *backfilled* predate the live history: `tools/progressbackfill.py` rebuilt them once, from the commit named, running the current harness on that commit's sources. They are kept, so there is no need to backfill again: `tools/progress.py` adds new maps, and `python tools/progressanim.py` turns all of them into build/progress/progress_history.gif and .mp4.
 
+## 2026-11-01 01:21:12: 3,210 / 4,254 functions, 700,843 / 1,697,528 bytes (41.29%)
+
+![2026-11-01 01:21:12](2026-11-01_012112.svg)
+
+## 2026-11-01 01:20:49: 3,208 / 4,254 functions, 699,403 / 1,697,528 bytes (41.20%)
+
+![2026-11-01 01:20:49](2026-11-01_012049.svg)
+
+## 2026-11-01 01:19:20: 3,207 / 4,254 functions, 697,850 / 1,697,528 bytes (41.11%)
+
+![2026-11-01 01:19:20](2026-11-01_011920.svg)
+
+## 2026-11-01 01:16:58: 3,206 / 4,254 functions, 697,467 / 1,697,528 bytes (41.09%)
+
+![2026-11-01 01:16:58](2026-11-01_011658.svg)
+
+## 2026-11-01 01:16:52: 3,205 / 4,254 functions, 697,156 / 1,697,528 bytes (41.07%)
+
+![2026-11-01 01:16:52](2026-11-01_011652.svg)
+
+## 2026-11-01 01:16:35: 3,204 / 4,254 functions, 696,359 / 1,697,528 bytes (41.02%)
+
+![2026-11-01 01:16:35](2026-11-01_011635.svg)
+
+## 2026-11-01 01:16:29: 3,203 / 4,254 functions, 696,049 / 1,697,528 bytes (41.00%)
+
+![2026-11-01 01:16:29](2026-11-01_011629.svg)
+
+## 2026-11-01 01:16:22: 3,202 / 4,254 functions, 695,324 / 1,697,528 bytes (40.96%)
+
+![2026-11-01 01:16:22](2026-11-01_011622.svg)
+
+## 2026-11-01 01:16:17: 3,201 / 4,254 functions, 694,427 / 1,697,528 bytes (40.91%)
+
+![2026-11-01 01:16:17](2026-11-01_011617.svg)
+
+## 2026-11-01 01:16:10: 3,200 / 4,254 functions, 693,721 / 1,697,528 bytes (40.87%)
+
+![2026-11-01 01:16:10](2026-11-01_011610.svg)
+
+## 2026-11-01 01:15:59: 3,199 / 4,254 functions, 692,501 / 1,697,528 bytes (40.79%)
+
+![2026-11-01 01:15:59](2026-11-01_011559.svg)
+
+## 2026-11-01 01:15:52: 3,198 / 4,254 functions, 692,440 / 1,697,528 bytes (40.79%)
+
+![2026-11-01 01:15:52](2026-11-01_011552.svg)
+
 ## 2026-11-01 01:09:52: 3,197 / 4,254 functions, 691,516 / 1,697,528 bytes (40.74%)
 
 ![2026-11-01 01:09:52](2026-11-01_010952.svg)

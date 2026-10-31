@@ -43,7 +43,8 @@ static inline CLock *BloomLock()
     return g_localOwnerId == 0 ? (CLock *)&g_3FA5F4 : g_localOwnerId == 2 ? (CLock *)&g_3FA154 : (CLock *)&g_3F9E34;
 }
 
-// FUNCTION: 0x0019ae10 (NONMATCHING the game pushes ESI lazily (only around the inlined strcat/copy, at +0x8C, pop at +0x141) while mine pushes ESI at entry; frame size and trimmed[20] now match; tried: trimmed 16/20/24, size hoisted vs in block, path before trimmed, TryAcquire per arm (kept, 73->56), size via one CLock local (113), Load per arm (78), int owner local (56), ternary, CgsID cast; suspect: ESI shrink-wrap of the copy loop; best score 56)
+// FUNCTION: 0x0019ae10
+// (history: was NONMATCHING; matches with real CLock-sized lock slots and the real CStaticWorld::Relocate in the harness (dds1); the game pushes ESI lazily (only around the inlined strcat/copy, at +0x8C, pop at +0x141) while mine pushes ESI at entry; frame size and trimmed[20] now match; tried: trimmed 16/20/24, size hoisted vs in block, path before trimmed, TryAcquire per arm (kept, 73->56), size via one CLock local (113), Load per arm (78), int owner local (56), ternary, CgsID cast; suspect: ESI shrink-wrap of the copy loop; best score 56)
 // Per-frame state machine of the track bloom: registers the settings, claims the owner's buffer,
 // streams "<track>static.dat" and relocates it. Returns true when the state is settled.
 bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)

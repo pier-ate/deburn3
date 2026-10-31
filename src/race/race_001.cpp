@@ -1122,7 +1122,8 @@ void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
     rig->Start(owner, 4, &pos, 2, fov, *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, ok);
 }
 
-// FUNCTION: 0x00165750 (NONMATCHING: esc203 tried: idx read before the Func_166C90 call (29), a named CVec4 pos before x74 (8), the call result through a bool local then ok (14), the +0x40 ctx as a char* local (8); esc128: the key ctx fixed (12 -> 8) by reading m_live into its own local and passing &live->m_ctx in the call (game mov eax,[eax+0x204]; lea esi,[eax+0x30]); idx first / idx or both in the arg list: 8; left: game loads m_28 before push 0, ours after the m_context load; tried: ok as out-flag local, separate ok2 (worse), pos as named local vs call-site temp CVec4(m_pos.v) (same), x74/idx locals (x74 then idx = best; idx only = 36), typed key view; suspect: m_28 load scheduling / ctx pointer formed in an inline helper; best score 12)
+// FUNCTION: 0x00165750
+// (history: was NONMATCHING: esc203 tried: idx read before the Func_166C90 call (29), a named CVec4 pos before x74 (8), the call result through a bool local then ok (14), the +0x40 ctx as a char* local (8); esc128: the key ctx fixed (12 -> 8) by reading m_live into its own local and passing &live->m_ctx in the call (game mov eax,[eax+0x204]; lea esi,[eax+0x30]); idx first / idx or both in the arg list: 8; left: game loads m_28 before push 0, ours after the m_context load; tried: ok as out-flag local, separate ok2 (worse), pos as named local vs call-site temp CVec4(m_pos.v) (same), x74/idx locals (x74 then idx = best; idx only = 36), typed key view; suspect: m_28 load scheduling / ctx pointer formed in an inline helper; best score 12)
 // Frames the entry's car for the replay camera (this=EDI the snapshot, part and entry on the stack, ret 8).
 void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
 {
@@ -1131,21 +1132,24 @@ void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
     CFlowEntry *entry = (CFlowEntry *)leaf;
     CFlowSnapshotView *snap = (CFlowSnapshotView *)this;
     CFlowShotCtl ctl;
-    bool ok;
     ((CCamCtl *)&ctl)->Select((CShotSubject *)entry->m_car);
     CMatrix look;
     look = ctl.m_look;
     NormaliseLook(&look);
-    PickShot(part, this, &ok, entry, 0, true);
+    {
+        int ok;
+        PickShot(part, this, &ok, entry, 0, true);
+    }
     CFlowKeyLive *live = ((CFlowKeyCar *)entry->m_car)->m_live;
-    ok = part->Func_166C90((CKeyCtx *)&live->m_ctx);
-    int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
+    bool r = part->Func_166C90((CKeyCtx *)&live->m_ctx);
     int idx = part->m_28;
+    int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
     FlowShotSetup(2, &CVec4(snap->m_pos.v), snap->m_fov, (CMatrix *)this, 4, snap->m_84, 5.5f, 14.0f, 75.0f, 6.0f, &ctl, &look,
-                  x74, idx, ok, 0);
+                  x74, idx, r, 0);
 }
 
-// FUNCTION: 0x00165840 (NONMATCHING: esc128: key ctx fixed as in 0x165750 (m_live local, &live->m_ctx in the call: 12 -> 8); left: game loads m_28 before push 0, ours after (idx forms all 8); earlier, key ctx formed as mov esi,..+add esi,0x30 vs the game's mov eax,..+lea esi,[eax+0x30]; tried: pos as named CVec4 local (33) vs call-site temp (same), Func_166C90 inline in the args (48), x74 then idx locals (12, kept); suspect: ctx pointer formed in an inline helper; best score 12)
+// FUNCTION: 0x00165840
+// (history: was NONMATCHING: esc128: key ctx fixed as in 0x165750 (m_live local, &live->m_ctx in the call: 12 -> 8); left: game loads m_28 before push 0, ours after (idx forms all 8); earlier, key ctx formed as mov esi,..+add esi,0x30 vs the game's mov eax,..+lea esi,[eax+0x30]; tried: pos as named CVec4 local (33) vs call-site temp (same), Func_166C90 inline in the args (48), x74 then idx locals (12, kept); suspect: ctx pointer formed in an inline helper; best score 12)
 // Like Build, but starts the camera (mode 0, flag clear) and marks the snapshot as state 2.
 void CFlowSnapshot::Build2(CFlowPartState *part, CFlowLeaf *leaf)
 {
@@ -1154,18 +1158,20 @@ void CFlowSnapshot::Build2(CFlowPartState *part, CFlowLeaf *leaf)
     CFlowEntry *entry = (CFlowEntry *)leaf;
     CFlowSnapshotView *snap = (CFlowSnapshotView *)this;
     CFlowShotCtl ctl;
-    bool ok;
     ((CCamCtl *)&ctl)->Select((CShotSubject *)entry->m_car);
     CMatrix look;
     look = ctl.m_look;
     NormaliseLook(&look);
-    PickShot(part, this, &ok, entry, 0, false);
+    {
+        int ok;
+        PickShot(part, this, &ok, entry, 0, false);
+    }
     CFlowKeyLive *live = ((CFlowKeyCar *)entry->m_car)->m_live;
-    ok = part->Func_166C90((CKeyCtx *)&live->m_ctx);
-    int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
+    bool r = part->Func_166C90((CKeyCtx *)&live->m_ctx);
     int idx = part->m_28;
+    int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
     FlowShotSetup(0, &CVec4(snap->m_pos.v), snap->m_fov, (CMatrix *)this, 4, snap->m_84, 5.5f, 14.0f, 75.0f, 6.0f, &ctl, &look,
-                  x74, idx, ok, 0);
+                  x74, idx, r, 0);
     snap->m_c8 = 2;
 }
 

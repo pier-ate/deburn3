@@ -87,5 +87,8 @@ extern const float g_k3895BC;   // 0x003895BC  1.25f
 extern const float g_k3879E4;   // 0x003879E4  -3.0f
 extern const float g_k3B1B54;   // 0x003B1B54  0.099999994f (LTCG pool; FxSub17FFF0 0x17FFF0, esc248)
 extern const float g_k3B1684;   // 0x003B1684  0.5f (LTCG pool; FxSub17FFF0 0x17FFF0, esc248)
+extern const float g_k3B16E0;   // 0x003B16E0  0.0f (LTCG pool; CB3SatNavComponent::Func_E1F10 0xE1F10, esc250)
+extern const float g_k3B16E8;   // 0x003B16E8  0.4f (LTCG pool; CB3SatNavComponent::Func_E1F10 0xE1F10, esc250)
+extern const float g_k3EC95C;   // 0x003EC95C  0.75f (.data, g_sfxScaleDefaults[9]; never written; CMusicPlayerImpl::Func_1544C0, dds1)
 
 #endif

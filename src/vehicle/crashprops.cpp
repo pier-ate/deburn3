@@ -421,20 +421,21 @@ void ClearRecordSpeed(int index, CCrashRecords *records)
     Func_114D10(&g_carMgr, index);
 }
 
-// FUNCTION: 0x0010e610 (NONMATCHING: ours does `or byte ptr [eax+0x1015],0x18` where the game loads the flag byte into BL, loads the time into XMM0, then ors and stores; tried: struct copy, int fields, float/flags locals, second pointer copy, time store before flags, raw unsigned char* flags, raw int* target at +0x1000 (16 -> 12), bitfield view of +0x1015/+0x1016 (35, worse); suspect: the flag RMW is a separate load/or/store through a local or an inline helper; best score 12)
+// FUNCTION: 0x0010e610
+// (history: was NONMATCHING: ours does `or byte ptr [eax+0x1015],0x18` where the game loads the flag byte into BL, loads the time into XMM0, then ors and stores; tried: struct copy, int fields, float/flags locals, second pointer copy, time store before flags, raw unsigned char* flags, raw int* target at +0x1000 (16 -> 12), bitfield view of +0x1015/+0x1016 (35, worse); suspect: the flag RMW is a separate load/or/store through a local or an inline helper; best score 12)
 void SetPartTarget(const CPartVec3 *target, CVehicle *car)
 {
     CPartState *s = (CPartState *)car->m_partState;
     int *t = (int *)((char *)s + 0x1000);
-    t[0] = target->x;
-    t[1] = target->y;
-    t[2] = target->z;
-    unsigned char *raw = (unsigned char *)s;
-    raw[0x1015] |= 0x18;
-    s->m_targetTime = g_worldTime;
+    t[0] = ((const int *)target)[0];
+    t[1] = ((const int *)target)[1];
+    t[2] = ((const int *)target)[2];
+    float time = g_worldTime;
+    s->m_flags |= 0x18;
+    s->m_targetTime = time;
     ((CPartState *)car->m_partState)->m_dirty |= 0xF0;
     s->m_flags &= 0xF9;
-    if (s->m_mode != 2) {
+    if (2 != s->m_mode) {
         s->m_mode = 2;
         s->m_flags |= 1;
     }

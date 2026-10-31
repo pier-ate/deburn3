@@ -22,6 +22,9 @@ unsigned int   g_2dBatchCount;
 
 CB3HUDEscapeDistance g_distanceWidget;       // 0x003FE410 (owned by the HUD manager TU)
 
+// The font pointer is written elsewhere in the game, so the game reloads it after each SetText.
+void *volatile harness_escape_hudFont = &g_hudFont;
+
 CB3HUDComponent *g_widget = &g_distanceWidget;
 float g_dt;
 

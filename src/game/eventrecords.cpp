@@ -129,43 +129,44 @@ void CEventRequest::Start()
     }
 }
 
-// FUNCTION: 0x0005ea00 ?ApplyCars@CRaceSetup@@  (NONMATCHING: the online arms load each car/colour as a memory operand in the game (mov eax,[ebx-4]) while ours takes addresses (lea) for the pointer select; the null-player arm loads [ebp+0xc0]/[ebp+0x80] directly in the game; tried: pointer select, value locals (int lo/hi/colour, SCarId copy), three Set calls, null arm first, hoisted bound; suspect: the game's select is three separate value loads feeding one shared Set call, which C pointer/value forms don't reproduce; best score 66)
+// FUNCTION: 0x0005ea00 ?ApplyCars@CRaceSetup@@
+// (history: was NONMATCHING: the online arms load each car/colour as a memory operand in the game (mov eax,[ebx-4]) while ours takes addresses (lea) for the pointer select; the null-player arm loads [ebp+0xc0]/[ebp+0x80] directly in the game; tried: pointer select, value locals (int lo/hi/colour, SCarId copy), three Set calls, null arm first, hoisted bound; suspect: the game's select is three separate value loads feeding one shared Set call, which C pointer/value forms don't reproduce; best score 66)
 // Hand the chosen cars to the car slots: the request's own list for team crashes and online
 // races, otherwise the set-up's two teams.
 void CRaceSetup::ApplyCars(CEventRequest *request)
 {
     CONV_STACK(request);
-    if (request->m_mode == 4)
-        return;
-    if (request->m_mode == 2 && request->m_rules[1] == 4) {
-        for (int i = 0; i < request->m_numCars; i++)
-            g_carSlots.Set(i, request->m_cars[i], request->m_colours[i]);
-    } else if (request->m_mode == 3) {
-        int n = g_netNumPlayers;
-        bool shifted = false;
-        for (int i = 0; i < n; i++) {
-            const SCarId *car;
-            const int *colour;
-            if (g_netCars[i] != 0) {
-                if (shifted) {
-                    colour = &request->m_colours[i];
-                    car = &request->m_cars[i];
-                } else {
-                    colour = &request->m_colours[i + 1];
-                    car = &request->m_cars[i + 1];
-                }
-            } else {
-                colour = &request->m_colours[0];
-                car = &request->m_cars[0];
-                shifted = true;
+    if (4 != request->m_mode) {
+        if ((2 == request->m_mode) && request->m_rules[1] == 4) {
+            for (int slot = 0; slot < request->m_numCars; slot++) {
+                g_carSlots.Set(slot, request->m_cars[slot], request->m_colours[slot]);
             }
-            g_carSlots.Set(i, *car, *colour);
+        } else if (request->m_mode == 3) {
+            int numPlayers = g_netNumPlayers;
+            bool pastLocalPlayer = false;
+            for (int slot = 0; slot < numPlayers; slot++) {
+                if (g_netCars[slot] != 0) {
+                    if (pastLocalPlayer)
+                        g_carSlots.Set(slot, request->m_cars[slot], request->m_colours[slot]);
+                    else
+                        g_carSlots.Set(slot, request->m_cars[slot + 1], request->m_colours[slot + 1]);
+                } else {
+                    pastLocalPlayer = true;
+                    g_carSlots.Set(slot, request->m_cars[0], request->m_colours[0]);
+                }
+            }
+        } else {
+            {
+                int slot = 0;
+                while (slot < m_numA) {
+                    g_carSlots.Set(slot, m_cars[slot], m_colours[slot]);
+                    slot++;
+                }
+            }
+            for (int slot = 0; slot < m_numB; slot++) {
+                g_carSlots.Set(m_numA + slot, m_cars[2 + slot], m_colours[2 + slot]);
+            }
         }
-    } else {
-        for (int i = 0; i < m_numA; i++)
-            g_carSlots.Set(i, m_cars[i], m_colours[i]);
-        for (int i = 0; i < m_numB; i++)
-            g_carSlots.Set(m_numA + i, m_cars[2 + i], m_colours[2 + i]);
     }
 }
 

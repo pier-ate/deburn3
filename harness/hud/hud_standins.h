@@ -197,6 +197,9 @@ void HudDrawText(CHudSprite *spr, void *ctx) { spr->v = 1.0f; }
 void HudDrawTextClipped(CHudSprite *spr, void *ctx) { spr->v = 2.0f; }
 void HudDrawNothing(CHudSprite *spr, void *ctx) {}
 
+#ifdef HUD_OWN_FTOL2            // the unit links the CRT-like _ftol2 from a .nogl.cpp (hud_004): this one is unused
+#define _ftol2 HudUnusedFtol2
+#endif
 extern "C" __declspec(naked) void _ftol2()
 {
     __asm
@@ -207,6 +210,9 @@ extern "C" __declspec(naked) void _ftol2()
         ret
     }
 }
+#ifdef HUD_OWN_FTOL2
+#undef _ftol2
+#endif
 
 void HudDrawBar(CHudSprite *spr, void *ctx)
 {
@@ -324,6 +330,7 @@ void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
 void CB3HUDComponent::Slot2(bool on, int state, int prevState) {}
 #endif
 
+#ifndef HUD_OWN_LAPDISTANCE     // the unit's harness has its own LapDistance (hud_004)
 // ---- 0x194380 CRaceProgress::LapDistance (this=ECX, ret XMM0)
 float CRaceProgress::LapDistance()
 {
@@ -339,6 +346,7 @@ float CRaceProgress::LapDistance()
         return splitFrac * len + start;
     return (float)lap * splits[n - 1].distance + splitFrac * len + start;
 }
+#endif
 
 // ---- 0x1B2EF0 IntToWStr (out=EAX, value=ECX, minDigits and separator on the stack, cdecl)
 // Convention-shaped stand-in (ltcg-conventions.md recipe): out=EAX, value=ECX (first uses, in

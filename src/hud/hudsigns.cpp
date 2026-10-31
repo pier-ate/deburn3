@@ -159,7 +159,8 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     return true;
 }
 
-// FUNCTION: 0x0004e1b0  (NONMATCHING slide-vector temp slots: game offset at esp+0x18 and copy at +0x20, anchor at +0x10, ours swapped; tried: off local + anchor = anchor + off; suspect: operator form, e.g. += or an inline Place-like helper; best score 19)
+// FUNCTION: 0x0004e1b0
+// (history: was NONMATCHING slide-vector temp slots: game offset at esp+0x18 and copy at +0x20, anchor at +0x10, ours swapped; tried: off local + anchor = anchor + off; suspect: operator form, e.g. += or an inline Place-like helper; best score 19)
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
 {
     if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn))
@@ -169,11 +170,12 @@ void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b)
     else
         t = t * t;
     if (!(m_flags & 0x10)) {
-        CVec2 anchor = m_owner->players[m_player].GetAlignPos(m_anchor);
-        float d = kSlideDistance * t;
-        CVec2 off = g_hudSlideDirs[m_anchor] * d;
-        anchor = anchor + off;
-        m_root->pos = anchor;
+        CVec2 anchorPos = m_owner->players[m_player].GetAlignPos(m_anchor);
+        float slideDist = kSlideDistance * t;
+        CVec2 slideOffset = g_hudSlideDirs[m_anchor] * slideDist;
+        anchorPos.x = anchorPos.x + slideOffset.x;
+        anchorPos.y = anchorPos.y + slideOffset.y;
+        m_root->pos = anchorPos;
     }
     CVec4 colour;
     colour.x = 1.0f;

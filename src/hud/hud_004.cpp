@@ -70,7 +70,8 @@ static inline float DistanceToGo(CRaceProgress *p)
     return d;
 }
 
-// FUNCTION: 0x000503e0  (NONMATCHING: IntToWStr stand-in convention (out pushed, game passes EAX); register allocation of this/p)
+// FUNCTION: 0x000503e0
+// (history: was NONMATCHING; dds1: ddc's body + real LapDistance/_ftol2 stand-ins and g_hudFont escape; IntToWStr stand-in convention (out pushed, game passes EAX); register allocation of this/p)
 void CB3HUDEscapeDistance::Refresh()
 {
     CRacer *leader = 0;
@@ -97,8 +98,8 @@ void CB3HUDEscapeDistance::Refresh()
         unit = TEXT_UNIT_KM;
     }
 
-    wchar_t *s = m_text;
     float value = distance;
+    wchar_t *s = m_text;
     if (distance < 0.0f) {
         value = 0.0f - distance;
         *s++ = g_minusSign;
@@ -109,19 +110,24 @@ void CB3HUDEscapeDistance::Refresh()
     IntToWStr(s + 1, (unsigned)((value - (float)whole) * 10.0f), 1, 0);
 
     CHudSprite *label = m_sprites[LABEL];
-    CVec2 pos(label->pos.x, label->size.y + label->pos.y + 20.0f);
-    CVec2 pivot(0.0f, g_hudFont->baseline);
+    float y = label->size.y + label->pos.y + 20.0f;
+    float x = label->pos.x;
+    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
     {
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+        CVec2 pivot(0.0f, g_hudFont->baseline);
+        CVec2 pos(x, y);
         m_sprites[NUMBER]->SetText(&pos, &colour, &g_hudManager.colourHi, 25.0f, 1.0f, 0x61, FLT_MAX,
                                    &pivot, m_text);
     }
-    CHudSprite *number = m_sprites[NUMBER];
-    pos.x = number->size.x + number->pos.x + 5.0f;
-    pivot = CVec2(0.0f, g_hudFont->baseline);
     {
-        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+        CHudSprite *number = m_sprites[NUMBER];
+        float nx = number->pos.x;
+        float nw = number->size.x;
+        const wchar_t *text = g_textBank->strings[unit];
+        colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+        CVec2 pivot(0.0f, g_hudFont->baseline);
+        CVec2 pos(nw + nx + 5.0f, y);
         m_sprites[UNIT]->SetText(&pos, &colour, &g_hudManager.colourHi, kUnitHeight, 1.0f, 1, FLT_MAX,
-                                 &pivot, g_textBank->strings[unit]);
+                                 &pivot, text);
     }
 }

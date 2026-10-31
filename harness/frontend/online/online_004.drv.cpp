@@ -30,6 +30,8 @@ bool g_fe_57BD1C;
 #define ONL_MOVETOLOBBY
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
+extern CFont *g_fontSmall;
+void *volatile g_onlEscape6[] = { &g_fontSmall };   // the game sets it when it loads the fonts (dds1, from ddc)
 #include "common/align.h"
 
 // ---- 0xA6EE0 / 0xA9120 callees ----
