@@ -199,10 +199,19 @@ void C_vt_003ABFDC::HideKeyboard() { g_sink[4] = (int)this; g_clob(); }
 // 0x219C0: this=EDI, player=BL.
 void CInput::ReleasePlayer(char player)
 {
-    g_clob();
-    stop[player] = true;
-    g_clob();
-    m_b3b[player] = 0;
+    // Shaped like the real body (profile_003.cpp): this, the index and player all live across calls
+    // (the game: this=EDI, player=BL; esc254 from ddc).
+    int p = player;
+    stop[p] = true;
+    if (m_b3b[p] && g_sink[12]) {
+        int pad = padOfPlayer[p];
+        g_clob();
+        g_sink[13] = pad + (int)this;
+        g_clob();
+        g_sink[14] = pad + p;
+    }
+    m_b3b[p] = 0;
+    padOfPlayer[p] = player;
 }
 
 // Tour-pick globals and the five-item screen's neighbours (owners elsewhere).

@@ -152,18 +152,10 @@ static __declspec(noinline) void SetModeCaller(CFeTallyObj *t, const wchar_t *te
     FeTallySetMode(text, t, parent, text, mode, a, b);
 }
 
-static __declspec(noinline) void InitCaller(CFeTallyObj *t)
-{
-    ALIGNED_FRAME();
-    t->Init(&g_feTexDict, 5, 4);
-}
-
-static __declspec(noinline) void InitCaller2(CFeTallyObj *t)
-{
-    ALIGNED_FRAME();
-    t->Init(&g_feTexDict, 6, 3);
-    g_sk[12] = g_sk[13];
-}
+// 0xB5770 C_vt_003AB488::Open: Init's one caller; it realigns for itself and gives Init no aligned entry
+// (Init realigns with `and esp,-8`). Layers come from registers, not constants. HarnessEntry is a
+// provider, so a direct caller would be AE: reach Init through a pointer instead (esc254 from ddc).
+static CFeTallyObj *g_initTally;
 
 void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *tally, int extra);   // 0xB5D80
 
@@ -177,8 +169,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent,
     g_sk[0] = w->GetCount(mode);
     g_sk[1] = FeTallyPoints(mode);
     g_sk[2] = w->AddPoints(mode, idx);
-    InitCaller(t);
-    InitCaller2(t);
+    g_initTally = t;
+    ALIGN_UNTRUSTED_CALL(g_initTally->Init(&g_feTexDict, g_initTally->m_layerW + 1, g_initTally->m_layerW));
     t->FreeSprites();
     t->ShowCentre(parent, false, text);
     t->ShowLeft(parent, false, text);

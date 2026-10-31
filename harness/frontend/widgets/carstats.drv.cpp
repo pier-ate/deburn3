@@ -163,6 +163,9 @@ static __declspec(noinline) void VecWork(float t)
     g_lookOut = CamLookAt(&g_lookM, &g_vecs[2], &g_vecs[3]);   // 0xC08AD
 }
 
+// 0xC0080 RegisterVehicleValues keeps the standard __stdcall (widget, slot on the stack, ret 8) in the game:
+// pinned so LTCG doesn't give it a register convention (esc254 from ddc).
+PIN_FUNC(RegisterVehicleValues);
 extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, float len)
 {
     g_w4E8.Init();                          // 0x60612: this=ESI

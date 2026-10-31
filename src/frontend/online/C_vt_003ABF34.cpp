@@ -1142,23 +1142,43 @@ void CB3OnlineLobbyPage::UpdateLatency()
         SetRowBars(At<int>(0x138C), -1);
 }
 
-// FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (NONMATCHING: frame, this=ESI/row=EAX and all stores match (the helpers inline with their constants folded); the game's label colour is one CVec4::operator= call with the source address selected (sel ? g_feColourSelected : g_feFade.colour), ours inlines two movaps copies, and its SetRowBars(-1) copy is a movaps where ours uses integer moves; same operator= inline-vs-call decision as SetRowLabel)
+// FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (NONMATCHING best 24 (esc254 from ddc, was 67): SetRowLabel written out with the colour copy through the inline_depth(0) OnlineCopyColour wrapper under inline_depth(1) gives the game's one operator= call; left: SetRowBars' +0x1A0/+0x1A4 stores scheduled before the colour build (game after) and ECX/EAX swapped in the flag clears (pointer-copy form same 24))
 // Empties the row `row`: no label, value, icon, bars or draw callbacks (the helpers above, inlined
 // with constant arguments), and its two flags cleared.
+// The game calls CVec4::operator= (0x116A0) out of line for the label colour: inlined from an
+// inline_depth(1) caller, this wrapper keeps the operator one level down as a call (esc254 from ddc).
+#pragma inline_depth(0)
+static inline void OnlineCopyColour(CVec4 *dst, const CVec4 &src)
+{
+    *dst = src;
+}
+#pragma inline_depth()
+#pragma inline_depth(1)
 void CB3OnlineLobbyPage::ClearRow(int row)
 {
     if (row != -1) {
-        SetRowLabel(row, "", false, false);
+        // SetRowLabel(row, "", false, false), written out
+        if (row >= m_top) {
+            int r = row - m_top;
+            if (r < ONLINE_VISIBLE_ROWS) {
+                Utf8ToUnicode("", At<UTF16 *>(0x1344 + r * 4), 0x10);
+                if (r == At<unsigned short>(4) && m_state == 1)
+                    OnlineCopyColour(&At<CVec4>(r * 0x50 + 0x390), g_feColourSelected);
+                else
+                    OnlineCopyColour(&At<CVec4>(0x390 + r * 0x50), g_feFade.colour);
+            }
+        }
         SetPlayerHeadsetStatus(row, -1, false, false);
         SetRowIcon(row, (CgsID)-1, 0);
         SetRowStyle(row, 0);
         SetRowBars(row, -1);
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-            *(int *)((char *)this + row * 0x48 + 0x164) = 0;
-            *(int *)((char *)this + row * 0x48 + 0x168) = 0;
+            At<int>(0x164 + row * 0x48) = 0;
+            At<int>(0x168 + row * 0x48) = 0;
         }
     }
 }
+#pragma inline_depth()
 
 // A player's lobby record (at +0x4B8 of a CNetPlayer; the local console uses g_localPlayerKey).
 struct SLobbyEntry

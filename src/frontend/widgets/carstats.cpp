@@ -211,8 +211,8 @@ static __forceinline void RegisterPhysFloat(CValueRegistry *r, const char *name,
                                             unsigned char count, int flags)
 {
     CValueEntry *e = r->Register(name, group, cfg, flags);
-    e->var   = var;
     e->type  = VALUE_FLOAT;
+    e->var   = var;
     e->count = count;
     e->min   = min;
     e->max   = max;
@@ -227,7 +227,7 @@ static __forceinline void RegisterPhysFloat(CValueRegistry *r, const char *name,
     }
 }
 
-// FUNCTION: 0x000c0080 (NONMATCHING block 2 of the original recomputes &widget->m_phys[slot][1] as a fresh expression from the stack args (widget reloaded from [esp+0x124], slot from [esp+0x128]) after the call, ours reuses the row pointer with add ebp,4; the ESI slot home and the pushes differ too; tried: CONV_STACK(widget)/(slot) (no change), named float* locals (64), no r local (64), row pointer for both blocks (46, kept), row pointer per call or at top (64/78), mixed row/direct second pointer (64), real Register body in the valuedb stand-in (64, no change); suspect: the second pointer is a separate expression in the original, and the first pointer's lea is hoisted above the call only with the row; best score 46)
+// FUNCTION: 0x000c0080 (NONMATCHING block 2 of the original recomputes &widget->m_phys[slot][1] as a fresh expression from the stack args (widget reloaded from [esp+0x124], slot from [esp+0x128]) after the call, ours reuses the row pointer with add ebp,4; the ESI slot home and the pushes differ too; tried: CONV_STACK(widget)/(slot) (no change), named float* locals (64), no r local (64), row pointer for both blocks (46, kept), row pointer per call or at top (64/78), mixed row/direct second pointer (64), real Register body in the valuedb stand-in (64, no change); suspect: the second pointer is a separate expression in the original, and the first pointer's lea is hoisted above the call only with the row; esc254: PIN_FUNC(RegisterVehicleValues) in carstats.drv.cpp (the game's stack convention, from ddc) 46 -> 35, then ddc's RegisterPhysFloat store order (type before var) 35 -> 23; with the pin, ddc's float *row is the same, fully direct m_phys[slot][i] 95, row + direct second 90; best score 23)
 void __stdcall RegisterVehicleValues(CB3CarViewComponent *widget, int slot)
 {
     char name[16];

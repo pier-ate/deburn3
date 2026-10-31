@@ -551,14 +551,14 @@ void CB3EventSummaryComponent::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000c5670 ?Release@CB3EventSummaryComponent@@UAEXXZ (NONMATCHING prologue: game loads m_layer (eax, lea edi/esi from it) before the +0x68 flag, ours the flag first; tail: ECX/EDX swapped in the inlined root-node unlink and this reloaded via EDX; tried: layer locals, inline layer+1, flag local)
+// FUNCTION: 0x000c5670 ?Release@CB3EventSummaryComponent@@UAEXXZ (NONMATCHING tail, best 16 (esc254 from ddc, was 48: layerB = 1 + layer declared first, chained m_48[4] = m_48[3] = 0, a `self` copy for the root free fixed the prologue): left ECX/EDX swapped in the inlined root-node unlink and the pop/store order after it; tried before: layer locals, inline layer+1, flag local)
 // Widget slot 1: frees the items' blocks, the extra blocks and the root node. Byte +0x68 selects
 // the whole-block form (out-of-line FeFree) over the per-item form (FeFree inlined).
 void CB3EventSummaryComponent::Release()
 {
     int layer = m_layer;
+    int layerB = 1 + layer;
     int layerA = layer + 2;
-    int layerB = layer + 1;
     m_active = false;
     if (m_68) {
         if (m_48[3]) g_feTexDict.Free(layerA, m_48[3]);
@@ -567,8 +567,7 @@ void CB3EventSummaryComponent::Release()
         if (m_48[0]) { g_feTexDict.Free(layerA, m_48[0]); m_48[0] = 0; }
         if (m_48[2]) { g_feTexDict.Free(layerA, m_48[2]); m_48[2] = 0; }
         if (m_items[0].m_0C) g_feTexDict.Free(layerB, m_items[0].m_0C);
-        m_48[3] = 0;
-        m_48[4] = 0;
+        m_48[4] = m_48[3] = 0;
         m_48[5] = 0;
         m_48[0] = 0;
         m_48[2] = 0;
@@ -600,8 +599,9 @@ void CB3EventSummaryComponent::Release()
         if (m_48[1]) { g_feTexDict.FreeInline(m_48[1], layerA); m_48[1] = 0; }
         if (m_48[2]) { g_feTexDict.FreeInline(m_48[2], layerA); m_48[2] = 0; }
     }
-    FeFreeRootSprite(m_60);
-    m_60 = 0;
+    CB3EventSummaryComponent *self = this;
+    FeFreeRootSprite(self->m_60);
+    self->m_60 = 0;
 }
 
 // FUNCTION: 0x000c5a20

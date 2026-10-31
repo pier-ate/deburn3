@@ -37,8 +37,9 @@ static __forceinline CFeBlock *FeTakeBlock(CFeBlockList *list)
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(&parent->kids);
+    // the parent store through the block (n->parent at block + 0x50) comes first in the game (esc254 from ddc)
+    *(CGt2dFrame **)((char *)block + 0x50) = parent;
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
-    n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
     n->size.x = 1.0f;
@@ -106,15 +107,16 @@ static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
     slot = 0;
 }
 
-// FUNCTION: 0x000b5770 ?Open@C_vt_003AB488@@QAE_NXZ (NONMATCHING inlined AddChild stores parent after pos x/y (game: parent first), xmm constant load order, texture loop merges dest/name into one IV (game keeps a spilled dest pointer, frame 8 vs 0x10), and loop-entry pad (game jmps over a longer pad); the rest incl. the null-block `xor eax,eax; jmp` shape (FeTakeBlock with `return 0`) and the row-clearing loop matches; tried: inline AddChild with block local, early-return FeTakeBlock, index/pointer-walk texture loops, cc[row-2] pointer-IV row clear)
+// FUNCTION: 0x000b5770 ?Open@C_vt_003AB488@@QAE_NXZ (NONMATCHING best 23 (esc254 from ddc, was 92): the index texture loop, the row clear indexed from +0xC4/+0xCC reusing `layer` as the inner counter, m_layer read after the flag stores, n0 reused for the third node, and the inlined AddChild's parent store through the block (+0x50) fixed the frame and loops; left only scheduling: the parent store lands before `add eax,8` (game: right after, as [n+0x48]; a typed/n-based store goes after pos.x/y, 30) and the 320.0 load order; tried before: inline AddChild with block local, early-return FeTakeBlock, pointer-walk texture loops, cc[row-2] pointer-IV row clear)
 // Builds the tally widget: the tally sub-object, three nodes (root at (320,170) scaled 0.8 and two
 // markers at (35,344) and (565,344)), the eight HUD_crash_* textures, and clears the sprite rows.
 bool C_vt_003AB488::Open()
 {
     char *self = (char *)this;
-    int layer = m_layer;
+    int row;
     m_active = true;
     m_0B = false;
+    int layer = m_layer;
     ((CFeTallyObj *)&m_tally)->Init(&g_feTexDict, layer + 1, layer);
     CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
     CGt2dFrame *n0 = FeAddChildInline(root);
@@ -125,21 +127,16 @@ bool C_vt_003AB488::Open()
     *(CGt2dFrame **)(self + 0x74) = n1;
     FeSetPos(n1, 35.0f, 344.0f);
     FeSetSize(*(CGt2dFrame **)(self + 0x74), 1.0f, 1.0f);
-    CGt2dFrame *n2 = FeAddChildInline(root);
-    *(CGt2dFrame **)(self + 0x78) = n2;
-    FeSetPos(n2, 565.0f, 344.0f);
+    *(CGt2dFrame **)(self + 0x78) = n0 = FeAddChildInline(root);
+    FeSetPos(n0, 565.0f, 344.0f);
     FeSetSize(*(CGt2dFrame **)(self + 0x78), 1.0f, 1.0f);
-    CTexture **textures = (CTexture **)(self + 0xA4);
-    const char **name = g_tallyTextureNames;
-    do {
-        *textures++ = g_hudTextures->Find(*name++);
-    } while ((int)name < (int)(g_tallyTextureNames + 8));
-    int *cc = (int *)(self + 0xCC);
-    for (int row = 0; row < 2; row++, cc++) {
-        cc[-2] = 0;
-        cc[0] = 0;
-        for (int i = 0; i < 5; i++)
-            m_rows[row][i] = 0;
+    for (int i = 0; i < 8; i++)
+        ((CTexture **)(self + 0xA4))[i] = g_hudTextures->Find(g_tallyTextureNames[i]);
+    for (row = 0; row < 2; row++) {
+        ((int *)(self + 0xC4))[row] = 0;
+        ((int *)(self + 0xCC))[row] = 0;
+        for (layer = 0; layer < 5; layer++)
+            m_rows[row][layer] = 0;
     }
     *(float *)(self + 0xD4) = 0.0f;
     *(int *)(self + 0xDC) = -1;

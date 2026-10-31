@@ -721,12 +721,12 @@ bool ResetBlurSlotTable(void *table)
     return true;
 }
 
-// FUNCTION: 0x000302a0 (NONMATCHING scheduling only: the game loads the constant 1.0 first and computes 1-b before the negation (hoisted constant), then 1-d.y before 1-d.z; mine loads 1.0 at its use; tried: float t = 1-b first, e before d, row store orders)
+// FUNCTION: 0x000302a0 (NONMATCHING scheduling only, best 18 (esc254 from ddc: `one = g_k3B168C[0]`, the pool read instead of the literal, hoists the 1.0 load to the top, 56 -> 18): left the game computes 1-b right after the 1.0 load and stores it to its stack slot before the 1.0 slot; tried before: float t = 1-b first, e before d, row store orders)
 // Builds a 3x3 rotation-like matrix (row 3 zero, the w column left unset) from the direction `n`:
 // diagonal 1 - (1 - n) * (1 - b), off-diagonals n * a with alternating signs.
 CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b)
 {
-    const float one = 1.0f;
+    const float one = g_k3B168C[0];
     b = one - b;
     CVec4 d = -*n;
     d = d + one;

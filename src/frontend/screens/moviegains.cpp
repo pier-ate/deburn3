@@ -106,7 +106,11 @@ struct CCarUnlockView
 
 // A call-free helper for the CVec4 copy: the aligned temporary of operator= stays out of Show's own body
 // (R11/esc43: it re-homes the EBX `this` of Stop 0x153310 and others onto the stack).
-static __forceinline void CopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
+// The game calls CVec4::operator= (0x116A0) out of line here: inline_depth(0) inside the helper keeps the
+// operator a call while the helper itself inlines (esc254 from ddc; as ClearRow's OnlineCopyColour).
+#pragma inline_depth(0)
+static inline void CopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
+#pragma inline_depth()
 
 // The screen's .data at 0x3EAF44: the audio bank and the two registered gains.
 struct SMovieGainData
@@ -123,7 +127,7 @@ bool g_feGainsRegistered;               // 0x004A1D45 (g_fe_4A1D44+1: the two ga
 extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the text bank id of its description)
 extern char g_fe_559F8C[];              // 0x00559F8C
 
-// FUNCTION: 0x00071000 ?Show@CCarUnlockScreen@@QAE_N_KHH@Z (NONMATCHING the game calls CVec4::operator= 0x116A0 out of line (hidden temp, frame sub esp,0x14), we inline it as movaps (push ecx frame); the harness stand-ins for Func_BFCB0 (this=EBX) and Setup (mode=ECX) do not reproduce the game conventions, so the tail differs; first 60% (gain registration, music stop, streams) matches except jump displacements; tried: CopyVec4 forceinline helper, At<CVec4> direct assign)
+// FUNCTION: 0x00071000 ?Show@CCarUnlockScreen@@QAE_N_KHH@Z (NONMATCHING best 19 (esc254 from ddc, was 128): CopyVec4 under #pragma inline_depth(0) gives the game's out-of-line CVec4::operator= 0x116A0 call and its sub esp,0x14 frame, nameId as a ternary, lo/hi read before the widget stores; left only the stand-in conventions below. Old note: the game calls CVec4::operator= 0x116A0 out of line (hidden temp, frame sub esp,0x14); the harness stand-ins for Func_BFCB0 (this=EBX) and Setup (mode=ECX) do not reproduce the game conventions, so the tail differs; first 60% (gain registration, music stop, streams) matches except jump displacements; tried: CopyVec4 forceinline helper, At<CVec4> direct assign)
 // Shows the car-unlock screen: registers the movie gains once, switches the music to mode 3 and stops it,
 // starts both unlock streams (intro bank song 1, movie bank song 0x21), then sets up the showroom car view
 // (m_w60C0), the name help line, the description text and the fader.
@@ -165,10 +169,8 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_feScreenPhase = 2;
 
     int idx = FindCarIndex(car);
-    int nameId = 0x4EA;
+    int nameId = idx > -1 ? g_carNameIds[idx] : 0x4EA;
     int descId = 0x4EA;
-    if (idx > -1)
-        nameId = g_carNameIds[idx];
     if (idx > -1)
         descId = g_carDescIds[idx];
 
@@ -180,6 +182,8 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_widgetMgr.m_w6868.Setup(7, idx);
     g_widgetMgr.m_w0A98.SetText(kind, g_textBank->strings[descId]);
 
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
     g_widgetMgr.m_w0000.m_active = true;
     g_widgetMgr.m_w0000.m_0B = false;
@@ -187,8 +191,6 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_widgetMgr.m_w0000.m_fade = -1.0f;
     g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
     g_widgetMgr.m_w0000.m_68 = false;
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     g_feTexDict.m_layers[hi].mode = 0x10;
     g_feTexDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;

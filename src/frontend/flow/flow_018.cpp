@@ -291,7 +291,7 @@ void C_vt_003AC1A4::OnMessage(int msg, int a, int b, int c)
     }
 }
 
-// FUNCTION: 0x0006c410 ?OnMessage@C_vt_003AC1D4@@UAEXHHHH@Z (NONMATCHING block layout: the game keeps ONE FlowStepD copy inline after the m_18 chain of result 3 (result 0 jumps to it) and orders `mov [463AFC],reg` before `mov ecx,esi` in the first FlowStepC arm; ours puts the shared FlowStepD tail after the 0x3E arm; all instructions otherwise equal; tried: return-per-arm vs break-per-arm, case orders, per-branch 463C3C stores, CONV_ALIGN_NEED, esc44 forceinline wrapper on ReleasePlayer (neutral); also the harness ReleasePlayer stand-in comes out all-stack `ret 8` (game: this=EDI, player=BL), costing 2 `different`: fix the stand-in in flow_018.drv.cpp first; suspect: stand-in convention + IL-different ENTER tail; best score 45)
+// FUNCTION: 0x0006c410 ?OnMessage@C_vt_003AC1D4@@UAEXHHHH@Z (NONMATCHING block layout, best 17 (esc254 from ddc: `if (c != 3) {..} else ..` ENTER form + `case 0x19: return` 45 -> 23, real-shaped ReleasePlayer stand-in in flow_018.drv.cpp 23 -> 17): the game keeps a separate FlowStepD copy for result 3 m_18 0/2 (result 0 jumps to it); ours cross-jumps it into the ENTER path's FlowStepD tail; tried before: return-per-arm vs break-per-arm, case orders, per-branch 463C3C stores, CONV_ALIGN_NEED, esc44 forceinline wrapper on ReleasePlayer)
 // State at g_menuFlow+0x100 (the four/five-item mode menu): entering it refills the menu (or
 // goes on at once when c is 3); results come from the menu and the name-entry keyboard.
 void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
@@ -300,12 +300,12 @@ void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
     CFlowSel1D4 *self = (CFlowSel1D4 *)this;
     switch (msg) {
     case FLOW_MSG_ENTER:
-        if (c == 3) {
+        if (c != 3) {
+            g_game.input.ReleasePlayer(1);
+            FlowStepD(self);
+        } else {
             FlowStepC(self);
-            break;
         }
-        g_game.input.ReleasePlayer(1);
-        FlowStepD(self);
         break;
     case FLOW_MSG_RESULT:
         switch (b) {
@@ -377,7 +377,7 @@ void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
             }
             break;
         case 0x19:
-            break;
+            return;
         case 0x1b:
             if (self->m_18 == 0)
                 g_screenMgr.m_s3194.StoreName();

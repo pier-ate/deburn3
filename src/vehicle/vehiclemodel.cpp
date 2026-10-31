@@ -1381,10 +1381,11 @@ static float kShakeSpinB = 720.0f;      // 0x3F7384
 
 // racer=ESI. Replay model wobble: for a short window after the follow-time mark, tilts the replay placement about
 // the pivot and stores the sin/cos pair of the wobble angle (m_54/m_58 for kind 0, m_5c/m_60 for kind 1).
-// FUNCTION: 0x0018da00 (NONMATCHING body flow and constants match (fade before angle, per-branch sin*amp, rot*m, row3 -/+ pivot); esc31: the Rotation (0x11900) convention now matches (axis=EAX, pushed return slot) with the driver's game inliner thresholds (HARNESS-LINK /d2:"-inlT56 -inlfcsw20": Rotation then calls Normalise out of line); left: frame 0xAC vs 0xBC because the game copies `ang` into a fresh slot for each inlined Sin(ang) (x not coalesced with ang; one more float slot), and operator* results are read back from the caller's temp ([esp+0x80]) where ours uses [eax] (55 of 82 game operator* call sites read the temp); Sin(<expr>) per call gives the copy but a larger frame; also the game lea edi,[esi+0x1930] after the first row copy; tried: inline_depth(0) in src (inlines nothing else), real vec4.cpp as callee (harness/vehicle/vehiclemodel.vec4.cpp), ternary vs per-branch amplitude, ang-before-fade)
+// FUNCTION: 0x0018da00 (NONMATCHING esc254 from ddc 117 -> 19 (rot declared at the top, t/w shared, nested ifs, the m_1930 copy row by row through a `place` pointer, `const CMatrix &r = rot * *place`, early returns in the second block; frame now 0xBC as the game's); left: register choices (ECX/EDX/EAX) for the lea pushes and the f pointer; earlier: body flow and constants match (fade before angle, per-branch sin*amp, rot*m, row3 -/+ pivot); esc31: the Rotation (0x11900) convention now matches (axis=EAX, pushed return slot) with the driver's game inliner thresholds (HARNESS-LINK /d2:"-inlT56 -inlfcsw20": Rotation then calls Normalise out of line); left: frame 0xAC vs 0xBC because the game copies `ang` into a fresh slot for each inlined Sin(ang) (x not coalesced with ang; one more float slot), and operator* results are read back from the caller's temp ([esp+0x80]) where ours uses [eax] (55 of 82 game operator* call sites read the temp); Sin(<expr>) per call gives the copy but a larger frame; also the game lea edi,[esi+0x1930] after the first row copy; tried: inline_depth(0) in src (inlines nothing else), real vec4.cpp as callee (harness/vehicle/vehiclemodel.vec4.cpp), ternary vs per-branch amplitude, ang-before-fade)
 void Func_18DA00(void *racer)
 {
     CModelShakeView *m = (CModelShakeView *)racer;
+    CMatrix rot;
     CVec4 up;
     up.x = 0.0f;
     up.y = 1.0f;
@@ -1393,40 +1394,45 @@ void Func_18DA00(void *racer)
     pivot.x = 0.0f;
     pivot.y = 0.0f;
     pivot.z = 0.0f;
+    float t, w;
     if (!m->m_159c) {
         CModelShakeView *f = m->m_1198;
-        if (!(0.0f > f->m_1598) && !(f->m_10dc > f->m_1598 + kShakeDur)) {
-            pivot.z = ((float *)m->m_50)[0xE88 / 4];
-            m->m_1930 = m->m_10;
-            float t = m->m_10dc - m->m_1598;
-            float fade = 1.0f - t / kShakeDur;
-            float ang = kShakeSpinA * t * DEG_TO_RAD;
-            float roll;
-            if (m->m_1920 == 0)
-                roll = Sin(ang) * kShakeAmpA * fade;
-            else
-                roll = Sin(ang) * kShakeAmpB * fade;
-            CMatrix rot;
-            rot = CMatrix::Rotation(up, roll);
-            m->m_1930.row[3] -= pivot;
-            m->m_1930 = rot * m->m_1930;
-            m->m_1930.row[3] += pivot;
-            float w = Sin(ang) * kShakeAmpC * fade;
-            m->m_54 = Sin(w);
-            m->m_58 = Cos(w);
-            m->m_19ab = true;
+        if (!(0.0f > f->m_1598)) {
+            if (!(f->m_10dc > f->m_1598 + kShakeDur)) {
+                pivot.z = ((float *)m->m_50)[0xE88 / 4];
+                m->m_1930.row[0] = m->m_10.row[0];
+                CMatrix *place = &m->m_1930;
+                place->row[1] = m->m_10.row[1];
+                place->row[2] = m->m_10.row[2];
+                place->row[3] = m->m_10.row[3];
+                t = m->m_10dc - m->m_1598;
+                float fade = 1.0f - t / kShakeDur;
+                if (m->m_1920 == 0)
+                    rot = CMatrix::Rotation(up, Sin(kShakeSpinA * t * DEG_TO_RAD) * kShakeAmpA * fade);
+                else
+                    rot = CMatrix::Rotation(up, Sin(kShakeSpinA * t * DEG_TO_RAD) * kShakeAmpB * fade);
+                m->m_1930.row[3] -= pivot;
+                const CMatrix &r = rot * *place;
+                *place = r;
+                m->m_1930.row[3] += pivot;
+                w = Sin(kShakeSpinA * t * DEG_TO_RAD) * kShakeAmpC * fade;
+                m->m_54 = Sin(w);
+                m->m_58 = Cos(w);
+                m->m_19ab = true;
+            }
         }
     }
-    if (m->m_159c == 1) {
-        CModelShakeView *f = m->m_1198;
-        if (!(0.0f > f->m_158c) && !(f->m_10dc > f->m_158c + kShakeDurB)) {
-            float t = m->m_10dc - m->m_158c;
-            float s = Sin(kShakeSpinB * t * DEG_TO_RAD);
-            float w = (1.0f - t / kShakeDurB) * s * kShakeAmpD;
-            m->m_5c = Sin(w);
-            m->m_60 = Cos(w);
-        }
-    }
+    if (m->m_159c != 1)
+        return;
+    CModelShakeView *f = m->m_1198;
+    if (0.0f > f->m_158c)
+        return;
+    if (f->m_10dc > f->m_158c + kShakeDurB)
+        return;
+    t = m->m_10dc - m->m_158c;
+    w = (1.0f - t / kShakeDurB) * Sin(kShakeSpinB * t * DEG_TO_RAD) * kShakeAmpD;
+    m->m_5c = Sin(w);
+    m->m_60 = Cos(w);
 }
 
 // FUNCTION: 0x0018dd20
