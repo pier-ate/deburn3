@@ -563,7 +563,7 @@ SCREEN_VAR_SYM = "?g_feCurrentScreen@@3PAXA"
 ORIG_SCREEN_VAR = 0x557A70                     # plain .xiso runs of the original game
 ORIG_SCREENMGR = 0x559390
 DEFAULT_ANCHORS = [                            # (map symbol in our build, original VA)
-    ("?Func_EE710@C_vt_003AB510@@QAEXXZ", 0xEE710),             # title screen built
+    ("?Func_EE710@C_vt_003AB510@@QAE_NXZ", 0xEE710),            # title screen built
     ("?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ", 0xCE2B0),     # name keyboard laid out
     ("?Func_D0890@CB3MessageBoxComponent@@QAEX_NHPBGHH@Z", 0xD0890),   # yes/no question box
     ("?Func_77DC0@@YGXPAVCScreenMgr@@@Z", 0x77DC0),             # main menu
@@ -867,6 +867,8 @@ def main(argv=None):
 
     toml = open(os.path.join(XEMU_DIR, "xemu.toml"), encoding="utf-8").read()
     toml = re.sub(r"(?m)^dvd_path\s*=.*$", f"dvd_path = '{os.path.abspath(image)}'".replace("\\", "/"), toml)
+    if "[general.updates]" not in toml:    # the update pop-up takes focus and eats the macro's key presses
+        toml += "\n[general.updates]\ncheck = false\n"
     if (a.keys or a.keys_file or a.record or a.macro_then_keys or a.keyboard) and "[input.bindings]" not in toml:
         toml += "\n[input.bindings]\nport1 = 'keyboard'\n"
     # Only our own leftover (the pid file of this --xiso image) is killed; other xemu instances are left alone,
@@ -1042,6 +1044,13 @@ def main(argv=None):
                     raise SystemExit(f"anchor {spec}: unknown symbol {base}")
                 return ("screen", (bva + int(off, 16)) & 0xFFFFFFFF)
             va = int(spec, 16) if spec.startswith("0x") else (syms.by_name.get(spec) if syms else None)
+            if va is None and syms and spec.startswith("?") and "@@" in spec:
+                # the decorated name's signature changed (e.g. void -> bool return): match on ?name@scope@@ alone
+                stem = spec[:spec.index("@@") + 2]
+                hits = [n for n in syms.by_name if n.startswith(stem)]
+                if len(hits) == 1:
+                    print(f"anchor {spec}: not in the map, using {hits[0]}", flush=True)
+                    va = syms.by_name[hits[0]]
             if va is None:
                 raise SystemExit(f"anchor {spec}: not in the map")
             return ("bp", va)
