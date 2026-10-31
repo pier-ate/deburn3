@@ -333,9 +333,11 @@ void CB3PromptsComponent::Func_D4C80()
                     if (HintVisible(this, e))
                         break;
                 }
-                limit = Raw<CFeSpritePtr>(0x48 + e * 4)->pos.x - Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x - 5.0f;
+                // no visible hint after this one: the slot at e has no sprites, so test before reading them
                 if (j == 11)
                     limit = g_fe_57132c;
+                else
+                    limit = Raw<CFeSpritePtr>(0x48 + e * 4)->pos.x - Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x - 5.0f;
             }
         } else {
             CFeSpriteDef *mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
@@ -358,12 +360,15 @@ void CB3PromptsComponent::Func_D4C80()
                     if (HintVisible(this, e))
                         break;
                 }
-                ref = (0.5f < g_hintScale[e]) ? Raw<CFeSpritePtr>(0x48 + e * 4) : Raw<CFeSpritePtr>(0x1C + e * 4);
+                ref = j < 0 ? 0 : (0.5f < g_hintScale[e]) ? Raw<CFeSpritePtr>(0x48 + e * 4)
+                                                          : Raw<CFeSpritePtr>(0x1C + e * 4);
             }
             mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
-            limit = (mine->size.x + mine->pos.x) - (ref->size.x + ref->pos.x) - 5.0f;
+            // no visible hint before this one: ref is null (the game leaves before reading it)
             if (j < 0)
                 limit = g_fe_57132c;
+            else
+                limit = (mine->size.x + mine->pos.x) - (ref->size.x + ref->pos.x) - 5.0f;
         }
         CFeSpriteDef *t = Raw<CFeSpritePtr>(0x1C + slot * 4);
         if (t->size.x > limit) {
