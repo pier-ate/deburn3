@@ -214,11 +214,15 @@ void StartTextDownload()
     lobby->m_webText = 0;
 }
 
-// FUNCTION: 0x000a66a0 ?Activate@COnlineScreen3ABFA4@@ (NONMATCHING esc188 115 -> 91: the Setup 0xD0150 stand-in now gets this=EDI, pos=EBX as the game (a busier local takes ESI), which splits the EBX zero web like the game's, and the Init 0xE2880 stand-in takes C_vt_003AC0C0's matched form; left: the frame below (CONV_ALIGN_NEED in the Setup/Init stand-ins and ONL_ALIGNED_CALLEE in the driver did not bring it). Earlier: the game has an `and esp,-8` EBP frame with an unused 4-byte local, so `this` stays at [ebp+8] and ESI/EBX allocation shifts; same unexplained frame as 0x73AE0/0x7E960/0x85170; tried: dead CVec2 local (removed with the frame), double temp for ceil, named struct)
+// FUNCTION: 0x000a66a0 ?Activate@COnlineScreen3ABFA4@@
+// (esc244, ddc: CONV_STACK_THIS, the line count / scroll height / view pointer locals before Init, and the driver's
+// ONL_SETUP_F0EA0_NEED + ONL_OPEN_NEED (0xD0150 and 0xB9620 hold aligned locals: W callees, so Activate realigns
+// as a provider). History while it differed: esc188 115 -> 91: the Setup 0xD0150 stand-in now gets this=EDI, pos=EBX as the game (a busier local takes ESI), which splits the EBX zero web like the game's, and the Init 0xE2880 stand-in takes C_vt_003AC0C0's matched form; left: the frame below (CONV_ALIGN_NEED in the Setup/Init stand-ins and ONL_ALIGNED_CALLEE in the driver did not bring it). Earlier: the game has an `and esp,-8` EBP frame with an unused 4-byte local, so `this` stays at [ebp+8] and ESI/EBX allocation shifts; same unexplained frame as 0x73AE0/0x7E960/0x85170; tried: dead CVec2 local (removed with the frame), double temp for ceil, named struct)
 // Called by the online flow state 0x6EC49 (this on the stack): shows the text box and the
 // "accept / decline" menu, and starts the download.
 bool COnlineScreen3ABFA4::Activate()
 {
+    CONV_STACK_THIS();
     SetCurrentScreen(this);
     m_wide = 0;
     m_text = 0;
@@ -226,16 +230,18 @@ bool COnlineScreen3ABFA4::Activate()
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, g_textBank->strings[0xB8], 0x65);
-    m_view.count = (short)ceil(g_widgetMgr.m_w4A70.m_text->size.y * (1.0f / 27.0f));
-    m_view.pos = 0;
-    g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, &m_view,
-                             s_scrollHeight);
+    unsigned short lineCount = (unsigned short)ceil(g_widgetMgr.m_w4A70.m_text->size.y * (1.0f / 27.0f));
+    float scrollHeight = s_scrollHeight;
+    CFeListPos *textView = &m_view;
+    textView->count = lineCount;
+    textView->pos = 0;
+    g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, textView, scrollHeight);
     m_list.pos = 0;
     m_list.count = 2;
-    CMenuItem *item = m_items;
-    m_items[0].text = g_textBank->strings[0x3C8];
-    item->enabled = false;
-    item->highlight = false;
+    CMenuItem *items = m_items;
+    items->text = g_textBank->strings[0x3C8];
+    items->enabled = false;
+    items->highlight = false;
     m_items[1].text = g_textBank->strings[0x3C9];
     m_items[1].enabled = false;
     m_items[1].highlight = false;

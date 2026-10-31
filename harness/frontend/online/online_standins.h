@@ -75,6 +75,9 @@ bool CB3BackgroundComponent::Open(int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
+#ifdef ONL_OPEN_NEED
+    ALIGN_NEED();                       // the real 0xB9620 holds an aligned local (W for its callers; opt-in per driver)
+#endif
     g_onlClob();
     g_onlSink[2] = mode + m_style;
     return true;

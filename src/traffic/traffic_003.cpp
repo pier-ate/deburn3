@@ -42,42 +42,34 @@ extern const int   g_trafficModelTab[];                 // 0x004795E8 (stride 0x
 extern unsigned char g_trafficScriptLock;               // 0x00649B99
 extern CB3TrafficVehicle *g_trafficScriptDriver;           // 0x00739C68
 
-static __forceinline void ResetAxle(CTrafficAxle &a)
+// FUNCTION: 0x001a7210 ?Setup@CB3TrafficVehicle@@QAE_NHH@Z
+// (esc244, ddc body.) The axles are reset by the inline member CTrafficAxle::Reset (a member, not a free helper:
+// that keeps the body load below the axle stores), and the +0xCC floats are real members (m_cc) so the m_176
+// load schedules above their stores.
+// Initialises a freshly popped driver for a vehicle type (flags & 1: scripted).
+bool CB3TrafficVehicle::Setup(int type, int flags)
 {
-    a.m_point = -1;
-    a.m_pos.x = a.m_pos.y = a.m_pos.z = a.m_pos.w = 0.0f;
-    a.m_dir.x = 0.0f; a.m_dir.y = 1.0f; a.m_dir.z = 0.0f;
-    a.m_quad[0] = a.m_quad[1] = a.m_quad[2] = a.m_quad[3] = 0xFFFF;
-    a.m_path = 0xFF;
-    a.m_driver = 0xFF;
-    a.m_points = 0;
-}
-
-// FUNCTION: 0x001a7210 ?Setup@CB3TrafficVehicle@@QAE_NHH@Z (NONMATCHING store schedule differs: the game uses the zero in EBX (xor ebx,ebx, compares of the body flag bytes against BL), loads body (+0xB0) after the axle stores and keeps the axle stores in a different interleave (ax0 point/pos/dir/quads, route/link/points, ax1); the body-vector reads are movaps copies as in the game; tried: loop vs two forceinline ResetAxle calls, CVec4 local copies, integer vs movaps vector copies)
-// Initialises a freshly popped driver for a vehicle type (a2 & 1: scripted).
-bool CB3TrafficVehicle::Setup(int type, int a2)
-{
-    CTrafficAxle *ax = (CTrafficAxle *)this;
-    char *body = (char *)m_body;
+    CTrafficAxle *axles = (CTrafficAxle *)this;
     m_linkDist = -1.0f;
-    ResetAxle(ax[0]);
     m_route = 0;
     m_link = 0;
-    ResetAxle(ax[1]);
+    axles[0].Reset();
+    axles[1].Reset();
+    char *body = (char *)m_body;
     m_10c = 0;
     m_trailer = 0;
     m_14c = 0.0f;
     m_150 = 0.0f;
     if (body) {
-        float r = *(float *)(body + 0x18);
-        m_120 = r;
-        if (r < 0.1f)
+        float radius = *(float *)(body + 0x18);
+        m_120 = radius;
+        if (radius < 0.1f)
             m_120 = 0.1f;
-        CVec4 v;
-        if (body[0x16BA]) { v = **(CVec4 **)(body + 0x169C); m_150 = v.z; }
-        if (body[0x16BB]) { v = **(CVec4 **)(body + 0x16A0); m_14c = v.z; }
-        if (body[0x16BC]) { v = **(CVec4 **)(body + 0x16A4); m_138 = v.z * -1.0f; }
-        if (body[0x16BD]) { v = **(CVec4 **)(body + 0x16A8); m_134 = v.z; }
+        CVec4 point;
+        if ((unsigned char)body[0x16BA] > 0) { point = **(CVec4 **)(body + 0x169C); m_150 = point.z; }
+        if ((unsigned char)body[0x16BB] > 0) { point = **(CVec4 **)(body + 0x16A0); m_14c = point.z; }
+        if ((unsigned char)body[0x16BC] > 0) { point = **(CVec4 **)(body + 0x16A4); m_138 = point.z * -1.0f; }
+        if ((unsigned char)body[0x16BD] > 0) { point = **(CVec4 **)(body + 0x16A8); m_134 = point.z; }
     }
     if (m_14c == 0.0f && m_150 == 0.0f)
         m_14c = -0.5f;
@@ -104,18 +96,17 @@ bool CB3TrafficVehicle::Setup(int type, int a2)
     m_174 = 1;
     if (m_type > 5 && m_type < 11)
         m_174 = 5;
-    float *light = (float *)((char *)this + 0xCC);
-    light[0] = 0.3125f;
-    light[1] = 0.247825757f;
-    light[2] = -0.0931382477f;
-    light[3] = 0.15f;
-    light[4] = 0.146874994f;
-    light[5] = -0.0851906464f;
-    light[6] = -0.0785328001f;
-    light[7] = -0.118749999f;
-    light[8] = 0.065624997f;
+    m_cc[0] = 0.3125f;
+    m_cc[1] = 0.247825757f;
+    m_cc[2] = -0.0931382477f;
+    m_cc[3] = 0.15f;
+    m_cc[4] = 0.146874994f;
+    m_cc[5] = -0.0851906464f;
+    m_cc[6] = -0.0785328001f;
+    m_cc[7] = -0.118749999f;
+    m_cc[8] = 0.065624997f;
     *(int *)&m_168 = g_trafficModelTab[m_176 * 0x2C];
-    if (a2 & 1) {
+    if (flags & 1) {
         if (g_trafficScriptLock)
             return false;
         m_174 |= 8;

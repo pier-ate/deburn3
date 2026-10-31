@@ -9,7 +9,10 @@
 #include "common/align.h"
 
 float g_fe_570418;
-float g_fe_570410, g_fe_570414, g_fe_406EC0, g_fe_406EC4;
+float g_fe_570410, g_fe_570414;
+// 0x406EC0/4 are one CVec2 in the game (0xC3370 copies it whole): keep them adjacent.
+float g_fe_406EC0 = 1.0f;                 // initialised: .data keeps the definition order
+float g_fe_406EC4 = 1.0f;
 struct SC518Entry { unsigned short id, style; };
 SC518Entry g_c518Table[64];
 float g_c518Heights[16];
@@ -37,11 +40,26 @@ PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids);
 
 C_vt_003AB518 g_w518;
 
+// The game's FlowStepA/B/C call 0xC3370 aligned with `xor al,al; mov ecx,0x5574b0`.
+static __declspec(noinline) void ResetW518()
+{
+    g_feSink[0] = g_w518.Func_C3370(false);
+    AlignNeedLeaf0();
+}
+// A provider for ResetW518 (NEED: it calls the W 0xC3370), so ResetW518 is AE and aligns its call.
+static __declspec(noinline) void ResetW518Provider()
+{
+    ALIGN_PROVIDER();
+    ResetW518();
+}
+
 extern "C" __declspec(dllexport) int HarnessEntry(int arg, CGt2dFrame *a, CGt2dFrame *b)
 {
     CFeWidget *w = &g_w518;
-    g_w518.Func_C3370(arg != 0);
-    Func_C3D00(&g_w518);
+    ResetW518Provider();
+    // 0xC3D00 keeps its stdcall stack parameter in the game (0xC36F0 pushes w) and is entered aligned, so its
+    // calls to 0xC3E90 (this=EBX) are aligned: its address is taken from an aligned helper (R7c), not in data.
+    ALIGN_TAKE(g_alignTaken = (void *)&Func_C3D00);
     w->Slot0(arg);
     w->Release();
     g_w518.NextSprite();

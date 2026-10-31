@@ -906,7 +906,10 @@ struct CPlayerVoiceView
     char pad_c6[0x1A0 - 0xC6];
 };
 
-// FUNCTION: 0x0018c6f0 (NONMATCHING only the Init call's argument registers: game slot=EDI, id.hi=EDX, id.lo=EAX, vtable=ESI, ours EAX/ESI/EDX/EDI; esc204: it returns bool (the hoisted `mov al,1` is the `return true` and the flag stores' value: was declared void), 0x18C3D0's loop form, slot/id locals loaded before the call (plain call args 58); tried: a voice local, id before slot; best score 8)
+// FUNCTION: 0x0018c6f0
+// esc204: it returns bool (the hoisted `mov al,1` is the `return true`), 0x18C3D0's loop form. esc244 (ddc): the
+// voice in a local, the id read through a CgsID cast, the slot inline in the Init call (Init's argument
+// registers then agree: slot=EDI, id=EAX/EDX).
 bool CB3PlayerCar::Slot7()
 {
     CVoiceHolderView *self = (CVoiceHolderView *)this;
@@ -934,10 +937,10 @@ bool CB3PlayerCar::Slot7()
     have:
         self->m_voice = found;
     }
-    if (self->m_voice) {
-        int slot = self->m_slot;
-        CgsID id = self->m_id;
-        return self->m_voice->Init(id, slot);
+    CVehicleSound *v = self->m_voice;
+    if (v) {
+        CgsID id = *(CgsID *)&self->m_id;
+        return v->Init(id, self->m_slot);
     }
     return true;
 }
@@ -975,12 +978,13 @@ struct CModelInputView
     bool          m_1aa0;                           // +0x1AA0
 };
 
-// FUNCTION: 0x0018c2c0 (NONMATCHING one scheduling difference: the game stores the masked +0x1A22 byte right after +0x1A21 (before +0x1A24..0x1A28), ours after +0x1A28; all else identical; tried: |= mask in place, local keep byte; esc85: five 1-bit bitfields cleared (same code), the clear before the +0x1A20/21 stores, the three stores in a forceinline helper (no change); sv47_10: char bitfields for +0x1A20/+0x1A22 in either order, the &= after +0x1A28 (all score 10), one unsigned-int bitfield word for +0x1A20..23 (15, dword and/or); sv82_10: the +0x1A20..22 group before the vector stores (47: the whole RMW moves up with it); suspect: scheduler priority from something outside this body, e.g. the original reset was an inline CPlayerInput helper; best score 10)
+// FUNCTION: 0x0018c2c0
+// (esc244: matches with ddc's body, the chained `m_1a94 = m_1a23 = false` and the +0x1A22 byte masked through a
+// byte pointer. Earlier history, when it differed: the game stores the masked +0x1A22 byte right after +0x1A21 (before +0x1A24..0x1A28), ours after +0x1A28; tried: |= mask in place, local keep byte; esc85: five 1-bit bitfields cleared (same code), the clear before the +0x1A20/21 stores, the three stores in a forceinline helper (no change); sv47_10: char bitfields for +0x1A20/+0x1A22 in either order, the &= after +0x1A28 (all score 10), one unsigned-int bitfield word for +0x1A20..23 (15, dword and/or); sv82_10: the +0x1A20..22 group before the vector stores (47: the whole RMW moves up with it); suspect: scheduler priority from something outside this body, e.g. the original reset was an inline CPlayerInput helper; best score 10)
 void C_vt_003B11C8::Slot0()
 {
     CModelInputView *v = (CModelInputView *)this;
-    v->m_1a23 = false;
-    v->m_1a94 = false;
+    v->m_1a94 = v->m_1a23 = false;
     v->m_1a95 = false;
     v->m_19c0 = g_vecX;
     v->m_19d0 = g_vecY;
@@ -988,12 +992,14 @@ void C_vt_003B11C8::Slot0()
     v->m_19f0 = g_vecOrigin;
     v->m_1a00 = CVec4(_mm_setzero_ps());
     v->m_1a10 = CVec4(_mm_setzero_ps());
-    v->m_gear = 0;
+    // esc244 (ddc): the +0x1A22 byte read before the +0x1A20/21 stores and written back masked after them
+    // (gear/f8/f10 cleared, top kept) puts its store right after +0x1A21's, as the game.
+    unsigned char *flags = (unsigned char *)&v->m_steer + 1;
+    unsigned char keep = *flags;
     v->m_throttle = 0;
     v->m_hi = 0;
     v->m_steer = 0;
-    v->m_f8 = 0;
-    v->m_f10 = 0;
+    *flags = keep & 0xE0;
     v->m_1a24 = false;
     v->m_1a25 = false;
     v->m_1a26 = false;

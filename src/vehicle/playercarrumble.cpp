@@ -756,7 +756,7 @@ struct CContactAccum
     CAabb          box;                 // +0xB0 (0x20 bytes)
     int            countFlat;           // +0xD0
     int            countWall;           // +0xD4
-    char           padD8[4];
+    char           padD8[4];            // +0xD8 (ddc: CVehicle *car, set by Func_11AEF0)
     unsigned short surface;             // +0xDC
 };
 
@@ -1025,7 +1025,9 @@ CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *car)
     return 0;
 }
 
-// FUNCTION: 0x001177b0 (NONMATCHING one swap: the game stores [+0x3A78]=0.0 before [+0x4ACC]=(int)m_217, ours after; tried: local slot, int copy local, 4ACC after 3A78/after memset/after 13FC/between 3A7C and 3A78 (39), int slot copy right after the if stored after 3A78, 3A78 before 3A7C/first/next to 3A74, 3A78 as int, memset before 3A78 - every late 4ACC store also moves the movsx late (21+); suspect: memset vs explicit clear loop or a struct-typed block at 0x3A78; best score 6)
+// FUNCTION: 0x001177b0
+// (esc244, ddc: the [+0x3A78] store written before the [+0x4ACC] one, right after +0x3A74; the scheduler sinks
+// both. Earlier: one swap, the game stores [+0x3A78]=0.0 before [+0x4ACC]=(int)m_217, ours after; tried: local slot, int copy local, 4ACC after 3A78/after memset/after 13FC/between 3A7C and 3A78 (39), int slot copy right after the if stored after 3A78, 3A78 before 3A7C/first/next to 3A74, 3A78 as int, memset before 3A78 - every late 4ACC store also moves the movsx late (21+); suspect: memset vs explicit clear loop or a struct-typed block at 0x3A78; best score 6)
 bool CVehicle::InitRacerSlot(void *racer)
 {
     extern char g_racers[];
@@ -1036,10 +1038,11 @@ bool CVehicle::InitRacerSlot(void *racer)
     *(float *)(p + 0x3A70) = 1.0f;
     if (*(void **)(p + 0x1580))
         m_217 = *(void **)(p + 0x1580) != g_racers;
-    *(int *)(p + 0x4ACC) = m_217;
     *(float *)(p + 0x3A70) = 1.0f;
     p[0x13FC] = 0;
     *(float *)(p + 0x3A74) = -1.0f;
+    *(float *)(p + 0x3A78) = 0.0f;
+    *(int *)(p + 0x4ACC) = m_217;
     p[0x4AC0] = 0;
     p[0x4AC1] = 0;
     p[0x4AC4] = 0;
@@ -1047,7 +1050,6 @@ bool CVehicle::InitRacerSlot(void *racer)
     p[0x4AC7] = 0;
     p[0x4AC8] = 0;
     *(int *)(p + 0x3A7C) = 0;
-    *(float *)(p + 0x3A78) = 0.0f;
     memset(p + 0x3A80, 0, 0x410 * 4);
     return true;
 }
@@ -1847,7 +1849,7 @@ bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
     return true;
 }
 
-// FUNCTION: 0x0011c490 ?Func_11C490@CPlayerCar@@ (NONMATCHING the game keeps the loop counter in a stack slot ([esp+0xc], stored before the first call with steps in EBX) and reloads it into ESI at the outer loop head (+0xb0); ours keeps i in ESI throughout; remaining: ECX vs EAX for `this` before the 0x11AEF0 call (+0xd1), ESI/EAX for steps at +0x84; the state load now sits in the zero-block condition (fixed the hoist, 74 -> 58); tried: i declared at top vs before the loop, volatile counter at top (72, worse), ternary vs per-arm calls, state via goto label (58, same); suspect: regalloc tie from the counter's stack home; best score 58)
+// FUNCTION: 0x0011c490 ?Func_11C490@CPlayerCar@@ (NONMATCHING esc244: ddc's loop (counter copied first, if/do-while, continue on the last double step) gives score 1: only `mov ecx,edi` vs our `mov eax,edi` before the Func_11AEF0 call (+0xd1): our Func_11AEF0 draft takes this in EAX; ddc's matched with its reworked 11AEF0 body (acc.car = this, pad90 as CVec4[2], the early-out as one if block), not ported (179 lines, D_003B1744); earlier: the game keeps the loop counter in a stack slot ([esp+0xc], stored before the first call with steps in EBX) and reloads it into ESI at the outer loop head (+0xb0); ours keeps i in ESI throughout; remaining: ECX vs EAX for `this` before the 0x11AEF0 call (+0xd1), ESI/EAX for steps at +0x84; the state load now sits in the zero-block condition (fixed the hoist, 74 -> 58); tried: i declared at top vs before the loop, volatile counter at top (72, worse), ternary vs per-arm calls, state via goto label (58, same); suspect: regalloc tie from the counter's stack home; best score 58)
 // Advances the car by `steps` physics steps of dt (the first argument is a float passed as raw bits: the
 // caller, vehicle_005.cpp, declares it int). Steps run two at a time while more than one remains.
 void CPlayerCar::Func_11C490(int a, int steps)
@@ -1855,6 +1857,7 @@ void CPlayerCar::Func_11C490(int a, int steps)
     float dt = *(float *)&a;
     CVehicle *car = (CVehicle *)this;
     CCarObject *obj = (CCarObject *)this;
+    int i = steps;                      // esc244 (ddc): the counter copied first, the step test on `steps`
     car->Func_11BC60(steps);
     Slot9();
     car->Func_1239C0();
@@ -1867,10 +1870,9 @@ void CPlayerCar::Func_11C490(int a, int steps)
     Func_11D460(car, dt);
     d0 = Vec4Sub(m_impulse, d0);
     d1 = Vec4Sub(m_angImpulse, d1);
-    bool two = steps > 1;
-    int i = steps;
-    while (i > 0) {
-        for (;;) {
+    bool two = i > 1;
+    if (steps > 0) {
+        do {
             if (i < steps) {
                 m_impulse = d0;
                 m_angImpulse = d1;
@@ -1902,13 +1904,14 @@ void CPlayerCar::Func_11C490(int a, int steps)
             else
                 car->Func_109560(dt);
             i--;
-            if (!two)
-                break;
-            i--;
-            if (i != 1)
-                break;
-            two = false;
-        }
+            if (two) {
+                i--;
+                if (i == 1) {
+                    two = false;
+                    continue;
+                }
+            }
+        } while (i > 0);
     }
     if (CarAt<float>(this, 0x152C) >= -0.0001f)
         CarAt<float>(this, 0x152C) = CarAt<float>(this, 0x152C) - (float)steps * dt;

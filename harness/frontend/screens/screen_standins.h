@@ -295,7 +295,18 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
 #endif
 
 #ifdef SS_CD350
-// 0xCD350 C_vt_003AB580::Setup: this=ESI (kept), a=EAX, b=ECX; calls out.
+#ifdef SS_CD350_SCRATCH
+// Opt-in (ddc, esc244): a and b used only before the first call, so they stay in scratch registers (EAX/ECX).
+bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
+{
+    g_ssSink[31] = (int)a->x + (int)b->x + (int)a->y + (int)b->y;
+    g_ssClob();
+    m_active = true;
+    g_ssSink[30] = (int)m_sprites[0];
+    return true;
+}
+#else
+// 0xCD350 C_vt_003AB580::Setup: this=ESI (kept), a and b in EAX/ECX (the game: a=ECX, b=EAX); calls out.
 bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
 {
     g_ssSink[31] = (int)a->x + (int)b->x;
@@ -304,6 +315,7 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     g_ssSink[31] = (int)a->y + (int)b->y + (int)m_sprites[0];
     return true;
 }
+#endif // SS_CD350_SCRATCH
 #endif
 
 #ifdef SS_C4AC0

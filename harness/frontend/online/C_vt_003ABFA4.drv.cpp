@@ -7,6 +7,9 @@ CTextBank *g_textBank;
 #define ONL_WIDGETMGR
 #define ONL_WIDGETS
 #define ONL_SETUP_F0EA0
+#define ONL_SETUP_F0EA0_NEED                // 0xF0EA0 is W for 0xA66A0 (Activate realigns as a provider)
+#define ONL_OPEN_NEED                       // 0xB9620 is W too
+#include "common/align.h"
 #define ONL_LOBBY
 #define ONL_LIST_NEXT
 #define ONL_LIST_PREV

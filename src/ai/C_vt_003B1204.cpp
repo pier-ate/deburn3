@@ -590,36 +590,37 @@ struct CAIVoiceFlag
     char pad_c6[0x168 - 0xC6];
 };
 
-// FUNCTION: 0x00171100 ?Slot7@CB3AICar@@UAE_NXZ (NONMATCHING: same voice-claim loop problem as 0x18C3D0: the original keeps three induction variables (index, flag pointer, 0x168 offset), shares one `xor eax,eax` for the session-skip and no-free-voice paths and builds the voice as set+i*0x168+0x550 after setting the flag; ours differs in loop layout; tried: i<5 index loop, explicit 3-IV do/while; permuter candidate)
+// FUNCTION: 0x00171100 ?Slot7@CB3AICar@@UAE_NXZ
+// (esc244, ddc body: an unsigned i<5 index loop over a CVehicleAudioSet pointer with a goto to the shared
+// `found = 0` exit, and the voice / id read into locals before Init.)
 // Claims an AI engine voice (as the shared C_vt_003B11C8::Slot7 does) and starts it; nothing to do
 // until the race counters are set.
 bool CB3AICar::Slot7()
 {
     C_vt_003B11C8 *car = (C_vt_003B11C8 *)this;
-    if ((g_raceState.f0c | g_raceState.f10) == 0)
+    if ((g_raceState.f10 | g_raceState.f0c) == 0)   // esc62: operand order = the game's load order reversed
         return true;
     if (car->m_voice == 0) {
         CVehicleAudioAI *found = 0;
         if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
-            int i = 0;
-            unsigned off = 0;
-            const bool *flag = &((CAIVoiceFlag *)&g_vehicleAudioMgr.m_set.m_ai[0])->m_c5;
-            do {
-                if (!*flag) {
-                    CAIVoiceFlag *v = (CAIVoiceFlag *)&g_vehicleAudioMgr.m_set.m_ai[i];
-                    v->m_c5 = true;
-                    found = (CVehicleAudioAI *)v;
-                    break;
+            CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
+            for (unsigned i = 0; i < 5; i++) {
+                if (!((CAIVoiceFlag *)&set->m_ai[i])->m_c5) {
+                    ((CAIVoiceFlag *)&set->m_ai[i])->m_c5 = true;
+                    found = &set->m_ai[i];
+                    goto have;
                 }
-                off += 0x168;
-                i++;
-                flag += 0x168;
-            } while (off < 0x708);
+            }
         }
+        found = 0;
+    have:
         car->m_voice = found;
     }
-    if (car->m_voice)
-        return car->m_voice->Init(*(CgsID *)&car->m_1970, car->m_slot);
+    CVehicleAudioAI *v = car->m_voice;
+    if (v) {
+        CgsID id = *(CgsID *)&car->m_1970;
+        return v->Init(id, car->m_slot);
+    }
     return true;
 }
 

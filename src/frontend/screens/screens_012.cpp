@@ -11,39 +11,41 @@ extern CVec2f g_fe_407888;              // 0x00407888 (0, 32)
 extern CVec2f g_fe_570D40;              // 0x00570D40 (0, 0)
 extern int    g_fe_4D4960[2];           // 0x004D4960
 
-// FUNCTION: 0x0007a030  (NONMATCHING: register allocation; the game has an extra 4-byte stack local, no zero register (immediate stores, test dl,dl on loaded bytes) and walks the item array via +0x59; same failure as C_vt_003ABE1C::Activate; tried: bool/char members, short fields vs CFeListPos, enabled temp shapes)
+// FUNCTION: 0x0007a030
+// (esc244, ddc body: the item pointer and the list-position locals; the driver's SS_CD350_SCRATCH stand-in,
+// escapes and ALIGN_PROVIDER. Setup's a (origin) is ECX and b (extent) EAX: 0xCD350 stores ECX at +0x28.)
 bool C_vt_003ABE2C::Activate()
 {
     SetCurrentScreen(this);
 
-    char active = 0;
+    char connectedPads = 0;
     CPad *pad = g_game.input.pads;
-    for (int n = 4; n != 0; n--, pad++)
-        if (pad->device->port != -1)
-            active++;
-    m_singlePad = active <= 1;
-
-    for (int i = 0; i < m_count; i++) {
-        bool enabled;
-        if ((m_singlePad && m_multiOnly[i]) || m_alwaysEnabled[i])
-            enabled = true;
-        else
-            enabled = false;
-        m_items[i].text = g_textBank->strings[m_textIds[i]];
-        m_items[i].enabled = enabled;
-        m_items[i].highlight = false;
+    for (int n = 4; 0 != n; n--, pad++) {
+        if (pad->device->port != -1) {
+            connectedPads++;
+        }
     }
-
-    m_countShort = (short)m_count;
-    m_cursorShort = (short)m_cursor;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, g_fe_56B1D4, false);
+    m_singlePad = connectedPads <= 1;
+    for (int i = 0; i < m_count; i++) {
+        bool enabled = ((m_singlePad && m_multiOnly[i]) || m_alwaysEnabled[i]) ? true : false;
+        CMenuItem *item = &m_items[i];
+        item->text = g_textBank->strings[m_textIds[i]];
+        item->enabled = enabled;
+        item->highlight = false;
+    }
+    int itemCount = m_count;
+    unsigned short cursor = (unsigned short)m_cursor;
+    CFeListPos *list = &m_list;
+    list->pos = cursor;
+    list->count = itemCount;
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, g_fe_56B1D4, false);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[m_titleId]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x80000105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     for (int i = 0; i < 2; i++) {
         if (g_fe_4D4960[i] > 0) {
-            g_widgetMgr.m_w6828.Setup(&g_fe_407888, &g_fe_570D40);
+            g_widgetMgr.m_w6828.Setup(&g_fe_570D40, &g_fe_407888);   // origin (0,0), extent (0,32)
             return true;
         }
     }

@@ -127,7 +127,9 @@ struct __declspec(align(16)) CB3TrafficVehicle
     float          m_speed;             // +0x0C4
     unsigned char  m_c8;                // +0x0C8 effect flags (lights, horn)
     unsigned char  m_c9;                // +0x0C9
-    char           m_pad0CA[0xF0 - 0xCA];
+    char           m_pad0CA[0xCC - 0xCA];
+    float          m_cc[9];             // +0x0CC set to constants by Setup (0x1A7210); members so the m_176 load
+                                        // schedules above their stores (esc244, ddc)
     float          m_racerAhead[TRAFFIC_MAX_RACERS];   // +0x0F0 racer offset along m_matrix.at
     int            m_108;               // +0x108
     int            m_10c;               // +0x10C

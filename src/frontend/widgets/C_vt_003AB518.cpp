@@ -66,11 +66,14 @@ extern float g_c518Heights[];           // 0x00396384
 void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b);
 
 // 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
-static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
+static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
 {
-    CFeBlock *block = parent->kids.heap->freeList;
-    if (block) {
-        parent->kids.heap->freeList = block->next;
+    CFeHeap *heap = parent->kids.heap;
+    CFeBlock *block = heap->freeList;
+    if (!block) {
+        block = 0;
+    } else {
+        heap->freeList = block->next;
         if (block->next)
             block->next->prev = 0;
         CFeBlock *u = parent->kids.used;
@@ -82,12 +85,21 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
         }
         parent->kids.used = block;
     }
-    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
-    n->parent = parent;
-    n->pos.x = 0.0f;
-    n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
+    return block;
+}
+// The game's form (as 0xCA3A0's, ddc): the early-out null arm, the parent stored first, then the
+// block-relative pos/size and the colour past the 8-byte header.
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
+{
+    CFeBlock *block = FeTakeBlock(parent);
+    CGt2dFrame *f = (CGt2dFrame *)(block + 1);
+    f->parent = parent;
+    f->pos.x = 0.0f;
+    f->pos.y = 0.0f;
+    f->size.x = 1.0f;
+    f->size.y = 1.0f;
+    block++;
+    CGt2dFrame *n = (CGt2dFrame *)block;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
@@ -95,33 +107,45 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     return n;
 }
 
-// FUNCTION: 0x000c3370 (NONMATCHING harness: the game keeps this=ECX, flag=AL in an entry-aligned EBP frame; ours re-homes this on the stack and realigns (`and esp`) because no driver caller reaches it aligned; body not compared; tried: ALIGN_PROVIDER in HarnessEntry, in a noinline helper)
-// Resets the widget (state 3 when `flag`), clears its sprite cache and builds the root node: the
+// FUNCTION: 0x000c3370
+// (esc244, ddc body: the aligned entry comes from the named `size` local: a CVec2 temporary gave `and esp,-8`;
+// the driver calls it from an aligned helper as the game's FlowStepA/B/C do)
+// Resets the widget (state 3 when `startInState3`), clears its sprite cache and builds the root node: the
 // viewport rectangle (0x406EC0 .. 0x570410), registered as the widget layer's root.
-bool C_vt_003AB518::Func_C3370(bool flag)
+bool C_vt_003AB518::Func_C3370(bool startInState3)
 {
-    C518Data &d = *(C518Data *)m_data;
+    // Raw this-relative offsets (C518Data's fields; m_data is this+0x0C): a `C518Data &d` view biases the
+    // pointer by 0x0C, the game addresses everything from `this` (ECX).
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
-    d.m_A0 = -1.0f;
-    d.m_9C = 0.0f;
-    d.m_94 = 0;
-    d.counter = 0;
-    d.current = 0;
-    d.state = 0;
-    d.value = 70.0f;
-    d.target = 70.0f;
-    if (flag)
-        d.m_94 = 3;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
+    *(float *)((char *)this + 0xA0) = -1.0f;    // m_A0
+    *(float *)((char *)this + 0x9C) = 0.0f;     // m_9C
+    *(int *)((char *)this + 0x94) = 0;          // m_94
+    *(int *)((char *)this + 0x98) = 0;          // counter
+    *(int *)((char *)this + 0x8C) = 0;          // current
+    *(int *)((char *)this + 0xAC) = 0;          // state
+    *(float *)((char *)this + 0xA4) = 70.0f;    // value
+    *(float *)((char *)this + 0xA8) = 70.0f;    // target
+    if (startInState3)
+        *(int *)((char *)this + 0x94) = 3;
     for (int i = 0; i < 32; i++)
-        d.sprites[i] = 0;
-    d.root = FeAddChildInline(root);
-    d.root->pos = CVec2(0.0f, 0.0f);
-    d.root->size = CVec2(1.0f, 1.0f);
-    d.root->pos = CVec2(g_fe_406EC0, g_fe_406EC4);
-    d.root->size = CVec2(g_fe_570410 - g_fe_406EC0, g_fe_570414 - g_fe_406EC4);
-    g_feTexDict.m_layers[m_layer].m_0C = (int)d.root;
+        ((CFeSpriteDef **)((char *)this + 0x0C))[i] = 0;
+    CGt2dFrame *&rootRef = *(CGt2dFrame **)((char *)this + 0x90);
+    rootRef = FeAddChildInline(parent);
+    CGt2dFrame *node = rootRef;
+    node->pos.x = 0.0f;
+    node->pos.y = 0.0f;
+    node->size.x = 1.0f;
+    node->size.y = 1.0f;
+    node->colour.x = 1.0f;
+    node->colour.y = 1.0f;
+    node->colour.z = 1.0f;
+    node->colour.w = 1.0f;
+    rootRef->pos = *(CVec2 *)&g_fe_406EC0;      // 0x406EC0/4: the viewport origin, copied whole
+    CVec2 size(g_fe_570410 - g_fe_406EC0, g_fe_570414 - g_fe_406EC4);
+    rootRef->size = size;
+    g_feTexDict.m_layers[m_layer].m_0C = (int)rootRef;
     return true;
 }
 
@@ -161,7 +185,26 @@ void C_vt_003AB518::Release()
     rootRef = 0;
 }
 
-// FUNCTION: 0x000c36f0 ?Func_C36F0@C_vt_003AB518@@QAEXH@Z (NONMATCHING state switch, jump table and states 1-3 agree; state 0: Func_C3D00 is called with this in EAX (the game pushes it: ret 4 stdcall), and the sprite scroll loop is scalar in ours but in the game goes through stack temporaries: x copied via [esp+8], y via [esp+0xc]/[esp+0x14] with the -128 clamp compared in memory, pointer walked in EDX with ESI as counter)
+static __forceinline void C518ScrollSprite(CFeSprite *s, float step)
+{
+    if (s) {
+        CVec2 p = s->pos - CVec2(0.0f, step);
+        if (-128.0f > p.y)
+            p.y = -128.0f;
+        s->pos = p;
+    }
+}
+
+// esc44 wrapper: 0xC36F0 is a 16-class body (CVec4 copies); called straight from it, 0xC3D00's callee
+// 0xC3E90 lost its EBX `this` to the stack (two levels down).
+static __forceinline void C518UpdateTarget(C_vt_003AB518 *w)
+{
+    Func_C3D00(w);
+}
+
+// FUNCTION: 0x000c36f0 ?Func_C36F0@C_vt_003AB518@@QAEXH@Z
+// (esc244, ddc body: both 32-sprite loops are plain loops VC unrolls by 8; the sprites are read through
+// this+0x0C, not m_data, for the game's pointer bias)
 // Per-frame update (dt is a float passed as int, this=EAX): state 0 scrolls the cached sprites up while
 // the next entry's height is worked out, 1 starts the fade, 2 fades the sprites' alpha out, 3 waits.
 void C_vt_003AB518::Func_C36F0(int arg)
@@ -182,21 +225,12 @@ void C_vt_003AB518::Func_C36F0(int arg)
             if (d.m_9C <= 0.0f)
                 d.m_9C = 0.0f;
         } else {
-            Func_C3D00(this);
+            C518UpdateTarget(this);
         }
         {
             float step = d.value * dt;
-            for (int i = 0; i < 32; i++) {
-                CFeSprite *s = (CFeSprite *)d.sprites[i];
-                if (s) {
-                    CVec2 t(s->pos.x, s->pos.y - step);
-                    float y = t.y;
-                    if (-128.0f > y)
-                        y = -128.0f;
-                    s->pos.x = t.x;
-                    s->pos.y = y;
-                }
-            }
+            for (int i = 0; i < 32; i++)
+                C518ScrollSprite(((CFeSprite **)((char *)this + 0x0C))[i], step);
         }
         break;
     case 1:
@@ -216,7 +250,7 @@ void C_vt_003AB518::Func_C36F0(int arg)
             alpha = 0.0f;
         }
         for (int i = 0; i < 32; i++) {
-            CFeSprite *s = (CFeSprite *)d.sprites[i];
+            CFeSprite *s = ((CFeSprite **)((char *)this + 0x0C))[i];
             if (s) {
                 CVec4 c = s->colour;
                 c.w = alpha;
@@ -252,58 +286,67 @@ void C_vt_003AB518::NextSprite()
     d.current = d.sprites[slot];
 }
 
-// FUNCTION: 0x000c3d00 (NONMATCHING the game loads the table words with `xor esi,esi; mov si,[..]` and takes the callee 0xC3E90 with this=EBX; ours movzx and this in ESI (stand-in convention for 0xC3E90 not reproduced); tried: unsigned int/unsigned short style, two-use stand-in this)
+// FUNCTION: 0x000c3d00
+// (esc244, ddc body.) Convention (as the game): w on the stack, kept in EBX, so 0xC3E90 gets this=EBX. Two
+// harness/caller pieces give it: 0xC36F0 calls it through the esc44 wrapper C518UpdateTarget, and the driver
+// takes its address from an aligned helper.
 // Works out the animated value's target from the current entry of the text table: moves its nodes,
 // the pixel height it needs (per kind, plus extras for some styles) and the rate to get there.
 void __stdcall Func_C3D00(C_vt_003AB518 *w)
 {
     C518Data &d = *(C518Data *)((char *)w + 0xC);
     int i = d.m_94;
-    if (i == -1)
-        return;
-    unsigned short style = g_c518Table[i].style;
-    CGt2dFrame *a = w->Func_C3E90(style, g_c518Table[i].id);
-    float h = g_c518Heights[style & 0xFF] * 0.9f;
-    i = d.m_94;
     if (i != -1) {
-        if (style & 0x8000)
-            d.target = 90.0f;
-        else if (style & 0x1000)
-            d.target = 70.0f;
-        if (style & 0x400) {
-            unsigned int s2 = g_c518Table[i].style;
-            CGt2dFrame *b = w->Func_C3E90(s2, g_c518Table[i].id);
-            FeCentreNodes(a, b);
-        }
+        unsigned short style = g_c518Table[i].style;
+        unsigned kind = style & 0xFF;
+        CGt2dFrame *a = w->Func_C3E90(style, g_c518Table[i].id);
+        float h = g_c518Heights[kind] * 0.9f;
         i = d.m_94;
         if (i != -1) {
-            unsigned int s3 = g_c518Table[i].style;
-            int kind = s3 & 0xFF;
-            if (kind == 2)
-                h += 60.0f;
-            else if (kind == 1)
-                h += 20.0f;
-            else if (kind == 3)
-                h += 120.0f;
-            else if (kind == 7)
-                h += 10.0f;
-            else if (kind == 5)
-                h += 16.0f;
-            if (s3 & 0x100)
-                h += 320.0f;
+            if (style & 0x8000) {
+                d.target = 90.0f;
+            } else if (style & 0x1000) {
+                d.target = 70.0f;
+            }
+            if (style & 0x400) {
+                style = g_c518Table[i].style;
+                int id = g_c518Table[i].id;
+                FeCentreNodes(a, w->Func_C3E90(style, id));
+            }
+            i = d.m_94;
+            if (i != -1) {
+                unsigned short next = g_c518Table[i].style;
+                unsigned long k = next & 0xFF;
+                if (k == 2) {
+                    h += 60.0f;
+                } else if (1 == k) {
+                    h += 20.0f;
+                } else if (k == 3) {
+                    h += 120.0f;
+                } else if (k == 7) {
+                    h += 10.0f;
+                } else if (k == 5) {
+                    h += 16.0f;
+                }
+                if (next & 0x100) {
+                    h += 320.0f;
+                }
+            }
         }
+        if (style & 0x200) {
+            h += 320.0f;
+        }
+        if (style & 0x2000) {
+            h = g_c518Heights[kind] * 0.9f + h;
+        }
+        d.m_9C = h / d.value;
     }
-    if (style & 0x200)
-        h += 320.0f;
-    if (style & 0x2000)
-        h = g_c518Heights[style & 0xFF] * 0.9f + h;
-    d.m_9C = h / d.value;
 }
 
 extern int g_c518Colours[];           // 0x003963B4: g_feFade colour index per kind
 extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 
-// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@QAEPAUCGt2dFrame@@HH@Z (NONMATCHING see below; esc228: not a declaration order case, this=EBX follows the caller 0xC3D00's stack param; best score 107)
+// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@ (NONMATCHING see below; esc228: not a declaration order case, this=EBX follows the caller 0xC3D00's stack param; best score 107)
 // esc76: promoted out of B3_MVP. It used to cost FeCentreNodes 0xC40C0 its match: its CVec2 locals make
 // 0xC3D00 aligned (W) at the FeCentreNodes call, and FeCentreNodes, holding named CVec2 locals, then lost
 // its own `and esp,-8`. FeCentreNodes now stores temporaries into the members (esc75 rule) and keeps MATCH.
@@ -322,7 +365,8 @@ extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 // Lays the next cached sprite out for text id `id` (style's low byte = kind): a banner icon (id
 // 0xF90, kind 10), a prompt text (kinds 8 and 9) or a font text in a g_feFade colour. Returns the
 // sprite, or 0 when nothing was laid out. this=EBX, style=EAX, id on the stack.
-CGt2dFrame *C_vt_003AB518::Func_C3E90(int style, int id)
+// esc244: `style` is an unsigned short (0xC3D00 passes its table word unwidened, ddc's finding).
+CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
 {
     C518Data &d = *(C518Data *)m_data;
     CGt2dFrame *ret = 0;

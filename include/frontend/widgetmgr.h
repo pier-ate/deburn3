@@ -207,9 +207,10 @@ public:
     void NextSprite();
     void Func_C36F0(int arg);
     // p235_fe (added): 0xC3370 (this=ECX, flag=AL) resets and registers the widget's root node;
-    // 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) not decompiled.
+    // 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) lays out the next cached sprite; `style` is the
+    // table's unsigned short word (0xC3D00 passes it unwidened: `xor esi,esi; mov si,[..]; mov eax,esi`; esc244).
     bool Func_C3370(bool flag);
-    struct CGt2dFrame *Func_C3E90(int style, int id);
+    struct CGt2dFrame *Func_C3E90(unsigned short style, int id);
 private:
     char m_data[0xa8];
 };
