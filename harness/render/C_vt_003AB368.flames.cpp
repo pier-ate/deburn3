@@ -69,7 +69,7 @@ extern const float g_boostSideRows[20][6] = {
     { 0.02f, 0.48f, 1.0f, 0.0f }
 };
 CVec4 g_boostSideColA, g_boostSideColB;
-void *volatile harness_escape_side0[] = { &g_bf3B0, &g_bf424, &g_bf460, &g_boostSideColA, &g_boostSideColB };
+void *volatile harness_escape_side0[] = { &g_bf3B0, &g_bf424, &g_bf460 };   // esc284: g_boostSideColA/B unescaped (game W0 A0)
 // 0x49AD0 BoostFlameSide1 is real source now (p554); its data (0x54F3E4..0x54F4B4, tile textures and tint):
 float g_bf3E4 = 1.25f, g_bf3F0 = 0.5f, g_bf418 = 0.75f, g_bf44C = 0.3f, g_bf450 = 0.1f, g_bf4B4 = 0.2f;
 C2DTexture *g_boostTileTex[30];         // 0x004607C8

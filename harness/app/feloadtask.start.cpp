@@ -37,7 +37,7 @@ extern "C" char g_carSlotsStorage[0x700];
 char g_carSlotsStorage[0x700];
 #pragma comment(linker, "/alternatename:?g_carSlots@@3VCCarSlots@@A=_g_carSlotsStorage")
 void *volatile harness_escape_start[] = { &g_localOwnerId, &g_feFlag_55927C, &g_raceViewReset, &g_raceViewFlag,
-                                          &g_raceW4AED89, &g_sfxAltMixer, &g_language, &g_race2E1F0, &g_race2E1ED,
+                                          &g_raceW4AED89, /* esc284: g_sfxAltMixer unescaped (game W0 A0) */ &g_language, &g_race2E1F0, &g_race2E1ED,
                                           &g_sfx, &g_graphicsManager, g_statusTableStorage, g_loadQueueStorage,
                                           g_carSlotsStorage };
 

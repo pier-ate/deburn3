@@ -15,7 +15,7 @@
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
 CFeHelpText    g_fe_46889C;
-void *volatile g_edcEsc[] = { g_promptButtons, &g_fe_46889C };
+void *volatile g_edcEsc[] = { &g_fe_46889C };   // esc284: g_promptButtons unescaped (game W0 A0)
 
 // 0xCCC90 (this=ECX).
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }

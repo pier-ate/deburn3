@@ -30,7 +30,7 @@ char g_netSessionStorage[0x30E00];
 
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
-void *volatile g_p394Escape[] = { g_promptButtons };
+// esc284: g_promptButtons unescaped (game: R283 W0 A0): void *volatile g_p394Escape[] = { g_promptButtons };
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssSink[25] = m_localPlayerId; return m_active; }
 CSnapSession *g_session;

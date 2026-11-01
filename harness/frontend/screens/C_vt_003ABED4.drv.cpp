@@ -33,7 +33,7 @@ extern const int g_songChoiceTextIds[4];
 const int g_songChoiceTextIds[4] = { 0x1c1, 0x1c2, 0x1c3, 0x1c4 };
 UTF16 g_lineBreak[2] = { 10, 0 };
 bool g_sfxAltMixer;
-void *volatile g_actEsc[] = { g_lineBreak, &g_sfxAltMixer, &g_feCurrentScreen, &g_feScreenPhase,
+void *volatile g_actEsc[] = { g_lineBreak, /* esc284: g_sfxAltMixer unescaped (game W0 A0) */ &g_feCurrentScreen, &g_feScreenPhase,
                               &g_feFlag_55927F, &g_feScreenTimer };
 
 // 0xB9D10 FadeTo: this=ESI, t on the stack, ret 4; an aligned (and esp,-16) frame.

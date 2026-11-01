@@ -168,7 +168,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 float g_sfxScaleA, g_sfxScaleB, g_sfxScaleC, g_sfxScaleD, g_sfxScaleDefaults[11];
 // g_sfxScaleC/D are not escaped: the game never takes their address, so LTCG schedules their loads
 // across pointer stores (SetMode's fade in 0x153F80, match_m18)
-void *volatile harness_escape_sfx[] = {&g_sfxScaleA, &g_sfxScaleB, &g_sfxScaleDefaults};
+void *volatile harness_escape_sfx[] = {&g_sfxScaleA, &g_sfxScaleB};   // esc284: g_sfxScaleDefaults unescaped (game W0 A0)
 
 // 0x155720: this=EAX.
 void CMusicStream::Init() { g_mpSink = m_state; g_mpFp(); }

@@ -12,8 +12,7 @@ float g_carTrafficCrashMphRep;          // 0x003EBE48
 float g_carTrafficImpulseScale;         // 0x003EBE6C
 void *g_raceMode4D5370;
 // 0x0064ACE8 the crash record table: g_64ACE8, defined (and escaped) in surfaces.drv.cpp.
-void *volatile g_tEscape[] = { &g_carTrafficCrashMph, &g_carTrafficCrashMphRep, &g_carTrafficImpulseScale,
-                               &g_raceMode4D5370 };
+void *volatile g_tEscape[] = { &g_raceMode4D5370 };   // esc284: CrashMph/CrashMphRep/ImpulseScale unescaped (game W0 A0)
 
 // 0x1205E0: this=EAX, impulse=EDI, point on the stack, ret 4.
 void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)

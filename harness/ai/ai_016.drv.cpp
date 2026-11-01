@@ -559,7 +559,7 @@ static float g_splineInit[32] = { -1.0f / 6.0f, 0.5f, -0.5f, 1.0f / 6.0f, 0.5f, 
                                   -0.5f, 0.0f, 0.5f, 0.0f, 1.0f / 6.0f, 2.0f / 3.0f, 1.0f / 6.0f, 0.0f,
                                   0.0f, 0.0f, 0.0f, 0.0f, -0.5f, 1.5f, -1.5f, 0.5f,
                                   1.0f, -2.0f, 1.0f, 0.0f, -0.5f, 0.0f, 0.5f, 0.0f };
-void *volatile harness_escape_basis[] = { g_splineBasis, g_splineInit };
+void *volatile harness_escape_basis[] = { g_splineInit };   // esc284: g_splineBasis unescaped (game: R8 W0 A0)
 extern "C" __declspec(dllexport) void HarnessEntrySpline(CAISplineBlock *s, const int *nodes, CAILaneView *seg,
                                                          const float *lanes, CVec4 *p5, CVec4 *p6, CVec4 *p7, CVec4 *p8)
 {

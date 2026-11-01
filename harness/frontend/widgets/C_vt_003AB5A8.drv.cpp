@@ -29,7 +29,7 @@ void *volatile g_escapeTextBank[] = { &g_textBank };
 CVec4 g_feKeyHighlight;                 // 0x407930
 CFeFade g_feFade;                       // 0x557880
 CVec4 g_feColourSelected;               // 0x557890
-void *volatile g_escapeCF0D0[] = { &g_feKeyHighlight, &g_feFade, &g_feColourSelected };
+void *volatile g_escapeCF0D0[] = { &g_feFade, &g_feColourSelected };   // esc284: g_feKeyHighlight unescaped (game W0 A0)
 
 // 0x4D6188 / 0x570E18 (globals of other TUs); 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
 #include "cg1/fenode.h"

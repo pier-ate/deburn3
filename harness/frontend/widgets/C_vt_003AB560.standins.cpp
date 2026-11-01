@@ -86,7 +86,7 @@ int g_46469C;                                               // 0x46469C
 CFont *g_fontSmall;                                         // 0x4D6188
 CCarSlots g_carSlots;                                       // 0x464018
 void *volatile g_s560Esc3[] = { g_feCameraTarget, &g_feListColour, g_feIconUVs, &g_46469C, &g_fontSmall, &g_carSlots,
-                                &g_fe_406780, &g_fe_406784, &g_fe_40678C, &g_fe_406790, &g_fe_406794 };
+                                /* esc284: g_fe_406780/406784 unescaped (game W0 A0) */ &g_fe_40678C, &g_fe_406790, &g_fe_406794 };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {

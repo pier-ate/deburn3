@@ -29,7 +29,7 @@ int   g_rumbleCarVWorldCarVWorldJoltType0Samll1Large;           // 0x004A1CC8
 float g_rumbleCarVWorldCarVWorldFadeTimeS;                      // 0x004A1CCC
 float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;              // 0x004A1CD0
 void *volatile g_esc570[] = { g_fxPadIndex, g_fxPadEnabled, g_fxPadSmall, g_fxPadLargeTime, g_fxPadLargeLevel,
-                              g_fxPadLargeFade, &g_fxPadBlocked, &g_fxBlendRow3, &g_fxSkidStep, &g_fxRumbleRoll };
+                              g_fxPadLargeFade, &g_fxPadBlocked, &g_fxBlendRow3 };   // esc284: g_fxSkidStep/g_fxRumbleRoll unescaped (game W0 A0)
 
 // 0x14D0F0: this=ESI, ta and t on the stack, ret 8; realigns the stack.
 void CTrackCar::Func_14D0F0(CTrackAudio *ta, float t)

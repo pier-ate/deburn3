@@ -139,7 +139,7 @@ static __m128 g_vecSink;
 UTF16 g_minusSign;                       // 0x003F7B0C
 #ifndef B3_DRAWRACEMESSAGES_STANDIN
 CTextBank *g_textBank;                   // 0x004D7xxx
-void *volatile g_msgEscape[] = { &g_minusSign, &g_textBank };
+void *volatile g_msgEscape[] = { &g_textBank };   // esc284: g_minusSign unescaped (game R54 W0 A0)
 #else
 // Harnesses that call DrawRaceMessages without compiling worldtime.cpp (C_vt_003A939C) define
 // B3_DRAWRACEMESSAGES_STANDIN: they get the pre-p554 stand-in, and define g_textBank themselves.

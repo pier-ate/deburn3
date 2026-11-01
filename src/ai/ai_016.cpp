@@ -1364,7 +1364,7 @@ static __forceinline void LaneEdgeSetup(CAIPlanner *p)
     *(int *)(base + 0x274) = side;
 }
 
-// FUNCTION: 0x00176af0 (NONMATCHING first draft: structure follows the original (two link-walking loops, edge set-up for both sides, then the lane step and the order checks); not diffed in detail; AILaneStep's 16-bit out values are modelled as separate variables where the original reads them as dwords; tried: nothing beyond the first compile)
+// FUNCTION: 0x00176af0 (NONMATCHING first draft: structure follows the original (two link-walking loops, edge set-up for both sides, then the lane step and the order checks); not diffed in detail; AILaneStep's 16-bit out values are modelled as separate variables where the original reads them as dwords; tried: nothing beyond the first compile; esc284: `state = 2` before the m_210 word copy at apply_node218 (esc281 rule 1), 776 -> 770)
 // Moves the planner's target on to the next lane step and chooses between the node slots.
 void CAIPlanner::CalculateNextTargetPosition()
 {
@@ -1503,8 +1503,8 @@ stepped:
         return;
     }
 apply_node218:
+    state = 2;                          // esc284 (esc281 rule 1): before the word copy, like the game
     chosen = m_node218;
-    state = 2;
 apply_only:
     ApplyLaneChoice();
 distance:

@@ -128,6 +128,7 @@ void *volatile harness_escape_dbg[] = {&g_engineSoundDebug};
 extern int g_vehicleAudioPlayerMark, g_vehicleAudioAIMark, g_vehicleAudioRowMark;
 extern const char *g_soundMiscCfg, *g_soundMiscGroup, *g_soundSurfaceCfg, *g_soundSurfaceGroup[10];
 extern float g_vehicleSoundMasterScale;
+// esc284: these globals are never written or address-taken in the game, yet unescaping them costs 0x137F50 6 -> 27.
 void *volatile harness_escape_setinit[] = {&g_soundMiscCfg, &g_soundMiscGroup, &g_soundSurfaceCfg, g_soundSurfaceGroup, &g_vehicleSoundMasterScale};
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudio *va, const char *name, CRacer *racer, CVehicleAudioSet *set)
