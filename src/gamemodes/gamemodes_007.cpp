@@ -1168,9 +1168,9 @@ void C_vt_003A9170::V02()
                 if (g_game.Is390())
                     g_graphicsManager.SetSplitViews();
                 g_752D30 = true;
-                if (g_entityClockFlag) {
+                if (g_raceClock.m_running) {
                     g_raceClock.Update();
-                    g_entityClockFlag = false;
+                    g_raceClock.m_running = false;
                 }
             }
         } else {
@@ -1415,9 +1415,9 @@ void C_vt_003A99A8::V02()
             if (armed) {
                 g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
                 g_752D30 = true;
-                if (g_entityClockFlag) {
+                if (g_raceClock.m_running) {
                     g_raceClock.Update();
-                    g_entityClockFlag = false;
+                    g_raceClock.m_running = false;
                 }
                 m_05 = false;
                 if (CanRestart()) {
@@ -1616,9 +1616,9 @@ void C_vt_003A9D50::Func_26D30()
             if (armed) {
                 g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
                 g_752D30 = true;
-                if (g_entityClockFlag) {
+                if (g_raceClock.m_running) {
                     g_raceClock.Update();
-                    g_entityClockFlag = false;
+                    g_raceClock.m_running = false;
                 }
                 self->m_05 = false;
                 if (self->CanRestart()) {

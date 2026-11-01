@@ -36,7 +36,9 @@ struct SGameOptions
 };
 typedef char CheckSize_SGameOptions[sizeof(SGameOptions) == 0x40 ? 1 : -1];
 
-// The current profile's record (0x49C bytes; g_goalSet 0x0044CFBC points at the live one).
+// The current profile's record (0x49C bytes; the live one is at 0x0044CB20, and g_profile 0x0044CFBC,
+// the dword right after it, points at it). The profile state continues past the record: g_profile,
+// g_profileResets +0x4A0, g_savedGoalMet +0x4EB, g_unlocked +0x548, g_raceStats +0xB00 (esc315).
 struct SProfileRecord
 {
     unsigned timestamp;                 // +0x000 seconds, stamped by Stamp() (0x1BD50)
@@ -163,6 +165,6 @@ extern CSaveGame       g_saveGame;      // 0x00420C88
 extern SGameProgress   g_progress;      // 0x0044D680
 extern SGameOptions    g_options;       // 0x004AE1A0 (= g_game+0x7000)
 extern CSaveJob        g_saveJob;       // 0x0044CAA8 (p128_fe: the slot save job)
-extern SProfileRecord *g_profile;       // 0x0044CFBC (racestats.h's g_goalSet)
+extern SProfileRecord *g_profile;       // 0x0044CFBC (once also g_goalSet; racestats.h's CGoalSet is a view of the record)
 
 #endif

@@ -41,7 +41,7 @@ void Profile_1AF70(SProfileRecord *record);         // 0x1AF70 (record=EDX)
 bool Profile_1B2B0(bool *dst);                      // 0x1B2B0 (dst=EDX)
 extern bool g_profileCopyA[0x9E * 4];               // 0x0044D240
 extern bool g_profileCopyB[0x58 * 4 + 2];           // 0x0044D4B8
-extern int  g_profileResets;                        // 0x0044CFC0 (g_goalSet+4)
+extern int  g_profileResets;                        // 0x0044CFC0 (g_profile+4)
 extern bool g_cupDone[5];                           // 0x0044D122 (indexed by cup type 1..4)
 extern const int g_goalCarTable[20];                // 0x0039FB00
 bool Profile_1B3A0(bool *list);                     // 0x1B3A0 (list=EDX)

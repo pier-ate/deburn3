@@ -78,7 +78,7 @@ void CSaveGame::Save(int slot, const unsigned short *name, int resetAll, int res
     if (resetProfile) {
         ResetProfile(record);
     } else {
-        *record = *reinterpret_cast<SProfileRecord *>(g_goalSet);
+        *record = *g_profile;
         record->playTime += m_time - m_loadTime;
     }
     if (name)
@@ -97,7 +97,7 @@ void CSaveGame::Save(int slot, const unsigned short *name, int resetAll, int res
 void CSaveGame::Load(int slot)
 {
     CONV_STACK_THIS();
-    SProfileRecord *profile = reinterpret_cast<SProfileRecord *>(g_goalSet);
+    SProfileRecord *profile = g_profile;
     g_progress = m_slots[slot].progress;
     g_options = m_slots[slot].options;
     ResetProfile(profile);

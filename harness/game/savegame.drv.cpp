@@ -32,7 +32,7 @@ DWORD (WINAPI *volatile g_pinE)(HANDLE, PVOID) = XCalculateSignatureEnd;
 CSaveGame      g_saveGame;
 SGameProgress  g_progress;
 SGameOptions   g_options;
-CGoalSet      *g_goalSet;
+SProfileRecord *g_profile;             // 0x44CFBC
 CSaveFlowMaster g_saveFlowMaster;
 CStateMachine  g_saveFlow;
 CSaveDevice    g_saveDevice;

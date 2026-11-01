@@ -8,6 +8,7 @@
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
 #include "game/raceobj.h"
 #include "gamemodes/racestats.h"
+#include "game/savegame.h"
 
 CB3Game   g_game;                      // 0x004A71A0
 CLink      g_special;                   // 0x004D4798
@@ -20,10 +21,10 @@ void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
 CRaceState g_raceState;                 // 0x0073A184
 CB3GameMode  g_modeNoGoalsA, g_modeNoGoalsB, g_modeNoGoalsC;
-CGoalSet  *g_goalSet;
+SProfileRecord *g_profile;              // 0x44CFBC
 bool       g_savedGoalMet[kNumGoals];
 CRaceStats g_raceStats;
-void *volatile harness_escape[] = { &g_goalSet, &g_raceStats, &g_raceState };
+void *volatile harness_escape[] = { &g_profile, &g_raceStats, &g_raceState };
 
 // 0x1B4A0 stand-in, shaped like the original: this=EAX, event=EDX, flag in BL (the remaining byte
 // register; ECX is the body's temporary), no calls.

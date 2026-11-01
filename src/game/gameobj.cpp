@@ -302,7 +302,7 @@ extern int          g_frameCountNext;   // 0x004A1EB8 (g_frameCount + 4)
 extern bool         g_flag3F7B14;       // 0x003F7B14
 extern int          g_frameInterval;    // 0x0049C11C 20 (50 Hz) or 16 frames per second step
 extern int          g_499E48;           // 0x00499E48
-extern int          g_profileResets;    // 0x0044CFC0 (g_goalSet+4)
+extern int          g_profileResets;    // 0x0044CFC0 (g_profile+4)
 extern char         g_profileBuf44CB20[];       // 0x0044CB20 (esc287: was misnamed g_saveSpaceFree = 0x44CB18)
 extern char         g_eaTraxMem[];      // 0x0045B9E0
 extern const CStateEntry g_menuStateTable[];    // 0x0038A8F0
@@ -943,7 +943,7 @@ void CB3Game::ShutdownRace()
     state = 3;
 }
 
-// FUNCTION: 0x00016ef0 (NONMATCHING esc91: down to the register for the -1 constant: orig pops EBX (app) right after its last test and puts -1 in EBP; ours reuses EBX. The saver/request fields are members now and the render-state call is an if/else of two calls (the game's mov eax,0x7f hoisted above the cmov-like edx pair). Re-reading g_paused instead of the app local gives -1 in EBP but loses the bl load; tried: early return, a non-inlined helper for the second half; sv59: __forceinline helper for the second half, int/uchar app, app re-tested in the request ifs, merged && conditions, no request/saver locals, named -1 local, bool run local: none moved EBX/EBP; best score 28; esc310: 0x60EA28 (g_entityClockFlag) is g_raceClock.m_running (CRaceClock +0x28; Update at 0x1B5AC0 reads it), so its address escapes in the game: with it unescaped (esc305) the score was 8 but only because the tail's latch load was hoisted above the rumbleOff store (the game keeps store, then load); escaped in the driver (or written as g_raceClock.m_running, same 28) the tail matches and the EBX/EBP split above is the whole diff; tried under the escape: early return, comma-scheduled app load, re-read g_paused (37), real Update body as the stand-in (no change))
+// FUNCTION: 0x00016ef0 (NONMATCHING esc91: down to the register for the -1 constant: orig pops EBX (app) right after its last test and puts -1 in EBP; ours reuses EBX. The saver/request fields are members now and the render-state call is an if/else of two calls (the game's mov eax,0x7f hoisted above the cmov-like edx pair). Re-reading g_paused instead of the app local gives -1 in EBP but loses the bl load; tried: early return, a non-inlined helper for the second half; sv59: __forceinline helper for the second half, int/uchar app, app re-tested in the request ifs, merged && conditions, no request/saver locals, named -1 local, bool run local: none moved EBX/EBP; best score 28; esc310: 0x60EA28 (formerly the alias g_entityClockFlag; esc315 retired it) is g_raceClock.m_running (CRaceClock +0x28; Update at 0x1B5AC0 reads it), so its address escapes in the game: with it unescaped (esc305) the score was 8 but only because the tail's latch load was hoisted above the rumbleOff store (the game keeps store, then load); escaped in the driver (or written as g_raceClock.m_running, same 28) the tail matches and the EBX/EBP split above is the whole diff; tried under the escape: early return, comma-scheduled app load, re-read g_paused (37), real Update body as the stand-in (no change))
 // Pause/resume bookkeeping: keeps the race clock's running latch in step with the race flag, mirrors
 // the screen-saver byte into the render state, and handles the front end's pending local-player
 // requests (+0x2E1E0 pause, +0x2E1E4 resume: pauses voices, music and rumble).
@@ -952,13 +952,13 @@ void CB3Game::UpdatePreSimulation()
     bool app = g_paused;
     if (feLocalPlayer < 0 && !g_752D31 && !g_752D30) {
         if (g_game.flag && app) {
-            if (!g_entityClockFlag) {
+            if (!g_raceClock.m_running) {
                 g_raceClock.Update();
-                g_entityClockFlag = true;
+                g_raceClock.m_running =true;
             }
-        } else if (g_entityClockFlag) {
+        } else if (g_raceClock.m_running) {
             g_raceClock.Update();
-            g_entityClockFlag = false;
+            g_raceClock.m_running =false;
         }
     }
     if (app) {
@@ -973,9 +973,9 @@ void CB3Game::UpdatePreSimulation()
         int request = fe2E1E0;
         if (request != -1) {
             feLocalPlayer = request;
-            if (g_entityClockFlag) {
+            if (g_raceClock.m_running) {
                 g_raceClock.Update();
-                g_entityClockFlag = false;
+                g_raceClock.m_running =false;
             }
             g_soundMgr.PauseVoices();
             if (!(g_sfxMixFlagsA & 0x10))
@@ -994,9 +994,9 @@ void CB3Game::UpdatePreSimulation()
                     CInput *pads = &input;
                     pads->SetRumbleEnabled(false);
                     pads->rumbleOff = false;
-                    if (!g_entityClockFlag) {
+                    if (!g_raceClock.m_running) {
                         g_raceClock.Update();
-                        g_entityClockFlag = true;
+                        g_raceClock.m_running =true;
                     }
                 }
                 fe2E1E0 = -1;

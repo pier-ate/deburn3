@@ -50,7 +50,8 @@ extern bool  g_feFlag_55927D;           // 0x0055927D (frontend/screenmgr.h)
 extern int   g_netClock;                // 0x004A1D84 (net/netmsg.h)
 
 // p79_game additions.
-extern bool  g_entityClockFlag;         // 0x0060EA28 (byte after the race clock; "clock running" latch)
+// 0x0060EA28 (once g_entityClockFlag) is g_raceClock.m_running (CRaceClock +0x28, gamemodes/modec.h): esc315
+// retired the alias; write the field so the clock and its callers share one latch.
 extern int   g_audioLockState;          // 0x003FA69C (CLock g_audioLockB's value; audio/soundmgr.cpp)
 extern void *g_audioBufA;               // 0x003FA6AC (contiguous audio buffers freed on shutdown)
 extern void *g_audioBufB;               // 0x003FA6B0

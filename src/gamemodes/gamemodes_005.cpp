@@ -5,6 +5,7 @@
 #include "core/rdataconst.h"
 #include "gamemodes/gamemode.h"
 #include "gamemodes/racestats.h"
+#include "game/savegame.h"              // g_profile
 
 // Game-mode rule objects inside g_game whose races don't count towards the goals.
 extern CB3GameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_game+0x2DB54)
@@ -19,7 +20,7 @@ void CB3GameMode::ResetForRace()
         m_timerB[i] = 10.0f;     // the game loads 0x3A7F34 (g_k3A7F34); referencing it breaks the harness match (p576)
         m_timerC[i] = 4.0f;
     }
-    if (g_goalSet)
+    if (g_profile)
         g_raceStats.Reset(g_savedGoalMet);
 }
 
@@ -32,7 +33,7 @@ int CB3GameMode::Slot60(int value)
 // FUNCTION: 0x000242e0  (NONMATCHING push ebp/load of racer at entry instead of just before first use - lazy save; tried: early-return mode checks, forceinline helper for the racer block, progress pointer local, racer early returns, virtual caller using racer after the call; suspect: shrink-wrapping of a stack param's EBP home, see rules esc23 Lazy saves; best score 25)
 void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
-    CGoalSet *set = g_goalSet;
+    const CGoalSet *set = reinterpret_cast<const CGoalSet *>(g_profile);
     if (!set)
         return;
     g_raceStats.Record(event, Slot44());

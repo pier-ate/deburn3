@@ -7,8 +7,8 @@
 
 enum { kNumGoals = 20 };
 
-// The goals set for this race (0x0044CFBC points at it; 0 when there are none). Only the per-goal
-// thresholds are read here.
+// The goal view of the current SProfileRecord (game/savegame.h; g_profile 0x0044CFBC points at it, 0
+// when there is no profile). Only the per-goal thresholds (SProfileRecord::goalCounts) are read here.
 struct CGoalSet
 {
     char     pad000[0x344];
@@ -53,7 +53,8 @@ struct CRaceStats
     }
 };
 
-extern CGoalSet  *g_goalSet;            // 0x0044CFBC
+// 0x0044CFBC (once g_goalSet here) is g_profile in game/savegame.h: the game stores the record address
+// 0x44CB20 into it (0x15CC9, 0x161D5). CGoalSet is only the goal view of that SProfileRecord (esc315).
 extern bool       g_savedGoalMet[kNumGoals];    // 0x0044D00B (profile +0x4EB)
 extern CRaceStats g_raceStats;          // 0x0044D620
 

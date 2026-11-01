@@ -10,7 +10,8 @@
 // The unlockables are the vehicle slots: one id per entry in g_vehicleIds.
 enum { kNumUnlockables = kNumVehicleIds };
 
-// 0x0044D068: one flag per entry (inside the profile block at 0x44CB20, +0x548).
+// 0x0044D068: one flag per entry (0x44CB20 +0x548: in the profile state after the 0x49C-byte
+// SProfileRecord at 0x44CB20, not a field of the record; see game/savegame.h).
 extern char         g_unlocked[kNumUnlockables];
 // 0x004D1FD8: the front end's random generator.
 extern CRandom      g_feRandom;

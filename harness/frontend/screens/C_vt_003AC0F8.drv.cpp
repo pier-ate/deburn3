@@ -46,8 +46,8 @@ bool __stdcall IsTrackOpen(CgsID id)
         return true;
     return g_trackOpen[t];
 }
-struct CGoalSet *g_goalSet;
-void *volatile g_escape0F8[] = { &g_goalSet, &g_textBank, &g_game.trackList, &g_feRandom, g_trackOpen, g_fe_572104 };
+struct SProfileRecord *g_profile;       // 0x44CFBC
+void *volatile g_escape0F8[] = { &g_profile, &g_textBank, &g_game.trackList, &g_feRandom, g_trackOpen, g_fe_572104 };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)

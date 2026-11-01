@@ -169,7 +169,7 @@ static __forceinline void InitRangeInl(COption *o, const COptionRange *range, co
 CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 bool __stdcall IsTrackOpen(CgsID id);   // 0x1BCC0 (profile_001)
-extern struct CGoalSet *g_goalSet;      // 0x0044CFBC
+extern struct SProfileRecord *g_profile;        // 0x0044CFBC (game/savegame.h; once g_goalSet)
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 static const int kVariantMode0[3]  = { 0, 1, 3 };       // 0x3900E0
