@@ -180,7 +180,7 @@ static __forceinline CVec4 FlareRight(const CVec4 &p)
     return right;
 }
 
-// FUNCTION: 0x00032dc0 ?SetupFlareA@@YAXPBUCVec4@@0MM@Z (NONMATCHING prologue/convention (a=EAX->ESI, p=EDI, two stack floats) and TransformDirection out-of-line call match, r.z lands in XMM4 (game XMM3), the game holds a*128 in XMM4 and stores the globals later (frame 0x4c vs ours 0x5c: one slot too many); tried: CVec4 r; r = ..., right *= 6000, helper for the up/cross, w/h loads first)
+// FUNCTION: 0x00032dc0 ?SetupFlareA@@YAXPBUCVec4@@0MM@Z (NONMATCHING prologue/convention (a=EAX->ESI, p=EDI, two stack floats) and TransformDirection out-of-line call match, r.z lands in XMM4 (game XMM3), the game holds a*128 in XMM4 and stores the globals later (frame 0x4c vs ours 0x5c: one slot too many); tried: CVec4 r; r = ..., right *= 6000, helper for the up/cross, w/h loads first; esc298 (score 20 left: the game loads *a before size*2 and computes ProjY as movss xmm2,[r.y]; mulss xmm2,xmm0): an `inv = 1/r.z` local in any operand order fixes ProjY but hoists the r.x load for ProjX (still 20), py precomputed (20), (1/r.z)*r.y (20))
 // Sets up the sun flare for FlushFlareA: projects the sun direction `p` into the view, fills the
 // screen-size globals and builds the four corner positions (right/up from p, far-plane offsets).
 // a = EAX, p = EDI, the two floats are on the stack (ret 0 / caller-pop).

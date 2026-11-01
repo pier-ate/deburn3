@@ -840,7 +840,7 @@ struct SBlurTuneTab
 // stays in AX from the `& 2` test (game `mov cl,al`); ours still does the AND in ECX/dword (game CL/byte; byte casts
 // on either side re-read the byte: 77-78). f.x/f.y = 1.0f before the if (58) fixes the XMM ties below but moves
 // the stores to the top; `float one`, one-expression f.w (56), f.z = d in the arms (73) are worse; best score 32)
-// FUNCTION: 0x00031ab0 (NONMATCHING regalloc; stack slots now = game (f.w stored inside each arm, g/env block-scoped, LightDraw arg is the low word of f10: movzx); round 30: the arm-1 store at 0x31C48 is e.w (PS c14.a); left: XMM ties in 1/(1-a)*0.25*b (game 1.0=XMM2, d=XMM1, result XMM0; ours 1.0=XMM1, d=XMM0, result XMM2), mask copy `mov cl,al` (ours re-reads [ebx+0x18]), arm-1 tune pointer reuses ESI; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse, before slot fix), local declaration orders, g at function scope, split 1/d*0.25*b (before slot fix); suspect: one-expression `f.w = 1.0f/d*0.25f*b` or a mask local now that slots match; best score 42)
+// FUNCTION: 0x00031ab0 (NONMATCHING regalloc; stack slots now = game (f.w stored inside each arm, g/env block-scoped, LightDraw arg is the low word of f10: movzx); round 30: the arm-1 store at 0x31C48 is e.w (PS c14.a); left: XMM ties in 1/(1-a)*0.25*b (game 1.0=XMM2, d=XMM1, result XMM0; ours 1.0=XMM1, d=XMM0, result XMM2), mask copy `mov cl,al` (ours re-reads [ebx+0x18]), arm-1 tune pointer reuses ESI; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse, before slot fix), local declaration orders, g at function scope, split 1/d*0.25*b (before slot fix); suspect: one-expression `f.w = 1.0f/d*0.25f*b` or a mask local now that slots match; best score 42; esc298: f stored x, y, z in source order (the game's store order; the stack-slot row goes, 21 = 16 regalloc + 5 operand, all the 1.0/d/result XMM rotation: game one=XMM2, d=XMM1, result XMM0); tried: one-expression f.w (44), `one` declared before d (21), literal 1.0f instead of `one` (21))
 // Draws one part of a blur set: binds its texture, picks the pixel shader and constants by the part's pass mask
 // (gm and part on the stack, arg = the pass mask being drawn; ret 0xC).
 void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
@@ -865,8 +865,8 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
             e.z = env.z;
         }
         CVec4 f;
-        float d;
         float one;
+        float d;
         if ((part->mask & 0x300) == 0) {
             RwXbSetRenderStateOOL(0x3B, part->f14);
             float x;
@@ -906,9 +906,9 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
             f.w = q * tune->f6c;
             e.w = g_k3A5600;
         }
-        f.z = d;
-        f.y = one;
         f.x = one;
+        f.y = one;
+        f.z = d;
         D3DDevice_SetVertexShaderConstant1(0x6F, &v);
         D3DDevice_SetPixelShaderConstant(0xE, &e, 1);
         D3DDevice_SetPixelShaderConstant(0xF, &f, 1);

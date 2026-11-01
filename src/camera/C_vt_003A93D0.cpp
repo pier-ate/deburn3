@@ -127,7 +127,7 @@ void CCamRig::Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f
     Resume(*(float *)&b);
 }
 
-// FUNCTION: 0x00159e80 FlowShotSetup (NONMATCHING esc257: ddc's body, fov stored first, m_c4 before m_d0, `CVec4 *dir = &m_90` + `float w = b` copy, `CMatrix *m` row stores, the result stored through rig->m_mat.row[3].y, 81 -> 21 (= ddc); left 3 load-schedule moves (idx load, look.row[3] store); m_d0 first 22. Before: body near-identical but fov arrives in XMM1 (original XMM0) so the first loads/xmm numbers differ, and the game forms &m_90 in ECX early (z stored through it) which only appears here when a pointer local is used, and that local sends fov to the stack; tried: dir pointer local at x/z/all stores, bool one2 (original reads byte [ebp+0x38]; race_001 decl and stand-in changed to bool), store orders; this session: fov copy local (f0) and fov stored first, both score 81 or worse, no gain; the variant builds of --variants failed with C3861 'x74' in this session, so those were run as Edit + tryfn; suspect: fov gets XMM1 at entry (game XMM0, c takes XMM1 after it), an allocation tie LTCG picks differently, not store order; best score 81)
+// FUNCTION: 0x00159e80 FlowShotSetup (NONMATCHING esc257: ddc's body, fov stored first, m_c4 before m_d0, `CVec4 *dir = &m_90` + `float w = b` copy, `CMatrix *m` row stores, the result stored through rig->m_mat.row[3].y, 81 -> 21 (= ddc); left 3 load-schedule moves (idx load, look.row[3] store); m_d0 first 22; esc298: the game stores look.row[3] before the m_c8 store, ours after m_d0; source order of the int stores is honoured (m_c4 first 34), so tried: c8/d0/c4 (22), `float w = b` before the int stores (21), a `const CMatrix *src` local (21), an idx copy local (22), `m_look = *ctl` (69: operator= out of line at depth 0). Before: body near-identical but fov arrives in XMM1 (original XMM0) so the first loads/xmm numbers differ, and the game forms &m_90 in ECX early (z stored through it) which only appears here when a pointer local is used, and that local sends fov to the stack; tried: dir pointer local at x/z/all stores, bool one2 (original reads byte [ebp+0x38]; race_001 decl and stand-in changed to bool), store orders; this session: fov copy local (f0) and fov stored first, both score 81 or worse, no gain; the variant builds of --variants failed with C3861 'x74' in this session, so those were run as Edit + tryfn; suspect: fov gets XMM1 at entry (game XMM0, c takes XMM1 after it), an allocation tie LTCG picks differently, not store order; best score 81)
 // Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
 // distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
 // dropped to the ground (through the key line when d0 is set) unless `noGround`; then hands `x74` on.
@@ -466,9 +466,11 @@ void CCamRig::Prepare(float f)
         m_mat = CamLookAt(&m_mat, &eye, &g_camUp);
     }
 }
-#pragma inline_depth(0)
+#pragma inline_depth(1)
 
-// FUNCTION: 0x0015b100  (NONMATCHING: aligned frame reproduced with a dead CVec4 local, but the game keeps out/this+0x40/out+0x20 in EBX/ESI/EDI across the GetQuat call and re-uses them for the pos copy; ours re-derives them from this/out (ESI/EDI swapped); tried: aligned stand-ins for 0x15A790/0x15A970 with this in EDI, CONV_STACK on the arg, inline_depth(0) for GetQuat, sv58: q[1] pos store (32: out reloaded after Refresh), no CONV_STACK (54: frame lost), direct out->quat/m_mat (32), q declared before m (33); suspect: out is a CQuatPos-like {quat,pos} pair written via an inline FromMatrix-style helper (pos stored through q+0x10); best score 22)
+// FUNCTION: 0x0015b100
+// esc298: the pose goes through CQuatPos::FromMatrix (out->Pose()) under inline_depth(1), so the helper
+// inlines while its GetQuat call stays out of line (the game keeps out+0x20 in EDI across that call).
 void CCamRig::Export(CCamOut *out)
 {
     CONV_STACK(out);
@@ -477,15 +479,10 @@ void CCamRig::Export(CCamOut *out)
     if (m_mode == 0 || m_mode == 1)
         Refresh();
     Prepare(out->m_40->m_74);
-    // p477: the game keeps out=EBX, m=ESI, quat pointer (out+0x20)=EDI; ours gets out=ESI, m=EBX and re-derives out+0x20
-    // (using q[1] for the pos store made `out` reload from [ebp+8] instead). Convention itself (this=EAX, out on stack) equal.
-    float b8 = m_b8;
-    CMatrix *m = &m_mat;
-    CVec4 *q = &out->quat;
-    out->m_10 = b8;
-    GetQuatOf(*q, *m);
-    out->pos.v = m->row[3].v;
+    out->m_10 = m_b8;
+    out->Pose().FromMatrix(m_mat);
 }
+#pragma inline_depth(0)
 
 // FUNCTION: 0x0015b270
 // Fills the output record from the rig's pose; while the rig is not frozen, re-places the output

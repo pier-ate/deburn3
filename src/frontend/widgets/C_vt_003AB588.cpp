@@ -53,6 +53,8 @@ void CB3ScrollVSelectComponent::Init()
     }
 }
 
+static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t);  // defined after MoveBar
+
 // FUNCTION: 0x000e2d80 ?Setup@CB3ScrollVSelectComponent@@QAEXPAUCFeListPos@@PAUCMenuItem@@@Z (NONMATCHING first transcription, 393 diff lines: ours takes items on the stack (game list=ECX, items=EDX, tex kept in EBX across the Alloc calls), frame 0x48 vs 0x28 (the game inlines CFeSprite::SetImage and MoveBar(0) with the colour CVec4 spilled; ours calls out-of-line SetImage in the harness); tried: one transcription only, 4 harness fixes)
 // Opens the vertical menu: one label sprite per row (7), the up/down arrows at the ends and the
 // highlight bar under the selected row.
@@ -99,7 +101,7 @@ void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     ((CFeSprite *)Raw<CFeSpriteDef *>(0x34))->SetImage(&at2, &pivot, &size, &colour2, g_feArrowTexture,
                                                       &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
     Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
-    MoveBar(0.0f);
+    SlideBar(this, 0.0f);               // esc298: the game inlines MoveBar(0) here (547 -> 428)
 }
 
 // FUNCTION: 0x000e3140 ?Func_E3140@CB3ScrollVSelectComponent@@QAEXH@Z (NONMATCHING the game re-reads the flag (+0x5A) and the list pointer (+0xC) from memory after the colour switch and spills delta/abs(delta) to the stack (frame 0x24, text in EBX); ours caches both in registers, spills text and has a 0x34 frame; reading both through volatile gets the 0x24 frame and EBX=text but delta is still register-resident; tried: dist = flag ? delta != 0 : abs(delta) switch, volatile flag/list reads, index computed after the switch)
@@ -156,7 +158,7 @@ void CB3ScrollVSelectComponent::Func_E3140(int row)
     spr->m_2C = -1.0f;
 }
 
-// FUNCTION: 0x000e32f0 (NONMATCHING only instruction scheduling of the SetupBar arguments: the game pushes colour and t before computing the 4th float and the width last; tried: row/bar/arg locals, width local before/after a, a inline in the call, operand order, inline bar cast; suspect: the included NONMATCHING SetupBar 0xFB810 body or callee-side XMM use changes the scheduler, source order has no effect; best score 22)
+// FUNCTION: 0x000e32f0 (NONMATCHING only instruction scheduling of the SetupBar arguments: the game pushes colour and t before computing the 4th float and the width last; tried: row/bar/arg locals, width local before/after a, a inline in the call, operand order, inline bar cast; suspect: the included NONMATCHING SetupBar 0xFB810 body or callee-side XMM use changes the scheduler, source order has no effect; best score 22; esc298: SetupBar now matches and is the real callee, still 22 (game: width diff+640 computed after the pushes, ours before them, and the m_4C product in XMM1 vs XMM0); tried: `a` inline in the call with rowTop*m_4C (22), removing the driver's extra CallMoveBar site (22: the game has one site, in Slot0); Setup 0xE2D80 still calls MoveBar(0) out of line where the game inlines it (a second site): SlideBar(this, 0.0f) there leaves MoveBar at 22 (kept: Setup 547 -> 428))
 // Slides the highlight bar t of the way to the selected row (same shape as CB3VOptionsSelectComponent::MoveBar).
 void CB3ScrollVSelectComponent::MoveBar(float t)
 {

@@ -473,7 +473,7 @@ void CLobbyFlowState::HandleResult(int result)
     }
 }
 
-// FUNCTION: 0x0006dd70 (NONMATCHING this arrives in ECX not EDX, so the m_done store is scheduled before the GetGameParams arg setup and push ebx is shrink-wrapped; tried: swapped params, dummy param, member, store order, asm clobber stand-in, > 2 / == 3 order, sv59_08: no copy local, lobby/params pointer locals (28), extra folded scr param (67); suspect: something live in ECX across the m_done store in the original arm 3; best score 28)
+// FUNCTION: 0x0006dd70 (NONMATCHING this arrives in ECX not EDX, so the m_done store is scheduled before the GetGameParams arg setup and push ebx is shrink-wrapped; tried: swapped params, dummy param, member, store order, asm clobber stand-in, > 2 / == 3 order, sv59_08: no copy local, lobby/params pointer locals (28), extra folded scr param (67); suspect: something live in ECX across the m_done store in the original arm 3; best score 28; esc298 at 21: removing the driver's extra direct g_state.ApplyResult call (the game has one site, in 0x6D4C0) changes nothing; m_done stored after GetGameParams (39))
 // Applies a lobby request's result: 0..2 copies the tour settings, 3 reads the game parameters.
 void CLobbyFlowState::ApplyResult(int result)
 {

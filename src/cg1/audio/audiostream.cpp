@@ -266,7 +266,7 @@ bool CAudioStream::LoadBank(const char *path)
     return false;
 }
 
-// FUNCTION: 0x001ce6a0  (NONMATCHING 11 operand + 2 moved; tried: entry/table local, song-first product, start-local + sum, Seek before dataEnd, dataEnd from start (the m_dataStart += form scored 21, the rest 76-107); suspect: the game loads m_table into ECX before the add and stores m_dataStart once after the sum, ours keeps a memory add and an early store to +0x22c; best score 21)
+// FUNCTION: 0x001ce6a0  (NONMATCHING 11 operand + 2 moved; tried: entry/table local, song-first product, start-local + sum, Seek before dataEnd, dataEnd from start (the m_dataStart += form scored 21, the rest 76-107); suspect: the game loads m_table into ECX before the add and stores m_dataStart once after the sum, ours keeps a memory add and an early store to +0x22c; esc298: the early store stays because entry->m_offset is read after it (entry may alias this); reading it first (`int start = entry->m_offset;` before the first store, or header+offset into locals) removes the dead store as the game does but scores 28 (ours then loads the offset into EAX with `lea ecx,[edx+eax]` where the game has `mov edx,[eax+8]; add ecx,edx`); one store `m_dataStart = h + o` (90) and a start local (107) forward the value to Seek where the game reloads [esi+0x22c]; &m_table[..] (no change); best score 21)
 // Starts song `song` of the bank at `path`, `offset` bytes in (one step per call; true once the
 // stream is primed).
 bool CAudioStream::Play(const char *path, int song, int offset)
