@@ -958,7 +958,9 @@ struct CDefTable { char pad00[0xC]; signed char m_count; };     // the table at 
 // early return (5), `0 < count`/`count > i` (3), ps+0x4B2+i, (int)(i+0x4B2+ps), reused ps local (10), per-pass dmg local (18),
 // forced-inline loop helper (breaks other functions); sv63_02 also tried, all >= 1: no sub/ps locals (3), for with
 // indexed compare+store, racer pointer local, `p = ps + 0x4B2; p += i`, (char *)(i + int + 0x4B2), while loop, `!= 0`
-// condition + `++i <` test, `p = ps + 0x4B2; p[i]` (14); best score 1)
+// condition + `++i <` test, `p = ps + 0x4B2; p[i]` (14); esc316: the driver must escape g_60EA24 (= g_raceClock.m_newRate, a field of an
+// address-taken object; un-escaped by esc305 it scored 9); raw `*(char **)` / int leaves for the pointer in the loop or
+// in ps, i first or last: all 1. Same SIB class as 0x115FC0, 0x12BEB0 (and the lea in 0xE6F60); best score 1)
 void CVehicle::Func_119C00()
 {
     if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE)) {

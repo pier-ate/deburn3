@@ -49,8 +49,10 @@ bool        g_netClockFlag;                 // 0x004A1D8C
 int g_60EA24;                               // 0x0060EA24
 float g_audio3EBFD0 = 1.0f;                 // 0x003EBFD0
 CCarMgr g_carMgr;                           // 0x0064B310
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_60EA24, g_audio3EBFD0
-void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, &g_netStampLead8, &g_netClockFlag };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_audio3EBFD0
+// esc316: g_60EA24 escaped again: 0x60EA24 is g_raceClock.m_newRate (CRaceClock +0x24 at 0x60EA00), a field of an
+// object whose address the game takes (the esc310 rule); un-escaped, 0x119C00 went 1 -> 9.
+void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, &g_netStampLead8, &g_netClockFlag, &g_60EA24 };
 bool (*volatile g_contactCb)(CMeshItem *, CVtCar *) = PlayerContactCallback;     // virtual/callback (0x11BBE0)
 char g_racers[0x27E0 * 2];                  // 0x0073A1D0
 int g_pcSink;
