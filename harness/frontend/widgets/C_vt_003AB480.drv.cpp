@@ -3,6 +3,7 @@
 #define FE_REAL_FREEROOT
 #define FE_W3B_SET
 #define FE_FONTTEXT
+#define FE_FONTTEXT_GAMEBODY
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
 #include "game/racers.h"

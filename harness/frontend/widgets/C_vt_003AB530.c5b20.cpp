@@ -7,6 +7,7 @@
 #include "game/raceobj.h"
 #include "common/conv.h"
 #define FE_FONTTEXT
+#define FE_FONTTEXT_GAMEBODY
 #include "widget_standins.h"
 #include "../../assets/assets_006.cgsid.cpp"
 #define Utf8ToUnicode Utf8ToUnicode_Unused

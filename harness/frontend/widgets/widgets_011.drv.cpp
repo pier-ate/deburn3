@@ -3,6 +3,7 @@
 #define FE_FEFREE
 #define FE_ALLOC
 #define FE_FONTTEXT
+#define FE_FONTTEXT_GAMEBODY
 #include "widget_standins.h"
 #include "fe_setimage.h"
 #include "frontend/C_vt_003AB548.h"

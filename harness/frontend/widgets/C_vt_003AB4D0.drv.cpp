@@ -13,6 +13,7 @@ extern const float g_k3A7950 = 20.0f;
 #define FE_ALLOC
 #define FE_SETUPTEXT
 #define FE_FONTTEXT
+#define FE_FONTTEXT_GAMEBODY
 #define FE_FREEROOT_FUNC
 #include "widget_standins.h"
 #include "assets/events.h"

@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB518.cpp.
 #define FE_W3B_SET
 #define FE_FONTTEXT
+#define FE_FONTTEXT_GAMEBODY
 #define FE_WIDGETMGR
 #include "core/textbank.h"
 #include "frontend/C_vt_003AB5D8.h"

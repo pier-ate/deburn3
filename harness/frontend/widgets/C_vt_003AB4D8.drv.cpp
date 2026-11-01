@@ -4,6 +4,7 @@
 #define FE_ALLOC
 #define FE_SETUPTEXT
 #define FE_FONTTEXT
+#define FE_FONTTEXT_GAMEBODY
 #include "widget_standins.h"
 #include "core/rdataconst.h"
 extern const float g_k3A1A00 = 120.0f;

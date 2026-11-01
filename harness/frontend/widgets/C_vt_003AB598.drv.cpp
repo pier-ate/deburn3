@@ -3,6 +3,7 @@
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #define FE_W3B_SET
 #define FE_FONTTEXT
+#define FE_FONTTEXT_GAMEBODY
 #define FE_WIDGETMGR
 static volatile int g_slideSink;
 #include "frontend/widgets/widget_standins.h"
