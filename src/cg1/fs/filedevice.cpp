@@ -109,7 +109,7 @@ int CFileDevice::Init(unsigned int numFiles, const char *drive)
     return 1;
 }
 
-// FUNCTION: 0x001b33a0  (NONMATCHING success tail: ours copies file into EBP (`mov ebp,edi` + `mov eax,ebp`), game returns EDI directly; tried: plain early returns 56, result var returned in loop 35, if/else or early-return tails after the loop 10/37; suspect: success path written as a direct `return file` the game keeps apart from the result web; best score 10)
+// FUNCTION: 0x001b33a0  (NONMATCHING success tail: ours copies file into EBP (`mov ebp,edi` + `mov eax,ebp`), game returns EDI directly; tried: plain early returns 56, result var returned in loop 35, if/else or early-return tails after the loop 10/37; suspect: success path written as a direct `return file` the game keeps apart from the result web; esc276: every form where the not-found NULL is visible (early returns, goto, `file = NULL` on the back edge, result reset in the loop, Open after the loop with `if (!result) {status=3; return result;}`) folds EBP away, 56; `if (result) {Open..} else status=3; return result;` 27 (this moves to EDI); best score 10)
 CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 {
     CFile *result = NULL;

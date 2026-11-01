@@ -6,6 +6,7 @@
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "debug/entitymgr.h"           // g_frameTime
+#include "core/conv.h"                 // MATCH_VOLATILE
 
 float g_minBoostTime = 1.0f;                                        // 0x003F72DC
 float g_minBoostRecoveryTime = 0.5f;                                // 0x003F72E0
@@ -60,7 +61,12 @@ void UnregisterBoostBarTuning()
     UnregisterValue(g_boostRate);
 }
 
-// FUNCTION: 0x0017a3c0  (NONMATCHING: operand order of m_rate * g_minBoostTime (the game loads the global and multiplies by m_rate from memory); esc85: ours hoists the m_rate load above the m_multiplier/m_bonus stores, the game keeps it below them (same shape as audio_014 0x147700/0x147CE0); tried g_minBoostTime * m_rate, a forceinline SetMinFill(bar) helper (no change); sv48: m_minFill = g; m_minFill *= m_rate gives the game's load g / mulss [m_rate] order but reloads m_minFill (score 10); local temp, statement moves, volatile read, m_bonus/m_multiplier order no help; sv82: g*r and r*g both 11 (same code: VC canonicalises the operand order), float r/t temp copies, (&m_multiplier)[1] bonus store, const-this cast, double cast all no change; suspect: an inlined level-setter helper; best score 10)
+// FUNCTION: 0x0017a3c0
+// (esc276: the game loads g_minBoostTime into XMM1 and multiplies by m_rate from memory; only the
+// MATCH_VOLATILE read of the global gives that operand order (RULES M5). Tried without it: g*r, r*g,
+// `m_minFill = g; m_minFill *= m_rate` (10), temp locals, a forceinline SetBoostLevel(this, 0) helper
+// (11), double cast, int copy of m_rate; storing m_rate before m_size flips the order too (2) but
+// moves the stores.)
 // Caller 0x192EC8 (racer set-up). Level 0 tuning; always succeeds.
 bool CBoostBar::Reset()
 {
@@ -70,8 +76,7 @@ bool CBoostBar::Reset()
     m_rate = g_boostRate[0];
     m_multiplier = g_boostEarningMult[0];
     m_bonus = 0.0f;
-    m_minFill = g_minBoostTime;
-    m_minFill *= m_rate;
+    m_minFill = *(MATCH_VOLATILE float *)&g_minBoostTime * m_rate;   // MATCH_VOLATILE: only form loading the global first (RULES M5)
     m_boosting = false;
     m_53 = false;
     m_full = false;

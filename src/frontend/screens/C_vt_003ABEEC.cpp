@@ -450,7 +450,10 @@ void Func_86D90(C_vt_003ABEEC *screen)
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
 }
 
-// FUNCTION: 0x00086e70 (NONMATCHING the game pops Login's 0xC bytes right after the call and pushes &g_buddyClient as an immediate; we defer the pops to one add esp,0x20 at the join; tried: buddy pointer local, single Login/Presence sequence with ternaries)
+// FUNCTION: 0x00086e70
+// (esc276: the row's enabled/highlight both cleared in the item, as the game stores them, and the
+// cursor restored through view->m_list (the sibling's form), which keeps the dead `pos = 0` store.
+// The earlier dead `CMenuItem tmp0` copy scored 11 but dropped the highlight store.)
 // Toggles the buddy client between online and offline presence, captions the sixth row with the
 // state it just switched to and lays the list out again, keeping the cursor.
 void Func_86E70(C_vt_003ABEEC *screen)
@@ -472,11 +475,11 @@ void Func_86E70(C_vt_003ABEEC *screen)
         text = 0xD5F;
     }
     view->m_items[6].text = g_textBank->strings[text];
-    CMenuItem tmp0 = view->m_items[6];
-    view->m_items[6].enabled = tmp0.highlight = false;
+    view->m_items[6].enabled = false;
+    view->m_items[6].highlight = false;
     list->pos = 0;
     list->count = 7;
-    list->pos = pos;
+    view->m_list.pos = pos;
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
 }
 
