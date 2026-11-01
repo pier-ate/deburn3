@@ -182,7 +182,7 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
     fx->m_0c *= s;
 }
 
-// FUNCTION: 0x00179fd0  (NONMATCHING: 31 -> 17 with __stdcall ComputeBoostFx + ddc driver (ALIGN_PROVIDER, global racers/view/fx); left: the neutral-path stores are scheduled around pop edi/esi (ours stores m_18 before m_10/m_14, xorps early); tried: field-order permutations, SetBlur inline, shared m_94 tail; best score 17)
+// FUNCTION: 0x00179fd0  (NONMATCHING: 31 -> 17 with __stdcall ComputeBoostFx + ddc driver (ALIGN_PROVIDER, global racers/view/fx); left: the neutral-path stores are scheduled around pop edi/esi (ours stores m_18 before m_10/m_14, xorps early); tried: field-order permutations, SetBlur inline, shared m_94 tail; esc291 17 -> 13: m_18 = 1.0 written before the two 0.995 stores (ours then reuses xmm0 for 0.995; the game loads 0.995 into xmm1 at the block's top and keeps 1.0 in xmm0); no better: 0.995 first (24), m_1c before m_18 (23), chained `m_14 = m_10 = 0.995`, `m_18 = m_08`, named float locals, `m_94 = m_1c = 0` (all 17); best score 13)
 // Boost blur parameters for a racer: the live values while the racer is boosting (or its player
 // flow is in the right state), the neutral ones otherwise.
 void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
@@ -203,9 +203,9 @@ void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
     fx->m_04 = 0.5f;
     fx->m_08 = 1.0f;
     fx->m_0c = 1.0f;
+    fx->m_18 = 1.0f;
     fx->m_10 = 0.995f;
     fx->m_14 = 0.995f;
-    fx->m_18 = 1.0f;
     fx->m_1c = 0.0f;
     fx->m_94 = 0.0f;
 }

@@ -229,13 +229,17 @@ static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
     parent->kids.used = block;
     return block;
 }
-static __forceinline CGt2dFrame *FeAddChildInlineD(CGt2dFrame *parent)
+// Func_C9F50's form (esc291): parent and pos through n, then the block pointer advanced past the header and
+// n re-formed from it for the size and colour stores (the game stores pos block-relative before `add eax,8`).
+static __forceinline CGt2dFrame *FeAddChildInlineG(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(parent);
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->parent = parent;
+    block++;
+    n = (CGt2dFrame *)block;
     n->size.x = 1.0f;
     n->size.y = 1.0f;
     n->colour.x = 1.0f;
@@ -259,7 +263,7 @@ extern float g_fe_570848;               // 0x00570848
 extern float g_fe_570868;               // 0x00570868
 extern float g_fe_57087C;               // 0x0057087C
 
-// FUNCTION: 0x000c9f50 ?Func_C9F50@CB3HelpBarComponent@@QAE_NXZ (NONMATCHING control flow now = game: the null-block arm `jne body; xor eax,eax; jmp` comes from an early-return FeTakeBlock helper (score 31 -> 17; try it in Func_CA200/SetHelp/CA3A0 too). Left: the AddChild's first pos zeros are stored block-relative before `add eax,8` in the game, ours after; tried: raw block stores for parent+pos (worse 71), pos as CVec2 temp (38), pos before parent (same), x = g_fe_570868 hoisted (same score, fewer operand rows); suspect: node pointer formed later in the original helper; best score 17)
+// FUNCTION: 0x000c9f50 ?Func_C9F50@CB3HelpBarComponent@@QAE_NXZ (NONMATCHING control flow now = game: the null-block arm `jne body; xor eax,eax; jmp` comes from an early-return FeTakeBlock helper (score 31 -> 17; try it in Func_CA200/SetHelp/CA3A0 too). Left: the AddChild's first pos zeros are stored block-relative before `add eax,8` in the game, ours after; tried: raw block stores for parent+pos (worse 71), pos as CVec2 temp (38), pos before parent (same), x = g_fe_570868 hoisted (same score, fewer operand rows); esc291 17 -> 7: the suspect confirmed, FeAddChildInlineG stores parent+pos through n, then `block++; n = block` for size and colour (gives the block-relative pos stores and `add eax,8`); left: g_fe_570868 loads right after the add in ours, two size stores later in the game; x after FeResetRect / x inline in the expression (7), x at the top (13), size before the advance (7, moved rows); the global is deliberately not in the driver's escape array (esc245, 0xC9870); escaping it: 8 here and loses 0xC9870; best score 7)
 // Builds the help box's root node: a child of the front end's root, placed above the help text.
 bool CB3HelpBarComponent::Func_C9F50()
 {
@@ -268,7 +272,7 @@ bool CB3HelpBarComponent::Func_C9F50()
     CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
     m_sprites[0] = 0;
     Raw<bool>(0x6E) = false;
-    m_root = (CFeSpriteDef *)FeAddChildInlineD(root);
+    m_root = (CFeSpriteDef *)FeAddChildInlineG(root);
     float x = g_fe_570868;
     FeResetRect(m_root);
     float w = g_fe_57087C;
