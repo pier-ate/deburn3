@@ -639,12 +639,13 @@ bool C_vt_003A9170::V01()
     return true;
 }
 
-// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local, bool paused local, chained m_51/b2E21E store, session local for the second test, CTask base ptr, typed CRaceSetup::m_owner, CRaceSetup locals for both tests, one bool true local, goto skip, nested ifs - all 7; note the sibling copies 0x25271/0x26F51 take session=EAX/vtable=EDX, here vtable=EAX so session avoids EAX: something live in EAX across the session load in the original; suspect: harness PIN_METHOD on this function (game has one direct caller 0x675F5) or the AL web; best score 7)
+// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING score 7 (esc272: reading g_752D33 through a `const bool &` reference, or storing m_51 through a `bool &`, moves the vtable load to EAX like the game (9 -> 7 in the 2026-11-01 context); left: only g_session's load register, EAX here, EDX in the game (5- vs 6-byte mov, so 4 jcc operands shift); tried with it: refs on b2E21E, chained store, mode local (9); removing the driver PIN_METHOD and calling it like 0x675F5 changes nothing). Older: g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local, bool paused local, chained m_51/b2E21E store, session local for the second test, CTask base ptr, typed CRaceSetup::m_owner, CRaceSetup locals for both tests, one bool true local, goto skip, nested ifs - all 7; note the sibling copies 0x25271/0x26F51 take session=EAX/vtable=EDX, here vtable=EAX so session avoids EAX: something live in EAX across the session load in the original; suspect: harness PIN_METHOD on this function (game has one direct caller 0x675F5) or the AL web; best score 7)
 void C_vt_003A9170::Func_26C20()
 {
     m_51 = true;
     g_game.b2E21E = true;
-    if (!g_752D33) {
+    const bool &paused = g_752D33;      // a reference (esc272): the vtable load then takes EAX as in the game
+    if (!paused) {
         void *session = (void *)g_session;
         ((CB3GameMode *)*(void **)((char *)session + 0x1BC))->OnQuit();
         Func_61FC0(&g_463C78);

@@ -30,6 +30,19 @@ void *volatile harness_escape_stop[] = { &g_lockFeTex3FA604, &g_lockFeA3FA624, &
                                          g_rsList, g_rsQueuedTab, g_rsValueTab, &g_trackBloom7397B0,
                                          &g_raceStartDelay, &g_environment, g_netSessionStorage };
 
+// Callees of CB3FrontEnd::Start (0x14860) that were left unresolved (all four resolved to one address,
+// so harness.py reported "addresses map inconsistently"; esc272).
+// 0x19AE10 UpdateTrackBloom: bloom pushed, ret 4, returns AL.
+bool __stdcall UpdateTrackBloom(CTrackBloom *bloom) { CONV_STACK(bloom); g_st2 = (int)bloom; g_stFp(); return g_st2 != 0; }
+PIN_FUNC(UpdateTrackBloom);
+// 0x17450 CTaskLink::StartRace: this=ECX, returns AL.
+bool CTaskLink::StartRace() { g_stFp(); g_st5 = (int)mode; g_stFp(); return g_st5 != 0; }
+typedef bool (CTaskLink::*PFN_StStartRace)();
+PIN_METHOD(CTaskLink, StartRace, PFN_StStartRace);
+// 0xFD710 / 0xFD720: cdecl lobby callbacks (only their addresses are taken by Start).
+bool Func_FD710(void *unused, CNetSession *session) { g_st3 = (int)unused + (int)session; g_stFp(); return true; }
+bool NotifyLobbyEvent(int value, CNetSession *session) { g_st4 = value + (int)session; g_stFp(); return g_st4 != 0; }
+
 // 0x19B110 ResetTrackBloom: bloom pushed, ret 4.
 void __stdcall ResetTrackBloom(CTrackBloom *bloom) { CONV_STACK(bloom); g_st1 = (int)bloom; g_stFp(); }
 PIN_FUNC(ResetTrackBloom);

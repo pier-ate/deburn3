@@ -169,7 +169,8 @@ void CGraphicsManager::ReflectView(float height)
     view->dirty = 0x901;
 }
 
-// FUNCTION: 0x00040660 ?UpdateViewBlock@@YGXPAVCGraphicsManager@@PAX@Z (NONMATCHING only push esi is scheduled before the field170 store, game after; tried: cached vs reloaded desc pointer, pointer to cam rows, param order of 0x40310, p0..p2 temporaries, field170 first/after GetTransform, dev local, pos copy as loop (14 -> 6) int/unsigned/float/do-while, struct copy, desc local for cam loop, field170 as float copy / int local / between or after the GetTransforms / after Multiply, pos copy after the device reads, view/proj pointer locals (all same or worse); suspect: scheduler tie; esc156: a second driver site with the constant manager (the game's 0x135C7/0x1AE7AB `push 0x4D6170; mov edx, 0x4D6670`): unchanged; best score 6)
+// FUNCTION: 0x00040660 ?UpdateViewBlock@@YGXPAVCGraphicsManager@@PAX@Z
+// (formerly not matching: esc272 matched it by storing field170 through an `int &` reference local. Older notes: only push esi is scheduled before the field170 store, game after; tried: cached vs reloaded desc pointer, pointer to cam rows, param order of 0x40310, p0..p2 temporaries, field170 first/after GetTransform, dev local, pos copy as loop (14 -> 6) int/unsigned/float/do-while, struct copy, desc local for cam loop, field170 as float copy / int local / between or after the GetTransforms / after Multiply, pos copy after the device reads, view/proj pointer locals (all same or worse); suspect: scheduler tie; esc156: a second driver site with the constant manager (the game's 0x135C7/0x1AE7AB `push 0x4D6170; mov edx, 0x4D6670`): unchanged; best score 6)
 // Refreshes the view block of the manager from the active render target: its clip values, the
 // device's view/projection matrices and viewport, their product (and its transpose, the shader
 // constants), the texture-projection matrix of the camera, and the shader lighting of the rig.
@@ -182,7 +183,10 @@ void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *blockArg)
     const int *camPos = (const int *)(*(SRtDesc **)(rt + 4))->cam[3];
     for (int k = 0; k < 3; k++)
         b->pos[k] = camPos[k];
-    b->field170 = *(int *)(rt + 0x84);
+    // stored through a reference: the direct `b->field170 = ...` store schedules the `push esi` above
+    // it, the game pushes after it (esc272)
+    int &field170 = b->field170;
+    field170 = *(int *)(rt + 0x84);
     D3DDevice_GetTransform(D3DTS_VIEW, (D3DMATRIX *)b->view);
     D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)b->proj);
     D3DDevice_GetViewport(&b->viewport);

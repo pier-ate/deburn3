@@ -508,7 +508,9 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
     }
 }
 
-// FUNCTION: 0x00014860 ?Start@CB3FrontEnd@@ (NONMATCHING not tuned: draft from the disassembly, harness-visible; 1 run)
+// FUNCTION: 0x00014860 ?Start@CB3FrontEnd@@
+// (formerly not matching: the body was already right; four callees (0x19AE10, 0x17450, 0xFD710, 0xFD720) had no
+// stand-in, so they all resolved to one address in the harness; esc272 added them to feloadtask.stop.cpp)
 // Front-end loader start (virtual slot 1): status table mode 0, stop the sounds, then the steps
 // (+0x238) 1..0xC: the buffers for Data/Frontend.txd and Data/stagehed.bin, the environment,
 // the bloom, the music player and the SFX banks; then the online lobby hookup, the menu flow's first
