@@ -65,7 +65,7 @@ address,name,kind,convention,confidence,source,notes
 0x002574B0,_CIacos,func,x=st0,likely,disasm,fld1/fsqrt/fpatan body
 0x00243373,ceil_or_floor,func,cdecl,guess,disasm,CRT double rounding; called from 0xA59A0
 0x00011000,`vector constructor iterator',func,stdcall,likely,disasm,compiler-generated ??_H; ctor 0x1A9C40
-0x00011030,CLoadQueue::CLoadQueue,func,this=edx,guess,core/loadqueue,
+0x00011030,CLoadQueue::Init,func,this=edx,matched,src/core/loadqueue.cpp,a void Init (a ctor's implicit return this puts this in EAX: esc285)
 0x00011080,CLoadQueue::Abort,func,this=esi,matched,core/loadqueue,
 0x000110E0,CLoadQueue::Update,func,this=edi,matched,core/loadqueue,
 0x00011240,CLoadQueue::Load,func,"all stack, ret 0x14",guess,core/loadqueue,
