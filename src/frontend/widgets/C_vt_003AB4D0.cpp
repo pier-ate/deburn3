@@ -805,8 +805,8 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
             CVec2 size(kEntryIconW, kEntryIconW);
             CVec2 pos(kBarPad + alpha, y);
             ((CFeSprite *)e[1])->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget,
-                                          (CTexture *)g_feIconTextures[icon], (const CVec2 *)&g_feIconUVs[0],
-                                          (const CVec2 *)&g_feIconUVs[1], 0);
+                                          (CTexture *)g_feIconTextures[icon], &g_feIconUVs[0].uv0,
+                                          &g_feIconUVs[0].uv1, 0);   // esc309: game 0x5576B0 / 0x5576B8
         }
         if (!e[0])
             e[0] = (int)g_feTexDict.Alloc(w.Active(), layerA);
@@ -834,7 +834,7 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
             CVec2 size(kEntryIconH, kEntryIconW);
             CVec2 pos(kEntryIconX + alpha, y);
             ((CFeSprite *)e[2])->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[0x3D],
-                                          (const CVec2 *)&g_feIconUVs[0], (const CVec2 *)&g_feIconUVs[1], 0);
+                                          &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
             return;
         }
         if (e[2]) {
@@ -1598,10 +1598,10 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x164 + (i * 3 + k) * 4);
             img->tex = (CTexture *)g_feIconTextures[g_pickBgIcons[m_region * 6 + i * 3 + k]];
             img->m_34 = 0;
-            img->uv0.x = *(float *)&g_feIconUVs[0];
-            img->uv0.y = *(float *)&g_feIconUVs[1];
-            img->uv1.x = *(float *)&g_feIconUVs[2];
-            img->uv1.y = *(float *)&g_feIconUVs[3];
+            img->uv0.x = g_feIconUVs[0].uv0.x;     // esc309: the game reads 0x5576B0..0x5576BC (rect 0),
+            img->uv0.y = g_feIconUVs[0].uv0.y;     // not the first float of rects 0..3
+            img->uv1.x = g_feIconUVs[0].uv1.x;
+            img->uv1.y = g_feIconUVs[0].uv1.y;
             CVec2 anchor((float)k * 512.0f, (float)i * 512.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 sz(512.0f, 512.0f);

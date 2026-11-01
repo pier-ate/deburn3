@@ -1584,7 +1584,7 @@ struct SProfileStats
     int          played;                // 0x0044D1C0 (g_44D1C0)
     SRegionCount split[6];              // 0x0044D1C4 (g_regionSplit)
 };
-extern SProfileStats g_profileStats;    // 0x0044D168
+extern SProfileStats g_profileStats;    // 0x0044D0F0 (esc309: was annotated 0x0044D168 = specialWon, 0x78 in)
 // g_regionCounts: US, EU, AS, [3] all (its total = entries played). g_regionSplit: per region
 // [2r] events, [2r+1] vehicles. g_44D1BC entries won (not reset here), g_44D1C0 entries played,
 // g_44D168 special events won, g_44D15C/g_44D160 events/vehicles unlocked, g_44D0F0/g_44D0FA

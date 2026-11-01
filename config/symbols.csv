@@ -5897,3 +5897,9 @@ address,name,kind,convention,confidence,source,notes
 0x00570DE4,kPanelYAlt,data,,high,esc294,float 192: side panel y when Func_CDAD0's arg is set
 0x00570DF8,kPanelW,data,,high,esc294,float 561: side panel width (SetupPanelEx size.x, 0xCDB12)
 0x00570E5C,kPanelH,data,,high,esc294,float 184: side panel height
+0x00405230,g_feOpenTextPos,data,CVec2,low,esc309,OpenOnlineScreen98E80 ShowTextPanel arg {0,168} (own copy; g_feJoinTextPos is 0x4053B0)
+0x00405238,g_feOpenTextPivot,data,CVec2,low,esc309,OpenOnlineScreen98E80 ShowTextPanel arg {0.5,0.5}
+0x00405240,g_feOpenAnchor,data,CVec2,low,esc309,OpenOnlineScreen98E80 ShowTextPanel arg {64,112}
+0x00405248,g_feOpenSize,data,CVec2,low,esc309,OpenOnlineScreen98E80 ShowTextPanel arg
+0x004A2F70,g_feOpenPivot,data,CVec2,low,esc309,OpenOnlineScreen98E80 ShowTextPanel arg
+0x0056E914,g_feOpenUnused,data,float,low,esc309,OpenOnlineScreen98E80 ShowTextPanel float arg

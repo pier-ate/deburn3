@@ -25,8 +25,14 @@ extern int g_signTex[25];                       // 0x004607C8 (the sign textures
 extern int g_signTail[7];                       // 0x0046082C
 extern int g_signMem[41];                       // 0x00460848
 extern int g_signB[17];                         // 0x004608F0
+// Also zeroed by HudResetSigns (esc309: the game stores 0 to all of them; declared again below).
+extern CTexture *g_signCore;                    // 0x004607C4
+extern CTexture *g_signHealth;                  // 0x00460840 (= g_signTail[5])
+extern CTexture *g_signFlare;                   // 0x00460844 (= g_signTail[6])
+extern CTexture *g_signHud;                     // 0x00460934
+extern CTexture *g_signBits;                    // 0x00460938
 
-// FUNCTION: 0x0004da90 (NONMATCHING draft: the store schedule of the zeroing of the parallel arrays is interleaved in the original and not reproduced; the array split is a guess from the store addresses; tried: nothing beyond this first draft)
+// FUNCTION: 0x0004da90 (NONMATCHING draft: the store schedule of the zeroing of the parallel arrays is interleaved in the original and not reproduced; the array split is a guess from the store addresses; tried: nothing beyond this first draft; esc309 behaviour fix: the game also zeroes g_signTail[4] (0x46083C), g_signBits, g_signCore, g_signHud, g_signFlare and g_signHealth, which the draft missed: 154 -> 200 with the stores added, same with B[16] split out in the game's order)
 void HudResetSigns()
 {
     CVec4 colour;
@@ -59,10 +65,17 @@ void HudResetSigns()
     s_signStyle[1].size.y = 3.0f;
     s_signStyle[2].size.x = 4.0f;
     s_signStyle[2].size.y = 4.0f;
+    g_signTail[4] = 0;
     for (int i = 11; i < 20; i++)
         g_signA[i] = 0;
-    for (int i = 0; i < 17; i++)
+    for (int i = 0; i < 16; i++)
         g_signB[i] = 0;
+    g_signBits = 0;
+    g_signCore = 0;
+    g_signB[16] = 0;
+    g_signHud = 0;
+    g_signFlare = 0;
+    g_signHealth = 0;
 }
 
 // The sign textures, one global per lookup (.data 0x00460770-0x00460940, also owned by this TU).
