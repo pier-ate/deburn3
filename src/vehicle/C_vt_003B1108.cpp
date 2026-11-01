@@ -1171,7 +1171,7 @@ struct CRigidBody
 extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) in .data
 void Orthonormalise(CMatrix *m);        // 0x000FF270 (m=ESI; src/net/C_vt_003AC6E8.cpp)
 
-// FUNCTION: 0x00109560 ?Func_109560@CVehicle@@QAEXM@Z (NONMATCHING body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order)
+// FUNCTION: 0x00109560 ?Func_109560@CVehicle@@QAEXM@Z (NONMATCHING body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order; esc275: now score 8, only the first Mat3Mul's `push ecx` (game after `lea edx,[ebx+0x10]`, ours before); tried: named rt copy (8), lhs reference (8), result assigned straight into m_invInertia (71), copy-assign (172), a local Transposed() helper returning CMat3 (131-275))
 // One integration step of the rigid body: gravity and the accumulated impulses become force and torque,
 // the velocity (clamped to 120 m/s) and the angular velocity move the position and rotate the matrix rows,
 // the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are re-published.

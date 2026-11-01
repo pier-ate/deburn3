@@ -33,16 +33,24 @@ CgsID g_esc103EventIds[8], g_esc103VehicleIds[100];
 void *volatile harness_escape_esc103[] = { g_esc103EventIds, g_esc103VehicleIds };
 int FindEvent(CgsID id)
 {
-    for (int i = 0; i < 8; i++)
-        if (g_esc103EventIds[i] == id)
-            return i;
+    for (int e = 0; e < kNumEvents; e++) {
+        CgsID entry = g_events[e];
+        if (entry < kNumEventGroups) {
+            for (int i = 0; i < g_eventGroupSizes[entry]; i++) {
+                if (g_eventGroups[entry][i] == id)
+                    return e;
+            }
+        } else if (entry == id) {
+            return e;
+        }
+    }
     return -1;
 }
 void *volatile g_pinFindEvent = (void *)(int (*)(CgsID))&FindEvent;
 int FindVehicleIndex(CgsID id)
 {
-    for (int i = 0; i < 100; i++)
-        if (g_esc103VehicleIds[i] == id)
+    for (int i = 0; i < kNumVehicleIds; i++)
+        if (g_vehicleIds[i] == id)
             return i;
     return -1;
 }

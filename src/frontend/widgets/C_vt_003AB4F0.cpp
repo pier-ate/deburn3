@@ -199,10 +199,14 @@ static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
     FeCameraSetup(spr, &anchor, colour, &pivot, &size, &g_feCamera);
 }
 
-// FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@ (NONMATCHING 98.4%: m_fade*g_fe_56FDCC and m_fade+dt load
-// the other operand first (VC canonicalises; a float& to m_fade over the ramp block fixes both but then the
-// post-LoadMovie zero becomes `movaps xmm1,xmm0` instead of `xorps xmm1,xmm1`); esc263: the Setup call's
-// `mov esi,g_feCamera` order fixed by FeCameraSetup's camera-last declaration, 15 -> 8)
+// FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@ (NONMATCHING esc275 8 -> 6: `float &f = m_fade` declared
+// inside the `m_fade >= 0` block (test still on m_fade) loads m_fade first for f*g_fe_56FDCC and f+dt like the
+// game; left: the post-LoadMovie join copies the stored zero into the compare register (`movaps xmm1,xmm0`)
+// where the game re-materialises it (`xorps xmm1,xmm1`); tried esc275: operands swapped (g*m_fade, dt+m_fade)
+// and *(float*)&arg in the add (canonicalised, 8), fade value local (25), `this` copy (8), reference over the
+// test (6) / over the zero stores (12) / mul-only (8) / separate refs for mul and add (12), `!(m_fade < 0)`
+// (30), `0 <= m_fade` and a const zero (6); esc263: the Setup call's `mov esi,g_feCamera` order fixed by
+// FeCameraSetup's camera-last declaration, 15 -> 8)
 // Per-frame update (slot 0; the argument is the frame time as a float): fades by m_style, loads
 // the movie and sets the camera sprite up once it streams.
 void CB3BackgroundComponent::Slot0(int arg)
@@ -264,14 +268,15 @@ void CB3BackgroundComponent::Slot0(int arg)
         m_fade = 0.0f;
     }
     if (m_fade >= 0.0f) {
+        float &f = m_fade;
         float speed;
-        if (0.4f > m_fade) {
-            speed = m_fade * g_fe_56FDCC;
+        if (0.4f > f) {
+            speed = f * g_fe_56FDCC;
         } else {
             speed = 1.0f;
-            m_fade = -1.0f;
+            f = -1.0f;
         }
-        m_fade += dt;
+        f += dt;
         FadeTo((limit - 1.0f) * speed + 1.0f);
     }
     if (m_65 && m_67 && m_66 && g_fe_4D4244 == 0x17) {

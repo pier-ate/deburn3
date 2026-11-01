@@ -19,6 +19,7 @@
 #include "cg1/wstring.h"                                // IntToWStr, g_minusSign, g_thousandSep
 #include "core/textbank.h"
 #include "hud/hudwidget.h"                              // SetPromptText
+#include "frontend/textpanel.h"                         // C_vt_003AB550::BuildText
 
 // FUNCTION: 0x00096b00 ?Slot2@COnlineScreen3ABF84@@
 void COnlineScreen3ABF84::Slot2(int arg)
@@ -350,7 +351,11 @@ void __stdcall Func_96FE0(int row, int column)
     }
 }
 
-// FUNCTION: 0x00097520 ?Refresh@COnlineScreen3ABF84@@QAEXXZ (NONMATCHING esc252 15 -> 9 (ddc's form): the name and the pivot/pos/sprite statements each in their own block (only the two blocks together; the name block alone stays 15); left: the game pushes Alloc's root between the pos.x load and its store, ours after the store; `int root` before pos no change; esc122 tried (all 15 or worse): CONV_ALIGN_OBJ at the top / in either arm / at the end, COnlineName temporary for the name, name in a block, `rec.m_20.v = ..v`, CONV_ALIGN16_OBJ before centre, a CVec4 colour local (113-118); esc116 94 -> 15: the text record's m_40 is copied as a float (game movss) and the copy is written in the game's store order; left: the game leaves the frame's lowest 8 bytes (q+8) unused and puts centre/name at q+0x10 sharing pivot's slot (ours q+8), and pushes Alloc's root before the pos stores; tried esc116: name in its own scope, pivot/pos declared first (69), centre at arm/function top (78), root before/between pivot and pos (15), pos after the widget flags (22), a dead CVec2 local (15); earlier: pointer loops with int-cast compares, int-typed copies of +0x10..+0x1C, if/else for the m_49 search)
+// FUNCTION: 0x00097520 ?Refresh@COnlineScreen3ABF84@@QAEXXZ (NONMATCHING esc275: the prompt block is
+// C_vt_003AB550::BuildText's a10 arm (textpanel.h, same code, still 9; the link-only dead-arm callees are in
+// harness/.../C_vt_003ABF84.textpanel.cpp); tried esc275 (9 or worse): pos as two field stores, flags before
+// pivot (16), layer local (15), sprite through the member (9), pos before pivot (22), pivot/pos at the arm top
+// (62), nested pos scope (9), height local passed as a8 (9); esc252 15 -> 9 (ddc's form): the name and the pivot/pos/sprite statements each in their own block (only the two blocks together; the name block alone stays 15); left: the game pushes Alloc's root between the pos.x load and its store, ours after the store; `int root` before pos no change; esc122 tried (all 15 or worse): CONV_ALIGN_OBJ at the top / in either arm / at the end, COnlineName temporary for the name, name in a block, `rec.m_20.v = ..v`, CONV_ALIGN16_OBJ before centre, a CVec4 colour local (113-118); esc116 94 -> 15: the text record's m_40 is copied as a float (game movss) and the copy is written in the game's store order; left: the game leaves the frame's lowest 8 bytes (q+8) unused and puts centre/name at q+0x10 sharing pivot's slot (ours q+8), and pushes Alloc's root before the pos stores; tried esc116: name in its own scope, pivot/pos declared first (69), centre at arm/function top (78), root before/between pivot and pos (15), pos after the widget flags (22), a dead CVec2 local (15); earlier: pointer loops with int-cast compares, int-typed copies of +0x10..+0x1C, if/else for the m_49 search)
 // Lays the sorted table out: the local player's row is shown first, and with the totals flag the
 // caption gets the sum of the first two scores, otherwise the first two players' names.
 void COnlineScreen3ABF84::Refresh()
@@ -419,17 +424,12 @@ void COnlineScreen3ABF84::Refresh()
             FormatWithText(name, text, g_textBank->strings[0x2F0]);
         }
         {
+            // esc275: the game's code is BuildText's prompt-text arm (mode false, a10 set), as the other
+            // online screens expand it; a8/a9 are unused on that arm.
             CVec2 pivot(0.5f, 0.5f);
             CVec2 pos(320.0f, 340.0f);
-            int root = g_feTexDict.m_textureId;
-            g_widgetMgr.m_w4A30.m_active = true;
-            g_widgetMgr.m_w4A30.m_0B = false;
-            CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
-            g_widgetMgr.m_w4A30.Raw<void *>(0x30) = spr;
-            spr->SetPromptText(g_font, (const wchar_t *)text, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
-                               1, 0, 0, 35.0f, 0, FLT_MAX);
+            g_widgetMgr.m_w4A30.BuildText(false, &pos, &pivot, text, 35.0f, 0.0f, 0, 1);
         }
-        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
     }
 done:
     g_widgetMgr.m_w49D0.Func_ED6C0();
