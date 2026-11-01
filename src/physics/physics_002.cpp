@@ -2635,7 +2635,10 @@ CVec4 CPartFxEnd::EdgeAnchor(int edge)
     return r;
 }
 
-// FUNCTION: 0x001293d0 ?Func_1293D0@@YGXHPAUCPartFx@@PBUCVec4@@@Z (NONMATCHING esc232: LookBasis through the forwarding LookBasisCall (slot in EBX, frame now = game) 98 -> 18; left: up/origin load+store order and the LookBasis set-up order (game ecx, eax, ebx; ours eax, ecx, ebx); tried esc232: origin declared first, CVec4 copy-init (120), Vec4Sub dir, row[3] = origin: all 18. Older: all instructions and callees right (pinned __fastcall dummy ECX, part=EDX, fx/v on the stack) but the frame is 0xd4 vs 0xe4 and registers differ: the game returns LookBasis into its own 0x40 slot, sets row 3 in it, rep-movsd copies it to a temporary (esp+0x70) and then stores the rows into the pose; ours keeps the return slot and temporary overlapped; part<<6 / (part+0x1C)<<6 are kept in stack slots in the game (pose in ECX); tried: CMatrix assign through pose, pre-shifted offsets, explicit CMatrix tmp copy)
+// FUNCTION: 0x001293d0 ?Func_1293D0@@YGXHPAUCPartFx@@PBUCVec4@@@Z
+// esc294: matched once the harness's LookBasis stand-in got the real body (the old stand-in was homed
+// up=EAX, dir=ECX, the game dir=EAX), then origin read before up. esc232: LookBasis through the
+// forwarding LookBasisCall (slot in EBX, frame = game).
 // Re-aims part `part`'s pose matrix (mats[0x1C + part]) so its row 2 points from the part's origin
 // (row 3) at v, keeping the up row (row 1) and the original row lengths.
 void __stdcall Func_1293D0(int part, CPartFx *fx, const CVec4 *v)
@@ -2643,10 +2646,10 @@ void __stdcall Func_1293D0(int part, CPartFx *fx, const CVec4 *v)
     CONV_STACK(fx); CONV_STACK(v);
     char *pose = (char *)fx->m_pose;
     int o1 = part << 6;                 // mats[part] byte offset; the pose block starts at mats[0x1C] (+0x700)
-    CVec4 up;
-    up.v = ((CVec4 *)(pose + o1 + 0x710))->v;
     CVec4 origin;
     origin.v = ((CVec4 *)(pose + o1 + 0x730))->v;
+    CVec4 up;
+    up.v = ((CVec4 *)(pose + o1 + 0x710))->v;
     CVec4 dir;
     dir.v = _mm_sub_ps(v->v, origin.v);
     int o0 = (part + 0x1C) << 6;

@@ -5892,3 +5892,8 @@ address,name,kind,convention,confidence,source,notes
 0x0060E0F0,g_60E0F0,data,CVec4[],guess,esc243,"per environment view light direction (stride 0x40, indexed by g_envView), negated for CStreak::Update in 0x17F7E0"
 0x003938C4,g_onlineRowTexts2,data,,medium,esc273,const int[] text ids of the online table captions (read by 0x9E740 SetRowLabel)
 0x003938F0,g_onlineColCaptions,data,,high,esc273,const int[5] text ids of the five-column friends table header row by column (0xF90 0x38B 0x38C 0x38E 0x38F); read by 0x9E160 at 0x9E3F5
+0x00570E28,kPanelX,data,,high,esc294,float 48: on-screen keyboard side panel x (0xCDAD0); kBarX = it + 4
+0x00570E6C,kPanelY,data,,high,esc294,float 200: side panel y (192 with arg: 0x570DE4)
+0x00570DE4,kPanelYAlt,data,,high,esc294,float 192: side panel y when Func_CDAD0's arg is set
+0x00570DF8,kPanelW,data,,high,esc294,float 561: side panel width (SetupPanelEx size.x, 0xCDB12)
+0x00570E5C,kPanelH,data,,high,esc294,float 184: side panel height

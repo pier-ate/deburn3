@@ -73,13 +73,19 @@ float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
 {
     CMatrix m;
-    ALIGN_NEED();
-    g_p2a = (int)&dir;
-    g_p2b = (int)&up;
-    g_fp();
-    m.row[0] = up;
-    m.row[2] = dir;
-    m.row[1] = dir;
+    m.row[2].v = dir.v;
+    m.row[1].v = up.v;
+    __m128 a1 = _mm_shuffle_ps(up.v, up.v, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(dir.v, dir.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    m.row[0].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    m.row[0].Normalise();
+    a1 = _mm_shuffle_ps(m.row[2].v, m.row[2].v, 0xC9);
+    b1 = _mm_shuffle_ps(m.row[0].v, m.row[0].v, 0xD2);
+    a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    m.row[1].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
     return m;
 }
 

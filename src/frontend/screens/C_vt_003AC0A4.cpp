@@ -482,7 +482,10 @@ void C_vt_003AC0A4::Func_73950()
     q->count++;
 }
 
-// FUNCTION: 0x000739f0 (NONMATCHING the 8/9/0xA choice keeps V in ESI with mov 8 hoisted above jne, game sinks mov ecx,8 into the else arm; tried: if/else chains, nested ternary, default-first, !(a>b), a<b, a<=b, other>=mine, v=8 inside the else arm - compare not CSEd, inverted != arm - CSEd but 8/9 laid out first, store 0x12 after the choice - V in ECX but 8 still hoisted, globals read inline; suspect: an inline helper or goto shape for the three-way; best score 19)
+// FUNCTION: 0x000739f0
+// esc294: the three-way choice is written as three arms that each store Arg and Value; cl
+// tail-merges the stores into one block with the value in ECX (`mov ecx,8; jg; mov ecx,9` after
+// the shared compare). One `v` variable assigned in the arms hoisted `mov 8` above the jne (19).
 void C_vt_003AC0A4::Func_739F0(bool flag)
 {
     CRowQueue *q = Q(this);
@@ -503,12 +506,15 @@ void C_vt_003AC0A4::Func_739F0(bool flag)
     int mine = g_73B938;
     int other = g_73E118;
     Kind(this)[q->count] = 0x12;
-    int v = 8;
-    if (mine == other)
-        v = 0xA;
-    else if (!(mine > other))
-        v = 9;
-    Arg(this)[q->count] = v;
-    Value(this)[q->count] = v;
+    if (mine == other) {
+        Arg(this)[q->count] = 0xA;
+        Value(this)[q->count] = 0xA;
+    } else if (mine > other) {
+        Arg(this)[q->count] = 8;
+        Value(this)[q->count] = 8;
+    } else {
+        Arg(this)[q->count] = 9;
+        Value(this)[q->count] = 9;
+    }
     q->count++;
 }
