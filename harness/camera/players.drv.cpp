@@ -34,14 +34,28 @@ void Orthonormalise(CMatrix *m)
     m->row[1].y = 1.0f;
 }
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
-CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
+// esc300: the real body (MATCH in src/frontend/widgets/carstats.cpp; keep in step), was an opaque
+// g_fp/g_escape stand-in.
+#include "core/basis.h"
+// 0xBFB50: dir=EAX, up=ECX, return slot in EBX (stand-in as in C_vt_003A93BC.drv.cpp).
+CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
 {
     CMatrix m;
     ALIGN_NEED();
-    m.row[3].x = from->row[3].x;
-    m.row[0].x = to->x;
-    g_escape = (void *)up;
+    m.row[0].x = dir.x;
+    m.row[1].x = up.x;
     g_fp();
+    return m;
+}
+CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
+{
+    CVec4 pos;
+    pos.v = from->row[3].v;
+    CVec4 dir;
+    dir.v = _mm_sub_ps(to->v, pos.v);
+    dir.Normalise();
+    CMatrix m = LookBasisCall(dir, *up);
+    m.row[3].v = pos.v;
     return m;
 }
 // 0x40AE0 (ret 4).

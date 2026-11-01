@@ -1802,7 +1802,9 @@ struct CLaneTable
 };
 struct CLaneHolder { char pad00[4]; CLaneTable *m_table; };
 
-// FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z (NONMATCHING: convention (this=EBX, slot=EAX, mode=EDX), registers (idx=ESI, lane=EDI), blocks and branches match; the compiler schedules the idx*5 computation after the table loads (game: before) and uses ECX-first/DL-temp in the segment tests; tried: ternary vs if for the 90/35 pitch, member vs free function, goto vs flag for the corner result, declaration order of idx/lane; esc148 79 -> 71: the corner walk decrements its counter first (ClearAhead's `count--` at the top, `while (n != 0)`), so `add ecx,0xffff` sits before the cmp as in the game; the corner decision as a __forceinline bool helper scored 108; hk6_05: seg local vs lane->m_table->m_segs[idx] re-read at each test, is5 local, m_5c store before the pitch, if-statements for the pitch (88), o-based table reload: all 71 or worse; suspect: the game does not hoist the [lane+4]/[table+8] table load above the mode test, ours CSEs it into a pre-branch load (edx) and the idx*5 temp lands in EAX not EDX; esc254 from ddc 71 -> 20: no `c` copy (plain member stores), lane read before idx straight through car->m_key, if/else pitch, seg after the pitch, pos local, the corner walk re-reading lane->m_table each test; esc297 20 -> 3: a `found` flag set in the loop (break) and `if (!found) inner = d > 0.5f; else inner = 0.5f > d;` after it gives the game's cross-jump direction (the found tail owns the shared jbe/mov al,1; a ternary, `if (found)` first, or goto found all keep 20); left: ECX/EAX for the dead &pos temp (pos inline in the call 20, pos declared before the seg tests 23, seg local vs re-read, inner declared earlier: all 3); best score 3)
+// FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z
+// (esc300 3 -> MATCH: the last ECX/EAX pair was the &pos temp; a `CShotLiveEye *live = car->m_live;` local
+// and `&live->m_pos` in the call give the game's `mov ecx,[ecx+0x204]; add ecx,0x30`. Older note: convention (this=EBX, slot=EAX, mode=EDX), registers (idx=ESI, lane=EDI), blocks and branches match; the compiler schedules the idx*5 computation after the table loads (game: before) and uses ECX-first/DL-temp in the segment tests; tried: ternary vs if for the 90/35 pitch, member vs free function, goto vs flag for the corner result, declaration order of idx/lane; esc148 79 -> 71: the corner walk decrements its counter first (ClearAhead's `count--` at the top, `while (n != 0)`), so `add ecx,0xffff` sits before the cmp as in the game; the corner decision as a __forceinline bool helper scored 108; hk6_05: seg local vs lane->m_table->m_segs[idx] re-read at each test, is5 local, m_5c store before the pitch, if-statements for the pitch (88), o-based table reload: all 71 or worse; suspect: the game does not hoist the [lane+4]/[table+8] table load above the mode test, ours CSEs it into a pre-branch load (edx) and the idx*5 temp lands in EAX not EDX; esc254 from ddc 71 -> 20: no `c` copy (plain member stores), lane read before idx straight through car->m_key, if/else pitch, seg after the pitch, pos local, the corner walk re-reading lane->m_table each test; esc297 20 -> 3: a `found` flag set in the loop (break) and `if (!found) inner = d > 0.5f; else inner = 0.5f > d;` after it gives the game's cross-jump direction (the found tail owns the shared jbe/mov al,1; a ternary, `if (found)` first, or goto found all keep 20); left: ECX/EAX for the dead &pos temp (pos inline in the call 20, pos declared before the seg tests 23, seg local vs re-read, inner declared earlier: all 3); best score 3)
 // Sets the chase camera up behind racer `slot`: mode 0/1/2 pick the pitch (90 / 0 / 90 or 35) and which side
 // of the lane the camera swings to (the lane's corner direction one segment ahead decides).
 void CChaseState::Setup(int slot, int mode)
@@ -1836,8 +1838,8 @@ void CChaseState::Setup(int slot, int mode)
     } else if (seg->m_5 == 0xFF) {
         inner = true;
     } else {
-        CVec4 *pos = &car->m_live->m_pos;
-        float d = AILaneOffset((CAISegHolder *)lane, idx, pos);
+        CShotLiveEye *live = car->m_live;
+        float d = AILaneOffset((CAISegHolder *)lane, idx, &live->m_pos);
         unsigned short n = 1;
         bool found = false;
         do {
