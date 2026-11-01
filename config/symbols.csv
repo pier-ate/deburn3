@@ -1871,7 +1871,7 @@ address,name,kind,convention,confidence,source,notes
 0x00027920,SModeSlot::Activate,function,custom(this=ESI),medium,p2_gm,stand-in only
 0x000276C0,CModeSlots::ResetSlots,function,thiscall,high,p2_gm,returns true
 0x00027670,CModeSlots::ResetSlotsAndFlag,function,thiscall,high,p2_gm,also sets m_05
-0x0060EA24,g_60EA24,data,int,low,p2_gm,set to 1/2/5 by the slot helpers and 0x269D0
+0x0060EA24,g_60EA24,data,int,likely,p2_gm,"= g_raceClock.m_newRate (CRaceClock +0x24, esc316); set to 1/2/5 by the slot helpers and 0x269D0"
 0x000FF090,AbsVec,function,custom(stack a; ret slot EAX),medium,p2_net,componentwise fabs of CVec4
 0x000FFBF0,SetMasterMatrix,function,custom(ECX=src EDX=holder),medium,p2_net,copy 4x4 to holder+0x204 master then to +0x70 then NormaliseLook
 0x000FFD50,SMatPair::Init,function,custom(EAX=this),medium,p2_net,identity pair + zero rows 0xC0-byte record

@@ -52,8 +52,9 @@ CB3Game g_game;
 CRaceState g_raceState;                 // 0x0073A184
 CCarEntity *g_playerCar;
 bool g_4D538C, g_752D80;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_60EA24, g_4D538C
-void *volatile harness_escape[] = { &g_audio4AE1FC, &g_game, &g_raceState, &g_752D80, &g_hudManager, g_slotCars };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_4D538C
+// g_60EA24 escaped again (esc316): it is g_raceClock.m_newRate (CRaceClock +0x24), a field of an address-taken object.
+void *volatile harness_escape[] = { &g_audio4AE1FC, &g_game, &g_raceState, &g_752D80, &g_hudManager, g_slotCars, &g_60EA24 };
 
 static void (*volatile g_fp)();
 static int g_sink;
