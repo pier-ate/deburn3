@@ -67,7 +67,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CAIBehaviour *b, int op)
     if (op == 4)
         b->UpdateGaps();
 }
-PIN_FUNC(AIBehaviour_CanOvertake);
+// esc271: not pinned. The game's callers leave ECX unset (LTCG dropped the dead `unused` argument);
+// a pin forced every caller to load a dummy into ECX (0x16A0A0 and 0x16A4E0 MATCH unpinned).
 
 // 0x169b04: call; test al,al; je (this=ESI).
 extern "C" __declspec(dllexport) void HarnessEntry2(CAIBehaviour *b)

@@ -48,7 +48,7 @@ static inline void InitBlurViewTail(SBlurView *view)
     view->f98 = 1.0f;
 }
 
-// FUNCTION: 0x0002ebe0 (NONMATCHING the decompdecomp project counts this form as a match, our harness still says differs; see the note history in git for what was tried)
+// FUNCTION: 0x0002ebe0 (NONMATCHING the decompdecomp project counts this form as a match, our harness still says differs; see the note history in git for what was tried; esc271: the only diff is `push esi` one row early (before the f1c store); the textures local removed, declared first or initialised at the load, a shared float zero for f1c/f20 and b30 = false all keep it; best score 6)
 // Resets a blur view to its defaults and looks up its mask texture.
 bool InitBlurView(SBlurView *view)
 {

@@ -449,7 +449,9 @@ void AIBehaviour_Steer(CAIBehaviour *b)
     b->m_42 = false;
 }
 
-// FUNCTION: 0x0016a0a0 (NONMATCHING 2 leas: the game's CanOvertake call leaves ECX unset (LTCG dropped the dead dummy), but the harness pins CanOvertake, so ECX must carry the dummy. Passing oc (already reloaded into ECX after the second LapDistance) costs no instruction but moves the gap / 5.0 splat leas to EDX / EAX (game: ECX / EDX). Tried: int unused (one extra mov ecx), &gap or a named gap copy as the dummy (slots move). Unpinning breaks the matched AimAtTarget's registers)
+// FUNCTION: 0x0016a0a0
+// (esc271: matches with CanOvertake unpinned in the driver, so LTCG drops its dead ECX argument as in
+// the game; AimAtTarget then needs its m_target read inline instead of a named local passed as the dummy.)
 // Starts a pass on the target (this=ESI, result AL; callers 0x1696AC, 0x169710): gives up (state 5) if
 // the target is too slow, otherwise aims beside it and records the side.
 bool AIBehaviour_StartPass(CAIBehaviour *b)
@@ -505,7 +507,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     CVec4 cr = side * s.f;
     b->m_10 = Vec4Add(tp, *(CVec4 *)((char *)o + 0x18E0) * gap);
     b->m_10 += cr * 5.0f;
-    bool ov = AIBehaviour_CanOvertake((int)oc, b);
+    bool ov = AIBehaviour_CanOvertake(0, b);
     b->m_20 = ov;
     ((CAIRacerView *)b->m_owner)->m_1bf1 = ov;
     b->m_34 = d.Dot(*(CVec4 *)((char *)b->m_owner + 0x10));
@@ -615,9 +617,8 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
     CVec4 aim;
     aim.v = _mm_add_ps(targetPos.v, (*(CVec4 *)((char *) target + 0x30) * lead).v);
     behaviour->m_10 = aim;
-    CAIRacerView *currentTarget = (CAIRacerView *) behaviour->m_target;
-    behaviour->m_10 += *(CVec4 *)((char *) currentTarget + 0x10) * (0.0f - side);
-    behaviour->m_20 = AIBehaviour_CanOvertake((int) currentTarget, behaviour);
+    behaviour->m_10 += *(CVec4 *)((char *) behaviour->m_target + 0x10) * (0.0f - side);
+    behaviour->m_20 = AIBehaviour_CanOvertake(0, behaviour);
     return true;
 }
 

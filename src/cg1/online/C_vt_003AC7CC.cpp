@@ -56,7 +56,7 @@ void SetTitleKey(const char *key)
     g_titleKeySet = true;
 }
 
-// FUNCTION: 0x001b5e70 (NONMATCHING m_14 store scheduled after the strncpy dst push in the game, before it here; tried: non-LTCG strncpy stand-in, dst local, literal local, int sizes, state-first, chained zero, zero local, loop/explicit m_2c, caller byte store, &m_addrText[0], this cast, this-copy local, inline CopyAddr helper, m_14 later/twice, hook/recv store swaps, socket first; suspect: scheduler tie, not source; best score 6)
+// FUNCTION: 0x001b5e70 (NONMATCHING m_14 store scheduled after the strncpy dst push in the game, before it here; tried: non-LTCG strncpy stand-in, dst local, literal local, int sizes, state-first, chained zero, zero local, loop/explicit m_2c, caller byte store, &m_addrText[0], this cast, this-copy local, inline CopyAddr helper, m_14 later/twice, hook/recv store swaps, socket first; suspect: scheduler tie, not source; esc271: strncpy first (49), second (30), after memset (46), a char* dst local with 16 (6); /G7 and /G5 do not move it either; no look-alike; best score 6)
 void CXNetLink::Reset()
 {
     m_14 = 0;
@@ -182,7 +182,7 @@ void CXNetLink::SendTo(const void *buf, int len, DWORD addr, WORD port)
         m_sendHook(buf);
 }
 
-// FUNCTION: 0x001b6310  (NONMATCHING the game's n == 0 path returns n (mov eax,edi), ours sets result = n and leaves through the shared EBX epilogue (extra mov ebx,edi); dropping result = n lets 0 constant-propagate and loses the EBX zero register (83); tried (esc264): return n after the n > 0 block (83), function-scope n (38); best score 6 with ddc's return n inside n > 0)
+// FUNCTION: 0x001b6310  (NONMATCHING the game's n == 0 path returns n (mov eax,edi), ours sets result = n and leaves through the shared EBX epilogue (extra mov ebx,edi); dropping result = n lets 0 constant-propagate and loses the EBX zero register (83); tried (esc264): return n after the n > 0 block (83), function-scope n (38); best score 6 with ddc's return n inside n > 0; esc271: the game's ebx zero register exists only while `result` is a phi; `return 0` on n < 0 (6, same), n >= 0 outer block (93), select/recvfrom/compares written with `result` (83), an extra `if (n == 0) return n` (14), `result = n; return result` (85))
 // Polls the socket; returns the datagram's size (0 when nothing arrived or on error).
 int CXNetLink::RecvFrom(void **buf, DWORD *addr, DWORD *port)
 {

@@ -970,7 +970,7 @@ bool Func_2AD10(C_vt_003A98A0 *mode)
     return done;
 }
 
-// FUNCTION: 0x0002aea0 ReceiveSnapshot (NONMATCHING only the lea's operand order: game lea [ecx+edx] (base+size), ours lea [edx+ecx]; esc187: the header through a reference `h` (h.size in both the memcpy and the sum) fixes the load order (base first) 5 -> 1, the lea order is then source-invariant: size+base, end += forms, end via member/reference, char* and int casts, a SnapSetEnd helper all 1; the real Prepare body in the driver (score.cpp 0x190220) costs 2 (memcpy src/dst homes); earlier: memcpy src/dst order fixed by escaping g_snapshotInHeader/Data in the driver; tried: size+base swap, end via member, s local, memmove; best score 1)
+// FUNCTION: 0x0002aea0 ReceiveSnapshot (NONMATCHING only the lea's operand order: game lea [ecx+edx] (base+size), ours lea [edx+ecx]; esc187: the header through a reference `h` (h.size in both the memcpy and the sum) fixes the load order (base first) 5 -> 1, the lea order is then source-invariant: size+base, end += forms, end via member/reference, char* and int casts, a SnapSetEnd helper all 1; the real Prepare body in the driver (score.cpp 0x190220) costs 2 (memcpy src/dst homes); earlier: memcpy src/dst order fixed by escaping g_snapshotInHeader/Data in the driver; tried: size+base swap, end via member, s local, memmove; best score 1; esc271: score 5 -> 1 in the 2026-11-01 scorer: base and size as locals (base first) loads size first like the game's lea semantics (base+size) but the two loads then trade registers; ours always emits lea [second-loaded + first-loaded], the game [first + second]: hw cached first, (int)/char* casts, base-(0-size), &((char*)base)[size], forceinline SnapEnd(b,s), chained end store, highWater < end all keep that shape)
 // A snapshot arrives: copy the header and the payload into the buffer and prepare it.
 void ReceiveSnapshot()
 {
@@ -978,8 +978,9 @@ void ReceiveSnapshot()
     h = *g_snapshotInHeader;
     memcpy(g_snapshot.data, g_snapshotInData, h.size);
     g_snapshot.Prepare();
+    unsigned base = g_snapshot.base;
     unsigned size = g_snapshot.hdr.size;
-    unsigned end = size + g_snapshot.base;
+    unsigned end = base + size;
     g_snapshot.end = end;
     if (end > g_snapshot.highWater)
         g_snapshot.highWater = end;
