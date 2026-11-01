@@ -829,7 +829,10 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
 #undef FLU_ALLOC
 #undef FLU_BAR
 
-// FUNCTION: 0x000ec920 ?FeFitText@@YGPBGHPAY08GHPBG@Z (NONMATCHING the trim loop's sum is `addss xmm0,xmm2` (destroys w) where the original copies `movaps xmm1,xmm2; addss xmm1,xmm0`, which also shifts the loop-head alignment; CONV_STACK on text fixed the entry; tried: w + dots, for/break, sum local, total = dots; total += w, do-while, limit < sum, w declared first, WStrLen; suspect: an inline width helper or a value the game keeps live in xmm0; best score 18)
+// FUNCTION: 0x000ec920 ?FeFitText@@YGPBGHPAY08GHPBG@Z
+// (esc292: MATCH by re-using `width` for the trim loop's width instead of a new local w: one variable whose
+// live range spans the whole function makes the loop's `dots + width` go to a copy (movaps xmm1,xmm2;
+// addss xmm1,xmm0), and the loop head then gets the game's alignment pad. Earlier best 18.)
 // Copies a menu string into a 9-character table slot; cuts it with "& " when wider than the box.
 const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], int narrow, const unsigned short *text)
 {
@@ -845,11 +848,11 @@ const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], 
         int n = 0;
         while (slot[n])
             n++;
-        float w = HudFontTextWidth(g_font, slot) * 20.0f;
-        while (n > 0 && dots + w > limit) {
+        width = HudFontTextWidth(g_font, slot) * 20.0f;
+        while (n > 0 && dots + width > limit) {
             n--;
             slot[n] = 0;
-            w = HudFontTextWidth(g_font, slot) * 20.0f;
+            width = HudFontTextWidth(g_font, slot) * 20.0f;
         }
         WStrCat(slot, (const unsigned short *)L"& ");
         return slot;

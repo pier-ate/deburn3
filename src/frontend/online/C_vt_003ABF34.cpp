@@ -147,6 +147,8 @@ bool CB3OnlineLobbyPage::Open(int arg)
 // origin in its own inner block (18, no change), 600 s permuter (no gain).
 // esc124: `int unused` declared at the top (18), out at function scope (21) or declared before sz (21), the
 // sprite block as an inline helper returning the size by value or through an out pointer (18, 18).
+// esc292: sz + spr/origin + out all in one block after `unused` (21), origin in an inner block with sz declared
+// after it and out at function scope (21).
 // Suspect: unused/out slot order comes from a different local structure around FeDrawCellText (maybe an inline helper).
 // Back to the row list (state 1): closes the pop-up widgets and the heap block of the box widget, then
 // shows the page number "20" in the title text and re-lays the box and the scroll bar out around it.

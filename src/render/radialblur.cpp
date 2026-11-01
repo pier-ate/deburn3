@@ -720,16 +720,20 @@ bool ResetBlurSlotTable(void *table)
     return true;
 }
 
-// FUNCTION: 0x000302a0 (NONMATCHING scheduling only, best 18 (esc254 from ddc: `one = g_k3B168C[0]`, the pool read instead of the literal, hoists the 1.0 load to the top, 56 -> 18): left the game computes 1-b right after the 1.0 load and stores it to its stack slot before the 1.0 slot; tried before: float t = 1-b first, e before d, row store orders)
+// FUNCTION: 0x000302a0
+// (esc292: MATCH with t = 1 - b computed from the pool constant in its own statement BEFORE `one` is declared:
+// both are stack locals whose address escapes (CVec4 + float takes a reference), and their stores follow
+// statement order; b = 1.0f - b with the literal first scores 17, `one` first 18. esc254: the pool read
+// instead of the literal hoists the 1.0 load to the top.)
 // Builds a 3x3 rotation-like matrix (row 3 zero, the w column left unset) from the direction `n`:
 // diagonal 1 - (1 - n) * (1 - b), off-diagonals n * a with alternating signs.
 CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b)
 {
+    float t = g_k3B168C[0] - b;
     const float one = g_k3B168C[0];
-    b = one - b;
     CVec4 d = -*n;
     d = d + one;
-    d *= b;
+    d *= t;
     CVec4 e = *n * a;
     CMatrix m;
     m.row[0].x = one - d.x;

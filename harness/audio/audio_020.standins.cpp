@@ -202,8 +202,18 @@ char *strstr(const char *a, const char *b) { g_mpEscape = (void *)a; g_mpEscape 
 PIN_FUNC(strstr);
 
 // p157_aud: callees of CMusicPlayerImpl::Func_152F30.
-// 0x1CE140: this=ESI.
-CAudioStream *CAudioStreamPool::Allocate() { g_mpFp(); g_mpSink = (int)this; g_mpFp(); return (CAudioStream *)m_count; }
+// 0x1CE140: this=ESI. esc292: the game's leaf body (src/cg1/audio/audiostream.cpp, MATCH) instead of an
+// opaque g_mpFp() call: the callers' scratch registers follow the leaf's clobbers.
+CAudioStream *CAudioStreamPool::Allocate()
+{
+    for (int i = 0; i < m_count; i++) {
+        if (!m_streams[i].m_inUse) {
+            m_streams[i].m_inUse = true;
+            return &m_streams[i];
+        }
+    }
+    return NULL;
+}
 // 0x1CE6A0: this=EAX, three stack args, ret 0xC.
 bool CAudioStream::Play(const char *path, int song, int offset)
 {

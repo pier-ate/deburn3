@@ -425,7 +425,11 @@ int CAudioStream::CountQueuedPackets()
     return count;
 }
 
-// FUNCTION: 0x001ceb10  (NONMATCHING: loop structure and packet set-up order differ)
+// FUNCTION: 0x001ceb10
+// (esc292: MATCH with three changes: a `found` flag for the free-packet search (a constant flag lets cl thread
+// the not-found exit straight out; `if (i >= N) break` left a re-test on the found path, 18 -> 10); pContext
+// cleared before dwMaxSize = m_decoded (10 -> 8); memset instead of `= { 0 }`, which keeps the dead zero store
+// to pvBuffer the game has (8 -> 0).)
 // Decodes into free packets and queues them on the stream (at most eight per call).
 int CAudioStream::Update()
 {
@@ -450,14 +454,16 @@ int CAudioStream::Update()
         {
             long count = 0;
             while (true) {
+                bool found = false;
                 int i = 0;
                 while (STREAM_NUM_PACKETS > i) {
                     if (m_packetStatus[i] != XMEDIAPACKET_STATUS_PENDING) {
+                        found = true;
                         break;
                     }
                     i++;
                 }
-                if (i >= STREAM_NUM_PACKETS) {
+                if (!found) {
                     break;
                 }
                 if (!(streamStatus & XMO_STATUSF_ACCEPT_INPUT_DATA)) {
@@ -468,15 +474,16 @@ int CAudioStream::Update()
                 } else if (m_readPending || count >= 8) {
                     break;
                 }
-                XMEDIAPACKET packet = { 0 };
+                XMEDIAPACKET packet;
+                memset(&packet, 0, sizeof(packet));
                 packet.pvBuffer = m_packets + i * STREAM_PACKET_SIZE;
                 packet.dwMaxSize = STREAM_PACKET_SIZE;
                 packet.pdwCompletedSize = &m_decoded;
                 m_decoder->Process(NULL, &packet);
                 packet.pdwStatus = &m_packetStatus[i];
                 packet.pdwCompletedSize = NULL;
-                packet.dwMaxSize = m_decoded;
                 packet.pContext = NULL;
+                packet.dwMaxSize = m_decoded;
                 if (m_decoded != STREAM_PACKET_SIZE || m_entry->m_length <= m_readPos) {
                     m_lastPacket = true;
                     packet.pContext = (LPVOID) 1;
