@@ -2278,7 +2278,7 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
     *(int *)&spr->m_2C = 0;
 }
 
-// FUNCTION: 0x000e9c50 ?Func_E9C50@@YGXPAVCB3PostEventComponent@@@Z (NONMATCHING loop homes: the game keeps the row IV `i` and a separate tag-index IV (0xEC, += 2) in stack slots with w in EBP and recomputes the tag pointer as lea [w+(k+j)*2] per column; ours strength-reduces the tag pointer (lea edi,[w+0x1d8], add 2) and keeps i in EBP, w reloaded into ECX; bit8 in BL, the call set-up and slot select match; tried: separate k IV, int-cast address form, &array[k+j] form)
+// FUNCTION: 0x000e9c50 ?Func_E9C50@@YGXPAVCB3PostEventComponent@@@Z (NONMATCHING loop homes: the game keeps the row IV `i` and a separate tag-index IV (0xEC, += 2) in stack slots with w in EBP and recomputes the tag pointer as lea [w+(k+j)*2] per column; ours strength-reduces the tag pointer (lea edi,[w+0x1d8], add 2) and keeps i in EBP, w reloaded into ECX; bit8 in BL, the call set-up and slot select match; tried: separate k IV, int-cast address form, &array[k+j] form. esc311 33 -> 18: `bit` as unsigned char (the game's `and bl,1` / `test bl,bl`; int gave ESI) and a plain `i++; k = k + 2; } while (i < w->m_138)` tail; left: the tail order (game loads i, k, m_138, then inc/add, cmp, stores i then k; ours does k first: an artefact of the volatile k); tried: i volatile too (56/66), a `more` flag (20), nk before i++ (20); non-volatile k is 113)
 // Re-lays out the value text of every RACE RESULTS row that has none yet (tag word without 0x400):
 // FeFindRowSprite fills the tag (back to 0x400 once the row has a text), then FeRowUpdateText draws it.
 void __stdcall Func_E9C50(CB3PostEventComponent *w)
@@ -2286,12 +2286,14 @@ void __stdcall Func_E9C50(CB3PostEventComponent *w)
     if (w->m_active && w->m_134 == 3) {
         int i = 0;
         if (i < w->m_138) {
-            volatile int k = 0xEC;
+            // MATCH_VOLATILE: the game keeps the tag-index IV in a stack slot and recomputes the tag
+            // pointer per column; without it ours strength-reduces the pointer (113 vs 18).
+            MATCH_VOLATILE int k = 0xEC;
             do {
                 for (int j = 0; j < 2; j++) {
                     short *tag = (short *)w + k + j;
                     if (!(*tag & 0x400)) {
-                        int bit = ((unsigned)(int)*tag >> 8) & 1;
+                        unsigned char bit = (unsigned char)((unsigned)(int)*tag >> 8) & 1;
                         CFeSpriteDef *spr = FeFindRowSprite(i, w, *tag, j);
                         if (*tag & 0x400) {
                             int slot = bit ? 1 : (j == 0) + 1;
@@ -2299,13 +2301,9 @@ void __stdcall Func_E9C50(CB3PostEventComponent *w)
                         }
                     }
                 }
-                int ni = i + 1;
-                int nk = k + 2;
-                int n = w->m_138;
-                i = ni;
-                k = nk;
-                if (i >= n) break;
-            } while (1);
+                i++;
+                k = k + 2;
+            } while (i < w->m_138);
         }
     }
 }

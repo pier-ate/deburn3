@@ -21,7 +21,10 @@
 // 0x674A0: the dialog's result handler; self=EAX, code=ECX.
 void FlowOptionsResult(C_vt_003AC148 *self, int code);
 
-// FUNCTION: 0x00067420 (NONMATCHING harness differs since at least 2026-10-18 though this was annotated matching; ltcg-matching.md: the CVec2 experiment on 0x674A0 cost it; not re-investigated)
+// FUNCTION: 0x00067420
+// (esc311: matches again once 0x674A0's CVec2 sits in a call-free forceinline helper: a CVec2 in
+// 0x674A0's own body re-homed the shared callees' register params - SetState's EDI arg, FindState's
+// EBX this - on the stack, and this function then tail-jumped into SetState.)
 // Sub-state at +0x58: 0 = waiting for the options dialog's result, 1 = result handled through slot 1.
 void C_vt_003AC148::OnMessage(int msg, int a, int b, int c)
 {
@@ -78,11 +81,13 @@ void C_vt_003AC148::Slot1(int msg, int a, int b, int c)
     }
 }
 
-// FUNCTION: 0x000674a0 (NONMATCHING frame/alignment: the game has an and esp,-8 frame (push ecx, ebx saved; the switch dispatch runs after the pushes) and our build has no frame; CONV_ALIGN_OBJ() at the top (kept, 204 -> 196) does not realign it; tried: CONV_ALIGN_NEED() at top (204), CONV_ALIGN_NEED() in each W arm (204, worse), ALIGN_NEED in driver stand-ins for 0x828F0/0x82FC0 (no change); suspect: provider count is 3 (self + 0x828F0 + 0x82FC0), needs a 4th W callee (0x146E0 SetState is ALIGNED in alignscan, not tested as W); best score 196)
+static __forceinline void FlowAlignObj() { CONV_ALIGN_OBJ(); }
+
+// FUNCTION: 0x000674a0 (NONMATCHING frame/alignment: the game has an and esp,-8 frame (push ecx, ebx saved; the switch dispatch runs after the pushes) and our build has no frame; CONV_ALIGN_OBJ() in a call-free forceinline helper (esc311: 204 -> 180; directly in the body it scored 196 but re-homed SetState/FindState's register params on the stack and cost 0x67420 its match) does not realign it; tried: CONV_ALIGN_NEED() at top (204), CONV_ALIGN_NEED() in each W arm (204, worse), ALIGN_NEED in driver stand-ins for 0x828F0/0x82FC0 (no change); suspect: provider count is 3 (self + 0x828F0 + 0x82FC0), needs a 4th W callee (0x146E0 SetState is ALIGNED in alignscan, not tested as W); best score 196)
 // Result of the options dialog (code = the button / message id).
 void FlowOptionsResult(C_vt_003AC148 *self, int code)
 {
-    CONV_ALIGN_OBJ();
+    FlowAlignObj();
     switch (code) {
     case 6:
         g_game.input.SetRumbleEnabled(false);

@@ -84,6 +84,17 @@ void CGameOptions::ApplySound()
 
 C_vt_003AC148 g_state030;
 
+// Other SetState callers, as in the game (270 sites, various owners and args: arg stays in EDI).
+extern "C" __declspec(dllexport) void OtherCaller1(CStateMachine *sm, int arg)
+{
+    sm->SetState(kState_138, arg);
+}
+extern "C" __declspec(dllexport) void OtherCaller2(CStateMachine **psm)
+{
+    psm[1]->SetState(kState_0C0, 1);
+    psm[2]->SetState(kState_490, 0);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b)
 {
     CState *s = &g_state030;
