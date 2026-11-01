@@ -2770,7 +2770,11 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
     v->priority = 0;
 }
 
-// FUNCTION: 0x001cd200 (NONMATCHING score 1 (esc253, was 143): only the frame size differs, sub esp,0x74 vs ours 0x64 - every slot agrees, the game reserves 16 more bytes at the top (the dead aligned CVec4's space?); tried CVec4 aligned[2]. Decided by ddc's forms: RemapMixBin without a default (the game's uninitialised r), cfg.m_00 = effects after Rw1FBE70, the unsigned chained-store level loop)
+// FUNCTION: 0x001cd200
+// esc267 (1 -> MATCH): the 16 extra frame bytes at the top are the mix-item array's: items[9] (the game fills 7),
+// not the dead CVec4's space; the level loop stores master before volume (the game's displacement order).
+// esc253 (143 -> 1) forms: RemapMixBin without a default (the game's uninitialised r), cfg.m_00 = effects after
+// Rw1FBE70, the unsigned chained-store level loop.
 // Brings the player up: the 16 one-shot channels, 24 effect handles, the 140 pool voices.
 void CSoundPlayer::Init(SPlayerInit *init)
 {
@@ -2786,7 +2790,7 @@ void CSoundPlayer::Init(SPlayerInit *init)
     for (int i = 0; i < 24; i++, handle++) {
         struct SDspDesc { unsigned flags; int pad04, pad08; int *items; } desc;
         Rw1F8580(Rw1F8B10(0, kRwGuid36EA4C, 0), &desc.flags);
-        struct SMixItem { int a, b; } items[7];
+        struct SMixItem { int a, b; } items[9];
         if (init->m_surround) {
             items[0].a = 7;
             items[0].b = init->m_mix10;
@@ -2815,7 +2819,7 @@ void CSoundPlayer::Init(SPlayerInit *init)
     for (int i = 0; i < 140; i++, voice++)
         InitPoolVoice(voice, &cfg);
     for (unsigned long i = 0; i < 16; i++)
-        g_streamGroupLevels[i].master = g_streamGroupLevels[i].volume = 1.0f;
+        g_streamGroupLevels[i].volume = g_streamGroupLevels[i].master = 1.0f;
     Update(1.0f, 1.0f, 0.0f, 0.0f);
 }
 
