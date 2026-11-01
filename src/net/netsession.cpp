@@ -14,7 +14,7 @@ extern int g_netTick;                                   // 0x005729F8
 extern bool g_pal50Hz;                                  // 0x0045B9C0 (input/options.h)
 extern char g_lobbyAddrText[];                          // 0x0057C0F8
 extern unsigned g_lobbyAddr;                            // 0x005733DC
-extern unsigned g_netClock32;                           // 0x004D6B2C (read at 0xFD41B)
+extern int g_netClock32;                                // 0x004D6B2C (read at 0xFD41B; int, see Func_FD400)
 extern char g_lobbyScreen[];                            // 0x004D4008
 extern char *g_activeScreen;                            // 0x004D5370
 // Link-only (RULES p572): the game reloads 0x4D5370 after the host-id store (Func_FCD60) and never takes its address; the
@@ -111,12 +111,12 @@ static __forceinline int NetClockDelta(unsigned a, unsigned b)
     return -(int)NetClockSub(b, a);
 }
 
-// FUNCTION: 0x000fd400 (NONMATCHING block layout/regs: original has four straight-line return blocks and keeps -(other-now-1) as sub/dec/neg; mine adds bool temps in EBX/DL; tried: signed negations, nowWrapped/otherWrapped bools, combined conditions)
+// FUNCTION: 0x000fd400 (g_netClock32 must escape in the driver: the game loads it after the two stores)
 void CNetSession::Func_FD400()
 {
     m_30DD8 = true;
     m_30DD4 = 0;
-    m_30DD0 = NetClockDelta((unsigned)g_netClock, g_netClock32);
+    m_30DD0 = NetClockDelta((unsigned)g_netClock, (unsigned)g_netClock32);
 }
 
 // FUNCTION: 0x000fc360

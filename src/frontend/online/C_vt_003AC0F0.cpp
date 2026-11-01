@@ -31,8 +31,7 @@ struct CFriendsScreenView
     UTF16   *m_d44;                     // +0xD44 0x10 characters
     UTF16   *m_d48;                     // +0xD48 0x20 characters
 };
-
-// FUNCTION: 0x000ab850?OnlineFriendsActivate@@YA_NPAX@Z (NONMATCHING only the count load/store register (game movzx eax,byte + mov [..+0xca6],ax; ours movzx cx,byte + cx) and the g_textBank load registers after CloseWidgets (game ecx/edx/eax, ours edx/eax/ecx); tried: a CFeListPos* local (fixed the mov eax,esi placement, 16->8), int/unsigned int/unsigned short count locals, pos-first order (worse), an int-param forceinline ResetListPos helper (same), a non-constant return in the Func_CD7F0 stand-in (same); in both spots ours avoids the register the next call pins (EAX for CloseWidgets' this, EAX/ECX for SetText) and the game does not; suspect: register preference, maybe a SetText stand-in convention detail; best score 8)
+// FUNCTION: 0x000ab850?OnlineFriendsActivate@@YA_NPAX@Z (NONMATCHING only the count load/store register (game movzx eax,byte + mov [..+0xca6],ax; ours movzx cx,byte + cx) and the g_textBank load registers after CloseWidgets (game ecx/edx/eax, ours edx/eax/ecx); tried: a CFeListPos* local (fixed the mov eax,esi placement, 16->8), int/unsigned int/unsigned short count locals, pos-first order (worse), an int-param forceinline ResetListPos helper (same), a non-constant return in the Func_CD7F0 stand-in (same); esc274: an int-returning count getter (same), &g_textBank escaped (same), g_fe_57C390 unescaped (62); in both spots ours avoids the register the next call pins (EAX for CloseWidgets' this, EAX/ECX for SetText) and the game does not; suspect: register preference, maybe a SetText stand-in convention detail; best score 8)
 // Makes the friends screen the current one: text buffers for the persona list, the title widgets
 // and the first screen state (this=EAX, no stack arguments).
 bool OnlineFriendsActivate(void *screen)

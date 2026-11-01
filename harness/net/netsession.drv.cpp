@@ -13,7 +13,7 @@ volatile int g_sink;
 int g_netClock;
 int g_netTick;
 bool g_pal50Hz;
-unsigned g_netClock32;
+int g_netClock32;
 int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 
 CNetSession g_netSession;
@@ -51,7 +51,8 @@ void CNetSession::Func_1B7EF0() { CONV_STACK_THIS(); g_sink2 = (int)this + 3; g_
 CBuddyClient g_buddyClient;
 // g_netComms, g_net478928/468924 and g_timeStep stay unresolved: defining them (95.6%) let LTCG
 // schedule the m_30DD8 load after the float stores, unlike the game (98.2% unresolved).
-void *volatile g_netEscBuddy[] = { &g_buddyClient };
+// g_netClock32 (0x4D6B2C) escapes: the game loads it after Func_FD400's this-> stores (esc274).
+void *volatile g_netEscBuddy[] = { &g_buddyClient, &g_netClock32 };
 
 
 // ---- stand-ins for 0xFC9F0 ----

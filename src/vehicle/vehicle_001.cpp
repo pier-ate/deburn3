@@ -245,7 +245,7 @@ struct CRacerSlotView { char pad0000[0x19BC]; signed char m_19BC; };   // +0x19B
 extern float g_5A39D8;                  // 0x005A39D8 (.data, 0.0)
 
 #pragma inline_depth(0)                 // the game calls IsNearZero (0x19FB0, 0x3B060) and the CVec4 operators (0x115C0, 0x116A0, 0x11640) out of line here
-// FUNCTION: 0x00104a90 (NONMATCHING only the g_worldTime load is scheduled late: the game loads it into XMM1 right after the 0x1204C0 call, before the +0x148C load, ours after the first addss; the unused ECX argument to 0x104840 went away once the driver stopped PIN_FUNC-ing 0x104840; tried: single expression, blend local, now local, pulse+blend locals, pulse-first product, now read before the 0x1204C0 call (11), volatile read (18: load first but XMM0/XMM1 swap), 0 vs uninitialised dummy argument; suspect: expression/statement order of the 149C product or g_worldTime escape; best score 8)
+// FUNCTION: 0x00104a90 (g_worldTime escapes in the driver (esc274): the game loads it right after the 0x1204C0 call)
 // Virtual slot 0 of the shared car interface (this=ECX, one stack argument): per-frame update of the slot-bound car:
 // follow-racer state, the reset flags, then either the idle blend or the velocity nudge along the car.
 void CPlayerCar::Func_104A90(int arg)

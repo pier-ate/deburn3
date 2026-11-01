@@ -74,7 +74,7 @@ struct CSpritePoolList
     CSpriteLink *head;                  // record +0x08
 };
 
-// FUNCTION: 0x00048800  (NONMATCHING: the store of pos.x is scheduled one instruction later, all else same; tried: named off/p locals, size first, scalar CVec2 ctor, size via pointer, u first, CHudSprite::Place header inline, dropping the driver's direct call; suspect: store scheduling, matched look-alike SetupRect 0x1C18A0 has the same body shape; best score 8)
+// FUNCTION: 0x00048800  (NONMATCHING: the store of pos.x is scheduled one instruction later, all else same; tried: named off/p locals, size first, scalar CVec2 ctor, size via pointer, u first, CHudSprite::Place header inline, dropping the driver's direct call; esc274 (all 8): one expression, CVec2 &pos / CBoostSprite & reference locals, size reference/pointer locals, &g_boostFlameSize escaped; suspect: store scheduling, matched look-alike SetupRect 0x1C18A0 has the same body shape; best score 8)
 // The flame strip: `pivot` (0..1) of the strip's size is placed at `pos`.
 void CBoostSprite::InitFlame(const CVec2 &at, const CVec2 &pivot, const CVec4 &tint, CBoostFlames *flames)
 {
