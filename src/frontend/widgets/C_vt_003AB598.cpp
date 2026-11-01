@@ -57,18 +57,25 @@ bool C_vt_003AB598::Func_D5DD0()
     return true;
 }
 
-// FUNCTION: 0x000d5f30 ?SlideBars@C_vt_003AB598@@QAEXM@Z (NONMATCHING frame (0x20) and every stack slot now match the game (esc51: the bars are placed with the inline CFeSprite::Place, whose by-reference anchor/pivot/size locals live across the expanded body and so get their own slots); left: the hoisted constants swap XMM registers (w=xmm5, 64.0=xmm3 in the game) and the bottom anchor's g_fe_571450 load is scheduled before the top bar's draw store; tried before esc51: temp*temp forms, hoisted w/h locals in both orders, shared named size/zero, component order; esc51: Place with temporaries (phase moves to xmm5, Slot0 differs), size declared first, one shared size; sv4_08: no w local (69), hoisted `bottom = g_fe_571450` local (26, phase moves to xmm5), size built y-first (22, same); suspect: XMM priority of w vs 64.0 (game gives 64.0 the lower register), and the g_fe_571450 load hoist is scheduling; best score 22)
+// FUNCTION: 0x000d5f30 ?SlideBars@C_vt_003AB598@@QAEXM@Z
+// Matching notes: the bars are placed with the inline CFeSprite::Place, whose by-reference anchor/pivot/size
+// locals get their own slots (esc51). esc303: the layout globals are not escaped in the driver (the game
+// never takes their addresses: the g_fe_571450 load then moves above the draw store), and the XMM numbers
+// follow first use: 64.0 (size.y) first, then phase (pivot.y, the XMM4 param), then w read late.
 // Slides the two bars in from the top and bottom; phase 0 = fully in.
 void C_vt_003AB598::SlideBars(float phase)
 {
     if (g_session && (void *)g_session == &g_game.crashSetup2P)
         return;
-    float w = g_fe_571474;
+    float w;
     {
         CVec2 anchor(0.0f, 0.0f);
-        CVec2 pivot(0.0f, 1.0f - phase);
+        CVec2 pivot;
         CVec2 size;
         size.y = 64.0f;
+        pivot.y = 1.0f - phase;
+        pivot.x = 0.0f;
+        w = g_fe_571474;
         size.x = w;
         ((CFeSprite *)m_barA)->Place(anchor, pivot, size, g_feBackdropColour, Draw2DSprite);
     }

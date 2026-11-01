@@ -3,10 +3,15 @@
 #include <string.h>
 #include "traffic/trafficcar.h"
 
-// FUNCTION: 0x001a8c90  (NONMATCHING: +0xC4/+0x11C stores swapped, m_17a load placed late, m_60 zero in XMM1 not XMM3, pop edi/+0x176 order; tried: -1 timers as a 3-trip loop = 36->20 kept, swapping speed/linkDist no change, m_60 earlier/_mm_set_ps worse, 14C-15C as loop worse; suspect: an inline helper grouping the timer/racer stores; esc297 20 -> 12: m_17a read into a local right after the memset (`f = m_17a; ... m_17a = f | 1`): the game's load sits right after rep stosd, ours could not hoist it above the (&m_blinkTime)[t] loop stores (indexed, may alias); left: +0xC4/+0x11C store order (independent of source order), m_60's zero in XMM1 not XMM3 (after the racer loop 28, _mm_set1_ps 24, via a CVec4 local 20), pop edi before the tail stores; best score 12)
+// FUNCTION: 0x001a8c90
 // Three callers (the traffic set-up loops at 0x1A1100, 0x1A1813, 0x1A1E73).
+// Matching notes: m_17a is read into a local right after the memset (esc297); the zero vector for m_60
+// is formed at the top and stored late, so its XMM3 is live across the 0/-1/1 constants (esc303: also
+// fixes the +0xC4/+0x11C store order); the driver must not escape g_trafficHornCycle (the pop edi
+// placement before the tail stores).
 void CB3TrafficVehicle::Reset()
 {
+    __m128 zero = _mm_setzero_ps();
     m_matrix.row[0] = g_vecX;
     m_matrix.row[1] = g_vecY;
     m_matrix.row[2] = g_vecZ;
@@ -54,7 +59,7 @@ void CB3TrafficVehicle::Reset()
     m_134 = 0.0f;
     m_138 = 0.0f;
     m_17a = f | 1;
-    m_60.v = _mm_setzero_ps();
+    m_60.v = zero;
     for (int i = 0; i < TRAFFIC_MAX_RACERS; i++)
         m_racerAhead[i] = 0.0f;
     m_176 = 0;

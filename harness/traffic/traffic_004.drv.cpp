@@ -13,7 +13,9 @@ unsigned char  g_trafficHornCycle;      // 0x00499D20
 unsigned char  g_trafficFrozen;         // 0x00649B97
 unsigned char  g_trafficNoBlink;        // 0x00649B98
 CRandom        g_trafficRandom;         // 0x00649B28
-void *volatile g_pins[] = { &g_trafficHornCycle, &g_trafficRandom };
+// g_trafficHornCycle is not escaped: the game never takes its address (only direct loads/stores in
+// 0x1A8C90 and traffic_005), and escaped it makes Reset's field stores alias it (esc303).
+void *volatile g_pins[] = { &g_trafficRandom };
 
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2;

@@ -192,7 +192,7 @@ void (*volatile g_clr)(CNetPlayer *) = ClearPlayerFlag4B0;
 
 // p4_net targets
 bool __stdcall AllPeersReady(CNetPlayer *p);
-struct SSampleRing { char pad[0x5e0]; int m_avg; int m_idx; int m_ring[64]; void Add(int now, unsigned short last); };
+struct SSampleRing { char pad[0x5e0]; int m_avg; int m_idx; int m_ring[64]; void Add(unsigned short now, unsigned short last); };
 int g_sampleRingSize = 30;
 int g_netStampLead = 4;
 float g_audioTime;
@@ -327,7 +327,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     ApplyCarPose(s, p, (SRingEntry *)h);
     MatrixAxisAngle((CVec4 *)h, (float *)(obj + 0x80), (CVec4 *)(obj + 0x40), (CMatrix *)obj);
     g_sink += ((CPoseMatrix *)obj)->Unpack((char *)p, (float *)(obj + 0x100), (float *)h, (SCarPoseMsg *)m);
-    p->Func_100BB0(s);
     p->Func_101C90();
     g_sink += Func_101E10(p);
     p->Func_101120((SCarPoseMsg *)m);

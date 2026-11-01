@@ -108,8 +108,8 @@ struct CNetPlayer
     void Func_101790(struct SRingEntry *e);     // 0x101790 (e=EAX, this=ECX; not decompiled)
     void Func_100950();                         // 0x100950 (this=ESI; not decompiled)
     void RegisterMessages();                    // 0x100CD0 (this=EAX; p223_net): installs the message slots (join, peer list, hello, blocks, stamps...)
-    void Func_100BB0(int id);                          // 0x100BB0 (id=EAX, this=ECX; p28_net)
-    void Func_1012B0(struct CNetMsgHeader *m, unsigned id);   // 0x1012B0 (this=ESI, m=EDI, id on the stack, ret 4; not decompiled: harness stand-in)
+    void Func_100BB0(unsigned short id);                        // 0x100BB0 (id=EAX, this=ECX; p28_net)
+    void Func_1012B0(struct CNetMsgHeader *m, unsigned short id);   // 0x1012B0 (this=ESI, m=EDI, id on the stack, ret 4; not decompiled: harness stand-in)
     bool SendSnapshotStep(const struct CSnapshotBuffer *snap, const void *data);   // 0x1024C0 (snap=EAX, this=ESI, data on the stack, ret 4; p28_net)
 };
 

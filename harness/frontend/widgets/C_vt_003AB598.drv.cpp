@@ -36,7 +36,9 @@ float g_fe_571474, g_fe_571450, g_fe_571408, g_fe_571464;
 CTexture *g_feTexture46467C;
 CSnapSession *g_session;
 CTextBank *g_textBank;
-void *volatile g_escape598[] = { &g_feTexDict.m_textureId, &g_feBackdropColour, &g_fe_571474, &g_fe_571450, &g_fe_571408, &g_fe_571464,
+// esc303: g_fe_571474/571450/571408/571464 are not escaped: the game only loads/stores them directly
+// (0xD5xxx and their .CRT$XCU initialisers), never takes their addresses.
+void *volatile g_escape598[] = { &g_feTexDict.m_textureId, &g_feBackdropColour,
                                  &g_feTexture46467C, &g_session, &g_game.crashSetup2P, &g_textBank, &g_font };
 C_vt_003AB598 g_w598;
 

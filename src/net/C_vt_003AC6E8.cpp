@@ -588,12 +588,12 @@ struct SSampleRing
     int  m_avg;             // +0x5E0
     int  m_idx;             // +0x5E4
     int  m_ring[64];        // +0x5E8 (the first g_sampleRingSize are used)
-    void Add(int now, unsigned short last);
+    void Add(unsigned short now, unsigned short last);
 };
 extern int g_sampleRingSize;    // 0x003EBDB4 (30)
 
 // FUNCTION: 0x00100b00
-void SSampleRing::Add(int now, unsigned short last)
+void SSampleRing::Add(unsigned short now, unsigned short last)
 {
     unsigned short diff;
     if (((unsigned short)last < 0x5555 && (unsigned short)now > 0xaaaa)
@@ -1033,7 +1033,7 @@ __declspec(selectany) void *volatile g_linkEscapeAudioTime[] = { &g_audioTime };
 // Handles a pending received message (header at +0x938) for the stamp `id`: records the arrival
 // time in the sample ring, queues it in the entry ring when newer than the last one (and the
 // race allows it), otherwise passes it on to 0x1012B0, then clears the pending bit.
-void CNetPlayer::Func_100BB0(int id)
+void CNetPlayer::Func_100BB0(unsigned short id)
 {
     CNetPlayer *self = this;
     char *b = (char *)self;
@@ -1227,7 +1227,13 @@ void __stdcall Func_1019B0(CNetPlayer *p)
     }
 }
 
-// FUNCTION: 0x00101c90 ?Func_101C90@CNetPlayer@@ (NONMATCHING only the extra `movzx eax,ax` before Func_100BB0(now) is left (original passes the raw AX result, as if the param were a ushort; declaring it ushort flips 100BB0's id/this to ECX/EAX); esc144: 32 -> 18 from RemoveEntry declared (ring, e) (the game sets e=EAX before ring=EBX), the old stamp read twice from the field (`*(int *)` for the -1 test, `*(unsigned short *)` for IsStampNewer; gives the game's `mov cx,ax` copy) and the 0x4D8C clear before the m_179c restore; ushort Func_100BB0 retried with these: 101C90 20, 100BB0 37 -> 67; suspect: 100BB0's param really is ushort (orig 0x100BC1 `mov bp,di`, NetClockSinceBase returns only AX, 100BB0's sole caller is here) but its body's entry needs fixing first; best score 18)
+// FUNCTION: 0x00101c90 ?Func_101C90@CNetPlayer@@
+// Matching notes: RemoveEntry is declared (ring, e) (the game sets e=EAX before ring=EBX), the old stamp is
+// read twice from the field (`*(int *)` for the -1 test, `*(unsigned short *)` for IsStampNewer) and 0x4D8C is
+// cleared before the m_179c restore (esc144). esc303: the stamp stays 16-bit all the way down: `now` is an
+// unsigned short passed raw to Func_100BB0(unsigned short), which hands it to SSampleRing::Add(unsigned short,
+// ..) and Func_1012B0(m, unsigned short); with all three ushort (and the driver's extra direct 100BB0 call gone:
+// the game's only caller is here) the `movzx` goes and the 100BB0 entry keeps id=EAX, this=ECX.
 // Per-tick receive step (this=EAX): stamps the player, then (when the lobby clock runs and the
 // player is a live remote) feeds the entry ring, applies the oldest due entry, and watches the
 // age of the last arrival: more than 180 ticks quiet switches the race record to state 2.
@@ -1240,8 +1246,8 @@ void CNetPlayer::Func_101C90()
     *(int *)(b + 0x10) = clk;
     Func_100950();
     if (b[0x5d4] && !b[0x5d5] && *(int *)(b + 0x6f4) && g_netClockBase != -1) {
-        int now = NetClockSinceBase();
-        unsigned short d = now - *(unsigned short *)(b + 0x5e0) - g_netStampLead;
+        unsigned short now = NetClockSinceBase();
+        unsigned short d = now -*(unsigned short *)(b + 0x5e0) - g_netStampLead;
         if (d == 0xffff)
             d = 0;
         Func_100BB0(now);
@@ -1994,7 +2000,7 @@ haveSlot:
 // Applies a car message that carries a stamp (this=ESI, msg=EDI, `id` = the stamp of the previous
 // message, overwritten by the decoder with the new one): like Func_101120, plus the distance
 // between the two stamps (16-bit wrapped) for the race record.
-void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned id)
+void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned short id)
 {
 #define RACE ((SNetRaceRec *)m_race)
     RACE->m_1a94 = 1;
@@ -2003,6 +2009,8 @@ void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned id)
     RACE->m_1a95 = 1;
     SPoseTail tail;
     SNetRaceRec *r = RACE;
+    // PORT: the decoder writes a 32-bit stamp over the 16-bit param's 4-byte stack slot (as the game does);
+    // a portable build should decode into an int local and keep its low 16 bits.
     ((CPoseMatrixFull *)&r->m_19c0)->UnpackFull((const SCarPoseMsg *)m, &r->m_1a00, &r->m_1a10, &r->m_1a20, &tail, (int *)&id);
     RACE->m_1a20.m_24 = tail.m_14;
     RACE->m_1a20.m_25 = tail.m_15;
