@@ -71,6 +71,13 @@ void Solve(const CMatrix *basis, CVec4 *out, const CVec4 *dir, float f, float g)
     out->v = TransformPoint(m, p).v;
 }
 
+// The key line's point under ctx (KeyUpdate returns the result slot it is given).
+static __forceinline __m128 KeyPoint(CKeyObj *o, CVec4 *ctx)
+{
+    CVec4 t;
+    return ((CVec4 *)KeyUpdate(o, (unsigned)&t, (CKeyCtx *)ctx))->v;
+}
+
 // FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXPAUCRigOwner@@HPBUCVec4@@HMHH_N@Z (NONMATCHING esc257: ddc's `CMatrix *m = &m_mat` row stores and the TransformPoint result bound to a const reference before p = &row[3] (game reads [eax], not a slot copy), 22 -> 14 (= ddc); left: lea ebx,&m_a0 placement (a raw-offset m_a0 store: same 14). Before: only the lea ebx,&m_a0 / lea esi,&row[3] placement differs: ours forms them before the first store through them, the game after; tried: owner/mode declaration order, pointer locals for a0/row[3], rp-pointer join of both arms (worse); kept: c4 copy local before the branch, SnapToGround result copied straight from the call, harness SnapToGround stand-in fixed to pos=EAX/stream=ECX/stack slot; suspect: scheduling of the lea vs the store, maybe m_a0/row[3] written through a helper; best score 22)
 // Starts the rig on a subject: stores the mode, owner and look point, builds the basis through the
 // camera control (Select), puts the rig matrix at the transformed look point, and drops that point to
@@ -305,13 +312,6 @@ void CCamRig::UpdateLookPoint()
 extern CgsID g_tourEvent;               // 0x00463C30
 extern float g_camDropMax;              // 0x003F7134 (25.0)
 extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
-
-// The key line's point under ctx (KeyUpdate returns the result slot it is given).
-static __forceinline __m128 KeyPoint(CKeyObj *o, CVec4 *ctx)
-{
-    CVec4 t;
-    return ((CVec4 *)KeyUpdate(o, (unsigned)&t, (CKeyCtx *)ctx))->v;
-}
 
 // FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ (NONMATCHING score 12 (esc253, was 118; ddc's form: default inline depth, block-scoped eye, p = &m_mat.row[3], KeyPoint helper, MinF per branch). Left: lea esi,[edi+0x70] is placed before the TransformPoint call (game after), and the final add is addss xmm0,xmm1 (game addss xmm1,xmm0, r.y in xmm1); tried: TransformPoint result in a local before p, r.y + MinF / MinF + r.y / r.y += MinF)
 // Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
