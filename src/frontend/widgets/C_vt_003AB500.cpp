@@ -221,7 +221,7 @@ static __forceinline void FeResetRectRow(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000e3f20 ?SetRowType@CB3PostEventComponent@@QAEXHHH@Z (NONMATCHING score 24 again (esc255: esc240's incomplete-array g_k3B168C made every read a reload, 143; one `const float one = g_k3B168C[0]` local for the node, row and k/inv, scale its own copy); esc202: 119 -> 24: `CVec2 sz(width, 30.0f)` first with a literal height (the game folds pivot.y*30 = 15.0f), k*19/k*38 as ky/kx locals, inv = 1/sz.x, invSize = k? * inv * sz.y, `pos = anchor - pivot * sz` through the CVec2 operators (the game's stack temporaries), and item->m_04 re-read after FeCopySprite; left: only the invSize.x multiply/store is scheduled before the pos store where the game puts it after pos.x; tried: y before x (25), x after pos/size (79), x after pivot/anchor (25), CVec2(kx*.., ky*..) ctor (44), CVec2(kx,ky) * s (91-107), h local (123); best score 24)
+// FUNCTION: 0x000e3f20 ?SetRowType@CB3PostEventComponent@@QAEXHHH@Z (NONMATCHING esc306 behaviour fix: invSize.x (+0x20) is k*38/width*30 and invSize.y (+0x24) k*19/width*30 [game 0xE4093/0xE409B: xmm0 = k*19 -> +0x24, xmm7 = k*38 -> +0x20]; the old body had them swapped and scored 24 only because the harness masks the pool addresses; the fixed body also scores 24, same rows; tried after the fix: x store between the pos temporary and the pos store (60+), y-then-x statement order (25); score 24 again (esc255: esc240's incomplete-array g_k3B168C made every read a reload, 143; one `const float one = g_k3B168C[0]` local for the node, row and k/inv, scale its own copy); esc202: 119 -> 24: `CVec2 sz(width, 30.0f)` first with a literal height (the game folds pivot.y*30 = 15.0f), k*19/k*38 as ky/kx locals, inv = 1/sz.x, invSize = k? * inv * sz.y, `pos = anchor - pivot * sz` through the CVec2 operators (the game's stack temporaries), and item->m_04 re-read after FeCopySprite; left: only the invSize.x multiply/store is scheduled before the pos store where the game puts it after pos.x; tried: y before x (25), x after pos/size (79), x after pivot/anchor (25), CVec2(kx*.., ky*..) ctor (44), CVec2(kx,ky) * s (91-107), h local (123); best score 24)
 // Makes item `index` a row of kind `b` (a is its type): a centre node under the row's root and a
 // background bar sprite (width by kind), plus a dimmed copy for types from 6 up.
 void CB3PostEventComponent::SetRowType(int index, int a, int b)
@@ -271,10 +271,8 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
     float ky = k * 19.0f;
     float kx = k * 38.0f;
     float inv = one / sz.x;
-    float iy = ky * inv;
-    float ix = kx * inv;
-    spr->invSize.x = iy * sz.y;
-    spr->invSize.y = ix * sz.y;
+    spr->invSize.x = kx * inv * sz.y;
+    spr->invSize.y = ky * inv * sz.y;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(centre, 0.0f);
     spr->pos = anchor - pivot * sz;
