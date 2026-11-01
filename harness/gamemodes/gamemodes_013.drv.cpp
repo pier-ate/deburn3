@@ -338,7 +338,7 @@ void PostMsg0A(CNetMsgHeader *m)
     m->flags |= NETMSG_PENDING;
 }
 // 0x1B8DE0 (real body): this=EDI, enable=BL, remoteTime=XMM0, stamp on the stack, ret 4.
-void CNetMsgPairTable::Reply(bool enable, float remoteTime, unsigned short stamp)
+void CNetMsgPairTable::Reply(bool enable, float remoteTime, int stamp)
 {
     for (int i = 0;; i++) {
         int count = 0;

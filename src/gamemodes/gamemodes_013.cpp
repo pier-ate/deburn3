@@ -1754,7 +1754,7 @@ bool __stdcall Func_2A440(CModeCOnline *mode)
             if ((unsigned short)clock == 0xFFFF) {
                 clock = 0;
             }
-            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, (unsigned short)clock | 0u);
+            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, (unsigned short)clock);
         } else {
             unsigned short clock = g_netClock;
             if (clock == 0xFFFF) {

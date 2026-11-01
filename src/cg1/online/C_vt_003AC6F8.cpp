@@ -1162,7 +1162,7 @@ int CLobbyClient::Vfn17(int index, PlayerListCb cb, void *ctx)
 // FUNCTION: 0x001b8de0
 // Answers every pending request pair: copies the request's time into the reply, stamps it and
 // consumes the request.
-void CNetMsgPairTable::Reply(bool enable, float remoteTime, unsigned short stamp)
+void CNetMsgPairTable::Reply(bool enable, float remoteTime, int stamp)
 {
     for (int i = 0;; i++) {
         int count = 0;
