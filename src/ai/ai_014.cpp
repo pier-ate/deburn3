@@ -1066,11 +1066,11 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
     }
 }
 
-// FUNCTION: 0x0016fb50 (NONMATCHING score 12 (esc253, was 43): ddc's body at the default inline depth (the old
-// inline_depth(0) pair is gone; Abs/Dot/Max/Min as the headers have them) and its corrected maths - the offset is
-// divided by the length of the racer's lane (or this one) and scaled by |this lane's length|, the old body had the two
-// swapped. Left: the game spills `here` to the len slot right after the first call (ours only in the merge); tried:
-// len = here + if (24 -> 22), len = first call result + if (15), d declared first (15). Older: hk3_38: frac/d/len statement orders, frac before/after the dot store, d/len as its own local, pointer-held d, MATCH_VOLATILE d (all 43, no change); the game stores d then computes frac after the store, ours hoists the m_444/m_44c loads above the second addss (scheduler); suspect: the game's store through a pointer may alias this, ours (local d) doesn't; best score 43. Earlier: sv85_04:AILanePoint stand-in now clobbers ECX (not XMM4+), Max/Min as two statements, `v *= g_aiRiskScale` as its own statement and the pos-p difference in a named CVec4: 69 -> 43. Left: the game stores the dot product before computing frac = (m_444-m_44c)/m_444 into XMM0 (ours hoists frac above the store, into XMM1), and GetChannelRisk's stack args are loaded in another order; tried: frac local before/after the dot, -frac + d/len, pointer store of d, diff via two statements, sq in a CVec4 (all 43); suspect: the dot was an inline helper (Dot's own `r`) whose store the game cannot hoist past, best score 43. mvploop75: entry, frame, slots and the AILanePoint set-up match. Earlier: param order lane/seg swapped, seg as unsigned int, Clamp vs Min(Max()), hand-expanded Abs/Dot under inline_depth(0), XMM-clobbering stand-ins)
+// FUNCTION: 0x0016fb50
+// esc283 (behaviour fix, MATCH): the offset is divided by THIS lane's length (`here`, spilled to [esp+0xC] right
+// after the first call) and scaled by the signed merged length (the racer's lane, or `here`), which the game keeps
+// in |here|'s dead slot [esp+4] (the store at 0x16FBF6 overwrites it; no fabs in the tail). esc253's imported body
+// divided by the merged length and scaled by |here|, which scored 12.
 int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
                                           float *a, float *b, float *c)
 {
@@ -1080,8 +1080,7 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     if (m_444 == 0.0f)
         return 0;
     float here = AILaneLength(seg, lane, seg);
-    float alen = Abs(here);
-    if (alen <= 1.5258789e-05f)
+    if (Abs(here) <= 1.5258789e-05f)
         return 0;
     float len = (seg != m_racer->m_seg || lane != m_racer->m_lane)
                     ? AILaneLength(m_racer->m_seg, m_racer->m_lane, m_racer->m_seg)
@@ -1093,7 +1092,7 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     dir.y = 0.0f;
     dir.Normalise();
     float d = Vec4Sub(*pos, p).Dot(dir);
-    float v = (d / len - (m_444 - m_44c) / m_444) * alen;
+    float v = (d / here - (m_444 - m_44c) / m_444) * len;
     v *= g_aiRiskScale;
     int iv = (int)(-v - -128.0f);
     iv = Max(iv, 0);

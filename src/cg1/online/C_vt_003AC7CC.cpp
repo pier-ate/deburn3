@@ -19,7 +19,7 @@ struct SPacketHeader
     unsigned char parity : 6;
 };
 
-// FUNCTION: 0x001b5d90  (NONMATCHING only the order/registers of the three header loads at entry differ; tried: volatile view 37->13, read order flag2/saved/flag1 27, bitfield header struct 53/74; suspect: load scheduling vs push ebx, maybe int-typed flag locals; best score 13)
+// FUNCTION: 0x001b5d90  (NONMATCHING only the order/registers of the three header loads at entry differ; tried: volatile view 37->13, read order flag2/saved/flag1 27, bitfield header struct 53/74; esc283: saved through plain pkt (13, same), flag2/flag1 volatile order with saved plain 17, all-volatile flag2/saved/flag1 17, decl-then-assign orders 18; suspect: load scheduling vs push ebx, maybe int-typed flag locals; best score 13)
 // The first byte of a packet holds an XOR of the whole packet in its upper six bits; bits 0 and 1
 // are flags. Recomputes it in place and restores the byte when it doesn't match.
 bool CheckPacketParity(unsigned char *pkt, int len)
