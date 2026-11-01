@@ -324,8 +324,8 @@ bool CB3EventSummaryComponent::Show(int mode)
 {
     CONV_STACK(mode);
     g_ssSink[0] += (int)this;
+    g_ssSink[1] = mode + m_layer;       // esc297: `this` dead before the call (game this=EAX; read after it, ESI)
     g_ssClob();
-    g_ssSink[1] = mode + m_layer;
     return true;
 }
 #endif

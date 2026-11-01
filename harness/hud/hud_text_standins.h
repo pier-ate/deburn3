@@ -77,6 +77,20 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
     CONV_STACK(colour);
     CONV_STACK(text);
     CONV_STACK(drawFn);
+#ifdef HUD_FONTTEXT_GAMEBODY
+    // esc297 opt-in: widget_standins.h's FE_FONTTEXT_GAMEBODY order (render2d_005's body: 1/w in XMM3, the
+    // height kept in XMM2, nothing above XMM3), so callers may keep values in XMM4+ across the call.
+    float w = HudFontTextWidth(font, (const wchar_t *)text);
+    *(const unsigned short **)&invSize.y = text;
+    *(CFont **)&invSize.x = font;
+    float sw = height * w;
+    *(float *)&m_28 = 1.0f / w;
+    CVec2 off(*pivot * CVec2(sw, height));
+    pos = *anchor - off;
+    size = CVec2(sw, height);
+    this->colour = *colour;
+    this->draw = drawFn;
+#else
     CHudSprite *s = (CHudSprite *)this;
     float w = HudFontTextWidth(font, (const wchar_t *)text);
     *(CFont **)&s->u = font;
@@ -88,6 +102,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
     s->size = CVec2(sx, height);
     s->colour = *colour;
     s->draw = (HudDrawFn)drawFn;
+#endif
 }
 
 void HudDrawFontText(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); spr->v = 4.0f; }   // m30: original 0x1C5330 contains asm

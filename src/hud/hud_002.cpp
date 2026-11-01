@@ -31,7 +31,10 @@ void CB3HUDCrashTimer::Update(float dt)
     Refresh();
 }
 
-// FUNCTION: 0x0004fa10  (NONMATCHING regalloc only: constant 1.0 in XMM5 vs game XMM4, size loaded early into XMM3; tried: block-scoped pivot/anchor (50->24), size stored after colour (->20), anchor-before-pivot (worse); suspect: harness stand-in SetupFontText 0x1C1B20 in hud_text_standins.h clobbers XMM4 where the game's body uses XMM0-3 only; best score 20)
+// FUNCTION: 0x0004fa10
+// Matching (esc297): the harness SetupFontText 0x1C1B20 must keep to XMM0-3 as the game's body does
+// (HUD_FONTTEXT_GAMEBODY in hud_002.standins.cpp); the caller then keeps 1.0 in XMM4 across the call.
+// Earlier: block-scoped pivot/anchor (50 -> 24), size stored after colour (-> 20).
 // Shows the soonest finishing timer's last five seconds as a big digit: the string is rebuilt
 // every frame, and a tick plays when the second changes.
 void CB3HUDCrashTimer::Refresh()

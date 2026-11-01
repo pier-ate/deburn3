@@ -17,7 +17,7 @@
 #pragma inline_depth(0)
 #define CopyMatrix(d, s) do { const CMatrix &s_ = (s); (d).row[0].v = s_.row[0].v; (d).row[1].v = s_.row[1].v;     (d).row[2].v = s_.row[2].v; (d).row[3].v = s_.row[3].v; } while (0)
 
-// FUNCTION: 0x0015bd10 ?Setup@C_vt_003A9514@@ (NONMATCHING score 20, only stack slots; esc265 (ddc's body): an inline_depth(255) region with Sqrt/ATan2 as header inlines (the __asm sqrtss/fpatan blocks gone), no noinline/CONV_STACK, locals declared up front, look assigned inside the CamLookAt argument, g_k3B168C[0]/g_k395D78 pool constants, and the real NormaliseLook leaf in the driver: 251 -> 20. Older note:the game takes this in EDI (out on the stack, ret 4); here LTCG leaves both this and out on the stack (ret 8), and the body then differs in the CopyMatrix-style copies (rep movsd for `basis = *car`, hidden-slot copies) and the x87 tail; tried: inline_depth(255) region (inlines TransformPoint), forceinline Sqrt/ATan2 wrappers (still out of line), hand-spelled sqrtss/fpatan, CONV_STACK(out), a second visible caller V04 (plain and with an aligned CVec4 local), Begin without CONV_ALIGN_NEED)
+// FUNCTION: 0x0015bd10 ?Setup@C_vt_003A9514@@ (NONMATCHING score 8; esc297 20 -> 8: `CVec4 d = TransformPoint(..)` declared at its use (initialised) packs the frame like the game except two things: the game copies TransformPoint's result from its own slot into d (ours constructs d in place), and the game shares one slot for the ToMatrix and CamLookAt results (0xC0; ours 0x40 bigger frame); tried: two statements, braces around either or both, named m/r locals in blocks (28-60), look initialised from ToMatrix (62), d declared first, look before basis, basis initialised (82); esc265 (ddc's body): an inline_depth(255) region with Sqrt/ATan2 as header inlines (the __asm sqrtss/fpatan blocks gone), no noinline/CONV_STACK, locals declared up front, look assigned inside the CamLookAt argument, g_k3B168C[0]/g_k395D78 pool constants, and the real NormaliseLook leaf in the driver: 251 -> 20. Older note:the game takes this in EDI (out on the stack, ret 4); here LTCG leaves both this and out on the stack (ret 8), and the body then differs in the CopyMatrix-style copies (rep movsd for `basis = *car`, hidden-slot copies) and the x87 tail; tried: inline_depth(255) region (inlines TransformPoint), forceinline Sqrt/ATan2 wrappers (still out of line), hand-spelled sqrtss/fpatan, CONV_STACK(out), a second visible caller V04 (plain and with an aligned CVec4 local), Begin without CONV_ALIGN_NEED)
 // The look-at pose from the followed car's matrix: distance, yaw and pitch (degrees) of the car's
 // position in the camera basis.
 #pragma inline_depth(255)
@@ -25,12 +25,11 @@ void C_vt_003A9514::Setup(CCamOut *out)
 {
     CMatrix basis;
     CMatrix look;
-    CVec4 d;
     const CMatrix *car = *(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204);
     look = CamLookAt(&(look = ((CQuatPos *)&out->quat)->ToMatrix()), (const CVec4 *)&car->row[3], &g_camUp);
     basis = *car;
     NormaliseLook(&basis);
-    d = TransformPoint(basis, look.row[3]);
+    CVec4 d = TransformPoint(basis, look.row[3]);
     float l = d.Length();
     float s = d.y / l;
     m_50 = l;

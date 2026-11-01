@@ -1049,7 +1049,7 @@ struct CRacerTrack
     CRacerCarInfo *m_info;              // +0x2440
 };
 
-// FUNCTION: 0x00151d30 (NONMATCHING structure, convention (this=ESI, aligned frame), calls and the loop-carried state in EBX/[esp+0xC] match; differences: the induction pointer is racer+0x44 (ours) vs racer+0x48 (game), so every racer offset is +/-4, and the game schedules the g_audio3EC410 load/push and the velocity stores interleaved; tried: int active, per-component pos, nested stop test, info pointer first, z-first pos, byte-offset racer pointer, volume local; suspect: the game's racer view reads one more field near +0x48 (or pos.z as base), and the stop tail's `mov edi,eax` copy = an inline helper taking the voice by value; esc140: `const CVec3f &p = racer->m_pos` as in 0x151B70 gives 26 -> 20 (active first is neutral with it); best score 20)
+// FUNCTION: 0x00151d30 (NONMATCHING structure, convention (this=ESI, aligned frame), calls and the loop-carried state in EBX/[esp+0xC] match; differences: the induction pointer is racer+0x44 (ours) vs racer+0x48 (game), so every racer offset is +/-4, and the game schedules the g_audio3EC410 load/push and the velocity stores interleaved; tried: int active, per-component pos, nested stop test, info pointer first, z-first pos, byte-offset racer pointer, volume local; suspect: the game's racer view reads one more field near +0x48 (or pos.z as base), and the stop tail's `mov edi,eax` copy = an inline helper taking the voice by value; esc140: `const CVec3f &p = racer->m_pos` as in 0x151B70 gives 26 -> 20 (active first is neutral with it); esc297 20 -> 8: `active = 0` before `pos.y = p.y` (or first) puts the game's xor ebx/test dl before the y/z stores; left: the stop tail's `mov edi,eax` copy, as in 0x151B70 (cond-assign `(voice = slot) != 0` and `!= 0` forms: 8); best score 8)
 // Keeps the loop voice (+0x878) of the first local racer whose car state asks for it: starts it, moves
 // it with the car and fades it, and stops it when no racer wants it (this=ESI).
 void CTrackAudio::Func_151D30()
@@ -1060,8 +1060,8 @@ void CTrackAudio::Func_151D30()
         const CVec3f &p = racer->m_pos;
         CVec3f pos;
         pos.x = p.x;
-        pos.y = p.y;
         active = 0;
+        pos.y = p.y;
         pos.z = p.z;
         if ((racer->m_info->m_car->m_1016 & 0xF0) && racer->m_18FA) {
             active = 1;

@@ -385,7 +385,7 @@ extern CVec4 g_fe_406B70;               // 0x00406B70
 extern CViewCamera g_viewCamera;        // 0x004D6200
 extern float g_invViewWidth;            // 0x004D6290
 
-// FUNCTION: 0x000c07e0 (NONMATCHING two scheduling diffs: after CamLookAt the game reads rows 1,0 into xmm1,xmm0 (ours xmm0,xmm1; the -1.0 constant then lands in xmm1 vs xmm0) and loads &g_viewCamera/g_audio4AE1FC before the vptr (ours vptr first); rest incl. Rotation/GetQuat/CamLookAt conventions match with driver /d2:-inlT40; tried: inline_depth(0)+intrinsics, ref vs assign, comp/cam locals, step local, Slot4(g_audio4AE1FC) direct, g_viewCamera.Update() direct, separate CMatrix r for the CamLookAt result (assign: same; init: worse); esc222: `CVec4 off = m.row[0] * k` local (20), &g_viewCamera taken before the m_target store (20); suspect: XMM tie row0/row1 (R8 two-value tie) and vptr-load scheduling; best score 20)
+// FUNCTION: 0x000c07e0 (NONMATCHING two scheduling diffs: after CamLookAt the game reads rows 1,0 into xmm1,xmm0 (ours xmm0,xmm1; the -1.0 constant then lands in xmm1 vs xmm0) and loads &g_viewCamera/g_audio4AE1FC before the vptr (ours vptr first); rest incl. Rotation/GetQuat/CamLookAt conventions match with driver /d2:-inlT40; tried: inline_depth(0)+intrinsics, ref vs assign, comp/cam locals, step local, Slot4(g_audio4AE1FC) direct, g_viewCamera.Update() direct, separate CMatrix r for the CamLookAt result (assign: same; init: worse); esc222: `CVec4 off = m.row[0] * k` local (20), &g_viewCamera taken before the m_target store (20); suspect: XMM tie row0/row1 (R8 two-value tie) and vptr-load scheduling; esc297 20 -> 12: the +0x40 back-pointer stored through the reloaded `g_viewCamera.m_target` (not comp) keeps the vptr load after it, as in the game (likely an inline CViewCamera::SetTarget: m_target = t; m_target->cam = this); left: the XMM tie only (k outside the if 12, intrinsics or `t *= -1` 19, CMatrix r local 33); best score 12)
 // Turntable camera of the showroom (this=ESI, dt = float bits on the stack): spins the car
 // around the vertical axis, aims the view at the car and updates the shared view camera.
 void CB3CarViewComponent::Func_C07E0(int dt)
@@ -408,7 +408,7 @@ void CB3CarViewComponent::Func_C07E0(int dt)
     C_vt_003A9AEC *comp = &m_component;
     g_viewCamera.m_target = (CViewTarget *)comp;
     CViewCamera *cam = &g_viewCamera;
-    *(CViewCamera **)((char *)comp + 0x40) = cam;
+    *(CViewCamera **)((char *)g_viewCamera.m_target + 0x40) = cam;
     float step = g_audio4AE1FC;
     comp->Slot4(step);
     cam->Update();

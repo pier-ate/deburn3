@@ -3,7 +3,7 @@
 #include <string.h>
 #include "traffic/trafficcar.h"
 
-// FUNCTION: 0x001a8c90  (NONMATCHING: +0xC4/+0x11C stores swapped, m_17a load placed late, m_60 zero in XMM1 not XMM3, pop edi/+0x176 order; tried: -1 timers as a 3-trip loop = 36->20 kept, swapping speed/linkDist no change, m_60 earlier/_mm_set_ps worse, 14C-15C as loop worse; suspect: an inline helper grouping the timer/racer stores; best score 20)
+// FUNCTION: 0x001a8c90  (NONMATCHING: +0xC4/+0x11C stores swapped, m_17a load placed late, m_60 zero in XMM1 not XMM3, pop edi/+0x176 order; tried: -1 timers as a 3-trip loop = 36->20 kept, swapping speed/linkDist no change, m_60 earlier/_mm_set_ps worse, 14C-15C as loop worse; suspect: an inline helper grouping the timer/racer stores; esc297 20 -> 12: m_17a read into a local right after the memset (`f = m_17a; ... m_17a = f | 1`): the game's load sits right after rep stosd, ours could not hoist it above the (&m_blinkTime)[t] loop stores (indexed, may alias); left: +0xC4/+0x11C store order (independent of source order), m_60's zero in XMM1 not XMM3 (after the racer loop 28, _mm_set1_ps 24, via a CVec4 local 20), pop edi before the tail stores; best score 12)
 // Three callers (the traffic set-up loops at 0x1A1100, 0x1A1813, 0x1A1E73).
 void CB3TrafficVehicle::Reset()
 {
@@ -16,6 +16,7 @@ void CB3TrafficVehicle::Reset()
     m_speed = 0.0f;
     m_linkDist = -1.0f;
     memset(&m_matrix, 0, 0x80);
+    unsigned char f = m_17a;
     m_c8 = 0;
     m_blink = 0;
     m_17b = 0;
@@ -52,7 +53,7 @@ void CB3TrafficVehicle::Reset()
     m_nextScan = 0.0f;
     m_134 = 0.0f;
     m_138 = 0.0f;
-    m_17a |= 1;
+    m_17a = f | 1;
     m_60.v = _mm_setzero_ps();
     for (int i = 0; i < TRAFFIC_MAX_RACERS; i++)
         m_racerAhead[i] = 0.0f;
