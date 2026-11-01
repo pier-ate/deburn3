@@ -28,10 +28,15 @@ void CFeStreamBuffer::Release()
     __asm xor edi, edi
     g_fp289();
 }
-// 0x1E0E00
+// 0x1E0E00: the game's body is `mov eax, 0x7593D4; ret`, the live hook table: an object other than the
+// g_defaultMemHooks it is overwritten from.
+static SOnlineMemHooks g_liveHooks289;  // 0x007593D4
 extern "C" SOnlineMemHooks *GetOnlineMemHooks()
 {
     g_fp289();
-    return &g_defaultMemHooks;
+    return &g_liveHooks289;
 }
-void *volatile harness_escape289[] = { &g_lockOwner2, &g_lockOther, &g_memHookOwner, &g_defaultMemHooks };
+// g_defaultMemHooks not escaped (esc281): the game only reads it (four 16-byte copies), never takes its address;
+// escaped, any store through a pointer may write it, so `*GetOnlineMemHooks() = g_defaultMemHooks` loaded and
+// stored one dword at a time instead of the game's pipelined copy (0x18CBC0 +0x327).
+void *volatile harness_escape289[] = { &g_lockOwner2, &g_lockOther, &g_memHookOwner };

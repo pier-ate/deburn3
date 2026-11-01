@@ -44,4 +44,6 @@ CFeStreamBuffer *g_memHookOwner;                      // 0x4A1ED8
 static SOnlineMemHooks g_relHooks;
 extern "C" SOnlineMemHooks *GetOnlineMemHooks() { return &g_relHooks; }
 PIN_FUNC(GetOnlineMemHooks);
-void *volatile g_drvEscapeRelease[] = { &g_onlineFree, &g_defaultMemHooks, &g_memHookOwner };
+// g_defaultMemHooks not escaped (esc281): the game only reads it, never takes its address (16 reads of
+// 0x4A1BC0..0x4A1BCF); escaped, the `*GetOnlineMemHooks() = g_defaultMemHooks` copy is serialised (0x18CBC0).
+void *volatile g_drvEscapeRelease[] = { &g_onlineFree, &g_memHookOwner };

@@ -14,7 +14,7 @@ static __forceinline bool MovieStreamReady()
     return g_frontEnd.StreamReady();
 }
 
-// FUNCTION: 0x000787c0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x000787c0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py); esc281: g_fe_557A68 = 0 before the m_b38 copy, 146 -> 140)
 // esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size) and its stand-in given the real body
 // (this=ESI, size=ECX, pivot=EDI): 167 -> 151.
 // NONMATCHING: frame and block structure match; register allocation differs (this in ESI not EBX, the SetMode "restarted" flag in BL not a stack slot), most likely because the stand-ins for the loader, widget and music callees do not get the game's conventions
@@ -110,8 +110,8 @@ void C_vt_003ABEFC::Slot0()
             g_fe_557A68 = 2;
             g_fe_557A6C = g_game.input.m_b38;
         } else {
+            g_fe_557A68 = 0;    // first (esc281: the game stores it between the m_b38 load and its store)
             g_fe_557A6C = g_game.input.m_b38;
-            g_fe_557A68 = 0;
         }
         break;
     }

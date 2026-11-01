@@ -828,7 +828,7 @@ static __forceinline void BoardFormatTime(UTF16 *out, float seconds)
     FormatTime(out, seconds);
 }
 
-// FUNCTION: 0x00088cf0 ?Slot2@C_vt_003ABEA4@@ (NONMATCHING frame size 0x44 now equal, call sequence/set-up equal; ~330 of ~830 diff lines: the game walks the board rows through &row.m_player (cl,[eax-0x34]) with the loop counter/pointer in [esp+0x10]/[esp+0x14] and stores 0.0/0.5 centre once before loop A, hoists g_feColourSelected into XMM0 and schedules the template-record copy loads differently; ours indexes rows from the row base and spills the counters elsewhere; tried: shared BoardNumberCell helper with centre local per loop vs by reference, CVec4 operator= vs .v copies (the =-temporary cost the 0x10 frame), CONV_ALIGN16_OBJ in the call-free copy helper (needed for and esp,-16 once .v copies are used), template stores before vs after the record copy (after: frame matched), centre hoisted above loop A)
+// FUNCTION: 0x00088cf0 ?Slot2@C_vt_003ABEA4@@ (NONMATCHING frame size 0x44 now equal, call sequence/set-up equal; ~330 of ~830 diff lines: the game walks the board rows through &row.m_player (cl,[eax-0x34]) with the loop counter/pointer in [esp+0x10]/[esp+0x14] and stores 0.0/0.5 centre once before loop A, hoists g_feColourSelected into XMM0 and schedules the template-record copy loads differently; ours indexes rows from the row base and spills the counters elsewhere; tried: shared BoardNumberCell helper with centre local per loop vs by reference, CVec4 operator= vs .v copies (the =-temporary cost the 0x10 frame), CONV_ALIGN16_OBJ in the call-free copy helper (needed for and esp,-16 once .v copies are used), template stores before vs after the record copy (after: frame matched), centre hoisted above loop A; esc281: `value = -value` before the minus-sign store, 536 -> 530)
 // Slot 2 of the online list screens (C_vt_003ABEA4): applies the change, re-sorts the eight records and
 // lays the four columns of the board out: names, two times (or --) and the scores.
 void C_vt_003ABEA4::Slot2(int arg)
@@ -897,8 +897,8 @@ void C_vt_003ABEA4::Slot2(int arg)
             UTF16 *text = g_fe_467A28[j - 1][3];
             UTF16 *dst = text;
             if (value < 0) {
+                value = -value;         // before the store: the game's `neg` fills the load-use gap (esc281)
                 *text = g_minusSign;
-                value = -value;
                 dst = text + 1;
             }
             IntToWStr(dst, value, 1, 0);

@@ -225,7 +225,7 @@ static __forceinline void FillBoardStyle(int column, const UTF16 *text, float si
 
 #define BOARD_ROW_INT(r, off) (*(const int *)((const char *)&(r) + (off)))
 
-// FUNCTION: 0x00096fe0 ?Func_96FE0@@YGXHH@Z (NONMATCHING)
+// FUNCTION: 0x00096fe0 ?Func_96FE0@@YGXHH@Z (NONMATCHING; esc281: `value = -value` before the minus-sign store, 498 -> 492; best score 492)
 // Differs: register homes (game: column=EBX, row offset=EDI, j=ESI with j and the row offset spilled to
 // [esp+0x14/0x18]; ours: j=EBX, column=EDI, row=ESI), the case-0 (name) and empty-record arms are laid out
 // differently, and the record/style arms schedule their stores differently. Tried: CONV_STACK(column), a
@@ -276,8 +276,8 @@ void __stdcall Func_96FE0(int row, int column)
                 dst = g_fe_467A28[4][column];
             format:
                 if (value < 0) {
+                    value = -value;     // before the store: the game's `neg` fills the load-use gap (esc281)
                     *dst = g_minusSign;
-                    value = -value;
                     dst++;
                 }
                 IntToWStr(dst, value, 0, g_thousandSep);
