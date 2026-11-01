@@ -179,6 +179,38 @@ static __forceinline CGt2dFrame *FeAddChildInlineE(CGt2dFrame *parent)
     n->colour.w = 1.0f;
     return n;
 }
+// SetHelp's form (esc288, after C_vt_003AB510's FeAddChildBlock): pos, parent and size through n, then the
+// block pointer advanced past the header and n re-formed from it for the colour stores.
+static __forceinline CGt2dFrame *FeAddChildInlineF(CGt2dFrame *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    block++;
+    n = (CGt2dFrame *)block;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
 static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
@@ -335,7 +367,9 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, fl
     }
 }
 
-// FUNCTION: 0x000ca090 ?SetHelp@CB3HelpBarComponent@@ (NONMATCHING; entry (this=EAX, help=EBX, width=XMM0, ret 8), frame and the Alloc call match (esc76: promoted out of B3_MVP, SetHelpOne 0xC9F10 keeps MATCH with this body; the old R7d re-homing is gone). Left: the inlined AddChild: the game stores the parent and the first two colour floats block-relative, then the rest through n (after `add eax,8`), and loads 0x570868 earlier; the tail: the game returns true (`mov al,1`: `bool SetHelp`, needs every SetHelp stand-in changed with it; esc146 made `b` bool, which fixed the raw push of b: 43 -> 24); tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast, FeAddChildInlineC (worse 59: EAX/ECX swap of block/list), FeAddChildInlineE = C with `block++` before the colour (59, same swap); suspect: the original helper's node/block variable structure; best score 24)
+// FUNCTION: 0x000ca090 ?SetHelp@CB3HelpBarComponent@@ (NONMATCHING esc288 16 -> 15 with FeAddChildInlineF (`block++; n = block` before
+// the colour, as C_vt_003AB510's FeAddChildBlock): the parent store moved up to right after the size; left: the game stores the
+// parent between pos and size and does `add eax,8` before the colour stores (ours after them); parent-first gives the same code; entry (this=EAX, help=EBX, width=XMM0, ret 8), frame and the Alloc call match (esc76: promoted out of B3_MVP, SetHelpOne 0xC9F10 keeps MATCH with this body; the old R7d re-homing is gone). Left: the inlined AddChild: the game stores the parent and the first two colour floats block-relative, then the rest through n (after `add eax,8`), and loads 0x570868 earlier; the tail: the game returns true (`mov al,1`: `bool SetHelp`, needs every SetHelp stand-in changed with it; esc146 made `b` bool, which fixed the raw push of b: 43 -> 24); tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast, FeAddChildInlineC (worse 59: EAX/ECX swap of block/list), FeAddChildInlineE = C with `block++` before the colour (59, same swap); suspect: the original helper's node/block variable structure; best score 24)
 // Lays out a help box: a root node placed above the help text, and the text box sprite on it.
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
@@ -344,7 +378,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     int tex = g_feTexDict.m_textureId;
     Raw<float>(0x50) = width;
     m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
-    m_root = (CFeSpriteDef *)FeAddChildInlineB((CGt2dFrame *)tex);
+    m_root = (CFeSpriteDef *)FeAddChildInlineF((CGt2dFrame *)tex);
     FeResetRect(m_root);
     float w = g_fe_57087C;
     m_root->pos = CVec2(g_fe_570868 - w * 0.5f, g_fe_570848 - 14.0f);

@@ -843,7 +843,8 @@ void C_vt_003B11C8::Slot1() { ((CModelSlot1 *)this)->Func_18D790(); }
 // FUNCTION: 0x0018c3c0 ?Slot2@C_vt_003B11C8@@UAEXXZ
 void C_vt_003B11C8::Slot2() { ((CB3AICar *)this)->Func_18DD20(); }
 
-// FUNCTION: 0x0018c510 (NONMATCHING the pointToPoint byte is pushed via xor ecx,ecx / mov cl, the game uses xor eax,eax / mov al (+1 byte); all else identical; tried: bool/int/!= 0/unsigned char argument, inline_depth(0) (breaks CVec4 inlining), noinline GetPlayerCar view, real-body / EAX-clobbering Func_10A960 stand-in (no change); suspect: the Func_18C940 stand-in or its declaration, since Slot4 0x18C820 shows the same xor/mov pattern at its call; best score 15)
+// FUNCTION: 0x0018c510 (NONMATCHING esc288 behaviour fix: the byte is CRaceState +0x16 (0x73A19A, as Slot4 reads it), the
+// body read pointToPoint (+0x14) and the masked diff hid it; score unchanged at 15. The byte is pushed via xor ecx,ecx / mov cl, the game uses xor eax,eax / mov al (+1 byte); all else identical; tried: bool/int/!= 0/unsigned char argument, inline_depth(0) (breaks CVec4 inlining), noinline GetPlayerCar view, real-body / EAX-clobbering Func_10A960 stand-in (no change); suspect: the Func_18C940 stand-in or its declaration, since Slot4 0x18C820 shows the same xor/mov pattern at its call; best score 15)
 void CB3PlayerCar::Slot1()
 {
     CModelStateView *s = (CModelStateView *)this;
@@ -868,7 +869,7 @@ void CB3PlayerCar::Slot1()
                 s->m_27d4 = -1.0f;
                 CPlayerCar *car = g_carMgr.GetPlayerCar(m_27d0);
                 Func_10A960(car);
-                Func_18C940(this, g_raceState.pointToPoint);
+                Func_18C940(this, *((bool *)&g_raceState + 0x16));    // esc288: +0x16 (0x73A19A) as in Slot4, not pointToPoint (+0x14)
                 ((CVehicle *)car)->Func_11F890(1, 0);
             }
         } else {

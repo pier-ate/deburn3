@@ -2730,7 +2730,11 @@ void CB3SatNavComponent::Func_E09F0()
     }
 }
 
-// FUNCTION: 0x000e0ca0 ?Func_E0CA0@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc253 68 -> 16 (ddc's nx/ny locals stored after both
+// FUNCTION: 0x000e0ca0 ?Func_E0CA0@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc288 16 -> 8: the offset pair stored through a
+// `CVec2 *off` view like the scale pair (the +0x20 store now lands before the second cvt); left: only the dead [ebp-0x10] copy
+// of the second lookup's x, which the game stores right after +0x24 and ours after the g_fe4A1D64 store; tried (esc288): off view
+// declared at the top (8), `= CVec2(nx, ny)` (30), off->y computed in place (111), g_fe4A1D64 after 9B4/9B8 (15), nx store
+// before the second lookup (46), ny stored direct (14), named CVec2 lookup locals (16). esc253 68 -> 16 (ddc's nx/ny locals stored after both
 // lookups, CVec2 assignment to Active()); left: the +0x20 store before the second cvt and the dead [ebp-0x10] spill's place
 // (ddc 14, with D_ externs for the globals). Older: esc198 111 -> 68: the scale pair stored through a `CVec2 *` view (sc->x, sc->y) makes the game's reload of m_region/m_pos after the stores, and the box lookups read the members directly; left: XMM numbering (game s=XMM2 with the cvt in XMM0, ours s=XMM0) and the +0x20 store is scheduled before the third lookup; tried: offset pair through a second CVec2 view (131), sc[1] for the offset (134), ref-width local first (80), box local (111); earlier: region/pos copy locals, scale helper + named box locals)
 // Scales the picker so that the current layout box is 416 units wide, puts the offset at the
@@ -2744,8 +2748,9 @@ void CB3SatNavComponent::Func_E0CA0()
     Raw<char>(0x8E7) = 0;
     float nx = 0.0f - GetLayoutBoxPos(m_region, m_pos).x * s;
     float ny = 0.0f - GetLayoutBoxPos(m_region, m_pos).y * s;
-    Raw<float>(0x20) = nx;
-    Raw<float>(0x24) = ny;
+    CVec2 *off = &Raw<CVec2>(0x20);
+    off->x = nx;
+    off->y = ny;
     Raw<char>(0x8E4) = 5;
     Raw<float>(0x704) = 0.0f;
     g_fe4A1D64 = 0.0f;
