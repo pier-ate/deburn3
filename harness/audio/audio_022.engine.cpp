@@ -26,6 +26,8 @@ struct CSoundBankNode
 };
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 {
+    // esc314: audio_015's shape (CONV_STACK(flags) + a copy of flags made before the walk + id used
+    // after the loop) keeps id in a register, but EDI (game EBX): 39 -> 41, so not kept.
     CONV_STACK(flags);
     for (CSoundBankNode *node = *(CSoundBankNode **)&m_pad[0x34]; node; node = node->next) {
         if (node->loaded) {

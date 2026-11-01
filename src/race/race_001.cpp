@@ -644,7 +644,19 @@ void FlowResetWeights(CFlowRecord *rec)
         rec->SumWeights((CFlowNode *)((char *)p - 0x14));
 }
 
-// FUNCTION: 0x00164830 (NONMATCHING: esc203 44 -> 40 with the g_k3A7950/g_k38994C objects; for-loops unroll (572); unsigned char reload of the kind for the ==4 test: 44; earlier: the original walks a pointer based at the entry's car member (best = esi-0x40) and reloads car->kind for the second test, ours bases the pointer on the entry and keeps kind in CL; rec arrives in ECX not EDX; tried: pointer do-while, index do-while/for, no car local, local kind, slot-struct walk, char kind local (44, same), switch case 1..4 (77, range check); suspect: an inline helper returning bool for the 1..4 test (untested); best score 44)
+// An entry seen from its car member (+0x40): the game's loop walks this pointer.
+struct CFlowEntryTailV
+{
+    CFlowCarV *m_car;                   // entry +0x40
+    char       pad04[0x10 - 0x04];
+    float      m_50;                    // entry +0x50
+    float      m_54;                    // entry +0x54
+};
+
+// FUNCTION: 0x00164830
+// esc314: the loop walks a view based at the entry's car member (best = t - 0x40), counts with a
+// copy of n (rec then arrives in EDX), and the ==4 test reads t->m_car->m_kind, not car->m_kind:
+// the different expression tree is what makes the game reload the kind byte.
 // The entry of the record whose car is fastest (above 20 in display units), among cars of kinds
 // 1..4 that are inside the [0, 1.5) window; null if none (this=EDX).
 CFlowEntry *FlowFastestEntry(CFlowRecord *rec)
@@ -654,22 +666,23 @@ CFlowEntry *FlowFastestEntry(CFlowRecord *rec)
     float bestSpeed = g_k3A7950;        // 20 mph
     int n = r->m_numEntries;
     if (n > 0) {
-        CFlowEntryV *e = r->m_entries;
+        CFlowEntryTailV *t = (CFlowEntryTailV *)&r->m_entries[0].m_car;
+        int left = n;
         do {
-            CFlowCarV *car = e->m_car;
+            CFlowCarV *car = t->m_car;
             if (car->m_kind == 1 || car->m_kind == 2 || car->m_kind == 3 || car->m_kind == 4) {
-                if (!(car->m_kind == 4 && car->m_2428)) {
-                    if (e->m_50 > 0.0f && e->m_54 < 1.5f) {
+                if (!(t->m_car->m_kind == 4 && car->m_2428)) {
+                    if (t->m_50 > 0.0f && t->m_54 < 1.5f) {
                         float speed = car->m_speed * g_k38994C;
                         if (speed > bestSpeed) {
-                            best = e;
+                            best = (CFlowEntryV *)((char *)t - 0x40);
                             bestSpeed = speed;
                         }
                     }
                 }
             }
-            e++;
-        } while (--n);
+            t = (CFlowEntryTailV *)((char *)t + sizeof(CFlowEntryV));
+        } while (--left);
     }
     return (CFlowEntry *)best;
 }
@@ -1536,7 +1549,7 @@ struct __declspec(align(16)) AlignedPlanes
 };
 #define FLOWPART_CTX(p) (*(char **)((char *)(p)->m_context + 0x40))
 
-// FUNCTION: 0x00166da0 (NONMATCHING: esc203 110 -> 37: BuildFrustumPlanes stand-in out on the stack (45) and offset.x stored in each arm (37); left: the stand-in still takes window=EAX/cam=ECX (game cam=ECX/window=EDX) so the call set-up differs, the Tan temp/offset.x slots; y * g_k3A55F8 (the game's object) costs 5 in the harness (opaque load not folded into mulss); earlier: frame/branch shape matches but part arrives in EDX (copied to EDI) and the planes address is kept in ESI, the original has part=ESI direct and re-lea of the planes address at each use; 0.5/0.0174533 products also stay separate there; tried: CFlowSnapshot member vs CFlowPartState member, aligned wrapper vs dead CVec4, separate fov multiplies, CVec2 pointer read)
+// FUNCTION: 0x00166da0 (NONMATCHING: esc314 37 -> 31: the BuildFrustumPlanes stand-in homes cam=ECX/window=EDX with a pinned __fastcall sink (esc293), so the call set-up now agrees; left: the Tan input/output temps sit 4 lower than the game's (game: tan out = offset.x slot) and y*0.75 is scheduled before the near/far loads (game after); no help from g_k3A55F8 (36), the y store inside the argument list via a forceinline helper (31), near/far locals (36); esc203 110 -> 37: BuildFrustumPlanes stand-in out on the stack (45) and offset.x stored in each arm (37); left: the stand-in still takes window=EAX/cam=ECX (game cam=ECX/window=EDX) so the call set-up differs, the Tan temp/offset.x slots; y * g_k3A55F8 (the game's object) costs 5 in the harness (opaque load not folded into mulss); earlier: frame/branch shape matches but part arrives in EDX (copied to EDI) and the planes address is kept in ESI, the original has part=ESI direct and re-lea of the planes address at each use; 0.5/0.0174533 products also stay separate there; tried: CFlowSnapshot member vs CFlowPartState member, aligned wrapper vs dead CVec4, separate fov multiplies, CVec2 pointer read)
 // Builds the view frustum for a snapshot (field of view from +0xB8, or the key's own window when `a`
 // is false) and returns the flow weight of the entries inside it: through the step callback when
 // `b`, else through the sphere-tree query (this=ECX the snapshot, part=ESI, a=AL, b on the stack, ret 4).

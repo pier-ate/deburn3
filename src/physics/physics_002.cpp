@@ -2599,7 +2599,7 @@ void CPartDyn::Func_12C860()
 }
 
 
-// FUNCTION: 0x0012d460 (NONMATCHING esc182: PartAnchor(...) * 0.5f in the expression reads the result through EAX as the game does, 47 -> 42; esc200: no `pose = m_pose` local (every m_pose access from this) gives the game's this=ESI / index=EDI homes, 42 -> 37; left: the first m_model load is scheduled after `shl eax,6; mov edi,eax` (game: before), and the game loads m_pose into EAX early (before the t-slot store) and copies it to EDI after the subss; tried (esc200): pose local before `s = d * t` (70), a `CMatrix *m = &m_pose->mats[0x1F]` (52), an origin-x local, Dot inline in the product, the r sub as its own statement (all 37); earlier: wide as bool/uchar, a/b declaration order and unsigned; best score 37)
+// FUNCTION: 0x0012d460 (NONMATCHING esc314 37 -> 26: d = Vec4Sub(ent[b], ent[a]) (reference args) loads m_model before the index shl as the game does; left: the game loads m_pose into EAX early (during the t-slot reload) and moves it to EDI after the subss, ours homes it in EDI and copies to EAX; no change from Vec4Add(ent[a], d * t) or a CMatrix & to mats[0x1F]; esc182: PartAnchor(...) * 0.5f in the expression reads the result through EAX as the game does, 47 -> 42; esc200: no `pose = m_pose` local (every m_pose access from this) gives the game's this=ESI / index=EDI homes, 42 -> 37; left: the first m_model load is scheduled after `shl eax,6; mov edi,eax` (game: before), and the game loads m_pose into EAX early (before the t-slot store) and copies it to EDI after the subss; tried (esc200): pose local before `s = d * t` (70), a `CMatrix *m = &m_pose->mats[0x1F]` (52), an origin-x local, Dot inline in the product, the r sub as its own statement (all 37); earlier: wide as bool/uchar, a/b declaration order and unsigned; best score 37)
 // The point of the part chain's edge (a, b) nearest to the model's reference point (ent[3]),
 // with x blended by the pose's length scale, then moved by the end anchor: (p - pose origin) + anchor / 2.
 CVec4 CPartFxEnd::EdgeAnchor(int edge)
@@ -2628,8 +2628,7 @@ CVec4 CPartFxEnd::EdgeAnchor(int edge)
         wide = false;
         break;
     }
-    CVec4 d;
-    d.v = _mm_sub_ps(m_model->ent[b].b.v, m_model->ent[a].b.v);
+    CVec4 d = Vec4Sub(m_model->ent[b].b, m_model->ent[a].b);
     d.x = 0.0f;
     d.Normalise();
     CVec4 diff;

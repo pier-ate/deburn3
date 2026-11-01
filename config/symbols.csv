@@ -555,7 +555,7 @@ address,name,kind,convention,confidence,source,notes
 0x0001B4A0,CRaceStats::Record,func,this=eax event=edx flag=bl,likely,harness/gamemodes/gamemodes_005.drv.cpp,
 0x0001D2C0,IsGoalMet,func,set=edx goal=edi ret=al,likely,harness/gamemodes/gamemodes_005.drv.cpp,
 0x0044D620,g_raceStats,data,,likely,src/gamemodes/gamemodes_005.cpp,profile+0xB00
-0x0044CFBC,g_goalSet,data,,likely,src/gamemodes/gamemodes_005.cpp,
+0x0044CFBC,g_profile,data,SProfileRecord*,likely,include/game/savegame.h,current profile record; the game stores 0x44CB20 into it (0x15CC9 0x161D5); formerly also g_goalSet (esc315)
 0x00027CC0,C_vt_003A93E8::OnRacerResult,func,slot 18 ret 8 (this unused),matched,src/gamemodes/gamemodes_008.cpp,also 0x3A9C40
 0x00197750,CRaceProgress::SetResult,func,result=eax this=stack ret 4,likely,harness/gamemodes/gamemodes_008.drv.cpp,ps2name=CB3Score::HandleCrashStart(CB3CrashStartInfo*)
 0x00028900,CGameModeC::ResetForRace,func,thiscall slot 27,matched,src/gamemodes/gamemodes_012.cpp,
@@ -3237,7 +3237,7 @@ address,name,kind,convention,confidence,source,notes
 0x000FCB30,CNetSession::Func_FCB30,function,stdcall-this-on-stack,low,p79_game,not decompiled
 0x0013EF40,CVehicleAudioMgr::Func_13EF40,function,custom(eax=this),low,p79_game,not decompiled
 0x001CFF7A,MmFreeContiguousMemory,import-thunk,stdcall,high,p79_game,xboxkrnl ordinal 171
-0x0060EA28,g_entityClockFlag,data,bool,medium,p79_game,race-clock running latch (byte after g_raceClock fields)
+0x0060EA28,g_raceClock.m_running,data,bool,likely,p79_game,= g_raceClock.m_running (CRaceClock +0x28; Update 0x1B5AC0 reads [ecx+0x28]); alias g_entityClockFlag retired (esc310/esc315)
 0x00197A20,ScoreTakedownEvent,function,custom progress=EDI,likely,p81_score,counters + boost + points
 0x00199BE0,ScoreComboPostB,function,custom this=ESI,likely,p81_score,Post(0x35)
 0x00199CA0,ScoreComboPostC,function,custom this=ESI,likely,p81_score,Post(0x36)
@@ -4356,7 +4356,7 @@ address,name,kind,convention,confidence,source,notes
 0x0049C11C,g_frameInterval,data,int,guess,p245_game,20 on PAL 50 Hz else 16 (written by CB3Game::Init)
 0x004A1EB8,g_frameCountNext,data,int,guess,p245_game,g_frameCount+4; zeroed in CB3Game::Init
 0x00499E48,g_499E48,data,int,guess,p245_game,zeroed in CB3Game::Init
-0x0044CB20,g_profileBuf44CB20,data,char[],guess,p245_game,g_profile points here after CB3Game::Init
+0x0044CB20,g_profileBuf44CB20,data,SProfileRecord,likely,p245_game,the live SProfileRecord (0x49C bytes; g_profile at +0x49C points here after CB3Game::Init)
 0x001A10E0,CB3TrafficSystem::ResetAll,function,thiscall-esi,medium,p246_world,clears drivers/cars/nodes (ring buffers) and lane tables; called from CB3World::Construct 0x1A9CF9
 0x001A3AE0,StepSectionLoad,function,stdcall,medium,p246_world,staged (8 stages) per-section loader: lights/spans/node values/times/tables/lane infos/events; callers 0x1A1B43 0x1A22BC
 0x001A0B70,TrafficCarLaneOffset,function,custom-esi,medium,p246_world,steering offset toward closest slower car on lane/neighbour lanes; caller 0x19FE03
