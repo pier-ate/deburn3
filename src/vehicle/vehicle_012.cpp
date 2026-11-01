@@ -69,7 +69,7 @@ struct CResultCar
     CResultCarDef *m_CC0;               // +0xCC0
 };
 
-// FUNCTION: 0x0018ea50 (NONMATCHING logic complete; the game keeps camPos in a stack slot (subps with a memory operand), n spilled to [esp+0x1c] with the rank counter in EBX, and a 0x10 larger frame; ours holds camPos in XMM3 and n in EBX; tried: _mm_sub_ps vs Vec4Sub, diff hoisted to function scope, n declared before camPos; esc174: ResultLengthOf as a COMDAT (`inline __declspec(noinline)`) 323 -> 284)
+// FUNCTION: 0x0018ea50 (NONMATCHING esc295 284 -> 282: IsAhead 0x194200 called as the member r->progress.IsAheadOf(&other->progress) (this=EDX set last, as the game's ECX-first set-up; esc293 rule), driver stand-in unpinned + FSink; logic complete; the game keeps camPos in a stack slot (subps with a memory operand), n spilled to [esp+0x1c] with the rank counter in EBX, and a 0x10 larger frame; ours holds camPos in XMM3 and n in EBX; tried: _mm_sub_ps vs Vec4Sub, diff hoisted to function scope, n declared before camPos; esc174: ResultLengthOf as a COMDAT (`inline __declspec(noinline)`) 323 -> 284)
 // Draws the "place" tag above every other racer's car for local racer `view` (EAX), nearest last:
 // sorts the cars by distance from the camera, ranks each one (the session's own ranking when it
 // has one, else the racer's rank) and draws the tag with the text for that place.
@@ -120,7 +120,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                     place = 0;
                     for (int j = 0; j < n; j++) {
                         CResultRacer *r = (CResultRacer *)g_raceState.racers[j];
-                        if (r != other && RaceProgressAhead(&other->progress, &r->progress) && !r->progress.finished)
+                        if (r != other && r->progress.IsAheadOf(&other->progress) && !r->progress.finished)
                             place++;
                     }
                 } else {

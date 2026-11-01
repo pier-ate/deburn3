@@ -588,7 +588,7 @@ address,name,kind,convention,confidence,source,notes
 0x001BB6B0,CLobbyClient::QueryPlayers,func,thiscall ret 0x18,likely,disasm,
 0x0018E820,CRaceResults::Init,func,this=esi ret=al,matched,src/vehicle/vehicle_011.cpp,world+0x126B50
 0x0018E860,CompareRacers,func,cdecl,guess,src/vehicle/vehicle_011.cpp,NONMATCHING
-0x00194200,CRaceProgress::IsAhead,func,b=ecx a=edx ret=al,likely,disasm,
+0x00194200,CRaceProgress::IsAheadOf,method,"this(a)=edx b=ecx ret=al",matched,src/score/score.cpp,whether this is ahead of b (was the free RaceProgressAhead(b, a))
 0x0018FE20,CCarControls::Pack,func,this=edi out=esi ret 4,matched,src/vehicle/vehicle_013.cpp,
 0x0018FE80,CCarControls::PackFull,func,this=edi out=esi ret 4,matched,src/vehicle/vehicle_013.cpp,
 0x0018FEF0,UnpackControls,func,custom(in=EAX c=ECX; ret AL),medium,src/vehicle/vehicle_013.cpp,free function (esc102: set-up order); MATCH

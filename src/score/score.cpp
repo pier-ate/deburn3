@@ -975,10 +975,13 @@ void ScoreWindowAwards(CRaceProgress *p)
     RawAt<bool>(p, 0x5E6) = false;
 }
 
-// FUNCTION: 0x00194200 ?RaceProgressAhead@@YI_NPBUCRaceProgress@@0@Z
-// Whether `a` is ahead of `b` (b=ECX, a=EDX).
-bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a)
+// FUNCTION: 0x00194200 ?IsAheadOf@CRaceProgress@@QBE_NPBU1@@Z
+// Whether this (`a`, EDX) is ahead of `b` (ECX). The game calls it as a member (ECX set before EDX at
+// every site: esc293); it was the free __fastcall RaceProgressAhead(b, a) here, which left the member
+// undefined in the MVP link (the IsAheadOf trap).
+bool CRaceProgress::IsAheadOf(const CRaceProgress *b) const
 {
+    const CRaceProgress *a = this;
     if (a->state == 3 && RawAt<int>((void *)a, 8) == 1) {
         if (b->state == 3 && RawAt<int>((void *)b, 8) == 1)
         {

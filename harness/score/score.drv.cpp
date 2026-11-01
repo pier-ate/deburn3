@@ -332,7 +332,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 60) ScorePositionAwards(&a->progress);
     if (k == 61) Func_197840(&a->progress);
     if (k == 62) ScoreWindowAwards(&a->progress);
-    if (k == 63 && RaceProgressAhead(&a->progress, &b->progress)) r += 6;
+    if (k == 63 && b->progress.IsAheadOf(&a->progress)) r += 6;
     if (k == 64 && Func_197EA0(a, b)) r += 7;
     if (k == 65) a->progress.Func_1986A0(slot);
     if (k == 70) ScoreShuntAward(&a->progress);

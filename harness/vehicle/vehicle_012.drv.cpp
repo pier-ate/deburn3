@@ -42,14 +42,18 @@ CRaceState g_raceState;                 // 0x0073A184
 CRacerSlotRec g_slotCars[8];            // 0x0064B380
 CViewCamera *g_currentView;             // 0x004D6520
 
-// 0x194200: b=ECX, a=EDX, leaf.
-bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a)
+// 0x194200: b=ECX, this=EDX, leaf. Unpinned member (esc295, esc293 rule: the game sets ECX (b) before EDX, so
+// EDX is `this`); a pinned __fastcall sink homes the registers.
+static int g_fsA, g_fsB;
+static void __fastcall FSink(const void *x, const void *y) { g_fsA = (int)x; g_fsB = (int)y; }
+PIN_FUNC(FSink);
+bool CRaceProgress::IsAheadOf(const CRaceProgress *b) const
 {
-    if (a->state == 3 && b->state == 3)
-        return a->rank < b->rank;
-    return a->lap > b->lap;
+    FSink(b, this);
+    if (state == 3 && b->state == 3)
+        return rank < b->rank;
+    return lap > b->lap;
 }
-PIN_FUNC(RaceProgressAhead);
 
 void *volatile harness_escape[] = { &g_raceState, g_slotCars, &g_breakerState, &g_session, &g_tracker, &g_hudCarCount, g_hudCars, &g_2dState8F, &g_2dBatchCount };
 
