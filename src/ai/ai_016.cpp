@@ -1023,7 +1023,7 @@ bool UpdateCurrentSegment(CAIPlanner *pl)
         }
     }
 
-    unsigned flags = KeyNodeFlags(node, seg, (CKeyCtx *)&carPos);
+    unsigned flags = seg->KeyNodeFlags(node, (CKeyCtx *)&carPos);
     if (flags & 4) {
         CRoadSeg *s = seg;
         CRoadTrack *t = s->m_track;
@@ -1875,15 +1875,15 @@ bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsi
     return true;
 }
 
-// FUNCTION: 0x00174050 (matched: `flags` declared first puts it in EAX and ctx in EBX; the four CVec4 temporaries are declared up front, the negation applies to the Cross result in one expression)
+// FUNCTION: 0x00174050 (matched; esc293: a CRoadSeg member, unpinned, so LTCG homes node=ECX, this=EDX; `flags` declared first puts it in EAX and ctx in EBX; the four CVec4 temporaries are declared up front, the negation applies to the Cross result in one expression)
 // Classifies the key node `node` of `seg` against the position `ctx` (a CVec4): returns a mask: 4 = continue
 // forwards along the node list, 8 = backwards, 1 / 2 = leave the segment through link 0 / 1. Each bit is the
 // side of a lane edge (the edge's flat right vector against the offset from its start point) the position is on.
-unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
+unsigned CRoadSeg::KeyNodeFlags(unsigned short node, CKeyCtx *ctx)
 {
     // The point table holds one index pair per node: this node's (left0, right0) and the next node's (left1, right1).
     unsigned flags = 0;
-    const unsigned short *indices = (const unsigned short *)seg->m_track->m_points + 2 * node;
+    const unsigned short *indices = (const unsigned short *)m_track->m_points + 2 * node;
     CVec4 backEdge;
     CVec4 rightEdgeNormal;
     CVec4 leftEdgeNormal;
@@ -1922,7 +1922,7 @@ unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ct
 #undef PT
 #undef POS
 
-// FUNCTION: 0x00175570 ?KeyLookup@@YIPAUCKeyHandle@@GIPAGPAUCKeyCtx@@@Z (NONMATCHING esc259: 119 -> 24 with ddc's body (for loop re-calling KeyNodeFlags in the increment, cur an unsigned short, arms index the nodes by cur, from set before node); left only from EBX vs node EDI swapped (tried: declaration orders 24-29, unsigned from 24, seg declared last 56); earlier: ops, branches and arm order match; register homes differ: the game keeps node in EBP (xor ebp,ebp; mov bp,[idx]) and reloads ctx from its stack slot for every KeyNodeFlags call, with EDI a free temp for the next node, ours keeps ctx in EBP and the node in EDI and splits the loop-entry loads; tried: next-node ushort locals per arm, CONV_STACK(idx/ctx), volatile ctx (count then moves to EBP); permuter candidate)
+// FUNCTION: 0x00175570 ?KeyLookup@@YIPAUCKeyHandle@@GIPAGPAUCKeyCtx@@@Z (NONMATCHING esc293: 24 -> 22 with KeyNodeFlags a CRoadSeg member; esc259: 119 -> 24 with ddc's body (for loop re-calling KeyNodeFlags in the increment, cur an unsigned short, arms index the nodes by cur, from set before node); left only from EBX vs node EDI swapped (tried: declaration orders 24-29, unsigned from 24, seg declared last 56); earlier: ops, branches and arm order match; register homes differ: the game keeps node in EBP (xor ebp,ebp; mov bp,[idx]) and reloads ctx from its stack slot for every KeyNodeFlags call, with EDI a free temp for the next node, ours keeps ctx in EBP and the node in EDI and splits the loop-entry loads; tried: next-node ushort locals per arm, CONV_STACK(idx/ctx), volatile ctx (count then moves to EBP); permuter candidate)
 // Walks the road from `seg` (passed as `id`) and node *idx towards the node that `ctx` is nearest (at most 0x80
 // steps, never reversing the direction it came from), writes that node to *idx and returns its segment.
 CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
@@ -1933,7 +1933,7 @@ CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned 
     int count = 0;
     unsigned short cur = node;
     unsigned flags;
-    for (flags = KeyNodeFlags(node, seg, ctx); flags; flags = KeyNodeFlags(node, seg, ctx)) {
+    for (flags = seg->KeyNodeFlags(node, ctx); flags; flags = seg->KeyNodeFlags(node, ctx)) {
         if (0x80 == ++count) {
             break;
         }
@@ -2564,7 +2564,9 @@ static __forceinline CRoadSeg *RoadAdvanceNodeInl(signed char delta, unsigned sh
     return r;
 }
 
-// FUNCTION: 0x001756e0 ?KeyLookupSeg@@YIPAUCRoadSeg@@HPAU1@PAGPAUCKeyCtx@@@Z (NONMATCHING esc267 score 2: the loop's KeyNodeFlags takes `node` (the game's EBP, `mov ebp,edi` = node = cur), not cur; left only the set-up order: the game sets ECX (node) before EDX (seg) at every KeyNodeFlags site that sets both (0x16D66E, 0x1756AE, 0x175830), ours EDX first = R9 says seg is declared after node's register... i.e. KeyNodeFlags is probably a CRoadSeg member (this = seg set last, in EDX): needs the 0x174050 declaration, its 8 call sites and ai_014's stand-in changed; esc256 8 -> 2: RoadAdvanceNode 0x174F70 declared (node, delta, seg) - the game sets DL (delta) before EDI (&cur), right to left in declaration order (R9); 0x174F70 MATCH kept; left: at the KeyNodeFlags call cur is in EDI, the game's in EBP (mov ecx,ebp before mov edx,esi); esc252 118 -> 8 (ddc's form): unsigned short node/cur, a forceinline RoadAdvanceNodeInl returning seg/0 for the forward step, each branch `s = step(&cur); if (!s) break; node = cur; seg = s;`, flags re-read with cur; left: RoadAdvanceNode's `or dl,0xff` before `lea edi` and cur in EDI where the game has EBP at the KeyNodeFlags call (ddc 8 too); before: branch/call structure and ops match except two things: the game does not know seg != 0 after the in-line forward step (one shared `test eax,eax` before `from = 4`, the first StepLink success jumps past it) where ours drops the test and duplicates `mov ebx,4`, and the register homes of the 0x175570 sibling (node in EBP via xor ebp,ebp/mov bp,[idx], ctx re-read from its slot, edi = next) differ in the prologue; tried: forceinline AdvanceNode(+1) helper (test appears but node moves to memory, worse), node/cur/next variable layouts, PIN_FUNC(KeyNodeFlags); esc228 declaration orders: __fastcall (unused, seg, idx, ctx) 118, plain (idx, ctx, seg) 121, (seg, idx, ctx) 121: seg's EDX is not the declaration (the game forwards it to KeyNodeFlags' EDX and loads idx into EAX first; ours copies seg EAX->ESI before the idx load): a body cause; permuter candidate)
+// FUNCTION: 0x001756e0 ?KeyLookupSeg@@YIPAUCRoadSeg@@HPAU1@PAGPAUCKeyCtx@@@Z
+// (matched esc293: KeyNodeFlags 0x174050 is an unpinned CRoadSeg member (this=EDX set up last, after node's ECX), not
+// a free __fastcall(node, seg, ctx), which sets EDX first. History: esc267 score 2: the loop's KeyNodeFlags takes `node` (the game's EBP, `mov ebp,edi` = node = cur), not cur; esc256 8 -> 2: RoadAdvanceNode 0x174F70 declared (node, delta, seg) - the game sets DL (delta) before EDI (&cur), right to left in declaration order (R9); 0x174F70 MATCH kept; left: at the KeyNodeFlags call cur is in EDI, the game's in EBP (mov ecx,ebp before mov edx,esi); esc252 118 -> 8 (ddc's form): unsigned short node/cur, a forceinline RoadAdvanceNodeInl returning seg/0 for the forward step, each branch `s = step(&cur); if (!s) break; node = cur; seg = s;`, flags re-read with cur; left: RoadAdvanceNode's `or dl,0xff` before `lea edi` and cur in EDI where the game has EBP at the KeyNodeFlags call (ddc 8 too); before: branch/call structure and ops match except two things: the game does not know seg != 0 after the in-line forward step (one shared `test eax,eax` before `from = 4`, the first StepLink success jumps past it) where ours drops the test and duplicates `mov ebx,4`, and the register homes of the 0x175570 sibling (node in EBP via xor ebp,ebp/mov bp,[idx], ctx re-read from its slot, edi = next) differ in the prologue; tried: forceinline AdvanceNode(+1) helper (test appears but node moves to memory, worse), node/cur/next variable layouts, PIN_FUNC(KeyNodeFlags); esc228 declaration orders: __fastcall (unused, seg, idx, ctx) 118, plain (idx, ctx, seg) 121, (seg, idx, ctx) 121: seg's EDX is not the declaration (the game forwards it to KeyNodeFlags' EDX and loads idx into EAX first; ours copies seg EAX->ESI before the idx load): a body cause; permuter candidate)
 // Same walk as KeyLookup (0x175570) but with the forward step (AdvanceNode, +1) expanded in line and
 // the other steps (RoadAdvanceNode -1, StepLink 0/1) called: starts at node *idx of `seg` (EDX), follows
 // the key flags towards the node nearest ctx (at most 0x80 steps, never reversing), writes the node to *idx
@@ -2576,7 +2578,7 @@ CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *start, unsigned short *
     int from = 16;
     int count = 0;
     unsigned short cur = node;
-    unsigned flags = KeyNodeFlags(node, seg, ctx);
+    unsigned flags = seg->KeyNodeFlags(node, ctx);
     while (flags) {
         if (++count == 0x80)
             break;
@@ -2617,7 +2619,7 @@ CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *start, unsigned short *
             seg = s;
             from = 2;
         }
-        flags = KeyNodeFlags(node, seg, ctx);
+        flags = seg->KeyNodeFlags(node, ctx);
     }
     *idx = node;
     return seg;
@@ -2818,7 +2820,7 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
 void CAILaneView::After(unsigned short node, CVec4 *at, int unk, CVec4 *out)
 {
     CRoadSeg *seg = (CRoadSeg *)this;
-    unsigned f = KeyNodeFlags(node, seg, (CKeyCtx *)at);
+    unsigned f = seg->KeyNodeFlags(node, (CKeyCtx *)at);
     int side;
     if (f & 1) {
         side = 0;

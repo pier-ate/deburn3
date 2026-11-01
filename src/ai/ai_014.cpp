@@ -443,7 +443,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     }
     unsigned f;
     do {
-        f = KeyNodeFlags(node, seg, ctx);
+        f = seg->KeyNodeFlags(node, ctx);
         if (f == 0 || ++iter == 0x80)
             break;
         if (f & 4) {
@@ -493,7 +493,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         }
     } while (f != 0);
 
-    if (KeyNodeFlags(node, seg, ctx) == 0) {
+    if (seg->KeyNodeFlags(node, ctx) == 0) {
         CAIAvoidRacer *r = map->m_racer;
         CRoadSeg *rl = (CRoadSeg *)r->m_lane;
         rn = r->m_seg;

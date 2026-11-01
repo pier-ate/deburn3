@@ -346,9 +346,9 @@ extern "C" __declspec(dllexport) bool HarnessEntry31(CRoadTrack *t, unsigned sho
 
 // Key callees of 0x174960 (shapes copied from harness/camera/cameratuning.drv.cpp).
 // 0x175570: ECX unused, id in EDX, idx and ctx on the stack, ret 8 (a plain __fastcall: pinned).
-// 0x174050 KeyNodeFlags: real body in src (kept __fastcall by PIN_FUNC below).
+// 0x174050 CRoadSeg::KeyNodeFlags: real body in src, unpinned (esc293: LTCG homes node=ECX, this=EDX and the
+// callers set ECX up first, as the game's do; the old PIN_FUNC'd __fastcall set EDX first).
 PIN_FUNC(KeyLookup);
-PIN_FUNC(KeyNodeFlags);
 
 // 0x18d68f: idxp=EAX, ctx=ESI, push 0, out, flag, handle slot.
 // Both game callers (0x18D0E0, 0x18D790) are realign16 frames: call it from an aligned helper (esc160/esc190).
@@ -536,7 +536,7 @@ extern "C" __declspec(dllexport) unsigned HarnessEntrySide(CAILaneView *v, CVec4
 
 extern "C" __declspec(dllexport) unsigned HarnessEntryKeyFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
 {
-    return KeyNodeFlags(node, seg, ctx);
+    return seg->KeyNodeFlags(node, ctx);
 }
 
 // 0x171b92: CB3AIDriver::Update calls CalculateDesiredSpeed with this=EAX.

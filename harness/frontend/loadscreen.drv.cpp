@@ -167,18 +167,19 @@ void *volatile g_ldEsc63050[] = { g_feViewMem464730, &g_feColourScale3FFE70, &g_
 int        g_feNextLayer;               // 0x00557A54
 CFeWidget *g_feWidgets;                 // 0x00557A58
 void *volatile g_ldEsc60570[] = { &g_feNextLayer, &g_feWidgets };
-// 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10.
-void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, int numPools, int layers, void *mem)
+// 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10. Unpinned LTCG-custom
+// (esc268/esc293): the pinned __fastcall sink homes totalSize=ECX, nodeCount=EDX on entry.
+static void __fastcall ISVRegs(int totalSize, int nodeCount) { g_ldSink = (void *)(totalSize * nodeCount); }
+PIN_FUNC(ISVRegs);
+void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int layers, void *mem)
 {
     CONV_STACK(view); CONV_STACK(numPools); CONV_STACK(layers); CONV_STACK(mem);
-    g_ldSink = (void *)totalSize;
-    g_ldSink = (void *)nodeCount;
+    ISVRegs(totalSize, nodeCount);
     g_ldClob();
     g_ldSink = view;
     g_ldSink = mem;
     g_ldSink = (void *)(numPools + layers);
 }
-PIN_FUNC(InitSpriteView);
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
 {
     g_out[0] = NextList0(&g_frontEndRequest, g_frontEndRequest.m_list0[0], g_hudPlainMode);

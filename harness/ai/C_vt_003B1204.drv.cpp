@@ -50,20 +50,22 @@ void SetMasterMatrix(SMatHolder *h, const SMat4 *src) { g_fsinkMM((int)src, (int
 // 0x18DD20: this=ECX, caller-pop (the family base's own slot 2, virtual: esc56).
 void CModelBase::Slot2() { CB3AICar *d = (CB3AICar *)this; g_sink = d->m_2464; g_fp(); g_sink = d->m_2410; g_sink = d->m_2464; }
 
-// 0x18E2F0: node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10.
+// 0x18E2F0 CRoadSeg::FindFreeRoadNode: node=ECX, this=EDX, self/flag/outSeg/outNode on the stack, ret 0x10.
+// esc293: an unpinned member (`this` set up last, as at the game's 3 call sites); the pinned __fastcall sink homes
+// node=ECX, this=EDX on entry. (esc291: a free __fastcall had to be pinned, and then set EDX up first.)
 static void *volatile g_ffEsc[2];
-bool __fastcall FindFreeRoadNode(unsigned short node, CRoadSeg *seg, CRacer *self, bool flag,
-                                 CRoadSeg **outSeg, unsigned short *outNode)
+static void __fastcall FindFreeRoadNodeRegs(unsigned short node, CRoadSeg *seg) { g_sink = node + (int)seg; }
+PIN_FUNC(FindFreeRoadNodeRegs);
+bool CRoadSeg::FindFreeRoadNode(unsigned short node, CRacer *self, bool flag, CRoadSeg **outSeg,
+                                unsigned short *outNode)
 {
     CONV_STACK(self); CONV_STACK(flag); CONV_STACK(outSeg); CONV_STACK(outNode);
+    FindFreeRoadNodeRegs(node, this);
     g_ffEsc[0] = outSeg; g_ffEsc[1] = outNode;
-    g_sink = node + (int)seg + (int)self + flag;
+    g_sink = (int)self + flag;
     g_fp();
     return g_sink != 0;
 }
-// esc291: unpinned, LTCG re-homed the stand-in (node=EDX, seg pushed as a fifth stack dword); the game's
-// 0x1709F0 call sites pass node=ECX, seg=EDX (vehiclemodel.drv.cpp pins it the same way).
-PIN_FUNC(FindFreeRoadNode);
 // 0x18E3E0: self on the stack, ret 4.
 void __stdcall Func_18E3E0(CB3PlayerCar *self) { CONV_STACK(self); g_fp(); g_sink = (int)self; }
 CRoadSeg g_roadSegs[256];               // 0x0060EA2C

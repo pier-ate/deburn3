@@ -75,9 +75,12 @@ void Set2DStateA(int index);                                        // 0x001C847
 void Set2DStateB(int index);                                        // 0x001C83D0 (index=ESI)
 unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev);        // 0x001C6320 (rec=EDI, prev=EDX)
 unsigned Pack2DColour(const CVec4 *c);                              // 0x001C6920 (c=ECX)
-// 0x001C6660: totalSize=ECX, nodeCount=EDX, the rest on the stack (ret 0x10).
-void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, int numPools, int layers,
-                               void *mem);
+// 0x001C6660: totalSize=ECX, nodeCount=EDX, the rest on the stack (ret 0x10). An LTCG-custom function with
+// nodeCount declared FIRST: every game caller (0x15C85, 0x52849, 0x63062) sets ECX (totalSize) up before EDX
+// (nodeCount), and call sites set register args up right to left in declaration order; an explicit __fastcall
+// (totalSize, nodeCount) sets EDX first (esc268/esc293). Never pin it.
+void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int layers,
+                              void *mem);
 
 void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs);   // 0x001C81C0 (tris=EAX, colour=ECX)
 

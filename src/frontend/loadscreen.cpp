@@ -1887,13 +1887,14 @@ static inline void SetColourI(CVec4 &c, int r, int g, int b, float a)
     c.w = a;
 }
 
-// FUNCTION: 0x00063050 ?Func_63050@CFeFade@@ (NONMATCHING score 2: only the InitSpriteView ECX/EDX set-up order; esc268: MATCH in a scratch harness with InitSpriteView declared `__stdcall (nodeCount, totalSize, view, numPools, layers, mem)` (unpinned, body homing totalSize=ECX, nodeCount=EDX): the game sets ECX up first at all 3 call sites (0x15C85, 0x52849, 0x63062), i.e. totalSize is declared after nodeCount; waits on the twod.h/render2d_006 declaration change)
+// FUNCTION: 0x00063050 ?Func_63050@CFeFade@@
+// (matched esc293 with InitSpriteView declared `__stdcall (nodeCount, totalSize, ...)`, unpinned. History: score 2: only the InitSpriteView ECX/EDX set-up order; esc268: MATCH in a scratch harness with InitSpriteView declared `__stdcall (nodeCount, totalSize, view, numPools, layers, mem)` (unpinned, body homing totalSize=ECX, nodeCount=EDX): the game sets ECX up first at all 3 call sites (0x15C85, 0x52849, 0x63062), i.e. totalSize is declared after nodeCount; waits on the twod.h/render2d_006 declaration change)
 // Front-end start-up (this = g_feFade 0x557880, ESI): the sprite view at +0x1A0, the 26 front-end
 // colours (0..255 RGB, scaled to 0..1 by 0x3FFE70), the glyph UVs and the widget manager.
 void CFeFade::Func_63050()
 {
     char *c = (char *)this;
-    InitSpriteView(0x3000, 0x64, (CSpriteView *)(c + 0x1A0), 0x77, 0xF, g_feViewMem464730);
+    InitSpriteView(0x64, 0x3000, (CSpriteView *)(c + 0x1A0), 0x77, 0xF, g_feViewMem464730);
     CVec4 *col = (CVec4 *)c;
     *(int *)(c + 0x1E4) = 6;
     SetColour(col[0], 175.0f, 210.0f, 255.0f, 1.0f);

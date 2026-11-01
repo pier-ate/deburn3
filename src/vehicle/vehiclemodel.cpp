@@ -750,7 +750,7 @@ struct CRoadPos
 };
 extern void __stdcall Func_18E3E0(CB3PlayerCar *self);     // 0x18E3E0 (ret 4; not decompiled)
 
-// FUNCTION: 0x0018c940 (NONMATCHING MVP links only (B3_MVP) because enabling it breaks 0x18E2A0 (FindFreeRoadNode gets a second, pad-aligned caller); 10 diff lines when enabled: game sets ECX=node before EDX=seg for the 0x18E2F0 calls (ours EDX first), writes the loop start to its own [esp+0x14] local (ours reuses the pointToPoint arg slot [esp+0x24]) and evaluates `found` (a real zeroed byte local [esp+0x13], modelled volatile) only on the call-false path with no store; tried: p local vs self casts (self casts needed), volatile found with if/or/done forms, no found)
+// FUNCTION: 0x0018c940 (NONMATCHING MVP links only (B3_MVP) because enabling it breaks 0x18E2A0 (FindFreeRoadNode gets a second, pad-aligned caller); 10 diff lines when enabled (before esc293 made 0x18E2F0 a CRoadSeg member, which fixes the order at 0x1709F0): game sets ECX=node before EDX=seg for the 0x18E2F0 calls (ours EDX first), writes the loop start to its own [esp+0x14] local (ours reuses the pointToPoint arg slot [esp+0x24]) and evaluates `found` (a real zeroed byte local [esp+0x13], modelled volatile) only on the call-false path with no store; tried: p local vs self casts (self casts needed), volatile found with if/or/done forms, no found)
 // Walks the racer's road position to the end of the chain of linked segments in the travel direction, then
 // searches (wrapping on a looped track) from there for the first free node and handles its node flags.
 void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
@@ -773,7 +773,7 @@ void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
         nextNode = nodes[node].m_next[dir];
     }
     int start = node;
-    bool done = FindFreeRoadNode((unsigned short)node, seg, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) || found;
+    bool done = seg->FindFreeRoadNode((unsigned short)node, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) || found;
     if (!done) {
         do {
             CRoadTrack *t = seg->m_track;
@@ -784,7 +784,7 @@ void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
                 else
                     node = start;
             }
-        } while (!FindFreeRoadNode((unsigned short)node, seg, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) && node != start);
+        } while (!seg->FindFreeRoadNode((unsigned short)node, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) && node != start);
     }
     if (P->m_seg->m_track->m_nodes[P->m_node].m_flags & 0xC0)
         Func_18E3E0(self);
@@ -1481,13 +1481,20 @@ void CModelBase::Slot2()
     }
 }
 
-// FUNCTION: 0x0018e2f0 (NONMATCHING register assignment: with the pinned fastcall the node/dir temporaries land in other registers (ours dir in ECX, node in EDX; the game keeps dir=EBP, flag read from its stack slot into BL, the next-node local stored as a dword at [esp+0xC] and the flag slot reused as the result byte); tried: written params vs locals, found local, CONV_STACK(flag), PIN_FUNC)
-bool __fastcall FindFreeRoadNode(unsigned short node, CRoadSeg *seg, CRacer *self, bool flag,
-                                 CRoadSeg **outSeg, unsigned short *outNode)
+// FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NGPAUCRacer@@_NPAPAU1@PAG@Z (NONMATCHING, notes below)
+// (esc293: now an unpinned CRoadSeg member (node=ECX, this=EDX in the game, set up ECX first
+// at all 3 calls, 0x1709F0 MATCH with it); `int node` scored 142 here but costs 0x1709F0 a `movzx ecx,si` (18),
+// so node stays unsigned short. Our body still gets
+// a different LTCG convention (this in EAX or on the stack, ret 0x14; the game: ECX/EDX, ret 0x10): the game's
+// body takes EAX first for `xor eax,eax; sete al` (dir), keeps flag in BL, dir in EBP and stores found (0) into
+// flag's slot, ours has 74 of its 85 instructions; HEAD's free __fastcall form was no better in a final link:
+// unpinned it is re-homed to seg=ECX, node on the stack, ret 0x14 (build/agent_esc293/ff.cpp). Earlier: register assignment: with the pinned fastcall the node/dir temporaries land in other registers (ours dir in ECX, node in EDX; the game keeps dir=EBP, flag read from its stack slot into BL, the next-node local stored as a dword at [esp+0xC] and the flag slot reused as the result byte); tried: written params vs locals, found local, CONV_STACK(flag), PIN_FUNC)
+bool CRoadSeg::FindFreeRoadNode(unsigned short node, CRacer *self, bool flag, CRoadSeg **outSeg,
+                                unsigned short *outNode)
 {
     CONV_STACK(flag);
+    CRoadNode *nodes = m_track->m_nodes;
     int dir = !flag;
-    CRoadNode *nodes = seg->m_track->m_nodes;
     unsigned char next = nodes[node].m_seg[dir];
     unsigned short nextNode = nodes[node].m_next[dir];
     bool found = false;

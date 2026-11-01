@@ -347,7 +347,7 @@ void CB3HUDManager::Construct()
         players[i].player = i;
         players[i].m_64 = 0;
         players[i].widgets = 0;
-        InitSpriteView(0x1880, 0x2F, (CSpriteView *)&players[i].view, 0x12, 0x12, g_hudViewMem[i]);
+        InitSpriteView(0x2F, 0x1880, (CSpriteView *)&players[i].view, 0x12, 0x12, g_hudViewMem[i]);
         players[i].rectMin.x = 0.0f;
         players[i].rectMin.y = 0.0f;
         players[i].rectMin.x = 0.0f;

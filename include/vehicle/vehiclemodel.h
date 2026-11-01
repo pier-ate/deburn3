@@ -94,8 +94,7 @@ bool __stdcall IsRacerIdFree(CRacer *self, int id, short stamp);
 // 0x18E2F0 (node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10): follows the road links from
 // `node` of `seg` (link 1 when `flag` is false, link 0 when set) to the first node that is not blocked and not
 // occupied by another racer; stores it in *outSeg / *outNode. Callers 0x1709F0, 0x18C940.
-struct CRoadSeg;
-bool __fastcall FindFreeRoadNode(unsigned short node, CRoadSeg *seg, CRacer *self, bool flag,
-                                 CRoadSeg **outSeg, unsigned short *outNode);
+// Declared as the member CRoadSeg::FindFreeRoadNode(node, self, flag, outSeg, outNode) in ai/airoad.h (esc293:
+// node=ECX, this=EDX; a free __fastcall(node, seg, ..) set EDX up first at the calls, the game ECX).
 
 #endif

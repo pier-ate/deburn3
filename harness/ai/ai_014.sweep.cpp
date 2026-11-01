@@ -28,12 +28,16 @@ bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
     return true;
 }
 
-// 0x174050: node=ECX, seg=EDX, ctx on the stack (ret 4); aligned frame in the original.
-unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
+// 0x174050: node=ECX, this=EDX, ctx on the stack (ret 4); aligned frame in the original.
+// An LTCG-custom member (esc293): the pinned __fastcall sink homes node=ECX, this=EDX on entry.
+static void __fastcall KeyNodeFlagsRegs(unsigned short node, CRoadSeg *seg) { g_sinkSweep = node + (int)seg; }
+PIN_FUNC(KeyNodeFlagsRegs);
+unsigned CRoadSeg::KeyNodeFlags(unsigned short node, CKeyCtx *ctx)
 {
     CONV_STACK(ctx);
     ALIGN_NEED();
-    g_sinkSweep = node + (int)seg + (int)ctx;
+    KeyNodeFlagsRegs(node, this);
+    g_sinkSweep = (int)ctx;
     g_fpSweep();
     return g_sinkSweep;
 }

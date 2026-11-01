@@ -106,7 +106,7 @@ PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
 // 0x1709F0 (both on the stack, ret 8): the AI driver's own copy of the road-position reset.
 void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': distinct from the 0x18C940 stand-in (ICF)
 bool g_752D33;                          // 0x00752D33
-PIN_FUNC(FindFreeRoadNode);             // the game's caller 0x1709F0 keeps ECX/EDX + 4 stack dwords
+// 0x18E2F0 CRoadSeg::FindFreeRoadNode: unpinned (esc293), LTCG-custom node=ECX, this=EDX + 4 stack dwords.
 // 0x18DD20 needs no pin: it is CModelBase::Slot2, virtual (esc56).
 
 // ---- p22_veh: globals and callees of the added functions ----
@@ -242,7 +242,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a, CB3AICar *b,
     Func_18DA00(r);
     CRoadSeg *os;
     unsigned short on;
-    g_sink = FindFreeRoadNode((unsigned short)id, g_roadSegs, r, flag, &os, &on);
+    g_sink = g_roadSegs->FindFreeRoadNode((unsigned short)id, r, flag, &os, &on);
     g_sink = (int)os + on;
 }
 

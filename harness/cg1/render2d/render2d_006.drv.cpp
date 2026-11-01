@@ -159,7 +159,8 @@ void CPool::RebuildFreeList()
     m_count = m_stride;
 }
 void Flush2D();
-PIN_FUNC(InitSpriteView);
+// InitSpriteView 0x1C6660: not pinned (esc293): an LTCG-custom __stdcall(nodeCount, totalSize, ...), as in the
+// final link (the old PIN_FUNC of the __fastcall form kept ECX/EDX here only; the final link dropped totalSize).
 CFeCamera g_feCamera;
 int g_2dState;
 int g_2dMode, g_2dModeTab0[8], g_2dModeTab1[8], g_2dModeTab2[8], g_2dModeTab3[8];
@@ -279,7 +280,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 3: Flush2D(); break;
     case 4: AllocSiteConst(count); AllocSitePtr((CFeTexDict *)mem, &layer, count); break;
     case 5: RenderSiteGlobal(); RenderSiteView(view); break;
-    case 6: InitSpriteView(0xF0, count, view, layer, count, mem); break;
+    case 6: InitSpriteView(count, 0xF0, view, layer, count, mem); break;
     case 7: Set2DStateA(count); break;
     case 8: Set2DStateB(count); break;
     case 9: g_sink = Apply2DPoolFlags(rec, count); break;

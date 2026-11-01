@@ -133,19 +133,19 @@ void CB3World::Construct() { CONV_STACK_THIS(); g_fp(); g_sinkI = 6; }
 // 0x63050: this=ESI.
 void CFeFade::Func_63050() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 7; }
 
-// 0x1C6660: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10.
-void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, int numPools, int layers, void *mem)
+// 0x1C6660: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10. Unpinned LTCG-custom (esc293): the
+// pinned __fastcall sink homes totalSize=ECX, nodeCount=EDX on entry.
+static void __fastcall ISVRegs(int totalSize, int nodeCount) { g_sinkI = totalSize * nodeCount; }
+PIN_FUNC(ISVRegs);
+void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int layers, void *mem)
 {
     CONV_STACK(view); CONV_STACK(numPools); CONV_STACK(layers); CONV_STACK(mem);
-    g_sinkI = totalSize;
-    g_sinkI = nodeCount;
+    ISVRegs(totalSize, nodeCount);
     g_fp();
     g_escI = view;
     g_escI = mem;
     g_sinkI = numPools + layers;
 }
-
-PIN_FUNC(InitSpriteView);
 
 // 0x21C20: this=EAX.
 void CSaveJob::Setup() { g_sinkI = *(int *)this; g_fp(); g_sinkI = 3; }

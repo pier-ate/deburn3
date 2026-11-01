@@ -314,7 +314,9 @@ inline void operator delete(void *, void *, int) throw() {}
 struct CSlotZero { virtual void Reset(); };     // the embedded objects' slot 0
 #define RESET_AT(off)   reinterpret_cast<CSlotZero *>(p + (off))->Reset()
 
-// FUNCTION: 0x00015a60 (NONMATCHING esc287: 12 -> 6, only InitSpriteView's ECX/EDX set-up order left, and that
+// FUNCTION: 0x00015a60
+// (matched esc293: InitSpriteView declared `__stdcall (nodeCount, totalSize, ...)`, unpinned. History:
+// esc287: 12 -> 6, only InitSpriteView's ECX/EDX set-up order left, and that
 // is esc268's pending twod.h merge item (`__stdcall InitSpriteView(nodeCount, totalSize, ...)`, unpinned, body
 // homing totalSize=ECX): MATCH in the scratch harness build/agent_esc287/go with it; fixed here: the 0x2AE38 id
 // is the CRandomGen (0x15510) state, stored through a CRandomGen pointer m_b first (the game's hi-first order,
@@ -399,7 +401,7 @@ void CB3Game::Init()
     g_netSession.Func_FC420();
     g_world.Construct();
     g_feFade.Func_63050();
-    InitSpriteView(0xF0, 1, &g_eaTraxDisplay, 1, 0, g_eaTraxMem);
+    InitSpriteView(1, 0xF0, &g_eaTraxDisplay, 1, 0, g_eaTraxMem);
     g_eaTraxDisplay.m_title = 0;
     g_eaTraxDisplay.m_artist = 0;
     g_eaTraxDisplay.m_album = 0;

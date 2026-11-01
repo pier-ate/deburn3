@@ -72,17 +72,20 @@ void *volatile g_hudEsc008[2] = { &g_hudWidget3FD4A0};
 CB3HUDManager g_hudObj;
 void HudResetSigns() { g_fp(); }                 // 0x4DA90 (src/hud/hudsigns.cpp): no arguments, caller-pop
 
-// 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, the rest on the stack (ret 0x10).
-void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, int numPools, int layers, void *mem)
+// 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, the rest on the stack (ret 0x10). Unpinned
+// LTCG-custom (esc293): the pinned __fastcall sink homes totalSize=ECX, nodeCount=EDX on entry.
+static void __fastcall ISVRegs(int totalSize, int nodeCount) { g_sink = totalSize * nodeCount; }
+PIN_FUNC(ISVRegs);
+void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int layers, void *mem)
 {
     CONV_STACK(view);
     CONV_STACK(numPools);
     CONV_STACK(layers);
     CONV_STACK(mem);
+    ISVRegs(totalSize, nodeCount);
     g_esc008[3] = view;
-    g_sink = totalSize + nodeCount + numPools + layers + (int)mem;
+    g_sink = numPools + layers + (int)mem;
 }
-PIN_FUNC(InitSpriteView);
 
 struct SRaceTimeView;
 void __stdcall UpdateRaceTimeView(SRaceTimeView *w);
