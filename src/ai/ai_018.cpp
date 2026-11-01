@@ -182,30 +182,32 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
     fx->m_0c *= s;
 }
 
-// FUNCTION: 0x00179fd0  (NONMATCHING: 31 -> 17 with __stdcall ComputeBoostFx + ddc driver (ALIGN_PROVIDER, global racers/view/fx); left: the neutral-path stores are scheduled around pop edi/esi (ours stores m_18 before m_10/m_14, xorps early); tried: field-order permutations, SetBlur inline, shared m_94 tail; esc291 17 -> 13: m_18 = 1.0 written before the two 0.995 stores (ours then reuses xmm0 for 0.995; the game loads 0.995 into xmm1 at the block's top and keeps 1.0 in xmm0); no better: 0.995 first (24), m_1c before m_18 (23), chained `m_14 = m_10 = 0.995`, `m_18 = m_08`, named float locals, `m_94 = m_1c = 0` (all 17); best score 13)
+// FUNCTION: 0x00179fd0 (esc302 MATCH: the neutral block writes the blur scales and the fade pair through
+// pointer locals (`scale`, `fade`, as ComputeBoostFx's head does), which keeps the stores in source order;
+// plain field stores let the scheduler hoist m_18 above m_10/m_14 (13-17))
 // Boost blur parameters for a racer: the live values while the racer is boosting (or its player
 // flow is in the right state), the neutral ones otherwise.
 void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
 {
     fx->m_50 = g_boostFxA;
     fx->m_54 = g_boostFxB;
-    if (racer) {
-        CPlayerFlow *flow = &g_playerFlows[racer->progress.playerIndex];
-        if ((flow->m_flags & 4) || (flow->m_flags & 8) || (flow->m_flags & 0x10) || flow->TestFlag(5)) {
-            fx->m_58 = racer->progress.boostBar.m_08 * 0.4f + 0.5f;
-            ComputeBoostFx(&racer->progress.boostBar, view, racer, fx, flow);
-            fx->m_94 = 0.0f;
-            return;
-        }
+    CPlayerFlow *flow;
+    if (racer && (flow = &g_playerFlows[racer->progress.playerIndex],
+                  (flow->m_flags & 4) || (flow->m_flags & 8) || (flow->m_flags & 0x10) || flow->TestFlag(5))) {
+        fx->m_58 = racer->progress.boostBar.m_08 * 0.4f + 0.5f;
+        ComputeBoostFx(&racer->progress.boostBar, view, racer, fx, flow);
+    } else {
+        fx->m_58 = 0.5f;
+        fx->m_00 = 0.5f;
+        fx->m_04 = 0.5f;
+        float *scale = &fx->m_08;
+        scale[0] = 1.0f;
+        scale[1] = 1.0f;
+        float *fade = &fx->m_10;
+        fade[0] = 0.995f;
+        fade[1] = fade[0];
+        fx->m_18 = 1.0f;
+        fx->m_1c = 0.0f;
     }
-    fx->m_58 = 0.5f;
-    fx->m_00 = 0.5f;
-    fx->m_04 = 0.5f;
-    fx->m_08 = 1.0f;
-    fx->m_0c = 1.0f;
-    fx->m_18 = 1.0f;
-    fx->m_10 = 0.995f;
-    fx->m_14 = 0.995f;
-    fx->m_1c = 0.0f;
     fx->m_94 = 0.0f;
 }
