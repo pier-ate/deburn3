@@ -3,6 +3,10 @@
 #define FE_ALLOC
 #define FE_FONTTEXT
 #define FE_FONTTEXT_XMM3
+// esc277: the game's SetupFontText body (render2d_005, decompdecomp) matched 0xE4270 FeRowSetCaption (6 -> 0:
+// its zero/0.5 constant loads follow the callee's body; the hand-written body alone, with or without
+// XmmBusy4, kept 6).
+#define FE_FONTTEXT_GAMEBODY
 #include "common/xmmparam.h"
 #include "frontend/widgets/widget_standins.h"
 #include "audio/sfxplayer.h"

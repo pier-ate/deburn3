@@ -308,7 +308,11 @@ void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, cons
     spr->textScale = ts;
 }
 
-// FUNCTION: 0x000e4270 ?FeRowSetCaption@@YIXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING only the order of the two constant loads: game loads zero (xorps xmm1) before 0.5 (movss xmm2), here 0.5 first; tried: pivot/anchor declaration order, named zero, pivot.y assigned later, field-wise stores [worse], zero param-like local, 0*width term like FeRowSetText, pivot.x = anchor.y [worse]; sv66_07 [all score 6 or worse]: text/draw before or inlined into the call, 20+x, CVec2 copy-init, zero/half named locals before or after Alloc, anchor(x+20, pivot.x), forceinline SetupStyledText-like helper taking &g_feRowTextScale; suspect: constant hoist order, unsolved R8b case; best score 6)
+// FUNCTION: 0x000e4270 ?FeRowSetCaption@@YIXPAVCB3PostEventComponent@@HHH@Z
+// esc277: matched by the harness, not the body: the order of the zero (xorps xmm1) and 0.5 (movss xmm2) loads
+// after the Alloc call followed the callee SetupFontText's body; the TU's stand-in file now uses the game's
+// body (FE_FONTTEXT_GAMEBODY). Before that ~20 source shapes (declaration order, named zero, field stores,
+// helpers) all scored 6.
 // Gives item `index` a 28 high caption sprite (text id `textId`) at its left edge + 20.
 void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, int textId)
 {
@@ -318,7 +322,7 @@ void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, i
     float x = ref->pos.x;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_10[slot] = spr;
-    CVec2 pivot(0.0f, 0.5f + 0.0f);
+    CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(x + 20.0f, 0.0f);
     PFN_FeSpriteDraw draw = g_2dTextDraw[2];
     const unsigned short *text = g_textBank->strings[textId + 0x24b];
