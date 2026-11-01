@@ -1155,7 +1155,7 @@ void CB3OnlineLobbyPage::UpdateLatency()
     }
 }
 
-// FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (NONMATCHING best 24 (esc254 from ddc, was 67): SetRowLabel written out with the colour copy through the inline_depth(0) OnlineCopyColour wrapper under inline_depth(1) gives the game's one operator= call; left: SetRowBars' +0x1A0/+0x1A4 stores scheduled before the colour build (game after) and ECX/EAX swapped in the flag clears (pointer-copy form same 24))
+// FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (NONMATCHING esc301 24 -> 12: SetRowBars(row, -1) through the call-free OnlineClearBars helper (colour built first, `.v` copy) puts the callback clears after the colour build; written out in ClearRow's body the CVec4 is ClearRow's own aligned object and SetRowStyle 0xA28F0 / SetPlayerHeadsetStatus 0xA2760 lose their MATCH (esc198); left: `shl eax,4` of row*0x50 scheduled after the lea ecx (game right after lea eax*5) and ECX/EAX swapped in the final flag clears; tried: bar pointer first (35), flag stores swapped (19), the flags as a SetRowBlocked-style helper (12, reverted); earlier, best 24 (esc254 from ddc, was 67): SetRowLabel written out with the colour copy through the inline_depth(0) OnlineCopyColour wrapper under inline_depth(1) gives the game's one operator= call; left: SetRowBars' +0x1A0/+0x1A4 stores scheduled before the colour build (game after) and ECX/EAX swapped in the flag clears (pointer-copy form same 24))
 // Empties the row `row`: no label, value, icon, bars or draw callbacks (the helpers above, inlined
 // with constant arguments), and its two flags cleared.
 // The game calls CVec4::operator= (0x116A0) out of line for the label colour: inlined from an
@@ -1166,6 +1166,22 @@ static inline void OnlineCopyColour(CVec4 *dst, const CVec4 &src)
     *dst = src;
 }
 #pragma inline_depth()
+// SetRowBars(row, -1) as ClearRow inlines it: the black colour is built first and copied through .v,
+// so the callback clears land after the colour build (esc301). A call-free forceinline helper, so the
+// CVec4 does not count as ClearRow's own aligned object (esc198: SetRowStyle/SetPlayerHeadsetStatus
+// keep their register params; written out in ClearRow both lose their MATCH).
+static __forceinline void OnlineClearBars(CB3OnlineLobbyPage *s, int row)
+{
+    if (row >= s->m_top && (row -= s->m_top) < ONLINE_VISIBLE_ROWS) {
+        CVec4 black;
+        black.x = 0.0f; black.y = 0.0f; black.z = 0.0f; black.w = 1.0f;
+        *(void **)((char *)s + row * 0x48 + 0x1A0) = 0;
+        *(void **)((char *)s + row * 0x48 + 0x1A4) = 0;
+        char *bar = (char *)s + row * 0x50;
+        *(int *)(bar + 0xF68) = -1;
+        ((CVec4 *)(bar + 0xF20))->v = black.v;
+    }
+}
 #pragma inline_depth(1)
 void CB3OnlineLobbyPage::ClearRow(int row)
 {
@@ -1184,7 +1200,7 @@ void CB3OnlineLobbyPage::ClearRow(int row)
         SetPlayerHeadsetStatus(row, -1, false, false);
         SetRowIcon(row, (CgsID)-1, 0);
         SetRowStyle(row, 0);
-        SetRowBars(row, -1);
+        OnlineClearBars(this, row);
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
             At<int>(0x164 + row * 0x48) = 0;
             At<int>(0x168 + row * 0x48) = 0;

@@ -864,7 +864,7 @@ static __forceinline bool HexDigitValueInline(char c, unsigned char *out)
     return false;
 }
 
-// FUNCTION: 0x001cc130 (NONMATCHING: registers differ: game name=ESI / mode=EBX, ours name=EBX / mode=ESI; the strcpy loop temp is BL in the game, AL here; tried: name and p4 swapped in the declaration (link fails: header decl is the merge item), the volatile re-read of a in the else arm (62 -> 22, kept), a volatile re-read also at the buf[a] store (77), a pointer name copy, a named index copy, a mode local, the strcpy as a do-while byte loop, valid-digit arm first (73); suspect: the name/mode ESI/EBX homes come from the declaration order (game order is p4 first); best score 22)
+// FUNCTION: 0x001cc130 (NONMATCHING: esc301 tried, all 22 or worse: declaration (buf, a, b, p4, name) in header/src/caller (22), a driver caller holding an object and a zero live across MakeSoundPath like 0x14B600 (22), d initialised to a before the helper (96), plain `else d = a` (62); registers differ: game name=ESI / mode=EBX, ours name=EBX / mode=ESI; the strcpy loop temp is BL in the game, AL here; tried: name and p4 swapped in the declaration (link fails: header decl is the merge item), the volatile re-read of a in the else arm (62 -> 22, kept), a volatile re-read also at the buf[a] store (77), a pointer name copy, a named index copy, a mode local, the strcpy as a do-while byte loop, valid-digit arm first (73); suspect: the name/mode ESI/EBX homes come from the declaration order (game order is p4 first); best score 22)
 // p4=EAX, name=ESI, buf/a/b on the stack (cdecl).
 // Copies `name` to `buf` and replaces its character at index `a` (a base-36 digit d) by a variant
 // digit: the count is the digit at index `b` (0 counts as 1); mode 1 = (d + 1) % count, mode 2 = a
@@ -2125,7 +2125,7 @@ struct SStreamVoiceFile
 };
 
 
-// FUNCTION: 0x001cb5b0(NONMATCHING esc259 27 -> 24: ddc's `int *self = &v->self; *self = v;` pointer store; left: the game computes lea eax,[esi+0x100], pushes it and stores esi through it before the field stores (ours stores through esi and pushes late); earlier: only the order of the three loads/stores from +0x130..+0x138 into +0x114/+0x118/+0x11c (game: loads 138,134,130; stores 11c first, 114 after the self store, 118 late; game pushes &self before loading handle); tried: source orders ascending, descending, game order, temporaries, field-order inline reads, static inline init helper with value params (same code), desc sub-struct pointer (57, worse); esc128: Rw1F9350 stand-in moved to a .nogl.cpp (27, no change), the request block written through an int pointer (57/68), only self through it (37), &self or handle read first (27), a second this copy (27); suspect: the game loads all three before any store, as if the stores went through a pointer the compiler could not prove distinct; best score 27)
+// FUNCTION: 0x001cb5b0 (esc301 MATCH: the self store as a comma expression in Rw1F9350's argument, +0x114 stored before +0x11c; earlier, esc259 27 -> 24: ddc's `int *self = &v->self; *self = v;` pointer store; left: the game computes lea eax,[esi+0x100], pushes it and stores esi through it before the field stores (ours stores through esi and pushes late); earlier: only the order of the three loads/stores from +0x130..+0x138 into +0x114/+0x118/+0x11c (game: loads 138,134,130; stores 11c first, 114 after the self store, 118 late; game pushes &self before loading handle); tried: source orders ascending, descending, game order, temporaries, field-order inline reads, static inline init helper with value params (same code), desc sub-struct pointer (57, worse); esc128: Rw1F9350 stand-in moved to a .nogl.cpp (27, no change), the request block written through an int pointer (57/68), only self through it (37), &self or handle read first (27), a second this copy (27); suspect: the game loads all three before any store, as if the stores went through a pointer the compiler could not prove distinct; best score 27)
 bool CStreamVoice::Func_1CB5B0(const char *path, int b)
 {
     SStreamVoiceFile *v = (SStreamVoiceFile *)this;
@@ -2145,10 +2145,8 @@ bool CStreamVoice::Func_1CB5B0(const char *path, int b)
         int c138 = v->m138;
         int c134 = v->m134;
         int c130 = v->m130;
-        v->m11c = c138;
-        int *self = (int *)&v->self;
-        *self = (int)v;
         v->m114 = c134;
+        v->m11c = c138;
         v->m104 = 1;
         v->m10c = 0;
         v->m110 = 0;
@@ -2158,7 +2156,9 @@ bool CStreamVoice::Func_1CB5B0(const char *path, int b)
         v->m128 = b;
         v->m12c = 0;
         v->m124 = 1;
-        Rw1F9350(handle, (int)self);
+        // The self link is stored inside the argument expression: the game computes &self, pushes it and
+        // stores through it (esc301).
+        Rw1F9350(handle, (*(int *)&v->self = (int)v, (int)&v->self));
         state = 1;
         v->m194 = 1;
     }
