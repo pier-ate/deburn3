@@ -56,7 +56,7 @@ void SetTitleKey(const char *key)
     g_titleKeySet = true;
 }
 
-// FUNCTION: 0x001b5e70 (NONMATCHING m_14 store scheduled after the strncpy dst push in the game, before it here; tried: non-LTCG strncpy stand-in, dst local, literal local, int sizes, state-first, chained zero, zero local, loop/explicit m_2c, caller byte store, &m_addrText[0], this cast, this-copy local, inline CopyAddr helper, m_14 later/twice, hook/recv store swaps, socket first; suspect: scheduler tie, not source; esc271: strncpy first (49), second (30), after memset (46), a char* dst local with 16 (6); /G7 and /G5 do not move it either; no look-alike; best score 6)
+// FUNCTION: 0x001b5e70 (NONMATCHING m_14 store scheduled after the strncpy dst push in the game, before it here; tried: non-LTCG strncpy stand-in, dst local, literal local, int sizes, state-first, chained zero, zero local, loop/explicit m_2c, caller byte store, &m_addrText[0], this cast, this-copy local, inline CopyAddr helper, m_14 later/twice, hook/recv store swaps, socket first; suspect: scheduler tie, not source; esc271: strncpy first (49), second (30), after memset (46), a char* dst local with 16 (6); /G7 and /G5 do not move it either; no look-alike; esc318: char *dst local named after the other stores with m_14 last before the call (8), m_state = m_14 chain, src literal local, size_t count local (all 6); class: scheduler tie (one store vs the last push); best score 6)
 void CXNetLink::Reset()
 {
     m_14 = 0;

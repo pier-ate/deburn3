@@ -639,7 +639,9 @@ static __forceinline CVec4 SlotPos(CPartFx *fx, int part)
 // FUNCTION: 0x001298b0 ?Func_1298B0@CPartFx@@QAEXM@Z (NONMATCHING score 5: esc249 ddc body outside inline_depth(0) 313 -> 87;
 // esc253 87 -> 5: pass level's bits as *(void **)&level - the old union { float f; void *p; } temporary was an extra
 // frame slot that shifted the whole layout (0x94 vs 0xa4). Left: SIB base/index order [esi+edi] vs the game's [edi+esi]
-// in the second flap block (5 rows, ddc 5 too))
+// (5 rows, ddc 5 too): the 0x4B2/0x2E4/0xC74/0x7B0 addresses of the FIRST flap block (+0x22a..+0x26a) and the 0x7B0
+// lea of the second; esc318 class: base/index order only (esc316 skip class); integer forms `(T *)(off + (int)pose + k)`
+// (5, unchanged) and pose declared inside the if as in block 2 (60) tried)
 // Opens the flap parts by t (0..1): parts 7 and 6 drop by t down to the part-6 box's lower corner, the flap
 // parts with type ids 0 and 1 follow by the ratio of that height, parts 7 and 6 are reposed, and the creak is
 // heard when t is positive.

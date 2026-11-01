@@ -219,12 +219,13 @@ void CPeerJoin::OnPacket(int from, unsigned short port, unsigned short value, in
     }
 }
 
-// FUNCTION: 0x001bed80  (NONMATCHING: memset set-up order only (lea edi before mov ecx, 15 in the game); esc80 tried: memset(&m_8128), pointer local, inline/forceinline clear helpers (all same), a 15-store loop (worse); sv42_05 tried: memset first/later/after 811c, m_host before m_target, memset((char*)this+0x8128,0,60), &m_8128[0], 60 literal, do/for/pointer loops (17), chained -1/0 stores, float store order (all >= base); sv65_10 tried: int zero var as fill, void* local, (float)(int)port, m_8164 = m_host, state/time order swap, unsigned loop, permuter 873 variants (all >= base); suspect: scheduler tie-break, not source; best score 6)
+// FUNCTION: 0x001bed80  (MATCH esc318: the 60-byte clear is a BYTE loop, which MSVC turns into `lea edi; mov ecx,15; rep stosd` (lea first); the memset intrinsic always sets ECX first (6), and an int loop of 15 is fully unrolled (85))
 void CPeerJoin::Restart(int host, unsigned short port)
 {
     m_target = host;
     m_host = -1;
-    memset(m_8128, 0, sizeof(m_8128));
+    for (int i = 0; i < (int)sizeof(m_8128); i++)
+        ((char *)m_8128)[i] = 0;
     m_8164 = -1;
     m_811c = 0;
     m_8120 = 0;
