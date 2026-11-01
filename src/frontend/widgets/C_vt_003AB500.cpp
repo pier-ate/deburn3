@@ -2037,7 +2037,11 @@ float g_fe_5719D4;                                       // 0x005719d4
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000e46d0 ?Func_E46D0@CB3PostEventComponent@@QAEXHMHH@Z (NONMATCHING esc196: 107 -> 8: the SetPromptText stand-in now reads pos/pivot/colour (they were dropped), layer read before the item address, g_textBank read at its use, FeRowPromptText wrapper at the aligned E6CB0/E68F0 calls and the driver call out of AlignedHelper (else this goes to the stack); left: `lea eax,[eax+eax*8]` scheduled after the layer movsx (game: before `push esi`); tried: bank/layer/item/buf orders, `m_items + index`; earlier: convention matches (this=ECX, index=EAX, v=XMM2, ret 8; item pointer/layer read before the text bump) but callee-saved homes differ: game keeps this-copy/item in EBX, layer in ESI, buffer in EDI, here item=ESI, layer=EDI, buffer=EBX; tried: layer/item/bank order, ref fields read before Alloc (needed for XMM2); permuter candidate)
+// FUNCTION: 0x000e46d0 ?Func_E46D0@CB3PostEventComponent@@QAEXHMHH@Z
+// esc280: matched (8 -> 0) by giving the FormatTitleText 0x5A920 stand-in the game's body (FE_TITLETEXT_GAMEBODY
+// in the stubs: the real one is not a leaf, it calls WStrNCpy); the last difference was `lea eax,[eax+eax*8]`
+// scheduled after the layer movsx. esc196: 107 -> 8 (SetPromptText stand-in reads pos/pivot/colour, layer read
+// before the item address, g_textBank read at its use, the driver call out of AlignedHelper).
 // Gives item `index` a 36 high prompt text sprite (slot `a`, text `b`, pivot x `v`) right of its first sprite.
 void CB3PostEventComponent::Func_E46D0(int index, float v, int a, int b)
 {

@@ -3147,7 +3147,7 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
     return d.Length();
 }
 
-// FUNCTION: 0x001792f0 ?AISplineEval@@YGXPAUCAISplineBlock@@PBHPAUCAILaneView@@PBMPAUCVec4@@444@Z (NONMATCHING esc210 146 -> 9: AILaneLerp 0x178AD0's convention fixed (node=EDI, out=ESI) and CONV_STACK(seg) (the game reloads seg from [ebp+0x10] per call); left: a few register/operand rows; permuter candidate)
+// FUNCTION: 0x001792f0 ?AISplineEval@@YGXPAUCAISplineBlock@@PBHPAUCAILaneView@@PBMPAUCVec4@@444@Z (NONMATCHING esc210 146 -> 9: AILaneLerp 0x178AD0's convention fixed (node=EDI, out=ESI) and CONV_STACK(seg) (the game reloads seg from [ebp+0x10] per call); left: a few register/operand rows; permuter candidate; esc280: the 9 rows are the t/t2/t3 homes (game t=XMM7, t2 = `movaps xmm5,xmm7; mulss xmm5,xmm5`, t3 = t2*t in XMM6; ours t=XMM6, t3 in XMM7 from t*t2); tried t*t2, t*t*t (58), `t2 = t; t2 *= t2`, declaration orders, Sq()/Mul() local-struct helpers (106-156), macros (126): all others 9)
 // Evaluates the cubic spline through six lane points: each point is AILaneLerp'ed along its lane, then the
 // racer's clamped parameter gives the basis weights; `pos` (p8) is the point between the middle control
 // points, p5/p6/p7 the tangents through the first, middle and last four. Near the end of an open track the

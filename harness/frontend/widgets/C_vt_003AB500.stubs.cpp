@@ -7,6 +7,7 @@
 // its zero/0.5 constant loads follow the callee's body; the hand-written body alone, with or without
 // XmmBusy4, kept 6).
 #define FE_FONTTEXT_GAMEBODY
+#define FE_TITLETEXT_GAMEBODY
 #include "common/xmmparam.h"
 #include "frontend/widgets/widget_standins.h"
 #include "audio/sfxplayer.h"
@@ -106,6 +107,62 @@ struct CUiFadeEntry { float a, b; };
 CUiFadeEntry g_uiFadeTable[16];
 void *volatile g_escapeE44D0[] = { g_hudPromptTable, g_uiFadeTable, (void *)&PromptDrawA };
 
+#ifdef FE_TITLETEXT_GAMEBODY
+// esc280: 0x5A920 FormatTitleText as the game's body (src/hud/hud_016.cpp, matching); WStrNCpy 0x1B2E20
+// is defined earlier in this file.
+void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
+{
+    const wchar_t *end = src;
+    while (*end) {
+        if (*end == '\\') {
+            WStrNCpy(dst, src, size);
+            return;
+        }
+        end++;
+    }
+    const wchar_t *last = src;
+    if (lastWord) {
+        last = end;
+        while (last > src) {
+            last--;
+            if (*last == ' ') {
+                last++;
+                break;
+            }
+        }
+    }
+    bool wordStart = true;
+    wchar_t *out = dst;
+    wchar_t font = L'4';
+    do {
+        bool space = *src == ' ';
+        if (!space) {
+            wchar_t f;
+            if (wordStart || (*src >= '0' && *src <= '9') || *src == '!' || *src == '?') {
+                f = src < last ? L'2' : L'4';
+                wordStart = false;
+            } else {
+                f = src < last ? L'1' : L'3';
+            }
+            if (f != font) {
+                if (out - dst >= size - 1)
+                    break;
+                *out++ = '\\';
+                *out++ = f;
+                font = f;
+            }
+            if (*src == '-')
+                space = true;
+        }
+        if (space)
+            wordStart = true;
+        if (out - dst >= size - 1)
+            break;
+        *out++ = *src++;
+    } while (src < end);
+    *out = 0;
+}
+#else
 // 0x5A920 FormatTitleText: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf.
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
@@ -115,6 +172,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
     dst[size - 1] = lastWord;
     __asm { xor ecx, ecx } __asm { xor edx, edx }   // a leaf: leaves XMM alone like the real one; esc189: but clobbers ECX/EDX
 }
+#endif
 
 // 0x589E0 FormatInt: value=EAX, dst/fmt on the stack, caller-pop; calls out.
 void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
