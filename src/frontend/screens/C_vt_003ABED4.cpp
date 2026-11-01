@@ -728,7 +728,7 @@ void __stdcall NextSoundtrack(C_vt_003ABED4 *screen)
     Func_84570(screen);
 }
 
-// FUNCTION: 0x00084cf0 (NONMATCHING only the tail: the game keeps the screen in ECX and builds the 1/2 mode in EAX (xor eax,eax; setne al), ours swaps ECX/EAX; tried: local player, ternary, bool local, song local first, g_options.m_3A direct, if-assigned mode (worse 19), inline set+select helper; sv81_05 also: g_options.m_3A+1, 1+x, mode local at top, unsigned mode, reused loop counter, song local, player reloaded via local, bool local (12), if-mode (9), Func_1539B0 stand-in reading m_548 (all 8 or worse); suspect: allocation order screen vs mode, maybe the Func_1539B0 stand-in shape; best score 8)
+// FUNCTION: 0x00084cf0 (NONMATCHING only the tail: the game keeps the screen in ECX and builds the 1/2 mode in EAX (xor eax,eax; setne al), ours swaps ECX/EAX; tried: local player, ternary, bool local, song local first, g_options.m_3A direct, if-assigned mode (worse 19), inline set+select helper; sv81_05 also: g_options.m_3A+1, 1+x, mode local at top, unsigned mode, reused loop counter, song local, player reloaded via local, bool local (12), if-mode (9), Func_1539B0 stand-in reading m_548 (all 8 or worse); suspect: allocation order screen vs mode, maybe the Func_1539B0 stand-in shape; esc278 also: as a member C_vt_003ABED4::ApplySoundtrackFlags() (this on the stack, same ret 4 and same 8: the thiscall ECX preference does not apply), this->m_9B8/m_938 direct, a mode local, (int)(bool) + 1 (21); best score 8)
 // Fills the song flag bytes of g_options from the chosen soundtrack (the game's table copy, or the
 // custom soundtrack's per-song info from the dashboard), then restarts the player in the mode the
 // saved option selects. Screen on the stack (ret 4).
