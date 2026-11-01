@@ -283,12 +283,15 @@ struct CNetMsgPeers : CNetMsgHeader
     SPeerList list;             // +0x10
 };
 
-// FUNCTION: 0x000fde90 (NONMATCHING entry compare loads m_30DE4 into XMM0 then m_30D98 into XMM1 (comiss xmm1,xmm0) where mine does comiss xmm0,[mem] (4 bytes short, shifts every jump); the player stores of ids[] are scheduled in a different order (orig: load/store pairs ascending); tried: SPeerList struct local, scalar locals, struct{id,time}+int ids[8], >=/<=/!< orientations, float local for m_30DE4 (scoped too), explicit 8 id stores (93, worse); unsigned short clock compare fixed cmp cx,0xffff and the -1 ECX hoist; suspect: m_30DE4 read through an inline helper/float value kept in XMM0 web; esc116: the ids copy through `int *d = dst->ids` keeps the game's ascending load/store pairs (39 -> 24); entry compare still folds: both-float locals with !(now < last) 41, a forceinline by-value helper 39, !(DE4 > D98) 41; esc224: the esc221 intrinsic `_mm_comige_ss(_mm_set_ss(D98), _mm_set_ss(DE4))` gives the game's two loads and `comiss xmm1,xmm0` but its __m128 temporaries make the frame 16-aligned (push ebp/and esp, 126; in a forceinline helper 144), so it is not the source here)
+// FUNCTION: 0x000fde90
+// esc307 MATCH: m_30DE4 read through MATCH_VOLATILE (a volatile load is never folded into comiss, so the game's
+// two loads + `comiss xmm1,xmm0` come back without the __m128 frame alignment). Earlier history: (entry compare loads m_30DE4 into XMM0 then m_30D98 into XMM1 (comiss xmm1,xmm0) where mine does comiss xmm0,[mem] (4 bytes short, shifts every jump); the player stores of ids[] are scheduled in a different order (orig: load/store pairs ascending); tried: SPeerList struct local, scalar locals, struct{id,time}+int ids[8], >=/<=/!< orientations, float local for m_30DE4 (scoped too), explicit 8 id stores (93, worse); unsigned short clock compare fixed cmp cx,0xffff and the -1 ECX hoist; suspect: m_30DE4 read through an inline helper/float value kept in XMM0 web; esc116: the ids copy through `int *d = dst->ids` keeps the game's ascending load/store pairs (39 -> 24); entry compare still folds: both-float locals with !(now < last) 41, a forceinline by-value helper 39, !(DE4 > D98) 41; esc224: the esc221 intrinsic `_mm_comige_ss(_mm_set_ss(D98), _mm_set_ss(DE4))` gives the game's two loads and `comiss xmm1,xmm0` but its __m128 temporaries make the frame 16-aligned (push ebp/and esp, 126; in a forceinline helper 144), so it is not the source here)
 // A peer list arrived (cdecl: msg, unused, session): remember it for every player that is not in
 // it, and if it is newer than the session's own clock drop back to the lobby menu.
 void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
 {
-    if (session->m_30DEC && session->m_30D98 >= session->m_30DE4)
+    // MATCH_VOLATILE: only form found for the unfolded compare (forms tried listed above the function).
+    if (session->m_30DEC && session->m_30D98 >= *(const MATCH_VOLATILE float *)&session->m_30DE4)
         return;
     int from = msg->seq;
     struct { int id; float time; } list;

@@ -876,7 +876,11 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     Draw2DRects((const C2DColour *)&mainCol, &off, g_2dCorners, n, g_2dUVs);
 }
 
-// FUNCTION: 0x000b79a0 (NONMATCHING the game's Init has an `and esp,-8` frame with no local: esc5 (R7b) its only caller 0xB5770 realigns for itself and gives it no aligned entry; the harness reproduces the frame with an address-taken caller (no aligned helpers) plus field-wise zero stores and a deleted CVec2 (score 16), but then m_layerA/m_layerB are stored after the float zeroes; tried: named CVec2 local (spills, sub esp,0xc), field-wise copies from a named local, dead CVec2 local, aligned caller helpers in the driver (one and two); esc254 from ddc 101 -> 25: driver reaches Init through ALIGN_UNTRUSTED_CALL with layers from m_layerW (registers) + `CVec2 zero` with component copies; left: no `and esp` and the m_layerA/m_layerB stores sink after the zeroes (= ddc 25))
+// FUNCTION: 0x000b79a0
+// esc307 MATCH: the m_v zeroes as a `for (j < 2)` loop over the two columns (the layer stores no longer sink past
+// them: 25 -> 9) and the driver's untrusted call moved out of the aligned HarnessEntry (R7c: the address-take
+// there made Init AE, so it got an EBP frame instead of `and esp,-8`). The dead CVec2 `zero` makes it W.
+// History: (the game's Init has an `and esp,-8` frame with no local: esc5 (R7b) its only caller 0xB5770 realigns for itself and gives it no aligned entry; the harness reproduces the frame with an address-taken caller (no aligned helpers) plus field-wise zero stores and a deleted CVec2 (score 16), but then m_layerA/m_layerB are stored after the float zeroes; tried: named CVec2 local (spills, sub esp,0xc), field-wise copies from a named local, dead CVec2 local, aligned caller helpers in the driver (one and two); esc254 from ddc 101 -> 25: driver reaches Init through ALIGN_UNTRUSTED_CALL with layers from m_layerW (registers) + `CVec2 zero` with component copies; left: no `and esp` and the m_layerA/m_layerB stores sink after the zeroes (= ddc 25))
 void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
 {
     CVec2 zero(0.0f, 0.0f);
@@ -891,14 +895,12 @@ void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
     m_dict = dict;
     m_layerA = layerA;
     m_layerB = layerB;
-    m_v[0][0].x = zero.x;
-    m_v[0][0].y = zero.y;
-    m_v[1][0].x = zero.x;
-    m_v[1][0].y = zero.y;
-    m_v[0][1].x = zero.x;
-    m_v[0][1].y = zero.y;
-    m_v[1][1].x = zero.x;
-    m_v[1][1].y = zero.y;
+    for (int j = 0; j < 2; j++) {
+        m_v[0][j].x = zero.x;
+        m_v[0][j].y = zero.y;
+        m_v[1][j].x = zero.x;
+        m_v[1][j].y = zero.y;
+    }
     m_4c = -1.0f;
     m_b56 = 0;
     m_b57 = 0;

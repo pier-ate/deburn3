@@ -151,6 +151,12 @@ static __declspec(noinline) void UpdateCaller(CFeTallyObj *t, float dt)
 // (Init realigns with `and esp,-8`). Layers come from registers, not constants. HarnessEntry is a
 // provider, so a direct caller would be AE: reach Init through a pointer instead (esc254 from ddc).
 static CFeTallyObj *g_initTally;
+// esc307: the pointer call sits in its own not-aligned helper; taken inside HarnessEntry (aligned) the address
+// was an aligned edge (R7c), Init became AE and lost its `and esp,-8`.
+static __declspec(noinline) void InitTallyCall()
+{
+    ALIGN_UNTRUSTED_CALL(g_initTally->Init(&g_feTexDict, g_initTally->m_layerW + 1, g_initTally->m_layerW));
+}
 
 // TallyStartRow 0xB5D80 is declared in frontend/C_vt_003AB488.h.
 // 0x73042 in C_vt_003AC0A4::Func_72FE0: the row queue's columns (kind +0x04, arg +0x78, value +0xEC)
@@ -184,7 +190,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent,
     g_sk[1] = FeTallyPoints(mode);
     g_sk[2] = w->AddPoints(mode, idx);
     g_initTally = t;
-    ALIGN_UNTRUSTED_CALL(g_initTally->Init(&g_feTexDict, g_initTally->m_layerW + 1, g_initTally->m_layerW));
+    InitTallyCall();
     t->FreeSprites();
     t->ShowCentre(parent, false, text);
     t->ShowLeft(parent, false, text);
