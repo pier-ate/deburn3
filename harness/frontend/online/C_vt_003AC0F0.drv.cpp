@@ -27,8 +27,8 @@ CTextBank *g_textBank;
 const char g_feTextBoxPos[8] = { 0 }, g_feTextBoxSize[8] = { 0 }, g_feTextBoxAlign[8] = { 0 };
 unsigned short *g_feTextHeap;
 unsigned char g_fe_57C390;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap
-void *volatile g_onlEscapeFr[] = { &g_fe_57C390 };
+// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_onlEscapeFr[] = { &g_fe_57C390, &g_feTextHeap };
 // 0xACB90 (Func_ACB90) is the real body in src/frontend/online/C_vt_003AC0F0.cpp; the globals and
 // callbacks it uses:
 int g_fe_464618;                        // 0x00464618 (g_carSlots+0x600)

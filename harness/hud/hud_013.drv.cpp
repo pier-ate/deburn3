@@ -54,9 +54,9 @@ void *volatile g_pinDraw2D = (void *)&Draw2DImage;
 CRaceState g_raceState;
 float g_hudGridRight, g_hudGridLeft;
 CTextBank *g_textBank;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_raceState
+// esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape13[] = { &g_hudManager.barColour, &g_hudManager.colourHi,
-                                      &g_hudManager.white, &g_hudManager.colourMid, &g_textBank };
+                                      &g_hudManager.white, &g_hudManager.colourMid, &g_textBank, &g_raceState };
 static volatile int g_initI;
 static volatile float g_initF;
 static CVec2 *volatile g_initAl;

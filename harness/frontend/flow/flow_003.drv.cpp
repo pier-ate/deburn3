@@ -53,8 +53,8 @@ char g_saveFlowMasterStorage[0x40];
 #pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCStateMachine@@A=_g_saveFlowMasterStorage")
 CSaveDevice g_saveDevice;
 CFeHelpText g_fe_46889C;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_gameMode, g_fe_4D423D
-void *volatile g_flowEscape2[] = { &g_fe_463CE6, &g_saveDevice, &g_fe_46889C };
+// esc312: re-escaped g_gameMode, g_fe_4D423D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_flowEscape2[] = { &g_fe_463CE6, &g_saveDevice, &g_fe_46889C, &g_gameMode, &g_fe_4D423D };
 // 0x6FCF0 Activate: this=ESI. 0x70400: this=ESI, key=ECX.
 bool C_vt_003ABE4C::Activate() { g_ssClob(); g_ssSink[0] = (int)this; g_ssClob(); g_ssSink[1] = (int)this; return true; }
 void C_vt_003ABE4C::Func_70400(int key)

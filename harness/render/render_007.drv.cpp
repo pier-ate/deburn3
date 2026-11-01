@@ -35,8 +35,8 @@ int g_flowOut;
 // 0x34130 DrawList reads the current view camera (0x4D6520) and the graphics manager (defined above).
 class CViewCamera;
 CViewCamera *g_currentView;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_currentView
-void *volatile harness_escape_view[] = { &g_graphicsManager, g_graphicsManager.m_viewport };
+// esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape_view[] = { &g_graphicsManager, g_graphicsManager.m_viewport, &g_currentView };
 
 CVec4 g_la, g_lb, g_lr;
 float g_lt;

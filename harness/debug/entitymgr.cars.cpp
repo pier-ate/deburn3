@@ -24,8 +24,8 @@ char g_playerFlowsStorage[0xC50 * 2];
 CViewCamera *g_currentView;                       // 0x004D6520
 CWorldStream g_worldStreams[2];                   // 0x007397C8
 char g_blurSlotTable[0x20];                       // 0x004D6C90
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_currentView
-void *volatile harness_escape_cars[] = { g_worldStreams, g_blurSlotTable, g_playerFlowsStorage };
+// esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape_cars[] = { g_worldStreams, g_blurSlotTable, g_playerFlowsStorage, &g_currentView };
 
 // 0x167BF0 (this=ESI): reads the flow, returns a bool.
 bool CPlayerFlow::CanContinue()

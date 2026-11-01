@@ -18,8 +18,8 @@
 extern "C" char g_feLoaderStorage[0x300];
 char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feCurrentScreen
-void *volatile g_escape011[] = { g_feLoaderStorage, &g_textBank, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer };
+// esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape011[] = { g_feLoaderStorage, &g_textBank, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer, &g_feCurrentScreen };
 
 // 0x152E0 CB3FrontEnd::StopMovie: this on the stack (ret 4).
 void CB3FrontEnd::StopMovie()

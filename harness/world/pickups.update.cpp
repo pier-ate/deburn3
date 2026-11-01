@@ -6,8 +6,8 @@
 
 CRaceState g_raceState;
 float g_worldTime;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_raceState
-void *volatile harness_escape_pickups_update[] = {&g_worldTime};
+// esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape_pickups_update[] = {&g_worldTime, &g_raceState };
 static void (*volatile g_upFp)();
 volatile int g_upSink;
 volatile float g_upF;

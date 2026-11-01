@@ -146,8 +146,8 @@ struct CModelBlurState;
 void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placement, void *block);
 char g_modelBlurStateStorage[0x400];    // 0x004D6C90
 char g_carBlock[0x1100];
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_currentView
-void *volatile g_pinModelBlur[] = { g_modelBlurStateStorage, g_carBlock, &g_worldTime };
+// esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_pinModelBlur[] = { g_modelBlurStateStorage, g_carBlock, &g_worldTime, &g_currentView };
 void __stdcall RenderLoadingFrame(float progress);   // 0x2F650 (stdcall, ret 4; callers 0x77B96 / 0x156465)
 extern "C" __declspec(dllexport) void HarnessEntry2(int lod)
 {

@@ -81,8 +81,9 @@ void C_vt_003AB4B8::Release() { g_ssClob(); }
 CgsID g_raceMusicId;
 float g_fe_56FDE8;
 CVec4 g_feListColour;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FDE8, g_raceMusicId
-void *volatile g_p19Escape3[] = { &g_feListColour };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FDE8
+// esc312: re-escaped g_raceMusicId (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_p19Escape3[] = { &g_feListColour, &g_raceMusicId };
 // 0xCB5F0: this=EBX, arg on the stack, ret 4.
 bool C_vt_003AB5C0::Func_CB5F0(int arg)
 {

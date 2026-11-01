@@ -58,8 +58,9 @@ float g_fe_571B78, g_fe_571B7C, g_fe_571B00, g_fe_571B20, g_fe_571ADC, g_fe_571B
 #include "frontend/fetitle.h"
 bool g_savedGoalMet[kNumGoals];
 CTexture *g_feTexture46468C[4];
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571B78, g_fe_557A60, g_fe_571B7C, g_fe_571BAC, g_fe_571ADC, g_fe_571B00, g_fe_571B60, g_fe_571B20
-void *volatile g_upEscape[] = { g_savedGoalMet, g_feTexture46468C, &g_feScreenPhase };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571B78, g_fe_571B7C, g_fe_571BAC, g_fe_571ADC, g_fe_571B00, g_fe_571B60, g_fe_571B20
+// esc312: re-escaped g_fe_557A60 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_upEscape[] = { g_savedGoalMet, g_feTexture46468C, &g_feScreenPhase, &g_fe_557A60 };
 // 0x142480 CSfxPlayer::Func_142480: this=EAX, calls out.
 void CSfxPlayer::Func_142480() { g_ssSink[21] = (int)this; g_ssClob(); }
 // 0x1C1740 CGt2dFrame::FreeChildren (real body: the game inlines one level into 0xEA640).

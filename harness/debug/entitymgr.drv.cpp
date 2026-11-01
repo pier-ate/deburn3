@@ -139,8 +139,8 @@ CRoadSeg g_roadSegs[64];                // 0x60EA2C
 int g_localCountA;                      // 0x731F90
 CRaceState g_raceState;                 // 0x73A178
 CLocalSlot g_localSlotA;                // 0x667E90
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_raceState
-void *volatile harness_escapeWalls[] = { 0  };
+// esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escapeWalls[] = { &g_raceState };
 // 0x1AC430 BuildWalls: called by 0x1AB820 (this=ESI, player pushed).
 struct SDebugWallBuffer { void BuildWalls(int player); void GatherWalls(int player); };
 extern "C" __declspec(dllexport) void HarnessEntry6(void *buf, int player)

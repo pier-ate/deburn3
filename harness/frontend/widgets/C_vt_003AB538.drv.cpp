@@ -173,8 +173,8 @@ int g_saveSpaceNeeded;          // 0x44CB14
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feCurrentScreen
-void *volatile g_esc538d[] = { &g_saveDevice, &g_options, &g_saveSpaceNeeded };
+// esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_esc538d[] = { &g_saveDevice, &g_options, &g_saveSpaceNeeded, &g_feCurrentScreen };
 // 0x1B4520: this in ECX, root in EAX.
 int CSaveDevice::CountSaves(const char *root)
 {

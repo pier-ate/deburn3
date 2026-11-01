@@ -4,8 +4,8 @@
 
 #include "app/racetask.h"
 CViewCamera *g_currentView;     // 0x004D6520
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_currentView
-void *volatile harness_escape[] = { 0};
+// esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape[] = { &g_currentView };
 static void (*volatile g_fp)();
 CVec4 g_v[8];
 float g_f[8];

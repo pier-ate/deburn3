@@ -18,8 +18,8 @@ float g_trackValuesStorage[NUM_TRACKS] = { 1.0f, 2.0f };
 CFeCamera g_feCamera;
 float g_audioTime;
 int g_fe_4D4244;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4D4244
-void *volatile g_drvEscapeDAED0b[] = { &g_feCamera, &g_audioTime, g_trackValuesStorage };
+// esc312: re-escaped g_fe_4D4244 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_drvEscapeDAED0b[] = { &g_feCamera, &g_audioTime, g_trackValuesStorage, &g_fe_4D4244 };
 
 // 0x1586F0: out=ESI (used twice after the call), id on the stack, caller-pop.
 void GetTrackInfo(CTrackInfo *out, CgsID id)

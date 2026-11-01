@@ -78,9 +78,9 @@ CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 unsigned short *g_feTextHeap;
 // g_fe_56E788/8C (loaded by value into Setup / ShowTextPanel) are not escaped.
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap
+// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_actEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34),
-                                 &g_font, &g_feTextBoxParams };
+                                 &g_font, &g_feTextBoxParams, &g_feTextHeap };
 #include "textpanel_stubs.h"
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }

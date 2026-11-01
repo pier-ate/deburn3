@@ -59,9 +59,10 @@ CFeTextRecord g_fe_56D850;
 CFeTextRecord g_fe_56D250;
 UTF16 g_fe_4682E8[16];
 struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678E0;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4678E0, g_feTextHeap
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4678E0
+// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56D250, g_fe_4682E8, &g_localPlayerKey, &g_feCaptionColour,
-                                 &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34) };
+                                 &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_feTextHeap };
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[0] = 1; }

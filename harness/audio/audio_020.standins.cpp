@@ -243,8 +243,8 @@ int g_numLocalRacers;   // 0x73A1C0 (read by Func_152F30)
 // p237_aud: globals and callees of CMusicPlayerImpl::Func_154800 (0x154800).
 bool g_fe_5A3759;       // 0x5A3759
 int g_gameMode;         // 0x463AF4
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_gameMode
-void *volatile harness_escape_154800[] = {&g_fe_5A3759, &g_numLocalRacers};
+// esc312: re-escaped g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape_154800[] = {&g_fe_5A3759, &g_numLocalRacers, &g_gameMode };
 #include "cg1/audioengine.h"
 // 0x1CC110: this=ECX (pinned). esc189: the matched leaf body (src/cg1/audio/audioengine.cpp) + LEAF_CLOBBER.
 #include "common/leafclob.h"

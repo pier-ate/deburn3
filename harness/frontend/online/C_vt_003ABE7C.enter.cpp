@@ -30,9 +30,9 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 CVec2 g_fe_4A30F8;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap
+// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_e7Escape[] = { g_fe_559F8C, &g_feTexDict.m_textureId, &g_font, &g_feTextBoxParams,
-                                &g_fe_46889C, g_menuFlowStorage };
+                                &g_fe_46889C, g_menuFlowStorage, &g_feTextHeap };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4 (EBP frame, 8-aligned).
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)

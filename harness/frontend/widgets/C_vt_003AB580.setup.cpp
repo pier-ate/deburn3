@@ -15,8 +15,9 @@ float            g_hudGridRight;
 float            g_hudGridLeft;
 char             g_feCameraTarget[16];
 CTextBank       *g_textBank;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_feTextHeap, g_hudGridLeft
-void *volatile g_stEscape[] = { &g_feTexDict.m_textureId, g_feCameraTarget, &g_textBank };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_hudGridLeft
+// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_stEscape[] = { &g_feTexDict.m_textureId, g_feCameraTarget, &g_textBank, &g_feTextHeap };
 
 void HudDrawBar(CHudSprite *spr, void *ctx) { g_stSink[2] = (int)spr; }
 

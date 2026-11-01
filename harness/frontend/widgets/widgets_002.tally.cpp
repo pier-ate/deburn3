@@ -38,10 +38,10 @@ int g_73B938;                           // 0x0073B938
 unsigned short *g_feTextHeap;           // 0x00559278
 CRaceState g_raceState;                 // 0x0073A184
 CSnapSession *g_session;                // 0x004D5370
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap, g_engineDuckTime, g_73B938
+// esc312: re-escaped g_feTextHeap, g_engineDuckTime, g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escapeTally[] = { &g_game.crashSetup2P, &g_worldTime, &g_game, &g_feWidget550C38,
                                    &g_textBank, &g_breakerState, &g_raceState,
-                                   &g_session };
+                                   &g_session, &g_feTextHeap, &g_engineDuckTime, &g_73B938 };
 
 // The game's bodies (0x141F90 audio_008, 0x1417E0 / 0x140FE0 C_vt_003AD188, matched): this=ESI, kept across
 // Play (esc255 from ddc: a faithful callee body instead of a sink).

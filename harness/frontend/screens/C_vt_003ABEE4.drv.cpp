@@ -35,9 +35,10 @@ SProfileRecord *g_profile;
 bool g_carUnlocked[0x58 * 4 + 2];
 bool g_profileCopyB[0x58 * 4 + 2];
 CFeHelpText g_fe_46889C;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_profile, g_feCurrentScreen, g_feFlag_55927D
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feFlag_55927D
+// esc312: re-escaped g_profile, g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_ee4Escape2[] = { g_carUnlocked, g_profileCopyB, &g_fe_46889C,
-                                  &g_textBank, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };
+                                  &g_textBank, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_profile, &g_feCurrentScreen };
 // 0x1BE60 ApplyProfile: record=EAX.
 static SProfileRecord *volatile g_ee4Rec;
 void ApplyProfile(SProfileRecord *record) { g_ee4Rec = record; g_ssClob(); }

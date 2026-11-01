@@ -25,10 +25,11 @@ signed char g_audioVolumeA, g_audioVolumeB;
 float g_fe_572104[8];
 CSnapSession *g_session;
 bool g_fe_5A3759;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feFlag_55927D, g_feCurrentScreen
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feFlag_55927D
+// esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_FD4Escape[] = { &g_options, &g_audioVolumeA, &g_audioVolumeB, g_fe_572104, &g_session,
                                  &g_game.crashSetup2P, &g_fe_5A3759, &g_feFlag_55927F,
-                                 &g_feScreenTimer, &g_feScreenPhase, &g_textBank };
+                                 &g_feScreenTimer, &g_feScreenPhase, &g_textBank, &g_feCurrentScreen };
 
 // 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).
 bool CB3Game::IsShowingReplay() { g_ssClob(); return g_ssSink[0] != 0; }

@@ -54,9 +54,9 @@ const int g_modeTextIdsOn0[10] = { 0x6BF, 0x6C0, 0x6C1, 0x6C2, 0x6C3, 0x6C4, 0x6
 const int g_modeTextIdsOn1[6] = { 0x6ED, 0x6E4, 0x6EB, 0x6E5, 0x6E8, 0x6E7 };
 const int kPlayText5b[10] = { 0x4DD, 0x4DE, 0x4DF, 0x4E0, 0x4E1, 0x4E2, 0x4E3, 0x4E4, 0x4E5, 0x4E6 };
 const unsigned g_milestoneNeed[10] = { 0xDBBA0, 0x9EB10, 0x927C0, 0xC3500, 0xDBBA0, 0xB71B0, 1, 2, 3, 4 };
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4D4244, g_feTextHeap
+// esc312: re-escaped g_fe_4D4244, g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_78160Escape[] = { g_netSessionStorage, /* esc284: g_promptButtons unescaped (game W0 A0) */ g_onlinePlayers, &g_textBank,
-                                   g_feLoaderStorage };
+                                   g_feLoaderStorage, &g_fe_4D4244, &g_feTextHeap };
 
 // 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; 0x17850/0x17890 MenuUp/MenuDown: this=EDX.
 bool CInput::MenuAccept(char player)

@@ -82,8 +82,8 @@ static __declspec(noinline) void Call86B50(C_vt_003ABEEC *s) { s->Func_86B50(0);
 static volatile bool g_eecFlagA, g_eecFlagB;
 static __declspec(noinline) void CallActivate() { g_screen.Activate(g_eecFlagA, g_eecFlagB); }
 unsigned short *g_feTextHeap;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap
-void *volatile g_eecEsc4[] = { &g_game.crashSetup2P, &g_textBank };
+// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_eecEsc4[] = { &g_game.crashSetup2P, &g_textBank, &g_feTextHeap };
 // 0x6FC90 CScreen::MakeCurrent: this and instant on the stack, ret 8.
 bool CScreen::MakeCurrent(bool instant)
 {

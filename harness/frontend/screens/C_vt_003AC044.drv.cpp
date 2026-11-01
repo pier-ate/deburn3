@@ -22,8 +22,9 @@ int g_gameMode, g_fe_463AFC, g_fe_463B20;
 unsigned char g_fe_463C63;
 unsigned short *g_feTextHeap;
 UTF16 g_playerNames[2][18];
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap, g_fe_463B20, g_fe_463C63, g_fe_463AFC, g_gameMode
-void *volatile g_escapeHeader[] = { g_playerNames };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_463B20
+// esc312: re-escaped g_feTextHeap, g_fe_463C63, g_fe_463AFC, g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeHeader[] = { g_playerNames, &g_feTextHeap, &g_fe_463C63, &g_fe_463AFC, &g_gameMode };
 
 // 0xBCEF0 FeLobbyPageTextId: page=EAX, cdecl. esc189: the matched leaf body (src/frontend/widgets/C_vt_003AB4E0.cpp)
 // + LEAF_CLOBBER (it was an opaque g_ssClob call).

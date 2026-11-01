@@ -16,6 +16,21 @@ Every `void *[const] volatile NAME[] = { ... }` in harness/ (.cpp and .h) is par
   DIRECT-RO    direct loads only, no store and no address taken. Keep the escape: esc284 removed exactly
                these (0xFB810, 0x16D00, 0xC3370, 0x137F50) and lost 4 MATCHes; the game's LTCG still treated
                them as possibly written (initialised data / written outside the /GL view).
+  FIELD-OF-ADDR-TAKEN  (esc312) would be DIRECT-RW/DIRECT-RO, but the global lies inside a larger object whose
+               extent is known from evidence and some address inside that object (outside the global's own range)
+               is taken: the game lets the whole object escape, so keep the escape. Column `enclosing` names it:
+               `name@0xBASE+0xOFF(how) taken 0xT`. Extents (enclosing_objects()), no proximity guesses:
+                 decl  `extern T g_x; // 0xADDR` / `T g_x[N]` in src/ or include/ with T's size from a
+                       `CheckSize_T[sizeof(T) == 0x..]` / static_assert, a `size 0x..` comment, else the last
+                       `// +0x..` member offset + its size (struct_sizes());
+                 note  any comment or symbols.csv note `0xBASE+0xOFF` / `0xBASE, +0xOFF`;
+                 sym   symbols.csv notes `inside / field of / member of / byte after g_X`;
+                 flow  the game's own `mov reg, T` / `lea reg, [T]` then `[reg+d]` in the same function.
+               Evidence: 0x60EA28 g_entityClockFlag = g_raceClock.m_running (CRaceClock +0x28, `mov ecx,0x60EA00;
+               call Update`): un-escaped by esc305, it gave 0x16EF0 a false 8 (esc310: 28 re-escaped).
+               Not covered: objects with no size evidence (e.g. whether 0x44D158 g_numGoalsDone belongs to the block
+               at 0x44CFC8), and pointers stored in memory (`mov [0x44CFBC], 0x44CB20` counts as taking 0x44CB20,
+               but fields reached only through the loaded pointer give no extent).
   NO-REFS      the address is known but nothing in the XBE references it.
   UNKNOWN-ADDR no game address found for the name.
 
@@ -44,6 +59,10 @@ Usage:
     python tools/escapeaudit.py --unescape frontend/flow/flow_003.cpp --tag esc305   # drop that TU's DIRECT-RW
         # entries used by NONMATCHING functions (reads the last .tsv; backs files up in build/escapeaudit_bak/)
     python tools/escapeaudit.py --restore frontend/flow/flow_003.cpp                 # undo it
+        # (only right after --unescape: it copies the whole pre-unescape file back, later edits are lost)
+    python tools/escapeaudit.py --reescape frontend/flow/flow_003.cpp [--only g_a,g_b] --tag esc312
+        # put back entries an `escNNN: not escaped` comment lists (default: those the last .tsv classes
+        # FIELD-OF-ADDR-TAKEN / ADDR-TAKEN); --undo-reescape <tu> undoes it from build/escapeaudit_bak_reescape/
 Then run `python tools/progress.py --no-map <tu>` and compare the TU's MATCH set (esc305 kept removals that
 lost nothing).
 """
@@ -260,6 +279,170 @@ class Refs:
 
 BAK = os.path.join(ROOT, "build", "escapeaudit_bak")
 NEAR = 0x1000
+DATA_LO, DATA_HI = 0x36B7C0, 0x780000
+MAX_OBJ = 0x200000      # largest believable object extent (the entity manager 0x60EA00 spans ~0x12B800)
+CALLER_SAVED = {"eax", "ecx", "edx"}
+
+
+def struct_sizes():
+    """struct/class name -> size lower bound from include/ and src/ definitions: an explicit `size 0x..` /
+    `sizeof 0x..` / `0x.. bytes` comment on or just above the header line, else the largest `// +0x..` member
+    offset comment in the body + 4 (+ N*elem for a scalar `m_x[N]` member at that offset)."""
+    sizes = {}
+    exact = {}
+    hdr = re.compile(r"^[ \t]*(?:struct|class)\s+(\w+)\b[^;{\n]*\n?\s*\{", re.M)
+    files = glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) + \
+        glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True) + \
+        glob.glob(os.path.join(ROOT, "src", "**", "*.h"), recursive=True)
+    for f in files:
+        t = open(f, encoding="utf-8", errors="replace").read()
+        if "+0x" not in t and "size" not in t:
+            continue
+        for m in hdr.finditer(t):
+            name = m.group(1)
+            i, depth = m.end(), 1
+            while i < len(t) and depth:
+                c = t[i]
+                if c == "{":
+                    depth += 1
+                elif c == "}":
+                    depth -= 1
+                i += 1
+            body = t[m.end():i]
+            pre = t[max(0, t.rfind("\n", 0, max(0, m.start() - 1)) - 300):m.end()]
+            pre = "\n".join(pre.splitlines()[-4:])
+            mm = re.search(r"\bsize(?:of)?\s*[=:]?\s*0x([0-9A-Fa-f]+)\b", pre) or \
+                re.search(r"\b0x([0-9A-Fa-f]+)\s*bytes", pre)
+            size = int(mm.group(1), 16) if mm else 0
+            best = -1
+            for line in body.splitlines():
+                om = re.search(r"//\s*\+\s*0x([0-9A-Fa-f]+)", line)
+                if not om:
+                    continue
+                off = int(om.group(1), 16)
+                code = line[:om.start()]
+                end = off + 4
+                sm = re.match(r"\s*((?:unsigned |signed )?\w+)\s+(\*?)\s*\w+\s*;", code)
+                if sm and not sm.group(2) and sm.group(1) in SCALARS:
+                    end = off + SCALARS[sm.group(1)]
+                am = re.search(r"\b(\w[\w ]*?)\s+\**\w+\s*\[\s*(0x[0-9A-Fa-f]+|\d+)\s*\]", code)
+                if am:
+                    end = off + SCALARS.get(am.group(1).strip(), 4) * int(am.group(2), 0)
+                best = max(best, end)
+            if 0 < size < MAX_OBJ:
+                sizes[name] = max(sizes.get(name, 0), size)
+            elif 0 < best < MAX_OBJ:
+                sizes[name] = max(sizes.get(name, 0), best)
+        # exact sizes: `typedef char CheckSize_X[sizeof(X) == 0x.. ? 1 : -1];` (and static_assert) win
+        for m in re.finditer(r"sizeof\s*\(\s*(\w+)\s*\)\s*==\s*(0x[0-9A-Fa-f]+|\d+)", t):
+            exact[m.group(1)] = int(m.group(2), 0)
+    sizes.update(exact)
+    return sizes
+
+
+def enclosing_objects(refs, taken_sites):
+    """Objects whose extent is known from evidence, as [(lo, hi, name, how)]:
+      decl   `extern T g_x; // 0xADDR` (src/ and include/ only: harness definitions are stand-in storage) with
+             T a struct of known size (struct_sizes()), or `T g_x[N]` with a scalar/struct T
+      note   any comment or symbols.csv note writing `0xBASE+0xOFF` / `0xBASE, +0xOFF` (base in the data
+             area): the object at BASE covers BASE+OFF (e.g. `0x60EA00+0x12B784`, `profile block at 0x44CB20,
+             +0x548`)
+      flow   the game itself: `mov reg, T` / `lea reg, [T]` followed (same function, linear scan, until reg is
+             rewritten or a call clobbers eax/ecx/edx) by `[reg+d]` accesses: T's object covers T+d+size
+      sym    symbols.csv notes `inside g_X` / `field of g_X` / `byte after g_X`: g_X's object covers the row
+    No extent comes from 'the next symbol's start' alone: taken addresses are too dense for proximity to mean
+    containment (esc305's near_taken column)."""
+    ssz = struct_sizes()
+    names = {}
+    objs = []
+    symrows = []
+    with open(os.path.join(ROOT, "config", "symbols.csv"), newline="", encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            try:
+                a = int(r["address"], 16)
+            except (ValueError, TypeError):
+                continue
+            if r["kind"] == "data" and DATA_LO <= a < DATA_HI:
+                names.setdefault(a, r["name"])
+                symrows.append((a, r["name"], r.get("notes") or ""))
+    rel = re.compile(r"\b0x([0-9A-Fa-f]{5,8})\s*,?\s*\+\s*0x([0-9A-Fa-f]+)\b")
+
+    def add_rel(text, how):
+        for m in rel.finditer(text):
+            b, off = int(m.group(1), 16), int(m.group(2), 16)
+            if DATA_LO <= b < DATA_HI and 0 < off < MAX_OBJ:
+                objs.append((b, b + off + 4, None, how))
+    for a, n, notes in symrows:
+        add_rel(notes, "note")
+    decl = re.compile(r"^[^\n;(]*?\b(?:extern\s+)?(?:(?:const|volatile|static|struct|class)\s+)*(\w+)\s+(\w+)\s*"
+                      r"(?:\[\s*(0x[0-9A-Fa-f]+|\d+)\s*\])?\s*;\s*//[^\n]*?\b0x([0-9A-Fa-f]{5,8})\b", re.M)
+    for f in glob.glob(os.path.join(ROOT, "src", "**", "*.*"), recursive=True) + \
+            glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) + \
+            glob.glob(os.path.join(ROOT, "harness", "**", "*.*"), recursive=True):
+        if not f.endswith((".cpp", ".h", ".c", ".hpp")):
+            continue
+        t = open(f, encoding="utf-8", errors="replace").read()
+        for line in re.findall(r"//[^\n]*\+\s*0x[^\n]*", t):
+            add_rel(line, "note")
+        for m in decl.finditer(t):
+            a = int(m.group(4), 16)
+            if not (DATA_LO <= a < DATA_HI):
+                continue
+            names.setdefault(a, m.group(2))
+            el = ssz.get(m.group(1)) or SCALARS.get(m.group(1))
+            if not el or os.sep + "harness" + os.sep in f or "/harness/" in f:
+                # harness definitions are stand-in storage (g_flowRecords[3] overlaps g_raceState): names only
+                continue
+            n = int(m.group(3), 0) if m.group(3) else 1
+            if el * n > 4 and el * n < MAX_OBJ:
+                objs.append((a, a + el * n, m.group(2), "decl"))
+    sym_by_name = {n: a for a, n, _ in symrows}
+    for a, n, notes in symrows:
+        for m in re.finditer(r"\b(?:inside|field of|member of|byte after)\s+(g_\w+)", notes):
+            b = sym_by_name.get(m.group(1))
+            if b is not None and b < a < b + MAX_OBJ:
+                objs.append((b, a + 4, m.group(1), "sym"))
+    # flow: base registers loaded with a data address
+    funcs = sorted({refs.func_at(s) for s in taken_sites if refs.func_at(s)})
+    ext = {}
+    for f in funcs:
+        regs = {}
+        for ins in refs.insns(f):
+            ops = ins.operands
+            if ins.mnemonic == "call":
+                for r in CALLER_SAVED:
+                    regs.pop(r, None)
+                continue
+            for op in ops:
+                if op.type == X86_OP_MEM and op.mem.base and op.mem.index == 0:
+                    rn = ins.reg_name(op.mem.base)
+                    if rn in regs:
+                        t0 = regs[rn]
+                        d = op.mem.disp
+                        if 0 <= d < MAX_OBJ:
+                            ext[t0] = max(ext.get(t0, t0), t0 + d + max(op.size, 1))
+            if ins.mnemonic in ("mov", "lea") and len(ops) == 2 and ops[0].type == 1:
+                dst = ins.reg_name(ops[0].reg)
+                v = None
+                if ins.mnemonic == "mov" and ops[1].type == X86_OP_IMM:
+                    v = ops[1].imm & 0xFFFFFFFF
+                elif ins.mnemonic == "lea" and ops[1].mem.base == 0 and ops[1].mem.index == 0:
+                    v = ops[1].mem.disp & 0xFFFFFFFF
+                if v is not None and DATA_LO <= v < DATA_HI:
+                    regs[dst] = v
+                    continue
+            if ops and ops[0].type == 1 and ins.mnemonic not in ("cmp", "test", "push"):
+                regs.pop(ins.reg_name(ops[0].reg), None)
+            if ins.mnemonic in ("ret", "jmp"):
+                regs = {}
+    for t0, hi in ext.items():
+        if hi > t0:
+            objs.append((t0, hi, None, "flow"))
+    out = []
+    for lo, hi, n, how in objs:
+        out.append((lo, hi, n or names.get(lo) or "obj_0x%06X" % lo, how))
+    out.sort()
+    return out
 
 
 def unescape(tu, only, tag):
@@ -310,6 +493,81 @@ def unescape(tu, only, tag):
         print("%s: removed %s" % (drv, ",".join(sorted(set(done))) or "-"))
 
 
+BAK_RE = os.path.join(ROOT, "build", "escapeaudit_bak_reescape")
+NOTE_RE = re.compile(r"^([ \t]*)// (esc\d+): not escaped \(game never takes the address[^\n]*?\): ([^\n]*)\n", re.M)
+
+
+def reescape(tu, only, tag):
+    """Put back entries an earlier --unescape removed: for each `// escNNN: not escaped (...): a, b` comment in
+    the TU's harness files, the names in `only` (default: every listed name the last .tsv now classes
+    FIELD-OF-ADDR-TAKEN or ADDR-TAKEN) go back into the array right below the comment, and the comment keeps the
+    rest (a `// <tag>: re-escaped ...` line records it). Backups in build/escapeaudit_bak_reescape/
+    (--undo-reescape)."""
+    if only is None:
+        rows = csv.DictReader(open(os.path.join(ROOT, "build", "reports", "escapeaudit.tsv"), encoding="utf-8"),
+                              delimiter="\t")
+        only = {r["global"] for r in rows if r["class"] in ("FIELD-OF-ADDR-TAKEN", "ADDR-TAKEN")}
+    tu = tu.replace("\\", "/")
+    base = os.path.join(ROOT, "harness", os.path.splitext(tu)[0])
+    for path in sorted(glob.glob(base + ".*")):
+        t = open(path, encoding="utf-8", newline="").read()
+        done = []
+
+        def fix(m):
+            ind, old_tag, names = m.group(1), m.group(2), [n.strip() for n in m.group(3).split(",") if n.strip()]
+            back = [n for n in names if n in only]
+            if not back:
+                return m.group(0)
+            keep = [n for n in names if n not in only]
+            done.extend(back)
+            out = ""
+            if keep:
+                out += m.group(0).replace(m.group(3), ", ".join(keep))
+            out += "%s// %s: re-escaped %s (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose " \
+                   "address the game takes; %s had un-escaped it)\n" % (ind, tag, ", ".join(back), old_tag)
+            return out + "\x00" + "\x01".join(back) + "\x00"
+
+        t2 = NOTE_RE.sub(fix, t)
+        if not done:
+            continue
+
+        def put(m):
+            back = m.group(1).split("\x01")
+            arr = m.group(2)
+            ents = ", ".join("&" + n for n in back)
+            z = re.search(r"\{\s*0\s*\}", arr)
+            if z:
+                arr = arr[:z.start()] + "{ " + ents + " }" + arr[z.end():]
+            else:
+                k = arr.rindex("}")
+                pre = arr[:k].rstrip()
+                sep = "" if pre.endswith("{") else ","
+                arr = pre + sep + " " + ents + " " + arr[k:]
+            return arr
+
+        t3 = re.sub(r"\x00([^\x00]*)\x00((?:[ \t]*//[^\n]*\n)*[^\n]*?void\s*\*\s*(?:const\s+)?volatile\s+\w+\s*"
+                    r"\[[^\]]*\]\s*=\s*\{.*?\}\s*;)", put, t2, flags=re.S)
+        if "\x00" in t3:
+            print("%s: could not find the array below the note, unchanged" % os.path.relpath(path, ROOT))
+            continue
+        bak = os.path.join(BAK_RE, os.path.relpath(path, ROOT))
+        if not os.path.exists(bak):
+            os.makedirs(os.path.dirname(bak), exist_ok=True)
+            open(bak, "w", encoding="utf-8", newline="").write(t)
+        open(path, "w", encoding="utf-8", newline="").write(t3)
+        print("%s: re-escaped %s" % (os.path.relpath(path, ROOT).replace("\\", "/"), ",".join(done)))
+
+
+def undo_reescape(tu):
+    tu = tu.replace("\\", "/")
+    base = os.path.join(BAK_RE, "harness", os.path.splitext(tu)[0])
+    for f in glob.glob(base + ".*"):
+        dst = os.path.join(ROOT, os.path.relpath(f, BAK_RE))
+        open(dst, "w", encoding="utf-8", newline="").write(open(f, encoding="utf-8", newline="").read())
+        os.remove(f)
+        print("undone", os.path.relpath(dst, ROOT))
+
+
 def restore(tu):
     tu = tu.replace("\\", "/")
     base = os.path.join(BAK, "harness", os.path.splitext(tu)[0])
@@ -332,7 +590,14 @@ def main():
     ap.add_argument("--nm", action="store_true", help="print only rows with NONMATCHING users")
     ap.add_argument("--addr", help="list every reference to one address (hex) and exit")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "escapeaudit.tsv"))
+    ap.add_argument("--reescape", metavar="TU", help="put back entries an earlier --unescape removed that are now "
+                    "FIELD-OF-ADDR-TAKEN/ADDR-TAKEN (or --only names); backups in build/escapeaudit_bak_reescape/")
+    ap.add_argument("--undo-reescape", metavar="TU", help="undo --reescape for this TU")
     a = ap.parse_args()
+    if a.reescape:
+        return reescape(a.reescape, set(a.only.split(",")) if a.only else None, a.tag)
+    if a.undo_reescape:
+        return undo_reescape(a.undo_reescape)
     if a.unescape:
         return unescape(a.unescape, set(a.only.split(",")) if a.only else None, a.tag)
     if a.restore:
@@ -377,6 +642,33 @@ def main():
                 if 0x36B7C0 <= v < 0x780000:
                     taken.append(v)
     taken = sorted(set(taken))
+    taken_sites = [site for kind, site, txt in allh if kind in ("imm", "lea")]
+    encl = enclosing_objects(refs, taken_sites)
+
+    def enclosing(ad, size):
+        """'name@0xBASE(how) taken 0xT' for the first evidence-sized object strictly enclosing [ad, ad+size)
+        that has an address inside it taken (outside the global's own range), else ''"""
+        best = None
+        for lo, hi, n, how in encl:
+            if lo > ad:
+                break
+            if not (lo <= ad < hi) or (lo == ad and hi <= ad + size):
+                continue
+            i = bisect.bisect_left(taken, lo)
+            tk = None
+            while i < len(taken) and taken[i] < hi:
+                if not (ad <= taken[i] < ad + size):
+                    tk = taken[i]
+                    break
+                i += 1
+            if tk is None:
+                continue
+            cand = (hi - lo, n, lo, how, tk)
+            if best is None or cand[0] < best[0]:
+                best = cand
+        if not best:
+            return ""
+        return "%s@0x%06X+0x%X(%s) taken 0x%06X" % (best[1], best[2], ad - best[2], best[3], best[4])
 
     def near(ad):
         """'0xBASE+0xD' for the nearest address the game takes at or below ad (within NEAR), else ''"""
@@ -389,7 +681,8 @@ def main():
     for drv, arr, ent, name, member in ents:
         tu = tu_of(drv)
         if name not in addrs:
-            rows.append([drv, tu or "(header)", arr, ent, name, "", "", int(member), "UNKNOWN-ADDR", 0, 0, 0, 0, "", ""])
+            rows.append([drv, tu or "(header)", arr, ent, name, "", "", int(member), "UNKNOWN-ADDR", 0, 0, 0, 0, "", "",
+                         "", ""])
             continue
         ad = addrs[name][0]
         size = dict((r[0], r[1] - r[0]) for r in rl)[ad]
@@ -399,6 +692,9 @@ def main():
         na = [k for k in h if k[0] in ("imm", "lea", "code?")]
         ndata = sum(1 for k in h if k[0] == "data")
         cls = "ADDR-TAKEN" if (na or ndata) else (("DIRECT-RW" if nst else "DIRECT-RO") if nd else "NO-REFS")
+        enc = enclosing(ad, size)
+        if enc and cls in ("DIRECT-RW", "DIRECT-RO"):
+            cls = "FIELD-OF-ADDR-TAKEN"
         nm = []
         if tu and tu in prog:
             for vs, st in (prog[tu].get("results") or {}).items():
@@ -409,10 +705,10 @@ def main():
                     nm.append(vs)
         sites = ";".join("%s@0x%X" % (k[0], k[1]) for k in (na + [k for k in h if k[0] == "data"])[:6])
         rows.append([drv, tu or "(header)", arr, ent, name, "0x%06X" % ad, "0x%X" % size, int(member), cls, nd,
-                     nst, len(na), ndata, sites, ",".join(sorted(nm)), near(ad)])
+                     nst, len(na), ndata, sites, ",".join(sorted(nm)), near(ad), enc])
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     hdr = ["driver", "tu", "array", "entry", "global", "addr", "size", "member", "class", "n_direct", "n_store",
-           "n_addr", "n_data", "addr_sites", "nonmatching", "near_taken"]
+           "n_addr", "n_data", "addr_sites", "nonmatching", "near_taken", "enclosing"]
     with open(a.out, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh, delimiter="\t", lineterminator="\n")
         w.writerow(hdr)

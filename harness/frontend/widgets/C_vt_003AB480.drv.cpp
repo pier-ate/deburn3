@@ -35,8 +35,8 @@ unsigned short *g_feTextHeap;
 unsigned short g_txt480[64];
 unsigned char g_byte480;
 unsigned short *g_o480a, *g_o480b;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap
-void *volatile g_escape480b[] = { g_txt480, &g_byte480 };
+// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape480b[] = { g_txt480, &g_byte480, &g_feTextHeap };
 
 // Show's inputs: the session's rules object (g_session+0x1B8), the lap source, the race state and race object.
 CB3Game g_game;

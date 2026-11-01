@@ -25,9 +25,9 @@ bool g_titleKeySet;
 CgsID g_tourEvent, g_tourTrack;
 CVec2 g_feOpenTextPos, g_feOpenTextPivot, g_feOpenAnchor, g_feOpenSize, g_feOpenPivot;
 float g_feOpenUnused;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_tourTrack, g_tourEvent
+// esc312: re-escaped g_tourTrack, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape2[] = { &g_graphicsManager, &g_titleKeySet, &g_feOpenTextPos,
-                               &g_feOpenTextPivot, &g_feOpenAnchor, &g_feOpenSize, &g_feOpenPivot, &g_feOpenUnused };
+                               &g_feOpenTextPivot, &g_feOpenAnchor, &g_feOpenSize, &g_feOpenPivot, &g_feOpenUnused, &g_tourTrack, &g_tourEvent };
 static void *volatile g_crtEsc[8];
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }

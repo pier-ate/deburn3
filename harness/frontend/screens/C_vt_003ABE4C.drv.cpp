@@ -21,8 +21,8 @@ void *volatile g_p19Escape[] = { &g_options, &g_feTextHeap, &g_fe_46889C, &g_tex
 float g_timeStep;
 bool g_fe_5A375A;
 char g_fe_4D423D;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4D423D, g_fe_5A375A
-void *volatile g_slot1Escape[] = { &g_timeStep };
+// esc312: re-escaped g_fe_4D423D, g_fe_5A375A (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_slot1Escape[] = { &g_timeStep, &g_fe_4D423D, &g_fe_5A375A };
 
 // Every callee of the original is an aligned (NEED) callee.
 void CFeFade::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }

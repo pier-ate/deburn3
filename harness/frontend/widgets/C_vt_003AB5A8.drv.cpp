@@ -198,8 +198,9 @@ static __declspec(noinline) void ProviderCDDD0(int v)
 }
 int g_language;
 unsigned short *g_feTextHeap;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap, g_language
-void *volatile g_escapeCD7F0[] = { 0  };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_language
+// esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeCD7F0[] = { &g_feTextHeap };
 static __declspec(noinline) void ProviderCD7F0()
 {
     ALIGN_PROVIDER();
