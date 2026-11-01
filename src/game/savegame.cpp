@@ -123,7 +123,7 @@ static __forceinline bool SaveSlotIntact(CSaveGame *save, int slot)
     return save->VerifySignature(slot);
 }
 
-// FUNCTION: 0x00018510 ?Validate@CSaveGame@@  (NONMATCHING best score 1: esc250 ported ddc's forceinline SaveSlotIntact helper and loop form (96 -> 1); left only the timestamp compare direction: the game loads the profile's timestamp and does cmp [m_timestamp], edx, ours cmp edx, [m_timestamp]; `m_timestamp != ts`, `!(m_timestamp == ts)`, a ts temp all load m_timestamp instead (VC loads the left operand). Before: the game places the shared `return 2` after the third test and walks a profile pointer by 0x49C in the one-pass loop; registers at entry match)
+// FUNCTION: 0x00018510 ?Validate@CSaveGame@@  (NONMATCHING best score 1: esc317 class: commutative compare operand order (skip); also tried: m_timestamp - ts != 0 / xor forms (4), m_slots[slot]-based profile (base change does not move the cmp);esc250 ported ddc's forceinline SaveSlotIntact helper and loop form (96 -> 1); left only the timestamp compare direction: the game loads the profile's timestamp and does cmp [m_timestamp], edx, ours cmp edx, [m_timestamp]; `m_timestamp != ts`, `!(m_timestamp == ts)`, a ts temp all load m_timestamp instead (VC loads the left operand). Before: the game places the shared `return 2` after the third test and walks a profile pointer by 0x49C in the one-pass loop; registers at entry match)
 // 2: the slot is damaged; 1: it differs from what was loaded; 0: unchanged.
 int CSaveGame::Validate(int slot)
 {

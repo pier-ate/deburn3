@@ -408,7 +408,7 @@ static inline unsigned short ListSetCountInline(CFeListPos *l, int n)
     return p;
 }
 
-// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING esc257: ddc's form, m_24/m_26 written through a CFeListPos view pointer with top = pos + scroll read after SetCount and the prompts widget in a local, 16 -> 3; left: the sum in AX where the game uses DX (regalloc only); view->pos vs m_24 = top same 3; esc128 tried before: q = p; q += scroll, short add, int p, a sum local; best score 3)
+// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING esc317 class: pure scratch-register tie, DX vs AX (skip); esc257:ddc's form, m_24/m_26 written through a CFeListPos view pointer with top = pos + scroll read after SetCount and the prompts widget in a local, 16 -> 3; left: the sum in AX where the game uses DX (regalloc only); view->pos vs m_24 = top same 3; esc128 tried before: q = p; q += scroll, short add, int p, a sum local; best score 3)
 // State 2 (the game list): refreshes the nine rows from the lobby list, then handles the pads: up/down
 // move the cursor (scrolling at the ends), accept asks for the picked name, back returns to the menu.
 void COnlineScreen3ABDF4::Func_A76D0()

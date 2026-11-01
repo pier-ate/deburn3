@@ -628,7 +628,9 @@ void COnlineScreen3ABF9C::Func_B0D20()
     }
 }
 
-// FUNCTION: 0x000b0e50 ?Func_B0E50@COnlineScreen3ABF9C@@ (NONMATCHING only the final list stores: the game loads w[ef8] first, adds w[ef0] and stores ee0 then ee2 (ax); ours loads ef0 first (add dx,[ef8]) and stores ee2 before ee0; tried: p608: pos store before `*total = rows` (3 operand rows left: game computes dx=[ef8]+[ef0] BEFORE loading rows and stores total before pos; pos in an int/short local was worse); pos/count store order swapped, short/unsigned short/int forms, rows local, reload of *total; esc84: `*first + *start` (operand order does not follow the source: still ef0 first), total store first (7 rows), inline SetRankRows(total, list, rows, pos) helper (store order right, operands still ef0 first, regs AX/ECX: 15 rows), pos = start; pos += first (14 rows); sv51: total-first with *start+*first / swapped / ushort casts / (short)start (all score 14), count = *total reload (worse), pos in a ushort local (worse), (short)start in the current order (12, no change); suspect: B1190 has the same tail (start+first+view->pos, total dword load between the adds), so both probably come from one shared inline list-refresh helper not yet found; best score 12)
+// FUNCTION: 0x000b0e50 ?Func_B0E50@COnlineScreen3ABF9C@@
+// (esc317: matched once the F00 store and the EF8/EF0 reads all go through the one `list` pointer; through
+// raw `this` casts the add operands came out EF0 first, through mixed bases the reads moved after the store.)
 // Phase 3 (waiting for the rank list): a failed request shows the result prompt; a finished one
 // centres the view on the player's own rank (when on the first page), loads the rows and opens the
 // list.
@@ -661,8 +663,10 @@ void COnlineScreen3ABF9C::Func_B0E50()
                 m_phase = 4;
                 *(int *)(((char *) this) + 0xEFC) = *(int *)(((char *) this) + 0xEF8) = RankQueryFunc_21AD80(g_netSession.m_lobby.m_rankQuery, 0, -0x5B);
                 int rows = Max(*(int *)(((char *) this) + 0xF00), RankQueryCount(g_netSession.m_lobby.m_rankQuery) + *(int *)(((char *) this) + 0xEF8));
-                *(int *)(((char *) this) + 0xF00) = rows;
-                list->pos = (unsigned short)(*(unsigned short *)(((char *) this) + 0xEF8) + *(unsigned short *)(((char *) this) + 0xEF0));
+                // Store and reads go through `list` (+0x20 = 0xF00, +0x18 = 0xEF8, +0x10 = 0xEF0): one base
+                // pointer lets the reads be scheduled before the store (esc317).
+                *(int *)((char *)list + 0x20) = rows;
+                list->pos = (unsigned short)(*(unsigned short *)((char *)list + 0x18) + *(unsigned short *)((char *)list + 0x10));
                 list->count = rows;
                 if (g_widgetMgr.m_w0E70.m_active) {
                     g_widgetMgr.m_w0E70.Func_CCC90();
@@ -681,11 +685,12 @@ void COnlineScreen3ABF9C::Func_B0E50()
             const unsigned short *text = g_textBank->strings[0x4D9];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[0].first <= 9) {
-                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[0].first]];
+            // Prompt 2's buttons (0x3EBCA8/0x3EBCAC; esc317 fixed [0], which read the wrong prompt).
+            if (g_promptButtons[2].first <= 9) {
+                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].first]];
             }
-            if (g_promptButtons[0].second <= 9) {
-                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[0].second]];
+            if (g_promptButtons[2].second <= 9) {
+                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].second]];
             }
             g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
             break;
