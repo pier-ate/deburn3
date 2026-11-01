@@ -421,9 +421,8 @@ struct SGmViewSlot
 void CGraphicsManager::SetView(int view)
 {
     RwRect rect;
-    RwRect tmp0 = rect;
+    rect.x = 0;     // the ddc body zeroed a dead copy here and left x uninitialised (MVP: race never started)
     rect.y = 0;
-    tmp0.x = 0;
     char *self = (char *) this;
     rect.w = *(int *)(self + 0x00);
     float aspect, ratio;
@@ -443,7 +442,7 @@ void CGraphicsManager::SetView(int view)
     ((SGmView *)(SGmView *)(self + view * 0xA0))->width = rect.w;
     ((SGmView *)(SGmView *)(self + view * 0xA0))->height = rect.h;
     (*((SGmView *)(SGmView *)(self + view * 0xA0))).depth = *(int *)(self + 0x390);
-    *(int *)(self + 0x50) = (view);
+    *(int *)(self + 0x50) = (view != 0);    // the game's setne
     ((SGmView *)(SGmView *)(self + view * 0xA0))->aspect = aspect;
     ((SGmView *)(SGmView *)(self + view * 0xA0))->ratio = ratio;
 }

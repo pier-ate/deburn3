@@ -558,8 +558,7 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
     CVec4 limit;
     CVec4 d;
     CVec4 max;
-    CVec4 tmp0 = max;
-    tmp0.w = 1.0f;
+    max.w = 1.0f;       // the game's store at entry (the ddc body set .w on a dead copy: max.w was garbage)
     if (0 != Style()->bright) {
         max.x = 1.99f;
         max.y = 1.99f;
