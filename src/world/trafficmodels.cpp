@@ -1668,7 +1668,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
         if (!(m_flags & CARFLAG_PENDING_LINK))
             m_18 = f * 0.153846f;
         else
-            m_18 = f * 0.285714f;
+            m_18 = f * 0.285714298f;   // 2/7: game 0x3B1E30 (esc308)
         break;
     }
     default:

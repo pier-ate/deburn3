@@ -718,7 +718,7 @@ void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
             float s = px * inv1;
             float yq = l1c;
             if (s > 0.125f) {
-                t = (s - 0.125f) * 1.142857f;
+                t = (s - 0.125f) * 1.14285719f;   // 8/7: game 0x3B1A88 = 0x3F924925 (esc308)
                 t *= t;
                 float t4 = t * t;
                 t4 = t4 * t4;

@@ -878,7 +878,7 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
         float speed = *(float *)((char *)g_playerCar + 0x1488);
         float steer = *(float *)((char *)g_playerCar + 0x146C);
         float rise = (float)(speed * 10.0);
-        float fall = (float)(speed * 1.53846 + 0.1);
+        float fall = (float)(speed * 1.5384615384615383 + 0.10000000149011612);   // game doubles 0x3FF89D89D89D89D8 (~20/13, one ulp low) and (double)0.1f (esc308)
         float t = r->m_48;
         if ((double)t > rand() % 1000 * 0.0025f + 0.75)
             r->m_48 = rand() % 1000 * 0.00025f;
@@ -2426,7 +2426,7 @@ void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGai
     dir.v = _mm_div_ps(_mm_sub_ps(pos.v, r->m_driver->m_pos.v), _mm_load1_ps(&dist));
     r->m_fc = car->velocity.Dot(dir) - (r->m_driver->m_at * spd).Dot(dir);
     float d = r->m_dc;
-    float mph = *(float *)((char *)g_slotCars[r->m_slot].car + 0xBC) * 2.23694f;
+    float mph = *(float *)((char *)g_slotCars[r->m_slot].car + 0xBC) * 2.2369363f;
     r->m_curve.m_08 = curveGain;
     *pitchOut = r->m_curve.EvalPitch(r->m_fc, d);
     *gainOut = r->m_curve.Eval(Abs(d), Abs(mph));

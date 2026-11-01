@@ -574,7 +574,7 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
     }
     if (((1 << dyn->m_slot) & 0x930) == 0)
         return;
-    if (g_trafficCarIds[dyn->m_idx] == 0x77042838671E0800ULL && oth->m_vel.w > 31.2861f && hit->m_energy > 2400.0f) {
+    if (g_trafficCarIds[dyn->m_idx] == 0x77042838671E0800ULL && oth->m_vel.w > 31.2861118f && hit->m_energy > 2400.0f) {
         float f = (hit->m_energy - 2400.0f) * 5.6818182e-05f;
         float spd = oth->m_vel.w;
         CVec4 v;

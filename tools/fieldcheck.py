@@ -13,7 +13,11 @@ same mnemonic reports:
   IMM     different integer immediate in mov/push/cmp/add/sub/and/or/test/imul/xor (not a relocated address, not a
           stack adjustment of esp).
   FLOAT   a float/double literal operand (the game's LTCG pool 0x3B1684-0x3B2354; ours in the harness DLL's data)
-          whose value differs. Both values are printed.
+          whose value differs. Both values are printed. Since esc308 also any game operand in the initialised
+          .rdata/.data (named const objects such as 0x3A5594 = 19.0f), as long as ours is in a read-only section
+          (outside the pool), and also on rows the diff calls equal / regalloc (their literal addresses are masked,
+          so 0xE3F20's two constants stored to each other's field scored the same as the right body).
+          tools/datacheck.py --nonmatching runs the full data-operand check (globals, strings, literals) on these.
 
 Per function: `other` = rows that differ in some other way (different/missing/extra/moved instructions, other
 operand differences) and `flagged` = findings. Functions whose only non-register differences are the findings come
@@ -113,8 +117,12 @@ def classify(oi, ni, orig, img, orig_img, new_img, maxdelta):
             # a literal: compare values when the game reads its float pool
             a, b = od & 0xFFFFFFFF, nd & 0xFFFFFFFF
             size = om.size
+            # esc308: any game operand in initialised .rdata/.data (0xE3F20 read 19 and 38 from 0x3A5594/0x399654,
+            # outside the pool); outside the pool our side must be read-only (a stand-in variable's value is arbitrary)
+            in_pool = datacheck.FLOAT_POOL[0] <= a < datacheck.FLOAT_POOL[1]
             if (FLOAT_MNEM.match(oi.mnemonic) or FLOAT_MNEM_EXTRA.match(oi.mnemonic)) and size in (4, 8) \
-                    and datacheck.FLOAT_POOL[0] <= a < datacheck.FLOAT_POOL[1] and not img.text[0] <= b < img.text[1]:
+                    and datacheck.DATA_INIT[0] <= a < datacheck.DATA_INIT[1] and not img.text[0] <= b < img.text[1] \
+                    and (in_pool or img.readonly(b)):
                 try:
                     og = int.from_bytes(orig.read_va(a, size), "little")
                 except ValueError:
@@ -334,19 +342,25 @@ def analyse(o, n, orig, img, orig_img, new_img, maxdelta, use_ea=True):
     flagged = set()                 # row positions that produced a finding
     used_o, used_n = set(), set()
 
-    def add(i, j, fs, conf):
+    def add(i, j, fs, conf, same_regs=False):
         for kind, detail, ok, nk in fs:
-            c = conf if (co[ok] > cn[ok] and cn[nk] > co[nk]) else "swap"
+            # esc308: on a row whose registers are identical the exchanged constant lands where the game's does, so
+            # it is not a scheduler swap (0xE3F20's k*19/k*38 stored to each other's field were hidden as `swap`)
+            c = conf if same_regs or (co[ok] > cn[ok] and cn[nk] > co[nk]) else "swap"
             findings.append((o[i].address - o_lo, kind, detail, a[i], b[j], c))
             pairs.append((i, j))
 
     for r, (i, j, kd) in enumerate(rows):
-        if i is None or j is None or kd in OK or o[i].mnemonic != n[j].mnemonic:
+        if i is None or j is None or o[i].mnemonic != n[j].mnemonic:
             continue
         fs = classify(o[i], n[j], orig, img, orig_img, new_img, maxdelta)
+        if kd in OK:
+            # esc308: rows the diff calls equal mask their literal addresses, so only a FLOAT finding can come from
+            # them (displacements and immediates agree); a swapped pair of constants scores the same as the right one
+            fs = [f for f in fs if f[0] == "FLOAT"]
         if fs:
             nb = [rows[x][2] for x in (r - 1, r + 1) if 0 <= x < len(rows) and rows[x][0] is not None and rows[x][1] is not None]
-            add(i, j, fs, "hi" if any(x in OK for x in nb) else "lo")
+            add(i, j, fs, "hi" if any(x in OK for x in nb) else "lo", kd in (" ", "e"))
             flagged.add(r)
             used_o.add(i)
             used_n.add(j)

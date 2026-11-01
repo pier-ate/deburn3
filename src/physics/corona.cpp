@@ -1094,8 +1094,8 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
     for (int p = 0; p < 4; p++) {
         CShapeParticlePool &pool = f->pools[p];
         for (unsigned i = 0; i < (unsigned)pool.maxParticles; i++) {
-            *(float *)((char *)pool.particles + i * 0x60 + 0x30) = -10000.0f;
-            *(float *)((char *)pool.particles + i * 0x60 + 0x34) = -10000.0f;
+            *(float *)((char *)pool.particles + i * 0x60 + 0x30) = -9999.0f;
+            *(float *)((char *)pool.particles + i * 0x60 + 0x34) = -9999.0f;
         }
         pool.next = 0;
     }
@@ -1103,16 +1103,16 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
         SFxLayer &y = f->layers[n];
         y.texture = g_hudTextures->Find(y.cfg->name);
         for (unsigned i = 0; i < y.a_count; i++)
-            y.a_items[i].m_0c = -10000.0f;
+            y.a_items[i].m_0c = -9999.0f;
         y.a_last = y.a_count - 1;
         y.a_one = 1.0f;
         y.a_src = y.m_f4;
-        y.a_neg = -10000.0f;
+        y.a_neg = -9999.0f;
         for (unsigned i = 0; i < y.b_count; i++)
-            y.b_items[i].m_0c = -10000.0f;
+            y.b_items[i].m_0c = -9999.0f;
         y.b_last = y.b_count - 1;
         y.b_one = 1.0f;
-        y.b_neg = -10000.0f;
+        y.b_neg = -9999.0f;
         y.b_src = y.m_f4;
         y.m_bc = 0.0f;
     }
@@ -1120,10 +1120,10 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
         CSparkPool &sp = f->sparks[s].pool;
         sp.texture = g_hudTextures->Find(((const SFxSparkCfg *)sp.config)->name);
         for (int b = 0; b < kMaxSparks / 4; b++) {
-            sp.blocks[b].startTime[0] = -10000.0f;
-            sp.blocks[b].startTime[1] = -10000.0f;
-            sp.blocks[b].startTime[2] = -10000.0f;
-            sp.blocks[b].startTime[3] = -10000.0f;
+            sp.blocks[b].startTime[0] = -9999.0f;
+            sp.blocks[b].startTime[1] = -9999.0f;
+            sp.blocks[b].startTime[2] = -9999.0f;
+            sp.blocks[b].startTime[3] = -9999.0f;
         }
         sp.next = 0;
     }
@@ -2314,7 +2314,7 @@ void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec
             unsigned u1 = tf->rng.Int();
             unsigned u2 = tf->rng.Int();
             float t = (float)u2 * g_breakerRandScale;
-            float sc = (float)u1 * g_breakerRandScale * 0.4f + 0.5f;
+            float sc = (float)u1 * g_breakerRandScale * 0.399999976f + 0.5f;   // game 0x3B1844 = 0x3ECCCCCC
             CVec4 q;
             q.v = _mm_add_ps(s.v, (diff * t).v);
             p.v = _mm_add_ps(p.v, (q * sc).v);

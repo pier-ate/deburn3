@@ -53,7 +53,7 @@ extern float g_audio4AE1FC;             // 0x004AE1FC frame time
 void CBoostBar::UpdateEffects(CRacer *racer)
 {
     CCarEntity *car = g_playerSlots[racer->progress.slot].car;
-    float mph = car->m_speed * 2.23694f;
+    float mph = car->m_speed * 2.2369363f;
     float lo = *(float *)((char *)car + 0x13D4) * 0.0f;
     float hi = *(float *)((char *)car + 0x13D4) * 0.3f;
     float dt = g_audio4AE1FC;
@@ -76,7 +76,7 @@ void CBoostBar::UpdateEffects(CRacer *racer)
 
     const CBoostBar *self = m_self;
     if (self->m_boosting && self->m_fill / g_boostBarSizes[3] > 0.1f) {
-        { m_10 = dt * 0.571429f + m_10; m_10 = MinF(m_10, 1.0f); }
+        { m_10 = dt * 0.571428597f + m_10; m_10 = MinF(m_10, 1.0f); }
         if (m_10 > 0.5f)
             { m_0c = dt * 0.5f + m_0c; m_0c = MinF(m_0c, 1.0f); }
         if (m_10 > 0.5f)
@@ -194,7 +194,7 @@ void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
     CPlayerFlow *flow;
     if (racer && (flow = &g_playerFlows[racer->progress.playerIndex],
                   (flow->m_flags & 4) || (flow->m_flags & 8) || (flow->m_flags & 0x10) || flow->TestFlag(5))) {
-        fx->m_58 = racer->progress.boostBar.m_08 * 0.4f + 0.5f;
+        fx->m_58 = racer->progress.boostBar.m_08 * 0.399999976f + 0.5f;   // game 0x3B1844 = 0x3ECCCCCC (esc308)
         ComputeBoostFx(&racer->progress.boostBar, view, racer, fx, flow);
     } else {
         fx->m_58 = 0.5f;

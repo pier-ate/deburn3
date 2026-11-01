@@ -2367,7 +2367,7 @@ void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, 
     float cy = Sqrt(1.0f - nz * nz);
     float pitch = ATan2(nz, cy);
     float rollA, rollB;
-    if (Abs(pitch) != 1.5708f) {
+    if (Abs(pitch) != 1.57079637f) {   // game 0x39A25C = 0x3FC90FDB (esc308; was 1.5708f)
         t.row[1].z = ClampUnit(t.row[1].z);
         t.row[2].z = ClampUnit(t.row[2].z);
         t.row[0].y = ClampUnit(t.row[0].y);

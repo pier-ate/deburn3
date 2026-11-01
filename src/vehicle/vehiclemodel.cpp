@@ -857,7 +857,7 @@ void CB3PlayerCar::Slot1()
     if (s->m_27d8) {
         ((CB3AICar *)this)->CB3AICar::Slot1();
         if (!m_18fa && ((CModelSlot1View *)this)->m_190c < 0.5f
-            && 5.0f > *(float *)(s->m_car + 0xBC) * 2.23694f
+            && 5.0f > *(float *)(s->m_car + 0xBC) * 2.2369363f
             && g_session && ((CSessionView *)g_session)->m_mode
             && ((CSessionView *)g_session)->m_mode->PlayerWaiting(m_27d0)) {
             if (s->m_27d4 == -1.0f) {
