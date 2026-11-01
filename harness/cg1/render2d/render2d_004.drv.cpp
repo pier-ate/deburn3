@@ -122,8 +122,15 @@ static __forceinline CVec4 ScaleRow(const CVec4 &r, const float &s)
 }
 CVec4 TransformVec4(const CMatrix *m, const float *v)
 {
+    __m128 r0 = m->row[0].v, r1 = m->row[1].v, r2 = m->row[2].v, r3 = m->row[3].v;
     float x = v[0], y = v[1], z = v[2], w = v[3];
-    return Vec4Add(Vec4Add(Vec4Add(ScaleRow(m->row[0], x), ScaleRow(m->row[1], y)), ScaleRow(m->row[2], z)), ScaleRow(m->row[3], w));
+    r3 = _mm_mul_ps(r3, _mm_load1_ps(&w));
+    r2 = _mm_mul_ps(r2, _mm_load1_ps(&z));
+    r1 = _mm_mul_ps(r1, _mm_load1_ps(&y));
+    r0 = _mm_mul_ps(r0, _mm_load1_ps(&x));
+    CVec4 o;
+    o.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(r0, r1), r2), r3);
+    return o;
 }
 
 // 0x1C0790 has no direct callers: keep it alive and callable through a pointer.

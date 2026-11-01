@@ -386,9 +386,7 @@ void CB3Game::Init()
     ResetMenuSelection(reinterpret_cast<CFrontEndRequest *>(&g_carSlots));
     textBank = 0;
     headBank = 0;
-    char *queue = p + 0x7C3C;
-    __assume(queue != 0);
-    new (queue, 0) CLoadQueue();
+    reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Init();
     g_graphicsManager.Construct();
     g_app.Init();
     g_netSession.Func_FC420();

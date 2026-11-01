@@ -98,7 +98,8 @@ void CGameOptions::Reset() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 
 // esc91: the real body (src/core/loadqueue.cpp) instead of a sink, to let LTCG pick its registers.
 // esc222: a pinned __fastcall sink taking `this` as its 2nd argument (first statement) still leaves
 // `this` arriving in EAX (`mov edx,eax` before the call); suspect the ctor's implicit `return this`.
-CLoadQueue::CLoadQueue()
+// esc285: confirmed, 0x11030 is a void Init().
+void CLoadQueue::Init()
 {
     m_stream = 0;
     m_head = 0;

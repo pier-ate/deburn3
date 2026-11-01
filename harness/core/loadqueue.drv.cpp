@@ -12,9 +12,10 @@ struct CGameStandIn
     CGameStandIn();
 };
 
-CGameStandIn::CGameStandIn()                        // 0x15C42: lea edx,[ebp+0x7c3c]; call
+CGameStandIn::CGameStandIn()                       // 0x15C42: lea edx,[ebp+0x7c3c]; call
     : loadId(0), loaded(false)
 {
+    loadQueue.Init();
 }
 
 CGameStandIn g_gameStub;

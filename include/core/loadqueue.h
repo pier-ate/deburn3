@@ -35,7 +35,9 @@ public:
     int          m_tail;                            // 0x78C
     int          m_nextId;                          // 0x790
 
-    CLoadQueue();
+    // 0x11030 is a void Init() (this=EDX), not a constructor: as a ctor its implicit `return this`
+    // pulls `this` into EAX (esc285: MATCH as Init). CB3Game::Init (0x15C42) calls it on its member.
+    void Init();
     void Abort();
     void Update();
     int  Load(const char *name, bool *done, void *buffer, int size);

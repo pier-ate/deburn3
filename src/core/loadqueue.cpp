@@ -10,10 +10,10 @@
 #include <string.h>
 
 
-// FUNCTION: 0x00011030 ??0CLoadQueue@@  (NONMATCHING pure register rotation: this EAX not EDX, zero EDX not ECX, loop ptr ECX not EAX; tried: per-element/whole-array inline helpers, this copy, store orders, init list, chained zero stores, do-while, ref-local loop, driver caller with live regs/placement new - all 14 or worse; suspect: not a ctor but a void Init-style method called from CB3Game ctor, ctor's implicit return-this biases this into EAX - scratch test build/agent_sv18_02/lq_alt.cpp; best score 14)
-// Same code, but this arrives in EAX instead of EDX (registers shift accordingly). Pointer,
-// reference, unsigned-counter and NULL-literal loop forms all give the same allocation.
-CLoadQueue::CLoadQueue()
+// FUNCTION: 0x00011030 ?Init@CLoadQueue@@
+// A void method, not a constructor (esc285): written as CLoadQueue() the implicit `return this`
+// put `this` in EAX instead of the game's EDX (score 14 with every body form tried).
+void CLoadQueue::Init()
 {
     m_stream = 0;
     m_head = 0;

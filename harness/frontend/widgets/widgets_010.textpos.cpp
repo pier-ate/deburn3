@@ -13,14 +13,27 @@ static volatile float g_tpF, g_tpF2;
 #include "fetextcharpos_real.h"     // esc186: the real leaf body (was a g_tpClob stand-in)
 
 // 0x1C34A0: out=EAX, index=EDX, text on the stack, ret 4; returns out.
+// esc285: the real leaf body (MATCH in src/cg1/render2d/render2d_005.cpp; keep in step), was an
+// opaque g_tpSink stand-in.
 CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
 {
-    CONV_STACK(text);
-    ALIGN_NEED();                       // 0x1C34A0 has an 8-aligned frame (esc36)
-    g_tpSink[6] <<= g_tpSink[7];        // busy ECX: index takes EDX
-    g_tpSink[4] = index;
-    out->x = (float)index;
-    out->y = (float)g_tpSink[5];
+    CFeTextLayout *lay = *(CFeTextLayout **)&text->textScale;
+    if (!lay || index < 0 || index > lay->lines) {
+        out->x = 0.0f;
+        out->y = 0.0f;
+        return out;
+    }
+    CFeTextMetric *rows = lay->rows;
+    CFeTextMetric *cv = lay->colv;
+    CVec2 r;
+    r.y = rows[index].b;
+    r.x = cv[0].b;
+    int n = lay->cols;
+    for (int i = 1; i < n; i++) {
+        r.x += cv[i].a;
+        r.x += cv[i].b;
+    }
+    *out = r;
     return out;
 }
 
