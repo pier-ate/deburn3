@@ -108,8 +108,8 @@ CUiFadeEntry g_uiFadeTable[16];
 void *volatile g_escapeE44D0[] = { g_hudPromptTable, g_uiFadeTable, (void *)&PromptDrawA };
 
 #ifdef FE_TITLETEXT_GAMEBODY
-// esc280: 0x5A920 FormatTitleText as the game's body (src/hud/hud_016.cpp, matching); WStrNCpy 0x1B2E20
-// is defined earlier in this file.
+// esc282: the game's body is shared in widget_standins.h; the copy below is disabled.
+#if 0
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
     const wchar_t *end = src;
@@ -162,6 +162,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
     } while (src < end);
     *out = 0;
 }
+#endif
 #else
 // 0x5A920 FormatTitleText: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf.
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)

@@ -2,6 +2,7 @@
 #include "frontend/C_vt_003AB4B0.h"
 #define FE_W3B_SET
 #define FE_WIDGETMGR
+#define FE_TITLETEXT_GAMEBODY   // esc282
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
 

@@ -4,6 +4,7 @@
 #define FE_FEFREE
 #define FE_FREEROOT
 #define FE_ALLOC
+#define FE_TITLETEXT_GAMEBODY   // esc282
 #include "widget_standins.h"
 #include "common/align.h"
 #include "frontend/fetitle.h"

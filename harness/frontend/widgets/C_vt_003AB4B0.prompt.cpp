@@ -18,14 +18,9 @@ CVec4 g_fe_4A32C0;
 void *volatile g_prompt4B0Esc[] = { &g_feTextHeap, &g_frontEndRequest, &g_fe_570510, &g_fe_4A32C0, &g_font };
 
 // 0x5A920: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf.
-void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
-{
-    CONV_STACK(size);
-    CONV_STACK(lastWord);
-    dst[0] = src[0];
-    dst[size - 1] = lastWord;
-    __asm { xor ecx, ecx } __asm { xor edx, edx }   // esc189: integer scratch only; LEAF_CLOBBER's XMM part cost 0xC4170 24->68
-}
+// esc282: the game's body is in widget_standins.h (FE_TITLETEXT_GAMEBODY, defined by the drv);
+// WStrNCpy 0x1B2E20 comes from the matched string TU.
+#include "../../../src/cg1/string/string_001.cpp"
 // 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
 void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
                                const CVec4 *colour, int a, int b, int c, float height, int d,
