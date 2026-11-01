@@ -1170,10 +1170,10 @@ struct CAwardTracker
     char  m_pad02[0x08 - 0x02];
     char *m_08;                         // +0x08 the hitter (CB3TrafficVehicle record when m_byTraffic)
 
-    void Credit(CScoreCombo *combo, CRacer *racer, int flagA, int flagB);
+    void Credit(CScoreCombo *combo, CRacer *racer, unsigned char flagA, unsigned char flagB);
 };
 
-// FUNCTION: 0x00198e60 (NONMATCHING register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67)
+// FUNCTION: 0x00198e60 (NONMATCHING register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
 // Registers the hit of `p`'s racer on `victim`: marks the contact, advances the level and credits the award.
 // victim=EDI, p=ESI. Returns false if the victim was already hit.
 bool Func_198E60(CRacer *victim, CRaceProgress *p)
@@ -1185,17 +1185,17 @@ bool Func_198E60(CRacer *victim, CRaceProgress *p)
         RawAt<CRacer *>(victim, 0x15DC) = RawAt<CRacer *>(p, 0xC8);
         RawAt<bool>(victim, 0x15D6) = true;
         RawAt<bool>(victim, 0x15D7) = true;
-        RawAt<int>(p, 0x500) = RawAt<int>(p, 0xC);
-        const int *levels = RawAt<const int *>(p, 0x80);
-        int hits = RawAt<int>(p, 0x68) + 1;
-        RawAt<int>(p, 0x68) = hits;
+        int src = RawAt<int>(p, 0xC);
+        int hits = ++RawAt<int>(p, 0x68);
+        RawAt<int>(p, 0x500) = src;
         RawAt<CRacer *>(p, 0x4D4) = victim;
+        const int *levels = RawAt<const int *>(p, 0x80);
         if (levels) {
-            const int *lp = levels + 3;
             int i = 3;
+            const int *lp = levels + 3;
             do {
-                lp--;
                 i--;
+                lp--;
                 if (hits >= *lp) {
                     int cur = RawAt<int>(p, 0x74);
                     if (i > cur || cur == 4) {
@@ -1205,9 +1205,8 @@ bool Func_198E60(CRacer *victim, CRaceProgress *p)
                 }
             } while (i != 0);
         }
-        char *byVictim = (char *)p + RawAt<signed char>(victim, 0x19BC);
-        tracker->Credit((CScoreCombo *)((char *)p + 0x124), victim,
-                        (unsigned char)byVictim[0x4F6], (unsigned char)byVictim[0x4F0]);
+        unsigned char *byVictim = (unsigned char *)p + RawAt<signed char>(victim, 0x19BC);
+        tracker->Credit((CScoreCombo *)((char *)p + 0x124), victim, byVictim[0x4F6], byVictim[0x4F0]);
         SessionScoring()->Hit(victim, RawAt<CRacer *>(p, 0xC8));
         bool *met = &RawAt<bool>(p, 0x5B9 + RawAt<signed char>(victim, 0x19BC));
         if (*met) {
@@ -3652,7 +3651,7 @@ extern const STakedownCar g_takedownCars[8];     // 0x003A4FF0
 // a racer 0x9D, a signature zone/car from the tables, aftertouch 0xA9, or the flagB kind), posts it with the
 // points, counts the kind (racer +0x118C flagB, +0x1190 signature, +0x1194 standard: the TAKEDOWN BREAKDOWN rows),
 // pays the quick/long chain and the revenge bonus, and adds the points to the racer's totals (+0x4C, +0xAC).
-void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, int flagA, int flagB)
+void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char flagA, unsigned char flagB)
 {
     float now = RawAt<float>(combo->m_racer, 0x10DC);
     bool single = g_raceState.numLocal == 1;

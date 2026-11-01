@@ -19,7 +19,7 @@
 static const CgsID kProximitySound = 0xB9268EAB393CD7C0ui64;   // 0x0039D670 (const data)
 static float s_pitchRange = 0.4f;                              // 0x005A8A40 (seg 398, TU-local)
 
-// FUNCTION: 0x00156300 (NONMATCHING harness FindSound stand-in re-homes its EBX id param on the stack, so PlaySound pushes the id and saves no EBX; rest = slot shifts from that; tried: soundcore-shaped FindSound/Play stand-ins 52->48, no CVec4 locals in the driver, dropping the Update call; suspect: alignment class of PlaySound or the Play stand-in re-homes EBX, try including the real FindSound 0x1C9E50 body; best score 48)
+// FUNCTION: 0x00156300 (NONMATCHING harness FindSound stand-in re-homes its EBX id param on the stack, so PlaySound pushes the id and saves no EBX; rest = slot shifts from that; tried: soundcore-shaped FindSound/Play stand-ins 52->48, no CVec4 locals in the driver, dropping the Update call; suspect: alignment class of PlaySound or the Play stand-in re-homes EBX, try including the real FindSound 0x1C9E50 body; best score 48; esc264: ddc's statement order (priority, volume, maxDistance, y, z, x; pitch * range) 48 -> 39; the harness FindSound takes id in EDI (game EBX); no change from: the real 0x1C9E50 body as the stand-in, a second FindSound caller, a use of id after the loop (ddc); ddc's own 37 stores m_priority to a dead copy, not portable)
 // NONMATCHING: callee conventions. The game passes the sound id to FindSound in EBX (flags pushed)
 // and Play gets this=ESI, params=EDI; the harness stand-ins get flags in EDI and the two Play
 // registers swapped. The parameter block and the x87 frequency maths otherwise line up.
@@ -28,14 +28,14 @@ static float s_pitchRange = 0.4f;                              // 0x005A8A40 (se
 void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pitch)
 {
     CSoundParams params;
-    params.m_maxDistance = 64.0f;
     params.m_priority = 10;
     params.m_volume = volume;
-    params.m_x = pos.x;
+    params.m_maxDistance = 64.0f;
     params.m_y = pos.y;
     params.m_z = pos.z;
+    params.m_x = pos.x;
     params.m_sound = g_soundMgr.m_banks.FindSound(&kProximitySound, 1);
-    params.m_frequency = (s_pitchRange * pitch + 0.8f) * params.m_sound->m_data->m_sampleRate;
+    params.m_frequency = (pitch * s_pitchRange + 0.8f) * params.m_sound->m_data->m_sampleRate;
     g_soundMgr.m_player.Play(&params);
 }
 

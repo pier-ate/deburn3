@@ -182,7 +182,7 @@ void CXNetLink::SendTo(const void *buf, int len, DWORD addr, WORD port)
         m_sendHook(buf);
 }
 
-// FUNCTION: 0x001b6310  (NONMATCHING the game keeps separate epilogues: mov eax,edi for n, mov eax,ebx zero reg for select-fail; ours merges result=n into EBX; tried: direct return n + return 0/result, function-scope n, early return on select!=1 - all lose the EBX zero register, score 83; suspect: a zero-valued variable the game keeps in EBX that is not constant-propagated; best score 26)
+// FUNCTION: 0x001b6310  (NONMATCHING the game's n == 0 path returns n (mov eax,edi), ours sets result = n and leaves through the shared EBX epilogue (extra mov ebx,edi); dropping result = n lets 0 constant-propagate and loses the EBX zero register (83); tried (esc264): return n after the n > 0 block (83), function-scope n (38); best score 6 with ddc's return n inside n > 0)
 // Polls the socket; returns the datagram's size (0 when nothing arrived or on error).
 int CXNetLink::RecvFrom(void **buf, DWORD *addr, DWORD *port)
 {
@@ -202,6 +202,7 @@ int CXNetLink::RecvFrom(void **buf, DWORD *addr, DWORD *port)
             *buf = m_recvBuf;
             *addr = htonl(from.sin_addr.s_addr);
             *port = htons(from.sin_port);
+            return n;
         }
         result = n;
     }

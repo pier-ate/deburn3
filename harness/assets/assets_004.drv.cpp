@@ -7,22 +7,21 @@
 static void (*volatile g_fp)();
 static volatile int g_s;
 CFont *volatile g_fontp;
+static int g_count;
 CCameraHolder *g_cameraHolder;
+void *volatile g_camEsc[] = { &g_cameraHolder };   // the game sets the current view elsewhere
 struct CFont { int x; };
 CFont g_debugFont;
 
-void TransformPointsSSE(const CMatrix *model, CVec4 *out, const CVec4 *bones, int numBones)
-{
-    g_fp();
-    out[numBones].x = model->row[0].x + (float)(int)bones;
-}
-PIN_FUNC(TransformPointsSSE);
+// TransformPointsSSE (0x38C00): the real one, linked from assets_004.render008.cpp (esc264, ddc).
 
 void CLine3D::Draw(const CColourF *colour)
 {
+    // 0x14090: this=EDI (never written), colour on the stack, ret 4 (as harness/vehicle/debugdraw_standins.h).
     CONV_STACK(colour);
-    g_fp();
     g_s = (int)colour;
+    for (int k = g_count; k < 3; k++)
+        g_fp();
     a.x = b.y;
     g_fp();
     b.x = a.y;
