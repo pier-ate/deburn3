@@ -415,7 +415,7 @@ struct SGmViewSlot
 // View slot n is this + 0x90 + n*0xA0; the fields above are named for slot 0 and reached through
 // `this + n*0xA0`.
 
-// FUNCTION: 0x0002f380 (NONMATCHING regalloc/scheduling of the view-slot base and raster loads; tried: raw offsets, SGmView at this, int-arithmetic slot address, flag store last (57->53), SGmViewSlot array at this+0x90 (53->36); esc154: the slot written out at every use, `((SGmViewSlot *)(self + 0x90))[view].f`, gives the game's base ESI = this + view*0xA0 with +0x90 folded into each displacement (36 -> 17; a `views` array-pointer local stays 36); left: the tail schedule (game: h store and depth load before `xor eax,eax; test ebp,ebp`, ours after; flag first 27, `view ? 1 : 0` and re-reading +0x374 17); best score 17)
+// FUNCTION: 0x0002f380 (NONMATCHING regalloc/scheduling of the view-slot base and raster loads; tried: raw offsets, SGmView at this, int-arithmetic slot address, flag store last (57->53), SGmViewSlot array at this+0x90 (53->36); esc154: the slot written out at every use, `((SGmViewSlot *)(self + 0x90))[view].f`, gives the game's base ESI = this + view*0xA0 with +0x90 folded into each displacement (36 -> 17; a `views` array-pointer local stays 36); left: the tail schedule (game: h store and depth load before `xor eax,eax; test ebp,ebp`, ours after; flag first 27, `view ? 1 : 0` and re-reading +0x374 17); best score 17; esc310: the ddc import had moved the flag store before aspect/ratio and swapped them (28); restored ratio, aspect, flag (17); tried: ratio-first declaration, `bool split` local before the stores (24))
 // Sets up view `view`'s sub-rasters (the full back buffer, plus the second one if present) and
 // records its size, aspect ratios and depth value; remembers whether it is a split (non-zero) view.
 void CGraphicsManager::SetView(int view)
@@ -442,9 +442,9 @@ void CGraphicsManager::SetView(int view)
     ((SGmView *)(SGmView *)(self + view * 0xA0))->width = rect.w;
     ((SGmView *)(SGmView *)(self + view * 0xA0))->height = rect.h;
     (*((SGmView *)(SGmView *)(self + view * 0xA0))).depth = *(int *)(self + 0x390);
-    *(int *)(self + 0x50) = (view != 0);    // the game's setne
-    ((SGmView *)(SGmView *)(self + view * 0xA0))->aspect = aspect;
-    ((SGmView *)(SGmView *)(self + view * 0xA0))->ratio = ratio;
+    ((SGmView *)(self + view * 0xA0))->ratio = ratio;     // the game stores ratio (+0x104) before aspect
+    ((SGmView *)(self + view * 0xA0))->aspect = aspect;
+    *(int *)(self + 0x50) = (view != 0);    // the game's setne, stored last
 }
 
 // FUNCTION: 0x0002f480 ?SetSplitViews@CGraphicsManager@@QAEXXZ (NONMATCHING frame/scheduling only, ~80 diff lines: logic, constants, call order and slot offsets match; the game keeps ratio/aspect at [esp+4]/[esp+8] and rects at [esp+0xc]/[esp+0x1c], zeroes first.x/y before the branch with no push edi, and stores the aspect before the depth in view 0; ours pushes edi earlier and orders the locals differently; tried: rect declaration order, float locals first, RwRect[2] array (best), x/y store order)

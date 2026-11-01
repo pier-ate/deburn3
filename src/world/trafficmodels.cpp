@@ -1294,7 +1294,7 @@ static __forceinline float UnitSignOf(float x)
     return s.f;
 }
 
-// FUNCTION: 0x001a0b70 (NONMATCHING near-miss, structure/branches/callees/x87 helpers right: orig keeps the 0.0f constant in XMM6 (hoisted) and spills result at S+8 with the Abs temp at S+4, ours result at S+4/Abs temp S+8 and zero reloaded from XMM0/memory; tried: own = *limit local, count/result declaration order, result=0 in both else arms)
+// FUNCTION: 0x001a0b70 (NONMATCHING near-miss, structure/branches/callees/x87 helpers right: orig keeps the 0.0f constant in XMM6 (hoisted) and spills result at S+8 with the Abs temp at S+4, ours result at S+4/Abs temp S+8 and zero reloaded from XMM0/memory; tried: own = *limit local, count/result declaration order, result=0 in both else arms; esc310: datacheck says the game reads 0.44704/0.12/0.15 from const objects outside the float pool (0x3A5958, 0x3A5A44, 0x384A80), but opaque nogl externs score 55-64 against the literals' 29, so keep the literals)
 // Steering offset toward the closest slower car on this car's lane (and, unless one was found on the lane itself,
 // on its two neighbouring lanes), averaged over the cars found and clamped to +-12% of the car's m_00.
 float TrafficCarLaneOffset(CTrafficCar *car)
@@ -1692,7 +1692,7 @@ float TrafficCarJitter(const CTrafficCar *car)
     return ClampF(r, -0.15f, 0.12f);
 }
 
-// FUNCTION: 0x001a1000 CarCheckLane (NONMATCHING same ops, XMM allocation: orig keeps p0 in XMM0 copied to XMM2 and 0.01 in XMM1, loads m_24 into a register and multiplies by p in arms 1-2; ours p0 in XMM1, 0.01 in XMM2, folds [m_24] into p; tried: *= vs a = a * p vs s = m_24 local, p2 * m_24 in arm 3 (33->28), cum/sum copy of p0 in several forms, one reused p, p0 before r, if/else chain, p0 > r, tbl + v base; suspect: a value or helper shape keeping p0 live in arm 1, maybe an unrolled loop over the 3 table columns; best score 28)
+// FUNCTION: 0x001a1000 CarCheckLane (NONMATCHING same ops, XMM allocation: orig keeps p0 in XMM0 copied to XMM2 and 0.01 in XMM1, loads m_24 into a register and multiplies by p in arms 1-2; ours p0 in XMM1, 0.01 in XMM2, folds [m_24] into p; tried: *= vs a = a * p vs s = m_24 local, p2 * m_24 in arm 3 (33->28), cum/sum copy of p0 in several forms, one reused p, p0 before r, if/else chain, p0 > r, tbl + v base; suspect: a value or helper shape keeping p0 live in arm 1, maybe an unrolled loop over the 3 table columns; best score 28; esc310 (all 28 unless noted): `m_24 = m_24 * p` (the compiler commutes it back), opaque g_k3A7ED8 for 0.01, `float pct` local, sum copy, tail-shared `scale` multiply (82), tbl + v base (87), if/else-if with the p1 assignment in the condition (33). The game keeps p0 live in a second register through arm 1, so it looks like p0 is used after that arm in the source)
 bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry)
 {
     float r = (float)g_trafficRandom.Int() * g_breakerRandScale;
