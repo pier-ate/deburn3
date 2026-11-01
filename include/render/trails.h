@@ -164,7 +164,9 @@ extern int  g_trailMemoryUsed;          // 0x003F7318 (bytes; starts at -1)
 
 // The point memory of every trail, allocated once by AllocTrailMemory (0x0045D194).
 extern void *g_trailBuffer;
-enum { kNumTrailDefs = 7 };
+// AllocTrailMemory walks 6 defs: the game's loop ends at 0x4191EC = &g_trailDefs[6].pointsBig (esc290; 7 read
+// past the end, which the address-masking harness still called a MATCH)
+enum { kNumTrailDefs = 6 };
 void AllocTrailMemory();                // 0x380D0 (cdecl, no arguments)
 
 void SetTrailBlend(const CStreak *style);       // 0x35D00 (style in EAX)

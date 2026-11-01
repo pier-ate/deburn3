@@ -2191,7 +2191,9 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
 static inline int TallyCount(int i) { return g_frontEndRequest.m_count[i]; }
 static inline int TallyUsed(int i) { return g_frontEndRequest.m_used[i]; }
 // FUNCTION: 0x000e66b0 ?Func_E66B0@CB3PostEventComponent@@QAEXXZ
-// (esc257 MATCH: the third sum as one `n += count - used` statement per list, 5 down to 0 skipping 3)
+// (esc257 MATCH: the third sum as one `n += count - used` statement per list, skipping 3; esc290: written
+// 0 up to 5 so the code reads 5 down to 0 like the game; 5-first source reads the lists in reverse order, which
+// the address-masking harness still called a MATCH)
 // Adds a row for each non-zero tally count (this=ESI).
 void CB3PostEventComponent::Func_E66B0()
 {
@@ -2206,11 +2208,11 @@ void CB3PostEventComponent::Func_E66B0()
         Func_E6320(m_138, 0x9BE, 0x9BF, n);
         m_138++;
     }
-    n = TallyCount(5) - TallyUsed(5);
-    n += TallyCount(4) - TallyUsed(4);
-    n += TallyCount(2) - TallyUsed(2);
+    n = TallyCount(0) - TallyUsed(0);
     n += TallyCount(1) - TallyUsed(1);
-    n += TallyCount(0) - TallyUsed(0);
+    n += TallyCount(2) - TallyUsed(2);
+    n += TallyCount(4) - TallyUsed(4);
+    n += TallyCount(5) - TallyUsed(5);
     if (n > 0) {
         Func_E6320(m_138, 0x9C0, 0x9C1, n);
         m_138++;

@@ -1402,7 +1402,8 @@ void CTrackAudio::Func_150D40(const CVec4 *soundPos)
         if (!Func_1518F0(0, soundPos, 0.8660254f))
             return;
     } else {
-        CEventInfo *event = *(CEventInfo **)((char *)&g_game + 0x5984);
+        // 0x004CFB24 = g_game+0x28984: the first player flow's +4 (g_playerFlows 0x4CFB20; audio_020's g_musicFlowTarget)
+        CEventInfo *event = *(CEventInfo **)((char *)&g_game + 0x28984);
         CgsID eventId = 0;              // 0 when there is no event (both halves in registers)
         if (event)
             eventId = event->id;
