@@ -1339,17 +1339,17 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
     return 2;
 }
 
-// FUNCTION: 0x00163e70 (NONMATCHING scheduling only: the m_nodes store comes before the 0x34/0x38 stores here, after them in the game; xor eax,eax sits one pair earlier; tried: real CSphereTree::Init body in the driver (keeps ECX: 63->34), leaf loop (34->16), m_nodes first (15), radius[4] before counts, literal 10.0f; suspect: m_nodes placed between the counts and radius[4] while still ahead of radius[3]; best score 15)
+// FUNCTION: 0x00163e70 (NONMATCHING scheduling only, best score 8 (esc289: counts first, m_nodes between radius[2] and radius[3]: 15 -> 8); left: xor eax,eax sits one leaf pair earlier than the game's; tried: real CSphereTree::Init body in the driver (keeps ECX: 63->34), leaf loop (34->16), literal 10.0f/25.0f, radius[1] before the loop, zeros through an int local, chained zero, CFlowNode-typed loop, loop by 2, loop downwards)
 // Sets up the record's sphere tree (level radii, ten nodes at +0x60, one leaf slot per node).
 void CFlowRecord::Setup()
 {
-    m_nodes = (SSphereNode *)((char *)this + 0x60);
+    m_numLevels = 1;
+    m_numNodes = 10;
     m_levelRadius[0] = 0.5f;
     m_levelRadius[1] = 300.0f;
     m_levelRadius[2] = 150.0f;
+    m_nodes = (SSphereNode *)((char *)this + 0x60);
     m_levelRadius[3] = 75.0f;
-    m_numLevels = 1;
-    m_numNodes = 10;
     m_levelRadius[4] = g_k3A7F34;
     CSphereTree::Init();
     for (int i = 0; i < 10; i++)

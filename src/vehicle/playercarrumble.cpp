@@ -75,7 +75,7 @@ static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 #endif
 }
 
-// FUNCTION: 0x00117240 PackQuat (NONMATCHING esc259: 46 -> 15 with the pool constants as g_k externs (ddc's D_ form) and 1.0 read once into `one`; left: the tail computes 511 * (2/pi) first and multiplies polar last (game: polar * 2/pi * 511 left to right), tried p = polar * k first 17, 511 literal 17, all literals 21, t first 15; earlier: prologue, abs/sign/length block and the clamp/atan chain match; differs: the -1.0 clamp bound is loaded before the 1/len multiply in the game (xmm3, ours later in xmm2, so the clamp temps swap xmm3/xmm4/xmm2) and the final x87 chain is `fld az; fmul 2/pi; fimul 2k` where ours is `fild 2k; fld az; fmul 2/pi; fmulp`; tried: len>=/len< branch order (len< matches the layout), float cast vs int operand for 2k, named ring int, named t)
+// FUNCTION: 0x00117240 PackQuat (NONMATCHING esc289: 15 -> 6 with the polar scale as literals through a float local `p` (literal * literal in one expression folds into one multiply; the opaque g_k form loads into a register): left: the x87 `fld az; fmul 2/pi` has its operands swapped (ours fld g_k; fmul az); the literal for t (which would fold as the memory operand) moves the x87 chain after the 2k store and uses fild+fmulp instead of fimul (score 23), tried literal t inline/before k/with (k*2)*t, k+k, (float) cast, t *= 2k, azimuth *= lit, unsigned j; esc259: 46 -> 15 with the pool constants as g_k externs (ddc's D_ form) and 1.0 read once into `one`; left: the tail computes 511 * (2/pi) first and multiplies polar last (game: polar * 2/pi * 511 left to right), tried p = polar * k first 17, 511 literal 17, all literals 21, t first 15; earlier: prologue, abs/sign/length block and the clamp/atan chain match; differs: the -1.0 clamp bound is loaded before the 1/len multiply in the game (xmm3, ours later in xmm2, so the clamp temps swap xmm3/xmm4/xmm2) and the final x87 chain is `fld az; fmul 2/pi; fimul 2k` where ours is `fild 2k; fld az; fmul 2/pi; fmulp`; tried: len>=/len< branch order (len< matches the layout), float cast vs int operand for 2k, named ring int, named t)
 // Packs a unit quaternion into 32 bits (UnpackQuat is the inverse): bits 0..9 |w| * 1023, bits 10..13 the signs of
 // x, y, z, w, and above bit 14 two angles of the direction (x, y, z)/|xyz| on a square-root grid
 // (k = the polar angle in 0..511, then a position within the 2k+1 steps of that ring).
@@ -113,7 +113,8 @@ unsigned PackQuat(const CQuat *q)
         polar = g_k39A25C - ATan2(s, Sqrt(one - s * s));
         azimuth = ATan2(u.x, Sqrt(one - u.x * u.x));
     }
-    int k = (int)(polar * g_k3B1A4C[0] * g_k3B1A48);
+    float p = polar * 0.63661975f;
+    int k = (int)(p * 511.0f);
     float t = azimuth * g_k3B1A4C[0];
     int j = (int)(t * (k * 2));
     return (unsigned)(j + k * k) << 14 | mag;
