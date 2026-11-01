@@ -24,6 +24,7 @@ CVec4 g_feColourHighlight;
 // The colours sit inside the front-end object at 0x557880, whose address escapes (recipe 7).
 void *volatile g_escapeColours[] = { &g_feFade, &g_feColourHighlight };
 extern const int g_onlineRowTexts2[]; const int g_onlineRowTexts2[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+extern const int g_onlineColCaptions[]; const int g_onlineColCaptions[5] = { 0xF90, 0x38B, 0x38C, 0x38E, 0x38F };
 static void *volatile g_crtEsc[8];
 extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...)
 {

@@ -49,6 +49,7 @@ struct SOnlineBar                       // 0x40 bytes: a highlight bar behind a 
     char  m_10[0x40 - 0x10];
 };
 extern const int g_onlineRowTexts2[];   // 0x003938C4 text ids of the table's captions
+extern const int g_onlineColCaptions[]; // 0x003938F0 text ids of the five-column table's header row (by column; [0] unused)
 
 class COnlineScreen3ABE7C : public CScreen
 {

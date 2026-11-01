@@ -5890,3 +5890,5 @@ address,name,kind,convention,confidence,source,notes
 0x004D61D4,g_4D61D4,data,unsigned char,guess,esc243,"CoronaFxDraw 0x17F7E0 returns at once when zero (fx pass enabled)"
 0x00549280,g_549280,data,CVec4,guess,esc243,"just before g_trailCamHist; dotted with the camera's third row in 0x38200 (result unused)"
 0x0060E0F0,g_60E0F0,data,CVec4[],guess,esc243,"per environment view light direction (stride 0x40, indexed by g_envView), negated for CStreak::Update in 0x17F7E0"
+0x003938C4,g_onlineRowTexts2,data,,medium,esc273,const int[] text ids of the online table captions (read by 0x9E740 SetRowLabel)
+0x003938F0,g_onlineColCaptions,data,,high,esc273,const int[5] text ids of the five-column friends table header row by column (0xF90 0x38B 0x38C 0x38E 0x38F); read by 0x9E160 at 0x9E3F5

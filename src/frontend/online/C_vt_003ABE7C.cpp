@@ -528,7 +528,11 @@ struct SBarWords2 { int w[2]; };
 extern int g_46469C;                    // 0x0046469C
 extern CFont *g_fontSmall;              // 0x004D6188
 
-// FUNCTION: 0x0009e160 (NONMATCHING ddc-order entry block (sequential field stores) 77 -> 6: only `lea esi,[esi+esi*2]` / `xor edi,edi` swap in the j==2/3 arm; best score 6; older: esc197 442 -> 77: tried origin store late (80), origin at end (131), rows 3/4 first (81), w=11 early (85), cols first (80); kept cells pointer after rowData[4].w; suspect: entry block's schedule (bit-level ordering of the first constants). Previous note: only the entry block's schedule (the game loads 238/-1/24/11 into XMM1/0/3/2 and materialises the 0.0f in XMM1 after the 70.0f store; ours hoists xorps xmm1 to the top and rotates the single-use constants through XMM0, so the origin/text copies schedule differently) and the `xor edi,edi` / `lea` order in the j==2/3 arm differ; fixed: cell index written as `i * 5 + j` at every use (no `n` local: the game folds j per arm), Bar(i - 1) per statement (no `bar` reference local), g_fe_557740 as two 8-byte integer struct copies (the first through the folded `(i+0x3F)<<6` address), rowData[2].x/.w were swapped (10 at +0x1328, 105 at +0x132C))
+// FUNCTION: 0x0009e160
+// esc273: matched by writing the j==2/3 arm's Label.text = 0 first (moves the zero's xor ahead of the
+// cell index lea); the header row reads g_onlineColCaptions (0x3938F0), not g_onlineRowTexts2.
+// Earlier fixes: entry block in ddc's sequential store order, cell index `i * 5 + j` at every use,
+// Bar(i - 1) per statement, g_fe_557740 as two 8-byte integer struct copies, rowData[2].x/.w = 10/105.
 // Lays the five-column table out: the column and row tables, then for each of the ten rows the
 // cells, labels and bars (row 0 is the caption row; column 0 holds the row's highlight bar).
 void COnlineScreen3ABE7C::Func_9E160()
@@ -585,7 +589,7 @@ void COnlineScreen3ABE7C::Func_9E160()
             }
             if (i == 0) {
                 Label(i * 5 + j).colour = g_feTextColour;
-                Label(i * 5 + j).text = g_textBank->strings[g_onlineRowTexts2[j]];
+                Label(i * 5 + j).text = g_textBank->strings[g_onlineColCaptions[j]];
                 Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
                 Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
             } else {
@@ -599,8 +603,8 @@ void COnlineScreen3ABE7C::Func_9E160()
                     Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
                     Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
                 } else {
+                    Label(i * 5 + j).text = 0;      // esc273: first in source (the game still stores Cell.draw first)
                     Cell(i * 5 + j).draw = 0;
-                    Label(i * 5 + j).text = 0;
                     Cell(i * 5 + j).drawText = 0;
                 }
             }
