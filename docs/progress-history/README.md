@@ -2,6 +2,14 @@
 
 One copy of `docs/images/progress.svg` per change, written by `tools/progressmap.py` (run by `tools/progress.py`). Newest first; `history.json` has the totals. Entries marked *backfilled* predate the live history: `tools/progressbackfill.py` rebuilt them once, from the commit named, running the current harness on that commit's sources. They are kept, so there is no need to backfill again: `tools/progress.py` adds new maps, and `python tools/progressanim.py` turns all of them into build/progress/progress_history.gif and .mp4.
 
+## 2026-11-01 20:49:12: 3,228 / 4,254 functions, 709,440 / 1,697,528 bytes (41.79%)
+
+![2026-11-01 20:49:12](2026-11-01_204912.svg)
+
+## 2026-11-01 20:48:27: 3,227 / 4,254 functions, 709,053 / 1,697,528 bytes (41.77%)
+
+![2026-11-01 20:48:27](2026-11-01_204827.svg)
+
 ## 2026-11-01 20:45:08: 3,228 / 4,254 functions, 709,440 / 1,697,528 bytes (41.79%)
 
 ![2026-11-01 20:45:08](2026-11-01_204508.svg)

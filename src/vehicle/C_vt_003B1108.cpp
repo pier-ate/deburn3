@@ -594,9 +594,8 @@ void CVehicle::Func_109190(float a, float b, float c)
     tmp6[1].y = b;
     CVehicleTensor *tmp2 = v;
     CVehicleTensor *tmp8 = tmp2;
-    CVec4 tmp0 = v->m_local.row[2];
     tmp8->m_local.row[2].x = 0.0f;
-    tmp0.y = 0.0f;
+    tmp8->m_local.row[2].y = 0.0f;  // the game's store at 0x1091C9 (the ddc body zeroed a dead copy)
     CVehicleTensor *tmp1 = v;
     CVehicleTensor *tmp3 = tmp1;
     tmp3->m_local.row[2].z = c;

@@ -1558,7 +1558,7 @@ CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k)
 // its m0/m1 stack slots (tried: local declaration orders, m1 computed first). Experiments: build/agent_esc25/c/.
 // p427_mix: enabled with that declaration (the harness stand-in is gone); see the FUNCTION line for what is left.
 // FUNCTION: 0x00163630 ?Hermite@CKey@@QAE?AUCVec4@@PBU2@PBU1@0M@Z
-// NONMATCHING: convention and body match except the 1.0 literal: ours hoists it into XMM5 before the matrix
+// (MATCH since the ddc import; older note:) convention and body match except the 1.0 literal: ours hoists it into XMM5 before the matrix
 // copy-back, the game loads it into XMM0 just before the TransformVec4 call (so the v[] stores and the final w
 // differ in register). Tried: decl (m1,next,m0,t) -> m0/m1 registers swapped; decl (m0,next,m1,t) -> convention
 // right and PosAt 0x163C90 MATCH; basis local + g = basis; r assigned after declaration; v[] store order.
@@ -1601,6 +1601,8 @@ CVec4 CKey::Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t)
         o.y = r.y;
         o.z = r.z;
     }
+    // PORT: o.w is never assigned in C; the game returns w = v[3] = 1 because o's w slot is v[3]'s (the
+    // matching build does the same). `o.w = v[3];` is the portable form, but it loses this MATCH (2026-11-01).
     CVec4 tmp1 = o;
     tmp1.w = v[3];
     return o;
