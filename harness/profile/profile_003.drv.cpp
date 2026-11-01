@@ -17,6 +17,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3Game *r, char p)
 {
     g_game.input.ReleasePlayers();      // 0x67afe: mov edi,0x4ae20c
     g_game.input.ReleasePlayer(1);      // 0x664ee: mov bl,1; mov edi,0x4ae20c
-    g_game.input.ReleasePlayer(p);
     PollInput(r);
+    g_game.input.ReleasePlayer(1);      // 0x6c679: mov bl,1; mov edi,0x4ae20c
 }

@@ -89,6 +89,25 @@ bool CB3HelpBarComponent::Func_C9F50()
 #ifdef P23_D5DD0
 bool C_vt_003AB598::Func_D5DD0()
 {
+#ifdef P23_D5DD0_SHAPE
+    // esc304: the game's body shape (this=EBX kept across calls, member stores, an escaped CVec2).
+    m_active = true;
+    m_0B = false;
+    int layer = m_layer;
+    int root = g_feTexDict.m_textureId;
+    int top = layer + 1;
+    if (g_ssSink[21]) {
+        m_barA = g_feTexDict.Alloc(root, layer);
+        m_barB = g_feTexDict.Alloc(root, layer);
+    }
+    m_iconA = g_feTexDict.Alloc(root, top);
+    CVec2 pos(30.0f, 22.0f);
+    g_ssSink[18] = (int)&pos;
+    g_ssClob();
+    m_iconB = (CFeSpriteDef *)g_ssSink[20];
+    g_ssClob();
+    return true;
+#endif
     SS_NEED();
     g_ssSink[18] = (int)this;
     int x = g_ssSink[19] + 1;

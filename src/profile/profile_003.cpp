@@ -33,12 +33,12 @@ void CInput::ReleasePlayers()
     }
 }
 
-// FUNCTION: 0x000219c0 (NONMATCHING: player arrives on the stack (ret 4); the original keeps player in BL (ret, caller-pop) and the index in EBP, and stores stop[] before the UpdateRumble call; tried: index local before/after SendRumble, stop/m_b3b/padOfPlayer by player vs index, inline SendRumble, unsigned index; suspect: the byte param's single read at entry homes it on the stack (R2); best score 23)
+// FUNCTION: 0x000219c0 (NONMATCHING: esc304: stop[p] stored before SendRumble gives the game's store order, 23 -> 19; player is in BL now; left: the game keeps BL (player) and the index in EBP (push ebp), ours reuses EBX for the index; reading `player` again at the end (padOfPlayer[p] = player, or every index by player) homes it on the stack (69/75); the driver with the game's two constant `bl=1` sites changes nothing; earlier: the original keeps player in BL (ret, caller-pop) and the index in EBP, and stores stop[] before the UpdateRumble call; tried: index local before/after SendRumble, stop/m_b3b/padOfPlayer by player vs index, inline SendRumble, unsigned index; suspect: the byte param's single read at entry homes it on the stack (R2); best score 23)
 void CInput::ReleasePlayer(char player)
 {
     int p = player;
+    stop[p] = true;
     SendRumble(p);
-    stop[player] = true;
     m_b3b[p] = 0;
     padOfPlayer[p] = p;
 }

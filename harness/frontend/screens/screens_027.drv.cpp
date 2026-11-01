@@ -8,6 +8,7 @@
 #define SS_D4700
 #define SS_SETTEXT
 #define SS_F0EA0
+#define SS_ALLOC
 #include "screen_standins.h"
 #include "core/rdataconst.h"
 extern const float g_k395D54 = 140.0f;
@@ -19,6 +20,7 @@ extern const float g_k395D54 = 140.0f;
 #define P23_HELPTEXT
 #define P23_C9F50
 #define P23_D5DD0
+#define P23_D5DD0_SHAPE
 #include "p23_standins.h"
 #include "core/textbank.h"
 #include "vehicle/netsnapshot.h"

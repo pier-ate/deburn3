@@ -550,7 +550,7 @@ void CStreak::Init(int defIndex)
     }
 }
 
-// FUNCTION: 0x00035a80  (NONMATCHING: Normalise out of line via the driver's /d2:-inlT60; left: the game keeps max at esp+0x30 (shared with the minps temps and d) while ours coalesces max with limit at +0x20, and the game re-reads d.y for Dir()[2] after the Dir()[1] store (ours reuses XMM0, so pops schedule differently); tried: limit declared first, `CVec4 d; d = dir;` (kept: movaps copy), max in its own block, `const CVec4 &n = d` for the Dir stores, inline SetDir(float*, const CVec4&) helper (all score 33); suspect: the limit copy comes from an inline helper taking max by value/reference; best score 33)
+// FUNCTION: 0x00035a80  (NONMATCHING: esc304: the ddc body's dead copy in the else branch (`tmp1 = max; tmp1.y = 1`) removed, max stored x, y, z in both branches: same score 23; the limit built by an inline helper returning max by value gives a real copy but in integer moves with max and limit's slots swapped (30-line diffs for `limit = `, `limit.v = .v`, copy-init, d declared first); writing the Dir stores as three statements (direct or through c0) loses the d.y re-read alias and scores 33; earlier: Normalise out of line via the driver's /d2:-inlT60; left: the game keeps max at esp+0x30 (shared with the minps temps and d) while ours coalesces max with limit at +0x20, and the game re-reads d.y for Dir()[2] after the Dir()[1] store (ours reuses XMM0, so pops schedule differently); tried: limit declared first, `CVec4 d; d = dir;` (kept: movaps copy), max in its own block, `const CVec4 &n = d` for the Dir stores, inline SetDir(float*, const CVec4&) helper (all score 33); best score 23)
 // Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.
 // The direction's z takes y again (as in the game).
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
@@ -565,10 +565,8 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
         max.z = 1.99f;
     } else {
         max.x = 1.0f;
-        max.z = 1.0f;
-        CVec4 tmp1 = max;
-        tmp1.y = 1.0f;
         max.y = 1.0f;
+        max.z = 1.0f;
     }
     limit = max;
     ColourA() = colour * Style()->scaleA;
