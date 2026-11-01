@@ -9,6 +9,7 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "core/conv.h"
 #include "core/maths.h"
+#include "core/rdataconst.h"
 #include "camera/C_vt_003A93BC.h"
 #include "render/water.h"
 
@@ -16,47 +17,29 @@
 #pragma inline_depth(0)
 #define CopyMatrix(d, s) do { const CMatrix &s_ = (s); (d).row[0].v = s_.row[0].v; (d).row[1].v = s_.row[1].v;     (d).row[2].v = s_.row[2].v; (d).row[3].v = s_.row[3].v; } while (0)
 
-// FUNCTION: 0x0015bd10 ?Setup@C_vt_003A9514@@ (NONMATCHING the game takes this in EDI (out on the stack, ret 4); here LTCG leaves both this and out on the stack (ret 8), and the body then differs in the CopyMatrix-style copies (rep movsd for `basis = *car`, hidden-slot copies) and the x87 tail; tried: inline_depth(255) region (inlines TransformPoint), forceinline Sqrt/ATan2 wrappers (still out of line), hand-spelled sqrtss/fpatan, CONV_STACK(out), a second visible caller V04 (plain and with an aligned CVec4 local), Begin without CONV_ALIGN_NEED)
+// FUNCTION: 0x0015bd10 ?Setup@C_vt_003A9514@@ (NONMATCHING score 20, only stack slots; esc265 (ddc's body): an inline_depth(255) region with Sqrt/ATan2 as header inlines (the __asm sqrtss/fpatan blocks gone), no noinline/CONV_STACK, locals declared up front, look assigned inside the CamLookAt argument, g_k3B168C[0]/g_k395D78 pool constants, and the real NormaliseLook leaf in the driver: 251 -> 20. Older note:the game takes this in EDI (out on the stack, ret 4); here LTCG leaves both this and out on the stack (ret 8), and the body then differs in the CopyMatrix-style copies (rep movsd for `basis = *car`, hidden-slot copies) and the x87 tail; tried: inline_depth(255) region (inlines TransformPoint), forceinline Sqrt/ATan2 wrappers (still out of line), hand-spelled sqrtss/fpatan, CONV_STACK(out), a second visible caller V04 (plain and with an aligned CVec4 local), Begin without CONV_ALIGN_NEED)
 // The look-at pose from the followed car's matrix: distance, yaw and pitch (degrees) of the car's
 // position in the camera basis.
-__declspec(noinline) void C_vt_003A9514::Setup(CCamOut *out)
+#pragma inline_depth(255)
+void C_vt_003A9514::Setup(CCamOut *out)
 {
-    CONV_STACK(out);
+    CMatrix basis;
+    CMatrix look;
+    CVec4 d;
     const CMatrix *car = *(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204);
-    CMatrix look = ((CQuatPos *)&out->quat)->ToMatrix();
-    look = CamLookAt(&look, (const CVec4 *)&car->row[3], &g_camUp);
-    CMatrix basis = *car;
+    look = CamLookAt(&(look = ((CQuatPos *)&out->quat)->ToMatrix()), (const CVec4 *)&car->row[3], &g_camUp);
+    basis = *car;
     NormaliseLook(&basis);
-    CVec4 d = TransformPoint(basis, look.row[3]);
-    float len = d.Length();
-    m_50 = len;
-    float s = d.y / len;
-    float rt = 1.0f - s * s;
-    float rsq, pitch, nx = 0.0f - d.x, nz = 0.0f - d.z, yaw;
-#if defined(_M_IX86)
-    // HAND-ASM: core/maths.h Sqrt and ATan2 expanded (0x15BE6F: sqrtss [esp+14]; fld; fld; fpatan);
-    // the helpers would be called out of line under inline_depth(0).
-    __asm sqrtss xmm0, rt
-    __asm movss rsq, xmm0
-    __asm fld s
-    __asm fld rsq
-    __asm fpatan
-    __asm fstp pitch
-#else
-    rsq = Sqrt(rt);
-    pitch = ATan2(s, rsq);
-#endif
-    m_5c = pitch * 57.29578f;
-#if defined(_M_IX86)
-    __asm fld nx
-    __asm fld nz
-    __asm fpatan
-    __asm fstp yaw
-#else
-    yaw = ATan2(nx, nz);
-#endif
-    m_54 = yaw * 57.29578f;
+    d = TransformPoint(basis, look.row[3]);
+    float l = d.Length();
+    float s = d.y / l;
+    m_50 = l;
+    float rsq = Sqrt(g_k3B168C[0] - s * s);
+    m_5c = ATan2(s, rsq) * g_k395D78;
+    m_54 = ATan2(0.0f - d.x, 0.0f - d.z) * g_k395D78;
 }
+
+#pragma inline_depth(0)
 
 // The game's plain copy of CMatrix::GetQuat (0x11B10: matrix=EAX, quat=ECX); the header inline is the expanded twin (esc40 R6e).
 void GetQuatPlain(const CMatrix *m, CVec4 *q);
@@ -93,15 +76,17 @@ void C_vt_003A9514::Init(int player, int arg)
     m_89 = false;
 }
 
-// FUNCTION: 0x0015c070 (NONMATCHING the game's frame is 16-aligned (and esp,-16; sub esp,8) and keeps the who-flag in DL; ours is unaligned and uses EBX; tried: CONV_ALIGN_NEED, ALIGN_NEED in the Setup stand-in, aligned direct and virtual driver callers, Setup this=EDI)
+// FUNCTION: 0x0015c070 (NONMATCHING score 44 (was 98; esc265: ddc's unused aligned local + byte player index + inverted who test; 35 with the old noinline Setup, but Setup itself 251 -> 20 without it); left: who in DL vs ours BL, Setup's this to EDI. Older note: the game's frame is 16-aligned (and esp,-16; sub esp,8) and keeps the who-flag in DL; ours is unaligned and uses EBX; tried: CONV_ALIGN_NEED, ALIGN_NEED in the Setup stand-in, aligned direct and virtual driver callers, Setup this=EDI)
 bool C_vt_003A9514::Begin(CCamOut *out)
 {
-    CONV_ALIGN_NEED();      // the game's frame is 16-aligned (and esp,-16; sub esp,8) with no aligned local of ours
-    signed char who;
-    if (g_game.input.m_b3b[m_player])
-        who = (&g_onlineActivePlayer)[m_player];
-    else
+    // The game's frame is 16-aligned (and esp,-16; sub esp,8): an unused aligned local gives it (esc265, from ddc;
+    // CONV_ALIGN_NEED gave the alignment without the 8-byte area). The player index is read as a byte (movsx).
+    __declspec(align(16)) CMatrix frame;
+    unsigned char who;
+    if (!g_game.input.m_b3b[(signed char)m_player])
         who = -1;
+    else
+        who = (unsigned char)(&g_onlineActivePlayer)[(signed char)m_player];
     CopyMatrix(*(CMatrix *)m_10, **(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204));
     m_6c = m_68;
     m_89 = false;

@@ -519,7 +519,10 @@ void CB3CarouselComponent::Release()
     }
 }
 
-// FUNCTION: 0x000bdd90 (NONMATCHING convention now right (out=EAX returned, w=ECX, index=EDX) but index lands in EDI and pos in ESI (orig the reverse), and xmm4/xmm5 (x / 2.0) swapped; tried: member this, free fn, CVec2 return, row copy, x if/else, inline pos)
+// FUNCTION: 0x000bdd90 (NONMATCHING convention now right (out=EAX returned, w=ECX, index=EDX) but index lands in EDI and pos in ESI (orig the reverse), and xmm4/xmm5 (x / 2.0) swapped; tried: member this, free fn, CVec2 return, row copy, x if/else, inline pos;
+// esc265 (ddc): the driver's direct call removed (BCBA0 is the only caller; the direct call put index on the
+// stack), BCBA0 through the EntryPos wrapper, `index -= pos` in place and s reused for the second smoothstep:
+// 80 -> 46; left: x/2.0 xmm4/xmm5 swap, the mode test hoisted above the first load; best score 46)
 // Position of list row `index` in the sliding list: rows are spaced by a mode-dependent step
 // below a base y, and while the cursor is moving (states 1-4) the whole list eases (a double
 // smoothstep of the state time) one step or slides sideways.
@@ -541,19 +544,21 @@ CVec2 *Func_BDD90(CVec2 *out, CB3CarouselComponent *w, int index)
     if (mode != 0)
         x = 144.0f;
     int state = w->m_state;
-    int pos = (state == 3 || state == 4) ? w->m_prevPos : w->m_pos;
-    float t = w->m_stateTime;
-    float y = (float)(index - pos) * step + baseY;
-    float s = (3.0f - t * 2.0f) * w->m_stateTime * w->m_stateTime;
-    float e = (3.0f - s * 2.0f) * s * s;
+    if (state == 3 || state == 4)
+        index -= w->m_prevPos;
+    else
+        index -= w->m_pos;
+    float y = (float)index * step + baseY;
+    float s = (3.0f - w->m_stateTime * 2.0f) * w->m_stateTime * w->m_stateTime;
+    s = (3.0f - s * 2.0f) * s * s;
     if (state == 1) {
-        y = y - step + e * step;
+        y = (y - step) + s * step;
     } else if (state == 2) {
-        y = y + step - e * step;
+        y = y + step - s * step;
     } else if (state == 4) {
-        x = e * slide + x;
+        x = s * slide + x;
     } else if (state == 3) {
-        x = x - e * slide;
+        x -= s * slide;
     }
     out->x = x;
     out->y = y;
@@ -892,7 +897,23 @@ extern const CVec4 g_fe_406960;        // 0x00406960 (0, 0, 0, 0.65) a locked ca
 extern const CVec4 g_fe_406970;         // 0x00406970 the lock glyph's colour
 extern const unsigned short g_feLockGlyph[];    // 0x00395C34 L"?"
 
-// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING MVP draft, mvploop11)
+// esc43/esc44 (ported from ddc by esc265): Func_BCBA0 holds 16-aligned colours; calling these through
+// wrappers without aligned objects keeps Func_BDD90's index in EDX and SetupVehicleIcon's id in EBX, as in
+// the game.
+static __forceinline CVec2 *EntryPos(CVec2 *out, CB3CarouselComponent *w, int index)
+{
+    return Func_BDD90(out, w, index);
+}
+static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor, const CVec4 *colour, int cls, int id,
+                                         const CVec2 *size, bool flag)
+{
+    spr->SetupVehicleIcon(anchor, &g_fe_406900, colour, cls, id, size, flag);
+}
+
+// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING MVP draft, mvploop11; esc265 (ddc's body): EntryPos/SetVehicleIcon
+// forceinline wrappers, SFeCarEntry view, count-down k loop, lock slot pointer with lock[-4] as the icon slot,
+// the locked tint by memcpy (a CVec4 assignment 142), the palette byte passed as is: 374 -> 56; left: ESI/EDI
+// swapped for the entry pointer / idx through the loop)
 // Lays out the four visible entries around the cursor (this on the stack, ret 4): per entry a sprite at
 // +0x1EC (layer + 1), plus for a locked car a "?" sprite at +0x1FC. Cars (kind 4) get the vehicle icon in
 // the car's palette (120 high, 150 for the selected one); the other kinds their icon 60 wide.
@@ -906,56 +927,68 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
     int idx = w->m_prevPos - 1;
     if (w->m_state == 1)
         idx--;
-    CFeSpriteDef **lock = (CFeSpriteDef **)(p + 0x1FC);
-    CFeSpriteDef **icon = (CFeSpriteDef **)(p + 0x1EC);
+    SFeCarEntry *items = (SFeCarEntry *)(p + 0x0C);
     int used = 0;
-    for (int k = 0; k < 4; k++, idx++) {
+    for (int k = 4; k != 0; k--, idx++) {
         if (idx < 0 || idx >= w->m_count)
             continue;
-        unsigned char *e = (unsigned char *)(p + 0x0C + idx * 12);     // SFeCarEntry
-        bool unlocked = e[6] != 0;
-        if (!unlocked && w->m_234 == 4)
-            lock[used] = g_feTexDict.Alloc(texture, w->m_layer + 1);
+        SFeCarEntry *it = &items[idx];
+        CFeSpriteDef **lock = &((CFeSpriteDef **)(p + 0x1FC))[used];
+        if (!it->f6 && w->m_234 == 4)
+            *lock = g_feTexDict.Alloc(texture, w->m_layer + 1);
         else
-            lock[used] = 0;
+            *lock = 0;
         CFeSpriteDef *s = g_feTexDict.Alloc(texture, w->m_layer + 1);
-        icon[used] = s;
-        CVec2 pos;
-        if (w->m_234 == 4) {
-            float h = 120.0f, glyph = 60.0f;
-            if (w->m_state == 0 && w->m_pos == idx && unlocked) {
+        lock[-4] = s;                   // the icon slot: +0x1EC = +0x1FC - 4 entries
+        int kind = w->m_234;
+        if (kind == 4) {
+            int id = it->idx;
+            float h = 120.0f;           // (120, 60) / the selected (150, 75): local_60, local_70 of 0xBCBA0
+            float glyph = 60.0f;
+            if (w->m_state == 0 && w->m_pos == idx && it->f6) {
                 h = 150.0f;
                 glyph = 75.0f;
             }
-            C2DTexture *tex = *(C2DTexture **)e;
-            int pal = (signed char)e[8] % Min(((unsigned char *)tex)[0x69], 6);
-            Func_BDD90(&pos, w, idx);
+            int pal = (signed char)it->m_08 % Min(((unsigned char *)it->tex)[0x69], 6);
+            CVec2 pos;
+            EntryPos(&pos, w, idx);
+            if (!it->f6)
+                ((CFeSprite *)*lock)->SetText(&pos, &g_fe_406970, &g_fe_406970, glyph * 0.5f, 1.5f, 0x21, FLT_MAX,
+                                              &g_fe_406900, g_feLockGlyph);
             CVec4 colour;
-            if (!unlocked) {
-                ((CFeSprite *)lock[used])->SetText(&pos, &g_fe_406970, &g_fe_406970, glyph * 0.5f, 1.5f, 0x21, FLT_MAX,
-                                                   &g_fe_406900, g_feLockGlyph);
-                colour = g_fe_406960;
-            } else {
-                colour = ((const CVec4 *)&g_feFade)[0x11];
-            }
-            CVec2 size(h, glyph);       // (120, 60) / the selected (150, 75): local_60, local_70 of 0xBCBA0 (r89: was (h, h))
-            s->SetupVehicleIcon(&pos, &g_fe_406900, &colour, (signed char)e[5], (signed char)e[4], &size, pal != 0);
-        } else {
-            C2DTexture *tex = GetFeIcon(idx, w->m_234);
-            float ar = (float)((int *)tex)[0x3C / 4] * 60.0f / (float)((int *)tex)[0x38 / 4];
-            CVec4 colour;
-            if (unlocked)
-                colour = ((const CVec4 *)&g_feFade)[0x11];
+            if (!it->f6)
+                memcpy(&colour, &g_fe_406960, sizeof colour);
             else
-                colour.x = colour.y = colour.z = 0.15f, colour.w = 0.92f;
+                colour = ((const CVec4 *)&g_feFade)[0x11];
+            CVec2 size(h, glyph);
+            // The game pushes pal itself (0xBCD8C: no bool conversion) and SetupVehicleIcon stores the byte at
+            // +0x31: the parameter is the palette index, declared bool (merge item, esc265). The byte read
+            // passes the palette as the game does; `pal != 0` stored 1 for every non-zero palette.
+            SetVehicleIcon(lock[-4], &pos, &colour, it->cls, id, &size, *(bool *)&pal);
+        } else {
+            CVec4 colour;
+            float ar;
+            if (it->f6) {
+                C2DTexture *tex = GetFeIcon(idx, kind);
+                ar = (float)((int *)tex)[0x3C / 4] * 60.0f / (float)((int *)tex)[0x38 / 4];
+                colour = ((const CVec4 *)&g_feFade)[0x11];
+            } else {
+                C2DTexture *tex = GetFeIcon(idx, kind);
+                ar = (float)((int *)tex)[0x3C / 4] * 60.0f / (float)((int *)tex)[0x38 / 4];
+                colour.x = 0.15f;
+                colour.y = 0.15f;
+                colour.z = 0.15f;
+                colour.w = 0.92f;
+            }
             CVec2 size(60.0f, ar);
-            s->SetupIcon(Func_BDD90(&pos, w, idx), &g_fe_406900, &size, idx, w->m_234, &colour, false);
+            CVec2 pos;
+            s->SetupIcon(EntryPos(&pos, w, idx), &g_fe_406900, &size, idx, kind, &colour, false);
         }
         used++;
     }
     for (; used < 4; used++) {
-        icon[used] = 0;
-        lock[used] = 0;
+        ((CFeSpriteDef **)(p + 0x1EC))[used] = 0;
+        ((CFeSpriteDef **)(p + 0x1FC))[used] = 0;
     }
 }
 #endif

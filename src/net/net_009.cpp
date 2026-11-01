@@ -43,12 +43,12 @@ unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window
     return a - b;
 }
 
-// FUNCTION: 0x000FBE80  (NONMATCHING: original keeps ip on the stack with this=EDX, loads byte 2 from [esp+a], and does shr 24 + redundant and; tried: byte pointer to &ip (45), pointer for b[2] only (46), (int) shift (46), unsigned short hi split (44, ip goes to a register, ret without 4); suspect: ip address-taken partially plus shr/and quirk; best score 44)
+// FUNCTION: 0x000FBE80  (NONMATCHING: original keeps ip on the stack with this=EDX, loads byte 2 from [esp+a], and does shr 24 + redundant and; tried: byte pointer to &ip (45), pointer for b[2] only (46), (int) shift (46), unsigned short hi split (44, ip goes to a register, ret without 4), bitfield octets 46 (esc265); unsigned short lo for the low two bytes (esc265, from ddc, whose `addr = lo` store is not the game's) 42; suspect: ip address-taken partially plus shr/and quirk; best score 42)
 void CNetPlayerAddr::SetAddress(unsigned int ip)
 {
-    if (addr != ip) {
+    if (ip != addr) {
+        unsigned short lo = (unsigned short)ip;
         addr = ip;
-        unsigned short hi = (unsigned short)(ip >> 16);
-        _snprintf(addrText, 16, "%d.%d.%d.%d", hi >> 8, hi & 0xFF, (ip >> 8) & 0xFF, ip & 0xFF);
+        _snprintf(addrText, 16, "%d.%d.%d.%d", (ip >> 24) & 0xFF, (ip >> 16) & 0xFF, (lo >> 8) & 0xFF, lo & 0xFF);
     }
 }

@@ -138,8 +138,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     g_feLobby.SetVariant((char)dt);
     x->Init();
     x->Func_BD730();
-    Func_BDD90(&g_bddOut, x, dt);
-    r += (int)g_bddOut.x;
+    // 0xBDD90 is reached through Func_BCBA0 (BeginPageForward below), its only caller in the game: a direct
+    // call from here re-homed its index (EDX) on the stack (esc265, from ddc's driver).
     BD0D0Caller(x);
     x->Func_BD9C0();
     x->CB3CarouselComponent::Release();

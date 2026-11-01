@@ -1101,18 +1101,16 @@ unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
     return arg;
 }
 
-// FUNCTION: 0x00163d60  (NONMATCHING: the game loads k[0].pos, k[1].pos and k[1].tan up front into xmm0/xmm2/xmm3, spills the 3.0 splat to [esp+8] before the subtract, and builds the 0.5 splat before the divide (ours after the subtract); the dt copy sits at [esp+0xc] in ours and [esp+8] in the game; tried: DivSplat forceinline, copy-first m1, vectors-up-front locals, d copy then -=, dt local early/late, r = (q-tan)*0.5 split, hoisted half/three locals, 14 variants in all; best kept = r-split with half_top ordering; suspect: the game's source computes the 0.5 scale or the tangent through a shared helper that hoists its operand loads, as BuildTangents 0x163870 does; best score 55)
+// FUNCTION: 0x00163d60  (NONMATCHING: the game loads k[0].pos, k[1].pos and k[1].tan up front into xmm0/xmm2/xmm3, spills the 3.0 splat to [esp+8] before the subtract, and builds the 0.5 splat before the divide (ours after the subtract); the dt copy sits at [esp+0xc] in ours and [esp+8] in the game; tried: DivSplat forceinline, copy-first m1, vectors-up-front locals, d copy then -=, dt local early/late, r = (q-tan)*0.5 split, hoisted half/three locals, 14 variants in all; best kept = r-split with half_top ordering; suspect: the game's source computes the 0.5 scale or the tangent through a shared helper that hoists its operand loads, as BuildTangents 0x163870 does; esc265 (ddc's shape): `d *= 3.0f`, a copy q = d passed to DivSplat (without the copy 55), r assigned after declaration, `return r * 0.5f`: 55 -> 35; left: k[1].tan loaded late (the game loads it up front into xmm3) and the 0.5 splat/dt slots swapped; best score 35)
 CVec4 CKey::Tangent(int i)
 {
     CKey *k = this + i;
-    float half = 0.5f;
-    float dt = k->dt;
     CVec4 d = Vec4Sub(k[1].pos, k[0].pos);
-    d = d * 3.0f;
-    CVec4 q = DivSplat(d, dt);
-    CVec4 r = Vec4Sub(q, k[1].tan);
-    r = r * half;
-    return r;
+    d *= 3.0f;
+    CVec4 q = d;
+    CVec4 r;
+    r = Vec4Sub(DivSplat(q, k->dt), k[1].tan);
+    return r * 0.5f;
 }
 
 // The racer's car as the mount camera sees it: its pose matrix is at +0x204.

@@ -1240,20 +1240,30 @@ struct SWheelView
 
 // CarAt without the call: inline_depth(0) would out-line the template.
 #define FAT(T, base, off) (*(T *)((char *)(base) + (off)))
-// FUNCTION: 0x0011ffa0 ?Func_11FFA0@CVehicle@@ (NONMATCHING block layout, branch conditions, Length/Abs sequences, Normalise/Dot out-of-line calls and VelocityAt result read through EAX all match; differs: the saved speed lives in xmm3 here (xmm0 in the game, reloaded from [esp+0x1c] at the 29.0 test, no reload at the loop bottom) so the slow test/constants shift registers, and the drag type argument is movzx here vs the game xor ecx/mov cl/and ecx,0xff; tried: speed local vs m_speed in the slow test (and no speed local at all: 65), reversed slow compare (54), slow as if/else with zero store (61), lim local (54), & 0xFF / unsigned char type, branch order, goto-shared A block, reading mode afresh, a VelocityAt stand-in with the real cross-product XMM0-4 clobbers (speed moved to xmm5 and this to EDX: 55, reverted); suspect: speed's XMM home is set by the callees' exact XMM clobbers (real VelocityAt clobbers xmm0-4, stand-in only xmm0-1) and the game spills it; best score 54)
+// FUNCTION: 0x0011ffa0 ?Func_11FFA0@CVehicle@@ (NONMATCHING block layout, branch conditions, Length/Abs sequences, Normalise/Dot out-of-line calls and VelocityAt result read through EAX all match; differs: the saved speed lives in xmm3 here (xmm0 in the game, reloaded from [esp+0x1c] at the 29.0 test, no reload at the loop bottom) so the slow test/constants shift registers, and the drag type argument is movzx here vs the game xor ecx/mov cl/and ecx,0xff; tried: speed local vs m_speed in the slow test (and no speed local at all: 65), reversed slow compare (54), slow as if/else with zero store (61), lim local (54), & 0xFF / unsigned char type, branch order, goto-shared A block, reading mode afresh, a VelocityAt stand-in with the real cross-product XMM0-4 clobbers (speed moved to xmm5 and this to EDX: 55, reverted); suspect: speed's XMM home is set by the callees' exact XMM clobbers (real VelocityAt clobbers xmm0-4, stand-in only xmm0-1) and the game spills it; esc265 (ddc's body): inline_depth(1) with Abs/Length as header inlines and Normalise/Dot behind inline wrappers (depth 2 stays out of line), `int slow = <cond>`, the drag type read as `*(unsigned short *)&m_60 & 0xFF` (the game's xor/mov cl/and): 54 -> 27; left: speed in xmm5 vs the game's xmm0 (register shift through the slow test); best score 27)
 // Classifies each wheel's surface state from its slip (|wheel speed ratio| against the ground speed), the player's
 // gear/handbrake state and the speed, then adds the drag of the surface type.
-// HAND-ASM: core/maths.h Abs and CVec4::Length expanded (inline_depth(0) keeps the out-of-line Normalise (0x11640)
-// and Dot (0x13C60) but also stops the header inlines).
-#pragma inline_depth(0)
+// The game expands Abs and CVec4::Length here but calls Normalise (0x11640) and Dot (0x13C60) out of line:
+// inline_depth(1) expands the direct header inlines, and the two calls made from these inline wrappers sit at
+// depth 2, so they stay out of line (the vehicle_surfaces SlotNormalise trick; esc265, from ddc: replaces the
+// earlier inline_depth(0) + hand-expanded Length/__asm fabs form).
+static inline void WheelNormalise(CVec4 *v)
+{
+    v->Normalise();
+}
+
+static inline float WheelDot(const CVec4 *a, const CVec4 &b)
+{
+    return a->Dot(b);
+}
+
+#pragma inline_depth(1)
 void CVehicle::Func_11FFA0()
 {
     float speed = m_speed;
     int i = 0;
     if (FAT(int, m_racer, 0x179C) != 0) {
-        int slow = 0;
-        if (speed < FAT(float, this, 0x13AC) * 0.44694445f || FAT(int, this, 0x14C8) == -1)
-            slow = 1;
+        int slow = speed < FAT(float, this, 0x13AC) * 0.44694445f || FAT(int, this, 0x14C8) == -1;
         for (i = 0; i < m_numWheels; i++) {
             SWheelView *w = (SWheelView *)&m_wheels[i];
             w->m_28 = 0;
@@ -1261,29 +1271,9 @@ void CVehicle::Func_11FFA0()
                 continue;
             CVec4 vel;
             vel.v = ((CPlayerCar *)this)->VelocityAt((const CVec4 *)((char *)w - 0x40)).v;
-            float len;
-            {
-                __m128 sq = _mm_mul_ps(vel.v, vel.v);
-                __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-                __m128 l = _mm_add_ss(sq, yzwx);
-                __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-                CVec4 t;
-                t.v = _mm_add_ss(l, zwxy);
-                t.v = _mm_sqrt_ss(t.v);
-                _mm_store_ss(&len, t.v);
-            }
+            float len = vel.Length();
             if (slow) {
-                float slip = w->m_00 * w->m_0C;
-#if defined(_M_IX86)
-                __asm {
-                    fld     slip
-                    fabs
-                    fstp    slip
-                }
-#else
-                slip = fabsf(slip);
-#endif
-                if (slip - len > 2.0f)
+                if (Abs(w->m_00 * w->m_0C) - len > 2.0f)
                     w->m_28 = 2;
             } else if (FAT(char, m_racer, 0x19AB)) {
                 w->m_28 = 6;
@@ -1304,45 +1294,25 @@ void CVehicle::Func_11FFA0()
                     }
                 } else {
                     if (m_speed * 2.2369363f < FAT(float, this, 0x13D4) - 2.0f) {
-                        float slip = w->m_00 * w->m_0C;
-#if defined(_M_IX86)
-                        __asm {
-                            fld     slip
-                            fabs
-                            fstp    slip
-                        }
-#else
-                        slip = fabsf(slip);
-#endif
-                        if (slip - len > 2.0f) {
+                        if (Abs(w->m_00 * w->m_0C) - len > 2.0f) {
                             w->m_28 = 3;
                             goto drag;
                         }
                     }
                     if (speed > 29.0f && i < 2) {
-                        vel.Normalise();
-                        if (FAT(CVec4, this, 0x1500).Dot(vel) < 0.99f)
+                        WheelNormalise(&vel);
+                        if (WheelDot(&FAT(CVec4, this, 0x1500), vel) < 0.99f)
                             w->m_28 = 4;
                     }
                 }
             }
         drag:
-            Func_1202A0(w->m_60 & 0xFF);
+            Func_1202A0(*(unsigned short *)&w->m_60 & 0xFF);
         }
     } else {
         FAT(char, this, 0x1529) = 0;
         for (i = 0; i < m_numWheels; i++) {
-            float slip = m_wheels[i].m_0C * m_wheels[i].m_00;
-#if defined(_M_IX86)
-            __asm {
-                fld     slip
-                fabs
-                fstp    slip
-            }
-#else
-            slip = fabsf(slip);
-#endif
-            if (slip > 2.0f) {
+            if (Abs(m_wheels[i].m_0C * m_wheels[i].m_00) > 2.0f) {
                 ((SWheelView *)&m_wheels[i])->m_28 = 1;
                 FAT(char, this, 0x1529) = 1;
             }

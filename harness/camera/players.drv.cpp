@@ -45,7 +45,7 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
     return m;
 }
 // 0x40AE0 (ret 4).
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_escape = m; g_fp(); }
+#include "render/normaliselook_real.h"     // esc186: the real leaf body (was g_fp); esc265, from ddc
 CVec4 g_camUp;
 // 0x11B10 GetQuat plain copy (stand-in): matrix=EAX, quat=ECX.
 void GetQuatPlain(const CMatrix *m, CVec4 *q)
@@ -80,7 +80,7 @@ static __declspec(noinline) void CallCopies(int a, int b)
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b, CCamOut *out)
 {
     g_cam.Init(a, b);                    // 0x1676DF: this=EAX, a=ECX, arg pushed
-    C_vt_003A9514::Retarget(a, out, &g_cam);              // 0x15C17F
+    g_cam.V04(out, 0.0f);                // Retarget's one game call site is in V04 (0x15C17F; esc265, from ddc)
     CallBegin(&g_cam, out);
     // Other callers of the out-of-line header copies (core/vec4 driver): GetQuat matrix=EAX, quat=ECX.
     CallCopies(a, b);

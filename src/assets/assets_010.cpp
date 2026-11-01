@@ -114,23 +114,30 @@ static inline bool HasCompleted(SProfileRecord *profile, int entry)
 int  Func_1E050();                                              // 0x0001E050 (profile_001)
 bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x); // 0x0001E2B0 (profile_001)
 
-// FUNCTION: 0x00157b40 GetCourseStatus (NONMATCHING allocation: the original keeps profile in EBX (caller sets ebx; not a declared register param) and region/course on the stack ([+4],[+8]); ours homes region in EBX and the inlined IsInRegion bool tail-merges into sete/test where the game branches on the switch. tried: CONV_STACK on region / course / both (both and region-only 100, course-only 77 = kept), a named region copy and a profile copy (77 each), nested IsInRegion guard (77); suspect: the switch in IsInRegion is branch-tested in the game but tail-merged here; best score 77)
+// FUNCTION: 0x00157b40 GetCourseStatus (NONMATCHING allocation: the original keeps profile in EBX (caller sets ebx; not a declared register param) and region/course on the stack ([+4],[+8]); ours homes region in EBX and the inlined IsInRegion bool tail-merges into sete/test where the game branches on the switch. tried: CONV_STACK on region / course / both (both and region-only 100, course-only 77 = kept), a named region copy and a profile copy (77 each), nested IsInRegion guard (77); esc265: every test as its own nested if (ddc's shape), no CONV_STACK, Func_1E2B0's result in a local: 77 -> 40 (ddc's 36 tests `status != 2` before the Func_1E2B0 result: not the game's logic, which sets 2 whenever 0x1E2B0 is true (0x157BE7), not ported); an int local for the +0x3CF byte (for the game's movsx) also 40, reverted; suspect: the switch in IsInRegion is branch-tested in the game but tail-merged here; best score 40)
 // Status of a course over the entries that run on it: 0 none, 1 some open, 2 one complete,
 // 4 all done (placeholder reading).
 int GetCourseStatus(SProfileRecord *profile, int region, int course)
 {
-    CONV_STACK(course);
     int status = 0;
     int x = Func_1E050();
     for (int i = 0; i < kNumUnlockables; i++) {
-        if (IsInRegion(i, region) && IsOnCourse(region, i, course) && !IsLocked(i)) {
-            if (HasCompleted(profile, i)) {
-                if (status == 0)
-                    status = 4;
-            } else if (Func_1E2B0(profile, i, x)) {
-                status = 2;
-            } else if (status != 2) {
-                status = 1;
+        if (IsInRegion(i, region)) {
+            if (IsOnCourse(region, i, course)) {
+                if (!IsLocked(i)) {
+                    if (!HasCompleted(profile, i)) {
+                        bool open = Func_1E2B0(profile, i, x);
+                        if (open) {
+                            status = 2;
+                        } else if (status != 2) {
+                            status = 1;
+                        }
+                    } else {
+                        if (status == 0) {
+                            status = 4;
+                        }
+                    }
+                }
             }
         }
     }

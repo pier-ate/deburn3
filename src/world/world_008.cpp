@@ -274,62 +274,62 @@ bool CTrafficJunction::LaneClear(int lane)
     return p > maxP;
 }
 
-// FUNCTION: 0x0019c250 (NONMATCHING score 41; LaneClear 0x19C1F0 is the open cause: it must clobber ECX so lane moves to ESI across the call (not yet reproduced: best LaneClear 61); tried in FirstCar: ifelse next, direct car ptr (no change). Older note: p478: root cause is LaneClear 0x19C1F0's body, not this function's boundary; the game's LaneClear clobbers ECX (cvttss2si ecx; setg al) so lane must live in ESI across the call, ours uses EDX/EBX and leaves ECX intact so LTCG keeps lane in ECX; 3 LaneClear variants (maxP first, early return) did not get closer. caller of the unmatched LaneClear: the game keeps this in EDI and lane in ESI and loads minParam before maxParam; mine takes this in ESI/lane ECX; tried: minP/maxP local order, GetTrafficCar form; esc135: the lane car's `ahead` read through GetTrafficCar(c)->ahead gives the game's `add eax,g_trafficCars; mov al,[eax+0x45]` (51 -> 41); the final GetTrafficCar's `test eax,eax` is the open 0x1A8EE0 cause)
+// FUNCTION: 0x0019c250 (NONMATCHING score 7; esc265 (ddc's body): path as m_lanes->path[lane] + g_trafficPaths, maxParam read inside the g_laneCars index, GetTrafficCar(next) repeated in the nested ifs: 41 -> 7; left: the last GetTrafficCar's `add eax,g_trafficCars` is a lea here (and the jcc offsets it shifts). Older notes: score 41;LaneClear 0x19C1F0 is the open cause: it must clobber ECX so lane moves to ESI across the call (not yet reproduced: best LaneClear 61); tried in FirstCar: ifelse next, direct car ptr (no change). Older note: p478: root cause is LaneClear 0x19C1F0's body, not this function's boundary; the game's LaneClear clobbers ECX (cvttss2si ecx; setg al) so lane must live in ESI across the call, ours uses EDX/EBX and leaves ECX intact so LTCG keeps lane in ECX; 3 LaneClear variants (maxP first, early return) did not get closer. caller of the unmatched LaneClear: the game keeps this in EDI and lane in ESI and loads minParam before maxParam; mine takes this in ESI/lane ECX; tried: minP/maxP local order, GetTrafficCar form; esc135: the lane car's `ahead` read through GetTrafficCar(c)->ahead gives the game's `add eax,g_trafficCars; mov al,[eax+0x45]` (51 -> 41); the final GetTrafficCar's `test eax,eax` is the open 0x1A8EE0 cause)
 CTrafficCar *CTrafficJunction::FirstCar(int lane)
 {
-    if (LaneClear(lane))
+    if (LaneClear(lane)) {
         return 0;
-    const CJunctionLaneSet *l = m_lanes;
-    CTrafficPath *path = &g_trafficPaths[l->path[lane]];
-    int minP = l->minParam[lane];
-    int maxP = l->maxParam[lane];
-    unsigned char c = g_laneCars[path->laneBase + maxP];
+    }
+    CTrafficPath *path = (m_lanes->path[lane] + g_trafficPaths);
+    int minP = m_lanes->minParam[lane];
+    unsigned char c = g_laneCars[path->laneBase + (m_lanes->maxParam[lane])];
     unsigned char next = (c != TRAFFICCAR_NONE) ? GetTrafficCar(c)->ahead : path->firstCar;
-    CTrafficCar *car = GetTrafficCar(next);
-    if (car && (int)car->pathParam >= minP)
-        return car;
+    if (GetTrafficCar(next)) {
+        if ((int) GetTrafficCar(next)->pathParam >= minP) {
+            return GetTrafficCar(next);
+        }
+    }
     return 0;
 }
 
-// FUNCTION: 0x0019c2d0 (NONMATCHING score 78; the first row is the lane arg: the game keeps lane in ESI across the FirstCar call, ours EDX, which is the unmatched FirstCar/LaneClear chain (LaneClear must clobber ECX); then the game loads minParam (+0x18) first and keeps lo on the stack, ours loads maxParam first; tried: lo-first decl order (79), lo-first with p after hi (81), lo-first with no p local (80), for(;;) form, no locals, flag if/else; suspect: LaneClear 0x19C1F0 body; best score 78)
+// FUNCTION: 0x0019c2d0 (NONMATCHING score 29; esc265 (ddc's body + driver): lo before hi, `while (p <= hi) { if (p < lo) break; ...}`, the flags read into a local after UpdateLaneLink, and the UpdateLaneLink stand-in reading through path (the real 0x1A0B00 loads [path+0x49]) so path stays EAX and i goes to EDX as in the game: 78 -> 33 -> 29; left: the flag byte reloaded as a test-with-memory (game loads al once and tests bl,al twice) and an [esp+0x10] reload placement. Older notes: score 78;the first row is the lane arg: the game keeps lane in ESI across the FirstCar call, ours EDX, which is the unmatched FirstCar/LaneClear chain (LaneClear must clobber ECX); then the game loads minParam (+0x18) first and keeps lo on the stack, ours loads maxParam first; tried: lo-first decl order (79), lo-first with p after hi (81), lo-first with no p local (80), for(;;) form, no locals, flag if/else; suspect: LaneClear 0x19C1F0 body; best score 78)
 unsigned char CTrafficJunction::NextCar(int lane, bool flag)
 {
     CTrafficCar *car = FirstCar(lane);
     if (!car)
         return TRAFFICCAR_NONE;
     const CJunctionLaneSet *l = m_lanes;
-    int hi = l->maxParam[lane];
     int lo = l->minParam[lane];
+    int hi = l->maxParam[lane];
     int p = (int)car->pathParam;
-    if (p <= hi) {
-        while (lo <= p) {
-            if (!(car->m_flags & CARFLAG_PENDING_LINK) && lane == 3) {
-                int i = 0;
-                do {
-                    UpdateLaneLink((CPathLanes *)GetTrafficPath(car->path), i, car);
-                    if (car->m_flags & CARFLAG_PENDING_LINK)
-                        break;
-                    i++;
-                } while (i < 8);
-            }
-            if (car->m_flags & CARFLAG_PENDING_LINK) {
-                if (flag) {
-                    if (car->m_4C)
-                        return car->m_49;
-                } else {
-                    if (!car->m_4C)
-                        return car->m_49;
-                }
-            }
-            if (car->ahead == TRAFFICCAR_NONE)
-                break;
-            car = &g_trafficCars[car->ahead];
-            if (!car)
-                break;
-            p = (int)car->pathParam;
-            if (p > hi)
-                break;
+    while (p <= hi) {
+        if (p < lo)
+            break;
+        if (!(car->m_flags & CARFLAG_PENDING_LINK) && lane == 3) {
+            int i = 0;
+            do {
+                UpdateLaneLink((CPathLanes *)GetTrafficPath(car->path), i, car);
+                unsigned char fl = car->m_flags;
+                if (fl & CARFLAG_PENDING_LINK)
+                    break;
+                i++;
+            } while (i < 8);
         }
+        if (car->m_flags & CARFLAG_PENDING_LINK) {
+            if (flag) {
+                if (car->m_4C)
+                    return car->m_49;
+            } else {
+                if (!car->m_4C)
+                    return car->m_49;
+            }
+        }
+        if (car->ahead == TRAFFICCAR_NONE)
+            break;
+        car = &g_trafficCars[car->ahead];
+        if (!car)
+            break;
+        p = (int)car->pathParam;
     }
     return TRAFFICCAR_NONE;
 }
