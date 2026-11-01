@@ -78,17 +78,27 @@ SPartBoxPts *PartBoxFromVerts(const SPartVertRef *src, SPartBoxPts *box)
     return box;
 }
 
-// FUNCTION: 0x001280c0 (NONMATCHING convention matches (this=EDI, a=ECX, b=EDX, ret 8; register params declared last); remaining: v2/cross-copy xmm2/xmm3 roles swapped and one load scheduled earlier; tried: pin sets, param orders, return forms, cross-first, Dot operand order, v2 inline in Dot, v2 first, named cross, raw _mm_sub_ps, CVec4 copies, 200 s permuter; suspect: scheduler hoists the third pts[d] load above `subps xmm1,xmm2` so it takes xmm3 not xmm2; best score 20)
+// FUNCTION: 0x001280c0
 // True when point d is on the non-negative side of the plane through a, b and c: the scalar
-// triple product (a-d) x (b-d) . (c-d) is >= 0.
+// triple product (a-d) x (b-d) . (c-d) is >= 0. The cross product is written out with its first
+// two shuffles before c-d, and c-d subtracts a loaded pts[d] (esc296: the Vec4Cross/Vec4Sub
+// forms scheduled the third pts[d] load early and swapped xmm2/xmm3).
 bool CPartHull::Func_1280C0(int c, int d, int b, int a)
 {
     CONV_STACK(c);
     CONV_STACK(d);
     CVec4 v0 = Vec4Sub(m_arr->pts[a], m_arr->pts[d]);
     CVec4 v1 = Vec4Sub(m_arr->pts[b], m_arr->pts[d]);
-    CVec4 v2 = Vec4Sub(m_arr->pts[c], m_arr->pts[d]);
-    float t = Vec4Cross(v0, v1).Dot(v2);
+    __m128 a1 = _mm_shuffle_ps(v0.v, v0.v, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(v1.v, v1.v, 0xD2);
+    __m128 pd = m_arr->pts[d].v;
+    CVec4 v2;
+    v2.v = _mm_sub_ps(m_arr->pts[c].v, pd);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    CVec4 n;
+    n.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    float t = n.Dot(v2);
     if (t >= 0.0f)
         return true;
     return false;

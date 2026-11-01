@@ -423,7 +423,7 @@ unsigned short CB3MessageBoxComponent::Func_D19F0(unsigned sel)
     return (unsigned short)(count & -(Raw<char>(0x90) != 0));
 }
 
-// FUNCTION: 0x000d1e10 (NONMATCHING convention, frame and every call match; only instruction order differs in the float tails: game loads 2.0 before the sprite pointer and keeps f in XMM1 across the shared rows tail of cases 6/default (cvtsi2ss after the mulss in case 6), ours loads ecx first and orders cvtsi2ss first; tried: operand swap in case 6 and case 0, f split into two statements either order (all score-neutral), goto-shared tail (worse), sprite-first locals; suspect: the original shares the 6/default tail through a phi the duplicated tails lose, or an inline helper; best score 19)
+// FUNCTION: 0x000d1e10 (NONMATCHING esc296: game layout = default case computes f then falls into the rows tail at 0xD1ED4, case 6 computes f and jumps back into it (xmm0 = B8, xmm3 = 2.0 shared); a goto into the default's rows block (88) and a re-read sprite pointer / B8 local (19) don't help; convention, frame and every call match; only instruction order differs in the float tails: game loads 2.0 before the sprite pointer and keeps f in XMM1 across the shared rows tail of cases 6/default (cvtsi2ss after the mulss in case 6), ours loads ecx first and orders cvtsi2ss first; tried: operand swap in case 6 and case 0, f split into two statements either order (all score-neutral), goto-shared tail (worse), sprite-first locals; suspect: the original shares the 6/default tail through a phi the duplicated tails lose, or an inline helper; best score 19)
 CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
 {
     CONV_STACK(n);
