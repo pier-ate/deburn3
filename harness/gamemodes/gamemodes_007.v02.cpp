@@ -16,7 +16,8 @@ unsigned char g_sfxMixFlagsB;
 // g_sfxScaleD comes from flow_013.music.cpp (m18)
 bool g_entityClockFlag;
 bool g_raceViewReset;
-void *volatile g_v02Esc[] = { &g_sfxMixFlagsB, &g_sfxScaleD, &g_entityClockFlag, &g_raceViewReset, &g_musicPlayer };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_sfxMixFlagsB, g_sfxScaleD, g_entityClockFlag
+void *volatile g_v02Esc[] = { &g_raceViewReset, &g_musicPlayer };
 
 // 0x154110: mode=EAX, this=ECX.
 void CMusicPlayer::SetModeOol(int mode)

@@ -122,7 +122,8 @@ CFont *g_font;
 // p346: OnlineTermsShow (0xA52F0) and its callees.
 CFeHelpText g_fe_46889C;
 unsigned short *g_feTextHeap;
-void *volatile g_onlTosEscape3[] = { &g_fe_46889C, &g_feTextHeap };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap
+void *volatile g_onlTosEscape3[] = { &g_fe_46889C };
 // 0xCA090 CB3HelpBarComponent::SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {

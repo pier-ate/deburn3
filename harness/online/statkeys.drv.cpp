@@ -57,10 +57,9 @@ int g_profileCar, g_fe_44D1F8, g_fe_44D220, g_fe_44D1D0, g_fe_44D20C, g_fe_44D23
 int g_44D1BC, g_numGoalsDoneB, g_numGoalsDone, g_profileCount1B8;
 extern const char g_lobbyRequestData[];
 const char g_lobbyRequestData[] = "";
-void *volatile harness_escape[] = { &g_onlineAlloc, &g_onlineFree, &g_profile, &g_fe_463B00, &g_fe_463B70,
-    &g_tourEvent, &g_tourTrack, &g_fe_463B78, &g_profileCar, &g_fe_44D1F8, &g_fe_44D220, &g_fe_44D1D0,
-    &g_fe_44D20C, &g_fe_44D234, &g_fe_44D1E4, &g_44D1BC, &g_numGoalsDoneB, &g_numGoalsDone,
-    &g_profileCount1B8, &g_game, &g_raceState };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_tourTrack, g_fe_44D1D0, g_fe_44D220, g_fe_44D1E4, g_profile, g_44D1BC, g_numGoalsDoneB, g_fe_463B78, g_fe_463B00, g_numGoalsDone, g_profileCar, g_fe_44D20C, g_profileCount1B8, g_fe_44D1F8, g_fe_44D234, g_tourEvent
+void *volatile harness_escape[] = { &g_onlineAlloc, &g_onlineFree, &g_fe_463B70,
+    &g_game, &g_raceState };
 
 // 0xB4B10: this=EAX.
 static __declspec(noinline) void CallB4B10(C_vt_003ABE64 *s) { s->Func_B4B10(); }

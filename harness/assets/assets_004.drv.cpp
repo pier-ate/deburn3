@@ -9,7 +9,8 @@ static volatile int g_s;
 CFont *volatile g_fontp;
 static int g_count;
 CCameraHolder *g_cameraHolder;
-void *volatile g_camEsc[] = { &g_cameraHolder };   // the game sets the current view elsewhere
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_cameraHolder
+void *volatile g_camEsc[] = { 0  };   // the game sets the current view elsewhere
 struct CFont { int x; };
 CFont g_debugFont;
 

@@ -349,10 +349,12 @@ extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *u
 { g_e6[4] = ref; g_e6[7] = user; g_s6[1] = state + info + flags; g_clob(); }
 PIN_FUNC(BuddyApiLogin);
 PIN_FUNC(BuddyApiPresence);
-void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feObject, &g_feFade, &g_feCurrentScreen, &g_fe_57BD1C, g_buddyClientStorage };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feCurrentScreen
+void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feObject, &g_feFade, &g_fe_57BD1C, g_buddyClientStorage };
 C_vt_003AC1E4 g_state590;
 
-void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_fe_463B70, &g_fe_463B74, g_tourRaceArgs, &g_tourSetup, &g_localPlayerKey, &g_fe_5A3759, &g_fe_5A375A, g_fe_564900, &g_fe_463B00, &g_tourTrack, &g_tourEvent, &g_fe_463B0C, &g_fe_463C67, &g_fe_463AF0 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5A375A, g_tourTrack, g_fe_463B00, g_tourEvent
+void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_fe_463B70, &g_fe_463B74, g_tourRaceArgs, &g_tourSetup, &g_localPlayerKey, &g_fe_5A3759, g_fe_564900, &g_fe_463B0C, &g_fe_463C67, &g_fe_463AF0 };
 
 CLobbyFlowState g_state;
 C_vt_003AC144 g_state144;

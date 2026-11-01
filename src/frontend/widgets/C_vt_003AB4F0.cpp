@@ -25,7 +25,8 @@ extern float g_fe_56FDFC;               // 0x0056FDFC
 extern CTexture *g_feTexture464660;     // 0x00464660
 extern CVec4 g_fe_557970;               // 0x00557970
 
-// FUNCTION: 0x000ba100 ?Update@CB3BackgroundComponent@@QAEXXZ (NONMATCHING 4 moved: the m_38 store and the g_feTexture464660 load come before the push 0/uv1 lea, where the game sinks them after; the named `parent` copy local fixed the ECX-before-movsx order, 27->16; tried: store after Alloc/base/uv0/uv1/size/at end, reread m_38 for the call, tex local, uv built from globals, Start-style tmp copy+block; suspect: g_feTexture464660 is a member of an address-taken object, so its load is ordered after the m_38 store; best score 16)
+// FUNCTION: 0x000ba100 ?Update@CB3BackgroundComponent@@QAEXXZ
+// MATCH since esc305 un-escaped the driver's never-address-taken globals. Older notes: (4 moved:the m_38 store and the g_feTexture464660 load come before the push 0/uv1 lea, where the game sinks them after; the named `parent` copy local fixed the ECX-before-movsx order, 27->16; tried: store after Alloc/base/uv0/uv1/size/at end, reread m_38 for the call, tex local, uv built from globals, Start-style tmp copy+block; suspect: g_feTexture464660 is a member of an address-taken object, so its load is ordered after the m_38 store; best score 16)
 // Builds the fader's image sprite (+0x38) from the texture the front end loaded.
 void CB3BackgroundComponent::Update()
 {

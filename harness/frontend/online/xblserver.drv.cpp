@@ -104,7 +104,8 @@ volatile float g_timeNow;
 extern "C" char g_xnetLinkStorage[0x100];
 char g_xnetLinkStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_xnetLink@@3VCXNetLink@@A=_g_xnetLinkStorage")
-void *volatile g_xblEscape[] = { &g_fe_57BC38, &g_fe_57BC3C, &g_fe_5A3749, &g_netClock };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_57BC38, g_fe_5A3749, g_netClock
+void *volatile g_xblEscape[] = { &g_fe_57BC3C };
 extern "C" void NetConnIdle() { g_onlClob(); }
 PIN_FUNC(NetConnIdle);
 // 0x1B9480 CLobbyClient::Func_1B9480: this=ECX, six stack arguments, ret 0x18; calls out.

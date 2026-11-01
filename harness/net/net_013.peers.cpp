@@ -21,7 +21,8 @@ CB3FrontEnd g_frontEnd;
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-void *volatile g_peersEscape[] = { &g_feCurrentScreen, &g_game, &g_frontEnd, &g_menuFlowStorage, &g_feFade };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feCurrentScreen
+void *volatile g_peersEscape[] = { &g_game, &g_frontEnd, &g_menuFlowStorage, &g_feFade };
 
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_fp(); }                 // this=EAX
 CState *CStateMachine::FindState(CgsID id)

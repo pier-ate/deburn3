@@ -16,7 +16,8 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170
 float g_debugQuadAlpha;                 // 0x004A1D34
 float g_lightGlowUp = 5.0f;             // 0x0041A7A0
 float g_lightGlowSide = 10.0f;          // 0x0041A79C
-void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_graphicsManager, &g_debugQuadAlpha };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_debugQuadAlpha
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_graphicsManager };
 
 // Render-module callees (conventions per the original; app_002.drv.cpp uses the same shapes).
 void BeginDebugDraw() { g_opaque(); }

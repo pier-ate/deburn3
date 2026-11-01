@@ -22,7 +22,8 @@ char           g_feCameraTarget[16];
 CFeFade        g_feFade;
 struct CTexture *g_feTexture4645C8;
 struct CTexture *g_feTexture464504;
-void *volatile g_escapeC5B20[] = { &g_profile, g_feCameraTarget, &g_feFade, &g_feTexture4645C8,
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_profile
+void *volatile g_escapeC5B20[] = { g_feCameraTarget, &g_feFade, &g_feTexture4645C8,
                                    &g_feTexture464504 };
 
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_feSink[3] = (int)spr; }

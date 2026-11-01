@@ -110,7 +110,8 @@ __declspec(align(16)) char g_onlineRulesStorage4[0x80];
 #pragma comment(linker, "/ALTERNATENAME:?g_onlineRules4@@3VCB3GameMode@@A=?g_onlineRulesStorage4@@3PADA")
 char g_onlineOwner[0x10];
 CgsID g_tourEvent;
-void *volatile g_onlineAddrs[] = { &g_tourEvent, g_onlineOwner };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_tourEvent
+void *volatile g_onlineAddrs[] = { g_onlineOwner };
 // 0x1AEAA0 CgsIDFromString: name=EAX.
 CgsID CgsIDFromString(const char *name)
 {
@@ -160,7 +161,8 @@ extern "C" int __cdecl _strnicmp(const char *a, const char *b, size_t n)    // 0
 PIN_FUNC(_strnicmp);
 const SCarPick *volatile g_picks;
 volatile int g_stage, g_slot;
-void *volatile g_pickAddrs[] = { &g_feRandom, &g_vehicleList, g_vehicleUnlocked };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feRandom
+void *volatile g_pickAddrs[] = { &g_vehicleList, g_vehicleUnlocked };
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

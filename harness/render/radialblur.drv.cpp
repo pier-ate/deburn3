@@ -28,7 +28,8 @@ void *volatile g_pinBlur[] = { &g_graphicsManager, g_blurSlotValue, g_blurSlotQu
 
 static void (*volatile g_fp)();
 const void *volatile g_sinkP;
-void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource, (void *)&D3DDevice_SetVertexShaderConstant1, (void *)&D3DDevice_SetVertexShaderConstantNotInlineFast, &g_environment, &g_2dBoundTexture };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource, (void *)&D3DDevice_SetVertexShaderConstant1, (void *)&D3DDevice_SetVertexShaderConstantNotInlineFast, &g_environment };
 // 0x2F260 callees: CTexDict::Find is the real one (radialblur.texdict.cpp).
 
 char g_blurSlotTable[0x80];
@@ -145,7 +146,8 @@ struct CModelBlurState;
 void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placement, void *block);
 char g_modelBlurStateStorage[0x400];    // 0x004D6C90
 char g_carBlock[0x1100];
-void *volatile g_pinModelBlur[] = { g_modelBlurStateStorage, g_carBlock, &g_worldTime, &g_currentView };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_currentView
+void *volatile g_pinModelBlur[] = { g_modelBlurStateStorage, g_carBlock, &g_worldTime };
 void __stdcall RenderLoadingFrame(float progress);   // 0x2F650 (stdcall, ret 4; callers 0x77B96 / 0x156465)
 extern "C" __declspec(dllexport) void HarnessEntry2(int lod)
 {

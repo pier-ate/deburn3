@@ -16,7 +16,8 @@ extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 bool g_feFlag_55927C;
 int g_fe_463AF0;
 CCarSlots g_carSlots;
-void *volatile g_p19Escape[] = { &g_feFlag_55927C, &g_fe_463AF0, &g_carSlots };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feFlag_55927C
+void *volatile g_p19Escape[] = { &g_fe_463AF0, &g_carSlots };
 
 // 0x62EE0: this=EDI, returns al.
 bool CCarSlots::Func_62EE0()
@@ -34,7 +35,8 @@ CRandom g_feRandom;
 float g_fe_56FD58;
 char g_feCameraTarget[16];
 CFeUVRect g_feIconUVs[16];
-void *volatile g_p19Escape2[] = { &g_feTexDict.m_textureId, &g_feFlag_55927D, &g_fe_56FD58, &g_feCameraTarget, &g_feIconUVs, &g_feRandom };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feFlag_55927D, g_fe_56FD58
+void *volatile g_p19Escape2[] = { &g_feTexDict.m_textureId, &g_feCameraTarget, &g_feIconUVs, &g_feRandom };
 // 0xBA990 Close: this=EAX.
 void CB3BackgroundComponent::Close() { g_ssSink[6] = m_layer; g_ssClob(); }
 // 0xB9D10 FadeTo and 0xBA1C0: this=ESI, t on the stack, ret 4.
@@ -79,7 +81,8 @@ void C_vt_003AB4B8::Release() { g_ssClob(); }
 CgsID g_raceMusicId;
 float g_fe_56FDE8;
 CVec4 g_feListColour;
-void *volatile g_p19Escape3[] = { &g_raceMusicId, &g_fe_56FDE8, &g_feListColour };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FDE8, g_raceMusicId
+void *volatile g_p19Escape3[] = { &g_feListColour };
 // 0xCB5F0: this=EBX, arg on the stack, ret 4.
 bool C_vt_003AB5C0::Func_CB5F0(int arg)
 {

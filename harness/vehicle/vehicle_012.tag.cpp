@@ -22,8 +22,8 @@ bool  g_fe_5A3759;                      // 0x005A3759
 CB3HUDManager g_hudManager;
 CFont *g_font;                          // 0x004D6180
 CGraphicsManager g_graphicsManager;     // 0x004D6170
-void *volatile g_tagEscape[] = { &g_fe_5A3759, &g_font, &g_graphicsManager, &g_tagRangeA, &g_tagRangeB,
-                                 &g_hudManager.textColour, &g_hudManager.white, &g_hudManager.colourLo };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_tagRangeA, g_tagRangeB
+void *volatile g_tagEscape[] = { &g_fe_5A3759, &g_font, &g_graphicsManager, &g_hudManager.textColour, &g_hudManager.white, &g_hudManager.colourLo };
 
 void Set2DTexelBias(float x, float y) { g_tagSink += (int)x + (int)y; g_tagFp(); }
 // esc100: 0x1C7C90 in the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).

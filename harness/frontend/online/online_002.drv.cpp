@@ -25,7 +25,8 @@ bool g_titleKeySet;
 CgsID g_tourEvent, g_tourTrack;
 CVec2 g_feJoinTextPos, g_feJoinTextPivot, g_feJoinAnchor, g_feJoinSize, g_feJoinPivot;
 float g_feJoinUnused;
-void *volatile g_escape2[] = { &g_graphicsManager, &g_titleKeySet, &g_tourEvent, &g_tourTrack, &g_feJoinTextPos,
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_tourTrack, g_tourEvent
+void *volatile g_escape2[] = { &g_graphicsManager, &g_titleKeySet, &g_feJoinTextPos,
                                &g_feJoinTextPivot, &g_feJoinAnchor, &g_feJoinSize, &g_feJoinPivot, &g_feJoinUnused };
 static void *volatile g_crtEsc[8];
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.

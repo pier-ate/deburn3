@@ -59,8 +59,9 @@ CFeTextRecord g_fe_56D850;
 CFeTextRecord g_fe_56D250;
 UTF16 g_fe_4682E8[16];
 struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678E0;
-void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56D250, g_fe_4682E8, &g_fe_4678E0, &g_localPlayerKey, &g_feCaptionColour,
-                                 &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_feTextHeap };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4678E0, g_feTextHeap
+void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56D250, g_fe_4682E8, &g_localPlayerKey, &g_feCaptionColour,
+                                 &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34) };
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[0] = 1; }
@@ -121,7 +122,8 @@ void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_fe_56D
 UTF16 g_fe_467A28[9][5][35];
 SBoardStyle g_fe_56D6B0[5];
 SBoardStyle g_fe_56D660;
-void *volatile g_rfEscape4[] = { g_fe_467A28, g_fe_56D6B0, &g_fe_56D660 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56D660
+void *volatile g_rfEscape4[] = { g_fe_467A28, g_fe_56D6B0 };
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall RfUtf8Sink(int a, const char *src) { g_rfSink[16] += *src + a; }
 PIN_FUNC(RfUtf8Sink);

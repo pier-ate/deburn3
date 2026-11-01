@@ -162,7 +162,8 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CB3ChatDisplayComponent *w, 
 CVec2 g_fe_406C60[4], g_fe_406C90[4], g_fe_406CB0[4], g_fe_406C80, g_fe_4A3270, g_fe_406C88;
 float g_fe_5701F0, g_fe_5701FC;
 CVec4 g_feListColour, g_feWhite;
-void *volatile g_escape540b[] = { g_fe_406C90, g_fe_406CB0, &g_fe_4A3270, &g_fe_5701F0, &g_fe_5701FC, &g_feListColour };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5701F0, g_fe_5701FC
+void *volatile g_escape540b[] = { g_fe_406C90, g_fe_406CB0, &g_fe_4A3270, &g_feListColour };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {

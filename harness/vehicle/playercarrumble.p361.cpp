@@ -47,7 +47,8 @@ static volatile int g_s361, g_s361b;
 bool g_hudShowIcon;                         // 0x004AE1DC
 bool g_fe_5A3759;                           // 0x005A3759
 CRaceState g_raceState;                     // 0x0073A1D0-ish (the state block)
-void *volatile harness_escape_p361[] = { &g_hudShowIcon, &g_fe_5A3759, &g_raceState };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudShowIcon
+void *volatile harness_escape_p361[] = { &g_fe_5A3759, &g_raceState };
 
 // 0x17DCF0: this=ECX, slot=EAX, kind on the stack, ret 4.
 void CBreakerState::AddAward(int slot, int kind)

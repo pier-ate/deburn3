@@ -55,7 +55,8 @@ bool CRaceProgress::IsAheadOf(const CRaceProgress *b) const
     return lap > b->lap;
 }
 
-void *volatile harness_escape[] = { &g_raceState, g_slotCars, &g_breakerState, &g_session, &g_tracker, &g_hudCarCount, g_hudCars, &g_2dState8F, &g_2dBatchCount };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBatchCount
+void *volatile harness_escape[] = { &g_raceState, g_slotCars, &g_breakerState, &g_session, &g_tracker, &g_hudCarCount, g_hudCars, &g_2dState8F };
 
 // 0x1AE570: add edi,0x126b50; push edi; call. esc160: the game's caller 0x1AE340 realigns (`and esp,-8`)
 // and aligns for this call; a provider like it gives DrawHudCarTags its aligned entry.

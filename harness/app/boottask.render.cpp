@@ -30,8 +30,8 @@ CB3World g_world;                 // 0x0060EA00
 CRaceState g_raceState;                 // 0x0073A184
 float g_shadowConst[4];                 // 0x004D6730
 unsigned char g_debugTextured;          // 0x004A1D2A
-void *volatile harness_escape_render[] = { &g_viewCamera, &g_invViewWidth, &g_feClearedFlag, &g_currentView,
-                                           &g_currentView2, g_boostEffectViewStore, &g_graphicsManager, &g_raceState };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feClearedFlag, g_currentView, g_invViewWidth, g_currentView2
+void *volatile harness_escape_render[] = { &g_viewCamera, g_boostEffectViewStore, &g_graphicsManager, &g_raceState };
 
 // 0x34C2E0 D3DDevice_Clear: plain __stdcall (non-LTCG library), ret 0x18.
 void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DCOLOR color, float z, DWORD stencil)

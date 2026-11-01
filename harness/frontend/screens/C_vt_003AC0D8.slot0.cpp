@@ -22,7 +22,8 @@ char g_menuFlowStorage[0x970];
 extern "C" char g_frontEndStorage[0x400];
 char g_frontEndStorage[0x400];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_frontEndStorage")
-void *volatile g_s0Escape[] = { &g_fe_411BE4, &g_fe_411C15 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_411BE4, g_fe_411C15
+void *volatile g_s0Escape[] = { 0  };
 
 // 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; calls out, returns AL.
 bool CInput::MenuAccept(char player)

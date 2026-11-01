@@ -28,7 +28,8 @@ int   g_audio4D53AC;                    // 0x004D53AC
 char *g_flow47A134;                     // 0x0047A134
 bool  g_flow47A105;                     // 0x0047A105
 float g_tickDt;
-void *volatile harness_escape_tick[] = { &g_flow47A105, &g_audio4D53AC };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_flow47A105
+void *volatile harness_escape_tick[] = { &g_audio4D53AC };
 
 // EntityMgr_LoadRaceFlow 0x167220: globals and callees owned by other TUs.
 #include "game/locks.h"

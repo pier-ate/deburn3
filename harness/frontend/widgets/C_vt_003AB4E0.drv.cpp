@@ -95,7 +95,8 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 CVec4 g_feTextColour, g_feTextColour2;
 CTextBank *g_textBank;
-void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_56FFD8, &g_fe_56FFCC, &g_fe_57004C, &g_feCameraTarget, &g_feTextures, &g_fe_406938, &g_fe_406940, &g_fe_406948, &g_fe_406950, &g_fe_406958, &g_fe_570064, &g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FFCC, g_fe_570064, g_fe_56FFD8
+void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_57004C, &g_feCameraTarget, &g_feTextures, &g_fe_406938, &g_fe_406940, &g_fe_406948, &g_fe_406950, &g_fe_406958, &g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
                         const unsigned short *text)

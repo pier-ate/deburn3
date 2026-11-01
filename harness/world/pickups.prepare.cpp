@@ -27,8 +27,9 @@ CTrafficPath g_trafficPaths[64];        // 0x0060EC2C
 CRoadSeg g_roadSegs[64];                // 0x0060EA2C
 const char *g_pickupNames[9] = { "a", "b", "c", "d", "e", "f", "g", "h", "i" };
 int g_pickupSplineCount;                // 0x0073A160
-void *volatile harness_escape_prepare[] = { &g_lockA, &g_lockB, &g_localOwnerId, &g_fileDevice, &g_hudTextures,
-    &g_session, &g_trafficSystem, g_trafficPaths, g_roadSegs, g_pickupNames, &g_pickupSplineCount };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_pickupSplineCount, g_localOwnerId
+void *volatile harness_escape_prepare[] = { &g_lockA, &g_lockB, &g_fileDevice, &g_hudTextures,
+    &g_session, &g_trafficSystem, g_trafficPaths, g_roadSegs, g_pickupNames };
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)

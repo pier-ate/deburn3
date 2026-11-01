@@ -87,7 +87,8 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink9[5] = (i
 struct CHudSprite;
 void HudDrawBar(CHudSprite *spr, void *ctx) { g_sink9[6] = (int)spr; }
 
-void *volatile g_w9Escape[] = { &g_hudGridRight, &g_hudGridLeft, &g_w4A8 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_hudGridLeft
+void *volatile g_w9Escape[] = { &g_w4A8 };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which)
 {

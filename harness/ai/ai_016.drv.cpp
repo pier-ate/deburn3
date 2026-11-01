@@ -25,7 +25,8 @@ CRaceState g_raceState;                 // 0x0073A184
 float g_worldTime;                      // 0x0060EA20
 CVec4 g_vecUp;                          // 0x0040A8C0
 float g_aiNoRaceSpeed;                  // 0x005A9770
-void *volatile harness_escape[] = { g_roadSegs, &g_vecUp, &g_raceState, &g_worldTime, &g_aiNoRaceSpeed };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_raceState
+void *volatile harness_escape[] = { g_roadSegs, &g_vecUp, &g_worldTime, &g_aiNoRaceSpeed };
 static void (*volatile g_fp)();
 volatile int g_sink;
 int g_x, g_sh;

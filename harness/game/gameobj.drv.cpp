@@ -122,8 +122,9 @@ unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateL
 int g_rwXbRenderStateNumDirty;
 }
 CViewSlot g_viewSlots[2];               // 0x4CFAD0
-void *volatile g_escape[] = { &g_screenOffset, &g_screenAccumX, &g_screenAccumY, &g_screenLast, &g_taskFlag649B9B, &g_netClock, &g_frameCount, &g_language,
-    &g_thousandSep, &g_decimalPoint, &g_feFlag_55927D, &g_pal50Hz, &g_paused, &g_entityClockFlag, &g_audioLockState, &g_audioBufA /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_musicBufferClaimed, &g_frameTime, &g_app };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feFlag_55927D, g_taskFlag649B9B, g_frameCount, g_pal50Hz, g_entityClockFlag, g_netClock
+void *volatile g_escape[] = { &g_screenOffset, &g_screenAccumX, &g_screenAccumY, &g_screenLast, &g_language,
+    &g_thousandSep, &g_decimalPoint, &g_paused, &g_audioLockState, &g_audioBufA /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_musicBufferClaimed, &g_frameTime, &g_app };
 
 // RenderCurrent keeps an 8-aligned CVec2 (EBP frame, no `and esp`) only when LTCG sees callers that
 // keep the stack aligned (docs/research/wave3-frontend-2.md rule 4): two callers with named CVec2s.

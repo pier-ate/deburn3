@@ -39,4 +39,5 @@ extern "C" SOnlineMemHooks *GetOnlineMemHooks()
 // g_defaultMemHooks not escaped (esc281): the game only reads it (four 16-byte copies), never takes its address;
 // escaped, any store through a pointer may write it, so `*GetOnlineMemHooks() = g_defaultMemHooks` loaded and
 // stored one dword at a time instead of the game's pipelined copy (0x18CBC0 +0x327).
-void *volatile harness_escape289[] = { &g_lockOwner2, &g_lockOther, &g_memHookOwner };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_memHookOwner
+void *volatile harness_escape289[] = { &g_lockOwner2, &g_lockOther };

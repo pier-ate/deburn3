@@ -6,7 +6,8 @@
 
 CRaceState g_raceState;
 float g_worldTime;
-void *volatile harness_escape_pickups_update[] = {&g_raceState, &g_worldTime};
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_raceState
+void *volatile harness_escape_pickups_update[] = {&g_worldTime};
 static void (*volatile g_upFp)();
 volatile int g_upSink;
 volatile float g_upF;

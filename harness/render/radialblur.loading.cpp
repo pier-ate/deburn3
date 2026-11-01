@@ -20,7 +20,8 @@ struct CFont;
 CFont *g_font;                          // 0x004D6180
 bool g_loadingFrameDrawn;               // 0x004D6B30
 // The game writes these elsewhere.
-void *volatile g_ldEscape[] = { &g_game, &g_fe_5A3749, &g_font, &g_loadingFrameDrawn };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_loadingFrameDrawn, g_fe_5A3749
+void *volatile g_ldEscape[] = { &g_game, &g_font };
 
 // 0x21A50 CInput::Poll: this=EDI. Like the game's: PollDevices (0x1B57E0, this=EDI) first, then the rest on the
 // same this.

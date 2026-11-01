@@ -52,7 +52,8 @@ SEventRecords g_ev;
 CRaceState g_raceState;
 int g_73B938;
 bool g_fe_463D4E;
-void *volatile harness_escape[] = { &g_raceState, &g_73B938, &g_fe_463D4E, &g_session, g_playerNames, &g_fe_463D51, &g_fe_5A3759 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_73B938
+void *volatile harness_escape[] = { &g_raceState, &g_fe_463D4E, &g_session, g_playerNames, &g_fe_463D51, &g_fe_5A3759 };
 bool SubmitEventResult(int mode, int player, SEventRecords *ev);
 SRecords g_records[2];
 SResultTable g_table;

@@ -24,7 +24,8 @@ char g_raceStateStorage[0x1400];
 
 unsigned short *g_feTextHeap;
 CFeTexDict g_feTexDict;                 // 0x00557A20 (esc71: was g_feHeapLayers, now its m_layers)
-void *volatile g_actEscape[] = { &g_feTexDict.m_layers, &g_feTextHeap };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap
+void *volatile g_actEscape[] = { &g_feTexDict.m_layers };
 
 // 0x18E050 Retire: this=EAX, reason on the stack, ret 4.
 void CRacer::Retire(int reason)

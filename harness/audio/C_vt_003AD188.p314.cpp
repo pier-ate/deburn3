@@ -12,7 +12,8 @@ static void (*volatile g_p3Fp)();
 static volatile int g_p3Sink;
 float g_sfxScaleD = 0.6f;
 bool g_musicFlag_40FBAE;
-void *volatile harness_escape_p314[] = {&g_sfxScaleD, &g_musicFlag_40FBAE};
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_musicFlag_40FBAE, g_sfxScaleD
+void *volatile harness_escape_p314[] = { 0};
 
 // CMusicPlayer: this=EAX unless noted.
 void CMusicPlayer::Func_155330() { g_p3Sink = m_state; g_p3Fp(); g_p3Sink = m_mode; }

@@ -98,9 +98,8 @@ CVec2 g_fe5715C8(0.5f, 0.5f);
 CVec2 g_fe4080D0(0.2f, 0.0015f), g_fe4080D8(1.0f, 0.0075f), g_fe4080E0(1.0f, 1.0f);
 CVec2 g_fe4131C0(144.0f, 108.0f);
 float g_fe41A4A8 = 0.5f;
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_57174C, g_fe_571688, g_fe_5716A0, g_fe_5715D0, g_fe_5715A4, g_fe_5715DC, g_fe_5715F4, g_fe_5716FC, g_fe_57157C, g_fe_57160C, g_fe_571774, g_fe_571580, g_fe_5715C0, g_fe4A1D60, g_fe_5715EC, g_fe_5716C4, g_fe_5716C0, g_fe_571628, g_fe_571634
 void *volatile g_dbEscData[] = {
-    &g_fe_57160C, &g_fe_571580, &g_fe_5716C0, &g_fe_571628, &g_fe_5716A0, &g_fe_57157C, &g_fe_5716FC,
-    &g_fe_571774, &g_fe_57174C, &g_fe_571634, &g_fe_5715F4, &g_fe_5716C4, g_fe56FDB0, g_fe56FE08,
-    &g_fe4A1D60, &g_fe_5715A4, &g_fe_5715C0, &g_fe_5715EC, &g_fe_5715DC, &g_fe_5715D0, &g_fe_571688,
+    g_fe56FDB0, g_fe56FE08,
     &g_fe5715C8, &g_fe4080D0, &g_fe4080D8, &g_fe4080E0, /* esc284: g_fe4131C0/g_fe41A4A8 unescaped (game W0 A0) */
 };

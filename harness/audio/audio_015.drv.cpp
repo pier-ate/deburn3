@@ -52,7 +52,8 @@ float g_audio3EC410;
 float g_breakerRandScale;
 float g_audio3EC40C;
 int g_ambientFlag4A1DD0;
-void *volatile harness_escape_ta[] = {&g_trackAudio, &g_ambientFlag4A1DD0, &g_breakerRandScale};
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
+void *volatile harness_escape_ta[] = {&g_trackAudio, &g_ambientFlag4A1DD0};
 
 int g_audio3EC42C = -1;
 CValueDB *g_valueDB;

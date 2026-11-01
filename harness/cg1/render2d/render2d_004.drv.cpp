@@ -76,7 +76,8 @@ void CRaceClock::ApplyRate()
 C2DTexture *g_2dTexture;                // 0x4A1B78
 unsigned int g_2dBatchCount;            // 0x4A1B9C
 C2DTexture *g_2dBoundTexture;           // 0x75DB70
-void *volatile g_leafEsc[] = { &g_2dTexture, &g_2dBatchCount, &g_2dBoundTexture };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture, g_2dBatchCount, g_2dTexture
+void *volatile g_leafEsc[] = { 0  };
 void Flush2D() { g_fp(); }
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {

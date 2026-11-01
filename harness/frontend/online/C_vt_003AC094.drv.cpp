@@ -19,7 +19,8 @@ char g_widgetMgrStorage[0x7640];
 extern float g_fe_56F208, g_fe_56F1F4;
 extern char g_feCameraTarget[16];
 extern CFont *g_font;
-void *volatile g_acEscape[] = { &g_textBank, &g_fontSmall, &g_fe_56F208, &g_fe_56F1F4, g_feCameraTarget, &g_font };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F208, g_fe_56F1F4
+void *volatile g_acEscape[] = { &g_textBank, &g_fontSmall, g_feCameraTarget, &g_font };
 
 void COnlineScreen3AC094::Slot1() {}
 COnlineScreen3AC094 g_screenList;

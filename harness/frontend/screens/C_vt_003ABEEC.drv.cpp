@@ -41,7 +41,8 @@ static volatile int g_e63Sink[8];
 CPromptButtons g_promptButtons[16];             // 0x003EBC98
 int            g_buttonTextIds[10];             // 0x003EBC5C
 int            g_fe_5A3740;                     // 0x005A3740
-void *volatile g_eecEsc5[] = { &g_fe_5A3740, &g_feFlag_55927E };  // written elsewhere in the game
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feFlag_55927E
+void *volatile g_eecEsc5[] = { &g_fe_5A3740 };  // written elsewhere in the game
 float          g_audioTime;                     // 0x004AE200
 // g_netSession (0x00572980) has virtual members: raw storage.
 extern "C" { char g_netSessionStorage[0x1000]; }
@@ -81,7 +82,8 @@ static __declspec(noinline) void Call86B50(C_vt_003ABEEC *s) { s->Func_86B50(0);
 static volatile bool g_eecFlagA, g_eecFlagB;
 static __declspec(noinline) void CallActivate() { g_screen.Activate(g_eecFlagA, g_eecFlagB); }
 unsigned short *g_feTextHeap;
-void *volatile g_eecEsc4[] = { &g_feTextHeap, &g_game.crashSetup2P, &g_textBank };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap
+void *volatile g_eecEsc4[] = { &g_game.crashSetup2P, &g_textBank };
 // 0x6FC90 CScreen::MakeCurrent: this and instant on the stack, ret 8.
 bool CScreen::MakeCurrent(bool instant)
 {

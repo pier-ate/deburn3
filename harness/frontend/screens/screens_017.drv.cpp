@@ -44,7 +44,8 @@ unsigned short *g_feTextHeap;
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 struct SRecordHead { char data[0x162]; };
 SRecordHead g_recordsShown;
-void *volatile g_s017Escape[] = { &g_profile, &g_vehicleUnlocked, &g_recordsShown, &g_feTextHeap };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_profile
+void *volatile g_s017Escape[] = { &g_vehicleUnlocked, &g_recordsShown, &g_feTextHeap };
 
 // For 0x7DBD0 FeProfileMenuKey.
 CSaveDevice g_saveDevice;

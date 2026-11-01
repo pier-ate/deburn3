@@ -35,8 +35,9 @@ SProfileRecord *g_profile;
 bool g_carUnlocked[0x58 * 4 + 2];
 bool g_profileCopyB[0x58 * 4 + 2];
 CFeHelpText g_fe_46889C;
-void *volatile g_ee4Escape2[] = { &g_profile, g_carUnlocked, g_profileCopyB, &g_fe_46889C,
-                                  &g_textBank, &g_feCurrentScreen, &g_feFlag_55927D, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_profile, g_feCurrentScreen, g_feFlag_55927D
+void *volatile g_ee4Escape2[] = { g_carUnlocked, g_profileCopyB, &g_fe_46889C,
+                                  &g_textBank, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };
 // 0x1BE60 ApplyProfile: record=EAX.
 static SProfileRecord *volatile g_ee4Rec;
 void ApplyProfile(SProfileRecord *record) { g_ee4Rec = record; g_ssClob(); }
@@ -109,8 +110,8 @@ CTexture *g_fe_464634;
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
 CFont *g_font;
-void *volatile g_ee4Escape3[] = { &g_44D150, &g_44D14C, &g_numCarsUnlocked, &g_numGoalsDoneB, &g_44D168, &g_44D1C0,
-                                  &g_goalExtraCount, &g_fe_557990, &g_fe_4A2C70, &g_fe_403698, &g_fe_4036A0,
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_44D1C0, g_numCarsUnlocked, g_numGoalsDoneB, g_44D150, g_44D168, g_goalExtraCount, g_44D14C
+void *volatile g_ee4Escape3[] = { &g_fe_557990, &g_fe_4A2C70, &g_fe_403698, &g_fe_4036A0,
                                   g_fe_4036A8, g_fe_4036D0, &g_fe_464634, &g_font };
 static volatile int g_ee4Sink2[4];
 // 0x1D010 AllGoalsDoneFor: key=ECX, a leaf (the real body: it clobbers only EAX/EDX).

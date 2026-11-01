@@ -12,7 +12,8 @@ static volatile int g_sk[8];
 CFeTexDict    g_feTexDict;
 CLock         g_scratchLock;
 CGlobeMesh   *g_globeMesh;
-void *volatile g_escape530[] = { &g_feTexDict.m_textureId, &g_scratchLock, &g_globeMesh, &g_feTexDict.m_layers };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_globeMesh
+void *volatile g_escape530[] = { &g_feTexDict.m_textureId, &g_scratchLock, &g_feTexDict.m_layers };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 void CFeTexDict::Free(int layer, void *mem)

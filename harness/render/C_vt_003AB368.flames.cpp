@@ -36,7 +36,8 @@ bool CB3Game::IsShowingReplay()
 
 C2DTexture *g_boostFlameTex;
 float g_boostFlameParamsA[16], g_boostFlameParamsB[16];
-void *volatile g_flameEsc[] = { &g_boostFlameTex, g_boostFlameParamsA, g_boostFlameParamsB };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostFlameTex
+void *volatile g_flameEsc[] = { g_boostFlameParamsA, g_boostFlameParamsB };
 
 // 0x1C8470 Set2DStateA (index=ESI)
 void Set2DStateA(int index) { g_fl_sink = index; g_fl_fp(); g_fl_sink += index; }
@@ -58,7 +59,8 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
 // 0x4A740 BoostFlameDrawA: the real body now (src, p564; all on the stack via CONV_STACK).
 // 0x488A0 BoostFlameFrame is real source now (p554); its data:
 float g_bf47C = 0.25f;                  // 0x54F47C
-void *volatile harness_escape_frame[] = { &g_bf47C };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf47C
+void *volatile harness_escape_frame[] = { 0  };
 // 0x496E0 BoostFlameSide0 is real source now (p555); its data (0x54F3B0/424/460, rows 0x3AB038, colours 0x3FCAC0/D0):
 float g_bf3B0 = 0.1f, g_bf424 = 0.2f, g_bf460 = 0.8f;
 extern const float g_boostSideRows[][6];
@@ -69,18 +71,21 @@ extern const float g_boostSideRows[20][6] = {
     { 0.02f, 0.48f, 1.0f, 0.0f }
 };
 CVec4 g_boostSideColA, g_boostSideColB;
-void *volatile harness_escape_side0[] = { &g_bf3B0, &g_bf424, &g_bf460 };   // esc284: g_boostSideColA/B unescaped (game W0 A0)
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf460, g_bf3B0, g_bf424
+void *volatile harness_escape_side0[] = { 0  };   // esc284: g_boostSideColA/B unescaped (game W0 A0)
 // 0x49AD0 BoostFlameSide1 is real source now (p554); its data (0x54F3E4..0x54F4B4, tile textures and tint):
 float g_bf3E4 = 1.25f, g_bf3F0 = 0.5f, g_bf418 = 0.75f, g_bf44C = 0.3f, g_bf450 = 0.1f, g_bf4B4 = 0.2f;
 C2DTexture *g_boostTileTex[30];         // 0x004607C8
 extern const CVec4 g_boostTileTint;     // 0x003FCAF0 (.rdata)
 const CVec4 g_boostTileTint(_mm_set_ps(1.0f, 1.0f, 1.0f, 1.0f));
-void *volatile harness_escape_side1[] = { &g_bf3E4, &g_bf3F0, &g_bf418, &g_bf44C, &g_bf450, &g_bf4B4, g_boostTileTex };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf44C, g_bf418, g_bf4B4, g_bf3E4, g_bf450, g_bf3F0
+void *volatile harness_escape_side1[] = { g_boostTileTex };
 // BoostFlameSide3 (0x4A470) is real now (src); its data and its draw call:
 float g_bf430 = 1.5f, g_bf458 = 2.5f, g_bf470 = 3.5f, g_bf4AC = 4.5f, g_bf4B8 = 5.5f;   // 0x54F430..0x54F4B8
 C2DTexture *g_boostGlowTex[20];         // 0x00460770
 CVec4 g_boostGlowTint;                  // 0x003FCB00
-void *volatile harness_escape_side3[] = { &g_bf430, &g_bf458, &g_bf470, &g_bf4AC, &g_bf4B8, g_boostGlowTex };   // m30: &g_boostGlowTint (0x3FCB00) is never written by the game (standinaudit)
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf470, g_bf4AC, g_bf458, g_bf430, g_bf4B8
+void *volatile harness_escape_side3[] = { g_boostGlowTex };   // m30: &g_boostGlowTint (0x3FCB00) is never written by the game (standinaudit)
 // 0x1C7960 Draw2DColouredVerts: pts=EAX, the rest on the stack (caller-pop).
 static volatile int g_fl_dcv;
 void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs, const CVec4 *colours)

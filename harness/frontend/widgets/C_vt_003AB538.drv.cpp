@@ -55,7 +55,8 @@ float g_fe_407C58 = 513.0f;
 float g_fe_571074;
 int   g_fe_5710B0;
 float g_fe_5710B8;
-void *volatile g_esc538c[] = { &g_feTexDict.m_layers, &g_widgetMgr.m_w49D0.m_active, &g_fe_571074, &g_fe_5710B0, &g_fe_5710B8 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5710B8, g_fe_5710B0, g_fe_571074
+void *volatile g_esc538c[] = { &g_feTexDict.m_layers, &g_widgetMgr.m_w49D0.m_active };
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
@@ -172,7 +173,8 @@ int g_saveSpaceNeeded;          // 0x44CB14
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
-void *volatile g_esc538d[] = { &g_saveDevice, &g_options, &g_feCurrentScreen, &g_saveSpaceNeeded };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feCurrentScreen
+void *volatile g_esc538d[] = { &g_saveDevice, &g_options, &g_saveSpaceNeeded };
 // 0x1B4520: this in ECX, root in EAX.
 int CSaveDevice::CountSaves(const char *root)
 {

@@ -21,7 +21,8 @@ int        g_headBankSize;
 bool       g_fe_463C66;
 CVec4      g_feBackdropColour;
 int        g_language;
-void *volatile g_drvEscape[] = { &g_loadQueue, &g_language, &g_fe_463C66 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_463C66, g_language
+void *volatile g_drvEscape[] = { &g_loadQueue };
 
 // 0x154A0: this=EDI (kept), calls out.
 void CB3FrontEnd::Func_154A0()

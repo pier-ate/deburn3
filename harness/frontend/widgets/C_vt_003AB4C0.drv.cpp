@@ -29,7 +29,8 @@ float g_fe_570848, g_fe_570868, g_fe_57087C, g_fe_570820;
 unsigned short *g_feTextHeap;
 CVec4 g_fe_5578B0;
 CFont *g_font;
-void *volatile g_escape4C0[] = { &g_feTexDict.m_textureId, &g_fe_46889C, /* not g_fe_570868: esc245, 0xC9870 */ &g_fe_5578B0, &g_font, &g_feTextHeap };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap
+void *volatile g_escape4C0[] = { &g_feTexDict.m_textureId, &g_fe_46889C, /* not g_fe_570868: esc245, 0xC9870 */ &g_fe_5578B0, &g_font };
 // 0xC9B00 line layout: now the real draft body in src/frontend/widgets/C_vt_003AB4C0.cpp (p559).
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;

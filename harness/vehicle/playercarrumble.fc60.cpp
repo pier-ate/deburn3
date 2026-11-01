@@ -28,7 +28,8 @@ void *volatile harness_escape_fc60b[] = { &g_rumbleCrashCrashJoltAmount00To10, &
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
-void *volatile harness_escape_fc60[] = { &g_breakerState, &g_752D33, &g_557A70, &g_rumbleCrashCrashJoltType0Samll1Large, g_playerFlowsStorage };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_557A70
+void *volatile harness_escape_fc60[] = { &g_breakerState, &g_752D33, &g_rumbleCrashCrashJoltType0Samll1Large, g_playerFlowsStorage };
 
 // 0x17D980: state=EAX, car=EBX (both live across an opaque call).
 void BreakerAddCar(CBreakerState *state, char *car)

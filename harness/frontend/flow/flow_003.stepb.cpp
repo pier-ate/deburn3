@@ -23,7 +23,8 @@ extern "C" char g_feLoaderStorage[0x300];
 char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 void *volatile g_sbEscLoader[] = { g_feLoaderStorage };
-void *volatile g_sbEscScreen[] = { &g_feCurrentScreen };    // written elsewhere in the game (SetCurrentScreen callers; esc251, from ddc)
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feCurrentScreen
+void *volatile g_sbEscScreen[] = { 0  };    // written elsewhere in the game (SetCurrentScreen callers; esc251, from ddc)
 
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_sbSink[0] = (int)this; g_sbClob(); }

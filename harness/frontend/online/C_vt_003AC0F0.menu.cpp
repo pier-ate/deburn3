@@ -9,7 +9,8 @@
 
 float g_fe_56F140, g_fe_56F154, g_fe_56F1AC;
 CVec2 g_fe_405AB0, g_fe_405AB8, g_fe_4A3088;
-void *volatile g_menuEsc[] = { &g_fe_56F140, &g_fe_56F154, &g_fe_56F1AC, &g_fe_405AB0, &g_fe_405AB8, &g_fe_4A3088 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F1AC, g_fe_56F140, g_fe_56F154
+void *volatile g_menuEsc[] = { &g_fe_405AB0, &g_fe_405AB8, &g_fe_4A3088 };
 
 // 0x1C6850 CFeTexDict::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)

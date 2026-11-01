@@ -17,7 +17,8 @@ bool  g_fe_4A1D44;
 float g_fe_571AFC;
 CFrontEndRequest g_frontEndRequest;
 extern const int g_fe_39FB50[4] = { 0x6da, 0x6db, 0x6dc, 0x6dd };
-void *volatile g_suEscape[] = { &g_feTextHeap, &g_fe_4A1D44, &g_fe_571AFC, &g_frontEndRequest };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571AFC, g_feTextHeap, g_fe_4A1D44
+void *volatile g_suEscape[] = { &g_frontEndRequest };
 
 // 0x1C1530 CGt2dFrame::AddChild: this=EDX, returns the child in EAX (0 children: calls out).
 CGt2dFrame *CGt2dFrame::AddChild()

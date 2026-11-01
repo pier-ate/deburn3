@@ -187,7 +187,8 @@ char g_netSessionStorage[0x31000];
 CRaceState g_raceState;
 UTF16 *g_feTextHeap;
 bool g_fe_5A3759;
-void *volatile g_escApply[] = { &g_textBank, &g_netSession, &g_raceState, &g_feTextHeap, &g_fe_5A3759 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap
+void *volatile g_escApply[] = { &g_textBank, &g_netSession, &g_raceState, &g_fe_5A3759 };
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

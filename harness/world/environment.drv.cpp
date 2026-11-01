@@ -214,7 +214,8 @@ __declspec(align(16)) char g_statusTableStorage[0x990];
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-void *volatile harness_escape2[] = { g_statusTableStorage, g_loadQueueStorage, &g_hudTextures, &g_sunTexB, &g_sunTexC, &g_game.trackList };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_sunTexB, g_sunTexC
+void *volatile harness_escape2[] = { g_statusTableStorage, g_loadQueueStorage, &g_hudTextures, &g_game.trackList };
 
 // 0x1575F0: this=ECX, id on the stack, ret 8.
 int CIdList::Find(CgsID id)

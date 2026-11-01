@@ -27,7 +27,8 @@ void CFeTexDict::Free(int layer, void *mem)
 float g_fe_572148;
 float g_fe_572168;
 char  g_feCameraTarget[16];
-void *volatile g_esc558[] = { &g_fe_572148, &g_fe_572168, g_feCameraTarget };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_572148, g_fe_572168
+void *volatile g_esc558[] = { g_feCameraTarget };
 
 // 0xF0EA0 Setup is the real body now (src/frontend/widgets/C_vt_003AB558.cpp, p552).
 // 0x1C1530 CGt2dFrame::AddChild: this=EDX, returns the child in EAX.

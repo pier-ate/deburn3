@@ -28,14 +28,15 @@ float g_hudGridRight, g_hudGridLeft;
 struct CTexture *g_feArrowTexture;
 CFeUVRect g_feIconUVs[16];
 struct CTextBank *g_textBank;
-void *volatile g_escape480c[] = { &g_feCaptionColour, &g_feColourSelected, g_feCameraTarget, &g_hudGridRight,
-                                  &g_hudGridLeft, &g_feArrowTexture, g_feIconUVs, &g_textBank };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_hudGridLeft
+void *volatile g_escape480c[] = { &g_feCaptionColour, &g_feColourSelected, g_feCameraTarget, &g_feArrowTexture, g_feIconUVs, &g_textBank };
 
 unsigned short *g_feTextHeap;
 unsigned short g_txt480[64];
 unsigned char g_byte480;
 unsigned short *g_o480a, *g_o480b;
-void *volatile g_escape480b[] = { &g_feTextHeap, g_txt480, &g_byte480 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap
+void *volatile g_escape480b[] = { g_txt480, &g_byte480 };
 
 // Show's inputs: the session's rules object (g_session+0x1B8), the lap source, the race state and race object.
 CB3Game g_game;

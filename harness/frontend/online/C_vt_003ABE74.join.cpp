@@ -77,7 +77,8 @@ CVec2 g_fe_4A3050;
 float g_fe_56F024;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
-void *volatile g_jnEscape[] = { &g_fe_4A3050, &g_fe_56F024, &g_font, &g_feTextBoxParams, &g_feTexDict.m_textureId };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F024
+void *volatile g_jnEscape[] = { &g_fe_4A3050, &g_font, &g_feTextBoxParams, &g_feTexDict.m_textureId };
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_jnSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"

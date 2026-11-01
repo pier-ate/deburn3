@@ -46,7 +46,8 @@ void __stdcall OpenCarShowBool(CCarShowView *screen, int shade, CgsID owner, boo
 #pragma comment(linker, "/alternatename:?OpenCarShow@@YGXPAUCCarShowView@@H_KHHH1H@Z=?OpenCarShowBool@@YGXPAUCCarShowView@@H_K_N2H1H@Z")
 
 C_vt_003AC1B8 g_state120;
-void *volatile g_escape[] = { &g_eventRequest, &g_fe_463C08 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_463C08
+void *volatile g_escape[] = { &g_eventRequest };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int idx, int msg)
 {

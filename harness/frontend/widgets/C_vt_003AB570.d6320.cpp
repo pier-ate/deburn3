@@ -10,8 +10,8 @@ static volatile float g_d63SinkF;
 float g_fe_571538 = 100.0f, g_fe_571518 = 200.0f, g_fe_5714dc = 300.0f, g_fe_5714b4 = 400.0f;
 float g_fe_5714a0 = 10.0f, g_fe_5714c0 = 20.0f;
 CFont *g_font;
-void *volatile g_d63Esc[] = { &g_font, &g_fe_571538, &g_fe_571518, &g_fe_5714dc, &g_fe_5714b4,
-                              &g_fe_5714a0, &g_fe_5714c0 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5714b4, g_fe_571538, g_fe_5714dc, g_fe_5714c0, g_fe_5714a0, g_fe_571518
+void *volatile g_d63Esc[] = { &g_font };
 
 // 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
 void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,

@@ -20,7 +20,8 @@ UTF16        *g_feTextHeap;
 char          g_fe_559F8C[4];           // 0x00559F8C
 char          g_unlocked[100];          // 0x0044D068
 int           g_gameMode, g_fe_463AFC;  // 0x00463AF4, 0x00463AFC
-void *volatile g_escapeStart[] = { &g_feTextHeap, g_unlocked, &g_gameMode, &g_fe_463AFC, g_fe_559F8C };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_gameMode, g_fe_463AFC, g_feTextHeap
+void *volatile g_escapeStart[] = { g_unlocked, g_fe_559F8C };
 
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack, caller-pop.
 static volatile int g_sbU8Sink;

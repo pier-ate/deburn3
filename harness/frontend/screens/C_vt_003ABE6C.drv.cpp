@@ -30,9 +30,9 @@ CRaceState g_raceState;
 SBlock200 g_block73B8A0;
 float g_73B8AC;
 bool g_fe_463D4D, g_fe_463D51, g_fe_5A3759;
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feFlag_55927D
 void *volatile g_be6cEscape[] = { &g_audioTime, &g_session, &g_frontEndRequest, &g_raceState, &g_block73B8A0,
-                                  &g_fe_463D4D, &g_fe_463D51, &g_fe_5A3759, &g_feCurrentScreen, &g_feFlag_55927D,
-                                  &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer, &g_netSession };
+                                  &g_fe_463D4D, &g_fe_463D51, &g_fe_5A3759, &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer, &g_netSession };
 
 void C_vt_003ABE6C::Slot1() {}
 C_vt_003ABE6C g_screen;

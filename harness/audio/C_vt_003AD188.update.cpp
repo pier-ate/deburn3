@@ -12,7 +12,8 @@ static void (*volatile g_ufFp)();
 volatile int g_ufSink, g_ufA, g_ufB;
 float g_sfxVolumeScale, g_audio4A1EF0, g_sfxGainCScale;
 bool g_4D538C;
-void *volatile harness_escape_uf[] = {&g_sfxVolumeScale, &g_audio4A1EF0, &g_4D538C};
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_4D538C, g_audio4A1EF0
+void *volatile harness_escape_uf[] = {&g_sfxVolumeScale};
 
 // 0x153E50: this=EAX.
 void CMusicPlayer::Update() { g_ufSink = ((int *)this)[0]; g_ufFp(); }

@@ -133,9 +133,10 @@ CB3PromptsComponent g_widget;
 #include "common/pin.h"
 typedef void (CB3PromptsComponent::*PFN_PromptsVoid)();
 PIN_METHOD(CB3PromptsComponent, Func_D4C80, PFN_PromptsVoid);
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_57132c, g_fe_571394, g_fe_57131c
 void *volatile g_feEscape5D0[] = { &g_feTexDict, &g_feTexDict.m_textureId, &g_textBank, &g_feFade, &g_feFadeColour2,
-                                   &g_feLayoutPos, &g_fe_57131c, &g_fe_571318, &g_fe_57134c,
-                                   &g_fe_571394, &g_fe_571348, &g_fe_571368, &g_fe_57132c };
+                                   &g_feLayoutPos, &g_fe_571318, &g_fe_57134c,
+                                   &g_fe_571348, &g_fe_571368 };
 
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned __int64 flags, int c)
 {

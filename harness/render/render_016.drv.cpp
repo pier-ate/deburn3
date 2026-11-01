@@ -46,4 +46,5 @@ extern "C" __declspec(dllexport) void HarnessEntry2()
 {
     DrawGlowPool(&g_glowPoolObj, g_glowTex);
 }
-void *volatile harness_escape_glow[] = { &g_graphicsManager, &g_glowViewBlock, &g_currentView };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_currentView
+void *volatile harness_escape_glow[] = { &g_graphicsManager, &g_glowViewBlock };

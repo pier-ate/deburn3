@@ -39,7 +39,8 @@ CVec4 g_feCaptionColour[2];
 CVec4 g_feColourSelected;
 CTexture *g_fe_4608F4;
 UTF16 g_minusSign = '-';
-void *volatile g_p30Escape2[] = { g_fe_467A28, g_feCaptionColour, &g_feColourSelected, &g_fe_4608F4 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4608F4
+void *volatile g_p30Escape2[] = { g_fe_467A28, g_feCaptionColour, &g_feColourSelected };
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall P30Utf8Sink(int a, const char *src) { g_ssSink[13] += *src + a; }
 PIN_FUNC(P30Utf8Sink);

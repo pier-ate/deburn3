@@ -24,7 +24,8 @@ static void (*volatile g_clob)();
 static volatile int g_poly[6];
 void Flush2D() { g_clob(); g_2dBatchCount = 0; }
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
-void *volatile g_escBar[] = { g_2dCorners, g_feBarUV, &g_feArrowTexture, &g_2dTexture };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dTexture
+void *volatile g_escBar[] = { g_2dCorners, g_feBarUV, &g_feArrowTexture };
 // 0x1C7960: pts=EAX, four stack arguments, caller-pop.
 void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs, const CVec4 *colours)
 {

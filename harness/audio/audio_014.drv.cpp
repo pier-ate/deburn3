@@ -54,7 +54,8 @@ CRandom g_random40FBB8;
 char *g_racerModels73A1A8[8];
 float g_vehSndLevel3EC31C, g_vehSndRateMin3EC320, g_vehSndRateMax3EC324;
 void *volatile harness_escape_load[] = { g_racerModels73A1A8, &g_vehSndLevel3EC31C, &g_vehSndRateMin3EC320, &g_vehSndRateMax3EC324 };
-void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_breakerRandScale, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_random40FBB8, &g_slotCars, &g_trafficRacerDist};
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
+void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_random40FBB8, &g_slotCars, &g_trafficRacerDist};
 CValueDB *g_valueDB;
 const char *g_esmCfgPath = "../export/ValueDB/Sound/Esm.cfg", *g_esmGroup = "Sound/Esm";
 int g_esmId1 = -1, g_esmId2 = -1;

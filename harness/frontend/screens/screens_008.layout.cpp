@@ -97,7 +97,8 @@ struct SResultStyle { CVec4 colour; float m_10, m_14, m_18, m_1c, m_20, m_24; co
 SResultStyle g_fe_56D660, g_fe_56D730;
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
 SCellCb g_fe_467760[45];
-void *volatile g_lyEscape[] = { &g_fe_56D890, &g_fe_467AB4, &g_fe_56D660, &g_fe_56D730, g_fe_467760, &g_numLocalRacers,
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56D890, g_fe_56D660
+void *volatile g_lyEscape[] = { &g_fe_467AB4, &g_fe_56D730, g_fe_467760, &g_numLocalRacers,
                                 &g_fe_467738 };
 // The board box metrics are written by name elsewhere in the game, never through a pointer: the game loads
 // each once in 0x759F0 and keeps it across the stores through `screen`. Written here so they aren't constants

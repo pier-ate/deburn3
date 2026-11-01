@@ -21,7 +21,8 @@ void *volatile g_p19Escape[] = { &g_options, &g_feTextHeap, &g_fe_46889C, &g_tex
 float g_timeStep;
 bool g_fe_5A375A;
 char g_fe_4D423D;
-void *volatile g_slot1Escape[] = { &g_timeStep, &g_fe_5A375A, &g_fe_4D423D };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4D423D, g_fe_5A375A
+void *volatile g_slot1Escape[] = { &g_timeStep };
 
 // Every callee of the original is an aligned (NEED) callee.
 void CFeFade::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }

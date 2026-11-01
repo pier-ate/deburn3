@@ -48,7 +48,8 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctxp);
 CFeSpriteDef g_spr;
 typedef void (*PFN_Draw)(CFeSpriteDef *, void *);
 PFN_Draw volatile g_draw = &DrawFeMenuText;
-void *volatile g_escape003[] = { &g_feMenuPulseColour, g_2dCorners, g_2dUVs };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feMenuPulseColour
+void *volatile g_escape003[] = { g_2dCorners, g_2dUVs };
 extern "C" __declspec(dllexport) void HarnessEntry(char *p)
 {
     ALIGN_TAKE(g_alignTaken = (void *)&DrawFeMenuText);

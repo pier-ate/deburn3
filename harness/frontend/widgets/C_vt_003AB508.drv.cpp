@@ -24,7 +24,8 @@ float g_fe_56FF78, g_fe_56FF00;
 CFeTextBoxParams g_fe_56FF58;
 CTextBank *g_textBank;
 CFeFade g_feFade;
-void *volatile g_escape508[] = { &g_feTexDict.m_textureId, &g_feTextHeap, /* esc284: g_fe_406850 unescaped (game W0 A0) */ &g_fe_56FF78, &g_fe_56FF00, &g_fe_56FF58, &g_feColourSelected };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FF78, g_feTextHeap, g_fe_56FF00
+void *volatile g_escape508[] = { &g_feTexDict.m_textureId, /* esc284: g_fe_406850 unescaped (game W0 A0) */ &g_fe_56FF58, &g_feColourSelected };
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 static volatile float g_tbF, g_tbF2;

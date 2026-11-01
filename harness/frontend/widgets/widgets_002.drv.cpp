@@ -18,7 +18,8 @@ float         g_audioTime;              // 0x004AE200
 CFont        *g_font;
 CVec4         g_feColourOne;
 CB3HUDManager g_hudManager;
-void *volatile g_escape002[] = { &g_feTexDict.m_layers, &g_font, &g_feColourOne, &g_hudManager.white, &g_audioTime, &g_fe_56FB98, &g_fe_56FBC4, &g_fe_56FBE8, &g_fe_56FC40 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FBE8, g_fe_56FC40, g_fe_56FBC4, g_fe_56FB98
+void *volatile g_escape002[] = { &g_feTexDict.m_layers, &g_font, &g_feColourOne, &g_hudManager.white, &g_audioTime };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 void CFeTexDict::Free(int layer, void *mem)

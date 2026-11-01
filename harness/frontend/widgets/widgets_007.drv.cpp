@@ -58,8 +58,8 @@ float g_fe_571B78, g_fe_571B7C, g_fe_571B00, g_fe_571B20, g_fe_571ADC, g_fe_571B
 #include "frontend/fetitle.h"
 bool g_savedGoalMet[kNumGoals];
 CTexture *g_feTexture46468C[4];
-void *volatile g_upEscape[] = { g_savedGoalMet, g_feTexture46468C, &g_fe_557A60, &g_feScreenPhase, &g_fe_571B78, &g_fe_571B7C, &g_fe_571B00,
-                                &g_fe_571B20, &g_fe_571ADC, &g_fe_571B60, &g_fe_571BAC };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571B78, g_fe_557A60, g_fe_571B7C, g_fe_571BAC, g_fe_571ADC, g_fe_571B00, g_fe_571B60, g_fe_571B20
+void *volatile g_upEscape[] = { g_savedGoalMet, g_feTexture46468C, &g_feScreenPhase };
 // 0x142480 CSfxPlayer::Func_142480: this=EAX, calls out.
 void CSfxPlayer::Func_142480() { g_ssSink[21] = (int)this; g_ssClob(); }
 // 0x1C1740 CGt2dFrame::FreeChildren (real body: the game inlines one level into 0xEA640).
@@ -110,7 +110,8 @@ CVec4 g_fePanelColourA, g_fePanelColourB;
 float g_fe_571BE4;
 UTF16 g_thousandSep = ',';
 UTF16 g_minusSign = '-';
-void *volatile g_lsEscape[] = { &g_progress, g_feRowNames, &g_fePanelColourA, &g_fePanelColourB, &g_fe_571BE4 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571BE4
+void *volatile g_lsEscape[] = { &g_progress, g_feRowNames, &g_fePanelColourA, &g_fePanelColourB };
 // 0x157720 / 0x158640 (cdecl, CgsID by value on the stack).
 int FindVehicleIndex(CgsID id) { g_lsSink[0] = *(int *)&id; g_ssClob(); return g_lsSink[1]; }
 int FindTrackIndex(CgsID id) { g_lsSink[2] = *(int *)&id; g_ssClob(); return g_lsSink[3]; }
@@ -269,7 +270,8 @@ static __declspec(noinline) void CallIconBox()
 // 0xECB60 (p449_mix): callers hold CVec2 locals (aligned frame); a=EAX (0: no arrows), size=ECX.
 int g_fe_4A1D70;                                    // 0x4A1D70
 CVec2 g_fe_4A34C0, g_fe_4A34C8, g_fe_4085A0, g_fe_4085A8, g_fe_4085B0, g_fe_4085B8, g_fe_4085C0;
-void *volatile g_ecbEscape[] = { &g_fe_4A1D70, &g_fe_4A34C0, &g_fe_4A34C8, &g_fe_4085A0, &g_fe_4085A8,
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4A1D70
+void *volatile g_ecbEscape[] = { &g_fe_4A34C0, &g_fe_4A34C8, &g_fe_4085A0, &g_fe_4085A8,
                                  &g_fe_4085B0, &g_fe_4085B8, &g_fe_4085C0 };
 static CFeSpriteDef *g_ecbSprites[8];
 __declspec(noinline) void EcbCaller(int a, int flag)

@@ -40,7 +40,8 @@ float g_feTextRightEdge;
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow: m_current 0x567174, m_context 0x567178 (0xCFA90)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-void *volatile g_escapeFont[] = { &g_fontSmall, &g_feTextRightEdge, g_menuFlowStorage };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextRightEdge
+void *volatile g_escapeFont[] = { &g_fontSmall, g_menuFlowStorage };
 // A leaf that keeps XMM2 (the real shape, as in widgets_007.drv.cpp).
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
@@ -197,7 +198,8 @@ static __declspec(noinline) void ProviderCDDD0(int v)
 }
 int g_language;
 unsigned short *g_feTextHeap;
-void *volatile g_escapeCD7F0[] = { &g_language, &g_feTextHeap };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feTextHeap, g_language
+void *volatile g_escapeCD7F0[] = { 0  };
 static __declspec(noinline) void ProviderCD7F0()
 {
     ALIGN_PROVIDER();

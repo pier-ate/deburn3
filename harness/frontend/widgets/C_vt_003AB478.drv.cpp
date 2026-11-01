@@ -19,7 +19,8 @@ CVec4 g_feTextColour, g_feTextColour2;
 float g_fe_56FCA4;
 #include "render/trails.h"
 CTrailDef g_trailDefs[7];
-void *volatile g_trailEsc[] = { g_trailDefs, &g_fe_56FCA4 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FCA4
+void *volatile g_trailEsc[] = { g_trailDefs };
 C_vt_003AB478 g_w478;
 
 static __declspec(noinline) void CallSetup() { ALIGN_PROVIDER(); g_w478.Setup(g_feSink[0], g_feSink[1]); }

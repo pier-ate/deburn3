@@ -16,9 +16,9 @@ int g_2dPrimTable[8][3];
 int g_2dPrim;
 struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];
-void *volatile g_stripEsc[] = { &g_bf3DC, &g_bf3E0, &g_bf40C, &g_bf43C, &g_bf468, &g_bf478, &g_bf488, &g_bf4C0, &g_bf4CC,
-                                g_boostFlameTexTable, &g_d3dDirtyFlags, g_d3dVSConstShadow, g_2dVSConst, g_2dPrimTable,
-                                &g_2dPrim, g_2dVerts };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf3DC, g_bf468, g_bf40C, g_bf488, g_bf4CC, g_bf4C0, g_bf43C, g_bf3E0, g_bf478, g_2dPrim
+void *volatile g_stripEsc[] = { g_boostFlameTexTable, &g_d3dDirtyFlags, g_d3dVSConstShadow, g_2dVSConst, g_2dPrimTable,
+                                g_2dVerts };
 static void (*volatile g_stripFp)();
 static volatile int g_stripSink;
 

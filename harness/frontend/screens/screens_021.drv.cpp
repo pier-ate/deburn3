@@ -76,9 +76,8 @@ extern const int g_carTextIds[67] = { 0x611 };
 struct CSettingCell { int a, b, c, d, e; };
 CSettingCell g_settingsCol0[3];
 SProfileRecord *g_profile;
-void *volatile g_goalEsc2[] = { &g_44D150, &g_44D15C, &g_44D160, &g_44D168, &g_44D1B8, &g_44D1BC, &g_44D1C0,
-                                &g_44D14C, &g_numCarsUnlocked, &g_numGoalsDone, &g_numGoalsDoneB,
-                                &g_goalExtraCount, &g_44D134, &g_44D13C, &g_settingsCol0, &g_profile };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_numCarsUnlocked, g_numGoalsDoneB, g_44D160, g_numGoalsDone, g_44D150, g_44D15C, g_44D1BC, g_profile, g_goalExtraCount, g_44D1B8, g_settingsCol0, g_44D1C0, g_44D14C, g_44D13C, g_44D168, g_44D134
+void *volatile g_goalEsc2[] = { 0  };
 // 0x7BDD0 FormatBankText: cdecl.
 void FormatBankText(unsigned short *out, ...) { g_ssSink[24] = (int)out; g_ssClob(); }
 PIN_FUNC(FormatBankText);

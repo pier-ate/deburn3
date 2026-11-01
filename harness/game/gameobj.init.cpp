@@ -47,7 +47,8 @@ CFeFade g_feFade;
 CSaveJob g_saveJob;
 SProfileRecord *g_profile;
 CValueDB *g_valueDB;
-void *volatile g_initEscape[] = { g_threads, g_idBlock, &g_frameCountNext, &g_flag3F7B14, &g_frameInterval, &g_499E48, &g_profileResets, g_profileBuf44CB20, g_eaTraxMem, &g_carSlots, &g_eaTraxDisplay, &g_feFade, &g_saveJob, &g_profile, &g_valueDB, &g_frameStep };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_flag3F7B14, g_frameStep, g_profile, g_frameCountNext
+void *volatile g_initEscape[] = { g_threads, g_idBlock, &g_frameInterval, &g_499E48, &g_profileResets, g_profileBuf44CB20, g_eaTraxMem, &g_carSlots, &g_eaTraxDisplay, &g_feFade, &g_saveJob, &g_valueDB };
 
 // 0x13B20: block=EAX (real body).
 void FillInvalidIds(int *p)

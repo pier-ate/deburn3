@@ -92,7 +92,8 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
-void *volatile g_escPrompt[] = { &g_promptBoxTextH };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_promptBoxTextH
+void *volatile g_escPrompt[] = { 0  };
 // 0xD4700 (this, a, b on the stack, c=EDX) and 0xD5AD0 (this=ECX): leaves of the overlay widget.
 bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {

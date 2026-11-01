@@ -52,7 +52,8 @@ CB3Game g_game;
 CRaceState g_raceState;                 // 0x0073A184
 CCarEntity *g_playerCar;
 bool g_4D538C, g_752D80;
-void *volatile harness_escape[] = { &g_audio4AE1FC, &g_game, &g_raceState, &g_4D538C, &g_752D80, &g_60EA24, &g_hudManager, g_slotCars };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_60EA24, g_4D538C
+void *volatile harness_escape[] = { &g_audio4AE1FC, &g_game, &g_raceState, &g_752D80, &g_hudManager, g_slotCars };
 
 static void (*volatile g_fp)();
 static int g_sink;
@@ -137,7 +138,8 @@ char g_64ACE8[16];
 char g_463C78[16];
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCMenuFlow@@A=?g_menuFlowStorage@@3PADA")
-void *volatile harness_escape2[] = { &g_752D81, &g_raceOver, &g_752D33, &g_worldTime, &g_onlineActivePlayer,
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_752D81
+void *volatile harness_escape2[] = { &g_raceOver, &g_752D33, &g_worldTime, &g_onlineActivePlayer,
                                      g_onlinePlayers, g_playerCars, &g_game.crashSetup2P, &g_graphicsManager, g_menuFlowStorage };
 static volatile float g_padv;
 
@@ -290,8 +292,9 @@ CFeShowCar g_feShowCars[4];
 void *g_feCurrentScreen;
 volatile float g_timeNow;
 CCarMgr g_carMgr;
-void *volatile harness_escape3[] = { &g_752D30, &g_752D31, &g_40FC80, &g_raceClock, &g_735524, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_boostEarnBase, &g_649B9E, &g_64B30C, &g_session, g_3F7530, g_3C84A8, g_3C84B4, &g_463B28, &g_40ADF0,
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_752D30, g_40FC80, g_649B9E
+void *volatile harness_escape3[] = { &g_752D31, &g_raceClock, &g_735524, g_boostBarSizes,
+                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_boostEarnBase, &g_64B30C, &g_session, g_3F7530, g_3C84A8, g_3C84B4, &g_463B28, &g_40ADF0,
                                      g_feShowCars, &g_feCurrentScreen, (void *)&g_timeNow, &g_carMgr };
 
 // 0x1B4260: this in EBX, callee-pop (the real body)

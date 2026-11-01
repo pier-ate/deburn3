@@ -39,4 +39,5 @@ int g_fe_4D4248;                        // 0x004D4248
 CVec4 g_feListColour;                   // 0x00557980
 CVec2 g_feUnitUV5576B0[2];              // 0x005576B0
 CTexture *g_feTexture464718;            // 0x00464718
-void *volatile g_openEscape[] = { &g_fe_4D4248, &g_feListColour, g_feUnitUV5576B0, &g_feTexture464718 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4D4248
+void *volatile g_openEscape[] = { &g_feListColour, g_feUnitUV5576B0, &g_feTexture464718 };

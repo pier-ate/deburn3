@@ -24,7 +24,8 @@ bool  g_hudShowIcon;
 float g_fe_572104[8];
 int   g_fe_3EAFE4[4];
 int   g_fe_3EAFEC[4];
-void *volatile g_04CEscape[] = { &g_options, &g_hudShowIcon, g_fe_572104, &g_textBank, &g_feCurrentScreen,
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudShowIcon
+void *volatile g_04CEscape[] = { &g_options, g_fe_572104, &g_textBank, &g_feCurrentScreen,
                                  &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer, &g_feFlag_55927D,
                                  &g_fe_557838, &g_fe_557A68, &g_fe_557A6C, g_fe_3EAFE4, g_fe_3EAFEC, g_menuFlowStorage };
 

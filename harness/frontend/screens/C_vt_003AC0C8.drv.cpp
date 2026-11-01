@@ -11,7 +11,8 @@
 #include "core/textbank.h"
 
 volatile float g_timeNow;
-void *volatile g_c0c8Escape[] = { &g_textBank, &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feCurrentScreen
+void *volatile g_c0c8Escape[] = { &g_textBank, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer };
 
 // 0xB9620: this and mode on the stack, ret 8 (an aligned callee of Activate).
 bool CB3BackgroundComponent::Open(int mode)

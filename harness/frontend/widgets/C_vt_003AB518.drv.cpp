@@ -18,7 +18,8 @@ struct SC518Entry { unsigned short id, style; };
 SC518Entry g_c518Table[64];
 float g_c518Heights[16];
 unsigned int g_c518Clock;               // 0x4D4234
-void *volatile g_esc518[] = { &g_c518Clock, &g_fe_570418, &g_feTexDict.m_textureId, g_c518Table, &g_fe_570410,
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_570418
+void *volatile g_esc518[] = { &g_c518Clock, &g_feTexDict.m_textureId, g_c518Table, &g_fe_570410,
                               &g_fe_570414, &g_fe_406EC0, &g_fe_406EC4 };
 
 // 0xC36F0 is the real function in src/ now (p480).

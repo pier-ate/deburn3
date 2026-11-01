@@ -1,0 +1,435 @@
+"""Audit the harness drivers' escape arrays against how the game really references each global.
+
+Drivers keep globals "possibly written elsewhere" for LTCG with arrays like
+    void *volatile harness_escape_x[] = { &g_a, &g_b };      (also g_drvEscape*, g_escape*, g_pins, ...)
+Every `void *[const] volatile NAME[] = { ... }` in harness/ (.cpp and .h) is parsed and each `&g_x`
+(or `&g_obj.member`, `&g_arr[i]`) entry is resolved to a game address from config/symbols.csv, a
+`// 0x...` comment on its declaration in src/, include/ or harness/, or a hex suffix in its name
+(g_fe_571474). The XBE is then scanned for every reference to the object's range:
+
+  ADDR-TAKEN   some code takes its address (push imm / mov reg,imm / cmp imm / lea [abs]) or a data word
+               points into it: the game lets the address escape, keep the escape.
+  DIRECT-RW    every reference is a direct load/store ([abs] or [reg+abs] array indexing) and at least one
+               is a store: the game never takes its address and writes it itself, so LTCG sees a plain
+               global. Candidate to remove from the escape array (esc303: 0x1A8C90, 0xD5F30 matched by
+               un-escaping).
+  DIRECT-RO    direct loads only, no store and no address taken. Keep the escape: esc284 removed exactly
+               these (0xFB810, 0x16D00, 0xC3370, 0x137F50) and lost 4 MATCHes; the game's LTCG still treated
+               them as possibly written (initialised data / written outside the /GL view).
+  NO-REFS      the address is known but nothing in the XBE references it.
+  UNKNOWN-ADDR no game address found for the name.
+
+Members (`&g_obj.m_x`) are classified on the whole object's range (column `member`=1): the field offset
+is not resolved, so treat those rows as hints only.
+
+Object size: the declared scalar type's size if the extern declaration is a plain scalar, else the
+distance to the next known data address (symbols.csv + all comment addresses), capped at 0x2000.
+
+Output build/reports/escapeaudit.tsv: driver, tu, array, entry, global, addr, size, member, class,
+n_direct, n_store, n_addr, n_data, addr_sites, nonmatching (the TU's NONMATCHING functions, from
+build/progress.json, whose game body references the object), near_taken (nearest address the game takes at or
+below the global, within 0x1000: information only; esc305 measured it does NOT predict which removals cost a
+MATCH, taken addresses are too dense).
+
+esc305 outcome (117 TUs, DIRECT-RW entries used by NONMATCHING functions removed per TU): 107 TUs no MATCH change,
+2 gained (0xE0CA0, 0xBA100), 10 lost at least one MATCH when everything was removed (single-global culprits:
+g_numGoalsDone, g_44D14C, g_profile, g_fe_4D4248, g_fe_570414). So DIRECT-RW is a candidate list, not a verdict:
+always re-run progress.py on the TU after --unescape and --restore on any loss.
+
+Usage:
+    python tools/escapeaudit.py                 # whole tree
+    python tools/escapeaudit.py --tu frontend   # only drivers whose path contains the substring
+    python tools/escapeaudit.py --class DIRECT-ONLY --nm   # print only that class, only rows with NONMATCHING users
+    python tools/escapeaudit.py --addr 0x571474 # just the reference list of one address
+    python tools/escapeaudit.py --unescape frontend/flow/flow_003.cpp --tag esc305   # drop that TU's DIRECT-RW
+        # entries used by NONMATCHING functions (reads the last .tsv; backs files up in build/escapeaudit_bak/)
+    python tools/escapeaudit.py --restore frontend/flow/flow_003.cpp                 # undo it
+Then run `python tools/progress.py --no-map <tu>` and compare the TU's MATCH set (esc305 kept removals that
+lost nothing).
+"""
+import argparse
+import bisect
+import csv
+import glob
+import json
+import os
+import re
+import struct
+import sys
+
+from capstone import Cs, CS_ARCH_X86, CS_MODE_32, CS_AC_WRITE
+from capstone.x86 import X86_OP_IMM, X86_OP_MEM
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+try:
+    import repo_paths
+    XBE = os.path.join(repo_paths.input_root(), "orig", "default.xbe") if hasattr(repo_paths, "input_root") else None
+except Exception:
+    XBE = None
+if not XBE or not os.path.exists(XBE):
+    XBE = os.path.join(ROOT, "orig", "default.xbe")
+
+CODE_SECTIONS = {".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET", "D3D", "XGRPH", "XPP"}
+ARRAY_RE = re.compile(r"void\s*\*\s*(?:const\s+)?volatile\s+(\w+)\s*\[[^\]]*\]\s*=\s*\{(.*?)\}\s*;", re.S)
+SCALARS = {"float": 4, "int": 4, "unsigned": 4, "unsigned int": 4, "long": 4, "unsigned long": 4, "DWORD": 4,
+           "bool": 1, "char": 1, "unsigned char": 1, "signed char": 1, "BYTE": 1, "short": 2,
+           "unsigned short": 2, "WORD": 2, "UINT": 4, "BOOL": 4, "uint32_t": 4, "int32_t": 4,
+           "uint8_t": 1, "int8_t": 1, "uint16_t": 2, "int16_t": 2, "U32": 4, "S32": 4, "U8": 1, "U16": 2}
+
+
+def load_xbe():
+    data = open(XBE, "rb").read()
+    base = struct.unpack_from("<I", data, 0x104)[0]
+    nsec = struct.unpack_from("<I", data, 0x11C)[0]
+    hdr = struct.unpack_from("<I", data, 0x120)[0] - base
+    secs = []
+    for i in range(nsec):
+        flags, va, vsize, raw, rsize, name_addr = struct.unpack_from("<IIIIII", data, hdr + i * 0x38)
+        nm = data[name_addr - base:name_addr - base + 16].split(b"\0")[0].decode()
+        secs.append((nm, va, raw, rsize))
+    return data, secs
+
+
+def strip_comments(t):
+    t = re.sub(r"/\*.*?\*/", " ", t, flags=re.S)
+    return re.sub(r"//[^\n]*", "", t)
+
+
+def parse_arrays():
+    """[(driver relpath, array name, entry text, base identifier, member?)]"""
+    out = []
+    files = glob.glob(os.path.join(ROOT, "harness", "**", "*.cpp"), recursive=True) + \
+        glob.glob(os.path.join(ROOT, "harness", "**", "*.h"), recursive=True)
+    for f in sorted(files):
+        t = open(f, encoding="utf-8", errors="replace").read()
+        if "volatile" not in t:
+            continue
+        for m in ARRAY_RE.finditer(strip_comments(t)):
+            for ent in m.group(2).split(","):
+                e = ent.strip()
+                e = re.sub(r"^\(\s*void\s*\*\s*\)\s*", "", e)
+                mm = re.match(r"&\s*\(?\s*((?:\w+::)*\w+)(.*)$", e)
+                if not mm:
+                    continue
+                rest = mm.group(2).strip().rstrip(")")
+                out.append((os.path.relpath(f, ROOT).replace("\\", "/"), m.group(1), re.sub(r"\s+", "", e),
+                            mm.group(1), bool(rest)))
+    return out
+
+
+def tu_of(drv):
+    """harness/a/b/x.drv.cpp | x.extra.cpp -> a\\b\\x.cpp (progress.json key); headers -> None"""
+    if not drv.endswith(".cpp"):
+        return None
+    rel = drv[len("harness/"):]
+    d, b = os.path.split(rel)
+    return os.path.join(d, b.split(".")[0] + ".cpp").replace("/", "\\")
+
+
+def address_book(names):
+    """name -> (addr, scalar size or None); plus sorted list of every known data address."""
+    addrs = {}
+    known = set()
+    with open(os.path.join(ROOT, "config", "symbols.csv"), newline="", encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            try:
+                a = int(r["address"], 16)
+            except (ValueError, TypeError):
+                continue
+            if r["kind"] == "data":
+                known.add(a)
+                n = r["name"].split("::")[-1] if r["name"].startswith("g_") is False and "::" in r["name"] else r["name"]
+                addrs.setdefault(r["name"], (a, None))
+                addrs.setdefault(n, (a, None))
+    decl = re.compile(r"^[^\n;]*?\b(?:extern\s+)?((?:(?:const|volatile|static|unsigned|signed|struct|class)\s+)*[\w:<>]+(?:\s+(?:int|long|char|short))?)\s*\*?\s*\b(\w+)\s*(\[[^\]]*\])?\s*;\s*//[^\n]*?\b0x([0-9A-Fa-f]{5,8})\b", re.M)
+    for f in glob.glob(os.path.join(ROOT, "src", "**", "*.*"), recursive=True) + \
+            glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) + \
+            glob.glob(os.path.join(ROOT, "harness", "**", "*.*"), recursive=True):
+        if not f.endswith((".cpp", ".h", ".c", ".hpp")):
+            continue
+        t = open(f, encoding="utf-8", errors="replace").read()
+        for m in decl.finditer(t):
+            a = int(m.group(4), 16)
+            if not (0x36B7C0 <= a < 0x780000):
+                continue
+            known.add(a)
+            typ = re.sub(r"\b(const|volatile|static|extern)\b", "", m.group(1)).strip()
+            typ = re.sub(r"\s+", " ", typ)
+            line = m.group(0)
+            ptr = "*" in line.split(m.group(2))[0]
+            size = 4 if ptr else SCALARS.get(typ)
+            if m.group(3):
+                size = None
+            old = addrs.get(m.group(2))
+            if old is None or (old[1] is None and size is not None and old[0] == a):
+                addrs[m.group(2)] = (a, size)
+    for n in names:
+        if n not in addrs:
+            mm = re.search(r"_([0-9A-Fa-f]{6,8})$", n)
+            if mm:
+                a = int(mm.group(1), 16)
+                if 0x36B7C0 <= a < 0x780000:
+                    addrs[n] = (a, None)
+    return addrs, sorted(known)
+
+
+class Refs:
+    def __init__(self):
+        self.data, self.secs = load_xbe()
+        self.cs = Cs(CS_ARCH_X86, CS_MODE_32)
+        self.cs.detail = True
+        self.funcs = []
+        with open(os.path.join(ROOT, "build", "map", "functions.csv"), newline="") as fh:
+            for r in csv.DictReader(fh):
+                self.funcs.append((int(r["va"], 16), int(r["size"])))
+        self.funcs.sort()
+        self.fstarts = [f[0] for f in self.funcs]
+        self.cache = {}
+
+    def func_at(self, va):
+        i = bisect.bisect_right(self.fstarts, va) - 1
+        if i >= 0 and va < self.funcs[i][0] + max(self.funcs[i][1], 1):
+            return self.funcs[i]
+        return None
+
+    def insns(self, f):
+        if f not in self.cache:
+            va, size = f
+            for nm, sva, raw, rsize in self.secs:
+                if sva <= va < sva + rsize:
+                    code = self.data[raw + va - sva: raw + va - sva + size]
+                    break
+            else:
+                code = b""
+            self.cache[f] = list(self.cs.disasm(code, va))
+        return self.cache[f]
+
+    def scan(self, ranges):
+        """ranges: sorted [(lo, hi, key)]; -> key -> list of (kind, site va, text)"""
+        los = [r[0] for r in ranges]
+        res = {r[2]: [] for r in ranges}
+        seen = set()
+
+        def hit_key(v):
+            i = bisect.bisect_right(los, v) - 1
+            if i >= 0 and v < ranges[i][1]:
+                return ranges[i][2]
+            return None
+
+        for nm, sva, raw, rsize in self.secs:
+            buf = self.data[raw:raw + rsize]
+            code = nm in CODE_SECTIONS
+            for align in (range(4) if code else (0,)):
+                n = (len(buf) - align) // 4
+                for j, (v,) in enumerate(struct.iter_unpack("<I", buf[align:align + n * 4])):
+                    if v < 0x36B7C0 or v >= 0x780000:
+                        continue
+                    key = hit_key(v)
+                    if key is None:
+                        continue
+                    site = sva + align + j * 4
+                    if not code:
+                        res[key].append(("data", site, "dd 0x%X" % v))
+                        continue
+                    f = self.func_at(site)
+                    if f is None:
+                        res[key].append(("code?", site, "dd 0x%X (outside known functions)" % v))
+                        continue
+                    for ins in self.insns(f):
+                        if ins.address <= site < ins.address + ins.size:
+                            if (ins.address, key) in seen:
+                                break
+                            seen.add((ins.address, key))
+                            kind = None
+                            for op in ins.operands:
+                                if op.type == X86_OP_IMM and (op.imm & 0xFFFFFFFF) == v:
+                                    kind = "imm"
+                                elif op.type == X86_OP_MEM and (op.mem.disp & 0xFFFFFFFF) == v:
+                                    if ins.mnemonic == "lea":
+                                        kind = "lea"
+                                    else:
+                                        kind = "direct" if op.mem.base == 0 and op.mem.index == 0 else "indexed"
+                                        if op.access & CS_AC_WRITE:
+                                            kind += "-st"
+                            if kind:
+                                res[key].append((kind, ins.address, "%s %s" % (ins.mnemonic, ins.op_str)))
+                            break
+        return res
+
+
+BAK = os.path.join(ROOT, "build", "escapeaudit_bak")
+NEAR = 0x1000
+
+
+def unescape(tu, only, tag):
+    """Drop the TU's DIRECT-RW plain entries that NONMATCHING functions use (or just `only`) from its escape
+    arrays, after backing every touched file up under build/escapeaudit_bak/ (--restore puts them back)."""
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "build", "reports", "escapeaudit.tsv"), encoding="utf-8"),
+                               delimiter="\t"))
+    tu = tu.replace("/", "\\")
+    want = {}
+    for r in rows:
+        if r["tu"] != tu or r["class"] != "DIRECT-RW" or r["member"] != "0":
+            continue
+        if (only and r["global"] in only) or (not only and r["nonmatching"]):
+            want.setdefault(r["driver"], set()).add(r["global"])
+    for drv, names in sorted(want.items()):
+        path = os.path.join(ROOT, drv)
+        t = open(path, encoding="utf-8", newline="").read()
+        bak = os.path.join(BAK, drv)
+        if not os.path.exists(bak):
+            os.makedirs(os.path.dirname(bak), exist_ok=True)
+            open(bak, "w", encoding="utf-8", newline="").write(t)
+        done = []
+
+        def fix(m):
+            body = m.group(0)
+            mine = []
+            for n in names:
+                cast = r"(?:\(\s*void\s*\*\s*\)\s*)?"
+                ent = cast + r"&\s*%s" % re.escape(n)
+                for p in (ent + r"\s*,\s*", r"\s*,\s*" + ent + r"(?=\s*[}/])", ent + r"(?=\s*[}/])"):
+                    body, k = re.subn(p, "", body, count=1)
+                    if k:
+                        mine.append(n)
+                        break
+            if not mine:
+                return body
+            done.extend(mine)
+            if re.fullmatch(r"[^{]*\{\s*(//[^\n]*\n\s*)*\}\s*;.*", body, re.S):
+                body = body.replace("{", "{ 0", 1)
+            ind = re.match(r"[ \t]*", body).group(0)
+            return "%s// %s: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py " \
+                   "DIRECT-RW): %s\n%s" % (ind, tag, ", ".join(mine), body)
+
+        t2 = re.sub(r"^[ \t]*(?:static\s+)?void\s*\*\s*(?:const\s+)?volatile\s+\w+\s*\[[^\]]*\]\s*=\s*\{.*?\}\s*;",
+                    fix, t, flags=re.S | re.M)
+        if done:
+            open(path, "w", encoding="utf-8", newline="").write(t2)
+        print("%s: removed %s" % (drv, ",".join(sorted(set(done))) or "-"))
+
+
+def restore(tu):
+    tu = tu.replace("\\", "/")
+    base = os.path.join(BAK, "harness", os.path.splitext(tu)[0])
+    for f in glob.glob(base + ".*"):
+        dst = os.path.join(ROOT, os.path.relpath(f, BAK))
+        open(dst, "w", encoding="utf-8", newline="").write(open(f, encoding="utf-8", newline="").read())
+        os.remove(f)
+        print("restored", os.path.relpath(dst, ROOT))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--unescape", metavar="TU", help="rewrite the TU's arrays (e.g. frontend/flow/flow_003.cpp): drop its "
+                    "DIRECT-RW plain entries used by NONMATCHING functions; backups in build/escapeaudit_bak/")
+    ap.add_argument("--only", help="with --unescape: comma list of globals to drop instead")
+    ap.add_argument("--tag", default="escapeaudit", help="with --unescape: comment tag (e.g. the task name)")
+    ap.add_argument("--restore", metavar="TU", help="put back the files --unescape backed up for this TU")
+    ap.add_argument("--tu", help="only drivers whose path contains this substring")
+    ap.add_argument("--class", dest="cls", help="print only rows of this class")
+    ap.add_argument("--nm", action="store_true", help="print only rows with NONMATCHING users")
+    ap.add_argument("--addr", help="list every reference to one address (hex) and exit")
+    ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "escapeaudit.tsv"))
+    a = ap.parse_args()
+    if a.unescape:
+        return unescape(a.unescape, set(a.only.split(",")) if a.only else None, a.tag)
+    if a.restore:
+        return restore(a.restore)
+    refs = Refs()
+    if a.addr:
+        v = int(a.addr, 16)
+        for kind, site, txt in refs.scan([(v, v + 1, v)])[v]:
+            f = refs.func_at(site)
+            print("%-8s 0x%06X %-40s fn=%s" % (kind, site, txt, "0x%X" % f[0] if f else "-"))
+        return
+    ents = parse_arrays()
+    if a.tu:
+        ents = [e for e in ents if a.tu.replace("\\", "/") in e[0]]
+    addrs, known = address_book({e[3] for e in ents})
+    ranges = {}
+    for e in ents:
+        if e[3] in addrs:
+            ad, size = addrs[e[3]]
+            if size is None or e[4]:
+                i = bisect.bisect_right(known, ad)
+                size = min((known[i] - ad) if i < len(known) else 0x2000, 0x2000)
+                size = max(size, 1)
+            ranges[ad] = max(ranges.get(ad, 0), size)
+    # non-overlapping ranges
+    rl = []
+    for ad in sorted(ranges):
+        hi = ad + ranges[ad]
+        if rl and rl[-1][1] > ad:
+            rl[-1] = (rl[-1][0], ad, rl[-1][2])
+        rl.append((ad, hi, ad))
+    hits = refs.scan(rl)
+    # every address-taking reference into the data area, to find the nearest one below each global: a global
+    # whose plain direct accesses sit a little above an address the game does take is usually a field of an
+    # escaping object (0x44D158 g_numGoalsDone is profile 0x44CB20 + 0x638; esc305: unescaping it lost 2 MATCHes)
+    allh = refs.scan([(0x36B7C0, 0x780000, 0)])[0]
+    taken = []
+    for kind, site, txt in allh:
+        if kind in ("imm", "lea", "data", "code?"):
+            for tok in re.findall(r"0x[0-9a-f]+", txt):
+                v = int(tok, 16)
+                if 0x36B7C0 <= v < 0x780000:
+                    taken.append(v)
+    taken = sorted(set(taken))
+
+    def near(ad):
+        """'0xBASE+0xD' for the nearest address the game takes at or below ad (within NEAR), else ''"""
+        i = bisect.bisect_right(taken, ad) - 1
+        if i >= 0 and ad - taken[i] <= NEAR:
+            return "0x%06X+0x%X" % (taken[i], ad - taken[i])
+        return ""
+    prog = json.load(open(os.path.join(ROOT, "build", "progress.json")))["files"]
+    rows = []
+    for drv, arr, ent, name, member in ents:
+        tu = tu_of(drv)
+        if name not in addrs:
+            rows.append([drv, tu or "(header)", arr, ent, name, "", "", int(member), "UNKNOWN-ADDR", 0, 0, 0, 0, "", ""])
+            continue
+        ad = addrs[name][0]
+        size = dict((r[0], r[1] - r[0]) for r in rl)[ad]
+        h = hits.get(ad, [])
+        nd = sum(1 for k in h if k[0].startswith(("direct", "indexed")))
+        nst = sum(1 for k in h if k[0].endswith("-st"))
+        na = [k for k in h if k[0] in ("imm", "lea", "code?")]
+        ndata = sum(1 for k in h if k[0] == "data")
+        cls = "ADDR-TAKEN" if (na or ndata) else (("DIRECT-RW" if nst else "DIRECT-RO") if nd else "NO-REFS")
+        nm = []
+        if tu and tu in prog:
+            for vs, st in (prog[tu].get("results") or {}).items():
+                if st == "MATCH":
+                    continue
+                f = refs.func_at(int(vs, 16))
+                if f and any(f[0] <= k[1] < f[0] + f[1] for k in h):
+                    nm.append(vs)
+        sites = ";".join("%s@0x%X" % (k[0], k[1]) for k in (na + [k for k in h if k[0] == "data"])[:6])
+        rows.append([drv, tu or "(header)", arr, ent, name, "0x%06X" % ad, "0x%X" % size, int(member), cls, nd,
+                     nst, len(na), ndata, sites, ",".join(sorted(nm)), near(ad)])
+    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    hdr = ["driver", "tu", "array", "entry", "global", "addr", "size", "member", "class", "n_direct", "n_store",
+           "n_addr", "n_data", "addr_sites", "nonmatching", "near_taken"]
+    with open(a.out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh, delimiter="\t", lineterminator="\n")
+        w.writerow(hdr)
+        w.writerows(rows)
+    counts = {}
+    for r in rows:
+        counts[r[8]] = counts.get(r[8], 0) + 1
+    for r in rows:
+        if (a.cls and r[8] != a.cls) or (a.nm and not r[14]):
+            continue
+        if a.cls or a.nm:
+            print("\t".join(str(x) for x in r))
+    print("entries %d  %s  -> %s" % (len(rows), "  ".join("%s %d" % kv for kv in sorted(counts.items())), a.out))
+    dn = [r for r in rows if r[8] == "DIRECT-RW" and not r[7]]
+    print("DIRECT-RW plain globals %d, of them with NONMATCHING users %d (in %d TUs)" % (
+        len(dn), sum(1 for r in dn if r[14]), len({r[1] for r in dn if r[14]})))
+
+
+if __name__ == "__main__":
+    main()

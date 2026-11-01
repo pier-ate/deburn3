@@ -18,7 +18,8 @@
 extern "C" char g_feLoaderStorage[0x300];
 char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
-void *volatile g_escape011[] = { g_feLoaderStorage, &g_textBank, &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feCurrentScreen
+void *volatile g_escape011[] = { g_feLoaderStorage, &g_textBank, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer };
 
 // 0x152E0 CB3FrontEnd::StopMovie: this on the stack (ret 4).
 void CB3FrontEnd::StopMovie()

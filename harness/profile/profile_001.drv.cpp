@@ -64,7 +64,8 @@ extern char g_unlocked[];
 extern int g_profilePctA, g_profilePctB, g_numGoalsDoneB, g_goalExtraCount, g_44D14C;
 extern bool g_goalExtraCopy[10];
 extern int g_numCarsUnlocked;
-void *volatile harness_escape[] = { &g_vehicleDb, &g_fe_463C08, g_goalDoneCopy, &g_numGoalsDone, &g_raceState, g_unlocked, &g_44D14C, &g_profilePctA, &g_profilePctB, &g_numGoalsDoneB, &g_goalExtraCount, g_goalExtraCopy, &g_trackOpenCount, &g_numCarsUnlocked };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_463C08, g_trackOpenCount
+void *volatile harness_escape[] = { &g_vehicleDb, g_goalDoneCopy, &g_numGoalsDone, &g_raceState, g_unlocked, &g_44D14C, &g_profilePctA, &g_profilePctB, &g_numGoalsDoneB, &g_goalExtraCount, g_goalExtraCopy, &g_numCarsUnlocked };
 void AddClamped(SProfileRecord *record, int amount);
 void UpdateCupFlags();
 bool AllGoalsDoneFor(int key);

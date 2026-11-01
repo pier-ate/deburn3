@@ -20,8 +20,9 @@ bool g_blurEffectsOn;
 struct SBlurTune { float f[8]; char pad20[5]; unsigned char b25; };
 SBlurTune g_blurTune;
 int g_modelBlurResetState[6];
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_blurTune, g_blurEffectsOn
 void *volatile g_pinInit[] = { &g_debugVertexShader,
-                               g_blurVSProgram, (void *)&D3DDevice_CreateVertexShader, &g_blurEffectsOn, &g_blurTune, g_modelBlurResetState };
+                               g_blurVSProgram, (void *)&D3DDevice_CreateVertexShader, g_modelBlurResetState };
 
 void Init2DState() { g_initFp(); }      // 0x1C7150
 

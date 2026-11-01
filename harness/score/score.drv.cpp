@@ -230,7 +230,8 @@ float CRandom::Float()
     return (float)(unsigned)g_sinkm19;
 }
 void DetectAndScoreTailgating(CRaceProgress *p);
-void *volatile harness_escape_m19[] = { g_racerSlotObjs64B38C, &g_score3F75B4, &g_score3F75BC, &g_score3F75C0, &g_score3F75C4, &g_nextFlashPattern, &g_aiRandom };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_nextFlashPattern
+void *volatile harness_escape_m19[] = { g_racerSlotObjs64B38C, &g_score3F75B4, &g_score3F75BC, &g_score3F75C0, &g_score3F75C4, &g_aiRandom };
 
 void UnregisterScoreTuning();                   // 0x192320 (src/score/score.cpp)
 void RegisterScoreTuning();                     // 0x190430 (src/score/score.cpp; registers the score tuning)

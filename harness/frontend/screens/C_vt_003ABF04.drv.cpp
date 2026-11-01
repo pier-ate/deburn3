@@ -63,7 +63,8 @@ CRaceState g_raceState;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssSink[20] = 1; g_ssClob(); }
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[21] = 1; g_ssClob(); }
-void *volatile g_bdEscape[] = { g_fe_56C850, &g_fe_56D850, &g_feCaptionColour, &g_fe_56DF94, &g_raceState,
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56DF94
+void *volatile g_bdEscape[] = { g_fe_56C850, &g_fe_56D850, &g_feCaptionColour, &g_raceState,
                                 (void *)DrawFeCellFitA, (void *)FeDrawCellTextA };
 char g_feCameraTarget[16];
 CVec4 g_feColourSelected;

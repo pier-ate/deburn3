@@ -62,7 +62,8 @@ void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *
 // 0x1C28E0: scale2=EAX, font=ECX, size=XMM0, scale=XMM3, four on the stack (caller-pop); 8-aligned frame.
 const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f };
 float g_2dTextSlant = 0.25f;     // 0x752F70
-void *volatile g_slantEsc[] = { &g_2dTextSlant };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dTextSlant
+void *volatile g_slantEsc[] = { 0  };
 void *volatile g_esc;
 struct CFeStyledCell;
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);

@@ -56,5 +56,5 @@ CCarEntity   *g_playerCar;              // 0x0073C610
 bool          g_trailsPassB;           // 0x0045D190
 bool          g_trailsPassA;            // 0x0045D191
 bool g_752D81;                          // 0x00752D81
-void *volatile g_cfEscape[] = { &g_4D61D4, g_flowFlagsC20, &g_hudHidden, &g_playerCar,
-                                &g_trailsPassB, &g_trailsPassA, &g_752D81 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_trailsPassB, g_752D81, g_trailsPassA
+void *volatile g_cfEscape[] = { &g_4D61D4, g_flowFlagsC20, &g_hudHidden, &g_playerCar };

@@ -39,9 +39,10 @@ bool g_fe_5A3759;
 SStreamIndex *g_streamIndex;
 CMeshRenderer g_meshRenderer;
 SCrashPropTable g_crashPropTable;       // 0x737674
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_effectTarget
 void *volatile harness_escape[] = { &g_graphicsManager, &g_game.trackList, &g_game, &g_session,
                                     &g_numLocalRacers, &g_hudHidden, &g_752D33, &g_fe_5A3759,
-                                    &g_streamIndex, &g_meshRenderer, &g_environment, &g_effectTarget, &g_effectSavedTarget, g_entityMgrStorage };
+                                    &g_streamIndex, &g_meshRenderer, &g_environment, &g_effectSavedTarget, g_entityMgrStorage };
 
 typedef int (SVehicleFlags::*PFN_Flags)();
 PIN_METHOD(SVehicleFlags, Func_1A98D0, PFN_Flags);
@@ -138,7 +139,8 @@ CRoadSeg g_roadSegs[64];                // 0x60EA2C
 int g_localCountA;                      // 0x731F90
 CRaceState g_raceState;                 // 0x73A178
 CLocalSlot g_localSlotA;                // 0x667E90
-void *volatile harness_escapeWalls[] = { &g_raceState };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_raceState
+void *volatile harness_escapeWalls[] = { 0  };
 // 0x1AC430 BuildWalls: called by 0x1AB820 (this=ESI, player pushed).
 struct SDebugWallBuffer { void BuildWalls(int player); void GatherWalls(int player); };
 extern "C" __declspec(dllexport) void HarnessEntry6(void *buf, int player)

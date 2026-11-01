@@ -53,7 +53,8 @@ char g_saveFlowMasterStorage[0x40];
 #pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCStateMachine@@A=_g_saveFlowMasterStorage")
 CSaveDevice g_saveDevice;
 CFeHelpText g_fe_46889C;
-void *volatile g_flowEscape2[] = { &g_fe_463CE6, &g_fe_4D423D, &g_gameMode, &g_saveDevice, &g_fe_46889C };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_gameMode, g_fe_4D423D
+void *volatile g_flowEscape2[] = { &g_fe_463CE6, &g_saveDevice, &g_fe_46889C };
 // 0x6FCF0 Activate: this=ESI. 0x70400: this=ESI, key=ECX.
 bool C_vt_003ABE4C::Activate() { g_ssClob(); g_ssSink[0] = (int)this; g_ssClob(); g_ssSink[1] = (int)this; return true; }
 void C_vt_003ABE4C::Func_70400(int key)
@@ -89,7 +90,8 @@ void CB3MessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touc
 void CB3MessageBoxComponent::Slot0(int arg) {}
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
 void CB3PromptsComponent::Slot0(int arg) {}
-void *volatile g_flowEscape[] = { &g_fe_463CE5, &g_fe_463D50, &g_fe_463CE9, &g_fe_463CE8, &g_fe_464015, &g_fe_4A1D44, &g_fe_463C98, &g_vehicleUnlocked, &g_profileCopyB, &g_frontEndRequest };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_463CE5, g_fe_4A1D44
+void *volatile g_flowEscape[] = { &g_fe_463D50, &g_fe_463CE9, &g_fe_463CE8, &g_fe_464015, &g_fe_463C98, &g_vehicleUnlocked, &g_profileCopyB, &g_frontEndRequest };
 
 struct CFlowCtx2D { char pad00[0x2D]; bool m_2d; int m_2dPad; int m_2dPad2; };
 void FlowPickNext();

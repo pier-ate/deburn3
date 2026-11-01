@@ -132,7 +132,8 @@ CTexture *g_feTexture4646C8;
 unsigned short *g_feTextHeap;
 float g_fe_5720F0;
 int g_fe_572044;
-void *volatile g_esc4C8c[] = { &g_feTexDict.m_textureId, &g_feTexDict.m_layers, &g_feTextHeap, &g_fe_5720F0, &g_fe_572044 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5720F0, g_fe_572044, g_feTextHeap
+void *volatile g_esc4C8c[] = { &g_feTexDict.m_textureId, &g_feTexDict.m_layers };
 CVec4 g_feColourSelected;
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink[12] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"

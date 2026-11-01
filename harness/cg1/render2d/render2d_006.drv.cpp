@@ -267,7 +267,8 @@ static __declspec(noinline) void AllocSitePtr(CFeTexDict *dict, const short *lay
     g_sink = (int)dict->Alloc(parent, *lay + 1);
 }
 
-void *volatile harness_escape[] = { &g_feTexDict.m_layers, &g_2dTexture, &g_2dBoundTexture, &g_2dTexelBias };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture, g_2dTexelBias
+void *volatile harness_escape[] = { &g_feTexDict.m_layers, &g_2dTexture };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, void *mem, short layer, float x, float y,
                                                    CSpriteView *view, int count, CVec4 *col, CFeSpriteDef *spr,

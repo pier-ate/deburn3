@@ -25,8 +25,8 @@ C2DTexture *g_boostSpriteTex;
 float g_spriteTuneA, g_spriteTuneB, g_spriteTuneC;
 C2DTexture *g_2dTexture, *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
-void *volatile g_boostSpriteEsc[] = { &g_boostSpriteTex, &g_spriteTuneA, &g_spriteTuneB, &g_spriteTuneC,
-                                      &g_2dTexture, &g_2dBoundTexture, &g_2dBatchCount, (void *)&D3DDevice_SetPalette };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostSpriteTex, g_2dTexture, g_spriteTuneC, g_spriteTuneA, g_spriteTuneB, g_2dBatchCount, g_2dBoundTexture
+void *volatile g_boostSpriteEsc[] = { (void *)&D3DDevice_SetPalette };
 void Flush2D() { g_hook(0); g_2dBatchCount = 0; }
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *pal) { g_esc = pal; g_hook(stage); }
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
@@ -47,7 +47,8 @@ float g_boostAlpha;
 // 0x4D130 reads these tuning floats.
 float g_boostMsgX, g_boostMsgSlide, g_boostMsgRise, g_boostMsgDrop, g_boostMsgRange = 5.0f;
 // &g_boostMsgX stays unescaped: the game loads it ahead of the m->next/m_msgList stores (address never taken).
-void *volatile g_boostMsgEsc[] = { &g_boostMsgSlide, &g_boostMsgRise, &g_boostMsgDrop, &g_boostMsgRange };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostMsgDrop
+void *volatile g_boostMsgEsc[] = { &g_boostMsgSlide, &g_boostMsgRise, &g_boostMsgRange };
 SBoostMsgSrc g_msgSrc;
 // 0x4D310 (MessagesUpdate) is the game's caller of 0x4D130: it needs a provider frame (calls with this=EDI).
 // 0x4D130 call sites: `this` in EDI, idx in EAX, src in EDX, `now` pushed, dt in XMM3.
@@ -158,4 +159,5 @@ float g_bf454 = 1.0f;
 C2DTexture *g_boostPipTex;
 float g_bfSignStyle[8];
 CB3HUDManager g_hudManager;             // 0x0054F900
-void *volatile g_drawGlowEsc[] = { &g_bf3F8, &g_bf3FC, &g_bf3BC, &g_bf454, &g_boostPipTex, g_bfSignStyle, &g_hudManager };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf3BC, g_bf3F8, g_bf3FC, g_bf454
+void *volatile g_drawGlowEsc[] = { &g_boostPipTex, g_bfSignStyle, &g_hudManager };

@@ -2730,7 +2730,8 @@ void CB3SatNavComponent::Func_E09F0()
     }
 }
 
-// FUNCTION: 0x000e0ca0 ?Func_E0CA0@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc288 16 -> 8: the offset pair stored through a
+// FUNCTION: 0x000e0ca0 ?Func_E0CA0@CB3SatNavComponent@@QAEXXZ
+// MATCH since esc305 un-escaped the driver's never-address-taken globals. Older notes: (esc288 16 -> 8:the offset pair stored through a
 // `CVec2 *off` view like the scale pair (the +0x20 store now lands before the second cvt); left: only the dead [ebp-0x10] copy
 // of the second lookup's x, which the game stores right after +0x24 and ours after the g_fe4A1D64 store; tried (esc288): off view
 // declared at the top (8), `= CVec2(nx, ny)` (30), off->y computed in place (111), g_fe4A1D64 after 9B4/9B8 (15), nx store
