@@ -303,7 +303,7 @@ extern bool         g_flag3F7B14;       // 0x003F7B14
 extern int          g_frameInterval;    // 0x0049C11C 20 (50 Hz) or 16 frames per second step
 extern int          g_499E48;           // 0x00499E48
 extern int          g_profileResets;    // 0x0044CFC0 (g_goalSet+4)
-extern char         g_saveSpaceFree[];  // 0x0044CB20
+extern char         g_profileBuf44CB20[];       // 0x0044CB20 (esc287: was misnamed g_saveSpaceFree = 0x44CB18)
 extern char         g_eaTraxMem[];      // 0x0045B9E0
 extern const CStateEntry g_menuStateTable[];    // 0x0038A8F0
 extern CStateClock  g_stateClock;       // 0x004AE1E0
@@ -314,7 +314,12 @@ inline void operator delete(void *, void *, int) throw() {}
 struct CSlotZero { virtual void Reset(); };     // the embedded objects' slot 0
 #define RESET_AT(off)   reinterpret_cast<CSlotZero *>(p + (off))->Reset()
 
-// FUNCTION: 0x00015a60 (NONMATCHING sv57_10: 21 -> 13 by g_frameCount = 0 inside each g_pal50Hz arm + CFrameTimer *timer local; left: CgsID 0x2AE38 halves stored lo-first (two int stores hi-first = 25, worse), lea queue EAX vs EDX, InitSpriteView ecx/edx setup order; best score 13. esc91: score 66 -> 21.Members for every field the game schedules freely (esc87 rule); the callee-saved pushes (push esi/edi) sit right after the last char*-aliased store above them, so 0x2E20A and the id stay RaceField stores (members let the pushes rise to the top). Left: id stored lo-then-hi (game hi-then-lo; split int stores move hi above push esi), g_frameCount store above `lea esi/push ebx`, CLoadQueue ctor this=EAX (game EDX; its own NONMATCHING in core/loadqueue.cpp, real body used as the stand-in), InitSpriteView's ECX/EDX set-up order; esc222: idHi/idLo member stores hi-first (18: push edi rises above both), idHi member + RaceField<int> lo (17: hi above push esi); a pinned __fastcall sink taking the ctor's `this` as 2nd arg in the CLoadQueue stand-in still gives this=EAX (no change))
+// FUNCTION: 0x00015a60 (NONMATCHING esc287: 12 -> 6, only InitSpriteView's ECX/EDX set-up order left, and that
+// is esc268's pending twod.h merge item (`__stdcall InitSpriteView(nodeCount, totalSize, ...)`, unpinned, body
+// homing totalSize=ECX): MATCH in the scratch harness build/agent_esc287/go with it; fixed here: the 0x2AE38 id
+// is the CRandomGen (0x15510) state, stored through a CRandomGen pointer m_b first (the game's hi-first order,
+// pushes in place), the three this=EAX stand-ins unfolded, g_profile = 0x44CB20 (was 0x44CB18, a misnamed
+// extern: behaviour fix, also in LoadStep). Earlier, sv57_10: 21 -> 13 by g_frameCount = 0 inside each g_pal50Hz arm + CFrameTimer *timer local; left: CgsID 0x2AE38 halves stored lo-first (two int stores hi-first = 25, worse), lea queue EAX vs EDX, InitSpriteView ecx/edx setup order; best score 13. esc91: score 66 -> 21.Members for every field the game schedules freely (esc87 rule); the callee-saved pushes (push esi/edi) sit right after the last char*-aliased store above them, so 0x2E20A and the id stay RaceField stores (members let the pushes rise to the top). Left: id stored lo-then-hi (game hi-then-lo; split int stores move hi above push esi), g_frameCount store above `lea esi/push ebx`, CLoadQueue ctor this=EAX (game EDX; its own NONMATCHING in core/loadqueue.cpp, real body used as the stand-in), InitSpriteView's ECX/EDX set-up order; esc222: idHi/idLo member stores hi-first (18: push edi rises above both), idHi member + RaceField<int> lo (17: hi above push esi); a pinned __fastcall sink taking the ctor's `this` as 2nd arg in the CLoadQueue stand-in still gives this=EAX (no change))
 // Initialises the game object: clears its flags, remembers the main thread, constructs the singletons
 // (status table, options, load queue, graphics manager, app state, net session, entity manager, menu
 // flow, save job, value database) and resets the embedded mode objects and both player flows.
@@ -336,7 +341,9 @@ void CB3Game::Init()
     trackList.count = 0;
     trackListLoaded = false;
     RaceField<bool>(this, 0x2E20A) = false;
-    RaceField<CgsID>(this, 0x2AE38) = 0x02B9D6F8FD462907ui64;
+    CRandomGen *rng = reinterpret_cast<CRandomGen *>(p + 0x2AE38);
+    rng->m_b = 0x02B9D6F8;
+    rng->m_a = (int)0xFD462907;
     bootState = 1;
     g_threads[0].handle = 0;
     g_threads[1].handle = 0;
@@ -399,7 +406,7 @@ void CB3Game::Init()
     *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_menuFlow) + 0x968) = 0;
     g_menuFlow.CStateMachine::Init((int)this, g_menuStateTable, &g_stateClock);
     g_profileResets = 0;
-    g_profile = reinterpret_cast<SProfileRecord *>(g_saveSpaceFree);
+    g_profile = reinterpret_cast<SProfileRecord *>(g_profileBuf44CB20);
     g_saveJob.Setup();
     {
         CValueDB *db = reinterpret_cast<CValueDB *>(p + 0x83E0);
@@ -585,8 +592,8 @@ bool CB3Game::LoadStep()
         LoadWaterTextures((CTexture **)&g_graphicsManager.m_trailPS + 0x28 / 4);
         if (!InitGlassOverlay(&g_graphicsManager))
             return false;
-        ResetProfile((SProfileRecord *)g_saveSpaceFree);
-        g_profile = (SProfileRecord *)g_saveSpaceFree;
+        ResetProfile((SProfileRecord *)g_profileBuf44CB20);
+        g_profile = (SProfileRecord *)g_profileBuf44CB20;
         if (!ResetRecords(reinterpret_cast<SRecords *>(&g_progress)))
             return false;
         RaceField<int>(this, 0x2E1E8) = 9;

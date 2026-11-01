@@ -761,7 +761,10 @@ struct CFlowRecordS
 // 0x1942F0 (no src yet): true when `a` is ahead of `b` (b=EDI, a=ESI).
 bool RacerAhead(CRaceProgress *b, CRaceProgress *a);
 
-// FUNCTION: 0x00164200 (NONMATCHING: esc203 213 -> 14: RacerAhead stand-in with the game's body (104), no car local: e->m_car reloaded per use as in the game (68), the LapDistance stand-in clobbers XMM0-3 like the game (55), the .rdata const objects g_k38994C/3A2928/3A2808/3A340C opaque in the harness (19; mph loaded once into XMM0), pa before pb (17), one return of `score` (14); left: `score += g_k3A2928` loads the object into XMM0 and adds XMM4 where the game adds the memory operand into XMM4 (`score = g + score` same); earlier esc40: the plain GetLapProgress 0x194400 (R6e))
+// FUNCTION: 0x00164200
+// esc287: MATCH with plain `100.0f` literals for both 0x3A2928 uses (the opaque g_k3A2928 object made
+// `score += k` load k into a register; a literal is added as the memory operand).
+// History (esc203 213 -> 14: RacerAhead stand-in with the game's body (104), no car local: e->m_car reloaded per use as in the game (68), the LapDistance stand-in clobbers XMM0-3 like the game (55), the .rdata const objects g_k38994C/3A2928/3A2808/3A340C opaque in the harness (19; mph loaded once into XMM0), pa before pb (17), one return of `score` (14); left: `score += g_k3A2928` loads the object into XMM0 and adds XMM4 where the game adds the memory operand into XMM4 (`score = g + score` same); earlier esc40: the plain GetLapProgress 0x194400 (R6e))
 // Scores how interesting an entry's car is for the flow camera (e=EAX, rec on the stack, ret 4).
 float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
 {
@@ -772,14 +775,14 @@ float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
     if ((k == 1 || k == 2 || k == 3 || k == 4) && e->m_50 > 0.0f && 1.0f > e->m_54)
         score = e->m_car->m_speed * g_k38994C * 2.0f + score;
     if (e->m_car == rec->m_curCar) {
-        score += g_k3A2928;
+        score += 100.0f;
     } else {
         switch (e->m_car->m_kind) {
         case 1:
         case 2:
         case 3:
             if (g_game.IsShowingReplay()) {
-                score = g_k3A2928;
+                score = 100.0f;
             } else {
                 CFlowCarS *other = rec->m_curCar;
                 CFlowCarS *car = e->m_car;

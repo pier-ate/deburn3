@@ -35,7 +35,7 @@ bool g_flag3F7B14;
 int  g_frameInterval;
 int  g_499E48;
 int  g_profileResets;
-char g_saveSpaceFree[0x400];
+char g_profileBuf44CB20[0x400];
 char g_eaTraxMem[0x400];
 extern const CStateEntry g_menuStateTable[];
 const CStateEntry g_menuStateTable[1] = {};
@@ -47,7 +47,7 @@ CFeFade g_feFade;
 CSaveJob g_saveJob;
 SProfileRecord *g_profile;
 CValueDB *g_valueDB;
-void *volatile g_initEscape[] = { g_threads, g_idBlock, &g_frameCountNext, &g_flag3F7B14, &g_frameInterval, &g_499E48, &g_profileResets, g_saveSpaceFree, g_eaTraxMem, &g_carSlots, &g_eaTraxDisplay, &g_feFade, &g_saveJob, &g_profile, &g_valueDB, &g_frameStep };
+void *volatile g_initEscape[] = { g_threads, g_idBlock, &g_frameCountNext, &g_flag3F7B14, &g_frameInterval, &g_499E48, &g_profileResets, g_profileBuf44CB20, g_eaTraxMem, &g_carSlots, &g_eaTraxDisplay, &g_feFade, &g_saveJob, &g_profile, &g_valueDB, &g_frameStep };
 
 // 0x13B20: block=EAX (real body).
 void FillInvalidIds(int *p)
@@ -117,13 +117,15 @@ void CLoadQueue::Init()
 }
 
 // 0x3C8A0: this=EAX, clobbers everything.
-void CGraphicsManager::Construct() { g_sinkI = *(int *)this; g_fp(); }
+// esc287: the three this=EAX stand-ins (0x3C8A0, 0xFC420, 0x21C20) get distinct tails; identical bodies were
+// folded into one function by the linker and the harness reported "addresses map inconsistently".
+void CGraphicsManager::Construct() { g_sinkI = *(int *)this; g_fp(); g_sinkI = 1; }
 
 // 0x13EB0: this=ESI.
 void CAppState::Init() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 5; }
 
 // 0xFC420: this=EAX.
-void CNetSession::Func_FC420() { g_sinkI = *(int *)this; g_fp(); }
+void CNetSession::Func_FC420() { g_sinkI = *(int *)this; g_fp(); g_sinkI = 2; }
 
 // 0x1A9C50: this on the stack, ret 4.
 void CB3World::Construct() { CONV_STACK_THIS(); g_fp(); g_sinkI = 6; }
@@ -146,7 +148,7 @@ void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, 
 PIN_FUNC(InitSpriteView);
 
 // 0x21C20: this=EAX.
-void CSaveJob::Setup() { g_sinkI = *(int *)this; g_fp(); }
+void CSaveJob::Setup() { g_sinkI = *(int *)this; g_fp(); g_sinkI = 3; }
 
 // 0x1673E0: index=EAX, this=ECX.
 void CPlayerFlow::Setup(int index) { g_sinkI = index; g_escI = this; g_fp(); }
