@@ -73,7 +73,7 @@ enum EJoinState
 class CPeerJoin
 {
 public:
-    void OnPacket(int type, int from, unsigned short value, unsigned short port);  // 0x1BED00
+    void OnPacket(int from, unsigned short port, unsigned short value, int type);  // 0x1BED00
     void OnIdle(int type, int from, unsigned short port);                          // 0x1BEA90
     void OnHosting(int type, int from, unsigned short port);                       // 0x1BEAE0
     void OnJoining(int type, int from, unsigned short port);                       // 0x1BEC20

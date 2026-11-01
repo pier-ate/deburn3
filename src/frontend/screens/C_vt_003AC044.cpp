@@ -29,8 +29,7 @@ extern int g_fe_463B20;                 // 0x00463B20 the player slot (0/1) bein
 extern unsigned char g_fe_463C63;       // 0x00463C63
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
-void FormatOneString(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst);   // 0x72290 (below)
-
+void FormatOneString(UTF16 *dst, const UTF16 *const *arg, const UTF16 *fmt);   // 0x72290 (below)
 // esc66 (esc44 wrapper): called straight from the aligned bodies of Slot0 0x71AF0 and OpenCarShow 0x717B0,
 // FeVehicleIndexInClass 0xBCA70's callee CIdList::CountOfClass 0x1574A0 lost EBX in the final link.
 static __forceinline int CarShowIndexInClass(CgsID id)
@@ -44,7 +43,7 @@ static __forceinline void CarShowFillList(int cls, int mode, int sel, int n, boo
 static __forceinline void CarShowPageForward() { g_widgetMgr.m_w61C0.BeginPageForward(); }
 static __forceinline void CarShowPageBack() { g_widgetMgr.m_w61C0.BeginPageBack(); }
 
-// FUNCTION: 0x00071f30 (NONMATCHING frame/prologue now = game; only the FormatOneString arm differs: game loads fmt into ECX then heap into EAX, ours loads heap into ECX, fmt into EAX + extra mov ecx,eax; tried: 5 statement orders of arg/fmt/dst/heap+=, fmt inline in the call, args[1] array, index/bank copy locals, dst+0x29 / byte-pointer heap bump, inline FeFormatHeaderText helper = same 36; esc157: FormatOneString(arg, dst, fmt) parameter order (FormatOneString still MATCH, 36); suspect: allocation tie on the ECX-bound fmt vs heap temp; esc170: no WStrFormat EBX symptom here (FormatOneString's args are EAX/ECX/EDX); `g_feTextHeap = dst + 0x29` 46, with dst read first 92, with fmt read after the bump 56, in both arms 60; best score 36)
+// FUNCTION: 0x00071f30 (NONMATCHING frame/prologue now = game; only the FormatOneString arm differs: game loads fmt into ECX then heap into EAX, ours loads heap into ECX, fmt into EAX + extra mov ecx,eax; tried: 5 statement orders of arg/fmt/dst/heap+=, fmt inline in the call, args[1] array, index/bank copy locals, dst+0x29 / byte-pointer heap bump, inline FeFormatHeaderText helper = same 36; esc157: FormatOneString(arg, dst, fmt) parameter order (FormatOneString still MATCH, 36); suspect: allocation tie on the ECX-bound fmt vs heap temp; esc170: no WStrFormat EBX symptom here (FormatOneString's args are EAX/ECX/EDX); `g_feTextHeap = dst + 0x29` 46, with dst read first 92, with fmt read after the bump 56, in both arms 60; esc313: FormatOneString declared (dst, arg, fmt) per esc293 (the game sets ECX, then EAX, then EDX) 37 -> 33, FormatOneString still MATCH, and the driver's second direct call removed (the game has one call site); left: the game loads fmt into ECX before the heap (heap in EAX), ours heap into ECX first and fmt after the heap store. tried after: fmt inline, fmt first, forceinline heap-alloc helper, escaping g_feTextHeap (36, not justified: DIRECT-RW); best score 33)
 // Sets the page header text (widget g_widgetMgr+0xA98, style 0xE) for the screen opened with `mode`
 // and `id` (Show 0x717B0 stores both): a lobby page title when an id is given, else a per-mode text.
 void __fastcall FeSetScreenHeader(int mode, CgsID id)
@@ -78,7 +77,7 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
                 const UTF16 *fmt = g_textBank->strings[0x9CE];
                 UTF16 *dst = g_feTextHeap;
                 g_feTextHeap += 0x29;
-                FormatOneString(&arg, fmt, dst);
+                FormatOneString(dst, &arg, fmt);
                 g_widgetMgr.m_w0A98.SetText(0xE, dst);
             }
         } else {
@@ -100,7 +99,7 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
 
 // FUNCTION: 0x00072290
 // Formats `fmt` with one string argument (*arg, or an empty string when it is null) into dst.
-void FormatOneString(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst)
+void FormatOneString(UTF16 *dst, const UTF16 *const *arg, const UTF16 *fmt)
 {
     SWStrArg a;
     a.buf[0] = 0;

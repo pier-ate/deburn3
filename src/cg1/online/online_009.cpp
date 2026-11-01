@@ -55,13 +55,13 @@ void __stdcall ClearPendingSends(CPeerJoin *join)
     }
 }
 
-// FUNCTION: 0x001bea60  (NONMATCHING: arg set-up for OnPacket 0x1BED00 differs because OnPacket's own convention is wrong in our build - game type=ECX from=ESI port=EAX, ours type=ESI from=EAX port=ECX - and the flags byte is in BL vs AL; tried: OnPacket variants - wrapping if, switch on type, copy locals, decl orders, inline OnStarting helper, dropping the value slot - all tie or worse; suspect: fix OnPacket's register tie first, then this follows; best score 36)
+// FUNCTION: 0x001bea60  (NONMATCHING: esc313: the game passes m_value (+0xC) in OnPacket's stack slot and m_port (+0x14) in EAX = port; the earlier body swapped them (behaviour bug, fixed). OnPacket declared (from, port, value, type) so the game's ECX-type-first set-up order follows (esc293): 36 -> 31. Left: the game keeps the flags byte in BL and stores it after the argument loads (value loaded by movzx into ESI and pushed); ours stores AL first. tried: flags local, argument locals before the store, a 1-bit bitfield, value as int (37); best score 31)
 void __cdecl JoinPacketCallback(SJoinPacket *packet, int unused, CPeerJoin *join)
 {
     if (!(packet->m_flags & 1))
         return;
     packet->m_flags &= ~1;
-    join->OnPacket(packet->m_type, packet->m_from, packet->m_port, packet->m_value);
+    join->OnPacket(packet->m_from, packet->m_port, packet->m_value, packet->m_type);
 }
 
 // FUNCTION: 0x001bea90
@@ -184,8 +184,10 @@ void CPeerJoin::OnRestarting(int from, int type, unsigned short port)
 }
 
 // FUNCTION: 0x001bed00
-// (formerly not matching: : register assignment of the arguments (game: type=ECX, from=ESI, port=EAX; here type=ESI, from=EAX, port=ECX); the tail-call structure matches; M38: declaration orders (from, port, value, type) and (port, type, from, value) give the identical allocation, the body decides, not the order; sv52_09 tried: wrapping if + breaks (16, kept), (from, type, ...) decl+caller swap (16), no value-slot pin (worse), switch(type) in STARTING arm (worse), int port copy (worse); suspect: which of the 3 params is pushed out to ESI is an allocator tie, maybe a different STARTING-arm source; best score 16)
-void CPeerJoin::OnPacket(int type, int from, unsigned short value, unsigned short port)
+// esc313: declared (from, port, value, type): the only caller (0x1BEA60) sets ECX=type first, so type is
+// the last declared register arg (esc293); still MATCH. value is the stack slot (packet +0xC, unused).
+// (formerly not matching:: register assignment of the arguments (game: type=ECX, from=ESI, port=EAX; here type=ESI, from=EAX, port=ECX); the tail-call structure matches; M38: declaration orders (from, port, value, type) and (port, type, from, value) give the identical allocation, the body decides, not the order; sv52_09 tried: wrapping if + breaks (16, kept), (from, type, ...) decl+caller swap (16), no value-slot pin (worse), switch(type) in STARTING arm (worse), int port copy (worse); suspect: which of the 3 params is pushed out to ESI is an allocator tie, maybe a different STARTING-arm source; best score 16)
+void CPeerJoin::OnPacket(int from, unsigned short port, unsigned short value, int type)
 {
     {
         const void *valueAddr = &value;

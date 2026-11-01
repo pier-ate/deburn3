@@ -15,7 +15,7 @@
 #include "frontend/C_vt_003AB4E8.h"
 #include "audio/sfxplayer.h"
 
-void FormatOneString(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst);
+void FormatOneString(UTF16 *dst, const UTF16 *const *arg, const UTF16 *fmt);
 void __fastcall FeSetScreenHeader(int mode, CgsID id);
 
 int g_gameMode, g_fe_463AFC, g_fe_463B20;
@@ -131,7 +131,6 @@ C_vt_003AC044 g_slot0Screen;            // keeps the vtable (and Slot0) alive
 C_vt_003AC044 *volatile g_pScreen = &g_slot0Screen;
 extern "C" __declspec(dllexport) void HarnessEntry(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst, int mode, CgsID id)
 {
-    FormatOneString(arg, fmt, dst);
     FeSetScreenHeader(mode, id);
     g_pScreen->Func_720B0();
     g_pScreen->Slot0();
