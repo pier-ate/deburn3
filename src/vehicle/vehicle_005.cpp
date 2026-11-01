@@ -73,7 +73,7 @@ void CPlayerCar::FUN_10EF80()
     m_1446 = m_input->m_1A26 != 0;
 }
 
-// FUNCTION: 0x0010efb0 (NONMATCHING the game keeps the first false-return block inline after the WorldSectionAt test (jge over it) while ours merges all false returns into one tail jump; edi holds &m_matrix->row[3] instead of the matrix; tried: nested ifs, early returns, separate early returns (63), goto fail label, result variable, return-expression forms, _mm_sub_ps direct, row copies, row pointer local, forceinline dist/section/tail helpers, ref/cast matrix, int sec local, input local, disabled-check-first, speed in else-if, bool-literal tails; suspect: the game's fail blocks are source-different copies merged late, or a live mat value we lack; best score 63)
+// FUNCTION: 0x0010efb0 (NONMATCHING the game keeps the first false-return block inline after the WorldSectionAt test (jge over it) while ours merges all false returns into one tail jump; edi holds &m_matrix->row[3] instead of the matrix; tried: nested ifs, early returns, separate early returns (63), goto fail label, result variable, return-expression forms, _mm_sub_ps direct, row copies, row pointer local, forceinline dist/section/tail helpers, ref/cast matrix, int sec local, input local, disabled-check-first, speed in else-if, bool-literal tails; suspect: the game's fail blocks are source-different copies merged late, or a live mat value we lack; best score 63. 2026-11-01: now 15 with the ddc01 body (only diff: the game keeps mat in edi and reads [edi+0x30], ours CSEs &row[3]); ddc01 read row[(bool)3] = row[1], which scored 1 but read the wrong row (reverted); m_matrix->row[3] re-read: 61 and loses 2 MATCHes in the TU)
 bool CPlayerCar::FUN_10EFB0()
 {
     CMatrix *mat = m_matrix;
@@ -84,7 +84,7 @@ bool CPlayerCar::FUN_10EFB0()
         return false;
     }
     register CVec4 buf;
-    float distSq = LengthSq(Vec4Sub(*g_racerFirst->GetPos(&buf), (mat->row[(bool) 3])));
+    float distSq = LengthSq(Vec4Sub(*g_racerFirst->GetPos(&buf), mat->row[3]));
     if (m_input->m_1AA0) {
         if (19600.0f < distSq) {
             return false;
