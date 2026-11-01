@@ -8,6 +8,11 @@ A bulk mechanical rewrite for when a function's real parameter order turns out t
 
 Dry run by default: lists every site it would change (file:line, receiver, old -> new). --apply writes.
 
+--rename NEW also renames NAME at every matched site (esc270: the out-of-line definitions
+`CFeTexDict::Alloc(int parent, int layer)` -> `CFeTexDict::AllocNode(int layer, int parent)`, with
+--receiver "^:*CFeTexDict$" so only the qualified definitions are touched, while the call sites keep
+calling a forceinline Alloc(parent, layer) wrapper). Tests: python tools/test_swapargs.py
+
 What counts as a site: the identifier NAME at a word boundary followed by `(`, outside comments and
 string/char literals (calls inside #define bodies are included). The text before it decides the form:
   bare      `Free(`                    receiver ''
@@ -155,7 +160,7 @@ def split_ws(s):
     return s[:a], core, s[a + len(core):]
 
 
-def rewrite(text, name, arity, order, recv_re, excl_re, path, report):
+def rewrite(text, name, arity, order, recv_re, excl_re, path, report, rename=None):
     mask = code_mask(text)
     pat = re.compile(r'(?<![A-Za-z_0-9])' + re.escape(name) + r'\s*\(')
     edits = []
@@ -177,6 +182,8 @@ def rewrite(text, name, arity, order, recv_re, excl_re, path, report):
         parts = [split_ws(text[s:e]) for s, e in spans]
         if any(not c for _, c, _ in parts):
             continue
+        if rename:
+            edits.append((m.start(), m.start() + len(name), rename))
         for k, src in enumerate(order):
             if src != k:
                 s, e = spans[k]
@@ -186,7 +193,8 @@ def rewrite(text, name, arity, order, recv_re, excl_re, path, report):
         old = text[m.start():close + 1]
         moved = [k for k, src in enumerate(order) if src != k]
         report.append((path, line, op + recv if recv else '(bare)', ' '.join(old.split()),
-                       ', '.join(parts[k][1] for k in moved), ', '.join(parts[order[k]][1] for k in moved)))
+                       ', '.join(parts[k][1] for k in moved), ', '.join(parts[order[k]][1] for k in moved)
+                       + (f'; {name} -> {rename}' if rename else '')))
     if not edits:
         return text, 0
     edits.sort()
@@ -223,8 +231,13 @@ def main():
     ap.add_argument('--receiver', help='regex the receiver text must match (use ^$ for bare calls only)')
     ap.add_argument('--exclude-receiver', help='regex of receivers to skip')
     ap.add_argument('--exclude-file', help='regex of file paths to skip')
+    ap.add_argument('--rename', metavar='NEW',
+                    help='also rename NAME to NEW at every matched site (same --receiver/--arity filter; '
+                         'use --order 0 1 .. for a rename without a reorder)')
     ap.add_argument('--apply', action='store_true', help='write the files (default: dry run)')
     a = ap.parse_args()
+    if a.rename is not None and not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', a.rename):
+        ap.error('--rename must be an identifier')
     if a.order:
         if sorted(a.order) != list(range(a.arity)):
             ap.error('--order must be a permutation of 0..arity-1')
@@ -243,7 +256,7 @@ def main():
         with open(path, 'r', encoding='utf-8', errors='surrogateescape', newline='') as f:
             text = f.read()
         report = []
-        new, n = rewrite(text, a.name, a.arity, order, recv_re, excl_re, norm, report)
+        new, n = rewrite(text, a.name, a.arity, order, recv_re, excl_re, norm, report, a.rename)
         for (p, line, recv, old, ci, cj) in report:
             print(f'{p}:{line}: [{recv}] {old}   ({ci} <-> {cj})')
         if n:
