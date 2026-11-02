@@ -349,11 +349,11 @@ static __forceinline void Clear6(int *p)
     memset(p, 0, 6 * sizeof(int));
 }
 
-// FUNCTION: 0x00110420 ResetEntityTable (NONMATCHING register allocation of the prologue: the game holds -1 in EAX and 0 in EDX across the 28 net-stamp tests and the 0..5 zero loops use ESI/EDI copies of the pointer (inlined 6-dword clear), ours holds -1 in ESI and 0 in EAX and keeps the loop pointer in ECX; convention (EBX table, and esp,-16 via a dead CVec4) and body shape are otherwise alike; tried: stack-param/ALIGN_PROVIDER, dead CVec4 local, Clear6 forceinline, do-while loops)
+// FUNCTION: 0x00110420 ResetEntityTable (NONMATCHING best score 73 (esc319: 91 -> 73: returns bool true (the game ends `mov al,1`; behaviour fix), the cue-section loop runs on its own copy `sec` of start (start then stays in EAX to the join, spilled once), and `(start = blk->section) > 0` then start-- (dec eax, not lea); left: the i-loop of the cue walk: ours hoists g_cueCounts[sec] out of it (the game reloads [esp+8] and the row each i, so ours pads/jmps an aligned head), g_localCountA in EDI/ECX vs the game's ESI/EAX, the xor eax,eax before the -1 store); older: register allocation of the prologue: the game holds -1 in EAX and 0 in EDX across the 28 net-stamp tests and the 0..5 zero loops use ESI/EDI copies of the pointer (inlined 6-dword clear), ours holds -1 in ESI and 0 in EAX and keeps the loop pointer in ECX; convention (EBX table, and esp,-16 via a dead CVec4) and body shape are otherwise alike; tried: stack-param/ALIGN_PROVIDER, dead CVec4 local, Clear6 forceinline, do-while loops)
 // Resets the whole entity table of the world (the argument is the table, in EBX): clears the net stamps,
 // the car records and the slot pools, binds every racer's slot and adds the crash-cue slots of the
 // sections around the local player.
-void ResetEntityTable(CVehicleBank *bank)
+bool ResetEntityTable(CVehicleBank *bank)
 {
     char *b = (char *)bank;
     CVec4 align;                        // dead: the game realigns this frame (and esp,-16)
@@ -515,18 +515,19 @@ void ResetEntityTable(CVehicleBank *bank)
             int id = ((char *)local)[0x216];
             n = 19;
             SStreamBlock *blk;
-            if (id >= 0 && (blk = g_worldStreams[0].ReadyB(id)) != 0 && blk->section > 0)
-                start = blk->section - 1;
+            if (id >= 0 && (blk = g_worldStreams[0].ReadyB(id)) != 0 && (start = blk->section) > 0)
+                start--;
             else
                 start = g_streamIndex->m_numSections - 1;
         } else {
             n = g_streamIndex->m_numSections;
             start = 0;
         }
+        int sec = start;
         for (; n > 0; n--) {
             for (int i = 0; i < g_cueRows; i++) {
-                for (int j = 0; j < g_cueCounts[start][i]; j++) {
-                    SCueRec *rec = &g_cueRecs[start][i][j];
+                for (int j = 0; j < g_cueCounts[sec][i]; j++) {
+                    SCueRec *rec = &g_cueRecs[sec][i][j];
                     CSlot5 *slot = (CSlot5 *)&table->slots[bank->m_1CB70];
                     slot->obj = rec;
                     slot->type = 5;
@@ -538,11 +539,12 @@ void ResetEntityTable(CVehicleBank *bank)
                     bank->m_1CB70++;
                 }
             }
-            start = (start + 1) % g_streamIndex->m_numSections;
+            sec = (sec + 1) % g_streamIndex->m_numSections;
         }
     }
     for (int i = 0; i < bank->m_1CB70; i++)
         LinkSlot(table, i);
+    return true;
 }
 
 // FUNCTION: 0x00110ad0

@@ -671,50 +671,35 @@ struct SProfileState
 };
 #pragma pack(pop)
 
-// FUNCTION: 0x0001b2b0 (NONMATCHING the zero register: the game re-zeroes EAX after each rep stosd and clears ECX before the 0x104 run (ecx is 0 after rep stosd); ours keeps one zero in EAX/EBX, and the 0x43 run becomes a lea ecx block; tried: explicit vs loop vs memset for the 0x43 run (5 ints) and 0x104 run (9 ints), 0x13C run, tail-first order, reversed loop; suspect: scheduler/rematerialisation of the zero after rep stosd; best score 57)
-// Clear the first part of the profile block (dst=EDX).
+// FUNCTION: 0x0001b2b0
+// Clear the first part of the profile block (dst=EDX). esc319: every run after the head is a byte
+// clear loop over a field group (each expands to its own zero, which is why the game re-zeroes EAX
+// and alternates EAX/ECX); the head is a memset (mov ecx,N before mov edi: memset; lea edi first: loop).
 bool Profile_1B2B0(bool *dst)
 {
     SProfileState *s = (SProfileState *) dst;
     memset(s->head, 0, sizeof (s->head));
-    int z1 = 0;
-    s->f43 = z1;
-    s->f47 = z1;
-    s->f4b = z1;
-    s->f4f = z1;
-    s->f53 = z1;
-    memset(s->mid, 0, sizeof (s->mid));
-    memset(s->block, 0, sizeof (s->block));
-    int z2 = 0;
-    s->a104[0] = z2;
-    s->a104[1] = z2;
-    s->a104[2] = z2;
-    s->a104[3] = z2;
-    s->a104[4] = z2;
-    s->a104[5] = z2;
-    s->a104[6] = z2;
-    s->a104[7] = z2;
-    s->a104[8] = z2;
-    int z3 = 0;
-    s->f128 = z3;
-    s->f12c = z3;
-    s->f130 = 0;
-    s->f132 = 0;
-    s->f136 = 0;
-    s->f13a = 0;
-    s->a13c[0] = z3;
-    s->a13c[1] = z3;
-    s->a13c[2] = z3;
-    s->a13c[3] = z3;
-    s->a13c[4] = z3;
-    int z4 = 0;
-    s->f150 = z4;
-    s->f154 = z4;
-    s->f158 = 0;
-    s->f15a = z4;
-    s->f15e = 0;
-    s->f15f = 0;
-    s->f161 = 0;
+    char *p = (char *)s;
+    for (int i = 0; i < 0x14; i++)
+        p[0x43 + i] = 0;
+    for (int i = 0; i < (int)sizeof (s->mid); i++)
+        s->mid[i] = 0;
+    for (int i = 0; i < (int)sizeof (s->block); i++)
+        s->block[i] = 0;
+    for (int i = 0; i < 0x24; i++)
+        p[0x104 + i] = 0;
+    for (int i = 0; i < 10; i++)
+        p[0x128 + i] = 0;
+    for (int i = 0; i < 10; i++)
+        p[0x132 + i] = 0;
+    for (int i = 0; i < 0x14; i++)
+        p[0x13C + i] = 0;
+    for (int i = 0; i < 10; i++)
+        p[0x150 + i] = 0;
+    for (int i = 0; i < 5; i++)
+        p[0x15A + i] = 0;
+    for (int i = 0; i < 3; i++)
+        p[0x15F + i] = 0;
     return true;
 }
 

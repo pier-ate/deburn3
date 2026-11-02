@@ -1761,7 +1761,7 @@ struct SStreamCopy;
 struct CTrafficWorldView;
 bool __stdcall Func_10C5F0(SCrashTableInit *table);             // 0x0010C5F0
 bool Func_18CBC0(SStreamCopy *self);                            // 0x0018CBC0 (self=EAX)
-void ResetEntityTable(CVehicleBank *bank);                      // 0x00110420 (bank=EBX)
+bool ResetEntityTable(CVehicleBank *bank);                      // 0x00110420 (bank=EBX; returns true)
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);   // 0x001A28B0
 bool __stdcall FxInit17EE00(CB3EffectsManager *fx);                     // 0x0017EE00
 bool EntityMgr_LoadRaceFlow();                                  // 0x00167220 (not decompiled)

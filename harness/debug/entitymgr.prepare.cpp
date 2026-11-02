@@ -111,7 +111,7 @@ bool CWorldStream::Start(bool flag, int owner)
 __declspec(noinline) bool Func_18CBC0(SStreamCopy *self) { g_pv2 = (int)self; g_pvFp(); return g_pv2 != 0; }
 
 // 0x110420: bank=EBX.
-__declspec(noinline) void ResetEntityTable(CVehicleBank *bank)   // esc77: recipe 5 (bank=EBX)
+__declspec(noinline) bool ResetEntityTable(CVehicleBank *bank)   // esc77: recipe 5 (bank=EBX); returns true (esc319: mov al,1)
 {
     g_pvFp();
     g_pv3 = (int)bank;
@@ -119,6 +119,7 @@ __declspec(noinline) void ResetEntityTable(CVehicleBank *bank)   // esc77: recip
     for (int n = g_pv5; n; n--, p++) { g_pvFp(); *p = n; }
     g_pv3 += (int)bank;
     g_pv5 = (int)bank;
+    return true;
 }
 
 // 0x52AB0: this=EBX.

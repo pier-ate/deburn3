@@ -538,7 +538,7 @@ SStreamIndex *g_streamIndex;
 int *g_netPlayers[8];
 void *volatile harness_escape_110420[] = { &g_raceState, &g_localSlotA, g_worldStreams, g_netPlayers, &g_cueRows, &g_cueCounts, &g_cueRecs, &g_cueMatrices };
 struct CVehicleBank;
-void ResetEntityTable(CVehicleBank *bank);
+bool ResetEntityTable(CVehicleBank *bank);
 extern "C" __declspec(dllexport) void HarnessEntry20(CVehicleBank *bank)
 {
     ResetEntityTable(bank);
