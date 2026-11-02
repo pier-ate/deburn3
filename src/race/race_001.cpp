@@ -890,7 +890,7 @@ static inline CVec4 BlendKeysInline(unsigned short i, CKeyIndex *tbl, int base, 
     return Vec4Add(a, Vec4Sub(b, a) * t);
 }
 
-// FUNCTION: 0x00166c90 (NONMATCHING: the inlined BlendKeys keeps a in XMM1 and b-a in XMM0 where the game has them swapped, keeps a's address live (extra add), regs after KeyLookup differ, and the false block sits after ret instead of before the join; index pair base now = game ([p+2]/[p+6]); tried: pointer-indexed copy, return !(..), nested if, SPair index (kept), __m128 value copies of a/b-a (worse 69); suspect: Vec4Add/Vec4Sub shape vs the game's operator form, plus the -3 compare written as a bool result; best score 63)
+// FUNCTION: 0x00166c90 (NONMATCHING: the inlined BlendKeys keeps a in XMM1 and b-a in XMM0 where the game has them swapped, keeps a's address live (extra add), regs after KeyLookup differ, and the false block sits after ret instead of before the join; index pair base now = game ([p+2]/[p+6]); tried: pointer-indexed copy, return !(..), nested if, SPair index (kept), __m128 value copies of a/b-a (worse 69); suspect: Vec4Add/Vec4Sub shape vs the game's operator form, plus the -3 compare written as a bool result; esc343: raw _mm intrinsics with a as an __m128 value (inline or in the helper) put a in XMM0 and drop the extra add but t takes XMM1 / b XMM2 (69); CVec4 value copies + -=/*=/+= (151, integer copies); a `bool ok` result variable with one nested block costs 4 race_001 MATCHes (EBX/ESI pushed); best score 63)
 // True while the current car is not more than 3 units above the key point it is on (this=EAX,
 // ctx=ESI; false for keys that are unused).
 bool CFlowPartState::Func_166C90(CKeyCtx *ctx)

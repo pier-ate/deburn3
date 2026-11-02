@@ -76,15 +76,14 @@ static __forceinline CVec4 Zero4()
     return c;
 }
 
-// FUNCTION: 0x000c24e0 ?Slot0@CB3ConnectionAnimationComponent@@UAEXH@Z (NONMATCHING frame, structure, switch and all colour stores match; the game reloads *sp into ECX for the Max call (push ecx) so the case arms take EDX/EAX/ECX in rotation, we use EAX first; also the first lerp loop: the game keeps the state in ESI and computes (state+7)*16 at run time, we fold state==1 into constants (lea esi,[ebx+0x80]); tried: pointer-walk vs indexed, zero local sharing, local copy of *sp, int/unsigned state local in the lerp loop)
+// FUNCTION: 0x000c24e0 ?Slot0@CB3ConnectionAnimationComponent@@UAEXH@Z (NONMATCHING frame, structure, switch and all colour stores match; the game reloads *sp into ECX for the Max call (push ecx) so the case arms take EDX/EAX/ECX in rotation, we use EAX first; also the first lerp loop: the game keeps the state in ESI and computes (state+7)*16 at run time, we fold state==1 into constants (lea esi,[ebx+0x80]); tried: pointer-walk vs indexed, zero local sharing, local copy of *sp, int/unsigned state local in the lerp loop; esc343: the Max arg as `const int &b` in MaxOutOfLine (was a `short` copy: movsx; a plain int arg takes EAX) gives the game's `mov ecx,[edi]; push ecx` and the whole switch's EDX/EAX/ECX rotation (61 -> 47); the lerp loop still folds st == 1 (tried `*sp == 1` with *sp in the index: same; a one-case switch: 45 but `dec esi`, not kept); best score 47)
 // Per-frame update: four sprite pairs follow a colour state machine (states 0..6 pick one of the
 // colour presets at +0x70, +0x10 apart; 5 and 6 also tint the second group of four pairs), stepping
 // every 0.2s; between steps the colours are lerped towards the next preset.
 #pragma inline_depth(0)             // the game calls Max (0x11510) out of line here
-static __forceinline int MaxOutOfLine(int a, int b)
+static __forceinline int MaxOutOfLine(int a, const int &b)
 {
-    short b_1 = b;
-    return Max(a, b_1);
+    return Max(a, b);
 }
 #pragma inline_depth()
 // Field views of the update (offsets from the widget): sprites +0x10 (pairs; the second group of

@@ -5,8 +5,10 @@
 #include "debug/entitymgr.h"
 #include "core/conv.h"
 
-// Starts honking at racer i (one horn pattern of five, handed out in turn).
-inline void CB3TrafficVehicle::StartHorn(int i)
+// Starts honking at racer i (one horn pattern of five, handed out in turn). esc343: the game expands it
+// in both callers (0x1A9360 idiv by 5 inline, 0x1A9600 too); plain `inline` left it out of line under
+// the driver's -inlT56 thresholds, which cost both callers and DoTraffic's convention (147 -> 70, 213 -> 152).
+__forceinline void CB3TrafficVehicle::StartHorn(int i)
 {
     if (m_hornState == 0) {
         m_hornCycle = g_trafficHornCycle;
@@ -18,7 +20,7 @@ inline void CB3TrafficVehicle::StartHorn(int i)
     m_hornRacer = (signed char)i;
 }
 
-// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our ApplyNiceOncomingBehaviour 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game ApplyNiceOncomingBehaviour re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; esc228: done (ApplyNiceOncomingBehaviour re-reads m_route, neutral for both); DoTrafficBehaviour' only register param is this, so no declaration order applies: the cause is ApplyNiceOncomingBehaviour's this-on-stack entry (R3f); best score 63; hk3_27 tried: `now` read after the vector loop (85), `reacted` inside the speed block (74), else-nested oncoming call (63, same): all no better)
+// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our ApplyNiceOncomingBehaviour 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game ApplyNiceOncomingBehaviour re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; esc228: done (ApplyNiceOncomingBehaviour re-reads m_route, neutral for both); DoTrafficBehaviour' only register param is this, so no declaration order applies: the cause is ApplyNiceOncomingBehaviour's this-on-stack entry (R3f); best score 63; hk3_27 tried: `now` read after the vector loop (85), `reacted` inside the speed block (74), else-nested oncoming call (63, same): all no better; esc343: StartHorn __forceinline (the game expands it in both callees) 63 -> 60 and DoTraffic now takes this in EAX (convprobe SAME); left: Oncoming takes this in EDI (game ESI) so ours copies this to EBX/EDI, now XMM2 vs XMM5; an esc44 wrapper on the oncoming call is not needed (same 152 for the callee, 66 for this); best score 60)
 // Caller 0x1A6E20 (0x1A6B40).
 void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 {
@@ -59,7 +61,7 @@ void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
     }
 }
 
-// FUNCTION: 0x001a9360  (NONMATCHING: register allocation of i/racer (game EBX/ESI, here ESI/EDI+EAX); the branches and constants match)
+// FUNCTION: 0x001a9360  (NONMATCHING: register allocation of i/racer (game EBX/ESI, here ESI/EDI+EAX); the branches and constants match; esc343: StartHorn expanded inline (__forceinline, as the game) 147 -> 70; best score 70)
 // A racer coming up behind: move over, away from its side.
 bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, float dist)
 {
@@ -98,7 +100,7 @@ bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, 
     return false;
 }
 
-// FUNCTION: 0x001a9600  (NONMATCHING: the game calls CVec4::Dot out of line (0x13C60) only for side2 and keeps this in ESI; with the game's inliner thresholds (esc27, driver /d2:"-inlT56 -inlfcsw20") the diff score drops 251 -> 213, but this build then also out-lines a second Dot (3 calls vs 2) as the whole-program ltcgfull link does too, and puts this on the stack; esc228: no route local (m_route re-read, as the game) is score-neutral (213): this stays on the stack, ours keeps m_route in ESI; the game also returns early (`xor al,al; pop; ret 8`) for dist >= 20 and keeps dodged in a stack byte; not a declaration order case (racers/i are stack params, dist XMM0); best score 213)
+// FUNCTION: 0x001a9600  (NONMATCHING: the game calls CVec4::Dot out of line (0x13C60) only for side2 and keeps this in ESI; with the game's inliner thresholds (esc27, driver /d2:"-inlT56 -inlfcsw20") the diff score drops 251 -> 213, but this build then also out-lines a second Dot (3 calls vs 2) as the whole-program ltcgfull link does too, and puts this on the stack; esc228: no route local (m_route re-read, as the game) is score-neutral (213): this stays on the stack, ours keeps m_route in ESI; the game also returns early (`xor al,al; pop; ret 8`) for dist >= 20 and keeps dodged in a stack byte; not a declaration order case (racers/i are stack params, dist XMM0); best score 213; esc343: StartHorn expanded inline (__forceinline; ours called it out of line) 213 -> 152, this now arrives in EDI (was stack; game ESI): ours keeps m_route in ESI across both branches where the game keeps it in ECX up to the GetFrame call (this=ECX) and re-reads it after; dodged still folds to a constant (game: stack byte, `mov cl,[esp+0x13]`); racers[i].pos instead of the racer pointer: 219 (worse); the side2 Dot is already out of line under the driver's -inlT56; best score 152)
 // A racer ahead: swerve if it is beside the lane.
 bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i, float dist)
 {

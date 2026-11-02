@@ -392,7 +392,7 @@ int CWorldStream::SectionOfB(int slot)
     return -1;
 }
 
-// FUNCTION: 0x0019cf20  (NONMATCHING: one instruction pair: the game stores g_streamOwner from EAX and compares EAX again, this build folds the compare; the lighting-slot loads (m_4C, m_48) and the geometry loop registers (i/numA swapped) are scheduled differently. The goto form is the closest layout found)
+// FUNCTION: 0x0019cf20  (NONMATCHING: one instruction pair: the game stores g_streamOwner from EAX and compares EAX again, this build folds the compare; the lighting-slot loads (m_4C, m_48) and the geometry loop registers (i/numA swapped) are scheduled differently. The goto form is the closest layout found; esc343: re-reading g_streamOwner for the second compare (no `current` local) and reading m_4C into a local before the m_48 store are both neutral (62); most of the 41 operand rows are branch offsets after the 1-byte-shorter folded store path; best score 62)
 // Keeps the streamer's ring following its racer: queues blocks while the racer is within eight
 // sections ahead, advances the ring once the block is loaded and the racer is past it, and picks
 // the lighting block (m_4C) and the geometry slot (m_48) for the racer's section.
