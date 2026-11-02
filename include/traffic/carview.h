@@ -210,9 +210,12 @@ struct CMat3
     CMat3() {}
     CMat3 &operator=(const CMat3 &o) { row[0] = o.row[0]; row[1] = o.row[1]; row[2] = o.row[2]; return *this; }
 };
-// 0x00108F90 (m=EAX): transposes in place. 0x00109040 (a=EDX, b on the stack, return slot=EAX, ret 4).
+// 0x00108F90 (m=EAX): transposes in place. 0x00109040 (out=EAX, a=EDX, b on the stack, ret 4; returns out).
+// esc368: an out-pointer API (RwMatrixMultiply style), not a by-value return: callers pass one named result
+// matrix to both products and read it back through the returned pointer (0x121EB0 6 -> 2: the game's
+// single shared result slot; a by-value return gives each call its own temporary slot).
 void Mat3Transpose(CMat3 *m);
-CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b);
+CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &a, const CMat3 &b);
 
 // Inertia tensor: diagonal rows at +0x00, the world-space tensor R*I*R^T at +0x30, the body
 // matrix pointer at +0xB8 (CBodyView's layout).

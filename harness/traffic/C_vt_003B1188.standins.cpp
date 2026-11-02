@@ -1,4 +1,5 @@
 // Stand-ins for the callees of src/traffic/C_vt_003B1188.cpp that live in other TUs.
+#include <string.h>
 #include "common/pin.h"
 #include "core/conv.h"
 #include "traffic/carview.h"
@@ -92,7 +93,8 @@ void Mat3Transpose(CMat3 *m)
 // 0x109040: a=EDX, b on the stack, return slot in EAX, ret 4 (a leaf: a 3x3 product).
 // esc225: a COMDAT copy of the real body (inline __declspec(noinline)) cost 0x121D70 MATCH (48) and
 // 0x121EB0 16 -> 42 here, although the src copy is a COMDAT now; this plain stand-in stays.
-CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b)
+// esc368: out-pointer form (out=EAX, a=EDX, b on the stack, returns out), like the src definition.
+CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &a, const CMat3 &b)
 {
     CONV_STACK(b);
     g_s3 <<= g_sh;                    // busy ECX at entry so a lands in EDX
@@ -106,7 +108,8 @@ CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b)
                                            _mm_mul_ps(a.row[1].v, _mm_load1_ps(&y))),
                                 _mm_mul_ps(a.row[2].v, _mm_load1_ps(&z)));
     }
-    return r;
+    memcpy(out, &r, sizeof(CMat3));
+    return out;
 }
 
 // 0x109270: slot on the stack, ret 4; returns true (C_vt_003B1108.cpp, not decompiled).

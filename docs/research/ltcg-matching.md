@@ -8766,3 +8766,24 @@ Of the 11 functions driftnotes/scores.tsv listed as worse than their note, re-me
   read keeps the load where the source puts it (useful when the game reloads it late, 0xF9320), the literal lets
   LTCG hoist and share it. Every other g_k3B168C use is in a MATCHing function.
 
+## esc368: shared result slot = out-pointer callee (2026-11-03)
+
+- **Symptom.** A function making two calls to a struct-returning callee (hidden slot in EAX) has a frame one struct
+  smaller in the game, and both calls pass the same `lea eax,[esp+k]` slot; ours gives the second call a new slot
+  (CInertiaView::Init 0x121EB0: frame 0x9c vs 0xcc; CVehicle::Func_109190: 0x98 vs 0xc8). VC7.1 never shares the
+  temporaries of two by-value returns, and a named `t = F(..)` adds a temp + copy (31-54 in earlier tries).
+- **Cause.** The callee is an out-pointer API like RwMatrixMultiply: `CMat3 *Mat3Mul(CMat3 *out, const CMat3 &a,
+  const CMat3 &b)` (out=EAX, a=EDX, b on the stack, returns out). The caller passes one named `t` to both calls and
+  reads the result through the returned pointer (`m_world = *Mat3Mul(&t, m_local, rt)`: the game's `movaps xmm0,[eax]`
+  copies after the call). Sites that read the result from the stack keep `CMat3 t; Mat3Mul(&t, ..); x = t;`
+  (the old `CMat3 t = Mat3Mul(..)` code, same bytes: ResetPartRecord 0x121D70 and 0x109D20-style sites kept MATCH).
+- **Callee body.** The game's 0x109040 builds a local and copies it out with `rep movsd` (implicit struct copy).
+  `*out = result` through CMat3's member operator= let the compiler promote `result` to registers (MATCH -> 89);
+  `memcpy(out, &result, sizeof(CMat3))` keeps the MATCH.
+- **Results.** 0x121EB0 6 -> MATCH (plus routing the row[2].x zero store through the second pointer copy `row2`,
+  which puts the b store before it), 0x109190 10 -> 6, 0x10A490 135 -> 133 (`t = *Mat3Mul(&tmp, d, rt); w =
+  *Mat3Mul(&tmp, r, t);` with one shared tmp; writing straight into t/w 199). 0x109560 keeps its t/t2 form (a shared
+  t there 6 -> 251). traffic/C_vt_003B1188 17 -> 18 MATCH, vehicle/C_vt_003B1108 24 kept.
+- **Look for it elsewhere.** Any NONMATCHING caller whose game frame is exactly one returned struct smaller and
+  whose calls share one hidden slot (`retslot.py` "eax" reads after the call fit the out-pointer form too).
+

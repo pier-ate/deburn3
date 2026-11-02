@@ -306,7 +306,10 @@ void CCarView::Func_1253C0(bool arg)
     }
 }
 
-// FUNCTION: 0x00121eb0 (NONMATCHING esc252 16 -> 6 (ddc's form): the diagonal stored through copies of the row pointer (c0 = c1 = row, row[2].y through a second copy) moves the m_basis load after the stores and `rt = r = *m_basis` orders the copies; one copy only 15, c0/c1 without the second alias 7-8; left: +0x24 stored before +0x20 and the frame 0xcc vs 0x9c (the game's two Mat3Mul results share one slot; a named t for both 31); earlier: the load of m_basis is scheduled before the diagonal stores instead of after them, the b store +0x14 comes after +0x24, frame 0xcc vs 0x9c: the game shares one Mat3Mul result slot for both products; tried: CMat3 operator= vs struct copy, copy-from-copy, float* diagonal stores, row-pointer stores, stdcall stand-ins, real leaf Mat3Transpose stand-in (worse 19), Mat3Mul stand-in without CONV_STACK (same); suspect: Mat3Mul declaration/stand-in shape or a shared named result local; best score 16)
+// FUNCTION: 0x00121eb0
+// esc368: Mat3Mul is an out-pointer API: one named t for both products, read back through the returned
+// pointer, gives the game's single result slot (frame 0x9c); the row[2].x zero through the second copy
+// (row2) puts the b store before it.
 void CInertiaView::Init(float a, float b, float c)
 {
     // stores through row-pointer copies: the game loads m_basis only after the diagonal stores
@@ -317,19 +320,20 @@ void CInertiaView::Init(float a, float b, float c)
     c0[0].y = 0.0f;
     c0[0].z = 0.0f;
     c0[1].x = 0.0f;
-    c1[1].y = b;
     c0[1].z = 0.0f;
+    c1[1].y = b;
     CVec4 *row = c1;
     CVec4 *row2 = row;
-    c1[2].x = 0.0f;
+    row2[2].x = 0.0f;
     row2[2].y = 0.0f;
     CMat3 rt;
     c1[2].z = c;
     CMat3 r;
     rt = r = *m_basis;
     Mat3Transpose(&rt);
-    m_world = Mat3Mul(m_local, rt);
-    m_world = Mat3Mul(r, m_world);
+    CMat3 t;
+    m_world = *Mat3Mul(&t, m_local, rt);
+    m_world = *Mat3Mul(&t, r, m_world);
 }
 
 // FUNCTION: 0x00121c90
@@ -451,9 +455,11 @@ int __stdcall ResetPartRecord(CInertiaView *rec)
     CMat3 b;
     Mat3SetIdentity(b);
     CMat3 at = a;
-    CMat3 t = Mat3Mul(rec->m_local, at);
+    CMat3 t;
+    Mat3Mul(&t, rec->m_local, at);
     rec->m_world = t;
-    CMat3 t2 = Mat3Mul(b, rec->m_world);
+    CMat3 t2;
+    Mat3Mul(&t2, b, rec->m_world);
     rec->m_world = t2;
     char *r = (char *)rec;
     CVec4 *v = (CVec4 *)(r + 0x60);
@@ -1120,9 +1126,11 @@ void PartIntegrate(char *rec, float dt)
     RT.row[1].x = R.row[0].y; RT.row[1].y = R.row[1].y; RT.row[1].z = R.row[2].y; RT.row[1].w = 0.0f;
     RT.row[2].x = R.row[0].z; RT.row[2].y = R.row[1].z; RT.row[2].z = R.row[2].z; RT.row[2].w = 0.0f;
     CInertiaView *iv = (CInertiaView *)rec;
-    CMat3 t = Mat3Mul(iv->m_local, RT); // initialised: the game reads the result slot (esc182)
+    CMat3 t;
+    Mat3Mul(&t, iv->m_local, RT); // the game reads the result slot (esc182)
     iv->m_world = t;
-    CMat3 t2 = Mat3Mul(R, iv->m_world);
+    CMat3 t2;
+    Mat3Mul(&t2, R, iv->m_world);
     iv->m_world = t2;
     tq.x = 0.0f; tq.y = 0.0f; tq.z = 0.0f; tq.w = 0.0f;
     dl = tq;

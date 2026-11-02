@@ -2351,7 +2351,7 @@ address,name,kind,convention,confidence,source,notes
 0x001214A0,CGearbox::Init,func,custom(eax stack),medium,p3_trf,clears gearbox state and counts ratios>0; stores owner at +0x90
 0x00120AA0,FixSideVelocity,func,custom(ecx eax),medium,p3_trf,removes velocity component along each car's matrix row0 (x1.5)
 0x00108F90,Mat3Transpose,func,custom(eax),low,p3_trf,in-place 3x3 transpose (stand-in only)
-0x00109040,Mat3Mul,func,custom(eax ret slot edx stack),low,p3_trf,3x3 matrix product a*b (stand-in only)
+0x00109040,Mat3Mul,func,custom(out=EAX; a=EDX; b on the stack; returns out),medium,p3_trf,3x3 matrix product into an out pointer: CMat3 *Mat3Mul(CMat3 *out; const CMat3 &a; const CMat3 &b) (esc368)
 0x0012FEE0,CPartEffects::Func_12FEE0,func,custom(eax stack stack),low,p3_trf,binds effects object to def and damage state (stand-in only)
 0x0006F760,FlowState108_6F760,func,eax=result,likely,p15_fe,C_vt_003AC108 result handler (sets state 5B0 / 6F8)
 0x0006F700,FlowState108_6F700,func,eax=result esi=state,likely,p15_fe,C_vt_003AC108 handler (m_pick 4)
