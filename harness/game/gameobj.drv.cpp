@@ -121,7 +121,8 @@ unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateL
 int g_rwXbRenderStateNumDirty;
 }
 CViewSlot g_viewSlots[2];               // 0x4CFAD0
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_pal50Hz, g_entityClockFlag, g_netClock
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_pal50Hz, g_netClock
+// (esc305 also listed g_entityClockFlag here; that name is retired: 0x60EA28 is g_raceClock.m_running, escaped below with &g_raceClock)
 // esc339: re-escaped g_frameCount (esc305 had un-escaped it as DIRECT-RW; escaped, harness --score all 0x15F10 559 -> 557,
 // nothing worse; g_frameStep (init.cpp) gives the same 557 alone or together, so it stays un-escaped; g_flag3F7B14 costs 0x15F10
 // +2 and g_frameCountNext 0x165F0 496 -> 500; g_entityClockFlag is a retired name (esc315: g_raceClock.m_running))
