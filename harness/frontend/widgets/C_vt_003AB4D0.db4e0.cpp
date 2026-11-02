@@ -10,6 +10,7 @@
 #include "game/savegame.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/leafclob.h"
 
 static void (*volatile g_dbClob)();
 static volatile int g_dbSink[16];
@@ -25,7 +26,9 @@ CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t)
 float GetTrackValue(CgsID id)
 {
     g_dbSink[0] = (int)id;
-    g_dbClob();
+    // esc346: the game's body (and its callee 0x158640) writes only XMM0/EAX/ECX/EDX (tools/xmmclobber.py);
+    // Func_DB4E0 keeps a float in XMM6 across it, which the opaque g_dbClob() call forbade
+    CLOB_ECX(); CLOB_EDX();
     return g_dbFSink[0];
 }
 PIN_FUNC(GetTrackValue);

@@ -1,6 +1,7 @@
 // Stand-ins for playercarrumble callees that live in other TUs.
 #include "common/pin.h"
 #include "core/conv.h"
+#include "common/leafclob.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/vtcar.h"
 #include "debug/entitymgr.h"
@@ -363,6 +364,7 @@ CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
     CONV_STACK(p);
     CVec4 out;
     out.v = _mm_add_ps(_mm_mul_ps(p->v, g_velAtSrc.v), *(const __m128 *)((const char *)this + 0xB0));
+    CLOB_XMM3(); CLOB_XMM4();   // esc346: the game's body writes XMM0-4 (tools/xmmclobber.py)
     return out;
 }
 

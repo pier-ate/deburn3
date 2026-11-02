@@ -2,6 +2,7 @@
 #include "world/trafficnode.h"
 #include "world/roadnet.h"
 #include "core/conv.h"
+#include "common/leafclob.h"
 #include "core/random.h"
 
 static void (*volatile g_fp2)();
@@ -84,7 +85,9 @@ float CDistancePath::ParamAt(float distance) const
 {
     g_s2 = (int)this;
     g_sf2 = distance;
-    g_fp2();
+    // esc346: the game's body is a leaf writing XMM0-2/ECX/EDX only (tools/xmmclobber.py); the g_fp2() clobber
+    // made RunLink 0x1A6070 spill the float the game keeps in XMM3 across the call
+    CLOB_XMM1(); CLOB_XMM2(); CLOB_ECX(); CLOB_EDX();
     return g_sf2;
 }
 

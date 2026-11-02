@@ -4,6 +4,7 @@
 #include "common/conv.h"
 #include "common/align.h"
 #include "common/pin.h"
+#include "common/leafclob.h"
 
 extern int g_pickupState[10];
 extern CRoadSeg g_roadSegs[];
@@ -50,7 +51,9 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
     g_sinkSweep = node;
     CVec4 keep;
     g_vsinkSweep = &keep;
-    g_fpSweep();
+    // esc346: the game's body is a leaf writing XMM0-2/EAX/ECX/EDX (tools/xmmclobber.py); AIAddSweptBox keeps a
+    // float in XMM4 across it, which the opaque g_fpSweep() call forbade
+    CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2(); CLOB_ECX(); CLOB_EDX();
     out->x = 1.0f;
     out->v = _mm_setzero_ps();
 }
