@@ -122,7 +122,7 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x0004f220  (NONMATCHING: after the m_size/m_centre copies the game loads g_padTime later; the pulse maths and the final scale branch differ in scheduling; tried: g_padTime volatile vs plain, per-branch multiply (103 -> 80), size = m_size + grow)
+// FUNCTION: 0x0004f220  (NONMATCHING: after the m_size/m_centre copies the game loads g_padTime later; the pulse maths and the final scale branch differ in scheduling; tried: g_padTime volatile vs plain, per-branch multiply (wave-4 metric 103/80), size = m_size + grow; esc367: score now 113, the same at eeaa4bb3 (wave 4) under the current harness: the 103/80 figures were an older metric, not a regression)
 void CB3HUDCrashStyle::Update(float dt)
 {
     CRacer *racer = ProgressRacer(m_progress);

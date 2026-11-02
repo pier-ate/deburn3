@@ -182,14 +182,14 @@ static __forceinline CGt2dFrame *FeAddChildRow(CGt2dFrame *parent)
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-          n->size.x = g_k3B168C[0];
-      n->size.y = g_k3B168C[0];
-      n->colour.x = g_k3B168C[0];
-      n->colour.y = g_k3B168C[0];
-      n->colour.z = g_k3B168C[0];
-      n->colour.w = g_k3B168C[0];
-      return n;
-  }
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
 
 // FeFree with the layer table read straight from g_feTexDict.m_layers (0x557A4C)
 static __forceinline void FreeSpriteLayer(void *mem, int layer)
@@ -229,7 +229,7 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
     int layer = m_layer + 1;
     CFeRowItem *item = &m_items[index];
     float width;
-    const float one = g_k3B168C[0];         // one load at entry (the game's xmm1); scale is its own copy (xmm6)
+    const float one = 1.0f;         // one load at entry (the game's xmm1); scale is its own copy (xmm6)
     float scale = one;
     float centre = g_fe_571A14;
     CGt2dFrame *n = FeAddChildRowK((CGt2dFrame *)m_12c, one);
@@ -668,7 +668,7 @@ void CB3PostEventComponent::Func_E6200()
             int index = m_138;
             SetRowType(index, 1, g_fe_463D4F ? 4 : 1);
             FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, 30.0f);
-            FeRowLabel(spr, this, index, 1, g_k3B168C[0], g_fe_571A54);
+            FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
         } else
             Func_E5B10(4, m_138, textId, spr2, spr);
         m_138++;
@@ -682,7 +682,7 @@ extern float g_fe_571AA4;               // 0x00571AA4
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000e7a70 ?Func_E7A70@CB3PostEventComponent@@QAEXMH@Z (NONMATCHING score 43 (esc341, from 60): frame and slots now match; the 1.0 is one `one` local read after the fabs and before the branch (the game's movss xmm1,[1.0] between comiss and jb, reused by the tick test; 60 -> 51 -> 43); left: our `short index_0` copy gives `movsx ebx` where the game has `mov ebx` (1 byte, shifts every jump), and the "+n" prefix store's registers; dropping the short copy or an int copy costs the frame (119-133: index stays in its param slot); unsigned short same 43; earlier: if/else with Clamp(), default+if with `>`, Min(Max()) nested, value reuse of the top int)
+// FUNCTION: 0x000e7a70 ?Func_E7A70@CB3PostEventComponent@@QAEXMH@Z (NONMATCHING esc367 43 -> 41: `one` = the literal 1.0f, not g_k3B168C[0]; esc341 60 -> 43: frame and slots now match; the 1.0 is one `one` local read after the fabs and before the branch (the game's movss xmm1,[1.0] between comiss and jb, reused by the tick test; 60 -> 51 -> 43); left: our `short index_0` copy gives `movsx ebx` where the game has `mov ebx` (1 byte, shifts every jump), and the "+n" prefix store's registers; dropping the short copy or an int copy costs the frame (119-133: index stays in its param slot); unsigned short same 43; earlier: if/else with Clamp(), default+if with `>`, Min(Max()) nested, value reuse of the top int)
 // Row count-up: the displayed amount of item `index` is (m_1a0 - m_180) scaled by (1 - t) (all of it when t
 // is ~0); formats the gained part as "+n" into the item's second buffer (mode 1) and the remaining value
 // (money for modes 2 and 6) into the first, plays the tick cue while 0 < t < 1 and more than 1 was gained.
@@ -693,7 +693,7 @@ void CB3PostEventComponent::Func_E7A70(float t, int index)
     int diff = value - Raw<int>(0x180 + index_0 * 4);
     int gained;
     float at = Abs(t);
-    const float one = g_k3B168C[0];         // one load after fabs, before the branch (the game's xmm1); the tick test reuses it
+    const float one = 1.0f;         // one load after fabs, before the branch (the game's xmm1); the tick test reuses it
     if (at <= g_k384208) {
         gained = diff;
     } else {
@@ -1144,7 +1144,7 @@ bool Func_E59A0(CB3PostEventComponent *w);      // 0xE59A0 (this=EAX; include/fr
 static inline unsigned char *RowByte(CB3PostEventComponent *w, int off) { return (unsigned char *)w + off; }
 static inline int *RowInt(CB3PostEventComponent *w, int off) { return (int *)((char *)w + off); }
 
-// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
+// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING esc367 404 -> 378: `one` = the literal 1.0f, not g_k3B168C[0]; esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
 // Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
 // default row width and a second (copied) sprite, the racer's place and score from the lobby (online) or the
 // race (offline), then the caption, the name text, the label and the place/score figures.
@@ -1175,7 +1175,7 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    const float one = g_k3B168C[0];         // one load (the game's xmm0), not a reload per store
+    const float one = 1.0f;         // one load (the game's xmm0), not a reload per store
     n->size.x = one;
     n->size.y = one;
     n->colour.x = one;
@@ -2063,7 +2063,7 @@ void CB3PostEventComponent::Func_E46D0(int index, float v, int a, int b)
 
 extern int g_fe_4D4960[2];              // 0x004D4960 (the two numbers shown by the crash-breaker screen)
 
-// FUNCTION: 0x000e68f0 ?Func_E68F0@CB3PostEventComponent@@QAEXHMM@Z (NONMATCHING esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded; esc347: esc242's imported body dropped the 38/19 factors of invSize (behaviour bug, fixed); 130 was measured with the old pushed-dst IntToWStr stand-in, the faithful dst=EAX one (esc242) gives 145 with this form (ddc's head + factors 152))
+// FUNCTION: 0x000e68f0 ?Func_E68F0@CB3PostEventComponent@@QAEXHMM@Z (NONMATCHING esc367 145 -> 120: FeAddChildRow's six stores are literal 1.0f, not the opaque g_k3B168C[0]; esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded; esc347: esc242's imported body dropped the 38/19 factors of invSize (behaviour bug, fixed); 130 was measured with the old pushed-dst IntToWStr stand-in, the faithful dst=EAX one (esc242) gives 145 with this form (ddc's head + factors 152))
 // Adds the two-figure row at `n`: SetRowType(n, 4, 4) inlined (a centre node and a bar of the kind-4
 // width), then the two signed figures g_fe_4D4960[1] and [0] as labels at offsets `b` and `a`.
 void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
@@ -2122,7 +2122,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     }
 }
 
-// FUNCTION: 0x000e6320 ?Func_E6320@CB3PostEventComponent@@QAEXHHHH@Z (NONMATCHING score 221 (was 262 after esc240's g_k3B168C[] change): esc255 `one` local for the first bar block; esc202: 251 -> 182 with SetRowType's bar set-up form in both bar blocks (the wrap block: sz2/anchor2 CVec2s first, label->pos.x - 30.0f literal); left: the 1.0 hoist lands in XMM0 (game XMM1) from the AddChild stores on, which renumbers the rest; prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
+// FUNCTION: 0x000e6320 ?Func_E6320@CB3PostEventComponent@@QAEXHHHH@Z (NONMATCHING esc367 221 -> 182: `one` is the literal 1.0f again, not the opaque g_k3B168C[0] that esc240/esc242's ddc body brought in (scorebisect: 182 -> 262 at e92ec5c5); the 38.0f literal is neutral; was 262 after esc240's g_k3B168C[] change: esc255 `one` local for the first bar block; esc202: 251 -> 182 with SetRowType's bar set-up form in both bar blocks (the wrap block: sz2/anchor2 CVec2s first, label->pos.x - 30.0f literal); left: the 1.0 hoist lands in XMM0 (game XMM1) from the AddChild stores on, which renumbers the rest; prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
 // Adds a tally row (this=EAX, index=EDX): a centre node and a bar sprite of the default row width,
 // then the text (a plain string for a count of 1, else textB with the count formatted in) centred
 // at x=320 in a text sprite, and the bar resized to wrap that text (60 wider, 30 left of it).
@@ -2130,7 +2130,7 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
 {
     CFeRowItem *item = &m_items[index];
     int layer = m_layer + 1;
-    const float one = g_k3B168C[0];         // one load, kept in a register (as SetRowType)
+    const float one = 1.0f;         // one load, kept in a register (as SetRowType)
     CGt2dFrame *n = FeAddChildRowK((CGt2dFrame *)m_12c, one);
     item->m_08 = (int)n;
     CFeSpriteDef *rs = (CFeSpriteDef *)item->m_08;
@@ -2151,7 +2151,7 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     CVec2 sz(g_fe_5719C8, 30.0f);
     float k = one / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float ky = k * 19.0f;
-    float kx = k * g_k399654;
+    float kx = k * 38.0f;
     float inv = one / sz.x;
     spr->invSize.x = kx * inv * sz.y;
     spr->invSize.y = ky * inv * sz.y;
@@ -2181,10 +2181,10 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     CVec2 oldSize = spr->size;
     CVec2 sz2(label->size.x + 60.0f, oldSize.y);
     CVec2 anchor2(label->pos.x - 30.0f, oldPos.y);
-    float k2 = g_k3B168C[0] / ((g_hudGridRight - g_hudGridLeft) * 32.0f);   // re-read: `one` here 225 vs 221
+    float k2 = one / ((g_hudGridRight - g_hudGridLeft) * 32.0f);   // esc367: `one` (literal) here 182, the same as two 1.0f literals
     float ky2 = k2 * 19.0f;
-    float kx2 = k2 * g_k399654;
-    float inv2 = g_k3B168C[0] / sz2.x;
+    float kx2 = k2 * 38.0f;
+    float inv2 = one / sz2.x;
     spr->invSize.x = kx2 * inv2 * sz2.y;
     spr->invSize.y = ky2 * inv2 * sz2.y;
     CVec2 pivot2(0.0f, 0.0f);

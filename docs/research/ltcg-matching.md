@@ -8748,3 +8748,21 @@ tools (paths through tools/repo_paths.py, tests in tools/test_constscan.py) and 
   build/scoreall_partial.json`) 0 rows. Cannot tell: a best measured against a stand-in later made faithful
   (esc345: such a best doesn't count) or a never-landed variant described without one of the marker words.
 
+## esc367: drift list triage; the opaque 1.0 pool read g_k3B168C[0] (2026-11-03)
+
+Of the 11 functions driftnotes/scores.tsv listed as worse than their note, re-measuring and `scorebisect.py` found:
+- 5 stale scores.tsv rows (copied from the 11-02 run): 0x80290, 0x7C210, 0xA16E0, 0xE7A70, 0xE8A70 were at their notes.
+- 2 old-metric notes: scorebisect's good commit scored the same as HEAD (0x1645A0 104 at b2727769, whose note's
+  "154 -> 44" were diff-line counts; 0x4F220 113 at eeaa4bb3, the wave-4 "103 -> 80").
+- 2 bests measured against stand-ins later made faithful: 0x182920 206 -> 213 at 2c80462e (esc248's leaf
+  CTrail::AddPoint 0x365D0, opaque call removed; xmmclobber shows no clobber-set difference), 0xE68F0 130 -> 145 at
+  e92ec5c5 (esc242's dst=EAX IntToWStr).
+- 1 documented trade: 0x113890 68 -> 74 at 2d6a0f27 (esc348; 0x114730 192 -> 159).
+- 1 real drift: 0xE6320 182 -> 262 at e92ec5c5. esc240/esc242's decompdecomp bodies read 1.0 through the incomplete
+  array `g_k3B168C[0]` (include/core/rdataconst.h; needed by SetupVehicleIcon 0xF9320). In C_vt_003AB500 the literal
+  is better everywhere: `const float one = 1.0f` in 0xE6320 (221 -> 182), 0xE5570 (404 -> 378), 0xE7A70 (43 -> 41),
+  FeAddChildRow's six stores (0xE68F0 145 -> 120), TU 3118 -> 3026, 44 MATCH kept. In other TUs the swap was neutral
+  (players 0x15BD10, corona 0x17FFF0) or worse (C_vt_003B1108 0x109BB0 42 -> 43), so it is per function: the opaque
+  read keeps the load where the source puts it (useful when the game reloads it late, 0xF9320), the literal lets
+  LTCG hoist and share it. Every other g_k3B168C use is in a MATCHing function.
+

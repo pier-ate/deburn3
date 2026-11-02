@@ -1817,7 +1817,7 @@ struct __declspec(align(16)) SFlowProximity
     CFlowEntry *entry;              // +0x30
 };
 
-// FUNCTION: 0x001645a0 (NONMATCHING: 44 lines; the game falls through into the table fill after the kind tests (ours places the clear branch first, so the entry walk is based at +0x50 not at m_car), loads the entry count after the n>0 test, and orders two loads in the write-back; tried (mvploop77): negated test, inline helper, continue, walked table pointer, pointer- vs index-based pair loop (pointers: 154 -> 44), count hoisted inside an n>0 guard, write-back through a pointer / no local)
+// FUNCTION: 0x001645a0 (NONMATCHING: 44 lines; the game falls through into the table fill after the kind tests (ours places the clear branch first, so the entry walk is based at +0x50 not at m_car), loads the entry count after the n>0 test, and orders two loads in the write-back; tried (mvploop77): negated test, inline helper, continue, walked table pointer, pointer- vs index-based pair loop (pointers: 154 -> 44), count hoisted inside an n>0 guard, write-back through a pointer / no local; esc367: score now 104, the same at b2727769 (mvploop77) under the current harness: the 154/44 figures above are diff-line counts, not scores)
 // Near misses between the record's cars (this=EAX): for every pair of racing cars (kind 1..4) the
 // closest approach along their relative velocity; when it comes within the sum of the two squared
 // sphere radii, each car keeps the closest partner. Results go to the entries (+0x50 closeness,
