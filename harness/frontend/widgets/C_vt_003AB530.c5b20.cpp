@@ -8,6 +8,7 @@
 #include "common/conv.h"
 #define FE_FONTTEXT
 #define FE_FONTTEXT_GAMEBODY
+#define FE_FONTTEXT_TEXTSTACK   // esc352: text on the stack as in the game (ours had EBX, ret 0x10): 0xC5B20 1224 -> 1129
 #include "widget_standins.h"
 #include "../../assets/assets_006.cgsid.cpp"
 #define Utf8ToUnicode Utf8ToUnicode_Unused

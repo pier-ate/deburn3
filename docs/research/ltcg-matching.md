@@ -8639,3 +8639,47 @@ stack) as a call-free stand-in took 0x14B600 151 -> 153 (register pressure elsew
 game_conv, take rows with `regs[...]` or LEAF first, and copy an existing stand-in from the TU named in `hint`.
 The MANGLE fixes (render_006, shadow) were neutral: both are DATA.
 
+## esc352: standinaudit --conv attribution fixes; float params kept on the stack by `(int)f`
+
+Report build/reports/esc352.txt. esc351 found online_003's SetupFontText stand-in taking `text` in EBX (game
+0x1C1B20: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14) with no `--conv` row. The convention
+comparison was right; the stand-in -> VA attribution was wrong in three ways:
+1. `// 0x1C1B20 CFeSpriteDef::SetupFontText: ...` sat above the static MeasureFontText helper, so the VA went to
+   the helper (a false DIFF with no callers) and the real stand-in, whose own line has no address, was NOVA.
+2. Only the one line directly above a definition was read: widget_standins.h's `// 0x1C1B20 ...` /
+   `// The real body.` block lost the address.
+3. decl_vas read only one-line declarations with a trailing `// 0x...`: the class-member form in
+   include/frontend/feicons.h (a `// 0x1C1B20 ...` comment block above a two-line declaration inside
+   `struct CFeSpriteDef`) was never seen, and members were never keyed `Class::name`.
+Fix (tools/standinaudit.py `standin_va`, shared by `--conv` and `--leaf`; tests tools/test_standinaudit.py):
+the definition line, the line directly above (any address, as before), then higher lines of the contiguous
+`//` block that start with `// 0x`; an address followed by this function's own name wins; an address followed
+by the name of ANOTHER function defined in the same file is skipped and given to that function (a `Utf8Sink`
+under `// 0x1B2C60 Utf8ToUnicode:` now yields to the Utf8ToUnicode wrapper defined below it, which is the real
+stand-in); decl_vas reads comment blocks above (multi-line) declarations, `// 0xA / 0xB` above two adjacent
+declarations gives one address each, and members are keyed `Class::name`. NOVA rows now carry nm_callers too
+(63 NOVA stand-ins called by a NONMATCHING target, mostly XDK/CRT/RW stubs). Totals before -> after
+(same builds): DIFF 1526 -> 1581, SAME 5069 -> 5451, NOVA 7665 -> 6013, INLINED 3675 -> 4761; DIFF with a
+NONMATCHING caller 261 -> 281 (57 old DIFF rows were mis-attributed sinks/helpers, 33 new ones were hidden).
+Still not covered: a stand-in inside an inactive `#ifdef` block of a shared header shows as INLINED.
+
+Measured stand-in fixes (harness --score all per TU, MATCH counts unchanged):
+- A float parameter the stand-in only uses as `(int)f` stays on the STACK: VC compiles the conversion as
+  `cvttss2si r, [esp+k]`, a single memory-operand use (R2), so LTCG never gives it an XMM register. Write a
+  register use, `(int)(f * f)`, and keep it before the stand-in's opaque call: C_vt_003AB5D8::Init 0xE2880
+  height=XMM0 in eatos.dob.cpp 0x8F580 838 -> 654, C_vt_003ABE74 0xA9D10 384 -> 379, C_vt_003ABE7C 0x9CB60
+  777 -> 770; FormatTime 0x63FD0 seconds=XMM0 in screens_026 0x88CF0 530 -> 513 (screens_030: 741 -> 747,
+  reverted); CVehicle::Func_1204C0 t=XMM0 in score.fold.cpp 6162 -> 6148 (TU).
+- A stand-in whose game function calls only a leaf must not call g_fp(): the opaque call clobbers every XMM,
+  so callers lose the values the game keeps across it. widgets_007's SetupFontText (height on the stack,
+  ret 0x18; esc127 kept it as best) replaced by render2d_005's body over a leaf 0x1C0F50: convention SAME,
+  TU 3954 -> 3811 (0xE9DA0 601 -> 557, 0xEB5E0 238 -> 142). An XmmBusy2 form (height XMM2) that still called
+  g_suClob() scored 4120. C_vt_003AB530: text on the stack (widget_standins.h opt-in FE_FONTTEXT_TEXTSTACK)
+  0xC5B20 1224 -> 1129, SetupStyledTextB as render2d_005's body 0xC6720 2253 -> 2213.
+- Not every convention fix pays: the same game bodies in vehicle_012 (SetupStyledText/B, conv SAME) cost
+  2184 -> 2198, and textpanel_stubs.h's SetupFontText game body cost C_vt_003ABE74's 0xAA2F0 MATCH. Measure
+  per TU; keep the comment in the stand-in.
+- Scoring pitfall: in Git Bash an environment variable holding an MSVC flag (`XFLAGS=/DFOO`) is path-converted
+  when Python starts, so `--flags "$XFLAGS"` silently drops the define; set MSYS_NO_PATHCONV=1 for the whole
+  command or toggle the variant in the source.
+

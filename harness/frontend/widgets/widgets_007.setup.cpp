@@ -6,6 +6,7 @@
 #include "cg1/fenode.h"
 #include "common/conv.h"
 #include "common/xmmparam.h"
+#include "render/eatrax.h"      // CFont / CFontGlyph for the SetupFontText game body (esc352)
 
 static void (*volatile g_suClob)();
 static volatile int g_suSink[16];
@@ -55,27 +56,35 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key)
     return -1;
 }
 extern const int g_goalCarTable[20] = { 0 };
+// 0x1C0F50 stand-in: the width of a string in a font (leaf).
+static float SuMeasureFontText(const CFont *font, const unsigned short *text)
+{
+    const CFontGlyph *g = font->Find(*text);
+    float w = -g->offset.x;
+    while (*++text) {
+        w = g->advance + w;
+        g = font->Find(*text);
+    }
+    return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
+}
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, five stack arguments, ret 0x14.
 void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
                                  const unsigned short *text, PFN_FeSpriteDraw draw, float height)
 {
-    // esc127: this stand-in takes height on the stack (ret 0x18; the game: XMM2, ret 0x14) and is still the
-    // best for this TU: the AB588 real-body form (convention SAME) scored 5471 -> 5563 (0xE9DA0 598 -> 705),
-    // an XmmBusy2 form (XMM2) 5479.
-    g_suFSink[0] = height;
-    CONV_STACK(anchor);
-    CONV_STACK(pivot);
-    CONV_STACK(colour);
-    CONV_STACK(text);
-    CONV_STACK(draw);
-    g_suEsc[1] = font;
-    g_suEsc[2] = (void *)anchor;
-    g_suEsc[3] = (void *)pivot;
-    g_suEsc[4] = (void *)colour;
-    g_suEsc[5] = (void *)text;
-    g_suEsc[6] = (void *)draw;
-    g_suClob();
-    size = CVec2(height, height);
-    g_suSink[6] = (int)this;
+    // esc352: render2d_005's body (widget_standins.h FE_FONTTEXT_GAMEBODY): convention SAME as the game
+    // (height XMM2, ret 0x14) and only a leaf call, so callers keep XMM4+ across it. TU 3954 -> 3811
+    // (0xE9DA0 601 -> 557, 0xEB5E0 238 -> 142, 0xEBE20 765 -> 762). The old opaque stand-in (height on the
+    // stack, ret 0x18) was best in esc127; an XmmBusy2 form with XMM2 but the opaque g_suClob() call scored
+    // 4120 (an opaque call clobbers every XMM: callers lose the values the game keeps across 0x1C1B20).
+    float w = SuMeasureFontText(font, text);
+    *(const unsigned short **)&invSize.y = text;
+    *(CFont **)&invSize.x = font;
+    float sw = height * w;
+    *(float *)&m_28 = 1.0f / w;
+    CVec2 off(*pivot * CVec2(sw, height));
+    pos = *anchor - off;
+    size = CVec2(sw, height);
+    this->colour = *colour;
+    this->draw = draw;
 }
 PFN_FeSpriteDraw const g_2dTextDraw[2] = { 0, 0 };

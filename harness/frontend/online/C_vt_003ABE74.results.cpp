@@ -27,7 +27,7 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     CONV_STACK_THIS();
     CONV_STACK(anchor);
     g_rsEsc[4] = pivot; g_rsEsc[5] = list; g_rsEsc[6] = anchor;
-    g_rsSink[2] = (int)height;
+    g_rsSink[2] = (int)(height * height);   // esc352: a register use = XMM0 (cvttss2si [mem] kept it on the stack)
     g_rsClob();
     return true;
 }

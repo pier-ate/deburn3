@@ -49,7 +49,9 @@ How it decides:
     on one slot, or `movss xmm0,[stack]; maxss/minss xmm0,[m]` (the ClampF shape - VC7.1 never emits
     maxss/minss from C). Byte signatures are heuristics: check the disassembly before acting.
   * A stand-in is a function definition in harness/ tied to a VA by a `0x...` comment on/above its line, or
-    by a unique name match (src FUNCTION annotations, config/symbols.csv). It is "plain" when its body has no
+    by a unique name match (src FUNCTION annotations, config/symbols.csv). esc352 (standin_va): the line above
+    plus higher `// 0x...` lines of its comment block; `0x<va> Name` naming another function defined in the
+    same file goes to that function; header comment blocks above (multi-line, member) declarations count. It is "plain" when its body has no
     `__asm` (incl. CONV_STACK_THIS/ASM), no asm-helper call, no call to a function defined in a *.nogl.cpp
     file and no call through a function pointer (g_fp()). ASM = such a plain body that also calls nothing
     (a transparent leaf: strong); ASM? = plain but calls other harness functions (opaque only if they are).
@@ -540,19 +542,73 @@ def decl_vas():
     """name -> {va}: one-line function declarations in include/ (and harness headers) whose trailing `//`
     comment starts with an address (`void F(int a);  // 0x1234 ...`)."""
     out = {}
+
+    def add(name, cls, va):
+        if 0x11000 <= va < 0x2CC200:
+            out.setdefault(name, set()).add(va)
+            out.setdefault(name.split('::')[-1], set()).add(va)
+            if cls and '::' not in name:
+                out.setdefault(cls + '::' + name, set()).add(va)
+
+    lead = re.compile(r'\s*0x0*([0-9A-Fa-f]{5,6})\b((?:\s*/\s*0x0*[0-9A-Fa-f]{5,6}\b)*)')
     for p in files('include/**/*.h') + files('harness/**/*.h'):
-        for line in open(p, encoding='utf-8', errors='replace'):
+        lines = open(p, encoding='utf-8', errors='replace').read().split('\n')
+        # esc352: also `// 0x<va> ...` comment blocks directly above a (possibly multi-line) declaration, the
+        # class member form (`// 0x1C1B20 ...` then `void SetupFontText(CFont *font, ...` over two lines, in
+        # struct CFeSpriteDef): keyed as Class::name too. `// 0xA / 0xB` above two adjacent declarations gives
+        # one address each, in order.
+        depth, classes, pending = 0, [], None
+        block_vas, i, in_block = None, 0, False
+        while i < len(lines):
+            line = lines[i]
             code, sep, com = line.partition('//')
-            if not sep:
+            st = line.strip()
+            if st.startswith('//'):
+                if not in_block:
+                    m = lead.match(com)
+                    block_vas = [int(x, 16) for x in re.findall(r'0x0*([0-9A-Fa-f]{5,6})', m.group(0))] if m else []
+                in_block = True
+                i += 1
                 continue
-            m = FN_DECL_RE.search(code)
-            v = re.match(r'\s*(?:0x)?0*([0-9A-Fa-f]{5,6})\b', com)
-            if not m or not v or not com.lstrip().startswith('0x'):
-                continue
-            va = int(v.group(1), 16)
-            if 0x11000 <= va < 0x2CC200:
-                out.setdefault(m.group(1), set()).add(va)
-                out.setdefault(m.group(1).split('::')[-1], set()).add(va)
+            in_block = False
+            cm = re.match(r'\s*(?:template\s*<[^>]*>\s*)?(?:struct|class)\s+(?:__declspec\([^)]*\)\s*)?(\w+)[^;]*$', code)
+            if cm:
+                pending = cm.group(1)
+            j, decl = i, code
+            if re.search(r'\w\s*\(', code) and ';' not in code and '{' not in code:
+                while j + 1 < len(lines) and j - i < 5 and ';' not in decl and '{' not in decl:
+                    j += 1
+                    decl += ' ' + lines[j].partition('//')[0]
+                com = lines[j].partition('//')[2] if ';' in lines[j] else com
+            cls = classes[-1][0] if classes else None
+            m = FN_DECL_RE.search(decl.strip())
+            if m:
+                v = re.match(r'\s*(?:0x)?0*([0-9A-Fa-f]{5,6})\b', com)
+                if v and com.lstrip().startswith('0x'):
+                    add(m.group(1), cls, int(v.group(1), 16))
+                elif block_vas:
+                    add(m.group(1), cls, block_vas.pop(0))
+                    if not block_vas:
+                        block_vas = []
+            if not st:
+                block_vas = None
+            elif not m and not st.startswith('#'):
+                block_vas = None
+            for k in range(i, j + 1):
+                c = lines[k].partition('//')[0]
+                for ch in c:
+                    if ch == '{':
+                        depth += 1
+                        if pending:
+                            classes.append((pending, depth))
+                            pending = None
+                    elif ch == '}':
+                        if classes and classes[-1][1] == depth:
+                            classes.pop()
+                        depth -= 1
+                if ';' in c and pending and '{' not in c:
+                    pending = None
+            i = j + 1
     return out
 
 
@@ -602,6 +658,80 @@ def map_candidates(name, syms):
 
 
 _OIMG = None
+
+# esc352: `0x<va>` in a comment, optionally followed by a parenthesised note and the function it describes
+# (`// 0x1C1B20 CFeSpriteDef::SetupFontText: ...`).
+VA_NAME_RE = re.compile(r'0x0*([0-9A-Fa-f]{5,6})\b[ \t]*(?:\([^)\n]*\)[ \t]*)?((?:\w+::)*~?\w+)?')
+
+
+def comment_block(raw, pos, maxlines=12):
+    """(the definition's own line, the contiguous `//` comment lines directly above it, top first)."""
+    ls = raw.rfind('\n', 0, pos)
+    own = raw[ls + 1:raw.find('\n', pos) if raw.find('\n', pos) >= 0 else len(raw)]
+    lines, end = [], ls
+    while end > 0 and len(lines) < maxlines:
+        st = raw.rfind('\n', 0, end) + 1
+        ln = raw[st:end]
+        if not ln.lstrip().startswith('//'):
+            break
+        lines.append(ln)
+        end = st - 1
+    return own, lines[::-1]
+
+
+def file_named_vas(defs):
+    """{function last-name: va} for `0x<va> Name` comments anywhere in one file that name a function defined in
+    that file (esc352: online_003.drv.cpp's `// 0x1C1B20 CFeSpriteDef::SetupFontText` sat above the static
+    MeasureFontText helper, so the VA went to the helper and the real stand-in had none)."""
+    if not defs:
+        return {}, set()
+    raw = defs[0]['raw']
+    defined = {dd['name'].split('::')[-1] for dd in defs}
+    named = {}
+    for line in raw.split('\n'):
+        _, sep, com = line.partition('//')
+        if not sep:
+            continue
+        for m in VA_NAME_RE.finditer(com):
+            nm = m.group(2)
+            va = int(m.group(1), 16)
+            if nm and nm.split('::')[-1] in defined and 0x11000 <= va < 0x2CC200:
+                named.setdefault(nm.split('::')[-1], set()).add(va)
+    return {k: next(iter(v)) for k, v in named.items() if len(v) == 1}, defined
+
+
+def standin_va(dd, dvas, names, named=None, defined=frozenset()):
+    """(va, how) for a harness definition: a `0x..` on its line or in the comment block above (skipping an address
+    whose comment names another function), else a `0x<va> Name` comment elsewhere in the file naming it, else a
+    header declaration comment (decl_vas), else a unique symbols.csv / src FUNCTION name."""
+    nm = dd['name']
+    last = nm.split('::')[-1]
+    own, block = comment_block(dd['raw'], dd['pos'])
+    # own line, the line directly above (any address in it, as before esc352), then higher block lines nearest
+    # first, but only those that start with the address (`// 0x...`): prose higher up cites other functions.
+    lines = [t for k, t in enumerate([own] + block[::-1]) if k < 2 or re.match(r'\s*//\s*0x', t)]
+    for txt in lines:     # an address followed by this function's own name wins
+        for m in VA_NAME_RE.finditer(txt):
+            if m.group(2) and m.group(2).split('::')[-1] == last and 0x11000 <= int(m.group(1), 16) < 0x2CC200:
+                return int(m.group(1), 16), 'comment'
+    for txt in lines:
+        for m in VA_NAME_RE.finditer(txt):
+            va = int(m.group(1), 16)
+            if not 0x11000 <= va < 0x2CC200:
+                continue
+            other = m.group(2)
+            if other and other.split('::')[-1] != last and other.split('::')[-1] in defined:
+                continue    # the comment describes another function defined in this file
+            return va, 'comment'
+    if named and last in named:
+        return named[last], 'comment'
+    c = dvas.get(nm) if '::' in nm else (dvas.get(nm) or dvas.get(last))
+    if c and len(c) == 1:
+        return next(iter(c)), 'decl'
+    c = names.get(nm) or (names.get(last) if '::' not in nm else None)
+    if c and len(c) == 1:
+        return next(iter(c)), 'name'
+    return None, '-'
 
 
 def conv_diff(o, n, convprobe):
@@ -681,35 +811,26 @@ def conv_tu(job):
     for p in hfiles:
         if p.endswith('.nogl.cpp'):
             continue    # non-LTCG stubs keep the declared convention by construction
-        for dd in iter_defs(p):
+        fdefs = list(iter_defs(p))
+        named, defined = file_named_vas(fdefs)
+        for dd in fdefs:
             nm = dd['name']
             if re.match(r'(HarnessEntry|Harness_|Call[A-Z_]|Drive)', nm) or nm.split('::')[-1] in KEYWORDS:
                 continue
-            raw = dd['raw']
-            ls = raw.rfind('\n', 0, dd['pos'])
-            pl = raw.rfind('\n', 0, max(ls, 0))
-            above = raw[pl + 1:max(ls, 0)]
-            ctx = raw[ls + 1:raw.find('\n', dd['pos'])] + ('\n' + above if above.lstrip().startswith('//') else '')
-            vas = [int(x, 16) for x in re.findall(r'0x0*([0-9A-Fa-f]{5,6})\b', ctx)]
-            vas = [v for v in vas if 0x11000 <= v < 0x2CC200]
-            how = 'comment'
-            va = vas[0] if vas else None
-            if va is None:
-                c = dvas.get(nm) or dvas.get(nm.split('::')[-1]) if '::' not in nm else dvas.get(nm)
-                if c and len(c) == 1:
-                    va, how = next(iter(c)), 'decl'
-            if va is None:
-                c = names.get(nm) or (names.get(nm.split('::')[-1]) if '::' not in nm else None)
-                if c and len(c) == 1:
-                    va, how = next(iter(c)), 'name'
+            va, how = standin_va(dd, dvas, names, named, defined)
             if va in tvas:
                 continue
+            cand = map_candidates(nm, syms)
             if va is None:     # counted only: a harness helper or a stand-in nobody tied to an address
                 if (nm, 0) not in done:
                     done.add((nm, 0))
-                    rows.append((tu, nm, 0, '-', '-', '-', 'NOVA', 0, 0, '', stale, '%s:%d' % (rel(p), dd['line'])))
+                    # esc352: NONMATCHING targets that call it, so an unattributed stand-in in their path shows
+                    ad = sorted({syms[s] for s in cand})
+                    cl = calls.get(ad[0], set()) if len(ad) == 1 else set()
+                    nmc = sorted(v for v, st in cl if st != 'MATCH')
+                    rows.append((tu, nm, 0, '-', '-', '-', 'NOVA', len(nmc), len(cl), ' '.join('%#x' % v for v in nmc),
+                                 stale, '%s:%d' % (rel(p), dd['line'])))
                 continue
-            cand = map_candidates(nm, syms)
             addrs = sorted({syms[s] for s in cand})
             loc = '%s:%d' % (rel(p), dd['line'])
             key = (nm, va)
@@ -914,26 +1035,14 @@ def report_leaf(args):
             defs += [(p, dd) for dd in iter_defs(p)]
         defined = {dd['name'].split('::')[-1] for p, dd in defs}
         fpn = fp_names(hfiles)
+        fnamed = {}
         for p, dd in defs:
             n = dd['name']
             if re.match(r'(HarnessEntry|Harness_|Call[A-Z_]|Drive)', n) or n.split('::')[-1] in KEYWORDS:
                 continue
-            raw = dd['raw']
-            ls = raw.rfind('\n', 0, dd['pos'])
-            pl = raw.rfind('\n', 0, max(ls, 0))
-            above = raw[pl + 1:max(ls, 0)]
-            ctx = raw[ls + 1:raw.find('\n', dd['pos'])] + ('\n' + above if above.lstrip().startswith('//') else '')
-            vas = [int(x, 16) for x in re.findall(r'0x0*([0-9A-Fa-f]{5,6})\b', ctx)]
-            vas = [v for v in vas if 0x11000 <= v < 0x2CC200]
-            va = vas[0] if vas else None
-            if va is None:
-                c = (dvas.get(n) if '::' in n else dvas.get(n) or dvas.get(n.split('::')[-1]))
-                if c and len(c) == 1:
-                    va = next(iter(c))
-            if va is None:
-                c = names.get(n) or (names.get(n.split('::')[-1]) if '::' not in n else None)
-                if c and len(c) == 1:
-                    va = next(iter(c))
+            if p not in fnamed:
+                fnamed[p] = file_named_vas([e for q, e in defs if q == p])
+            va, _ = standin_va(dd, dvas, names, *fnamed[p])
             if va is None or va in tvas or va not in fsize:
                 continue
             if va not in gcache:

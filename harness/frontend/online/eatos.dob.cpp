@@ -95,8 +95,9 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     CONV_STACK(anchor);
     g_dbSink[18] = list->pos;
     g_dbSink[19] = (int)pivot->x;
+    g_dbSink[21] = (int)(height * height);  // esc352: used before the call = XMM0 (after it: the stack)
     g_dbClob();
-    g_dbSink[20] = (int)(height + anchor->x);
+    g_dbSink[20] = (int)anchor->x;
     return true;
 }
 // 0xE2CE0 C_vt_003AB5D8::Release, 0xD5AD0 CB3PromptsComponent::Release, 0xF0910 CB3VOptionsSelectComponent::Release, 0xEDD80 C_vt_003AB550::Release.

@@ -100,7 +100,7 @@ void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float a, 
     CONV_STACK(a); CONV_STACK(b); CONV_STACK(colour);
     CVec2 al(1.0f, 2.0f);               // the game's SetupBar holds an 8-aligned local
     g_psink[0] = &al;
-    g_fsink[1] = width;
+    g_fsink[1] = width;                 // esc352: on the stack (game XMM1); the XmmBusy1 form scored 0xF1320 84 -> 89
     g_fsink[2] = pivot->x + anchor->y;
     g_clob();
     g_fsink[3] = a + b + colour->x;

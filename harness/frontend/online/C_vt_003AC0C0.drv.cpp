@@ -131,7 +131,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     g_onlAlignedPtr = &v;
     CONV_STACK(list);
     CONV_STACK(b);
-    g_onlSink[22] = (int)width;
+    g_onlSink[22] = (int)width;     // esc352: still on the stack (game XMM0); (int)(width * width) kept it there too (89, neutral)
     g_onlSink[23] = (int)this + m_layer;
     int x = g_onlSink[24] + 1;
     int y = g_onlSink[24] + 2;

@@ -71,7 +71,7 @@ PIN_FUNC(Min_114E0);
 void FormatTime(UTF16 *out, float seconds)
 {
     CONV_STACK(out);
-    g_ssSink[18] = (int)seconds;
+    g_ssSink[18] = (int)seconds;   // esc352: on the stack (game XMM0); (int)(seconds * seconds) for XMM0 scored 0x8BFF0 741 -> 747
     g_ssClob();
     out[0] = 0;
 }

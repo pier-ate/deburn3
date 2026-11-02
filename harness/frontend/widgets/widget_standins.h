@@ -226,6 +226,9 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 {
 #ifdef FE_FONTTEXT_GAMEBODY
     // render2d_005's body (1/w in XMM3, the height kept in XMM2); from decompdecomp (esc250).
+#ifdef FE_FONTTEXT_TEXTSTACK
+    CONV_STACK(text);   // esc352 opt-in: some TUs' LTCG puts text in EBX (game: stack +0x10, ret 0x14)
+#endif
     float w = MeasureFontText(font, text);
     *(const unsigned short **)&invSize.y = text;
     *(CFont **)&invSize.x = font;

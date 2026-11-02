@@ -51,9 +51,10 @@ void CFeSpriteDef::SetupStyledTextB(float u0, float u1, float height, int style,
                                     const CVec2 *scale, const CVec2 *anchor, const CVec2 *pivot,
                                     const CVec4 *colour, CFont *font)
 {
-    g_s0Sink[2] += (int)text + style + (int)scale + (int)anchor + (int)pivot + (int)colour + (int)font + 2;
-    pos = *anchor;
-    size = CVec2(height, height);
-    this->colour = *colour;
-    g_s0Fp();
+    // esc352: render2d_005's body (0x1C4EE0) over the c5b20 file's game-body SetupFontText, for the game's
+    // convention (style=EAX, text=EDX, scale=EDI, height XMM2; the opaque stand-in built regs[ecx edx] xmm0
+    // ret 0x18): 0xC6720 2253 -> 2213.
+    SetupFontText(font, anchor, pivot, colour, text, g_2dTextDrawB[style], height);
+    CVec2 ts(scale->x / size.x, scale->y / size.y);
+    textScale = *(CFeTextScale *)&ts;
 }

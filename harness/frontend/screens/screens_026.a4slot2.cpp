@@ -83,7 +83,7 @@ void CB3TableComponent::Func_ED6C0()
 void FormatTime(UTF16 *out, float seconds)
 {
     CONV_STACK(out);
-    g_a4Sink[6] = (int)seconds;
+    g_a4Sink[6] = (int)(seconds * seconds);   // esc352: a register use keeps seconds in XMM0 (was on the stack)
     g_a4Clob();
     out[0] = 0;
 }

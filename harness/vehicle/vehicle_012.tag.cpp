@@ -44,6 +44,9 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
 }
 bool CRaceProgress::EitherMet(CRaceProgress *other) { g_tagSink += (int)this + (int)other; g_tagFp(); return g_tagSink != 0; }
 int CScoreCombo::CurrentEvent() const { g_tagSink += (int)this; g_tagFp(); return g_tagSink; }
+// esc352: convention DIFF (these build regs[ecx edx] xmm0 ret 0x18; the game's 0x1C1BF0/0x1C4EE0 style=EAX
+// text=EDX scale=EDI, height XMM2, ret 0x14) but kept: render2d_005's bodies over a game-body SetupFontText
+// gave the game's conventions yet scored 2184 -> 2198 (0x18F060 1882 -> 1896).
 void CFeSpriteDef::SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text,
                                    const CVec2 *scale, const CVec2 *anchor, const CVec2 *pivot,
                                    const CVec4 *colour, CFont *font)

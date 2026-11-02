@@ -38,7 +38,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
     CONV_STACK(item);
     CONV_STACK(on);
     g_feClob2();
-    g_feSink[6] = item + on + (int)scale;
+    g_feSink[6] = item + on + (int)scale;   // esc352: scale on the stack (game XMM5); XmmBusy5 forms: 389 (still stack), 393 (XMM0)
 }
 
 void CStateMachine::Init(int, const CStateEntry *, CStateClock *) {}
