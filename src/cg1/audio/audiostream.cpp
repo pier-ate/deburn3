@@ -128,7 +128,7 @@ void CALLBACK StreamPacketDone(LPVOID context, LPVOID packet, DWORD status)
     stream->m_packetsDone++;
 }
 
-// FUNCTION: 0x001ce290  (NONMATCHING the available update after the first wrap memcpy: game loads m_wrap before sub/store of m_available, ECX vs EDI; tried: if/else instead of early return 60->8, dst local, Consume-helper shape, statement reorders; esc274: dst local after the memcpy, int first/rest, readPos before available (11), one copy helper for both chunks (89), dead `wrap` local removed; suspect: scheduling/regalloc tie; best score 8)
+// FUNCTION: 0x001ce290  (NONMATCHING the available update after the first wrap memcpy: game loads m_wrap before sub/store of m_available, ECX vs EDI; tried: if/else instead of early return 60->8, dst local, Consume-helper shape, statement reorders; esc274: dst local after the memcpy, int first/rest, readPos before available (11), one copy helper for both chunks (89), dead `wrap` local removed; esc324 (all 8, identical code): `BYTE *dst = m_wrap + first` right after the first memcpy, avail/pos/wrap read into locals before the stores, dst += first after the stores; class: regalloc tie (game gives the m_available temp ECX, the freed rep count; ours EDI, so the m_wrap reload waits); best score 8)
 // WMA decoder input: hands out `size` bytes at `offset` from the ring (copying a wrapping request
 // into the scratch area after the ring); 0 if the data isn't buffered.
 DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *data)
