@@ -30,6 +30,7 @@ PIN_FUNC(RwXbDrawWithState);
 // 0x402C0 (stdcall, ret 4)
 void __stdcall RestoreBackBuffer(CGraphicsManager *gm)
 {
+    CONV_STACK(gm);                     // esc355: was EAX (standinaudit DIFF:regs); the game reads [esp+4]
     g_blurSink = (int)gm;
     g_blurFp();
 }

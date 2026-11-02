@@ -59,12 +59,35 @@ int CFileDevice::GetStatus() { return m_04; }
 CFile *CFileDevice::GetFile(int) { return 0; }
 
 // 0x2DDF0: this=ESI, name on the stack (ret 4).
+// esc355: the real body (track_006.cpp) over a naked _stricmp (loadscreen.wstring.cpp's); the opaque form
+// came out this on the stack, ret 8 (standinaudit DIFF:regs+ret).
+extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
+{
+    __asm
+    {
+        mov     ecx, [esp + 4]
+        mov     edx, [esp + 8]
+    again:
+        mov     al, [ecx]
+        cmp     al, [edx]
+        jne     done
+        inc     ecx
+        inc     edx
+        test    al, al
+        jne     again
+    done:
+        sbb     eax, eax
+        ret
+    }
+}
 CTexture *CTexDict::Find(const char *name)
 {
-    CONV_STACK(name);
-    g_pfSink = (int)name;
-    g_pfp();
-    return entries ? entries[0].tex : 0;
+    for (int i = 0; i < count; i++) {
+        CTexture *t = entries[i].tex;
+        if (_stricmp(t->name, name) == 0)
+            return t;
+    }
+    return 0;
 }
 
 // 0x17CE70: this=EAX, rec=ECX; realigns its frame.
@@ -76,14 +99,70 @@ bool CEnvChannel::Setup(const char *rec)
     return true;
 }
 
-// 0x158B70 (this=ESI, base=EDX), 0x158CC0 (this=ECX, base=EDX), 0x158DE0 (this=ECX): shortened real bodies.
+// 0x158B70 (this=ESI, base=EDX), 0x158CC0 (this=ECX, base=EDX), 0x158DE0 (this=ECX): real bodies
+// (camera_005.cpp). esc355: 0x158B70 and its callee 0x158D10 (this=EAX, base=EDX) in full; the shortened
+// 0x158B70 came out base=EBX (standinaudit DIFF:regs).
+void CTrackSceneItem::Relocate(int base)
+{
+    p00 = (char *)((int)p00 + base);
+    p34 = (char *)((int)p34 + base);
+    p14 = (char *)((int)p14 + base);
+    p18 = (char *)((int)p18 + base);
+    p20 = (char *)((int)p20 + base);
+    p24 = (char *)((int)p24 + base);
+    p08 = (char *)((int)p08 + base);
+    p0C = (char *)((int)p0C + base);
+    p2C = (char *)((int)p2C + base);
+    p30 = (char *)((int)p30 + base);
+    p10 = (char *)((int)p10 + base);
+    recs = (CSceneRec14 *)((int)recs + base);
+    for (int i = 0; i < numRecs; i++) {
+        CSceneRec14 &r = recs[i];
+        r.a = (char *)((int)r.a + base);
+        r.b = (char *)((int)r.b + base);
+        r.c = (char *)((int)r.c + base);
+    }
+    p04 = (char *)((int)p04 + base);
+    p28 = (char *)((int)p28 + base);
+    refs = (CSceneRec0C *)((int)refs + base);
+    for (int i = 0; i < numRefs; i++)
+        refs[i].a = (char *)((int)refs[i].a + base);
+}
 void CTrackScene::Relocate(int base)
 {
     p2C = (char *)((int)p2C + base);
     recsA = (CSceneRec18 *)((int)recsA + base);
     for (int i = 0; i < numRecsA; i++) {
-        g_pfp();
-        g_pfSink = i + base;
+        CSceneRec18 &r = recsA[i];
+        r.c = (char *)((int)r.c + base);
+        r.d = (char *)((int)r.d + base);
+        r.a = (char *)((int)r.a + base);
+        r.b = (char *)((int)r.b + base);
+    }
+    recsB = (CSceneRec10 *)((int)recsB + base);
+    for (int i = 0; i < numRecsB; i++) {
+        CSceneRec10 &r = recsB[i];
+        r.a = (char *)((int)r.a + base);
+        r.b = (char *)((int)r.b + base);
+    }
+    p44 = (char *)((int)p44 + base);
+    items = (CTrackSceneItem *)((int)items + base);
+    for (int i = 0; i < numItems; i++)
+        items[i].Relocate(base);
+    p54 = (char *)((int)p54 + base);
+    p60 = (char *)((int)p60 + base);
+    p6C = (char *)((int)p6C + base);
+    p78 = (char *)((int)p78 + base);
+    p84 = (char *)((int)p84 + base);
+    p90 = (char *)((int)p90 + base);
+    pAC = (char *)((int)pAC + base);
+    p9C = (char *)((int)p9C + base);
+    recsC = (CSceneRecB18 *)((int)recsC + base);
+    for (int i = 0; i < numRecsC; i++) {
+        CSceneRecB18 &r = recsC[i];
+        r.a = (char *)((int)r.a + base);
+        r.b = (char *)((int)r.b + base);
+        r.c = (char *)((int)r.c + base);
     }
 }
 

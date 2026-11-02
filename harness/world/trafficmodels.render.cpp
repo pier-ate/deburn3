@@ -38,15 +38,17 @@ int g_numFlowCars;                                // 0x00731F9C (g_flowCars is i
 void *volatile harness_escape_render[] = { g_worldStreams, &g_modelBlurState, &g_effectsManager, g_viewFrustum, &g_numFlowCars };
 
 // 0x19D710: this=EDI, callback and context on the stack (ret 8).
+// esc355: the real body (worldstream.cpp, MATCH); the opaque form came out this=ESI (standinaudit DIFF:regs).
 void CWorldStream::ForEachB(BlockFn fn, void *context)
 {
-    CONV_STACK(fn);
-    CONV_STACK(context);
-    g_sR = *(int *)this;
-    g_fpR();
-    ((CDriverBatch *)context)->count = ((int *)this)[1];
-    ((CDriverBatch *)context)->ids[0] = ((int *)this)[2];
-    g_pR = (void *)fn;
+    int i = m_4C - 4;
+    if (i < 0)
+        i += m_numB;
+    int end = i + 9;
+    for (; i < end; i++) {
+        int slot = i % m_numB;
+        fn(m_blocksB[slot], slot, context);
+    }
 }
 
 // 0x19D400: this=ECX, slot=EAX, pos/out/depth on the stack (ret 0xC).

@@ -17,6 +17,7 @@
 #include "hud/hudmath.h"
 #include "track/texdict.h"
 #include "cg1/twod.h"
+#include "cg1/font.h"                   // CFont (g_hudFont)
 #include "cg1/spriteview.h"             // CSpriteView (CHudView::Reset)
 #include "cg1/wstring.h"
 #include "frontend/feheap.h"            // CFeTexDict (CHudView::AllocSprite / FreeSprite)
@@ -297,11 +298,7 @@ enum
     TEXT_BONUS_EVENT    = 0xBE1         // hud_006, shown in bonus events with 2+ players
 };
 
-struct CFont
-{
-    char  pad[0x10];
-    float baseline;                     // 0x10
-};
+// CFont (baseline at 0x10, glyph buckets): include/cg1/font.h, shared with render/eatrax.h.
 extern CFont *g_hudFont;                // 0x004D6180
 
 extern int     g_language;            // 0x0045B9BC (0 and 1 use miles)

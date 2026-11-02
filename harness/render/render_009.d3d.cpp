@@ -44,3 +44,4 @@ void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data)
     for (int i = 0; i < 16; i++)
         dst[i] = src[i];
 }
+PIN_FUNC(D3DDevice_SetVertexShaderConstant4);   // esc355: keeps __fastcall (ECX/EDX); LTCG had made it EAX/ECX

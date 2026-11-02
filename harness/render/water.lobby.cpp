@@ -31,6 +31,7 @@ void D3DFASTCALL D3DDevice_SetVertexShaderConstant1(INT reg, CONST void *data)
     dst[2] = src[2];
     dst[3] = src[3];
 }
+PIN_FUNC(D3DDevice_SetVertexShaderConstant1);   // esc355: keeps __fastcall (ECX/EDX); LTCG had made it EAX/ECX
 
 __declspec(noinline) void BeginEffectPass() { g_lbFp(); }
 __declspec(noinline) void EndEffectPass() { g_lbFp(); g_lbSink = 1; }
@@ -64,7 +65,7 @@ extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
 PIN_FUNC(Mvp_RenderStreamCube_1ADA40);
 
 // 0x188F80 SpawnFlareB (this in EAX).
-void CEnvironment::SpawnFlareB() { g_lbFp(); g_lbSink = (int)this; }
+void CEnvironment::SpawnFlareB() { g_lbSink = (int)this; g_lbFp(); }
 
 // 0x1AD350 (stdcall, ret 8).
 struct CMeshRenderer { char pad[0x100]; };
@@ -76,14 +77,20 @@ void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode)
 PIN_FUNC(EntityMgr_DrawMeshLists);
 
 // 0x1AF280 BuildFrustumPlanes: cam=ECX, window=EDX, out/offset/near/far on the stack (caller-pop).
+// esc355: race_001's esc314 form, a pinned __fastcall sink homes cam=ECX, window=EDX (was EAX/ECX).
+static void __fastcall BuildFrustumPlanesRegs(const CMatrix *cam, const CVec2 *window)
+{
+    g_lbF = 0.0f - window->x;
+    g_lbF = cam->row[0].x;
+}
+void *volatile harness_pin_BuildFrustumPlanesRegs = (void *)&BuildFrustumPlanesRegs;
 void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &window, const CVec2 &off,
                         float nearDist, float farDist)
 {
     CONV_STACK(out);
     CONV_STACK_ASM(off);
     ALIGN_NEED();
-    g_lbF = cam.row[0].x;
-    g_lbF = window.x;
+    BuildFrustumPlanesRegs(&cam, &window);
     g_lbFp();
     out->m_far.x = nearDist;
     out->m_far.y = farDist;

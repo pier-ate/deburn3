@@ -37,11 +37,16 @@ static CFxRecord g_esRec;
 // 0x17A530 CBoostBar::Add: this=ESI, amount on the stack, ret 4.
 void CBoostBar::Add(float amount)
 {
-    CONV_STACK(amount);
-    g_esSink = (int)amount;
-    g_esOp();
-    g_esSink = (int)this;
-    g_esSink = (int)this + 4;
+    // esc355: the game body's shape (IsShowingReplay with EAX busy at entry, then the fields through ESI)
+    // without its optional virtual scale; the opaque form came out this=EAX (standinaudit DIFF:regs).
+    if (g_game.IsShowingReplay())
+        return;
+    float a = (m_bonus + m_multiplier) * amount;
+    m_earned += a;
+    float f = m_fill + a;
+    m_fill = f;
+    if (f > m_size)
+        m_fill = m_size;
 }
 // 0x17ADD0 CFxSlot::NewRecord: this=ECX, returns the record in EAX.
 CFxRecord *CFxSlot::NewRecord()
@@ -54,8 +59,30 @@ CFxRecord *CFxSlot::NewRecord()
 void CSfxPlayer::PlayMulti() { g_esSink = (int)this; g_esOp(); }
 void CSfxPlayer::PlaySteal() { g_esSink = (int)this + 1; g_esOp(); }
 void CSfxPlayer::PlayCBreak() { g_esSink = (int)this + 2; g_esOp(); }
-void CSfxPlayer::PlayCashBonus() { g_esOp(); g_esSink = (int)this; g_esSink = (int)this + 3; }
-void CSfxPlayer::PlayHBreak() { g_esOp(); g_esSink = (int)this + 1; g_esSink = (int)this + 5; }
+// esc355: the real bodies (C_vt_003AD188.cpp; widgets_002.tally.cpp's form) over a Play stand-in: the opaque
+// forms came out this=EAX (standinaudit DIFF:regs).
+// 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
+    g_esSink = channel;
+    g_esOp();
+    g_esSink = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
+}
+void CSfxPlayer::PlayCashBonus()
+{
+    if (!m_busy) {
+        Play(m_channelA, 0x59515DBEAC000000ui64, 1.0f, 1.0f, false, 0.0f);   // CASH
+        m_busy = 1;
+    }
+}
+void CSfxPlayer::PlayHBreak()
+{
+    if (!m_busy) {
+        Play(m_channelA, 0x769034D7F95C0000ui64, 1.0f, 1.0f, false, 0.0f);   // HBREAK
+        m_busy = 1;
+    }
+}
 // 0x10DCA0: zeroA=ESI, zeroB=EDI, three stack arguments, ret 0xC.
 void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {

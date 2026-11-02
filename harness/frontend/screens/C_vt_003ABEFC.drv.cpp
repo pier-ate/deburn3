@@ -32,11 +32,15 @@ bool       g_fe_4D4239;
 CSfxPlayer g_sfx;
 int        g_sink[8];
 
-bool CInput::MenuAccept(char player) { return pads[0].index != 0 || player; }
+static void (*volatile g_efOp)();
+// esc355 (standinaudit DIFF rows): MenuAccept this=ESI, player=EAX (passed on to 0x17BB0); LoadMovie this on
+// the stack, ret 4; StreamReady this=ESI.
+bool CInput::MenuAccept(char player) { g_sink[0] = player; g_efOp(); g_sink[1] = (int)this; return pads[0].index != 0; }
 bool CInput::ButtonAPressed(bool edge, char player) { return pads[1].index != player && edge; }
-bool CB3FrontEnd::LoadMovie() { pad[0] = 1; return pad[1] != 0; }
-bool CB3FrontEnd::StreamReady() { return pad[2] != 0; }
-void CB3FrontEnd::Func_154A0() { pad[3] = 0; }
+bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_efOp(); pad[0] = 1; return pad[1] != 0; }
+bool CB3FrontEnd::StreamReady() { g_efOp(); g_sink[2] = (int)this; return pad[2] != 0; }
+// esc355: game this=EDI; this form gives ESI (was EAX; a pointer+counter loop form also ESI, same score).
+void CB3FrontEnd::Func_154A0() { g_efOp(); for (int i = g_sink[6]; i; i--) g_efOp(); pad[3] = 0; g_sink[7] = (int)this; }
 void CB3FrontEnd::StopMovie() { pad[4] = 0; }
 void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_sink[1] = (int)spr + (int)ctx; }
 // 0x1C57C0: the real body (render2d_006, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI, anchor/colour on the
@@ -63,12 +67,15 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     ((int *)b)[0x38 / 4] = parent;
     return (CFeSpriteDef *)(b + 1);
 }
-void CSfxPlayer::Func_141440() { g_sink[3] = 0; }
+void CSfxPlayer::Func_141440() { g_sink[3] = (int)this; g_efOp(); }   // esc355: this=EAX (was unused)
 void CB3BackgroundComponent::Close() { m_active = false; m_handle = 0; }
-void CB3BackgroundComponent::FadeTo(float target) { m_fade = target; }
-void CB3BackgroundComponent::Start(int mode) { m_style = (char)mode; }
-void CB3BackgroundComponent::Update() { m_fade += m_fadeTime; }
-bool C_vt_003AB518::IsDone() { return m_data[0] != 0; }
+// esc355: 0xB9D10 this=ESI, target on the stack, ret 4 (the plain store made it EAX + XMM0).
+static void (*volatile g_fadeOp)();
+void CB3BackgroundComponent::FadeTo(float target) { CONV_STACK(target); g_fadeOp(); m_fade = target; m_fadeTime = target; }
+// esc355: Start / Update this=ESI (Start: mode on the stack, ret 4).
+void CB3BackgroundComponent::Start(int mode) { CONV_STACK(mode); g_fadeOp(); m_style = (char)mode; g_sink[4] = (int)this; }
+void CB3BackgroundComponent::Update() { g_fadeOp(); m_fade += m_fadeTime; }
+bool C_vt_003AB518::IsDone() { g_sink[5] = (int)this; g_efOp(); return g_sink[6] != 0; }   // esc355: this=EAX (was ECX)
 
 void C_vt_003ABEFC::Slot1() {}       // 0x20CD0, the shared empty function
 

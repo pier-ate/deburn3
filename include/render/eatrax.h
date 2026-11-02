@@ -10,39 +10,7 @@
 #include "core/vec4.h"
 #include "cg1/twod.h"
 #include "track/texdict.h"
-
-// One character of a bitmap font: a texture rectangle in UV space, the offset of the glyph's
-// top-left corner and the advance, all in units of the font's texture size (0x20 bytes).
-struct CFontGlyph
-{
-    CVec2          uv;                  // 0x00 (uv.x < 0: nothing to draw, e.g. a space)
-    CVec2          uvSize;              // 0x08
-    CVec2          offset;              // 0x10
-    float          advance;             // 0x18
-    unsigned short code;                // 0x1C
-};
-
-// A bitmap font (the object g_graphicsManager+0x10 points to). Glyphs are bucketed by the low 7
-// bits of the character code; each bucket points at its first glyph, and the glyphs of a bucket
-// follow it in the array, which ends at `last`.
-struct CFont
-{
-    int         m_00;                   // 0x00
-    CTexture   *texture;                // 0x04
-    CVec2       texSize;                // 0x08
-    char        pad10[0x1C - 0x10];
-    CFontGlyph *last;                   // 0x1C
-    CFontGlyph *buckets[128];           // 0x20
-
-    // Inlined three times in DrawFontText (0x2E7A0).
-    const CFontGlyph *Find(unsigned short c) const
-    {
-        const CFontGlyph *g = buckets[c & 0x7F];
-        while (g->code != c && g != last)
-            g++;
-        return g;
-    }
-};
+#include "cg1/font.h"                   // CFontGlyph, CFont (the object g_graphicsManager+0x10 points to)
 
 // A node of a sprite view's pool (CHudSprite in hud/hudwidget.h is the same node as the HUD sees
 // it). The EA Trax sprite keeps its own data in the user area from +0x20.

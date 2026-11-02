@@ -153,8 +153,10 @@ void CB3CarouselComponent::Func_BD5E0(int a, int b, int c, int d, bool e, bool f
     g_ssSink[44] = (int)this + a + b + c + d + e + f + g;
     g_ssClob();
 }
-void CB3BackgroundComponent::FadeTo(float f) { g_ssSink[45] = (int)this; g_ssF[6] = f; g_ssClob(); }
-void CB3BackgroundComponent::Func_BA1C0(float f) { g_ssSink[46] = (int)this; g_ssF[7] = f; g_ssClob(); }
+// esc355: 0xB9D10 / 0xBA1C0 this=ESI, the float on the stack, ret 4 (declarations right; the bodies made it
+// this=EAX + XMM0): C_vt_003AC014's form.
+void CB3BackgroundComponent::FadeTo(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fade = f; m_fadeTime = f; }
+void CB3BackgroundComponent::Func_BA1C0(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fadeTime = f; g_ssSink[46] = (int)this; }
 bool C_vt_003AB578::Open(bool b) { g_ssSink[47] = (int)this + b; g_ssClob(); return true; }
 void CFeFade::Reset() { g_ssSink[48] = (int)this; g_ssClob(); }
 extern "C" __declspec(dllexport) void HarnessEntryOpen(CCarShowView *s, int shade, CgsID owner, int a, int b, int c,

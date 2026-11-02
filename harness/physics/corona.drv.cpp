@@ -480,6 +480,8 @@ void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time
 {
     CONV_STACK_ASM(colour); CONV_STACK(size); CONV_STACK(time);
     g_s1 = (int)this + (int)&pos;
+    // esc355 tried: vel used twice -> vel=EAX, pos to the stack (0x1834E0 375 -> 379); pos and vel twice: still
+    // four stack params, ret 0x10 (375). Game: pos=EAX, vel=EDX, ret 0xC.
     g_s4 = (int)&vel;
     g_sparkF = height;
     XmmBusy5();
