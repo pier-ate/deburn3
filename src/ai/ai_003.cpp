@@ -9,14 +9,6 @@
 #include "debug/entitymgr.h"           // g_worldTime
 #include "ai/aicar.h"
 
-static __forceinline float UnitSign(float x)
-{
-    union { float f; unsigned int u; } s;
-    s.f = x;
-    s.u = (s.u & 0xbf800000) | 0x3f800000;
-    return s.f;
-}
-
 // The owner/target racer fields CAIBehaviour::Update reads (see ai/aigaps.h's CAIRacerView; these are the ones
 // it does not have). The owner's matrix rows are right (+0x10), up (+0x20), at (+0x30), position (+0x40).
 struct CAIUpdCar { char pad00[0xBC]; float m_speed; };               // +0xBC
@@ -336,44 +328,55 @@ bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
 }
 
 #pragma inline_depth(0)             // the game calls CVec4::Dot (0x13C60) out of line here
-// FUNCTION: 0x00169d70 (NONMATCHING regalloc only: the original keeps the slot-car pointer in EAX (ours ECX), the owner in ECX (ours EDX) and the second speed's scaled index in EDX; tried: helper forceinline (not inlined under inline_depth(0)), arm order, tail form, target copy local vs none, one reused car local, dv folded into the flag compare; fixed: negative arm written `0.0f - gap < m_2448 * 0.5f` (19 -> 10); suspect: the hand-asm AbsInt's EAX/EDX use or the real field types of m_owner/m_target; best score 10)
+// FUNCTION: 0x00169d70 (NONMATCHING regalloc only: the original keeps the slot-car pointer in EAX (ours ECX), the owner in ECX (ours EDX) and the second speed's scaled index in EDX; tried: helper forceinline (not inlined under inline_depth(0)), arm order, tail form, target copy local vs none, one reused car local, dv folded into the flag compare; fixed: negative arm written `0.0f - gap < m_2448 * 0.5f` (19 -> 10); suspect: the hand-asm AbsInt's EAX/EDX use or the real field types of m_owner/m_target; esc241's ddc rewrite dropped the AbsInt flag (10 -> 70), esc345 restored the score-10 body; esc345 also tried the literal 2.2369363f, an (int) slot cast, an early owner local (all 10); best score 10)
 // Is the target a fast enough car at a similar speed that is close ahead/behind and lined up (this=ESI,
 // result AL)? Caller 0x16A7F9 (UpdateGaps).
 bool AIBehaviour_Check169D70(CAIBehaviour *b)
 {
-    if (!b->m_target) {
+    if (!b->m_target)
         return false;
-    }
-    CAIRacerView *tgt = (CAIRacerView *) b->m_target;
-    float tv = g_slotCars[tgt->m_slot].car->velocity.w * 2.2369363f;
-    if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tv) {
+    float tv = g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * g_k38994C;
+    if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tv)
         return false;
+    // The game takes AbsInt (core/maths.h) of the 0/1 speed-difference flag; esc241's plain `if (diff > max)`
+    // dropped that and cost 10 -> 70 (esc345 restored it).
+    int flag = tv - g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * g_k38994C
+        > g_aiTuning.m_maxDifferenceSpeedsMPH ? 1 : 0;
+#if defined(_M_IX86)
+    // HAND-ASM: Criterion's inline AbsInt (core/maths.h), spelled out because inline_depth(0) is in force.
+    int ab;
+    __asm {
+        mov     eax, flag
+        cdq
+        xor     eax, edx
+        sub     eax, edx
+        mov     ab, eax
     }
-    CAIRacerView *ow = (CAIRacerView *) b->m_owner;
-    if (tv - g_slotCars[ow->m_slot].car->velocity.w * 2.2369363f > g_aiTuning.m_maxDifferenceSpeedsMPH) {
+#else
+    int ab = flag < 0 ? -flag : flag;
+#endif
+    if (ab)
         return false;
-    }
     float gap = b->m_3c;
     bool close;
-    if (!(gap < 0.0f)) {
+    if (!(gap < 0.0f))
         close = g_aiTuning.m_maxDistanceBetweenCarsAheadMeters > gap;
-    } else {
-        close = (0.0f - gap < ow->m_2448 * 0.5f);
+    else {
+        close = 0.0f - gap < ((CAIRacerView *)b->m_owner)->m_2448 * 0.5f;
     }
-    if (!close) {
+    if (!close)
         return false;
-    }
-    if (g_aiTuning.m_maxCosAngleOffLaneStop > (((CVec4 *)((char *) ow + 0x30))->Dot(*(CVec4 *)((char *) ow + 0x18E0)))) {
+    CAIRacerView *ow = (CAIRacerView *)b->m_owner;
+    float dot = ((CVec4 *)((char *)ow + 0x30))->Dot(*(CVec4 *)((char *)ow + 0x18E0));
+    if (g_aiTuning.m_maxCosAngleOffLaneStop > dot)
         return false;
-    }
-    if (b->m_38 > 10.0f) {
+    if (b->m_38 > 10.0f)
         return false;
-    }
     return true;
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x00169e80 (NONMATCHING block order and ops match but register homes differ: the game keeps the slot car in EBX, the target in EDI and the zero byte constant in EDX with xorps xmm0 computed per path; ours hoists xorps xmm3 to entry, car in EDI, zero in EBX, target in EDX; CanOvertake call passes a dead ECX arg; tried: != arm order (matches game layout), dur assigned per arm, dur loaded at top, dead arg = owner; permuter candidate)
+// FUNCTION: 0x00169e80 (NONMATCHING regalloc only after esc345 (71 -> 31: both unit signs through ONE MATCH_VOLATILE union, the game's shared [esp+8] slot): the game keeps the slot car in EBX, the target in EDI and the zero byte constant in EDX; ours car EDI, zero EBX, target EDX (a colouring tie: the zero needs a byte register), plus o+0x40/o+0x10 load order swapped; tried: != arm order, dur assigned per arm, dur loaded at top, dead arg = owner or 0 (same), non-volatile shared union (75), target position in a local (same); best score 31)
 // The attack's steering decision (this=ESI, no result; caller 0x1699BF): flips to the cool-down state 6
 // when flagged, otherwise chases (aim vector) / backs off (state 2) / ends the task (state 5).
 void AIBehaviour_Steer(CAIBehaviour *b)
@@ -406,8 +409,13 @@ void AIBehaviour_Steer(CAIBehaviour *b)
     d.v = _mm_sub_ps(((CVec4 *)((char *) o + 0x40))->v, ((CVec4 *)((char *) t + 0x40))->v);
     float side = d.Dot(*(CVec4 *)((char *) o + 0x10));
     float cur = b->m_34;
-    float sc = UnitSign(cur);
-    float ss = UnitSign(side);
+    MATCH_VOLATILE union { float f; unsigned int u; } s;   // MATCH_VOLATILE: one shared sign slot for both signs (esc345: 71 -> 31; as in 0x16A4E0)
+    s.f = cur;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    float sc = s.f;
+    s.f = side;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    float ss = s.f;
     if (sc != ss) {
         dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
         if ((dur < 0.1f || o->m_2450 != 0) && b->m_target && !((CAIRacerView *) b->m_target)->m_18fa) {
@@ -427,7 +435,7 @@ void AIBehaviour_Steer(CAIBehaviour *b)
     } else {
         float s = car->velocity.w * 0.1f;
         b->m_10.v = _mm_add_ps(((CVec4 *)((char *) t + 0x40))->v, _mm_mul_ps(((CVec4 *)((char *) t + 0x30))->v, _mm_load1_ps(&s)));
-        b->m_20 = AIBehaviour_CanOvertake((int) o, b);
+        b->m_20 = AIBehaviour_CanOvertake(0, b);
         return;
     }
     b->m_state = 5;
@@ -569,7 +577,7 @@ static __forceinline bool OnEnd(CAIRacerView *o)
     return false;
 }
 
-// FUNCTION: 0x0016a3e0 (NONMATCHING register allocation: the game keeps the behaviour in ESI (mov esi,eax at entry) and the owner in EDI, reloading both pointers after the Abs asm block, with the segment test inlined taking the owner in ESI; this build keeps the pointers in ECX/ESI and does not reload; tried: cached locals, uncached b->m_* reads, forceinline OnEnd helper, separate lap-distance local, if/return true vs return compare)
+// FUNCTION: 0x0016a3e0 (NONMATCHING register allocation: the game keeps the behaviour in ESI (mov esi,eax at entry) and the owner in EDI, reloading both pointers after the Abs asm block, with the segment test inlined taking the owner in ESI; this build keeps the pointers in ECX/ESI and does not reload; tried: cached locals, uncached b->m_* reads, forceinline OnEnd helper, separate lap-distance local, if/return true vs return compare; esc345: re-reading m_target/m_owner after the Abs (also with the fld/fabs/fstp spelled in the function) flips our convention to this=ECX (111-116) and costs 0x16A4E0/0x16A7D0 their MATCH; best score 73)
 // Is the target at a similar speed and just behind or level (this=EAX, result AL)? Callers
 // 0x1696B7, 0x16A4ED, 0x16A803.
 bool AIBehaviour_SimilarProgress(CAIBehaviour *b)

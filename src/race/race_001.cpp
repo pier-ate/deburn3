@@ -249,10 +249,10 @@ void CFlowPartState::UpdateReplay(float dt)
 // CFlowTimer::Start (0x15D090, camera/C_vt_003AA0C4.cpp) as LTCG inlines it into 0x165FA0 and 0x1662A0.
 static __forceinline void FlowTimerStart(CFlowTimer *t, int mode, int i170, float f168, int i174, int i180)
 {
+    t->i180 = i180;
+    t->i170 = i170;
     t->i174 = i174;
     t->mode = mode;
-    t->i170 = i170;
-    t->i180 = i180;
     t->f168 = f168;
     switch (mode) {
     case 0:
@@ -456,7 +456,7 @@ static __forceinline int PickShot(CFlowPartState *part, CFlowSnapshot *snap, voi
     return part->Func_1666A0(snap, ctl, e, a, b);
 }
 
-// FUNCTION: 0x00165fa0(NONMATCHING: convention, frame and calls agree; esc148 165 -> 63: the route helper's counter is `unsigned short` (a `short` counter gives `dec edx`, the game's ClearAhead copy `add edx,0xffff`), which also fixed the ESI-held 6; left: EAX/ECX/EDX choice in three blocks (+0x98, +0x151 loads idx before the route, +0x1C5); tried: idx read into a local before the route (no change); the route helper must be __forceinline (a plain inline stays out of line and costs Update 0x165940 its match); not yet tried: m_2C stores through a local state, reordering the 6 branches)
+// FUNCTION: 0x00165fa0 (NONMATCHING: convention, frame and calls agree; esc148 165 -> 63: the route helper's counter is `unsigned short` (a `short` counter gives `dec edx`, the game's ClearAhead copy `add edx,0xffff`), which also fixed the ESI-held 6; esc345 63 -> 32: FlowTimerStart stores in the game's order (i180, i170, i174, mode), the route and car-slot expressions written inline in the calls (right-to-left argument evaluation reads idx / the slot first) and the key position as a `const CVec4 &pos` local; left: EAX/ECX/EDX choice in the m_2C != 5 block (+0xDC..+0x127) and the m_flow+0x740 load hoisted above the float at +0x1C5; tried: idx read into a local before the route (no change), a cur snapshot pointer local (no change); the route helper must be __forceinline (a plain inline stays out of line and costs Update 0x165940 its match); not yet tried: m_2C stores through a local state, reordering the 6 branches)
 // Live (non-replay) flow (this=EDI, dt on the stack, ret 4). On the first frame it frames the record's
 // current entry (sub-state 6); later, once the clock has run out, a check of the camera may switch to 6
 // again. When the followed car is off the camera's key track (or the camera says so) it switches to the
@@ -476,8 +476,8 @@ void CFlowPartState::Func_165FA0(float dt)
     } else if (m_1C <= 0.0f && Func_1662A0(m_540)) {
         m_2C = 6;
     }
-    int c = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_19BC;
-    if (Func_162440(*(const CVec4 *)((char *)m_context + 0x30), c))
+    const CVec4 &pos = *(const CVec4 *)((char *)m_context + 0x30);
+    if (Func_162440(pos, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_19BC))
         m_30 = true;
     if (m_2C != 5) {
         if (!(m_flow->m_flags & PLAYERFLOW_FLAG_400) &&
@@ -493,8 +493,7 @@ void CFlowPartState::Func_165FA0(float dt)
     }
     if (!*((bool *)this + 0x32)) {
         char *driver = (char *)m_record->m_entries[m_record->m_cur].m_car->m_driver;
-        CFlowRoute *route = *(CFlowRoute **)(*(char **)(driver + 0x18C4) + 4);
-        if (FlowRouteHasType5(route, *(unsigned short *)(driver + 0x18C8), 1)) {
+        if (FlowRouteHasType5(*(CFlowRoute **)(*(char **)(driver + 0x18C4) + 4), *(unsigned short *)(driver + 0x18C8), 1)) {
             CFlowSnapshot snap;
             ((CFlowSnapshot *)((char *)m_540 + 0x10))->Apply(&snap);
             *(float *)(snap.data + 0x74) = 5.0f - *(float *)((char *)m_540 + 0xB4) + *(float *)(snap.data + 0x74);
@@ -1592,27 +1591,27 @@ float CFlowPartState::Func_166DA0(bool a, CFlowSnapshot *snap, bool b)
 static __forceinline float FlowSnapWeight(CFlowPartState *part, CFlowSnapshot *snap, bool a)
 {
     CVec2 window(0.0f, 0.0f);
-    CVec2 offset;
     CFrustumPlanes planes;
-    float y;
+    float x, y;
     if (a) {
         float half = FLOWSNAP_F(snap, 0xB8) * 0.5f;
         float rad = half * g_k3A1248;
-        offset.x = Tan(rad);
-        y = offset.x / *(float *)(FLOWPART_CTX(part) + 0x74);
+        x = Tan(rad);
     } else {
         char *m = *(char **)(FLOWPART_CTX(part) + 0x58);
         CVec2 *p = (CVec2 *)(m + 0x68);
-        offset.x = p->x;
+        x = p->x;
         y = p->y;
     }
-    offset.y = y * 0.75f;               // the game reads g_k3A55F8; the opaque harness object costs 5 (esc203)
-    BuildFrustumPlanes(&planes, *(CMatrix *)(snap->data + 0x40), window, offset, *(float *)(FLOWPART_CTX(part) + 0x84),
-                       *(float *)(FLOWPART_CTX(part) + 0x88));
+    // the game reads g_k3A55F8 for 0.75; the opaque harness object costs 5 (esc203)
+    char *ctx = FLOWPART_CTX(part);
+    BuildFrustumPlanes(&planes, *(CMatrix *)(snap->data + 0x40), window,
+                       CVec2(x, (a ? x / *(float *)(ctx + 0x74) : y) * 0.75f),
+                       *(float *)(ctx + 0x84), *(float *)(ctx + 0x88));
     return part->m_record->Func_164C80((const CVec4 *)&planes, snap->data + 0x70);
 }
 
-// FUNCTION: 0x001664e0 (NONMATCHING: convention (this=EAX copied to EDI, part=EBX), the 1.5/4.5 branch and the calls match; the frame is 0x10 larger (pos and the frustum window don't share a slot), the key ctx (fixed in esc128 with the m_live local as in 0x165750: 87 -> 84) and the pos copy/ok pushes are scheduled earlier; tried: Func_166DA0 call (not inlined: the game inlines it), CVec4 pos init vs .v copy)
+// FUNCTION: 0x001664e0 (NONMATCHING: convention (this=EAX copied to EDI, part=EBX), the 1.5/4.5 branch and the calls match; the frame is 0x10 larger (pos and the frustum window don't share a slot), the key ctx (fixed in esc128 with the m_live local as in 0x165750: 87 -> 84) and the pos copy/ok pushes are scheduled earlier; tried: Func_166DA0 call (not inlined: the game inlines it), CVec4 pos init vs .v copy; esc345 70 -> 42: FlowSnapWeight builds the frustum offset as a CVec2 temporary in the BuildFrustumPlanes call (y = x / ctx74 * 0.75 computed after the 0x88/0x84 pushes, and the frame/slot offsets now agree) with ctx read once into a local; left: an EAX/ECX/EDX rotation in the FlowShotSetup argument pushes (the game reads part->m_28 before m_context, ours after) and the game's `mov eax,ecx` copy of ctx; tried: idx/x74 locals in either order, idx local only, (int)ok, a `const CVec4 &` key-position local (all no change), 0x74 via the macro and the rest via ctx (59); the same CVec2-temporary form in the out-of-line Func_166DA0 costs it 31 -> 54, so that copy stays as it is)
 // Final setup of the chosen shot (this=EAX the snapshot, part on the stack, ret 4): re-runs the shot setup
 // in mode 3 from the snapshot's own pose and distances (the near distance widens from 1.5 to 4.5 once the
 // part has seen the car leave its key track) and returns the flow weight inside the resulting frustum.

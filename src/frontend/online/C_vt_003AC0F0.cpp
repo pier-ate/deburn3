@@ -280,7 +280,7 @@ static __forceinline void AddItemInline(COnlineScreen3AC0F0 *s, int value, bool 
     s->m_numItems++;
 }
 
-// FUNCTION: 0x000abe10 ?BuildMenu@COnlineScreen3AC0F0@@ (NONMATCHING prologue, widget closes, the four roster flags, the AddItem/inline sites 0-1 and the branch layout match (one shared copy of the blocked item); left: item 2 (game loads m_connected into CL once and reuses its cmp for `enabled = !connected` after the text store; ours folds it to a constant false or re-reads memory) and the g_textBank load register order in the inline sites; tried: separate item-1 copies, shared copy, !connected re-read, online local)
+// FUNCTION: 0x000abe10 ?BuildMenu@COnlineScreen3AC0F0@@ (NONMATCHING prologue, widget closes, the four roster flags, the AddItem/inline sites 0-1 and the branch layout match (one shared copy of the blocked item); left: item 2 (game loads m_connected into CL once and reuses its cmp for `enabled = !connected` after the text store; ours folds it to a constant false or re-reads memory) and the g_textBank load register order in the inline sites; tried: separate item-1 copies, shared copy, !connected re-read, online local; esc345: an `offline = !online` local before the test (folded, 73), `offline = !m_connected` before a test that reads the global again (134))
 // Closes the widgets and builds the persona menu from what the buddy list reports (pending, invited,
 // blocked, flagged), then lays it out with the vertical menu widget and a backing panel.
 void COnlineScreen3AC0F0::BuildMenu()
