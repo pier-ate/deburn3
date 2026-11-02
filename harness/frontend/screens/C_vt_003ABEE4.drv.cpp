@@ -111,8 +111,9 @@ CTexture *g_fe_464634;
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
 CFont *g_font;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_44D1C0, g_numCarsUnlocked, g_numGoalsDoneB, g_44D150, g_44D168, g_goalExtraCount, g_44D14C
-void *volatile g_ee4Escape3[] = { &g_fe_557990, &g_fe_4A2C70, &g_fe_403698, &g_fe_4036A0,
+// esc336: escaped again (esc305 had removed them as DIRECT-RW; 0x7C210 went 535 -> 571 without them).
+void *volatile g_ee4Escape3[] = { &g_44D150, &g_44D14C, &g_numCarsUnlocked, &g_numGoalsDoneB, &g_44D168, &g_44D1C0,
+                                  &g_goalExtraCount, &g_fe_557990, &g_fe_4A2C70, &g_fe_403698, &g_fe_4036A0,
                                   g_fe_4036A8, g_fe_4036D0, &g_fe_464634, &g_font };
 static volatile int g_ee4Sink2[4];
 // 0x1D010 AllGoalsDoneFor: key=ECX, a leaf (the real body: it clobbers only EAX/EDX).

@@ -271,8 +271,8 @@ static __declspec(noinline) void CallIconBox()
 // 0xECB60 (p449_mix): callers hold CVec2 locals (aligned frame); a=EAX (0: no arrows), size=ECX.
 int g_fe_4A1D70;                                    // 0x4A1D70
 CVec2 g_fe_4A34C0, g_fe_4A34C8, g_fe_4085A0, g_fe_4085A8, g_fe_4085B0, g_fe_4085B8, g_fe_4085C0;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4A1D70
-void *volatile g_ecbEscape[] = { &g_fe_4A34C0, &g_fe_4A34C8, &g_fe_4085A0, &g_fe_4085A8,
+// esc336: g_fe_4A1D70 escaped again (esc305 had removed it as DIRECT-RW; 0xECB60 went 80 -> 93 without it).
+void *volatile g_ecbEscape[] = { &g_fe_4A1D70, &g_fe_4A34C0, &g_fe_4A34C8, &g_fe_4085A0, &g_fe_4085A8,
                                  &g_fe_4085B0, &g_fe_4085B8, &g_fe_4085C0 };
 static CFeSpriteDef *g_ecbSprites[8];
 __declspec(noinline) void EcbCaller(int a, int flag)

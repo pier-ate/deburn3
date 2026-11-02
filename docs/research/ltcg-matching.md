@@ -8529,5 +8529,36 @@ the driver records that defining it cost (netsession.drv.cpp g_net478928/468924/
   game's `comiss 0,fill; jb`: 46 -> 20.
 - Regressions noted, not fixed: 0x4BFC0 CB3HUDBoostBar::Init scores 42 where the same function source scored 25
   on 2026-10-18 (byte store of the message level now emitted after spr/next); something in the TU context changed
-  in between (include/hud/hudwidget.h 11-01, the drv/flames stand-ins 11-02 are candidates).
+  in between (include/hud/hudwidget.h 11-01, the drv/flames stand-ins 11-02 are candidates). Solved in esc336
+  (below): esc230's forceinline CreateNode view.
+
+## esc336: score regressions bisected (esc305 un-escapes, esc230 forceinline view) (2026-11-02)
+
+A tree-wide scoreall in the evening vs the morning's (build/reports/scores_1102am.tsv) showed 14 NONMATCHING
+functions worse. `python tools/scorebisect.py <good> tu:va ...` bisects first-parent commits per TU with the
+CURRENT tools/harness.py on each commit's src/include/harness/config (`git archive` into a scratch tree,
+`B3_SRC_ROOT`), on the same file set as build/scoreall.py, so tool changes drop out and only source changes are
+bisected (~7 steps x 35-90 s per TU, four TUs in parallel; no worktrees, no checkout).
+
+- 12 of the 13 bisected regressions are esc305 (60336c74), which removed driver escapes of DIRECT-RW globals
+  (loaded and stored directly by the game, address never taken) and was checked only against MATCH losses.
+  Re-escaping restored the morning score in every one: 0x2EF90 142 -> 56 (g_blurTune, g_blurEffectsOn),
+  0x7C210 571 -> 535, 0x116520 123 -> 88, 0x18EF10 54 -> 20 (g_hudTagHeight), 0xB7E60 278 -> 245,
+  0x137F50 21 -> 6 and 0x13B480 954 -> 931 (g_valueDB), 0xECB60 93 -> 80, 0xC9460 76 -> 63, 0x13EA20 241 -> 232,
+  0x33740 639 -> 630, 0x1888F0 228 -> 225. The escape stands for the reads and writes in the TUs the harness
+  doesn't build, not for address-taking: an un-escaped global that only this TU's functions touch lets LTCG
+  schedule (and keep in registers) loads and stores the real program can't. DIRECT-RW is therefore a hint, not a
+  rule: un-escape only where the TU's NONMATCHING scores do not get worse (scoreall/harness --score all before
+  and after), not just where no MATCH is lost.
+- Escapes trade between functions of one TU. 0xC9460 wanted 12 g_fe_5707xx escaped, but g_fe_570798 alone costs
+  0xC8F10 17 -> 25: escape the other 6 it reads (63 and 17). In C_vt_003AB4D0, g_fe4A1D50 escaped gives 0xDAED0
+  456 -> 449 but 0xDB4E0 1409 -> 1437 (esc305 had made 0xDB4E0 better by 33), so it stays un-escaped.
+- 0x4BFC0 CB3HUDBoostBar::Init 42 -> 25 (bisected over 373 commits to esc230, 2f3b56ba): esc230 turned
+  CSpriteLayer::CreateNode(const CVec2 &, const CVec2 &, const CVec4 &) into a `__forceinline` view that calls
+  CGt2dFrame::AddChildAt(&pos, &scale, &colour) (final-link trap fix). The extra inline level moved the byte store
+  of the message level after the spr/next stores in five inlined InitBoostMsg blocks. Calling
+  `((CGt2dFrame *)layer)->AddChildAt(&m_slidePos, &m_root->size, &white2)` directly restores 25 (the scratch tree
+  with the out-of-line reference CreateNode also gives 25). Same family as esc230's own SetImage/SetText note:
+  a forceinline reference-to-pointer forwarder view is not neutral for its caller; call the real member.
+- 0x4DA90 HudResetSigns 154 -> 200 is esc309's behaviour fix (six zero stores the draft missed): kept.
 

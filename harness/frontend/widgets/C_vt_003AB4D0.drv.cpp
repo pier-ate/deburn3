@@ -242,6 +242,7 @@ bool g_fe4A1D54;
 // so 0xE1F10 loads it before its own +0x704 store.
 float g_fe571668;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe4A1D54, g_fe4A1D50
+// esc336: kept un-escaped as a trade-off: escaping g_fe4A1D50 gives 0xDAED0 456 -> 449 but 0xDB4E0 1409 -> 1437.
 void *volatile g_drvEscapeE0E80[] = { 0  };
 static __declspec(noinline) void CallE0740()
 {

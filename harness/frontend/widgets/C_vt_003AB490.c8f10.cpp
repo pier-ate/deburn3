@@ -19,7 +19,9 @@ float g_fe_557A60, g_fe_57070C, g_fe_570808, g_fe_5707F0, g_fe_5707CC, g_fe_5707
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5707A8, g_fe_5707BC, g_fe_5707EC, g_fe_5707F0, g_fe_570748, g_fe_57070C, g_fe_5707CC, g_fe_5707FC, g_fe_570808, g_fe_570798, g_fe_5707B0, g_fe_5707A4
 // esc312: re-escaped g_fe_557A60 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_c8f10Esc[] = { &g_textBank2, &g_feArrowTexture, g_feIconUVs,
-                                &g_feScreenPhase, &g_fe_557A60 };
+                                // esc336: 0xC9460's globals escaped again (63; 76 without them). Not g_fe_570798:
+                                // escaping it costs 0xC8F10 17 -> 25.
+                                &g_feScreenPhase, &g_fe_557A60, &g_fe_57070C, &g_fe_570808, &g_fe_5707CC, &g_fe_5707A4, &g_fe_5707B0, &g_fe_5707EC };
 // 0xF8590: spr=ESI, pos=EBX, pivot=EDI, h/text/maxWidth on the stack, ret 0xC.
 void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *pivot, float h,
                                const wchar_t *text, float maxWidth)

@@ -479,7 +479,7 @@ static __forceinline void InitBoostMsg1(SBoostMsg *m, int textIndex)
     m->m_24 = 0.0f;
 }
 
-// FUNCTION: 0x0004bfc0 ?Init@CB3HUDBoostBar@@QAE_NHHH_N0PAVCB3HUDComponent@@@Z (NONMATCHING esc334: now 42 (was 25 on 2026-10-18 with the same function source): messages 2-6 store level (byte) after spr/next where the game stores it first; a context change since 10-18 (candidates: include/hud/hudwidget.h 11-01, this TU's drv/flames stand-ins 11-02) moved it; InitBoostMsg orders level-before-text (68) and spr/next/level (42) tried, un-escaping g_textBank 111 (keep it escaped); earlier: only the m_slidePos copy: the game stores x through [ebx+0x6A0] then y through an EDI = &m_slidePos set up after the movsx/imul of the pool index, ours loads EDI first and stores both through it; tried: CVec2 assignment, x/y scalar copies; msgs 2-6, call set-up, all other stores match; esc136: the rng seed stores through a CRandom* local keep the m_flame load below them as in the game (48 -> 25); slidePos tried: y (or both) through a CVec2* local, y first, CVec2 ctor, m_root local, the copy before/after m_msgList/m_partner or the white2 stores: 25 or worse; best score 25)
+// FUNCTION: 0x0004bfc0 ?Init@CB3HUDBoostBar@@QAE_NHHH_N0PAVCB3HUDComponent@@@Z (NONMATCHING esc336: back to 25 by calling CGt2dFrame::AddChildAt directly: esc230 (2f3b56ba) made CSpriteLayer::CreateNode a __forceinline reference-to-pointer view of it, and the extra inline level moved the level byte store of messages 2-6 after spr/next (42; bisected); esc334 tried InitBoostMsg orders level-before-text (68) and spr/next/level (42), un-escaping g_textBank 111 (keep it escaped); earlier: only the m_slidePos copy: the game stores x through [ebx+0x6A0] then y through an EDI = &m_slidePos set up after the movsx/imul of the pool index, ours loads EDI first and stores both through it; tried: CVec2 assignment, x/y scalar copies; msgs 2-6, call set-up, all other stores match; esc136: the rng seed stores through a CRandom* local keep the m_flame load below them as in the game (48 -> 25); slidePos tried: y (or both) through a CVec2* local, y first, CVec2 ctor, m_root local, the copy before/after m_msgList/m_partner or the white2 stores: 25 or worse; best score 25)
 // Sets up the widget's pools, the flame strip sprite, the seven pop-up message slots and the slide root.
 // this=EBX, flags=EAX, anchor=ECX, player/glow/b2/partner on the stack (ret 0x10); returns true.
 bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2, CB3HUDComponent *partner)
@@ -533,7 +533,7 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2,
     white2.y = 1.0f;
     white2.z = 1.0f;
     white2.w = 1.0f;
-    m_partnerRoot = (CHudSprite *)m_owner->players[m_player].view.layer->CreateNode(m_slidePos, m_root->size, white2);
+    m_partnerRoot = (CHudSprite *)((CGt2dFrame *)m_owner->players[m_player].view.layer)->AddChildAt(&m_slidePos, &m_root->size, &white2);
     m_slideTime = -1.0f;
     m_full = true;
     return true;

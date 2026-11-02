@@ -19,8 +19,8 @@ CgsID g_trafficCarIds[8];               // 0x00647B70
 CTextBank *g_textBank;                  // 0x004D532C
 const CgsID g_carIds[NUM_CARS] = { 1 };         // 0x0039FC90
 const CgsID g_trafficIds[NUM_TRAFFIC_IDS] = { 1 };      // 0x003A06F0
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudTagHeight
-void *volatile harness_escape_p170[] = { g_hudTagName, g_hudCarText, g_trafficCarIds, &g_textBank };
+// esc336: g_hudTagHeight escaped again (esc305 had removed it as DIRECT-RW; 0x18EF10 DrawTag went 20 -> 54 without it).
+void *volatile harness_escape_p170[] = { &g_hudTagHeight, g_hudTagName, g_hudCarText, g_trafficCarIds, &g_textBank };
 
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
 void __fastcall FmSink170(int a, int b) { g_p170 += a + b; }

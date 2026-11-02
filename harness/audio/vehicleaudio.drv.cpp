@@ -94,8 +94,8 @@ extern const char *g_skidCfg, *g_skidGroup[7];
 void *volatile harness_escape_skid[] = { &g_skidCfg, g_skidGroup};
 // g_vehicleTuned479EC0: defined in src/audio/vehicleaudio.cpp (tools/datadefs.py)
 int g_numVehicleCfgs;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_valueDB
-void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_vehicleTuned479EC0, (void *)&g_numVehicleCfgs};
+// esc336: g_valueDB escaped again (esc305 had removed it as DIRECT-RW; 0x137F50 went 6 -> 21, 0x13B480 931 -> 954 without it).
+void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_vehicleTuned479EC0, (void *)&g_numVehicleCfgs, &g_valueDB};
 
 // 0x73A184: the race state (racers and counts read by UpdateRacerSounds, 0x13B270).
 CRaceState g_raceState;

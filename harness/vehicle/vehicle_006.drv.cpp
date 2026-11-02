@@ -52,8 +52,9 @@ int g_debugVertCount, g_debugVertCountB;
 char g_debugVerts[0x400];
 float g_debugColour[4];                 // 0x5A7F90
 float g_breakerRandScale = 1.0f;        // 0x54F46C
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_debugVertCount, g_random478A38, g_debugVertCountB
-void *volatile g_streamDbgEscape[] = { &g_raceState, g_worldStreams, &g_graphicsManager, g_debugVerts, g_debugColour };
+// esc336: escaped again (esc305 had removed them as DIRECT-RW; 0x116520 went 88 -> 123 without them).
+void *volatile g_streamDbgEscape[] = { &g_raceState, g_worldStreams, &g_graphicsManager, &g_random478A38,
+                                       &g_debugVertCount, &g_debugVertCountB, g_debugVerts, g_debugColour };
 static volatile int g_wsSink;
 static void (*volatile g_wsFp)();
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)       // 0x1AD4A0 (ret 8)

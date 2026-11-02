@@ -31,8 +31,9 @@ C2DTexture *g_2dBoundTexture;
 int g_rsCount, g_rsList[64], g_rsQueuedTab[256], g_rsValueTab[256];
 static void (*volatile g_fp)();
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
-void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&RwXbDrawWithState, &g_graphicsManager, &g_flareQuad, &g_rsCount, g_rsList,
+// esc336: g_2dBoundTexture escaped again (esc305 had removed it as DIRECT-RW; with harness_escape_c's
+// g_flareFade/g_flareNoZ/g_rwXbStageTexture1 0x33740 is 630 again, 639 without them).
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&RwXbDrawWithState, &g_graphicsManager, &g_flareQuad, &g_rsCount, &g_2dBoundTexture, g_rsList,
                                  g_rsQueuedTab, g_rsValueTab };
 // RwXbDrawWithState (0x1D7D50, RW, cdecl): native in render_006.rwshader.nogl.cpp (an IL copy got
 // inlined into FlushFlareB once FlushFlareA was added, match_m13).
@@ -171,8 +172,8 @@ void BlurSlotSet(int slot, int id, int value)
     g_blurSlotValue[slot + id * 4] = value;
 }
 void D3D_DestroyResource(void *res) { g_fp(); }
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_flareNoZ, g_flareFade, g_rwXbStageTexture1
-void *volatile harness_escape_c[] = { &g_flareAlpha, g_flareSunVerts, &g_pD3DDevice };
+// esc336: g_flareNoZ, g_flareFade, g_rwXbStageTexture1 escaped again (esc305 had removed them; see g_d3dEscape).
+void *volatile harness_escape_c[] = { &g_flareFade, &g_flareAlpha, &g_flareNoZ, g_flareSunVerts, &g_rwXbStageTexture1, &g_pD3DDevice };
 // ---- 0x38200 (Mvp_TrailHistory) data: the game's globals it reads, with their real types ----
 #include "game/raceobj.h"
 CB3Game g_game;
