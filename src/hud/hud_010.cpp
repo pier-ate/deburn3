@@ -69,7 +69,7 @@ void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int
     g_hudMaxPools = MaxInt(p->nPools, g_hudMaxPools);
 }
 
-// FUNCTION: 0x00053ed0  (NONMATCHING: first draft; AllocSprite/label set-up and the compact branch scheduling; esc228 declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX), a body/alignment cause (`and esp,-16` frame), not the declaration; best score 206)
+// FUNCTION: 0x00053ed0  (NONMATCHING: first draft; AllocSprite/label set-up and the compact branch scheduling; esc228 declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX), a body/alignment cause (`and esp,-16` frame), not the declaration; best score 206 (esc347: restored, see the SetText call))
 bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool useSlot,
                            bool compact)
 {
@@ -96,8 +96,11 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
 
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    m_sprites[LABEL]->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
-                              &pivot, g_textBank->strings[TEXT_POSITION]);
+    // esc347: CFeSprite::SetText called directly, not through CHudSprite's forceinline view (esc230's view
+    // cost 206 -> 276 here; one direct call of the two is enough)
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY,
+                                             1.0f, 9, FLT_MAX, &pivot,
+                                             (const unsigned short *)g_textBank->strings[TEXT_POSITION]);
 
     float width;
     if (m_compact)

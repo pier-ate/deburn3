@@ -1920,10 +1920,10 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
     float vol = params.m_volume;
     {
         int *seed = &m_randA;
-        unsigned r = (unsigned)((seed[0] << 16) + (seed[0] >> 16));
-        int s0 = (int)(r + (unsigned)seed[1]);
-        seed[1] += s0;
-        seed[0] = s0;
+        // esc347: esc147's in-place step again (esc239's `r`/`s0` temporaries, same values: 139 -> 146)
+        seed[0] = (seed[0] << 16) + (seed[0] >> 16);
+        seed[0] += seed[1];
+        seed[1] += seed[0];
         params.m_x += (float)(unsigned)seed[0] * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
         seed[0] = (seed[0] << 16) + (seed[0] >> 16);
         seed[0] += seed[1];

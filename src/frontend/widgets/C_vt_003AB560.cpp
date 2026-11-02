@@ -196,9 +196,11 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     m_table.textEnd = m_E68;
     m_table.size = *(const CVec2 *)&g_fe_406788;
     m_colDims[0].a = 9.0f;
-    m_colDims[1].a = g_k3A7F34;
-    m_colDims[2].a = g_k3A7F34;
-    m_colDims[3].a = g_k3A7F34;
+    // esc347: literals, not ddc03's g_k3A7F34 reads (219 -> 178): the game's movss loads of 9.0/10.0/155.0
+    // from .rdata are ordinary literal-pool loads, and an opaque global changes the scheduling
+    m_colDims[1].a = 10.0f;
+    m_colDims[2].a = 10.0f;
+    m_colDims[3].a = 10.0f;
     m_rowDims[0].a = 1.0f;
     m_colDims[0].b = 24.0f;
     m_colDims[0].c = true;
@@ -278,24 +280,24 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         st.text = m_nameB[i];
         st.m_2C = 0;
         *m_nameB[i] = (unsigned short)st.m_2C;
-        SBuddyRowSlot *row = &m_rows[i];
         for (int j = 0; j < 4; j++) {
+            SBuddyRowSlot &r = m_rows[i];   // esc347: per j as before ddc03 (a hoisted row pointer is neutral)
             if (j == 3) {
-                row->cell[3].draw = (void *)DrawFeCellFitB;
-                row->cell[3].drawText = (void *)FeDrawCellText;
-                row->cell[3].data = (char *)&m_names[i] - 0x20;
+                r.cell[3].draw = (void *)DrawFeCellFitB;
+                r.cell[3].drawText = (void *)FeDrawCellText;
+                r.cell[3].data = (char *)&m_names[i] - 0x20;
             } else if (j == 2) {
-                row->cell[2].draw = (void *)DrawFeCellFitB;
-                row->cell[2].drawText = (void *)FeDrawCellText;
-                row->cell[2].data = (char *)&m_states[i] - 0x20;
+                r.cell[2].draw = (void *)DrawFeCellFitB;
+                r.cell[2].drawText = (void *)FeDrawCellText;
+                r.cell[2].data = (char *)&m_states[i] - 0x20;
             } else if (j == 0) {
-                row->cell[0].draw = 0;
-                row->cell[0].drawText = (void *)FeDrawIconTextAt;
-                row->cell[0].data = &m_icons[i];
+                r.cell[0].draw = 0;
+                r.cell[0].drawText = (void *)FeDrawIconTextAt;
+                r.cell[0].data = &m_icons[i];
             } else if (j == 1) {
-                row->cell[1].draw = 0;
-                row->cell[1].drawText = (void *)FeDrawIconTextAt;
-                row->cell[1].data = &m_icons2[i];
+                r.cell[1].draw = 0;
+                r.cell[1].drawText = (void *)FeDrawIconTextAt;
+                r.cell[1].data = &m_icons2[i];
             }
         }
     }

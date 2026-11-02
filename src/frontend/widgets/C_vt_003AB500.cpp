@@ -2063,7 +2063,7 @@ void CB3PostEventComponent::Func_E46D0(int index, float v, int a, int b)
 
 extern int g_fe_4D4960[2];              // 0x004D4960 (the two numbers shown by the crash-breaker screen)
 
-// FUNCTION: 0x000e68f0 ?Func_E68F0@CB3PostEventComponent@@QAEXHMM@Z (NONMATCHING esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded)
+// FUNCTION: 0x000e68f0 ?Func_E68F0@CB3PostEventComponent@@QAEXHMM@Z (NONMATCHING esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded; esc347: esc242's imported body dropped the 38/19 factors of invSize (behaviour bug, fixed); 130 was measured with the old pushed-dst IntToWStr stand-in, the faithful dst=EAX one (esc242) gives 145 with this form (ddc's head + factors 152))
 // Adds the two-figure row at `n`: SetRowType(n, 4, 4) inlined (a centre node and a bar of the kind-4
 // width), then the two signed figures g_fe_4D4960[1] and [0] as labels at offsets `b` and `a`.
 void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
@@ -2071,25 +2071,30 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     int layer = m_layer + 1;
     CFeRowItem *item = &m_items[n];
     float scale = 1.0f;
-    UTF16 *dst_0;
-    item->m_08 = (int) FeAddChildRow((CGt2dFrame *) m_12c);
-    FeResetRectRow((CFeSpriteDef *) item->m_08);
-    m_1c8[8 + n] = m_1c8[n] = 4;
+    float centre = g_fe_571A14;
+    UTF16 *dst_0;                       // esc347: esc242's first-label form (152 -> 145)
+    CGt2dFrame *node = FeAddChildRow((CGt2dFrame *)m_12c);
+    item->m_08 = (int)node;
+    FeResetRectRow((CFeSpriteDef *)item->m_08);
+    m_1c8[n] = 4;
+    m_1c8[8 + n] = 4;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
+    CVec2 sz(g_fe_5719C8, 30.0f);       // esc202: SetRowType's bar set-up form (0xE3F20)
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    float inv = 1.0f / g_fe_5719C8;
-    float w = g_fe_5719C8;
-    CVec2 sz(w, 30.0f);
-    spr->invSize.x = k * inv * sz.y;
-    spr->invSize.y = k * inv * sz.y;
+    // esc347: the game multiplies by 38 (0x399654) and 19 (0x3A5594) here (0xE6A09/0xE6A11); esc242's
+    // imported body had dropped both factors (behaviour bug)
+    float ky = k * 19.0f;
+    float kx = k * 38.0f;
+    float inv = 1.0f / sz.x;
+    spr->invSize.x = kx * inv * sz.y;
+    spr->invSize.y = ky * inv * sz.y;
     CVec2 pivot(scale, 0.5f);
-    CVec2 anchor(g_fe_571A14, 0.0f);
-    CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
-    spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
+    CVec2 anchor(centre, 0.0f);
+    spr->pos = anchor - pivot * sz;
     spr->size = sz;
-    spr->colour = *(const CVec4 *) g_feCameraTarget;
-    spr->draw = (PFN_FeSpriteDraw) HudDrawBar;
+    spr->colour = *(const CVec4 *)g_feCameraTarget;
+    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
     FeRowPromptText(this, n, 0.0f, 0, 0x9cd);
     {
         UTF16 *text = g_feTextHeap;
@@ -2101,7 +2106,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
             *dst_0++ = g_minusSign;
         }
         IntToWStr(dst_0, v, 1, 0);
-        FeRowLabel((CFeSpriteDef *) text, this, n, 1, 0.5f, b);
+        FeRowLabel((CFeSpriteDef *)text, this, n, 1, 0.5f, b);
     }
     {
         UTF16 *text = g_feTextHeap;
@@ -2141,14 +2146,16 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     m_1c8[8 + index] = 4;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
-    CVec2 sz(g_fe_5719C8, g_k3A7964);
+    // esc347 behaviour fix: esc242's body had pivot (1, 15) with an opaque sz.y = 30 (pos.y -450); the game's
+    // 15.0f at 0xE645C is pivot.y 0.5 * 30 folded, so both are literals again (score unchanged, 221)
+    CVec2 sz(g_fe_5719C8, 30.0f);
     float k = one / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float ky = k * 19.0f;
     float kx = k * g_k399654;
     float inv = one / sz.x;
     spr->invSize.x = kx * inv * sz.y;
     spr->invSize.y = ky * inv * sz.y;
-    CVec2 pivot(one, 15.0f);
+    CVec2 pivot(one, 0.5f);
     CVec2 anchor(g_fe_571A14, 0.0f);
     spr->pos = anchor - pivot * sz;
     spr->size = sz;

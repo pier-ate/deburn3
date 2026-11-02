@@ -1,6 +1,10 @@
 // CCrashObj::Init (0x11A020, matched in src/vehicle/playercarrumble.cpp) for 0x114730's two call sites: the real
 // body, so LTCG gives it the game's convention (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4). Its
 // callees as in harness/b3_vehicle_playercarrumble.crashobj.cpp / .standins.cpp.
+// esc348: CVtCar is declared `class` before vehiclesim.h's `struct CVtCar;` so SetCarMatrix's mangled name
+// matches the driver's definition (`struct` left it unresolved: /FORCE gave Init a stack-arg call at
+// 0x10000000 and moved its vec from EBX to the stack, which cost 0x114730 its slot=ESI).
+class CVtCar;
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
