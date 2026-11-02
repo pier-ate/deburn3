@@ -219,10 +219,50 @@ def clobbers(img, va):
             t = i.operands[0].imm
             if img.lo <= t < img.hi and not (va <= t < ins[-1].address + ins[-1].size):
                 out |= clobbers(img, t)   # tail call
+            elif not (img.lo <= t < img.hi):
+                out |= CLOBBER_ON_CALL    # tail call out of the image
+        elif i.mnemonic == "jmp" and i.operands and not (i.operands[0].type == x86.X86_OP_MEM and i.operands[0].mem.index
+                                                         and i.operands[0].mem.scale == 4):
+            # esc365: an indirect tail call (`mov eax,[g_fp]; jmp eax`, the pinned Touch stand-ins) clobbers like
+            # an indirect call; a jump table (`jmp [reg*4+tbl]`) does not
+            out |= CLOBBER_ON_CALL
     saved = (pushed & popped & SAVED)
     out = {r for r in out if r in TRACKED and r != "esp" and r not in saved}
     _CLOB[key] = out
     return out
+
+
+def _caller_pops(ins, k, pushed):
+    """For an unknown (indirect / out-of-image) callee at ins[k]: True if the caller cleans the `pushed`
+    argument bytes itself, i.e. `add esp, pushed` follows directly or later in the same straight-line run
+    (before the next call/ret/jmp). esc365: a harness stand-in's `push 0; call [g_fp]; mov ..,[esp+8]; ..;
+    add esp,4` (Draw2DRects 0x1C7430's stand-in) read +8/+C/+10 for +4/+8/+C."""
+    if not pushed:
+        return True
+    for x in ins[k + 1:k + 24]:
+        if x.mnemonic == "add" and x.op_str.startswith("esp,") and x.operands[1].type == x86.X86_OP_IMM:
+            return x is ins[k + 1] or x.operands[1].imm == pushed
+        if x.mnemonic in ("call", "ret", "jmp", "push", "pop") or x.op_str.startswith("esp,"):
+            return False
+    return False
+
+
+def _push_reserve(ins, k):
+    """True if `push r32` at ins[k] only reserves a stack slot: a following instruction (before any other esp
+    change or [esp] read) overwrites the whole dword at [esp]. esc365: 0x1CBA60 `push ecx; mov ecx,[esi+0x16C];
+    movss [esp],xmm0; push ecx; call 0x1F9460` (a float argument) read as an ECX param."""
+    for x in ins[k + 1:k + 5]:
+        if x.mnemonic in ("push", "pop", "call", "ret") or x.mnemonic.startswith("j") or x.op_str.startswith("esp,"):
+            return False
+        for idx, op in enumerate(x.operands):
+            if op.type != x86.X86_OP_MEM or x.reg_name(op.mem.base) != "esp":
+                continue
+            if idx == 0 and op.mem.disp == 0 and not op.mem.index and op.size == 4 and (op.access & 2) \
+                    and not (op.access & 1):
+                return True
+            if op.mem.disp < 4:
+                return False    # the pushed value is read
+    return False
 
 
 def _analyse(img, va):
@@ -275,13 +315,27 @@ def _analyse(img, va):
         d, dl, eb, psc = set(defined[k]), delta[k], ebpd[k], pushes_since_call[k]
         rd, wr = regs_rw(i)
         m = i.mnemonic
-        prologue = all(x.mnemonic == "push" for x in ins[:k])
+        # esc365: the prologue also covers an aligned frame (`push ebp; mov ebp,esp; and esp,-16; push ecx`):
+        # the `push ecx` after `and esp` (0x174740, 0x2A5D0, 0x72A30) reserves a slot, it is not an ECX param
+        prologue = all(x.mnemonic == "push" or x.op_str == "ebp, esp" and x.mnemonic == "mov"
+                       or x.mnemonic in ("and", "sub") and x.op_str.startswith("esp, ")
+                       and x.operands[1].type == x86.X86_OP_IMM for x in ins[:k])
+        save = False   # a register save / slot reserve: not an argument push (esc365: pushes_since_call)
         if m == "push" and i.operands[0].type == x86.X86_OP_REG and i.op_str not in d:
             if i.op_str in SAVED and (i.op_str in pops or prologue):
                 rd = set()  # save of a callee-saved register
-            elif prologue and i.op_str in ("eax", "ecx", "edx"):
+                save = True
+            elif prologue and (i.op_str in ("eax", "ecx", "edx") and all(x.mnemonic == "push" for x in ins[:k])
+                               or i.op_str == "ecx" and k and (ins[k - 1].mnemonic == "and" or ins[k - 1].op_str
+                                                               in ("ebp, esp", "ecx"))):
+                # after a frame set-up only `push ecx` directly after `and esp` (MSVC's 4-byte reserve):
+                # `sub esp,0xc; push eax` (0x5A390, 0x108EF0) or `..; push eax; push ecx` (0x59D20) are argument
+                # pushes of register params
                 maybe.add(i.op_str)  # `push ecx` = reserve 4 bytes, or a spill of an argument register
                 rd = set()
+                save = True
+            elif _push_reserve(ins, k):
+                rd = set()  # `push ecx; movss [esp],xmm0`: an argument slot reserved, the value is overwritten
         if m == "lea" and len(i.operands) == 2 and i.operands[1].type == x86.X86_OP_MEM \
                 and i.operands[1].mem.base == i.operands[0].reg and not i.operands[1].mem.index \
                 and i.operands[1].mem.disp == 0:
@@ -318,8 +372,11 @@ def _analyse(img, va):
             t = i.operands[0].imm if i.operands and i.operands[0].type == x86.X86_OP_IMM else None
             if t is not None and img.lo <= t < img.hi and t != va:
                 # LTCG callers know a direct callee's XMM clobbers exactly (esc3): an XMM value the
-                # callee leaves alone can be a parameter forwarded across it (0xEDAF0 xmm6 -> 0x1C2790)
-                d |= (CLOBBER_ON_CALL - XMM_SET) | clobbers(img, t)
+                # callee leaves alone can be a parameter forwarded across it (0xEDAF0 xmm6 -> 0x1C2790).
+                # esc365: the GPR clobbers too (RULES R6): 0x150480 reads its EDX param after
+                # `call 0x1CD180` (which writes only ECX/XMM0-2), 0x486E0/0x163C90 their EAX result slot
+                # after a call that leaves EAX alone.
+                d |= clobbers(img, t)
             else:
                 d |= CLOBBER_ON_CALL
         # esp bookkeeping
@@ -327,7 +384,7 @@ def _analyse(img, va):
         if dl is not None:
             if m == "push":
                 ndl = dl - 4
-                psc += 1
+                psc += 0 if save else 1
             elif m == "pop":
                 ndl = dl + 4
             elif m in ("sub", "add") and i.operands[0].type == x86.X86_OP_REG and i.op_str.startswith("esp,"):
@@ -345,13 +402,14 @@ def _analyse(img, va):
                 t = i.operands[0].imm if i.operands[0].type == x86.X86_OP_IMM else None
                 rb = img.ret_bytes(t) if t is not None and img.lo <= t < img.hi else None
                 if rb is None:  # unknown callee: assume it pops what was pushed for it unless an add esp follows
-                    nx = ins[k + 1] if k + 1 < len(ins) else None
-                    rb = 0 if nx is not None and nx.mnemonic == "add" and nx.op_str.startswith("esp,") else 4 * psc
+                    rb = 0 if _caller_pops(ins, k, 4 * psc) else 4 * psc
                 ndl = dl + rb
                 psc = 0
             elif "esp" in wr and m not in ("push", "pop", "call", "ret"):
                 if m == "lea" and i.op_str.startswith("esp, [ebp") and eb is not None:
                     ndl = eb + i.operands[1].mem.disp
+                elif m == "lea" and i.op_str.startswith("esp, [esp") and not i.operands[1].mem.index:
+                    ndl = dl + i.operands[1].mem.disp   # `lea esp,[esp]`: loop-alignment padding (0x149A39)
                 else:
                     ndl = None
         elif m == "mov" and i.op_str == "esp, ebp":

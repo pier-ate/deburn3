@@ -534,6 +534,13 @@ def report_esc(args, cache):
 # (build/harness/src__<tu>/case.dll + case.map, as progress.py left it) against the original's, with
 # convprobe's analyse()/same_conv(). No build: run progress.py on the TU first (STALE rows = DLL older than a
 # source file of the TU). Which NONMATCHING targets call the stand-in is read from the same DLL (direct calls).
+# esc365 statuses: SAME; DIFF:<parts> (regs/xmm/ret/stack: check it); DIFF?:<parts> (only stack? = caller-pop slot
+# subset or same highest slot, stack64 = the other half of a 64-bit by-value param such as CgsID); LIB:<parts> (VA
+# outside the LTCG regions, standard convention on both sides: DirtySock, CRT sprintf/_snprintf). A virtual or
+# PIN_METHOD-pinned thiscall stand-in's ECX is not compared (fixed_thiscall). Earlier false positives fixed in
+# convprobe.analyse(): `push ecx` reserves after `and esp`/`mov ebp,esp` and before a store to [esp], callee-saved
+# pushes counted as callee-popped args, a deferred `add esp` after an indirect call, `lea esp,[esp]` padding, and
+# GPR params read after a direct call that leaves them alone (exact clobbers, RULES R6).
 
 FN_DECL_RE = re.compile(r'((?:\w+::)*~?\w+)\s*\([^;{}()]*(?:\([^()]*\)[^;{}()]*)*\)\s*(?:const\s*)?;\s*$')
 
@@ -739,9 +746,64 @@ def standin_va(dd, dvas, names, named=None, defined=frozenset()):
     return None, '-'
 
 
-def conv_diff(o, n, convprobe):
+THISCALL_RE = re.compile(r'\?(~?\w+)@([\w@]+?)@@([ABEFIJMNQRUV])[A-D]E')
+VIRTUAL_CODES = set('EFMNUV')
+INT64_RE = re.compile(r'\b(?:CgsID|__int64|long\s+long|u64|s64|uint64_t|int64_t|ULONGLONG|LONGLONG|UINT64|INT64)\b'
+                      r'(?!\s*[*&])')
+
+
+def fixed_thiscall(sym, syms):
+    """esc364/esc365: our build's function keeps the declared thiscall (this in ECX even when its body never reads
+    it, e.g. it only forwards ECX to a pinned `Touch` that tail-jumps through g_fp) when it is virtual (address in a
+    vtable) or pinned with PIN_METHOD (`harness_pin_<Class>_<name>`)."""
+    m = THISCALL_RE.match(sym or '')
+    if not m:
+        return False
+    if m.group(3) in VIRTUAL_CODES:
+        return True
+    cls = m.group(2).split('@')[0]
+    pin = '?harness_pin_%s_%s@' % (cls, m.group(1))
+    return any(s.startswith(pin) for s in syms or ())
+
+
+def sig_has_int64(dd):
+    """True if the definition's parameter list has a 64-bit by-value parameter (CgsID, __int64 ...): it fills two
+    stack dwords, and a stand-in that reads one half shows a subset of the game's slots (esc357/esc359)."""
+    raw = dd['raw']
+    b = raw.find('{', dd['pos'])
+    head = raw[dd['pos']:b if b >= 0 else dd['pos'] + 400]
+    p = head.find('(')
+    return bool(p >= 0 and INT64_RE.search(head[p:]))
+
+
+def conv_status(o, n, convprobe, va, sym=None, syms=None, int64=False):
+    """SAME / DIFF:<parts> / DIFF?:<parts> / LIB:<parts> for one stand-in (esc365).
+    DIFF? = only weak parts: stack? (caller-pop subset) or stack64 (the subset is the other half of a 64-bit
+    by-value parameter of the stand-in's signature). LIB = the game VA is outside the LTCG regions (library code:
+    DirtySock, CRT sprintf/_snprintf, RW: fixed standard conventions) and our build takes no register param; a
+    library stand-in that does take one stays DIFF (it must be pinned cdecl/stdcall, RULES 8)."""
+    import harness as H
+    dk = conv_diff(o, n, convprobe, ignore=('ecx',) if fixed_thiscall(sym, syms) else ())
+    if not dk:
+        return 'SAME'
+    parts = dk.split('+')
+    if int64 and 'stack?' in parts:
+        parts[parts.index('stack?')] = 'stack64'
+    dk = '+'.join(parts)
+    # D3D (d3d8ltcg.lib, its own section) is LTCG code with register conventions: a game-side register param keeps
+    # the row DIFF (D3D_DestroyResource 0x34C750, D3DDevice_SetRenderTargetFast 0x34CEF0)
+    if not any(lo <= va < hi for lo, hi in H.LTCG_REGIONS) and n and not n['xmm_in'] and not n['reg_in'] \
+            and 'regs' not in parts and 'xmm' not in parts:
+        return 'LIB:' + dk
+    if all(p in ('stack?', 'stack64') for p in parts):
+        return 'DIFF?:' + dk
+    return 'DIFF:' + dk
+
+
+def conv_diff(o, n, convprobe, ignore=()):
     """'' when the conventions agree, else the differing parts (regs/xmm/ret/stack). A function ending in a
-    tail jump (ours often `jmp [g_fp]`) has no own ret: ret and stack slots are then not compared."""
+    tail jump (ours often `jmp [g_fp]`) has no own ret: ret and stack slots are then not compared.
+    `ignore`: registers left out on both sides (a fixed thiscall's ECX)."""
     if not o or not n:
         return 'nocode'
     import harness as H
@@ -757,8 +819,8 @@ def conv_diff(o, n, convprobe):
             return lib(convprobe.analyse(_OIMG, t), r, depth + 1)
         except Exception:
             return False
-    oregs = [r for r in o['reg_in'] if not lib(o, r)]
-    nregs = [r for r in n['reg_in'] if not lib(n, r) and r not in o.get('maybe', [])]   # orig "maybe" = either
+    oregs = [r for r in o['reg_in'] if not lib(o, r) and r not in ignore]
+    nregs = [r for r in n['reg_in'] if not lib(n, r) and r not in o.get('maybe', []) and r not in ignore]   # orig "maybe" = either
     d = []
     if oregs != nregs:
         d.append('regs')
@@ -770,7 +832,10 @@ def conv_diff(o, n, convprobe):
         elif convprobe.arg_slots(o) != convprobe.arg_slots(n):
             # caller-pop: slots are only the ones the body reads; a stand-in that CONV_STACKs a param but never
             # reads it (or a varargs CRT stub) shows a subset. Weak evidence: 'stack?'.
-            weak = not o['ret'] and set(convprobe.arg_slots(n)) <= set(convprobe.arg_slots(o))
+            # esc365: also the reverse (the game skips a param ours reads: DrawFeIcon 0x1C4320 game +4,+8,+10,+14,
+            # ours +4..+14) when both sides are caller-pop with the same highest slot
+            so, sn = convprobe.arg_slots(o), convprobe.arg_slots(n)
+            weak = not o['ret'] and (set(sn) <= set(so) or not n['ret'] and so and sn and max(so) == max(sn))
             d.append('stack?' if weak else 'stack')
     return '+'.join(d)
 
@@ -783,6 +848,12 @@ def conv_tu(job):
     src, results, names, dvas = job
     if _OIMG is None:
         _OIMG = convprobe.xbe_image()
+    # esc365: convprobe caches per (id(img), va); a worker builds one DLL image per TU, and a freed image's id is
+    # reused by the next one, which then got the previous TU's analyses at the same address (nondeterministic
+    # rows between runs). Keep only the XBE's entries.
+    for cache in (convprobe._CONV, convprobe._CLOB):
+        for k in [k for k in cache if k[0] != id(_OIMG)]:
+            del cache[k]
     cases = tu_case_files(src)
     tu = rel(src)
     outdir = os.path.join(ROOT, 'build', 'harness', os.path.splitext(os.path.relpath(src, ROOT))[0]
@@ -854,10 +925,11 @@ def conv_tu(job):
             except Exception as e:
                 rows.append((tu, nm, va, how, '-', str(e)[:40], 'ERR', 0, 0, '', stale, loc))
                 continue
-            dk = conv_diff(oc, nc, convprobe)
+            st_ = conv_status(oc, nc, convprobe, va, cand[0] if len(cand) == 1 else
+                              next((s for s in cand if syms[s] == a), None), syms, sig_has_int64(dd))
             cl = calls.get(a, set())
             nmc = sorted(v for v, st in cl if st != 'MATCH')
-            rows.append((tu, nm, va, how, convprobe.fmt_conv(oc), convprobe.fmt_conv(nc), 'DIFF:' + dk if dk else 'SAME',
+            rows.append((tu, nm, va, how, convprobe.fmt_conv(oc), convprobe.fmt_conv(nc), st_,
                          len(nmc), len(cl), ' '.join('%#x' % v for v in nmc), stale, loc))
     return rows
 
@@ -898,9 +970,9 @@ def report_conv(args):
     stale = sum(1 for r in rows if r[10])
     print('%d TUs (%d without a build), %d stand-ins with a known VA (%d in stale builds): %s -> %s'
           % (len(srcs), nob, len(rows), stale, ' '.join('%s=%d' % kv for kv in sorted(cnt.items())), rel(out)))
-    print('(%d DIFF rows are only stack? = a caller-pop stand-in reading a subset of the slots: usually benign)'
-          % sum(1 for r in rows if r[6] == 'DIFF:stack?'))
-    diff = [r for r in rows if r[6].startswith('DIFF') and r[6] != 'DIFF:stack?' and (r[7] or args.all)]
+    print('(DIFF? = only stack?/stack64: a caller-pop stand-in reading a subset of the slots / one half of a 64-bit '
+          'param, usually benign; LIB = library VA outside LTCG with a standard-convention stand-in)')
+    diff = [r for r in rows if r[6].startswith('DIFF:') and (r[7] or args.all)]
     print('%d DIFF stand-ins with NONMATCHING callers' % sum(1 for r in diff if r[7]))
     for r in sorted(diff, key=lambda r: -r[7])[:args.top]:
         print('%2d/%-2d %-36s %#08x %-12s %-36s %s\n      orig : %s\n      build: %s'
