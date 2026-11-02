@@ -293,7 +293,7 @@ void CB3OnScreenKeyboardComponent::Func_CE080()
     }
 }
 
-// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants)
+// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants; esc369: the game keeps type in EAX (re-read from memory at every later use: +2b, +5f, `cmp [esi+0x10],2`, +ad), index in ECX, the constant 12 in EDX (`cmp ecx,edx` twice, stored from EDX, pushed as edx), a call in each arm with the two "= 12" arms cross-jumped into one body (+4b jl +0x2b), and `mov ecx,0xF; idiv ecx` (ours EBX, because ours keeps type live in ECX); tried: calls per arm with `bool yes` (CE080 form), the two 12 arms as one || condition, CFeIdPair *p for the tests / for everything, type/index locals, call-per-arm only for the 8 arm: none better than 80; suspect: why ours caches type in ECX (the game rematerialises it from memory); best score 80)
 // Step the page forward one: the counterpart of Func_CE080 (wraps modulo 15 to 1).
 void CB3OnScreenKeyboardComponent::Func_CE140()
 {

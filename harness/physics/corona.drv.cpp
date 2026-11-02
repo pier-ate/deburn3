@@ -117,6 +117,9 @@ void CScrapeMgr::Render()
     g_s3 += m_8B14 + a + b;
 }
 
+// 0x13C10 out-of-line CVec4::Length (this=EAX): the plain twin FxTrailSparks calls (esc369, R6e).
+__declspec(noinline) float Vec4LengthPlain(const CVec4 &v) { return v.Length(); }
+
 // ---- p72_phys ----
 CVec4 g_p72v;
 static void __fastcall Sink2(int a, int b) { g_s1 = a; g_s2 = b; }

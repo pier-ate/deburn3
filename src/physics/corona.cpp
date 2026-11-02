@@ -732,7 +732,7 @@ void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxCrashCarEx *carp, cons
     }
 }
 
-// FUNCTION: 0x00181610 ?DoVehicleSteam@SFxCrashCarEx@@ (NONMATCHING convention (this=ECX, ret 0xC, FxSpawnSteam kind=EAX), frame, matrix movaps copy and the call set-up match; scheduling differs: the game reloads this->def into EDX before loading fx/damage and keeps the steam block in ESI (count tested in AL, loop mask in CL), we load fx into EDX and keep steam in EAX/EBX; also the pos result copy order; tried: CMatrix m = x (rep movsd), cached def pointer, p as copy-construct vs assignment, steam/mask loaded first, matrix first, k computed before the matrix (97), k after steam/mask (77), pos hoisted out of the loop (77), while/while-with-n-- (77), guarded do-while (79), for n>0 (79), unsigned mask/bit (89), int mask/bit (89), local steam def pointer (77); suspect: the game's early `mov edx,[ecx+0xcc0]` reload and fx/damage load order, and the pre-loop count test placement; best score 77)
+// FUNCTION: 0x00181610 ?DoVehicleSteam@SFxCrashCarEx@@ (NONMATCHING convention (this=ECX, ret 0xC, FxSpawnSteam kind=EAX), frame, matrix movaps copy and the call set-up match; scheduling differs: the game reloads this->def into EDX before loading fx/damage and keeps the steam block in ESI (count tested in AL, loop mask in CL), we load fx into EDX and keep steam in EAX/EBX; also the pos result copy order; tried: CMatrix m = x (rep movsd), cached def pointer, p as copy-construct vs assignment, steam/mask loaded first, matrix first, k computed before the matrix (97), k after steam/mask (77), pos hoisted out of the loop (77), while/while-with-n-- (77), guarded do-while (79), for n>0 (79), unsigned mask/bit (89), int mask/bit (89), local steam def pointer (77); suspect: the game's early `mov edx,[ecx+0xcc0]` reload and fx/damage load order, and the pre-loop count test placement; best score 77; esc369: `unsigned char count = s->count;` read before the mask, pts after it, then `if (count) { int n = count; do {..} while (--n); }` scores 49 (the game's test al,al / movzx eax,al guard) BUT LTCG then gives `this` EDX (game ECX) and the caller FxUpdatePoints 0x181900 loses its MATCH (7), so it is not kept; with that order: k after the reads 83, explicit dmg/sd locals 49, row loop copy 49, a static inline CMatrix-returning copy 82 (none reload def or keep this=ECX); a for loop with the new order gives back 77/ECX; next: find what makes the do-while body want ECX for this (the game loads fx late into EAX, ours hoists it into ECX))
 // A steam puff at every point of the car's steam list whose damage bit is set.
 void SFxCrashCarEx::DoVehicleSteam(CB3EffectsManager *fx, float intensity, const SFxPoints *lighting)
 {
@@ -1794,32 +1794,29 @@ void __stdcall FxSub188600(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *
     FxSpawnImpact(flag, arg, p, vel1, vel2, &g_vecUp, k * f, h);
 }
 
-// FUNCTION: 0x00186c20 FxTrailSparks (NONMATCHING the game keeps oldPos as dword copies at esp+0x10 (from [ecx], ecx = m_vecs+0x30) and dt as a stored local it reloads via lea; ours uses movaps copies and a different slot layout (frame 0x5C vs 0x4C); tried: dt before/after k, vel by assignment vs copy, _mm_set1_ps(dt), oldPos first, newPos copy-ctor, length before uv, inline_depth(0) with intrinsics; suspect: the scalar dword copy of the CVec4 from m_vecs and the dt address-taken local; best score 62)
+// FUNCTION: 0x00186c20 FxTrailSparks (NONMATCHING the game keeps oldPos as dword copies at esp+0x10 (from [ecx], ecx = m_vecs+0x30) and dt as a stored local it reloads via lea; ours uses movaps copies and a different slot layout (frame 0x5C vs 0x4C); tried: dt before/after k, vel by assignment vs copy, _mm_set1_ps(dt), oldPos first, newPos copy-ctor, length before uv, inline_depth(0) with intrinsics; suspect: the scalar dword copy of the CVec4 from m_vecs and the dt address-taken local; best score 62; esc369: `vel * dt` (CVec4::operator*, its `t` local is the stored dt) + Vec4LengthPlain (0x13C10 twin) instead of inline_depth(0) 62 -> 59, same as dt in its own block; left: the game's dt slot is shared with uv (both [esp+4], frame 0x4C), ours keeps them apart (frame 0x5C) - tried dt block + uv block siblings, a static inline scale helper with an address-taken param: no sharing; best score 59)
 // While the car's trail timer (0 .. 1.5 s) is running, spawns a spark line from last frame's
 // position along the car's velocity; the effect fades with the remaining time.
-#pragma inline_depth(0)
+float Vec4LengthPlain(const CVec4 &v);     // 0x13C10: the out-of-line CVec4::Length (esc39 R6e)
 void FxTrailSparks(SFxTrailCar *car, CB3EffectsManager *fx)
 {
     if (car->m_2b4 <= 0.0f || car->m_2b4 >= 1.5f)
         return;
     {
         float k = 1.0f - car->m_2b4 * 0.6666667f;
-        float dt = *(float *)((char *)fx + 0x6457C);
         CVec4 vel;
         vel.v = car->vel.v;
-        CVec4 scaled;
-        scaled.v = _mm_mul_ps(vel.v, _mm_load1_ps(&dt));
+        CVec4 scaled = vel * *(float *)((char *)fx + 0x6457C);
         CVec4 oldPos = car->m_vecs->v30;
         CVec4 newPos = oldPos;
         newPos.v = _mm_sub_ps(oldPos.v, scaled.v);
         SFxPoints uv;
         FxPoints180650((const float *)(car->owner->def + 0x5C), &uv);
-        float length = scaled.Length();
+        float length = Vec4LengthPlain(scaled);
         SpawnSparksAlongLine(8, fx, &newPos, &oldPos, &vel, length, k * 0.25f + 0.75f, (const CVec2 *)&uv,
                              k * 0.5f, &car->flag, 0, 1);
     }
 }
-#pragma inline_depth()
 
 // Glow streak velocity/colour vectors for 0x187C70 (.data 0x4161A0-0x4161FF; 16 bytes each).
 struct __declspec(align(16)) SFxGlowVel { float x, y, z, w; };

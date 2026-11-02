@@ -61,17 +61,22 @@ void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
     }
 }
 
-// FUNCTION: 0x001a9360  (NONMATCHING: register allocation of i/racer (game EBX/ESI, here ESI/EDI+EAX); the branches and constants match; esc343: StartHorn expanded inline (__forceinline, as the game) 147 -> 70; best score 70)
+// FUNCTION: 0x001a9360
+// esc343: StartHorn expanded inline 147 -> 70. esc369: MATCH from three source changes: racers[i] read at
+// each use with no racer pointer local (racer ESI / frame EAX as the game, 70 -> 28), the side vector as a
+// declared-then-assigned CVec4 (`CVec4 rel; rel = Vec4Sub(..);`: the game loads row3/row0 before pos, 28 -> 6),
+// and the 10 m check nested inside the `dist < 25 && ahead < 0` test (constant hoist order, 6 -> 0).
 // A racer coming up behind: move over, away from its side.
 bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, float dist)
 {
     CONV_STACK(racers); CONV_STACK(i); CONV_STACK(dist);
     CTrafficFrame *frame = &g_trafficFrames[m_route->m_49];
-    CTrafficRacer *racer = &racers[i];
 
-    if (racer->m_69) {
+    if (racers[i].m_69) {
         if (dist < 40.0f && !(m_racerAhead[i] > 0.0f && dist >= 25.0f)) {
-            float side = Vec4Sub(racer->pos, frame->m.row[3]).Dot(frame->m.row[0]);
+            CVec4 rel;
+            rel = Vec4Sub(racers[i].pos, frame->m.row[3]);
+            float side = rel.Dot(frame->m.row[0]);
             if (side > -10.0f && side < 10.0f) {
                 m_dodgeTime = MaxF(3.0f, m_dodgeTime);
                 if (side > 0.0f)
@@ -84,9 +89,13 @@ bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, 
         return false;
     }
 
-    if (dist < 25.0f && m_racerAhead[i] < 0.0f && dist >= 10.0f)
-        return false;
-    float side = Vec4Sub(racer->pos, frame->m.row[3]).Dot(frame->m.row[0]);
+    if (dist < 25.0f && m_racerAhead[i] < 0.0f) {
+        if (dist >= 10.0f)
+            return false;
+    }
+    CVec4 rel;
+    rel = Vec4Sub(racers[i].pos, frame->m.row[3]);
+    float side = rel.Dot(frame->m.row[0]);
     if ((side > -6.0f && side < -1.0f) || (side > 1.0f && side < 6.0f)) {
         m_dodgeTime = MaxF(2.0f, m_dodgeTime);
         if (side > 0.0f)
