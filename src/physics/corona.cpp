@@ -349,7 +349,7 @@ struct SFxTrailFx
     float    m_dt;                                                   // +0x6457C
 };
 
-// FUNCTION: 0x0017fff0 FxSub17FFF0 (NONMATCHING esc248: decompdecomp's body (pool constants g_k3A69B8/g_k3B1B54/g_k3A5600/g_k3B1684/g_k3B168C[0], e80/e90 through one CVec4 pointer, body inside `if (1 == m_215)`) plus the AddPoint stand-in without an opaque call: 118 -> 40; left: in the loop the game sinks the v.z fsub/fstp and the 0.19 fmul below the fourth generator step and moves `movaps xmm5,xmm6` (h) after the v store; tried: r4 as a local before v.z (93), v.z after sc (93), z in a float local stored after sc (40); older notes: branch/FP/RNG/call structure and constants match (p setup, operator*= x2, Float, AddPoint call set-up); differs: stack layout, the game's frame is 0xb4 with the height float h at [esp+0x3c] inside an otherwise unused 16-byte slot (n at 0x14, count at 0x18) and the TransformPoint result sharing the vel slot, ours is 0xa4 with h/n/count in the scalar area, and the game takes edi=block+0xe80 once for the e80/e90 reads; tried: reverse/forward p stores, p from locals, `float *q = &b->m_e80`, h as CVec4.w (frame size matches then but a 7th slot appears), declaration order, dead named CVec4 temp)
+// FUNCTION: 0x0017fff0 FxSub17FFF0 (NONMATCHING esc248: decompdecomp's body (pool constants g_k3A69B8/g_k3B1B54/g_k3A5600/g_k3B1684/g_k3B168C[0], e80/e90 through one CVec4 pointer, body inside `if (1 == m_215)`) plus the AddPoint stand-in without an opaque call: 118 -> 40; left: in the loop the game sinks the v.z fsub/fstp and the 0.19 fmul below the fourth generator step and moves `movaps xmm5,xmm6` (h) after the v store; tried: r4 as a local before v.z (93), v.z after sc (93), z in a float local stored after sc (40); older notes: branch/FP/RNG/call structure and constants match (p setup, operator*= x2, Float, AddPoint call set-up); differs: stack layout, the game's frame is 0xb4 with the height float h at [esp+0x3c] inside an otherwise unused 16-byte slot (n at 0x14, count at 0x18) and the TransformPoint result sharing the vel slot, ours is 0xa4 with h/n/count in the scalar area, and the game takes edi=block+0xe80 once for the e80/e90 reads; tried: reverse/forward p stores, p from locals, `float *q = &b->m_e80`, h as CVec4.w (frame size matches then but a 7th slot appears), declaration order, dead named CVec4 temp; esc335: 40 -> 36: 0.8 is the named .rdata object 0x3A5600 in both reads (d *= and the loop's + 0.8) and 0.5 the pool literal 0x3B1684 in both (block->m_18 * 0.5 and the loop's - 0.5); one form per constant per function (foldaudit SPLIT))
 // The crash smoke trail of a fast car: from the transformed trail anchor, a point per generator
 // round is added to the fx trail pool, drifting along the car's row 0 with a random velocity
 // that carries the car's own.
@@ -384,7 +384,7 @@ void __stdcall FxSub17FFF0(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
         CVec4 d = m.row[0] * (q[0].x - q[1].x);
         p.v = _mm_add_ps(p.v, (d * g_k3B1B54).v);
         d *= g_k3A5600;
-        p.y -= car->def->block->m_18 * g_k3B1684;
+        p.y -= car->def->block->m_18 * 0.5f;
         float h = car->dmg->heat + m.row[3].y - p.y;
         CVec4 vel;
         vel = car->vel;
@@ -400,7 +400,7 @@ void __stdcall FxSub17FFF0(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
             v.x = (float)fx->rng.Int() * g_breakerRandScale - 0.5f;
             v.y = speed * 0.025f + ((float)r2 * g_breakerRandScale + 1.5f);
             v.z = (float)r1 * g_breakerRandScale - 0.5f;
-            float sc = (float)fx->rng.Int() * g_breakerRandScale * 0.19f + 0.8f;
+            float sc = (float)fx->rng.Int() * g_breakerRandScale * 0.19f + g_k3A5600;
             v.v = _mm_add_ps(v.v, (vel * sc).v);
             CTrail *trail = (CTrail *)((char *)fx + 0x39DD0);
             trail->AddPoint(false, h, p, v, fx->m_time);

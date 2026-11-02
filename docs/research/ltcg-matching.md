@@ -8483,6 +8483,29 @@ table scans; DirtySock/RenderWare/XDK go in a `.nogl.cpp`); for unresolved data,
 (`const CVec4 g_vecX = CVec4(_mm_set_ps(..))`) keeps LTCG from folding the value. Leave unresolved data alone where
 the driver records that defining it cost (netsession.drv.cpp g_net478928/468924/g_timeStep).
 
+**esc335 follow-up (2026-11-02).**
+- *Stale caseN.obj hide unresolved symbols from a relink.* esc333 saw flow_004's 0x66C40 call 0x10000000 while
+  "a relink without /FORCE:UNRESOLVED succeeds". The calls are real unresolved symbols (19: SetState, FindState,
+  FindEvent, CgsIDFromString, Func_74940, g_widgetMgr, g_eventRequest, ...; flow_004.drv.cpp has
+  `// HARNESS-LINK: /FORCE:UNRESOLVED`, which resolves every one to the image base). The relink globbed `case*.obj` in
+  build/harness/src__frontend__flow__flow_004/, which still holds a case2.obj from 2026-10-31 (an older, larger file
+  set: harness.py never deletes surplus objects) that defines them. harness.py links only the objects of the current
+  file set, so its build is right; only scratch relinks are fooled. build/agent_esc335/unres.py links exactly
+  `progress.tu_files` many caseN.obj (ai/C_vt_003A9398: 2 "unresolved" by the glob, 20 really). foldaudit reads the
+  dll/map and is not affected.
+- *SPLIT/DATA pool rows: one form per constant per function.* The game's float reads come from exactly one address
+  per value in a function, so either every use is the literal (pool, `__real@`) or every use is the g_k object:
+  0x109560 `1.0f / Sqrt` next to two `g_k3B168C[0]` reads (8 -> 6), 0x17FFF0 0.8 = the named .rdata object 0x3A5600
+  (outside the pool 0x3B1684-0x3B2354, so g_k3A5600 in both uses) and 0.5 = pool 0x3B1684 (literal in both uses;
+  g_k everywhere and literals everywhere scored the same 36, from 40). Where the SPLIT row's two values differ
+  (0xEFC60 `1.0 | 12.0`, 0x82350 `1.0 | 32.0`, 0x585B0 `0.5 | 7.0`) it is alignment noise of a scheduling/slot
+  difference, not a constant problem: 0xEFC60 was slot sharing (two SetImage calls, each needing its own block-scoped
+  size/pivot/pos: 78 -> MATCH).
+- Unresolved 2D-library callees/globals defined (render_004 0xF7C20 1030 -> 1001, 0xF6DC0 1355 -> 1324; render_005
+  0xF8B90 746 -> 706; frontend/render_010 0xF9CE0 1245 -> 1186; race_003 0x1674B0 502 -> 494; flow_018 0x6BC40
+  678 -> 651; C_vt_003A9398 0x168380 1088 -> 1080, data only). Defining C_vt_003AB4C8's 8 unresolved symbols changed
+  no score (reverted).
+
 ## esc334: global counter reads, inline-call evaluation order, early field stores (2026-11-02)
 
 - **Read the global, not a local copy, where the game reloads it.** 0x1C7EC0 DrawFeColouredQuad: the game loads

@@ -5903,3 +5903,4 @@ address,name,kind,convention,confidence,source,notes
 0x00405248,g_feOpenSize,data,CVec2,low,esc309,OpenOnlineScreen98E80 ShowTextPanel arg
 0x004A2F70,g_feOpenPivot,data,CVec2,low,esc309,OpenOnlineScreen98E80 ShowTextPanel arg
 0x0056E914,g_feOpenUnused,data,float,low,esc309,OpenOnlineScreen98E80 ShowTextPanel float arg
+0x00398B94,g_k398B94,data,-,medium,esc335,21.0f read by 0xEFC60 (element of an unnamed .rdata float table at 0x398B80: 4 2 0 0 26 21 26 46 414 27 23 455)

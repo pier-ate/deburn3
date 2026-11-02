@@ -1173,7 +1173,7 @@ struct CRigidBody
 extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) in .data
 void Orthonormalise(CMatrix *m);        // 0x000FF270 (m=ESI; src/net/C_vt_003AC6E8.cpp)
 
-// FUNCTION: 0x00109560 ?Func_109560@CVehicle@@QAEXM@Z (NONMATCHING body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order; esc275: now score 8, only the first Mat3Mul's `push ecx` (game after `lea edx,[ebx+0x10]`, ours before); tried: named rt copy (8), lhs reference (8), result assigned straight into m_invInertia (71), copy-assign (172), a local Transposed() helper returning CMat3 (131-275); esc284: `const CMat3 &rc = CMat3(rt)` (8); the game's 13 other Mat3Mul sites all push first, only this one (copy-temp rhs) fills; esc325: the forceinline Mat3Transposed(r) return copy as the argument (8, same push), `rt = Mat3Mul(m_local, rt)` (235), a by-value CMat3 helper parameter is illegal (C2719 align 16); the game's copy source [esp+0x40] is also the result slot, so rt and t share one slot)
+// FUNCTION: 0x00109560 ?Func_109560@CVehicle@@QAEXM@Z (NONMATCHING body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order; esc275: now score 8, only the first Mat3Mul's `push ecx` (game after `lea edx,[ebx+0x10]`, ours before); tried: named rt copy (8), lhs reference (8), result assigned straight into m_invInertia (71), copy-assign (172), a local Transposed() helper returning CMat3 (131-275); esc284: `const CMat3 &rc = CMat3(rt)` (8); the game's 13 other Mat3Mul sites all push first, only this one (copy-temp rhs) fills; esc325: the forceinline Mat3Transposed(r) return copy as the argument (8, same push), `rt = Mat3Mul(m_local, rt)` (235), a by-value CMat3 helper parameter is illegal (C2719 align 16); the game's copy source [esp+0x40] is also the result slot, so rt and t share one slot; esc335: the game reads 1.0 from 0x3B168C in all three places, so the `1.0f / Sqrt` is g_k3B168C[0] too (8 -> 6, foldaudit SPLIT row gone; only the push ecx left))
 // One integration step of the rigid body: gravity and the accumulated impulses become force and torque,
 // the velocity (clamped to 120 m/s) and the angular velocity move the position and rotate the matrix rows,
 // the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are re-published.
@@ -1254,7 +1254,7 @@ void CVehicle::Func_109560(float dt)
     float len2 = b->m_w.Dot(b->m_w);
     if (len2 > 10000.0f) {
         b->m_w.Normalise();
-        float k = (1.0f / Sqrt(len2)) * 100.0f;
+        float k = (g_k3B168C[0] / Sqrt(len2)) * 100.0f;
         b->m_w *= k;
         b->m_L *= 0.95f;
     }

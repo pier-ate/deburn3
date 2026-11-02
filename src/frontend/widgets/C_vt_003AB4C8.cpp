@@ -17,6 +17,7 @@
 #include "frontend/menudesc.h"
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
+extern const float g_k398B94;           // 0x00398B94 21.0f (.rdata, inside a float table at 0x398B80; not the LTCG pool)
 extern CFont *g_fontSmall;              // 0x004D6188
 extern float g_fe_408A28;               // 0x00408A28 (256.0)
 
@@ -122,31 +123,39 @@ void CB3VOptionsSelectComponent::Init()
 extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
 extern CTexture *g_feTexture4646C8;     // 0x004646C8 the front end's arrow/icon texture
 
-// FUNCTION: 0x000efc60 (NONMATCHING structure, branches, both SetImage/Alloc/Free/D4700 sequences and conventions match; x arrives in XMM3 (game XMM5) because ours loads the 5.0/21.0/0.5 constants on demand (game hoists 1.0, 5.0, 12, 21, 0.5 into XMM0,6,2,3,4 before the first call and keeps them for the second) and the frame is 0x28 against 0x20; tried: all CVec2 locals before the Allocs, both positions before the first call, named 0.5 local)
+// FUNCTION: 0x000efc60
+// esc335: MATCH (78 -> 15 -> 0). The game re-stores size (12, 21) before the second SetImage and shares the
+// pivot/pos slots between the two calls (frame 0x20): each call has its own block with its own size/pivot/pos;
+// y is computed before layer.
 // Selector arrows of an item (this=ESI, item on the stack, x=XMM5): a selectable, enabled item
 // gets a left arrow at x - 5 and a right arrow behind its first label (right of the label's
 // width); anything else frees both. The 0xD80 widget is re-opened with the 0x100 flag.
 void CB3VOptionsSelectComponent::Func_EFC60(int item, float x)
 {
-    int layer = m_layer + 2;
     CItem4C8 *it = &Items()[item];
     unsigned char type = it->type;
     float y = (float)item * 32.0f + Raw<float>(0xE4);
+    int layer = m_layer + 2;
     if ((type == 3 || type == 4 || type == 5 || type == 2 || type == 6 || type == 7 || type == 8) &&
         !it->disabled) {
         if (m_A4 == 0)
             m_A4 = (int)g_feTexDict.Alloc(m_D8, layer);
         if (m_A8 == 0)
             m_A8 = (int)g_feTexDict.Alloc(m_D8, layer);
-        CVec2 size(12.0f, 21.0f);
-        CVec2 pivot(1.0f, 0.5f);
-        CVec2 pos(x - 5.0f, y);
-        ((CFeSprite *)m_A4)->SetImage(&pos, &pivot, &size, &g_feColourSelected, g_feTexture4646C8,
-                                      &g_feIconUVs[19].uv0, &g_feIconUVs[19].uv1, 0);
-        CVec2 pivot2(0.0f, 0.5f);
-        CVec2 pos2(((CFeSprite *)m_lists[1][item])->size.x + x + 5.0f, y);
-        ((CFeSprite *)m_A8)->SetImage(&pos2, &pivot2, &size, &g_feColourSelected, g_feTexture4646C8,
-                                      &g_feIconUVs[20].uv0, &g_feIconUVs[20].uv1, 0);
+        {
+            CVec2 size(12.0f, g_k398B94);
+            CVec2 pivot(1.0f, 0.5f);
+            CVec2 pos(x - 5.0f, y);
+            ((CFeSprite *)m_A4)->SetImage(&pos, &pivot, &size, &g_feColourSelected, g_feTexture4646C8,
+                                          &g_feIconUVs[19].uv0, &g_feIconUVs[19].uv1, 0);
+        }
+        {
+            CVec2 size(12.0f, g_k398B94);
+            CVec2 pivot(0.0f, 0.5f);
+            CVec2 pos(((CFeSprite *)m_lists[1][item])->size.x + x + 5.0f, y);
+            ((CFeSprite *)m_A8)->SetImage(&pos, &pivot, &size, &g_feColourSelected, g_feTexture4646C8,
+                                          &g_feIconUVs[20].uv0, &g_feIconUVs[20].uv1, 0);
+        }
         if (g_widgetMgr.m_w0D80.m_active) {
             CFeWidget *w = &g_widgetMgr.m_w0D80;
             unsigned __int64 flags = w->Raw<unsigned __int64>(0x10);
