@@ -58,6 +58,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
                                  const CVec4 *colour, const unsigned short *text,
                                  PFN_FeSpriteDraw draw, float height)
 {
+    CONV_STACK(text);       // esc351: the game passes text on the stack (+0x10); without this LTCG put it in EBX
     float w = MeasureFontText(font, text);
     *(CFont **)&invSize.x = font;
     *(const unsigned short **)&invSize.y = text;

@@ -308,7 +308,7 @@ void COnlineScreen3AC094::Func_AE800()
     }
 }
 
-// FUNCTION: 0x000aee30 (NONMATCHING structure and every case body match except register roles: with IntToWStr's real convention (value=ECX) we get this=ECX/index=EAX (game this=EAX/index=ECX) and the bank/table loads of cases 9, 11 are ordered bank-first; with a value=EDX stand-in the roles matched; tried: macro vs forceinline helper, unsigned value, bank local, inline_depth(0) for the out-of-line WStrCpy)
+// FUNCTION: 0x000aee30 (NONMATCHING structure and every case body match except register roles: with IntToWStr's real convention (value=ECX) we get this=ECX/index=EAX (game this=EAX/index=ECX) and the bank/table loads of cases 9, 11 are ordered bank-first; with a value=EDX stand-in the roles matched; tried: macro vs forceinline helper, unsigned value, bank local, inline_depth(0) for the out-of-line WStrCpy; esc351: every copy is the plain WStrCopy (0x1B2DF0; the game cross-jumps the caption copy into case 7's call and all "--" fallbacks into one `mov ecx,L"--"` block, which needs one callee symbol: mixing the header-inline WStrCpy COMDAT and WStrCopy kept them apart) 149 -> 123; left: the this/index role swap and case 6 (m_34) cross-jumped into case 13's sign tail (the game keeps case 6 separate: `mov dx,[minus]; neg ecx; mov [esi],dx` vs case 13 `mov ax,..; mov [esi],ax; neg ecx`); case 6 with neg-before-store is the same code (123))
 // Writes the text of option `index` into dst: with flag 0 its caption, otherwise its current value
 // (this = EAX, index = ECX under LTCG).
 bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
@@ -358,7 +358,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
         }
         if (!text)
             text = L"--";
-        WStrCpy(dst, text);
+        WStrCopy(dst, text);
         break;
     }
     case 8:
@@ -366,7 +366,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
             FormatDistanceText(dst, (float)m_14);
             break;
         }
-        WStrCpy(dst, L"--");
+        WStrCopy(dst, L"--");
         break;
     case 9:
         if (m_14 > 0 && m_18 > -1 && m_18 < 0x24) {
@@ -375,25 +375,25 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
             WStrNCpy(dst, text, 0x18);
             break;
         }
-        WStrCpy(dst, L"--");
+        WStrCopy(dst, L"--");
         break;
     case 10:
         if (m_1c > 0) {
             FormatDistanceText(dst, (float)m_1c);
             break;
         }
-        WStrCpy(dst, L"--");
+        WStrCopy(dst, L"--");
         break;
     case 11:
         if (m_1c > 0 && m_20 > -1 && m_20 < 0x43) {
             CTextBank *bank = g_textBank;
             text = bank->strings[g_carTextIds[m_20]];
             if (text) {
-                WStrCpy(dst, text);
+                WStrCopy(dst, text);
                 break;
             }
         }
-        WStrCpy(dst, L"--");
+        WStrCopy(dst, L"--");
         break;
     case 12:
         FormatBankText(dst, m_38, 0x14);

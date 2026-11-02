@@ -1570,7 +1570,7 @@ struct SPoseTailFull
     int           m_2c;             // +0x2C
 };
 
-// FUNCTION: 0x00103fb0 (NONMATCHING same fixed-point decode problem as Unpack 0x103660 (original lo=EDX/hi=ECX, mine reversed; hi-first statement order did not change it) and the position maths schedules the loads of g_netWorld* and the 1/65536 pool constant differently; frame and the rest agree; tried: early-return vs wrapped body, hi/lo statement order) ?UnpackFull@CPoseMatrixFull@@QAE_NPBUSCarPoseMsg@@PAUCVec4@@1PAUSNetCarInput@@PAUSPoseTail@@PAH@Z
+// FUNCTION: 0x00103fb0 (NONMATCHING esc351 76 -> 39: the position through Unpack's UnpackPosition helper (0x103660's esc253 form); left: Unpack's range-in-XMM0 leftover, `movzx edx,al` for (f2c >> 1) & 1 (ours shr eax; `& 2 != 0`, `(& 2) >> 1`, a bitfield all give the same code) and the f2d tail registers; earlier: same fixed-point decode problem as Unpack 0x103660 (original lo=EDX/hi=ECX, mine reversed; hi-first statement order did not change it) and the position maths schedules the loads of g_netWorld* and the 1/65536 pool constant differently; frame and the rest agree; tried: early-return vs wrapped body, hi/lo statement order) ?UnpackFull@CPoseMatrixFull@@QAE_NPBUSCarPoseMsg@@PAUCVec4@@1PAUSNetCarInput@@PAUSPoseTail@@PAH@Z
 // Unpacks a full car message when its bit 0 is set: rotation and position into this matrix
 // (orthonormalised), the two velocity vectors into a / b, the input bytes into `in`, the flag bits
 // into `tail` (the message's top flag bit is consumed) and the stamp word into *extra.
@@ -1581,14 +1581,7 @@ bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, 
     if (msg->flags & 1) {
         CMatrix *m = this;
         BuildRotationBytes(msg->rotA, msg->rotB, msg->rotC, m);
-        CVec4 lo, hi;
-        lo.v = _mm_sub_ps(g_netWorldMin.v, g_netWorldMargin.v);
-        hi.v = _mm_add_ps(g_netWorldMax.v, g_netWorldMargin.v);
-        CVec4 f;
-        f.x = (float)msg->pos[0] * 1.5258789e-05f;
-        f.y = (float)msg->pos[1] * 1.5258789e-05f;
-        f.z = (float)msg->pos[2] * 1.5258789e-05f;
-        m->row[3].v = _mm_add_ps(_mm_mul_ps(f.v, _mm_sub_ps(hi.v, lo.v)), lo.v);
+        m->row[3] = UnpackPosition(msg->pos);
         Orthonormalise(m);
         a->x = UnpackFixed88(msg->v[0]);
         a->y = UnpackFixed88(msg->v[1]);
@@ -2357,7 +2350,11 @@ static __forceinline unsigned char AngleByte(float ang)
 // FUNCTION: 0x00102CA0 (NONMATCHING)
 // Differs: register homes. The game keeps the clamped row1.z/row2.z/row0.x in xmm5/xmm2/xmm4 across the
 // clamps; ours reuses xmm0 and reloads from t. Tried: ref clamp, by-value clamp with/without local
-// copies, volatile t stores, t = *m.
+// copies, volatile t stores, t = *m. esc351: the game stores each clamp only when it clamps (an in-place
+// `if (v > 1) v = 1; else if (v < -1) v = -1;` on t's field) and passes r1z/r2z/r0y (main) and r1y (else) to
+// ATan2's asm as register values copied into param slots just before the fld, while r0x/r1x are read from t
+// itself. In-place void clamp: 82 (no value forwarded); in-place clamp returning v, with sb/cb/sa locals: 77
+// (forwarded, but the locals coalesce with ATan2's param slots and are stored right after each clamp).
 // The three angle bytes of the matrix in EAX (inverse of BuildRotationBytes): a = roll-like
 // atan2(row0.y, row0.x), b = atan2(row1.z, row2.z), c = asin-like pitch from row0.z.
 void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, unsigned char *c)
