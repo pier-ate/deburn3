@@ -133,17 +133,32 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
 static volatile float g_fret;
 float g_raceFrameTime;
 bool  g_camFlag1, g_camFlag2;
+static unsigned __int64 (*volatile g_fp64)();
 // 0x15D090: this and two more on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
 void CFlowTimer::Start(int mode, int i170, float f168, int i174, int i180)
 {
+    // esc358: the game body stores all five fields, then keeps `this` in ESI across a call (0x245EE0):
+    // `this` read after g_fp() frees EAX for mode (was mode=ECX, i170=EDX); the switch on mode copies the game's
+    // opening. i170 still lands in EDX (game ECX): an edx:eax-returning call and `__asm mov edx` dead asm were
+    // neutral (0x167150 125 -> 120).
     CONV_STACK_THIS();
     CONV_STACK(i174); CONV_STACK(i180);
+    this->i174 = i174;
     this->mode = mode;
     this->i170 = i170;
+    this->i180 = i180;
     this->f168 = f168;
-    this->i174 = i174;
-    g_fp();
-    g_sink = i180 + i174;
+    switch (mode)
+    {
+    case 0: this->f164 = *(float *)(this->owner + 0xC28); break;
+    case 1: this->f164 = *(float *)(this->owner + 0xC2C); break;
+    case 2: this->f164 = 0.0f; this->f16C = 0.0f; break;
+    }
+    char *o = this->owner;
+    unsigned __int64 m = g_fp64();
+    *(unsigned *)(o + 0xC20) &= ~(unsigned)m;
+    *(unsigned *)(o + 0xC24) &= ~(unsigned)(m >> 32);
+    g_sink = (int)this->owner;
 }
 // Another owner that overrides Notify, so LTCG can't devirtualise the calls through CStateMachine.
 struct CDummyOwner : CStateMachine

@@ -8683,3 +8683,28 @@ Measured stand-in fixes (harness --score all per TU, MATCH counts unchanged):
   when Python starts, so `--flags "$XFLAGS"` silently drops the define; set MSYS_NO_PATHCONV=1 for the whole
   command or toggle the variant in the source.
 
+## esc358: stand-in sink forms that decide register params (2026-11-03)
+
+- The esc333/esc335 `*.fold.cpp` stand-ins outside gameobj/score/playercarrumble (C_vt_003AB5D0, render_004,
+  render_005, render_010, race_003, flow_018) were all already SAME in `standinaudit --conv`: esc335 wrote them
+  from the game shapes. Nothing to fix there.
+- A volatile read-modify-write sink (`g_tagSink += (int)this + (int)other;`) takes EAX as its scratch at entry,
+  so LTCG moves the register params up to ECX/EDX. A plain store to a distinct sink, or reads through the
+  pointers (`g_x = (int)(rects->x + colour->x + origin->x) + count;`, render_010.fold.cpp's form), gives the
+  game's EAX/ECX: vehicle_012 CRaceProgress::EitherMet 0x1941C0, CScoreCombo::CurrentEvent 0x19A030,
+  Draw2DFlatRects 0x1C75C0 all SAME, 0x18EA50 282 -> 276 (harness/vehicle/vehicle_012.tag.cpp).
+- A game callee that never writes a register param does not save it (CVehicleModelSet::UpdateLights 0x18BF70:
+  this=ESI, no `push esi`). A stand-in doing `(int)this + 4` writes the register and pushes it; write member
+  reads after the calls instead. With the player param loaded at entry this gave EDI (0x1AE340 242 -> 233);
+  storing player after the calls gave the game's ESI but 249: keep the better one.
+- A `__stdcall` stand-in without PIN_FUNC is still re-conventioned by LTCG: Func_110280 came out bank=EAX until
+  CONV_STACK(bank) (0x1A9C50 215 -> 209, 0x1AE340 -> 233 with UpdateLights and DrawResultTags).
+- Non-monotone again (esc356): CEnvironment::Update 0x188D70 as a copy of its src body gave the game's this=EBX
+  but CB3World::Update 0x1AA720 181 -> 205; UpdateViewBlock unpinned was inlined into a far-off draft (neutral).
+- CFlowTimer::Start 0x15D090 (race_003.drv.cpp): copying the game opening (five stores, switch on mode, this read
+  after a call) moved mode ECX -> EAX and `this` to ESI (0x167150 125 -> 120); i170 stays EDX (game ECX) with
+  `__asm mov edx` dead asm and an edx:eax-returning call both neutral.
+- standinaudit attribution: a placeholder name with an address suffix (`Func_2A140`) now maps to that address
+  before prose addresses in the comment line above it (modec.v02.standins.h cited callers 0x27DE0, ...);
+  tools/test_standinaudit.py test_hex_suffix_name_beats_prose_caller.
+

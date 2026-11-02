@@ -58,6 +58,15 @@ void CFeSpriteDef::SetupFontText(CFont *font, float height)
 }
 '''
 
+MODEC = '''\
+// esc330: the `+ k` / `!= k` constants keep these bodies distinct: identical ones were folded by the linker into
+// one address (tools/foldaudit.py FOLD/CALL/icf in 0x27DE0, 0x284E0, 0x2B690: e.g. Func_2A160 = Start = Func_FE410).
+bool CModeCOnline::Func_2A140() { g_v02s = (int)this + 1; g_fp(); return g_v02s != 0; }
+void CModeCOnline::Func_2A160() { g_v02s = (int)this + 2; g_fp(); }
+// 0x2A600 Reset: this=ESI.
+void CModeCOnline::Reset() { g_fp(); }
+'''
+
 
 def defs_of(text):
     path = os.path.join(os.environ.get('TEMP', '/tmp'), 'test_standinaudit_%d.cpp' % os.getpid())
@@ -101,6 +110,13 @@ class Attribution(unittest.TestCase):
         self.assertEqual(d.get('CFeSpriteDef::SetupFontText'), {0x1C1B20})
         self.assertEqual(d.get('CFeSpriteDef::SetupStyledText'), {0x1C1BF0})
         self.assertEqual(d.get('CFeSpriteDef::SetupStyledTextB'), {0x1C4EE0})
+
+    def test_hex_suffix_name_beats_prose_caller(self):
+        # esc358: modec.v02.standins.h, the prose line above cites the callers
+        v = attribute(MODEC)
+        self.assertEqual(v['CModeCOnline::Func_2A140'], 0x2A140)   # not 0x27DE0
+        self.assertEqual(v['CModeCOnline::Func_2A160'], 0x2A160)
+        self.assertEqual(v['CModeCOnline::Reset'], 0x2A600)         # own-name comment still wins
 
 
 if __name__ == '__main__':

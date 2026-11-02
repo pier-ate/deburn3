@@ -22,6 +22,7 @@ int BreakerId(CBreakerState *state, int car)
 // 0x1C8690: one stack argument, caller-pop.
 void Set2DState8F(bool enable)
 {
+    CONV_STACK(enable);     // esc358: the game reads it from the stack (was EAX)
     g_s = enable;
     g_clob(6);
 }

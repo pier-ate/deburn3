@@ -100,6 +100,7 @@ PIN_FUNC(RwCameraBeginUpdate);
 // 0x40660: block=EDX, gm pushed (ret 4); declared __stdcall(gm, block) (esc86: R9 order at its callers).
 void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block)
 {
+    // esc358 (reverted, neutral 401): unpinned with the game's opening it was inlined into 0x1AE6F0 (a far-off draft).
     ALIGN_NEED();
     g_lA = (int)gm + (int)block;
     g_lFp();

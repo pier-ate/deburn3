@@ -714,6 +714,11 @@ def standin_va(dd, dvas, names, named=None, defined=frozenset()):
         for m in VA_NAME_RE.finditer(txt):
             if m.group(2) and m.group(2).split('::')[-1] == last and 0x11000 <= int(m.group(1), 16) < 0x2CC200:
                 return int(m.group(1), 16), 'comment'
+    # esc358: a placeholder name with the address as its suffix (Func_2A140, C_vt_..::Func_89DC0) is its VA; prose
+    # above it may cite the callers (modec.v02.standins.h: "FOLD/CALL/icf in 0x27DE0, ..." gave Func_2A140 0x27DE0).
+    m = re.search(r'_([0-9A-Fa-f]{5,6})$', last)
+    if m and 0x11000 <= int(m.group(1), 16) < 0x2CC200:
+        return int(m.group(1), 16), 'name'
     for txt in lines:
         for m in VA_NAME_RE.finditer(txt):
             va = int(m.group(1), 16)

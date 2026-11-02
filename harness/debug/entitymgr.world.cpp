@@ -53,7 +53,7 @@ int CLock::TryAcquire(int id)
     return value;
 }
 // 0x110280 (ret 4).
-void __stdcall Func_110280(CVehicleBank *bank) { g_wdF = (int)bank; g_wdFp(); }
+void __stdcall Func_110280(CVehicleBank *bank) { CONV_STACK(bank); g_wdF = (int)bank; g_wdFp(); }   // esc358: game bank on the stack, ret 4
 // 0x18B150: this=EAX.
 void CB3GameData::Reset() { m_560 = 0; g_wdFp(); }
 // 0x163E70: this=ECX.

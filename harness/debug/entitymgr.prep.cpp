@@ -92,10 +92,14 @@ void CVehicleModelSet::UpdateLights(int player)
 {
     ALIGN_NEED();
     CONV_STACK(player);
+    // esc358: the game body opens with IsShowingReplay (esc355) and only READS this (ESI is never written, so it
+    // is not saved): member reads after the calls, no `this + k` arithmetic in a register.
+    // This form gives this=EDI (game ESI): 0x1AE340 242 -> 233. Storing player after the calls instead gives the
+    // game's this=ESI (SAME) but 249; a player*0x27E0 local kept across the call: still EDI.
+    bool replay = g_game.IsShowingReplay();
+    g_pA = *(int *)((char *)this + 0x560) + player * 0x27E0 + replay;
     g_pFp();
-    g_pA = (int)this + player;
-    g_pFp();
-    g_pB = (int)this + 4;           // esc330: not CB3EffectsManager::Render's body (folded)
+    g_pB = *(int *)((char *)this + 0x56C);     // esc330: not CB3EffectsManager::Render's body (folded)
 }
 // 0x17E100: this pushed, ret 4.
 void CRacerTags::Render() { CONV_STACK_THIS(); ALIGN_NEED(); g_pA = (int)this + 5; g_pFp(); }   // esc330: != DrawHudCarTags
@@ -104,10 +108,10 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
 {
     ALIGN_NEED();
     CONV_STACK(results);
-    g_pA = (int)results + view;
+    g_pB = view;
     g_pFp();
+    g_pA = (int)results;
 }
-PIN_FUNC(DrawResultTags);
 void __stdcall DrawHudCarTags(void *arg) { ALIGN_NEED(); CONV_STACK(arg); g_pA = (int)arg; g_pFp(); }
 PIN_FUNC(DrawHudCarTags);
 // 0x13FB0: this=EDI.
@@ -124,6 +128,8 @@ void CAppState::DrawDebug()
 // 0x459C0: player=EAX, params=EDI.
 bool BlurSetup(int player, SBlurParams *p)
 {
+    // esc358 (reverted): read-only uses of p and player give player=EDI, p=ESI (233 -> 234); a modified player
+    // copy sends player to the stack. The game reads params (EDI) at entry and moves player EAX -> ESI.
     ALIGN_NEED();
     g_pFp();
     g_pA = player;
@@ -135,6 +141,7 @@ bool BlurSetup(int player, SBlurParams *p)
 // 0x461C0: params=EAX. 0x474D0: params=EDI.
 // esc330: + 6 / + 7 keep them apart from FeViewDrawPasses / CWorldStream::Link (folded before).
 void DrawScreenBlur(const float *p) { ALIGN_NEED(); g_pA = (int)p + 6; g_pFp(); }
+// esc358 (reverted, neutral 233): reading p only (`p[0]`, `p[7]`) gives p=ESI, not the game's EDI.
 void DrawScreenBlur2(const float *p) { ALIGN_NEED(); g_pFp(); g_pA = (int)p; g_pFp(); g_pB = (int)p + 7; }
 // 0x42AD0: record=EAX.
 void FeViewDrawPasses(CFeViewRecord *rec) { g_pA = (int)rec; g_pFp(); }
