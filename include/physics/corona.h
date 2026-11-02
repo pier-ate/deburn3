@@ -322,8 +322,8 @@ struct SFxFireSys { void Spawn(CVec4 *pos, float intensity, float dt); void Func
 extern SFxFireSys g_fxFireSys;          // 0x0060E200
 
 // ---- added by p275_phys: 0x181900 (per-car crash effect points) ----
-class CCarEntity;
-struct SFxUpdCar                                            // the car record as 0x181900 sees it
+struct CCarEntity;
+struct SFxUpdCar                                           // the car record as 0x181900 sees it
 {
     char           pad00[0xB0];
     CVec4          m_b0;                                    // +0xB0

@@ -34,7 +34,7 @@ extern SShadowVert g_shadowQuad[8];
 struct SShadowVec3 { float x, y, z; SShadowVec3() {} SShadowVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct SShadowPosVert { SShadowVec3 pos; float u, v; };
 extern SShadowPosVert g_shadowVerts[8];
-extern RwUInt32    g_debugVertexShader;  // 0x00460764 (vertex shader handle/FVF of the debug lines)
+extern DWORD       g_debugVertexShader;  // 0x00460764 (vertex shader handle/FVF of the debug lines; DWORD as radialblur.cpp, which creates it through D3DDevice_CreateVertexShader: esc350)
 
 struct Mat16 { float f[16]; };
 

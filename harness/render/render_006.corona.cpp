@@ -64,10 +64,9 @@ void EndSparks()               { g_cfSink[0] = 18; g_cfClob(); }
 
 // The game globals 0x17F7E0 reads at raw addresses (per-view race flags stride 0xC50, the racers' bytes
 // stride 0x27E0, the environment's light direction table).
-// esc350: `class`, not `struct`: render_006.cpp sees include/physics/corona.h's `class CCarEntity;` first, so its
-// g_playerCar reference decorates as PAV; with `struct` here it stayed unresolved (tools/unresaudit.py MANGLE).
-// Switch back to `struct` once corona.h says `struct CCarEntity;` like every other header (esc350 merge item).
-class CCarEntity;
+// `struct`, as every header declares it (esc350: corona.h once said `class`, which decorated g_playerCar as PAV
+// and left this definition unresolved: tools/unresaudit.py MANGLE).
+struct CCarEntity;
 unsigned char g_4D61D4;                // 0x004D61D4
 extern unsigned char g_flowFlagsC20[];  // 0x004D0740 (render_006.drv.cpp)
 bool          g_hudHidden;              // 0x0073BACA
