@@ -72,7 +72,21 @@ def own_paths(b, changed, tus=None):
             cur, ind = [l], (len(m.group(1)) if m else None)
         if cur:
             blocks.append(cur)
-        txt = "\n".join("\n".join(b) for b in blocks if not foreign.search(" ".join(b)))
+        # a foreign attribution also covers the wrapped lines after it, up to a blank line, a list item or a new
+        # SECTION: heading (esc347: "Other agents' modified files seen in the tree (not mine): src/a.cpp," then
+        # "src/vehicle/surfaces.cpp, ..." on the next line staged esc348's mid-edit files)
+        keep, carry = [], False
+        for b in blocks:
+            first = b[0]
+            if (not first.strip() or re.match(r"\s*(?:[-*]|\d+[.)])\s", first)
+                    or re.match(r"\s*[A-Z][A-Z0-9 ./()-]+:", first)):
+                carry = False
+            if foreign.search(" ".join(b)):
+                carry = True
+                continue
+            if not carry:
+                keep.append(b)
+        txt = "\n".join("\n".join(b) for b in keep)
         # brace lists `src/ai/{ai_003,ai_004}.cpp` / `harness/x/{a.drv,b.stubs}.cpp` name several files: expand them
         # (p576 listed 45 files that way and only its plain-path header was staged)
         def _expand(m):
