@@ -353,19 +353,18 @@ CTrafficCar *CB3TrafficSystem::AdvanceRouteCursor()
     return c;
 }
 
-// FUNCTION: 0x001a4150 (NONMATCHING the game loads g_edgeBits[index>>2] into AL first and tests TEST AL,DL; ours folds the load into TEST [mem],DL at the end, and the bit sum is dword ops here vs byte (shl cl,1; add cl,dl) in the game; tried: ~25 shapes: byte/int bit and mask, side before/after mod, &=, ternary, != 0, result flag, volatile load, index/4, unsigned short index; suspect: the load is kept in a register because of how the game's inlined copies/caller shape it, or a helper taking bits by value; esc217 also tried an unsigned char shift (56), `mask <<= shift` (56), a char pair*2 (58), one-expression byte shift with ?: (42); best score 33)
+// FUNCTION: 0x001a4150 (NONMATCHING the game loads g_edgeBits[index>>2] into AL first and tests TEST AL,DL; ours folds the load into TEST [mem],DL at the end, and the bit sum is dword ops here vs byte (shl cl,1; add cl,dl) in the game; tried: ~25 shapes: byte/int bit and mask, side before/after mod, &=, ternary, != 0, result flag, volatile load, index/4, unsigned short index; suspect: the load is kept in a register because of how the game's inlined copies/caller shape it, or a helper taking bits by value; esc217 also tried an unsigned char shift (56), `mask <<= shift` (56), a char pair*2 (58), one-expression byte shift with ?: (42); esc332 restored the best form (src had drifted to 42 -> 33) and tried `(side == 0) + ...` first (37), a pointer to the byte (33), a separate byte shift / int sum (56), bool result local (33); the game evaluates index>>2 and the load before the side test, ours tests side first and folds the load; best score 33)
 bool CB3TrafficSystem::TestEdgeBit(int side, unsigned short index)
 {
     CONV_STACK(side);
     CONV_STACK(index);
-    if (!m_hasEdgeBits) {
+    if (m_hasEdgeBits == 0)
         return false;
-    }
-    int bits = g_edgeBits[index >> 2];
-    unsigned char sh = (unsigned char) ((index % 4) * 2) + (side == 0);
-    if (bits & (1 << sh)) {
+    unsigned char bits = g_edgeBits[index >> 2];
+    bool s = side == 0;
+    unsigned char mask = 1 << ((index % 4) * 2 + s);
+    if (bits & mask)
         return true;
-    }
     return false;
 }
 
@@ -1446,7 +1445,7 @@ bool CB3TrafficSystem::StepLaneChoice(int value, int idx)
     return false;
 }
 
-// FUNCTION: 0x0019f3b0 (NONMATCHING near-miss, best 43: esc258 declared i before lane (48 -> 43, now g_laneCars ESI / i EDI as the game); left: the occ->Place set-up loads mode before the path select (game after; passing occ->mode directly or a path local first: 48) and the last loop folds [esp+0x14]; older note: CTrafficRoute::Clear (0x1A0600) is this=EAX in the game but ECX in our build, so both Clear sites differ; the regalloc diff is in the lane loops (game: g_laneCars in ESI, i in EDI; ours swapped); g_laneCars index order (lane+laneBase)[i] kept; tried: lane local vs global, i declared first vs lane first (both 64), dec-before-store, do-while ancestor walk, row local, (laneBase+lane)[i], lane[i+laneBase] (all 64: the add order is canonicalised), CTrafficRoute local for Clear/Place (no change); suspect: the callee Clear's convention (fix 0x1A0600 first); best score 64)
+// FUNCTION: 0x0019f3b0 (NONMATCHING near-miss, best 34: esc332 wrote the found loop's test `lane[..] != occ->m_49` (the game's cmp cl,dl has the lane byte as the left operand and loads lane from its stack copy first: 43 -> 34); left: the occ->Place set-up hoists the mode load above the path select (game loads it right before the pushes; mode passed directly in the call, a route pointer local, a path local: 55; the else-site form makes no difference) and the else-site Place pushes m_34/pathParam from eax/ecx instead of ecx/edx; esc258 declared i before lane (48 -> 43, now g_laneCars ESI / i EDI as the game); left: the occ->Place set-up loads mode before the path select (game after; passing occ->mode directly or a path local first: 48) and the last loop folds [esp+0x14]; older note: CTrafficRoute::Clear (0x1A0600) is this=EAX in the game but ECX in our build, so both Clear sites differ; the regalloc diff is in the lane loops (game: g_laneCars in ESI, i in EDI; ours swapped); g_laneCars index order (lane+laneBase)[i] kept; tried: lane local vs global, i declared first vs lane first (both 64), dec-before-store, do-while ancestor walk, row local, (laneBase+lane)[i], lane[i+laneBase] (all 64: the add order is canonicalised), CTrafficRoute local for Clear/Place (no change); suspect: the callee Clear's convention (fix 0x1A0600 first); best score 64)
 bool CTrafficCar::SettleOnLane()
 {
     int i = pathParam;
@@ -1492,7 +1491,7 @@ bool CTrafficCar::SettleOnLane()
             return true;
         }
         for (; i >= 0; --i) {
-            if (occ->m_49 != lane[i + p->laneBase]) {
+            if (lane[i + p->laneBase] != occ->m_49) {
                 break;
             }
             lane[i + p->laneBase] = m_49;
@@ -2415,7 +2414,7 @@ struct CRouteView
     unsigned char   m_4d;               // +0x4D
 };
 
-// FUNCTION: 0x001a09f0 (NONMATCHING only the call set-up after PickOffset differs: orig loads m_4c into EDX/junction into EAX, ours the reverse; suspect: real PickOffset 0x1A6680 in our build takes this=EAX (copied to EDI), the game passes it in EDI direct (`mov edi,esi` before the call), so fix PickOffset's entry first (its tail `sete/dec/and` vs the game's branchy return, fxch in the x87 compares); best score 40; PickOffset stand-in cannot be given this=EDI (takes ESI); tried: points reloaded vs local, offset local, bool m_4c view, CONV_STACK(path), found block inside the for)
+// FUNCTION: 0x001a09f0 (NONMATCHING only the call set-up after PickOffset differs: orig loads m_4c into EDX/junction into EAX, ours the reverse; suspect: real PickOffset 0x1A6680 in our build takes this=EAX (copied to EDI), the game passes it in EDI direct (`mov edi,esi` before the call), so fix PickOffset's entry first (its tail `sete/dec/and` vs the game's branchy return, fxch in the x87 compares); best score 40; PickOffset stand-in cannot be given this=EDI (takes ESI); tried: points reloaded vs local, offset local, bool m_4c view, CONV_STACK(path), found block inside the for; esc332: minus/pt/off locals for the k select give the game's m_48 load hoisted above the je (45 -> 33; `pt + m_48` or an if/else alone: 45); what is left is only the PickOffset call (ours passes node in ESI, the game copies it to EDI: PickOffset's this=EDI convention, see 0x1A6680); best score 33)
 // `path` is really the junction the route attaches to (its links list nodes and the points along them).
 void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
 {
@@ -2436,7 +2435,10 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
             r->m_48 = offset;
             r->m_38 = node->NextTable(junction->links[LINK_POINT][i], offset, r->m_4c, &r->m_47);
         }
-        const int k = r->m_4c ? junction->links[LINK_POINT][i] - r->m_48 : r->m_48 + junction->links[LINK_POINT][i];
+        bool minus = r->m_4c != 0;
+        int pt = junction->links[LINK_POINT][i];
+        int off = r->m_48;
+        const int k = minus ? pt - off : pt + off;
         r->m_00 = *(float *) node->m_00[k];
         CDistanceTable *table = r->m_38;
         if (0 == table && !g_trafficFrozen) {

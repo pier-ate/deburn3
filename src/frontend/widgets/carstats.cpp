@@ -113,7 +113,7 @@ static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float 
                   &g_fe_406B90, 0);
 }
 
-// FUNCTION: 0x000bfcb0 (NONMATCHING left: push edi/xor edi/test al scheduled before the +0xB4..+0xBC stores, Place's movaps colour load scheduled late, the 9.0f dist load not hoisted into XMM1 before the m_88..m_84 stores; sv84_07 fixed: SetImage stand-in out of inline_depth(0) (size=ECX/uv1=EDX as game), one function-scope CVec4 colour shared by both arms (slots = game); tried: block-scoped colours, fade via __forceinline helper, tex local, CgsID halves, ternary vs if for 180; suspect: statement order of the head stores / dist; best score 42)
+// FUNCTION: 0x000bfcb0 (NONMATCHING left: push edi/xor edi/test al scheduled before the +0xB4..+0xBC stores, Place's movaps colour load scheduled late, the 9.0f dist load not hoisted into XMM1 before the m_88..m_84 stores; sv84_07 fixed: SetImage stand-in out of inline_depth(0) (size=ECX/uv1=EDX as game), one function-scope CVec4 colour shared by both arms (slots = game); tried: block-scoped colours, fade via __forceinline helper, tex local, CgsID halves, ternary vs if for 180; suspect: statement order of the head stores / dist; esc332: dist/one locals declared after the if (no change: the 9.0f load is scheduled after the m_80 store either way; the game hoists it into XMM1 at the join); best score 42)
 bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
 {
     m_b4 = 0.0f;

@@ -75,7 +75,7 @@ void C_vt_003A9514::Init(int player, int arg)
     m_89 = false;
 }
 
-// FUNCTION: 0x0015c070 (NONMATCHING score 44 (was 98; esc265: ddc's unused aligned local + byte player index + inverted who test; 35 with the old noinline Setup, but Setup itself 251 -> 20 without it); left: who in DL vs ours BL, Setup's this to EDI. Older note: the game's frame is 16-aligned (and esp,-16; sub esp,8) and keeps the who-flag in DL; ours is unaligned and uses EBX; tried: CONV_ALIGN_NEED, ALIGN_NEED in the Setup stand-in, aligned direct and virtual driver callers, Setup this=EDI)
+// FUNCTION: 0x0015c070
 bool C_vt_003A9514::Begin(CCamOut *out)
 {
     // The game's frame is 16-aligned (and esp,-16; sub esp,8): an unused aligned local gives it (esc265, from ddc;
@@ -86,7 +86,10 @@ bool C_vt_003A9514::Begin(CCamOut *out)
         who = -1;
     else
         who = (unsigned char)(&g_onlineActivePlayer)[(signed char)m_player];
-    CopyMatrix(*(CMatrix *)m_10, **(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204));
+    // esc332: storing through a named pointer local (not `*(CMatrix *)m_10` directly) makes the game reload
+    // m_68 after the four row stores (they may alias it), which frees EDX and leaves `who` in DL.
+    CMatrix *dst = (CMatrix *)m_10;
+    CopyMatrix(*dst, **(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204));
     m_6c = m_68;
     m_89 = false;
     m_60 = who != 1;
