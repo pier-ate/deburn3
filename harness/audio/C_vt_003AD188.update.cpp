@@ -21,7 +21,8 @@ void CMusicPlayer::Update() { g_ufSink = ((int *)this)[0]; g_ufFp(); }
 // 0x145F60: this on the stack, ret 4.
 void CAudioGame1A90::Func_145F60() { CONV_STACK_THIS(); g_ufSink = m_pad[0]; g_ufFp(); }
 // 0x13B270: set on the stack, ret 4.
-void __stdcall UpdateRacerSounds(CVehicleAudioSet *set) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_ufSink = (int)set; g_ufFp(); }
+// esc357: CONV_STACK(set) (ASM_OPAQUE alone left set in EAX).
+void __stdcall UpdateRacerSounds(CVehicleAudioSet *set) { CONV_STACK(set); ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_ufSink = (int)set; g_ufFp(); }
 // 0x14C880: this=EBX (used twice after a call).
 void CTrackAudio::Update()
 {

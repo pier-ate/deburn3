@@ -188,3 +188,4 @@ int CLobbyClient::ListGamesRange(int first, int count, int unused, LobbyGameList
     g_e7Clob();
     return g_e7Sink[25];
 }
+// esc357 tried: using this (it is virtual: ECX then) + PIN_METHOD: neutral (0x9C360 10, 0x9CB60 unchanged).

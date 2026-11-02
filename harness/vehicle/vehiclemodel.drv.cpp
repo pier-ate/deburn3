@@ -57,7 +57,7 @@ void CB3HUD::SetState(int s)
 // Virtual slots that are not under test (vtables must stay alive).
 void CB3PlayerCar::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
 bool CB3AICar::Slot0() { g_fp(); return g_sink != 0; }
-void CB3AICar::Slot1() { g_fp(); g_sink = 1; }
+void CB3AICar::Slot1() { g_fp(); g_sink = 1; }   // esc357 tried `g_sink = (int)this` first (game ECX): neutral (0x18C510 15)
 void CB3AICar::Slot2() { g_fp(); g_sink = 2; }
 void CB3AICar::Slot4() { g_fp(); g_sink = 4; }
 bool CB3AICar::Slot7() { g_fp(); g_sink = 7; return true; }

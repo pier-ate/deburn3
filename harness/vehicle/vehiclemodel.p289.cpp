@@ -23,10 +23,24 @@ int CLock::TryAcquire(int id)
     return value;
 }
 // 0x1C9600: this=ESI.
+// esc357: the game body's shape (cg1/audio/audioengine.cpp: owner compare, free, field stores through this);
+// the `__asm xor edi, edi` form left this unused (audit regs[-]).
+static void *volatile g_289Owner;
 void CFeStreamBuffer::Release()
 {
-    __asm xor edi, edi
-    g_fp289();
+    int *v = (int *)this;
+    if (this == g_289Owner) {
+        g_fp289();
+        g_289Owner = 0;
+    }
+    if (v[1]) {
+        g_fp289();
+        v[1] = 0;
+    }
+    v[2] = 0;
+    v[3] = 0;
+    v[4] = 0;
+    *(char *)this = 0;
 }
 // 0x1E0E00: the game's body is `mov eax, 0x7593D4; ret`, the live hook table: an object other than the
 // g_defaultMemHooks it is overwritten from.

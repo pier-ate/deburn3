@@ -9,14 +9,51 @@ static volatile int g_ulSink[8];
 static const void *volatile g_ulEsc[8];
 static void (*volatile g_ulClob)();
 
-// 0xED090 CB3TableComponent::Func_ED090: this=ECX, first=EDI, five stack arguments (ret 0x14); calls out.
-bool CB3TableComponent::Func_ED090(bool first, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
-                               const void *table, bool flag)
+// 0xED090 CB3TableComponent::Func_ED090: this=EDI, panel=ECX (CL), five stack arguments (ret 0x14); calls out.
+// esc357: the real body (widgets_007.cpp, MATCH); the sink form had this and panel on the stack, ret 0x1C.
+CVec4 g_feBackdropColour;        // 0x00557980
+// 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10)
+// (widgets_007.drv.cpp's form).
+void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
-    CONV_STACK(anchor); CONV_STACK(pivot); CONV_STACK(size); CONV_STACK(table); CONV_STACK(flag);
-    g_ulEsc[0] = anchor; g_ulEsc[1] = pivot; g_ulEsc[2] = size; g_ulEsc[3] = table;
-    g_ulSink[0] = first + flag + *(int *)this;
+    CONV_STACK_THIS();
+    CONV_STACK(data);
+    CONV_STACK(anchor);
+    CONV_STACK(colour);
+    g_ulSink[3] = (int)size;
+    g_ulSink[4] = (int)pivot;
     g_ulClob();
+    g_ulEsc[7] = data;
+    g_ulSink[5] = (int)anchor + (int)colour + (int)this;
+}
+bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
+{
+    CONV_STACK(anchor);
+    CONV_STACK(pivot);
+    CONV_STACK(size);
+    CONV_STACK(data);
+    CONV_STACK(panelBox);
+    CVec2 pad(1.0f, 2.0f);
+    m_active = true;
+    m_0B = false;
+    int root = g_feTexDict.m_textureId;
+    m_flags = 0;
+    if (panel)
+        m_flags = 1;
+    if (panelBox)
+        m_flags |= 2;
+    Raw<int>(0x1C) = 0;
+    CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
+    m_0c = text;
+    text->SetupAnchoredRect(data, anchor, &g_feBackdropColour, pivot, size);
+    if (m_flags & 1) {
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
+        m_10 = (int)back;
+        if (m_flags & 2)
+            back->SetupPanelEx(anchor, pivot, &((CFeSpriteDef *)m_0c)->size, 0x1F, 0);
+        else
+            back->SetupPanelEx(anchor, pivot, size, 0x1F, 0);
+    }
     return true;
 }
 // 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out.

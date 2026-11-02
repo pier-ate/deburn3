@@ -63,13 +63,33 @@ unsigned __int64 CFeLobby::SlotCar(int slot)
 // 0x158A60: cdecl, CgsID on the stack.
 int FindCarIndex(CgsID id) { g_ssSink[2] = (int)id + (int)(id >> 32); g_ssClob(); return g_ssSink[3]; }
 // 0xBEAE0 EntryFlag (this=EAX, index=EDX): a leaf.
-unsigned char CB3CarouselComponent::EntryFlag(int index) { return ((unsigned char *)this)[index * 12 + 0x1F] ^ (unsigned char)(int)this; }
+// esc357: the game leaf's shape (state tests through this with ECX as the temporary, then index*3) for
+// index=EDX (the old body took ECX); CanPageForward likewise for this=EAX (was ECX).
+unsigned char CB3CarouselComponent::EntryFlag(int index)
+{
+    int *p = (int *)this;
+    if (p[0x234 / 4] == 4) {
+        int s = p[0x238 / 4];
+        if (s == 3 || s == 4)
+            return ((unsigned char *)this)[index * 12 + 0x103];
+    }
+    return ((unsigned char *)this)[index * 12 + 0x13];
+}
 // 0xBDF10 CanPageForward (this=EAX): a leaf.
-bool CB3CarouselComponent::CanPageForward() { return ((int *)this)[0x244 / 4] > 0; }
+bool CB3CarouselComponent::CanPageForward()
+{
+    int *p = (int *)this;
+    if (p[0x25C / 4] != 9 || p[0x238 / 4] != 0)
+        return false;
+    return ((char *)this)[0x265] != 0 || p[0x244 / 4] > 0;
+}
 // 0xBDF90.
 bool FeLobbyCursorHasVariants() { ASM_OPAQUE(); return g_ssSink[30] > 1; }
 // 0xCAD90 Release (virtual slot 1, called directly): this=ECX.
 void CB3HelpBarComponent::Release() { g_ssSink[24] = (int)this; g_ssClob(); }
+// esc357: game this=ECX (virtual, called directly); a live instance emits the vtable (ours was EAX).
+static CB3HelpBarComponent g_ssHelpBarLive;
+void *volatile g_ssHelpBarLiveP = &g_ssHelpBarLive;
 void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
 // 0xC9F50: this=ECX.
 bool CB3HelpBarComponent::Func_C9F50() { g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
@@ -148,6 +168,8 @@ int g_fe_411BE4;
 int GetVehicleClass(CgsID id) { g_ssSink[40] = (int)id; g_ssClob(); return g_ssSink[41]; }
 bool C_vt_003AB4A0::Refresh() { g_ssSink[42] <<= (int)this; g_ssClob(); return true; }
 bool CB3CarViewComponent::Func_BFCB0(bool a, char b) { g_ssSink[43] = (int)this + a + b; g_ssClob(); return true; }
+// esc357 tried: the game's 0xBD5E0 convention (a=EAX, this=ESI, b..g on the stack, ret 0x18; CONV_STACK b..g,
+// this read before and after the call): 0x717B0 441 -> 453 (with Open fixed), reverted. Ours: EAX/ECX/EDX + 5.
 void CB3CarouselComponent::Func_BD5E0(int a, int b, int c, int d, bool e, bool f, int g)
 {
     g_ssSink[44] = (int)this + a + b + c + d + e + f + g;
@@ -157,7 +179,16 @@ void CB3CarouselComponent::Func_BD5E0(int a, int b, int c, int d, bool e, bool f
 // this=EAX + XMM0): C_vt_003AC014's form.
 void CB3BackgroundComponent::FadeTo(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fade = f; m_fadeTime = f; }
 void CB3BackgroundComponent::Func_BA1C0(float f) { CONV_STACK(f); ALIGN_NEED(); g_ssClob(); m_fadeTime = f; g_ssSink[46] = (int)this; }
-bool C_vt_003AB578::Open(bool b) { g_ssSink[47] = (int)this + b; g_ssClob(); return true; }
+// esc357: 0xBEC10 this=ESI (stores at entry, used after the call), b on the stack, ret 4 (ours was EAX/ECX).
+bool C_vt_003AB578::Open(bool b)
+{
+    CONV_STACK(b);
+    ((char *)this)[0xA] = 1;
+    ((char *)this)[0xB] = 0;
+    g_ssClob();
+    g_ssSink[47] = (int)this + b;
+    return true;
+}
 void CFeFade::Reset() { g_ssSink[48] = (int)this; g_ssClob(); }
 extern "C" __declspec(dllexport) void HarnessEntryOpen(CCarShowView *s, int shade, CgsID owner, int a, int b, int c,
                                                        CgsID car, int colour)

@@ -16,8 +16,30 @@ CTextBank *g_textBank;
 CB3HUDManager g_hudManager;
 float g_hudSmall, g_hudHeight;
 
-void CSfxPlayer::PlayCountdownTick5(float left) { g_sink521 = (int)left; g_fp521(); }
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade) { g_sink521 = channel + (int)id; g_fp521(); }
+// esc357: 0x141950 the real body (audio_004.cpp; this=EDI, left on the stack, ret 4) over the esc355 Play
+// stand-in (0x141010: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18). Was this on the stack /
+// Play ret 8.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
+    g_sink521 = channel;
+    g_fp521();
+    g_sink521 = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
+}
+void CSfxPlayer::PlayCountdownTick5(float left)
+{
+    int second = (int)left;
+    bool counting = second >= 0 && second < 5;
+    if (!counting) {
+        m_lastTick = 999;
+        return;
+    }
+    if (second < m_lastTick) {
+        Play(m_channelA, 0xBD69B91E81C00000ui64, 0.75f, 1.0f, false, 0.0f);   // "TIMER"
+        m_lastTick = second;
+    }
+}
+// esc357: reading both id halves (audit DIFF:stack?, game stack[+4,+8]) was neutral (0x521F0 269).
 int FindTrackIndex(CgsID id) { g_sink521 = (int)id; return g_sink521; }
 // esc230: CHudSprite::SetText/SetImage are __forceinline views of the CFeSprite members (hud/hudwidget.h).
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height, float scale,
@@ -36,12 +58,10 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     g_sink521 += (int)pos + (int)colour + (int)colour2 + flags;
     g_fp521();
 }
-void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
-                         struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
-{
-    g_sink521 = (int)pos + (int)pivot + (int)size + (int)colour + (int)texture + (int)uv0 + (int)uv1 + flags;
-    g_fp521();
-}
+// esc357: 0x1C19A0 the real body (this on the stack, size=ECX, pivot=EDI, uv1=EDX, ret 0x18; the sink form was
+// EAX/ECX/EDX, ret 0x14) + Draw2DSprite 0x1C1930.
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink521 = (int)spr + (int)ctx; }
+#include "frontend/widgets/fe_setimage.h"
 
 // ---- stand-ins for CTimeWidget::Init (0x51C70)
 #include "common/conv.h"

@@ -47,13 +47,14 @@ void ClearRecordSpeed(int index, CCrashRecords *records)
     g_fpP();
 }
 // 0x17FF0 (this=ECX, player=EDX, level=XMM0, mask on the stack, ret 4)
+// esc357: the real body (game_005.cpp, MATCH, CanRumble inline); the esc77 shape (g_sP for the globals and
+// CanRumble) came out player=EAX, this on the stack, ret 8.
+int g_557A70;                                           // 0x00557A70
 void CInput::SetLargeHold(char player, float level, unsigned mask)
 {
-    CONV_STACK(mask);
-    // esc77: the game's leaf shape (game_005.cpp, MATCH); a call before the float use sent level/player to the stack
-    if (rumbleOff || g_sP)
+    if (rumbleOff || g_752D33 || g_557A70)
         return;
-    if ((g_sP & mask) && level != largeHold[player])
+    if (CanRumble(player, mask) && level != largeHold[player])
         largeHold[player] = level * 0.9f;
 }
 
