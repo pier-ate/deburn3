@@ -177,11 +177,19 @@ void Orthonormalise(CMatrix *m)
 static CMatrix g_matCopy170;
 static void __fastcall FSinkMat170(int a, int b) { g_sink += a ^ b; }
 static void (__fastcall *volatile g_fsinkMat170)(int, int) = FSinkMat170;
+// esc362: the real body (src/vehicle/C_vt_003B1108.cpp) + a NormaliseLook stand-in (0x40AE0, stdcall ret 4);
+// the old copy/fastcall-sink form had m=EAX only and car on the stack.
+void __stdcall NormaliseLook(CMatrix *m)
+{
+    CONV_STACK(m);
+    g_fp();
+    m->row[0].x = 1.0f;
+}
 void SetCarMatrix(CVtCar *car, const CMatrix *m)
 {
-    g_matCopy170 = *m;
-    g_fsinkMat170(0, (int)car);
-    g_fp();
+    *car->m_matrix = *m;
+    car->m_70 = *m;
+    NormaliseLook(&car->m_70);
 }
 extern "C" __declspec(dllexport) void HarnessEntry41(CB3AICar *d) { d->Func_170B30(); }
 typedef void (CB3AICar::*PFN_170B30)();

@@ -8,6 +8,7 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "core/conv.h"
 #include "common/align.h"
+#include "common/leafclob.h"
 #include "camera/C_vt_003A93BC.h"
 #include "render/water.h"
 
@@ -64,10 +65,19 @@ CVec4 g_camUp;
 // 0x11B10 GetQuat plain copy (stand-in): matrix=EAX, quat=ECX.
 void GetQuatPlain(const CMatrix *m, CVec4 *q)
 {
-    q->x = m->row[0].x;
-    g_escape = (void *)m;
-    g_fp();
-    q->v = _mm_setzero_ps();
+    // esc362: a leaf as the game's (0x11B10 calls nothing); the g_fp() form kept q in ESI (game ECX).
+    float t = m->row[0].x + m->row[1].y + m->row[2].z;
+    if (t > 0.0f) {
+        q->x = m->row[1].z - m->row[2].y;
+        q->w = t;
+    } else {
+        q->x = m->row[0].x;
+        q->w = 1.0f;
+    }
+    q->y = m->row[2].x;
+    q->z = m->row[0].y;
+    CLOB_XMM2();            // the game's set is XMM0-3 + EAX/EDX (tools/xmmclobber.py)
+    CLOB_XMM3();
 }
 
 CMatrix g_m[4];

@@ -24,6 +24,7 @@ void *volatile harness_escape_update[] = { &g_game, &g_frontEnd, &g_bootAxisX, &
 
 static void (*volatile g_buOp)();
 static volatile int g_buSink;
+static volatile int g_buShift, g_buK;
 
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
@@ -33,8 +34,10 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(two);
     CONV_STACK(one); CONV_STACK(pos); CONV_STACK(dir); CONV_STACK(dist); CONV_STACK(one2);
     ALIGN_NEED();
-    g_buSink <<= c;
+    // esc362: damage stored first and no volatile read-modify-write at entry (esc358): `g_buSink <<= c` first
+    // took EAX as its scratch and pushed damage to the stack (ret 0x30).
     g_buSink = (int)damage;
+    g_buShift = g_buK << c;
     g_buOp();
     g_buSink = (int)block + (int)car + (int)def + (int)owner + two + one + (int)pos + (int)dir + (int)dist + one2;
 }

@@ -20,6 +20,7 @@
 
 static void (*volatile g_fp)();
 volatile int g_sink;
+static volatile int g_sinkPath, g_sinkPlay;     // esc362: distinct sinks (CFeStreamVoice::Open, CAudioStream::Play)
 
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
@@ -130,18 +131,21 @@ CAudioStream *CAudioStreamPool::Allocate()
 // 0x1CE6A0: this=EAX, path/id/offset on the stack, ret 0xC.
 bool CAudioStream::Play(const char *path, int song, int offset)
 {
+    // esc362: this stored on its own first (the one-sum form put this on the stack, ret 0x10).
     CONV_STACK(path); CONV_STACK(song); CONV_STACK(offset);
-    g_sink = (int)this + (int)path + song + offset;
+    g_sinkPlay = (int)this;
+    g_sink = (int)path + song + offset;
     g_fp();
     return g_sink != 0;
 }
 // 0x1CB6C0: this=EAX, path=ECX, c=EDI, a and b on the stack, ret 8.
 bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
 {
+    // esc362: plain stores to distinct sinks (esc358): the volatile `g_sink += path + a + b` moved path to EDX.
     CONV_STACK(a); CONV_STACK(b);
     g_sink = (int)this;
-    g_sink += (int)path + a + b;
-    int t = g_sink;
+    g_sinkPath = (int)path;
+    int t = a + b;
     g_fp();
     g_sink = c;
     g_fp();

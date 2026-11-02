@@ -42,6 +42,7 @@ void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DC
 }
 PIN_FUNC(D3DDevice_Clear);
 void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data) { g_brSink = reg + (int)data; g_brOp(); }
+PIN_FUNC(D3DDevice_SetVertexShaderConstant4);   // esc362 (esc355 rule): unpinned it came out EAX/ECX, the XDK's is ECX/EDX
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_brSink = mode + b + a + size; g_brOp(); }
 PIN_FUNC(RwXbDrawWithState);
 extern "C" RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_brSink = (int)camera; g_brOp(); return camera; }
@@ -95,8 +96,24 @@ PIN_METHOD(CPhysicsBody, DrawOverlay, PFN_DrawOverlay);
 static volatile int g_brFold[2];
 void BeginDebugDraw() { g_brFold[0] = 0; g_brOp(); }
 void ResetAlphaBlend() { g_brFold[1] = 0; g_brOp(); }
+// 0x1319C0: this=EDI, colour=ECX (forwarded to 0x11F10), four stack refs, ret 0x10. esc362: the real body
+// (src/physics/physics_003.cpp) with CRGBA::Set kept out of line as in the game (0x11F10, rgba=ESI,
+// colour=ECX); the old sum-of-addresses form came out this=EAX colour=ECX, ret 0xC.
+static __declspec(noinline) void RgbaSet11F10(CRGBA *rgba, const CVec4 &colour) { rgba->Set(colour); }
 void CDebugArrow::Set(const CVec4 &colour, const CVec4 &tail, const CVec4 &tip, const CVec4 &head1, const CVec4 &head2)
 {
-    g_brSink = (int)&colour + (int)&tail + (int)&tip + (int)&head1 + (int)&head2;
-    g_brOp();
+    CRGBA rgba;
+    RgbaSet11F10(&rgba, colour);
+    v[0].SetPos(tail);
+    v[0].colour = rgba;
+    v[1].SetPos(tip);
+    v[1].colour = rgba;
+    v[2].SetPos(head1);
+    v[2].colour = rgba;
+    v[3].SetPos(tip);
+    v[3].colour = rgba;
+    v[4].SetPos(tip);
+    v[4].colour = rgba;
+    v[5].SetPos(head2);
+    v[5].colour = rgba;
 }

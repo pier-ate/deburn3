@@ -7,6 +7,7 @@
 
 static void (*volatile g_p314Fp)();
 static volatile int g_p314Sink;
+static volatile int g_p314Path;
 
 // 0x1CB9E0: this=ECX, channel=EAX, level on the stack, ret 4 (the real leaf body). Not pinned (R6f: a
 // pinned method keeps the all-stack thiscall form, ret 8); noinline keeps it out of line as in the game.
@@ -36,10 +37,11 @@ int CVoiceList::CountKind1()
 // as a shift count with a this-derived pointer held across the calls (the real body's mov esi,eax shape).
 bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
 {
+    // esc362: plain stores to distinct sinks (esc358): the volatile `+=` took EAX and moved path to EDX.
     CONV_STACK(a); CONV_STACK(b);
     g_p314Sink = (int)this;
-    g_p314Sink += (int)path + a + b;
-    int t = g_p314Sink;
+    g_p314Path = (int)path;
+    int t = a + b;
     g_p314Fp();
     g_p314Sink = c;
     g_p314Fp();

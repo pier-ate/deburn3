@@ -11,6 +11,7 @@ extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
 #include "ai/airoad.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/xmmparam.h"
 #include "score/lapdistance.standins.h"
 
 static void (*volatile g_fp)();
@@ -52,18 +53,39 @@ CAITuning g_aiTuning;                                   // 0x0047A140
 void CAIPlanner::UpdateTarget() { CONV_STACK_THIS(); g_fp(); m_1f3 = 1; g_fp(); }
 // 0x16C450: this=EAX.
 void CB3AIAvoidance::Update() { g_s = (int)this; g_fp(); }
+// 0x1742F0: from=EAX, lane and to on the stack, ret 8, result XMM0 (as harness/ai/ai_014.drv.cpp).
+float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to)
+{
+    CONV_STACK(lane); CONV_STACK(to);
+    g_s = from;
+    XmmBusy4();
+    g_s = (int)lane + to;
+    return (float)g_s;
+}
+static CVec4 *volatile g_crVec;
 // 0x16FB50: this=ESI, lane=EBX, seg=EDI, pos/a/b/c on the stack, ret 0x10.
 int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos, float *a, float *b, float *c)
 {
+    // esc362: the game's opening (zero the three outs, test m_444, a lane query on lane/seg, then member
+    // reads); this/lane/seg are read only in the game (never saved). The old sink form had 8 stack args.
     CONV_STACK(pos); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    *a = 0.0f;
+    *b = 0.0f;
+    *c = 0.0f;
+    if (m_444 == 0.0f)
+        return 0;
+    float d = AILaneLength(seg, lane, seg);
+    if (d < 0.5f)
+        return 0;
+    if (*(unsigned short *)((char *)m_racer + 0x18C8) != seg || *(CAISegHolder **)((char *)m_racer + 0x18C4) != lane)
+        g_fp();
+    CVec4 off;                                          // the game's 16-aligned frame (and esp, -16)
+    off.x = pos->x + m_448;
+    off.y = pos->y;
+    off.z = pos->z;
+    off.w = 0.0f;
+    g_crVec = &off;
     g_fp();
-    g_s = (int)this;
-    g_s = (int)lane;
-    g_s = seg;
-    *a = (float)(int)pos;
-    *b = (float)g_s;
-    g_fp();
-    *c = (float)((int)this + (int)lane + seg);
     return g_s;
 }
 // 0x16FCD0: this=ECX, channel=EDX (kept), three stack args, ret 0xC.
@@ -79,11 +101,8 @@ PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);
 // 0x178AA0: this=ECX, hidden result slot in EAX.
 CVec4Raw CAIPathState::GetDirection()
 {
-    CVec4Raw r;
-    g_s = (int)this;
-    g_fp();
-    r.x = (float)g_s; r.y = m_10.y; r.z = m_70.z; r.w = 0.0f;
-    return r;
+    // esc362: the game leaf (copy m_70 or m_10 by m_151); the old g_fp() form had this=ESI, result=EDI.
+    return m_151 ? *(const CVec4Raw *)&m_70 : *(const CVec4Raw *)&m_10;
 }
 
 struct CAIDriverX { char pad[0x1A00]; CAIPlanner planner; };

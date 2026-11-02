@@ -3,12 +3,14 @@
 #include "ai/airoad.h"
 #include "common/conv.h"
 #include "common/align.h"
+#include "common/pin.h"
 
 extern int g_pickupState[10];
 extern CRoadSeg g_roadSegs[];
 extern CVec4 g_vecUp;
 static void (*volatile g_fpRoad)();
 static volatile int g_sinkRoad;
+static CVec4 *volatile g_vRoad;
 
 bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
 {
@@ -88,11 +90,20 @@ CRoadSeg *CRoadSeg::FollowLink(unsigned short *node, int link)
 // 0x173E40: this=EAX, three stack args, ret 0xC; aligned frame.
 unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 {
+    // esc362: the game's opening (the link row read through this at entry, an aligned CVec4 local whose address
+    // escapes, a call, then pos/thr read); the old one-sum form had this on the stack (ret 0x10).
     CONV_STACK(pos); CONV_STACK(node); CONV_STACK(thr);
-    ALIGN_NEED();
-    g_sinkRoad = (int)this + (int)pos + node + (int)thr;
+    CVec4 v;
+    CAILaneLink l = m_links->m_links[node];
+    v.x = (float)l.m_a;
+    v.y = (float)l.m_b;
+    v.z = 0.0f;
+    v.w = 0.0f;
+    g_vRoad = &v;
     g_fpRoad();
-    return g_sinkRoad;
+    if (v.x * pos->x > thr)
+        return 1;
+    return g_sinkRoad;      // `return m_00` (this live across the call): still ECX, 0x170B30 397 -> 437
 }
 
 // 0x1756E0: seg=EDX, idx and ctx on the stack, ret 8.
@@ -104,3 +115,5 @@ CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *id
     g_fpRoad();
     return seg;
 }
+// esc362: pinned so it stays a real __fastcall (seg=EDX); unpinned, LTCG gave seg ESI.
+PIN_FUNC(KeyLookupSeg);

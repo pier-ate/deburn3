@@ -29,15 +29,29 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
     return (char)(g_p290Fp(), (int)stream + (int)pos);
 }
 
+// 0x1AF980 (math_001, placeholder): x in EDI, a and b on the stack (QueryB's call site).
+// (x=EAX here; __stdcall + CONV_STACK(a, b) put x on the stack too: neutral, 170 both)
+static __declspec(noinline) int Query1AF980(int x, const void *a, void *b)
+{
+    g_p290Sink = (int)a;
+    g_p290Fp();
+    *(int *)b = x;
+    return g_p290Sink;
+}
 // 0x19D360 CWorldStream::QueryB (this=ECX, slot=ESI, a and b on the stack, ret 8); writes the hit.
 bool CWorldStream::QueryB(int slot, const void *a, void *b)
 {
+    // esc362: the game body's shape (slot tests against members, the slot entry's state, a query call whose
+    // first arg is entry+0xA0; this is a leaf up to that call); the store-and-call form had this=EAX.
     CONV_STACK(a);
     CONV_STACK(b);
-    g_p290Sink = (int)this;
-    g_p290Fp();
-    ((int *)b)[0] = slot;
-    g_p290Fp();
-    ((int *)b)[0x18] = slot + (int)a;
-    return slot != 0;
+    const int *p = (const int *)this;
+    if (p[0x24 / 4] != p[0x2C / 4] && slot == p[0x24 / 4] % p[0x0C / 4])
+        return false;
+    if (slot < 0 || slot >= p[0x0C / 4])
+        return false;
+    const int *e = (const int *)p[0x17C / 4 + slot];
+    if (*e != 2 || !e)
+        return false;
+    return Query1AF980(e[0xA0 / 4], a, b) == 1;
 }

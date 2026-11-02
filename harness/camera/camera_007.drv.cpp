@@ -1,6 +1,7 @@
 // Harness driver for src/camera/camera_007.cpp.
 #include "camera/emitterspec.h"
 #include "vehicle/carentity.h"
+#include "common/conv.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -8,7 +9,8 @@ CPlayerSlot g_playerSlots[4];
 int IsVoiceActive(const SVoice *voice) { g_fp(); return (int)voice->m_handle; }
 // The real 0x1CA9A0 reads the block and keeps its address (callers keep the overwritten defaults, esc21).
 const void *volatile g_escPlace;
-void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place) { g_escPlace = place; g_fp(); g_fp = (void (*)())voice; g_sink = place->handle + place->zero18 + (int)place->pos[0]; }
+// esc362: CONV_STACK on both (esc358: an unpinned __stdcall is re-conventioned; voice had gone to ESI, ret 4).
+void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place) { CONV_STACK(voice); CONV_STACK(place); g_escPlace = place; g_fp(); g_fp = (void (*)())voice; g_sink = place->handle + place->zero18 + (int)place->pos[0]; }
 
 CEngineEmitterPlayer g_player;
 SBalance g_bal;

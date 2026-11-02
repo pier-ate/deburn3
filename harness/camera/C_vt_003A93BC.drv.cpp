@@ -49,6 +49,7 @@ void __fastcall FlowProjectCars(int, CFlowPathV *path, CFlowRecordV *rec, float 
     g_sink = *(volatile int *)rec;
     g_fp();
 }
+// esc362: pinning it (a real __fastcall, path=EDX as in the game) cost 0x159750 181 -> 184: left unpinned.
 
 // 0xBFB50: dir=EAX, up=ECX, return slot in EBX.
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)

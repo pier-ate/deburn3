@@ -160,13 +160,24 @@ CRaceState g_raceState;                 // 0x0073A184
 CFileDevice *g_fileDevice;              // 0x004AED9C
 int FindVehicleIndex(CgsID id) { g_sink = (int)id; g_sink = (int)(id >> 32); g_fp(); return g_sink; }
 CFile *g_openResult;
+// esc362: the src/cg1/fs/filedevice.cpp body (score 10 there); the g_fp() + store form had this on the stack.
 CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 {
-    CONV_STACK(path);
-    CONV_STACK(flags);
-    g_fp();
-    m_status = (int)path + flags;
-    return g_openResult;
+    CFile *result = NULL;
+    for (unsigned int i = 0; i < m_numFiles; i++) {
+        CFile *file = GetFile(i);
+        if (file->Poll() == FILESTATE_CLOSED) {
+            m_status = file->Open((int)this, path, flags);
+            if (m_status != 0)
+                return NULL;
+            file->m_2C = 2;
+            result = file;
+            break;
+        }
+    }
+    if (result == NULL)
+        m_status = 3;
+    return result;
 }
 
 // 0x1744F0 AILaneRight2 (i=AX, view=ESI, out=EDI: the game's body is a frameless leaf reading all three).
@@ -310,19 +321,36 @@ bool CAILaneView::Right1(unsigned short i, CVec4 *out)
     return true;
 }
 // 0x174580 (ai_016): i=EAX, v=ESI, out=EDI, caller-pop.
+// esc362: the matched body of src/ai/ai_016.cpp (the sum + g_fp() form had i=EAX v=EDX out on the stack).
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 {
-    g_sink = i + (int)v + (int)out;
-    g_fp();
+    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    if (a == b) {
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v,
+                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v);
+        __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+        __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+        out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+        return false;
+    }
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[b].v, ((const CVec4 *)g_pickupState[4])[a].v);
+    __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
     return true;
 }
-// 0x175360 (ai_016): this=EAX, node=ECX, link on the stack; ret 4.
+// 0x175360 (ai_016): this=EAX, node=ECX, link on the stack; ret 4. esc362: the matched body of
+// src/ai/ai_016.cpp over the MVP RoadFind (src/camera/cameratuning.cpp); the sink form had node=ESI.
 CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
 {
-    CONV_STACK(link);
-    g_sink = (int)this + (int)node;
-    g_fp();
-    return this;
+    CONV_STACK(link);       // without it: this=EAX node=EDX link=ESI, caller-pop (0x15F5E0 1039 -> 1051)
+    unsigned char id = m_id;
+    RoadFind(*node, this, link, &id, node, true);
+    return &g_roadSegs[id];
 }
 float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 {

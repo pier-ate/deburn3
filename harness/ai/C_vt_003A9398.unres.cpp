@@ -1,6 +1,10 @@
 // esc350: callees of 0x168380 that were unresolved in this TU's link (tools/unresaudit.py MISSING; esc335 listed
 // them). An unresolved callee is an opaque cdecl call to the image base, so each register param below had gone
 // on the stack. Conventions from the game's call sites in 0x168380 (tools/unresaudit.py game_conv column).
+// esc362 (reverted, 0x168380 1045 -> 1065): SetState as the real body (ChangeState + a FindState copy) is SAME
+// (arg=EDI) but costs +20; StartTakeLoop as the real body (C_vt_003AD188.cpp) and Setup in the game's shape
+// (member stores, slot table, mode tests) stay this=ESI / this=ESI mode=ECX: the caller decides those (its own
+// EBX/EDI use differs from the game's), neutral. Re-test once 0x168380's register use is closer.
 #include "race/playerflow.h"
 #include "cg1/statemachine.h"
 #include "camera/cameratuning.h"
