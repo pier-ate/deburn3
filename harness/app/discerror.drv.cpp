@@ -12,8 +12,9 @@ volatile bool g_drvOk;
 extern char *g_411DC0;
 extern int   g_57BB38;
 extern CFileDevice *g_defaultDevice;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_defaultDevice, g_57BB38
-void *volatile harness_escape_m5[] = { &g_411DC0 };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_defaultDevice
+// esc329: re-escaped g_57BB38 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape_m5[] = { &g_411DC0, &g_57BB38 };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {

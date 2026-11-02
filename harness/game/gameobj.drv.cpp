@@ -121,10 +121,11 @@ unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateL
 int g_rwXbRenderStateNumDirty;
 }
 CViewSlot g_viewSlots[2];               // 0x4CFAD0
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feFlag_55927D, g_taskFlag649B9B, g_frameCount, g_pal50Hz, g_entityClockFlag, g_netClock
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_frameCount, g_pal50Hz, g_entityClockFlag, g_netClock
+// esc329: re-escaped g_feFlag_55927D, g_taskFlag649B9B (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape[] = { &g_screenOffset, &g_screenAccumX, &g_screenAccumY, &g_screenLast, &g_language,
     &g_thousandSep, &g_decimalPoint, &g_paused, &g_audioLockState, &g_audioBufA /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_musicBufferClaimed, &g_frameTime, &g_app,
-    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */ };
+    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFlag_55927D, &g_taskFlag649B9B };
 
 // RenderCurrent keeps an 8-aligned CVec2 (EBP frame, no `and esp`) only when LTCG sees callers that
 // keep the stack aligned (docs/research/wave3-frontend-2.md rule 4): two callers with named CVec2s.

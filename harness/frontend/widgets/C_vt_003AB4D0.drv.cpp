@@ -98,9 +98,10 @@ bool g_fe4A1D6C;
 CVec2 g_fe4080E8(2.0f, 2.0f);
 CVec2 g_fe4131C8[8];
 int g_fe_4D4248;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe4A1D6C, g_fe4A1D5C, g_fe57173C_8, g_fe57173C_18
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe4A1D6C, g_fe4A1D5C, g_fe57173C_18
+// esc329: re-escaped g_fe57173C_8 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_fe_4D4248 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_drvEscapeDAED0[] = { &g_fe57173C_4, &g_fe57173C_14, &g_fe4080E8, g_fe4131C8, &g_fe_4D4248 };
+void *volatile g_drvEscapeDAED0[] = { &g_fe57173C_4, &g_fe57173C_14, &g_fe4080E8, g_fe4131C8, &g_fe_4D4248, &g_fe57173C_8 };
 extern CB3SatNavComponent g_picker;
 static __declspec(noinline) void CallDAED0()
 {

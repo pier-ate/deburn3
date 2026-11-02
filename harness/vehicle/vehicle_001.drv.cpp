@@ -41,8 +41,8 @@ PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
 float g_breakerRandScale;               // 0x0054F46C
 CSlotTables g_slotTables;               // 0x00478934
 CRacerSlotRec g_slotCars[16];           // 0x0064B380
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_slotTables
-void *volatile harness_escape[] = { &g_frameTime, g_slotCars, &g_worldTime };
+// esc329: re-escaped g_slotTables (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape[] = { &g_frameTime, g_slotCars, &g_worldTime, &g_slotTables };
 
 void CallNear105FC0(CPlayerCar *car, CRacer *nearest, float best);     // vehicle_001.p289.cpp
 extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayerCar *car, float v, void *user)

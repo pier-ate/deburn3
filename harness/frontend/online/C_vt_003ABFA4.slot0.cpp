@@ -17,8 +17,8 @@ static volatile float g_s0F[2];
 static void *volatile g_s0Esc[4];
 void *(*g_onlineAlloc)(int size, int flags);
 void *g_fe_57C1C4;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_57C1C4
-void *volatile g_s0Pin[] = { &g_onlineAlloc };
+// esc329: re-escaped g_fe_57C1C4 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_s0Pin[] = { &g_onlineAlloc, &g_fe_57C1C4 };
 
 // 0x141440 / 0x141480 CSfxPlayer cues: this=EAX, call out.
 void CSfxPlayer::Func_141440() { g_s0Sink[0] = (int)this; g_s0Clob(); }

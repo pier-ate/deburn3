@@ -21,10 +21,10 @@ CBreakerState g_breakerState;
 CFrontEndRequest g_frontEndRequest;
 static char g_joinSessionStorage[0x1C8];
 CSnapSession *g_session = (CSnapSession *)g_joinSessionStorage;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_73B92C
+// esc329: re-escaped g_73B92C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_joinEscape[] = { &g_session, &g_73B8A8, &g_73B934, &g_73B924, &g_73B930,
-                                  &g_breakerState, &g_frontEndRequest, &g_fe_5A3759, &g_73B938 };
+                                  &g_breakerState, &g_frontEndRequest, &g_fe_5A3759, &g_73B938, &g_73B92C };
 
 // 0x1B7E70 CNetSession::FindPlayer: this=EDI, id=EBX (the real body).
 CNetPlayer *CNetSession::FindPlayer(int id)

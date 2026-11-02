@@ -267,8 +267,9 @@ static __declspec(noinline) void AllocSitePtr(CFeTexDict *dict, const short *lay
     g_sink = (int)dict->Alloc(parent, *lay + 1);
 }
 
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture, g_2dTexelBias
-void *volatile harness_escape[] = { &g_feTexDict.m_layers, &g_2dTexture };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
+// esc329: re-escaped g_2dTexelBias (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape[] = { &g_feTexDict.m_layers, &g_2dTexture, &g_2dTexelBias };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, void *mem, short layer, float x, float y,
                                                    CSpriteView *view, int count, CVec4 *col, CFeSpriteDef *spr,

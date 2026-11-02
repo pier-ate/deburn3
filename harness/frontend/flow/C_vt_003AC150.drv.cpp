@@ -31,8 +31,8 @@ bool  g_4D538C;
 bool  g_fe_5A3759;
 bool  g_fe_5A375A;
 // The fields of g_game and the screen manager are reached through pointers in the game.
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_4D538C
-void *volatile g_flowEscape[] = { &g_game, &g_fe_5A3759, &g_fe_5A375A, &g_audio4AE1FC, &g_menuFlow, &g_netSession };
+// esc329: re-escaped g_4D538C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_flowEscape[] = { &g_game, &g_fe_5A3759, &g_fe_5A375A, &g_audio4AE1FC, &g_menuFlow, &g_netSession, &g_4D538C };
 
 // The shared leaf: every game function that reaches an aligned frame keeps the stack aligned.
 // 0x877D0: screen=EAX, mask on the stack, ret 8.

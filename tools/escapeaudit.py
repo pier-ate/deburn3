@@ -26,11 +26,25 @@ Every `void *[const] volatile NAME[] = { ... }` in harness/ (.cpp and .h) is par
                  note  any comment or symbols.csv note `0xBASE+0xOFF` / `0xBASE, +0xOFF`;
                  sym   symbols.csv notes `inside / field of / member of / byte after g_X`;
                  flow  the game's own `mov reg, T` / `lea reg, [T]` then `[reg+d]` in the same function.
+                 this:0xF  (esc329) `mov reg, T` (or lea) live at `call F` / `jmp F`, and F reads that register's
+                       entry value as a base: T's object covers T + F's largest [reg+d] + size (entry_reg_extents():
+                       linear scan of F from its entry, following reg copies, recursing 3 levels into calls that pass
+                       the value on). A register read before it is written is a parameter, whatever F's convention
+                       (`this` in ecx, eax/esi/edi/ebx under LTCG), so no convention table is needed. E.g.
+                       `mov eax, 0x60EA00; call CB3World::Release 0x1AA990` writes [edi+0x144384]: g_world covers
+                       0x752D81; `mov esi, 0x4115E8` -> 0x155330 covers g_fe_411BE4 (esc326's case).
                Evidence: 0x60EA28 g_entityClockFlag = g_raceClock.m_running (CRaceClock +0x28, `mov ecx,0x60EA00;
                call Update`): un-escaped by esc305, it gave 0x16EF0 a false 8 (esc310: 28 re-escaped).
+               (esc329) Entries an earlier --unescape removed are audited too: every `// escNNN: not escaped (...): a, b`
+               note in harness/ gives a row with column `escaped`=0 (array `(escNNN: not escaped)`). esc312 audited only
+               array entries, so a removed global no other array still listed was never re-checked: that is how
+               0x60EA24 (g_raceClock.m_newRate, esc316) and 0x411BE4 (g_soundMgr+0x68D4, esc326) were missed, though
+               the decl evidence already covered 0x60EA24. Re-escape rows with escaped=0 and a FIELD/ADDR class.
                Not covered: objects with no size evidence (e.g. whether 0x44D158 g_numGoalsDone belongs to the block
-               at 0x44CFC8), and pointers stored in memory (`mov [0x44CFBC], 0x44CB20` counts as taking 0x44CB20,
-               but fields reached only through the loaded pointer give no extent).
+               at 0x44CFC8), pointers stored in memory (`mov [0x44CFBC], 0x44CB20` counts as taking 0x44CB20, but
+               fields reached only through the loaded pointer give no extent), stack-passed object addresses
+               (`push T; call F`: F's [esp+k] parameter is not followed), and code after F's first ret / unconditional
+               jmp (entry_reg_extents stops there, so fields F touches only past an early return give no extent).
   NO-REFS      the address is known but nothing in the XBE references it.
   UNKNOWN-ADDR no game address found for the name.
 
@@ -44,7 +58,8 @@ Output build/reports/escapeaudit.tsv: driver, tu, array, entry, global, addr, si
 n_direct, n_store, n_addr, n_data, addr_sites, nonmatching (the TU's NONMATCHING functions, from
 build/progress.json, whose game body references the object), near_taken (nearest address the game takes at or
 below the global, within 0x1000: information only; esc305 measured it does NOT predict which removals cost a
-MATCH, taken addresses are too dense).
+MATCH, taken addresses are too dense), enclosing (FIELD evidence), escaped (1 = in an array, 0 = an esc305-style
+`not escaped` note: --unescape ignores those rows, --reescape uses the TU's own rows).
 
 esc305 outcome (117 TUs, DIRECT-RW entries used by NONMATCHING functions removed per TU): 107 TUs no MATCH change,
 2 gained (0xE0CA0, 0xBA100), 10 lost at least one MATCH when everything was removed (single-global culprits:
@@ -133,7 +148,15 @@ def parse_arrays():
                     continue
                 rest = mm.group(2).strip().rstrip(")")
                 out.append((os.path.relpath(f, ROOT).replace("\\", "/"), m.group(1), re.sub(r"\s+", "", e),
-                            mm.group(1), bool(rest)))
+                            mm.group(1), bool(rest), 1))
+        # (esc329) entries an earlier --unescape removed: `// escNNN: not escaped (...): g_a, g_b`. esc312 saw only
+        # array entries, so a removed global no array still listed (0x60EA24, 0x411BE4) was never re-checked.
+        for m in NOTE_RE.finditer(t):
+            for n in m.group(3).split(","):
+                n = n.strip()
+                if re.fullmatch(r"\w+", n):
+                    out.append((os.path.relpath(f, ROOT).replace("\\", "/"), "(%s: not escaped)" % m.group(2),
+                                "&" + n, n, False, 0))
     return out
 
 
@@ -340,6 +363,68 @@ def struct_sizes():
     return sizes
 
 
+ENTRY_REGS = ("eax", "ecx", "edx", "ebx", "esi", "edi")
+_ENTRY_EXT = {}
+FULL_REG = {"al": "eax", "ah": "eax", "ax": "eax", "cl": "ecx", "ch": "ecx", "cx": "ecx", "dl": "edx", "dh": "edx",
+            "dx": "edx", "bl": "ebx", "bh": "ebx", "bx": "ebx", "si": "esi", "di": "edi"}
+
+
+def entry_reg_extents(refs, f, depth=0):
+    """(esc329) register -> max (disp + access size) the function f reaches through the value that register holds at
+    entry: a linear scan from the entry, following reg-to-reg copies (`mov esi, ecx`), until the value is overwritten,
+    a call clobbers eax/ecx/edx, or the first ret/jmp ends the straight path. Only a register read before it is written
+    counts, so it is one of f's parameters (`this` in ecx for thiscall, eax/esi/edi/ebx for the LTCG conventions):
+    no convention table is needed. Calls inside f that pass the value on (`mov ecx, esi; call g`) add g's extent for
+    that register (3 levels deep). Indexed accesses ([reg+idx*s+d]) give no extent."""
+    key = f[0]
+    if key in _ENTRY_EXT:
+        return _ENTRY_EXT[key]
+    _ENTRY_EXT[key] = {}            # cycle guard
+    alias = {r: r for r in ENTRY_REGS}
+    ext = {}
+    for ins in refs.insns(f):
+        ops = ins.operands
+        m = ins.mnemonic
+        for op in ops:
+            if op.type == X86_OP_MEM and op.mem.base and op.mem.index == 0 and m != "lea":
+                rn = ins.reg_name(op.mem.base)
+                if rn in alias and 0 <= op.mem.disp < MAX_OBJ:
+                    src = alias[rn]
+                    ext[src] = max(ext.get(src, 0), op.mem.disp + max(op.size, 1))
+        if m in ("call", "jmp") and ops and ops[0].type == X86_OP_IMM and depth < 3:
+            g = refs.func_at(ops[0].imm & 0xFFFFFFFF)
+            if g and g[0] == (ops[0].imm & 0xFFFFFFFF):
+                ge = entry_reg_extents(refs, g, depth + 1)
+                for q, src in alias.items():
+                    if q in ge:
+                        ext[src] = max(ext.get(src, 0), ge[q])
+        if m == "call":
+            for r in CALLER_SAVED:
+                alias.pop(r, None)
+            continue
+        if m in ("ret", "jmp"):
+            break
+        if m == "mov" and len(ops) == 2 and ops[0].type == 1 and ops[1].type == 1:
+            s = ins.reg_name(ops[1].reg)
+            d = ins.reg_name(ops[0].reg)
+            if s in alias:
+                alias[d] = alias[s]
+            else:
+                alias.pop(d, None)
+            continue
+        try:
+            written = ins.regs_access()[1]
+        except Exception:
+            written = [op.reg for op in ops[:1] if op.type == 1]
+        for w in written:
+            alias.pop(FULL_REG.get(ins.reg_name(w), ins.reg_name(w)), None)
+        if not alias:
+            break
+    ext = {r: v for r, v in ext.items() if 0 < v < MAX_OBJ}
+    _ENTRY_EXT[key] = ext
+    return ext
+
+
 def enclosing_objects(refs, taken_sites):
     """Objects whose extent is known from evidence, as [(lo, hi, name, how)]:
       decl   `extern T g_x; // 0xADDR` (src/ and include/ only: harness definitions are stand-in storage) with
@@ -405,10 +490,18 @@ def enclosing_objects(refs, taken_sites):
     # flow: base registers loaded with a data address
     funcs = sorted({refs.func_at(s) for s in taken_sites if refs.func_at(s)})
     ext = {}
+    cext = {}           # (call evidence) T -> (hi, callee va)
     for f in funcs:
         regs = {}
         for ins in refs.insns(f):
             ops = ins.operands
+            if ins.mnemonic in ("call", "jmp") and ops and ops[0].type == X86_OP_IMM and regs:
+                g = refs.func_at(ops[0].imm & 0xFFFFFFFF)
+                if g and g[0] == (ops[0].imm & 0xFFFFFFFF):
+                    ge = entry_reg_extents(refs, g)
+                    for r, t0 in regs.items():
+                        if r in ge and t0 + ge[r] > cext.get(t0, (t0, 0))[0]:
+                            cext[t0] = (t0 + ge[r], g[0])
             if ins.mnemonic == "call":
                 for r in CALLER_SAVED:
                     regs.pop(r, None)
@@ -438,6 +531,9 @@ def enclosing_objects(refs, taken_sites):
     for t0, hi in ext.items():
         if hi > t0:
             objs.append((t0, hi, None, "flow"))
+    for t0, (hi, g) in cext.items():
+        if hi > t0:
+            objs.append((t0, hi, None, "this:0x%X" % g))
     out = []
     for lo, hi, n, how in objs:
         out.append((lo, hi, n or names.get(lo) or "obj_0x%06X" % lo, how))
@@ -453,7 +549,7 @@ def unescape(tu, only, tag):
     tu = tu.replace("/", "\\")
     want = {}
     for r in rows:
-        if r["tu"] != tu or r["class"] != "DIRECT-RW" or r["member"] != "0":
+        if r["tu"] != tu or r["class"] != "DIRECT-RW" or r["member"] != "0" or r.get("escaped", "1") != "1":
             continue
         if (only and r["global"] in only) or (not only and r["nonmatching"]):
             want.setdefault(r["driver"], set()).add(r["global"])
@@ -506,9 +602,14 @@ def reescape(tu, only, tag):
     if only is None:
         rows = csv.DictReader(open(os.path.join(ROOT, "build", "reports", "escapeaudit.tsv"), encoding="utf-8"),
                               delimiter="\t")
-        only = {r["global"] for r in rows if r["class"] in ("FIELD-OF-ADDR-TAKEN", "ADDR-TAKEN")}
+        key = os.path.normpath(tu).replace("/", "\\")
+        only = {r["global"] for r in rows if r["class"] in ("FIELD-OF-ADDR-TAKEN", "ADDR-TAKEN") and
+                r["tu"] == key}
     tu = tu.replace("\\", "/")
     base = os.path.join(ROOT, "harness", os.path.splitext(tu)[0])
+    # (esc329) drop older backups of this TU so --undo-reescape restores only what this run changed
+    for old in glob.glob(os.path.join(BAK_RE, "harness", os.path.splitext(tu)[0]) + ".*"):
+        os.remove(old)
     for path in sorted(glob.glob(base + ".*")):
         t = open(path, encoding="utf-8", newline="").read()
         done = []
@@ -551,9 +652,10 @@ def reescape(tu, only, tag):
             print("%s: could not find the array below the note, unchanged" % os.path.relpath(path, ROOT))
             continue
         bak = os.path.join(BAK_RE, os.path.relpath(path, ROOT))
-        if not os.path.exists(bak):
-            os.makedirs(os.path.dirname(bak), exist_ok=True)
-            open(bak, "w", encoding="utf-8", newline="").write(t)
+        # (esc329) always the state right before THIS re-escape: keeping the first backup ever made (esc312's) meant
+        # --undo-reescape would have copied a weeks-old file back over every later edit
+        os.makedirs(os.path.dirname(bak), exist_ok=True)
+        open(bak, "w", encoding="utf-8", newline="").write(t)
         open(path, "w", encoding="utf-8", newline="").write(t3)
         print("%s: re-escaped %s" % (os.path.relpath(path, ROOT).replace("\\", "/"), ",".join(done)))
 
@@ -678,11 +780,11 @@ def main():
         return ""
     prog = json.load(open(os.path.join(ROOT, "build", "progress.json")))["files"]
     rows = []
-    for drv, arr, ent, name, member in ents:
+    for drv, arr, ent, name, member, escd in ents:
         tu = tu_of(drv)
         if name not in addrs:
             rows.append([drv, tu or "(header)", arr, ent, name, "", "", int(member), "UNKNOWN-ADDR", 0, 0, 0, 0, "", "",
-                         "", ""])
+                         "", "", escd])
             continue
         ad = addrs[name][0]
         size = dict((r[0], r[1] - r[0]) for r in rl)[ad]
@@ -705,10 +807,10 @@ def main():
                     nm.append(vs)
         sites = ";".join("%s@0x%X" % (k[0], k[1]) for k in (na + [k for k in h if k[0] == "data"])[:6])
         rows.append([drv, tu or "(header)", arr, ent, name, "0x%06X" % ad, "0x%X" % size, int(member), cls, nd,
-                     nst, len(na), ndata, sites, ",".join(sorted(nm)), near(ad), enc])
+                     nst, len(na), ndata, sites, ",".join(sorted(nm)), near(ad), enc, escd])
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     hdr = ["driver", "tu", "array", "entry", "global", "addr", "size", "member", "class", "n_direct", "n_store",
-           "n_addr", "n_data", "addr_sites", "nonmatching", "near_taken", "enclosing"]
+           "n_addr", "n_data", "addr_sites", "nonmatching", "near_taken", "enclosing", "escaped"]
     with open(a.out, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh, delimiter="\t", lineterminator="\n")
         w.writerow(hdr)
@@ -722,7 +824,10 @@ def main():
         if a.cls or a.nm:
             print("\t".join(str(x) for x in r))
     print("entries %d  %s  -> %s" % (len(rows), "  ".join("%s %d" % kv for kv in sorted(counts.items())), a.out))
-    dn = [r for r in rows if r[8] == "DIRECT-RW" and not r[7]]
+    dn = [r for r in rows if r[8] == "DIRECT-RW" and not r[7] and r[17]]
+    ne = [r for r in rows if not r[17]]
+    print("not-escaped notes %d: %s" % (len(ne), "  ".join("%s %d" % (c, sum(1 for r in ne if r[8] == c))
+                                                           for c in sorted({r[8] for r in ne}))))
     print("DIRECT-RW plain globals %d, of them with NONMATCHING users %d (in %d TUs)" % (
         len(dn), sum(1 for r in dn if r[14]), len({r[1] for r in dn if r[14]})))
 

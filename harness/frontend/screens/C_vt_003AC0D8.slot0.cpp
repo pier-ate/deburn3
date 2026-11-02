@@ -22,10 +22,10 @@ char g_menuFlowStorage[0x970];
 extern "C" char g_frontEndStorage[0x400];
 char g_frontEndStorage[0x400];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_frontEndStorage")
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_411BE4, g_fe_411C15
+// esc329: re-escaped g_fe_411C15 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc326: g_fe_411BE4 is g_soundMgr+0x68D4, a field of an object the game passes by address (esc310 rule): escaped
 // again (the game stores m_0C before loading it: 19 -> ?).
-void *volatile g_s0Escape[] = { &g_fe_411BE4 };
+void *volatile g_s0Escape[] = { &g_fe_411BE4, &g_fe_411C15 };
 
 // 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; calls out, returns AL.
 bool CInput::MenuAccept(char player)

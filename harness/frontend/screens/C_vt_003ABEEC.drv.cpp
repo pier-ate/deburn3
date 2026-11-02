@@ -41,8 +41,8 @@ static volatile int g_e63Sink[8];
 CPromptButtons g_promptButtons[16];             // 0x003EBC98
 int            g_buttonTextIds[10];             // 0x003EBC5C
 int            g_fe_5A3740;                     // 0x005A3740
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feFlag_55927E
-void *volatile g_eecEsc5[] = { &g_fe_5A3740 };  // written elsewhere in the game
+// esc329: re-escaped g_feFlag_55927E (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_eecEsc5[] = { &g_fe_5A3740, &g_feFlag_55927E };  // written elsewhere in the game
 float          g_audioTime;                     // 0x004AE200
 // g_netSession (0x00572980) has virtual members: raw storage.
 extern "C" { char g_netSessionStorage[0x1000]; }

@@ -26,10 +26,10 @@ extern const float g_k395D54 = 140.0f;
 #include "vehicle/netsnapshot.h"
 
 CSnapSession *g_session;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feFlag_55927D
+// esc329: re-escaped g_feFlag_55927D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_027Escape[] = { &g_session, &g_textBank, &g_feFlag_55927F, &g_feScreenPhase,
-                                 &g_feScreenTimer, &g_onlinePlayers, &g_onlineActivePlayer, &g_feCurrentScreen };
+                                 &g_feScreenTimer, &g_onlinePlayers, &g_onlineActivePlayer, &g_feCurrentScreen, &g_feFlag_55927D };
 
 // 0xF1DB0 CB3VSelectComponent::Release (this=ECX): called out of line from 0x89C70.
 void CB3VSelectComponent::Release() { g_ssSink[2] = 1 << (int)this; g_ssClob(); }

@@ -90,8 +90,9 @@ void CB3MessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touc
 void CB3MessageBoxComponent::Slot0(int arg) {}
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
 void CB3PromptsComponent::Slot0(int arg) {}
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_463CE5, g_fe_4A1D44
-void *volatile g_flowEscape[] = { &g_fe_463D50, &g_fe_463CE9, &g_fe_463CE8, &g_fe_464015, &g_fe_463C98, &g_vehicleUnlocked, &g_profileCopyB, &g_frontEndRequest };
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4A1D44
+// esc329: re-escaped g_fe_463CE5 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_flowEscape[] = { &g_fe_463D50, &g_fe_463CE9, &g_fe_463CE8, &g_fe_464015, &g_fe_463C98, &g_vehicleUnlocked, &g_profileCopyB, &g_frontEndRequest, &g_fe_463CE5 };
 
 struct CFlowCtx2D { char pad00[0x2D]; bool m_2d; int m_2dPad; int m_2dPad2; };
 void FlowPickNext();
