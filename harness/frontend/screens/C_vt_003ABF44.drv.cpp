@@ -16,7 +16,7 @@
 COnlinePlayerInput g_onlinePlayers[5];
 signed char g_onlineActivePlayer;
 CFeHelpText g_fe_46889C;
-void *volatile g_bf44Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_46889C, &g_textBank };
+void *volatile g_bf44Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_46889C, &g_textBank, &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };
 
 // 0xB9620 CB3BackgroundComponent::Open: this and mode on the stack, ret 8; 8-aligned callee.
 bool CB3BackgroundComponent::Open(int mode)

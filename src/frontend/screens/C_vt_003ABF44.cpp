@@ -67,7 +67,7 @@ static __forceinline void ShowBuildMenu(C_vt_003ABF44 *screen)
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, v->items, false, kScreenWidth, false);
 }
 
-// FUNCTION: 0x00080290 (NONMATCHING game keeps a shared zero in EBX and reloads `this` from [ebp+8] (eax/esi temps) where ours promotes `this` to EBX and uses immediate zeros; frame, calls and stores otherwise as original; tried: CONV_STACK_THIS, inlined build-menu helper, int zero for the flag store (53), help-string local hoisted before ShowBuildMenu (70), no help local (68), switch on a copied int selection (53); suspect: game's shared EBX zero and per-store g_textBank reloads scheduled differently; best score 53)
+// FUNCTION: 0x00080290 (NONMATCHING esc340: 53 -> 13 by escaping g_feCurrentScreen/g_feFlag_55927F/g_feScreenTimer/g_feScreenPhase in the driver (escapeaudit: address-taken / field of g_feObject); without the escapes LTCG sank the four global stores below the menu-item stores; left: scratch tie, the game builds &list in EDX late and &items in ECX (ours ECX early, EDX), and the selection copy temp CX vs DX; tried esc340: a named CFeListPos *list for the pos/count stores and the Setup arg (13, no change); earlier: CONV_STACK_THIS, inlined build-menu helper, int zero for the flag store, help-string local hoisted (70), no help local (68), switch on a copied int selection; best score 13)
 // Makes this the current screen: builds the four-entry menu with its caption and help line, opens the
 // grid panel and shows the page for the cursor.
 bool C_vt_003ABF44::Show()

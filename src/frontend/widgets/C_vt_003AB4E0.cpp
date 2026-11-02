@@ -913,7 +913,8 @@ static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor,
 // FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING MVP draft, mvploop11; esc265 (ddc's body): EntryPos/SetVehicleIcon
 // forceinline wrappers, SFeCarEntry view, count-down k loop, lock slot pointer with lock[-4] as the icon slot,
 // the locked tint by memcpy (a CVec4 assignment 142), the palette byte passed as is: 374 -> 56; left: ESI/EDI
-// swapped for the entry pointer / idx through the loop)
+// swapped for the entry pointer / idx through the loop; esc340: only regalloc + 2 scheduling rows left (52);
+// tried: lock as an explicit pointer IV `lock++` (58), declared before idx (67))
 // Lays out the four visible entries around the cursor (this on the stack, ret 4): per entry a sprite at
 // +0x1EC (layer + 1), plus for a locked car a "?" sprite at +0x1FC. Cars (kind 4) get the vehicle icon in
 // the car's palette (120 high, 150 for the selected one); the other kinds their icon 60 wide.
