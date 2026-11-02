@@ -570,16 +570,21 @@ void CB3CarViewComponent::StartFlash(float length)
     }
 }
 
-// FUNCTION: 0x000c12a0 (NONMATCHING one swapped operand pair: the game loads m_flashTime then adds dt from [ebp+8]; here dt is loaded first; tried: CONV_STACK, `dt + m_flashTime`, `m_flashTime += dt`, unpinned; esc80: `t = m_flashTime; t += dt;` same, and an int-bits param (like Func_C1350) unpinned goes to XMM2 and pinned is unchanged: CONV_STACK makes dt an address-taken local, which is always the loaded operand, while the game's dt is a plain stack-home operand: the cause is the pin, no non-escaping stack pin known; sv42_07: CONV_STACK_ASM same score 6 either operand order; unpinned or `int dt` bits param both arrive in XMM2 and cost Slot0 or score 14; sv66_04: `volatile float dt` and unpinned `*(float *)&dt` -> XMM2, score 14; `int dt` + CONV_STACK + `*(float *)&dt`, either operand order, score 6; esc222: dt as a one-float struct by value (stays on the stack with no pin; header, Slot0 and driver changed) still 6, either operand order, `t = m_flashTime; ...; t += dt` 6, `m_flashTime += dt` 19, a struct copy local 29; so the pin is not the cause; best score 6)
+// FUNCTION: 0x000c12a0
+// esc322 MATCH: the game loads m_flashTime and adds dt from its stack home; written `m_flashTime + dt`
+// we loaded dt first (score 6 through ~27 forms: pins, struct param, operand order, `+=`). Reading and
+// writing the field through a `float &` reference local (or a `float *` local) makes the field the
+// loaded operand.
 void CB3CarViewComponent::UpdateFlash(float dt)
 {
     CONV_STACK(dt);
     if (m_flashing) {
         CVec4 colour;
         colour.v = g_feWhite.v;
-        float t = m_flashTime + dt;
+        float &time = m_flashTime;      // esc322: the reference makes the field the loaded operand of the add
+        float t = time + dt;
         float f = t / m_flashLength;
-        m_flashTime = t;
+        time = t;
         if (f < 0.1333f)
             f = f * 7.501875f;
         else
