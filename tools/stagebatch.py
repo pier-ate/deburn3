@@ -78,6 +78,11 @@ def own_paths(b, changed, tus=None):
         def _expand(m):
             return " ".join(m.group(1) + part + m.group(3) for part in m.group(2).split(","))
         txt = re.sub(r"((?:include|harness|src)/[\w./-]*)\{([\w.,-]+)\}([\w./-]*)", _expand, txt)
+        # absolute paths (C:/Users/.../<repo>/harness/x.cpp, either slash) name repo files too: make them relative
+        # (esc336/esc346 listed full paths and stagebatch missed every one)
+        txt = txt.replace("\\", "/")
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..")).replace("\\", "/")
+        txt = re.sub(re.escape(root) + "/", "", txt, flags=re.I)
         out |= {p for p in re.findall(r"(?<![\w/])((?:include|harness|src)/[\w./-]+\.(?:h|inc|cpp))", txt) if p in changed}
     out |= stand_in_paths(b, changed)
     return out
