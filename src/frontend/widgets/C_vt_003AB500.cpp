@@ -1979,7 +1979,9 @@ void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
     FeRowSetText(w, index, 1, second, 1.0f, g_fe_571A54);
 }
 
-// FUNCTION: 0x000e6b70 ?Func_E6B70@@YA_NPAVCB3PostEventComponent@@@Z (NONMATCHING esc202: 0xE79A0 now MATCHes (EBX index), score still 37: only the float set-up is left: the game computes `a`, stores it to the outgoing slot, then re-reads ref size+pos for `b`; tried (esc202): item pointer + inline call args, item + s0/s1 locals + inline args, a shared ref-sum local for a only, all-from-item expressions (44), a `half` local (44); earlier: the float set-up: game folds the +0xC item offset into the displacements (ecx=this+row*36), loads 0.5 early and re-adds size+pos for the second value; tried: item pointer vs w->m_items[row] repeated, shared vs repeated size+pos sum)
+static inline float FeRightEdge(const CFeSpriteDef *s) { return s->size.x + s->pos.x; }
+
+// FUNCTION: 0x000e6b70 ?Func_E6B70@@YA_NPAVCB3PostEventComponent@@@Z (NONMATCHING esc334: 33: the game evaluates the right operand of `a` (the reference edge) first: an inline call is evaluated before the rest of its expression, so the edge is a helper call in `a` only (37 -> 33; also as both helpers, ref local of the helper, helper taking ref: 33). Left: the scheduler places the ++m_138 store before the item lea and loads the ref sprite before m_10[0/1] (tried n = m_138 + 1, m_138++ then the field as argument: 33; an item pointer or reference folds +0xC into the lea: 36); esc202: 0xE79A0 now MATCHes (EBX index), score still 37: only the float set-up is left: the game computes `a`, stores it to the outgoing slot, then re-reads ref size+pos for `b`; tried (esc202): item pointer + inline call args, item + s0/s1 locals + inline args, a shared ref-sum local for a only, all-from-item expressions (44), a `half` local (44); earlier: the float set-up: game folds the +0xC item offset into the displacements (ecx=this+row*36), loads 0.5 early and re-adds size+pos for the second value; tried: item pointer vs w->m_items[row] repeated, shared vs repeated size+pos sum)
 // Starts the results row view: sets up the next entry (state 4), then lays the entry out between its
 // first two sprites and the fixed column at 180.
 bool Func_E6B70(CB3PostEventComponent *w)
@@ -1989,9 +1991,8 @@ bool Func_E6B70(CB3PostEventComponent *w)
     w->m_134 = 4;
     FeRowNames(4, w, row);
     int n = ++w->m_138;
-    float ref = w->m_items[row].m_00->size.x + w->m_items[row].m_00->pos.x;
-    float a = w->m_items[row].m_10[0]->size.x * 0.5f + w->m_items[row].m_10[0]->pos.x - ref;
-    w->Func_E68F0(n, w->m_items[row].m_10[1]->size.x * 0.5f + w->m_items[row].m_10[1]->pos.x - (w->m_items[row].m_00->size.x + w->m_items[row].m_00->pos.x), a);
+    w->Func_E68F0(n, w->m_items[row].m_10[1]->size.x * 0.5f + w->m_items[row].m_10[1]->pos.x - (w->m_items[row].m_00->size.x + w->m_items[row].m_00->pos.x),
+                  w->m_items[row].m_10[0]->size.x * 0.5f + w->m_items[row].m_10[0]->pos.x - FeRightEdge(w->m_items[row].m_00));
     int end = ++w->m_138;
     w->Func_E4BD0(0, end, 180.0f, 34.0f, g_fe_57198C);
     return true;

@@ -753,18 +753,21 @@ void C_vt_003A9048::ResetForRace()
     }
 }
 
-// FUNCTION: 0x00027250 ?OnRacerResult@C_vt_003A99A8@@UAEXPAUCRacer@@PBUCRaceResult@@@Z (NONMATCHING logic and registers match; the game keeps "opponent + 0x119C" in EAX for the first/tail stores (add eax,0x119c, [eax+0x50]) and branches to the level-down arm out of line first (je 0x2733c); ours folds the offsets into [ecx+0x11ec] and lays the drain arm first; mulss operands swapped; tried: bar pointer local at top (150), local per arm, m_size*m_mult vs m_mult*m_size, 0<fill vs fill>0, drain temp, arm swap with ||/!(&&) (70, tie); suspect: the game's EAX pointer comes from a CBoostBar* temp shared across the first store and the drain tail; best score 70)
+// FUNCTION: 0x00027250 ?OnRacerResult@C_vt_003A99A8@@UAEXPAUCRacer@@PBUCRaceResult@@@Z (NONMATCHING esc334: 46 -> 20. Behaviour fix: the game clears m_full (bar+0x50) right after SetRaceResult, before the tests, and the tail clears only m_55/m_56 (the old source cleared m_full at the end); the arms read through an `opp` local (no reload inside an arm), `fill <= 0` gives the game's comiss order. Left: the first store keeps opp+0x119C in EAX (`add eax,0x119c; mov [eax+0x50],dl`), ours folds it into [ecx+0x11ec] (tried a bool* local, a CRaceProgress* local, a static inline helper (27)); mulss operand order (m_size loaded) does not follow the source order (both orders give multiplier first; opp->...m_size * bar->m_multiplier 24). Older notes: logic and registers match; the game keeps "opponent + 0x119C" in EAX for the first/tail stores (add eax,0x119c, [eax+0x50]) and branches to the level-down arm out of line first (je 0x2733c); ours folds the offsets into [ecx+0x11ec] and lays the drain arm first; mulss operands swapped; tried: bar pointer local at top (150), local per arm, m_size*m_mult vs m_mult*m_size, 0<fill vs fill>0, drain temp, arm swap with ||/!(&&) (70, tie); suspect: the game's EAX pointer comes from a CBoostBar* temp shared across the first store and the drain tail; best score 70)
 // Slot 18 (ret 8; shared by 0x3A9B18/0x3A9770/0x3A9D50): copies the result to the opponent and
 // resets its boost bar to level 0, or steps it down one level when both flags are set.
 void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &racer->progress.opponent->progress);
-    if (racer->progress.opponent->progress.boostBar.m_55 && racer->progress.opponent->progress.boostBar.m_56) {
-        CBoostBar *bar = &racer->progress.opponent->progress.boostBar;
+    CBoostBar *first = &racer->progress.opponent->progress.boostBar;
+    first->m_full = false;
+    CRacer *opp = racer->progress.opponent;
+    if (opp->progress.boostBar.m_55 && opp->progress.boostBar.m_56) {
+        CBoostBar *bar = &opp->progress.boostBar;
         if (!bar->m_full) {
             if (!bar->m_infinite) {
-                bar->m_fill -= bar->m_size * bar->m_multiplier;
-                if (!(0.0f < bar->m_fill)) {
+                bar->m_fill -= bar->m_multiplier * bar->m_size;
+                if (bar->m_fill <= 0.0f) {
                     bar->m_fill = 0.0f;
                     if (bar->m_boosting) {
                         if (!bar->m_55) {
@@ -781,7 +784,7 @@ void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
         bar->m_multiplier = g_boostEarningMult[0];
         bar->m_minFill = bar->m_rate * g_minBoostTime;
     } else {
-        CBoostBar *bar = &racer->progress.opponent->progress.boostBar;
+        CBoostBar *bar = &opp->progress.boostBar;
         int level = bar->m_30;
         if (level > 0) {
             level--;
@@ -796,8 +799,9 @@ void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
             bar->m_full = false;
         }
     }
-    racer->progress.opponent->progress.boostBar.m_full = racer->progress.opponent->progress.boostBar.m_55 = false;
-    racer->progress.opponent->progress.boostBar.m_56 = false;
+    CBoostBar *last = &racer->progress.opponent->progress.boostBar;
+    last->m_55 = false;
+    last->m_56 = false;
 }
 
 extern int g_463B28;                    // 0x00463B28 (scales the human racers' 0x16C4 handicap by 1%)

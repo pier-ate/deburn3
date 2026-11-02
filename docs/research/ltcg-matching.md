@@ -8483,3 +8483,28 @@ table scans; DirtySock/RenderWare/XDK go in a `.nogl.cpp`); for unresolved data,
 (`const CVec4 g_vecX = CVec4(_mm_set_ps(..))`) keeps LTCG from folding the value. Leave unresolved data alone where
 the driver records that defining it cost (netsession.drv.cpp g_net478928/468924/g_timeStep).
 
+## esc334: global counter reads, inline-call evaluation order, early field stores (2026-11-02)
+
+- **Read the global, not a local copy, where the game reloads it.** 0x1C7EC0 DrawFeColouredQuad: the game loads
+  g_2dBatchCount at the loop top (`mov ecx,[0x4a1b9c]; cmp ecx,0x100`) and again right after the flush arm's
+  `mov [0x4a1b9c],2`, and loads it after the join's colour store. The source had `unsigned used = g_2dBatchCount;`
+  refreshed after every update; MSVC forwards the local and the reloads disappear (45). Reading the global in the
+  loop test, in `&g_2dVerts[g_2dBatchCount]` and in the first `n = MinU(count, 256 - g_2dBatchCount)` gives every
+  reload: 45 -> 2. Keeping `used` for any one of them (end of the loop, or n) gives 114: one surviving local
+  re-homes the whole loop. Compare the game first: 0x1C81C0 in the same TU keeps the count in ESI and does need the
+  local. The 2 left: the game advances colours (`add esi,0x10`) before v; every source order that emits that
+  order moves colours to EBX (10-11).
+- **An inline helper call is evaluated before the rest of its expression.** 0xE6B70: the game computes
+  `ref = m_00->size.x + m_00->pos.x` before the centre `m_10[0]->size.x * 0.5f + pos.x` of `a = centre - ref`,
+  but the plain expression (and a `ref` local, which is sunk) evaluates the deeper left operand first.
+  `centre - FeRightEdge(m_00)` with a static inline helper gives the game's order (37 -> 33). Use the helper in the
+  one operand the game evaluates out of order; the second argument, whose order already matched, stays plain.
+- **An early field store the game repeats as a re-read is real.** 0x27250 OnRacerResult: the game clears
+  bar->m_full (`mov [eax+0x50],dl`) right after SetRaceResult and then tests m_full (re-read from memory, because
+  the store went through a different pointer). The old source cleared m_full at the end with m_55: a behaviour bug.
+  With the store moved, an `opp` local for both arms (no reload inside an arm) and `fill <= 0.0f` for the
+  game's `comiss 0,fill; jb`: 46 -> 20.
+- Regressions noted, not fixed: 0x4BFC0 CB3HUDBoostBar::Init scores 42 where the same function source scored 25
+  on 2026-10-18 (byte store of the message level now emitted after spr/next); something in the TU context changed
+  in between (include/hud/hudwidget.h 11-01, the drv/flames stand-ins 11-02 are candidates).
+

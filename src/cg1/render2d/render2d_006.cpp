@@ -1425,7 +1425,7 @@ void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, co
     }
 }
 
-// FUNCTION: 0x001c7ec0 (NONMATCHING prologue, join, flush and loop shape match (inline pack in the loop, out-of-line Pack2DColour in the join, 255 splat hoisted); differs only in: addss operand order of pos (game origin-first x/pts-first y in the loop, origin-first in the join), the 6-dword vertex copy scheduling (game load/store pairs), the join stores the colour before reloading the batch count, and the game keeps `mov [g_2dBatchCount],2; mov ecx,[g_2dBatchCount]` where ours forwards the constant; tried: local `used` throughout (spills across Pack2DColour), global-only batch count, mixed local+reload; esc237: scored 72; the join copy through a named `prev` pointer (Draw2DStrip's fix) 72 -> 60; declaring (origin, corners, count, colours) gives the game's origin-first addss and 60 -> 54 with both in-TU callers kept, but every caller in other TUs (render_010, C_vt_003AB490, widgets_001, net_002, net_004, radialblur) must swap with it: merge item, not applied; the game reads g_2dBatchCount at the loop top (back edge reloads, flush path reloads after `= 2`): loop-top `used = g_2dBatchCount` / `if (g_2dBatchCount >= 256)` forms get the reloads but put used in EAX (123-130), `g_2dBatchCount = 2` before the copies 127-128, a `d` pointer for the joined vertex 60 (the colour store still lets the count load pass it); esc265: join `*origin + *corners`, colours++ before corners++, count -= n before the reload: 54 -> 45 (from ddc; ddc's 34 reads `used = g_2dBatchCount` BEFORE `g_2dBatchCount = 2` in the flush arm, i.e. used = the post-flush count instead of 2: a behaviour bug, not ported); best score 45)
+// FUNCTION: 0x001c7ec0 (NONMATCHING esc334: 45 -> 2: no `used` local after the join: the loop-top test, the vertex pointer and the first n all read g_2dBatchCount (the game's reloads at the loop top and after `= 2` in the flush arm; a `used` kept for the end of the loop or for n gives 114). Left: the scheduler emits `add esi,0x10` (colours) before `add edx,0x18` (v); colours++ before v++, in the call, in the loop condition or as a comma list moves colours to EBX (10-11). Older notes: prologue, join, flush and loop shape match (inline pack in the loop, out-of-line Pack2DColour in the join, 255 splat hoisted); differs only in: addss operand order of pos (game origin-first x/pts-first y in the loop, origin-first in the join), the 6-dword vertex copy scheduling (game load/store pairs), the join stores the colour before reloading the batch count, and the game keeps `mov [g_2dBatchCount],2; mov ecx,[g_2dBatchCount]` where ours forwards the constant; tried: local `used` throughout (spills across Pack2DColour), global-only batch count, mixed local+reload; esc237: scored 72; the join copy through a named `prev` pointer (Draw2DStrip's fix) 72 -> 60; declaring (origin, corners, count, colours) gives the game's origin-first addss and 60 -> 54 with both in-TU callers kept, but every caller in other TUs (render_010, C_vt_003AB490, widgets_001, net_002, net_004, radialblur) must swap with it: merge item, not applied; the game reads g_2dBatchCount at the loop top (back edge reloads, flush path reloads after `= 2`): loop-top `used = g_2dBatchCount` / `if (g_2dBatchCount >= 256)` forms get the reloads but put used in EAX (123-130), `g_2dBatchCount = 2` before the copies 127-128, a `d` pointer for the joined vertex 60 (the colour store still lets the count load pass it); esc265: join `*origin + *corners`, colours++ before corners++, count -= n before the reload: 54 -> 45 (from ddc; ddc's 34 reads `used = g_2dBatchCount` BEFORE `g_2dBatchCount = 2` in the flush arm, i.e. used = the post-flush count instead of 2: a behaviour bug, not ported); best score 45)
 // Appends a triangle strip of `count` points (corners[i] + origin) with one colour per point (colours[i]) to
 // the batch, joined to a strip already in it like Draw2DStrip (0x1C7C90). eax=corners; origin, count and
 // colours on the stack.
@@ -1445,20 +1445,18 @@ void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, co
             g_2dVerts[used + 1].pos = *origin + *corners;
             g_2dVerts[used + 1].colour = Pack2DColour(colours);
             g_2dBatchCount += 2;
-            used = g_2dBatchCount;
         }
     }
-    int n = MinU(count, 256 - used);
+    int n = MinU(count, 256 - g_2dBatchCount);
     do {
-        if (used >= 256) {
+        if (g_2dBatchCount >= 256) {
             Flush2D();
             n = MinU(count, 254);
             g_2dVerts[0] = g_2dVerts[254];
             g_2dVerts[1] = g_2dVerts[255];
             g_2dBatchCount = 2;
-            used = g_2dBatchCount;
         }
-        C2DVertex *v = &g_2dVerts[used];
+        C2DVertex *v = &g_2dVerts[g_2dBatchCount];
         C2DVertex *end = v + n;
         do {
             v->pos = *origin + *corners;
@@ -1469,6 +1467,5 @@ void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, co
         } while (v < end);
         g_2dBatchCount += n;
         count -= n;
-        used = g_2dBatchCount;
     } while (count > 0);
 }
