@@ -96,7 +96,7 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
     g_ssF[0] = sfxVolume + b + time + d;
 }
 extern "C" void AudioBeginFrame() { g_ssClob(); }
-extern "C" void AudioEndFrame() { g_ssClob(); }
+extern "C" void AudioEndFrame() { g_ssClob(); g_ssSink[31] = 1; }   // esc328: distinct body (identical ones folded)
 PIN_FUNC(AudioBeginFrame);
 PIN_FUNC(AudioEndFrame);
 // 0x158A60 FindCarIndex: cdecl, CgsID on the stack.
@@ -107,16 +107,32 @@ bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
     g_ssSink[22] = flash;
     g_ssSink[23] = m90;
     g_ssClob();
-    g_ssSink[24] = (int)this;
+    // esc328: two locals live across calls take ESI/EDI, so `this` (used after every call, never written)
+    // arrives directly in EBX as in the game (R3).
+    int a = g_ssSink[40];
+    int b = g_ssSink[41];
     g_ssClob();
-    g_ssSink[25] = (int)this + 1;
+    g_ssSink[24] = (int)this + a;
+    g_ssClob();
+    g_ssSink[25] = a * b;
+    g_ssClob();
+    g_ssSink[42] = a - b + (int)this;
+    g_ssSink[43] = a ^ b;
+    g_ssClob();
+    g_ssSink[44] = a | b;
     return true;
 }
 // 0xB8850: this=EAX, mode=ECX (shift count), arg=EDX.
 bool C_vt_003AB478::Setup(int mode, int arg)
 {
+    // esc328: the esc127 form (flow_003.stepb.cpp): stores like the game's body, then calls out; the old leaf
+    // `arg << mode` came out arg on the stack, ret 4.
+    *(int *)((char *)this + 0x7C) = mode;
+    *((char *)this + 0xA) = 1;
+    *((char *)this + 0xB) = 0;
+    *(int *)((char *)this + 0x78) = arg;
     g_ssSink[26] = (int)this;
-    g_ssSink[30] = arg << mode;
+    g_ssClob();
     return true;
 }
 // 0xB9D10 FadeTo and 0xBA1C0: this=ESI, t on the stack, ret 4; aligned (and esp,-16) frames.
@@ -130,9 +146,12 @@ void CB3BackgroundComponent::FadeTo(float target)
 }
 void CB3BackgroundComponent::Func_BA1C0(float t)
 {
+    // esc328: `this` used once after the call went to the stack (R2: `push esi`, ret 8); used through a member
+    // store as FadeTo it arrives in ESI as in the game.
     CONV_STACK(t);
     ALIGN_NEED();
     g_ssClob();
+    m_fadeTime = t;
     g_ssSink[26] = (int)this;
 }
 

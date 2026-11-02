@@ -36,7 +36,27 @@ struct CFeEventDef
 extern void ForceCompletion(int screen);        // 0x00076FD0 (the action entry's handler)
 extern unsigned short *g_feTextHeap;            // 0x00559278 bump allocator for screen texts (64 bytes each)
 
-// FUNCTION: 0x000769f0 (NONMATCHING: the game's frame is `push ebp; mov ebp,esp; and esp,-16; push ecx` (unexplained 16-byte alignment, as at 0x7E960/0x85440) and its stores are scheduled differently (item fields interleaved, constants kept in EAX/ECX); tried: aligned CVec4 local in the Setup stand-in, unused CVec4/CVec2/double locals, hand-expanded SetCurrentScreen, item store order)
+// CB3BackgroundComponent::Open (mode 7), expanded: the fader block written through a reference local with the
+// layer numbers read as two member reads (esc326 rule, the 0x8B210/0x74C60 form); its deleted 16-byte object
+// gives the caller's `and esp,-16` frame (esc328).
+static __forceinline void FeFaderOpen7()
+{
+    CONV_ALIGN16_OBJ();
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_0B = false;
+    fader.m_68 = false;
+    fader.m_active = true;
+    fader.m_style = 7;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    g_feTexDict.m_layers[hi].mode = 16;
+    g_feTexDict.m_layers[lo].mode = 8;
+}
+
+// FUNCTION: 0x000769f0 (NONMATCHING esc328 188 -> 184: fader block in the esc326 form (FeFaderOpen7, CONV_ALIGN16_OBJ inside); the `and esp,-16` frame still does not appear, also with ALIGN_UNTRUSTED_CALL in the driver (the game's caller 0x6779A); the game's frame: is `push ebp; mov ebp,esp; and esp,-16; push ecx` (unexplained 16-byte alignment, as at 0x7E960/0x85440) and its stores are scheduled differently (item fields interleaved, constants kept in EAX/ECX); tried: aligned CVec4 local in the Setup stand-in, unused CVec4/CVec2/double locals, hand-expanded SetCurrentScreen, item store order)
 // NOTE: config/tu_split.csv lists this function as 0x1F bytes (0x769F0..0x76A10, cut by the
 // 0x76A10 "start"); it really runs to 0x76C86. Becomes the current screen, fills in the entries'
 // names and limits, lays the list out and opens the plain backdrop.
@@ -104,18 +124,7 @@ bool C_vt_003ABF74::Activate()
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 15);
     g_widgetMgr.m_w0A7C.Refresh();
 
-    // CB3BackgroundComponent::Open (mode 7), expanded.
-    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
-    int layer = fader.m_layer;
-    fader.m_64 = g_feFlag_55927D;
-    fader.m_0B = false;
-    fader.m_68 = false;
-    fader.m_active = true;
-    fader.m_style = 7;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    g_feTexDict.m_layers[layer + 2].mode = 16;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
+    FeFaderOpen7();
     return true;
 }
 

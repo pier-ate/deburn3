@@ -126,25 +126,26 @@ extern float g_feMovieFadeD;            // 0x0056B0A8
 
 // Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style`; the same block as C_vt_003AC06C.cpp's
 // FeFaderBegin (it realigns the caller's frame `and esp,-16` through a 16-byte object the optimiser deletes).
-static inline int FeFaderBegin(CB3BackgroundComponent *w, char style)
+// esc328: written through a reference local with the layers read as two g_widgetMgr.m_w0000 member reads (the
+// esc326 rule, the 0x8B210/0x74C60 form).
+static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
-    int layer = w->m_layer;
-    int inner = layer + 2;
-    int outer = layer + 1;
-    w->m_64 = g_feFlag_55927D;
-    w->m_active = true;
-    w->m_0B = false;
-    w->m_style = style;
-    w->m_fade = -1.0f;
-    w->m_fadeTime = -1.0f;
-    w->m_68 = false;
+    CB3BackgroundComponent &fader = *w;
+    int outer = g_widgetMgr.m_w0000.m_layer + 1;
+    int inner = g_widgetMgr.m_w0000.m_layer + 2;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = style;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
     g_feTexDict.m_layers[inner].mode = 16;
     g_feTexDict.m_layers[outer].mode = 8;
-    return layer;
 }
 
-// FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z (NONMATCHING register homes: the game keeps movie in EBX, the constant 5 in EDI and `this` in ESI, with a 0x24 frame; ours has movie in EDI, 5 in EBX, this reloaded from [ebp+8] and a 0x14 frame (the game spills movie/text/style/flag to 0x1B..0x2C); same shape, tables and calls; tried: style=5 in cases 8/9 (constant now kept in a register), 2 builds)
+// FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z (NONMATCHING esc328 345 -> 330: FeFaderBegin in the esc326 form (reference local, both layers read from g_widgetMgr.m_w0000, __forceinline); register homes: the game keeps movie in EBX, the constant 5 in EDI and `this` in ESI, with a 0x24 frame; ours has movie in EDI, 5 in EBX, this reloaded from [ebp+8] and a 0x14 frame (the game spills movie/text/style/flag to 0x1B..0x2C); same shape, tables and calls; tried: style=5 in cases 8/9 (constant now kept in a register), 2 builds)
 // Starts movie `movie` of kind `a` (1..6, 8..11) on the movie screen (g_screenMgr.m_s37E4): makes it the
 // current screen, stops the loader's movie, picks the title/help texts and fade time of the kind, restarts the
 // full-screen fader and sets up the caption widgets. b = the button is not needed. movie=EAX, this/a/b on the

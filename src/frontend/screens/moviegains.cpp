@@ -127,7 +127,12 @@ bool g_feGainsRegistered;               // 0x004A1D45 (g_fe_4A1D44+1: the two ga
 extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the text bank id of its description)
 extern char g_fe_559F8C[];              // 0x00559F8C
 
-// FUNCTION: 0x00071000 ?Show@CCarUnlockScreen@@QAE_N_KHH@Z (NONMATCHING best 19 (esc254 from ddc, was 128): CopyVec4 under #pragma inline_depth(0) gives the game's out-of-line CVec4::operator= 0x116A0 call and its sub esp,0x14 frame, nameId as a ternary, lo/hi read before the widget stores; left only the stand-in conventions below. Old note: the game calls CVec4::operator= 0x116A0 out of line (hidden temp, frame sub esp,0x14); the harness stand-ins for Func_BFCB0 (this=EBX) and Setup (mode=ECX) do not reproduce the game conventions, so the tail differs; first 60% (gain registration, music stop, streams) matches except jump displacements; tried: CopyVec4 forceinline helper, At<CVec4> direct assign)
+// FUNCTION: 0x00071000 ?Show@CCarUnlockScreen@@QAE_N_KHH@Z
+// (esc254 from ddc 128 -> 19: CopyVec4 under #pragma inline_depth(0) gives the game's out-of-line CVec4::operator=
+// 0x116A0 call and its sub esp,0x14 frame, nameId as a ternary, lo/hi read before the widget stores; esc328 19 -> MATCH,
+// harness stand-ins only: Setup 0xB8850 in the esc127 store form (eax/ecx/edx, caller-pop), Func_BFCB0 with two
+// locals in ESI/EDI so `this` arrives in EBX, Func_BA1C0 using `this` twice (it went to the stack) and the
+// AudioBeginFrame/AudioEndFrame stand-ins given distinct bodies (they folded into one address))
 // Shows the car-unlock screen: registers the movie gains once, switches the music to mode 3 and stops it,
 // starts both unlock streams (intro bank song 1, movie bank song 0x21), then sets up the showroom car view
 // (m_w60C0), the name help line, the description text and the fader.

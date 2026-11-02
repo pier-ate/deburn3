@@ -89,6 +89,23 @@ bool CB3HelpBarComponent::Func_C9F50()
 #ifdef P23_D5DD0
 bool C_vt_003AB598::Func_D5DD0()
 {
+#ifdef P23_D5DD0_EBX
+    // esc328: two locals live across calls (more uses than `this`) take ESI/EDI, so `this` (never written)
+    // arrives directly in EBX as in the game (the moviegains Func_BFCB0 recipe).
+    m_active = true;
+    int a = g_ssSink[40];
+    int b = g_ssSink[41];
+    g_ssClob();
+    g_ssSink[24] = (int)this + a;
+    g_ssClob();
+    g_ssSink[25] = a * b;
+    g_ssClob();
+    g_ssSink[42] = a - b + (int)this;
+    g_ssSink[43] = a ^ b;
+    g_ssClob();
+    g_ssSink[44] = a | b;
+    return true;
+#endif
 #ifdef P23_D5DD0_SHAPE
     // esc304: the game's body shape (this=EBX kept across calls, member stores, an escaped CVec2).
     m_active = true;
