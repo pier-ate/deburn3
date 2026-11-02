@@ -61,7 +61,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFlowTimer *t, int active, fl
 // 0x11570, Lerp 0x340E0), so the stand-ins are COMDATs too (`inline __declspec(noinline)`, emitted by
 // EmitPlain), with the originals' bodies: full clobbers for the caller (R8) and the originals' conventions.
 inline __declspec(noinline) float Vec4LengthPlain(const CVec4 &v) { return v.Length(); }
-inline __declspec(noinline) CVec4 Vec4NegPlain(const CVec4 &v)
+inline __declspec(noinline) CVec4 __stdcall Vec4NegPlain(const CVec4 &v)
 {
     int sign = 0x80000000;
     CVec4 r;

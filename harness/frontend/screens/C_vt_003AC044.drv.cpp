@@ -139,6 +139,8 @@ int CFeLobby::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[8] = slot; g_ssSink[9
 // 0xBE140 NextVariant: this=ECX.
 void CFeLobby::NextVariant() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClob(); }
 // 0xBCA70 FeVehicleIndexInClass: cdecl, three stack dwords.
+// esc366 tried: CONV_STACK(id/onlyEnabled) + both id halves read: SAME (stack +4,+8,+c; ours has onlyEnabled in
+// EAX), but 0x717B0 435 -> 440, 0x71AF0 46 -> 44 (total +3): reverted
 int FeVehicleIndexInClass(CgsID id, bool onlyEnabled) { g_ssSink[30] = (int)id + onlyEnabled; g_ssClob(); return g_ssSink[31]; }
 // 0xC0060 SetSlotFlag: this=EAX, v on the stack, ret 4.
 void CB3CarViewComponent::SetSlotFlag(int v) { CONV_STACK(v); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = v; }
@@ -167,6 +169,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(const UTF16 *const *arg, cons
 int g_fe_411BE4;
 int GetVehicleClass(CgsID id) { g_ssSink[40] = (int)id; g_ssClob(); return g_ssSink[41]; }
 bool C_vt_003AB4A0::Refresh() { g_ssSink[42] <<= (int)this; g_ssClob(); return true; }
+// 0xBFCB0: this=EBX, a=AL, b=CL, caller-pop. esc366 tried the moviegains EBX recipe (esc328): this stayed on the
+// stack (ret 4) and 0x717B0 unchanged (435): reverted; the caller's EBX holds its own object here
 bool CB3CarViewComponent::Func_BFCB0(bool a, char b) { g_ssSink[43] = (int)this + a + b; g_ssClob(); return true; }
 // esc357 tried: the game's 0xBD5E0 convention (a=EAX, this=ESI, b..g on the stack, ret 0x18; CONV_STACK b..g,
 // this read before and after the call): 0x717B0 441 -> 453 (with Open fixed), reverted. Ours: EAX/ECX/EDX + 5.

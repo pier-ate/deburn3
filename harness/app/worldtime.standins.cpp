@@ -161,12 +161,14 @@ void DrawRaceMessages(CRacer *racer)
 }
 #endif
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
+// esc366: value in its own sink (the SAME C_vt_003ABF34 form); `g_sink += value` put value on the stack
+static int g_itowValue;
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     CONV_STACK(minDigits);
     CONV_STACK(separator);
     g_sink = (int)dst;
-    g_sink += value;
+    g_itowValue = value;
     g_op();
     g_sink += minDigits + separator;
     return (UTF16 *)g_sink;

@@ -38,13 +38,17 @@ void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[4] = data[8
 bool CInput::AnyComboHeld() { g_feSink[8] = (int)this; g_clob(); return g_feSink[9] != 0; }
 
 // 0xF0EA0: this ESI, flag CL, eight stack arguments.
-void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, short *cursor, CMenuItem *items,
-                          bool flag, float width)
+// esc366: the nine-argument overload (b1C on the stack before width, flag in CL; screens_010's form): the call
+// in 0x7B970 used the old eight-argument one, which put the game's b1C (false) in the flag slot (ret 0x1C)
+void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list, CMenuItem *items,
+                          bool b1C, float width, bool flag)
 {
     // esc359: screen_standins.h SS_F0EA0's form (every other arg CONV_STACK, flag first used as a shift count,
     // this read after the call); the old form had this on the stack and cursor in ECX
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
-    CONV_STACK(cursor); CONV_STACK(items); CONV_STACK(width);
+    CONV_STACK(list); CONV_STACK(items); CONV_STACK(b1C); CONV_STACK(width);
+    short *cursor = (short *)list;
+    g_feSink[10] = b1C;
     g_feSink[3] = 1 << flag;
     g_feSink[5] = (int)this;
     g_clob();

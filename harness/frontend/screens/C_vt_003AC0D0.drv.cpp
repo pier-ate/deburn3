@@ -25,7 +25,7 @@ static void (*volatile g_clob20D40)();
 int CPad::Button12(bool edge)
 {
     CONV_STACK(edge);
-    g_feSink[4] = (int)this;
+    g_feSink[4] = (int)this;            // esc366 tried `1 << (int)this`: this=ECX (SAME) but 0x83270 389 unchanged
     g_clob20D40();
     return g_feSink[5] + edge;
 }

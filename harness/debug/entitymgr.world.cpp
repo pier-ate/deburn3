@@ -75,7 +75,21 @@ D3DSurface *WINAPI D3DDevice_CreateSurface2(DWORD Width, DWORD Height, DWORD Usa
 // 0x32CA0.
 void InitFlareQuad() { g_wdFp(); g_wdB = 1; }
 // 0x17E8A0: this=EBX.
-void CB3EffectsManager::Construct() { g_wdFp(); g_wdA = (int)this; g_wdFp(); g_wdB = (int)this; }
+// esc366: the RULES esc328 EBX form (two locals live across the calls take ESI/EDI; this used before the first
+// call and after); the old form had this=ESI
+void CB3EffectsManager::Construct()
+{
+    g_wdB = (int)this;
+    int a = g_wdC;
+    int b = g_wdE;
+    g_wdFp();
+    g_wdC = a + b;
+    g_wdE = a - b;
+    g_wdFp();
+    g_wdA = (int)this;
+    g_wdC = a;
+    g_wdE = b;
+}
 // 0x526C0: this=EDI, realigns (and esp,-16).
 void CB3HUDManager::Construct()
 {

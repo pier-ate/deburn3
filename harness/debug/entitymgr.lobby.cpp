@@ -101,6 +101,8 @@ PIN_FUNC(RwCameraBeginUpdate);
 void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block)
 {
     // esc358 (reverted, neutral 401): unpinned with the game's opening it was inlined into 0x1AE6F0 (a far-off draft).
+    // esc366: no src function of this TU calls it (unpinned it is dropped from the map; 5019 unchanged): the
+    // standinaudit DIFF row is a pinned stdcall stand-in kept only by PIN_FUNC, not a live convention difference
     ALIGN_NEED();
     g_lA = (int)gm + (int)block;
     g_lFp();

@@ -86,6 +86,8 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     off.w = 0.0f;
     g_crVec = &off;
     g_fp();
+    // esc366: lane read after the calls with pos re-read late (game shape): lane still on the stack, 0x16AAC0 450
+    // unchanged; the game's caller loads lane INTO its own EBX (`mov ebx,[ebx+0x1d4]`), ours keeps EBX: caller-decided
     return g_s;
 }
 // 0x16FCD0: this=ECX, channel=EDX (kept), three stack args, ret 0xC.

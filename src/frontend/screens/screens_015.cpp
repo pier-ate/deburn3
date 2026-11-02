@@ -78,8 +78,9 @@ bool OpenClassMenu7B970(SClassMenu *screen)
     screen->items[7].text = g_textBank->strings[0x2FA8 / 4];
     screen->items[7].enabled = last;
     screen->items[7].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, (short *)&screen->list, screen->items, false,
-                              g_fe_56B530);
+    // esc366: the nine-argument Setup (the game pushes b1C=false before the width and passes flag=false in CL)
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &screen->list, screen->items, false,
+                              g_fe_56B530, false);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2F8C / 4]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);

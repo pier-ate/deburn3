@@ -130,7 +130,9 @@ void CFlowTimer::Start(int mode, int i170, float f168, int i174, int i180)
 
 // The game calls CVec4::Length (0x13C10) out of line here: a plain second definition (esc39 R6e).
 float Vec4LengthPlain(const CVec4 &v);
-CVec4 Vec4NegPlain(const CVec4 &v);                                  // 0x11570 (ret slot EAX, arg on the stack)
+// 0x11570 (ret slot EAX, arg on the stack, ret 4): the out-of-line CVec4::operator- copy pops its stack `this`
+// like a thiscall; esc366: __stdcall gives the stand-in the same callee-pop
+CVec4 __stdcall Vec4NegPlain(const CVec4 &v);
 CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t);       // 0x340E0 (ret slot EAX, caller-pop)
 
 // FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (NONMATCHING structure, calls and all arms agree; pilotA: Length/neg/Lerp now out of line via Vec4*Plain stand-ins (esc174: driver stand-ins are COMDATs with the originals' bodies, 195 -> 171; acc as Vec4Add(Vec4Add(acc, pull*len), neg*damp) with pull/len locals: 125; left: the game calls Length before Neg, ours after (LTCG sinks the COMDAT call), and keeps neg*damp in XMM2 instead of a slot) and rec10/rec60 macros (R3b) fixed the prologue, remaining: frame 0x44 vs 0x34 and spill order of the acc expression; keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args))

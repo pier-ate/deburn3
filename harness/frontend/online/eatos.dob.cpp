@@ -110,6 +110,8 @@ void C_vt_003AB550::Release() { g_dbSink[24] = 3; g_dbClob(); }
 
 // COption records: 0x78D50 InitChoice (this=EAX, five on the stack, ret 0x14), 0x78D90 InitRange (this=EAX,
 // range=ECX, textId=ESI, two on the stack, ret 8), 0x7A4B0 InitAction (this=EAX, three on the stack, ret 0xC).
+// esc366 tried: the real bodies (src/frontend/screens/C_vt_003AC0F8.cpp): both conventions SAME, but 0x8F580
+// 640 -> 642 with both, 640 with InitChoice alone (neutral): reverted
 void COption::InitChoice(int textId, const void *choices, char count, char b, int c)
 {
     CONV_STACK(textId); CONV_STACK(choices); CONV_STACK(count); CONV_STACK(b); CONV_STACK(c);

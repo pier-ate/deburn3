@@ -48,12 +48,15 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
 {
     CONV_STACK_THIS(); CONV_STACK(out);
     ALIGN_NEED();
-    g_sinkSweep = node;
-    CVec4 keep;
-    g_vsinkSweep = &keep;
     // esc346: the game's body is a leaf writing XMM0-2/EAX/ECX/EDX (tools/xmmclobber.py); AIAddSweptBox keeps a
     // float in XMM4 across it, which the opaque g_fpSweep() call forbade
-    CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2(); CLOB_ECX(); CLOB_EDX();
+    // esc366: ECX/EDX clobbered before node is read: 0x16D420 1741 -> 1734, but node still arrives in ECX (the game
+    // EAX): AIAddSweptBox decides it (our caller puts &out in EAX); a node-first compare alone changed nothing
+    CLOB_ECX(); CLOB_EDX();
+    if (node == g_sinkSweep) g_sinkSweep = 0;
+    CVec4 keep;
+    g_vsinkSweep = &keep;
+    CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2();
     out->x = 1.0f;
     out->v = _mm_setzero_ps();
 }
