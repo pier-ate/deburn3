@@ -16,6 +16,9 @@
 bool g_fe_5A3759;
 CFeHelpText g_fe_46889C;
 volatile int g_drvSink;
+// esc342: the screen state sits in the front-end object 0x557880 whose address the game takes
+// (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).
+void *volatile g_esc342Fe[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {

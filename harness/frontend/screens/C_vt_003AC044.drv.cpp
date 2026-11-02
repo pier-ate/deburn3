@@ -25,6 +25,9 @@ UTF16 g_playerNames[2][18];
 // esc329: re-escaped g_fe_463B20 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_feTextHeap, g_fe_463C63, g_fe_463AFC, g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escapeHeader[] = { g_playerNames, &g_feTextHeap, &g_fe_463C63, &g_fe_463AFC, &g_gameMode, &g_fe_463B20 };
+// esc342: the screen state sits in the front-end object 0x557880 whose address the game takes
+// (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).
+void *volatile g_esc342Fe[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };
 
 // 0xBCEF0 FeLobbyPageTextId: page=EAX, cdecl. esc189: the matched leaf body (src/frontend/widgets/C_vt_003AB4E0.cpp)
 // + LEAF_CLOBBER (it was an opaque g_ssClob call).
