@@ -42,7 +42,7 @@ void *volatile g_flameEsc[] = { g_boostFlameParamsA, g_boostFlameParamsB };
 // 0x1C8470 Set2DStateA (index=ESI)
 void Set2DStateA(int index) { g_fl_sink = index; g_fl_fp(); g_fl_sink += index; }
 // 0x1C82E0 Set2DMode (mode=ESI)
-void Set2DMode(int mode) { g_fl_sink = mode; g_fl_fp(); g_fl_sink += mode; }
+void Set2DMode(int mode) { g_fl_sink = mode; g_fl_fp(); g_fl_sink -= mode; }   // esc330: not Set2DStateA's body (ICF fold)
 
 // 0x48C00 BoostFlameEdge is real source now (src/render/C_vt_003AB368.cpp); its data and callee follow.
 CVec4 g_boostFlameTint;                                 // 0x3FCAB0

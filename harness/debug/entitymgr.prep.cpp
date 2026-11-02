@@ -64,7 +64,8 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
 {
     ALIGN_NEED();
     CONV_STACK(fx); CONV_STACK(view);
-    g_pA = (int)fx + view;
+    g_pA = (int)fx + view + 1;      // esc330: the `+ k`s below keep identical bodies apart (the linker folded
+                                    // CoronaFxDraw/RenderTraffic/DrawBlobShadows/DrawResultTags: tools/foldaudit.py)
     g_pFp();
 }
 PIN_FUNC(CoronaFxDraw);
@@ -73,7 +74,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *world, int view)
 {
     ALIGN_NEED();
     CONV_STACK(world); CONV_STACK(view);
-    g_pA = (int)world + view;
+    g_pA = (int)world + view + 2;
     g_pFp();
 }
 PIN_FUNC(RenderTraffic);
@@ -82,7 +83,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *view, int index)
 {
     ALIGN_NEED();
     CONV_STACK(view); CONV_STACK(index);
-    g_pA = (int)view + index;
+    g_pA = (int)view + index + 3;
     g_pFp();
 }
 PIN_FUNC(DrawBlobShadows);
@@ -94,10 +95,10 @@ void CVehicleModelSet::UpdateLights(int player)
     g_pFp();
     g_pA = (int)this + player;
     g_pFp();
-    g_pB = (int)this;
+    g_pB = (int)this + 4;           // esc330: not CB3EffectsManager::Render's body (folded)
 }
 // 0x17E100: this pushed, ret 4.
-void CRacerTags::Render() { CONV_STACK_THIS(); ALIGN_NEED(); g_pA = (int)this; g_pFp(); }
+void CRacerTags::Render() { CONV_STACK_THIS(); ALIGN_NEED(); g_pA = (int)this + 5; g_pFp(); }   // esc330: != DrawHudCarTags
 // 0x18EA50: view=EAX, results pushed, ret 4. 0x18EE10: arg pushed, ret 4.
 void __stdcall DrawResultTags(CRaceResults *results, int view)
 {
@@ -132,7 +133,8 @@ bool BlurSetup(int player, SBlurParams *p)
     return g_pC != 0;
 }
 // 0x461C0: params=EAX. 0x474D0: params=EDI.
-void DrawScreenBlur(const float *p) { ALIGN_NEED(); g_pA = (int)p; g_pFp(); }
-void DrawScreenBlur2(const float *p) { ALIGN_NEED(); g_pFp(); g_pA = (int)p; g_pFp(); g_pB = (int)p; }
+// esc330: + 6 / + 7 keep them apart from FeViewDrawPasses / CWorldStream::Link (folded before).
+void DrawScreenBlur(const float *p) { ALIGN_NEED(); g_pA = (int)p + 6; g_pFp(); }
+void DrawScreenBlur2(const float *p) { ALIGN_NEED(); g_pFp(); g_pA = (int)p; g_pFp(); g_pB = (int)p + 7; }
 // 0x42AD0: record=EAX.
 void FeViewDrawPasses(CFeViewRecord *rec) { g_pA = (int)rec; g_pFp(); }

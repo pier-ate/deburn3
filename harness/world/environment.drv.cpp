@@ -182,19 +182,23 @@ int g_pickupState[10];
 CVec2 g_2dCorners[508], g_2dUVs[508];
 C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
+// esc330: distinct sink addresses keep otherwise identical stand-ins apart: SetPalette = SetRenderTarget,
+// Set2DMode = Set2DStateA and BeginEffectPass = PushEffectTarget = HudBeginBatch = HudEndBatch = Flush2D were each
+// folded to one address (tools/foldaudit.py FOLD/CALL/icf, 0x1891F0).
+static volatile int g_envFold[8];
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_sink = (int)palette + stage; g_fp(); }
-void WINAPI D3DDevice_SetRenderTarget(D3DSurface *target, D3DSurface *depth) { g_sink = (int)target + (int)depth; g_fp(); }
+void WINAPI D3DDevice_SetRenderTarget(D3DSurface *target, D3DSurface *depth) { g_envFold[0] = (int)target + (int)depth; g_fp(); }
 ULONG WINAPI D3DResource_Release(D3DResource *resource) { g_sink = (int)resource; g_fp(); return g_sink; }
-void PushEffectTarget() { g_fp(); }
-void HudBeginBatch() { g_fp(); }
-void HudEndBatch() { g_fp(); }
-void Flush2D() { g_fp(); }
+void PushEffectTarget() { g_envFold[1] = 0; g_fp(); }
+void HudBeginBatch() { g_envFold[2] = 0; g_fp(); }
+void HudEndBatch() { g_envFold[3] = 0; g_fp(); }
+void Flush2D() { g_envFold[4] = 0; g_fp(); }
 PIN_FUNC(D3DDevice_SetPalette);
 PIN_FUNC(D3DDevice_SetRenderTarget);
 PIN_FUNC(D3DResource_Release);
 static int g_sinkB;
 void Set2DStateA(int index) { g_fp(); g_sink = index; g_fp(); g_sinkB = index; }     // index=ESI
-void Set2DMode(int mode) { g_fp(); g_sink = mode; g_fp(); g_sinkB = mode; }         // mode=ESI
+void Set2DMode(int mode) { g_fp(); g_sink = mode; g_fp(); g_envFold[5] = mode; }    // mode=ESI
 // 0x1C7430: corners=EAX, colour=ECX, origin/count/uvs on the stack; the game's declaration order (esc100).
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
 {

@@ -18,6 +18,7 @@
 
 static void (*volatile g_wdFp)();
 static volatile int g_wdA, g_wdB, g_wdC;
+static volatile int g_wdD, g_wdE, g_wdF;      // esc330: distinct sinks for otherwise identical stand-ins
 
 struct CVehicleBank;
 
@@ -37,7 +38,10 @@ int g_45D124;                           // 0x0045D124
 // 0x19C6E0: this=EAX.
 void CWorldStream::Reset() { m_curA = 0; g_wdFp(); }
 // 0x1A10E0: this=ESI.
-void CB3TrafficSystem::ResetAll() { g_wdFp(); g_wdA = (int)this; g_wdFp(); g_wdB = (int)this; }
+// esc330: distinct sinks keep identical bodies apart (ResetAll/ResetAIDriver/Construct and Func_110280/ResetModelState
+// were each folded to one address: tools/foldaudit.py FOLD/CALL/icf, 0x1A9C50). Not `+ k`: `g_wdB = (int)this + 1`
+// in ResetAll changed 0x1A9C50's own code (221 -> 299/325, frame 0x24 -> 0x14); a sink address changes nothing else.
+void CB3TrafficSystem::ResetAll() { g_wdFp(); g_wdA = (int)this; g_wdFp(); g_wdD = (int)this; }
 // 0x18BB0 (game/locks.cpp): this=ECX id=EDX.
 int CLock::TryAcquire(int id)
 {
@@ -49,13 +53,13 @@ int CLock::TryAcquire(int id)
     return value;
 }
 // 0x110280 (ret 4).
-void __stdcall Func_110280(CVehicleBank *bank) { g_wdA = (int)bank; g_wdFp(); }
+void __stdcall Func_110280(CVehicleBank *bank) { g_wdF = (int)bank; g_wdFp(); }
 // 0x18B150: this=EAX.
 void CB3GameData::Reset() { m_560 = 0; g_wdFp(); }
 // 0x163E70: this=ECX.
 void CFlowRecord::Setup() { g_wdA <<= (int)this; g_wdFp(); }
 // 0x1705F0: self=ESI.
-void ResetAIDriver(CB3AICar *self) { g_wdFp(); g_wdA = (int)self; g_wdFp(); g_wdB = (int)self; }
+void ResetAIDriver(CB3AICar *self) { g_wdFp(); g_wdA = (int)self; g_wdFp(); g_wdE = (int)self; }
 // 0x18D020: self=EAX.
 void ResetModelState(CB3AICar *self) { g_wdA = (int)self; g_wdFp(); }
 // 0x32020 (cdecl).

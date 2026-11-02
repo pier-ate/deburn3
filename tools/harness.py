@@ -72,16 +72,18 @@ CRT_STUBS = {
     "chkstk": "void __cdecl _chkstk(void) { }\n",
     # The CRT's 64-bit helpers are undecorated (__allmul etc.), take two __int64s on the stack and pop
     # them (ret 16); the *dvrm ones return quotient in EDX:EAX and remainder in EBX:ECX.
-    "allmul": "__declspec(naked) void _allmul(void) { __asm ret 16 }\n",
-    "alldiv": "__declspec(naked) void _alldiv(void) { __asm ret 16 }\n",
-    "allrem": "__declspec(naked) void _allrem(void) { __asm ret 16 }\n",
-    "aulldiv": "__declspec(naked) void _aulldiv(void) { __asm ret 16 }\n",
-    "aullrem": "__declspec(naked) void _aullrem(void) { __asm ret 16 }\n",
-    "alldvrm": "__declspec(naked) void _alldvrm(void) { __asm ret 16 }\n",
-    "aulldvrm": "__declspec(naked) void _aulldvrm(void) { __asm ret 16 }\n",
-    "allshl": "__declspec(naked) void _allshl(void) { __asm ret }\n",
-    "allshr": "__declspec(naked) void _allshr(void) { __asm ret }\n",
-    "aullshr": "__declspec(naked) void _aullshr(void) { __asm ret }\n",
+    # esc330: each body differs (`mov eax, N`): identical ones were folded into one address, so a function calling
+    # two helpers (0x1B58E0: __alldiv and __allmul) paid a mapping conflict (tools/foldaudit.py FOLD/CALL/icf).
+    "allmul": "__declspec(naked) void _allmul(void) { __asm mov eax, 1 __asm ret 16 }\n",
+    "alldiv": "__declspec(naked) void _alldiv(void) { __asm mov eax, 2 __asm ret 16 }\n",
+    "allrem": "__declspec(naked) void _allrem(void) { __asm mov eax, 3 __asm ret 16 }\n",
+    "aulldiv": "__declspec(naked) void _aulldiv(void) { __asm mov eax, 4 __asm ret 16 }\n",
+    "aullrem": "__declspec(naked) void _aullrem(void) { __asm mov eax, 5 __asm ret 16 }\n",
+    "alldvrm": "__declspec(naked) void _alldvrm(void) { __asm mov eax, 6 __asm ret 16 }\n",
+    "aulldvrm": "__declspec(naked) void _aulldvrm(void) { __asm mov eax, 7 __asm ret 16 }\n",
+    "allshl": "__declspec(naked) void _allshl(void) { __asm mov eax, 8 __asm ret }\n",
+    "allshr": "__declspec(naked) void _allshr(void) { __asm mov eax, 9 __asm ret }\n",
+    "aullshr": "__declspec(naked) void _aullshr(void) { __asm mov eax, 10 __asm ret }\n",
     "atexit": "int __cdecl atexit(void (__cdecl *f)(void)) { return f != 0; }\n",
     "memset": "void *__cdecl memset(void *d, int c, unsigned n) { char *p = (char *)d; while (n--) *p++ = (char)c; return d; }\n",
     "memcpy": "void *__cdecl memcpy(void *d, const void *s, unsigned n) { char *p = (char *)d; const char *q = (const char *)s; while (n--) *p++ = *q++; return d; }\n",

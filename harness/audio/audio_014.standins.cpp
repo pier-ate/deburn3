@@ -172,8 +172,8 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
 {
     CONV_STACK(channel);
     CONV_STACK(params);
-    g_abEscape = channel;
-    g_abEscape = (void *)params;
+    g_abEscape = (void *)params;    // esc330: the reverse store order of StartVoice: identical bodies were folded
+    g_abEscape = channel;           // into one address (tools/foldaudit.py FOLD/CALL/icf, 0x149B30)
     g_abFp();
 }
 

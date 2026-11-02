@@ -19,10 +19,12 @@ static void (*volatile g_lFp)();
 static volatile int g_lA, g_lB;
 
 // 0x1891F0 / 0x189150 / 0x188EE0 / 0x188E10: this=EAX. 0x189040: this=ESI.
-void CEnvironment::PrepareView() { ALIGN_NEED(); g_lA = (int)this; g_lFp(); }
-void CEnvironment::SpawnSunFlare() { ALIGN_NEED(); g_lA = (int)this; g_lFp(); }
+// esc330: the `+ k`s keep identical bodies apart (PrepareView/SpawnSunFlare/DrawEffect/ClearLists and
+// RestoreBackBuffer/D3DDevice_SetViewport were each folded to one address: tools/foldaudit.py FOLD/CALL/icf).
+void CEnvironment::PrepareView() { ALIGN_NEED(); g_lA = (int)this + 1; g_lFp(); }
+void CEnvironment::SpawnSunFlare() { ALIGN_NEED(); g_lA = (int)this + 2; g_lFp(); }
 void CEnvironment::SpawnFlareA() { ALIGN_NEED(); g_lB = (int)this; g_lFp(); }
-void CEnvironment::DrawEffect() { g_lA = (int)this; g_lFp(); }
+void CEnvironment::DrawEffect() { g_lA = (int)this + 3; g_lFp(); }
 void CEnvironment::DrawEffectsAndFlare() { ALIGN_NEED(); g_lFp(); g_lA = (int)this; g_lFp(); g_lB = (int)this; }
 // 0x3C810: this=EDI, target pushed, ret 4. 0x3DA90: this=EAX, view pushed, ret 4.
 void CGraphicsManager::PushRenderTarget(int target)
@@ -80,7 +82,7 @@ void FlushFlareC() { ALIGN_NEED(); g_lFp(); }
 // 0x1D9280 (camera pushed, outside LTCG) and 0x402C0 (gm pushed, ret 4).
 RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_lA = (int)camera; g_lFp(); return camera; }
 PIN_FUNC(RwCameraEndUpdate);
-void __stdcall RestoreBackBuffer(CGraphicsManager *gm) { g_lA = (int)gm; g_lFp(); }
+void __stdcall RestoreBackBuffer(CGraphicsManager *gm) { g_lA = (int)gm + 4; g_lFp(); }
 PIN_FUNC(RestoreBackBuffer);
 // ---- only the lobby pass (0x1AE6F0) calls these ----
 // 0x3FEE0: gm and the zeroed vector pushed, ret 8.

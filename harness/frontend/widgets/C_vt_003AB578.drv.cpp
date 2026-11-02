@@ -84,3 +84,9 @@ __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned sh
     }
     return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
+
+// esc330: the two sprite draw callbacks 0xBEC10 stores (address taken only) were undefined, so both function
+// pointers were the /FORCE:UNRESOLVED address (tools/foldaudit.py FOLD/DATA/unres). Distinct bodies.
+static volatile int g_drawCbSink[2];
+void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_drawCbSink[0] = (int)spr + (int)ctx; }   // 0x1C1A60
+void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_drawCbSink[1] = (int)spr - (int)ctx; } // 0x1C2080

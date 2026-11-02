@@ -252,3 +252,32 @@ void CSfxPlayer::Func_141FF0()
 void CGt2dFrame::FreeChildren() { g_stubSink[7] = (int)this; g_stubClob(); }
 typedef void (CGt2dFrame::*PFN_FreeKids500)();
 PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids500);
+
+// esc330: 0xE4E10's three lookups had no definition, so /FORCE:UNRESOLVED sent all three to one address
+// (tools/foldaudit.py FOLD/CALL/unres). The game's are cdecl leaves (id on the stack; a table scan), so are these.
+static CgsID g_stubTracks[100], g_stubCars[100];
+static int g_stubPlayers[8];
+static int g_stubNumPlayers;
+int FindTrackIndex(CgsID id)            // 0x158640
+{
+    for (int i = 0; i < 100; i++)
+        if (g_stubTracks[i] == id)
+            return i;
+    return -1;
+}
+PIN_FUNC(FindTrackIndex);
+int FindVehicleIndex(CgsID id)          // 0x157720
+{
+    for (int i = 0; i < 100; i++)
+        if (g_stubCars[i] == id)
+            return i;
+    return -1;
+}
+PIN_FUNC(FindVehicleIndex);
+bool NetAllPlayersFinished()            // 0xFEEE0
+{
+    for (int i = 0; i < g_stubNumPlayers; i++)
+        if (g_stubPlayers[i] == 0)
+            return false;
+    return true;
+}

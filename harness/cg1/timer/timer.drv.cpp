@@ -23,6 +23,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int pal)
         g_gameStub.m_frames = g_gameStub.m_timer.Update(1, 4);
 }
 
-// CRT 64-bit helpers (the harness links /NODEFAULTLIB); bodies don't matter.
-extern "C" __declspec(naked) void _allmul() { __asm ret 16 }
-extern "C" __declspec(naked) void _alldiv() { __asm ret 16 }
+// CRT 64-bit helpers (the harness links /NODEFAULTLIB); bodies must differ (esc330: identical ones were folded
+// into one address, a mapping conflict in 0x1B58E0; tools/foldaudit.py FOLD/CALL/icf).
+extern "C" __declspec(naked) void _allmul() { __asm mov eax, 1 __asm ret 16 }
+extern "C" __declspec(naked) void _alldiv() { __asm mov eax, 2 __asm ret 16 }

@@ -43,7 +43,9 @@ void *volatile g_onlEscape5[] = { &g_feTextHeap };
 // 0xA86D0 is the real body in src/frontend/online/online_004.cpp (p465_mix); its callbacks and font:
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *, const CVec2 *, unsigned short *, const struct CFeIconXform *, CFeStyledCell *) { g_onlClob(); }
-void FeDrawCellText(CVec2 *, int, CFeStyledCell *) { g_onlClob(); }
+// esc330: the two had identical bodies, so both callback pointers were one folded address (tools/foldaudit.py).
+static volatile int g_onlCellSink;
+void FeDrawCellText(CVec2 *, int n, CFeStyledCell *) { g_onlCellSink = n; g_onlClob(); }
 CFont *g_fontSmall;                     // 0x004D6188
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
 void CB3ChatDisplayComponent::Func_C1970(int mode) { CONV_STACK(mode); g_onlSink[15] = m_layer + mode; g_onlClob(); }

@@ -8440,3 +8440,46 @@ state accessor, pose local after idx, `j = idx`, `idx;` then assign, CPartFx-typ
 helper, dead earlier loads; all 1 or worse), 0x119C00 (label before the loop, x local, ps call in place; all 1),
 0xE6F60 (v60/v64 named locals with the other operand a load, both orders; all 1: v60 is the CSE generator there).
 
+## foldaudit.py: folded and split harness callees (esc330, 2026-11-02)
+
+esc326 (0x74C60: three virtual Release stand-ins with no definition) and esc328 (0x71000: two stand-ins with the body
+`{ g_ssClob(); }`) found the same hidden cost: two DIFFERENT game callees or globals map to ONE address in our
+harness DLL. Undefined symbols all land at the image base under `/FORCE:UNRESOLVED`; identical stand-in bodies are
+merged by the linker's identical-COMDAT folding (the map then lists several symbols at one address). The harness masks
+image addresses and only checks the mapping is 1:1 (`mapping_conflicts`), and only *prints* the conflict when every
+instruction already agrees, so in a near-miss it is invisible; `harness.score` still charges SCORE_MAPPING (2) per
+conflict string.
+
+`python tools/foldaudit.py [--tu S ..] [--va 0x.. ..] [--kind FOLD|SPLIT] [--min-conf hi] [-v]` reads the last
+harness builds progress.py left (no compile; ~80 s tree-wide), aligns each NONMATCHING function exactly as
+`harness.score` does (its Levenshtein traceback; difflib above 600k cells) and collects the (game, ours) address pairs
+of the aligned zero-cost rows, split into CALL (call/jmp targets) and DATA. It writes build/reports/foldaudit.tsv:
+`FOLD` = several game addresses -> one of ours, flagged `unres` (ours is in the /FORCE:UNRESOLVED range: define the
+symbol), `icf` (our map has several symbols at that address: give the stand-ins distinct bodies) or `-` (one of our
+symbols really stands for two game objects: a wrong callee/global, or alignment noise); `SPLIT` = one game address ->
+several of ours (a pool literal the game shares that we emit twice, `g_k3B168C` next to `__real@3f800000`, is the
+common one; original vtables reused by several classes are skipped as in mapping_conflicts). `conf hi` = each folded
+member maps only to that address (lo rows are mostly two different `call`s aligned against each other in a heavily
+different function). Both sides are named (symbols.csv, nearest symbol + offset for data; every map symbol at ours).
+The score column is harness.score's (mapping penalty included); `other` counts the rows differing beyond registers.
+
+First run: 964 NONMATCHING functions, 186 hi findings in 124 functions (FOLD/CALL icf 34, unres 23, `-` 8;
+FOLD/DATA unres 25, icf 1, `-` 33; SPLIT/CALL 26, SPLIT/DATA 36). Fixed (harness only, no MATCH lost in the TU):
+0x17F7E0 (9 unresolved effect-pass callees), 0x21790 13 -> 11, 0xFC710 (DirtySock Voip* in a new .voip.nogl.cpp),
+0x141D0 18 -> 12 (g_vecX/Y/Z/Origin), 0xBEC10 49 -> 45, 0xBCBA0 56 -> 52, 0x149B30 54 -> 52, 0xA86D0 77 -> 75,
+0x4AE40 108 -> 106, 0x27DE0 271 -> 257, 0x284E0 190 -> 176, 0x2B690 90 -> 88 (shared modec.v02.standins.h),
+0x1B58E0 256 -> 254, 0x1A9C50 221 -> 215, 0x1AE340 278 -> 249, 0x1AE6F0 409 -> 401, 0xE4E10 198 -> 194,
+0x1891F0 289 -> 279, 0xD9860 136 -> 134. tools/harness.py's CRT helper stubs (`_allmul`, `_alldiv`, ... all
+`ret 16`) now differ too.
+
+**How to unfold: change the sink ADDRESS, not the arithmetic.** In entitymgr.world.cpp, `g_wdB = (int)this + 1` in
+the ResetAll stand-in (to separate it from ResetAIDriver/Construct) changed the *caller* 0x1A9C50's code (221 -> 299,
+frame `sub esp,0x24` -> `0x14`; `+ 2` in ResetAIDriver 325; `__declspec(noinline)` did not restore it, so it is not
+inlining). The same separation through a different sink global (`g_wdD = (int)this`) gave 221 -> 219 with nothing else
+moving. A stand-in's body (its register use) feeds the caller's LTCG code generation; its sink address does not.
+For a `{ g_fp(); }` body add a constant store to a distinct sink (`g_envFold[k] = 0; g_fp();`). For an unresolved
+callee write a definition with the game's shape (a leaf stays a leaf: 0xE4E10's FindTrackIndex/FindVehicleIndex are
+table scans; DirtySock/RenderWare/XDK go in a `.nogl.cpp`); for unresolved data, a dynamic-init const
+(`const CVec4 g_vecX = CVec4(_mm_set_ps(..))`) keeps LTCG from folding the value. Leave unresolved data alone where
+the driver records that defining it cost (netsession.drv.cpp g_net478928/468924/g_timeStep).
+

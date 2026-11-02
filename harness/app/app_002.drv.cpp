@@ -68,6 +68,11 @@ extern const CGlyph3D g_glyphDigits[100] = {};
 extern const CGlyph3D g_glyphLetters[100] = {};
 CColourF g_textColour;
 CMatrix g_textView;
+// esc330: 0x141D0's identity rows; undefined, all four sat at the /FORCE:UNRESOLVED address (tools/foldaudit.py).
+const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
+const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
+const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
+CVec4 g_vecOrigin;                                          // 0x004A1F70
 const char *volatile g_textStr;
 float g_textScale;
 CVec4 g_textPos;

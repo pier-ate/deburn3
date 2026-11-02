@@ -57,9 +57,11 @@ bool CModeCOnline::Func_2A060(bool a, bool b)       // this=ESI, a=AL (kept in B
     __asm xor ebx, ebx
     return g_v02s != 0;
 }
-bool CModeCOnline::Func_2A140() { g_v02s = (int)this; g_fp(); return g_v02s != 0; }
-void CModeCOnline::Func_2A160() { g_v02s = (int)this; g_fp(); }
-bool __stdcall Func_2A440(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode; g_fp(); return g_v02s != 0; }
+// esc330: the `+ k` / `!= k` constants keep these bodies distinct: identical ones were folded by the linker into
+// one address (tools/foldaudit.py FOLD/CALL/icf in 0x27DE0, 0x284E0, 0x2B690: e.g. Func_2A160 = Start = Func_FE410).
+bool CModeCOnline::Func_2A140() { g_v02s = (int)this + 1; g_fp(); return g_v02s != 0; }
+void CModeCOnline::Func_2A160() { g_v02s = (int)this + 2; g_fp(); }
+bool __stdcall Func_2A440(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode + 3; g_fp(); return g_v02s != 0; }
 bool CModeCOnline::Func_2A580()                     // this=ESI
 {
     g_fp();
@@ -68,19 +70,19 @@ bool CModeCOnline::Func_2A580()                     // this=ESI
     m_58 = (float)g_v02s;
     return false;
 }
-bool Func_2A5D0() { g_fp(); return g_v02s != 0; }
+bool Func_2A5D0() { g_fp(); return g_v02s != 5; }
 void ReturnToFrontEndIfNeeded() { g_fp(); }
-bool CModeCOnline::Func_2B2B0() { g_v02s = (int)this; g_fp(); return g_v02s != 0; }
-bool Func_2AB80() { g_fp(); return g_v02s != 0; }
+bool CModeCOnline::Func_2B2B0() { g_v02s = (int)this + 4; g_fp(); return g_v02s != 0; }
+bool Func_2AB80() { g_fp(); return g_v02s != 6; }
 #endif
 #ifndef HAVE_V02_2A180
-bool __stdcall Func_2A180(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode; g_fp(); return g_v02s != 0; }
+bool __stdcall Func_2A180(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode + 8; g_fp(); return g_v02s != 0; }
 #endif
 #ifndef HAVE_REAL_2A720
-bool Func_2A720() { g_fp(); return g_v02s != 0; }
+bool Func_2A720() { g_fp(); return g_v02s != 7; }
 #endif
 #ifndef HAVE_V02_RETIRE
-void CRacer::Retire(int reason) { CONV_STACK(reason); g_v02s = (int)this; g_fp(); }
+void CRacer::Retire(int reason) { CONV_STACK(reason); g_v02s = (int)this + 9; g_fp(); }
 #endif
 void CNetMsgCarEvent::Post(unsigned char ev)        // this=EAX, ev=DL (a leaf: the real body)
 {
@@ -100,12 +102,12 @@ void CNetMsgCarEvent::Post(unsigned char ev)        // this=EAX, ev=DL (a leaf: 
 }
 bool CNetSession::Func_FCB90() { g_v02s = (int)this; g_fp(); g_v02s += m_numPlayers; return true; }
 #ifndef HAVE_V02_CLOSESCREEN
-bool CFeObject::CloseScreen() { g_v02s = (int)this; g_fp(); return g_v02s != 0; }
+bool CFeObject::CloseScreen() { g_v02s = (int)this + 11; g_fp(); return g_v02s != 0; }
 #endif
-void CNetSession::Func_FE410() { g_v02s = (int)this; g_fp(); }
+void CNetSession::Func_FE410() { g_v02s = (int)this + 12; g_fp(); }
 void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_v02s = (int)this + full; g_fp(); }
-void CEventRequest::Start() { g_v02s = (int)this; g_fp(); }
-void CB3Game::Set2f0(CB3FrontEnd *t) { CONV_STACK(t); g_v02s = (int)this; g_fp(); }
+void CEventRequest::Start() { g_v02s = (int)this + 13; g_fp(); }
+void CB3Game::Set2f0(CB3FrontEnd *t) { CONV_STACK(t); g_v02s = (int)this + 10; g_fp(); }
 #ifndef HAVE_V02_SETSTATE
 void CStateMachine::SetState(CgsID id, int arg)     // this and id on the stack, arg in EDI, ret 0xC
 {

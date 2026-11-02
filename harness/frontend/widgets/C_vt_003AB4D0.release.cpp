@@ -9,9 +9,10 @@
 
 static void (*volatile g_relFp)();
 static volatile int g_relSink;
+static volatile int g_relSinkXmv;   // esc330: own sink: with g_relSink it had CXmvMovie::Close's body, folded (foldaudit)
 
 // 0x2CC951 XMVDecoder_TerminateImmediately (non-LTCG library, __stdcall).
-void __stdcall XMVDecoder_TerminateImmediately(XMVDecoder *dec) { g_relSink = (int)dec; g_relFp(); }
+void __stdcall XMVDecoder_TerminateImmediately(XMVDecoder *dec) { g_relSinkXmv = (int)dec; g_relFp(); }
 PIN_FUNC(XMVDecoder_TerminateImmediately);
 
 // 0x1C1740 CGt2dFrame::FreeChildren: this=ECX.

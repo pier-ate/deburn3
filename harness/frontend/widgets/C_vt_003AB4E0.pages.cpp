@@ -14,6 +14,11 @@ static int g_nP;
 // 0xBE250: now the real (draft) body in src/frontend/widgets/C_vt_003AB4E0.cpp (esc59).
 
 // 0xBCBA0: now the real (draft) body in src/frontend/widgets/C_vt_003AB4E0.cpp (p559).
+// esc330: its lock-glyph data was undefined, so all three sat at the /FORCE:UNRESOLVED address
+// (tools/foldaudit.py FOLD/DATA/unres). Dynamic-init consts, so LTCG can't fold the values.
+extern const CVec4 g_fe_406960 = CVec4(_mm_set_ps(0.65f, 0, 0, 0));          // 0x00406960 (.data)
+extern const CVec4 g_fe_406970 = CVec4(_mm_set_ps(1.0f, 0.65f, 0.65f, 0.65f)); // 0x00406970 (.data)
+extern const unsigned short g_feLockGlyph[] = { 0x3F, 0 };                   // 0x00395C34 L"?"
 
 // 0x157440: this, cls and n on the stack (ret 0xC), returns EDX:EAX.
 CgsID CIdList::GetNthOfClass(int cls, int n)
