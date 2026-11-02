@@ -46,7 +46,7 @@
 
 static void (*volatile g_ssClob)();
 static void (*volatile g_ssClob2)();
-static volatile int g_ssSink[32];
+static volatile int g_ssSink[64];   // esc359: 64 (C_vt_003AC044 / moviegains / p23_standins index up to 41..48)
 static volatile float g_ssF[16];
 static float *volatile g_ssPtr;
 

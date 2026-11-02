@@ -37,6 +37,8 @@ typedef void (CLobbyClient::*PFN_S0Start)();
 typedef int (CLobbyClient::*PFN_S0Create)(const SLobbyCreateParams *);
 PIN_METHOD(CLobbyClient, StartGame, PFN_S0Start);
 PIN_METHOD(CLobbyClient, CreateGame, PFN_S0Create);
+// esc359: a live static CLobbyClient (esc357's ECX lever) does not link here: 49 of its virtuals have no
+// stand-in in this TU (LNK1120). Left as it was.
 // 0x1416D0 / 0x141610: this=EAX, calls out.
 void CSfxPlayer::PlayGameStart() { g_s0Sink[2] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayGameShut() { g_s0Sink[3] = (int)this + 1; g_s0Clob(); }

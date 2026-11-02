@@ -6,13 +6,7 @@ static void (*volatile g_eb5Clob)();
 static const void *volatile g_eb5Sink;
 static volatile int g_eb5Ret;
 
-extern "C" int __cdecl _stricmp(const char *a, const char *b)
-{
-    g_eb5Sink = a;
-    g_eb5Sink = b;
-    g_eb5Clob();
-    return g_eb5Ret;
-}
+// _stricmp: widgets_007.stricmp.nogl.cpp (esc359)
 
 void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {

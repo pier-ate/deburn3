@@ -70,7 +70,7 @@ bool CModeCOnline::Func_2A580()                     // this=ESI
     m_58 = (float)g_v02s;
     return false;
 }
-bool Func_2A5D0() { g_fp(); return g_v02s != 5; }
+bool Func_2A5D0() { g_fp(); return g_v02s != 5; }   // esc359: the audit's ECX is the game's `push ecx` frame reserve; ALIGN_NEED + opening FCE80 call neutral (009/011/013), not kept
 void ReturnToFrontEndIfNeeded() { g_fp(); }
 bool CModeCOnline::Func_2B2B0() { g_v02s = (int)this + 4; g_fp(); return g_v02s != 0; }
 bool Func_2AB80() { g_fp(); return g_v02s != 6; }
@@ -100,12 +100,27 @@ void CNetMsgCarEvent::Post(unsigned char ev)        // this=EAX, ev=DL (a leaf: 
     reliable = 1;
     flags |= NETMSG_PENDING;
 }
-bool CNetSession::Func_FCB90() { g_v02s = (int)this; g_fp(); g_v02s += m_numPlayers; return true; }
+// esc359: the game shape (this=EAX, kept in ESI for the IsGameOwner(ESI) calls, flag store at the end)
+bool CNetSession::Func_FCB90()
+{
+    if (IsGameOwner()) { g_v02s = (int)this + 0x30D90; g_fp(); } else { g_v02s = (int)this + 0x30D10; g_fp(); }
+    if (IsGameOwner()) { g_v02s = (int)this + 0x30D90; g_fp(); } else { g_v02s = (int)this + 0x30D10; g_fp(); }
+    ((char *)this)[0x30DC8] = 1;
+    return true;
+}
 #ifndef HAVE_V02_CLOSESCREEN
 bool CFeObject::CloseScreen() { g_v02s = (int)this + 11; g_fp(); return g_v02s != 0; }
 #endif
 void CNetSession::Func_FE410() { g_v02s = (int)this + 12; g_fp(); }
-void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_v02s = (int)this + full; g_fp(); }
+// esc359: the game shape (this=EAX kept in EDI, player loop calling Func_1002F0(ESI), bool on the stack)
+void CNetSession::Func_FE4D0(bool full)
+{
+    for (int i = 0; i < m_numPlayers; i++)
+        if (m_players[i])
+            m_players[i]->Func_1002F0();
+    if (full) { g_v02s = (int)this; g_fp(); }
+    g_v02s = (int)this + 1; g_fp();
+}
 void CEventRequest::Start() { g_v02s = (int)this + 13; g_fp(); }
 void CB3Game::Set2f0(CB3FrontEnd *t) { CONV_STACK(t); g_v02s = (int)this + 10; g_fp(); }
 #ifndef HAVE_V02_SETSTATE

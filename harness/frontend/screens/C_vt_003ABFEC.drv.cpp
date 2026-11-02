@@ -80,6 +80,8 @@ static volatile int g_plSink[32];
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_plSink[0] = (int)this; g_ssClob(); }
 // 0x154A0 CB3FrontEnd::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+// esc359: the game's shape (state test at entry, movie block pointer across the calls) still gave this=ESI
+// (same caller cause as Refresh below); measured with it reverted.
 void CB3FrontEnd::Func_154A0() { g_ssClob(); g_plSink[1] = (int)this; g_plSink[2] = (int)this; }
 void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_plSink[3] = (int)this; g_ssClob(); }
 // 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
@@ -124,6 +126,8 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *widget, int style)
     return true;
 }
 // 0xD3AF0: this=EDI.
+// esc359: the game's opening (layer + flag stores at entry, root/layer+1 in EDI/EBX) still took this=ESI and was
+// neutral (307): our 0x782F0 itself swaps ESI/EDI (its [ebp+8] lands in EDI), a caller cause. Not kept.
 bool C_vt_003AB4A0::Refresh() { ALIGN_NEED(); g_ssClob(); g_plSink[15] = (int)this; g_plSink[16] = (int)this; return true; }
 // 0xCA200: this=ESI, text on the stack (ret 4).
 bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
@@ -148,8 +152,18 @@ void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float w
 // 0xB8850: this=EAX, mode=ECX (shift count), arg=EDX.
 bool C_vt_003AB478::Setup(int mode, int arg)
 {
-    g_plSink[20] = (int)this;
-    g_plSink[21] = arg << mode;
+    // esc359: the game's entry stores (mode and arg stored straight into members; the shift form had arg on the stack)
+    char *p = (char *)this;
+    *(int *)(p + 0x78) = arg;
+    *(int *)(p + 0x7C) = mode;
+    p[0x0A] = 1;
+    p[0x0B] = 0;
+    *(float *)(p + 0x70) = 0.0f;
+    *(int *)(p + 0x78) = arg;
+    *(int *)(p + 0x20) = 0;
+    p[0x24] = 0;
+    if (*(int *)(p + 0x7C) == 7)
+        g_ssClob();
     return true;
 }
 // 0x589E0 FormatInt: value=EAX, dst/fmt on the stack, caller-pop; calls out.

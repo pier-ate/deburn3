@@ -23,11 +23,34 @@ extern const int g_fe_39FB50[4] = { 0x6da, 0x6db, 0x6dc, 0x6dd };
 void *volatile g_suEscape[] = { &g_frontEndRequest, &g_feTextHeap };
 
 // 0x1C1530 CGt2dFrame::AddChild: this=EDX, returns the child in EAX (0 children: calls out).
+// esc359: the real body (src/cg1/render2d/render2d_005.cpp, a leaf) instead of an opaque call (this was EAX).
 CGt2dFrame *CGt2dFrame::AddChild()
 {
-    g_suSink[1] = (int)this;
-    g_suClob();
-    return (CGt2dFrame *)g_suSink[2];
+    CFeBlock *block = kids.heap->freeList;
+    if (block) {
+        kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        kids.used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->parent = this;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
 }
 // 0x627B0 FindGoalSlot: req and cur on the stack, plain=AL, key=EDI (callee-pop, ret 8).
 int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key)

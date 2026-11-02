@@ -30,6 +30,7 @@ void FeExitScreen() { g_fp318(); }
 void NotifyLeader() { g_fp318(); }
 void ReturnToFrontEnd() { g_fp318(); }
 // 0x17E0C0: state=EDI.
+// esc359: the real body over a BreakerId(EAX, ECX) stand-in gives EDI (audit SAME) but 0x26050 399 -> 403: not kept.
 void BreakerRefresh(CBreakerState *state)
 {
     g_fp318();
@@ -49,6 +50,8 @@ bool __stdcall Func_72A30(void *screen)
 // 0x52AB0: this=EBX (aligned frame).
 bool CB3HUDManager::Setup()
 {
+    // esc359: the game's opening shape (loops through this) still gives ESI: our 0x26050 keeps its own `this`
+    // in EBX (game EBP), so EBX is taken at the call; a caller cause, stand-in left as it was.
     ALIGN_NEED();
     g_fp318();
     g_sink318 = (int)this;

@@ -34,17 +34,24 @@ static void (*volatile g_clob)();
 
 void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[4] = data[8]; g_clob(); }
 // 0x17B70 CInput::AnyComboHeld: this=EDX.
+// esc359: the real body (game_002.cpp) over leaf GetPads / IsComboHeld stand-ins was neutral (104): not kept.
 bool CInput::AnyComboHeld() { g_feSink[8] = (int)this; g_clob(); return g_feSink[9] != 0; }
 
 // 0xF0EA0: this ESI, flag CL, eight stack arguments.
 void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, short *cursor, CMenuItem *items,
                           bool flag, float width)
 {
-    float *p = &x;
-    g_feSink[0] = (int)(p[0] + y + itemH + gap + width);
+    // esc359: screen_standins.h SS_F0EA0's form (every other arg CONV_STACK, flag first used as a shift count,
+    // this read after the call); the old form had this on the stack and cursor in ECX
+    CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
+    CONV_STACK(cursor); CONV_STACK(items); CONV_STACK(width);
+    g_feSink[3] = 1 << flag;
+    g_feSink[5] = (int)this;
+    g_clob();
+    m_data[0] = (char)g_feSink[4];
+    g_feSink[0] = (int)(x + y + itemH + gap + width);
     g_feSink[1] = *cursor;
     g_feSink[2] = (int)items;
-    m_data[0] = flag;
 }
 // 0xC9240: this ECX, style EAX, text on the stack.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
@@ -79,6 +86,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 // 0xD3AF0: this=EDI.
 bool C_vt_003AB4A0::Refresh()
 {
+    g_feSink[6] = (int)this;            // esc359: this live across the call (was on the stack, ret 4; game EDI)
     g_clob();
     g_feSink[7] = (int)m_0c;
     return true;

@@ -61,11 +61,19 @@ CVec2 CB3HUD::PivotPos(const CVec2 &pivot)
 // 0x584F0 SetBarSlot (the game's registers: idx=EDX, value=ECX, w on the stack, ret 4; callers pass idx=1).
 void __fastcall SetBarSlot(int idx, int value, CB3HUDScore *w)
 {
+    // esc359: the game's leaf shape (hud_012.cpp body, minus the slide constants) instead of an opaque call
     CONV_STACK(w);
-    g_sink = idx;
-    g_sink = value;
-    g_sink = (int)w;
-    g_fp();
+    if (w->m_on && w->m_slot[idx] != value) {
+        if (w->m_pos < 0.0f)
+            w->m_pos = 1.0f;
+        w->m_slot[idx] = value;
+        int total = 0;
+        w->m_total = 0;
+        for (int i = 0; i < 2; i++) {
+            total += w->m_slot[i];
+            w->m_total = total;
+        }
+    }
 }
 // 0x55C90 StrikeIconStart's tables (0x3895E8 / 0x4608F0) and callees.
 struct StrikeAwardDef { int a; int stages; int type; unsigned char flags; };

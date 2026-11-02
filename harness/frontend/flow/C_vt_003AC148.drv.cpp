@@ -37,16 +37,31 @@ void *volatile g_escape[] = { &g_game, &g_raceState, &g_options, &g_soundMgrStor
 
 // Callees of FlowOptionsResult (0x674A0).
 // 0x1B57A0 CInput::SetRumbleEnabled: on=AL, this=EDI.
-void CInput::SetRumbleEnabled(bool on) { g_sink[1] = (int)on; g_clob(); g_sink[2] = (int)this; }
+// esc359: the real body's shape (src/cg1/input/pad.cpp: compare/store at entry, a pad loop with calls)
+void CInput::SetRumbleEnabled(bool on)
+{
+    if (on != rumbleEnabled) {
+        rumbleEnabled = on;
+        for (int i = 0; i < kNumPads; i++) {
+            if (active[i]) {
+                g_sink[1] = (int)active[i] + rumbleEnabled;
+                g_clob();
+            }
+        }
+    }
+}
 // 0x18E050 CRacer::Retire: this=EAX, reason on the stack (ret 4).
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink[3] = (int)this; g_clob(); g_sink[4] = reason; }
 // 0x61E40 CFrontEndRequest::Func_61E40: this=ESI.
 void CFrontEndRequest::Func_61E40() { g_clob(); g_sink[5] = m_list0[0]; g_sink[6] = m_list0[1]; }
 // 0x828F0: this=EBX, one stack arg (ret 4). 0x82FC0: this=EAX (ECX read), one stack arg (ret 4).
 bool C_vt_003ABFD4::Func_828F0(bool x) { ALIGN_NEED(); CONV_STACK(x); g_clob(); g_sink[7] = (int)this + x; g_sink[0] = (int)this; return true; }
-void C_vt_003AC0D0::Func_82FC0(bool x) { ALIGN_NEED(); CONV_STACK(x); g_sink[7] = m_mode + x; g_clob(); }
-// 0x26C20 C_vt_003A9170::Func_26C20: this=ECX.
-void C_vt_003A9170::Func_26C20() { g_sink[0] = (int)this; g_clob(); }
+// esc359: 0x82FC0 reads this after the call (the game keeps EAX's this in EDI); the audit's ECX is a `push ecx` reserve.
+// (this read again after the call: 180 -> 174 with the other three; the game's opening current-screen test +
+// CFeFade::Reset(EAX) call was neutral (still ESI, 174), not kept)
+void C_vt_003AC0D0::Func_82FC0(bool x) { ALIGN_NEED(); CONV_STACK(x); g_sink[7] = m_mode + x; g_clob(); g_sink[6] = m_mode; }
+// 0x26C20 C_vt_003A9170::Func_26C20: this=ECX (esc359: the game's opening store `m_51 = 1` with AL busy, this dead after it).
+void C_vt_003A9170::Func_26C20() { m_51 = true; g_sink[0] = 1; g_clob(); }
 extern "C" char g_sessionStorage[0x200];
 char g_sessionStorage[0x200];
 CSnapSession *g_session = (CSnapSession *)g_sessionStorage;

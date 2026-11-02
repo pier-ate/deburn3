@@ -41,6 +41,8 @@ int __stdcall Func_2B3B0(int key, int id)
 
 // Keeps an out-of-line copy of the inline FindSlot for the linker.
 SNetSlot *(CNetSession::*volatile g_e59FindPin)(int) = &CNetSession::FindSlot;
+// esc359: the pin forces plain thiscall (ECX + stack) on the copy 0xE5570 calls (game ESI/EDI), but dropping it
+// loses 0xE59A0's MATCH (0 -> 72) and leaves 0xE5570 at 404: kept.
 
 // 0x1B2C60 Utf8ToUnicode (for 0xE5570): dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 #include "cg1/unicode.h"
