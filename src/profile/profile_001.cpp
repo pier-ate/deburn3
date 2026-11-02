@@ -1160,7 +1160,9 @@ static inline CgsID EventMemberOf(CgsID cup, int j)
     return cup;
 }
 
-// FUNCTION: 0x0001c9d0 Profile_1C9D0 (NONMATCHING register allocation: the game keeps the event index i in EDX (xor edx,edx separate from the zero stores in EAX), the cup in ESI:EBX copied at the inner-loop head and the track search in ECX; here i takes EAX, the cup high half spills to [esp+0x1c] and the search index takes ESI (frame 0x20 vs 0x18); logic is the same; tried: memset vs int loop vs bool loop for the 9 zero stores, inline helpers for member count/member, nested vs continue, explicit break search loop)
+// FUNCTION: 0x0001c9d0 Profile_1C9D0
+// esc338 MATCH: the last 49 points were the count loop, fixed by counting through a view of the
+// g_trackOpen block (see below).
 // Open the tracks of every unlocked, played event of the record (cups expand to their member events), then count the open tracks.
 void __stdcall Profile_1C9D0(SProfileRecord *record)
 {
@@ -1184,10 +1186,15 @@ void __stdcall Profile_1C9D0(SProfileRecord *record)
         }
     }
     g_trackOpen[4] = true;
-    g_trackOpenCount = 0;
+    // g_trackOpenCount (0x44D164) sits 0x98 bytes after g_trackOpen in one block: counting through a view of
+    // that block keeps the count in memory (`inc dword [0x44D164]` per track), because the open[i] reads may
+    // alias it; a separate int global is promoted to a register (esc338).
+    struct STrackOpenState { bool open[0x98]; int count; };
+    STrackOpenState *s = (STrackOpenState *)g_trackOpen;
+    s->count = 0;
     for (int i = 0; i < kNumTrackVariants; ++i) {
-        if (g_trackOpen[i]) {
-            ++g_trackOpenCount;
+        if (s->open[i]) {
+            ++s->count;
         }
     }
 }

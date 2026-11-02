@@ -31,7 +31,7 @@ void C_vt_003AB4B8::Init()
     }
 }
 
-// FUNCTION: 0x000c2df0 (NONMATCHING m31: with the real ActivePadsConnected body (0x17750) as the harness stand-in the prologue, the 0x17750 call (EDX) and the epilogue match; left: the per-player loop allocation: the game walks padOfPlayer in EDI and the label array in EBP, tests pad before m_b3b ([edi+2]) after computing &pads[pad] (imul 0x188) up front; ours walks the label in EDI, pads in EBP and tests m_b3b first; tried: &pads[pad] local before the test, m_b3b local, pointer-walked loop (55); suspect: the game reads the g_onlineActivePlayer/g_onlinePlayers globals (0x4AED45/0x4AE724, constant addresses) not g_game.input; untested because the harness driver lacks their definitions (harness/app/boottask.drv.cpp defines them); best score 49)
+// FUNCTION: 0x000c2df0 (NONMATCHING esc338: 49 -> 14: `CPad *cp = &pads[pad]` declared before a `bool on = m_b3b[i] && pad != -1` local keeps the pointer materialised before the tests (game add eax,0x4ae724; [eax+4]); on declared before cp: 49; cp = 0 when inactive then if (cp): 25 (extra test eax,eax); left: the IV base (game walks padOfPlayer with m_b3b at [edi+2], ours m_b3b with pad at [edi-2]) and the pad spill (game after cmp cl,0xff, ours right after the load); CreateEntry(i, padOfPlayer[i]) fixes the IV base but reloads pad (32); a `pp` pointer walk over padOfPlayer (m_b3b = pp[2]) also gives the game's IV base at the same 14 (init order and the spill left), with CreateEntry(i, *pp) 37; esc338 also tried: && cp in one condition, else-if, pad assigned inside the condition (43), static inline ActivePlayerPad returning the pointer (43); m31: with the real ActivePadsConnected body (0x17750) as the harness stand-in the prologue, the 0x17750 call (EDX) and the epilogue match; left: the per-player loop allocation: the game walks padOfPlayer in EDI and the label array in EBP, tests pad before m_b3b ([edi+2]) after computing &pads[pad] (imul 0x188) up front; ours walks the label in EDI, pads in EBP and tests m_b3b first; tried: &pads[pad] local before the test, m_b3b local, pointer-walked loop (55); suspect: the game reads the g_onlineActivePlayer/g_onlinePlayers globals (0x4AED45/0x4AE724, constant addresses) not g_game.input; untested because the harness driver lacks their definitions (harness/app/boottask.drv.cpp defines them); best score 14)
 // Slot 0: create or free the badge of each local player as their controller goes away or comes
 // back; nothing is shown while every active pad is connected.
 void C_vt_003AB4B8::Slot0(int arg)
@@ -42,7 +42,8 @@ void C_vt_003AB4B8::Slot0(int arg)
         for (char i = 0; i < 2; i++) {
             char pad = g_game.input.padOfPlayer[i];
             CPad *cp = &g_game.input.pads[pad];
-            if (g_game.input.m_b3b[i] && pad != -1) {
+            bool on = g_game.input.m_b3b[i] && pad != -1;
+            if (on) {
                 bool unplugged = cp->device->port == -1;
                 if (!m_label[i]) {
                     if (unplugged)
