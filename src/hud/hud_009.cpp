@@ -474,6 +474,7 @@ static __forceinline CGt2dFrame *HudAddChild(CGt2dFrame *parent)
 
 // FUNCTION: 0x00053aa0 (NONMATCHING only where `add eax,8` is scheduled among the AddChild stores: the original does parent/pos stores block-relative before the add; tried: pos-before-parent, parent-first, block-relative casts, FeResetRect via n/m_64/reload, AddChild as a __forceinline helper with 0x1C1530's store order (12 -> 10); sv82_09: block-relative char* stores of parent/pos before `n = block+8` give the game's exact instruction order but swap parent/block registers (ECX/EAX) and `lea eax,[ecx+8]` for `add eax,8`, score 17; block++ reuse no change; suspect: scheduler, the IL shape of the inlined AddChild; best score 10)
 // Allocates the player's root sprite node (CGt2dFrame::AddChild inlined) and sets its rectangle.
+// esc326 class: scheduling (`add eax,8` placed after the parent/pos stores); a reference-local node in HudAddChild: 10.
 void CB3HUD::SetRoot(CVec2 *pos, CVec2 *size)
 {
     CONV_STACK(pos);

@@ -41,6 +41,7 @@ extern float g_feOpenUnused;                    // 0x0056E914
 // into the screen's text block, shows it in a text box with a panel, resets the net session and
 // asks the lobby to create the identified game described by `request` (an SLobbyCreateParams
 // whose flags and tour track/event are filled in here); the game name is copied into the screen.
+// esc326 class: two dead stores of the CgsID low dwords to [ebp-8] (game) that ours drops; current tree 10 (best 9).
 bool __stdcall OpenOnlineScreen98E80(void *screen, void *MATCH_VOLATILE request)   // MATCH_VOLATILE: plain pointer scores 28 -> 36
 {
     CONV_STACK(screen);

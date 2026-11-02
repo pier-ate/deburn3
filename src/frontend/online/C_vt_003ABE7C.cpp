@@ -41,6 +41,9 @@ extern float g_feJoinUnused;                    // 0x0056EA84
 // title, the help bar and the text box with its panel; remembers the host and room names of a game
 // being joined and asks the lobby to move to its room, or else clears both tables and asks the
 // lobby for the list of games.
+// esc326 class: SIB base/index order of the strcpy copy loop (esc316 skip class; the game's other three strcpy
+// loops at 0x6CD06/0x14B6C0/0x1D2B5B have ours' order) + one push scheduled late; a hand-written `*d++ = *s++`
+// loop compiles to the same 10, an explicit `s[diff]` / `*(char *)(diff + (int)s)` difference loop 22.
 bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const char *roomName, int value)
 {
     CONV_STACK_THIS();

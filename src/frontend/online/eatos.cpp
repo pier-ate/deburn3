@@ -1360,6 +1360,8 @@ static __forceinline void ShowEmailPromptId(int id)
 // FUNCTION: 0x00090c50 ?Func_90C50@COnlineScreen3ABF3C@@ (NONMATCHING score 11 (esc253, was 49): ddc's if/else-if arms with ShowEmailPrompt/ShowEmailPromptId helpers; left: text EBX vs game EDI and the button index register swapped (ddc 11 too); button2-first in the helper 13; esc276: FeSetPrompt / FE_SET_PROMPT_DIRECT in all three arms, a `bool ok` local for the tail: all 11 (note the tail loads ESI before EDI=1, CheckEmail 0x90F00 the other way round). Older note: differs only in register allocation: shared prompt tail has text in EBX/button idx in EDI (game: EDI/EBX), strchr args in EAX (game EDX); tried: CheckEmail call vs expanded, text local shared vs duplicated, goto layouts, button2 declared before button1 in the tail (51 -> 49); suspect: the prompt arms are separate copies merged late, or FeSetPrompt-style helper expansion; best score 49)
 // The e-mail was typed: copies it into the date record and checks it. Too short, no '.' or '@', or ending
 // in one of them shows a message; otherwise the form can go on.
+// esc326 class: register tie (text EBX/EDI and the button index swapped; the tail's ESI-before-EDI set-up of
+// SetItemEnabled follows from it: CheckEmail 0x90F00 sets EDI first, as the esc293 rule says); skip class.
 void COnlineScreen3ABF3C::Func_90C50()
 {
     if (m_state != 1)

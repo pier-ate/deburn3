@@ -23,7 +23,9 @@ extern "C" char g_frontEndStorage[0x400];
 char g_frontEndStorage[0x400];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_frontEndStorage")
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_411BE4, g_fe_411C15
-void *volatile g_s0Escape[] = { 0  };
+// esc326: g_fe_411BE4 is g_soundMgr+0x68D4, a field of an object the game passes by address (esc310 rule): escaped
+// again (the game stores m_0C before loading it: 19 -> ?).
+void *volatile g_s0Escape[] = { &g_fe_411BE4 };
 
 // 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; calls out, returns AL.
 bool CInput::MenuAccept(char player)
@@ -125,3 +127,16 @@ void CB3VSelectComponent::SetFlags(bool a, bool b)
         }
     }
 }
+
+// esc326: the three widget Release functions Slot0 calls directly (slot 1, this=ECX, caller-pop) had no
+// definition, so /FORCE resolved all of them to one address and the diff charged 4 for the inconsistent map.
+// Distinct call-out bodies (the game's are large: 0xF1DB0 0x1DF, 0xC7AF0 0x12A, 0xD9860 0x848 bytes).
+static volatile int g_relSink[4];
+void CB3VSelectComponent::Release() { g_relSink[0] = (int)this; g_s0Clob(); }     // 0xF1DB0
+void CB3GlobeComponent::Release() { g_relSink[1] = (int)this; g_s0Clob2(); }      // 0xC7AF0
+void CB3SatNavComponent::Release() { g_relSink[2] = (int)this; g_s0Clob(); g_relSink[3] = 0; }   // 0xD9860
+// They are virtual (slot 1): a member pointer to them is a vcall thunk and pins nothing, so emit the three
+// vtables (a static instance each) to keep this in ECX, as the game's vtable entries do.
+static CB3VSelectComponent s_vtVSelect;
+static CB3GlobeComponent s_vtGlobe;
+static CB3SatNavComponent s_vtSatNav;

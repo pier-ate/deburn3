@@ -180,20 +180,27 @@ static __forceinline void LeaveScreen(int code, bool pad)
 static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
-    int l1 = w->m_layer + 1;
-    int l2 = w->m_layer + 2;
-    w->m_64 = g_feFlag_55927D;
-    w->m_active = true;
-    w->m_0B = false;
-    w->m_style = style;
-    w->m_fade = -1.0f;
-    w->m_fadeTime = -1.0f;
-    w->m_68 = false;
+    CB3BackgroundComponent &fader = *w;
+    int l1 = g_widgetMgr.m_w0000.m_layer + 1;
+    int l2 = g_widgetMgr.m_w0000.m_layer + 2;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = style;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
     g_feTexDict.m_layers[l2].mode = 16;
     g_feTexDict.m_layers[l1].mode = 8;
 }
 
-// FUNCTION: 0x00074c60 ?Slot0@C_vt_003AC0D8@@UAEXXZ (NONMATCHING esc251: decompdecomp's live body (Func_74750's first argument inverted at every call site vs the first transcription, exits written with PlayFeBackSound/PlayFeStartSound, g_profile stored to a MATCH_VOLATILE slot) and its Slot0 callee stand-ins (harness .slot0.cpp, SS_F0EA0))
+// FUNCTION: 0x00074c60 ?Slot0@C_vt_003AC0D8@@UAEXXZ
+// (history: esc251 decompdecomp's live body (Func_74750's first argument inverted at every call site vs the first
+// transcription, exits written with PlayFeBackSound/PlayFeStartSound, g_profile stored to a MATCH_VOLATILE slot) and its
+// Slot0 callee stand-ins (harness .slot0.cpp, SS_F0EA0); esc326 MATCH, three fixes: g_fe_411BE4 (g_soundMgr+0x68D4)
+// escaped again in the driver (esc305 had un-escaped it: 11 -> 19), FeFaderBegin writes the fader through a reference
+// local with the layers read from g_widgetMgr.m_w0000 (the `add ecx,2` right after the lea, as 0x8B210), and the
+// three widget Release stand-ins defined (unresolved, they shared one address: the last 4))
 // The page screen's per-frame update: page 0 (region list), 1 (vehicle picker), 2/4 (event picker).
 void C_vt_003AC0D8::Slot0()
 {
