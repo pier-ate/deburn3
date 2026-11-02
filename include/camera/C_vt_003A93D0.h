@@ -51,7 +51,7 @@ struct __declspec(align(16)) CCamRig
     void Prepare(float f);                                          // 0x15A970 (not decompiled)
 
     // 0x159D60 (p151_cam): this on the stack, mode=EAX, owner=ECX, pos=EDX, the rest on the stack, ret 0x18.
-    void Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f, int b, int c, bool flag);
+    void Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f, int b, int c, bool flag);
     void Resume(float dt);                                          // 0x15A030 (this=EDI, ret 4; the caller pushes the raw dword)
     void UpdateLookPoint();                                         // 0x15A710
     void Export(CCamOut *out);                                      // 0x15B100

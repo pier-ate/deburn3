@@ -1117,7 +1117,22 @@ struct CFlowKeyCar
 #define ClampInto(r, x, lo, hi) ((r) = ClampF((x), (lo), (hi)))
 #endif
 
-// FUNCTION: 0x001655a0 (NONMATCHING esc353: 78 -> 23 with ClampInto (the clamp asm writes fov itself; lo temp before x), which also fixed the switch's XMM0 constant loads; left: (a) the Start stand-in passes pos on the stack (game EDX; see the stand-in's note: no stand-in body tried gives three register params), (b) Func_166C90's key pointer formed as mov esi/add esi,0x30 (game mov eax/lea esi,[eax+0x30]). Before: differs in (1) the ClampF operand slots / the clamp result is copied to a second slot instead of staying in [esp+0x10], (2) constants loaded through XMM0 one by one in the original but via XMM1 here, (3) the Start stand-in (this on the stack, mode=EAX, owner=ECX, pos=EDX) takes pos on the stack in the harness, so the push list is one longer; tried: pos as plain struct (loses the and-esp frame and still pos on stack), ClampF with a pre-initialised hi local, stand-in operand orders; hk4_31: hi/lo/raw locals (78), decl-then-assign (78), MaxF+MinF helpers (109), ternary clamp (114), saved fov copy (78); suspect: ClampF's asm result temp `r` gets its own slot and is copied into fov before the switch (the game writes the clamp straight into fov at [esp+0xC]); best score 78)
+// Call-free forwarder with no aligned object (esc354, R11/esc44): called directly from Func_1655A0's own
+// body (which writes the CVec4 pos), CCamRig::Start would be limited to two register params (13); through
+// this wrapper it keeps the game's three (mode=EAX, owner=ECX, pos=EDX).
+static __forceinline void RigStart(CCamRig *rig, int mode, CRigOwner *owner, const CVec4 *pos, int a, float f,
+                                   int b, int c, bool flag)
+{
+    rig->Start(mode, owner, pos, a, f, b, c, flag);
+}
+
+// FUNCTION: 0x001655a0
+// (history: was NONMATCHING; esc353 78 -> 23 with ClampInto (the clamp asm writes fov itself; lo temp before x);
+// esc354 -> MATCH: (1) the harness Start stand-in dereferenced owner before reading pos, which took EDX as a
+// scratch and pushed pos (fixed in the stand-in: 23 -> 10); (2) the key pointer through a CFlowKeyLive local
+// as in 0x165750 (-> 6); (3) CCamRig::Start declared (mode, owner, pos, ...): the game sets ECX=owner after
+// EAX=mode, i.e. mode is the first parameter (R9) (-> MATCH); (4) the RigStart wrapper is needed too (R11:
+// a direct call scores 13))
 // Restarts the camera rig in the next of the four shot modes (this=EDI; rig and owner on the stack, ret 8): the
 // owner's speed-scaled range (clamped to 8..30) shapes the offset z of modes 0 and 2/3, and the mode advances.
 void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
@@ -1156,8 +1171,9 @@ void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
         break;
     }
     m_24 = (m_24 + 1) % 4;
-    bool ok = Func_166C90((CKeyCtx *)(*(char **)(*(char **)((char *)owner + 0x40) + 0x204) + 0x30));
-    rig->Start(owner, 4, &pos, 2, fov, *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, ok);
+    CFlowKeyLive *live = (*(CFlowKeyCar **)((char *)owner + 0x40))->m_live;
+    bool ok = Func_166C90((CKeyCtx *)&live->m_ctx);
+    RigStart(rig, 4, owner, &pos, 2, fov, *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, ok);
 }
 
 // FUNCTION: 0x00165750

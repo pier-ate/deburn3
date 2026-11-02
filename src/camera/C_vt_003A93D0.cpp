@@ -78,7 +78,7 @@ static __forceinline __m128 KeyPoint(CKeyObj *o, CVec4 *ctx)
     return ((CVec4 *)KeyUpdate(o, (unsigned)&t, (CKeyCtx *)ctx))->v;
 }
 
-// FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXPAUCRigOwner@@HPBUCVec4@@HMHH_N@Z (NONMATCHING esc257: ddc's `CMatrix *m = &m_mat` row stores and the TransformPoint result bound to a const reference before p = &row[3] (game reads [eax], not a slot copy), 22 -> 14 (= ddc); left: lea ebx,&m_a0 placement (a raw-offset m_a0 store: same 14). Before: only the lea ebx,&m_a0 / lea esi,&row[3] placement differs: ours forms them before the first store through them, the game after; tried: owner/mode declaration order, pointer locals for a0/row[3], rp-pointer join of both arms (worse); kept: c4 copy local before the branch, SnapToGround result copied straight from the call, harness SnapToGround stand-in fixed to pos=EAX/stream=ECX/stack slot; suspect: scheduling of the lea vs the store, maybe m_a0/row[3] written through a helper; best score 22)
+// FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXHPAUCRigOwner@@PBUCVec4@@HMHH_N@Z (NONMATCHING esc257: ddc's `CMatrix *m = &m_mat` row stores and the TransformPoint result bound to a const reference before p = &row[3] (game reads [eax], not a slot copy), 22 -> 14 (= ddc); left: lea ebx,&m_a0 placement (a raw-offset m_a0 store: same 14). Before: only the lea ebx,&m_a0 / lea esi,&row[3] placement differs: ours forms them before the first store through them, the game after; tried: owner/mode declaration order, pointer locals for a0/row[3], rp-pointer join of both arms (worse); kept: c4 copy local before the branch, SnapToGround result copied straight from the call, harness SnapToGround stand-in fixed to pos=EAX/stream=ECX/stack slot; suspect: scheduling of the lea vs the store, maybe m_a0/row[3] written through a helper; best score 22)
 // Starts the rig on a subject: stores the mode, owner and look point, builds the basis through the
 // camera control (Select), puts the rig matrix at the transformed look point, and drops that point to
 // the ground (through the key line when `flag` is set); then hands `b` on.
@@ -93,7 +93,7 @@ struct CRigStartView                    // the fields Start writes that CCamRig 
     char        padCC[0xD0 - 0xCC];
     bool        m_d0;                   // +0xD0 use the key line
 };
-void CCamRig::Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f, int b, int c, bool flag)
+void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f, int b, int c, bool flag)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(f); CONV_STACK(b); CONV_STACK(c); CONV_STACK(flag);
     CRigStartView *v = (CRigStartView *)this;
