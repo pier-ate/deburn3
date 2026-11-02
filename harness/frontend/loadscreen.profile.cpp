@@ -1,0 +1,114 @@
+// esc333: callees of 0x61FC0 (Func_61FC0) that were undefined under /FORCE:UNRESOLVED and so shared one address
+// (tools/foldaudit.py FOLD/CALL/unres). Leaves get their real (MATCHing) bodies from src/profile/profile_001.cpp
+// and src/camera/camera_005.cpp; the three non-leaves are opaque.
+#include "game/savegame.h"
+#include "camera/cartables.h"
+#include "camera/tracktables.h"
+#include "profile/records.h"
+#include "core/maths.h"
+#include "common/pin.h"
+
+static void (*volatile g_lpOp)();
+static volatile int g_lpSink[4];
+
+// 0x1B6F0 (this=EAX, amount=ECX), a leaf.
+struct SLpClampView { char pad[0x40]; int value; };
+void AddClamped(SProfileRecord *record, int amount)
+{
+    SLpClampView *view = (SLpClampView *)record;
+    view->value += amount;
+    int v = view->value;
+    v = Max(v, 0);
+    v = Min(v, 1999999999);
+    view->value = v;
+}
+
+// 0x1BC90 (record=ESI, mask=EDX), a leaf.
+void MarkGoals(SProfileRecord *record, const unsigned *mask)
+{
+    for (int i = 0; i < 20; i++) {
+        if (mask[0x2A] & (1 << i))
+            record->goalDone[i] = true;
+    }
+}
+
+// 0x158A60 (cdecl), a leaf.
+int FindCarIndex(CgsID id)
+{
+    for (int i = 0; i < NUM_CARS; i++) {
+        if (g_carIds[i] == id)
+            return i;
+    }
+    return -1;
+}
+
+static inline int LpFindCarIdx(CgsID id)
+{
+    for (int i = 0; i < NUM_CARS; i++) {
+        if (g_carIds[i] == id)
+            return i;
+    }
+    return -1;
+}
+struct SLpBestViewA { char pad[0x20C]; float best[kNumTrackVariants]; };
+struct SLpBestViewB { char pad[0x2A0]; float best[kNumTrackVariants]; };
+
+// 0x1BA00 / 0x1BAF0 (this=EDI, value=XMM0, ret 0x10): call FindTrackIndex only.
+void SProfileRecord::RecordBestA(float value, CgsID car, CgsID track)
+{
+    SLpBestViewA *view = (SLpBestViewA *)this;
+    int t = FindTrackIndex(track);
+    if (value > view->best[t]) {
+        bool beaten = false;
+        for (int i = 0; i < kNumTrackVariants; i++) {
+            if (view->best[i] >= value) {
+                beaten = true;
+                break;
+            }
+        }
+        if (!beaten) {
+            int c = LpFindCarIdx(car);
+            if (c != -1)
+                carA = c;
+        }
+        view->best[t] = value;
+    }
+}
+void SProfileRecord::RecordBestB(float value, CgsID car, CgsID track)
+{
+    SLpBestViewB *view = (SLpBestViewB *)this;
+    int t = FindTrackIndex(track);
+    if (value > view->best[t]) {
+        bool beaten = false;
+        for (int i = 0; i < kNumTrackVariants; i++) {
+            if (view->best[i] >= value) {
+                beaten = true;
+                break;
+            }
+        }
+        if (!beaten) {
+            int c = LpFindCarIdx(car);
+            if (c != -1)
+                carB = c;
+        }
+        view->best[t] = value;
+    }
+}
+
+// 0x1B820 (stdcall per src declaration), 0x1DFC0 (level=EBX, record=ESI), 0x1EE80 (stdcall): opaque.
+void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag)
+{
+    g_lpSink[0] = amount + (int)record + (int)car + (int)track + flag;
+    g_lpOp();
+}
+void SelectEventOrVehicle(int level, SProfileRecord *record)
+{
+    g_lpSink[1] = level + (int)record;
+    g_lpOp();
+}
+bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
+{
+    g_lpSink[2] = (int)records + flags + twoPlayers;
+    g_lpOp();
+    return g_lpSink[3] != 0;
+}

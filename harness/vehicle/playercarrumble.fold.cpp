@@ -1,0 +1,27 @@
+// esc333: callees of 0x123000 (the crashed-car wreck step) that were undefined under /FORCE:UNRESOLVED and so
+// shared one address (tools/foldaudit.py FOLD/CALL/unres). All call out in the game: opaque bodies.
+#include "traffic/carview.h"
+#include "gamemodes/carparts.h"
+#include "audio/trackaudio.h"
+#include "vehicle/vehiclesim.h"
+#include "core/conv.h"
+
+static void (*volatile g_pfOp)();
+static volatile int g_pfSink[8];
+
+void CCarView::Func_106F20() { g_pfSink[0] = (int)this; g_pfOp(); }                         // 0x106F20 (EAX)
+CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int a, int b)                   // 0x111340 (4 stack, ret 0x10)
+{
+    g_pfSink[1] = (int)mgr + (int)car + a + b;
+    g_pfOp();
+    return (CCarView *)g_pfSink[2];
+}
+void __stdcall DetachPart(CCarEntity *car, int part) { g_pfSink[3] = (int)car + part; g_pfOp(); }   // 0x125A50
+void Func_125E20(CVehicle *car) { g_pfSink[4] = (int)car; g_pfOp(); }                        // 0x125E20 (ESI)
+void CTrackAudio::AddCarAlarm(CCarEntity *car)                                              // 0x151EC0 (this, car on the stack)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(car);
+    g_pfSink[5] = (int)this + (int)car;
+    g_pfOp();
+}

@@ -91,8 +91,10 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
 }
 typedef void (CPhysicsBody::*PFN_DrawOverlay)(CPhysicsDebug *, const CMatrix *);
 PIN_METHOD(CPhysicsBody, DrawOverlay, PFN_DrawOverlay);
-void BeginDebugDraw() { g_brOp(); }
-void ResetAlphaBlend() { g_brOp(); }
+// esc333: distinct sinks so ICF does not fold these two (0x43920 / 0x43B80) into one address.
+static volatile int g_brFold[2];
+void BeginDebugDraw() { g_brFold[0] = 0; g_brOp(); }
+void ResetAlphaBlend() { g_brFold[1] = 0; g_brOp(); }
 void CDebugArrow::Set(const CVec4 &colour, const CVec4 &tail, const CVec4 &tip, const CVec4 &head1, const CVec4 &head2)
 {
     g_brSink = (int)&colour + (int)&tail + (int)&tip + (int)&head1 + (int)&head2;

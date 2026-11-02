@@ -1,0 +1,27 @@
+// esc333: callees of 0x1935F0 that were undefined under /FORCE:UNRESOLVED and so shared one address
+// (tools/foldaudit.py FOLD/CALL/unres). All six call out in the game: opaque bodies (stdcall ones keep the
+// src declaration's convention).
+#include "game/racers.h"
+#include "fx/fxtypes.h"
+#include "score/boostbar.h"
+#include "vehicle/vehiclesim.h"
+#include "ai/aiplanner.h"
+#include "core/conv.h"
+
+struct CB3HUDManager;
+void __stdcall HudSetAllStates(CB3HUDManager *hud);
+
+static void (*volatile g_sfOp)();
+static volatile int g_sfSink[8];
+
+void __stdcall HudSetAllStates(CB3HUDManager *hud) { g_sfSink[0] = (int)hud; g_sfOp(); }      // 0x53620
+void CVehicle::Func_119C90() { g_sfSink[1] = (int)this; g_sfOp(); }                          // 0x119C90 (EAX)
+void CVehicle::Func_1204C0(float t) { g_sfSink[2] = (int)this + (int)t; g_sfOp(); }          // 0x1204C0 (EAX, XMM0)
+void CAIPlanner::Reset() { g_sfSink[3] = (int)this; g_sfOp(); }                              // 0x179760 (EAX)
+void CBoostBar::Update(CRacer *racer) { g_sfSink[4] = (int)this + (int)racer; g_sfOp(); }    // 0x17A480 (EAX, ECX)
+int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)                             // 0x17E030
+{
+    g_sfSink[5] = slot + (int)state;
+    g_sfOp();
+    return g_sfSink[6];
+}

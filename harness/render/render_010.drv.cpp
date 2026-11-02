@@ -1,4 +1,4 @@
-// HARNESS-LINK: /FORCE:UNRESOLVED
+// HARNESS-LINK: xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 // Harness driver for src/render/render_010.cpp (run with render_010.shaderconst.cpp).
 // Call site shaped like 0x1ACF6F (DrawCrashProps): push all, mats, count, &g_lightVolume.
 // p557: 0x3AAD0 LightVolumeDrawInstancesLit is visible too (callers 0x1ACF7F / 0x1ADD12); its callees
