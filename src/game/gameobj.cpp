@@ -9,6 +9,7 @@
 #include "cg1/raceclock.h"
 #include "cg1/statemachine.h"
 #include "cg1/wstring.h"
+#include <new>
 #include "gamemodes/modec.h"
 #include "input/options.h"
 #include "net/netsession_min.h"
@@ -232,7 +233,42 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
     return this;
 }
 
-// FUNCTION: 0x00015790 (NONMATCHING game: 4 vtable stores at +0x7104 unrolled as a pointer walk (add eax,0x120) with the immediate re-stored each time, and the 0x2CE68/0x2D0E0 stores before the zeroed 0x2D0D0/0x2D0CC; ours hoists 3A9B04 into a register / keeps a rolled loop, and stores the zeros first; tried: straight stores, for/do-while pointer loops, member-pointer loop over an inline ctor; suspect: an inlined vector-ctor iterator of a real CXInputPad array member; best score 48)
+struct SPadVtSlot
+{
+    const void *const *vt;
+    char pad[0x11C];
+    SPadVtSlot() { vt = vtbl_3A9B04; }
+};
+struct SPadVtBlock
+{
+    SPadVtSlot pads[4];
+    SPadVtBlock() : pads() {}
+};
+// The task object at +0x2CE68 (vtable 0x3A9E7C).
+struct STask2CE68
+{
+    const void *const *vt;
+    char pad04[0x260];
+    char m_264;                         // +0x264
+    char pad265[3];
+    int  m_268;                         // +0x268
+    char pad26c[0xC];
+    int  m_278;                         // +0x278
+    STask2CE68()
+    {
+        vt = vtbl_3A9E7C;
+        m_278 = 4;
+        m_268 = 0;
+        m_264 = 0;
+    }
+};
+
+// FUNCTION: 0x00015790 (NONMATCHING esc337 48 -> 19: the pads are a member array of a class with an inline
+// ctor (SPadVtBlock, constructed by an explicit `->SPadVtBlock::SPadVtBlock()` call: the compiler's own
+// member-array loop gives the game's peeled pointer walk; placement `new T[4]` adds a null test (44), an
+// indexed/pointer/while loop folds or stays rolled (49)), and the +0x2CE68 object is an inline ctor
+// (vt, m_278, m_268, m_264: keeps the game's store order); left: the game keeps the last `add eax,0x120`
+// before the fourth store (ours folds it into [eax+0x120]) and pops EDI later; earlier: game: 4 vtable stores at +0x7104 unrolled as a pointer walk (add eax,0x120) with the immediate re-stored each time, and the 0x2CE68/0x2D0E0 stores before the zeroed 0x2D0D0/0x2D0CC; ours hoists 3A9B04 into a register / keeps a rolled loop, and stores the zeros first; tried: straight stores, for/do-while pointer loops, member-pointer loop over an inline ctor; suspect: an inlined vector-ctor iterator of a real CXInputPad array member; best score 48)
 // Constructor of the game object g_game (called from its .CRT$XCU initialiser, this=ESI): installs
 // the vtables of the embedded task/mode objects. Not a real constructor in this tree (CB3Game stays
 // trivially constructible so that harnesses can define g_game).
@@ -241,12 +277,7 @@ CB3Game *ConstructRaceObj(CB3Game *self)
 {
     char *p = reinterpret_cast<char *>(self);
     {
-        char *q = p + 0x7104;
-        int n = 4;
-        do {
-            *reinterpret_cast<const void *const **>(q) = vtbl_3A9B04;
-            q += 0x120;
-        } while (--n);
+        reinterpret_cast<SPadVtBlock *>(p + 0x7104)->SPadVtBlock::SPadVtBlock();
     }
     VT(0x83F0, 3A9FA4);
     {
@@ -254,10 +285,7 @@ CB3Game *ConstructRaceObj(CB3Game *self)
         for (int i = 0; i < 2; i++)
             (reinterpret_cast<CPlayerFlowStorage *>(p + 0x28980 + i * 0xC50)->*ctor)();
     }
-    VT(0x2CE68, 3A9E7C);
-    *reinterpret_cast<int *>(p + 0x2D0E0) = 4;
-    *reinterpret_cast<int *>(p + 0x2D0D0) = 0;
-    *reinterpret_cast<char *>(p + 0x2D0CC) = 0;
+    reinterpret_cast<STask2CE68 *>(p + 0x2CE68)->STask2CE68::STask2CE68();
     VT(0x2D0F0, 3A9154);
     VT(0x2D2C0, 3A9AEC);
     VT(0x2D430, 3A9ACC);

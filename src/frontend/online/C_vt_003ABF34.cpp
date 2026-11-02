@@ -1108,7 +1108,11 @@ static inline int OnlineCountPlayers()
     return count;
 }
 
-// FUNCTION: 0x000a16e0 ?UpdateLatency@CB3OnlineLobbyPage@@ (NONMATCHING esc259 56 -> 26 with ddc's body (8 moved rows left, no register or operand diffs); earlier: depends on SetRowBars' convention (level=ESI in the game); loop/count/divide structure and the inlined SetRowBars(row,-1) tail match, but we keep `this` and the float constants in registers across the calls (the game reloads `this` from [ebp+8] and the constants each time) and the inlined tail copies the colour with four integer moves instead of movaps)
+// FUNCTION: 0x000a16e0 ?UpdateLatency@CB3OnlineLobbyPage@@ (NONMATCHING esc337 26 -> 14: the no-player tail is
+// SetRowBars(row, -1) through the shared OnlineNoBars helper (black built first, callback clears after it);
+// left: `shl eax,4` of row*0x50 after the black stores (game right after lea eax*5, the ClearRow 0xA2C20
+// residue) and the loop's `xorps xmm0` one row late; tried: bar offset first / `(row*5)<<4` helper (worse),
+// level as one expression with `sum +=` (worse); esc259 56 -> 26 with ddc's body (8 moved rows left, no register or operand diffs); earlier: depends on SetRowBars' convention (level=ESI in the game); loop/count/divide structure and the inlined SetRowBars(row,-1) tail match, but we keep `this` and the float constants in registers across the calls (the game reloads `this` from [ebp+8] and the constants each time) and the inlined tail copies the colour with four integer moves instead of movaps)
 // Refreshes the signal bars of the player rows from each player's lag (60..500 ms mapped to 4..0)
 // and of the own row from their mean; without players the own row has none.
 static __forceinline void OnlineNoBars(CB3OnlineLobbyPage *s, int row);
@@ -1144,15 +1148,8 @@ void CB3OnlineLobbyPage::UpdateLatency()
             break;
         }
     }
-    if (slot > -1) {
-        int row = At<int>(0x138C);
-        if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-            *(void **)((char *)this + row * 0x48 + 0x1A0) = 0;
-            *(void **)((char *)this + row * 0x48 + 0x1A4) = 0;
-            *(int *)((char *)this + (row * 5 << 4) + 0xF68) = -1;
-            ((CVec4 *)((char *)this + (row * 5 << 4) + 0xF20))->v = OnlineColour(0.0f, 0.0f, 0.0f, 1.0f).v;
-        }
-    }
+    if (slot > -1)
+        OnlineNoBars(this, At<int>(0x138C));
 }
 
 // FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (NONMATCHING esc301 24 -> 12: SetRowBars(row, -1) through the call-free OnlineClearBars helper (colour built first, `.v` copy) puts the callback clears after the colour build; written out in ClearRow's body the CVec4 is ClearRow's own aligned object and SetRowStyle 0xA28F0 / SetPlayerHeadsetStatus 0xA2760 lose their MATCH (esc198); left: `shl eax,4` of row*0x50 scheduled after the lea ecx (game right after lea eax*5) and ECX/EAX swapped in the final flag clears; tried: bar pointer first (35), flag stores swapped (19), the flags as a SetRowBlocked-style helper (12, reverted); earlier, best 24 (esc254 from ddc, was 67): SetRowLabel written out with the colour copy through the inline_depth(0) OnlineCopyColour wrapper under inline_depth(1) gives the game's one operator= call; left: SetRowBars' +0x1A0/+0x1A4 stores scheduled before the colour build (game after) and ECX/EAX swapped in the flag clears (pointer-copy form same 24))

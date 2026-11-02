@@ -790,7 +790,7 @@ struct SVoicePoolView
     int         m_30;
 };
 
-// FUNCTION: 0x001cbe00 (NONMATCHING table alloc size: game shl edi in place, ours lea eax,[edi*8]; memset/release-loop scratch regs ECX/EDX swapped; tried: node->m_next = 0 in the null arm (61->36), m_table store before memset, alloc size from m_count, memset through v->m_table; esc154: `count <<= 3` before the alloc, `count * 8` sizes, the tail with `tail->m_next` re-read for the prev link (all 36), for-loop tail through v->m_active/v->m_nodes->m_free re-reads (69); suspect: release tail is an inline list helper with a different load order; best score 36)
+// FUNCTION: 0x001cbe00 (NONMATCHING table alloc size: game shl edi in place, ours lea eax,[edi*8]; memset/release-loop scratch regs ECX/EDX swapped; tried: node->m_next = 0 in the null arm (61->36), m_table store before memset, alloc size from m_count, memset through v->m_table; esc154: `count <<= 3` before the alloc, `count * 8` sizes, the tail with `tail->m_next` re-read for the prev link (all 36), for-loop tail through v->m_active/v->m_nodes->m_free re-reads (69); suspect: release tail is an inline list helper with a different load order; esc337: the table alloc+memset as a forceinline helper on a {count, m_20, table} view (loses TU matches), `count <<= 3` into a named tbl local, the release tail as a forceinline VoiceReleaseAll(v) (no change); the tail's ECX/EDX swap is a scratch-register tie; best score 36)
 void CVoicePool::Init(int count, void *effects, int unitScale)
 {
     CONV_STACK_THIS();

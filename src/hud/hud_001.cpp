@@ -36,24 +36,28 @@ void CB3HUDCrashStyle::SetButton()
     m_centre = half + m_counter->pos;
 }
 
-// FUNCTION: 0x0004f520  (NONMATCHING: the game reads icon x/y first, keeps the sum in XMM2 across the colour work, and builds pos last; ours loads the colour before the icon; tried: pos last, colour2 first, text id local, colour first, float x local, pivot first, text id first, colour2 first then x then colour; suspect: statement order of the icon sum vs the colour Lerp (XMM2 live range); best score 48)
-void CB3HUDCrashStyle::SetLabel(bool bonus)
-{
-    float x = m_icon->size.x + m_icon->pos.x + 5.0f;
-    CVec4 colour2;
-    colour2 = g_hudManager.colourLo;
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
-    CVec2 pos(x, -10.0f);
-    CVec2 pivot(0.0f, 0.6f);
-    m_label->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot,
-                     g_textBank->strings[0x8A4 + (bonus ? 1 : 0)]);
-}
-
 // esc66 (esc44 wrapper): called straight from the aligned bodies of SetCount and Update, CrashBreakersLeft
 // 0x17E030's callee BreakerPlayedCount 0x17DEB0 lost EBX in the final link (tools/ebxhunt.py).
 static __forceinline int HudBreakersLeft(int slot)
 {
     return CrashBreakersLeft(slot, &g_breakerState);
+}
+
+// FUNCTION: 0x0004f520 (NONMATCHING esc337 48 -> 11: BEHAVIOUR FIX: the Lerp result is the second colour
+// (the game pushes its copy first, like SetCount's colourHi copy) and colourLo the first; text id as
+// `bonus ? 0x8A5 : 0x8A4` (game `add eax,0x8A4` before the scaled load); pivot declared before pos;
+// left: the 16-byte copy of the Lerp temp into colour2 stores y before x (game x first); tried:
+// `colour2 = Lerp()` assignment (12), Lerp first (17); earlier: the game reads icon x/y first, keeps the sum in XMM2 across the colour work, and builds pos last; ours loads the colour before the icon; tried: pos last, colour2 first, text id local, colour first, float x local, pivot first, text id first, colour2 first then x then colour; suspect: statement order of the icon sum vs the colour Lerp (XMM2 live range); best score 48)
+void CB3HUDCrashStyle::SetLabel(bool bonus)
+{
+    float x = m_icon->size.x + m_icon->pos.x + 5.0f;
+    CVec4 colour;
+    colour = g_hudManager.colourLo;
+    CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+    CVec2 pivot(0.0f, 0.6f);
+    CVec2 pos(x, -10.0f);
+    m_label->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot,
+                     g_textBank->strings[bonus ? 0x8A5 : 0x8A4]);
 }
 
 // FUNCTION: 0x0004f630

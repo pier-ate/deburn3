@@ -275,7 +275,10 @@ static __forceinline void CursorSetImage(CFeSpriteDef *def, const CVec2 *pos, co
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
-// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (NONMATCHING esc251: decompdecomp's body (CGt2dFrame::AddChild, CTexDict::Find, SetupFontText and SetImage inlined as forceinline helpers; returns true) and its driver (CFeTexDict::Alloc stand-in, Open's globals defined, the call on 0x556358 as OpenCarShow); was a p567 harness build of the mvploop12 draft)
+// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (NONMATCHING esc337 (45, not attempted beyond reading): every
+// difference is a scheduler/commutative-operand tie: the first text offset's x add takes offset.x as the
+// register operand (y matches the other way round), two mulss one row late, `[ebx+edx+8]` base/index order,
+// and SetImage's size.x * pivot.x loads pivot.x before the size store; esc251: decompdecomp's body (CGt2dFrame::AddChild, CTexDict::Find, SetupFontText and SetImage inlined as forceinline helpers; returns true) and its driver (CFeTexDict::Alloc stand-in, Open's globals defined, the call on 0x556358 as OpenCarShow); was a p567 harness build of the mvploop12 draft)
 // Opens the widget: two root nodes (+0x34 the sprites' parent, +0x38 the clip of the three layers at
 // (0,384) 640x32), per player a name text (strings 0x16E/0x170) on layer +0 and two "CarArrow" images
 // (dim on layer +1, white on layer +2) at g_carCursorPos.

@@ -1418,7 +1418,9 @@ void CB3PostEventComponent::Func_E8260(int index, bool up)
     }
 }
 
-// FUNCTION: 0x000e8a70 ?Func_E8A70@CFeRowItem@@QAEXMH@Z (NONMATCHING body, stores and frame match; left: (1) the first Lerp is the game's out-of-line 0x340E0 (a, b, t on the stack, out=EAX) but our COMDAT copy takes a in ECX (no harness way to give the header inline the shared convention; a second inline_depth(0) caller did not change it); (2) the inlined second Lerp spills only `a` (mov [esp+0x18],a; mov esi,[esp+0x18]; mov edi,b) where vec4.h's asm spills both; (3) y of the position temp sits at esp+0x20 (after push t) vs ours esp+0x1c; (4) `this` is now EBX directly (esc30: SetItemsOfType reached only from a provider, as from the game's 0xE8BC0; CONV_ALIGN_NEED makes this function W: its CVec2 temporaries stored straight into members did not count, so SetItemsOfType did not pad for it); tried: separate x/y stores, CVec2 temp/named, ALIGN_UNTRUSTED_CALL; sv23_05: vec4.h Lerp with `mov esi, pa` (pointer local) + `mov edi, b` (param named directly) gives the game's inlined spill pattern for the second Lerp (a spilled, b immediate) but then the first Lerp inlines too and this function goes all-register (SetItemsOfType lost); suspect: the game's Lerp header names b directly and the first call is out of line by the inliner budget; best score 30)
+// FUNCTION: 0x000e8a70 ?Func_E8A70@CFeRowItem@@QAEXMH@Z (NONMATCHING esc337: drifted to 47 with the
+// x-only CVec2 temp; `m_04->pos = CVec2(x + d, y + d)` gives the game's adjacent temp and int copies
+// (back to 30); left (1)-(3) below; body, stores and frame match; left: (1) the first Lerp is the game's out-of-line 0x340E0 (a, b, t on the stack, out=EAX) but our COMDAT copy takes a in ECX (no harness way to give the header inline the shared convention; a second inline_depth(0) caller did not change it); (2) the inlined second Lerp spills only `a` (mov [esp+0x18],a; mov esi,[esp+0x18]; mov edi,b) where vec4.h's asm spills both; (3) y of the position temp sits at esp+0x20 (after push t) vs ours esp+0x1c; (4) `this` is now EBX directly (esc30: SetItemsOfType reached only from a provider, as from the game's 0xE8BC0; CONV_ALIGN_NEED makes this function W: its CVec2 temporaries stored straight into members did not count, so SetItemsOfType did not pad for it); tried: separate x/y stores, CVec2 temp/named, ALIGN_UNTRUSTED_CALL; sv23_05: vec4.h Lerp with `mov esi, pa` (pointer local) + `mov edi, b` (param named directly) gives the game's inlined spill pattern for the second Lerp (a spilled, b immediate) but then the first Lerp inlines too and this function goes all-register (SetItemsOfType lost); suspect: the game's Lerp header names b directly and the first call is out of line by the inliner budget; best score 30)
 // Highlights one row item for `value` (0..1): grows the backdrop, moves the marker and blends the colours.
 void CFeRowItem::Func_E8A70(float value, int flag)
 {
@@ -1429,9 +1431,7 @@ void CFeRowItem::Func_E8A70(float value, int flag)
     }
     if (m_04 && m_00) {
         float d = value * 6.0f;
-        CVec2 p(m_00->pos.x + d, 0.0f);
-        m_04->pos.x = p.x;
-        m_04->pos.y = m_00->pos.y + d;
+        m_04->pos = CVec2(m_00->pos.x + d, m_00->pos.y + d);
         m_00->colour = Lerp(g_feRowColourDim, g_feWhite, value);
     }
     if (flag >= 0)
