@@ -833,7 +833,7 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
 // (esc292: MATCH by re-using `width` for the trim loop's width instead of a new local w: one variable whose
 // live range spans the whole function makes the loop's `dots + width` go to a copy (movaps xmm1,xmm2;
 // addss xmm1,xmm0), and the loop head then gets the game's alignment pad. Earlier best 18.)
-// Copies a menu string into a 9-character table slot; cuts it with "& " when wider than the box.
+// Copies a menu string into a 9-character table slot; cuts it with an ellipsis (U+2026) when wider than the box.
 const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], int narrow, const unsigned short *text)
 {
     CONV_STACK(text);
@@ -844,7 +844,7 @@ const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], 
     if (narrow)
         limit = g_feTextLimitNarrow;
     if (width > limit) {
-        float dots = HudFontTextWidth(g_font, (const unsigned short *)L"& ") * 20.0f;
+        float dots = HudFontTextWidth(g_font, (const unsigned short *)L"\x2026") * 20.0f;
         int n = 0;
         while (slot[n])
             n++;
@@ -854,7 +854,7 @@ const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], 
             slot[n] = 0;
             width = HudFontTextWidth(g_font, slot) * 20.0f;
         }
-        WStrCat(slot, (const unsigned short *)L"& ");
+        WStrCat(slot, (const unsigned short *)L"\x2026"); // U+2026 ellipsis (0x398608; esc320)
         return slot;
     }
     return text;
