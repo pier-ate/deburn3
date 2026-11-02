@@ -84,7 +84,9 @@ int CLobbyClient::ReceiveWebText()
 }
 void CLobbyClient::FreeWebText()
 {
+    // esc363: this used before and after the call (used once after it, it went to the stack, ret 4)
     char *p = (char *)this;
+    g_s0Sink[5] = p[9];
     g_s0Clob();
     g_s0Sink[3] = p[8];
 }

@@ -32,6 +32,7 @@ void *volatile g_esc558[] = { g_feCameraTarget };
 
 // 0xF0EA0 Setup is the real body now (src/frontend/widgets/C_vt_003AB558.cpp, p552).
 // 0x1C1530 CGt2dFrame::AddChild: this=EDX, returns the child in EAX.
+// esc363: the real body (render2d_005, a leaf in the game) gives this=EDX (SAME) but 0xF0EA0 291 -> 297: not kept.
 CGt2dFrame *CGt2dFrame::AddChild()
 {
     g_sink[13] = (int)this;

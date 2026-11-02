@@ -42,6 +42,8 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     return (UTF16 *)g_ecSink[13];
 }
 // 0x158AA0 GetCarId: index=ECX, returns EDX:EAX.
+// esc363: the camera_005 leaf body here and string_001's WStrNCpy below give both SAME conventions
+// (index=ECX; dst=EAX src=ECX) but 0xAEE30 stays 123 (neutral): reverted.
 CgsID GetCarId(int index) { g_ecSink[5] = index; g_ecClob(); return g_ecSink[6]; }
 // 0x158A60 FindCarIndex: cdecl.
 int FindCarIndex(CgsID id) { g_ecSink[7] = (int)id + (int)(id >> 32); g_ecClob(); return g_ecSink[8]; }

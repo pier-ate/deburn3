@@ -22,6 +22,7 @@ static void DrawC(CFeSpriteDef *spr, void *ctx) { g_lySink[2] = (int)spr; }
 PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawA, DrawB, DrawC };
 
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller-pop).
+// (esc363: string_001's matched body still had dst on the stack here and 0xCD5E0 stayed 143: caller-decided.)
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     CONV_STACK(minDigits);

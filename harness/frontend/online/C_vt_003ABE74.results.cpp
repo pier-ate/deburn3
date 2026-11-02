@@ -14,9 +14,21 @@ bool CB3TableComponent::Func_ED090(bool first, const CVec2 *anchor, const CVec2 
                                const void *table, bool flag)
 {
     CONV_STACK(anchor); CONV_STACK(pivot); CONV_STACK(size); CONV_STACK(table); CONV_STACK(flag);
-    g_rsEsc[0] = anchor; g_rsEsc[1] = pivot; g_rsEsc[2] = size; g_rsEsc[3] = table;
-    g_rsSink[0] = first + flag + *(int *)this;
+    // esc363: the game's opening (first tested at entry into m_30, this kept in EDI with ESI/EBX also live
+    // across the call); `first` used once in a sum stayed on the stack (ret 0x1C/0x18), and so did it while
+    // the four escape stores at entry held EAX/ECX/EDX: they go after the call.
+    int keep = g_rsSink[5];
+    char *p = (char *)this;
+    p[0xA] = 1;
+    p[0xB] = 0;
+    *(int *)(p + 0x30) = first ? 1 : 0;
+    if (flag)
+        *(int *)(p + 0x30) |= 2;
+    *(int *)(p + 0x1C) = 0;
+    g_rsSink[0] = *(short *)(p + 8) + 1 + keep;
     g_rsClob();
+    g_rsEsc[0] = anchor; g_rsEsc[1] = pivot; g_rsEsc[2] = size; g_rsEsc[3] = table;
+    g_rsSink[3] = *(int *)(p + 4) + keep;
     return true;
 }
 // 0xED6C0 CB3TableComponent::Func_ED6C0: this on the stack (ret 4), calls out.

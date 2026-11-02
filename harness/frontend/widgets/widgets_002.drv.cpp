@@ -120,18 +120,53 @@ void Set2DMode(int mode)
     g_clob();
     g_sk[12] += mode;
 }
+// esc363: the game shape (src/track/track_006.cpp: this kept across the per-entry calls, name re-read
+// from the stack); the g_sk/g_clob() form took this in EAX, caller-pop.
 CTexture *CTexDict::Find(const char *name)
 {
-    g_sk[10] = (int)this;
-    g_clob();
-    return (CTexture *)g_sk[10];
+    CONV_STACK(name);
+    for (int i = 0; i < count; i++) {
+        CTexture *t = entries[i].tex;
+        g_sk[11] = (int)t + (int)name;
+        g_clob();
+        if (g_sk[13] == 0)
+            return t;
+    }
+    return 0;
 }
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
-    CONV_STACK(minDigits); CONV_STACK(separator);
-    dst[0] = (UTF16)value;
-    g_clob();
-    return dst + minDigits + separator;
+    // esc363: the matched src/cg1/string/string_001.cpp leaf body (the game's is a leaf; the opaque
+    // g_clob() form had dst=ESI and value on the stack).
+    UTF16 digits[16];
+    int group  = 0;
+    int count  = 0;
+    int length = 0;
+    do {
+        unsigned rest = value / 10;
+        digits[length] = (UTF16)(value - rest * 10 + '0');
+        if (rest == 0) {
+            count++;
+            length++;
+            break;
+        }
+        if (separator != 0 && ++group == 3) {
+            group = 0;
+            digits[++length] = separator;
+        }
+        count++;
+        length++;
+        value = rest;
+    } while (count < 12);
+
+    while (minDigits > count) {
+        *dst++ = '0';
+        count++;
+    }
+    while (length > 0)
+        *dst++ = digits[--length];
+    *dst = 0;
+    return dst;
 }
 void *volatile g_pinTally = (void *)&DrawTallySprite;      // a draw callback: keeps the declared convention
 

@@ -49,6 +49,9 @@ int CBuddyClient::GetBuddyName(int index, char *out)
 // 0x1BE360 CBuddyClient::IsPending: this=ECX, name=EAX, out=ESI (caller-pop).
 int CBuddyClient::IsPending(const char *name, bool *out)
 {
+    // esc363: name before the call only + out before and after gives the game's ECX/EAX/ESI (SAME) but the
+    // caller 0xB0AC0 got worse (137 -> 179: its own counter then left the stack slot the game keeps); the
+    // game-shape body (m_118, out only after the call) put out on the stack (147). Kept the old form.
     g_bacSink[10] = (int)name << (int)this;
     g_bacClob();
     *out = name[0] != 0;

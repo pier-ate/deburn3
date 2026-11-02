@@ -152,6 +152,7 @@ CgsID CIdList::GetNthOfClass(int cls, int n)
 void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isTeam, int flag, int one,
                            CgsID car, int colour)
 {
+    CONV_STACK(screen);   // esc363: the game pushes screen too (ten dwords, ret 0x28); unpinned it went to EAX
     g_scEsc[0] = screen;
     g_sink[1] = shade + isTeam + flag + one + colour + (int)owner + (int)car;
     g_clob();

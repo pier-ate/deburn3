@@ -20,6 +20,8 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
 {
     CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
     CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
+    // esc363: storing font/text into this+0x20/+0x24 at entry (the game's opening) gives text=ECX (SAME)
+    // but 0xD6320 stays 291 (neutral): not kept.
     g_d63Sink = *(int *)font;
     g_d63Sink += (int)text;
     g_d63Clob();
@@ -38,20 +40,22 @@ C2DTexture *GetFeIcon(int id, int kind)
     g_d63Sink = id + kind;
     return g_d63Icon;
 }
+void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx) { g_d63Sink = (int)spr + (int)ctx; g_d63Clob(); }
 // 0xF9240 CFeSpriteDef::SetupIcon: id=EAX, kind=ECX, size=ESI, pivot=EDI; this, anchor, colour and
 // flag on the stack (ret 0x10).
 void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int id,
                              int kind, const CVec4 *colour, bool flag)
 {
-    CONV_STACK(anchor);
-    CONV_STACK(colour);
-    CONV_STACK(flag);
-    CONV_STACK_THIS();
-    g_d63Sink = id + kind;
-    g_d63Clob();
-    g_d63SinkF = pivot->x + size->x;
-    this->pos = *anchor;
+    // esc363: the real body (src/frontend/render/render_007.cpp; the call is the GetFeIcon leaf above, so
+    // size/pivot stay in ESI/EDI unsaved as in the game). The opaque g_d63Clob() form put size on the stack.
+    this->kind = (unsigned char)kind;
+    this->id = (unsigned char)id;
+    mode = kind == 1 ? 0xF : 0;
+    m_28 = (int)GetFeIcon(id, kind);
+    m_31 = flag;
+    pos = *anchor - *pivot * *size;
+    this->size = *size;
     this->colour = *colour;
-    this->m_31 = flag;
-    g_d63SinkF += pivot->y + size->y;
+    draw = DrawFeIconSprite;
+    invSize = CVec2(1.0f, 1.0f) / this->size;
 }

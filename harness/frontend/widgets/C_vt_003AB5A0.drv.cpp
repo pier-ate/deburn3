@@ -94,14 +94,25 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[12] = 
 #include "../../../src/net/net_004.cpp"
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_promptBoxTextH
 void *volatile g_escPrompt[] = { 0  };
+static void (*volatile g_d47Clob)();
 // 0xD4700 (this, a, b on the stack, c=EDX) and 0xD5AD0 (this=ECX): leaves of the overlay widget.
 bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 {
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS(); CONV_STACK(ab);
     ALIGN_NEED();
+    // esc363: the game's opening (a, b, c stored into m_10/m_14/m_18 at entry); summing c into a sink
+    // left it on the stack (4 dwords, ret 0x10; game c=EDX, ret 0xC).
+    char *p = (char *)this;
+    p[0xA] = 1;
+    p[0xB] = 0;
+    *(int *)(p + 0x10) = a;
+    *(int *)(p + 0x14) = b;
+    *(int *)(p + 0x18) = c;
     g_feSink[10] = a + b;
-    g_feSink[11] = c;
+    int keep = g_feSink[3];          // ESI/EBP live across a call as in the game (else c=ESI, 193/161)
+    g_d47Clob();
+    g_feSink[4] = keep + *(int *)(p + 0x1C);
     return true;
 }
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_feSink[12] <<= (int)this; g_feSink[13] = g_feSink[14] / g_feSink[15]; }

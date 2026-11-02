@@ -121,6 +121,7 @@ void CLobbyClient::ListBuddies(BuddyListCb cb, void *ctx)
     g_a8Esc[0] = (void *)cb;
     g_a8Esc[1] = ctx;
     g_a8Clob();
+    // esc363: storing this here gives the game's this=ECX (SAME) but 0xA4CB0 stays 198 (neutral): not kept.
 }
 // Virtual in the game (slot 37): address-taken, so it keeps the declared thiscall and callers load ECX.
 typedef void (CLobbyClient::*ListBuddiesFn)(CLobbyClient::BuddyListCb, void *);

@@ -33,11 +33,15 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
 {
     CONV_STACK(screen);
     W4A_NEEDS_ALIGNED();
-    g_sink[3] = a;
+    // esc363: game shape: a copied to ESI and used after the calls, b kept in EBX unsaved, EDI a constant this
+    // (tried: a third value live across -> b=EBX a=EDI 154, or a=ESI b=EBX 152; this form a=ESI b=EDI 145)
+    g_sink[3] = b;
     g_clob();
     g_sink[4] = b;
     g_clob();
+    g_sink[7] = a;
     g_sink[5] = b;
+    g_sink[6] = a;
     return true;
 }
 
