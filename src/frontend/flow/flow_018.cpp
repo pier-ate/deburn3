@@ -110,13 +110,14 @@ static __forceinline void FlowEndSequence()
     g_raceOver = false;
 }
 
-// FUNCTION: 0x0006b920 ?OnMessage@C_vt_003AC1C4@@UAEXHHHH@Z (NONMATCHING all case bodies match; block layout differs: the game has the case-7 end-of-sequence code once (non-1c case 8 jumps back into it, its SetState tail right after the slot-6 call), ours duplicates it and merges the SetState tail at the last copy; with a goto label the case-7 block moved after the non-1c switch; tried: inline helper twice, goto endSequence)
+// FUNCTION: 0x0006b920 ?OnMessage@C_vt_003AC1C4@@UAEXHHHH@Z (NONMATCHING best 290 (esc327, was 310): the game has the case-7 end-of-sequence code and the case-3/4 FlowStepB tail once each (non-1c case 8 `m_1c = 1; jmp` into the former, non-1c case 3 jumps into the latter after its `movzx ecx,[pos]` with ecx = pos): two gotos with a shared pos local give exactly that code, but ours places both labelled blocks after the non-1c case 8 (its goto becomes the fallthrough) instead of in the m_1c switch; case 2 is ONE FlowStepB call on a char local set in both arms (the compiler tail-duplicates the call; the char phi lives in [esp+0xc], hence `mov byte [esp+0xc],cl; mov edx,[esp+0xc]; push edx`), now all rows equal. Tried: the 1-byte struct param (stack copy right, but temporaries built in the arg slot: 341), `b = 7; break` into one shared switch (no jump threading: 399), non-1c switch first with the labels in the else (404), inline helper twice, goto endSequence alone. Left also: the ENTER block's `cmp [ebp+0x10],K` / `mov cl,1` scheduling)
 // State at g_menuFlow+0x240 (the message/choice screens): runs a sequence of screen codes, stepping
 // through it with the screen results.
 void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
 {
     CFlowSel1C4 *self = (CFlowSel1C4 *)this;
     CFeListPos *list = (CFeListPos *)g_fe_467730;
+    unsigned short pos;
     switch (msg) {
     case FLOW_MSG_RESULT:
         if (m_1c) {
@@ -132,24 +133,28 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
                     return;
                 }
             case 7:
+            endSequence:
                 FlowEndSequence();
                 return;
             case 3:
             case 4:
-                FlowStepB(self, false, m_18[list->pos]);
+                pos = list->pos;
+            step:
+                FlowStepB(self, false, m_18[pos]);
                 return;
             }
         } else {
             switch (b) {
             case 2:
-                if (list->Next()) {
-                    signed char code = m_18[list->pos];
-                    FlowStepB(self, false, code);
-                } else {
-                    signed char code = 3;
-                    FlowStepB(self, false, code);
-                }
+            {
+                signed char code;
+                if (list->Next())
+                    code = m_18[list->pos];
+                else
+                    code = 3;
+                FlowStepB(self, false, code);
                 return;
+            }
             case 7:
             case 11:
                 FlowStepA(self, b);
@@ -157,13 +162,12 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
             case 8:
                 if (g_game.IsShowingReplay() && !g_fe_5A3759) {
                     m_1c = true;
-                    FlowEndSequence();
-                    return;
+                    goto endSequence;
                 }
                 FlowStepA(self, b);
                 return;
-            case 3: {
-                unsigned short pos = list->pos;
+            case 3:
+                pos = list->pos;
                 if (pos == 0) {
                     if (g_fe_463D4C) {
                         g_menuFlow.SetState(kState_228, 0);
@@ -173,9 +177,7 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
                     pos--;
                     list->pos = pos;
                 }
-                FlowStepB(self, false, m_18[pos]);
-                return;
-            }
+                goto step;
             }
         }
         return;

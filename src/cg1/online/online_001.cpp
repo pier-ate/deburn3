@@ -830,8 +830,12 @@ bool CXNetLink::Func_1B6750(const char *passcode)
     return false;
 }
 
-// FUNCTION: 0x001b6840 ?Reset@SPeerSlot@@QAEXH@Z (NONMATCHING the original is straight-line code that leaves EAX untouched, with `or edx,-1` after the byte zero stores; this loop form modifies EAX, which is what the matched callers 0x1B6A90/0x1B6BC0 expect (they reload it after each call), so the explicit form regressed them; tried: explicit statements, signed-char -1 stores, literal -1, uchar zero)
-void SPeerSlot::Reset(int newId)
+// FUNCTION: 0x001b6840 ?Reset@SPeerSlot@@QAEXH@Z
+// An out-of-line inline (COMDAT): the body leaves EAX untouched, yet every caller (0x1B6900,
+// 0x1B6A90, 0x1B6BC0, 0xFDB05) reloads EAX after the call, because callers assume a COMDAT callee
+// clobbers all scratch registers (esc327; R6b). A plain definition lets them keep the slot
+// pointer in EAX. Defined here, not in netpeers.h, so the copy lands in this module.
+inline __declspec(noinline) void SPeerSlot::Reset(int newId)
 {
     unsigned char *p = (unsigned char *)this;
     *(int *)(p + 0x14) = newId;
@@ -858,11 +862,9 @@ void SPeerSlot::Reset(int newId)
     *(int *)(p + 0x24) = -1;
     *(int *)(p + 0x28) = -1;
     SPeerEndpoint *ep = ((SPeerSlotX *)this)->ep;
-    InitEndpoint(ep);
-    ep++;
-    InitEndpoint(ep);
-    ep++;
-    InitEndpoint(ep);
+    InitEndpoint(&ep[0]);
+    InitEndpoint(&ep[1]);
+    InitEndpoint(&ep[2]);
 }
 
 // FUNCTION: 0x001b7ab0 (NONMATCHING structure, unrolling x5 and registers match; the game tests the flag bytes with `test byte [m],dl` (dl=1) and clears with a memory `and byte [m],0xfe`, ours loads the byte into DL first (`mov dl,[m]; test dl,1; and dl,0xfe; mov [m],dl`); tried: volatile pointer (stops unrolling), `flags & 0xFE`, one 20-entry loop, bitfield view, volatile/char test cast)
