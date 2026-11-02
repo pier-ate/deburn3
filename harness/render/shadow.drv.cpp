@@ -18,7 +18,7 @@ struct SShadowPosVert { SShadowVec3 pos; float u, v; };
 SShadowPosVert g_shadowVerts[8];       // 0x0054F058
 struct SShadowVert { float u, v, pad[3]; };
 SShadowVert   g_shadowQuad[8];          // 0x0054F064
-unsigned long g_debugVertexShader;      // 0x00460764
+unsigned int  g_debugVertexShader;      // 0x00460764 (RwUInt32 as src/render/shadow.cpp declares it; esc350: unsigned long left it unresolved)
 void SetupBlobShadow();
 void BeginDebugDraw();
 void ResetAlphaBlend();

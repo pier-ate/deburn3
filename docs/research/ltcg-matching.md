@@ -8603,3 +8603,39 @@ to schedule around); do not generalise it as "LEAF_CLOBBER every leaf".
 Single-register clobber macros CLOB_XMM0()..CLOB_XMM7(), CLOB_ECX(), CLOB_EDX() are in harness/common/leafclob.h
 (compose exactly the game_set column).
 
+## unresaudit.py: unresolved symbols in harness links (esc350, 2026-11-03)
+
+`python tools/unresaudit.py [tu-substr ...] [--jobs 6] [--live] [--va 0x..]` -> build/reports/unresaudit.tsv
+(~1 min tree-wide at 8 jobs; a filtered run replaces only its TUs' rows). Under `// HARNESS-LINK: /FORCE:UNRESOLVED`
+(108 harness files) an unresolved symbol links to the image base 0x10000000 and LTCG compiles the call as an opaque
+cdecl external call: register params of the real callee go on the stack, a leaf's preserved registers are not known,
+and all such symbols share one address (mapping penalties in the score). The tool relinks only the TU's current
+caseN.obj (stale objects from older, larger file sets stay in build/harness/ and hid symbols from esc333's scratch
+relinks, esc335), with no recompiling: link A (/OPT:NOREF) gives the unresolved list and every definition in the file
+set; link B (the harness's own flags) gives each unresolved symbol its own stub (`/ALTERNATENAME:sym=_unres_N` to a
+non-/GL stub object) so every reference left after LTCG inlining is attributed to the function containing it.
+Columns: class MANGLE (the file set defines the same qualified name with another decoration; detail = class/struct,
+const, callconv, linkage, types), MANGLE-X (only another src TU defines that name, decorated differently), MISSING
+(hint = TUs whose file sets define it, `(src)` = that TU's own source); kind CODE/DATA; live (referenced in the built
+code after LTCG); nonmatching/matching (the TU's targets that reference it), other (stand-ins, drivers); game_conv
+(the game callee's convention from convprobe, and LEAF).
+
+First tree-wide run (2026-11-03, 522 TUs): 437 rows in 52 TUs; MANGLE 2 (both DATA), MANGLE-X 0, MISSING CODE live
+118 / dead 90, MISSING DATA live 127 / dead 100. Declarations agree tree-wide apart from the two MANGLE rows
+(render_006's g_playerCar: include/physics/corona.h says `class CCarEntity;`, every other header `struct`; shadow's
+harness `unsigned long` vs src RwUInt32 = unsigned int). After esc350: 391 rows, CODE live 98, DATA live 103.
+
+**What a fix gives (esc350, 13 TUs).** An unresolved callee whose game convention is all-stack and non-leaf
+(RwCameraEndUpdate 0x1D9280, the CRT _stricmp, CSfxPlayer::Func_141700) is already what /FORCE gives: defining it
+was neutral every time (radialblur, C_vt_003AB578, surfaces). Defining unresolved DATA was neutral or -2 (render_001
+0xF2570 495 -> 493, render2d_005, loadscreen, render_006 g_frameTime, C_vt_003AB538). The wins are callees with a
+register convention or a leaf body: C_vt_003ABF1C 0x8C920 607 -> 585 (five callees: CFeFade::Reset this=EAX,
+SetText EAX/ECX + stack, Open, Func_D4700 EDX + stack, Refresh EDI; all five call sites now as the game's),
+ai/C_vt_003A9398 0x168380 1080 -> 1045 (TestFlag ESI/ECX, LeaveSubState ESI/EDI, SetState EDI + stack, Setup,
+Start, StartTakeLoop EDI, ArmTimer leaf, PlayMenuLoop), C_vt_003AB538 0xD0890 906 -> 882 (SetupPanelEx real body,
+ESI/ECX/EDX + 3 stack), hud/C_vt_003AB32C 0x4E450 751 -> 740 (NextEntry and MeasureFontAdvance real leaf bodies:
+font=EDI, text=EDX as the game). A leaf stand-in can also cost: audio_015 CFeVoicePool::Acquire (leaf, this=ECX +
+stack) as a call-free stand-in took 0x14B600 151 -> 153 (register pressure elsewhere; reverted). So: sort the tsv by
+game_conv, take rows with `regs[...]` or LEAF first, and copy an existing stand-in from the TU named in `hint`.
+The MANGLE fixes (render_006, shadow) were neutral: both are DATA.
+

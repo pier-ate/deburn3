@@ -29,6 +29,7 @@ CVec4 g_flareA, g_flareP;
 float g_flareH, g_flareS;
 C2DTexture *g_2dBoundTexture;
 int g_rsCount, g_rsList[64], g_rsQueuedTab[256], g_rsValueTab[256];
+float g_frameTime;                      // 0x0060EA1C (esc350: was unresolved; read by 0x367C0)
 static void (*volatile g_fp)();
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);
 // esc336: g_2dBoundTexture escaped again (esc305 had removed it as DIRECT-RW; with harness_escape_c's

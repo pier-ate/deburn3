@@ -46,6 +46,9 @@ static SBlurGeometry *g_geo;
 static SBlurGeometrySrc *g_geoSrc;
 
 extern "C" RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_sinkP = camera; g_fp(); return (RwCamera *)g_sinkP; }
+// esc350: 0x1D9280 was unresolved (tools/unresaudit.py MISSING, called by 0x2F650): cdecl, camera on the stack.
+static void *volatile g_sinkEndP;
+extern "C" RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_sinkEndP = camera; g_fp(); return (RwCamera *)g_sinkEndP; }
 
 // 0x31920: view matrix in EAX, leaf-ish constant set-up.
 // SetBlurConstants (0x31920) is the real function now (p205).
@@ -155,3 +158,4 @@ extern "C" __declspec(dllexport) void HarnessEntry2(int lod)
     DrawModelAtLod(lod, (CModelBlurState *)g_modelBlurStateStorage, (CMatrix *)(g_carBlock + 0x10), g_carBlock + 0x90);
 }
 PIN_FUNC(RwCameraBeginUpdate);
+PIN_FUNC(RwCameraEndUpdate);
