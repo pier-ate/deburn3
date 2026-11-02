@@ -32,7 +32,7 @@ void CListenerRef::Update(const CVec3f *pos, float time)
 CValueDB *g_valueDB;
 CValueDB *volatile g_u2Db;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_valueDB
-void *volatile harness_escape_u2b[] = { 0};
+void *volatile harness_escape_u2b[] = { &g_valueDB };   // esc336: escaped again
 // 0x1AEE20: flags=EAX, group=ECX, name=EDX, the rest on the stack (ret 0x18).
 void CValueRegistry::RegisterFloat(const char *name, const char *group, float *var, const char *cfg,
                                    float min, float max, unsigned char count, int flags)
