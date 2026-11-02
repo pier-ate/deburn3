@@ -108,7 +108,7 @@ inline void CVehicleAudioAI::StopIdle()
     m_idleFrames = 0;
 }
 
-// FUNCTION: 0x00135900  (NONMATCHING ECX/EDX swapped between the zero register and the temporaries: game zero=ECX, loop ptr/wheels/`4`=EDX/DL, and `or bl,4` scheduled before the fades; tried: numLocal local, hoisted loop pointer, indexed loop, StopIdle call in the tail, flags-first stores, char wheels, voice load before m_idleFrames=0; suspect: regalloc tie from the byte constant 4 wanting DL; best score 40)
+// FUNCTION: 0x00135900  (NONMATCHING ECX/EDX swapped between the zero register and the temporaries: game zero=ECX, loop ptr/wheels/`4`=EDX/DL, and `or bl,4` scheduled before the fades; tried: numLocal local, hoisted loop pointer, indexed loop, StopIdle call in the tail, flags-first stores, char wheels, voice load before m_idleFrames=0; suspect: regalloc tie from the byte constant 4 wanting DL; esc331: the loop without the `numLocal > 0` guard (identical code, 40). Class: pure ECX/EDX regalloc tie; best score 40)
 void CVehicleAudioAI::Update(int a)
 {
     CRacer *racer = (CRacer *)a;

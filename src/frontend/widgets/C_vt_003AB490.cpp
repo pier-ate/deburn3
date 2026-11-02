@@ -763,7 +763,7 @@ void CB3HeadingComponent::Release()
     }
 }
 
-// FUNCTION: 0x000c8f10 ?FeTitleSetStyle@@YG_NPAVCB3HeadingComponent@@H@Z (NONMATCHING XMM numbering and store schedule: game keeps zero in XMM4 and extra in XMM5 (ours XMM3/XMM4, SetupFull here is itself NONMATCHING and clobbers fewer XMMs), pushes esi/edi after the field stores, stores the pivot (0,0) pair at [ebp-8] before the (0,y) pair; the case bodies follow the disassembly and the byte-index table/dword table are reproduced; tried: FeTitleEventTextId stand-in as a clobber (spilled extra) vs a leaf, anchor/pivot declaration order)
+// FUNCTION: 0x000c8f10 ?FeTitleSetStyle@@YG_NPAVCB3HeadingComponent@@H@Z (NONMATCHING XMM numbering and store schedule: game keeps zero in XMM4 and extra in XMM5 (ours XMM3/XMM4, SetupFull here is itself NONMATCHING and clobbers fewer XMMs), pushes esi/edi after the field stores, stores the pivot (0,0) pair at [ebp-8] before the (0,y) pair; the case bodies follow the disassembly and the byte-index table/dword table are reproduced; tried: FeTitleEventTextId stand-in as a clobber (spilled extra) vs a leaf, anchor/pivot declaration order. esc331: by 2026-11-02 only the case 6-9 tail differed (21): the game loads the icon texture into EDX after the m_14 store and computes &at (lea ecx) before pushing the colour; the `img` local loaded before the m_14 store gets the lea order right (17: the texture lands in EDI and the m_14 store sinks); img after the m_14 store or inline in the call 21. Class: register/schedule tie)
 // Activates the title widget in state `type` and builds the sprites for it: the backdrop always,
 // then (types 0-2) an arrow with its sound, (4) the banner icon, (6-9) an icon from the icon table,
 // (10-12) the caption of a style, (14) the caption text of the current event.
@@ -844,10 +844,11 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         CFeSpriteDef *spr = g_feTexDict.Alloc(tex, w->m_layer + 2);
         CVec2 size(100.0f, 100.0f);
         CVec2 pv(0.0f, 0.0f);
+        CTexture *img = (&g_feArrowTexture)[icon];
         w->m_14 = spr;
         CVec2 at(g_fe_5707BC, g_fe_5707FC);
         ((CFeSprite *)spr)->SetImage(&at, &pv, &size, (const CVec4 *)g_feCameraTarget,
-                                     (&g_feArrowTexture)[icon], &g_feIconUVs[0].uv0,
+                                     img, &g_feIconUVs[0].uv0,
                                      &g_feIconUVs[0].uv1, 0);
         break;
     }

@@ -586,37 +586,32 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
     }
 }
 
-// FUNCTION: 0x0017db20 ?BreakerSlotShare@@YGHPAUCBreakerState@@H@Z (NONMATCHING structure/stack slot and loop match; differs in total/pointer register roles (ebx/ebp swapped), (slot==0) lowered via neg/sbb vs xor/cmp-mem/sete, 0.1 constant load order; tried: 2D vs flat index, pointer vs index walk, local for slot==0, volatile slot, decl order)
+// FUNCTION: 0x0017db20 ?BreakerSlotShare@@YGHPAUCBreakerState@@H@Z (NONMATCHING structure/stack slot and loop match; differs in total/pointer register roles (ebx/ebp swapped), (slot==0) lowered via neg/sbb vs xor/cmp-mem/sete, 0.1 constant load order; tried: 2D vs flat index, pointer vs index walk, local for slot==0, volatile slot, decl order. esc331: a plain `for (i < m_numCars)` loop indexing m_cars[i] (the pointer walk is the compiler's): the game's `jbe` entry test and the EBP push after it (EBP only lives in the loop) now match, 41 -> 25. Left: the time's address lands in ECX (game EDX) and the game computes slot==0 (xor/cmp/sete) before the 0.1 comiss where ours sinks it after the ja; tried: m_times[slot][i] at every use vs a pointer (same), k inline, ternary frac, a reused flat index variable (25 each), _mm_comigt_ss (86: and-esp frame). Class: register/sink tie)
 int __stdcall BreakerSlotShare(CBreakerState *state, int slot)
 {
     CONV_STACK(slot);
-    const int *p = state->m_cars;
     int total = 0;
-    int i = 0;
-    if (state->m_numCars != 0) {
-        do {
-            int id = BreakerId(state, *p);
+    for (int i = 0; i < state->m_numCars; i++) {
+        {
+            int id = BreakerId(state, state->m_cars[i]);
             if (id > 0) {
                 bool add = true;
                 if (BreakerFlag4F8(state)) {
                     float frac = 0.0f;
-                    const float *t = &((float *)state->m_times)[slot * 0x42 + i];
-                    if (!(*t > 0.0f)) {
+                    if (!(state->m_times[slot][i] > 0.0f)) {
                         add = false;
                     } else {
                         float k = g_k3A69C4;
                         int sw = slot == 0;
-                        if (!(k > *t))
-                            frac = *t / (((float *)state->m_times)[sw * 0x42 + i] + *t);
+                        if (!(k > state->m_times[slot][i]))
+                            frac = state->m_times[slot][i] / (state->m_times[sw][i] + state->m_times[slot][i]);
                         id = (int)((float)id * frac);
                     }
                 }
                 if (add)
                     total += id;
             }
-            i++;
-            p++;
-        } while (i < state->m_numCars);
+        }
     }
     return total;
 }

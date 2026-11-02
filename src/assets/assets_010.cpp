@@ -26,9 +26,10 @@ static __forceinline CgsID CourseOf(int entry)
 }
 
 // FUNCTION: 0x00157940
-// `inline`: GetCourseStatus below inlines it; other modules call this copy (entry=EAX).
+// Other modules call this copy (entry=EAX); GetCourseStatus below expands IsInRegionB, its twin
+// with each case as an `if` (esc331: the game branches straight to the loop's continue).
 // Returns char, not bool: a bool return zero-extends (xor eax,eax before sete) here.
-inline char IsInRegion(int entry, int region)
+char IsInRegion(int entry, int region)
 {
     char name[16];
     CgsIDToString(g_vehicleIds[entry], name);
@@ -101,6 +102,28 @@ int GetCourse(int region, int entry)
 
 struct SProfileRecord;
 
+// IsInRegion's inline twin in GetCourseStatus (an `if` per case: no shared sete tail).
+static __forceinline bool IsInRegionB(int entry, int region)
+{
+    char name[16];
+    CgsIDToString(g_vehicleIds[entry], name);
+    switch (region) {
+    case REGION_US:
+        if (name[6] == 'U')
+            return true;
+        break;
+    case REGION_EU:
+        if (name[6] == 'E')
+            return true;
+        break;
+    case REGION_AS:
+        if (name[6] == 'A')
+            return true;
+        break;
+    }
+    return false;
+}
+
 // Placeholder: the profile's per-entry completion counts (signed bytes at +0x3CF).
 static inline bool HasCompleted(SProfileRecord *profile, int entry)
 {
@@ -114,7 +137,7 @@ static inline bool HasCompleted(SProfileRecord *profile, int entry)
 int  Func_1E050();                                              // 0x0001E050 (profile_001)
 bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x); // 0x0001E2B0 (profile_001)
 
-// FUNCTION: 0x00157b40 GetCourseStatus (NONMATCHING allocation: the original keeps profile in EBX (caller sets ebx; not a declared register param) and region/course on the stack ([+4],[+8]); ours homes region in EBX and the inlined IsInRegion bool tail-merges into sete/test where the game branches on the switch. tried: CONV_STACK on region / course / both (both and region-only 100, course-only 77 = kept), a named region copy and a profile copy (77 each), nested IsInRegion guard (77); esc265: every test as its own nested if (ddc's shape), no CONV_STACK, Func_1E2B0's result in a local: 77 -> 40 (ddc's 36 tests `status != 2` before the Func_1E2B0 result: not the game's logic, which sets 2 whenever 0x1E2B0 is true (0x157BE7), not ported); an int local for the +0x3CF byte (for the game's movsx) also 40, reverted; suspect: the switch in IsInRegion is branch-tested in the game but tail-merged here; best score 40)
+// FUNCTION: 0x00157b40 GetCourseStatus (NONMATCHING allocation: the original keeps profile in EBX (caller sets ebx; not a declared register param) and region/course on the stack ([+4],[+8]); ours homes region in EBX and the inlined IsInRegion bool tail-merges into sete/test where the game branches on the switch. tried: CONV_STACK on region / course / both (both and region-only 100, course-only 77 = kept), a named region copy and a profile copy (77 each), nested IsInRegion guard (77); esc265: every test as its own nested if (ddc's shape), no CONV_STACK, Func_1E2B0's result in a local: 77 -> 40 (ddc's 36 tests `status != 2` before the Func_1E2B0 result: not the game's logic, which sets 2 whenever 0x1E2B0 is true (0x157BE7), not ported); an int local for the +0x3CF byte (for the game's movsx) also 40, reverted; suspect: the switch in IsInRegion is branch-tested in the game but tail-merged here; best score 40. esc331: the IsInRegionB twin (each case an `if ... return true; break;`) branches like the game: 40 -> 37 (the shared IsInRegion body in that form breaks the out-of-line 0x157940: 39). Left: register-param choice only: LTCG gives region EBX (ours) where the game gives profile EBX and reloads region from [esp+0x2c] each iteration; declaration order (region, course, profile) with the driver updated 37 (no effect = body cause, esc224), CONV_STACK region+course 62 (region still cached in EBX), int local for the +0x3CF byte 37. Class: param-register tie)
 // Status of a course over the entries that run on it: 0 none, 1 some open, 2 one complete,
 // 4 all done (placeholder reading).
 int GetCourseStatus(SProfileRecord *profile, int region, int course)
@@ -122,7 +145,7 @@ int GetCourseStatus(SProfileRecord *profile, int region, int course)
     int status = 0;
     int x = Func_1E050();
     for (int i = 0; i < kNumUnlockables; i++) {
-        if (IsInRegion(i, region)) {
+        if (IsInRegionB(i, region)) {
             if (IsOnCourse(region, i, course)) {
                 if (!IsLocked(i)) {
                     if (!HasCompleted(profile, i)) {

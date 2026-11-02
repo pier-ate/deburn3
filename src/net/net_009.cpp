@@ -43,7 +43,7 @@ unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window
     return a - b;
 }
 
-// FUNCTION: 0x000FBE80  (NONMATCHING: original keeps ip on the stack with this=EDX, loads byte 2 from [esp+a], and does shr 24 + redundant and; tried: byte pointer to &ip (45), pointer for b[2] only (46), (int) shift (46), unsigned short hi split (44, ip goes to a register, ret without 4), bitfield octets 46 (esc265); unsigned short lo for the low two bytes (esc265, from ddc, whose `addr = lo` store is not the game's) 42; suspect: ip address-taken partially plus shr/and quirk; best score 42)
+// FUNCTION: 0x000FBE80  (NONMATCHING: original keeps ip on the stack with this=EDX, loads byte 2 from [esp+a], and does shr 24 + redundant and; tried: byte pointer to &ip (45), pointer for b[2] only (46), (int) shift (46), unsigned short hi split (44, ip goes to a register, ret without 4), bitfield octets 46 (esc265); unsigned short lo for the low two bytes (esc265, from ddc, whose `addr = lo` store is not the game's) 42; suspect: ip address-taken partially plus shr/and quirk; esc331: the plain `addr != ip` / `(ip >> n) & 0xFF` form 46 and moves this to ECX (the lo split is what keeps this=EDX), `ip / 0x1000000 % 0x100` division form 46 (same code: the redundant `and` is not a late-lowered modulo); same open puzzle as IpToString 0xFBE20; best score 42)
 void CNetPlayerAddr::SetAddress(unsigned int ip)
 {
     if (ip != addr) {
