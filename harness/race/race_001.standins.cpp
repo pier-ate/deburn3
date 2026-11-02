@@ -227,6 +227,9 @@ PIN_FUNC(KeyLookup);
 // 0x164DB0: this=ESI (a direction), two stack args, ret 8, result in XMM0.
 // 0x159D60 CCamRig::Start: this on the stack, mode=EAX, owner=ECX, pos=EDX, five more stack args, ret 0x18; 8-aligned frame.
 #include "camera/C_vt_003A93D0.h"
+// esc353: still two register params here (pos pushed) whatever the body: field stores like the real
+// body, `this` live across the call, no `this` use, ALIGN_NEED on/off, an aligned local, `a` unpinned;
+// without CONV_STACK_THIS LTCG gives this=ESI, mode=EAX, owner=ECX (pos still on the stack).
 void CCamRig::Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f, int b, int c, bool flag)
 {
     CONV_STACK_THIS();

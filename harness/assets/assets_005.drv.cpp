@@ -18,11 +18,15 @@ void TransformPointsSSE(const CMatrix *model, CVec4 *out, const CVec4 *bones, in
 }
 PIN_FUNC(TransformPointsSSE);
 
+// 0x14090: this=EDI, colour on the stack, ret 4. esc353: the loop counter takes ESI so `this` lands in
+// EDI as in the game (the old body gave this=ESI); same form as harness/assets/assets_004.drv.cpp.
+static volatile int g_lineCount;
 void CLine3D::Draw(const CColourF *colour)
 {
     CONV_STACK(colour);
-    g_fp();
     g_s = (int)colour;
+    for (int k = g_lineCount; k < 3; k++)
+        g_fp();
     a.x = b.y;
     g_fp();
     b.x = a.y;

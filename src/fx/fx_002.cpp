@@ -102,30 +102,31 @@ struct CHudCar
 extern char g_tagText[];                // 0x00735550 (text/tag block handed to DrawTag)
 struct CTagViewRaw { char pad[0x68]; SFxCarVecs *m_pos; };    // CViewCamera: +0x68 -> object with a position at +0x30
 
-// FUNCTION: 0x0017e2f0 ?Draw@CRacerTags@@QAE_NXZ (NONMATCHING frame 0x534 vs 0x564 (game has 3 more CVec4 slots); ring walk now keyed on the m_recentCars pointer (cp++, age = ((float*)cp)[8]) which fixed the induction pointer; tried: viewPos copy-construct vs assign, CTagEntry.age int->float, index-form times pointer (worse 83), direct _mm_sub on car pos (206), age-before-carPos (126), distance inline (78), ents declared first (78); suspect: a missing block-scope CVec4 temp in the game's car branch; best score 78)
+// FUNCTION: 0x0017e2f0 ?Draw@CRacerTags@@QAE_NXZ
+// esc353: ents is sized 0x42 (the game's frame); the ring slot is read twice (test, then car) so the
+// strength-reduced pointer is based at m_recentCars, and distance is stored before car so the entry
+// pointer is based at +0 (LTCG bases an induction pointer on the SECOND reference in source order).
 bool CRacerTags::Draw()
 {
     C_vt_003B122C *s = (C_vt_003B122C *)this;
-    CTagEntry ents[64];
+    CTagEntry ents[0x42];               // one per tracked car (m_cars[0x42]); the game's frame is sized for 0x42
     float now = g_audioTime;
     CVec4 viewPos;
     viewPos = ((CTagViewRaw *)g_currentView)->m_pos->v30;
     int n = 0;
     bool drew = false;
-    int *cp = s->m_recentCars;
-    for (int k = 0; k < 8; k++, cp++) {
-        SFxCar *car = (SFxCar *)*cp;
-        if (car) {
+    for (int k = 0; k < 8; k++) {
+        if (s->m_recentCars[k]) {
+            SFxCar *car = (SFxCar *)s->m_recentCars[k];
             CVec4 carPos = car->m_vecs->v30;
             CVec4 d;
             d.v = _mm_sub_ps(carPos.v, viewPos.v);
             int idx = BreakerFindCarIdx(s, (int)car);
-            float dist = d.Length();
+            ents[n].distance = d.Length();
             ents[n].car = car;
-            ents[n].distance = dist;
             ents[n].value = s->m_ids[idx];
             ents[n].index = k;
-            ents[n].age = now - ((float *)cp)[8];
+            ents[n].age = now - s->m_recentTimes[k];
             n++;
         }
     }

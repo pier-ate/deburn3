@@ -37,14 +37,7 @@ char g_tagText[0x40];
 void HudBeginBatch() { g_opaque(); g_sink += 3; }
 void Set2DMode(int mode) { g_sink = mode; g_opaque(); g_sink += mode; }          // 0x1C82E0 (mode=ESI)
 void Set2DStateB(int index) { g_sink = index + 1; g_opaque(); g_sink += index; } // 0x1C83D0 (index=ESI)
-const void *volatile g_qsortBase;
-extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))
-{
-    g_qsortBase = base;
-    g_sink = (int)n + (int)size;
-    g_qsortBase = (const void *)cmp;
-    g_opaque();
-}
+// qsort (0x2434C0): harness/fx/fx_002.qsort.nogl.cpp (non-LTCG, keeps cdecl; esc353).
 // 0x18EF10 CHudCar::DrawTag: this=ESI, idx=EAX, rest on the stack, ret 0x10.
 struct CHudCar { void DrawTag(int idx, void *tags, int money, float scale, bool flag); };
 void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
@@ -53,12 +46,12 @@ void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
     CONV_STACK(money);
     CONV_STACK(scale);
     CONV_STACK(flag);
-    g_sink = idx;
-    g_opaque();
-    g_sink += (int)this;
+    // idx (EAX in the game) is read before the first call only, so LTCG keeps it in a scratch register (esc353).
     ((int *)this)[1] = idx;
     g_opaque();
-    ((int *)this)[2] = idx;
+    g_sink += (int)this;
+    g_opaque();
+    ((int *)this)[2] = 1;
     g_sink += (int)this;
 }
 void Flush2D() { g_opaque(); g_2dBatchCount = 0; }

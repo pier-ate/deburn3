@@ -1102,7 +1102,22 @@ struct CFlowKeyCar
     CFlowKeyLive *m_live;               // +0x204
 };
 
-// FUNCTION: 0x001655a0 (NONMATCHING: frame, prologue, switch table, Func_166C90 call and the rig->Start(...) argument values agree; differs in (1) the ClampF operand slots / the clamp result is copied to a second slot instead of staying in [esp+0x10], (2) constants loaded through XMM0 one by one in the original but via XMM1 here, (3) the Start stand-in (this on the stack, mode=EAX, owner=ECX, pos=EDX) takes pos on the stack in the harness, so the push list is one longer; tried: pos as plain struct (loses the and-esp frame and still pos on stack), ClampF with a pre-initialised hi local, stand-in operand orders; hk4_31: hi/lo/raw locals (78), decl-then-assign (78), MaxF+MinF helpers (109), ternary clamp (114), saved fov copy (78); suspect: ClampF's asm result temp `r` gets its own slot and is copied into fov before the switch (the game writes the clamp straight into fov at [esp+0xC]); best score 78)
+// ClampF writing its result straight into the caller's variable (esc353: the game's maxss/minss result
+// lands in fov's own slot, not in an asm temporary copied afterwards).
+#if defined(_M_IX86)
+#define ClampInto(r, x, lo, hi)                 \
+    {                                           \
+        float clamp_lo = (lo), clamp_x = (x);   \
+        __asm movss xmm0, clamp_x               \
+        __asm maxss xmm0, clamp_lo              \
+        __asm minss xmm0, hi                    \
+        __asm movss r, xmm0                     \
+    }
+#else
+#define ClampInto(r, x, lo, hi) ((r) = ClampF((x), (lo), (hi)))
+#endif
+
+// FUNCTION: 0x001655a0 (NONMATCHING esc353: 78 -> 23 with ClampInto (the clamp asm writes fov itself; lo temp before x), which also fixed the switch's XMM0 constant loads; left: (a) the Start stand-in passes pos on the stack (game EDX; see the stand-in's note: no stand-in body tried gives three register params), (b) Func_166C90's key pointer formed as mov esi/add esi,0x30 (game mov eax/lea esi,[eax+0x30]). Before: differs in (1) the ClampF operand slots / the clamp result is copied to a second slot instead of staying in [esp+0x10], (2) constants loaded through XMM0 one by one in the original but via XMM1 here, (3) the Start stand-in (this on the stack, mode=EAX, owner=ECX, pos=EDX) takes pos on the stack in the harness, so the push list is one longer; tried: pos as plain struct (loses the and-esp frame and still pos on stack), ClampF with a pre-initialised hi local, stand-in operand orders; hk4_31: hi/lo/raw locals (78), decl-then-assign (78), MaxF+MinF helpers (109), ternary clamp (114), saved fov copy (78); suspect: ClampF's asm result temp `r` gets its own slot and is copied into fov before the switch (the game writes the clamp straight into fov at [esp+0xC]); best score 78)
 // Restarts the camera rig in the next of the four shot modes (this=EDI; rig and owner on the stack, ret 8): the
 // owner's speed-scaled range (clamped to 8..30) shapes the offset z of modes 0 and 2/3, and the mode advances.
 void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
@@ -1112,7 +1127,8 @@ void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
     CVec4 pos;
     char *ownerCtx = *(char **)((char *)owner + 0x40);
     float hi = g_k3A7964;
-    float fov = ClampF(*(float *)(ownerCtx + 0xBC) * *(float *)((char *)owner + 0x54) * 1.5f, 8.0f, hi);
+    float fov;
+    ClampInto(fov, *(float *)(ownerCtx + 0xBC) * *(float *)((char *)owner + 0x54) * 1.5f, 8.0f, hi);
     switch (m_24) {
     case 0:
         pos.x = 11.0f;
