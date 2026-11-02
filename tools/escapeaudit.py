@@ -78,6 +78,8 @@ Usage:
     python tools/escapeaudit.py --reescape frontend/flow/flow_003.cpp [--only g_a,g_b] --tag esc312
         # put back entries an `escNNN: not escaped` comment lists (default: those the last .tsv classes
         # FIELD-OF-ADDR-TAKEN / ADDR-TAKEN); --undo-reescape <tu> undoes it from build/escapeaudit_bak_reescape/
+        # (esc360) names no code mentions any more (retired: g_entityClockFlag) are reported and left in the note;
+        # entries go after the array's last CODE token, so a trailing comma or comment is safe (tools/test_escapeaudit.py)
 Then run `python tools/progress.py --no-map <tu>` and compare the TU's MATCH set (esc305 kept removals that
 lost nothing).
 """
@@ -593,6 +595,42 @@ BAK_RE = os.path.join(ROOT, "build", "escapeaudit_bak_reescape")
 NOTE_RE = re.compile(r"^([ \t]*)// (esc\d+): not escaped \(game never takes the address[^\n]*?\): ([^\n]*)\n", re.M)
 
 
+def _last_code_index(s):
+    """Index of the last character of s outside // and /* */ comments that is not whitespace (-1 if none)."""
+    last, i, n = -1, 0, len(s)
+    while i < n:
+        if s.startswith("//", i):
+            j = s.find("\n", i)
+            i = n if j < 0 else j
+        elif s.startswith("/*", i):
+            j = s.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        else:
+            if not s[i].isspace():
+                last = i
+            i += 1
+    return last
+
+
+def append_entries(arr, names):
+    """`arr` (a whole `void *volatile X[] = { ... };` declaration) with `&name` entries appended to its initialiser.
+    A `{ 0 }` placeholder is replaced. Otherwise the separator is decided by the last CODE character before the
+    closing brace, so a trailing comma or comment after the last entry is handled (esc339/esc360: `&g_a, /* note */
+    };` used to become `&g_a, /* note */, &g_b }`, C2143, and a trailing `// note` swallowed the new entries)."""
+    ents = ", ".join("&" + n for n in names)
+    z = re.search(r"\{\s*0\s*\}", arr)
+    if z:
+        return arr[:z.start()] + "{ " + ents + " }" + arr[z.end():]
+    k = arr.rindex("}")
+    i = _last_code_index(arr[:k])
+    sep = "" if i < 0 or arr[i] in "{," else ","
+    tail = arr[i + 1:k].rstrip()           # comments between the last entry and the brace stay where they are
+    if re.search(r"//[^\n]*$", tail):      # a trailing line comment: the new entries go on their own line
+        ind = re.match(r"[ \t]*", arr).group(0)
+        return arr[:i + 1] + sep + tail + "\n" + ind + "    " + ents + "\n" + ind + arr[k:]
+    return arr[:i + 1] + sep + tail + " " + ents + " " + arr[k:]
+
+
 def reescape(tu, only, tag):
     """Put back entries an earlier --unescape removed: for each `// escNNN: not escaped (...): a, b` comment in
     the TU's harness files, the names in `only` (default: every listed name the last .tsv now classes
@@ -607,6 +645,20 @@ def reescape(tu, only, tag):
                 r["tu"] == key}
     tu = tu.replace("\\", "/")
     base = os.path.join(ROOT, "harness", os.path.splitext(tu)[0])
+    # (esc360) a name an old note lists may since have been retired (esc315: g_entityClockFlag became
+    # g_raceClock.m_running; re-escaping it gave C2065): keep only names some code (not a comment) still mentions
+    code = []
+    for p in ([os.path.join(ROOT, "src", tu)] + glob.glob(base + ".*") +
+              glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) +
+              glob.glob(os.path.join(ROOT, "harness", "**", "*.h"), recursive=True)):
+        if os.path.isfile(p):
+            with open(p, encoding="utf-8", errors="replace") as f:
+                code.append(strip_comments(f.read()))
+    code = "\n".join(code)
+    gone = {n for n in only if not re.search(r"\b%s\b" % re.escape(n), code)}
+    if gone:
+        print("not re-escaped (no declaration left; retired name?): %s" % ", ".join(sorted(gone)))
+        only = set(only) - gone
     # (esc329) drop older backups of this TU so --undo-reescape restores only what this run changed
     for old in glob.glob(os.path.join(BAK_RE, "harness", os.path.splitext(tu)[0]) + ".*"):
         os.remove(old)
@@ -633,18 +685,7 @@ def reescape(tu, only, tag):
             continue
 
         def put(m):
-            back = m.group(1).split("\x01")
-            arr = m.group(2)
-            ents = ", ".join("&" + n for n in back)
-            z = re.search(r"\{\s*0\s*\}", arr)
-            if z:
-                arr = arr[:z.start()] + "{ " + ents + " }" + arr[z.end():]
-            else:
-                k = arr.rindex("}")
-                pre = arr[:k].rstrip()
-                sep = "" if pre.endswith("{") else ","
-                arr = pre + sep + " " + ents + " " + arr[k:]
-            return arr
+            return append_entries(m.group(2), m.group(1).split("\x01"))
 
         t3 = re.sub(r"\x00([^\x00]*)\x00((?:[ \t]*//[^\n]*\n)*[^\n]*?void\s*\*\s*(?:const\s+)?volatile\s+\w+\s*"
                     r"\[[^\]]*\]\s*=\s*\{.*?\}\s*;)", put, t2, flags=re.S)

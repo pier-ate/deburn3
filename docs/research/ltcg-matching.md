@@ -8708,3 +8708,43 @@ Measured stand-in fixes (harness --score all per TU, MATCH counts unchanged):
   before prose addresses in the comment line above it (modec.v02.standins.h cited callers 0x27DE0, ...);
   tools/test_standinaudit.py test_hex_suffix_name_beats_prose_caller.
 
+## constset.py, constdiff.py, deadscan.py, driftnotes.py: constant, dead-copy and drift leads (esc349/esc345, tools in esc360)
+
+esc349 audited the decompdecomp-imported bodies with three scratch scripts; esc360 made them committed, read-only
+tools (paths through tools/repo_paths.py, tests in tools/test_constscan.py) and rewrote esc345's drift script.
+
+- `tools/constset.py [VA ..] [--tu S] [--vas-from F.json]`: per NONMATCHING function, the float values its float
+  instructions read from absolute addresses, game (.rdata 0x380000-0x3B2360 only) vs our last harness build
+  (read-only DLL sections), as value multisets regardless of alignment -> build/reports/constset.tsv
+  (game_only / ours_only / count_diff). It is a lead list, not a bug list: of esc349's 31 rows on the imported
+  set none was a bug (inlined helpers carry their own constants, `c/128` compiles to `*0.0078125` where the game
+  divides by a 128 splat (0x367C0), a `.data` g_k global holds the same value (0x154800)). Rows go stale as
+  sources change (esc351: the vehicle/surfaces rows were from old builds): re-run it on current builds first.
+  2026-11-03 tree-wide: 125 functions (~1 s, no compile).
+- `tools/constdiff.py <rev> [..] | --revs-file F [--va ..] [--changed-only]`: for each FUNCTION body a commit
+  changed, float literals / g_k<addr> pool values / integer literals before vs after (git history only). Use it
+  after an import or a large rewrite to see whether a constant was dropped (esc349's 35 import commits: 165 bodies
+  with a changed constant set, e.g. 0x169D70's dropped AbsInt, restored in esc345; 0xFF270/0x103660 moved 65536 and
+  1/65536 between each other).
+- `tools/deadscan.py [tu-substr ..] [--va ..] [--kinds all]`: text heuristics for DEAD-COPY (a struct local only
+  ever stored into: the 0x2F380 / 0x35A80 behaviour bugs), TAIL-STORE (last use is a member store), BOOLIDX
+  (`[(bool)3]`, 0x10EFB0) and, with `--kinds all`, UNUSED. Most rows are fine: 0x135350 (the game copies too,
+  rep movsd 0x135462), 0x3D690 (the address escapes), 0x313E0 (a deliberate named store), 0x163630 (Hermite: the
+  dead copy is what MATCHes, see its PORT note). 2026-11-03: 8 DEAD-COPY, 9 TAIL-STORE, 0 BOOLIDX.
+- `tools/driftnotes.py [--min 5] [--scores F] [--all] [-v]`: NONMATCHING functions whose scores.tsv score is
+  worse than the LATEST score their own annotation records. The esc345 script took the minimum of every number
+  after `best` or `->` in the annotation and the description below it, so 49 rows were mostly false: a state
+  sequence in the description (`0 -> 1 -> 2 -> 4`, 0x175B10), diff-line counts (`diff lines 317 -> 309`, 0xD0890;
+  `3401 -> 3372 diff lines`, 0x1434E0), another function's score (`0x15F10 559 -> 557`, `Func_166DA0 costs it
+  31 -> 54`), never-landed variants (`measured with /DXBL_POLLAUTH_DRAFT ...: 244 -> 85`, 0x96520; `best score 0
+  with header change`, 0x340E0), an older best superseded by a later note (0x509B0 `best score 7` then `(score
+  15)`), and above all a scores.tsv older than the note (the escalation that wrote `74 -> 28` ran after the
+  scoring run). Now: only the NONMATCHING parenthetical is read; the latest event wins (highest escNNN tag before
+  it, then position: notes are sometimes prepended, `(NONMATCHING esc344 68 -> 10: ... best score 68)` 0x53A10);
+  unit words, other addresses and unlanded-variant words (would, if, /D, reverted, worse, lost, instead, costs) in
+  the same `;` clause drop an event; functions whose TU (src + harness files) is newer than the scores file are
+  skipped (`--all` shows them as STALE) and MATCHes too. On 2026-11-03 against the 2026-11-02 18:43 scores.tsv all
+  31 remaining rows were STALE (0 live); against the ai/ part of the running scoreall (`--scores
+  build/scoreall_partial.json`) 0 rows. Cannot tell: a best measured against a stand-in later made faithful
+  (esc345: such a best doesn't count) or a never-landed variant described without one of the marker words.
+
