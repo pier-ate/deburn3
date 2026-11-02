@@ -490,7 +490,7 @@ bool COnlineScreen3AC094::Func_AF090()
     return true;
 }
 
-// FUNCTION: 0x000af380 ?UpdateList@COnlineScreen3AC094@@ (NONMATCHING the game's strength-reduced base pointer is the sprite array (+0xBE4, text at -0x384, other at -0x5D8) and its WStrCpy copy uses the dst-src offset form; ours bases on m_text and walks both; game also reloads `this` from [ebp+8] after the textbank load (ebx reused); tried: baseline, sprite local first, three pointer walks (sp/tp/op), sprite-only walk, sprite pointer per row (&m_sprites[i]), index as i+m_index-3; CONV_STACK_THIS on the baseline and sprite-walk forms (tie / 122); best score 74)
+// FUNCTION: 0x000af380 ?UpdateList@COnlineScreen3AC094@@ (NONMATCHING the game's strength-reduced base pointer is the sprite array (+0xBE4, text at -0x384, other at -0x5D8) and its WStrCpy copy uses the dst-src offset form; ours bases on m_text and walks both; game also reloads `this` from [ebp+8] after the textbank load (ebx reused); tried: baseline, sprite local first, three pointer walks (sp/tp/op), sprite-only walk, sprite pointer per row (&m_sprites[i]), index as i+m_index-3; CONV_STACK_THIS on the baseline and sprite-walk forms (tie / 122); best score 74; esc348: 74 -> 28 with a `dst = m_text[i]` local read before the text test (the game loads it once before `je`; gives the dst-src offset WStrCpy loop) and `*sp` in the clear branch too (the sprite array becomes the strength-reduced base, +0xBE4); left: register roles only, the call to Func_AEE30 (game index=EAX from EBX, ours ECX) follows 0xAEE30's own this/index swap (see its note), so fix 0xAEE30's convention first)
 // Fills the seven rows around the selected caption: the text, and a colour that fades with the
 // distance from the middle row; rows outside the list are cleared.
 void COnlineScreen3AC094::UpdateList()
@@ -498,14 +498,15 @@ void COnlineScreen3AC094::UpdateList()
     CONV_STACK_THIS();
     for (int i = 0; i < 7; i++) {
         CFeSpriteDef **sp = &m_sprites[i];
-        int index = m_index + i - 3;
+        int index = i + m_index - 3;
         if (index >= 0 && index < 15) {
             const UTF16 *text = g_textBank->strings[s_captionIds[index]];
+            UTF16 *dst = m_text[i];
             if (text) {
-                WStrCpy(m_text[i], text);
+                WStrCpy(dst, text);
             } else {
-                m_text[i][0] = '?';
-                m_text[i][1] = 0;
+                dst[0] = '?';
+                dst[1] = 0;
             }
             Func_AEE30(index, m_other[i], 1);
             CVec4 colour;
@@ -518,13 +519,13 @@ void COnlineScreen3AC094::UpdateList()
         } else {
             m_text[i][0] = 0;
             m_other[i][0] = 0;
-            if (m_sprites[i]) {
+            if (*sp) {
                 CVec4 colour;
                 colour.x = 0.0f;
                 colour.y = 0.0f;
                 colour.z = 0.0f;
                 colour.w = 0.0f;
-                m_sprites[i]->colour = colour;
+                (*sp)->colour = colour;
             }
         }
     }
