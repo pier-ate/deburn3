@@ -548,10 +548,18 @@ void CB3OnScreenKeyboardComponent::Func_CFA90(unsigned short key)
     }
 }
 
-// FUNCTION: 0x000cfde0 ?Func_CFDE0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING one load/add order in the loop head: the game loads cursor (EDX) then end (EAX) and does add edx,2; ours loads cursor into EAX and uses lea edx,[eax+2]; everything else identical; tried: ++Raw, Raw()++, cur/end locals, cur+1 local, WStrLen on the raw field vs local start, while(width-call) loop, `Raw += 1; if (Raw(D0) == Raw(CC))` (registers right but the store moves above the end load: score 12), end local first; sv68_10: `D0 == ++CC` (this moves to ESI, 59), cur=CC+1 locals passed to CopyText (37), `cur++` local (37: add order right but the copy loop takes end in EDX and indexes [ecx+eax+2]); suspect: scheduler order of the CC store vs D0 load, maybe a different loop shape; best score 7)
+// FUNCTION: 0x000cfde0 ?Func_CFDE0@CB3OnScreenKeyboardComponent@@QAEXXZ
 // Shows one more character of the text (scrolling the window start on by up to ten when the
 // cursor sat at its end), then shortens the start of the window until the line fits the limit.
-// this=EBX.
+// this=EBX. The trim loop reads and writes the window through one view pointer: with Raw<>() at
+// each access the cursor is kept in its own register (`lea edx,[eax+2]`, esc323).
+struct SKeyboardTextWindow
+{
+    char   pad[0x30CC];
+    UTF16 *windowStart;                 // +0x30CC first visible character
+    UTF16 *windowEnd;                   // +0x30D0 last visible character
+    UTF16 *text;                        // +0x30D4
+};
 void CB3OnScreenKeyboardComponent::Func_CFDE0()
 {
     UTF16 buf[64];
@@ -573,12 +581,12 @@ void CB3OnScreenKeyboardComponent::Func_CFDE0()
     WStrNCpy(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
     float limit = g_feTextRightEdge - 5.0f;
     float width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
+    SKeyboardTextWindow *w = (SKeyboardTextWindow *)this;
     while (width > limit) {
-        UTF16 *cur = Raw<UTF16 *>(0x30CC);
-        Raw<UTF16 *>(0x30CC) = cur + 1;
-        if (Raw<UTF16 *>(0x30D0) == cur + 1)
+        w->windowStart++;
+        if (w->windowEnd == w->windowStart)
             break;
-        CopyText(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
+        CopyText(buf, w->windowStart, (int)(w->windowEnd - w->windowStart) + 1);
         width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
     }
 }

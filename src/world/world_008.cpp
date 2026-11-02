@@ -274,7 +274,10 @@ bool CTrafficJunction::LaneClear(int lane)
     return p > maxP;
 }
 
-// FUNCTION: 0x0019c250 (NONMATCHING score 7; esc265 (ddc's body): path as m_lanes->path[lane] + g_trafficPaths, maxParam read inside the g_laneCars index, GetTrafficCar(next) repeated in the nested ifs: 41 -> 7; left: the last GetTrafficCar's `add eax,g_trafficCars` is a lea here (and the jcc offsets it shifts). Older notes: score 41;LaneClear 0x19C1F0 is the open cause: it must clobber ECX so lane moves to ESI across the call (not yet reproduced: best LaneClear 61); tried in FirstCar: ifelse next, direct car ptr (no change). Older note: p478: root cause is LaneClear 0x19C1F0's body, not this function's boundary; the game's LaneClear clobbers ECX (cvttss2si ecx; setg al) so lane must live in ESI across the call, ours uses EDX/EBX and leaves ECX intact so LTCG keeps lane in ECX; 3 LaneClear variants (maxP first, early return) did not get closer. caller of the unmatched LaneClear: the game keeps this in EDI and lane in ESI and loads minParam before maxParam; mine takes this in ESI/lane ECX; tried: minP/maxP local order, GetTrafficCar form; esc135: the lane car's `ahead` read through GetTrafficCar(c)->ahead gives the game's `add eax,g_trafficCars; mov al,[eax+0x45]` (51 -> 41); the final GetTrafficCar's `test eax,eax` is the open 0x1A8EE0 cause)
+// FUNCTION: 0x0019c250
+// esc323: the car is GetTrafficCar() of the ahead/first-car byte in each arm of an if/else (as 0x1A8EE0 writes
+// it), tested once after the join: the join keeps the game's `add eax,g_trafficCars` + separate `test eax,eax`
+// (one GetTrafficCar of a ?: byte fuses the test into the add; three repeated calls gave a `lea`).
 CTrafficCar *CTrafficJunction::FirstCar(int lane)
 {
     if (LaneClear(lane)) {
@@ -283,12 +286,13 @@ CTrafficCar *CTrafficJunction::FirstCar(int lane)
     CTrafficPath *path = (m_lanes->path[lane] + g_trafficPaths);
     int minP = m_lanes->minParam[lane];
     unsigned char c = g_laneCars[path->laneBase + (m_lanes->maxParam[lane])];
-    unsigned char next = (c != TRAFFICCAR_NONE) ? GetTrafficCar(c)->ahead : path->firstCar;
-    if (GetTrafficCar(next)) {
-        if ((int) GetTrafficCar(next)->pathParam >= minP) {
-            return GetTrafficCar(next);
-        }
-    }
+    CTrafficCar *car;
+    if (c != TRAFFICCAR_NONE)
+        car = GetTrafficCar(GetTrafficCar(c)->ahead);
+    else
+        car = GetTrafficCar(path->firstCar);
+    if (car && (int) car->pathParam >= minP)
+        return car;
     return 0;
 }
 
