@@ -250,7 +250,7 @@ advance:
     }
 }
 
-// FUNCTION: 0x00014470 ?AppCallback14470@@YAXPBDMMM_N@Z (NONMATCHING only the epilogue differs: the game reloads X at g_app+0x2600 and stores it back before `Y += 16`, and ours drops that self-store; tried: X*=1, X=X, X-=0, a copy local, (float)(double)X, member-wise CVec2 ref, a 2-float struct copy (score 28), a CVec2 ctor or operator+ assign (52-92, bigger frame); esc274: X += 0.0f / -0.0f, 0+X, X/=1, a 0 dx local, reference locals (all folded, 8), x/y locals read at the top (69: spilled), _mm_store_ss(&X, _mm_load_ss(&X)) (14: keeps the store but via a register address); suspect: a cursor struct/helper whose X write the optimiser can't see as a no-op, e.g. a clamp or a write through another type; best score 8)
+// FUNCTION: 0x00014470 ?AppCallback14470@@YAXPBDMMM_N@Z (NONMATCHING only the epilogue differs: the game reloads X at g_app+0x2600 and stores it back before `Y += 16`, and ours drops that self-store; tried: X*=1, X=X, X-=0, a copy local, (float)(double)X, member-wise CVec2 ref, a 2-float struct copy (score 28), a CVec2 ctor or operator+ assign (52-92, bigger frame); esc274: X += 0.0f / -0.0f, 0+X, X/=1, a 0 dx local, reference locals (all folded, 8), x/y locals read at the top (69: spilled), _mm_store_ss(&X, _mm_load_ss(&X)) (14: keeps the store but via a register address); suspect: a cursor struct/helper whose X write the optimiser can't see as a no-op, e.g. a clamp or a write through another type; best score 8; esc325: `_mm_store_ss(&X, _mm_set_ss(X))` keeps the self-store (7: the intrinsic store always takes its address in a register, `mov eax,&X; movss [eax]`, also through a view struct or g_app.pad2600), `X = _mm_set_ss(X).m128_f32[0]` keeps it via a stack round trip (8), _mm_load_ss + m128_f32 (15), a float* cursor with nx/ny locals (8, folded), int-pun copy (8); best score 7)
 // Debug text readout at (g_app+0x2600, +0x2604): the label, three numbers in a row and a bar
 // of up to ten '*' for the ratio of the last two. The cursor moves down 16 per call.
 #define APP_DEBUG_X (*(float *)((char *)&g_app + 0x2600))
@@ -291,7 +291,7 @@ void AppCallback14470(const char *text, float a, float b, float c, bool flag)
             DrawDebugString(0, buf, APP_DEBUG_X + 500.0f, APP_DEBUG_Y, 20.0f, &colour.r);
         }
     }
-    APP_DEBUG_X *= 1.0f;
+    _mm_store_ss(&APP_DEBUG_X, _mm_set_ss(APP_DEBUG_X));   // the game's self-store of X (8 -> 7)
     APP_DEBUG_Y += 16.0f;
 }
 #pragma inline_depth()

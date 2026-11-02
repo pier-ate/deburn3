@@ -130,7 +130,7 @@ void C_vt_003AB578::Slot0(int arg)
     Update(*(float *)&arg);
 }
 
-// FUNCTION: 0x000bf860 (NONMATCHING two register swaps in the tail of each inlined root-free (4 lines; ecx/edx order); tried: 4 spellings of the tail, shared list helper, harness FeListFree `if (f = block->next = ..)` tail; suspect: the inlined root-free is another header-inline helper, see ltcg-matching.md esc87 free-list push tie; best score 8)
+// FUNCTION: 0x000bf860 (NONMATCHING two register swaps in the tail of each inlined root-free (4 lines; ecx/edx order); tried: 4 spellings of the tail, shared list helper, harness FeListFree `if (f = block->next = ..)` tail; suspect: the inlined root-free is another header-inline helper, see ltcg-matching.md esc87 free-list push tie; best score 8; esc325 class: register tie (the free-list push re-reads list->heap into ECX then EDX in the game, EDX then ECX here), skipped)
 void C_vt_003AB578::Release()
 {
     m_active = false;

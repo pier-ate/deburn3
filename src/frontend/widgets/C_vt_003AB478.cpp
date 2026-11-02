@@ -258,7 +258,12 @@ void C_vt_003AB478::Init()
 
 extern float g_fe_56FCA4;               // 0x56FCA4
 
-// FUNCTION: 0x000b8850 (NONMATCHING esc252 50 -> 9 (ddc's form): the +0x48 block written through a `float *c` (c[0..9]) and +0x20/+0x24 through a `char *q` (both alias-unknown stores, so m_mode is reloaded from memory as in the game), the mode-7 d[9] and g_fe_56FCA4 read into locals before the last stores; left: the game stores +0x0A (imm 1) then +0x0B as `mov byte,0`, ours +0x0B from CL first (m_active/m_0B members or Raw: same); before esc252: best score 50 with these plain m_mode reads (forwarded: cmp ecx,7 + xor edx, game reloads +0x7C twice), 55 with volatile reads (ours schedules the 0x0A store after the cmp and the second reload early); push ecx pad fixed by ALIGN_PROVIDER in the driver's CallSetup; suspect: the game's reloads of +0x7C come from an aliasing store we don't model; mode-7 arm stores 0x58 before 0x6c; the `mov ecx,[eax+0x7c]` of the mode 3/11/10/9 test is issued after the 1.0f load and before the 0x74 store in the original; store order 48,5c,4c,60,50,64,54,68,58,6c matches the other arm; tried: plain m_mode (forwarded, cmp ecx), char stores, volatile mode reads, 4 store orders; esc275: m_0B = !m_active (9), m_active/m_0B before m_mode (33), the flag pair or the +0x20/+0x24 clears in static inline helpers (9), q[4] from the int (9); the game's 0x97520 BuildText expansion has the same `mov byte,1 / mov byte,0` pair)
+// FUNCTION: 0x000b8850
+// (esc325 9 -> MATCH: the five bytes at +0x20 are cleared by a byte loop. The loop's own zero (`xor ecx,ecx`,
+// stored as `mov [+0x20],ecx / mov [+0x24],cl`) is not shared with the bool `m_0B = false`, which stays
+// `mov byte,0`; with two separate constant-0 stores (int + char) the byte zeros were CSE'd and +0x0B took CL.
+// memset(.., 0, 5) gives the same split but addresses through `lea edx,[eax+0x20]` (21). esc252: the +0x48 block
+// written through a `float *c` and m_mode re-read from memory as in the game.)
 // Resets the widget for `mode` and loads that mode's colour/size tuning (the trail definitions
 // at g_trailDefs[6] and constants), then lays it out.
 bool C_vt_003AB478::Setup(int mode, int arg)
@@ -268,9 +273,8 @@ bool C_vt_003AB478::Setup(int mode, int arg)
     m_0B = false;
     m_time = 0.0f;
     Raw<int>(0x78) = arg;
-    char *q = (char *)this + 0x20;
-    *(int *)q = 0;
-    q[4] = 0;
+    for (int i = 0; i < 5; i++)
+        m_20[i] = 0;
     const float *d = (const float *)&g_trailDefs[6];
     float *c = &Raw<float>(0x48);   // five values at +0x48, their rates at +0x5C
     if (m_mode == 7) {
