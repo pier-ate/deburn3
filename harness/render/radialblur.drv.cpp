@@ -10,6 +10,7 @@
 #include "render/radialblur.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A7964 = 30.0f;
+extern const float g_k3A7950 = 20.0f;   // esc370: SetBlurTimes t68[3]
 extern const float g_k3A340C = 10000.0f;
 extern const float g_k39B2B0 = 0.35f;
 #include "rw/rwcore.h"

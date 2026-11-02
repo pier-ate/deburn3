@@ -27,9 +27,14 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     CONV_STACK(stream);
     CONV_STACK(pos);
-    int r = g_tmSink[0] % (int)stream;      // a leaf that clobbers EAX/ECX/EDX and no XMM
-    g_tmSink[1] = (int)pos << r;
-    return r;
+    // esc370: read-only like the game's (no stores).
+    if (!((const char *)stream)[0x44])
+        return -1;
+    int slot = ((const int *)stream)[0x4C / 4];
+    const float *b = ((const float *const *)stream)[0x17C / 4 + slot];
+    if (pos->x < b[0] && b[2] < pos->z)
+        return slot;
+    return -1;
 }
 // 0x1AFC90: this in EDI, three stack args, ret 0xC, an 8-aligned frame.
 void CShotTree::Cast(const CVec4 *seg, bool (*cb)(CShotPick *, float *), float *range)

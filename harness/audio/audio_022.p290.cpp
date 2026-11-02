@@ -26,7 +26,14 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     CONV_STACK(stream);
     CONV_STACK(pos);
-    return (char)(g_p290Fp(), (int)stream + (int)pos);
+    // esc370: read-only like the game's (no stores, no calls that write).
+    if (!((const char *)stream)[0x44])
+        return -1;
+    int slot = ((const int *)stream)[0x4C / 4];
+    const float *b = ((const float *const *)stream)[0x17C / 4 + slot];
+    if (pos->x < b[0] && b[2] < pos->z)
+        return (char)slot;
+    return -1;
 }
 
 // 0x1AF980 (math_001, placeholder): x in EDI, a and b on the stack (QueryB's call site).

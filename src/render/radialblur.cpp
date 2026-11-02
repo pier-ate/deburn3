@@ -234,7 +234,7 @@ static __forceinline void SetBlurTimes(SBlurEffectsView *v)
     v->t68[0] = 15.0f;
     v->t68[1] = g_k3A7964;
     v->t68[2] = 60.0f;
-    v->t68[3] = 20.0f;
+    v->t68[3] = g_k3A7950;                  // the game reads the .rdata object, not a pool literal (esc370)
     v->t68[4] = 80.0f;
 }
 
@@ -255,7 +255,7 @@ static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char 
     FontEqualiseDigits(*slot);
 }
 
-// FUNCTION: 0x0002ef90 (NONMATCHING structure, frame, registers and the font blocks match; only scheduling differs: the game loads the font-table dict/font pointers (esi/edx/ecx) early between the first stores, ecx from [3E7B98] after the tune stores and eax=[3E7BA4] after the -1 stores, ours loads them right before the font stores; tried: CONV_STACK(gm), pad24, slot pointer reload per font, unescaped font table with dynamic init, hoisted locals for dict0/font0..2)
+// FUNCTION: 0x0002ef90 (NONMATCHING structure, frame, registers and the font blocks match; only scheduling differs: the game loads the font-table dict/font pointers (esi/edx/ecx) early between the first stores, ecx from [3E7B98] after the tune stores and eax=[3E7BA4] after the -1 stores, ours loads them right before the font stores; tried: CONV_STACK(gm), pad24, slot pointer reload per font, unescaped font table with dynamic init, hoisted locals for dict0/font0..2; esc370: dict0 + font2 locals at the font0 line (70), before v30 (83), before the +0x3B0 store (91), dict0 alone (56); c0[0..3] stored one by one (56: the game stores +0x38 first, ours +0x3C); escaping g_fontSlots (56), escaping the font-name pointers (64), giving them a dynamic initialiser (56); SetBlurTimes t68[3] now reads g_k3A7950 like the game (neutral); in ours g_globalFontName is the early load and the slot loads come late, in the game the reverse; best score 56)
 // Sets up the manager's blur effects: the debug vertex shader, the effect render targets, the view
 // defaults, the global blur tuning values and the three bitmap fonts, then selects view 0.
 void __stdcall InitBlurEffects(CGraphicsManager *gm)

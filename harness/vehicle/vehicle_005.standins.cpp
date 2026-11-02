@@ -76,11 +76,19 @@ void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix
 }
 
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
+// esc370: read-only like the game's (src/debug/entitymgr.cpp: no stores, BlockContains only reads), so
+// LTCG may keep the caller's loads across the call (0x10EFB0 keeps m_matrix in EDI).
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     CONV_STACK(stream);
     CONV_STACK(pos);
-    return g_clob((int)stream + (int)pos);
+    if (!((const char *)stream)[0x44])
+        return -1;
+    int slot = ((const int *)stream)[0x4C / 4];
+    const float *b = ((const float *const *)stream)[0x17C / 4 + slot];
+    if (pos->x < b[0] && b[2] < pos->z)
+        return slot;
+    return -1;
 }
 
 // 0x11C490: this=EDI (a local with more uses takes ESI), two stack arguments, ret 8.

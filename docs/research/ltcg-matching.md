@@ -8787,3 +8787,24 @@ Of the 11 functions driftnotes/scores.tsv listed as worse than their note, re-me
 - **Look for it elsewhere.** Any NONMATCHING caller whose game frame is exactly one returned struct smaller and
   whose calls share one hidden slot (`retslot.py` "eax" reads after the call fit the out-pointer form too).
 
+## esc370: read-only callees keep the caller's loads across the call (2026-11-03)
+
+- **Symptom.** CPlayerCar::FUN_10EFB0 0x10EFB0 (score 15): the game loads `m_matrix` into EDI, passes
+  `lea eax,[edi+0x30]` to WorldSectionAt 0x1AD4A0 and later reads `[edi+0x30]`; ours CSE'd the address
+  `&mat->row[3]` into EDI. More than 30 source forms (notes of four agents, plus `_mm_sub_ps`, by-value row,
+  char-pointer argument casts in esc370) all stayed at 15 or got worse; re-reading `m_matrix` after the call: 61.
+- **Cause.** The game's WorldSectionAt (src/debug/entitymgr.cpp) only reads memory (it calls BlockContains, which
+  only reads too). LTCG sees that, so a `m_matrix` load after the call is CSE'd with the one before it. The CSE
+  comes too late to merge the two `+0x30` address computations, so the argument keeps its own `lea` and the
+  second use folds `[edi+0x30]`. The harness stand-in wrote memory (`g_clob(...)`), so the re-read had to reload.
+- **Fix.** A read-only stand-in (`if (!stream[0x44]) return -1; ... if (pos->x < b[0] && b[2] < pos->z) return slot;`,
+  no stores, no opaque calls), and the source reads `m_matrix` again after the call:
+  `if (0 > WorldSectionAt(&g_worldStreams[0], &m_matrix->row[3])) return false; ... CMatrix *mat = m_matrix;`.
+  MATCH; vehicle_005 12/13 -> 13/13, no other score changed.
+- **Elsewhere.** WorldSectionAt stand-ins that wrote memory also sat in audio_022 (caller 0x155FD0 170) and
+  race_001 (0x1659A0 1206): read-only there is neutral (kept as the faithful form). playercarrumble and vehicle_001
+  already had read-only stand-ins. Other candidates: any stand-in whose game function has no stores and only
+  read-only callees (hash/lookup/test functions: ValueDBMakeKey, BlockContains, Find-style searches) while its
+  NONMATCHING caller reloads, or fails to keep, a member or global across the call. standinaudit `--leaf` does not
+  check this yet (a "READ-ONLY game callee, writing stand-in" class would be the tool version).
+
