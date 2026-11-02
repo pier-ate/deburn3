@@ -3,7 +3,6 @@
 #define SS_FADE
 #define SS_PLAY
 #define SS_D4700
-#define SS_D5AD0
 #define SS_SETPROMPT
 #define SS_POLL
 #define SS_ALLOC
@@ -35,6 +34,11 @@ void CB3FrontEnd::Func_154A0()
     g_ssClob();
     p[0x61] = pad[0x231];
 }
+
+// 0xD5AD0 CB3PromptsComponent::Release (this=ECX, the game's `mov ecx,0x550CB0; call`): esc341 own
+// stand-in (screen_standins.h's SS_D5AD0 uses `this` only after its call, which sends it to the stack:
+// esc328). Here `this` is used before and after the call.
+void CB3PromptsComponent::Release() { g_ssSink[15] = 1; ((CSsPinned *)this)->Touch(); }
 
 // 0x1B5C60: no arguments, calls XGetLanguage.
 int GetGameLanguage() { g_ssClob(); return g_ssSink[25]; }

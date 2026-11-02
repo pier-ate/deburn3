@@ -682,7 +682,7 @@ extern float g_fe_571AA4;               // 0x00571AA4
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000e7a70 ?Func_E7A70@CB3PostEventComponent@@QAEXMH@Z (NONMATCHING logic and frame shape right; the game keeps the clamp's x/diff in their own stack slots ([esp+0x1c] = the step is written in both arms, frame 0x14 vs our 0x10) and the top value in EBP while ours uses ESI/EBP differently; tried: if/else with Clamp(), default+if with `>`, Min(Max()) nested, value reuse of the top int)
+// FUNCTION: 0x000e7a70 ?Func_E7A70@CB3PostEventComponent@@QAEXMH@Z (NONMATCHING score 43 (esc341, from 60): frame and slots now match; the 1.0 is one `one` local read after the fabs and before the branch (the game's movss xmm1,[1.0] between comiss and jb, reused by the tick test; 60 -> 51 -> 43); left: our `short index_0` copy gives `movsx ebx` where the game has `mov ebx` (1 byte, shifts every jump), and the "+n" prefix store's registers; dropping the short copy or an int copy costs the frame (119-133: index stays in its param slot); unsigned short same 43; earlier: if/else with Clamp(), default+if with `>`, Min(Max()) nested, value reuse of the top int)
 // Row count-up: the displayed amount of item `index` is (m_1a0 - m_180) scaled by (1 - t) (all of it when t
 // is ~0); formats the gained part as "+n" into the item's second buffer (mode 1) and the remaining value
 // (money for modes 2 and 6) into the first, plays the tick cue while 0 < t < 1 and more than 1 was gained.
@@ -692,10 +692,12 @@ void CB3PostEventComponent::Func_E7A70(float t, int index)
     int value = Raw<int>(0x1a0 + index_0 * 4);
     int diff = value - Raw<int>(0x180 + index_0 * 4);
     int gained;
-    if (Abs(t) <= g_k384208) {
+    float at = Abs(t);
+    const float one = g_k3B168C[0];         // one load after fabs, before the branch (the game's xmm1); the tick test reuses it
+    if (at <= g_k384208) {
         gained = diff;
     } else {
-        gained = (int)((g_k3B168C[0] - t) * diff);
+        gained = (int)((one - t) * diff);
         gained = Clamp(gained, 0, diff);
     }
     value -= gained;
@@ -705,7 +707,7 @@ void CB3PostEventComponent::Func_E7A70(float t, int index)
         m_140[index_0] = (CFeSpriteDef *)heap;
     }
     UTF16 *text = (UTF16 *)m_140[index_0];
-    if (t > 0.0f && g_k3B168C[0] > t) {
+    if (t > 0.0f && one > t) {
         if (gained > 1) {
             g_sfx.Func_1421A0();
         }

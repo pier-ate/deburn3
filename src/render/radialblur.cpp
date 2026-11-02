@@ -447,7 +447,7 @@ void CGraphicsManager::SetView(int view)
     *(int *)(self + 0x50) = (view != 0);    // the game's setne, stored last
 }
 
-// FUNCTION: 0x0002f480 ?SetSplitViews@CGraphicsManager@@QAEXXZ (NONMATCHING frame/scheduling only, ~80 diff lines: logic, constants, call order and slot offsets match; the game keeps ratio/aspect at [esp+4]/[esp+8] and rects at [esp+0xc]/[esp+0x1c], zeroes first.x/y before the branch with no push edi, and stores the aspect before the depth in view 0; ours pushes edi earlier and orders the locals differently; tried: rect declaration order, float locals first, RwRect[2] array (best), x/y store order)
+// FUNCTION: 0x0002f480 ?SetSplitViews@CGraphicsManager@@QAEXXZ (NONMATCHING score 16 (esc341, from 55): width read before height/half in the top/bottom arm (the game's w in EDI under a local push edi: w is live across the cdq, so it cannot take EDX; 55 -> 25), views written through SGmViewSlot at self + 0x90 (+1 for the second; as SetView 0x2F380, esc154; the +0x370/+0x190 raster loads then stay after the stores, 25 -> 16); left: both views' depth store (+0x110/+0x1B0) sinks below the ratio store, the game keeps it before (SetView's open tail issue too); tried (esc341): one loop over the two views (54), inline helper per view (25), depth via this (25), width/height via int pointers (17 lines), depth before/after/last, aspect before ratio (all worse); earlier: rect declaration order, float locals first, RwRect[2] array, x/y store order)
 // Sets up the two split-screen views (slots 0 and 1): the screen is halved (top/bottom when the
 // split flag at +0x0F is clear, left/right otherwise), both views take the same sub-rasters of the
 // back buffer and the aspect/ratio pair of the half-screen shape (4:3 or 16:9 source).
@@ -461,9 +461,9 @@ void CGraphicsManager::SetSplitViews()
     first.x = 0;
     float ratio, aspect;
     if (!self[0x0F]) {
+        int w = *(int *)(self + 0x00);
         int h = *(int *)(self + 0x04);
         int half = h / 2;
-        int w = *(int *)(self + 0x00);
         first.w = w;
         first.h = half;
         second.y = half;
@@ -495,7 +495,7 @@ void CGraphicsManager::SetSplitViews()
             aspect = 0.55f;
         }
     }
-    SGmView *v1 = (SGmView *)self;
+    SGmViewSlot *v1 = (SGmViewSlot *)(self + 0x90);
     RwRasterSubRaster(v1->raster0, *(RwRaster **)(self + 0x370), &first);
     RwRaster *back = *(RwRaster **)(self + 0x374);
     if (back)
@@ -505,7 +505,7 @@ void CGraphicsManager::SetSplitViews()
     v1->depth = *(int *)(self + 0x390);
     v1->ratio = ratio;
     v1->aspect = aspect;
-    SGmView *v2 = (SGmView *)(self + 0xA0);
+    SGmViewSlot *v2 = (SGmViewSlot *)(self + 0x90) + 1;
     RwRasterSubRaster(v2->raster0, *(RwRaster **)(self + 0x370), &second);
     back = *(RwRaster **)(self + 0x374);
     if (back)
@@ -936,7 +936,7 @@ void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManage
     }
 }
 
-// FUNCTION: 0x000315c0 (NONMATCHING the game loads all four rows of the 0x313E0 result into XMM0-3 before any scale and stores them back ascending; ours copies and scales row by row (store after each load); scale is re-stored per use to a temp in both; tried: CMatrix-returning stand-in (slot pushed), pointer stand-in with m=*p / in-place p->row, descending row order (77), copy into temp t then m=t (98), CVec4 row locals (223), ascending row order after m=*p (57, best); suspect: copy-assign scheduling of the CMatrix operator=; best score 57)
+// FUNCTION: 0x000315c0 (NONMATCHING the game loads all four rows of the 0x313E0 result into XMM0-3 before any scale and stores them back ascending; ours copies and scales row by row (store after each load); scale is re-stored per use to a temp in both; tried: CMatrix-returning stand-in (slot pushed), pointer stand-in with m=*p / in-place p->row, descending row order (77), copy into temp t then m=t (98), CVec4 row locals (223), ascending row order after m=*p (57, best); suspect: copy-assign scheduling of the CMatrix operator=; best score 57; now 54 (drift); esc341 tried: CMatrix by value into a scaling inline (C2719: aligned parameter), inline with a CMatrix copy and row *= (148, rep movsd), __m128 r[4] loops (87, array stays in memory); class: our single-use row loads are forward-substituted to their multiplies, the game's are not)
 // Sets up the blur geometry: the shader constant block at c0x60 is the source's matrix scaled by
 // `scale`, and the object's two vertex buffers are bound to streams 0 and 1.
 void __stdcall SetBlurGeometry(SBlurGeometry *geo, const SBlurGeometrySrc *src, float constant, float scale)

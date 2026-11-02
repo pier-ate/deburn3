@@ -74,7 +74,23 @@ CSfxPlayer g_sfx;
 CFeTexDict g_feTexDict;
 // These globals sit inside objects whose addresses escape in the game, so LTCG may not reorder
 // accesses to them (wave1-world-modes-fe.md rule 6).
-void *volatile g_ssEscape[] = { &g_sfx, &g_fe_557A6C, &g_fe_557A68, &g_game, &g_feTexDict.m_layers };
+void *volatile g_ssEscape[] = { &g_sfx, &g_fe_557A6C, &g_fe_557A68, &g_game, &g_feTexDict.m_layers
+#ifdef SS_FE_ESC_ARRAY
+                                , &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase
+#endif
+};
+#if defined(SS_FE_ESC_MASK) && (SS_FE_ESC_MASK & 1)
+void *volatile g_ssEscX1 = &g_feCurrentScreen;
+#endif
+#if defined(SS_FE_ESC_MASK) && (SS_FE_ESC_MASK & 2)
+void *volatile g_ssEscX2 = &g_feFlag_55927F;
+#endif
+#if defined(SS_FE_ESC_MASK) && (SS_FE_ESC_MASK & 4)
+void *volatile g_ssEscX4 = &g_feScreenTimer;
+#endif
+#if defined(SS_FE_ESC_MASK) && (SS_FE_ESC_MASK & 8)
+void *volatile g_ssEscX8 = &g_feScreenPhase;
+#endif
 #endif
 
 #ifdef SS_ALIGNED_CALLEE
