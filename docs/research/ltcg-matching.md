@@ -8562,3 +8562,44 @@ bisected (~7 steps x 35-90 s per TU, four TUs in parallel; no worktrees, no chec
   a forceinline reference-to-pointer forwarder view is not neutral for its caller; call the real member.
 - 0x4DA90 HudResetSigns 154 -> 200 is esc309's behaviour fix (six zero stores the draft missed): kept.
 
+## esc346: xmmclobber.py (callee clobber sets, game vs our stand-ins)
+
+`python tools/xmmclobber.py [--tu S ..] [--va 0x.. ..] [--callee 0x..] [--gp] [--lib] [--top N] [--all]` (~8 s
+tree-wide, no compile; reads build/progress.json and the last harness builds build/harness/src__*/case.dll +
+case.map, as fieldcheck.py). For every NONMATCHING target it pairs the game caller's direct callees with our
+build's (by name, then the leftovers by order of first appearance), computes each callee's transitive write set
+over XMM0-7 + EAX/ECX/EDX (capstone regs_access over the body, plus its direct callees; an indirect call, a callee
+outside the LTCG regions or a cycle = ALL), and the XMM1-7 registers the caller keeps live across each call
+(read after the call before written, straight-line to the next branch). Output build/reports/xmmclobber.tsv:
+verdict FEWER (our stand-in writes fewer XMM than the game's callee), MORE (writes more: usually an opaque g_fp()
+stand-in for an LTCG-known leaf), `!` when the caller's live-across count differs in the predicted direction.
+Callees outside the LTCG regions are dropped (verdict LIB, `--lib` keeps them).
+
+**Evidence that LTCG tracks exact XMM write sets.** Over all 22,357 direct call sites in the game's LTCG regions,
+82 callees have an XMM1-7 value live across one of their calls; for 80 the register is outside the callee's
+computed write set (e.g. 0x13C60 dot product writes XMM0-2, callers keep XMM3+; 0x1A4540 with fsin/fcos keeps
+XMM6 live in its caller), and the 2 exceptions (0x53AA0, 0x1E94C0) are ALL only by the tool's conservative rule
+(an indirect call inside). So the game's register allocation around a call follows the callee's real set, and
+x87 transcendentals in the callee do not make it opaque. Scratch: build/agent_esc346/live.py.
+
+**What fixing the rows gives (esc346, 11 stand-ins tried).** Making a stand-in's set equal to the game's is
+neutral most of the time (vehiclemodel Func_10A960 +XMM1, corona CTrail::AddPoint +XMM5, surfaces Clear, traffic_003
+Clear: 0 change; surfaces VelocityAt +XMM3/4: 0x113960 -19 / 0x1121f0 +20). Kept wins: trafficmodels ParamAt
+0x19E160 g_fp2() -> CLOB_XMM1/2/ECX/EDX: 0x1A6070 287 -> 256; C_vt_003AB500 CSfxPlayer cues plain -> opaque call
+(the game's call 0x141010 = ALL): 0xE8BC0 1293 -> 1272; playercarrumble VelocityAt +XMM3/4: 0x11AEF0 400 -> 392;
+ai_014 CRoadSeg::Point and C_vt_003AB4D0 GetTrackValue -3 each. Losses: replacing an opaque call by register-only
+clobbers drops its "any global may change" effect, which callers of a game callee that WRITES memory need:
+SUiPanel::Init 0x1C0520 (TU +62) and SetupTextBox 0x1C2790 (0xC2FC0 187 -> 204), both reverted. So a MORE row is
+only fixable when the game callee is a non-writing leaf (standinaudit --leaf `nowrite`); a FEWER row whose game set
+is ALL wants an opaque call (CALLS-PLAIN, esc172). A `!` live-across difference often comes from a hoisted
+constant (0x1A6B40 keeps a zero in XMM2 from before the call; ours rematerialises it) rather than the clobber set.
+
+**esc344's BlendEnvSun is not a clobber-set case.** The game's SinCosVec2 0x486E0 writes only XMM0 (x87 fsin/fcos,
+movss through a stack slot); the game spills `extra` at 0x189CDE because it reuses XMM2 for the deg->rad constant
+0x3A1248 before the call, not because the callee clobbers XMM2. The tool lists the LEAF_CLOBBER stand-in as MORE
+(ALL vs XMM0). esc344's 67 -> 13 came from something else LEAF_CLOBBER changes (it makes the stand-in non-trivial
+to schedule around); do not generalise it as "LEAF_CLOBBER every leaf".
+
+Single-register clobber macros CLOB_XMM0()..CLOB_XMM7(), CLOB_ECX(), CLOB_EDX() are in harness/common/leafclob.h
+(compose exactly the game_set column).
+

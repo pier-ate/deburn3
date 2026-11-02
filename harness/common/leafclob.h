@@ -13,3 +13,32 @@
 #else
 #define LEAF_CLOBBER()
 #endif
+
+// CLOB_XMMn() / CLOB_ECX() / CLOB_EDX(): single-register clobbers, to give a stand-in EXACTLY the caller-saved
+// set the game's callee writes (tools/xmmclobber.py game_set). esc346: LTCG tracks the precise XMM/GP set every
+// LTCG-visible callee writes (80 game callees have XMM values kept live across their calls, all outside the
+// callee's write set), so a stand-in writing fewer registers lets the caller keep a float in one the game cannot
+// (VelocityAt 0x1066A0 writes XMM0-4; a stand-in writing XMM0-2 let 0x113960 keep XMM3 across it).
+#if defined(_M_IX86)
+#define CLOB_XMM0() __asm { xorps xmm0, xmm0 }
+#define CLOB_XMM1() __asm { xorps xmm1, xmm1 }
+#define CLOB_XMM2() __asm { xorps xmm2, xmm2 }
+#define CLOB_XMM3() __asm { xorps xmm3, xmm3 }
+#define CLOB_XMM4() __asm { xorps xmm4, xmm4 }
+#define CLOB_XMM5() __asm { xorps xmm5, xmm5 }
+#define CLOB_XMM6() __asm { xorps xmm6, xmm6 }
+#define CLOB_XMM7() __asm { xorps xmm7, xmm7 }
+#define CLOB_ECX() __asm { xor ecx, ecx }
+#define CLOB_EDX() __asm { xor edx, edx }
+#else
+#define CLOB_XMM0()
+#define CLOB_XMM1()
+#define CLOB_XMM2()
+#define CLOB_XMM3()
+#define CLOB_XMM4()
+#define CLOB_XMM5()
+#define CLOB_XMM6()
+#define CLOB_XMM7()
+#define CLOB_ECX()
+#define CLOB_EDX()
+#endif
