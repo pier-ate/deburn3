@@ -199,7 +199,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 #endif
 
 #ifdef SS_D5AD0
-void CB3PromptsComponent::Release() { g_ssClob(); m_active = false; }
+void CB3PromptsComponent::Release() { g_ssSink[15] = 1; ((CSsPinned *)this)->Touch(); }
 #endif
 
 #ifdef SS_SETPROMPT

@@ -144,6 +144,11 @@ void DrawEffectStrip(int mode)
 void FlushFlareA() { g_fp(); g_sink = 2; }
 void FlushFlareB() { g_fp(); g_sink = 3; }
 // 0x486E0 SinCosVec2 (src/render/C_vt_003AB368.cpp): hidden return slot in EAX, a and b on the stack.
+// esc344: LEAF_CLOBBER (XMM0-7, ECX/EDX): the game's BlendEnvSun keeps `extra` in a stack slot across this call
+// (callers treat SinCosVec2 as clobbering all XMM, esc186); LTCG tracks the exact XMM set a known callee writes, so
+// a plain body let BlendEnvSun keep it in XMM2 (0x189C40 67 -> 13). An opaque g_fp() call instead moves the
+// result slot to ESI.
+#include "common/leafclob.h"
 CVec4 SinCosVec2(float a, float b)
 {
     CVec4 r;
@@ -151,6 +156,7 @@ CVec4 SinCosVec2(float a, float b)
     r.y = Cos(a);
     r.z = Sin(b);
     r.w = Cos(b);
+    LEAF_CLOBBER();
     return r;
 }
 // 0x2FFE0 (this=EAX, ret 8): an 8-aligned frame in the original.

@@ -323,7 +323,12 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
     BlendEnvSun(g_envSunKeys[3 + from], g_envSunKeys[3 + to], t, entry);
 }
 
-// FUNCTION: 0x00189c40 ?BlendEnvSun@@YAXPBM0MPAUCEnvEntry@@@Z (NONMATCHING the game keeps `extra` in the key's stack slot across the SinCosVec2 call and loads the deg->rad constant into XMM2; ours keeps extra in XMM2 and shares a 0x10 frame instead of 0x20; tried: struct/float[3]/CVec4/memcpy key, const-ref inline helper, `CVec4 sc = f()`, volatile z or volatile member, extra stored before the call, extra stored after the call (69), key through a pointer (67, same), float key[3] array (99); suspect: SinCosVec2 is a header inline in the game (0x48C00 expands it) so its out-of-line COMDAT copy clobbers all XMM; the harness stand-in is a plain function that only touches XMM0: make it a COMDAT inline under inline_depth 0 in the driver; best score 67)
+// FUNCTION: 0x00189c40 ?BlendEnvSun@@YAXPBM0MPAUCEnvEntry@@@Z (NONMATCHING esc344 67 -> 13: the cause was the
+// stand-in: LTCG tracks exactly which XMM registers a known callee writes, and the SinCosVec2 stand-in (driver) now
+// clobbers XMM1-7 with __asm so `extra` is kept in its stack slot across the call as in the game; extra stored last,
+// w through a local, z = w * x. Left: the game computes z (w * x in place) before storing x and stores z before y
+// (ours x, y, z: tried y-load-first, z-first, `cw *= x`, xzy/xyz orders). Earlier note: the game
+// keeps keeps `extra` in the key's stack slot across the SinCosVec2 call and loads the deg->rad constant into XMM2; ours keeps extra in XMM2 and shares a 0x10 frame instead of 0x20; tried: struct/float[3]/CVec4/memcpy key, const-ref inline helper, `CVec4 sc = f()`, volatile z or volatile member, extra stored before the call, extra stored after the call (69), key through a pointer (67, same), float key[3] array (99); suspect: SinCosVec2 is a header inline in the game (0x48C00 expands it) so its out-of-line COMDAT copy clobbers all XMM; the harness stand-in is a plain function that only touches XMM0: make it a COMDAT inline under inline_depth 0 in the driver; best score 67)
 // Blends two sun keys (azimuth, elevation in degrees, and a third value) by t (t <= 0 gives `from`, t >= 1 gives
 // `to`) and stores the sun direction (cos az * cos el, sin el, sin az * cos el) and the third value into the entry.
 // (A real function: EnvTintUS/EU/UpdateRacerTint tail-jump to it.)
@@ -339,12 +344,13 @@ void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
         key.el = LerpF(from[1], to[1], t);
         key.extra = LerpF(from[2], to[2], t);
     }
-    *(float *)((char *)entry + 0x2C) = key.extra;
     CVec4 sc;
     sc = SinCosVec2(key.az * DEG_TO_RAD, key.el * DEG_TO_RAD);
-    entry->m_color.x = sc.y * sc.w;
+    float cw = sc.w;
+    entry->m_color.x = sc.y * cw;
+    entry->m_color.z = cw * sc.x;
     entry->m_color.y = sc.z;
-    entry->m_color.z = sc.x * sc.w;
+    *(float *)((char *)entry + 0x2C) = key.extra;
 }
 
 // ---- 0x001891F0: the sky-gradient picture for this view ----

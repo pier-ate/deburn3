@@ -346,7 +346,10 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
 extern int g_c518Colours[];           // 0x003963B4: g_feFade colour index per kind
 extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 
-// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@ (NONMATCHING see below; esc228: not a declaration order case, this=EBX follows the caller 0xC3D00's stack param; best score 107)
+// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@ (NONMATCHING esc344 66 -> 39: the kind 8/9 arm reads the height
+// and the g_textBank->strings base into locals first (the game loads both before the pivot/pos floats); left: the
+// game loads strings[id] right after pushing &pivot, before the pivot/pos stores (a text local before/after
+// pivot/pos: 54-56), and h/strings registers swapped (EAX/EDX); see below; esc228: not a declaration order case, this=EBX follows the caller 0xC3D00's stack param; best score 107)
 // esc76: promoted out of B3_MVP. It used to cost FeCentreNodes 0xC40C0 its match: its CVec2 locals make
 // 0xC3D00 aligned (W) at the FeCentreNodes call, and FeCentreNodes, holding named CVec2 locals, then lost
 // its own `and esp,-8`. FeCentreNodes now stores temporaries into the members (esc75 rule) and keeps MATCH.
@@ -374,11 +377,13 @@ CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
     if (id != 0xF90) {
         NextSprite();
         if (kind == 8 || kind == 9) {
+            float h = g_c518Heights[kind];
+            void **strings = (void **)g_textBank->strings;
             CVec2 pivot(0.5f, 0.0f);
             CVec2 pos(g_fe_570418 * 0.5f, g_fe_570414);
-            ((CHudSprite *)d.current)->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[id], &pos,
+            ((CHudSprite *)d.current)->SetPromptText(g_font, (const wchar_t *)strings[id], &pos,
                                                      &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 0,
-                                                     g_c518Heights[kind], 0, FLT_MAX);
+                                                     h, 0, FLT_MAX);
         } else {
             CFeSpriteDef *spr = d.current;
             CVec2 pivot(0.5f, 0.0f);
