@@ -636,12 +636,27 @@ static __forceinline CVec4 SlotPos(CPartFx *fx, int part)
     return fx->m_model->slot[g_partSlotTable[part]].pos;
 }
 
-// FUNCTION: 0x001298b0 ?Func_1298B0@CPartFx@@QAEXM@Z (NONMATCHING score 5: esc249 ddc body outside inline_depth(0) 313 -> 87;
+// esc321: the two flap-height stores in an inline helper end an IR block, so the m_pose/m_model reloads after them
+// are CSE'd into the pose/model registers (the SIB rule: a CSE'd field reload is the base, a named local the index).
+static inline void SetFlapY(CPartFx *fx, float y)
+{
+    fx->m_pose->mats[35].row[3].y = y;
+    fx->m_pose->mats[34].row[3].y = y;
+}
+
+// The flap part's height: the store sits in its own inline so the 0x2E4 read (the argument) is still CSE'd.
+static inline void SetPartH(SPartPose *pose, int off, float h)
+{
+    *(float *)((char *)pose + off + 0xC74) = h;
+}
+
+// FUNCTION: 0x001298b0 ?Func_1298B0@CPartFx@@QAEXM@Z (NONMATCHING score 2: esc249 ddc body outside inline_depth(0) 313 -> 87;
 // esc253 87 -> 5: pass level's bits as *(void **)&level - the old union { float f; void *p; } temporary was an extra
-// frame slot that shifted the whole layout (0x94 vs 0xa4). Left: SIB base/index order [esi+edi] vs the game's [edi+esi]
-// (5 rows, ddc 5 too): the 0x4B2/0x2E4/0xC74/0x7B0 addresses of the FIRST flap block (+0x22a..+0x26a) and the 0x7B0
-// lea of the second; esc318 class: base/index order only (esc316 skip class); integer forms `(T *)(off + (int)pose + k)`
-// (5, unchanged) and pose declared inside the if as in block 2 (60) tried)
+// frame slot that shifted the whole layout (0x94 vs 0xa4). esc321 5 -> 2: first block's 0x4B2/0x2E4/0xC74 SIB order
+// fixed by reading m_pose/m_model (CSE'd reloads) after the SetFlapY block boundary, the 0xC74 store in SetPartH.
+// Left: the 0x7B0 lea of both blocks, game [m_model + off], ours [off + m_model] (m_model reloaded after the store);
+// tried: reference locals for either operand, MulM/MulM2 inline helpers, 0x7B0 + off, an mm local, (i << 7) and a
+// CMatrix [i * 2] index (74: different allocation))
 // Opens the flap parts by t (0..1): parts 7 and 6 drop by t down to the part-6 box's lower corner, the flap
 // parts with type ids 0 and 1 follow by the ratio of that height, parts 7 and 6 are reposed, and the creak is
 // heard when t is positive.
@@ -655,8 +670,7 @@ void CPartFx::Func_1298B0(float t)
     PartBox6((CPartDyn *)this, SlotPos(this, 6), box);
     *(float *)((char *)m_pose + 0x1010) = open * 0.25f +*(float *)((char *)m_pose + 0x1010);
     float y = MaxF(m_pose->mats[35].row[3].y - open, box[1].y);
-    m_pose->mats[35].row[3].y = y;
-    m_pose->mats[34].row[3].y = y;
+    SetFlapY(this, y);
     int i, k, off;
     float ratio;
     {
@@ -671,10 +685,10 @@ void CPartFx::Func_1298B0(float t)
             }
         }
         if (i >= 0) {
-            unsigned char state = ((unsigned char *)pose)[0x4B2 + i];
+            unsigned char state = ((unsigned char *)m_pose)[0x4B2 + i];
             if (state == 0 || state == 1) {
                 off = i << 7;
-                *(float *)((char *)pose + off + 0xC74) = *(const float *)((char *)model + off + 0x2E4) * ratio;
+                SetPartH(m_pose, off, *(const float *)((char *)m_model + off + 0x2E4) * ratio);
                 CMatrix r = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
                 CMatrix &d = *(CMatrix *)((char *)m_pose + off + 0x940);
                 d.row[0] = r.row[0];

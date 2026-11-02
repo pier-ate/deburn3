@@ -8364,3 +8364,79 @@ Whole-TU session on src/frontend/widgets/C_vt_003AB4D0.cpp (19 -> 20/45; report 
    first). `*(MATCH_VOLATILE float *)&q.x + w` gives 17 but not a MATCH, so it is not kept; for u, `k * u`,
    `u *= k`, `ClampF() * k`, a reference and a volatile read (43) all fail.
 
+## The source file split and link order decide a caller's call order (demo_ltcg main, ground truth)
+
+Found on `build/xdk_test_titles/demo_ltcg` (our own LTCG test title, so the real sources and link order are known;
+2026-10-22). decompdecomp's agents spent ~200 attempts on its `main()` (0x117F0) with the whole unit in one .cpp.
+Their C was right; the file layout was what they could not reproduce.
+
+- `total += RunFrame(1.0f / 60.0f) + ScoreA(i) + ScoreB(total);` The original calls RunFrame, ScoreA, ScoreB (in
+  source order) and keeps RunFrame's result in EDX across ScoreA (0x11830-0x11858). The mismatching builds call
+  ScoreA, ScoreB, RunFrame, or ScoreA, RunFrame, ScoreB, and hold the partial sum in EDI. That is 104-105 of 112
+  instructions.
+- The real sources (math, logic, ltcgx, main.cpp; logic.cpp defines ScoreA/ScoreB at its top) were linked
+  harness-style (DLL, /NODEFAULTLIB, /FORCE:UNRESOLVED, a HarnessEntry calling main):
+  - In the original order, main.cpp last: 112/112.
+  - main.cpp first: 104.
+  - All four files #included into one .cpp, in any of three orders: 104-105.
+  - ScoreA/ScoreB moved into their own file:
+    - linked before the rest (in one file with main): 112;
+    - linked after it: 104.
+- The project's own unit gives 112 as three files: ScoreA/ScoreB, then everything up to 0x11640, then SpawnParticles,
+  RunFrame and main. It also gives 112 as two files: ScoreA/ScoreB at the top of the first, and the main file last.
+  - Linking the main file first, or keeping it in one file with the rest: 104-105.
+  - Every other function still matches in that layout.
+  - Two more changes were needed:
+    - main lost its three unused `int` parameters, which went from 104 to 105 once the files were split;
+    - SpawnParticles and RunFrame became `static`.
+- Not causes (each tested with no change):
+  - the names (the real sources renamed to `func_<va>`: 112 / 104, the same as before);
+  - the harness driver's extra unused function;
+  - the non-/GL XDK stand-ins and support.lib;
+  - where the data is defined (g_particles and g_timeScale in their own file, before or after);
+  - main's statement shapes;
+  - literal versus global float constants in RunFrame;
+  - Clampf's parameter order.
+- Lesson: when a caller's call order or result homes won't match and every callee matches, the original's split
+  into source files and its link order are candidates. One unit per .cpp can't express them. In this harness, a
+  function's file and the object order of its callers' and callees' files are part of the context.
+- The fork's xbox branch now has this (2026-10-22):
+  - A unit's code can also live in `src/auto/<unit>.<part>.cpp`.
+  - Each file is its own /GL object in the harness link, in the order of a `// LINK-ORDER:` line in the unit's source.
+  - Through that build, the scratch copy of the project matches 33/33.
+- A header can matter too, in the same experiment:
+  - The hand-written main part matched only once it had `#include "math.h"`, as the unit's file did.
+  - `<stdio.h>` in its place: 105.
+  - The XDK's math.h has no pragma beyond `pack`, only declarations and inline overloads.
+  - So when moving code into a part, keep the includes it had.
+
+## esc321: SIB base/index order follows CSE, not the address form (2026-11-02)
+
+The esc316 "skip class" (five rows whose only difference is `[a+b+d]` vs `[b+a+d]`) was probed with one-factor labs
+(research/esc321_sib/cse_order.cpp; scratch labs build/agent_esc321/lab1..lab5.cpp). Pointer operand = a field of
+`this` (`m_pose`), index = an int found by a search loop. What decides the order:
+
+- A **named pointer local** (`P *pose = m_pose; pose->st[i]`) is the *index*: `[i + pose]` (lab1 L1-L8: declaration
+  order of pose/i/model, member array vs byte-pointer form, break vs no-break loop, i from a global: all the same).
+- The **same field read again** (`m_pose->st[i]`) that the optimiser CSEs into the earlier load's register is the
+  *base*: `[pose + i]`, with the same instructions otherwise (lab1 L9/LA/LB, cse_order `Cse`).
+- MSVC only CSEs it if the first load sits in an IR block with **no store before it in that block**: a store through
+  the pointer earlier in the same block makes every later read a fresh reload (`Kill`). An `if`, a `goto L; L:` or a
+  **static inline helper holding the stores** starts a new block and the CSE (and the base order) comes back (`Br`,
+  `Lbl`, `Inl`). Dead loads (`(void)m_pose;`, unused locals) count for nothing. A store in the *same* block as the
+  read also blocks it; put the store in an inline helper and pass the read as its argument (0x1298B0 `SetPartH`).
+- A **fresh reload** (not CSE'd) is the base when the function has no earlier load of the field (R1), the index when an
+  earlier load before the enclosing `if` was killed by a call (R2, R9), and the base again when that earlier load is
+  inside the arm (R8). This is the same family as esc46_sib's branch-context finding (0x119C00); no code-neutral
+  rewrite of the two-level condition flips it (lab5: body pointer locals, `k = i` copies, indexed store, x local,
+  early return: all `[ps + i]`).
+
+Applied: **0x1298B0 5 -> 2**: the two `mats[35/34].y` stores in `SetFlapY(this, y)` (block boundary), the first
+block's state/height reads through `m_pose`/`m_model` (CSE'd into EDI/EAX as in the game) and the height store in
+`SetPartH(m_pose, off, model-read * ratio)`. Left: the 0x7B0 lea of both blocks (m_model reloaded after the store;
+game `[m_model + off]`, ours `[off + m_model]`; reference locals, MulM/MulM2 helpers, `0x7B0 + off`, an mm local
+tried). Not moved, with the factors ruled out: 0x12BEB0 (fresh reload wanted index-first: explicit loop, inline
+state accessor, pose local after idx, `j = idx`, `idx;` then assign, CPartFx-typed field, result-local search
+helper, dead earlier loads; all 1 or worse), 0x119C00 (label before the loop, x local, ps call in place; all 1),
+0xE6F60 (v60/v64 named locals with the other operand a load, both orders; all 1: v60 is the CSE generator there).
+
