@@ -59,8 +59,8 @@ CPartVec3 *volatile g_target;
 CVehicle *volatile g_vehicle;
 static CVec4 g_vecOut;
 static CCrashState g_stateOut;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
-void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_game, g_modeA, &g_session, &g_worldTime, &g_numFlowCars };
+// esc339: re-escaped g_breakerRandScale (esc305 had un-escaped it as DIRECT-RW; escaped, harness --score all 0x10CD10 310 -> 309, nothing worse)
+void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_game, g_modeA, &g_session, &g_worldTime, &g_numFlowCars, &g_breakerRandScale };
 
 // The CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7d / e43).
 static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, int idx)
