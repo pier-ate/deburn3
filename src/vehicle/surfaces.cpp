@@ -1257,7 +1257,7 @@ static __forceinline bool CrashedPairHulls(const CEntitySlot *b, const CCarObjec
 
 // operator* is called out of line in the game.
 #pragma inline_depth(1)
-// FUNCTION: 0x00113890 (NONMATCHING frame and copy shape: game frame 0x84, ours 0x94; game keeps objA in a stack slot [esp+8] before the matrix call and reads it after (ours keeps it in a register); game copies tmp to prod with inline movaps rows, ours too but at other offsets; tried: hull locals before/after the matrix, hulls inline in the call, objA after the matrix, prod = tmp (operator=, 96), CMatrix prod(tmp) and copy-ctor prod = tmp (84), block-scoped tmp (84), prod from the call directly (102); suspect: a missing local/slot that holds objA across the call; best score 84. esc348: the call to 0x114730 now matches (slot=ESI, world=EAX); what is left is Func_1084E0's c, which our build pushes (game ECX) since Func_111CD0 calls this through CrashedPairCall: 60 without that wrapper but then 0x114730 is 209 (Init vec on the stack), 74 with it; a forceinline wrapper around the Func_1084E0 call inside CrashedPairHulls (needs depth 2, which would inline operator*) is untried)
+// FUNCTION: 0x00113890 (NONMATCHING frame and copy shape: game frame 0x84, ours 0x94; game keeps objA in a stack slot [esp+8] before the matrix call and reads it after (ours keeps it in a register); game copies tmp to prod with inline movaps rows, ours too but at other offsets; tried: hull locals before/after the matrix, hulls inline in the call, objA after the matrix, prod = tmp (operator=, 96), CMatrix prod(tmp) and copy-ctor prod = tmp (84), block-scoped tmp (84), prod from the call directly (102); suspect: a missing local/slot that holds objA across the call; best score 84)
 void __stdcall HandleCrashedPair(void *world, CSlotContact *pair)
 {
     CCarObject *objA = pair->a->obj;
@@ -2017,22 +2017,22 @@ bool CanSlotsInteract(const CEntitySlot *slotA, const CEntitySlot *slotB)
     return true;
 }
 
-// FUNCTION: 0x00114730 (NONMATCHING the convention now matches (world=EAX, slot=ESI; esc348: SetCarMatrix was unresolved in the harness, class/struct CVtCar mangling, and Func_111CD0's direct call of HandleCrashedPair left Init's EBX vec on the stack: CrashedPairCall wrapper), 192 -> 159; what is left is the mask loop: the game hoists the mask's low dword into EBX, re-reads the high dword each pass and spills bit's high dword to [esp+0x10] with the test at the loop top; our for(;;) with `++i >= 16` spills bit-hi too but peels the first test; tried (esc348): `used` local (203), do-while with i++ / ++i in the condition (211, no spill: slot goes to EBP), `bit & mask` order, a for loop (358, unrolled), while(mask & bit) (159, same code as for(;;)); earlier: two 32-bit halves, rolled do-while for the pick loop)
+// FUNCTION: 0x00114730 (NONMATCHING convention: the game has world=EAX, slot=ESI, ours puts world in EDX and slot on the stack; the 64-bit mask loop and the rest of the body are shaped alike (0x1DD vs 0x1D5 bytes); tried: 64-bit mask vs two 32-bit halves, rolled do-while for the pick loop (the for loop unrolls), stand-in for 0x11A020 with EDI/EBX args (EBX re-homed on the stack by the aligned stand-in))
 // Gives the slot a crash-effect object: the first free one of the 16 (marked in the 64-bit mask), else the
 // oldest stealable one, whose slot is freed (kind 8) and whose cue handle is reused.
 bool Func_114730(void *world, CEntitySlot *slot)
 {
+    unsigned __int64 used = *(unsigned __int64 *)((char *)world + 0xE9CA0);
     CCrashSlot6 *s = (CCrashSlot6 *)slot;
     unsigned *handle = (unsigned *)s->obj;
-    int i = 0;
     unsigned __int64 bit = 1;
-    for (;;) {
-        if ((*(unsigned __int64 *)((char *)world + 0xE9CA0) & bit) == 0)
+    int i = 0;
+    do {
+        if ((used & bit) == 0)
             break;
         bit <<= 1;
-        if (++i >= 16)
-            break;
-    }
+        i++;
+    } while (i < 16);
     if (i == 16) {
         float best = 999999.0f;
         int pick = 0;
@@ -2756,14 +2756,6 @@ static __forceinline void CarHit112170(CCarView *car, bool replay, CCarDamageVie
     car->Func_112170(replay, dmg, player);
 }
 
-// esc348: HandleCrashedPair from a wrapper too, for the same reason two levels down: a direct call left
-// CCrashObj::Init's EBX `vec` (HandleCrashedPair -> 0x114730 -> 0x11A020) on the stack, so 0x114730 kept
-// `slot` in EBX instead of the game's ESI.
-static __forceinline void CrashedPairCall(void *world, CSlotContact *pair)
-{
-    HandleCrashedPair(world, pair);
-}
-
 // esc72: Normalise and the negation are called from these wrappers (inlined at depth 1, so the calls inside them are at
 // depth 2 and stay out of line) rather than through member pointers: a member pointer takes the function's address,
 // and an address-taken function keeps plain thiscall (this=ECX) for every caller, while the game's copies take
@@ -2812,7 +2804,7 @@ void CSlotContact::Func_111CD0(void *world)
             a = b;
             b = t;
         }
-        CrashedPairCall(world, this);
+        HandleCrashedPair(world, this);
     } else if (a->IsCar() && b->IsCar()) {
         if (CrashKindIsLow((const unsigned char *)b)) {
             CEntitySlot *t = a;
