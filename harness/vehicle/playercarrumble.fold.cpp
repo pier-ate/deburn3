@@ -12,12 +12,14 @@ static volatile int g_pfSink[8];
 void CCarView::Func_106F20() { g_pfSink[0] = (int)this; g_pfOp(); }                         // 0x106F20 (EAX)
 CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int a, int b)                   // 0x111340 (4 stack, ret 0x10)
 {
+    CONV_STACK(mgr); CONV_STACK(car); CONV_STACK(a); CONV_STACK(b);   // esc356: game all on the stack
     g_pfSink[1] = (int)mgr + (int)car + a + b;
     g_pfOp();
     return (CCarView *)g_pfSink[2];
 }
-void __stdcall DetachPart(CCarEntity *car, int part) { g_pfSink[3] = (int)car + part; g_pfOp(); }   // 0x125A50
-void Func_125E20(CVehicle *car) { g_pfSink[4] = (int)car; g_pfOp(); }                        // 0x125E20 (ESI)
+// 0x125A50: car on the stack (ret 4), part=ESI (esc356: part read after a call).
+void __stdcall DetachPart(CCarEntity *car, int part) { CONV_STACK(car); g_pfSink[3] = (int)car; g_pfOp(); g_pfSink[3] += part; g_pfOp(); g_pfSink[5] = part; }
+void Func_125E20(CVehicle *car) { g_pfOp(); g_pfSink[4] = (int)car; g_pfOp(); g_pfSink[4] += (int)car; }   // 0x125E20 (ESI; esc356)
 void CTrackAudio::AddCarAlarm(CCarEntity *car)                                              // 0x151EC0 (this, car on the stack)
 {
     CONV_STACK_THIS();

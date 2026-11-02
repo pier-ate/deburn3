@@ -36,6 +36,8 @@ RULES_STORAGE(g_teamRules1)
 bool CB3Game::IsShowingReplay() { g_stepFp(); return g_stepSink != 0; }
 
 // 0x194380 / 0x194430 (this=ECX, ret XMM0): leaves.
+// esc356 tried: this=ECX via a shift count (SAME) as a sink write (0x57040 1948 -> 1963) or an index read
+// (1951); the real bodies need RaceLength/LapProgress. Kept the EAX leaves.
 float CRaceProgress::LapDistance() { return distanceOffset; }
 float CRaceProgress::LapFraction() { return lapStart; }
 

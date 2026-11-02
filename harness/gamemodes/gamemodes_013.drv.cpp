@@ -482,6 +482,8 @@ PIN_FUNC(qsort);
 bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
 {
     CONV_STACK(data);
+    // esc356 tried: `this` also used after the second call gives this=ESI, data on the stack (ret 4) but snap in
+    // ECX, not EAX (also with snap stored alone first): 0x2AD10 210 -> 283. Kept the old body.
     g_sink13 = (int)snap + (int)data;
     g_fp();
     g_sink13 += id;
@@ -509,10 +511,15 @@ bool CRacerEndBlock::Func_198250(bool force, CRacer *racer)
 {
     CONV_STACK(force);
     CONV_STACK(racer);
+    int v = g_sink13;                 // esc356: a local across both calls takes ESI (this -> EDI, esc77)
     g_fp();
-    g_sink13 = (int)racer + force;
+    g_sink13 = v * 3;
+    g_sink13 += (int)racer + force;
     g_sink13 += f98;
+    g_fp();
+    g_sink13 += v * 5;
     g_sink13 += f94;
+    g_sink13 ^= v;
     return g_sink13 != 0;
 }
 // 0x1B760: profile=ESI, delta=EDI, two stack args (ret 8).
@@ -520,10 +527,12 @@ void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
-    g_sink13 = delta + a;
-    g_sink13 += b + (int)profile;
+    // esc356: the loadscreen.drv.cpp form (SAME there: profile=ESI, delta=EDI). Tried first: delta first read
+    // after the call sent it to the stack (ret 0xC), 0x2A720 112 -> 116.
     g_fp();
-    g_sink13 += (int)profile + delta;
+    g_sink13 = a + b;
+    ((int *)profile)[0x44 / 4] += delta;
+    ((int *)profile)[0x48 / 4] += delta;
 }
 // 0x1BE60: record=EAX.
 void ApplyProfile(SProfileRecord *record) { g_sink13 = (int)record; g_fp(); }

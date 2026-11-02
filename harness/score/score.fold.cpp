@@ -14,14 +14,18 @@ void __stdcall HudSetAllStates(CB3HUDManager *hud);
 static void (*volatile g_sfOp)();
 static volatile int g_sfSink[8];
 
-void __stdcall HudSetAllStates(CB3HUDManager *hud) { g_sfSink[0] = (int)hud; g_sfOp(); }      // 0x53620
+void __stdcall HudSetAllStates(CB3HUDManager *hud) { CONV_STACK(hud); g_sfSink[0] = (int)hud; g_sfOp(); }      // 0x53620 (stack, ret 4; esc356)
 void CVehicle::Func_119C90() { g_sfSink[1] = (int)this; g_sfOp(); }                          // 0x119C90 (EAX)
 void CVehicle::Func_1204C0(float t) { g_sfSink[2] = (int)this + (int)(t * t); g_sfOp(); }    // 0x1204C0 (EAX, XMM0); esc352: t*t = XMM0 (6162 -> 6148; this stays ECX)
 void CAIPlanner::Reset() { g_sfSink[3] = (int)this; g_sfOp(); }                              // 0x179760 (EAX)
 void CBoostBar::Update(CRacer *racer) { g_sfSink[4] = (int)this + (int)racer; g_sfOp(); }    // 0x17A480 (EAX, ECX)
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)                             // 0x17E030
 {
-    g_sfSink[5] = slot + (int)state;
+    // esc356: game slot=ESI (used after a call), state on the stack (ret 4)
+    CONV_STACK(state);
+    g_sfSink[5] = (int)state;
     g_sfOp();
-    return g_sfSink[6];
+    g_sfSink[5] += slot;
+    g_sfOp();
+    return g_sfSink[6] + slot;
 }

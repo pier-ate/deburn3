@@ -14,6 +14,7 @@ int g_pickupState[10];                  // 0x0073A164
 // 0x174cf0: four stack args, caller-pop.
 void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx)
 {
+    CONV_STACK(out); CONV_STACK(idx); CONV_STACK(flag); CONV_STACK(ctx);   // esc356: game all four on the stack
     *out = (CKeyHandle *)ctx;
     *idx = (unsigned short)(int)flag;
     g_sinkKeys = (int)ctx;

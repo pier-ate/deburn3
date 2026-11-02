@@ -27,6 +27,26 @@ void *volatile g_tickEscape[] = { &g_screenWidth, &g_screenHeight, &g_safeAreaLe
 
 static void (*volatile g_tickClob)();
 static volatile int g_tickSink;
-bool CInput::ActivePadsConnected() { g_tickSink = numActive; g_tickClob(); return g_tickSink != 0; }
-void C_vt_003AB4B8::Slot0(int arg) { CONV_STACK(arg); g_tickSink = arg; g_tickClob(); }
-void CStateMachine::SetState(CgsID id, int arg) { CONV_STACK(id); CONV_STACK(arg); g_tickSink = (int)id + arg; g_tickClob(); }
+// esc356: 0x17750 this=EDX, a leaf: the real body (as C_vt_003AB4B8.drv.cpp).
+bool CInput::ActivePadsConnected()
+{
+    for (char i = 0; i < kNumPlayers; i++) {
+        if (m_b3b[i] && pads[padOfPlayer[i]].device->port == -1)
+            return false;
+    }
+    return true;
+}
+void C_vt_003AB4B8::Slot0(int arg) { CONV_STACK(arg); g_tickSink = arg << (int)this; g_tickClob(); }   // 0xC2DF0 this=ECX (esc356: shift count)
+// 0x146E0: this and id on the stack, arg in EDI, ret 0xC (esc356: the modec.v02 form).
+void CStateMachine::SetState(CgsID id, int arg)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(id);
+    for (int i = 0; i < 3; i++) {
+        g_tickClob();
+        g_tickSink += i;
+    }
+    g_tickSink = arg;
+    g_tickClob();
+    g_tickSink ^= arg;
+}

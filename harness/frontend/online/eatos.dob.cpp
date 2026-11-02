@@ -101,6 +101,8 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     return true;
 }
 // 0xE2CE0 C_vt_003AB5D8::Release, 0xD5AD0 CB3PromptsComponent::Release, 0xF0910 CB3VOptionsSelectComponent::Release, 0xEDD80 C_vt_003AB550::Release.
+// esc356 tried: this=ECX (the game's) via shift counts in the three g_dbClob() forms: SAME, but 0x8F580
+// 640 -> 706 (on top of InitAction's fix). Kept the register-free bodies.
 void C_vt_003AB5D8::Release() { g_dbSink[21] = 2; g_dbClob(); }
 void CB3PromptsComponent::Release() { g_dbSink[22] = 1 << (int)this; }
 void CB3VOptionsSelectComponent::Release() { g_dbSink[23] = 1; g_dbClob(); }
@@ -111,14 +113,14 @@ void C_vt_003AB550::Release() { g_dbSink[24] = 3; g_dbClob(); }
 void COption::InitChoice(int textId, const void *choices, char count, char b, int c)
 {
     CONV_STACK(textId); CONV_STACK(choices); CONV_STACK(count); CONV_STACK(b); CONV_STACK(c);
-    m_04 = textId;
+    m_04 = textId;                    // esc356 tried: g_dbSink[27] = (int)this first: still ECX
     m_08 = choices;
     this->count = count + b + c;
 }
 void COption::InitRange(const COptionRange *range, int textId, char b, int c)
 {
     CONV_STACK(b); CONV_STACK(c);
-    g_dbSink[25] = (int)range;
+    g_dbSink[25] = (int)range;        // esc356 tried: textId read after the call: range moved to EDX, still ret 0xC
     g_dbSink[26] = textId;
     m_04 = b + c;
     g_dbClob();
@@ -126,6 +128,7 @@ void COption::InitRange(const COptionRange *range, int textId, char b, int c)
 void COption::InitAction(int textId, char b, int c)
 {
     CONV_STACK(textId); CONV_STACK(b); CONV_STACK(c);
+    g_dbSink[28] = (int)this;         // esc356: this stored first (EAX, was on the stack)
     m_04 = textId + b + c;
 }
 

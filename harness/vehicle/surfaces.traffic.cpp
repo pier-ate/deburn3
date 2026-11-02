@@ -18,6 +18,8 @@ void *volatile g_tEscape[] = { &g_raceMode4D5370 };   // esc284: CrashMph/CrashM
 void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
 {
     CONV_STACK(point);
+    // esc356 tried: a local across two calls (esc77) gives the game's impulse=EDI, ret 4 (SAME), but
+    // 0x1121F0 1632 -> 1686, 0x112E70 400 -> 411. Kept the old body (impulse on the stack).
     g_tS[0] = (int)this;
     g_tFp();
     g_tS[1] = (int)&impulse + (int)&point;

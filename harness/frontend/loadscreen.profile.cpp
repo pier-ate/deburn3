@@ -6,6 +6,7 @@
 #include "camera/tracktables.h"
 #include "profile/records.h"
 #include "core/maths.h"
+#include "core/conv.h"
 #include "common/pin.h"
 
 static void (*volatile g_lpOp)();
@@ -98,17 +99,34 @@ void SProfileRecord::RecordBestB(float value, CgsID car, CgsID track)
 // 0x1B820 (stdcall per src declaration), 0x1DFC0 (level=EBX, record=ESI), 0x1EE80 (stdcall): opaque.
 void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag)
 {
-    g_lpSink[0] = amount + (int)record + (int)car + (int)track + flag;
+    // esc356: game amount=ESI, record=EDI, car/track/flag on the stack (ret 0x14)
+    CONV_STACK(car);
+    CONV_STACK(track);
+    CONV_STACK(flag);
+    g_lpSink[0] = (int)car + (int)track + flag;
     g_lpOp();
+    g_lpSink[0] += amount;
+    g_lpSink[1] = (int)record;
+    g_lpOp();
+    g_lpSink[0] += amount + (int)record;
 }
 void SelectEventOrVehicle(int level, SProfileRecord *record)
 {
-    g_lpSink[1] = level + (int)record;
+    // esc356: game level=EBX, record=ESI. This esc77 recipe-5 loop puts both on the stack in our build (not the
+    // game's registers), yet 0x61FC0 scores 185 with it vs 203 with the old EAX/ECX body; with record also used
+    // inside the loop: level=EBX, record on the stack (212).
     g_lpOp();
+    g_lpSink[1] = level + (int)record;
+    volatile int *p = g_lpSink + 4;
+    for (int n = g_lpSink[3]; n; n--, p++) { g_lpOp(); *p = n; }
+    g_lpSink[1] += level;
+    g_lpSink[2] = level + (int)record;
 }
 bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
 {
-    g_lpSink[2] = (int)records + flags + twoPlayers;
+    CONV_STACK(twoPlayers);           // esc356: game records=EAX (flags ECX?), twoPlayers on the stack, ret 4
+    g_lpSink[2] = (int)records;
+    g_lpSink[2] += flags + twoPlayers;
     g_lpOp();
     return g_lpSink[3] != 0;
 }

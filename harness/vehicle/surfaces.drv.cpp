@@ -389,7 +389,7 @@ bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CMgrObj *obj)
 {
     CONV_STACK(kind);
     g_s = part + (int)car;
-    g_clob(0);
+    g_clob(0);                        // esc356 tried: `int ck = car + kind` before this call: still car=EDI, 0x111340 144 neutral
     g_t2 = (int)obj;
     g_t3 = ((int *)obj)[0x2B0 / 4];
     ((int *)obj)[0x2B0 / 4] = (int)car + kind;
@@ -505,7 +505,7 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
 // 0x1A06F0 (this on the stack, ret 4), 0x1A0600 (this=EAX), 0x1A75A0 (this=ECX), 0x1A3970 (this=ESI, car=EAX, restart on the stack).
 void CTrafficCar::Unlink() { CONV_STACK_THIS(); g_clob(2); }
 bool CTrafficRoute::Clear() { g_s += (int)this; g_clob(3); return true; }
-void CB3TrafficVehicle::Remove() { g_s += (int)this; g_clob(4); }
+void CB3TrafficVehicle::Remove() { g_s <<= (int)this; g_clob(4); }   // esc356: shift count pins this=ECX
 void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 {
     CONV_STACK(restart);
