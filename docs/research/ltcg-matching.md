@@ -9817,3 +9817,42 @@ merit (R2), while the game gives it EAX. The SetCurrentScreen inline (screenmgr.
 open-coded block. DrawCollisionTris 0x116E30: moving the colour g/a stores into the loop (to get them sunk past
 the loop guard by store hoisting) keeps them in the loop (156 vs 145).
 
+## esc402: a stack `this` from one hoisted member load; explicit switch cases; macro vs function arg order (2026-11-04)
+
+FeListScroll 0xEAC60 (widgets_007, 0x94F bytes) came out with `this` and `cur` on the stack (ret 8, `this`
+homed in EDI and reloaded from [ebp+8]) where the game has this=ESI for the whole body (ESI never written or
+saved; `ret 4`). esc401 had shown it is a body effect (a plain noinline driver caller gave the same). The
+bisection: `#if 0` around switch cases, re-scoring the convention line of `harness.py --show`: with only the
+mode 3/4 case `this` became a register param; adding mode 0 alone put it back on the stack. Mode 0's loop
+held a `char *buf = Raw<char *>(0xCC)` local hoisted above the loop (and a `dst = buf + k*0x20` pointer),
+which the game does not have: it re-reads `[esi+0xcc]` at every use (`mov eax,[esi+0xcc]; add eax,ebx`),
+three times per iteration. One extra long-lived value in a loop that already used EBX/EDI/ESI was enough for
+LTCG to give up the register `this`. Writing the cell address as an accessor (`ListCell(this, k)`) in all
+three record modes: convention SAME, 949 -> 527.
+
+Rule: a param that our build puts on the stack while the game keeps it in a callee-saved register is a
+register-pressure verdict on the body. Look for values the game re-reads (a member or global loaded at each
+use) that our source caches in a local, and bisect by case/block with `#if 0` to find the block that flips it.
+
+Other levers from the same function:
+- `switch (m)` with a 5-entry jump table and `cmp eax,4; ja exit` where entries 3 and 4 point at the same
+  block: the source has `case 3: case 4:`; `default:` gave a compare chain and also ran the block for every
+  other mode (behaviour fix, 1190 -> 949).
+- The one-line `LS_SIGNED(dst, val)` statement macro fixed `p = dst; v = val` order; the game reads the value
+  first (`mov ecx,[rec+0x18]` before `mov eax,[esi+0xcc]`). A `static __forceinline` function evaluates its
+  arguments right to left: value first (513 -> 500).
+- Record loops: the game's loop pointer sits at row+0x13 (`lea ecx,[edi+0x13]`, fields at [eax-1], [eax],
+  [eax+5]) in modes 1 and 2. A typed `const SResultRow *rows = ...events[idx].results.rows;` indexed
+  `rows[k].colour`/`rows[k].name` reproduces it in mode 2 (494 -> 417), mode 1's `SRecordRow` the same
+  (500 -> 490); the full `((SRecords *)&g_progress)->events[idx]...` expression per access was worse (506).
+  include/profile/records.h's SResultRow got its fields (name, car, colour, value, name2; layout unchanged).
+- Mode 2's default-name arm stores no `frames[k] = -999` (0xEB133-0xEB13E): behaviour fix.
+- Neutral: declaring the six arrays at the top or in reverse order (slot order did not move at all);
+  worse: moving `m_5c = spr` above the `anchor` CVec2 in ListPanel (462).
+- Caller Select 0xEAA10 139 -> 136 from the callee's convention alone.
+
+0x1489B0 (audio_014, CAmbientSlot::UpdateDoppler): the game loads `r->m_driver` once right after the
+`r->m_dc = dist` store (`mov edx,[eax]`) and uses it for m_speed, m_pos and m_at; a `Driver *drv =
+r->m_driver;` local at that point gives that load, EBX for the pos copy and the third callee-saved push
+(145 -> 109). A `const float *pd = &dist` for the `_mm_load1_ps` was neutral.
+

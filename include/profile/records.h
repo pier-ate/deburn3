@@ -23,10 +23,17 @@ struct SRecordTable                     // 0x8C
 // A wider row (0x30 bytes) for event results.
 struct SResultRow
 {
-    char pad00[0x14];
-    char player;                        // +0x14 -1 = empty
-    char pad15[0x30 - 0x15];
+    unsigned short name[9];             // +0x00 (FeListScroll 0xEAC60 mode 2: first column)
+    char           car;                 // +0x12
+    char           colour;              // +0x13
+    char           player;              // +0x14 -1 = empty
+    char           date;                // +0x15
+    char           pad16[2];
+    int            value;               // +0x18 score
+    unsigned short name2[9];            // +0x1C second column text (esc402)
+    char           pad2E[2];
 };
+typedef char CheckSize_SResultRow[sizeof(SResultRow) == 0x30 ? 1 : -1];
 struct SResultTable                     // 0xF0
 {
     SResultRow rows[5];

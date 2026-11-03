@@ -2385,7 +2385,7 @@ void CAmbientSlot::UpdateParamsB(float level)
 
 extern float g_trafficRacerDist[][254];     // 0x00647C34 (traffic/trafficcar.h)
 
-// FUNCTION: 0x001489b0 (NONMATCHING the body, the calls and the final order match in shape but the game schedules the loads differently: it loads the driver pointer (edx) and the speed copy (-> [esp+0x18]) right after the +0xDC store, uses EBX for the pos copy (3 callee-saved pushes, ours 2), and reloads +0xDC into XMM6 after the dot products (ours forwards the table value); tried: separate dot statements vs one expression, float spd local before/after the pos copy, 2x ClampF as in the game)
+// FUNCTION: 0x001489b0 (NONMATCHING esc402 145 -> 109: a `Driver *drv = r->m_driver` local right after the +0xDC store gives the game's single `mov edx,[eax]` there, EBX for the pos copy and 3 callee-saved pushes. Left: the game keeps the table value in XMM0 (stored to the load1 slot early) and RE-READS +0xDC into XMM6 after the dot products, ours keeps the value in XMM6 and forwards it into `d`; the speed slot store is still late; tried esc402: `const float *pd = &dist` for the load1 (neutral). Older: the game schedules the loads differently: it loads the driver pointer (edx) and the speed copy (-> [esp+0x18]) right after the +0xDC store, uses EBX for the pos copy (3 callee-saved pushes, ours 2), and reloads +0xDC into XMM6 after the dot products (ours forwards the table value); tried: separate dot statements vs one expression, float spd local before/after the pos copy, 2x ClampF as in the game)
 // Doppler/distance response of an ambient slot's traffic car: derives the closing speed (+0xFC)
 // between the listener car and the traffic car along their line, then feeds the slot's curve (+0x50):
 // *pitchOut = EvalPitch(closing speed, distance), *gainOut = Eval(|distance|, |speed in mph|).
@@ -2420,11 +2420,12 @@ void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGai
     r->m_f8 = r->m_10c * k;
     float dist = g_trafficRacerDist[r->m_slot][index];
     r->m_dc = dist;
-    float spd = r->m_driver->m_speed;
+    Driver *drv = r->m_driver;
+    float spd = drv->m_speed;
     CVec4 pos = *(CVec4 *)(((Car *)car)->m_204 + 0x30);
     CVec4 dir;
-    dir.v = _mm_div_ps(_mm_sub_ps(pos.v, r->m_driver->m_pos.v), _mm_load1_ps(&dist));
-    r->m_fc = car->velocity.Dot(dir) - (r->m_driver->m_at * spd).Dot(dir);
+    dir.v = _mm_div_ps(_mm_sub_ps(pos.v, drv->m_pos.v), _mm_load1_ps(&dist));
+    r->m_fc = car->velocity.Dot(dir) - (drv->m_at * spd).Dot(dir);
     float d = r->m_dc;
     float mph = *(float *)((char *)g_slotCars[r->m_slot].car + 0xBC) * 2.2369363f;
     r->m_curve.m_08 = curveGain;

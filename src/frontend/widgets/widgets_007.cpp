@@ -30,6 +30,7 @@
 #include "assets/vehicledb.h"           // FindVehicleIndex
 #include "assets/events.h"              // FindTrackIndex
 #include "game/savegame.h"              // g_progress
+#include "profile/records.h"            // SRecords (FeListScroll's record tables)
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180: the game reads the .rdata object, esc208)
 
 extern CVec4 g_feBackdropColour;        // 0x00557980
@@ -869,7 +870,18 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
                           const unsigned short *const *cellB, const int *carIdx, const int *frames,
                           const unsigned short *const *texts, const unsigned short *const *titles);
 
-#define LS_SIGNED(dst, val)     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       *p_++ = g_minusSign;                            v_ = -v_;                                   }                                               IntToWStr(p_, v_, 1, g_thousandSep);        } while (0)
+// A signed record score as text (minus sign, then the digits with thousands separators). esc402: a function,
+// not a macro: its arguments are evaluated right to left, so the score is read before the cell address
+// (mode 1: `mov ecx,[rec+0x18]` before `mov eax,[esi+0xcc]`).
+static __forceinline void ListSigned(UTF16 *dst, int v)
+{
+    if (v < 0) {
+        *dst++ = g_minusSign;
+        v = -v;
+    }
+    IntToWStr(dst, v, 1, g_thousandSep);
+}
+#define LS_SIGNED(dst, val) ListSigned((dst), (val))
 
 // Inlined twin of WStrCmp 0x1B3150 (string_001.cpp, same body): FeListScroll 0xEAC60 inlines it twice
 // (esc166: the do-while keeps the loop unrotated, esc164's rule).
@@ -896,6 +908,13 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
     return 1;
 }
 
+// Row k's 16-character text cell in the widget's buffer (m_cc). FeListScroll re-reads m_cc at every use
+// (`mov eax,[esi+0xcc]; add eax,off`): a hoisted buffer local took a register and pushed `this` to the stack.
+static __forceinline UTF16 *ListCell(C_vt_003AB520 *w, int k)
+{
+    return (UTF16 *)(w->Raw<char *>(0xCC) + k * 0x20);
+}
+
 // The grey strip under the column titles of the list page (shared by the four pages).
 static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
 {
@@ -907,18 +926,23 @@ static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
     SetupGradientRect(&g_fePanelColourB, spr, &anchor, &pivot, &size, &g_fePanelColourA, 0);
 }
 
-// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING esc401 (1190): the stack `this` is a
+// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING esc402 1190 -> 417, convention now the
+// game's (this=ESI, ret 4): the stack `this` came from a hoisted `char *buf = m_cc` local (the game re-reads
+// [esi+0xcc] at every cell use: ListCell), which took a callee-saved register; plus `case 3: case 4:` (jump
+// table), ListSigned as a function (value read before the cell address), SRecords struct indexing in modes
+// 1/2 (the game's loop pointer sits at row+0x13) and mode 1's title load order. Left: stack slots (frame 0x9c
+// vs 0xa4; arrays: game texts -0xa0, carIdx -0x88, frames -0x74, cellA -0x60, cellB -0x48, titles -0x30 =
+// declaration order ascending, ours texts, cellB, frames, carIdx, cellA, titles; ListPanel's size/anchor
+// swapped), mode 1's loop pointer (game: row+0x13 in the [ebp+8] slot, name in EDI; ours row in EDI), the
+// Func_EBE20 tail (its own convention: game page=ECX, w on the stack). Tried esc402: arrays declared at the
+// top (neutral), reverse declaration order (neutral), m_5c store before `anchor` in ListPanel (462), the
+// full g_progress expression per access instead of a `rows` pointer (506). Older: esc401: the stack `this` is a
 // BODY effect, not Select's alignment context: a probe call from a plain noinline driver helper also gave
-// ret 8. The game keeps this in ESI for the whole body (ESI never written or pushed; EDI/EBX are the loop and
-// scratch homes), ours homes it in EDI, reuses EDI for locals (`mov edi,[edi+0xcc]`) and reloads [ebp+8]
-// after each block, and places the mode 3/4 block earlier; fix the body's register pressure / block order
-// first. First draft, 2 compiles: logic follows the disassembly (free the 18 row sprites and the strip, then by page mode 1/2: the two progress record tables, 0: the per-track tables by `cur`, 3/4: the text list of Func_EBE20); the build keeps `this` and `cur` on the stack (ret 8, frame 0x9c vs the game's this=ESI, ret 4, frame 0xa4) so every later line is shifted; the game also inlines the default-name test as a WStrCmp loop in modes 1 and 2 and calls 0x1B3150 in mode 0; tried: Select calls it through a static __forceinline wrapper (esc44), no change; not tried: register homes, array order, ListPanel inline vs open-coded; esc166: the two inlined copies are the mode 1/2 tests (they precede the L"$ " copy), written WStrCmpInline(g_defaultRecordName, name): loops unrotated like the game's, 1237 -> 1190; the same twin in mode 3/4 instead was 1350)
+// ret 8. First draft, 2 compiles: logic follows the disassembly (free the 18 row sprites and the strip, then by page mode 1/2: the two progress record tables, 0: the per-track tables by `cur`, 3/4: the text list of Func_EBE20); the build keeps `this` and `cur` on the stack (ret 8, frame 0x9c vs the game's this=ESI, ret 4, frame 0xa4) so every later line is shifted; the game also inlines the default-name test as a WStrCmp loop in modes 1 and 2 and calls 0x1B3150 in mode 0; tried: Select calls it through a static __forceinline wrapper (esc44), no change; not tried: register homes, array order, ListPanel inline vs open-coded; esc166: the two inlined copies are the mode 1/2 tests (they precede the L"$ " copy), written WStrCmpInline(g_defaultRecordName, name): loops unrotated like the game's, 1237 -> 1190; the same twin in mode 3/4 instead was 1350)
 // Rebuilds the sprites of the list page after the selection moved to row `cur` (this=ESI, ret 4).
 void C_vt_003AB520::FeListScroll(int cur)
 {
-    CGt2dFrame *owner = Raw<CGt2dFrame *>(0xD4);
-    if (!owner)
-        owner = Raw<CGt2dFrame *>(0xD0);
+    CGt2dFrame *owner = Raw<CGt2dFrame *>(0xD4) ? Raw<CGt2dFrame *>(0xD4) : Raw<CGt2dFrame *>(0xD0);
     void **row = &Raw<void *>(0x80);
     for (int r = 6; r != 0; r--) {
         void **p = row;
@@ -946,27 +970,23 @@ void C_vt_003AB520::FeListScroll(int cur)
         int idx = FindVehicleIndex(Raw<CgsID>(0x10));
         ListPanel(this, owner);
         titles[0] = g_textBank->strings[0x284];
-        titles[1] = g_textBank->strings[0x997];
         titles[2] = g_textBank->strings[0x286];
-        const char *rec = (const char *)&g_progress + 0x4EC0 + idx * 0x17C;
-        char *buf = Raw<char *>(0xCC);
+        titles[1] = g_textBank->strings[0x997];
+        const SRecordRow *rows = ((const SRecords *)&g_progress)->events[idx].times.rows;
         for (int k = 0; k < 5; k++) {
-            const UTF16 *name = (const UTF16 *)rec;
-            frames[k] = (unsigned char)rec[0x13];
-            cellA[k] = name;
-            carIdx[k] = (unsigned char)rec[0x12];
-            UTF16 *dst = (UTF16 *)(buf + k * 0x20);
-            if (WStrCmpInline(g_defaultRecordName, name) == 0) {
-                WStrCpy(dst, (const UTF16 *)L"$ -");
+            frames[k] = (unsigned char)rows[k].colour;
+            cellA[k] = rows[k].name;
+            carIdx[k] = (unsigned char)rows[k].car;
+            if (WStrCmpInline(g_defaultRecordName, rows[k].name) == 0) {
+                WStrCpy(ListCell(this, k), (const UTF16 *)L"$ -");
                 WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                 cellA[k] = g_feRowNames[k];
                 frames[k] = -999;
             } else {
-                cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, name);
-                LS_SIGNED(dst, *(const int *)(rec + 0x18));
+                cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, rows[k].name);
+                LS_SIGNED(ListCell(this, k), rows[k].value);
             }
-            cellB[k] = dst;
-            rec += 0x1C;
+            cellB[k] = ListCell(this, k);
         }
         Func_EB5E0(3, this, 5, cellA, cellB, carIdx, frames, 0, titles);
         break;
@@ -977,27 +997,23 @@ void C_vt_003AB520::FeListScroll(int cur)
         titles[0] = g_textBank->strings[0x1A4];
         titles[1] = g_textBank->strings[0x1A5];
         titles[2] = g_textBank->strings[0x997];
-        const char *rec = (const char *)&g_progress + 0x4F4C + idx * 0x17C;
-        char *buf = Raw<char *>(0xCC);
+        const SResultRow *rows = ((const SRecords *)&g_progress)->events[idx].results.rows;
         for (int k = 0; k < 5; k++) {
-            const UTF16 *name = (const UTF16 *)rec;
-            frames[k] = (unsigned char)rec[0x13];
-            cellA[k] = name;
-            carIdx[k] = (unsigned char)rec[0x12];
-            UTF16 *dst = (UTF16 *)(buf + k * 0x20);
-            if (WStrCmpInline(g_defaultRecordName, name) == 0) {
-                WStrCpy(dst, (const UTF16 *)L"$ -");
+            frames[k] = (unsigned char)rows[k].colour;
+            cellA[k] = rows[k].name;
+            carIdx[k] = (unsigned char)rows[k].car;
+            if (WStrCmpInline(g_defaultRecordName, rows[k].name) == 0) {
+                WStrCpy(ListCell(this, k), (const UTF16 *)L"$ -");
                 WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                 cellA[k] = g_feRowNames[k];
-                cellB[k] = g_feRowNames[k];
-                frames[k] = -999;
+                cellB[k] = g_feRowNames[k];     // esc402 BEHAVIOUR FIX: no `frames[k] = -999` here (0xEB133-0xEB13E)
             } else {
-                cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, name);
-                LS_SIGNED(dst, *(const int *)(rec + 0x18));
-                cellB[k] = FeFitText(k, (unsigned short (*)[9])this, 1, (const UTF16 *)(rec + 0x1C));
+                cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, rows[k].name);
+                LS_SIGNED(ListCell(this, k), rows[k].value);
+                cellB[k] = rows[k].name2;     // stored, then replaced by the fitted text (0xEB18C)
+                cellB[k] = FeFitText(k, (unsigned short (*)[9])this, 1, cellB[k]);
             }
-            texts[k] = dst;
-            rec += 0x30;
+            texts[k] = ListCell(this, k);
         }
         Func_EB5E0(3, this, 5, cellA, cellB, carIdx, frames, texts, titles);
         break;
@@ -1032,47 +1048,46 @@ void C_vt_003AB520::FeListScroll(int cur)
             rec = (char *)cur;
             break;
         }
-        char *buf = Raw<char *>(0xCC);
         for (int k = 0; k < 5; k++) {
             const UTF16 *name = (const UTF16 *)rec;
-            UTF16 *dst = (UTF16 *)(buf + k * 0x20);
             frames[k] = (unsigned char)rec[0x13];
             cellA[k] = name;
             carIdx[k] = (unsigned char)rec[0x12];
             if (signedFmt) {
                 if (WStrCmp(g_defaultRecordName, name) == 0) {
-                    WStrCpy(dst, (const UTF16 *)L"-");
+                    WStrCpy(ListCell(this, k), (const UTF16 *)L"-");
                     WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                     cellA[k] = g_feRowNames[k];
                     frames[k] = -999;
                 } else {
                     cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, name);
-                    LS_SIGNED(dst, *(const int *)(rec + 0x18));
+                    LS_SIGNED(ListCell(this, k), *(const int *)(rec + 0x18));
                 }
             } else {
                 if (WStrCmp(g_defaultRecordName, name) == 0) {
                     if (timeFmt)
-                        WStrCpy(dst, (const UTF16 *)L"--:--:--");   // esc391 BEHAVIOUR FIX: 0x3985E8 (0xEB431), was L"--"; the score cells above are L"$ -" (0x3985FC), were L"$ "
+                        WStrCpy(ListCell(this, k), (const UTF16 *)L"--:--:--");   // esc391 BEHAVIOUR FIX: 0x3985E8 (0xEB431), was L"--"; the score cells above are L"$ -" (0x3985FC), were L"$ "
                     else
-                        WStrCpy(dst, (const UTF16 *)L"-");
+                        WStrCpy(ListCell(this, k), (const UTF16 *)L"-");
                     WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                     cellA[k] = g_feRowNames[k];
                     frames[k] = -999;
                 } else {
                     cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, name);
                     if (timeFmt)
-                        FormatTime(dst, *(const float *)(rec + 0x18));
+                        FormatTime(ListCell(this, k), *(const float *)(rec + 0x18));
                     else
-                        FormatDistance(dst, *(const float *)(rec + 0x18));
+                        FormatDistance(ListCell(this, k), *(const float *)(rec + 0x18));
                 }
             }
-            cellB[k] = dst;
+            cellB[k] = ListCell(this, k);
             rec += 0x1C;
         }
         Func_EB5E0(3, this, 5, cellA, cellB, carIdx, frames, 0, titles);
         break;
     }
-    default: {
+    case 3:
+    case 4: {   // esc402 BEHAVIOUR FIX: was `default:`; the game's table (0xEB5B0) has cases 0-4 and `ja` skips modes > 4
         const UTF16 *list[5];
         for (int j = 0; j < 5; j++)
             list[j] = g_textBank->strings[g_modeTextIds3[cur * 5 + j]];
