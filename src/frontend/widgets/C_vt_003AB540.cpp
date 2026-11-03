@@ -37,11 +37,11 @@ extern CVec4 g_feListColour;            // 0x00557980
 // rectangles to +0x840, then sets up the clip node and the two sprites from them and re-wraps.
 void CB3ChatDisplayComponent::Func_C1630(int style)
 {
-    CVec2 p;
+    CVec2 p;        // matching: declared first (declared at its use, `CVec2 p = ...`, scores 20)
     int mode = 0;
     float h;
     switch (style) {
-    case 0 :
+    case 0:
         Raw<CVec2>(0x840) = g_fe_406C60[0];
         Raw<CVec2>(0x848) = g_fe_406C60[1];
         Raw<CVec2>(0x850) = g_fe_406C60[2];
@@ -50,7 +50,7 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
         mode = 0x1d;
         Raw<float>(0xA8) = 16.0f;
         break;
-    case 1 :
+    case 1:
         Raw<CVec2>(0x840) = g_fe_406C80;
         Raw<CVec2>(0x848) = g_fe_4A3270;
         Raw<CVec2>(0x850) = g_fe_406C88;
@@ -59,7 +59,7 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
         mode = 0x1e;
         Raw<float>(0xA8) = 9.0f;
         break;
-    case 2 :
+    case 2:
         Raw<CVec2>(0x840) = g_fe_406C90[0];
         h = g_fe_5701F0;
         Raw<CVec2>(0x848) = g_fe_406C90[1];
@@ -68,7 +68,7 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
         Raw<CVec2>(0x10) = g_fe_406C90[3];
         Raw<float>(0xA8) = h;
         break;
-    case 3 :
+    case 3:
         Raw<CVec2>(0x840) = g_fe_406CB0[0];
         h = g_fe_5701FC;
         Raw<CVec2>(0x848) = g_fe_406CB0[1];
@@ -83,11 +83,9 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
         m_860->SetupAnchoredRect(&Raw<CVec2>(0x10), &anchor, &g_feListColour, &Raw<CVec2>(0x848), &Raw<CVec2>(0x858));
     }
     const CVec2 &size = Raw<CVec2>(0x850);
-    {
-        p = Raw<CVec2>(0x840) - Raw<CVec2>(0x848) * size;
-        p.y += 2.0f;
-        m_root->pos = p;
-    }
+    p = Raw<CVec2>(0x840) - Raw<CVec2>(0x848) * size;     // pivot * size
+    p.y += 2.0f;
+    m_root->pos = p;
     m_root->size = CVec2(Raw<float>(0x850), Raw<float>(0x854));
     ((CFeSpriteSetup *)m_864)->SetupPanelEx(&Raw<CVec2>(0x840), &Raw<CVec2>(0x848), &Raw<CVec2>(0x850), mode, 0);
     Func_C21F0(9);

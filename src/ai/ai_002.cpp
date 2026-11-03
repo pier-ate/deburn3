@@ -37,22 +37,23 @@ inline void CAIBehaviour::Reset()
 // Caller 0x175A25. Starts the timer: it runs out g_aiTuning.m_aggressionStartDelay seconds from now (never if -1).
 bool CAIBehaviour::Start(CAIOwner *owner)
 {
-    float tmp0;
-    {
-        m_owner = owner;
-    }
+    // matching (permuter_near1103b, XMM tie between duration and now; each piece below was needed, a plain
+    // `now = g_worldTime; m_endTime = duration + now` scores 4): `now` is a two-definition variable (first the
+    // delay, then the clock), the clock goes through a two-float array, and the sum adds a `t += 0` copy
+    float t;
+    m_owner = owner;
     Reset();
-    float tmp1 = g_aiTuning.m_aggressionStartDelay;
+    float now = g_aiTuning.m_aggressionStartDelay;
     float duration = g_aiTuning.m_aggressionStartDelay;
     m_state = 5;
     {
-        float pad0[2];
-        pad0[0] = tmp1 = g_worldTime;
-        m_startTime = pad0[0];
+        float nowSlot[2];
+        nowSlot[0] = now = g_worldTime;
+        m_startTime = nowSlot[0];
         if (duration != -1.0f) {
-            tmp0 = tmp1;
-            tmp0 += 0;
-            m_endTime = duration + tmp0;
+            t = now;
+            t += 0;
+            m_endTime = duration + t;
         } else
             m_endTime = -1.0f;
     }

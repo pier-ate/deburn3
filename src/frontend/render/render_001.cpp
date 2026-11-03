@@ -43,30 +43,36 @@ void InitFeGlyphUvs()
 // Draws a button glyph (full rect with UV set B and the faded colour, then the inset rect with UV set A and the raw sprite colour).
 void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
 {
+    // matching (permuter_near1103b, stack-slot packing; the plain form scored 17): ctxp is cast at every use (the
+    // macro; with a `CFeButtonCtx *ctx` local plus the plain sprite reads below the function differs), the sprite
+    // goes through the copies s/sA/sB and the second corner is stored through a chain of pointer copies
+#define ctx ((CFeButtonCtx *)ctxp)
     CVec4 colour;
-    CFeSpriteDef *spr_0 = spr;
+    CFeSpriteDef *s = spr;
     colour.v = _mm_mul_ps(g_feFadeColour2.v, spr->colour.v);
-    CVec2 inset = ((g_feGlyphSizeB[((CFeButtonCtx *)(CFeButtonCtx *)ctxp)->glyph] - g_feGlyphSizeA[((CFeButtonCtx *)(CFeButtonCtx *)ctxp)->glyph]) * (spr_0->size * ((CFeButtonCtx *)(CFeButtonCtx *)ctxp)->scale)) * 0.5f;
+    // the inset as one expression (with named scaled/diff locals the second corner pair's operands swap)
+    CVec2 inset = ((g_feGlyphSizeB[ctx->glyph] - g_feGlyphSizeA[ctx->glyph]) * (s->size * ctx->scale)) * 0.5f;
     CVec2 origin(0.0f, 0.0f);
     Set2DTexture(g_feButtonTexture);
     {
         CVec2 corners[2];
-        corners[0] = spr_0->pos;
+        corners[0] = s->pos;
         {
-            CVec2 *tmp4 = corners;
-            CVec2 *tmp3 = tmp4;
+            CVec2 *c2 = corners;
+            CVec2 *c1 = c2;
             {
-                CVec2 *tmp0 = tmp3;
-                tmp0[1] = spr_0->pos + spr_0->size;
+                CVec2 *c = c1;
+                c[1] = s->pos + s->size;
             }
         }
-        CFeSpriteDef *tmp1 = spr_0;
-        Draw2DRects((const C2DColour *)& colour, &origin, corners, 1, (const CVec2 *)& g_feGlyphUvB[((CFeButtonCtx *)(CFeButtonCtx *)ctxp)->glyph]);
-        CFeSpriteDef *tmp2 = spr_0;
-        corners[0] = inset + tmp2->pos;
-        corners[1] = (tmp1->pos + spr_0->size) - inset;
-        Draw2DRects((const C2DColour *)& spr_0->colour, &origin, corners, 1, (const CVec2 *)& g_feGlyphUvA[((CFeButtonCtx *)(CFeButtonCtx *)ctxp)->glyph]);
+        CFeSpriteDef *sA = s;
+        Draw2DRects((const C2DColour *)&colour, &origin, corners, 1, (const CVec2 *)&g_feGlyphUvB[ctx->glyph]);
+        CFeSpriteDef *sB = s;
+        corners[0] = inset + sB->pos;
+        corners[1] = (sA->pos + s->size) - inset;
+        Draw2DRects((const C2DColour *)&s->colour, &origin, corners, 1, (const CVec2 *)&g_feGlyphUvA[ctx->glyph]);
     }
+#undef ctx
 }
 
 // The flag box (0xF24A0 / 0xF2570): a 2x2 grid of glyph cells from g_feFlagBoxTexture, each drawn in the

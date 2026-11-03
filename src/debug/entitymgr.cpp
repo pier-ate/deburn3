@@ -1323,15 +1323,17 @@ struct SCarDrawSort { char *car; float dist; };
 struct SVec4Raw { int x, y, z, w; };   // dword-wise copy of the camera position (no SSE load)
 
 // FUNCTION: 0x001aaf00 ?EntityMgr_RenderRaceCars@@YGXPAVCB3World@@HH@Z
+// Draws the race cars for one view: picks the visible cars (the player's own car only while its flow can
+// continue), drops the ones in hidden world sections or not in view, sorts them by distance to the camera,
+// samples their section lighting and draws them with the model blur set up. The second loop tests the
+// first loop's count and re-reads the field at the bottom (`n = count` in the increment: the game's shape).
 void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view)
 {
-    int view_0 = view;
-    int j;
     char *m = (char *)mgr;
     SCarDrawSort list[6];
     int n = Field<int>(m, 0x12B79C);
     for (int i = 0; i < n; i++) {
-        char *car = Field<char*>(m, 0x12B7A8 + i * 4);
+        char *car = Field<char *>(m, 0x12B7A8 + i * 4);
         if (Field<int>(car, 0x1920) != 0)
             list[i].car = car;
         else if (Field<int>(car, 0x27D0) != player)
@@ -1344,65 +1346,58 @@ void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view)
         if (!car)
             continue;
         CWorldStream *stream = (CWorldStream *)(m + view * 0x1CC + 0x12ADC8);
-        Field<signed char>(car, 0x6A) = (signed char) WorldSectionAt(stream, (const CVec4 *)(car + 0x40));
-        {
-            int section = Field<signed char>(list[i].car, 0x6A);
-            if (!Field<char>(stream, 0x44))
-                continue;
-            if (section == -1) {
-                list[i].car = 0;
-                continue;
-            }
-            {
-                for (int j = 0; j < 0x11; j++) {
-                    if (Field<int>(stream, 0xC4 + j * 4) == Field<int>(stream, 0x17C + section * 4)) {
-                        if ((Field<unsigned char>(stream, 0x58 + j * 2) & 3) == 0)
-                            list[i].car = 0;
-                        break;
-                    }
-                }
+        Field<signed char>(car, 0x6A) = (signed char)WorldSectionAt(stream, (const CVec4 *)(car + 0x40));
+        int section = Field<signed char>(list[i].car, 0x6A);
+        if (!Field<char>(stream, 0x44))
+            continue;
+        if (section == -1) {
+            list[i].car = 0;
+            continue;
+        }
+        for (int j = 0; j < 0x11; j++) {
+            if (Field<int>(stream, 0xC4 + j * 4) == Field<int>(stream, 0x17C + section * 4)) {
+                if ((Field<unsigned char>(stream, 0x58 + j * 2) & 3) == 0)
+                    list[i].car = 0;
+                break;
             }
         }
     }
     for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
         char *car = list[i].car;
-        car = car;
         if (!car)
             continue;
         PrepareTrafficView(car + 0x10, car + 0x90);
-        char *car_0 = list[i].car;
-        if (!Field<char>(car_0, 0x6B)) {
-            if (!Field<char>(car_0, 0x10B2))
-                list[i].car = 0;
-        }
+        car = list[i].car;
+        if (!Field<char>(car, 0x6B) && !Field<char>(car, 0x10B2))
+            list[i].car = 0;
     }
-    __declspec(align(16)) SVec4Raw camRaw = Field<SVec4Raw>(Field<char*>(g_currentView, 0x68), 0x30);
+    __declspec(align(16)) SVec4Raw camRaw = Field<SVec4Raw>(Field<char *>(g_currentView, 0x68), 0x30);
+    const CVec4 &camPos = *(const CVec4 *)&camRaw;
     n = Field<int>(m, 0x12B79C);
     for (int i = 0; i < n; i++) {
-        if (list[i].car) {
-            list[i].dist = LengthSq(Vec4Sub(Field<CVec4>(list[i].car, 0x40), *(const CVec4 *)& camRaw));
-        } else {
+        char *car = list[i].car;
+        if (car)
+            list[i].dist = LengthSq(Vec4Sub(Field<CVec4>(car, 0x40), camPos));
+        else
             list[i].dist = 0.0f;
-        }
     }
     qsort(list, n, 8, VehicleDistanceQSortCallback);
     for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
         char *car = list[i].car;
         if (!car)
             continue;
-        char *tmp0 = m;
-        tmp0 += view_0 * 0x1CC;
-        char *vs = tmp0 + 0x12ADC8;
-        if (Field<char>(vs, 0x44)) {
-            if (Field<signed char>(car, 0x6A) >= 0) {
-                g_worldStreams[Field<int>(vs, 0x1C)].SampleLight(Field<signed char>(car, 0x6A), (const CVec4 *)(car + 0x40), (SLight *)(car + 0x6C), 20.0f);
-            }
+        char *vs = m + view * 0x1CC + 0x12ADC8;
+        if (Field<char>(vs, 0x44) && Field<signed char>(car, 0x6A) >= 0) {
+            CWorldStream *ls = &g_worldStreams[Field<int>(vs, 0x1C)];
+            ls->SampleLight(Field<signed char>(car, 0x6A), (const CVec4 *)(car + 0x40), (SLight *)(car + 0x6C), 20.0f);
         }
     }
     SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
-    for (view_0 = 0; view_0 < Field<int>(m, 0x12B79C); view_0++)
-        if (list[view_0].car)
-            DrawModel((CModelDrawView *)list[view_0].car);
+    // matching: the draw loop counts in `view`'s slot (dead by now), as the game does; a fresh counter
+    // swaps the ECX/ESI reloads after CanContinue (score 6)
+    for (view = 0; view < Field<int>(m, 0x12B79C); view++)
+        if (list[view].car)
+            DrawModel((CModelDrawView *)list[view].car);
     ResetBlurDeviceState();
 }
 

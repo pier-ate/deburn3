@@ -1387,27 +1387,22 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
 // Sets up the record's sphere tree (level radii, ten nodes at +0x60, one leaf slot per node).
 void CFlowRecord::Setup()
 {
-    {
-        int i;
-        m_numLevels = 1;
-        m_numNodes = 10;
-        m_levelRadius[0] = 0.5f;
-        m_levelRadius[1] = 300.0f;
-        m_levelRadius[2] = 150.0f;
-        m_nodes = (SSphereNode *)((char *)this + 0x60);
-        m_levelRadius[3] = 75.0f;
-        m_levelRadius[4] = g_k3A7F34;
-        CSphereTree::Init();
-        i = i = 0;
-        while (i < 10) {
-            *(CFlowLeaf * *)((char *)this + 0x94 + i * 0x40) = (CFlowLeaf *)(pad1008 + i * 4);
-            i++;
-        }
-    }
-    float *tmp2 = m_levelRadius;
-    tmp2[1] = g_k3A795C;
+    int i;          // matching: declared first, and the [1] store goes through `radius` (both permuter forms kept)
+    m_numLevels = 1;
+    m_numNodes = 10;
+    m_levelRadius[0] = 0.5f;
+    m_levelRadius[1] = 300.0f;
+    m_levelRadius[2] = 150.0f;
+    m_nodes = (SSphereNode *)((char *)this + 0x60);
+    m_levelRadius[3] = 75.0f;
+    m_levelRadius[4] = g_k3A7F34;
+    CSphereTree::Init();
+    for (i = 0; i < 10; i++)
+        *(CFlowLeaf **)((char *)this + 0x94 + i * 0x40) = (CFlowLeaf *)(pad1008 + i * 4);
+    float *radius = m_levelRadius;
+    radius[1] = g_k3A795C;
     m_1049 = false;
-    m_1034 = m_numEntries = 0;
+    m_1034 = m_numEntries = 0;  // matching: one chained zero
 }
 
 // The state the query callback (0x164AD0) accumulates into (16-aligned on the frame).

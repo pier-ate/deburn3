@@ -96,41 +96,35 @@ void C_vt_003A9C3C::Begin(CPlayerFlow *flow)
 }
 
 // FUNCTION: 0x00168bf0
+// Watches the flow's own racer on ENTER (state 8 with m_b80 set), and maps the NOTIFY codes to camera states
+// (the inner switch arms are in the game's jump-table order, 0x168CC0).
 void C_vt_003AA0DC::OnMessage(int msg, int context, int a, int b)
 {
-    unsigned tmp1 = msg;
-    tmp1 = tmp1;
+    unsigned code = msg;    // switched on as unsigned (permuter form, kept)
     CPlayerFlow *flow = (CPlayerFlow *)context;
-    CPlayerFlow *tmp0;
-    switch (tmp1) {
-    case STATEMSG_ENTER :
-        {
-            flow->m_b80 = 1;
-            {
-                int tmp3 = flow->m_racer;
-                {
-                }
-                flow->m_b70 = flow->m_b70 = tmp3;
-            }
-            tmp0 = flow;
-            flow->Func_167CE0(8);
-            break;
-        }
-    case STATEMSG_NOTIFY :
+    switch (code) {
+    case STATEMSG_ENTER: {
+        flow->m_b80 = 1;
+        int racer = flow->m_racer;
+        flow->m_b70 = flow->m_b70 = racer;     // matching: the chained store (a single store scores 2: EDX for EAX)
+        flow->Func_167CE0(8);
+        break;
+    }
+    case STATEMSG_NOTIFY:
         switch (a) {
-        case 0x0F :
+        case 0x0F:
             flow->SetState(kState0F, 0);
             break;
-        case 0x0E :
+        case 0x0E:
             flow->SetState(kStateDefault, 0);
             break;
-        case 0x14 :
+        case 0x14:
             flow->SetState(kState14, 0);
             break;
-        case 0x11 :
+        case 0x11:
             flow->SetState(kState11, 0);
             break;
-        case 0x16 :
+        case 0x16:
             flow->SetState(kState16, b);
             break;
         }

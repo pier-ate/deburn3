@@ -29,27 +29,25 @@ public:
 };
 
 // FUNCTION: 0x00168d60
+// Re-arms the pick timer from the watched racer's speed (2*speed clamped to 15..50, divided by the speed,
+// at most 3 s) and watches the flow's own racer again (state 8, m_b80 clear).
 void C_vt_003A964C::PickNext(CPlayerFlow *flow)
 {
-    unsigned *tmp2;
-    float tmp0;
-    float wait;
     const CRacer *racer = g_raceState.racers[flow->m_racer];
-    {
-        wait = ClampF(2.0f * RacerSpeed(racer), 15.0f, 50.0f);
-        if (!(Abs(RacerSpeed(racer)) <= 1.5258789e-05f)) {
-            tmp0 = wait / RacerSpeed(racer);
-            wait = MinF(3.0f, wait / RacerSpeed(racer) + 1.0f);
-        } else
-            wait = 3.0f;
-        m_wait = wait;
-    }
+    float wait = ClampF(2.0f * RacerSpeed(racer), 15.0f, 50.0f);
+    if (!(Abs(RacerSpeed(racer)) <= 1.5258789e-05f))
+        wait = MinF(3.0f, wait / RacerSpeed(racer) + 1.0f);
+    else
+        wait = 3.0f;
+    m_wait = wait;
     flow->m_b80 = 0;
     {
-        unsigned pad0[1];
-        pad0[0] = flow->m_racer;
-        tmp2 = pad0;
-        flow->m_b70 = tmp2[0];
+        // matching: the racer index goes through a one-element array and a pointer (a plain `unsigned` local
+        // leaves the m_racer reload in EDX instead of the game's EAX)
+        unsigned racerSlot[1];
+        racerSlot[0] = flow->m_racer;
+        unsigned *p = racerSlot;
+        flow->m_b70 = p[0];
     }
     flow->Func_167CE0(8);
 }

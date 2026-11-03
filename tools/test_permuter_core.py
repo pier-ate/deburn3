@@ -43,6 +43,31 @@ def test_access_simplify_keeps_cast_scope():
     assert lex(join(s.toks)) == lex("x = ((char *)&g_netSession)[5];")
 
 
+def test_tidy_mechanical_edits():
+    """tidy1104: the doubled-cast and `x = x = e` candidate edits (build-checked by the pass), and the text-only
+    `case X:` / `(T *)&x` rendering."""
+    from permuter_core import mutate, tidy
+    from permuter_core.cparse import S
+
+    db = mutate.TypeDB([])
+    db.type_names.add("CFeButtonCtx")
+    ctx = mutate.Ctx({}, "void", db, None)
+    root = S("block", stmts=[])
+    toks = lex("g = ((CFeButtonCtx *)(CFeButtonCtx *)ctxp)->glyph;")
+    got = [join(new) for why, new in tidy.edits(toks, ctx, root, random.Random(0), True) if why == "double cast"]
+    assert got == [join(lex("g = ((CFeButtonCtx *)ctxp)->glyph;"))], got
+    toks = lex("list->head = list->head = tmp3;")
+    got = [join(new) for why, new in tidy.edits(toks, ctx, root, random.Random(0), True) if why == "self-chain"]
+    assert got == [join(lex("list->head = tmp3;"))], got
+    toks = lex("a = b = 0;")
+    assert not [1 for why, _ in tidy.edits(toks, ctx, root, random.Random(0), True) if why == "self-chain"]
+    lab = S("label", toks=lex("case STATEMSG_ENTER :"))
+    assert cparse.render_body(S("block", stmts=[S("switch", cond=lex("m"), body=S("block", stmts=[lab]))])).count(
+        "case STATEMSG_ENTER:") == 1
+    assert tidy.apply_cast_style("f((CDebugBox *)& box0);", "tight", {"CDebugBox"}) == "f((CDebugBox *)&box0);"
+    assert tidy.apply_cast_style("x = (a)& b;", "tight", set()) == "x = (a)& b;"
+
+
 def test_src_lex_is_stable():
     """lex(join(lex(text))) == lex(text) for every src file: rendering never fuses or splits tokens."""
     for f in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):

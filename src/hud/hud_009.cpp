@@ -384,29 +384,20 @@ void CB3HUD::Update(float dt)
 }
 
 // FUNCTION: 0x00053a10
-// on != was compare keeps the full `(flags & maskNow) != 0` (the game computes setne twice: dl for `on`, spilled as a
-// byte, and bl for the compare), maskNow declared first; left: the two spill slots are swapped (maskPrev [esp+8] vs the
-// game's [esp+0xc], on the other way; local declaration placement does not move them) and the t push one row early.
-// Earlier: the original spills maskNow to a stack slot ([esp+0x10]) and keeps `was` in ECX/EBX with a neg/sbb-widened `on`; mine keeps both masks in registers; tried: bool/bool, bool/int was, int/int, separate was-local, swapped compare sides, split if/else, int on-local, unsigned masks, combined condition (best, 68); suspect: the original's `on` is a value the compiler materialises through the neg/sbb trick, i.e. a different boolean expression shape; best score 68)
+// Steps every widget's fade transition: widgets whose visibility differs between the current and the previous
+// HUD state, and (at t == 1) the ones visible in the current state. The compare keeps the full
+// `(flags & maskNow) != 0` beside `on` (the game computes setne twice), and the two UpdateTransition calls are
+// separate call sites (matching: one call under `a || (on && t == 1)` swaps the mask spill slots).
 void CB3HUD::SetWidgetsFade(float t)
 {
-    {
-        unsigned int maskNow = g_hudStateMasks[state];
-        unsigned int maskPrev = g_hudStateMasks[prevState];
-        {
-            CB3HUDComponent *w = widgets;
-            while (w) {
-                bool on = (w->m_flags & maskNow) != 0;
-                if (((w->m_flags & maskNow) != 0) != ((w->m_flags & maskPrev) != 0))
-                    w->UpdateTransition(t, on, state, prevState);
-                else if (on) {
-                    if (t == 1.0f) {
-                        w->UpdateTransition(t, on, state, prevState);
-                    }
-                }
-                w = w->m_next;
-            }
-        }
+    unsigned int maskNow = g_hudStateMasks[state];
+    unsigned int maskPrev = g_hudStateMasks[prevState];
+    for (CB3HUDComponent *w = widgets; w; w = w->m_next) {
+        bool on = (w->m_flags & maskNow) != 0;
+        if (((w->m_flags & maskNow) != 0) != ((w->m_flags & maskPrev) != 0))
+            w->UpdateTransition(t, on, state, prevState);
+        else if (on && t == 1.0f)
+            w->UpdateTransition(t, on, state, prevState);
     }
 }
 

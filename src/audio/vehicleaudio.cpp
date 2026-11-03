@@ -1031,14 +1031,15 @@ static __forceinline CVehicleSoundSet *AllocSoundSet()
 // Sets the player car's engine sound up: sound set, deceleration bank and engine sound.
 bool CVehicleAudio::Init(CgsID id, int c)
 {
+    // matching (permuter_near1103b; the plain form scores 4, ECX/EDX for the game's EAX/ECX in the release loop):
+    // the surround test negated with the reset arm first, the bank in a local for FindBankSound, a short counter
     bool ok = InitCommon(id, c);
     if (!(g_soundMgr.m_surround && !m_boostBoosted)) {
         m_boostBoosted = false;
     } else {
         m_cfg->m_gearVolume *= 1.2f;
-        if (m_cfg->m_gearVolume > 1.0f) {
-            m_cfg->m_gearVolume = 1.f;
-        }
+        if (m_cfg->m_gearVolume > 1.0f)
+            m_cfg->m_gearVolume = 1.0f;
         m_boostBoosted = true;
     }
     if (ok) {
@@ -1048,28 +1049,24 @@ bool CVehicleAudio::Init(CgsID id, int c)
         ok = m_slot->Play(kind, id, c);
         if (ok) {
             ok = m_decel.Init(m_slot->m_bank->m_name);
-            CBankHandle *tmp0 = m_slot->m_bank;
-            m_sound18C = FindBankSound(&kEngineSoundId, tmp0, 0);
+            CBankHandle *bank = m_slot->m_bank;
+            m_sound18C = FindBankSound(&kEngineSoundId, bank, 0);
             if (!m_sound18C)
                 m_sound18C = g_soundMgr.m_banks.FindSound(&kEngineSoundId, 0);
         }
     }
     m_prevGear = 0;
     m_voice190 = 0;
-    {
-        short i = 0;
-        while (i < 4) {
-            m_ids[i] = 0;
-            CSfxVoice *voice = (CSfxVoice *)m_voices[i];
-            if (voice) {
-                RwSoundStop(voice->sound, 0);
-                RwSoundSetCallback(voice->sound, 0);
-                voice->active = false;
-                voice->level = 0.0f;
-                voice->flags = voice->flags & 1;
-                m_voices[i] = 0;
-            }
-            i++;
+    for (short i = 0; i < 4; i++) {
+        m_ids[i] = 0;
+        CSfxVoice *voice = (CSfxVoice *)m_voices[i];
+        if (voice) {
+            RwSoundStop(voice->sound, 0);
+            RwSoundSetCallback(voice->sound, 0);
+            voice->active = false;
+            voice->level = 0.0f;
+            voice->flags = voice->flags & 1;
+            m_voices[i] = 0;
         }
     }
     return ok;

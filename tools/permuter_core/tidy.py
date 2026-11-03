@@ -91,6 +91,23 @@ def edits(toks, ctx, root, rng, stmt):
             left, right = toks[a:k], toks[k + 1:b]
             if left and right and is_const(left) and not is_const(right):
                 yield "yoda", toks[:a] + right + [MIRROR_CMP[t]] + left + toks[b:]
+    # doubled cast: `(T *)(T *)x` -> `(T *)x` (tidy1104: 0xF2220 carried four of them)
+    for o, t in enumerate(toks):
+        if t != "(":
+            continue
+        c = match_close(toks, o)
+        if c + 1 < n and toks[c + 1] == "(" and ctx.is_cast(toks, o, c):
+            c2 = match_close(toks, c + 1)
+            if toks[o + 1:c] == toks[c + 2:c2] and ctx.is_cast(toks, c + 1, c2):
+                yield "double cast", toks[:o] + toks[c + 1:]
+    # chained self-assignment: `x = x = e;` -> `x = e;`. Build-checked like every edit here: it is NOT always
+    # cosmetic (tidy1104: 0x168BF0 and 0x1C9DE0 need the chain), so the score decides
+    if stmt:
+        e = operand_end(toks, 0)
+        if e and e + 1 < n and toks[e] == "=":
+            e2 = e + 1 + e
+            if toks[e + 1:e2] == toks[:e] and e2 < n and toks[e2] == "=":
+                yield "self-chain", toks[:e + 1] + toks[e2 + 1:]
     # redundant casts: the target type is the operand's type
     for o, t in enumerate(toks):
         if t != "(":
@@ -217,7 +234,18 @@ def apply_cast_style(body, style, type_names):
         if "*" not in m.group(1) or not all(w in TYPE_KW or w in names for w in words):
             return m.group(0)
         return "(" + m.group(1) + ")" + ("" if style == "tight" else " ")
-    return rx.sub(fix, body)
+    body = rx.sub(fix, body)
+    if style == "tight":
+        # join() spaces `&`/`*` after `)` as binary operators: `(T *)& x` -> `(T *)&x` (tidy1104)
+        rx2 = re.compile(r"\(((?:(?:const|unsigned|signed|struct|volatile) )*[A-Za-z_]\w*(?: ?\*+)+)\)([&*]) (?=[A-Za-z_(])")
+
+        def fix2(m):
+            words = re.findall(r"[A-Za-z_]\w*", m.group(1))
+            if not all(w in TYPE_KW or w in names for w in words):
+                return m.group(0)
+            return "(" + m.group(1) + ")" + m.group(2)
+        body = rx2.sub(fix2, body)
+    return body
 
 
 # ------------------------------------------------------------------------------------------------

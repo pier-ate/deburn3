@@ -378,7 +378,9 @@ def render(s, ind):
     if k == "switch":
         return [pad + f"switch ({join(s.cond)}) {{"] + render_list(s.body.stmts, ind + 1) + [pad + "}"]
     if k == "label":
-        return ["    " * max(ind - 1, 0) + join(s.toks)]
+        # `case X:` rather than join()'s `case X :` (tidy1104)
+        txt = join(s.toks[:-1]) + ":" if len(s.toks) > 1 and s.toks[-1] == ":" else join(s.toks)
+        return ["    " * max(ind - 1, 0) + txt]
     if k in ("pp", "asm"):
         return [s.toks[0] if k == "pp" else pad + s.toks[0]]
     if k == "empty":

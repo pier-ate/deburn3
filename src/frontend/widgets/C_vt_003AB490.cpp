@@ -566,17 +566,19 @@ static __forceinline SNetSlot *FeTitleFindSlot(int id)
 // formats it into the front-end text heap and lays it out in a new prompt sprite at the left of the screen.
 void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
 {
-    CB3HeadingComponent *tmp0 = w;
-    CONV_STACK(tmp0);
+    // matching: pin a copy of w, not w itself (CONV_STACK(w) scores 8: the `lea eax,&pivot` lands after the
+    // pivot.y store instead of between the two pivot stores)
+    CB3HeadingComponent *wPin = w;
+    CONV_STACK(wPin);
     UTF16 *heapText = g_feTextHeap;
     g_feTextHeap += 0x40;
     UTF16 buf[0x40];
-    struct { UTF16 empty[0x1E]; const UTF16 * name; } s;
+    struct { UTF16 empty[0x1E]; const UTF16 *name; } s;
     if (g_fe_5A3759) {
         if (style == 0) {
             const UTF16 *fmt = g_textBank->strings[752];
             s.empty[0] = 0;
-            s.name = (const UTF16 *)((char *)& g_raceState.racerPool[0] + 0x1984);
+            s.name = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
             WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
         } else if (style == 1) {
             int id = -1;
@@ -586,7 +588,7 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
             SNetSlot *slot = FeTitleFindSlot(id);
             const UTF16 *fmt = g_textBank->strings[752];
             s.name = 0;
-            Utf8ToUnicode((const char *)& slot->m_04, s.empty, 30);
+            Utf8ToUnicode((const char *)&slot->m_04, s.empty, 30);
             WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
         } else {
             WStrCopy(buf, g_textBank->strings[2569]);
@@ -594,7 +596,7 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
     } else if (style < 2) {
         const UTF16 *fmt = g_textBank->strings[752];
         s.empty[0] = 0;
-        s.name = (const UTF16 *)((char *)& g_raceState.racerPool[style] + 0x1984);
+        s.name = (const UTF16 *)((char *)&g_raceState.racerPool[style] + 0x1984);
         WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
     } else {
         const UTF16 *src = g_textBank->strings[2569];

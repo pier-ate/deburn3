@@ -1606,38 +1606,39 @@ static __forceinline void BankNodeMove(SBankListRaw *list, SBankNode *node)
 }
 
 // FUNCTION: 0x001c9de0 ?Unload@CSoundBankList@@QAEXPAX@Z
+// Drops one reference to a loaded bank; on the last one it frees the bank, releases its slot id and moves
+// its list node from the loaded list onto the free list.
 void CSoundBankList::Unload(void *bank)
 {
-    void *tmp2 = bank;
+    // matching (permuter_near1103b): `id` is a two-definition variable (bank, then the bank's slot id), the unlink
+    // is open-coded here (BankNodeMove scores 4: EDX/ECX for the game's ECX/ECX at the free-list push) and the
+    // head store is chained (a single store also scores 4)
+    void *id = bank;
     CSoundBank *b = (CSoundBank *)bank;
-    int refs = (unsigned char) b->pad3a8;
+    int refs = (unsigned char)b->pad3a8;
     if (refs > 0) {
         b->pad3a8 = refs - 1;
         return;
     }
-    tmp2 = b->m_39c;
+    id = b->m_39c;
     b->Func_1C98A0();
-    ((CBankSlots *)this)->Unmark((int) tmp2);
-    {
-        SBankListRaw *list = (SBankListRaw *)this;
-        {
-            SBankNode *node = (SBankNode *)((char *)bank - 8);
-            if (node->next)
-                node->next->prev = node->prev;
-            if (node->prev) {
-                node->prev->next = node->next;
-                node->prev = 0;
-            } else {
-                SBankNode *tmp3 = node->next;
-                list->head = list->head = tmp3;
-            }
-            SBankNode *old = list->free->head;
-            node->next = old;
-            if (old)
-                old->prev = node;
-            list->free->head = node;
-        }
+    ((CBankSlots *)this)->Unmark((int)id);
+    SBankListRaw *list = (SBankListRaw *)this;
+    SBankNode *node = (SBankNode *)((char *)bank - 8);
+    if (node->next)
+        node->next->prev = node->prev;
+    if (node->prev) {
+        node->prev->next = node->next;
+        node->prev = 0;
+    } else {
+        SBankNode *next = node->next;
+        list->head = list->head = next;     // matching: the chained store
     }
+    SBankNode *old = list->free->head;
+    node->next = old;
+    if (old)
+        old->prev = node;
+    list->free->head = node;
 }
 
 static inline SBankRaw *BankOfNode(SBankNode *node) { return node ? (SBankRaw *)&node->bank : 0; }

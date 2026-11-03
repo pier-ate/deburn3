@@ -1953,18 +1953,21 @@ void CPartDyn::Func_12C530(float t)
 // threshold the second set of slots gets a randomised bump.
 void CPartDyn::Func_12C670(float a)
 {
-    float d_0;
-    char *src = (char *)m_owner->m_40;
+    // matching (permuter_near1103b, the SIB operand order of the pose reads; the plain form scored 9): loop 1 scales
+    // the index as `(i << 1) * 2 * 16`, loop 2 is a guarded do-while with `(i << 6)` and its dot in the function-scope
+    // d2, the random term keeps the `r = r` second definition and the bump add reads `0xf78 + pose` on the right.
+    // tidy1104 removed them in two groups and lost the match both times; which are needed one by one is untested.
+    float d2;
+    char *src = (char *)m_owner->m_40;     // the owner's part table (+0x0C/+0x0D slot counts, +0xE84/+0xE94 limits)
     {
         {
             {
                 int i = 0;
                 while (i < *(signed char *)(src + 0xc)) {
                     {
-                        float d = ((CVec4 *)((char *)this + 0x150))->Dot(*(CVec4 *)((int) m_pose + (i << 1) * 2 * 16 + 0x1b0));
-                        if (d < 0.0f) {
+                        float d = ((CVec4 *)((char *)this + 0x150))->Dot(*(CVec4 *)((int)m_pose + (i << 1) * 2 * 16 + 0x1b0));
+                        if (d < 0.0f)
                             m_pose->m_f90[i] += MinF(a * 0.002f, 0.1f);
-                        }
                     }
                     src = (char *)m_owner->m_40;
                     i++;
@@ -1976,11 +1979,11 @@ void CPartDyn::Func_12C670(float a)
                 int i = 0;
                 if (i < *(signed char *)((char *)m_owner->m_40 + 0xd)) {
                     do {
-                        d_0 = (*((CVec4 *)((char *)this + 0x150))).Dot(*(CVec4 *)((char *)m_pose + (i << 6) + 0x30));
-                        if (d_0 < 0.0f) {
+                        d2 = ((CVec4 *)((char *)this + 0x150))->Dot(*(CVec4 *)((char *)m_pose + (i << 6) + 0x30));
+                        if (d2 < 0.0f) {
                             CRandom *rng = (CRandom *)this;
                             float r = g_breakerRandScale * rng->Int();
-                            r = r;
+                            r = r;  // matching: a second definition of r
                             {
                                 ((float *)((char *)m_pose + 0xf78))[i] = ((float *)(0xf78 + (char *)m_pose))[i] + MinF(((r + 1.0f) * 0.5f) * a * 0.02f, 0.5f);
                             }
@@ -2089,11 +2092,11 @@ static __forceinline int PartIndexOf4(CPartDyn *d)
 // the blend at +0x178), re-arms the 0xF78 timers of parts that moved, and plays the follow-ups.
 void CPartDyn::Func_12BEB0(float a, float b)
 {
-    char st;
+    char st;    // matching: declared at the top (see the state read below)
     CPartFx *fx = (CPartFx *)this;
-    struct { float f[8]; } box0, box1;
-    ((CPhysicsDebug *)this)->GetBox(m_184, (CDebugBox *)& box0);
-    ((CPhysicsDebug *)this)->GetBox(m_185, (CDebugBox *)& box1);
+    struct { float f[8]; } box0, box1;  // CDebugBox layout, plain alignment (esc44)
+    ((CPhysicsDebug *)this)->GetBox(m_184, (CDebugBox *)&box0);
+    ((CPhysicsDebug *)this)->GetBox(m_185, (CDebugBox *)&box1);
     if ((m_184 != 0) && (m_184 != 1)) {
         if (m_185 == 0 || m_185 == 1) {
             fx->Func_12AD10(m_185, (1.0f - m_178) * a, (1.0f - m_178) * b);
@@ -2109,18 +2112,20 @@ void CPartDyn::Func_12BEB0(float a, float b)
                 g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw);
             }
         }
+        // matching: unsigned idx and the top-level `st` put m_pose in the SIB index of the state read
+        // (`mov al,[edi+eax+0x4b2]`, game order); int idx / a local unsigned char st swap them
         unsigned int idx = PartIndexOf4(this);
         st = idx[((SPartSndPose *)m_pose)->state];
         if (st == 0 || st == 1) {
             fx->Func_12A210(a * m_178, b * m_178, 1);
             float r = ((CRandom *)this)->Int();
             r *= g_breakerRandScale;
-            if (r < 0.1f) {
+            if (r < 0.1f)
                 ((SPartSndPose *)m_pose)->f90[idx] = ((SPartSndPose *)m_pose)->fc0[idx] + 1.0f;
-            }
         }
     }
-    {
+    {   // matching (tidy1104): this body is the permuter's text with only blocks/braces trimmed; renaming the locals
+        // tmp0/tmp1/bw2_0 (with a few parens and braces) made it differ by 16 instructions, restoring them matched
         for (int i = 0; i < ((SPartSndSrc *)((SPartOwner *)m_owner)->m_40)->count; i++) {
             SPartSndPose *pose = (SPartSndPose *)m_pose;
             if (pose->f78[i] < 1.0f) {
@@ -2134,16 +2139,15 @@ void CPartDyn::Func_12BEB0(float a, float b)
         float bw = b * m_178;
         fx->Func_12A8B0(6, m_184, 4, 5, a * m_178);
         if (bw > 0.0f) {
-            if (g_ambientBank) {
+            if (g_ambientBank)
                 g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw);
-            }
         }
         float bw2 = b * m_178;
         fx->Func_12A8B0(5, m_184, 4, 5, a * m_178);
         if (bw2 > 0.0f) {
             const CVec4 *pos = &fx->m_matrix->row[3];
             if (g_ambientBank) {
-                if (bw2 > *(float *)((char *)& g_trackAudio + 0x598))
+                if (bw2 > *(float *)((char *)&g_trackAudio + 0x598))
                     g_trackAudio.Func_14D5F0(pos, bw2, false);
                 g_trackAudio.Func_14EB00(pos, bw2);
             }
@@ -2152,26 +2156,23 @@ void CPartDyn::Func_12BEB0(float a, float b)
         float bw3 = b * m_178;
         fx->Func_12A8B0(3, m_184, 4, 5, bw2_0);
         if (bw3 > 0.0f && g_ambientBank)
-            if (g_ambientBank) {
+            if (g_ambientBank)
                 g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw2_0);
-            }
     } else {
         if (m_185 == 4 || m_185 == 5) {
             float b1 = (1.0f - m_178) * b;
             fx->Func_12A8B0(6, m_185, 4, 5, a * (1.0f - m_178));
             if (b1 > 0.0f) {
-                if (g_ambientBank) {
+                if (g_ambientBank)
                     g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], b1);
-                }
             }
             fx->Func_12AC00(m_185, (1.0f - m_178) * a, (1.0f - m_178) * b);
             float b2 = (1.0f - m_178) * b;
             float a2 = (1.0f - m_178) * a;
             fx->Func_12A8B0(3, m_185, 4, 5, a2);
             if (b2 > 0.0f && g_ambientBank)
-                if (g_ambientBank) {
+                if (g_ambientBank)
                     g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], a2);
-                }
         }
     }
     if (m_184 == 2)

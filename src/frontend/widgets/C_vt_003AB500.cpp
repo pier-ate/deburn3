@@ -2793,18 +2793,17 @@ static __forceinline void FeRowBadge(CB3PostEventComponent *w, const CFeUVRect *
     w->Func_E47B0(uv, index, slot);
 }
 
-// FUNCTION: 0x000e6f60 ?Func_E6F60@CB3PostEventComponent@@ (NONMATCHING 99.9%, score 9: only mode 2's
-// `lea eax,[edx+ecx]` (v64+v60) comes out `[ecx+edx]`. Mode 2 if/else but modes 1/0 with an early `break` puts the
-// shared FeRowSetLabel tail in mode 2's block like the game; the mode 0 sum indexed off g_frontEndRequest itself
-// (not `req`) keeps it unreduced. The lea flips only when v60 is a named 2-use local, which loses row 1's `mov eax,ecx`.
-// Now score 1 (that lea only). esc316, all 1: total = v60; total = v64 + total, v60/v64 named in both orders,
-// an int pointer rs[0]/rs[1] in both orders, an unsigned sum.)
+// FUNCTION: 0x000e6f60 ?Func_E6F60@CB3PostEventComponent@@
+// Mode 2 if/else but modes 1/0 with an early `break` puts the shared FeRowSetLabel tail in mode 2's block like the
+// game; the mode 0 sum indexed off g_frontEndRequest itself keeps it unreduced.
 // The score rows of the race summary for `mode` (0 = BURNOUT POINTS, 1 = TAKEDOWN BREAKDOWN, 2 = the third
 // summary): the rows of the race, then a type-9 total row. In a two-player/online session only the total.
 void CB3PostEventComponent::Func_E6F60(int mode)
 {
     CONV_ALIGN16_OBJ();
-    char *req = (char *)&g_frontEndRequest;
+    // matching: every request field is read off the global's address itself; a `char *req` local scores 1 (mode 2's
+    // `lea eax,[edx+ecx]` comes out `[ecx+edx]`)
+#define req ((char *)&g_frontEndRequest)
     const CFeUVRect *badge = 0;
     int total = 0;
     char *prof = (char *)g_profile;
@@ -2868,7 +2867,7 @@ void CB3PostEventComponent::Func_E6F60(int mode)
         }
         int j = 0;
         do {
-            if (((char *)&g_frontEndRequest)[0x72 + j])
+            if (req[0x72 + j])
                 total += ((int *)&g_frontEndRequest)[10 + j];
         } while (++j < 4);
         if (req[0x72]) {
@@ -2890,6 +2889,7 @@ void CB3PostEventComponent::Func_E6F60(int mode)
         break;
     }
     }
+#undef req
     row = m_138;
     FeSummaryRow(this, total, 0x9DA, 9, 0);
     if (badge)

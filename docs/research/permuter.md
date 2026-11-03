@@ -320,6 +320,36 @@ The match for 0xE2840 is already in `src/` untidied, so no original text exists 
 if/else-return shape alone, since that is a structural change and not a cosmetic one. The brace and cast-spacing
 steps were checked offline with a stub score.
 
+### Which permuter artefacts carry meaning (tidy1104, 2026-11-04)
+
+The 15 permuter_near1103b matches (13 applied in commit a30f89ff, 0xE6F60 and 0x184AD0 applied by tidy1104) were
+cleaned by hand, one harness build per step. Most artefacts that look like noise turned out to be the change that
+made the match. VC7.1 allocates registers and stack slots per *variable*, so anything that adds a variable, a second
+definition of one, or a store changes the code even when the C semantics are equal. Kept as necessary (removing it
+lost the match in that function's harness):
+
+| Artefact | Readable kept form | Evidence |
+|---|---|---|
+| `x = x = e;` chained self-store | kept, with a comment | 0x168BF0 (single store: 2, EDX for EAX), 0x1C9DE0 (single store: 4) |
+| a variable given two unrelated definitions (`tmp = bank; ... tmp = b->m_39c;`, `view_0 = view; ... for (view_0 = 0; ..)`, `tmp1 = delay; ... tmp1 = g_worldTime`) | one named variable reused (`id`, the `view` parameter itself as the last loop counter, `now`) | 0x1C9DE0, 0x1AAF00, 0x169490 |
+| `CONV_STACK` on a copy of the parameter (`T *tmp0 = p; CONV_STACK(tmp0);`) instead of on the parameter | `T *pPin = p; CONV_STACK(pPin);` | 0xC8CD0 (CONV_STACK(w) scored 8), 0x184AD0 (CONV_STACK(car2) scored 2-4: an extra 16-byte frame slot) |
+| a scalar routed through a one-element array and a pointer (`unsigned pad0[1]; pad0[0] = x; p = pad0; dst = p[0];`) or a two-float array | kept, named (`racerSlot`, `nowSlot`) | 0x168D60 (plain local: differs), 0x169490 |
+| a copy plus `t += 0` before a float add | kept | 0x169490 |
+| a local declared at function top instead of at its use (`CVec2 p;`, `char st;`, `float d_0;`, `int i;`) | kept at the top with a comment | 0xC1630 (at use: 20), 0x12BEB0, 0x12C670, 0x163E70 |
+| a reference/pointer local the permuter inlined away (`const CVec2 &pivot`, `char *req`) | write the expression at each use; a `#define req ((char *)&g_frontEndRequest)` keeps 0xE6F60's body readable | 0xC1630 (re-adding the reference: differs), 0xE6F60 (the `req` local: 1) |
+| a pointer local for a member read passed to a call (`CBankHandle *tmp0 = m_slot->m_bank;`), a negated condition with the else-arm first | kept | 0x135F40 |
+| two separate call sites instead of `a \|\| (b && c)` | kept | 0x53A10 |
+| redundant nested tests (`if (x && g) if (g)`), nested `if (a) { if (b) }` where `&&` was written, an operand order flip `a * (1 - m)` | kept | 0x12BEB0 (removing them with the other changes: differs) |
+| the permuter's local NAMES (`tmp0`, `tmp1`, `bw2_0`) | kept | 0x12BEB0: the text equal up to names, `(1.0f - m_178)` parens and one brace pair differed by 16 instructions (548 vs 564); restoring the names (and those parens/braces) matched. Not isolated further; VC7.1 may break allocation ties by symbol. Rebuild after every rename |
+
+Always cosmetic (removed with no score change in this round): doubled casts `(T *)(T *)x`, `case X :` and
+`(T *)& x` spacing, braces and nested empty blocks round straight-line code (0x168BF0, 0x53A10, 0x1AAF00, 0xC1630,
+0x163E70), a dead copy that is never read (`CPlayerFlow *tmp0 = flow;`, `float tmp0 = wait / speed;`), `for` vs the
+equivalent `while`, and the old NONMATCHING prose, which the apply drops. `tidy.py` now removes doubled casts and
+`x = x = e` (both build-checked like every generic edit; the second is NOT always cosmetic, see the table) and
+renders `case X:` and `(T *)&x` (text-only). Tidy a permuter match in this order: cosmetic first, then try each
+variable-shape artefact in its own build, and keep the artefact with a `// matching:` comment when the build says so.
+
 ## Speed
 
 Measured on 0x1BC310 in `cg1/online/C_vt_003AC6F8` (an 80-function TU with a big driver), 45 s per row,

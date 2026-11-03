@@ -1688,13 +1688,16 @@ static __forceinline void FxImpactSpray(int kind, SFxImpCar *car, void *arg, con
     }
 }
 
-// FUNCTION: 0x00184ad0 (NONMATCHING esc317 class: stack-slot packing (return temp shares vel2's slot; skip); esc248:3 -> 2 with decompdecomp's FxImpactSpray (vel2 as an __m128 parameter of a forceinline helper): only the frame (0x58 vs 0x48) is left, the second VelocityAt result still gets its own slot at 0x50; tried: the call passed straight into the __m128 parameter (2), a const CVec4 & parameter (42), a CVec4 by-value parameter (C2719: aligned formal); hk1_19: 3 -> 3; frame 0x58 vs 0x48 still open; tried this session: vel1/vel2 declared before p, p.v = pos->v, __m128 results then copied (12), per-call blocks, shared outer CVec4 temp t (3), vel1-only copy (3), operator= assignment forms (3), vel2 declared before vel1 (3), vel1 = vel2 copy chain (12); asm shows p at 0x20 (pushed), call 1 returns into 0x30 via temp at 0x40 that is vel2's slot, call 2 self-copies 0x40, so the game has one fewer 16-byte slot than ours (0x58 vs 0x48); esc221: still 3: the game's return temp (both calls) shares vel2's slot at 0x40 (frame 0x48; `movaps [esp+0x40],xmm0` copies the slot onto itself), ours puts the one temp at 0x50 (frame 0x58); tried: `vel1.v = ..VelocityAt(&p).v` / `vel2.v = ...v` (3), the result through an `__m128` local then into vel2 (3), vel2 filled by a static inline `*out = c->VelocityAt(q)` helper (3), each call in its own block with a named `CVec4 t` (12), `const CVec4 &vel2 = ...` (does not compile: FxSub188600 takes CVec4 *); esc219: best score 3 (FxSub188600 reordered, the mov eax,table / lea ecx,vel2 order now matches); left the frame 0x58 vs 0x48; tried: no CONV_STACK(vel2)/(up) in FxSpawnImpact, no CONV_STACK_ASM in FxGlassSpray183140, the matched VelocityAt 0x1066A0 body as stand-in (no change); older notes: convention (car=EAX, kind=EDI, three stack args, ret 0xC) and flow match; the game returns both VelocityAt results through one temp slot that is also vel2 (frame 0x48, vel1 at 0x30, vel2/temp at 0x40) where we keep three separate slots (frame 0x58); also mov eax,table before lea ecx,vel2 swapped; tried: vel1/vel2 declaration order, direct-init of vel2 (drops the copy), assignment forms, CVec4 p copy forms; sv40_08: dropping the CONV_STACKs (no change), vel2.v = ...v (no change), dropping CONV_STACK(p/vel1) in FxSub188600 (worse, 4->13); sv64_08: VelocityAt stand-in `const CVec4 *volatile p` instead of CONV_STACK (worse 36, lost a TU match), vel2 + rest in an inner block (no change), MaxF(vel2,vel1) in 0x188600 (0x188600 10->13); esc149: both direct-init (26, drops both copies), `CVec4 vel2, vel1;` (4), first result through vel2 then copied (66), FxSub188600 declared (vel2, tbl, arg, ...) as all 4 game call sites set tbl then vel2 last (FxImpact 12, 0x188600 12; reverted); suspect: the slot sharing depends on FxSub188600/FxSpawnImpact chain escape or on 0x188600's own entry (ours passes vel2 in EDX, game ECX); best score 4)
+// FUNCTION: 0x00184ad0
 // Impact effect for kinds 3, 5, 6, 8: the contact velocities of both cars at pos and the height of
 // pos above the car's reference point go to the effect spawner (0x188600).
 void __stdcall FxImpact(SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind)
 {
     CONV_STACK(arg);
-    CONV_STACK(car2);
+    // matching: pin a copy of car2, not car2 itself (CONV_STACK(car2) keeps a third 16-byte slot: frame 0x58,
+    // the game's 0x48 shares the VelocityAt return temp with vel2)
+    const CPlayerCar *car2Pin = car2;
+    CONV_STACK(car2Pin);
     CONV_STACK(pos);
     bool noRacer = car->racer->m_1920 == 0;
     bool flag;
@@ -1703,8 +1706,8 @@ void __stdcall FxImpact(SFxImpCar *car, void *arg, const CPlayerCar *car2, const
     else
         flag = false;
     CVec4 p;
-    p = *pos;
     CVec4 vel1;
+    p = *pos;
     vel1 = ((const CPlayerCar *)car)->VelocityAt(&p);
     __m128 vel2 = car2->VelocityAt(&p).v;
     FxImpactSpray(kind, car, arg, p, vel1, vel2, noRacer, flag);
