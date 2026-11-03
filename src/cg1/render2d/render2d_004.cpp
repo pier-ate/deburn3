@@ -30,24 +30,26 @@ void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *a, void
     DrawUiItem(state, view, &second, a, state->m_10, c, d);
 }
 
-// FUNCTION: 0x001c0430 (NONMATCHING esc224: five declaration orders with count/uvs first all 135, the and-esp-8 frame comes first; mine gets an `and esp,-8` frame with thickness in XMM4 and the loop uses unrolled index addressing; the original is an entry-aligned EBP frame, thickness in XMM3, pointer-walk with segs+4/uvs+4 bases and the count param slot reused; tried: sqrtf vs Sqrt asm, CVec2 uv temps vs raw floats, CONV_STACK count/uvs, aligned helper caller in the driver)
+// FUNCTION: 0x001c0430 (NONMATCHING esc398 135 -> 44: CVec2 n local scaled in place (n *= inv, n *= thickness: the CVec2 local ends the and-esp-8 frame, entry-aligned EBP frame as the game), segs indexed, corners walked with *corners++ and uvs += 2 at the body end (convention now eax/ecx/xmm3 + stack count/uvs = the game's); left: the game's corners advance once by 0x10 (c[0]/c[1] with one += 2 was worse, 68-81, regalloc), uvs biased +4 ([edx-4]), the increments in segs/corners/uvs order, uvs loaded after the jle; tried esc398: all-index (76-78), header pointer walks (69-87), uvs CVec2 ctor (105), g_k3B168C vs 1.0f (1.0f hoists into XMM5 as the game). esc224: five declaration orders with count/uvs first all 135, the and-esp-8 frame comes first; mine gets an `and esp,-8` frame with thickness in XMM4 and the loop uses unrolled index addressing; the original is an entry-aligned EBP frame, thickness in XMM3, pointer-walk with segs+4/uvs+4 bases and the count param slot reused; tried: sqrtf vs Sqrt asm, CVec2 uv temps vs raw floats, CONV_STACK count/uvs, aligned helper caller in the driver)
 void BuildUiStrip(const SUiSegment *segs, CVec2 *corners, int count, CVec2 *uvs, float thickness)
 {
     CONV_STACK(count);
     CONV_STACK(uvs);
-    float half = thickness * 0.5f;
-    for (int i = 0; i < count; i++, segs++, corners += 2, uvs += 2) {
-        float nx = 0.0f - segs->dy;
-        float ny = segs->dx;
-        float inv = 1.0f / Sqrt(ny * ny + nx * nx);
-        float ox = nx * inv * half;
-        float oy = ny * inv * half;
-        corners[0] = CVec2(segs->x + ox, segs->y + oy);
-        uvs[0].x = segs->v;
+    thickness *= 0.5f;
+    for (int i = 0; i < count; i++) {
+        CVec2 n(0.0f - segs[i].dy, segs[i].dx);
+        float inv = 1.0f / Sqrt(n.x * n.x + n.y * n.y);
+        n.x *= inv;
+        n.y *= inv;
+        n.x *= thickness;
+        n.y *= thickness;
+        *corners++ = CVec2(n.x + segs[i].x, segs[i].y + n.y);
+        uvs[0].x = segs[i].v;
         uvs[0].y = 0.0f;
-        corners[1] = CVec2(segs->x - ox, segs->y - oy);
-        uvs[1].x = segs->v;
+        *corners++ = CVec2(segs[i].x - n.x, segs[i].y - n.y);
+        uvs[1].x = segs[i].v;
         uvs[1].y = 1.0f;
+        uvs += 2;
     }
 }
 

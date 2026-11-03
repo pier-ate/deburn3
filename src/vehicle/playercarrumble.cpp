@@ -867,7 +867,7 @@ typedef char CheckOffset_SPlayerCarView_racer[offsetof(struct SPlayerCarView, m_
 void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);      // 0x001AFF70 (ret 0x10)
 extern char g_contactLock;              // 0x00478A30
 
-// FUNCTION: 0x0011bc60 ?Func_11BC60@CVehicle@@ (NONMATCHING zero constant hoisted into EBX (xor ebx,ebx; cmp edx,ebx) and the aligned-frame sub esp,0x2c vs 0x28, so the rest shifts; tried: unrolled for, do-while loop)
+// FUNCTION: 0x0011bc60 ?Func_11BC60@CVehicle@@ (NONMATCHING esc398 134 -> 46: the id byte is an if/else with the store in each arm (the ternary became setge/dec/and/add and its extra register forced the EBX zero hoist and the 0x28 frame), q copied through a `CVec4 *pos = &row[3]` local; left: the game computes the id address once before the branch (`lea eax,[eax+edx*2]`; a short*/char* pointer local was worse, 64-74), materialises pos (`add eax,0x30`) for q.z only, and stores count = 0 after the vel square; tried esc398: for loop (387). Earlier: unrolled for, do-while loop)
 // Collects the contact triangles around the player car: queries the world mesh of the streamed
 // block under it (radius = speed this frame plus `a` frames' worth), then adds the six hull poses.
 void CVehicle::Func_11BC60(int a)
@@ -881,9 +881,10 @@ void CVehicle::Func_11BC60(int a)
     else
         step = 0.0f;
     CVec4 q;
-    q.x = v->m_matrix->row[3].x;
-    q.y = v->m_matrix->row[3].y;
-    q.z = v->m_matrix->row[3].z;
+    CVec4 *pos = &v->m_matrix->row[3];
+    q.x = pos->x;
+    q.y = pos->y;
+    q.z = pos->z;
     v->m_contacts->count = 0;
     CWorldStream *ws = &g_worldStreams[v->m_stream];
     q.w = v->m_vel.Length() + step;
@@ -898,7 +899,10 @@ void CVehicle::Func_11BC60(int a)
             do {
                 v->m_contacts->tris[v->m_contacts->count] = v->m_hull[i];
                 v->m_contacts->ids[v->m_contacts->count] = 0;
-                *(char *)&v->m_contacts->ids[v->m_contacts->count] = i < 2 ? 0x26 : 0x1A;
+                if (i < 2)
+                    *(char *)&v->m_contacts->ids[v->m_contacts->count] = 0x26;
+                else
+                    *(char *)&v->m_contacts->ids[v->m_contacts->count] = 0x1A;
                 v->m_contacts->count++;
                 i++;
             } while (i < 6);

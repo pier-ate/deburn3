@@ -1889,7 +1889,10 @@ void CB3SatNavComponent::Func_DD850(float dt)
     }
 }
 
-// FUNCTION: 0x000dd9c0 ?Func_DD9C0@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc169: 133 -> 129, the wait loop as Slot0's done-flag loop gives the game's `mov edi,0x17; cmp [g],edi`; only a `lea ecx,[ecx]` head pad is left there, from the register differences in front (esc166); esc167: 141 -> 133 with the esc164 do-while; structure, prologue sums, spill slots and all free blocks match; the callee-saved homes differ: the game keeps the zero in EBX and layer+0x10 in EBP, ours the reverse, which shifts every later register; tried: named sums in the game's lea order, sums declared in reversed order (fixed the spill slots), g_feHeapLayers-based inline free, no layer local)
+// FUNCTION: 0x000dd9c0 ?Func_DD9C0@CB3SatNavComponent@@QAEXXZ
+// esc398 129 -> MATCH, behaviour fix: the 0x248 block is freed from layer + 0x13 (the game reloads the l13 spill
+// into EBP for that Free's ECX), not layer + 0x10; the EBX/EBP swap below came from that one wrong argument.
+// (history: esc169: 133 -> 129, the wait loop as Slot0's done-flag loop gives the game's `mov edi,0x17; cmp [g],edi`; only a `lea ecx,[ecx]` head pad is left there, from the register differences in front (esc166); esc167: 141 -> 133 with the esc164 do-while; structure, prologue sums, spill slots and all free blocks match; the callee-saved homes differ: the game keeps the zero in EBX and layer+0x10 in EBP, ours the reverse, which shifts every later register; tried: named sums in the game's lea order, sums declared in reversed order (fixed the spill slots), g_feHeapLayers-based inline free, no layer local)
 // Tears the picker's sprites down (p452):clears the layer modes, frees the root sprite and the
 // heap blocks of the bar, flash and entry sprites, then (once) stops the movie and waits for the
 // loader to reach state 0x17.
@@ -1918,7 +1921,7 @@ void CB3SatNavComponent::Func_DD9C0()
     Raw<void *>(0x244) = 0;
     g_feTexDict.Free(l11, Raw<void *>(0x240));
     Raw<void *>(0x240) = 0;
-    g_feTexDict.Free(l10, Raw<void *>(0x248));
+    g_feTexDict.Free(l13, Raw<void *>(0x248));     // esc398: layer + 0x13 (the game's ECX = the l13 reload), was l10
     Raw<void *>(0x248) = 0;
     void **p = (void **)((char *)this + 0xAC);
     for (int n = 12; n; n--, p += 4) {

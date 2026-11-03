@@ -9659,3 +9659,34 @@ Eight 128-133 near-misses; six moved, none matched (harness evidence only), one 
    0x6A480 FindSlotInline early-return form (135-148); 0x1CC910 `g_streamBaseVolume * level` split or
    `freq * (base * level)` (both 156, the game multiplies base, level, freq in order); 0xD3060 not attempted.
 
+## esc398: a register argument reloaded from the wrong spill; CVec2 locals end and-esp frames; if/else byte stores (2026-11-04)
+
+1. **A "callee-saved home swap" can be one wrong register argument (behaviour fix).** 0xDD9C0 (SatNav teardown)
+   scored 129 with 59 regalloc rows that read as "the game keeps the zero in EBX and layer+0x10 in EBP, ours the
+   reverse". The game's `mov ebp,[esp+0x10]; mov ecx,ebp` before the 0x248 Free reloads the spill slot that the
+   prologue filled with `lea ecx,[eax+0x13]` (l13), so that Free takes layer+0x13; ours passed l10, which kept l10
+   live in a callee-saved register and swapped every home after it. Fixing the argument gave MATCH. Before tuning a
+   regalloc-heavy function, follow each register argument the game reloads from a stack slot back to the
+   instruction that filled that slot (the prologue's `lea`/`mov` of the local) and compare it with ours.
+   fieldcheck --args only checks constants; register arguments need this by hand.
+2. **A float pair local as CVec2 removes the `and esp,-8`.** BuildUiStrip 0x1C0430 (entry-aligned EBP frame in the
+   game, `ebp8`): the normal as `CVec2 n(0 - dy, dx)` scaled in place (`n.x *= inv; n.y *= inv; n.x *= t;
+   n.y *= t;`, thickness halved in place) instead of float nx/ny/ox/oy gave the game's frame, the count-slot
+   reuse for the Sqrt input and xmm3 thickness (135 -> 76). `1.0f` instead of `g_k3B168C[0]` hoists the constant
+   into XMM5 as the game (the incomplete extern array is re-read after every store). CONV_STACK(count/uvs) and
+   segs indexed (`segs[i].x`) with corners walked as `*corners++` and `uvs += 2` at the end of the body gave the
+   game's eax/ecx/xmm3 + two stack params (44). Header pointer walks (69-87) and all-index forms (76-78) were worse.
+3. **A byte the game stores in two arms (`jge; mov [eax],0x26; jmp; mov [eax],0x1a`) is an if/else with the store
+   in each arm**, not `x = c ? a : b` (which became setge/dec/and/add). The ternary's extra register also hoisted
+   the zero into EBX and pushed one more callee-saved register, which explained the `sub esp,0x28` vs 0x2c "frame"
+   difference (0x11BC60 134 -> 58; `CVec4 *pos = &m->row[3]` for the q copy 58 -> 46).
+4. **Matrix temporaries the game puts in one slot = one variable reused for the results.** 0x10A490: d (the
+   diagonal), the first product and the second product all live at esp+0x30 in the game. `d = *Mat3Mul(&tmp, d,
+   rt); d = *Mat3Mul(&tmp, r, d);` gives the game's 0xEC frame (ours 0x11C) but scores 196 (r and tmp slots swap);
+   no declaration order changed that. Open lead.
+5. **Negative results.** 0xB1190: the real out-of-line CFeListPos::Prev in the driver is called, not inlined, by
+   our harness (171), so the game's re-read of view->pos after the inlined decrement stays open; `int count = total`
+   before the Up store reproduces the re-read but reorders the adds and stores (129). 0xC0230: dead-asm pinned
+   helper params or local copies, and `const float &` copies, all 155; SSE scalar intrinsics on the param
+   addresses 122 (kept). 0x178B80 not attempted (long convention history in its note).
+

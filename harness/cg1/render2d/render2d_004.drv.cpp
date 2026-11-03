@@ -174,8 +174,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, SUiState *state, S
     g_esc = &fe_v;
     if (which == 5) {
         PanelCaller((SUiPanel *)g_esc, view->m_list);
-    } else if (which == 3) {
-        StripCaller();
     } else if (which == 4) {
         ALIGN_PROVIDER();
         UiListExtent(view->m_list, (CVec2 *)g_esc);
