@@ -38,6 +38,8 @@ int CVoiceList::CountKind1()
 bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
 {
     // esc362: plain stores to distinct sinks (esc358): the volatile `+=` took EAX and moved path to EDX.
+    // esc381 tried the real body's shape (this used before and after the calls, path only in the
+    // not-ready arm, c only after the calls): c went to the stack, 0x14B600 1 -> 30; path also stored after the last call: 1 -> 2. Kept this one.
     CONV_STACK(a); CONV_STACK(b);
     g_p314Sink = (int)this;
     g_p314Path = (int)path;

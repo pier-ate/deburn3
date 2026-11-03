@@ -351,7 +351,7 @@ void *FindLoadScreenRacerInfo()
     return found + 0x1984;
 }
 
-// FUNCTION: 0x000615d0 (NONMATCHING esc170 135 -> 104: one WStrFormat call per flagB arm, each with its own fmt local (the game pushes the flagB arm's args itself and jumps into the shared `lea edi; xor ebx,ebx; push edi; call` tail; one shared fmt local 136, dst local 150); WStrFormat's arg4 is already EBX here, and the WStrFormat1 wrapper changes nothing (104). Left: ours keeps fmt in EBX (game EBP, saved at entry; ours saves EBP only around the racer loop), so the game's 3 pushes vs our 2 shift every [esp] slot by 4; the flagA switch's block layout (game: `done` in CL, case 5 tail-duplicated into the 0x357/0x35A arm) differs; tried: `char *r` outside the loop, fmt declared at the top (both 104). Earlier: orig keeps ebp (pushed at entry) for the format string and edx for the lobby state; tried: fmt local per arm / hoisted / direct m_04)
+// FUNCTION: 0x000615d0 (NONMATCHING esc170 135 -> 104: one WStrFormat call per flagB arm, each with its own fmt local (the game pushes the flagB arm's args itself and jumps into the shared `lea edi; xor ebx,ebx; push edi; call` tail; one shared fmt local 136, dst local 150); WStrFormat's arg4 is already EBX here, and the WStrFormat1 wrapper changes nothing (104). Left: ours keeps fmt in EBX (game EBP, saved at entry; ours saves EBP only around the racer loop), so the game's 3 pushes vs our 2 shift every [esp] slot by 4; the flagA switch's block layout (game: `done` in CL, case 5 tail-duplicated into the 0x357/0x35A arm) differs; tried: `char *r` outside the loop, fmt declared at the top (both 104). Earlier: orig keeps ebp (pushed at entry) for the format string and edx for the lobby state; tried: fmt local per arm / hoisted / direct m_04; esc381 91 -> 60: per-arm calls again on top of the later fixes (the shared call had drifted back in): a fmt local in both arms 60, block->m_04 read inline in the flagB arm 62, in both arms 69; the arms' args, the tail and the flag/switch layout now agree. Left: fmt in EBX where the game has EBP (saved at entry with EBX, so every [esp] is 4 off); no change from fmt declared at block or function scope (60), allDone as int 80)
 // Sets up the result screen layout for the lobby outcome (block = ESI): the three texts and the mode
 // by the lobby state (g_73B8A8) and whether every racer has finished; the 0x359 caption is a format
 // string filled with a racer's info block.
@@ -440,15 +440,17 @@ void Func_615D0(CLoadScreenBlock *block)
     if (second == 0x359) {
         struct { UTF16 empty[0x1E]; const UTF16 * str; } t;
         t.empty[0] = 0;
-        const UTF16 *fmt;
+        // esc381: one WStrFormat call per arm, each with its own fmt local (the game pushes each arm's
+        // arguments and cross-jumps into the shared `lea edi; xor ebx,ebx; push edi; call` tail).
         if (flagB) {
-            fmt = block->m_04;
+            const UTF16 *fmt = block->m_04;
             t.str = (const UTF16 *)((char *) & g_raceState.racerPool[0] + 0x1984);
+            WStrFormat((UTF16 *)((char *) block + 0x84), fmt, t.str ? t.str : t.empty, 0, 0, 0);
         } else {
-            fmt = block->m_04;
+            const UTF16 *fmt = block->m_04;
             t.str = (const UTF16 *) FindLoadScreenRacerInfo();
+            WStrFormat((UTF16 *)((char *) block + 0x84), fmt, t.str ? t.str : t.empty, 0, 0, 0);
         }
-        WStrFormat((UTF16 *)((char *) block + 0x84), fmt, t.str ? t.str : t.empty, 0, 0, 0);
         block->m_04 = (const unsigned short *)((char *) block + 0x84);
     }
 }

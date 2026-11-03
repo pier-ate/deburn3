@@ -89,7 +89,7 @@ bool UiItemIsLeaf(SUiItem *item, float tolerance)
 }
 
 // FUNCTION: 0x001c0520 (NONMATCHING same instructions modulo: inlined clock Init store order (original: startFrame, rate, newRate, tickTime, zeros; ours puts tickTime before rate/newRate), m_count/m_list stores hoisted above the 1/extent divides in the original, and the extent local sits at the lowest slot [esp+8] in the original (ours [esp+0x10]); tried: Init order variants (rate/newRate first made 1 live in EAX), named inv local, count/list before/after;
-// esc378 92 -> 8: the game's off/origin go through the CVec2 operators (`off = *scale * ext; m_origin = *origin - off`: off lives in memory at 0x18, which put ext at the lowest slot), m_count/m_list before the inv divides, tickTime after m_newRate. Left: the m_list store (`mov [esi+0x2c],edi`) sinks below the divides in ours; tried: list before count, m_list right after UiListExtent, before the clock code (17), m_30 = f with them (11); best score 8)
+// esc378 92 -> 8: the game's off/origin go through the CVec2 operators (`off = *scale * ext; m_origin = *origin - off`: off lives in memory at 0x18, which put ext at the lowest slot), m_count/m_list before the inv divides, tickTime after m_newRate. Left: the m_list store (`mov [esi+0x2c],edi`) sinks below the divides in ours; tried: list before count, m_list right after UiListExtent, before the clock code (17), m_30 = f with them (11); esc381 8 -> 7: m_list stored before `m_running = true` (the list store then stays in the store run, one slot early: game running, count, list); the store sinks below the divides whenever it follows the count store in source (run/list/count 8, count/run/list 11); also tried: inv as a direct temporary (26), inv by fields (8), inv stored before m_30 (8), a `one` local (8); best score 7)
 void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color, float f, int count, SUiItemList *list)
 {
     CVec2 ext;
@@ -107,9 +107,9 @@ void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color,
     g_uiClock.m_running = false;
     g_uiClock.m_time = 0.0f;
     g_uiClock.Update();
+    m_list = list;
     g_uiClock.m_running = true;
     m_count = count;
-    m_list = list;
     CVec2 inv(1.0f / ext.x, 1.0f / ext.y);
     m_30 = f;
     m_invExtent = inv;

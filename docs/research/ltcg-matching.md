@@ -9024,3 +9024,43 @@ induction variable): unsigned test, `bool all` local, `m` local (115), a forcein
 (101 each). 0x100950: NetStampOf(now) wrap helper 99 (no change), stamp-before-type 100. 0x102610: a hoisted
 m_numPlayers local (the game's `mov edi,[count]`) 105, since sp still lands in EAX instead of EBP.
 
+## esc381: a lerp written out vs LerpF, a second seed pointer, per-arm format calls (2026-11-03)
+
+**A store that sits one slot late behind an x87 multiply: the lerp is maths.h's LerpF.** CTrackAudio::Func_14E510
+(0x14E510) stores the stepped generator `m_randA` after the level's `fmul [frac]`. Ours stored it before the fmul (2
+"moved" rows, score 6). Three esc375/378 attempts on the generator step changed nothing. The fix is on the float
+side: `float level = LerpF(a, b, frac);` (core/maths.h: `float d = (b - a) * t; return d + a;`, two statements)
+in place of the written-out `(b - a) * frac + a`. It gives the same instructions, but the two-statement body moves the
+integer store below the fmul: MATCH. The hand split `level = (b - a) * frac; level += a;` also MATCHes;
+`a + (b - a) * frac` and a ClampF result local do not. So where a game function interleaves an integer store with
+an x87/SSE lerp one slot differently from ours, and the source has an open-coded `(b - a) * t + a`, try LerpF
+first. In the other direction, 0x150480 keeps its one-expression lerp and MATCHes, so this is not a blanket rewrite.
+
+**Two dead-then-live store pairs to one member pair: one pointer per pair.** CAudioGame1150::Func_14B600 (0x14B600)
+seeds the generator twice in a row (the first pair is dead, but the game keeps it; esc375 got it back by storing
+the first pair through `int *seed`). The second pair through `Fld`, through the named members or as `unsigned`
+always scheduled the bool-store `xor eax,eax` one pair early (8). A second pointer `int *seed2 = &t->m_randA;
+seed2[1] = ..; seed2[0] = ..;` gives the game's order: 8 -> 1. The first pair through the members instead: 87.
+This looks like an inlined two-statement seeding helper called twice. Left (1): CFeStreamVoice::Open's (0x1CB6C0) last
+argument is EDI in the game and ESI in our stand-in. Two stand-in bodies (the real body's shape with `this` used
+before and after the calls: c on the stack, 30; path kept live to the end: 2) were worse. The real body passes c on in EAX to 0x1CBD50,
+so a real-body copy with stand-ins for its callees is the next step.
+
+**A shared format call that drifted back in.** Func_615D0 (0x615D0, loadscreen.cpp): esc170 had measured per-arm
+WStrFormat calls at 104. The source later went back to one shared call after `if (flagB) fmt = ..; else fmt = ..;`,
+which hoists the common `fmt = block->m_04` above the branch (`mov ebx,[esi+4]` before the test). With
+the later fixes in place, per-arm calls with a fmt local in each arm give 91 -> 60. The game pushes each arm's
+arguments and cross-jumps into the shared `lea edi; xor ebx,ebx; push edi; call` tail. Left: fmt in EBX where
+the game has EBP. No change from fmt at block or function scope, the WStrFormat1 wrapper, or a dst local (105).
+
+**Commutative operand order is not the written order (0xF2220).** In DrawFeButtonSprite the second corner pair's
+sums came out the same (17) with every written operand order (`size + pos`, `inset + pos`, a `const CVec2 &`
+alias). Component constructors `CVec2(pos.x + inset.x, inset.y + pos.y)` fixed that pair's x order but flipped the
+first pair's sum and the earlier `size * scale` product (28). So the emitted order of commutative SSE operands follows
+something that covers the whole function (expression/value numbering), not the operands of one expression. Don't
+spend variants on swapping `a + b` to `b + a`. Change which expressions exist instead.
+
+**0x1C0520 (SUiPanel::Init).** The `m_list` store sinks below the two divides whenever it follows the `m_count`
+store in the source (run/count/list 8, run/list/count 8, count/run/list 11). Stored before `m_running = true` it
+stays in the store run, one slot early (7; same with count/list/run and list/count/run).
+
