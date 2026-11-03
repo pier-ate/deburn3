@@ -960,7 +960,7 @@ struct SPlayerListMsg
     int states[8];
 };
 
-// FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z (NONMATCHING body shape and p in EDX agree (fastcall dummy first param); original keeps the states pointer live in EBP across the function and makes separate src/dst pointer bumps in the message copy, mine merges them (ecx+eax addressing) and drops EBP; tried: indexed loops, struct overlay, pointer loops, fastcall dummy, dst/src declaration order)
+// FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z (NONMATCHING body shape and p in EDX agree (fastcall dummy first param); original keeps the states pointer live in EBP across the function and makes separate src/dst pointer bumps in the message copy, mine merges them (ecx+eax addressing) and drops EBP; tried: indexed loops, struct overlay, pointer loops, fastcall dummy, dst/src declaration order; esc379 (best stays 99): the game loads m_numPlayers once (`mov edi,[count]` before the loop), but a hoisted `count` local scores 105 (sp still in EAX, not EBP), plus dst from msg+0x30 139, an indexed SPlayerListMsg copy 192)
 // Rebuilds the player's table of (id, state) pairs from the session (unused slots are -1 / 5)
 // and, when it differs from the last sent copy and no message is pending, queues a type 9
 // message carrying the table (header at +0xC80).
@@ -1688,7 +1688,7 @@ static __forceinline int PostStamped(CNetMsgHeader *m, char type)
     return now;
 }
 
-// FUNCTION: 0x00100950 ?Func_100950@CNetPlayer@@ (NONMATCHING body/flow agree, g_audioTime needs escaping in the driver; remaining: type/stamp store order in the post block (orig type then stamp then flags with flags in AL, stamp in ECX), the clock reload goes through ECX then `mov edx,ecx` where the original loads straight into EDX on both paths; tried: single clock variable, separate now variable, forceinline PostStamped helper (clock param / internal read / returning now), join-load vs per-arm load, flag store order)
+// FUNCTION: 0x00100950 ?Func_100950@CNetPlayer@@ (NONMATCHING body/flow agree, g_audioTime needs escaping in the driver; remaining: type/stamp store order in the post block (orig type then stamp then flags with flags in AL, stamp in ECX), the clock reload goes through ECX then `mov edx,ecx` where the original loads straight into EDX on both paths; tried: single clock variable, separate now variable, forceinline PostStamped helper (clock param / internal read / returning now), join-load vs per-arm load, flag store order; esc379 (best stays 99): stamp-then-type in PostStamped 100 (PostMsg08's type-then-stamp is right), a forceinline NetStampOf(now) wrap helper (the game copies now to ECX before the 0xFFFF compare) in PostStamped alone or also in both reply blocks 99)
 // Periodic keep-alive step (this=ESI): while the player record is live (byte +0x4B0), posts the
 // type 0xD message on this player's slot of the clock cycle, then forwards the two pending
 // type 0xD/0xE messages' times (+0x4D7C/+0x4D84) and posts type 0xE; the last one also times the

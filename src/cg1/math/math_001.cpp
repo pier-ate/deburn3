@@ -5,6 +5,7 @@
 #include "cg1/spheretree.h"
 #include "vehicle/collisionhull.h"
 #include "core/conv.h"
+#include <string.h>
 #include "core/maths.h"
 #include "score/scoregate.h"          // CMoveSegment, SegmentHitsSphere
 #include "world/trafficaxle.h"        // IntersectSegmentTriangle
@@ -797,7 +798,33 @@ static __forceinline void SetVec3(CVec4 *d, const float *v)
     d->z = v[2];
 }
 
-// FUNCTION: 0x001b1370 (NONMATCHING instruction stream, loop/branch structure, vertex copies and call set-up match; only the stack slot layout differs (game: scalars bestT/p/best/second/t/u/v/bestU/bestV at 0x14-0x3c and the temp triangles at 0x40-0x60 / 0x70-0x90; ours has the scalars 8 bytes lower and the triangles at 0x20-0x60/0x80-0x9c), same as 0x1b24a0; tried: CVec4 locals declared at the top vs in the body, na/nb/nc declaration order)
+// HAND-ASM: the same a + (b - a) * t as core/vec4.h's Lerp, with the reference parameters named directly in
+// the asm (as game/game_010.cpp's LerpDirect). esc379: CastSegmentMesh reads `a` (seg->from, offset 0) from
+// seg's own parameter slot ([ebp+8]) and spills only b's address; vec4.h's pointer-local Lerp spills both,
+// one more dword slot that pushed the aligned frame from 0xe4 to 0xf4.
+static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
+{
+#if defined(_M_IX86)
+    CVec4 r;
+    __asm
+    {
+        mov     esi, a
+        mov     edi, b
+        movaps  xmm0, [edi]
+        subps   xmm0, [esi]
+        movss   xmm1, t
+        shufps  xmm1, xmm1, 0
+        mulps   xmm0, xmm1
+        addps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    return Lerp(a, b, t);
+#endif
+}
+
+// FUNCTION: 0x001b1370 (NONMATCHING esc379 211 -> 190 with LerpDirect; memcpy for out->point no change. Older note: instruction stream, loop/branch structure, vertex copies and call set-up match; only the stack slot layout differs (game: scalars bestT/p/best/second/t/u/v/bestU/bestV at 0x14-0x3c and the temp triangles at 0x40-0x60 / 0x70-0x90; ours has the scalars 8 bytes lower and the triangles at 0x20-0x60/0x80-0x9c), same as 0x1b24a0; tried: CVec4 locals declared at the top vs in the body, na/nb/nc declaration order)
 // Casts the segment against every triangle of a float-vertex mesh (a quad's second triangle is p2 p1 p3) and
 // keeps the nearest hit closer than the best so far: out receives the point, the normal, t/u/v, the index
 // record, whether it is the second triangle and the vertex array. mesh=ECX, seg and out on the stack.
@@ -847,7 +874,7 @@ int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg,
     if (!bestIndices)
         return 0;
     float lerpT = bestT;
-    CVec4 point = Lerp(seg->from, seg->to, lerpT);
+    CVec4 point = LerpDirect(seg->from, seg->to, lerpT);
     out->point = point;
     CVec4 na, nb, nc;
     const float *pa;
@@ -871,7 +898,7 @@ int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg,
     return 1;
 }
 
-// FUNCTION: 0x001b1780 (NONMATCHING structure/instruction stream equal; frame 0x194 vs 0x184 and the CVec4 stack slot layout differ (game: tri0/q1/q2/na.. at 0x60-0x110, SMeshHit at 0x120), ESI/EDI swapped (game: seg=EDI, verts=ESI); same unsolved slot-layout problem as 0x1b1370; tried: shared vs 12 separate CVec4 locals (scoped / declared at top in slot order), named vs temporary point, local declaration order)
+// FUNCTION: 0x001b1780 (NONMATCHING esc379 518 -> 459 with LerpDirect. Older note: structure/instruction stream equal; frame 0x194 vs 0x184 and the CVec4 stack slot layout differ (game: tri0/q1/q2/na.. at 0x60-0x110, SMeshHit at 0x120), ESI/EDI swapped (game: seg=EDI, verts=ESI); same unsolved slot-layout problem as 0x1b1370; tried: shared vs 12 separate CVec4 locals (scoped / declared at top in slot order), named vs temporary point, local declaration order)
 // Casts the segment against a float-vertex mesh, calling cb for every triangle hit (CShotTree_Cast's leaf walk).
 int CastSegmentFloatMesh(const SFloatMesh *mesh, const CMoveSegment *seg, PFN_MeshHit cb, void *user)
 {
@@ -888,7 +915,7 @@ int CastSegmentFloatMesh(const SFloatMesh *mesh, const CMoveSegment *seg, PFN_Me
         SetVec3(&tri0, verts + p[0] * 3);
         if (IntersectSegmentTriangle(&seg->from, &tri0, &tri1, &tri2, &h.t, &h.u, &h.v)) {
             float lerpT = h.t;
-            h.point = Lerp(seg->from, seg->to, lerpT);
+            h.point = LerpDirect(seg->from, seg->to, lerpT);
             SetVec3(&nc, verts + p[2] * 3);
             SetVec3(&nb, verts + p[1] * 3);
             SetVec3(&na, verts + p[0] * 3);
@@ -905,7 +932,7 @@ int CastSegmentFloatMesh(const SFloatMesh *mesh, const CMoveSegment *seg, PFN_Me
             SetVec3(&q2, verts + p[2] * 3);
             if (IntersectSegmentTriangle(&seg->from, &q2, &q1, &q0, &h.t, &h.u, &h.v)) {
                 float lerpT = h.t;
-                h.point = Lerp(seg->from, seg->to, lerpT);
+                h.point = LerpDirect(seg->from, seg->to, lerpT);
                 SetVec3(&nc2, verts + p[3] * 3);
                 SetVec3(&nb2, verts + p[1] * 3);
                 SetVec3(&na2, verts + p[2] * 3);
@@ -1203,7 +1230,7 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x001b24a0 (NONMATCHING instruction stream and vertex slots match; only the scalar spill-slot layout differs (game: second 0x18, bestT 0x1c, v 0x20, u 0x24, bestIdx 0x28, bestSecond 0x2c, verts 0x30, bestU 0x34, t 0x38, bestV 0x3c) plus resulting store/load order and the prologue schedule; tried: separate a/b/c locals vs arrays, stride local vs mesh->m_dimA re-read, bestT init order)
+// FUNCTION: 0x001b24a0 (NONMATCHING esc379 105 -> 94 with LerpDirect; memcpy for out->point no change. Older note: instruction stream and vertex slots match; only the scalar spill-slot layout differs (game: second 0x18, bestT 0x1c, v 0x20, u 0x24, bestIdx 0x28, bestSecond 0x2c, verts 0x30, bestU 0x34, t 0x38, bestV 0x3c) plus resulting store/load order and the prologue schedule; tried: separate a/b/c locals vs arrays, stride local vs mesh->m_dimA re-read, bestT init order)
 // Casts the segment against every triangle of a quantised mesh and keeps the nearest hit closer than
 // out->t (the caller's initial limit): out receives the point, the normal, t/u/v, the triangle's index
 // record, whether it is the quad's second triangle and the vertex array. mesh=EAX, seg and out on the stack.
@@ -1252,7 +1279,7 @@ int CastSegmentMeshNearest(const SQuantMesh *mesh, const CMoveSegment *seg, SMes
     if (!bestIndices)
         return 0;
     float lerpT = bestT;
-    CVec4 point = Lerp(seg->from, seg->to, lerpT);
+    CVec4 point = LerpDirect(seg->from, seg->to, lerpT);
     out->point = point;
     out->normal = TriangleNormal(&best[0], &best[1], &best[2]);
     out->t = bestT;
@@ -1264,7 +1291,13 @@ int CastSegmentMeshNearest(const SQuantMesh *mesh, const CMoveSegment *seg, SMes
     return 1;
 }
 
-// FUNCTION: 0x001b26f0 (NONMATCHING frame 0xf4 vs 0xe4: the Lerp temporary and the spill slots are laid out differently (game: point temp at [esp+0x20] below the hit struct, `hit` result shares [esp+0x10] with Lerp's end pointer, seg re-read from [ebp+8] at each use, ours spills seg and keeps the temp above the struct); the hit struct overlay (a/b/c/t/u/v inside the callback block), DequantVertex/IST calls and normal maths match in shape; tried: separate a/b/c locals, struct-overlaid vertices, point hoisted out of the loop, pointer-cast Lerp args, volatile seg)
+// FUNCTION: 0x001b26f0 (NONMATCHING esc379 101 -> 55: Lerp with the operands named in the asm (LerpDirect: frame 0xe4,
+// a read from seg's slot) and the point copied into the hit block with memcpy (the game's four dword moves; a struct
+// copy of int[4] scores the same, memberwise float copies 125, CVec4 operator= 101). Left: scheduling only: the
+// prologue zero (game xor ecx,ecx before the stride/end spills, ours stores stride first and zeroes EAX; declaring
+// second before hit changes nothing) and the order of the point's dword loads/stores around the cross product.
+// Earlier tries: separate a/b/c locals, struct-overlaid vertices, point hoisted out of the loop, pointer-cast Lerp
+// args, volatile seg)
 // Casts the segment against every triangle of a quantised mesh (a quad's second triangle is p2 p1 p3,
 // reusing the vertices of the first); calls cb for every hit with the hit point and the unit normal.
 int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit cb, void *user)
@@ -1286,10 +1319,10 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
             h.c = DequantVertex(p[3], mesh);
         }
         if (IntersectSegmentTriangle(&seg->from, &h.a, &h.b, &h.c, &h.t, &h.u, &h.v)) {
-            point = Lerp(seg->from, seg->to, h.t);
+            point = LerpDirect(seg->from, seg->to, h.t);
             CVec4 normal = Vec4Cross(Vec4Sub(h.b, h.a), Vec4Sub(h.c, h.a));
             normal.Normalise();
-            h.point = point;
+            memcpy(&h.point, &point, sizeof(CVec4));
             h.normal = normal;
             h.indices = p;
             h.triIndex = 0;

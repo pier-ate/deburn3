@@ -28,7 +28,7 @@ static CVec2 s_panelPos    = CVec2(496.0f, 224.0f);     // 0x4050B0
 static CVec2 s_panelPivot  = CVec2(0.5f, 0.5f);         // 0x4050B8
 static CVec2 s_panelSize   = CVec2(225.0f, 257.0f);     // 0x4050C0
 
-// FUNCTION: 0x000977d0 ?Activate@COnlineScreen3ABE04@@ (NONMATCHING best score 102 (esc151, from 132: the text box block matches since BuildText calls SetupTextBox through m_30); left: the mode arms, where ours keeps 0 in EDX for pos/enabled/highlight and hoists SetHelp's `push 0; push &list` above the mode test and turns count = 7/8 into setne (game: immediates, pushes per arm, branches); tried esc151: if/else or switch for 7/8, a CFeListPos *list local (107); earlier: structure, callees, conventions, heap/title/caption block and the text-box block follow the disassembly; differs in constant zero: ours hoists a zero register (xor edx,edx at the mode test, xor ebx,ebx before Setup) where the game uses push 0 / byte-0 immediates and only builds xor edi,edi after SetupTextBox, and in the g_feTextBoxParams store interleave (same as xblserver Activate); tried: Utf8ToUnicode stand-in with a stack size (fixed the heap block), per-arm SetHelp)
+// FUNCTION: 0x000977d0 ?Activate@COnlineScreen3ABE04@@ (NONMATCHING esc379 102 -> 93: `short count = 8; if (m_mode == 0) count = 7;` keeps the 7/8 test a branch, so the SetHelp pushes stay per arm (a pointer local for one arm's store: 102); left: ours still holds 0 in EDX for pos/enabled/highlight/push 0 (game immediates), count=1 in EBX vs the game's ECX, m_list.count stored [esi+0x46] vs the game's [edi+2], the 7/8 arms store a register where the game stores immediates per arm. Older note: best score 102 (esc151, from 132: the text box block matches since BuildText calls SetupTextBox through m_30); left: the mode arms, where ours keeps 0 in EDX for pos/enabled/highlight and hoists SetHelp's `push 0; push &list` above the mode test and turns count = 7/8 into setne (game: immediates, pushes per arm, branches); tried esc151: if/else or switch for 7/8, a CFeListPos *list local (107); earlier: structure, callees, conventions, heap/title/caption block and the text-box block follow the disassembly; differs in constant zero: ours hoists a zero register (xor edx,edx at the mode test, xor ebx,ebx before Setup) where the game uses push 0 / byte-0 immediates and only builds xor edi,edi after SetupTextBox, and in the g_feTextBoxParams store interleave (same as xblserver Activate); tried: Utf8ToUnicode stand-in with a stack size (fixed the heap block), per-arm SetHelp)
 // Makes this the current screen for `persona` (a UTF-8 name): the title "<caption> - <persona>", the
 // list of report reasons (just the one entry in mode 1) with the help text of the first, and the
 // text box on its panel.
@@ -69,10 +69,10 @@ bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
         g_fe_46889C.list.count = 1;
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     } else {
-        if (m_mode == 0)
-            m_list.count = 7;
-        else
-            m_list.count = 8;
+        short count = 8;        // esc379: a local default + conditional keeps the game's branches (if/else of two
+        if (m_mode == 0)        // member stores became setne, letting both arms' SetHelp pushes hoist above the mode test)
+            count = 7;
+        m_list.count = count;
         g_fe_46889C.text = g_textBank->strings[s_reasonIds[0][1]];
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.list.count = 1;

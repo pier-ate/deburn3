@@ -1180,7 +1180,7 @@ static __forceinline void DrawCubeBlocks(CWorldStream *stream, int type)
     }
 }
 
-// FUNCTION: 0x001ada40 ?RenderStreamCube@@YGXPAVCWorldStream@@@Z (NONMATCHING register allocation: control flow, callees and stores match; the game keeps stream in EBP and the type index i and the block vis only in stack slots (reloaded at each use), ours gives EBP to vis (first loop) and i (second) and holds stream in ESI/stack; tried: open-coded 17-block loop vs forceinline DrawCubeBlocks)
+// FUNCTION: 0x001ada40 ?RenderStreamCube@@YGXPAVCWorldStream@@@Z (NONMATCHING score 101 (esc379): stream in EBP and both outer loops now match; what is left is DrawCubeBlocks' inner loop: after the `counts[type] != 0` test the game reloads the block pointer and counts (`mov eax,[esi]` again; all four inner loops of 0x1ADD60 do the same), ours CSEs counts into EBX and spills the block-pointer induction variable (frame 0x18 vs 0x14, every slot 4 off); tried esc379: unsigned char test (101), `bool all` local first (101), `m` local (115), a forceinline helper taking blk/type/all with blk as a local or passed directly (101); earlier: open-coded 17-block loop vs forceinline DrawCubeBlocks)
 void __stdcall RenderStreamCube(CWorldStream *stream)
 {
     SStreamIndex *index = g_streamIndex;

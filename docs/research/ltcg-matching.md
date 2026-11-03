@@ -8962,3 +8962,65 @@ Report build/reports/esc375.txt. 2 MATCH (0x7B7C0, 0xA2640), 0x14E510 88 -> 6, 0
   `mov al,[0x57BD1E]` (the only read of that byte in the XBE) before Func_D4700's pushes: an argument LTCG
   dropped, not reproduced.
 
+## esc378: "the game never uses its bottom 8 stack bytes" = we have 8 bytes of locals too many (2026-11-03)
+
+esc377's signature (same `sub esp,0x44` + `and esp,-16`, but every game local 8 higher than ours and the game's
+lowest slot 0x18 where ours is 0x10) is NOT an untouched game slot. MSVC rounds the local area so ESP is
+16-aligned after the register pushes; a function whose live locals need 8 bytes fewer gets the same frame with 8
+more bytes of padding at the bottom (with three pushes: locals start at [esp+0xC]; game 0x18..0x50 = 0x38 bytes
+used, ours 0x10..0x50 = 0x40). So find the 8 bytes OUR function keeps live that the game shares:
+
+- an address-taken array/struct at function scope that the game overlaps with earlier operator temps: declare it
+  in an inner block after the math that feeds it. DrawFeButtonSprite 0xF2220: `CVec2 corners[2]` in a block
+  after the inset math lets the game's operator return temps at 0x18/0x1C share corners' slot (97 -> 34); then
+  `(diff * scaled) * 0.5f` (the first-loaded operand takes the lower slot, 0x28) 34 -> 17.
+- a duplicate local the game reuses: Open 0xB9620's marker sprite stores (0,0) into pos's slot again, so a
+  separate `mpos` was the 8 extra bytes (98 -> 64). Making every V2 case-local instead (104) shifts everything 8
+  LOWER again: the function-scope trio is real.
+- SUiPanel::Init 0x1C0520 (ext at the game's lowest slot [esp+8], ours [esp+0x10]): the game's `off` lives in
+  memory because it goes through the CVec2 operators (`CVec2 off = *scale * ext; m_origin = *origin - off;`, not
+  component constructors); with m_count/m_list before the inv divides and the clock's tickTime after m_newRate,
+  92 -> 8.
+
+Check: count the bytes between the frame's local base ([esp + 4*pushes]) and the lowest slot on each side; the
+side with the larger gap uses fewer bytes. Negative results: MSVC does not lay out a scope's V2 locals in
+declaration order (0xB9620 case 3/6 orders: identical); an aligned local at function scope grows the frame
+(0x44 -> 0x54); renaming the args of one call (pos/pivot) changes nothing. 0x14E510's last 6 points (m_randA
+store one instruction later) did not move with: level after the rand step, a one-expression rand step,
+ClampF inlined into level.
+
+## esc379: which asm Lerp form, GPR CVec4 copies, an if/else of two constants that hoists calls (2026-11-03)
+
+**The asm Lerp form follows the call site.** core/vec4.h's Lerp goes through `pa`/`pb` pointer locals (the HUD
+form: both addresses spilled to stack slots and reloaded). game/game_010.cpp's LerpDirect names the reference
+parameters directly in the asm. When `a` is `seg->from` at offset 0 of a stack parameter, the direct form makes
+`mov esi, a` read the parameter's own slot (`mov esi,[ebp+8]`) and spills only b's computed address (`seg+0x10`,
+stored to a slot shared with a dead local). The pointer-local form adds one dword slot, which in an aligned frame
+costs 16 bytes and moves every CVec4 slot. Sign in the game: `mov reg,[ebp+8]` twice around the Lerp, once for
+`add reg,0x10` (b) and once straight into ESI. math_001 (one static LerpDirect, four call sites):
+- CastSegmentMesh 0x1B26F0: frame 0xf4 -> 0xe4, as in the game; 101 -> 108 on its own (slots reshuffled), 55 with the copy fix below;
+- CastSegmentFloatMeshNearest 0x1B1370 211 -> 190, CastSegmentFloatMesh 0x1B1780 518 -> 459, 0x1B24A0 105 -> 94
+  (all three had the "unsolved slot layout" note).
+Other TUs that call Lerp with a stack-parameter operand and have a slot-layout note are worth the same swap.
+
+**A CVec4 copied with four GPR dword moves.** 0x1B26F0 copies the Lerp result into the hit block with
+`mov ecx,[t+4]; mov eax,[t]; mov edx,[t+8]; ... mov [d+4],ecx; mov [d],eax; mov eax,[t+0xc]; ...`. Results:
+`memcpy(&h.point, &point, sizeof(CVec4))` 108 -> 55; a `struct { int d[4]; }` copy: also 55 (same code);
+memberwise `h.point.x = point.x; ...` 125; CVec4::operator= (movaps) 101. Copying the result straight from
+the Lerp (`h.point = LerpDirect(...)` after the normal) 177. The out->point copies in 0x1B1370/0x1B24A0 did not
+change with memcpy (those games use movaps there), so decide per site from the game's copy instructions.
+
+**An if/else of two constants into one member is if-converted, and that changes the enclosing if.**
+COnlineScreen3ABE04::Activate 0x977D0: `if (m_mode == 0) m_list.count = 7; else m_list.count = 8;` became
+`xor ebx,ebx; cmp; setne bl; add ebx,7`. With the else arm now one basic block, the identical `SetHelp(&help,
+80.0f, &help.list, 0)` calls of both arms of the outer `if (m_mode == 1)` had their argument pushes (and the
+XMM0 load) hoisted above the outer test, which in turn put a zero in EDX. The game keeps a branch diamond for the
+7/8 store and the pushes per arm. `short count = 8; if (m_mode == 0) count = 7; m_list.count = count;` brings
+both back (102 -> 93). Did not help: storing one arm through a `CFeListPos *` local (102).
+
+Negative results: 0x1ADA40's DrawCubeBlocks inner loop (the game reloads the block pointer and counts after the
+`counts[type] != 0` test, in all four inner loops of 0x1ADD60 too; ours CSEs counts into EBX and spills an
+induction variable): unsigned test, `bool all` local, `m` local (115), a forceinline helper taking blk/type/all
+(101 each). 0x100950: NetStampOf(now) wrap helper 99 (no change), stamp-before-type 100. 0x102610: a hoisted
+m_numPlayers local (the game's `mov edi,[count]`) 105, since sp still lands in EAX instead of EBP.
+
