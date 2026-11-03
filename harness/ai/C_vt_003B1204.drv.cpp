@@ -54,9 +54,9 @@ void CModelBase::Slot2() { CB3AICar *d = (CB3AICar *)this; g_sink = d->m_2464; g
 // esc293: an unpinned member (`this` set up last, as at the game's 3 call sites); the pinned __fastcall sink homes
 // node=ECX, this=EDX on entry. (esc291: a free __fastcall had to be pinned, and then set EDX up first.)
 static void *volatile g_ffEsc[2];
-static void __fastcall FindFreeRoadNodeRegs(unsigned short node, CRoadSeg *seg) { g_sink = node + (int)seg; }
+static void __fastcall FindFreeRoadNodeRegs(int node, CRoadSeg *seg) { g_sink = node + (int)seg; }
 PIN_FUNC(FindFreeRoadNodeRegs);
-bool CRoadSeg::FindFreeRoadNode(unsigned short node, CRacer *self, bool flag, CRoadSeg **outSeg,
+bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
                                 unsigned short *outNode)
 {
     CONV_STACK(self); CONV_STACK(flag); CONV_STACK(outSeg); CONV_STACK(outNode);

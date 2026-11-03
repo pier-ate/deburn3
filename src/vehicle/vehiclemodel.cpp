@@ -773,7 +773,7 @@ void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
         nextNode = nodes[node].m_next[dir];
     }
     int start = node;
-    bool done = seg->FindFreeRoadNode((unsigned short)node, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) || found;
+    bool done = seg->FindFreeRoadNode(node, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) || found;
     if (!done) {
         do {
             CRoadTrack *t = seg->m_track;
@@ -784,7 +784,7 @@ void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
                 else
                     node = start;
             }
-        } while (!seg->FindFreeRoadNode((unsigned short)node, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) && node != start);
+        } while (!seg->FindFreeRoadNode(node, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) && node != start);
     }
     if (P->m_seg->m_track->m_nodes[P->m_node].m_flags & 0xC0)
         Func_18E3E0(self);
@@ -1481,36 +1481,47 @@ void CModelBase::Slot2()
     }
 }
 
-// FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NGPAUCRacer@@_NPAPAU1@PAG@Z (NONMATCHING, notes below)
-// (esc293: now an unpinned CRoadSeg member (node=ECX, this=EDX in the game, set up ECX first
-// at all 3 calls, 0x1709F0 MATCH with it); `int node` scored 142 here but costs 0x1709F0 a `movzx ecx,si` (18),
-// so node stays unsigned short. Our body still gets
+// FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NHPAUCRacer@@_NPAPAU1@PAG@Z (NONMATCHING esc407: 146 -> 27, notes below)
+// esc407: the game's convention (node=ECX, this=EDX, ret 0x10) now agrees: `int node` (callers pass their int node
+// without the (unsigned short) cast: 0x1709F0 stays MATCH), `dir` computed before the m_track load, ONE
+// `return found` that the success path reaches through `found = true; break;` + `if (found)` stores (the game
+// reads found back from flag's slot, esc405), and the flag read through `g_roadSegs[next].m_track` (index
+// form, so it is not CSE'd with the tail's `s->m_track` re-read). Left (27): the loop head shares `next*8`
+// (shl eax,3) where the game indexes [ebx*8+..] twice, and n/n*10 sit in EDI/ESI (game ESI/EDI); tried: s
+// assigned after f (29), `int n` (67).
+// Older notes (esc293: an unpinned CRoadSeg member (node=ECX, this=EDX in the game, set up ECX first
+// at all 3 calls, 0x1709F0 MATCH with it); `int node` scored 142 here but cost 0x1709F0 a `movzx ecx,si` (18)
+// while its calls kept the (unsigned short) cast. Our body still got
 // a different LTCG convention (this in EAX or on the stack, ret 0x14; the game: ECX/EDX, ret 0x10): the game's
 // body takes EAX first for `xor eax,eax; sete al` (dir), keeps flag in BL, dir in EBP and stores found (0) into
 // flag's slot, ours has 74 of its 85 instructions; HEAD's free __fastcall form was no better in a final link:
 // unpinned it is re-homed to seg=ECX, node on the stack, ret 0x14 (build/agent_esc293/ff.cpp). Earlier: register assignment: with the pinned fastcall the node/dir temporaries land in other registers (ours dir in ECX, node in EDX; the game keeps dir=EBP, flag read from its stack slot into BL, the next-node local stored as a dword at [esp+0xC] and the flag slot reused as the result byte); tried: written params vs locals, found local, CONV_STACK(flag), PIN_FUNC)
-bool CRoadSeg::FindFreeRoadNode(unsigned short node, CRacer *self, bool flag, CRoadSeg **outSeg,
+bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
                                 unsigned short *outNode)
 {
     CONV_STACK(flag);
-    CRoadNode *nodes = m_track->m_nodes;
     int dir = !flag;
+    CRoadNode *nodes = m_track->m_nodes;
     unsigned char next = nodes[node].m_seg[dir];
     unsigned short nextNode = nodes[node].m_next[dir];
     bool found = false;
+    CRoadSeg *s;
     while (next != 0xFF) {
-        CRoadSeg *s = &g_roadSegs[next];
+        s = &g_roadSegs[next];
         unsigned short n = nextNode;
-        unsigned char f = s->m_track->m_nodes[n].m_flags;
+        unsigned char f = g_roadSegs[next].m_track->m_nodes[n].m_flags;
         int kind = f & 7;
         if (kind != 7 && kind != 5 && (f & 0xC0) && IsRacerIdFree(self, (int)s, n)) {
-            *outSeg = s;
-            *outNode = n;
-            return true;
+            found = true;
+            break;
         }
         nodes = s->m_track->m_nodes;
         next = nodes[n].m_seg[dir];
         nextNode = nodes[n].m_next[dir];
+    }
+    if (found) {
+        *outSeg = s;
+        *outNode = nextNode;
     }
     return found;
 }

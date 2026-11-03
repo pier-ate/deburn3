@@ -1549,7 +1549,10 @@ void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const C
 }
 
 // ---- 0x001C4FA0 text rectangles (set B) ----------------------------------------------------------
-// FUNCTION: 0x001c4fa0 (NONMATCHING esc216: 215 -> 152: `*corner++`/`*uv++` stores, `int n = 0` first, texSize copied to a CVec2 local (`ts`) before the product; left: the game zero-extends the first char (movzx) and keeps n in a slot at first, ctx in ECX/font in EDI at entry; tried: font before text, int c0, text read late, n next to the pointers (152-181); earlier note:structure and CVec2-temporary shape match (stack params, EBP frame, same op order); register allocation differs: ours keeps the corner/uv write pointers as base+constant offsets and the temporaries at other [ebp-x] slots (game steps edx/esi by 8, frame 0x44 vs ours 0x4c); tried: scalar floats (custom EAX/ECX convention, no CVec2 temps), CVec2 off/tl/ext locals with CONV_STACK on both params)
+// FUNCTION: 0x001c4fa0 (NONMATCHING esc407 (152, no change): the game keeps n in EAX through the loop (inc eax, returned
+// as is; its 0 stored to [ebp-4] and reloaded once) and re-reads ctx from its arg slot at every Find, ours keeps
+// ctx in EAX and parks n in ctx's slot; tried: `if (*text == 0)` + Find(*text), break + one `return n`, `c = *++text`,
+// no CONV_STACK(ctx) (all 152), `int n` declared after x (181). esc216: 215 -> 152: `*corner++`/`*uv++` stores, `int n = 0` first, texSize copied to a CVec2 local (`ts`) before the product; left: the game zero-extends the first char (movzx) and keeps n in a slot at first, ctx in ECX/font in EDI at entry; tried: font before text, int c0, text read late, n next to the pointers (152-181); earlier note:structure and CVec2-temporary shape match (stack params, EBP frame, same op order); register allocation differs: ours keeps the corner/uv write pointers as base+constant offsets and the temporaries at other [ebp-x] slots (game steps edx/esi by 8, frame 0x44 vs ours 0x4c); tried: scalar floats (custom EAX/ECX convention, no CVec2 temps), CVec2 off/tl/ext locals with CONV_STACK on both params)
 // Lays the string out glyph by glyph from the sprite's top-left, writing one rectangle (two
 // corners, two UVs) per visible glyph into g_2dCorners / g_2dUVs; returns the rectangle count.
 int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)

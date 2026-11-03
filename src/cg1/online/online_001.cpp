@@ -867,7 +867,7 @@ inline __declspec(noinline) void SPeerSlot::Reset(int newId)
     InitEndpoint(&ep[2]);
 }
 
-// FUNCTION: 0x001b7ab0 (NONMATCHING structure, unrolling x5 and registers match; the game tests the flag bytes with `test byte [m],dl` (dl=1) and clears with a memory `and byte [m],0xfe`, ours loads the byte into DL first (`mov dl,[m]; test dl,1; and dl,0xfe; mov [m],dl`); tried: volatile pointer (stops unrolling), `flags & 0xFE`, one 20-entry loop, bitfield view, volatile/char test cast)
+// FUNCTION: 0x001b7ab0 (NONMATCHING esc407: a forceinline `if (m->flags & f) m->flags &= ~f;` helper called with 1: no change, 153; structure, unrolling x5 and registers match; the game tests the flag bytes with `test byte [m],dl` (dl=1) and clears with a memory `and byte [m],0xfe`, ours loads the byte into DL first (`mov dl,[m]; test dl,1; and dl,0xfe; mov [m],dl`); tried: volatile pointer (stops unrolling), `flags & 0xFE`, one 20-entry loop, bitfield view, volatile/char test cast)
 void CNetSession::Func_1B7AB0(int id)
 {
     CNetSessionView *s = (CNetSessionView *)this;

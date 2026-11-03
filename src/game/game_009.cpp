@@ -14,8 +14,9 @@ void CPadRepeat::Update(float dt, float value, int repeat)
     UpdateBody(dt, value, repeat);
 }
 
-// Bends the stick past 3/4 into the digital value: (|s|-0.75)*4, squared.
-static inline float StickBoost(float digital, float stick)
+// Bends the stick past 3/4 into the digital value: (|s|-0.75)*4, squared. Updates `digital` in place: a
+// by-value helper returning the result costs a fresh XMM for the clamp after it (esc407, 154 -> 28).
+static inline void StickBoost(float &digital, float stick)
 {
     if (stick < -0.75f) {
         float t = (stick + 0.75f) * 4.0f;
@@ -24,10 +25,14 @@ static inline float StickBoost(float digital, float stick)
         float t = (stick - 0.75f) * 4.0f;
         digital = t * t + digital;
     }
-    return digital;
 }
 
-// FUNCTION: 0x00019a10  (NONMATCHING: esc40: with CPadRepeat::Update a plain function (R6e) pad now arrives in EDI, EBX is the zero register and EDX (this) survives the five out-of-line Update calls as in the game; left: the stick clamps (-1..1) keep the result in a fresh XMM (movaps xmm0,xmm1 before the branch) where the game clamps h in place in xmm1, which shifts the XMM numbering of the rest; earlier: noinline Update (COMDAT, clobbers all) put pad on the stack)
+// FUNCTION: 0x00019a10  (NONMATCHING esc407: 154 -> 28: StickBoost updates its value through a reference (a
+// returned copy put the clamp result in a fresh XMM), both clamps as `if (< -1) = -1; else if (> 1) = 1;` (the
+// game tail-merges the v arms through one constant register). Left (28): dt is pushed before `0.0f - x` is
+// computed for the first two Update calls (ours after), the variable-index Get() puts its zero arm before the
+// load in the game (Get rewritten as `if (i < 0 || i >= N) return 0` or as a ternary: no change), and 0.67/0.01
+// sit in XMM2/XMM3 swapped before the UpdateBody block. Earlier esc40: with CPadRepeat::Update a plain function (R6e) pad now arrives in EDI, EBX is the zero register and EDX (this) survives the five out-of-line Update calls as in the game; left: the stick clamps (-1..1) keep the result in a fresh XMM (movaps xmm0,xmm1 before the branch) where the game clamps h in place in xmm1, which shifts the XMM numbering of the rest; earlier: noinline Update (COMDAT, clobbers all) put pad on the stack)
 void CMenuInput::Update(CPad *pad, float dt)
 {
     // Left stick: keep only the dominant axis.
@@ -41,7 +46,7 @@ void CMenuInput::Update(CPad *pad, float dt)
         sx = 0.0f;
 
     float h = pad->Value(3) - pad->Value(2);
-    h = StickBoost(h, sx);
+    StickBoost(h, sx);
     if (h < -1.0f)
         h = -1.0f;
     else if (h > 1.0f)
@@ -49,9 +54,11 @@ void CMenuInput::Update(CPad *pad, float dt)
     x = h;
 
     float v = pad->Value(0) - pad->Value(1);
-    v = StickBoost(v, sy);
-    if (v < -1.0f || v > 1.0f)
-        v = v < -1.0f ? -1.0f : 1.0f;
+    StickBoost(v, sy);
+    if (v < -1.0f)
+        v = -1.0f;
+    else if (v > 1.0f)
+        v = 1.0f;
     y = v;
 
     rep[kMenuLeft].Update(dt, 0.0f - x, true);

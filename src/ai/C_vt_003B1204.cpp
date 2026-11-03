@@ -155,7 +155,7 @@ void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint)
             node = 0;
     }
     CRoadSeg **pseg = &v->m_seg;
-    bool ok = seg->FindFreeRoadNode((unsigned short)node, (CRacer *)d, toPoint, pseg, pnode) ? true : found;
+    bool ok = seg->FindFreeRoadNode(node, (CRacer *)d, toPoint, pseg, pnode) ? true : found;
     int start = node;
     while (!ok) {
         node--;
@@ -165,7 +165,7 @@ void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint)
             else
                 node = start;
         }
-        if (seg->FindFreeRoadNode((unsigned short)node, (CRacer *)d, toPoint, pseg, pnode) || node == start)
+        if (seg->FindFreeRoadNode(node, (CRacer *)d, toPoint, pseg, pnode) || node == start)
             break;
     }
     if ((*pseg)->m_track->m_nodes[*pnode].m_flags & 0xC0)

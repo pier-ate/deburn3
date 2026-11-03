@@ -69,8 +69,9 @@ struct CRoadSeg
     unsigned  KeyNodeFlags(unsigned short node, CKeyCtx *ctx);
     // 0x18E2F0 (vehiclemodel): node=ECX, this=EDX, self/flag/outSeg/outNode on the stack (ret 0x10); the
     // first free node past `node` (link 1 when !flag, link 0 when set). An LTCG-custom member like KeyNodeFlags:
-    // all three game callers set ECX before EDX (esc293).
-    bool      FindFreeRoadNode(unsigned short node, CRacer *self, bool flag, CRoadSeg **outSeg,
+    // all three game callers set ECX before EDX (esc293). `int node` (esc407): the body indexes with ECX unextended;
+    // an unsigned short param put node on the stack (ret 0x14).
+    bool      FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
                                unsigned short *outNode);
 };
 extern CRoadSeg g_roadSegs[];           // 0x0060EA2C

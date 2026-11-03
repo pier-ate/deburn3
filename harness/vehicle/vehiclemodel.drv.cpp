@@ -218,7 +218,15 @@ static __declspec(noinline) void Slot5Calls(CB3PlayerCar *a, CB3AICar *b, CRacer
     g_out = b->Slot5();
     r->Retire(id);
 }
-extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a, CB3AICar *b, CRacer *r, int id, short stamp, CgsID cid, C_vt_003B11C8 *c, bool flag, CSnapSession *sess)
+// esc407: the game calls FindFreeRoadNode from 3 sites (0x1709F0 twice, 0x18C940); a single harness call site
+// let LTCG specialise it (this=EAX, node on the stack, ret 0x14).
+static __declspec(noinline) void FindFreeCalls(CRoadSeg *seg, int node, CRacer *r, bool flag, CRoadSeg **os, unsigned short *on)
+{
+    if (seg->FindFreeRoadNode((unsigned short)node, r, flag, os, on))
+        return;
+    g_sink = seg->FindFreeRoadNode((unsigned short)(node + 1), r, flag, os, on);
+}
+extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, CRacer *r, int id, short stamp, CgsID cid, C_vt_003B11C8 *c, bool flag, CSnapSession *sess)
 {
     g_session = sess;
     g_64B30C = flag;
@@ -244,6 +252,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a, CB3AICar *b,
     unsigned short on;
     g_sink = g_roadSegs->FindFreeRoadNode((unsigned short)id, r, flag, &os, &on);
     g_sink = (int)os + on;
+    FindFreeCalls(g_roadSegs + 1, id, r, flag, &os, &on);
 }
 
 // 0x18D790 calls 0x18E710 (this=EAX): mov eax,ebx; call.
