@@ -64,6 +64,14 @@ void CTrafficCar::UpdateFrame()
 
 void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref);
 
+// R11/esc44: GetFrame's CVec4 locals would limit BuildRouteFrame to two scratch register params; the
+// game's call comes through a helper with no aligned object (w=EAX, b=ECX, a=EDX, out=ESI, ref pushed).
+static __forceinline void BuildRouteFrameAt(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out,
+                                            const CVec4 *ref)
+{
+    BuildRouteFrame(w, a, b, out, ref);
+}
+
 
 // FUNCTION: 0x0019ffa0 (NONMATCHING structure/callees right (GetX/GetZ out of line, Max/Min/Lerp expanded by hand, SplineBasis 0x19EBA0 MATCHES, UpdateFrame MATCHES) but frame is 0x1a4 vs 0x1b4 and the orig keeps lat at +0x30, i at +0x48 (reloaded each iteration), zero at +0x4c, Max/Min param slots at +0xa0/+0x20/+0x1c, tv at +0x50; ours allocates those slots elsewhere; tried: header Min/Max/Lerp inline (Min/Max stay out of line, GetX/GetZ inlined), forceinline wrappers under inline_depth(0), spelled-out asm with plain locals, spelled-out asm with by-value param slots)
 // Frame of the route at parameter t, shifted sideways by m_34: samples the lane-edge vertices of the four
@@ -133,7 +141,9 @@ __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
 
     CMatrix posM, tanM;
     SplineBasis(&pt0, &pt1, &pt2, &pt3, &posM, &tanM);
-    BuildRouteFrame(&tv, &posM, &tanM, &out->m, &dir);
+#pragma inline_depth(1)
+    BuildRouteFrameAt(&tv, &posM, &tanM, &out->m, &dir);
+#pragma inline_depth(0)
 }
 #pragma inline_depth()
 
@@ -2567,46 +2577,28 @@ CMatrix AxisAlignedRotation(const CVec4 &axis, float radians)
 }
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
-// FUNCTION: 0x0019f030 (NONMATCHING esc224: our build has w on the stack (ecx/edx/esi + 2 stack); ref first in five declaration orders 126-130, so not the declaration; earlier: convention matches (w=EAX, a=EDX, b=ECX, out=ESI, ref on the stack) and Normalise is out of line, but the open-coded operator*(float) terms schedule differently: orig loads the three matrix rows up front and reuses one float slot, mine hoists all four w components; with the real header inlines (no inline_depth(0)) the multiply part matches but Normalise is then inlined; tried: Vec4Add/operator* inlines, single reused t, per-term row locals, row-load-first)
+// FUNCTION: 0x0019f030
 // Builds a route frame: the position row is the weighted sum of `a`'s rows, the forward row the weighted sum
 // of `b`'s rows (normalised); then up = forward x ref and right = up x forward, each normalised.
-// The header inlines (operator*(float), Vec4Add, Vec4Cross) are written out because inline_depth(0) is in force.
+// esc392: the header inlines (operator*(float), Vec4Add, Vec4Cross) expand at inline_depth() while each
+// CVec4::Normalise call sits at inline_depth(0): the pragma switches per statement inside the body, so the
+// game's out-of-line 0x11640 calls and its inlined vector maths come from one function. The convention
+// (w=EAX, b=ECX, a=EDX, out=ESI, ref pushed) needs GetFrame's call to go through BuildRouteFrameAt (R11).
 void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref)
 {
-    float pt3 = w->w;
-    __m128 p3 = _mm_mul_ps(a->row[3].v, _mm_load1_ps(&pt3));
-    __m128 pv2 = a->row[2].v;
-    float pt2 = w->z;
-    __m128 pv1 = a->row[1].v;
-    __m128 p2 = _mm_mul_ps(pv2, _mm_load1_ps(&pt2));
-    float c0 = w->y;
-    float pt1 = c0;
-    __m128 p1 = _mm_mul_ps(pv1, _mm_load1_ps(&pt1));
-    float pt0 = w->x;
-    __m128 p0 = _mm_mul_ps(a->row[0].v, _mm_load1_ps(&pt0));
-    out->row[3].v = _mm_add_ps(_mm_add_ps(_mm_add_ps(p0, p1), p2), p3);
-    __m128 qv3 = b->row[3].v;
-    float qt3 = w->w;
-    __m128 q3 = _mm_mul_ps(qv3, _mm_load1_ps(&qt3));
-    __m128 qv2 = b->row[2].v;
-    float qt2 = w->z;
-    __m128 q2 = _mm_mul_ps(qv2, _mm_load1_ps(&qt2));
-    __m128 qv1 = b->row[1].v;
-    float qt1 = c0;
-    __m128 q1 = _mm_mul_ps(qv1, _mm_load1_ps(&qt1));
-    float qt0 = w->x;
-    __m128 q0 = _mm_mul_ps(b->row[0].v, _mm_load1_ps(&qt0));
-    out->row[2].v = _mm_add_ps(_mm_add_ps(_mm_add_ps(q0, q1), q2), q3);
+#pragma inline_depth()
+    out->row[3] = Vec4Add(Vec4Add(Vec4Add(a->row[0] * w->x, a->row[1] * w->y), a->row[2] * w->z), a->row[3] * w->w);
+    out->row[2] = Vec4Add(Vec4Add(Vec4Add(b->row[0] * w->x, b->row[1] * w->y), b->row[2] * w->z), b->row[3] * w->w);
+#pragma inline_depth(0)
     out->row[2].Normalise();
-    __m128 a1 = _mm_shuffle_ps(out->row[2].v, out->row[2].v, 0xC9);
-    __m128 b1 = _mm_shuffle_ps(ref->v, ref->v, 0xD2);
-    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
-    out->row[1].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
-    out->row[1].Normalise();
-    __m128 c1 = _mm_shuffle_ps(out->row[1].v, out->row[1].v, 0xC9);
-    __m128 d1 = _mm_shuffle_ps(out->row[2].v, out->row[2].v, 0xD2);
-    out->row[0].v = _mm_sub_ps(_mm_mul_ps(c1, d1), _mm_mul_ps(_mm_shuffle_ps(c1, c1, 0xC9), _mm_shuffle_ps(d1, d1, 0xD2)));
+    CVec4 *up = &out->row[1];       // the game takes the row address before the cross product
+#pragma inline_depth()
+    *up = Vec4Cross(out->row[2], *ref);
+#pragma inline_depth(0)
+    up->Normalise();
+#pragma inline_depth()
+    out->row[0] = Vec4Cross(out->row[1], out->row[2]);
+#pragma inline_depth(0)
     out->row[0].Normalise();
 }
 #pragma inline_depth()

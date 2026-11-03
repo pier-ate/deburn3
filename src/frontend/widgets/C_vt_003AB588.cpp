@@ -104,18 +104,20 @@ void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     SlideBar(this, 0.0f);               // esc298: the game inlines MoveBar(0) here (547 -> 428)
 }
 
-// FUNCTION: 0x000e3140 ?Func_E3140@CB3ScrollVSelectComponent@@QAEXH@Z (NONMATCHING the game re-reads the flag (+0x5A) and the list pointer (+0xC) from memory after the colour switch and spills delta/abs(delta) to the stack (frame 0x24, text in EBX); ours caches both in registers, spills text and has a 0x34 frame; reading both through volatile gets the 0x24 frame and EBX=text but delta is still register-resident; tried: dist = flag ? delta != 0 : abs(delta) switch, volatile flag/list reads, index computed after the switch)
+// FUNCTION: 0x000e3140 ?Func_E3140@CB3ScrollVSelectComponent@@QAEXH@Z
 // Redraws the label of row `row`: the colour fades with the distance from the selected row, the
-// selected one is bigger, and the text shrinks to fit the width at +0x50.
+// selected one is bigger, and the text shrinks to fit the width at +0x50. The distance is maths.h's
+// asm AbsInt (esc392: delta and |delta| go through stack slots, and the asm block makes the compiler
+// re-read +0x5A/+0xC after the switch); y is computed before delta.
 void CB3ScrollVSelectComponent::Func_E3140(int row)
 {
-    int delta = row - Raw<signed char>(0x59);
     float y = (float)row * g_fe_5718AC + Raw<float>(0x40);
+    int delta = row - Raw<signed char>(0x59);
     int index = Raw<CFeListPos *>(0xC)->pos + delta;
     float height = g_fe_5718C4;
     CVec4 colour;
     if (!Raw<bool>(0x5A)) {
-        switch (abs(delta)) {
+        switch (AbsInt(delta)) {
         case 0:
             colour = g_feColourSelected;
             height = 40.0f;

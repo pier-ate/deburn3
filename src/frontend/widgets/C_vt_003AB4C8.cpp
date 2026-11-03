@@ -189,22 +189,29 @@ extern int g_fe_572044;                 // 0x00572044 (the label anchor x of a f
 extern unsigned short *g_feTextHeap;    // 0x00559278 front-end text heap (screens_C_vt_003ABF04.h)
 
 // 0x1C1530 CGt2dFrame::AddChild inlined into the widget (as in C_vt_003AB490.cpp).
+// The block pop returns an explicit 0 when the free list is empty: the game materialises it
+// (`jne pop; xor eax,eax; jmp stores`) because the list head was compared with a zero register.
+static __forceinline CFeBlock *FePopBlock(CFeBlockList *kids)
+{
+    CFeBlock *block = kids->heap->freeList;
+    if (!block)
+        return 0;
+    kids->heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlock *u = kids->used;
+    if (!u)
+        block->next = u;
+    else {
+        block->next = u;
+        u->prev = block;
+    }
+    kids->used = block;
+    return block;
+}
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
-    CFeBlock *block = parent->kids.heap->freeList;
-    if (block) {
-        parent->kids.heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        CFeBlock *u = parent->kids.used;
-        if (!u)
-            block->next = u;
-        else {
-            block->next = u;
-            u->prev = block;
-        }
-        parent->kids.used = block;
-    }
+    CFeBlock *block = FePopBlock(&parent->kids);
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
     n->pos.x = 0.0f;
@@ -239,7 +246,7 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
     n->size = p;
 }
 
-// FUNCTION: 0x000ef170 ?Func_EF170@CB3VOptionsSelectComponent@@QAEXPBUSMenuHeader@@MPBUSMenuBody@@@Z (NONMATCHING the two inlined CGt2dFrame::AddChild copies: the game branches `jne alloc; xor eax,eax; jmp stores` (null block materialised as 0) where ours jumps straight to the stores, which shifts every later offset; prologue order (movsx first, saved layer before the [esi+0xc] stores) now matches except the body load; also the game returns bool (mov al,1; header declares void, 10 callers ignore it); tried: layer read at the top, layer read late; AddChild copied from 0x1C1530 as in C_vt_003AB490.cpp)
+// FUNCTION: 0x000ef170 ?Func_EF170@CB3VOptionsSelectComponent@@QAEXPBUSMenuHeader@@MPBUSMenuBody@@@Z (NONMATCHING esc392 121 -> 89: FePopBlock returns an explicit 0 for an empty free list (the game's `jne pop; xor eax,eax; jmp stores`); the game returns bool (`mov al,1`): declaring it bool + `return true;` measured 89 -> 85 but needs the header and the 10 harness stand-ins changed together (merge item, not applied); left: the body param loaded at entry (game: after the m_0A/m_0B stores), the first rect's `add eax,8` placed two stores later in ours, the text-heap bump `mov eax,ecx; add ecx,0xc` (ours lea) and the loop's column-count reload order; earlier tried: layer read at the top, layer read late; AddChild copied from 0x1C1530 as in C_vt_003AB490.cpp)
 // Opens the menu (this=ESI, header=EAX, centreX=XMM1, body on the stack): two root nodes under
 // the front end's root (the item column frame at m_D4, the item parent at m_D8), a label sprite
 // per column entry (SetItem / Func_EF450), the highlight bar (m_D0) and the bar's position.

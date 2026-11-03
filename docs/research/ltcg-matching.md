@@ -9475,3 +9475,39 @@ A correctness round over the leads esc391 left, plus a new check for wrong const
   0.65f, 0x13B480, 0xBCBA0, 0x7C210 [0x4036A4], 0x5FD30), the documented ellipsis literal of 0x1C4030, immediates
   vs a static table (0xCE2B0).
 
+## esc392: `#pragma inline_depth` switches per statement; asm AbsInt; explicit `return 0` pops (2026-11-04)
+
+1. **`#pragma inline_depth` takes effect at the statement it precedes, inside a function body.** BuildRouteFrame
+   0x19F030 calls CVec4::Normalise 0x11640 out of line three times but expands operator*(float), Vec4Add and
+   Vec4Cross. The old source ran the whole function at inline_depth(0) and hand-wrote the header inlines (120: the
+   hand copies use one float local per term, the game's inlined `float t = s` copies share one slot). Writing
+   `#pragma inline_depth()` before the vector statements and `#pragma inline_depth(0)` before each
+   `row.Normalise();` gives both at once: 120 -> 9. The same trick under GetFrame's inline_depth(0) region
+   (`#pragma inline_depth(1)` / call / `#pragma inline_depth(0)`) expands a `static __forceinline` wrapper there,
+   which esc44 said needed depth 1 for the whole caller.
+2. **R11 through the wrapper.** BuildRouteFrame's five params came out as ecx/edx/esi + two stack slots (w on the
+   stack; with w declared last, a went to the stack: always exactly two scratch registers = R11). GetFrame
+   0x19FFA0 has CVec4 locals. Calling through `static __forceinline BuildRouteFrameAt(...)` (no aligned object)
+   gave the game's w=EAX, b=ECX, a=EDX, out=ESI, ref pushed (conv SAME), 9 -> 12 (then the cross product); GetFrame
+   611 -> 602. A `CVec4 *up = &out->row[1]; *up = Vec4Cross(..); up->Normalise();` put the `lea ebx,[esi+0x10]`
+   where the game has it: MATCH (variants b2first / inlineexpr with open-coded shuffles also matched).
+3. **asm AbsInt signature.** `mov [esp+a],eax; mov eax,[esp+a]; cdq; xor eax,edx; sub eax,edx; mov [esp+b],eax;
+   mov eax,[esp+b]` with members re-read from memory after the switch on the result = core/maths.h's inline-asm
+   AbsInt, not `abs()` (the asm block also stops the compiler caching +0x5A/+0xC across it, and gives the smaller
+   frame). CB3ScrollVSelectComponent::Func_E3140 0xE3140: `switch (AbsInt(delta))` 120 -> 51, then
+   `float y = (float)row * ..` declared before `delta` -> MATCH (its note had tried volatile reads for the same
+   effect).
+4. **An explicit `return 0` for an empty free list.** The game's inlined CGt2dFrame::AddChild copies in
+   0xEF170 read `cmp eax,ebx; jne pop; xor eax,eax; jmp stores`: the list head was compared with a zero REGISTER,
+   so the compiler does not know EAX is 0 on the empty path and materialises the helper's `return 0`. A pop
+   helper `if (!block) return 0; ...; return block;` reproduces it (121 -> 89); the out-of-line 0x1C1530 (compared
+   with `test eax,eax`) keeps the one-path form. Also measured: declaring Func_EF170 `bool` (`mov al,1` at its end,
+   esc374) 89 -> 85, not applied (header + 10 harness stand-ins).
+5. **CKey::Tangent's form for open-coded copies.** BuildTangents 0x163870's two end keys are the same one-sided
+   Hermite tangent as CKey::Tangent 0x163D60 (MATCH since esc337); writing both in that function's exact form
+   (`d *= 3.0f; CVec4 q = d; CVec4 r; r = DivSplat(q, dt); float h = 0.5f; __m128 hv = _mm_load1_ps(&h); ...`)
+   took 121 -> 33 (esc371: a function that expands a known callee takes the callee's source form).
+6. Not reproduced: 0xB4930's two g_sfx.Play calls stay separate in the game (ours cross-jumps the common push
+   suffix); a real-body Func_141440 is not inlined under /Ob1 and a `static inline` helper changed nothing.
+   0x1C8870's twice-loaded `-0.5f` memory operand: CVec2 operator*, `-0.5f * x`, `-half`, late sy all equal or worse.
+
