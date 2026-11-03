@@ -3,7 +3,7 @@
 #include "vehicle/carentity.h"
 #include "assets/skeldebug.h"
 
-// FUNCTION: 0x00116e30  (NONMATCHING: colour g/a stores scheduled before the loop guard; k kept in a register instead of spilled)
+// FUNCTION: 0x00116e30  (NONMATCHING: colour g/a stores scheduled before the loop guard; k kept in a register instead of spilled; esc403: score 145; the game reloads 1.0 into XMM0 at the outer loop's back edge (+0x58) and stores g/a after the guard; writing all four colour stores inside the loop keeps them there (156), reverted)
 // Draws the triangles recorded for each car this frame in green, then the pending triangle of the
 // car's own list in white, and clears the list of cars.
 void CDebugDisplay::DrawCollisionTris()

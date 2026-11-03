@@ -44,19 +44,12 @@ static __forceinline void PickSetup(int first)
     g_widgetMgr.m_w5B58.Setup(first, lo, hi, 0, 1, 0);
 }
 
-// FUNCTION: 0x00080730 OpenDetail (NONMATCHING esc400 140 -> 11: PickSetup sets lo/hi per case (default 0/0) and makes ONE Setup call after the switch (the game's `xor eax,eax; xor ecx,ecx; jmp` arm and the zero pushes from ECX); the caption switch is plain SetText calls per case with case 1 written first, so the cross-jumped tail stays in case 2 as in the game. Left: screen/a homes swapped (game screen = stack param in EBP, a = EAX copied to ESI; ours screen = EAX/ESI, a = stack/EBP). Tried for that: CONV_STACK(screen) 75, declaration (a, b, screen) (no change: usage-driven), caption switch on DetailMode(screen) (no change); earlier: per-arm explicit ifs, forceinline switch helper with default before case 0, goto-shared SetText, lo/hi locals with a call per case)
+// FUNCTION: 0x00080730 OpenDetail (NONMATCHING esc400 140 -> 11: PickSetup sets lo/hi per case (default 0/0) and makes ONE Setup call after the switch (the game's `xor eax,eax; xor ecx,ecx; jmp` arm and the zero pushes from ECX); the caption switch is plain SetText calls per case with case 1 written first, so the cross-jumped tail stays in case 2 as in the game. Left: screen/a homes swapped (game screen = stack param in EBP, a = EAX copied to ESI; ours screen = EAX/ESI, a = stack/EBP). Tried for that: CONV_STACK(screen) 75, declaration (a, b, screen) (no change: usage-driven), caption switch on DetailMode(screen) (no change); esc403: member `bool CDetailView::Open(int a, int b)` same 11 (this=EAX), plus CONV_STACK_THIS 75 (a ALSO goes to the stack then: ours treats `a` as a stack param on its own merit, R2 "first used late", the game does not), SetCurrentScreen inline (same 11, kept); earlier: per-arm explicit ifs, forceinline switch helper with default before case 0, goto-shared SetText, lo/hi locals with a call per case)
 // Opens the detail screen for a choice: mode 0 = tracks, 1 and 2 = vehicles. Fills the list widget
 // with the id picked in the list widget (tracks, vehicles or nothing) and shows its caption.
 bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
 {
-    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
-        g_feFade.Reset();
-        g_feFlag_55927D = false;
-    }
-    g_feCurrentScreen = screen;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = 0.0f;
-    g_feScreenPhase = 2;
+    SetCurrentScreen(screen);
     int style = 12;
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0A7C.Refresh();

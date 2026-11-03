@@ -9788,3 +9788,32 @@ dropping CONV_STACK_THIS, or on a ternary pool select. 0x14F690's in-line CRando
 the game's B-into-A's-register and m_randA reload for the sign test did not follow from `seed[1] = seed[0] +
 seed[1]` or a helper returning `(unsigned)seed[0]`.
 
+## esc403: memset intrinsics do not feed the zero register; tail-merged return blocks (2026-11-04)
+
+**Small memset blocks.** C_vt_003B122C::Init 0x17D790 (149 -> 12). The game's per-player loop clears a 3-byte
+flag group twice as `mov ecx,ebp; xor eax,eax; mov word ptr [ecx],ax; mov byte ptr [ecx+2],al` (x2), with a fresh
+`xor eax,eax` right after `mov eax,9` and a pointer copy into ECX. That is the inline expansion of
+`memset(p, 0, 3)`: the intrinsic makes its own zero and its own destination register. Our source wrote the block
+by hand (`*(short *)p = 0; p[2] = false;`), and those four zero stores pushed the function over esc50's
+">= 4 zero stores" threshold: ours had a function-wide `xor ebx,ebx` (`push ebx` in the prologue, `bl`/`bx` in
+every store), and the loop walkers were moved off EBX/EBP. With two `memset(m_flags3[k], 0, sizeof m_flags3[k])`
+calls the EBX zero disappears; the first loop then zeroes through a per-loop hoisted EDX (`mov [ecx-0x108],edx;
+mov [ecx],edx`, byte store as an immediate) and the tail through `xor edi,edi`, exactly as in the game. Left: the
+mode-object reloads before the three vcalls pick EAX where the game picks EDX/ECX (12; inverted if/else 46).
+Signature to look for: a `xor eax,eax` rematerialised in the middle of a block next to word/byte stores through
+a register copy of a pointer, in a function whose game version has no callee-saved zero register.
+
+**Tail-merged return blocks.** CNetSession::IsClockStable 0xFE6F0 (36, unchanged). The game keeps the shared
+`xor al,al; pop esi; ret` block right after the first `jge` and has the two later float `ja`s jump back to it.
+Ours sinks the merged block to the end in every form that merges it (if/else, early return, two ifs, goto to a
+label inside the early block: all 36). With `return !(avg > .05f || avg < -.05f)` the two returns differ (int
+form) and are not merged: the early `return false` then stays inline (54, other rows worse). So the position of a
+merged block follows the merge, not the source position of its first copy; the game's layout needs a form that
+merges into the early copy, still unknown.
+
+**Negative results.** OpenDetail 0x80730 (11): as a member `bool CDetailView::Open(int a, int b)` the homes stay
+swapped (this=EAX); CONV_STACK_THIS sends `a` to the stack as well (75), so in ours `a` is a stack param on its own
+merit (R2), while the game gives it EAX. The SetCurrentScreen inline (screenmgr.h) is the same code as the
+open-coded block. DrawCollisionTris 0x116E30: moving the colour g/a stores into the loop (to get them sunk past
+the loop guard by store hoisting) keeps them in the loop (156 vs 145).
+

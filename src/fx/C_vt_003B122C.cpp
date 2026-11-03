@@ -483,13 +483,7 @@ void CModelFx2::Update(int texture)
     ResetAlphaBlend();
 }
 
-static __forceinline void ClearFlags3(bool *p)
-{
-    *(short *)p = 0;
-    p[2] = false;
-}
-
-// FUNCTION: 0x0017d790 ?Init@C_vt_003B122C@@UAE_NXZ (NONMATCHING structure, loops, vcalls and field stores agree; the game keeps zero as immediates / EDX / AX and uses EBX as the 0x438 pointer walker, ours hoists the zero into EBX (esc50 zero-store count) and walks other pointers in EBP/EDX; tried: flags3 as 3 bool stores vs short+byte, one vs two ClearFlags3 calls)
+// FUNCTION: 0x0017d790 ?Init@C_vt_003B122C@@UAE_NXZ (NONMATCHING esc403 149 -> 12: the flags3 clears are two `memset(.., 0, 3)` intrinsics (the game's `mov ecx,ebp; xor eax,eax; mov word [ecx],ax; mov byte [ecx+2],al`): the intrinsic's own zero does not count toward the esc50 zero-register total, so the function-wide EBX zero goes away and the walkers get the game's registers. Left (12): the mode-object loads before the three vcalls take EAX in ours (game EDX for the first, ECX for the second, vptr in EAX); tried: inverted if/else (46), g_game.current->mode instead of the g_session cast (same 12, kept). Earlier: flags3 as 3 bool stores vs short+byte, one vs two ClearFlags3 calls)
 bool C_vt_003B122C::Init()
 {
     m_14 = 0x2b9d6f8;
@@ -503,8 +497,8 @@ bool C_vt_003B122C::Init()
         memset(m_times[k], 0, sizeof(m_times[k]));
         for (int j = 0; j < 5; j++)
             m_awards[k][j] = 9;
-        ClearFlags3(m_flags3[k]);
-        ClearFlags3(m_flags3[k]);
+        memset(m_flags3[k], 0, sizeof(m_flags3[k]));
+        memset(m_flags3[k], 0, sizeof(m_flags3[k]));
         m_460[k] = 0;
         m_4f2[k] = 0;
         m_4f4[k] = 0;
@@ -513,10 +507,10 @@ bool C_vt_003B122C::Init()
     m_08 = 0;
     m_numCars = 0;
     m_4fb = false;
-    if (SESSION_HOST()) {
-        m_4f8 = SESSION_HOST()->V42();
-        m_4f9 = SESSION_HOST()->V40();
-        m_4fa = SESSION_HOST()->V39();
+    if (g_game.current->mode) {
+        m_4f8 = g_game.current->mode->V42();
+        m_4f9 = g_game.current->mode->V40();
+        m_4fa = g_game.current->mode->V39();
     } else {
         m_4f8 = false;
         m_4f9 = false;
