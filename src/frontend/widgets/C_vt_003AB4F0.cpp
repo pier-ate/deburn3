@@ -310,7 +310,10 @@ extern CTexture *g_feTexture464718;     // 0x00464718
 // below the function-scope trio at 0x30/0x38/0x40; ours on top) and a moved [esp+0x24] store in cases 0/1.
 // Tried (esc378): case 3/6 declaration orders (no slot change), colour at function scope before/after the trio
 // (68: frame 0x54), unaligned colour (no change), a block with its own V2s per case-2 call (61 but frame 0x54),
-// with FeCameraSetup's pos/pivot args renamed (no change), every V2 case-local (104: all 8 lower again))
+// with FeCameraSetup's pos/pivot args renamed (no change), every V2 case-local (104: all 8 lower again);
+// esc383, case 3/6 only: anchor = function-scope pos (64, pos lands in the 0x28 gap), all three function-scope
+// (92), anchor = function-scope size with case-local size/pivot (72: size 0x20 / pivot 0x18 now the game's,
+// anchor 0x28 vs 0x30), anchor = function-scope pivot (69))
 // Opens the fader/overlay in `mode`: 0/1 a 64..352 box (over the movie when the loader mode is 0x17), fading
 // to 0.8 / out; 2 the full-screen movie picture plus a 10x10 marker sprite; 3/6 a plain full-screen rectangle;
 // 5 the letterbox texture; 9 fade to 1.0/0.8; 10 the movie box fading in; 11 no sprite; others restart.

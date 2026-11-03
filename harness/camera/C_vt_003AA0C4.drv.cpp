@@ -74,28 +74,13 @@ inline __declspec(noinline) CVec4 __stdcall Vec4NegPlain(const CVec4 &v)
     }
     return r;
 }
-inline __declspec(noinline) CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t)
-{
-    CVec4 r;
-    __asm {
-        mov     esi, a
-        mov     edi, b
-        movaps  xmm0, [edi]
-        subps   xmm0, [esi]
-        movss   xmm1, t
-        shufps  xmm1, xmm1, 0
-        mulps   xmm0, xmm1
-        addps   xmm0, [esi]
-        movaps  r, xmm0
-    }
-    return r;
-}
+// 0x340E0 is vec4.h's LerpCall (esc383; was a Vec4LerpPlain stand-in with the same body).
 CVec4 g_plainVec[3];
 float g_plainLen;
 static __declspec(noinline) void EmitPlain()
 {
     g_plainLen = Vec4LengthPlain(g_plainVec[0]);
     g_plainVec[1] = Vec4NegPlain(g_plainVec[0]);
-    g_plainVec[2] = Vec4LerpPlain(g_plainVec[0], g_plainVec[1], g_plainLen);
+    g_plainVec[2] = LerpCall(g_plainVec[0], g_plainVec[1], g_plainLen);
 }
 void (*volatile g_emitPlain)() = &EmitPlain;

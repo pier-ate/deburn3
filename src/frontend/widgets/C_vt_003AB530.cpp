@@ -539,7 +539,7 @@ void CB3GlobeComponent::Slot0(int arg)
         float bb = t > 0.25f ? 0.0f : (t > 0.15f ? 1.0f - (t - 0.15f) * 10.000001f : 1.0f);
         float cc = t > 0.25f ? 1.0f : (t > 0.0f ? t * 4.0f : 0.0f);
         float cs = Cos((a * 180.0f + 180.0f) * g_k3A1248);
-        POS = Lerp(kGlobeCamA, kGlobeCamB, cc * cc);
+        POS = LerpCall(kGlobeCamA, kGlobeCamB, cc * cc);
         COPY_POS();
         GS->b34 = (unsigned char)(bb * 255.0f);
         GS->Sp()->SetScale((cs + 1.0f) * 0.5f, 0.0f);

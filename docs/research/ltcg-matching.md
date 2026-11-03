@@ -9133,3 +9133,36 @@ out-of-line CVec4::Length gave the same 105.
 first, so the two tails differ at the `mov edx` and are not merged. The game itself orders these either way
 (0x646A0: `push this` then `mov edx, esi`).
 
+## esc383: the out-of-line Lerp is its own noinline function (2026-11-03)
+
+**One header inline, two shapes.** The game's ~95 inlined asm Lerps spill both addresses to stack slots even for
+constant globals. Only vec4.h's pointer-local form (`pa = &a; mov esi, pa`) does that; the direct form folds a
+constant into `mov esi, imm` and loses 6 inlined MATCHes (esc175). The out-of-line copy 0x340E0 needs the
+direct form instead: stack a/b, the result slot in EAX, and `mov esi,[ebp+8]; mov edi,[ebp+0xc]`.
+- Plain pointer-local Lerp: LTCG passes `a` in ECX (19).
+- esc380's dead `__asm mov eax, a/b` pin: stack a/b, but `a`/`b` are now asm-referenced, so pa/pb are separate
+  memory locals copied from the slots (`mov ecx,[ebp+0xc]; mov edx,[ebp+8]` + two stores: 22). The pin also
+  moved two inlined users one slot (0xC24E0 47 -> 97, 0x170260 211 -> 233).
+- Fix: the 19 game call sites of 0x340E0 call `LerpCall`, an `inline __declspec(noinline)` copy of the direct
+  form in vec4.h, and Lerp loses the pin. 0x340E0 MATCH (render_007's TARGET is now ?LerpCall@@...), 0xE8A70
+  still MATCH, 0xC24E0 back to 47, 0x170260 211, 0x5C380 621 -> 615, 0x58F80 1287 -> 1282. 0x542D0, 0x34130,
+  0x5B670, 0x57FA0 and 0xC6720 keep esc380's gains, because their call pushes depend only on the copy's
+  convention. Harness --score all over the 27 TUs that expand Lerp, plus progress.py on 24 of them: no MATCH lost.
+- Without noinline, VC inlines the smaller direct form at the call sites (0xE8A70 0 -> 97: sv23_05 saw the
+  same when it changed the header). The game's out-of-line sites probably come from the inliner's budget in
+  big callers; a separate noinline function is the source form we can reproduce.
+- The driver stand-ins `Vec4LerpPlain` (carstats 0xC0960, C_vt_003AA0C4 0x15D340) had the same body and are
+  now LerpCall calls (carstats score unchanged; 0x15D340 121).
+
+**LTCG does not inline asm functions across modules.** Experiment: Lerp declared non-inline in a scratch
+vec4.h (`/I` ahead of include/) and defined with the direct-form body in a separate /GL object. hud_007's
+0x51970 then calls it out of line (255, 41 instructions missing). So the game's inlined copies did not come from
+a non-inline definition that link-time code generation inlined.
+
+**Leftovers measured (no change).** 0xC24E0: the first lerp loop's `st == 1` fold (ours folds COL(1)/COL(2)
+into `lea esi,[ebx+0x80/0x90]`, the game computes `(st+7)<<4` from ESI) stays with `*sp == 1` in the test and
+the indices (47), from/to references computed before the test (47), and `switch (st) { case 1: }` (45, `dec esi`
+instead of `cmp esi,1`, still folded). 0x1014F0: Unpack's parameter order (tag, out2, msg, out1), which mirrors
+the game's set-up order out1/msg/out2, emits the same code (39), and so does dropping the driver's second
+Unpack call site. 0x615D0: swapping the flagB arms is 99 (was 60).
+

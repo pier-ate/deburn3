@@ -1447,9 +1447,9 @@ static __forceinline CVec4 LerpSpillA(const CVec4 &a, const CVec4 &b, float t)
 }
 
 // FUNCTION: 0x000e8a70 ?Func_E8A70@CFeRowItem@@QAEXMH@Z
-// esc380: matches with (1) vec4.h's Lerp keeping its out-of-line copy (0x340E0, the first Lerp here) on the
-// stack convention (dead `__asm mov eax, a/b` in the header; it took a in ECX before) and (2) LerpSpillA for the
-// inlined second Lerp. Earlier: (esc337) `m_04->pos = CVec2(x + d, y + d)` for the adjacent temp and int copies;
+// esc380/esc383: matches with (1) the out-of-line Lerp for the first one (0x340E0: vec4.h's LerpCall, the
+// noinline direct form with stack a/b and the result slot in EAX; esc380 had pinned vec4.h's Lerp instead)
+// and (2) LerpSpillA for the inlined second Lerp. Earlier: (esc337) `m_04->pos = CVec2(x + d, y + d)` for the adjacent temp and int copies;
 // (esc30) `this` in EBX directly: SetItemsOfType reached only from a provider, CONV_ALIGN_NEED makes this
 // function W. sv23_05 had changed the header itself to `mov edi, b`, which inlined the first Lerp too.
 // Highlights one row item for `value` (0..1): grows the backdrop, moves the marker and blends the colours.
@@ -1463,7 +1463,7 @@ void CFeRowItem::Func_E8A70(float value, int flag)
     if (m_04 && m_00) {
         float d = value * 6.0f;
         m_04->pos = CVec2(m_00->pos.x + d, m_00->pos.y + d);
-        m_00->colour = Lerp(g_feRowColourDim, g_feWhite, value);
+        m_00->colour = LerpCall(g_feRowColourDim, g_feWhite, value);
     }
     if (flag >= 0)
         m_10[flag]->colour = LerpSpillA(g_feCaptionColour, g_feRowColourHot, value);

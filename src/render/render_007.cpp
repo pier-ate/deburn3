@@ -19,13 +19,16 @@
 // The online library's allocator hook (cg1/lobbyclient.h), also used for the trail memory.
 extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
 
-// FUNCTION: 0x000340e0 ?Lerp@@YA?AUCVec4@@ABU1@0M@Z  (NONMATCHING esc380: vec4.h's dead `__asm mov eax, a/b` gives the game's stack a/b with the result slot in EAX (every caller's push sequence now matches, 0xE8A70 MATCH) but pa/pb are copied from the parameter slots instead of coalescing with them (19 -> 22: `mov ecx,[ebp+0xc]; mov edx,[ebp+8]` + two stores; the game reads [ebp+8]/[ebp+0xc] straight into ESI/EDI, which only the direct form gives); escaping &Lerp in a driver gives cdecl with the result slot pushed instead (wrong); a pointer-param LerpP behind the reference Lerp loses hud_007's MATCH; earlier: a passed in ECX and spilled via pointer locals; tried: header asm `mov esi, a`/`mov edi, b` = MATCH score 0 in harness sv57_02, reverted pending a regression check of the ~33 Lerp-using TUs; esc175 ran it: the direct form loses 6 inlined-Lerp MATCHes (0xCA700, 0xE8B70, 0x4F630, 0x51970, 0x520D0, 0x59BD0: the game's ~95 inlined copies store both addresses to slots even for constant globals, which only the pointer locals give), `mov esi, pa`/`mov edi, b` loses the same 6, pa-before-pb 3, reference locals = pointer locals, 15 more driver call sites no change; so the header stays and the game's stack a/b is an LTCG convention choice not yet reproduced (the game's copy coalesces pa/pb with the stack params [ebp+8]/[ebp+0xc], as inlined copies do with a caller's stack param at 0x1B15EF); best score 0 with header change, 19 without)
-// With `mov esi, a` / `mov edi, b` naming the reference parameters directly, the copy matches
-// (build/agent_e2/scratch/lerp.cpp); the pointer-local form in include/core/vec4.h was chosen for
-// the HUD's inlined uses, and the header owner has to reconcile the two.
-// The out-of-line copy of core/vec4.h's Lerp: the ribbon draw (0x34130, 0x3465C) is the first
-// module in link order that calls it without inlining it. Also called by hud_010 (0x542D0).
-HEADER_INLINE(CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t))
+// FUNCTION: 0x000340e0 ?LerpCall@@YA?AUCVec4@@ABU1@0M@Z
+// esc383 MATCH: the out-of-line Lerp is vec4.h's LerpCall (`inline __declspec(noinline)`, the direct form:
+// the asm names the reference parameters, which keeps them on the stack with the result slot in EAX and
+// reads [ebp+8]/[ebp+0xc] straight into ESI/EDI). Its 19 game call sites call LerpCall; the inlined sites
+// keep vec4.h's pointer-local Lerp (the direct form there loses 6 inlined MATCHes, esc175). Earlier forms:
+// esc380's dead `__asm mov eax, a/b` pin in Lerp (stack a/b but pa/pb copied out of the slots: 22); a
+// plain Lerp (a in ECX: 19); escaping &Lerp (cdecl, result slot pushed).
+// The ribbon draw (0x34130, 0x3465C) is the first module in link order that calls it. Also called by
+// hud_010 (0x542D0), hud_012, game_010, C_vt_003AB530, C_vt_003AB500, carstats and C_vt_003AA0C4.
+HEADER_INLINE(CVec4 LerpCall(const CVec4 &a, const CVec4 &b, float t))
 
 
 bool g_trailsPassB;                     // 0x0045D190
@@ -253,7 +256,7 @@ void CStreak::DrawList(CStreakList *list)
             }
             float size = ((k1 - k0) * t + k0) * seg->u * 0.9f;
             CVec4 colour;
-            colour = Lerp(*ca, *cb, t);
+            colour = LerpCall(*ca, *cb, t);
 
             float inv = 1.0f / pos.z;
             CVec4 sz = sizeScale * (inv * size);
@@ -340,7 +343,7 @@ void CStreak::DrawList(CStreakList *list)
                 off[2].v = (r[2] * sz).v;
                 float k = t2 + t2 + seg->outer;
                 off[3].v = (r[3] * sz).v;
-                colour *= Lerp(s->one, s->zero, k);
+                colour *= LerpCall(s->one, s->zero, k);
                 colour.w = seg->v * colour.w;
                 break;
             }
@@ -358,7 +361,7 @@ void CStreak::DrawList(CStreakList *list)
                 v.y = s->fE8 * v.y;
                 v.Normalise();
                 float k = q.Dot(v) * seg->inner + seg->outer;
-                colour *= Lerp(s->one, s->zero, k);
+                colour *= LerpCall(s->one, s->zero, k);
                 colour.w = seg->v * colour.w;
                 break;
             }
@@ -390,7 +393,7 @@ void CStreak::DrawList(CStreakList *list)
                 v.y = s->fE8 * v.y;
                 v.Normalise();
                 float k = q.Dot(v) * seg->inner + seg->outer;
-                colour *= Lerp(s->one, s->zero, k);
+                colour *= LerpCall(s->one, s->zero, k);
                 colour.w = seg->v * colour.w;
                 break;
             }
@@ -442,7 +445,7 @@ void CStreak::DrawList(CStreakList *list)
                 {
                     CVec4 tv = *rp * sv;
                     float k = tv.Dot(v) * seg->inner + seg->outer;
-                    CVec4 lit = colour * Lerp(s->one, s->zero, k);
+                    CVec4 lit = colour * LerpCall(s->one, s->zero, k);
                     float al = lit.w * seg->v * 0.5f * fade;
                     cv->colour = StreakPackColour(lit.x, al, lit.y, lit.z);
                     cv++;

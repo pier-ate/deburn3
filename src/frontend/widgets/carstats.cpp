@@ -416,7 +416,6 @@ void CB3CarViewComponent::Func_C07E0(int dt)
 }
 
 extern float g_fe_3EB140[3];            // 0x003EB140: 145, 185, 145 (camera swing angles)
-CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t);       // 0x340E0 (ret slot EAX, caller-pop)
 extern const CVec4 g_fe_406BA0, g_fe_406BB0;   // 0x00406BA0, 0x00406BB0 (shot-in start and end offsets)
 
 // FUNCTION: 0x000c0960
@@ -425,8 +424,9 @@ extern const CVec4 g_fe_406BA0, g_fe_406BB0;   // 0x00406BA0, 0x00406BB0 (shot-i
 // Matching notes (esc161, esc172): `CMatrix r = cam * r2; cam = r;` reads the product from its slot;
 // the b[] term is read into a local before the MinF asm; a/c are block locals per case (function-scope
 // a/c reverse the four Lerp result slots); case 4's y is scaled in place (`y = ..; y *= lo - hi;`). The
-// harness Lerp (0x340E0) is a COMDAT (`inline __declspec(noinline)`), as vec4.h's Lerp is in the game,
-// so this caller assumes it clobbers every XMM register (case 3 re-zeroes for m_ec = 0).
+// out-of-line Lerp (0x340E0, vec4.h's LerpCall since esc383; was a driver stand-in) is a COMDAT
+// (`inline __declspec(noinline)`), so this caller assumes it clobbers every XMM register (case 3 re-zeroes
+// for m_ec = 0).
 void CB3CarViewComponent::Func_C0960(int dt)
 {
     float ft = *(float *)&dt;
@@ -439,7 +439,7 @@ void CB3CarViewComponent::Func_C0960(int dt)
     case 0: {
         float t = m_ec * 0.33333334f;
         cam = CMatrix::Rotation(g_fe_406B70, g_fe_3EB140[0]);
-        cam.row[3] = Vec4LerpPlain(g_fe_406BA0, g_fe_406BB0, t);
+        cam.row[3] = LerpCall(g_fe_406BA0, g_fe_406BB0, t);
         if (!m_flashing) {
             if (t > 1.0f && m_slotB != -1) {
                 StartFlash(0.5f);
@@ -471,7 +471,7 @@ void CB3CarViewComponent::Func_C0960(int dt)
         cam = r;
         c.x = b[0]; c.y = k; c.z = y;
         a.x = b[0] * -2.0f; a.y = k; a.z = y - 0.5f;
-        cam.row[3] = Vec4LerpPlain(c, a, u);
+        cam.row[3] = LerpCall(c, a, u);
         if (!m_flashing) {
             if (m_ec + 0.06665f >= 2.0f)
                 StartFlash(0.5f);
@@ -499,7 +499,7 @@ void CB3CarViewComponent::Func_C0960(int dt)
         cam = r;
         a.x = b[4] * -2.0f; a.y = hh; a.z = z;
         c.x = b[4]; c.y = hh; c.z = z;
-        cam.row[3] = Vec4LerpPlain(a, c, u);
+        cam.row[3] = LerpCall(a, c, u);
         if (!m_flashing) {
             if (m_ec + 0.06665f >= 2.0f)
                 StartFlash(0.5f);
@@ -523,7 +523,7 @@ void CB3CarViewComponent::Func_C0960(int dt)
         cam = CMatrix::Rotation(g_fe_406B70, 270.0f);
         a.x = p; a.y = k; a.z = b[2] + b[0];
         c.x = p; c.y = k; c.z = 0.0f;
-        cam.row[3] = Vec4LerpPlain(a, c, u);
+        cam.row[3] = LerpCall(a, c, u);
         if (!m_flashing) {
             if (m_ec + 0.06665f >= 2.0f)
                 StartFlash(0.5f);

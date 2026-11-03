@@ -615,7 +615,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         e->sprite->colour.w = 1.0f;
         switch (type) {
         case 1: {
-            CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
+            CVec4 colour = LerpCall(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
             CVec4 colour2;
             colour2 = g_hudManager.colourHi;
             CVec2 pos, pivot;

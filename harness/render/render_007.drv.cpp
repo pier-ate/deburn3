@@ -42,7 +42,7 @@ CVec4 g_la, g_lb, g_lr;
 float g_lt;
 
 #pragma inline_depth(0)
-static void CallLerp() { g_lr = Lerp(g_la, g_lb, g_lt); }
+static void CallLerp() { g_lr = LerpCall(g_la, g_lb, g_lt); }
 #pragma inline_depth()
 
 // The aligned local (a CVec4 copy of the direction) lives in its own helper so HarnessEntry stays unaligned.

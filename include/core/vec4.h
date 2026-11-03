@@ -267,12 +267,10 @@ inline bool IsNearZero(const CVec4 &v)
 // a + (b - a) * t in SSE inline asm (from the HUD pilot). The HUD code spills both addresses to
 // stack slots (b's first) and reloads them into ESI/EDI. Referencing the parameters directly in
 // the asm (as references or as pointers) lets VC fold a constant address into `mov esi, imm`;
-// going through pointer locals reproduces the spill. The out-of-line COMDAT copy is 0x340E0 (stack
-// a, b, t; result slot in EAX). esc380: the two dead `__asm mov eax, a/b` (CONV_STACK_ASM) keep that
-// copy's parameters on the stack with the result slot still in EAX, as in the game (without them LTCG
-// passes a, or b, in ECX; escaping &Lerp instead gives true cdecl with the result slot pushed). No MATCH
-// moved in the 25 Lerp TUs, 0xE8A70 matches; the copy itself 19 -> 22 (pa/pb no longer coalesce with
-// the parameter slots) and two inlined users shift one slot (0xC24E0 47 -> 97, 0x170260 211 -> 233).
+// going through pointer locals reproduces the spill. This form is only ever inlined: the 19 game
+// sites that call the out-of-line copy 0x340E0 use LerpCall below (esc383; esc380's dead
+// `__asm mov eax, a/b` pin here gave that copy's stack a/b but cost two inlined users one slot each
+// and left pa/pb copied out of the parameter slots).
 // Other source forms of the same asm: LerpDirect (operands named in the asm; math_001, game_010,
 // C_vt_003AB368) and LerpSpillA (only `a` through a pointer local; C_vt_003AB500).
 inline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
@@ -281,8 +279,6 @@ inline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
     const CVec4 *pb = &b;
     const CVec4 *pa = &a;
     CVec4 r;
-    if (0) { __asm mov eax, a }         // esc380: stack convention for the out-of-line copy
-    if (0) { __asm mov eax, b }
     __asm
     {
         mov     esi, pa
@@ -300,6 +296,34 @@ inline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
     CVec4 r;
     r.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(b.v, a.v), _mm_set1_ps(t)), a.v);
     return r;
+#endif
+}
+
+// esc383: the out-of-line Lerp, 0x340E0 (render_007), for the game's 19 call sites that do not inline
+// it (render_007 0x34130 x5, hud_010 0x542D0 x2, hud_012 0x57FA0, game_010 0x5B670/0x5C380 x2 each,
+// C_vt_003AB530 0xC6720, C_vt_003AB500 0xE8A70, carstats 0xC0960 x4, C_vt_003AA0C4 0x15D340). Its body
+// is the direct form: the asm names the reference parameters, which keeps a/b on the stack with the
+// result slot in EAX and reads [ebp+8]/[ebp+0xc] straight into ESI/EDI, as the game's copy does
+// (harness MATCH). noinline: the direct form is small enough that VC inlines it otherwise (0xE8A70 97).
+inline __declspec(noinline) CVec4 LerpCall(const CVec4 &a, const CVec4 &b, float t)
+{
+#if defined(_M_IX86)
+    CVec4 r;
+    __asm
+    {
+        mov     esi, a
+        mov     edi, b
+        movaps  xmm0, [edi]
+        subps   xmm0, [esi]
+        movss   xmm1, t
+        shufps  xmm1, xmm1, 0
+        mulps   xmm0, xmm1
+        addps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    return Lerp(a, b, t);
 #endif
 }
 

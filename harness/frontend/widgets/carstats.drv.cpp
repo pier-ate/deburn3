@@ -110,29 +110,12 @@ CVec4 g_vecOrigin;                      // 0x004A1F70
 float g_fe_3EB140[3] = { 145.0f, 185.0f, 145.0f };          // 0x003EB140
 extern const CVec4 g_fe_406BA0 = CVec4(_mm_set_ps(0, 0, 0, 12.0f));   // 0x00406BA0
 extern const CVec4 g_fe_406BB0 = CVec4(_mm_set_ps(0, 0, 0, 8.0f));    // 0x00406BB0
-// The real 0x340E0 is the out-of-line COMDAT copy of vec4.h's Lerp (asm naming its parameters; stack
-// args, result slot in EAX). esc172: it must be a COMDAT here too (`inline __declspec(noinline)`,
-// emitted by EmitLerp), so Func_C0960 assumes the full XMM clobber set (ltcg-conventions R8); a plain
+// The real 0x340E0 is the out-of-line COMDAT copy of the Lerp asm (vec4.h's LerpCall since esc383; asm
+// naming its parameters; stack args, result slot in EAX). esc172: it must be a COMDAT (`inline
+// __declspec(noinline)`), so Func_C0960 assumes the full XMM clobber set (ltcg-conventions R8); a plain
 // definition lets LTCG see that only XMM0/XMM1 are written and case 3 keeps its zero in XMM2 (58 vs 28).
-inline __declspec(noinline) CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t)
-{
-    CVec4 r;
-    __asm
-    {
-        mov     esi, a
-        mov     edi, b
-        movaps  xmm0, [edi]
-        subps   xmm0, [esi]
-        movss   xmm1, t
-        shufps  xmm1, xmm1, 0
-        mulps   xmm0, xmm1
-        addps   xmm0, [esi]
-        movaps  r, xmm0
-    }
-    return r;
-}
 CVec4 g_lerpOut;
-static __declspec(noinline) void EmitLerp() { g_lerpOut = Vec4LerpPlain(g_vecX, g_vecY, 0.5f); }
+static __declspec(noinline) void EmitLerp() { g_lerpOut = LerpCall(g_vecX, g_vecY, 0.5f); }
 void *volatile g_escapeC0960[] = { &g_fe_3EB140, &g_vecOrigin };
 void C_vt_003A9AEC::Reset() {}
 void C_vt_003A9AEC::ClearFlag() {}

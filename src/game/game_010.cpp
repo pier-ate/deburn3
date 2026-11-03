@@ -157,9 +157,9 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
         break;
     }
     float tint = (float)view->m_12 * 0.003921569f;
-    cols[0] = Lerp(cols[0], g_colourWhite, tint) * spr->colour;
+    cols[0] = LerpCall(cols[0], g_colourWhite, tint) * spr->colour;
     tint = (float)view->m_12 * 0.003921569f;
-    cols[1] = Lerp(cols[1], g_colourWhite, tint) * spr->colour;
+    cols[1] = LerpCall(cols[1], g_colourWhite, tint) * spr->colour;
 
     float ey = spr->size.y * 0.036f;
     float ex = spr->size.x * (view->scale * 0.036f);
@@ -586,8 +586,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         cols[1] = g_strikeColours[1];
         break;
     }
-    cols[0] = Lerp(g_colourWhite, cols[0], view->m_0c);
-    cols[1] = Lerp(g_colourWhite, cols[1], view->m_0c);
+    cols[0] = LerpCall(g_colourWhite, cols[0], view->m_0c);
+    cols[1] = LerpCall(g_colourWhite, cols[1], view->m_0c);
     float ex = view->scale * 0.036f * spr->size.x;
     float ey = spr->size.y * 0.036f;
     CVec2 far2(ex * 2.777778f, ey * 2.777778f);

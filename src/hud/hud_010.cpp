@@ -195,8 +195,8 @@ void CB3HUDPos::Refresh()
         }
         m_leadFlash = t;
         scale = f * f * 0.25f;
-        colour = Lerp(colour, g_hudManager.colourHi, f);
-        colour2 = Lerp(colour2, g_hudManager.colourMid, f);
+        colour = LerpCall(colour, g_hudManager.colourHi, f);
+        colour2 = LerpCall(colour2, g_hudManager.colourMid, f);
     }
     m_totalText[1] = (wchar_t)(m_shownCount + '0');
     m_posText[0] = (wchar_t)(m_shownPos + '0');
