@@ -19,17 +19,26 @@ CEventRequest g_eventRequest;
 CLobbySlot *g_fe_463C08;
 bool g_fe_463C64;
 
-// 0x5EB90: no arguments, bool in AL, touches only EAX.
+// 0x5EB90: no arguments, bool in AL, touches only EAX. esc396: the src body (eventrecords.cpp) verbatim;
+// the old range-test stand-in also clobbered ECX (xmmclobber GP), which moved ShowCar's owner off ECX:EDX.
 bool IsTeamEvent()
 {
-    int m = g_eventRequest.m_mode;
-    if (m == 0 || m == 1)
-        return g_eventRequest.m_rules[0] == 3;
-    if (m == 2)
-        return g_eventRequest.m_rules[1] >= 2 && g_eventRequest.m_rules[1] <= 4;
-    if (m == 3)
-        return g_eventRequest.m_rules[2] >= 2 && g_eventRequest.m_rules[2] <= 4;
-    return m == 4;
+    if (g_eventRequest.m_mode == 0) {
+        if (g_eventRequest.m_rules[0] == 3)
+            return true;
+    } else if (g_eventRequest.m_mode == 1) {
+        if (g_eventRequest.m_rules[0] == 3)
+            return true;
+    } else if (g_eventRequest.m_mode == 2) {
+        if (g_eventRequest.m_rules[1] == 2 || g_eventRequest.m_rules[1] == 3 || g_eventRequest.m_rules[1] == 4)
+            return true;
+    } else if (g_eventRequest.m_mode == 3) {
+        if (g_eventRequest.m_rules[2] == 2 || g_eventRequest.m_rules[2] == 3 || g_eventRequest.m_rules[2] == 4)
+            return true;
+    } else if (g_eventRequest.m_mode == 4) {
+        return true;
+    }
+    return false;
 }
 
 // 0x717B0 (C_vt_003AC044::Show): this and nine arguments on the stack, ret 0x28.

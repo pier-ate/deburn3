@@ -1707,7 +1707,11 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
 
 void SmoothTangents(CCamPathObj *path);     // not static: the final link's /ORDER needs the name, LNK4037
 
-// FUNCTION: 0x00163870 ?BuildTangents@CCamPathObj@@ (NONMATCHING esc392 121 -> 33: both end keys are written in CKey::Tangent's MATCHing (esc337) form (`d *= 3.0f; q = d; r = DivSplat(q, dt);` then the named 0.5 splat); the first key now matches; left: the last key's addressing (the game builds &k[n-1] as `lea ecx,[eax+eax*2-3]; shl ecx,4; add ecx,esi` and stores through a recomputed `[n*48+esi-0x20]`, ours one base n*48-0x30) and a lea pair order; tried esc392: store through k[m_964-1] / this-index, `last = k + m_964 - 1` / `k + (m_964 - 1)` (all identical); earlier: Vec4Sub/DivSplat chain, __m128 by-value forceinline helper OneSided, `d *= 3.0f` alone, q copies without the named splat)
+// FUNCTION: 0x00163870 ?BuildTangents@CCamPathObj@@
+// esc392: both end keys in CKey::Tangent's MATCHing (esc337) form (`d *= 3.0f; q = d; r = DivSplat(q, dt);`
+// then the named 0.5 splat). esc396: the last key reads through an int index `j = m_964 - 1` (the game's
+// undistributed `lea ecx,[eax+eax*2-3]; shl ecx,4`) and stores through k[m_964 - 1] (the distributed
+// `[n*48+esi-0x20]`): two index forms of one element, 33 -> MATCH.
 // Fills the path's key tangents: interior keys from the unit directions to their neighbours, the end
 // keys from their one segment, then three smoothing passes.
 void CCamPathObj::BuildTangents()
@@ -1733,18 +1737,18 @@ void CCamPathObj::BuildTangents()
         r.v = _mm_mul_ps(r.v, hv);
         k[0].tan = r;
     }
-    CKey *last = &k[m_964 - 1];
     {
-        CVec4 d = Vec4Sub(last[0].pos, last[-1].pos);
+        int j = m_964 - 1;
+        CVec4 d = Vec4Sub(k[j].pos, k[j - 1].pos);
         d *= 3.0f;
         CVec4 q = d;
         CVec4 r;
-        r = DivSplat(q, last[-1].dt);
+        r = DivSplat(q, k[j - 1].dt);
         float h = 0.5f;
         __m128 hv = _mm_load1_ps(&h);
-        r = Vec4Sub(r, last[-1].tan);
+        r = Vec4Sub(r, k[j - 1].tan);
         r.v = _mm_mul_ps(r.v, hv);
-        last->tan = r;
+        k[m_964 - 1].tan = r;
     }
     SmoothTangents(this);
     SmoothTangents(this);

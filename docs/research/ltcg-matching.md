@@ -9595,3 +9595,32 @@ build/progress.json before/after over the 18 TUs re-scored).
    (a 16-byte object we lack, esc378 class; `CVec4 tint;` then assign 137); 0x13B270's
    `comiss xmm6(eps),[abs]; jae` (ours loads the Abs slot: `g_k384208 < Abs(..)` still compiles as `abs > eps`).
 
+## esc396: two index forms of one element; store order keeps a load in its arm (2026-11-04)
+
+1. **Undistributed vs distributed index (BuildTangents 0x163870, 33 -> MATCH).** The game's last-key block
+   reads through `lea ecx,[eax+eax*2-3]; shl ecx,4; add ecx,esi` (index (n-1)*3 computed as one value, then
+   `[ecx+esi-0x30]`, `[ecx+esi]`, `[ecx-0x20]`, `[ecx-0x10]`) and then stores through a freshly built
+   `lea edx,[eax+eax*2]; shl edx,4; [edx+esi-0x20]` (the -1 folded into the displacement). Every pointer
+   form (`last = &k[m_964-1]`, `k + m_964 - 1`, `k + (m_964 - 1)`) and the store through `k[m_964-1]` alone
+   gave one distributed base for everything (33). Source that matches:
+   ```cpp
+   int j = m_964 - 1;
+   CVec4 d = Vec4Sub(k[j].pos, k[j - 1].pos);   // ... DivSplat(q, k[j - 1].dt), k[j - 1].tan
+   k[m_964 - 1].tan = r;
+   ```
+   Rule: an index local keeps its own `-1` inside the scaled multiply (`lea [n+n*2-3]`); an index expression
+   written inline is distributed into the displacement. When the game shows both shapes for the same element,
+   write both forms.
+2. **Store order decides whether a common load is hoisted (C_vt_003ABEDC::Slot0 0x72810, 32 -> 27).** Both
+   arms of `if (held)` start with `g_textBank` (game: ECX in one arm, EAX in the other); ours loaded it once
+   above the `je`. The game's arm-1 store order is `mov word [list.pos],bx; mov [text],eax`. Reading the
+   string into a local and storing `list.pos` before `text` keeps the load in each arm; pos-first without
+   the local scores 34 (the old 32 had the hoist), the local with text-first 32. Left: a whole-body register
+   rotation (this ESI/EBP).
+3. **A faithful clobber set is not always the lever.** 0x66AC0's IsTeamEvent stand-in clobbered ECX
+   (xmmclobber GP row); the src body (EAX only) left the caller at 38. Kept as the more faithful stand-in.
+4. Negative results (in the notes): 0xDF6E0 LayoutBase coalesced with the EBX zero (base local, init-0
+   switch, pos read first: 16-18); 0xB1EA0 texts IV always set up before cells whatever the declaration
+   scope or order (23-58); 0x1014F0 msg wrapper / inline args / late CONV_STACK all 39; 0xF2220 compound
+   assignment corners (104).
+

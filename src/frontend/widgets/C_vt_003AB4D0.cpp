@@ -3478,7 +3478,7 @@ static __forceinline void FreeBlock(void *mem, int layer)
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x000df6e0 (NONMATCHING esc394 121 -> 16: the fourth block is `layer2 + 1` (the game builds it from the spilled +2 sum: mov edx,[ebp-4]; shl; [edx+eax+0x10]), which also fixed the +2/+10 spill order; the layout point is LayoutPointOff (shl eax,2; [eax+abs]); left: LayoutBase's result takes EBX (coalesced with the zero register: case 0/default reuse it, lea eax,[ebx+edx]) where the game has its own EAX with `xor eax,eax`; earlier tried: spilled locals declared top/first-use, swapped declaration order, own forced-inline FreeBlock copy)
+// FUNCTION: 0x000df6e0 (NONMATCHING esc394 121 -> 16: the fourth block is `layer2 + 1` (the game builds it from the spilled +2 sum: mov edx,[ebp-4]; shl; [edx+eax+0x10]), which also fixed the +2/+10 spill order; the layout point is LayoutPointOff (shl eax,2; [eax+abs]); left: LayoutBase's result takes EBX (coalesced with the zero register: case 0/default reuse it, lea eax,[ebx+edx]) where the game has its own EAX with `xor eax,eax`; esc396 tried (all keep the EBX coalescing): `int base = LayoutBase(..)` local (18), `int base = 0; switch {case 1/2}` init form, `int pos = m_pos` read first (16), `m_pos + LayoutBase()` operand order, int stores for the float zeros; earlier tried: spilled locals declared top/first-use, swapped declaration order, own forced-inline FreeBlock copy)
 // Hands the picker's sprite blocks back to their heap layers (m_layer .. +3, +10) and parks it at
 // the current layout point.
 void CB3SatNavComponent::Func_DF6E0()
