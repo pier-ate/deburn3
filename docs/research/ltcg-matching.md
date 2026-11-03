@@ -9788,6 +9788,54 @@ dropping CONV_STACK_THIS, or on a ternary pool select. 0x14F690's in-line CRando
 the game's B-into-A's-register and m_randA reload for the sign test did not follow from `seed[1] = seed[0] +
 seed[1]` or a helper returning `(unsigned)seed[0]`.
 
+## esc404: a stack param from a body with too FEW memory re-reads; const draw tables hide wrong callbacks; untrusted calls for providers (2026-11-04)
+
+Func_EBE20 0xEBE20 (widgets_007, 762 -> 224). The game takes page=ECX and keeps `w` on the stack (ret 0xC);
+ours took page=EAX and w=EBX (ret 8). This is the mirror of esc402: there our body held one value too many
+(a hoisted `m_cc`); here it held too few memory accesses. The game's body re-reads the widget rows at every use
+(`mov eax,[ebx-4]` for w+0x80+i*12 after each store through another pointer, `[ecx-0x14]` for the node row),
+builds every position as a by-value CVec2 operator temporary (`CVec2(left, y + 3) - size * CVec2(0, 0)`,
+`off = spr->size * CVec2(0.5f, 0.5f)`, `node->pos = spr->pos + off`, `spr->pos = CVec2(0, 0) - off`: each
+result goes through a stack slot and two integer moves) and expands CGt2dFrame::AddChild in place (a
+`static __forceinline` copy of the 0x1C1530 body with the parent stored first, the per-TU FeAddChildInline
+that 13 widget TUs already carry). Our draft kept `a`, `b`, `n1`, `n2` in locals and wrote scalar float
+statements: with fewer loads and no temporaries the allocator had room for `w` in EBX. Writing the
+member-re-read form put `w` on the stack (544, then 251 with the inlined AddChild); the last step to page=ECX
+was the owner select as a ternary (`d4 ? d4 : d0`, one store after the join, esc402): the if/assign form
+stored per arm into ECX and pushed page into EAX. Further: uv0/uv1/pivot/anchor.x as CVec2 locals set once
+before the loop (the game copies them memberwise from their slots into each sprite: the stores are hoisted
+only because they are declared outside the loop), and `float left = g_fe_571B24` before the loop with the
+global ESCAPED in the driver (the game keeps it in XMM7; unescaped, LTCG re-reads the global at the use and
+the local costs nothing: 251 -> 237). Declaring `left` first was worse (245): the remaining difference is the
+choice of which of five invariants (0, 1, 0.5, left, x0) loses an XMM register, plus `i` vs `owner` in EDI.
+
+BEHAVIOUR FIX found by reading the operand, not by a tool: the game pushes the immediate 0x1C51A0
+(Draw2DTextB) as the label sprite's draw callback; ours passed `g_2dTextDraw[1]` (Draw2DTextShadowA,
+0x1C2110). The harness defined `const g_2dTextDraw[2] = { 0, 0 }`, so our build pushed the constant 0, an
+immediate that fieldcheck --args and datacheck cannot pair with an address. Rule: a harness that defines a
+const function-pointer table as zeros hides which entry (or which direct function) the source names; give
+such tables distinct stub entries (as render2d_005/C_vt_003AB5D0 do), and treat a `push imm` of a function
+address in the game where ours pushes 0 as a wrong callback.
+
+Caller effect: FeListScroll 0xEAC60 went 417 -> 437 with the callee's right convention (ours now homes `cur`
+in EBX from entry, frame 0x94 vs 0xa4). Kept: the callee gained 538.
+
+C_vt_003ABEE4::Activate 0x7BE00 (149 -> 52): alignscan says realign8+pad (a provider: `and esp,-8`, `push ecx`
+pad, every call aligned), ours had no frame at all, kept a zero in EBX and `this` in EBP. The driver called
+Activate directly from HarnessEntry, which made it AE (no realign). Calling it through
+`ALIGN_UNTRUSTED_CALL(g_ee4Screen.Activate())` (align.h) gave the game's prologue, this=EBX from [ebp+8] and
+immediate zero stores; the rest is scheduling. Check `python tools/alignaudit.py <src>` for AND-MISSING on
+every NONMATCHING provider before register work: the zero-register and `this` homes follow from the frame.
+
+DrawFeIconBox 0xED280 (96, unchanged): separate `CVec4 white` / `CVec2 at` locals give the game's frame size
+(0xc4, the Vec4Min result then shares `at`'s dead 16-byte slot) but a worse slot order (121); the one-struct
+form stays the best score. MSVC canonicalises `a + b` / `a * b` of two CVec2 memory operands: swapping the
+operands in the source did not change which one is loaded first.
+
+0xE0080 (no edit): the `&m_isVehicle` value is stored into the second dword of the first GetLayoutPointAt
+result slot in BOTH arms (and pushed as an extra cdecl argument in the reverse arm), but not for the later
+calls, so it belongs to the temporaries passed to FeSlotSlideTo/From, not to the callee's declaration.
+
 ## esc403: memset intrinsics do not feed the zero register; tail-merged return blocks (2026-11-04)
 
 **Small memset blocks.** C_vt_003B122C::Init 0x17D790 (149 -> 12). The game's per-player loop clears a 3-byte

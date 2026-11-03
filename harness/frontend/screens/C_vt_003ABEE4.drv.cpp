@@ -169,7 +169,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short *buf, int valu
     CScreen *scr = &g_ee4Screen;
     scr->Slot0();
     CallActivate(&g_ee4Screen);
-    g_ee4Screen.Activate();
+    // esc404: the game's Activate realigns (and esp,-8, provider): reach it through an untrusted call so it is not AE.
+    ALIGN_UNTRUSTED_CALL(g_ee4Screen.Activate());
     FormatBankText(buf, value, id);
     FormatTextArgs((const int *)g_sink7BDD0[0], buf, (const unsigned short *)g_sink7BDD0[1], (const int *)g_sink7BDD0[2]);
 }

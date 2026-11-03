@@ -296,14 +296,16 @@ __declspec(noinline) void EcbCaller2(int a, int flag)
 // Globals of 0xEBE20 (the goal-selector row builder).
 float g_fe_571B2C, g_fe_571BEC, g_fe_571B24, g_fe_571BA4;
 float g_fe_4084C8, g_fe_4084CC;
+// esc404: escaped: the game keeps 0xEBE20's `left` copy of 0x571B24 in XMM7 across the loop (an unescaped global
+// lets LTCG re-read it at the use instead).
+void *volatile g_ebeEscape[] = { &g_fe_571B24 };
 float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0, g_fe_4084C0, g_fe_4084C4;     // 0xEB5E0
 CVec4 g_fe_4084F0;
 CFont *g_fontSmall;
 extern "C" CTexture *g_arrowStorage[32];
 CTexture *g_arrowStorage[32];
 #pragma comment(linker, "/alternatename:?g_feArrowTexture@@3PAUCTexture@@A=_g_arrowStorage")
-void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_ssSink[24] = (int)spr + (int)ctx; }
-static const unsigned short *g_ebeTexts[5];
+void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_ssSink[24] = (int)spr + (int)ctx; }static const unsigned short *g_ebeTexts[5];
 // 0xEAC60 calls it as (page=ECX, w, 5, texts) with the text array in its own frame.
 static __declspec(noinline) void EbeCaller(int page)
 {

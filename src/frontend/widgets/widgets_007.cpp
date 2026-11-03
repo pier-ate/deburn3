@@ -427,6 +427,38 @@ extern CFont *g_fontSmall;              // 0x004D6188
 
 template <class T> static inline T &WAt(void *p, int off) { return *(T *)((char *)p + off); }
 
+// CGt2dFrame::AddChild (0x1C1530) expanded in place (0xEBE20 inlines both of its calls; the same helper as
+// C_vt_003AB480.cpp's FeAddChildInline: parent stored first).
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
+{
+    CFeBlockList *list = &parent->kids;
+    CFeBlock *block = list->heap->freeList;
+    if (block) {
+        list->heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = list->used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        list->used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
 extern float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0;   // 0x571AA8, 0x571B94, 0x571B64, 0x571AD0
 extern float g_fe_4084C0, g_fe_4084C4;  // 0x004084C0 / 0x004084C4 (64.0f, 32.0f, .data)
 extern CVec4 g_fe_4084F0;               // 0x004084F0 (.data: 1.0f first)
@@ -626,16 +658,20 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
     }
 }
 
-// FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVC_vt_003AB520@@HPBQBG@Z (NONMATCHING first draft, 1 compile: frame 0x48 vs the game's 0x94 (the game keeps the u/v/size/pivot values as stack locals, a CHudSprite::Place shape) and the loop-invariant 0/1/0.5 constants are reloaded instead of living in xmm4-6; logic follows the disassembly; the game takes the page in ECX and keeps xmm4/xmm5/xmm6/xmm7 (0, 1, 0.5, the x anchor) live across the loop; not tried: register homes, the inlined AddChild order, the CHudSprite::Place shape for the two sprites)
+// FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVC_vt_003AB520@@HPBQBG@Z (NONMATCHING esc404 762 -> 224, convention now the game's (page=ECX, w/count/texts on the stack, ret 0xC; was page=EAX, w=EBX, ret 8): uv0/uv1/pivot/anchor.x as CVec2 locals set before the loop (the game copies them memberwise from stack slots), the positions as by-value CVec2 operator expressions (`CVec2(left, y + 3) - size * CVec2(0, 0)`, `size * CVec2(0.5, 0.5)` copied into one `off` reused for both sprites), the re-parenting written through the widget members (the game re-reads w+0x80/0xd8 rows after every store), AddChild expanded in place (FeAddChildInline, parent stored first), `left` = 0x571B24 copied before the loop with the global escaped in the driver (the game keeps it in XMM7), owner as a ternary (one store after the join: that put page in ECX); BEHAVIOUR FIX: the label draw is Draw2DTextB 0x1C51A0 (game pushes the immediate), not g_2dTextDraw[1]. Left: register/slot choice only: the game spills x0 to [esp+0x54] and keeps 0x571B24 in XMM7 and owner in EDI with `i` in memory; ours keeps x0 in XMM7, spills `left`, keeps i in EDI and owner in memory; tried: `left` declared first (245), uv1 before uv0 (neutral, kept: the game's store order))
 // Builds the goal-selector rows of the list widget `w` for `page` (five goals per page): per row an
 // arrow image sprite (green when the goal is met) and a label sprite; when the widget has a second
 // root node, each sprite is re-parented to its own child node placed at the sprite's pivot.
 void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned short *const *texts)
 {
-    CGt2dFrame *owner = WAt<CGt2dFrame *>(w, 0xD4);
-    if (!owner)
-        owner = WAt<CGt2dFrame *>(w, 0xD0);
+    CGt2dFrame *owner = WAt<CGt2dFrame *>(w, 0xD4) ? WAt<CGt2dFrame *>(w, 0xD4) : WAt<CGt2dFrame *>(w, 0xD0);
     float x0 = g_fe_571B2C + 120.0f;
+    CVec2 uv1(1.0f, 1.0f);
+    CVec2 uv0(0.0f, 0.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 anchor;
+    anchor.x = g_fe_571BEC;
+    float left = g_fe_571B24;
     for (int i = 0; i < count; i++) {
         int goal = page * 5 + i;
         int arrow = g_savedGoalMet[goal] ? 0x11 : 10;
@@ -644,46 +680,31 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
                 arrow = 10;
         }
         CFeSpriteDef *a = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+        WAt<CFeSpriteDef *>(w, 0x80 + i * 12) = a;
         WAt<CTexture *>(a, 0x30) = (&g_feArrowTexture)[arrow];
-        WAt<float>(a, 0x20) = 0.0f;
-        WAt<float>(a, 0x24) = 0.0f;
-        WAt<float>(a, 0x28) = 1.0f;
-        WAt<float>(a, 0x2C) = 1.0f;
+        WAt<CVec2>(a, 0x20) = uv0;
+        WAt<CVec2>(a, 0x28) = uv1;
         WAt<int>(a, 0x34) = 0;
-        CVec2 size(g_fe_4084C8, g_fe_4084CC);
-        CVec2 pivotA(0.0f, 0.0f);
         float y = (float)i * g_fe_571BA4 + x0;
-        a->pos.y = y + 3.0f - size.y * pivotA.y;
-        a->pos.x = g_fe_571B24 - size.x * pivotA.x;
-        a->size = size;
+        a->pos = CVec2(left, y + 3.0f) - *(const CVec2 *)&g_fe_4084C8 * CVec2(0.0f, 0.0f);
+        a->size = *(const CVec2 *)&g_fe_4084C8;
         a->colour = *(const CVec4 *)g_feCameraTarget;
         a->draw = (PFN_FeSpriteDraw)Draw2DImage;
-        WAt<CFeSpriteDef *>(w, 0x80 + i * 12) = a;
         CFeSpriteDef *b = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x84 + i * 12) = b;
-        CVec2 anchor(g_fe_571BEC, y);
-        b->SetupFontText(g_fontSmall, &anchor, &pivotA, &g_fe_5578B0, texts[i], g_2dTextDraw[1], 20.0f);
-        CGt2dFrame *second = WAt<CGt2dFrame *>(w, 0xD4);
-        if (second) {
-            CGt2dFrame *n1 = second->AddChild();
-            WAt<CGt2dFrame *>(w, 0xD8 + i * 4) = n1;
-            CGt2dFrame *n2 = second->AddChild();
-            WAt<CGt2dFrame *>(w, 0xEC + i * 4) = n2;
-            float hw = a->size.x * 0.5f;
-            float hh = a->size.y * 0.5f;
-            n1->pos.x = a->pos.x + hw;
-            n1->pos.y = a->pos.y + hh;
-            WAt<CGt2dFrame *>(a, 0x38) = n1;
-            a->pos.x = 0.0f - hw;
-            a->pos.y = 0.0f - hh;
-            CVec2 pivotB(0.0f, 0.5f);
-            float bw = b->size.x * pivotB.x;
-            float bh = b->size.y * pivotB.y;
-            n2->pos.x = b->pos.x + bw;
-            n2->pos.y = b->pos.y + bh;
-            WAt<CGt2dFrame *>(b, 0x38) = n2;
-            b->pos.x = 0.0f - bw;
-            b->pos.y = 0.0f - bh;
+        anchor.y = y;
+        b->SetupFontText(g_fontSmall, &anchor, &pivot, &g_fe_5578B0, texts[i], (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
+        if (WAt<CGt2dFrame *>(w, 0xD4)) {
+            WAt<CGt2dFrame *>(w, 0xD8 + i * 4) = FeAddChildInline(WAt<CGt2dFrame *>(w, 0xD4));
+            WAt<CGt2dFrame *>(w, 0xEC + i * 4) = FeAddChildInline(WAt<CGt2dFrame *>(w, 0xD4));
+            CVec2 off = WAt<CFeSpriteDef *>(w, 0x80 + i * 12)->size * CVec2(0.5f, 0.5f);
+            WAt<CGt2dFrame *>(w, 0xD8 + i * 4)->pos = WAt<CFeSpriteDef *>(w, 0x80 + i * 12)->pos + off;
+            WAt<CGt2dFrame *>(WAt<CFeSpriteDef *>(w, 0x80 + i * 12), 0x38) = WAt<CGt2dFrame *>(w, 0xD8 + i * 4);
+            WAt<CFeSpriteDef *>(w, 0x80 + i * 12)->pos = CVec2(0.0f, 0.0f) - off;
+            off = WAt<CFeSpriteDef *>(w, 0x84 + i * 12)->size * CVec2(0.0f, 0.5f);
+            WAt<CGt2dFrame *>(w, 0xEC + i * 4)->pos = WAt<CFeSpriteDef *>(w, 0x84 + i * 12)->pos + off;
+            WAt<CGt2dFrame *>(WAt<CFeSpriteDef *>(w, 0x84 + i * 12), 0x38) = WAt<CGt2dFrame *>(w, 0xEC + i * 4);
+            WAt<CFeSpriteDef *>(w, 0x84 + i * 12)->pos = CVec2(0.0f, 0.0f) - off;
         }
     }
 }
@@ -926,7 +947,7 @@ static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
     SetupGradientRect(&g_fePanelColourB, spr, &anchor, &pivot, &size, &g_fePanelColourA, 0);
 }
 
-// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING esc402 1190 -> 417, convention now the
+// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING esc404: 417 -> 437 when Func_EBE20 got the game's convention (page=ECX, w on the stack): ours now homes `cur` in EBX from entry (frame 0x94 vs the game's 0xa4), the game reads it from [ebp+8] into EDX only in the mode 3/4 tail and reuses [ebp+8] as a spill slot in mode 0; the tail's text ids are indexed [cur*5*4 + table] in ours vs the game's lea eax,[cur+cur*4] + [eax*4+table] (a 2D g_modeTextIds3[4][5] was neutral); esc402 1190 -> 417, convention now the
 // game's (this=ESI, ret 4): the stack `this` came from a hoisted `char *buf = m_cc` local (the game re-reads
 // [esi+0xcc] at every cell use: ListCell), which took a callee-saved register; plus `case 3: case 4:` (jump
 // table), ListSigned as a function (value read before the cell address), SRecords struct indexing in modes
@@ -1396,7 +1417,7 @@ struct CFeIconBoxData
     CVec2 size;                         // +0x18
 };
 
-// FUNCTION: 0x000ed280 ?DrawFeIconBox@@YAXPBUCVec2@@0HHPAUCFeIconBox@@@Z (NONMATCHING instruction sequence, calls and frame size (0xc4, and esp,-16) match; stack slots differ (game: white vec at +0x80, name at +0x60, at at +0x70, uv at +0x18/+0x20; ours white +0x60, name +0x54), the white stores come after the box/size loads in the game, and the game computes box->pivot * size with the pivot loaded first; tried: size*pivot vs pivot*size (no change), local declaration order as DrawFeIcon; esc397 130 -> 96: `at` assigned apart from its declaration gives the pivot-first product (121), and at + white as the pos/colour of one SFeIconRect local puts them at the game's +0x70/+0x80 (96); left: the frame is 16 bigger (0xd4) because the tint product sits at +0x90 (game: +0x20, over the dead product temps) and the Vec4Min result at +0x60 (game: at's dead +0x70 slot, so the game's `at` is a plain CVec2 alone in a 16-byte slot, not a struct member); tried esc397: at/name/uv/SetImage in a block (120), spr/white/at/name declared in frame order (121), tint as an unnamed temporary (96, kept))
+// FUNCTION: 0x000ed280 ?DrawFeIconBox@@YAXPBUCVec2@@0HHPAUCFeIconBox@@@Z (NONMATCHING instruction sequence, calls and frame size (0xc4, and esp,-16) match; stack slots differ (game: white vec at +0x80, name at +0x60, at at +0x70, uv at +0x18/+0x20; ours white +0x60, name +0x54), the white stores come after the box/size loads in the game, and the game computes box->pivot * size with the pivot loaded first; tried: size*pivot vs pivot*size (no change), local declaration order as DrawFeIcon; esc397 130 -> 96: `at` assigned apart from its declaration gives the pivot-first product (121), and at + white as the pos/colour of one SFeIconRect local puts them at the game's +0x70/+0x80 (96); left: the frame is 16 bigger (0xd4) because the tint product sits at +0x90 (game: +0x20, over the dead product temps) and the Vec4Min result at +0x60 (game: at's dead +0x70 slot, so the game's `at` is a plain CVec2 alone in a 16-byte slot, not a struct member); tried esc397: at/name/uv/SetImage in a block (120), spr/white/at/name declared in frame order (121), tint as an unnamed temporary (96, kept); esc404: separate `CVec4 white` + `CVec2 at` (assigned apart) with `out.pos = out.pos * xf->scale + xf->offset` as one expression gives the game's frame size 0xc4 but 121 (white at +0x60, temps at +0x10 not +0x18); `xf->offset + ...` and `xf->scale * out.size` change nothing (the add and the size product keep loading the xf operand first, the game loads the temp / out.size first); the struct form with the one-expression out.pos is 96 (kept))
 // Draws one inline icon box (a draw callback; same five stack arguments as DrawFeIcon 0x1C4320):
 // looks the image up by name (falling back to COMPCAR1), places the sprite at pos + size * pivot and
 // draws it transformed by `b` like DrawFeIcon.
@@ -1429,8 +1450,7 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
     out.pos = spr.pos;
     out.size = spr.size;
     out.colour = spr.colour;
-    CVec2 scaled = out.pos * xf->scale;
-    out.pos = scaled + xf->offset;
+    out.pos = out.pos * xf->scale + xf->offset;
     out.size = out.size * xf->scale;
     out.colour = Vec4Min(out.colour * xf->tint, place.colour);
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
