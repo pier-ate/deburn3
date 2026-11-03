@@ -55,7 +55,7 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     return n;
 }
 
-// FUNCTION: 0x000cb5f0 (NONMATCHING (score 136 from 207; tried: per-part scoping of the bar/text/image locals (202), `int isText` set by an if (177), a plain if-flag before the SetupText call (147), `CFeSpriteDef *sp = m_20` declared at the text block head (136, kept), sp hoisted to after the Alloc calls (168), flag before the bar vectors (197), one bar block sharing size/pivot (269), image vectors hoisted out of their block (171), two SetupText arms (217); suspect: the game loads m_20 into ECX before the flag test and shares the bar vector slots, and the SetText push order/constants differ; best score 136)
+// FUNCTION: 0x000cb5f0 (NONMATCHING (esc399 136 -> 102: the arrow images read s_icon_x/s_textY once into float locals and give EACH SetImage call its own scoped size/pos CVec2s (the game re-stores 80/40 into a fresh slot for the second call and keeps 80/40/iconX/textY in xmm2/3/4/1 across the first: SetImage is a leaf for XMM); left: the frame slot packing (game bar/text anchors at +0x28 and c1/col at +0x30, ours anchors +0x38, c1 +0x20) and the SetText block's FLT_MAX push/320/textY schedule; esc399 tried with no effect at all on the slots: declaration order of size/uv/pos in the second image block, textPos declared before c1, col after the floats; worse: one shared CVec4 for c1 and col (110), unscoped second image block (108), textPos first in the text block (111); score 136 from 207; tried: per-part scoping of the bar/text/image locals (202), `int isText` set by an if (177), a plain if-flag before the SetupText call (147), `CFeSpriteDef *sp = m_20` declared at the text block head (136, kept), sp hoisted to after the Alloc calls (168), flag before the bar vectors (197), one bar block sharing size/pivot (269), image vectors hoisted out of their block (171), two SetupText arms (217); suspect: the game loads m_20 into ECX before the flag test and shares the bar vector slots, and the SetText push order/constants differ; best score 136)
 // Shows the widget: a root node with two fading bars, a text line, and a mirrored pair of arrow
 // images (arg == 1 flags the text). Always returns true (mov al,1).
 bool C_vt_003AB5C0::Func_CB5F0(int arg)
@@ -113,16 +113,23 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
         CVec4 col;
         col = *(CVec4 *)g_feCameraTarget;
         col.w = 0.0f;
-        CVec2 imgSize(80.0f, 40.0f);
-        CVec2 imgPos(s_icon_x, s_textY);
-        ((CFeSprite *)m_10)->SetImage(&imgPos, &g_fePivotHalf, &imgSize, &col,
-                                      *(CTexture **)((char *)&g_carSlots + 0x6A4), &g_feIconUVs[0].uv0,
-                                      &g_feIconUVs[0].uv1, 0);
-        CVec2 uvA(g_feIconUVs[0].uv0.x, g_feIconUVs[0].uv1.y);
-        CVec2 uvB(g_feIconUVs[0].uv1.x, g_feIconUVs[0].uv0.y);
-        CVec2 imgPos2(s_barW - s_icon_x, s_textY);
-        ((CFeSprite *)m_14)->SetImage(&imgPos2, &g_fePivotHalf, &imgSize, &col,
-                                      *(CTexture **)((char *)&g_carSlots + 0x6A4), &uvB, &uvA, 0);
+        float iconX = s_icon_x;
+        float iconY = s_textY;
+        {
+            CVec2 imgSize(80.0f, 40.0f);
+            CVec2 imgPos(iconX, iconY);
+            ((CFeSprite *)m_10)->SetImage(&imgPos, &g_fePivotHalf, &imgSize, &col,
+                                          *(CTexture **)((char *)&g_carSlots + 0x6A4), &g_feIconUVs[0].uv0,
+                                          &g_feIconUVs[0].uv1, 0);
+        }
+        {
+            CVec2 uvA(g_feIconUVs[0].uv0.x, g_feIconUVs[0].uv1.y);
+            CVec2 uvB(g_feIconUVs[0].uv1.x, g_feIconUVs[0].uv0.y);
+            CVec2 imgSize(80.0f, 40.0f);
+            CVec2 imgPos(s_barW - iconX, iconY);
+            ((CFeSprite *)m_14)->SetImage(&imgPos, &g_fePivotHalf, &imgSize, &col,
+                                          *(CTexture **)((char *)&g_carSlots + 0x6A4), &uvB, &uvA, 0);
+        }
     }
     return true;
 }

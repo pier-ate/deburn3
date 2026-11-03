@@ -190,23 +190,34 @@ public:
 static __forceinline CModeObj *Mode() { return *(CModeObj **)((char *)g_session + 0x1b8); }
 static __forceinline int ModeKind(CModeObj *m) { return m->Kind(); }
 static __forceinline void ModeAddScore(CModeObj *m, int v) { m->AddScore(v); }
+// esc399: both values are read before the first AddScore (the game holds g_73B938 in EDI across the
+// virtual call): by-value parameters of an inline helper.
+static __forceinline void ModeMoveScore(int sub, int add)
+{
+    ModeAddScore(Mode(), -sub);
+    ModeAddScore(Mode(), add);
+}
 
 extern unsigned char g_73B934;                  // 0x0073B934 (inside racerPool[0])
 extern int g_73B924, g_73B92C, g_73B930;        // 0x0073B924 / 0x0073B92C / 0x0073B930 (inside racerPool[0])
 #define RACER() ((CRacer *)p->m_race)
 
 // FUNCTION: 0x000fdba0 HandleJoinInfo NONMATCHING
-// Differs: the slot count is held in ESI by the game (EDI/EDX here) and session stays in EAX; the 4-constant
-// lands in EDI (game ESI); CRacerEndBlock::Func_198250 stand-in takes this in EAX not EDI; ApplyPendingProfile
-// stand-in takes req in EAX/delta on the stack (game EBX/EDI); the game reloads the mode object per use in the
-// tail. Tried: for/do-while slot search with a found pointer, n+1 vs m_numSlots-1 slot index, PackPeer/
+// esc399 138 -> 97: stand-in conventions fixed (Func_198250 this=EDI from the real body's shape: `other` in
+// ESI across a second call; ApplyPendingProfile's real body with ProfileAdd ESI/EDI, ApplyProfile EAX,
+// RefreshMenuLists stack: req=EBX, delta=EDI), 131; the -f98/g_73B938 AddScore pair as an inline helper with
+// by-value params (the game reads g_73B938 into EDI before the first virtual call), and one `e` end-block
+// pointer for both f98 reads (the first folds to [racer+0x1768]), 97. Left: the slot count is held in ESI
+// by the game (EDI + an EDX copy for the first loop test here) and msg in EDI (ours ESI), so the 4-constant
+// lands in EDI (game ESI). Tried esc399: `i < n` loop bound (142: the game re-reads m_numSlots per iteration),
+// n read before id (neutral, kept). Earlier: for/do-while slot search with a found pointer, n+1 vs m_numSlots-1 slot index, PackPeer/
 // UnpackPeer/BreakerKind/BreakerScale stand-in shapes (now the real bodies). Fields by disassembly.
 void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
 {
     if (!g_fe_5A3759)
         return;
-    int id = msg->seq;
     int n = session->m_numSlots;
+    int id = msg->seq;
     SNetSlot *known = 0;
     for (int i = 0; i < session->m_numSlots; i++) {
         if (id == session->m_slots[i].id) {
@@ -231,9 +242,9 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
         RACER()->Retire(ns->m_18);
         CRacerEndBlock *eb = (CRacerEndBlock *)((char *)RACER() + 0x16d0);
         if (eb->Func_198250(false, RACER())) {
-            ns->m_44 += *(int *)((char *)RACER() + 0x1768) - g_73B938;
-            ModeAddScore(Mode(), -((CRacerEndBlock *)((char *)RACER() + 0x16d0))->f98);
-            ModeAddScore(Mode(), g_73B938);
+            CRacerEndBlock *e = (CRacerEndBlock *)((char *)RACER() + 0x16d0);
+            ns->m_44 += e->f98 - g_73B938;
+            ModeMoveScore(e->f98, g_73B938);
         }
         PackPeer((SPeerMsg *)&ns->m_14, (const SPeerRec *)((char *)RACER() + 0x16d0));
     }

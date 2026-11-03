@@ -6,6 +6,9 @@
 
 void C_vt_003AB498::Slot0(int arg) {}
 C_vt_003AB498 g_w498;
+// esc399 probe: escape the text-box border so stores through sprite pointers may alias it.
+extern CVec2f s_border;
+void *volatile g_w498BorderEscape[] = { &s_border };
 
 // The game's callers (0x8F580, 0xA59A0, ...) build 8-aligned frames, so LTCG knows the stack is
 // aligned on entry and the targets need no `and esp,-8` of their own.

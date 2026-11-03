@@ -9690,3 +9690,39 @@ Eight 128-133 near-misses; six moved, none matched (harness evidence only), one 
    helper params or local copies, and `const float &` copies, all 155; SSE scalar intrinsics on the param
    addresses 122 (kept). 0x178B80 not attempted (long convention history in its note).
 
+## esc399: re-read globals are escaped; by-value helper params hold a global across a call; per-call CVec2 scopes (2026-11-04)
+
+1. **A global the game re-reads after unrelated stores is address-escaped.** C_vt_003AB498::Setup 0xD0150 reads
+   s_border (0x407B00/0x407B04, `{16,16}`) four times, once after each store through m_clip (`subss xmm1,[0x407b00]`
+   after `mov [eax],ecx`); ours loaded both floats once into XMM2/XMM3. LTCG keeps a global in a register across a
+   store through a pointer only when it can prove the address never escapes. Making s_border non-static alone
+   changed nothing (138); adding a driver array `void *volatile g_w498BorderEscape[] = { &s_border };` gave the
+   game's reloads (138 -> 92; Release/ScrollDown/ScrollUp/PlaceCursor stay MATCH). The XBE has no data pointer
+   to 0x407B00 (dword search), so where the game's escape comes from is open: the coordinator should check the
+   function in ltcgfull. The reverse case (the game hoists globals into XMM across a loop of stores, ours
+   reloads) means something in our build escapes them (0xEAA10's note).
+2. **A global held in a callee-saved register across a virtual call = a by-value inline helper parameter.**
+   HandleJoinInfo 0xFDBA0: the game loads g_73B938 into EDI before `call [edx+0xec]` (AddScore(-f98)) and pushes
+   EDI for the next AddScore. The C order `AddScore(-f98); AddScore(g_73B938);` must re-read it after the
+   virtual call. `static __forceinline void ModeMoveScore(int sub, int add)` evaluates both arguments first.
+   With one `CRacerEndBlock *e = RACER() + 0x16d0` pointer for `ns->m_44 += e->f98 - g_73B938` (folds to
+   `[racer+0x1768]`) and the second f98 read (`add eax,0x16d0` kept, `[eax+0x98]` after the store), 114 -> 97.
+3. **Stand-in conventions from the real body's register use (esc382 again).** 0x198250's stand-in came out
+   this=EAX, then ESI. The real body keeps `other` (computed from racer) in ESI across a second virtual call, so
+   LTCG leaves `this` in the callers' EDI. A stand-in with that shape (opaque call, `other` from racer, a second
+   call, then the swap) gives EDI. ApplyPendingProfile 0x61E00: the real body with ProfileAdd (ESI/EDI + 2 stack),
+   ApplyProfile (EAX) and RefreshMenuLists (stack) stand-ins gives req=EBX, delta=EDI. Together 138 -> 131.
+4. **Per-call CVec2 scopes for repeated constant arguments.** 0xCB5F0's two SetImage calls both pass an (80,40)
+   size. The game stores 80/40 again into a fresh slot for the second call, keeps 80/40/s_icon_x/s_textY in
+   xmm2/3/4/1 across the first call (SetImage is an XMM leaf) and re-reads s_barW. The fix: `float iconX =
+   s_icon_x, iconY = s_textY;` and each call in its own block with its own `CVec2 imgSize(80,40), imgPos(..)`
+   (136 -> 108 for the first form, 102 with the second call scoped too).
+5. **Frame slots ignore declaration order.** On top of 4, five declaration orders (size/uv/pos in the second
+   image block, textPos before the colours, col after the float locals) all produced exactly the same slots
+   (102). Don't spend variants on declaration order to move a local's slot. Scoping and sharing do change it:
+   one shared CVec4 for both colours 110, the second block unscoped 108.
+6. **`int j = n - 1` (esc396) in CSkid::AddPoint 0x3B430, 138 -> 43.** The game's `dec eax; shl eax,5; mov edi,eax`
+   and `add eax,-2; shl eax,5` are index locals j/k. The side stores through skids.h's CopyXYZ give the game's
+   `lea eax,[edx+eax+0x10]` and then +4/+8. Left: ours spills &pts[j] from the `last` read for the straight-path
+   store (the game recomputes `[edi+ebx]`). An alias `q = pts` for the store changed nothing.
+

@@ -44,11 +44,25 @@ bool CRacerEndBlock::Func_198250(bool force, CRacer *racer)
 {
     CONV_STACK(force);
     CONV_STACK(racer);
+    // esc399: the real body's shape (0x198250): an opaque test, `other` (ESI) computed from racer and
+    // kept across a second call, then the swap; LTCG leaves `this` in the callers' EDI.
     g_joinFp();
-    g_joinSink = (int)racer + force;
-    g_joinSink += f98;
-    g_joinSink += f94;
-    return g_joinSink != 0;
+    if (!g_joinSink)
+        return false;
+    CRacerEndBlock *other = (CRacerEndBlock *)(g_joinSink2 + *(char *)((char *)racer + 0x19bc));
+    g_joinFp();
+    if (g_joinSink != 4 || force) {
+        if (other->f08 && (f95 || other->f95)) {
+            int t = f84;
+            f84 = other->f84;
+            other->f84 = t;
+            t = f98;
+            f98 = other->f98;
+            other->f98 = t;
+            return true;
+        }
+    }
+    return false;
 }
 
 // 0x102B80 / 0x102C00: (EAX, ECX) caller-pop.
@@ -94,12 +108,37 @@ int BreakerScale(int b, int a, int mode)
 }
 
 // 0x61E00: req=EBX, delta=EDI, a/b on the stack (ret 8).
+// esc399: the real body (src/frontend/loadscreen.cpp) with its callees' conventions (esc382).
+SProfileRecord *g_profile;
+// 0x1B760 (profile=ESI, delta=EDI, two stack args, ret 8).
+void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b)
+{
+    CONV_STACK(a); CONV_STACK(b);
+    g_joinFp();
+    ((int *)profile)[0x44 / 4] += delta;
+    ((int *)profile)[0x48 / 4] += delta;
+}
+// 0x1BE60 ApplyProfile (record=EAX).
+void ApplyProfile(SProfileRecord *record)
+{
+    g_joinSink = (int)record;
+    g_joinFp();
+}
+// 0x62470 (req on the stack, ret 4).
+void __stdcall RefreshMenuLists(CFrontEndRequest *req)
+{
+    CONV_STACK(req);
+    g_joinSink = (int)req;
+    g_joinFp();
+}
 void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int b)
 {
     CONV_STACK(a);
-    CONV_STACK(b);
-    g_joinSink = (int)req;
-    g_joinSink += delta;
-    g_joinFp();
-    g_joinSink += a + b;
+    if (req->m_dirty) {
+        req->m_dirty = false;
+        SProfileRecord *profile = g_profile;
+        ProfileAdd(delta, profile, a, b);
+        ApplyProfile(profile);
+        RefreshMenuLists(req);
+    }
 }

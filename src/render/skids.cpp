@@ -134,7 +134,7 @@ void CSkidTrail::AddPoint(CSkidMgr *mgr, int type, const CVec4 &pos, const CVec4
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0003b430  (NONMATCHING: register allocation after the inlined IsNearZero: the game keeps points in EBX and (n-1)*32 in EDI and re-reads numPoints after Normalise; this build caches numPoints in BL)
+// FUNCTION: 0x0003b430  (NONMATCHING esc399 138 -> 43: `int j = n - 1` / `int k = n - 2` index locals (the game's `dec; shl 5` and `add -2; shl 5`, esc396) and the side stores through skids.h's CopyXYZ (one `lea` of &side, then +4/+8). Left: ours keeps &pts[j] from the `last` read in a spill slot for the straight-path `pts[j].pos = p` store (the game recomputes [edi+ebx]), which shifts every local 4 and swaps ebx/edi in the append path; tried: an alias `q = pts` for the store (same), `last` assigned after declaring it, an off byte-offset local (worse))
 // Appends a point (lifted off the road and moved into world space by mat), or moves the last
 // point instead while the strip keeps going straight. The side vector is dir x normal.
 bool CSkid::AddPoint(const CVec4 &pos, const CMatrix *mat, const CVec4 &normal)
@@ -147,7 +147,8 @@ bool CSkid::AddPoint(const CVec4 &pos, const CMatrix *mat, const CVec4 &normal)
     if (numPoints != 0) {
         CSkidPoint *pts = points;
         int n = numPoints;
-        CVec4 last = pts[n - 1].pos;
+        int j = n - 1;
+        CVec4 last = pts[j].pos;
         CVec4 dir = Vec4Sub(p, last);
         if (IsNearZero(dir))
             return false;
@@ -158,25 +159,21 @@ bool CSkid::AddPoint(const CVec4 &pos, const CMatrix *mat, const CVec4 &normal)
             pts[0].side.y = side.y;
             pts[0].side.z = side.z;
         } else {
-            CVec4 prev = pts[n - 2].pos;
+            int k = n - 2;
+            CVec4 prev = pts[k].pos;
             CVec4 lastDir = Vec4Sub(last, prev);
             float d = dir.Dot(lastDir);
             if (d > lastDir.Length() * 0.9995f) {
-                CSkidPoint &q = pts[n - 1];
-                q.pos = p;
-                points[n - 1].side.x = side.x;
-                points[n - 1].side.y = side.y;
-                points[n - 1].side.z = side.z;
-                points[n - 1].side.w = now;
+                pts[j].pos = p;
+                CopyXYZ(points[j].side, side);
+                points[j].side.w = now;
                 time = now;
                 return true;
             }
         }
     }
     points[numPoints].pos = p;
-    points[numPoints].side.x = side.x;
-    points[numPoints].side.y = side.y;
-    points[numPoints].side.z = side.z;
+    CopyXYZ(points[numPoints].side, side);
     points[numPoints].side.w = now;
     numPoints++;
     time = now;
