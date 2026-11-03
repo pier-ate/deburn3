@@ -9282,3 +9282,32 @@ Unpack call site. 0x615D0: swapping the flagB arms is 99 (was 60).
   pos/vel copies above it (128) does not bring pos into EAX. 0x1C8F70: a by-value MakeColour(r, g, b, a) helper 287;
   memcpy for the CVec4 -> SColour4 copies identical.
 
+## esc388: explicit pointer walks fix increment order; stdcall stack params kept; jump-threaded flag tests (2026-11-03)
+
+- **Increment order of a loop's pointers = the source's.** CInput::Poll 0x21A50 (6 -> MATCH): the loop over ports
+  (0x20 each), active (4) and devices (0x120) written with an index (`ports[port]`, `devices[port]`, `active[port]`)
+  leaves the strength-reduced pointers to the compiler, which increments them in the reverse of first use; eight
+  declaration orders and loop forms all stayed at 6 (esc386). Writing the walks as pointers advanced in the for
+  header (`CPadPort *p = ports; CPadDevice **a = active; CPadDevice *d = devices; for (...; n--, port++, a++, d++, p++)`)
+  gives exactly that increment order (`inc [port]; add ebx,4; add esi,0x120; add ebp,0x20`), and the declaration order
+  sets the initialisation order (p, a, d -> `mov ebp,edi; mov [esp+10],ebx; lea esi,[edi+0x98]`). With only d/p as
+  pointers (active still indexed) the increments came out right but `active`'s init moved: 8.
+  Contrast esc385's 0xB1EA0 (explicit row pointers 213): use pointers when the game's increments are all `add reg,size`
+  in a block at the loop bottom, an index when it scales `[idx*size+base]` at each use.
+- **A stdcall function the game keeps on the stack while all its callers are visible.** PlaceVoice 0x1CA9A0
+  (ret 8, both params loaded from the stack; two game callers 0x13F525/0x15921E, no pointer to it in the XBE): our
+  harness's one call gave `place` EBX (standinaudit DIFF regs+ret) and shifted every slot. Two driver call sites with a
+  stack CSoundParams still gave EBX; taking `&PlaceVoice` in the driver (R1) keeps the declared stdcall: 111 -> 75.
+  The game's reason is unknown (an address taken somewhere outside our view, or a caller outside LTCG); the harness
+  context only has to reproduce the convention.
+- **A flag tested twice, the other compare first = `if (x >= 0 && !flag) ...; if (!flag) {...}`.** PlaceVoice's tail:
+  the game does `comiss m_volume; mov al,[gainSet]; jb L; test al,al; jne end; store; jmp past; L: test al,al; jne end`.
+  That is jump threading of two consecutive `if`s on the same flag; `if (!flag) { if (x >= 0) store; ... }` tests the
+  flag once, first: 75 -> 49. Declaring the bool first (`bool gainSet = false;` above the group-level loads) gave the
+  float temp the game's dead-arg slot (voice's [esp+0x38]): 49 -> 44.
+- **Negative.** 0x1C0520: `g_k3B168C[0] / ext.x` with running/count/list gets the game's store order, but the
+  aliasing read then lands after the stores (18); a `one = g_k3B168C[0]` local read early: 8 (the register-valued
+  m_list store sinks to the first possibly-aliasing read, *scale). 0x393C0: hoisting `g_currentView->m_target` to
+  the top of case 2 changes nothing (the root is the shared `push ecx` of case 2 + default). 0x1C5500:
+  `style->shadow * shadow` 115. 0xFF830: rel in an inner block 119; `&(m * b)` through a pointer 127.
+

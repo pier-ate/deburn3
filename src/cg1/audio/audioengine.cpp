@@ -2360,7 +2360,17 @@ extern int g_channelSerial;                                        // 0x004A1EE8
 // Next start serial (inlined into StartChannel 0x1CAE30 and StartVoice 0x1CC910).
 static inline int NextChannelSerial() { return g_channelSerial++; }
 
-// FUNCTION: 0x001ca9a0 (NONMATCHING control flow, calls and constants match in shape; the game loads the frequency first and keeps the group level in XMM0 (only the volume spilled), shares ONE float->push temp in the dead arg slot [esp+0x38] (frame 0x28; ours 0x2c with its own temp slots); tried: !(f<0) vs f>=0 compares, level local vs inline, f built in two arms vs conditional *=, level declared first)
+// FUNCTION: 0x001ca9a0 (NONMATCHING esc388 111 -> 44, see below)
+// (esc388 111 -> 44: (1) the game keeps both params on the stack (ret 8) though its two
+// callers are visible; our harness's single call gave `place` EBX. Two driver call sites with a stack
+// CSoundParams still gave EBX; the driver now takes &PlaceVoice (R1: declared stdcall kept) -> 75.
+// (2) `if (p->m_volume >= 0.0f && !gainSet) gain = ...; if (!gainSet) {...}` (the game's jump-threaded
+// double gainSet test, compare first) -> 49. (3) gainSet declared first (the float temp takes voice's
+// dead arg slot as in the game) -> 44. Left: gainSet sits in a local slot (game: place's dead arg slot
+// [esp+0x3c]) and the fild/fstp temps in arg slots (game: locals 0x14/0x10); `v *= g_audio4A1EF0` loads
+// g into XMM2 + movaps (game `mulss xmm0,[g]`, same as StartChannel 0x1CAE30). Tried: arm form
+// `v = gain * g` / else (59), `g * v` (49), gainSet before the m_30 test (86) / after groupVol (49).
+// Older: control flow, calls and constants match in shape; the game loads the frequency first and keeps the group level in XMM0 (only the volume spilled), shares ONE float->push temp in the dead arg slot [esp+0x38] (frame 0x28; ours 0x2c with its own temp slots); tried: !(f<0) vs f>=0 compares, level local vs inline, f built in two arms vs conditional *=, level declared first)
 // Re-places a playing channel from the cue's parameters: pitch, velocity, start offset, pan, channel
 // levels and gain on both handles (a stereo cue has a second one). (voice and place are the channel and its
 // CSoundParams; the declaration is the emitter code's view of the same two blocks.)
@@ -2368,9 +2378,9 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
 {
     SChannelRaw *ch = (SChannelRaw *)voice;
     const CSoundParams *p = (const CSoundParams *)place;
+    bool gainSet = false;
     float groupVol = g_streamGroupLevels[ch->group].volume;
     float level = g_streamGroupLevels[ch->group].master;
-    bool gainSet = false;
     if (p->m_frequency >= 0.0f)
         ch->pitch = p->m_frequency;
     float f;
@@ -2423,9 +2433,9 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
         if (ch->handleB)
             RwDspSetValueF(ch->handleB, dsp);
     }
+    if (p->m_volume >= 0.0f && !gainSet)
+        ch->gain = p->m_volume;
     if (!gainSet) {
-        if (p->m_volume >= 0.0f)
-            ch->gain = p->m_volume;
         float v = ch->gain;
         if (!ch->noScale)
             v *= g_audio4A1EF0;

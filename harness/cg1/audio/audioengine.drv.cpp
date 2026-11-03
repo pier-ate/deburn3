@@ -340,7 +340,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 38: return ((CSoundMgr *)g_mgr)->OpenEngine(a, b, 0, 1);   // 0x1352bc (this=EDI, four pushes)
     case 39: { CPlayerChannel ch; ch.Init(a, out, b); return ch.m2c; }   // 0x1CD23C (this=EAX, obj=EDI, two pushes)
     case 37: ((CSoundMgr *)g_mgr)->PauseVoices(); return 0;
-    case 70: PlaceVoice((SVoice *)out, (const SEmitterPlace *)(out + 0x40)); return 0;   // 0x1CA9A0
+    // 0x1CA9A0: the game calls it from 0x13F3F0 and 0x159060 with a stack CSoundParams (both args pushed);
+    // one call site with a computed pointer let LTCG pass `place` in EBX (esc388).
+    case 70: { CSoundParams sp; sp.m_volume = f; PlaceVoice((SVoice *)out, (const SEmitterPlace *)&sp); return 0; }
+    case 72: return (int)&PlaceVoice;
     case 71: { CSoundParams sp; StartChannel((CPlayerChannel *)out, &sp); return 0; }   // 0x1CAE30
     case 36: return ((CSoundMgr *)g_mgr)->IsIdle();   // 0x13566D (this=ESI)
     case 29: return g_voice2.Func_1CB900b();

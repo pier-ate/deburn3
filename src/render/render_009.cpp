@@ -345,6 +345,11 @@ struct SLightTypeA
 // NONMATCHING (97.3%): case 2 loads g_currentView into EAX (game: ECX), which rotates the scratch
 // registers of case 2 and the default case; cases 6/10/default compute `lea` before `add esp,8`
 // (game: after), so 6/9/10 cross-jump into the default's add/push.
+// esc388: the root is the register of the shared `push` before SetPixelShaderConstant: the game's case 2
+// and default join at `push ecx` (both compute &pc into ECX), every other arm pushes EAX and jumps past it;
+// ours computes EAX in all arms, so 6/10 merge one block deeper. The game also loads g_currentView (ECX)
+// and m_target (EAX) before case 2's 0.5f / env loads. Tried: `CViewTarget *target = g_currentView->m_target`
+// hoisted to the top of case 2 (no change, 108).
 void CLightVolume::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;
