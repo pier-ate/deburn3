@@ -43,7 +43,9 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 // FUNCTION: 0x0019aac0 (NONMATCHING)
 // Differs: SSE register assignment and scheduling only (frame 0xfc, this=ECX, calls and stores agree):
 // the game keeps `lift` in XMM4 across the corners and multiplies the cross terms in the other order.
-// Tried: lift declared after the scaling (worse), pose pointer re-read for the last corner only,
+// Tried: esc387 a local cross with the two mulps as separate statements (identical, 108), lift declared
+// right after the cross (135, though the cross mulps then come out in the game's order);
+// lift declared after the scaling (worse), pose pointer re-read for the last corner only,
 // NormaliseFast as a call (unresolved), inline_depth(0) over the whole body (kills the vector inlines).
 // Draws the light's glow: a camera-facing-ish quad of 10 x 5 units around the light (centre lifted
 // by 11 on Y), textured with `material` and tinted with `colour`, as a four-vertex triangle strip

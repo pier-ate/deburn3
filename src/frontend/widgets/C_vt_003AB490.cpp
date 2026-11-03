@@ -473,7 +473,7 @@ void Func_C8A60(int newState, CB3HeadingComponent *heading)
 
 // FUNCTION: 0x000c8bf0
 // Shows the arrow `dir` (0-2) once the title has reached state 3 and records the new state.
-void CB3HeadingComponent::SetArrow(int dir, short value)
+void CB3HeadingComponent::SetArrow(int dir, int value)
 {
     if (m_active && Raw<signed char>(0x26) == 3) {
         if (dir < 0)
@@ -494,7 +494,7 @@ void CB3HeadingComponent::SetArrow(int dir, short value)
         }
     store:
         Raw<signed char>(0x26) = (signed char)dir;
-        Raw<short>(0x24) = value;
+        Raw<short>(0x24) = (short)value;
     }
 }
 

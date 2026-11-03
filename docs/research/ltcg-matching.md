@@ -9255,3 +9255,30 @@ Unpack call site. 0x615D0: swapping the flagB arms is 99 (was 60).
   or byte-offset index forms for the inlined BlendKeys 113, base pointer read first 108 (not kept). 0x1B24A0,
   0x1C35B0, 0x4AE40 slot roles: declaration orders change nothing or get worse.
 
+## esc387: masked global addresses hide wrong fields; loads before aliasing stores; `ready || m` stores (2026-11-03)
+
+- **The harness masks absolute data addresses, so a read of the wrong field of a global scores 0.** C_vt_003ABE3C::Slot0
+  0x87DE0 switched on `g_frontEndRequest.m_1c` (+0x1C, 0x463C94); the game reads `[0x463D40]` (+0xC8). The diff showed
+  the switch rows as equal (`mov eax,[0x463d40]` | `mov eax,[0x10033f34]`). Check each absolute operand of a
+  NONMATCHING function against the game by its offset from the symbol base (`xbedis.py`), not with the diff; datacheck
+  only runs on MATCHes. A neighbour in the same TU (line 228, `+0xC4`) already read the field by offset, which was the hint.
+  Behaviour fix, no score change.
+- **A narrow param the caller pushes as a full dword load is an `int` param.** The game's only call of SetArrow 0xC8BF0
+  loads `mov edx,[0x463c90]; push edx`; with `short value` ours zero-extends a word (`xor edx,edx; mov dx,[..]`). With
+  `int value` (body `Raw<short>(0x24) = (short)value`) the callee still matches (C_vt_003AB490 7/13 MATCH unchanged).
+- **One store fed by `mov al,1` / `xor al,al` arms joined by jumps** (the true arm falls into the `mov al,1` of the
+  `||` test) = `bool ready = a && !b; dst = ready || m;`, not an if/else that stores in each arm (118) nor `m != 0`
+  through a char read (setne, 121): 0x87DE0 115 -> 100.
+- **Loads the game issues before stores through a possibly aliasing pointer come first in the source.** C_vt_003AB580::Setup
+  0xCD350 reads left/top (and adds 1.0) before it zeroes `bar->u/v` (bar is a pointer loaded from memory, so the
+  stores could alias the rect), and divides for texScale after: declaring `CVec2 barTop(v->left, v->top + 1.0f)` and the
+  two zero stores before `texScale` gives 111 -> 80 (barTop then texScale before the stores 99; texScale first 119).
+- **A small constant-trip loop the game unrolls:** call a `__forceinline` per-iteration helper four times, and pass it the
+  one temporary the game reuses (CLightRig::GetShaderLighting 0x1C8F70: the ambient/sun CVec4 reused for each light keeps
+  the game's two slots, frame 0x2c; a fresh CVec4 per light shares its slot with the lane copy, frame 0x1c, 132): 114 -> 111.
+- **Negative.** 0xB1EA0: explicit row pointers advanced in the for header 213, cells at row scope 23 (19 kept).
+  0x19AAC0: the cross product's two mulps as separate intrinsic statements is identical (statement order of intrinsics
+  does not steer the scheduler); lift after the cross 135. 0x3C0D0: moving `p` below the disc maths (124) or the
+  pos/vel copies above it (128) does not bring pos into EAX. 0x1C8F70: a by-value MakeColour(r, g, b, a) helper 287;
+  memcpy for the CVec4 -> SColour4 copies identical.
+

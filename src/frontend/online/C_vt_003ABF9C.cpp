@@ -200,7 +200,7 @@ static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int co
 }
 
 extern CVec4 g_feItemColour;  // 0x00557880
-// FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (NONMATCHING esc385 105 -> 19: the rows are table rows 2..shown+2 of the screen's row tables (cells +0x40, texts +0xB10, callbacks +0xD38, icons +0xBA0, the first two rows are the header) in a `for (row = 2; row < shown + 2; row++, first++)` (first++ in the header, not the body: 75 -> 23), the fifth arm is `else if (col == 4)` (the game tests it), texts declared before cells (setup order). Left: only the end-of-row strength-reduced pointer increments: game cells, icons, texts, callbacks then first; ours texts, cells, icons, callbacks. Tried: icon pointer declared at the top (after cells 30, after cb 24), `first++, row++` (71: cells first but first++ moves in, esi reload at loop head); earlier: per-column callback address vs row base, bases at 0x3B0/0xB40/0xDC0 with negative offsets, a do-while over `left`)
+// FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (NONMATCHING esc385 105 -> 19: the rows are table rows 2..shown+2 of the screen's row tables (cells +0x40, texts +0xB10, callbacks +0xD38, icons +0xBA0, the first two rows are the header) in a `for (row = 2; row < shown + 2; row++, first++)` (first++ in the header, not the body: 75 -> 23), the fifth arm is `else if (col == 4)` (the game tests it), texts declared before cells (setup order). Left: only the end-of-row strength-reduced pointer increments: game cells, icons, texts, callbacks then first; ours texts, cells, icons, callbacks. Tried: esc387 explicit row pointers advanced in the for header in the game's order (213), cells hoisted to the row scope (23); icon pointer declared at the top (after cells 30, after cb 24), `first++, row++` (71: cells first but first++ moves in, esi reload at loop head); earlier: per-column callback address vs row base, bases at 0x3B0/0xB40/0xDC0 with negative offsets, a do-while over `left`)
 // Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
 // prompt and returns false; otherwise it clamps the list view and (re)opens the list widget.
@@ -228,10 +228,10 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
     int shown = Min(5, RankQueryCount(g_netSession.m_lobby.m_rankQuery));
     {
         for (int row = 2; row < shown + 2; row++, first++) {
+            char *cells = self + 0x90 + row * 0x190;
             for (int col = 0; col < 5; col++) {
                 char field[0x20];
                 unsigned short **texts = (unsigned short **)(self + 0xB18 + row * 0x14);
-                char *cells = self + 0x90 + row * 0x190;
                 void **cb = (void **)(self + 0xD48 + row * 0x3C);
                 if (col == 0) {
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))

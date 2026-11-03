@@ -210,7 +210,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
 void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
 // 0xC8BF0 SetArrow: this=EBX, dir/value on the stack, ret 8.
-void CB3HeadingComponent::SetArrow(int dir, short value)
+void CB3HeadingComponent::SetArrow(int dir, int value)
 {
     ALIGN_NEED();
     CONV_STACK(dir);

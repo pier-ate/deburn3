@@ -381,21 +381,15 @@ void Func_88720()
 // The pick-list help text of the screen (0x46889C, one entry).
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-// FUNCTION: 0x00087de0 (NONMATCHING the `and esp,-8` frame, call set-ups and branch layout match; the game holds the zero constant in ECX only up to the SetHelp call and tests later bytes with `mov al,[m]; test al,al` / immediate 0, ours keeps zero in EBX for the whole body (cmp [m],bl; mov [edi+4d],bl; sub eax,ebx); tried: if/else vs `ready || m_48`, bool local init-false, stand-ins with ALIGN_NEED on SetHelp/SetArrow/Release)
+// FUNCTION: 0x00087de0 (NONMATCHING esc387 115 -> 100 with a BEHAVIOUR FIX: the arrow switch reads 0x463D40 (g_frontEndRequest+0xC8), not m_1c (+0x1C); SetArrow's value is an int (the game pushes the full dword at +0x18); `ready = a && !b; w0D80.AC = ready || m_48;` (the game's shared `mov al,1` store; if/else arms 118, a char `!= 0` setne 121); help text stored before list.pos (game order). Left: ours stores the constant per path instead of one `mov [m],al`, and the zero register. Earlier: the `and esp,-8` frame, call set-ups and branch layout match; the game holds the zero constant in ECX only up to the SetHelp call and tests later bytes with `mov al,[m]; test al,al` / immediate 0, ours keeps zero in EBX for the whole body (cmp [m],bl; mov [edi+4d],bl; sub eax,ebx); tried: if/else vs `ready || m_48`, bool local init-false, stand-ins with ALIGN_NEED on SetHelp/SetArrow/Release)
 // Per frame while the screen runs (phase 5): shows or hides the help text when the status flag
 // changes, then (nobody on the pick list) resets the arrow and updates the active online player.
 void C_vt_003ABE3C::Slot0()
 {
     CONV_ALIGN_NEED();
     CMaskScreenView *view = (CMaskScreenView *)this;
-    bool ready;
-    if (g_widgetMgr.m_w6620.m_active && !RawAt<bool>(&g_widgetMgr.m_w6620, 0x204)) {
-        ready = true;
-        RawAt<bool>(&g_widgetMgr.m_w0D80, 0xAC) = true;
-    } else {
-        ready = false;
-        RawAt<bool>(&g_widgetMgr.m_w0D80, 0xAC) = view->m_48;
-    }
+    bool ready = g_widgetMgr.m_w6620.m_active && !RawAt<bool>(&g_widgetMgr.m_w6620, 0x204);
+    RawAt<bool>(&g_widgetMgr.m_w0D80, 0xAC) = ready || view->m_48;
     if (g_feScreenPhase != 5)
         return;
     if (view->m_48 != g_feFlag_55927D) {
@@ -403,8 +397,8 @@ void C_vt_003ABE3C::Slot0()
         if (view->m_48) {
             RawAt<short>(&g_widgetMgr.m_w0A98, 0x24) = 0xC1;
             const unsigned short *help = g_textBank->strings[0xC1];   // esc142 help-bar form
-            g_fe_46889C.list.pos = 0;
             g_fe_46889C.text = help;
+            g_fe_46889C.list.pos = 0;
             g_fe_46889C.list.count = 1;
             g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
         } else {
@@ -422,7 +416,7 @@ void C_vt_003ABE3C::Slot0()
     }
     if (view->m_4d) {
         int dir;
-        switch (g_frontEndRequest.m_1c) {
+        switch (*(int *)((char *)&g_frontEndRequest + 0xC8)) {     // esc387: 0x463D40, not m_1c
         case 0:
             dir = 0;
             break;
@@ -436,7 +430,7 @@ void C_vt_003ABE3C::Slot0()
             dir = g_fe_463D57;
             break;
         }
-        g_widgetMgr.m_w0A98.SetArrow(dir, (short)RawAt<int>(&g_frontEndRequest, 0x18));
+        g_widgetMgr.m_w0A98.SetArrow(dir, RawAt<int>(&g_frontEndRequest, 0x18));
         view->m_4d = false;
     }
     view->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);

@@ -6,7 +6,21 @@ static inline float Lane(__m128 v, int i)
     return v.m128_f32[i];
 }
 
-// FUNCTION: 0x001c8f70  (NONMATCHING: instruction scheduling only. The game hoists the first three loads of each colour ahead of the stores into the temporary; here each load is followed by its store)
+// One light's colour transposed into lane i of the four channel registers. The game unrolls the
+// four lights and reuses the ambient/sun temporary for each (one slot, the lane copy in a second).
+static __forceinline void LightColumn(CShaderLighting *out, CVec4 &l, const SRigColour &c, int i)
+{
+    l.x = c.r;
+    l.y = c.g;
+    l.z = c.b;
+    l.w = c.a;
+    out->m_lights[0][i] = Lane(l.v, 0);
+    out->m_lights[1][i] = Lane(l.v, 1);
+    out->m_lights[2][i] = Lane(l.v, 2);
+    out->m_lights[3][i] = l.w;
+}
+
+// FUNCTION: 0x001c8f70  (NONMATCHING esc387 114 -> 111: the game unrolls the light loop and reuses `c` for every light (LightColumn x4 on the same CVec4; a loop is not unrolled, a fresh CVec4 per light shares its slot with the lane copy, frame 0x1c, 132). Left: scheduling only: the game hoists the first three loads of each colour ahead of the stores into the temporary; here each load is followed by its store. Tried esc387: by-value MakeColour(r, g, b, a) helper (287), memcpy for the ambient/sun copies (identical))
 void CLightRig::GetShaderLighting(CShaderLighting *out) const
 {
     CVec4 c;
@@ -22,15 +36,8 @@ void CLightRig::GetShaderLighting(CShaderLighting *out) const
     c.w = m_sun.a;
     out->m_sun = *(const SColour4 *)&c;
 
-    for (int i = 0; i < 4; i++) {
-        CVec4 l;
-        l.x = m_lights[i].r;
-        l.y = m_lights[i].g;
-        l.z = m_lights[i].b;
-        l.w = m_lights[i].a;
-        out->m_lights[0][i] = Lane(l.v, 0);
-        out->m_lights[1][i] = Lane(l.v, 1);
-        out->m_lights[2][i] = Lane(l.v, 2);
-        out->m_lights[3][i] = l.w;
-    }
+    LightColumn(out, c, m_lights[0], 0);
+    LightColumn(out, c, m_lights[1], 1);
+    LightColumn(out, c, m_lights[2], 2);
+    LightColumn(out, c, m_lights[3], 3);
 }

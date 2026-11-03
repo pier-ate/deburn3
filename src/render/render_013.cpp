@@ -4,7 +4,7 @@
 
 extern const CVec4 kParticleColourScale;        // 0x003FBEE0 {0.5, 0.5, 0.5, 0}
 
-// FUNCTION: 0x0003c0d0 ?AddParticle@CShapeParticlePool@@ (NONMATCHING: LTCG passes pos on the stack, the game in EAX; esc228 declaration orders (stack colour/size/time first, then the register params in 6 orders): every stack-first order 114, the old order 116, pos stays on the stack in all: the body decides (the game copies pos.x via EBX and y/z via XMM4/XMM3, interleaved with the disc maths); height XMM4 vs the game's XMM5; best score 114)
+// FUNCTION: 0x0003c0d0 ?AddParticle@CShapeParticlePool@@ (NONMATCHING: LTCG passes pos on the stack, the game in EAX; esc228 declaration orders (stack colour/size/time first, then the register params in 6 orders): every stack-first order 114, the old order 116, pos stays on the stack in all: the body decides (the game copies pos.x via EBX and y/z via XMM4/XMM3, interleaved with the disc maths); height XMM4 vs the game's XMM5; esc387: p computed after disc (124) and the pos/vel copies before the vy maths (128) both leave pos on the stack; best score 114)
 // The body logic matches (bounce test, ring-buffer wrap); the differences follow from where pos
 // lives: the game keeps it in ESI and copies pos/vel with EBX plus XMM3/XMM4 because it runs out
 // of integer registers. Tried: struct vs memberwise copies, 5 parameter orders, a driver shaped

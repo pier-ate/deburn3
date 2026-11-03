@@ -29,7 +29,7 @@ struct CTallyTextView
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000cd350 ?Setup@C_vt_003AB580@@QAE_NPBUCVec2f@@0@Z (NONMATCHING the head through the Alloc loop matches; after it the game hoists 1.0 (XMM0), 0 (XMM2) and (R-L)*32 (XMM6) before the text-heap bumps and other XMM numbers (frame now 0x18 like the game: esc47 put pos/pivot in a block so they share the dead bar-temporary slots); tried: CVec2f struct copies for the rect, texScale before the heap, u/v scale temporaries, early barX/barY, pivot hoisted)
+// FUNCTION: 0x000cd350 ?Setup@C_vt_003AB580@@QAE_NPBUCVec2f@@0@Z (NONMATCHING esc387 111 -> 80: the game reads left/top (top + 1.0, sharing texScale's 1.0) and zeroes u/v BEFORE it divides for texScale, so `barTop` and the two zero stores come before `texScale`, all after the heap bumps (barTop then texScale before the stores 99; texScale before barTop 119). Left: XMM numbers only (game 0.5 = XMM5, midY = XMM4, grid width = XMM6; ours XMM6/XMM5/XMM4), the h*0 load order and the push order of SetPromptText's args. Frame 0x18 like the game (esc47: pos/pivot in a block). Tried before: CVec2f struct copies for the rect, texScale before the heap, u/v scale temporaries, early barX/barY, pivot hoisted)
 // Lays the tally widget out in the rectangle (a = top-left, b = size): six sprites (title text,
 // two names, two numbers, a backing bar) and the two number buffers; LayoutTexts fills them.
 bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
@@ -46,7 +46,6 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     CFeSpriteDef **slot = sprites;
     for (int i = 0; i < 6; i++)
         *slot++ = g_feTexDict.Alloc(tex, layer);
-    float texScale = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     unsigned short *text = g_feTextHeap;
     g_feTextHeap += 16;
     v->numbers[0] = text;
@@ -55,13 +54,15 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     v->numbers[1] = text;
 
     CHudSprite *bar = (CHudSprite *)m_sprites[5];
+    CVec2 barTop(v->left, v->top + 1.0f);
     bar->u = 0.0f;
     bar->v = 0.0f;
+    float texScale = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float scaleV = texScale * 19.0f;
     float scaleU = texScale * 38.0f;
     bar->u = scaleU / v->width * v->height;
     bar->v = scaleV / v->width * v->height;
-    bar->pos = CVec2(v->left, v->top + 1.0f) - CVec2(v->width, v->height) * CVec2(0.0f, 0.0f);
+    bar->pos = barTop -CVec2(v->width, v->height) * CVec2(0.0f, 0.0f);
     bar->size = *(const CVec2 *)&v->extent;
     bar->colour = *(const CVec4 *)g_feCameraTarget;
     bar->draw = HudDrawBar;
