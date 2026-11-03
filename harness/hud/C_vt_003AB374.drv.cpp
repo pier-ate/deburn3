@@ -21,7 +21,7 @@ bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-CTexture      *g_hudBarTexture;         // 0x00464658
+CTexture      *g_feTexture464658;       // 0x00464658 (esc389: was g_hudBarTexture, hudbar.h's 0x46093C)
 CVec2          g_uvTopLeft;             // 0x0056FD98
 CVec2          g_uvBottomRight;         // 0x0056FDA0
 const int      g_messageTextIds[16] = { 0x697, 0x699 };    // 0x0039E978

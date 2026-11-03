@@ -5009,6 +5009,7 @@ address,name,kind,convention,confidence,source,notes
 0x000C1ED0,CB3ChatDisplayComponent::Func_C1ED0,function,thiscall_edx_text_stack_this_tag_ret8,medium,p384_fron,appends wrapped text line to the 10-row log scrolling rows up; tag + colon in short column
 0x00098050,COnlineScreen3ABE54::Activate,func,this=stack ret 4,likely,p385_fron,keyboard screen activation; NONMATCHING
 0x0006B920,C_vt_003AC1C4::OnMessage,func,thiscall this=ecx ret 0x10,likely,p385_fron,message sequence state at g_menuFlow+0x240; NONMATCHING layout
+0x00463C9C,g_frontEndRequest.m_24,data,int,low,esc389,read only by 0x87600 (screens_026)
 0x00463D40,g_frontEndRequest.m_c8,data,int,low,esc387,arrow direction 0-2 switched on by C_vt_003ABE3C::Slot0 0x87DE0
 0x00463D4C,g_fe_463D4C,data,,likely,p385_fron,byte read by C_vt_003AC1C4::OnMessage
 0x00463D52,g_fe_463D52,data,,likely,p385_fron,byte read by C_vt_003AC1C4::OnMessage ENTER

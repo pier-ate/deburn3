@@ -1469,7 +1469,7 @@ void COnlineScreen3ABF94::PollBrowseInput()
         m_pos++;
 }
 
-// FUNCTION: 0x000932b0 ?Func_932B0@COnlineScreen3ABF94@@QAEXXZ (NONMATCHING)
+// FUNCTION: 0x000932b0 ?Func_932B0@COnlineScreen3ABF94@@QAEXXZ (NONMATCHING esc389 BEHAVIOUR FIX: the third prompt's buttons are g_promptButtons[7] (0x3EBCD0, the game also reads [2] 0x3EBCA8 and [0] 0x3EBC98), not [4]; score 153 unchanged)
 // Real extent 0x932B0-0x93845 (the start list's false start at 0x93500 lies inside it). The
 // accept action of the browse list: switch on the selected entry's value (17-entry jump table at
 // 0x93848; 6 and 16 share an arm) that starts the matching buddy/lobby request and opens its
@@ -1639,10 +1639,10 @@ void COnlineScreen3ABF94::Func_932B0()
         {
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[4].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[4].first]];
-            if (g_promptButtons[4].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[4].second]];
+            if (g_promptButtons[7].first <= 9)        // esc389: the game reads 0x3EBCD0 = [7] (prompt 7)
+                button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
+            if (g_promptButtons[7].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
             g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
         }
         return;

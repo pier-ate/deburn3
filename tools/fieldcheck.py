@@ -19,6 +19,28 @@ same mnemonic reports:
           so 0xE3F20's two constants stored to each other's field scored the same as the right body).
           tools/datacheck.py --nonmatching runs the full data-operand check (globals, strings, literals) on these.
 
+  ABSFIELD (esc389) an absolute data operand (`[abs]`, `[idx*s + abs]`, or an immediate address `push/mov r, abs`)
+          whose object is the same on both sides but the offset differs: ours is resolved to `symbol + offset`
+          through the harness map, the symbol to its game address (config/symbols.csv and `// 0x...` comments via
+          datacheck.expected_addresses; the TU's own src file overrides, its drivers only fill missing names), and
+          that + offset is compared with the game's operand. harness.py masks these addresses, so the rows score as
+          equal: 0x87DE0 / 0x87600 read g_frontEndRequest.m_1c where the game reads +0xC8 / +0x24.
+  ABSSYM  (esc389) the same, but the game's operand lies in another known object (nearest symbols.csv/comment
+          address at or below it): a wrong global, or a wrong array index past the object (g_promptButtons[0] for
+          [7] is ABSFIELD; g_hudBarTexture 0x46093C for 0x464658 is ABSSYM).
+          Not compared: literals/strings/vtables (FLOAT, datacheck), our symbols with no known game address, offsets
+          past a known size, game .rdata constants equal to ours (a named const vs the pool), and rows with a FLOAT
+          finding. Extra hidden classes (shown with --all): `static` = a large offset into an object of unknown
+          size far from the game's operand, or a game object the TU defines that our map does not name (maps list
+          no statics: function-local statics land after the previous symbol); `ea-same` for an immediate pointer
+          whose accesses reach the same fields from another anchor (anchor_same); `swap` for an exchanged access
+          (the multiset test), on identical-register rows only when it is not a 2-cycle (alignment drift over a run
+          of similar accesses) or when a neighbouring exchanged row has the same register operand (commutative sums,
+          x87 product chains), or when the game accesses our object within 3 instructions. `shift` (visible): two or
+          more findings with the same delta, a wrong index or a mis-annotated object. The detail ends with [new]
+          (neither object occurs on the other side: the strongest signature), [both], or which side has the other's.
+          --abs (= --kinds ABSFIELD ABSSYM) lists only these; --no-abs skips them.
+
 Per function: `other` = rows that differ in some other way (different/missing/extra/moved instructions, other
 operand differences) and `flagged` = findings. Functions whose only non-register differences are the findings come
 first (other == 0, the cheapest wins), then by fewer `other`, then more findings. `conf`: `hi` when a neighbouring
@@ -98,7 +120,287 @@ def imm_ops(ins):
     return [o.imm & mask for o in ins.operands if o.type == X86.X86_OP_IMM]
 
 
-def classify(oi, ni, orig, img, orig_img, new_img, maxdelta):
+DECL_ADDR = re.compile(r"^((?:static\s+|extern\s+)?[A-Za-z_][^;]*);\s*//\s*(.*)$")
+COMMENT_ADDR = re.compile(r"\b(?:0x)?0*([0-9A-Fa-f]{5,6})\b")
+
+
+def decl_addresses(line):
+    """[(identifier, va)] of one file-scope declaration line with an address comment: `T name; // 0x...`, also
+    `T a, b, c; // 0xA / 0xB / 0xC` (one address per declarator, else nothing)."""
+    m = DECL_ADDR.match(line)
+    if not m or "(" in re.sub(r"\{[^}]*\}|\[[^\]]*\]", "", m.group(1).split("=")[0]):
+        return []                                   # a function declaration / prototype
+    decl = m.group(1)
+    while True:                                     # drop initialisers' nested braces and brackets
+        d2 = re.sub(r"\{[^{}]*\}|\[[^\[\]]*\]|\([^()]*\)", "", decl)
+        if d2 == decl:
+            break
+        decl = d2
+    names = []
+    for part in decl.split(","):
+        part = part.split("=")[0].strip()
+        mm = re.search(r"([A-Za-z_]\w*)\s*$", part)
+        if not mm:
+            return []
+        names.append(mm.group(1))
+    if re.match(r"\s*(?:0x)?[0-9A-Fa-f]+\s*(?:-ish|\?|~)", m.group(2)) or m.group(2).lstrip().startswith(("~", "near", "about")):
+        return []                                   # an approximate address
+    addrs = [int(x, 16) for x in COMMENT_ADDR.findall(m.group(2).split("(")[0]) if re.search(r"\d", x)]
+    if not addrs or (len(names) > 1 and len(addrs) != len(names)):
+        return []
+    return list(zip(names, addrs if len(names) > 1 else addrs[:1]))
+
+
+def file_addresses(files):
+    """(esc389) {identifier: game va} from the file-scope `T name; // 0x...` lines of a TU's own files (src + its
+    drivers): they win over the tree-wide map, where one identifier (a file static, a driver stand-in) can carry
+    another TU's address."""
+    out = {}
+    for f in files or ():
+        try:
+            lines = open(f, encoding="utf-8", errors="replace").read().split("\n")
+        except OSError:
+            continue
+        for line in lines:
+            if line[:1] in (" ", "\t", "/", "#", "}", "{"):
+                continue
+            for name, va in decl_addresses(line):
+                if datacheck.DATA_RANGE[0] <= va < datacheck.DATA_RANGE[1]:
+                    out[name] = va
+    return out
+
+
+class AbsMap:
+    """(esc389) Absolute data operands, ours and the game's, as `object + offset`.
+
+    Ours: the harness map's nearest data symbol at or below the address (datacheck.Image.resolve) and that symbol's
+    game address (datacheck.expected_addresses: config/symbols.csv, `// 0x...` comments in src/ and include/,
+    overridden by the TU's own files). The game's: the nearest known object at or below the address (the same map,
+    reversed). `img` needs resolve/next_symbol/before/text (datacheck.Image); tests pass a stand-in."""
+
+    def __init__(self, img, exp=None, sizes=None, local=None):
+        self.img = img
+        self.exp = dict(datacheck.expected_addresses() if exp is None else exp)
+        self.exp.update(local or {})
+        self.local = set(local or ())
+        self.orig = None            # the game Xbe, for same_constant
+        self.hints = {}             # (game va, our va) -> 'static' (see verdict)
+        self.sizes = datacheck.sizes() if sizes is None else sizes
+        rev = {}
+        for k, v in sorted(self.exp.items()):
+            rev.setdefault(v, k)
+        self.rev = sorted(rev.items())
+        self.rev_va = [v for v, _ in self.rev]
+
+    def ours(self, b):
+        """(name, offset, game va it stands for) of our address b, or None (literal, string, vtable, unknown)."""
+        if self.img.text[0] <= b < self.img.text[1]:
+            return None
+        sym, off = self.img.resolve(b)
+        if sym is None or sym.startswith(("__real@", "??_C@", "??_7", "__xmm@", "__mask@")):
+            return None
+        name = datacheck.ident(sym)
+        if name is None or name not in self.exp:
+            return None
+        size = self.sizes.get(name)
+        if size and off >= size:
+            return None             # past our object: an unlisted static LTCG placed after it (maps list no statics)
+        if not size and off >= datacheck.BIG_OFFSET:
+            return None             # the same, size unknown
+        return name, off, self.exp[name] + off
+
+    def game(self, a):
+        """(name, offset) of the nearest known game object at or below a (within 0x4000), or (None, 0)."""
+        import bisect
+        i = bisect.bisect_right(self.rev_va, a) - 1
+        if i < 0 or a - self.rev[i][0] >= 0x4000:
+            return None, 0
+        return self.rev[i][1], a - self.rev[i][0]
+
+    def explained(self, a, b):
+        """datacheck.check's exceptions: `array - k` of the next object, an earlier object + offset (a stand-in array
+        declared smaller than the game's ran into the next harness global)."""
+        nxt = self.img.next_symbol(b)
+        if nxt and nxt[0] - b <= 0x20:
+            n = datacheck.ident(nxt[1])
+            if n in self.exp and self.exp[n] - (nxt[0] - b) == a:
+                return True
+        return any(self.exp.get(datacheck.ident(s)) is not None and self.exp[datacheck.ident(s)] + (b - sa) == a
+                   for sa, s in self.img.before(b, 8))
+
+    def same_constant(self, a, b, size):
+        """Game operand in .rdata (read-only constants) and ours a read-only object with the same bytes: the same
+        constant from another place (a named const vs the LTCG pool), not a wrong object. Needs orig (set by main)."""
+        if self.orig is None or not RDATA[0] <= a < RDATA[1] or size not in (1, 2, 4, 8, 16):
+            return False
+        if not getattr(self.img, "readonly", lambda v: False)(b):
+            return False
+        try:
+            og = self.orig.read_va(a, size)
+        except ValueError:
+            return False
+        return og == self.img.read(b, size)
+
+    def key(self, b):
+        """Comparable key of our address (for the swap multiset): ('A', the game va it stands for)."""
+        r = self.ours(b)
+        return ("A", r[2]) if r else None
+
+    def verdict(self, a, b):
+        """(kind, detail) for the game address a against our address b, or None when they agree or cannot be
+        compared. ABSFIELD: our symbol is the game's object, another offset; ABSSYM: another object."""
+        if not datacheck.DATA_RANGE[0] <= a < datacheck.DATA_RANGE[1]:
+            return None
+        r = self.ours(b)
+        if r is None:
+            return None
+        name, off, want = r
+        if want == a or self.explained(a, b):
+            return None
+        base = self.exp[name]
+        size = self.sizes.get(name)
+        gname, goff = self.game(a)
+        # datacheck's WRONG? rule: a large offset into an object of unknown size, far from the game's operand, is
+        # usually a static (function-local or file-scope) the map does not list, placed after `name`: `static`.
+        # So is a game operand whose object the TU itself defines with an address but our map does not name.
+        sure = off == 0 or (size and off < size) or abs(a - want) <= 0x100
+        exact = gname is not None and goff == 0
+        if not sure and not (exact and gname in self.img.names):
+            self.hints[(a, want)] = "static"
+        elif gname is not None and gname != name and gname in self.local and gname not in self.img.names:
+            self.hints[(a, want)] = "static"
+        if gname == name or (size and base <= a < base + size) or (gname is None and 0 <= a - base < 0x1000):
+            return "ABSFIELD", f"{name}+{off:#x} vs game +{a - base:#x} (orig {a:#x}, ours = {want:#x})"
+        g = f"{gname}+{goff:#x}" if gname else "?"
+        return "ABSSYM", f"{name}+{off:#x} = {want:#x} vs game {g} (orig {a:#x})"
+
+
+def abs_operands(ins, img_range):
+    """Absolute image addresses an instruction uses: [(kind, address, index scale)] with kind 'M' for a memory
+    operand with no base register (an index is allowed: `[eax*4 + table]`), 'I' for an immediate (`push offset g_x`,
+    `mov ecx, offset g_x`)."""
+    out = []
+    if ins.mnemonic == "call" or ins.mnemonic.startswith("j"):
+        return out
+    for o in ins.operands:
+        if o.type == X86.X86_OP_MEM and not o.mem.base:
+            v = o.mem.disp & 0xFFFFFFFF
+            if img_range[0] <= v < img_range[1]:
+                out.append(("M", v, o.mem.scale if o.mem.index else 0))
+        elif o.type == X86.X86_OP_IMM:
+            v = o.imm & 0xFFFFFFFF
+            if img_range[0] <= v < img_range[1]:
+                out.append(("I", v, 0))
+    return out
+
+
+def classify_abs(oi, ni, absmap, orig_img, new_img):
+    """(esc389) ABSFIELD / ABSSYM findings for one aligned pair of the same mnemonic and operand shape."""
+    if absmap is None:
+        return []
+    ao, an = abs_operands(oi, orig_img), abs_operands(ni, new_img)
+    if len(ao) != len(an):
+        return []
+    out = []
+    for (ko, a, so), (kn, b, sn) in zip(ao, an):
+        if ko != kn or so != sn:
+            continue
+        if absmap.same_constant(a, b, mem_op(oi).size if ko == "M" else 8):
+            # (an immediate: the address of a const object, e.g. a function-local `static const CgsID` that our map
+            # does not list, passed by pointer: 0x151B70 kLoopSoundId vs 0x39CB38; 8 equal bytes)
+            continue        # the same constant read from another const object (g_k3A1248 vs the pool): FLOAT's domain
+        v = absmap.verdict(a, b)
+        if v:
+            out.append((v[0], v[1], ("A", a), absmap.key(b)))
+    return out
+
+
+ABS_KINDS = ("ABSFIELD", "ABSSYM")
+RDATA = (0x36B7C0, 0x3B2360)        # the game's .rdata (its constants: named const objects + the LTCG float pool)
+
+
+def reg_operand(ins):
+    """The operand text of an instruction other than its memory/immediate address operand (`xmm1` of
+    `movss [A], xmm1`, `ecx` of `add ecx, [A]`), or None."""
+    parts = [p.strip() for p in ins.op_str.split(",")]
+    regs = [p for p in parts if "[" not in p and not p.startswith("0x") and not p.isdigit()]
+    if not regs and ins.mnemonic in ("fadd", "fmul"):
+        return "st0"                # x87 `fmul [A]` ... `fmul [B]`: the product chain on st(0) (0x115130)
+    return regs[0] if len(regs) == 1 else None
+
+
+def anchor_eas(insns, k, val, window=60):
+    """(esc389) Effective addresses reached through the register that instruction k loads with the absolute value
+    `val` (`mov ecx, 0x731FC4`, `lea`, `add edi, imm`): {(address, index scale)} of the memory operands based on it in
+    the next `window` instructions, following add/sub imm and inc/dec, until it is overwritten (or a call clobbers
+    it). Linear like track(); None when the instruction does not load a full register."""
+    ins = insns[k]
+    if not ins.operands or ins.operands[0].type != X86.X86_OP_REG:
+        return None
+    r = ins.reg_name(ins.operands[0].reg)
+    if r not in GPR or r in STACK_REGS:
+        return None
+    off, eas = 0, set()
+    for x in insns[k + 1:k + 1 + window]:
+        if x.mnemonic == "ret":
+            break
+        for o in x.operands:
+            if o.type == X86.X86_OP_MEM and o.mem.base and x.reg_name(o.mem.base) == r:
+                eas.add((val + off + sdisp(o.mem.disp), o.mem.scale if o.mem.index else 0))
+        if x.mnemonic == "call":
+            if r in ("eax", "ecx", "edx"):
+                break
+            continue
+        ops = x.operands
+        if ops and ops[0].type == X86.X86_OP_REG and SUBREG.get(x.reg_name(ops[0].reg)) == r:
+            if x.mnemonic in ("add", "sub") and len(ops) == 2 and ops[1].type == X86.X86_OP_IMM:
+                off += sdisp(ops[1].imm) * (1 if x.mnemonic == "add" else -1)
+                continue
+            if x.mnemonic in ("inc", "dec"):
+                off += 1 if x.mnemonic == "inc" else -1
+                continue
+            if x.mnemonic in ("cmp", "test", "push"):
+                continue
+            break
+    return eas
+
+
+def anchor_same(o, i, n, j, a, want):
+    """A pointer register loaded with another address of the same object whose accesses land on the same fields
+    (an induction variable anchored on another member: 0x1643B0 `mov ecx, &c[0].e[1]` against `&c[0].e[0]`)."""
+    eo, en = anchor_eas(o, i, a), anchor_eas(n, j, want)
+    if not eo or not en:
+        return False
+    common = len(eo & en)
+    return common * 2 >= min(len(eo), len(en))
+
+
+def abs_postpass(findings, absx, deltas, o):
+    """(esc389) Second look at the ABS findings of one function.
+    1. Exchanged accesses on identical-register rows are kept (two stored values / loaded operands exchanged in the
+       source: real), unless another such row within 6 game instructions uses the same register operand: then the
+       two are one commutative order (`mov ecx,[A]; add ecx,[B]` against `[B]`/`[A]`: 0x81BB0) or two stores of one
+       register exchanged (0x2EF90 g_blurTune+8/+0xC): `swap`.
+    2. Two or more findings with the same non-zero delta (game va - the game va ours stands for) that are not
+       otherwise explained are labelled `shift` (still listed): either a wrong array index (every field of the
+       element moves alike: g_promptButtons[0] for [7] in 0x72600, two rows of +0x38, a behaviour bug) or an object
+       declared at the wrong address / with a shifted layout (0x13B480: g_engineLayerCfg, g_skidGroup,
+       g_wheelSlipScale all +4, 40 rows); summarised per symbol on stdout."""
+    out = list(findings)
+    for k, i in absx.items():
+        r = reg_operand(o[i])
+        if r and any(k2 != k and abs(i2 - i) <= 6 and reg_operand(o[i2]) == r for k2, i2 in absx.items()):
+            f = out[k]
+            out[k] = f[:5] + ("swap",)
+    live = collections.Counter(d for k, d in deltas.items() if d and out[k][5] in ("hi", "lo", "near"))
+    for k, d in deltas.items():
+        f = out[k]
+        if d and f[5] in ("hi", "lo", "near") and live[d] >= 2:
+            out[k] = f[:5] + ("shift",)
+    return out
+
+
+def classify(oi, ni, orig, img, orig_img, new_img, maxdelta, absmap=None):
     """Findings for one aligned pair with the same mnemonic: [(kind, detail)]."""
     out = []
     if oi.mnemonic in ("call",) or oi.mnemonic.startswith("j"):
@@ -106,6 +408,7 @@ def classify(oi, ni, orig, img, orig_img, new_img, maxdelta):
     shape = lambda i: [(o.type, o.size) for o in i.operands]
     if shape(oi) != shape(ni):
         return out      # a store paired with a load, a byte op with a dword op: not the same access
+    out.extend(classify_abs(oi, ni, absmap, orig_img, new_img))
     om, nm = mem_op(oi), mem_op(ni)
     if om is not None and nm is not None:
         ob, nb = regname(oi, om.mem.base), regname(ni, nm.mem.base)
@@ -151,17 +454,25 @@ def classify(oi, ni, orig, img, orig_img, new_img, maxdelta):
             addr = orig_img[0] <= a < orig_img[1] or new_img[0] <= b < new_img[1]
             if not is_esp and not addr:
                 out.append(("IMM", f"{a:#x} vs {b:#x}", ("I", a), ("I", b)))
+    if any(f[0] == "FLOAT" for f in out):
+        out = [f for f in out if f[0] not in ABS_KINDS]     # a constant read: FLOAT already compares the values
     return out
 
 
-def all_keys(insns, read, img_range, text_range):
+def all_keys(insns, read, img_range, text_range, absf=None):
     """Multiset of the comparable operands of a whole function (displacements, immediates, float literal bits),
     keyed like classify's findings. A finding whose game operand also occurs on our side (and vice versa) is only
-    a reordering/swap of the same operands (two loads exchanged by the scheduler), not a wrong field."""
+    a reordering/swap of the same operands (two loads exchanged by the scheduler), not a wrong field.
+    `absf(address)` -> key or None adds the absolute data operands as ('A', game va) (esc389)."""
     c = collections.Counter()
     for i in insns:
         if i.mnemonic == "call" or i.mnemonic.startswith("j"):
             continue
+        if absf is not None:
+            for _, v, _ in abs_operands(i, img_range):
+                k = absf(v)
+                if k is not None:
+                    c[k] += 1
         m = mem_op(i)
         if m is not None:
             b, ix, d = regname(i, m.mem.base), regname(i, m.mem.index), m.mem.disp
@@ -313,7 +624,7 @@ class EA:
         return False
 
 
-def analyse(o, n, orig, img, orig_img, new_img, maxdelta, use_ea=True):
+def analyse(o, n, orig, img, orig_img, new_img, maxdelta, use_ea=True, absmap=None):
     """(findings, other) for one function. findings: [(offset, kind, detail, orig text, our text, conf)]; conf is
     hi/lo (see the module doc), `swap` when the same operand values occur on both sides (a reorder), `rebase` or
     `ea-same` (the same effective address reached through another base register value)."""
@@ -322,8 +633,8 @@ def analyse(o, n, orig, img, orig_img, new_img, maxdelta, use_ea=True):
             return orig.read_va(a, k)
         except ValueError:
             return None
-    co = all_keys(o, rd_o, orig_img, None)
-    cn = all_keys(n, img.read, new_img, None)
+    co = all_keys(o, rd_o, orig_img, None, (lambda v: ("A", v)) if absmap else None)
+    cn = all_keys(n, img.read, new_img, None, absmap.key if absmap else None)
     o_lo, o_hi = o[0].address, o[-1].address + o[-1].size
     n_lo, n_hi = n[0].address, n[-1].address + n[-1].size
     a = [harness.text(i, o_lo, o_hi) for i in o]
@@ -342,8 +653,56 @@ def analyse(o, n, orig, img, orig_img, new_img, maxdelta, use_ea=True):
     flagged = set()                 # row positions that produced a finding
     used_o, used_n = set(), set()
 
+    absx = {}                       # finding index -> exchanged on an identical-register row (see below)
+    o_abs_at = collections.defaultdict(list)    # game absolute address -> instruction indices using it
+    n_key_at = collections.defaultdict(list)    # ('A', game va ours stands for) -> our instruction indices
+    if absmap:
+        for k, ins in enumerate(o):
+            for _, v, _ in abs_operands(ins, orig_img):
+                o_abs_at[v].append(k)
+        for k, ins in enumerate(n):
+            for _, v, _ in abs_operands(ins, new_img):
+                kk = absmap.key(v)
+                if kk:
+                    n_key_at[kk].append(k)
+    pos_o = {i: r for r, (i, j, _) in enumerate(rows) if i is not None}
+    pos_n = {j: r for r, (i, j, _) in enumerate(rows) if j is not None}
+    deltas_abs = {}                 # finding index -> game va - the game va ours stands for
+
     def add(i, j, fs, conf, same_regs=False):
         for kind, detail, ok, nk in fs:
+            if kind in ABS_KINDS:
+                # esc389: the game's object also accessed by ours and ours by the game's = an exchanged access
+                # (scheduler order, or two exchanged source operands); on an identical-register row it stays unless
+                # a neighbouring exchanged row has the same register operand (commutative order: below)
+                exch = not (co[ok] > cn[ok] and cn[nk] > co[nk])
+                hint = absmap.hints.get((ok[1], nk[1]))
+                c = hint or ("swap" if exch and not same_regs else conf)
+                if not hint and nk and any(x.type == X86.X86_OP_IMM and x.imm & 0xFFFFFFFF == ok[1] for x in o[i].operands) \
+                        and anchor_same(o, i, n, j, ok[1], nk[1]):
+                    c = "ea-same"
+                if exch and same_regs and not hint:
+                    # a source swap is a 2-cycle: the row where the game uses our object is aligned with one where
+                    # ours uses the game's (0xE3F20-like). Otherwise the alignment drifted by a row over a run of
+                    # similar accesses (0x13B480's table of `mov [esi], &field` stores: every pair one field apart)
+                    cyc = any(pos_n.get(l) == pos_o.get(k) for k in o_abs_at.get(nk[1], ()) for l in n_key_at.get(ok, ()))
+                    if not cyc:
+                        c = "swap"
+                    else:
+                        absx[len(findings)] = i
+                # the game accesses our object within 3 instructions of this one: two neighbouring loads in the
+                # other order whose partner our map cannot name (0xA0BF0 `[0x4A1D4C]`/`[0x5729A8]` around an add)
+                if c in ("hi", "lo", "near") and not hint and nk and any(abs(k - i) <= 3 for k in o_abs_at.get(nk[1], ())):
+                    c = "swap"
+                # where else each side's object occurs: `new` = the game's address never occurs in ours and ours
+                # never in the game (the 0x87DE0 signature: a field read only by one side); `both` = each occurs on
+                # the other side too (a CSE / reload difference more often than a wrong field)
+                detail += " [new]" if not cn[ok] and not co[nk] else " [both]" if cn[ok] and co[nk] else \
+                    " [ours elsewhere in game]" if co[nk] else " [game's elsewhere in ours]"
+                findings.append((o[i].address - o_lo, kind, detail, a[i], b[j], c))
+                pairs.append((i, j))
+                deltas_abs[len(findings) - 1] = (ok[1] - nk[1]) if nk else 0
+                continue
             # esc308: on a row whose registers are identical the exchanged constant lands where the game's does, so
             # it is not a scheduler swap (0xE3F20's k*19/k*38 stored to each other's field were hidden as `swap`)
             c = conf if same_regs or (co[ok] > cn[ok] and cn[nk] > co[nk]) else "swap"
@@ -353,11 +712,12 @@ def analyse(o, n, orig, img, orig_img, new_img, maxdelta, use_ea=True):
     for r, (i, j, kd) in enumerate(rows):
         if i is None or j is None or o[i].mnemonic != n[j].mnemonic:
             continue
-        fs = classify(o[i], n[j], orig, img, orig_img, new_img, maxdelta)
+        fs = classify(o[i], n[j], orig, img, orig_img, new_img, maxdelta, absmap)
         if kd in OK:
             # esc308: rows the diff calls equal mask their literal addresses, so only a FLOAT finding can come from
-            # them (displacements and immediates agree); a swapped pair of constants scores the same as the right one
-            fs = [f for f in fs if f[0] == "FLOAT"]
+            # them (displacements and immediates agree); a swapped pair of constants scores the same as the right one.
+            # esc389: the same for absolute data operands (0x87DE0 read g_frontEndRequest+0x1C on an equal row)
+            fs = [f for f in fs if f[0] in ("FLOAT", "ABSFIELD", "ABSSYM")]
         if fs:
             nb = [rows[x][2] for x in (r - 1, r + 1) if 0 <= x < len(rows) and rows[x][0] is not None and rows[x][1] is not None]
             add(i, j, fs, "hi" if any(x in OK for x in nb) else "lo", kd in (" ", "e"))
@@ -374,13 +734,15 @@ def analyse(o, n, orig, img, orig_img, new_img, maxdelta, use_ea=True):
         for r2, j in cand_n:
             if j in used_n or abs(r2 - r) > window or n[j].mnemonic != o[i].mnemonic:
                 continue
-            fs = classify(o[i], n[j], orig, img, orig_img, new_img, maxdelta)
+            fs = classify(o[i], n[j], orig, img, orig_img, new_img, maxdelta, absmap)
             if fs and (best is None or abs(r2 - r) < best[0]):
                 best = (abs(r2 - r), j, fs)
         if best:
             used_n.add(best[1])
             used_o.add(i)
             add(i, best[1], best[2], "near")
+    if deltas_abs:
+        findings = abs_postpass(findings, absx, deltas_abs, o)
     # FIELDR rows that all move by the same delta are a rebased base register (the game addresses a sub-object
     # through `lea esi,[edi+0x30]`, we through edi, or vice versa): addressing form, not a wrong field.
     # Effective addresses: per finding, the base register's tracked value on each side. Equal totals = the same
@@ -441,12 +803,17 @@ def main():
     ap.add_argument("--swaps", action="store_true", help="also keep findings hidden as swap / rebase / ea-same")
     ap.add_argument("--all", action="store_true", help="same as --swaps (every hidden class, ea-same included)")
     ap.add_argument("--no-ea", action="store_true", help="skip the effective-address filter (the pre-esc205 behaviour)")
+    ap.add_argument("--no-abs", action="store_true", help="skip the ABSFIELD/ABSSYM check of absolute data operands")
+    ap.add_argument("--abs", action="store_true", help="only the ABSFIELD/ABSSYM findings (same as --kinds ABSFIELD ABSSYM)")
+    ap.add_argument("--kinds", nargs="*", default=[], help="only these finding kinds (FIELD FIELDR IMM FLOAT ABSFIELD ABSSYM)")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "fieldcheck.tsv"))
     ap.add_argument("--top", type=int, default=40, help="functions listed on stdout")
     ap.add_argument("-v", "--verbose", action="store_true", help="print every finding row")
     ap.add_argument("--dir", help="harness build dir to use instead of the last build (with --va and --src)")
     ap.add_argument("--src", help="with --dir: the src file (rel to src/ or path) whose targets to look up")
     a = ap.parse_args()
+    if a.abs:
+        a.kinds = list(a.kinds) + ["ABSFIELD", "ABSSYM"]
     want = {int(v, 0) for v in a.va}
     import json
     ledger = json.load(open(os.path.join(ROOT, "build", "progress.json")))
@@ -472,15 +839,24 @@ def main():
                                   "src__" + os.path.splitext(rel)[0].replace("\\", "__").replace("/", "__"))
             jobs.append((rel, outdir, None, bad))
     funcs, nfun = [], 0
+    shifts = collections.Counter()      # our symbol -> ABS findings classed `shift` (esc389)
     for rel, outdir, _, bad in jobs:
         dll, mapf = os.path.join(outdir, "case.dll"), os.path.join(outdir, "case.map")
         if not os.path.exists(dll) or not os.path.exists(mapf):
             continue
         img = datacheck.Image(dll, mapf)
         try:
-            _, targets = datacheck.tu_targets(rel.replace("/", os.sep) if not os.path.isabs(rel) else rel)
+            files, targets = datacheck.tu_targets(rel.replace("/", os.sep) if not os.path.isabs(rel) else rel)
         except (SystemExit, Exception):  # noqa: BLE001
             continue
+        # the TU's own src file overrides the tree-wide map; its drivers only fill names the map lacks (a driver's
+        # `CRaceState g_raceState; // 0x0073A1D0-ish` must not move the real 0x73A184: 0x118410)
+        local = file_addresses(files[1:])
+        local = {k: v for k, v in local.items() if k not in datacheck.expected_addresses()}
+        local.update(file_addresses(files[:1]))
+        absmap = None if a.no_abs else AbsMap(img, local=local)
+        if absmap:
+            absmap.orig = orig
         syms = harness.map_symbols(mapf)
         new_starts = sorted(set(syms.values()))
         _, tva, text = harness.pe_text(dll)
@@ -496,8 +872,15 @@ def main():
             if not o or not n:
                 continue
             nfun += 1
-            fs, other = analyse(o, n, orig, img, orig_img, new_img, a.maxdelta, not a.no_ea)
-            hidden = ("swap", "rebase", "ea-same")
+            fs, other = analyse(o, n, orig, img, orig_img, new_img, a.maxdelta, not a.no_ea, absmap)
+            if a.kinds:
+                fs = [f for f in fs if f[1] in a.kinds]
+            # `shift` stays visible: a wrong array index moves every field of the element by the same delta
+            # (esc389: g_promptButtons[0] for [7] in 0x72600/0x72810, both rows shifted by 0x38)
+            hidden = ("swap", "rebase", "ea-same", "static")
+            for f in fs:
+                if f[1] in ABS_KINDS and f[5] == "shift":
+                    shifts[re.match(r"(\S+?)\+", f[2]).group(1)] += 1
             other += sum(1 for f in fs if f[5] in hidden)     # a swapped/rebased operand is a schedule/addressing difference
             if not (a.swaps or a.all):
                 fs = [f for f in fs if f[5] not in hidden]
@@ -522,6 +905,9 @@ def main():
             nk[x[1]] = nk.get(x[1], 0) + 1
     print(f"{nfun} functions checked; {len(funcs)} flagged; findings by kind {nk}; "
           f"{sum(1 for f in funcs if f['other'] == 0)} with other == 0; wrote {os.path.relpath(a.out, ROOT)}")
+    if shifts:
+        print("ABS `shift` rows (a wrong index or a mis-annotated object) per symbol: "
+              + ", ".join(f"{k} {v}" for k, v in shifts.most_common(12)))
     for f in funcs[:a.top if not a.verbose else None]:
         kinds = {}
         for x in f["findings"]:

@@ -9311,3 +9311,55 @@ Unpack call site. 0x615D0: swapping the flagB arms is 99 (was 60).
   the top of case 2 changes nothing (the root is the shared `push ecx` of case 2 + default). 0x1C5500:
   `style->shadow * shadow` 115. 0xFF830: rel in an inner block 119; `&(m * b)` through a pointer 127.
 
+## esc389: fieldcheck.py ABSFIELD / ABSSYM: wrong globals behind masked addresses (2026-11-03)
+
+harness.py masks every image address, so a NONMATCHING function that reads the wrong field of a global, the wrong
+element of a global array or another global entirely scores exactly like the right one (esc387: 0x87DE0). The check
+already existed as `datacheck.py --nonmatching` (esc308, WRONG kind; esc387's "datacheck only runs on MATCHes" is
+not right), but nobody ran it: build/reports/datacheck_nm.tsv was header-only. It is now part of fieldcheck.py, which
+the workflow does run.
+
+- **How it resolves both sides.** Ours: the harness map's nearest data symbol at or below the operand
+  (datacheck.Image.resolve), and that symbol's game address from datacheck.expected_addresses (symbols.csv +
+  `// 0x...` comments in src/ and include/). The TU's own src file overrides the tree-wide map; its drivers only
+  fill names the map lacks (a driver's `CRaceState g_raceState; // 0x0073A1D0-ish` moved the real 0x73A184 and
+  produced 8 false rows in 0x118410/0x1AB820). The game's: the nearest known object at or below its operand. Same
+  object, other offset = ABSFIELD; another object = ABSSYM. Memory operands with no base (an index is allowed) and
+  immediate addresses (`push abs`, `mov ecx, abs`, `cmp edi, abs`) are both compared.
+- **Five behaviour bugs in one pass, all score-neutral** (as expected: the addresses are masked):
+  0x87600 (screens_026) switched on `g_frontEndRequest.m_1c` (0x463C94); the game reads 0x463C9C (+0x24), and is
+  that address's only reader. 0x136610 (vehicleaudio) added the +0.24 pitch to voices `m_name[0]`/`m_name[2]`; the
+  game compares `cmp edi,0x479DB0` / `cmp edi,0x479E70` = m_name[0]/[3] (the pointer walks +0x40 to 0x479EB0 =
+  m_name[4]). 0x72600 (screens_004) and 0x72810 (C_vt_003ABEDC) read `g_promptButtons[0]`, 0x932B0 (C_vt_003ABF94)
+  `[4]`; the game reads 0x3EBCD0/0x3EBCD4 = [7] (the call is `SetPromptTexts(7, ...)`, which was the hint).
+  0x50A70 (C_vt_003AB374) read `g_hudBarTexture`, which hudbar.h declares at 0x46093C ("hud_element01") and
+  letterboxwidget.h re-declared for 0x464658; the game reads 0x464658. letterboxwidget.h now names it
+  g_feTexture464658 (the front end's name for it).
+- **A wrong array index moves every field of the element by the same delta.** The first version of the tool hid
+  findings sharing a delta as `shift` (a mis-annotated object); that hid all three g_promptButtons bugs (two rows of
+  +0x38 each). `shift` is a visible label now.
+- **False-positive classes the tool now suppresses** (counts over 939 NONMATCHING functions, --all):
+  1. Multi-declarator lines `extern float a, b, c; // 0xA / 0xB / 0xC` parsed as one name with the first address
+     (g_fe_56EBB8 = 0x56EB58): one address per declarator or none.
+  2. Function-local and file statics: LTCG maps list no statics, so ours resolves to the previous symbol + offset
+     (g_hudFontTextDraw+0x84 for a static near 0x54F7B0). Class `static` (hidden): a large offset into an object of
+     unknown size far from the game's operand, or a game object the TU defines that our map does not name. 167 rows.
+  3. A const object vs the LTCG pool with the same value (8 bytes compared for an immediate address: the
+     function-local `static const CgsID kLoopSoundId` of 0x151B70 vs 0x39CB38), and rows that already carry a FLOAT
+     finding (g_k3A1248 vs 360.0): dropped.
+  4. Exchanged accesses (the existing multiset `swap` test, keyed on the game address each side stands for). On rows
+     with identical registers a source swap is a 2-cycle (the row where the game uses our object is aligned with one
+     where ours uses the game's); anything else is alignment drift over a run of similar accesses (0x13B480's table of
+     `mov [esi], &field` stores: 40 rows one field apart). Two exchanged rows with the same register operand within 6
+     instructions are one commutative order (0x6BC40's sum of eight globals into ebx; 0x115130's x87 `fmul [A]` /
+     `fmul [B]`), and so is a game access of our object within 3 instructions (0xA0BF0's `add` of two globals whose
+     partner our map names g_netSession.m_numPlayers). ~1190 rows.
+  5. Induction-variable anchors: an immediate pointer into the same object whose base-relative accesses reach the
+     same addresses (0x1643B0 anchors the contact walk on e[1], the game on e[0]): `ea-same` (anchor_same: the
+     effective addresses through the loaded register over the next 60 instructions overlap by half). 17 rows. Unproven
+     anchors remain visible (0x1839E0 g_fxHitSlots+0xC, 0x13DE10 g_engineLayerCfg+0x28, 0x8BFF0/0x8B440's -4 anchors).
+- **What is left visible** (36 rows before the fixes): each row's detail ends with `[new]` (neither side's object
+  occurs on the other side: every real bug above had it, or `shift`), `[both]`, or which side has the other's. The
+  remaining rows are mispairings in functions scoring 150-1200 and the unproven anchors/loop bounds above.
+- Tests: tools/test_fieldcheck.py (23 cases: declaration parsing, verdicts, operands, anchors, post-pass).
+

@@ -47,9 +47,9 @@ void CLetterboxWidget::Rebuild(int mode)
         CVec4 white;
         white.x = white.y = white.z = white.w = 1.0f;
         CVec2 pivot(0.0f, 0.0f);
-        m_topBar->SetImage(&s_topPos, &pivot, &s_topSize, &white, g_hudBarTexture, &g_uvTopLeft,
+        m_topBar->SetImage(&s_topPos, &pivot, &s_topSize, &white, g_feTexture464658, &g_uvTopLeft,
                            &g_uvBottomRight, 0);
-        m_bottomBar->SetImage(&s_bottomPos, &pivot, &s_bottomSize, &white, g_hudBarTexture,
+        m_bottomBar->SetImage(&s_bottomPos, &pivot, &s_bottomSize, &white, g_feTexture464658,
                               &g_uvTopLeft, &g_uvBottomRight, 0);
         int id = RaceMessageId(m_progress);
         if (id != -1)

@@ -21,7 +21,7 @@ static __forceinline void MsgStartScreenForward(int result)
     FeStartScreenForward(&g_feFade, result, false);
 }
 
-// FUNCTION: 0x00072810 ?Slot0@C_vt_003ABEDC@@UAEXXZ (NONMATCHING frame: the game has a real EBP frame `push ebp; mov ebp,esp; and esp,-8` and EBP as a general register (button ids), ours has no frame; body and call order otherwise follow the disassembly; tried: CONV_ALIGN_NEED, CONV_ALIGN_OBJ, CVec4-holding SetPromptTexts stand-in (flips its convention))
+// FUNCTION: 0x00072810 ?Slot0@C_vt_003ABEDC@@UAEXXZ (NONMATCHING esc389 BEHAVIOUR FIX: the prompt buttons are g_promptButtons[7] (0x3EBCD0), not [0]; score 122 unchanged.frame: the game has a real EBP frame `push ebp; mov ebp,esp; and esp,-8` and EBP as a general register (button ids), ours has no frame; body and call order otherwise follow the disassembly; tried: CONV_ALIGN_NEED, CONV_ALIGN_OBJ, CVec4-holding SetPromptTexts stand-in (flips its convention))
 // Per-frame update of the message screen (phase 5 only). While the fader flag is up it shows a
 // one-line help instead of the prompt; otherwise it polls the prompt: button 4 leaves with the
 // stored code, 5 or a back press leaves with the back cue.
@@ -47,10 +47,10 @@ void C_vt_003ABEDC::Slot0()
             const unsigned short *text = strings[view->m_08];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[0].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-            if (g_promptButtons[0].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+            if (g_promptButtons[7].first <= 9)    // esc389: the game reads 0x3EBCD0 = [7] (prompt 7)
+                button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
+            if (g_promptButtons[7].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
             g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, true);
             g_widgetMgr.m_w0A98.Raw<int>(0x20) = 0;
             g_widgetMgr.m_w0D08.Release();

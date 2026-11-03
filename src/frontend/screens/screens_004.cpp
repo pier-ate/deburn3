@@ -18,7 +18,7 @@ static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, 
     ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
 }
 
-// FUNCTION: 0x00072600 ?Show@CScreenView0D78@@QAE_NHH@Z (NONMATCHING SetupFull stand-in convention: game passes this=EAX, ECX=&box.x, EDX=&box.z, the harness stand-in (still not a register-exact copy) takes ESI/EDI; fader layer in ESI vs ours EAX and `push 0` vs zero in ESI follow from that; tried: CONV_ALIGN16_OBJ, CVec2 pair, store order, escaping globals, esc44 S004SetupFull wrapper (42->27 with a register-param stand-in), leaf stand-ins (pointer stores in each order give this=EDX); suspect: stand-in needs the real body shape of 0xC7F10 (leaf, this=EAX pivot=ECX anchor=EDX; then pass &box.z as anchor); best score 27)
+// FUNCTION: 0x00072600 ?Show@CScreenView0D78@@QAE_NHH@Z (NONMATCHING esc389 BEHAVIOUR FIX: the prompt buttons are g_promptButtons[7] (0x3EBCD0), not [0]; score 27 unchanged.SetupFull stand-in convention: game passes this=EAX, ECX=&box.x, EDX=&box.z, the harness stand-in (still not a register-exact copy) takes ESI/EDI; fader layer in ESI vs ours EAX and `push 0` vs zero in ESI follow from that; tried: CONV_ALIGN16_OBJ, CVec2 pair, store order, escaping globals, esc44 S004SetupFull wrapper (42->27 with a register-param stand-in), leaf stand-ins (pointer stores in each order give this=EDX); suspect: stand-in needs the real body shape of 0xC7F10 (leaf, this=EAX pivot=ECX anchor=EDX; then pass &box.z as anchor); best score 27)
 // Makes the message screen (g_screenMgr.m_s0D78) current (phase 2), shows the title backdrop and
 // the fader, and asks the prompt widget for the text `textId` with the two pad buttons. this=EBX,
 // code and textId on the stack (ret 8).
@@ -81,10 +81,10 @@ bool CScreenView0D78::Show(int code, int textId)
     const unsigned short *text = strings[m_08];
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
-    if (g_promptButtons[0].first <= 9)
-        button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-    if (g_promptButtons[0].second <= 9)
-        button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+    if (g_promptButtons[7].first <= 9)            // esc389: the game reads 0x3EBCD0 = [7] (prompt 7)
+        button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
+    if (g_promptButtons[7].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
     g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, true);
     return true;
 }

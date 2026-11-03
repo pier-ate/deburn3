@@ -37,7 +37,9 @@ inline int RaceMessageId(const CRaceProgress *p) { return *(const int *)((const 
 inline bool &HudLetterboxFlag(CB3HUDManager *hud) { return *(bool *)((char *)hud + 0xE0); }
 
 // The texture drawn on the bars (0x00464658) and the unit UV rectangle (0x0056FD98 / 0x0056FDA0).
-extern CTexture *g_hudBarTexture;
+// esc389: this was `g_hudBarTexture`, which hudbar.h declares for 0x0046093C ("hud_element01"): one name for two
+// objects. The front end's widgets name 0x464658 g_feTexture464658 (C_vt_003AB4F0.cpp).
+extern CTexture *g_feTexture464658;         // 0x00464658
 extern CVec2     g_uvTopLeft;               // 0x0056FD98
 extern CVec2     g_uvBottomRight;           // 0x0056FDA0
 // Text ids of the racer messages, indexed by CRaceProgress::message ids (0x0039E978).

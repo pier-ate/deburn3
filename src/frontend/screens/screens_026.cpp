@@ -49,8 +49,8 @@ static __forceinline void SetPromptBar(int textId, int style)
     g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, style, false);
 }
 
-// FUNCTION: 0x00087600 (NONMATCHING register allocation: the game keeps zero in EBX, count in EDX, mask bit in ESI and the item pointer EDI+0xD, rematerialising EDI+8; ours hoists const 8 into EBX, spills the bit and caches EDI+8 in EBP; tried: index vs pointer walk, per-arm duplicated stores, merged tails)
-// Rebuilds the prompt list from the rows the front end shows (g_frontEndRequest.m_1c bits 1, 2,
+// FUNCTION: 0x00087600 (NONMATCHING esc389 BEHAVIOUR FIX: the row bits come from 0x463C9C (g_frontEndRequest+0x24, the game's only reader), not m_1c (+0x1C); score 161 unchanged (absolute addresses are masked). register allocation: the game keeps zero in EBX, count in EDX, mask bit in ESI and the item pointer EDI+0xD, rematerialising EDI+8; ours hoists const 8 into EBX, spills the bit and caches EDI+8 in EBP; tried: index vs pointer walk, per-arm duplicated stores, merged tails)
+// Rebuilds the prompt list from the rows the front end shows (g_frontEndRequest+0x24 bits 1, 2,
 // 4 and 8: one list entry each) and re-lays out the vertical menu (the help bar decides its place).
 void CMaskScreenView::Func_87600(bool flag)
 {
@@ -60,7 +60,7 @@ void CMaskScreenView::Func_87600(bool flag)
     CMenuItem *items = (CMenuItem *)&m_pad08[0];
     int count = 0;
     for (unsigned bit = 1; bit < 0x10; bit <<= 1) {
-        switch (g_frontEndRequest.m_1c & bit) {
+        switch (RawAt<unsigned>(&g_frontEndRequest, 0x24) & bit) {  // esc389: 0x463C9C (+0x24), not m_1c
         case 0:
             continue;
         case 1:
