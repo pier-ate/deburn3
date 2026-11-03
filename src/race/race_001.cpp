@@ -1413,7 +1413,7 @@ struct __declspec(align(16)) CFlowQueryCtx
     bool          m_live;               // +0x18
 };
 
-// FUNCTION: 0x00164ad0 (NONMATCHING: first draft (mvploop79); the game calls the out-of-line CVec4::Length 0x13C10 (this=EAX) where this uses the header inline)
+// FUNCTION: 0x00164ad0 (NONMATCHING: first draft (mvploop79); the game calls the out-of-line CVec4::Length 0x13C10 (this=EAX) where this uses the header inline; esc382 (score 105): a LengthOf noinline COMDAT wrapper (audio_015's) gave the same 105; the game reads the kind byte lazily in each guard (`test cl,cl; je` then `mov al,[edx+0x215]` in both arms, plus a re-test of live before the second kind read) and keeps node in EBX, e in EDI (three saved registers, frame 0x14); tried: the kind test written inline in both guards (an inline helper; unsigned char for the second read; `if (live) {..}` then `live || !racer`): our compiler hoists and CSEs the one load, 129 each; best score 105)
 // Sphere-query callback of Func_164C80 (cdecl): adds a node's flow weight to ctx->m_best. The owner's own
 // car counts 10. Other entries weigh their +0x60 score, or 1000 for racing cars (kinds 1-3) outside live
 // play (in live play only racing cars count, with their score); outside live play the weight also falls

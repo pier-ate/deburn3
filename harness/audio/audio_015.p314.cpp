@@ -35,20 +35,77 @@ int CVoiceList::CountKind1()
 // 0x1CB6C0: this=EAX, path=ECX, c=EDI, a and b on the stack, ret 8. This stand-in gives path=EDX, c=ESI.
 // Tried (both pushed c on the stack instead): path as a shift count with this used after the calls; path
 // as a shift count with a this-derived pointer held across the calls (the real body's mov esi,eax shape).
+// esc382: stand-ins for Open's callees, shaped to the game's conventions.
+// 0x1CB5B0: this=ESI, path and b on the stack, ret 8.
+bool CStreamVoice::Func_1CB5B0(const char *path, int b)
+{
+    CONV_STACK(path); CONV_STACK(b);
+    g_p314Sink = handle;
+    g_p314Path = (int)path + b;
+    g_p314Fp();
+    return state != 0;
+}
+// 0x1CBB50: this=ESI, level and value on the stack, ret 8.
+bool CStreamVoice::Func_1CBB50(float *level, int *value)
+{
+    CONV_STACK(level); CONV_STACK(value);
+    g_p314Sink = handle;
+    g_p314Fp();
+    *level = 0.0f;
+    *value = state;
+    return true;
+}
+// 0x1CBBC0: this=ESI, remaining=EAX, value on the stack, ret 4.
+void CStreamVoice::Func_1CBBC0(unsigned remaining, int value)
+{
+    CONV_STACK(value);
+    g_p314Sink = handle + value;
+    g_p314Fp();
+    g_p314Sink = remaining + state;
+}
+// 0x1CBD50: this=ECX, a=EAX.
+void CStreamVoice::Func_1CBD50(int a)
+{
+    g_p314Sink = a;
+    g_p314Path = handle;
+    g_p314Fp();
+}
+// esc382: the real body (0x1CB6C0, reconstructed from the game's code).
+struct SFeVoiceFlags { char pad[0x168]; float fade; char pad16c[0x190 - 0x16C]; int m190; char m194, m195, m196; };
 bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
 {
-    // esc362: plain stores to distinct sinks (esc358): the volatile `+=` took EAX and moved path to EDX.
-    // esc381 tried the real body's shape (this used before and after the calls, path only in the
-    // not-ready arm, c only after the calls): c went to the stack, 0x14B600 1 -> 30; path also stored after the last call: 1 -> 2. Kept this one.
-    CONV_STACK(a); CONV_STACK(b);
-    g_p314Sink = (int)this;
-    g_p314Path = (int)path;
-    int t = a + b;
-    g_p314Fp();
-    g_p314Sink = c;
-    g_p314Fp();
-    g_p314Sink = c;
-    g_p314Sink = t;
-    g_p314Fp();
-    return g_p314Sink != 0;
+    SFeVoiceFlags *v = (SFeVoiceFlags *)this;
+    v->m195 = 0;
+    v->m196 = 0;
+    v->fade = -1.0f;
+    if (!v->m194) {
+        Func_1CB5B0(path, b);
+        return false;
+    }
+    switch (RwStreamGetState(handle)) {
+    case 6:
+        RwStreamSetState(handle, 1);
+        state = 1;
+        return false;
+    case 5: {
+        state = 2;
+        float level;
+        int value;
+        Func_1CBB50(&level, &value);
+        SRwStreamQuery q;
+        q.value = 0;
+        q.mode = 3;
+        q.flag = 1;
+        RwStreamQuery(handle, &q);
+        v->m190 = q.count;
+        Func_1CBD50(c);
+        return true;
+    }
+    case 3:
+        state = 1;
+        Func_1CBBC0(a, c);
+        RwStreamSetState(handle, 3);
+        break;
+    }
+    return false;
 }

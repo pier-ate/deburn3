@@ -9094,3 +9094,42 @@ spend variants on swapping `a + b` to `b + a`. Change which expressions exist in
 store in the source (run/count/list 8, run/list/count 8, count/run/list 11). Stored before `m_running = true` it
 stays in the store run, one slot early (7; same with count/list/run and list/count/run).
 
+## esc382: real callee body plus stand-ins for its callees; a wrong pushed argument (2026-11-03)
+
+**0x14B600 MATCH (audio_015).** The last difference was CFeStreamVoice::Open (0x1CB6C0): the game passes its
+last argument `c` in EDI, our shaped stand-in took it in ESI (two more shaped bodies in esc381 scored 30 and 2).
+The real body, reconstructed from the game's disassembly, went into harness/audio/audio_015.p314.cpp in two steps:
+- The real body alone, its callees left undefined (unresolved member calls get the plain thiscall, this=ECX):
+  c came in EDI, but `this` came in ESI where the game has EAX (0x14B600 22). The body keeps `this` in ESI
+  across its calls, and nothing told LTCG that the callees want ESI.
+- Adding stand-ins for the body's own callees with the game's conventions: 0x1CB5B0 and 0x1CBB50 (this=ESI,
+  stack params, ret 8), 0x1CBBC0 (this=ESI, remaining=EAX, value on the stack, ret 4), 0x1CBD50 (this=ECX,
+  a=EAX). Each this=ESI stand-in uses `this` before and after its opaque call (esc359). Open then took
+  this=EAX, path=ECX, c=EDI: 0x14B600 MATCH, and 0x150E80 (another Open caller) 110 -> 22. audio_015
+  `--score all` went from 39 to 40 matched, with no function worse.
+
+So esc373's "copy the real body" works only when the body's own callees have their conventions too. Without
+them, LTCG fits the body's registers around plain-thiscall calls, and the body's convention moves.
+
+**0xCA3A0 (C_vt_003AB4C0) 102 -> 61: a behaviour bug.** The second `Func_CA700` call was `(1, false)`; the game
+pushes `1` then `0`, so the call is `(0, true)`: pos 0, last = true (the right-hand money box). Both arguments
+were wrong, and the diff showed only two `!i` push rows among 100 points of scheduling noise. The fix was worth
+39 points by itself (shifted jump offsets, plus the `(two != 0) + 1` byte: test/setne/inc). Read the pushed
+immediates of every call in a big diff before chasing scheduling.
+
+Also measured, no gain: the text-heap bump `mov ecx,eax; add eax,0x20` (ours `lea`) is not decided by the
+source form. `member = heap; heap += 16` reloads the global after the member store (66), a post-increment
+through a 32-byte element pointer gives the same 66, and an in-place `h += 16` local gives the t0 code (61).
+An AddChild that stores the size through n before the block advance moves the pos zeros after the size stores (104).
+
+**0x164AD0 (race_001) stays 105.** The game reads the car-kind byte separately in each of the two guards (a
+re-test of `live` between them, so the second read is not dominated by the first). Writing the kind test
+inline in both guards, with an unsigned char second read, or as `if (live) {...}` then `live || !racer`, gives
+129: our compiler hoists the load above the branch and CSEs it. A noinline LengthOf wrapper for the
+out-of-line CVec4::Length gave the same 105.
+
+**0x7CF30 (screens_017), analysis only.** The game merges (cross-jumps) state 10's prompt-bar tail into state
+5's because `mov edx, imm` (D4700's `c`) comes before `push this` at both sites. Ours always pushes `this`
+first, so the two tails differ at the `mov edx` and are not merged. The game itself orders these either way
+(0x646A0: `push this` then `mov edx, esi`).
+
