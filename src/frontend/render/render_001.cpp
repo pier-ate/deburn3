@@ -39,7 +39,7 @@ void InitFeGlyphUvs()
     } while (i < 11);
 }
 
-// FUNCTION: 0x000f2220 DrawFeButtonSprite (NONMATCHING: instruction sequence identical, only stack-slot offsets differ: game temps at esp+0x18 and named CVec2 locals at 0x28/0x30/0x38 with corners at 0x18, ours 8 lower (temps 0x10, corners 0x10); tried: named-local orders, spr->size*ctx->scale operator form, named br/tl locals; esc46: one-expression inset (worse))
+// FUNCTION: 0x000f2220 DrawFeButtonSprite (NONMATCHING: instruction sequence identical, only stack-slot offsets differ: game temps at esp+0x18 and named CVec2 locals at 0x28/0x30/0x38 with corners at 0x18, ours 8 lower (temps 0x10, corners 0x10); tried: named-local orders, spr->size*ctx->scale operator form, named br/tl locals; esc46: one-expression inset (worse); esc378 97 -> 17: corners[2] declared in an inner block after the inset math (the game overlaps it with the operator temps at 0x18: the "unused bottom 8 bytes" were our corners array being live across the whole function), `(diff * scaled) * 0.5f` (the first-loaded operand takes slot 0x28; scaled*diff 34, a prod local or an outer block: no better). Left: the second corner pair's operand order (game: pos.y via `movaps xmm2,inset.y; addss [esi+4]`, then [esi]+[esi+8]); tried inset + spr->pos, size + pos (no change))
 // Draws a button glyph (full rect with UV set B and the faded colour, then the inset rect with UV set A and the raw sprite colour).
 void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
 {
@@ -48,17 +48,18 @@ void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
     colour.v = _mm_mul_ps(g_feFadeColour2.v, spr->colour.v);
     CVec2 scaled = spr->size * ctx->scale;
     CVec2 diff = g_feGlyphSizeB[ctx->glyph] - g_feGlyphSizeA[ctx->glyph];
-    CVec2 prod = scaled * diff;
-    CVec2 inset = prod * 0.5f;
+    CVec2 inset = (diff * scaled) * 0.5f;
     CVec2 origin(0.0f, 0.0f);
-    CVec2 corners[2];
     Set2DTexture(g_feButtonTexture);
-    corners[0] = spr->pos;
-    corners[1] = spr->pos + spr->size;
-    Draw2DRects((const C2DColour *)&colour, &origin, corners, 1, (const CVec2 *)&g_feGlyphUvB[ctx->glyph]);
-    corners[0] = spr->pos + inset;
-    corners[1] = (spr->pos + spr->size) - inset;
-    Draw2DRects((const C2DColour *)&spr->colour, &origin, corners, 1, (const CVec2 *)&g_feGlyphUvA[ctx->glyph]);
+    {
+        CVec2 corners[2];
+        corners[0] = spr->pos;
+        corners[1] = spr->pos + spr->size;
+        Draw2DRects((const C2DColour *)&colour, &origin, corners, 1, (const CVec2 *)&g_feGlyphUvB[ctx->glyph]);
+        corners[0] = spr->pos + inset;
+        corners[1] = (spr->pos + spr->size) - inset;
+        Draw2DRects((const C2DColour *)&spr->colour, &origin, corners, 1, (const CVec2 *)&g_feGlyphUvA[ctx->glyph]);
+    }
 }
 
 // The flag box (0xF24A0 / 0xF2570): a 2x2 grid of glyph cells from g_feFlagBoxTexture, each drawn in the

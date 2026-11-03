@@ -303,7 +303,14 @@ extern CTexture *g_feTexture464718;     // 0x00464718
 // touches. Tried: case 2's aligned colour declared at function scope (61: spills right, but frame 0x54 vs 0x44,
 // not kept), per-case pos/size/pivot in cases 2 and 5 (76: frame 0x44, but spills 0x18/0x14 and case 3/6 at
 // 0x28/0x20/0x18; not kept), a dead
-// `V2 pad; pad.x = 0` (removed entirely, 98))
+// `V2 pad; pad.x = 0` (removed entirely, 98); esc378 98 -> 64: the "unused bottom 8 bytes" were OUR extra
+// local, not a game slot: case 2's marker sprite reuses pos (the game stores (0,0) into pos's slot again), so a
+// separate mpos was 8 bytes too many and shifted every case-local vector down. Left: case 3/6's V2 slots (game
+// pivot 0x18, size 0x20, anchor 0x30; ours anchor 0x18, pivot 0x20, size 0x30), case 2's colour (game 0x20,
+// below the function-scope trio at 0x30/0x38/0x40; ours on top) and a moved [esp+0x24] store in cases 0/1.
+// Tried (esc378): case 3/6 declaration orders (no slot change), colour at function scope before/after the trio
+// (68: frame 0x54), unaligned colour (no change), a block with its own V2s per case-2 call (61 but frame 0x54),
+// with FeCameraSetup's pos/pivot args renamed (no change), every V2 case-local (104: all 8 lower again))
 // Opens the fader/overlay in `mode`: 0/1 a 64..352 box (over the movie when the loader mode is 0x17), fading
 // to 0.8 / out; 2 the full-screen movie picture plus a 10x10 marker sprite; 3/6 a plain full-screen rectangle;
 // 5 the letterbox texture; 9 fade to 1.0/0.8; 10 the movie box fading in; 11 no sprite; others restart.
@@ -438,8 +445,9 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
         FeCameraSetup(spr, (CVec2 *)&pivot, (const CVec4 *)g_feCameraTarget, (CVec2 *)&pos, (CVec2 *)&size, &g_feCamera);
         CFeSprite *mark = (CFeSprite *)g_feTexDict.Alloc(texId, l2);
         *(CFeSprite **)((char *)this + 0x38) = mark;
+        // esc378: the marker sprite reuses pos (the game stores (0,0) into pos's slot again; a separate mpos
+        // local was the 8 bytes that pushed every case-local vector 8 lower: 98 -> 64).
         struct __declspec(align(16)) V4 { float x, y, z, w; } colour;
-        V2 mpos;
         colour.x = 0.0f;
         colour.y = 0.0f;
         colour.z = 0.0f;
@@ -448,9 +456,9 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
         size.y = 10.0f;
         pivot.x = 0.0f;
         pivot.y = 0.0f;
-        mpos.x = 0.0f;
-        mpos.y = 0.0f;
-        mark->SetImage((CVec2 *)&mpos, (CVec2 *)&pivot, (CVec2 *)&size, (CVec4 *)&colour, g_feTexture464658, &g_feUnitUV5576B0[0], &g_feUnitUV5576B0[1], 0);
+        pos.x = 0.0f;
+        pos.y = 0.0f;
+        mark->SetImage((CVec2 *)&pos, (CVec2 *)&pivot, (CVec2 *)&size, (CVec4 *)&colour, g_feTexture464658, &g_feUnitUV5576B0[0], &g_feUnitUV5576B0[1], 0);
         return true;
     }
     case 5: {

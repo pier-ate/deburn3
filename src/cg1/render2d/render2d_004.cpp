@@ -88,14 +88,14 @@ bool UiItemIsLeaf(SUiItem *item, float tolerance)
     return tolerance > MaxF(offset1, offset2);
 }
 
-// FUNCTION: 0x001c0520 (NONMATCHING same instructions modulo: inlined clock Init store order (original: startFrame, rate, newRate, tickTime, zeros; ours puts tickTime before rate/newRate), m_count/m_list stores hoisted above the 1/extent divides in the original, and the extent local sits at the lowest slot [esp+8] in the original (ours [esp+0x10]); tried: Init order variants (rate/newRate first made 1 live in EAX), named inv local, count/list before/after)
+// FUNCTION: 0x001c0520 (NONMATCHING same instructions modulo: inlined clock Init store order (original: startFrame, rate, newRate, tickTime, zeros; ours puts tickTime before rate/newRate), m_count/m_list stores hoisted above the 1/extent divides in the original, and the extent local sits at the lowest slot [esp+8] in the original (ours [esp+0x10]); tried: Init order variants (rate/newRate first made 1 live in EAX), named inv local, count/list before/after;
+// esc378 92 -> 8: the game's off/origin go through the CVec2 operators (`off = *scale * ext; m_origin = *origin - off`: off lives in memory at 0x18, which put ext at the lowest slot), m_count/m_list before the inv divides, tickTime after m_newRate. Left: the m_list store (`mov [esi+0x2c],edi`) sinks below the divides in ours; tried: list before count, m_list right after UiListExtent, before the clock code (17), m_30 = f with them (11); best score 8)
 void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color, float f, int count, SUiItemList *list)
 {
     CVec2 ext;
     UiListExtent(list, &ext);
     // Restart the UI clock (CRaceClock::Init open-coded).
     g_uiClock.m_startFrame = g_frameCount;
-    g_uiClock.m_tickTime = g_frameStep;
     g_uiClock.m_lastFrame = 0;
     g_uiClock.m_lastElapsed = 0;
     g_uiClock.m_stoppedFrames = 0;
@@ -103,17 +103,18 @@ void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color,
     g_uiClock.m_subTicks = 0;
     g_uiClock.m_rate = 1;
     g_uiClock.m_newRate = 1;
+    g_uiClock.m_tickTime = g_frameStep;
     g_uiClock.m_running = false;
     g_uiClock.m_time = 0.0f;
     g_uiClock.Update();
     g_uiClock.m_running = true;
-    CVec2 inv(1.0f / ext.x, 1.0f / ext.y);
     m_count = count;
     m_list = list;
+    CVec2 inv(1.0f / ext.x, 1.0f / ext.y);
     m_30 = f;
     m_invExtent = inv;
-    CVec2 off(scale->x * ext.x, scale->y * ext.y);
-    m_origin = CVec2(origin->x - off.x, origin->y - off.y);
+    CVec2 off = *scale * ext;
+    m_origin = *origin - off;
     m_extent = ext;
     m_color = *color;
     m_update = UpdateUiList;
