@@ -975,12 +975,22 @@ def swap_else_if(root, ctx, rng):
 
 @mutator(2)
 def access_form(root, ctx, rng):
-    """&X[i] <-> X + i, X[i] -> *(X + i), p->f -> (*p).f."""
+    """&X[i] <-> X + i, X[i] -> *(X + i), p->f -> (*p).f / p[0].f, X[i].f -> (X + i)->f / (&X[i])->f
+    (the struct-reference forms of decomp-permuter's perm_struct_ref)."""
     slots = expr_slots(root)
     rng.shuffle(slots)
     for s, attr in slots:
         toks = getattr(s, attr)
         for st, e in chains(toks, ctx):
+            if e - st >= 4 and toks[e - 1] == "]" and e + 1 < len(toks) and toks[e] == "." and is_id(toks[e + 1]) \
+                    and rng.random() < 0.5:
+                o = match_open(toks, e - 1)
+                base, idx = toks[st:o], toks[o + 1:e - 1]
+                if idx != ["0"]:
+                    rep = (["("] + base + ["+"] + paren(idx, ctx) + [")"]) if rng.random() < 0.5 else \
+                        (["(", "&"] + toks[st:e] + [")"])
+                    setattr(s, attr, toks[:st] + rep + ["->"] + toks[e + 1:])
+                    return True
             if e - st >= 4 and toks[e - 1] == "]":
                 o = match_open(toks, e - 1)
                 base, idx = toks[st:o], toks[o + 1:e - 1]
@@ -991,20 +1001,44 @@ def access_form(root, ctx, rng):
                     setattr(s, attr, toks[:st] + ["(", "*", "("] + base + ["+"] + paren(idx, ctx) + [")", ")"] + toks[e:])
                     return True
             if e - st == 3 and toks[st + 1] == "->" and rng.random() < 0.3:
-                setattr(s, attr, toks[:st] + ["(", "*", toks[st], ")", ".", toks[st + 2]] + toks[e:])
+                rep = ["(", "*", toks[st], ")"] if rng.random() < 0.6 else [toks[st], "[", "0", "]"]
+                setattr(s, attr, toks[:st] + rep + [".", toks[st + 2]] + toks[e:])
                 return True
     return False
 
 
 @mutator(2)
 def access_simplify(root, ctx, rng):
-    """The reverse of access_form: (*p).f -> p->f, *(X + i) -> X[i], (X + 0) -> X, &X[0]... -> plain forms."""
+    """The reverse of access_form: (*p).f -> p->f, p[0].f -> p->f, (X + i)->f / (&X[i])->f -> X[i].f,
+    *(X + i) -> X[i], (X + 0) -> X, &X[0]... -> plain forms."""
     slots = expr_slots(root)
     rng.shuffle(slots)
     for s, attr in slots:
         toks = getattr(s, attr)
         n = len(toks)
         for k in range(n - 4):
+            # p [ 0 ] . f   ->   p -> f
+            if is_id(toks[k]) and toks[k + 1:k + 4] == ["[", "0", "]"] and toks[k + 4] == "." and \
+                    not (k + 5 < n and toks[k + 5] == "("):
+                setattr(s, attr, toks[:k + 1] + ["->"] + toks[k + 5:])
+                return True
+            # ( X + i ) -> f   /   ( & X [ i ] ) -> f   ->   X [ i ] . f
+            if toks[k] == "(" and not (k > 0 and (is_id(toks[k - 1]) and toks[k - 1] not in STMT_KW
+                                                  or toks[k - 1] in (")", "]"))):
+                c = match_close(toks, k)
+                if c + 2 < n and toks[c + 1] == "->" and is_id(toks[c + 2]):
+                    inner = toks[k + 1:c]
+                    plus = top_ops(inner, binary_flags(inner, ctx), {"+"})
+                    if len(plus) == 1 and not top_ops(inner, binary_flags(inner, ctx), set(PREC) - {"+"}) \
+                            and inner[0] != "&":
+                        j = plus[0]
+                        rep = postfix_paren(inner[:j], ctx) + ["["] + strip_parens(inner[j + 1:]) + ["]"]
+                        setattr(s, attr, toks[:k] + rep + ["."] + toks[c + 2:])
+                        return True
+                    if inner and inner[0] == "&" and inner[-1] == "]" and len(inner) > 4 and \
+                            (1, len(inner)) in chains(inner, ctx):
+                        setattr(s, attr, toks[:k] + inner[1:] + ["."] + toks[c + 2:])
+                        return True
             # ( * p ) . f   ->   p -> f
             if toks[k:k + 2] == ["(", "*"] and is_id(toks[k + 2]) and toks[k + 3] == ")" and k + 4 < n and toks[k + 4] == ".":
                 setattr(s, attr, toks[:k] + [toks[k + 2], "->"] + toks[k + 5:])
@@ -1426,3 +1460,7 @@ def hoist_local(root, ctx, rng):
         p1 += 1
     root.stmts.insert(rng.randint(p0, p1), S("decl", toks=list(ty) + [name]))
     return True
+
+
+# The mutators ported from decomp-permuter (registered into MUTATORS on import; low default weights).
+from . import mutate_ported  # noqa: E402,F401
