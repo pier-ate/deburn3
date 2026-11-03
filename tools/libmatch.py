@@ -113,6 +113,71 @@ def pattern(body, mask):
     return re.compile(b"".join(parts), re.S), body[best[0]:best[1]], best[0]
 
 
+PADDING = b"\xcc\x90"
+
+
+def function_extents(x, starts):
+    """[(start va, exact bytes)] of the XBE's functions from a sorted start list: each runs to the next start,
+    with the int3/nop padding after it removed."""
+    out = []
+    for k, va in enumerate(starts):
+        end = starts[k + 1] if k + 1 < len(starts) else va + 0x40
+        if end - va > 0x10000:
+            end = va + 0x40
+        try:
+            code = x.read_va(va, end - va)
+        except (ValueError, IndexError, KeyError):
+            continue
+        out.append((va, bytes(code).rstrip(PADDING)))
+    return out
+
+
+def match_small(functions, small, known, rounds=16):
+    """The small-function neighbour pass (after decompdecomp's xdklib.match_small): each function of `functions`
+    ([(va, exact bytes)], sorted) whose bytes are a whole small library function (relocated fields aside;
+    `small` = {length: [(body, mask, symbol, lib, member)]}) and whose previous or next function is library code
+    already placed (`known`: start addresses) is library code too. A few bytes like `xor eax, eax; ret` fit game
+    code just as well; the linker keeps library objects together, so a library neighbour is the evidence. One
+    pass reaches one more function of a run of small helpers, so it repeats up to `rounds` times.
+    Returns ({va: (symbol, lib, member, size, other fitting symbols)}, rounds used)."""
+    found = {}
+    used = 0
+    for used in range(1, rounds + 1):
+        before = len(found)
+        for k, (va, code) in enumerate(functions):
+            if va in known or va in found or len(code) not in small:
+                continue
+            near = [functions[j][0] for j in (k - 1, k + 1) if 0 <= j < len(functions)]
+            if not any(a in known or a in found for a in near):
+                continue
+            fits = [(symbol, lib, member) for body, mask, symbol, lib, member in small[len(code)]
+                    if all(m or a == b for a, b, m in zip(code, body, mask))]
+            if fits:
+                # the first fitting body names it; `others` > 0 = the name is a guess (e.g. every 5-byte
+                # `jmp rel32` thunk fits any library's 5-byte jump stub): library code, not necessarily that one
+                others = len({s for s, _, _ in fits}) - 1
+                found[va] = fits[0] + (len(code), others)
+        if len(found) == before:
+            break
+    return found, used
+
+
+def symbols_csv(root):
+    """address -> (name, kind) from config/symbols.csv."""
+    p = os.path.join(root, "config", "symbols.csv")
+    out = {}
+    if os.path.exists(p):
+        for r in csv.DictReader(open(p, encoding="utf-8")):
+            try:
+                out[int(r["address"], 16)] = (r["name"], r["kind"])
+            except (ValueError, KeyError):
+                pass
+    return out
+
+
+GAME_TEXT = (0x11000, 0x2CC200)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("xbe")
@@ -121,12 +186,19 @@ def main():
     ap.add_argument("--min", type=int, default=16, help="ignore functions shorter than this")
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--data", action="store_true", help="also match initialised data sections")
+    ap.add_argument("--small", action="store_true",
+                    help="then place small library functions (under --min bytes or without a 6-byte fixed run) "
+                         "next to library code already found, iterated up to 16 times (needs the function start "
+                         "list: config/function_starts_vtable_agent.csv + build/map/functions.csv)")
     args = ap.parse_args()
 
     x = Xbe(args.xbe)
     secs = [(s["name"], s["va"], x.d[s["raw"]:s["raw"] + s["rsize"]]) for s in x.sections]
     covered = collections.defaultdict(set)
     hits_out = []
+    known = set()                                   # start addresses of library code found (for --small)
+    small = collections.defaultdict(list)           # length -> small library bodies (for --small)
+    small_seen = set()
     for lib in args.libs:
         data = open(lib, "rb").read()
         total = found = unique = skipped = 0
@@ -134,6 +206,10 @@ def main():
                              # members, and MASM sections all called ".text#1", must still be tried
         for member, obj in archive_members(data):
             for name, body, mask in coff_code_sections(obj, args.data):
+                if args.small and (body, mask) not in small_seen and body and \
+                        (len(body) < args.min or len(pattern(body, mask)[1]) < 6):
+                    small_seen.add((body, mask))
+                    small[len(body)].append((body, mask, name, os.path.basename(lib), member))
                 if len(body) < args.min or (body, mask) in seen_bodies:
                     continue
                 seen_bodies.add((body, mask))
@@ -154,6 +230,7 @@ def main():
                     found += 1
                     unique += len(locs) == 1
                     for sname, va in locs:
+                        known.add(va)
                         covered[sname].update(range(va, va + len(body)))
                         hits_out.append((f"{va:#010x}", name, os.path.basename(lib), member, len(body), len(locs)))
                     if args.verbose:
@@ -162,6 +239,31 @@ def main():
                     print(f"    {name:50} --")
         print(f"{os.path.basename(lib):18} functions>={args.min}B: {total:5}  found: {found:5}  "
               f"(unique {unique})  no-anchor: {skipped}")
+    if args.small:
+        import harness       # (function starts; imported here so the plain pass needs no build/ inputs)
+        funcs = function_extents(x, harness.original_function_starts())
+        res, rounds = match_small(funcs, small, known)
+        nsmall = sum(len(v) for v in small.values())
+        print(f"\nsmall pass: {len(res)} new small library functions ({nsmall} small library bodies, "
+              f"{len(funcs)} XBE functions, {rounds} rounds)")
+        syms = symbols_csv(harness.ROOT)
+        game_lo, game_hi = GAME_TEXT
+        for va in sorted(res):
+            symbol, lib, member, size, others = res[va]
+            covered[next((s for s, sva, sd in secs if sva <= va < sva + len(sd)), "?")].update(range(va, va + size))
+            hits_out.append((f"{va:#010x}", symbol, lib, member, size, 1))
+            in_text = game_lo <= va < game_hi
+            if in_text or args.verbose:
+                sy = syms.get(va)
+                ltcg = any(lo <= va < hi for lo, hi in harness.LTCG_REGIONS)
+                print(f"    {va:#010x} {size:3}B {symbol:40} {lib}:{os.path.basename(member)}"
+                      + (f" (or {others} other)" if others else "")
+                      + ("  [.text, LTCG game region]" if ltcg else "  [.text]" if in_text else "")
+                      + (f"  symbols.csv: {sy[0]} ({sy[1]})" if sy else ""))
+        nt = sum(1 for va in res if game_lo <= va < game_hi)
+        ng = sum(1 for va in res if any(lo <= va < hi for lo, hi in harness.LTCG_REGIONS))
+        print(f"  in .text {game_lo:#x}-{game_hi:#x}: {nt}; inside the LTCG game regions (counted as game "
+              f"functions): {ng}")
     print("\nsection coverage by matched library code:")
     for sname, sva, sdata in secs:
         if covered[sname]:
