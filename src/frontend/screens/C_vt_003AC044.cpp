@@ -320,7 +320,7 @@ static __forceinline void CallSetScreenHeader(int mode, CgsID id)
 // The car-show screen (g_screenMgr+0x2B8): becomes the current screen, sets up the backdrop fader, the
 // header, the car list (CB3CarouselComponent::Func_BD5E0) and the car stats; `owner` (a lobby car) picks the
 // class from the car, otherwise `shade` is the class (9 = the event's car, given by `car`).
-void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isTeam, int flag, int one,
+void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
                            CgsID car, int colour)
 {
     SetCurrentScreen(screen);

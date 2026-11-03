@@ -194,7 +194,7 @@ bool C_vt_003AB578::Open(bool b)
     return true;
 }
 void CFeFade::Reset() { g_ssSink[48] = (int)this; g_ssClob(); }
-extern "C" __declspec(dllexport) void HarnessEntryOpen(CCarShowView *s, int shade, CgsID owner, int a, int b, int c,
+extern "C" __declspec(dllexport) void HarnessEntryOpen(CCarShowView *s, int shade, CgsID owner, bool a, bool b, bool c,
                                                        CgsID car, int colour)
 {
     OpenCarShow(s, shade, owner, a, b, c, car, colour);

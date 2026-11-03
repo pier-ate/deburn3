@@ -1356,7 +1356,7 @@ static __forceinline void ClipEdge(CVec4 *&out, int &count, const CVec4 &prev, c
     }
 }
 
-// FUNCTION: 0x001b0c80 (NONMATCHING structure matches (peeled last edge, xmm6/xmm7 plane, Lerp asm) but the original writes the peeled edge through dst[count++] (reloads dst from the stack, index form) while the loop walks a dst pointer, and schedules `movaps [esp+0x40],xmm3` before `mov esi,ebx`; tried: plain loop with dst[count++], ClipEdge returning count, pl copy of plane, cur declared outside the loop, pointer walking loop, tail with dst[count++])
+// FUNCTION: 0x001b0c80 (NONMATCHING esc394 123 -> 51: the tail reads src[i] with the loop's own i (the game falls into it with i = 0 from `xor edx,edx` when n <= 1 and reloads n-1 from [esp+0x2c] otherwise), written out with dst[count++] instead of a second ClipEdge; inside/outside as `(d > w) ? 0 : 1` (the game's fallthrough is the 0 arm); src walked by an explicit `s++` pointer (76 -> 51); left: the walk pointer and inLast swap slots ([esp+0x10]/[esp+0x14]), ours spills the walk pointer before the jle and reloads it at the loop top (the game keeps EDI in the loop and spills at the bottom), i-exit EDI vs the game's EDX; tried esc394: inLast declared before dLast (76), s declared before out (81); earlier: plain loop with dst[count++], ClipEdge returning count, pl copy of plane, cur declared outside the loop, pointer walking loop, tail with dst[count++])
 int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst)
 {
     float w = plane->w;
@@ -1365,23 +1365,30 @@ int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst)
     CVec4 prev;
     prev = src[n - 1];
     float dLast = pl.Dot(prev);
-    int inLast = !(dLast > w);
+    int inLast = (dLast > w) ? 0 : 1;
     float dPrev = dLast;
     int inPrev = inLast;
     int count = 0;
-    CVec4 *out = dst;
     CVec4 cur;
-    for (int i = 0; i < n - 1; i++) {
-        cur = src[i];
+    int i;
+    CVec4 *out = dst;
+    const CVec4 *s = src;
+    for (i = 0; i < n - 1; i++, s++) {
+        cur = *s;
         float dCur = pl.Dot(cur);
-        int inCur = !(dCur > w);
+        int inCur = (dCur > w) ? 0 : 1;
         ClipEdge(out, count, prev, cur, dPrev, dCur, w, inPrev, inCur);
         prev = cur;
         dPrev = dCur;
         inPrev = inCur;
     }
-    cur = src[n - 1];
-    ClipEdge(out, count, prev, cur, dPrev, dLast, w, inPrev, inLast);
+    cur = src[i];
+    if (inPrev != inLast) {
+        float t = (w - dPrev) / (dLast - dPrev);
+        dst[count++] = Lerp(prev, cur, t);
+    }
+    if (inLast == 1)
+        dst[count++] = cur;
     return count;
 }
 

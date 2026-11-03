@@ -9511,3 +9511,42 @@ A correctness round over the leads esc391 left, plus a new check for wrong const
    suffix); a real-body Func_141440 is not inlined under /Ob1 and a `static inline` helper changed nothing.
    0x1C8870's twice-loaded `-0.5f` memory operand: CVec2 operator*, `-0.5f * x`, `-half`, late sy all equal or worse.
 
+## esc394: byte-offset indexing, sums rebuilt from spilled sums, bool parameter widening, provider realign (2026-11-04)
+
+Seven 121-124 near-misses; five moved a lot, none matched (harness evidence only).
+
+1. **`shl reg,k` then `[reg + abs]` is a byte-offset form.** When the game computes an element's address as
+   `lea ecx,[eax+eax*2]; shl ecx,2; mov al,[ecx+0x4191b8]` (or `shl eax,2; movsx edx,[eax+0x39f860]`), the source
+   computed a byte offset once and added each field to it; a plain `arr[i].f` gives a scaled `[eax*4+abs]`
+   or a `lea edx,[edx*4+abs]` entry pointer. Write `int off = i * sizeof(T); *(T2 *)((char *)arr + off + f)`
+   (math_001-style helpers: C_vt_003AB4D0's LayoutPointOff). 0xDF6E0 28 -> 16 (LayoutPointOff for the
+   layout point), 0x13F840 124 -> 102 (the scanned SStreamGroupDef; the compares against `best`/`worst` keep
+   the indexed form, so it is per access, not per array). Not kept in 0x13F840: the new body took `set` in
+   EDX instead of EAX, and its caller UpdateStreamGroupMask 0x13F610 lost its MATCH (`mov edx,ebx` before the
+   call). Re-score the whole TU after a body change in a callee with register params.
+2. **A sum the game rebuilds from another spilled sum is written that way.** 0xDF6E0 frees blocks of layers
+   layer, +1, +2, +3, +10; the game spills +2 and +10 and gets +3 as `mov edx,[ebp-4]; shl edx,4;
+   [edx+eax+0x10]`, i.e. `layer2 + 1`. Writing `layer2 + 1` instead of `layer + 3` frees `layer` after the
+   second block (the game reuses ESI) and also fixed the order the two spills are computed in (121 -> 28).
+3. **Bool parameters declared int widen at the call site; an alternatename cannot undo it.** OpenCarShow
+   0x717B0 was declared with `int isTeam, int flag, int one`; the game's callers push IsTeamEvent's AL
+   unextended (0x66B4C) and the flag from a byte slot read back as a dword, and the body reads `one` as a byte
+   (0x717E5). Our call sites emitted `movzx` for both, and the driver's bool-typed body bound through
+   `/alternatename` did not help (the caller's IR is built from the declaration). Header now `bool`:
+   0x66AC0 124 -> 38. Signature: `movzx ecx, al; push ecx` where the game has `push eax` after a bool call.
+4. **`and esp,-8` with no local in a virtual = R7b provider realign.** 0x72810 Slot0 had a dead
+   CONV_ALIGN_OBJ (it gave a `push ecx` local, not the realign) and only SetHelp was NEED. alignscan names
+   only callees with a visible aligned frame (SetHelp ebp8); the game's other callees may hold a deleted
+   double. ALIGN_NEED in four stand-ins (SetHelp, Func_CCC90, Release, MenuBack) gave the game's
+   `push ebp; mov ebp,esp; and esp,-8` with EBP as a general register, and SetHelp got help=EBX back (the
+   convention verdict turned SAME): 122 -> 34, then 32 with g_textBank escaped.
+5. **A loop's trailing peeled step reads the loop's own index.** 0x1B0C80 falls into the last edge with
+   `xor edx,edx` when the loop is skipped and reloads n-1 from a slot otherwise: the tail reads `src[i]` with
+   `i` declared outside the for, not `src[n - 1]`; `(d > w) ? 0 : 1` gives the game's arm order (fallthrough =
+   0), and an explicit `s++` src walk took 76 -> 51 (123 -> 51 total).
+6. Not reproduced: 0x778D0 keeps `true` in EBX live to `mov al,bl`, so Func_CB5F0 takes this=ESI (the game:
+   EBX is the zero, dead after `push ebx`); 0x13F840's src walk folded into `out + (src0 - out0)` (both
+   strides 8; for-header increments in the game's order helped 95 -> 90 but kept the fold); 0x72810's
+   g_textBank load hoisted above the `held` test (the game loads it per arm in ECX/EAX); 0xDF6E0's
+   LayoutBase result coalesced into the EBX zero register.
+

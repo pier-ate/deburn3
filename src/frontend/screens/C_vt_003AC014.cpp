@@ -24,7 +24,7 @@ void Func_77BC0();                                  // 0x00077BC0
 extern CVec4  g_feListColour;                       // 0x00557980 (placeholder name)
 extern float  g_fe_56FDE8;                          // 0x0056FDE8 (the screen height static, placeholder name)
 
-// FUNCTION: 0x000778d0 ?Activate@C_vt_003AC014@@QAE_NXZ (NONMATCHING the game keeps zero in EBX (xor ebx,ebx at entry, bl stores, push ebx) and loads g_feTextureId (ESI) / g_feHeapLayers (EDI) up front; ours puts `true` in EBX and loads them later; frame is and esp,-16 but sub 0x18 vs 0x24; same cause as Func_77BC0; tried: return in case 0, texId/layers locals, zero local, dead CVec4)
+// FUNCTION: 0x000778d0 ?Activate@C_vt_003AC014@@QAE_NXZ (NONMATCHING the game keeps zero in EBX (xor ebx,ebx at entry, bl stores, push ebx) and loads g_feTextureId (ESI) / g_feHeapLayers (EDI) up front; ours puts `true` in EBX and loads them later; frame is and esp,-16 but sub 0x18 vs 0x24; same cause as Func_77BC0; tried: return in case 0, texId/layers locals, zero local, dead CVec4. esc394 (122, frame now 0x24 as the game): the convention verdict flags Func_CB5F0 0xCB5F0 (game this=EBX, ours ESI): ours keeps `true` in EBX live to the final `mov al,bl`, so EBX is not free for the callee's `this`; the game's EBX is the zero, dead after `push ebx`; the C_vt_003AC06C.drv.cpp stand-in shape (16-aligned array, two values across the clobbers) left it at ESI; the game also reloads g_feTexDict.m_layers for the second mode store (no `layers` local) but loads it up front in case 1)
 // Becomes the current screen and sets up the loading overlay for the front-end's load mode
 // (g_fe_463AF0): 0 only picks the race music, 1/3 show the fader with a backdrop, 2 also arms the
 // car-slot wait.

@@ -21,13 +21,12 @@ static __forceinline void MsgStartScreenForward(int result)
     FeStartScreenForward(&g_feFade, result, false);
 }
 
-// FUNCTION: 0x00072810 ?Slot0@C_vt_003ABEDC@@UAEXXZ (NONMATCHING esc389 BEHAVIOUR FIX: the prompt buttons are g_promptButtons[7] (0x3EBCD0), not [0]; score 122 unchanged.frame: the game has a real EBP frame `push ebp; mov ebp,esp; and esp,-8` and EBP as a general register (button ids), ours has no frame; body and call order otherwise follow the disassembly; tried: CONV_ALIGN_NEED, CONV_ALIGN_OBJ, CVec4-holding SetPromptTexts stand-in (flips its convention))
+// FUNCTION: 0x00072810 ?Slot0@C_vt_003ABEDC@@UAEXXZ (NONMATCHING esc389 BEHAVIOUR FIX: the prompt buttons are g_promptButtons[7] (0x3EBCD0), not [0]; score 122 unchanged. esc394 122 -> 32: the `and esp,-8` frame is R7b's provider realign (no local: Slot0 calls >= 4 W callees), so the driver gives ALIGN_NEED to the SetHelp, Func_CCC90, Release and MenuBack stand-ins and calls Slot0 virtually, and the dead CONV_ALIGN_OBJ is gone (it added a `push ecx` local); SetHelp then keeps help=EBX and EBP is the button-id register as in the game; left: both arms of the `held` test start with the g_textBank load and ours hoists it above the `je` (the game loads it per arm, ECX / EAX), so the arm-2 registers differ; tried: m_08 read before strings (32), list.pos stored before text (34), g_textBank escaped in the driver (34 -> 32, kept); earlier tried: CONV_ALIGN_NEED, CONV_ALIGN_OBJ, CVec4-holding SetPromptTexts stand-in (flips its convention))
 // Per-frame update of the message screen (phase 5 only). While the fader flag is up it shows a
 // one-line help instead of the prompt; otherwise it polls the prompt: button 4 leaves with the
 // stored code, 5 or a back press leaves with the back cue.
 void C_vt_003ABEDC::Slot0()
 {
-    CONV_ALIGN_OBJ();
     CScreenView0D78 *view = (CScreenView0D78 *)this;
     g_widgetMgr.m_w0D80.Raw<bool>(0xAC) = view->m_0c;
     if (g_feScreenPhase != 5)

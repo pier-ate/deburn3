@@ -3478,7 +3478,7 @@ static __forceinline void FreeBlock(void *mem, int layer)
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x000df6e0 (NONMATCHING structure/regs match through the free blocks; the two spilled layer sums (+2 -> ebp-4, +10 -> ebp-0xc) are emitted in the other order (+10 first) and the reload of +2 lands before the first list store; tried: spilled locals declared top/first-use, swapped declaration order, own forced-inline FreeBlock copy)
+// FUNCTION: 0x000df6e0 (NONMATCHING esc394 121 -> 16: the fourth block is `layer2 + 1` (the game builds it from the spilled +2 sum: mov edx,[ebp-4]; shl; [edx+eax+0x10]), which also fixed the +2/+10 spill order; the layout point is LayoutPointOff (shl eax,2; [eax+abs]); left: LayoutBase's result takes EBX (coalesced with the zero register: case 0/default reuse it, lea eax,[ebx+edx]) where the game has its own EAX with `xor eax,eax`; earlier tried: spilled locals declared top/first-use, swapped declaration order, own forced-inline FreeBlock copy)
 // Hands the picker's sprite blocks back to their heap layers (m_layer .. +3, +10) and parks it at
 // the current layout point.
 void CB3SatNavComponent::Func_DF6E0()
@@ -3502,17 +3502,15 @@ void CB3SatNavComponent::Func_DF6E0()
         Raw<void *>(0x20C) = 0;
     }
     if (Raw<void *>(0x210)) {
-        g_feTexDict.m_layers[layer + 3].mode = 0;
-        FreeBlock(Raw<void *>(0x210), layer + 3);
+        g_feTexDict.m_layers[layer2 + 1].mode = 0;
+        FreeBlock(Raw<void *>(0x210), layer2 + 1);
         Raw<void *>(0x210) = 0;
     }
     if (Raw<void *>(0x218)) {
         FreeBlock(Raw<void *>(0x218), layer10);
         Raw<void *>(0x218) = 0;
     }
-    int idx = LayoutBase(m_region) + m_pos;
-    CVec2 pt((float)g_layoutPoints[idx].x, (float)g_layoutPoints[idx].y);
-    Raw<CVec2>(0x28) = pt;
+    Raw<CVec2>(0x28) = LayoutPointOff(m_region, m_pos);
     Raw<char>(0x8E4) = 2;
     Raw<float>(0x704) = 0.0f;
     Raw<float>(0x9B0) = 0.0f;

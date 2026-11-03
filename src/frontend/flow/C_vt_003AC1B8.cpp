@@ -7,15 +7,15 @@
 #include "frontend/flow.h"
 #include "frontend/flowscreens.h"
 
-// FUNCTION: 0x00066ac0  (NONMATCHING: allocation. The game keeps the mode in ESI, the owner id in ECX:EDX and the flag byte in a stack slot (read back as a dword); here the owner takes ESI:EDX and the flag CL. tried: switch, if-chain, int flag, mode local)
+// FUNCTION: 0x00066ac0  (NONMATCHING esc394 124 -> 38: OpenCarShow's isTeam/flag/one are bool in the header now (the int declaration made our call widen both with movzx; the flag now lives in the game's byte slot read back as a dword); left: allocation, the game keeps the mode in ESI and the owner id in ECX:EDX, ours mode ECX, owner EDX:ESI, and the shade load sits after the IsTeamEvent call in the game; tried: switch, if-chain, int flag, mode local, owner declared first (38), `flag = true; if (..) flag = false;` (69))
 // Shows the car chosen for the current slot on the car-selection screen. `this` is unused (the
 // original is a member; LTCG dropped it and the callee keeps the member's `ret 0xC`).
 void C_vt_003AC1B8::ShowCar(CgsID car, int colour)
 {
+    CgsID owner = 0;
     CEventView &ev = EventView();
     int mode = ev.m_mode;
     CarShow().m_phase = 0;
-    CgsID owner = 0;
     switch (mode) {
     case 0:
         if (g_fe_463C08) {
@@ -33,7 +33,7 @@ void C_vt_003AC1B8::ShowCar(CgsID car, int colour)
         flag = false;
     else
         flag = true;
-    OpenCarShow(&CarShow(), ev.m_shade[ev.m_slot], owner, IsTeamEvent(), flag, 1, car, colour);
+    OpenCarShow(&CarShow(), ev.m_shade[ev.m_slot], owner, IsTeamEvent(), flag, true, car, colour);
 }
 
 #include "game/eventrequest.h"

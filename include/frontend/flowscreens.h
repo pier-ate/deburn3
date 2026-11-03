@@ -60,8 +60,10 @@ struct CCarShowView
 };
 inline CCarShowView &CarShow() { return *(CCarShowView *)&g_screenMgr.m_s02B8; }
 // 0x717B0 (as C_vt_003AC044::Show): shade of the slot, the owner id (0 = none) and whether it is a
-// team event, a flag, a constant 1, then the car and its colour.
-void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isTeam, int flag, int one,
+// team event, a flag, a constant 1, then the car and its colour. esc394: isTeam/flag/one are bools: the
+// callers push bool results unextended (0x66B4C push eax after IsTeamEvent; flag from a byte slot read
+// as a dword) and the body reads `one` as a byte (0x717E5 mov cl,[ebp+0x20]).
+void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
                            CgsID car, int colour);
 
 // 0x463C08: the lobby slot the front end is looking at (an id and a type; 2 = a player).

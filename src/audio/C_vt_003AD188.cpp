@@ -399,7 +399,7 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
         SelectStreamGroupLevels((SStreamGroupSet *)a);
 }
 
-// FUNCTION: 0x0013f840 (NONMATCHING the game indexes g_streamGroupDefs[tracks[k]*15+g] per access (shl-by-2 index in ECX, no entry pointer) and keeps n in memory with best/worst/found, a countdown 15 beside g, src pointer spilled; ours takes an entry pointer, swaps AL/DL in the mask loop and uses a sub-based pointer walk; tried: pointer walks, indexed, do-while, countdown beside g, n/best/worst/found declared together, decl order of bit/n)
+// FUNCTION: 0x0013f840 (NONMATCHING esc394 124 -> 111: the pick index chosen by an if/else into an int, the pointer walks advanced in the for header in the game's order src, g, out, slot. NOT KEPT: the scanned entry as a byte offset `(tracks[k]*15+g)*12` read [off+abs] per field (the game's lea/shl ecx,2; [ecx+0x4191b8]) took this to 90 but moved `set` from EAX to EDX and lost the caller 0x13F610's MATCH (mov edx,ebx before the call); left: ours folds src into out + (src0 - out0) (`sub ebp,edx`, both strides 8) where the game keeps src in [esp+0x14], the entry pointer, AL/DL swap; an indexed pick read gave 106. Older note: the game indexes g_streamGroupDefs[tracks[k]*15+g] per access (shl-by-2 index in ECX, no entry pointer) and keeps n in memory with best/worst/found, a countdown 15 beside g, src pointer spilled; ours takes an entry pointer, swaps AL/DL in the mask loop and uses a sub-based pointer walk; tried: pointer walks, indexed, do-while, countdown beside g, n/best/worst/found declared together, decl order of bit/n)
 // For each of the 15 stream groups picks, among the active tracks of the set, the one whose
 // definition is exclusive and has the highest volume (else the quietest non-exclusive one), copies
 // its level/volume to the set's output and re-arms the sound player's group slot.
@@ -418,7 +418,7 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
     SStreamGroupSlot *slot = (SStreamGroupSlot *)((char *)&g_soundMgr.m_player + 0x2644);
     const SStreamGroupLevel *src = g_streamGroupLevels;
     SStreamGroupOut *out = set->m_out;
-    for (int g = 0, cnt = 15; cnt != 0; g++, cnt--) {
+    for (int g = 0, cnt = 15; cnt != 0; src++, g++, out++, slot++, cnt--) {
         best = 0; worst = 0; found = 0;
         for (char k = 0; k < n; k++) {
             const SStreamGroupDef *d = &g_streamGroupDefs[tracks[k] * 15 + g];
@@ -431,7 +431,12 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
                     worst = k;
             }
         }
-        const SStreamGroupDef *pick = &g_streamGroupDefs[tracks[found ? best : worst] * 15 + g];
+        int sel;
+        if (found)
+            sel = best;
+        else
+            sel = worst;
+        const SStreamGroupDef *pick = &g_streamGroupDefs[tracks[sel] * 15 + g];
         out->level = pick->level;
         out->volume = pick->volume;
         slot->level = src->master;
@@ -439,9 +444,6 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
         slot->out = out;
         slot->m_0c = 0.1f;
         slot->m_10 = 0.1f;
-        src++;
-        out++;
-        slot++;
     }
 }
 
