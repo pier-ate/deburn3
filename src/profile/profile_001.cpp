@@ -1766,8 +1766,10 @@ static __forceinline void CountLevel(int region, int kind, int level)
     g_profileStats.split[region * 2 + kind].byLevel[level]++;
 }
 
-// FUNCTION: 0x0001d4c0 (NONMATCHING draft from the disassembly, mvploop12)
+// FUNCTION: 0x0001d4c0
 // Per-region counts of the events and vehicles (by best level), and the special-event flags.
+// esc390: the entry pointer `e` with e->info re-read at each use (119 -> MATCH): the game keeps the
+// folded `[base+i+0x34]` load plus a dead `add eax,ebp` (loop 1) / an unfolded `add eax,ebx` (loop 2).
 void __stdcall Profile_1D4C0(SProfileRecord *record)
 {
     SSelectView *r = (SSelectView *)record;
@@ -1831,11 +1833,11 @@ void __stdcall Profile_1D4C0(SProfileRecord *record)
         for (c = 0; c < group->numClasses; c++) {
             CVehicleClass *cls = &group->classes[c];
             for (i = 0; i < cls->numVehicles; i++) {
-                const SUnlockInfo *info = (const SUnlockInfo *)((SUnlockEntry *)cls->vehicles)[i].info;
-                int ev = FindEvent(info->id);
+                SUnlockEntry *e = &((SUnlockEntry *)cls->vehicles)[i];
+                int ev = FindEvent(((const SUnlockInfo *)e->info)->id);
                 if (ev == -1)
                     continue;
-                int t = TrackIndexOf(info->track);
+                int t = TrackIndexOf(((const SUnlockInfo *)e->info)->track);
                 if (t == -1)
                     continue;
                 int region = TrackRegionAt(t);
@@ -1895,11 +1897,11 @@ void __stdcall Profile_1D4C0(SProfileRecord *record)
         for (c = 0; c < group->numClasses; c++) {
             CVehicleClass *cls = &group->classes[c];
             for (i = 0; i < cls->numVehicles; i++) {
-                const SUnlockInfo *info = (const SUnlockInfo *)((SUnlockEntry *)cls->vehicles)[i].info;
-                int v = VehicleSlot(info->id);
+                SUnlockEntry *e = &((SUnlockEntry *)cls->vehicles)[i];
+                int v = VehicleSlot(((const SUnlockInfo *)e->info)->id);
                 if (v == -1)
                     continue;
-                int t = TrackIndexOf(info->track);
+                int t = TrackIndexOf(((const SUnlockInfo *)e->info)->track);
                 if (t == -1)
                     continue;
                 int region = TrackRegionAt(t);

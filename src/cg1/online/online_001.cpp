@@ -955,12 +955,12 @@ void CNetSession::Func_1B7D80(int id, int a1, int a2, int a3)
     NetPeerAssign(t, id);
 }
 
-// FUNCTION: 0x001b8390 (NONMATCHING  logic matches; original keeps two dead-looking locals (-1 in ebx, 0 and loop index spilled to [esp+0x10]/[esp+0x14]) and sub esp,8 frame, ours is register-only; tried: found=i, cand local copied into found on the seq-match path)
+// FUNCTION: 0x001b8390 (NONMATCHING esc390 119 -> 55, BEHAVIOUR FIX: cand starts at -1, not 0 (the game stores ebx=-1 into cand's slot at entry; with 0 a sequence match of another type reused slot 0); the second `if (e->type == msg->type) cand = i;` after the stamp checks gives the game's re-test (`cmp ebp,ebx`) and the spilled cand/i; left: cand/i slots swapped (game cand at the lower slot, i = `xor esi,esi` stored) and found in ESI where the game has EBX; tried: found = i single variable (113), the old cand = i inside the type block with -1 (119), cand declared first, cand = found (55, identical))
 bool CNetSession::Func_1B8390(CNetMsgHeader *msg)
 {
     CNetSessionView *s = (CNetSessionView *) this;
     int found = -1;
-    int cand = 0;
+    int cand = -1;
     int i;
     if (!(msg->reliable & 1)) {
         return false;
@@ -980,8 +980,9 @@ bool CNetSession::Func_1B8390(CNetMsgHeader *msg)
                 if (!(stamp < 0x5555 && last > 0xaaaa) && last > stamp) {
                     return true;
                 }
-                cand = i;
             }
+            if (e->type == msg->type)
+                cand = i;
             found = cand;
         }
     }

@@ -1290,22 +1290,23 @@ void CVehicle::Func_109560(float dt)
     SetVelocity(vel);
 }
 
-// FUNCTION: 0x00109bb0 (NONMATCHING esc260: 43 -> 42 with one `const float one` for the three divides (the game loads 1.0 once into xmm4); frame, maxss spills and the divides match; the three half-size spill slots are +0x1C/+0x14/+0x18 (x/y/z) here vs +0x1C/+0x18/+0x14 in the game, with y*y/z*z and the 0.5/1.0 constant loads scheduled in another order; a dead CVec4 local reproduces the `and esp,-16`; the game computes the first argument (xmm0 = 1/(yy+zz)) first and pushes c last, ours computes the stack arg c first; tried: yy/zz/xx order, one-expression call, mass local (worse), c-first order, xx after a (same), sums as locals then 1/x in the call (same), squares inline in the call (52); suspect: expression-tree/inline-helper shape of the original, e.g. an inertia helper; esc332: statement and argument order of the float maths is canonicalised (ix/iy/iz statements in any order, any of them inline in the call, a separate a statement: identical code), but the MaxF result slots follow the order of the SQUARE statements (inline-asm r slots ascend in first-read order): `zz, yy, xx` gives the game's x/y/z = +0x1C/+0x18/+0x14 (1 stack-slot row left) yet scores 51, because ours then still reads x first and computes the stack arg c = 1/(xx+yy) first where the game computes a = 1/(yy+zz) first; best score 42)
+// FUNCTION: 0x00109bb0
+// esc390 (42 -> MATCH, the SetPartInertia 0x121F80 form): inv.x/inv.y in a CVec4 local, iz a float, squares
+// zz, yy, then xx after inv.x. The CVec4 member stores pin the a-first evaluation order that plain float
+// locals lose (esc332: those statements are canonicalised and LTCG computes the stack argument first).
 void CVehicle::Func_109BB0()
 {
     CVehicleBox *v = (CVehicleBox *) this;
-    CVec4 dead(_mm_setzero_ps());
     float hx = MaxF(v->m_1d0, 0.0f - v->m_1e0);
     float hy = MaxF(v->m_1d4, 0.0f - v->m_1e4);
     float hz = MaxF(v->m_1d8, 0.0f - v->m_1e8);
+    float zz = hz * hz, yy = hy * hy;
+    CVec4 inv;                          // esc390: as SetPartInertia 0x121F80
+    inv.x = 1.0f / ((yy + zz) * v->m_1f0 * 0.5f);
     float xx = hx * hx;
-    float zz = hz * hz;
-    float yy = hy * hy;
-    const float one = g_k3B168C[0];
-    float iz = one / ((xx + yy) * v->m_1f0 * 0.5f);
-    float iy = one / ((xx + zz) * v->m_1f0 * 0.5f);
-    float ix = one / ((yy + zz) * v->m_1f0 * 0.5f);
-    Func_109190(ix, iy, iz);
+    inv.y = 1.0f / ((xx + zz) * v->m_1f0 * 0.5f);
+    float iz = 1.0f / ((xx + yy) * v->m_1f0 * 0.5f);
+    Func_109190(inv.x, inv.y, iz);
 }
 
 // The pool's -0.001f, read through an incomplete array (esc240; esc245): as a literal LTCG hoists -2 and

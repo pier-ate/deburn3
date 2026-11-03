@@ -475,19 +475,24 @@ int __stdcall ResetPartRecord(CInertiaView *rec)
     return 0;
 }
 
-// FUNCTION: 0x00121f80 (NONMATCHING esc334: ours evaluates c (the stack argument) first and the game a, which is what permutes the slots; tried x2 after a (56), a mass local with inline squares (55), float h[3] loop (100); class: slot packing; only the stack slots of the three MaxF results are permuted (game x/y/z at esp+0x1C/0x18/0x14, ours 0x14/0x18/0x1C), which reorders the a/c computations; the dead CVec4 gives the game's `and esp,-16` frame; tried: CVec4/array/loop/helper forms, declaration orders, squares as locals (best), reversed MaxF order, sv36_12: dead CVec4 at the end, CVec4 h with h.x/y/z = MaxF, c-first statements, in-call args, inverse-of-diag locals, no 0.0f- (all 45 or worse); suspect: MaxF r slots follow first-store order in ours, the game's descend, so the original helper or its result storage differs; best score 45; same symptom as 0x10A490 and 0x109BB0)
+// FUNCTION: 0x00121f80
+// esc390 (45 -> MATCH): the first two inverse inertias go into a CVec4 local (that is the `and esp,-16`, no
+// dead CVec4), the third is a plain float, and the squares are z2, y2, then x2 after inv.x: the CVec4 member
+// stores fix the a, b, c evaluation order (plain locals let LTCG compute the stack argument c first), and
+// the square order sets the MaxF result slots (x/y/z at +0x1C/+0x18/+0x14). All-CVec4 inv.x/y/z: 40.
 // The part's inverse inertia from its box (min at +0, max at +0x10) and mass (+0xB4).
 void SetPartInertia(CInertiaView *rec, const float *box)
 {
-    { CVec4 dead; (void)dead; }
     float hx = MaxF(box[0], 0.0f - box[4]);
     float hy = MaxF(box[1], 0.0f - box[5]);
     float hz = MaxF(box[2], 0.0f - box[6]);
-    float x2 = hx * hx, y2 = hy * hy, z2 = hz * hz;
-    float a = 1.0f / ((y2 + z2) * CarField<float>(rec, 0xB4) * 0.5f);
-    float b = 1.0f / ((x2 + z2) * CarField<float>(rec, 0xB4) * 0.5f);
+    float z2 = hz * hz, y2 = hy * hy;
+    CVec4 inv;                          // esc390: the first two results in a CVec4 (its `and esp`)
+    inv.x = 1.0f / ((y2 + z2) * CarField<float>(rec, 0xB4) * 0.5f);
+    float x2 = hx * hx;
+    inv.y = 1.0f / ((x2 + z2) * CarField<float>(rec, 0xB4) * 0.5f);
     float c = 1.0f / ((x2 + y2) * CarField<float>(rec, 0xB4) * 0.5f);
-    rec->Init(a, b, c);
+    rec->Init(inv.x, inv.y, c);
 }
 
 // FUNCTION: 0x001220f0

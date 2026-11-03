@@ -9363,3 +9363,76 @@ the workflow does run.
   remaining rows are mispairings in functions scoring 150-1200 and the unproven anchors/loop bounds above.
 - Tests: tools/test_fieldcheck.py (23 cases: declaration parsing, verdicts, operands, anchors, post-pass).
 
+## esc391: alignment-free set views find what the paired checks mispair (2026-11-03)
+
+The paired checks (datacheck --nonmatching STR/FLOAT/WRONG, fieldcheck ABS*) compare operands on rows the diff aligns.
+In long or badly aligned functions they mispair (datacheck's 60 `hi` STR rows were registration lists shifted by one
+row), and a real difference on a row the diff doesn't pair is never seen. Comparing per function as SETS, regardless of
+alignment, cut both: two new modes, each a few seconds and no compile.
+
+- `python tools/constset.py --str`: string literals any instruction addresses (`push`/`mov reg,imm`/`[abs]`), game
+  vs ours, as multisets -> build/reports/constset_str.tsv. 17 functions; 3 behaviour bugs (wide literals):
+  0xAEE30 and 0x81BB0 copied `L"--"` where the game copies `L"---"` (0x394570 / 0x3913F8); 0xEAC60 copied `L"$ "` and
+  `L"--"` where the game copies `L"$ -"` (0x3985FC) and `L"--:--:--"` (0x3985E8). The rest: named externs standing for
+  a literal (`g_name3B1268` = "Ghost car", writable in the harness so not compared), static tables vs immediates
+  (0xCE2B0), loop end pointers that happen to point at a string (0x17EE00), immediates that are arithmetic (0x22F60).
+- `python tools/fieldcheck.py --absset [--loose]`: per function and per OUR object, the `[abs]` offsets only one side
+  touches (game addresses attributed to every object of ours whose span contains them, so a nested name in the game
+  map does not split the comparison) -> build/reports/absset.tsv. Strict (both sides have an offset the other lacks):
+  10 rows over 939 functions; 0xE12D0 tested/set g_sfx.m_busy (+0x69) where the game uses +0x6A (0x4115CA). The rest
+  are `movaps` vector reads (ours per component +4/+8/+C) and harness storage aliases (g_menuFlowStorage). `--loose`
+  (one-sided, 637 rows) is a lead list: 0x636D0 stored `g_game.feLocalPlayer` (0x4D537C, which the game only tests)
+  where the game stores 0x4D5380 (`fe2E1E0`, mov [0x4D5380],eax at 0x63A18): fixed.
+- constset (floats) re-run: 0x42BC0 compared against the literal 1.52590219e-05f (bits 0x37800080) where the game
+  reads the named const 2^-16 at 0x384208 (g_k384208): fixed. Other float rows were folds the source already writes
+  out (`1.0f + 0.8f`, `10.0f * 10.0f`, `kPi - quarter`), reciprocal forms (x/2 vs x*0.5) and inlined callees.
+- The fieldcheck `static` class (169 rows): sampled ~45 rows in 20 functions, all file/function-local statics placed
+  after a global in our DLL (0xD0150 s_textWindow, 0xC4AC0 s_barBoxParams, 0xF2570 s_chevronScale, the 0x50A70/0x50F60
+  letterbox statics), strength-reduced pointer differences (0x197040: `0x739CD0 - p` = racers - 0x4D8) or exchanged
+  pairs. No bug: the class stays hidden.
+- The visible ABS rows esc389 left: 0x1839E0 (g_fxHitSlots: ours biases the walk pointer +0xC, game +0; same table),
+  0x13DE10 (cfg->m_cfg: ours +0x20 bias), 0x8B440 / 0x8BFF0 (-4 bias on two pointers), 0x189D50 (the loop bound
+  0x41A7AC = g_fxFireSpawnKinds end + 0x14 bias; ours end + 8 lands on the next harness object) - all induction
+  biases, not bugs. 0xF9CE0 / 0xFB900 g_feBoxPts / g_2dCorners: the same address set on both sides (absset is quiet),
+  mispairs.
+- Limits: absmap drops our operands more than 0x400 into an object of unknown size (g_game is 0x2E000+), so a g_game
+  field store shows as game-only in `--loose` only; 0x636D0 was found that way.
+
+## esc390: CVec4 member stores pin float evaluation order; re-read fields through element pointers (2026-11-03)
+
+Four MATCHes (0x121F80, 0x109BB0, 0x1D4C0 and, via twins, the pair rule), three NONMATCHING improved.
+
+- **A CVec4 local's member stores keep float statements in source order.** SetPartInertia 0x121F80 and its twin
+  CVehicle::Func_109BB0 compute three inverse inertias `1/((yy+zz)*m*0.5)`, `1/((xx+zz)*..)`, `1/((xx+yy)*..)` and pass
+  them as (xmm0, xmm1, stack). With three plain float locals LTCG canonicalises the statements (esc332: any order,
+  inline or not, gives the same code) and computes the stack argument first; the game computes the first argument
+  first. The original stores the first two into a CVec4 (`inv.x = ..; inv.y = ..;`, the third stays a float) and calls
+  `Init(inv.x, inv.y, c)`: the member stores fix the a, b, c order, and the CVec4 is the `and esp,-16` frame the old
+  source faked with a dead `CVec4`. All three in the CVec4 (inv.z too) spills inv.z through memory (score 40); a
+  plain-struct or float[3] `inv` gives the wrong slots (68). The MaxF (inline-asm) result slots follow the order of
+  the square statements: `z2, y2`, then `x2` declared after `inv.x` gives the game's x/y/z = +0x1C/+0x18/+0x14 and its
+  late `x2` load (scores 45 -> 21 -> MATCH; 0x109BB0 42 -> MATCH with the same form). 0x10A490 has the same MaxF slot
+  symptom and is the next candidate.
+- **A dead `add reg, idx` next to a folded `[base+idx+disp]` load = an element pointer whose field the source re-reads.**
+  Profile_1D4C0 0x1D4C0 (119 -> MATCH): the game loads `mov esi,[eax+ebp+0x34]` then `add eax,ebp` (dead: eax is
+  overwritten two instructions later) in the event loop, and `add eax,ebx; mov eax,[eax+0x34]` (unfolded) in the
+  vehicle loop. Source: `SUnlockEntry *e = &vehicles[i];` with `e->info->id` and `e->info->track` written at each use;
+  the second read is CSE'd away (FindEvent is read-only under LTCG; VehicleSlot is inline) but the materialised `e`
+  stays. A single `info` local, or `e` with an `info` local, folds the address (119).
+- **A `this` expression read before the other arguments is a local.** 0x178E10 reads `seg->m_track` before the node
+  argument of `track->GetSplineIndices(node, idx)`; arguments evaluate right to left and `this` last, so the game's
+  order needs `CRoadTrack *track = racer->m_seg->m_track;` above the call (119 -> 65, AILaneOffset 0x1754B0 kept).
+- **Behaviour fix, 0x1B8390 CNetSession duplicate filter:** the game initialises the candidate slot to -1 (`or ebx,-1;
+  mov [esp+4],ebx` - the slot later reloaded as `found`), our draft to 0, so a sequence match of another type reused
+  slot 0. With `cand = -1` and the type test written twice (`if (type match) {stamp checks}` then `if (type match)
+  cand = i; found = cand;`) the game's re-test `cmp ebp,ebx` and spilled cand/i appear: 119 -> 55.
+- **Stand-in that drops a register `this`:** the C_vt_003ABFD4 driver's CB3Game::IsShowingReplay never read `this`,
+  so LTCG dropped it and the caller lost `mov eax,0x4A71A0` (harness conv verdict DIFF). A read of the game's first
+  field (+0x2E1D0) gives the EAX `this` back: 0x828F0 115 -> 106.
+- Negative: render2d_005 twins 0x1C4750/0x1C4850 (score 2, one scratch register in the case-3 pushes): case order,
+  `case 2: case 1:`, `default:` fall-through and an if-chain do not move it (2 or 42). MergeScores 0x1E8D0 (88): `r`
+  at function scope (identical), `j < 5 && r != 2` loop condition (125), equality-first with CompareValue (118),
+  do-while with a pointer (115). 0x178E10: c0/e0 declaration order and member expressions in place of pointer locals
+  are identical (65). Note that `variants.py` prints differing-line counts, not scores: read the score from its
+  saved `build/variants/<tu>/*.out` (`diff: score` above the target's line).
+
