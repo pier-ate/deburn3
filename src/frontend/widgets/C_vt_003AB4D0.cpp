@@ -3083,26 +3083,28 @@ void CB3SatNavComponent::Func_DAED0()
 
 extern float g_fe_5715B0;               // 0x005715B0 (a scale of the blink clock)
 
-// SetPhase (0xD7730), expanded in the game's copy of Func_DAC70.
-static __forceinline void FlashWave(CFeFlashSprite *spr, float t)
+// SetPhase (0xD7730), expanded in the game's copy of Func_DAC70: a helper of the +0x20 parameter
+// block (the game adds 0x20 once and stores at +4/+8), in SetPhase's store-per-arm form.
+static __forceinline void FlashWave(CFeFlashParams *pp, float t)
 {
     float f = t - (float)(int)t;
-    float a;
     if (t < 0.0f) {
-        a = -1.0f;
+        pp->m_24 = -1.0f;
     } else if (f >= 0.5f) {
-        a = (f - 1.0f) * -2.0f;
+        pp->m_24 = (f - 1.0f) * -2.0f;
     } else {
-        a = f * 2.0f;
+        pp->m_24 = f * 2.0f;
     }
-    spr->p.m_24 = a;
     if (0.5f <= t)
-        spr->p.m_28 = 1.0f;
+        pp->m_28 = 1.0f;
     else
-        spr->p.m_28 = f * 2.0f;
+        pp->m_28 = f * 2.0f;
 }
 
-// FUNCTION: 0x000dac70 ?Func_DAC70@CB3SatNavComponent@@QAEXXZ (NONMATCHING frame (`and esp,-16`, sub 8, count slot [esp+0xc]), switch and convention (this=ESI) match; left: float register allocation (game t=XMM2 with 0/0.5/1/2 hoisted in XMM4/5/3/6, ours t=XMM3 and a rotated loop with different hoists); tried: SetPhase called (not inlined) vs FlashWave inline copy, CVec4 dead local for the frame)
+// FUNCTION: 0x000dac70 ?Func_DAC70@CB3SatNavComponent@@QAEXXZ
+// (esc400 139 -> MATCH: the expanded SetPhase works on `&spr->p` (the game's `add eax,0x20` then
+// [eax+4]/[eax+8]) and stores m_24 in each arm as SetPhase's own source does; the sprite is a local
+// `s` tested at the loop head and used for the else arm's m_24/m_28 stores.)
 // Drives the blink of the region's entry sprites: the selected one gets the flash copy and the triangle
 // waves of the clock, the others rest at 0 with a brighter value while their status is 2 or 3. Cues
 // a sound once when the clock is in 0.6-0.8.
@@ -3120,7 +3122,8 @@ void CB3SatNavComponent::Func_DAC70()
     }
     float t;
     for (int i = 0; i < count; i++) {
-        if (Spr(i)) {
+        CFeFlashSprite *s = Spr(i);
+        if (s) {
             t = Clock() * g_fe_5715B0;
             if (i == m_pos) {
                 if (!Flash()) {
@@ -3129,13 +3132,13 @@ void CB3SatNavComponent::Func_DAC70()
                     if (m_last != -1)
                         Spr(m_pos)->p.m_2c = 0.0f;
                 }
-                FlashWave(Flash(), t);
+                FlashWave(&Flash()->p, t);
                 Flash()->p.m_2c = 1.0f;
-                FlashWave(Spr(i), t);
+                FlashWave(&Spr(i)->p, t);
                 Spr(i)->p.m_2c = 1.0f;
             } else {
-                Spr(i)->p.m_24 = 0.0f;
-                Spr(i)->p.m_28 = 0.0f;
+                s->p.m_24 = 0.0f;
+                s->p.m_28 = 0.0f;
                 if (Status(i) == 3 || Status(i) == 2)
                     Spr(i)->p.m_2c = 1.0f;
                 else

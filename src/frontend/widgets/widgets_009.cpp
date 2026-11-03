@@ -36,11 +36,15 @@ CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
     return CVec2(box->size.x, box->size.y);
 }
 
-// FUNCTION: 0x000ed6c0 ?Func_ED6C0@CB3TableComponent@@QAEXXZ (NONMATCHING)
-// Conventions, frame size (0x44, via CFeSprite::Place with named locals), this=EBX, i=EDI now agree. Differs: the
-// game reloads m_18[i] (and m_18) at each use while ours keeps &m_18[i] in ESI; the loop constants k*19/k*38 land
-// in other XMM homes (game: xmm6=k*38, [esp+0xc]=k*19); `i = (~flags >> 4) & 1` keeps its movzx byte-not in the game.
-// Tried: real CharPos/CharSize bodies as stand-ins (leaves; clobbering stand-ins spill x/y), ESI-param 1C4A60 stand-in
+// FUNCTION: 0x000ed6c0 ?Func_ED6C0@CB3TableComponent@@QAEXXZ (NONMATCHING esc400 140 -> 96 -> 73: the CharPos/CharSize
+// stand-ins store through an unknown pointer (`*g_wild9 = 0`), so the caller reloads m_18 and m_18[i] after each call as
+// the game does (with the real-body leaves LTCG kept &m_18[i] in ESI); k*38 / k*19 written inline in the two products
+// (no k19/k38 locals: the game's k19 lands in [esp+0xc] after the white stores, k38 in XMM6). Left: the two invSize
+// stores sink below Place's stores in ours (game: right after the products, 1/sz.x in XMM1), and `i` misses the game's
+// `movzx edi,al` (ours computes in EAX then copies). Variants esc400: k38 declared first, white before k, `inv` local:
+// all worse than the inline products.)
+// Before esc400: conventions, frame size (0x44, via CFeSprite::Place with named locals), this=EBX, i=EDI agreed.
+// Tried then: real CharPos/CharSize bodies as stand-ins (leaves; clobbering stand-ins spill x/y), ESI-param 1C4A60 stand-in
 // via two opaque calls, Place helper, k19/k38 locals, escaping the widget.
 // Re-lays out the box's sprites after the text changed: the panel takes the text sprite's rect
 // (m_flags 2), or the row sprites (m_flags 8) are placed one per text line under it with their
@@ -62,8 +66,6 @@ void CB3TableComponent::Func_ED6C0()
             if (i < ((int *)m_20)[2]) {
                 CVec2 pv(0.0f, 0.0f);
                 float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-                float k19 = k * 19.0f;
-                float k38 = k * 38.0f;
                 CVec4 white;
                 white.x = 1.0f;
                 white.y = 1.0f;
@@ -78,8 +80,8 @@ void CB3TableComponent::Func_ED6C0()
                     CVec2 cs;
                     float h = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
                     CFeSpriteDef *spr = m_18[i];
-                    spr->invSize.x = (one / sz.x) * k38 * h;
-                    spr->invSize.y = k19 * (one / sz.x) * h;
+                    spr->invSize.x = (one / sz.x) * (k * 38.0f) * h;
+                    spr->invSize.y = (k * 19.0f) * (one / sz.x) * h;
                     sz.y = h;
                     CVec2 anchor(x, y);
                     ((CFeSprite *)spr)->Place(anchor, pv, sz, white, (PFN_FeSpriteFn)HudDrawBar);

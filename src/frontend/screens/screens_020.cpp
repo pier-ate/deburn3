@@ -21,29 +21,30 @@ static inline int &DetailIndex(CDetailView *s) { return ((int *)s)[2]; }
 // Sets the preview widget up for the id the list widget has selected (tracks, vehicles or nothing).
 static __forceinline void PickSetup(int first)
 {
+    int lo, hi;
     switch (g_widgetMgr.m_w6EF0.m_mode) {
     case 1:
     case 2: {
         int idx = g_widgetMgr.m_w6EF0.m_index;
-        int lo = ((int *)g_widgetMgr.m_w6EF0.m_vehicles)[idx * 2];
-        int hi = ((int *)g_widgetMgr.m_w6EF0.m_vehicles)[idx * 2 + 1];
-        g_widgetMgr.m_w5B58.Setup(first, lo, hi, 0, 1, 0);
+        lo = ((int *)g_widgetMgr.m_w6EF0.m_vehicles)[idx * 2];
+        hi = ((int *)g_widgetMgr.m_w6EF0.m_vehicles)[idx * 2 + 1];
         break;
     }
     default:
-        g_widgetMgr.m_w5B58.Setup(first, 0, 0, 0, 1, 0);
+        lo = 0;
+        hi = 0;
         break;
     case 0: {
         int idx = g_widgetMgr.m_w6EF0.m_index;
-        int lo = ((int *)g_widgetMgr.m_w6EF0.m_tracks)[idx * 2];
-        int hi = ((int *)g_widgetMgr.m_w6EF0.m_tracks)[idx * 2 + 1];
-        g_widgetMgr.m_w5B58.Setup(first, lo, hi, 0, 1, 0);
+        lo = ((int *)g_widgetMgr.m_w6EF0.m_tracks)[idx * 2];
+        hi = ((int *)g_widgetMgr.m_w6EF0.m_tracks)[idx * 2 + 1];
         break;
     }
     }
+    g_widgetMgr.m_w5B58.Setup(first, lo, hi, 0, 1, 0);
 }
 
-// FUNCTION: 0x00080730 OpenDetail (NONMATCHING: screen/a homes swapped (game ebp=screen, esi=a), caption SetText tail registers (game edx, ours eax) and the lo/hi id loads are ordered hi-first in ours; tried: per-arm explicit ifs, forceinline switch helper with default before case 0, goto-shared SetText, lo/hi locals)
+// FUNCTION: 0x00080730 OpenDetail (NONMATCHING esc400 140 -> 11: PickSetup sets lo/hi per case (default 0/0) and makes ONE Setup call after the switch (the game's `xor eax,eax; xor ecx,ecx; jmp` arm and the zero pushes from ECX); the caption switch is plain SetText calls per case with case 1 written first, so the cross-jumped tail stays in case 2 as in the game. Left: screen/a homes swapped (game screen = stack param in EBP, a = EAX copied to ESI; ours screen = EAX/ESI, a = stack/EBP). Tried for that: CONV_STACK(screen) 75, declaration (a, b, screen) (no change: usage-driven), caption switch on DetailMode(screen) (no change); earlier: per-arm explicit ifs, forceinline switch helper with default before case 0, goto-shared SetText, lo/hi locals with a call per case)
 // Opens the detail screen for a choice: mode 0 = tracks, 1 and 2 = vehicles. Fills the list widget
 // with the id picked in the list widget (tracks, vehicles or nothing) and shows its caption.
 bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
@@ -62,16 +63,13 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
     g_widgetMgr.m_w6EF0.Init(a, b, 0);
     DetailMode(screen) = a;
     DetailIndex(screen) = b;
-    const unsigned short *caption;
     switch (a) {
-    case 2:
-        caption = g_textBank->strings[0xA74 / 4];
-    show:
-        g_widgetMgr.m_w0A98.SetText(0xE, caption);
-        break;
     case 1:
-        caption = g_textBank->strings[0xA40 / 4];
-        goto show;
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xA40 / 4]);
+        break;
+    case 2:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xA74 / 4]);
+        break;
     case 0:
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3278 / 4]);
         style = 15;

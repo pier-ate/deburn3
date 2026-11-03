@@ -463,7 +463,7 @@ SNetSlot *CNetSession::FindSlot(int id)
     return 0;
 }
 
-// FUNCTION: 0x000fe6f0 (NONMATCHING float register roles/compare orientation: original keeps sum in XMM0 with `sum = f + sum` through XMM1 and tests `avg > 0.05` via comiss mem; tried: pointer walk, count-down byte, early return, negated conditions)
+// FUNCTION: 0x000fe6f0 (NONMATCHING esc400 141 -> 36: an `unsigned char` loop index stops the 4x unroll and gives the game's movzx count-down loop, `sum = m_30D70[i] + sum` the XMM1 shape, `avg > 0.05 || avg < -0.05` the two ja tests; left: the game places the shared `return false` block right after the m_30D80 test (jge over it), ours at the end. Same 36 for: early `if (m_30D80 < 8) return false;`, if/else, two separate ifs, `!(>) && !(<)`; worse: sum declared in the block, a bool result variable, m_30D85 re-read instead of n. Earlier: pointer walk, count-down byte, early return, negated conditions)
 bool CNetSession::IsClockStable()
 {
     if (IsGameOwner())
@@ -471,11 +471,12 @@ bool CNetSession::IsClockStable()
     float sum = 0.0f;
     if (m_30D80 >= 8) {
         unsigned char n = m_30D85;
-        for (int i = 0; i < n; i++)
-            sum += m_30D70[i];
+        for (unsigned char i = 0; i < n; i++)
+            sum = m_30D70[i] + sum;
         float avg = sum / n;
-        if (avg <= 0.05f && avg >= -0.05f)
-            return true;
+        if (avg > 0.05f || avg < -0.05f)
+            return false;
+        return true;
     }
     return false;
 }
