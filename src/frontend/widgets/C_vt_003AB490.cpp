@@ -561,21 +561,22 @@ static __forceinline SNetSlot *FeTitleFindSlot(int id)
     return 0;
 }
 
-// FUNCTION: 0x000c8cd0 (NONMATCHING esc170 195 -> 22: WStrFormat through the WStrFormat1 forceinline wrapper (cg1/wstring.h; esc44/esc168: the body's CVec2s had moved WStrFormat's EBX arg onto the stack; 138), fmt read into a local before the name stores (118), `g_textBank->strings` in a local shared by the two non-g_fe_5A3759 arms (the game loads it above the `style < 2` branch; 91), `g_feTextHeap += 0x40` (the game adds to the loaded value; 38), the texture id read into a local before Alloc (22). Left: that strings local lands in ECX (game EDX) and the pivot push / w->m_14 store schedule at the SetPromptText call; tried: switch on style (219), m_14 store before pivot (25) or after pos (37), pos before pivot (48), pivot before Alloc (55), CTextBank local (22), fmt after the name stores (28), the `style >= 2` arm first (179), heap pointer post-increment (90); now score 8: only the `lea eax,&pivot` sits after the pivot.y store (game: between the two pivot stores); esc274 (all 8): CVec2 pivot ctor / Set, a pivot pointer local between the stores, &g_fe_570758 escaped; a temporary pivot (26), named pos (15), m_14 store before pivot (5; esc324 re-measured: 17). esc324: class scheduler tie. esc157 284 -> 195: name + empty as one struct local (esc155 rule), pos/pivot as CVec2 (an AE W function, R7b), real Utf8ToUnicode (src=EDX))
+// FUNCTION: 0x000c8cd0
 // Builds the title text for `style` (0 / 1: the local / second player's name, else the stored title text),
 // formats it into the front-end text heap and lays it out in a new prompt sprite at the left of the screen.
 void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
 {
-    CONV_STACK(w);
+    CB3HeadingComponent *tmp0 = w;
+    CONV_STACK(tmp0);
     UTF16 *heapText = g_feTextHeap;
     g_feTextHeap += 0x40;
     UTF16 buf[0x40];
-    struct { UTF16 empty[0x1E]; const UTF16 *name; } s;
+    struct { UTF16 empty[0x1E]; const UTF16 * name; } s;
     if (g_fe_5A3759) {
         if (style == 0) {
             const UTF16 *fmt = g_textBank->strings[752];
             s.empty[0] = 0;
-            s.name = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
+            s.name = (const UTF16 *)((char *)& g_raceState.racerPool[0] + 0x1984);
             WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
         } else if (style == 1) {
             int id = -1;
@@ -585,7 +586,7 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
             SNetSlot *slot = FeTitleFindSlot(id);
             const UTF16 *fmt = g_textBank->strings[752];
             s.name = 0;
-            Utf8ToUnicode((const char *)&slot->m_04, s.empty, 30);
+            Utf8ToUnicode((const char *)& slot->m_04, s.empty, 30);
             WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
         } else {
             WStrCopy(buf, g_textBank->strings[2569]);
@@ -593,7 +594,7 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
     } else if (style < 2) {
         const UTF16 *fmt = g_textBank->strings[752];
         s.empty[0] = 0;
-        s.name = (const UTF16 *)((char *)&g_raceState.racerPool[style] + 0x1984);
+        s.name = (const UTF16 *)((char *)& g_raceState.racerPool[style] + 0x1984);
         WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
     } else {
         const UTF16 *src = g_textBank->strings[2569];

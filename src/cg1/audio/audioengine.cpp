@@ -1605,34 +1605,39 @@ static __forceinline void BankNodeMove(SBankListRaw *list, SBankNode *node)
     list->free->head = node;
 }
 
-// FUNCTION: 0x001c9de0 ?Unload@CSoundBankList@@QAEXPAX@Z (NONMATCHING free-list push loads [this+0x30] into EDX then ECX where the game uses ECX for both; tried: Free/Raw structs, local prev/old, direct list->free->head, self-referential struct, forceinline unlink+push helper, open-coded unlink+push as in CVoicePool (sv40_04), node->next = free->head with node->next reread, &free->head pointer local, sv64_05 variants: next/prev copy locals, SBankFree *f local, this-cast member chains -- variants.py printed no scores, unverified; esc149 (tryfn --variants, scored): `old` declared at the top, SBankFree *f local, next/prev copy locals, assignment inside the if: all 4; the same tie is in 0xC3620, 0xEA640, 0xB5AE0; suspect: allocator tie at the if/else join, not source shape; esc156: two driver sites like the game's 16 (this = a global list or lea [esi+0x4E4], bank loaded from memory; the old single site passed &g_bank): unchanged; hk1_14: re-read list->free in the push, old != 0 spelling, SBankFree local before the store, store-head-first (score 15, worse), SBankFree local used for read+write (6), local declared at the top (27), this-cast write (7), link-before-next / store-before-link / else-first unlink (13, 22, 17): all 4 or worse; best score 4)
+// FUNCTION: 0x001c9de0 ?Unload@CSoundBankList@@QAEXPAX@Z
 void CSoundBankList::Unload(void *bank)
 {
+    void *tmp2 = bank;
     CSoundBank *b = (CSoundBank *)bank;
-    int refs = (unsigned char)b->pad3a8;
+    int refs = (unsigned char) b->pad3a8;
     if (refs > 0) {
         b->pad3a8 = refs - 1;
         return;
     }
-    void *id = b->m_39c;
+    tmp2 = b->m_39c;
     b->Func_1C98A0();
-    ((CBankSlots *)this)->Unmark((int)id);
-    SBankListRaw *list = (SBankListRaw *)this;
-    SBankNode *node = (SBankNode *)((char *)bank - 8);
-    if (node->next)
-        node->next->prev = node->prev;
-    if (node->prev) {
-        node->prev->next = node->next;
-        node->prev = 0;
-    } else {
-        list->head = node->next;
+    ((CBankSlots *)this)->Unmark((int) tmp2);
+    {
+        SBankListRaw *list = (SBankListRaw *)this;
+        {
+            SBankNode *node = (SBankNode *)((char *)bank - 8);
+            if (node->next)
+                node->next->prev = node->prev;
+            if (node->prev) {
+                node->prev->next = node->next;
+                node->prev = 0;
+            } else {
+                SBankNode *tmp3 = node->next;
+                list->head = list->head = tmp3;
+            }
+            SBankNode *old = list->free->head;
+            node->next = old;
+            if (old)
+                old->prev = node;
+            list->free->head = node;
+        }
     }
-    SBankNode *old = list->free->head;
-    node->next = old;
-    if (old)
-        old->prev = node;
-    SBankFree *f = list->free;
-    f->head = node;
 }
 
 static inline SBankRaw *BankOfNode(SBankNode *node) { return node ? (SBankRaw *)&node->bank : 0; }

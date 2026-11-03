@@ -95,33 +95,42 @@ void C_vt_003A9C3C::Begin(CPlayerFlow *flow)
     flow->m_c47 = true;
 }
 
-// FUNCTION: 0x00168bf0 (NONMATCHING: one register: the game reloads m_racer into EAX, this build into EDX (same as 0x168D60); esc85: the inner switch arms are in the game's order (jump table 0x168CC0: 0x0F, 0x0E, 0x14, 0x11, 0x16 laid out in that order = source order); tried for the register: forceinline WatchRacer(flow, b80) helper, FollowRacer(flow, racer, mode) helper, m_racer through an inline accessor, a racer local read first, store order swapped (worse), ENTER case after NOTIFY, real Func_167CE0 body as stand-in (no change); sv63_09 (all still 2): returns instead of breaks, ENTER as `if` before the switch (35), ENTER last with returns, per-access context casts, explicit defaults, flow local per arm, CgsID local in 0x16, CStateMachine* local, empty UPDATE/LEAVE cases, (unsigned) inner switch, unsigned racer cast, SetView(flow, 1, racer) inline helper; hk1_08: racer hoisted to function top (85), m_b70 copy before m_b80 store (7), if/else chain on msg (99), NOTIFY case first (2); harness shows no row diff, only "differs" from an instruction size mismatch (jcc/encoding length, text equal); suspect: block layout/jump encoding of the ENTER arm; esc316, all 2: arg local / (unsigned) / (void *) / *(&b) for b in the 0x16 arm, direct m_b70 = m_racer store, unsigned racer local; best score 2)
+// FUNCTION: 0x00168bf0
 void C_vt_003AA0DC::OnMessage(int msg, int context, int a, int b)
 {
+    unsigned tmp1 = msg;
+    tmp1 = tmp1;
     CPlayerFlow *flow = (CPlayerFlow *)context;
-    switch (msg) {
-    case STATEMSG_ENTER: {
-        int racer = flow->m_racer;
-        flow->m_b80 = 1;
-        flow->m_b70 = racer;
-        flow->Func_167CE0(8);
-        break;
-    }
-    case STATEMSG_NOTIFY:
+    CPlayerFlow *tmp0;
+    switch (tmp1) {
+    case STATEMSG_ENTER :
+        {
+            flow->m_b80 = 1;
+            {
+                int tmp3 = flow->m_racer;
+                {
+                }
+                flow->m_b70 = flow->m_b70 = tmp3;
+            }
+            tmp0 = flow;
+            flow->Func_167CE0(8);
+            break;
+        }
+    case STATEMSG_NOTIFY :
         switch (a) {
-        case 0x0F:
+        case 0x0F :
             flow->SetState(kState0F, 0);
             break;
-        case 0x0E:
+        case 0x0E :
             flow->SetState(kStateDefault, 0);
             break;
-        case 0x14:
+        case 0x14 :
             flow->SetState(kState14, 0);
             break;
-        case 0x11:
+        case 0x11 :
             flow->SetState(kState11, 0);
             break;
-        case 0x16:
+        case 0x16 :
             flow->SetState(kState16, b);
             break;
         }

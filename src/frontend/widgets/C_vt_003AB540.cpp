@@ -32,15 +32,16 @@ extern float g_fe_5701F0;               // 0x005701F0 (runtime-initialised)
 extern float g_fe_5701FC;               // 0x005701FC (runtime-initialised)
 extern CVec4 g_feListColour;            // 0x00557980
 
-// FUNCTION: 0x000c1630 ?Func_C1630@CB3ChatDisplayComponent@@QAEXH@Z (NONMATCHING case 2/3 movss of the height loads before the 1st dword store, game after the 2nd; pivot*size y component loads size.y first, game pivot.y; frame and slots = game; esc141: h read after the first copy (21 -> 20; the game has it between that copy's hi load and store; per-component copies of 0x840 are 107+, h at the end / A8 first / an A8 pointer 44-60), `pivot * size` and `CVec2(size.x, size.y)` 20-25, per-component products with a size pointer 76-80; tried: named off/p temps, one-expression p, CVec2(x,y) temps for root pos/size, ALIGN_NEED in callee stand-in + ALIGN_PROVIDER in C1BD0, operand swap of the product with and without ref locals; fixed: p.y += 2 then store p, anchor in its own block; suspect: per-component commutative operand canonicalisation, height via a different expression; esc297: the y product's operand order does not follow the source (size*pivot, pivot*size, Raw<> on either side, pivot as a pointer passed to SetupAnchoredRect or a reference declared before it: all 20; both Raw<> 28); best score 20)
+// FUNCTION: 0x000c1630 ?Func_C1630@CB3ChatDisplayComponent@@QAEXH@Z
 // Lays the log box out for one of four styles (this=EDI, style=EAX): copies the style's four
 // rectangles to +0x840, then sets up the clip node and the two sprites from them and re-wraps.
 void CB3ChatDisplayComponent::Func_C1630(int style)
 {
+    CVec2 p;
     int mode = 0;
     float h;
     switch (style) {
-    case 0:
+    case 0 :
         Raw<CVec2>(0x840) = g_fe_406C60[0];
         Raw<CVec2>(0x848) = g_fe_406C60[1];
         Raw<CVec2>(0x850) = g_fe_406C60[2];
@@ -49,7 +50,7 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
         mode = 0x1d;
         Raw<float>(0xA8) = 16.0f;
         break;
-    case 1:
+    case 1 :
         Raw<CVec2>(0x840) = g_fe_406C80;
         Raw<CVec2>(0x848) = g_fe_4A3270;
         Raw<CVec2>(0x850) = g_fe_406C88;
@@ -58,7 +59,7 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
         mode = 0x1e;
         Raw<float>(0xA8) = 9.0f;
         break;
-    case 2:
+    case 2 :
         Raw<CVec2>(0x840) = g_fe_406C90[0];
         h = g_fe_5701F0;
         Raw<CVec2>(0x848) = g_fe_406C90[1];
@@ -67,7 +68,7 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
         Raw<CVec2>(0x10) = g_fe_406C90[3];
         Raw<float>(0xA8) = h;
         break;
-    case 3:
+    case 3 :
         Raw<CVec2>(0x840) = g_fe_406CB0[0];
         h = g_fe_5701FC;
         Raw<CVec2>(0x848) = g_fe_406CB0[1];
@@ -81,11 +82,12 @@ void CB3ChatDisplayComponent::Func_C1630(int style)
         CVec2 anchor(Raw<CVec2>(0x840).x, Raw<CVec2>(0x840).y - 1.0f);
         m_860->SetupAnchoredRect(&Raw<CVec2>(0x10), &anchor, &g_feListColour, &Raw<CVec2>(0x848), &Raw<CVec2>(0x858));
     }
-    const CVec2 &pivot = Raw<CVec2>(0x848);
     const CVec2 &size = Raw<CVec2>(0x850);
-    CVec2 p = Raw<CVec2>(0x840) - size * pivot;
-    p.y += 2.0f;
-    m_root->pos = p;
+    {
+        p = Raw<CVec2>(0x840) - Raw<CVec2>(0x848) * size;
+        p.y += 2.0f;
+        m_root->pos = p;
+    }
     m_root->size = CVec2(Raw<float>(0x850), Raw<float>(0x854));
     ((CFeSpriteSetup *)m_864)->SetupPanelEx(&Raw<CVec2>(0x840), &Raw<CVec2>(0x848), &Raw<CVec2>(0x850), mode, 0);
     Func_C21F0(9);

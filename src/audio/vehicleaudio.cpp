@@ -1027,18 +1027,19 @@ static __forceinline CVehicleSoundSet *AllocSoundSet()
     return 0;
 }
 
-// FUNCTION: 0x00135f40  (NONMATCHING: the voice-release loop uses ECX/EDX where the game uses EAX/ECX; everything else lines up (esc85: the sound-set search addresses bank and slots from the pool base, audio/vehiclesoundpool.h); tried: forceinline search, unsigned loop counters, explicit release statements, ReleaseVoice() (worse), RwSoundStop/SetCallback stand-ins compiled without /GL (no change), sv41_06: m_ids store first / voice declared in the if / bool return copy (all 4), voice reference (27); suspect: the shared PIN_FUNC'd LTCG RwSoundStop/SetCallback stand-ins in harness/audio/sfxplayer.standins.h (game: non-LTCG RW library) steer the arg temp off EAX; hk1_20: m_ids store after the voice load / before it, unsigned counter, `m_voices[i] != 0` test, int ok with `ok != 0`, explicit `ok = false` else arms (141), kind inlined as m_kind (40), flags/level order (10), all still 4 regalloc (eax/ecx game, ecx/edx ours at +169 and +173); sv64_09: Stop 0x136160 has the identical loop source and MATCHes with EAX/ECX, so the stand-ins are not the cause; the difference is Init's context: the bool `ok` lives in a stack slot and AL is reloaded at the end; try keeping `ok` out of AL around the loop / a different return-value structure; esc149: pointer-walk loop with a down counter, `bool r = ok; return r;`, m_ids store before the voice load, the loop as a forceinline StopVoices helper (all 4), Play result tested directly with ok = false in the else (112); esc318 class: scratch-register tie only (4 regalloc rows; g_worldTime escaped in the driver); best score 4)
+// FUNCTION: 0x00135f40
 // Sets the player car's engine sound up: sound set, deceleration bank and engine sound.
 bool CVehicleAudio::Init(CgsID id, int c)
 {
     bool ok = InitCommon(id, c);
-    if (g_soundMgr.m_surround && !m_boostBoosted) {
-        m_cfg->m_gearVolume = m_cfg->m_gearVolume * 1.2f;
-        if (m_cfg->m_gearVolume > 1.0f)
-            m_cfg->m_gearVolume = 1.0f;
-        m_boostBoosted = true;
-    } else {
+    if (!(g_soundMgr.m_surround && !m_boostBoosted)) {
         m_boostBoosted = false;
+    } else {
+        m_cfg->m_gearVolume *= 1.2f;
+        if (m_cfg->m_gearVolume > 1.0f) {
+            m_cfg->m_gearVolume = 1.f;
+        }
+        m_boostBoosted = true;
     }
     if (ok) {
         if (!m_slot)
@@ -1047,23 +1048,28 @@ bool CVehicleAudio::Init(CgsID id, int c)
         ok = m_slot->Play(kind, id, c);
         if (ok) {
             ok = m_decel.Init(m_slot->m_bank->m_name);
-            m_sound18C = FindBankSound(&kEngineSoundId, m_slot->m_bank, 0);
+            CBankHandle *tmp0 = m_slot->m_bank;
+            m_sound18C = FindBankSound(&kEngineSoundId, tmp0, 0);
             if (!m_sound18C)
                 m_sound18C = g_soundMgr.m_banks.FindSound(&kEngineSoundId, 0);
         }
     }
     m_prevGear = 0;
     m_voice190 = 0;
-    for (int i = 0; i < 4; i++) {
-        CSfxVoice *voice = (CSfxVoice *)m_voices[i];
-        m_ids[i] = 0;
-        if (voice) {
-            RwSoundStop(voice->sound, 0);
-            RwSoundSetCallback(voice->sound, 0);
-            voice->active = false;
-            voice->level = 0.0f;
-            voice->flags = voice->flags & 1;
-            m_voices[i] = 0;
+    {
+        short i = 0;
+        while (i < 4) {
+            m_ids[i] = 0;
+            CSfxVoice *voice = (CSfxVoice *)m_voices[i];
+            if (voice) {
+                RwSoundStop(voice->sound, 0);
+                RwSoundSetCallback(voice->sound, 0);
+                voice->active = false;
+                voice->level = 0.0f;
+                voice->flags = voice->flags & 1;
+                m_voices[i] = 0;
+            }
+            i++;
         }
     }
     return ok;

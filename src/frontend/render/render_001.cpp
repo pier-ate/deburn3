@@ -39,26 +39,33 @@ void InitFeGlyphUvs()
     } while (i < 11);
 }
 
-// FUNCTION: 0x000f2220 DrawFeButtonSprite (NONMATCHING: instruction sequence identical, only stack-slot offsets differ: game temps at esp+0x18 and named CVec2 locals at 0x28/0x30/0x38 with corners at 0x18, ours 8 lower (temps 0x10, corners 0x10); tried: named-local orders, spr->size*ctx->scale operator form, named br/tl locals; esc46: one-expression inset (worse); esc378 97 -> 17: corners[2] declared in an inner block after the inset math (the game overlaps it with the operator temps at 0x18: the "unused bottom 8 bytes" were our corners array being live across the whole function), `(diff * scaled) * 0.5f` (the first-loaded operand takes slot 0x28; scaled*diff 34, a prod local or an outer block: no better). Left: the second corner pair's operand order (game: pos.y via `movaps xmm2,inset.y; addss [esi+4]`, then [esi]+[esi+8]); tried inset + spr->pos, size + pos (no change); esc381: commutative operand order here is not the source order: (size + pos) for the second pair, inset + pos with it, a `const CVec2 &p = spr->pos` alias, corners[1] before corners[0] (132) all leave 17 or worse; component constructors `CVec2(pos.x + inset.x, inset.y + pos.y)` fix the second pair's x order but flip the first pair's sum and the size*scale product (28), so the order follows something function-wide (expression numbering), not the written operands; game's y is `movaps xmm2,inset.y; addss xmm2,[esi+4]` (the pos.y load folded, not hoisted above the r.x temp store as ours is). Also no gain: per-component stores (75), corners[1] - inset reusing the first pair's corner (34); esc396: `corners[0] = pos; corners[0] += inset; corners[1] = pos + size; corners[1] -= inset` (104))
+// FUNCTION: 0x000f2220 DrawFeButtonSprite
 // Draws a button glyph (full rect with UV set B and the faded colour, then the inset rect with UV set A and the raw sprite colour).
 void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
 {
-    CFeButtonCtx *ctx = (CFeButtonCtx *)ctxp;
     CVec4 colour;
+    CFeSpriteDef *spr_0 = spr;
     colour.v = _mm_mul_ps(g_feFadeColour2.v, spr->colour.v);
-    CVec2 scaled = spr->size * ctx->scale;
-    CVec2 diff = g_feGlyphSizeB[ctx->glyph] - g_feGlyphSizeA[ctx->glyph];
-    CVec2 inset = (diff * scaled) * 0.5f;
+    CVec2 inset = ((g_feGlyphSizeB[((CFeButtonCtx *)(CFeButtonCtx *)ctxp)->glyph] - g_feGlyphSizeA[((CFeButtonCtx *)(CFeButtonCtx *)ctxp)->glyph]) * (spr_0->size * ((CFeButtonCtx *)(CFeButtonCtx *)ctxp)->scale)) * 0.5f;
     CVec2 origin(0.0f, 0.0f);
     Set2DTexture(g_feButtonTexture);
     {
         CVec2 corners[2];
-        corners[0] = spr->pos;
-        corners[1] = spr->pos + spr->size;
-        Draw2DRects((const C2DColour *)&colour, &origin, corners, 1, (const CVec2 *)&g_feGlyphUvB[ctx->glyph]);
-        corners[0] = spr->pos + inset;
-        corners[1] = (spr->pos + spr->size) - inset;
-        Draw2DRects((const C2DColour *)&spr->colour, &origin, corners, 1, (const CVec2 *)&g_feGlyphUvA[ctx->glyph]);
+        corners[0] = spr_0->pos;
+        {
+            CVec2 *tmp4 = corners;
+            CVec2 *tmp3 = tmp4;
+            {
+                CVec2 *tmp0 = tmp3;
+                tmp0[1] = spr_0->pos + spr_0->size;
+            }
+        }
+        CFeSpriteDef *tmp1 = spr_0;
+        Draw2DRects((const C2DColour *)& colour, &origin, corners, 1, (const CVec2 *)& g_feGlyphUvB[((CFeButtonCtx *)(CFeButtonCtx *)ctxp)->glyph]);
+        CFeSpriteDef *tmp2 = spr_0;
+        corners[0] = inset + tmp2->pos;
+        corners[1] = (tmp1->pos + spr_0->size) - inset;
+        Draw2DRects((const C2DColour *)& spr_0->colour, &origin, corners, 1, (const CVec2 *)& g_feGlyphUvA[((CFeButtonCtx *)(CFeButtonCtx *)ctxp)->glyph]);
     }
 }
 
