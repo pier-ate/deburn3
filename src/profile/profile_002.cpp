@@ -312,7 +312,7 @@ struct SResultEntry
 };
 struct SResultEntries { SResultEntry rows[5]; };
 
-// FUNCTION: 0x0001e8d0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test, and the name-match break jumps straight to the outer continue in the original; tried: single-return int r, r=1 default, SameEntry helper, ternary, if/else chain with r, goto join, mode local, mode-first compare, name-match direct break (all 88), ternary 2/1 after the chain (127), unsigned r (88), switch on r (125), bool stop flag (88), less-than-first chain (98); suspect: the join block with cmp eax,2 is kept by the original but threaded here; best score 88)
+// FUNCTION: 0x0001e8d0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test, and the name-match break jumps straight to the outer continue in the original; tried: single-return int r, r=1 default, SameEntry helper, ternary, if/else chain with r, goto join, mode local, mode-first compare, name-match direct break (all 88), ternary 2/1 after the chain (127), unsigned r (88), switch on r (125), bool stop flag (88), less-than-first chain (98); esc374: `r = CompareValue(v, d->value); if (r == 1 && SameEntry) r = 2;` (118: setge), the same with a branchy 3/0/1 helper (147), if/else chain with a direct break on SameEntry (88), one nested ternary 3/0/2/1 (127), CompareEntry plain `inline` instead of __forceinline (88); suspect: the join block with cmp eax,2 is kept by the original but threaded here; best score 88)
 // Merge the live ranked table into the saved one (src in EDX, dst and mode on the stack).
 void __stdcall MergeScores(SRecordTable *dst, int mode, const SRecordTable *src)
 {
@@ -387,7 +387,7 @@ void __stdcall InsertResult(SResultTableV *table, int value, int player, int mod
     }
 }
 
-// FUNCTION: 0x0001ebd0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test; tried: single-return int r, r=1 default, SameEntry helper, ternary; esc208: SResultEntry was 0x34 bytes (stride/copy now 0x30), 93 -> 88)
+// FUNCTION: 0x0001ebd0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test; tried: single-return int r, r=1 default, SameEntry helper, ternary; esc208: SResultEntry was 0x34 bytes (stride/copy now 0x30), 93 -> 88; esc374: same cause as MergeScores 0x1E8D0, whose five new forms all failed (see its note); not re-tried here)
 // As MergeScores, for the event result table (0x30-byte rows).
 void __stdcall MergeResults(SResultTable *dstTable, int mode, const SResultTable *srcTable)
 {

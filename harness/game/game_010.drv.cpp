@@ -23,7 +23,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CHudSprite *s, CFont *font, c
 
 #include "game/eventrequest.h"
 extern "C" __declspec(dllexport) void HarnessEntryReset(CEventRequest *r) { r->Reset(); }
-typedef void (CEventRequest::*PFN_Reset)();
+typedef bool (CEventRequest::*PFN_Reset)();
 PIN_METHOD(CEventRequest, Reset, PFN_Reset);
 
 // ---- DrawFadeQuads (0x5DD40): called from the prompt draw callbacks with their locals; arguments here

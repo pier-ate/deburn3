@@ -698,9 +698,11 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
 
 #include "game/eventrequest.h"
 
-// FUNCTION: 0x0005e6c0 ?Reset@CEventRequest@@QAEXXZ (NONMATCHING all stores and order match; only registers differ: game zero=EDX/one=EAX, ours zero=EAX/one=EDX; tried: one/zero locals, bool field stores)
-// Clears the event request to its defaults (this=ECX).
-void CEventRequest::Reset()
+// FUNCTION: 0x0005e6c0 ?Reset@CEventRequest@@QAE_NXZ
+// Clears the event request to its defaults (this=ECX). Returns true: esc374 found the game's
+// constant 1 in EAX and 0 in EDX because 1 is the return value (void: 89, bool + true: MATCH
+// once the second loop stores its two count fields first, as the game does).
+bool CEventRequest::Reset()
 {
     int *w = (int *)this;
     char *bp = (char *)this;
@@ -733,10 +735,10 @@ void CEventRequest::Reset()
     w[0xec / 4] = 0;
     w[0x14c / 4] = 0;
     for (int i = 0; i < 5; i++) {
-        w[0xf0 / 4 + i * 2] = 0;
-        w[0xf4 / 4 + i * 2] = 0;
         w[0x118 / 4 + i] = 0;
         w[0x12c / 4 + i] = 0;
+        w[0xf0 / 4 + i * 2] = 0;
+        w[0xf4 / 4 + i * 2] = 0;
     }
     w[0x140 / 4] = 0;
     w[0x144 / 4] = 0;
@@ -753,4 +755,5 @@ void CEventRequest::Reset()
     *(float *)((char *)this + 0x164) = one;
     *(float *)((char *)this + 0x168) = one;
     *(float *)((char *)this + 0x16c) = one;
+    return true;
 }

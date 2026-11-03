@@ -204,14 +204,15 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
     request->m_dirty = false;
     g_fp();
 }
-// 0x5E6C0: this=ECX (pinned).
-void CEventRequest::Reset()
+// 0x5E6C0: this=ECX (pinned); returns true (esc374: the game leaves 1 in EAX).
+bool CEventRequest::Reset()
 {
     m_state = 0;
     g_fp();
     m_mode = 0;
+    return true;
 }
-typedef void (CEventRequest::*PFN_EReset)();
+typedef bool (CEventRequest::*PFN_EReset)();
 PIN_METHOD(CEventRequest, Reset, PFN_EReset);
 
 

@@ -21,7 +21,7 @@ class CEventRequest
 {
 public:
     void Start();                       // 0x5E8C0 (this=EAX)
-    void Reset();                       // 0x5E6C0 (this=ECX; clears the request to its defaults)
+    bool Reset();                       // 0x5E6C0 (returns true; the one caller ignores it) (this=ECX; clears the request to its defaults)
 
     int   m_state;                      // +0x00 (2 = started; flow.h's g_fe_463AF0)
     int   m_mode;                       // +0x04 0..4 (netsnapshot.h's g_gameMode 0x463AF4)

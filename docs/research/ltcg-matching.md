@@ -8843,3 +8843,24 @@ Of the 11 functions driftnotes/scores.tsv listed as worse than their note, re-me
   body that keeps the stand-in's current convention (check with `standinaudit --conv` afterwards). As a blanket
   change it is neutral at best: 11 measured, 1 marginal gain.
 
+## esc374: a "void" function's constant in EAX is its return value; float params of stand-ins (2026-11-03)
+
+- **Return value.** CEventRequest::Reset 0x5E6C0 stores one zero constant and one constant 1 everywhere. The game
+  keeps 0 in EDX and 1 in EAX (`mov eax,1; mov [ecx+0x20],eax; ... mov byte [ecx+0x171],al`); every void
+  source form gave 0=EAX, 1=EDX (89 after a dozen forms: one/zero locals, bool field stores). The 1 is in EAX
+  because it is the return value: `bool Reset()` ending `return true;` gives 0=EDX/1=EAX (89 -> 20), and the
+  rest was store order in one loop (20 -> MATCH). The only caller (0x14760 CB3FrontEnd::Reset) ignores the
+  result, so nothing at the call site shows it. Signature: a function whose callers never read EAX, where a
+  constant the body also stores sits in EAX up to the `ret`. Declaration, src and the feloadtask stand-in
+  changed together (the caller still MATCHes).
+- **Float param of a stand-in via a float sink.** The OnlineTermsShow 0xA52F0 driver's SetHelp stand-in wrote
+  `g_onlSink[22] = (int)width` after its CVec2: width stayed a stack push (`push 0x42a00000`; game `movss
+  xmm0,[0x3b17e4]`). Storing it to a float global as the FIRST statement, before the CVec2 (the form
+  C_vt_003ABE74.activate.cpp already had), gives XMM0: 89 -> 80. The rest was source: a text-heap pointer read
+  into a local, its member store after the screen globals (`text = g_feTextHeap; g_feTextHeap += 0x12; ...;
+  m_04 = text`, 80 -> 14), and the tail stores in the game's order (14 -> MATCH).
+- **Dead spill residue (not confirmed).** InitSpriteView 0x1C6660 spills `totalSize - poolBytes` into a dead
+  argument slot and never reads it. Passing it as an extra argument the callee ignores (a dead-argument
+  residue) does not reproduce it: LTCG drops the argument, the computation and totalSize itself, and changes
+  the convention (90 -> 107).
+

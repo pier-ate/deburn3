@@ -125,13 +125,14 @@ unsigned short *g_feTextHeap;
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_onlTosEscape3[] = { &g_fe_46889C, &g_feTextHeap };
 // 0xCA090 CB3HelpBarComponent::SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
+float g_onlTosF[1];
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
-    CVec2 v(1.0f, 2.0f);                // an EBP frame holding an aligned local
-    g_onlAlignedPtr = &v;
     CONV_STACK(list);
     CONV_STACK(b);
-    g_onlSink[22] = (int)width;     // esc352: still on the stack (game XMM0); (int)(width * width) kept it there too (89, neutral)
+    g_onlTosF[0] = width;               // esc374: stored first, before the CVec2 (C_vt_003ABE74.activate.cpp's form): width in XMM0
+    CVec2 v(1.0f, 2.0f);                // an EBP frame holding an aligned local
+    g_onlAlignedPtr = &v;
     g_onlSink[23] = (int)this + m_layer;
     int x = g_onlSink[24] + 1;
     int y = g_onlSink[24] + 2;

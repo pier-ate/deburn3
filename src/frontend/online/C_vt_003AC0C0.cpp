@@ -253,7 +253,11 @@ void COnlineScreen3AC0C0::PollTermsText()
     }
 }
 
-// FUNCTION: 0x000a52f0 ?OnlineTermsShow@@YG_NPAVC_vt_003AC0C0@@PBD1_N@Z (NONMATCHING esc188 124 -> 89: the cause of "screen in EBX" below was the driver: HarnessEntry's ONL_ALIGNED_FRAME CVec2 re-homed SetHelp's help=EBX onto the stack, so nothing split the EBX zero web; the target is now called from its own helper with a dead double (CONV_ALIGN_NEED). esc153 129 -> 124: the Login stand-in took `this` on the stack (ret 0x10; game ECX, ret 0xC), fixed by a first use of `this`; still left as below. The game keeps the zero in EBX and re-reads `screen` from [ebp+8] twice (start, end); ours holds `screen` in EBX (9 uses) so every zero becomes an immediate store and the order of the first stores differs; tried: CONV_STACK/CONV_STACK_ASM(screen), separate casts at start and end, volatile param (changes the mangled name))
+// FUNCTION: 0x000a52f0 ?OnlineTermsShow@@YG_NPAVC_vt_003AC0C0@@PBD1_N@Z
+// (esc374 89 -> MATCH: the driver's SetHelp stand-in now stores width to a float sink first so it
+// arrives in XMM0 as in the game (89 -> 80); the text heap is read into a local and stored to m_04
+// after the screen globals (80 -> 14); the tail stores follow the game's order flag, name, state,
+// tag (14 -> 0). Earlier: esc188 driver alignment helper, esc153 Login stand-in this=ECX.)
 // Opens the terms-of-service screen for a persona: resets the front-end transition state, sets up
 // the entry widgets (title, help text, text box and panel) and logs in to the lobby.
 bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag)
@@ -263,11 +267,12 @@ bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const ch
         g_feFlag_55927D = false;
     }
     g_feCurrentScreen = screen;
-    ((COnlineScreen3AC0C0 *)screen)->m_04 = g_feTextHeap;
+    unsigned short *text = g_feTextHeap;
     g_feTextHeap += 0x12;
     g_feFlag_55927F = false;
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
+    ((COnlineScreen3AC0C0 *)screen)->m_04 = text;
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x62]);
     g_widgetMgr.m_w0000.Open(0);
     const unsigned short *help = g_textBank->strings[0xA2];
@@ -280,10 +285,10 @@ bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const ch
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelAnchor, &g_fe_4A3000, &s_panelSize,
                                       (int)g_textBank->strings[0xA3], 32.0f, true, g_fe_56ECCC, 0x67, 0);
     COnlineScreen3AC0C0 *s = (COnlineScreen3AC0C0 *)screen;
-    s->m_name = name;
-    s->m_tag = tag;
     s->m_flag = flag;
+    s->m_name = name;
     s->m_state = 0;
+    s->m_tag = tag;
     g_netSession.m_lobby.Login(name, tag, 0);
     s->m_text = 0;
     s->m_download = 0;
