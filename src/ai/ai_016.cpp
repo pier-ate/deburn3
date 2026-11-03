@@ -144,14 +144,6 @@ struct CKeyHandleView
     CKeyIndex       *m_index;           // +0x04
 };
 
-static __forceinline CVec4 KeyMid(const CVec4 &a, const CVec4 &b, float s)
-{
-    __m128 sum = _mm_add_ps(a.v, b.v);
-    CVec4 r;
-    r.v = _mm_mul_ps(sum, _mm_load1_ps(&s));
-    return r;
-}
-
 // 2D cross product on the road plane (x, z of the CVec4 points).
 static __forceinline float KeyCross(const CVec2 &a, const CVec2 &b)
 {
@@ -203,16 +195,15 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
     }
 }
 
-// FUNCTION: 0x00173ae0 ?ScoreAlt@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z (NONMATCHING same ops, constants and tail (one fabs, clamp via ClampF); the game loads both mid-point sums before broadcasting the 0.5 (store/broadcast after the adds, sum in XMM0/XMM1), ours schedules the 0.5 store+broadcast first and keeps the sums in XMM3; the 0.5 is hoisted into XMM2 like the game only with a float param helper; tried: inline literal, named float local, helper with float param (sum*s and raw mul), Abs() on top of IsNearZero (double fabs); permuter candidate)
+// FUNCTION: 0x00173ae0 ?ScoreAlt@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z (MATCH esc371: each mid-point is `Vec4Add(b, a) * 0.5f` through the header CVec4::operator*(float) (its `float t = s; _mm_load1_ps(&t)` copy stores the splat after the add, once per call); the old forceinline KeyMid helper splatting its by-value float param scored 80)
 // How far along the line through the key's two segment mid-points `ctx` is: the distance from the first mid-point
 // to the position, over the mid-point separation, clamped to [0, 1] (0 when the mid-points coincide).
 float CKeyHandle::ScoreAlt(unsigned short idx, CKeyCtx *ctx)
 {
     const CKeySegPoints *e = (const CKeySegPoints *)((CKeyHandleView *)this)->m_index->m_idx + idx;
     const CVec4 *pts = (const CVec4 *)g_pickupState[4];
-    float half = 0.5f;
-    CVec4 hi = KeyMid(pts[e[1].m_b], pts[e[1].m_a], half);
-    CVec4 lo = KeyMid(pts[e[0].m_b], pts[e[0].m_a], half);
+    CVec4 hi = Vec4Add(pts[e[1].m_b], pts[e[1].m_a]) * 0.5f;
+    CVec4 lo = Vec4Add(pts[e[0].m_b], pts[e[0].m_a]) * 0.5f;
     CVec4 d;
     d.v = _mm_sub_ps(hi.v, lo.v);
     float len = d.Length();

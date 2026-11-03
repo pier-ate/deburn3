@@ -172,7 +172,7 @@ int CScrape::Update()
     return 0;
 }
 
-// FUNCTION: 0x000450e0  (NONMATCHING: the game copies pos into a second local before lifting it and passes TransformPoint a fresh copy; local layout and scheduling differ)
+// FUNCTION: 0x000450e0  (NONMATCHING: the game copies pos into a second local before lifting it and passes TransformPoint a fresh copy; local layout and scheduling differ; esc371: 81 -> 49: pos int-copied into `src`, p built x/y+0.0254/z from it (w never written: the game stores only x, y, z of its copy), TransformPoint given `CVec4(p.v)` (a movaps temp in src's dead slot; a named `CVec4 t = p` is a 4-int union copy: 89), `side.w = now` before the transform (frame 0x38 -> the game's 0x48); left: slot order (game src/temp 0x10, result 0x20, p 0x30, side 0x40; ours p 0x10, side 0x20) and now in XMM0 not XMM1; p declared before src: no change)
 // Appends a point 2.54 cm above the contact (moved into world space by mat), or moves the last
 // point instead while the trail keeps going straight. The side vector is dir x normal; its w is
 // the time.
@@ -180,12 +180,16 @@ bool CScrape::AddPoint(const CVec4 &pos, const CMatrix *mat, const CVec4 &normal
 {
     float now = g_worldTime;
     flags |= SCRAPE_CHANGED;
-    CVec4 p = pos;
-    p.y = p.y + 0.0254f;
-    if (mat != NULL)
-        CopyXYZ(p, TransformPoint(*mat, p));
+    CVec4 src = pos;
+    CVec4 p;                            // PORT: p.w is never written (the game's lifted copy leaves w unset too)
+    p.x = src.x;
+    p.y = src.y + 0.0254f;
+    p.z = src.z;
     CVec4 side;
     side.w = now;
+    if (mat != NULL) {
+        CopyXYZ(p, TransformPoint(*mat, CVec4(p.v)));
+    }
     CScrapeList *l = list;
     int n = l->count;
     if (n != 0) {

@@ -818,7 +818,7 @@ struct CFeStyledCell
     unsigned int          style;        // +0x4C (0: plain font text, 1/2: styled text, 3: caption)
 };
 
-// FUNCTION: 0x001c3750 (NONMATCHING esc216: 114 -> 78 with `CVec2 scaled;` declared then assigned; `CVec2 off, at;` declared up front: 94, both: 94;the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis; esc234: w as a for-init (78), a named sum + break (100), w unscaled with the scale in the test (90), `(total = dots + w) > limit` (100), buf reused as the text pointer so it shares EBX as in the game (189: the frame changes), text initialised to cell->text first (191); best score 78)
+// FUNCTION: 0x001c3750 (NONMATCHING esc216: 114 -> 78 with `CVec2 scaled;` declared then assigned; `CVec2 off, at;` declared up front: 94, both: 94;the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis; esc234: w as a for-init (78), a named sum + break (100), w unscaled with the scale in the test (90), `(total = dots + w) > limit` (100), buf reused as the text pointer so it shares EBX as in the game (189: the frame changes), text initialised to cell->text first (191); best score 78; esc371: 78 -> 67 with DrawPromptText 0x8A340's (MATCH) fit loop: `textWidth` then `w = textWidth * height`, `if (limit->x < w)`, `while ((1 < n) && dots + w > limit->x) buf[--n] = 0;`, cell->font re-read in the loop: the dots copy (movaps xmm1,xmm2) now matches; left: text reloaded into EDX (game EBX), which cascades into pivot ECX (game EDX) and the off/at copy order and every case's push registers; the off.x operand order flips with unrelated edits (keep `font` local + two-step off/at); tried esc371: text = buf at the declaration (75), pivot local before off (67, operand order flipped))
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
 // width limit->x (set B: draw callbacks 0x1C51A0 / 0x1C5500): the cell's string is copied into buf and cut back (with an
 // ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
@@ -837,18 +837,17 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         WStrCopy(buf, cell->text);
         CFont *font = cell->font;
         text = buf;
-        if (HudFontTextWidth(font, buf) * cell->height > limit->x) {
-            const unsigned short *ellipsis = (const unsigned short *)L"\x2026";
-            float dots = HudFontTextWidth(font, ellipsis) * cell->height;
+        float textWidth = HudFontTextWidth(font, buf);
+        float w = textWidth * cell->height;
+        if (limit->x < w) {
+            float dots = HudFontTextWidth(font, (const unsigned short *)L"\x2026") * cell->height;
             int n = WStrLen(buf);
-            float w = HudFontTextWidth(font, buf) * cell->height;
-            while (n > 1 && dots + w > limit->x) {
-                n--;
-                buf[n] = 0;
-                font = cell->font;
-                w = HudFontTextWidth(font, buf) * cell->height;
+            w = HudFontTextWidth(cell->font, buf) * cell->height;
+            while ((1 < n) && dots + w > limit->x) {
+                buf[--n] = 0;
+                w = HudFontTextWidth(cell->font, buf) * cell->height;
             }
-            WStrCat(buf, ellipsis);
+            WStrCat(buf, (const unsigned short *)L"\x2026");
         }
     } else {
         text = cell->text;
@@ -882,7 +881,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
 
-// FUNCTION: 0x001c3a80 (NONMATCHING esc216: 114 -> 78 with `CVec2 scaled;` declared then assigned (as 0x1c3750);the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis)
+// FUNCTION: 0x001c3a80 (NONMATCHING esc216: 114 -> 78 with `CVec2 scaled;` declared then assigned (as 0x1c3750);the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis; esc371: 78 -> 67 with 0x1C3750's fit-loop form (see there); left: text in EDX where the game has EBX)
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
 // width limit->x (set A: draw callbacks 0x1C2080 / 0x1C2210): the cell's string is copied into buf and cut back (with an
 // ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
@@ -901,18 +900,17 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         WStrCopy(buf, cell->text);
         CFont *font = cell->font;
         text = buf;
-        if (HudFontTextWidth(font, buf) * cell->height > limit->x) {
-            const unsigned short *ellipsis = (const unsigned short *)L"\x2026";
-            float dots = HudFontTextWidth(font, ellipsis) * cell->height;
+        float textWidth = HudFontTextWidth(font, buf);
+        float w = textWidth * cell->height;
+        if (limit->x < w) {                 // esc371: the DrawPromptText 0x8A340 (MATCH) fit-loop form
+            float dots = HudFontTextWidth(font, (const unsigned short *)L"\x2026") * cell->height;
             int n = WStrLen(buf);
-            float w = HudFontTextWidth(font, buf) * cell->height;
-            while (n > 0 && dots + w > limit->x) {
-                n--;
-                buf[n] = 0;
-                font = cell->font;
-                w = HudFontTextWidth(font, buf) * cell->height;
+            w = HudFontTextWidth(cell->font, buf) * cell->height;
+            while ((0 < n) && dots + w > limit->x) {
+                buf[--n] = 0;
+                w = HudFontTextWidth(cell->font, buf) * cell->height;
             }
-            WStrCat(buf, ellipsis);
+            WStrCat(buf, (const unsigned short *)L"\x2026");
         }
     } else {
         text = cell->text;
