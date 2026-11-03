@@ -4926,7 +4926,7 @@ address,name,kind,convention,confidence,source,notes
 0x0039ED70,g_optionTextIds,data,,medium,p365_fron,.rdata 36 text ids indexed by option value (Func_AEE30 case 9; 0x524 0x525 0x526 0x527 0x522 ...)
 0x000F6DC0,FeTextDrawB,func,cdecl,low,p365_fron,text sprite draw callback (address taken in CFeSprite::SetText for flags&0x10==0); calls 0xF6B40
 0x000F7C20,FeTextDrawA,func,cdecl,low,p365_fron,text sprite draw callback (address taken in CFeSprite::SetText for flags&0x10)
-0x00394570,g_dashDash,data,,medium,p365_fron,L"--" (placeholder text of Func_AEE30)
+0x00394570,g_dashDash,data,,medium,p365_fron,"L""---"" (placeholder text of Func_AEE30; esc391: three dashes, was noted L""--"")"
 0x00090C50,COnlineScreen3ABF3C::Func_90C50,function,custom(this=EAX),medium,p366_fron,typed e-mail check: UnicodeToUtf8 + WStrNCpy then length/'.'/'@' validation and prompts
 0x000DAC70,CB3SatNavComponent::Func_DAC70,function,custom(this=ESI),medium,p366_fron,blink waves of the entry sprites; cues sfx once when clock in 0.6-0.8
 0x000E1CA0,CB3SatNavComponent::Func_E1CA0,function,stdcall(this+dt on stack ret 8),medium,p366_fron,tints the list panel and points it at the current entry's point list
@@ -5009,8 +5009,11 @@ address,name,kind,convention,confidence,source,notes
 0x000C1ED0,CB3ChatDisplayComponent::Func_C1ED0,function,thiscall_edx_text_stack_this_tag_ret8,medium,p384_fron,appends wrapped text line to the 10-row log scrolling rows up; tag + colon in short column
 0x00098050,COnlineScreen3ABE54::Activate,func,this=stack ret 4,likely,p385_fron,keyboard screen activation; NONMATCHING
 0x0006B920,C_vt_003AC1C4::OnMessage,func,thiscall this=ecx ret 0x10,likely,p385_fron,message sequence state at g_menuFlow+0x240; NONMATCHING layout
-0x00463C9C,g_frontEndRequest.m_24,data,int,low,esc389,read only by 0x87600 (screens_026)
-0x00463D40,g_frontEndRequest.m_c8,data,int,low,esc387,arrow direction 0-2 switched on by C_vt_003ABE3C::Slot0 0x87DE0
+0x00463C9C,g_frontEndRequest.m_24,data,unsigned,low,esc389,row bits of the mask screen's prompt list read only by 0x87600 (screens_026); CFrontEndRequest::m_24 since esc391
+0x00463D40,g_frontEndRequest.m_arrowDir,data,int,low,esc387,arrow direction 0-2 switched on by C_vt_003ABE3C::Slot0 0x87DE0; CFrontEndRequest::m_arrowDir since esc391 (was m_c8)
+0x00463C90,g_frontEndRequest.m_18,data,int,low,esc391,arrow value 0x87DE0 passes to SetArrow (CFrontEndRequest::m_18)
+0x00463D3C,g_frontEndRequest.m_c4,data,int,low,esc391,switched on by 0x76110 and 0x87900 (CFrontEndRequest::m_c4)
+0x004115CA,g_sfx.pad6A,data,char,low,esc391,CSfxPlayer +0x6A one-shot busy timer used only by 0xE12D0 (set 0x1E); distinct from m_busy +0x69
 0x00463D4C,g_fe_463D4C,data,,likely,p385_fron,byte read by C_vt_003AC1C4::OnMessage
 0x00463D52,g_fe_463D52,data,,likely,p385_fron,byte read by C_vt_003AC1C4::OnMessage ENTER
 0x0038D4EC,kSeq4EC,data,,likely,p385_fron,screen code sequence ending with 3 (also 0x38D4F0..0x38D508 dwords)
@@ -5676,8 +5679,8 @@ address,name,kind,convention,confidence,source,notes
 0x004036A0,g_fe_4036A0,data,,low,p509_fe,icon cell size CVec2 (48 wide)
 0x004036A8,g_fe_4036A8,data,,low,p509_fe,icon uv0 per row (5 x CVec2)
 0x004036D0,g_fe_4036D0,data,,low,p509_fe,icon uv1 per row (5 x CVec2)
-0x003985FC,g_strDollarSpace,data,,low,p509_fe,L"$ " placeholder score text (0xEAC60)
-0x003985E8,g_strDashDash,data,,low,p509_fe,L"--" placeholder time text (0xEAC60)
+0x003985FC,g_strDollarSpace,data,,low,p509_fe,"L""$ -"" placeholder score text (0xEAC60; esc391: was noted L""$ "")"
+0x003985E8,g_strDashDash,data,,low,p509_fe,"L""--:--:--"" placeholder time text (0xEAC60; esc391: was noted L""--"")"
 0x00398604,g_strDash,data,,low,p509_fe,L"-" placeholder text (0xEAC60)
 0x004688B8,g_feRowNames,data,,low,p509_fe,five 0x12-byte row name buffers of the list page (0xEAC60)
 0x00571BE4,g_fe_571BE4,data,,low,p509_fe,width of the list page grey strip (0xEAC60)
@@ -5721,7 +5724,7 @@ address,name,kind,convention,confidence,source,notes
 0x000C79C6,CB3GlobeComponent::Slot0_StripTail,label,shared tail of Slot0,low,p530_fe,not a function: sets colour of the nine strip blocks (blocks 4 and 8 tinted); part of 0xC6720
 0x000DC3E0,CB3SatNavComponent::Func_DC3E0,function,thiscall this=EDI caller-pop,medium,p532_fe,picker open: roots node, builds entries, selects entry, allocates seven chrome sprites; NONMATCHING
 0x00557970,g_fe557970,data,CVec4,low,p532_fe,g_feFade+0xF0: colour of the second panel image
-0x00464658,g_fe464658,data,CTexture*,low,p532_fe,picker panel image texture
+0x00464658,g_feTexture464658,data,CTexture*,low,p532_fe,picker panel image texture; also the letterbox bars' texture (0x50A70); one name since esc391 (was g_fe464658)
 0x00464660,g_fe464660,data,CTexture*,low,p532_fe,picker panel image texture (second)
 0x0055A078,g_fe55A078,data,int,low,p532_fe,region the picker was opened for (switch 0/1/2 -> row base 0/9/0x15)
 0x00408160,kPickShade,data,CVec4,likely,p532_fe,(0 0 0 0.4) strip colour

@@ -59,6 +59,46 @@ def const_values(insns, readf):
     return c
 
 
+HEX = re.compile(r"\b0x[0-9a-f]+\b")
+
+
+def _cstr(b):
+    """The NUL-terminated printable ASCII (or UTF-16LE: 'L"..."') string at the start of b, else None."""
+    if not b:
+        return None
+    z = b.find(b"\0")
+    if z >= 2 and all(32 <= c < 127 or c in (9, 10, 13) for c in b[:z]):
+        return b[:z].decode("ascii")
+    if len(b) >= 6 and b[1] == 0 and 32 <= b[0] < 127:      # wide: c,0,c,0,...,0,0
+        out = []
+        for k in range(0, len(b) - 1, 2):
+            ch = b[k] | b[k + 1] << 8
+            if ch == 0:
+                return 'L"%s"' % "".join(out) if len(out) >= 2 else None
+            if not 32 <= ch < 127:
+                return None
+            out.append(chr(ch))
+    return None
+
+
+def str_values(insns, readf):
+    """(esc391) Counter of string literals any instruction addresses absolutely (`push 0x..`, `mov edx, 0x..`,
+    `[0x..]`): a game-only / ours-only string is a wrong or missing literal regardless of alignment (datacheck's STR
+    rows pair by alignment and mispair in long registration lists). readf(addr, n) -> bytes or None."""
+    c = Counter()
+    for ins in insns:
+        if ins.mnemonic.startswith("j") or ins.mnemonic == "call" or FOP.match(ins.mnemonic):
+            continue
+        for h in HEX.findall(ins.op_str):
+            a = int(h, 16)
+            if a < 0x10000:
+                continue
+            s = _cstr(readf(a, 160))
+            if s is not None:
+                c[s] += 1
+    return c
+
+
 def compare(go, gn):
     """(game_only, ours_only, count_diff) of two value Counters."""
     key = lambda v: (isinstance(v, str), v if not isinstance(v, str) else 0, str(v))
@@ -78,8 +118,12 @@ def main():
     ap.add_argument("vas", nargs="*", help="only these function VAs")
     ap.add_argument("--tu", action="append", default=[], help="only TUs whose path contains this (repeatable)")
     ap.add_argument("--vas-from", help="JSON file whose keys (object) or items (list) are VAs to check")
-    ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "constset.tsv"))
+    ap.add_argument("--str", action="store_true",
+                    help="(esc391) compare string literals instead of float constants -> constset_str.tsv")
+    ap.add_argument("--out")
     a = ap.parse_args()
+    if not a.out:
+        a.out = os.path.join(ROOT, "build", "reports", "constset_str.tsv" if a.str else "constset.tsv")
 
     import datacheck as dc
     import harness
@@ -101,6 +145,16 @@ def main():
             return orig.read_va(addr, n)
         except ValueError:
             return None
+
+    def sread(addr, n):          # strings: game .rdata + initialised .data
+        if not dc.DATA_RANGE[0] <= addr < dc.DATA_RANGE[1]:
+            return None
+        for k in (n, 32, 8):
+            try:
+                return orig.read_va(addr, k)
+            except Exception:  # noqa: BLE001
+                continue
+        return None
 
     rows = []
     for rel, entry in sorted(tus.items()):
@@ -130,6 +184,18 @@ def main():
         def nread(addr, n):
             return img.read(addr, n) if img.readonly(addr) else None
 
+        def nread_s(addr, n):
+            if not img.readonly(addr):
+                return None
+            for k in (n, 32, 8):
+                try:
+                    b = img.read(addr, k)
+                except Exception:  # noqa: BLE001
+                    continue
+                if b:
+                    return b
+            return None
+
         for va_s, name in targets:
             va = int(va_s, 16)
             if va not in bad:
@@ -143,7 +209,10 @@ def main():
             o_end = next((f for f in starts if f > va), None)
             o = harness.func_insns(harness.orig_code(orig, va, o_end), va, o_end)
             n = harness.func_insns(text[sva - tva:], sva, next((v for v in new_starts if v > sva), None))
-            onlyg, onlyn, cnt = compare(const_values(o, oread), const_values(n, nread))
+            if a.str:
+                onlyg, onlyn, cnt = compare(str_values(o, sread), str_values(n, nread_s))
+            else:
+                onlyg, onlyn, cnt = compare(const_values(o, oread), const_values(n, nread))
             if onlyg or onlyn:
                 rows.append((va, rel.replace("\\", "/"), onlyg, onlyn, cnt))
     os.makedirs(os.path.dirname(a.out), exist_ok=True)

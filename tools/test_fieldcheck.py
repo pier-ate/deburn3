@@ -178,5 +178,34 @@ class Postpass(unittest.TestCase):
         self.assertEqual([x[5] for x in out], ["shift", "shift"])
 
 
+ORIG_IMG = (0x10000, 0x800000)
+NEW_IMG = (0x10000000, 0x11000000)
+
+
+class AbsSets(unittest.TestCase):
+    """(esc391) --absset: [abs] offsets per our object as sets, regardless of alignment."""
+
+    def test_wrong_field_found_despite_nested_game_name(self):
+        # game: mov eax,[0x463C9C]; ours: mov eax,[g_frontEndRequest+0x1C]. EXP's g_fe_463C98 must not split it.
+        o = insns("a19c3c4600")
+        n = insns("a1" + (0x10033E78 + 0x1C).to_bytes(4, "little").hex())
+        self.assertEqual(fieldcheck.abs_sets(o, n, amap(), ORIG_IMG, NEW_IMG),
+                         [("g_frontEndRequest", [0x24], [0x1C])])
+
+    def test_reordered_same_fields_is_quiet(self):
+        # 0xF9CE0's class: the same fields in another order (the paired ABSFIELD rows mispair)
+        o = insns("a19c3c4600 8b0d943c4600")
+        n = insns("8b0d" + (0x10033E78 + 0x1C).to_bytes(4, "little").hex()
+                  + "a1" + (0x10033E78 + 0x24).to_bytes(4, "little").hex())
+        self.assertEqual(fieldcheck.abs_sets(o, n, amap(), ORIG_IMG, NEW_IMG), [])
+
+    def test_one_sided_needs_loose(self):
+        o = insns("a19c3c4600 8b0d943c4600")
+        n = insns("a1" + (0x10033E78 + 0x24).to_bytes(4, "little").hex())
+        self.assertEqual(fieldcheck.abs_sets(o, n, amap(), ORIG_IMG, NEW_IMG), [])
+        self.assertEqual(fieldcheck.abs_sets(o, n, amap(), ORIG_IMG, NEW_IMG, loose=True),
+                         [("g_frontEndRequest", [0x1C], [])])
+
+
 if __name__ == "__main__":
     unittest.main()

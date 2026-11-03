@@ -248,7 +248,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
                 return true;
             }
         }
-        WStrCopy(out, L"--");
+        WStrCopy(out, L"---");  // esc391 BEHAVIOUR FIX: every fallback is L"---" (0x3913F8, 0x81E55), was L"--"
         return true;
     }
     case 20:
@@ -256,7 +256,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
             FormatDistanceText(out, g_44D134);
             return true;
         }
-        WStrCopy(out, L"--");
+        WStrCopy(out, L"---");
         return true;
     case 21:
         if (g_44D134 > 0.0f) {
@@ -264,7 +264,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
             WStrCopy(out, text);
             return true;
         }
-        WStrCopy(out, L"--");
+        WStrCopy(out, L"---");
         return true;
     case 22:
         if (g_44D134 > 0.0f) {
@@ -281,14 +281,14 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
                 }
             }
         }
-        WStrCopy(out, L"--");
+        WStrCopy(out, L"---");
         return true;
     case 23:
         if (g_44D13C > 0.0f) {
             FormatDistanceText(out, g_44D13C);
             return true;
         }
-        WStrCopy(out, L"--");
+        WStrCopy(out, L"---");
         return true;
     case 24:
         if (g_44D13C > 0.0f) {
@@ -296,7 +296,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
             WStrCopy(out, text);
             return true;
         }
-        WStrCopy(out, L"--");
+        WStrCopy(out, L"---");
         return true;
     case 25:
         if (g_44D13C > 0.0f) {
@@ -313,7 +313,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
                 }
             }
         }
-        WStrCopy(out, L"--");
+        WStrCopy(out, L"---");
         return true;
     case 26: FormatBankText(out, g_numCarsUnlocked, 0x43); return true;
     case 27: FormatBankText(out, g_numGoalsDoneB, 0x14); return true;

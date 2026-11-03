@@ -787,6 +787,81 @@ def function_pair(orig, va, starts, text, tva, syms, new_starts, sva):
     return o, n
 
 
+def abs_sets(o, n, absmap, orig_img, new_img, loose=False):
+    """(esc391) Direct absolute data reads/writes (`[abs]`, no index, no immediates) of one function as SETS of game
+    addresses, regardless of alignment: ours mapped through absmap (symbol + offset -> game address). Returns
+    [(object, game_only offsets, ours_only offsets)] for every game object both sides touch whose offset sets differ.
+    The paired ABSFIELD rows mispair in long functions (0xF9CE0 g_feBoxPts: every game address is also written by
+    ours); a game-only offset next to an ours-only one in the same object is what a wrong field looks like."""
+    # grouped by OUR object (its game address from the map); the game's addresses are attributed to every one of our
+    # objects whose span (known size, else up to the largest offset ours uses + 0x40) contains them, so a nested
+    # known name in the game map (g_fe_463C98 inside g_frontEndRequest) does not split the comparison
+    lo, hi = datacheck.DATA_RANGE
+    gaddr = set()
+    for ins in o:
+        for kind, v, sc in abs_operands(ins, orig_img):
+            if kind == "M" and not sc and lo <= v < hi:
+                gaddr.add(v)
+    objs = {}
+    for ins in n:
+        for kind, v, sc in abs_operands(ins, new_img):
+            if kind != "M" or sc:
+                continue
+            r = absmap.ours(v)
+            if r:
+                objs.setdefault(r[0], set()).add(r[1])
+    out = []
+    for name in sorted(objs):
+        base, mine = absmap.exp[name], objs[name]
+        span = absmap.sizes.get(name) or max(mine) + 0x40
+        theirs = {a - base for a in gaddr if 0 <= a - base < span}
+        g, m = theirs - mine, mine - theirs
+        if (g and m) or (loose and (g or m)):
+            out.append((name, sorted(g), sorted(m)))
+    return out
+
+
+def main_absset(a, jobs, orig, orig_img, starts):
+    rows, nfun = [], [0]
+    for rel, outdir, _, bad in jobs:
+        dll, mapf = os.path.join(outdir, "case.dll"), os.path.join(outdir, "case.map")
+        if not os.path.exists(dll) or not os.path.exists(mapf):
+            continue
+        try:
+            img = datacheck.Image(dll, mapf)
+            files, targets = datacheck.tu_targets(rel.replace("/", os.sep))
+        except (SystemExit, Exception):  # noqa: BLE001
+            continue
+        local = file_addresses(files[1:])
+        local = {k: v for k, v in local.items() if k not in datacheck.expected_addresses()}
+        local.update(file_addresses(files[:1]))
+        absmap = AbsMap(img, local=local)
+        syms = harness.map_symbols(mapf)
+        new_starts = sorted(set(syms.values()))
+        _, tva, text = harness.pe_text(dll)
+        new_img = (img.base, img.base + 0x1000000)
+        for va_s, name in targets:
+            va = int(va_s, 16)
+            if bad and va not in bad:
+                continue
+            sva = resolve_symbol(name, syms)
+            if sva is None:
+                continue
+            o, n = function_pair(orig, va, starts, text, tva, syms, new_starts, sva)
+            if o and n:
+                nfun[0] += 1
+                for base, g, m in abs_sets(o, n, absmap, orig_img, new_img, a.loose):
+                    rows.append((va, rel.replace("\\", "/"), base, g, m))
+    out = os.path.join(ROOT, "build", "reports", "absset.tsv")
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write("va\ttu\tobject\tgame_only\tours_only\n")
+        for va, rel, base, g, m in rows:
+            line = "%#x\t%s\t%s\t%s\t%s" % (va, rel, base, " ".join("+%#x" % x for x in g), " ".join("+%#x" % x for x in m))
+            fh.write(line + "\n")
+            print(line)
+    print("%d functions, %d object rows -> %s" % (nfun[0], len(rows), os.path.relpath(out, ROOT)))
+
+
 def resolve_symbol(name, syms):
     cand = [s for s in syms if name in s]
     if len(cand) > 1 and name in syms:
@@ -805,6 +880,11 @@ def main():
     ap.add_argument("--no-ea", action="store_true", help="skip the effective-address filter (the pre-esc205 behaviour)")
     ap.add_argument("--no-abs", action="store_true", help="skip the ABSFIELD/ABSSYM check of absolute data operands")
     ap.add_argument("--abs", action="store_true", help="only the ABSFIELD/ABSSYM findings (same as --kinds ABSFIELD ABSSYM)")
+    ap.add_argument("--absset", action="store_true",
+                    help="(esc391) per function and game object, the [abs] offsets only one side touches, regardless "
+                         "of alignment -> build/reports/absset.tsv")
+    ap.add_argument("--loose", action="store_true",
+                    help="with --absset: also objects where only one side has extra offsets")
     ap.add_argument("--kinds", nargs="*", default=[], help="only these finding kinds (FIELD FIELDR IMM FLOAT ABSFIELD ABSSYM)")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "fieldcheck.tsv"))
     ap.add_argument("--top", type=int, default=40, help="functions listed on stdout")
@@ -838,6 +918,8 @@ def main():
             outdir = os.path.join(ROOT, "build", "harness",
                                   "src__" + os.path.splitext(rel)[0].replace("\\", "__").replace("/", "__"))
             jobs.append((rel, outdir, None, bad))
+    if a.absset:
+        return main_absset(a, jobs, orig, orig_img, starts)
     funcs, nfun = [], 0
     shifts = collections.Counter()      # our symbol -> ABS findings classed `shift` (esc389)
     for rel, outdir, _, bad in jobs:

@@ -60,7 +60,7 @@ void CMaskScreenView::Func_87600(bool flag)
     CMenuItem *items = (CMenuItem *)&m_pad08[0];
     int count = 0;
     for (unsigned bit = 1; bit < 0x10; bit <<= 1) {
-        switch (RawAt<unsigned>(&g_frontEndRequest, 0x24) & bit) {  // esc389: 0x463C9C (+0x24), not m_1c
+        switch (g_frontEndRequest.m_24 & bit) {  // esc389: 0x463C9C (+0x24), not m_1c
         case 0:
             continue;
         case 1:
@@ -416,7 +416,7 @@ void C_vt_003ABE3C::Slot0()
     }
     if (view->m_4d) {
         int dir;
-        switch (*(int *)((char *)&g_frontEndRequest + 0xC8)) {     // esc387: 0x463D40, not m_1c
+        switch (g_frontEndRequest.m_arrowDir) {     // esc387: 0x463D40 (+0xC8), not m_1c
         case 0:
             dir = 0;
             break;
@@ -430,7 +430,7 @@ void C_vt_003ABE3C::Slot0()
             dir = g_fe_463D57;
             break;
         }
-        g_widgetMgr.m_w0A98.SetArrow(dir, RawAt<int>(&g_frontEndRequest, 0x18));
+        g_widgetMgr.m_w0A98.SetArrow(dir, g_frontEndRequest.m_18);
         view->m_4d = false;
     }
     view->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);

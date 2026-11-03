@@ -13,9 +13,15 @@
 struct CFrontEndRequest
 {
     void Func_61E40();                  // 0x61E40 (this ESI; p36_fe: caches session-dependent flags in the block)
-    char pad000[0x1c];
+    char pad000[0x18];
+    int  m_18;                          // +0x18 arrow value 0x87DE0 passes to SetArrow
     unsigned m_1c;                      // +0x1C bit flags of the rows the front end shows (0xE5270 walks bits 1..0x20)
-    char pad020[0xE4 - 0x20];
+    char pad020[0x24 - 0x20];
+    unsigned m_24;                      // +0x24 row bits of the mask screen's prompt list (0x87600 tests 1/2/4/8; 0x463C9C)
+    char pad028[0xC4 - 0x28];
+    int  m_c4;                          // +0xC4 0x76110 and 0x87900 switch on it (0x463D3C)
+    int  m_arrowDir;                    // +0xC8 arrow direction 0x87DE0 switches on (0x463D40)
+    char pad0CC[0xE4 - 0xCC];
     int  m_listA[21];                   // +0xE4 (count at +0x35C)
     int  m_list0[5];                    // +0x138 thresholds (count at +0x35D)
     int  m_list1[21];                   // +0x14C ids, the next entry follows (count at +0x35E)

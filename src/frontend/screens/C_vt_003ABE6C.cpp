@@ -80,7 +80,7 @@ void C_vt_003ABE6C::Func_76110()
         view->m_04 = -1.0f;
 
     int style;
-    switch (*(int *)((char *)&g_frontEndRequest + 0xC4)) {
+    switch (g_frontEndRequest.m_c4) {
     case 0:
         style = 0;
         break;

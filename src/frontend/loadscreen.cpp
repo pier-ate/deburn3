@@ -822,7 +822,9 @@ void CFeObject::Func_636D0()
                 }
                 if (g_fe_4D537C == -1 && *(void **)(c + 0x1F0) == 0) {
                     int id = *(int *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 4);
-                    g_game.feLocalPlayer = *(int *)(id + 0x11C) != -1;
+                    // esc391 BEHAVIOUR FIX: the game stores to 0x4D5380 (g_game.fe2E1E0, mov [0x4D5380],eax at
+                    // 0x63A18), not feLocalPlayer (0x4D537C, which it only tests above); was g_game.feLocalPlayer
+                    g_game.fe2E1E0 = *(int *)(id + 0x11C) != -1;
                 }
             }
         }

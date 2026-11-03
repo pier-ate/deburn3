@@ -1059,7 +1059,7 @@ static CVec2 kArrowUpUv0(0.0f, 0.0f);           // 0x4A3450
 static CVec4 kPickShade(_mm_set_ps(0.4f, 0.0f, 0.0f, 0.0f));   // 0x408160
 extern CVec4 g_fePanelColourA;                  // 0x005579A0
 extern CVec4 g_fe557970;                        // 0x00557970 (g_feFade+0xF0)
-extern struct CTexture *g_fe464658;             // 0x00464658
+extern struct CTexture *g_feTexture464658;             // 0x00464658
 extern struct CTexture *g_fe464660;             // 0x00464660
 extern int g_fe55A078;                          // 0x0055A078 (the region the picker was opened for)
 extern const int g_pickTitleText[];             // 0x0039F9B0 (declared again below)
@@ -1312,7 +1312,7 @@ void CB3SatNavComponent::Func_DC3E0()
     }
     {
         SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x238);
-        img->tex = g_fe464658;
+        img->tex = g_feTexture464658;
         img->m_34 = 0;
         img->uv0.x = kPickUvLeft;
         img->uv0.y = 0.0f;
@@ -1610,7 +1610,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     }
     {
         SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x180);
-        img->tex = g_fe464658;
+        img->tex = g_feTexture464658;
         img->m_34 = 0;
         img->uv0.x = g_fe56FDB0[0];
         img->uv0.y = g_fe56FDB0[1];
@@ -2445,8 +2445,10 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
         grow = 0.0f;
         off = 0.5f;
         barsT = 0.0f;
-        if (Raw<signed char>(0x8E4) == 5 && !g_sfx.m_busy) {
-            g_sfx.m_busy = 0x1E;
+        // esc391: the game's busy byte here is g_sfx+0x6A (mov al,[0x4115CA] / mov byte [0x4115CA],0x1E), not
+        // m_busy (+0x69); only this function uses it (header merge item: name CSfxPlayer +0x6A)
+        if (Raw<signed char>(0x8E4) == 5 && !g_sfx.pad6A[0]) {
+            g_sfx.pad6A[0] = 0x1E;
             g_sfx.Play(g_sfx.m_channelB, 0xF1000000E137F7FCui64, 0.3f, 1.0f, false, 0.0f);
         }
     }

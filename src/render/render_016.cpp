@@ -3,6 +3,7 @@
 // builds camera-facing quads and draws them through RW's 0x1D7D50); render_017 (0x42EC0) is a
 // loop inside it, not a TU.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/rdataconst.h"            // g_k384208
 #include "render/glowpool.h"
 #include "core/matrix.h"
 #include "cg1/viewcamera.h"
@@ -69,7 +70,7 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
         CVec4 p;
         p = *(CVec4 *)s;
         CVec4 t = TransformPoint(m, p);
-        if (!(Abs(s->range) > 1.52590219e-05f))
+        if (!(Abs(s->range) > g_k384208))   // esc391: the game reads the 2^-16 const at 0x384208 (was 1.52590219e-05f)
             continue;
         if (view->nearPlane >= t.z)
             continue;

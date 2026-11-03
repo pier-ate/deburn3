@@ -952,7 +952,7 @@ void C_vt_003AB520::FeListScroll(int cur)
             carIdx[k] = (unsigned char)rec[0x12];
             UTF16 *dst = (UTF16 *)(buf + k * 0x20);
             if (WStrCmpInline(g_defaultRecordName, name) == 0) {
-                WStrCpy(dst, (const UTF16 *)L"$ ");
+                WStrCpy(dst, (const UTF16 *)L"$ -");
                 WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                 cellA[k] = g_feRowNames[k];
                 frames[k] = -999;
@@ -981,7 +981,7 @@ void C_vt_003AB520::FeListScroll(int cur)
             carIdx[k] = (unsigned char)rec[0x12];
             UTF16 *dst = (UTF16 *)(buf + k * 0x20);
             if (WStrCmpInline(g_defaultRecordName, name) == 0) {
-                WStrCpy(dst, (const UTF16 *)L"$ ");
+                WStrCpy(dst, (const UTF16 *)L"$ -");
                 WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                 cellA[k] = g_feRowNames[k];
                 cellB[k] = g_feRowNames[k];
@@ -1047,7 +1047,7 @@ void C_vt_003AB520::FeListScroll(int cur)
             } else {
                 if (WStrCmp(g_defaultRecordName, name) == 0) {
                     if (timeFmt)
-                        WStrCpy(dst, (const UTF16 *)L"--");
+                        WStrCpy(dst, (const UTF16 *)L"--:--:--");   // esc391 BEHAVIOUR FIX: 0x3985E8 (0xEB431), was L"--"; the score cells above are L"$ -" (0x3985FC), were L"$ "
                     else
                         WStrCpy(dst, (const UTF16 *)L"-");
                     WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");

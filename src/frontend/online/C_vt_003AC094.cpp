@@ -357,7 +357,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
             text = g_textBank->strings[textId];
         }
         if (!text)
-            text = L"--";
+            text = L"---";     // esc391 BEHAVIOUR FIX: the game's fallback is L"---" (0x394570, mov ecx at 0xAEF3D), was L"--"
         WStrCopy(dst, text);
         break;
     }
@@ -366,7 +366,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
             FormatDistanceText(dst, (float)m_14);
             break;
         }
-        WStrCopy(dst, L"--");
+        WStrCopy(dst, L"---");
         break;
     case 9:
         if (m_14 > 0 && m_18 > -1 && m_18 < 0x24) {
@@ -375,14 +375,14 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
             WStrNCpy(dst, text, 0x18);
             break;
         }
-        WStrCopy(dst, L"--");
+        WStrCopy(dst, L"---");
         break;
     case 10:
         if (m_1c > 0) {
             FormatDistanceText(dst, (float)m_1c);
             break;
         }
-        WStrCopy(dst, L"--");
+        WStrCopy(dst, L"---");
         break;
     case 11:
         if (m_1c > 0 && m_20 > -1 && m_20 < 0x43) {
@@ -393,7 +393,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
                 break;
             }
         }
-        WStrCopy(dst, L"--");
+        WStrCopy(dst, L"---");
         break;
     case 12:
         FormatBankText(dst, m_38, 0x14);

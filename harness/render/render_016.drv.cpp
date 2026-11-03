@@ -1,6 +1,7 @@
 // Harness driver for src/render/render_016.cpp. 0x187896 etc.: pool in ECX, pos in EDX, 4 pushes.
 #include "render/glowpool.h"
 
+extern const float g_k384208 = 1.5258789e-05f;   // 0x00384208 (core/rdataconst.h), read by DrawGlowPool
 CGlowPool *g_pools;
 RwV3d *g_glowPos;
 CVec4 *g_glowDir;
