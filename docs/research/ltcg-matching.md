@@ -9624,3 +9624,38 @@ build/progress.json before/after over the 18 TUs re-scored).
    scope or order (23-58); 0x1014F0 msg wrapper / inline args / late CONV_STACK all 39; 0xF2220 compound
    assignment corners (104).
 
+## esc397: jump tails that hide statements; inlined AddChild + double reset; per-statement inline_depth for raw-SSE bodies (2026-11-04)
+
+Eight 128-133 near-misses; six moved, none matched (harness evidence only), one behaviour fix.
+
+1. **A switch arm that jumps into another arm's call tail runs that arm's following statements too.** 0x76FD0
+   ForceCompletion case 1 ends `push 5 / push 2; jmp 0x77019`, and 0x77019 is case 0's `call Retire;
+   mov cx,[esi+0x1c]; mov [g_block73B8A0],cx; jmp end`: case 1 also stores the entered position after Retire.
+   Our source left the store out (behaviour bug); adding it put `menu` in ESI for cases 0/1 (the store needs it
+   after the call) and made both cases the same instructions (128 -> 119). When the game's arms share a tail,
+   read the whole tail before deciding which statements belong to an arm.
+2. **The inlined CGt2dFrame::AddChild in a widget's set-up is followed by a second reset through the member.**
+   0xBD180 allocates its preview node from g_feTexDict.m_textureId's block list in place: the parent link at
+   +0x48 first, the eight pos/size/colour stores, the member store, then the same eight stores again through the
+   member (`ResetSprite(spr); m_x = spr; ResetSprite(m_x);`, as C_vt_003AB560's Func_BAB00 / C_vt_003AB480).
+   The link uses the `CFeBlock *u = list->used; if (!u) block->next = u; else {..}` form. 128 -> 78 -> 63.
+3. **A char stack parameter the caller passes as a raw dword is an int.** SetVariant(char) made the caller
+   zero-extend (`xor ecx,ecx; mov cl,al; push ecx`); the game pushes EAX straight from an int field and the
+   callee stores the low byte. `SetVariant(int)` + `(char)variant` in the body: SetVariant 0xBE1B0 still MATCH.
+4. **A header-inline rewrite of a raw-SSE body under a file-wide `#pragma inline_depth(0)`.** CTrafficAxle::Follow
+   0x19DFD0 (133 -> 67): Vec4Add/Vec4Sub/operator*(float) and a `float t = s; _mm_div_ps(v, _mm_load1_ps(&t))`
+   helper at inline_depth(), `#pragma inline_depth(0)` before each Normalise/Dot/Length (esc392). The game's
+   q1 then stays in BX and the point loads follow. `CVec4 pos = m_pos` is a memberwise copy (four integer moves):
+   assign `.v` instead. `pos -= tgt` was called out of line (83).
+5. **Arms that end with the same store of different values: one variable assigned in each arm, the store after.**
+   0x6A480's racer loop stores msg[11] from EDX at the join of the kind 0 / kind 1 arms (tail-merged); `sent =
+   out;` / `sent = outB;` then `msg[11] = sent;` gave 129 -> 97.
+6. **A local the game keeps alone in a 16-byte slot with an unused 8 bytes after it.** DrawFeIconBox 0xED280:
+   the placed position at +0x70 (+0x78 unused) next to white at +0x80. Assigning `at` apart from its
+   declaration gave the game's pivot-first product (130 -> 121); at + white as the pos/colour of one
+   SFeIconRect local put both at the game's offsets (96), but the game reuses at's slot for the Vec4Min result,
+   so the real source has a plain CVec2 there; the tint product still lands at +0x90 (game +0x20).
+7. Negative results (in the notes): 0xF1DB0's up-counting `cmp 9` loop counter (indexed for: still dec/jne);
+   0x6A480 FindSlotInline early-return form (135-148); 0x1CC910 `g_streamBaseVolume * level` split or
+   `freq * (base * level)` (both 156, the game multiplies base, level, freq in order); 0xD3060 not attempted.
+

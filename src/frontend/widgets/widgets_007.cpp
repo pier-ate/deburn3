@@ -1376,7 +1376,7 @@ struct CFeIconBoxData
     CVec2 size;                         // +0x18
 };
 
-// FUNCTION: 0x000ed280 ?DrawFeIconBox@@YAXPBUCVec2@@0HHPAUCFeIconBox@@@Z (NONMATCHING instruction sequence, calls and frame size (0xc4, and esp,-16) match; stack slots differ (game: white vec at +0x80, name at +0x60, at at +0x70, uv at +0x18/+0x20; ours white +0x60, name +0x54), the white stores come after the box/size loads in the game, and the game computes box->pivot * size with the pivot loaded first; tried: size*pivot vs pivot*size (no change), local declaration order as DrawFeIcon)
+// FUNCTION: 0x000ed280 ?DrawFeIconBox@@YAXPBUCVec2@@0HHPAUCFeIconBox@@@Z (NONMATCHING instruction sequence, calls and frame size (0xc4, and esp,-16) match; stack slots differ (game: white vec at +0x80, name at +0x60, at at +0x70, uv at +0x18/+0x20; ours white +0x60, name +0x54), the white stores come after the box/size loads in the game, and the game computes box->pivot * size with the pivot loaded first; tried: size*pivot vs pivot*size (no change), local declaration order as DrawFeIcon; esc397 130 -> 96: `at` assigned apart from its declaration gives the pivot-first product (121), and at + white as the pos/colour of one SFeIconRect local puts them at the game's +0x70/+0x80 (96); left: the frame is 16 bigger (0xd4) because the tint product sits at +0x90 (game: +0x20, over the dead product temps) and the Vec4Min result at +0x60 (game: at's dead +0x70 slot, so the game's `at` is a plain CVec2 alone in a 16-byte slot, not a struct member); tried esc397: at/name/uv/SetImage in a block (120), spr/white/at/name declared in frame order (121), tint as an unnamed temporary (96, kept))
 // Draws one inline icon box (a draw callback; same five stack arguments as DrawFeIcon 0x1C4320):
 // looks the image up by name (falling back to COMPCAR1), places the sprite at pos + size * pivot and
 // draws it transformed by `b` like DrawFeIcon.
@@ -1384,12 +1384,14 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
 {
     const CFeIconBoxData *box = (const CFeIconBoxData *)boxView;
     const CFeIconXform *xf = (const CFeIconXform *)b;
-    CVec4 white;
-    white.x = 1.0f;
-    white.y = 1.0f;
-    white.z = 1.0f;
-    white.w = 1.0f;
-    CVec2 at = *pos + box->pivot * *size;
+    // esc397: the placed position and the white clamp colour are the pos/colour of one rect local
+    // (the game's frame: pos at +0x70, size unused at +0x78, colour at +0x80).
+    SFeIconRect place;
+    place.colour.x = 1.0f;
+    place.colour.y = 1.0f;
+    place.colour.z = 1.0f;
+    place.colour.w = 1.0f;
+    place.pos = *pos + box->pivot * *size;
     char name[12];
     CgsIDToString(box->id, name);
     char *end = name + 11;
@@ -1402,7 +1404,7 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
     CVec2 uv1(1.0f, 1.0f);
     CVec2 uv0(0.0f, 0.0f);
     CFeSprite spr;
-    spr.SetImage(&at, &box->pivot, &box->size, (const CVec4 *)g_feCameraTarget, tex, &uv0, &uv1, frame);
+    spr.SetImage(&place.pos, &box->pivot, &box->size, (const CVec4 *)g_feCameraTarget, tex, &uv0, &uv1, frame);
     SFeIconRect out;
     out.pos = spr.pos;
     out.size = spr.size;
@@ -1410,8 +1412,7 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
     CVec2 scaled = out.pos * xf->scale;
     out.pos = scaled + xf->offset;
     out.size = out.size * xf->scale;
-    CVec4 tint = out.colour * xf->tint;
-    out.colour = Vec4Min(tint, white);
+    out.colour = Vec4Min(out.colour * xf->tint, place.colour);
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
 }
 

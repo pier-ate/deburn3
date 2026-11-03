@@ -503,7 +503,7 @@ void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
 #undef POST_SLOT_PEERS
 #undef SENT
 
-// FUNCTION: 0x0006a480 ?Func_6A480@C_vt_003AC150@@ (NONMATCHING p452 first draft: behaviour from the disassembly (posts each racer / session slot not yet sent to the screen, flag = the replay-type 0 path posts the local peer first); never compared in detail)
+// FUNCTION: 0x0006a480 ?Func_6A480@C_vt_003AC150@@ (NONMATCHING esc397 129 -> 97: the racer loop's msg[11] store is one statement after the kind 0 / kind 1 arms (`sent` local; the game tail-merges it at the join). Left: the player loops keep i in ESI (ours EDI) and the slot search n/slot in EBP, id in ECX (ours EAX/ECX/EDX rotated); at each Post the game loads screen's vtable before the msg[12] store; the kind 0 arm's `sent` is EDX in the game (ours EAX). Tried esc397: FindSlotInline (early-return form) for the slot search: 148, 135 with `id` read first (the numSlots bound moves to ESI): reverted)
 // Posts the peers of the online session to the results screen once each: every player slot that
 // is ready and not yet sent, and (flag clear) the racers of the race. m_20 + n is the per-player
 // "sent" byte.
@@ -556,22 +556,24 @@ __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
             bool has = *(int *)(peer + 0x08) != 0;
             int kind = *(int *)(racer + 0x1920);
             blk = peer;
+            int sent;
             if (kind == 0 && has && !m_sent[i]) {
                 if (*(float *)(peer + 0x3C) > 10000.0f)
                     *(int *)(peer + 0x3C) = *(int *)(peer + 0x0C);
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->Send(g_netSession.m_localPlayerId, peer, &out);
                 msg[13] = (int)&g_localPlayerKey;
-                msg[11] = out;
+                sent = out;
             } else if (kind == 1 && has && !m_sent[i]) {
                 int outB;
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->Send(0, peer, &outB);
                 msg[13] = (int)g_cpuNames[i - 1];
-                msg[11] = outB;
+                sent = outB;
             } else {
                 continue;
             }
+            msg[11] = sent;
             msg[12] = net->Key();
             ((CPeerScreenView *)screen)->Post(msg);
             m_sent[i] = 1;

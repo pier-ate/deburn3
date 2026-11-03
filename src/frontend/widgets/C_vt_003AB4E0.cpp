@@ -148,13 +148,58 @@ void CB3CarouselComponent::Func_BD0D0()
 // esc59 (esc44 wrapper): the callers of 0xBE250 hold CVec2 objects; called directly, the call took EBX away as
 // a parameter register below 0xBE250 (CIdList::CountOfClass 0x1574A0's this, shared with the matched
 // FeVehicleIndexInClass 0xBCA70). Called through this wrapper (no aligned object) it keeps EBX, as in the game.
+// CGt2dFrame::AddChild (0x1C1530) expanded in place, as C_vt_003AB480 writes it: the free-list pop, the
+// parent link, then the node reset.
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
+{
+    CFeBlockList *list = &parent->kids;
+    CFeBlock *block = list->heap->freeList;
+    if (block) {
+        list->heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = list->used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        list->used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// Resets a sprite node to the origin, unit size, white (C_vt_003AB560's ResetSprite).
+static inline void ResetSpriteDef(CFeSpriteDef *s)
+{
+    s->pos.x = 0.0f;
+    s->pos.y = 0.0f;
+    s->size.x = 1.0f;
+    s->size.y = 1.0f;
+    s->colour.x = 1.0f;
+    s->colour.y = 1.0f;
+    s->colour.z = 1.0f;
+    s->colour.w = 1.0f;
+}
+
 static __forceinline void FillEntries(CB3CarouselComponent *w)
 {
     Func_BE250(w);
 }
 
 #ifndef HARNESS_STANDIN_BD180          // harness only: the C_vt_003AC03C case stands this function in
-// FUNCTION: 0x000bd180 ?Func_BD180@CB3CarouselComponent@@QAE_NHHH_N@Z (NONMATCHING convention, frame, branch layout and call set-up match; differs: SetVariant(char) gets `xor ecx,ecx; mov cl,al; push ecx` where the game pushes EAX raw, the entry stores load g_feTextureId (push edi) before the member stores instead of after, the caption anchor.y store lands before the pivot zeros, and the CarArrow SetImage `this` goes through EDX (game ECX); tried: sel-in-ESI via Raw<int>(0x230) for the second test, branch arms computing y/h together, CVec2 declaration order, bool c)
+// FUNCTION: 0x000bd180 ?Func_BD180@CB3CarouselComponent@@QAE_NHHH_N@Z (NONMATCHING esc397 128 -> 63: SetVariant takes an int (the game pushes EAX raw; char gave xor/mov cl), the inlined allocation is CGt2dFrame::AddChild (parent link at +0x48, `!used` arm first) followed by a second reset through the member, as Func_BAB00; left: the first reset's stores are scheduled after the 72.0/y loads (game: in source order, the loads in between), the caption anchor.y store lands before the pivot zeros, the bar's pivot/anchor stores and the CarArrow SetImage `this` in EDX (game ECX); tried before: sel-in-ESI via Raw<int>(0x230) for the second test, branch arms computing y/h together, CVec2 declaration order, bool c; esc397: a typed CGt2dFrame parent store (same as the int store))
 // Sets the widget up for a new list view: the caption text and bar (when `c`), the arrows with
 // their "CarArrow" images, the page caption, and the preview sprite at +0x214 (allocated from
 // g_feTextureId's block list, inlined here). `sel` (+0x230): 0 = car list, 1 = the other layout.
@@ -212,32 +257,10 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
         }
     }
     // The block allocation of g_feTexDict.Alloc, inlined (list at +0x40 of the texture record).
-    CFeBlockList *list = (CFeBlockList *)(texture + 0x40);
-    CFeHeap *heap = list->heap;
-    CFeBlock *block = heap->freeList;
-    if (block) {
-        heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        if (list->used) {
-            block->next = list->used;
-            list->used->prev = block;
-        } else {
-            block->next = 0;
-        }
-        list->used = block;
-    }
-    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)((char *)spr + 0x48) = texture;
-    spr->pos.x = 0.0f;
-    spr->pos.y = 0.0f;
-    spr->size.x = 1.0f;
-    spr->size.y = 1.0f;
-    spr->colour.x = 1.0f;
-    spr->colour.y = 1.0f;
-    spr->colour.z = 1.0f;
-    spr->colour.w = 1.0f;
+    CFeSpriteDef *spr = (CFeSpriteDef *)FeAddChildInline((CGt2dFrame *)texture);
+    // The node is reset again through the member (as Func_BAB00 does).
     Raw<CFeSpriteDef *>(0x214) = spr;
+    ResetSpriteDef(Raw<CFeSpriteDef *>(0x214));
     Raw<CFeSpriteDef *>(0x214)->pos = CVec2(x, 72.0f);
     Raw<CFeSpriteDef *>(0x214)->size = CVec2(w, y);
     g_feTexDict.m_layers[m_layer + 1].m_0C = (int)Raw<CFeSpriteDef *>(0x214);
@@ -731,10 +754,10 @@ unsigned __int64 CFeLobby::SlotCar(int slot)
 // FUNCTION: 0x000be1b0
 // Stores the selected slot's variant and, when the cursor sits on a player with variants, mirrors
 // it (modulo the player's variant count, at most 6) into the matching preview object.
-void CFeLobby::SetVariant(char variant)
+void CFeLobby::SetVariant(int variant)
 {
     CONV_STACK(variant);
-    m_entries[m_selected].index = variant;
+    m_entries[m_selected].index = (char)variant;
     if (*(int *)((char *)this + 0x260) == -1) {
         CFeLobbyRow *entry = (CFeLobbyRow *)((char *)this + m_selected * 12);
         int count = entry->player->count;

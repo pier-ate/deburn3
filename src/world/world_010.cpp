@@ -6,8 +6,17 @@
 #include "core/hconst/h4.h"
 #include "world/trafficaxle.h"
 
+// v / s with the scale copied before its address is taken (vec4.h's operator*(float) form).
+static __forceinline CVec4 Div2Splat(const CVec4 &v, float s)
+{
+    float t = s;
+    CVec4 r;
+    r.v = _mm_div_ps(v.v, _mm_load1_ps(&t));
+    return r;
+}
+
 #pragma inline_depth(0)
-// FUNCTION: 0x0019dfd0 (NONMATCHING frame 0x58 vs 0x48 and schedule: the game keeps q1 in BX and loads the pooled 2.0 after the four point loads, this build loads it first and re-reads q1 from memory; tried: Vec4Add/DivBy inline helpers (blocked by inline_depth(0)), hand-expanded divide with float locals, sums-before-divisor order, __m128 vs CVec4 locals)
+// FUNCTION: 0x0019dfd0 (NONMATCHING esc397 133 -> 67: the vector maths as header inlines (Vec4Add/Vec4Sub/operator*(float) and a DivSplat-style helper) at inline_depth() with inline_depth(0) before each out-of-line Normalise/Dot/Length (esc392), farSum named first: q1 now stays in BX and the point loads/adds follow the game. Left: frame 0x58 vs 0x48: ours computes `pos - tgt` (and loads *target) before the Dot call into its own slot, the game stores the m_pos copy first and subtracts after the call; the two 2.0 splat copies share one slot in ours (game: [esp+8] near, [esp+0xc] far, both stored before the first divide). Tried esc397: `pos -= tgt` (83: operator-= called out of line), the far divide inline in the Vec4Sub (67), function-scope halfFar/halfNear floats with raw _mm_div_ps (80); older: Vec4Add/DivBy inline helpers under the file-wide inline_depth(0), hand-expanded divide with float locals, sums-before-divisor order, __m128 vs CVec4 locals)
 // Slides the axle's position toward the lane centre line: projects it onto the quad's mid-line
 // (near edge midpoint to far edge midpoint) and re-places it at the original distance from
 // target along the direction from target to that projected point.
@@ -27,30 +36,31 @@ void CTrafficAxle::Follow(const CVec4 *target)
         return;
 
     const CVec4 *pts = m_points;
-    __m128 farSum = _mm_add_ps(pts[q2].v, pts[q3].v);
-    __m128 nearSum = _mm_add_ps(pts[q0].v, pts[q1].v);
-    float halfA = 2.0f;
-    float halfB = 2.0f;
-    __m128 near_ = _mm_div_ps(nearSum, _mm_load1_ps(&halfB));
-    __m128 far_ = _mm_div_ps(farSum, _mm_load1_ps(&halfA));
-    CVec4 dir;
-    dir.v = _mm_sub_ps(far_, near_);
+    // esc397: the vector maths are header inlines (expanded at inline_depth()), the CVec4 member
+    // calls stay out of line (inline_depth(0) before each, esc392).
+#pragma inline_depth()
+    CVec4 farSum = Vec4Add(pts[q2], pts[q3]);
+    CVec4 near_ = Div2Splat(Vec4Add(pts[q0], pts[q1]), 2.0f);
+    CVec4 far_ = Div2Splat(farSum, 2.0f);
+    CVec4 dir = Vec4Sub(far_, near_);
+#pragma inline_depth(0)
     dir.Normalise();
+#pragma inline_depth()
     CVec4 pos;
     pos.v = m_pos.v;
-    CVec4 rel;
-    rel.v = _mm_sub_ps(pos.v, near_);
+    CVec4 rel = Vec4Sub(pos, near_);
+#pragma inline_depth(0)
     float along = dir.Dot(rel);
-    __m128 tgt = target->v;
-    pos.v = _mm_sub_ps(pos.v, tgt);
-    CVec4 toward;
-    float s = along;
-    toward.v = _mm_sub_ps(_mm_add_ps(near_, _mm_mul_ps(dir.v, _mm_load1_ps(&s))), tgt);
+#pragma inline_depth()
+    CVec4 tgt;
+    tgt.v = target->v;
+    pos = Vec4Sub(pos, tgt);
+    CVec4 toward = Vec4Sub(Vec4Add(near_, dir * along), tgt);
+#pragma inline_depth(0)
     toward.Normalise();
     float len = pos.Length();
-    float s2 = len;
-    CVec4 result;
-    result.v = _mm_add_ps(tgt, _mm_mul_ps(toward.v, _mm_load1_ps(&s2)));
+#pragma inline_depth()
+    CVec4 result = Vec4Add(tgt, toward * len);
     m_pos.x = result.x;
     m_pos.y = result.y;
     m_pos.z = result.z;
