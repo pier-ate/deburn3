@@ -249,5 +249,98 @@ class Args(unittest.TestCase):
         self.assertEqual(fieldcheck.arg_diffs(g, o), [])
 
 
+class CodeArgs(unittest.TestCase):
+    """(esc406) --codeargs: code addresses used as data (callbacks pushed / stored, const table entries)."""
+    GAME_FUNCS = {0x1C51A0: "Draw2DTextB", 0x1C2110: "Draw2DTextShadowA", 0x48430: "HudDrawBar"}
+    GAME_TABLE = {0x3A7AE0: 0x1C2110}           # g_2dTextDraw[1]
+    OUR_FUNCS = {0x10001000: 0x1C51A0, 0x10001100: 0x1C2110, 0x10001200: "?StubDraw"}
+    OUR_TABLE = {0x10030004: (0x1C2110, "g_2dTextDraw+0x4")}
+
+    def refs(self, hexcode, game):
+        ins = insns(hexcode, 0x2000)
+        if game:
+            return fieldcheck.code_refs(ins, lambda v: v if v in self.GAME_FUNCS else None,
+                                        lambda b: (self.GAME_TABLE[b], "[%#x]" % b) if b in self.GAME_TABLE else None,
+                                        self.ONE_CALLEE)
+        return fieldcheck.code_refs(ins, lambda v: self.OUR_FUNCS.get(v), lambda b: self.OUR_TABLE.get(b),
+                                    self.ONE_CALLEE)
+
+    ONE_CALLEE = staticmethod(lambda t: "F")    # every test call is to the same callee F
+
+    @staticmethod
+    def kinds(rows):
+        return [r[0] for r in rows]
+
+    def test_esc404_table_entry_for_direct_callback(self):
+        # game: push 0x1C51A0 (Draw2DTextB); call. ours: push dword [g_2dTextDraw+4] (= Draw2DTextShadowA); call
+        g = self.refs("68a0511c00 e800000000", True)
+        o = self.refs("ff3504000310 e800000000", False)
+        self.assertEqual(self.kinds(fieldcheck.code_diffs(g, o)), ["DIFF/T"])
+
+    def test_same_function_through_table_is_table(self):
+        g = self.refs("6810211c00 e800000000", True)             # push 0x1C2110
+        o = self.refs("ff3504000310 e800000000", False)           # push [g_2dTextDraw+4] = 0x1C2110
+        self.assertEqual(self.kinds(fieldcheck.code_diffs(g, o)), ["TABLE"])
+
+    def test_constant_folded_zero_is_missing_with_slot_operand(self):
+        # esc404 as it scored: our harness table was `{0, 0}`, so ours pushed the constant 0
+        g = self.refs("68a0511c00 e800000000", True)
+        oi = insns("6a00 e800000000", 0x2000)
+        o = fieldcheck.code_refs(oi, lambda v: self.OUR_FUNCS.get(v), lambda b: None, self.ONE_CALLEE)
+        rows = fieldcheck.code_diffs(g, o, fieldcheck.slot_operands(oi, self.ONE_CALLEE))
+        self.assertEqual(self.kinds(rows), ["NULL"])
+        self.assertEqual(rows[0][3], "ours: 0")
+
+    def test_struct_field_callback_store(self):
+        # sprite->draw = F: game mov dword [eax+0x3c], 0x48430; ours stores Draw2DTextShadowA there
+        g = self.refs("c7403c30840400", True)
+        o = self.refs("c7403c00110010", False)
+        rows = fieldcheck.code_diffs(g, o)
+        self.assertEqual(self.kinds(rows), ["DIFF"])
+        self.assertEqual(rows[0][1]["slot"], ("store", 0x3C))
+
+    def test_reordered_callbacks_pair_and_stub_is_unnamed(self):
+        # Draw2DTextB pushed on both sides in another order (quiet); the field store is a driver stub on ours
+        g = self.refs("c7403c30840400 68a0511c00", True)
+        o = self.refs("6800100010 c7403c00120010", False)
+        rows = fieldcheck.code_diffs(g, o)
+        self.assertEqual(self.kinds(rows), ["UNNAMED"])           # the stub has no game address
+
+    def test_register_callback_matches_push(self):
+        # the game passes the callback in a register, ours pushes it: same function, quiet
+        g = self.refs("b8a0511c00 e800000000", True)
+        o = self.refs("6800100010 e800000000", False)
+        self.assertEqual(fieldcheck.code_diffs(g, o), [])
+
+    def test_count_difference_is_quiet(self):
+        # the game keeps the callback in a register and stores it twice; ours stores the immediate twice
+        g = self.refs("b9a0511c00 89483c 894a3c", True)
+        o = self.refs("c7403c00100010 c7423c00100010", False)
+        self.assertEqual(fieldcheck.code_diffs(g, o), [])
+
+    def test_integer_offset_is_not_a_code_reference(self):
+        # 0x1A4710: `add edi, 0x363C0` is a struct offset that equals CTrailPool::Clear's VA
+        ins = insns("81c7c0630300", 0x2000)
+        self.assertEqual(fieldcheck.code_refs(ins, lambda v: v, lambda b: None), [])
+
+    def test_same_integer_in_slot_is_quiet(self):
+        # 0x22F60: both sides store the size 0x20800, which is also CGameOptions::Apply's VA
+        g = fieldcheck.code_refs(insns("c7460400080200", 0x2000), lambda v: v if v == 0x20800 else None,
+                                 lambda b: None)
+        oi = insns("c7460400080200", 0x2000)
+        self.assertEqual(fieldcheck.code_diffs(g, [], fieldcheck.slot_operands(oi)), [])
+
+    def test_hidden_inline_vs_call(self):
+        g = self.refs("c7403c30840400", True)
+        self.assertEqual(fieldcheck.code_diffs(g, [], hidden=lambda r, side: side == "g"), [])
+
+    def test_undecorate(self):
+        self.assertEqual(fieldcheck.undecorate("?Draw@CFoo@@QAEXXZ"), "CFoo::Draw")
+        self.assertEqual(fieldcheck.undecorate("??0CFoo@@QAE@XZ"), "CFoo::CFoo")
+        self.assertEqual(fieldcheck.undecorate("??1CFoo@@QAE@XZ"), "CFoo::~CFoo")
+        self.assertEqual(fieldcheck.undecorate("_HudDrawBar@8"), "HudDrawBar")
+        self.assertEqual(fieldcheck.undecorate("?HudDrawBar@@YAXPAUCHudSprite@@PAX@Z"), "HudDrawBar")
+
+
 if __name__ == "__main__":
     unittest.main()

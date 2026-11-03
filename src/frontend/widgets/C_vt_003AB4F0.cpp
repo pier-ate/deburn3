@@ -511,7 +511,8 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
 // The sibling of FadeTo for the loader picture: allocates its four sprites at +0x38/+0x3C/+0x40/+0x44 (layer + 2)
 // on first use and lays them out over g_feTexture464660: +0x38 the picture at (0, 0) with its original size
 // (width g_fe_56FD78, height g_fe_56FD20 + 1) and +0x44 a bottom strip at y = g_fe_56FDC4, both Draw2DImage; +0x3C
-// and +0x40 two icon quads (DrawFeQuadIcon90) at y = g_fe_56FE18 + 1 and g_fe_56FDA8 whose +0x30/+0x34 floats are
+// and +0x40 two icon quads (DrawFeQuadIcon92, texture 0x92: the game's `mov ecx,0xF96A0` at 0xBA5D0, esc406 fix;
+// was DrawFeQuadIcon90) at y = g_fe_56FE18 + 1 and g_fe_56FDA8 whose +0x30/+0x34 floats are
 // (1.0, flag) and (flag, 1.0). flag is 0 for t < 0 (every caller passes -1: OpenCarShow 0x717B0 and the other
 // car-show/lobby screens) and t otherwise (the t >= 0 case also rebuilds a fifth sprite at +0x48 through SetImage
 // with the tint g_fe_557970.w = t; not drafted here). While this was a trap (round 83) the picture sprite kept
@@ -534,7 +535,7 @@ static __forceinline void BA1C0Sprite(CFeSprite *s, float posY, float height, fl
     raw[0xA] = ((const int *)&uv1)[0];
     raw[0xB] = ((const int *)&uv1)[1];
     s->Place(CVec2(0.0f, posY), CVec2(0.0f, 0.0f), CVec2(width, height), g_fe_557970,
-             image ? (PFN_FeSpriteFn)Draw2DImage : (PFN_FeSpriteFn)DrawFeQuadIcon90);
+             image ? (PFN_FeSpriteFn)Draw2DImage : (PFN_FeSpriteFn)DrawFeQuadIcon92);
 }
 
 // FUNCTION: 0x000ba1c0 ?Func_BA1C0@CB3BackgroundComponent@@QAEXM@Z (NONMATCHING register numbering and frame: same instruction stream, but the game keeps zero/t/base/right/width in XMM1/3/2/7/6 (ours 2/4/1/3/6) and its frame is 0x38 (ours 0x48, the colour CVec4 and uv/pos temps are not packed like the game's); tried: 4 builds: Place helper with float stores, CVec2 uv0/uv1 int-copy helper, hoisted base/right/width locals, flag assigned per arm)

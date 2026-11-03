@@ -9788,6 +9788,52 @@ dropping CONV_STACK_THIS, or on a ternary pool select. 0x14F690's in-line CRando
 the game's B-into-A's-register and m_randA reload for the sign test did not follow from `seed[1] = seed[0] +
 seed[1]` or a helper returning `(unsigned)seed[0]`.
 
+## esc406: fieldcheck.py --codeargs (code addresses used as data) (2026-11-04)
+
+esc404 found by reading that 0xEBE20 passed `g_2dTextDraw[1]` (Draw2DTextShadowA 0x1C2110) as a sprite's draw
+callback where the game pushes Draw2DTextB 0x1C51A0. The harness masks addresses, the harness table was `{0, 0}`,
+and `--args` (esc393) compares only integer constants, so no tool saw it.
+
+- **`python tools/fieldcheck.py --codeargs [--tu S] [--va 0x..] [--matches]`** (tests: `tools/test_fieldcheck.py`
+  class CodeArgs). Per NONMATCHING function, every code address used as data on both sides: immediates of
+  `push`/`mov`/`cmp` (a pushed callback, `mov [reg+k], F` = a field store such as `spr->draw = F`, `mov reg, F`),
+  and 4-byte loads from an absolute address that holds a function pointer in the game (`push [0x3A7AE0]` =
+  g_2dTextDraw[1]; ours through the harness map and the symbol's game address, AbsMap as in esc389). The game's
+  immediates count when they are a function start (start lists, symbols.csv function rows, FUNCTION annotations,
+  prototypes with an address comment); ours are mapped to game VAs through the TU's annotations, the names of the
+  functions the game uses (retslot.resolve), then the undecorated name in that index (`?Draw@CFoo@@..` ->
+  `CFoo::Draw`). Both listings are clipped at the next function start (disasm_func only stops at int3). Each
+  reference gets a slot: (callee, n-th site of that callee, push position) or the store displacement.
+  Comparison as multisets: same function and form = fine; same function, direct vs table load = TABLE; the rest
+  pair by slot, then by context in address order: DIFF (another function), DIFF/T (one side a table load: the
+  esc404 shape), UNNAMED (ours has no game address: a driver stub), NULL (ours has the constant 0 in the same
+  slot: a zero `const` harness table folded into the push), UNDEF (game-only, and the harness defines no symbol for
+  it: our push/store holds 0 under /FORCE:UNRESOLVED, read the source), MISSING, EXTRA. Hidden: count
+  differences (the game keeps `mov ecx, offset F` in a register for two stores), references found inside a callee
+  the other side calls instead of expanding it (game body of the callee, two levels: SetupBar/SetupPanelEx
+  inlined in the game, called here), the identical-folded empty constructor 0x1A9C40 (`mov eax,ecx; ret`) the
+  eh vector constructor iterator takes, integer immediates outside push/mov/cmp (0x1A4710 `add edi, 0x363C0`), and
+  a slot where ours has the same integer (0x22F60 stores the size 0x20800 = CGameOptions::Apply's VA).
+  Output build/reports/codeargs.tsv, about a minute tree-wide, no compile.
+- **Validation.** The pre-esc404 widgets_007 (9d408934~1, built in a scratch harness dir: score 762 as recorded)
+  gives `0xebe20 NULL 0x1c51a0 Draw2DTextB push@0xec046  ours: 0`. `--matches` over 3292 MATCH functions gives
+  only UNNAMED rows (9 in 5 functions: NetSessionLobbyCallbackA/B for Func_FD710/NotifyLobbyEvent 0xFD710/0xFD720,
+  LobbyStateCallback for LobbyLoginCallback 0x1BA500, DvdFFlush for the folded return-0 body 0x24B90): names
+  without an address, not bugs.
+- **Result at HEAD: one behaviour bug.** 0xBA1C0 CB3BackgroundComponent::Func_BA1C0 (C_vt_003AB4F0.cpp,
+  BA1C0Sprite) gave the +0x3C/+0x40 icon quads DrawFeQuadIcon90 (0xF9650, texture 0x90); the game loads
+  `mov ecx, 0xF96A0` (DrawFeQuadIcon92, texture 0x92) at 0xBA5D0 and stores it at 0xBA5D5 and 0xBA68C. Fixed, plus a
+  distinct DrawFeQuadIcon92 stub in the driver; score 377 -> 377. Remaining 15 rows in 8 functions are false
+  positives: UNDEF (0xA9D10/0x9CB60 g_2dTextDrawB[1], 0xEF600 Draw2DTextB, 0xD2020 cell callbacks and
+  DrawFePanelEx: the source names the right function, the harness defines none), UNNAMED/EXTRA naming
+  (0x98E80, 0x9D580), 0xC1BD0 (source stores DrawFeCellFitB in both arms), 0x1659A0 (FlowKindCallback passed to a
+  stand-in Cast that LTCG specialised into a direct call).
+- **Split lesson.** symbols.csv rows from the ps2 map can sit inside a function: 0xA1C90
+  CB3OnlineLobbyPage::SetupTableData is mid-0xA1AC0 (one `ret`, at 0xA2639). Clipping at symbols.csv addresses lost
+  the whole second half of 0xA1AC0; function ends now come only from the start lists and FUNCTION annotations.
+- **Rule.** Give every callback a source passes a harness definition with a distinct body (ICF folds identical
+  stubs into one address, so DIFF cannot be seen), never a `const` table of zeros (esc404).
+
 ## esc404: a stack param from a body with too FEW memory re-reads; const draw tables hide wrong callbacks; untrusted calls for providers (2026-11-04)
 
 Func_EBE20 0xEBE20 (widgets_007, 762 -> 224). The game takes page=ECX and keeps `w` on the stack (ret 0xC);

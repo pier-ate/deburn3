@@ -27,6 +27,8 @@ int g_fe_56FD98[4], g_fe_56FDB0[4], g_fe_56FD30[4], g_fe_56FE08[4];
 void *volatile g_escape4F0b[] = { &g_frontEnd, &g_fe_56FD68, &g_fe_56FD70, g_fe_56FD98, g_fe_56FDB0, g_fe_56FD30, g_fe_56FE08, &g_fe_4D4244, &g_feFlag_55927D };
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { ASM_OPAQUE(); g_feSink[8] = (int)spr; }
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx) { ASM_OPAQUE(); g_feSink[9] = (int)quad; }
+// esc406: 0xBA1C0 stores DrawFeQuadIcon92 (0xF96A0); a distinct body so ICF keeps it apart from 0x90
+void DrawFeQuadIcon92(CFeQuad *quad, void *ctx) { ASM_OPAQUE(); g_feSink[9] = (int)quad + 1; }
 // 0x14FB0 LoadMovie (this on the stack, ret 4) and 0x151D0 StreamReady (this=ESI).
 bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_feSink[14] = (int)this; g_feClob(); return g_feSink[10] != 0; }
 bool CB3FrontEnd::StreamReady() { g_feSink[11] = (int)this; g_feClob(); g_feSink[13] = (int)this; return g_feSink[12] != 0; }

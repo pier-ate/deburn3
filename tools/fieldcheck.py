@@ -1036,6 +1036,436 @@ def main_args(a, jobs, orig_img):
           % (nfun, len(rows), len({r[0] for r in rows}), os.path.relpath(out, ROOT)))
 
 
+def undecorate(sym):
+    """A plain C++ name for a decorated map symbol (enough to look it up in symbols.csv): `?Draw@CFoo@@QAEXXZ` ->
+    `CFoo::Draw`, `??0CFoo@@..` -> `CFoo::CFoo`, `??1CFoo@@..` -> `CFoo::~CFoo`, `_Func@8` / `_Func` -> `Func`."""
+    if sym.startswith("??0") or sym.startswith("??1"):
+        m = re.match(r"\?\?[01]([^@]+)((?:@[^@]+)*)@@", sym)
+        if not m:
+            return None
+        owner = [m.group(1)] + [p for p in m.group(2).split("@") if p]
+        cls = owner[0]
+        return "::".join(reversed(owner)) + "::" + ("~" if sym[2] == "1" else "") + cls
+    if sym.startswith("?"):
+        m = re.match(r"\?([^@?]+)((?:@[^@]+)*)@@", sym)
+        if not m:
+            return None
+        parts = [m.group(1)] + [p for p in m.group(2).split("@") if p]
+        return "::".join(reversed(parts))
+    if sym.startswith("@"):                      # fastcall @Func@8
+        return sym[1:].split("@")[0]
+    if sym.startswith("_"):
+        return sym[1:].split("@")[0]
+    return sym
+
+
+CODE_CTX = ("push", "store", "reg", "call", "cmp", "other")
+CODE_HI = 0x36B7C0                  # code sections (game .text + the XDK sections) end where .rdata starts
+PROTO_ADDR = re.compile(r"([A-Za-z_][\w:~]*)[ \t]*\([^;{\n]*\)[ \t]*(?:const[ \t]*)?;[ \t]*//[ \t]*(?:0x)?0*([0-9A-Fa-f]{5,6})\b")
+
+
+def code_names():
+    """(esc406) game code VA -> [(deco, name)] from config/symbols.csv (function kinds), every `// FUNCTION: 0x..`
+    annotation in src/ (with the definition's name) and prototypes with an address comment in include/ and src/
+    (`void HudDrawBar(CHudSprite *, void *);  // 0x00048430`: not every callback has a symbols.csv row)."""
+    import callsiteaudit as ca
+    import csv
+    import glob
+    names = collections.defaultdict(list)
+    p = os.path.join(ROOT, "config", "symbols.csv")
+    for r in csv.DictReader(open(p, newline="", encoding="utf-8", errors="replace")):
+        try:
+            v = int(r["address"], 16)
+        except (ValueError, KeyError):
+            continue
+        if v < CODE_HI and r.get("kind") in ("func", "function", "method", "code"):
+            names[v].append(("", r["name"]))
+    # function ENDS come from the start lists plus our FUNCTION annotations only: symbols.csv has ps2map rows
+    # inside functions (0xA1C90 SetupTableData is mid-0xA1AC0) and prototype comments can cite any VA
+    code_names.reliable = set()
+    for f in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
+        tu = os.path.relpath(f, os.path.join(ROOT, "src")).replace("\\", "/")
+        try:
+            for va, deco, name, _ in ca.annotated(tu):
+                code_names.reliable.add(va)
+                if name and (deco, name) not in names[va]:
+                    names[va].append((deco, name))
+        except Exception:  # noqa: BLE001
+            pass
+    for f in glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) + \
+            glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
+        try:
+            txt = open(f, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        for m in PROTO_ADDR.finditer(txt):
+            v = int(m.group(2), 16)
+            if 0x11000 <= v < CODE_HI and ("", m.group(1)) not in names[v]:
+                names[v].append(("", m.group(1)))
+    return names
+
+
+def code_refs(ins, code_of, table_of, call_key=None):
+    """(esc406) Code addresses one function's listing uses as DATA (not E8/E9 call targets): a callback pushed as an
+    argument, stored into a struct field (`sprite->draw = F`: `mov [reg+k], imm`), loaded into a register, compared,
+    or called through memory. `code_of(v)` -> comparable key of an immediate that is a function address (the game
+    VA, or `?sym` for our symbol with no known game address), else None; `table_of(b)` -> (key, label) when the
+    dword at absolute address b is a function pointer in the game (a `const` table entry: g_2dTextDraw[1] =
+    0x1C2110), else None. `call_key(target)` maps a direct call target to a comparable callee key.
+    Returns [dict(form 'D' direct / 'T' table load, key, label, ctx, site, slot)], slot = a pairing key: ('push',
+    callee, n-th site of that callee, argument position) or ('store', displacement)."""
+    out = []
+    calls = [k for k, i in enumerate(ins) if i.mnemonic == "call" and i.operands
+             and i.operands[0].type == X86.X86_OP_IMM]
+    nth = collections.Counter()
+    callinfo = {}
+    for k in calls:
+        t = call_key(ins[k].operands[0].imm) if call_key else ins[k].operands[0].imm
+        callinfo[k] = (t, nth[t])
+        nth[t] += 1
+
+    def push_slot(j):
+        pos = 0
+        for k in range(j + 1, min(len(ins), j + ARG_WIN + 1)):
+            m = ins[k].mnemonic
+            if m == "call":
+                if k in callinfo:
+                    t, n = callinfo[k]
+                    return ("push", t, n, pos)
+                return None
+            if m == "ret" or m.startswith("j"):
+                return None
+            if m == "push":
+                pos += 1
+        return None
+
+    for j, i in enumerate(ins):
+        m = i.mnemonic
+        if m.startswith("j") or m == "ret" or (m == "call" and i.operands and i.operands[0].type == X86.X86_OP_IMM):
+            continue
+        ctx = ("push" if m == "push" else "call" if m == "call" else "cmp" if m in ("cmp", "test") else
+               "store" if m == "mov" and i.operands and i.operands[0].type == X86.X86_OP_MEM else
+               "reg" if m in ("mov", "lea") else "other")
+        for n, o in enumerate(i.operands):
+            ref = None
+            if o.type == X86.X86_OP_IMM:
+                if m not in ("push", "mov", "cmp"):
+                    continue        # `add edi, 0x363C0` (0x1A4710) is an offset that happens to be a function VA
+                key = code_of(o.imm & 0xFFFFFFFF)
+                if key is not None:
+                    ref = ("D", key, key if isinstance(key, str) else "%#x" % key)
+            elif o.type == X86.X86_OP_MEM and not o.mem.base and not o.mem.index and o.size == 4 \
+                    and not (ctx == "store" and n == 0):
+                t = table_of(o.mem.disp & 0xFFFFFFFF)
+                if t is not None:
+                    ref = ("T", t[0], t[1])
+            if ref is None:
+                continue
+            slot = None
+            if ctx == "push":
+                slot = push_slot(j)
+            elif ctx == "store":
+                mo = i.operands[0]
+                if mo.mem.base and i.reg_name(mo.mem.base) not in STACK_REGS:
+                    slot = ("store", sdisp(mo.mem.disp))
+            out.append(dict(form=ref[0], key=ref[1], label=ref[2], ctx=ctx, site=i.address, slot=slot))
+    return out
+
+
+def slot_operands(ins, call_key=None):
+    """(esc406) Every push before a direct call and every non-stack store, by the slot code_refs uses -> [op text]
+    in address order (to say what ours has where the game passes or stores a callback: `0`, a register, ...)."""
+    out = collections.defaultdict(list)
+    nth = collections.Counter()
+    pend = []
+    for k, i in enumerate(ins):
+        m = i.mnemonic
+        if m == "push":
+            pend.append(i)
+        elif m == "call" and i.operands and i.operands[0].type == X86.X86_OP_IMM:
+            t = call_key(i.operands[0].imm) if call_key else i.operands[0].imm
+            for pos, p in enumerate(reversed(pend[-ARG_WIN:])):
+                out[("push", t, nth[t], pos)].append(p.op_str)
+            nth[t] += 1
+            pend = []
+        elif m == "ret" or m.startswith("j") or m == "call":
+            pend = []
+        elif m == "mov" and i.operands and i.operands[0].type == X86.X86_OP_MEM:
+            mo = i.operands[0]
+            if mo.mem.base and i.reg_name(mo.mem.base) not in STACK_REGS and mo.size == 4:
+                out[("store", sdisp(mo.mem.disp))].append(i.op_str.split(",", 1)[1].strip())
+    return out
+
+
+def code_diffs(grefs, orefs, oslots=None, hidden=None):
+    """(esc406) Compare the code references of the game (grefs) and ours (orefs), as multisets:
+      same form and key on both sides     -> fine;
+      same key, direct on one side and a table load on the other -> TABLE (same function, other form: a matching
+                                             lead, or a table that holds another function in the harness);
+    the rest pair by slot (same callee site + argument position, or same store displacement), then by context in
+    address order:
+      DIFF     another function (`/T` when either side is a table load: esc404's g_2dTextDraw[1] = Draw2DTextShadowA
+               where the game pushes Draw2DTextB);
+      UNNAMED  ours is a function with no known game address (a driver stub), the game's is not;
+      MISSING  the game uses a function ours does not (`ours` = what our listing has at the same slot: `0` = a
+               callback our harness constant-folded, esc404);
+      EXTRA    ours uses a function the game does not.
+    Leftovers whose function the other side also uses in the same form are dropped (a count difference), and so
+    are those `hidden(ref, 'g'|'o')` says are used inside a callee the other side calls (inline vs call).
+    -> [(kind, game ref or None, our ref or None, note)]."""
+    g, o = list(grefs), list(orefs)
+    rows = []
+
+    def take(pred_pairs):
+        for gi in list(g):
+            for oi in o:
+                if pred_pairs(gi, oi):
+                    g.remove(gi)
+                    o.remove(oi)
+                    yield gi, oi
+                    break
+
+    list(take(lambda a, b: a["form"] == b["form"] and a["key"] == b["key"]))
+    for a, b in take(lambda a, b: a["key"] == b["key"]):
+        rows.append(("TABLE", a, b, ""))
+    # a count difference is register reuse (`mov esi, offset F` stored twice) or a helper inlined once more on one
+    # side, not another function: drop leftovers whose function (in the same form) the other side also uses
+    gk = {(r["form"], r["key"]) for r in grefs}
+    ok = {(r["form"], r["key"]) for r in orefs}
+    g = [r for r in g if (r["form"], r["key"]) not in ok]
+    o = [r for r in o if (r["form"], r["key"]) not in gk]
+    if hidden is not None:
+        # (inline vs call) the function is used inside a callee the other side calls instead of expanding it
+        g = [r for r in g if not hidden(r, "g")]
+        o = [r for r in o if not hidden(r, "o")]
+
+    def kind(a, b):
+        if isinstance(b["key"], str) and not isinstance(a["key"], str):
+            return "UNNAMED"
+        return "DIFF/T" if "T" in (a["form"], b["form"]) else "DIFF"
+    for a, b in take(lambda a, b: a["slot"] is not None and a["slot"] == b["slot"]):
+        rows.append((kind(a, b), a, b, "slot"))
+    for a, b in take(lambda a, b: a["ctx"] == b["ctx"] and a["slot"] is None and b["slot"] is None):
+        rows.append((kind(a, b), a, b, "order"))
+    used = collections.Counter()
+    for a in g:
+        note = ""
+        if oslots is not None and a["slot"] is not None and oslots.get(a["slot"]):
+            lst = oslots[a["slot"]]
+            op = lst[min(used[a["slot"]], len(lst) - 1)]
+            used[a["slot"]] += 1
+            if a["form"] == "D" and isinstance(a["key"], int) and op == "%#x" % a["key"]:
+                continue    # ours has the same integer there: a constant that equals a function VA (0x22F60 0x20800)
+            note = "ours: " + op
+        # NULL: ours passes/stores the constant 0 at the same slot (esc404: a harness `const` table of zeros
+        # folded g_2dTextDraw[1] to `push 0` where the game pushes Draw2DTextB)
+        rows.append(("NULL" if note in ("ours: 0", "ours: 0x0") else "MISSING", a, None, note))
+    for b in o:
+        rows.append(("EXTRA", None, b, ""))
+    return rows
+
+
+def main_codeargs(a, jobs, orig, orig_img, starts):
+    """(esc406) --codeargs: code addresses used as data (callbacks pushed, stored into fields, table entries)."""
+    import callsiteaudit as ca
+    import retslot as rs
+    cs = ca.new_cs()
+    game = ca.Game(cs)
+    names = code_names()
+    byname = collections.defaultdict(set)
+    for va_, lst in names.items():
+        for _, nm in lst:
+            byname[nm].add(va_)
+    startset = set(starts) | set(names)
+    import bisect
+    gsorted = sorted(set(starts) | code_names.reliable)      # function ends (not the prototype-comment VAs)
+    exp_all = datacheck.expected_addresses()
+
+    def game_ptr(b):
+        try:
+            v = int.from_bytes(orig.read_va(b, 4), "little")
+        except (ValueError, Exception):  # noqa: BLE001
+            return None
+        return v if v in startset else None
+
+    inner_cache = {}
+
+    def game_inner(fva, depth=2):
+        """Functions the game function fva uses as data or through table loads, and (depth) in its callees."""
+        if (fva, depth) in inner_cache:
+            return inner_cache[(fva, depth)]
+        inner_cache[(fva, depth)] = set()
+        ins = game.func_ins(fva)
+        k = bisect.bisect_right(gsorted, fva)
+        end = gsorted[k] if k < len(gsorted) else 1 << 32
+        out = set()
+        for i in ins:
+            if i.address >= end:
+                break
+            for o in i.operands:
+                if o.type == X86.X86_OP_IMM:
+                    v = o.imm & 0xFFFFFFFF
+                    if i.mnemonic == "call" and depth > 1 and v in startset:
+                        out |= game_inner(v, depth - 1)
+                    elif v in startset and not i.mnemonic.startswith("j") and i.mnemonic != "call":
+                        out.add(v)
+                elif o.type == X86.X86_OP_MEM and not o.mem.base and not o.mem.index:
+                    p = game_ptr(o.mem.disp & 0xFFFFFFFF)
+                    if p is not None:
+                        out.add(p)
+        inner_cache[(fva, depth)] = out
+        return out
+
+    def game_trivial(fva):
+        """`mov eax, ecx; ret`: an empty constructor (identical-folded; only the vector ctor iterator takes it)."""
+        ins = game.func_ins(fva)[:2]
+        return len(ins) == 2 and ins[0].mnemonic == "mov" and ins[0].op_str == "eax, ecx" and ins[1].mnemonic == "ret"
+
+    def is_ctor(key):
+        p = key.lstrip("?").split("::")
+        return len(p) >= 2 and p[-1] == p[-2]
+
+    def gname(v):
+        return rs.pretty(v, names) if isinstance(v, int) else v
+
+    rows, nfun = [], 0
+    for rel, outdir, _, bad in jobs:
+        tu = rel.replace("\\", "/")
+        if not os.path.exists(os.path.join(ROOT, "src", tu)):
+            continue
+        dll = ca.Dll(tu, outdir)
+        if not dll.ok:
+            continue
+        mapf = os.path.join(outdir, "case.map")
+        try:
+            img = datacheck.Image(os.path.join(outdir, "case.dll"), mapf)
+            files, _ = datacheck.tu_targets(rel.replace("/", os.sep))
+        except (SystemExit, Exception):  # noqa: BLE001
+            continue
+        local = file_addresses(files[1:])
+        local = {k: v for k, v in local.items() if k not in exp_all}
+        local.update(file_addresses(files[:1]))
+        absmap = AbsMap(img, local=local)
+        ann = ca.annotated(tu)
+        olocal = {va_: (deco, name) for va_, deco, name, _ in ann}
+        textlo, texthi = dll.tva, dll.tva + len(dll.text)
+        ostarts = {v for v in dll.rev if textlo <= v < texthi}
+        osorted = sorted(ostarts)
+        sym2game = {}
+        for va_, deco, name, _ in ann:
+            sy = rs.resolve(dll, deco, name)
+            if sy:
+                sym2game[dll.syms[sy]] = va_
+
+        def our_key(v, sym2game=sym2game, ostarts=ostarts):
+            if v not in ostarts:
+                return None
+            if v in sym2game:
+                return sym2game[v]
+            sy = dll.rev[v]
+            nm = undecorate(sy)
+            cands = byname.get(nm, set()) & startset if nm else set()
+            if len(cands) == 1:
+                sym2game[v] = next(iter(cands))
+            else:
+                sym2game[v] = "?" + (nm or sy)
+            return sym2game[v]
+
+        def our_table(b, absmap=absmap):
+            r = absmap.ours(b)
+            if r is None:
+                return None
+            v = game_ptr(r[2])
+            return (v, "%s+%#x" % (r[0], r[1])) if v is not None else None
+
+        def game_table(b):
+            v = game_ptr(b)
+            return (v, "[%#x]" % b) if v is not None else None
+        for va, deco, name, _ in ann:
+            if bad is not None and va not in bad:
+                continue
+            n, sym = dll.count(deco, name)
+            if n is None:
+                continue
+            oins, gins = dll.func_ins(cs, sym), game.func_ins(va)
+            # clip both listings at the next function start (disasm_func stops only at int3: packed game functions
+            # and our adjacent stand-ins ran on into their neighbours' callbacks)
+            gend = gsorted[bisect.bisect_right(gsorted, va)] if bisect.bisect_right(gsorted, va) < len(gsorted) else 1 << 32
+            gins = [i for i in gins if i.address < gend]
+            if oins:
+                o0 = oins[0].address
+                k = bisect.bisect_right(osorted, o0)
+                oend = osorted[k] if k < len(osorted) else 1 << 32
+                oins = [i for i in oins if i.address < oend]
+            if not oins or not gins:
+                continue
+            nfun += 1
+            # map our direct call targets through the game VAs of the callees the game calls (as --args), then names
+            # (and every function the game uses as data, direct or through a table entry)
+            gtargets = set()
+            for i in gins:
+                for o in i.operands:
+                    if o.type == X86.X86_OP_IMM and (o.imm & 0xFFFFFFFF) in startset:
+                        gtargets.add(o.imm & 0xFFFFFFFF)
+                    elif o.type == X86.X86_OP_MEM and not o.mem.base and not o.mem.index:
+                        p = game_ptr(o.mem.disp & 0xFFFFFFFF)
+                        if p is not None:
+                            gtargets.add(p)
+            for t in gtargets:
+                for de, nm in ([olocal[t]] if t in olocal else []) + list(names.get(t, [])):
+                    sy = rs.resolve(dll, de, nm)
+                    if sy:
+                        if not isinstance(sym2game.get(dll.syms[sy]), int):
+                            sym2game[dll.syms[sy]] = t
+                        break
+            gck = lambda t: t
+            ock = lambda t, f=our_key: f(t) if f(t) is not None else t
+            grefs = code_refs(gins, lambda v: v if v in startset and v != va else None, game_table, gck)
+            orefs = code_refs(oins, lambda v, f=our_key, s=dll.syms.get(sym): f(v) if v != s else None,
+                              our_table, ock)
+            if not grefs and not orefs:
+                continue
+            # the eh vector constructor iterator's element ctor: the game pushes ONE identical-folded trivial body
+            # (0x1A9C40 `mov eax,ecx; ret` for every CVec2/CVec4 array), ours each class's own (unnamed) ctor
+            trivial = {r["key"] for r in grefs + orefs if isinstance(r["key"], int) and game_trivial(r["key"])}
+            if trivial:     # (ours may have no iterator at all: a POD array, 0x134D0's SBtArrow note)
+                grefs = [r for r in grefs if r["key"] not in trivial]
+                orefs = [r for r in orefs if r["key"] not in trivial]
+                orefs = [r for r in orefs if not (isinstance(r["key"], str) and is_ctor(r["key"]))]
+            gcallees = {i.operands[0].imm for i in gins if i.mnemonic == "call" and i.bytes[0] == 0xE8}
+            ocallees = {our_key(i.operands[0].imm) for i in oins if i.mnemonic == "call" and i.bytes[0] == 0xE8}
+            ocallees = {c for c in ocallees if isinstance(c, int)}
+
+            def hidden(r, side, gcallees=gcallees, ocallees=ocallees):
+                if not isinstance(r["key"], int):
+                    return False
+                return any(r["key"] in game_inner(c) for c in (ocallees if side == "g" else gcallees))
+            def defined(t):
+                return any(rs.resolve(dll, de, nm) for de, nm in ([olocal[t]] if t in olocal else []) + names.get(t, []))
+            for kind, gr, orf, note in code_diffs(grefs, orefs, slot_operands(oins, ock), hidden):
+                if kind == "MISSING" and isinstance(gr["key"], int) and not defined(gr["key"]):
+                    # the harness never defines the function (/FORCE:UNRESOLVED: our store/push holds 0), so its
+                    # reference cannot be seen; check the source by hand
+                    kind = "UNDEF"
+                rows.append((va, tu, kind, gr, orf, note))
+    out = os.path.join(ROOT, "build", "reports", "codeargs.tsv")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    desc = lambda r: "" if r is None else "%s %s%s %s@%#x" % (
+        r["label"], "" if r["form"] == "D" else "(table " + gname(r["key"]) + ") ",
+        gname(r["key"]) if r["form"] == "D" else "", r["ctx"], r["site"])
+    kinds = collections.Counter()
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write("va\ttu\tkind\tgame\tours\tnote\n")
+        for va, tu, kind, gr, orf, note in rows:
+            kinds[kind] += 1
+            line = "%#x\t%s\t%s\t%s\t%s\t%s" % (va, tu, kind, desc(gr), desc(orf), note)
+            fh.write(line + "\n")
+            if a.verbose or kind not in ("EXTRA",):
+                print(line)
+    print("%d functions, %d rows in %d functions %s -> %s"
+          % (nfun, len(rows), len({r[0] for r in rows}), dict(kinds), os.path.relpath(out, ROOT)))
+
+
 def resolve_symbol(name, syms):
     cand = [s for s in syms if name in s]
     if len(cand) > 1 and name in syms:
@@ -1062,6 +1492,12 @@ def main():
     ap.add_argument("--args", action="store_true",
                     help="(esc393) constant call arguments (push imm + register immediates, tail-merged arms pooled) "
                          "per call site paired by callee and order, game vs ours -> build/reports/argcheck.tsv")
+    ap.add_argument("--codeargs", action="store_true",
+                    help="(esc406) code addresses used as data: callbacks pushed or stored into fields, function "
+                         "pointers loaded from const tables, game vs ours (DIFF, DIFF/T, TABLE, UNNAMED, MISSING, "
+                         "EXTRA) -> build/reports/codeargs.tsv")
+    ap.add_argument("--matches", action="store_true",
+                    help="check the MATCH functions instead of the NONMATCHING ones (tool sanity: expect no rows)")
     ap.add_argument("--kinds", nargs="*", default=[], help="only these finding kinds (FIELD FIELDR IMM FLOAT ABSFIELD ABSSYM)")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "fieldcheck.tsv"))
     ap.add_argument("--top", type=int, default=40, help="functions listed on stdout")
@@ -1087,7 +1523,10 @@ def main():
                 continue
             if a.tu and not any(f in rel.replace("\\", "/") for f in a.tu):
                 continue
-            bad = {int(k, 16) for k, v in entry["results"].items() if v != "MATCH" and v != "symbol not found"}
+            if a.matches:
+                bad = {int(k, 16) for k, v in entry["results"].items() if v == "MATCH"}
+            else:
+                bad = {int(k, 16) for k, v in entry["results"].items() if v != "MATCH" and v != "symbol not found"}
             if want:
                 bad &= want
             if not bad:
@@ -1099,6 +1538,8 @@ def main():
         return main_absset(a, jobs, orig, orig_img, starts)
     if a.args:
         return main_args(a, jobs, orig_img)
+    if a.codeargs:
+        return main_codeargs(a, jobs, orig, orig_img, starts)
     funcs, nfun = [], 0
     shifts = collections.Counter()      # our symbol -> ABS findings classed `shift` (esc389)
     for rel, outdir, _, bad in jobs:

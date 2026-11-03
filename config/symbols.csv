@@ -2420,7 +2420,6 @@ address,name,kind,convention,confidence,source,notes
 0x000A0BF0,CB3OnlineLobbyPage::UpdateSelectPlayerPageMode,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
 0x000A0EA0,CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
 0x000A1250,CB3OnlineLobbyPage::UpdateBuddyBanningMode,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::UpdateBuddyBanningMode()
-0x000A1C90,CB3OnlineLobbyPage::SetupTableData,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::SetupTableData()
 0x000A3460,CB3OnlineLobbyPage::RebuildList,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::RebuildList()
 0x000A3D80,CB3OnlineLobbyPage::BuildGameOptionsText,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::BuildGameOptionsText()
 0x00102810,CB3NetworkPlayer::DealWithShuntsAndSlams,func,,ps2-high,ps2map,ps2sig=CB3NetworkPlayer::DealWithShuntsAndSlams(CUpdateMessageParams*)
