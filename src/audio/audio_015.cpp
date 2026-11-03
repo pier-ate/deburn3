@@ -928,7 +928,10 @@ void CAudioGame1150::Release()
     *(int *) this = 0x18;
 }
 
-// FUNCTION: 0x00150e80 (NONMATCHING structure, calls, ret 8, block order and constants match; the game hoists EBX=0 after the numLocal test (cmp byte [..],bl, mov byte [..],bl, null tests as cmp r,bl; edi=6) where ours hoists EBX=1 at entry and uses imm/test forms; same zero-register cause as 0x14DB50; tried: char flags, bool flags; esc32: the entry compare `g_numLocalRacers > 1` pins its constant in EBX at entry (`>= 2` pins 2 instead), while the game keeps it as an immediate and gives EBX to 0; esc215: CChannelLevels::SetLevel stand-in unpinned + noinline (orig this=ECX, channel=EAX, ret 4): 322 -> 317)
+// FUNCTION: 0x00150e80 Func_150E80
+// esc384 MATCH (22 -> 0): the stream-state test reads `state` once for 1 and then re-reads
+// At<CStreamVoice *>(0x884)->state for 4 and 0 (the game's `mov ecx,eax` copy); `s->state` through the local
+// pointer CSEs into one register. History (was NONMATCHING): structure, calls, ret 8, block order and constants match; the game hoists EBX=0 after the numLocal test (cmp byte [..],bl, mov byte [..],bl, null tests as cmp r,bl; edi=6) where ours hoists EBX=1 at entry and uses imm/test forms; same zero-register cause as 0x14DB50; tried: char flags, bool flags; esc32: the entry compare `g_numLocalRacers > 1` pins its constant in EBX at entry (`>= 2` pins 2 instead), while the game keeps it as an immediate and gives EBX to 0; esc215: CChannelLevels::SetLevel stand-in unpinned + noinline (orig this=ECX, channel=EAX, ret 4): 322 -> 317)
 // esc382: 110 -> 22 with no change here: the driver's CFeStreamVoice::Open is now the real 0x1CB6C0 body
 // (see 0x14B600).
 // Fades and (re)starts the two crash streams (this and `active` on the stack, ret 8): keeps the
@@ -1005,7 +1008,7 @@ void CTrackAudio::Func_150E80(bool active)
     }
     CStreamVoice *s = At < CStreamVoice * > (0x884);
     int state = s->state;
-    if (state == 1 || s->state == 4 || s->state == 0) {
+    if (state == 1 || At < CStreamVoice * > (0x884)->state == 4 || At < CStreamVoice * > (0x884)->state == 0) {
         if (!At < bool > (0x8DB)) {
             if (state == 1 || ((CVoiceList *) & g_soundMgr.m_voicePool)->CountKind1() == 0) {
                 At < bool > (0x8DB) = ((CFeStreamVoice *) s)->Open(&At < char > (0x4B0), 0, 4, 0);

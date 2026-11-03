@@ -1574,6 +1574,11 @@ bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag)
     return true;
 }
 
+// Func_197F90's third argument: the body never reads it, yet both game callers push it (push / add esp,4).
+// LTCG drops an unread scalar parameter but keeps an unread aggregate passed by value, so it is a one-int POD
+// struct (no constructor: a converting constructor builds it in the argument slot instead of a push). esc384.
+struct SMeetArg { int v; };
+
 // The orientation matrix (four CVec4 rows, position in row 3) of a car.
 static __forceinline CVec4 *CarMatrix(CCarEntity *car) { return RawAt<CVec4 *>(car, 0x204); }
 
@@ -1581,7 +1586,7 @@ static __forceinline CVec4 *CarMatrix(CCarEntity *car) { return RawAt<CVec4 *>(c
 // How two cars meet, from their orientation matrices: 1 = head-on and close (plays the cue),
 // 2/3 = side on, running opposite/parallel, 0 = neither. a=EAX, b=ECX (declared (b, a): the build gives
 // the first declared scratch parameter ECX).
-int Func_197F90(CCarEntity *b, CCarEntity *a, int arg)
+int Func_197F90(CCarEntity *b, CCarEntity *a, SMeetArg arg)
 {
     float ang = AngleBetween(&CarMatrix(b)[2], &CarMatrix(a)[2]);
     if (45.0f > ang) {
@@ -1989,7 +1994,10 @@ extern float g_tradeBoost;                     // 0x003F742C (3.0)
 extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
-// FUNCTION: 0x001987a0 (NONMATCHING orig pushes the 3rd arg to Func_197F90 (push eax / add esp,4; callee never reads it, ours LTCG-drops it) and keeps kind/points/boost in two stack slots (sub esp,8) with ecx=a, eax=arg; ours has a different register/spill layout throughout; same operations and order; tried: (b,a)->(a,b) call order, kind/points locals, 3rd unused param on Func_197F90)
+// FUNCTION: 0x001987a0 (NONMATCHING esc384 105 -> 81: the 3rd argument push comes back with Func_197F90's param as
+// the POD SMeetArg (103), then the combo pointer local (the 0x26C test read as combo+0x148, as the game) and an rb local
+// (81). Left: the game spills points and kind (sub esp,8), ours keeps points in ECX and loads rb at its use; tried:
+// rb/combo/kind/points declaration orders (81/92/115). Older note: orig pushes the 3rd arg to Func_197F90 (push eax / add esp,4; callee never reads it, ours LTCG-drops it) and keeps kind/points/boost in two stack slots (sub esp,8) with ecx=a, eax=arg; ours has a different register/spill layout throughout; same operations and order; tried: (b,a)->(a,b) call order, kind/points locals, 3rd unused param on Func_197F90)
 // Pays out a paint trade between the cars a and b (placeholder names; the progress objects are
 // those of the racers each car belongs to): combo award for `a`'s racer, scaled boost and score
 // on the first racer, a flash when a human trades with an AI.
@@ -1997,14 +2005,17 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag)
 {
     CRaceProgress *pa = &RawAt<CRacer *>(a, 0x13F4)->progress;
     CRaceProgress *pb = &RawAt<CRacer *>(b, 0x13F4)->progress;
-    bool head = Func_197F90((CCarEntity *)a, (CCarEntity *)b, arg) == 1;
+    SMeetArg m = { arg };
+    bool head = Func_197F90((CCarEntity *)a, (CCarEntity *)b, m) == 1;
     int points = g_tradePoints;
+    CRacer *rb = RawAt<CRacer *>(b, 0x13F4);
+    char *combo = (char *)pa + 0x124;
     int kind = 4;
     if (!head)
         kind = 3;
-    if (RawAt<bool>(RawAt<CRacer *>(pa, 0x26C), 0x11EE))
+    if (RawAt<bool>(RawAt<CRacer *>(combo, 0x148), 0x11EE))
         points += g_tradePointsBonus;
-    ScoreComboStep((CScoreCombo *)((char *)pa + 0x124), kind, RawAt<CRacer *>(b, 0x13F4), points, 0);
+    ScoreComboStep((CScoreCombo *)combo, kind, rb, points, 0);
     float boost = g_tradeBoost;
     if (!g_game.IsShowingReplay()) {
         float v = (RawAt<float>(pa, 0x118) + RawAt<float>(pa, 0x114)) * boost;
@@ -3356,7 +3367,8 @@ void SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     if (RawAt<char>(rM, 0x18FB) || RawAt<float>(pM, 0x340) + 3.0f > RawAt<float>(pM, 0xC)
         || 70.0f > RawAt<float>(mine, 0xBC) * g_k38994C)
         weak = true;
-    int kind = Func_197F90((CCarEntity *)other, (CCarEntity *)mine, arg);
+    SMeetArg meet = { arg };
+    int kind = Func_197F90((CCarEntity *)other, (CCarEntity *)mine, meet);
     char *combo = rO + 0x11F4;
     RawAt<bool>(combo, 4) = weak;
     RawAt<int>(combo, 0) = kind;

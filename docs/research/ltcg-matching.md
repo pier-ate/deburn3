@@ -9166,3 +9166,31 @@ instead of `cmp esi,1`, still folded). 0x1014F0: Unpack's parameter order (tag, 
 the game's set-up order out1/msg/out2, emits the same code (39), and so does dropping the driver's second
 Unpack call site. 0x615D0: swapping the flagB arms is 99 (was 60).
 
+## esc384: unread aggregate params survive LTCG; float expressions get reassociated; a re-read member pointer (2026-11-03)
+
+- **A pushed argument the callee never reads = an aggregate by-value parameter.** Both game callers of
+  Func_197F90 (0x1987CE, 0x198B23) push a third argument (`push eax` ... `add esp,4`, caller-pop) that the body
+  (regs EAX/ECX) never touches. With `int arg` LTCG drops the parameter and the push. With a one-int POD
+  `struct SMeetArg { int v; }` passed by value it stays: the push and `add esp,4` come back and 0x197F90 still
+  MATCHes (TradingPaintImpl 0x1987A0 105 -> 103; then a `char *combo = pa + 0x124` local whose +0x148 read
+  is the game's 0x26C test, plus an rb local: 81). A converting constructor `SMeetArg(int)` is wrong: the
+  argument is built in place in the slot (`mov eax,esp; mov [eax],ecx`, 175). Callers write `SMeetArg m = { arg };`.
+  Contrast with the esc dead-spill note above (InitSpriteView 0x1C6660): a scalar extra argument is dropped.
+- **Our compiler reassociates float chains written as one expression.** `alpha * 0.5f + 0.5f` came out as
+  (alpha + 1.0) * 0.5 (addss with a 1.0 constant, then mulss 0.5); the game multiplies and adds with one 0.5
+  register. Two statements (`k = alpha * 0.5f; k = k + 0.5f;`) keep a*c + c (DrawBoostSprite 0x49E40 104 -> 94).
+  `sideA * 2.0f * u * spr->size.x + pos.x` came out as size.x * sideA * u * 2; the game keeps left to right.
+  Three statements `xa = sideA * 2.0f; xa = xa * u; x = xa * size.x + pos.x` give the game's order
+  (StrikePipDrawFar 0x54D90 103 -> 85; two or four statements are worse, 112-130). When a diff shows the same
+  float operands in another order, or a constant the game never loads, split the chain at the point where the game
+  starts a new register.
+- **A `mov ecx,eax` copy of a state value tested against several constants = re-reads through the member pointer.**
+  0x150E80: `int state = s->state; if (state == 1 || s->state == 4 || s->state == 0)` CSEs everything into EAX.
+  The game tests 1 on EAX and 4/0 on a copy in ECX: the 4/0 tests read `At<CStreamVoice *>(0x884)->state`
+  again (through the member, not the local `s`): 22 -> MATCH. Not it: an inline helper taking the state (22),
+  `state` for all three (22), a switch (195).
+- **Negative: a store that sinks.** SUiPanel::Init 0x1C0520: a member store of a register param (`m_list = list`,
+  EDI) placed after a char store (g_uiClock.m_running) sinks below every later non-aliasing store, down to the next
+  load through a param pointer; placed before the char store it stays put. The game has it after the char store and
+  not sunk; no source order reproduces that (7 tries, 8-26).
+

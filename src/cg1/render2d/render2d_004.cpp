@@ -88,7 +88,10 @@ bool UiItemIsLeaf(SUiItem *item, float tolerance)
     return tolerance > MaxF(offset1, offset2);
 }
 
-// FUNCTION: 0x001c0520 (NONMATCHING same instructions modulo: inlined clock Init store order (original: startFrame, rate, newRate, tickTime, zeros; ours puts tickTime before rate/newRate), m_count/m_list stores hoisted above the 1/extent divides in the original, and the extent local sits at the lowest slot [esp+8] in the original (ours [esp+0x10]); tried: Init order variants (rate/newRate first made 1 live in EAX), named inv local, count/list before/after;
+// FUNCTION: 0x001c0520 (NONMATCHING esc384: still 7; the game stores running, count, list before the divides; with
+// `m_list = list` anywhere after the char store g_uiClock.m_running ours sinks it below m_invExtent (to the *scale
+// load); tried: running/count/list, running/list/count, count/running/list (8-11), m_30 first, m_invExtent from a
+// ctor (26), inv declared first, list through a local (8). Older: same instructions modulo: inlined clock Init store order (original: startFrame, rate, newRate, tickTime, zeros; ours puts tickTime before rate/newRate), m_count/m_list stores hoisted above the 1/extent divides in the original, and the extent local sits at the lowest slot [esp+8] in the original (ours [esp+0x10]); tried: Init order variants (rate/newRate first made 1 live in EAX), named inv local, count/list before/after;
 // esc378 92 -> 8: the game's off/origin go through the CVec2 operators (`off = *scale * ext; m_origin = *origin - off`: off lives in memory at 0x18, which put ext at the lowest slot), m_count/m_list before the inv divides, tickTime after m_newRate. Left: the m_list store (`mov [esi+0x2c],edi`) sinks below the divides in ours; tried: list before count, m_list right after UiListExtent, before the clock code (17), m_30 = f with them (11); esc381 8 -> 7: m_list stored before `m_running = true` (the list store then stays in the store run, one slot early: game running, count, list); the store sinks below the divides whenever it follows the count store in source (run/list/count 8, count/run/list 11); also tried: inv as a direct temporary (26), inv by fields (8), inv stored before m_30 (8), a `one` local (8); best score 7)
 void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color, float f, int count, SUiItemList *list)
 {

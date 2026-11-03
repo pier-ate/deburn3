@@ -562,7 +562,11 @@ extern float       g_spriteTuneA;       // 0x0054F444
 extern float       g_spriteTuneB;       // 0x0054F45C
 extern float       g_spriteTuneC;       // 0x0054F3D8
 
-// FUNCTION: 0x00049e40 (NONMATCHING only the frame layout and scheduling: the game keeps the colour vector at [esp+0x30] and the two corners at [esp+0x20] (ours swaps them) and loads the 0.0039/0.06/0.94 constants into xmm4-6 first; tried: declaration order of c/corners/uvs, compute order, CVec4 rect for the corners, align(16) corners, per-step temporaries for the constant folding)
+// FUNCTION: 0x00049e40 (NONMATCHING esc384 104 -> 94: `alpha * 0.5f + 0.5f` in one expression compiles to
+// (alpha + 1.0) * 0.5; two statements keep the game's mul/add on one 0.5 register. Left: ours computes corners[0]
+// before the grow chain, the game after it (reusing the tuneA register of 0.22 - tuneA); tried: tuneA local (94),
+// CVec2 ctor corners (135), k next to grow (94/104), 0.5f + a*0.5f (104), 3-step grow (94), corners after uvs (worse).
+// Older note: only the frame layout and scheduling: the game keeps the colour vector at [esp+0x30] and the two corners at [esp+0x20] (ours swaps them) and loads the 0.0039/0.06/0.94 constants into xmm4-6 first; tried: declaration order of c/corners/uvs, compute order, CVec4 rect for the corners, align(16) corners, per-step temporaries for the constant folding)
 // Draws one textured rectangle for a HUD sprite: the sprite's colour is scaled by a brightness derived from
 // `shade` (nibbles swapped) and `alpha` (alpha itself is kept), the rectangle spans two scaled corners of
 // the sprite's size, at the sprite's position. spr in ESI, shade in AL, alpha on the stack.
@@ -577,7 +581,8 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
     t = t * g_k387C04;
     t = t + 0.94f;
     c *= (t * alpha);
-    float k = alpha * 0.5f + 0.5f;
+    float k = alpha * 0.5f;
+    k = k + 0.5f;
     float g = (float)shade * 0.003921569f;
     g = g * g_k387C04;
     g = g + 0.94f;

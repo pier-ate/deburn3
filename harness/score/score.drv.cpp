@@ -148,7 +148,8 @@ void *volatile harness_escape_p113[] = { &g_comboBoostRate, &g_shuntBoost, &g_sh
 #include "score/scoreprogress.h"
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p);
 void Func_197260(CRaceProgress *p);
-int Func_197F90(CCarEntity *b, CCarEntity *a, int arg);
+struct SMeetArg { int v; };
+int Func_197F90(CCarEntity *b, CCarEntity *a, SMeetArg arg);
 bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d);
 bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);
 
@@ -351,7 +352,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 93) CalculateScoreForAir(&b->progress, r + 1.0f);
     if (k == 94) DetectAndScoreTailgating(&a->progress);
     if (k == 95) DetectAndScoreTailgating(&b->progress);
-    if (k == 82) r += Func_197F90((CCarEntity *)b, (CCarEntity *)a, slot);
+    if (k == 82) { SMeetArg m = { slot }; r += Func_197F90((CCarEntity *)b, (CCarEntity *)a, m); }
     if (k == 83 && Func_197BE0((CCarEntity *)a, slot != 0, (CCarEntity *)b, slot)) r += 10;
     if (k == 84 && Func_197D20((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;
     if (k == 85) { if (((CRacerEndBlock *)((char *)&g_raceState.racerPool[0] + 0x16D0))->Func_198250(true, &g_raceState.racerPool[0])) r += 12; }

@@ -86,7 +86,10 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     }
 }
 
-// FUNCTION: 0x00054d90 (NONMATCHING all instructions and constants match in order; remaining diff is scheduling: the game evaluates `lea eax,corners` before `lea ecx,colour` (ours the reverse, as in 0x55150), loads sideA before the *2.0 chain (ours size.x first: reassociated), and stores t after the uv zeros; tried: float loop counter, component uv/corner stores, (1.5/k)*time, ka/kb locals, u/w/col declaration orders)
+// FUNCTION: 0x00054d90 (NONMATCHING esc384 103 -> 85: one expression `sideA * 2.0f * u * size.x` is reassociated by
+// our compiler (size.x * sideA * u * 2); three statements keep the game's left-to-right chain; tried for the rest:
+// m = k*k*2 in 2/3 statements or via kk (85/112), col.w after the corners (86), k in two statements (85);
+// 2 statements for x 126/130, 4 statements 112, `2.0f * sideA` 103, `(u * size.x)` 111. Older: all instructions and constants match in order; remaining diff is scheduling: the game evaluates `lea eax,corners` before `lea ecx,colour` (ours the reverse, as in 0x55150), loads sideA before the *2.0 chain (ours size.x first: reassociated), and stores t after the uv zeros; tried: float loop counter, component uv/corner stores, (1.5/k)*time, ka/kb locals, u/w/col declaration orders)
 // Draw callback of a marker with count == 0 (ctx = the sprite's +0x20 block): a ghost trail of seven fading
 // copies, the marker itself, a shrink-back and, once finished, the "HUD_Strikeout" icon.
 void StrikePipDrawFar(CHudSprite *spr, void *vctx)
@@ -115,9 +118,13 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
         for (int i = 0; i < 7.0f; i++) {
             if (u <= 0.5f && u > 0.0f) {
                 col.w = w;
-                origin.x = sideA * 2.0f * u * spr->size.x + spr->pos.x;
+                float xa = sideA * 2.0f;
+                xa = xa * u;
+                origin.x = xa * spr->size.x + spr->pos.x;
                 Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
-                origin.x = sideB * 2.0f * u * spr->size.x + spr->pos.x;
+                float xb = sideB * 2.0f;
+                xb = xb * u;
+                origin.x = xb * spr->size.x + spr->pos.x;
                 Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
             }
             u = u + g_k3A69BC;
