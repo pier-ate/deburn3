@@ -35,6 +35,8 @@ void *volatile g_lobbyStateAddr[] = { &g_rankWhen, g_rankAuth, &g_rankNumPlayers
 // esc189: 0x158A60 / 0x157720 are leaves that write nothing: LEAF_CLOBBER, no opaque call.
 #include "common/leafclob.h"
 int FindCarIndex(CgsID id) { int r = (int)id; LEAF_CLOBBER(); return r; }
+// esc372: a read-only FindTrackIndex (the real loop over a track table) was neutral for 0xB4B10 (3: EBX vs EAX
+// for a count read after an unrelated call); kept the old form.
 int FindTrackIndex(CgsID id) { g_statClob(21); return (int)id + 1; }
 int FindVehicleIndex(CgsID id) { int r = (int)id + 2; LEAF_CLOBBER(); return r; }
 PIN_FUNC(FindCarIndex);

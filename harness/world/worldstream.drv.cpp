@@ -40,6 +40,7 @@ CRaceState    g_raceState;              // 0x0073A184
 // 0x18CAF0 (racer=EAX): the section of a racer's stream position
 int RacerSection(CRacer *racer)
 {
+    // esc372: a read-only body like the game's (+0x27D9 flag, +0x27D0 stream) cost 0x19CF20 62 -> 79; kept this.
     g_sink = (int)racer;
     g_fp();
     return g_sink;

@@ -162,6 +162,7 @@ int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur
 }
 // 0x62920 NextList3, 0x628D0 NextList2, 0x62970 NextList6, 0x629C0 NextList4: plain=AL, req=ESI, cur=EDI (cdecl).
 // req is used more often after the opaque calls than cur, so req takes ESI (p495_mix; the old versions had req=EDI).
+// esc372: read-only copies of the matched bodies (these, FindCarOfClass, GetCarId) were neutral; kept the old forms.
 static volatile int g_sbN[16];
 #define NEXTLIST_BODY(base)                         \
     g_sbN[base] = plain;                            \

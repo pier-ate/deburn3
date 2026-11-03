@@ -15,6 +15,9 @@ void C_vt_003A9514::Init(int player, int arg)
 }
 CReplaySlot *AcquireSlot(unsigned __int64 id)
 {
+    // esc372: the game's AcquireSlot writes the slot it takes (+0xA0/+0xA4) and calls 0x160840, so it is not
+    // read-only (tools/rocallee.py WRITES-READONLY!): one store (0x1674B0 494 -> 493)
+    g_r3sink[1] = (int)id;
     if ((unsigned)id == (unsigned)g_r3sink[2])
         return g_r3slots[0];
     if ((unsigned)(id >> 32) == (unsigned)g_r3sink[3])

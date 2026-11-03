@@ -5,4 +5,6 @@
 
 CVec4 g_partAngleAxis0 = CVec4(_mm_set_ps(0, 0, 0, 1));   // 0x0040AF60
 // 0x48760 CRandom::Float (this=EAX, result on x87): leaf.
+// esc372: the game's Float writes the generator state; the matched body (`(float)Int() * kRandScale`) traded
+// 0x12C860 1021 -> 1017 against 0x12E4D0 654 -> 657, so the read-only leaf stays.
 float CRandom::Float() { return (float)(unsigned)a * 2.3283064e-10f; }

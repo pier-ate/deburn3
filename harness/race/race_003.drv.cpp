@@ -190,6 +190,8 @@ void CGraphicsManager::SetView(int lead)
 static int g_shift;
 float CFlowTimer::Elapsed()
 {
+    // esc372: a store-free ECX pin (`if ((1 << (int)this) == 0x40000) return g_fret;`, read-only like the game's)
+    // was neutral for 0x167BF0 (19); kept the store.
     g_shift = 1 << (int)this;   // pins `this` to ECX (shift count)
     switch (mode) {
     case 0:  return *(float *)(owner + 0xC28) - f164;

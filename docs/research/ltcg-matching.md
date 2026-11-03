@@ -8808,3 +8808,38 @@ Of the 11 functions driftnotes/scores.tsv listed as worse than their note, re-me
   NONMATCHING caller reloads, or fails to keep, a member or global across the call. standinaudit `--leaf` does not
   check this yet (a "READ-ONLY game callee, writing stand-in" class would be the tool version).
 
+## esc372: rocallee.py (read-only callee audit) and what read-only stand-ins are worth (2026-11-03)
+
+- **Tool.** `python tools/rocallee.py [--tu S ..] [--va 0x.. ..] [--callee 0x.. ..] [--all]` (static, ~10 s
+  tree-wide; tests `tools/test_rocallee.py`, 20). For every NONMATCHING function with a harness build it pairs the
+  game's direct callees with ours (xmmclobber's pairing: name, then order) and decides per side whether the callee
+  writes memory, transitively: a store not based on esp / a frame ebp / a register loaded by `lea r,[esp+k]` is a
+  write; so is an indirect call, a callee outside the LTCG regions, a *.nogl.cpp / support.lib / crt_ function on
+  our side, or a cycle. Compiler-emitted CRT helpers (`_ftol2`, `_CI*`, `_all*`/`_aull*`) count as pure. Statuses:
+  READONLY-WRITES (game read-only, ours writes: the esc370 kind), WRITES-READONLY (the reverse). Column
+  `reloads_game/ours` counts kept-address loads (absolute or callee-saved base, no index) read in the 24
+  instructions before a call to the callee and read again after it; `!` marks rows where ours reloads more across a
+  READONLY-WRITES callee (or fewer across a WRITES-READONLY one). Function ends come from the vetted start list, not
+  Ghidra's sizes (functions.csv gives 0x1C0680 UiListExtent 80 bytes of 0x110 and hid its out-pointer stores;
+  xmmclobber.py uses those sizes as end hints and may have the same blind spot).
+- **First run** (953 NONMATCHING functions): READONLY-WRITES 87, WRITES-READONLY 24, SAME-RO 232, SAME-W 3292.
+  Only 2 READONLY-WRITES rows carry `!`, both bad pairings (0x125CF0 against an unresolved 0x10000000 call,
+  HudFontTextWidth paired with Func_D1830). Almost every row has equal reload counts: the caller has nothing to
+  keep across the call, so the stand-in's write is invisible to it.
+- **Measured** (harness `--score all` on the TU, A/B with a `/D` knob):
+  - neutral: flow_003 (all nine read-only callees as copies of their matched bodies: NextList0-6, FindGoalSlot,
+    FindCarOfClass, GetCarId; 0x64BD0/0x655A0/0x65BF0 stay 15, a register choice), statkeys FindTrackIndex
+    (0xB4B10 3), playercarrumble TimeSinceMarkC (0x117F90 14), C_vt_003A93D0 FindVehicleIndex (0x15A790 12),
+    race_003 CFlowTimer::Elapsed with a store-free ECX pin (0x167BF0 19), hud_001 CTexDict::Find with a sink
+    store (0x4F020 115);
+  - worse: physics_002 SignedAngleAbout read-only (0x129D00 37 -> 95, and four MATCHes lost: 0x129FF0, 0x12B280,
+    0x12BEB0 1 -> 9, 0x12D310), worldstream RacerSection read-only (0x19CF20 62 -> 79). Both made-up read-only
+    bodies changed the stand-in's register convention: that, not the read-only property, is what moved the callers;
+  - mixed: physics_002 CRandom::Float as the matched writing body (0x12C860 1021 -> 1017, 0x12E4D0 654 -> 657);
+  - better: race_003 AcquireSlot 0x160690 (game writes the slot and calls 0x160840; our leaf was read-only): one
+    sink store, 0x1674B0 494 -> 493.
+- **Rule.** Fix a stand-in's read/write property only when the caller shows the signature (a load the game keeps
+  across the call that ours reloads, or the reverse: rocallee's `!`, or esc370's CSE'd address), and only with a
+  body that keeps the stand-in's current convention (check with `standinaudit --conv` afterwards). As a blanket
+  change it is neutral at best: 11 measured, 1 marginal gain.
+

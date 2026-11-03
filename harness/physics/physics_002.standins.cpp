@@ -63,6 +63,7 @@ float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
 {
     CONV_STACK(axis);
     ALIGN_NEED();
+    // esc372: a read-only body (the game's reads only) cost 0x129D00 37 -> 95 and four MATCHes; kept the opaque form.
     g_p2f = a->x + b->x;
     g_fp();
     return axis->x + g_p2f;

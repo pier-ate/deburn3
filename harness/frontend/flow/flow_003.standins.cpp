@@ -29,6 +29,8 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key)
 }
 
 // 0x62830 NextList0, 0x62880 NextList1, 0x62A10 NextList5: plain=AL, req=ESI, cur=EDI (cdecl).
+// esc372: the matched read-only bodies of all these callees (NextList*, FindGoalSlot, FindCarOfClass, GetCarId)
+// were neutral for 0x64BD0/0x655A0/0x65BF0 (15 each, a register choice); kept the old forms.
 #define NEXTLIST_BODY(base)                         \
     g_snN[base] = plain;                            \
     g_snClob();                                     \
