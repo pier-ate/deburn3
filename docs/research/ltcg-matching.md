@@ -9024,6 +9024,36 @@ induction variable): unsigned test, `bool all` local, `m` local (115), a forcein
 (101 each). 0x100950: NetStampOf(now) wrap helper 99 (no change), stamp-before-type 100. 0x102610: a hoisted
 m_numPlayers local (the game's `mov edi,[count]`) 105, since sp still lands in EAX instead of EBP.
 
+## esc380: asm that names a parameter pins it to the stack; the out-of-line Lerp's convention (2026-11-03)
+
+**Site census.** build/agent_esc380/allsites.py finds every inlined asm Lerp in the game (`movaps xmm0,[edi];
+subps xmm0,[esi]`, 109 sites) and classifies the two loads before it: 94 SLOT/SLOT, 7 a=PARAM b=SLOT
+(`mov esi,[ebp+N]`), 5 a=SLOT b=IMM, 2 a=PARAM b=IMM, 1 PARAM/PARAM (the out-of-line copy 0x340E0). A PARAM or
+IMM operand rules out vec4.h's pointer-local Lerp (it always spills, even constant globals: the HUD MATCHes);
+it is the direct form (LerpDirect: math_001, game_010, now C_vt_003AB368 0x4A740 588 -> 583), except 0xE8A70,
+whose `a` is a constant global yet spilled while `b` is an immediate: a third form, LerpSpillA (`const CVec4
+*pa = &a; mov esi, pa; mov edi, b`, file-local in C_vt_003AB500). SLOT/SLOT sites (two computed addresses)
+look the same in both forms. All other NONMATCHING Lerp users in src/ are SLOT/SLOT in the game; game_010
+0x5B670/0x5C380 (lines 160/162), hud_012 0x57FA0, C_vt_003AB530 0xC6720, render_007 0x34130, hud_010 0x542D0
+call the out-of-line 0x340E0 instead. DrawScrapes 0x453F0 (not in src/ yet) has an a=PARAM site at 0x4567C.
+
+**Why 0x340E0 takes a and b on the stack.** Our COMDAT copy of vec4.h's Lerp took `a` in ECX (or `b`, when
+only `a` was pinned), so every caller's push sequence differed. Two ways to force the stack:
+- escaping `&Lerp` in a driver: true cdecl, the caller also pushes the result slot (0xE8A70 20 -> 19, wrong shape);
+- inline asm naming the parameters: `if (0) { __asm mov eax, a }` and the same for `b` (CONV_STACK_ASM's form)
+  in vec4.h's Lerp: stack a/b and the result slot still in EAX, which is the game's shape. 0xE8A70 20 -> MATCH.
+So the game's stack parameters come from asm that reads them, which agrees with the direct form matching the
+copy's body (render_007 note, sv57_02). The copy itself goes 19 -> 22: pinned parameters are no longer
+coalesced with pa/pb (`mov ecx,[ebp+0xc]; mov edx,[ebp+8]` + two stores before the asm); the game reads the
+slots straight into ESI/EDI. A pointer-parameter LerpP behind the reference Lerp (asm names its own pointer
+params) lost hud_007 0x51970's MATCH (164) and made 0xE8A70 97: not the game's form either.
+
+A/B of the pin (harness --score all, same tree, only vec4.h toggled): 0xE8A70 20 -> 0, 0x542D0 261 -> 231,
+0x34130 1776 -> 1754, 0x5B670 1866 -> 1842, 0x57FA0 344 -> 339, 0xC6720 2213 -> 2205; worse: 0xC24E0 47 -> 97
+(every local one slot lower), 0x170260 211 -> 233, 0x5C380 611 -> 621, 0x58F80 1282 -> 1287, 0x340E0 19 -> 22;
+net -19 and one MATCH. progress.py over all 25 TUs that expand Lerp: no MATCH lost. Open: a form that both pins
+and coalesces (the game's 0x340E0) without folding the inlined HUD constants.
+
 ## esc381: a lerp written out vs LerpF, a second seed pointer, per-arm format calls (2026-11-03)
 
 **A store that sits one slot late behind an x87 multiply: the lerp is maths.h's LerpF.** CTrackAudio::Func_14E510

@@ -267,13 +267,22 @@ inline bool IsNearZero(const CVec4 &v)
 // a + (b - a) * t in SSE inline asm (from the HUD pilot). The HUD code spills both addresses to
 // stack slots (b's first) and reloads them into ESI/EDI. Referencing the parameters directly in
 // the asm (as references or as pointers) lets VC fold a constant address into `mov esi, imm`;
-// going through pointer locals reproduces the spill. No out-of-line copy found.
+// going through pointer locals reproduces the spill. The out-of-line COMDAT copy is 0x340E0 (stack
+// a, b, t; result slot in EAX). esc380: the two dead `__asm mov eax, a/b` (CONV_STACK_ASM) keep that
+// copy's parameters on the stack with the result slot still in EAX, as in the game (without them LTCG
+// passes a, or b, in ECX; escaping &Lerp instead gives true cdecl with the result slot pushed). No MATCH
+// moved in the 25 Lerp TUs, 0xE8A70 matches; the copy itself 19 -> 22 (pa/pb no longer coalesce with
+// the parameter slots) and two inlined users shift one slot (0xC24E0 47 -> 97, 0x170260 211 -> 233).
+// Other source forms of the same asm: LerpDirect (operands named in the asm; math_001, game_010,
+// C_vt_003AB368) and LerpSpillA (only `a` through a pointer local; C_vt_003AB500).
 inline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
 {
 #if defined(_M_IX86)
     const CVec4 *pb = &b;
     const CVec4 *pa = &a;
     CVec4 r;
+    if (0) { __asm mov eax, a }         // esc380: stack convention for the out-of-line copy
+    if (0) { __asm mov eax, b }
     __asm
     {
         mov     esi, pa

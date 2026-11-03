@@ -1156,8 +1156,33 @@ static inline CVec4 MvpLerp4(const CVec4 &a, const CVec4 &b, float t)
     return r;
 }
 
+// The asm Lerp with its operands named directly (math_001's / game_010's LerpDirect, esc379/esc380):
+// BoostFlameDrawA's first colour Lerp reads `a` (params, offset 0) straight from the parameter slot
+// (`mov esi,[ebp+8]`) and spills only b's address.
+static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
+{
+#if defined(_M_IX86)
+    CVec4 r;
+    __asm
+    {
+        mov     esi, a
+        mov     edi, b
+        movaps  xmm0, [edi]
+        subps   xmm0, [esi]
+        movss   xmm1, t
+        shufps  xmm1, xmm1, 0
+        mulps   xmm0, xmm1
+        addps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    return Lerp(a, b, t);
+#endif
+}
+
 // mvploop47 drafts: the flame particles and the pop-up messages (p564: BoostFlameDrawA is harness-visible)
-// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING MVP draft (p564: harness-visible) from the disassembly (mvploop47))
+// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING MVP draft (p564: harness-visible) from the disassembly (mvploop47); esc380: LerpDirect for both colour Lerps (the game's first reads `a` = params from [ebp+8]) 588 -> 583)
 // The flame particles: each live particle (now - life < time < now) is a rotated textured quad at its
 // ballistic position (pos + vel * age, plus params[17]/2 * age^2 in y), in bar widths of the sprite (x halved for
 // the small bar). Its size (pixels, normalised by the 360x28 flame sprite) and colour go a -> b over the first
@@ -1196,11 +1221,11 @@ void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlamePart
             if (age < peak) {
                 float u = age * inv1;
                 half = deltaA * u + baseA;
-                col = Lerp(*(const CVec4 *)&params[0], *(const CVec4 *)&params[4], u);
+                col = LerpDirect(*(const CVec4 *)&params[0], *(const CVec4 *)&params[4], u);
             } else {
                 float v = (life - age) * inv2;
                 half = deltaC * v + baseC;
-                col = Lerp(*(const CVec4 *)&params[8], *(const CVec4 *)&params[4], v);
+                col = LerpDirect(*(const CVec4 *)&params[8], *(const CVec4 *)&params[4], v);
             }
             col.w = q._pad14[2] * col.w;
             CVec4 sc;

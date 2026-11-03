@@ -1299,7 +1299,7 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
     }
 }
 
-// FUNCTION: 0x00170260 (NONMATCHING the original reloads lane->m_track->m_nodes inside the arm (`mov ecx,esi; mov edx,[ecx+4]; mov ecx,[edx+8]; add eax,ecx`) and keeps node*10 in EAX, loads the node with `xor eax,eax; mov ax,[..]`, and uses separate StepSeg tails; this build CSEs the node pointer and uses movzx (0x345 bytes vs 0x382); tried: shared vs separate node variables, nd pointer vs repeated m_track->m_nodes[n] expressions; StepSeg stand-in needs the real body + an ALIGN_NEED RoadStepFind stand-in to keep this=ESI/node=EDI)
+// FUNCTION: 0x00170260 (NONMATCHING the original reloads lane->m_track->m_nodes inside the arm (`mov ecx,esi; mov edx,[ecx+4]; mov ecx,[edx+8]; add eax,ecx`) and keeps node*10 in EAX, loads the node with `xor eax,eax; mov ax,[..]`, and uses separate StepSeg tails; this build CSEs the node pointer and uses movzx (0x345 bytes vs 0x382); tried: shared vs separate node variables, nd pointer vs repeated m_track->m_nodes[n] expressions; StepSeg stand-in needs the real body + an ALIGN_NEED RoadStepFind stand-in to keep this=ESI/node=EDI; esc380: vec4.h's stack-convention pin for the out-of-line Lerp (dead `__asm mov eax, a/b`) moves this function's two inlined Lerps 211 -> 233; the game's sites spill both addresses (a=[esp+0x14], b=[esp+0x18]) as vec4.h does)
 // Places the racer in the map: m_00/m_10 are the two edges of the road at the racer's position (the road
 // points of its node and the next, interpolated by how far along it is), m_30 the flat direction from
 // edge 1 to edge 0 (the map's width axis, from the racer's velocity if the edges coincide), m_444 the road
