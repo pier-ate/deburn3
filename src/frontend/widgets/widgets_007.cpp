@@ -907,7 +907,12 @@ static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
     SetupGradientRect(&g_fePanelColourB, spr, &anchor, &pivot, &size, &g_fePanelColourA, 0);
 }
 
-// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING first draft, 2 compiles: logic follows the disassembly (free the 18 row sprites and the strip, then by page mode 1/2: the two progress record tables, 0: the per-track tables by `cur`, 3/4: the text list of Func_EBE20); the build keeps `this` and `cur` on the stack (ret 8, frame 0x9c vs the game's this=ESI, ret 4, frame 0xa4) so every later line is shifted; the game also inlines the default-name test as a WStrCmp loop in modes 1 and 2 and calls 0x1B3150 in mode 0; tried: Select calls it through a static __forceinline wrapper (esc44), no change; not tried: register homes, array order, ListPanel inline vs open-coded; esc166: the two inlined copies are the mode 1/2 tests (they precede the L"$ " copy), written WStrCmpInline(g_defaultRecordName, name): loops unrotated like the game's, 1237 -> 1190; the same twin in mode 3/4 instead was 1350)
+// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING esc401 (1190): the stack `this` is a
+// BODY effect, not Select's alignment context: a probe call from a plain noinline driver helper also gave
+// ret 8. The game keeps this in ESI for the whole body (ESI never written or pushed; EDI/EBX are the loop and
+// scratch homes), ours homes it in EDI, reuses EDI for locals (`mov edi,[edi+0xcc]`) and reloads [ebp+8]
+// after each block, and places the mode 3/4 block earlier; fix the body's register pressure / block order
+// first. First draft, 2 compiles: logic follows the disassembly (free the 18 row sprites and the strip, then by page mode 1/2: the two progress record tables, 0: the per-track tables by `cur`, 3/4: the text list of Func_EBE20); the build keeps `this` and `cur` on the stack (ret 8, frame 0x9c vs the game's this=ESI, ret 4, frame 0xa4) so every later line is shifted; the game also inlines the default-name test as a WStrCmp loop in modes 1 and 2 and calls 0x1B3150 in mode 0; tried: Select calls it through a static __forceinline wrapper (esc44), no change; not tried: register homes, array order, ListPanel inline vs open-coded; esc166: the two inlined copies are the mode 1/2 tests (they precede the L"$ " copy), written WStrCmpInline(g_defaultRecordName, name): loops unrotated like the game's, 1237 -> 1190; the same twin in mode 3/4 instead was 1350)
 // Rebuilds the sprites of the list page after the selection moved to row `cur` (this=ESI, ret 4).
 void C_vt_003AB520::FeListScroll(int cur)
 {

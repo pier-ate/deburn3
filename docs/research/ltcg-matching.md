@@ -9726,3 +9726,65 @@ Eight 128-133 near-misses; six moved, none matched (harness evidence only), one 
    `lea eax,[edx+eax+0x10]` and then +4/+8. Left: ours spills &pts[j] from the `last` read for the straight-path
    store (the game recomputes `[edi+ebx]`). An alias `q = pts` for the store changed nothing.
 
+## esc400: inlined helpers on a sub-object; out-pointer stand-ins that hide memory effects; values per case, one call (2026-11-04)
+
+1. **`add reg,K` then small displacements in an inlined copy = the helper takes a pointer to the sub-object.**
+   CB3SatNavComponent::Func_DAC70 0xDAC70 expands SetPhase 0xD7730 twice; the game computes `add eax,0x20` once
+   and stores at `[eax+4]`/`[eax+8]` (CFeFlashParams m_24/m_28 at sprite+0x24/+0x28), where ours folded
+   `[eax+0x24]`. The out-of-line SetPhase uses `[eax+0x24]` (folded). The fix is a forceinline helper taking
+   `CFeFlashParams *` called with `&spr->p` (139 -> 124). Then copy the out-of-line copy's statement form: SetPhase
+   stores m_24 in each arm, and our helper's single store of an `a` temporary gave other XMM homes (124 -> 53).
+   Finally the sprite pointer is a local tested at the loop head (`mov eax,[edi]; test eax,eax`, not `cmp [edi],0`)
+   and used for the else arm's two stores, while the m_2c stores keep `Spr(i)` (re-read). Result: MATCH, including
+   the game's `jmp head; lea esp,[esp]` loop-head pad, which follows from the code size in front of the loop (esc166).
+2. **A caller that re-reads a member pointer after a callee that only writes `*out`: make the stand-in's memory
+   effect unknown.** CB3TableComponent::Func_ED6C0 0xED6C0 calls FeTextCharPos 0x1C3380 and FeTextCharSize
+   0x1C34A0. Both game bodies only store through their out pointer, yet the game reloads `m_18` and `m_18[i]` after
+   each call. With the real bodies as stand-ins, LTCG proved the widget unchanged and kept `&m_18[i]` in ESI. One
+   `*g_wild9 = 0;` per stand-in (a store through a `static int *volatile` pointer: no call, no XMM clobber) gives
+   the game's reloads (140 -> 96). The game's LTCG evidently does not see these callees' writes as precisely as ours
+   does. Then the two `k * 38`/`k * 19` products written inline in place of the k19/k38 locals: 96 -> 73.
+3. **Per-case values with one call after the switch.** OpenDetail 0x80730's inlined switch has three
+   `Setup(first, lo, hi, 0, 1, 0)` calls in our source; the game's default arm is `xor eax,eax; xor ecx,ecx; jmp`
+   into the shared call, and its zero arguments are pushed from ECX. That is `int lo, hi;` set per case
+   (default 0/0) and ONE call after the switch (140 -> 48). Also, of two cases with identical call tails the one
+   written LAST keeps the tail and the earlier one jumps into it: the caption switch matched once case 1 was written
+   before case 2 (the game's case 2 falls into the SetText and case 1 jumps back), 48 -> 33 -> 11 after a goto-shared
+   tail was replaced with plain calls.
+
+## esc401: copy kinds name the source form; two slots from one lea; temporaries in declaration order (2026-11-04)
+
+1. **The instruction kind of each struct copy tells construct from assign.** C_vt_003A94FC::V02 0x15F0A0 (orbit
+   camera Enter) had a frame 0x30 smaller than the game's. The game's tail is LookBasis 0xBFB50 writing its result
+   slot (EBX = `lea [esp+0xd0]`), `m.row[3] = q` stored INTO that slot (so `m` is the slot: `CMatrix m =
+   LookBasisCall(..)`), a `rep movsd` of m into a second matrix (the compiler-generated copy constructor:
+   `CMatrix r = m;`), then four `movaps` rows into a third matrix that CQuatPos::FromMatrix's GetQuatOf 0x11B10
+   reads (an assignment: `CMatrix r2; r2 = r;`), the pose position coming from r.row[3]. Ours had `CMatrix m; m =
+   LookBasisCall(..)` (an assignment: movaps rows out of the slot) and one `CMatrix r = m`, so the copies came out
+   in the opposite order. Same for vectors: `CVec4 d = live->m_pos;` copy-constructs with four dword moves, the
+   game's `movaps [edi+0x30]` is `d.v = live->m_pos.v`; and the game reads TransformPoint's result through
+   `[eax]` and keeps q in its own slot (`CVec4 q; q = TransformPoint(..)`, the esc179/retslot rule). 143 -> 98 ->
+   73; the same three changes on the twin Update 0x15F270: 217 -> 147. Left in both: slot packing.
+2. **One `lea` stored into two slots is two locals.** RenderLobbyCube 0x3FEE0 computes `lea eax,[ebx+0x580]` once
+   and stores it to [esp+0x34] (XGMatrixMultiply's out) and [esp+0x3c] (the inlined XGMatrixTranspose's input).
+   A second local `char *transIn = gm + 0x580;` declared after viewProjT and used only for the transpose: 139 ->
+   122, and the frame is the game's 0x64. (On the twin RenderEnvCube 0x3FA20 esc386 found the same change worse,
+   138 vs 103, so score it per function.)
+3. **Per-call temporaries follow the declaration order.** FxInit17EE00 0x17EE00 reads three components of a
+   by-value `FxEnvColour()` (`return *(const CVec4 *)&g_environment..`), one temporary per call, each a four-dword
+   copy. The game's temporaries sit at +0x20 (z read), +0x30 (y), +0x40 (x) with the loads in z,y,x,w order;
+   ours had y first. Declaring `ey` before `ez` (the sum stays `ez + ey + ex`): 144 -> 135.
+4. **A stack `this` that survives a plain caller is the body's.** FeListScroll 0xEAC60 (game this=ESI, ret 4)
+   comes out with this on the stack (ret 8). R7d says a callee-saved parameter's home follows the caller's
+   alignment context, and its only caller Select 0xEAA10 is `and esp,-16`. Probe: a second call from a plain
+   `static __declspec(noinline)` driver helper with no aligned object: still ret 8, so the cause is the body (ours
+   homes this in EDI, reuses EDI for locals and reloads [ebp+8]; the game never writes ESI). Run this probe
+   before reshaping callers.
+
+Negative results (score unchanged, for the next attempt): CTrail::AddPoint 0x365D0 (big=ECX/height=XMM4 vs the
+game's AL/XMM5) does not depend on the dead-asm pins' register (`mov edx, this` instead of `mov eax`), on
+dropping CONV_STACK_THIS, or on a ternary pool select. 0x14F690's in-line CRandom steps: an inline
+`StepSeed(int *)` plus the member read `(unsigned)m_randA` gave the game's `(hi + b) + lo` order (139 -> 129), but
+the game's B-into-A's-register and m_randA reload for the sign test did not follow from `seed[1] = seed[0] +
+seed[1]` or a helper returning `(unsigned)seed[0]`.
+

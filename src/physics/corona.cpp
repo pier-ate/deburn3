@@ -1043,7 +1043,12 @@ void CB3EffectsManager::Construct()
     g_trailMemoryUsed = -1;
 }
 
-// FUNCTION: 0x0017ee00 FxInit17EE00 (NONMATCHING only the ambient-tint prelude differs: the game hoists 0.001 into xmm4 before loading the four environment dwords in z,y,x,w order and copies them to three CVec4 temporaries stored in a different order, then compares jb; ours loads y,z,x, keeps the 0.001 as a memory operand and orders the temporaries differently; the rest (lists, pools, layers, sparks, trails, skid/scrape init, seeds) matches instruction for instruction apart from jump offsets; tried: one env copy, three named CVec4 copies in both lane orders, per-lane temporaries, 0.001f < sum vs sum > 0.001f, swapped if/else arms)
+// FUNCTION: 0x0017ee00 FxInit17EE00 (NONMATCHING esc401: 144 -> 135 by declaring ey before ez: each
+// FxEnvColour() is its own CVec4 temporary (four dword copies) and the slot/load order follows the
+// declarations, the game's temporaries are z at +0x20, y at +0x30, x at +0x40 with the loads z,y,x,w; left: the
+// game hoists 0.001 into xmm4 (before the m_poolArg store) and compares `comiss xmm4, sum; jb`, ours
+// `comiss sum, [0.001]; ja`, plus the stores of the three temporaries in a different order; tried with the
+// new order: `!(sum > 0.001f)` (same code). Older: only the ambient-tint prelude differs: the game hoists 0.001 into xmm4 before loading the four environment dwords in z,y,x,w order and copies them to three CVec4 temporaries stored in a different order, then compares jb; ours loads y,z,x, keeps the 0.001 as a memory operand and orders the temporaries differently; the rest (lists, pools, layers, sparks, trails, skid/scrape init, seeds) matches instruction for instruction apart from jump offsets; tried: one env copy, three named CVec4 copies in both lane orders, per-lane temporaries, 0.001f < sum vs sum > 0.001f, swapped if/else arms)
 // CB3EffectsManager::Init: resets every pool and list, the ambient tint from the environment, the
 // textures, and seeds the generators.
 bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
@@ -1062,8 +1067,8 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
     if (g_fxMemOff[3] == -1) g_fxMemOff[3] = 0;
     f->m_poolArg = 0.0f;
     f->m_64584 = 0;
-    float ez = FxEnvColour().z;
     float ey = FxEnvColour().y;
+    float ez = FxEnvColour().z;
     float ex = FxEnvColour().x;
     float sum = ez + ey + ex;
     if (!(0.001f < sum)) {

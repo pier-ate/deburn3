@@ -988,6 +988,13 @@ extern CMeshRenderer g_meshRenderer;                                    // 0x007
 void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
 
 // FUNCTION: 0x0003fee0 ?RenderLobbyCube@@YGXPAVCGraphicsManager@@PBUCVec4@@@Z (NONMATCHING)
+// esc401: 139 -> 122 with a second gm+0x580 local `transIn` for the inlined XGMatrixTranspose input (the
+// game stores the one lea into two slots, [esp+0x34] Multiply out and [esp+0x3c] transpose in); the frame
+// is 0x64 like the game's now. Left: slot order (game view 0x14, face 0x18, eye, probe, faceView, planes,
+// cam, proj 0x30, viewProj, viewProjT, transIn, texProj, saved 0x44; ours puts face first and proj third)
+// and the inlined GetTransform/SetTransform device loads (game `mov eax,[dev]; lea esi,[eax+0xca0]` hoisted
+// above the previous rep movsd, ours `mov esi,[dev]; add esi`). Tried (neutral, 122): proj declared with
+// the loop locals, `*(D3DMATRIX *)view = *faceView` for the memcpy, a struct-copy SetTransform stand-in.
 // NONMATCHING: ops and callee conventions agree (the inlined Get/SetScreenSpaceOffset with
 // D3D::CommonSetPassthroughProgram esi=dev and CommonSetViewport eax,esi now match their call sets),
 // but the game's frame is 0x64 vs our 0x34: it spills the gm+K addresses (gm+0x500, 0x6E0, 0x660,
@@ -1039,6 +1046,7 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
     char *planes = gm + 0x680;
     char *viewProj = gm + 0x580;
     char *viewProjT = gm + 0x5C0;
+    char *transIn = gm + 0x580;
     char *cam = gm + 0xA50;
     char *texProj = gm + 0x620;
     int face = 0;
@@ -1048,7 +1056,7 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
         D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)view);
         BuildFrustumPlanes((CFrustumPlanes *)planes, *(const CMatrix *)cam, window, offset, 0.1f, 200.0f);
         XGMatrixMultiply((XGMATRIX *)viewProj, (XGMATRIX *)view, (XGMATRIX *)proj);
-        XGMatrixTranspose((XGMATRIX *)viewProjT, (XGMATRIX *)viewProj);
+        XGMatrixTranspose((XGMATRIX *)viewProjT, (XGMATRIX *)transIn);
         BuildTexProjMatrix((const CMatrix *)cam, gmObj, (CMatrix *)texProj);
         D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
         EntityMgr_DrawMeshLists(&g_meshRenderer, 0);

@@ -785,7 +785,11 @@ void CTrail::Init(int trailType)
     colour[3] = ToVec4(def->colour[3][0], def->colour[3][1], def->colour[3][2], def->colour[3][3]) * g_k395BE0;
 }
 
-// FUNCTION: 0x000365d0  (NONMATCHING: register allocation; pos/vel arrive in EAX/EDI, the game keeps them on the stack)
+// FUNCTION: 0x000365d0  (NONMATCHING: register allocation; esc401 (144): the convention verdict is big=ECX/height=XMM4
+// in ours vs AL/XMM5 in the game (pos/vel/this/time are on the stack in both); the game loads `this` into EBX and
+// adds 0x94/0x40 in place for the pool (big already holds AL), ours loads this into EAX and builds the pool
+// with lea into EBP; tried, all exactly 144: the three dead-asm pins rewritten to `mov edx, ..` (not the asm's
+// EAX), CONV_STACK_THIS dropped (this stays on the stack anyway), `pool = big ? &pools[1] : &pools[0]`)
 // The game homes `this` on the stack (reloaded for each `def` access), `big` in AL, `height` in
 // XMM5 and pos/vel on the stack (pos in EBP); the pool pointer is `this` adjusted in EBX. The
 // arithmetic is believed right (constants 2, -1, 0.5 and the order of the bounce terms).

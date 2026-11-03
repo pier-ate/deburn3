@@ -1883,7 +1883,21 @@ void CTrackAudio::Func_14F3E0(const CVec4 *pos, float time)
         voice->SetMixLevels(0.63f, 0.63f, 0.31f, 0.5f, 0.42f, 0.42f, 1);
 }
 
-// FUNCTION: 0x0014f690 (NONMATCHING esc147: 276 -> 139; the m_sound reload after Jitter came with Jitter's `int *` generator step (0x14A6B0), the two in-line steps here through the same `seed` pointer (142 -> 139); left: the in-line steps compute m_randB as `add eax,ecx` into A's register and reload m_randA for the sign test (ours keeps A in EAX and builds B in ECX), the Func_150D40 frame shift (this on the stack), [voice+0xC] reloaded before each byte store (ours CSEs it); earlier: first attempt only)
+// The CRandom step on the generator pair at +0x520 through a plain pointer (0x14F690's in-line steps; the
+// caller then reads the member m_randA, esc401).
+static inline void StepSeed(int *seed)
+{
+    seed[0] = (seed[0] << 16) + (seed[0] >> 16);
+    seed[0] += seed[1];
+    seed[1] += seed[0];
+}
+
+// FUNCTION: 0x0014f690 (NONMATCHING esc401: 139 -> 129 with the four in-line steps as an inline StepSeed(seed)
+// helper and the float read from the member m_randA (the game's `(hi + b) + lo` order now; before, ours built
+// lo + hi first); left: the game computes the new m_randB as `add eax,ecx` into A's register, stores A, filds
+// it, stores B and RELOADS m_randA for the sign test, ours keeps A in EAX (B in ECX) and stores both before
+// the fild; tried (no change): helper returning (unsigned)seed[0], `seed[1] = seed[0] + seed[1]`;
+// esc147: 276 -> 139; the m_sound reload after Jitter came with Jitter's `int *` generator step (0x14A6B0), the two in-line steps here through the same `seed` pointer (142 -> 139); left: the in-line steps compute m_randB as `add eax,ecx` into A's register and reload m_randA for the sign test (ours keeps A in EAX and builds B in ECX), the Func_150D40 frame shift (this on the stack), [voice+0xC] reloaded before each byte store (ours CSEs it); earlier: first attempt only)
 // Starts the one-shot cue of the window m_700..m_704 (state byte +0x8C7 = 20), fading volume and pitch along
 // the window; louder when +0x8DF is set; in a replay it plays only where a local racer's listener faces pos
 // (farther, quieter). The first voice also keeps two jittered copies (+0x8C2 once-flag, pitch scales +0x7B8 and
@@ -1938,14 +1952,10 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
     {
         int *seed = &m_randA;
         // esc347: esc147's in-place step again (esc239's `r`/`s0` temporaries, same values: 139 -> 146)
-        seed[0] = (seed[0] << 16) + (seed[0] >> 16);
-        seed[0] += seed[1];
-        seed[1] += seed[0];
-        params.m_x += (float)(unsigned)seed[0] * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
-        seed[0] = (seed[0] << 16) + (seed[0] >> 16);
-        seed[0] += seed[1];
-        seed[1] += seed[0];
-        params.m_vy += (float)(unsigned)seed[0] * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
+        StepSeed(seed);
+        params.m_x += (float)(unsigned)m_randA * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
+        StepSeed(seed);
+        params.m_vy += (float)(unsigned)m_randA * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
         params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
         params.m_20 = Jitter(g_k3A69B4) * vol;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69B4) * At<float>(0x7B8);
@@ -1958,14 +1968,10 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
     }
     {
         int *seed = &m_randA;
-        seed[0] = (seed[0] << 16) + (seed[0] >> 16);
-        seed[0] += seed[1];
-        seed[1] += seed[0];
-        params.m_x += (float)(unsigned)seed[0] * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
-        seed[0] = (seed[0] << 16) + (seed[0] >> 16);
-        seed[0] += seed[1];
-        seed[1] += seed[0];
-        params.m_vy += (float)(unsigned)seed[0] * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
+        StepSeed(seed);
+        params.m_x += (float)(unsigned)m_randA * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
+        StepSeed(seed);
+        params.m_vy += (float)(unsigned)m_randA * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
         params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
         params.m_20 = Jitter(g_k3A69B4) * vol;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69B4) * At<float>(0x7C0);
