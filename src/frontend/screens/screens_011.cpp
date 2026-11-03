@@ -26,7 +26,13 @@ struct SMainMenuView
     const unsigned short *help[5];      // +0x40 (a CFeHelpText view: text, then the list)
 };
 
-// FUNCTION: 0x00077dc0 (NONMATCHING draft from the disassembly (mvploop9); harness-visible p552)
+// FUNCTION: 0x00077dc0 (NONMATCHING draft from the disassembly (mvploop9); harness-visible p552; esc377 96 -> 83:
+// the list fields written through a `CFeListPos *list` local (the game stores pos and count through EDI = the
+// Setup argument). Left: the text-bank load chains reuse one register in the game (esi, then edx for the help
+// lines: mov esi,[g]; mov esi,[esi+0xc]; mov esi,[esi+k]) where ours alternates ecx/edx and puts &v->items in
+// esi early (the game: lea ecx late, just before the last item store); and a dead `mov al,[0x57BD1E]` (the only
+// read of that byte in the XBE) right after the SetHelp call, before Func_D4700's pushes: an argument LTCG
+// dropped or a volatile read, not reproduced)
 // Starts the main menu (SELECT OPTION: BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER /
 // XBOX LIVE / DRIVER DETAILS; mgr on the stack, ret 4): makes it the current screen in phase 2,
 // fills the five items (texts 0xD0, 0xD1, 0xD2, 0x90, 0xD3) and their help lines (0xD4..0xD8),
@@ -60,9 +66,10 @@ void __stdcall Func_77DC0(CScreenMgr *mgr)
     v->help[2] = g_textBank->strings[0x358 / 4];
     v->help[3] = g_textBank->strings[0x35C / 4];
     v->help[4] = g_textBank->strings[0x360 / 4];
-    v->list.pos = v->cursor;
-    v->list.count = 5;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, v->items, false, 480.0f, false);
+    CFeListPos *list = &v->list;
+    list->pos = v->cursor;
+    list->count = 5;
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, v->items, false, 480.0f, false);
     g_widgetMgr.m_w0A98.SetText(4, g_textBank->strings[0x324 / 4]);
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)v->help, 80.0f, &v->list, 0);

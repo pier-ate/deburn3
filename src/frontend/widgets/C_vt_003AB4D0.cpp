@@ -2610,7 +2610,9 @@ void CB3SatNavComponent::Func_E0250(float dt)
 
 extern struct CTexture *g_feTexture464514;      // 0x00464514 (g_carSlots+0x4FC; placeholder name)
 
-// FUNCTION: 0x000e0740 ?Func_E0740@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc236 300 -> 281: this=EBX direct now (E0250 calls it through the PickE0740 forwarder; the driver's own CallE0740 site is gone, the game has one caller); left: homes/frame (ours 0x38 vs 0x30) and the prologue's lea/spill schedule; before: the game has this=EBX direct (never saved), root=ESI, slot=EDI; ours this=EAX copied to EDI, slot=EBX, three saves, frame 0x3c vs 0x30; control flow and callees follow the disassembly; tried: slot-twice stand-in for FeSlotSlideTo (slot lands in ESI not EDI), extra live local in that stand-in (this went to the stack), a direct ALIGN_PROVIDER caller helper)
+// FUNCTION: 0x000e0740 ?Func_E0740@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc377 272 -> 255: status and locked as
+// two separate `entry == -1` / isVehicle if-chains (the game tests `cmp esi,-1` twice), not one merged chain;
+// esc236 300 -> 281: this=EBX direct now (E0250 calls it through the PickE0740 forwarder; the driver's own CallE0740 site is gone, the game has one caller); left: homes/frame (ours 0x38 vs 0x30) and the prologue's lea/spill schedule; before: the game has this=EBX direct (never saved), root=ESI, slot=EDI; ours this=EAX copied to EDI, slot=EBX, three saves, frame 0x3c vs 0x30; control flow and callees follow the disassembly; tried: slot-twice stand-in for FeSlotSlideTo (slot lands in ESI not EDI), extra live local in that stand-in (this went to the stack), a direct ALIGN_PROVIDER caller helper)
 // Builds the picker's first slot for the current event (cue, track point, event-kind caption), and
 // for a locked-in career event with a reward vehicle the second slot's badge sprite.
 void CB3SatNavComponent::Func_E0740()
@@ -2640,17 +2642,19 @@ void CB3SatNavComponent::Func_E0740()
     signed char *profile = (signed char *)g_profile;
     bool isVehicle = g_widgetMgr.m_w0070.m_isVehicle;
     int status;
-    bool locked;
-    if (entry == -1) {
+    if (entry == -1)
         status = 3;
-        locked = false;
-    } else if (!isVehicle) {
+    else if (!isVehicle)
         status = profile[0x386 + entry];
-        locked = g_eventUnlocked[entry] == 0;
-    } else {
+    else
         status = profile[0x3CF + entry];
+    bool locked;
+    if (entry == -1)
+        locked = false;
+    else if (!isVehicle)
+        locked = g_eventUnlocked[entry] == 0;
+    else
         locked = g_unlocked[entry] == 0;
-    }
     if (isVehicle || !veh || locked)
         return;
     char *v = (char *)veh;

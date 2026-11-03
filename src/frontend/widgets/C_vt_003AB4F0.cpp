@@ -297,7 +297,13 @@ extern CTexture *g_feTexture464718;     // 0x00464718
 // FUNCTION: 0x000b9620 ?Open@CB3BackgroundComponent@@ (NONMATCHING 95.9%: every instruction and register is the
 // game's except the stack slots of the case-local vectors and spills (ours 8 lower; cases 3/6 and 2 reversed);
 // esc263: the Setup calls' `mov esi,g_feCamera` order fixed by FeCameraSetup (camera last), 126 -> 106;
-// this on the stack, mode on the stack, ret 8)
+// this on the stack, mode on the stack, ret 8; esc377 (score 98): the game never uses [esp+0x10..0x17] (lowest
+// local slot 0x18: l2 spill 0x20, texId spill 0x18; case 3/6 size 0x20, pivot 0x18, anchor 0x30) while ours packs
+// from 0x10 (anchor 0x10), as if the game had an 8-byte slot live across the whole function that no instruction
+// touches. Tried: case 2's aligned colour declared at function scope (61: spills right, but frame 0x54 vs 0x44,
+// not kept), per-case pos/size/pivot in cases 2 and 5 (76: frame 0x44, but spills 0x18/0x14 and case 3/6 at
+// 0x28/0x20/0x18; not kept), a dead
+// `V2 pad; pad.x = 0` (removed entirely, 98))
 // Opens the fader/overlay in `mode`: 0/1 a 64..352 box (over the movie when the loader mode is 0x17), fading
 // to 0.8 / out; 2 the full-screen movie picture plus a 10x10 marker sprite; 3/6 a plain full-screen rectangle;
 // 5 the letterbox texture; 9 fade to 1.0/0.8; 10 the movie box fading in; 11 no sprite; others restart.

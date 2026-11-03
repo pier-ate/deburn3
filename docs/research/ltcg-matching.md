@@ -8890,3 +8890,75 @@ Of the 11 functions driftnotes/scores.tsv listed as worse than their note, re-me
     `lea esi,[esi+edx+4]` in the loop). A local FreeInline copy computing the layer through a pointer helper,
     or with an unsigned layer, does not change it. The same unfolded `+k` shows in 0xF0910 (C_vt_003AB4C8).
 
+## esc375: an aligned grand-caller behind a "wrong" stand-in register, duplicated tails, kept dead stores (2026-11-03)
+
+Report build/reports/esc375.txt. 2 MATCH (0x7B7C0, 0xA2640), 0x14E510 88 -> 6, 0x14B600 150 -> 8,
+0x14DDF0 427 -> 329, 0x81140 cause found (harness-only).
+
+- **A stand-in register that no body fixes = an aligned ancestor (esc57).** FindSound 0x1C9E50 (game: this=EAX,
+  id=EBX, flags pushed, ret 4) came out id=EDI with audio_015's own stand-in body and id on the stack with the
+  shared real-shaped body; esc374 and earlier sessions tried body shapes (after-loop uses, the esc328 recipe:
+  id went to the stack). The shared body's allocation already put id in EBX (`push ebx; mov ebx,[esp+8]`):
+  only the register-PARAM decision was missing, the esc57 signature. The ancestor was 0x14E960 (its own
+  `CVec4 pos` copy) calling 0x14E510, which calls FindSound. Removing the driver's call to 0x14E960 does NOT
+  test this (the target is still compiled and still an ancestor in the call graph): use the esc44 wrapper.
+  `static __forceinline void CueStart(ta, idx, pos, t) { ta->Func_14E510(idx, pos, 0, t); }` in 0x14E960 gave
+  FindSound its exact game convention; the wrapper also freed 0x14E510's `this` from the R11 limit (it went to
+  EDX and cost 0x14E960 its MATCH: 167), so `CONV_STACK_THIS()` in 0x14E510 keeps the game's this-on-the-stack
+  (esc66's pin). Result: 0x14E960 still MATCH, 0x14E510 88 -> 8, 0x14DDF0 427 -> 329.
+- **Constant registers are counted before tails merge (0x7B7C0 MATCH).** The game keeps 0 in EBX and 4 in EDI
+  through a screen poll (`sub eax,edi` switch, `mov [phase],edi`, `cmp byte [x],bl`); the source's single
+  fall-through tail had too few uses. Writing the back-out tail twice (default arm `if (MenuBack) BackOut();`
+  and `case 5: BackOut();`, BackOut a forceinline helper) doubles the counted uses and LTCG still merges the two
+  identical tails into one. Three copies (also in case 4) did not merge (87).
+- **A dead store the game keeps = two expression trees for one address (0x14B600 162 -> 8).** The game stores
+  the 0x520/0x524 seed pair twice (`0x02B9D6F8:FD462907`, then `0x24B04:FFFDB4FB`), high word first. Plain
+  Fld stores (or a u64 store) lose the first pair to dead-store elimination; the first pair through
+  `int *seed = &Fld<int>(this, 0x520); seed[1] = hi; seed[0] = lo;` and the second through Fld keeps both
+  (both pairs through `seed`: dropped again, 71). Same family as esc314/esc332: MSVC only folds what it sees
+  as the same expression. The 0x514/0x518 zero with its own `xor edx,edx` was esc222's 8-byte loop clear.
+- **Float multiply chains: a local fixes the operand order (0x14E510 8 -> 6).** The game multiplies
+  `(float)u * g_breakerRandScale * m[0x7B0] * level` in that order; ours multiplied [0x7B0] first whatever the
+  source order. `float r = (float)(unsigned)m_randA * g_breakerRandScale;` then `r * m7B0 * level` gives the
+  game's order. Not general: the same split in BoostFlameSide0 0x496E0 (`span = (g*2+1)*inv9; step = span*sx`)
+  went 90 -> 110 (reverted).
+- **Out-of-line operator= per site (0xA2640 MATCH).** The game's SetRowLabel calls CVec4::operator= 0x116A0
+  for four colour copies and expands two, while its inlined copy in RebuildList 0xA3460 expands all of them.
+  The four go through the existing inline_depth(0) wrapper OnlineCopyColour, now `__forceinline` (a plain
+  `static inline` left one site as an out-of-line OnlineCopyColour call: 17); RebuildList's constant-false call
+  is written out with plain copies (LobbySetRowLabelOff), else 0xA3460 399 -> 467.
+- **0x81140 (harness-only).** Without the Play stand-in's ALIGN_NEED, Slot0 MATCHes but Func_81320 realigns
+  itself; in our link 0x81320 is aligned only when Slot0 aligns too, although Show 0x81090 (aligned, pads)
+  is its other caller. The game's Slot0 (vtable-only) neither aligns nor realigns while 0x81320 keeps its pad.
+  A vtable-free driver (storage alias + `g_screen.C_vt_003AC03C::Slot0()`) gives the game's frame but
+  this=ESI direct (28). Open: a way to give a vtable-only target the game's ECX without the vtable.
+
+## esc377: index a global array at each use; re-derive a pointer after an opaque copy (2026-11-03)
+
+- **Global array element: index, don't take a pointer.** ApplyCarPose 0x1014F0 read two fields of one
+  traffic driver: the game addresses each access as `[id*0x180 + abs+off]` (`test byte [edx+0x626124],2`,
+  `mov ebx,[edx+0x62611C]`), ours materialised the element once (`add eax,0x...; test [eax+0x174]`) from
+  `CB3TrafficVehicle *d = &g_trafficDrivers[id]; d->m_174 ... d->m_16c`. Writing
+  `g_trafficDrivers[id].m_174` / `.m_16c` at each use: 66 -> 39 (the register allocation of the whole body
+  followed). Signature: the game's displacement is the array's absolute address plus the field offset; ours
+  has an `add reg, imm32` and small displacements.
+- **A pointer the game recomputes after a copy call.** Same function: the ring slot is written with an
+  out-of-line operator= (0x101700), then used again for Func_FFDD0. The game computes `&rings[count]` for the
+  copy (into EAX), reloads count after the call and recomputes the pointer into EBX; ours kept one `ring`
+  pointer in EBX across the call. Source: `rings[count] = pair;` then `SMatPair *ring = &rings[count];
+  count += 1;` (96 -> 66).
+- **Repeated guards are separate if-chains.** Func_E0740 0xE0740 tests `entry == -1` twice (status, then
+  locked, each with its own isVehicle branch); one merged if/else chain assigning both is 272, two chains 255.
+- **Stores through the argument pointer.** Func_77DC0 0x77DC0 stores the list's pos and count through EDI,
+  the register it pushes as Setup's list argument: a `CFeListPos *list = &v->list;` local used for the stores
+  and the call (96 -> 83).
+- **Negative results.** The (layer<<4)+4 hoist family (0xEEFD0, 0xE3980, 0xF0910, 0xEE490): grouping the list
+  pointer as `(char *)&m_layers->blocks + layer * 16` still hoists the +4 (0xEEFD0 14 -> 16). CMatrix::Rotation
+  0x11900: the scalar of `(...) * t` through a by-value helper param (so its slot outlives the 1.0f copy): identical.
+  Open 0xB9620 and DrawFeButtonSprite 0xF2220 share a layout signature: same frame (sub esp,0x44, and esp,-16),
+  but the game's lowest local slot is 8 higher (0x18 vs 0x10) as if an untouched 8-byte slot sat at the bottom.
+  In 0xB9620, declaring the aligned colour at function scope fixes the spills but grows the frame to 0x54 (61,
+  not kept); per-case V2 locals 76 (not kept); a dead `V2 pad` is removed entirely. 0x77DC0 also has a dead
+  `mov al,[0x57BD1E]` (the only read of that byte in the XBE) before Func_D4700's pushes: an argument LTCG
+  dropped, not reproduced.
+

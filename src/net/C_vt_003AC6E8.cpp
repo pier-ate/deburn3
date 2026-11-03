@@ -1787,7 +1787,13 @@ static __forceinline bool UnpackPose(CPoseMatrix *m, char *tag, float *out2, flo
     return m->Unpack(tag, out2, out1, msg);
 }
 
-// FUNCTION: 0x001014f0 ?ApplyCarPose@@YGXHPAUCNetPlayer@@PAUSRingEntry@@@Z (NONMATCHING ret 8 / n=EAX / stack p,e now right (CONV_STACK); body logic agrees but the in-TU CPoseMatrix::Unpack (0x103660, itself NONMATCHING: ret 0xc, out1 on stack) gives a different call set-up so ebx/esi homes and the scratch frame (0xd4 vs 0xc4) differ; tried: plain stdcall, CONV_STACK p,e, unsigned id>>5, if/else duplicated bit test)
+// FUNCTION: 0x001014f0 ?ApplyCarPose@@YGXHPAUCNetPlayer@@PAUSRingEntry@@@Z (NONMATCHING esc377 96 -> 39: the ring
+// slot is written by index (`rings[count] = pair`) and the ring pointer re-derived after the copy from the reloaded
+// count (the game recomputes it into EBX after the operator= call; 96 -> 66), and g_trafficDrivers[id].m_174/m_16c
+// indexed at each use instead of a `d` pointer local (the game addresses [id*0x180 + abs]; 66 -> 39). Left: the
+// Unpack call set-up computes msg (edi) between the two pushes in the game, before both in ours (a forceinline
+// wrapper with msg moved before out1: identical); temp registers in the race lookup and the 0x242b compare; the
+// m_b1 = 1 store sits before `add esp,0xc` in the game. Inline call arguments for Func_114910: identical. Earlier: ret 8 / n=EAX / stack p,e now right (CONV_STACK); body logic agrees but the in-TU CPoseMatrix::Unpack (0x103660, itself NONMATCHING: ret 0xc, out1 on stack) gives a different call set-up so ebx/esi homes and the scratch frame (0xd4 vs 0xc4) differ; tried: plain stdcall, CONV_STACK p,e, unsigned id>>5, if/else duplicated bit test)
 // Applies pose n of a received snapshot entry (poses are 0x16 bytes each from +0x30): unpacks it
 // into a scratch matrix pair, finds the traffic car it names (assigning it to this player's racer
 // slot when it is not a trailer), checks the car belongs to this player and stores the pair in the
@@ -1802,18 +1808,17 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
     UnpackPose((CPoseMatrix *)&pair.a, (char *)&pair.m_b0, (float *)&pair.z[1], (float *)&pair.z[0],
                (const SCarPoseMsg *)((char *)e + 0x30 + n * 0x16));
     int id = pair.m_b0;
-    CB3TrafficVehicle *d = &g_trafficDrivers[id];
     CEntitySlot *slot;
-    if (d->m_174 & 2) {
+    if (g_trafficDrivers[id].m_174 & 2) {
         if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
             return;
-        slot = (CEntitySlot *)d->m_16c;
+        slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
         if (!slot)
             return;
     } else {
         if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
             return;
-        slot = (CEntitySlot *)d->m_16c;
+        slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
         if (!slot)
             return;
         char *race = *(char **)(*(char **)(b + 0x6f4) + 0x13f4);
@@ -1824,8 +1829,8 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
     char *car = (char *)slot->obj;
     if (*(signed char *)(car + 0x242b) != g_netSession.FindPlayerSlot(p->id))
         return;
+    ((SMatPair *)(b + 0x3b70))[*(int *)(b + 0x4d70)] = pair;
     SMatPair *ring = (SMatPair *)(b + 0x3b70) + *(int *)(b + 0x4d70);
-    *ring = pair;
     *(int *)(b + 0x4d70) += 1;
     Func_FFDD0(*(short *)(b + 0x6ea), (CMatrix *)&ring->b, (CMatrix *)&ring->a, &ring->z[2], *(CMatrix **)(car + 0x204));
     ring->m_b1 = 1;
