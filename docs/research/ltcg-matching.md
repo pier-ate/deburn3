@@ -8864,3 +8864,29 @@ Of the 11 functions driftnotes/scores.tsv listed as worse than their note, re-me
   residue) does not reproduce it: LTCG drops the argument, the computation and totalSize itself, and changes
   the convention (90 -> 107).
 
+## esc376: a guarded int-returning accessor widens the compare and re-weights registers (2026-11-03)
+
+- **GetRegionCourseStatus 0x158400 (94 -> MATCH).** The game reads the profile's per-event result with
+  `movsx eax, byte [esi+ebp+0x386]; test eax,eax; jg`, keeps `profile` in EBP and spills `best` to a stack
+  slot. Ours (a `signed char &` accessor, or an `int` one without a guard) compared the byte (`test al,al`),
+  put `best` in EBX and reloaded `profile` from the stack at each use. The matching form is the MATCHing
+  sibling's accessor, C_vt_003AB4D0's ProfileEntryState (0xD80E0): `static __forceinline int
+  EventResult(profile, e) { if (e == -1) return 3; return ((signed char *)profile)[0x386 + e]; }`, used for
+  both tests (`!(r > 0)` and `r != 3`), replacing the separate `HasWonEvent` (with its own -1 test) and the
+  explicit `e != -1 &&`. The guard's -1 test threads into IsEventLocked's (the game's `cmp esi,-1; je won`
+  ahead of the lock test), the int return keeps the compare at 32 bits, and the changed use weights move
+  `profile` into EBP: 94 -> 23. The last 23 were the compare spelling: `r < 1` gives `cmp eax,1; jge`,
+  `!(r > 0)` gives `test eax,eax; jg`; swapping the arms instead (won arm first) reorders the blocks (110).
+- **Negative results, recorded so they are not repeated:**
+  - 0x111750 as a `CEntityTable` member (`this` = mgr, declared last by R9) builds exactly as the
+    `__stdcall (racer, mgr, other, zero)` free function: racer still on the stack, table in EDI (93). The
+    game's tail store order (the g_slotPairs store before the g_flowCars load) is worse (100).
+  - 0xCE080: `Func_CF0D0(yes, m_page.type, m_page.index = 8)` (an assignment expression as the argument)
+    builds the same as a store plus a read (96); MSVC forwards the constant either way. The game's third arm
+    forwards the shared constant 1 from EAX (`mov edx,eax`) while arms 1/2 store the immediate and reload it,
+    so the forwarded value has to be in a register already.
+  - 0xE3980 (93 -> 90): `int rowLayer = layer + 1;` declared before the count guard gives the game's early
+    `lea eax,[edi+1]`, but ours still hoists `rowLayer*16 + 4` where the game hoists only `rowLayer*16` (its
+    `lea esi,[esi+edx+4]` in the loop). A local FreeInline copy computing the layer through a pointer helper,
+    or with an unsigned layer, does not change it. The same unfolded `+k` shows in 0xF0910 (C_vt_003AB4C8).
+

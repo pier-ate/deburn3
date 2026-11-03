@@ -260,24 +260,22 @@ static inline bool IsEventLocked(int event)
 }
 
 // Placeholder: the profile's per-event result (signed bytes at +0x386; 3 = ?).
-static inline signed char &EventResult(SProfileRecord *profile, int event)
-{
-    return ((signed char *)profile)[0x386 + event];
-}
-
-static inline bool HasWonEvent(SProfileRecord *profile, int event)
+// As C_vt_003AB4D0's ProfileEntryState (0xD80E0 MATCH): event -1 reads as 3.
+static __forceinline int EventResult(SProfileRecord *profile, int event)
 {
     if (event == -1)
-        return true;
-    if (EventResult(profile, event) > 0)
-        return true;
-    return false;
+        return 3;
+    return ((signed char *)profile)[0x386 + event];
 }
 
 struct SProfileRecord;
 bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);    // 0x0001E1A0 (profile_001)
 
-// FUNCTION: 0x00158400  (NONMATCHING: first draft)
+// FUNCTION: 0x00158400
+// esc376: MATCH (94 -> 23 -> 0). The won test is the int-returning EventResult with its own `event == -1`
+// guard (C_vt_003AB4D0's ProfileEntryState form, 0xD80E0): the game's `movsx eax,...; test eax,eax; jg` and,
+// through the extra profile weight, profile in EBP with best spilled. Written `!(r > 0)` (`r < 1` gives
+// `cmp eax,1; jge`; swapping the arms reorders the blocks: 110).
 // Progress over the events on one course: 0 none open, 1 open, 2 one can be won now,
 // 3 a type-2 event is open, 4 all won (placeholder reading).
 int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
@@ -291,7 +289,7 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
     for (int e = 0; e < kNumEvents; e++) {
         CgsID track = GetEventTrack(EventId(e));
         if (region == TrackVariantRegion(track) && IsEventOnCourse(e, region, course) && !IsEventLocked(e)) {
-            if (!HasWonEvent(profile, e)) {
+            if (!(EventResult(profile, e) > 0)) {
                 if (GetEventType(e) == 2)
                     status = 3;
                 else if (Func_1E1A0(best, profile, e))
@@ -300,8 +298,7 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
                     status = 1;
             } else {
                 CVehicle *veh = FindEventVehicle(e);
-                if (veh && *(unsigned __int64 *)((char *)veh + 0x10) != 0 && e != -1 &&
-                    EventResult(profile, e) != 3)
+                if (veh && *(unsigned __int64 *)((char *)veh + 0x10) != 0 && EventResult(profile, e) != 3)
                     status = 1;
                 else if (status == 0)
                     status = 4;

@@ -305,17 +305,18 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
     Raw<CFeSpriteDef *>(0x14 + Raw<signed char>(0x59) * 4)->m_2C = f;
 }
 
-// FUNCTION: 0x000e3980 ?Func_E3980@CB3ScrollVSelectComponent@@QAEXXZ (NONMATCHING layer register (game edi, mine esi) and the hoisted (layer+1)*16 + 4 (game keeps the +4 in the loop lea); tried: layer+1 inline, int/short layer local, rowLayer local, m_layer reread)
+// FUNCTION: 0x000e3980 ?Func_E3980@CB3ScrollVSelectComponent@@QAEXXZ (NONMATCHING layer register (game edi, mine esi) and the hoisted (layer+1)*16 + 4 (game keeps the +4 in the loop lea); tried: layer+1 inline, int/short layer local, rowLayer local, m_layer reread; esc376: `rowLayer = layer + 1` declared BEFORE the count guard gives the game's early `lea eax,[edi+1]` (93 -> 90), but ours still hoists rowLayer*16 + 4 (`add eax,4`) where the game hoists only rowLayer*16; also tried (no change, 93): a local FreeInline copy with a LayerAt() pointer helper, an unsigned layer param; best score 90)
 // Frees the per-row sprites (layer m_layer + 1), then the three extra blocks (+0x30, +0x34, +0x38) on m_layer.
 void CB3ScrollVSelectComponent::Func_E3980()
 {
     m_active = false;
     int layer = m_layer;
+    int rowLayer = layer + 1;
     int i = 0;
     if (Raw<char>(0x58) > 0) {
         int *row = &Raw<int>(0x14);
         do {
-            g_feTexDict.FreeInline((void *)*row, layer + 1);
+            g_feTexDict.FreeInline((void *)*row, rowLayer);
             *row = 0;
             i++;
             row++;

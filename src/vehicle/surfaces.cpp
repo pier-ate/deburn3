@@ -1090,7 +1090,7 @@ void RestartDriver(void *mgr, CB3TrafficVehicle *car)
     }
 }
 
-// FUNCTION: 0x00111750 (NONMATCHING body shape and the 114910 call identical but LTCG passes mgr on the stack here (ret 0xc, mgr reloaded into EBP) while the game has mgr=ESI direct (ret 8); the loop count/row land in ESI instead of EDI; tried: CanCollide call (convention right, but not inlined), CanCollide marked inline, explicit g_collideTable[Category][Category], row/col locals, non-constant mgr in the driver)
+// FUNCTION: 0x00111750 (NONMATCHING body shape and the 114910 call identical but LTCG passes mgr on the stack here (ret 0xc, mgr reloaded into EBP) while the game has mgr=ESI direct (ret 8); the loop count/row land in ESI instead of EDI; tried: CanCollide call (convention right, but not inlined), CanCollide marked inline, explicit g_collideTable[Category][Category], row/col locals, non-constant mgr in the driver; esc376: as a CEntityTable member (this=mgr, `this` declared last) the build is identical (93: racer still on the stack, table EDI); the game's tail order (g_slotPairs[idx].m_6 store before the g_flowCars[idx] load) 93 -> 100, plus an `obj = otherSlot->obj` local for the EBP reuse 112; all reverted; best score 93)
 CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero)
 {
     CEntityTable *table = (CEntityTable *) mgr;
@@ -1115,7 +1115,7 @@ CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int 
     table->Func_114910(otherSlot, g_raceState.racerPool[0].progress.slot, r->m_218, 0, 1, 1);
     if ((char) zero) {
         int n = *(int *)((char *) table + 0xE6C8C);
-        int idx = *(int *)(((char *)(char *) otherSlot->obj) + 0x2424) ? n - 2 : n - 1;
+        int idx = *(int *)(((char *) otherSlot->obj) + 0x2424) ? n - 2 : n - 1;
         CPairFlowCar *c = (CPairFlowCar *) g_flowCars[idx];
         g_slotPairs[idx].m_6 = 0;
         if (!c->m_2428) {
@@ -1124,7 +1124,7 @@ CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int 
             g_slotPairs[idx].m_racer = racer;
         }
     }
-    return (CSlotCar *)((char *)(char *) otherSlot->obj);
+    return (CSlotCar *)((char *) otherSlot->obj);
 }
 
 // ---- 0x1135E0: contact response of two cars (p227_veh) ----
