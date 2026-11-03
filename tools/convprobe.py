@@ -133,7 +133,7 @@ class Image:
 
 
 def xbe_image():
-    xb = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    xb = Xbe(harness.repo_paths.orig("default.xbe"))
     starts = harness.original_function_starts()
     return Image(xb.read_va, starts, {}, 0x11000, 0x2CC200, robust=True)
 
@@ -452,7 +452,7 @@ def disasm(img, va):
 
 def xbe_callers(img, target, limit):
     """XBE: callers via a raw E8/E9 scan (much faster than disassembling every function)."""
-    xb = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    xb = Xbe(harness.repo_paths.orig("default.xbe"))
     s = xb.section(".text")
     text = xb.d[s["raw"]:s["raw"] + s["rsize"]]
     import bisect
@@ -490,7 +490,7 @@ def match(a):
     dll, mapf = harness.build([os.path.abspath(p) for p in a.items], a.flags, out)
     img, syms = dll_image(dll, mapf)
     base, tva, text = harness.pe_text(dll)
-    orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    orig = Xbe(harness.repo_paths.orig("default.xbe"))
     oimg = xbe_image()
     new_starts = sorted(set(syms.values()))
     orig_img = (orig.base, orig.base + orig.hdr["size_image"])
