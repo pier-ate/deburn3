@@ -2752,49 +2752,41 @@ static __forceinline bool LaneClearAhead(CRoadTrack *t, unsigned short from, uns
     return true;
 }
 
-// FUNCTION: 0x00178630 (NONMATCHING right ops and result but different structure: the game is one loop over the nodes with the link-0 walk and the link-1 walk sharing the node-pointer state (ecx=nodes+node*10, al=[+4]/[+5], bx=[+6]/[+8]), ClearAhead(.,1) expanded in both walks (counter in DX), blocked link-0 falls into the link-1 start, blocked link-1 returns 0, success steps the node (wrap on loops) and decrements count; ours has the same logic as two nested walks with stack args pinned; tried: ClearAhead call vs forceinline copy, CONV_STACK on all four args; esc171: both walks as done-flag loops with &g_roadSegs[id] after the ClearAhead test, found = goto step: 193 -> 157, the link-0 walk now has the game's shape; the link-1 walk keeps its flag in a stack byte (a separate flag 157, esc164 do-while 302, id/n loaded at the latch 316))
+// FUNCTION: 0x00178630 (NONMATCHING right ops and result but different structure: the game is one loop over the nodes with the link-0 walk and the link-1 walk sharing the node-pointer state (ecx=nodes+node*10, al=[+4]/[+5], bx=[+6]/[+8]), ClearAhead(.,1) expanded in both walks (counter in DX), blocked link-0 falls into the link-1 start, blocked link-1 returns 0, success steps the node (wrap on loops) and decrements count; ours has the same logic as two nested walks with stack args pinned; tried: ClearAhead call vs forceinline copy, CONV_STACK on all four args; esc171: both walks as done-flag loops with &g_roadSegs[id] after the ClearAhead test, found = goto step: 193 -> 157, the link-0 walk now has the game's shape; the link-1 walk keeps its flag in a stack byte (a separate flag 157, esc164 do-while 302, id/n loaded at the latch 316); esc408 157 -> 125: the link-0 walk as a plain `while (id != 0xFF)` with break, the link-1 walk as for(;;) returning false on 0xFF/blocked, `nodes = seg->m_track->m_nodes` hoisted above the loop (the game's [esp+0x14], reloaded at the latch); left: ours loads nodes before the count test and CSEs link-1's seg->m_track->m_nodes into it (the game re-reads it through seg); tried esc408: if + do-while(--count) with nodes inside the if (149, differs 62 lines in variants.py), same without nodes (66 lines))
 // For each of `count` nodes starting at `node` (wrapping on a looped track), the lane has to reach `target`:
 // walk from the node along link 0 (stopping when the next node is of kind 5), else along link 1.
 bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short node, unsigned short count)
 {
     CONV_STACK(seg); CONV_STACK(target); CONV_STACK(node); CONV_STACK(count);
+    CRoadNode *nodes = seg->m_track->m_nodes;   // the game's [esp+0x14], reloaded at the latch (esc408)
     while (count != 0) {
-        CRoadNode *nd = &seg->m_track->m_nodes[node];
+        CRoadNode *nd = &nodes[node];
         unsigned char id = nd->m_seg[0];
         unsigned short n = nd->m_next[0];
-        // Done-flag walks: the link-0 one comes out top-tested like the game's (esc171).
-        bool done = false;
-        while (!done) {
-            if (id == 0xFF) {
-                done = true;
-            } else {
-                if (!LaneClearAhead(g_roadSegs[id].m_track, n, 1))
-                    break;
-                CRoadSeg *s = &g_roadSegs[id];
-                if (s == target)
-                    goto step;
-                nd = &s->m_track->m_nodes[n];
-                id = nd->m_seg[0];
-                n = nd->m_next[0];
-            }
+        while (id != 0xFF) {
+            if (!LaneClearAhead(g_roadSegs[id].m_track, n, 1))
+                break;
+            CRoadSeg *s = &g_roadSegs[id];
+            if (s == target)
+                goto step;
+            nd = &s->m_track->m_nodes[n];
+            id = nd->m_seg[0];
+            n = nd->m_next[0];
         }
+        // link 1 starts again from the node, re-read through seg (game: add ecx,[seg->m_track+8])
         nd = &seg->m_track->m_nodes[node];
-        done = false;
-        while (!done) {
+        for (;;) {
             id = nd->m_seg[1];
             n = nd->m_next[1];
-            if (id == 0xFF) {
-                done = true;
-            } else {
-                if (!LaneClearAhead(g_roadSegs[id].m_track, n, 1))
-                    return false;
-                CRoadSeg *s = &g_roadSegs[id];
-                if (s == target)
-                    goto step;
-                nd = &s->m_track->m_nodes[n];
-            }
+            if (id == 0xFF)
+                return false;
+            if (!LaneClearAhead(g_roadSegs[id].m_track, n, 1))
+                return false;
+            CRoadSeg *s = &g_roadSegs[id];
+            if (s == target)
+                break;
+            nd = &s->m_track->m_nodes[n];
         }
-        return false;
     step:
         node++;
         if (node >= seg->m_track->m_count) {

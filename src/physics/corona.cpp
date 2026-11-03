@@ -991,7 +991,7 @@ static __forceinline void FxScale255(float *d, const float *c)
     d[3] = w * 255.0f;
 }
 
-// FUNCTION: 0x0017e8a0 ?Construct@CB3EffectsManager@@QAEXXZ (NONMATCHING convention (this=EBX direct, no stack), prologue, loops (pools EDI/ESI, 24 streaks, 6 trails), calls, ctor without null check and constants match; differs: the game stores m_ad78=0x80 before m_ad70, interleaves the three list set-ups differently (items/start/end store order and when n advances), and in the four spark colour blocks loads w,z,y,x then multiplies/stores z,y,x,w with xmm0=255 hoisted first while ours orders mul/store (z,x,y or x,y,z); tried: placement new (null check stays; explicit ctor call fixes it), FxAllocList helper, colour helper in z,y,x,w and x,y,z,w store order, args vs named w,z,y,x loads)
+// FUNCTION: 0x0017e8a0 ?Construct@CB3EffectsManager@@QAEXXZ (NONMATCHING convention (this=EBX direct, no stack), prologue, loops (pools EDI/ESI, 24 streaks, 6 trails), calls, ctor without null check and constants match; differs: the game stores m_ad78=0x80 before m_ad70, interleaves the three list set-ups differently (items/start/end store order and when n advances), and in the four spark colour blocks loads w,z,y,x then multiplies/stores z,y,x,w with xmm0=255 hoisted first while ours orders mul/store (z,x,y or x,y,z); tried: placement new (null check stays; explicit ctor call fixes it), FxAllocList helper, colour helper in z,y,x,w and x,y,z,w store order, args vs named w,z,y,x loads; esc408: m_ad78 stored before m_ad70 in source (the game's order, score-neutral 161, kept), the colour helper as a struct returned by value and assigned (581); the game hoists 255.0 (xmm0) and 1.75 (xmm1) across the four unrolled spark blocks and loads w,z,y,x before any store; the convention is right: this=EBX first read after the AllocTrailMemory call, which convprobe reports as regs[-])
 // CB3EffectsManager::Construct (this in EBX): the object's one-time set-up (trail memory, scrape
 // manager, list windows into the shared particle array, shape pools, layers, spark and trail
 // defaults, direction table).
@@ -1000,8 +1000,8 @@ void CB3EffectsManager::Construct()
     SFxConstructView *f = (SFxConstructView *)this;
     g_trailMemoryUsed = 0;
     AllocTrailMemory();
-    f->m_ad70 = (char *)f + 0x5AD7C;
     f->m_ad78 = 0x80;
+    f->m_ad70 = (char *)f + 0x5AD7C;
     g_trailRng.b = 0x02B9D6F8;
     g_trailRng.a = (int)0xFD462907;
     f->m_b9a8 = -1;
@@ -2948,7 +2948,7 @@ extern int         g_fxCueSlotCount;    // 0x00734FA0
 extern SFxHitSlot  g_fxHitSlots[];      // 0x0064B380
 extern int         g_fxHitSlotCount;    // 0x00667E80
 extern SFxBurstReq g_fxBurstReqs[20];   // 0x00734FC0
-void __stdcall FxCarEffects185360(CB3EffectsManager *fx, bool player, CCueCar *car);   // 0x185360 (car=EBX; MVP draft below)
+void __stdcall FxCarEffects185360(CCueCar *car, CB3EffectsManager *fx, bool player);   // 0x185360 (car=EBX; MVP draft below)
 
 // (SFxSurface / FxSurface / FxDot3: above, with FxCar186030.)
 extern float g_fxSkidStep;              // 0x0041A528 (1.0: max distance between skid points)
@@ -2977,7 +2977,7 @@ extern float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;            // 0x004A1C
 // per-frame effects: the skid trail (scrape manager), surface smoke/dust along the car's path
 // (SpawnSparksAlongLine kinds 2/3/4/surface), the glass spray when sliding hard, 0x187E40, the
 // scrape-spark burst by car+0x194, the car audio step and (player) the side-jolt pad rumble.
-void __stdcall FxCarEffects185360(CB3EffectsManager *fx, bool player, CCueCar *carArg)
+void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool player)
 {
     char *car = (char *)carArg;
     char *f = (char *)fx;
@@ -3336,7 +3336,7 @@ void CB3EffectsManager::Func_1871E0(SFxCar *carArg)
     }
 }
 
-// FUNCTION: 0x001839e0 ?FxUpdate_1839E0@@YGXPAUCB3EffectsManager@@@Z (NONMATCHING p551: flow, calls and conventions follow the game; differs: register homes (game keeps fx only in its stack argument slot [esp+0x10], the slot counts in [esp+0xc]/`push ecx`, car=EBX loaded per case, hit-slot pointer in EBP; ours holds the count in a register and car in EDI) and the jump-table/branch displacements; tried: fx as register param (EBX for the whole body), CONV_STACK(fx) (kept: score 162), volatile fx local (195, removed esc104), plain fx (171))
+// FUNCTION: 0x001839e0 ?FxUpdate_1839E0@@YGXPAUCB3EffectsManager@@@Z (NONMATCHING p551: flow, calls and conventions follow the game; differs: register homes (game keeps fx only in its stack argument slot [esp+0x10], the slot counts in [esp+0xc]/`push ecx`, car=EBX loaded per case, hit-slot pointer in EBP; ours holds the count in a register and car in EDI) and the jump-table/branch displacements; tried: fx as register param (EBX for the whole body), CONV_STACK(fx) (kept: score 162), volatile fx local (195, removed esc104), plain fx (171); esc408 158 -> 154: the root cause is FxCarEffects185360's convention: the game calls it `push 1/0; push fx` with car in EBX (its body reads car through EBX from the first instruction), ours gave fx the EBX register (pushing car), so fx sat in EBX for this whole body; declared now (car, fx, player): fx/player on the stack in the game's order, but our 0x185360 draft (2032) still takes car from the stack ([ebp+8]) rather than EBX; CONV_STACK(fx) in 0x185360 with the old order gave 152 (car on the stack too); the rest follows once 0x185360 takes car in EBX: probably needs that draft's body closer to the game)
 // fx on the stack, ret 4. Contact cues -> FxHitContact; every live car slot of kind 0..2/4/6/7 with
 // car+0x198 set -> its effect by kind (7 also gets the cue sound and the scrape sparks; 7 always the
 // trail sparks); then the pending burst requests.
@@ -3363,10 +3363,10 @@ void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx)
                     switch (type) {
                     case 0:
                     case 1:
-                        FxCarEffects185360(fx, false, car);
+                        FxCarEffects185360(car, fx, false);
                         break;
                     case 2:
-                        FxCarEffects185360(fx, true, car);
+                        FxCarEffects185360(car, fx, true);
                         break;
                     case 4:
                         FxCar186030(fx, car);

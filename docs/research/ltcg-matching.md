@@ -9984,3 +9984,82 @@ escape is flow-insensitive, something in 0x142990's own body must expose `&param
 `if (!target || !entries[0x3A9]) return 0;` with the count read after gives the game's single early-exit block
 (133). 0x1B2CE0 Utf8ToUnicodeChecked 153 -> 99 with esc68's `kTrailingBytesForUTF8[(UTF8)*src]` index.
 
+## esc408: a call inside another call's argument list; a register param chosen by the callee's body; symstarts.py (2026-11-04)
+
+**A call the game makes BETWEEN the pushes of another call is written inside that call's argument list.**
+FlushLink 0x1A6A30 (src/world/trafficmodels.cpp): the game pushes SpawnOnLink's last five arguments
+(arg[2], arg[1], arg[0], m_times[link][type], nodeValue), then calls CCurve::ParamAt 0x19E160 (path in EAX, param
+in XMM0), then pushes its XMM0 result and the remaining arguments (0x1A6AC3..0x1A6AFA). MSVC evaluates the
+arguments right to left and pushes each as it goes, so a call that sits among the pushes is an argument
+expression; a `float t = path->curve.ParamAt(ev->param);` local put the call before every push (163). Written
+inline: 163 -> 103. Signature: `call` with pushes on both sides that belong to one later call. Also: a value the game
+derives with a compare on MEMORY (`cmp byte [esi+0x18],4; setne`) while it loads the same field into a register
+separately (`movzx edi,[esi+0x18]`) is computed from the field, not from the register local (`mask` from
+`ev->type` declared before `int c0 = ev->type`): 103 -> 101.
+
+**Which of a callee's params gets the register is decided by the callee's BODY, so a wrong register at a call
+site can be the callee's fault.** FxUpdate_1839E0 0x1839E0 (src/physics/corona.cpp) kept fx in EBX for its whole
+body; the game keeps fx in its stack slot and loads car into EBX per switch case. Cause: FxCarEffects185360
+0x185360 is called `push 1/0; push fx` with car in EBX (its body reads [ebx+0x160] first), but our draft of it
+(same TU, so LTCG chose from its body) gave EBX to fx and took car on the stack. CONV_STACK(fx) in the callee
+moved fx to the stack but car did not take the register (it stays [ebp+0x10]: 158 -> 152); declaring the callee
+(car, fx, player) gives the game's stack order fx, player and 154, with car still on the stack until the
+callee's own body is closer to the game (its draft scores 2032). Check `conv callee` lines of `harness.py --show`
+*and* the pushes: convprobe reports a register param of an aligned-frame callee by its first read.
+
+**Smaller ones.** RoadLinkReaches 0x178630 157 -> 125: the game's two walks are plain loops (`while (id != 0xFF)`
+with a break for the blocked link-0 walk, `for (;;)` returning false for link 1), not done-flag loops; the
+loop-invariant `seg->m_track->m_nodes` is a local above the loop (the game's [esp+0x14] reloaded at the latch),
+while link 1 re-reads it through seg (ours CSEs it: the remaining difference). Construct 0x17E8A0: a colour
+scale written as a struct returned by value and assigned costs 161 -> 581 (four dword copies through a temporary).
+
+**tools/symstarts.py** checks every `func` row of config/symbols.csv against orig/default.xbe: a row that is no
+known start (Ghidra's functions.csv, function_starts_vtable_agent.csv, `// FUNCTION:` annotations) is
+MISALIGNED (not an instruction boundary of the containing function's linear disassembly), MID (a boundary inside
+a function, not after ret/jmp/padding), FALLIN (a Ghidra-only start where the previous function falls through:
+a false split), MERGED (a boundary after ret/jmp/padding inside a Ghidra function: a real start Ghidra merged),
+GAP-PAD / GAP-RET (outside every Ghidra function after padding or a ret/jmp: library code such as DSOUND is packed
+without padding). On 2026-11-04 (after esc406 dropped 0xA1C90): 2813 START, 23 GAP-PAD (D3D render-state
+setters 0x354980.. and 0x34E530, 0x3574A0, cilmatch rows), 3 GAP-RET (0xFD7D0 HandleFD7D0 after `ret 4`,
+0x94DD0 LobbyAddDone after `jmp`, 0x2F8CA1 ApuInterruptDpcRoutine after `ret 4`), no MISALIGNED/MID/FALLIN.
+
+## esc407: an unsigned short register param goes to the stack; index-form reads escape CSE; in-place float helpers (2026-11-04)
+
+**A small-integer param that the game's LTCG-custom body uses unextended is `int`.** CRoadSeg::FindFreeRoadNode
+0x18E2F0 (src/vehicle/vehiclemodel.cpp): the game takes node=ECX, this=EDX, ret 0x10 and indexes with ECX directly
+(`lea esi,[ebp+ecx*4]`, no movzx). Declared `unsigned short node`, our body read it as `movzx ecx,word [esp+4]` and
+LTCG left it on the stack (ret 0x14) whatever the body did; `int node` gave the game's convention at once (72 -> 27).
+The callers (0x1709F0 in src/ai/C_vt_003B1204.cpp, the MVP-only 0x18C940) pass their int node WITHOUT the old
+`(unsigned short)` cast, so they emit no movzx either: 0x1709F0 stayed MATCH. (esc293 had tried `int node` but kept
+the casts at the call sites, which cost 0x1709F0 a `movzx ecx,si`.) Signature: convverdict DIFF with ours one
+stack dword more, and a `movzx r,word [esp+k]` as the body's first use of that param.
+
+**Before that, in the same body (146 -> 72):**
+- the esc405 shape for a search loop: the game stores `found` (0) into flag's dead arg slot and the loop exit reads
+  it back (`mov al,[esp+0x1c]`) while the early exit returns `mov al,cl`; ours folded to `xor al,al`. Source: `found
+  = true; break;` on success, then `if (found) { *outSeg = s; *outNode = nextNode; } return found;` with `s`
+  declared above the loop (146 -> 112). The success stores and `mov al,1` still come out as their own tail.
+- MSVC does not CSE `g_roadSegs[next].m_track` (scaled-index addressing `[ebx*8+0x60ea30]`) with `s->m_track`
+  (`s = &g_roadSegs[next]`, `[ebx+4]`). The game reads the node flags through the index form at the loop head
+  and re-reads `s->m_track->m_nodes` at the latch after a read-only callee (IsRacerIdFree 0x18E2A0; rocallee
+  SAME-RO); ours, with both through `s`, kept the head's pointer across the call: write the head read in the
+  index form (112 -> 87). Same symptom as esc408's RoadLinkReaches 0x178630 latch re-read (untested there).
+- `int dir = !flag;` before `nodes = m_track->m_nodes;` gave the game's entry (`xor eax,eax; test bl,bl; sete al`)
+  and moved our `this` out of EAX (87 -> 72).
+- A third harness call site (the game has three) changed nothing here: the convention came from the body.
+
+**An inline float helper that returns its modified argument (`h = Boost(h, s)`) costs a fresh XMM for whatever
+follows; one that updates the caller's variable through a reference keeps it in place.** CMenuInput::Update
+0x19A10 (src/game/game_009.cpp): after StickBoost the game clamps h in XMM1 itself (`movaps xmm1,xmm0` in the
+-1 arm); ours copied h to XMM0 before the branch, which pushed every later XMM number up by one. `static inline
+void StickBoost(float &digital, float stick)` called as `StickBoost(h, sx);`: 109 -> 28. Also: the second clamp
+written `if (v < -1 || v > 1) v = v < -1 ? -1 : 1;` re-tests; the game's is `if (v < -1) v = -1; else if (v > 1)
+v = 1;` with both arms tail-merged through one constant register (154 -> 109).
+
+**Not solved (notes in the source):** FeTextRectsB 0x1C4FA0 152 (n and ctx swap EAX and the arg slot); the
+FormatWithText-style ordering items of 0x9D580/0x8E8D0 were not reached; Func_2A180 0x2A180 155: removing the
+`volatile` from the mode param puts mode in ESI as in the game but loses the game's four -1 registers (166), and
+a payload store loop (197) fully unrolls through one register; CNetSession::Func_1B7AB0 0x1B7AB0 153: the game
+hoists `mov dl,1` and tests `test byte [m],dl` / clears `and byte [m],0xfe` in memory (untried lead: the test
+written against a non-constant mask variable).
+

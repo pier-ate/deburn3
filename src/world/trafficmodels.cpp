@@ -1868,7 +1868,7 @@ void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
     }
 }
 
-// FUNCTION: 0x001a6a30 (NONMATCHING node/link arrive in EDX/ECX and the loop schedule differs (orig spills the mask early, type in EDI, path/ParamAt arg order); tried: int/uchar type locals, mask/type order, do-while, ParamAt hoisted)
+// FUNCTION: 0x001a6a30 (NONMATCHING esc408 163 -> 101: ParamAt written inside SpawnOnLink's argument list (the game pushes arg[2]..nodeValue, calls ParamAt, then pushes t) and the mask computed from ev->type before c0 (game `cmp byte [esi+0x18],4` on memory); left: the game computes the mask early and spills it ([esp+0x1c], frame 0x10 vs ours 0xc), its zero register EBX doubles as i (`cmp byte [ebp+9],bl`, inc ebx) with sch in EBP, ours zero in EBP, sch in EBX; tried esc408: `int i = 0` at the top with `numAll > i` (138); earlier: int/uchar type locals, mask/type order, do-while, ParamAt hoisted)
 void __stdcall FlushLink(CRoadNode *node, int link)
 {
     CLinkSchedule *sch = (CLinkSchedule *) node->m_30[link];
@@ -1879,10 +1879,12 @@ void __stdcall FlushLink(CRoadNode *node, int link)
             int i = 0;
             do {
                 CLinkEvent *ev = &sch->events[i];
+                int mask = ((ev->type != 4) - 1) & 0xB;
                 int c0 = ev->type;
-                int mask = ((c0 != 4) - 1) & 0xB;
-                float t = path->curve.ParamAt(ev->param);
-                g_trafficSystem.SpawnOnLink(c0, ev->key[0], ev->key[1], mask, ev->m_08, ev->m_0C, path, t, nodeValue, node->m_times[link][c0], ev->arg[0], ev->arg[1], ev->arg[2]);
+                // ParamAt inside the argument list: the game pushes arg[2]..nodeValue, calls it, then pushes t (esc408)
+                g_trafficSystem.SpawnOnLink(c0, ev->key[0], ev->key[1], mask, ev->m_08, ev->m_0C, path,
+                                            path->curve.ParamAt(ev->param), nodeValue, node->m_times[link][c0],
+                                            ev->arg[0], ev->arg[1], ev->arg[2]);
                 i++;
             } while (i < sch->numAll);
         }
