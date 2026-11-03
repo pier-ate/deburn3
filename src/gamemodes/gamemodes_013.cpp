@@ -1658,7 +1658,13 @@ struct CSessionSnapView
     int        fB0;                     // +0xB0
 };
 
-// FUNCTION: 0x0002af10 SyncSnapshotToSession (NONMATCHING register allocation: orig keeps numLocal=EDX/numRemote=EAX, indexes the snapshot arrays by EAX*8 and walks only the session pointers, and builds state as sete/lea; ours strength-reduces the snapshot arrays too and uses neg/sbb; volatile flag matches the stack byte; tried: plain bool, volatile bool, cached numLocal/numRemote/f18, !changed ?: / 10+2*!changed / if-else state, reversed compares)
+// FUNCTION: 0x0002af10 SyncSnapshotToSession (NONMATCHING register allocation: orig keeps numLocal=EDX/numRemote=EAX, indexes the snapshot arrays by EAX*8 and walks only the session pointers, and builds state as sete/lea; ours strength-reduces the snapshot arrays too and uses neg/sbb; volatile flag matches the stack byte; tried: plain bool, volatile bool, cached numLocal/numRemote/f18, !changed ?: / 10+2*!changed / if-else state, reversed compares.
+// esc385: BEHAVIOUR FIX f18 is a full int (the game compares and stores the dword at 0x64B2A0; the old
+// `unsigned short` local truncated it): 106 -> 108. Session walked by pointer locals `r`/`fl` with the
+// snapshot indexed by i (a/b in int locals, stores a, b, changed, flag) gives the game's [eax*8+abs]
+// snapshot indexing and lea esi/add ecx walkers, but adds an EBX zero register over the whole function
+// (push 0, changed=false, fB0, the guard, g_752D30...): 150, 142 with the walkers in the for-init. Kept the
+// indexed form.)
 // Mirrors the buffered snapshot's header into the session; whatever changed decides the race state
 // (10 = changed, 12 = unchanged). The race clock is restarted on the way out.
 void SyncSnapshotToSession()
@@ -1674,7 +1680,7 @@ void SyncSnapshotToSession()
         s->numRemote = numRemote;
         s->fB0 = 0;
     }
-    unsigned short f18 = g_snapshot.hdr.f18;
+    int f18 = g_snapshot.hdr.f18;
     if (s->f08 != f18 || s->f0c != g_snapshot.hdr.f1c) {
         s->f08 = f18;
         changed = true;

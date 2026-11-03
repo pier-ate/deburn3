@@ -9194,3 +9194,64 @@ Unpack call site. 0x615D0: swapping the flagB arms is 99 (was 60).
   load through a param pointer; placed before the char store it stays put. The game has it after the char store and
   not sunk; no source order reproduces that (7 tries, 8-26).
 
+## esc385: per-arm copies that tail-merge pick the constant register; header-row tables (2026-11-03)
+
+- **A merged tail written once costs its constant uses.** C_vt_003AB5C0::Slot0 0xCBA80: the game keeps 0 in EDX for
+  the whole function (`xor edx,edx; cmp al,dl` on the first bool, `cmp byte [m_31],dl`, `mov [m_30],dl`, palette
+  store), ours hoisted 3 (`mov edx,3; cmp eax,edx` on the switch bound, m_30/m_31 = 3 through dl). The game's
+  step-image swap (texture, palette 0, size) sits in one block after two arms (`if (m_31 == 0) {..} else if (m_31 < 0)
+  {..}`); we wrote it once after the arms. Written out in BOTH arms (each with its own `CVec2 sz(w, h)`, a
+  `CFeImageCtx *` over +0x20 for texture/palette, `m_10->size = sz`), the copies tail-merge into the game's single
+  block but count their zero twice, which tips the register to 0: 105 -> 76 (the CVec2 local alone, written once:
+  the size moves through int stack round trips as in the game) -> MATCH. Same lever as esc375 (counted before tails
+  merge), here on a goto-shaped join: a `goto place` / shared-tail in our source is a hint that the original
+  duplicated it.
+- **Rows of a table with header rows: loop over the table index.** Func_B1EA0 0xB1EA0: the game's row loop tests
+  `lea eax,[shown+2]; cmp eax,2` and keeps `shown+2-2` as the trip count. The screen's row tables (cells +0x40
+  stride 0x190, texts +0xB10 stride 0x14, callbacks +0xD38 stride 0x3C, icons +0xBA0 stride 0x20) have two header
+  rows, and the leaderboard fills rows 2..shown+1: `for (row = 2; row < shown + 2; row++, first++)` with each
+  base written from the table start (`self + 0x90 + row * 0x190` etc.), not a 0-based row with the third row's
+  address folded in: 105 -> 79. `first++` in the for header rather than the body end: 75 -> 23 (it moves the
+  first-store to after the pointer increments, as the game). An if-chain the game ends with `cmp edi,4; jne` is
+  `else if (col == 4)`, not `else` (79 -> 75). Declaration order of the pointer locals sets the setup order
+  (texts first = cells set up first: 23 -> 19). Left: the order of the strength-reduced pointer increments.
+- **Behaviour fix: a truncating local.** SyncSnapshotToSession 0x2AF10 read the snapshot's f18 into an
+  `unsigned short` local (movzx word) where the game compares and stores the dword at 0x64B2A0: now `int`
+  (106 -> 108; correct code first). A session array walked by pointer locals while the global is indexed by i
+  gives the game's `[eax*8 + abs]` indexing (ours otherwise strength-reduces the global to a pointer difference
+  from the session pointer), but added an EBX zero register: 150, reverted.
+- **Negative.** AILanePoint 0x175390: the game re-reads lane->m_track and g_roadSegs[id].m_track after each store to
+  pt/link/next (they behave as address-taken); `next` written through a forceinline out-pointer helper: 125 and it
+  broke the MATCHing caller AILaneOffset 0x1754B0 (a convention change in the callee), reverted. Set2DScissor
+  0x1C8510: rect stores in the game's x1, x2, y1, y2 order 115, `volatile int zero` (the game's cmovl from a memory
+  zero) 123; kept 108.
+
+## esc386: a loop's separate down-counter, re-read tests that block constant propagation, first-use XMM params
+
+- **Separate down-counter (`dec eax; jne` on a stack slot) next to an index the body uses as a value** (CInput::Poll
+  0x21A50: the port is pushed for Open and indexes active[]): write the loop with its own counter,
+  `int port = 0; for (int n = kNumPads; n != 0; n--, port++)`; a plain `for (port < 4)` compares the index
+  (`cmp ebx,4; jl`) and keeps it in a register. 81 -> 25.
+- **A redundant test the game keeps** (`cmp eax,2; jne; test eax,eax; je; cmp [esi+4],eax`) where ours folds it and
+  compares against the constant (`cmp [esi+4],2`): the later tests re-read the member (`state == 2 &&
+  ports[port].state != 0 && dev->m_type == ports[port].state`). The load is CSE'd into the same register, but the
+  constant known from `state == 2` is not propagated into the other expression. 25 -> 6 (same family as esc384's
+  re-read through the member).
+- **A member read once into a callee-saved register before a virtual call** and used after it (`[edi+ebx*4+0x80]`
+  after Close()): a local (`int dp = devices[port].port;`), not a re-read after the call. 102 -> 81.
+- **Real-body stand-in for a stack-`this` callee.** PollDevices 0x1B57E0 takes `this` on the stack and returns
+  `ret 4`; Poll's `push edi` before the call is that argument, not a callee-save (Poll's epilogue pops only
+  ESI/EBP/EBX). The old stand-in (g_fp3() + member reads) took this=ESI, and LTCG moved Poll's own `this` to EAX.
+  Copying the matched body (src/cg1/input/pad.cpp) into the stand-ins, with the XInput library functions as native
+  stdcall stand-ins in `harness/profile/profile_003.xinput.nogl.cpp`, gives Poll this=EDI: 111 -> 102.
+- **A float param the game passes in XMMn that ours pushes: use it in the callee's first statement.**
+  BoostFlameEdge 0x48C00 (x in XMM2 per convprobe; ours pushed it as a 4th stack dword): `float x6 = x * 6.0f;`
+  as the first statement, its later use reads x6. The caller DrawBoostFlames 0x4AE40 went 106 -> 71 (three pushes
+  + `movss xmm2,[ebp+0xc]` as the game); the callee itself 956 -> 971 (net -20; both NONMATCHING). Same idea as
+  esc374's first-statement store, for a real body.
+- **Statement order for FindListener 0x1CA270:** reading `pos` after the set pointers gives the game's loaded count
+  (ECX) and other (ESI): 109 -> 90; the distances summed in statements: 88.
+- **Negative.** 0x3FA20: two locals for gm+0x580 (the game's two slots) 138-148, worse than 103. 0x1632E0: pointer
+  or byte-offset index forms for the inlined BlendKeys 113, base pointer read first 108 (not kept). 0x1B24A0,
+  0x1C35B0, 0x4AE40 slot roles: declaration orders change nothing or get worse.
+

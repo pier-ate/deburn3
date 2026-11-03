@@ -200,7 +200,7 @@ static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int co
 }
 
 extern CVec4 g_feItemColour;  // 0x00557880
-// FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (NONMATCHING the prologue, empty-list prompt, MMX Min, the draw/text callbacks and the tail match in shape; the row loop differs in register homes: the game counts `lea eax,[shown+2]; cmp eax,2` and keeps the column index in EDI with the text-row pointer spilled and the callback pointer in EBX, ours keeps the column in ESI and the text pointer in EDI, so the per-column address chains shift; tried: per-column callback address vs row base with constant offsets, cell/text/callback bases at the game's 0x3B0/0xB40/0xDC0 with negative offsets, loop from r=2 to shown+2 (worse))
+// FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (NONMATCHING esc385 105 -> 19: the rows are table rows 2..shown+2 of the screen's row tables (cells +0x40, texts +0xB10, callbacks +0xD38, icons +0xBA0, the first two rows are the header) in a `for (row = 2; row < shown + 2; row++, first++)` (first++ in the header, not the body: 75 -> 23), the fifth arm is `else if (col == 4)` (the game tests it), texts declared before cells (setup order). Left: only the end-of-row strength-reduced pointer increments: game cells, icons, texts, callbacks then first; ours texts, cells, icons, callbacks. Tried: icon pointer declared at the top (after cells 30, after cb 24), `first++, row++` (71: cells first but first++ moves in, esi reload at loop head); earlier: per-column callback address vs row base, bases at 0x3B0/0xB40/0xDC0 with negative offsets, a do-while over `left`)
 // Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
 // prompt and returns false; otherwise it clamps the list view and (re)opens the list widget.
@@ -226,15 +226,13 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
         return false;
     }
     int shown = Min(5, RankQueryCount(g_netSession.m_lobby.m_rankQuery));
-    int left = shown;
-    int row = 0;
-    if (shown > 0) {
-        do {
+    {
+        for (int row = 2; row < shown + 2; row++, first++) {
             for (int col = 0; col < 5; col++) {
                 char field[0x20];
-                char *cells = self + 0x3B0 + row * 0x190;
-                unsigned short **texts = (unsigned short **)(self + 0xB40 + row * 0x14);
-                void **cb = (void **)(self + 0xDC0 + row * 0x3C);
+                unsigned short **texts = (unsigned short **)(self + 0xB18 + row * 0x14);
+                char *cells = self + 0x90 + row * 0x190;
+                void **cb = (void **)(self + 0xD48 + row * 0x3C);
                 if (col == 0) {
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 0, first, field, 0x20);
@@ -276,8 +274,8 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
                     Utf8ToUnicode(field, texts[1], 0x20);
                     cb[5] = (void *)DrawFeCellFitB;
                     cb[6] = (void *)FeDrawCellText;
-                } else {
-                    char *icon = self + 0xBE0 + row * 0x20;
+                } else if (col == 4) {
+                    char *icon = self + 0xBA0 + row * 0x20;
                     RawAt<int>(icon, 8) = 0;
                     cb[8] = 0;
                     cb[9] = 0;
@@ -293,9 +291,7 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
                     }
                 }
             }
-            row++;
-            first++;
-        } while (--left);
+        }
     }
     g_widgetMgr.m_w49D0.Func_ED6C0();
     CFeListPos *view = (CFeListPos *)(self + 0xEDC);

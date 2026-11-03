@@ -167,11 +167,10 @@ static float s_cba80_startX = 220.0f;   // 0x570B10 (xcu_snapshot.bin)
 static float s_cba80_stepX  = 65.0f;    // 0x570B1C
 static float s_cba80_rate   = 2.5f;     // 0x570B44
 
-// FUNCTION: 0x000cba80 ?Slot0@C_vt_003AB5C0@@UAEXH@Z (NONMATCHING)
-// Structure and every constant agree; the game keeps zero in EDX (cmp [m_31],dl) where we use test al,al,
-// does not hoist the switch bound 3 into a register, calls CVec4::operator= out of line once
-// (c = m_0c->colour) and has the m_31 > 0 re-position as a Place with stack round trips. Tried: CVec4 c;
-// c = x (movaps now like the game), colour.v store, CVec2 operator- pos form, signed m_30.
+// FUNCTION: 0x000cba80 ?Slot0@C_vt_003AB5C0@@UAEXH@Z
+// esc385 (105 -> MATCH): the step's image swap is written out in BOTH arms (texture, palette 0 through
+// CFeImageCtx, size from a CVec2 local): the two copies tail-merge, but each counts its palette zero first,
+// which gives the game's EDX zero register in place of our hoisted 3.
 // Slot 0 (per frame; `arg` is the float frame time passed as its bits): a four-state fade of the
 // text line and the two arrow images (0 fade in, 1 hold, 2 fade out, 3 re-arm and step to the
 // next position, m_31 counts the steps).
@@ -235,24 +234,20 @@ void C_vt_003AB5C0::Slot0(int arg)
         m_30 = 0;
         m_2c = 0.4f;
         m_31--;
-        int tex;
-        float w, h;
         if (m_31 == 0) {
-            w = 180.0f;
-            h = 90.0f;
-            tex = *(int *)((char *)&g_carSlots + 0x6A8);        // 0x4646C0
+            CVec2 sz(180.0f, 90.0f);
+            CFeImageCtx *img = (CFeImageCtx *)&m_10->invSize;
+            img->texture = *(CTexture **)((char *)&g_carSlots + 0x6A8);        // 0x4646C0
+            img->palette = 0;
+            m_10->size = sz;
         } else if (m_31 < 0) {
             m_31 = 3;
-            w = 80.0f;
-            h = 40.0f;
-            tex = *(int *)((char *)&g_carSlots + 0x6A4);        // 0x4646BC
-        } else
-            goto place;
-        ((int *)m_10)[0x30 / 4] = tex;
-        ((int *)m_10)[0x34 / 4] = 0;
-        m_10->size.x = w;
-        m_10->size.y = h;
-    place:
+            CVec2 sz(80.0f, 40.0f);
+            CFeImageCtx *img = (CFeImageCtx *)&m_10->invSize;
+            img->texture = *(CTexture **)((char *)&g_carSlots + 0x6A4);        // 0x4646BC
+            img->palette = 0;
+            m_10->size = sz;
+        }
         float x = (m_31 == 0) ? 320.0f : s_cba80_startX - (float)(m_31 - 1) * s_cba80_stepX;
         CFeSpriteDef *s10 = m_10;
         CVec2 a10(x, s_textY);
