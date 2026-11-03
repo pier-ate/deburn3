@@ -9436,3 +9436,42 @@ Four MATCHes (0x121F80, 0x109BB0, 0x1D4C0 and, via twins, the pair rule), three 
   are identical (65). Note that `variants.py` prints differing-line counts, not scores: read the score from its
   saved `build/variants/<tu>/*.out` (`diff: score` above the target's line).
 
+## esc393: fieldcheck.py --args (constant call arguments); the esc391 leads closed (2026-11-04)
+
+A correctness round over the leads esc391 left, plus a new check for wrong constant arguments.
+
+- **`python tools/fieldcheck.py --args`** (tests: `tools/test_fieldcheck.py` class Args). For each NONMATCHING function
+  with a harness DLL: the direct E8 calls of both sides, our targets mapped to game VAs by name (symbols.csv and the
+  TU's annotations, through `retslot.resolve`), paired per callee in order, only for callees with the same number of
+  sites on both sides. Per site the constants set up in the 16 straight-line instructions before the call: `push imm`
+  (up to the callee's ret-N argument count) and the closest register immediates (`mov r,imm`, `mov r8,imm`,
+  `xor r,r`, `or r,-1`), with image addresses masked. The windows of every `jmp` that lands inside the call's window
+  are pooled in (tail-merged arms `push a; jmp L; ... push b; L: call`), and pushes and register immediates are
+  pooled together, so a stand-in whose convention differs (stack vs registers: D3DDevice_CreateSurface2 in
+  0x1A9C50/0x40B90) still compares. Sites whose constant set also occurs on the other side are dropped (block order:
+  0x1839E0 switch arms). Reported: both sides have a constant the other lacks, or, with equal constants and an equal
+  push count, a position holds two different constants (the `order` row: esc382's `(1,false)` for `(0,true)`).
+  Output build/reports/argcheck.tsv, about a minute tree-wide.
+- Result at HEAD: 929 functions, 12 rows in 5 functions, no bug. False-positive classes: callee-saved registers the
+  game reuses across consecutive calls (render_006 0x33740 BlurSlotSet: ESI/EDI not reloaded when the value repeats),
+  a register constant that is not an argument (0xC1BD0 `xor ebx,ebx` kept for byte stores), callee sites inlined or
+  merged differently (0xB7A30 SetPromptText), `_chkstk` sizes (frame size), and a value ours computes where the game
+  pushes the folded constant (0xEFF90 `labelBits` = 68.0f bits; 0xE1CA0 `-g_k3A69B4` = -0.2f, now written `-0.2f`,
+  score unchanged 164). A one-sided mode (either side has an extra constant) gave 185 rows in 109 functions, all
+  sampled rows window artefacts (constants pushed more than 16 instructions before the call, or our harness address
+  range swallowing a sound-id dword 0x12F79E00: our image range is now base + 16 MB); not exposed as an option.
+- **Dead temporaries look like missing constants.** constset's game-only floats in 0x186E70 (2500.0: `if (lensq <=
+  2500) s = sqrtss(lensq)` stored to [esp+0x1C] and overwritten by the loop counter at 0x18703E) and 0x185360 (-1.0:
+  `Clamp(0 - dot(car+0x170, row0), -1, 1)` stored to [esp+0xC] and never read, 0x185DC1) are dead computations the
+  game keeps because they go through address-taken temporaries (the `lea r,[esp+k]; movss [r],x` pattern): matching
+  leads (add the dead helper call), not behaviour bugs.
+- **Writable statics vs literals.** 0x171E30 CalculateSteerAngle: the game's 2.4/8.1 slew limits are function statics
+  with a guard word (0x754B2C bits 1/2) initialised at first call from .rdata (0x3895AC, 0x3A2AB0), and its gains
+  are .data globals (0x41A508/0x41A50C/0x41A510, never written elsewhere); ours has constant-initialised statics and
+  `static const` gains. Same values, so not a bug; a matching lead (dynamic initialiser, non-const globals).
+- constset --str at HEAD (14 functions): no bug. Classes: a writable global standing for a literal (profile_002
+  0x1EFE0/0x1F450 g_defaultRecordName L"#@|^" at .data 0x3C83D4; 0x1AA100), float-valued .data variables whose bytes
+  read as text when the game stores their address (vehicleaudio 0x137F50 'ff&?' = &g_vehicleSoundTwoPlayerSelf
+  0.65f, 0x13B480, 0xBCBA0, 0x7C210 [0x4036A4], 0x5FD30), the documented ellipsis literal of 0x1C4030, immediates
+  vs a static table (0xCE2B0).
+

@@ -3453,7 +3453,7 @@ void CB3SatNavComponent::Func_E1CA0(float dt)
     if (!m_isVehicle && m_8e4 == 3)
         f = g_fe_39F530[FindTrackIndex(GetEventTrack(GetEventMember(*(int *)((char *)this + 0x300), 0)))] * g_k3A69B4;
     else
-        f = -g_k3A69B4;
+        f = -0.2f;      // esc393: the game pushes the folded constant (push 0xBE4CCCCD at 0xE1EDF)
     (*(SUiPanel **)((char *)this + 0x22C))->Init(&origin, &scale, &tint, f, count, list);
     *(bool *)((char *)this + 0x290) = false;
 }

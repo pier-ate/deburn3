@@ -5909,3 +5909,7 @@ address,name,kind,convention,confidence,source,notes
 0x004A2F70,g_feOpenPivot,data,CVec2,low,esc309,OpenOnlineScreen98E80 ShowTextPanel arg
 0x0056E914,g_feOpenUnused,data,float,low,esc309,OpenOnlineScreen98E80 ShowTextPanel float arg
 0x00398B94,g_k398B94,data,-,medium,esc335,21.0f read by 0xEFC60 (element of an unnamed .rdata float table at 0x398B80: 4 2 0 0 26 21 26 46 414 27 23 455)
+0x00754B28,s_aiSteerSlewUp,data,float,medium,esc393,CalculateSteerAngle 0x171E30 function static (2.4 from .rdata 0x3895AC at first call; guard 0x754B2C bit 0)
+0x00754B24,s_aiSteerSlewBack,data,float,medium,esc393,CalculateSteerAngle 0x171E30 function static (8.1 from .rdata 0x3A2AB0 at first call; guard 0x754B2C bit 1)
+0x00754B2C,s_aiSteerSlewGuard,data,int,medium,esc393,init-guard bits of the two CalculateSteerAngle statics 0x754B28/0x754B24
+0x0041A508,g_aiCounterSteerOppSign,data,float,medium,esc393,1.0; CalculateSteerAngle 0x171E30 gain when angle and yaw rate differ in sign

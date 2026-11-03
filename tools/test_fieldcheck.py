@@ -207,5 +207,47 @@ class AbsSets(unittest.TestCase):
                          [("g_frontEndRequest", [0x1C], [])])
 
 
+class Args(unittest.TestCase):
+    """(esc393) --args: constant call arguments per paired call site."""
+
+    @staticmethod
+    def site(hexcode, npush, img):
+        ins = insns(hexcode)
+        k = max(n for n, i in enumerate(ins) if i.mnemonic == "call")
+        return [(ins[k].address, fieldcheck.call_consts(ins, k, npush, img))]
+
+    def test_swapped_constant_args_found(self):
+        # esc382's class: ours F(1, false) where the game has F(0, true) - same constants, other positions
+        g = self.site("6a01 6a00 e800000000", 2, ORIG_IMG)       # push 1; push 0; call  -> F(0, 1)
+        o = self.site("6a00 6a01 e800000000", 2, NEW_IMG)        # push 0; push 1; call  -> F(1, 0)
+        rows = fieldcheck.arg_diffs(g, o)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][2][0], "order")
+
+    def test_wrong_constant_found(self):
+        g = self.site("6a03 50 e800000000", 2, ORIG_IMG)
+        o = self.site("6a04 50 e800000000", 2, NEW_IMG)
+        self.assertEqual([(r[2], r[3]) for r in fieldcheck.arg_diffs(g, o)], [([3], [4])])
+
+    def test_tail_merged_arms_are_pooled(self):
+        # `push 1 / jmp L / push 2 / L: call` vs the arms in the other order: the same two constant sets
+        g = self.site("6a01 eb02 6a02 e800000000", 1, ORIG_IMG)
+        o = self.site("6a02 eb02 6a01 e800000000", 1, NEW_IMG)
+        self.assertEqual(fieldcheck.arg_diffs(g, o), [])
+
+    def test_register_convention_in_ours_is_quiet(self):
+        # game CreateSurface2(0x40, 0x20, 1, 6) on the stack; our stand-in takes three args in registers (usage in EDX
+        # from EDI): game-only {1} with nothing ours-only is not a finding
+        g = self.site("6a06 6a01 6a20 6a40 e800000000", 4, ORIG_IMG)
+        o = self.site("6a06 8bd7 b820000000 b940000000 e800000000", 4, NEW_IMG)
+        self.assertEqual(fieldcheck.arg_diffs(g, o), [])
+
+    def test_block_order_of_sites_is_quiet(self):
+        # two sites F(x, 1) / F(x, 0) laid out in the other order (0x1839E0 switch arms)
+        g = self.site("6a01 51 e800000000", 2, ORIG_IMG) + self.site("6a00 52 e800000000", 2, ORIG_IMG)
+        o = self.site("6a00 e800000000", 2, NEW_IMG) + self.site("6a01 e800000000", 2, NEW_IMG)
+        self.assertEqual(fieldcheck.arg_diffs(g, o), [])
+
+
 if __name__ == "__main__":
     unittest.main()

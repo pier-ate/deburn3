@@ -862,6 +862,180 @@ def main_absset(a, jobs, orig, orig_img, starts):
     print("%d functions, %d object rows -> %s" % (nfun[0], len(rows), os.path.relpath(out, ROOT)))
 
 
+ARG_WIN = 16
+
+
+def _arg_norm(v, img_range):
+    """An immediate as a comparable constant: addresses of the image (masked by the harness) become 'A'."""
+    v &= 0xFFFFFFFF
+    return "A" if img_range[0] <= v < img_range[1] else v
+
+
+def _arg_window(ins, k, npush, img_range):
+    """Constants set up in the straight-line window before ins[k] (a call or a jmp into the call's window):
+    `push imm` (up to npush; a push of a register counts as a position) and the closest register immediates
+    (mov r,imm / mov r8,imm / xor r,r / or r,-1). Returns (Counter of values with addresses dropped, the pushes in
+    argument order: value, 'A' or None for a non-constant push)."""
+    out, seen, plist = collections.Counter(), set(), []
+    j = k - 1
+    while j >= 0 and k - j <= ARG_WIN:
+        i = ins[j]
+        m = i.mnemonic
+        if m in ("call", "ret", "jmp") or m.startswith("j"):
+            break
+        ops = i.op_str
+        if m == "push":
+            if len(plist) < npush:
+                mm = re.fullmatch(r"(-?0x[0-9a-f]+|\d+)", ops)
+                v = _arg_norm(int(mm.group(1), 0), img_range) if mm else None
+                if v is not None and v != "A":
+                    out[v] += 1
+                plist.append(v)
+            j -= 1
+            continue
+        try:
+            _, wr = i.regs_access()
+            w = {i.reg_name(r) for r in wr} - {"esp", "eflags"}
+        except Exception:  # noqa: BLE001
+            w = set()
+        imm = None
+        mm = re.fullmatch(r"(e[a-d]x|e[sd]i|ebp|[a-d]l), (-?0x[0-9a-f]+|\d+)", ops)
+        if m == "mov" and mm:
+            imm = (mm.group(1), int(mm.group(2), 0))
+        elif m == "xor":
+            mm = re.fullmatch(r"(\w+), (\w+)", ops)
+            if mm and mm.group(1) == mm.group(2):
+                imm = (mm.group(1), 0)
+        elif m == "or":
+            mm = re.fullmatch(r"(e\w\w), (0xffffffff|-1)", ops)
+            if mm:
+                imm = (mm.group(1), -1)
+        if imm and imm[0] not in seen:
+            v = _arg_norm(imm[1], img_range)
+            if v != "A":
+                out[v] += 1
+        seen |= w
+        j -= 1
+    return out, plist
+
+
+def call_consts(ins, k, npush, img_range):
+    """(esc393) Constant arguments of the direct call ins[k]: (value Counter, pushes or None). The Counter pools the
+    call's own window and the window of every `jmp` that lands inside it (tail-merged argument set-ups:
+    `push a / jmp L` ... `push b / L: call`), pushes and register immediates together, so a callee whose convention
+    differs between the game and our stand-in (stack vs register args) still compares. The pushes (argument order)
+    are given only when no arm merges in."""
+    lo = k
+    while lo > 0 and k - lo < ARG_WIN and not (ins[lo - 1].mnemonic in ("call", "ret", "jmp")
+                                               or ins[lo - 1].mnemonic.startswith("j")):
+        lo -= 1
+    a0, a1 = ins[lo].address, ins[k].address
+    c, plist = _arg_window(ins, k, npush, img_range)
+    for j, i in enumerate(ins):
+        if j != k and i.mnemonic == "jmp" and i.operands and i.operands[0].type == capstone.x86.X86_OP_IMM \
+                and a0 <= i.operands[0].imm <= a1:
+            c.update(_arg_window(ins, j, npush, img_range)[0])
+            plist = None
+    return c, plist
+
+
+def arg_diffs(gsites, osites):
+    """(esc393) Paired call sites of ONE callee in one function: gsites/osites = [(site, (Counter, pushes))] in address
+    order. Sites whose constants (and push order) occur on the other side are dropped (block order may differ); the
+    rest pair in order. A pair is reported when BOTH sides have a constant the other lacks, or, same constants, when
+    both have the same number of pushes and a position holds two different constants (`F(1, false)` for the game's
+    `F(0, true)`): [(gsite, osite, game_only, ours_only)] (for the order case the two push lists)."""
+    def key(c):
+        # the push order only matters (and only keys) when a site pushes two or more constants
+        order = tuple(v for v in (c[1] or ()) if isinstance(v, int))
+        return tuple(sorted(c[0].items(), key=str)), order if len(order) >= 2 else None
+
+    def rest(mine, other):
+        pool = collections.Counter(key(c) for _, c in other)
+        out = []
+        for s, c in mine:
+            if pool[key(c)]:
+                pool[key(c)] -= 1
+            else:
+                out.append((s, c))
+        return out
+    out = []
+    for (gs, (gc, gp)), (os_, (oc, op)) in zip(rest(gsites, osites), rest(osites, gsites)):
+        g, o = gc - oc, oc - gc
+        if g and o:
+            out.append((gs, os_, sorted(g, key=str), sorted(o, key=str)))
+        elif not g and not o and gp is not None and op is not None and len(gp) == len(op) and any(
+                isinstance(x, int) and isinstance(y, int) and x != y for x, y in zip(gp, op)):
+            out.append((gs, os_, ["order"] + list(gp), ["order"] + list(op)))
+    return out
+
+
+def main_args(a, jobs, orig_img):
+    """(esc393) --args: constant call arguments per paired call site (callee mapped by name, as retslot.py)."""
+    import callsiteaudit as ca
+    import retslot as rs
+    cs = ca.new_cs()
+    game = ca.Game(cs)
+    names = rs.build_names()
+    rows, nfun = [], 0
+    for rel, outdir, _, bad in jobs:
+        tu = rel.replace("\\", "/")
+        if not os.path.exists(os.path.join(ROOT, "src", tu)):
+            continue
+        dll = ca.Dll(tu, outdir)
+        if not dll.ok:
+            continue
+        new_img = (dll.tva & ~0xFFFFFF, (dll.tva & ~0xFFFFFF) + 0x1000000)   # not 0x2000000: sound ids 0x12F79E00
+        ann = ca.annotated(tu)
+        local = {va: (deco, name) for va, deco, name, _ in ann}
+        for va, deco, name, _ in ann:
+            if bad is not None and va not in bad:
+                continue
+            n, sym = dll.count(deco, name)
+            if n is None:
+                continue
+            oins, gins = dll.func_ins(cs, sym), game.func_ins(va)
+            if not oins or not gins:
+                continue
+            nfun += 1
+            calls = lambda ins: [(k, i.operands[0].imm) for k, i in enumerate(ins)
+                                 if i.mnemonic == "call" and i.bytes[0] == 0xE8 and i.operands]
+            gcalls, ocalls = calls(gins), calls(oins)
+            tmap = {}
+            for t in {t for _, t in gcalls}:
+                cands = ([local[t]] if t in local else []) + list(names.get(t, []))
+                for de, nm in cands:
+                    sy = rs.resolve(dll, de, nm)
+                    if sy:
+                        tmap[dll.syms[sy]] = t
+                        break
+            gby, oby = collections.defaultdict(list), collections.defaultdict(list)
+            for k, t in gcalls:
+                gby[t].append(k)
+            for k, t in ocalls:
+                if t in tmap:
+                    oby[tmap[t]].append(k)
+            for t, gks in gby.items():
+                oks = oby.get(t, [])
+                if not oks or len(oks) != len(gks):
+                    continue                 # unpaired, or inlined/merged differently: order pairing unreliable
+                npush = game.argbytes(t) // 4
+                gs = [(gins[k].address, call_consts(gins, k, npush, orig_img)) for k in gks]
+                os_ = [(oins[k].address, call_consts(oins, k, npush, new_img)) for k in oks]
+                for g_site, o_site, g, o in arg_diffs(gs, os_):
+                    rows.append((va, tu, t, rs.pretty(t, names), g_site, o_site, g, o))
+    out = os.path.join(ROOT, "build", "reports", "argcheck.tsv")
+    fmt = lambda vs: " ".join(hex(v) if isinstance(v, int) else str(v) for v in vs)
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write("va\ttu\tcallee\tcallee_name\tgame_site\tours_site\tgame_only\tours_only\n")
+        for va, tu, t, nm, gsite, osite, g, o in rows:
+            line = "%#x\t%s\t%#x\t%s\t%#x\t%#x\t%s\t%s" % (va, tu, t, nm, gsite, osite, fmt(g), fmt(o))
+            fh.write(line + "\n")
+            print(line)
+    print("%d functions, %d call-site rows in %d functions -> %s"
+          % (nfun, len(rows), len({r[0] for r in rows}), os.path.relpath(out, ROOT)))
+
+
 def resolve_symbol(name, syms):
     cand = [s for s in syms if name in s]
     if len(cand) > 1 and name in syms:
@@ -885,6 +1059,9 @@ def main():
                          "of alignment -> build/reports/absset.tsv")
     ap.add_argument("--loose", action="store_true",
                     help="with --absset: also objects where only one side has extra offsets")
+    ap.add_argument("--args", action="store_true",
+                    help="(esc393) constant call arguments (push imm + register immediates, tail-merged arms pooled) "
+                         "per call site paired by callee and order, game vs ours -> build/reports/argcheck.tsv")
     ap.add_argument("--kinds", nargs="*", default=[], help="only these finding kinds (FIELD FIELDR IMM FLOAT ABSFIELD ABSSYM)")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "fieldcheck.tsv"))
     ap.add_argument("--top", type=int, default=40, help="functions listed on stdout")
@@ -920,6 +1097,8 @@ def main():
             jobs.append((rel, outdir, None, bad))
     if a.absset:
         return main_absset(a, jobs, orig, orig_img, starts)
+    if a.args:
+        return main_args(a, jobs, orig_img)
     funcs, nfun = [], 0
     shifts = collections.Counter()      # our symbol -> ABS findings classed `shift` (esc389)
     for rel, outdir, _, bad in jobs:
