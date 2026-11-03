@@ -284,43 +284,54 @@ extern float g_debugColour[4];          // 0x005A7F90 (xyz random per surface id
 
 // The CRGBA::Set copy (0x11F10) is called out of line here.
 #pragma inline_depth(0)
-// FUNCTION: 0x00116a10 (NONMATCHING close: same instruction mix, but the game keeps three CVec4 copies at [esp+0x20..0x40] distinct from the colour temp at [esp+0x10] (frame 0x44, ours 0x34: our a copy takes [esp+0x10], the colour temp's slot, so a/b/c are not live together with col) and hoists 0.0254 into XMM3 for the three y additions with a different store order; tried: separate col local first, col declared before/after a,b,c, col per-use blocks (90, worse), a,b,c in an inner block, a,b,c copy-assign `a = tri->v0` (148, worse), CVec4 p[3] array (worse), local vertex count, hoisted lift constant, forceinline/macro for the random step; suspect: the game's a/b/c copies are live across the colour sets, our allocator frees a's slot early; best score 84)
+// FUNCTION: 0x00116a10 (NONMATCHING close: same instruction mix, but the game keeps three CVec4 copies at [esp+0x20..0x40] distinct from the colour temp at [esp+0x10] (frame 0x44, ours 0x34: our a copy takes [esp+0x10], the colour temp's slot, so a/b/c are not live together with col) and hoists 0.0254 into XMM3 for the three y additions with a different store order; tried: separate col local first, col declared before/after a,b,c, col per-use blocks (90, worse), a,b,c in an inner block, a,b,c copy-assign `a = tri->v0` (148, worse), CVec4 p[3] array (worse), local vertex count, hoisted lift constant, forceinline/macro for the random step; suspect: the game's a/b/c copies are live across the colour sets, our allocator frees a's slot early; best score 84; esc373 84 -> 57: the sibling 0x116520's statement order (`y += 0.0254f` in place, stores y,z,x / x,z,y / x,z,y: 67) and the three copies as members of ONE local aggregate (`struct STri3 { CVec4 a, b, c; } p;`): MSVC packs separate CVec4 locals by liveness (col reused a's slot), an aggregate is one unit, so col gets its own slot and the frame is the game's 0x44 (57); a `CVec4 p[3]` array also gives 0x44 but calls the vector constructor iterator (126); col in an inner block: neutral (kept, as the sibling); left: the x87 fmul of the colour scale scheduled before the add/add pair (game after) and the b/c lift adds scheduled later than the game's)
 // WalkMesh callback of the streamed-mesh debug pass: queues one triangle lifted 0.0254 above the
 // surface, in a random colour per surface id, and flushes the queue past 61 vertices.
 bool StreamDebugCallbackTris(SDebugTri *tri)
 {
-    CVec4 col;
     if (tri->m_68 != g_debugVertCountB) {
         g_debugVertCountB = tri->m_68;
         g_debugColour[0] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
         g_debugColour[1] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
         g_debugColour[2] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
     }
-    CVec4 a, b, c;
-    a.v = tri->v0.v;
-    b.v = tri->v1.v;
-    c.v = tri->v2.v;
+    struct STri3 { CVec4 a, b, c; } p;
+    p.a.v = tri->v0.v;
+    p.b.v = tri->v1.v;
+    p.c.v = tri->v2.v;
+#define a p.a
+#define b p.b
+#define c p.c
     int n = g_debugVertCount;
-    const float lift = 0.0254f;
 #define V ((SDebugVert *)g_debugVerts)
-    V[n].x = a.x;
-    V[n].y = a.y + lift;
+    a.y += 0.0254f;
+    b.y += 0.0254f;
+    c.y += 0.0254f;
+    V[n].y = a.y;
     V[n].z = a.z;
+    V[n].x = a.x;
     V[n + 1].x = b.x;
-    V[n + 1].y = b.y + lift;
     V[n + 1].z = b.z;
+    V[n + 1].y = b.y;
     V[n + 2].x = c.x;
-    V[n + 2].y = c.y + lift;
     V[n + 2].z = c.z;
-    float k = 1.2f;
-    col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
-    V[n].colour.Set(col);
-    k = 1.0f;
-    col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
-    V[n + 1].colour.Set(col);
-    k = 0.8f;
-    col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
-    V[n + 2].colour.Set(col);
+    V[n + 2].y = c.y;
+    float k;
+    {
+        CVec4 col;
+        k = 1.2f;
+        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
+        V[n].colour.Set(col);
+        k = 1.0f;
+        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
+        V[n + 1].colour.Set(col);
+        k = 0.8f;
+        col.v = _mm_mul_ps(*(const __m128 *)g_debugColour, _mm_load1_ps(&k));
+        V[n + 2].colour.Set(col);
+    }
+#undef a
+#undef b
+#undef c
     n += 3;
     g_debugVertCount = n;
     if (n > 0x3D) {

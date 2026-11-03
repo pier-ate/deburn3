@@ -97,7 +97,11 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
     }
 }
 
-// FUNCTION: 0x000f1320 (NONMATCHING constant/zero register scheduling and local slot order (anchor/pivot swapped) differ; tried: CVec2 vs CVec2f locals, declaration order, half as if/ternary, y first)
+// FUNCTION: 0x000f1320 ?MoveBar@CB3VSelectComponent@@QAEXM@Z
+// esc373 (84 -> MATCH): the driver now links the real SetupBar 0xFB810 (net_005 include, as the AB588/AB4C8
+// drivers do; the stand-in had anchor/pivot in ECX/EDX, swapped); body: `half = 0` declared after `base` (zero in
+// XMM5 from the top), `width = diff + 640` named early, `x = diff * -0.5f` before the centred test, `if` (not
+// ternary) for half, pivot constructed after the test (0.5 loaded late, pivot.x stored last).
 void CB3VSelectComponent::MoveBar(float t)
 {
     C558Data &d = *(C558Data *)m_data;
@@ -105,12 +109,16 @@ void CB3VSelectComponent::MoveBar(float t)
     CFeSpriteDef *item = d.sprites[idx];
     float top = item->size.x + g_fe_572148;
     float base = d.width * 2.0f + g_fe_572168;
+    float half = 0.0f;
     t = (top - base) * t + base;
     float diff = t - top;
-    float half = d.centred ? item->size.x * 0.5f : 0.0f;
-    CVec2 anchor(diff * -0.5f - half, (d.itemH + 2.0f) * (float)idx + d.y);
+    float width = diff + 640.0f;
+    float x = diff * -0.5f;
+    if (d.centred)
+        half = item->size.x * 0.5f;
     CVec2 pivot(0.0f, 0.5f);
-    d.bar->SetupBar(&anchor, &pivot, d.width, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
+    CVec2 anchor(x - half, (d.itemH + 2.0f) * (float)idx + d.y);
+    d.bar->SetupBar(&anchor, &pivot, d.width, t, (const CVec4 *)g_feCameraTarget, width);
 }
 
 // FUNCTION: 0x000f1db0 (NONMATCHING loop counter counts up with cmp 9 in the game (ours dec/jne) and register swap (ecx/edx) in the 2nd-layer Free; first free matches; tried: layer locals, l2/l3 locals, pointer walk, do-while, char counter)

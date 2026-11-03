@@ -94,19 +94,12 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
     g_sink[15] = src[2] + dst[1];       // the real body leaves EAX/EDX clobbered
 }
 
-// 0xFB810: this on the stack, width=XMM1, pivot=ECX, anchor=EDX, ret 0x10.
-void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float a, float b,
-                              const CVec4 *colour, float width)
-{
-    CONV_STACK(a); CONV_STACK(b); CONV_STACK(colour);
-    CVec2 al(1.0f, 2.0f);               // the game's SetupBar holds an 8-aligned local
-    g_psink[0] = &al;
-    g_fsink[1] = width;                 // esc352: on the stack (game XMM1); the XmmBusy1 form scored 0xF1320 84 -> 89
-    g_fsink[2] = pivot->x + anchor->y;
-    g_clob();
-    g_fsink[3] = a + b + colour->x;
-    g_sink[1] = (int)this;
-}
+// 0xFB810 SetupBar: this on the stack, width=XMM1, pivot=ECX, anchor=EDX, ret 0x10. esc373: the real
+// body (net_005, MATCH) as in the C_vt_003AB588/AB4C8 drivers; the old stand-in took anchor=ECX, pivot=EDX.
+float g_barHeight;
+void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
+#define B3_NET005_DRAWFEBAR_STANDIN 1
+#include "../../../src/net/net_005.cpp"
 
 
 CB3VSelectComponent g_w558;
