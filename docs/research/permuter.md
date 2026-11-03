@@ -21,7 +21,9 @@ python tools/permuter.py track/gamedata 0x2d530 --out build/permuter_dev --no-ad
 
 - `<tu>` can be `src/world/trafficmodels.cpp`, `world/trafficmodels` or just `trafficmodels` if that name is unique.
 - `--jobs` defaults to `os.cpu_count()`. `--restart N` (default 40) sets how many non-improving steps a worker
-  takes before it restarts from the best pool. `--report-every S` sets the interval between progress lines.
+  takes before it restarts. `--restart-orig P` (default 0.5) is the chance a restart starts from the original
+  body instead of the best pool, and `--sideways P` (default 0.02) the chance a worker accepts a strictly worse
+  variant (see [How it works](#how-it-works)). `--report-every S` sets the interval between progress lines.
 - `--out DIR` writes somewhere other than `build/permuter/`, for example to experiment while a batch runs.
   `--no-precheck` builds every variant without the static checks, and `--no-adapt` keeps the mutator weights
   fixed. Both exist for comparisons; see [Build failures](#build-failures-type-aware-mutators-2026-10-03).
@@ -110,9 +112,16 @@ below).
 A variant that fails to compile or link is discarded and counted. A worker accepts a variant whose score is
 **equal or better** than its current one, so the search can drift across neutral changes. A strictly better
 score becomes the global best. Variants that tie the global best join a best pool of up to 16. After `--restart`
-non-improving steps, or at random 1% of the time, a worker restarts from a random member of the best pool. A
-variant that grows past 1.6× the original token count is dropped. Every new best is printed and written to
-`best.cpp`, and the history is kept.
+non-improving steps, or at random 1% of the time, a worker restarts. A variant that grows past 1.6× the original
+token count is dropped. Every new best is printed and written to `best.cpp`, and the history is kept.
+
+**Restart base and sideways acceptance (tools1103, 2026-11-03).** A restart starts from the original body with
+probability `--restart-orig` (default 0.5), otherwise from a random member of the best pool (`--restart-orig 0`
+is the old behaviour). decompdecomp's permuter alternates its base the same way (best vs start); its notes say
+climbing from the best alone left 9 near misses stuck at 45, and alternating matched all of them in 12 s. A
+worker also accepts a strictly worse variant with probability `--sideways` (default 0.02; 0 = off), so it can
+leave a plateau it has exhausted without a full restart. Both live in `search.py` (`accept()`,
+`Search.restart_base()`; tests in `tools/test_permuter_mutators.py`).
 
 ## Scoring (`harness.py --score <va>`)
 
@@ -161,13 +170,42 @@ codes are unchanged.
 | `param_to_local` | 2 | Copy a parameter into a local, at the top or before its first use, and use the copy (SendBytesChat, `r3_cg1`) |
 | `and_split` | 3 | `if (a && b) S` ↔ `if (a) if (b) S`; `if (a \|\| b) S` → `if (a) S else if (b) S` |
 | `swap_else_if` | 3 | Swap two adjacent arms of an else-if chain |
-| `access_form` | 2 | `&X[i]` → `X + i`, `X[i]` → `*(X + i)`, `p->f` → `(*p).f` |
-| `access_simplify` | 2 | The reverse: `(*p).f` → `p->f`, `*(X + i)` → `X[i]`, `(X + 0)` → `X` |
+| `access_form` | 2 | `&X[i]` → `X + i`, `X[i]` → `*(X + i)`, `p->f` → `(*p).f` / `p[0].f`, `X[i].f` → `(X + i)->f` / `(&X[i])->f` (the last three after decomp-permuter's perm_struct_ref) |
+| `access_simplify` | 2 | The reverse: `(*p).f` / `p[0].f` → `p->f`, `(X + i)->f` / `(&X[i])->f` → `X[i].f`, `*(X + i)` → `X[i]`, `(X + 0)` → `X` |
 | `drop_unused` | 1 | Delete a local that is never read (when its initialiser has no call) |
 | `merge_locals` | 3 | Use one local for two same-type locals with disjoint live ranges: the second declaration goes (its initialiser becomes an assignment), its uses take the first name. Also `for (T j = ...)` -> `for (a = ...)` (esc46: 0x79BF0, 0x79DB0) |
 | `split_local` | 3 | The inverse: a later `x = E;` (or `__asm fstp x` / `mov x, reg`) whose old value is dead from there on starts a new local `T x_0 = E;`; `for (x = E; ...)` -> `for (T x_0 = E; ...)` when x is not read after the loop |
 | `scope_local` | 3 | Narrow a local's scope: wrap its declaration and all its uses in a new `{ }` block, move the declaration into the inner block holding every use, or into the `for` header that is its only use (esc46 0x159C90; esc47 0x1868A0, 0xCD350) |
 | `hoist_local` | 3 | The inverse: move a block-scoped or `for`-header local to the function's leading declarations (initialiser -> assignment; renamed when the name is used elsewhere) |
+
+**Ported from decomp-permuter (tools1103, 2026-11-03; `permuter_core/mutate_ported.py`).** Low default
+weights (1-2); the adaptive weights raise the ones that build and improve. Each follows the semantics of the
+named `perm_*` function in decomp-permuter's `randomizer.py`, restricted to rewrites the mutator can show keep
+the meaning (plain locals, no store to what an expression reads in between, no call between a memory read and
+its new use, known equal types). None touches an `__asm` statement.
+
+| Name | Weight | What it does |
+|---|---|---|
+| `pad_local` | 1 | Carry one int/float operand through a new array local: `T pad0[k]; pad0[0] = E;` and `pad0[0]` at the use (perm_pad_var_decl). A plain unused local is dropped by VC7.1 /O2: `int pad0;`, `int pad0 = 0;` and an unused 16-byte struct all compiled to the same code as none (build/agent_tools1103/pad), while a used struct copy kept a 16-byte frame slot |
+| `remove_local` | 1 | Remove a local that only copies another variable of the same type (`T y = x;`, neither written afterwards) and use x (the copy form of perm_remove_var) |
+| `refer_to_var` | 2 | `v = E; ... E ...` → `v = E; ... v ...`: reuse a variable that already holds E. (decomp-permuter's perm_refer_to_var adds a dead `if (v) {}` instead, which /O2 deletes; this is the inverse of expand_expr) |
+| `expand_expr` | 2 | `v = E; ... v ...` → `... (E) ...` at one later read; the variable stays (perm_expand_expr) |
+| `split_assignment` | 1 | `a = b op c;` → `a = b; a = a op c;` (or `a = c; a = b op a;` for a commutative op), also from `T a = b op c;` (perm_split_assignment) |
+| `duplicate_assignment` | 1 | Repeat an idempotent `x = E;` right after itself (perm_duplicate_assignment) |
+| `self_assignment` | 1 | `x = x;` or `x += 0;` after a store to local x (perm_add_self_assignment) |
+| `float_literal` | 1 | `1.0f` ↔ `1.0` ↔ `1.f`, `0.5f` ↔ `.5f` (perm_float_literal; dropping the `f` makes a double, a real type change the score judges) |
+| `factor_mult` | 1 | `a * b * c` ↔ `a * (b * c)`; `x * 12` → `x * 3 * 4` (perm_factor_mult) |
+| `factor_shift` | 1 | `x << k` ↔ `x * 2^k` for integer x, never `>>` (signed division rounds differently) (perm_factor_shift's MSVC counterpart) |
+
+Not ported: `perm_add_mask`, `xor_zero`, `mult_zero`, `sameline`, `empty_stmt`, `dummy_comma_expr` (no-ops
+/O2 folds before register allocation; they matter for IDO/GCC) and `perm_inline` (changes the set of functions
+LTCG sees). Applicability over 200 parsed vehicle/physics functions (10 tries each, no type database):
+pad_local 51%, duplicate_assignment 57%, self_assignment 67%, float_literal 47%, expand_expr 12.5%,
+split_assignment 12%, factor_mult 7%, factor_shift 3%, remove_local 2.5%, refer_to_var 0% (it fires after
+expand_expr or introduce_temp leave a recomputed expression). Smoke run, 180 s, 3 workers, 0x119C00
+(vehicle/playercarrumble, score 1, busy machine: 270 variants): split_assignment 5 built (4 accepted),
+duplicate_assignment 6 (4), self_assignment 3 (3), float_literal 2 (2), no build failures; adapted weights
+0.6-0.8; no improvement.
 
 New temporaries get the expression's declared type when it can be worked out, and otherwise the mutation isn't
 made. There is no fallback to `int`, and no `auto`, which VC 7.1 lacks. The typer (`Ctx.guess` in
