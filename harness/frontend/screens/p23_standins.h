@@ -156,7 +156,7 @@ bool CB3BackgroundComponent::Open(int mode)
 #ifdef P23_EF170
 #include "frontend/C_vt_003AB4C8.h"
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     SS_NEED();
@@ -168,6 +168,7 @@ void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float cen
     g_ssSink[4] = (int)body + (int)this;
     g_ssClob();
     g_ssSink[5] = (int)this;
+    return true;
 }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC (`on` is a full int).
 void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)

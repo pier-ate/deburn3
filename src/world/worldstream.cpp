@@ -484,7 +484,27 @@ released :
     return true;
 }
 
-// FUNCTION: 0x0019d100  (NONMATCHING: register allocation: the game spills the loop offset j and the near-table cursor to the stack and keeps the far/near flag in BL; this build keeps j in EBX and spills the flag. Convention, loops, ReadyA/ReadyB expansions and the Abs asm match)
+// maths.h's AbsInt with the asm on a local copy of the argument (esc395): the copy is the stack-homed
+// variable, so the caller's own value stays in a register and is stored only at the call.
+inline int AbsIntCopy(int x)
+{
+#if defined(_M_IX86)
+    int t = x;
+    int r;
+    __asm {
+        mov     eax, t
+        cdq
+        xor     eax, edx
+        sub     eax, edx
+        mov     r, eax
+    }
+    return r;
+#else
+    return x < 0 ? -x : x;
+#endif
+}
+
+// FUNCTION: 0x0019d100  (NONMATCHING esc395 125 -> 82: `bool distant` set in each arm (the game's BL flag: 104), AbsIntCopy (asm on a local copy, so `offset` stays in EDI and is stored only at the call: 86), `entry++` before `j += 0xA9` in the for header (82); left: ours caches m_numA/m_numB in EDI across the slot % and ReadyA/ReadyB checks where the game re-reads [esi+8]/[esi+0xc] every time, and the e/diff registers of the inner loop (game: diff ECX, e EDX); `signed char offset`: 107. Older note: register allocation: the game spills the loop offset j and the near-table cursor to the stack and keeps the far/near flag in BL; this build keeps j in EBX and spills the flag. Convention, loops, ReadyA/ReadyB expansions and the Abs asm match)
 // Links the ring around the current block: for each of the current geometry block's 17 neighbour
 // records, finds the matching record of the block at m_48, then fills the near-block tables
 // (geometry, lighting, lighting table) with the blocks that neighbour maps to.
@@ -516,15 +536,15 @@ void CWorldStream::Link()
     memset(m_near[1], 0, sizeof (m_near[1]));
     memset(m_near[2], 0, sizeof (m_near[2]));
     SStreamBlock **entry = m_near[0];
-    for (int j = 0; j < kStreamLinks * 0xA9; j += 0xA9, entry++) {
+    for (int j = 0; j < kStreamLinks * 0xA9; entry++, j += 0xA9) {
         int offset = ((signed char *) m_1C4)[j + 0x12A];
         const char *link = (const char *) m_1C8 + 0x12B;
         for (int e = 0; e < kStreamLinks; e++, link += 0xA9) {
             if (offset - delta == link[-1]) {
                 if (link[0] == 1) {
                     SStreamBlock *geometry = 0;
-                    short distant = false;
-                    if (AbsInt(offset) > 4) {
+                    bool distant;
+                    if (AbsIntCopy(offset) > 4) {
                         distant = true;
                     } else {
                         int slot = ((signed char *) m_1C4)[j + 0x12A] + m_curA;
@@ -533,6 +553,7 @@ void CWorldStream::Link()
                         }
                         slot %= m_numA;
                         geometry = ReadyA(slot);
+                        distant = false;
                     }
                     int slot = ((signed char *) m_1C4)[j + 0x12A] + m_curB;
                     if (slot < 0) {

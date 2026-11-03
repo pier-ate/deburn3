@@ -998,7 +998,7 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
     *out = spr.size;
 }
 
-// FUNCTION: 0x001c3db0 (NONMATCHING esc216: 147 -> 126 with `CVec2 scaled;` declared then assigned (as 0x1c3750);structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
+// FUNCTION: 0x001c3db0 (NONMATCHING esc395 (score 126 unchanged): every game local sits 0x10 higher than ours (its lowest 16 bytes unused: a 16-byte object we lack, esc378 class) and pivot is in callee-saved EBX; `CVec4 tint;` declared then assigned: 137. esc216: 147 -> 126 with `CVec2 scaled;` declared then assigned (as 0x1c3750);structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
 // Draws a styled cell's string (set A) at pos + offset * cell pivot, transformed by xf like DrawFeIcon:
 // the sprite is set up in place (as FeDrawCellTextA does), then scaled, offset and tinted (clamped to
 // white) and drawn through its own callback. The third argument is unused.

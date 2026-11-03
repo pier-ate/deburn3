@@ -51,7 +51,7 @@ CTextBank   *g_textBank;
 float        g_fe_572104[9];
 void *volatile g_escapeBE84[] = { &g_textBank, g_fe_572104, g_widgetMgrStorage };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     ONL_ALIGNED_FRAME();
@@ -63,6 +63,7 @@ void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float cen
     g_onlSink[4] = (int)body + (int)this;
     g_onlClob();
     g_onlSink[5] = (int)this;
+    return true;
 }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
 void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)

@@ -2011,7 +2011,11 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsig
     return false;
 }
 
-// FUNCTION: 0x001a03f0 (NONMATCHING body shape right (Min out of line, ClampF inlined into the dead arg slots, same branches) but register homes differ: orig laneCars=EBX, path=EBP, idx=EDI; mine idx=EBX, laneCars=EBP, path=EDI plus a 0xFF constant in DL and a spill of laneCars; tried: inline_depth(0)+forceinline ClampF, hand-asm clamp, idx-before-laneCars, no CONV_STACK(path), path copy local, selfIdx local, ahead locals)
+// FUNCTION: 0x001a03f0
+// esc395 123 -> MATCH: each neighbour link store goes through trafficlight.h's GetTrafficCar after the
+// explicit 0xFF test (its redundant null check keeps the `add reg,0x63DCB0` pointer unfolded; in the
+// second/third arms the pointer is taken before the self->ahead store), the distance pair through an
+// element pointer (the game's dead `lea`), `j` declared before the firstCar test, and the last loop indexed.
 // Puts the car on the lane of `path` at path parameter `param` (lateral offset `offset`) and links it into
 // the lane's car list, ordered by path parameter.
 bool CTrafficRoute::Place(int mode, CTrafficPath *path, float param, float offset)
@@ -2026,8 +2030,8 @@ bool CTrafficRoute::Place(int mode, CTrafficPath *path, float param, float offse
     self->path = path->m_47;
     self->m_flags |= 0x10;
     if (idx > 0) {
-        CDistanceEntry *entries = path->curve.m_table->entries;
-        self->m_20 = entries[idx].distance - entries[idx - 1].distance;
+        CDistanceEntry *e = &path->curve.m_table->entries[idx];
+        self->m_20 = e->distance - e[-1].distance;
     } else {
         self->m_20 = path->curve.m_table->entries[idx].distance;
     }
@@ -2039,7 +2043,7 @@ bool CTrafficRoute::Place(int mode, CTrafficPath *path, float param, float offse
             unsigned char next = other->ahead;
             self->ahead = next;
             if (next != 0xFF)
-                g_trafficCars[next].behind = self->m_49;
+                GetTrafficCar(next)->behind = self->m_49;
             self->behind = other->m_49;
             other->ahead = self->m_49;
             for (int j = idx; j >= 0; j--) {
@@ -2057,8 +2061,9 @@ bool CTrafficRoute::Place(int mode, CTrafficPath *path, float param, float offse
         }
         unsigned char next = other->ahead;
         if (next != 0xFF) {
+            CTrafficCar *n = GetTrafficCar(next);
             self->ahead = next;
-            g_trafficCars[next].behind = self->m_49;
+            n->behind = self->m_49;
         } else {
             self->ahead = 0xFF;
         }
@@ -2067,16 +2072,18 @@ bool CTrafficRoute::Place(int mode, CTrafficPath *path, float param, float offse
         return true;
     }
 noCar:
-    if (path->firstCar != 0xFF) {
-        self->ahead = path->firstCar;
-        g_trafficCars[path->firstCar].behind = self->m_49;
+    unsigned char first = path->firstCar;
+    int j = idx;
+    if (first != 0xFF) {
+        CTrafficCar *f = GetTrafficCar(first);
+        self->ahead = first;
+        f->behind = self->m_49;
     }
     path->firstCar = self->m_49;
-    for (int j = idx; j >= 0; j--) {
-        unsigned char *slot = &laneCars[path->laneBase + j];
-        if (*slot != 0xFF)
+    for (; j >= 0; j--) {
+        if (laneCars[path->laneBase + j] != 0xFF)
             break;
-        *slot = self->m_49;
+        laneCars[path->laneBase + j] = self->m_49;
     }
     return true;
 }

@@ -9550,3 +9550,48 @@ Seven 121-124 near-misses; five moved a lot, none matched (harness evidence only
    g_textBank load hoisted above the `held` test (the game loads it per arm in ECX/EAX); 0xDF6E0's
    LayoutBase result coalesced into the EBX zero register.
 
+## esc395: guarded accessors keep element pointers unfolded; asm on a local copy; re-read call arguments (2026-11-04)
+
+Seven targets; 0x1A03F0 MATCH, five improved (EF170 89 -> 30, 0x19A7C0 124 -> 64, 0x19D100 125 -> 82,
+0x13B270 126 -> 45), 0x1C3DB0 and 0x76FD0 unchanged. No MATCH lost (per-function compare of
+build/progress.json before/after over the 18 TUs re-scored).
+
+1. **An element pointer the game builds with `add reg, imm32` and then stores through `[reg+off]`, where
+   ours folds `[reg+abs+off]`, comes from a header accessor with its own sentinel check.** CTrafficRoute::Place
+   0x1A03F0 writes `g_trafficCars[next].behind` three times; the game computes `lea; shl 4; add ecx,0x63DCB0;
+   mov [ecx+0x44],dl` each time. trafficlight.h's `GetTrafficCar(i)` (`if (i == 0xFF) return 0; return
+   &g_trafficCars[i];`) called after the explicit `if (next != 0xFF)` test gives exactly that: the
+   redundant check is threaded away but the pointer stays a value (106 -> 61). A plain pointer local still
+   folds (112 -> 106); `CTrafficCar *n = GetTrafficCar(x); if (n)` keeps an extra pointer `je` (76). Where the
+   game computes the pointer before an intervening store (`movzx; lea; mov [esi+0x45],dl; ...; shl; add`),
+   take it into a local above that store (61 -> 28). The same function: a dead `lea eax,[eax+edi*8]` after
+   `entries[idx] - entries[idx-1]` = an element pointer (`e->distance - e[-1].distance`, 112 -> 106); a
+   `mov edx,edi` copy of the loop start placed before an earlier branch = the loop variable declared above
+   that branch (`int j = idx;` then `for (; j >= 0; j--)`, 28 -> 14); `lea eax,[ecx+ebx]; cmp byte [eax],0xff`
+   = the indexed form `arr[base + j]` at both uses, not a `slot` pointer local (14 -> MATCH).
+2. **Inline asm on a helper's parameter makes the caller's variable stack-homed from its definition; asm on a
+   local copy inside the helper does not.** Link 0x19D100 keeps `offset` in EDI through the inner loop and
+   stores it to the asm slot only in the found branch; maths.h's AbsInt (asm names `x`) merged `x` with
+   `offset` and stored it at the load. A worldstream-local `AbsIntCopy` (`int t = x; __asm mov eax, t`) gave
+   the game's shape (104 -> 86). Before that, a `short` flag spilled to the stack where the game keeps BL =
+   `bool`, false set in the else arm after the call (125 -> 104). maths.h's AbsInt is unchanged (0xE3140 needs
+   the merged form).
+3. **A call argument the game reloads from a global array at the push is written as that expression.**
+   UpdateRacerSounds 0x13B270 pushes `mov edx,[esi*4+0x73A1A8]` (g_raceState.racers[i]) for Set's first
+   argument; passing the `racer` local kept it live in a callee-saved register, which pushed EBX and hoisted
+   the constant 1 into it for three compares. `slot->Set((int)g_raceState.racers[i], ...)`: 113 -> 45. Same
+   function: the game reads the 2^-16 pool const (`g_k384208`, not a literal) and a `x * 0.5f + 0.5f` the
+   compiler reassociated (esc384) split as `f = (..) * 0.5f; (f + 0.5f) * layer` (126 -> 113).
+4. **Variables in a nested block after a statement's temporary share its slot.** DrawShadow 0x19A7C0's frame
+   was 0x20 too big: the game puts the LookAt result temp at the same slot as the two CMoveSegments. Moving the
+   segments (and the call) into an inner `{ }` block after the `m2 = LookAt(...)` statements gave frame 0xbc
+   (120 -> 87). Also: `strength * 2.0f * (10.0f / 3.0f)` folds to one multiply; the game's two `mulss` need
+   `s2 = strength * 2.0f;` as its own statement (124 -> 120); MinF argument order follows the game's slot
+   order (`MinF(age * 0.8f, 1.0f)`).
+5. EF170 (merge item from esc392): the bool return with every stand-in changed gave 89 -> 85; `text =
+   g_feTextHeap; g_feTextHeap += 6;` (the game's `mov eax,ecx; add ecx,0xc`) 85 -> 45; `i++` before `item++`
+   45 -> 30.
+6. Not reproduced: 0x1C3DB0 has every local 0x10 higher than ours and the pivot pointer in callee-saved EBX
+   (a 16-byte object we lack, esc378 class; `CVec4 tint;` then assign 137); 0x13B270's
+   `comiss xmm6(eps),[abs]; jae` (ours loads the Abs slot: `g_k384208 < Abs(..)` still compiles as `abs > eps`).
+

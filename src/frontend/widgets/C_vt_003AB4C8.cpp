@@ -246,11 +246,11 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
     n->size = p;
 }
 
-// FUNCTION: 0x000ef170 ?Func_EF170@CB3VOptionsSelectComponent@@QAEXPBUSMenuHeader@@MPBUSMenuBody@@@Z (NONMATCHING esc392 121 -> 89: FePopBlock returns an explicit 0 for an empty free list (the game's `jne pop; xor eax,eax; jmp stores`); the game returns bool (`mov al,1`): declaring it bool + `return true;` measured 89 -> 85 but needs the header and the 10 harness stand-ins changed together (merge item, not applied); left: the body param loaded at entry (game: after the m_0A/m_0B stores), the first rect's `add eax,8` placed two stores later in ours, the text-heap bump `mov eax,ecx; add ecx,0xc` (ours lea) and the loop's column-count reload order; earlier tried: layer read at the top, layer read late; AddChild copied from 0x1C1530 as in C_vt_003AB490.cpp)
+// FUNCTION: 0x000ef170 ?Func_EF170@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUSMenuBody@@@Z (NONMATCHING esc392 121 -> 89: FePopBlock returns an explicit 0 for an empty free list (the game's `jne pop; xor eax,eax; jmp stores`); esc395 89 -> 30: returns bool (`mov al,1`; header + 10 stand-ins changed together: 85), `g_feTextHeap += 6` (the game adds to the loaded copy: 45), `i++` before `item++` (30); left: the body param loaded at entry (game: after the m_0A/m_0B stores and the root load; an `item` local copied at the top: no change), the first AddChild's `add eax,8` (n) computed before the colour stores in the game, the h+64 addss placement; older notes: the body param loaded at entry (game: after the m_0A/m_0B stores), the first rect's `add eax,8` placed two stores later in ours, the text-heap bump `mov eax,ecx; add ecx,0xc` (ours lea) and the loop's column-count reload order; earlier tried: layer read at the top, layer read late; AddChild copied from 0x1C1530 as in C_vt_003AB490.cpp)
 // Opens the menu (this=ESI, header=EAX, centreX=XMM1, body on the stack): two root nodes under
 // the front end's root (the item column frame at m_D4, the item parent at m_D8), a label sprite
 // per column entry (SetItem / Func_EF450), the highlight bar (m_D0) and the bar's position.
-void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     int layer = m_layer;
     m_active = true;
@@ -280,19 +280,20 @@ void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float cen
             if (item->kind != 0) {
                 if (item->kind == 5 && m_extra[i] == 0) {
                     unsigned short *text = g_feTextHeap;
-                    g_feTextHeap = text + 6;
+                    g_feTextHeap += 6;
                     m_extra[i] = text;
                     *text = 0;
                 }
                 SetItem(i, false, g_fe_5720F0);
             }
             Func_EF450(i, g_fe_572044, false);
-            item++;
             i++;
+            item++;
         } while (i < ((SMenuHeader *)m_0C)->columns);
     }
     m_D0 = (int)g_feTexDict.Alloc(m_D8, layer);
     MoveBar(0.0f);
+    return true;
 }
 
 // FUNCTION: 0x000ef450

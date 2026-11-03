@@ -19,9 +19,9 @@ public:
     void Slot0(int arg);                // 0xEFF90
     void Release();                     // 0xF0910
     void Init();                        // 0xEF060 (this EAX; called from 0x60784)
-    // 0xEF170 (p13_fe added): this=ESI, header=EAX, centreX=XMM1, body on the stack, ret 4; not
-    // decompiled (include/frontend/menudesc.h).
-    void Func_EF170(const struct SMenuHeader *header, float centreX, const struct SMenuBody *body);
+    // 0xEF170 (p13_fe added): this=ESI, header=EAX, centreX=XMM1, body on the stack, ret 4; returns
+    // true (`mov al,1` at the ret; every caller ignores it: esc395). include/frontend/menudesc.h.
+    bool Func_EF170(const struct SMenuHeader *header, float centreX, const struct SMenuBody *body);
     // 0xEF600: sets an item's value (an index, a number or 0/1); this on the stack, scale in XMM5, ret 0xC.
     // The game's `value` is a full int (the body reads the dword); the callers push the dword they have.
     void SetItem(int item, int on, float scale);

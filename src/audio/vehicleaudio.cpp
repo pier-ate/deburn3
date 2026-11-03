@@ -1337,7 +1337,7 @@ float g_vehicleSoundSpeedLow = 0.6f;            // 0x003EC0D0 low speed bound as
 float g_vehicleSoundSpeedHigh = g_k39CC00;          // 0x003EC0D4
 float g_vehicleSoundLayerMin = 0.5f;            // 0x003EC0D8 layer scale at full speed
 
-// FUNCTION: 0x0013b270 (NONMATCHING first loop, stack slots, calls and compare shapes match; ours hoists the constant 1 into EBX (push ebx; mov ebx,1 for the numLocal>1 and slot==1 compares, 3 uses with the loop increment) where the game compares against literal 1, and lo/hi land in XMM3/XMM2 where the game has XMM2/XMM3; tried: clamp forms, local order, struct of the three Set arguments (fixes the slot order), unsigned char flags, numLocal>=2 (drops EBX but flips the branch))
+// FUNCTION: 0x0013b270 (NONMATCHING esc395 126 -> 45: `g_k384208 < Abs(hi - lo)` (the game reads the 2^-16 pool const: 121), the boost factor split at `* 0.5f` (ours reassociated `x * 0.5 + 0.5` into (x + 1) * 0.5: 113), Set's racer argument re-read from g_raceState.racers[i] (the game reloads it at the push; frees EBX, so the constant-1 hoist is gone: 45); left: the game loads the 2^-16 const into XMM6 and compares it with the Abs slot (`comiss xmm6,[abs]; jae`), ours the other way round (`jbe`); the t/zero XMM0/XMM1 swap; p.load stored first in the game (load/layer/volume source order: 47). Older note: first loop, stack slots, calls and compare shapes match; ours hoists the constant 1 into EBX (push ebx; mov ebx,1 for the numLocal>1 and slot==1 compares, 3 uses with the loop increment) where the game compares against literal 1, and lo/hi land in XMM3/XMM2 where the game has XMM2/XMM3; tried: clamp forms, local order, struct of the three Set arguments (fixes the slot order), unsigned char flags, numLocal>=2 (drops EBX but flips the branch))
 // Updates every racer's engine voice, then drives its sound slot with a volume, the engine load and a layer scale
 // derived from the car's speed between 60% and 85% of its top speed. set = &g_vehicleAudioMgr.m_set.
 void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
@@ -1376,17 +1376,19 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
                     t = lo;
                 else if (t > hi)
                     t = hi;
-                if (Abs(hi - lo) > 1.5258789e-05f) {
+                if (g_k384208 < Abs(hi - lo)) {
                     t = (t - lo) / (hi - lo);
                     ((float *)((char *)set + 0x1E0))[car->m_model->m_layer] = t;
                     p.layer = (g_vehicleSoundLayerMin - 1.0f) * t + 1.0f;
                 }
-                if (car->m_model->m_boosting)
-                    p.layer = ((1.0f - car->m_model->m_boost / g_boostBarSizes[3]) * 0.5f + 0.5f) * p.layer;
+                if (car->m_model->m_boosting) {
+                    float f = (1.0f - car->m_model->m_boost / g_boostBarSizes[3]) * 0.5f;
+                    p.layer = (f + 0.5f) * p.layer;
+                }
                 if (g_raceState.numLocal > 1)
                     p.volume = (*((char *)slot + 0x5E) == 1 ? g_vehicleSoundTwoPlayerSelf : g_vehicleSoundTwoPlayerOther) * p.volume;
             }
-            slot->Set((int)racer, *(int *)&p.volume, *(int *)&p.load, *(int *)&p.layer);
+            slot->Set((int)g_raceState.racers[i], *(int *)&p.volume, *(int *)&p.load, *(int *)&p.layer);
         }
     }
 }

@@ -65,7 +65,7 @@ void *volatile g_be54Esc[] = { &g_feTextHeap, g_netSessionStorageBE54, &g_feCurr
 // 0xCD7F0: this=ECX (kept), calls out.
 bool CB3OnScreenKeyboardComponent::Func_CD7F0() { ((CSsPinned *)this)->Touch(); g_ssSink[10] = 1; return true; }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
     CONV_STACK(body);
     SS_ALIGNED_FRAME();
@@ -77,6 +77,7 @@ void CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float cen
     g_ssSink[4] = (int)body + (int)this;
     g_ssClob();
     g_ssSink[5] = (int)this;
+    return true;
 }
 COnlineScreen3ABE54 g_screenKeyboard;
 

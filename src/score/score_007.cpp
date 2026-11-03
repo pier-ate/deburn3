@@ -119,7 +119,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
 }
 
 
-// FUNCTION: 0x0019a7c0 ?DrawShadow@CScoreShadowCaster@@QAEXPBUCVec4@@MM@Z (NONMATCHING frame 0xdc vs 0xbc: orig shares the LookAt result slot (esp+0x40) with the two segments and holds the 1.0 constant in XMM2 / the car pointer in EAX early; ours keeps the LookAt result in its own slot (esp+0xa0), loads 1.0 into XMM1, and copies the x/k arguments into temps before the pushes; operations and order otherwise as the original; tried: separate matrix m + rows copy, m2 = LookAt() directly, x as a single in-place variable, MinF chain)
+// FUNCTION: 0x0019a7c0 ?DrawShadow@CScoreShadowCaster@@QAEXPBUCVec4@@MM@Z (NONMATCHING esc395 124 -> 64: `strength * 2` its own statement (the game multiplies twice, ours folded 2 * 10/3: 120), the segments in an inner block after the m2 statements (the LookAt temp shares their slots: frame 0xbc as the game, 87), the car's ground height read before k (68), MinF(age * 0.8f, 1.0f) operand order (game slot order), a.to before a.from (64); left: the game loads a.from into XMM1 before the m2.row[3] stores (a.from read above the row[3] lines: 73; a CVec4 `from` local: 150), b.to.z indexes with a copy of car in ESI (ours the other way round), fade pushed first; esc395 end. Older: frame 0xdc vs 0xbc: orig shares the LookAt result slot (esp+0x40) with the two segments and holds the 1.0 constant in XMM2 / the car pointer in EAX early; ours keeps the LookAt result in its own slot (esp+0xa0), loads 1.0 into XMM1, and copies the x/k arguments into temps before the pushes; operations and order otherwise as the original; tried: separate matrix m + rows copy, m2 = LookAt() directly, x as a single in-place variable, MinF chain)
 // Draws the shadow of the car under the caster: a look-along matrix at the caster's position
 // (lowered by `height`), the car's two tracked points scaled by 1 + 0.4 * age and faded by
 // x = 1 - min(0.8 * age, 1), age = height - car+0x18. Note for readers of the disassembly: LookAt
@@ -128,21 +128,23 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
 // dumping the original's ShadowDrawSegments arguments: a = 1.0/0.99, b = 1.0, c = 0.06).
 void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
 {
-    float k = MinF(1.0f, strength * 2.0f * (10.0f / 3.0f));
-    float age = height - RawAt<float>(car, 0x18);
-    float x = MinF(1.0f, age * 0.8f);
+    float s2 = strength * 2.0f;
+    float ground = RawAt<float>(car, 0x18);
+    float k = MinF(1.0f, s2 * (10.0f / 3.0f));
+    float age = height - ground;
+    float x = MinF(age * 0.8f, 1.0f);
     x = 1.0f - x;
     if (x > 0.0f) {
         CMatrix m2;
         m2 = LookAt(*fwd, up);
         m2.row[3] = pos;
         m2.row[3].y -= height;
-
+        {
         CMoveSegment a;
-        a.from = RawAt<CVec4>(car, 0xE80);
         a.to = RawAt<CVec4>(car, 0xE90);
-        a.from.y = 0.0f;
+        a.from = RawAt<CVec4>(car, 0xE80);
         a.to.y = 0.0f;
+        a.from.y = 0.0f;
         CMoveSegment b;
         b.to = a.to;
         b.from = a.from;
@@ -154,5 +156,6 @@ void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
         b.to = b.to * age;
         b.from = b.from * age;
         ShadowDrawSegments(&a, &b, &m2, x, k, fade);   // ...and fades out (x) as it rises
+        }
     }
 }
