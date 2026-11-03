@@ -112,7 +112,7 @@ class B3Adapter(Adapter):
     def attach(self):
         """The original function's instructions (capstone objects, so not pickled to the worker processes: each
         one rebuilds them here; the shared objects and CRT stub library were built once by setup())."""
-        orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+        orig = Xbe(harness.repo_paths.orig("default.xbe"))     # (a worktree reads the main checkout's orig/)
         starts = harness.original_function_starts()
         va = self.va
         o_end = next((f for f in starts if f > va), None)
@@ -268,6 +268,11 @@ def main():
     ap.add_argument("--seed", type=int)
     ap.add_argument("--apply", action="store_true", help="write an exact MATCH back into src/ (re-checked, restored on regression)")
     ap.add_argument("--restart", type=int, default=40, help="non-improving steps before a worker restarts from the best (40)")
+    ap.add_argument("--restart-orig", type=float, default=0.5,
+                    help="probability a restart starts from the original body instead of the best pool (0.5; 0 = "
+                         "always the best pool, the old behaviour)")
+    ap.add_argument("--sideways", type=float, default=0.02,
+                    help="probability of accepting a strictly worse variant in a worker (0.02; 0 = off)")
     ap.add_argument("--weights", help="override mutation weights, name=w,name=w (0 disables; see --list-mutations)")
     ap.add_argument("--cleanup", type=float, default=-1,
                     help="seconds for the shrink phase after an improvement (default: 25%% of --time, 20-120s; 0 = off)")
@@ -303,7 +308,8 @@ def main():
         return
     opts = Options(time=a.time_per if a.all_nonmatching else a.time, iters=a.iters, jobs=a.jobs, seed=a.seed,
                    restart=a.restart, weights=a.weights, report_every=a.report_every, apply=a.apply,
-                   cleanup=a.cleanup, precheck=not a.no_precheck, adapt=not a.no_adapt, tidy=not a.no_tidy)
+                   cleanup=a.cleanup, precheck=not a.no_precheck, adapt=not a.no_adapt, tidy=not a.no_tidy,
+                   restart_orig=a.restart_orig, sideways=a.sideways)
     if a.all_nonmatching:
         targets = nonmatching_targets(int(a.max_size, 0))
         if a.vas_file:                  # only these VAs, in the file's order (e.g. a near-miss ranking)

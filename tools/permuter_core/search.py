@@ -101,6 +101,12 @@ class Options:
         self.precheck = kw.get("precheck", True)  # static checks before building (check.py)
         self.adapt = kw.get("adapt", True)        # adaptive mutator weights from build failures and improvements
         self.tidy = kw.get("tidy", True)          # tidy pass on an exact match (tidy.py)
+        # restart base: probability of restarting a stale worker from the original body instead of the best pool
+        # (decompdecomp's permute alternates best/start: climbing from the best alone stuck 9 near misses at 45,
+        # alternating matched them all in 12 s)
+        self.restart_orig = kw.get("restart_orig", 0.5)
+        # sideways acceptance: probability of accepting a strictly worse variant as the worker's current one
+        self.sideways = kw.get("sideways", 0.02)
 
 
 SYNC_EVERY = 1.0        # seconds between a worker's statistics reports to the coordinator
@@ -114,6 +120,15 @@ def new_delta():
 
 def mut_row(table, u):
     return table.setdefault(u, dict(proposed=0, failed=0, accepted=0, improved=0, rejected=0))
+
+
+def accept(sc, cur_score, rng, opts):
+    """Hill-climb acceptance: an equal or better score, or (sideways acceptance, opts.sideways) a strictly
+    worse one with a small probability, so a worker can leave a plateau it has exhausted."""
+    if sc <= cur_score:
+        return True
+    p = getattr(opts, "sideways", 0.0)
+    return p > 0 and rng.random() < p
 
 
 def _child_main(adapter, outdir, text, opts, wid, inbox, outq, stop):
@@ -401,7 +416,7 @@ class Search:
             self.t0 = time.time()
             for w in range(o.jobs):
                 self._send(w, ("search", self.best_score, self.best_pool, self.pool_ver, list(self.wts),
-                               self.base_tokens, self.names))
+                               self.base_tokens, self.names, base_score))
             last = time.time()
             while len(self.dead) < o.jobs and not self.stop.is_set():
                 m = self._get(0.25)
@@ -660,7 +675,8 @@ class Search:
         self.last_sync = time.time()
         self.delta = new_delta()
         if cmd[0] == "search":
-            _, self.best_score, self.best_pool, self.pool_ver, self.wts, self.base_tokens, self.names = cmd
+            _, self.best_score, self.best_pool, self.pool_ver, self.wts, self.base_tokens, self.names = cmd[:7]
+            self.orig_score = cmd[7] if len(cmd) > 7 else None     # score of the original body (restart base)
             fn = self._worker
         else:
             _, self.best_tree, self.best_tokens, self.best_score, self.names, self.wts = cmd
@@ -727,7 +743,7 @@ class Search:
                     stop.set()
             elif sc == self.best_score and len(self.delta["equal"]) < 4:
                 self.delta["equal"].append((sc, cand))
-            if sc <= cur_score:
+            if accept(sc, cur_score, rng, o):
                 for u in used:
                     mut_row(self.delta["mut"], u)["accepted"] += 1
                 stale = 0 if sc < cur_score else stale + 1
@@ -735,9 +751,18 @@ class Search:
             else:
                 stale += 1
             if stale > o.restart or rng.random() < 0.01:
-                cur = copy.deepcopy(rng.choice(self.best_pool))
-                cur_score = self.best_score
+                cur, cur_score = self.restart_base(rng)
                 stale = 0
+
+    def restart_base(self, rng):
+        """(tree, score) a stale worker restarts from: the original body with probability opts.restart_orig
+        (when its score is known), else a tree from the best pool."""
+        p = getattr(self.opts, "restart_orig", 0.0)
+        orig = getattr(self, "root0", None)
+        score0 = getattr(self, "orig_score", None)
+        if orig is not None and score0 is not None and p > 0 and rng.random() < p:
+            return copy.deepcopy(orig), score0
+        return copy.deepcopy(rng.choice(self.best_pool)), self.best_score
 
     def write_mut_stats(self):
         """mutators.csv (per-mutator proposed / failed / accepted / improved) and failures.txt (the most common

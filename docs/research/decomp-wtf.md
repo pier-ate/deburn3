@@ -33,6 +33,16 @@ file.
 | `guide/structs.md`, `cpp.md`, `naming.md`, `similarity.md`, `x86.md` | RULES.md: layout recipe in our style (`// +0xNN`, `char p1C[n]`, `m_1C`, CheckSize), constructor member order and inlined base vtable store, cautious naming, look-alike tiers (90%+ start from it, 70-90% reuse the skeleton, note what made one match on its unmatched look-alikes), and no EH in game code (0 SEH prologues, checked). The rest of x86.md (conventions, x87 compares, `_ftol`, switch tables, rep movsd) was already covered. |
 | Lean context | the pack's copy of RULES.md drops the MVP-promotion section and the MVP-loop/final-link one-liners (`mkbatch.worker_rules`): 114 KB to 60 KB, about 13k tokens less in every worker context, re-read on every call. |
 
+### Borrowed later from decomp-permuter and decompdecomp (tools1103, 2026-11-03)
+
+| Idea (their file) | Ours |
+|---|---|
+| decomp-permuter's `perm_*` rewrites (`src/randomizer.py`): pad_var_decl, remove_var, refer_to_var, expand_expr, struct_ref, split/duplicate/self assignment, float_literal, factor_mult/factor_shift | `permuter_core/mutate_ported.py` (low weights, adaptive) and the struct forms in `access_form`/`access_simplify`; the IDO/GCC no-op tricks and perm_inline skipped. permuter.md "Ported from decomp-permuter" |
+| decompdecomp's permute (`app/permute.py`, `_permute`): restart base alternates best vs start | `--restart-orig 0.5` in `Search.restart_base()`, plus 2% sideways acceptance (`--sideways`). permuter.md "Restart base and sideways acceptance" |
+| decompdecomp's `consoles/xbox/xdklib.py` `match_small`: small library functions placed only next to library code already found, 16 rounds | `libmatch.py --small` (2026-11-03: 207 new small library functions, 74 in `.text`, none in progress.py's game range) |
+| look-alike index reused for exact twins | `tools/twins.py` (masked-instruction twins of MATCHes; `--try` builds the twin with the matched body) |
+| convention check before code work (standinaudit/convprobe, ours) | `harness.py --show` `conv` lines and verdict (`tools/convverdict.py`) |
+
 ## Not borrowed, and why
 
 - **Autopilot** (compile every function's machine draft unchanged, keep what matches): it pays on MIPS, where m2c

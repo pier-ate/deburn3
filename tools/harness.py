@@ -571,6 +571,9 @@ def main():
                          "for every target from one build")
     ap.add_argument("--no-datacheck", action="store_true",
                     help="skip the data-operand check of MATCHes (tools/datacheck.py)")
+    ap.add_argument("--no-conv", action="store_true",
+                    help="with --show, skip the calling-convention lines (tools/convverdict.py: game vs ours per target "
+                         "and direct callee, then a verdict line)")
     ap.add_argument("--data-verbose", action="store_true",
                     help="print every data-operand finding (also WRONG? and LIT), not only FLOAT/STR/WRONG")
     args = ap.parse_args()
@@ -633,6 +636,7 @@ def main():
             for ins in func_insns(text[sva - tva:], sva, n_end):
                 print(f"      {ins.address:#x}  {ins.mnemonic} {ins.op_str}")
     matched, data_img = 0, None
+    conv, conv_rows, conv_err = None, [], None
     for va_s, name in targets:
         va = int(va_s, 16)
         cand = [s for s in syms if name in s]
@@ -667,6 +671,22 @@ def main():
         print(f"  {va:#010x} {cand[0]}: {'MATCH' if ok else 'differs'}{cc}")
         for kind, msg in findings:
             print(f"  {va:#010x} DATA? {kind} {msg}")
+        if want_show and not args.no_conv:
+            try:
+                if conv is None:
+                    import convverdict
+                    conv = convverdict.Checker(orig, orig_starts, dll, mapf)
+                conv_rows += conv.rows(va, sva, o, n, matched=ok)
+            except Exception as e:  # noqa: BLE001 - the verdict is advice; it must never change the result
+                conv_err = f"{type(e).__name__}: {e}"
+    if args.show and not args.no_conv and (conv_rows or conv_err):
+        # tools/convverdict.py: game vs our convention per target and paired direct callee (lines start with
+        # "conv", so the status-line parsers of progress.py/tryfn.py/supervisor.py never see them)
+        import convverdict
+        skipped = conv.skipped if conv is not None else 0
+        for line in convverdict.format_rows(conv_rows, skipped):
+            print(line)
+        print(convverdict.verdict(conv_rows, skipped) if conv_rows else f"conv verdict: unavailable ({conv_err})")
     print(f"{matched}/{len(targets)} matched")
     sys.exit(0 if matched == len(targets) else 1)
 
