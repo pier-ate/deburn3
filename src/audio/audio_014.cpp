@@ -223,7 +223,7 @@ void CAmbientLoop::Update()
     }
 }
 
-// FUNCTION: 0x00142990 (NONMATCHING instruction set and registers match; the game emits the CSoundParams default stores interleaved with `push ebx`/the stack-arg load (pan/max/min/volume first, then velocity/sound/flags through EBX), ours schedules most of them before the push; tried: local sound, pos pointer before params, CVec3f copy, field-store order, volume before/after flags)
+// FUNCTION: 0x00142990 (NONMATCHING instruction set and registers match; the game emits the CSoundParams default stores interleaved with `push ebx`/the stack-arg load (pan/max/min/volume first, then velocity/sound/flags through EBX), ours schedules most of them before the push; tried: local sound, pos pointer before params, CVec3f copy, field-store order, volume before/after flags; esc405: the real cause is esc21's dead stores: the game KEEPS every overwritten ctor default (xyz = FLT_MIN, sound 0 via an EBX zero, looped 0, volume/min/max) because params escapes; with the Play stand-in storing params (g_abEscapeParams = params) this function goes 150 -> 50, but 0x147EA0/0x147F90 (same TU, same Play) lose their MATCH (they need the drop), so it was reverted; a `CSoundParams *p = &params` access path is folded (150); next: find what escapes params only here (both Play calls are 0x1CD8D0))
 // Starts the two pitched voices of an ambient loop (the same sound at 2x and 2.05x its rate), at the owner's position.
 void __stdcall AmbientLoopStart(CAmbientLoop *loop)
 {

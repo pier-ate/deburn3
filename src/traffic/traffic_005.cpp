@@ -20,7 +20,7 @@ __forceinline void CB3TrafficVehicle::StartHorn(int i)
     m_hornRacer = (signed char)i;
 }
 
-// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our ApplyNiceOncomingBehaviour 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game ApplyNiceOncomingBehaviour re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; esc228: done (ApplyNiceOncomingBehaviour re-reads m_route, neutral for both); DoTrafficBehaviour' only register param is this, so no declaration order applies: the cause is ApplyNiceOncomingBehaviour's this-on-stack entry (R3f); best score 63; hk3_27 tried: `now` read after the vector loop (85), `reacted` inside the speed block (74), else-nested oncoming call (63, same): all no better; esc343: StartHorn __forceinline (the game expands it in both callees) 63 -> 60 and DoTraffic now takes this in EAX (convprobe SAME); left: Oncoming takes this in EDI (game ESI) so ours copies this to EBX/EDI, now XMM2 vs XMM5; an esc44 wrapper on the oncoming call is not needed (same 152 for the callee, 66 for this); best score 60)
+// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our ApplyNiceOncomingBehaviour 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game ApplyNiceOncomingBehaviour re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; esc228: done (ApplyNiceOncomingBehaviour re-reads m_route, neutral for both); DoTrafficBehaviour' only register param is this, so no declaration order applies: the cause is ApplyNiceOncomingBehaviour's this-on-stack entry (R3f); best score 63; hk3_27 tried: `now` read after the vector loop (85), `reacted` inside the speed block (74), else-nested oncoming call (63, same): all no better; esc343: StartHorn __forceinline (the game expands it in both callees) 63 -> 60 and DoTraffic now takes this in EAX (convprobe SAME); left: Oncoming takes this in EDI (game ESI) so ours copies this to EBX/EDI, now XMM2 vs XMM5; an esc44 wrapper on the oncoming call is not needed (same 152 for the callee, 66 for this); best score 60; esc405: with 0x1A9600 matched (GetFrame stand-in this=ECX) 60 -> 38: left the first loop (ours jumps over loop-head padding, `jmp; lea esp,[esp]; nop`, the game has none) and its XMM numbering (game: row3 into XMM0 first, pos-row3 in XMM2 then copied to XMM0 for the multiply))
 // Caller 0x1A6E20 (0x1A6B40).
 void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 {
@@ -109,7 +109,11 @@ bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, 
     return false;
 }
 
-// FUNCTION: 0x001a9600  (NONMATCHING: the game calls CVec4::Dot out of line (0x13C60) only for side2 and keeps this in ESI; with the game's inliner thresholds (esc27, driver /d2:"-inlT56 -inlfcsw20") the diff score drops 251 -> 213, but this build then also out-lines a second Dot (3 calls vs 2) as the whole-program ltcgfull link does too, and puts this on the stack; esc228: no route local (m_route re-read, as the game) is score-neutral (213): this stays on the stack, ours keeps m_route in ESI; the game also returns early (`xor al,al; pop; ret 8`) for dist >= 20 and keeps dodged in a stack byte; not a declaration order case (racers/i are stack params, dist XMM0); best score 213; esc343: StartHorn expanded inline (__forceinline; ours called it out of line) 213 -> 152, this now arrives in EDI (was stack; game ESI): ours keeps m_route in ESI across both branches where the game keeps it in ECX up to the GetFrame call (this=ECX) and re-reads it after; dodged still folds to a constant (game: stack byte, `mov cl,[esp+0x13]`); racers[i].pos instead of the racer pointer: 219 (worse); the side2 Dot is already out of line under the driver's -inlT56; best score 152)
+// FUNCTION: 0x001a9600
+// (esc405 match: the GetFrame stand-in takes this in ECX like 0x19FFA0, 152 -> 96; ONE `return dodged` at the end
+// that the failed tests jump to (the game spills dodged=0 across the GetFrame call: `mov cl,[esp+0x13]`), 96 -> 50;
+// the +-20 test as `!(side > -20 && side < 20)`, 50 -> 38; a `&racers[i].pos` pointer (`lea edi,[..+0x30]`), 38 -> 1;
+// the GetFrame output local is a CMatrix (0x40 bytes: frame 0x68), 1 -> MATCH.)
 // A racer ahead: swerve if it is beside the lane.
 bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i, float dist)
 {
@@ -124,26 +128,26 @@ bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i,
         behind = false;
     }
 
-    CTrafficRacer *racer = &racers[i];
+    const CVec4 *racerPos = &racers[i].pos;
     if (behind) {
-        float side = Vec4Sub(racer->pos, frame->m.row[3]).Dot(frame->m.row[0]);
-        if (side <= -20.0f || side >= 20.0f)
-            return dodged;
-        CTrafficFrame ahead;
-        m_route->GetFrame(m_route->m_30 + m_racerAhead[i] * 0.16666667f, &ahead);
-        CVec4 d = Vec4Sub(racer->pos, ahead.m.row[3]);
-        float side2 = d.Dot(ahead.m.row[0]);
+        float side = Vec4Sub(*racerPos, frame->m.row[3]).Dot(frame->m.row[0]);
+        if (!(side > -20.0f && side < 20.0f))
+            goto done;
+        CMatrix ahead;   // GetFrame writes only the matrix part of a frame (the game's local is 0x40 bytes)
+        m_route->GetFrame(m_route->m_30 + m_racerAhead[i] * 0.16666667f, (CTrafficFrame *)&ahead);
+        CVec4 d = Vec4Sub(*racerPos, ahead.row[3]);
+        float side2 = d.Dot(ahead.row[0]);
         if (!((side2 > -6.0f && side2 < -1.0f) || (side2 > 1.0f && side2 < 6.0f)))
-            return dodged;
+            goto done;
         if (side2 > 0.0f)
             m_route->m_lateral += 1.5f;
         else
             m_route->m_lateral -= 1.5f;
         m_dodgeTime = MaxF(g_trafficDodgeTime[m_type], m_dodgeTime);
     } else {
-        float side = Vec4Sub(racer->pos, frame->m.row[3]).Dot(frame->m.row[0]);
+        float side = Vec4Sub(*racerPos, frame->m.row[3]).Dot(frame->m.row[0]);
         if (!((side > -6.0f && side < -1.0f) || (side > 1.0f && side < 6.0f)))
-            return dodged;
+            goto done;
         if (side > 0.0f)
             m_route->m_lateral += 1.5f;
         else
@@ -154,5 +158,6 @@ bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i,
     dodged = true;
     if (m_racerAhead[i] > 0.0f)
         StartHorn(i);
+done:
     return dodged;
 }

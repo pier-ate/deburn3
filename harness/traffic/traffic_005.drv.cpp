@@ -18,9 +18,12 @@ volatile int g_sink;
 void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
 {
     CONV_STACK(t); CONV_STACK(out);
-    g_fp();
-    out->m.row[0].x = t + ((CTrafficRoute *)this)->m_30;
+    // esc405: read this before the opaque call so it stays in ECX (the game's entry register)
+    g_sink = 1 << (int)this;   // a shift count takes ECX (R3)
+    float m30 = ((CTrafficRoute *)this)->m_30;
     g_sink = ((CTrafficRoute *)this)->m_49;
+    g_fp();
+    out->m.row[0].x = t + m30;
 }
 
 // 0x1a6e20: mov eax,[ebp+0xc]; mov ecx,[ebp+8]; push eax; push ecx; mov eax,edi; call

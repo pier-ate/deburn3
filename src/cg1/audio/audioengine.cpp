@@ -304,7 +304,7 @@ bool HexDigitValue(char c, unsigned char *out)
     return false;
 }
 
-// FUNCTION: 0x001c99d0 (NONMATCHING original keeps bank in EBP and reuses its stack slot for hi and the base digit out-param, key spilled to the stack; ours reads bank from its slot, keeps key hi in EBP; tried: CONV_STACK params, byte flags test; p590: count read before the id deref, key computed before count with a do-while/goto found form: both worse (118/126 differing lines). The original loads bank into EBP at entry, before the id/key work, and spills key to [esp+0x18]/[esp+0x1c]; ours reloads bank from its stack slot at each use)
+// FUNCTION: 0x001c99d0 (NONMATCHING original keeps bank in EBP and reuses its stack slot for hi and the base digit out-param, key spilled to the stack; ours reads bank from its slot, keeps key hi in EBP; tried: CONV_STACK params, byte flags test; p590: count read before the id deref, key computed before count with a do-while/goto found form: both worse (118/126 differing lines). The original loads bank into EBP at entry, before the id/key work, and spills key to [esp+0x18]/[esp+0x1c]; ours reloads bank from its stack slot at each use; esc405 149 -> 133: compare as `key < ekey` / `key > ekey` (the game's `cmp keyhi, ekeyhi` operand order, 135) and `!target || !entries[0x3A9]` with count read after (one shared early-exit block, 133); neutral: a while loop with goto found, `key = target; key -= key % 1600`; left: register choice only (bank EBP + key spilled in the game, key hi in EBP + bank in its slot in ours))
 // Looks a sound up in a bank. Entries are 16 bytes (CgsID first) sorted by id with the variant
 // number (id % 1600) removed; the count is the signed byte at +0x3A9. With `flags` set the
 // trimmed name's last characters (hex digits) give a variant count and a base, and a random
@@ -312,29 +312,28 @@ bool HexDigitValue(char c, unsigned char *out)
 CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
 {
     CgsID target = *id;
-    CgsID key = target - target % 1600;
+    CgsID key = target;
+    key -= key % 1600;
     char *entries = (char *)bank;
-    signed char count = entries[0x3A9];
-    if (!target || !count)
+    if (!target || !entries[0x3A9])
         return 0;
+    signed char count = entries[0x3A9];
     int lo = 0;
     int hi = count - 1;
-    if (hi < 0)
-        return 0;
     int mid;
-    for (;;) {
+    while (lo <= hi) {
         mid = (lo + hi) >> 1;
         CgsID e = *(CgsID *)(entries + mid * 16);
         CgsID ekey = e - e % 1600;
-        if (ekey > key)
+        if (key < ekey)
             hi = mid - 1;
-        else if (ekey < key)
+        else if (key > ekey)
             lo = mid + 1;
         else
-            break;
-        if (lo > hi)
-            return 0;
+            goto found;
     }
+    return 0;
+found:
     if ((unsigned char)flags) {
         char name[16];
         unsigned char count2, base;

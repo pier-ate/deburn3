@@ -9904,3 +9904,37 @@ Other levers from the same function:
 r->m_driver;` local at that point gives that load, EBX for the pos copy and the third callee-saved push
 (145 -> 109). A `const float *pd = &dist` for the `_mm_load1_ps` was neutral.
 
+## esc405: a spilled result flag means one shared exit; ECX stand-ins; dead stores that disagree per caller
+
+**One `return flag` at the end (0x1A9600 ApplyNiceOncomingBehaviour, traffic_005, 152 -> MATCH).** The game
+stores `mov byte [esp+0x13],0` at entry and its failure exits read it back (`mov cl,[esp+0x13]`), falling into
+the success path's own exit block (`mov cl,1; ...; jbe exit; ...; exit: pop edi; mov al,cl`). That is a phi at
+one exit, not early `return false`s: the source had `bool dodged = false; ... if (!ok) goto done; ...
+dodged = true; if (..) StartHorn(i); done: return dodged;`. The flag is live across the GetFrame call, so MSVC
+spills its 0 instead of rematerialising it. Early `return dodged;` statements fold to `xor al,al` per exit;
+neither `bool dodgedSlot[1]` nor CONV_STACK(dodged) changed a byte (96 both). The same function's other levers:
+- the `side` test the game writes as `comiss side,[-20]; jbe fail; comiss 20,side; jbe fail` is
+  `if (!(side > -20.0f && side < 20.0f))`, not `side <= -20 || side >= 20` (`comiss -20,side; jae`): 50 -> 38;
+- `lea edi,[edi+ebx+0x30]` and later `movaps xmm1,[edi]` = a `const CVec4 *racerPos = &racers[i].pos;` pointer
+  (the old note's "racers[i].pos instead of the racer pointer: worse" was measured with the wrong GetFrame
+  convention): 38 -> 1;
+- the frame (0x68 vs our 0x78) = the GetFrame out-local is a CMatrix: GetFrame 0x19FFA0 writes only `out->m`,
+  and the game reserves 0x40 bytes, not the 0x50 CTrafficFrame: 1 -> MATCH. Caller 0x1A9170 60 -> 38.
+
+**ECX for a stand-in's `this`.** The GetFrame stand-in read `this` after its opaque `g_fp()` call, so LTCG gave
+it ESI (callee-saved); reading the fields first gave EAX (R3, first scratch); `g_sink = 1 << (int)this;` as the
+first statement (a shift count must be in CL) gives ECX, the game's register. 0x1A9600 152 -> 96 from the
+stand-in alone (harness/traffic/traffic_005.drv.cpp).
+
+**Dead stores can disagree between callers of one callee (0x142990, audio_014).** The game keeps every
+overwritten CSoundParams default in AmbientLoopStart (xyz = FLT_MIN, m_sound 0 through an EBX zero, looped 0,
+volume, min/max distance), i.e. params escapes there (esc21), but AmbientSlotStartA/B 0x147EA0/0x147F90 in the
+same TU, also calling Play 0x1CD8D0, drop theirs and need a non-escaping Play stand-in. Making the stand-in
+escape (`g_abEscapeParams = params`) took 0x142990 150 -> 50 and cost both MATCHes, so it was reverted. Since
+escape is flow-insensitive, something in 0x142990's own body must expose `&params`; not found yet.
+
+**Smaller ones.** 0x1C99D0 FindBankSound 149 -> 133: the game's 64-bit compare starts `cmp keyhi, ekeyhi`
+(key first), which is `if (key < ekey) .. else if (key > ekey)`; `ekey > key` puts ekey first (135); and
+`if (!target || !entries[0x3A9]) return 0;` with the count read after gives the game's single early-exit block
+(133). 0x1B2CE0 Utf8ToUnicodeChecked 153 -> 99 with esc68's `kTrailingBytesForUTF8[(UTF8)*src]` index.
+
