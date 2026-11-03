@@ -1026,7 +1026,20 @@ inline void CB3OnlineLobbyPage::SetRowBars(int row, int level)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x000a2640 ?SetRowLabel@CB3OnlineLobbyPage@@ (NONMATCHING: convention and prologue match (this=EDI, name=EDX, flagB=BL, flagA on the stack, ret 4) and so does the first colour arm; in the other five colour copies the game inlines operator= only for g_feRowColours[0] and [2] and calls 0x116A0 for the rest, we inline all but one; tried: shared vs per-arm destination reference, named globals vs (&g_feFade.colour)[n], const rows, flagB-outer, pointer select, dummy copies)
+// The game calls CVec4::operator= (0x116A0) out of line for most row colours: inlined from an
+// inline_depth(1) caller, this wrapper keeps the operator one level down as a call (esc254 from ddc).
+#pragma inline_depth(0)
+static __forceinline void OnlineCopyColour(CVec4 *dst, const CVec4 &src)
+{
+    *dst = src;
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x000a2640 ?SetRowLabel@CB3OnlineLobbyPage@@
+// esc375: matches with the four out-of-line colour copies through the forceinline, inline_depth(0)
+// OnlineCopyColour (plain `inline` left one copy as an out-of-line OnlineCopyColour: 17) and plain `=` for
+// g_feRowColours[0]/[2]; RebuildList's inlined flagB=false call is written out (LobbySetRowLabelOff, plain
+// copies as the game expands them there), else it costs 0xA3460 68 points. Earlier notes: (convention and prologue match (this=EDI, name=EDX, flagB=BL, flagA on the stack, ret 4) and so does the first colour arm; in the other five colour copies the game inlines operator= only for g_feRowColours[0] and [2] and calls 0x116A0 for the rest, we inline all but one; tried: shared vs per-arm destination reference, named globals vs (&g_feFade.colour)[n], const rows, flagB-outer, pointer select, dummy copies)
 // Sets the label of the visible row `row` to `name` and its colour: the highlighted row of the
 // list state, else by `flagA` (marked) and `flagB` (own).
 inline void CB3OnlineLobbyPage::SetRowLabel(int row, const char *name, bool flagA, bool flagB)
@@ -1035,20 +1048,35 @@ inline void CB3OnlineLobbyPage::SetRowLabel(int row, const char *name, bool flag
         Utf8ToUnicode(name, At<UTF16 *>(0x1344 + row * 4), 0x10);
         if (row == At<unsigned short>(4) && m_state == 1) {
             if (flagB)
-                At<CVec4>(0x390 + row * 0x50) = g_feRowColours[1];
+                OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feRowColours[1]);
             else
-                At<CVec4>(0x390 + row * 0x50) = g_feColourSelected;
+                OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feColourSelected);
         } else if (flagA) {
             if (flagB)
                 At<CVec4>(0x390 + row * 0x50) = g_feRowColours[2];
             else
-                At<CVec4>(0x390 + row * 0x50) = g_feColourHighlight;
+                OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feColourHighlight);
         } else {
             if (flagB)
                 At<CVec4>(0x390 + row * 0x50) = g_feRowColours[0];
             else
-                At<CVec4>(0x390 + row * 0x50) = g_feFade.colour;
+                OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feFade.colour);
         }
+    }
+}
+
+// esc375: SetRowLabel(row, name, flagA, false) as RebuildList 0xA3460 inlines it: there the game expands every
+// colour copy (movaps), while SetRowLabel's own body calls operator= for four of its six (OnlineCopyColour).
+static __forceinline void LobbySetRowLabelOff(CB3OnlineLobbyPage *p, int row, const char *name, bool flagA)
+{
+    if (row >= p->m_top && (row -= p->m_top) < ONLINE_VISIBLE_ROWS) {
+        Utf8ToUnicode(name, p->At<UTF16 *>(0x1344 + row * 4), 0x10);
+        if (row == p->At<unsigned short>(4) && p->m_state == 1)
+            p->At<CVec4>(0x390 + row * 0x50) = g_feColourSelected;
+        else if (flagA)
+            p->At<CVec4>(0x390 + row * 0x50) = g_feColourHighlight;
+        else
+            p->At<CVec4>(0x390 + row * 0x50) = g_feFade.colour;
     }
 }
 
@@ -1155,14 +1183,8 @@ void CB3OnlineLobbyPage::UpdateLatency()
 // FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (NONMATCHING esc301 24 -> 12: SetRowBars(row, -1) through the call-free OnlineClearBars helper (colour built first, `.v` copy) puts the callback clears after the colour build; written out in ClearRow's body the CVec4 is ClearRow's own aligned object and SetRowStyle 0xA28F0 / SetPlayerHeadsetStatus 0xA2760 lose their MATCH (esc198); left: `shl eax,4` of row*0x50 scheduled after the lea ecx (game right after lea eax*5) and ECX/EAX swapped in the final flag clears; tried: bar pointer first (35), flag stores swapped (19), the flags as a SetRowBlocked-style helper (12, reverted); earlier, best 24 (esc254 from ddc, was 67): SetRowLabel written out with the colour copy through the inline_depth(0) OnlineCopyColour wrapper under inline_depth(1) gives the game's one operator= call; left: SetRowBars' +0x1A0/+0x1A4 stores scheduled before the colour build (game after) and ECX/EAX swapped in the flag clears (pointer-copy form same 24))
 // Empties the row `row`: no label, value, icon, bars or draw callbacks (the helpers above, inlined
 // with constant arguments), and its two flags cleared.
-// The game calls CVec4::operator= (0x116A0) out of line for the label colour: inlined from an
-// inline_depth(1) caller, this wrapper keeps the operator one level down as a call (esc254 from ddc).
-#pragma inline_depth(0)
-static inline void OnlineCopyColour(CVec4 *dst, const CVec4 &src)
-{
-    *dst = src;
-}
-#pragma inline_depth()
+// The game calls CVec4::operator= (0x116A0) out of line for the label colour: OnlineCopyColour (above
+// SetRowLabel) keeps the operator one level down as a call (esc254 from ddc).
 // SetRowBars(row, -1) as ClearRow inlines it: the black colour is built first and copied through .v,
 // so the callback clears land after the colour build (esc301). A call-free forceinline helper, so the
 // CVec4 does not count as ClearRow's own aligned object (esc198: SetRowStyle/SetPlayerHeadsetStatus
@@ -1294,7 +1316,7 @@ void CB3OnlineLobbyPage::RebuildList()
             SetRowLabel(At<int>(0x1388), e->m_name, flagA, e->m_flag);
             SetPlayerHeadsetStatus(At<int>(0x1388), ping, flagA, e->m_flag);
         } else {
-            SetRowLabel(At<int>(0x1388), e->m_name, flagA, false);
+            LobbySetRowLabelOff(this, At<int>(0x1388), e->m_name, flagA);
             SetPlayerHeadsetStatus(At<int>(0x1388), ping, flagA, false);
             iconParam = e->m_28;
             At<char>(0x13AB) = 1;

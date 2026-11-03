@@ -2,7 +2,9 @@
 #define SOUNDCORE_MGR
 #define SOUNDCORE_OWN_DISABLEFX
 #define SOUNDCORE_FINDBANK_NOGL
-#define SOUNDCORE_OWN_FINDSOUND
+// esc375: the shared real-shaped FindSound body (soundcore.standins.h) now takes id in EBX like the game, since
+// 0x14E960 calls 0x14E510 through the CueStart wrapper (esc57); the own body below scores worse (0x14E510 16 vs 6).
+//#define SOUNDCORE_OWN_FINDSOUND
 #include "soundcore.standins.h"
 // 0x1C9E50: this=EAX, id=EBX, flags on the stack, ret 4 (id read after the loop too, as in audio_022's harness).
 // (The shared real-shaped body without the after-loop use takes id on the stack here, also with Func_14B600
@@ -18,6 +20,8 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
     struct Node { Node *next; Node *prev; Bank bank; };
     // The game's body keeps the flag (loaded from the stack at entry) in EDI across the loop; a copy made
     // before the walk gives it a callee-saved home and leaves id for EBX (the game's id register).
+    // esc375: the esc328 EBX recipe (two locals across calls, id used before and after) put id on the stack
+    // too: no stand-in body can give EBX while an aligned ancestor (0x14E960's CVec4) takes it (esc57).
     int f = flags;
     for (Node *node = *(Node **)&m_pad[0x34]; node; node = node->next) {
         Bank *b = &node->bank;
@@ -106,7 +110,7 @@ __declspec(noinline) void CueCaller(CCarEntity *car, float t)
 extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *mgr, CCarEntity *car, int type, float t)
 {
     g_sinkF = ta->Jitter(0.1f);                 // 0x14D498: push 0x3dcccccd; mov eax,esi; fstp
-    ta->StopVoice864();                         // 0x1509E3: mov edi,ebp
+    ta->StopVoice864();                        // 0x1509E3: mov edi,ebp
     mgr->DisableEffects();                      // virtual slot 4 (0x16D57)
     g_trackAudio.Func_14D2C0(car);              // 0x186887: mov eax,edi; mov ecx,0x40F270
     g_trackAudio.Func_14D580(car);              // 0x181A66: mov ecx,0x40F270 (esi = car)

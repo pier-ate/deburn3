@@ -241,11 +241,12 @@ struct CTrackAudioCues
     CTrackCueRec  recs[1];              // +0x190
 };
 
-// FUNCTION: 0x0014e510 (NONMATCHING esc215 145 -> 122: pos now arrives in EAX as in the game (pos read into params first, record read as c->recs[idx].field with no rec pointer, id first, generator stepped through `int *seed` as in Jitter); left: ours keeps zero in EBX (push ebx) where the game uses EDX, the game loads the id into EDI/EAX early and stores it after the params zeros (ours loads/stores half by half), 1.0f hoisted in XMM4, the m_randB store after the fild; tried: id after the early returns (137), a rec reference (139), fmul order g_breakerRandScale/[+0x7B0] swapped in source (no change: the compiler picks it); earlier: decl order (idx,pos), m_pos struct copy, px/py/pz locals, id as two dwords; best score 122; now 88. esc374: the zero in EBX is the FindSound stand-in's fault: standinaudit DIFF:regs, ours id=EDI (game EBX, the caller's `push ebx; lea ebx,[esp+0x20]` around the call), so the caller keeps its zero in EBX and tests the result with `cmp eax,ebx`. Tried in the driver stand-in: a pre-loop `g_coreSink = (int)id` (88), extra after-loop uses of f (93, flags into ECX); in the source, `CSound *sound` local for the null test (88). Next: a FindSound stand-in with id=EBX for all three callers 0x14B600/0x14DDF0/0x14E510)
+// FUNCTION: 0x0014e510 (NONMATCHING esc215 145 -> 122: pos now arrives in EAX as in the game (pos read into params first, record read as c->recs[idx].field with no rec pointer, id first, generator stepped through `int *seed` as in Jitter); left: ours keeps zero in EBX (push ebx) where the game uses EDX, the game loads the id into EDI/EAX early and stores it after the params zeros (ours loads/stores half by half), 1.0f hoisted in XMM4, the m_randB store after the fild; tried: id after the early returns (137), a rec reference (139), fmul order g_breakerRandScale/[+0x7B0] swapped in source (no change: the compiler picks it); earlier: decl order (idx,pos), m_pos struct copy, px/py/pz locals, id as two dwords; best score 122; now 88. esc374: the zero in EBX is the FindSound stand-in's fault: standinaudit DIFF:regs, ours id=EDI (game EBX, the caller's `push ebx; lea ebx,[esp+0x20]` around the call), so the caller keeps its zero in EBX and tests the result with `cmp eax,ebx`. Tried in the driver stand-in: a pre-loop `g_coreSink = (int)id` (88), extra after-loop uses of f (93, flags into ECX); in the source, `CSound *sound` local for the null test (88). Next: a FindSound stand-in with id=EBX for all three callers 0x14B600/0x14DDF0/0x14E510. esc375 88 -> 6: the real cause was 0x14E960's own CVec4 pos (esc57: an aligned object takes EBX from every function below it, so the shared FindSound body took id on the stack and the own body put it in EDI): 0x14E960 calls this through the CueStart forceinline wrapper (FindSound now this=EAX, id=EBX, flags pushed, ret 4 as in the game), and CONV_STACK_THIS() here keeps the game's this-on-the-stack that the R11-limited call gave; then `float r = (float)(unsigned)m_randA * g_breakerRandScale;` as a local gives the game's fmul order (8 -> 6). Left: the m_randA store one instruction after the level fmul in the game; tried (all 6): Jitter's `int *seed` step, the rand step split around the level statement, an `int ra` local stored after level; `(m7B0 * level)` grouping 46; writing g_breakerRandScale in the driver: no change; best score 6)
 // Starts a cue's one-shot voice once its window has opened: ramps the level along the window, picks a
 // random detune and plays it with fixed mix levels (this on the stack, pos=EAX, idx=ECX, ret 0xC).
 void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
 {
+    CONV_STACK_THIS();
     CSoundParams params;
     params.m_x = pos->x;
     params.m_y = pos->y;
@@ -266,7 +267,9 @@ void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
     m_randA = (m_randA << 16) + (m_randA >> 16);
     m_randA += m_randB;
     m_randB += m_randA;
-    params.m_volume = (level - (float)(unsigned) m_randA * g_breakerRandScale * At<float>(0x7B0) * level);
+    // esc375: the random scale as its own local gives the game's fmul order (scale, then [+0x7B0]).
+    float r = (float)(unsigned) m_randA * g_breakerRandScale;
+    params.m_volume = (level - r * At<float>(0x7B0) * level);
     if (one) {
         params.m_volume *= 0.5f;
     }
@@ -755,6 +758,12 @@ static __forceinline void CueDispatch(CTrackAudio *ta, char flag, int type, cons
     ta->Func_14E780(flag, type, pos, t);
 }
 
+// esc375: the same wrapper for the one-shot cue starter, so FindSound 0x1C9E50 below it keeps id in EBX (esc57).
+static __forceinline void CueStart(CTrackAudio *ta, int idx, const CVec4 *pos, float t)
+{
+    ta->Func_14E510(idx, pos, 0, t);
+}
+
 // FUNCTION: 0x0014e960
 // (formerly not matching: matches with the ddc src/drivers (esc239); earlier notes: only the Func_14E780 call differs: the game passes flag=CL, type=EDX, ours (that callee's own convention is : type in ESI, flag in DL) type=ESI, flag=DL; everything else, incl. the two jump tables and the pos copy, matches; tried: type local before the pos copy, bool flag on 0x14E780 (moves flag to the stack), int flag on 0x14E780 (this fn 17->15 but 0x14E780 worse, reverted); sv54_07: the other diff is the Func_14E510 call, game pos=EAX (lea eax), ours pos=EDX: also the callee's own  convention; suspect: fix 0x14E510/0x14E780 entries first, this body is right; best score 17; esc105: 0x14E780 called through CueDispatch (no aligned object) 17 -> 15; esc215: 0x14E510's entry now pos=EAX (15 -> 9), left only the 0x14E780 flag/type registers; best score 9)
 // Starts the sound of a cue from the types of its two emitters (0-4 / 5-6 / car).
@@ -773,7 +782,7 @@ void CTrackAudio::Func_14E960(const CTrackCue *cue)
             if (typeA != 0) {
                 CCueCar *carB = cue->m_b->m_car;
                 if (carB->m_220)
-                    Func_14E510(g_cueTable[carB->m_220[2]], &pos, 0, cue->m_t);
+                    CueStart(this, g_cueTable[carB->m_220[2]], &pos, cue->m_t);
             }
             return;
         case 7: {
@@ -795,7 +804,7 @@ void CTrackAudio::Func_14E960(const CTrackCue *cue)
             if (cue->m_b->m_type != 0) {
                 CCueCar *carB = cue->m_b->m_car;
                 if (carB->m_220)
-                    Func_14E510(g_cueTable[carB->m_220[2]], &pos, 0, cue->m_t);
+                    CueStart(this, g_cueTable[carB->m_220[2]], &pos, cue->m_t);
             }
             return;
         case 7: {
@@ -2644,7 +2653,7 @@ static __forceinline void TrkStopSfxVoice(CSfxVoice *v)
     }
 }
 
-// FUNCTION: 0x0014b600 Func_14B600 (NONMATCHING 97.4%: the game's FindSound takes id in EBX (`push eax; mov ebx,&id; ...; xor ebx,ebx`), so after Func_14C4E0 the game zeroes EAX for the bool stores; our link passes FindSound's id on the stack and keeps zero in EBX; MakeSoundPath's name arrives in ESI in the game (stack in ours); the first 0x520/0x524 seed pair is stored high word first in the game (ours: the u64 store, low first); tried for MakeSoundPath: stand-in with dir/ext/out/p4 pinned to the stack, no change)
+// FUNCTION: 0x0014b600 Func_14B600 (NONMATCHING 97.4%: the game's FindSound takes id in EBX (`push eax; mov ebx,&id; ...; xor ebx,ebx`), so after Func_14C4E0 the game zeroes EAX for the bool stores; our link passes FindSound's id on the stack and keeps zero in EBX; MakeSoundPath's name arrives in ESI in the game (stack in ours); the first 0x520/0x524 seed pair is stored high word first in the game (ours: the u64 store, low first); tried for MakeSoundPath: stand-in with dir/ext/out/p4 pinned to the stack, no change; esc375 150 -> 8: FindSound now takes id in EBX (0x14E960's CueStart wrapper, esc57); the game keeps BOTH seed pairs (the first is a dead store): the first pair through an `int *seed` pointer (high word first), the second through Fld, so MSVC can't see one address and keeps it (both through seed: 71, u64 store: dropped); 0x514/0x518 is an 8-byte loop clear (esc222: its own `xor edx,edx`); left: the bool-store zero `xor eax,eax` scheduled one pair earlier than the game, and `xor edi,edi` vs ours ESI before the 0x1CB6C0 call; best score 8)
 // The track audio load step (g_trackAudio, polled until it returns true). State (+0x00) 1/0x17/0x18 loads
 // the prop bank into +0x880 ("sound\crashmod.awd" in a replay, else MakeSoundPath("g_crsh04")), registers the
 // prop impulse/volume values from "Sound/Tracks/<track>.cfg", finds the track sounds, resets the voices,
@@ -2706,7 +2715,9 @@ bool CAudioGame1150::Func_14B600()
 #undef TRK_REG_GROUP
         Fld<bool>(this, 0x8D8) = true;
         t->Func_14C4E0();
-        Fld<unsigned __int64>(this, 0x520) = 0x02B9D6F8FD462907ui64;
+        int *seed = &Fld<int>(this, 0x520);
+        seed[1] = 0x02B9D6F8;
+        seed[0] = (int)0xFD462907;
         Fld<int>(this, 0x524) = 0x00024B04;
         Fld<int>(this, 0x520) = (int)0xFFFDB4FB;
         Fld<bool>(this, 0x8C5) = false;
@@ -2723,8 +2734,8 @@ bool CAudioGame1150::Func_14B600()
         Fld<bool>(this, 0x8CF) = false;
         Fld<bool>(this, 0x8C2) = false;
         Fld<bool>(this, 0x8CA) = false;
-        Fld<int>(this, 0x514) = 0;
-        Fld<int>(this, 0x518) = 0;
+        for (int k = 0; k < 8; k++)
+            Fld<char>(this, 0x514 + k) = 0;
         Fld<CSound *>(this, 0x84C) = g_soundMgr.m_banks.FindSound(&kTrkAlarmId39CB30, 0);
         Fld<CSound *>(this, 0x844) = FindBankSound(&kTrkSoundId39CB48, t->m_bank, 0);
         Fld<CSound *>(this, 0x848) = FindBankSound(&kTrkSoundId39CB40, t->m_bank, 0);

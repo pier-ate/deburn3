@@ -206,6 +206,10 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     CONV_STACK(loop);
     CONV_STACK(fade);
     ALIGN_NEED();   // keeps Func_81320 aligned (Slot0 then gets `and esp,-8`: NONMATCHING)
+    // esc375: without it Slot0 MATCHes but Func_81320 realigns itself (push ebp/and esp; 20): in our link a
+    // callee is aligned only when every caller aligns for it, while the game's 0x81320 is aligned (push ecx pad)
+    // though its caller Slot0 (vtable only, no direct callers) neither aligns nor realigns. A driver with no
+    // vtable (storage alias + qualified direct call) gives Slot0 the game's frame but this=ESI direct (28).
     g_sink[0] = channel;
     g_clob2();
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
