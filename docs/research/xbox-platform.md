@@ -55,6 +55,12 @@ Discs often carry `dashupdate.xbe` and `update.xbe`. These are Microsoft dashboa
   - Compiler: `/Ob1 /G6 /GF /Gy /arch:SSE /GL` with `RuntimeLibrary=4` (single-threaded CRT).
   - Linker: `/FIXED:NO /OPT:REF /OPT:ICF /LTCG`.
   - Libraries: `d3d8ltcg.lib` and `xgraphicsltcg.lib`.
+- **Register conventions without LTCG.** VC7.1 gives a file's own `static` functions custom register
+  conventions even without `/GL` (decompdecomp's LTCG detector measured 1 of 16 functions, 6%, in a non-LTCG
+  XDK test program; an LTCG game had 48%). Only LTCG gives them to functions called across files. So an
+  EAX/ESI/EDI/EBX parameter in non-LTCG code (RenderWare, the CRT, XDK libraries) is not evidence of LTCG by
+  itself; a cross-file caller loading the register is (decompdecomp `src/decompnet/forks/convention.py`,
+  `detect`, `THRESHOLD = 0.15`).
 - **Unpacking the XDK without installing it:** `XDKSetup5849.exe` is a PE wrapper around a CAB, which
   7-Zip extracts. The wrapper reports a checksum error because its digital signatures were stripped;
   the CAB itself tests clean.
