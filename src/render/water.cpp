@@ -1082,7 +1082,11 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
 extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream);   // 0x1ADA40 (debug/entitymgr.cpp, MVP draft; the harness stands it in)
 void __stdcall SetScreenSpaceOffsetCall(float x, float y);              // 0x34E4E0 (D3DDevice_SetScreenSpaceOffset, called out of line here)
 
-// FUNCTION: 0x0003fa20 ?RenderEnvCube@@YGXPAVCGraphicsManager@@PBUCVec4@@H@Z (NONMATCHING)
+// FUNCTION: 0x0003fa20 ?RenderEnvCube@@YGXPAVCGraphicsManager@@PBUCVec4@@H@Z (NONMATCHING, score 103)
+// esc386: the game keeps gm+0x580 in two slots ([esp+0x30] the XGMatrixMultiply out, [esp+0x38] the inlined
+// XGMatrixTranspose in); tried: a second viewProj local for the transpose input (138), both as inline
+// `gm + 0x580` expressions (139), the second local plus `face` declared before the loop set-up (148): the
+// esc384 two-locals lead is wrong, look for the cause in the inlined xgraphicsltcg.lib transpose instead.
 // The race version of RenderLobbyCube (0x3FEE0), called per view by EntityMgr_Prepare 0x1AE340 with
 // pos = racer + 0x12B810. When g_raceState+0x0C/+0x10 (0x73A190/94) are both zero only the back-buffer
 // target is restored. Otherwise it renders the six faces of the probe at gm+0x9D0 from `pos` raised by

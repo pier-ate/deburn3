@@ -1082,7 +1082,7 @@ bool ShotAllowed(CShotPick *p, float *range)
     return true;
 }
 
-// FUNCTION: 0x001632e0  (NONMATCHING: convention, frame, the out-of-line CVec4::Normalise call and the projection tail match with /d2:-inlT50; the front lerps differ the way BlendKeys 0x163440 does: the game loads the g_pickupState[4] base into ESI first, reloads the key table pointer per pair and keeps idx*4 in a register, ours keeps tbl->m_idx in ECX and uses idx*2 addressing; tried: ref vs value vectors, volatile table pointer (gives the reload), BlendKeys call (not inlined), forceinline BlendKeys copy, load order of base/tbl)
+// FUNCTION: 0x001632e0  (NONMATCHING score 111; esc386: the game keeps tbl in EDI and out in EBX (3 pushes, frame 0x24) and indexes with idx*4 bytes (`shl eax,2; lea edx,[ecx+eax]`); tried (esc386, BlendKeysInl/ProjectOnKeyLine only): `p = tbl->m_idx + i*2; p[base]` / byte-offset forms (113), CVec4 a/b declared then assigned (111), the g_pickupState[4] base read first and passed in (108; not kept, small); 0x162D70 64 and 0x163440 22 unchanged by all. Older: convention, frame, the out-of-line CVec4::Normalise call and the projection tail match with /d2:-inlT50; the front lerps differ the way BlendKeys 0x163440 does: the game loads the g_pickupState[4] base into ESI first, reloads the key table pointer per pair and keeps idx*4 in a register, ours keeps tbl->m_idx in ECX and uses idx*2 addressing; tried: ref vs value vectors, volatile table pointer (gives the reload), BlendKeys call (not inlined), forceinline BlendKeys copy, load order of base/tbl)
 // h in EAX, f in XMM3; arg is the hidden return slot (a CVec4 *), returned in EAX.
 unsigned KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f)
 {

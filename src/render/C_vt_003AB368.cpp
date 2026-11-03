@@ -359,7 +359,10 @@ void BoostFlameSide1(float y, float v, CHudSprite *spr);                        
 void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y);                     // 0x49FD0 (y=XMM5)
 void BoostFlameSide3(CHudSprite *spr, float y, float v);                                // 0x4A470
 
-// FUNCTION: 0x0004ae40 (NONMATCHING the game builds corners/uvs with two `vector constructor iterator` calls (0x11000, CVec2 ctor 0x1A9C40; m16: with the match_m13 native pin harness/render/C_vt_003AB368.vctor.nogl.cpp the build still expands ??_H to nothing, i.e. this body is under the inline budget where the game's is not) so the diff is positional after them; prologue/replay test/Set2DTexture/mode dispatch match; ours keeps frame and spr in registers (EDI/ESI) where the game keeps frame at [ebp-4] and spr in EDI; tried: switch for mode, `t < 0.3f` branch form, x/y/frame decl order, stand-in XMM2/XMM5/ECX homes)
+extern const float g_k388380;   // 0x00388380  0.130859375f (.rdata object, not the LTCG pool; defined in the .vctor.nogl.cpp)
+extern const float g_k388384;   // 0x00388384  0.244140625f
+
+// FUNCTION: 0x0004ae40 (NONMATCHING esc386 106 -> 71: the call to BoostFlameEdge 0x48C00 now passes x in XMM2 with three pushes as the game, after BoostFlameEdge's body uses x in its first statement (`float x6 = x * 6.0f`; before, LTCG pushed x as a 4th stack arg; costs 0x48C00 956 -> 971); the two iterator calls now agree (push 0x1A9C40); uv v0/v1 read the .rdata objects g_k388380/4 as the game (neutral). Left: unit/y slots swapped ([ebp-0xc]/[ebp-8]: game unit at -0xc), the case-2 corner block loads spr->size.x into XMM3 before the corners[0].x store (ours unit*size.x after it) and the uv constant schedule; tried (esc386): unit declared after y (130) / before glow (113), `unit * spr->size.x` (106), a c0 local (106); older: switch for mode, `t < 0.3f` branch form, x/y/frame decl order, stand-in XMM2/XMM5/ECX homes)
 void DrawBoostFlames(CHudSprite *spr, void *ctx)
 {
     CBoostFlames *f = *(CBoostFlames * *) ctx;
@@ -395,9 +398,9 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
                 corners[1].x = spr->size.x * unit + corners[0].x;
                 corners[1].y = spr->size.y;
                 uvs[0].x = 0.0f;
-                uvs[0].y = 0.130859375f;
+                uvs[0].y = g_k388380;           // .rdata objects, not the LTCG pool (esc386)
                 uvs[1].x = unit * 6.0f;
-                uvs[1].y = 0.244140625f;
+                uvs[1].y = g_k388384;
                 frame--;
                 Draw2DRects((const C2DColour *) &spr->colour, (const CVec2 *) spr, corners, 1, uvs);
             } else if (t < 0.63f) {
@@ -1013,13 +1016,14 @@ static __forceinline CVec4 SinCosVec2Inl(float a, float b)
 
 extern const float g_k3A69C4;  // 0x003A69C4
 extern const float g_k384A80;  // 0x00384A80
-// FUNCTION: 0x00048c00 (NONMATCHING structure, loop nest, random steps (6 per quad pair, steps 3 and 5 discarded), x87 sin/cos, CVec2 temporaries and the Draw2DTriangles call follow the game, but the frame is 0x294 vs 0x2e4 and the body 0x9b3 vs 0xad3 bytes: the game spills more CVec2 temporaries and hoists the 0.5/0 constants into XMM7/XMM3 at entry; tried: scalar stores, CVec2 temporaries for every point, SinCosVec2 call vs forceinline copy)
+// FUNCTION: 0x00048c00 (NONMATCHING esc386: x is used in the first statement (x6) so LTCG passes it in XMM2 as the game's convention says (0x4AE40's call site 106 -> 71; this body 956 -> 971). Older note: structure, loop nest, random steps (6 per quad pair, steps 3 and 5 discarded), x87 sin/cos, CVec2 temporaries and the Draw2DTriangles call follow the game, but the frame is 0x294 vs 0x2e4 and the body 0x9b3 vs 0xad3 bytes: the game spills more CVec2 temporaries and hoists the 0.5/0 constants into XMM7/XMM3 at entry; tried: scalar stores, CVec2 temporaries for every point, SinCosVec2 call vs forceinline copy)
 // The flame strip's ragged trailing edge: `count` (10, small bar 5) fading rows of three jittered
 // quads (6 triangles) each, drawn by Draw2DTriangles. The jitter comes from a local CRandom with a
 // fixed seed, so the pattern is the same every frame; only `level` (0..2) scales it. level, small and
 // spr are on the stack, x (the strip's scroll) arrives in XMM2.
 void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
 {
+    float x6 = x * 6.0f;        // esc386: x used first gets the game's XMM2 param (else LTCG pushes it)
     CVec4 tint = g_boostFlameTint * spr->colour;
     CVec4 clear(_mm_setzero_ps());
     float h3 = spr->size.y * 0.33333334f;
@@ -1040,7 +1044,7 @@ void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
     }
     CVec2 origin(x * spr->size.x + spr->pos.x + w4, spr->pos.y);
     float slideY = g_bfEdge408 * 0.5f * spr->size.y;
-    float v = (float)count * cell + x * 6.0f;
+    float v = (float)count * cell + x6;
     float pts[36];
     float uvs[36];
     if (count > 0) {

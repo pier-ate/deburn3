@@ -10,3 +10,7 @@ extern "C" void VctorPinAB368()
     SVctorPinAB368 p[3];
     g_vctorPinSinkAB368 = p;
 }
+
+// .rdata const objects DrawBoostFlames 0x4AE40 reads (core/rdataconst.h; native so /GL can't fold them, esc203).
+extern const float g_k388380 = 0.130859375f;   // 0x00388380
+extern const float g_k388384 = 0.244140625f;   // 0x00388384

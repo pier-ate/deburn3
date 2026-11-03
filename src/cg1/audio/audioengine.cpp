@@ -2035,22 +2035,30 @@ void CSoundPlayer::StopAll()
     }
 }
 
-// FUNCTION: 0x001ca270 ?FindListener@@YIPAUCListenerRef@@PBMH@Z (NONMATCHING body only, with the pinned __fastcall convention the register set matches: ours keeps pos in XMM4-6 (game XMM3-5) and compares [edx+8] in memory instead of a loaded count; tried: locals for pos, best/other, count local, member, plain free function)
+// FUNCTION: 0x001ca270 ?FindListener@@YIPAUCListenerRef@@PBMH@Z (NONMATCHING esc386 109 -> 88: pos read after the set pointers (the game's loaded count in ECX, other in ESI: 109 -> 90) and each distance summed in statements (90 -> 88); left: the game squares pa's x/z/y as soon as each difference is ready (ax*ax into XMM6, so pos sits in XMM3-5) and finishes da before pb's copy, ours squares after pb's loads (pos XMM4-6); tried (esc386): y-first sums, squares as statements, separate decls, direct (pa.x-px)*(pa.x-px), count first / int, other inside the if (113), pos inside the if (115); earlier: locals for pos, best/other, count local, member, plain free function)
 // Picks the listener nearest to pos from the set (listener set at g_soundMgr+0x520; id is that pointer).
 CListenerRef * __fastcall FindListener(const float *pos, int id)
 {
-    float px = pos[0], py = pos[1], pz = pos[2];
     CListenerSet *set = (CListenerSet *)id;
     CListenerRef *best = (CListenerRef *)set->m_listeners[0];
     unsigned count = set->m_count;
     CListenerRef *other = (CListenerRef *)set->m_listeners[1];
+    float px = pos[0], py = pos[1], pz = pos[2];
     if (count > 1) {
         CVec3f pa = best->m_data->m_pos;
-        float ax = pa.x - px, ay = pa.y - py, az = pa.z - pz;
-        float da = ax * ax + ay * ay + az * az;
+        float ax = pa.x - px;
+        float ay = pa.y - py;
+        float az = pa.z - pz;
+        float da = ax * ax;
+        da += ay * ay;
+        da += az * az;
         CVec3f pb = other->m_data->m_pos;
-        float bx = pb.x - px, by = pb.y - py, bz = pb.z - pz;
-        float db = bx * bx + by * by + bz * bz;
+        float bx = pb.x - px;
+        float by = pb.y - py;
+        float bz = pb.z - pz;
+        float db = bx * bx;
+        db += by * by;
+        db += bz * bz;
         if (da > db)
             best = other;
     }
