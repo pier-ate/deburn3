@@ -255,7 +255,7 @@ struct SFxLineFx
     char     flags[1];                  // +0x64588 (one byte per point, passed on by address)
 };
 
-// FUNCTION: 0x0017fb10 FxSub17FB10 (NONMATCHING transcribed from the disassembly (three anchor/TransformPoint/SpawnSparksAlongLine calls for state 1, per-point inline-transform loop otherwise) but not matching: the game keeps fx=EBX and car=EDI (both loaded from the stack at entry) and a 0xf4 frame with the 0x1c kind slot, while ours loads car into EAX/fx into EDI, frame 0xd4, reloads car->m_215 and car->def and orders the matrix copy and the scalar spills differently; tried: no pin, CONV_STACK on both stack params, SFxLineCar field padding fixed)
+// FUNCTION: 0x0017fb10 FxSub17FB10 (NONMATCHING transcribed from the disassembly (three anchor/TransformPoint/SpawnSparksAlongLine calls for state 1, per-point inline-transform loop otherwise) but not matching: the game keeps fx=EBX and car=EDI (both loaded from the stack at entry) and a 0xf4 frame with the 0x1c kind slot, while ours loads car into EAX/fx into EDI, frame 0xd4, reloads car->m_215 and car->def and orders the matrix copy and the scalar spills differently; tried: no pin, CONV_STACK on both stack params, SFxLineCar field padding fixed; esc443 486 -> 467: state (m_215) and def read once into locals before the matrix copy 480 (the game reads both once; `b = def->block` in the else arm 491, kept car->def), CONV_EXPOSE(kind) (the game keeps it in [esp+0x1c] and reloads it per call) 469, the first anchor's components computed into locals before the stores 467; left: the game loads fx into EBX before the m_18fa test and keeps car=EDI, frame 0xf4 vs 0xd4)
 // Sparks along the lines a car's wheels sweep this frame: three anchors transformed by the car matrix for
 // the car in state 1, else one per listed point.
 void __stdcall FxSub17FB10(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
@@ -265,12 +265,15 @@ void __stdcall FxSub17FB10(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
     const SFxLineCar *car = (const SFxLineCar *)carArg;
     if (car->racer->m_18fa)
         return;
+    unsigned char state = car->m_215;
     CVec2 uv(0.0f, 0.5f);
-    int kind = (car->m_215 != 1) + 0x12;
+    const SFxLineDef *def = car->def;
+    int kind = (state != 1) + 0x12;
+    CONV_EXPOSE(kind);
     CMatrix m;
-    m = car->def->m;
-    if (car->m_215 == 1) {
-        const float *e = &car->def->block->f[0];
+    m = def->m;
+    if (state == 1) {
+        const float *e = &def->block->f[0];
         CVec4 dir;
         dir = car->vel;
         if (dir.Length() < 0.01f)
@@ -278,9 +281,12 @@ void __stdcall FxSub17FB10(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
         CVec4 step = dir * fx->m_dt;
         float length = step.Length();
         CVec4 pt, pos, old;
-        pt.x = e[0] * 0.0f + e[4];
-        pt.y = e[5] * 0.9f + e[1] * 0.1f;
-        pt.z = e[2] * 0.8f;
+        float px = e[0] * 0.0f + e[4];
+        float py = e[5] * 0.9f + e[1] * 0.1f;
+        float pz = e[2] * 0.8f;
+        pt.x = px;
+        pt.y = py;
+        pt.z = pz;
         pos = TransformPoint(m, pt);
         old.v = _mm_sub_ps(pos.v, step.v);
         SpawnSparksAlongLine(kind, fxArg, &pos, &old, &dir, length, 1.0f, &uv, 1.0f, fx->flags, 0, 0);
@@ -2796,7 +2802,7 @@ void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg)
 // ---- mvploop92: 0x18AB50 (a burst of flame/smoke streak segments at a damage point) ----
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 
-// FUNCTION: 0x0018ab50 ?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z (NONMATCHING esc179: Rand*InRange called directly, w/q assigned (game reads EAX), u initialised (game reads the slot at 0x18AE1D), 465->450; first draft transcribed from the disassembly, not yet diffed)
+// FUNCTION: 0x0018ab50?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z (NONMATCHING esc179: Rand*InRange called directly, w/q assigned (game reads EAX), u initialised (game reads the slot at 0x18AE1D), 465->450; esc443 439 -> 310: own hi/lo pair per range with w left unset (the game never writes it) 347, q.Normalise() (the game's inline 0x11640 body) for Sqrt/1/len, rangeC.scale * r through CVec4::operator*(float), pos = d updated in place 340, CONV_EXPOSE(d) 339, v as nested Vec4Add (args evaluated right to left: vel*w.y first, as the game) 334, the list choice (t.second) inside the loop 310; left: ours keeps rangeC (base/scale) and segWidth in XMM5-7 across the Rand calls, the game reloads them from slots 0x40/0x120 (frame 0x124 vs 0xf4), which also reorders the range setup; tried: CONV_EXPOSE(loC)+(scaleC) as plain vectors 325, CONV_EXPOSE(rangeC) 336, lo/scale through a by-reference inline helper 310 (no change))
 // this=EAX (g_fxFireSys; the generator is at +0xF0), p/up/vel on the stack, ret 0xC. Lays g_fxFlameTune.count
 // segments into a streak: the start is p plus a random outward direction (a random point on a +-0.5 box,
 // normalised, scaled per axis), the colour field carries the velocity (outward * -1.5 + up * w.x + vel * w.y +
@@ -2804,48 +2810,49 @@ extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
 {
     const SFxFlameTune &t = g_fxFlameTune;
-    CVec4 hi, lo;
-    hi.x = 0.5f; hi.y = 0.5f; hi.z = 0.5f; hi.w = 0.0f;
-    lo.x = -0.5f; lo.y = 0.005f; lo.z = -0.5f; lo.w = 0.0f;
+    CVec4 hiA, loA;                     // w left unset: the game never writes it
+    hiA.x = 0.5f; hiA.y = 0.5f; hiA.z = 0.5f;
+    loA.x = -0.5f; loA.y = 0.005f; loA.z = -0.5f;
     SFxRandRange rangeA;                // box for the outward direction
-    rangeA.base = lo;
-    rangeA.scale.v = _mm_sub_ps(hi.v, lo.v);
-    hi.x = t.dirHiXZ; hi.y = t.dirY * t.dirHiXZ; hi.z = t.dirHiXZ;
-    lo.x = t.dirLoXZ; lo.y = t.dirLoXZ * t.dirY; lo.z = t.dirLoXZ;
+    rangeA.base = loA;
+    rangeA.scale.v = _mm_sub_ps(hiA.v, loA.v);
+    CVec4 hiC, loC;
+    hiC.x = t.dirHiXZ; hiC.y = t.dirY * t.dirHiXZ; hiC.z = t.dirHiXZ;
+    loC.x = t.dirLoXZ; loC.y = t.dirLoXZ * t.dirY; loC.z = t.dirLoXZ;
     SFxRandRange rangeC;                // per-axis size of the direction
-    rangeC.base = lo;
-    rangeC.scale.v = _mm_sub_ps(hi.v, lo.v);
-    hi.x = t.sideHalf; hi.y = t.sideYHi; hi.z = t.sideHalf;
-    lo.x = -t.sideHalf; lo.y = t.sideYLo; lo.z = -t.sideHalf;
+    rangeC.base = loC;
+    rangeC.scale.v = _mm_sub_ps(hiC.v, loC.v);
+    CVec4 hiB, loB;
+    hiB.x = t.sideHalf; hiB.y = t.sideYHi; hiB.z = t.sideHalf;
+    loB.x = -t.sideHalf; loB.y = t.sideYLo; loB.z = -t.sideHalf;
     SFxRandRange rangeB;                // small random push on the velocity
-    rangeB.base = lo;
-    rangeB.scale.v = _mm_sub_ps(hi.v, lo.v);
-    hi.x = t.lifeXHi; hi.y = t.lifeYHi; hi.z = t.lifeZ; hi.w = t.lifeSpan + g_fxEpoch;
-    lo.x = t.lifeXLo; lo.y = t.lifeYLo; lo.z = -t.lifeZ; lo.w = g_fxEpoch;
+    rangeB.base = loB;
+    rangeB.scale.v = _mm_sub_ps(hiB.v, loB.v);
+    CVec4 hiD, loD;
+    hiD.x = t.lifeXHi; hiD.y = t.lifeYHi; hiD.z = t.lifeZ; hiD.w = t.lifeSpan + g_fxEpoch;
+    loD.x = t.lifeXLo; loD.y = t.lifeYLo; loD.z = -t.lifeZ; loD.w = g_fxEpoch;
     SFxRandRange rangeD;                // (up weight, vel weight, alpha, time)
-    rangeD.base = lo;
-    rangeD.scale.v = _mm_sub_ps(hi.v, lo.v);
+    rangeD.base = loD;
+    rangeD.scale.v = _mm_sub_ps(hiD.v, loD.v);
     CRandom *rng = (CRandom *)((char *)this + 0xF0);
     CStreak *streak = (CStreak *)((char *)&g_effectsManager + 0x90 + (t.streak << 8));
-    CStreakList *list = t.second ? &streak->lists[1] : &streak->lists[0];
     int n = t.count;
     do {
         CVec4 w, q;
         w = RandVec4InRange(rng, &rangeD);
         q = RandPointInRange(rng, &rangeA);
-        float len = Sqrt(FxDot3(q, q));
+        q.Normalise();
         float r = FxRand(rng);
         CVec4 s;
-        s.v = _mm_add_ps(rangeC.base.v, _mm_mul_ps(rangeC.scale.v, _mm_set1_ps(r)));
+        s.v = _mm_add_ps(rangeC.base.v, (rangeC.scale * r).v);
         CVec4 d;
-        d.v = _mm_mul_ps(_mm_mul_ps(q.v, _mm_set1_ps(1.0f / len)), s.v);
+        d.v = _mm_mul_ps(q.v, s.v);
+        CONV_EXPOSE(d);
         CVec4 u = RandPointInRange(rng, &rangeB);
-        CVec4 v;
-        v.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(u.v, _mm_mul_ps(d.v, _mm_set1_ps(t.outScale))),
-                                    _mm_mul_ps(up->v, _mm_set1_ps(w.x))),
-                         _mm_mul_ps(vel->v, _mm_set1_ps(w.y)));
-        CVec4 pos;
-        pos.v = _mm_add_ps(d.v, p->v);
+        CVec4 v = Vec4Add(Vec4Add(Vec4Add(u, d * t.outScale), *up * w.x), *vel * w.y);
+        d.v = _mm_add_ps(d.v, p->v);
+        CVec4 &pos = d;
+        CStreakList *list = t.second ? &streak->lists[1] : &streak->lists[0];
         CStreakSegment *seg = &list->segs[list->next];
         seg->pos[0] = pos.x;
         seg->pos[1] = pos.y;
@@ -2854,9 +2861,10 @@ void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
         seg->colour[0] = v.x;
         seg->colour[1] = v.y;
         seg->colour[2] = v.z;
+        float inner = t.segWidth * 0.5f;
+        seg->inner = inner;
+        seg->outer = inner + t.segInner;
         seg->alpha = w.z;
-        seg->inner = t.segWidth * 0.5f;
-        seg->outer = seg->inner + t.segInner;
         seg->u = 1.0f;
         seg->v = 1.0f;
         list->lastTime = w.w;

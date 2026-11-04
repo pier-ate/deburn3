@@ -11213,4 +11213,36 @@ Read the game disassembly for each row before editing.
    XMM number; CFeBarSprite::Setup is conv DIFF inside C_vt_003AB374's harness (frac in XMM0, ret 0x10)
    though it MATCHes in widgets_001.
 
+## esc443: per-range hi/lo pairs, inlined Normalise, right-to-left Vec4Add args (2026-11-05)
+
+Evidence: corona 0x18AB50 (SFxFireSys flame streak) 439 -> 310, 0x17FB10 486 -> 467; surfaces 0x112E70 400 -> 391.
+No MATCH lost (corona 22/54, surfaces 19/37 before and after; 0x17F770 and 0x184AD0 stay MATCH).
+
+1. **One hi/lo pair per random range.** The game's four range setups in 0x18AB50 use the slot pairs
+   (hi, lo) = (0x10, 0x40), (0x10, 0x40), (0x50, 0x10), (0x10, 0x30), and writes no w lane for the first three.
+   One shared `CVec4 hi, lo` with `hi.w = lo.w = 0.0f` gave a xorps, w stores and a different store order. Separate
+   `hiA/loA .. hiD/loD`, with w only where the game stores it (the time range): 439 -> 347. The range whose base
+   is read inside the loop keeps the base in lo's own slot (0x40); the copy into the SFxRandRange is propagated.
+2. **Inlined CVec4::Normalise.** `movaps [t],len; sqrtss xmm0,xmm0; movss [t],xmm0; movaps xmm0,[t];
+   mov reg,0x3832AC; movss xmm0,[reg]; shufps 0; divss` is exactly 0x11640's body (include/core/vec4.h Normalise:
+   `_mm_sqrt_ss` + `_mm_div_ss(_mm_load1_ps(&kVec4One), len)`). Write `q.Normalise()` and multiply after, not
+   `Sqrt(FxDot3(q,q))` and `1.0f / len`.
+3. **Product order = argument order.** The game computes `vel*w.y`, then `up*w.x`, then `d*out`, then adds
+   `u + d*out + up*w.x + vel*w.y` left to right. Nested `Vec4Add(Vec4Add(Vec4Add(u, d*out), *up*w.x), *vel*w.y)`
+   evaluates each call's arguments right to left and gives that order (340 -> 334); the intrinsic chain computes
+   the products left to right.
+4. **Loop-carried re-reads.** The game picks the streak list (`t.second ? &lists[1] : &lists[0]`) inside the loop
+   (`mov al,[0x41A5B4]; lea ecx,[edi+0x1C]; jne; mov ecx,edi` every pass); hoisted out of the loop it cost 24
+   (334 -> 310).
+5. **Open (0x18AB50): XMM values across calls.** Ours keeps rangeC's base/scale and segWidth in XMM5-7 across
+   RandVec4InRange/RandPointInRange; the game reloads them from slots 0x40/0x120 (frame 0x124 vs 0xF4). The game's
+   callees write only XMM0/1 (so it is not the clobber set; esc346 says the game tracks it). Tried: CONV_EXPOSE of
+   loC+scaleC as plain vectors 325, CONV_EXPOSE(rangeC) 336, lo/scale through a by-reference inline helper 310 (no
+   change). Burst 0x186E70 has the same symptom (esc438 note), so a fix there likely carries over.
+6. **`bool b = A() && T[i][j];`** for the game's `mov byte [b],1; jne; mov byte [b],0` (both failures branch to
+   the 0 store), where `b = false; if (A() && T) b = true;` gives a set-after-test shape (0x112E70 400 -> 391).
+7. **Read fields once before a CMatrix copy.** 0x17FB10's game reads car->m_215 and car->def once (registers) before
+   copying def->m; `m = car->def->m` with later `car->m_215` tests makes ours reload both after the copy. Locals
+   `state`/`def` read first: 486 -> 480; the kind the game reloads from [esp+0x1C] per call = CONV_EXPOSE(kind) 469.
+
 

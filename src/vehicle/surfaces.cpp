@@ -1307,7 +1307,7 @@ struct CTrafficHitRules
 #undef TRAF_DUMMY_VSLOT
 
 extern void *g_raceMode4D5370;  // 0x004D5370
-// FUNCTION: 0x00112e70 ?Func_112E70@@ (NONMATCHING draft from the disassembly (mvploop63), harness-visible since p565)
+// FUNCTION: 0x00112e70 ?Func_112E70@@ (NONMATCHING draft from the disassembly (mvploop63), harness-visible since p565; esc443 400 -> 391: `bool canCrash = Generate.. && table[..][..];` (the game stores 1, then 0 on either failure); tried: objB = slotB->obj before objRef 427, qa/qb stored through a float pointer 391 (no change); left: the game swaps pair=ESI/slotB=EDI against ours, recomputes box[6]+box[0] / box[2]-box[0] for each component after the qa.x/qb.x stores (ours CSEs them), ApplyImpulseCapped stand-in convention DIFF (esc356: fixing it cost 400 -> 411))
 // A racer's car (slot a, kinds 0/1/2/4) against a traffic car (slot b, kind 3). Contacts from the hull pair as for
 // HandleCarContact; a crash is allowed when g_collideTable says so and the traffic car is not flagged (+0x174 & 8).
 // A car not already crashed (+0x210) is first tested in 2D: the segment along its length against the traffic car's
@@ -1342,9 +1342,7 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
     NormaliseLook(&c.prevMatrixB);
     c.hullB = pair->b->GetShape();
     c.flag = 1;
-    bool canCrash = false;
-    if (GenerateContactsFor(&c) && g_collideTable[slotB->Category()][pair->a->Category()])
-        canCrash = true;
+    bool canCrash = GenerateContactsFor(&c) && g_collideTable[slotB->Category()][pair->a->Category()];
     if (pair->b->type == 3 && (TrafAt<unsigned char>(pair->b->obj, 0x174) & 8))
         canCrash = false;
     if (plain) {
