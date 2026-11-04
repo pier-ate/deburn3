@@ -2023,17 +2023,18 @@ static inline float FeRightEdge(const CFeSpriteDef *s) { return s->size.x + s->p
 // first two sprites and the fixed column at 180.
 bool Func_E6B70(CB3PostEventComponent *w)
 {
-    CB3PostEventComponent *w_0 = w;
-    w_0->Func_E4A30();
-    w_0->m_134 = 4;
-    {
-        int row = w_0->m_138;
-        FeRowNames(4, w_0, row);
-        int n = ++w->m_138;
-        CFeSpriteDef *c0 = w_0->m_items[row].m_10[1];
-        w_0->Func_E68F0(n, c0->pos.x + c0->size.x * 0.5f - (w_0->m_items[row].m_00->size.x + w_0->m_items[row].m_00->pos.x), 0.5f * w_0->m_items[row].m_10[0]->size.x + w_0->m_items[row].m_10[0]->pos.x - FeRightEdge(w_0->m_items[row].m_00));
-    }
-    w->Func_E4BD0(0, ++w_0->m_138, 180.0f, 34.0f, g_fe_57198C);
+    w->Func_E4A30();
+    int row = w->m_138;
+    w->m_134 = 4;
+    FeRowNames(4, w, row);
+    int n = ++w->m_138;
+    // matching: the second sprite is read through a pointer local (w->m_items[row].m_10[1] written
+    // out at each use: 33, the scheduler orders the float set-up differently)
+    CFeSpriteDef *s1 = w->m_items[row].m_10[1];
+    w->Func_E68F0(n, s1->size.x * 0.5f + s1->pos.x - (w->m_items[row].m_00->size.x + w->m_items[row].m_00->pos.x),
+                  w->m_items[row].m_10[0]->size.x * 0.5f + w->m_items[row].m_10[0]->pos.x - FeRightEdge(w->m_items[row].m_00));
+    int end = ++w->m_138;
+    w->Func_E4BD0(0, end, 180.0f, 34.0f, g_fe_57198C);
     return true;
 }
 

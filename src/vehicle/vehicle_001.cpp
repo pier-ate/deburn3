@@ -70,11 +70,13 @@ struct CSlotEase
 };
 
 // FUNCTION: 0x00104890
+// Steps one slot ease: counts the hold timer down, then eases m_out in towards m_a with a smoothstep
+// over m_dur while m_on is set (switching to the ease-out when the time runs out), or linearly back
+// towards 0 over m_b otherwise.
 __declspec(noinline) void Func_104890(CSlotEase *s)
 {
     if (s->m_timer > 0.0f)
         s->m_timer -= g_frameTime;
-    float tmp0;
     if (s->m_on) {
         if (s->m_cur > 0.0f) {
             float t = 1.0f - s->m_cur / s->m_dur;
@@ -83,10 +85,9 @@ __declspec(noinline) void Func_104890(CSlotEase *s)
                 k = 0.0f;
             else if (t >= 1.0f)
                 k = 1.0f;
-            else {
-                tmp0 = 3.0f - t * 2.0f;
-                k = (1.0f - s->m_cur / s->m_dur) * tmp0 * t;
-            }
+            else
+                // matching: the first t is recomputed from the fields (t * (3 - 2t) * t: 45)
+                k = (1.0f - s->m_cur / s->m_dur) * (3.0f - t * 2.0f) * t;
             s->m_out = k * s->m_a;
             s->m_cur -= g_frameTime;
         } else {
@@ -96,7 +97,7 @@ __declspec(noinline) void Func_104890(CSlotEase *s)
         }
     } else if (s->m_cur > 0.0f) {
         float b = s->m_a;
-        s->m_out = (1.0f - (s->m_cur / s->m_b)) * (0.0f - b) + b;
+        s->m_out = (1.0f - s->m_cur / s->m_b) * (0.0f - b) + b;
         s->m_cur -= g_frameTime;
     }
 }

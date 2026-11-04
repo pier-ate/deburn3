@@ -49,20 +49,14 @@ static __forceinline void PickSetup(int first)
 // with the id picked in the list widget (tracks, vehicles or nothing) and shows its caption.
 bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
 {
-    int tmp0;
     SetCurrentScreen(screen);
-    unsigned style = 12;
+    int style = 12;
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0A7C.Refresh();
-    int a_0 = a;
-    a_0 = a_0;
-    {
-        tmp0 = a_0;
-        g_widgetMgr.m_w6EF0.Init(a, b, 0);
-        DetailMode(screen) = a;
-    }
+    g_widgetMgr.m_w6EF0.Init(a, b, 0);
+    DetailMode(screen) = a;
     DetailIndex(screen) = b;
-    switch (a_0) {
+    switch (a) {
     case 1:
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xA40 / 4]);
         break;
@@ -70,14 +64,16 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xA74 / 4]);
         break;
     case 0:
-        style = 15;
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3278 / 4]);
         style = 15;
         break;
     }
     g_widgetMgr.m_w0D80.Func_D4700(0x101, style);
-    C_vt_003AB520 tmp2 = g_widgetMgr.m_w5B58;
-    if (tmp2.m_active != 0)
+    // matching: the flag is read from a by-value copy of the pick widget (the copy itself is optimised
+    // away); reading g_widgetMgr.m_w5B58.m_active directly, or into a bool local, scores 11 (screen and
+    // a swap their home registers)
+    C_vt_003AB520 pick = g_widgetMgr.m_w5B58;
+    if (pick.m_active != 0)
         g_widgetMgr.m_w5B58.Release();
     switch (DetailMode(screen)) {
     case 2:

@@ -977,60 +977,59 @@ void CB3Game::ShutdownRace()
 // requests (+0x2E1E0 pause, +0x2E1E4 resume: pauses voices, music and rumble).
 void CB3Game::UpdatePreSimulation()
 {
-    {
-        if (feLocalPlayer < 0) {
-            if (!g_752D31) {
-                if (!g_752D30) {
-                    if (g_game.flag && g_paused) {
-                        if (!g_raceClock.m_running) {
-                            g_raceClock.Update();
-                            g_raceClock.m_running = true;
-                        }
-                    } else if (g_raceClock.m_running) {
-                        g_raceClock.Update();
-                        g_raceClock.m_running = false;
-                    }
-                }
+    // matching: g_paused is read at each test, not cached in a local first (a `bool app = g_paused`
+    // local: 28, -1 lands in EBX instead of EBP)
+    if (feLocalPlayer < 0 && !g_752D31 && !g_752D30) {
+        if (g_game.flag && g_paused) {
+            if (!g_raceClock.m_running) {
+                g_raceClock.Update();
+                g_raceClock.m_running = true;
             }
+        } else if (g_raceClock.m_running) {
+            g_raceClock.Update();
+            g_raceClock.m_running = false;
         }
-        if (g_paused) {
-            if (saverOn != saverRequest) {
-                saverOn = saverRequest;
-                if (saverRequest) {
-                    RwXbSetRenderStateOOL(0x7F, 0x80000002);
-                } else {
-                    RwXbSetRenderStateOOL(0x7F, 0x80000001);
-                }
+    }
+    if (g_paused) {
+        bool saver = saverRequest;
+        if (saverOn != saver) {
+            saverOn = saver;
+            if (saver)
+                RwXbSetRenderStateOOL(0x7F, 0x80000002);
+            else
+                RwXbSetRenderStateOOL(0x7F, 0x80000001);
+        }
+        int request = fe2E1E0;
+        if (request != -1) {
+            feLocalPlayer = request;
+            if (g_raceClock.m_running) {
+                g_raceClock.Update();
+                g_raceClock.m_running = false;
             }
-            if (fe2E1E0 != -1) {
-                feLocalPlayer = fe2E1E0;
-                if (g_raceClock.m_running) {
-                    g_raceClock.Update();
-                    g_raceClock.m_running = false;
-                }
-                g_soundMgr.PauseVoices();
-                if (!(g_sfxMixFlagsA & 0x10))
-                    IDirectSoundStream_Pause(reinterpret_cast<LPDIRECTSOUNDSTREAM>(g_soundMgr.m_musicStream), DSSTREAMPAUSE_PAUSE);
-                CInput *pads = &input;
-                pads->SetRumbleEnabled(true);
-                pads->rumbleOff = true;
-                fe2E1E4 = fe2E1E0 = -1;
-            }
-            if (feLocalPlayer != -1) {
-                if (fe2E1E4 != -1) {
-                    if (feLocalPlayer == fe2E1E4) {
-                        feLocalPlayer = -1;
-                        g_soundMgr.Slot1();
-                        CInput *pads = &input;
-                        pads->SetRumbleEnabled(false);
-                        pads->rumbleOff = false;
-                        if (!g_raceClock.m_running) {
-                            g_raceClock.Update();
-                            g_raceClock.m_running = true;
-                        }
+            g_soundMgr.PauseVoices();
+            if (!(g_sfxMixFlagsA & 0x10))
+                IDirectSoundStream_Pause(reinterpret_cast<LPDIRECTSOUNDSTREAM>(g_soundMgr.m_musicStream), DSSTREAMPAUSE_PAUSE);
+            CInput *pads = &input;
+            pads->SetRumbleEnabled(true);
+            pads->rumbleOff = true;
+            fe2E1E0 = -1;
+            fe2E1E4 = -1;
+        }
+        if (feLocalPlayer != -1) {
+            if (fe2E1E4 != -1) {
+                if (feLocalPlayer == fe2E1E4) {
+                    feLocalPlayer = -1;
+                    g_soundMgr.Slot1();
+                    CInput *pads = &input;
+                    pads->SetRumbleEnabled(false);
+                    pads->rumbleOff = false;
+                    if (!g_raceClock.m_running) {
+                        g_raceClock.Update();
+                        g_raceClock.m_running = true;
                     }
-                    fe2E1E4 = fe2E1E0 = -1;
                 }
+                fe2E1E0 = -1;
+                fe2E1E4 = -1;
             }
         }
     }

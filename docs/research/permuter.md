@@ -363,6 +363,23 @@ read into a local before Alloc (the pre-permuter inline form: 12). Cosmetic in t
 scope with function-top `p/j/d`, `model = 0 + model; model += 0`, `1 [m_150]`, `panel += 0`, `a = b = -1`,
 `(&w)->Release()`, nested braces.
 
+**tidy1105 (2026-11-05): the five permuter_tier3_1104 matches.** constdiff on 9a8a5764 and 93de0184: same constants
+in all five. Each artefact tested on its own with tools/tryfn.py --variants; in every function exactly ONE artefact
+carried the match, everything else went back to the pre-permuter source:
+
+| Function | Load-bearing artefact (kept, `// matching:` comment) | Without it |
+|---|---|---|
+| 0x80730 OpenDetail | a field read through a by-value copy of a whole 0x1C8-byte widget (`C_vt_003AB520 pick = g_widgetMgr.m_w5B58; if (pick.m_active)`); the copy is optimised away, but it flips the screen/a home registers that esc400/esc403 could not move | direct read or a `bool` local: 11 |
+| 0x17D790 Init | a local copy of `g_game.current->mode` for the first of three vcalls only | 12 (mode loads take EAX) |
+| 0x16EF0 UpdatePreSimulation | NOT caching `g_paused` in a local (re-read at each test); the saver/request locals of the old source are fine | `bool app = g_paused`: 28 (the esc91/sv59 EBX/EBP split) |
+| 0xE6B70 | a pointer local for `m_items[row].m_10[1]` (the old operand order, `row` read before the m_134 store and the `end` local all fine) | written out at each use: 33 |
+| 0x104890 | the first `t` of the smoothstep recomputed from the fields: `(1 - cur/dur) * (3 - 2t) * t` | `t * (3 - 2t) * t`: 45 |
+
+Cosmetic here (removed, still MATCH): an `a_0 = a; a_0 = a_0;` copy used as the switch value, a dead `tmp0 = a_0`,
+a doubled `style = 15` store and `unsigned style`, a `w_0 = w` alias, unused `int k`, `while` for `for`, function-top
+`signed char j` (int loop counter fine), chained `x = y = 0` stores (0x17D790, 0x16EF0: NOT load-bearing here),
+`if (a) if (b) if (c)` nesting for `&&` (0x16EF0), outer `{ }` scopes.
+
 ## Speed
 
 Measured on 0x1BC310 in `cg1/online/C_vt_003AC6F8` (an 80-function TU with a big driver), 45 s per row,
