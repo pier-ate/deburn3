@@ -10,6 +10,7 @@ RwUInt32 g_shapeParticleVS;
 void BeginShapeParticleDraw();
 void EndShapeParticleDraw();
 CShapeParticlePool g_pools[4];
+void DrawShapePool(CShapeParticlePool *pool, float time);
 float g_drawTime;
 CVec4 g_shapeGravity4;
 static void (*volatile g_dpFp)();
@@ -22,6 +23,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     BeginShapeParticleDraw();
     for (int i = 0; i < 4; i++)
-        g_pools[i].Draw(g_drawTime);
+        DrawShapePool(&g_pools[i], g_drawTime);
     EndShapeParticleDraw();
 }

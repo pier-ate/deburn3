@@ -280,7 +280,7 @@ address,name,kind,convention,confidence,source,notes
 0x0003BFB0,CShapeParticlePool::CreateShape,func,this=edi shape=eax,guess,src/render/render_012.cpp,NONMATCHING: loop regs
 0x0003C0D0,CShapeParticlePool::AddParticle,func,this=ecx pos=eax vel=edx spin=edi height=xmm5 ret 0xC,guess,src/render/render_013.cpp,NONMATCHING: convention
 0x0003C2A0,BeginShapeParticleDraw,func,,matched,src/render/render_014.cpp,
-0x0003C390,CShapeParticlePool::Draw,func,this=edi time=stack,likely,disasm,
+0x0003C390,DrawShapePool,func,pool=edi time=stack caller-pop,likely,esc432,free function (ret caller-pop; was CShapeParticlePool::Draw)
 0x0003C790,EndShapeParticleDraw,func,,matched,src/render/render_014.cpp,
 0x00043020,BeginShapeParticles,func,,guess,src/render/render_018.cpp,NONMATCHING: 6 insns scheduling
 0x00043280,EndShapeParticles,func,,matched,src/render/render_018.cpp,

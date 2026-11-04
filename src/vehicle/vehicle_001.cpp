@@ -680,7 +680,7 @@ struct CRacerCheckView
     char  m_2412;                       // +0x2412
 };
 
-// FUNCTION: 0x00104e20 (NONMATCHING structure and constants match, schedule does not: the game keeps `this` in ESI, the slot in EBX, the key halves live in registers across the three steps (lo stored each step and re-read for the high half, hi stored only after the last: the key is not aliased by the float tables, ours stores hi every step and reloads), and the rec pointer is formed after the m_04/m_18 tests; a separate key object (g_slotRand) removed some reloads but not the rest; tried: five full case bodies, shared tail via ca/cc locals, CRandom through the table, separate CRandom object)
+// FUNCTION: 0x00104e20 (NONMATCHING structure and constants match, schedule does not: the game keeps `this` in ESI, the slot in EBX, the key halves live in registers across the three steps (lo stored each step and re-read for the high half, hi stored only after the last: the key is not aliased by the float tables, ours stores hi every step and reloads), and the rec pointer is formed after the m_04/m_18 tests; a separate key object (g_slotRand) removed some reloads but not the rest; tried: five full case bodies, shared tail via ca/cc locals, CRandom through the table, separate CRandom object; esc432 287 -> 280: `int slot` (game movsx ebx + `test bl,1`), `0.0f >= rec->m_cur` (comiss 0,[m_cur]; jb), m_1404 stored after the cur reload. Left, the main cause: the game returns from the m_2412 block BEFORE `push ebx` (shrink-wrapped; its 1404/1400/1414 stores are an identical copy of the tail's, not merged), ours pushes EBX at entry, keeps the byte constant 1 in BL (`mov bl,1` for the 1446/1528 stores and `test bl,dl` for slot & 1) and tail-merges the early stores into the end; reading m_cur into a local first 306)
 void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
 {
     CONV_STACK(car);
@@ -701,11 +701,11 @@ void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
             return;
         }
     }
-    signed char slot = r->m_19BC;
+    int slot = r->m_19BC;
     if (!(slot & 1))
         return;
     CSlotEase *rec = (CSlotEase *)&g_slotTables.rec[slot];
-    if (!(0.0f < rec->m_cur) && !rec->m_on) {
+    if (0.0f >= rec->m_cur && !rec->m_on) {
         if (g_slotTables.value[slot] > 0.0f)
             g_slotTables.value[slot] -= g_frameTime;
         CRandom *rnd = (CRandom *)&g_slotTables.keyLo;
@@ -753,8 +753,8 @@ void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
     }
     CSlotEase *cur = (CSlotEase *)&g_slotTables.rec[((CRacerSlotView *)s->m_racer)->m_19BC];
     Func_104890(cur);
-    car->m_1404 = 0.0f;
     cur = (CSlotEase *)&g_slotTables.rec[((CRacerSlotView *)s->m_racer)->m_19BC];
+    car->m_1404 = 0.0f;
     car->m_1400 = cur->m_out;
     car->m_1414 = car->m_1400;
 }

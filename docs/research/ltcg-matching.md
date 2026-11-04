@@ -10875,3 +10875,31 @@ FE_STANDIN_PLAY, hud_standins.h's HUD_SETTEXT_OWN) is the pattern to copy, but e
 clobber sets are tuned to its unit (esc366, esc418), so moving them is a per-unit measured change, not a bulk
 rewrite.
 
+## esc432: caller-pop register-`this` functions, double identity, by-value component copies (2026-11-05)
+
+1. **conv `DIFF(ret)`: game `ret` (caller-pop), ours `ret 4`, same registers = a free function, not a member.**
+   0x3C390 takes the pool in EDI and the time on the stack; its one caller 0x17F790 pops the argument
+   (`push eax; call; add esp,4`). Declared `void CShapeParticlePool::Draw(float)` it is callee-pop (R1: members
+   are callee-pop). As `void DrawShapePool(CShapeParticlePool *pool, float time)` LTCG still gives the pool
+   EDI and the verdict is SAME. corona.cpp already called it as a free function (non-MVP path); the header
+   member was removed and a free declaration added (include/render/shapeparticles.h).
+2. **A matrix the game fills with a full identity before an opaque XG call and again after it** (12 zeros and 4
+   ones at [esp+0x20..0x5c], then after `call 0x1CF251` nine zeros, two ones, the translation, and the last
+   two ones) = `XGMatrixIdentity(&world)` written twice, the translation stored after the second. The first set
+   is dead but stays because `world`'s address escapes to XGMatrixMultiply later. This removed the 0x40 frame
+   difference esc430 reported (0x178 = ours with the axis copies below).
+3. **An XGVECTOR3 built from three movaps copies of one CVec4** (copies at +0x150/+0x160/+0x170, x read from
+   one, y from another, z from the third) = three by-value accessors inlined, one per component. CVec4 cannot
+   be a by-value parameter (C2719, align 16), so the accessor takes `__m128` and copies it:
+   `static inline float Vec4X(__m128 v) { CVec4 c(v); return c.x; }`. Named `XGVECTOR3 dir(..)` before the
+   first identity gave the game's slot layout (74); the same temporary in the argument list scheduled the
+   identity zeros first (101).
+4. **Three clamped components computed z, y, x into slots, then stored x, y, z, w** = three locals in that order
+   (`float tz = MinF(..); float ty = ..; float tx = ..;`) followed by the member stores; a CVec4 built with
+   `_mm_setr_ps` adds a movaps copy.
+5. **0x104E20:** `movsx ebx, byte [..]; test bl,1` = an `int` local loaded from the signed char, not a
+   `signed char` local (ours tested the byte with a constant held in BL); `comiss xmm4(0),[m]; jb skip` =
+   `if (0.0f >= m && ..)`, not `!(0.0f < m)` (287 -> 280). Still open there: the game shrink-wraps EBX (its
+   early return pops only ESI/ECX and keeps a separate copy of the tail's three stores), ours pushes EBX at
+   entry for the byte constant 1 and tail-merges the copies.
+
