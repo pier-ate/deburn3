@@ -10770,3 +10770,36 @@ Eight gameplay targets (scores from per-TU harness builds; 0 MATCH change in eve
    vehiclesim.h, the definition (`return true;`) and both harness stand-ins; 0x122830 77 -> 73, no status
    change in C_vt_003B1188, playercarrumble or surfaces (the only TUs that reference it).
 
+## esc429: per-unit stand-in conventions, library calls that LTCG re-registers, k-indexed loops (2026-11-05)
+
+1. **A stand-in's convention is per unit (esc425 again).** hud_012.standins.cpp carried its own copy of
+   the full CFeSprite::SetText body, which LTCG built as this=EBX, ret 0x1c; the game's 0xF68E0 takes this
+   and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX. Replacing it with hud_006's CONV_STACK form
+   (guarded `H12_SETTEXT_OWN`) gave conv SAME and CB3HUDScore::Refresh 0x585B0 252 -> 185 and ShowBarEntry
+   0x57FA0 344 -> 339 with no source change. Check every unit's `conv callee` line for SetText-like shared
+   bodies copied into a unit file: the copy does not inherit the fix made in hud_standins.h.
+2. **d3d8ltcg.lib functions get register conventions too.** render_003's driver linked the LTCG
+   D3DDevice_SetPalette and LTCG passed stage 0 in EAX (`xor eax,eax; push ecx`) where the game pushes both
+   (`push ecx; push 0`, 0xF2AD7). render_007's driver already pins it with
+   `void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;` (address taken = stays __stdcall);
+   adding that line moved DrawFeMenuText 0xF29B0 283 -> 280. convverdict only lists game-code callees, so
+   this does not show as DIFF: look for `push 0` vs `xor eax,eax` rows at library call sites.
+3. **A loop whose tail indexes by the counter.** CEnvironment::PrepareView 0x1891F0 writes the last band
+   after the loop as `[esp+edi*8+0x54]` (edi = k = 24): the source indexes corners/uvs by k, not by 2*i,
+   and carries `(float)k` in a float (`y`) from one band to the next (the game stores XMM1 from the
+   previous `cvtsi2ss` at the top of the body). k-indexed `while (k < 24)` with `y` 259 -> 244; a for-i body
+   with only the k-indexed tail scored 254. Also: a value the game stores on the fall-through of a pointer
+   test (`jne compute; movss c; store; jmp`) is `if (!p) u = c; else u = ...`, not `u = c; if (p) u = ...`
+   (279 -> 259 with the `> 0` byte test that gives `jbe`).
+4. **Behaviour fix from a register trace.** CB3TrafficVehicle::Drive 0x1A7910: XMM2 holds g, then is
+   reloaded with g_frameTime (0x1A7A86) for `step = (m_speed + g) * ft`, and is then multiplied by 225.0
+   (0x1A7AE7) for the k test: the test is `g_frameTime * 225 > m_speed * step`, not `g * 225`. The source
+   had read the register as still holding g. Score 276 -> 289 (the game re-reads g_frameTime for the k arm;
+   ours keeps it in XMM7); kept for behaviour.
+5. **Negative results.** Physics BuildHull 0x128180: a __forceinline helper returning the unused `p + base`
+   does not keep the game's dead `add eax,base` (281 unchanged; even the live `t += 3; t[1]` is folded into
+   [eax+4] by ours). UpdateEngine 0x136610: `(signed char) & 0xFF` and unsigned char locals compile like
+   the plain unsigned char read (the game's `xor edx,edx; mov dl,..; and edx,0xff` is not reproduced).
+   CShotTree::Cast 0x1AFC90: per-axis float locals for the SlabClip args 284 -> 289. Refresh 0x585B0:
+   function-scope pivot/pos shared by both SetText calls 185 -> 285. Drive: a `ft` local 289 -> 297.
+

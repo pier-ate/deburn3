@@ -378,6 +378,12 @@ extern float g_envSkyBandVHi;                                       // 0x0060E1C
 // The prologue, sun-direction copy, texture/palette block, the three Draw2DRects set-ups and the tail match in shape.
 // Tried: angle in its own block scope (shares u1's slot as in the game), Set2DStateA/Set2DMode ESI stand-ins,
 // pinned D3D stand-ins. Not tried: pointer-walk loop forms (permuter).
+// esc429 279 -> 244: `if (!track) u = c; else u = ...` (the game stores the constant on the fall-through),
+// `> 0` palette test (`jbe`), and the band loop indexed by k with (float)k carried in `y` (the game's tail
+// writes corners[k] through `[esp+edi*8]`); a for-i loop with the k tail scored 254. Left: our corners/uvs
+// arrays are swapped (game corners 0x50, uvs 0x120; neither declaration order nor first-store order moves
+// them), colour/origin 4-8 lower, frame 0x1ec vs 0x1e8 and the game's second loop IV (eax = 16*i - 4 next to
+// edi = k).
 void CEnvironment::PrepareView()
 {
     C2DColour colour = { 0.5f, 0.5f, 0.5f, 1.0f };
@@ -391,7 +397,7 @@ void CEnvironment::PrepareView()
     C2DTexture *tex = (C2DTexture *)g_sunTexA;
     if (tex) {
         g_2dBoundTexture = tex;
-        if (*((unsigned char *)tex + 0x69))
+        if (*((unsigned char *)tex + 0x69) > 0)
             D3DDevice_SetPalette(0, tex->palette);
     } else {
         g_2dBoundTexture = 0;
@@ -401,8 +407,10 @@ void CEnvironment::PrepareView()
     Set2DMode(3);
     // u of the time-of-day column: the first racer's clock over the track record's +8 (g_pickupState[0]).
     char *track = *(char **)&g_pickupState[0];
-    float u = 0.015625f;
-    if (track)
+    float u;
+    if (!track)
+        u = 0.015625f;
+    else
         u = ((float)*(int *)((char *)&g_raceState.racerPool[0] + 0x141c) + *(float *)((char *)&g_raceState.racerPool[0] + 0x1418))
             / (float)*(int *)(track + 8) * 0.46875f + 0.015625f;
     CVec2 corners[26];
@@ -422,25 +430,29 @@ void CEnvironment::PrepareView()
     if (v > 24.0f)
         v = 24.0f;
     Set2DMode(7);
+    // esc429: the game indexes the arrays by k (corners[k] after the loop: `[esp+edi*8+0x54]`) and
+    // carries (float)k from one band to the next in XMM1.
     int k = 0;
-    for (int i = 0; i < 12; i++) {
-        corners[2 * i].x = 0.0f;
-        corners[2 * i].y = (float)k;
-        uvs[2 * i].x = u0;
-        uvs[2 * i].y = v * 0.03125f;
+    float y = 0.0f;
+    while (k < 24) {
+        corners[k].x = 0.0f;
+        corners[k].y = y;
+        uvs[k].x = u0;
+        uvs[k].y = v * 0.03125f;
         k += 2;
-        float r = Sqrt((float)k * 0.041666668f);
+        y = (float)k;
+        float r = Sqrt(y * 0.041666668f);
         v = (0.5f - (1.0f - r - radial)) * 24.0f;
         if (v > 24.0f)
             v = 24.0f;
-        corners[2 * i + 1].x = 64.0f;
-        corners[2 * i + 1].y = (float)k;
-        uvs[2 * i + 1].x = u1;
-        uvs[2 * i + 1].y = v * 0.03125f;
+        corners[k - 1].x = 64.0f;
+        corners[k - 1].y = y;
+        uvs[k - 1].x = u1;
+        uvs[k - 1].y = v * 0.03125f;
     }
-    corners[24].x = 0.0f; corners[24].y = 24.0f; corners[25].x = 64.0f; corners[25].y = 32.0f;
-    uvs[24].x = u0; uvs[24].y = g_envSkyBandVLo;
-    uvs[25].x = u1; uvs[25].y = g_envSkyBandVHi;
+    corners[k].x = 0.0f; corners[k].y = 24.0f; corners[k + 1].x = 64.0f; corners[k + 1].y = 32.0f;
+    uvs[k].x = u0; uvs[k].y = g_envSkyBandVLo;
+    uvs[k + 1].x = u1; uvs[k + 1].y = g_envSkyBandVHi;
     Draw2DRects(&colour, &origin, corners, 13, uvs);
     Set2DMode(4);
     corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;

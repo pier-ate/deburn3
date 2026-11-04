@@ -512,7 +512,7 @@ static __forceinline void DriveAxleAt(CB3TrafficVehicle *d)
     d->m_matrix.row[3] = Vec4Sub(ax[0].m_pos, d->m_matrix.row[2] * d->m_150);
 }
 
-// FUNCTION: 0x001a7910 ?Drive@CB3TrafficVehicle@@QAEXXZ (NONMATCHING frame 0x38 and the first 88 lines agree; then the game loads m_speed into XMM7 and g_frameTime into XMM2 for step = (speed + g) * ft and keeps the g_frameTime operand in memory for k, where ours folds m_speed/g_frameTime as memory operands (and loads ft into a register for the k arm); the rest differs by that register cascade; tried: delta kept as one function-scope CVec4 (frame 0x48), dt/speed local copies, g_frameTime * (m_speed + g), m_route reloaded for the frame and lateral)
+// FUNCTION: 0x001a7910 ?Drive@CB3TrafficVehicle@@QAEXXZ (NONMATCHING esc429 BEHAVIOUR FIX: the k test is `g_frameTime * 225 > m_speed * step` (the game multiplies XMM2 = g_frameTime by 225.0 at 0x1A7AE7), not `g * 225`; score 276 -> 289 with the fix (the game re-reads g_frameTime for the k arm, ours keeps it in XMM7; tried a `ft` local for step and the test, 297; `(m_speed + g) * g_frameTime`, 289). Older note: frame 0x38 and the first 88 lines agree; then the game loads m_speed into XMM7 and g_frameTime into XMM2 for step = (speed + g) * ft and keeps the g_frameTime operand in memory for k, where ours folds m_speed/g_frameTime as memory operands (and loads ft into a register for the k arm); the rest differs by that register cascade; tried: delta kept as one function-scope CVec4 (frame 0x48), dt/speed local copies, g_frameTime * (m_speed + g), m_route reloaded for the frame and lateral)
 // One driving step along the lane frame (this=EDI): moves axle 0 toward the lane's target, then rebuilds
 // the vehicle basis from the two axles and eases the steering/lean values.
 void CB3TrafficVehicle::Drive()
@@ -540,7 +540,7 @@ void CB3TrafficVehicle::Drive()
     if (0.0f > step)
         step = 0.0f;
     float k = side > 0.0f ? 2.0f : 1.0f / (m_dodgeTime * 2.0f);
-    if (g * 225.0f > m_speed * step)
+    if (g_frameTime * 225.0f > m_speed * step)
         k = k * g_frameTime * 2250.0f;
     else
         k = m_speed * k * step * 10.0f;

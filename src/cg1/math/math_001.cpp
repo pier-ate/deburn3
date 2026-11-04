@@ -154,6 +154,10 @@ int CCollMesh::Query(const void *a, void *b)
 // three SlabClip calls pass their args differently (game: stack copies + SlabClip's EAX/ECX/EDX convention,
 // which the NONMATCHING SlabClip 0x1B0330 callee blocks), XMM constants hoisted differently (game xmm4 = eps
 // loaded after RecipExtent, ours xmm5/xmm6). tried: nothing beyond the first build (callee blocks it).
+// esc429 (284): SlabClip's convention is SAME now (esc134), so the callee no longer blocks; the game copies
+// seg->to and the two box values of each axis into four stack floats with int moves (frame 0x10 bigger) and
+// loads XMM0 from the copy, seg->from straight into XMM3; float locals sTo/sFrom/hi/lo reassigned per axis
+// scored 289 (reverted).
 // The callback twin of CCollMesh::Query: walks the kd-tree along the segment (clipped to the tree's box first)
 // and hands every leaf mesh the segment crosses to CastSegmentMesh / CastSegmentFloatMesh with cb and the
 // caller's `range` as the user pointer (this=EDI, seg/cb/range on the stack, ret 0xC).

@@ -507,7 +507,7 @@ void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
     g->sprite->size = size;
 }
 
-// FUNCTION: 0x000585b0 ?Refresh@CB3HUDScore@@QAEXM@Z (NONMATCHING frame 0x2c and the bar's pivot/off/size slots now match the game (esc51: the bar is placed with the inline CHudSprite::Place, whose by-reference arguments keep their own slots; was 0x1c); left: m_total is loaded into EDX before the subtract, the Max/Min calls take different registers, and the bar's inverse-width maths is scheduled differently; tried: view per call vs hoisted, shared pivot/pos locals, total local)
+// FUNCTION: 0x000585b0 ?Refresh@CB3HUDScore@@QAEXM@Z (NONMATCHING esc429 252 -> 185: hud_012.standins.cpp's SetText now has the game's convention (this + 7 on the stack, text=EAX, pivot=ECX, ret 0x20; was this=EBX, ret 0x1c: conv DIFF -> SAME), no other change; the frame grew to 0x4c (both SetText calls' pivot/pos get own slots, the game's share [esp+0x28..0x44]); function-scope pivot/pos assigned per call scored 285 (reverted). Older note: frame 0x2c and the bar's pivot/off/size slots now match the game (esc51: the bar is placed with the inline CHudSprite::Place, whose by-reference arguments keep their own slots; was 0x1c); left: m_total is loaded into EDX before the subtract, the Max/Min calls take different registers, and the bar's inverse-width maths is scheduled differently; tried: view per call vs hoisted, shared pivot/pos locals, total local)
 void CB3HUDScore::Refresh(float dt)
 {
     m_10c = *(int *)((char *)m_progress + 0x4C) - m_total;

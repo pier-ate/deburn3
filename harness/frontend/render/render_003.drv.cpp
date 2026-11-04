@@ -17,6 +17,9 @@ CVec4        g_feMenuPulseColour;       // 0x00572470
 static void (*volatile g_clob)();
 static volatile int g_sink2[8];
 void Flush2D() { g_clob(); g_2dBatchCount = 0; }
+// esc429: d3d8ltcg's SetPalette took stage in EAX here (`xor eax,eax` vs the game's `push 0`);
+// taking its address keeps it __stdcall, as in render_007's driver.
+void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
 // 0x1C6AF0 Set2DTextureOutOfLine: tex=ESI (kept across the call).
 void Set2DTextureOutOfLine(C2DTexture *tex) { g_clob(); g_sink2[0] = (int)tex; g_sink2[1] = (int)tex; }
 // 0x1C1CB0 FeTextRectsA: spr=EAX, ctx on the stack (caller-pop).
