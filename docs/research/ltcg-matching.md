@@ -10164,3 +10164,38 @@ Vec4Min statements leave the asm temps in two slots (game: one shared slot 0x50)
 C_vt_003ABED4.widgets.cpp: a shift-count body (`<<` and the shared common/inttowstr_leaf.h `>>`) and `value / 10`
 both move `value` to the stack in this TU (17 -> 30..54); the old body keeps EDX (game ECX).
 
+## esc412: CVec2 temp-then-copy, per-arm calls give the packed frame, push-driven 0x10 shifts (2026-11-04)
+
+**A float pair the game stores to one stack slot and then copies by dwords to another** (`movss [esp+0x30],xmm0
+.. mov edx,[esp+0x30] .. mov [esp+0x38],edx`, reads later from the copy) is a CVec2 declared, then assigned from a
+temporary: `CVec2 v; v = <CVec2 expr>;`. Draw2DTextBoxA 0x1C2BC0: `CVec2 scale2; scale2 = spr->size *
+ctx->invSize;` plus `CVec2 origin(0.0f, y)` scoped in the draw block (134 -> 43). The same shape was what esc398
+read as "helper param homes" in Func_C0230 0xC0230 (`movss [esp+0x10],a-b; mov edx,[esp+0x10]; mov [esp+0x20],edx;
+divss xmm0,[esp+0x20]`): `CVec2 v; v = CVec2(a, c) - CVec2(b, d); k = 1.0f / v.x; AtanDeg(k * v.y)`, with the later
+`k * a * v.y` reading [esp+0x24] (122 -> 96, the SSE ReciprocalOf/ScaleBy helpers dropped). Copy-init (`CVec2 v =
+..`) has no copy; declare-then-assign does. Not universal: DrawFeCellTextXformA 0x1C3DB0 got worse with it (126 ->
+131/137).
+
+**A pointer member the game re-reads at every use** (`mov eax,[esi+0xc]` three times for ctx->params in 0x1C2BC0)
+is written `ctx->params->x` each time, not a `p` local (163 -> 134).
+
+**Frame too big by 16 with separate CVec4 slots** (0xE1CA0: game 0x34, ours 0x44) where the game writes the zero
+CVec2 pairs in BOTH arms of the final if/else and tail-merges one call: two calls, one per arm, each with its own
+block-scoped `CVec2 origin(0, 0), scale(0, 0)` (164 -> 96). The block-scoped pairs then share slots with the colour
+temporaries; scoping colour/scale/origin in an inner block of the one-call form did not change the frame. Same
+function: `colour.x = colour.y = colour.z = 1.0f` for the game's z, y, x store order; `list = &m_list` assigned
+inside each arm (the game's `lea edi,[ebx+0x294]` per arm) and the post-join stores through `this` (`mov
+[ebx+0x2a0]`, the arms' pointers are not one value); a member the game loads before an unrelated early-return test
+(`mov ecx,[ebx+0x264]` before `je`) read into a local there (58 -> 50 overall).
+
+**Every game local 0x10 higher plus one more callee-saved push** under `and esp,-16`: one extra push costs 4 + 12
+bytes of pad (0x1C3DB0: game sub 0xb4 + ebx/esi/edi = 0xc0, ours sub 0xa8 + esi/edi = 0xb0). It is not a missing
+16-byte object: fix the register that needs the extra callee-saved home (here pivot in EBX) and the frame follows.
+The same holds for 0x12CEF0's spilled `n`: ours spills it and reuses EBX, which shifts every aligned slot by 0x10.
+
+**if/else arm order**: `test dl,dl; je L` with the slot-0-empty case falling through = `if (empty[0]) { .. }` first;
+writing `if (!empty[0])` first flips the whole block layout (NewestSaveSlot 0xD29C0 170 -> 110; stamp before empty
+in the unrolled fill loop 104). A shared tail the game keeps in the MIDDLE with a later arm jumping back (esc33) did
+not reproduce: the two source copies differ by one register (`cmp esi,[mem]` vs `cmp esi,eax`) and do not merge
+(112).
+

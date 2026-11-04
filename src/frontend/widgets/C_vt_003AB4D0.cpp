@@ -3408,7 +3408,7 @@ void CB3SatNavComponent::Func_DB4E0()
     }
 }
 
-// FUNCTION: 0x000e1ca0 ?Func_E1CA0@CB3SatNavComponent@@QAEXM@Z (NONMATCHING convention (this and dt on the stack, ret 8), frame (`and esp,-16`), sin, callee set-ups and the list stores follow; left: the game packs its three CVec4 temporaries/two CVec2 zero pairs into a 0x34 frame by overlapping lifetimes (ours 0x44: separate blink/colour/tint slots), keeps the count in ESI/EDI differently and loads the 1.0/10.0 constants in another order; tried: blink temp + colour copy, tint = colour (movaps), panel reloaded vs local, list stores after the join, zero-pair declaration order)
+// FUNCTION: 0x000e1ca0 ?Func_E1CA0@CB3SatNavComponent@@QAEXM@Z (NONMATCHING esc412 164 -> 50: `colour.x = colour.y = colour.z = 1.0f` (the game stores z, y, x), one Init call per arm with block-scoped origin/scale zero pairs (the game writes the four zeros in each arm and tail-merges the call: frame 0x34 now = game, 96), the vehicle arm through an SPickList5 pointer and `list` assigned in each arm (lea edi per arm), PickRegionBase + a byte offset `(base + id) * sizeof(SPickList2)` (shl eax,3; [eax+abs]), m_id read into a local before the m_290 test (the game loads it there), and the stores after the join through `this` (mov [ebx+0x2a0]) (50); left: the game keeps the first m_28c store (`+= dt` stored before the frac; ours drops it as dead: += / -= and a `p` local both tried), count in ESI and list in EDI (ours the reverse), n in EDX; tried esc412: colour/scale/origin in an inner scope (no frame change), an `if (m_290) {}` body instead of the early return (worse), colour built in per-arm block locals (worse); earlier: blink temp + colour copy, tint = colour (movaps), panel reloaded vs local, zero-pair declaration order; best score 50)
 // Blinks the panel's colour (state 2) and points the panel at the list of the current entry.
 void CB3SatNavComponent::Func_E1CA0(float dt)
 {
@@ -3416,9 +3416,8 @@ void CB3SatNavComponent::Func_E1CA0(float dt)
     CVec4 colour;
     int count;
     if (m_8e4 == 2) {
-        float p = dt + *(float *)((char *)this + 0x28C);
-        *(float *)((char *)this + 0x28C) = p;
-        *(float *)((char *)this + 0x28C) = p - (float)(int)p;
+        *(float *)((char *)this + 0x28C) += dt;
+        *(float *)((char *)this + 0x28C) -= (float)(int)*(float *)((char *)this + 0x28C);
         float s = Sin(*(float *)((char *)this + 0x28C) * 360.0f * g_k3A1248);
         float a = s * 0.25f + 0.75f;
         CVec4 blink;
@@ -3429,9 +3428,7 @@ void CB3SatNavComponent::Func_E1CA0(float dt)
         colour = blink;
         count = *(int *)((char *)&g_carSlots + 0x5C0);
     } else {
-        colour.x = 1.0f;
-        colour.y = 1.0f;
-        colour.z = 1.0f;
+        colour.x = colour.y = colour.z = 1.0f;
         if (m_8e4 == 3) {
             colour.w = 1.0f;
             count = *(int *)((char *)&g_carSlots + 0x5BC);
@@ -3443,37 +3440,38 @@ void CB3SatNavComponent::Func_E1CA0(float dt)
     (*(SUiPanel **)((char *)this + 0x22C))->m_color = colour;
     CVec4 tint;
     tint = colour;
+    int id = m_id;
     if (!*(bool *)((char *)this + 0x290))
         return;
-    SUiItemList *list = (SUiItemList *)((char *)this + 0x294);
+    SUiItemList *list;
     int n;
     if (m_isVehicle && m_8e4 == 3) {
-        int v = FindVehicleIndex(g_vehicleIds[m_entries[g_widgetMgr.m_w0070.m_sel].index]);
-        list->m_items = g_fe_419B90[v].items;
-        n = g_fe_419B90[v].count;
+        SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[m_entries[g_widgetMgr.m_w0070.m_sel].index])];
+        list = (SUiItemList *)((char *)this + 0x294);
+        list->m_items = pl->items;
+        n = pl->count;
     } else {
-        int base;
-        switch (m_region) {
-        case 0: base = 0; break;
-        case 1: base = 9; break;
-        case 2: base = 0x15; break;
-        default: base = 0; break;
-        }
-        int e = base + m_id;
-        list->m_items = g_fe_41A360[e].items;
-        n = g_fe_41A360[e].count;
+        int off = (PickRegionBase(m_region) + id) * sizeof(SPickList2);
+        list = (SUiItemList *)((char *)this + 0x294);
+        list->m_items = ((SPickList2 *)((char *)g_fe_41A360 + off))->items;
+        n = ((SPickList2 *)((char *)g_fe_41A360 + off))->count;
     }
-    list->m_0c = 1.0f;
-    list->m_count = n;
-    *(float *)&list->m_08 = 10.0f;
-    CVec2 scale(0.0f, 0.0f);
-    CVec2 origin(0.0f, 0.0f);
-    float f;
-    if (!m_isVehicle && m_8e4 == 3)
-        f = g_fe_39F530[FindTrackIndex(GetEventTrack(GetEventMember(*(int *)((char *)this + 0x300), 0)))] * g_k3A69B4;
-    else
-        f = -0.2f;      // esc393: the game pushes the folded constant (push 0xBE4CCCCD at 0xE1EDF)
-    (*(SUiPanel **)((char *)this + 0x22C))->Init(&origin, &scale, &tint, f, count, list);
+    // the stores after the join address the list through `this` (mov [ebx+0x2a0]): the arms' list pointers differ
+    ((SUiItemList *)((char *)this + 0x294))->m_0c = 1.0f;
+    ((SUiItemList *)((char *)this + 0x294))->m_count = n;
+    *(float *)&((SUiItemList *)((char *)this + 0x294))->m_08 = 10.0f;
+    if (!m_isVehicle && m_8e4 == 3) {
+        CVec2 origin(0.0f, 0.0f);
+        CVec2 scale(0.0f, 0.0f);
+        (*(SUiPanel **)((char *)this + 0x22C))->Init(&origin, &scale, &tint,
+            g_fe_39F530[FindTrackIndex(GetEventTrack(GetEventMember(*(int *)((char *)this + 0x300), 0)))] * g_k3A69B4,
+            count, list);
+    } else {
+        CVec2 origin(0.0f, 0.0f);
+        CVec2 scale(0.0f, 0.0f);
+        // esc393: the game pushes the folded constant (push 0xBE4CCCCD at 0xE1EDF)
+        (*(SUiPanel **)((char *)this + 0x22C))->Init(&origin, &scale, &tint, -0.2f, count, list);
+    }
     *(bool *)((char *)this + 0x290) = false;
 }
 

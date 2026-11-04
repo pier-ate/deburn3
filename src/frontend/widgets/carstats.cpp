@@ -260,13 +260,7 @@ static __forceinline void ShowCarReset(int slot)
     ((CB3PlayerCar *)ShowCar(slot))->SetCar(~(CgsID)0);
 }
 
-// esc398: SSE scalar forms on the parameters' addresses (134 -> 122): the game divides/multiplies by the param
-// homes in memory ([esp+0x20]/[esp+0x24], filled by int copies); plain `1.0f / v`, dead-asm pinned params or local
-// copies and `const float &` all scored 134-155.
-static __forceinline float ReciprocalOf(float v) { float r; _mm_store_ss(&r, _mm_div_ss(_mm_set_ss(1.0f), _mm_load_ss(&v))); return r; }
-static __forceinline float ScaleBy(float k, float x) { float r; _mm_store_ss(&r, _mm_mul_ss(_mm_set_ss(k), _mm_load_ss(&x))); return r; }
-
-// FUNCTION: 0x000c0230 ?Func_C0230@CB3CarViewComponent@@QAEXXZ (NONMATCHING esc398 134 -> 122 with the SSE-intrinsic ReciprocalOf/ScaleBy (see above); the game's tilt block stores a-b to [esp+0x10] and c-d to [esp+0x14], int-copies them to [esp+0x20]/[esp+0x24] (the helper param homes), divss/mulss read those homes, k goes back to [esp+0x10]; ours now goes through lea + movaps loads instead; switch layout, callee conventions (SetCar this=ESI, UnregisterValues, Release, RegisterVehicleValues, Rotation, operator*/= out of line) and the first two thirds match; left: the tilt block (the game re-reads +0x560/+0x568 for the compare, spills a-b and c-d through stack slots and keeps a 0xF8 frame; ours 0xE8) and the Rotation result copy; tried: local vs direct reads, copy-init vs assign of the Rotation result, forceinline reciprocal/scale helpers)
+// FUNCTION: 0x000c0230 ?Func_C0230@CB3CarViewComponent@@QAEXXZ (NONMATCHING esc412 122 -> 96: the "param homes" esc398 read in the tilt block are a CVec2 temporary copied by dwords into a declared-then-assigned CVec2 (`CVec2 v; v = CVec2(a, c) - CVec2(b, d);` = the game's temp [esp+0x10] -> [esp+0x20] int copies, as 0x1C2BC0's scale2), k = 1.0f / v.x, AtanDeg(k * v.y) and `k * a * v.y` (the game re-reads v.y from [esp+0x24]) replace esc398's SSE ReciprocalOf/ScaleBy (dropped); the compare re-reads +0x568/+0x560 directly and c/d are loaded again inside the block (106); `v = CVec2(a - b, c - d)` 102; left: the game frame is 0x10 larger (0xF8: y at [esp+0x1c], a spilled at [esp+0x30], b at [esp+0x28]), k is stored to the dead temp slot [esp+0x10] before the k * v.y product (ours after), and the Rotation result copy; esc398 122 with the SSE-intrinsic helpers; the game's tilt block stores a-b to [esp+0x10] and c-d to [esp+0x14], int-copies them to [esp+0x20]/[esp+0x24] (the helper param homes), divss/mulss read those homes, k goes back to [esp+0x10]; ours now goes through lea + movaps loads instead; switch layout, callee conventions (SetCar this=ESI, UnregisterValues, Release, RegisterVehicleValues, Rotation, operator*/= out of line) and the first two thirds match; left: the tilt block (the game re-reads +0x560/+0x568 for the compare, spills a-b and c-d through stack slots and keeps a 0xF8 frame; ours 0xE8) and the Rotation result copy; tried: local vs direct reads, copy-init vs assign of the Rotation result, forceinline reciprocal/scale helpers)
 // The show-car state machine (this=EDI; called every frame from Slot0). m_a4 0: when the wanted
 // car (m_vehicle) differs from the shown one, load it into the other slot (m_slotA); 1: wait until
 // it has loaded, then swap it in as the centre car (m_slotB) and place it in the showroom.
@@ -343,20 +337,21 @@ void CB3CarViewComponent::Func_C0230()
         light[7] = -0.118749999f;
         light[8] = 0.065624997f;
         float y = *(float *)(mi + 0x18);
-        float c = *(float *)(car + 0x560);
-        float d = *(float *)(car + 0x568);
-        if (*(signed char *)(mi + 0xD) > 2 && d > c) {
+        if (*(signed char *)(mi + 0xD) > 2 && *(float *)(car + 0x568) > *(float *)(car + 0x560)) {
             float a = *(float *)(mi + 0xBB8);
             float b = *(float *)(mi + 0xC38);
-            float diff = c - d;
-            float k = ReciprocalOf(a - b);
-            float ang = AtanDeg(ScaleBy(k, diff));
+            float c = *(float *)(car + 0x560);
+            float d = *(float *)(car + 0x568);
+            CVec2 v;
+            v = CVec2(a, c) - CVec2(b, d);
+            float k = 1.0f / v.x;
+            float ang = AtanDeg(k * v.y);
             CMatrix *m = (CMatrix *)(car + 0x10);
             CMatrix rot;
             rot = CMatrix::Rotation(m->row[0], -ang);
             m->row[3].z = -b;
             *m = *m * rot;
-            y = k * a * diff + y;
+            y = k * a * v.y + y;
             m->row[3].z = 0.0f;
         }
         *(float *)(car + 0x44) = y;

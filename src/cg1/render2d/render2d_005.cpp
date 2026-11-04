@@ -998,7 +998,7 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
     *out = spr.size;
 }
 
-// FUNCTION: 0x001c3db0 (NONMATCHING esc395 (score 126 unchanged): every game local sits 0x10 higher than ours (its lowest 16 bytes unused: a 16-byte object we lack, esc378 class) and pivot is in callee-saved EBX; `CVec4 tint;` declared then assigned: 137. esc216: 147 -> 126 with `CVec2 scaled;` declared then assigned (as 0x1c3750);structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
+// FUNCTION: 0x001c3db0 (NONMATCHING esc412 (126 unchanged): the 0x10 shift is NOT a missing object: the game pushes EBX (pivot) as a third callee-saved register and, under `and esp,-16`, the 4-byte push costs 12 bytes of pad (sub 0xb4 + 3 pushes = 0xc0, ours 0xa8 + 2 = 0xb0); the full diff is a pure +0x10 slot shift plus the pivot register, so the one lever is getting pivot into EBX: the game copies the off product temp into off with EAX and ECX interleaved with the at sums (ours copies with EAX alone first, leaving ECX free for pivot); tried esc412: `CVec2 off; off = ..` (131), `CVec2 at; at = ..` (131), both (137), `*offset * *pivot` (132). esc395: every game local sits 0x10 higher than ours and pivot is in callee-saved EBX; `CVec4 tint;` declared then assigned: 137. esc216: 147 -> 126 with `CVec2 scaled;` declared then assigned (as 0x1c3750);structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
 // Draws a styled cell's string (set A) at pos + offset * cell pivot, transformed by xf like DrawFeIcon:
 // the sprite is set up in place (as FeDrawCellTextA does), then scaled, offset and tinted (clamped to
 // white) and drawn through its own callback. The third argument is unused.
@@ -1352,28 +1352,27 @@ int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, C
     return n;
 }
 
-// FUNCTION: 0x001c2bc0 (NONMATCHING frame (and esp,-8, sub 0x3c), callee conventions (EAX/ECX/XMM0/XMM3 + 4 stack) and xmm6 for lineH match; the original builds scale2 through a temporary at [esp+0x30] copied to [esp+0x38] (y first) and stores slots in another order; tried: operator* vs explicit ctor vs copy-init, origin at function scope vs loop, tex hoisted, XmmBusy5/6 stand-in)
+// FUNCTION: 0x001c2bc0 (NONMATCHING esc412 163 -> 43: ctx->params re-read at every use (the game reloads [esi+0xc] three times: no `p` local, 134), `CVec2 scale2; scale2 = spr->size * ctx->invSize;` declared then assigned (the game's temp [esp+0x30] copied to [esp+0x38]) and origin block-scoped in the draw (`CVec2 origin(0.0f, y)`, 43); left: font loads through ECX with params kept in EAX (ours reuses EAX), and the scale2 copy's dwords go through EDX/EAX scheduled around the align load; earlier tried: operator* vs explicit ctor vs copy-init, origin at function scope vs loop, tex hoisted, XmmBusy5/6 stand-in; best score 43)
 // Draw callback of SetupTextBox (set A): draws the wrapped lines one after the other, only those
 // between firstLine and lastLine.
 void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 {
     const unsigned short *text = ctx->text;
-    const CFeTextBoxLayout *p = ctx->params;
-    float size = p->size;
-    CFont *font = p->font;
+    float size = ctx->params->size;
+    CFont *font = ctx->params->font;
     C2DTexture *tex = font->texture;
-    CVec2 scale2 = CVec2(spr->size.x * ctx->invSize.x, spr->size.y * ctx->invSize.y);
-    CVec2 origin;
+    CVec2 scale2;
+    scale2 = spr->size * ctx->invSize;
     float align = g_2dTextAlign[ctx->flags & 3];
-    int first = p->firstLine;
-    float lineH = (p->scale + p->size) * scale2.y;
+    int first = ctx->params->firstLine;
+    float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
     float y = 0.0f;
     int line = 0;
     int last;
-    if (p->lastLine == -1)
+    if (ctx->params->lastLine == -1)
         last = -1;
     else
-        last = p->lastLine + first;
+        last = ctx->params->lastLine + first;
     Set2DTexture(tex);
     while (*text != 0) {
         int n = FeTextBoxRectsA(&scale2, font, size, ctx->scale, spr, &text, align, ctx->flags);
@@ -1381,7 +1380,7 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
             break;
         if (last == -1 || (line >= first && line <= last)) {
             if (n != -1) {
-                origin = CVec2(0.0f, y);
+                CVec2 origin(0.0f, y);
                 Draw2DRects((const C2DColour *)&spr->colour, &origin, g_2dCorners, n, g_2dUVs);
             }
         }
