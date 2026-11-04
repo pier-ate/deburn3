@@ -483,6 +483,9 @@ static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const
 
 // ---- p353_phys: 0x1834E0 ----
 // 0x3C0D0 CShapeParticlePool::AddParticle: this=ECX, pos=EAX, vel=EDX, spin=EDI, height=XMM5, colour/size/time on the stack, ret 0xC.
+// esc442 tried: pos/this/vel passed straight to a noinline 3-pointer sink (to force EAX/ECX/EDX): the sink itself
+// gets only two scratch registers (third on the stack: R11, FxBurst holds CVec4 locals), 375 -> 379; the game's
+// 0x3C0D0 is in R11's exception cluster (esc19), so vel=EDX is not reachable from the stand-in.
 void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &spin, const RwV3d &vel, const RwV3d &pos)
 {
     CONV_STACK_ASM(colour); CONV_STACK(size); CONV_STACK(time);

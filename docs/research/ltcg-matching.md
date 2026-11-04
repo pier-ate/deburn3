@@ -11159,6 +11159,30 @@ Read the game disassembly for each row before editing.
 5. Not it / leads: block-scoping 0x182CB0's a..d range constants (373, worse); 0x12A210's three Func_129640
    result temps (game slots 0x50 / 0xa0 / 0xe0): named CMatrix locals or `const CMatrix &` bindings fold away
    (frame stays 0xa4, 465). FxBurst1834E0 0x1834E0's conv verdict is DIFF: the game takes `end` in EAX and ours
-   keeps all nine params on the stack, so fix that before anything else there.
+   keeps all nine params on the stack, so fix that before anything else there. (esc442: not reproduced; the
+   verdict is SAME at HEAD.)
+
+## esc442: range locals reused as loop temporaries, R11 reaches stand-in helpers (2026-11-05)
+
+1. A range-building local the game reuses inside the loop. FxBurst1834E0 0x1834E0 builds three SFxRandRange
+   from two scratch CVec4s `lo`/`hi`; the last `hi` is (0.8, 0.66874, 0, 0.75). In the loop the game stores the
+   particle colour's x/y/z into hi's own slot ([esp+0x34..0x3c] before the pushes) and passes `&hi`, so w is still
+   0.75: there is no separate colour local. Writing `hi.x = r.z; hi.y = r.z; hi.z = r.w * r.z; AddParticle(hi, ..)`
+   with rE built before the s/diff copies (the game's order) took 375 -> 346; rE-first alone was 377. Read the
+   game's slot for a loop store before declaring a fresh local: when it equals a pre-loop local's slot, reuse that
+   variable. Not every reuse holds: the game's RandVec4InRange result also sits in lo's slot, but `lo = ..` there
+   scored 355 (the scheduling around the copy changes).
+2. R11 applies to helpers called from a stand-in. To force CShapeParticlePool::AddParticle 0x3C0D0's stand-in to
+   the game's pos=EAX/this=ECX/vel=EDX, the three were passed straight to a noinline sink `(a, b, c)` whose body
+   dereferences each. The sink took only a=EAX, b=EDX and c on the stack: the stand-in's caller holds CVec4
+   locals, so every function below it gets at most two scratch-register parameters (R11). 0x3C0D0 is one of
+   esc19's exception functions, so vel=EDX can't be reached from the harness. Score 375 -> 379, reverted.
+3. Leads recorded in the notes:
+   - 0x11AEF0 clears only the surface TYPE byte (`and byte ptr [esp+0x15c],0`, read back as a word). A bit-field
+     view `struct { unsigned short type : 8, flags : 8; }` with `->type = 0` produces the instruction (392 -> 393,
+     its neighbour load moves).
+   - 0x10FCE0's game shares ONE operator- result slot for every CVec2 difference (frame 0x3c vs 0x34). Assigning
+     d1/d2 after their declarations and block-scoping w both give identical bytes.
+   - 0xF5D50: declaring a local earlier does not move its slot (esc434 again).
 
 

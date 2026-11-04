@@ -437,7 +437,9 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
 // rect is built in MakeUvRect's local and copied out, as the game does. Left: the game doesn't CSE the quad base
 // (stores [esi+0x19230..], then `add esi,0x19230; push esi`), ours keeps mesh+0x19230 from the first vertex and spills
 // it; the game pops the Rotation push before the first TransformPoint (ours defers it); scale/size/x/y slots and the
-// colour load/store schedule differ)
+// colour load/store schedule differ; esc442 (375): the game's slots after the Rotation push are x 0x4C, scale 0x50,
+// y 0x54, size 0x58 (ours scale 0x58, size 0x50); `CVec2 size;` declared before scale and assigned after: no change
+// (375); no look-alike; a slot/scheduling case for the permuter)
 // DrawGlobeQuads' textured twin: the quad around `where` is split into four quarters (half extents hw, hh scaled by
 // 500 / where->z); when `angle` >= 180 the two left quarters are built through a rotation of (angle - 270) degrees
 // (0 from 270 on) about Y, the right quarters are always flat. Every vertex is offset by `where`.

@@ -2625,7 +2625,12 @@ struct CMvpWallCrash
     int  zC;            // +C
 };
 
-// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read; esc193: driver at the game's inliner thresholds (-inlT57), TransformPoint 0x13CA0 now out of line as in the game: 2038 -> 1798; esc246: ddc's body (one if block, acc.car, MinF, Dot members) 1798 -> 400; best score 400)
+// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read; esc193: driver at the game's inliner thresholds (-inlT57), TransformPoint 0x13CA0 now out of line as in the game: 2038 -> 1798; esc246: ddc's body (one if block, acc.car, MinF, Dot members) 1798 -> 400; best score 400; esc442 (392): the game
+// clears only the surface TYPE byte (`and byte ptr [esp+0x15c],0`, read back as a word at 0x11BB74): a bit-field view
+// `struct { unsigned short type : 8, flags : 8; }` with `->type = 0` produces that instruction (393, reverted: it lands
+// before the game's `mov eax,[edi+0x200]`, which ours hoists to the top as ECX; the game also reuses its zero register
+// ESI as the loop counter); the self loop's surf the game keeps in a stack word and pushes from it (`mov word ptr
+// [esp+0xc],0x20`): CONV_EXPOSE(surf) stores it as a dword, 405 with the bit-field)
 // Body contact: every contact triangle (+0x200 list) and, while the racer is player-driven (racer+0x1920 == 0), the
 // car's extra triangles (+0x1590, count +0x3A50, surface 0x20) are clipped against the body box by AddContactTriangle
 // 0x11AC30. Flat hits (countFlat) give a side contact: kind 1 at +0x198, point +0x160 (box height 1/3), normal +0x170

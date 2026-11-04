@@ -145,7 +145,10 @@ struct CVehicleBank
     int         m_E9CA8;                // +0xE9CA8 (-1 after ResetEntityTable)
 };
 
-// FUNCTION: 0x0010fce0 (NONMATCHING same ops, frame (0x3c, EBP, no and esp with ALIGN_PROVIDER in the driver), clamps, compares and tail; the temp/local stack slots and XMM roles differ: the game puts d1.x in XMM2/d1.y in XMM1, d2 in XMM5/XMM3 and uses [ebp-0x38] as the CVec2 return temp with d1 at -0x30, ours puts d1 at -0x18 and loads x into XMM1; tried: dot operand order, compare direction (fixed), CVec2 operator forms; permuter candidate)
+// FUNCTION: 0x0010fce0 (NONMATCHING same ops, frame (0x3c, EBP, no and esp with ALIGN_PROVIDER in the driver), clamps, compares and tail; the temp/local stack slots and XMM roles differ: the game puts d1.x in XMM2/d1.y in XMM1, d2 in XMM5/XMM3 and uses [ebp-0x38] as the CVec2 return temp with d1 at -0x30, ours puts d1 at -0x18 and loads x into XMM1; tried: dot operand order, compare direction (fixed), CVec2 operator forms; permuter candidate; esc442 (385): the game
+// uses ONE operator- result slot (-0x38) for every difference and gives d2 and the later w the same slot (-0x28), frame
+// 0x3c vs ours 0x34 (two result slots); all 385: d1/d2 declared then assigned, w (both uses) in its own block, w declared
+// then assigned)
 // Closest points between segments P-Q and R-S in 2D (clamped projections of each end onto the other
 // segment). Returns the distance; outA/outB get the two points, tA/tB their parameters along each segment
 // (0 and 1 for end points). Parallel-looking pairs (|d1.d2| <= 1.5e-5) return 1000.
