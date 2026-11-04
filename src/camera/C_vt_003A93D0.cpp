@@ -363,7 +363,7 @@ void CCamRig::Refresh()
 
 void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the matrix in ESI)
 
-// FUNCTION: 0x0015a970 ?Prepare@CCamRig@@QAEXM@Z (NONMATCHING kind dispatch (test, cmp 1-3, sub/dec chain), reloads of [edi+0xC8] and the first half match; differs: the game calls CVec4::Length out of line for the SlopeAngle argument (0x13C10) while inline for the first and last Length, ours inlines all three (inline_depth(0) also stops Abs/ATan2/Sqrt/Dot expanding, so no depth setting gives the game's mix), eye/dir stack slots swapped (+0x20/+0x30), temporaries layout; tried: inline_depth(0) with __forceinline wrappers, default depth, switch vs if-chain, eye at function scope, block-scoped eye)
+// FUNCTION: 0x0015a970 ?Prepare@CCamRig@@QAEXM@Z (NONMATCHING esc433: 290 -> 213: `look = m_mat` (CMatrix assignment: rows through ESI = &m_mat, as the game) with lp computed before it (a `live` local with &live->m_pos after NormaliseLook: 256), `g * (m_b8 / f)` operand order, and both `0.0f - ATan2(..) * RAD_TO_DEG` split into a named product then `0.0f - p` (one expression folds to `* -57.29578f`, constset ours-only -57.2958). Left: the 64 stack-slot rows (eye/dir +0x20/+0x30 swapped in kinds 5/6, the game's CamLookAt/TransformPoint result temps 0x40 higher). The SlopeAngle Length is out of line in ours too now. Earlier: kind dispatch (test, cmp 1-3, sub/dec chain), reloads of [edi+0xC8] and the first half match; differs: the game calls CVec4::Length out of line for the SlopeAngle argument (0x13C10) while inline for the first and last Length, ours inlines all three (inline_depth(0) also stops Abs/ATan2/Sqrt/Dot expanding, so no depth setting gives the game's mix), eye/dir stack slots swapped (+0x20/+0x30), temporaries layout; tried: inline_depth(0) with __forceinline wrappers, default depth, switch vs if-chain, eye at function scope, block-scoped eye)
 // Brings the rig matrix up to date for this frame (dt = f): kinds 4-6 look at their point like Resume;
 // kinds 1-3 chase the subject by steps: the yaw and pitch toward the subject are capped by the
 // smoothed slope angle, the roll is levelled, and the basis is re-orthonormalised.
@@ -375,27 +375,25 @@ void CCamRig::Prepare(float f)
     if (v->m_c8 == 0)
         return;
     if (v->m_c8 == 1 || v->m_c8 == 2 || v->m_c8 == 3) {
-        CMatrix look;
-        look.row[0].v = m_mat.row[0].v;
-        look.row[1].v = m_mat.row[1].v;
-        look.row[2].v = m_mat.row[2].v;
-        look.row[3].v = m_mat.row[3].v;
-        NormaliseLook(&look);
         CVec4 *lp = &v->m_owner->m_40->m_live->m_pos;
+        CMatrix look;
+        look = m_mat;
+        NormaliseLook(&look);
         CVec4 d;
         d.v = TransformPoint(look, *lp).v;
         float len = d.Length();
         float yaw = ATan2(d.x, d.z);
         float s = d.y / len;
         yaw = yaw * RAD_TO_DEG;
-        float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
+        float pdeg = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
+        float pn = 0.0f - pdeg;     // esc433: `0.0f - a * K` folded to `a * -K` (the game keeps xorps/subss)
         float lim, step;
         if (v->m_c8 == 2) {
-            lim = v->m_b8 * g_camLimitB;
-            step = v->m_b8 / f * g_camStepB;
+            lim = g_camLimitB * v->m_b8;
+            step = g_camStepB * (v->m_b8 / f);
         } else {
-            lim = v->m_b8 * g_camLimitA;
-            step = v->m_b8 / f * g_camStepA;
+            lim = g_camLimitA * v->m_b8;
+            step = g_camStepA * (v->m_b8 / f);
         }
         if (v->m_c8 == 1 || v->m_c8 == 2) {
             float speed = (v->m_c8 == 1) ? g_camScanSpeedA : g_camScanSpeedB;
@@ -438,7 +436,8 @@ void CCamRig::Prepare(float f)
                 roll = 180.0f;
         } else {
             float r = m_mat.row[0].y;
-            roll = 0.0f - ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
+            float rdeg = ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
+            roll = 0.0f - rdeg;
         }
         rot = CMatrix::Rotation(m_mat.row[2], roll);
         m_mat = m_mat * rot;

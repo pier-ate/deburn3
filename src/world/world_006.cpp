@@ -9,12 +9,12 @@
 #include "world/texanim.h"
 
 // Hold count encoded in the name of frame `index` after the base name.
-static inline char FrameHold(const CTexAnim *anim, int index)
+static __forceinline char FrameHold(const CTexAnim *anim, int index)
 {
     return (char)atol(anim->frames[index]->name + strlen(anim->frames[0]->name));
 }
 
-// FUNCTION: 0x0019b1e0  (NONMATCHING: the game re-reads owner->set after the tick stores and checks numActive twice; register allocation differs from there on)
+// FUNCTION: 0x0019b1e0  (NONMATCHING esc433: 292 -> 124: FrameHold __forceinline (the game inlines strlen and calls atol 0x243A41 directly at all three uses; `static inline` stayed out of line) and the driver escapes g_texAnimTick/g_texAnimPhase too (the owner->set reload and numActive double check now match, owner stays in EDX). Left: the pingpong block: the game re-reads anim->current (movsx edi,[esi+0x10]) at the join after the direction/hold stores, ours forwards the register; cur/dir register choice (bl/al vs al/dl). Earlier: the game re-reads owner->set after the tick stores and checks numActive twice; register allocation differs from there on)
 void CTexAnimator::Update(CTexAnimOwner *owner)
 {
     float now = g_worldTime;

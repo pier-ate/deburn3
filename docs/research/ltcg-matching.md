@@ -10903,3 +10903,35 @@ rewrite.
    early return pops only ESI/ECX and keeps a separate copy of the tail's three stores), ours pushes EBX at
    entry for the byte constant 1 and tail-merges the copies.
 
+## esc433: `0 - a*K` folding, CMatrix assignment through a pointer, forceinline helpers (2026-11-05)
+
+Report: build/reports/esc433.txt (filed under docs/research/ by the coordinator).
+
+1. **`0.0f - a * K` in one expression folds to `a * -K`.** VC 7.1 rewrites the subtraction from zero of a product
+   with a literal into a multiply by the negated literal, so ours reads `-57.29578f` from the pool where the game
+   keeps `57.29578f` and does `xorps r,r; subss r,x`. Name the product first: `float p = ATan2(..) * RAD_TO_DEG;
+   float pn = 0.0f - p;`. Signature: `tools/constset.py` lists `-K` in ours_only and `K` in game_only (or as a
+   count difference). Cases: CCamRig::Prepare 0x15A970 (two sites, 247 -> 213, constset clean), DrawGlobe
+   0xF31E0 (`latScale = 0.0f - latDeg * 1.1428572f`, 2535 -> 2524). Not every row is this: water 0x41EC0's
+   `0.0f - (..) * tapX * 0.05f` split fixed the constant but scored 877 -> 890 (reverted; its expression shape
+   differs elsewhere), and playercarrumble 0x117F90's `b + (int)(x * 31.0f)` -> `b - (int)(x * -31.0f)` is an
+   integer add/sub rewrite that a temp does not stop (esc262).
+2. **CMatrix assignment `look = m_mat;`** copies the four rows with movaps through a pointer register
+   (`lea esi,[edi+0x40]; movaps xmm0,[esi+0x10]`); four `look.row[k].v = m_mat.row[k].v` statements address the
+   rows off `this` (`[edi+0x50]`). A load the game hoists above the copy (`mov ebx,[..+0x204]` before the rows)
+   is a pointer computed before it in the source (0x15A970 290 -> 247).
+3. **CVec4 copy-construct vs `.v` assignment** (esc401 again): `CVec4 A0 = *c1;` gave four dword moves through
+   EBX where the game copies with movaps; `CVec4 A0; A0.v = c1->v;` matched the instruction count (0x130C80
+   289 -> 206, 564 -> 548 instructions = the game's).
+4. **A `static inline` helper the game expands at every use** (three FrameHold calls: inline strlen + atol) may
+   stay out of line in ours under /Ob1 and LTCG; `__forceinline` (0x19B1E0 292 -> 176). Escaping the globals
+   the function stores (g_texAnimTick/Phase) then reproduced the game's re-read of `owner->set` and its
+   duplicate `numActive > 0` test (176 -> 124); the driver note that blamed the escape for an EBX home was the
+   out-of-line call.
+5. **CONV_STACK on a pointer param the game reads from [ebp+8]** (DrawGlobeQuads 0xF59B0: ours had it in EDI,
+   290 -> 269, frame then 0x24 = the game's).
+6. **tools/standinaudit.py pairing** (Part A): slash lists `0xA / 0xB Name1 / Name2` pair by position; an
+   address paired with the definition's own name wins anywhere in the comment block; a fallback address must
+   be a game function start (functions.csv), and a prose address must not be symbols.csv's name for another
+   function. DIFF rows 588 -> 462 (105 call-site/prose rows on driver caller helpers dropped, ~20 re-paired).
+

@@ -669,6 +669,56 @@ _OIMG = None
 # esc352: `0x<va>` in a comment, optionally followed by a parenthesised note and the function it describes
 # (`// 0x1C1B20 CFeSpriteDef::SetupFontText: ...`).
 VA_NAME_RE = re.compile(r'0x0*([0-9A-Fa-f]{5,6})\b[ \t]*(?:\([^)\n]*\)[ \t]*)?((?:\w+::)*~?\w+)?')
+# esc433: a slash list of addresses followed by a slash list of names (`// 0xB9C30 / 0xBA100
+# CB3BackgroundComponent::Start / Update`) pairs them by position; VA_NAME_RE alone gave Start 0xBA100.
+_NM = r'(?!0x)(?:\w+::)*~?\w+'
+VA_LIST_RE = re.compile(r'(0x0*[0-9A-Fa-f]{5,6}\b(?:[ \t]*/[ \t]*0x0*[0-9A-Fa-f]{5,6}\b)*)[ \t]*(?:\([^)\n]*\)[ \t]*)?'
+                        r'(' + _NM + r'(?:[ \t]*/[ \t]*' + _NM + r')*)?')
+_FSTARTS = None
+
+
+def func_starts():
+    """Game function start VAs (build/map/functions.csv .text), or None when the map is missing."""
+    global _FSTARTS
+    if _FSTARTS is None:
+        try:
+            _FSTARTS = {int(r['va'], 16) for r in rcsv('functions.csv') if r['section'] == '.text'}
+        except OSError:
+            _FSTARTS = set()
+    return _FSTARTS or None
+
+
+def comment_pairs(txt):
+    """[(va, name or None, leading)] for every address in one comment line: slash lists of addresses and names pair
+    by position (esc433); one name after several addresses keeps the old pairing (the last address gets it).
+    leading = the address starts the comment (`// 0x...`), else it sits in prose."""
+    out = []
+    com = txt.partition('//')[2] if '//' in txt else txt
+    lead = re.match(r'\s*(?:-+\s*)?0x', com)
+    for m in VA_LIST_RE.finditer(txt):
+        vas = [int(v, 16) for v in re.findall(r'0x0*([0-9A-Fa-f]{5,6})', m.group(1))]
+        nms = [n.strip() for n in m.group(2).split('/')] if m.group(2) else []
+        if len(nms) == len(vas):
+            pairs = list(zip(vas, nms))
+        elif len(nms) == 1:
+            pairs = [(v, None) for v in vas[:-1]] + [(vas[-1], nms[0])]
+        else:
+            pairs = [(v, nms[k] if k < len(nms) else None) for k, v in enumerate(vas)]
+        isfirst = not out
+        out += [(v, n, bool(lead) and isfirst) for v, n in pairs]
+    return out
+
+
+def prose_ok(va, name, last, vanames):
+    """A prose address (not leading its comment) counts for definition `last` only when it is a game function start
+    and symbols.csv does not name it as another function (esc433: `lost 0x4F630 MATCH` gave IntToWStr
+    SetCount's address, `its 0x141010 call` gave PlaySwoosh Play's, `inlined by the game at 0x3D57A`)."""
+    fs = func_starts()
+    if fs is not None and va not in fs:
+        return False
+    if vanames and va in vanames and last not in vanames[va]:
+        return False
+    return True
 
 
 def comment_block(raw, pos, maxlines=12):
@@ -699,12 +749,28 @@ def file_named_vas(defs):
         _, sep, com = line.partition('//')
         if not sep:
             continue
-        for m in VA_NAME_RE.finditer(com):
-            nm = m.group(2)
-            va = int(m.group(1), 16)
+        for va, nm, _ in comment_pairs(com):
             if nm and nm.split('::')[-1] in defined and 0x11000 <= va < 0x2CC200:
                 named.setdefault(nm.split('::')[-1], set()).add(va)
     return {k: next(iter(v)) for k, v in named.items() if len(v) == 1}, defined
+
+
+_VANAMES = {}
+
+
+def _va_names(names):
+    """{va: {last names}} inverted from standin_va's `names` ({name: {va}}), cached per dict."""
+    if not names:
+        return {}
+    k = id(names)
+    if k not in _VANAMES:
+        inv = {}
+        for n, vs in names.items():
+            for v in vs:
+                inv.setdefault(v, set()).add(n.split('::')[-1])
+        _VANAMES.clear()
+        _VANAMES[k] = (names, inv)
+    return _VANAMES[k][1]
 
 
 def standin_va(dd, dvas, names, named=None, defined=frozenset()):
@@ -716,24 +782,30 @@ def standin_va(dd, dvas, names, named=None, defined=frozenset()):
     own, block = comment_block(dd['raw'], dd['pos'])
     # own line, the line directly above (any address in it, as before esc352), then higher block lines nearest
     # first, but only those that start with the address (`// 0x...`): prose higher up cites other functions.
-    lines = [t for k, t in enumerate([own] + block[::-1]) if k < 2 or re.match(r'\s*//\s*0x', t)]
-    for txt in lines:     # an address followed by this function's own name wins
-        for m in VA_NAME_RE.finditer(txt):
-            if m.group(2) and m.group(2).split('::')[-1] == last and 0x11000 <= int(m.group(1), 16) < 0x2CC200:
-                return int(m.group(1), 16), 'comment'
+    # esc433: `// ---- 0x1B2EF0 IntToWStr` (a section rule before the address) is a leading address too.
+    lines = [t for k, t in enumerate([own] + block[::-1]) if k < 2 or re.match(r'\s*//\s*(?:-+\s*)?0x', t)]
+    # an address paired with this function's own name wins, anywhere in the contiguous block (esc433: hud_standins.h
+    # IntToWStr's `// ---- 0x1B2EF0 IntToWStr` sits 8 lines up, behind prose citing 0x4F630)
+    for txt in [own] + block[::-1]:
+        for va, other, _ in comment_pairs(txt):
+            if other and other.split('::')[-1] == last and 0x11000 <= va < 0x2CC200:
+                return va, 'comment'
     # esc358: a placeholder name with the address as its suffix (Func_2A140, C_vt_..::Func_89DC0) is its VA; prose
     # above it may cite the callers (modec.v02.standins.h: "FOLD/CALL/icf in 0x27DE0, ..." gave Func_2A140 0x27DE0).
     m = re.search(r'_([0-9A-Fa-f]{5,6})$', last)
     if m and 0x11000 <= int(m.group(1), 16) < 0x2CC200:
         return int(m.group(1), 16), 'name'
+    vanames = _va_names(names)
     for txt in lines:
-        for m in VA_NAME_RE.finditer(txt):
-            va = int(m.group(1), 16)
+        for va, other, leading in comment_pairs(txt):
             if not 0x11000 <= va < 0x2CC200:
                 continue
-            other = m.group(2)
             if other and other.split('::')[-1] != last and other.split('::')[-1] in defined:
                 continue    # the comment describes another function defined in this file
+            if not leading and not prose_ok(va, other, last, vanames):
+                continue    # esc433: prose citing another function's address
+            if func_starts() and va not in func_starts():
+                continue    # esc433: a call-site address (`// 0x18d68f: idxp=EAX` above a driver helper)
             return va, 'comment'
     if named and last in named:
         return named[last], 'comment'

@@ -12,6 +12,7 @@
 #include "cg1/twod.h"                   // g_2dState8F, g_2dBatchCount, Flush2D
 #include "rw/rwcore.h"                  // RwXbSetRenderState
 #include "cg1/viewcamera.h"
+#include "core/conv.h"
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
 static inline CVec4 MakeVec4(float x, float y, float z, float w)
 {
@@ -174,7 +175,7 @@ static __forceinline void FlushGlobeStrip(int prim, int count)
     RwXbDrawWithState(prim, count, (int)g_globeMesh->quad, 0x20);
 }
 
-// FUNCTION: 0x000f31e0 ?DrawGlobe@@YAXPAUCFeSpriteDef@@PAX@Z (NONMATCHING first full body, 2093 instructions = the game's count; frame 0x364 vs the game's 0x374, ctx in EBX (game EDI, with the zero kept in EBX), the per-vertex 16-byte temporaries pack differently (the game's `d` slots differ per loop), the game inlines Flush2D at the tail (ours calls it), scalar set-up scheduled differently; tried: function-scope shared temps (GlobeTemps q/p/s/r: frame 0x434 -> 0x364), cA/cB block-scoped and cC = t.r (no change), CVec4 assignment copies)
+// FUNCTION: 0x000f31e0 ?DrawGlobe@@YAXPAUCFeSpriteDef@@PAX@Z (NONMATCHING esc433: latScale = `0.0f - latK` with the product named first (one expression folded to * -1.1428572f), 2535 -> 2524; first full body, 2093 instructions = the game's count; frame 0x364 vs the game's 0x374, ctx in EBX (game EDI, with the zero kept in EBX), the per-vertex 16-byte temporaries pack differently (the game's `d` slots differ per loop), the game inlines Flush2D at the tail (ours calls it), scalar set-up scheduled differently; tried: function-scope shared temps (GlobeTemps q/p/s/r: frame 0x434 -> 0x364), cA/cB block-scoped and cC = t.r (no change), CVec4 assignment copies)
 void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
 {
     SGlobeParams *ctx = (SGlobeParams *)ctxp;
@@ -247,7 +248,8 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         latDeg = g_k39922C;
     else if (latDeg < -0.875f)
         latDeg = -0.875f;
-    float latScale = 0.0f - latDeg * 1.1428572f;
+    float latK = latDeg * 1.1428572f;
+    float latScale = 0.0f - latK;   // esc433: one expression folds to latDeg * -1.1428572f (not in the game's pool)
     CVec4 lat = g_unitY * latScale;
     CVec4 lon = g_unitX * (lon0 * (1.0f / 180.0f));
 
@@ -589,11 +591,12 @@ void DrawGlobeBackdrop(const CVec4 *where, unsigned colour, float angle)
     DrawGlobeQuad();
 }
 
-// FUNCTION: 0x000f59b0 DrawGlobeQuads (NONMATCHING instruction mix, constants and calls agree; game keeps the mesh pointer in ESI, the colour in EDI and a 0x24 frame (the CVec4 temp at +0x14 holds the third strip), ours puts the quad address in EBX and a 0x18 frame, and orders the vertex stores differently; tried: CRGBA vs unsigned vertex colour, quad pointer local vs direct member stores, escaped g_globeMesh (reloads every store), CVec4 temp reuse)
+// FUNCTION: 0x000f59b0 DrawGlobeQuads (NONMATCHING esc433: CONV_STACK(where) (the game reads it from [ebp+8]; ours took it in EDI) 290 -> 269, frame 0x24 = the game's; left: the game stores each vertex x, y, z, colour in source order with the mesh in ESI and `add esi,0x19230` only at the draw push, ours clusters stores by value (q0.y, q1.y first) and hoists `lea ebx,[mesh+0x19230]`. Earlier: instruction mix, constants and calls agree; game keeps the mesh pointer in ESI, the colour in EDI and a 0x24 frame (the CVec4 temp at +0x14 holds the third strip), ours puts the quad address in EBX and a 0x18 frame, and orders the vertex stores differently; tried: CRGBA vs unsigned vertex colour, quad pointer local vs direct member stores, escaped g_globeMesh (reloads every store), CVec4 temp reuse)
 // Draws the globe's backdrop as three triangle strips of black quads: the top and bottom bands of the
 // view (scaled 0.704 / -0.717 of its height) and a band around `where` (x, y, scale in z).
 void DrawGlobeQuads(const CVec4 *where)
 {
+    CONV_STACK(where);
     CVec2 size = *(const CVec2 *)((const char *)g_currentView + 0x48);
     CRGBA black;
     black.r = 0;

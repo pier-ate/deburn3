@@ -2217,7 +2217,7 @@ int CPartDyn::Func_12C3F0(const CVec4 *v)
     return best;
 }
 
-// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING body shape, call set-ups, constants and block order follow the game but this arrives in EAX (copied to ESI) where the game has it in EDX (mov esi,edx) and hoists the pointer args a9/a11 ([ebp+0x28]/[ebp+0x30]) into EAX/ECX in the prologue; every later register/schedule diff cascades from that; tried: one build only (draft), not yet tried: statement order of the four box-row copies, __fastcall dummy-ECX trick)
+// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207))
 static __forceinline CVec4 ProbeEdgePoint(const CVec4 &o, const CVec4 &d, float s, float dy)
 {
     CVec4 r = Vec4Add(o, d * s);
@@ -2295,9 +2295,11 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
         c3->y = y;
         c4->y = y;
     }
-    CVec4 A0 = *c1;
+    CVec4 A0;
+    A0.v = c1->v;
     CVec4 d1v = Vec4Sub(*c1, *c3);
-    CVec4 B0 = *c3;
+    CVec4 B0;
+    B0.v = c3->v;
     CVec4 d2v = Vec4Sub(*c2, *c4);
     if (d1v.Length() < 0.2f || d2v.Length() < 0.2f) {
         c1->z = c1->z + 0.1f;
@@ -2368,7 +2370,7 @@ void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const C
 extern CVec4 g_debrisScaleA;            // 0x0040AF40
 extern CVec4 g_debrisScaleB;            // 0x0040AF50
 
-// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5MH@Z (NONMATCHING esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK)
+// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5MH@Z (NONMATCHING esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK. esc433: all three game sites pass ecx = 0xc (0x12de9, 0x12ec9, 0x1110e2); a second driver call site (12 again) and CONV_STACK_ASM(def) on top of CONV_STACK: no change (c stays at [ebp+8]; ours caches `one` in EDI at entry where the game loads it at 0x12fbbf, so no callee-saved home is left for c))
 // Starts one flying debris piece in the part-effects slot `block`: binds it to the car's damage block,
 // definition and model, normalises the launch direction (flattened when it is mostly vertical and the
 // piece is close), picks the size class (3 for part types 6..10, else 1 for tall models, with a few

@@ -119,6 +119,81 @@ class Attribution(unittest.TestCase):
         self.assertEqual(v['CModeCOnline::Reset'], 0x2A600)         # own-name comment still wins
 
 
+    def test_slash_lists_pair_by_position(self):
+        # esc433: `0xB9C30 / 0xBA100 Start / Update` gave Start 0xBA100 (six false DIFF rows)
+        v = attribute(BGCOMP)
+        self.assertEqual(v['CB3BackgroundComponent::Start'], 0xB9C30)
+        self.assertEqual(v['CB3BackgroundComponent::Update'], 0xBA100)
+
+    def test_file_named_slash_list(self):
+        # esc433: p23_standins.h's Start sits under `#ifdef`, so the file-wide `0x.. Name` map must pair positionally
+        v = attribute(BGCOMP_IFDEF)
+        self.assertEqual(v['CB3BackgroundComponent::Start'], 0xB9C30)
+
+    def test_comment_pairs(self):
+        p = S.comment_pairs('// 0x17810 MenuBack / 0x178D0 MenuLeft / 0x17910 MenuRight: this=EDX.')
+        self.assertEqual([(va, n) for va, n, _ in p], [(0x17810, 'MenuBack'), (0x178D0, 'MenuLeft'),
+                                                       (0x17910, 'MenuRight')])
+        p = S.comment_pairs('// 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI)')
+        self.assertEqual([(va, n) for va, n, _ in p], [(0xB9C30, 'CB3BackgroundComponent::Start'),
+                                                       (0xBA100, 'Update')])
+        p = S.comment_pairs('// 0x141010 (channel=EAX, ret 0x18); 0x141150 / 0x140D30 (this=ESI, level=EAX).')
+        self.assertEqual([va for va, _, _ in p], [0x141010, 0x141150, 0x140D30])
+        self.assertTrue(p[0][2])
+        self.assertFalse(p[1][2])
+
+    @unittest.skipUnless(S.func_starts(), 'needs build/map/functions.csv')
+    def test_prose_address_of_another_function(self):
+        # esc433: `lost 0x4F630 MATCH` (SetCount) above IntToWStr; `inlined by the game at 0x3D57A` (not a start)
+        names = {'CB3HUDCrashStyle::SetCount': {0x4F630}, 'SetCount': {0x4F630}}
+        by, lst = defs_of(INTTOWSTR)
+        named, defined = S.file_named_vas(lst)
+        self.assertEqual(S.standin_va(by['IntToWStr'], {}, names, named, defined)[0], 0x1B2EF0)
+        by, lst = defs_of(SETTILE)
+        self.assertIsNone(S.standin_va(by['D3DDevice_SetTile'], {}, {}, *S.file_named_vas(lst))[0])
+
+
+BGCOMP = '''\
+// 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI); Start holds a 16-aligned local.
+void CB3BackgroundComponent::Start(int mode)
+{
+    g_fp();
+}
+void CB3BackgroundComponent::Update()
+{
+    g_fp();
+}
+'''
+
+BGCOMP_IFDEF = '''\
+// 0xB9C30 / 0xBA100 CB3BackgroundComponent::Start / Update (this=ESI).
+#ifdef P23_FADERUPD
+void CB3BackgroundComponent::Start(int mode)
+{
+    g_fp();
+}
+#endif
+'''
+
+INTTOWSTR = '''\
+// ---- 0x1B2EF0 IntToWStr (out=EAX, value=ECX, minDigits and separator on the stack, cdecl)
+volatile int g_fmtMin;
+// esc186: the real body took dst on the stack in this harness and lost 0x4F630 MATCH (0->54).
+wchar_t *IntToWStr(wchar_t *out, unsigned value, int minDigits, wchar_t separator)
+{
+    return out;
+}
+'''
+
+SETTILE = '''\
+// D3DDevice_SetTile (0x0034E1B0-ish), inlined by the game at 0x3D57A.
+__forceinline void WINAPI D3DDevice_SetTile(DWORD index, CONST D3DTILE *tile)
+{
+    g_fp();
+}
+'''
+
+
 import convprobe as C  # noqa: E402
 
 
