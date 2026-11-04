@@ -2,6 +2,7 @@
 #include "hud/racestate.h"
 #include "hud/hud013widget.h"
 #include "common/conv.h"
+#include "common/leafclob.h"
 #include "core/textbank.h"
 #include "frontend/feheap.h"
 
@@ -42,6 +43,7 @@ UTF16 *IntToWStr(UTF16 *out, unsigned value, int minDigits, UTF16 separator)
 float MeasureFeText(const unsigned short *text, unsigned char flags)
 {
     CONV_STACK(flags);
+    CLOB_XMM2(); CLOB_XMM3();   // esc418: the game's set is XMM0-3 (xmmclobber FEWER!)
     return (float)text[0] * g_fmtF + flags;
 }
 // 0x1C1A60 Draw2DImage: only its address is taken.

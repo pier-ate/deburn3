@@ -185,6 +185,14 @@ class Side:
         ins, lo, hi = self.insns(va)
         if not ins:
             out = set(ALL)
+        # esc418: MSVC emits a switch's jump table after the function's code, inside its range; decoded as
+        # code its entries read as `jmp <far>` and the function came out ALL (Utf8ToUnicodeChecked in
+        # C_vt_003AB508's harness). Stop at the lowest in-range table address.
+        tables = [i.operands[0].mem.disp & 0xFFFFFFFF for i in ins
+                  if i.mnemonic == 'jmp' and i.operands and i.operands[0].type == X86.X86_OP_MEM
+                  and i.operands[0].mem.index and lo <= (i.operands[0].mem.disp & 0xFFFFFFFF) < hi]
+        if tables:
+            ins = [i for i in ins if i.address < min(tables)]
         for i in ins:
             ct = call_target(i, lo, hi)
             if ct is None:

@@ -77,12 +77,12 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool a, int b, 
 typedef void (__fastcall CB3AIAvoidanceMap::*PFN_GetChannelRisk)(int, float *, float *, float *);
 PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);
 
-// 0x1742F0: from=EAX, lane and to on the stack, ret 8, result XMM0 (clobbers XMM0-XMM3).
+// 0x1742F0: from=EAX, lane and to on the stack, ret 8, result XMM0 (a leaf in the game: writes XMM0-XMM2).
 float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to)
 {
     CONV_STACK(lane); CONV_STACK(to);
     g_s = from;
-    XmmBusy4();
+    XmmBusy3();
     g_s = (int)lane + to;
     return (float)g_s;
 }

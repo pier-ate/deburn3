@@ -3,6 +3,7 @@
 #include "frontend/online/screens_C_vt_003ABE7C.h"
 #include "frontend/textpanel.h"
 #include "common/conv.h"
+#define TP_FONTTEXT_CLOB
 #include "textpanel_stubs.h"
 
 static volatile int g_ulSink[8];

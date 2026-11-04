@@ -12,6 +12,7 @@ extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
+#include "common/leafclob.h"
 #include "score/lapdistance.standins.h"
 
 static void (*volatile g_fp)();
@@ -97,6 +98,7 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *
     *a = (float)m_a[channel];
     *b = (float)m_b[channel];
     *c = (float)m_c[channel];
+    CLOB_XMM1(); CLOB_XMM2(); CLOB_XMM3(); CLOB_XMM4();   // esc418: the game's set is XMM0-4 (xmmclobber FEWER!)
 }
 typedef void (__fastcall CB3AIAvoidanceMap::*PFN_GetChannelRisk)(int, float *, float *, float *);
 PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);

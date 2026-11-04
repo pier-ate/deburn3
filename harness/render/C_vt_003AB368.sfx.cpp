@@ -14,3 +14,5 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_sfxClob();
     g_sfxSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
 }
+// esc418 tried: a CSfxPlayer::PlayBoostGain 0x140DF0 stand-in (this=EAX, conv SAME; it is unresolved here, an
+// opaque cdecl call): TU 6053 -> 6053, 0x4C390 unchanged; not kept.

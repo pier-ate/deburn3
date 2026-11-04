@@ -373,6 +373,7 @@ CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
     CONV_STACK(p);
     CVec4 out;
     out.v = _mm_add_ps(_mm_mul_ps(p->v, g_p227Vel.v), *(const __m128 *)((const char *)this + 0xB0));
+    // esc418 tried CLOB_XMM3 alone (game set XMM0-4): 0x113960 313 -> 294 but 0x1121F0 1632 -> 1652, as esc346's XMM3+4
     return out;
 }
 void __stdcall HandleCarContact(void *world, CSlotContact *pair);

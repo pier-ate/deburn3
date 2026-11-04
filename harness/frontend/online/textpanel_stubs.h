@@ -21,5 +21,10 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
                                  const unsigned short *text, PFN_FeSpriteDraw draw, float height)
 {
     g_tpStubSink[2] = (void *)text;
+#ifdef TP_FONTTEXT_CLOB
+    // esc418: the game's set (0x1C1B20 writes xmm0,xmm1,xmm3,eax,ecx,edx; xmmclobber FEWER!: ours kept ECX)
+    __asm { xorps xmm0, xmm0 } __asm { xorps xmm1, xmm1 } __asm { xorps xmm3, xmm3 }
+    __asm { xor ecx, ecx } __asm { xor edx, edx }
+#endif
 }
 #endif

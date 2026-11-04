@@ -10262,6 +10262,36 @@ not reproduce: the two source copies differ by one register (`cmp esi,[mem]` vs 
   size/font but lineH/off re-read ctx->params (the game reloads after the scale2 copy; 206 -> 182); dropping `p`
   entirely was worse (245). Not universal, measure per function.
 
+## esc418: working the strict live-across rows (xmmclobber --gp `!`) (2026-11-04)
+
+Every `!` row of `xmmclobber.py --gp` filtered to the strict predicate (`(game_live - our_live) & extra` or
+`(our_live - game_live) & missing`; build/agent_esc418/strict.py), stand-in changed, whole TU re-scored
+(build/reports/esc418.txt has the table):
+
+- **Strict rows on a stand-in mostly pay** (7 kept of 10 tried, 0 MATCH change): CLOB_XMM1-4 in GetChannelRisk
+  0x16FCD0 (0x16AAC0 450 -> 439), CLOB_XMM2/3 in the MeasureFeText 0xF67B0 leaf (0x58F80 1282 -> 1259),
+  XmmBusy4 -> XmmBusy3 in AILaneLength 0x1742F0 (game leaf writes XMM0-2; 0x16D420 1734 -> 1725), the game's set
+  in the SetupFontText textpanel stub (opt-in `#define TP_FONTTEXT_CLOB` before textpanel_stubs.h: 0xA9D10
+  376 -> 374, 0x9CB60 716 -> 705). Neutral or worse: CLOB_ECX in CFeTexDict::Alloc (0xF0EA0 291), VelocityAt
+  CLOB_XMM3 alone in surfaces (0x113960 -19, 0x1121F0 +20: esc346's split again; 0x1121F0 is 0x947 vs 0xC75 bytes,
+  so its score moves with any regalloc shift).
+- **esc346's "never replace an opaque call for a memory-writing callee" is not absolute: measure.** Two callees
+  that write memory and call out, but whose transitive set is narrow, gained from exact register clobbers in place
+  of g_clob(): SetupTextBox 0x1C2790 in C_vt_003AB508 (xmm0-5/ecx/edx; XMM7 live across it: 0xBC4F0 329 -> 310)
+  and CB3TableComponent::Func_ED140 0xED140 in C_vt_003AC094 (eax/ecx/edx; XMM4 live: 0xAF090 215 -> 211).
+  SUiPanel::Init 0x1C0520 in C_vt_003AB4D0 went the other way again (TU 11696 -> 11773, 0xE1CA0 50 -> 91), also
+  with a store through an unknown pointer (`*g_anyPtr = this`, int *volatile) for the memory side. That store made
+  no difference in 0xAF090 (211 with and without); kept for faithfulness.
+- **Not levers:** rows whose callee is our own src function (0x104E20 -> Func_104890 0x104890, NONMATCHING;
+  0x194EE0 -> DetectNormalNearMiss, same TU), and `order`-paired rows (0x4C390: the game callee PlayBoostGain
+  0x140DF0 was UNRESOLVED in the harness; a this=EAX stand-in fixed the convention, score 6053 unchanged;
+  0xD0890: structural, ours 157 vs 321 insns). Live registers inside the game callee's own set stay mis-scans
+  (esc416).
+- **Tool fix (xmmclobber.py):** a switch's jump table emitted inside the function's range was decoded as code
+  (`jmp <far>` entries), so the function came out ALL: Utf8ToUnicodeChecked 0x1B2CE0, a real leaf in
+  C_vt_003AB508's harness, showed as a MORE! row. The write-set scan now stops at the lowest in-range table
+  address (both sides).
+
 ## esc416: real leaf bodies for xmmclobber MORE rows: only live-across rows move (2026-11-04)
 
 A systemic pass over esc414's lever (put a MATCHing game leaf's real body in the driver instead of a `g_fp()`

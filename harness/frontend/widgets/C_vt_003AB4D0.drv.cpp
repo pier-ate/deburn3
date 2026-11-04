@@ -201,7 +201,7 @@ void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color,
 {
     CONV_STACK(origin); CONV_STACK(scale); CONV_STACK(color); CONV_STACK(f); CONV_STACK(count);
     g_sink[1] = (int)this;
-    g_feClob();
+    g_feClob();   // esc418 tried: game set xmm0-5/ecx/edx + a store through an unknown pointer: TU 11696 -> 11773 (0xE1CA0 50 -> 91)
     g_sink[2] += (int)list + (int)this;
     g_sink[3] = (int)list;
     g_sink[4] += (int)list;

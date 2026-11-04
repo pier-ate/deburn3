@@ -10,6 +10,7 @@ CTextBank *g_textBank;
 // g_fe_56F230: defined in src/frontend/online/C_vt_003AC094.cpp (tools/datadefs.py)
 static void (*volatile g_acClob)();
 static volatile int g_acSink[8];
+int *volatile g_acAnyPtr;                // esc418: a pointer the compiler cannot see through
 CVec4 g_feColourSelected;               // 0x557890
 float g_fe_56F228;                      // 0x56F228
 CFont *g_fontSmall;                     // 0x4D6188
@@ -44,7 +45,10 @@ void CAcPinned::Touch()
 {
     ALIGN_NEED();
     g_acSink[2] = (int)this;
-    g_acClob();
+    // esc418: the game's 0xED140 writes memory but only eax,ecx,edx (calls 0x1C68C0): a store through an
+    // unknown pointer for the memory side, no opaque call (was g_acClob(); XMM4 live across it in 0xAF090).
+    *g_acAnyPtr = (int)this;
+    __asm { xor ecx, ecx } __asm { xor edx, edx }
 }
 typedef void (CAcPinned::*PFN_AcTouch)();
 PFN_AcTouch volatile g_acPinTouch = &CAcPinned::Touch;
