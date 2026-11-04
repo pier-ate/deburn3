@@ -11003,3 +11003,70 @@ only (0xF8B90 -0.005, 0x12A210 -1: both sides read both signs, a CSE difference)
 (0x1797F0, 0x13FB30, 0x1659A0, 0x48C00, 0x112E70 `recip`), a rewrite (0x5CA10), a stale build (0xEF600 `sum`).
 Read the game disassembly for each row before editing.
 
+## esc436: inline_depth(0) blocks __forceinline; stand-ins that never read `this`; unsigned rng (2026-11-05)
+
+- **`#pragma inline_depth(0)` also blocks `__forceinline`.** Regions put under inline_depth(0) so that the game's
+  out-of-line CVec4::Normalise (0x11640) is called also lose every header inline and every `static __forceinline`
+  helper. Symptom: many `!<` rows where the game has a helper's body and ours a `call ext` (the harness diff shows
+  ours 30+ instructions shorter). Write the helper out in the body (the TU's other inline_depth(0) regions already
+  spell out Dot/Cross); a helper made of `__asm` (core/maths.h ClampF) is written as its four `__asm` lines with
+  the params as named locals in the game's store order (hi, lo, x). 0x1778C0 CalculateNearEdgePosition: the
+  NearLaneCheck loop copy 313 -> 214, ClampF 214 -> 176; stepping `rnode` itself in the flat-link fix-up instead of
+  a copy (`if (rnode > 0) rnode--; else rnode++;` = the game's `test di,di; jbe; add edi,0xffff; jmp; inc edi`)
+  -> 170. AILaneOffset 0x1754B0 stays MATCH.
+- **A stand-in that never reads the object it is given lets LTCG delete the caller's stores into it.** The
+  track_001 driver's CLine3D::Draw (this=EDI) wrote a.x/b.y and never read a/b, so DrawNearTrafficBounds 0x2C140
+  lost every `line.a = p[i]` movaps copy and the p[] array itself (frame 0xE4 vs the game's 0x114, 43 `!<`):
+  `g_linePtr = this;` (a `static CLine3D *volatile`) at the end of the stand-in, 309 -> 180. Look for this when the
+  game's frame is BIGGER than ours and the missing rows are stores into a local passed by address. The other
+  CLine3D::Draw stand-ins (assets_004/005 drivers, harness/vehicle/debugdraw_standins.h) read only a.y/b.y: a lead,
+  not measured.
+- **Frame overlay (esc434) again:** in 0x2C140 the game's loop puts q1 in green's slot, so the racer-box part
+  (green, p[]) is its own `{ }` block: frame 0x114 = game, 180 -> 155. In 0x16EC70 the movaps copy of a member
+  vector is `dir.v = r->m_1af0.v` (esc433), and m2's rows read from m1 (the game forwards m1's registers): 295 -> 223.
+- **`(float)rng.a` is signed; the game converts CRandom::a as unsigned** (`fild; jge; fadd 2^32`, and the whole
+  expression around it then runs on x87: `fld f; fsub 14; fmul 0.1; fdivr 1.0 ... fmulp`). 0x10CD10 had
+  `(float)table->m_rng.a`: behaviour fix to `(float)(unsigned)`; together with the Func_125100
+  point re-read through `car->m_matrix` (the game reloads [esi+0x204]), m_D0 copied to a local before Length() (the
+  game's dword copy into the slot the later `CVec4 v` reuses) and `m->row[2].Dot(contact)` (0x13C60 this=ECX is the
+  row): 309 -> 8 (one build). A grep of src/ for other `(float)...rng.a` without `(unsigned)` found none.
+- **`1.0f / (float)n * K` in one expression folds to `K / n`**: the game's `movss 1.0; divss; mulss K` needs the
+  reciprocal named (`float inv = 1.0f / (float)total;`), 0x181130 298 -> 285 (esc435's in-expression fold family).
+- Not solved: 0x1AF980 CCollMesh::Query (304): the game copies seg->to.c / box.a.c / box.b.c to stack slots with
+  int moves before each SlabClip call; block-scoped float locals give the game's frame but `to` still loads straight
+  from seg (310).
+
+## esc437: exposed loop counters, inline_depth(0) ctor calls, out-param helpers (2026-11-05)
+
+1. **A loop counter kept in memory = `CONV_EXPOSE(i)`.** CEnvSlot::Update 0x17C170: the game stores `i` at
+   [esp+0x14], reloads it at every use and rebuilds `i*48` for `g_slotCars[i]` each pass (`lea ecx,[eax+eax*2];
+   shl ecx,4; mov edi,[ecx+0x64b38c]`, inc/store at the bottom 0x17CB6C). Ours strength-reduced the index into two
+   pointer IVs kept in stack slots (`mov [esp+0x20],0x1007734a`, `mov [esp+0x24],0x1007763c`). `CONV_EXPOSE(i);`
+   as the loop body's first statement makes `i` address-exposed, which kills the strength reduction: 323 -> 230
+   (TU MATCH count unchanged 16). Then the `m_00` point pointer read in each arm after the `m_08` test (game reads
+   [ebx] after the car-position copy): 212.
+2. **A dead `flag |= x` kept in a stack byte = `CONV_EXPOSE(flag)`** (0x145F60: `mov cl,[esp+0x13]; or cl,al;
+   mov [esp+0x13],cl` every pass, the slot reused by the second loop's `found`): 318 -> 309; the bool read as a
+   bool (`*(const bool *)(racer + 0x11EE)`, no `setne`) 304; the retire scan's `break` after `found = true` (the
+   game jumps out of the k loop on the first hit, 0x14618F) 291. Exposing `this` (to imitate the game's `this` in
+   EDX reloaded from the argument slot) made it worse: 371.
+3. **`#pragma inline_depth(0)` turns ctors and CVec4::operator= into calls.** ShowBarEntry 0x57FA0 is compiled
+   under inline_depth(0) so Lerp (0x340E0) stays a call, but the same pragma kept the static SBarBoxParams ctor and
+   `colour2 = g_hudManager.colourHi` out of line (`call` the game does not have; convverdict paired our ctor with
+   the game's 0x1C2790). The game expands the guarded static init in place (0x581B6: movss from .rdata
+   1.5/30/-5, guard bit 0 of 0x754C60): an aggregate initialiser `static SBarBoxParams s_box = { 1.5f, 1.5f, 30.0f,
+   -5.0f, g_font, 0, -1 };` (dynamic because of g_font) gives that with no call, and `colour2.v = ...v` copies with
+   movaps. With the 8 sprite stores through one pointer local: 339 -> 293.
+4. **An inlined helper that compares against the caller's stack slot writes through the caller's pointers.**
+   0x105BD0: the game initialises `best = FLT_MAX` at [esp+4] and `nearest = 0` at [esp+0x10] at entry and the
+   inlined NearestRacer loop compares and stores those slots; ours had the helper's own `best`/`nearest` locals
+   (FLT_MAX loaded inside the arm, nearest in a register). `void NearestRacer(car, s, float *best, CRacer **nearest)`
+   with `*best > d2`, `*nearest = ..`: 328 -> 287; a `const CMatrix *m` held across the Slot5 vcall keeps the
+   instruction count at the game's 249.
+5. **The loop's pointer IV is the first address the body uses.** 0x166790 builds `&cand[i]` (pushed to
+   FlowShotSetup) then `cand[i].data + 0x70` (KeyLookup); ours walked `+0x70` and rebuilt `&cand[i]` with
+   `lea ecx,[esi-0x70]`. `CFlowSnapshot *cs = &cand[i];` used for both: 269 -> 195 (after `pos.v =
+   e->node.m_sphere.v` for the game's single movaps copy, 327 -> 269). Not it: CFlowShotCtl padded to the 0x50
+   bytes the game's frame suggests (228), the set-up locals closed in a `{ }` block (211).
+
+

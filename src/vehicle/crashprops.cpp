@@ -659,7 +659,7 @@ struct SPropCar
     signed char m_numWheels;            // +0x1169
 };
 
-// FUNCTION: 0x0010cd10 (NONMATCHING all calls, constants and branch structure written; differs: the game computes the record pointer (imul/add) in each arm of the bare-wheel test and stores f[6] once at the join (ours stores in each arm), keeps the record in EDI and the session mode in a stack slot (ours: record spilled, mode in EDI), so register homes and offsets shift; tried: CONV_STACK on table/unused, record local vs repeated table->rec[index], arm order, dropping the numWheels>0 test)
+// FUNCTION: 0x0010cd10 (NONMATCHING esc436: 309 -> 8; left: the game stores `kind = 1` after the Dot call (`call; xorps; comiss; mov [esp+0x18],1; ja`), ours before it; tried for that: ternary (150), if/else assignments (150), one `kind` shared by both arms (8). esc436 fixes: rng.a converted as unsigned (behaviour fix: the game's fild+2^32, the whole k/amount expression then runs on x87), the Func_125100 point re-read through car->m_matrix, m_D0 copied to a local before Length() (the game's int copy), Dot called on the row (0x13C60 this=ECX))
 void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt)
 {
     CONV_STACK(table);
@@ -696,7 +696,8 @@ void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt)
         float f = Sqrt(Abs(m->row[0].Dot(vel)));
         float angle = AngleBetween(&m->row[2], &contact);
         if (20.0f > angle) {
-            float len = car->m_D0.Length();
+            CVec4 d0 = car->m_D0;
+            float len = d0.Length();
             if (1.0f > len && *(int *)&table->rec[index].f[4] == 0 && car->m_B0.w > 25.0f) {
                 if (car->m_B0.w > 50.0f) {
                     CVec4 v = car->m_D0;
@@ -708,8 +709,9 @@ void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt)
                     *(int *)&table->rec[index].f[4] = 1;
                     return;
                 }
+                float dp = m->row[2].Dot(contact);          // Dot 0x13C60: this=ECX (the row), o=EAX
                 int kind = 1;
-                if (!(0.0f > contact.Dot(m->row[2])))
+                if (!(0.0f > dp))
                     kind = 2;
                 float amount = ClampF(table->m_rng.Float() * 3.0f, 1.8f, 3.0f);
                 ((CCarView *)car)->Func_125380(kind, amount, 0);
@@ -721,11 +723,11 @@ void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt)
             float k = (f - 14.0f) * 0.1f;
             float side = m->row[0].Dot(contact);
             table->m_rng.Int();
-            float amount = ClampF((1.0f / k) * ((float)table->m_rng.a * g_breakerRandScale * 1.4f + 1.0f), 0.7f, 1.4f);
+            float amount = ClampF((1.0f / k) * ((float)(unsigned)table->m_rng.a * g_breakerRandScale * 1.4f + 1.0f), 0.7f, 1.4f);
             if (side > 0.5f)
-                ((CSlotCar *)car)->Func_125100(8, amount, (char *)m + 0x10);
+                ((CSlotCar *)car)->Func_125100(8, amount, (char *)car->m_matrix + 0x10);
             else if (-0.5f > side)
-                ((CSlotCar *)car)->Func_125100(4, amount, (char *)m + 0x10);
+                ((CSlotCar *)car)->Func_125100(4, amount, (char *)car->m_matrix + 0x10);
             else
                 return;
             *(int *)&table->rec[index].f[5] = 1;

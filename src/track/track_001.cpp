@@ -8,16 +8,17 @@
 #include "game/racers.h"
 #include "traffic/trafficcar.h"
 
-// FUNCTION: 0x0002c140  (NONMATCHING: the out-of-line TransformPoint for the racer's box and the inlined loop copies are reproduced by the driver's inlining budget (HARNESS-LINK /d2:-inlT55, esc9; the harness default inlines all eight); left: frame 0x114 vs 0xE4 and the order of the 0.0/1.0 colour stores)
+// FUNCTION: 0x0002c140  (NONMATCHING: the out-of-line TransformPoint for the racer's box and the inlined loop copies are reproduced by the driver's inlining budget (HARNESS-LINK /d2:-inlT55, esc9; the harness default inlines all eight); esc436: the driver's CLine3D::Draw stand-in now lets `this` escape (it never read a/b, so LTCG dropped every line copy and p[]: 309 -> 180), and the racer-box part is its own block (green and p[] closed before the loop: the game's loop puts q1 in green's slot; frame 0x114 = game, 180 -> 155); left: frame order (game low->high: line 0x10, green 0x30, corner 0x40, red 0x90; ours puts red at the bottom), the 0.0/1.0 colour store order, car->world in ESI (game EDI); tried: red declared after the block (208), line/corner/red declaration order (155))
 // Called from the main loop (0x1400F) when the app's debug flag at +0x25F0 is set.
 void DrawNearTrafficBounds()
 {
-    CColourF green = { 0.0f, 1.0f, 0.0f, 1.0f };
     CColourF red = { 1.0f, 0.0f, 0.0f, 1.0f };
     CVec4 corner[4];
-    CVec4 p[4];
     CLine3D line;
-
+    int count;
+    {
+    CColourF green = { 0.0f, 1.0f, 0.0f, 1.0f };
+    CVec4 p[4];
     CTrafficBoundsView *car = (CTrafficBoundsView *)g_raceState.racers[0];
     corner[0].x = car->body->boxMin.x;
     corner[0].y = 0.0f;
@@ -31,7 +32,7 @@ void DrawNearTrafficBounds()
     corner[3].x = car->body->boxMax.x;
     corner[3].y = 0.0f;
     corner[3].z = car->body->boxMin.z;
-    int count = g_numNearTraffic[0];
+    count = g_numNearTraffic[0];
     p[0] = TransformPoint(car->world, corner[0]);
     p[1] = TransformPoint(car->world, corner[1]);
     p[2] = TransformPoint(car->world, corner[2]);
@@ -40,6 +41,7 @@ void DrawNearTrafficBounds()
     line.a = p[1]; line.b = p[2]; line.Draw(&green);
     line.a = p[2]; line.b = p[3]; line.Draw(&green);
     line.a = p[3]; line.b = p[0]; line.Draw(&green);
+    }
 
     for (int i = 0; i < count; i++) {
         CB3TrafficVehicle *d = &g_trafficDrivers[g_nearTraffic[0][i]];

@@ -8,6 +8,7 @@
 
 static void (*volatile g_fp)();
 static volatile int g_lineSink;
+static CLine3D *volatile g_linePtr;
 
 CRaceState     g_raceState;
 CB3TrafficVehicle g_trafficDrivers[254];
@@ -26,6 +27,7 @@ void CLine3D::Draw(const CColourF *colour)
     g_fp();
     a.x = t->x;
     b.y = t->y;
+    g_linePtr = this;       // esc436: the real Draw reads a and b; without the escape LTCG drops the line copies (and p[])
 }
 
 struct CApp { char pad[0x25F0]; bool drawNearTraffic; };

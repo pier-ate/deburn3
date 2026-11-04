@@ -401,7 +401,8 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     dist = dist * 1.5f;
     for (int i = lo; i <= hi; i++) {
         if (cover < map->m_b[i] * (8.0f / 255.0f)) {
-            map->m_b[i] = (unsigned char)(cover * 255.0f * 0.125f);
+            float c255 = cover * 255.0f;
+            map->m_b[i] = (unsigned char)(c255 * 0.125f);
             map->m_a[i] = (signed char)kind;
         }
         if (dist < map->m_c[i] * (500.0f / 32767.0f)) {
@@ -1235,7 +1236,7 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
     return pick;
 }
 
-// FUNCTION: 0x0016ec70 (NONMATCHING the game keeps len/cover in stack slots ([esp+0x10]/[esp+0x14]) and holds the car matrix rows in xmm5/xmm6, storing rows 0-1 of both matrices only after the pushes, with row 2 stored early; this build keeps len/cover in XMM registers and orders the matrix copies/spills differently (frame size 0xF8 and the 0x28-byte callee-pop call match); tried: member-wise row copies, CMatrix copy-construct, rcar local first, copy2)
+// FUNCTION: 0x0016ec70 (NONMATCHING the game keeps len/cover in stack slots ([esp+0x10]/[esp+0x14]) and holds the car matrix rows in xmm5/xmm6, storing rows 0-1 of both matrices only after the pushes, with row 2 stored early; this build keeps len/cover in XMM registers and orders the matrix copies/spills differently (frame size 0xF8 and the 0x28-byte callee-pop call match); tried: member-wise row copies, CMatrix copy-construct, rcar local first, copy2; esc436 295 -> 223: `dir.v = r->m_1af0.v` (the game's movaps copy; `CVec4 dir = ..` is the dword copy-ctor), m1 rows copied with .v and m2 rows 0-2 read from m1 (the game forwards m1's registers), m1.row[3] += v0 in place, dt read once into a local (game xmm4); left: the game stores m1/m2 rows 0-1 only after the pushes and m1.row[2] early (only the address-taken rows go to memory early), ours stores all m1 rows at once; tried: m2 copies before q/v0 (235), vel as a .v local (229))
 // For every flow car that would cross the racer's path soon: the car's velocity relative to the racer gives
 // the time until they meet (`cover`, 0 when already within 12 m), and the box swept by the car's matrix over
 // the next stretch (from `cover` to `cover` + the end-vehicle time) is added to the map.
@@ -1257,12 +1258,14 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
         if (Abs(d.y) > g_aiTuning.m_vertDistDiscardTrafficRacecars)
             continue;
         CAIAvoidRacer *r = m_racer;
-        CVec4 dir = r->m_1af0;
+        CVec4 dir;
+        dir.v = r->m_1af0.v;
         float side = dir.Dot(d);
         float lim = 0.0f - r->m_2448;
         if (lim > side)
             continue;
         float dist = d.NormaliseLength();
+        float dt = g_aiTuning.m_dtBetweenEndVehicle;
         float cover;
         if (dist < 12.0f) {
             cover = 0.0f;
@@ -1273,7 +1276,7 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
             cover = dist / (dp * len);
             if (cover < 0.0f)
                 continue;
-            cover = cover - g_aiTuning.m_dtBetweenEndVehicle * 0.5f;
+            cover = cover - dt * 0.5f;
             if (cover < 0.0f)
                 cover = 0.0f;
             else if (cover > 8.0f)
@@ -1281,18 +1284,18 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
         }
         CMatrix *cm = car->m_matrix;
         CMatrix m1;
-        m1.row[0] = cm->row[0];
-        m1.row[1] = cm->row[1];
-        m1.row[2] = cm->row[2];
-        m1.row[3] = cm->row[3];
+        m1.row[0].v = cm->row[0].v;
+        m1.row[1].v = cm->row[1].v;
+        m1.row[2].v = cm->row[2].v;
+        m1.row[3].v = cm->row[3].v;
         CVec4 q = ((CAIFlowCar *)r->m_car)->m_matrix->row[3];
         CVec4 v0 = car->m_vel * cover;
-        float e = g_aiTuning.m_dtBetweenEndVehicle + cover;
+        float e = dt + cover;
         CMatrix m2;
-        m2.row[0] = cm->row[0];
-        m2.row[1] = cm->row[1];
-        m2.row[2] = cm->row[2];
-        m1.row[3] = Vec4Add(cm->row[3], v0);
+        m2.row[0].v = m1.row[0].v;
+        m2.row[1].v = m1.row[1].v;
+        m2.row[2].v = m1.row[2].v;
+        m1.row[3] = Vec4Add(m1.row[3], v0);
         m2.row[3] = Vec4Add(m1.row[3], car->m_vel * e);
         float s2 = dir.Dot(Vec4Sub(m1.row[3], q));
         AIAddSweptBox(this, 3, s2, dist, cover, &m1.row[3], &m2.row[3], &m1.row[2], &m2.row[2],

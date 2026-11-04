@@ -3230,7 +3230,7 @@ none:
 }
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
-// FUNCTION: 0x001778c0 ?CalculateNearEdgePosition@CAIPlanner@@QAEXGHPAUCVec4@@PAEPAG@Z (NONMATCHING first draft, logic and call structure follow the original (RoadLaneCheck call, then a loop that steps one segment ahead and checks the one after with an inlined copy of RoadLaneCheck, point fix-up for flat links, Normalise out of line); register homes differ: the game keeps the node in EDI, the lane in ESI and the segment in EBX with the start point spilled to [esp+0x20], ours has node in EBX/segment in EDI; tried: lane = side != 1 vs default-1 with a per-arm xor; permuter candidate)
+// FUNCTION: 0x001778c0 ?CalculateNearEdgePosition@CAIPlanner@@QAEXGHPAUCVec4@@PAEPAG@Z (NONMATCHING first draft, logic and call structure follow the original (RoadLaneCheck call, then a loop that steps one segment ahead and checks the one after with an inlined copy of RoadLaneCheck, point fix-up for flat links, Normalise out of line); register homes differ: the game keeps the node in EDI, the lane in ESI and the segment in EBX with the start point spilled to [esp+0x20], ours has node in EBX/segment in EDI; tried: lane = side != 1 vs default-1 with a per-arm xor; permuter candidate; esc436 313 -> 170: `#pragma inline_depth(0)` (kept for the out-of-line Normalise) also blocked the __forceinline NearLaneCheck and ClampF, which the game inlines: both written out in the body (ClampF as its __asm body, 214 -> 176), and the flat-link fix-up steps rnode itself (`if (rnode > 0) rnode--; else rnode++;`, the game's `add edi,0xffff`/`inc edi`; a copy n: 179, `== 0` order: 184); left: register homes (node EDI/seg EBX in the game) and `a` sign-extended once before the side test)
 // Walks the lane (link `side`) from `node` along the following segments while the lanes ahead stay clear and
 // side by side, stores the segment and node reached, and the point `m_298 / cornerRadius` (clamped) of the way
 // along the edge there, from the start point of the first link, to *out.
@@ -3257,7 +3257,23 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
         unsigned short nx = rseg->m_track->m_nodes[rnode].m_next[lane];
         CRoadSeg *nseg = &g_roadSegs[nid];
         unsigned short n2 = nseg->m_track->m_nodes[nx].m_next[lane];
-        flags = NearLaneCheck(nseg->m_track->m_nodes[nx].m_seg[lane], this, n2, n2 + 8);
+        {
+            // NearLaneCheck written out: inline_depth(0) (for the out-of-line Normalise) blocks even __forceinline
+            unsigned char slot = nseg->m_track->m_nodes[nx].m_seg[lane];
+            unsigned short to = n2 + 8;
+            int dn = to - n2;
+            if (dn < 0)
+                dn += g_roadSegs[slot].m_track->m_count;
+            if (slot == 0xFF)
+                goto none;
+            if (!g_roadSegs[slot].m_track->ClearAhead(n2, (unsigned short)dn))
+                goto none;
+            flags = g_roadSegs[slot].LanesAreSideBySide(n2, this, to);
+            goto checked;
+        none:
+            flags = 4;
+        checked:;
+        }
         if (flags & 4)
             break;
         rid = nid;
@@ -3266,20 +3282,27 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
     }
     *outSeg = rid;
     *outNode = rnode;
-    unsigned short n = rnode;
 #define EP ((const SRoadPtPair *)rseg->m_track->m_points)
-    short b = EP[n].m_b;
-    short a = EP[n].m_a;
+    short b = EP[rnode].m_b;
+    short a = EP[rnode].m_a;
     if (b == a) {
-        if (n == 0)
-            n++;
+        if (rnode > 0)
+            rnode--;
         else
-            n--;
-        b = EP[n].m_b;
-        a = EP[n].m_a;
+            rnode++;
+        b = EP[rnode].m_b;
+        a = EP[rnode].m_a;
     }
 #undef EP
-    float f = ClampF(v->m_298 / g_aiTuning.m_cornerRadiusGiveMaxOffsetPos, 0.0f, 1.0f);
+    // ClampF(x, 0, 1) written out (its body): inline_depth(0) would call it out of line
+    float hi = 1.0f;
+    float lo = 0.0f;
+    float x = v->m_298 / g_aiTuning.m_cornerRadiusGiveMaxOffsetPos;
+    float f;
+    __asm movss xmm0, x
+    __asm maxss xmm0, lo
+    __asm minss xmm0, hi
+    __asm movss f, xmm0
 #define P ((const CVec4 *)g_pickupState[4])
     CVec4 d;
     if (side == 1)
