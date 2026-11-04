@@ -54,15 +54,15 @@ struct SPopFont
 // TU-local constant (the .CRT$XCU initialiser 0x2655C0 copies 0.6f from .rdata).
 static float kPop_5ac = 0.6f;
 
-// FUNCTION: 0x0004e960 (NONMATCHING semantics and frame style reproduced (ebp frame, memory round-trips of the CVec2 temporaries) but the pointer homes differ: the game keeps induction pointers for c[-1],c[0..3] and uv[-1..3] (c[4]/uv[4] via c[0]/uv[0]+0x20), ours keeps ~12 and a 0x94 frame vs 0x68; the game compares n unsigned (ja); tried: texSize local, unsigned n, += vs a=b+a stores, off declared late; esc224: game scale/offset=EAX/ECX, ours ECX/EDX under every declaration order (register params last, swapped: 435-439), so EAX is taken by the body, not the declaration)
+// FUNCTION: 0x0004e960 (NONMATCHING semantics and frame style reproduced (ebp frame, memory round-trips of the CVec2 temporaries) but the pointer homes differ: the game keeps induction pointers for c[-1],c[0..3] and uv[-1..3] (c[4]/uv[4] via c[0]/uv[0]+0x20), ours keeps ~12 and a 0x94 frame vs 0x68; the game compares n unsigned (ja); tried: texSize local, unsigned n, += vs a=b+a stores, off declared late; esc224: game scale/offset=EAX/ECX, ours ECX/EDX under every declaration order (register params last, swapped: 435-439), so EAX is taken by the body, not the declaration; esc444: `size` computed BEFORE bottom/slant gives the game's convention (scale=EAX, offset=ECX; convverdict SAME, 441 vs 439: a param read early is registerised, spr read first took EAX); the driver's register text/spr were not the cause (stack buffer + global spr: identical). Writing c[1]/uv[1]/c[4]/uv[4] component-wise gives the game's 0x68 frame and drops the c[4]/uv[4] IVs (276 insns vs 279) but flips offset back to EDX (467-473); c[4]/uv[4] alone 453)
 int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr)
 {
     CVec2 off = *offset;
     const SPopFont *font = (const SPopFont *)g_hudFont;
     const SPopGlyph *g = font->Find(*text);
+    CVec2 size = *scale * font->texSize * 25.0f;
     float bottom = spr->size.y + spr->pos.y;
     float slant = scale->x * kPop_5ac * 0.6f;
-    CVec2 size = *scale * font->texSize * 25.0f;
     CVec2 *c = g_2dCorners;
     CVec2 *uv = g_2dUVs;
     int n = 0;

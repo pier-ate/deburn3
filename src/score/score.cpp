@@ -2063,7 +2063,7 @@ extern const unsigned g_flashPatterns[16];             // 0x003A2638
 extern int   g_nextFlashPattern;                        // 0x004A1E24
 
 // A per-racer value tracker (CThresholdTracker) closes its sample: the value becomes the previous one.
-static inline void ScoreTrackerClose(char *t)
+static __forceinline void ScoreTrackerClose(char *t)
 {
     *(int *)(t + 8) = *(int *)t;
     t[0x12] = t[0x11];
@@ -2429,28 +2429,37 @@ extern int   g_nextFlashPattern;                        // 0x004A1E24
 
 static inline float MvpMph(float v) { return v * g_k38994C; }   // 0x38994C
 
-// The pending best-award message (+0x254 id, +0x258 points, +0x25C stamp) for a finished streak of `lvl`.
-static void MvpScoreStreakMessage(char *p, int pts, int msg, int lvl)
+#pragma inline_depth(0)             // the game calls Max (0x11510) out of line here (esc444)
+static __forceinline int MvpMaxOutOfLine(int a, int b)
+{
+    return Max(a, b);
+}
+#pragma inline_depth()
+
+// The pending best-award message (+0x254 id, +0x258 points, +0x25C stamp) for a finished streak; the level
+// (+0x429) is re-read at the end (the game's movsx after the calls).
+static __forceinline void MvpScoreStreakMessage(char *p, int pts, int msg)
 {
     if (g_game.IsShowingReplay())
         return;
-    if (P_(int, 0x254) < msg + 1) {
+    if (P_(int, 0x254) > msg) {
+        if (ScoreMode()->CountsScore() & 1)
+            P_(int, 0x258) = MvpMaxOutOfLine(pts, P_(int, 0x258));
+    } else {
         p[0x135] = 0;
         if (!P_(char *, 0x26C)[0x18FA]) {
             if (!(ScoreMode()->CountsScore() & 1))
                 pts = 0;
             P_(int, 0x254) = msg;
-            P_(int, 0x258) = Max(pts, P_(int, 0x258));
+            P_(int, 0x258) = MvpMaxOutOfLine(pts, P_(int, 0x258));
             P_(int, 0x25C) = *(int *)(P_(char *, 0x26C) + 0x10DC);
             p[0x134] = 1;
-            P_(int, 0x260) = lvl;
+            P_(int, 0x260) = (signed char)p[0x429];
         }
-    } else if (ScoreMode()->CountsScore() & 1) {
-        P_(int, 0x258) = Max(pts, P_(int, 0x258));
     }
 }
 
-static void MvpScorePoints(char *p, int pts)
+static __forceinline void MvpScorePoints(char *p, int pts)
 {
     if (ScoreMode()->CountsScore() & 1) {
         int n = (int)(float)pts;
@@ -2529,7 +2538,14 @@ bool DetectNormalNearMiss(char *p, char *tc)
     return best < clear * clear;
 }
 
-// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING harness-visible draft from the disassembly (mvploop53, p556); progress=ESI; not tuned)
+// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING 172, esc444 from 502: MvpScorePoints/MvpScoreStreakMessage/
+// ScoreTrackerClose were out of line in ours, inlined in the game (__forceinline; that alone fixed conv DIFF
+// EAX -> the game's ESI), Max out of line through MvpMaxOutOfLine (inline_depth(0)), the streak message's level
+// re-read at the end, `P_(0x254) > msg` arm first, the boost in MvpInlineBoost's form, the slot search with the
+// game's goto exits, `signed char lvl`, `!(mph >= K)`. Left: tc stays in ECX across the DetectNormalNearMiss call
+// in ours (our 0x195DD0, score 1165 and not CVec4-shaped yet, leaves ECX alone; the game's clobbers it, so tc
+// is in EDI, slot in EBP and k in a stack slot); the 0x4C/0xB8 point adds (`add [esi+0xb8],eax` in the game;
+// pointer locals and per-statement casts gave the same). progress=ESI)
 // Up to 8 traffic cars seen near (+0x3E8 ids, +0x3F0 last-near times, +0x410 armed flags). A car that was near
 // and has been left behind counts one near miss: boost g_score3F73CC (the inlined CBoostBar::Add, no replay
 // test), points count*20, the streak tracker +0x418 steps up its level. The streak ends 5 s after the last one
@@ -2547,20 +2563,21 @@ void DetectAndScoreNearMiss(char *p)
         char *veh = *(char **)(tc + 0x10C);
         if (veh)
             id = (unsigned char)veh[0x177];
-        if (mph < g_score3F73C4)
+        if (!(mph >= g_score3F73C4))
             continue;
         int i;
         for (i = 0; i < 8; i++)
-            if ((unsigned char)p[0x3E8 + i] == id)
-                break;
-        if (i < 8) {
-            P_(float, 0x3F0 + i * 4) = P_(float, 0xC);
-            continue;
-        }
+            if ((unsigned char)p[0x3E8 + i] == id) {
+                P_(float, 0x3F0 + i * 4) = P_(float, 0xC);
+                goto next;
+            }
         for (i = 0; i < 8; i++)
-            if ((signed char)p[0x3E8 + i] == -1)
-                break;
-        if (i == 8) {                                   // full: replace the oldest one older than the last frame
+            if ((signed char)p[0x3E8 + i] == -1) {
+                p[0x3E8 + i] = (char)id;
+                P_(float, 0x3F0 + i * 4) = P_(float, 0xC);
+                goto arm;
+            }
+        {                                               // full: replace the oldest one older than the last frame
             float t = P_(float, 0x3DC);
             i = -1;
             for (int j = 0; j < 8; j++)
@@ -2573,15 +2590,17 @@ void DetectAndScoreNearMiss(char *p)
         }
         p[0x3E8 + i] = (char)id;
         P_(float, 0x3F0 + i * 4) = P_(float, 0xC);
+    arm:
         p[0x410 + i] = 1;
+    next:;
     }
     if (P_(int, 0x3D0) != 0 && (P_(float, 0x3E0) + g_score3F73D0 < P_(float, 0xC) || mph < g_score3F73C8)) {
         P_(float, 0x3E4) = P_(float, 0xC);
         P_(int, 0x3D0) = 0;
-        int lvl = (signed char)p[0x429];
+        signed char lvl = p[0x429];
         if (lvl >= 0) {
             MvpScorePoints(p, g_score3F74E4[lvl]);
-            MvpScoreStreakMessage(p, g_score3F74E4[lvl], 0x74, (signed char)p[0x429]);
+            MvpScoreStreakMessage(p, g_score3F74E4[(signed char)p[0x429]], 0x74);
         }
         ScoreTrackerClose(p + 0x418);
     }
@@ -2593,16 +2612,21 @@ void DetectAndScoreNearMiss(char *p)
             P_(int, 0x3D0)++;
             P_(int, 0x3CC)++;
             float boost = g_score3F73CC;
-            CMvpScoreMode *m = g_session ? ScoreMode() : 0;
-            if (!m || (m->ModeKind() != 6 && m->ReplayType() != 3 && m->ReplayType() != 4 && m->ReplayType() != 5)) {
-                boost = (P_(float, 0x118) + P_(float, 0x114)) * boost;      // bar +0x4C bonus, +0x48 multiplier
+            do {                                                            // (MvpInlineBoost's form)
+                if (g_session) {
+                    CMvpScoreMode *m = ScoreMode();
+                    if (m && (m->ModeKind() == 6 || m->ReplayType() == 3 || m->ReplayType() == 4 ||
+                              m->ReplayType() == 5))
+                        break;
+                }
+                float add = (P_(float, 0x118) + P_(float, 0x114)) * boost;  // bar +0x4C bonus, +0x48 multiplier
                 if (g_session && ScoreMode())
-                    boost = ScoreMode()->BoostEarnScale() * boost;
-                P_(float, 0x108) += boost;                                  // bar +0x3C earned
-                P_(float, 0x104) += boost;                                  // bar +0x38 fill
+                    add = ScoreMode()->BoostEarnScale() * add;
+                P_(float, 0x108) += add;                                    // bar +0x3C earned
+                P_(float, 0x104) += add;                                    // bar +0x38 fill
                 if (P_(float, 0x104) > P_(float, 0x100))                    // bar +0x34 size
                     P_(float, 0x104) = P_(float, 0x100);
-            }
+            } while (0);
             MvpScorePoints(p, P_(int, 0x3D0) * g_score3F7480);
             p[0x428] = 1;
             P_(float, 0x420) = P_(float, 0x418);
@@ -2650,19 +2674,23 @@ extern char *g_mvpFlowCars731E90[];     // 0x00731E90 flow (traffic) cars by id
 
 static inline bool MvpModePaysBoost()
 {
-    CMvpScoreMode *m = g_session ? ScoreMode() : 0;
-    return !m || (m->ModeKind() != 6 && m->ReplayType() != 3 && m->ReplayType() != 4 && m->ReplayType() != 5);
+    if (g_session) {
+        CMvpScoreMode *m = ScoreMode();
+        if (m && (m->ModeKind() == 6 || m->ReplayType() == 3 || m->ReplayType() == 4 || m->ReplayType() == 5))
+            return false;
+    }
+    return true;
 }
 // The inlined CBoostBar::Add of the detectors: (bonus + multiplier) * boost * mode scale into earned and fill.
-static void MvpInlineBoost(char *p, float boost)
+static __forceinline void MvpInlineBoost(char *p, float boost)
 {
     if (!MvpModePaysBoost())
         return;
-    boost = (P_(float, 0x118) + P_(float, 0x114)) * boost;
+    float add = (P_(float, 0x118) + P_(float, 0x114)) * boost;
     if (g_session && ScoreMode())
-        boost = ScoreMode()->BoostEarnScale() * boost;
-    P_(float, 0x108) += boost;
-    P_(float, 0x104) += boost;
+        add = ScoreMode()->BoostEarnScale() * add;
+    P_(float, 0x108) += add;
+    P_(float, 0x104) += add;
     if (P_(float, 0x104) > P_(float, 0x100))
         P_(float, 0x104) = P_(float, 0x100);
 }
@@ -2824,7 +2852,16 @@ bool __stdcall DetectCrashNearMiss(char *p, int idx, const CMatrix *wreckMat, co
     return false;
 }
 
-// FUNCTION: 0x00195490 DetectAndScoreCrashEscape (NONMATCHING harness-visible draft from the disassembly (mvploop56, p556); progress=EAX; not tuned)
+// The game calls CVec4::Length (0x13C10) out of line in the racer loop only (this=EAX = the Vec4Sub temp,
+// call at 0x19560E); the traffic loop inlines it. `inline` makes the wrapper a COMDAT (esc327/esc174).
+inline __declspec(noinline) float CrashLengthOf(const CVec4 &v) { return v.Length(); }
+
+// FUNCTION: 0x00195490 DetectAndScoreCrashEscape (NONMATCHING 39, esc444 from 434: CrashLengthOf out-of-line wrapper,
+// MvpInlineBoost __forceinline with its own `add` local (boost keeps its slot), MvpModePaysBoost as nested ifs, one
+// `int i` for loops 1 and 3 (the game's slot), the near-list count re-read each pass, the matrix re-read after the
+// call. Left: `K + left` re-loads K and adds [ebx] in the game (ours reuses left in xmm0; `!(left < 0)`, direct
+// P_ access, a box local all worse), traffic call loads box into ECX/m into EAX in the game (swapped in ours).
+// progress=EAX)
 // Above 70 mph: crashed rivals (not ours) and crashed traffic near our slot are tested with DetectCrashNearMiss;
 // one we were near and have left for 1 s is a crash escape: count +0x434, boost 120 (inlined Add), the award
 // (ScoreCrashEscapeAward 0x199AB0). +0x438[i] near last frame, +0x440[i] left time, +0x458[i] last escape,
@@ -2845,7 +2882,8 @@ void DetectAndScoreCrashEscape(char *p)
         }
         return;
     }
-    for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
+    int i;
+    for (i = 0; i < g_scoreRacerCount73A19C; i++) {
         char *car = *(char **)(g_mvpSlotCars64B380 + i * 0x30 + 0xC);
         int idx = *(signed char *)(car + 0x218);
         char *racer = ((char **)g_racerSlots73A1A8)[i];
@@ -2862,22 +2900,21 @@ void DetectAndScoreCrashEscape(char *p)
             continue;
         own = P_(char *, 0xC8);
         float dy = *(float *)(racer + 0x44) - *(float *)(own + 0x44);
-        float d = Vec4Sub(*(const CVec4 *)(racer + 0x40), *(const CVec4 *)(own + 0x40)).Length();
+        float d = CrashLengthOf(Vec4Sub(*(const CVec4 *)(racer + 0x40), *(const CVec4 *)(own + 0x40)));
         if (3.0f > d && dy > 1.0f && 15.0f > dy) {
             P_(float, 0x488 + idx * 4) = dy;
             P_(int, 0x470 + idx * 4) = 0xC;
         }
     }
-    int cnt = g_mvpProx64B310[0x60 + slot];
-    for (int k = 0; k < cnt; k++) {
+    for (int k = 0; k < g_mvpProx64B310[0x60 + slot]; k++) {
         char *tc = g_mvpFlowCars731E90[g_mvpProx64B310[slot * 16 + k]];
         int idx = *(signed char *)(tc + 0x218);
         if (idx == -1 || !(P_(float, 0xC) > P_(float, 0x458 + idx * 4) + g_score3F73DC))
             continue;
-        const CMatrix *m = *(const CMatrix **)(tc + 0x204);
-        isNear[idx] = DetectCrashNearMiss(p, idx, m,*(char **)(tc + 0x13A0) + 0xE80);
+        isNear[idx] = DetectCrashNearMiss(p, idx, *(const CMatrix **)(tc + 0x204), *(char **)(tc + 0x13A0) + 0xE80);
         if (!isNear[idx])
             continue;
+        const CMatrix *m = *(const CMatrix **)(tc + 0x204);
         own = P_(char *, 0xC8);
         float dy = m->row[3].y - *(float *)(own + 0x44);
         float d = Vec4Sub(m->row[3], *(const CVec4 *)(own + 0x40)).Length();
@@ -2886,7 +2923,7 @@ void DetectAndScoreCrashEscape(char *p)
             P_(int, 0x470 + idx * 4) = *(int *)(tc + 0x2420);
         }
     }
-    for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
+    for (i = 0; i < g_scoreRacerCount73A19C; i++) {
         float &left = P_(float, 0x440 + i * 4);
         if (crashedByUs[i]) {
             left = -1.0f;
@@ -2894,7 +2931,7 @@ void DetectAndScoreCrashEscape(char *p)
         } else {
             if (p[0x438 + i] && !isNear[i])
                 left = P_(float, 0xC);
-            if (left >= 0.0f && P_(float, 0xC) > left + g_score3F73D8) {
+            if (left >= 0.0f && P_(float, 0xC) > g_score3F73D8 + left) {
                 left = -1.0f;
                 P_(float, 0x458 + i * 4) = P_(float, 0xC);
                 P_(int, 0x434)++;

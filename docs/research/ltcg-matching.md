@@ -11245,6 +11245,34 @@ No MATCH lost (corona 22/54, surfaces 19/37 before and after; 0x17F770 and 0x184
    copying def->m; `m = car->def->m` with later `car->m_215` tests makes ours reload both after the copy. Locals
    `state`/`def` read first: 486 -> 480; the kind the game reloads from [esp+0x1C] per call = CONV_EXPOSE(kind) 469.
 
+## esc444: out-of-line static helpers the game inlines, early-read register params, product temps (2026-11-05)
+
+1. **A plain `static` helper called from several functions stays OUT OF LINE in ours; the game inlined it.**
+   score.cpp's MvpInlineBoost, MvpScorePoints and MvpScoreStreakMessage were `static void` (no `inline`), so /Ob1
+   never expanded them. convverdict then names the wrong callee: the harness pairs our call to the helper with the
+   game's next real call (0x194EE0: "MvpScorePoints DIFF" was the game's Max 0x11510 call inside the inlined
+   streak message), and the target's own register param moves (0x194EE0 progress EAX in ours, ESI in the game).
+   `static __forceinline` on all three: 0x195490 353 -> 76, 0x194EE0 502 -> 379 (conv SAME), side effect 0x194A80
+   -> 369. Check: a `call` in ours to a same-TU static that the game has no call for = add `__forceinline`.
+2. **Max/Min the game calls out of line inside an inlined helper**: the esc438 wrapper form,
+   `#pragma inline_depth(0) static __forceinline int MvpMaxOutOfLine(int a, int b) { return Max(a, b); }
+   #pragma inline_depth()` (0x194EE0 -> 191, as C_vt_003AB5B8's MaxOutOfLine).
+3. **The esc441 CVec4::Length lead confirmed** (0x195490, call at 0x19560E): `inline __declspec(noinline)
+   CrashLengthOf` 434 -> 353; per-pass re-read of the near-list count `k < g_prox[0x60 + slot]` and the matrix re-read
+   after the DetectCrashNearMiss call (-> 299); one `int i` shared by the racer loop and the final loop puts the
+   counter in the game's slot (-> 41); a separate `add` local in the inlined boost (boost keeps its own slot, the
+   product gets another) -> 39.
+4. **Which params LTCG registerises follows the order of first use in the body** (0x4E960 LayoutSlantedText): with
+   `bottom = spr->size.y + spr->pos.y` first, spr took EAX and offset EDX (scale/text on the stack); computing
+   `size = *scale * texSize * 25` first gave the game's scale=EAX / offset=ECX (convverdict SAME). esc224 had tried
+   every declaration order without effect; the driver's argument shapes changed nothing either.
+5. **A by-value product the game builds in one temp and copies with 4 movaps** (0x10AC20, `[ebp-0x130]` reused for
+   both CMatrix products): `{ CMatrix t = a * b; relA = t; }` per product, 487 -> 473; a plain `relA = a * b`
+   gives the copy but a second temp (488).
+6. **An inlined search with early exits** (0x194EE0's 8-slot table): the game's layout (first loop `je found`, second
+   loop straight after it, separate store tails joining at `armed = 1`) is the goto form, `if (match) { t = now;
+   goto next; }` / `if (empty) { id; t; goto arm; }` (363 -> 295).
+
 ## esc445: intrinsic stores as scheduling barriers, fall-through failure paths, argument checks (2026-11-05)
 
 1. **`_mm_store_ps` is a scheduling barrier.** CVehicle::Func_11F890 (0x11F890, playercarrumble.cpp) zeroes six

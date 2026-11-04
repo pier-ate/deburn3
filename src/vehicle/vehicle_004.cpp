@@ -177,7 +177,7 @@ bool GenerateContacts(CCollisionPair *pair)
     return CollideHulls(pair);
 }
 
-// FUNCTION: 0x0010ac20 (NONMATCHING structure and ops agree (4 asm-named locals, out-of-line CMatrix*, TransformPoint, Normalise, ClipSegmentsToPlanes, 2x TransformPointsSSE, ClipRayToPlanes x2) but our frame is 0xfd8 vs 0xff8, the hull/matrix pointer locals are loaded in a different order and CMatrix products land directly in relA/relB where the game builds a temp at [ebp-0x130] and copies it with 4 movaps; tried: inline_depth(0) (calls CVec4 ctor/operator= out of line, wrong), copy-init vs assign for matrices, raw float buffers for the arrays, asm loops as __forceinline helper (not inlined) vs in-body asm)
+// FUNCTION: 0x0010ac20 (NONMATCHING structure and ops agree (4 asm-named locals, out-of-line CMatrix*, TransformPoint, Normalise, ClipSegmentsToPlanes, 2x TransformPointsSSE, ClipRayToPlanes x2) but our frame is 0xfd8 vs 0xff8, the hull/matrix pointer locals are loaded in a different order and CMatrix products land directly in relA/relB where the game builds a temp at [ebp-0x130] and copies it with 4 movaps; tried: inline_depth(0) (calls CVec4 ctor/operator= out of line, wrong), copy-init vs assign for matrices, raw float buffers for the arrays, asm loops as __forceinline helper (not inlined) vs in-body asm; esc444 487 -> 473: each product through a block-scoped named `CMatrix t = a * b; relA = t;` gives the game's temp + 4-movaps copy (plain `relA = a * b` assignment 488, same with `{}`); but the frame is now 0x1018 (+__chkstk) vs the game's 0xff8: every array sits 0x20 lower, so two more CVec4 locals than the game somewhere in the small-local area (game uses -0x10..-0x1b0); the game also loads both hulls' +0x00 (tris) into a dead slot [ebp-0x2c] (unused `int trisA = hullA->pad00` locals are deleted in ours))
 // Hull-vs-hull contact search: clips each hull's silhouette edges against the other's planes, then picks
 // the closest planes of both hulls and moves the matrices' translation rows apart by the penetration.
 // The two point-transform loops are Criterion's inline-asm TransformPointsSSE expanded in place.
@@ -194,8 +194,16 @@ bool CollideHulls(CCollisionPair *pair)
     CMatrix *prevA = &pair->prevMatrixA;
     CMatrix *prevB = &pair->prevMatrixB;
 
-    CMatrix relA = pair->matrixA * pair->prevMatrixB;
-    CMatrix relB = pair->matrixB * pair->prevMatrixA;
+    CMatrix relA;
+    CMatrix relB;
+    {
+        CMatrix t = pair->matrixA * pair->prevMatrixB;
+        relA = t;
+    }
+    {
+        CMatrix t = pair->matrixB * pair->prevMatrixA;
+        relB = t;
+    }
     CVec4 c1;
     CVec4 c2;
     c1 = TransformPoint(*prevB, matA->row[3]);
