@@ -10828,3 +10828,50 @@ Eight gameplay targets (scores from per-TU harness builds; 0 MATCH change in eve
    `((c3 << 8 | c1) << 8 | c2) << 8 | c0`, which reproduces those forms but scheduled the pack later (232):
    kept the int form.
 
+## esc431: duplicated stand-ins with the wrong convention (2026-11-05)
+
+A sweep of `tools/standinaudit.py --conv` (build/reports/standinaudit.tsv) for unit files that carry their own
+copy of a commonly stubbed game function, compared with a copy that is SAME elsewhere. 116 DIFF rows have
+NONMATCHING callers; outside the low-priority TUs, 15 copies were re-tried (per-copy table: build/reports/
+esc431.txt). Kept: 7 copies in 5 TUs; reverted: 6; no MATCH changed.
+
+1. **A stand-in that never uses some of its stack parameters loses them.** LTCG drops dead parameters, so the
+   callee's `ret` shrinks and the caller pushes less than the game: hud_012.step.cpp's CSfxPlayer::Play
+   (`g_stepSink = channel + (int)id;`) came out ret 8 where the game's 0x141010 is ret 0x18. fe_standins.h's
+   FE_STANDIN_PLAY form (CONV_STACK on every stack parameter, all of them summed after the call) fixed it:
+   0x57040 StepBarWidget 1948 -> 1911. A DIFF:ret row whose build side has FEWER stack slots than the game is
+   this case.
+2. **A library stand-in (d3d8ltcg.lib, RenderWare) gets register parameters from LTCG** like any of our
+   functions. Where the game pushes every argument, take the stand-in's address (esc429's SetPalette line):
+   water.cube.cpp's CreateTexture2 / CreateSurface2 / GetCubeMapSurface2 / LockRect, `void *volatile
+   g_pinCube[] = { (void *)&.. }`, 0x40B90 292 -> 270; water.blur.cpp's RwXbDrawWithState (cdecl), 0x41EC0
+   914 -> 877. A game function whose arguments are all pushed and caller-popped can also take CONV_STACK on
+   each parameter (track_002's DrawShadowConst5 0x43EC0: 0x2C640 1413 -> 1409). The address pin is not free
+   for game functions: OpenCarShow 0x717B0 pinned in flow_019 cost 0x6DE50 217 -> 229 (reverted).
+3. **Copy the SAME body exactly, including its loop shape.** C_vt_003AB374's own SetVisible (a `for` loop)
+   came out this=ESI; C_vt_003AB32C's if + do-while copy of the same body is this=EDI like the game's 0x4E300:
+   0x50F60 251 -> 231. C_vt_003ABEFC's leaf ButtonAPressed (player=EAX, edge=ECX, ret 4) -> the gamemodes_007
+   / C_vt_003ABF14 form (player sunk, opaque call, edge + *this after it, m_b38 store): 0x787C0 97 -> 95; its
+   Func_154A0 -> flow_003.stepb's esc77 form (a local loaded before the first of two calls takes ESI, `this`
+   keeps EDI): 95 -> 93.
+4. **A SAME convention does not always score better.** hud_013's SetText in hud_012's form (CONV_STACK(pos),
+   text/pivot into an own sink, own call) is SAME but moved 0x58AD0 429 -> 424 and 0x58F80 1259 -> 1278: kept
+   off behind `#ifdef H13_SETTEXT_SAME`. Summing into a shared sink with `+=` (`g_initI += (int)pivot`) put
+   pivot on the stack too (ret 0x24): esc366's own-sink rule applies to stand-ins copied between units. Neutral
+   (reverted): AC06C ButtonAPressed (137), hud_012.show SetupTextBox reading this before the call (339),
+   screens_004 SetupFull leaf form (27); AB508 SetupTextBox with `xor eax,eax` in its asm clobber 310 -> 313.
+
+standinaudit false positives seen in this sweep (the VA comes from a comment that names two functions):
+CB3BackgroundComponent::Start paired with 0xBA100 (Update; six rows), IntToWStr with 0x4F630 (that is
+CB3HUDCrashStyle::SetCount; four rows in hud_standins.h), CSfxPlayer::PlaySwoosh with 0x141010, and hud_013's
+CFeTexDict::Alloc 0x1C6850 (convverdict pairs the game's call with our FreeInline; Init inlines Alloc in the
+game, and an unpinned noinline Alloc cost 0x58AD0 426 -> 612).
+
+Consolidation (proposal, not done): the most-copied stand-ins are C_vt_003AB4B8::Release 0x20CD0 (42 files),
+Utf8ToUnicode 0x1B2C60 (37), CFeTexDict::Alloc 0x1C6850 (36), IsShowingReplay 0x17310 (32), CSfxPlayer::Play
+0x141010 (31), Flush2D (31), Draw2DSprite (28). Almost all copies are SAME already; the DIFF ones with
+NONMATCHING callers are listed above. A shared header per callee with an opt-in macro (fe_standins.h's
+FE_STANDIN_PLAY, hud_standins.h's HUD_SETTEXT_OWN) is the pattern to copy, but each copy's sink names and
+clobber sets are tuned to its unit (esc366, esc418), so moving them is a per-unit measured change, not a bulk
+rewrite.
+

@@ -32,7 +32,8 @@ RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
 void BeginDebugDraw() { g_opaque(); }
 void BindShadowTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
-void DrawShadowConst5(int a, int b) { g_sink = a + b; g_opaque(); }
+// esc431: 0x43EC0 takes both on the stack, caller-pop (ours was a=EAX, b=ECX).
+void DrawShadowConst5(int a, int b) { CONV_STACK(a); CONV_STACK(b); g_sink = a + b; g_opaque(); }
 
 void *volatile g_roadEscape[] = { &g_trafficSystem, g_roadSegs, g_pickupState, &g_raceState };
 

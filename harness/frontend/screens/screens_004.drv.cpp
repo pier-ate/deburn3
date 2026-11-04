@@ -38,6 +38,8 @@ void CB3BackgroundComponent::Update()
     m_fadeTime = 2.0f;
 }
 // 0xC7F10: this=EAX, pivot=ECX, anchor=EDX (caller-pop), realigns.
+// esc431 tried C_vt_003ABF14.drv.cpp's esc421 leaf form (conv SAME there; this opaque-call form comes out
+// this=EAX, pivot=ESI, anchor=EDI): 0x72600 27 -> 27, reverted.
 void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 {
     g_ssSink[15] = (int)this;

@@ -12,14 +12,21 @@ void Draw2DSprite(CHudSprite *spr, void *ctx) { spr->v = 5.0f; }
 // ---- 0x4E300 CB3HUDComponent::SetVisible (this=EDI, show on the stack, ret 4): the body of hudsigns.cpp.
 void CB3HUDComponent::SetVisible(bool show)
 {
+    // esc431: C_vt_003AB32C.standins.cpp's copy (conv SAME there: this=EDI; this for-loop copy came out ESI).
     CHudView *view = &m_owner->players[m_player].view;
-    for (int i = m_poolId; i < m_poolId + m_nPools; i++) {
-        unsigned int f = view->pools[i].flags;
-        if (show)
-            f &= ~1;
-        else
-            f |= 1;
-        view->pools[i].flags = f;
+    {
+        int i = m_poolId;
+        if (i < m_nPools + m_poolId) {
+            do {
+                unsigned int f = (view->pools[i]).flags;
+                if (show) {
+                    view->pools[i].flags = f = (f & ~1);
+                } else {
+                    view->pools[i].flags = f = (1 | f);
+                }
+                ++i;
+            } while (i < m_poolId + m_nPools);
+        }
     }
 }
 

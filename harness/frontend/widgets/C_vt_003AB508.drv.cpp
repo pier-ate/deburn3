@@ -50,6 +50,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_tbEsc[2] = (void *)pivot;
     char *p = (char *)this;
     g_feSink[10] = p[8];
+    // esc431 tried `xor eax,eax` in this asm too (this=EAX -> ESI like the game): 0xBC4F0 310 -> 313, reverted.
     XmmBusy6(); __asm { xor ecx, ecx } __asm { xor edx, edx }   // esc418: the game's set xmm0-5,eax,ecx,edx (was g_feClob(); XMM7 live across it: 0xBC4F0 329 -> 310)
     g_feSink[14] = p[10];
     g_feSink[11] = p[9];

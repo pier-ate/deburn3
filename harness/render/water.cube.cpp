@@ -32,3 +32,8 @@ void WINAPI D3DSurface_LockRect(D3DSurface *pThis, D3DLOCKED_RECT *pLockedRect, 
     pLockedRect->pBits = (void *)g_cubeSink;
     pLockedRect->Pitch = 0x200;
 }
+// esc431: the game calls all four with every argument pushed (stdcall; standinaudit: ours had EAX/ECX/EDX/ESI
+// register params); taking the address keeps the WINAPI convention (esc429's D3DDevice_SetPalette pin).
+// 0x40B90 292 -> 270.
+void *volatile g_pinCube[] = { (void *)&D3DDevice_CreateTexture2, (void *)&D3DDevice_CreateSurface2,
+                               (void *)&D3DCubeTexture_GetCubeMapSurface2, (void *)&D3DSurface_LockRect };

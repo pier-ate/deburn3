@@ -157,6 +157,8 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     g_sink[1] = shade + isTeam + flag + one + colour + (int)owner + (int)car;
     g_clob();
 }
+// esc431: ours still takes two args in ECX/EDX (standinaudit DIFF:regs+ret, ret 0x20); pinning the address
+// (`void *volatile g = (void *)&OpenCarShow;`, all ten pushed) cost 0x6DE50 217 -> 229: not kept.
 
 // ---- 0x6D100 (C_vt_003AC1A8::OnMessage) callees ----
 unsigned char g_fe_564900[0x1000];

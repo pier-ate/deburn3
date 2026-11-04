@@ -83,7 +83,8 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     g_initAl = &al;
     return true;
 }
-// 0x1C6850 CFeTexDict::Alloc (the real body; inlined by the game here).
+// 0x1C6850 CFeTexDict::Alloc (the real body; inlined by the game here). esc431 tried noinline without the pin
+// (this=EAX, layer=ECX like the game's out-of-line copy): 0x58AD0 426 -> 612 (Init inlines it in the game).
 inline CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
@@ -108,6 +109,8 @@ inline CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 CFeSpriteDef *(CFeTexDict::*volatile harness_pin_alloc)(int, int) = &CFeTexDict::Alloc;
 void HudDrawBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
+int g_h13SetTextSink;
+void (*volatile g_h13SetTextFp)();
 // 0xF68E0 SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.
 // esc52: pointer params kept on the stack with `volatile` (same callee code as CONV_STACK) so the
 // caller's CVec2/CVec4 locals don't escape (CONV_STACK on a pointer param costs the caller a 16-byte slot).
@@ -115,11 +118,22 @@ void CFeSprite::SetText(const CVec2 *volatile pos, const CVec4 *volatile colour,
                         float height, float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
                         const wchar_t *text)    // esc230: CHudSprite::SetText is a view of this (hudwidget.h)
 {
+#ifdef H13_SETTEXT_SAME
+    // esc431: hud_012.standins.cpp's form (pos pinned too, text/pivot summed into an OWN sink with an own call)
+    // gives conv SAME, but 0x58AD0 429 -> 424 and 0x58F80 1259 -> 1278: off. CONV_STACK(pos) with the shared
+    // g_initI sink put pivot on the stack too (ret 0x24; 426 / 1299). The default form has pos=EDI.
+    CONV_STACK_THIS(); CONV_STACK(height); CONV_STACK(pos);
+    CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
+    g_h13SetTextSink = (int)text;
+    g_h13SetTextSink += (int)pivot;
+    g_h13SetTextFp();
+#else
     CONV_STACK_THIS(); CONV_STACK(height);
     CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
     g_initI = (int)text;
     g_initI += (int)pivot;
     g_fp();
+#endif
     this->pos = *pos;
     this->colour = *colour;
     this->colour.w = colour2->w + height + scale + maxWidth + flags;

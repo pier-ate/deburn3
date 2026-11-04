@@ -23,3 +23,5 @@ extern "C" void RwXbDrawWithState(int mode, int count, int verts, int stride)
     g_blurSink = mode + count + stride;
     g_blurFp();
 }
+// esc431: the game pushes all four (cdecl); ours had mode/count in EAX/ECX. The address keeps it cdecl.
+void *volatile g_pinRwXbDraw = (void *)&RwXbDrawWithState;      // 0x41EC0 914 -> 877
