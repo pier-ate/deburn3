@@ -41,7 +41,7 @@ float g_fxFireAcc[3];                   // 0x007547E4 (fractional segment counts
 
 static __forceinline float FxRand(CRandom *r) { return (float)(unsigned)r->Int() * g_breakerRandScale; }
 
-// FUNCTION: 0x00189d50 ?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z (NONMATCHING esc179: Rand*InRange called directly, q1/w assigned (game reads EAX), q2 initialised (game reads the slot at 0x189FCF), 375->370)
+// FUNCTION: 0x00189d50 ?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z (NONMATCHING esc439 370 -> 281 with a BEHAVIOUR FIX: x = (rand*0.4 + 0.8) * (intensity*dt) and hiD.y = 1.0 (the draft had folded the 0.8 into hiD.y: 349), dirScale.x/z stored first in the kind loop (311), q2 assigned like q1 (the game copies it out of [eax] now: 281); left: the game keeps epoch, x and dirScale in stack slots (ours xmm4/xmm7/xmm6), computes off before the inline RNG and stores it, frame 0x184 vs 0x144; tried: p written into q1 (288), off = q1 * dirScale via operator* (288). esc179: Rand*InRange called directly, q1/w assigned (game reads EAX), 375->370)
 // NONMATCHING: logic follows the disassembly (219 diff lines). The game strength-reduces the kind loop
 // onto a pointer biased +0x14 into the table (EBX = &kind->dirScale, loop end 0x41A7AC) with the
 // accumulator pointer in a stack slot and a plain do/while; ours keeps EDI = &kind, a count and a guard
@@ -55,10 +55,12 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
 {
     float epoch = g_fxEpoch;
     CRandom *rng = (CRandom *)((char *)this + 0xF0);
-    float x = FxRand(rng) * 0.4f * (intensity * dt);
+    // esc439 BEHAVIOUR FIX: the game adds 0.8 to the scaled random (fadd [0x3A5600] before the
+    // intensity*dt multiply) and hiD.y is 1.0 (two stores of [0x3B168C]); the draft had folded the 0.8 into hiD.y
+    float x = (FxRand(rng) * 0.4f + 0.8f) * (intensity * dt);
     CVec4 hiD;
     hiD.x = 1.0f;
-    hiD.y = 1.0f + 0.8f;
+    hiD.y = 1.0f;
     CVec4 dirScale;
     dirScale.y = 0.0f;
     for (int i = 0; i < 3; i++) {
@@ -67,14 +69,14 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
         float v = k->rate * x + *acc;
         int n = (int)v;
         *acc = v - (float)n;
+        dirScale.x = k->dirScale;       // esc439: the game stores these first
+        dirScale.z = k->dirScale;
         CVec4 hiA, loA, hiB, loB;
         hiA.x = k->boxHalf; hiA.y = k->boxYHi; hiA.z = k->boxHalf;
         loA.x = 0.0f - k->boxHalf; loA.y = k->boxYLo; loA.z = 0.0f - k->boxHalf;
         SFxRandRange rangeA;            // start offset box
         rangeA.base = loA;
         rangeA.scale.v = _mm_sub_ps(hiA.v, loA.v);
-        dirScale.x = k->dirScale;
-        dirScale.z = k->dirScale;
         hiB.x = k->velHalf; hiB.y = k->velYHi; hiB.z = k->velHalf;
         loB.x = 0.0f - k->velHalf; loB.y = k->velYLo; loB.z = 0.0f - k->velHalf;
         SFxRandRange rangeB;            // random push
@@ -94,7 +96,8 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
             do {
                 CVec4 q1;
                 q1 = RandPointInRange(rng, &rangeA);
-                CVec4 q2 = RandPointInRange(rng, &rangeB);
+                CVec4 q2;
+                q2 = RandPointInRange(rng, &rangeB);
                 CVec4 off;
                 off.v = _mm_mul_ps(q1.v, dirScale.v);
                 float r = FxRand(rng);

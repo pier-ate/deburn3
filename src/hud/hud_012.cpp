@@ -580,7 +580,7 @@ struct SBarBoxParams
 };
 
 #pragma inline_depth(0)     // Lerp (0x340E0) stays a call, as in the game
-// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING structure, calls, switch targets and the stack/EAX arguments agree; differs in register homes (game: entry=EBX direct and never saved, text copied EAX->ESI, sprite cached in ESI per case, xmm7 kept as zero; ours: text=EBX, entry=ESI, zero in xmm0) and frame 0x48 vs 0x38; tried: member vs __stdcall free function, parameter order (e,text)/(text,e), per-case sprite locals, 0.0f <= slide vs slide >= 0; esc437 339 -> 293: inline_depth(0) had kept the SBarBoxParams ctor and CVec4::operator= as calls: aggregate-initialised static s_box, one sprite pointer for the 8 stores, `colour2.v = ...v`; left: conv DIFF(regs) e=ESI vs EBX, and SetText's stand-in convention reads DIFF(regs+ret) again (ours this=ECX, ret 0x24))
+// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING structure, calls, switch targets and the stack/EAX arguments agree; differs in register homes (game: entry=EBX direct and never saved, text copied EAX->ESI, sprite cached in ESI per case, xmm7 kept as zero; ours: text=EBX, entry=ESI, zero in xmm0) and frame 0x48 vs 0x38; tried: member vs __stdcall free function, parameter order (e,text)/(text,e), per-case sprite locals, 0.0f <= slide vs slide >= 0; esc437 339 -> 293: inline_depth(0) had kept the SBarBoxParams ctor and CVec4::operator= as calls: aggregate-initialised static s_box, one sprite pointer for the 8 stores, `colour2.v = ...v`; esc439 293 -> 274: the SetText DIFF(regs+ret) was the __forceinline CHudSprite::SetText view kept out of line by inline_depth(0) (a this=ECX ret 0x24 wrapper), now ((CFeSprite *)..)->SetText; tried: case 1 `colour.v = LerpCall(..).v` (the game copies the result from [eax] into its own slot: frame 0x48 = the game's, but 278), also with colour2 declared first (278); left: conv DIFF(regs) e=ESI vs EBX)
 // Sets up or refreshes one text bar: formats the string into the entry, allocates its text sprite
 // from the owner's player view, lays the text out by `type` and then (once the sprite exists)
 // places the gauge, restarting the slide time when `fresh` and otherwise running it down; when it
@@ -616,7 +616,9 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
             pivot.y = 0.0f;
             pos.x = 0.0f;
             pos.y = 0.0f;
-            ((CHudSprite *)e->m_00)->SetText(&pos, &colour, &colour2, 28.0f, 1.25f, 0x11, kBar_bb8, &pivot, buf);
+            // esc439: CFeSprite::SetText directly; under inline_depth(0) the __forceinline CHudSprite::SetText
+            // view stays an out-of-line wrapper (this=ECX, ret 0x24: the conv DIFF esc437 saw)
+            ((CFeSprite *)e->m_00)->SetText(&pos, &colour, &colour2, 28.0f, 1.25f, 0x11, kBar_bb8, &pivot, buf);
             break;
         }
         case 9: {
@@ -667,8 +669,8 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
                 spr->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudManager.colourHi, text,
                                                      &s_box, 3, 2);
             } else {
-                ((CHudSprite *)e->m_00)->SetText(&pos, &g_hudManager.colourHi, &g_hudManager.colourHi, 30.0f, 1.25f, 9, kBar_bb8,
-                                              &pivot, buf);
+                ((CFeSprite *)e->m_00)->SetText(&pos, &g_hudManager.colourHi, &g_hudManager.colourHi, 30.0f, 1.25f, 9, kBar_bb8,
+                                             &pivot, buf);
             }
             break;
         }

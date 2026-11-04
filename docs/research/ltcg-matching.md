@@ -11069,4 +11069,37 @@ Read the game disassembly for each row before editing.
    e->node.m_sphere.v` for the game's single movaps copy, 327 -> 269). Not it: CFlowShotCtl padded to the 0x50
    bytes the game's frame suggests (228), the set-up locals closed in a `{ }` block (211).
 
+## esc439: forceinline views under inline_depth(0), driver argument order, folded addends (2026-11-05)
+
+1. **A `__forceinline` view member becomes an out-of-line wrapper under `#pragma inline_depth(0)`.**
+   hud/hudwidget.h's `CHudSprite::SetText` is a view that calls `CFeSprite::SetText` 0xF68E0. esc437 put
+   ShowBarEntry 0x57FA0 under `inline_depth(0)` (for Lerp), and the harness verdict then showed SetText
+   DIFF(regs+ret): ours this=ECX, 9 stack params, ret 0x24. That row's symbol was `?SetText@CHudSprite@@`, the
+   view's own out-of-line copy, not the stand-in. hud_012.standins.cpp's CFeSprite::SetText (esc429's
+   CONV_STACK form) reads SAME in Refresh 0x585B0, which is outside the pragma. Calling
+   `((CFeSprite *)e->m_00)->SetText(..)` at both sites made SetText SAME and took 0x57FA0 from 293 to 274.
+   **Rule:** when a convverdict callee row has a view or wrapper's mangled name inside an `inline_depth(0)`
+   region, bypass the view; don't edit the stand-in. This is the same mechanism as esc436 (inline_depth(0)
+   blocks `__forceinline`), but the symptom is a convention DIFF rather than missing body rows.
+2. **Check the driver's argument order against the game's push order.** assets_003's driver called
+   `Skin(out, g_bones)` with g_bones = 0x5A8120, but the game's site (0x12EB25) pushes edx (computed) first
+   and then 0x5A8120, so the constant is the FIRST stack param (out) and the computed one is bones. With the
+   names swapped, LTCG registered the wrong param (ours: this=EDI, or bones=EBX after a half-fix; game this=EBX).
+   With the corrected driver and the body as `m.row[r] += b.row[r] * w` (CVec4::operator+=), the bone copied
+   through one `const CMatrix &`, and CONV_EXPOSE(m) (the game stores the blend rows after every bone), the
+   score went from 353 to 326. Not it: CONV_STACK(bones) (this also went to the stack, 352), zero/m/&m hoisted
+   before the loop (328), CONV_EXPOSE(pm) (337).
+3. **A "folded" constant beside a missing addend is a behaviour bug.** SFxFireSys::Spawn 0x189D50 had
+   `hiD.y = 1.0f + 0.8f` and `x = rand * 0.4f * (intensity * dt)`. The game stores 1.0 ([0x3B168C]) to both
+   hiD.x and hiD.y, and does `fmul [0.4]; fadd [0x3A5600 = 0.8]` before multiplying by intensity*dt. Fixed to
+   `x = (rand * 0.4f + 0.8f) * (intensity * dt)` and `hiD.y = 1.0f` (370 -> 349). Then: dirScale.x/z stored
+   at the top of the kind loop as the game does (311), and `CVec4 q2; q2 = RandPointInRange(..)` (the game
+   copies it out of `[eax]` into its own slot; esc179's initialised form was right only in the older
+   context: 281). Not it: writing p into q1's slot (288), `off = q1 * dirScale` with operator* (288).
+4. Not solved, for the next round: Func_105340 0x105340. The game re-materialises 0.0, 1.0 and -1.0
+   inside the countdown block (`xorps xmm0,xmm0`, and it reloads `[0x3B16C0]` after the ClampedDotR call),
+   while ours hoists `xorps xmm3,xmm3` to the entry and keeps xmm5 (-1) live across the call. Untested lead:
+   the MAIN body as a forceinline helper, with the countdown left in the function (the helper form already
+   tried had it the other way round).
+
 

@@ -1,12 +1,8 @@
 // Point skinning (config/tu_split.csv tu 420, 0x156AB0-0x156D50).
 #include "assets/skin.h"
+#include "core/conv.h"
 
-static inline void AddScaled(CVec4 &acc, const CVec4 &v, float s)
-{
-    acc.v = _mm_add_ps(acc.v, (v * s).v);
-}
-
-// FUNCTION: 0x00156ab0  (NONMATCHING: first draft. The original copies each bone matrix into XMM1-4 before scaling, keeps the blended matrix in a stack local reloaded per row, and has a larger frame (0xD8); CVec4 lacks operator+/+= in include/core/vec4.h, which this probably used)
+// FUNCTION: 0x00156ab0  (NONMATCHING esc439 353 -> 326: the driver had out/bones swapped (the game pushes 0x5A8120 as out, the first stack param; conv now this-register only, EDI vs the game's EBX), `m.row[r] += b.row[r] * w` with the bone copied through one reference, CONV_EXPOSE(m) (the game stores the blend rows after each bone); left: the game copies the bone rows into XMM1-4 (ours spills b to the stack), keeps zero and a hoisted &m in stack slots ([esp+0x80], [esp+0x2c]) and i in a stack byte, frame 0xD8 vs 0xF8; tried: zero/m/pm hoisted before the loop (328), + CONV_EXPOSE(pm) (337), CONV_STACK(bones) (bones then went to the stack and this too, 352), indexing bones per row (333, but bones took EBX))
 // Each point is moved by the weighted sum of two bone matrices; whatever weight is left over
 // goes to the identity (the point stays in model space).
 bool CSkinData::Skin(CVec4 *out, const CMatrix *bones)
@@ -20,11 +16,12 @@ bool CSkinData::Skin(CVec4 *out, const CMatrix *bones)
     base.row[2].v = g_vecZ.v;
     base.row[3].v = g_vecOrigin.v;
 
-    CVec4 zero;
-    zero.v = _mm_setzero_ps();
     for (unsigned char i = 0; i < numPoints; i++) {
         const CSkinWeight &sw = weights[i];
+        CVec4 zero;
+        zero.v = _mm_setzero_ps();
         CMatrix m;
+        CONV_EXPOSE(m);     // esc439: the game keeps the blend in memory (rows stored after each bone)
         m.row[0].v = zero.v;
         m.row[1].v = zero.v;
         m.row[2].v = zero.v;
@@ -32,25 +29,31 @@ bool CSkinData::Skin(CVec4 *out, const CMatrix *bones)
         float total = 0.0f;
         for (int k = 0; k < 2; k++) {
             float w = sw.weight[k];
-            const CMatrix &b = bones[sw.bone[k]];
+            CMatrix b;
+            const CMatrix &bm = bones[sw.bone[k]];
+            b.row[0].v = bm.row[0].v;
+            b.row[1].v = bm.row[1].v;
+            b.row[2].v = bm.row[2].v;
+            b.row[3].v = bm.row[3].v;
             total += w;
-            AddScaled(m.row[0], b.row[0], w);
-            AddScaled(m.row[1], b.row[1], w);
-            AddScaled(m.row[2], b.row[2], w);
-            AddScaled(m.row[3], b.row[3], w);
+            m.row[0] += b.row[0] * w;
+            m.row[1] += b.row[1] * w;
+            m.row[2] += b.row[2] * w;
+            m.row[3] += b.row[3] * w;
         }
         float rest = 1.0f - total;
-        AddScaled(m.row[0], base.row[0], rest);
-        AddScaled(m.row[1], base.row[1], rest);
-        AddScaled(m.row[2], base.row[2], rest);
-        AddScaled(m.row[3], base.row[3], rest);
+        m.row[0] += base.row[0] * rest;
+        m.row[1] += base.row[1] * rest;
+        m.row[2] += base.row[2] * rest;
+        m.row[3] += base.row[3] * rest;
 
         const CVec4 &p = points[i];
+        const CMatrix *pm = &m;
         CVec4 r;
-        r.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_load1_ps(&p.x), m.row[0].v), m.row[3].v),
-                                    _mm_mul_ps(_mm_load1_ps(&p.y), m.row[1].v)),
-                         _mm_mul_ps(_mm_load1_ps(&p.z), m.row[2].v));
-        out[i] = r;
+        r.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_load1_ps(&p.x), pm->row[0].v), pm->row[3].v),
+                                    _mm_mul_ps(_mm_load1_ps(&p.y), pm->row[1].v)),
+                         _mm_mul_ps(_mm_load1_ps(&p.z), pm->row[2].v));
+        out[i].v = r.v;
     }
     return true;
 }
