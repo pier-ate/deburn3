@@ -38,5 +38,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int pass)
     g_drawHook(pass + 1);
     EndEffectPass();
     DrawEffectStrip(pass);      // 0x3FD12: mode in EBX
-    BuildEffectDome(pass);      // 0x1A9FEF, 0x1A9FF5: push 1 / push ebx
+    BuildEffectDome(1);         // 0x1A9FEF: push 1
+    BuildEffectDome(pass);      // 0x1A9FF5: push ebx (two sites: one site lets LTCG register the param)
 }

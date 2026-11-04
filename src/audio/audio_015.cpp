@@ -2073,7 +2073,7 @@ static const CgsID kRockIdH[17] = {
     0x0000000000000000ui64,
 };   // 0x0039CDA8
 
-// FUNCTION: 0x0014ddf0 (NONMATCHING the 64-bit id switch tree, the eight table cases (tables 0x39CC10..0x39D050 as kRockId*), params ctor/pos copy, Jitter, cone loop and Play match in shape; differs: car arrives in EBP in the game (EDI ours), FindSound (stand-in, id=EBX in the game) is called with id on the stack in ours, the ctor stores are ordered differently (game: stores FLT_MIN/zero early with xmm1/xmm2/xmm3, bl-zero byte stores) and the comiss operand order; tried: first attempt only)
+// FUNCTION: 0x0014ddf0 (NONMATCHING the 64-bit id switch tree, the eight table cases (tables 0x39CC10..0x39D050 as kRockId*), params ctor/pos copy, Jitter, cone loop and Play match in shape; differs: car arrives in EBP in the game (EDI ours), FindSound (stand-in, id=EBX in the game) is called with id on the stack in ours, the ctor stores are ordered differently (game: stores FLT_MIN/zero early with xmm1/xmm2/xmm3, bl-zero byte stores) and the comiss operand order; tried: first attempt only; esc441 (329): the car/FindSound items are fixed; the root left is conv DIFF(xmm): t arrives in XMM1 in ours (the 3.0 constant takes XMM0 first), XMM0 in the game, and every later XMM number is shifted by one; tried: `if (3.0f > t)` first in the body (343), `t < 3.0f` (same code), a second driver site 0x183e69 (no change))
 // Starts the rock-slide / crash scrape cue of the car's body-part sound record: its 64-bit sound-class id
 // picks the id table (indexed by the state byte +0x8C1) and the fade window (+0x730..+0x7AC) that gives the
 // volume (this=EAX, car on the stack, t=XMM0, ret 4). Plays at the car, jittered pitch; in a replay only where a

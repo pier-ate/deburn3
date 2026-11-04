@@ -11185,4 +11185,32 @@ Read the game disassembly for each row before editing.
      d1/d2 after their declarations and block-scoping w both give identical bytes.
    - 0xF5D50: declaring a local earlier does not move its slot (esc434 again).
 
+## esc441: COMDAT callees seen from the caller, escaped globals, inlined matched bodies (2026-11-05)
+
+1. **Constants re-loaded after a leaf call = COMDAT callee.** Func_105340 0x105340: the game re-loads -1.0
+   (`movss [0x3B16C0]`), 1.0 and re-zeroes after `call 0xFF0E0` (ClampedDotR, a leaf that writes only
+   xmm0-2/edx); ours hoisted 0/1/-1 to the entry and kept xmm3-5 live across the call. Other game callers
+   (0x10C44F, 0x149EEA, 0xFF1FF) also re-load after it. xmmclobber reports the pair SAME (it compares write
+   sets, not COMDAT status). The stand-in (harness/vehicle/vehicle_001.p349.cpp) now calls g_clob349() after
+   reading both params: 350 -> 290 (with the call first the params went to the stack: 308). The R8/esc174
+   `inline __declspec(noinline)` form was unresolved here (no use in the stand-in unit emits it). Then the
+   arm order `if (drv->m_23F8 != 2)` (game `je` to the mode-2 arm) and `!(0.0f > x)` / `!(a > b + c)` /
+   `!(0.5f > m)` compare forms: -> 122. esc439's untested lead (main body as a forceinline helper) gives
+   identical code. Tool idea: flag callee pairs whose sets are SAME but where our live-across set contains
+   registers the game re-loads after the call.
+2. **Escaped globals.** CLetterboxWidget::Rebuild 0x50A70: the game re-reads g_feTexture464658 after the leaf
+   SetImage (0x1C19A0, writes only through `this`), so the global's address is taken somewhere in the game;
+   `void *volatile g_escFeTexture464658 = &g_feTexture464658;` in the driver plus per-call `{ CVec4 white;
+   CVec2 pivot; }` blocks (the game re-stores both before the second call) and x..w stores one by one:
+   422 -> 348; UpdateTransition 0x50F60 251 -> 231 from the escape alone.
+3. **Inlined copies take the matched body's link form.** hud_013's driver inlines CFeTexDict::Alloc into
+   Init 0x58AD0; render2d_006's FeMoveBlock form (`used` read once, `b->next = used` in both arms) gives the
+   game's duplicated `mov [eax],ecx`: 429 -> 373, but 0x58F80 (which calls Alloc out of line) 1259 -> 1291.
+4. **Stack param back from EAX.** BuildEffectDome 0x32020 takes `pass` on the stack (two game sites, push 1 /
+   push ebx). Two driver sites alone kept EAX; CONV_STACK(pass) made the conv SAME (419 -> 417). The body
+   still differs: the game strength-reduces the ring loop into six field-pointer IVs and a down-counter.
+5. Open: 0x14DDF0's t arrives in XMM1 (the `3.0f > t` constant takes XMM0 first; game XMM0), shifting every
+   XMM number; CFeBarSprite::Setup is conv DIFF inside C_vt_003AB374's harness (frac in XMM0, ret 0x10)
+   though it MATCHes in widgets_001.
+
 

@@ -35,7 +35,7 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x00050a70  (NONMATCHING: constants 0.0/1.0 hoisted to the function entry instead of loaded per branch; stack layout of the colour/pivot locals; tried: separate pivot per branch, per-call colour locals, w-first black colour)
+// FUNCTION: 0x00050a70  (NONMATCHING: constants 0.0/1.0 hoisted to the function entry instead of loaded per branch; stack layout of the colour/pivot locals; tried: separate pivot per branch, per-call colour locals, w-first black colour; esc441 422 -> 348: each mode-3 SetImage call in its own block with its own white/pivot (the game re-stores both before the second call), white stored x..w one by one, g_feTexture464658 escaped in the driver (the game re-reads it after the leaf SetImage). Left: the else arm's zero/1.0 loads (ours hoists them to the entry) and the frame (0x64 vs 0x54); CFeBarSprite::Setup is conv DIFF here (frac in XMM0, ret 0x10; game frac on the stack, ret 0x14): a driver site with a variable frac did not move it, CONV_STACK(frac) in widgets_001.cpp is untested)
 void CLetterboxWidget::Rebuild(int mode)
 {
     CONV_STACK_THIS();
@@ -44,13 +44,26 @@ void CLetterboxWidget::Rebuild(int mode)
     const wchar_t *text = 0;
 
     if (mode == 3) {
-        CVec4 white;
-        white.x = white.y = white.z = white.w = 1.0f;
-        CVec2 pivot(0.0f, 0.0f);
-        m_topBar->SetImage(&s_topPos, &pivot, &s_topSize, &white, g_feTexture464658, &g_uvTopLeft,
-                           &g_uvBottomRight, 0);
-        m_bottomBar->SetImage(&s_bottomPos, &pivot, &s_bottomSize, &white, g_feTexture464658,
-                              &g_uvTopLeft, &g_uvBottomRight, 0);
+        {
+            CVec4 white;
+            white.x = 1.0f;
+            white.y = 1.0f;
+            white.z = 1.0f;
+            white.w = 1.0f;
+            CVec2 pivot(0.0f, 0.0f);
+            m_topBar->SetImage(&s_topPos, &pivot, &s_topSize, &white, g_feTexture464658, &g_uvTopLeft,
+                               &g_uvBottomRight, 0);
+        }
+        {
+            CVec4 white;
+            white.x = 1.0f;
+            white.y = 1.0f;
+            white.z = 1.0f;
+            white.w = 1.0f;
+            CVec2 pivot(0.0f, 0.0f);
+            m_bottomBar->SetImage(&s_bottomPos, &pivot, &s_bottomSize, &white, g_feTexture464658,
+                                  &g_uvTopLeft, &g_uvBottomRight, 0);
+        }
         int id = RaceMessageId(m_progress);
         if (id != -1)
             text = g_textBank->strings[g_messageTextIds[id]];
@@ -117,7 +130,7 @@ void CLetterboxWidget::Rebuild(int mode)
     view->pools[pool].flags = 1;
 }
 
-// FUNCTION: 0x00050f60  (NONMATCHING: register allocation; the game keeps fadeIn in EBX and spills the view pointer, here the view takes EBX and fadeIn is reloaded; tried: scalar vs CVec2-temporary maths, local copy of fadeIn, lazy view; esc428 261 -> 251: m_prompt read at every use (the game reloads [edi+0x34] for the colour store), pos stored after the colour is built; pool declared before view: no change)
+// FUNCTION: 0x00050f60  (NONMATCHING: register allocation; the game keeps fadeIn in EBX and spills the view pointer, here the view takes EBX and fadeIn is reloaded; tried: scalar vs CVec2-temporary maths, local copy of fadeIn, lazy view; esc428 261 -> 251: m_prompt read at every use (the game reloads [edi+0x34] for the colour store), pos stored after the colour is built; pool declared before view: no change; esc441: 231 with g_feTexture464658 escaped in the driver)
 void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     CHudView *view = &m_owner->players[m_player].view;

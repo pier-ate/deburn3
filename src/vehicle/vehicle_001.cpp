@@ -478,21 +478,9 @@ static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
         return;
 }
 
-// FUNCTION: 0x00105340 (NONMATCHING structure, branch order, constants, callees and register set (ebx/esi/edi) agree; the game loads the hoisted zero/1.0 constants (xmm3/xmm2) after the countdown block at the start of the main body and uses local xorps/movss in the countdown, ours hoists them to the function entry, so every later XMM number and the layout differ; tried: `!= -1` vs `<= 0` countdown shape, switch for the mode, progress-view arm, countdown in a forceinline helper, leaf TimeSinceMarkA stand-in)
-// Steering and throttle/brake for the AI-driven car (this=EDI; called from Func_104D30 when the racer's mode is 1): a
-// reverse/recover countdown (+0x157C), a standstill detector (+0x1578), the steering from the driver's angle
-// (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp timer at +0x1574.
-void CPlayerCar::Func_105340()
+static __forceinline void Main105340(CPlayerCar *self, CAiCar *c, CAiRacer *drv, bool drifting, bool revving)
 {
-    CAiCar *c = (CAiCar *)this;
-    CAiRacer *drv = c->m_1568;
-    bool drifting = drv->m_2190 != 0 && drv->m_2189;
-    bool revving = c->m_1470 <= c->m_149C * 9.549296f;
-    if (c->m_157C != -1.0f) {
-        Countdown105340(this, c);
-        return;
-    }
-    if (drv->m_190C >= 0.5f || !(drv->m_23C4 > 0.0f) || !(c->m_BC * 2.2369363f < 5.0f)) {
+    if (!(0.5f > drv->m_190C) || !(drv->m_23C4 > 0.0f) || !(c->m_BC * 2.2369363f < 5.0f)) {
         c->m_1578 = -1.0f;
     } else if (c->m_1578 == -1.0f) {
         c->m_1578 = 1.0f;
@@ -519,16 +507,11 @@ void CPlayerCar::Func_105340()
     float steer = ClampF(lock * -0.0055555557f, -1.0f, 1.0f);
     drv = c->m_1568;
     CAiRacer *r = c->m_13F4;
-    if (drv->m_23F8 == 2) {
-        CAiRacer *o = r->m_1198;
-        if (o->m_1598 >= 0.0f && o->m_10DC <= o->m_1598 + c->m_13E4 && r->m_16C0 != -1.0f &&
-            r->m_10DC <= r->m_16C0 + c->m_13E4 && r->m_16BC && r->m_16BC->m_1920 == 0)
-            c->m_1534 = g_k3A69C4;
-    } else {
+    if (drv->m_23F8 != 2) {
         CAiRacer *o = r->m_1198;
         CAiProgress *p = (CAiProgress *)((char *)r + 0x10D0);
-        if (o->m_1598 >= 0.0f && o->m_10DC <= o->m_1598 + c->m_13E4 && p->m_5F0 != -1.0f &&
-            p->m_time <= p->m_5F0 + c->m_13E4 && p->m_5EC && p->m_5EC->m_1920 == 0) {
+        if (!(0.0f > o->m_1598) && !(o->m_10DC > o->m_1598 + c->m_13E4) && p->m_5F0 != -1.0f &&
+            !(p->m_time > p->m_5F0 + c->m_13E4) && p->m_5EC && p->m_5EC->m_1920 == 0) {
             c->m_1534 = 0.05f;
             switch (drv->m_23F8) {
             case 0:
@@ -546,6 +529,11 @@ void CPlayerCar::Func_105340()
                 break;
             }
         }
+    } else {
+        CAiRacer *o = r->m_1198;
+        if (!(0.0f > o->m_1598) && !(o->m_10DC > c->m_13E4 + o->m_1598) && r->m_16C0 != -1.0f &&
+            !(r->m_10DC > c->m_13E4 + r->m_16C0) && r->m_16BC && r->m_16BC->m_1920 == 0)
+            c->m_1534 = g_k3A69C4;
     }
     c->m_1408 = steer;
     if (drv->m_2188) {
@@ -591,7 +579,7 @@ void CPlayerCar::Func_105340()
         goto ramp;
     }
 reverse:
-    Func_104CA0(1.0f);
+    self->Func_104CA0(1.0f);
     drv = c->m_1568;
     if (8.9408f > drv->m_23C4)
         c->m_1552 = true;
@@ -636,10 +624,27 @@ ramp:
     }
     if (drv->m_2419 && c->m_14C8 > 0) {
         if (!drv->m_11EE)
-            ((CBoostBar *)((char *)drv + 0x119C))->TryStart((CCarEntity *)this);
+            ((CBoostBar *)((char *)drv + 0x119C))->TryStart((CCarEntity *)self);
         goto done;
     }
     goto tail;
+}
+
+// FUNCTION: 0x00105340 (NONMATCHING esc441 350 -> 122: the constant hoisting was the ClampedDotR stand-in (the game caller re-loads 0/1/-1 after that call as if it clobbered every XMM register; the p349 stand-in is now opaque), then `mode != 2` arm first and the `!(k > x)` compare forms. Left: the drift arm's `1414 = 0; 1400 = 0; goto ramp` tail is merged into the else arm's zero block (ours reorders it 1404, 1414, 1400; the game keeps both); `c->m_13E4 + o->m_1598` loads 13E4 first whatever the source order; `m_23F8` is loaded into EAX before the cmp (game: cmp mem). tried: main body as a forceinline helper (no change), `r` assigned per arm (240), chained `1400 = 1414 = 0` in the drift arm (no change), `!= -1` vs `<= 0` countdown shape, switch for the mode, progress-view arm, countdown in a forceinline helper, leaf TimeSinceMarkA stand-in)
+// Steering and throttle/brake for the AI-driven car (this=EDI; called from Func_104D30 when the racer's mode is 1): a
+// reverse/recover countdown (+0x157C), a standstill detector (+0x1578), the steering from the driver's angle
+// (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp timer at +0x1574.
+void CPlayerCar::Func_105340()
+{
+    CAiCar *c = (CAiCar *)this;
+    CAiRacer *drv = c->m_1568;
+    bool drifting = drv->m_2190 != 0 && drv->m_2189;
+    bool revving = c->m_1470 <= c->m_149C * 9.549296f;
+    if (c->m_157C != -1.0f) {
+        Countdown105340(this, c);
+        return;
+    }
+    Main105340(this, c, drv, drifting, revving);
 }
 
 // FUNCTION: 0x00104d30

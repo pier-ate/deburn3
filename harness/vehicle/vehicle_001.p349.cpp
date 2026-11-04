@@ -16,9 +16,15 @@ float g_5A3A10;                         // 0x005A3A10 (.data, 0.0)
 void *volatile harness_escape_p349[] = { 0  };
 
 // 0xFF0E0: a=EAX, b=ECX, result in XMM0 (a leaf; the real body, kept out of line).
+// esc441: the game caller re-loads 0/1/-1 after this call: the real 0xFF0E0 behaves as an out-of-line COMDAT
+// (R8, esc174), so callers assume the full clobber set. `inline __declspec(noinline)` here is unresolved (no
+// use in this unit emits it), so an opaque call after reading both params (keeps a=EAX, b=ECX; before the
+// reads it put them on the stack: 308).
 __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a)
 {
-    return ClampF(b.Dot(a), -1.0f, 1.0f);
+    float d = b.Dot(a);
+    g_clob349();
+    return ClampF(d, -1.0f, 1.0f);
 }
 // 0x198190: this=EAX, one stack argument, ret 4; a leaf that touches only EAX, ECX, XMM0 and XMM1.
 bool CRaceProgress::TimeSinceMarkA(float margin)

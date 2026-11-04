@@ -95,11 +95,14 @@ inline CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
         heap->freeList = block->next;
         if (block->next)
             block->next->prev = 0;
-        if (list->used) {
-            block->next = list->used;
-            list->used->prev = block;
+        // esc441: render2d_006's FeMoveBlock link form (used read once, `b->next = used` in both arms): the
+        // game's `mov [eax],ecx` in both arms of Init's inlined copies.
+        CFeBlock *used = list->used;
+        if (!used) {
+            block->next = used;
         } else {
-            block->next = 0;
+            block->next = used;
+            used->prev = block;
         }
         list->used = block;
     }

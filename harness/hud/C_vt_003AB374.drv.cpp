@@ -22,6 +22,8 @@ CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
 CTexture      *g_feTexture464658;       // 0x00464658 (esc389: was g_hudBarTexture, hudbar.h's 0x46093C)
+// esc441: escaped: the game re-reads it after the (leaf, this-writing) SetImage call in Rebuild 0x50A70.
+void *volatile g_escFeTexture464658 = &g_feTexture464658;
 CVec2          g_uvTopLeft;             // 0x0056FD98
 CVec2          g_uvBottomRight;         // 0x0056FDA0
 const int      g_messageTextIds[16] = { 0x697, 0x699 };    // 0x0039E978
