@@ -10262,3 +10262,37 @@ not reproduce: the two source copies differ by one register (`cmp esi,[mem]` vs 
   size/font but lineH/off re-read ctx->params (the game reloads after the scale2 copy; 206 -> 182); dropping `p`
   entirely was worse (245). Not universal, measure per function.
 
+## esc415: per-arm tails, member-array views, fresh zero temporaries, exact-clobber stand-ins (2026-11-04)
+
+**Per-arm tails vs one shared tail.** C_vt_003AC150::Func_6A130 0x6A130's racer loop: `if (kind == 0 && has &&
+!SENT(i)) {A} else if (kind == 1 && has && !SENT(i)) {B} else continue; <Key; ResetResultWidgets; SENT(i) = 1>`
+gave net=EBP / this=EDI / the slot pointer in EDI everywhere (186). Writing the Key/Reset/SENT tail inside each arm
+(the game cross-jumps arm A's end into arm B's copy: `jmp +0x214`) gave the game's homes net=EDI, this=EBX,
+slot=EBP: 186 -> 61; plain `if` + `if` and `if` + `else if` build the same code. The sibling 0x6A480 (tail ends in
+a screen vcall) went 97 -> 161 with the same change, so measure. Left in 0x6A130: our compiler threads arm A's
+has/SENT failures straight to the latch, the game re-tests `kind == 1` (so its SENT test is `cmp [..],al` with AL =
+kind = 0); and the player loops' i/out2 take the two dead param homes the other way round.
+
+**Member-array view.** C_vt_003AB4B8::CreateEntry 0xC2FC0 wrote its text-box params through
+`CFeTextBoxParams *all = (CFeTextBoxParams *)m_20; all[slot].f`, which folds +0x20 into a pointer (`lea esi,
+[ebx+ecx*8+0x20]`, every store off ESI). The game: `lea eax,[ebx+ecx*8]` then `[eax+0x20]`, `[eax+0x24]`.., the
+pointer `lea esi,[eax+0x20]` only for the call argument, and the font through `lea edx,[edi+edi*2+6];
+mov [ebx+edx*8],ecx`. A local `struct SBadgeView { char pad[0x20]; CFeTextBoxParams params[2]; };` and
+`((SBadgeView *)this)->params[slot].f` give all three (192 -> 137, with the next item).
+
+**Fresh zero temporary for a later call.** The game's inlined Place multiplied the pivot by XMM7 (a zero kept
+since before SetupTextBox), ours read the `pivot` local from the stack: its address had escaped to SetupTextBox.
+`Place(anchor, CVec2(0.0f, 0.0f), size, black, ..)` instead of `pivot`. For XMM7 to survive the call the stand-in
+must not clobber it: xmmclobber listed SetupTextBox 0x1C2790 `MORE!` (game XMM0-5 + EAX/ECX/EDX, ours ALL), so its
+g_clob() became CLOB_XMM0..5 + CLOB_ECX/EDX + a store through the escaped pointer; that moved the stand-in's `this`
+from ESI to EAX (convention DIFF) until `__asm { xor eax, eax }` sat before its field reads. Then `pad * 2.0f` as a
+local computed before `CFeSprite *label = m_label[slot]` (the game loads label after pad.x*2): 104 -> 76.
+Negative results (0xC2FC0): white/pivot in a block scope 114, `number` in a block scope 132, `offset =
+CVec2(1.1f, 1.1f)` 118; operand order of the size add and y-then-x stores are neutral.
+
+**Negative results, Slot0 0xAA4D0 (186):** the game cross-jumps case 1's Pressed10 back tail into the MenuBack copy
+and keeps case 2's PlayFeBackSound enabled arm as its own fall-through copy with an epilogue; ours cross-jumps case
+2's arm into case 1's. A goto-shared tail builds identical code with the label in either arm (218: block layout is
+the compiler's), and escaping g_fe_557A68 in the driver without the volatile casts keeps the backStarted load above
+the store (186).
+

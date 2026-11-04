@@ -7,6 +7,7 @@
 #include "common/pin.h"
 #include "common/xmmparam.h"
 #include "common/align.h"
+#include "common/leafclob.h"
 #include "core/textbank.h"
 #include "score/scoremessage.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
@@ -91,7 +92,11 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     CONV_STACK(b);
     ALIGN_NEED();
     char *p = (char *)this;
-    g_clob();
+    // esc415: the game's SetupTextBox writes XMM0-5 only (xmmclobber; CreateEntry keeps its zero in XMM7
+    // across the call): exact register clobbers plus a store through an escaped pointer, no opaque call.
+    CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2(); CLOB_XMM3(); CLOB_XMM4(); CLOB_XMM5(); CLOB_ECX(); CLOB_EDX();
+    __asm { xor eax, eax }
+    *(int *)g_ptrEsc = p[11];
     g_sk[4] = p[8];
     g_sk[5] = p[10];
     g_sk[6] = p[9];

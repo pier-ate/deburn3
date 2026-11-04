@@ -420,11 +420,15 @@ static __forceinline void ResetResultWidgets()
 }
 
 // FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@ NONMATCHING
-// NONMATCHING structure and instruction mix agree; register homes differ: game net=EDI, this reloaded from
-// [esp+0x5c], loop index spilled to [esp+0x64]; ours net=EBP, this=EDI, index in EBX, because the harness gives
-// Func_61F20/Func_C8A60 a stack EBX argument (callers are alignment-mode W4A frames) where the game passes EBX/ESI
-// directly; tried: net view class with real vcalls, per-arm second loop, SENT macro, stand-ins without W4A, plain
-// noinline caller.
+// NONMATCHING esc415 186 -> 61: each racer arm carries its own Key/Reset/SENT tail (the game tail-merges
+// them; one shared tail after the if-chain with `continue` gave net=EBP/this=EDI everywhere, 186).
+// Left: (1) ours threads the kind-0 arm's has/SENT failures straight to the latch, the game re-tests
+// kind == 1 (cmp eax,1), so its SENT test compares against AL (kind, known 0) with this in EDX;
+// (2) the player loops spill i to this's home [esp+0x5c] and out2 to a new 0x1c / value's 0x64 slot,
+// the game i -> value's 0x64, out2 -> this's 0x5c. Tried esc415: one function-scope `out` for every
+// Send (199), out2 at function scope (79), arm B's `has` written as the load (80), the same two-tail
+// form in 0x6A480 (97 -> 161). Older tries: net view class with real vcalls, per-arm second loop,
+// SENT macro, stand-ins without W4A, plain noinline caller.
 // Posts the session's peers to the results widgets once each (m_20 + n = the per-player "sent"
 // byte). value set: the local player's record (g_block73B8A0), else the race's racers followed by
 // the session's player slots. The sibling 0x6A480 posts to a screen object instead.
@@ -482,20 +486,21 @@ void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
                     *(int *)(peer + 0x3C) = *(int *)(peer + 0x0C);
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->Send(g_netSession.m_localPlayerId, peer, &outA);
-                msg[11] = outA;
                 msg[13] = (int)&g_localPlayerKey;
+                msg[11] = outA;
+                msg[12] = net->Key();
+                ResetResultWidgets();
+                SENT(i) = 1;
             } else if (kind == 1 && has && !SENT(i)) {
                 int outB;
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->Send(0, peer, &outB);
-                msg[11] = outB;
                 msg[13] = (int)g_cpuNames[i - 1];
-            } else {
-                continue;
+                msg[11] = outB;
+                msg[12] = net->Key();
+                ResetResultWidgets();
+                SENT(i) = 1;
             }
-            msg[12] = net->Key();
-            ResetResultWidgets();
-            SENT(i) = 1;
         }
         POST_SLOT_PEERS(blk)
     }

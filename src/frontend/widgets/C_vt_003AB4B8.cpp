@@ -94,7 +94,7 @@ static __forceinline void EntryFormatInt(const int *value, UTF16 *dst, const UTF
     FormatInt(value, dst, fmt);
 }
 
-// FUNCTION: 0x000c2fc0 (NONMATCHING same instruction set/call order but different stack slots for the CVec2/CVec4 locals (game keeps zero in XMM7 and 1.0 in a reused register, one pivot/height slot block at +0x30..+0x38), the text-box params are written through this+slot*24 plus a separate slot*3+6 view for font/a/b, and the sprite padding global is read straight into XMM0/XMM2; tried: pos/height declaration order x2, params through pointer vs array view, padding as two floats)
+// FUNCTION: 0x000c2fc0 (NONMATCHING esc415 187 -> 76: the params are a member array indexed from `this` (SBadgeView: this + slot*24 + 0x20.., font via the slot*3+6 index for free), Place gets a fresh CVec2(0,0) pivot (the game multiplies by its XMM7 zero, not the escaped `pivot`), pad*2 is computed before `label` is loaded, and the SetupTextBox stand-in clobbers XMM0-5 only (xmmclobber MORE!) so XMM7 lives across it. Left: the frame packing (game white at 0x10 over the texture/number slot, pivot 0x30, pos 0x38, height 0x40 shared with black; ours number 8, height 0x18, pivot 0x20, pos 0x28, white 0x30), offset.y stored before the &params lea, pad.x/pad.y/2.0 in XMM1/XMM0/XMM2 rotated. Tried esc415: white/pivot block-scoped (114), number block-scoped (132), offset as a CVec2 copy (118), y-then-x (76), `pad2 + size` (76). Older: pos/height declaration order x2, params through pointer vs array view, padding as two floats)
 // Creates the badge of one local player: a text box with the player number and a black frame
 // around it.
 void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
@@ -105,7 +105,8 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
     CVec2 pos(50.0f, (float)slot * 135.0f + 105.0f);
     m_label[slot] = (CFeSprite *)g_feTexDict.Alloc(texture, layer);
     m_frame[slot] = (CFeSprite *)g_feTexDict.Alloc(texture, layer);
-    CFeTextBoxParams *all = (CFeTextBoxParams *)m_20;
+    struct SBadgeView { char pad[0x20]; CFeTextBoxParams params[2]; };
+#define all (((SBadgeView *)this)->params)
     all[slot].offset.x = 1.1f;
     all[slot].offset.y = 1.1f;
     all[slot].size = 28.8f;
@@ -128,11 +129,13 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
     black.y = 0.0f;
     black.z = 0.0f;
     black.w = 1.0f;
-    CFeSprite *label = m_label[slot];
     CVec2 pad(g_fe_406E10, g_fe_406E14);
-    CVec2 size = label->size + pad * 2.0f;
+    CVec2 pad2 = pad * 2.0f;
+    CFeSprite *label = m_label[slot];
+    CVec2 size = label->size + pad2;
     CVec2 anchor = label->pos - pad;
-    m_frame[slot]->Place(anchor, pivot, size, black, Draw2DSprite);
+    m_frame[slot]->Place(anchor, CVec2(0.0f, 0.0f), size, black, Draw2DSprite);
+#undef all
 }
 
 // FUNCTION: 0x000c3260

@@ -512,6 +512,11 @@ static __forceinline bool RowBelowLimit(COnlineScreen3ABE74 *s, int row) { retur
 // timer; later blocks shift by those. tried: devirtualised vs pointer GetRequestStatus (pointer matches the
 // vcall), switch(case 1) for dec eax, goto-shared vs duplicated back tails (duplicated gives the game's order),
 // ternary vs if/else Func_D5DA0 call (if/else gives the push/jmp diamond).
+// esc415 (still 186): the game cross-jumps case 1's Pressed10 tail into the MenuBack copy (`mov [557a68],0x24;
+// jmp` to the backStarted load) and keeps a separate enabled-arm copy (falls through, own epilogue + ret) in
+// case 2, where ours cross-jumps case 2's enabled arm into case 1's. Tried: goto-shared tail with the label in
+// either arm (identical code, 218: block layout is the compiler's), &g_fe_557A68 escaped in the driver without
+// the volatile casts (186, the backStarted load still hoists above the store).
 // Per-frame update of the game browser (virtual slot 0): runs only in screen phase 5 and dispatches on the
 // state: 0 waits for the query, 1 is the table (select, join, back, move), 2 the buddy prompt, 3 the
 // "searching" box, 4/6 the room selection replies, 5 the join reply, 7 and 8 the room lookups.
