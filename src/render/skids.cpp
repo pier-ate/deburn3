@@ -139,55 +139,45 @@ void CSkidTrail::AddPoint(CSkidMgr *mgr, int type, const CVec4 &pos, const CVec4
 // point instead while the strip keeps going straight. The side vector is dir x normal.
 bool CSkid::AddPoint(const CVec4 &pos, const CMatrix *mat, const CVec4 &normal)
 {
-    CVec4 p;
-    unsigned long j;
-    float d;
-    {
-        float now = g_worldTime;
-        p = Vec4Add(pos, g_skidLift);
-        if (mat != NULL) {
-            p = TransformPoint(*mat, p);
-        }
-        CSkidPoint *pts;
-        CVec4 side;
-        if (numPoints) {
-            j = j = numPoints - 1;
-            unsigned long tmp4 = j;
-            CVec4 last = points[tmp4].pos;
-            CSkidPoint *tmp2 = points;
-            pts = tmp2;
-            CVec4 dir = Vec4Sub(p, last);
-            if (IsNearZero(dir))
-                return false;
-            dir.Normalise();
-            side = Vec4Cross(dir, normal);
-            if (numPoints == 1 && !(flags & SKID_CONTINUED)) {
-                pts[0].side.x = side.x;
-                pts[0].side.y = side.y;
-                tmp2 = pts;
-                pts[0].side.z = side.z;
-            } else {
-                int k = numPoints;
-                k -= 2;
-                CVec4 prev = pts[k].pos;
-                prev = prev;
-                CVec4 lastDir = Vec4Sub(last, prev);
-                d = dir.Dot(lastDir);
-                if (d > lastDir.Length() * 0.9995f) {
-                    pts[j].pos = p;
-                    CopyXYZ(points[j].side, side);
-                    points[j].side.w = now;
-                    time = now;
-                    return true;
-                }
+    float now = g_worldTime;
+    CVec4 p = Vec4Add(pos, g_skidLift);
+    if (mat != NULL)
+        p = TransformPoint(*mat, p);
+    CVec4 side;
+    if (numPoints) {
+        unsigned long j = numPoints - 1;
+        // matching: `last` read through a copy of the index (permuter_tier2_1104; points[j] directly: 1 regalloc)
+        unsigned long lastIdx = j;
+        CVec4 last = points[lastIdx].pos;
+        CSkidPoint *pts = points;
+        CVec4 dir = Vec4Sub(p, last);
+        if (IsNearZero(dir))
+            return false;
+        dir.Normalise();
+        side = Vec4Cross(dir, normal);
+        if (numPoints == 1 && !(flags & SKID_CONTINUED)) {
+            pts[0].side.x = side.x;
+            pts[0].side.y = side.y;
+            pts[0].side.z = side.z;
+        } else {
+            int k = numPoints - 2;
+            CVec4 prev = pts[k].pos;
+            CVec4 lastDir = Vec4Sub(last, prev);
+            float d = dir.Dot(lastDir);
+            if (d > lastDir.Length() * 0.9995f) {
+                pts[j].pos = p;
+                CopyXYZ(points[j].side, side);
+                points[j].side.w = now;
+                time = now;
+                return true;
             }
         }
-        points[numPoints].pos = p;
-        CopyXYZ(points[numPoints].side, side);
-        points[numPoints].side.w = now;
-        numPoints++;
-        time = now;
     }
+    points[numPoints].pos = p;
+    CopyXYZ(points[numPoints].side, side);
+    points[numPoints].side.w = now;
+    numPoints++;
+    time = now;
     return true;
 }
 

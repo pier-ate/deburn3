@@ -48,6 +48,7 @@ import time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import stagebatch as sb  # noqa: E402
+from scratchfiles import is_variant_scratch  # noqa: E402
 
 NEVER_DIRS = ("build/", "orig/", "sdk/")
 NEVER_EXT = (".iso", ".xbe", ".exe", ".dll", ".lib", ".obj")
@@ -275,6 +276,11 @@ def check(name, strict=False):
     """Run checks 1-4 for batch `name`. Returns (errors, warnings, infos) as lists of strings."""
     err, warn, info = [], [], []
     st = _status()
+    # variants.py/permuter scratch copies (`_variant_*`) are never part of a batch: not judged, never staged
+    for xy, p in st:
+        if is_variant_scratch(p):
+            info.append(f"scratch variant ignored (delete it: python tools/scratchfiles.py --remove): {p}")
+    st = [(xy, p) for xy, p in st if not is_variant_scratch(p)]
     changed = {p for xy, p in st if "D" not in xy}
     deleted = {p for xy, p in st if "D" in xy}
     tus = sb.tus_of(name)
@@ -343,7 +349,7 @@ def all_src(strict=False):
     err, warn = [], []
     for root, _, files in os.walk(os.path.join(ROOT, "src")):
         for f in sorted(files):
-            if not f.endswith(SRC_EXT):
+            if not f.endswith(SRC_EXT) or is_variant_scratch(f):
                 continue
             p = os.path.join(root, f)
             lines = open(p, encoding="utf-8", errors="replace").read().split("\n")

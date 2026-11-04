@@ -220,7 +220,8 @@ def main():
     nfp = os.path.join(ROOT, "config", "not_functions.txt")
     nf = {int(l.split()[0], 16) for l in open(nfp, encoding="utf-8") if l.strip() and not l.startswith("#")} if os.path.exists(nfp) else set()
     game = {va: sz for va, sz in sizes.items() if GAME[0] <= va < GAME[1] and va not in nf}
-    # skip the permuter's temporary _variant_*.cpp files (they appear and vanish mid-run)
+    # skip variants.py/permuter scratch copies (_variant_*.cpp, tools/scratchfiles.py): a stale one carries the TU's
+    # FUNCTION annotations and must never count (tools/test_scratchfiles.py checks this filter)
     srcs = [s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
             if not os.path.basename(s).startswith("_variant_")
             and a.filter in s.replace("\\", "/") and "FUNCTION:" in open(s, encoding="utf-8", errors="replace").read()]

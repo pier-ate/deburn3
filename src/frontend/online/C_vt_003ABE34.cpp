@@ -523,25 +523,13 @@ static __forceinline void ClearTextBoxOffset()
     g_feTextBoxParams.offset = offset;
 }
 
-// FUNCTION: 0x000b3e70 ?Func_B3E70@COnlineScreen3ABE34@@ NONMATCHING
-// esc170: WStrFormat's arg4 is already EBX in ours (no R11 symptom); the call through a forceinline wrapper
-// (esc168 form) still lets ours reuse the EBX zero after the call (89, unchanged). WStrFormat (0x1B2FF0)
-// never writes EBX, so the zero survives the call in both; the game spends EBX on the texture id instead.
-// esc157 (95 -> 89): the name spill to [ebp-0x18] is back: `none` and the name are one struct local
-// { empty[0x1E]; name } (esc155 rule), buffer read before the stores; left: the function-wide EBX zero (game:
-// `mov al,[g]; test al,al` and a block-local `xor edi,edi`), which shifts text/texture to ESI/EDI. Tried (worse):
-// buffer read in the call (101), name stored before empty[0] (95), title read before format (115).
-// NONMATCHING (best score 89): convention (this on the stack, ret 4), WStrFormat with arg4=EBX, call order and callees follow
-// the disassembly. Differs: the game spills the name pointer to [ebp-0x18] and keeps the text pointer in EDI
-// (m_370 loaded after the first Free block) with the texture id in EBX; ours homes text in EBX and texture in
-// EDI, the text-box parameter stores are scheduled differently (same family as OnlineEnterWait 0xB3840).
-// Tried: none[] sizes (28/32 to get frame 0x58), m_370 loaded first into a local, CVec2 offset in a
-// call-free forceinline helper (needed so WStrFormat keeps EBX), __declspec(noinline) + CONV_STACK_THIS
-// (needed so the two callers keep calling it); 5 attempts.
-// esc151 (111 -> 95): the text-panel part now follows OnlineEnterWait's BuildText order with SetupTextBox called
-// through m_30 (that gave 0xB3840 MATCH); left: a function-wide EBX zero (game: immediates, `xor edi,edi` only
-// after the text box) and the name spill to [ebp-0x18]; the direct `g_feTextBoxParams.offset = CVec2(0,0)`
-// instead of ClearTextBoxOffset() scored 99.
+// FUNCTION: 0x000b3e70 ?Func_B3E70@COnlineScreen3ABE34@@
+// Matched by permuter_tier2_1104, tidied by tools1104b (which restored size = 32.0f: the permuter's -1 matched only
+// because the harness masks the float pool address; the game stores .rdata 0x3B17C8 = 32.0). What the permuter
+// changed from the score-89 version (esc157-170: a function-wide EBX zero): no bool locals for the m_active tests,
+// no `int root` copy (the text-box Alloc reads m_textureId itself), `a = b = -1` written separately is the same.
+// Kept from before: the struct local { empty[0x1E]; name } (esc155: the name spill to [ebp-0x18]), the call-free
+// ClearTextBoxOffset helper (R11), noinline + CONV_STACK_THIS (the two callers keep calling it, ret 4).
 // Shows the passcode entry for the chosen account: formats the prompt text with the account's name, puts
 // it in the text box with its panel (like OnlineEnterWait), resets the passcode to "0000" and enters state 3.
 __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
@@ -551,25 +539,23 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     const unsigned short *format = g_textBank->strings[12];
     const unsigned short *title = g_textBank->strings[13];
     unsigned short *buffer = view->m_370;
-    struct { unsigned short empty[0x1E]; const unsigned short * name; } s;
+    struct { unsigned short empty[0x1E]; const unsigned short *name; } s;   // [ebp-0x54], name [ebp-0x18]
     s.empty[0] = 0;
     s.name = view->m_texts[view->m_374];
     WStrFormat(buffer, format, s.name ? s.name : s.empty, 0, 0, 0);
-    if (g_widgetMgr.m_w0E70.m_active) {
+    if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    }
-    if (g_widgetMgr.m_w0A98.m_active) {
+    if (g_widgetMgr.m_w0A98.m_active)
         g_widgetMgr.m_w0A98.Release();
-    }
     g_widgetMgr.m_w0A98.SetText(0xE, title);
     if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.m_active = false;
-        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void*>(0x30));
-        if (g_widgetMgr.m_w4A30.Raw<void*>(0x34)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void*>(0x34));
-            g_widgetMgr.m_w4A30.Raw<void*>(0x34) = 0;
+        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+        if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
-        g_widgetMgr.m_w4A30.Raw<void*>(0x30) = 0;
+        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
     }
     const unsigned short *text = view->m_370;
     int texture = g_feTexDict.m_textureId;
@@ -578,14 +564,16 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     ClearTextBoxOffset();
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_font;
-    g_feTextBoxParams.size = -1;
-    g_feTextBoxParams.a = g_feTextBoxParams.b = -1;
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef*>(0x30) = g_feTexDict.Alloc(g_feTexDict.m_textureId, 1 + g_widgetMgr.m_w4A30.m_layer);
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef*>(0x30)->SetupTextBox(g_fe_56F598, &s_errPos, &s_errPivot, &g_feFade, text, &g_feTextBoxParams, 3, 0);
-    g_widgetMgr.m_w4A30.Raw<void*>(0x34) = 0;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(g_feTexDict.m_textureId,
+                                                                       g_widgetMgr.m_w4A30.m_layer + 1);
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F598, &s_errPos, &s_errPivot, &g_feFade,
+                                                                 text, &g_feTextBoxParams, 3, 0);
+    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-    panel += 0;
-    g_widgetMgr.m_w4A30.Raw<void*>(0x34) = panel;
+    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
     panel->SetupPanelEx(&s_errAnchor, &g_fe_4A30F0, &s_errSize, 0x1b, 0);
     if (g_widgetMgr.m_w7634.m_active) {
         g_feTexDict.Free(g_widgetMgr.m_w7634.m_layer, g_widgetMgr.m_w7634.m_panel);
@@ -594,9 +582,8 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
         g_widgetMgr.m_w7634.m_active = false;
     }
     g_widgetMgr.m_w7634.Init();
-    if (g_widgetMgr.m_w0D80.m_active) {
-        (&g_widgetMgr.m_w0D80)->Release();
-    }
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(1, 0);
     g_widgetMgr.m_w0D08.SetText(title, true, false, 80.0f);
     strcpy(m_passcode, "0000");

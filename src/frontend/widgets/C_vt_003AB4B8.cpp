@@ -154,15 +154,15 @@ void C_vt_003AB4B8::FreeEntry(unsigned char slot)
 // A half-transparent black rectangle over the whole screen.
 void C_vt_003AB4B8::MakeBackdrop()
 {
-    int tmp0 = g_feTexDict.m_textureId;
-    {
-        CFeSprite *s = (CFeSprite *)g_feTexDict.Alloc(tmp0, m_layer);
-        m_backdrop = s;
-        CVec4 black;
-        black.x = 0.0f;
-        black.y = 0.0f;
-        black.z = 0.0f;
-        black.w = 0.5f;
-        s->Place(CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(640.0f, 480.0f), black, Draw2DSprite);
-    }
+    // matching: the texture id read into a local before the Alloc call (permuter_tier2_1104; inline in the call it
+    // scored 12, ECX/EDX swapped in the CVec2 temp copies)
+    int texture = g_feTexDict.m_textureId;
+    CFeSprite *s = (CFeSprite *)g_feTexDict.Alloc(texture, m_layer);
+    m_backdrop = s;
+    CVec4 black;
+    black.x = 0.0f;
+    black.y = 0.0f;
+    black.z = 0.0f;
+    black.w = 0.5f;
+    s->Place(CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(640.0f, 480.0f), black, Draw2DSprite);
 }

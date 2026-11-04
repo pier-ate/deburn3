@@ -350,6 +350,19 @@ equivalent `while`, and the old NONMATCHING prose, which the apply drops. `tidy.
 renders `case X:` and `(T *)&x` (text-only). Tidy a permuter match in this order: cosmetic first, then try each
 variable-shape artefact in its own build, and keep the artefact with a `// matching:` comment when the build says so.
 
+**tools1104b (2026-11-04): the permuter_tier2_1104 matches, and a changed constant.** The harness masks addresses,
+so a float literal read from the .rdata pool is compared by shape only. 0xB3E70's permuter source had
+`g_feTextBoxParams.size = -1` where the game stores 32.0 (movss from 0x3B17C8 at 0xB3F9E, to 0x571DA8 at 0xB3FC1);
+`= 32.0f` matches the same. `python tools/constdiff.py 6ac3ac13 --changed-only` lists exactly this function (FLOAT
+old-only [32.0]). Check every permuter landing with constdiff (or tools/constset.py on the TU) and restore the game's
+constant. Kept artefacts, each tested on its own with tools/tryfn.py --variants: 0x3B430 a copy of the index for the
+`last` read (`unsigned long lastIdx = j; points[lastIdx]`; `points[j]`: 1 regalloc); 0x12E450 the first mix's 0.25
+term computed first into a local (inline: 4) and two separate early returns (`||`: 12); 0xC32A0 the texture id
+read into a local before Alloc (the pre-permuter inline form: 12). Cosmetic in this round (removed, still MATCH):
+`j = j = e` (0x3B430: here NOT load-bearing), `prev = prev`, a dead `tmp2 = pts`, `k = n; k -= 2`, an outer `{ }`
+scope with function-top `p/j/d`, `model = 0 + model; model += 0`, `1 [m_150]`, `panel += 0`, `a = b = -1`,
+`(&w)->Release()`, nested braces.
+
 ## Speed
 
 Measured on 0x1BC310 in `cg1/online/C_vt_003AC6F8` (an 80-function TU with a big driver), 45 s per row,

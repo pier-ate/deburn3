@@ -1242,31 +1242,22 @@ void CPartFx::Func_12AD10(int part, float a, float t)
 // FUNCTION: 0x0012e450
 // True when the car is airborne-ish: not already handled (0x129770), sinking faster than -0.5 and
 // m_148 inside the band between the 25/75 mixes of the two model heights.
+// (permuter_tier2_1104 match, tidied by tools1104b; esc89/sv54/esc154 had the e8/1a8 loads swapped, best 16.)
 bool CPartDyn::Func_12E450()
 {
-    float tmp0;
-    if (Func_129770()) {
+    // matching: two separate early returns; `Func_129770() || m_150[1] >= -0.5f` scores 12 (block layout)
+    if (Func_129770())
         return false;
-    } else if (1 [m_150] >= -0.5f) {
+    else if (m_150[1] >= -0.5f)
         return false;
-    }
     const SCarPartModel *model = (const SCarPartModel *)m_model;
-    model = model;
-    model = 0 + model;
-    model += 0;
-    model = model;
-    {
-        {
-            tmp0 = 0.25f;
-            tmp0 = model->anchors[1].b.z * tmp0;
-            if (m_140.z > model->anchors[4].b.z * 0.75f + tmp0) {
-                return false;
-            } else if (0.75f * model->anchors[1].b.z + model->anchors[4].b.z * 0.25f > m_140.z) {
-                return false;
-            }
-        }
-        return true;
-    }
+    // matching: the first mix's 0.25 term computed first, in its own local (written inline: 4, loads swapped)
+    float quarter = model->anchors[1].b.z * 0.25f;
+    if (m_140.z > model->anchors[4].b.z * 0.75f + quarter)
+        return false;
+    if (0.75f * model->anchors[1].b.z + model->anchors[4].b.z * 0.25f > m_140.z)
+        return false;
+    return true;
 }
 
 // FUNCTION: 0x0012c5f0

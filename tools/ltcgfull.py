@@ -77,7 +77,9 @@ def main():
                     help="don't define the still-undefined data symbols in generated stand-in TUs (see data_standins)")
     ap.add_argument("--extra", nargs="*", default=[], help="extra .cpp files linked in (experiments; not compared)")
     a = ap.parse_args()
-    srcs = sorted(glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True))
+    # (never a variants.py/permuter scratch copy `_variant_*`: its definitions would duplicate the TU's)
+    srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
+                  if not os.path.basename(s).startswith("_variant_"))
     objs, failed, extra_objs = [], [], []
     if a.reuse or a.relink:
         objs = [(s, _obj_path(s)) for s in srcs if os.path.exists(_obj_path(s))]

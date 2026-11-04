@@ -30,7 +30,8 @@ def changed_paths():
         p = l[3:].strip().strip('"').replace("\\", "/")
         if " -> " in p:
             p = p.split(" -> ")[1]
-        if l[:2].strip() != "D":
+        # never stage a variants.py/permuter scratch copy (`_variant_*`, tools/scratchfiles.py)
+        if l[:2].strip() != "D" and not os.path.basename(p).startswith("_variant_"):
             out.add(p)
     return out
 
