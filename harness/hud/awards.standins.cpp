@@ -1,5 +1,25 @@
 // Stand-in callees for src/hud/awards.cpp (shared definitions in hud_standins.h).
+#define HUD_SETTEXT_OWN
 #include "hud_standins.h"
+
+// ---- 0xF68E0 SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX (hud_013's form, esc425:
+// the shared body took this in EBX here, 0x5A010 pushed one argument fewer).
+int g_awSetTextSink;
+void (*volatile g_awSetTextFp)();
+void CFeSprite::SetText(const CVec2 *volatile pos, const CVec4 *volatile colour, const CVec4 *volatile colour2,
+                        float height, float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+                        const wchar_t *text)
+{
+    CONV_STACK_THIS(); CONV_STACK(height); CONV_STACK(pos);
+    CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
+    g_awSetTextSink = (int)text;
+    g_awSetTextSink += (int)pivot;
+    g_awSetTextFp();
+    CHudSprite *spr = (CHudSprite *)this;
+    spr->pos = *pos;
+    spr->colour = *colour;
+    spr->colour.w = colour2->w + height + scale + maxWidth + flags;
+}
 #define HUD_FONTTEXT_GAMEBODY
 #include "hud_text_standins.h"
 

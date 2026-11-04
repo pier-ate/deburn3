@@ -145,6 +145,9 @@ void HudDrawTextClipped(CHudSprite *spr, void *ctx);
 void HudDrawNothing(CHudSprite *spr, void *ctx);
 
 // esc230: CHudSprite::SetText is a __forceinline view of CFeSprite::SetText 0xF68E0 (hud/hudwidget.h).
+// esc425: a unit that needs the game's convention (this + 7 on the stack, text=EAX, pivot=ECX, ret 0x20)
+// defines HUD_SETTEXT_OWN and its own stand-in (awards.standins.cpp).
+#ifndef HUD_SETTEXT_OWN
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
                         const wchar_t *text)
@@ -192,6 +195,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     b[3] = flags;
     b[7] = 0;
 }
+#endif
 
 void HudDrawText(CHudSprite *spr, void *ctx) { spr->v = 1.0f; }
 void HudDrawTextClipped(CHudSprite *spr, void *ctx) { spr->v = 2.0f; }

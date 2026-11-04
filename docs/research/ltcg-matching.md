@@ -10623,3 +10623,36 @@ call for another case). Logs and scripts in build/agent_esc423/.
    site changed nothing (216). 0x154A70's flow-stop block placement (game: after the shutdown block) resists
    a negated condition, a goto to a later label and an inline bool helper.
 
+## esc425: inline_depth(0) vector copies, a per-unit stand-in convention, shared loop counters (2026-11-04)
+
+Eight gameplay near-misses (scores 88-228); six attempted, 0 MATCH, five improved.
+
+1. **Under `#pragma inline_depth(0)` a CVec4 copy the game does with an inline `movaps` while it still
+   calls operator- out of line = the `__m128` member assigned (`dir->v = (-*dir).v;`, `a->v = b->v`)**, not
+   `*dir = -*dir` (that calls the out-of-line CVec4::operator= under depth 0, and in a loop also pushes
+   the counter onto the stack). CEnvironment::LoadStep 0x1888F0 225 -> 173 (the m_entries copy loop got the
+   game's `mov ecx,2 ... dec ecx; jne` shape back). Look for `call` to a CVec4 operator in our build where
+   the game has movaps pairs in any inline_depth(0) region.
+2. **A shared stand-in that gets the wrong convention in one unit: give that unit its own copy behind a
+   guard macro** (`#ifndef HUD_SETTEXT_OWN` in harness/hud/hud_standins.h; awards.standins.cpp defines it
+   and the hud_013 form with CONV_STACK_THIS/CONV_STACK(pos) etc.). The conv verdict for CFeSprite::SetText
+   0xF68E0 went DIFF(regs+ret) (ours this=EBX, then pos=EDI) -> SAME, 0x5A010 119 -> 110, and only then did
+   the statement-order fix in item 4 pay (-> 92). Other units' preprocessed text is unchanged.
+3. **A loop counter in the same stack slot as an earlier loop's counter = one variable for both loops**
+   (`int i;` declared once, `for (i = 0; ...)` twice), and floats written in both loops declared once at
+   the top before it (`float dist, time; int i;`). CheckNoGoZones 0x16F6C0 220 -> 213 (shared i alone with
+   per-loop floats: 240, worse: the declaration order sets the slots).
+4. **Per-call CVec2 temporaries** (extends esc415): when the game re-stores a zero CVec2 before each of two
+   calls and rebuilds pos with y kept in an XMM register, give each call its own `{ CVec2 zero(0,0);
+   CVec2 pos(x, y); call(&pos, &zero); }` block and compute x before the next member load the game does
+   after it (`float nx = (float)(int)(..); spr = m_nextCount;`): 0x5A010 221 -> 92 together with esc203's
+   `g_k3A7F34 * g_k3A7F34 + g_k3A7950` (the game keeps 10.0 in XMM1 and multiplies twice; a literal folds to
+   one `mulss 100`) and the label's pos.x/size.x read into float locals first (game loads both, adds late).
+5. esc373's aggregate (`struct STri3 { CVec4 a, b, c; } p;`) applies to the sibling StreamDebugCallbackLines
+   0x116520 as well: 88 -> 71 (copies at the game's +0x40/+0x50/+0x60).
+6. SetCubeFaceView 0x40CF0: building the three rows into r0/r1/r2 and storing them after the switch puts
+   the first two rows in XMM2/XMM1 as the game does (218 -> 216); the remaining gap is the build hoisting
+   0.0/1.0 into XMM3/XMM4 for the whole function (game: per case and again after NormaliseLook), with no
+   clobber-set difference in xmmclobber. Negative: BoostFlameSide3 0x4A470 places pts below uvs whatever the
+   declaration order (228 unchanged).
+

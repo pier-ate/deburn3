@@ -84,7 +84,7 @@ void CB3HUDTakedowns::Update(float dt)
         Refresh();
 }
 
-// FUNCTION: 0x0005a010  (NONMATCHING: first draft; frame 0x10 bytes larger, the label/count text set-up and the award branch scheduled differently. SetFontText stand-in is approximate; the copy is the plain WStrCopy 0x1B2DF0 (esc41))
+// FUNCTION: 0x0005a010  (NONMATCHING: the copy is the plain WStrCopy 0x1B2DF0 (esc41); esc425 221 -> 92: the height constants are .rdata objects g_k3A7F34/g_k3A7950 (game keeps 10.0 in XMM1 and multiplies twice; harness/hud/awards.consts.nogl.cpp), each SetupFontText call gets its own zero/pos CVec2 pair in a block (the game re-stores the zero and rebuilds pos with y kept in XMM5), the label's pos.x/size.x read into float locals first, the second x computed before `spr = m_nextCount`, and SetText's stand-in given the game's convention (this + 7 on the stack, awards.standins.cpp); left: stack-slot packing of the first block (game: Lerp temp at +0x30, ours +0x50; pos/pivot declared before colour: 195, worse))
 
 void CB3HUDTakedowns::Refresh()
 {
@@ -93,11 +93,12 @@ void CB3HUDTakedowns::Refresh()
     m_shownAwards = awards;
     FormatInt(m_countText, awards);
     m_shownThresholds = m_progress->thresholds;
-    float x = m_label->size.x + m_label->pos.x;
+    float lx = m_label->pos.x;
+    float lw = m_label->size.x;
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
         CVec2 pivot(0.0f, g_hudFont->baseline);
-        CVec2 pos(x + 8.0f, 47.0f);
+        CVec2 pos(lw + lx + 8.0f, 47.0f);
         m_count->SetText(&pos, &g_hudManager.colourLo, &colour, kHudTextHeight, 1.5f, 1, FLT_MAX,
                          &pivot, m_countText);
     }
@@ -124,23 +125,30 @@ void CB3HUDTakedowns::Refresh()
     int threshold = m_progress->thresholds[next];
     char at[13];
     memcpy(at, " AWARDED AT ", sizeof(at));
-    float height = m_pulse * 10.0f * 10.0f + 20.0f;
+    float height = m_pulse * g_k3A7F34 * g_k3A7F34 + g_k3A7950;
     wchar_t wideAt[16];
     Utf8ToUnicode(at, wideAt, 15);
     FormatInt((wchar_t *)WStrCopy((UTF16 *)m_nextText, (const UTF16 *)wideAt), threshold);
 
-    CVec2 zero(0.0f, 0.0f);
-    CVec2 pos(0.0f, m_label->size.y + m_label->pos.y + 2.0f);
+    float y = m_label->size.y + m_label->pos.y + 2.0f;
     CHudSprite *spr = m_next;
     // 0x1C1B20: the 2D library's SetupFontText (CHudSprite is the same sprite as CFeSpriteDef).
-    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hudManager.textColour,
-                                         (const unsigned short *)name, (PFN_FeSpriteDraw)g_hudFontTextDraw, height);
+    {
+        CVec2 zero(0.0f, 0.0f);
+        CVec2 pos(0.0f, y);
+        ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hudManager.textColour,
+                                             (const unsigned short *)name, (PFN_FeSpriteDraw)g_hudFontTextDraw, height);
+    }
     spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
+    float nx = (float)(int)(m_next->size.x + m_next->pos.x);
     spr = m_nextCount;
-    pos.x = (float)(int)(m_next->size.x + m_next->pos.x);
-    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hudManager.textColour,
-                                         (const unsigned short *)m_nextText, (PFN_FeSpriteDraw)g_hudFontTextDraw,
-                                         height);
+    {
+        CVec2 zero(0.0f, 0.0f);
+        CVec2 pos(nx, y);
+        ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hudManager.textColour,
+                                             (const unsigned short *)m_nextText, (PFN_FeSpriteDraw)g_hudFontTextDraw,
+                                             height);
+    }
     spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
     ((CHudPoolRec *)view->pools)[pool].flags &= ~1;
 }

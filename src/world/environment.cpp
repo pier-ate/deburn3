@@ -110,7 +110,7 @@ extern int g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x004
 // machine at +0x140; the file is relocated in place: FixupPointers runs on the loaded block).
 // Returns true when the state is settled.
 #pragma inline_depth(0)
-// FUNCTION: 0x001888f0 (NONMATCHING state machine, calls, strings and table layout match; differs in ESI/EDI homes in state 3 (game: EDI=0 constant, ESI=&this[0x80]; mine swapped) and in stack-slot layout (game overlays the operator- temp with path[], mine puts path 0x10 higher); tried: path size 0x100/0xF0, named dir local, GetTrackPath in each arm, f10|f0c order)
+// FUNCTION: 0x001888f0 (NONMATCHING state machine, calls, strings and table layout match; differs in ESI/EDI homes in state 3 (game: EDI=0 constant, ESI=&this[0x80]; mine swapped) and in stack-slot layout (game overlays the operator- temp with path[], mine puts path 0x10 higher); tried: path size 0x100/0xF0, named dir local, GetTrackPath in each arm, f10|f0c order; esc425 225 -> 173: under inline_depth(0) the game calls operator- 0x11570 but copies with an inline movaps, i.e. `dir->v = (-*dir).v;` and `->v = ->v` in the m_entries loop (ours called the out-of-line operator= and kept the loop counter on the stack); left: the SetFlareTextures arm is placed after the return in the game (jumps back to the shared m_134 tail), frame 0x118 vs ours 0x108; tried after the fix: path[0x100] (174), negated && condition (175), goto into the m_13C=false arm (175))
 bool CEnvironment::LoadStep()
 {
     char path[0xF0];
@@ -144,7 +144,7 @@ bool CEnvironment::LoadStep()
         *(CEnvHeader *)this = *(CEnvHeader *)(*(int *)((char *)this + 0x148));
         (*(int *)((char *)this + 0x148)) = 0;
         CVec4 *dir = (CVec4 *)((char *)this + 0x80);
-        *dir = -*dir;
+        dir->v = (-*dir).v;
         (*(float *)((char *)this + 0x90)) = (float)*(int *)&g_graphicsManager * (*(float *)((char *)this + 0x90));
         (*(int *)((char *)this + 0x140)) = 0x16;
     }
@@ -170,8 +170,8 @@ bool CEnvironment::LoadStep()
         m_A0 = 0;
         m_A4 = 0;
         for (int i = 0; i < 2; i++) {
-            *(CVec4 *)((char *)&m_entries[i] + 0x00) = *(CVec4 *)((char *)this + 0x80);
-            *(CVec4 *)((char *)&m_entries[i] + 0x10) = *(CVec4 *)this;
+            ((CVec4 *)((char *)&m_entries[i] + 0x00))->v = ((CVec4 *)((char *)this + 0x80))->v;
+            ((CVec4 *)((char *)&m_entries[i] + 0x10))->v = ((CVec4 *)this)->v;
             for (int k = 0; k < 8; k++)
                 *(int *)((char *)&m_entries[i] + 0x20 + k * 4) = (*(int *)((char *)this + 0x10 + k * 4));
         }

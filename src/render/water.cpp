@@ -206,7 +206,7 @@ void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *blockArg)
 // Points the cube-map probe at one of its six faces: renders into that face's surface, then builds
 // the face's camera matrix (right/up/look rows for +X,-X,+Y,-Y,+Z,-Z, translation = `pos`),
 // stores it at +0x80 and its inverse (NormaliseLook) at +0x40.
-// FUNCTION: 0x00040cf0 (NONMATCHING structure/ret 8 right, probe stays in ESI and face in EDI where the game has probe=EBX, face=ESI (+EDI for rep movsd), and our constants 0/1 are hoisted into xmm3/xmm4 where the game reloads xorps/movss per case path; tried: face/probe/pos param order, CONV_STACK on probe+pos, memcpy for the +0x40 copy, pos copied first via a CVec4 local, Axis3 by-value helper (worse: integer moves))
+// FUNCTION: 0x00040cf0 (NONMATCHING structure/ret 8 right, probe stays in ESI and face in EDI where the game has probe=EBX, face=ESI (+EDI for rep movsd), and our constants 0/1 are hoisted into xmm3/xmm4 where the game reloads xorps/movss per case path; tried: face/probe/pos param order, CONV_STACK on probe+pos, memcpy for the +0x40 copy, pos copied first via a CVec4 local, Axis3 by-value helper (worse: integer moves); esc425 218 -> 216: rows built into r0/r1/r2 and stored to m after the switch (the game keeps the first two rows in XMM2/XMM1 while v is rebuilt, as here); dropping the p local: no better (75 vs 71 diff lines); left: ours hoists 0/1 into XMM3/XMM4 for the whole function (game: xorps/movss per case and again after NormaliseLook, xmmclobber shows no clobber-set difference) and the game stores rows 2/1 inside each case before the jump to the shared tail)
 void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
 {
     CONV_STACK(probe);
@@ -214,38 +214,42 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
     D3DDevice_SetRenderTarget(probe->faces[face], probe->depth);
     CMatrix m;
     CVec4 v;
+    CVec4 r0, r1, r2;
     switch (face) {
     case 0:
-        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
-        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[0] = v;
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; r2 = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; r1 = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; r0 = v;
         break;
     case 1:
-        v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
-        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[0] = v;
+        v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; r2 = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; r1 = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; r0 = v;
         break;
     case 2:
-        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[1] = v;
-        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; r2 = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; r1 = v;
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; r0 = v;
         break;
     case 3:
-        v.x = 0.0f; v.y = -1.0f; v.z = 0.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[1] = v;
-        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        v.x = 0.0f; v.y = -1.0f; v.z = 0.0f; r2 = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; r1 = v;
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; r0 = v;
         break;
     case 4:
-        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
-        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; r2 = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; r1 = v;
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; r0 = v;
         break;
     case 5:
-        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[2] = v;
-        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
-        v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; r2 = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; r1 = v;
+        v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; r0 = v;
         break;
     }
+    m.row[2] = r2;
+    m.row[1] = r1;
+    m.row[0] = r0;
     CVec4 p;
     p = *pos;
     CMatrix *world = (CMatrix *)((char *)probe + 0x80);

@@ -945,15 +945,16 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
     }
 }
 
-// FUNCTION: 0x0016f6c0 (NONMATCHING structure/ops match but registers differ: the game holds m_racer in EAX and the track in ECX (ours the reverse) and loads m_nodes after the node*10 index; tried: no/with a CRoadTrack local, load order of next/seg in the chains, inlined ClearAhead count=1; permuter candidate; esc171: the two kind-4 walks as done-flag loops with &g_roadSegs[id] taken after the ClearAhead test: both unrotated like the game, 327 -> 220 (done-flag alone 293))
+// FUNCTION: 0x0016f6c0 (NONMATCHING structure/ops match but registers differ: the game holds m_racer in EAX and the track in ECX (ours the reverse) and loads m_nodes after the node*10 index; tried: no/with a CRoadTrack local, load order of next/seg in the chains, inlined ClearAhead count=1; permuter candidate; esc171: the two kind-4 walks as done-flag loops with &g_roadSegs[id] taken after the ClearAhead test: both unrotated like the game, 327 -> 220 (done-flag alone 293); esc425 220 -> 213: the game keeps the second loop's counter in the first loop's slot [esp+0x18] (one `int i` for both loops) and dist/time at +0x10/+0x14 (declared once at the top, before i; shared `i` alone with per-loop dist/time 240); left: the second pass re-reads seg->m_track for m_nodes after the wrap (ours CSEs it), the g_roadSegs[id].m_track load scheduled before nx*10, and the kind-4 loop's latch reloads (ours reloads ecx/ebp in a block before the head))
 // Marks the road's no-go zones in the map: for each of the next ten road points (the first with the hard
 // offsets, the rest with the soft ones plus a growing future extra) the junction nodes (kind 5) and the
 // lanes joining them are added as spans, then (for a car that is not flagged) the kind-4 nodes ahead.
 void CB3AIAvoidanceMap::CheckNoGoZones()
 {
     CONV_STACK_THIS();
-    for (int i = 0; i < 10; i++) {
-        float dist, time;
+    float dist, time;
+    int i;
+    for (i = 0; i < 10; i++) {
         if (i == 0) {
             dist = g_aiTuning.m_hardNoGoOffsetDistance;
             time = g_aiTuning.m_hardNoGoOffsetTime;
@@ -1011,11 +1012,11 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
     }
     if (*((unsigned char *)m_racer + 0x1B90))
         return;
-    for (int j = 0; j < 1; j++) {
+    for (i = 0; i < 1; i++) {
         CRoadSeg *seg = (CRoadSeg *)m_racer->m_lane;
-        unsigned short node = m_racer->m_seg + j;
-        float dist = (float)j * g_aiTuning.m_extraSoftNoGoOffsetDistFuture + g_aiTuning.m_avoidSoftNoGoOffsetDistance;
-        float time = (float)j * g_aiTuning.m_extraSoftNoGoOffsetTimeFuture + g_aiTuning.m_avoidSoftNoGoOffsetTime;
+        unsigned short node = m_racer->m_seg + i;
+        dist = (float)i * g_aiTuning.m_extraSoftNoGoOffsetDistFuture + g_aiTuning.m_avoidSoftNoGoOffsetDistance;
+        time = (float)i * g_aiTuning.m_extraSoftNoGoOffsetTimeFuture + g_aiTuning.m_avoidSoftNoGoOffsetTime;
         if (node >= seg->m_track->m_count) {
             if (!seg->m_track->m_loops)
                 return;

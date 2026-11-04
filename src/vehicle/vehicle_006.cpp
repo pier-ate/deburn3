@@ -364,6 +364,10 @@ struct SDebugSurf
 // Frame size (0x64), type/flags loads, switch table and colours match.
 // Tried: col/line/k in sibling blocks, one shared k for 1.2/1.0/0.8/3/2, declaration order c,b,a,
 // y-adds hoisted before the stores.
+// esc425 88 -> 71: the three copies as one aggregate (`struct STri3 { CVec4 a, b, c; } p;`, the
+// sibling 0x116A10's esc373 form): the copies now sit at the game's +0x40/+0x50/+0x60. Left: the
+// game stores V[n].y before a.y's stack write-back and adds b.y/c.y after V[n].z (scheduling); tried
+// b/c adds moved after the V[n].z store (86, worse).
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
 {
     __declspec(align(16)) CColourF colour;
@@ -442,10 +446,13 @@ bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
     }
 queue:
     {
-        CVec4 c, b, a;
-        a.v = tri->v0.v;
-        b.v = tri->v1.v;
-        c.v = tri->v2.v;
+        struct STri3 { CVec4 a, b, c; } p;
+        p.a.v = tri->v0.v;
+        p.b.v = tri->v1.v;
+        p.c.v = tri->v2.v;
+#define a p.a
+#define b p.b
+#define c p.c
         int n = g_debugVertCount;
 #define V ((SDebugVert *)g_debugVerts)
         a.y += 0.0254f;
@@ -483,10 +490,13 @@ queue:
             g_debugVertCount = 0;
         }
 #undef V
+#undef a
+#undef b
+#undef c
         {
         CLine3D line;
         k = 3.0f;
-        line.a.v = _mm_div_ps(_mm_add_ps(_mm_add_ps(a.v, b.v), c.v), _mm_load1_ps(&k));
+        line.a.v = _mm_div_ps(_mm_add_ps(_mm_add_ps(p.a.v, p.b.v), p.c.v), _mm_load1_ps(&k));
         k = 2.0f;
         line.b.v = _mm_add_ps(line.a.v, _mm_mul_ps(tri->normal.v, _mm_load1_ps(&k)));
     if (tri->normal.y < -0.1f) {
