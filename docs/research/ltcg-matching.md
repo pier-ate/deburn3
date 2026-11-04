@@ -11245,4 +11245,35 @@ No MATCH lost (corona 22/54, surfaces 19/37 before and after; 0x17F770 and 0x184
    copying def->m; `m = car->def->m` with later `car->m_215` tests makes ours reload both after the copy. Locals
    `state`/`def` read first: 486 -> 480; the kind the game reloads from [esp+0x1C] per call = CONV_EXPOSE(kind) 469.
 
+## esc445: intrinsic stores as scheduling barriers, fall-through failure paths, argument checks (2026-11-05)
+
+1. **`_mm_store_ps` is a scheduling barrier.** CVehicle::Func_11F890 (0x11F890, playercarrumble.cpp) zeroes six
+   member vectors (m_d0..m_120), a zero local, then copies m_matrix->row[2] to m_c0, and only then loads m_217
+   (`movsx; imul 0x1CC`) and re-loads m_matrix for WorldSectionAt. Written as `c->m_d0.v = _mm_setzero_ps()`
+   ours hoisted the m_217 index and the m_matrix load to the top and kept one m_matrix register. With
+   `_mm_store_ps(&c->m_d0.x, _mm_setzero_ps())` (and the same for m_c0) the loads stay below the stores and
+   the first m_matrix load (EDX) feeds row[2] exactly as in the game: 190 -> 145. The same form for the
+   m_f0..m_130 stores of both tails (the game loads g_frameTime after them) and the seg[] copies: -> 133.
+   ai_016's 0x178E10 note found the same ("only the store form reproduces the reload"), so this is general:
+   VC7.1 treats an SSE store intrinsic as a store to unknown memory.
+   - Scalars: `_mm_store_ss(&c->m_141C, _mm_setzero_ps())` for the nine float zeros keeps the int copies
+     (0x1430/0x1440) in their source place (130), but the vector zero xorps is then CSE'd with the scalar one
+     (the game has two) and m_1440 gets EAX instead of the game's ECX copy; not kept (plain floats: 133).
+   - On a LOCAL the address-taken form builds the local through `lea ecx,[esp+k]; movaps [ecx]` (seg[0]/[1]);
+     use it on members or escaped storage.
+2. **Fall-through failure path.** The game's `test al,al; jne success` after QueryB with the failure block
+   (SetVelocityRatios(zero) .. Func_123FD0; `xor al,al`, its own epilogue) falling through and the success
+   block after the epilogue = `if (!Query(..)) { ..; return false; } else { ..; return true; }`. The source
+   had the success arm first with the failure code after it: 417 -> 197.
+3. **CONV_EXPOSE on a zero local.** A zero CVec4 the game stores to its slot in source order (after the member
+   zeros) and re-reads for each copy: CONV_EXPOSE(zero) right after its init (197 -> 190).
+4. **Check arguments, not just callees (behaviour fix).** UpdatePlayerControls 0x118410: the callee list
+   (0x328F0 Cross, 0x13C60 Dot x2, 0xFEFD0 ACosDeg) agreed, but the game's Cross takes ECX = up ([esp+0xA0])
+   and the pushed want, and both Dot calls take ECX = car+0xC0 (the velocity direction, CDragView::m_C0):
+   turn = dir.Dot(Cross(up, want)), cosA = dir.Dot(want). The source had side = Cross(fwd, want),
+   cosA = fwd.Dot(want), turn = side.Dot(up), i.e. a different steering angle. Fixed: 447 -> 399. Writing the
+   side vector into fwd's slot (the game reuses it) scored 424; not kept.
+5. Not reproduced (0x1C1CB0 FeTextRectsA, 409): the twin FeTextRectsB's `CVec2 ts = font->texSize` copy
+   scores 422 here; named off/ext products 409; a named invWidth*size.x 417.
+
 

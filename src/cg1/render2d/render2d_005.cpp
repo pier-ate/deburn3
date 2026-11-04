@@ -278,7 +278,23 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx)
     Draw2DRects((const C2DColour *)&spr->colour, &g_2dZero, rect, 1, (const CVec2 *)ctx);
 }
 
-// FUNCTION: 0x001c1cb0 (NONMATCHING structure, frame size (0x70) and the 10 strength-reduced corner/uv pointers match; float register allocation differs (original keeps slant/bottom/w/x/scale.y/top/0.0 in XMM0-XMM7, ours spills and compares against memory 0.0) and the first glyph lookup is xor/mov di instead of movzx; tried: CVec2 array writes, scalar component copies, unsigned n (ja), font local for the first lookup)
+// What SetupCaptionText stores in the sprite (CFeTextCtx plus the style and the scale).
+struct CFeCaptionStyle
+{
+    CVec4 colour;           // outline colour (alpha scaled by the sprite alpha squared)
+    CVec2 shadow;           // +0x10 offset of the outline ring, in sprite sizes
+    CVec2 outline;          // +0x18 outline radius
+};
+struct CFeCaptionCtx
+{
+    CFont                 *font;
+    const unsigned short  *text;
+    float                  invWidth;
+    const CFeCaptionStyle *style;
+    CVec2                  scale;
+};
+
+// FUNCTION: 0x001c1cb0 (NONMATCHING structure, frame size (0x70) and the 10 strength-reduced corner/uv pointers match; float register allocation differs (original keeps slant/bottom/w/x/scale.y/top/0.0 in XMM0-XMM7, ours spills and compares against memory 0.0) and the first glyph lookup is xor/mov di instead of movzx; tried: CVec2 array writes, scalar component copies, unsigned n (ja), font local for the first lookup; esc445 (score 409): the game computes slant as (invWidth * size.x) * slant / (size.y * 2) in that order and copies font->texSize to a stack pair through ctx->font re-read per component; tried: `CVec2 ts = ctx->font->texSize` (B's form, 422), named off/ext products (409), `float sx = invWidth * size.x` (417), `texSize * size` (409))
 // Lays the string out glyph by glyph as a triangle strip: each visible glyph writes four corners and
 // four UVs (slots n+1..n+4, slot n = copy of the previous strip end), skewed by the slant factor;
 // returns the vertex count.
@@ -333,22 +349,6 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
         g = ctx->font->Find(*text);
     }
 }
-
-// What SetupCaptionText stores in the sprite (CFeTextCtx plus the style and the scale).
-struct CFeCaptionStyle
-{
-    CVec4 colour;           // outline colour (alpha scaled by the sprite alpha squared)
-    CVec2 shadow;           // +0x10 offset of the outline ring, in sprite sizes
-    CVec2 outline;          // +0x18 outline radius
-};
-struct CFeCaptionCtx
-{
-    CFont                 *font;
-    const unsigned short  *text;
-    float                  invWidth;
-    const CFeCaptionStyle *style;
-    CVec2                  scale;
-};
 
 // FUNCTION: 0x001c23e0 (NONMATCHING esc178: 360 -> 288; the draws go through cg1/twodtext.h's DrawStripRef with the offsets as reference temporaries (operator+/- or Vec2 results, built then copied as in the game: 331), `col.w = col.w * a2` (302), one CVec2 holding the scaled size and then the outline (`outline = spr->size * ctx->scale; shadow = style->shadow * outline; outline = style->outline * outline`, the game's outline shares the size slot [esp+0x20]: 293), and the y sums named (y1/y2) because the game reuses them in draws 3/4 from spill slots while it re-reads the x terms (288); left: per offset the game computes x, stores r.x, then computes y, where ours computes both first (the same pattern as the 0x1c5330 nx/ny), the x sum's operands come out commuted, and the prologue products/colour copy are scheduled differently; tried: refs with style->colour.w (331), a zero local (336), the B-variant `shadow` reuse (302), outline reuse with black first (307), shadow = copy of size (320), y1/y2 both before draw 1 (307); a read-only Draw2DTexturedStrip stand-in changed no score; best score 288; esc432: the game multiplies style->outline (+0x18) by the size BEFORE style->shadow (+0x10): its first products load edi+0x18/0x1c; `CVec2 size = outline; outline = style->outline * size; CVec2 shadow = style->shadow * size;` gets that order and spr->size first in the first product, but the products come out as size * style (movaps; mulss [style]) where the game loads the style into a register and multiplies by the size (291, reverted); esc434: with inline operator*(a, b) = a.x * b.x, MSVC loads b first when both are)
 // memory operands, so `ctx->scale * spr->size` gives the game's `movss [spr+8]; mulss [ctx+0x10]`, and

@@ -214,7 +214,8 @@ public:
     virtual void V8(int arg);           // +0x20
     char            pad04[0xB0 - 0x04];
     struct { float x, y, z, w; } m_B0;  // +0xB0 (w = speed; plain floats: an aligned CVec4 here moves the whole view by 0x10)
-    char            padC0[0x204 - 0xC0];
+    struct { float x, y, z, w; } m_C0;  // +0xC0 velocity direction (CDragView::m_C0)
+    char            padD0[0x204 - 0xD0];
     CMatrix        *m_matrix;           // +0x204
     char            pad208[0x13FC - 0x208];
     CCarControls    m_controls;         // +0x13FC
@@ -249,7 +250,7 @@ static __forceinline int CtlStreamWrite(CMemStream *s, const void *data, int siz
 static __forceinline float PadButton17(CPad *pad) { float v = pad->Value(17); if (v > 1.0f) v = 1.0f; return v; }
 static __forceinline float PadButton18(CPad *pad) { float v = pad->Value(18); if (v > 1.0f) v = 1.0f; return v; }
 
-// FUNCTION: 0x00118410 (NONMATCHING esc218 803 -> 447: UnpackQuat `.v` and ToMatrix/TransformDirection results through a pointer to the temporary (game reads [eax]; dword copies into m_B0), twoPlayerCrash as one bool expression with hold=false hoisted, replay arms in the game's order (replay first, shared clearMark tail last), Button17/18/16 bodies as inline helpers (an in-body clamp is jump-threaded), racer re-read from car after the pad reads, AddAward(racer+0x19BC signed char), memset 0x20, `>= 8`, `boost < 5`, Abs(steer)+Abs(aux), packed want/t (Vec4Add + operator*(float)), both clamps ClampF (maxss/minss), char hold; left: frame 0x124 vs ours (separate slots for the quaternion/matrix temporaries), st/ax store order before the want products (temp product local: same), the m_matrix row[3] save (`add eax,0x20` in the game), scratch regalloc; best score 447. Earlier: esc183: Vec4Cross/TransformDirection .v form 817 -> 816;instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
+// FUNCTION: 0x00118410 (NONMATCHING esc445 447 -> 399, BEHAVIOUR FIX: the steer-assist angle is measured against the car's velocity direction (+0xC0), not the quaternion's fwd row: the game calls Cross(up, want) (ecx = up at [esp+0xa0], pushed want) and then CVec4::Dot 0x13C60 twice with ECX = car+0xC0 (turn = dir.side, cosA = dir.want), where the source had side = fwd x want, cosA = fwd.want, turn = side.up; left: frame 0xE4 vs 0x124: the game places up above rot (0xA0), m2 at 0xB0 and the ToMatrix/Rotation temporary at 0xF0 (no slot sharing between m2 and rot) and its low slots sit 0x10 higher; tried esc445: side written into fwd (the game's slot reuse, 424), m2 declared at function scope (399, no change); esc218 803 -> 447: UnpackQuat `.v` and ToMatrix/TransformDirection results through a pointer to the temporary (game reads [eax]; dword copies into m_B0), twoPlayerCrash as one bool expression with hold=false hoisted, replay arms in the game's order (replay first, shared clearMark tail last), Button17/18/16 bodies as inline helpers (an in-body clamp is jump-threaded), racer re-read from car after the pad reads, AddAward(racer+0x19BC signed char), memset 0x20, `>= 8`, `boost < 5`, Abs(steer)+Abs(aux), packed want/t (Vec4Add + operator*(float)), both clamps ClampF (maxss/minss), char hold; left: frame 0x124 vs ours (separate slots for the quaternion/matrix temporaries), st/ax store order before the want products (temp product local: same), the m_matrix row[3] save (`add eax,0x20` in the game), scratch regalloc; best score 447. Earlier: esc183: Vec4Cross/TransformDirection .v form 817 -> 816;instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
 // The per-frame control update of a player car: pad -> CCarControls (or the replayed/recorded packet), the boost
 // and music hooks, then the steer-assist rotation of the velocity. car on the stack, ret 4.
 void __stdcall UpdatePlayerControls(CCtlCarView *car)
@@ -403,9 +404,10 @@ haveHold:
             car->m_B0.z = t.z;
         }
         CVec4 side;
-        side.v = Vec4Cross(fwd, want).v;
-        float cosA = fwd.Dot(want);
-        float turn = side.Dot(up);
+        side.v = Vec4Cross(up, want).v;
+        const CVec4 *dir = (const CVec4 *)&car->m_C0;
+        float turn = dir->Dot(side);
+        float cosA = dir->Dot(want);
         float ang = ACosDeg(cosA);
         if (0.0f < turn)
             ang = ang * -1.0f;
@@ -621,44 +623,61 @@ struct CCarResetView
     int     m_1524;                     // +0x1524
 };
 
-// FUNCTION: 0x0011f890 ?Func_11F890@CVehicle@@QAE_NHH@Z (NONMATCHING frame size, convention and the callee set agree; the scheduling differs: the game stores the 0x141C..0x1524 fields in order, then the six zero vectors, the zero local and m_c0 before it computes &g_worldStreams[m_217], ours hoists that index above the stores and puts the 0x1430/0x1440 copies first; tried: chained vs separate stores, CVec4 operator= vs .v, early m local, one view struct for m_216/m_217, a copy local for 0x1390)
+// FUNCTION: 0x0011f890 ?Func_11F890@CVehicle@@QAE_NHH@Z (NONMATCHING esc445 417 -> 133: the QueryB failure path is the fall-through with its own `return false` (`if (!QueryB) {..; return false;} else {..}`: 197); CONV_EXPOSE(zero) keeps the zero local's store after m_120 (190); the vector stores are `_mm_store_ps` (an intrinsic store is a scheduling barrier for VC7.1: the game loads m_217/m_matrix and g_frameTime only after them, and `m_c0` reads the first m_matrix load: 145 -> 133 with the m_f0..m_130 and seg stores); `int t = m_1390` read first; left: the 0x1430/0x1440 int stores still go before the float zeros (with `_mm_store_ss` for the nine float zeros they keep the game's order: 130, not kept: one xorps short and the m_1440 copy comes from EAX where the game copies it to ECX), g_frameTime still loads before the m_f0.. stores; earlier tries: chained vs separate stores, CVec4 operator= vs .v, early m local, one view struct for m_216/m_217, `m_1440 = m_1430` (145), seg via operator= (137))
 bool CVehicle::Func_11F890(int a, int b)
 {
     CCarResetView *c = (CCarResetView *)this;
+    int t = c->m_1390;
     CMatrix *m = c->m_matrix;
     c->m_141C = 0.0f;
     c->m_1420 = 0.0f;
     c->m_1424 = 0.0f;
     c->m_1428 = 0.0f;
     c->m_142C = 0.0f;
-    c->m_1430 = c->m_1390;
+    c->m_1430 = t;
     c->m_1434 = 0.0f;
     c->m_1438 = 0.0f;
     c->m_143C = 0.0f;
-    c->m_1440 = c->m_1390;
+    c->m_1440 = t;
     c->m_1444 = 0;
     c->m_1445 = 0;
     c->m_1446 = 0;
     c->m_1524 = 0;
-    c->m_d0.v = _mm_setzero_ps();
-    c->m_e0.v = _mm_setzero_ps();
-    c->m_f0.v = _mm_setzero_ps();
-    c->m_100.v = _mm_setzero_ps();
-    c->m_110.v = _mm_setzero_ps();
-    c->m_120.v = _mm_setzero_ps();
+    _mm_store_ps(&c->m_d0.x, _mm_setzero_ps());
+    _mm_store_ps(&c->m_e0.x, _mm_setzero_ps());
+    _mm_store_ps(&c->m_f0.x, _mm_setzero_ps());
+    _mm_store_ps(&c->m_100.x, _mm_setzero_ps());
+    _mm_store_ps(&c->m_110.x, _mm_setzero_ps());
+    _mm_store_ps(&c->m_120.x, _mm_setzero_ps());
     CVec4 zero;
     zero.v = _mm_setzero_ps();
-    c->m_c0.v = m->row[2].v;
+    CONV_EXPOSE(zero);
+    _mm_store_ps(&c->m_c0.x, m->row[2].v);
     m = c->m_matrix;
     c->m_216 = WorldSectionAt(&g_worldStreams[c->m_217], &m->row[3]);
     if (c->m_216 != -1 || (c->m_215 != 2 && c->m_215 != 3)) {
         CVec4 seg[2];
-        seg[0].v = m->row[3].v;
+        _mm_store_ps(&seg[0].x, m->row[3].v);
         seg[0].y = m->row[3].y + 4.0f;
-        seg[1].v = m->row[3].v;
+        _mm_store_ps(&seg[1].x, m->row[3].v);
         seg[1].y = m->row[3].y - 5.0f;
         SGroundHit hit;                 // hit position, surface normal
-        if (g_worldStreams[c->m_217].QueryB(c->m_216, seg, &hit)) {
+        if (!g_worldStreams[c->m_217].QueryB(c->m_216, seg, &hit)) {
+            CVec4 t0;
+            t0.v = zero.v;
+            SetVelocityRatios(t0);
+            Func_11BC60(0);
+            Func_1239C0();
+            for (int i = 0; i < m_numWheels; i++)
+                *((int *)&m_wheels[i] + 4) = *((int *)&m_wheels[i] + 5);
+            _mm_store_ps(&c->m_f0.x, zero.v);
+            _mm_store_ps(&c->m_100.x, zero.v);
+            _mm_store_ps(&c->m_110.x, zero.v);
+            _mm_store_ps(&c->m_120.x, zero.v);
+            _mm_store_ps(&c->m_130.x, zero.v);
+            Func_123FD0(g_frameTime);
+            return false;
+        } else {
             CMatrix *mat = c->m_matrix;
             float h = m_wheels[0].m_00;
             *mat = LookAt(hit.normal, mat->row[2]);
@@ -682,27 +701,14 @@ bool CVehicle::Func_11F890(int a, int b)
             // (mvploop22: this copied +0x874 over +0x870, the wheel radius, which made the spin rate v/0 = inf.)
             for (int i = 0; i < m_numWheels; i++)
                 *((int *)&m_wheels[i] + 4) = *((int *)&m_wheels[i] + 5);
-            c->m_f0.v = zero.v;
-            c->m_100.v = zero.v;
-            c->m_110.v = zero.v;
-            c->m_120.v = zero.v;
-            c->m_130.v = zero.v;
+            _mm_store_ps(&c->m_f0.x, zero.v);
+            _mm_store_ps(&c->m_100.x, zero.v);
+            _mm_store_ps(&c->m_110.x, zero.v);
+            _mm_store_ps(&c->m_120.x, zero.v);
+            _mm_store_ps(&c->m_130.x, zero.v);
             Func_123FD0(g_frameTime);
             return true;
         }
-        CVec4 t0;
-        t0.v = zero.v;
-        SetVelocityRatios(t0);
-        Func_11BC60(0);
-        Func_1239C0();
-        for (int i = 0; i < m_numWheels; i++)
-            *((int *)&m_wheels[i] + 4) = *((int *)&m_wheels[i] + 5);
-        c->m_f0.v = zero.v;
-            c->m_100.v = zero.v;
-            c->m_110.v = zero.v;
-            c->m_120.v = zero.v;
-            c->m_130.v = zero.v;
-        Func_123FD0(g_frameTime);
     }
     return false;
 }
