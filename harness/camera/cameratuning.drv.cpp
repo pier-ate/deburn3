@@ -89,6 +89,7 @@ int g_numFlowCars;                      // 0x00731F9C
 CB3TrafficSystem g_trafficSystem;           // 0x006137E0
 CB3TrafficVehicle g_trafficDrivers[4];     // 0x00625FB0
 // 0x40AE0 (ret 4).
+// esc416: render/normaliselook_real.h here took 0x15F5E0 1021 -> 1012 but 0x162440 83 -> 143: kept opaque.
 static void *volatile g_normEscape;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
 void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCars, &g_numFlowCars, &g_trafficSystem, g_trafficDrivers };
@@ -466,7 +467,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
 
 // ---- 0x160080 (C_vt_003A9AB8 slot 4) ----
 float g_camAimLimit = 0.2f, g_camAimStep = 0.3f;                     // 0x3F7228 / 0x3F722C
-// 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls).
+// 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
+// (real body, same 0x2D5 bytes and ESI as the game) changed no score in the TU: kept opaque.
 void Orthonormalise(CMatrix *m)
 {
     g_fp();

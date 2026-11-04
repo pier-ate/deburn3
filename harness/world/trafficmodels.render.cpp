@@ -63,12 +63,32 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
 }
 
 // 0x1B06E0: sphere=EAX, frustum=ESI.
+// esc416: the real call-free body (MATCH in src/cg1/math/math_001.cpp; keep in step): game set xmm0-5,
+// eax,ecx,edx, and 0x1A4710 keeps XMM6/EDX live across it (xmmclobber --gp MORE!).
 int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum)
 {
-    g_sR = (int)sphere->x;
-    g_fpR();
-    g_sR = ((const int *)frustum)[0] + ((const int *)frustum)[1];
-    return g_sR + ((const int *)frustum)[2];
+    CVec4 c;
+    c = *sphere;
+    float r = sphere->w;
+    float negR = 0.0f - r;
+    int result = 2;
+    int i = 0;
+    const SPlane *plane = &frustum->m_far;
+    for (; i < 2; i++, plane++) {
+        float dist = c.Dot(*(const CVec4 *)plane) - plane->d;
+        if (dist > r)
+            return 0;
+        if (dist > negR)
+            result = 1;
+    }
+    CVec4 d = Vec4Sub(Vec4Add(Vec4Add(*(const CVec4 *)frustum->m_nx * c.x, *(const CVec4 *)frustum->m_ny * c.y),
+                              *(const CVec4 *)frustum->m_nz * c.z),
+                      *(const CVec4 *)frustum->m_d);
+    if (d.x > r || d.y > r || d.z > r || d.w > r)
+        return 0;
+    if (d.x > negR || d.y > negR || d.z > negR || d.w > negR)
+        return 1;
+    return result;
 }
 
 // 0x31690: this=EDI.
@@ -108,8 +128,7 @@ void FxSub187C70(CB3EffectsManager *fx, void *p, unsigned char b)
 }
 
 // 0x40AE0 (ret 4).
-static void *volatile g_normEscape;
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fpR(); }
+#include "render/normaliselook_real.h"     // esc416: the real leaf body (was CONV_STACK + ALIGN_NEED + g_fpR())
 
 // 0x1A5110 etc.: stdcall(traffic, view) from the entity manager's per-view render.
 extern "C" __declspec(dllexport) void HarnessEntryRender(CB3TrafficSystem *traffic, int view)

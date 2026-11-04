@@ -51,6 +51,8 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     CONV_STACK(stream);
     CONV_STACK(pos);
+    // esc416: CLOB_XMM1-3 + CLOB_ECX/EDX (the game's set; xmmclobber --gp FEWER-live xmm1 for 0x105BD0) changed
+    // no score in the TU: not kept.
     const int *s = (const int *)stream;
     for (int i = s[3]; i < s[19]; i++)
         if (pos->x < ((const float *)s)[i + 0x5F])

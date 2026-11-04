@@ -32,6 +32,7 @@ static void *volatile g_crtEsc[8];
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
 PIN_FUNC(Utf8Sink);
+// esc416: cg1/string/utf8_real.h here changed no score (0x98E80 10): kept.
 void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);

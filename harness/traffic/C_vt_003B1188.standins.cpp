@@ -151,6 +151,7 @@ void CFlowRecord::Func_164080(CFlowCar *car)
 // 0xFF270 Orthonormalise (matrix=ESI; PartIntegrate 0x122270 calls it with the matrix in ESI).
 // esc225: the original is an aligned frame (`and esp,-16`) keeping m in ESI; the old one-store body
 // built with m on the stack (standinaudit --conv).
+// esc416: net/orthonormalise_real.h here (0x2D5 bytes, ESI, as the game) changed no score: kept.
 void Orthonormalise(CMatrix *m)
 {
     CVec4 t = m->row[0];

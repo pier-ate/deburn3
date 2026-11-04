@@ -22,6 +22,8 @@ int g_fe_4D4244;
 void *volatile g_drvEscapeDAED0b[] = { &g_feCamera, &g_audioTime, g_trackValuesStorage, &g_fe_4D4244 };
 
 // 0x1586F0: out=ESI (used twice after the call), id on the stack, caller-pop.
+// esc416: the real body (with FindTrackIndex = the e1ca0 leaf stand-in and g_trackInfo storage) changed no score
+// although the game keeps XMM6 across it in 0xDB4E0 (xmmclobber --gp MORE!): the opaque stand-in stays.
 void GetTrackInfo(CTrackInfo *out, CgsID id)
 {
     g_daSink[0] = (int)id;

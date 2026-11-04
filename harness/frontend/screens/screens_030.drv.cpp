@@ -44,6 +44,7 @@ void *volatile g_p30Escape2[] = { g_fe_467A28, g_feCaptionColour, &g_feColourSel
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall P30Utf8Sink(int a, const char *src) { g_ssSink[13] += *src + a; }
 PIN_FUNC(P30Utf8Sink);
+// esc416: cg1/string/utf8_real.h here changed no score in the TU: kept.
 void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);

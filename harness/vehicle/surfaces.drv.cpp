@@ -503,6 +503,8 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
     state->m_numCars++;
 }
 // 0x1A06F0 (this on the stack, ret 4), 0x1A0600 (this=EAX), 0x1A75A0 (this=ECX), 0x1A3970 (this=ESI, car=EAX, restart on the stack).
+// esc416: the real bodies (harness/world/trafficroute_real.h, plus a second call site) scored 131 -> 132 for
+// 0x114910: our Clear came out 0xC0 bytes with this=ESI (the game's is 0xEE, this=EAX), so the stand-ins stay.
 void CTrafficCar::Unlink() { CONV_STACK_THIS(); g_clob(2); }
 bool CTrafficRoute::Clear() { g_s += (int)this; g_clob(3); return true; }
 void CB3TrafficVehicle::Remove() { g_s <<= (int)this; g_clob(4); }   // esc356: shift count pins this=ECX

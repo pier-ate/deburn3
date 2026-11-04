@@ -112,19 +112,29 @@ def reads_of(ins):
     return r
 
 
+LIVE_REGS = set(XMM[1:])   # --gp adds ECX/EDX (esc416): an opaque stand-in kills them, a known leaf may not
+_GP32 = {'cl': 'ecx', 'ch': 'ecx', 'cx': 'ecx', 'dl': 'edx', 'dh': 'edx', 'dx': 'edx'}
+
+
 def live_across(ins, k):
-    """XMM1-7 registers read after the call at ins[k] before being written (straight-line scan up to the next
-    branch/call, 40 instructions). XMM0 is skipped: LTCG callees return floats in it."""
+    """XMM1-7 registers (plus ECX/EDX under --gp) read after the call at ins[k] before being written (straight-line
+    scan up to the next branch/call, 40 instructions). XMM0/EAX are skipped: LTCG callees return values in them."""
     live, dead = set(), set()
     for j in ins[k + 1:k + 41]:
         m = j.mnemonic
-        if m in ('ret', 'call') or m.startswith('j'):
+        # esc416: follow the fall-through path of a jcc (a read there still proves the value live at the call);
+        # stop at an unconditional jump, a return or the next call
+        if m in ('ret', 'call', 'jmp'):
             break
+        if m.startswith('j'):
+            continue
         for x in reads_of(j):
-            if x in XMM[1:] and x not in dead:
+            x = _GP32.get(x, x)
+            if x in LIVE_REGS and x not in dead:
                 live.add(x)
         try:
             _, w = j.regs_access()
+            # a partial write (mov cl, ..) does not kill the rest of ECX; only full 32-bit writes do
             dead |= {j.reg_name(x) for x in w}
         except capstone.CsError:
             pass
@@ -230,6 +240,8 @@ def main():
     ap.add_argument('--lib', action='store_true', help='also keep callees outside the LTCG regions (verdict LIB)')
     ap.add_argument('--out', default=os.path.join(ROOT, 'build', 'reports', 'xmmclobber.tsv'))
     a = ap.parse_args()
+    if a.gp:
+        LIVE_REGS.update(('ecx', 'edx'))
     want = {int(v, 0) for v in a.va}
     wcallee = {int(v, 0) for v in a.callee}
 
@@ -339,6 +351,10 @@ def main():
                 # stand-in that writes fewer, or fewer across one that writes more): the strongest rows.
                 verdict = 'FEWER' if xmiss and not xextra else 'MORE' if xextra and not xmiss else 'MIXED' if xm else 'GP'
                 strong = (verdict == 'FEWER' and len(ol_) > len(gl_)) or (verdict == 'MORE' and len(gl_) > len(ol_))
+                if a.gp and not strong:
+                    # esc416: the game keeps a register live across the call that our stand-in writes and the
+                    # game's callee does not (an opaque stand-in for a known leaf), or the reverse
+                    strong = bool((gl_ - ol_) & extra) or bool((ol_ - gl_) & miss)
                 if not in_ltcg(g):
                     # CRT/XAPI/D3D/RW callee: the game assumes the full set; ours is usually a CRT copy compiled
                     # without /GL (also full set to its callers) or a stand-in that rule 8 already shapes

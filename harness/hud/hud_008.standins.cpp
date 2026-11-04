@@ -40,7 +40,10 @@ void CSfxPlayer::PlayCountdownTick5(float left)
     }
 }
 // esc357: reading both id halves (audit DIFF:stack?, game stack[+4,+8]) was neutral (0x521F0 269).
-int FindTrackIndex(CgsID id) { g_sink521 = (int)id; return g_sink521; }
+// esc416: the game's 0x158640 writes eax,ecx,edx; this body wrote EAX only and 0x521F0 kept EDX across it
+// (xmmclobber --gp FEWER-live edx): CLOB_ECX/CLOB_EDX give it the game's set.
+#include "common/leafclob.h"
+int FindTrackIndex(CgsID id) { g_sink521 = (int)id; CLOB_ECX(); CLOB_EDX(); return g_sink521; }
 // esc230: CHudSprite::SetText/SetImage are __forceinline views of the CFeSprite members (hud/hudwidget.h).
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height, float scale,
                         unsigned char flags, float maxWidth, const CVec2 *pivot, const wchar_t *text)

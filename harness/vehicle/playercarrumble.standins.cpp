@@ -398,7 +398,8 @@ bool CWorldStream::QueryB(int slot, const void *a, void *b)
     return slot != 0;
 }
 
-// 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls).
+// 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
+// changed no score (0x11F890 417): kept opaque.
 void Orthonormalise(CMatrix *m)
 {
     g_clob(1);

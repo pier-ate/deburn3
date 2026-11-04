@@ -10262,6 +10262,42 @@ not reproduce: the two source copies differ by one register (`cmp esi,[mem]` vs 
   size/font but lineH/off re-read ctx->params (the game reloads after the scale2 copy; 206 -> 182); dropping `p`
   entirely was worse (245). Not universal, measure per function.
 
+## esc416: real leaf bodies for xmmclobber MORE rows: only live-across rows move (2026-11-04)
+
+A systemic pass over esc414's lever (put a MATCHing game leaf's real body in the driver instead of a `g_fp()`
+stand-in) and its mirror (give a stand-in the game's exact clobber set). 19 trials over 16 TUs, every TU
+re-scored whole (build/reports/esc416.txt has the table):
+
+- **Rows without a live-across difference never moved.** Real bodies with the game's exact size and convention
+  (Orthonormalise 0xFF270 + AbsVec 0xFF090: 0x2D5 bytes, matrix in ESI, in cameratuning, C_vt_003B1188, players,
+  playercarrumble; Utf8ToUnicode 0x1B2C60: 0x6A bytes, eax/edx, in screens_026, screens_030, online_002,
+  C_vt_003ABFAC, C_vt_003ABEBC; NormaliseLook 0x40AE0 in physics_002, C_vt_003B1188) changed no score at all:
+  in those callers nothing is held in a caller-saved register across the call, so the clobber set is unused.
+  One was worse (cameratuning: NormaliseLook real 0x15F5E0 1021 -> 1012 but 0x162440 83 -> 143). Don't apply
+  real bodies wholesale from MORE rows.
+- **The predictor is a register the game keeps live across the call** that the stand-in's set contradicts:
+  `(game_live - our_live) & extra` (MORE) or `(our_live - game_live) & missing` (FEWER). Small wins, all from
+  such rows: CRaceClock::Update 0x1B5AC0 real (+ApplyRate; game set has no ECX, ECX live) 0x15F10 424 -> 420;
+  SphereInFrustum 0x1B06E0 + NormaliseLook real (XMM6 live) 0x1A4710 1899 -> 1897; CLOB_ECX/CLOB_EDX in
+  FindTrackIndex's call-free stand-in (game writes eax,ecx,edx; ours kept EDX) 0x521F0 269 -> 266; the same in
+  AcquireSlot's (game ALL; ours kept ECX) 0x1674B0 493 -> 491. Live-across rows that did not move: Clear/Unlink
+  in surfaces (below), CurrentEvent 0x19A030 noinline (EDX live, 0x18F060 1880 -> 1881), WorldSectionAt
+  CLOB_XMM1-3 (0x105BD0 328, neutral), GetTrackInfo 0x1586F0 real in C_vt_003AB4D0 (XMM6 live, 0xDB4E0 1406, neutral).
+- **xmmclobber.py now finds those rows**: live-across follows a jcc's fall-through (it stopped at the first
+  branch, so most live values were missed: 10 -> 35 `!` rows with --gp), and `--gp` adds ECX/EDX (partial
+  cl/dx reads count) with `!` when a live register is in the extra/missing set. A live register INSIDE the game
+  callee's own set (e.g. `ecx` live after a callee that writes ecx) is a mis-scan (an address re-derived after
+  the call, an `edx:eax` return), not a lever.
+- **A real body is specialised by its harness context: check the `conv callee` line.** Clear 0x1A0600's real
+  body in surfaces' driver built 0xC0 bytes with this=ESI (the game's and traffic_003's: 0xEE, EAX), also with a
+  second exported call site against single-site specialisation (esc154); 0x114910 131 -> 132, reverted.
+- **Facility**: real-body headers under harness/ (`#include "<dir>/<name>_real.h"` in place of the stand-in;
+  keep in step with src/, as esc186's normaliselook_real.h / utf8_real.h): new
+  harness/cg1/timer/raceclock_real.h (used by gameobj), harness/world/trafficroute_real.h (Unlink + Clear; the
+  including driver defines g_trafficCars/g_laneCars/g_trafficSystem) and harness/net/orthonormalise_real.h
+  (Orthonormalise + AbsVec), the last two ready but unused after the trials above. A TU that `#include`s a whole
+  src file under `#define X X_real` (C_vt_003ABFAC.unicode.cpp) gets a real body by dropping the rename.
+
 ## esc415: per-arm tails, member-array views, fresh zero temporaries, exact-clobber stand-ins (2026-11-04)
 
 **Per-arm tails vs one shared tail.** C_vt_003AC150::Func_6A130 0x6A130's racer loop: `if (kind == 0 && has &&

@@ -47,6 +47,8 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
     g_tagFp();
 }
 bool CRaceProgress::EitherMet(CRaceProgress *other) { g_tagMet = (int)this + (int)other; g_tagFp(); return g_tagSink != 0; }
+// esc416: the real body (noinline; game set eax,ecx, xmmclobber --gp MORE!: the game keeps EDX across it) scored
+// 0x18F060 1880 -> 1881, so the opaque stand-in stays.
 int CScoreCombo::CurrentEvent() const { g_tagEvent = (int)this; g_tagFp(); return g_tagSink; }
 // esc352: convention DIFF (these build regs[ecx edx] xmm0 ret 0x18; the game's 0x1C1BF0/0x1C4EE0 style=EAX
 // text=EDX scale=EDI, height XMM2, ret 0x14) but kept: render2d_005's bodies over a game-body SetupFontText

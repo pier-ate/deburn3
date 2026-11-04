@@ -50,7 +50,7 @@ void CFrameTimer::Init(float stepMs, float maxBehindMs)
 }
 
 // 0x1B5AC0: this=ECX.
-void CRaceClock::Update() { g_fp(); g_sinkA = m_ticks; }
+#include "cg1/timer/raceclock_real.h"   // esc416: real Update/ApplyRate (game set has no ECX)
 typedef void (CRaceClock::*PFN_CRaceClock_Update)();
 PIN_METHOD(CRaceClock, Update, PFN_CRaceClock_Update);
 
