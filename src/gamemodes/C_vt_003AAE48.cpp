@@ -58,7 +58,15 @@ void C_vt_003AAE28::Init(int context, const CStateEntry *table, CStateClock *clo
     }
 }
 
-// FUNCTION: 0x00022f60 (NONMATCHING all stores and spills correct but our scheduler sinks the lea+ptr stores and bunches the constant stores (game keeps per-entry order, 2 spill slots vs our 5); tried: raw per-field order from the asm, int vs pointer base locals, loops for the 5 runs)
+static inline void InitLockEntry(CLock &l, int owner, int size, unsigned char *p)
+{
+    l.busy = 0;
+    l.owner = owner;
+    l.pad = size;
+    l.value = (int)p;
+}
+
+// FUNCTION: 0x00022f60 (NONMATCHING esc446 440 -> 382: the entries the game stores in per-entry order (1-5, 1E-20, 15, 144, 151, 149, 23) go through the inline InitLockEntry helper, which keeps each entry's stores together (raw stores get bunched by constant); left: the 7..14, 16..21, 24..33, 66..71 runs where the game shares a constant register and interleaves entries, and frame 8 vs 0x14; tried: raw per-field order from the asm, int vs pointer base locals, loops for the 5 runs, helper for EVERY entry (445: strict per-entry order everywhere), helper value-first (412), helper via a CLock temporary copy (1745))
 // Slot 0: allocates the three physical buffers and lays the lock table out over them. Entries
 // are {busy, owner, size, ptr} (the CLock view, starting at +4): owner -1 = anyone, 1 and 2 = the
 // two modes.
@@ -77,38 +85,14 @@ void C_vt_003AAE48::V00()
     L[0].value = (int)b0;
     L[0].owner = -1;
     L[0].pad = 0x180000;
-    L[1].busy = 0;
-    L[1].owner = -1;
-    L[1].pad = 0x41800;
-    L[1].value = (int)(b0 + 0x180000);
-    L[2].busy = 0;
-    L[2].owner = -1;
-    L[2].pad = 0x1000;
-    L[2].value = (int)(b0 + 0x1c1800);
-    L[3].busy = 0;
-    L[3].owner = -1;
-    L[3].pad = 0x5000;
-    L[3].value = (int)(b0 + 0x1c2800);
-    L[4].busy = 0;
-    L[4].owner = -1;
-    L[4].pad = 0x9800;
-    L[4].value = (int)(b0 + 0x1c7800);
-    m_lock1E.busy = 0;
-    m_lock1E.owner = -1;
-    m_lock1E.pad = 0x801c0;
-    m_lock1E.value = (int)(b0 + 0x1d1000);
-    m_lock1F.busy = 0;
-    m_lock1F.owner = -1;
-    m_lock1F.pad = 0x20000;
-    m_lock1F.value = (int)(b0 + 0x251200);
-    m_lock20.busy = 0;
-    m_lock20.owner = -1;
-    m_lock20.pad = 0x102000;
-    m_lock20.value = (int)(b0 + 0x271200);
-    L[5].busy = 0;
-    L[5].owner = -1;
-    L[5].pad = 0x8000;
-    L[5].value = (int)(b0 + 0x373200);
+    InitLockEntry(L[1], -1, 0x41800, b0 + 0x180000);
+    InitLockEntry(L[2], -1, 0x1000, b0 + 0x1c1800);
+    InitLockEntry(L[3], -1, 0x5000, b0 + 0x1c2800);
+    InitLockEntry(L[4], -1, 0x9800, b0 + 0x1c7800);
+    InitLockEntry(m_lock1E, -1, 0x801c0, b0 + 0x1d1000);
+    InitLockEntry(m_lock1F, -1, 0x20000, b0 + 0x251200);
+    InitLockEntry(m_lock20, -1, 0x102000, b0 + 0x271200);
+    InitLockEntry(L[5], -1, 0x8000, b0 + 0x373200);
     L[6].busy = 0;
     L[6].value = (int)(b0 + 0x37b600);
     L[6].owner = -1;
@@ -117,10 +101,7 @@ void C_vt_003AAE48::V00()
     m_lock1D.value = (int)b2;
     m_lock1D.owner = -1;
     m_lock1D.pad = 0x20c00;
-    L[15].owner = -1;
-    L[15].busy = 0;
-    L[15].pad = 0x20800;
-    L[15].value = (int)(b0 + 0x3a3600);
+    InitLockEntry(L[15], -1, 0x20800, b0 + 0x3a3600);
     L[7].owner = -1;
     L[7].busy = 0;
     L[8].owner = -1;
@@ -161,10 +142,7 @@ void C_vt_003AAE48::V00()
     L[142].pad = 645120;
     L[143].pad = 645120;
     L[143].value = (int)(b1 + 0x9d800);
-    L[144].busy = 0;
-    L[144].owner = 0;
-    L[144].pad = 0x20000;
-    L[144].value = (int)(b1 + 0x13b000);
+    InitLockEntry(L[144], 0, 0x20000, b1 + 0x13b000);
     L[146].busy = 0;
     L[146].owner = 0;
     L[146].value = (int)(b1 + 0x15b000);
@@ -181,14 +159,8 @@ void C_vt_003AAE48::V00()
     L[150].value = (int)(b1 + 0xcdb400);
     L[150].owner = 0;
     L[150].pad = 0x500000;
-    L[151].busy = 0;
-    L[151].owner = 0;
-    L[151].pad = 0x64000;
-    L[151].value = (int)(b1 + 0x11db400);
-    L[149].busy = 0;
-    L[149].owner = 0;
-    L[149].pad = 0x400;
-    L[149].value = (int)(b1 + 0xcdb000);
+    InitLockEntry(L[151], 0, 0x64000, b1 + 0x11db400);
+    InitLockEntry(L[149], 0, 0x400, b1 + 0xcdb000);
     L[16].value = (int)b1;
     L[16].busy = 0;
     L[16].pad = 645120;
@@ -217,10 +189,7 @@ void C_vt_003AAE48::V00()
     m_lock4[0].busy = 0;
     m_lock4[0].owner = 1;
     m_lock4[0].value = (int)(b1 + 0x3b1000);
-    L[23].busy = 0;
-    L[23].owner = 1;
-    L[23].pad = 0xd00000;
-    L[23].value = (int)(b1 + 0x431000);
+    InitLockEntry(L[23], 1, 0xd00000, b1 + 0x431000);
     L[24].value = (int)(b1 + 0x1131000);
     L[25].value = (int)(b1 + 0x1159000);
     L[26].value = (int)(b1 + 0x1181000);

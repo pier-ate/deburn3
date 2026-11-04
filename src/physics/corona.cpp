@@ -2715,7 +2715,7 @@ static __forceinline float FxRandAt(char *f)
     return (float)(unsigned)a * g_breakerRandScale;
 }
 
-// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z (NONMATCHING esc248: decompdecomp's body, 803 -> 486 (in ddc's own build 395, where the fx offsets are D_ symbols); left: the frame (0x98 vs 0xa8) and slot layout, the surface index as xor/mov dl/and 0xff, x87/SSE interleaving of the rng steps)
+// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z (NONMATCHING esc248: decompdecomp's body, 803 -> 486 (in ddc's own build 395, where the fx offsets are D_ symbols); left: the frame (0x98 vs 0xa8) and slot layout, the surface index as xor/mov dl/and 0xff, x87/SSE interleaving of the rng steps; esc446: `*(signed char *)..+0x190 & 0xFF` still movzx (486); the conv verdict's FxGlassSpray183140 DIFF is that callee's own body convention)
 // fx=EBX, car on the stack, ret 4. A car sliding on its roof/side: a scrape point on the ground
 // (when fast and upright), the spark / smoke / dust streaks along the movement (kinds 0, then 4 or 3),
 // the glass spray when it is hit from above hard (car+0x194 > 3500), then the body sparks and the cue sound.

@@ -35,6 +35,7 @@ void CB3TrafficVehicle::ReleaseRoute()
 }
 
 #include "world/trafficaxle.h"
+#include "core/conv.h"
 #include <math.h>
 #include "game/racers.h"                // g_raceState.numRacers / racers (0x73A19C / 0x73A1A8)
 extern const float g_trafficTypeLean[];                 // 0x003A5E74 (by CB3TrafficVehicle::m_type; -> +0x15C)
@@ -224,11 +225,26 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
     } while (t);
 }
 
-// FUNCTION: 0x001a8640 ?UpdateTrailerPosition@CB3TrafficVehicle@@QAEXXZ (NONMATCHING)
-// Differs: the game keeps the matrix pointer in a stack slot ([esp+0x14], spilled at entry) and derives the
-// first `at` pointer from it with `add esi,0x20` (frame slots +4 vs ours); ours keeps the matrix in ESI and
-// addresses [esi+0x20]. Prologue, hitch flag, vector maths and racer loop are the game's. Tried: m pointer
-// local, old/mid as assignment (movaps) copies, if/else flag chain, separate at pointers for the two stretches.
+// CTrafficAxle as the game's implicit copy sees it: the four edge-vertex shorts at +0x20 move as two dwords
+// (0x1A8A59-0x1A8A62). TODO(merge): world/trafficaxle.h could give m_quad that shape (a union) instead.
+struct __declspec(align(16)) SAxleCopy
+{
+    CVec4          pos;
+    CVec4          dir;
+    unsigned int   quad[2];
+    CVec4         *points;
+    short          point;
+    unsigned char  path;
+    unsigned char  driver;
+};
+
+// FUNCTION: 0x001a8640 ?UpdateTrailerPosition@CB3TrafficVehicle@@QAEXXZ (NONMATCHING esc446 522 -> 137)
+// esc446: CONV_EXPOSE(m) with m taken after the lead copies (the game spills m and derives `at` with
+// `add esi,0x20`: 522 -> 219), a CVec4 reference for ax[1].m_pos's xyz stores (217), the list caps
+// (BEHAVIOUR FIX, 188), m_10c re-read for the axle copy (184), the copy through SAxleCopy (dword quad moves, 137).
+// Left: CONV_EXPOSE makes ours reload m where the game reuses one load (3 extra `mov reg,[esp+0x14]`), at2/row1
+// pointer registers (ESI/EBX swapped), the byte copies in AL vs DL. Older tries: m pointer local, old/mid as
+// assignment (movaps) copies, if/else flag chain, separate at pointers for the two stretches.
 // Per frame: re-places a towed vehicle (this=EDI) behind the vehicle it follows (m_10c): the hitch point
 // is the lead's position plus its at row * m_134; the axles follow it, the frame is rebuilt from them, the
 // wheel roll angle advances and the racer distance lists are refreshed (the PS2 build's
@@ -246,12 +262,13 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
     else
         follow = false;
     CB3TrafficVehicle *p = (CB3TrafficVehicle *)m_10c;
-    CMatrix *m = &m_matrix;
     m_17a = p->m_17a;
     m_blink = p->m_blink;
     m_17b = p->m_17b;
     m_speed = p->m_speed;
     m_c8 = p->m_c8;
+    CMatrix *m = &m_matrix;
+    CONV_EXPOSE(m);
     if (!(m_17a & 1)) {
         CVec4 *at = &m->row[2];
         CVec4 old;
@@ -263,7 +280,8 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
         m->row[3] = Vec4Add(tgt, *at * m_138);
         {
             CVec4 t = Vec4Add(m->row[3], *at * m_14c);
-            ax[1].m_pos.x = t.x; ax[1].m_pos.y = t.y; ax[1].m_pos.z = t.z;
+            CVec4 &p1 = ax[1].m_pos;
+            p1.x = t.x; p1.y = t.y; p1.z = t.z;
         }
         if (!ax[1].Advance())
             ax[1].m_dir = p->m_matrix.row[1];
@@ -301,7 +319,7 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
     } else {
         *m = p->m_matrix;
         unsigned char drv = ax[1].m_driver;
-        ax[1] = *(CTrafficAxle *)((char *)p + 0x30);
+        *(SAxleCopy *)&ax[1] = *(SAxleCopy *)((char *)m_10c + 0x30);
         ax[1].m_driver = drv;
     }
     if (!(m_174 & 2)) {
@@ -312,9 +330,10 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
             float dist = d.Length();
             CB3TrafficSystem &w = g_trafficSystem;
             w.m_racerDist[r][m_index] = dist;
-            if (dist < 16.0f)
+            // esc446 BEHAVIOUR FIX: the game caps both lists (8 near cars, 25 AI candidates; 0x1A8B3D, 0x1A8B63).
+            if (dist < 16.0f && w.m_3635C[r] < 8)
                 w.m_362AE[r][w.m_3635C[r]++] = m_index;         // g_nearTraffic / g_numNearTraffic
-            if (dist < 100.0f)
+            if (dist < 100.0f && w.m_36356[r] < 25)
                 w.m_36218[r][w.m_36356[r]++] = m_index;         // g_aiNearCarIds / g_aiNearCarCount
             w.m_racerFlag[r][w.m_36350[r]++] = m_index;
         }

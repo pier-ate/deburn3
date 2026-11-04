@@ -11304,4 +11304,32 @@ No MATCH lost (corona 22/54, surfaces 19/37 before and after; 0x17F770 and 0x184
 5. Not reproduced (0x1C1CB0 FeTextRectsA, 409): the twin FeTextRectsB's `CVec2 ts = font->texSize` copy
    scores 422 here; named off/ext products 409; a named invWidth*size.x 417.
 
+## esc446: per-entry init helpers, spilled base pointers, member-typed struct copies (2026-11-05)
+
+1. Store order in long init sequences (0x22F60, C_vt_003AAE48::V00, the lock table). The game stores most
+   entries in order (busy, owner, size, ptr) while our raw member stores came out bunched by shared constant
+   (all the `edi` zero stores, then the `ebx` -1 stores). Writing the entries as calls to an inline helper
+   `InitLockEntry(CLock &l, int owner, int size, unsigned char *p)` keeps each call's stores together: with
+   the helper on entries 1-5 and 1E-20 only, the listing matched from the entry to +0x171 (440 -> 411); raw
+   runs of one entry between helper calls also kept their written order (L[0], L[6], 1D). The helper on
+   EVERY entry scored 445: the game interleaves entries 7..14, 16..21, 24..33 and 66..71 around a constant
+   it holds in a register (0x4800 in EAX, 0x9D800 in EBX), and helper calls never do that. Mixed (helper
+   where the game is per entry, raw where it interleaves) 382. A value-first helper 412; a helper copying a
+   `CLock t = {..}` temporary 1745 (block copy). Not solved: the interleaved runs, frame 8 vs 0x14.
+2. Spilled base pointer (0x1A8640 CB3TrafficVehicle::UpdateTrailerPosition). The game computes
+   `m = &m_matrix` after the five lead-field copies (`lea eax,[edi+0x70]; mov esi,eax; mov [esp+0x14],esi`)
+   and derives `at = &m->row[2]` as `add esi,0x20`, re-reading m from the slot later. Ours folded at into
+   [esi+0x20]. `CMatrix *m = &m_matrix; CONV_EXPOSE(m);` placed after the copies: 522 -> 219. The cost is a
+   reload of m per use where the game reuses one load (three extra rows left).
+3. Implicit struct copies move members by type. The game's `ax[1] = lead's axle` copies +0x20/+0x24 as
+   dwords, ours as four word moves (`unsigned short m_quad[4]` in world/trafficaxle.h). A file-local view
+   with `unsigned int quad[2]` for the copy: 184 -> 137. Re-reading `m_10c` for the copy source (the game's
+   `mov eax,[edi+0x10c]`) 188 -> 184.
+4. BEHAVIOUR FIX (0x1A8640): the near-traffic and AI-candidate appends are capped in the game
+   (`mov dl,[eax+0x649B3C]; cmp dl,8; jae` at 0x1A8B3D, `cmp dl,0x19` at 0x1A8B63), matching the array sizes
+   m_362AE[6][8] and m_36218[6][0x19]; the source wrote past them. 217 -> 188. Update 0x1A6B40 already had the
+   caps; InitaliseTrailerPosition 0x1A8220 has none in the game either (checked).
+5. Unsolved idiom: `xor edx,edx; mov dl,[car+0x190]; ...; and edx,0xff` for a byte table index (0x186030,
+   also 0x1807C0's kind). `*(signed char *)p & 0xFF` gives movzx like the unsigned form (486, unchanged).
+
 
