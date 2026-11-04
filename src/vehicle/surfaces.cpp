@@ -2919,7 +2919,7 @@ struct CBankObject
 
 #define BK(T, off) (*(T *)(bank + (off)))
 
-// FUNCTION: 0x00110AF0 ?EntityBankUpdate_110AF0@@YGXPAXM@Z (NONMATCHING ~450 diff lines; ours has push ebp/and esp,-8 frame and bank loaded from [ebp+8], game is frameless sub esp,0x224; tried: PIN_FUNC in driver, count reloads in the first loops)
+// FUNCTION: 0x00110AF0 ?EntityBankUpdate_110AF0@@YGXPAXM@Z (NONMATCHING score 315; esc438: the aligned-frame remark is stale, ours is frameless too (sub esp,0x21c vs the game's 0x224: one 8-byte slot short); the game re-forms `lea eax,[ebp+0xe5f0]` for each sweep loop and for qsort (ours keeps the sweep base in ESI), keeps `cur` in [esp+0x24] and loads *cur / active[k] as shorts before the movsx; tried: PIN_FUNC in driver, count reloads in the first loops, `short sa = *cur, sb = active[k]` locals (315))
 // Promoted from the MVP draft (behaviour unchanged). Suspect: the ALIGN_NEED stand-in of SpawnDebrisPiece makes this an aligned provider.
 void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
 {

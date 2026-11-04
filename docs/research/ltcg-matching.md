@@ -11102,4 +11102,36 @@ Read the game disassembly for each row before editing.
    the MAIN body as a forceinline helper, with the countdown left in the function (the helper form already
    tried had it the other way round).
 
+## esc438: dead sibling clamps, depth-0 wrapper definitions, folded `x*0.5+0.5` (2026-11-05)
+
+1. Dead computations the game keeps only partly. SFxBurstReq::Burst 0x186E70 has a game-only
+   `dot(vel,vel) -> [esp+0x14]; comiss [0x395D58 = 2500.0]; ja skip; sqrtss -> [esp+0x1C]` whose result is
+   never read. It is FxBurst182CB0's speed clamp (`float lenSq = LengthSq(v); float k; if (lenSq > 2500.0f)
+   k = 1.0f; else k = Sqrt(lenSq) * 0.02f;`) with k unused: written out verbatim, the dead `k = 1` and the
+   `* 0.02` vanish and only Sqrt's address-taken temporary store survives, exactly as in the game (331 -> 291).
+   Then in the same function: vel loaded with `vel.v = p->v` before the switch (game `movaps xmm1,[edx+0xb0]`;
+   the struct copy gave four dword moves): 225; the two splats through `vel * 1.15f` / `vel * 0.55f`
+   (CVec4::operator*(float): `movss [esp+k]; lea; movss; shufps`), full first: 179; `vb = Vec4Add(base,
+   extra * r)` (the game builds vb before the 2nd RandPointInRange call and keeps it in a slot): 156;
+   CONV_EXPOSE(vb): 153. Exposing base/pos/extra too was worse (175/175/156).
+2. One header inline out of line, others expanded. Func_10D490 0x10D490: the game calls CVec4::Dot
+   (0x13C60) for `dist` but expands the later Dot, Abs and the vector operators. playercarrumble's
+   esc265 form (wrapper at default depth, function under `#pragma inline_depth(1)`) changed nothing here:
+   the Dot was inlined into the wrapper's own body first. Defining the wrapper under
+   `#pragma inline_depth(0)` (so its body keeps the call) and the function under inline_depth(1) gives the
+   game's `mov ecx,row; lea eax,d; call 0x13C60` (350 -> 269). Remember: a `// FUNCTION:` comment binds to
+   the next definition, so put helpers above the comment (`symbol not found` otherwise).
+3. Same function: `x * 0.5f + 0.5f` is rewritten by VC as `(x + 1.0f) * 0.5f` (ours `addss [1.0]; mulss
+   [0.5]`, the game `mulss xmm3; addss xmm3` with 0.5 in XMM3): name the product (`float half = .. * 0.5f;
+   float k = half + 0.5f;`, 223 -> 211; the esc435 rule for another fold). A value the game keeps in its
+   stack slot and re-reads before each test (`movss xmm2,[esp+0x10]` after an fstp) = CONV_EXPOSE(a)
+   (265 -> 223). A global the game loads once into XMM1 before a branch chain = one local (269 -> 265).
+   `comiss 15,dist; jbe return` = `if (!(dist < 15.0f)) return;` (205 -> 202; `dist >= 15` lays out jae).
+4. Leads not solved: 0x10D490's k is computed before the `speed < g_flowTune[0]` test in the game (ours sinks
+   it into the if); 0x186E70's frame (0xe4 vs ours 0x94: the game keeps pos/base/extra in slots across
+   RandPointInRange, which clobbers only XMM0/XMM1); 0x173790's merged return tail (game after arm 1, arm 2
+   jumping back; IR-distinct copies via a named `float r` in either arm did not move it, 342);
+   0x1807C0's kind load (`xor edx,edx; mov dl,[..]; and edx,0xff` into EDI; `& 0xFF` and `(unsigned char)`
+   casts do not produce it; reading `wet` before `active` 351 -> 345).
+
 

@@ -490,15 +490,15 @@ typedef char CheckSize_SFxWheelRec[sizeof(SFxWheelRec) == 0xC0 ? 1 : -1];
 // The effects object's per-frame fields the wheel code reads.
 struct SFxWheelFx { char pad00[0x6457C]; float step; float vscale; };
 
-// FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCB3EffectsManager@@PAUSFxCrashCar@@HPBUCMatrix@@PAUSFxPoints@@_NC@Z (NONMATCHING structure/frame (0x84)/call order match; differs: the original keeps kind in EDI/sk in ESI/w in EBX and fx reloaded into EDI late (ours sk=ESI w=EBX but the XMM zero/vector registers are numbered differently), the three CVec4 slots are old=0x30 new=0x40 vel=0x50 (ours vel=0x30 old=0x40 new=0x50), and the first SpawnSparks call pushes the raw bool in EAX (ours movzx); tried: bool/int flag, shared e/d vector, local declaration order, SFxWheelRec field names)
+// FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCB3EffectsManager@@PAUSFxCrashCar@@HPBUCMatrix@@PAUSFxPoints@@_NC@Z (NONMATCHING structure/frame (0x84)/call order match; differs: the original keeps kind in EDI/sk in ESI/w in EBX and fx reloaded into EDI late (ours sk=ESI w=EBX but the XMM zero/vector registers are numbered differently), the three CVec4 slots are old=0x30 new=0x40 vel=0x50 (ours vel=0x30 old=0x40 new=0x50), and the first SpawnSparks call pushes the raw bool in EAX (ours movzx); tried: bool/int flag, shared e/d vector, local declaration order, SFxWheelRec field names; esc438: wet read before active 351 -> 345; the game loads kind as `xor edx,edx; mov dl,[ebx+0xb0]` plus a redundant `and edx,0xff` into EDI: `unsigned kind = w->kind & 0xFF` (351) and `(unsigned char)` cast (351) do not produce it)
 // Per-wheel crash effects: skid points for the surface the wheel runs on, then the colour fades
 // and the spark/smoke streaks along the wheel's last-frame path.
 void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int wheelIdx, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel)
 {
     SFxWheelFx *fx = (SFxWheelFx *)fxArg;
     SFxWheelRec *w = (SFxWheelRec *)((char *)car + 0x820) + wheelIdx;
+    bool wet = ((unsigned char *)car)[0x215] == 1;      // esc438: read before `active` as the game (351 -> 345)
     bool active = w->active;
-    bool wet = ((unsigned char *)car)[0x215] == 1;
     int kind = w->kind;                 // esc246 (ddc): int kind, vectors declared at first use
     CVec4 off;
     off.x = 0.0f;
@@ -2871,11 +2871,13 @@ void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
 struct SFxBurstList { char *base; int count; int next; int pad0C; float lastTime; };
 struct SFxBurstSet { SFxBurstList lists[4]; int head; char pad54[0xF0 - 0x54]; };
 
-// FUNCTION: 0x00186e70 ?Burst@SFxBurstReq@@QAEXPAUCB3EffectsManager@@@Z (NONMATCHING see build/attempts/0x186e70; best score 331)
+// FUNCTION: 0x00186e70 ?Burst@SFxBurstReq@@QAEXPAUCB3EffectsManager@@@Z (NONMATCHING esc438 331 -> 153: the dead speed clamp of FxBurst182CB0 written out (LengthSq/Sqrt, result unused: the game keeps Sqrt's address-taken store) 291; vel loaded with `.v` before the switch 225; full/base through CVec4::operator*(float) (address-taken splat) 179; vb = Vec4Add(base, extra * r) 156; CONV_EXPOSE(vb) 153. Left: the game keeps pos/base/extra in memory across RandPointInRange (frame 0xe4, ours 0x94; rangeA 0x90, rangeB 0x70, extra 0xe0); tried: CONV_EXPOSE of base 175 / pos 175 / extra 156 / extra+pos 162 / all three 179, hi/lo in their own block (no change); older attempts in build/attempts/0x186e70)
 void SFxBurstReq::Burst(CB3EffectsManager *fx)
 {
     CVec4 pos = rec->pos;
     int k;
+    CVec4 vel;
+    vel.v = ((const CVec4 *)((char *)g_slotCars[slot].car + 0xB0))->v;
     switch (rec->type) {
     case 0: case 3: case 5:
         k = 3;
@@ -2895,7 +2897,13 @@ void SFxBurstReq::Burst(CB3EffectsManager *fx)
     case 8:
         return;
     }
-    CVec4 vel = *(const CVec4 *)((char *)g_slotCars[slot].car + 0xB0);
+    // The speed clamp of FxBurst182CB0, its result unused (the game keeps Sqrt's address-taken temporary).
+    float lenSq = LengthSq(vel);
+    float speed;
+    if (lenSq > 2500.0f)
+        speed = 1.0f;
+    else
+        speed = Sqrt(lenSq) * 0.02f;
     CRandom *rng = (CRandom *)((char *)fx + 0x64558);
     CVec4 hi, lo;
     hi.x = 0.5f; hi.y = 0.5f; hi.z = 0.5f;
@@ -2908,18 +2916,10 @@ void SFxBurstReq::Burst(CB3EffectsManager *fx)
     SFxRandRange rangeB;
     rangeB.base = lo;
     rangeB.scale.v = _mm_sub_ps(hi.v, lo.v);
-    CVec4 base;
-    {
-        float part = 0.55f;
-        base.v = _mm_mul_ps(vel.v, _mm_set1_ps(part));
-    }
+    CVec4 full = vel * 1.15f;
+    CVec4 base = vel * 0.55f;
     CVec4 extra;
-    {
-        float whole = 1.15f;
-        CVec4 full;
-        full.v = _mm_mul_ps(vel.v, _mm_set1_ps(whole));
-        extra.v = _mm_sub_ps(full.v, base.v);
-    }
+    extra.v = _mm_sub_ps(full.v, base.v);
     SFxBurstSet *set = (SFxBurstSet *)((char *)fx + 0x39E10 + k * 0xF0);
     int n = 100;
     do {
@@ -2928,8 +2928,8 @@ void SFxBurstReq::Burst(CB3EffectsManager *fx)
         CVec4 p;
         p.v = _mm_add_ps(pos.v, q.v);
         float r = FxRand(rng);
-        CVec4 vb;
-        vb.v = _mm_add_ps(base.v, _mm_mul_ps(extra.v, _mm_set1_ps(r)));
+        CVec4 vb = Vec4Add(base, extra * r);
+        CONV_EXPOSE(vb);
         CVec4 u;
         u.v = RandPointInRange(rng, &rangeB).v;
         CVec4 v;

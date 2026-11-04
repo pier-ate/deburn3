@@ -195,7 +195,16 @@ bool __stdcall Func_10C5F0(SCrashTableInit *table)
     return true;
 }
 
-// FUNCTION: 0x0010d490 (NONMATCHING first draft: structure/callees/constants written from the disassembly; differs: the game calls CVec4::Dot (0x13C60) out of line for `dist` and keeps m in a stack slot, ours inlines it; rng is loaded at entry (game: just before the Float call); g_flowTune[3] is hoisted into XMM1 in the game; tried: CONV_STACK(rng), /d2 inliner thresholds (made it worse for the TU, removed); esc180: one Abs(a) test guarding both turn arms with m_steer re-read per use (462 -> 408), an x87-returning CRandom::Float stand-in (408 -> 350); best score 350)
+// The game calls CVec4::Dot (0x13C60) out of line for 0x10D490's `dist` only: under inline_depth(1) the header
+// inlines expand, the Dot inside this wrapper sits at depth 2 and stays a call (playercarrumble's WheelDot, esc265).
+#pragma inline_depth(0)
+static inline float FlowDot(const CVec4 *a, const CVec4 &b)
+{
+    return a->Dot(b);
+}
+
+#pragma inline_depth(1)
+// FUNCTION: 0x0010d490 (NONMATCHING first draft: structure/callees/constants written from the disassembly; differs: the game calls CVec4::Dot (0x13C60) out of line for `dist` and keeps m in a stack slot, ours inlines it; rng is loaded at entry (game: just before the Float call); g_flowTune[3] is hoisted into XMM1 in the game; tried: CONV_STACK(rng), /d2 inliner thresholds (made it worse for the TU, removed); esc180: one Abs(a) test guarding both turn arms with m_steer re-read per use (462 -> 408), an x87-returning CRandom::Float stand-in (408 -> 350); esc438: 350 -> 202: the first Dot through FlowDot (defined under inline_depth(0), so its own body keeps the call; the function under inline_depth(1)): 269; g_flowTune[3] in one `maxSteer` local: 265; CONV_EXPOSE(a) (the game re-reads a from its slot): 223; `half` named before `+ 0.5f` (else (x+1)*0.5): 211; speed = m_vel.w local and `r1 = Float() - 0.5f`: 205; `!(dist < 15)`: 202. Left: the game computes k before the `speed < g_flowTune[0]` test (ours sinks it into the if), 0.5 held in XMM3; the towed arm's r1 kept in a slot; best score 202)
 void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, float dt)
 {
     CONV_STACK(rng);
@@ -205,50 +214,54 @@ void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, flo
     CFlowCarView *target = (CFlowCarView *)mark->i4;
     if (target && car->m_follow == 1) {
         CVec4 d = Vec4Sub(Vec4Add(target->m_matrix->row[3], target->m_vel * 1.0f), m->row[3]);
-        float dist = m->row[2].Dot(d);
+        float dist = FlowDot(&m->row[2], d);
         float angle = SignedAngleAbout(&d, &m->row[2], &m->row[1]);
         if (angle > 180.0f)
             angle -= 360.0f;
         float a = (rng->Float() - 0.5f) * 10.0f + angle;
         float nv;
+        float maxSteer = g_flowTune[3];         // esc438: one load (the game keeps it in XMM1), 269 -> 265
+        CONV_EXPOSE(a);                         // esc438: the game keeps `a` in its stack slot (re-read per test): 265 -> 223
         if (dist < 15.0f) {
-            if (a > 0.0f && car->m_steer < g_flowTune[3])
+            if (a > 0.0f && car->m_steer < maxSteer)
                 nv = car->m_steer + g_flowTune[1];
-            else if (a < 0.0f && 0.0f - g_flowTune[3] < car->m_steer)
+            else if (a < 0.0f && 0.0f - maxSteer < car->m_steer)
                 nv = car->m_steer - g_flowTune[1];
             else
                 nv = car->m_steer * 0.95f;
         } else if (Abs(a) > 10.0f) {
-            if (a > 0.0f && 0.0f - g_flowTune[3] < car->m_steer)
+            if (a > 0.0f && 0.0f - maxSteer < car->m_steer)
                 nv = car->m_steer - g_flowTune[2];
-            else if (a < 0.0f && car->m_steer < g_flowTune[3])
+            else if (a < 0.0f && car->m_steer < maxSteer)
                 nv = car->m_steer + g_flowTune[2];
             else
                 nv = car->m_steer * 0.95f;
         } else
             nv = car->m_steer * 0.95f;
         car->m_steer = nv;
-        float k = (g_flowTune[3] - Abs(nv)) / g_flowTune[3] * 0.5f + 0.5f;
-        if (car->m_vel.w < g_flowTune[0]) {
-            float lim = g_flowTune[0] - car->m_vel.w;
+        float half = (maxSteer - Abs(nv)) / maxSteer * 0.5f;   // esc435: named, else VC folds to (x + 1) * 0.5
+        float k = half + 0.5f;
+        float speed = car->m_vel.w;
+        if (speed < g_flowTune[0]) {
+            float lim = g_flowTune[0] - speed;
             float add = k * 0.5f;
             if (lim < add)
                 add = lim;
             CVec4 v = car->m_up;
-            v = v * (add + car->m_vel.w);
+            v = v * (add + speed);
             ((CVehicle *)car)->SetVelocity(v);
         }
         if (mark->b9)
             return;
         if (car->m_towed) {
-            if (dist >= 15.0f)
+            if (!(dist < 15.0f))                // the game's `comiss 15,dist; jbe` (202; `dist >= 15` 205)
                 return;
             car->m_follow = 0;
             mark->i4 = 0;
-            float r1 = rng->Float();
+            float r1 = rng->Float() - 0.5f;
             float r2 = rng->Float();
             float f = r2 * 0.4f;
-            if (r1 - 0.5f < 0.0f)
+            if (r1 < 0.0f)
                 f = f * -1.0f;
             ((CSlotCar *)car->m_towed)->Func_125100(0x40, f, ((CFlowCarView *)car->m_towed)->m_matrix);
             mark->b9 = true;
@@ -298,6 +311,7 @@ void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, flo
         }
     }
 }
+#pragma inline_depth()
 
 // FUNCTION: 0x0010d9e0
 void __stdcall Func_10D9E0(const CVec4 *box, int *edge, int *quadrant, const CVec4 *pt)
