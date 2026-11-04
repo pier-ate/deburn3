@@ -49,7 +49,10 @@ static __forceinline void SetPromptBar(int textId, int style)
     g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, style, false);
 }
 
-// FUNCTION: 0x00087600 (NONMATCHING esc389 BEHAVIOUR FIX: the row bits come from 0x463C9C (g_frontEndRequest+0x24, the game's only reader), not m_1c (+0x1C); score 161 unchanged (absolute addresses are masked). register allocation: the game keeps zero in EBX, count in EDX, mask bit in ESI and the item pointer EDI+0xD, rematerialising EDI+8; ours hoists const 8 into EBX, spills the bit and caches EDI+8 in EBP; tried: index vs pointer walk, per-arm duplicated stores, merged tails)
+// FUNCTION: 0x00087600 (NONMATCHING esc389 BEHAVIOUR FIX: the row bits come from 0x463C9C (g_frontEndRequest+0x24, the game's only reader), not m_1c (+0x1C); score 161 unchanged (absolute addresses are masked). register allocation: the game keeps zero in EBX, count in EDX, mask bit in ESI and the item pointer EDI+0xD, rematerialising EDI+8; ours hoists const 8 into EBX, spills the bit and caches EDI+8 in EBP; tried: index vs pointer walk, per-arm duplicated stores, merged tails; esc409 161 -> 155: no `items` local (the
+// cast at every use, also in the Setup calls, where the game rematerialises `lea edx,[edi+8]`): the bit is back in a
+// register; left: ours hoists the constant 8 into EBX (zero in EDX, the game EBX), so it saves EBP too and adds a
+// push ecx alignment pad, and the item pointer is biased to +0xC (game +0xD))
 // Rebuilds the prompt list from the rows the front end shows (g_frontEndRequest+0x24 bits 1, 2,
 // 4 and 8: one list entry each) and re-lays out the vertical menu (the help bar decides its place).
 void CMaskScreenView::Func_87600(bool flag)
@@ -57,7 +60,6 @@ void CMaskScreenView::Func_87600(bool flag)
     if (!m_4b)
         return;
 
-    CMenuItem *items = (CMenuItem *)&m_pad08[0];
     int count = 0;
     for (unsigned bit = 1; bit < 0x10; bit <<= 1) {
         switch (g_frontEndRequest.m_24 & bit) {  // esc389: 0x463C9C (+0x24), not m_1c
@@ -65,53 +67,53 @@ void CMaskScreenView::Func_87600(bool flag)
             continue;
         case 1:
             if (g_fe_463D49 && g_fe_463D4A) {
-                items[count].text = g_textBank->strings[0x2C6C / 4];
-                items[count].enabled = false;
-                items[count].highlight = false;
+                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0x2C6C / 4];
+                ((CMenuItem *)m_pad08)[count].enabled = false;
+                ((CMenuItem *)m_pad08)[count].highlight = false;
                 m_pad2c[count] = 2;
             } else {
-                items[count].text = g_textBank->strings[0xDA4 / 4];
-                items[count].enabled = false;
-                items[count].highlight = false;
+                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0xDA4 / 4];
+                ((CMenuItem *)m_pad08)[count].enabled = false;
+                ((CMenuItem *)m_pad08)[count].highlight = false;
                 m_pad2c[count] = 2;
             }
             break;
         case 2:
             if (g_fe_463D49) {
-                items[count].text = g_textBank->strings[0x271C / 4];
-                items[count].enabled = false;
-                items[count].highlight = false;
+                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0x271C / 4];
+                ((CMenuItem *)m_pad08)[count].enabled = false;
+                ((CMenuItem *)m_pad08)[count].highlight = false;
                 m_pad2c[count] = 8;
             } else {
-                items[count].text = g_textBank->strings[0xDA8 / 4];
-                items[count].enabled = false;
-                items[count].highlight = false;
+                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0xDA8 / 4];
+                ((CMenuItem *)m_pad08)[count].enabled = false;
+                ((CMenuItem *)m_pad08)[count].highlight = false;
                 m_pad2c[count] = 8;
             }
             break;
         case 4:
             if (g_fe_463D49) {
-                items[count].text = g_textBank->strings[0x2720 / 4];
-                items[count].enabled = false;
-                items[count].highlight = false;
+                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0x2720 / 4];
+                ((CMenuItem *)m_pad08)[count].enabled = false;
+                ((CMenuItem *)m_pad08)[count].highlight = false;
                 m_pad2c[count] = 7;
             } else {
-                items[count].text = g_textBank->strings[0xDAC / 4];
-                items[count].enabled = false;
-                items[count].highlight = false;
+                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0xDAC / 4];
+                ((CMenuItem *)m_pad08)[count].enabled = false;
+                ((CMenuItem *)m_pad08)[count].highlight = false;
                 m_pad2c[count] = 7;
             }
             break;
         case 8:
             if (g_fe_463D4E) {
-                items[count].text = g_textBank->strings[0xE98 / 4];
-                items[count].enabled = false;
-                items[count].highlight = false;
+                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0xE98 / 4];
+                ((CMenuItem *)m_pad08)[count].enabled = false;
+                ((CMenuItem *)m_pad08)[count].highlight = false;
                 m_pad2c[count] = 0xB;
             } else {
-                items[count].text = g_textBank->strings[0xDB0 / 4];
-                items[count].enabled = false;
-                items[count].highlight = false;
+                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0xDB0 / 4];
+                ((CMenuItem *)m_pad08)[count].enabled = false;
+                ((CMenuItem *)m_pad08)[count].highlight = false;
                 m_pad2c[count] = 0xB;
             }
             break;
@@ -125,9 +127,9 @@ void CMaskScreenView::Func_87600(bool flag)
     list->pos = 0;
     list->count = (unsigned short)count;
     if (flag)
-        g_widgetMgr.m_w0AC4.Setup(84.0f, 340.0f, 30.0f, 40.0f, list, items, false, 150.0f, false);
+        g_widgetMgr.m_w0AC4.Setup(84.0f, 340.0f, 30.0f, 40.0f, list, (CMenuItem *)&m_pad08[0], false, 150.0f, false);
     else
-        g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, items, false, 400.0f, false);
+        g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, (CMenuItem *)&m_pad08[0], false, 400.0f, false);
     RefreshButtons();
 }
 

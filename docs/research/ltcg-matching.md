@@ -10063,3 +10063,28 @@ a payload store loop (197) fully unrolls through one register; CNetSession::Func
 hoists `mov dl,1` and tests `test byte [m],dl` / clears `and byte [m],0xfe` in memory (untried lead: the test
 written against a non-constant mask variable).
 
+## esc409: one local per index offset (rematerialised, not folded); escaped globals keep a store first (2026-11-04)
+
+**An index the game computes as `lea ecx,[reg+k]; shl ecx,4; lea edx,[ecx+base+4]` (the +k NOT folded into the
+displacement) is a named local `int layerK = layer + k;`, one per offset.** CB3VOptionsSelectComponent::Release
+0xF0910 (src/frontend/widgets/C_vt_003AB4C8.cpp) frees four item columns on layers +1..+4 through the inlined
+FeFree (`&m_layers[layer].blocks`, 16-byte elements). Written as `FreeInline(p, layer + 1)` MSVC folds the +1 into
+the address (`shl; lea [ecx+edx+0x14]`) and, with nothing to hold, homes this/layer differently (this=EBP); with
+`int layer1 = layer + 1, layer2 .., layer3 .., layer4 ..;` declared at the top, the spilled one (layer2) gets its
+stack slot and the others are REMATERIALISED from the layer register at each use as `lea ecx,[ebp+k]`, which is
+the game's code, and this goes back to EDI: 164 -> 20. Shift arithmetic in a local copy of the helper
+(`(char *)m_layers + (layer << 4)`) still folds (164, tested). The game's E3980 sibling (`rowLayer*16` hoisted,
++4 in the loop lea) is a related but different case (90, untested with this form).
+
+**A plain global the game loads AFTER a member store (`mov [edi+0xa],bl` then `mov eax,[g]`) while ours hoists
+the load above the store is address-taken in the game:** escape it in the driver
+(`void *volatile g_escape4C8[] = { &g_feScreenPhase };`, the same as C_vt_003AB480.drv.cpp); then put the store
+right after the first statement the game schedules before it (`int layer = m_layer; m_active = false;`): 20 -> 4.
+
+Negative results: CSurfaces Func_114730 0x114730: `do { if (!(mask & bit)) break; bit <<= 1; } while (++i < 16);`
+is the game's loop shape but moves slot ESI -> EBX (196 vs 159 kept); `while (i < 16 && (mask & bit))` unrolls.
+SampleLight 0x19D400: `(c-a)*v + ((b-a)*u + a)` builds the same code as base/s/t temps. CastWheelRay 0x123790:
+`this` on the stack in ours is body-driven (driver entry removal and the caller's CONV_STACK_THIS: no change).
+CMaskScreenView::Func_87600 0x87600: dropping the `items` pointer local (cast at each use) frees the bit register
+(161 -> 155); the hoisted constant 8 (EBX) is left.
+

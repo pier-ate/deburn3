@@ -2261,7 +2261,7 @@ void CVehicle::Func_119D60(int arg)
 // sequences and the call match; the game homes this/id/i in ESI/EDI/EBX (ours EBX/ESI/EDI), keeps the 0x40 tri offset
 // in memory only (ours caches it in EDX, so `ok` spills), and loads the id as xor edx,edx/mov dl/and edx,0xff (ours
 // movzx; same unsolved idiom as 0x11FFA0); tried: __stdcall free function (same body), skip flag, locals at the top,
-// count re-read in the loop test, tri pointer/CMatrix local, short/ushort/uchar id forms)
+// count re-read in the loop test, tri pointer/CMatrix local, short/ushort/uchar id forms; esc409: score 164 and `this` now arrives on the STACK in ours (ret 0x14; game ESI, ret 0x10): not the driver (HarnessEntry62 removed: no score changes) and not Func_1239C0's CONV_STACK_THIS (removed: no change), so the body decides; the game keeps `ok` in CL, i*0x40 in [esp+0xc], and re-reads [esi+0x200] for the tri pointer where ours reuses cl)
 // this=ESI, four stack arguments, ret 0x10 (caller 0x123CEF, CVehicle::Func_1239C0).
 // Casts top -> bottom through the car's contact triangles (+0x200); keeps the nearest hit (index, distance along the
 // segment in metres). While the car is driven (+0x215 in 1..3) only road surfaces (ids 0..20, 0x26) count; a crashed

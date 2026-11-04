@@ -97,6 +97,8 @@ void CGt2dFrame::FreeChildren() { g_sink[6] = (int)this; g_clob(); }
 typedef void (CGt2dFrame::*PFN_FreeKids4C8)();
 PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids4C8);
 int g_feScreenPhase;
+// esc409: address-taken in the game (LTCG keeps 0xF0910's load after the m_active store), as in C_vt_003AB480.drv.cpp.
+void *volatile g_escape4C8[] = { &g_feScreenPhase };
 void CB3VSelectComponent::Slot0(int arg) { g_sink[7] = arg; }
 void CB3VSelectComponent::Release() { g_sink[8] = 1; }
 
