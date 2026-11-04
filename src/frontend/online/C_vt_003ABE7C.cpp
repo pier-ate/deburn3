@@ -821,7 +821,14 @@ static __forceinline void JoinFormatWithText(const UTF16 *const *text, const UTF
     FormatWithText(text, fmt, dst);
 }
 
-// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (NONMATCHING best score 140; esc151: the text box in the join-result arm calls SetupTextBox through m_30 as BuildText does, 144 -> 140)
+// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (NONMATCHING best score 109 (95 with the old opaque 0x1B81B0 stand-in); esc151: the text box in the join-result arm calls SetupTextBox through m_30 as BuildText does, 144 -> 140)
+// esc410 (140 -> 109): the GetPads loops as `bool pressed = false; if (p) pressed = .. != 0; if (pressed)` (the
+// game's setne/test, as C_vt_003ABE14), 140 -> 97; the help text as one SetText call per arm (the game's three
+// arms load into EAX/ECX/EDX and share the push tail), 97 -> 95; 0x1B81B0's stand-in a pinned (this=ECX) leaf that
+// keeps ECX (the game's `mov edi,ecx` after the call) plus JoinEntry's request store order a,b,c,name,password.
+// Left: the FormatWithText load order (as 0x9E880, its +2 bytes shift every jump), `oldPos` in EAX vs EDX, and the
+// request.b store one slot early. Tried here: ternary SetText argument (same), cursor declared before oldPos (same),
+// store orders a,b,password,c,name (117) and the original a,password,b,c,name (121 with the pinned stand-in).
 // Per-frame update of the online game list screen (vtable slot 0). Only runs in front-end phase 5.
 // m_state: 0 browsing the list, 1 waiting for the join result, 2 closing (after "back"),
 // 3 starts the join (password entered), 4 the search text box, 5 the password dialog.
@@ -949,14 +956,12 @@ void COnlineScreen3ABE7C::Slot0()
         g_sfx.Func_141400();
         {
             unsigned char flags = RawAt<unsigned char>(this, 0x162C + cursor->pos * 0x48);     // m_listA[pos].flags
-            const UTF16 *text;
             if (((flags & 0x10) && g_fe_4D617E) || ((flags & 0x20) && !g_fe_4D617E))
-                text = g_textBank->strings[0x1BC / 4];
+                g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x1BC / 4], false, true, 80.0f);
             else if (g_fe_4D617E)
-                text = g_textBank->strings[0x2C9C / 4];
+                g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x2C9C / 4], false, true, 80.0f);
             else
-                text = g_textBank->strings[0x2CA0 / 4];
-            g_widgetMgr.m_w0D08.SetText(text, false, true, 80.0f);
+                g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x2CA0 / 4], false, true, 80.0f);
         }
         {
             int pos = RawAt<unsigned short>(this, 0x1AF8);
@@ -1037,10 +1042,10 @@ void COnlineScreen3ABE7C::Slot0()
             request.slot = id;
             g_netSession.Func_1B7AB0(id);
             request.a = g_fe_463B70;
-            request.password = (const char *)this + 0x15A4;
             request.b = g_fe_463B74;
             request.c = 0;
             request.name = (const char *)this + 0x15C4;
+            request.password = (const char *)this + 0x15A4;
             request.callbackA = NetSessionLobbyCallbackA;
             request.userA = &g_netSession;
             request.callbackB = NetSessionLobbyCallbackB;
@@ -1177,7 +1182,10 @@ void COnlineScreen3ABE7C::Slot0()
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
-            if (p && p->menu.rep[14].pressed) {
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[14].pressed != 0;
+            if (pressed) {
                 dlg.SelectPage3();
                 g_sfx.PlayKbSelect();
                 return;
@@ -1186,7 +1194,10 @@ void COnlineScreen3ABE7C::Slot0()
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             CPad *p = pads[i];
-            if (p && p->menu.rep[15].pressed) {
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[15].pressed != 0;
+            if (pressed) {
                 g_sfx.PlayKbSelect();
                 dlg.SelectPage4();
                 return;

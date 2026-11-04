@@ -10088,3 +10088,41 @@ SampleLight 0x19D400: `(c-a)*v + ((b-a)*u + a)` builds the same code as base/s/t
 CMaskScreenView::Func_87600 0x87600: dropping the `items` pointer local (cast at each use) frees the bit register
 (161 -> 155); the hoisted constant 8 (EBX) is left.
 
+## esc410: member displacement folded into a scaled index; inline pops that return 0; bool locals (2026-11-04)
+
+**A field displacement folded INTO the scaled index** (`lea edx,[ebx+ebx*2+0x21]; mov eax,[esi+edx*4]`, no
+displacement) is a pointer table indexed from `this` with the constant inside the index:
+`((CFeSpriteDef **)this)[band * 3 + 0x21]` (0x84 = 0x21*4). Every struct or array form off a `this+0x80` base
+(`bands[band].bar` on a `SGoalBand *`, a flat `CFeSpriteDef **bands = &Raw<..>(0x80); bands[band * 3 + 1]`)
+folds the constant into the displacement (`lea edx,[ebx+ebx*2]; mov eax,[esi+edx*4+0x84]`). The same function's
+`[esi+edx*4+0x80]` icon read stays a struct/array read (C_vt_003AB520::Slot0 0xEA220 145 -> 110). The mirror of
+esc409 (+k kept outside the scale = a named `layer + k` local).
+
+**Two induction variables in a short scan** (`cmp byte [eax],0; inc ecx; inc eax`) come from the index form
+`g_savedGoalMet[n * 5 + i]`; the hand-written pointer walk (`for (; i < 5; i++, met++) if (!*met)`) is the one
+that collapses to `[eax+ecx]` (0xEA220 107 -> 100). A `char` local the game tests as `test cl,cl` and compares
+as `movsx edi,cl` is `char`, not `int` (110 -> 107). A by-value `CVec2(w + 1, w + 1)` the game builds (and
+spills) BEFORE an earlier statement's stores is a named local declared above that statement (100 -> 52).
+
+**An inline pop that returns 0** (`cmp eax,ebx; jne L; xor eax,eax; jmp tail` with the found block already in
+EAX) is its own `static __forceinline CFeBlock *Take(list) { if (!block) return 0; ...; return block; }`: the
+explicit `return 0` re-zeroes EAX, where one inline with `if (block) {...}` around the unlink falls through with
+no zeroing. Keep the list head in a local (`CFeBlock *used = list->used;`, no re-read after the block->next
+store) and the empty test first (`if (!used) block->next = 0; else {..}`): Rebuild 0xDD250 154 -> 96 -> 74.
+
+**`setne al; test al,al; jne` inside a pad scan** = `bool pressed = false; if (p) pressed = p->rep[n].pressed != 0;
+if (pressed) ...` (as C_vt_003ABE14.cpp's matching loops), not `if (p && p->rep[n].pressed)` (Slot0 0x9D580
+140 -> 97). Three if/else arms that each load a string into EAX, ECX, EDX in turn and share one push tail = one
+call per arm (`if (..) F(a, ..); else if (..) F(b, ..); else F(c, ..);`), not a `text` local or a ternary
+argument (97 -> 95).
+
+**A stand-in whose game body keeps a caller register** (xmmclobber --gp: 0x1B81B0 game clobbers eax/edx only;
+the caller's `mov edi,ecx` after the call): a register-only leaf loop that reads `this` each iteration (so ECX is
+not strength-reduced into a pointer) plus `PIN_METHOD` so LTCG keeps `this` in ECX (unpinned, the body moves
+`this` to EAX/EDX and a sibling MATCH is lost). Faithful but score-neutral here (95 -> 109 overall, because the
+2-byte `mov edi,ecx` shifts every later jump while the FormatWithText difference is left).
+
+Negative results: eatos 0x8E8D0 moving the `badmail:` block after `check:`/return in source builds identical code
+(block order is the compiler's); C_vt_003AB4D0 0xDD250 a `*(short *)(this + 0x252) = 12` store (other type than
+the `unsigned short &Count()` read) still forwards 12 into the loop guard.
+

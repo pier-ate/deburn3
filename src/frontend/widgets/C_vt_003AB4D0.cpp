@@ -596,23 +596,32 @@ static __forceinline void FreeEntryBlock(void *mem, int layer)
         block->next->prev = block;
     list->heap->freeList = block;
 }
+// esc410: the block pop is its own inline returning 0 when the free list is empty (the game's
+// `xor eax,eax; jmp` null arm before `add eax,8`), with the list head kept in a local (no re-read
+// after the block->next store).
+static __forceinline CFeBlock *TakeEntryBlock(CFeBlockList *list)
+{
+    CFeHeap *heap = list->heap;
+    CFeBlock *block = heap->freeList;
+    if (!block)
+        return 0;
+    heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlock *used = list->used;
+    if (!used) {
+        block->next = 0;
+    } else {
+        block->next = used;
+        used->prev = block;
+    }
+    list->used = block;
+    return block;
+}
+
 static __forceinline CFeSpriteDef *AllocEntryBlock(int layer, int parent)
 {
-    CFeHeap *heap = g_feTexDict.m_layers[layer].blocks.heap;
-    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
-    CFeBlock *block = heap->freeList;
-    if (block) {
-        heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        if (list->used) {
-            block->next = list->used;
-            list->used->prev = block;
-        } else {
-            block->next = 0;
-        }
-        list->used = block;
-    }
+    CFeBlock *block = TakeEntryBlock(&g_feTexDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -1723,7 +1732,11 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     return true;
 }
 
-// FUNCTION: 0x000dd250 ?Rebuild@CB3SatNavComponent@@QAEXXZ (NONMATCHING prologue, first free loop, dead region switch and stack slots match; the second loop (build twelve entries): the game keeps its entry guard `cmp word [this+0x252],0; jbe` (count read back from memory after the 0xC store) while ours folds 12 > 0 and drops the guard, which shifts everything after it; tried: byte stores of the count (worse), shared loop index declared first and unsigned sel (these fixed the slots), CVec4 dead local for the `and esp,-16` frame)
+// esc410 (154 -> 74): AllocEntryBlock's pop is its own inline TakeEntryBlock returning 0 on an empty free
+// list (the game's `xor eax,eax; jmp` arm) with list->used in a local and the empty test first. Left: the
+// second loop's entry guard (below; a signed-short store `*(short *)(this+0x252) = 12` still forwards) and the
+// third loop's guard exit reusing eax=6 (ours duplicates the exit).
+// FUNCTION: 0x000dd250 ?Rebuild@CB3SatNavComponent@@QAEXXZ (NONMATCHING best score 74; prologue, first free loop, dead region switch and stack slots match; the second loop (build twelve entries): the game keeps its entry guard `cmp word [this+0x252],0; jbe` (count read back from memory after the 0xC store) while ours folds 12 > 0 and drops the guard, which shifts everything after it; tried: byte stores of the count (worse), shared loop index declared first and unsigned sel (these fixed the slots), CVec4 dead local for the `and esp,-16` frame)
 // Rebuilds the entry sprites: frees every entry's blocks, builds all twelve entries fresh (so
 // their bars are set up), then frees the extra six again and restores the selection.
 void CB3SatNavComponent::Rebuild()

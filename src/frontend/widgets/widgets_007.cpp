@@ -219,7 +219,16 @@ extern float g_fe_571BAC;               // 0x00571BAC
 // whose colour fades and the label.
 struct SGoalBand { CFeSpriteDef *icon, *bar, *label; };
 
-// FUNCTION: 0x000ea220 ?Slot0@C_vt_003AB520@@UAEXH@Z (NONMATCHING)
+// FUNCTION: 0x000ea220 ?Slot0@C_vt_003AB520@@UAEXH@Z (NONMATCHING best score 52)
+// esc410 (145 -> 52): the bar colour stores index the sprite pointers from `this` (`lea edx,[ebx+ebx*2+0x21];
+// mov eax,[esi+edx*4]`: the 0x84 displacement folded into the index, which a struct/array access off a
+// this+0x80 base never produces) 145 -> 110; `char cur` (the game tests `cl` and compares `movsx edi,cl`)
+// 110 -> 107; the goal-met scan in index form (the game's two induction variables come from
+// g_savedGoalMet[n * 5 + i], not a pointer walk) 107 -> 100; the outro's size CVec2 built before the pos
+// store 100 -> 52. Left: t in XMM4 vs ours XMM2 (limits XMM2/3 vs XMM3/4), the al/edi load order before
+// FindGoalSlot, and the intro angle copies g into XMM1 (`nt * g * 180` gets nt*g first only as
+// `angle = nt; angle *= g;`, still a copy). Tried here: flat bands[band*3+1] off a this+0x80 pointer (folds,
+// 145), `nt = t + dt` (same), `g * nt * 180` (same).
 // Structure, calls, jump table, frame class and the band/sprite loads agree; differs in XMM homes (the game
 // keeps the old time in XMM4, the two limits in XMM2/XMM3 and loads the frame time as a memory operand;
 // ours XMM2/XMM3/XMM4 and loads it first), the frame is 0x28 vs 0x24 (f lives at [esp+0xc] in the game),
@@ -259,7 +268,7 @@ void C_vt_003AB520::Slot0(int arg)
                 if (g_fe_571B7C > nt) {
                     float angle = (nt - g_fe_571B78) * g_fe_571B00 * 720.0f * g_k3A1248;
                     f = (1.0f - Cos(angle)) * 0.5f;
-                    bands[band].bar->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
+                    ((CFeSpriteDef **)this)[band * 3 + 0x21]->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
                 } else {
                     if (g_fe_571B7C >= t)
                         g_sfx.Func_142480();
@@ -267,15 +276,14 @@ void C_vt_003AB520::Slot0(int arg)
                     CFeImageCtx *img = (CFeImageCtx *)((char *)bands[band].icon + 0x20);
                     img->texture = g_feTexture46468C[3];
                     img->palette = 0;
-                    bands[band].bar->colour.v = g_fe_5578B0.v;
-                    int cur = Raw<char>(0x10D);
+                    ((CFeSpriteDef **)this)[band * 3 + 0x21]->colour.v = g_fe_5578B0.v;
+                    char cur = Raw<char>(0x10D);
                     Raw<float>(0x100) = 0.0f;
                     if (cur >= Raw<int>(0x64) * 5 + 5 || cur < 0) {
                         Raw<char>(0x10D) = -1;
-                        int i = 0;
-                        const bool *met = &g_savedGoalMet[Raw<int>(0x64) * 5];
-                        for (; i < 5; i++, met++) {
-                            if (!*met)
+                        int i;
+                        for (i = 0; i < 5; i++) {
+                            if (!g_savedGoalMet[Raw<int>(0x64) * 5 + i])
                                 break;
                         }
                         if (i < 5 && !g_fe_4A1D44) {
@@ -307,9 +315,10 @@ void C_vt_003AB520::Slot0(int arg)
             }
             float w = v * 0.04f;
             CGt2dFrame *node = Raw<CGt2dFrame *>(0xD4);
+            CVec2 size(w + 1.0f, w + 1.0f);     // matching: built before the pos store (esc410)
             node->pos = CVec2(w * -320.0f, w * -240.0f);
             node = Raw<CGt2dFrame *>(0xD4);
-            node->size = CVec2(1.0f + w, 1.0f + w);
+            node->size = size;
         }
         break;
     }

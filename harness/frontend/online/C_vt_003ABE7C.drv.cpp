@@ -118,7 +118,17 @@ void CNetSession::Func_1B7AB0(int id)
     g_onlSink[6] = id;
 }
 // 0x1B81B0 CNetSession::Func_1B81B0: this=ECX.
-void CNetSession::Func_1B81B0() { ((COnlPinned *)this)->Touch(); g_onlSink[7] = 1; }
+// esc410: the game's body is a leaf that writes through this with EAX/EDX only (ECX survives the call: the
+// caller's `mov edi,ecx` after it), so the stand-in is a register-only leaf loop over the message entries.
+void CNetSession::Func_1B81B0()
+{
+    int *p = (int *)this;
+    p[0xC8] = 0;
+    for (int i = 0; i < 32; i++)
+        p[0x2A + i * 5] = p[0x21] * i + p[0x26];
+}
+typedef void (CNetSession::*NetSession1B81B0Fn)();
+PIN_METHOD(CNetSession, Func_1B81B0, NetSession1B81B0Fn);   // keeps this=ECX (the body alone picks EAX/EDX)
 // 0xFDAC0 CNetSession::Func_FDAC0: this=EDI (kept), calls out.
 void CNetSession::Func_FDAC0()
 {
