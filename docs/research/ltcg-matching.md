@@ -10332,3 +10332,29 @@ and keeps case 2's PlayFeBackSound enabled arm as its own fall-through copy with
 the compiler's), and escaping g_fe_557A68 in the driver without the volatile casts keeps the backStarted load above
 the store (186).
 
+## esc417: driver inliner threshold per TU, per-function address exposure, dead-param slot reuse
+
+1. **A TransformPoint call where the game expands it = the driver's `-inlT` is too low for this module.**
+   corona.drv.cpp had `/d2:"-inlT56 -inlfcsw20"`; at T56 (and T57) the module calls TransformPoint 0x13CA0 out of
+   line in 0x180EE0 and 0x181780, whose game copies expand it. T60, T66 and T72 give identical full-TU builds that
+   change only those two functions (189 -> 81, 191 -> 76; 22/54 matches kept). Check the inline-vs-call shape of
+   every NONMATCHING function in a TU after a threshold is chosen for one function; sweep with
+   `HARNESS_LINKFLAGS='/d2:"-inlT<n> -inlfcsw20" /FORCE:UNRESOLVED'` (it replaces the driver's flags).
+2. **The game keeps an inline ctor's dead stores (overwritten later in the same block) = that local is
+   address-exposed in that function.** AmbientLoopStartSkid 0x142CD0 keeps CSoundParams' FLT_MIN/-1/0 stores across
+   loads through `r->owner`; the sibling 0x147EA0/0x147F90 drop theirs, so the reason is not the callee (an escaping
+   Play stand-in gives 0x142CD0 129 but costs both siblings their MATCH). A dead `if (0) { __asm lea eax, params }`
+   in the function itself exposes the address with no code: 191 -> 129, and with the sound/frequency tail written in
+   each arm (the game duplicates it) 75. `CONV_STACK_ASM(params.m_x)` (`mov eax, member`) is NOT equivalent (161):
+   the asm-read form changes more than the exposure. Not landed: the TU had no `__asm` (gate), so the lea form needs
+   a conv.h macro (proposed `CONV_EXPOSE(x)`; merge item).
+3. **A local in the dead `this`/param slot (`mov [esp+argslot], k`) means the param is NOT pinned.** CONV_STACK_THIS
+   (dead `__asm mov eax, this`) pins the slot; dropping it in UpdateHints 0xA30D0 kept the stack convention and let
+   our build reuse the slot (score-neutral, 191, ours puts a different local there).
+4. **esc402 confirmed for a draft with the wrong convention.** 0x82FC0's `SMenuBody *body = (SMenuBody *)m_08` held
+   `lea esi,[edi+8]` all function long; re-addressing from `this` at every use moved `this` from the stack to EAX
+   (the game's ret 4) at once, 186 -> 155. Then: a game store our source lacked (columns = 4, BEHAVIOUR FIX, 144), the
+   loop index written as the existing `player` variable (the game stores its final 4 into player's slot, 111), the
+   header pointer assigned in each arm (`lea eax,[edi+4]` per arm, 96), g_textBank escaped in the driver (the game
+   reloads it every loop iteration, esc399: 64).
+

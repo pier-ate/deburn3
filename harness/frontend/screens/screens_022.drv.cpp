@@ -61,7 +61,8 @@ void C_vt_003AC0D0::Slot0() {}
 void C_vt_003AC0D0::Slot1() {}
 static C_vt_003AC0D0 g_screen;
 static volatile bool g_inX;
-void *volatile g_p22Escape[] = { g_fe_559F8C, &g_screen, g_fe_3EAFD8, &g_onlineActivePlayer };
+void *volatile g_p22Escape[] = { g_fe_559F8C, &g_screen, g_fe_3EAFD8, &g_onlineActivePlayer,
+                                 &g_textBank };   // esc417: the game re-reads g_textBank in the body loop
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

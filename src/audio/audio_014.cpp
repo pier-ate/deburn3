@@ -336,7 +336,7 @@ void CAmbientLoop::UpdateVoices()
     }
 }
 
-// FUNCTION: 0x00142cd0 (NONMATCHING instruction set, sound pick and call match; esc163: CONV_ALIGN_NEED() (callsiteaudit alignfix `callee`) 201 -> 191, the frame total now agrees (game sub 0x48 + 4 pushes, ours sub 0x4c + 3 pushes). Left: the game keeps the CSoundParams ctor's dead stores (x/y/z = FLT_MIN, volume = -1, looped = 0, all later overwritten) with a zero in EBX (4th push) for the byte/dword zero stores, and pushes EBX/EBP between those stores and ESI/EDI after the CRandom division; ours drops the dead stores (no EBX); suspect: params' address escapes earlier in the original (an out-of-line/visible use before the position loads) so its DSE is blocked; tried: store order x4 variants, CVec3f copy, m_24/m_2c before the params, params address taken early via CSoundParams* (191, kept), pos stores after the random step (238), owner kind load before the random step (217); best score 191)
+// FUNCTION: 0x00142cd0 (NONMATCHING instruction set, sound pick and call match; esc163: CONV_ALIGN_NEED() (callsiteaudit alignfix `callee`) 201 -> 191, the frame total now agrees (game sub 0x48 + 4 pushes, ours sub 0x4c + 3 pushes). Left: the game keeps the CSoundParams ctor's dead stores (x/y/z = FLT_MIN, volume = -1, looped = 0, all later overwritten) with a zero in EBX (4th push) for the byte/dword zero stores, and pushes EBX/EBP between those stores and ESI/EDI after the CRandom division; ours drops the dead stores (no EBX); suspect: params' address escapes earlier in the original (an out-of-line/visible use before the position loads) so its DSE is blocked; tried: store order x4 variants, CVec3f copy, m_24/m_2c before the params, params address taken early via CSoundParams* (191, kept), pos stores after the random step (238), owner kind load before the random step (217); best score 191; esc417: the dead stores come back when params is address-exposed in THIS function only (an escaping Play stand-in gives 129 but costs 0x147EA0/0x147F90): `if (0) { __asm lea eax, params }` + the sound/frequency tail written per arm = 75 (not kept: the TU had no __asm, needs a conv.h CONV_EXPOSE macro, merge item); CONV_STACK_ASM(params.m_20) + per-arm tail kept = 161; mov-form on m_x also 161)
 // Starts one skid voice of an ambient loop at the owner's position: picks a small or large skid
 // sound by the owner's kind and a random length of 30..59 frames (loop on the stack, ret 4).
 void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
@@ -346,26 +346,31 @@ void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
     CONV_ALIGN_NEED();
     Raw *r = (Raw *)loop;
     CSoundParams params;
-    CSoundParams *pp = &params;
+    CONV_STACK_ASM(params.m_20);    // esc417: params address-exposed here only (the game keeps the ctor's dead stores)
     const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
-    pp->m_x = pos[0];
-    pp->m_y = pos[1];
-    pp->m_z = pos[2];
-    pp->m_looped = true;
-    pp->m_volume = 0.0f;
+    params.m_x = pos[0];
+    params.m_y = pos[1];
+    params.m_z = pos[2];
+    params.m_looped = true;
+    params.m_volume = 0.0f;
     r->m_24 = 0.0f;
     r->m_28 = g_random40FBB8.Int() % 30 + 30;
     r->m_2c = 0;
     int kind = *(int *)(r->owner + 0x2420);
     CSound *snd;
-    if (kind == 3 || kind == 4 || kind == 5)
+    if (kind == 3 || kind == 4 || kind == 5) {
         snd = r->large;
-    else if (r->m_28 % 2 == 0)
+        params.m_sound = snd;
+        params.m_frequency = (float)snd->m_data->m_sampleRate;
+    } else if (r->m_28 % 2 == 0) {
         snd = r->smallA;
-    else
+        params.m_sound = snd;
+        params.m_frequency = (float)snd->m_data->m_sampleRate;
+    } else {
         snd = r->smallB;
-    params.m_sound = snd;
-    params.m_frequency = (float)snd->m_data->m_sampleRate;
+        params.m_sound = snd;
+        params.m_frequency = (float)snd->m_data->m_sampleRate;
+    }
     r->voice = g_soundMgr.m_player.Play(&params);
     if (r->voice)
         r->id = r->voice->m_id;

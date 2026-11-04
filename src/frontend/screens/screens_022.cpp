@@ -17,32 +17,34 @@ extern char g_fe_3EAFD8[];              // 0x003EAFD8 the item records of the vi
 extern signed char g_onlineActivePlayer;    // 0x004AED45 (the first of a per-player array)
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
-// FUNCTION: 0x00082FC0 ?Func_82FC0@C_vt_003AC0D0@@QAEX_N@Z (NONMATCHING draft: the harness build keeps this on the stack (ret 8, no and-esp realign16 frame) where the game takes this=EAX with x on the stack (ret 4, and esp,-16); so every register/offset below the prologue is shifted; tried: ALIGN_PROVIDER in the driver, a 16-aligned local in the Open stand-in, a `self` copy of this at entry; also unchecked: store order of the body fields and the expanded Open block; esc98: 262 -> 238 with the `and esp,-16` + pad frame now right: SetItem is called with an int (the bool overload is an inline forwarder, which hides the W callee 0xEF600 from the provider count, esc97) and the expanded Open block holds CONV_ALIGN16_OBJ like the real Open's 16-aligned object; this stays on the stack (not the driver: no ALIGN_PROVIDER, or a pointer `this`, change it))
+// FUNCTION: 0x00082FC0 ?Func_82FC0@C_vt_003AC0D0@@QAEX_N@Z (NONMATCHING draft: the harness build keeps this on the stack (ret 8, no and-esp realign16 frame) where the game takes this=EAX with x on the stack (ret 4, and esp,-16); so every register/offset below the prologue is shifted; tried: ALIGN_PROVIDER in the driver, a 16-aligned local in the Open stand-in, a `self` copy of this at entry; also unchecked: store order of the body fields and the expanded Open block; esc98: 262 -> 238 with the `and esp,-16` + pad frame now right: SetItem is called with an int (the bool overload is an inline forwarder, which hides the W callee 0xEF600 from the provider count, esc97) and the expanded Open block holds CONV_ALIGN16_OBJ like the real Open's 16-aligned object; this stays on the stack (not the driver: no ALIGN_PROVIDER, or a pointer `this`, change it); esc417: 186 -> 64: no long-lived body/header pointer locals (esc402) gives this=EAX/ret 4; BEHAVIOUR FIX header->columns = 4 in the four-player arm; player is the else-loop counter; header assigned per arm; g_textBank escaped in the driver (the game re-reads it in the loop); left: the constant 2 CSE'd into ECX, the expanded Open block's register order)
 // Shows the controller options. x = in game: one menu entry for the pad of the local player;
 // otherwise four entries, one per player. (this=EAX, x on the stack.)
 void C_vt_003AC0D0::Func_82FC0(bool x)
 {
-    C_vt_003AC0D0 *self = this;
     if (g_feCurrentScreen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
         g_feFlag_55927D = false;
     }
-    g_feCurrentScreen = self;
+    g_feCurrentScreen = this;
     g_feFlag_55927F = false;
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
-    self->m_accepted = false;
-    SMenuHeader *header = (SMenuHeader *)&m_cursor;
-    SMenuBody *body = (SMenuBody *)m_08;
-    signed char player = 0;
+    m_accepted = false;
+    SMenuHeader *header;
+    // esc402: the body block re-addressed from `this` at each use, no long-lived pointer local
+#define body ((SMenuBody *)m_08)
+    int player;
     if (x) {
         signed char sel = (signed char)g_game.feLocalPlayer;
         if (sel == -1)
             sel = 0;
+        signed char pad;
         if (g_game.input.m_b3b[sel] == 0)
-            player = -1;
+            pad = -1;
         else
-            player = (&g_onlineActivePlayer)[sel];
+            pad = (&g_onlineActivePlayer)[sel];
+        player = pad;
         body[0].title = g_textBank->strings[player + 0xA8];
         body[0].items = g_fe_3EAFD8;
         body[0].style = 2;
@@ -50,20 +52,24 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
         body[0].m_0e = 0;
         body[0].m_10 = 0;
         body[0].m_04 = 0;
+        header = (SMenuHeader *)&m_cursor;
         header->columns = 1;
     } else {
-        for (int i = 0; i < 4; i++) {
-            body[i].title = g_textBank->strings[i + 0xA8];
-            body[i].items = g_fe_3EAFD8;
-            body[i].style = 2;
-            body[i].kind = 4;
-            body[i].m_0e = 0;
-            body[i].m_10 = 0;
-            body[i].m_04 = 0;
+        for (player = 0; player < 4; player++) {
+            body[player].title = g_textBank->strings[player + 0xA8];
+            body[player].items = g_fe_3EAFD8;
+            body[player].style = 2;
+            body[player].kind = 4;
+            body[player].m_0e = 0;
+            body[player].m_10 = 0;
+            body[player].m_04 = 0;
         }
+        header = (SMenuHeader *)&m_cursor;
+        header->columns = 4;           // esc417 behaviour fix: the game stores 4 here (0x830B6)
     }
     header->count = 0;
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+#undef body
     if (x) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
         if (type != 0 && type != 6)

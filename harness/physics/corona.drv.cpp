@@ -1,4 +1,6 @@
-// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20" /FORCE:UNRESOLVED
+// HARNESS-LINK: /d2:"-inlT60 -inlfcsw20" /FORCE:UNRESOLVED
+// esc417: T60, not the game's T56: at T56 this module out-lines TransformPoint in 0x180EE0/0x181780, whose
+// game copies expand it (189 -> 81, 191 -> 76); T57 = T56, T60/66/72 identical, no other function changes.
 // Harness driver for src/physics/corona.cpp: call sites shaped like the originals.
 #include "render/sparkpool.h"
 #include "world/environment.h"
