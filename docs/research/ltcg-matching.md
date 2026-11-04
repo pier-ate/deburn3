@@ -10935,3 +10935,35 @@ Report: build/reports/esc433.txt (filed under docs/research/ by the coordinator)
    be a game function start (functions.csv), and a prose address must not be symbols.csv's name for another
    function. DIFF rows 588 -> 462 (105 call-site/prose rows on driver caller helpers dropped, ~20 re-paired).
 
+## esc434: block-scoped frame overlay, range-test layouts, CVec2 operand load order (2026-11-05)
+
+1. **DrawShapePool's time is a float everywhere.** corona.h's CB3EffectsManager::m_poolArg (+0x64578) is a
+   float (0x17E490 stores 0.0f); corona.cpp's local int declaration and its B3_MVP #ifdef are gone, the driver
+   stand-in takes `float time`. The game's call site `mov eax,[esi+0x64578]; push eax` (0x17F790) is the
+   ordinary push of a float in memory: every corona score is unchanged (0x17F770 MATCH in the harness and in
+   ltcgfull; both objects reference ?DrawShapePool@@YAXPAUCShapeParticlePool@@M@Z).
+2. **The frame overlays by block scope.** MSVC 7.1 gives two locals/temporaries one slot when their *block
+   scopes* are disjoint; liveness alone does not do it, and the declaration point within a block does not
+   move a slot (0x183EF0: declaring `CVec4 d` right after p gave the identical build). Evidence: FxHit183EF0
+   0x183EF0: the game's FxPlacePos return temporary uses SFxPoints pts's slot ([esp+0x20]); with pts in its
+   own `{ }` block (FxPoints180650 .. the last FxSpawnSteam) our frame shrank 0x88 -> 0x78 (221 -> 146); the
+   game also puts the `-d` temporary of the rumble tail in vel2's slot, and a block holding vel1/vel2 that
+   closes after `d = vel1 - vel2` (d declared outside) took it to 140. Still open in both 0x183EF0 and its
+   sibling 0x184590: the game puts the FIRST VelocityAt return temporary in vel2's slot (vel2 declared after
+   it) and orders vel1 below vel2; ours gives that temporary another block's slot and orders vel2 below vel1
+   (copy-init removes the game's copies via RVO: 168; declaring vel2 first: no change).
+3. **Range tests.** For `k = dist <= 1500 ? 0 : dist >= 20000 ? 25 : (dist - 1500) * c` the game has
+   `comiss 1500,dist; jae k0` (k0 shared with the not-hit path), then `comiss dist,20000; jb compute` with
+   the 25 arm falling through: written `if (!(dist <= 1500.0f)) { if (dist >= 20000.0f) k = 25; else k = ..; }
+   else k = 0;` from a `float dist = src->dist;` local (one load for all tests). The n block,
+   `comiss 700,dist; jb more` with `n = 0` falling through, is `if (dist <= 700) n = 0; else if (dist >= 20000)
+   n = 24; else n = ..;`. 0x183EF0 277 -> 221, 0x184590 276 -> 175 (same block). Behaviour is unchanged
+   except for NaN, where the new form is the game's.
+4. **CVec2 operator*(a, b) operand order.** With both operands in memory the inline `r.x = a.x * b.x` loads b
+   and multiplies by a: `spr->size * ctx->scale` gives `movss [ctx+0x10]; mulss [spr+8]` where the game has
+   the opposite, so the game's source is `ctx->scale * spr->size` (or the operator's operands are the other
+   way round). 0x1C23E0: the swap fixed the first products and the style->outline register hoist, but the
+   shadow products then come early (289 vs 288; reverted, note updated).
+5. **InitCamTuning 0x160B90** stays at 250: its game store order (f[22] before f[20]/f[21]) in the source
+   gave 248 only; the difference is where the scheduler puts the RegisterVector pushes.
+

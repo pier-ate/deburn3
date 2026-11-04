@@ -106,7 +106,7 @@ void CB3EffectsManager::Func_17F730(SFxCar *car)
 
 void BeginShapeParticleDraw();                  // 0x3C2A0
 void EndShapeParticleDraw();                    // 0x3C790
-void DrawShapePool(CShapeParticlePool *pool, int arg);   // 0x3C390 (pool in EDI, arg on the stack)
+// DrawShapePool (0x3C390: pool in EDI, time on the stack, caller-pop) comes from render/shapeparticles.h.
 
 // FUNCTION: 0x0017f770
 // Draws the mesh particles, the skid marks and (unless the HUD is hidden for the view) the scrapes.
@@ -116,13 +116,7 @@ void CB3EffectsManager::Render(int view)
     if (*((bool *)&g_graphicsManager + 0x64)) {
         BeginShapeParticleDraw();
         for (int i = 0; i < 4; i++)
-#ifdef B3_MVP
-            // render_014 defines DrawShapePool with a float time; the int declaration above is
-            // this unit's stand-in for the harness (same bits: the game pushes the raw dword).
-            DrawShapePool(&pools[i], *(float *)&m_poolArg);
-#else
             DrawShapePool(&pools[i], m_poolArg);
-#endif
         EndShapeParticleDraw();
         ((CSkidMgr *)skidMgr)->Render();
         if ((&g_hudHidden)[view * 0x27E0])
@@ -1346,6 +1340,11 @@ SFxSpeedRamp g_fxTable60DFC0(6.70416689f, 44.6944427f, 90.0f, 360.0f);       // 
 struct SFxCarA4 { char pad00[0xA4]; float m_a4; };      // +0xA4 (a car's reference height)
 
 // FUNCTION: 0x00184590 ?FxHitEffects@@YGXPAUSFxRumbleCar@@PBUSFxHitSrc@@PAUCB3EffectsManager@@PAUSFxHitEnt@@@Z (NONMATCHING convention (src=EAX, car=ECX, ret 8), call set-ups, frame 0x54 and the rumble tail logic are as the game but the register homes differ: game src=EBX (reused for h later), car=EDI, n=ESI, ours src=EDI, car=EBX, n=EDX; game loads dist into XMM0 before each compare (comiss xmm1,xmm0) and keeps 20000 in XMM2, ours compares against memory; the n/k blocks are scheduled differently; vel2 = vel1 - vel2 goes through xmm1 in ours; tried: if (alt) first, ClampF for both clamps; not tried: dist as a local, k/n helpers; esc193: the jolt tail as two FxJolt (CInput::Jolt) expansions with the int player: 350 -> 288, the JoltLarge block keeps the fade-load hoist / missing lea of 0x183EF0; best score 288)
+// esc434: 276 -> 175 with 0x183EF0's k/n form (`if (hit) { dist local; if (!(dist <= 1500)) {dist >= 20000 ? 25 :
+// compute} else 0 } else 0`, n from its own dist local as `<= 700 ? 0 : >= 20000 ? 24 : compute`): the k/n block now
+// lines up. Left: frame 0x64 vs 0x54 and slot order: the game has vel1 +0x40, vel2 +0x50, the VelocityAt return temp
+// in vel2's slot and the FxHitVelocity/FxPlacePos temps at +0x20; ours swaps vel1/vel2 and gives the second temp its
+// own slot (same symptom as 0x183EF0). Declaring vel2 before vel1 changed nothing (slot order is not declaration order).
 // Sparks and steam for a contact (scaled by its distance), the kick-up of 0x188600, and the
 // controller jolt for the player's car when the relative speed is high enough.
 void __stdcall FxHitEffects(SFxRumbleCar *car, const SFxHitSrc *src, CB3EffectsManager *fx, SFxHitEnt *e)
@@ -1359,22 +1358,29 @@ void __stdcall FxHitEffects(SFxRumbleCar *car, const SFxHitSrc *src, CB3EffectsM
     bool hit = car->m_210;
     bool noRacer = car->racer->m_1920 == 0;
     float k;
-    if (!hit || src->dist <= 1500.0f)
+    if (hit) {
+        float dist = src->dist;
+        if (!(dist <= 1500.0f)) {   // esc434: as 0x183EF0 (comiss 1500,dist; jae to the shared k=0)
+            if (dist >= 20000.0f)
+                k = 25.0f;
+            else
+                k = (dist - 1500.0f) * 0.000810810830f;   // 0x3A548C98 at 0x3B1710 (0.000810811f is 0x3A548C9B)
+        } else
+            k = 0.0f;
+    } else
         k = 0.0f;
-    else if (src->dist < 20000.0f)
-        k = (src->dist - 1500.0f) * 0.000810810830f;   // 0x3A548C98 at 0x3B1710 (0.000810811f is 0x3A548C9B)
-    else
-        k = 25.0f;
     int n;
     if (e->kind == 3)
         n = 0;
-    else if (src->dist > 700.0f) {
-        if (src->dist < 20000.0f)
-            n = (int)((src->dist - 700.0f) * 0.00075129536f);  // 0x3A44F294 at 0x3B1714 (0.000751295f is 0x3A44F28E)
-        else
+    else {
+        float dist = src->dist;
+        if (dist <= 700.0f)
+            n = 0;
+        else if (dist >= 20000.0f)
             n = 24;
-    } else
-        n = 0;
+        else
+            n = (int)((dist - 700.0f) * 0.00075129536f);  // 0x3A44F294 at 0x3B1714 (0.000751295f is 0x3A44F28E)
+    }
     float h;
     if (e->kind == 3)
         h = p.y - ((SFxCarA4 *)e->car)->m_a4;
@@ -1416,6 +1422,14 @@ static __forceinline void FxHitRumble0(float amount, int playerId)
 }
 
 // FUNCTION: 0x00183ef0 ?FxHit183EF0@@YGXPBUSFxHitSrcB@@PAUSFxRumbleCar@@PAUCB3EffectsManager@@1@Z NONMATCHING
+// esc434: 277 -> 140. The k/n block now matches: `!(dist <= 1500)` (comiss 1500,dist; jae to the shared k=0),
+// `dist >= 20000 ? 25 : compute` order, n as `dist <= 700 ? 0 : dist >= 20000 ? 24 : compute` from one dist
+// local; pts in an inner block (221 -> 146: frame overlay is by block scope) and vel1/vel2 in a block ending
+// after d (-> 140). Left: frame 0x78 vs 0x68: the game puts BOTH VelocityAt return temporaries in vel2's own
+// slot (+0x60; temp copied onto itself), ours gives the second its own slot; vel1 +0x60 vs game +0x50, so
+// the vel slots shift. Tried with no gain: `CVec4 d` declared right after p (no change at all), copy-init
+// of both velocities (frame right but RVO drops the game's copies: 168), copy-init vel2 only (161), a
+// __forceinline VelocityAt wrapper for vel2 (154). The JoltLarge note below still applies.
 // esc193: the rumble tail is CInput::Jolt expanded (FxJolt, int player: the dword m_27d0 load now matches): 264 -> 258;
 // left in the JoltLarge block: ours loads the fade global before the mode switch and drops the game's
 // `lea ecx,[eax*4+level]` (same with a level pointer before/inside the if, const-ref time/fade, mask/delay params);
@@ -1430,70 +1444,77 @@ void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3Effects
     CONV_STACK(carB);
     CVec4 p;
     p = src->pos;
-    CVec4 vel1;
-    vel1 = ((const CPlayerCar *)carA)->VelocityAt(&p);
-    CVec4 vel2;
-    vel2 = ((const CPlayerCar *)carB)->VelocityAt(&p);
-    int type = src->type;
-    bool alt;
-    if (*src->kindA == 2 || *src->kindB == 2)
-        alt = true;
-    else
-        alt = false;
-    bool hit;
-    float k;
-    if (carA->m_210 || carB->m_210) {
-        hit = true;
-        if (1500.0f < src->dist) {
-            if (src->dist < 20000.0f)
-                k = (src->dist - 1500.0f) * 0.000810810830f;   // 0x3A548C98 at 0x3B1710 (0.000810811f is 0x3A548C9B)
-            else
-                k = 25.0f;
-        } else
-            k = 0.0f;
-    } else {
-        hit = false;
-        k = 0.0f;
-    }
-    int n;
-    if (700.0f < src->dist) {
-        if (src->dist < 20000.0f)
-            n = (int)((src->dist - 700.0f) * 0.00075129536f);  // 0x3A44F294 at 0x3B1714 (0.000751295f is 0x3A44F28E)
-        else
-            n = 24;
-    } else
-        n = 0;
-    SFxPoints pts;
-    FxPoints180650((const float *)(carA->def + 0x5C), &pts);
-    if (type == 1) {
-        FxSpawnSteam(5, fx, &p, &vel1, &vel2, 12.0f, &pts, 1.0f, 0, false, false);
-        n = 0;
-    } else if (type == 2) {
-        p.v = _mm_add_ps(p.v, g_fxHitShift.v);
-        n += 10;
-    }
-    float hA = (carA->dmg->m_49c + p.y) - *(float *)(carA->def + 0x34);
-    float hB = (carB->dmg->m_49c + p.y) - *(float *)(carB->def + 0x34);
-    float h;
-    if (hA > 1000.0f)
-        h = hB;
-    else if (hB > 1000.0f)
-        h = hA;
-    else
-        h = (hB + hA) * 0.5f;
-    if (n != 0)
-        FxBurst1834E0(fx, &p, &vel1, &g_vecUp, (float)n, h, &pts, hit, &vel2);
-    if (k > 0.0f)
-        FxSpawnSteam(2, fx, &p, &vel1, &vel2, k, &pts, 1.0f, 0, false, true);
-    if (alt) {
-        SFxPlaceCar *pc = (SFxPlaceCar *)carB;
-        if (((SFxCrashCarEx *)carA)->m_215 == 1)
-            pc = (SFxPlaceCar *)carA;
-        p = FxPlacePos(pc, &p);
-    }
-    FxSub188600(fx, &p, &vel1, &vel2, (const char *)&g_fxTable60DFC0, h, 1.0f, hit);
+    // esc434: the velocities live in a block that closes after d (the game reuses vel2's slot for the
+    // -d temporary of the rumble tail), and pts in its own inner block (its slot holds FxPlacePos's result).
     CVec4 d;
-    d.v = _mm_sub_ps(vel1.v, vel2.v);
+    {
+        CVec4 vel1;
+        vel1 = ((const CPlayerCar *)carA)->VelocityAt(&p);
+        CVec4 vel2;
+        vel2 = ((const CPlayerCar *)carB)->VelocityAt(&p);
+        int type = src->type;
+        bool alt;
+        if (*src->kindA == 2 || *src->kindB == 2)
+            alt = true;
+        else
+            alt = false;
+        bool hit;
+        float k;
+        if (carA->m_210 || carB->m_210) {
+            hit = true;
+            float dist = src->dist;
+            if (!(dist <= 1500.0f)) {   // the game's `comiss 1500,dist; jae k0` with the compute arm falling through
+                if (dist >= 20000.0f)
+                    k = 25.0f;
+                else
+                    k = (dist - 1500.0f) * 0.000810810830f;   // 0x3A548C98 at 0x3B1710 (0.000810811f is 0x3A548C9B)
+            } else
+                k = 0.0f;
+        } else {
+            hit = false;
+            k = 0.0f;
+        }
+        int n;
+        float dist = src->dist;
+        if (dist <= 700.0f)
+            n = 0;
+        else if (dist >= 20000.0f)
+            n = 24;
+        else
+            n = (int)((dist - 700.0f) * 0.00075129536f);  // 0x3A44F294 at 0x3B1714 (0.000751295f is 0x3A44F28E)
+        float h;
+        {
+            SFxPoints pts;
+            FxPoints180650((const float *)(carA->def + 0x5C), &pts);
+            if (type == 1) {
+                FxSpawnSteam(5, fx, &p, &vel1, &vel2, 12.0f, &pts, 1.0f, 0, false, false);
+                n = 0;
+            } else if (type == 2) {
+                p.v = _mm_add_ps(p.v, g_fxHitShift.v);
+                n += 10;
+            }
+            float hA = (carA->dmg->m_49c + p.y) - *(float *)(carA->def + 0x34);
+            float hB = (carB->dmg->m_49c + p.y) - *(float *)(carB->def + 0x34);
+            if (hA > 1000.0f)
+                h = hB;
+            else if (hB > 1000.0f)
+                h = hA;
+            else
+                h = (hB + hA) * 0.5f;
+            if (n != 0)
+                FxBurst1834E0(fx, &p, &vel1, &g_vecUp, (float)n, h, &pts, hit, &vel2);
+            if (k > 0.0f)
+                FxSpawnSteam(2, fx, &p, &vel1, &vel2, k, &pts, 1.0f, 0, false, true);
+        }
+        if (alt) {
+            SFxPlaceCar *pc = (SFxPlaceCar *)carB;
+            if (((SFxCrashCarEx *)carA)->m_215 == 1)
+                pc = (SFxPlaceCar *)carA;
+            p = FxPlacePos(pc, &p);
+        }
+        FxSub188600(fx, &p, &vel1, &vel2, (const char *)&g_fxTable60DFC0, h, 1.0f, hit);
+        d.v = _mm_sub_ps(vel1.v, vel2.v);
+    }
     if (!(LengthSq(d) < 2.3283064e-10f)) {
         float sp = d.Length() * 0.05f;
         float amount = ClampF(sp * sp, 0.0f, 1.0f);

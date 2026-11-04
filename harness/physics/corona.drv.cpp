@@ -67,13 +67,15 @@ SFxBurstReq g_fxBurstReqs[20];              // 0x00734FC0
 // 0x3C2A0, 0x3C790: no arguments.
 void BeginShapeParticleDraw() { g_s3 = 1; g_fp(); }
 void EndShapeParticleDraw() { g_s3 = 2; g_fp(); }
-// 0x3C390: pool in EDI, arg on the stack, caller-pop.
-void DrawShapePool(CShapeParticlePool *pool, int arg)
+// 0x3C390: pool in EDI, time on the stack (float), caller-pop.
+float g_shapeTime;
+void DrawShapePool(CShapeParticlePool *pool, float time)
 {
-    CONV_STACK(arg);
+    CONV_STACK(time);
     int a = g_s1;
     g_fp();
-    g_s3 = (int)pool->vb + arg + a;
+    g_shapeTime = time;
+    g_s3 = (int)pool->vb + a;
     g_fp();
     g_s3 += pool->maxParticles + a;
 }

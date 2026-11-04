@@ -519,6 +519,10 @@ void InitSlot(CReplaySlot *s)
 }
 
 // FUNCTION: 0x00160b90 (NONMATCHING calls, strings, store values, the first block (named spring/damping pointers give the game's EBP/stack-spilled entry) and the register/branch shape agree; the game stores each effect block's 18 floats before pushing the Register args (stores 0x58 before 0x50/0x54, `lea ebp` for the block's spring pointer after them) and ours interleaves the `push 0`/group pushes and `mov edi,g_valueDB` earlier; tried: plain f[] indices, named per-block spring pointers, stores sorted ascending vs pseudo-C order)
+// esc434: 250. The game's block-1 store order is 12,13,14, 16,17,18, 22 (50.0 kept in XMM1 from well before), 20, 21
+// (zeros from xorps xmm0), 24-26, 28-30 (1.0 in XMM1), then `push 0`, two string pushes, 32-34. Writing f[22] before
+// f[20]/f[21] gave 248 (pushes still hoisted above the 0x48 store; reverted). The difference is the scheduler placing
+// the RegisterVector pushes and `lea ebp,[esi+0x30]`, not the store order in the source.
 // Sets the crash / burnout / shunt / shunted / slam / shake camera-effect spring defaults of the tuning
 // block `p` and registers each vector (and the two safe-fov floats) with the ValueDB, cfg = the
 // block's own path (+0x240, "../Export/ValueDB/Camera/Camera.cfg").

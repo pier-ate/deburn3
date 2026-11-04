@@ -68,7 +68,7 @@ struct CB3EffectsManager
     char                pad5B9B1[0x64540 - 0x5B9B1];
     CVec4               m_anchor;       // +0x64540
     char                pad64550[0x64578 - 0x64550];
-    int                 m_poolArg;      // +0x64578 (passed on to each pool's Draw)
+    float               m_poolArg;      // +0x64578 (time passed on to DrawShapePool 0x3C390; 0x17E490 stores 0.0f)
     char                pad6457C[8];    // p72_phys
     unsigned            m_64584;        // +0x64584 (bit 0 flips the wheel order)
 
