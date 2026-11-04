@@ -10262,6 +10262,48 @@ not reproduce: the two source copies differ by one register (`cmp esi,[mem]` vs 
   size/font but lineH/off re-read ctx->params (the game reloads after the scale2 copy; 206 -> 182); dropping `p`
   entirely was worse (245). Not universal, measure per function.
 
+## esc420: which copy of a shared block survives; duplicate stores and calls the game keeps (2026-11-04)
+
+Block placement of shared code. MSVC merges IR-identical blocks (and the single block behind a `goto` label) into
+one copy and lays it out after its LAST predecessor. Copies that differ at the IR level but end in the same
+machine code are cross-jumped late, and the late pass keeps the FIRST copy: the later arm ends in `jmp` back to
+it. So a game arm that jumps BACK to an earlier copy was written out in full (not `goto`, not one shared arm)
+and differs from the first copy in the IR:
+- 0x6D4C0 (flow_019): `else if (c == 2) { Show(0x81, 0x44F, 2); return; }` with its own `return` (the other
+  arms fall to one `return` after the chain): the game's `cmp eax,2; je <c==0 block>`; 143 -> 122. goto into the
+  c==0 arm and a switch (jump table) did not help.
+- 0x7F1E0 (screens_019): result 3's close tail and result 2 case 13's FeStartScreenBack written in full instead of
+  `goto close` / `goto leave` (each first copy sits behind a statement in its own block, so the copies are
+  IR-distinct): 193 -> 164 -> 100. It does not always work: result 11's `goto test` (the test, then the have/else
+  arms) as a full copy was worse (153; `if (empty) goto have;` + an else copy 310), because the copied arms
+  are identical to the labelled blocks and merge back with them.
+- 0x6D4C0's Joined block vs the first arm (both GetGameParams, |= 1, 0x13A8 = 1, m_done = 1, Open): with the
+  same text they merged whole; writing one block's two byte stores in the other order keeps two blocks, and the
+  late pass cross-jumps their common tail as the game does (156 -> 143).
+
+Switch cases the game keeps apart although their source is identical (`case 4: st->JoinResult(b); case 5:
+st->JoinResult(b);`: two `push ebx; call 0x6E060; epilogue` blocks, ours one) called two DIFFERENT functions
+with identical bodies, which the linker's identical-code folding then gave one address. 0x6D4C0's case 5 now
+calls CLobbyFlowState::RejoinResult (a copy of JoinResult's body, a member so that it gets the same stack-this
+convention; the harness link folds the two the same way): 193 -> 156. A free `static noinline` copy got a
+caller-pop convention (165).
+
+Duplicate stores. Two identical member store pairs in a row (`rectMin.x = 0; rectMin.y = 0;` twice) fold into
+one in our build, but the game keeps both (0x526C0 CB3HUDManager::Construct, `movss [esi-4],xmm2; movss
+[esi],xmm2` twice per loop). One pair written through a `CVec2 *r = &players[i].rectMin` pointer keeps both, and
+the removed pair had freed a register: this moved from ESI to EDI, the zero from a rematerialised EAX to EBX and
+the loop counter to a stack slot, all as in the game: 191 -> 31. A dropped duplicate store is worth checking
+whenever the instruction counts differ by a few and the registers are shifted everywhere.
+
+Float operand copies. `fld [esp+a]` for one ATan2 operand read straight from the vector and `movss xmm0,[d+8];
+movss [esp+b],xmm0` copying the other to its own slot first = that operand is a named local (`float dz = d.z;
+ATan2(d.x, dz)`): 0x15A030 195 -> 134 (frame repacked too). A dir->x the game loads first and keeps in a register
+for a second use = `float dx = dir->x;` (0x5DD40 196 -> 194).
+
+Stand-in: a thin wrapper the game forwards `this` through (Func_D0860 = `Func_D0890(flag, a,
+g_textBank->strings[textId], b, c)`, this=EBX) needs its real body; an opaque stand-in put this in EAX (0x7F1E0
+100 -> 96 with CONV_STACK on the four stack params; textId still lands on the stack/EAX, game EDX).
+
 ## esc418: working the strict live-across rows (xmmclobber --gp `!`) (2026-11-04)
 
 Every `!` row of `xmmclobber.py --gp` filtered to the strict predicate (`(game_live - our_live) & extra` or

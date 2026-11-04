@@ -323,7 +323,7 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
     }
 }
 
-// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@100111HM@Z (NONMATCHING right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals; esc101: span declared before dir, as the game's 3 call sites set up dir=EAX before span=ECX (tools/argorder.py), 217->196)
+// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@100111HM@Z (NONMATCHING esc420 196 -> 194: dir->x in a local `dx` (the game loads it first and keeps it in XMM2 for axis.y; ours re-read [eax]); still left: the game loads span->x before dir->y (`span->x * dir->y` vs `dir->y * span->x`: same), stores axis.y before axis.x, frame 0xA4 vs 0x94.right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals; esc101: span declared before dir, as the game's 3 call sites set up dir=EAX before span=ECX (tools/argorder.py), 217->196)
 // Draw a run of quads whose colour fades along an axis: each group of corners takes the colour
 // between `to` and `from` (both tinted by `base`, then faded towards white by `fade`) given by
 // where the quad's mid-point falls along the axis (dir, span; axisA=EAX, axisB=ECX, the rest on
@@ -332,8 +332,9 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const
                    const CVec4 *to, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs,
                    int count, float fade)
 {
-    float inv = 1.0f / (span->y * dir->x - span->x * dir->y);
-    CVec2 axis(inv * (0.0f - dir->y), dir->x * inv);
+    float dx = dir->x;
+    float inv = 1.0f / (span->y * dx - span->x * dir->y);
+    CVec2 axis(inv * (0.0f - dir->y), dx * inv);
     CVec4 colourFrom = LerpDirect(*from, g_colourWhite, fade) * *base;
     CVec4 colourTo = LerpDirect(*to, g_colourWhite, fade) * *base;
     if (count >= 4) {

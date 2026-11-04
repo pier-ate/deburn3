@@ -290,7 +290,7 @@ extern SHudWidgetHdr g_hudWidget3FF304;      // 0x003FF304
 extern void *g_hudViewMem[2];
 
 // The palette as the original builds it: byte-valued components scaled by 1/255.
-// FUNCTION: 0x000526c0 ?Construct@CB3HUDManager@@QAEXXZ (NONMATCHING palette code and widget-store sequence match; the game keeps the zero in EBX (loop counter spilled to [esp+0xc], this in EDI, running pointer ESI, rectMin zero stores from XMM2) while ours rematerialises zero in EAX, this in ESI and the counter in EBX; tried: layoutMode/m_174 order, CVec2 temp vs per-float rect stores x2, volatile counter)
+// FUNCTION: 0x000526c0 ?Construct@CB3HUDManager@@QAEXXZ (NONMATCHING esc420 191 -> 31: the game keeps BOTH rectMin store pairs; two identical member pairs folded into one, which freed a register and moved this/zero/counter homes; one pair through a CVec2 pointer keeps both (this=EDI, zero EBX, counter spilled, as the game). Left: the loop pointer is based at this+0x10 (player) where the game bases it at +0x4C (rectMin.y); r declared at the loop top, pairs swapped, a float* to .y, widgets/m_64 order: all 31; and the s=1/255 slot store scheduled before v.z in the white/colourMid blocks. tried before: layoutMode/m_174 order, CVec2 temp vs per-float rect stores x2, volatile counter)
 void CB3HUDManager::Construct()
 {
     layoutMode = 0;
@@ -352,11 +352,14 @@ void CB3HUDManager::Construct()
     int i = 0;
     do {
         players[i].player = i;
-        players[i].m_64 = 0;
         players[i].widgets = 0;
+        players[i].m_64 = 0;
         InitSpriteView(0x2F, 0x1880, (CSpriteView *)&players[i].view, 0x12, 0x12, g_hudViewMem[i]);
-        players[i].rectMin.x = 0.0f;
-        players[i].rectMin.y = 0.0f;
+        // The game stores the rectangle twice (one store pair through a pointer, one through the
+        // member: two plain member pairs fold into one and the loop loses its registers).
+        CVec2 *r = &players[i].rectMin;
+        r->x = 0.0f;
+        r->y = 0.0f;
         players[i].rectMin.x = 0.0f;
         players[i].rectMin.y = 0.0f;
         i++;

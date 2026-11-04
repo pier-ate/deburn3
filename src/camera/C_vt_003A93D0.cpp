@@ -211,7 +211,7 @@ static __forceinline float UnitSign(float x)
     return s.f;
 }
 
-// FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z (NONMATCHING structure, calls, constants and the first half (kinds 0/4/5/6 up to CamLookAt) match; the frame layout differs: the game puts the operator*/Rotation return temporaries at +0x80/+0xe0/+0x120 with the Rotation copy at +0x40 and the length temp at +0x30, d at +0x20, ours packs them differently, which also shifts XMM numbering (d in xmm4 vs xmm3, RAD_TO_DEG in xmm6 vs xmm5); tried: eye scoped inside the first block, d/eye order, CMatrix rot local (as the game: copy of Rotation then operator*), inline SlopeAngle as ClampF(AtanDeg), reloading the kind from [edi+0xC8])
+// FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z (NONMATCHING esc420 195 -> 134: `float dz = d.z;` passed to ATan2 (the game copies d.z to its own slot before `fld`, d.x is read from d; the copy also repacked the frame). Left: the slope block's two d2.Length() calls: the game recomputes d2*d2 for the second (no CSE, d2 kept in xmm1), ours CSEs the multiply and interleaves the shuffles (XMM numbering shifts from there); the kind 5/6 temporaries sit 0x40 lower than the game's. Before esc420: structure, calls, constants and the first half (kinds 0/4/5/6 up to CamLookAt) match; the frame layout differs: the game puts the operator*/Rotation return temporaries at +0x80/+0xe0/+0x120 with the Rotation copy at +0x40 and the length temp at +0x30, d at +0x20, ours packs them differently, which also shifts XMM numbering (d in xmm4 vs xmm3, RAD_TO_DEG in xmm6 vs xmm5); tried: eye scoped inside the first block, d/eye order, CMatrix rot local (as the game: copy of Rotation then operator*), inline SlopeAngle as ClampF(AtanDeg), reloading the kind from [edi+0xC8])
 // Re-aims the rig matrix. Kinds 0 and 4 look at the subject's position, 5 at the mirrored look point,
 // 6 at the point Solve gives for the stored direction; kinds 1-3 chase the subject: the yaw is turned
 // toward it by a capped step, the pitch toward its slope, then the roll is levelled.
@@ -247,7 +247,8 @@ void CCamRig::Resume(float dt)
     CVec4 d;
     d.v = _mm_sub_ps(v->m_owner->m_40->m_live->m_pos.v, m_mat.row[3].v);
     float len = d.Length();
-    float yaw = ATan2(d.x, d.z) * RAD_TO_DEG;
+    float dz = d.z;
+    float yaw = ATan2(d.x, dz) * RAD_TO_DEG;
     float s = d.y / len;
     float pitch;
     if (Abs(1.0f - Abs(s)) <= 1.5258789e-05f)

@@ -196,10 +196,34 @@ void C_vt_003AC144::OnMessage(int msg, int context, int a, int b)
     }
 }
 
+// A second function with JoinResult's body: OnMessage's case 5 calls it (the game keeps the case 4 and
+// case 5 blocks apart, so their calls were different functions), and the linker's identical-code folding
+// gave both the one address 0x6E060.
+void CLobbyFlowState::RejoinResult(int result)
+{
+    CONV_STACK_THIS();
+    switch (result) {
+    case 1:
+    case 3: {
+        struct { int pad; SLobbyGameInfo info; } w;
+        SLobbyGameInfo &info = w.info;
+        CB3OnlineLobbyPage *scr = LobbyScreen();
+        g_netSession.m_lobby.GetGameInfo(&info);
+        g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
+        scr->At<unsigned>(0x1330) |= 1;
+        scr->At<char>(0x13A8) = 1;
+        m_done = 1;
+        scr->Open((int)info.m_name);
+        break;
+    }
+    }
+}
+
 CgsID PickRandomTrackB();                               // 0x9AC40 (C_vt_003ABECC)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 
-// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@ (NONMATCHING frame (and esp,-8, sub esp,0x1dc) and dispatch match; the game merges the c==2 Show(0x44F) into the c==0 block (je back), ours keeps a second copy; the lobby-record stores/loads schedule differs around GetGameParams (game: push before mov ecx; or [mem],1 directly in the first arm), all stand-in conventions read the same; tried: CONV_ALIGN_NEED, text[92]->[100] (frame size), CgsID without 64-bit compose, unsigned char info bytes)
+// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@ (NONMATCHING esc420 193 -> 122: the c==2 arm ends in its own `return;` (143 -> 122: the game keeps the c==0 copy of Show(0x44F) and jumps back from c==2; without the return both arms are one block placed at c==2);case 5 calls RejoinResult, a second function with JoinResult's body (the game keeps the case 4 and 5 blocks apart; the linker folded the callees) 193 -> 156; the Joined block's m_done/0x13A8 stores written in the other order so it no longer merges whole with the first arm 156 -> 143 (the game cross-jumps only the tail from the 0x13A8 store; ours now keeps two full copies; either block reordered scores the same). Left: the game's Joined does load/or/store around the push where ours does `or [mem],1`; prev in ESI vs EAX in the kState compares; ApplyResult's this in ECX (game EDX; it is NONMATCHING in this TU). Tried for the c chain: goto into the c==0 arm (same), switch (jump table, worse). Before:
+// frame (and esp,-8, sub esp,0x1dc) and dispatch match; the game merges the c==2 Show(0x44F) into the c==0 block (je back), ours keeps a second copy; the lobby-record stores/loads schedule differs around GetGameParams (game: push before mov ecx; or [mem],1 directly in the first arm), all stand-in conventions read the same; tried: CONV_ALIGN_NEED, text[92]->[100] (frame size), CgsID without 64-bit compose, unsigned char info bytes)
 // Message handler of the online lobby-flow state: msg 5 forwards a screen result (b) to the handler of
 // the sub-state in the byte at +0x18 (CLobbyFlowState); msg 3 (enter) opens the lobby screen for the
 // game that was joined (or re-shows its car pick) and logs the buddy client in; msg 4 (update) opens it
@@ -222,6 +246,7 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
                 g_screenMgr.m_s0F0C.Show(0x81, 0x63, 2);
             } else if (c == 2) {
                 g_screenMgr.m_s0F0C.Show(0x81, 0x44F, 2);
+                return;
             } else if (c == 3) {
                 g_screenMgr.m_s0F0C.Show(0x81, 0x3AD, 2);
             }
@@ -244,7 +269,7 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
             st->JoinResult(b);
             break;
         case 5:
-            st->JoinResult(b);
+            st->RejoinResult(b);
             break;
         }
         break;
@@ -312,8 +337,8 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
 Joined:
                 g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
                 scr->At<unsigned>(0x1330) |= 1;
-                scr->At<char>(0x13A8) = 1;
                 st->m_done = 1;
+                scr->At<char>(0x13A8) = 1;
                 scr->Open((int)info.m_name);
             }
             CUtf8Text name;
