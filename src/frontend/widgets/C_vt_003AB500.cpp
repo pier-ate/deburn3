@@ -1695,8 +1695,12 @@ extern float g_fe_571A38;               // 0x00571A38
 // prog=0 init, volatile horizon (228), volatile dt param (242), no volatile clock store (235), dropping the unused
 // ClampF ct (223; the game keeps that clamp: 334 insns vs ours 319); suspect: the game keeps horizon in a stack
 // slot ([esp+0x10], stored 0 then g_fe_571A7C) and reuses the dt slot for ph, which we don't reproduce; best score 206)
-// NONMATCHING: frame 0x14 vs 0x1c (the game keeps horizon, the cos results and the clamp temps in more distinct
-// slots and does not reuse the dt slot for prog); layout, sfx loops and the E80D0/E83C0 call sequence agree.
+// NONMATCHING (esc413 177 -> 134): BEHAVIOUR FIX: dt becomes the state clock only inside the m_134 == 1 block (the
+// game's m_134 != 1 path reloads the ORIGINAL dt param slot at 0xE868E; ours assigned dt = clock on both paths); the
+// 0x571A7C test is `g > dt` with the frac arm first; `!(0.0f > dt)` / `dt <= 1.0f` give the game's comiss operand
+// order; the loop's d0 is dt again (the game spills it to the dt slot [esp+0x2c]). Left: frame 0x14 vs 0x1c (the
+// game has an unused [esp+0xc] slot and keeps cu/prog at [esp+0x14] instead of the dt slot; ours holds dt in XMM2
+// from the first addss, the game re-reads [esp+0x2c] at the merge) and horizon cached in XMM6 inside the loop.
 // Per-frame update of the rows in the "swap" state (m_134 1 or 2): pulses the selected row, then fades the
 // rows in and slides the tail rows past each other (m_1c8[0x30..0x35] = the flag bytes at +0x1F8..+0x1FD).
 void CB3PostEventComponent::Func_E84E0(float dt)
@@ -1726,16 +1730,16 @@ void CB3PostEventComponent::Func_E84E0(float dt)
         return;
     }
     float horizon = 0.0f;
-    dt = *clock + dt;
-    *clock = dt;
+    *clock = *clock + dt;
     if (m_134 == 1) {
-        if (0.0f <= dt && m_1c8[0x34] == 0) {
+        dt = *clock;
+        if (!(0.0f > dt) && m_1c8[0x34] == 0) {
             float ph;
-            if (g_fe_571A7C <= dt) {
+            if (g_fe_571A7C > dt) {
+                ph = (dt - (float)(int)dt) * g_fe_571990;
+            } else {
                 m_1c8[0x34] = 1;
                 ph = 0.0f;
-            } else {
-                ph = (dt - (float)(int)dt) * g_fe_571990;
             }
             ph = ph * 360.0f;
             ph = ph * g_k3A1248;
@@ -1750,7 +1754,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
             float prog = 0.0f;
             if (u > 1.0f) {
                 m_1c8[0x30] = 0;
-                if (!(1.0f < dt)) {
+                if (dt <= 1.0f) {
                     for (int k = 0; k < 8; k++)
                         if (m_140[16 + k] != m_140[24 + k])
                             g_sfx.Func_141FF0();
@@ -1787,8 +1791,8 @@ void CB3PostEventComponent::Func_E84E0(float dt)
                 *clock = 0.0f;
             return;
         }
-        float d0 = *clock - horizon;
-        bool big = d0 > 0.25f;
+        dt = *clock - horizon;
+        bool big = dt > 0.25f;
         if (Raw<bool>(0x1fb) == big) {
             Raw<bool>(0x1fb) = !Raw<bool>(0x1fb);
             Func_E8260(m_1c8[0x31], Raw<bool>(0x1fb));
@@ -1806,7 +1810,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
         } else {
             float y1 = ((CFeSpriteDef *)m_items[i1].m_08)->pos.y;
             float y0 = ((CFeSpriteDef *)m_items[i0].m_08)->pos.y;
-            float cr = ClampF(d0, 0.0f, 0.25f);
+            float cr = ClampF(dt, 0.0f, 0.25f);
             float s = cr * g_fe_571A38;
             float d = (y1 - y0) * s;
             if (s >= 0.5f) {

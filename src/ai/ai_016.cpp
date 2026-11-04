@@ -1546,7 +1546,13 @@ static __forceinline unsigned short LaneWrapNode(const CRoadTrack *t, int x)
 // The tail of the lane step: the angle (degrees) between the directions at the two nodes.
 #define LANE_STEP_ANGLE(self, seg)     do {         CVec4 p0, p1;         (seg)->Point((self)->m_214, &p0);         (seg)->Point((self)->m_node218, &p1);         p0.Normalise();         p1.Normalise();         *(float *)((char *)(self) + 0x2A0) = AIAcosf(p0.Dot(p1)) * 57.29578f;     } while (0)
 
-// FUNCTION: 0x001772a0 (NONMATCHING esc247 252 -> 177: second loop's dist reads m_c (+4) not m_node, total = extra + base in each arm; left: the game zero-extends extra with `xor ecx,ecx; mov cx,ax` per arm and loads *a (`xor edx,edx; mov dx,[ebx]`) before the `if (back)` test, ours movzx and sinks the load; tried (esc247): int/unsigned extra with the add after the join (185), per-arm ushort extra local (177). Earlier: loops, Clamp/idiv wrap and the Point/Normalise/Dot tail match; the corner-distance block differs: original keeps (ushort)ftol in ECX via `xor ecx,ecx; mov cx,ax` in each arm with the base in EAX, a=EBX, seg=EDI, self=ESI and *a/*c loaded into DX/AX before the test, ours has self in EDI, total in ESI/EDI and extends after the join; tried: ushort extra, base+extra order, loading *a/*c into locals first, split mulss; permuter candidate)
+// FUNCTION: 0x001772a0 (NONMATCHING esc413 177 -> 135: each node is stored ONCE after its `if (back)` (game: the
+// false arm jumps straight to `mov [ebx],dx`, 177 -> 146); `unsigned short total` gives the per-arm
+// `xor ecx,ecx; mov cx,ax` (139); na/nc as int zero-extended loads (135; the game still re-extends with movzx at the
+// add and loads with xor+mov16, ours movzx + an extra movzx at the join); tried esc413: base local + add after the
+// join (156), ternary stores (139, same as if), LaneWrapNode returning int (140). Left: the xor+mov16 loads of *a/*c,
+// regalloc, and the second Normalise is not cross-jumped into the shared tail (ours jumps 0x2A later).
+// Earlier: (esc247 252 -> 177: second loop's dist reads m_c (+4) not m_node, total = extra + base in each arm; left: the game zero-extends extra with `xor ecx,ecx; mov cx,ax` per arm and loads *a (`xor edx,edx; mov dx,[ebx]`) before the `if (back)` test, ours movzx and sinks the load; tried (esc247): int/unsigned extra with the add after the join (185), per-arm ushort extra local (177). Earlier: loops, Clamp/idiv wrap and the Point/Normalise/Dot tail match; the corner-distance block differs: original keeps (ushort)ftol in ECX via `xor ecx,ecx; mov cx,ax` in each arm with the base in EAX, a=EBX, seg=EDI, self=ESI and *a/*c loaded into DX/AX before the test, ours has self in EDI, total in ESI/EDI and extends after the join; tried: ushort extra, base+extra order, loading *a/*c into locals first, split mulss; permuter candidate)
 // Looks the segment up in the lane table, from the planner's node onward: the first entry ahead
 // gives the lane state; the nodes are then moved by the corner distance (more when drifting).
 bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
@@ -1592,7 +1598,7 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
         float v = self->m_driver->m_car->m_speed * 2.2369363f;
         v = v * 0.00666666683f;             // 1/150 (0x3BDA740E at 0x3B1B60; esc208: was 0.00666667f)
         float t = MinF(v, 1.0f);
-        int total;
+        unsigned short total;
         unsigned short extra;
         if (*(float *)((char *)self + 0x1EC) > *d) {
             *i = 1;
@@ -1604,13 +1610,15 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
             total = extra + g_aiTuning.m_cornerStartSegments;
         }
         short back = (short)-total;
-        unsigned short na = *a;
+        int na = (unsigned short)*a;
         if (back)
-            *a = LaneWrapNode(seg->m_track, na + back);
+            na = LaneWrapNode(seg->m_track, (unsigned short)na + back);
+        *a = na;
         short fwd = (short)total;
-        unsigned short nc = *c;
+        int nc = (unsigned short)*c;
         if (fwd)
-            *c = LaneWrapNode(seg->m_track, nc + fwd);
+            nc = LaneWrapNode(seg->m_track, (unsigned short)nc + fwd);
+        *c = nc;
         LANE_STEP_ANGLE(self, seg);
         return true;
     }
@@ -3097,7 +3105,7 @@ float CAIPlannerPath::Direction(CVec4 *out)
 
 // CRoadTrack::ClearAhead (0x173C60) is expanded in place by AILaneLength too: ClearAheadInline above.
 
-// FUNCTION: 0x001742f0 (NONMATCHING logic and the two expanded ClearAhead walks right, `to` on the stack and from=EAX; the game keeps (a, b, node) as word spills with the node/seg state in EDX/ECX/EDI and the point lookups ordered differently, ours uses ESI/EDI/EBX homes with the first walk's id in AL; tried: ClearAhead call (out of line, conv wrong), forceinline copy, unsigned vs unsigned short a/b, CONV_STACK(to), g_roadSegs[id].m_track-> at every use (worse); permuter candidate; esc171: the game's two walks are top-tested (`cmp dl,0xff; je` alone at the head, id/next loaded in front and at the latch, next in a dword stack slot); done-flag forms give the unrotated shape but merge the id load into the head too: 189 -> 198 (done-flag around this while), 196 (plus &g_roadSegs[id] after ClearAhead), 244 (a nodes-pointer walk); kept the while form)
+// FUNCTION: 0x001742f0 (NONMATCHING logic and the two expanded ClearAhead walks right, `to` on the stack and from=EAX; the game keeps (a, b, node) as word spills with the node/seg state in EDX/ECX/EDI and the point lookups ordered differently, ours uses ESI/EDI/EBX homes with the first walk's id in AL; tried: ClearAhead call (out of line, conv wrong), forceinline copy, unsigned vs unsigned short a/b, CONV_STACK(to), g_roadSegs[id].m_track-> at every use (worse); permuter candidate; esc171: the game's two walks are top-tested (`cmp dl,0xff; je` alone at the head, id/next loaded in front and at the latch, next in a dword stack slot); done-flag forms give the unrotated shape but merge the id load into the head too: 189 -> 198 (done-flag around this while), 196 (plus &g_roadSegs[id] after ClearAhead), 244 (a nodes-pointer walk); kept the while form; esc413: esc164's do { if (id == 0xFF) break; .. } while (id != 0xFF) on both walks 178 -> 198 (ours enters with a jmp to the bottom test); the game keeps node in a DWORD slot [esp+0xc] (word store at entry, movzx dword stores at the latch) and re-reads g_roadSegs[id].m_track at the inlined ClearAhead's m_count test (`mov eax,[edx+0x60ea30]`, edx = id*8 kept), so ClearAhead may be inlined on &g_roadSegs[id] rather than on a track local)
 // Horizontal length of the lane between its start and end node: the two road points are taken from
 // the end node, then replaced by those reached by following link 0 (start point) and link 1 (end
 // point) of the start node through successive segments while the node reached is clear.

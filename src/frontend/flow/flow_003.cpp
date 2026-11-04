@@ -53,6 +53,13 @@ static const CgsID kFlowMasterIdle = 0x93D12267889D607Fui64;    // g_saveFlowMas
 #define g_flowSaveScr g_screenMgr.m_s3174
 #define g_flowSaveScrState (*(int *)((char *)&g_flowSaveScr + 4))   // 0x0055C508
 
+// An empty helper called from the inner switches' empty cases (likely a trace call compiled out in retail):
+// without a call there the compiler folds `switch (g_flowSaveScrState)` away, the game keeps its `sub eax,2`
+// tests and the case-3 `dec eax` (esc413, 0x64580 173 -> 149).
+static void FlowSaveNop()
+{
+}
+
 // The shared tail of results 0x31/0x32: sets state 3, tears down the message/help widgets and opens both save flows.
 static __forceinline void OpenSaveFlows()
 {
@@ -72,7 +79,7 @@ static __forceinline void OpenSaveFlows()
     g_saveFlowMaster.SetState(kFlowMasterIdle, 0);
 }
 
-// FUNCTION: 0x00064580 ?OnMessage@C_vt_003AC10C@@UAEXHHHH@Z (NONMATCHING all instructions match but block layout: the game keeps the first copies of the shared FlowPickNext() call (right after the case-2 SetState arm; ENTER jumps back to it) and of the open-save-flows tail (inside case 0x31; 0x32 jumps into it), we merge both at the last copy; tried: noinline FlowPickNext, goto label pickNext, OpenSaveFlows written twice (needed for the esi=3 constant), goto open)
+// FUNCTION: 0x00064580 ?OnMessage@C_vt_003AC10C@@UAEXHHHH@Z (NONMATCHING all instructions match but block layout: the game keeps the first copies of the shared FlowPickNext() call (right after the case-2 SetState arm; ENTER jumps back to it) and of the open-save-flows tail (inside case 0x31; 0x32 jumps into it), we merge both at the last copy; tried: noinline FlowPickNext, goto label pickNext, OpenSaveFlows written twice (needed for the esi=3 constant), goto open; esc413 183 -> 149: results 0x30/0x31/0x32 are `switch (g_flowSaveScrState)` with cases 2 and 3 (the game's `mov eax,[g]; sub eax,2; jne` and the leftover case-3 `dec eax` that 0x31/0x32 cross-jump into), the empty cases calling FlowSaveNop() so the switch survives (173 without it); left: 0x30's `je` to the common exit and its `dec eax` (ours folds both), and the first-copy placement of FlowPickNext and of the 0x31 tails)
 // The load-confirm flow state (g_menuFlow+0x4D8): forwards screen results to the screen at
 // g_screenMgr+0x3174 and, when the memory unit check passes, opens the save flows.
 void C_vt_003AC10C::OnMessage(int msg, int a, int b, int c)
@@ -89,32 +96,47 @@ void C_vt_003AC10C::OnMessage(int msg, int a, int b, int c)
             FlowPickNext();
             return;
         case 0x31:
-            if (g_flowSaveScrState == 2) {
+            switch (g_flowSaveScrState) {
+            case 2: {
                 int dev = g_saveDevice.m_state;
                 if (dev != 0 && dev != 0xD) {
                     g_flowSaveScrState = 0x10;
                     return;
                 }
                 OpenSaveFlows();
+                break;
+            }
+            case 3:
+                FlowSaveNop();
+                break;
             }
             return;
         case 0x30:
-            if (g_flowSaveScrState == 2)
+            switch (g_flowSaveScrState) {
+            case 2:
                 return;
-            if (g_flowSaveScrState == 3)
-                return;
+            case 3:
+                FlowSaveNop();
+                break;
+            }
             return;
         case 0x2E:
             g_flowSaveScr.Func_70400(0x2E);
             return;
         case 0x32:
-            if (g_flowSaveScrState == 2) {
+            switch (g_flowSaveScrState) {
+            case 2: {
                 int dev = g_saveDevice.m_state;
                 if (dev != 0 && dev != 0xD) {
                     g_flowSaveScrState = 0x10;
                     return;
                 }
                 OpenSaveFlows();
+                break;
+            }
+            case 3:
+                FlowSaveNop();
+                break;
             }
             return;
         case 0x35:

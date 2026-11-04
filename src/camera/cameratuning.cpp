@@ -1770,7 +1770,7 @@ void CCamPathObj::BuildTangents()
     SmoothTangents(this);
 }
 
-// FUNCTION: 0x00163a90 ?SmoothTangents@@ (NONMATCHING: prologue, Tangent call and loop body now track the game (`prev = k->Tangent(0)` as a plain assignment, `* 3.0f` per fa/fb, `* 0.5f` then `* dt`); the 3.0/0.5 splat constants are hoisted above the loop guard in the game (xmm0/xmm2 loaded before `mov ecx,1`) but loaded inside the loop in ours, and the splat registers come out in another order; tried: prev copy-init vs assign vs temp, sum-first, b-before-a, scale-then-dt, named consts, count local, dt locals, tail ordering; suspect: the game hoists the two constants to the function head (a source shape that keeps them live across the guard); best score 183)
+// FUNCTION: 0x00163a90 ?SmoothTangents@@ (NONMATCHING: prologue, Tangent call and loop body now track the game (`prev = k->Tangent(0)` as a plain assignment, `* 3.0f` per fa/fb, `* 0.5f` then `* dt`); the 3.0/0.5 splat constants are hoisted above the loop guard in the game (xmm0/xmm2 loaded before `mov ecx,1`) but loaded inside the loop in ours, and the splat registers come out in another order; tried: prev copy-init vs assign vs temp, sum-first, b-before-a, scale-then-dt, named consts, count local, dt locals, tail ordering; suspect: the game hoists the two constants to the function head (a source shape that keeps them live across the guard); best score 183; esc413 183 -> 179: the two tail stores index k[path->m_964 - 1] / k[path->m_964 - 2] (the game re-reads m_964 for the last store and rebuilds n*48 for the first); tried esc413: non-const `float three/half` locals before the loop (183, propagated), `int n1 = m_964 - 1` for last (179, same); left: the game's tail stores 3.0 into the splat slot and loads last[-1].tan/dt BEFORE the subtract (like an inlined helper's arguments), and the head constants are live across the guard and reloaded after the loop = one value flowing to the tail)
 // One smoothing pass: each interior tangent becomes the dt-weighted mean of the two one-sided Hermite
 // estimates; the new tangent of key i-1 is stored one step late.
 void SmoothTangents(CCamPathObj *path)
@@ -1794,8 +1794,8 @@ void SmoothTangents(CCamPathObj *path)
     CVec4 h = Vec4Sub(last[0].pos, last[-1].pos) * 3.0f;
     CVec4 r = DivSplat(h, last[-1].dt);
     CVec4 q = Vec4Sub(r, last[-1].tan);
-    last->tan = q * 0.5f;
-    last[-1].tan = prev;
+    k[path->m_964 - 1].tan = q * 0.5f;
+    k[path->m_964 - 2].tan = prev;
 }
 
 // FUNCTION: 0x00163c90

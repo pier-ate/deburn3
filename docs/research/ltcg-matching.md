@@ -10199,3 +10199,31 @@ in the unrolled fill loop 104). A shared tail the game keeps in the MIDDLE with 
 not reproduce: the two source copies differ by one register (`cmp esi,[mem]` vs `cmp esi,eax`) and do not merge
 (112).
 
+## esc413: one-path param reassignment, single stores after a conditional, switch on a global (2026-11-04)
+
+- **A param reassigned on one path only.** CB3PostEventComponent::Func_E84E0 0xE84E0: the game adds dt to the
+  state clock, tests `m_134 == 1`, and only on that path stores the new clock value into dt's own slot
+  (`movss [esp+0x2c],xmm0` at 0xE85DD); the other path reloads the ORIGINAL dt (`movss xmm0,[esp+0x2c]` at
+  0xE868E) for the later `ClampF(dt, ..)` / `dt <= 1.0f` tests. Our source had `dt = *clock + dt; *clock = dt;`
+  before the test, so the m_134 == 2 path used the clock where the game uses the frame delta. **Behaviour fix**:
+  `*clock = *clock + dt; if (m_134 == 1) { dt = *clock; ... }` (177 -> 140), then the 0x571A7C test as
+  `if (g > dt) frac; else { flag; 0 }` (arm order) and the loop's `d0` as dt again (the game spills it to the dt
+  slot). Signature: a param slot that is re-read at a join and written on only one of the incoming paths.
+- **comiss operand order.** MSVC emits `comiss <right>,<left>` for `<`/`<=`/`>=` against a constant, so
+  `0.0f <= dt` and `dt >= 0.0f` both gave `comiss dt,0; jb`; the game's `comiss 0,dt; ja` came from `!(0.0f > dt)`
+  and its `comiss 1,dt; jb` from `dt <= 1.0f` (0xE84E0 140 -> 134).
+- **One store after a conditional update.** AILaneStep 0x1772A0: `xor edx,edx; mov dx,[ebx]` before `if (back)`,
+  the false arm jumping straight to `mov [ebx],dx` = `na = *a; if (back) na = Wrap(..); *a = na;` (the store in
+  the if gave a second copy: 177 -> 146). The per-arm `xor ecx,ecx; mov cx,ax` after `_ftol` came from declaring
+  the sum `unsigned short total = extra + base` (the widening is then don't-care in the upper half: 146 -> 139);
+  na/nc as `int na = (unsigned short)*a` 135. Not: a `base` local with the add after the join (156), ternary
+  stores (139), the wrap returning int (140).
+- **switch on a global with a leftover `dec eax`.** C_vt_003AC10C::OnMessage 0x64580: results 0x30/0x31/0x32 load
+  the save-screen state with `mov eax,[0x55C508]; sub eax,2; jne` and 0x31/0x32 jump into 0x30's `dec eax; ret`
+  = each is `switch (g_flowSaveScrState) { case 2: ..; case 3: .. }`, case 3 empty. With truly empty cases the
+  compiler deletes the switch (`cmp [g],2` or nothing, 173); a call to an empty static helper in the empty cases
+  keeps it (149). Left: 0x30's `je` to the common exit and its `dec eax`.
+- Tried without effect (recorded in the notes): 0x1742F0's walks as esc164 do-whiles (178 -> 198), 0xD5AD0's
+  layer-list expression forms (179), 0x163A90's non-const `three`/`half` locals (propagated, 183); 0x163A90's tail
+  stores index `k[path->m_964 - 1]` / `k[path->m_964 - 2]` (the game re-reads m_964: 183 -> 179).
+
