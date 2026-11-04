@@ -152,6 +152,19 @@ void CFlowRecord::Func_164080(CFlowCar *car)
 // esc225: the original is an aligned frame (`and esp,-16`) keeping m in ESI; the old one-store body
 // built with m on the stack (standinaudit --conv).
 // esc416: net/orthonormalise_real.h here (0x2D5 bytes, ESI, as the game) changed no score: kept.
+// esc426: 0x1318F0 SCarPartFx::Func_1318F0 (fx=EAX, def and damage on the stack, ret 8, aligned frame).
+// It was undefined here (opaque cdecl call under /FORCE:UNRESOLVED), so Func_122830's call set-up differed.
+#include "common/align.h"
+#include "physics/cardamage.h"
+bool SCarPartFx::Func_1318F0(SCarDefinition *def, SCarDamage *damage)
+{
+    CONV_STACK(def); CONV_STACK(damage);
+    ALIGN_NEED();
+    g_s = (int)this;
+    g_clob(1);
+    return true;
+}
+
 void Orthonormalise(CMatrix *m)
 {
     CVec4 t = m->row[0];

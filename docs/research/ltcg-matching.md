@@ -10656,3 +10656,40 @@ Eight gameplay near-misses (scores 88-228); six attempted, 0 MATCH, five improve
    clobber-set difference in xmmclobber. Negative: BoostFlameSide3 0x4A470 places pts below uvs whatever the
    declaration order (228 unchanged).
 
+## esc426: member pointers never cached, values beside address-taken copies, one in-place temp (2026-11-04)
+
+1. **A member pointer the game re-reads after every store through it is never held in a local.**
+   0x122830 (Func_122830, C_vt_003B1188.cpp) loads `[esi+0xCC4]` (the damage block) again before each
+   store through it: MSVC separates `this+k` stores from `this+0xCC4` (same base, other offset), but not a
+   store through the loaded pointer. Writing `CarField<char *>(c, 0xCC4)[k] = 0` at every use instead of
+   `char *d = ...` once, plus each 4-float group as one pointer local (`float *z = d + 0xFF0; z[0..3] = 0`:
+   the game keeps the pointer's dead `add eax,0xFF0` after the group, and ours does too), took 187 -> 77.
+   A `memset(d + 0xFF0, 0, 0x20)` there was two such groups. The same function's call arguments came from
+   the members (`BindPartFx(m_cc4, m_cc0)`), not the params, after the wheel loop.
+2. **An undefined callee in the harness is an opaque cdecl call**: Func_1318F0 (game fx=EAX, two stack args,
+   aligned) had no stand-in in the C_vt_003B1188 harness; defining one (CONV_STACK both args, ALIGN_NEED)
+   was score-neutral here, but the conv verdict only reads "agree" with it.
+3. **SIMD values kept in registers beside address-taken copies**: SphereBoxClass 0x1B1F90's asm helpers
+   (Vec4Min/Vec4Max/AbsVec4) take their operands by address, so the CVec4 locals live in memory; the game
+   still squares d1/d2 from XMM copies made before the stores (`movaps xmm4,xmm2` next to
+   `movaps [esp+0x60],xmm2`). Source: `__m128 v1 = _mm_sub_ps(..); d1.v = v1;` and `_mm_mul_ps(v1, v1)`
+   for the squares (236 -> 175). One stack slot written three times (|lo|, *big, min) = one variable
+   updated in place: `below = below * big; below = Vec4Min(below, one);` (175 -> 108; the asm results'
+   shared slot then needs the copy-out the game has).
+4. **esc44 again**: UpdateLights 0x18BF70 (vehicle_009) had `this` in EBX because CModelFx1::Update
+   (this=EBX) was called straight from its aligned body; the `static __forceinline` wrapper
+   `UpdateFx1(fx, player)` restored the callee's EBX and moved our this to ESI as the game's
+   (237 -> 32). A stand-in that ignores `this` shows `regs[-]` in the conv verdict (SetColour, game ECX):
+   use `this` in it. Then esc414 (the material load sits between the `on` test and its jcc: a statement
+   before the if) and the indexed form -> 10 (regalloc only).
+5. **A float the game initialises at entry and overwrites on one path** (`movss [esp+0xc], 1.0` beside the
+   sign vectors, the quotient stored over it) is `float inv = 1.0f; if (!IsNearZero(det)) inv = 1.0f / det;`,
+   not an if/else (MatrixInverse 0x32930 246 -> 242); exposing inv with CONV_EXPOSE was worse (244).
+6. **Pair differences built in a temp slot and copied as ints** into a struct's dx/dy = a CVec2 operator-
+   result assigned through a CVec2 view: `*(CVec2 *)&segs[0].dx = pt[1] - pt[0];` after the origin copies
+   (UiItemDrawLeaf 0x1C0BD0 242 -> 146; before the origin copies 189). Operand order of a scalar product
+   did not change its load order there.
+7. Negative: FxSpawnGlass 0x1824C0's convention is now DIFF (ours kind/tbl one register + 10 stack, game
+   tbl=EAX/kind=ECX + 9 stack); the esc179 note recorded SAME, so the corona driver's -inlT60 (esc417) or a
+   later change moved it; not chased (budget).
+

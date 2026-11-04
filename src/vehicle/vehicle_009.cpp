@@ -29,7 +29,14 @@ enum
     kLightAlt       = 0x18
 };
 
-// FUNCTION: 0x0018bf70  (NONMATCHING: this lands in EBX instead of ESI and the replay flag is spilled. esc15: the Fx stand-ins were being inlined (now noinline); CModelFx1 (0x17CBB0, this=EBX direct) still gets this re-homed on the stack, because this function holds CVec4 locals: a 16-class caller re-homes its callees' EBX parameters (research/phase4/conventions/e43_ebxaligned.cpp), and the game's exception here is unexplained)
+// esc426 (esc44 wrapper): CModelFx1::Update takes this in EBX; called straight from UpdateLights' aligned
+// body it lost the register convention (16-class caller re-homes an EBX param), which also moved our this to EBX.
+static __forceinline void UpdateFx1(CModelFx1 *fx, int player)
+{
+    fx->Update(player);
+}
+
+// FUNCTION: 0x0018bf70  (NONMATCHING esc426 237 -> 10, regalloc only (EAX/EDX/ECX scratch swaps at the vcall, the 0x56C loads and the SetColour pushes): the esc44 wrapper UpdateFx1 gives CModelFx1::Update its EBX this back, which put our this in ESI as the game's; the SetColour stand-in now uses this (ECX); the rear-light material is loaded before the `on` test (esc414) and the slots indexed (the game walks &on); permuter candidate. Before: this in EBX and the replay flag spilled; esc15: the Fx stand-ins noinline)
 // Sets the colours of the brake, rear and indicator lights for the given player's car and
 // updates the model's effects.
 void CVehicleModelSet::UpdateLights(int player)
@@ -75,12 +82,12 @@ void CVehicleModelSet::UpdateLights(int player)
         colour.y = 0.5f;
         colour.z = 0.5f;
         colour.w = 1.0f;
-        for (CLightSlot *l = m_rearLights; numRear; l++, numRear--) {
-            if (l->on) {
-                int material = l->material;
+        for (int i = 0; numRear; i++, numRear--) {
+            int material = m_rearLights[i].material;     // esc414: loaded between the `on` test and its jcc
+            if (m_rearLights[i].on) {
                 if (flags & kLightAlt)
-                    material = l->altMaterial;
-                l->light.SetColour(material, &colour);
+                    material = m_rearLights[i].altMaterial;
+                m_rearLights[i].light.SetColour(material, &colour);
             }
         }
     }
@@ -97,7 +104,7 @@ indicators:
     }
     if (g_game.current->mode) {
         for (int i = 0; i < m_altData->m_numFx1; i++)
-            m_fx1[i].Update(player);
+            UpdateFx1(&m_fx1[i], player);
         for (int i = 0; i < m_altData->m_numFx2; i++)
             m_fx2[i].Update(m_454);
     }

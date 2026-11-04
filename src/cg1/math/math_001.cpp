@@ -1007,7 +1007,7 @@ int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *
     return hit;
 }
 
-// FUNCTION: 0x001b1f90 (NONMATCHING registers (sphere=EAX, box=ECX; declared (box, sphere)) and instruction mix match, but the game keeps d1/d2 in registers and its three vector locals at P+0x40 zero, +0x50 d2, +0x60 d1 (ours d2 sits at +0x20 and zero at +0x50, so the helpers' pointer set-up and the squares read memory); tried: Vec4Sub vs _mm_sub_ps, local declaration orders, sphere/box declaration order)
+// FUNCTION: 0x001b1f90 (NONMATCHING registers (sphere=EAX, box=ECX; declared (box, sphere)) and instruction mix match; esc426 236 -> 108: the differences as __m128 values (the squares use register copies, the CVec4 locals only feed the asm helpers) and `below` updated in place (one slot for |lo|, *big and the min); left: slot layout (game one 0x30, zero 0x40, d2 0x50, d1 0x60, lo 0x70; ours one 0x50, d2 0x60, d1 0x70, zero 0x80) and XMM numbering; tried: Vec4Sub vs _mm_sub_ps, local declaration orders, sphere/box declaration order, esc426: `below` declared first, a named zero __m128, the squares before the helpers, assignment vs copy-init of below/belowStep (all equal))
 // Sphere (xyz centre, w radius) against a box: 0 when they don't touch, 2 when the sphere lies fully inside,
 // 1 otherwise. (sphere=EAX, box=ECX; the only caller is CEnvSlot::Update 0x17C170.) The box distance is
 // the squared per-axis overshoot, built with the 0/1 step trick (|x| * FLT_MAX clamped to 1) of the inline asm helpers.
@@ -1020,16 +1020,23 @@ int SphereBoxClass(const CAabb *box, const CVec4 *sphere)
     CVec4 zero;
     CVec4 d2;
     CVec4 d1;
-    d1.v = _mm_sub_ps(sphere->v, box->a.v);
-    d2.v = _mm_sub_ps(sphere->v, box->b.v);
+    __m128 v1 = _mm_sub_ps(sphere->v, box->a.v);
+    __m128 v2 = _mm_sub_ps(sphere->v, box->b.v);
     zero.v = _mm_setzero_ps();
+    d1.v = v1;
+    d2.v = v2;
     CVec4 lo = Vec4Min(d2, zero);
     CVec4 below = AbsVec4(lo);
     CVec4 above = Vec4Max(d1, zero);
     const float big = 3.4028235e38f;
-    CVec4 belowStep = Vec4Min(below * big, one);
-    CVec4 aboveStep = Vec4Min(above * big, one);
-    CVec4 sum = Vec4Add(Vec4Add(zero, d2 * d2 * belowStep), d1 * d1 * aboveStep);
+    below = below * big;
+    CVec4 aboveBig = above * big;
+    below = Vec4Min(below, one);
+    CVec4 aboveStep = Vec4Min(aboveBig, one);
+    CVec4 &belowStep = below;
+    CVec4 sum;
+    sum.v = _mm_add_ps(_mm_add_ps(_mm_setzero_ps(), _mm_mul_ps(_mm_mul_ps(v2, v2), belowStep.v)),
+                       _mm_mul_ps(_mm_mul_ps(v1, v1), aboveStep.v));
     float distSq = sum.z + sum.y + sum.x;
     float r = sphere->w;
     if (r * r > distSq) {

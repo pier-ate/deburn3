@@ -612,7 +612,7 @@ static __forceinline void BindPartFx(char *dmg, const void *def)
     ((SCarPartFx *)(dmg + 0x300))->Func_1318F0((SCarDefinition *)def, (SCarDamage *)dmg);
 }
 
-// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING p561 promoted draft from the disassembly; this=ESI, def and damage on the stack, ret 8)
+// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING p561 promoted draft from the disassembly; this=ESI, def and damage on the stack, ret 8; esc426 228 -> 77: the damage pointer +0xCC4 re-read at every use (never cached), the 0x490/0xFF0/0x1000 float groups through one pointer each (the game keeps the dead `add eax,0x490`), BindPartFx's args read from the members, the 0xE80 box through a pointer, Func_1318F0 stand-in defined in the harness; left: the wheel loop's base register is w+0x70 in the game (ours w+0x6C), the `+0x20C = 2` store scheduled before the 0x1C0 floats, the game returns `mov al,1` (bool return: MERGE ITEM, vehiclesim.h + 2 stand-ins), XMM0/XMM1 swap of 0 and 9999)
 // Binds the car to its definition (def: +0x40 the model data) and damage state: wheels, part records, the
 // part effects, the inertia box and the trail state.
 void CVehicle::Func_122830(const void *defp, const void *damagep)
@@ -638,15 +638,15 @@ void CVehicle::Func_122830(const void *defp, const void *damagep)
     }
     for (; i < 6; i++)
         CarField<float>(c, 0x894 + i * 0xC0) = 0.0f;
-    BindPartFx(dmg, def);
+    BindPartFx(CarField<char *>(c, 0xCC4), CarField<char *>(c, 0xCC0));
     CarField<char>(c, 0x20C) = 2;
     CarField<float>(c, 0x1C0) = 0.0f;
     CarField<float>(c, 0x1C4) = 0.0f;
     CarField<float>(c, 0x1C8) = 0.0f;
     CarField<int>(c, 0x1CC) = CarField<int>(CarField<char *>(def, 0x40), 0x14);
-    model = CarField<char *>(def, 0x40);
-    CarField<CVec4>(c, 0x1D0) = CarField<CVec4>(model, 0xE80);
-    CarField<CVec4>(c, 0x1E0) = CarField<CVec4>(model, 0xE90);
+    const CVec4 *box = (const CVec4 *)(CarField<char *>(def, 0x40) + 0xE80);
+    CarField<CVec4>(c, 0x1D0) = box[0];
+    CarField<CVec4>(c, 0x1E0) = box[1];
     char *trail = c + 0x220;
     CopyTrailState((CTrailState *)trail, (const CTrailState *)(CarField<char *>(def, 0x40) + 0x1060));
     CarField<char *>(trail, 4) = trail + 0xA0;
@@ -666,28 +666,39 @@ void CVehicle::Func_122830(const void *defp, const void *damagep)
         SetPartInertia(rec, (const float *)(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40) + 0xEA0 + k * 0x20));
     }
     CarField<char>(c, 0x116A) = CarField<char>(c, 0x1169);
-    char *d = CarField<char *>(c, 0xCC4);
-    d[0x1014] = 0;
+    CarField<char *>(c, 0xCC4)[0x1014] = 0;
     CarField<float>(c, 0x1164) = 0.0f;
     CarField<char>(c, 0x1160) = 0;
+    // esc426: the damage pointer (+0xCC4) is re-read after every store through it (the game never caches it);
+    // the float groups are written through one pointer each.
+    float *v = (float *)(CarField<char *>(c, 0xCC4) + 0x490);
     CarField<char>(c, 0x1168) = 0;
     CarField<float>(c, 0x1F8) = 0.0f;
-    CarField<float>(d, 0x490) = 0.0f;
-    CarField<float>(d, 0x494) = 0.0f;
-    CarField<float>(d, 0x498) = 0.0f;
-    CarField<float>(d, 0x49C) = 9999.0f;
+    v[0] = 0.0f;
+    v[1] = 0.0f;
+    v[2] = 0.0f;
+    CarField<float>(CarField<char *>(c, 0xCC4), 0x49C) = 9999.0f;
     memset(c + 0x11D0, 0, 0x60 * 4);
     CarField<char>(c, 0x1350) = 0;
     CarField<char>(c, 0x1351) = 0;
-    d[0x1016] = 0;
-    CarField<int>(d, 0x1024) = 0;
-    d[0x1023] = 0;
-    d[0x1015] = 0;
-    d[0x1017] = 0;
-    d[0x1019] = 0;
-    d[0x1018] = 0;
-    d[0x101A] = 0;
-    memset(d + 0xFF0, 0, 0x20);
+    CarField<char *>(c, 0xCC4)[0x1016] = 0;
+    CarField<int>(CarField<char *>(c, 0xCC4), 0x1024) = 0;
+    CarField<char *>(c, 0xCC4)[0x1023] = 0;
+    CarField<char *>(c, 0xCC4)[0x1015] = 0;
+    CarField<char *>(c, 0xCC4)[0x1017] = 0;
+    CarField<char *>(c, 0xCC4)[0x1019] = 0;
+    CarField<char *>(c, 0xCC4)[0x1018] = 0;
+    CarField<char *>(c, 0xCC4)[0x101A] = 0;
+    float *z = (float *)(CarField<char *>(c, 0xCC4) + 0xFF0);
+    z[0] = 0.0f;
+    z[1] = 0.0f;
+    z[2] = 0.0f;
+    z[3] = 0.0f;
+    z = (float *)(CarField<char *>(c, 0xCC4) + 0x1000);
+    z[0] = 0.0f;
+    z[1] = 0.0f;
+    z[2] = 0.0f;
+    z[3] = 0.0f;
     CarField<char>(c, 0x116B) = 0;
     memset(c + 0x11B0, 0, 0x20);
     CarField<char>(c, 0x1353) = 0;

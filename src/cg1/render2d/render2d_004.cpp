@@ -161,7 +161,7 @@ void UiItemSplit(SUiItem *out1, SUiItem *item, SUiItem *out2)
     r->range = CVec2(l->range.y, in->range.y);
 }
 
-// FUNCTION: 0x001c0bd0 (NONMATCHING and-esp,-16 frame, convention (item=EAX, view=ECX, a=EDI, three stack args), branches, strip/draw calls and loop shape agree; differs in scheduling: the game loads view*extent products first (V[0]*S[8], then S[0xc]*V[4]) and keeps sc in memory with the corner math reading it back, ours computes it later in registers; the game builds both segments' x/y by integer copies interleaved with the dx/dy subtractions; BuildUiStrip's thickness is XMM4 here vs XMM3 in the game (callee NONMATCHING); tried: sc as ctor vs assigned CVec2, operand order of the two products, origin copy vs reference, origin + sc*corner vs corner*sc + origin, CVec2 copies for the segment origins)
+// FUNCTION: 0x001c0bd0 (NONMATCHING esc426 242 -> 146: the segment directions as CVec2 differences (`*(CVec2 *)&segs[0].dx = pt[1] - pt[0]`: the game builds them in a temp slot and copies them as ints), after the two origin copies; operand order of the sc products makes no difference; and-esp,-16 frame, convention (item=EAX, view=ECX, a=EDI, three stack args), branches, strip/draw calls and loop shape agree; differs in scheduling: the game loads view*extent products first (V[0]*S[8], then S[0xc]*V[4]) and keeps sc in memory with the corner math reading it back, ours computes it later in registers; the game builds both segments' x/y by integer copies interleaved with the dx/dy subtractions; BuildUiStrip's thickness is XMM4 here vs XMM3 in the game (callee NONMATCHING); tried: sc as ctor vs assigned CVec2, operand order of the two products, origin copy vs reference, origin + sc*corner vs corner*sc + origin, CVec2 copies for the segment origins)
 // Draws one flat curve item as a two-segment strip (the item's end points and tangents), thickness
 // `d`, scaled by the view and the panel extent and placed at the panel origin. The texture
 // coordinate scrolls with the UI clock. item=EAX, view=ECX, a (texture)=EDI.
@@ -177,10 +177,8 @@ void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *a, SUiState *state, 
     sc = CVec2(state->m_extentX * view->m_scaleX, view->m_scaleY * state->m_extentY);
     *(CVec2 *)&segs[0].x = it->pt[0];
     *(CVec2 *)&segs[1].x = it->pt[3];
-    segs[0].dx = it->pt[1].x - it->pt[0].x;
-    segs[0].dy = it->pt[1].y - it->pt[0].y;
-    segs[1].dx = it->pt[3].x - it->pt[2].x;
-    segs[1].dy = it->pt[3].y - it->pt[2].y;
+    *(CVec2 *)&segs[0].dx = it->pt[1] - it->pt[0];
+    *(CVec2 *)&segs[1].dx = it->pt[3] - it->pt[2];
     float f = g_uiClock.m_time * view->m_speed;
     if (view->m_speed < 0.0f) {
         f -= (float)(int)f;

@@ -17,6 +17,7 @@ void CModelLight::SetColour(int material, const CVec4 *colour)
 {
     g_sink = material;
     g_sink = (int)colour;
+    g_sink = *(int *)this;      // esc426: use this (ECX), as the game's body does; it was regs[-]
     g_fp();
 }
 typedef void (CModelLight::*PFN_SetColour)(int, const CVec4 *);
