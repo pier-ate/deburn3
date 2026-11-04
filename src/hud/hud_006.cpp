@@ -25,14 +25,14 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x00051230  (NONMATCHING: CPad::Button16 is now a header inline, so the clamp matches; what is left is the ESI/EDI swap from the SetImage stand-in's pivot=ESI (game EDI) and frame size)
+// FUNCTION: 0x00051230  (NONMATCHING esc427 259 -> 88: SetText stand-in with the game's convention (HUD_SETTEXT_OWN in hud_006.standins.cpp: conv DIFF(regs+ret) -> SAME, 225), the boost icon placed with the inline CHudSprite::Place (pivot (1, 0.5): frame 0x34 -> the game's 0x44, 145), white stored x..w as four statements (the chained `=` stores w first) and after pos.x with pos.y last (94), `recent` declared before `pad` (88); left: in both SetText calls the game pushes the stack args before storing pivot/pos and loading the text pointer (and stores the ICON alloc after the pushes), ours stores them first: scheduling)
 void CB3HUDLap::Update(float dt)
 {
     CHudSprite *root = m_root;
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
-    CPlayerInput *pad = *g_playerInputs;
     bool recent = false;
+    CPlayerInput *pad = *g_playerInputs;
 
     if (g_game.IsShowingReplay()) {
         CPlayerCar *car = GetPlayerCar(0);
@@ -64,21 +64,25 @@ void CB3HUDLap::Update(float dt)
     float stick = pad->Button16();
 
     if (stick == 0.0f && !recent && !(g_hudShowIcon && g_game.IsShowingReplay())) {
-        CVec4 white;
-        white.x = white.y = white.z = white.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
-        CVec2 pos(m_sprites[LABEL]->pos.x - 4.0f - 15.0f, 20.0f);
+        CVec2 pos;
+        pos.x = m_sprites[LABEL]->pos.x - 4.0f - 15.0f;
+        CVec4 white;
+        white.x = 1.0f;
+        white.y = 1.0f;
+        white.z = 1.0f;
+        white.w = 1.0f;
+        pos.y = 20.0f;
         m_sprites[ICON]->SetImage(&pos, &pivot, &s_buttonSize, &white, m_button, &s_buttonUV.uv0,
                                   &s_buttonUV.uv1, 0);
     } else {
-        CHudSprite *icon = m_sprites[ICON];
-        icon->pos = CVec2(m_sprites[LABEL]->pos.x - 4.0f, 19.0f)
-                  - CVec2(s_iconSize.x, s_iconSize.y * 0.5f);
-        icon->size = s_iconSize;
         CVec4 white;
-        white.x = white.y = white.z = white.w = 1.0f;
-        icon->colour = white;
-        icon->draw = HudDrawBoostIcon;
+        white.x = 1.0f;
+        white.y = 1.0f;
+        white.z = 1.0f;
+        white.w = 1.0f;
+        m_sprites[ICON]->Place(CVec2(m_sprites[LABEL]->pos.x - 4.0f, 19.0f), CVec2(1.0f, 0.5f), s_iconSize,
+                               white, HudDrawBoostIcon);
     }
 
     if (m_bonusEvent && g_raceState.numHumanRacers > 1) {

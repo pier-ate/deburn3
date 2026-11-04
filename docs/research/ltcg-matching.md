@@ -10693,3 +10693,43 @@ Eight gameplay near-misses (scores 88-228); six attempted, 0 MATCH, five improve
    tbl=EAX/kind=ECX + 9 stack); the esc179 note recorded SAME, so the corona driver's -inlT60 (esc417) or a
    later change moved it; not chased (budget).
 
+## esc427: re-read fields, one full-expression per return pair, out-of-line arms (2026-11-05)
+
+Eight gameplay targets (scores from per-TU harness builds; 0 MATCH change in every TU).
+
+1. **Re-read the field at each use.** DrawFeCellTextFit 0x1C4030 cached `cell->params` in a local; the game
+   reloads it (`mov edx,[ebp+0x18]; mov eax,[edx+0x24]`) after WStrCopy, every HudFontTextWidth call and the
+   `buf[n] = 0` store (an unsigned short store may alias it). Writing `((const CFeTextBoxLayout *)cell->params)->x`
+   at every use: 244 -> 65 (the ellipsis as the `L"\x2026"` literal at .rdata 0x3A7B60 alone had made it 228 ->
+   244, because the old stack array had hidden the aliasing). Then DrawFeCellFitB 0x1C3750's `buf[--n] = 0` loop
+   (65 -> 22) and the xf tail as `out.pos * xf->scale`, `scaled + xf->offset` (-> 19/20). The CVec2 operand
+   order flips with unrelated edits there (`cell->pivot * *limit` fixes the off product but flips the tail:
+   37, 57), as esc371 saw in the sibling. StepLink 0x1A5910: the game reloads ring->tail after the
+   `data[tail] = g` byte store: store through `ring->tail` and read tail/count after it (217 -> 210).
+2. **Two by-value results in their own slots.** Func_12A8B0 0x12A8B0's frame was 0x40 smaller than the
+   game's: its two PartMatrix (64-byte) results shared one return slot, as a separate statement each.
+   `d.v = _mm_sub_ps(PartMatrix(b).row[3].v, PartMatrix(a).row[3].v)` (MSVC evaluates the arguments right
+   to left, so a is still called first) keeps both temporaries alive to the end of the full-expression:
+   frame 0xe8 as in the game, 249 -> 210; the PartPos pair likewise, and the clamp's hi/lo declared (hi
+   first) before the Length calls, because the game stores 1.0/0.0 before them (-> 205).
+3. **An arm laid out at the end that jumps back.** CBoostBar::UpdateEffects 0x1797F0: when the flag is
+   clear, the game tests m_self->m_boosting at the END of the function (0x179A0B) and either jumps to the
+   grow arm or runs the 2.0/0.0 arm and jumps back into the shared MaxF store tail (0x1798F2). A `bool grow`
+   merged into one if/else lays both arms inline. `if (flag) {..} else if (!m_self->m_boosting) { ..; goto
+   flame_done; }` followed by the grow arm gives the game's layout: 250 -> 103. What is left is XMM
+   numbering only. CFrameTimer::Update 0x1B58E0: an early return the game places after the main path (jle
+   forward to the return block) = `if (m_pending > 0) {..} else { ..; return }` (254 -> 210); the accum sum
+   through an `__int64` local gives 177 but grows the frame by 8 (accum lives across __allmul).
+4. **hud_006 (0x51230 259 -> 88).** esc425's per-unit SetText stand-in (HUD_SETTEXT_OWN; conv
+   DIFF(regs+ret) -> SAME, 225). The boost icon's `pos = (label.x - 4, 19) - (size.x, size.y * 0.5)` is the
+   header-inline `CHudSprite::Place(anchor, CVec2(1, 0.5f), s_iconSize, white, fn)`: its by-reference
+   arguments get the game's 0x44 frame (was 0x34, 145). The chained `white.x = white.y = .. = 1.0f` stores w
+   first; four statements store x..w as the game does (94); the declaration order of `recent`/`pad` follows
+   the game's entry stores (88).
+5. Negative: FindLink 0x1A0750's 16-bit `mov cx,bx; dec cx` clamp is not reproduced by
+   `last = (unsigned short)count; last--;` (folds to the same `lea ecx,[edi-1]`). RunLink 0x1A6070: a
+   `CTrafficCar *car` pointer for the next-car lookup gives the game's single `add ecx, base` (256 -> 246),
+   but the game's re-test of the computed `sc` pointer (`test ecx,ecx`) survives only there: ours threads the
+   `c == 0xFF` branch with either the ternary or the if form. InitCamTuning 0x160B90 (store/push scheduling)
+   was not attempted.
+

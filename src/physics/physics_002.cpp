@@ -1098,7 +1098,7 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
 }
 
 #pragma inline_depth(0)                 // the game calls CVec4::Length and CMatrix::operator* out of line here
-// FUNCTION: 0x0012a8b0 (NONMATCHING convention (this=ESI, five stack dwords, ret 0x14), frame (0xe8), callees and flow are as the game; differs: the game keeps the part index in EBX and param a in EDI (ours swapped), stores the (0,1,0) axis after the pushes (ours before the model load), and the first PartMatrix result's row3 is copied with movaps; ours is close but the index/a registers and the early scheduling differ; tried: PartMatrix(a).row[3] temporaries with Vec4Sub, named CMatrix m1/m2 with .v subs, axis before/after the search loop, Vec4Add/Vec4Sub/operator*(float) for the blend (out-of-line calls under inline_depth(0)); the game's blend takes t's address (spill + lea + movss + shufps = operator*(float) expanded) and reloads p0 for the add)
+// FUNCTION: 0x0012a8b0 (NONMATCHING esc427 249 -> 205: each pair of PartMatrix/PartPos results in ONE full-expression `_mm_sub_ps(F(b).v, F(a).v)` (args evaluated right to left, so a is called first; the two return temps get their own slots: frame 0xa8 -> the game's 0xe8, 231 -> 210), the clamp's hi/lo declared (hi first) before the Length calls (the game stores 1.0/0.0 before them: 205); left: the swing add through a pointer (game: mov ecx,eax; addss; lea; store), PartPos(a) read first after the calls, the Length results' slots (game x 0x14, lo 0x18, hi 0x1c, t 0x20) and the i/a register homes; earlier: convention (this=ESI, five stack dwords, ret 0x14), frame (0xe8), callees and flow are as the game; differs: the game keeps the part index in EBX and param a in EDI (ours swapped), stores the (0,1,0) axis after the pushes (ours before the model load), and the first PartMatrix result's row3 is copied with movaps; ours is close but the index/a registers and the early scheduling differ; tried: PartMatrix(a).row[3] temporaries with Vec4Sub, named CMatrix m1/m2 with .v subs, axis before/after the search loop, Vec4Add/Vec4Sub/operator*(float) for the blend (out-of-line calls under inline_depth(0)); the game's blend takes t's address (spill + lea + movss + shufps = operator*(float) expanded) and reloads p0 for the add)
 // Swings the hinge part with type id `id` between parts a and b: accumulates `dt` into its swing, moves the two
 // rotation angles (+-20 degrees, by +-dt*100 depending on whether part == a), rebuilds its rotated matrices,
 // blends the second one's position towards the first by the parts' distance ratio, recomputes the two dependent
@@ -1125,13 +1125,14 @@ void CPartFx::Func_12A8B0(int id, int part, int a, int b, float dt)
     float *swing = (float *)((char *)m_pose + 0xF90) + i;
     *swing = dt * 0.25f + *swing;
     CVec4 d;
-    d.v = PartMatrix(a).row[3].v;       // both results read through EAX (esc182)
-    d.v = _mm_sub_ps(PartMatrix(b).row[3].v, d.v);
-    CVec4 span = PartPos(a);
-    span.v = _mm_sub_ps(PartPos(b).v, span.v);
+    d.v = _mm_sub_ps(PartMatrix(b).row[3].v, PartMatrix(a).row[3].v); // esc427: one full-expression, two return slots
+    CVec4 span;
+    span.v = _mm_sub_ps(PartPos(b).v, PartPos(a).v);
+    float hi = 1.0f;
+    float lo = 0.0f;
     float t = d.Length() / span.Length();
     {
-        float lo = 0.0f, hi = 1.0f, x = t;
+        float x = t;
 #if defined(_M_IX86)
         // HAND-ASM: ClampF (core/maths.h), expanded because inline_depth(0) keeps the helper out of line.
         __asm movss xmm0, x

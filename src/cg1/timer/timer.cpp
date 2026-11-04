@@ -15,7 +15,7 @@ void CFrameTimer::Init(float stepMs, float maxBehindMs)
     m_bonusFrames = 0;
 }
 
-// FUNCTION: 0x001b58e0  (NONMATCHING: first draft. Logic and field use follow the game; the register allocation differs (minFrames is kept in EBX, not on the stack) and the m_pending <= 0 early return is laid out inline instead of out of line)
+// FUNCTION: 0x001b58e0  (NONMATCHING esc427 254 -> 177: `if (m_pending > 0) {..} else { return }` puts the early return after the main path as in the game (210), the accum sum through an __int64 local stored once (177, but the frame grows 8 -> 0x10 as accum lives across __allmul; the `+=` form keeps 8 and scores 210); left: minFrames is kept in EBX (the game re-reads it from the stack) which shifts every register home; first draft. Logic and field use follow the game)
 // Returns how many fixed steps to simulate this frame.
 int CFrameTimer::Update(int minFrames, int maxFrames)
 {
@@ -24,13 +24,15 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     __int64 behind;
     if (!m_paused) {
         m_pending += m_lastFrames;
-        if (m_pending <= 0) {
+        if (m_pending > 0) {
+            __int64 accum = m_accum + (now.QuadPart - m_lastCount.QuadPart);
+            m_accum = accum;
+            behind = accum - m_stepTicks * m_pending;
+        } else {
             m_lastCount  = now;
             m_lastFrames = minFrames;
             return minFrames;
         }
-        m_accum += now.QuadPart - m_lastCount.QuadPart;
-        behind = m_accum - m_stepTicks * m_pending;
     } else {
         behind = -1;
     }

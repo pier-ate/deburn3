@@ -1179,7 +1179,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     draw = fn;
 }
 
-// FUNCTION: 0x001c4030 (NONMATCHING esc40: the copy is now the plain WStrCopy 0x1B2DF0 (R6e), called out of line as in the game without inline_depth(0) or a link switch; left: from the entry, the game loads the cell (ebx=[ebp+0x18]) after `push ebx` and calls WStrCopy before the font-width setup, ours loads it into EDX first and keeps the text in EBX, and the ellipsis is the literal at 0x3A7B60 in the game where ours builds 0x2026,0 on the stack; the rest (fit loop, HudFontTextWidth/WStrCat calls, SetupTextBox args, xf transform and draw callback) is in the game's shape; tried: inline_depth(0) around the whole function (turns every CVec2/CVec4 operator into calls), __forceinline FitPlace/FitDraw helpers)
+// FUNCTION: 0x001c4030 (NONMATCHING esc427 228 -> 20: cell->params re-read at every use instead of a `params` local (the game reloads [cell+0x24] after each call and the buf store: 244 -> 65 once the ellipsis is the L"\x2026" literal at 0x3A7B60), 0x1C3750's `buf[--n] = 0` loop (65), the xf tail as `out.pos * xf->scale` then `scaled + xf->offset` (19-22), `text = buf` before the font load (20); left: the dots copy (movaps xmm1,xmm2; addss xmm1,xmm0) and the off.x operand order (limit first in the game); the CVec2 operand orders flip with unrelated edits: `cell->pivot * *limit` fixes off but flips the tail (37), with `xf->offset + scaled` too: 57; 0x1C3750's textWidth/`if (limit->x < w)` first test: 43; esc40: the copy is now the plain WStrCopy 0x1B2DF0 (R6e), called out of line as in the game without inline_depth(0) or a link switch; left: from the entry, the game loads the cell (ebx=[ebp+0x18]) after `push ebx` and calls WStrCopy before the font-width setup, ours loads it into EDX first and keeps the text in EBX, and the ellipsis is the literal at 0x3A7B60 in the game where ours builds 0x2026,0 on the stack; the rest (fit loop, HudFontTextWidth/WStrCat calls, SetupTextBox args, xf transform and draw callback) is in the game's shape; tried: inline_depth(0) around the whole function (turns every CVec2/CVec4 operator into calls), __forceinline FitPlace/FitDraw helpers)
 // Draws a cell's text transformed by xf like DrawFeCellTextXformA, after fitting it to the width limit->x:
 // the cell's string is copied into buf and cut back (with an ellipsis) until it fits. buf may be null:
 // then the cell's own string is used unchanged. The origin is pos + limit * cell pivot.
@@ -1193,21 +1193,20 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
     if (*cell->text == 0)
         return;
     const unsigned short *text;
-    const CFeTextBoxLayout *params = (const CFeTextBoxLayout *)cell->params;
     if (buf) {
+        // esc427: cell->params is re-read after every call and store (the game reloads [cell+0x24]).
         WStrCopy(buf, cell->text);
-        CFont *font = params->font;
         text = buf;
-        if (HudFontTextWidth(font, buf) * params->size > limit->x) {
-            const unsigned short ellipsis[2] = { 0x2026, 0 };
-            float dots = HudFontTextWidth(font, ellipsis) * params->size;
+        CFont *font = ((const CFeTextBoxLayout *)cell->params)->font;
+        if (HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size > limit->x) {
+            const unsigned short *ellipsis = (const unsigned short *)L"\x2026"; // .rdata 0x3A7B60
+            float dots = HudFontTextWidth(font, ellipsis) * ((const CFeTextBoxLayout *)cell->params)->size;
             int n = WStrLen(buf);
-            float w = HudFontTextWidth(font, buf) * params->size;
-            while (n > 0 && dots + w > limit->x) {
-                n--;
-                buf[n] = 0;
-                font = params->font;
-                w = HudFontTextWidth(font, buf) * params->size;
+            float w = HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size;
+            while ((0 < n) && dots + w > limit->x) {
+                buf[--n] = 0;
+                w = HudFontTextWidth(((const CFeTextBoxLayout *)cell->params)->font, buf)
+                  * ((const CFeTextBoxLayout *)cell->params)->size;
             }
             WStrCat(buf, ellipsis);
         }
@@ -1223,8 +1222,8 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
     out.pos = spr.pos;
     out.size = spr.size;
     out.colour = spr.colour;
-    CVec2 scaled = xf->scale * out.pos; // esc216: the declare-then-assign form of 0x1C3750 is worse here (228 -> 234)
-    out.pos = xf->offset + scaled;
+    CVec2 scaled = out.pos * xf->scale; // esc427: operands swapped (the game loads xf first); esc216: the declare-then-assign form of 0x1C3750 is worse here (228 -> 234)
+    out.pos = scaled + xf->offset;
     out.size = out.size * xf->scale;
     CVec4 tint = out.colour * xf->tint;
     out.colour = Vec4Min(tint, white);

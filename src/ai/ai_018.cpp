@@ -46,7 +46,7 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 // TODO(merge): include/audio/soundmgr.h declares this too.
 extern float g_audio4AE1FC;             // 0x004AE1FC frame time
 
-// FUNCTION: 0x001797F0 (NONMATCHING structure/branch layout matches the original but XMM allocation differs: game dt=xmm1 zero=xmm4 2.0=xmm6 mph=xmm3 lo=xmm5 hi=xmm2, ours zero=xmm3 2.0=xmm7 mph=xmm2 hi=xmm4; flag byte in AL vs DL; tried: clamp as two statements, local order x3, no bool temp)
+// FUNCTION: 0x001797F0 (NONMATCHING esc427 250 -> 103: the not-boosting flame arm is an `else if (!m_self->m_boosting) { ..; goto flame_done; }` (the game lays it out at the end and jumps back into the shared MaxF store tail; the `bool grow` form inlined it); left: XMM register numbering only (permuter); earlier: XMM allocation differs: game dt=xmm1 zero=xmm4 2.0=xmm6 mph=xmm3 lo=xmm5 hi=xmm2, ours zero=xmm3 2.0=xmm7 mph=xmm2 hi=xmm4; flag byte in AL vs DL; tried: clamp as two statements, local order x3, no bool temp)
 // Per-frame blur/flame animation of the boost bar (called from CBoostBar::Update): eases the
 // flame strength and the three blur blend factors (m_04, m_08, m_0c, m_10, m_20) from the boost
 // state and the car's speed (in mph).
@@ -58,21 +58,18 @@ void CBoostBar::UpdateEffects(CRacer *racer)
     float hi = *(float *)((char *)car + 0x13D4) * 0.3f;
     float dt = g_audio4AE1FC;
 
-    bool grow;
     if (*(char *)(*(char **)((char *)car + 0xCC4) + 0x1033)) {
         if (m_flame == 0.0f) {
             m_flame = 2.0f;
             m_carried = MinF(m_pending * 0.4f, m_self->m_fill / g_boostBarSizes[3]);
             m_pending = 0.0f;
         }
-        grow = true;
-    } else {
-        grow = m_self->m_boosting;
+    } else if (!m_self->m_boosting) {
+        m_flame = m_flame - dt * 2.0f; m_flame = MaxF(m_flame, 0.0f);
+        goto flame_done;
     }
-    if (grow)
-        { m_flame = m_flame - dt * 2.5f; m_flame = MaxF(m_flame, 1.0f); }
-    else
-        { m_flame = m_flame - dt * 2.0f; m_flame = MaxF(m_flame, 0.0f); }
+    m_flame = m_flame - dt * 2.5f; m_flame = MaxF(m_flame, 1.0f);
+flame_done:
 
     const CBoostBar *self = m_self;
     if (self->m_boosting && self->m_fill / g_boostBarSizes[3] > 0.1f) {

@@ -881,7 +881,7 @@ void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
 }
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
-// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z (NONMATCHING convention right (StepLinks 0x1A5FE0 MATCHES against this body) and prologue/zero stores/path ternary identical; differs: the game stores lo/hi from one if/else (cmp; jge; two stores per arm) where the two ternaries give a store-then-jl shape, and the locals sit in other frame slots (key2/key3 +0x30/+0x34 vs +0x40/+0x44); tried (esc43): if/else lo/hi (pos goes to the stack: the zero constant takes ESI and StepLinks breaks), flo/fhi locals vs (float)lo in the loop, unrolled vs countdown rate sum)
+// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z (NONMATCHING esc427 256 -> 246: the next-car lookup through a `CTrafficCar *car` pointer (the game adds the table base once and reads +0x30/+0x45 from it) and `sc` as a ternary; left: the game re-tests the computed sc pointer (`test ecx,ecx`) where ours threads the c == 0xFF branch, lo/hi as one if/else, and the frame slots; convention right (StepLinks 0x1A5FE0 MATCHES against this body) and prologue/zero stores/path ternary identical; differs: the game stores lo/hi from one if/else (cmp; jge; two stores per arm) where the two ternaries give a store-then-jl shape, and the locals sit in other frame slots (key2/key3 +0x30/+0x34 vs +0x40/+0x44); tried (esc43): if/else lo/hi (pos goes to the stack: the zero constant takes ESI and StepLinks breaks), flo/fhi locals vs (float)lo in the loop, unrolled vs countdown rate sum)
 // esc43: the convention of this body is fragile. pos is a register param (EAX, copied to ESI) only while its uses
 // outrank the entry zero constant (key2/key3/weight2 = 0 and the null path): the ternary pair gives pos four uses;
 // the if/else form gives three and the zero takes ESI, pos goes to the stack and StepLinks stops matching. The two
@@ -911,12 +911,11 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
             end = path->curve.m_table->count - 1;
             c = path->firstCar;
         } else {
-            end = (int)*(float *)((char *)&g_trafficCars[c] + 0x30);
-            c = *((unsigned char *)&g_trafficCars[c] + 0x45);
+            CTrafficCar *car = &g_trafficCars[c];
+            end = (int)*(float *)((char *)car + 0x30);
+            c = *((unsigned char *)car + 0x45);
         }
-        CTrafficCar *sc = 0;
-        if (c != 0xFF)
-            sc = &g_trafficCars[c];
+        CTrafficCar *sc = (c == 0xFF) ? 0 : &g_trafficCars[c]; // esc427: the game tests the pointer again
         int start = sc ? (int)*(float *)((char *)sc + 0x30) : 0;
         if (end < hi)
             span = path->curve.m_table->entries[hi].distance - path->curve.m_table->entries[lo].distance;
@@ -1128,7 +1127,7 @@ struct CLinkRingView
 };
 
 // Per-link step of an unscripted node: queues the link's due slots, then pops one queued slot and spawns it.
-// FUNCTION: 0x001a5910 (NONMATCHING near-miss: frame 4 bytes smaller (orig spills one more local: nodeValue/mask slot), ring push loads tail,data / count,tail in a different order than ours; ring view struct + inline edge-bit test + inline NextTable are right and UpdateLinks 0x1A5880 MATCHES with it; tried: CONV_STACK on args (this goes to stack), NextTable call vs open-coded, ring field order variants)
+// FUNCTION: 0x001a5910 (NONMATCHING esc427 217 -> 210: the ring push stores data[ring->tail] first and re-reads tail/count after the byte store (the game reloads [ring+0x54]); left: frame 4 bytes smaller, key2/key3 and the cell-pointer slots, the pos/path block's registers; near-miss: frame 4 bytes smaller (orig spills one more local: nodeValue/mask slot), ring push loads tail,data / count,tail in a different order than ours; ring view struct + inline edge-bit test + inline NextTable are right and UpdateLinks 0x1A5880 MATCHES with it; tried: CONV_STACK on args (this goes to stack), NextTable call vs open-coded, ring field order variants)
 __declspec(noinline) void CRoadNode::StepLink(int link, int a, int b, float c)
 {
     int key0, key1;
@@ -1149,8 +1148,8 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, int b, float c)
             if (c > *cell) {
                 CLinkRingView *ring = (CLinkRingView *)((int *)this + link * 5);
                 if (ring->count < 2) {
+                    *(ring->data + ring->tail) = g;   // esc427: tail re-read after the byte store (the game reloads it)
                     int tail = ring->tail;
-                    *(ring->data + tail) = g;
                     int count = ring->count;
                     tail++;
                     count++;
@@ -1947,7 +1946,7 @@ struct CLanePoint
 };
 typedef char CheckSize_CLanePoint[sizeof(CLanePoint) == 0x12 ? 1 : -1];
 
-// FUNCTION: 0x001a0750 (NONMATCHING instruction stream equivalent, same shape (walking pointer p, separate points[idx] check), but register homes/spills differ: orig count=EBX, points=EBP, p=ESI, side=EDI, isLast kept in AL, frame is push ecx; mine spills count/isLast/cur (sub esp,8) and keeps side in EBP; tried: ptr-walk vs indexed, HasLaneLink helper (setne materialised), inline check, cur as ushort)
+// FUNCTION: 0x001a0750 (NONMATCHING esc427 230: the game clamps `last` with a 16-bit `mov cx,bx; dec cx` where ours has `lea ecx,[edi-1]`; `last = (unsigned short)count; last--;` folds to the same lea (no change, reverted); instruction stream equivalent, same shape (walking pointer p, separate points[idx] check), but register homes/spills differ: orig count=EBX, points=EBP, p=ESI, side=EDI, isLast kept in AL, frame is push ecx; mine spills count/isLast/cur (sub esp,8) and keeps side in EBP; tried: ptr-walk vs indexed, HasLaneLink helper (setne materialised), inline check, cur as ushort)
 // Finds the first point (searching down from the car's position) of the lane table where this lane joins
 // another path; *link receives that path, *dist and *pos the offset into it and the point's position.
 bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep)
