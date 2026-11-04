@@ -10475,3 +10475,34 @@ Report build/reports/esc419.txt; scratch build/agent_esc419/ (inlcmp.py, tsweep.
    Most inlcmp rows are not threshold cases: TUs without a driver threshold run at the default (T74, effectively
    higher than the game's), so their extra out-of-line calls are stand-ins or source shape, not the inliner.
 
+## esc421: char loop counters, one zero register per unrolled loop, shared flag blocks (2026-11-04)
+
+Report build/reports/esc421.txt; scratch build/agent_esc421/.
+
+1. **`char` counters keep small loops rolled.** Func_8D790 (0x8D790) fills `CPad *players[4]` with a runtime loop
+   (`lea ecx,[esp+0x18]; mov eax,0x4AE724; mov edx,4; L: mov [ecx],eax; add eax,0x188; add ecx,4; dec edx; jne L`) and
+   then null-tests each entry in a second rolled loop. With `int i` both loops unroll and the array folds into four
+   constant-address stores (199); with `char i` (the form CInput::GetPads 0x17BB0 and OnlineReadPadChar 0xB4100 use)
+   both stay loops (190 -> 94). Lookup: byte pattern `05 88 01 00 00 83 C1 04 4A 75` finds the other copies.
+2. **esc44/R11 + esc57 on the same function.** SetupFull 0xC7F10 (leaf, this=EAX, pivot=ECX, anchor=EDX) came out
+   with `this` on the stack until the call went through a `static __forceinline` wrapper (the caller owns CVec2
+   locals, R11): 91 -> 84. C_vt_003AB510::Func_EE710's stand-in got EBX with two volatile-loaded locals live across
+   its calls (rule line 321): 84 -> 17; the last 17 were the inlined SetMode's `m_mode == 4` re-test, gone with
+   `#define MUSIC_MODE_VOLATILE` (empty) at the top of the TU: MATCH. The wrapper alone did not move EE710.
+   **Behaviour fix:** the draft passed (0,0) as the anchor and (0, y) as the pivot; the game's ECX (pivot) points at
+   the (0,0) pair.
+3. **One zero register per fully unrolled loop.** HudResetSigns 0x4DA90 zeroes three arrays with EAX/ECX/EDX zeros;
+   the 20 ECX stores are ONE loop of 20 (the draft's 11 + 9 split gave two registers), the 17 EDX stores one loop of
+   17. The 1.2 pad pair copied with `movss [esp+8]; mov eax,[esp+8]` = a CVec2 local struct-assigned. 200 -> 69;
+   left: the five scalar texture stores take B's EDX zero in ours (game: tex's EAX) in every order tried.
+4. **A flag the game re-tests inside a merged block** (`call CCC90; ...; test bl,bl; je`) = one block both arms reach
+   by `goto`, so the flag is not constant there: LobbyGameInfoCb 0x95190 `if (alt) { if (pal) goto regionOk; } else
+   if (!pal) goto regionOk; CCC90(); text = alt ? B28 : B27; goto prompt;` 202 -> 117 (ternary condition 172 with a
+   sete; per-arm copies 229).
+5. **DrawGlowPool 0x42BC0**: colours of the four vertices first, each corner stored into its vertex right after it
+   is computed, uvs last (199 -> 106); `g_k384208 >= Abs(range)` for `comiss k,abs; jae`; g_2dBoundTexture escaped in
+   the driver because the game re-reads `pool->max` after storing it (-> 98). Its 70 stack-slot rows do not move with
+   the declaration order of c0..c3 or hoisting p (all 106).
+6. Negative: CCarControls::Receive 0x18FFB0's `mov ecx,edx; sub ecx,edx` (base - base unfolded) is not source
+   arithmetic: Tell/Seek helpers, unsigned forms and explicit `(int)base - (int)base` all fold (200).
+

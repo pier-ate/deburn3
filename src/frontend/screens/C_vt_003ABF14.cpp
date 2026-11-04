@@ -1,4 +1,5 @@
 // Front-end screens (config/tu_split.csv tu 244, 0x8D740-0x8DC60: headers H1 H2 H3 H5 H4 H6).
+#define MUSIC_MODE_VOLATILE             // Func_8D790's SetMode(0) skips the m_mode == 4 test (esc421)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "cg1/xnetlink.h"
@@ -29,7 +30,24 @@ int XNetLinkTakePending(CXNetLink *link)
 extern float g_fe_5707B0;               // 0x005707B0
 extern float g_fe_5707EC;               // 0x005707EC
 
-// FUNCTION: 0x0008d790 ?Func_8D790@@YG_NPAVC_vt_003ABF14@@@Z (NONMATCHING logic complete and compiling in the harness, but the optimizer folds away the four-pointer player array (ours stamps the four +0x184 floats with constant addresses) while the game keeps a runtime fill loop (ecx=esp+0x18; [ecx]=eax; eax+=0x188) and a second null-checking loop, so the whole prologue/frame (sub esp,0x1c vs 0x14) and the schedule of the widget stores differ; one attempt only; tried: plain pointer array + null test)
+// The title sprite's set-up through a wrapper with no aligned object (esc44: keeps SetupFull's three
+// register params, this=EAX/pivot=ECX/anchor=EDX, under the caller's CVec2 locals, R11).
+static __forceinline void SplashSetupFullW(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot)
+{
+    ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
+}
+
+// The same for C_vt_003AB510::Func_EE710 (this=EBX, esc57).
+static __forceinline bool SplashRealignW(C_vt_003AB510 *w)
+{
+    return w->Func_EE710();
+}
+
+// FUNCTION: 0x0008d790 ?Func_8D790@@YG_NPAVC_vt_003ABF14@@@Z
+// (esc421 199 -> MATCH: `char` loop counters keep both player loops as runtime loops (CInput::GetPads'
+// form; an int counter unrolls and folds the array away); SetupFull through the esc44 wrapper (R11);
+// behaviour fix: the (0, y) vector is the ANCHOR (EDX) and (0, 0) the PIVOT (ECX), the draft had them
+// swapped; MUSIC_MODE_VOLATILE empty for the inlined SetMode(0).)
 // Starts the splash screen: makes it the current screen (phase 0), stamps the online players with the
 // clock, sets up the title backdrop sprite, opens the front-end widgets and drops the music to mode 0.
 bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
@@ -43,9 +61,9 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 0;
     COnlinePlayerInput *players[4];
-    for (int i = 0; i < 4; i++)
+    for (char i = 0; i < 4; i++)
         players[i] = &g_onlinePlayers[i];
-    for (int i = 0; i < 4; i++) {
+    for (char i = 0; i < 4; i++) {
         if (players[i])
             *(float *)((char *)players[i] + 0x184) = g_audioTime;
     }
@@ -64,10 +82,10 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
     float extra = 0.0f;
     if (g_feScreenPhase != 0)
         extra = g_fe_5707B0;
-    CVec2 anchor(0.0f, 0.0f);
-    CVec2 pivot(0.0f, g_fe_5707EC + extra);
-    ((CFeTitleSprite *)w.m_10)->SetupFull(&anchor, &pivot);
-    g_widgetMgr.m_w4AD0.Func_EE710();
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 anchor(0.0f, g_fe_5707EC + extra);
+    SplashSetupFullW(w.m_10, &anchor, &pivot);
+    SplashRealignW(&g_widgetMgr.m_w4AD0);
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0D08.Func_C9F50();
     g_widgetMgr.m_w0A7C.Refresh();

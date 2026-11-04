@@ -48,4 +48,5 @@ extern "C" __declspec(dllexport) void HarnessEntry2()
     DrawGlowPool(&g_glowPoolObj, g_glowTex);
 }
 // esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_glow[] = { &g_graphicsManager, &g_glowViewBlock, &g_currentView };
+void *volatile harness_escape_glow[] = { &g_graphicsManager, &g_glowViewBlock, &g_currentView,
+                                          &g_2dBoundTexture };   // esc421: the game re-reads pool->max after the store

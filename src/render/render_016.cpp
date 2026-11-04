@@ -46,7 +46,7 @@ void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size,
     }
 }
 
-// FUNCTION: 0x00042bc0 DrawGlowPool (NONMATCHING frame 0x1a4 vs 0x1e4: game keeps the ToMatrix return temp at esp+0x1b0 separate from m (0x140); ours returns straight into m (0x80); q[4] and c0..c3 hoisted to function scope (199, was 204); tried: ctor-init m (248), temp CMatrix then copy (283, 236 hoisted), eye before m (260), right/up first (204), q hoisted before view, d hoisted; suspect: the separate return temporary the game has; best score 199)
+// FUNCTION: 0x00042bc0 DrawGlowPool (NONMATCHING esc421 199 -> 98: the four vertex colours stored first, then each corner computed and stored into its vertex, then the uvs (game order: c0 -> q[0].pos right after the colour stores; 106), `g_k384208 >= Abs(range)` (the game's `comiss k,abs; jae`), g_2dBoundTexture escaped in the driver (the game re-reads pool->max after storing it; 98); left: 70 stack-slot rows only (game low->high: t copy, d, t, eye, q, c0, c2, c3, c1, p, right, up, m; ours p lowest and c1/c0 swapped): declaration orders of c0..c3 (c1032, c3210), p hoisted to function scope: all 106 unchanged, so the slot order does not follow declarations; the 12-byte longer code (disp32 slots) adds a loop-head pad; tried per-corner q blocks (151), positions then the rest (152); earlier: frame 0x1a4 vs 0x1e4: game keeps the ToMatrix return temp at esp+0x1b0 separate from m (0x140); ours returns straight into m (0x80); q[4] and c0..c3 hoisted to function scope (199, was 204); tried: ctor-init m (248), temp CMatrix then copy (283, 236 hoisted), eye before m (260), right/up first (204), q hoisted before view, d hoisted; suspect: the separate return temporary the game has; best score 199)
 void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
 {
     SGlowViewBlock *view = g_glowViewBlock;
@@ -70,7 +70,7 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
         CVec4 p;
         p = *(CVec4 *)s;
         CVec4 t = TransformPoint(m, p);
-        if (!(Abs(s->range) > g_k384208))   // esc391: the game reads the 2^-16 const at 0x384208 (was 1.52590219e-05f)
+        if (g_k384208 >= Abs(s->range))     // esc391: the game reads the 2^-16 const at 0x384208 (was 1.52590219e-05f); esc421: k first (`comiss k,abs; jae`)
             continue;
         if (view->nearPlane >= t.z)
             continue;
@@ -89,14 +89,22 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
         col = (col << 8) | ((int)s->dir.x & 0xff);
         col = (col << 8) | ((int)s->dir.y & 0xff);
         col = (col << 8) | ((int)s->dir.z & 0xff);
+        q[0].colour = col;
+        q[1].colour = col;
+        q[2].colour = col;
+        q[3].colour = col;
         c0.v = _mm_sub_ps(_mm_sub_ps(_mm_add_ps(a.v, r.v), u.v), d.v);
+        q[0].pos = *(RwV3d *)&c0;
         c1.v = _mm_sub_ps(_mm_sub_ps(_mm_sub_ps(a.v, r.v), u.v), d.v);
+        q[1].pos = *(RwV3d *)&c1;
         c2.v = _mm_sub_ps(_mm_add_ps(_mm_sub_ps(a.v, r.v), u.v), d.v);
+        q[2].pos = *(RwV3d *)&c2;
         c3.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(a.v, r.v), u.v), d.v);
-        q[0].pos = *(RwV3d *)&c0; q[0].colour = col; q[0].u = 0.0f; q[0].v = 0.0f;
-        q[1].pos = *(RwV3d *)&c1; q[1].colour = col; q[1].u = 1.0f; q[1].v = 0.0f;
-        q[2].pos = *(RwV3d *)&c2; q[2].colour = col; q[2].u = 1.0f; q[2].v = 1.0f;
-        q[3].pos = *(RwV3d *)&c3; q[3].colour = col; q[3].u = 0.0f; q[3].v = 1.0f;
+        q[3].pos = *(RwV3d *)&c3;
+        q[0].u = 0.0f; q[0].v = 0.0f;
+        q[1].u = 1.0f; q[1].v = 0.0f;
+        q[2].u = 1.0f; q[2].v = 1.0f;
+        q[3].u = 0.0f; q[3].v = 1.0f;
         RwXbDrawWithState(8, 4, (int)q, sizeof(SGlowVertex));
     }
 }

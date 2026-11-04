@@ -32,7 +32,7 @@ extern CTexture *g_signFlare;                   // 0x00460844 (= g_signTail[6])
 extern CTexture *g_signHud;                     // 0x00460934
 extern CTexture *g_signBits;                    // 0x00460938
 
-// FUNCTION: 0x0004da90 (NONMATCHING draft: the store schedule of the zeroing of the parallel arrays is interleaved in the original and not reproduced; the array split is a guess from the store addresses; tried: nothing beyond this first draft; esc309 behaviour fix: the game also zeroes g_signTail[4] (0x46083C), g_signBits, g_signCore, g_signHud, g_signFlare and g_signHealth, which the draft missed: 154 -> 200 with the stores added, same with B[16] split out in the game's order)
+// FUNCTION: 0x0004da90 (NONMATCHING esc421 200 -> 69: the pad is a CVec2 local struct-copied (the game's movss [esp+8] / mov eax,[esp+8] dword copies), the style colour+pad in one 3-iteration loop, A as ONE loop of 20 (ECX zero web) and B as one loop of 17 (EDX web): each fully unrolled loop gets its own zero register; left: the five scalar texture stores share B's EDX zero in ours (game: the EAX zero of tex/tail/memset); tried scalars after the tail loop (106), after memset (112), last (98), before the tex loop (229), tail as 7 (106), pad copies after the tex loop (152), separate colour/pad loops (96); the store schedule of the zeroing of the parallel arrays is interleaved in the original; the array split is a guess from the store addresses; esc309 behaviour fix: the game also zeroes g_signTail[4] (0x46083C), g_signBits, g_signCore, g_signHud, g_signFlare and g_signHealth, which the draft missed: 154 -> 200 with the stores added, same with B[16] split out in the game's order)
 void HudResetSigns()
 {
     CVec4 colour;
@@ -40,42 +40,31 @@ void HudResetSigns()
     colour.y = 0.0f;
     colour.z = 0.0f;
     colour.w = 0.25f;
-    float k = 1.2f;
-    s_signStyle[0].pad.x = k;
-    s_signStyle[1].pad.x = k;
-    s_signStyle[2].pad.x = k;
-    for (int i = 0; i < 25; i++)
-        g_signTex[i] = 0;
-    s_signStyle[0].pad.y = k;
-    s_signStyle[1].pad.y = k;
-    s_signStyle[2].pad.y = k;
-    CVec4 c = colour;
-    for (int i = 25; i < 28; i++)
-        g_signTail[i - 25] = 0;
-    g_signTail[3] = 0;
-    memset(g_signMem, 0, sizeof(g_signMem));
-    for (int i = 0; i < 11; i++)
-        g_signA[i] = 0;
-    s_signStyle[0].colour = c;
-    s_signStyle[1].colour = c;
-    s_signStyle[2].colour = c;
+    CVec2 pad(1.2f, 1.2f);
+    for (int i = 0; i < 3; i++) {
+        s_signStyle[i].colour = colour;
+        s_signStyle[i].pad = pad;
+    }
     s_signStyle[0].size.x = 2.2f;
     s_signStyle[0].size.y = 2.2f;
     s_signStyle[1].size.x = 3.0f;
     s_signStyle[1].size.y = 3.0f;
     s_signStyle[2].size.x = 4.0f;
     s_signStyle[2].size.y = 4.0f;
-    g_signTail[4] = 0;
-    for (int i = 11; i < 20; i++)
+    for (int i = 0; i < 25; i++)
+        g_signTex[i] = 0;
+    for (int i = 0; i < 5; i++)
+        g_signTail[i] = 0;
+    memset(g_signMem, 0, sizeof(g_signMem));
+    for (int i = 0; i < 20; i++)
         g_signA[i] = 0;
-    for (int i = 0; i < 16; i++)
-        g_signB[i] = 0;
     g_signBits = 0;
     g_signCore = 0;
-    g_signB[16] = 0;
     g_signHud = 0;
     g_signFlare = 0;
     g_signHealth = 0;
+    for (int i = 0; i < 17; i++)
+        g_signB[i] = 0;
 }
 
 // The sign textures, one global per lookup (.data 0x00460770-0x00460940, also owned by this TU).

@@ -41,32 +41,41 @@ unsigned char UnpackControls(const CControlPacket *in, CCarControls *c)
     return tmp1;
 }
 
-// FUNCTION: 0x0018ffb0 ?Receive@CCarControls@@QAE_NPAUCSnapshotBuffer@@_N@Z (NONMATCHING frame/branch shape match; stream remaining-bytes check hoists m_cur (esi) in the original vs m_base here, and the original rewinds as m_cur = (m_base - m_base) + m_cur - N; tried: size-cur+base, size+(base-cur), cur local, split full/basic paths)
+// The stream position helpers (the game's `size - cur + base` remaining test and its
+// `(base - base) + cur - n` rewind are Tell/Seek expanded in place).
+static __forceinline int StreamTell(const CMemStream *s)
+{
+    return s->m_cur - s->m_base;
+}
+static __forceinline void StreamSeek(CMemStream *s, int pos)
+{
+    s->m_cur = s->m_base + pos;
+    if (s->m_cur > s->m_high)
+        s->m_high = s->m_cur;
+}
+
+// FUNCTION: 0x0018ffb0 ?Receive@CCarControls@@QAE_NPAUCSnapshotBuffer@@_N@Z (NONMATCHING frame/branch shape match; stream remaining-bytes check hoists m_cur (esi) in the original vs m_base here, and the original rewinds as m_cur = (m_base - m_base) + m_cur - N; tried: size-cur+base, size+(base-cur), cur local, split full/basic paths; esc421: Tell/Seek inline helpers (kept as the readable form, same 200), unsigned Tell/Seek (200), a StreamLeft helper (200), ReadN/Back helpers (229), explicit `(int)base - (int)base + (int)cur - n` int arithmetic (200: cl folds base - base in every form, so the game's unfolded `mov ecx,edx; sub ecx,edx` is not source arithmetic; suspect two separately loaded m_base reads merged after reassociation))
 bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
 {
     CMemStream *s = (CMemStream *)&snap->f60;
     CControlPacket pkt;
     unsigned char basic[3];
     if (full) {
-        if ((unsigned)(s->m_size + (s->m_base - s->m_cur)) < 8)
+        if ((unsigned)(s->m_size - StreamTell(s)) < 8)
             return false;
         s->Read(&pkt, 8);
     } else {
-        if ((unsigned)(s->m_size + (s->m_base - s->m_cur)) < 3)
+        if ((unsigned)(s->m_size - StreamTell(s)) < 3)
             return false;
         s->Read(basic, 3);
     }
     if (!snap->f84) {
         if (full) {
-            s->m_cur -= 8;
-            if (s->m_cur > s->m_high)
-                s->m_high = s->m_cur;
+            StreamSeek(s, StreamTell(s) - 8);
             PackFull(&pkt, 0);
             s->Write(&pkt, 8);
         } else {
-            s->m_cur -= 3;
-            if (s->m_cur > s->m_high)
-                s->m_high = s->m_cur;
+            StreamSeek(s, StreamTell(s) - 3);
             Pack((CControlPacket *)basic, 0);
             s->Write(basic, 3);
         }

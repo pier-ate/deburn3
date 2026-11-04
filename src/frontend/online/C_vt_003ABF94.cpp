@@ -1101,7 +1101,14 @@ void LobbyPromptCb5(bool ok, void *user)
     }
 }
 
-// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z (NONMATCHING the game has no frame (no push ebp/and esp, flags/ok read straight from [esp+N], bl=flags bit 4, edi holds the prompt text into one shared SetPromptTexts tail); ours becomes an `and esp,-8` provider (ebp frame, push ecx) because the shared ONL_ALIGNED_CALLEE stand-ins (CCC90, CDDD0, EnterBrowse) make >= 4 W callees, so everything shifts; tried: ternary/nested-if/goto-to-shared-prompt shapes; hk2_04: alt as bool/unsigned char/int (int 223 worse, bool 202), alt declared inside the userId arm, text=0 init, int 0 stores for the bool fields: all 202; suspect: the game keeps flags (alt) in EBX from entry and uses immediate zeros, ours CSEs a zero into EBX and sinks alt into the userId arm; best score 202)
+// The wrong-video-mode message of the lobby (0xB28 for a 60 Hz-only game on a PAL50 box, 0xB27 the reverse).
+static __forceinline const unsigned short *LobbyRegionText(bool alt)
+{
+    const unsigned short **strings = g_textBank->strings;
+    return alt ? strings[0xB28] : strings[0xB27];
+}
+
+// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z (NONMATCHING esc421 202 -> 117: the region test is ONE shared block reached from both alt arms (`if (alt) { if (pal) goto regionOk; } else if (!pal) goto regionOk;` then CCC90 + `text = alt ? B28 : B27`): the game re-tests alt (bl) after CCC90, so alt is not constant in that block, and alt is computed into EBX at entry again; tried `alt ? !pal : pal` (172, sete), `(alt && !pal) || (!alt && pal)` and goto-into-else-if (225), the block written per arm with an inline text helper (229: alt folds per arm), FeSetPrompt called in the region block (165); left: the game's region block also carries the prompt tail's first loads (strings, button id, two zero registers) and jumps into the shared tail after them (cross-jump), the B27 load at the function end; earlier: the game has no frame (no push ebp/and esp, flags/ok read straight from [esp+N], bl=flags bit 4, edi holds the prompt text into one shared SetPromptTexts tail); ours becomes an `and esp,-8` provider (ebp frame, push ecx) because the shared ONL_ALIGNED_CALLEE stand-ins (CCC90, CDDD0, EnterBrowse) make >= 4 W callees, so everything shifts; tried: ternary/nested-if/goto-to-shared-prompt shapes; hk2_04: alt as bool/unsigned char/int (int 223 worse, bool 202), alt declared inside the userId arm, text=0 init, int 0 stores for the bool fields: all 202; suspect: the game keeps flags (alt) in EBX from entry and uses immediate zeros, ours CSEs a zero into EBX and sinks alt into the userId arm; best score 202)
 // The lobby's answer for a game lookup: shows an error prompt, or stores the host and session ids in
 // the screen and moves it to its next state.
 bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
@@ -1117,16 +1124,15 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
     }
     if (userId != 0) {
         if (alt) {
-            if (!g_graphicsManager.m_pal50) {
-                g_widgetMgr.m_w0E70.Func_CCC90();
-                text = g_textBank->strings[0xB28];
-                goto prompt;
-            }
-        } else if (g_graphicsManager.m_pal50) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
-            text = g_textBank->strings[0xB27];
-            goto prompt;
+            if (g_graphicsManager.m_pal50)
+                goto regionOk;
+        } else if (!g_graphicsManager.m_pal50) {
+            goto regionOk;
         }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        text = LobbyRegionText(alt);
+        goto prompt;
+    regionOk:
         if (userId > 0) {
             strncpy(screen->m_hostName, name, 0x20);
             screen->m_userId = userId;
