@@ -2300,7 +2300,7 @@ void CAmbientSlot::UpdateParams(float rateMul, float volMul)
     r->voice->SetParams(&params);
 }
 
-// FUNCTION: 0x00148520 (NONMATCHING the game runs this in an `and esp,-16` frame (it pads for the aligned PlayVoice) and ours stays unaligned with a different stack layout; the body (FindListener, listener velocity copied through a local, CSoundParams fields, x10 max distance, Play, Alloc path) is the same; tried: ALIGN_NEED in the Play/Alloc/FindListener stand-ins and CONV_ALIGN_NEED in the body (frame stays unaligned: needs a provider/4-W arrangement)
+// FUNCTION: 0x00148520 (NONMATCHING esc424 204 -> 6: CONV_ALIGN16_OBJ() gives the game's `and esp,-16` frame (Func_1486D0's form), CONV_EXPOSE(params) keeps the CSoundParams ctor's dead stores, m_sound stored after m_minDistance. Left: FindListener's args load `mov edx,const; mov ecx,esi` where the game loads ecx first (pure order); tried: pos declared before params (17). Older: ALIGN_NEED in the Play/Alloc/FindListener stand-ins and CONV_ALIGN_NEED in the body (frame stayed unaligned)
 // Plays `sound` as a looped 3D voice at the car's position with the listener's velocity (sound in
 // EAX, the rest on the stack, ret 0x18); without a sound it only reserves a voice slot.
 void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volume, float maxDistance,
@@ -2310,11 +2310,13 @@ void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volum
     struct ListenerVel { char pad[0x3C]; CVec3f vel; };
     CONV_STACK(car); CONV_STACK(volume); CONV_STACK(maxDistance); CONV_STACK(minDistance);
     CONV_STACK(rate); CONV_STACK(out);
+    CONV_ALIGN16_OBJ();
     if (!sound) {
         *out = (CVoice *)((CVoiceSlotPool *)&g_soundMgr.m_player)->Alloc();
         return;
     }
     CSoundParams params;
+    CONV_EXPOSE(params);
     const CVec3f &pos = ((const SlotPos *)car)->pos;
     CListenerRef *listener = FindListener(&pos.x, (int)((char *)&g_soundMgr + 0x520));
     CVec3f vel = ((const ListenerVel *)listener->m_data)->vel;
@@ -2324,10 +2326,10 @@ void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volum
     params.m_vx = vel.x;
     params.m_vy = vel.y;
     params.m_vz = vel.z;
-    params.m_sound = sound;
     params.m_volume = volume;
     params.m_maxDistance = maxDistance;
     params.m_minDistance = minDistance;
+    params.m_sound = sound;
     params.m_frequency = (float)sound->m_data->m_sampleRate * rate;
     params.m_looped = true;
     params.m_priority = 8;

@@ -413,7 +413,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 extern CVec4 g_feColourSelected;                // 0x00557890
 
-// FUNCTION: 0x000af090 ?Func_AF090@COnlineScreen3AC094@@QAE_NXZ (NONMATCHING)
+// FUNCTION: 0x000af090 ?Func_AF090@COnlineScreen3AC094@@QAE_NXZ (NONMATCHING esc424 211 -> 163: v1/v2 are constructed AFTER the item loop (the game stores them right before the row loop); the three CVec2 now live in stack slots. Left: slot order: game v0 0x18, v1 0x20, v2 0x28; ours v0 0x28, v2 0x18 (v2 before/after v1: same 163; v2/v1 declared uninitialised before v0 and assigned later: 196; a separate `pos` local for 560,240: same 163); EDI=0x1C3750 preload. Older:)
 // Frame (sub esp,0x38), loop structure, ECB60/ED140/UpdateList call sequence and the cell/row stores are in
 // the game's shape; differs: the three function-scope CVec2 (v0 -1,-1 then 560,240 / v1 / v2) are
 // scalar-replaced here (the game keeps them in the slots +0x18/+0x20/+0x28 and copies v0 into the list
@@ -430,8 +430,6 @@ bool COnlineScreen3AC094::Func_AF090()
     m_list.rows = m_list.rowArr;
     m_list.items = m_list.itemArr;
     m_list.m_1c = m_440;
-    CVec2 v2(1.0f, 0.5f);
-    CVec2 v1(0.0f, 0.5f);
     CVec2 v0(-1.0f, -1.0f);
     *(CVec2 *)&m_list.posX = v0;
     m_list.footer = &m_list.footerObj;
@@ -447,6 +445,8 @@ bool COnlineScreen3AC094::Func_AF090()
         m_list.itemArr[i].y = 24.0f;
         m_list.itemArr[i].flag = false;
     }
+    CVec2 v2(1.0f, 0.5f);
+    CVec2 v1(0.0f, 0.5f);
     for (int i = 0; i < 7; i++) {
         CVec4 colour;
         if (i == 3) {

@@ -10590,3 +10590,36 @@ call for another case). Logs and scripts in build/agent_esc423/.
    register in the first 16 instructions, later read of the same [base+off]); no other target has it today, but
    check it first for any new "param in a register in the game, on the stack in ours" verdict.
 
+## esc424: a sibling's alignment+exposure pair, a dead copy-out, struct copies from stack locals, 64-bit ids (2026-11-04)
+
+1. **A function whose MATCHing sibling uses CONV_ALIGN16_OBJ() wants it too.** 0x148520 AmbientPlayAt
+   (audio_014) runs in `and esp,-16` like its sibling Func_1486D0 0x1486D0 (MATCH with CONV_ALIGN16_OBJ());
+   CONV_ALIGN_NEED in the body and ALIGN_NEED in the stand-ins (earlier attempts) never realigned it. The
+   macro alone: 204 -> 152 (frame layout now identical). The rest was the CSoundParams ctor's dead stores
+   the game keeps: CONV_EXPOSE(params) (esc419) right after the declaration: 152 -> 13; a store order
+   (m_sound after m_minDistance): 6. Left: FindListener's `mov edx,const; mov ecx,esi` vs the game's ecx
+   first. Rule: before inventing an alignment lever, copy the sibling's macros.
+2. **A by-value matrix result copied row by row into a local, with the 4th row overwritten right after,
+   is `m = A * B; m.row[3] = ..`** (the copy of row 3 dies), not a `t` temp plus 3 row copies (0x1019B0
+   loop 2, 211 -> 198).
+3. **A struct copy from an address-escaped stack local became 16 `mov` dword pairs where the game keeps
+   4 movaps**: a forceinline `*dst = *(const SMat4 *)&m` whose source is a stack local (passed to
+   Orthonormalise first). Writing the four rows one by one (`dst->r[0] = m.r[0]; ..`) restores movaps
+   (0x1019B0 198 -> 98). The same helper copying from a member (`&e->a`) used movaps; only the stack
+   source degraded.
+4. **Two id halves compared with both loads before the first `cmp`** (`mov eax,[ecx+8]; cmp eax,lo;
+   mov ecx,[ecx+0xc]; jne ..; cmp ecx,hi`) = one 64-bit compare (`unsigned __int64 id == 0x..ui64`), not
+   `lo == a && hi == b` (which compares the high half from memory): 0x154A70.
+5. **Slot order of escaping CVec2 locals is set by where they are first constructed, not by declaration
+   order.** 0xAF090: v1/v2 constructed after the item loop (as the game stores them, right before the row
+   loop) kept all three CVec2 in stack slots (211 -> 163); reordering declarations at the same point did
+   nothing (163), declaring them uninitialised before v0 and assigning later was worse (196). Likewise
+   0x1B1370's scalars in the game's slot order: no change.
+6. **The harness conv verdict "DIFF(regs)" on a real CgsIDToString (ours regs[edx ebx edi]) is a false
+   positive**: the body calls __aulldvrm, which returns the remainder in EBX:ECX, and the probe counts the
+   reads after the call as incoming registers. Not a stand-in lever (0x9BF20).
+7. Negative: CSparkPool::Add 0x43FC0 (pos=EAX, vel=EDI, height=XMM5, pool+time on the stack): esc224 order
+   `Add(time, height, vel, pos)` + CONV_STACK(time) put everything on the stack (216), a second driver call
+   site changed nothing (216). 0x154A70's flow-stop block placement (game: after the shutdown block) resists
+   a negated condition, a goto to a later label and an inline bool helper.
+

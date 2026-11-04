@@ -1250,10 +1250,16 @@ extern bool  g_hudHidden;               // 0x0073BACA (first racer's byte; recor
 
 // The record 0x004CFB24 points to (the first player flow's +4): its id at +8 selects the two tracks
 // whose music is stopped like a replay (ids 0x9CC11F7F:BA38E82B and 0x878337FF:BA38E7C8).
-struct SMusicFlowTarget { char pad00[8]; int idLo; int idHi; };
+struct SMusicFlowTarget { char pad00[8]; unsigned __int64 id; };
 extern SMusicFlowTarget *g_musicFlowTarget;     // 0x004CFB24
 
-// FUNCTION: 0x00154a70 ?Func_154A70@CMusicPlayerImpl@@QAEXXZ (NONMATCHING, first draft; not yet diffed)
+// The two flow targets (64-bit ids) during which the race soundtrack stays quiet.
+static __forceinline bool IsQuietFlowTarget(const SMusicFlowTarget *t)
+{
+    return t->id == 0xBA38E82B9CC11F7Fui64 || t->id == 0xBA38E7C8878337FFui64;
+}
+
+// FUNCTION: 0x00154a70 ?Func_154A70@CMusicPlayerImpl@@QAEXXZ (NONMATCHING esc424 212 -> 205: the flow-target id is one 64-bit compare (the game loads both halves before the first cmp), m_useStream arms in the game's order (0x564 arm first). Left: the game places the flow-target "stopped" block AFTER the shutdown block, right before the switch (both id tests `je` forward to it), ours keeps it first; tried: negated condition with the shutdown block in the if (same code), goto to a label after the shutdown block (same), IsQuietFlowTarget helper (kept, same); `(signed char)m_flags618 >= 0` gives jl where the game has js, `!(m_flags618 & 0x80)` CSEs 0x80 into EBX (worse); the 0x154350 conv DIFF line pairs our CSoundHandle::IsActive with the game's HandleActive wrapper)
 // Mode 5 (race music from the EATrax banks: the in-race soundtrack) step of CMusicPlayer::Update, this on the
 // stack. More than one local racer, a replay or a track-flagged event stops the player; with every local racer's
 // HUD hidden the stream is torn down (state 9). Otherwise m_5f4 steps: 0 wait for the stream, 1 resume it, 2/0xB
@@ -1269,21 +1275,14 @@ void CMusicPlayerImpl::Func_154A70()
         return;
     }
     if (g_game.IsShowingReplay() || g_fe_5A3759 || MP_RAW(bool, 0x62C) || g_gameMode != 0) {
-        if (!m_useStream)
-            MP_RAW(unsigned, 0xCC) |= 8;
-        else
+        if (m_useStream)
             MP_RAW(unsigned char, 0x564) |= 2;
+        else
+            MP_RAW(unsigned, 0xCC) |= 8;
         stopped = true;
     }
     SMusicFlowTarget *t = g_musicFlowTarget;
-    if (t && ((t->idLo == (int)0x9CC11F7F && t->idHi == (int)0xBA38E82B) ||
-              (t->idLo == (int)0x878337FF && t->idHi == (int)0xBA38E7C8))) {
-        if (!m_useStream)
-            MP_RAW(unsigned, 0xCC) |= 8;
-        else
-            MP_RAW(unsigned char, 0x564) |= 2;
-        stopped = true;
-    } else {
+    if (!t || !IsQuietFlowTarget(t)) {
         bool shutdown = true;
         if (g_numLocalRacers > 0) {
             for (int i = 0; i < g_numLocalRacers; i++)
@@ -1302,6 +1301,12 @@ void CMusicPlayerImpl::Func_154A70()
             MP_RAW(int, 0x604) = -1;
             return;
         }
+    } else {
+        if (m_useStream)
+            MP_RAW(unsigned char, 0x564) |= 2;
+        else
+            MP_RAW(unsigned, 0xCC) |= 8;
+        stopped = true;
     }
     switch (MP_RAW(int, 0x5F4)) {
     case 2:

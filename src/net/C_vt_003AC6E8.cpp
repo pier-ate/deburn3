@@ -1166,7 +1166,7 @@ static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
     return (SPoseCar *)slot->obj;
 }
 
-// FUNCTION: 0x001019b0 (NONMATCHING logic, calls and the SetMasterMatrix expansions agree; differs: the original walks the ring with a pointer based at ring+0x20 (m_b0 at +0x90, a-rows at -0x20..+0x10) in loop 1 and at &m_b0 (+0xb0) in loop 2, recomputing b+0x3c20 for the search loop, while mine bases at ring+0 and spills the ring pointer (frame 0xa4 vs 0x94); loop-2 temp matrix handling differs too; tried: ring local vs inline b+0x3b70 indexing, CVec4 copy-init vs assignment for pos, CMatrix t = vs t =, SetMasterMatrix forceinline helper)
+// FUNCTION: 0x001019b0 (NONMATCHING esc424 211 -> 98: loop 2 is `m = master * b` (the product's row-3 copy dies, no t temp) into an SMat4 local and the master rows stored one by one (PoseSetMaster's struct copy from the stack local became 16 int moves; the game keeps movaps); loop 2 now lines up. Left: loop 1's ring pointer bias (+0x20 in the game, 0 in ours) and the spilled ring base the search loop reuses (game: lea ecx,[edx+0x3c20] from p, count re-read from memory), frame 0xa4 vs 0x94. Older: logic, calls and the SetMasterMatrix expansions agree; differs: the original walks the ring with a pointer based at ring+0x20 (m_b0 at +0x90, a-rows at -0x20..+0x10) in loop 1 and at &m_b0 (+0xb0) in loop 2, recomputing b+0x3c20 for the search loop, while mine bases at ring+0 and spills the ring pointer (frame 0xa4 vs 0x94); loop-2 temp matrix handling differs too; tried: ring local vs inline b+0x3b70 indexing, CVec4 copy-init vs assignment for pos, CMatrix t = vs t =, SetMasterMatrix forceinline helper)
 // Applies the stored pose-ring entries of a player (player on the stack, ret 4): when the flag at
 // +0x4D78 is set, hands each entry's velocity to its car and, unless the entry carries the "snap"
 // byte, makes its matrix the car's master and current matrix; then while the catch-up count at
@@ -1210,17 +1210,18 @@ void __stdcall Func_1019B0(CNetPlayer *p)
                 continue;
             SPoseCar *car = PoseRingCar(e);
             if (car) {
-                CMatrix m;
+                SMat4 m;
                 CVec4 pos;
                 pos = car->m_master->r[3];
-                CMatrix t;
-                t = *(CMatrix *)car->m_master * *(CMatrix *)&e->b;
-                m.row[0] = t.row[0];
-                m.row[1] = t.row[1];
-                m.row[2] = t.row[2];
-                m.row[3].v = _mm_add_ps(pos.v, e->z[2].v);
-                Orthonormalise(&m);
-                PoseSetMaster((const SMat4 *)&m, car);
+                *(CMatrix *)&m = *(CMatrix *)car->m_master * *(CMatrix *)&e->b;
+                m.r[3].v = _mm_add_ps(pos.v, e->z[2].v);
+                Orthonormalise((CMatrix *)&m);
+                car->m_master->r[0] = m.r[0];
+                car->m_master->r[1] = m.r[1];
+                car->m_master->r[2] = m.r[2];
+                car->m_master->r[3] = m.r[3];
+                car->m_cur = *car->m_master;
+                NormaliseLook((CMatrix *)&car->m_cur);
             }
         }
         *(int *)(b + 0x4d74) -= 1;
