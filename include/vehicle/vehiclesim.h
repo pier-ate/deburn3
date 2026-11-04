@@ -116,7 +116,7 @@ struct CVehicle
     int  Func_11AEF0();                     // 0x0011AEF0 (this=ECX; not decompiled)
     void Func_126D40(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; C_vt_003B1188.cpp)
     void Func_11FFA0();                     // 0x0011FFA0 (this=ESI; not decompiled)
-    void Func_122830(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8; C_vt_003B1188.cpp)
+    bool Func_122830(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8, returns true: `mov al,1`; C_vt_003B1188.cpp)
 };
 
 extern float g_frameTime;               // 0x0060EA1C frame time, seconds (also in debug/entitymgr.h)

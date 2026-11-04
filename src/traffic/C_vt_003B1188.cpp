@@ -77,7 +77,7 @@ struct SEnvPlanes
     bool      m_1351;
 };
 
-// FUNCTION: 0x00125490 (NONMATCHING prologue, stack args and cross products match; the game keeps every scalar splat in its own stack slot (frame 0x8c vs 0x2c) and loads 0.707 into XMM6 once and multiplies vector*qz*k with k splatted first, ours reloads the constant per use and orders the products differently; tried: const k vs local k, P as local copy vs direct *p, CONV_STACK on p/n)
+// FUNCTION: 0x00125490 (NONMATCHING prologue, stack args and cross products match; the game keeps every scalar splat in its own stack slot (frame 0x8c vs 0x2c) and loads 0.707 into XMM6 once and multiplies vector*qz*k with k splatted first, ours reloads the constant per use and orders the products differently; tried: const k vs local k, P as local copy vs direct *p, CONV_STACK on p/n; esc428 read only: the game CSEs the splat of k (stores it once to [esp+0x20] and multiplies by that slot in D and G: `mulps xmm5,[esp+0x20]`) and gives each other scalar splat its own slot, so k is probably a CVec4/`__m128` splat local (`_mm_set1_ps`-like) built once, with D/G as (s*qx)*kv and (n*qz)*kv; shared sk/nk locals for D and G scored 285 (the game does not CSE them), reverted)
 void CCarView::Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n)
 {
     CONV_STACK(p); CONV_STACK(n);
@@ -615,7 +615,7 @@ static __forceinline void BindPartFx(char *dmg, const void *def)
 // FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING p561 promoted draft from the disassembly; this=ESI, def and damage on the stack, ret 8; esc426 228 -> 77: the damage pointer +0xCC4 re-read at every use (never cached), the 0x490/0xFF0/0x1000 float groups through one pointer each (the game keeps the dead `add eax,0x490`), BindPartFx's args read from the members, the 0xE80 box through a pointer, Func_1318F0 stand-in defined in the harness; left: the wheel loop's base register is w+0x70 in the game (ours w+0x6C), the `+0x20C = 2` store scheduled before the 0x1C0 floats, the game returns `mov al,1` (bool return: MERGE ITEM, vehiclesim.h + 2 stand-ins), XMM0/XMM1 swap of 0 and 9999)
 // Binds the car to its definition (def: +0x40 the model data) and damage state: wheels, part records, the
 // part effects, the inertia box and the trail state.
-void CVehicle::Func_122830(const void *defp, const void *damagep)
+bool CVehicle::Func_122830(const void *defp, const void *damagep)
 {
     char *c = (char *)this;
     char *def = (char *)defp;
@@ -703,6 +703,7 @@ void CVehicle::Func_122830(const void *defp, const void *damagep)
     memset(c + 0x11B0, 0, 0x20);
     CarField<char>(c, 0x1353) = 0;
     CarField<char>(c, 0x1354) = 0;
+    return true;
 }
 
 // ---- Round 51: the crash kick (promoted m15). ----

@@ -10733,3 +10733,40 @@ Eight gameplay targets (scores from per-TU harness builds; 0 MATCH change in eve
    `c == 0xFF` branch with either the ternary or the if form. InitCamTuning 0x160B90 (store/push scheduling)
    was not attempted.
 
+## esc428: do-while loops, short fall-through arms, element-wise CVec2 stores (2026-11-05)
+
+1. **No zero-trip test = do-while.** StrikePipDrawNear 0x55150: the game loads the count into EBX, jumps
+   into the middle of the loop body (`jmp +0x153`) and closes with `dec ebx; jne`; there is no `test/je`
+   before the first iteration. `for (; n; n--)` gives our `je` past the loop and a different layout;
+   `do { .. } while (--n);` gives the game's (269 -> 243). Behaviour: identical for count > 0, which is the
+   only case this callback serves (the count == 0 marker uses StrikePipDrawFar).
+2. **Copy the MATCHing-or-closer sibling's set-up shape.** 0x55150's uv/corner arrays were built from
+   CVec2 temporaries (dword copies through slots); the game stores them with movss element by element in
+   StrikePipDrawFar's order: `uv[1].x = uv[1].y = 1.0f` first, then `corners[1] = spr->size` and the
+   `corners[0]`/`uv[0]` zeros after the half/centre maths, all hoisted above the loop although the loop
+   body overwrites `corners` (243 -> 202). A value the game keeps in XMM1 across the loop, recomputed from
+   `[esi+8]` beside the CVec2 `half` temp, is a separate scalar `float hx = spr->size.x * 0.5f` (-> 170);
+   `(float)ctx->count` read before `int n = ctx->count` gives the game's `cvtsi2ss xmm0,[edi+8]` (-> 168).
+3. **Short fall-through arm.** CB3HUDPos::Refresh 0x542D0: `xorps xmm0,xmm0; comiss xmm0,[ebx+0x4c]; jb
+   long-arm`, with `t = 1.0` as the fall-through, is `if (m_leadFlash <= 0.0f) t = 1.0f; else {..}`; our
+   `if (m_leadFlash > 0.0f) {..} else t = 1.0f;` cached the member in XMM2 and inverted the jump. Together
+   with pos/pivot written as member stores in the game's movss order (compact arm pos.x, pos.y, pivot.x,
+   pivot.y; other arm pos.x, pos.y, pivot.x, pivot.y with height last) and the closing
+   `m_sprites[POSITION]->pos/size` update read at every use (the game reloads `[ebx+0x2c]` after the pos
+   store): 231 -> 67 -> 48; the text digits in the game's order (m_posText before m_totalText) -> 32; the
+   else arm's pos.y before pivot -> 23. Left: dword-copy store order of colour2 and a late pos store.
+4. **Member pointer at every use (esc426/427 again).** CLetterboxWidget::UpdateTransition 0x50F60: the
+   game reloads `m_prompt` (`[edi+0x34]`) for the colour store: dropping the `prompt` local and storing pos
+   after the colour is built 261 -> 251. The real problem (the game keeps fadeIn in EBX and spills the view
+   pointer; ours gives the view EBX) is unsolved; declaring `pool` before `view` changed nothing.
+5. **Negative results.** CSfxPlayer::Init 0x13FE10: interleaving `vol[i] = SFX_F(..); *vol[i] = v;` per
+   element (the game's visible order) scored 376 vs 261. CCarView::Func_125490: shared `sk`/`nk` products
+   for D and G scored 285 vs 245 (the game does not CSE them; it CSEs only the splat of k, kept at
+   [esp+0x20]). FxSpawnGlass 0x1824C0: its convention verdict DIFF (ours tbl=EAX only, game tbl=EAX,
+   kind=ECX) is the same at -inlT56 and at the default threshold (HARNESS_LINKFLAGS='/d2:"-inlfcsw20"'), so
+   esc417's T60 is not the cause; the esc224 order (stack params first, kind and tbl last) gives no
+   register param at all (ret 0x2c).
+6. **Merge item applied.** CVehicle::Func_122830 returns bool (`mov al,1` at 0x122C11; esc374):
+   vehiclesim.h, the definition (`return true;`) and both harness stand-ins; 0x122830 77 -> 73, no status
+   change in C_vt_003B1188, playercarrumble or surfaces (the only TUs that reference it).
+

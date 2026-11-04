@@ -168,7 +168,7 @@ done:
     Refresh();
 }
 
-// FUNCTION: 0x000542d0  (NONMATCHING: first draft; the game calls the out-of-line Lerp (0x340E0) for the two flash blends)
+// FUNCTION: 0x000542d0  (NONMATCHING esc428 231 -> 23: the lead-flash test is `if (lf <= 0) t = 1; else {..}` (the game's fall-through arm is t = 1), pos/pivot are written half by half in the game's store order (no CVec2 temporaries), m_posText before m_totalText, and the closing pos/size update reads m_sprites[POSITION] at every use (the game reloads it after the pos store). Left: the colour2 dword-copy store order and the pos store scheduled late; a `bool useSlot` local changed nothing. Permuter candidate.)
 void CB3HUDPos::Refresh()
 {
     CONV_STACK_THIS();
@@ -185,40 +185,43 @@ void CB3HUDPos::Refresh()
     if (m_flashLead && progress->rank == g_raceState.numHumanRacers) {
         float f = 0.0f;
         float t;
-        if (m_leadFlash > 0.0f) {
+        if (m_leadFlash <= 0.0f) {
+            t = 1.0f;
+        } else {
             if (m_leadFlash <= 0.5f) {
                 f = m_leadFlash * 2.0f;
                 if (f > 0.95f)
                     g_sfx.PlayTimerTick(0.9f);
             }
             t = m_leadFlash - g_frameTime;
-        } else {
-            t = 1.0f;
         }
         m_leadFlash = t;
         scale = f * f * 0.25f;
         colour = LerpCall(colour, g_hudManager.colourHi, f);
         colour2 = LerpCall(colour2, g_hudManager.colourMid, f);
     }
-    m_totalText[1] = (wchar_t)(m_shownCount + '0');
     m_posText[0] = (wchar_t)(m_shownPos + '0');
+    m_totalText[1] = (wchar_t)(m_shownCount + '0');
 
     CVec2 pos, pivot;
     float height;
     if (m_compact) {
         CHudSprite *label = m_sprites[LABEL];
-        pos = CVec2(label->size.x + label->pos.x + 4.0f, label->pos.y);
-        pivot = CVec2(0.0f, 0.06f);
+        pos.x = label->size.x + label->pos.x + 4.0f;
+        pos.y = label->pos.y;
+        pivot.x = 0.0f;
+        pivot.y = 0.06f;
         height = 40.0f;
     } else {
-        pos = CVec2(0.0f, 47.0f);
-        pivot = CVec2(0.0f, g_hudFont->baseline);
+        pos.x = 0.0f;
+        pos.y = 47.0f;
+        pivot.x = 0.0f;
+        pivot.y = g_hudFont->baseline;
         height = 56.0f;
     }
     m_sprites[POSITION]->SetText(&pos, &colour, &colour2, height, 1.5f, 0x41, FLT_MAX, &pivot,
                                  m_posText);
 
-    CHudSprite *number = m_sprites[POSITION];
-    number->pos = number->pos - number->size * (scale * 0.5f);
-    number->size = number->size * (scale + 1.0f);
+    m_sprites[POSITION]->pos = m_sprites[POSITION]->pos - m_sprites[POSITION]->size * scale * 0.5f;
+    m_sprites[POSITION]->size = m_sprites[POSITION]->size * (scale + 1.0f);
 }

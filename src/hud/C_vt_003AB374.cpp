@@ -117,7 +117,7 @@ void CLetterboxWidget::Rebuild(int mode)
     view->pools[pool].flags = 1;
 }
 
-// FUNCTION: 0x00050f60  (NONMATCHING: register allocation; the game keeps fadeIn in EBX and spills the view pointer, here the view takes EBX and fadeIn is reloaded; tried: scalar vs CVec2-temporary maths, local copy of fadeIn, lazy view)
+// FUNCTION: 0x00050f60  (NONMATCHING: register allocation; the game keeps fadeIn in EBX and spills the view pointer, here the view takes EBX and fadeIn is reloaded; tried: scalar vs CVec2-temporary maths, local copy of fadeIn, lazy view; esc428 261 -> 251: m_prompt read at every use (the game reloads [edi+0x34] for the colour store), pos stored after the colour is built; pool declared before view: no change)
 void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     CHudView *view = &m_owner->players[m_player].view;
@@ -145,14 +145,13 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
     m_bottomBar->pos = bottomAt + bottomMove;
 
     if (!(view->pools[pool].flags & 1)) {
-        CHudSprite *prompt = m_prompt;
         CVec2 anchor = s_promptPos;
-        CVec2 pos(anchor.x + slide - prompt->size.x,
-                  anchor.y + (kScreenHeight - s_promptPos.y) * t - prompt->size.y);
-        prompt->pos = pos;
+        CVec2 pos(anchor.x + slide - m_prompt->size.x,
+                  anchor.y + (kScreenHeight - s_promptPos.y) * t - m_prompt->size.y);
         CVec4 colour;
         colour.x = colour.y = colour.z = 1.0f;
         colour.w = 1.0f - t;
-        prompt->colour = colour;
+        m_prompt->pos = pos;
+        m_prompt->colour = colour;
     }
 }

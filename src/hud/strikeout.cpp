@@ -45,7 +45,7 @@ int CB3HUDPrimaryMessageHandler::IsDone()
 // guard; an identity inline reproduces that (as gamemodes_007.cpp does).
 static inline float StaticInit(float v) { return v; }
 
-// FUNCTION: 0x00055150 (NONMATCHING ~159 diff lines: the guard/static, texture bind and call set-up shapes are right, but the game keeps the loop count in EBX and 0.5/0.0 in XMM3/XMM4 across the draw call while ours allocates differently, and it stores corners[0]/uv zero late; tried: corners hoisted vs in-loop, CVec4 copy-init vs assign, uv store order)
+// FUNCTION: 0x00055150 (NONMATCHING esc428 269 -> 168: the pip loop is a do-while (the game has no zero-trip test: `jmp` into the body, `dec ebx; jne` at the bottom), uv/corners are hoisted and written element by element like StrikePipDrawFar's (uv[1] = 1 first, corners[1] = spr->size, zeros after; the loop overwrites corners), half.x is a scalar `spr->size.x * 0.5f` (the game keeps it in XMM1, separate from the CVec2 half), x from `(float)ctx->count` before n. Left: the CVec2 temporaries' copy chain for half/centre (ours 11 more insns) and the slot layout. Older: ~159 diff lines: the guard/static, texture bind and call set-up shapes are right, but the game keeps the loop count in EBX and 0.5/0.0 in XMM3/XMM4 across the draw call while ours allocates differently, and it stores corners[0]/uv zero late; tried: corners hoisted vs in-loop, CVec4 copy-init vs assign, uv store order)
 // Draw callback of a marker with count > 0 (ctx = the sprite's +0x20 block): `count` pips in a row, each
 // one a textured square that pops in (grows and wobbles) in turn as the timer passes its own phase.
 void StrikePipDrawNear(CHudSprite *spr, void *vctx)
@@ -54,15 +54,22 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     CStrikePipCtx *ctx = (CStrikePipCtx *)vctx;
     Set2DTexture(ctx->tex);
     CVec2 uv[2];
-    uv[0] = CVec2(0.0f, 0.0f);
-    uv[1] = CVec2(1.0f, 1.0f);
+    uv[1].x = 1.0f;
+    uv[1].y = 1.0f;
     CVec2 half = spr->size * 0.5f;
     CVec2 centre = spr->pos + half;
+    CVec2 corners[2];
+    corners[1] = spr->size;
+    corners[0].x = 0.0f;
+    corners[0].y = 0.0f;
+    uv[0].x = 0.0f;
+    uv[0].y = 0.0f;
+    float hx = spr->size.x * 0.5f;
+    float x = (float)ctx->count * hx + centre.x;
     int n = ctx->count;
-    float x = (float)ctx->count * half.x + centre.x;
     float f = ctx->time - (float)n * step;
-    for (; n; n--) {
-        x -= half.x;
+    do {
+        x -= hx;
         f = step + f;
         if (f > 0.0f) {
             CVec4 col;
@@ -77,13 +84,12 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
                 a = a * a * 100.530968f;    // 32pi (0x42C90FDB at 0x3B1FD4; esc208: was 100.53096f)
                 h.x = h.x * Cos(a);
             }
-            CVec2 corners[2];
             corners[0] = CVec2(0.0f - h.x, 0.0f - h.y);
             corners[1] = h;
             CVec2 origin(x, centre.y);
             Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
         }
-    }
+    } while (--n);
 }
 
 // FUNCTION: 0x00054d90 (NONMATCHING esc384 103 -> 85: one expression `sideA * 2.0f * u * size.x` is reassociated by

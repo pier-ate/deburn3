@@ -2111,7 +2111,7 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
     }
 }
 
-// FUNCTION: 0x001824c0 FxSpawnGlass (NONMATCHING esc179: Rand*InRange called directly and assigned, 272->237;convention matches (tbl=EAX, kind=ECX, ret 0x24, bool flags) and the loop shape is as the game; differs: constants 0.5/0.75 hoisted at entry, x87 frac conversion, smaller frame (0xd4 vs 0xf4), second-flag and force handling (game pushes the raw force dword); tried: kind/tbl declaration order, ternary base, bool zero/one)
+// FUNCTION: 0x001824c0 FxSpawnGlass (NONMATCHING esc428: the convention is now DIFF (ours tbl=EAX only, kind on the stack, ret 0x28) and it is NOT the driver's -inlT60: the same verdict at -inlT56 and at the default threshold; the esc224 order (stack params first, kind, tbl last) gives no register param at all (ret 0x2c), reverted. esc179: Rand*InRange called directly and assigned, 272->237;convention matched then (tbl=EAX, kind=ECX, ret 0x24, bool flags) and the loop shape is as the game; differs: constants 0.5/0.75 hoisted at entry, x87 frac conversion, smaller frame (0xd4 vs 0xf4), second-flag and force handling (game pushes the raw force dword); tried: kind/tbl declaration order, ternary base, bool zero/one)
 // As FxSpawnSteam, for the glass shards: the velocity is drawn from a symmetric box mirrored to the
 // side of `axis`, the velocity scale comes from vel, and the shard's size/alpha from a four-vector.
 void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,

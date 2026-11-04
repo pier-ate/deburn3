@@ -337,7 +337,7 @@ void Func_18DA00(void *racer)
 }
 // 0x11FFA0 is real now (src/vehicle/playercarrumble.cpp, p236_veh).
 // 0x122830: this=ESI, two stack arguments, ret 8, aligned frame.
-void CVehicle::Func_122830(const void *a, const void *b)
+bool CVehicle::Func_122830(const void *a, const void *b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -346,6 +346,7 @@ void CVehicle::Func_122830(const void *a, const void *b)
     g_s += (int)this + (int)a;
     g_clob(2);
     g_s += (int)this + (int)b;
+    return true;
 }
 // 0x1214A0 CGearbox::Init (traffic_001.cpp): this=EAX, owner on the stack, ret 4.
 bool CGearbox::Init(CCarView *owner)

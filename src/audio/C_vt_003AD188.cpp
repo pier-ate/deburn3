@@ -752,7 +752,7 @@ void C_vt_003AD188::Update()
 
 // TODO(header): the gains are CSfxPlayer's padding at +0x20..+0x5C.
 #define SFX_F(off) ((float *)((char *)this + (off)))
-// FUNCTION: 0x0013fe10 (NONMATCHING field stores/pointer set-up: the game computes each gain address into EDX, spills it to a stack array ([esp+0..0x1c]) and stores through it, ours stores direct and keeps the addresses in ESI/EDI/EBP; calls, constants and g_valueDB reloads match; tried: plain SFX_F stores, named float* locals, float *vol[8] array, g_valueDB->m_registry per call vs reference)
+// FUNCTION: 0x0013fe10 (NONMATCHING field stores/pointer set-up: the game computes each gain address into EDX, spills it to a stack array ([esp+0..0x1c]) and stores through it, ours stores direct and keeps the addresses in ESI/EDI/EBP; calls, constants and g_valueDB reloads match; tried: plain SFX_F stores, named float* locals, float *vol[8] array, g_valueDB->m_registry per call vs reference; esc428: `vol[i] = ..; *vol[i] = v;` interleaved per element 261 -> 376, reverted)
 // Sets the message cue gains and registers them in the value database (Sound/HUD.cfg).
 void CSfxPlayer::Init()
 {

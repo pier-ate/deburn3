@@ -443,7 +443,7 @@ void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
 // 0x109BB0: this=EAX.
 void CVehicle::Func_109BB0() { g_s = (int)this; g_clob(5); }
 // 0x122830: this=ESI, two stack arguments, ret 8, aligned frame.
-void CVehicle::Func_122830(const void *a, const void *b)
+bool CVehicle::Func_122830(const void *a, const void *b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -452,6 +452,7 @@ void CVehicle::Func_122830(const void *a, const void *b)
     g_s += (int)this + (int)a;
     g_clob(7);
     g_s += (int)this + (int)b;
+    return true;
 }
 // 0x134ED0 SetTrafficAudioParams (car=EAX, params=ECX).
 // The real body (src/audio/vehicleaudiomgr.cpp).
