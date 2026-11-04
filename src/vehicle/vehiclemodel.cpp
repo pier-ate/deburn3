@@ -1763,12 +1763,10 @@ struct CModelTrackView
 };
 struct SRoadPtPair2 { unsigned short m_a, m_b; };
 
-// FUNCTION: 0x0018e3e0 (NONMATCHING esc232: LookBasisCall (slot in EBX) 234 -> 211. Older: structure right (and esp,-16, type factor by flags>>6, two Lerps of four road points, Point+Normalise, LookBasis, matrix stores, NormaliseLook) but untuned: frame 0xE8 vs 0x104, the game loads the four points in a different order into other slots ([esp+0x50/0x60/0x70/0x80]) and keeps self in EBX loaded first; tried: CVec4 copy-construct vs .v assignment)
+// FUNCTION: 0x0018e3e0 (NONMATCHING esc232: LookBasisCall (slot in EBX) 234 -> 211. Older: structure right (and esp,-16, type factor by flags>>6, two Lerps of four road points, Point+Normalise, LookBasis, matrix stores, NormaliseLook) but untuned: frame 0xE8 vs 0x104, the game loads the four points in a different order into other slots ([esp+0x50/0x60/0x70/0x80]) and keeps self in EBX loaded first; tried: CVec4 copy-construct vs .v assignment; esc422: pts/T read after the switch with the four indices as unsigned short locals 211 -> 153; left: the game reloads m_seg->m_track after the switch (ours keeps it in ECX across it), frame 0xE4 vs 0x104 (game: a 0x30, b 0x40, p2/p0/p1/p3 0x50-0x80, dir 0xB0, mat 0xD0, up in the shared temp 0x20; ours b/a swapped, dir/up below the points), register rotation of the index loads; best score 153)
 void __stdcall Func_18E3E0(CB3PlayerCar *self)
 {
     CModelTrackView *m = (CModelTrackView *)self;
-    const CVec4 *T = (const CVec4 *)g_pickupState[4];
-    const SRoadPtPair2 *pts = (const SRoadPtPair2 *)m->m_seg->m_track->m_points;
     float t;
     switch (m->m_seg->m_track->m_nodes[m->m_node].m_flags >> 6) {
     case 1:
@@ -1781,15 +1779,21 @@ void __stdcall Func_18E3E0(CB3PlayerCar *self)
         t = 0.5f;
         break;
     }
-    CVec4 p0;
-    p0.v = T[pts[m->m_node].m_a].v;
-    CVec4 p1;
-    p1.v = T[pts[m->m_node].m_b].v;
-    CVec4 p2;
-    p2.v = T[pts[m->m_node + 1].m_a].v;
-    CVec4 p3;
-    p3.v = T[pts[m->m_node + 1].m_b].v;
+    // esc422: the points table and T are read after the switch, the four indices first as 16-bit
+    // locals (the game's `mov cx,[..+2]` / `mov si,[..+6]` before any vector load)
+    const SRoadPtPair2 *pts = (const SRoadPtPair2 *)m->m_seg->m_track->m_points;
+    const SRoadPtPair2 *q = &pts[m->m_node];
+    unsigned short a0 = q[0].m_a, b0 = q[0].m_b, a1 = q[1].m_a, b1 = q[1].m_b;
     float progress = m->m_progress;
+    const CVec4 *T = (const CVec4 *)g_pickupState[4];
+    CVec4 p0;
+    p0.v = T[a0].v;
+    CVec4 p1;
+    p1.v = T[b0].v;
+    CVec4 p2;
+    p2.v = T[a1].v;
+    CVec4 p3;
+    p3.v = T[b1].v;
     CVec4 a = Lerp(p2, p3, t);
     CVec4 b = Lerp(p0, p1, t);
     CVec4 dir;

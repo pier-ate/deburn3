@@ -10432,7 +10432,10 @@ the store (186).
 
 ## esc419: CONV_EXPOSE, and the -inlT57/58 boundary (2026-11-04)
 
-Report build/reports/esc419.txt; scratch build/agent_esc419/ (inlcmp.py, tsweep.py, hn2.py).
+Report build/reports/esc419.txt. Its scripts were promoted by tools1104b: `tools/tsweep.py` (compile a TU once,
+link it per -inlT, score every function, MATCHes lost/gained against the driver's own setting), `tools/inlcmp.py`
+(inline-vs-call candidates -> build/reports/inlcmp.tsv, with the driver's -inlT per row) and
+`research/esc27/harnessn.py` (hn2.py, the re-calibrated probe; it replaced the esc27 version).
 
 1. **`CONV_EXPOSE(local)` (include/core/conv.h) = a dead `if (0) { __asm lea eax, local }`.** It makes one local
    address-exposed in one function and emits nothing. Use it where the game keeps an inline ctor's dead stores
@@ -10449,7 +10452,7 @@ Report build/reports/esc419.txt; scratch build/agent_esc419/ (inlcmp.py, tsweep.
      a static inline helper 21 (the exposure is lost when the helper is expanded). Not kept. So CONV_EXPOSE fits a
      local the function already has its own slot for (a struct like CSoundParams), not a shared spill slot.
 2. **The driver threshold boundary is T57/T58, and it cuts both ways.** Single-step sweeps
-   (`HARNESS_LINKFLAGS='/d2:"-inlT<n> -inlfcsw20"'`, build/agent_esc419/tsweep.py) on the TUs where the three
+   (`HARNESS_LINKFLAGS='/d2:"-inlT<n> -inlfcsw20"'`, now `python tools/tsweep.py <tu> --t 56,57,58,60`) on the TUs where the three
    threshold changes are known:
 
    | TU | T56 | T57 | T58 | T59/T60 | needs |
@@ -10460,14 +10463,15 @@ Report build/reports/esc419.txt; scratch build/agent_esc419/ (inlcmp.py, tsweep.
 
    Different callees flip at the same step, in opposite directions relative to the game, so no single harness
    threshold reproduces the game's per-site decisions (its `count` and running expansions differ from a harness
-   program's). The program-size bracket is NOT the reason: a re-calibrated esc27 probe (hn2.py, bisection, fcsw 20)
+   program's). The program-size bracket is NOT the reason: a re-calibrated esc27 probe (research/esc27/harnessn.py, bisection, fcsw 20)
    flips at T19 alone, in corona's harness and in physics_002's: every harness link is in the same bracket.
    **Rule for choosing a driver's threshold:** keep T56; when a NONMATCHING function's harness build calls a header
    inline out of line that the game's copy expands, try T57 and T58 (then 60 and 64: 64 loses physics_002 matches)
    and keep the lowest that expands it, only if no MATCH in the TU moves and the TU's other NONMATCHING scores do not
-   get worse (score every NONMATCHING va of the TU at both settings, tsweep.py prints `va:score` pairs). The
+   get worse (score every NONMATCHING va of the TU at both settings: tools/tsweep.py prints LOST/gained/better/worse
+   per setting and a table of the functions that change). The
    converse (ours expands what the game calls) means lower it, down to T49 (esc27's 0xF3000 bound).
-3. **Sweep results (no driver changed).** Candidates came from build/agent_esc419/inlcmp.py (game call targets by
+3. **Sweep results (no driver changed).** Candidates came from tools/inlcmp.py (game call targets by
    disassembly over build/map/functions.csv sizes vs our last harness DLL, names via symbols.csv; build/map/calls.csv
    misses many callers, so do not use it for this): physics_002 (T60 same 35/58, T64 loses 3), vehicle_004 (T60-68
    same, 0x10B500 874), C_vt_003B1188 (T60-68 same, 0x126D40 523), physics_001 (0x1270D0 already 1), C_vt_003AB4D0
@@ -10505,4 +10509,38 @@ Report build/reports/esc421.txt; scratch build/agent_esc421/.
    the declaration order of c0..c3 or hoisting p (all 106).
 6. Negative: CCarControls::Receive 0x18FFB0's `mov ecx,edx; sub ecx,edx` (base - base unfolded) is not source
    arithmetic: Tell/Seek helpers, unsigned forms and explicit `(int)base - (int)base` all fold (200).
+
+## esc422: compound CVec2 assignment, per-member writes, an aligned driver that moved `this` (2026-11-04)
+
+Seven ~200-score near-misses; no MATCH, six improved (scores from `harness.py --only`, knob runs in
+build/agent_esc422/).
+
+1. **`v += expr` vs `v = expr + v`.** DrawFeRowText 0xE3B70: `r.size = (r.size * p) * k + r.size` builds the sum in a
+   temporary ([esp+0x20], int copy-out) and reloads it; the game keeps both halves in XMM0/XMM1, subtracts them from
+   spr->size while still in registers and stores them into r.size afterwards. `r.size += ..; r.pos += ..;` with
+   CVec2::operator+= (x += o.x; y += o.y) gives that: 209 -> 89. Member-wise `r.size.x = g.x + r.size.x` (both
+   blocks) 135, first block only 122. Left: the first block's add order (game: temp + register) and a second copy of
+   grow in block 2.
+2. **Per-member pos writes.** CB3HUDPos::Init 0x53ED0: both compact arms wrote `pos = CVec2(a, b)` (temp + copy);
+   the game stores the halves straight into pos: `pos.x = ..; pos.y = ..;` 185 -> 106 (the rest is a 0x10-larger
+   frame).
+3. **R7d in the driver, found by the conv verdict.** The same Init had `this` on the stack (game EBX) through four
+   declaration orders (esc228). The driver's HarnessEntry also ran `g_out = ..PivotPos(g_pivot)` (a CVec2 result),
+   which aligned HarnessEntry and re-homed Init's EBX param. Moving the Init calls alone into a noinline helper did
+   nothing (HarnessEntry is still up the chain); moving the PivotPos call into its own noinline helper gave this=EBX
+   (`conv target .. SAME`, 206 -> 185). harness/hud/hud_010.drv.cpp.
+4. **Twins.** Draw2DRects 0x1C7430 is the textured twin of Draw2DFlatRects 0x1C75C0 (esc265/esc340): room computed
+   ONCE before a do-while (later passes see n = 0 and flush; count <= 0 still queues one rect), MinU, `*corners++`,
+   a second pointer `w = v + 2`. 204 -> 86. The corners the game builds as `mov ecx,[x]` (int) plus `movss xmm0,[y]`
+   come from `float x = src.x; float y = src2.y; dst.x = x; dst.y = y;` (the y load crosses the x store, so it stays
+   a float load): 86 -> 83. Left: batch count in ESI with the entry jmp (as 0x1C75C0), second base v+0x54 vs v+0x40.
+5. **The compiler unrolls a plain 24-loop 8x.** 0x17F360's `mov edx,3` loop of 8 inlined bodies is what
+   `for (i = 0; i < 24; i++)` produces (score identical to the hand 3x8 do-while). Computing z into a float local
+   before the CVec4 copy loads wobbleB first as in the game (200 -> 181). Left: induction base, an 11-byte loop-head
+   pad the game lacks at the same +0x35 offset (loopcmp: game "need 11, > 8", no pad).
+6. **Slot packing by declaration.** FeTextBoxRectsA 0x1C28E0: `int n = 0; CVec2 sc;` declared first (sc assigned
+   later) gives n its own top pair and lets sc reuse base's slot as in the game (210 -> 197); `sc = ts * base`
+   (reversed: the game loads base first) 195.
+7. Func_18E3E0 0x18E3E0: road-point indices read as four `unsigned short` locals after the switch, T after them
+   (211 -> 153). Left: the game reloads m_seg->m_track after the switch; frame 0xE4 vs 0x104.
 

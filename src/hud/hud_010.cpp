@@ -69,7 +69,7 @@ void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int
     g_hudMaxPools = MaxInt(p->nPools, g_hudMaxPools);
 }
 
-// FUNCTION: 0x00053ed0  (NONMATCHING: first draft; AllocSprite/label set-up and the compact branch scheduling; esc228 declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX), a body/alignment cause (`and esp,-16` frame), not the declaration; best score 206 (esc347: restored, see the SetText call))
+// FUNCTION: 0x00053ed0  (NONMATCHING: esc228 declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX); esc422: the cause was the driver (R7d): HarnessEntry's CVec2 PivotPos result aligned its frame; with that call in a noinline helper this=EBX as in the game (206 -> 185), and pos written per member in both compact arms (no CVec2 temporary) 185 -> 106; left: the frame is 0x10 larger (pool/view spilled to [esp+0x10]/[esp+0x18], game [esp+8]/[esp+0xc], every slot above shifted 0x10), g_textBank loaded before the text stores, bar->u/v stored after pos/size (game between); best score 106)
 bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool useSlot,
                            bool compact)
 {
@@ -121,13 +121,15 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
     CHudSprite *number = m_sprites[POSITION];
     CVec2 totalPivot;
     totalPivot.x = 0.0f;
+    // esc422: pos written per member (the game stores both halves straight into pos, no temporary)
     if (m_compact) {
         totalPivot.y = 0.0f;
-        pos = CVec2(number->size.x + number->pos.x + 1.0f, m_sprites[LABEL]->pos.y);
+        pos.x = number->size.x + number->pos.x + 1.0f;
+        pos.y = m_sprites[LABEL]->pos.y;
     } else {
         totalPivot.y = g_hudFont->baseline;
-        pos = CVec2(number->size.x + number->pos.x + 1.0f,
-                    number->size.y * totalPivot.y + number->pos.y);
+        pos.x = number->size.x + number->pos.x + 1.0f;
+        pos.y = number->size.y * totalPivot.y + number->pos.y;
         m_sprites[LABEL]->pos = CVec2(pos.x, m_sprites[LABEL]->pos.y);
     }
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);

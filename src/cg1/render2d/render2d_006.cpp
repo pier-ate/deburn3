@@ -954,7 +954,9 @@ void HudBeginBatch()
     Present2D();
 }
 
-// FUNCTION: 0x001c7430 (NONMATCHING the original addresses vertex 0 pos through EDX and the other fields through a second pointer EAX = v+0x54 and keeps the origin in ESI, uvs on the stack; mine uses one base register and keeps argb in EDI; tried: scalar stores, CVec2 temps for all corners, CVec2(x,y) temps for v1/v3 (worse), field copies for v1/v3, aligned provider helper in the driver; esc99: declared (colour, origin, corners, count, uvs) as the callers show, 209 -> 204)
+static __forceinline unsigned MinU(unsigned a, unsigned b);     // below, with Draw2DTriangles
+
+// FUNCTION: 0x001c7430 (NONMATCHING the original addresses vertex 0 pos through EDX and the other fields through a second pointer EAX = v+0x54 and keeps the origin in ESI, uvs on the stack; mine uses one base register and keeps argb in EDI; tried: scalar stores, CVec2 temps for all corners, CVec2(x,y) temps for v1/v3 (worse), field copies for v1/v3, aligned provider helper in the driver; esc99: declared (colour, origin, corners, count, uvs) as the callers show, 209 -> 204; esc422: rewritten in Draw2DFlatRects' shape (the game computes room ONCE before a do-while, later passes flush; MinU; `*corners++`/`*uvs++`; second pointer w = v + 2; each v[1]/v[3] corner as `x = ..; y = ..; dst.x = x; dst.y = y;` so the y halves go through XMM0): 204 -> 83; w = v + 3 83, no w 121, count -= n before v 85; left: the batch count in EDX/EAX (game ESI) with the reload after the loop-top test (game: entry `jmp` past the reload, see 0x1C75C0's esc340 note) and the second base at v+0x40 (game v+0x54) shifting every displacement; best score 83)
 // Queues `count` axis-aligned textured rectangles, corners[2i]/[2i+1] offset by origin.
 // Declaration order (colour, origin, corners, count, uvs) as Draw2DTexturedStrip's (esc99, R9).
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count,
@@ -964,25 +966,49 @@ void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corn
         return;
     unsigned argb = Pack2DColour((const CVec4 *)colour);
     Set2DPrimitive(0);
-    while (count > 0) {
-        int room = (int)(256 - g_2dBatchCount) >> 2;
-        int n = (unsigned)count > (unsigned)room ? room : count;
+    // esc422: Draw2DFlatRects' shape (0x1C75C0): room is computed once, so every later pass flushes first;
+    // a do-while, so count <= 0 still queues one rectangle, as in the game.
+    unsigned used = g_2dBatchCount;
+    int n = MinU(count, (256 - used) >> 2);
+    do {
+        used = g_2dBatchCount;
         if (n <= 0) {
             Flush2D();
-            n = (unsigned)count > 64u ? 64 : count;
+            n = MinU(count, 0x40);
+            used = g_2dBatchCount;
         }
+        C2DVertex *v = g_2dVerts + used;
         count -= n;
-        C2DVertex *v = &g_2dVerts[g_2dBatchCount];
-        g_2dBatchCount += n * 4;
-        for (; n > 0; n--, corners += 2, uvs += 2, v += 4) {
-            v[0].pos = *origin + corners[0]; v[0].uv = uvs[0]; v[0].colour = argb;
-            v[2].pos = *origin + corners[1]; v[2].uv = uvs[1]; v[2].colour = argb;
-            v[1].pos.x = v[0].pos.x; v[1].pos.y = v[2].pos.y;
-            v[1].uv.x = v[0].uv.x; v[1].uv.y = v[2].uv.y; v[1].colour = argb;
-            v[3].pos.x = v[2].pos.x; v[3].pos.y = v[0].pos.y;
-            v[3].uv.x = v[2].uv.x; v[3].uv.y = v[0].uv.y; v[3].colour = argb;
-        }
-    }
+        g_2dBatchCount = used + 4 * n;
+        do {
+            C2DVertex *w = v + 2;
+            v->pos = *origin + *corners++;
+            v->uv = *uvs++;
+            v->colour = argb;
+            w->pos = *origin + *corners++;
+            float y2 = w->pos.y;            // the y halves are read into floats (XMM0), the x halves copied as ints
+            w->uv = *uvs++;
+            w->colour = argb;
+            v[1].pos.x = v->pos.x;
+            v[1].pos.y = y2;
+            float ux0 = v->uv.x;
+            float uy2 = w->uv.y;
+            v[1].uv.x = ux0;
+            v[1].uv.y = uy2;
+            v[1].colour = argb;
+            float x2 = w->pos.x;
+            float y0 = v->pos.y;
+            w[1].pos.x = x2;
+            w[1].pos.y = y0;
+            float ux2 = w->uv.x;
+            float uy0 = v->uv.y;
+            w[1].uv.x = ux2;
+            w[1].uv.y = uy0;
+            w[1].colour = argb;
+            v += 4;
+            n--;
+        } while (n > 0);
+    } while (count > 0);
 }
 
 // The 2D mode tables (placeholder names) and the queued render-state arrays Set2DMode and Set2DPrimitive feed

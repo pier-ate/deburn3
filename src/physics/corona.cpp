@@ -1186,13 +1186,14 @@ struct SFxWobbleView
 static __forceinline void FxWobble(SFxWobbleView *w, SFxWobbleSlot *s, CVec4 &old)
 {
     s->time = w->m_time;
+    float z = w->m_wobbleB * s->def->scale;     // esc422: z first (the game loads wobbleB before the copy)
     old = s->v;
     s->v.x = s->def->scale * w->m_wobbleA;
     s->v.y = old.y;
-    s->v.z = w->m_wobbleB * s->def->scale;
+    s->v.z = z;
 }
 
-// FUNCTION: 0x0017f360 (NONMATCHING convention, frame (0x10, one shared CVec4 temp), call and tail match; the loop differs: the game walks slot 0 of each block (eax=this+0x138, +0x100 steps, z-store before the y-store, wobbleB loaded first) while ours rebases the induction pointer mid-block, pads the loop head and orders the x/z loads differently; tried: nested for, do-while 3x8 forceinline helper, per-element local CVec4 (0x80 frame), shared CVec4 reference param, z computed first, int-copy of the vector)
+// FUNCTION: 0x0017f360 (NONMATCHING convention, frame (0x10, one shared CVec4 temp), call and tail match; the loop differs: the game walks slot 0 of each block (eax=this+0x138, +0x100 steps, z-store before the y-store, wobbleB loaded first) while ours rebases the induction pointer mid-block, pads the loop head and orders the x/z loads differently; tried: nested for, do-while 3x8 forceinline helper, per-element local CVec4 (0x80 frame), shared CVec4 reference param, z computed first, int-copy of the vector; esc422: a plain `for (i < 24)` loop is unrolled 8x by the compiler into the same 3x8 shape (200 either way); with it, z as a float local computed BEFORE the vector copy loads wobbleB first as in the game: 200 -> 181 (z after the copy 181, stores x,z,y 217, block-local CVec4 181); left: the induction base (game eax = slot0+0x78, ours slot1+0xC) shifts every displacement, the loop head gets an 11-byte pad (`jmp; lea esp,[esp]; mov edi,edi`; game none at the same +0x35 offset), XMM0/XMM1 swapped between the copy and z; best score 181)
 // CB3EffectsManager::Update: steps the sparks, latches the world time and stamps it on 3x8 slots whose
 // x/z get the wobble scaled by their def; then advances the additive generator.
 void CB3EffectsManager::Func_17F360()
@@ -1201,13 +1202,10 @@ void CB3EffectsManager::Func_17F360()
     UpdateSparks((SSparkParticle *)&g_fxFireSys, w->m_dt);
     w->m_time = g_worldTime;
     SFxWobbleSlot *s = (SFxWobbleSlot *)((char *)this + 0xC0);
+    // esc422: one plain 24-slot loop; the compiler unrolls it 8x itself (the game's `mov edx,3` 3x8 shape)
     CVec4 old;
-    int n = 3;
-    do {
-        FxWobble(w, &s[0], old); FxWobble(w, &s[1], old); FxWobble(w, &s[2], old); FxWobble(w, &s[3], old);
-        FxWobble(w, &s[4], old); FxWobble(w, &s[5], old); FxWobble(w, &s[6], old); FxWobble(w, &s[7], old);
-        s += 8;
-    } while (--n);
+    for (int i = 0; i < 24; i++)
+        FxWobble(w, &s[i], old);
     int a = *(int *)((char *)this + 0x64558);
     int b = *(int *)((char *)this + 0x6455C);
     a = (a << 16) + (a >> 16) + b;

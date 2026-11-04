@@ -41,15 +41,40 @@ CB3HUDPos g_positionWidget1;      // 0x003FE5F0
 CB3HUDComponent *g_widgets[2] = { &g_positionWidget0, &g_positionWidget1 };
 float g_dt;
 CVec2 g_pivot, g_out;
-extern "C" __declspec(dllexport) void HarnessEntry(int i)
+#ifndef KH0
+// esc422 (R7d): the CVec2 result of PivotPos aligned HarnessEntry's frame, which re-homed Init's this=EBX
+// on the stack; the Init calls live in a plain helper with no aligned object.
+static __declspec(noinline) void InitWidgets(int i)
 {
     switch (i) {
     case 0: g_positionWidget0.Init(0, 1, 1, false, false, false); break;    // 0x52DC2
     case 1: g_positionWidget0.Init(0, 1, 1, true, false, false); break;     // 0x52E3A
     case 2: g_positionWidget1.Init(1, 1, 1, false, false, true); break;     // 0x531C7
+    }
+}
+static __declspec(noinline) void PivotHelper(int i)
+{
+    g_out = g_hudManager.players[i & 1].PivotPos(g_pivot);          // 0x54922
+}
+#endif
+extern "C" __declspec(dllexport) void HarnessEntry(int i)
+{
+#ifndef KH0
+    InitWidgets(i);
+#endif
+    switch (i) {
+#ifdef KH0
+    case 0: g_positionWidget0.Init(0, 1, 1, false, false, false); break;    // 0x52DC2
+    case 1: g_positionWidget0.Init(0, 1, 1, true, false, false); break;     // 0x52E3A
+    case 2: g_positionWidget1.Init(1, 1, 1, false, false, true); break;     // 0x531C7
+#endif
     case 3: g_hudManager.players[i & 1].SetState(3); break;                        // 0x279B4
     case 4: g_hudManager.players[0].SetState(1); break;                            // 0x5363A
+#ifdef KH0
     case 5: g_out = g_hudManager.players[i & 1].PivotPos(g_pivot); break;          // 0x54922
+#else
+    case 5: PivotHelper(i); break;
+#endif
     }
     g_widgets[i & 1]->Update(g_dt);     // Update is only reached through the vtable
 }

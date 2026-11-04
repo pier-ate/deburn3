@@ -61,15 +61,17 @@ extern float g_fe_571A14;  // 0x00571A14
 // fading pass grown by params[0] with the alpha scaled by cos(params[0] * 90 degrees) (draw 0x1C2080).
 // `ctx` is the CFeTextCtx; the +0xC dword is a pointer to the two fade values.
 struct CFeRowTextRect { CVec2 pos; CVec2 size; CVec4 colour; };
-// FUNCTION: 0x000e3b70 (NONMATCHING frame 0x44, calls, constants and control flow match; the CVec2 temporaries differ: the game keeps the grown size in XMM registers (stored to r.size after the pos sub) where ours stores it first and reloads; tried: one expression per statement, named grow/grow2/d/h, named ns stored after pos, separate second local (frame +0x20, fixed by reusing r))
+// FUNCTION: 0x000e3b70 (NONMATCHING frame 0x44, calls, constants and control flow match; the CVec2 temporaries differ: the game keeps the grown size in XMM registers (stored to r.size after the pos sub) where ours stores it first and reloads; tried: one expression per statement, named grow/grow2/d/h, named ns stored after pos, separate second local (frame +0x20, fixed by reusing r); esc422: `r.size += ..; r.pos += ..;` (CVec2::operator+=) in both blocks keeps the sums in XMM and stores them straight into r: 209 -> 89; member-wise `r.size.x = g.x + r.size.x` 135 (both blocks) / 122 (first block only), `r.size += r.size * params[0]` without grow = with grow; left: block 1 adds size.x + g.x (game loads the scaled temp then adds the register: `addss xmm0,xmm1`), block 2 lacks the game's second round trip of grow through [esp+0x18]/[esp+0x28] (a copy of a copy), XMM0/XMM1 swapped in block 1; best score 89)
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx)
 {
     const float *params = *(const float * *)((char *) ctx + 0xC);
     {
         CFeRowTextRect r = *(CFeRowTextRect *) spr;
         if (params && (params[1]) >= 0.0f) {
-            r.size = ((r.size * params[1]) * g_k3A69B4) + r.size;
-            r.pos = ((spr->size - r.size) * 0.5f) + r.pos;
+            // esc422: compound `+=` (CVec2::operator+=): the sum stays in XMM registers and goes straight
+            // into r, where `r.size = x + r.size` built a temporary first (209 -> 89)
+            r.size += (r.size * params[1]) * g_k3A69B4;
+            r.pos += (spr->size - r.size) * 0.5f;
         }
         Draw2DTextOutlineA((CFeSpriteDef *) & r, (CFeTextCtx *) ctx);
         if (params && params[0] >= 0.0f) {
@@ -78,13 +80,13 @@ void DrawFeRowText(CFeSpriteDef *spr, void *ctx)
             r.size = spr->size;
             r.colour = spr->colour;
             CVec2 grow = r.size * params[0];
-            r.size = grow + r.size;
+            r.size += grow;
             r.colour.x = spr->colour.x;
             r.colour.y = spr->colour.x;
             r.colour.z = spr->colour.x;
             r.colour.w = spr->colour.w * c;
             CVec2 h = (spr->size - r.size) * 0.5f;
-            r.pos = h + r.pos;
+            r.pos += h;
             Draw2DTextA((CFeSpriteDef *) & r, (CFeTextCtx *) ctx);
         }
     }

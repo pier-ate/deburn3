@@ -1299,21 +1299,24 @@ extern const float g_2dTextAlign[];     // 0x003A7B08 {0, 0, 1, 0.5}: per-alignm
 int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, CFeSpriteDef *spr,
                     const unsigned short **cursor, float align, int flags);
 
-// FUNCTION: 0x001c28e0 (NONMATCHING esc216: 367 -> 210: `*corner++`/`*uv++` stores (the game steps both pointers by 8), base as `*scale2 * size`, texSize copied to a CVec2 local before the product, spr->pos.x read before the FeWrapLine call and x computed before the empty-line return; earlier note:size/scale arrive in XMM2/XMM3 instead of XMM0/XMM3, base.x is spilled across FeWrapLine (original keeps it in XMM4, spr->pos.x in XMM5 loaded before the call), glyph store ordering differs; flags slot reused as the line cursor via a cast of &flags (original does the same: the cursor lives at [ebp+0x14]); tried: operator* vs explicit ctor for scale2*size, bool local for the wrap flag, sc computed before/after the call, p as a local vs the flags slot)
+// FUNCTION: 0x001c28e0 (NONMATCHING esc216: 367 -> 210: `*corner++`/`*uv++` stores (the game steps both pointers by 8), base as `*scale2 * size`, texSize copied to a CVec2 local before the product, spr->pos.x read before the FeWrapLine call and x computed before the empty-line return; earlier note:size/scale arrive in XMM2/XMM3 instead of XMM0/XMM3, base.x is spilled across FeWrapLine (original keeps it in XMM4, spr->pos.x in XMM5 loaded before the call), glyph store ordering differs; flags slot reused as the line cursor via a cast of &flags (original does the same: the cursor lives at [ebp+0x14]); tried: operator* vs explicit ctor for scale2*size, bool local for the wrap flag, sc computed before/after the call, p as a local vs the flags slot; esc422: `int n = 0; CVec2 sc;` declared first (sc assigned later reuses base's slot, n alone at [ebp-4] as in the game) 210 -> 197, `sc = ts * base` (game loads base first) 195; left: scale2.x * size is `movaps xmm1,xmm0; mulss xmm1,[eax]` (game loads scale2.x first), the FeWrapLine argument set-up order (esi/ebx/flag push), the empty-line test's loads scheduled around the x computation, and the glyph loop below; best score 195)
 // Builds the rectangles of one wrapped line of a text box (cursor advances to the next line); returns the rect count, -1 if none were visible.
 int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, CFeSpriteDef *spr,
                     const unsigned short **cursor, float align, int flags)
 {
+    // esc422: n and sc declared first (sc assigned below): n gets the top slot pair alone and sc reuses
+    // base's slot, as in the game's frame (210 -> 197)
+    int n = 0;
+    CVec2 sc;
     CVec2 base = *scale2 * size;
     // The original keeps the line cursor in the (by then dead) flags slot: flags is address-taken.
     const unsigned short *&p = *(const unsigned short **)&flags;
     const unsigned short *next;
     float x = spr->pos.x;               // esc216: read before the FeWrapLine call (game xmm5 at entry)
     CVec2 ts = font->texSize;           // esc216: texSize copied to a temporary first (int moves), then multiplied
-    CVec2 sc = base * ts;
+    sc = ts * base;     // esc422: written reversed: the game loads base first (`movaps xmm0,xmm4; mulss xmm0,ts.x`)
     CVec2 *corner = g_2dCorners;
     CVec2 *uv = g_2dUVs;
-    int n = 0;
     float lineW = FeWrapLine(&p, *cursor, font, scale, &next, (flags & 0x64) == 0x64);
     *cursor = next;
     x = (spr->size.x - base.x * lineW) * align + x;     // esc216: before the empty-line return, as in the game
