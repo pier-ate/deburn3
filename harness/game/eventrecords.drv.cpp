@@ -179,4 +179,4 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 
 // PickEventCar 0x5EC40: body disabled in src (see the note there); a stub keeps SetupMultiRace's shape.
 SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot)
-{ SCarId r; *(volatile int *)&r = (int)picks + stage + (int)request + slot; return r; }
+{ CONV_STACK(request); SCarId r; *(volatile int *)&r = (int)picks + stage + (int)request + slot; return r; }   // esc411: request on the stack as in the game (was EDX)

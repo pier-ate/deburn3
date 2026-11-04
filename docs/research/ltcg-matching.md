@@ -10126,3 +10126,41 @@ Negative results: eatos 0x8E8D0 moving the `badmail:` block after `check:`/retur
 (block order is the compiler's); C_vt_003AB4D0 0xDD250 a `*(short *)(this + 0x252) = 12` store (other type than
 the `unsigned short &Count()` read) still forwards 12 into the loop guard.
 
+## esc411: indexed arrays, not hand-walked pointers; recomputed loop bounds; inline wcscat shape (2026-11-04)
+
+**Hand-walked pointers and offset counters cost the callee-saved homes.** CVehicleSoundBank::Play 0x149510 walked
+`Stream **sp = r->streams; ... sp++` and `unsigned off = 0; ... off += 16` beside `i`. The game: `lea ebp,[esi+0x68]`
+/ `add ebp,4` in EBP all through, `this` in ESI with a spill around the inner channel loops (where ESI is the
+counter), `off` initialised AFTER the zero-trip `jbe` (inside the push block), `i` before it. Ours gave `this` EBP
+and spilled `sp`. Writing `r->streams[i]` at every use (the compiler's own induction pointer outranks a named one)
+took 157 -> 22, `entries[i * 16 + 0xD]` instead of the counter put the strength-reduced IV in the preheader
+(22 -> 14). A count read `mov al,[eax+0x2c]; movzx edi,al` (byte load, then a separate extend) is an
+`unsigned char n` local compared against an int counter (170 -> 157). Rule: when the game has a register stepping
+by the element size that no source variable explains, write the array index, not a pointer local; when a byte
+counter's zero store sits after the loop's zero-trip test, it is `i * k`, not a second counter. Left (14): the
+tuning-tail constant preloads (source order of the stores does not move them: same 14).
+
+**A loop bound the game recomputes while the body indexes with a register.** SetupSingleRace 0x5F0A0: the game
+holds `slot = m_used + i` in EDI (`lea edi,[eax+ebp]`, `test edi,edi`, `[ebx+edi*8+0x80]`, `m_colours[slot] =
+best` after the loop) but builds the j-loop's down-counter from `mov eax,[ebx+0x14]; add eax,ebp` again. That is
+`for (j = 0; j < request->m_used + i; j++)` with `slot` used only for the indexing (160 -> 122); `j < slot`
+copies slot into the counter and changes the allocation. Also a stand-in convention fix: PickEventCar 0x5EC40
+takes request on the stack (`push ebx` at both sites) and the driver's stub took it in EDX: `CONV_STACK(request)`
+(172 -> 160, picks back to ESI as in the game). Left: one EDI/EBP swap (stage/slot vs i), permuter.
+
+**Inline wcscat with a global source** (0x84570, three line-break appends): the game sets the source pointer
+first (`mov ecx,0x3EAFE0` BEFORE the end scan `mov eax,edi; add eax,2 ..`) and copies with two walking pointers
+(`mov dx,[ecx+2]; add ecx,2; add eax,2; mov [eax],dx`). The header `WStrCpy` gave the `sub ecx,eax` offset form
+here; `const UTF16 *src = g_lineBreak; while (*s) s++; *s = *src; while (*src) *++s = *++src;` gives the game's
+(166 -> 104; declaring `src` after the scan: 66). Then `g_textBank`, which the game re-reads after every inline
+copy (stores through `UTF16 *`), was CSE'd into ESI in ours: escape it in the driver (esc409's rule; 104 -> 49).
+And a CVec4 colour whose x/y/z the game stores from the splat BEFORE computing w (`movss [esp+0x30..0x38],xmm0`
+then cvtsi2ss/mulss/subss) = `color.x = color.y = color.z = one` first, `color.w = one - k*d` last, not a
+`float a` computed above (49 -> 17).
+
+Negative results: 0x38D10 Render_Begin `CVec4 negCol = -col` direct or assigned builds the same 174 as the
+NegatedColour helper (the operator- temp still shares lightB's slot); 0x103950 `{ }` blocks round the Vec4Max /
+Vec4Min statements leave the asm temps in two slots (game: one shared slot 0x50), 174. IntToWStr stand-in in
+C_vt_003ABED4.widgets.cpp: a shift-count body (`<<` and the shared common/inttowstr_leaf.h `>>`) and `value / 10`
+both move `value` to the stack in this TU (17 -> 30..54); the old body keeps EDX (game ECX).
+

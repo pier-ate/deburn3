@@ -51,7 +51,7 @@ static inline CVec4 NegatedColour(const CVec4 &c)
 
 extern float g_549E08;                  // 0x00549E08 (x of the fog vertex-shader constant)
 
-// FUNCTION: 0x00038d10 Render_Begin (NONMATCHING frame is 0x54 not 0x64: our neg temp shares a slot with lightB (game keeps 5 vec slots, lightB lowest, temp highest), fog fields addressed off entry base not entry+0x10; tried: local declaration orders x6, entry view at +0x0/+0x10)
+// FUNCTION: 0x00038d10 Render_Begin (NONMATCHING frame is 0x54 not 0x64: our neg temp shares a slot with lightB (game keeps 5 vec slots, lightB lowest, temp highest), fog fields addressed off entry base not entry+0x10; tried: local declaration orders x6, entry view at +0x0/+0x10; esc411: `CVec4 negCol = -col;` direct and `negCol; negCol = -col;` (both 174, same code), lightB declared first (241), a triple-negation slot probe (327): the frame now is 0x54 with the operator- temp sharing lightB's slot (game: lightB 0x20 < col 0x30 < fog 0x40 < negCol 0x50 < temp 0x60, no sharing); best score 174)
 // Sets the frame's fog and light vertex-shader constants (0x78, 0x61, 0x60, 0x70) from the current
 // environment entry, programs the fog render states and puts stage 0 back to the draw defaults.
 void Render_Begin()

@@ -35,6 +35,8 @@ void WStrCat(UTF16 *dst, const UTF16 *src)
 
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf that writes
 // only through dst (the real body's loop made LTCG move dst to the stack).
+// esc411 tried: value as a shift count (`<<` here, and the shared common/inttowstr_leaf.h `>>`), `value / 10`:
+// all move value to the stack in this build (0x84570 17 -> 30..54); this body keeps value in EDX (game ECX).
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     CONV_STACK(minDigits);

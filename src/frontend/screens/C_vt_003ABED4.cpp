@@ -621,12 +621,15 @@ static __forceinline int SongChoiceInline(unsigned flags)
 // The line break is appended with the header-inline string helpers (the game expands it at both sites).
 static __forceinline void AppendLineBreak(UTF16 *s)
 {
+    const UTF16 *src = g_lineBreak;
     while (*s != 0)
         s++;
-    WStrCpy(s, g_lineBreak);
+    *s = *src;
+    while (*src != 0)
+        *++s = *++src;
 }
 
-// FUNCTION: 0x00084570 (NONMATCHING structure and frame (and esp,-16; sub esp,0x64) match; ours homes song/line1 in EDI/EBX where the game has EBX/EDI, IntToWStr stand-in takes value in EDX, and the game strcat/WStrCpy of the separator is expanded with a different shape; tried: WStrCat calls, WStrLen idx form, forceinline pointer-walk helper, inline WStrCat stand-in (becomes cdecl), row load order, unsigned char flags)
+// FUNCTION: 0x00084570 (NONMATCHING tried: WStrCat calls, WStrLen idx form, forceinline pointer-walk helper, inline WStrCat stand-in (becomes cdecl), row load order, unsigned char flags; esc411: AppendLineBreak copies with `*s = *src; while (*src) *++s = *++src;` from a src pointer declared before the end scan (the game's `mov ecx,0x3EAFE0` before the scan and two walking pointers; WStrCpy gave the dst-src offset form: 166 -> 104; src declared after the scan 66), g_textBank escaped in the driver (the game re-reads it after every inline copy: 104 -> 49), colour.w computed after the x/y/z stores (49 -> 17); left: IntToWStr stand-in value=EDX (game ECX; shift-count and divide bodies move value to the stack), `mov ecx,0x3EAFE0`/`mov eax,edi` order, and a row/line2 EDX/ECX swap in the empty-row arm; best score 17)
 // Refreshes the three visible rows of the soundtrack list (the selected song m_938 and its
 // neighbours): the row number, the "album/title/artist" lines, the second line with the song's
 // menu/race setting, and the row colour fading out with the distance from the selected row.
@@ -670,11 +673,10 @@ __declspec(noinline) void __stdcall Func_84570(C_vt_003ABED4 *screen)
             *line2 = 0;
         }
         CVec4 color;
-        float a = kVec4One - AbsInt(i - 1) * 0.4f;
         color.x = kVec4One;
         color.y = kVec4One;
         color.z = kVec4One;
-        color.w = a;
+        color.w = kVec4One - AbsInt(i - 1) * 0.4f;
         void *row = *(void **)(base + 0x92C + 4 * i);
         if (row)
             *(CVec4 *)((char *)row + 0x10) = color;

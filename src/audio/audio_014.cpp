@@ -1151,7 +1151,7 @@ void GetVehicleModelPath(CgsID id, bool high, char *out)
     sprintf(out, "%s%s", path, suffix);
 }
 
-// FUNCTION: 0x00149510 (NONMATCHING this lives in EBP here (ESI in the game, which spills it and reloads after the stream loops) and the 0x9C..0xC4 tuning constants are loaded/scheduled differently; stores and calls match; tried: cached stream pointer/count locals, pointer-walk streams/entries, helper and pointer-form tuning stores (a plain second store pair gets dead-store-eliminated, so the first group goes through a float *))
+// FUNCTION: 0x00149510 (NONMATCHING only the tuning tail is scheduled differently: the game preloads 1.0 (fa0) into XMM1 after the fa8 select and loads 0.1 late, ours preloads 0.1 (fbc) and loads 1.0 late (fb4 store before the fc0/fc4 int stores); stores and calls match; tried: cached stream pointer/count locals, pointer-walk streams/entries, helper and pointer-form tuning stores (a plain second store pair gets dead-store-eliminated, so the first group goes through a float *); esc411: `unsigned char n` count locals (170 -> 157), r->streams[i] indexed instead of a walked Stream **sp (the compiler's own induction pointer gets EBP and `this` goes back to ESI with the game's spill: 157 -> 22), entries[i * 16 + 0xD] instead of an `off += 16` counter (its IV is initialised in the loop preheader as in the game: 22 -> 14); fa0 moved after fc0/fc4 in source = same 14 (scheduler); best score 14)
 // Loads the set, then takes what each entry needs: kind 0 a stream slot (its channels muted), kind 2 the
 // shared voice; sets the engine-sound tuning defaults. Plays through the slot's Release.
 bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
@@ -1163,18 +1163,16 @@ bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
     if (!Load(kind, id, c))
         return false;
     if (r->state != 5) {
-        Stream **sp = r->streams;
-        unsigned off = 0;
-        for (unsigned i = 0; i < r->set->count; i++, sp++, off += 16) {
-            switch (r->set->entries[off + 0xD] & 0xF) {
+        for (unsigned i = 0; i < r->set->count; i++) {
+            switch (r->set->entries[i * 16 + 0xD] & 0xF) {
             case 0: {
                 Stream *s = (Stream *)((CVoiceSlotPool *)&g_soundMgr.m_player)->AllocStream();
-                *sp = s;
+                r->streams[i] = s;
                 void *h = s->h;
-                int n = s->n;
+                unsigned char n = s->n;
                 for (int j = 0; j < n; j++)
                     RwVoiceSetChannelLevel(h, j, 0.0f);
-                s = *sp;
+                s = r->streams[i];
                 h = s->h2;
                 n = s->n2;
                 for (int j = 0; j < n; j++)
@@ -1183,9 +1181,9 @@ bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
             }
             case 2:
                 r->voice = ((CVoiceSlotPool *)&g_soundMgr.m_player)->Alloc();
-                *sp = 0;
+                r->streams[i] = 0;
             case 1:
-                *sp = 0;
+                r->streams[i] = 0;
                 break;
             }
         }
