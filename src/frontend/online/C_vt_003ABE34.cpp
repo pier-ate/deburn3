@@ -551,44 +551,41 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     const unsigned short *format = g_textBank->strings[12];
     const unsigned short *title = g_textBank->strings[13];
     unsigned short *buffer = view->m_370;
-    struct { unsigned short empty[0x1E]; const unsigned short *name; } s;   // [ebp-0x54], name [ebp-0x18]
+    struct { unsigned short empty[0x1E]; const unsigned short * name; } s;
     s.empty[0] = 0;
     s.name = view->m_texts[view->m_374];
     WStrFormat(buffer, format, s.name ? s.name : s.empty, 0, 0, 0);
-    bool a0 = g_widgetMgr.m_w0E70.m_active;
-    if (a0)
+    if (g_widgetMgr.m_w0E70.m_active) {
         g_widgetMgr.m_w0E70.Func_CCC90();
-    bool a1 = g_widgetMgr.m_w0A98.m_active;
-    if (a1)
+    }
+    if (g_widgetMgr.m_w0A98.m_active) {
         g_widgetMgr.m_w0A98.Release();
+    }
     g_widgetMgr.m_w0A98.SetText(0xE, title);
-    bool a2 = g_widgetMgr.m_w4A30.m_active;
-    if (a2) {
+    if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.m_active = false;
-        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
-        if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
-            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void*>(0x30));
+        if (g_widgetMgr.m_w4A30.Raw<void*>(0x34)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void*>(0x34));
+            g_widgetMgr.m_w4A30.Raw<void*>(0x34) = 0;
         }
-        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_w4A30.Raw<void*>(0x30) = 0;
     }
     const unsigned short *text = view->m_370;
     int texture = g_feTexDict.m_textureId;
     g_widgetMgr.m_w4A30.m_active = true;
     g_widgetMgr.m_w4A30.m_0B = false;
-    int root = g_feTexDict.m_textureId;
     ClearTextBoxOffset();
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_font;
-    g_feTextBoxParams.size = 32.0f;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
-    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F598, &s_errPos, &s_errPivot, &g_feFade,
-                                                                 text, &g_feTextBoxParams, 3, 0);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+    g_feTextBoxParams.size = -1;
+    g_feTextBoxParams.a = g_feTextBoxParams.b = -1;
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef*>(0x30) = g_feTexDict.Alloc(g_feTexDict.m_textureId, 1 + g_widgetMgr.m_w4A30.m_layer);
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef*>(0x30)->SetupTextBox(g_fe_56F598, &s_errPos, &s_errPivot, &g_feFade, text, &g_feTextBoxParams, 3, 0);
+    g_widgetMgr.m_w4A30.Raw<void*>(0x34) = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
+    panel += 0;
+    g_widgetMgr.m_w4A30.Raw<void*>(0x34) = panel;
     panel->SetupPanelEx(&s_errAnchor, &g_fe_4A30F0, &s_errSize, 0x1b, 0);
     if (g_widgetMgr.m_w7634.m_active) {
         g_feTexDict.Free(g_widgetMgr.m_w7634.m_layer, g_widgetMgr.m_w7634.m_panel);
@@ -598,8 +595,7 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     }
     g_widgetMgr.m_w7634.Init();
     if (g_widgetMgr.m_w0D80.m_active) {
-        CFeWidget *w = &g_widgetMgr.m_w0D80;
-        w->Release();
+        (&g_widgetMgr.m_w0D80)->Release();
     }
     g_widgetMgr.m_w0D80.Func_D4700(1, 0);
     g_widgetMgr.m_w0D08.SetText(title, true, false, 80.0f);

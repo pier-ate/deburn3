@@ -1239,18 +1239,34 @@ void CPartFx::Func_12AD10(int part, float a, float t)
         g_trackAudio.Func_14ECB0(&m_matrix->row[3], t);
 }
 
-// FUNCTION: 0x0012e450 (NONMATCHING e8/1a8 load order swapped in both mixes, true block placed before the false return; tried: if-chain, || chain, operand order, const-first, nested ifs; esc89: term order in the sums (canonicalised, identical code), `return !(...)`, a forceinline a*(1-t)+b*t helper, named g_k3A55F8 for the 0.75 (the game's 0.75 is at 0x3A55F8, not the literal pool), lo/hi locals, a final `<= ... return true` (all no change or worse); sv54: SCarPartModel anchors[1].b.z/anchors[4].b.z view (same score 16), bool flag var, swapped-field locals, lo/hi locals with separate ifs (12 diff lines, unscored), ternary final return, !(<=) forms; esc154: g_k3A55F8 opaque (defined in a .nogl.cpp, as esc150's FLT_MAX) 18 (the second mix then loads in the game's order, the first does not), field locals 40, separate ifs 32, `<= && <=` return true 34; suspect: canonical operand ordering of the two field loads by the c2 expression sorter, plus block layout; best score 16)
+// FUNCTION: 0x0012e450
 // True when the car is airborne-ish: not already handled (0x129770), sinking faster than -0.5 and
 // m_148 inside the band between the 25/75 mixes of the two model heights.
 bool CPartDyn::Func_12E450()
 {
-    if (Func_129770() || m_150[1] >= -0.5f)
+    float tmp0;
+    if (Func_129770()) {
         return false;
+    } else if (1 [m_150] >= -0.5f) {
+        return false;
+    }
     const SCarPartModel *model = (const SCarPartModel *)m_model;
-    if (m_140.z > model->anchors[1].b.z * 0.25f + model->anchors[4].b.z * 0.75f ||
-        model->anchors[1].b.z * 0.75f + model->anchors[4].b.z * 0.25f > m_140.z)
-        return false;
-    return true;
+    model = model;
+    model = 0 + model;
+    model += 0;
+    model = model;
+    {
+        {
+            tmp0 = 0.25f;
+            tmp0 = model->anchors[1].b.z * tmp0;
+            if (m_140.z > model->anchors[4].b.z * 0.75f + tmp0) {
+                return false;
+            } else if (0.75f * model->anchors[1].b.z + model->anchors[4].b.z * 0.25f > m_140.z) {
+                return false;
+            }
+        }
+        return true;
+    }
 }
 
 // FUNCTION: 0x0012c5f0
