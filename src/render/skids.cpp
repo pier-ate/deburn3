@@ -1,6 +1,7 @@
 // skids (config/tu_split.csv tu 70, 0x3B0B0-0x3BFB0, .CRT$XCU segment 64).
 // Skid marks: allocation, point laying, expiry and drawing (see include/render/skids.h).
 #include "core/conv.h"
+#include "core/ftoi.h"
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
 #include <xtl.h>
@@ -216,7 +217,7 @@ void EndSkids()
     RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
 }
 
-// FUNCTION: 0x0003ba10  (NONMATCHING: p54: real d3d8ltcg.lib does not help here (its inlined SetFence stays inline, BeginSkids regresses) so the stand-ins stay; `volatile float f_i` per lerp gets cvttss2si [mem] but the game interleaves lerp/store/cvt with c0 in ECX, c1 in EDX, c2 spilled to [esp+0x2c], then byte-packs via bh/bl; the four colour conversions; the game stores each lerped component to a stack float and converts with `cvttss2si r,[mem]`, this build fuses (int) and the byte mask into x87 _ftol2 calls. State set-up, texture lookup, Begin/End and the push-buffer writes match)
+// FUNCTION: 0x0003ba10  (NONMATCHING esc430: the four colour conversions are FloatToInt (core/ftoi.h, asm cvttss2si eax,[mem]): 267 -> 221, every lerp/store/cvttss2si now as the game. Left: the pack. The game builds it with bytes (`xor ebx,ebx; mov bh,al; mov bl,dl; movzx eax,byte [c2 spill]; movzx ecx,cl`, Horner order ((c3<<8|c1)<<8|c2)<<8|c0) = unsigned char components: `unsigned char cN = (unsigned char)FloatToInt(..)` + the Horner expression gives exactly those byte forms but schedules the pack after the halfWidth/offset block and spills c0 not c2 (232; colour before `left` changed nothing); int + D3DCOLOR_ARGB or int + explicit Horner masks: 221. p54: real d3d8ltcg.lib does not help here (its inlined SetFence stays inline, BeginSkids regresses) so the stand-ins stay; `volatile float f_i` per lerp gets cvttss2si [mem] but the game interleaves lerp/store/cvt with c0 in ECX, c1 in EDX, c2 spilled to [esp+0x2c], then byte-packs via bh/bl; the four colour conversions; the game stores each lerped component to a stack float and converts with `cvttss2si r,[mem]`, this build fuses (int) and the byte mask into x87 _ftol2 calls. State set-up, texture lookup, Begin/End and the push-buffer writes match)
 // Draws one type's skids as immediate-mode triangle strips: per point, a left and a right vertex
 // at +-width/2 along the side vector, fading colour and width with the point's age. typeIndex is
 // unused (LTCG drops it; the caller still counts it, 0x3B2E7).
@@ -255,10 +256,10 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
             CVec4 pos = s->points[j].pos;
             if (t > 1.0f)
                 t = 1.0f;
-            int c0 = (int)((type->endColour[0] - type->colour[0]) * t + type->colour[0]);
-            int c1 = (int)((type->endColour[1] - type->colour[1]) * t + type->colour[1]);
-            int c2 = (int)((type->endColour[2] - type->colour[2]) * t + type->colour[2]);
-            int c3 = (int)((type->endColour[3] - type->colour[3]) * t + type->colour[3]);
+            int c0 = FloatToInt((type->endColour[0] - type->colour[0]) * t + type->colour[0]);
+            int c1 = FloatToInt((type->endColour[1] - type->colour[1]) * t + type->colour[1]);
+            int c2 = FloatToInt((type->endColour[2] - type->colour[2]) * t + type->colour[2]);
+            int c3 = FloatToInt((type->endColour[3] - type->colour[3]) * t + type->colour[3]);
             float halfWidth = ((type->endWidth - type->width) * t + type->width) * 0.5f;
             CVec4 offset = s->points[j].side * halfWidth;
             CVec4 left = Vec4Sub(pos, offset);

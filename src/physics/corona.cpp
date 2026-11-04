@@ -2026,7 +2026,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
     } while (true);
 }
 
-// FUNCTION: 0x001820d0 FxSpawnSteam (NONMATCHING esc179: RandPointInRange called directly and assigned, 283->264;convention (kind=EAX, one as byte, ret 0x28), flow, calls and constants match in shape; differs: our build hoists the 0.5 and 0.75 constants into XMM registers at entry (the game loads them from memory at each use), keeps frac-to-byte in x87 (fild/fsubr) where the game computes it in SSE and spills it, and the frame is smaller (0xd4 vs 0x114: the game keeps zeroA, dir and the three range pairs in separate slots); tried: ternary vs if/else base, bool params, zeroA local copy, declaration orders)
+// FUNCTION: 0x001820d0 FxSpawnSteam (NONMATCHING esc430: frac computed in each arm of `if (one)` (no `last` local): the game's SSE cvtsi2ss/subss at the join + spill for the x87 byte conversion, 251 -> 223. esc179: RandPointInRange called directly and assigned, 283->264;convention (kind=EAX, one as byte, ret 0x28), flow, calls and constants match in shape; differs: our build hoists the 0.5 and 0.75 constants into XMM registers at entry (the game loads them from memory at each use), keeps frac-to-byte in x87 (fild/fsubr) where the game computes it in SSE and spills it, and the frame is smaller (0xd4 vs 0x114: the game keeps zeroA, dir and the three range pairs in separate slots); tried: ternary vs if/else base, bool params, zeroA local copy, declaration orders)
 // Spawns a burst of steam puffs: the number of puffs is the damage-scaled k (jittered by the effects
 // generator) times the kind's density, the fractional part going into the caller's byte. Each puff
 // is a streak segment whose velocity is zeroA + (zeroB - zeroA) * random, size and alpha drawn from
@@ -2040,21 +2040,20 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
     SFxTrailFx *tf = (SFxTrailFx *)fx;
     CRandom *rng = &tf->rng;
     k = k * ((float)(unsigned)rng->Int() * g_breakerRandScale * 0.25f + 0.875f);
-    int n0, n1, last;
-    float sum;
+    int n0, n1;
+    float sum, frac;
     if (one) {
         float s0 = def->m30 * k * 0.75f + base;
         n0 = (int)s0;
         sum = (s0 - (float)n0) + def->m34 * k;
         n1 = (int)sum;
-        last = n1;
+        frac = sum - (float)n1;
     } else {
         sum = k * 0.75f + base;
         n0 = (int)sum;
         n1 = 0;
-        last = n0;
+        frac = sum - (float)n0;
     }
-    float frac = sum - (float)last;
     if (tbl)
         *(unsigned char *)tbl = (unsigned char)(frac * 255.99f);
     CVec4 hi, lo;
@@ -2111,7 +2110,7 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
     }
 }
 
-// FUNCTION: 0x001824c0 FxSpawnGlass (NONMATCHING esc428: the convention is now DIFF (ours tbl=EAX only, kind on the stack, ret 0x28) and it is NOT the driver's -inlT60: the same verdict at -inlT56 and at the default threshold; the esc224 order (stack params first, kind, tbl last) gives no register param at all (ret 0x2c), reverted. esc179: Rand*InRange called directly and assigned, 272->237;convention matched then (tbl=EAX, kind=ECX, ret 0x24, bool flags) and the loop shape is as the game; differs: constants 0.5/0.75 hoisted at entry, x87 frac conversion, smaller frame (0xd4 vs 0xf4), second-flag and force handling (game pushes the raw force dword); tried: kind/tbl declaration order, ternary base, bool zero/one)
+// FUNCTION: 0x001824c0 FxSpawnGlass (NONMATCHING esc430: frac computed in each arm of `if (one)` (no `last` local), 231 -> 215. The convention was NEVER the game's: esc179's own sources (a9ab3b70) built with today's harness give the same DIFF, so esc179's "matches" was a misreading. kind is register-INELIGIBLE in our body: declaration order (tbl, kind) gives identical bytes, CONV_STACK(tbl) leaves no register param at all (244); restoring esc179's driver CallGlass changes nothing. Cause open (FxSpawnSteam's identical kind use gets EAX). esc428: the convention is DIFF (ours tbl=EAX only, kind on the stack, ret 0x28) and it is NOT the driver's -inlT60: the same verdict at -inlT56 and at the default threshold; the esc224 order (stack params first, kind, tbl last) gives no register param at all (ret 0x2c), reverted. esc179: Rand*InRange called directly and assigned, 272->237;convention matched then (tbl=EAX, kind=ECX, ret 0x24, bool flags) and the loop shape is as the game; differs: constants 0.5/0.75 hoisted at entry, x87 frac conversion, smaller frame (0xd4 vs 0xf4), second-flag and force handling (game pushes the raw force dword); tried: kind/tbl declaration order, ternary base, bool zero/one)
 // As FxSpawnSteam, for the glass shards: the velocity is drawn from a symmetric box mirrored to the
 // side of `axis`, the velocity scale comes from vel, and the shard's size/alpha from a four-vector.
 void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,
@@ -2123,21 +2122,20 @@ void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CB3EffectsManager *fx,
     SFxTrailFx *tf = (SFxTrailFx *)fx;
     CRandom *rng = &tf->rng;
     k = k * ((float)(unsigned)rng->Int() * g_breakerRandScale * 0.25f + 0.875f);
-    int n0, n1, last;
-    float sum;
+    int n0, n1;
+    float sum, frac;
     if (one) {
         float s0 = def->m30 * k * 0.75f + base;
         n0 = (int)s0;
         sum = (s0 - (float)n0) + def->m34 * k;
         n1 = (int)sum;
-        last = n1;
+        frac = sum - (float)n1;
     } else {
         sum = k * 0.75f + base;
         n0 = (int)sum;
         n1 = 0;
-        last = n0;
+        frac = sum - (float)n0;
     }
-    float frac = sum - (float)last;
     if (tbl)
         *tbl = (unsigned char)(frac * 255.99f);
     CVec4 a;

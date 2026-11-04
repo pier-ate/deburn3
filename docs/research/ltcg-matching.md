@@ -10803,3 +10803,28 @@ Eight gameplay targets (scores from per-TU harness builds; 0 MATCH change in eve
    CShotTree::Cast 0x1AFC90: per-axis float locals for the SlabClip args 284 -> 289. Refresh 0x585B0:
    function-scope pivot/pos shared by both SetText calls 185 -> 285. Drive: a `ft` local 289 -> 297.
 
+## esc430: old convention claims, SSE-vs-x87 fractions, memory-operand truncation (2026-11-05)
+
+1. **Re-check a convention claim older than convverdict before bisecting it.** esc179 (a9ab3b70) recorded
+   FxSpawnGlass 0x1824C0 as "convention matches (tbl=EAX, kind=ECX, ret 0x24)"; esc428 read today's DIFF
+   (kind on the stack, ret 0x28) as a regression. Building a9ab3b70's own src/include/harness/config with
+   today's harness (`git archive a9ab3b70 src include harness config | tar -x -C build/<scratch>`, then
+   `B3_SRC_ROOT=<scratch> B3_INPUT_ROOT=<repo> python tools/harness.py ...`) gives the SAME DIFF; harness.py
+   changed only in reporting, CRT stubs and support.lib pool constants since. So the old claim was a
+   by-eye misreading (the driver comment `eax = 0, ecx = 0xc` describes the game's call site). Notes written
+   before 2026-11-03 (tools/convverdict.py) that say "convention matches" are unverified. In our body kind is
+   register-ineligible: (tbl, kind) declaration order gives identical bytes and CONV_STACK(tbl) leaves no
+   register param; the sibling FxSpawnSteam with the same single `&g_fxSteamKinds[kind]` use gets EAX. Open.
+2. **A fraction the game computes in SSE at a join and spills for an x87 conversion** (`cvtsi2ss xmm1,eax;
+   subss xmm0,xmm1; movss [esp+k],xmm0` before `if (tbl)`, then `fld [esp+k]; fmul; call __ftol2` inside it)
+   while ours does `fild [last]; fsubr [sum]` inside the arm = the subtraction written in EACH arm of the
+   preceding if/else (`frac = sum - (float)n1;` / `frac = sum - (float)n0;`), not once after it from a
+   `last` local: FxSpawnSteam 0x1820D0 251 -> 223, FxSpawnGlass 0x1824C0 231 -> 215 (no other corona score
+   moved).
+3. **Each lerp stored to its own stack float and converted with `cvttss2si eax,[esp+k]`** (the result moved on
+   to ECX/EDX at once) is core/ftoi.h's FloatToInt (asm-named argument), not `(int)expr` (ours: x87 + _ftol2)
+   or `(unsigned char)`: DrawSkids 0x3BA10 267 -> 221. The game's byte-register pack after it (`xor ebx,ebx;
+   mov bh,al; mov bl,dl; movzx`) comes from unsigned char components and a Horner expression
+   `((c3 << 8 | c1) << 8 | c2) << 8 | c0`, which reproduces those forms but scheduled the pack later (232):
+   kept the int form.
+
