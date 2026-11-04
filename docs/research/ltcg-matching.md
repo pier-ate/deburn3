@@ -10544,3 +10544,49 @@ build/agent_esc422/).
 7. Func_18E3E0 0x18E3E0: road-point indices read as four `unsigned short` locals after the switch, T after them
    (211 -> 153). Left: the game reloads m_seg->m_track after the switch; frame 0xE4 vs 0x104.
 
+## esc423: how far the aligned-driver lever (esc422) reaches; a param the game re-reads from its member (2026-11-04)
+
+Systemic follow-up to esc422 item 3 (0x53ED0: `this`=EBX on the stack because HarnessEntry was aligned by a CVec2
+call for another case). Logs and scripts in build/agent_esc423/.
+
+1. **tools/alignconv.py** (new, test tools/test_alignconv.py). For every NONMATCHING target in progress.py's
+   harness builds it compares convprobe.analyse on the game and on our DLL and keeps those with a game register
+   input ours lacks (`lost`; `ebx(fwd)` = the game only forwards it to a callee, convprobe's fwd tag). It
+   disassembles our whole DLL for `and esp,0xfffffff0/8` prologues and the direct-call graph, so each row shows
+   the aligned functions ABOVE the target (`_HarnessEntry@1` = direct caller, `@2` = one helper in between),
+   whether our HarnessEntry is aligned, and the game callers' frame kinds (alignscan: aligned/total).
+   cand=yes = lost register + an aligned ancestor in ours + at least one plain game caller. The target's own
+   frame is NOT a criterion: 0x53ED0 is realign16 in the game and in ours, its game caller 0x52D50 plain; a
+   rebuild of hud_010 with the pre-esc422 driver (`/DKH0`) shows it as `lost[ebx] entry=yes direct=yes`, the
+   restored driver as no row. `--any` adds cand=ctx rows (same registers, aligned ancestor, all game callers
+   plain); cand=rehome is the reverse R7d side (ours has a callee-saved register param the game reads from the
+   stack while every game caller is aligned). ~50 s tree-wide, no compile.
+2. **The lever is nearly exhausted.** Tree-wide: 55 NONMATCHING targets lose a register; 8 are cand=yes; 0 rehome.
+   One driver build each (TU MATCH counts unchanged in every probe):
+   - 0x8C920 C_vt_003ABF1C::Start (mode EAX in the game, ours stack + ret 4; HarnessEntry has ALIGNED_FRAME):
+     a plain noinline call site shaped like the game caller 0x6A100: 585, still DIFF; the same site as its own
+     export (no aligned ancestor at all): 658, still DIFF. Not R7d (see 3).
+   - 0x1434E0 CAudioGame1A90::Init (this EAX, ours stack; HarnessEntry realign8 from its `CgsID` (__int64)
+     uses): the Init helper moved to its own export: every score in the TU identical. Reverted.
+   - 0x57FA0 ShowBarEntry (game EAX+EBX, ours EAX+ESI; HarnessEntry has ALIGN_PROVIDER for PlaceBarGauge): the
+     provider moved into a noinline helper and the direct ShowBarEntry call dropped (the real StepBarWidget
+     0x57040 is its one caller, as in the game): every score identical. Reverted.
+   - 0x1AA100 / 0x1AB1A0 under the esc163 FrameStepAligned helper: without its ALIGN_PROVIDER 0x1AA100 368 -> 376,
+     0x1AB1A0 unchanged. Reverted. (0x1AA100's `ebx` is a convprobe artefact anyway: `inc edi; add ebx,4` loop
+     increments reached through a jump-table path, 0x1AA52E; the game pushes EBX at entry.)
+   - same-convention ctx rows: InitBlurView 0x2EBE0 (6), SetView 0x2F380, InitBlurEffects 0x2EF90 called from a
+     separate plain export instead of the aligned HarnessEntry: all 28 radialblur scores identical.
+   - not driver-shaped: 0x1C6660 (the driver's constant 0xF0 argument and the known dead totalSize: esc293/374),
+     0x1A6680 (the game's chain is aligned too: Advance 0x19F1C0 realign16), 0x183140 and 0x1AB1A0 (scratch
+     register swaps: esc224/mixconv), 0xD0890 (7 of 26 game callers aligned).
+   So: run one driver build to prove R7d before chasing it. The convention changes only for `this`/params of a
+   function whose CALLER chain in ours carries an `and esp` the game's does not, and in the current tree that is
+   no longer the common cause of a lost register.
+3. **A param the game stores into a member and re-reads from there.** Start 0x8C920 begins with
+   `mov [esi+0x20],eax` and later reads `mov eax,[esi+0x20]` (0x8CD27) for the switch; our C stored the member but
+   switched on the `mode` param, keeping it live across ~40 calls, so LTCG left it on the stack (ret 4). Reading
+   the member (`switch (*(int *)(p + 0x20))`) gives the game's convention (regs[eax esi], caller-pop: conv SAME)
+   and 585 -> 579. build/agent_esc423/storeread.py scans every lost-register row for the shape (store of the
+   register in the first 16 instructions, later read of the same [base+off]); no other target has it today, but
+   check it first for any new "param in a register in the game, on the stack in ours" verdict.
+
