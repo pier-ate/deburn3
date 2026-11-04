@@ -742,7 +742,7 @@ void CVehicleAudio::Stop()
     }
 }
 
-// FUNCTION: 0x00136610 (NONMATCHING esc389 BEHAVIOUR FIX: the +0.24 pitch goes to voices m_name[0] and m_name[3] (the game compares 0x479DB0 / 0x479E70), not [2]; score 281 unchanged. structure, frame (0xc4) and prologue match; game keeps kind in ESI and the name pointer in memory, ours swaps them, the two step globals load into XMM5/XMM4 where ours uses XMM4/XMM5, and the -0.15 factor is a memory operand in the game but a hoisted XMM4 here; tried: pointer vs index loop, unrolled curve arms, signed pointer compares, per-component position copy, id access through the voice pointer; esc429: the game reads the surface kind as `xor edx,edx; mov dl,[eax+0xb0]; and edx,0xff`, the 0xB3 flag into DL then `test dl,dl`, and the switch as `movzx; and eax,0xff`; `((const char *)w)[0xB0] & 0xFF` and unsigned char kind/on locals both compile identically to ours, 281)
+// FUNCTION: 0x00136610 (NONMATCHING esc435: the pitch factor is 0x3B1BE4 = -0.14999998 = (0.85f - 1.0f), not -0.15f, and a named product keeps mulss [k] + addss 1.0: 281 -> 259 (the -0.15 note below is resolved); esc389 BEHAVIOUR FIX: the +0.24 pitch goes to voices m_name[0] and m_name[3] (the game compares 0x479DB0 / 0x479E70), not [2]; score 281 unchanged. structure, frame (0xc4) and prologue match; game keeps kind in ESI and the name pointer in memory, ours swaps them, the two step globals load into XMM5/XMM4 where ours uses XMM4/XMM5, and the -0.15 factor is a memory operand in the game but a hoisted XMM4 here; tried: pointer vs index loop, unrolled curve arms, signed pointer compares, per-component position copy, id access through the voice pointer; esc429: the game reads the surface kind as `xor edx,edx; mov dl,[eax+0xb0]; and edx,0xff`, the 0xB3 flag into DL then `test dl,dl`, and the switch as `movzx; and eax,0xff`; `((const char *)w)[0xB0] & 0xFF` and unsigned char kind/on locals both compile identically to ours, 281)
 // Drives the four engine-sound voices (two per wheel pair): the smoothed wheel slip picks the pitch
 // and volume scales, the wheel's surface kind picks the sound and its response curve (racer=EAX,
 // this on the stack).
@@ -785,7 +785,8 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
             m_smooth[w] = d + cur;
             float v = MinF(Abs(m_layers.m_slip[w]), 8.0f) * 0.125f;
             volScale = v * 4.0f + 1.0f;
-            pitchScale = v * -0.15f + 1.0f;
+            float pitchDrop = v * (0.85f - 1.0f);
+            pitchScale = pitchDrop + 1.0f;
         }
         }
         int row = g_vehicleAudioMgr.m_set.m_row[sel];

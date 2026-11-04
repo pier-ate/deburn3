@@ -394,7 +394,9 @@ void CB3GlobeComponent::Slot0(int arg)
             float x = m_60 * 1.6666666f;
             if (x > 0.0f) {
                 float c = Cos((x * 180.0f + 180.0f) * g_k3A1248);
-                v = (c + 1.0f) * 0.5f * -0.75f + 1.0f;
+                float h = (c + 1.0f) * 0.5f;
+                float drop = h * -0.75f;
+                v = drop + 1.0f;
             } else {
                 v = 0.0f;
             }

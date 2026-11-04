@@ -10967,3 +10967,39 @@ Report: build/reports/esc433.txt (filed under docs/research/ by the coordinator)
 5. **InitCamTuning 0x160B90** stays at 250: its game store order (f[22] before f[20]/f[21]) in the source
    gave 248 only; the difference is where the scheduler puts the RegisterVector pushes.
 
+## esc435: constant folds within one expression; `constset.py --signpairs` (2026-11-05)
+
+Report: build/reports/esc435.txt. esc433 found that `0.0f - a * K` written as one expression compiles to
+`a * -K`. The cause is general: within ONE expression our compiler rewrites the constants of a float chain, and the
+game (whose source evidently wrote the steps as separate statements, or whose compiler pass ran differently) keeps
+them apart. A named intermediate (`float p = a * K;` on its own statement) stops every rewrite seen so far:
+1. **`x + a * -K` becomes `x - a * K`** (the inverse of esc433): the game reads `-K` from its pool and adds
+   (`mulss r,[-K]; addss r,x`); ours reads `+K` and subtracts. Fix: `float p = a * -K; x = p + x;`.
+   0x1A7910 Drive (`m_bc` sway, -0.05 at 0x3B1A84, game 0x1A80DB): 289 -> 255; 0x15B320 CamReseed (`d += s * -360`,
+   esc385's open item): 108 -> 98; 0xC6720 (`(c + 1) * 0.5 * -0.75 + 1`): 2217 -> 2210.
+   Not for integer casts: `b + (int)(x * K)` -> `b - (int)(x * -K)` resists every source form (esc262, 0x117F90).
+2. **`a * K1 * K2` becomes `a * (K1*K2)`** even though `*` is left-associative: ours reads the product (7.5 for 2.5 *
+   3, 0.245872 for 0.44704 * 0.55), the game multiplies twice. Also across a non-constant middle operand
+   (`dt * 2.5f * m * 3.0f` -> `dt * m * 7.5`, 0xEFF90). Fix: `float t = a * K1;` then `t * K2`. 0x19F560 524 -> 510,
+   0x16D420 (SweepFill, a forceinline helper) 1725 -> 1719, 0xB6F90 917 -> 915, 0xEFF90 1746 -> 1745.
+   Counter-case: 0x585B0 (`inv * 19 * 0.14210526`) became constset-clean but 185 -> 188; reverted. Measure each.
+3. **A component-wise `/ 255.0f`** where the game builds the vector and divides by a splat
+   (`shufps xmm0,xmm0,0; divps`, 0x1A1E0 at 0x1A45A): ours folds each constant component (255/255 -> 1, and reads
+   1/255). Fix: assign the raw components, then `v.v = _mm_div_ps(v.v, _mm_load1_ps(&k))` with `float k = 255.0f`:
+   398 -> 361. Same values, not a behaviour difference.
+4. **Folded literals hide behind 6-digit rounding**: 0x136610's pitch factor is 0x3B1BE4 = -0.14999998 =
+   `0.85f - 1.0f` (a lerp from 1 to 0.85), not -0.15f (0x3A5A08 also exists in the pool); constset's default
+   rounding showed it as -0.15 vs our 0.15. `v * (0.85f - 1.0f)` 281 -> 264, plus the named product 259. And
+   0x19F560's literal 0.153846f was a rounded 2/13 (pool 0.15384616 at 0x3B1E38; the four .data copies are
+   0.153846): 0.153846160f (esc208's 9-digit rule).
+
+`tools/constset.py --signpairs` lists these directly (build/reports/constset_signpairs.tsv: va, tu, kind, game,
+ours), with EXACT values: a value the game reads more often than ours paired with one ours reads more often, as
+`neg` (g == -n: items 1 and esc433), `neg~` (negated up to a few ulps: item 4), `ulp` (same sign, other bits: a
+folded or rounded literal), `recip` (g ~ 1/n: item 3, esc208's `c/K`), `prod` (n ~ g1*g2: item 2) and `sum` (n ~ g1+g2
+or |g1-g2|, noisy). Tests in tools/test_constscan.py. 2026-11-05 tree-wide: 18 functions; all real leads fixed above
+except 0x15E550 cameratuning (prod: 2.2369*0.02 and 0.5*pi/180; esc434's file at the time). Spurious rows: counts
+only (0xF8B90 -0.005, 0x12A210 -1: both sides read both signs, a CSE difference), independent 0.5 / 2.0 uses
+(0x1797F0, 0x13FB30, 0x1659A0, 0x48C00, 0x112E70 `recip`), a rewrite (0x5CA10), a stale build (0xEF600 `sum`).
+Read the game disassembly for each row before editing.
+

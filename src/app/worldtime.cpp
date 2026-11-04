@@ -424,7 +424,7 @@ int CB3OnlineStage::GetLapCount() { return m_lapCount; }
 #include "core/textbank.h"
 #include <math.h>
 
-// FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING ~185 diff lines: same
+// FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING esc435: colour divided by a 255 splat (divps) as the game: 398 -> 361; older: ~185 diff lines: same
 // branches, constants and calls; racer now arrives in EAX->ESI as in the game (field and mode re-read after the vcall, buf = {0}), frame 0xB8 (ours 0xD8: the
 // UTF16 buf sits at [esp+0x34], unaligned, in the game), the g_game.current load is hoisted ahead of the zeroing; not tuned)
 // The centred race message of player `racer`: the countdown digits (255,230,125) while the race
@@ -472,10 +472,12 @@ void DrawRaceMessages(CRacer *racer)
     if (*msg == 0)
         return;
     CVec4 colour;
-    colour.x = 255.0f / 255.0f;
-    colour.y = 230.0f / 255.0f;
-    colour.z = 125.0f / 255.0f;
-    colour.w = alpha / 255.0f;
+    colour.x = 255.0f;
+    colour.y = 230.0f;
+    colour.z = 125.0f;
+    colour.w = alpha;
+    float full = 255.0f;   // the game divides the 0..255 colour by a 255 splat (divps 0x1A45A), esc435
+    colour.v = _mm_div_ps(colour.v, _mm_load1_ps(&full));
     CVec2 pos((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_9b4 - g_graphicsManager.m_9b0) * 0.5f,
               180.0f);
     CVec2 pivot(0.5f, 0.0f);

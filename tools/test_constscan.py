@@ -38,6 +38,25 @@ class ConstSet(unittest.TestCase):
         g, n, cnt = constset.compare(Counter({0.5: 2, 1.0: 1}), Counter({0.5: 1, 3.0: 1}))
         self.assertEqual((g, n, cnt), ([1.0], [3.0], {0.5: (2, 1)}))
 
+    def test_sign_pairs(self):
+        # esc433: game reads 57.2958 twice, ours once plus -57.2958 once (one `0 - a*K` folded)
+        g = Counter({57.2958: 2, 0.5: 1, 0.0078125: 1, 0.0: 1, "0x80000000": 1})
+        n = Counter({57.2958: 1, -57.2958: 1, 0.5: 1, 128.0: 1, -0.0: 1, "0x80000000": 2})
+        self.assertEqual(constset.sign_pairs(g, n), [("neg", 57.2958, -57.2958), ("recip", 0.0078125, 128.0)])
+        self.assertEqual(constset.sign_pairs(n, g), [("neg", -57.2958, 57.2958), ("recip", 128.0, 0.0078125)])
+        self.assertEqual(constset.sign_pairs(Counter({2.0: 1}), Counter({2.0: 1})), [])
+        # exact values (0x136610): the game's folded 0.85f - 1.0f vs our -0.15f / 0.15f
+        f32 = lambda x: struct.unpack("<f", struct.pack("<f", x))[0]
+        k = f32(f32(0.85) - 1.0)
+        self.assertEqual(constset.sign_pairs(Counter({k: 1}), Counter({f32(0.15): 1})), [("neg~", k, f32(0.15))])
+        self.assertEqual(constset.sign_pairs(Counter({k: 1}), Counter({f32(-0.15): 1})), [("ulp", k, f32(-0.15))])
+        # 0x19F560: m_00 * 0.44704f * 0.55f folded to one constant in ours
+        a, b = f32(0.44704), f32(0.55)
+        self.assertEqual(constset.sign_pairs(Counter({a: 2, b: 1}), Counter({a: 1, f32(a * b): 1})),
+                         [("prod", "%r*%r" % (a, b), f32(a * b))])
+        self.assertEqual(constset.sign_pairs(Counter({32.0: 1, 26.0: 1}), Counter({6.0: 1})),
+                         [("sum", "32.0,26.0", 6.0)])
+
 
 SRC = """\
 // FUNCTION: 0x00010000

@@ -1528,7 +1528,7 @@ struct SFlowCarView { char m_pad0[0x1390]; CVec4 pos; SCarBodyView *body; };    
 struct SRacerView   { char m_pad0[0x40]; CVec4 pos; SCarBodyView *body; char m_pad54[0x18FA - 0x54]; unsigned char active; };
 }
 
-// FUNCTION: 0x0019f560 (NONMATCHING instruction stream, branches and constants follow the original, but registers differ: game keeps this=EDI, driver=EBX, loop car=ESI and the frame pointer in a stack slot reloaded at each use (mine this=EBX, frame=ESI, driver spilled), has a 0x58 frame (two CVec4 temporaries) vs mine 0x48, and inlines CVec4::Length only in the flow-car loop and the behind-car block (out of line 0x13C10 in the racer loop and the owner block) while inlining Dot(forward) in both loops; tried: plain, volatile frame pointer (stack layout closer, registers still differ), fixed racer view offset)
+// FUNCTION: 0x0019f560 (NONMATCHING esc435: 0.153846160f (2/13, pool 0x3B1E38; was the rounded 0.153846f) and `mps = m_00 * 0.44704f` named before the * 0.55 / * 1.45 (ours folded the two constants into one): 524 -> 510; instruction stream, branches and constants follow the original, but registers differ: game keeps this=EDI, driver=EBX, loop car=ESI and the frame pointer in a stack slot reloaded at each use (mine this=EBX, frame=ESI, driver spilled), has a 0x58 frame (two CVec4 temporaries) vs mine 0x48, and inlines CVec4::Length only in the flow-car loop and the behind-car block (out of line 0x13C10 in the racer loop and the owner block) while inlining Dot(forward) in both loops; tried: plain, volatile frame pointer (stack layout closer, registers still differ), fixed racer view offset)
 void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
 {
     if (mode == 0)
@@ -1617,7 +1617,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
             if (m_2C > want && (stopDistance < 0.0f || m_04 < stopDistance)) {
                 stopDistance = m_04;
                 mode = 3;
-                m_18 = (want - m_2C) * 0.153846f;
+                m_18 = (want - m_2C) * 0.153846160f;
             }
         }
     }
@@ -1653,7 +1653,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
             if (m_2C > want && (stopDistance < 0.0f || stopDistance > gap)) {
                 stopDistance = gap;
                 mode = 5;
-                m_18 = (want - m_2C) * 0.153846f;
+                m_18 = (want - m_2C) * 0.153846160f;
             }
         }
     }
@@ -1668,13 +1668,16 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
     case 4:
         m_18 = m_1C;
         break;
-    case 6:
-        m_18 = (m_00 * 0.44704f * 0.55f - m_2C) * 0.153846f;
+    case 6: {
+        float mps = m_00 * 0.44704f;
+        m_18 = (mps * 0.55f - m_2C) * 0.153846160f;
         break;
+    }
     case 7: {
-        float f = m_00 * 0.44704f * 1.45f - m_2C;
+        float mps = m_00 * 0.44704f;
+        float f = mps * 1.45f - m_2C;
         if (!(m_flags & CARFLAG_PENDING_LINK))
-            m_18 = f * 0.153846f;
+            m_18 = f * 0.153846160f;
         else
             m_18 = f * 0.285714298f;   // 2/7: game 0x3B1E30 (esc308)
         break;

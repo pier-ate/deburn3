@@ -736,7 +736,8 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
         Raw<float>(0xE8) = 0.0f;
         Raw<float>(0xEC) = Raw<float>(0xEC) * -1.0f;
     }
-    float d = dt * 2.5f * Raw<float>(0xEC) * 3.0f;
+    float dt25 = dt * 2.5f;
+    float d = dt25 * Raw<float>(0xEC) * 3.0f;
     la->pos.x = la->pos.x - d;
     ((CFeSpriteDef *)m_A8)->pos.x = ((CFeSpriteDef *)m_A8)->pos.x + d;
 }

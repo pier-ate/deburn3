@@ -766,7 +766,8 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         off.y = y;
     }
     if ((bits & 0x20) && t < 0.4f) {
-        float k = 4.0f - t * 2.5f * 3.0f;
+        float t25 = t * 2.5f;
+        float k = 4.0f - t25 * 3.0f;
         ringSz.x = ringSz.x * k;
         ringSz.y = ringSz.y * k;
         if (t < 0.3f)

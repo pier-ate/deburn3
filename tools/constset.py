@@ -17,7 +17,9 @@ usage:
     python tools/constset.py 0x1A1000 0xBAB00     # only these function VAs
     python tools/constset.py --tu world/ --tu race_00
     python tools/constset.py --vas-from build/agent_esc349/imported.json   # VAs = the keys of a JSON object/list
-Writes build/reports/constset.tsv (va, tu, game_only, ours_only, count_diff) and prints the same rows.
+    python tools/constset.py --signpairs          # (esc435) fold pairs only: neg / neg~ / ulp / recip / prod / sum
+Writes build/reports/constset.tsv (va, tu, game_only, ours_only, count_diff) and prints the same rows;
+--signpairs writes build/reports/constset_signpairs.tsv (va, tu, kind, game, ours), exact values (see sign_pairs).
 """
 import argparse
 import json
@@ -36,9 +38,10 @@ NUM = re.compile(r"\[(0x[0-9a-f]+)\]")
 RDATA = (0x380000, 0x3B2360)   # game .rdata range read as constants (pool + named const objects)
 
 
-def const_values(insns, readf):
-    """Counter of float values (rounded to 6 significant digits) that float instructions read from absolute
-    addresses. insns: objects with .mnemonic and .op_str (capstone); readf(addr, size) -> bytes or None."""
+def const_values(insns, readf, exact=False):
+    """Counter of float values (rounded to 6 significant digits; exact=True: the exact stored value, so a folded
+    `0.85f - 1.0f` = -0.14999998 stays apart from -0.15f) that float instructions read from absolute addresses.
+    insns: objects with .mnemonic and .op_str (capstone); readf(addr, size) -> bytes or None."""
     c = Counter()
     for ins in insns:
         if not FOP.match(ins.mnemonic):
@@ -55,7 +58,7 @@ def const_values(insns, readf):
         if v != v:         # NaN masks etc. (andps with a sign mask): keep the bits
             c["0x" + b[::-1].hex()] += 1
             continue
-        c[float("%.6g" % v)] += 1
+        c[v if exact else float("%.6g" % v)] += 1
     return c
 
 
@@ -108,6 +111,53 @@ def compare(go, gn):
     return onlyg, onlyn, cnt
 
 
+def _close(a, b):
+    return abs(a - b) <= 2e-6 * max(abs(a), abs(b), 1e-30)
+
+
+def sign_pairs(go, gn):
+    """(esc435) Sign, reciprocal and near-value pairs between the two value Counters (best with exact values): a
+    value the game reads more often than ours whose negation, reciprocal or 1-ulp neighbour ours reads more often
+    than the game. List of (kind, game_value, ours_value), kind:
+      'neg'   g == -n: `0 - a*K` folded to `a * -K` (esc433) or `x + a*-K` rewritten as `x - a*K` (esc435);
+      'neg~'  g ~ -n but not exactly: the same fold over a folded literal (`v * (0.85f - 1.0f)`, 0x136610);
+      'ulp'   g ~ n, same sign, other bits: a folded literal (esc208: `1.0f - 1.3f`) or a rounded one;
+      'recip' g ~ +-1/n: `a / K` vs `a * (1/K)` (esc208), often two unrelated uses of 0.5 and 2;
+      'prod'  n ~ +-g1*g2 (game value given as 'g1*g2'), n not in another pair: our compiler folds the constants of
+              `a * K1 * K2` into one (0x19F560's m_00 * 0.44704f * 0.55f); the game multiplies twice: name a * K1.
+      'sum'   n ~ g1+g2 or |g1-g2| (no prod pair): the same for `a + K1 + K2`; noisy (1+1=2), read the source.
+    0 and NaN-mask keys are skipped."""
+    gs = [v for v in go if not isinstance(v, str) and v != 0 and go[v] > gn.get(v, 0)]
+    ns = [v for v in gn if not isinstance(v, str) and v != 0 and gn[v] > go.get(v, 0)]
+    out = []
+    for g in gs:
+        for n in ns:
+            if g == -n:
+                out.append(("neg", g, n))
+            elif _close(g, -n):
+                out.append(("neg~", g, n))
+            elif _close(g, n):
+                out.append(("ulp", g, n))
+            elif _close(g, 1.0 / n) or _close(g, -1.0 / n):
+                out.append(("recip", g, n))
+    paired = {n for _, _, n in out}
+    for n in ns:               # 'prod': ours reads K1*K2 where the game reads K1 and K2 (a*K1*K2 folded, esc435)
+        if n in paired:
+            continue
+        for i, g1 in enumerate(gs):
+            hit = next((g2 for g2 in gs[i:] if _close(n, g1 * g2) or _close(n, -g1 * g2)), None)
+            if hit is not None:
+                out.append(("prod", "%r*%r" % (g1, hit), n))
+                break
+        else:
+            for i, g1 in enumerate(gs):   # 'sum': ours reads K1+K2 / K1-K2 (`a + K1 + K2`, `a - K1 - K2` folded)
+                hit = next((g2 for g2 in gs[i:] if _close(n, g1 + g2) or _close(abs(n), abs(g1 - g2))), None)
+                if hit is not None:
+                    out.append(("sum", "%r,%r" % (g1, hit), n))
+                    break
+    return out
+
+
 def harness_dir(rel):
     return os.path.join(ROOT, "build", "harness",
                         "src__" + os.path.splitext(rel)[0].replace("\\", "__").replace("/", "__"))
@@ -120,10 +170,14 @@ def main():
     ap.add_argument("--vas-from", help="JSON file whose keys (object) or items (list) are VAs to check")
     ap.add_argument("--str", action="store_true",
                     help="(esc391) compare string literals instead of float constants -> constset_str.tsv")
+    ap.add_argument("--signpairs", action="store_true",
+                    help="(esc435) only sign (K vs -K: esc433's folded `0 - a*K`) and reciprocal (K vs 1/K) pairs "
+                         "between game and ours -> constset_signpairs.tsv")
     ap.add_argument("--out")
     a = ap.parse_args()
     if not a.out:
-        a.out = os.path.join(ROOT, "build", "reports", "constset_str.tsv" if a.str else "constset.tsv")
+        a.out = os.path.join(ROOT, "build", "reports", "constset_str.tsv" if a.str else
+                             "constset_signpairs.tsv" if a.signpairs else "constset.tsv")
 
     import datacheck as dc
     import harness
@@ -212,17 +266,33 @@ def main():
             if a.str:
                 onlyg, onlyn, cnt = compare(str_values(o, sread), str_values(n, nread_s))
             else:
-                onlyg, onlyn, cnt = compare(const_values(o, oread), const_values(n, nread))
+                go = const_values(o, oread, exact=a.signpairs)
+                gn = const_values(n, nread, exact=a.signpairs)
+                if a.signpairs:
+                    sp = sign_pairs(go, gn)
+                    if sp:
+                        rows.append((va, rel.replace("\\", "/"), sp))
+                    continue
+                onlyg, onlyn, cnt = compare(go, gn)
             if onlyg or onlyn:
                 rows.append((va, rel.replace("\\", "/"), onlyg, onlyn, cnt))
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
-        f.write("va\ttu\tgame_only\tours_only\tcount_diff\n")
-        for va, rel, g, n, c in rows:
-            line = "0x%X\t%s\t%s\t%s\t%s" % (va, rel, g, n, c)
-            f.write(line + "\n")
-            print(line)
-    print("%d functions with a game-only or ours-only constant -> %s" % (len(rows), os.path.relpath(a.out, ROOT)),
+        if a.signpairs:
+            f.write("va\ttu\tkind\tgame\tours\n")
+            for va, rel, sp in rows:
+                for kind, g, n in sp:
+                    line = "0x%X\t%s\t%s\t%s\t%s" % (va, rel, kind, g, n)
+                    f.write(line + "\n")
+                    print(line)
+        else:
+            f.write("va\ttu\tgame_only\tours_only\tcount_diff\n")
+            for va, rel, g, n, c in rows:
+                line = "0x%X\t%s\t%s\t%s\t%s" % (va, rel, g, n, c)
+                f.write(line + "\n")
+                print(line)
+    print("%d functions with %s -> %s" % (len(rows), "a sign/reciprocal pair" if a.signpairs
+                                          else "a game-only or ours-only constant", os.path.relpath(a.out, ROOT)),
           file=sys.stderr)
 
 

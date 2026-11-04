@@ -512,7 +512,7 @@ bool C_vt_003A93D0::Fill(CCamOut *out)
 #define SPLAT_MUL(a, s) (sc = (s), _mm_mul_ps((a), _mm_load1_ps(&sc)))
 
 #pragma inline_depth()
-// FUNCTION: 0x0015b320 ?CamReseed@@YAXPAVC_vt_003A93D0@@M@Z (NONMATCHING: structure, constants, poly and the splat slots all [esp+0xc] match the shape, but the angle wrap compiles to subss (d - sign*360) where the game has addss of sign*-360, the Abs/union temporaries use [esp+8] where the game uses [esp+0xc], and the damping multiplies schedule differently (game forms tmp*t right after tmp, ours defers it); tried: CVec4 operator form (dt moved to xmm3), intrinsic ScaleBy helper, shared splat float, separate-statement poly (now matches), s*-360+d vs d+=s*-360; esc385 checked: the game reads -360 at 0x3B1A00 and adds (xmm1 = s*-360; xmm1 += d), ours folds to d - s*360; no lookalike exists)
+// FUNCTION: 0x0015b320 ?CamReseed@@YAXPAVC_vt_003A93D0@@M@Z (NONMATCHING esc435: the angle wrap is fixed by a named product `wrap = s * -360; d = wrap + d` (mulss [-360] + addss as the game): 108 -> 98; older note:structure, constants, poly and the splat slots all [esp+0xc] match the shape, but the angle wrap compiles to subss (d - sign*360) where the game has addss of sign*-360, the Abs/union temporaries use [esp+8] where the game uses [esp+0xc], and the damping multiplies schedule differently (game forms tmp*t right after tmp, ours defers it); tried: CVec4 operator form (dt moved to xmm3), intrinsic ScaleBy helper, shared splat float, separate-statement poly (now matches), s*-360+d vs d+=s*-360; esc385 checked: the game reads -360 at 0x3B1A00 and adds (xmm1 = s*-360; xmm1 += d), ours folds to d - s*360; no lookalike exists)
 // Critically damped step of the pose (m_ac, m_c0, m_c4, m_c8) towards the goal (m_18c, m_1a0, m_1a4,
 // m_1a8) with velocity m_1d0. When following (m_1e1) the angle goal is wrapped to within 180 degrees
 // of the current angle. dt arrives in XMM5.
@@ -531,7 +531,8 @@ void CamReseed(C_vt_003A93D0 *cam, float dt)
             union { float f; unsigned int u; } s;
             s.f = d;
             s.u = (s.u & 0xbf800000) | 0x3f800000;
-            d += s.f * -360.0f;
+            float wrap = s.f * -360.0f;
+            d = wrap + d;
         }
         goal.x = cam->m_18c;
         goal.y = cam->m_c0 + d;
