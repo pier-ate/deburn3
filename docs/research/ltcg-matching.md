@@ -10227,3 +10227,38 @@ not reproduce: the two source copies differ by one register (`cmp esi,[mem]` vs 
   layer-list expression forms (179), 0x163A90's non-const `three`/`half` locals (propagated, 183); 0x163A90's tail
   stores index `k[path->m_964 - 1]` / `k[path->m_964 - 2]` (the game re-reads m_964: 183 -> 179).
 
+## esc414: real leaf bodies for MORE! callees, hoisted conversions, per-arm call first (2026-11-04)
+
+- **xmmclobber `MORE!` with a MATCHing call-free game callee: put its real body in the driver.**
+  CB3TrafficVehicle::Update 0x1A6B40: xmmclobber listed Clear 0x1A0600 as `MORE!` (game writes xmm0,eax,ecx,edx;
+  the game keeps the loops' zero in XMM2 across it into the inlined FreeRoute's zero stores) and Unlink 0x1A06F0
+  as MORE (eax,ecx,edx). The `g_fp()` stand-ins clobbered everything, so ours re-made the zero and shifted the
+  XMM homes of the whole near-racer block. Both game bodies are leaves and MATCH in src/world/trafficmodels.cpp:
+  copying them into harness/traffic/traffic_003.drv.cpp (plus definitions of g_trafficCars/g_laneCars) gave
+  184 -> 128. This respects esc346's caution (no register-only clobbers for a memory-writing callee): the real
+  body writes the memory it writes in the game.
+- **An instruction above an unrelated branch = its statement precedes the branch.** The game's
+  `cvttss2si edx,[eax+0x30]` sits between `cmp byte [eax+0x46],bl` and its `je`: `(int)route->pathParam` is a
+  local computed before `if (route->mode)`, not inside the arm that uses it (MSVC does not hoist a conversion
+  above a branch on its own): 0x1A6B40 128 -> 97. Then `if (m_brakeTime >= 0) { float brake = m_brakeTime +
+  g_frameTime; ..}` 97 -> 93 (a by-value `brake` local before the test, `+=`, or `g + brake` were 97).
+- **Ours hoists statements both if-arms START with above the branch.** COnlineScreen3ABECC::Func_9AFE0 0x9AFE0:
+  body3's arms both began `title = ..; style = ..;`, so ours stored them before `cmp [+0x210],1; jle`, the game
+  in each arm. The game's then-arm calls BodyDisabled first: `char d3 = BodyDisabled(..);` as the arm's first
+  statement (184 -> 136). Then each style source (`*(int *)(p + 0x11C)`, `+0x210`) read into a local before the
+  title store, matching the game's load-before-store schedule (136 -> 121 -> 114). The same blocks in 0x9B530:
+  322 -> 283.
+- **Two-bit merge as plain masks.** CNetPlayer::Func_1B6E10 0x1B6E10's inlined SealMsg: the game keeps
+  `flags & 1` / `flags & 2` (`and dl,1; and bl,2`, bit 1 unshifted) and rebuilds with `and al,0xfe; or al,dl;
+  and al,0xfd; or al,bl` = `s = (s & 0xfe) | k0; s = (s & 0xfd) | k1;` with unsigned char masks. The bitfield
+  struct form shifted bit 1 (`shr al,1` / `shl al,1`); the masks also fixed `msg->flags |= 2` into the game's
+  `or byte [ebp],2` (184 -> 182).
+- **Byte extraction through a union.** An IPv4 address printed as `shr 24; and 0xff` / `shr 16; movzx dl` /
+  `movzx ah` / `and 0xff`, with the dword stored to a stack slot nobody reads = a `union { unsigned addr;
+  unsigned char b[4]; }` local passed as b[3]..b[0] (182 -> 181; the shift-and-mask form gave no `and` at all).
+- **declared-then-assigned CVec2 (esc412) in the siblings.** Draw2DTextBoxShadowA 0x1C2D90: scale2/off declared
+  then assigned, lineH right after scale2, the shadow origin a block-scoped declared-then-assigned local and the
+  plain origin a separate direct-constructed one (250 -> 199). Draw2DTextBoxOutlineA 0x1C3020: `p` kept for
+  size/font but lineH/off re-read ctx->params (the game reloads after the scale2 copy; 206 -> 182); dropping `p`
+  entirely was worse (245). Not universal, measure per function.
+

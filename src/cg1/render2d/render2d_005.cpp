@@ -1391,21 +1391,22 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c2d90 (NONMATCHING prologue schedule and register homes differ: the game keeps the zero in XMM7 and (scale+size)*scale2.y in XMM6 across the line loop and re-reads ctx->params; ours spills them; frame 0x64 and the call/Set2DTexture/draw shapes match; tried: scalar scale2/off, operator* forms, A-order locals (as 0x1c2bc0), ctx->params re-read instead of a local)
+// FUNCTION: 0x001c2d90 (NONMATCHING esc414 250 -> 199: scale2 and off declared then assigned (esc412; the game's temps at [esp+0x38] copied to 0x40/0x48), lineH right after scale2 (game sums scale+size into XMM6 at the top; 253 -> 228), the shadow origin a block-scoped declared-then-assigned `shadowAt` and the plain origin a separate direct-constructed local (game slots 0x50/0x58, 228 -> 199); worse: font/tex first as in 0x1c2bc0 (240); left: the game keeps spr in EBX (loaded in the prologue) and font in EDI, ours the reverse with spr pushed late, and the game re-reads ctx->params for the lastLine test (ours keeps lastLine in AX); earlier note: prologue schedule and register homes differ: the game keeps the zero in XMM7 and (scale+size)*scale2.y in XMM6 across the line loop and re-reads ctx->params; ours spills them; frame 0x64 and the call/Set2DTexture/draw shapes match; tried: scalar scale2/off, operator* forms, A-order locals (as 0x1c2bc0), ctx->params re-read instead of a local)
 // Draw callback of SetupTextBox (set A) with a drop shadow: each wrapped line is drawn twice, first in
 // black (own alpha) at the box offset, then in the sprite colour; lines outside firstLine..lastLine are skipped.
 void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 {
     const unsigned short *text = ctx->text;
     float size = ctx->params->size;
+    CVec2 scale2;
+    scale2 = spr->size * ctx->invSize;
+    float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
+    float align = g_2dTextAlign[ctx->flags & 3];
+    CVec2 off;
+    off = scale2 * ctx->params->offset;
     CFont *font = ctx->params->font;
     C2DTexture *tex = font->texture;
-    CVec2 scale2 = spr->size * ctx->invSize;
-    CVec2 off = scale2 * ctx->params->offset;
-    CVec2 origin;
-    float align = g_2dTextAlign[ctx->flags & 3];
     int first = ctx->params->firstLine;
-    float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
     CVec4 shadow;
     shadow.x = 0.0f;
     shadow.y = 0.0f;
@@ -1425,9 +1426,10 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
             break;
         if (first == -1 || (line >= first && line <= last)) {
             if (n != -1) {
-                origin = CVec2(off.x, off.y + y);
-                Draw2DRects((const C2DColour *)&shadow, &origin, g_2dCorners, n, g_2dUVs);
-                origin = CVec2(0.0f, y);
+                CVec2 shadowAt;
+                shadowAt = CVec2(off.x, off.y + y);
+                CVec2 origin(0.0f, y);
+                Draw2DRects((const C2DColour *)&shadow, &shadowAt, g_2dCorners, n, g_2dUVs);
                 Draw2DRects((const C2DColour *)&spr->colour, &origin, g_2dCorners, n, g_2dUVs);
             }
         }
@@ -1436,7 +1438,7 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c3020 (NONMATCHING frame 0x74 matches and the callee/loop/draw shapes match; the game keeps the zero in XMM7 and lineH in XMM6 (ours the reverse) and its scale2/off temporaries sit 8 bytes higher (temp 0x38, copy 0x40); tried: block-scope vs function-scope origin locals, scalar scale2/off, operator* forms, lineH/align/off declaration orders)
+// FUNCTION: 0x001c3020 (NONMATCHING esc414 206 -> 182: `p` kept for size/font/tex, lineH and off read ctx->params again (the game reloads [edi+0xc] after the scale2 copy), scale2/off declared then assigned; worse: no `p` at all (245: ours then hoists the lineH sum above scale2 and swaps XMM6/XMM7); left: ours still CSEs the reload (mov ecx,eax) and computes the lineH sum before the align load, so y/zero lands in XMM6 and lineH in XMM7 (the game: XMM7/XMM6), plus the slot shift that follows; earlier note: frame 0x74 matches and the callee/loop/draw shapes match; the game keeps the zero in XMM7 and lineH in XMM6 (ours the reverse) and its scale2/off temporaries sit 8 bytes higher (temp 0x38, copy 0x40); tried: block-scope vs function-scope origin locals, scalar scale2/off, operator* forms, lineH/align/off declaration orders)
 // The same with a four-way outline: black copies at (+x,+y), (-x,-y), (-x,+y), (+x,-y) of the scaled box
 // offset, then the sprite colour; every wrapped line is drawn.
 void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
@@ -1446,10 +1448,12 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     float size = p->size;
     CFont *font = p->font;
     C2DTexture *tex = font->texture;
-    CVec2 scale2 = spr->size * ctx->invSize;
-    float lineH = (p->scale + p->size) * scale2.y;
+    CVec2 scale2;
+    scale2 = spr->size * ctx->invSize;
+    float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
     float align = g_2dTextAlign[ctx->flags & 3];
-    CVec2 off = scale2 * p->offset;
+    CVec2 off;
+    off = scale2 * ctx->params->offset;
     CVec2 base;
     CVec2 o1;
     CVec2 o2;

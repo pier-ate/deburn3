@@ -1067,17 +1067,17 @@ struct SMsgFlagBits
 };
 static __forceinline void SealMsg(CNetMsgHeader *m, int size)
 {
-    SMsgFlagBits *bits = (SMsgFlagBits *)m;
-    unsigned char keep0 = bits->sent;
-    unsigned char keep1 = bits->pending;
+    // esc414: the game masks both bits in place (`and dl,1` / `and bl,2` on two byte reads) and merges them
+    // back with `and al,0xfe; or al,dl; and al,0xfd; or al,bl`: plain masks, not bitfield members.
+    unsigned char keep0 = ((SMsgFlagBits *)m)->sent;
+    unsigned char keep1 = m->flags & 2;
     unsigned char sum = 0;
     m->flags = 0;
     for (int k = 0; k < size; k++)
         sum ^= ((unsigned char *)m)[k];
-    SMsgFlagBits b = *(SMsgFlagBits *)&sum;
-    b.sent = keep0;
-    b.pending = keep1;
-    *bits = b;
+    sum = (sum & 0xfe) | keep0;
+    sum = (sum & 0xfd) | keep1;
+    m->flags = sum;
 }
 
 // The transport as Func_1B6E10 calls it: slot 1 takes the port as a full dword (the declared CNetTransport::SendTo
@@ -1093,7 +1093,7 @@ static __forceinline CNetSession *PlayerSession(CNetPlayer *p)
     return (CNetSession *)((int *)p)[3];
 }
 
-// FUNCTION: 0x001b6e10 (NONMATCHING structure, calls and SendTo dword port match; frame is 0x28 vs 0x2c and the message size/loop counters/seal-loop counter sit in other registers or stack slots (the original keeps size in [esp+0x20] and the seal loop counter in memory, rereads the flags byte twice for keep0/keep1, and runs a separate i + (0xA0+i*0x14) pair in the out loop); tried: cached session/transport locals, WORD vs DWORD port (CNetTransportRaw view), PlayerSession() reread per use)
+// FUNCTION: 0x001b6e10 (NONMATCHING esc414 184 -> 181: SealMsg keeps the two flag bits as plain masks (`flags & 1`, `flags & 2`, merged back with `(s & 0xfe) | k0`, `(s & 0xfd) | k1`: the game's `or byte [ebp],2` RMW now matches, 182), the address printed through a byte union (the game stores it to a dead slot, 181); worse/no change: the bitfield read for keep0 (182), `(ip & 0xff000000) >> 24` masks (189), `int *` view of ip (182); left: the game reads the flags byte twice (ours CSEs it), keeps size and the out loop's seal counter in memory, and swaps EBP/EBX (offset/c0) in the out loop; earlier note: structure, calls and SendTo dword port match; frame is 0x28 vs 0x2c and the message size/loop counters/seal-loop counter sit in other registers or stack slots (the original keeps size in [esp+0x20] and the seal loop counter in memory, rereads the flags byte twice for keep0/keep1, and runs a separate i + (0xA0+i*0x14) pair in the out loop); tried: cached session/transport locals, WORD vs DWORD port (CNetTransportRaw view), PlayerSession() reread per use)
 // Transmit pass of one player: sends every in-slot message that is waiting, then every out-queue entry
 // whose peer stamp is stale, through the player's transport.
 void CNetPlayer::Func_1B6E10()
@@ -1141,9 +1141,12 @@ void CNetPlayer::Func_1B6E10()
                 e.msg->flags |= 1;
                 SealMsg(e.msg, size);
                 (*(CNetTransportRaw * *)((char *) this + 4))->SendTo(e.msg, e.m_04, ((DWORD *) this)[9], ((DWORD *) this)[10]);
-                int ip = ((unsigned *) this)[9];
+                // esc414: the address goes through a byte view (the game stores it to a stack slot no one reads
+                // and extracts the bytes as shr 24 + and 0xff / shr 16 + movzx dl / movzx ah / and 0xff).
+                union { unsigned int addr; unsigned char b[4]; } ip;
+                ip.addr = ((unsigned *) this)[9];
                 char text[16];
-                _snprintf(text, 16, "%d.%d.%d.%d", (ip >> 24) & 0xff, (ip >> 16) & 0xff, (ip >> 8) & 0xff, ip & 0xff);
+                _snprintf(text, 16, "%d.%d.%d.%d", ip.b[3], ip.b[2], ip.b[1], ip.b[0]);
                 e.m_08 = ((int *) this)[4];
             }
             i++;

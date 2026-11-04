@@ -8,10 +8,60 @@ CB3TrafficSystem g_trafficSystem;           // 0x006137E0
 static void (*volatile g_fp)();
 volatile int g_sink;
 
-// 0x1A06F0: this on the stack, ret 4.
-void CTrafficCar::Unlink() { CONV_STACK_THIS(); g_fp(); g_sink = ((CTrafficRoute *)this)->m_45; }
-// 0x1A0600: this in EAX.
-bool CTrafficRoute::Clear() { g_sink = m_49; g_fp(); return true; }
+CTrafficCar g_trafficCars[254];         // 0x0063DCB0
+unsigned char *g_laneCars;              // 0x00649B7C
+// 0x1A06F0: this on the stack, ret 4. 0x1A0600: this in EAX.
+// esc414: the real (call-free, MATCHing in src/world/trafficmodels.cpp) bodies: the game keeps the loop's zero
+// in XMM2 across Unlink/Clear into the inlined FreeRoute (xmmclobber: game sets eax,ecx,edx / xmm0,eax,ecx,edx);
+// the g_fp() stand-ins clobbered everything.
+void CTrafficCar::Unlink()
+{
+    CONV_STACK_THIS();
+    for (int i = 0; i < g_trafficSystem.m_data->numLights; i++) {
+        CTrafficLight *light = &g_trafficSystem.m_lights[i];
+        for (int lane = 0; lane < light->m_lanes->numLanes; lane++) {
+            if (light->m_queued[lane] == m_49) {
+                light->m_queued[lane] = 0xFF;
+                return;
+            }
+        }
+    }
+}
+bool CTrafficRoute::Clear()
+{
+    CTrafficCar *self = (CTrafficCar *)this;
+    unsigned char *laneCars = g_laneCars;
+    CTrafficPath *path = GetTrafficPath(m_path);
+    if (self->ahead != 0xFF)
+        GetTrafficCar(self->ahead)->behind = self->behind;
+    if (self->behind != 0xFF)
+        GetTrafficCar(self->behind)->ahead = self->ahead;
+    else
+        path->firstCar = self->ahead;
+    int count = path->curve.m_table->count;
+    int start = (int)m_30;
+    if (start >= count)
+        start = count - 1;
+    for (int i = start; i >= 0; i--) {
+        if (laneCars[path->laneBase + i] != self->m_49)
+            break;
+        if (self->behind != 0xFF)
+            laneCars[path->laneBase + i] = self->behind;
+        else
+            laneCars[path->laneBase + i] = 0xFF;
+    }
+    int j = path->curve.m_table->count - 1;
+    if (laneCars[path->laneBase + j] == self->m_49)
+        laneCars[path->laneBase + j] = 0xFF;
+    for (j--; j >= 0; j--) {
+        if (laneCars[path->laneBase + j] == self->m_49)
+            laneCars[path->laneBase + j] = laneCars[path->laneBase + j + 1];
+    }
+    self->behind = 0xFF;
+    self->ahead = 0xFF;
+    self->m_1C = 0.0f;
+    return true;
+}
 // 0x1A3970: this in ESI, car in EAX, flags on the stack, ret 4.
 void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool flags)
 {

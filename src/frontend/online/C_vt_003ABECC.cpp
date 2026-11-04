@@ -675,7 +675,7 @@ void COnlineScreen3ABECC::Func_9A8D0()
     unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.Func_D5DA0(flags, 3);
 }
 
-// FUNCTION: 0x0009afe0 ?Func_9AFE0@COnlineScreen3ABECC@@ (NONMATCHING)
+// FUNCTION: 0x0009afe0 ?Func_9AFE0@COnlineScreen3ABECC@@ (NONMATCHING esc414 184 -> 114: body3's then-arm calls BodyDisabled FIRST (`char d3 = ..` before the title store; with it first in both arms' shared statements ours hoisted title/style above the branch, 136), and each body's style source (+0x11C, +0x210) read into a local before the title store, as the game schedules it (121, 114); same score: `if (n < 5) count = n; else count = 4`. Left: ours drops the `count = n` store as redundant (the game keeps `jb; mov [edi],4; jmp; mov [edi],ax`), the first BodyDisabled forwards the stored 5 (the game re-reads [ebx+0xc]), and the register homes that follow (5 in EDX vs ECX))
 // Rebuilds the five-column option menu of the track page (mode 0 of the first column): the region list
 // (one entry per region that has an open track, at +0xFC / +0x10C, count +0x11C), the header and the five
 // bodies, then redraws the item values and sets the hint. Called from 0x995F0, 0x9A8D0 and 0x9AA39.
@@ -745,21 +745,25 @@ void COnlineScreen3ABECC::Func_9AFE0()
     body->m_04 = 0;
     SMenuBody *body2 = (SMenuBody *)(p + 0x1c);
     char d2 = BodyDisabled(body, m_mode);
+    unsigned char n2 = (unsigned char)*(int *)(p + 0x11c);    // esc414: read before the title store, as the game
     body2->title = g_textBank->strings[0x2ad];
     body2->items = p + 0x10c;
-    body2->style = (unsigned char)*(int *)(p + 0x11c);
+    body2->style = n2;
     body2->kind = 4;
     body2->m_0e = d2;
     body2->m_10 = 0;
     body2->m_04 = 0;
     SMenuBody *body3 = (SMenuBody *)(p + 0x30);
     if (*(int *)(p + 0x210) > 1) {
+        char d3 = BodyDisabled(body, m_mode);
+        unsigned char n3 = (unsigned char)*(int *)(p + 0x210);
         body3->title = g_textBank->strings[0x2ba];
-        body3->style = (unsigned char)*(int *)(p + 0x210);
-        body3->m_0e = BodyDisabled(body, m_mode);
+        body3->style = n3;
+        body3->m_0e = d3;
     } else {
+        unsigned char n3 = (unsigned char)*(int *)(p + 0x210);
         body3->title = g_textBank->strings[0x2ba];
-        body3->style = (unsigned char)*(int *)(p + 0x210);
+        body3->style = n3;
         body3->m_0e = 1;
     }
     body3->items = p + 0x1c0;
@@ -831,7 +835,7 @@ void COnlineScreen3ABECC::Func_9AFE0()
     }
 }
 
-// FUNCTION: 0x0009b530 ?Func_9B530@COnlineScreen3ABECC@@ (NONMATCHING)
+// FUNCTION: 0x0009b530 ?Func_9B530@COnlineScreen3ABECC@@ (NONMATCHING esc414 322 -> 283 with 0x9afe0's body fixes: BodyDisabled first in body3's then-arm, style sources read before the title stores)
 // NONMATCHING: the game holds the constant 0 in ESI from entry (cmp eax,esi in the region loops, so
 // g_game.trackList.count is reloaded each pass; ours hoists it into ESI), re-reads the body style byte from
 // [ebx+0xc] in BodyDisabled where ours folds the constant 5, and computes the disabled byte before the
@@ -899,21 +903,25 @@ void COnlineScreen3ABECC::Func_9B530()
     body->m_04 = 0;
     SMenuBody *body2 = (SMenuBody *)(p + 0x1c);
     char d2 = BodyDisabled(body, m_mode);
+    unsigned char n2 = (unsigned char)*(int *)(p + 0x11c);    // esc414: read before the title store, as the game
     body2->title = g_textBank->strings[0x2ad];
     body2->items = p + 0x10c;
-    body2->style = (unsigned char)*(int *)(p + 0x11c);
+    body2->style = n2;
     body2->kind = 4;
     body2->m_0e = d2;
     body2->m_10 = 0;
     body2->m_04 = 0;
     SMenuBody *body3 = (SMenuBody *)(p + 0x30);
     if (*(int *)(p + 0x210) > 1) {
+        char d3 = BodyDisabled(body, m_mode);
+        unsigned char n3 = (unsigned char)*(int *)(p + 0x210);
         body3->title = g_textBank->strings[0x2ba];
-        body3->style = (unsigned char)*(int *)(p + 0x210);
-        body3->m_0e = BodyDisabled(body, m_mode);
+        body3->style = n3;
+        body3->m_0e = d3;
     } else {
+        unsigned char n3 = (unsigned char)*(int *)(p + 0x210);
         body3->title = g_textBank->strings[0x2ba];
-        body3->style = (unsigned char)*(int *)(p + 0x210);
+        body3->style = n3;
         body3->m_0e = 1;
     }
     body3->items = p + 0x1c0;
