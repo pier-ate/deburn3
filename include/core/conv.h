@@ -10,6 +10,12 @@
 //                       asm that names `this` homes it in memory; the asm itself is removed.
 //   CONV_STACK_ASM(p)   the same trick for any parameter (when CONV_STACK can't be used, e.g. a
 //                       reference parameter whose referent you don't want to pin).
+//   CONV_EXPOSE(local)  make a local (or param) address-exposed in THIS function only, with no code: a dead
+//                       `__asm lea eax, local`. Use it when the game keeps an inline ctor's dead stores
+//                       (overwritten later in the same block) that sibling functions drop: the original
+//                       exposed that local there, not through the callee (esc417/esc419: CSoundParams in
+//                       AmbientLoopStartSkid 0x142CD0). Not the same as CONV_STACK_ASM(local.member), which
+//                       asm-reads a value and changes more than the exposure.
 //
 //   CONV_ALIGN_NEED()   the original held an 8-byte-aligned temporary (a double or CVec2) that the optimiser
 //                       deleted: the function still counts as needing an aligned stack, so its callers
@@ -35,9 +41,11 @@
 #if defined(_M_IX86)
 #define CONV_STACK_THIS()  if (0) { __asm mov eax, this }
 #define CONV_STACK_ASM(x)  if (0) { __asm mov eax, x }
+#define CONV_EXPOSE(x)     if (0) { __asm lea eax, x }
 #else
 #define CONV_STACK_THIS()                   // dead asm only shapes the x86 LTCG convention
 #define CONV_STACK_ASM(x)
+#define CONV_EXPOSE(x)
 #endif
 // MATCH_VOLATILE: `volatile` used only where it is the only form found that reproduces the game's code
 // (docs/RULES.md POLICY 2026-10-17: a documented exception like hand asm; each use carries a comment saying

@@ -10388,3 +10388,48 @@ the store (186).
    header pointer assigned in each arm (`lea eax,[edi+4]` per arm, 96), g_textBank escaped in the driver (the game
    reloads it every loop iteration, esc399: 64).
 
+## esc419: CONV_EXPOSE, and the -inlT57/58 boundary (2026-11-04)
+
+Report build/reports/esc419.txt; scratch build/agent_esc419/ (inlcmp.py, tsweep.py, hn2.py).
+
+1. **`CONV_EXPOSE(local)` (include/core/conv.h) = a dead `if (0) { __asm lea eax, local }`.** It makes one local
+   address-exposed in one function and emits nothing. Use it where the game keeps an inline ctor's dead stores
+   (overwritten later in the same block) while sibling functions with the same callee drop theirs: the exposure
+   belongs to that function, not to the callee stand-in (esc21's escaping stand-in moves every caller at once).
+   AmbientLoopStartSkid 0x142CD0 161 -> 75 (esc417's proven number; the macro replaces CONV_STACK_ASM(params.m_20)),
+   AmbientLoopStart 0x142990 150 -> 50 (esc405's escape gave the same 50 but cost 0x147EA0/0x147F90; with
+   CONV_EXPOSE both keep MATCH, audio_014 38/53). Adding the macro alone changed nothing (audio_014 rebuilt 38/53).
+   The gate accepts it: its inline-asm rule looks for the `__asm` token, which only the header has.
+   - **Limit: each exposed local gets its own frame slot.** OpenOnlineScreen98E80 0x98E80's two dead `[ebp-8]`
+     stores (the CgsID low dwords) come back with CONV_EXPOSE on two locals (exact instruction shape) but the frame
+     grows 8 (0xd4 vs 0xcc: the game's slot is shared with an earlier float temporary): 10 -> 14. One reused
+     exposed local 22, two `{ }`-scoped ones 20 (scopes do not share slots of exposed locals), the exposed local in
+     a static inline helper 21 (the exposure is lost when the helper is expanded). Not kept. So CONV_EXPOSE fits a
+     local the function already has its own slot for (a struct like CSoundParams), not a shared spill slot.
+2. **The driver threshold boundary is T57/T58, and it cuts both ways.** Single-step sweeps
+   (`HARNESS_LINKFLAGS='/d2:"-inlT<n> -inlfcsw20"'`, build/agent_esc419/tsweep.py) on the TUs where the three
+   threshold changes are known:
+
+   | TU | T56 | T57 | T58 | T59/T60 | needs |
+   |---|---|---|---|---|---|
+   | physics/corona | 0x180EE0 185, 0x181780 194 | same | 77, 54 (TransformPoint expanded) | same | >= 58 |
+   | ai/ai_016 | 61/82 | 61/82 | 60/82 (CheckForDrift 0x171BE0 expands a cross product the game keeps) | 60/82 | <= 57 |
+   | vehicle/playercarrumble | loses 0x11A330 (esc193) | 33/58 | 32/58, 0x11AEF0 392 -> 718 | 32/58 | = 57 |
+
+   Different callees flip at the same step, in opposite directions relative to the game, so no single harness
+   threshold reproduces the game's per-site decisions (its `count` and running expansions differ from a harness
+   program's). The program-size bracket is NOT the reason: a re-calibrated esc27 probe (hn2.py, bisection, fcsw 20)
+   flips at T19 alone, in corona's harness and in physics_002's: every harness link is in the same bracket.
+   **Rule for choosing a driver's threshold:** keep T56; when a NONMATCHING function's harness build calls a header
+   inline out of line that the game's copy expands, try T57 and T58 (then 60 and 64: 64 loses physics_002 matches)
+   and keep the lowest that expands it, only if no MATCH in the TU moves and the TU's other NONMATCHING scores do not
+   get worse (score every NONMATCHING va of the TU at both settings, tsweep.py prints `va:score` pairs). The
+   converse (ours expands what the game calls) means lower it, down to T49 (esc27's 0xF3000 bound).
+3. **Sweep results (no driver changed).** Candidates came from build/agent_esc419/inlcmp.py (game call targets by
+   disassembly over build/map/functions.csv sizes vs our last harness DLL, names via symbols.csv; build/map/calls.csv
+   misses many callers, so do not use it for this): physics_002 (T60 same 35/58, T64 loses 3), vehicle_004 (T60-68
+   same, 0x10B500 874), C_vt_003B1188 (T60-68 same, 0x126D40 523), physics_001 (0x1270D0 already 1), C_vt_003AB4D0
+   (T60 same matches, 0xDB4E0 1406 -> 1447), surfaces (T60: 0x112E70 400 -> 384 but 0x113960 313 -> 428; not kept).
+   Most inlcmp rows are not threshold cases: TUs without a driver threshold run at the default (T74, effectively
+   higher than the game's), so their extra out-of-line calls are stand-ins or source shape, not the inliner.
+

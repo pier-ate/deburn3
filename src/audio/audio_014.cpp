@@ -223,7 +223,7 @@ void CAmbientLoop::Update()
     }
 }
 
-// FUNCTION: 0x00142990 (NONMATCHING instruction set and registers match; the game emits the CSoundParams default stores interleaved with `push ebx`/the stack-arg load (pan/max/min/volume first, then velocity/sound/flags through EBX), ours schedules most of them before the push; tried: local sound, pos pointer before params, CVec3f copy, field-store order, volume before/after flags; esc405: the real cause is esc21's dead stores: the game KEEPS every overwritten ctor default (xyz = FLT_MIN, sound 0 via an EBX zero, looped 0, volume/min/max) because params escapes; with the Play stand-in storing params (g_abEscapeParams = params) this function goes 150 -> 50, but 0x147EA0/0x147F90 (same TU, same Play) lose their MATCH (they need the drop), so it was reverted; a `CSoundParams *p = &params` access path is folded (150); next: find what escapes params only here (both Play calls are 0x1CD8D0))
+// FUNCTION: 0x00142990 (NONMATCHING instruction set and registers match; the game emits the CSoundParams default stores interleaved with `push ebx`/the stack-arg load (pan/max/min/volume first, then velocity/sound/flags through EBX), ours schedules most of them before the push; tried: local sound, pos pointer before params, CVec3f copy, field-store order, volume before/after flags; esc405: the real cause is esc21's dead stores: the game KEEPS every overwritten ctor default (xyz = FLT_MIN, sound 0 via an EBX zero, looped 0, volume/min/max) because params escapes; with the Play stand-in storing params (g_abEscapeParams = params) this function goes 150 -> 50, but 0x147EA0/0x147F90 (same TU, same Play) lose their MATCH (they need the drop), so it was reverted; a `CSoundParams *p = &params` access path is folded (150); next: find what escapes params only here (both Play calls are 0x1CD8D0); esc419: CONV_EXPOSE(params) (exposed in this function only, Play stand-in unchanged) 150 -> 50 with 0x147EA0/0x147F90 kept; left: the game emits push ebx/push ebp between the pan/max/min stores and the zero stores, ours after all of them (store scheduling vs the pushes))
 // Starts the two pitched voices of an ambient loop (the same sound at 2x and 2.05x its rate), at the owner's position.
 void __stdcall AmbientLoopStart(CAmbientLoop *loop)
 {
@@ -231,6 +231,7 @@ void __stdcall AmbientLoopStart(CAmbientLoop *loop)
     CONV_STACK(loop);
     Raw *r = (Raw *)loop;
     CSoundParams params;
+    CONV_EXPOSE(params);
     const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
     params.m_x = pos[0];
     params.m_y = pos[1];
@@ -336,7 +337,7 @@ void CAmbientLoop::UpdateVoices()
     }
 }
 
-// FUNCTION: 0x00142cd0 (NONMATCHING instruction set, sound pick and call match; esc163: CONV_ALIGN_NEED() (callsiteaudit alignfix `callee`) 201 -> 191, the frame total now agrees (game sub 0x48 + 4 pushes, ours sub 0x4c + 3 pushes). Left: the game keeps the CSoundParams ctor's dead stores (x/y/z = FLT_MIN, volume = -1, looped = 0, all later overwritten) with a zero in EBX (4th push) for the byte/dword zero stores, and pushes EBX/EBP between those stores and ESI/EDI after the CRandom division; ours drops the dead stores (no EBX); suspect: params' address escapes earlier in the original (an out-of-line/visible use before the position loads) so its DSE is blocked; tried: store order x4 variants, CVec3f copy, m_24/m_2c before the params, params address taken early via CSoundParams* (191, kept), pos stores after the random step (238), owner kind load before the random step (217); best score 191; esc417: the dead stores come back when params is address-exposed in THIS function only (an escaping Play stand-in gives 129 but costs 0x147EA0/0x147F90): `if (0) { __asm lea eax, params }` + the sound/frequency tail written per arm = 75 (not kept: the TU had no __asm, needs a conv.h CONV_EXPOSE macro, merge item); CONV_STACK_ASM(params.m_20) + per-arm tail kept = 161; mov-form on m_x also 161)
+// FUNCTION: 0x00142cd0 (NONMATCHING instruction set, sound pick and call match; esc163: CONV_ALIGN_NEED() (callsiteaudit alignfix `callee`) 201 -> 191, the frame total now agrees (game sub 0x48 + 4 pushes, ours sub 0x4c + 3 pushes). Left: the game keeps the CSoundParams ctor's dead stores (x/y/z = FLT_MIN, volume = -1, looped = 0, all later overwritten) with a zero in EBX (4th push) for the byte/dword zero stores, and pushes EBX/EBP between those stores and ESI/EDI after the CRandom division; ours drops the dead stores (no EBX); suspect: params' address escapes earlier in the original (an out-of-line/visible use before the position loads) so its DSE is blocked; tried: store order x4 variants, CVec3f copy, m_24/m_2c before the params, params address taken early via CSoundParams* (191, kept), pos stores after the random step (238), owner kind load before the random step (217); best score 191; esc417: the dead stores come back when params is address-exposed in THIS function only (an escaping Play stand-in gives 129 but costs 0x147EA0/0x147F90): `if (0) { __asm lea eax, params }` + the sound/frequency tail written per arm = 75 (not kept: the TU had no __asm, needs a conv.h CONV_EXPOSE macro, merge item); CONV_STACK_ASM(params.m_20) + per-arm tail kept = 161; mov-form on m_x also 161; esc419: landed as CONV_EXPOSE(params) (core/conv.h), 161 -> 75)
 // Starts one skid voice of an ambient loop at the owner's position: picks a small or large skid
 // sound by the owner's kind and a random length of 30..59 frames (loop on the stack, ret 4).
 void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
@@ -346,7 +347,7 @@ void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
     CONV_ALIGN_NEED();
     Raw *r = (Raw *)loop;
     CSoundParams params;
-    CONV_STACK_ASM(params.m_20);    // esc417: params address-exposed here only (the game keeps the ctor's dead stores)
+    CONV_EXPOSE(params);            // esc417/esc419: params address-exposed here only (the game keeps the ctor's dead stores)
     const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
     params.m_x = pos[0];
     params.m_y = pos[1];
