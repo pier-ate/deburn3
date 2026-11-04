@@ -2213,7 +2213,7 @@ void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CB3EffectsManager *fx,
 // ---- p345_phys: 0x182CB0 (a burst of trail points and sparks along a segment) ----
 extern float g_fxSparkAcc;              // 0x0041A530 (.data: fractional spark count carried between calls)
 
-// FUNCTION: 0x00182cb0 FxBurst182CB0 (NONMATCHING esc179: RandPointInRange called directly inside the expressions, 371->356;convention (dir=EAX, fx on the stack via CONV_STACK, ret 0x18) and flow/constants/callee set-up are as the game, but the setup of the three random ranges differs: the game interleaves the four constant-vector products (k in xmm0, constants -3/13/0.5/0.25 held in xmm1/2/6/3) and spills to [esp+0xa0..0xf0] while ours keeps k in xmm1 and orders the movaps/mulps differently (frame 0x134 vs 0x144), which shifts the loop's stack slots; tried: ranges built directly, four named products then ranges, quarter vector before/after, CONV_STACK on fx)
+// FUNCTION: 0x00182cb0 FxBurst182CB0 (NONMATCHING esc440 357 -> 297: the rate add per arm (`if (big) total = rate*7 + acc; else total = acc + rate;`: the game loads rate inside each arm, acc first in the plain one) and `p.v = pos->v` (movaps copy), 357 -> 322; `vec = Vec4Add(q, dq * r); CONV_EXPOSE(vec);` (the game builds vec BEFORE the first RandPointInRange call and adds it from its slot), 306, the same for vec2, 297; tried: the a..d constants and the lo/hi products in their own block (373); left: the range set-up slots (game a 0x70, b 0x60, c 0x50, d 0x20, -quarter's temp in d's slot) and frame 0x144 vs 0x134; esc179: RandPointInRange called directly inside the expressions, 371->356;convention (dir=EAX, fx on the stack via CONV_STACK, ret 0x18) and flow/constants/callee set-up are as the game, but the setup of the three random ranges differs: the game interleaves the four constant-vector products (k in xmm0, constants -3/13/0.5/0.25 held in xmm1/2/6/3) and spills to [esp+0xa0..0xf0] while ours keeps k in xmm1 and orders the movaps/mulps differently (frame 0x134 vs 0x144), which shifts the loop's stack slots; tried: ranges built directly, four named products then ranges, quarter vector before/after, CONV_STACK on fx)
 // Emits int(rate + carry) trail points (and, on every other random draw, a spark) spread along the segment
 // pos .. pos + vel, with random offsets scaled by the length of dir; run twice (the second time at
 // seven times the rate) when `big` is set.
@@ -2252,21 +2252,23 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec
     CVec4 dq;
     dq.v = _mm_sub_ps((*dir * 0.5f).v, q.v);
     for (;;) {
-        float count = rate;
+        float total;
         if (big)
-            count = rate * 7.0f;
-        float total = count + g_fxSparkAcc;
+            total = rate * 7.0f + g_fxSparkAcc;
+        else
+            total = g_fxSparkAcc + rate;
         int n = (int)total;
         g_fxSparkAcc = total - (float)n;
         if (n > 0) {
             float height = h;
-            CVec4 p = *pos;
+            CVec4 p;
+            p.v = pos->v;
             float inv = 1.0f / (float)n;
             CVec4 step = *vel * inv;
             do {
                 float r = (float)(unsigned)f->rng.Int() * g_breakerRandScale;
-                CVec4 vec;
-                vec.v = _mm_add_ps(q.v, (dq * r).v);
+                CVec4 vec = Vec4Add(q, dq * r);
+                CONV_EXPOSE(vec);
                 CVec4 v1;
                 v1.v = _mm_add_ps(RandPointInRange(&f->rng, &rangeA).v, vec.v);
                 CVec4 p1;
@@ -2275,8 +2277,8 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec
                 f->rng.Int();
                 if (f->rng.a & 1) {
                     float r2 = (float)(unsigned)f->rng.Int() * g_breakerRandScale;
-                    CVec4 vec2;
-                    vec2.v = _mm_add_ps(q.v, (dq * r2).v);
+                    CVec4 vec2 = Vec4Add(q, dq * r2);
+                    CONV_EXPOSE(vec2);
                     CVec4 v2;
                     v2.v = _mm_add_ps(RandPointInRange(&f->rng, &rangeC).v, vec2.v);
                     f->sparks[0].pool.Add(*(const RwV3d *)&p1, *(const RwV3d *)&v2, height, f->m_poolArg);
@@ -2292,7 +2294,7 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec
 }
 
 // ---- added by p353_phys ----
-// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCB3EffectsManager@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z (NONMATCHING esc179: Rand*InRange called directly and assigned, 467->405;convention (end=EAX, ret 0x20, FxSpawnSteam/FxGlassSpray call set-ups, rng step and loop flow match in shape); differs: our end/pos land in ESI/EDI the other way round from the game (pos=ESI, end=EDI, fx=EBX), the game keeps rng=ESI while ours takes EDI, ours hoists the 4/6/7-lane range constants into XMM4/XMM6/XMM7 and the dir*1.2 / start copies into XMM3/XMM5 where the game keeps them on the stack ([esp+0x80], [esp+0x70], [esp+0x140]) with a bigger frame (0x144 vs 0x114); tried: end as first param (lands on the stack), end last, end second, signed vs unsigned idx)
+// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCB3EffectsManager@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z (NONMATCHING esc440: conv verdict DIFF(regs+ret): the game takes `end` in EAX (`mov edi,eax` at +0x29) with ret 0x20, ours keeps all nine params on the stack (ret 0x24); fix that first; tried: CONV_EXPOSE(dir12) + `s.v = start->v` + CONV_EXPOSE(s) (375 -> 380, reverted); esc179: Rand*InRange called directly and assigned, 467->405;convention (end=EAX, ret 0x20, FxSpawnSteam/FxGlassSpray call set-ups, rng step and loop flow match in shape); differs: our end/pos land in ESI/EDI the other way round from the game (pos=ESI, end=EDI, fx=EBX), the game keeps rng=ESI while ours takes EDI, ours hoists the 4/6/7-lane range constants into XMM4/XMM6/XMM7 and the dir*1.2 / start copies into XMM3/XMM5 where the game keeps them on the stack ([esp+0x80], [esp+0x70], [esp+0x140]) with a bigger frame (0x144 vs 0x114); tried: end as first param (lands on the stack), end last, end second, signed vs unsigned idx)
 // A burst along the segment start..end: four steam puffs, a glass-style spray, then `count` shape
 // particles whose positions are spread along the segment and pushed out of the plane of `dir`.
 void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *start, const CVec4 *dir, float count,

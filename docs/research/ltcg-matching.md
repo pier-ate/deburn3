@@ -11134,4 +11134,31 @@ Read the game disassembly for each row before editing.
    0x1807C0's kind load (`xor edx,edx; mov dl,[..]; and edx,0xff` into EDI; `& 0xFF` and `(unsigned char)`
    casts do not produce it; reading `wet` before `active` 351 -> 345).
 
+## esc440: per-arm sums, values built before a call, twin text builders (2026-11-05)
+
+1. **A value the game builds BEFORE a call and adds from its slot after it is an exposed local.**
+   FxBurst182CB0 0x182CB0: the game computes `vec = q + dq * r` and stores it to [esp+0x90] before the first
+   RandPointInRange call, then `addps xmm0,[esp+0x90]` on the returned point. Ours kept `dq * r` in XMM2 across
+   the call and added q afterwards. `CVec4 vec = Vec4Add(q, dq * r); CONV_EXPOSE(vec);` (esc438's
+   0x186E70 form) took it from 322 to 306, and the same for the spark arm's vec2 to 297. xmmclobber shows no
+   clobber difference for RandPointInRange, so this is not a stand-in effect.
+2. **A shared sum after an if whose arms the game ends with different load orders = the sum written in each
+   arm.** 0x182CB0's `count = rate; if (big) count = rate * 7; total = count + acc;` hoisted the rate load above
+   the branch. The game has `rate * 7 + acc` in the big arm and `acc + rate` (acc loaded first) in the other:
+   `if (big) total = rate * 7.0f + g_fxSparkAcc; else total = g_fxSparkAcc + rate;`, plus `p.v = pos->v` for
+   the game's movaps copy (357 -> 322).
+3. **Twins first.** BuildFeTextRects 0xF6B40 is FeTextRectsB 0x1C4FA0 (render2d_005) with an inlined glyph
+   search and a kern term. lookalike.py lists 0x1C4FA0 at 0.80. Rewriting the draft (scalar floats) in the twin's
+   CVec2-temporary form (a `ts` copy, `scale = size * ts`, a `pos` copy, off/tl/ext temporaries, `*corner++`)
+   took it from 352 to 234. g_font is written at each use: the game reloads it between texSize.x and texSize.y.
+   Not it: `size * CVec2(g_font->texSize.x, g_font->texSize.y)` (238).
+4. **Grid measure 0x1C4A60 (353 -> 267).** The game tests `FE_GRID(spr)->cells[i].measure` and then re-reads
+   the cells for the call: the test goes through the path, and the cell pointer is taken inside the if (353 -> 269).
+   The row and column totals live in a stack pair and go to spr->size with two int moves, so they are one
+   `CVec2 total` (x = width, y = height), and `spr->pos = spr->invSize - off` uses operator- (267).
+5. Not it / leads: block-scoping 0x182CB0's a..d range constants (373, worse); 0x12A210's three Func_129640
+   result temps (game slots 0x50 / 0xa0 / 0xe0): named CMatrix locals or `const CMatrix &` bindings fold away
+   (frame stays 0xa4, 465). FxBurst1834E0 0x1834E0's conv verdict is DIFF: the game takes `end` in EAX and ours
+   keeps all nine params on the stack, so fix that before anything else there.
+
 

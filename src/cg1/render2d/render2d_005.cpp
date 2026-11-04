@@ -1624,7 +1624,7 @@ struct SFeMeasureGrid
 };
 #define FE_GRID(s) (*(SFeMeasureGrid **)((char *)(s) + 0x30))
 
-// FUNCTION: 0x001c4a60 (NONMATCHING control flow, unrolled x4 clear loops, measure call and callbacks match in shape; register homes differ: the game keeps cols=EDX (slot ebp-0xc) and rows=EDI (ebp-4) with a byte-offset local at ebp-8, ours rows=ECX/cols=EBX with different frame slots, which shifts the whole body; tried: cols/rows declaration order)
+// FUNCTION: 0x001c4a60 (NONMATCHING esc440 353 -> 267: the cell's measure pointer tested through FE_GRID at the if and the cell pointer taken inside it (the game re-reads cells for the call), 353 -> 269; the totals are one CVec2 (x = width, y = height: the game keeps both in a stack pair and copies it to spr->size with int moves) and pos = invSize - off (operator-), -> 267; left: rows in EDI (ours ECX) and the measure loop's register homes; earlier: control flow, unrolled x4 clear loops, measure call and callbacks match in shape; register homes differ: the game keeps cols=EDX (slot ebp-0xc) and rows=EDI (ebp-4) with a byte-offset local at ebp-8, ours rows=ECX/cols=EBX with different frame slots, which shifts the whole body; tried: cols/rows declaration order)
 // Lays out the cells' sizes: every flexible row/column takes the largest cell it holds, the totals are
 // clamped to the grid's maximum (the last row/column gives way) and the sprite's size and position follow.
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
@@ -1642,9 +1642,9 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
     int cell = 0;
     for (int r = 0; r < rows; r++, cell += cols) {
         for (int c = 0; c < cols; c++) {
-            SFeMeasureCell *cl = &FE_GRID(spr)->cells[cell + c];
-            if (cl->measure) {
+            if (FE_GRID(spr)->cells[cell + c].measure) {
                 CVec2 size;
+                SFeMeasureCell *cl = &FE_GRID(spr)->cells[cell + c];
                 cl->measure(&size, *(int *)((char *)spr + 0x34), cl->cellArg);
                 if (FE_GRID(spr)->rowv[r].flexible)
                     FE_GRID(spr)->rowv[r].extent = MaxF(FE_GRID(spr)->rowv[r].extent, size.y);
@@ -1653,24 +1653,22 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
             }
         }
     }
-    float height = 0.0f;
-    float width = 0.0f;
+    CVec2 total(0.0f, 0.0f);
     for (int r = 0; r < rows; r++)
-        height = height + FE_GRID(spr)->rowv[r].offset + FE_GRID(spr)->rowv[r].extent;
+        total.y = total.y + FE_GRID(spr)->rowv[r].offset + FE_GRID(spr)->rowv[r].extent;
     for (int c = 0; c < cols; c++)
-        width = width + FE_GRID(spr)->colv[c].offset + FE_GRID(spr)->colv[c].extent;
+        total.x = total.x + FE_GRID(spr)->colv[c].offset + FE_GRID(spr)->colv[c].extent;
     if (FE_GRID(spr)->maxW != -1.0f) {
-        if (width > FE_GRID(spr)->maxW) {
-            FE_GRID(spr)->colv[cols - 1].extent -= width - FE_GRID(spr)->maxW;
-            width = FE_GRID(spr)->maxW;
+        if (total.x > FE_GRID(spr)->maxW) {
+            FE_GRID(spr)->colv[cols - 1].extent -= total.x - FE_GRID(spr)->maxW;
+            total.x = FE_GRID(spr)->maxW;
         }
-        if (height > FE_GRID(spr)->maxH) {
-            FE_GRID(spr)->rowv[rows - 1].extent -= height - FE_GRID(spr)->maxH;
-            height = FE_GRID(spr)->maxH;
+        if (total.y > FE_GRID(spr)->maxH) {
+            FE_GRID(spr)->rowv[rows - 1].extent -= total.y - FE_GRID(spr)->maxH;
+            total.y = FE_GRID(spr)->maxH;
         }
     }
-    spr->size.x = width;
-    spr->size.y = height;
-    CVec2 off(*(float *)&spr->m_28 * width, spr->m_2C * height);
-    spr->pos = CVec2(spr->invSize.x - off.x, spr->invSize.y - off.y);
+    spr->size = total;
+    CVec2 off(*(float *)&spr->m_28 * total.x, spr->m_2C * total.y);
+    spr->pos = spr->invSize - off;
 }

@@ -205,7 +205,7 @@ extern CLock g_lockA;                               // 0x003FA4C4
 extern CLock g_lockB;                               // 0x003FA004
 extern int g_localOwnerId;                          // 0x003FA644
 
-// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (NONMATCHING frame 0xc vs 8 (game keeps flag bytes/loop counters in stack slots); case 5 table-search loop reloads m_560 per iteration and hoists idLo/idHi in the game; tried: seek as __int64, case order, offset=0 removal, e0/e4 order)
+// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (NONMATCHING esc440 378 -> 377: idLo/idHi read into locals before the case-5 search loop (the game hoists both into EBX/EAX); left: the game keeps offset's 0 in a stack slot ([esp+0x14], reloaded on the not-found exit) and walks `lea ecx,[tab+8]` re-reading e->lock->count through e each pass; earlier: frame 0xc vs 8 (game keeps flag bytes/loop counters in stack slots); case 5 table-search loop reloads m_560 per iteration and hoists idLo/idHi in the game; tried: seek as __int64, case order, offset=0 removal, e0/e4 order)
 bool CB3GameData::Prepare()
 {
     CEnvRaw *e = (CEnvRaw *)this;
@@ -245,9 +245,11 @@ bool CB3GameData::Prepare()
             int offset = 0;
             int i = 0;
             if (0 < tab[0x98]) {
+                int lo = e->idLo;
+                int hi = e->idHi;
                 int *p = tab;
                 do {
-                    if (p[2] == e->idLo && p[3] == e->idHi) {
+                    if (p[2] == lo && p[3] == hi) {
                         offset = tab[i + 0x66];
                         goto found;
                     }
