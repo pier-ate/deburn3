@@ -1264,7 +1264,7 @@ int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, i
     return Func_166790(e, snap, ctl, f1, f2, f3, a, b);
 }
 
-// FUNCTION: 0x00166790 (NONMATCHING: 299 diff lines; body, calls and frame size agree, esc134: e=EAX now (callers through PickShot), 412 -> 375, the rest is body allocation; earlier: ours took e on the stack (ret 0x20 shape, this=EDI) where the game has e in EAX, which shifts every frame offset; not yet tried: CONV shaping of e, a 1666A0 driver call site with e in a register, R11 vector objects in the callers)
+// FUNCTION: 0x00166790 (NONMATCHING: 299 diff lines; body, calls and frame size agree, esc134: e=EAX now (callers through PickShot), 412 -> 375, the rest is body allocation; earlier: ours took e on the stack (ret 0x20 shape, this=EDI) where the game has e in EAX, which shifts every frame offset; not yet tried: CONV shaping of e, a 1666A0 driver call site with e in a register, R11 vector objects in the callers; esc437 327 -> 195: `pos.v = e->node.m_sphere.v` (one movaps, 269), `CFlowSnapshot *cs = &cand[i]` for both uses and ok[] declared before cand (the game's IV is &cand[i], ours walked +0x70: 195); tried esc437: CFlowShotCtl padded to 0x50 (228), set-up locals closed in a { } block (211); left: stack slots only: our scalar area is 0x10 bigger and ok[] sits at 0x80 before look where the game has it at 0xc0 after look)
 // Builds 16 candidate shots of the entry's car, 22.5 degrees apart from 0 (or, with `keep`, 360/17
 // degrees apart starting one step past the current shot's angle +0xB0), marks the ones whose key point is
 // not a type-5 key, scores those (Func_166DA0; doubled near 180 degrees while the record's +0x1048 is
@@ -1298,15 +1298,17 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
     NormaliseLook(&look);
     bool noneOk = true;
     bool allOk = true;
-    CFlowSnapshot cand[16];
     bool ok[16];
+    CFlowSnapshot cand[16];
     for (int i = 0; i < 16; i++) {
-        CVec4 pos = e->node.m_sphere;
-        FlowShotSetup(0, &pos, angle, (CMatrix *)&cand[i], 4, e, f1, f2, f3, 0.0f, &ctl, &look,
+        CFlowSnapshot *cs = &cand[i];
+        CVec4 pos;
+        pos.v = e->node.m_sphere.v;     // esc437: one movaps copy, as the game
+        FlowShotSetup(0, &pos, angle, (CMatrix *)cs, 4, e, f1, f2, f3, 0.0f, &ctl, &look,
                       *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, 1, 1);
         CFlowDriver *d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
         unsigned short idx = d->m_18C8;
-        bool good = (7 & ((CFlowKeyInfo *)KeyLookupP(&idx, d->m_18C4, &idx, (CKeyCtx *)(cand[i].data + 0x70)))
+        bool good = (7 & ((CFlowKeyInfo *)KeyLookupP(&idx, d->m_18C4, &idx, (CKeyCtx *)(cs->data + 0x70)))
                              ->m_table->m_rows[idx].m_03) != 5;
         ok[i] = good;
         if (good)

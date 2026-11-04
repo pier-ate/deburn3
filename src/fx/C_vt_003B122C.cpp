@@ -96,7 +96,7 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
         }                                                                                           \
     }
 
-// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING first draft, all 9 kinds written, frame 0xb4 = game; registers differ: the game keeps the slot car in EDI and this in EBX, ours loads the car through a pointer table and uses ESI/EDI differently, so most lines shift; tried: inline_depth(0) with open-coded Length and ENV_AWARD macro, .v row copies instead of operator= / rep movsd)
+// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING first draft, all 9 kinds written, frame 0xb4 = game; registers differ: the game keeps the slot car in EDI and this in EBX, ours loads the car through a pointer table and uses ESI/EDI differently, so most lines shift; tried: inline_depth(0) with open-coded Length and ENV_AWARD macro, .v row copies instead of operator= / rep movsd; esc437 323 -> 212: CONV_EXPOSE(i) (the game keeps i in [esp+0x14] and rebuilds i*48 each pass, ours had strength-reduced it into two pointer IVs) 230, the point pointer m_00 read in each arm after the m_08 test 212; tried esc437: CMatrix mat declared before CAabb box (212, same); left: our frame is now 0xa4 vs the game's 0xb4, box/mat slots swapped (game mat 0x50, box 0x90), carPos's &row[3] kept in a slot where the game reloads cm)
 // Per racer: while the slot is idle and the racer's car is within 15 units of the slot's point, tests the
 // car's box against a sphere around the point (transformed into the car's frame); on a touch it arms the
 // slot (m_08/m_09, racer index in m_0A, a 0x1D record in the racer's effects) and awards by the point's
@@ -106,11 +106,12 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 void CEnvSlot::Update(float time)
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
+        CONV_EXPOSE(i);     // esc437: the game keeps i in [esp+0x14] and rebuilds i*48 each pass (no pointer IVs)
         char *car = (char *)g_slotCars[i].car;
-        SEnvPoint *pt = (SEnvPoint *)m_00;
         if (!m_08) {
             CMatrix *cm = *(CMatrix **)(car + 0x204);
             CVec4 carPos = cm->row[3];
+            SEnvPoint *pt = (SEnvPoint *)m_00;     // esc437: read after the m_08 test and the car copy (game)
             CVec4 delta;
             delta.v = _mm_sub_ps(carPos.v, pt->pos.v);
             // CVec4::Length open-coded (inline_depth(0) would call it)
@@ -236,6 +237,7 @@ void CEnvSlot::Update(float time)
                 }
             }
         } else {
+            SEnvPoint *pt = (SEnvPoint *)m_00;
             if (g_raceState.racers[i]->progress.kind == 0 && i == m_0A && pt->kind == 0) {
                 if (30.0f > time - *(float *)&m_04)
                     *(bool *)(car + 0x4ac4) = true;

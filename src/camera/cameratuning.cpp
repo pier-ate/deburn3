@@ -1207,7 +1207,7 @@ struct CMountCarFull
     struct CMountLive { char pad00[0x30]; CVec4 m_pos; } *m_live;   // placeholder, see below
 };
 
-// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z (NONMATCHING semantics reconstructed from the disassembly/pseudo-C but not yet compared line by line: first harness build not examined; expect the same slot/temporary layout differences as 0x15E060 (Fill) and the unrolled damping loops)
+// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z (NONMATCHING semantics reconstructed from the disassembly/pseudo-C but not yet compared line by line: first harness build not examined; expect the same slot/temporary layout differences as 0x15E060 (Fill) and the unrolled damping loops; esc437 640 -> 638: the two esc435 `prod` folds split into named products, constset clean)
 // The damped version of Fill: the car's pitch (m_1c) and yaw (m_18) follow the car's pose by
 // (1 - p) where p = (1 - mount coefficient) * speed^n over the n = floor(60 dt + 0.5) frames of this
 // step (PAL: raised to 1.2); the shot is the car matrix with those angles removed, a roll from the
@@ -1220,7 +1220,8 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     float speed = ((CMountCarFull *)car)->m_bc;
     CMatrix a;
     a = *car->m_mat;
-    float k = speed * 2.2369363f * 0.02f;
+    float mph = speed * 2.2369363f;     // esc437: named first, the game multiplies twice (no folded 0.0447)
+    float k = mph * 0.02f;
     if (k > 1.0f)
         k = 1.0f;
     int n = (int)Floor(g_camFramesPerSec * dt + 0.5f);
@@ -1284,7 +1285,8 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     float z = racer->m_11ac - 1.0f;
     float fov = (1.0f - z * z) * (g_camMountFovHigh - g_camMountFov) + g_camMountFov;
     out->m_10 = fov;
-    float pull = g_camMountPull - (1.0f / Tan(fov * 0.5f * DEG_TO_RAD)) * g_camMountPull;
+    float halfFov = fov * 0.5f;         // esc437: no folded 0.5 * DEG_TO_RAD
+    float pull = g_camMountPull - (1.0f / Tan(halfFov * DEG_TO_RAD)) * g_camMountPull;
     b.row[3].v = _mm_add_ps(b.row[3].v, _mm_mul_ps(b.row[2].v, _mm_set1_ps(pull)));
     out->Pose().FromMatrix(b);
     if (speed * 2.2369363f < g_camMountSpeedMax) {

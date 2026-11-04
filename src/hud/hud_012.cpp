@@ -577,20 +577,10 @@ struct SBarBoxParams
     float  size, scale;                 // +0x08 30, -5
     CFont *font;                        // +0x10 g_font
     short  a, b;                        // +0x14 0, -1
-    SBarBoxParams()
-    {
-        x = 1.5f;
-        y = 1.5f;
-        size = 30.0f;
-        scale = -5.0f;
-        font = g_font;
-        a = 0;
-        b = -1;
-    }
 };
 
 #pragma inline_depth(0)     // Lerp (0x340E0) stays a call, as in the game
-// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING structure, calls, switch targets and the stack/EAX arguments agree; differs in register homes (game: entry=EBX direct and never saved, text copied EAX->ESI, sprite cached in ESI per case, xmm7 kept as zero; ours: text=EBX, entry=ESI, zero in xmm0) and frame 0x48 vs 0x38; tried: member vs __stdcall free function, parameter order (e,text)/(text,e), per-case sprite locals, 0.0f <= slide vs slide >= 0)
+// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING structure, calls, switch targets and the stack/EAX arguments agree; differs in register homes (game: entry=EBX direct and never saved, text copied EAX->ESI, sprite cached in ESI per case, xmm7 kept as zero; ours: text=EBX, entry=ESI, zero in xmm0) and frame 0x48 vs 0x38; tried: member vs __stdcall free function, parameter order (e,text)/(text,e), per-case sprite locals, 0.0f <= slide vs slide >= 0; esc437 339 -> 293: inline_depth(0) had kept the SBarBoxParams ctor and CVec4::operator= as calls: aggregate-initialised static s_box, one sprite pointer for the 8 stores, `colour2.v = ...v`; left: conv DIFF(regs) e=ESI vs EBX, and SetText's stand-in convention reads DIFF(regs+ret) again (ours this=ECX, ret 0x24))
 // Sets up or refreshes one text bar: formats the string into the entry, allocates its text sprite
 // from the owner's player view, lays the text out by `type` and then (once the sprite exists)
 // places the gauge, restarting the slide time when `fresh` and otherwise running it down; when it
@@ -605,19 +595,22 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         e->slide = kBar_bec;
         if (!e->m_00)
             e->m_00 = (int)dict->Alloc((int)e->sprite, e->layer);
-        e->sprite->pos.x = 0.0f;
-        e->sprite->pos.y = 0.0f;
-        e->sprite->size.x = 1.0f;
-        e->sprite->size.y = 1.0f;
-        e->sprite->colour.x = 1.0f;
-        e->sprite->colour.y = 1.0f;
-        e->sprite->colour.z = 1.0f;
-        e->sprite->colour.w = 1.0f;
+        {
+            CHudSprite *sp = (CHudSprite *)e->sprite;   // esc437: loaded once, 8 stores through it (game)
+            sp->pos.x = 0.0f;
+            sp->pos.y = 0.0f;
+            sp->size.x = 1.0f;
+            sp->size.y = 1.0f;
+            sp->colour.x = 1.0f;
+            sp->colour.y = 1.0f;
+            sp->colour.z = 1.0f;
+            sp->colour.w = 1.0f;
+        }
         switch (type) {
         case 1: {
             CVec4 colour = LerpCall(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
             CVec4 colour2;
-            colour2 = g_hudManager.colourHi;
+            colour2.v = g_hudManager.colourHi.v;    // esc437: operator= is a call under inline_depth(0)
             CVec2 pos, pivot;
             pivot.x = 0.5f;
             pivot.y = 0.0f;
@@ -667,7 +660,9 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
             pivot.x = 0.5f;
             pivot.y = 0.0f;
             if (lenText > lenBuf) {
-                static SBarBoxParams s_box;
+                // esc437: an aggregate initialiser (dynamic because of g_font) is expanded in place under
+                // inline_depth(0); the old ctor stayed an out-of-line call
+                static SBarBoxParams s_box = { 1.5f, 1.5f, 30.0f, -5.0f, g_font, 0, -1 };
                 CFeSpriteDef *spr = (CFeSpriteDef *)e->m_00;
                 spr->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudManager.colourHi, text,
                                                      &s_box, 3, 2);

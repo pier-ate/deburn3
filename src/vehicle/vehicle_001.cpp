@@ -950,28 +950,26 @@ void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, f
 // Picks the local racer nearest to the followed car (and its section), then derives the follow/blend flags and the
 // 0x1534 ramp from 0x105FC0's result.
 // The nearest local racer (squared distance into m_1560 per racer) that is inside a world stream.
-static __forceinline CRacer *NearestRacer(CPlayerCar *car, CNearCarView *s, float *bestOut)
+// esc437: best and nearest are the caller's locals, updated through the pointers (the game keeps both in
+// their stack slots, initialised at entry: [esp+4] = FLT_MAX, [esp+0x10] = 0).
+static __forceinline void NearestRacer(CPlayerCar *car, CNearCarView *s, float *best, CRacer **nearest)
 {
-    float best = FLT_MAX;
-    CRacer *nearest = 0;
     s->m_1558 = 0;
     s->m_155C = 1.0f;
     for (int i = 0; i < g_raceState.numLocal; i++) {
-        const CVec4 &pos = car->m_matrix->row[3];
+        const CMatrix *m = car->m_matrix;
         CVec4 p;
         p = ((CB3PlayerCar *)&g_raceState.racerPool[i])->Slot5();
-        CVec4 d = Vec4Sub(p, pos);
+        CVec4 d = Vec4Sub(p, m->row[3]);
         float d2 = LengthSq(d);
         s->m_1560[i] = d2;
-        if (WorldSectionAt(&g_worldStreams[i], &car->m_matrix->row[3]) != -1 && best > d2) {
-            nearest = &g_raceState.racerPool[i];
-            best = d2;
+        if (WorldSectionAt(&g_worldStreams[i], &car->m_matrix->row[3]) != -1 && *best > d2) {
+            *nearest = &g_raceState.racerPool[i];
+            *best = d2;
         }
     }
-    *bestOut = best;
-    return nearest;
 }
-// FUNCTION: 0x00105bd0 (NONMATCHING structure, both duplicated racer loops, pooled constants and the 0x105FC0 call shape match; differs in register allocation: the game keeps the racer pointer in EDI, the stream pointer in a stack slot and holds m_matrix in EBX across the Slot5 vcall (ours reloads it after the call and walks four induction variables), loads m_1920 first and stores best/out zeros in a different order, and reads the slot car's section as a dword; tried: single loop, helper-inlined loop in both arms, cached position reference, int section local; permuter candidate)
+// FUNCTION: 0x00105bd0 (NONMATCHING structure, both duplicated racer loops, pooled constants and the 0x105FC0 call shape match; differs in register allocation: the game keeps the racer pointer in EDI, the stream pointer in a stack slot and holds m_matrix in EBX across the Slot5 vcall (ours reloads it after the call and walks four induction variables), loads m_1920 first and stores best/out zeros in a different order, and reads the slot car's section as a dword; tried: single loop, helper-inlined loop in both arms, cached position reference, int section local; permuter candidate; esc437 328 -> 287: NearestRacer updates the caller's best/nearest through pointers (game slots [esp+4]/[esp+0x10] set at entry), `const CMatrix *m` held across Slot5 (instruction count 249 = game); left: the zero lives in EDI (game: ECX scratch with byte stores from cl), streams/racer pointer slots swapped)
 void CPlayerCar::Func_105BD0()
 {
     CNearCarView *s = (CNearCarView *)this;
@@ -988,11 +986,11 @@ void CPlayerCar::Func_105BD0()
     bool found = false;
     if (s->m_1568->m_1920 == 0) {
         if (s->m_1568->m_27D9)
-            nearest = NearestRacer(this, s, &best);
+            NearestRacer(this, s, &best, &nearest);
         else
             found = true;
     } else {
-        nearest = NearestRacer(this, s, &best);
+        NearestRacer(this, s, &best, &nearest);
     }
     if (found) {
         out.y = true;
