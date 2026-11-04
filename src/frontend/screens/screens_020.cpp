@@ -44,19 +44,25 @@ static __forceinline void PickSetup(int first)
     g_widgetMgr.m_w5B58.Setup(first, lo, hi, 0, 1, 0);
 }
 
-// FUNCTION: 0x00080730 OpenDetail (NONMATCHING esc400 140 -> 11: PickSetup sets lo/hi per case (default 0/0) and makes ONE Setup call after the switch (the game's `xor eax,eax; xor ecx,ecx; jmp` arm and the zero pushes from ECX); the caption switch is plain SetText calls per case with case 1 written first, so the cross-jumped tail stays in case 2 as in the game. Left: screen/a homes swapped (game screen = stack param in EBP, a = EAX copied to ESI; ours screen = EAX/ESI, a = stack/EBP). Tried for that: CONV_STACK(screen) 75, declaration (a, b, screen) (no change: usage-driven), caption switch on DetailMode(screen) (no change); esc403: member `bool CDetailView::Open(int a, int b)` same 11 (this=EAX), plus CONV_STACK_THIS 75 (a ALSO goes to the stack then: ours treats `a` as a stack param on its own merit, R2 "first used late", the game does not), SetCurrentScreen inline (same 11, kept); earlier: per-arm explicit ifs, forceinline switch helper with default before case 0, goto-shared SetText, lo/hi locals with a call per case)
+// FUNCTION: 0x00080730 OpenDetail
 // Opens the detail screen for a choice: mode 0 = tracks, 1 and 2 = vehicles. Fills the list widget
 // with the id picked in the list widget (tracks, vehicles or nothing) and shows its caption.
 bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
 {
+    int tmp0;
     SetCurrentScreen(screen);
-    int style = 12;
+    unsigned style = 12;
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w6EF0.Init(a, b, 0);
-    DetailMode(screen) = a;
+    int a_0 = a;
+    a_0 = a_0;
+    {
+        tmp0 = a_0;
+        g_widgetMgr.m_w6EF0.Init(a, b, 0);
+        DetailMode(screen) = a;
+    }
     DetailIndex(screen) = b;
-    switch (a) {
+    switch (a_0) {
     case 1:
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xA40 / 4]);
         break;
@@ -64,12 +70,14 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xA74 / 4]);
         break;
     case 0:
+        style = 15;
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3278 / 4]);
         style = 15;
         break;
     }
     g_widgetMgr.m_w0D80.Func_D4700(0x101, style);
-    if (g_widgetMgr.m_w5B58.m_active)
+    C_vt_003AB520 tmp2 = g_widgetMgr.m_w5B58;
+    if (tmp2.m_active != 0)
         g_widgetMgr.m_w5B58.Release();
     switch (DetailMode(screen)) {
     case 2:

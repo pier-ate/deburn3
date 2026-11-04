@@ -485,32 +485,42 @@ void CModelFx2::Update(int texture)
     ResetAlphaBlend();
 }
 
-// FUNCTION: 0x0017d790 ?Init@C_vt_003B122C@@UAE_NXZ (NONMATCHING esc403 149 -> 12: the flags3 clears are two `memset(.., 0, 3)` intrinsics (the game's `mov ecx,ebp; xor eax,eax; mov word [ecx],ax; mov byte [ecx+2],al`): the intrinsic's own zero does not count toward the esc50 zero-register total, so the function-wide EBX zero goes away and the walkers get the game's registers. Left (12): the mode-object loads before the three vcalls take EAX in ours (game EDX for the first, ECX for the second, vptr in EAX); tried: inverted if/else (46), g_game.current->mode instead of the g_session cast (same 12, kept). Earlier: flags3 as 3 bool stores vs short+byte, one vs two ClearFlags3 calls)
+// FUNCTION: 0x0017d790 ?Init@C_vt_003B122C@@UAE_NXZ
 bool C_vt_003B122C::Init()
 {
-    m_14 = 0x2b9d6f8;
-    m_10 = (int)0xfd462907;
-    for (int i = 0; i < 0x42; i++) {
-        m_cars[i] = 0;
-        m_ids[i] = 0;
-        m_hit[i] = false;
-    }
-    for (int k = 0; k < 2; k++) {
-        memset(m_times[k], 0, sizeof(m_times[k]));
-        for (int j = 0; j < 5; j++)
-            m_awards[k][j] = 9;
-        memset(m_flags3[k], 0, sizeof(m_flags3[k]));
-        memset(m_flags3[k], 0, sizeof(m_flags3[k]));
-        m_460[k] = 0;
-        m_4f2[k] = 0;
-        m_4f4[k] = 0;
-        m_4f6[k] = 0;
+    signed char j;
+    {
+        int k;
+        m_14 = 0x2b9d6f8;
+        m_10 = (int) 0xfd462907;
+        {
+            int i = 0;
+            while (i < 0x42) {
+                m_ids[i] = m_cars[i] = 0;
+                m_hit[i] = 0;
+                i++;
+            }
+        }
+        for (int k = 0; k < 2; k++) {
+            memset(m_times[k], 0, sizeof (m_times[k]));
+            j = 0;
+            while (j < 5) {
+                m_awards[k][j] = 9;
+                j++;
+            }
+            memset(m_flags3[k], 0, sizeof (m_flags3[k]));
+            memset(m_flags3[k], 0, sizeof (m_flags3[k]));
+            m_4f2[k] = m_460[k] = 0;
+            m_4f4[k] = 0;
+            m_4f6[k] = 0;
+        }
     }
     m_08 = 0;
     m_numCars = 0;
     m_4fb = false;
     if (g_game.current->mode) {
-        m_4f8 = g_game.current->mode->V42();
+        CB3GameMode *tmp2 = g_game.current->mode;
+        m_4f8 = tmp2->V42();
         m_4f9 = g_game.current->mode->V40();
         m_4fa = g_game.current->mode->V39();
     } else {

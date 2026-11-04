@@ -971,64 +971,66 @@ void CB3Game::ShutdownRace()
     state = 3;
 }
 
-// FUNCTION: 0x00016ef0 (NONMATCHING esc91: down to the register for the -1 constant: orig pops EBX (app) right after its last test and puts -1 in EBP; ours reuses EBX. The saver/request fields are members now and the render-state call is an if/else of two calls (the game's mov eax,0x7f hoisted above the cmov-like edx pair). Re-reading g_paused instead of the app local gives -1 in EBP but loses the bl load; tried: early return, a non-inlined helper for the second half; sv59: __forceinline helper for the second half, int/uchar app, app re-tested in the request ifs, merged && conditions, no request/saver locals, named -1 local, bool run local: none moved EBX/EBP; best score 28; esc310: 0x60EA28 (formerly the alias g_entityClockFlag; esc315 retired it) is g_raceClock.m_running (CRaceClock +0x28; Update at 0x1B5AC0 reads it), so its address escapes in the game: with it unescaped (esc305) the score was 8 but only because the tail's latch load was hoisted above the rumbleOff store (the game keeps store, then load); escaped in the driver (or written as g_raceClock.m_running, same 28) the tail matches and the EBX/EBP split above is the whole diff; tried under the escape: early return, comma-scheduled app load, re-read g_paused (37), real Update body as the stand-in (no change))
+// FUNCTION: 0x00016ef0
 // Pause/resume bookkeeping: keeps the race clock's running latch in step with the race flag, mirrors
 // the screen-saver byte into the render state, and handles the front end's pending local-player
 // requests (+0x2E1E0 pause, +0x2E1E4 resume: pauses voices, music and rumble).
 void CB3Game::UpdatePreSimulation()
 {
-    bool app = g_paused;
-    if (feLocalPlayer < 0 && !g_752D31 && !g_752D30) {
-        if (g_game.flag && app) {
-            if (!g_raceClock.m_running) {
-                g_raceClock.Update();
-                g_raceClock.m_running =true;
-            }
-        } else if (g_raceClock.m_running) {
-            g_raceClock.Update();
-            g_raceClock.m_running =false;
-        }
-    }
-    if (app) {
-        bool saver = saverRequest;
-        if (saverOn != saver) {
-            saverOn = saver;
-            if (saver)
-                RwXbSetRenderStateOOL(0x7F, 0x80000002);
-            else
-                RwXbSetRenderStateOOL(0x7F, 0x80000001);
-        }
-        int request = fe2E1E0;
-        if (request != -1) {
-            feLocalPlayer = request;
-            if (g_raceClock.m_running) {
-                g_raceClock.Update();
-                g_raceClock.m_running =false;
-            }
-            g_soundMgr.PauseVoices();
-            if (!(g_sfxMixFlagsA & 0x10))
-                IDirectSoundStream_Pause(reinterpret_cast<LPDIRECTSOUNDSTREAM>(g_soundMgr.m_musicStream), DSSTREAMPAUSE_PAUSE);
-            CInput *pads = &input;
-            pads->SetRumbleEnabled(true);
-            pads->rumbleOff = true;
-            fe2E1E0 = -1;
-            fe2E1E4 = -1;
-        }
-        if (feLocalPlayer != -1) {
-            if (fe2E1E4 != -1) {
-                if (feLocalPlayer == fe2E1E4) {
-                    feLocalPlayer = -1;
-                    g_soundMgr.Slot1();
-                    CInput *pads = &input;
-                    pads->SetRumbleEnabled(false);
-                    pads->rumbleOff = false;
-                    if (!g_raceClock.m_running) {
+    {
+        if (feLocalPlayer < 0) {
+            if (!g_752D31) {
+                if (!g_752D30) {
+                    if (g_game.flag && g_paused) {
+                        if (!g_raceClock.m_running) {
+                            g_raceClock.Update();
+                            g_raceClock.m_running = true;
+                        }
+                    } else if (g_raceClock.m_running) {
                         g_raceClock.Update();
-                        g_raceClock.m_running =true;
+                        g_raceClock.m_running = false;
                     }
                 }
-                fe2E1E0 = -1;
-                fe2E1E4 = -1;
+            }
+        }
+        if (g_paused) {
+            if (saverOn != saverRequest) {
+                saverOn = saverRequest;
+                if (saverRequest) {
+                    RwXbSetRenderStateOOL(0x7F, 0x80000002);
+                } else {
+                    RwXbSetRenderStateOOL(0x7F, 0x80000001);
+                }
+            }
+            if (fe2E1E0 != -1) {
+                feLocalPlayer = fe2E1E0;
+                if (g_raceClock.m_running) {
+                    g_raceClock.Update();
+                    g_raceClock.m_running = false;
+                }
+                g_soundMgr.PauseVoices();
+                if (!(g_sfxMixFlagsA & 0x10))
+                    IDirectSoundStream_Pause(reinterpret_cast<LPDIRECTSOUNDSTREAM>(g_soundMgr.m_musicStream), DSSTREAMPAUSE_PAUSE);
+                CInput *pads = &input;
+                pads->SetRumbleEnabled(true);
+                pads->rumbleOff = true;
+                fe2E1E4 = fe2E1E0 = -1;
+            }
+            if (feLocalPlayer != -1) {
+                if (fe2E1E4 != -1) {
+                    if (feLocalPlayer == fe2E1E4) {
+                        feLocalPlayer = -1;
+                        g_soundMgr.Slot1();
+                        CInput *pads = &input;
+                        pads->SetRumbleEnabled(false);
+                        pads->rumbleOff = false;
+                        if (!g_raceClock.m_running) {
+                            g_raceClock.Update();
+                            g_raceClock.m_running = true;
+                        }
+                    }
+                    fe2E1E4 = fe2E1E0 = -1;
+                }
             }
         }
     }
