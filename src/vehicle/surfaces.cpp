@@ -1093,7 +1093,7 @@ void RestartDriver(void *mgr, CB3TrafficVehicle *car)
     }
 }
 
-// FUNCTION: 0x00111750 (NONMATCHING body shape and the 114910 call identical but LTCG passes mgr on the stack here (ret 0xc, mgr reloaded into EBP) while the game has mgr=ESI direct (ret 8); the loop count/row land in ESI instead of EDI; tried: CanCollide call (convention right, but not inlined), CanCollide marked inline, explicit g_collideTable[Category][Category], row/col locals, non-constant mgr in the driver; esc376: as a CEntityTable member (this=mgr, `this` declared last) the build is identical (93: racer still on the stack, table EDI); the game's tail order (g_slotPairs[idx].m_6 store before the g_flowCars[idx] load) 93 -> 100, plus an `obj = otherSlot->obj` local for the EBP reuse 112; all reverted; best score 93)
+// FUNCTION: 0x00111750 (NONMATCHING esc500 93 -> 44: the aligned CarMgrCall 0x115130 now calls it through the inline BlastHitCar, so mgr is a register param again (ret 8); left: mgr and the loop count swap ESI/EDI against the game (register allocation only). Older: body shape and the 114910 call identical but LTCG passes mgr on the stack here (ret 0xc, mgr reloaded into EBP) while the game has mgr=ESI direct (ret 8); the loop count/row land in ESI instead of EDI; tried: CanCollide call (convention right, but not inlined), CanCollide marked inline, explicit g_collideTable[Category][Category], row/col locals, non-constant mgr in the driver; esc376: as a CEntityTable member (this=mgr, `this` declared last) the build is identical (93: racer still on the stack, table EDI); the game's tail order (g_slotPairs[idx].m_6 store before the g_flowCars[idx] load) 93 -> 100, plus an `obj = otherSlot->obj` local for the EBP reuse 112; all reverted; best score 93)
 CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero)
 {
     CEntityTable *table = (CEntityTable *) mgr;
@@ -2562,7 +2562,15 @@ static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float ra
     }
 }
 
-// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING frame 0x144 vs the game's 0x114 (about three extra CVec4 slots from the BlastObject helper's pos/at/rv copies), so every [esp+N] differs; the prologue, id scan, range/force selection, SSE maths and the call set-ups follow the game; the driver loop is a pointer walk with a down-counter in ours (the game compares edi to the array end); tried: CONV_STACK on both flags (needed, else wide arrives in AL), volatile flags (game rereads them), BlastObject as a forceinline helper shared by both pools; esc468 944 -> 610: per-arm `CVec4 v; v.v = g.v;` (movaps into its own slot per arm, one shared call: 710), the traffic loop's distance on its own local (the game never stores it; the shared address-taken d did: 653 with the p sum below), the car loop's row copied into `pos` (int moves at [esp+0x90]: 610); ApplyForce's point is a separate sum `p` (game: at at 0x60, at+rv at 0xC0); tried: d shared with BlastObject by reference (748). Left: frame still 0x134 vs 0x114 (slot packing) and Func_111750's convention (game racer EBX, mgr ESI; ours pushes mgr), which is that function's open problem)
+// esc500: the call to 0x111750 sits in an inline helper. A call written in CarMgrCall's own body (an aligned frame)
+// carries its aligned context, which re-homes 0x111750's callee-saved register params on the stack (mgr pushed,
+// ret 0xc); a call expanded from an inline function's body does not, so the game's racer=EBX / mgr direct form
+// needs this (0x111750 93 -> 44, 0x115130 610 -> 604; ltcg-matching.md "esc500").
+inline void BlastHitCar(SBlastCar *car, CCarMgr *mgr, CB3TrafficVehicle *drv)
+{
+    Func_111750((CRacer *)car, mgr, (CRacer *)drv, 1);
+}
+// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING esc500 610 -> 604: the 0x111750 call through BlastHitCar; frame 0x144 vs the game's 0x114 (about three extra CVec4 slots from the BlastObject helper's pos/at/rv copies), so every [esp+N] differs; the prologue, id scan, range/force selection, SSE maths and the call set-ups follow the game; the driver loop is a pointer walk with a down-counter in ours (the game compares edi to the array end); tried: CONV_STACK on both flags (needed, else wide arrives in AL), volatile flags (game rereads them), BlastObject as a forceinline helper shared by both pools; esc468 944 -> 610: per-arm `CVec4 v; v.v = g.v;` (movaps into its own slot per arm, one shared call: 710), the traffic loop's distance on its own local (the game never stores it; the shared address-taken d did: 653 with the p sum below), the car loop's row copied into `pos` (int moves at [esp+0x90]: 610); ApplyForce's point is a separate sum `p` (game: at at 0x60, at+rv at 0xC0); tried: d shared with BlastObject by reference (748). Left: frame still 0x134 vs 0x114 (slot packing) and Func_111750's convention (game racer EBX, mgr ESI; ours pushes mgr), which is that function's open problem)
 // The shock wave of a crash: pushes nearby traffic, racers' cars, manager objects and crash-pool objects.
 void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool wide, MATCH_VOLATILE bool narrow)
 {
@@ -2614,7 +2622,7 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
             dt.v = _mm_sub_ps(drv->m_matrix.row[3].v, myPos.v);
             float dist = dt.Length();
             if (range > dist)
-                Func_111750((CRacer *)car, mgrIn, (CRacer *)drv, 1);
+                BlastHitCar(car, mgrIn, drv);
         }
     }
     float nd[5];

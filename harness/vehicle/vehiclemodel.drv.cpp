@@ -104,7 +104,7 @@ void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
 typedef bool (C_vt_003B11C8::*PFN_18D0E0)();
 PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
 // 0x1709F0 (both on the stack, ret 8): the AI driver's own copy of the road-position reset.
-void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': distinct from the 0x18C940 stand-in (ICF)
+void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': was distinct from the 0x18C940 stand-in (ICF; the real body since esc500)
 bool g_752D33;                          // 0x00752D33
 // 0x18E2F0 CRoadSeg::FindFreeRoadNode: unpinned (esc293), LTCG-custom node=ECX, this=EDX + 4 stack dwords.
 // 0x18DD20 needs no pin: it is CModelBase::Slot2, virtual (esc56).
@@ -175,10 +175,7 @@ void Func_17AF50(char *fx)
     g_sink = t + *(int *)(fx + 0x30);
     g_sink = t;
 }
-// 0x18C940 (stdcall, both on the stack)
-#ifndef B3_FINAL_DRAFTS
-void __stdcall Func_18C940(CB3PlayerCar *self, bool p2p) { CONV_STACK(self); CONV_STACK(p2p); g_sink = (int)self + p2p; g_fp(); }
-#endif
+// 0x18C940: the real body (src, compiled everywhere since esc500).
 // 0x11F890 (a, b on the stack, this=EDI, ret 8)
 bool CVehicle::Func_11F890(int a, int b)
 {

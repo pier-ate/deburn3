@@ -13220,3 +13220,67 @@ replacements into a tools/variants.py file). 0 MATCH change, 0 MATCH lost.
   0x1769E0, 0x1781C0, 0x1788A0; esc44 saw two of them); a plain `d.Normalise()` stayed out of line at depth 1
   and lost nothing. Open: a source form that keeps After's this in ECX against the first-use pull.
 
+## esc500: the aligned context does not cross an inline candidate (2026-11-06)
+
+Report build/reports/esc500.txt; scratch build/agent_esc500/ (m2.cpp + body2.inc: the esc498 mini with per-function
+`inline` / `#pragma auto_inline` switches, run.sh `case.cpp name:DEF,..`; t.py: a TU build compared per function with
+progress_before.json).
+
+**The condition esc498 left open.** A callee-saved (EBX) register parameter is re-homed on the stack when an aligned
+context reaches its callee (R7a/R7d/esc456/esc498). The context comes from a function holding an `__m128`-class or
+align(8) object and travels down the call graph, but **only along call sites written in non-inline functions**:
+
+1. a call written in the body of an inline candidate (`inline` keyword, a class-body definition, or any function under
+   /Ob2) carries no inherited context, even when that function is never expanded and is emitted out of line;
+2. a call that was expanded into the aligned function from an inline function's body carries the inline function's
+   own context (none, unless that function itself holds an aligned object);
+3. `inline __declspec(noinline)` is not an inline candidate (the context passes);
+4. an inline candidate that itself holds the aligned object still starts a context (its own calls carry it);
+5. one non-inline path from any aligned holder is enough to re-home the param for every caller.
+
+Evidence (mini m2.cpp: IsRacerIdFree 0x18E2A0 under FindFreeRoadNode 0x18E2F0; game: id in EBX, ret 4):
+
+| variant | IsRacerIdFree |
+|---|---|
+| CVec4-local caller `Aligned` -> FindFreeRoadNode -> IRF (esc498's a0) | 28 (id pushed, ret 8) |
+| same, whole file /Ob2 | MATCH |
+| /Ob2 with `#pragma auto_inline(off)` around FindFreeRoadNode only | 28 |
+| /Ob2 with auto_inline(off) around IRF, Aligned, the plain caller or HarnessEntry | MATCH |
+| /Ob1, `inline` on FindFreeRoadNode (never expanded: 3 sites, map flag `f i`) | MATCH, FindFreeRoadNode 27 (= the plain build) |
+| same with an align(8) local (`and esp,-8`) or the Slot4 shape (`m.v = _mm_setzero_ps()` member stores only) | MATCH |
+| `inline` on IRF itself | 28 |
+| Aligned -> noinline Mid -> FindFreeRoadNode | 28 |
+| Aligned -> noinline Mid -> `inline` FindFreeRoadNode | MATCH |
+| Aligned -> `inline` Mid (expanded into Aligned) -> FindFreeRoadNode | MATCH |
+| Aligned -> `__forceinline` Mid (expanded) -> FindFreeRoadNode | MATCH |
+| `inline __declspec(noinline)` on Mid or on FindFreeRoadNode | 28 |
+| Aligned calls IRF itself through an expanded `inline` wrapper | MATCH |
+| same plus one direct IRF call written in Aligned | 28 |
+| Aligned declared `inline` (holds the CVec4, not expanded) | 28 |
+| an unrelated `inline` helper expanded in Aligned | 28 |
+| flags /G7 /Oy- /GS /Gs /Zp4 /Zi /Op /GX /Gr /Gz instead | 28 (31/61 for /G7 /Oy-) |
+
+Real TUs:
+- vehiclemodel: `inline bool CRoadSeg::FindFreeRoadNode` (probably a class-body definition in the original road header;
+  4 call sites in 0x1709F0 and 0x18C940, never expanded). With 0x18C940 compiled (guard removed, driver stand-in
+  removed): IsRacerIdFree MATCH, FindFreeRoadNode 27 (93 before in the drafts build), 0x18C940 107, 27/34 unchanged.
+  `inline` on 0x18C940 instead gave the same harness result, but in the game Slot4 0x18C820 also reaches
+  FindFreeRoadNode through 0x1709F0, so only the callee-side keyword covers every path.
+- surfaces: Func_111750 0x111750 (game racer=EBX, mgr=ESI direct, ret 8; ours mgr pushed, ret 0xc) is called from
+  the aligned CarMgrCall 0x115130. The call moved into an `inline` helper BlastHitCar: 0x111750 93 -> 44 (register
+  param again; only ESI/EDI swapped), 0x115130 610 -> 604, 19/37 unchanged.
+- physics_002 (not kept): the 0x12E4D0 call of Func_12D640 through an inline wrapper moved 0x12D640's fx from the stack
+  (`mov ebx,[ebp+8]`) to a register (`mov ebx,eax`; the game: EBX direct), 0x12E4D0 248 -> 242, 0x12D640 1393 -> 1395.
+  Left EAX vs EBX in a self-realigning callee: a second question.
+- hud_012 ShowBarEntry 0x57FA0: `inline` StepBarWidget plus a plain driver call: no change (274): its e=ESI is the
+  body's allocation (esc423), not the context.
+
+So the game's functions that take a direct EBX param under an aligned caller (esc1 counted 58 with an aligned direct
+caller) are called from code that was an inline function in the source: look for an inline helper or a class-body
+member on the path (the direct caller, or the function between the holder and the callee). Not a global /Ob2: the game
+still re-homes under non-inline chains (R7d's 0x18E050, 0x1633F0) and pads two levels down (R7a). Before keeping an
+`inline`, check the function made inline keeps its own score (an inline candidate also stops inheriting the context,
+which may matter for its own pads; FindFreeRoadNode's did not move). esc497/esc499's `static __forceinline` driver
+wrapper (a register-param callee called from an aligned driver body) is the same mechanism seen from the driver side
+(case 2 above).
+

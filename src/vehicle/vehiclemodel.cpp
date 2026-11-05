@@ -730,10 +730,10 @@ public:
 typedef char CheckSize_CModelSlot1[offsetof(CModelSlot1, m_27d0) == 0x27D0 && offsetof(CModelSlot1, m_1920) == 0x1920 && offsetof(CModelSlot1, m_slot) == 0x19BC ? 1 : -1];
 extern void Func_17AF50(char *fx);                          // 0x17AF50 (fx=EDI; fx_001.cpp)
 extern void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint);   // 0x18C940 (ret 8)
-// Disabled in harness builds: a real Func_18C940 calling FindFreeRoadNode re-homes IsRacerIdFree's EBX id on the stack
-// (0x18E2A0 stops matching); the harness keeps the stand-in. MVP links need it: it is the player's respawn placement
-// (0x114D10 -> 0x119C00 -> 0x11FE90 -> racer slot 4 0x18C820 -> here -> 0x18E3E0); as a trap the car stayed where it
-// crashed, and a wreck off the road was respawned in the terrain and re-crashed by 0x11C24E at once (mvploop58).
+// The player's respawn placement (0x114D10 -> 0x119C00 -> 0x11FE90 -> racer slot 4 0x18C820 -> here -> 0x18E3E0); as
+// a trap the car stayed where it crashed, and a wreck off the road was respawned in the terrain and re-crashed by
+// 0x11C24E at once (mvploop58). Compiled in harness builds since esc500: FindFreeRoadNode 0x18E2F0 is an `inline`
+// member (see there), which stops Slot4's aligned frame from re-homing IsRacerIdFree's EBX id. History below.
 // esc76: promotion tried and reverted (IsRacerIdFree 0x18E2A0 MATCH -> differs). With this body compiled,
 // FindFreeRoadNode 0x18E2F0 gets its second caller (as in the game) and its own (NONMATCHING) allocation
 // changes: it holds the track pointer in EBX in the loop (`mov ebx,[edx+8]`) and grows to sub esp,8 (game:
@@ -750,7 +750,9 @@ extern void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint);   // 0
 // dropping all three driver FindFreeRoadNode call sites (0x18C940's two remain): no change.
 // esc498 (3 s mini, build/agent_esc498/m0.cpp): any __m128 holder above the chain re-homes the id, even a deleted
 // `_mm_setzero_ps()` member store like Slot4's; FindFreeRoadNode body variants cannot win EBX back (ltcg-matching.md).
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc469 re-check: still costs IsRacerIdFree 0x18E2A0 (id->stack, score 28; 0x18C940 itself 66 diff rows)
+// esc500: the aligned context does not travel through a call edge whose caller is an inline candidate. With
+// FindFreeRoadNode `inline` (still called out of line, as in the game) IsRacerIdFree MATCHes with this body compiled;
+// `inline` on this function instead does the same in the harness but leaves the 0x18C820 -> 0x1709F0 path open.
 // Where a racer stands on the road graph (0x18C940): its segment and node.
 struct CRoadPos
 {
@@ -760,7 +762,7 @@ struct CRoadPos
 };
 extern void __stdcall Func_18E3E0(CB3PlayerCar *self);     // 0x18E3E0 (ret 4; not decompiled)
 
-// FUNCTION: 0x0018c940 (NONMATCHING MVP links only (B3_MVP) because enabling it breaks 0x18E2A0 (FindFreeRoadNode gets a second, pad-aligned caller); 10 diff lines when enabled (before esc293 made 0x18E2F0 a CRoadSeg member, which fixes the order at 0x1709F0): game sets ECX=node before EDX=seg for the 0x18E2F0 calls (ours EDX first), writes the loop start to its own [esp+0x14] local (ours reuses the pointToPoint arg slot [esp+0x24]) and evaluates `found` (a real zeroed byte local [esp+0x13], modelled volatile) only on the call-false path with no store; tried: p local vs self casts (self casts needed), volatile found with if/or/done forms, no found)
+// FUNCTION: 0x0018c940 (NONMATCHING esc500: compiled everywhere, score 107; game sets ECX=node before EDX=seg for the 0x18E2F0 calls (ours EDX first), writes the loop start to its own [esp+0x14] local (ours reuses the pointToPoint arg slot [esp+0x24]) and evaluates `found` (a real zeroed byte local [esp+0x13], modelled volatile) only on the call-false path with no store; tried: p local vs self casts (self casts needed), volatile found with if/or/done forms, no found)
 // Walks the racer's road position to the end of the chain of linked segments in the travel direction, then
 // searches (wrapping on a looped track) from there for the first free node and handles its node flags.
 void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
@@ -803,8 +805,6 @@ void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
 }
 
 #undef P
-
-#endif
 
 // What 0x18C820 reads of the racer beyond the declared members.
 struct CSlot4View
@@ -1506,7 +1506,10 @@ void CModelBase::Slot2()
 // body takes EAX first for `xor eax,eax; sete al` (dir), keeps flag in BL, dir in EBP and stores found (0) into
 // flag's slot, ours has 74 of its 85 instructions; HEAD's free __fastcall form was no better in a final link:
 // unpinned it is re-homed to seg=ECX, node on the stack, ret 0x14 (build/agent_esc293/ff.cpp). Earlier: register assignment: with the pinned fastcall the node/dir temporaries land in other registers (ours dir in ECX, node in EDX; the game keeps dir=EBP, flag read from its stack slot into BL, the next-node local stored as a dword at [esp+0xC] and the flag slot reused as the result byte); tried: written params vs locals, found local, CONV_STACK(flag), PIN_FUNC)
-bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
+// esc500: `inline` (probably a class-body definition in the original's road header; never expanded: 4 call sites in
+// 2 functions): an inline candidate does not pass its callers' aligned context (Slot4 0x18C820) on to its callees,
+// so IsRacerIdFree keeps its EBX id under 0x18C940. Without it the id is re-homed on the stack (28) and this is 93.
+inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
                                 unsigned short *outNode)
 {
     CONV_STACK(flag);
