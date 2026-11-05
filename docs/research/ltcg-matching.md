@@ -12341,4 +12341,40 @@ Offline front-end (0 MATCH change).
   (`comiss x,[+0x64]; jb` = `if (x >= m64) {clamp} else {move}`) (433), and the mode byte is read at its
   test with the box's drop through HelpDropY (415).
 
+## esc477: two copies of one Lerp result, both R11 holders, store order in an unrolled loop (2026-11-06)
+
+- **DrawGradientQuads 0x5CA10 (2155 -> 898), rewritten from the disassembly.** The draft was a loop over the
+  two cut points; the game is a tree of six cases on (t0, t1) against 0.48/0.51 with n = 4/6/8 points and one
+  shared end-pair tail (0x5DC55: `pts[n-2..n-1] = c[2..3]`, `[esp+eax*8+0x410]`). Same control flow and frame
+  (0x454) now. Findings:
+  - A colour pair the game writes as **four dword moves into cols[k] and a movaps into cols[k+1], both from
+    the asm Lerp's result slot** (0x5CD4A..0x5CD93) = `cols[k] = Lerp(..); cols[k+1] = cols[k];`. A named
+    `CVec4 a = Lerp(..); cols[k] = a; cols[k+1] = a;` gives two movaps (1072 -> 901 for this alone, with the
+    dot-product order `axis.y * c.y + c.x * axis.x` read off `movaps xmm0,xmm3; mulss xmm0,[ecx]`).
+  - The asm Lerp's two pointer spills come out in declaration order of the pointer locals: the game spills a to
+    [esp+0x10] and b to [esp+0x14] here; vec4.h's Lerp (pb declared first) gives the reverse. A file-local
+    `LerpAB` with pa first (901 -> 898). The palette fade (constant b = g_colourWhite as `mov edi,imm`, a spilled)
+    is C_vt_003AB500's LerpSpillA form.
+  - GAME BUG reproduced: for 0.48 <= t0 < 0.51 <= t1 the game sets n = 6 but never writes cols[4]/cols[5]
+    (0x5D7B2..0x5DB2B; no store to [esp+0x3a0]/[esp+0x3b0] on that path), so the end pair draws with stale
+    stack colours. The draft computed them (a silent behaviour difference); the rewrite keeps the game's form
+    with a comment.
+  - Convention (game dir=EAX span=ECX uvs=EDX; ours dir on the stack): R11 from **two** holders. Removing only
+    the driver's CVec4 in CallGradient changed nothing; removing only PromptDrawA's call changed nothing;
+    removing both (scratch build/agent_esc477/g010_exp.cpp + drv_exp.cpp) gave SAME and 885. PromptDrawA passes
+    `&dir`/`&span` (CVec2 locals) to it: the esc19 open question (callers passing forced-alignment vectors by
+    address keep three registers in the game). Left as is: worth only 13 points here.
+  - Not solved: the stack layout. The game puts cols/tex/pts (one contiguous block, cols lowest) at the TOP
+    of the frame (0x360/0x3E0/0x420) and the hot scalars low; ours puts the arrays at 0x80..0x180. Neither
+    function scope nor loop-block scope moves them (function scope: 935).
+- **DrawScreenBlur 0x461C0: p in EAX copied to EDI.** The game body writes EDI nowhere but the copy
+  (`push edi; mov edi,eax` at 0x461EA; p read at +0x10..+0x20 only), the caller 0x1AE340 is an `and esp,-8`
+  frame that keeps p in EDI for the next call (DrawScreenBlur2, EDI direct). Calling both from a driver helper
+  with an escaping `__declspec(align(8))` local (R7d's aligned-caller recipe) did not change ours (EDI direct,
+  no push edi). Open: none of R3's EDI-write causes is visible in the game body.
+- **CB3HUDBoostBar::Animate 0x4C390 (1107 -> 1050).** esc475's "the game unrolls the burst loop 2x, ours
+  doesn't" was stale: ours has `mov ecx,2` too. The difference was the store order inside an iteration: the
+  game stores `time` first, then pos[0..3] (0x4C536..0x4C54A), and spills t before vx ([esp+0x10]/[esp+0x14]):
+  write the particle fields in that order and declare t first. Read the loop's stores before blaming the unroll.
+
 

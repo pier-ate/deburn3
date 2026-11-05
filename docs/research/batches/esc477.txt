@@ -1,0 +1,40 @@
+esc477 report (Opus escalation, 3 gameplay-rendering NONMATCHING functions; about 110 tool calls)
+
+va      | status      | score before -> after | note
+0x5CA10 | NONMATCHING | 2155 -> 898  | DrawGradientQuads (game/game_010). Rewritten from the disassembly. The draft was a loop over the two cut points. The game is a tree of six (t0, t1) cases against 0.48/0.51 with n = 4/6/8 and one shared end-pair tail. Control flow and frame (0x454) now agree. Left: stack layout (game cols/tex/pts at 0x360/0x3E0/0x420, top of frame; ours 0x80..0x180), ECX/EDX roles in the loop, and the convention (R11 from two holders, see rules; worth 13 points: 885 with both removed).
+0x461C0 | NONMATCHING | 1702 -> 1702 | DrawScreenBlur (render/render_023). Investigated p EAX->EDI only. The game body writes EDI nowhere but the copy (0x461EA). An aligned driver caller (`and esp,-8`, as 0x1AE340) changed nothing, so it was reverted. No source change.
+0x4C390 | NONMATCHING | 1107 -> 1050 | CB3HUDBoostBar::Animate (render/C_vt_003AB368). The premise was stale: ours IS 2x unrolled (mov ecx,2). The per-particle stores were in the wrong order. The game stores time first, then pos[0..3] (0x4C536..0x4C54A), and spills t before vx. Left: walked-pointer bias (game esi+0x2CC, ours esi+0x2A4), the -15.7 fmul scheduling, loop-head padding.
+
+Progress check: progress.py --no-map run on game/game_010, render/C_vt_003AB368 and render/render_023. Total 3333 matched before and after. Per-file results in build/progress.json are identical to build/agent_esc477/progress_before.json: no MATCH lost, no status change.
+
+Behaviour fixes / findings (XBE addresses):
+- 0x5CA10 GAME BUG, reproduced on purpose: for 0.48 <= t0 < 0.51 <= t1 the game sets n = 6 but never writes the end pair's colours cols[4]/cols[5] (path 0x5D7B2..0x5DB2B; no store to [esp+0x3a0]/[esp+0x3b0]). That pair draws with stale stack colours left by an earlier quad. The old draft computed GradientAt(t1) there, which differs silently from the game. The rewrite keeps the game's form, with a "GAME BUG (kept for matching)" comment. A port may want to fill in Lerp(s2, s3, (t1-0.51)*2.0408163) there.
+- 0x5CA10: style values other than 1-3 leave the four stops uninitialised in the game (switch with no default, 0x5CA77..0x5CB08). Reproduced.
+- No other behaviour differences found. The colours per point pair, the clamps (MaxF 0 / MinF 1), the cut factors and the uv lerps agree with the game.
+
+New rules (docs/RULES.md bullet "esc477"; docs/research/ltcg-matching.md section "esc477"):
+- One asm-Lerp result copied into two slots as four dword moves plus one movaps, both read from the Lerp's result slot = `cols[k] = Lerp(..); cols[k+1] = cols[k];`. A named `CVec4 a` copied twice gives two movaps (1072 -> 901 together with the dot-product operand order).
+- The asm Lerp spills its pointer locals in their declaration order. vec4.h's Lerp declares pb first. The game here spills a to the lower slot, so use a file-local LerpAB with pa first (901 -> 898).
+- A 3-register callee that keeps a stack parameter can have TWO R11 holders (the driver's CVec4 AND the real caller's CVec2 locals passed by address). Removing either one alone changes nothing; remove both in a scratch build before ruling R11 out (0x5CA10: SAME and 885 with both removed).
+- Before chasing "the game unrolls, ours doesn't", check ours for `mov ecx,2`. Animate was already unrolled; the store order inside the iteration was what differed.
+
+Split corrections: none.
+
+Merge items: none. No shared header changed. LerpSpillA (a copy of C_vt_003AB500's) and LerpAB are file-local statics in game_010.cpp. Candidate for a later consolidation: LerpSpillA now exists in two TUs (C_vt_003AB500.cpp, game_010.cpp), and LerpAB (pa-first pointer locals) could join them in vec4.h as named variants.
+
+symbols.csv rows: none new. 0x5CA10, 0x3FFA80 and 0x3FFB40 are already present.
+
+Permuter candidates: 0x5CA10 (898) is now mostly slots and copy registers (247 operand, 221 stack-slot, 73 regalloc; 37 extra / 32 missing, which are scheduling). The control flow is right, but the slot layout is unlikely to yield to the permuter. 0x4C390 (1050): not yet.
+
+Leads for the next agent:
+- 0x5CA10: the array placement. Try a struct { CVec4 cols[8]; CVec2 tex[8]; CVec2 pts[8]; } (the game's order is contiguous, cols lowest), or declare the arrays inside the do-loop body. The game also reuses the first split's c2-c0 / c3-c1 / uv differences in the second split (CSE, 0x5D41C..0x5D51E); ours recomputes some.
+- 0x5CA10 conv: PromptDrawA 0x5AC20 is the second R11 holder (CVec2 dir/span passed by address), the esc19 open question. Fixing it would also help DrawFadeQuads 0x5DD40 (same symptom in its note).
+- 0x461C0: find what makes the game copy p into EDI. Candidates: inline asm that names EDI in the original body (none visible), or a second caller removed by LTCG. A tryable lead: compile a mini case (target + _ftol2/_CIpow stand-ins + an aligned caller that keeps p in EDI for a second EDI-direct callee).
+
+Files changed:
+- src/game/game_010.cpp (0x5CA10 rewritten; GradientAt removed; LerpSpillA and LerpAB file-local helpers added; annotation)
+- src/render/C_vt_003AB368.cpp (0x4C390 burst-loop store order, t declared first; annotation)
+- docs/RULES.md (one esc477 bullet, appended)
+- docs/research/ltcg-matching.md (section "esc477", appended)
+- harness/render/render_023.drv.cpp and harness/game/game_010.drv.cpp: edited for experiments and restored to their original content (no net change)
+Scratch: build/agent_esc477/ (disassembly dumps, g010_exp.cpp / drv_exp.cpp R11 experiment, diffs, progress logs)

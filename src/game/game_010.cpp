@@ -259,75 +259,172 @@ void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, co
                          const CVec4 *colours);
 extern CVec4 g_promptPalette[3][4];     // 0x003FFA80 (placeholder; three styles of four colour stops)
 
-// Colour stop `t` (0..1) of a four-stop gradient: A->B up to 0.48, B->C up to 0.51, C->D after.
-static __forceinline CVec4 GradientAt(const CVec4 *stop, float t)
+// HAND-ASM: the asm Lerp with only `a` through a pointer local and `b` named directly in the asm
+// (C_vt_003AB500's LerpSpillA, esc380): DrawGradientQuads' palette fade spills `a`
+// (`mov [esp+0x1c],eax; mov esi,[esp+0x1c]`) and loads the constant white as `mov edi,imm`.
+static __forceinline CVec4 LerpSpillA(const CVec4 &a, const CVec4 &b, float t)
 {
-    if (t < 0.48f)
-        return LerpDirect(stop[0], stop[1], t * 2.0833335f);
-    if (t < 0.51f)
-        return LerpDirect(stop[1], stop[2], (t - 0.48f) * 33.333332f);
-    return LerpDirect(stop[2], stop[3], (t - 0.51f) * 2.0408163f);
+#if defined(_M_IX86)
+    const CVec4 *pa = &a;
+    CVec4 r;
+    __asm
+    {
+        mov     esi, pa
+        mov     edi, b
+        movaps  xmm0, [edi]
+        subps   xmm0, [esi]
+        movss   xmm1, t
+        shufps  xmm1, xmm1, 0
+        mulps   xmm0, xmm1
+        addps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    return Lerp(a, b, t);
+#endif
 }
 
-// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING first build only, not compared line by line; the original is a 0xFFC-byte function with a 0x454 frame that builds the clipped strips through shared tails (0x5DC3A/0x5DC48/0x5DC55) and inlined Lerps; this is a straight-line rewrite of the same behaviour; tried: one build only)
+// HAND-ASM: core/vec4.h's Lerp (both addresses through pointer locals) with `pa` declared before `pb`:
+// DrawGradientQuads spills a to [esp+0x10] and b to [esp+0x14] (vec4.h's order gives the reverse).
+static __forceinline CVec4 LerpAB(const CVec4 &a, const CVec4 &b, float t)
+{
+#if defined(_M_IX86)
+    const CVec4 *pa = &a;
+    const CVec4 *pb = &b;
+    CVec4 r;
+    __asm
+    {
+        mov     esi, pa
+        mov     edi, pb
+        movaps  xmm0, [edi]
+        subps   xmm0, [esi]
+        movss   xmm1, t
+        shufps  xmm1, xmm1, 0
+        mulps   xmm0, xmm1
+        addps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    return Lerp(a, b, t);
+#endif
+}
+
+// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING esc477 2155 -> 898: rewritten from the disassembly: stops copied by `switch (style)` into four CVec4 locals, faded with the LerpSpillA asm form, the six t0/t1 cases as nested ifs with CVec2-operator split points, `cols[k] = LerpAB(..); cols[k+1] = cols[k];` (the game's dword copy + movaps copy), n = 4/6/8 and the shared end-pair tail; same control flow and frame 0x454 now; left: stack-slot layout (game puts cols/tex/pts at the top of the frame, 0x360/0x3E0/0x420, and the hot scalars low; ours puts the arrays at 0x80..0x180: neither block nor function scope moves them), ECX/EDX roles in the loop (game ECX = corner pointer, EDX = copy-out temp, corners-uvs spilled at [esp+0x1c]; ours keeps it in EDX), and the convention: game dir=EAX span=ECX uvs=EDX, ours dir on the stack = R11 from TWO callers' forced-alignment objects (PromptDrawA's CVec2 locals passed by address, the esc19 open question, and the driver's CVec4 in CallGradient): with both removed (build/agent_esc477 experiment) conv is SAME and the score 885; tried: arrays at function scope (935), a `float tt = t` copy in LerpSpillA (same))
 // Draw a run of quads (corner pairs, six corners apiece) whose colour follows a four-stop gradient
 // along an axis (dir=EAX, span=ECX, uvs=EDX, the rest on the stack); a quad that crosses the stops at
 // 0.48 or 0.51 is cut into up to four strips, each pair of points with its own colour.
 void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, const CVec4 *base,
                        const CVec2 *origin, const CVec2 *corners, int count, int style, float fade)
 {
-    float inv = 1.0f / (span->y * dir->x - span->x * dir->y);
-    CVec2 axis(inv * (0.0f - dir->y), dir->x * inv);
-    const CVec4 *src = g_promptPalette[0];
-    if (style == 1)
-        src = g_promptPalette[0];
-    else if (style == 2)
-        src = g_promptPalette[1];
-    else if (style == 3)
-        src = g_promptPalette[2];
-    CVec4 stop[4];
-    for (int i = 0; i < 4; i++)
-        stop[i] = LerpDirect(src[i], g_colourWhite, fade) * *base;
-    if (count < 4)
-        return;
-    int n = (count + 2) / 6;
-    for (int q = 0; q < n; q++, corners += 6, uvs += 6) {
-        float t0 = corners[0].y * axis.y + corners[0].x * axis.x;
-        if (t0 <= 0.0f)
-            t0 = 0.0f;
-        float t1 = corners[2].y * axis.y + corners[2].x * axis.x;
-        if (t1 >= 1.0f)
-            t1 = 1.0f;
-        // Draw2DColouredVerts takes one colour per point (DrawBoostGlow 0x4B4D0 passes 4 points and 4
-        // colours), so both points of a pair get the pair's colour (mvploop44: with one colour per pair
-        // the lower half of "GO" read past the stops and came out green).
-        CVec2 pts[10], tex[10];
-        CVec4 cols[10];
-        int pairs = 0;
-        pts[0] = corners[0]; pts[1] = corners[1];
-        tex[0] = uvs[0]; tex[1] = uvs[1];
-        cols[0] = GradientAt(stop, t0);
-        cols[1] = cols[0];
-        pairs++;
-        static const float cuts[2] = { 0.48f, 0.51f };
-        for (int k = 0; k < 2; k++) {
-            if (t0 < cuts[k] && cuts[k] <= t1) {
-                float f = (cuts[k] - t0) / (t1 - t0);
-                pts[pairs * 2] = corners[0] + (corners[2] - corners[0]) * f;
-                pts[pairs * 2 + 1] = corners[1] + (corners[3] - corners[1]) * f;
-                tex[pairs * 2] = uvs[0] + (uvs[2] - uvs[0]) * f;
-                tex[pairs * 2 + 1] = uvs[1] + (uvs[3] - uvs[1]) * f;
-                cols[pairs * 2] = stop[k + 1];
-                cols[pairs * 2 + 1] = stop[k + 1];
-                pairs++;
+    float dx = dir->x;
+    float inv = 1.0f / (span->y * dx - span->x * dir->y);
+    CVec2 axis(inv * (0.0f - dir->y), dx * inv);
+    // The four colour stops (A at 0, B at 0.48, C at 0.51, D at 1). Any other style leaves them unset.
+    CVec4 s0, s1, s2, s3;
+    switch (style) {
+    case 1:
+        s0 = g_promptPalette[0][0]; s1 = g_promptPalette[0][1];
+        s2 = g_promptPalette[0][2]; s3 = g_promptPalette[0][3];
+        break;
+    case 2:
+        s0 = g_promptPalette[1][0]; s1 = g_promptPalette[1][1];
+        s2 = g_promptPalette[1][2]; s3 = g_promptPalette[1][3];
+        break;
+    case 3:
+        s0 = g_promptPalette[2][0]; s1 = g_promptPalette[2][1];
+        s2 = g_promptPalette[2][2]; s3 = g_promptPalette[2][3];
+        break;
+    }
+    s0 = LerpSpillA(s0, g_colourWhite, fade) * *base;
+    s1 = LerpSpillA(s1, g_colourWhite, fade) * *base;
+    s2 = LerpSpillA(s2, g_colourWhite, fade) * *base;
+    s3 = LerpSpillA(s3, g_colourWhite, fade) * *base;
+    if (count >= 4) {
+        // Draw2DColouredVerts takes one colour per point, so both points of a pair get the pair's
+        // colour (mvploop44: with one colour per pair the lower half of "GO" came out green).
+        CVec4 cols[8];
+        CVec2 tex[8];
+        CVec2 pts[8];
+        const CVec2 *c = corners;
+        const CVec2 *uv = uvs;
+        unsigned q = (unsigned)(count + 2) / 6;
+        do {
+            float t0 = MaxF(axis.y * c[0].y + c[0].x * axis.x, 0.0f);
+            float t1 = MinF(axis.y * c[2].y + c[2].x * axis.x, 1.0f);
+            int n;
+            if (t0 < 0.48f) {
+                cols[0] = LerpAB(s0, s1, t0 * 2.0833335f);
+                cols[1] = cols[0];
+                if (t1 < 0.48f) {
+                    cols[2] = LerpAB(s0, s1, t1 * 2.0833335f);
+                    cols[3] = cols[2];
+                    n = 4;
+                } else {
+                    cols[2] = s1;
+                    cols[3] = s1;
+                    float f = (0.48f - t0) / (t1 - t0);
+                    pts[2] = c[0] + (c[2] - c[0]) * f;
+                    pts[3] = c[1] + (c[3] - c[1]) * f;
+                    tex[2] = uv[0] + (uv[2] - uv[0]) * f;
+                    tex[3] = uv[1] + (uv[3] - uv[1]) * f;
+                    if (t1 < 0.51f) {
+                        cols[4] = LerpAB(s1, s2, (t1 - 0.48f) * 33.333332f);
+                        cols[5] = cols[4];
+                        n = 6;
+                    } else {
+                        cols[4] = s2;
+                        cols[5] = s2;
+                        float g = (0.51f - t0) / (t1 - t0);
+                        pts[4] = c[0] + (c[2] - c[0]) * g;
+                        pts[5] = c[1] + (c[3] - c[1]) * g;
+                        tex[4] = uv[0] + (uv[2] - uv[0]) * g;
+                        tex[5] = uv[1] + (uv[3] - uv[1]) * g;
+                        cols[6] = LerpAB(s2, s3, (t1 - 0.51f) * 2.0408163f);
+                        cols[7] = cols[6];
+                        n = 8;
+                    }
+                }
+            } else if (t0 < 0.51f) {
+                cols[0] = LerpAB(s1, s2, (t0 - 0.48f) * 33.333332f);
+                cols[1] = cols[0];
+                if (t1 < 0.51f) {
+                    cols[2] = LerpAB(s1, s2, (t1 - 0.48f) * 33.333332f);
+                    cols[3] = cols[2];
+                    n = 4;
+                } else {
+                    cols[2] = s2;
+                    cols[3] = s2;
+                    float f = (0.51f - t0) / (t1 - t0);
+                    pts[2] = c[0] + (c[2] - c[0]) * f;
+                    pts[3] = c[1] + (c[3] - c[1]) * f;
+                    tex[2] = uv[0] + (uv[2] - uv[0]) * f;
+                    tex[3] = uv[1] + (uv[3] - uv[1]) * f;
+                    // GAME BUG (kept for matching): the end pair's colour (cols[4], cols[5]) is never
+                    // set on this path (0x5D7B2..0x5DB2B: n = 6 with no store to [esp+0x3a0]/[0x3b0]),
+                    // so it draws with whatever an earlier quad left there.
+                    n = 6;
+                }
+            } else {
+                cols[0] = LerpAB(s2, s3, (t0 - 0.51f) * 2.0408163f);
+                cols[1] = cols[0];
+                cols[2] = LerpAB(s2, s3, (t1 - 0.51f) * 2.0408163f);
+                cols[3] = cols[2];
+                n = 4;
             }
-        }
-        pts[pairs * 2] = corners[2]; pts[pairs * 2 + 1] = corners[3];
-        tex[pairs * 2] = uvs[2]; tex[pairs * 2 + 1] = uvs[3];
-        cols[pairs * 2] = GradientAt(stop, t1);
-        cols[pairs * 2 + 1] = cols[pairs * 2];
-        pairs++;
-        Draw2DColouredVerts(origin, pts, pairs * 2, tex, cols);
+            pts[0] = c[0];
+            pts[1] = c[1];
+            tex[0] = uv[0];
+            tex[1] = uv[1];
+            pts[n - 2] = c[2];
+            pts[n - 1] = c[3];
+            tex[n - 2] = uv[2];
+            tex[n - 1] = uv[3];
+            Draw2DColouredVerts(origin, pts, n, tex, cols);
+            c += 6;
+            uv += 6;
+        } while (--q != 0);
     }
 }
 
