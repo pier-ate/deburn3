@@ -60,7 +60,7 @@ void CVtCar::Func_106D00(float dt)
             m_E0 -= upComponent;
         }
     }
-    ((CVehicle *)this)->Func_109560(*(int *)&dt);
+    ((CVehicle *)this)->Func_109560(dt);
     if (m_2BA == 1) {
         CVec4 offset;
         offset = TransformDirection(*m_matrix, m_260);

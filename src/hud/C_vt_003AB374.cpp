@@ -14,7 +14,7 @@ static CVec2 s_bottomSize(kScreenWidth, kScreenHeight * 0.125f);    // 0x0054F7B
 static CVec2 s_promptPos(kScreenWidth - 30.0f, kScreenHeight * 0.875f - 16.0f);   // 0x0054F7A0
 static CVec2 s_lineSize(kScreenWidth, 2.0f);                        // 0x003FD170
 
-void Draw2DSprite(CHudSprite *spr, void *ctx);                      // 0x001C1930
+// Draw2DSprite 0x001C1930: frontend/fespritecore.h (via hud/hudwidget.h), stored through HudDrawFn.
 
 // FUNCTION: 0x000509b0  (NONMATCHING the game computes pool+2 early and spills it to the push-ecx slot, ours rematerialises `lea eax,[ebx+2]` at the last Alloc; flag-store regs differ; tried: promptPool local, late m_progress, pools record pointer, promptPool-2 index; suspect: spill/remat heuristic, maybe a real Alloc callee body; best score 7. Driver now calls Init from an aligned provider as 0x53300 does: that removed the and-esp frame; esc123 (score 15) also tried: promptPool local at the top / after m_progress, a CHudPoolRec* for the flag store, a bar-pool copy, a `const int &` inline helper for the prompt Alloc, an array local, short pool, m_poolId re-read per call (76), the real 0x1C6850 Alloc body as the stand-in: all 15 or worse; esc156: a second aligned driver site (the game's 0x5332F and 0x53372 pass the same constants (0, 0, 6), esi = 0x3FF2C8): unchanged at 15)
 bool CLetterboxWidget::Init(int player, int anchor, int flags)
@@ -77,12 +77,12 @@ void CLetterboxWidget::Rebuild(int mode)
         black.y = 0.0f;
         black.z = 0.0f;
         top->colour = black;
-        top->draw = Draw2DSprite;
+        top->draw = (HudDrawFn)Draw2DSprite;
         CHudSprite *bottom = m_bottomBar;
         bottom->pos = s_bottomPos - s_bottomSize * CVec2(0.0f, 0.0f);
         bottom->size = s_bottomSize;
         bottom->colour = black;
-        bottom->draw = Draw2DSprite;
+        bottom->draw = (HudDrawFn)Draw2DSprite;
     }
 
     // The glowing edge lines: a blue-white centre fading to black at the outer quarters.
@@ -126,7 +126,7 @@ void CLetterboxWidget::Rebuild(int mode)
     prompt->pos = s_promptPos - CVec2(0.0f, 0.0f);
     prompt->size = CVec2(1.0f, 1.0f);
     prompt->colour = clear;
-    prompt->draw = Draw2DSprite;
+    prompt->draw = (HudDrawFn)Draw2DSprite;
     view->pools[pool].flags = 1;
 }
 

@@ -87,7 +87,8 @@ extern CVec4 g_feColourSelected;        // 0x00557890
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
-extern SCellCb g_fe_467760[];           // 0x00467760 (callbacks of the board's cells: draw, size, record)
+// g_fe_467760 0x00467760 (SFeStep[9][5], the board's cell callbacks): frontend/online/screens_C_vt_003ABF04.h
+// (esc491: was `SCellCb g_fe_467760[]` here, a third mangling in the full link).
 extern UTF16 g_fe_467AB4[];             // 0x00467AB4 (the score cell's text)
 extern float g_fe_56AA20, g_fe_56AA44, g_fe_56AA74, g_fe_56AA6C;    // 0x0056AA20 / 44 / 74 / 6C (board box metrics)
 struct SResultStyle                     // 0x56D660 (read) / 0x56D730 (written): the ABF04 SFeStyle
@@ -161,9 +162,9 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
         g_fe_56C850[0][2].m_20 = g_feColourSelected;
         // (game 0x75B9F: the pair goes through a CVec2 temporary, `movss [t]; mov r,[t]` copy-outs: esc451)
         *(CVec2 *)&g_fe_56C850[0][2].m_30 = CVec2(1.0f, 0.5f);
-        g_fe_467760[2].draw = (void *)DrawFeCellFitB;
-        g_fe_467760[2].size = (void *)FeDrawCellText;
-        g_fe_467760[2].rec = &g_fe_56C850[0][2];
+        g_fe_467760[0][2].a = (int)DrawFeCellFitB;
+        g_fe_467760[0][2].b = (int)FeDrawCellText;
+        g_fe_467760[0][2].c = (int)&g_fe_56C850[0][2];
     }
     if (0) {
     withName:
@@ -180,9 +181,9 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
         g_fe_56D730.m_10 = 1.0f;
         g_fe_56D730.m_14 = 0.5f;
         g_fe_56D730.text = g_fe_467AB4;
-        g_fe_467760[2].draw = (void *)DrawPromptText;
-        g_fe_467760[2].size = (void *)FeTextBoxSize;
-        g_fe_467760[2].rec = (CFeTextRecord *)&g_fe_56D730;
+        g_fe_467760[0][2].a = (int)DrawPromptText;
+        g_fe_467760[0][2].b = (int)FeTextBoxSize;
+        g_fe_467760[0][2].c = (int)&g_fe_56D730;
     }
     *(CVec2 *)((char *)screen + 0x08) = CVec2(g_fe_56AA20, g_fe_56AA44);
     *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);

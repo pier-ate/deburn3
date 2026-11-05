@@ -107,7 +107,7 @@ bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, 
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[15] = 3; }
 // The board tables 0x96BA0 fills (owned by other TUs).
 struct SFeCell { float a; float b; bool c; };
-struct SFeStep { int a; int b; int c; };
+// SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
 SFeCell g_fe_467980[14];
 SFeStep g_fe_467760[9][5];
 CFeTextRecord g_fe_56C850[9][5];

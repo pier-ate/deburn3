@@ -33,6 +33,12 @@ void BoardShow2();                                      // 0x8AFF0 (no arguments
 extern char g_fe_56D810[0x20];                          // 0x0056D810 (placeholder: text box constants)
 extern char g_fe_467738[16];                            // 0x00467738
 
+// 0x00467760: the results board's cell callbacks, 9 rows x 5 columns of {draw, size, record} (InitBoardLayout's
+// grid->steps; filled by C_vt_003ABF04/ABF84, screens_008/026/030). esc491: one type for every user (the full
+// link had three manglings: SFeStep[5], SFeStep026[5], SCellCb*).
+struct SFeStep { int a; int b; int c; };                // 12 bytes: a = draw, b = size, c = record
+extern SFeStep g_fe_467760[9][5];                       // 0x00467760
+
 // 0x8A700 (ret 0xC): formats the number `value + 1` into dst using text `textId` as the format.
 void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value);
 

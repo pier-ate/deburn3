@@ -1,0 +1,102 @@
+esc491 report (full-link declaration consistency + .cpp data stand-ins), 2026-11-06
+Scratch: build/agent_esc491/ (cmp.py = harness progress compare vs progress_before.json; lcmp.py = ltcgfull.json
+per-function compare; abtest.py = rebuild C_vt_003B1108's ltcgfull object with the old int-view call; trycomp.py /
+tryretry.py = compile-check generated stand-ins; ltcgfull_{cpp,nocpp,ab_old,final,cppnoesc}.log/.json = the runs).
+
+va | size | result | attempts | note
+0x1C1930 Draw2DSprite | - | decl fixed | 1 | one declaration in fespritecore.h; hud TU casts to HudDrawFn
+0x109560 Func_109560  | - | decl fixed | 2 | int view removed; 0x106D00 harness MATCH kept, full link differs (below)
+0x467760 g_fe_467760  | - | decl fixed | 2 | SFeStep[9][5] in screens_C_vt_003ABF04.h for all five users
+0x34C750 D3D_DestroyResource | - | not changed | 0 | render_006.cpp belongs to the concurrent agent: merge item
+Harness: progress.py per changed TU (C_vt_003AB374, C_vt_003B1108, C_vt_003ABF84, C_vt_003ABF04, screens_030,
+screens_026, screens_008) vs build/agent_esc491/progress_before.json: lost 0, gained 0
+(hud 0/3, vehicle C_vt_003B1108 unchanged, ABF84 3/6, ABF04 18/21, screens_030 0/3, screens_026 19/24, screens_008 3/5).
+
+ITEM 1 Draw2DSprite: include/frontend/fespritecore.h now declares `void Draw2DSprite(CFeSprite *, void *)` (moved from
+frontend/C_vt_003AB5D8.h, which includes fespritecore.h; hud/hudwidget.h includes it too). src/hud/C_vt_003AB374.cpp:
+local `(CHudSprite *)` prototype removed, the three stores are `(HudDrawFn)Draw2DSprite`. The harness stand-in
+(harness/hud/C_vt_003AB374.standins.cpp) now defines the CFeSprite one. CHudSprite and CFeSprite are two views of
+the same pool node (pos/size/colour, draw at +0x3C); no inheritance between them, so the cast is the right tool.
+
+ITEM 2 Func_109560: game call site 0x106E5F `mov edx,[ebp+8]; push edx` = a plain float copy of dt (no conversion).
+C_vt_003B1108.cpp:63 now calls `Func_109560(dt)`; the int declaration in vehiclesim.h and its harness stand-in
+(C_vt_003B1108.standins.cpp) are gone. NOTE: the vehiclesim.h edit was committed with esc490's landing (18f02094)
+since that agent shared the file. Harness 0x106D00 stays MATCH (esc53's loss does not reproduce any more).
+Full link: 0x106D00 now differs (A/B, same objects: int call 2850, float call 2849, only 0x106D00): the game sets
+`mov ecx, esi` before the call (thiscall), ours `push esi`: our whole-program link gives 0x109560 a stack `this`. The
+harness pins thiscall with an address escape (g_esc109560) the game does not have. Left as an open full-link item
+(0x109560 is NONMATCHING 6; the game keeps this in EBX there). Kept the fix: the int view was an unresolvable symbol.
+
+ITEM 3 g_fe_467760: `struct SFeStep { int a, b, c; }` + `extern SFeStep g_fe_467760[9][5]` in
+include/frontend/online/screens_C_vt_003ABF04.h. Removed local copies: C_vt_003ABF84.cpp, C_vt_003ABF04.cpp,
+screens_030.cpp (SFeStep), screens_026.cpp (SFeStep026), screens_008.cpp (`SCellCb g_fe_467760[]`, uses rewritten
+as `[0][2].a/.b/.c = (int)...`). Harness definitions retyped/deduplicated: C_vt_003ABF84.refresh.cpp,
+C_vt_003ABF04.drv.cpp, screens_030.drv.cpp, screens_008.layout.cpp (SCellCb[45] -> SFeStep[9][5]),
+screens_026.a4slot2.cpp. D3D_DestroyResource: not changed (see merge items).
+
+ITEM 4 ltcgfull data stand-ins for .cpp-declared externs (tools/datadefs.py standin(cpp=True) + _cpp_chunks /
+_cpp_context; tools/ltcgfull.py --no-cpp-standins, _retry_standin). One generated TU per declaring .cpp
+(standin_cpp_*.cpp) = that .cpp's declarations (includes, #define/#if, local struct/class/union/enum bodies without
+trailing declarators, typedefs, externs, integral consts) + the definitions; best-fitting declaration per mangled
+name; a TU naming an incomplete type is retried without those definitions. Header path unchanged.
+Not exported by default (env DATADEFS_CPP_ESCAPE=1 exports the address_taken_data set like the header ones).
+Numbers (same objects, current tree):
+  no .cpp stand-ins (--no-cpp-standins):        2849/4250
+  .cpp stand-ins, not exported (DEFAULT, final): 2848/4250  (-2 score.cpp 0x190430 0x192320, +1 C_vt_003AB540 0xC1630)
+  .cpp stand-ins, exported (DATADEFS_CPP_ESCAPE): 2842/4250 (-24 +17; profile_001 +6)
+  esc489 reference (old int call):              2850/4250
+  stand-ins: 1931 definitions (541 header + ~1390 .cpp) in 290 TUs; 9 header TUs still fail to compile alone, all .cpp TUs compile.
+Unresolved after: 1000 distinct (was 2816): 714 data = 324 header-declared (const / [] / several forms / the 9
+headers), 264 .cpp unknown bound [], 75 no single-line extern (static members, multi-line), 45 .cpp const (need real
+initialiser), 6 other; 286 code (undecompiled vtable slots and callbacks, RW, XDK internals: esc489's class c).
+
+BEHAVIOUR FIXES: none.
+
+MERGE ITEMS
+1. src/render/render_006.cpp:270 declares `D3D_DestroyResource(void *)`; render2d_006.cpp:705 and radialblur.cpp:798
+   use `(D3DResource *)`. Change render_006 to `D3DResource *` (cast at :400) when its owner is done; better one
+   declaration in a D3D-internals header.
+2. Shared headers changed (layout-preserving, declarations only): include/frontend/fespritecore.h (+Draw2DSprite),
+   include/frontend/C_vt_003AB5D8.h (-Draw2DSprite, now via fespritecore.h), include/frontend/online/
+   screens_C_vt_003ABF04.h (+SFeStep, +g_fe_467760), include/vehicle/vehiclesim.h (-Func_109560(int); already committed
+   in esc490). All src compiles in ltcgfull (0 failures); harness includers with a conflicting local definition were
+   all fixed (grep for `struct SFeStep`, `g_fe_467760`, `Draw2DSprite(` over harness/).
+3. Full link: 0x106D00 differs because 0x109560 gets a stack `this` in ltcgfull (game: thiscall, ECX). Needs the
+   cause in 0x109560 / its callers; the harness escape g_esc109560 hides it.
+4. screens_008.cpp `SCellCb g_fe_46779C[8][5]` is &g_fe_467760[1][0] under a second name (aliasing differs from the
+   game's single object); not changed (would touch 0x75... codegen; worth one try by the owner).
+5. ltcgfull: a measured deny list for the .cpp stand-ins (esc14 method, like config/data_noescape.csv) would keep
+   the 17 gains of the exported mode without its 24 losses.
+
+NEW RULES: docs/RULES.md bullet (esc491); ltcg-matching.md section "esc491"; final-link.md section "esc491".
+
+SYMBOLS.CSV: no new addresses.
+
+FILES CHANGED (mine)
+include/frontend/fespritecore.h
+include/frontend/C_vt_003AB5D8.h
+include/frontend/online/screens_C_vt_003ABF04.h
+include/vehicle/vehiclesim.h (already committed with esc490)
+src/hud/C_vt_003AB374.cpp
+src/vehicle/C_vt_003B1108.cpp
+src/frontend/online/C_vt_003ABF84.cpp
+src/frontend/screens/C_vt_003ABF04.cpp
+src/frontend/screens/screens_008.cpp
+src/frontend/screens/screens_026.cpp
+src/frontend/screens/screens_030.cpp
+harness/hud/C_vt_003AB374.standins.cpp
+harness/vehicle/C_vt_003B1108.standins.cpp
+harness/frontend/online/C_vt_003ABF84.refresh.cpp
+harness/frontend/screens/C_vt_003ABF04.drv.cpp
+harness/frontend/screens/screens_008.layout.cpp
+harness/frontend/screens/screens_026.a4slot2.cpp
+harness/frontend/screens/screens_030.drv.cpp
+tools/datadefs.py
+tools/ltcgfull.py
+docs/RULES.md
+docs/research/ltcg-matching.md
+docs/research/final-link.md
+NOT mine (modified by others, untouched): src/render/render_006.cpp, harness/render/water.d3d.cpp,
+docs/research/frontend-widgets-questions.md, harness/frontend/screens/C_vt_003AC014.drv.cpp.
+Note: build/ltcgfull/ now holds the final default run (2848); build/ltcgfull/obj/vehicle__C_vt_003B1108.obj was rebuilt
+from the current source after the A/B.

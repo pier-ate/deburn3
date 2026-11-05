@@ -43,7 +43,7 @@ unsigned short *g_feTextHeap;
 char g_fe_467738[16];
 // 0x8A0E0's tables (defined here: the layouts are in src/frontend/screens/C_vt_003ABF04.cpp).
 struct SFeCell { float a; float b; bool c; };
-struct SFeStep { int a; int b; int c; };
+// SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
 struct SFeStyle { CVec4 colour; CVec2 a; CVec2 b; float size; CFont *f; int m28, m2c, m30; };
 char g_fe_468678[64] = { 1 };
 char g_gapB[64] = { 1 };

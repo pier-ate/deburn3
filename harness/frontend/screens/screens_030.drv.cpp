@@ -14,7 +14,7 @@ CRaceState g_raceState;
 char g_fe_56D810[0x20];
 char g_fe_467738[16];
 struct SFeCell { float a; float b; bool c; };
-struct SFeStep { int a; int b; int c; };
+// SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
 SFeCell g_fe_467980[14];
 SFeStep g_fe_467760[9][5];
 CFeTextRecord g_fe_56D850;

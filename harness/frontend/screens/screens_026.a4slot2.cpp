@@ -20,8 +20,7 @@ char g_fe_56D810[0x20];
 CVec4 g_feColourSelected, g_feCaptionColour;
 CFeTextRecord g_fe_56D850;
 CFeTextRecord g_fe_56C850[9][5];
-struct SFeStep026 { int a; int b; int c; };
-SFeStep026 g_fe_467760[9][5];
+SFeStep g_fe_467760[9][5];              // esc491: the shared type (frontend/online/screens_C_vt_003ABF04.h)
 UTF16 g_fe_467A28[9][5][35];
 UTF16 g_minusSign = '-';
 void *volatile g_a4Escape[] = { &g_widgetMgr.m_w49D0.m_active, g_fe_56D810, &g_feCaptionColour, &g_fe_56D850, g_fe_56C850, g_fe_467760,

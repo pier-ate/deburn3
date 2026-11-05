@@ -96,7 +96,7 @@ UTF16 g_fe_467AB4[40];
 struct SResultStyle { CVec4 colour; float m_10, m_14, m_18, m_1c, m_20, m_24; const UTF16 *text; float m_2c, m_30; };
 SResultStyle g_fe_56D660, g_fe_56D730;
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
-SCellCb g_fe_467760[45];
+SFeStep g_fe_467760[9][5];             // esc491: the shared type (frontend/online/screens_C_vt_003ABF04.h)
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56D660
 // esc329: re-escaped g_fe_56D890 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_lyEscape[] = { &g_fe_467AB4, &g_fe_56D730, g_fe_467760, &g_numLocalRacers,

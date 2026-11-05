@@ -7,7 +7,7 @@
 // The matched front-end copy of 0xB52A0 (CFeBarSprite::Setup).
 #include "../../src/frontend/widgets/widgets_001.cpp"
 
-void Draw2DSprite(CHudSprite *spr, void *ctx) { spr->v = 5.0f; }
+void Draw2DSprite(CFeSprite *spr, void *ctx) { spr->time = 5.0f; }   // esc491: the real (CFeSprite *) name
 
 // ---- 0x4E300 CB3HUDComponent::SetVisible (this=EDI, show on the stack, ret 4): the body of hudsigns.cpp.
 void CB3HUDComponent::SetVisible(bool show)

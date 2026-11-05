@@ -50,16 +50,8 @@ void CVtCar::Func_109EA0()
 
 // (0x109270 is defined in src/vehicle/C_vt_003B1108.cpp now.)
 
-// 0x109560 (this=ECX, one stack argument, ret 4), aligned frame; same shape as harness/vehicle/playercarrumble.standins.cpp.
-static volatile int g_s9560;
-void CVehicle::Func_109560(int a)
-{
-    CONV_STACK(a);
-    ALIGN_NEED();
-    g_s9560 <<= (int)this;
-    g_s9560 += a;
-    g_clob(9);
-}
+// 0x109560: the real float body is in src/vehicle/C_vt_003B1108.cpp (esc491: the int-view stand-in is gone with
+// the int declaration; 0x106D00 calls the real body and stays MATCH).
 
 // 0xFFC80 (v=EAX, this=ESI): the matched body from src/net/C_vt_003AC6E8.cpp (esc225: the old
 // clobber stand-in built as a plain function with a stack slot and no `and esp,-16`; the original is

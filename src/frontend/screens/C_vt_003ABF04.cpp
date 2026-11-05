@@ -58,7 +58,7 @@ void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
 
 // The two text-layout tables of the board (0x56D810 and 0x56D660 / 0x56D870), laid out by 0x8A0E0.
 struct SFeCell { float a; float b; bool c; };           // 12 bytes
-struct SFeStep { int a; int b; int c; };                // 12 bytes
+// SFeStep (12 bytes): frontend/online/screens_C_vt_003ABF04.h
 struct SFeGrid                                          // 0x56D810 (g_fe_56D810 is its first 16 bytes)
 {
     CVec2    size;                                      // +0x00
@@ -81,7 +81,7 @@ struct SFeStyle                                         // 0x56D660 / 0x56D870 (
     int      m_30;                                      // +0x30
 };
 extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, then the extra row of 5)
-extern SFeStep g_fe_467760[9][5];                       // 0x00467760
+// g_fe_467760 0x00467760 (SFeStep[9][5]): frontend/online/screens_C_vt_003ABF04.h
 extern char    g_fe_468678[];                           // 0x00468678
 
 // Link-only (RULES p572, esc227): COnlineScreen3ABF84::Open 0x89FE0 keeps its two member stores ahead of the

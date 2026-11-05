@@ -20,9 +20,8 @@
 
 // The board's tables (defined in C_vt_003ABF04.cpp / the data of 0x8A0E0).
 struct SFeCell { float a; float b; bool c; };           // 12 bytes
-struct SFeStep { int a; int b; int c; };                // 12 bytes
 extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, then the extra row of 5)
-extern SFeStep g_fe_467760[9][5];                       // 0x00467760
+// SFeStep / g_fe_467760 0x00467760: frontend/online/screens_C_vt_003ABF04.h
 extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the record template
 extern CFeTextRecord g_fe_56C850[9];                    // 0x0056C850 the results board records
 extern float g_fe_56E008, g_fe_56DFA0, g_fe_56DDE4, g_fe_56E000;    // 0x0056E008, 0x0056DFA0, 0x0056DDE4, 0x0056E000

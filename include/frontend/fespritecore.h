@@ -44,4 +44,8 @@ struct CFeSprite
                  const unsigned short *text);
 };
 
+// 0x1C1930 (2D library, render2d_005): the plain coloured-quad draw callback. One declaration for the front
+// end and the HUD (esc491: the HUD's `(CHudSprite *, void *)` copy did not resolve in the full link).
+void Draw2DSprite(CFeSprite *spr, void *ctx);
+
 #endif

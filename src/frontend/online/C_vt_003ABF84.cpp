@@ -71,9 +71,8 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);              
 
 // The board's cell and step tables (same layouts as src/frontend/screens/C_vt_003ABF04.cpp).
 struct SFeCell { float a; float b; bool c; };                   // 12 bytes
-struct SFeStep { int a; int b; int c; };                        // 12 bytes
 extern SFeCell g_fe_467980[14];                                 // 0x00467980
-extern SFeStep g_fe_467760[9][5];                               // 0x00467760
+// g_fe_467760 0x00467760 (SFeStep[9][5]): frontend/online/screens_C_vt_003ABF04.h
 extern CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
 extern CVec4 g_feColourSelected;                                // 0x00557890
 extern float g_fe_56E774;                                       // 0x0056E774

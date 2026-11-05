@@ -574,7 +574,123 @@ def address_taken_data(vas):
     return (ltcgfull.address_taken(set(vas) - inside, slots=False) if mode != "containers" else set()) |         (inside if mode != "taken" else set())
 
 
-def standin(path, log=LOG):
+_TYPE_KW = re.compile(r"\s*(struct|class|union|enum)\b")
+_CONST_INT = re.compile(r"\s*(static\s+)?const\s+(unsigned\s+)?(int|short|char|long)\s+\w+\s*=\s*[^,{}]+$")
+
+
+def _cpp_chunks(text):
+    """Split a .cpp into top-level ("pp", line) / ("stmt", text) chunks in source order: comments removed, string
+    and char literals kept but not counted as braces; preprocessor lines are only reported at brace depth 0."""
+    out, buf, depth, i, n, bol = [], [], 0, 0, len(text), True
+    while i < n:
+        c = text[i]
+        if bol and c == "#" and depth == 0:
+            j = i
+            line = []
+            while j < n:
+                if text.startswith("//", j):
+                    while j < n and text[j] != "\n":
+                        j += 1
+                    break
+                if text[j] == "\\" and text[j + 1:j + 2] == "\n":
+                    line.append(" ")
+                    j += 2
+                    continue
+                if text[j] == "\n":
+                    break
+                line.append(text[j])
+                j += 1
+            out.append(("pp", "".join(line).strip()))
+            i = j
+            continue
+        if text.startswith("//", i):
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if text.startswith("/*", i):
+            k = text.find("*/", i + 2)
+            i = n if k < 0 else k + 2
+            buf.append(" ")
+            continue
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            buf.append(text[i:j + 1])
+            i = j + 1
+            bol = False
+            continue
+        if c == "\n":
+            bol = True
+            buf.append(c)
+            i += 1
+            continue
+        if not c.isspace():
+            bol = False
+        buf.append(c)
+        i += 1
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0 and not _TYPE_KW.match("".join(buf)) and not "".join(buf).lstrip().startswith("typedef"):
+                buf = []          # a function body, namespace or extern "C" block: dropped
+        elif c == ";" and depth == 0:
+            out.append(("stmt", "".join(buf).strip()))
+            buf = []
+    return out
+
+
+def _cpp_context(cpp):
+    """The declarations of a src .cpp a stand-in TU needs to spell its types: the preprocessor lines (#include of
+    headers, #define, #if...), local struct/class/union/enum bodies (trailing declarators dropped), typedefs,
+    extern declarations and integral constants, in source order. Function bodies and definitions are left out."""
+    text = open(cpp, encoding="utf-8", errors="replace").read()
+    here = os.path.dirname(cpp)
+    lines = []
+    for kind, s in _cpp_chunks(text):
+        if kind == "pp":
+            m = re.match(r'#\s*include\s*"([^"]+)"', s)
+            if m:
+                if m.group(1).endswith((".cpp", ".c")):
+                    continue          # an included TU would duplicate its definitions
+                local = os.path.join(here, m.group(1))
+                if os.path.exists(local):
+                    s = '#include "%s"' % os.path.abspath(local).replace("\\", "/")
+            elif re.match(r"#\s*pragma\b", s) and not re.match(r"#\s*pragma\s+pack\b", s):
+                continue
+            lines.append(s)
+            continue
+        body = s[:-1].strip() if s.endswith(";") else s
+        if body.startswith("typedef") or body.startswith("extern") and not body.startswith('extern "C" {'):
+            if body.startswith("extern") and "=" in body:
+                continue
+            lines.append(body + ";")
+        elif _TYPE_KW.match(body):
+            k = body.find("{")
+            if k < 0:
+                if re.fullmatch(r"(struct|class|union|enum)\s+\w+", body):
+                    lines.append(body + ";")      # forward declaration
+                continue
+            if not re.fullmatch(r"\s*(struct|class|union|enum)(\s+__declspec\((?:[^()]|\([^()]*\))*\))?(\s+\w+)?"
+                                r"\s*(:[^={]*)?\s*",
+                                body[:k]):
+                continue                          # `struct X g = {...}`: a definition
+            depth, e = 0, -1
+            for j in range(k, len(body)):
+                depth += body[j] == "{"
+                depth -= body[j] == "}"
+                if depth == 0:
+                    e = j
+                    break
+            if e >= 0:
+                lines.append(body[:e + 1] + ";")  # `struct X {...} g_x;`: the type only
+        elif _CONST_INT.match(body):
+            lines.append(body + ";")
+    return lines
+
+
+def standin(path, log=LOG, cpp=True):
     """Write an ltcgfull-only TU (not part of src/) that defines every unresolved data symbol with a header
     declaration and a fixed bound, whether or not its owner TU is known or decompiled. Escaping ones (see
     address_taken_data) are __declspec(dllexport), which LTCG treats like an escaped address. A stand-in for the
@@ -582,9 +698,31 @@ def standin(path, log=LOG):
     unres = unresolved_data(log)
     decls = declarations()
     syms = symbols_csv()
-    items = []
+    items, cpp_items = [], collections.defaultdict(list)
     for mg, (qual, ident, dem, member) in sorted(unres.items()):
         ds = [d for d in decls.get(ident, []) if d["file"].startswith("include/")]
+        if not ds and not member and cpp:
+            # esc491: declared only in src .cpp files (2073 of the 2816 unresolved symbols after esc489). Pick the
+            # declaration whose type names occur in the demangled symbol (two TUs may still disagree: a declaration
+            # mismatch, each mangling gets its own definition), and define it in a TU built from that .cpp's own
+            # declarations (_cpp_context), so local types spell the same mangled name.
+            ds = [d for d in decls.get(ident, []) if d["file"].startswith("src/") and d["file"].endswith(".cpp")
+                  and not re.search(r"\[\s*\]", d["decl"])
+                  and not (re.search(r"\bconst\b", d["spec"]) and "*" not in d["decl"])]
+            def fit(d):
+                names = re.findall(r"[A-Za-z_]\w*", d["spec"] + " " + d["decl"].replace(ident, ""))
+                indirect = "*" in d["decl"] or "[" in d["decl"]      # arrays mangle as pointers (PA...)
+                return (sum(re.search(r"\b" + re.escape(t) + r"\b", dem) is not None for t in names) - len(names)
+                        + (("*" in dem) == indirect))
+            ds.sort(key=lambda d: (-fit(d), d["file"]))
+            if ds:
+                d = ds[0]
+                addr, _ = address_of(ident, decls.get(ident, []), syms)
+                decl = d["decl"].replace(ident, qual, 1) if qual != ident else d["decl"]
+                text = f"{d['spec']} {decl};"
+                if all(t != text for _, t, _ in cpp_items[d["file"]]):   # another mangling of the same one: a mismatch
+                    cpp_items[d["file"]].append((addr, text, mg))
+            continue
         forms = {(re.sub(r"\s+", " ", d["spec"]), re.sub(r"\s+", "", d["decl"])) for d in ds}
         if member or len(forms) != 1 or re.search(r"\[\s*\]", ds[0]["decl"]):
             continue
@@ -594,7 +732,8 @@ def standin(path, log=LOG):
         if re.search(r"\bconst\b", d["spec"]) and "*" not in d["decl"]:
             continue   # a const definition needs its real initialiser (LTCG may fold it): leave it undefined
         items.append((addr, f"{d['spec']} {decl};", d["file"][len("include/"):], mg))
-    esc = set() if os.environ.get("DATADEFS_NOESCAPE") else address_taken_data({i[0] for i in items if i[0]})
+    esc = set() if os.environ.get("DATADEFS_NOESCAPE") else address_taken_data(
+        {i[0] for i in items if i[0]} | {i[0] for its in cpp_items.values() for i in its if i[0]})
     # one TU per declaring header: headers that redefine each other's structs (a merge item) can't share a TU
     os.makedirs(path, exist_ok=True)
     for f in glob.glob(os.path.join(path, "standin_*.cpp")):
@@ -610,7 +749,21 @@ def standin(path, log=LOG):
             lines.append(text + (f"  // {addr:#010x}" if addr else "")
                          + (f'\n#pragma comment(linker, "/EXPORT:{mg},DATA")' if addr in esc else ""))
         open(os.path.join(path, "standin_" + re.sub(r"\W", "_", h) + ".cpp"), "w").write("\n".join(lines) + "\n")
-    return len(items), len([i for i in items if i[0] in esc])
+    for f, its in cpp_items.items():
+        lines = ["// Generated by tools/datadefs.py --standin (esc491): ltcgfull-only data stand-ins for externs declared",
+                 f"// only in {f}; its declarations (not its code) come first so local types mangle the same.",
+                 *_cpp_context(os.path.join(ROOT, f)), ""]
+        for addr, text, mg in its:
+            lines.append(text + (f"  // {addr:#010x}" if addr else "")
+                         + (f'\n#pragma comment(linker, "/EXPORT:{mg},DATA")'
+                            if addr in esc and os.environ.get("DATADEFS_CPP_ESCAPE") else ""))
+        # (esc491: not exported by default. Exporting the address_taken_data set like the header stand-ins
+        # measured 2842 = -24 +17 against no .cpp stand-ins (2849), not exported 2848 = -2 +1; the esc14 way to
+        # keep the 17 is a measured deny list like config/data_noescape.csv for these globals: not built yet.)
+        open(os.path.join(path, "standin_cpp_" + re.sub(r"\W", "_", f[len("src/"):]) + ".cpp"), "w").write(
+            "\n".join(lines) + "\n")
+    allits = items + ([i for its in cpp_items.values() for i in its] if os.environ.get("DATADEFS_CPP_ESCAPE") else [])
+    return len(items) + sum(map(len, cpp_items.values())), len([i for i in allits if i[0] in esc])
 
 
 def main():

@@ -75,6 +75,8 @@ def main():
                     help="don't /EXPORT the defined data symbols whose address the original takes (see export_data)")
     ap.add_argument("--no-data-standins", dest="data_standins", action="store_false",
                     help="don't define the still-undefined data symbols in generated stand-in TUs (see data_standins)")
+    ap.add_argument("--no-cpp-standins", dest="cpp_standins", action="store_false",
+                    help="data stand-ins only for header-declared globals (the pre-esc491 behaviour)")
     ap.add_argument("--extra", nargs="*", default=[], help="extra .cpp files linked in (experiments; not compared)")
     a = ap.parse_args()
     # (never a variants.py/permuter scratch copy `_variant_*`: its definitions would duplicate the TU's)
@@ -101,7 +103,7 @@ def main():
         link(objs + extra_objs, [])
         shutil.copy(os.path.join(OUT, "link.log"), os.path.join(OUT, "link1.log"))
         if a.data_standins:
-            extra_objs += data_standins(a.jobs)
+            extra_objs += data_standins(a.jobs, a.cpp_standins)
         if a.export:
             exports = export_names(objs)
             print(f"  relinking with {len(exports)} address-taken decompiled functions exported", end="")
@@ -135,22 +137,52 @@ def export_names(objs):
     return sorted(set(out))
 
 
-def data_standins(jobs):
+def data_standins(jobs, cpp=True):
     """Compile tools/datadefs.py's stand-in TUs: a definition of every data symbol the first link left unresolved
     (one TU per declaring header), dllexport'ed when its address escapes in the original. An undefined external
     behaves like a non-escaping global and changes store scheduling (R-ltcgfull-2, esc14: +4 in gamemodes). These
-    stand in for data TUs not written yet; they are not part of src/."""
+    stand in for data TUs not written yet; they are not part of src/. esc491: with cpp (default) also the globals
+    declared only in src .cpp files, one TU per declaring .cpp built from its declarations (standin_cpp_*.cpp)."""
     import datadefs
     d = os.path.join(OUT, "standins")
-    n, e = datadefs.standin(d, os.path.join(OUT, "link1.log"))
+    n, e = datadefs.standin(d, os.path.join(OUT, "link1.log"), cpp=cpp)
     srcs = sorted(glob.glob(os.path.join(d, "standin_*.cpp")))
     out, bad = [], []
     with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
         for src, obj, err in ex.map(compile_one, srcs):
+            if err and os.path.basename(src).startswith("standin_cpp_"):
+                src, obj, err = _retry_standin(src, err)
             (bad if err else out).append(src if err else (None, obj))
     print(f"  data stand-ins: {n} definitions ({e} escaping) in {len(out)} TUs; {len(bad)} headers don't compile alone:"
           f" {', '.join(os.path.basename(b) for b in bad)}")
     return out
+
+
+def _retry_standin(src, err):
+    """esc491: a .cpp stand-in TU whose definitions name an incomplete type (the .cpp only forward-declares it) or
+    collide: drop the definitions the errors name (the lines after the generated context) and compile once more."""
+    names = set(re.findall(r"'(?:[^']*\s)?\**(\w+)(?:\[[^']*\])?'", err))
+    text = open(src).read().rstrip("\n").split("\n")
+    try:
+        k = len(text) - 1 - text[::-1].index("")     # the blank line before the definitions
+    except ValueError:
+        return src, None, err
+    head, defs = text[:k + 1], text[k + 1:]
+    keep, skip_pragma = [], False
+    for line in defs:
+        if skip_pragma and line.startswith("#pragma comment(linker"):
+            skip_pragma = False
+            continue
+        skip_pragma = False
+        m = re.match(r"[^/]*?(\w+)\s*(\[[^\]]*\]\s*)*;", line)
+        if m and m.group(1) in names:
+            skip_pragma = True
+            continue
+        keep.append(line)
+    if len(keep) == len(defs):
+        return src, None, err
+    open(src, "w").write("\n".join(head + keep))
+    return compile_one(src)
 
 
 def export_data():

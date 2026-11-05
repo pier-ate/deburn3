@@ -757,8 +757,7 @@ void C_vt_003ABEA4::Slot0()
 }
 
 // The board's cell tables (same layouts as src/frontend/online/C_vt_003ABF84.cpp).
-struct SFeStep026 { int a; int b; int c; };
-extern SFeStep026 g_fe_467760[9][5];                            // 0x00467760
+// SFeStep / g_fe_467760 0x00467760: frontend/online/screens_C_vt_003ABF04.h (esc491: was a local SFeStep026)
 extern CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
 extern CFeTextRecord g_fe_56D850;                               // 0x0056D850 (template)
 extern UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
@@ -1015,7 +1014,7 @@ void __stdcall Func_89330(C_vt_003ABEA4 *screen)
     if (count > 1) {
         const int *id = kBoardRankIds;
         CFeTextRecord *row = &g_fe_56C850[1][0];
-        SFeStep026 *step = &g_fe_467760[1][0];
+        SFeStep *step = &g_fe_467760[1][0];
         CVec2 zero(0.0f, 0.0f);
         int n = count - 1;
         do {

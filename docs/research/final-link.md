@@ -1351,4 +1351,40 @@ Open items from earlier rounds:
   them into 0x6E060. Needed: identical code for both (same inlining in the whole program) and /OPT:ICF in the
   final link.
 
+## esc491: declaration consistency, .cpp data stand-ins (2026-11-06)
+
+Fixed (each now one type everywhere; harness: 0 MATCH lost in the 7 changed TUs):
+- **Draw2DSprite 0x1C1930**: declared once in include/frontend/fespritecore.h `(CFeSprite *, void *)` (moved from
+  frontend/C_vt_003AB5D8.h, which includes it); hud/C_vt_003AB374.cpp stores it through `(HudDrawFn)` (CHudSprite is
+  the HUD's view of the same 0x40-byte sprite node; CFeSprite::draw / CHudSprite::draw are both +0x3C).
+- **CVehicle::Func_109560 0x109560**: the int view is gone (vehiclesim.h; landed with esc490's commit). The game
+  passes dt as a float copy (0x106E5F `mov edx,[ebp+8]; push edx`). Harness 0x106D00 stays MATCH. **Full link:
+  0x106D00 differs** (A/B with build/agent_esc491/abtest.py: old int call 2850, float call 2849, only 0x106D00): at
+  0x106E63 the game sets `mov ecx, esi` (thiscall), ours `push esi`: our whole-program link gives 0x109560 a stack
+  `this`. The harness driver escapes its address (g_esc109560), which pins thiscall; nothing does in src. The game
+  keeps thiscall with 5 direct callers and no address taken: the cause is in 0x109560 itself (NONMATCHING 6: the
+  game keeps `this` in EBX, aligned frame) or in the callers we lack; the opaque int call had hidden it.
+- **g_fe_467760 0x467760**: `struct SFeStep { int a, b, c; }` + `extern SFeStep g_fe_467760[9][5]` in
+  include/frontend/online/screens_C_vt_003ABF04.h (all five users include it); screens_026's SFeStep026 and
+  screens_008's `SCellCb g_fe_467760[]` (now `[0][2].a = (int)DrawFeCellFitB`) removed. screens_008's
+  `SCellCb g_fe_46779C[8][5]` (= &g_fe_467760[1][0]) is still a second name for the same table.
+- **D3D_DestroyResource 0x34C750**: NOT changed: render_006.cpp (`void *`) belonged to a concurrent agent;
+  render2d_006/radialblur use `D3DResource *`. Merge item: render_006.cpp:270 -> `D3DResource *` + cast at 400.
+
+tools/ltcgfull.py + tools/datadefs.py: data stand-ins for externs declared only in src .cpp files. One TU per
+declaring .cpp (build/ltcgfull/standins/standin_cpp_*.cpp) made of that .cpp's declarations only
+(datadefs._cpp_context: #include/#define/#if lines, local struct/class/union/enum bodies without trailing
+declarators, typedefs, externs, integral constants; function bodies and definitions dropped), then the definitions.
+Per mangled name the declaration whose type names occur in the demangled symbol (arrays mangle as pointers) is
+used; a TU that names an incomplete type is retried without the named definitions (ltcgfull._retry_standin).
+`[]` bounds and non-pointer const are skipped (as for headers). Header stand-ins are unchanged;
+`--no-cpp-standins` restores the old behaviour.
+Measured on the same objects (build/agent_esc491/ltcgfull_*.json, lcmp.py):
+- no .cpp stand-ins: 2849/4250; .cpp stand-ins not exported (default): **2848** (-2 score.cpp 0x190430/0x192320,
+  +1 C_vt_003AB540 0xC1630); exported like the header ones (`DATADEFS_CPP_ESCAPE=1`, address_taken_data = all minus
+  config/data_noescape.csv): 2842 (-24 +17: profile_001 +6, ...). The esc14 way to keep the 17 is a measured deny list.
+- Unresolved after: 1000 distinct symbols (was 2816), 714 data: 324 header-declared (const, `[]`, several forms,
+  9 headers that do not compile alone), 264 .cpp `[]`-bound, 75 with no single-line extern (static members,
+  multi-line), 45 .cpp const, 6 other; 286 code (undecompiled vtable slots/callbacks/RW/XDK internals, esc489).
+
 

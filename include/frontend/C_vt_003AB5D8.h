@@ -10,9 +10,7 @@
 #include "frontend/felist.h"           // CFeListPos, the list a scroll bar follows
 
 // A sprite allocated from a widget's heap layer: CFeSprite (frontend/fespritecore.h).
-#include "frontend/fespritecore.h"
-
-void Draw2DSprite(CFeSprite *spr, void *ctx);   // 0x1C1930 (plain coloured quad)
+#include "frontend/fespritecore.h"         // also Draw2DSprite 0x1C1930 (plain coloured quad)
 
 // Front-end icon UV rectangles (0x5576B0, 16 bytes each; 15/16 = the scroll arrows).
 struct CFeUVRect { CVec2 uv0, uv1; };
