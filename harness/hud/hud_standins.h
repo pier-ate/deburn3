@@ -515,24 +515,26 @@ extern "C" __declspec(dllexport) void StandinHudCallers(CStandinWidget *a, CStan
 CVec2 g_polyPos[8];
 CVec4 g_polyColour;
 int   g_polyMode;
-#ifndef HUD_STANDINS_OWN_SET2DMODE   // esc451: hud_003 defines its own (the game's Flush2D calls out)
+// esc455: the faithful pair (esc451 hud_003, esc453 C_vt_003AB32C) is now the shared one. 0x1C69C0 Flush2D calls
+// D3D/RW: an opaque call, so EAX/ECX/EDX do not survive it (the old leaf kept a Set2DTexture pointer in EAX across
+// it; the game keeps it in ESI). Only hud_003 and C_vt_003AB32C reach Set2DMode/Flush2D among the includers.
+static void (*volatile g_hud2dClob)();
+static volatile int g_hud2dModeSink;
 void Flush2D()
 {
+    g_hud2dClob();
     g_2dBatchCount = 0;
 }
-#endif
 // The polygon 0x1C7710 (was HudDrawPoly here) is Draw2DTexturedStrip; esc100 moved its stand-in to the one
 // caller's harness (harness/hud/hud_003.standins.cpp), in the game's declaration order.
-#ifndef HUD_STANDINS_OWN_SET2DMODE   // esc451: hud_003 defines its own (the game's mode=ESI)
-void Set2DMode(int mode)       // esc230: HudFlush is a __forceinline view of Set2DMode 0x1C82E0
+// esc230: HudFlush is a __forceinline view of Set2DMode 0x1C82E0. esc451: the game's mode=ESI, live across an
+// opaque call (as strikeout.drv.cpp).
+void Set2DMode(int mode)
 {
-    if (mode == g_polyMode)
-        return;
-    if (g_2dBatchCount)
-        Flush2D();
-    g_polyMode = mode;
+    g_hud2dModeSink = mode;
+    g_hud2dClob();
+    g_hud2dModeSink += mode;
 }
-#endif
 extern "C" __declspec(naked) void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     __asm ret 8

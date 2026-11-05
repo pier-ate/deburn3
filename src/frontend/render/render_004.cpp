@@ -8,7 +8,7 @@
 #include "core/conv.h"
 #include "vehicle/collisionhull.h"          // Vec4Min
 
-// FUNCTION: 0x000f67b0 (NONMATCHING esc302 29 -> 15: the first glyph's flag in its own `first` local copied into `visible` (the game's CL -> BL); left: only the tail, ext in XMM0 where the game uses XMM2 and loads ts.x into XMM0 (`mulss xmm0, xmm2`); no better on the new base: result = ts.x; result *= w, (ext + sum) * ts.x, early return 0, ext = 0 init, float w local, a const float & to ts.x, sx local (all 15), CVec2 ts * w (27); earlier: the first visible flag is built in CL and copied to BL (ours BL directly), and the tail loads ts.x into xmm0 then mulss xmm0,(ext+sum in xmm2) where ours adds into xmm0 and mulss with memory; tried: sum before Find in the loop (62->30), if(!visible&&..) visible=true (29), result var vs early return, float r=ts.x; r*=w, CVec2 operator* (93, worse); esc144: tail forms `w = ext + sum; result = ts.x; result = result * w`, `ext += sum`, `size.x = ts.x; size.x *= ..` and an if/else visible all 29 (unchanged), `visible = false` + if 73, a `noOffset` bool local 96, the multiply per arm 68; the game keeps the 0.0f zero in XMM0 as the not-visible result, so ext goes to XMM2; suspect: an inline bool helper `IsVisible(g)` with return true/false for the first flag, tail shape; best score 29)
+// FUNCTION: 0x000f67b0 (NONMATCHING esc455: had drifted to 52 (lost `and esp,-8`: the driver's HarnessEntry became an alignment provider after esc440/esc453), back to 15 with SetText/MeasureFeText called through pointer-reached driver helpers; esc302 29 -> 15: the first glyph's flag in its own `first` local copied into `visible` (the game's CL -> BL); left: only the tail, ext in XMM0 where the game uses XMM2 and loads ts.x into XMM0 (`mulss xmm0, xmm2`); no better on the new base: result = ts.x; result *= w, (ext + sum) * ts.x, early return 0, ext = 0 init, float w local, a const float & to ts.x, sx local (all 15), CVec2 ts * w (27); earlier: the first visible flag is built in CL and copied to BL (ours BL directly), and the tail loads ts.x into xmm0 then mulss xmm0,(ext+sum in xmm2) where ours adds into xmm0 and mulss with memory; tried: sum before Find in the loop (62->30), if(!visible&&..) visible=true (29), result var vs early return, float r=ts.x; r*=w, CVec2 operator* (93, worse); esc144: tail forms `w = ext + sum; result = ts.x; result = result * w`, `ext += sum`, `size.x = ts.x; size.x *= ..` and an if/else visible all 29 (unchanged), `visible = false` + if 73, a `noOffset` bool local 96, the multiply per arm 68; the game keeps the 0.0f zero in XMM0 as the not-visible result, so ext goes to XMM2; suspect: an inline bool helper `IsVisible(g)` with return true/false for the first flag, tail shape; best score 29)
 float MeasureFeText(const unsigned short *text, unsigned char flags)
 {
     CFont *font = g_font;
@@ -193,15 +193,8 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
     }
 }
 
-static inline void FeLerp(CVec4 *out, const CVec4 &a, const CVec4 &b, float f)
-{
-    out->x = (b.x - a.x) * f + a.x;
-    out->y = (b.y - a.y) * f + a.y;
-    out->z = (b.z - a.z) * f + a.z;
-    out->w = (b.w - a.w) * f + a.w;
-}
 
-// FUNCTION: 0x000f7c20 FeTextDrawA (NONMATCHING p567 harness build (was an MVP draft, mvploop8); esc181: 1075 -> 1030, the head in the render2d_005 form: g_font read into a local before BuildFeTextStrip (the game loads it first and keeps it in a slot), scale through Vec2 (product copied out of a temp), shadow zeroed with one movaps, the shadow/outline offsets as DrawStripRef reference temporaries (`scale * 2.5f`, `off = scale * 1.2f`, Vec2(nx, ny) with ny hoisted and nx stored back after the call); the head blocks now differ only in slots. Left: the flat-colour (flags & 8) draw is laid out after the gradient in ours, and the gradient/glow tail)
+// FUNCTION: 0x000f7c20 FeTextDrawA (NONMATCHING esc455 1001 -> 688: the gradient in operator form (k = colour * (1/255), byte colours into CVec4s then `c0 = c0 * k`, each corner colour the inline Lerp asm copied into a cols[] initialiser: 1001 -> 721) and the glow step as `scale = size * scale; scale = scale * 0.06f; scale.x *= invWidth`, off = g_feGlowOffsets[i] * scale (721 -> 688); left: slots/scheduling, 17 more insns; untested: the flat arm laid out first; earlier: p567 harness build (was an MVP draft, mvploop8); esc181: 1075 -> 1030, the head in the render2d_005 form: g_font read into a local before BuildFeTextStrip (the game loads it first and keeps it in a slot), scale through Vec2 (product copied out of a temp), shadow zeroed with one movaps, the shadow/outline offsets as DrawStripRef reference temporaries (`scale * 2.5f`, `off = scale * 1.2f`, Vec2(nx, ny) with ny hoisted and nx stored back after the call); the head blocks now differ only in slots. Left: the flat-colour (flags & 8) draw is laid out after the gradient in ours, and the gradient/glow tail)
 // Draw callback of the front-end text sprites (ctx = the text tail at +0x20). Flag bits (+0x13):
 // 2 = drop shadow, 1 = outline (four diagonal copies), 8 = flat colour, else a two-colour gradient
 // (bytes +0x10 / +0x14), vertical or, with 4, horizontal; +0x17 = additive glow (8 copies).
@@ -234,26 +227,28 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
     if (tail->flags & 8) {
         Draw2DTexturedStrip(&spr->colour, &zero, g_2dCorners, count, g_2dUVs);
     } else {
-        CVec4 k = spr->colour;
-        k.x *= 1.0f / 255.0f; k.y *= 1.0f / 255.0f; k.z *= 1.0f / 255.0f; k.w *= 1.0f / 255.0f;
+        // esc455: operator form (k = colour * (1/255) through operator*(float), the byte colours built in
+        // CVec4s then `c0 = c0 * k`, each vertex colour the inline Lerp asm copied into a cols[] initialiser).
+        CVec4 k = spr->colour * (1.0f / 255.0f);
         CVec4 c0, c1;
-        c0.x = (float)tail->colour[0] * k.x;
-        c0.y = (float)tail->colour[1] * k.y;
-        c0.z = (float)tail->colour[2] * k.z;
-        c0.w = 255.0f * k.w;
-        c1.x = (float)tail->colour2[0] * k.x;
-        c1.y = (float)tail->colour2[1] * k.y;
-        c1.z = (float)tail->colour2[2] * k.z;
-        c1.w = 255.0f * k.w;
-        CVec4 cols[4];
+        c0.x = (float)tail->colour[0];
+        c0.y = (float)tail->colour[1];
+        c0.z = (float)tail->colour[2];
+        c0.w = 255.0f;
+        c1.x = (float)tail->colour2[0];
+        c1.y = (float)tail->colour2[1];
+        c1.z = (float)tail->colour2[2];
+        c1.w = 255.0f;
+        c0 = c0 * k;
+        c1 = c1 * k;
         if (tail->flags & 4) {
             float first = g_2dCorners[2].x;
             float span = g_2dCorners[count - 3].x - first;
             float x0 = first - span * 0.005f;
             float inv = 0.990099f / span;
             for (CVec2 *q = g_2dCorners + count - 4; ; q -= 6) {
-                for (int i = 0; i < 4; i++)
-                    FeLerp(&cols[i], c0, c1, (q[i].x - x0) * inv);
+                CVec4 cols[4] = { Lerp(c0, c1, (q[0].x - x0) * inv), Lerp(c0, c1, (q[1].x - x0) * inv),
+                                  Lerp(c0, c1, (q[2].x - x0) * inv), Lerp(c0, c1, (q[3].x - x0) * inv) };
                 Draw2DColouredVerts(&zero, q, 4, q + (g_2dUVs - g_2dCorners), cols);
                 if (q <= g_2dCorners)
                     break;
@@ -262,10 +257,9 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
             float y0 = spr->pos.y - spr->size.y * 0.005f;
             float inv = 0.990099f / spr->size.y;
             for (CVec2 *q = g_2dCorners + count - 4; ; q -= 6) {
-                FeLerp(&cols[0], c0, c1, (q[0].y - y0) * inv);
-                cols[1] = cols[0];
-                FeLerp(&cols[2], c0, c1, (q[2].y - y0) * inv);
-                cols[3] = cols[2];
+                CVec4 top = Lerp(c0, c1, (q[0].y - y0) * inv);
+                CVec4 bottom = Lerp(c0, c1, (q[2].y - y0) * inv);
+                CVec4 cols[4] = { top, top, bottom, bottom };
                 Draw2DColouredVerts(&zero, q, 4, q + (g_2dUVs - g_2dCorners), cols);
                 if (q <= g_2dCorners)
                     break;
@@ -275,11 +269,13 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
     if (tail->zero) {
         CVec4 glow = spr->colour;
         glow.w = (float)tail->zero * (0.2f / 255.0f) * spr->colour.w;
-        float ox = spr->size.x * scale.x * 0.06f * tail->invWidth;
-        float oy = spr->size.y * scale.y * 0.06f;
+        // esc455: operator form, the glow step reusing scale (the game writes it back into scale's slot).
+        scale = spr->size * scale;
+        scale = scale * 0.06f;
+        scale.x = tail->invWidth * scale.x;
         Set2DMode(1);
         for (int i = 0; i < 8; i++) {
-            CVec2 off(g_feGlowOffsets[i].x * ox, g_feGlowOffsets[i].y * oy);
+            CVec2 off = g_feGlowOffsets[i] * scale;
             Draw2DTexturedStrip(&glow, &off, g_2dCorners, count, g_2dUVs);
         }
         Set2DMode(0);
@@ -328,7 +324,7 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
     }
 }
 
-// FUNCTION: 0x000f6dc0 FeTextDrawB (NONMATCHING p567 harness build (was an MVP draft); from the disassembly (mvploop35); esc181: 1359 -> 1355 with FeTextDrawA's head form (g_font local, Vec2 scale, DrawRectsRef temporaries); left: the game keeps 0.0 in XMM7 across the head (re-zeroed after every call), the gradient tail (485 vs 563 insns))
+// FUNCTION: 0x000f6dc0 FeTextDrawB (NONMATCHING esc455 1269 -> 1081: FeTextDrawA's operator-form gradient (k, c0 = c0 * k, two Lerp results per rectangle into a cols[] initialiser; 1119) and glow step (1081); left: the per-rectangle corner/uv quad build and slots; earlier: p567 harness build (was an MVP draft); from the disassembly (mvploop35); esc181: 1359 -> 1355 with FeTextDrawA's head form (g_font local, Vec2 scale, DrawRectsRef temporaries); left: the game keeps 0.0 in XMM7 across the head (re-zeroed after every call), the gradient tail (485 vs 563 insns))
 // Draw callback of the upright text sprites (SetText with flags & 0x10 clear: the HUD's text). The same
 // passes as FeTextDrawA (shadow 2, outline 1, flat 8 or a vertical / horizontal (4) two-colour gradient,
 // glow +0x17), drawn as glyph rectangles (Draw2DRects 0x1C7430) instead of a slanted strip; the gradient
@@ -363,19 +359,20 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
     if (tail->flags & 8) {
         Draw2DRects((const C2DColour *)&spr->colour, &zero, g_2dCorners, count, g_2dUVs);
     } else {
-        CVec4 k = spr->colour;
-        k.x *= 1.0f / 255.0f; k.y *= 1.0f / 255.0f; k.z *= 1.0f / 255.0f; k.w *= 1.0f / 255.0f;
+        // esc455: operator form as FeTextDrawA (k through operator*(float), c0 = c0 * k, Lerp asm per corner pair).
+        CVec4 k = spr->colour * (1.0f / 255.0f);
         CVec4 c0, c1;
-        c0.x = (float)tail->colour[0] * k.x;
-        c0.y = (float)tail->colour[1] * k.y;
-        c0.z = (float)tail->colour[2] * k.z;
-        c0.w = k.w * 255.0f;
-        c1.x = (float)tail->colour2[0] * k.x;
-        c1.y = (float)tail->colour2[1] * k.y;
-        c1.z = (float)tail->colour2[2] * k.z;
-        c1.w = k.w * 255.0f;
+        c0.x = (float)tail->colour[0];
+        c0.y = (float)tail->colour[1];
+        c0.z = (float)tail->colour[2];
+        c0.w = 255.0f;
+        c1.x = (float)tail->colour2[0];
+        c1.y = (float)tail->colour2[1];
+        c1.z = (float)tail->colour2[2];
+        c1.w = 255.0f;
+        c0 = c0 * k;
+        c1 = c1 * k;
         CVec2 pts[4], uv[4];
-        CVec4 cols[4];
         if (tail->flags & 4) {
             float first = g_2dCorners[0].x;
             float span = g_2dCorners[2 * count - 1].x - first;
@@ -387,10 +384,9 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
                 pts[1] = CVec2(r[0].x, r[1].y); uv[1] = CVec2(t[0].x, t[1].y);
                 pts[2] = CVec2(r[1].x, r[0].y); uv[2] = CVec2(t[1].x, t[0].y);
                 pts[3] = CVec2(r[1].x, r[1].y); uv[3] = CVec2(t[1].x, t[1].y);
-                FeLerp(&cols[0], c0, c1, (r[0].x - x0) * inv);
-                cols[1] = cols[0];
-                FeLerp(&cols[2], c0, c1, (r[1].x - x0) * inv);
-                cols[3] = cols[2];
+                CVec4 left = Lerp(c0, c1, (r[0].x - x0) * inv);
+                CVec4 right = Lerp(c0, c1, (r[1].x - x0) * inv);
+                CVec4 cols[4] = { left, left, right, right };
                 Draw2DColouredVerts(&zero, pts, 4, uv, cols);
             }
         } else {
@@ -402,10 +398,9 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
                 pts[1] = CVec2(r[0].x, r[1].y); uv[1] = CVec2(t[0].x, t[1].y);
                 pts[2] = CVec2(r[1].x, r[0].y); uv[2] = CVec2(t[1].x, t[0].y);
                 pts[3] = CVec2(r[0].x, r[0].y); uv[3] = CVec2(t[0].x, t[0].y);
-                FeLerp(&cols[0], c0, c1, (r[1].y - y0) * inv);
-                cols[1] = cols[0];
-                FeLerp(&cols[2], c0, c1, (r[0].y - y0) * inv);
-                cols[3] = cols[2];
+                CVec4 bottom = Lerp(c0, c1, (r[1].y - y0) * inv);
+                CVec4 top = Lerp(c0, c1, (r[0].y - y0) * inv);
+                CVec4 cols[4] = { bottom, bottom, top, top };
                 Draw2DColouredVerts(&zero, pts, 4, uv, cols);
             }
         }
@@ -413,11 +408,13 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
     if (tail->zero) {
         CVec4 glow = spr->colour;
         glow.w = (float)tail->zero * (0.2f / 255.0f) * spr->colour.w;
-        float ox = spr->size.x * scale.x * 0.06f * tail->invWidth;
-        float oy = spr->size.y * scale.y * 0.06f;
+        // esc455: operator form as FeTextDrawA.
+        scale = spr->size * scale;
+        scale = scale * 0.06f;
+        scale.x = tail->invWidth * scale.x;
         Set2DMode(1);
         for (int i = 0; i < 8; i++) {
-            CVec2 off(g_feGlowOffsets[i].x * ox, g_feGlowOffsets[i].y * oy);
+            CVec2 off = g_feGlowOffsets[i] * scale;
             Draw2DRects((const C2DColour *)&glow, &off, g_2dCorners, count, g_2dUVs);
         }
         Set2DMode(0);

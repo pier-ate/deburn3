@@ -11631,4 +11631,33 @@ Escalation round on gameplay near-misses. No MATCH lost (world_008 5/7, ai_016 6
    +-1.0 (`(u & 0xbf800000) | 0x3f800000` through one MATCH_VOLATILE slot, `ucomiss; lahf; test ah,0x44`), h
    struct-copied and fwd via `.v`, and the speed re-read through d->m_racer per arm: 528 -> 333.
 
+## esc455: harness drift from a neighbour's NEED change; CVec4 operator form in the front-end draw callbacks (2026-11-05)
+
+1. **A rewrite of one function can drift another through the driver's alignment provider.** MeasureFeText 0xF67B0
+   went 15 -> 52 with no edit to its own lines. Bisect (render_004.cpp from git into build/, harness.py on the copy
+   with the current driver): 9eb08a64~1 = 15, 9eb08a64 (esc440's BuildFeTextRects rewrite) = 52; with that function
+   removed the current file still scored 52 (esc453's BuildFeTextStrip does the same). Both rewrites made the
+   driver's noinline CallRects/CallStrip NEED, so HarnessEntry turned into an `and esp,-8` provider (align.h: >= 4 W
+   among itself and its direct callees), and its direct calls to SetText and MeasureFeText gave MeasureFeText an
+   aligned entry: an EBP frame with the CVec2 at [ebp-8] and no `and esp`. In the game MeasureFeText realigns
+   itself (`and esp,-8; sub esp,0xc`) although both its callers (0x58F80, SetText 0xF68E0) are realign16 and
+   alignscan calls both sites aligned: realign16 callers are not 8-byte providers. Fix: call SetText and
+   MeasureFeText from driver helpers reached only through data-initialised function pointers (no aligned edge);
+   only one of the two was not enough (52 both ways). 52 -> 15; no other render_004 score moved. Signature: a
+   NONMATCHING function whose only new difference is a missing `and esp,-8` (`!<` on row 3, `[ebp-k]` slots where
+   the game has `[esp+k]`): dump HarnessEntry (`harness.py ... --dump HarnessEntry`) and check whether it gained an
+   `and esp` since the note was written.
+2. **The front-end MVP draw callbacks are CVec4 operator code too** (esc451/453 for CVec2). A colour product
+   `movaps xmm,[g]; mulps xmm,[obj+0x10]` = `g * spr->colour`; `movss [t],k; lea eax,[t]; movss xmm,[eax]; shufps`
+   = operator*(float) (`spr->colour * (1.0f / 255.0f)`, `Vec4Add(hi, lo) * 0.5f`); `mov esi,[slot]; mov edi,[slot];
+   movaps [edi]; subps [esi]; ... addps [esi]` = vec4.h's inline Lerp asm (pa/pb spilled once per expansion), and
+   its result copied with four integer moves = an array initialiser `CVec4 cols[4] = { Lerp(..), .. }` or a named
+   local `CVec4 left = Lerp(..)`. Byte colours `cvtsi2ss` into a CVec4 then one mulps = build c0 from the bytes and
+   `c0 = c0 * k`, not per-lane `byte * k.x`. 0xF9CE0 1186 -> 538, 0xF7C20 1001 -> 688, 0xF6DC0 1269 -> 1081.
+   The glow step (`[scale] = size * scale` written back into scale's slot, `* 0.06`, `.x *= invWidth`) is the
+   operator sequence on the existing `scale` local; offsets `g_feGlowOffsets[i] * scale` (CVec2 * CVec2).
+3. hud_standins.h: the esc451 faithful Set2DMode (mode across an opaque call) / Flush2D (calls out) are now the
+   shared definitions. Of the 15 includer TUs only hud_003 and C_vt_003AB32C reach either function (tus.py-style
+   closure scan); all 15 re-scored with progress.py: no change (whole tree 3333).
+
 

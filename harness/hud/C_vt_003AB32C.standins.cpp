@@ -4,27 +4,14 @@
 #include "score/scoremessage.h"
 #include "core/conv.h"
 #define HUD_REAL_WIDGET_BASE
-#define HUD_STANDINS_OWN_SET2DMODE
 #include "hud_standins.h"
 #include "net/fesprites.h"
 
 static void (*volatile g_clobber)();
 static volatile int g_sink;
 
-// esc453 (as hud_003, esc451): 0x1C82E0 Set2DMode with mode live across an opaque call, and 0x1C69C0 Flush2D
-// calling out (the shared leaf kept HudDrawPopupBar's Set2DTexture pointer in EAX across it; the game: ESI).
-static volatile int g_modeSink;
-void Set2DMode(int mode)
-{
-    g_modeSink = mode;
-    g_clobber();
-    g_modeSink += mode;
-}
-void Flush2D()
-{
-    g_clobber();
-    g_2dBatchCount = 0;
-}
+// esc453's Set2DMode (mode live across an opaque call) / Flush2D (calls out) are the shared ones in hud_standins.h
+// since esc455.
 
 // 0x17A720: msg=ESI, dst on the stack, caller-pop.
 void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)

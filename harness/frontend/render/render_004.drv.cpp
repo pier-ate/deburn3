@@ -54,11 +54,28 @@ static __declspec(noinline) void CallStrip(CFeSprite *spr, void *ctx)
 {
     g_widthSink = (float)BuildFeTextStrip(spr, (SFeTextTail *)ctx);
 }
-// 0x58F80 calls it with the text in EAX and the flags pushed.
-extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, unsigned char flags, CFeSprite *spr, const CVec2 *pos, const CVec4 *c1, const CVec4 *c2, float h, float sc, float mw, const CVec2 *pivot)
+// esc455: MeasureFeText 0xF67B0 is not AE in the game (`and esp,-8` for its CVec2; its callers 0x58F80 and
+// SetText are realign16). Since esc440/esc453 made CallRects/CallStrip NEED, HarnessEntry is an `and esp,-8`
+// provider, and its direct calls to SetText and MeasureFeText gave MeasureFeText an aligned entry (15 -> 52).
+// Both calls go through helpers reached only by data-initialised pointers (no aligned edge).
+static __declspec(noinline) void CallSetText(const unsigned short *text, unsigned char flags, CFeSprite *spr,
+                                             const CVec2 *pos, const CVec4 *c1, const CVec4 *c2, float h, float sc,
+                                             float mw, const CVec2 *pivot)
 {
     spr->SetText(pos, c1, c2, h, sc, flags, mw, pivot, text);
+}
+static void (*volatile g_setTextPin)(const unsigned short *, unsigned char, CFeSprite *, const CVec2 *, const CVec4 *,
+                                     const CVec4 *, float, float, float, const CVec2 *) = CallSetText;
+// 0x58F80 calls it with the text in EAX and the flags pushed.
+static __declspec(noinline) void CallMeasure(const unsigned short *text, unsigned char flags)
+{
     g_widthSink = MeasureFeText(text, flags | 0x40);
+}
+static void (*volatile g_measurePin)(const unsigned short *, unsigned char) = CallMeasure;
+extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, unsigned char flags, CFeSprite *spr, const CVec2 *pos, const CVec4 *c1, const CVec4 *c2, float h, float sc, float mw, const CVec2 *pivot)
+{
+    g_setTextPin(text, flags, spr, pos, c1, c2, h, sc, mw, pivot);
+    g_measurePin(text, flags);
     CallRects(spr, (void *)text);
     CallStrip(spr, (void *)text);
 }
