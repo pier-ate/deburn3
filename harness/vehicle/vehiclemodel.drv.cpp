@@ -176,7 +176,9 @@ void Func_17AF50(char *fx)
     g_sink = t;
 }
 // 0x18C940 (stdcall, both on the stack)
+#ifndef B3_FINAL_DRAFTS
 void __stdcall Func_18C940(CB3PlayerCar *self, bool p2p) { CONV_STACK(self); CONV_STACK(p2p); g_sink = (int)self + p2p; g_fp(); }
+#endif
 // 0x11F890 (a, b on the stack, this=EDI, ret 8)
 bool CVehicle::Func_11F890(int a, int b)
 {

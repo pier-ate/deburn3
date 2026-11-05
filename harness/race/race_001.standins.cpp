@@ -64,37 +64,9 @@ PIN_FUNC(KeyLookupP);
 
 // 0x164080: decompiled in race_001.cpp (mvploop78).
 
-// 0x1659A0: this=ESI, dt on the stack, ret 4. (The real body is in race_001.cpp under B3_MVP: harness-visible it
-// moves this to EBX and costs Update 0x165940 its match, p474_mix; its callee stand-ins are in race_001.timer.cpp.)
-#ifndef B3_FINAL_DRAFTS
-void CFlowPartState::Func_1659A0(float dt)
-{
-    CONV_STACK(dt);
-    CVec2 v(1.0f, 2.0f);
-    g_vec2Esc = &v;
-    g_fp();
-    g_fsinkA = dt + m_18;
-    g_fp();
-    g_fsinkA = m_1C;
-}
-#endif
-
-// 0x165FA0 and 0x1664E0: decompiled in race_001.cpp (mvploop77, mvploop79). 0x1662A0 is decompiled too,
-// but only under B3_MVP: harness-visible it costs Update 0x165940 its match (see race_001.cpp).
-// 0x1662A0 (and esp,-16): this=EAX, p on the stack, ret 4.
-#ifndef B3_FINAL_DRAFTS
-__declspec(noinline) bool CFlowPartState::Func_1662A0(void *p)
-{
-    g_sink2 = (int)this;
-    CONV_STACK(p);
-    CVec4 v;
-    v.x = (float)(int)p;
-    g_vec4Esc77 = &v;
-    g_fp();
-    return g_sink2 != 0;
-}
-#endif
-// p553: the real body harness-visible: 18/41 (Update 0x165940 lost; this arrives in EDI direct, p/cur registers swapped).
+// 0x1659A0, 0x165FA0, 0x1662A0 and 0x1664E0: decompiled in race_001.cpp and built everywhere (esc471: the
+// 0x1659A0 / 0x1662A0 stand-ins are gone; what had cost Update 0x165940 its match was the CShotTree::Cast
+// stand-in in race_001.timer.cpp taking `this` in ESI instead of the game's EDI).
 
 // 0x15B170: dst=EAX, snapshot=ECX; keeps EAX.
 void CFlowSnapshot::Apply(void *dst)

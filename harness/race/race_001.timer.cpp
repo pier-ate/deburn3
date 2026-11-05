@@ -51,12 +51,17 @@ void CShotTree::Cast(const CVec4 *seg, bool (*cb)(CShotPick *, float *), float *
 {
     CONV_STACK(seg); CONV_STACK(cb); CONV_STACK(range);
     ALIGN_NEED();
+    // esc471: k keeps a second callee-saved value live so `this` lands in EDI like the game's (cameratuning's
+    // stand-in form); with `this` alone it took ESI, which 0x1659A0 then could not give its own `this`.
     g_tmSink[2] = (int)seg;
+    int k = g_tmSink[1];
     g_tmFp();
     range[1] = 1.0f;
-    g_tmSink[3] = (int)this + (int)cb;
+    g_tmSink[3] = (int)this + (int)cb + k;
     g_tmFp();
-    g_tmSink[2] = (int)this;
+    g_tmSink[2] = (int)this + k;
+    g_tmFp();
+    g_tmSink[1] = k;
 }
 
 bool g_fe_5A3759;                       // 0x005A3759

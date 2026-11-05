@@ -327,15 +327,15 @@ struct CFlowWorldStream
     CFlowSection *m_sections[1];        // +0x17C
 };
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // FUNCTION: 0x001659a0 ?Func_1659A0@CFlowPartState@@QAEXM@Z (NONMATCHING)
 // Replay-free live flow, camera cut logic (this=ESI, dt on the stack, ret 4): notes in g_game which flow
 // states the player saw, then (first frame) starts the entry's shot, or (the shot's clock ran out, a fast
 // car) re-aims at it, or (a car close to the camera) builds a quick cut; the new shot is checked against
 // the world with a segment cast (the check flags the object kinds that block it) and installed with a
 // timer blend.
-// Under B3_MVP only: harness-visible it costs Update 0x165940 its match (this arrives in EBX, game ESI, so
-// Update's call set-up differs). Frame (and esp,-16; sub esp,0x118), prologue, the g_game notes, the three
+// esc471: built everywhere. It used to cost Update 0x165940 its match (this arrived in EBX, game ESI): the cause
+// was the harness CShotTree::Cast stand-in taking its `this` in ESI (game EDI), so s->m_tree claimed ESI; with
+// the stand-in fixed (race_001.timer.cpp) this is in ESI, Update stays MATCH, 234 -> 163. Frame (and esp,-16; sub esp,0x118), prologue, the g_game notes, the three
 // shot arms and the section lookup follow the disassembly; the rest of the diff is the EBX/ESI swap
 // cascading (the game keeps `best` in EBX). Tried: if/goto form of the session test, `0.0f >= m_1C`
 // compare form, `best` declared at the top (no change to the register homes).
@@ -449,7 +449,6 @@ shot:
 done:
     m_18 = dt + m_18;
 }
-#endif // B3_MVP
 
 static __forceinline int PickShot(CFlowPartState *part, CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b)
 {
@@ -1688,8 +1687,7 @@ float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
 // +0x10/+0xF0) did not stop the folding. build/agent_esc60/r1.
 // p574: also tried reading p+0x94 (the entry) into a local first thing, as the game loads p (`mov ebx,[ebp+8]`)
 // first: same fold (`add ebx,0x10`), 18/41. build/agent_p574/r1.
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
-// FUNCTION: 0x001662a0 (NONMATCHING: MVP-only, see above; this=EDI direct (game EAX copied to ESI), p in ESI/cur in EBX (game EBX/EDI))
+// FUNCTION: 0x001662a0 ?Func_1662A0@CFlowPartState@@QAE_NPAX@Z (NONMATCHING: esc471 built everywhere, 91, Update 0x165940 stays MATCH (with 0x1659A0's Cast stand-in fixed); conv SAME (this=EAX); older note: this=EDI direct (game EAX copied to ESI), p in ESI/cur in EBX (game EBX/EDI))
 // Re-frame test once the part's clock has run out (this=EAX, p = the part's camera block on the stack,
 // ret 4): scores the current shot, builds the best other candidate and switches to it when it scores
 // more than 1.25x better or the current one is no longer usable (the camera asks for it, or in sub-state
@@ -1723,7 +1721,6 @@ bool CFlowPartState::Func_1662A0(void *p)
     FlowTimerStart(&m_flow->m_timer, 1, 7, 0.75f, 6, 1);
     return true;
 }
-#endif // B3_MVP
 
 // A car as the flow record walks it: slot 5 of its vtable answers whether the car has left the flow.
 struct CFlowCarVt

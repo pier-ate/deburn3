@@ -3160,6 +3160,9 @@ void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool p
 // the CVec4 loads of car+0x160/0x170 are dword copies, not movaps, so the whole body allocates differently (game: this EAX
 // copied to EDI, fx EBX, surf ESI). Tried: no named `f` local (macro for fxArg), no named `car` local (macro for this):
 // no change (12/54 vs 13/54: HitSound lost). Needs the body's CVec4 copies matched first (checklist b).
+// esc471: the copies are movaps now (`A.v = ...->v`): 1284 -> 1144 with /DB3_FINAL_DRAFTS, conv still fx=EAX,
+// this on the stack, so HitSound 0x186BB0 still 9 (its call pushes this and passes the table in EAX: the conv
+// line says SAME because it counts registers, the caller diff shows WHICH parameter is in EAX).
 // this=EAX (the car), fx and the speed table on the stack, ret 8. Body-scrape sparks: when the
 // ground surface allows them (surface +0xD) and the car is faster than tbl[0], the spark rate is
 // tbl[2]..tbl[3] over the speeds tbl[0]..tbl[1] (x fx+0x6457C). The car's position in its own frame
@@ -3171,10 +3174,11 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     char *car = (char *)this;
     char *f = (char *)fxArg;
     const float *tbl = (const float *)tblArg;
-    CVec4 A = *(const CVec4 *)(car + 0x160);
-    CVec4 U = *(const CVec4 *)(car + 0x170);
+    CVec4 A, U, Pm;                     // esc471: movaps copies (`.v =`), as the game
+    A.v = ((const CVec4 *)(car + 0x160))->v;
+    U.v = ((const CVec4 *)(car + 0x170))->v;
     const CMatrix *mat = *(const CMatrix **)(car + 0x204);
-    CVec4 Pm = mat->row[3];
+    Pm.v = mat->row[3].v;
     const SFxSurface *surf = FxSurface(*(unsigned char *)(car + 0x190));
     CVec4 vel;
     vel.v = ((const CPlayerCar *)car)->VelocityAt(&A).v;
@@ -3199,8 +3203,9 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     else
         hh = 0.0f;
     float best = 1000.0f;
-    CVec4 B0 = *(const CVec4 *)(car + 0x1D0);
-    CVec4 B1 = *(const CVec4 *)(car + 0x1E0);
+    CVec4 B0, B1;
+    B0.v = ((const CVec4 *)(car + 0x1D0))->v;
+    B1.v = ((const CVec4 *)(car + 0x1E0))->v;
     int face = 0;
     const CMatrix &inv = *(const CMatrix *)(car + 0x70);
     CVec4 L = TransformPoint(inv, A);
