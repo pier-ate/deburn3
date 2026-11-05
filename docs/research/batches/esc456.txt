@@ -1,0 +1,41 @@
+esc456 report
+
+va | size | status | attempts | note
+0x123790 | 0x225 | NONMATCHING 164 -> 113 | 7 (mini cases) + 1 TU | CastWheelRay (playercarrumble). Convention fixed: `this` now a register param, ret 0x10 (was all-stack, ret 0x14). ROOT CAUSE: ours homed `this` in EBX, and an EBX-homed callee-saved param is never passed in a register on an aligned call edge (caller Func_1239C0 has CVec4 top[6]/bot[6]); reproduced in a 10 s mini case (build/agent_esc456/mini_aligned.cpp = score 164 exactly; without the caller's CVec4 locals the same body takes this in EBX directly). Fix: drop the `cl` copy local (every access re-reads car+0x200) -> this EDI, i EBX (game's), id ESI. Left: this EDI/id ESI vs game ESI/EDI, `ok` spilled (game CL), the tri's car+0x200 re-read after the Dot (ours CSEs it). Tried without gain: t/u/v at function scope, bitfield surface id, out-of-line Dot (worse, but it produced the game's xor/mov dl/and id-load idiom).
+0x1239C0 | 0x604 | NONMATCHING 594 -> 588 | 0 | follows from CastWheelRay's convention.
+0x194A80 | 0x45A | NONMATCHING 369 -> 152 | 7 | DetectNonSlamTakedowns (score): if/else arms instead of `continue`, partner window MaxF(1.0f, 1.0f), `p = 0 / else if / else` partner chains, walking-pointer grade search. Left: game strength-reduces racer = [timerptr + (slots - 0x528 - p)]. Tried (no gain/reverted): HitWithinSecond helper (231), timer macro, decl order, operand order of two adds.
+0x19FFA0 | 0x44A | NONMATCHING 602 -> 362 | 3 | CTrafficCar::GetFrame (trafficmodels): maths.h MMX Min/Max + asm LerpVecAsm under `#pragma inline_depth(1)` islands inside the depth-0 body; __m128 storage for ed[] (a CVec4 array called the vector ctor iterator: 376 -> 362). Left: frame 0x1a4 vs 0x1b4, opening schedule, slots.
+0x169540 | - | not-attempted | 0 | budget (note: blocked on sibling callee conventions in ai_003).
+0x10E690 | - | not-attempted | 0 | budget (read only: prologue = the same `x == 2 || x == 0 || x == 1` byte-flag shape as CastWheelRay's `driven`).
+0x33740 | - | not-attempted | 0 | budget.
+
+Counts: 0 matched / 4 attempted (+1 caller improved) / 7 assigned. No MATCH lost: --score all vs build/progress.json per TU
+(playercarrumble 33/58, score 60/73, trafficmodels 45/66 unchanged); progress.py --no-map run per changed TU.
+
+New matching rules (docs/RULES.md esc456 bullet; ltcg-matching.md "esc456"):
+1. A callee-saved param our body homes in EBX is never passed in a register when the caller is an aligned (CVec4-local)
+   function: conv verdict ours all-stack (ret +4) vs game ESI/EDI. Fix the body so the param lands in ESI/EDI (mirror of
+   R7d). Evidence: 0x123790 mini cases (table in ltcg-matching.md), 164 -> 113 in the TU.
+2. Conv questions reproduce in a ~10 s mini case (target body + the TU's stand-in + one caller with/without CVec4
+   locals) vs 60-460 s for the TU harness on a loaded machine.
+3. `xor edx,edx; mov dl,[m]; and edx,0xff; mov edi,edx` (esc446 "unsolved") is register-allocation output (value homed in
+   EDI loaded via EDX), not a source cast/type.
+4. Depth-0 body calling GetX/GetZ out of line but expanding hand-asm helpers: maths.h Min/Max + asm Lerp inside
+   `#pragma inline_depth(1)` islands; arrays as __m128 storage (CVec4 arrays call the vector ctor iterator at depth 0).
+5. A loop of `continue`s the game writes as if/else arms; MaxF(1.0f, 1.0f) = a maxss of two 1.0 slots.
+
+Permuter candidates:
+- 0x123790 CastWheelRay (113): register homes this/id swapped (EDI/ESI vs ESI/EDI), `ok` byte spill, one CSE'd reload.
+- 0x194A80 DetectNonSlamTakedowns (152): IV merge of racer/timer, register homes.
+
+Split corrections: none.
+
+Merge items for header owners: none (no header edits; LerpVecAsm is a TU-local static in trafficmodels.cpp that
+duplicates vec4.h Lerp's asm with pointer params; vec4.h's Lerp (reference params, b spilled first) was not tried
+here because the background rebuilds took 4-8 min each; worth one try by the next agent).
+
+Behaviour fixes: none (all changes are control-flow/source-form equivalent).
+
+Proposed config/symbols.csv rows: none (all addresses already named).
+
+Scratch: build/agent_esc456/ (mini*.cpp conv reproducers, cmp.py MATCH-loss checker, sc*/tm*/cwr* harness outputs).

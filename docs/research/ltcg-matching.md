@@ -11660,4 +11660,46 @@ Escalation round on gameplay near-misses. No MATCH lost (world_008 5/7, ai_016 6
    shared definitions. Of the 15 includer TUs only hud_003 and C_vt_003AB32C reach either function (tus.py-style
    closure scan); all 15 re-scored with progress.py: no change (whole tree 3333).
 
+## esc456: an EBX-homed param is never a register param on an aligned call edge (2026-11-05)
+
+CastWheelRay 0x123790 (playercarrumble): game `this` in ESI, four pushed pointers, ret 0x10; ours put every param on
+the stack (ret 0x14), and esc409/esc454 had ruled out the driver and the caller's CONV_STACK_THIS. Mini cases
+(build/agent_esc456/mini*.cpp: the function body, the TU's IntersectSegmentTriangle stand-in, one caller; ~10 s per
+build against the TU's 60-240 s) separated the causes:
+
+| mini caller | callee stand-in | ours |
+|---|---|---|
+| no vector locals | leaf | this in EBX, ret 0x10 |
+| no vector locals | TU stand-in (opaque call) | this in EBX, ret 0x10 |
+| CVec4 top[6]/bot[6] locals (like Func_1239C0) | TU stand-in | all stack, ret 0x14, score 164 = the TU's |
+
+So the body homes `this` in EBX in every context, and LTCG passes an EBX-homed callee-saved param in the register
+only on a non-aligned call edge (the mirror of R7d, where an EBX param direct in the game means its caller has no
+aligned locals). The game's caller is aligned, so the game's body must home `this` in ESI or EDI. Dropping the
+`CContactList *cl` copy local (every access `CarAt<CContactList *>(car, 0x200)->..`, as the game's loop re-reads it)
+changed the homes to this=EDI, i=EBX (the game's i), id=ESI: `this` is a register param, ret 0x10, 164 -> 113, and the
+caller 0x1239C0 594 -> 588. Still differing: this EDI/id ESI (game ESI/EDI), `ok` spilled (game CL), and the game
+re-reads car+0x200 for the triangle pointer after the Dot (ours CSEs it with the loop's load; t/u/v at function scope
+did not change it).
+
+Side finding: with the Dot called out of line (another module), the mini produced the game's
+`xor edx,edx; mov dl,[ecx+i*2]; and edx,0xff; mov edi,edx` surface-id load, which esc446 listed as an unsolved source
+idiom: it is register-allocation output (the id homed in EDI, loaded through EDX), not a type or cast.
+
+0x194A80 DetectNonSlamTakedowns (score) 369 -> 152: the loop body as if/else arms (flag up: partner chains, then
+`if (partnerA == racer && ..) *timer = 0; else if (rammed) *timer = 0; else {..}`; flag down: `else if (..)`) instead
+of `continue`; the partner window is `MaxF(1.0f, 1.0f)` (core/maths.h asm: the game stores 1.0 to two slots and
+`maxss`es them); `p = 0; else if (..) p = 0; else p = ..` chains; the grade search as `float *t = tab + n; .. t--;
+if (g >= *t)` (the game's `lea ecx,[ecx+eax*4]; sub ecx,4; comiss [ecx]`). A HitWithinSecond(x, off) helper for the
+rammed tests cost 79 (it CSEs the game's second `[racer+0x1198]` load). Left: the game strength-reduces the racer
+read onto the timer pointer (`edi` = timer, racer = `[edi + (0x73A1A8 - 0x528 - p)]`).
+
+0x19FFA0 CTrafficCar::GetFrame (trafficmodels) 602 -> 362: the body keeps `#pragma inline_depth(0)` (GetX/GetZ stay
+out-of-line calls as in the game), and the hand-asm helpers it expands are called inside `#pragma inline_depth(1)`
+islands: `int idx = Min(Max(0, i + k - 1), last);` (core/maths.h MMX asm) and a pointer-param asm Lerp
+(`mov esi,a; mov edi,b`, as vec4.h's Lerp) for ahead/behind/pt0..pt3, instead of the earlier __m128 intrinsic
+MMX/SSE spell-outs (376). The array they fill stays `__m128 edv[8]` read through a `const CVec4 *`: a `CVec4 ed[8]`
+under inline_depth(0) calls the `eh vector constructor iterator` (`push ctor; push 0x10; mov eax,8; call`), 376 -> 362.
+Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
+
 

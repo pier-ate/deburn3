@@ -2695,7 +2695,13 @@ static __forceinline void MvpInlineBoost(char *p, float boost)
         P_(float, 0x104) = P_(float, 0x100);
 }
 
-// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING not tuned: draft from the disassembly (mvploop56), harness-visible (p555); progress=ESI)
+// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING draft from the disassembly (mvploop56), harness-visible (p555); progress=ESI;
+// esc456 369 -> 152: if/else arms instead of `continue`, the partner window = MaxF(1.0f, 1.0f) (the game's maxss of two
+// 1.0 slots), `p = 0` / `else if` / `else p = ..` partner chains, the grade search as a walking pointer (`t--`). Left:
+// the game strength-reduces the racer read onto the timer pointer (edi = timer, racer = [edi + (slots - 0x528 - p)]),
+// ours indexes slots[i] and keeps the timer pointer in memory; regalloc follows. Tried: HitWithinSecond helper for the
+// rammed tests (231: CSEs the game's second [racer+0x1198] load), timer as a macro (no local; 152, same), racer/timer
+// declaration order, operand order of `g` and the timer add (no change)
 // Per racer i: while i's takedown flag (+0x55E[i]) is up and neither car was rammed in the last second, the timer
 // +0x528[i] (start +0x540[i]) runs; past 0.3 s it is our takedown of i (+0x580 = i): the grade time +0x564 grows,
 // the grade +0x575 steps up the table at +0x570, boost 15/s goes into the bar. The first frame without one pays
@@ -2706,44 +2712,48 @@ void DetectNonSlamTakedowns(char *p)
     for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
         char *racer = ((char **)g_racerSlots73A1A8)[i];
         float *timer = &P_(float, 0x528 + i * 4);
-        if (!p[0x55E + i]) {
-            if (*timer > 0.0f && P_(float, 0xC) > P_(float, 0x510 + i * 4) + g_score3F7408)
-                *timer = 0.0f;
-            continue;
-        }
-        char *partnerA = 0;              // our last partner, within a second
-        if (P_(float, 0x5F0) != -1.0f && !(P_(float, 0xC) > P_(float, 0x5F0) + 1.0f))
-            partnerA = P_(char *, 0x5EC);
-        char *partnerB = 0;              // racer i's last partner, within a second
-        if (*(float *)(racer + 0x16C0) != -1.0f && !(*(float *)(racer + 0x10DC) > *(float *)(racer + 0x16C0) + 1.0f))
-            partnerB = *(char **)(racer + 0x16BC);
-        char *own = P_(char *, 0xC8);
-        bool rammed = false;
-        if (partnerB == own) {
-            char *x = *(char **)(racer + 0x1198);
-            float t = *(float *)(x + 0x10DC);
-            if ((!(0.0f > *(float *)(x + 0x1598)) && !(t > *(float *)(x + 0x1598) + 1.0f)) ||
-                (!(0.0f > *(float *)(x + 0x1690)) && !(t > *(float *)(x + 0x1690) + 1.0f)))
-                rammed = true;
-        }
-        if (partnerA == racer) {
-            float t = *(float *)(own + 0x10DC);
-            if ((!(0.0f > *(float *)(own + 0x1598)) && !(t > *(float *)(own + 0x1598) + 1.0f)) ||
-                (!(0.0f > *(float *)(own + 0x1690)) && !(t > *(float *)(own + 0x1690) + 1.0f))) {
-                *timer = 0.0f;
-                continue;
+        if (p[0x55E + i]) {
+            float win = MaxF(1.0f, 1.0f);    // the game's `maxss` of two 1.0 slots
+            char *partnerA;                  // our last partner, within the window
+            if (P_(float, 0x5F0) == -1.0f)
+                partnerA = 0;
+            else if (P_(float, 0xC) > P_(float, 0x5F0) + win)
+                partnerA = 0;
+            else
+                partnerA = P_(char *, 0x5EC);
+            char *partnerB;                  // racer i's last partner, within the window
+            if (*(float *)(racer + 0x16C0) == -1.0f)
+                partnerB = 0;
+            else if (*(float *)(racer + 0x10DC) > *(float *)(racer + 0x16C0) + win)
+                partnerB = 0;
+            else
+                partnerB = *(char **)(racer + 0x16BC);
+            char *own = P_(char *, 0xC8);
+            bool rammed = false;
+            if (partnerB == own) {
+                if ((!(0.0f > *(float *)(*(char **)(racer + 0x1198) + 0x1598)) &&
+                     !(*(float *)(*(char **)(racer + 0x1198) + 0x10DC) > *(float *)(*(char **)(racer + 0x1198) + 0x1598) + 1.0f)) ||
+                    (!(0.0f > *(float *)(*(char **)(racer + 0x1198) + 0x1690)) &&
+                     !(*(float *)(*(char **)(racer + 0x1198) + 0x10DC) > *(float *)(*(char **)(racer + 0x1198) + 0x1690) + 1.0f)))
+                    rammed = true;
             }
-        }
-        if (rammed) {
+            if (partnerA == racer &&
+                ((!(0.0f > *(float *)(own + 0x1598)) && !(*(float *)(own + 0x10DC) > *(float *)(own + 0x1598) + 1.0f)) ||
+                 (!(0.0f > *(float *)(own + 0x1690)) && !(*(float *)(own + 0x10DC) > *(float *)(own + 0x1690) + 1.0f)))) {
+                *timer = 0.0f;
+            } else if (rammed) {
+                *timer = 0.0f;
+            } else {
+                if (*timer == 0.0f)
+                    P_(float, 0x540 + i * 4) = P_(float, 0xC);
+                *timer = *timer + g_timeStep;
+                if (*timer >= g_score3F73F0) {
+                    found = true;
+                    P_(int, 0x580) = i;
+                }
+            }
+        } else if (*timer > 0.0f && P_(float, 0xC) > P_(float, 0x510 + i * 4) + g_score3F7408) {
             *timer = 0.0f;
-            continue;
-        }
-        if (*timer == 0.0f)
-            P_(float, 0x540 + i * 4) = P_(float, 0xC);
-        *timer = *timer + g_timeStep;
-        if (*timer >= g_score3F73F0) {
-            found = true;
-            P_(int, 0x580) = i;
         }
     }
     if (found) {
@@ -2754,10 +2764,11 @@ void DetectNonSlamTakedowns(char *p)
         signed char grade = (signed char)p[0x575];
         int n = (signed char)p[0x577];
         if (grade < n - 1 && n != 0) {
-            float *tab = P_(float *, 0x570);
+            float *t = P_(float *, 0x570) + n;
             while (n != 0) {
                 n--;
-                if (g >= tab[n]) {
+                t--;
+                if (g >= *t) {
                     p[0x576] = grade;
                     p[0x575] = (char)n;
                     break;

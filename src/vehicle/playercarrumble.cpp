@@ -2267,7 +2267,14 @@ void CVehicle::Func_119D60(int arg)
 // sequences and the call match; the game homes this/id/i in ESI/EDI/EBX (ours EBX/ESI/EDI), keeps the 0x40 tri offset
 // in memory only (ours caches it in EDX, so `ok` spills), and loads the id as xor edx,edx/mov dl/and edx,0xff (ours
 // movzx; same unsolved idiom as 0x11FFA0); tried: __stdcall free function (same body), skip flag, locals at the top,
-// count re-read in the loop test, tri pointer/CMatrix local, short/ushort/uchar id forms; esc409: score 164 and `this` now arrives on the STACK in ours (ret 0x14; game ESI, ret 0x10): not the driver (HarnessEntry62 removed: no score changes) and not Func_1239C0's CONV_STACK_THIS (removed: no change), so the body decides; the game keeps `ok` in CL, i*0x40 in [esp+0xc], and re-reads [esi+0x200] for the tri pointer where ours reuses cl)
+// count re-read in the loop test, tri pointer/CMatrix local, short/ushort/uchar id forms; esc409: score 164 and `this` now arrives on the STACK in ours (ret 0x14; game ESI, ret 0x10): not the driver (HarnessEntry62 removed: no score changes) and not Func_1239C0's CONV_STACK_THIS (removed: no change), so the body decides; the game keeps `ok` in CL, i*0x40 in [esp+0xc], and re-reads [esi+0x200] for the tri pointer where ours reuses cl; esc456: ROOT CAUSE of the stack `this`: ours homed
+// `this` in EBX, and a callee-saved param homed in EBX is never passed in a register when the caller is an aligned
+// (CVec4-local) function (Func_1239C0); in a call-free-context mini case (build/agent_esc456/mini*.cpp) the same body
+// takes `this` in EBX directly. Dropping the `cl` local (every access re-reads car+0x200, as the game's loop does) moves
+// `this` to EDI and i to EBX (game's EBX): register `this`, ret 0x10, 164 -> 113, 0x1239C0 594 -> 588. Left: this EDI/id
+// ESI (game ESI/EDI), `ok` spilled (game CL), and the tri's car+0x200 re-read that the game does after the Dot (ours
+// CSEs it with the loop's load; t/u/v at function scope and an out-of-line Dot did not give the reload; the out-of-line
+// Dot did produce the game's `xor edx,edx; mov dl; and edx,0xff; mov edi,edx` id load, so that idiom is regalloc-driven))
 // this=ESI, four stack arguments, ret 0x10 (caller 0x123CEF, CVehicle::Func_1239C0).
 // Casts top -> bottom through the car's contact triangles (+0x200); keeps the nearest hit (index, distance along the
 // segment in metres). While the car is driven (+0x215 in 1..3) only road surfaces (ids 0..20, 0x26) count; a crashed
@@ -2282,12 +2289,11 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
     seg[1] = *bot;
     *dist = 999.0f;
     *idx = -1;
-    CContactList *cl = CarAt<CContactList *>(car, 0x200);
-    for (int i = 0; i < cl->count; i++) {
-        unsigned short sid = cl->ids[i];
+    for (int i = 0; i < CarAt<CContactList *>(car, 0x200)->count; i++) {
+        unsigned short sid = CarAt<CContactList *>(car, 0x200)->ids[i];
         int id = sid & 0xFF;
         bool ok = !driven || CarAt<char>(car, 0x210) || id == 0x26 || (id >= 0 && id <= 0xB) || (id >= 0xC && id <= 0x14);
-        if ((!CarAt<char>(car, 0x210) || !(cl->tris[i].row[3].Dot(car->m_matrix->row[1]) < 0.25f)) && ok) {
+        if ((!CarAt<char>(car, 0x210) || !(CarAt<CContactList *>(car, 0x200)->tris[i].row[3].Dot(car->m_matrix->row[1]) < 0.25f)) && ok) {
             const CVec4 *tri = CarAt<CContactList *>(car, 0x200)->tris[i].row;
             float t, u, v;
             if (IntersectSegmentTriangle(seg, &tri[0], &tri[1], &tri[2], &t, &u, &v) && t < *dist) {
@@ -2302,7 +2308,6 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
             if (CarAt<float>(ps, 0x324) == g_k3A69B4)
                 CarAt<float>(ps, 0x324) = 1.2f;
         }
-        cl = CarAt<CContactList *>(car, 0x200);
     }
     CVec4 d = Vec4Sub(*top, *bot);
     *dist *= d.Length();

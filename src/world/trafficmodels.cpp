@@ -72,8 +72,35 @@ static __forceinline void BuildRouteFrameAt(const CVec4 *w, const CMatrix *a, co
     BuildRouteFrame(w, a, b, out, ref);
 }
 
+// esc456: a + (b - a) * t in hand SSE asm, the operands through their own slots (GetFrame's
+// `mov [a],ecx; mov esi,[a]; mov edi,[b]; movaps xmm0,[edi]; subps xmm0,[esi]; movss xmm1,t; shufps`).
+static __forceinline CVec4 LerpVecAsm(const CVec4 *a, const CVec4 *b, float t)
+{
+    CVec4 r;
+#if defined(_M_IX86)
+    __asm {
+        mov     esi, a
+        mov     edi, b
+        movaps  xmm0, [edi]
+        subps   xmm0, [esi]
+        movss   xmm1, t
+        shufps  xmm1, xmm1, 0
+        mulps   xmm0, xmm1
+        addps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+#else
+    r.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(b->v, a->v), _mm_set1_ps(t)), a->v);
+#endif
+    return r;
+}
 
-// FUNCTION: 0x0019ffa0 (NONMATCHING structure/callees right (GetX/GetZ out of line, Max/Min/Lerp expanded by hand, SplineBasis 0x19EBA0 MATCHES, UpdateFrame MATCHES) but frame is 0x1a4 vs 0x1b4 and the orig keeps lat at +0x30, i at +0x48 (reloaded each iteration), zero at +0x4c, Max/Min param slots at +0xa0/+0x20/+0x1c, tv at +0x50; ours allocates those slots elsewhere; tried: header Min/Max/Lerp inline (Min/Max stay out of line, GetX/GetZ inlined), forceinline wrappers under inline_depth(0), spelled-out asm with plain locals, spelled-out asm with by-value param slots)
+
+// FUNCTION: 0x0019ffa0 (NONMATCHING structure/callees right (GetX/GetZ out of line, Max/Min/Lerp expanded by hand, SplineBasis 0x19EBA0 MATCHES, UpdateFrame MATCHES) but frame is 0x1a4 vs 0x1b4 and the orig keeps lat at +0x30, i at +0x48 (reloaded each iteration), zero at +0x4c, Max/Min param slots at +0xa0/+0x20/+0x1c, tv at +0x50; ours allocates those slots elsewhere; tried: header Min/Max/Lerp inline (Min/Max stay out of line, GetX/GetZ inlined), forceinline wrappers under inline_depth(0), spelled-out asm with plain locals, spelled-out asm with by-value param slots;
+// esc456 602 -> 362: the core/maths.h MMX Min/Max and an asm LerpVecAsm (pointer params, `mov esi,a; mov edi,b`) as
+// __forceinline calls inside `#pragma inline_depth(1)` islands of the depth-0 body (was __m128 intrinsics); __m128
+// storage for ed[] (a CVec4 array calls the vector constructor iterator under depth 0: 376); GetX/GetZ stay
+// out-of-line calls as in the game; left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices)
 // Frame of the route at parameter t, shifted sideways by m_34: samples the lane-edge vertices of the four
 // path points around t, blends them across the lane, fits the cubic spline and builds the frame from it.
 __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
@@ -100,31 +127,24 @@ __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
     tv.z = f;
     tv.x = tv.y * f;
 
-    __m128 ed[8];
+    __m128 edv[8];                      // (CVec4 ed[8] calls the vector constructor iterator under depth 0)
+    const CVec4 *ed = (const CVec4 *)edv;
     for (int k = 0; k < 4; k++) {
-        int maxA = i + k - 1;
-        __m64 zero = _mm_setzero_si64();
-        __m64 a = _mm_cvtsi32_si64(maxA);
-        __m64 m = _mm_cmpgt_pi32(zero, a);
-        __m64 maxR = _mm_or_si64(_mm_and_si64(zero, m), _mm_andnot_si64(m, a));
-        __m64 lastM = _mm_cvtsi32_si64(last);
-        __m64 m2 = _mm_cmpgt_pi32(maxR, lastM);
-        __m64 minR = _mm_or_si64(_mm_and_si64(lastM, m2), _mm_andnot_si64(m2, maxR));
-        int idx = _mm_cvtsi64_si32(minR);
-        _mm_empty();
-        ed[2 * k] = points[edges[idx].left].v;
-        ed[2 * k + 1] = points[edges[idx].right].v;
+#pragma inline_depth(1)
+        int idx = Min(Max(0, i + k - 1), last);
+#pragma inline_depth(0)
+        edv[2 * k] = points[edges[idx].left].v;
+        edv[2 * k + 1] = points[edges[idx].right].v;
     }
 
-    CVec4 ahead;
-    ahead.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(ed[4], ed[2]), _mm_set1_ps(tv.GetZ())), ed[2]);
-    CVec4 behind;
-    behind.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(ed[5], ed[3]), _mm_set1_ps(tv.GetZ())), ed[3]);
-    CVec4 pt0, pt1, pt2, pt3;
-    pt0.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(ed[1], ed[0]), _mm_set1_ps(lat.GetX())), ed[0]);
-    pt1.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(ed[3], ed[2]), _mm_set1_ps(lat.GetX())), ed[2]);
-    pt2.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(ed[5], ed[4]), _mm_set1_ps(lat.GetX())), ed[4]);
-    pt3.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(ed[7], ed[6]), _mm_set1_ps(lat.GetX())), ed[6]);
+#pragma inline_depth(1)
+    CVec4 ahead = LerpVecAsm(&ed[2], &ed[4], tv.GetZ());
+    CVec4 behind = LerpVecAsm(&ed[3], &ed[5], tv.GetZ());
+    CVec4 pt0 = LerpVecAsm(&ed[0], &ed[1], lat.GetX());
+    CVec4 pt1 = LerpVecAsm(&ed[2], &ed[3], lat.GetX());
+    CVec4 pt2 = LerpVecAsm(&ed[4], &ed[5], lat.GetX());
+    CVec4 pt3 = LerpVecAsm(&ed[6], &ed[7], lat.GetX());
+#pragma inline_depth(0)
 
     CVec4 dir;
     dir.v = _mm_sub_ps(ahead.v, behind.v);
