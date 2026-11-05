@@ -11992,4 +11992,39 @@ Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
   count as the base (42) but moved the score 584 -> 528 when applied. Re-measure promising variants with
   `harness.py --show` before discarding them.
 
+## esc467: a register-stealing body behind a B3_MVP guard, CVec2 temporaries, guarded statics (2026-11-05)
+
+- **AddBox 0x16E5E0 (ai_014), 1040 (stub) -> 96.** The draft sat under `#if defined(B3_MVP)` because enabling it
+  gave it `this` in EDI (game: ESI) and so cost CheckTraffic 0x16EA40 (loop counter register) and AddTrafficCars
+  0x16EB60 their MATCHes. The cause was three of our values competing for callee-saved registers the game does
+  not give them: (1) `CAIFlowCar *car = m_racer->m_car` cached in EBX: the game re-reads it at each use; (2) the
+  `racecar` param, an `int` cached in BL from entry: the game loads it as a BYTE (`mov cl,[ebp+0x14]; test cl,cl`)
+  right before each test, so it is a `bool` (header aiavoidance.h changed) and `CONV_EXPOSE(racecar)` (dead `lea`)
+  stops the register cache (-30); (3) `&m->row[3]`: the game keeps m in EBX and the row pointer in EDI
+  (`lea edi,[ebx+0x30]`); ours folded the two into one register, which left `this` the odd one out. A named
+  `const CVec4 *pos = &m->row[3];` used for every row-3 access put `this` back in ESI (conv verdict agrees) and
+  CheckTraffic back to MATCH (128 -> 96). The rest of the gain: maths.h MaxF for the clamps (the game's
+  `movss [a]; movss xmm0,[a]; maxss xmm0,[b]; movss [r]`, 338 -> 188), `dir(diff.v)` and `start(pos->v)` vector
+  copies, `v * t` through CVec4::operator*(float) (load1 of a stack copy, 188 -> 158). Left: frame 0x48 vs 0x58
+  (the game keeps `start` in its own slot above end/toBox) and the crashing block's schedule; moving
+  start/end before the carPos copy was worse (156: `v` then took EBX).
+- **DetectNormalNearMiss 0x195DD0 (score), 1165 -> 707.** The game's body is 450 instructions against our
+  scalar draft's 297: every box half extent, centre, half axis, corner sum and edge projection is a CVec2 value
+  built by an operator (`r` stored with movss, reloaded through EDX/EAX, stored to the destination pair), and the
+  height test is a CVec4 subtraction read back from the stack (`movaps [esp+0x40]; movss xmm0,[esp+0x44]`).
+  Rewritten with core/vec2.h operators (`(max - min) * 0.5f`, `half + min`, `((D + C) - (B + A)) + d`,
+  `v - D * e`), axis flips as `A.x *= -1.0f` (the game multiplies by the -1.0 literal 0x3B16C0), the margin
+  global re-read for the final test. Instruction count now 451 vs 450; left: the game copies `centre` into its
+  own slot pair and reads it from memory in the transforms.
+- **MeasurePromptText 0x5DFD0 (game_010): guarded statics.** The game builds its two size tables at run time:
+  `test cl,1` / `test cl,2` on the dword 0x75481C, then four `movss` stores each into 0x7547B4 (0.5, 0.625, 0.8,
+  1.0) and 0x7547A4 (-0.175, -0.175, 0, 0). That is two dynamic-initialised function statics (a type with a
+  constructor), not constant `static float[4]`. A file-scope 4-float struct with a ctor reproduced the guards
+  but the function then took a different convention and SetPromptText 0x5AA60 lost its MATCH (18), for
+  1166 -> 1149; reverted, recorded in the annotation. A local struct type also makes `--only`/TARGET symbol
+  lookup ambiguous (its ctor/operator mangle with the function's name).
+- **CPlayerCar::Func_11ECF0 0x11ECF0, 810 -> 786**: esc427's re-read applied (racer->+0x1198 per use) and esc427's
+  shared-tail form (`nearA = true` after the arms, `goto` past it from the failing arm). Remaining is the
+  this-in-EBX allocation.
+
 

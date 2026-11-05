@@ -2468,75 +2468,81 @@ static __forceinline void MvpScorePoints(char *p, int pts)
     }
 }
 
-// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING harness-visible draft from the disassembly (mvploop53, p556); progress=EAX, traffic driver=ECX, returns al; not tuned)
+// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING harness-visible draft from the disassembly (mvploop53, p556); progress=EAX, traffic driver=ECX, returns al;
+// esc467 1165 -> 707: rewritten in the game's forms: the height test on a CVec4 difference (subps, .y from the
+// stack), every box half/centre/axis/corner/edge vector a CVec2 operator temporary (copied out through integer
+// registers), the margin re-read for the final test, the edge-test arms in the game's order. Left: the game copies
+// `centre` into its own slot pair ([esp+0x18]) and reads it from memory in the transforms; ours keeps it in XMM and
+// uses ESI for one copy-out (push esi); frame 0x4c vs 0x50)
 // 2D (x/z) test of the racer's model box against the traffic car's: within +-4 m of height, and the closest
 // corner/edge distance under g_nearTrafficMargin.
+#include "core/vec2.h"
+#define NM_F(b, o) (*(const float *)((b) + (o)))
 bool DetectNormalNearMiss(char *p, char *tc)
 {
     char *r = P_(char *, 0xC8);
-    float dy = *(float *)(tc + 0xA4) - *(float *)(r + 0x44);
-    if (dy > 4.0f || dy < -4.0f)
+    CVec4 d4(_mm_sub_ps(((const CVec4 *)(tc + 0xA0))->v, ((const CVec4 *)(r + 0x40))->v));
+    if (d4.y > 4.0f || -4.0f > d4.y)
         return false;
     const char *mb = *(char **)(r + 0x50);                     // the racer's model: box max +0xE80, min +0xE90
-    float hx = (*(float *)(mb + 0xE80) - *(float *)(mb + 0xE90)) * 0.5f;
-    float hz = (*(float *)(mb + 0xE88) - *(float *)(mb + 0xE98)) * 0.5f;
-    float cx = hx + *(float *)(mb + 0xE90);
-    float cz = hz + *(float *)(mb + 0xE98);
-    float bx = hz * *(float *)(r + 0x30), bz = *(float *)(r + 0x38) * hz;     // own half axes (row 2, row 0)
-    float ax = *(float *)(r + 0x10) * hx, az = *(float *)(r + 0x18) * hx;
+    CVec2 half = (CVec2(NM_F(mb, 0xE80), NM_F(mb, 0xE88)) - CVec2(NM_F(mb, 0xE90), NM_F(mb, 0xE98))) * 0.5f;
+    CVec2 centre = half + CVec2(NM_F(mb, 0xE90), NM_F(mb, 0xE98));
+    CVec2 own(centre.x * NM_F(r, 0x10) + centre.y * NM_F(r, 0x30) + NM_F(r, 0x40),
+              centre.y * NM_F(r, 0x38) + NM_F(r, 0x18) * centre.x + NM_F(r, 0x48));
+    CVec2 B(half.y * NM_F(r, 0x30), NM_F(r, 0x38) * half.y);  // own half axes (row 2, row 0)
+    CVec2 A(NM_F(r, 0x10) * half.x, NM_F(r, 0x18) * half.x);
     const char *tb = *(char **)(tc + 0xB0);
-    float thx = (*(float *)(tb + 0xE80) - *(float *)(tb + 0xE90)) * 0.5f;
-    float thz = (*(float *)(tb + 0xE88) - *(float *)(tb + 0xE98)) * 0.5f;
-    float tcx = thx + *(float *)(tb + 0xE90);
-    float tcz = thz + *(float *)(tb + 0xE98);
-    float Cx = *(float *)(tc + 0x70) * thx, Cz = *(float *)(tc + 0x78) * thx;  // traffic half axes
-    float Dx = thz * *(float *)(tc + 0x90), Dz = *(float *)(tc + 0x98) * thz;
-    float dz = (*(float *)(tc + 0x98) * tcz + *(float *)(tc + 0x78) * tcx + *(float *)(tc + 0xA8))
-             - (cz * *(float *)(r + 0x38) + *(float *)(r + 0x18) * cx + *(float *)(r + 0x48));
-    float dx = (*(float *)(tc + 0x70) * tcx + tcz * *(float *)(tc + 0x90) + *(float *)(tc + 0xA0))
-             - (cx * *(float *)(r + 0x10) + cz * *(float *)(r + 0x30) + *(float *)(r + 0x40));
-    float clear = g_nearTrafficMargin;
-    if (Sqrt(thx * thx + thz * thz) + Sqrt(hx * hx + hz * hz) + clear < Sqrt(dx * dx + dz * dz))
+    CVec2 thalf = (CVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - CVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98))) * 0.5f;
+    CVec2 tcentre = thalf + CVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98));
+    CVec2 C(NM_F(tc, 0x70) * thalf.x, NM_F(tc, 0x78) * thalf.x);   // traffic half axes
+    CVec2 D(thalf.y * NM_F(tc, 0x90), NM_F(tc, 0x98) * thalf.y);
+    CVec2 tw(NM_F(tc, 0x70) * tcentre.x + tcentre.y * NM_F(tc, 0x90) + NM_F(tc, 0xA0),
+             NM_F(tc, 0x98) * tcentre.y + NM_F(tc, 0x78) * tcentre.x + NM_F(tc, 0xA8));
+    CVec2 d = tw - own;
+    if (Sqrt(thalf.x * thalf.x + thalf.y * thalf.y) + Sqrt(half.x * half.x + half.y * half.y) + g_nearTrafficMargin <
+        Sqrt(d.x * d.x + d.y * d.y))
         return false;
-    if (dx * ax + dz * az < 0.0f) { ax = -ax; az = -az; }      // own axes towards the traffic car
-    if (dx * bx + dz * bz < 0.0f) { bx = -bx; bz = -bz; }
-    if (dx * Cx + dz * Cz >= 0.0f) { Cz = -Cz; Cx = -Cx; }     // its axes towards us
-    if (dx * Dx + dz * Dz >= 0.0f) { Dx = -Dx; Dz = -Dz; }
-    float vx = (Dx + Cx) - (bx + ax) + dx;                     // nearest corner to nearest corner
-    float vz = (Dz + Cz) - (bz + az) + dz;
-    float best = vx * vx + vz * vz;
-    float e = vx * Dx + vz * Dz;
-    if (e < 0.0f) {
-        float f = vx * Cx + vz * Cz;
+    if (0.0f > d.x * A.x + d.y * A.y) { A.x *= -1.0f; A.y *= -1.0f; }    // own axes towards the traffic car
+    if (0.0f > d.x * B.x + d.y * B.y) { B.x *= -1.0f; B.y *= -1.0f; }
+    if (d.x * C.x + d.y * C.y >= 0.0f) { C.y *= -1.0f; C.x *= -1.0f; }   // its axes towards us
+    if (d.x * D.x + d.y * D.y >= 0.0f) { D.x *= -1.0f; D.y *= -1.0f; }
+    CVec2 v = ((D + C) - (B + A)) + d;                         // nearest corner to nearest corner
+    float best = v.x * v.x + v.y * v.y;
+    float e = v.x * D.x + v.y * D.y;
+    if (e >= 0.0f) {
+        e = e / (D.x * D.x + D.y * D.y);
+        CVec2 w = v - D * e;
+        float d2 = w.y * w.y + w.x * w.x;
+        if (best > d2) best = d2;
+    } else {
+        float f = v.x * C.x + v.y * C.y;
         if (f >= 0.0f) {
-            f = f / (Cx * Cx + Cz * Cz);
-            float wx = vx - Cx * f, wz = vz - Cz * f;
-            float d2 = wz * wz + wx * wx;
-            if (d2 < best) best = d2;
+            f = f / (C.x * C.x + C.y * C.y);
+            CVec2 w = v - C * f;
+            float d2 = w.y * w.y + w.x * w.x;
+            if (best > d2) best = d2;
         }
-    } else {
-        e = e / (Dx * Dx + Dz * Dz);
-        float wx = vx - Dx * e, wz = vz - Dz * e;
-        float d2 = wz * wz + wx * wx;
-        if (d2 < best) best = d2;
     }
-    float g = vx * bx + vz * bz;
-    if (g >= 0.0f) {
-        float h = vx * ax + vz * az;
-        if (h < 0.0f) {
-            h = h / (ax * ax + az * az);
-            float wx = vx - ax * h, wz = vz - az * h;
-            float d2 = wz * wz + wx * wx;
-            if (d2 < best) best = d2;
+    {
+        CVec2 w;
+        float g = v.x * B.x + v.y * B.y;
+        if (0.0f > g) {
+            g = g / (B.x * B.x + B.y * B.y);
+            w = v - B * g;
+        } else {
+            float h = v.x * A.x + v.y * A.y;
+            if (!(0.0f > h))
+                goto done;
+            h = h / (A.x * A.x + A.y * A.y);
+            w = v - A * h;
         }
-    } else {
-        g = g / (bx * bx + bz * bz);
-        float wx = vx - bx * g, wz = vz - bz * g;
-        float d2 = wz * wz + wx * wx;
-        if (d2 < best) best = d2;
+        float d2 = w.y * w.y + w.x * w.x;
+        if (best > d2) best = d2;
     }
-    return best < clear * clear;
+done:
+    return g_nearTrafficMargin * g_nearTrafficMargin > best;
 }
+#undef NM_F
 
 // FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING 172, esc444 from 502: MvpScorePoints/MvpScoreStreakMessage/
 // ScoreTrackerClose were out of line in ours, inlined in the game (__forceinline; that alone fixed conv DIFF

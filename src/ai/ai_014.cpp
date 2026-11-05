@@ -764,9 +764,13 @@ void CB3AIAvoidanceMap::CheckTraffic()
     }
 }
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
-// FUNCTION: 0x0016e5e0 (NONMATCHING MVP draft from the disassembly (mvploop63); p552: harness-visible it differs only in frame size (0x68 vs 0x58) but costs CheckTraffic 0x16EA40 its match (loop counter ESI instead of EDI), so it stays B3_MVP; 0x16E910 is its own tail block, not a
-// separate function; the harness never defines B3_MVP)
+// FUNCTION: 0x0016e5e0 (NONMATCHING esc467 1040 (stub) -> 96 with the real body, CheckTraffic 0x16EA40 and AddTrafficCars
+// still MATCH: m_racer->m_car re-read per use, `racecar` a bool the game reads as a byte (CONV_EXPOSE: re-loaded into
+// CL, not cached in BL), `pos = &m->row[3]` its own pointer (EDI) beside m (EBX), so `this` stays in ESI; maths.h MaxF
+// for the clamps (asm maxss through slots), `dir(diff.v)` / `start(pos->v)` vector copies, `v * t` (operator* load1).
+// Left: frame 0x48 vs 0x58 (the game's crashing block keeps start in its own slot above end/toBox) and the crashing
+// block's schedule (the game loads dt and pos before copying carPos); tried: start/end before carPos (156, v in EBX),
+// split += (neutral). Earlier: mvploop63 draft; 0x16E910 is its own tail block, not a separate function.)
 // esc60: CheckTraffic's loop counter moves because this body takes `this` in EDI, not the game's ESI. The game
 // keeps m in EBX and &m->row[3] in EDI, re-reads m_racer->m_car into scratch registers, and calls 0x2C0D0
 // (twice) and 0x13C60 out of line. Ours caches car (in EBX) and puts m in ESI. Re-reading m_racer->m_car alone
@@ -775,10 +779,11 @@ void CB3AIAvoidanceMap::CheckTraffic()
 // rel = our velocity - its velocity (normalised; the racer's forward row when tiny), dir/dist = from the map origin
 // to the car. A crashing racecar adds the box from where it is to where it will be in dtBetweenEndVehicle; any
 // other car adds it at its position, with the time (m_b, "free space") and distance (cover) it will take to reach.
-void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, int racecar, int kind, const CVec4 *box)
+void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, bool racecar, int kind, const CVec4 *box)
 {
-    CONV_STACK(m); CONV_STACK_ASM(v); CONV_STACK(crashing); CONV_STACK(racecar); CONV_STACK(kind); CONV_STACK(box);
-    CAIFlowCar *car = (CAIFlowCar *)m_racer->m_car;
+    CONV_STACK(m); CONV_STACK_ASM(v); CONV_STACK(crashing); CONV_EXPOSE(racecar); CONV_STACK(kind); CONV_STACK(box);
+    // The game re-reads m_racer->m_car at every use (a cached local took EBX and pushed `this` out of ESI).
+#define car ((CAIFlowCar *)m_racer->m_car)
     CVec4 rel(_mm_sub_ps(car->m_vel.v, v.v));
     float relSpeed;
     if (2.3283064e-10f > rel.Dot(rel)) {
@@ -789,10 +794,11 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
         if (0.1f > relSpeed)
             relSpeed = 0.1f;
     }
-    CVec4 diff(_mm_sub_ps(m->row[3].v, m_20.v));
+    const CVec4 *pos = &m->row[3];                             // its own register (EDI) next to m (EBX)
+    CVec4 diff(_mm_sub_ps(pos->v, m_20.v));
     if (Abs(diff.y) > g_aiTuning.m_vertDistDiscardTrafficRacecars)
         return;
-    CVec4 dir = diff;
+    CVec4 dir(diff.v);
     float dist = dir.NormaliseLength();
     if (crashing) {
         if (dist > g_aiTuning.m_distanceDiscardFatallyCollidingRacecar)
@@ -803,8 +809,8 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
         float t = g_aiTuning.m_dtBetweenEndVehicle;
         float half = t * 0.5f;
         CVec4 carPos = car->m_matrix->row[3];
-        CVec4 start = m->row[3];
-        CVec4 end(_mm_add_ps(m->row[3].v, _mm_mul_ps(v.v, _mm_set1_ps(t))));
+        CVec4 start(pos->v);
+        CVec4 end(_mm_add_ps(pos->v, (v * t).v));
         CVec4 toBox(_mm_sub_ps(start.v, carPos.v));
         float side = m_racer->m_1af0.Dot(toBox);
         AIAddSweptBox(this, kind, side, dist, half, &start, &end,
@@ -833,24 +839,22 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
         reach = car->m_vel.w * t * closing;
     }
     if (racecar) {
-        time = time + g_aiTuning.m_aggressionTimeVariationFactor + g_aiTuning.m_aggressionTimeVariationOffset;
-        reach = reach + g_aiTuning.m_aggressionDistVariationFactor + g_aiTuning.m_aggressionDistVariationOffset;
-        if (time < 0.0f)
-            time = 0.0f;
-        if (reach < 0.0f)
-            reach = 0.0f;
+        time += g_aiTuning.m_aggressionTimeVariationFactor;
+        reach += g_aiTuning.m_aggressionDistVariationFactor;
+        time += g_aiTuning.m_aggressionTimeVariationOffset;
+        reach += g_aiTuning.m_aggressionDistVariationOffset;
+        time = MaxF(time, 0.0f);                                // maths.h asm maxss through stack slots
+        reach = MaxF(reach, 0.0f);
     } else {
-        if (time < 0.0f)
-            time = 0.0f;
-        time *= 2.0f;
+        time = MaxF(time, 0.0f) * 2.0f;
     }
     CVec4 carPos = car->m_matrix->row[3];
-    CVec4 toBox(_mm_sub_ps(m->row[3].v, carPos.v));
+    CVec4 toBox(_mm_sub_ps(pos->v, carPos.v));
     float side = m_racer->m_1af0.Dot(toBox);
-    AIAddSweptBox(this, kind, side, reach * 0.6666667f, time, (CVec4 *)&m->row[3], (CVec4 *)&m->row[3],
+    AIAddSweptBox(this, kind, side, reach * 0.6666667f, time, (CVec4 *)pos, (CVec4 *)pos,
                   (CVec4 *)&m->row[2], (CVec4 *)&m->row[2], box);
+#undef car
 }
-#endif
 
 // FUNCTION: 0x0016eb60
 // Adds the near traffic cars as boxes (kind 4) unless they tow a trailer. The velocity is the frame's forward

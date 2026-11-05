@@ -2833,7 +2833,9 @@ void ScoreShuntAward(CRaceProgress *p);     // 0x00197AD0 (score/score.cpp; prog
 // Wheel records (0xC0 each from +0x820): +0x870 radius, +0x874 drive torque, +0x87C spin rate, +0x894 rest height,
 // +0x8D3 contact; wheel mounts (matrices) at +0xCC8[i].
 
-// FUNCTION: 0x0011ecf0 ?Func_11ECF0@CPlayerCar@@QAEXXZ (NONMATCHING this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it)
+// FUNCTION: 0x0011ecf0 ?Func_11ECF0@CPlayerCar@@QAEXXZ (NONMATCHING this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it; esc467 810 -> 786: racer->+0x1198 re-read
+// per use (RIVAL), nearA = true as the shared tail laid out last (goto past it), nearB's two arms tested on useAlt
+// first as the game does. Left: this in EDI vs EBX, xmm4/xmm5 swapped, the flag byte slots)
 // (this=ECX; callers 0x104E1B, 0x10F762, 0x117FC5, 0x1183FF): after the pad update, the
 // steering lock against speed and the rival gap (+0x137C/+0x1384/+0x13C0), the gear direction (+0x14C8: -1 reverse,
 // 0 neutral, 1.. forward) and manual shifts, the start-line launch (+0x1446), steer slew (+0x1408 toward the last
@@ -2858,28 +2860,40 @@ void CPlayerCar::Func_11ECF0()
     float lockMax;
     if (c[0x215] != 3) {
         char *racer = FAT(char *, c, 0x13F4);
-        char *r = FAT(char *, racer, 0x1198);
-        if (!(0.0f > FAT(float, r, 0x1598)) && !(FAT(float, r, 0x10DC) > FAT(float, r, 0x1598) + cc)) {
-            nearA = true;
-        } else {
+        // the game re-reads racer->+0x1198 at every use (esc427/esc467), so no local for it
+#define RIVAL FAT(char *, racer, 0x1198)
+        if (0.0f > FAT(float, RIVAL, 0x1598) || FAT(float, RIVAL, 0x10DC) > FAT(float, RIVAL, 0x1598) + cc) {
             a *= 0.6f;
             cc *= 0.6f;
-            if (0.0f > FAT(float, r, 0x1690) || FAT(float, r, 0x10DC) > FAT(float, r, 0x1690) + cc) {
+            if (0.0f > FAT(float, RIVAL, 0x1690) || FAT(float, RIVAL, 0x10DC) > FAT(float, RIVAL, 0x1690) + cc) {
                 nearA = false;
-            } else {
-                useAlt = true;
-                b *= 0.8f;
-                nearA = true;
+                goto nearADone;
             }
+            useAlt = true;
+            b *= 0.8f;
         }
+        nearA = true;                       // the shared tail the game lays out last
+    nearADone:
         char contact = c[0x212];
         if (!contact) {
-            float x = useAlt ? FAT(float, r, 0x1690) : FAT(float, r, 0x1598);
-            if (0.0f > x)
-                nearB = false;
-            else
-                nearB = !(FAT(float, r, 0x10DC) > x + a);
+            float x;
+            if (!useAlt) {
+                if (0.0f > FAT(float, RIVAL, 0x1598)) {
+                    nearB = false;
+                    goto nearDone;
+                }
+                x = FAT(float, RIVAL, 0x1598);
+            } else {
+                if (0.0f > FAT(float, RIVAL, 0x1690)) {
+                    nearB = false;
+                    goto nearDone;
+                }
+                x = FAT(float, RIVAL, 0x1690);
+            }
+            nearB = !(FAT(float, RIVAL, 0x10DC) > x + a);
         }
+    nearDone:
+#undef RIVAL
         if (nearA && !contact) {
             if (nearB)
                 FAT(float, c, 0x137C) = FAT(float, c, 0x13E8);

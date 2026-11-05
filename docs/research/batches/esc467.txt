@@ -1,0 +1,57 @@
+esc467 report (2026-11-05)
+
+va | status | attempts | score before -> after | note
+0x16E5E0 | NONMATCHING | 9 | 1040 (stub) -> 96 | ai_014 AddBox: real body enabled (was B3_MVP-only, harness saw a stand-in); CheckTraffic 0x16EA40 + AddTrafficCars 0x16EB60 keep MATCH; car re-read per use, `bool racecar` + CONV_EXPOSE, `pos = &m->row[3]` pointer, MaxF clamps, .v copies, v*t operator
+0x195DD0 | NONMATCHING | 1 | 1165 -> 707 | score DetectNormalNearMiss: CVec4 height diff + CVec2 operator rewrite, margin re-read, game arm order (451 vs 450 insns now)
+0x11ECF0 | NONMATCHING | 2 | 810 -> 786 | playercarrumble: racer->+0x1198 re-read per use (esc427), nearA shared tail laid out last, nearB arms on useAlt
+0x5DFD0 | NONMATCHING | 2 | 1166 -> 1166 | game_010: found guarded dynamic-init statics (0x75481C bits 1/2 -> 0x7547B4/0x7547A4); ctor struct form costs SetPromptText 0x5AA60 MATCH (score 18) for -17, reverted; annotation only
+0x16C4B0 | not-attempted | 0 | 909 | already a permuter candidate per its note
+0x11C7C0 | not-attempted | 0 | 1124 | budget
+0x12EBA0 | not-attempted | 0 | 957 | budget
+0x176290 | not-attempted | 0 | 1145 | budget
+
+Counts: 0 matched / 4 attempted / 8 assigned. Tree stays 3333 matched (progress.py --no-map on ai_014, ai_005, ai_016,
+audio_014, cameratuning, entitymgr, score (9 TUs), playercarrumble, game_010: every run printed 3333).
+
+Files changed
+- src/ai/ai_014.cpp (AddBox enabled out of the B3_MVP guard, rewritten; annotation)
+- include/ai/aiavoidance.h (AddBox 4th param int -> bool)
+- harness/ai/ai_014.drv.cpp (AddBox stand-in removed, signature comment)
+- src/score/score.cpp (DetectNormalNearMiss rewrite, #include core/vec2.h before it, NM_F macro)
+- src/vehicle/playercarrumble.cpp (0x11ECF0 rival block)
+- src/game/game_010.cpp (annotation only)
+- docs/RULES.md (esc467 bullet), docs/research/ltcg-matching.md ("esc467" section)
+
+Behaviour fixes
+- None found. Checked: 0x11ECF0's later reads of [racer+0x10DC/0x1598/0x1690] (not racer->+0x1198) are what the game
+  does (0x11EE97..0x11EEAF), kept. AddBox's racecar flag: the game reads a byte; callers pass 0/1, so the bool is
+  behaviour-neutral.
+
+Merge items (header owners)
+- include/ai/aiavoidance.h: CB3AIAvoidanceMap::AddBox(const CMatrix *, const CVec4 &, bool, bool, int, const CVec4 *)
+  (was `int b`); mangling changes to ?AddBox@...@@QAEXPBUCMatrix@@ABUCVec4@@_N2HPBU3@@Z. Includers re-run: ai_005,
+  ai_014, ai_016, audio_014, cameratuning, entitymgr: no MATCH change.
+- AddBox is now built in every configuration (the `#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)` guard is gone),
+  so the MVP link sees the same body as before.
+
+Permuter candidates
+- 0x16E5E0 (96): conventions agree; left is frame 0x48 vs 0x58 (start's slot) and the crashing block's schedule.
+- 0x16C4B0 (909): per its existing note.
+
+New rules (esc467; RULES.md bullet + ltcg-matching.md section)
+- A body kept behind B3_MVP because enabling it moved a caller's register is a body-allocation problem: find which of
+  our values takes the callee-saved register the game gives `this` (cached member pointer, a param cached in BL,
+  a folded row pointer) and remove it; AddBox 1040 -> 96 with both callers still MATCH.
+- Game `mov cl,[ebp+N]; test cl,cl` on a param = a bool/char param; CONV_EXPOSE stops our register cache of it.
+- Game 2-float values stored, reloaded through integer registers and stored again = CVec2 operator temporaries
+  (0x195DD0 1165 -> 707).
+- Two guard bits in one .bss dword with 4-float stores under each (0x75481C) = dynamic-initialised function statics
+  (not landed: costs 0x5AA60).
+
+Split corrections: none.
+
+Proposed config/symbols.csv rows
+0x0075481C,g_promptTextStaticGuard,data,,medium,esc467,MeasurePromptText 0x5DFD0 function-static init guard bits (1 = kScale 0x7547B4, 2 = kOffset 0x7547A4)
+0x007547B4,g_promptTextScale,data,,medium,esc467,"MeasurePromptText size scales {0.5,0.625,0.8,1.0}, built at run time under 0x75481C bit 1"
+0x007547A4,g_promptTextOffset,data,,medium,esc467,"MeasurePromptText baseline offsets {-0.175,-0.175,0,0}, built at run time under 0x75481C bit 2"
+(also update existing row 0x0016E5E0 notes: "decompiled (esc467, 96); bool racecar")

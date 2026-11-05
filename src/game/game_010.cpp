@@ -363,7 +363,10 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const
     }
 }
 
-// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING first build only: the game keeps an EBP frame without `and esp` and builds every quad coordinate through CVec2 operator temporaries (store to stack, reload as ints), scale in EAX, loop pointers spilled to [ebp-N]; ours is plain float code with `and esp,-8`, pointers in registers, a hoisted constant per use; tried: one build only)
+// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING esc467: the game builds kScale (0x7547B4) and kOffset
+// (0x7547A4) at run time under guard bits 1/2 of 0x75481C (a dynamic-initialised function static); a 4-float
+// struct with a constructor reproduces the guards but cost SetPromptText 0x5AA60 its MATCH (score 18, convention
+// of this function changed) for 1166 -> 1149, so reverted; first build only: the game keeps an EBP frame without `and esp` and builds every quad coordinate through CVec2 operator temporaries (store to stack, reload as ints), scale in EAX, loop pointers spilled to [ebp-N]; ours is plain float code with `and esp,-8`, pointers in registers, a hoisted constant per use; tried: one build only)
 // Lays the text out as a triangle strip of glyph quads into g_2dCorners / g_2dUVs (scale=EAX, view on
 // the stack) and returns the number of vertices. A backslash plus a digit selects a smaller size,
 // glyphs with uv.x < 0 only advance the pen, and the quads are sheared by `scale`.
