@@ -1,0 +1,63 @@
+esc498 report: 0x18C940 / IsRacerIdFree 0x18E2A0 diagnosis (still guarded); naked library stand-in leads (none actionable)
+
+va | size | status | attempts | note
+0x18C940 | 0x126 | not-compiling in harness builds (guard kept; drafts 107) | 1 mini with the real body under an aligned / Slot4-like / plain caller | the body is innocent: with plain callers only, IRF MATCH, FFRN 27
+0x18E2A0 | 0x4F  | MATCH (kept, plain build) | ~25 mini variants | id re-homed (28) under any __m128-class ancestor; no source lever found
+0x18E2F0 | 0xE5  | NONMATCHING 27 (unchanged) | 2 body variants under the aligned caller | body changes do not move IRF's convention (28/93, 28/173)
+
+Task 1 (0x18C940 / FindFreeRoadNode / IsRacerIdFree): NOT un-guarded. Diagnosis:
+- Mini case build/agent_esc498/m0.cpp (+ body.inc = FFRN body variants, mid.inc = real 0x18C940 body;
+  build: sh build/agent_esc498/runm.sh name:DEF1,DEF2 ...; ~3 s per build). Baseline plain p0: IRF MATCH,
+  FFRN 27 (= the TU). With a CVec4-local caller (a0): IRF 28, FFRN 93 = the drafts TU exactly.
+- esc496 lead ("keep s in EBX in FFRN") refuted: FFRN body variants (BV_A outNode from n: 93 identical;
+  BV_B no s local: 173) leave IRF's id on the stack. IRF's convention is decided independently of FFRN's
+  allocation.
+- Trigger, refined: ANY function holding an __m128-class object above the chain. Triggers: escaping CVec4 local
+  (`and esp,-16`), 8-aligned struct local (`and esp,-8`, g1), and a Slot4-like caller with only
+  `m.v = _mm_setzero_ps()` member stores (k1: no stack object, no `and esp`; this is the game's Slot4 0x18C820
+  shape). Not triggered by a provider that only calls four CVec4-local leaves (j1/j2/j3: IRF MATCH).
+- Ruled out: depth (1-3 plain intermediates, h1/h2, b1); actual call parity (b1: FFRN entered at esp=4 mod 8
+  exactly like the game's 0x18C940 call, so IRF's EBX call would be at 0 mod 8 like the game: still re-homed;
+  b2-b4 other parities); mixed parities (f1); unaligned co-callers present or absent (c1-c4); IRF's body
+  (IR1 plain globals: same).
+- Only callee-saved homes move: IR2 stand-in (params in EAX/ECX) keeps register params under the aligned
+  caller; IR3 (do-while, id homed in EDI, 3 pushes at entry) keeps EDI under the aligned caller.
+- Our 0x18C940's `push ecx` is its `found` byte (identical frame under plain callers, l1); the game has two
+  slots (found [esp+0x13], start [esp+0x14]); ours keeps start in the pointToPoint arg slot. Not the cause.
+- Open: why the game's IRF (2 pushes at entry, EDI pushed only on the loop path) keeps EBX under the same
+  Slot4 ancestor. Same open case as esc461 (Skin/Func_12D640 under 0x12E4D0) and esc456.
+- Behaviour check of the 0x18C940 body against 0x18C940..0x18CA65: entry null test (0x18C951), dir =
+  setne (0x18C965), node word at self+0x18C8 (0x18C970), walk loop (0x18C991..0x18C9BE), FFRN args
+  (&m_node=EBP, &m_seg=EBX, pointToPoint, self; ECX=node, EDX=seg: 0x18C9C8..0x18C9D6), m_count word +0xC /
+  m_loops byte +0xE wrap (0x18C9F0..0x18CA07), flags & 0xC0 test (0x18CA39), both arms call 0x18E3E0(self).
+  No bug.
+
+Task 2 (naked library stand-ins): no change. `python tools/xmmclobber.py --lib` (904 NONMATCHING functions):
+every LIB / FEWER row for _ftol2, _aulldvrm/_allmul/_aulldiv/_aullrem (CgsIDToString/CgsIDFromString callers),
+timer _allmul/_alldiv, RwCameraEndUpdate, XInitDevices is `-/-` live-across, so by esc416 none qualifies.
+TU | stand-in | live rows | action
+hud/* (hud_standins.h _ftol2) | _ftol2 | none (hud_013 0x58F80, strikeout 0x56570: -/-) | none
+CgsID* callers (~20 TUs) | _aulldvrm/_allmul/_aulldiv | none | none
+cg1/timer/timer | _allmul/_alldiv | none (0x1B58E0 -/-) | none
+app/worldtime | RwCameraEndUpdate | none | none
+app/discerror | XInitDevices | none (0x21790 -/-) | none
+Other `!` rows (not library): only VelocityAt 0x1066A0 under 0x113960/0x1121F0 (surfaces) has its live
+register (XMM3) in the missing set; esc346/esc418 already tried XMM3 / XMM3+4 there (mixed), not repeated.
+
+Behaviour fixes: none.
+
+New rules: docs/RULES.md bullet esc498; docs/research/ltcg-matching.md section "esc498".
+- The R7d/esc456 EBX re-home is triggered by ANY __m128-class object in an ancestor (even a deleted
+  `_mm_setzero_ps()` member store, no `and esp`), not by depth, call parity, co-callers or intermediate bodies;
+  only callee-saved homes move; the caller's body cannot win EBX back (IRF/FFRN).
+- Tool note: harness build dirs are per case file; build variants of one case sequentially (parallel -> LNK1104).
+
+Split corrections: none.
+symbols.csv rows: none (no new addresses).
+Merge items: none (no shared header touched).
+
+Files changed
+  src/vehicle/vehiclemodel.cpp   (comment only: two esc498 lines above the 0x18C940 guard)
+  docs/RULES.md                  (one esc498 bullet)
+  docs/research/ltcg-matching.md (section esc498)
+  scratch: build/agent_esc498/* (m0.cpp, body.inc, mid.inc, runm.sh, variant outputs)

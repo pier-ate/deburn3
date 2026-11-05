@@ -748,6 +748,8 @@ extern void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint);   // 0
 // esc481 (drafts build: 0x18C940 107, FindFreeRoadNode 27 -> 93, IsRacerIdFree 28): also NOT the cause: `found` kept in
 // a stack byte as in the game (0x18C98A mov byte [esp+0x13],0; MATCH_VOLATILE diagnostic: 104, no flip change), and
 // dropping all three driver FindFreeRoadNode call sites (0x18C940's two remain): no change.
+// esc498 (3 s mini, build/agent_esc498/m0.cpp): any __m128 holder above the chain re-homes the id, even a deleted
+// `_mm_setzero_ps()` member store like Slot4's; FindFreeRoadNode body variants cannot win EBX back (ltcg-matching.md).
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc469 re-check: still costs IsRacerIdFree 0x18E2A0 (id->stack, score 28; 0x18C940 itself 66 diff rows)
 // Where a racer stands on the road graph (0x18C940): its segment and node.
 struct CRoadPos

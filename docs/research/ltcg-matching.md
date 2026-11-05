@@ -13133,3 +13133,49 @@ Batch on game/game_010 (HUD prompt text draw callbacks). 0 MATCH change, three f
   took 3m50s). build_support now keys the library on a SHA-1 of the stub bodies and copies it from
   build/harness_support/<key>/support.lib; game_010 rebuilds in 3-5 s instead of 4m20s.
 
+## esc498: IsRacerIdFree's EBX id: what does NOT decide it (2026-11-06)
+
+Report build/reports/esc498.txt; scratch build/agent_esc498/ (m0.cpp + body.inc + mid.inc: a 3-second mini case
+with IsRacerIdFree 0x18E2A0 and FindFreeRoadNode 0x18E2F0 as targets, the real 0x18C940 body optional, and `/D`
+switches for each caller shape; runm.sh `name:DEF1,DEF2` builds one variant per argument, in sequence: the
+harness output directory is per case file, so parallel builds of one case collide with LNK1104).
+
+0x18C940 stays guarded. The mini reproduces the drafts build exactly (IsRacerIdFree 28 with `push ebx; mov
+ebx,[esp+8]`, ret 8; FindFreeRoadNode 27 -> 93) and isolates the trigger further than esc494 did:
+
+| variant (mini) | IsRacerIdFree / FindFreeRoadNode |
+|---|---|
+| plain callers only (also with the real 0x18C940 body called from HarnessEntry) | MATCH / 27 |
+| caller with an escaping CVec4 local (`and esp,-16`) | 28 / 93 |
+| same with an 8-aligned struct local (`and esp,-8`) | 28 / 93 |
+| Slot4-like caller: only `m.v = _mm_setzero_ps()` member stores (no stack object, no `and esp`) | 28 / 93 |
+| 1, 2 or 3 plain noinline functions between the aligned caller and FindFreeRoadNode | 28 / 93 |
+| FindFreeRoadNode called at the game's parity (S = 4 mod 8, as 0x18C940 / 0x1709F0 call it) or at the other | 28 / 93 |
+| aligned caller at one parity plus another at the other parity | 28 / 93 |
+| no direct (unaligned) IsRacerIdFree / FindFreeRoadNode calls at all | 28 / 93 |
+| FindFreeRoadNode body variants (outNode from n; no `s` local, recomputed from next) | 28 / 93 and 28 / 173 |
+| IsRacerIdFree reading plain globals instead of g_raceState | id still on the stack |
+| provider-style caller (calls four CVec4-local leaves, holds none itself, does not realign) | MATCH / 27 |
+
+So: (1) esc496's lead does not hold. FindFreeRoadNode's body cannot keep `s` in EBX because IsRacerIdFree's
+convention is fixed first: a FindFreeRoadNode that allocates very differently (173) still pushes the id. (2) Any
+function that holds an __m128-class object anywhere above the chain triggers it, even a deleted
+`_mm_setzero_ps()` temporary with no stack slot and no realignment (that is the shape of the game's own Slot4
+0x18C820: `and esp,-16` and only `movaps [esi+0x19c0],xmm0` stores). A caller that only CALLS aligned functions
+does not. (3) Only the callee-saved home moves: a stand-in IsRacerIdFree whose params land in EAX/ECX keeps them
+in registers under the same caller, and a do-while body that homes the id in EDI (three pushes at entry) keeps it
+there. (4) The parity of the actual call does not matter: with FindFreeRoadNode entered exactly as the game enters
+it (0x18C940 calls it at esp = 4 mod 8, then its 5 pushes + 1 argument put IsRacerIdFree's call at 0 mod 8), ours
+still re-homes the id, so the compiler does not take the parity from the actual call chain. The game's
+IsRacerIdFree (2 pushes at entry, EDI pushed only on the loop path) under the same Slot4 ancestor keeps EBX; why
+is still open (the same open case as esc461's Skin/Func_12D640 under 0x12E4D0 and esc456).
+
+Also confirmed: our 0x18C940's `push ecx` is its `found` byte, not a pad (the frame is the same with plain
+callers); the game has two slots (found [esp+0x13], start [esp+0x14]) where ours keeps start in the
+pointToPoint argument slot. Behaviour checked against 0x18C940..0x18CA65: no bug.
+
+Naked library stand-ins (esc496's leads `_ftol2`, `_aulldvrm`/`_allmul`/`_aulldiv`, timer `_allmul`/`_alldiv`,
+RwCameraEndUpdate, XInitDevices): xmmclobber.py lists none of them with a live-across register (every LIB/FEWER
+row is `-/-`), so by esc416 none was changed. The only `!` rows with the live register inside the missing set
+are VelocityAt 0x1066A0 under 0x113960/0x1121F0 (surfaces), already tried by esc346/esc418 (mixed).
+
