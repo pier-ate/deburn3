@@ -780,12 +780,29 @@ void CFeLobby::SetVariant(int variant)
 extern unsigned char g_fe_44D0FA[10];   // 0x0044D0FA the ten flags of list kind 1
 
 // The unlocked flag of a player car (1 for a car outside the 67-car table); inlined three times in 0xBE250.
-static __forceinline unsigned char FeCarUnlockedFlag(CgsID id)
+static __forceinline int FeCarIndex(CgsID id)
 {
     for (int i = 0; i < NUM_CARS; i++)
         if (g_carIds[i] == id)
-            return g_vehicleUnlocked[i];
-    return 1;
+            return i;
+    return -1;
+}
+// esc483: the game tests the index against -1 after the search (0xBE501 `cmp ecx,-1`).
+static __forceinline unsigned char FeCarUnlockedFlag(CgsID id)
+{
+    int i = FeCarIndex(id);
+    if (i == -1)
+        return 1;
+    return g_vehicleUnlocked[i];
+}
+
+// CIdList::IsEnabled 0x1575A0 expanded (mode 9 only): an id not in the list counts as enabled.
+static __forceinline bool FeListEnabled(CgsID id)
+{
+    for (int k = 0; k < g_vehicleList.count; k++)
+        if (g_vehicleList.ids[k] == id)
+            return g_vehicleList.enabled[k] != 0;
+    return true;
 }
 
 static __forceinline bool FeInVehicleList(CgsID id)
@@ -812,11 +829,31 @@ static __forceinline C2DTexture *FeCarThumb(int cls, int n)
         tex = g_feIconTextures[FEICON_VEHICLE_FALLBACK];
     return tex;
 }
+// esc483: the list loops expand CgsIDToTrimmedString 0x1AED30 too (CgsIDToString + the trim loop,
+// 0xBE54D..0xBE57C); only the single-car arm calls it.
+static __forceinline C2DTexture *FeCarThumbInline(int cls, int n)
+{
+    if (n == -1)
+        return g_feIconTextures[FEICON_MISSING];
+    CgsID id = g_vehicleList.GetNthOfClass(cls, n);
+    if (id == 0)
+        return 0;
+    char name[16];
+    CgsIDToString(id, name);
+    for (char *q = &name[CGSID_MAX_CHARS - 1]; *q == ' ' && q >= name; q--)
+        *q = 0;
+    C2DTexture *tex = (C2DTexture *)g_feTextures->Find(name);
+    if (tex == 0)
+        tex = g_feIconTextures[FEICON_VEHICLE_FALLBACK];
+    return tex;
+}
 
 // One 12-byte list entry at this+0x0C+12*i (+0 thumbnail, +4 index in class, +5 class, +6/+7 flags).
 struct SFeCarEntry { C2DTexture *tex; signed char idx; signed char cls; unsigned char f6, f7; int m_08; };
+static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry *a, SFeCarEntry *b,
+                                           int &countA, int &countB);
 
-// FUNCTION: 0x000be250 Func_BE250 (NONMATCHING MVP draft, mvploop11; harness-visible since esc59: its callers reach it through FillEntries above, which keeps CountOfClass 0x1574A0's this in EBX for the matched FeVehicleIndexInClass 0xBCA70 (p566 had kept it under B3_MVP))
+// FUNCTION: 0x000be250 Func_BE250 (NONMATCHING MVP draft, mvploop11; harness-visible since esc59: its callers reach it through FillEntries above, which keeps CountOfClass 0x1574A0's this in EBX for the matched FeVehicleIndexInClass 0xBCA70 (p566 had kept it under B3_MVP); esc483 1353 -> 594: CgsIDToString/Trimmed real bodies in the harness (were unresolved), kind 4 first with the fixed-icon kinds as the else arm, two mode-9 loops (B tests enabled before "all"), members re-read per use, walked entry pointers, IsEnabled expanded in mode 9 (FeListEnabled), FeCarUnlockedFlag via an index with the -1 test, the Trimmed trim loop expanded in the loops (FeCarThumbInline), case 1 reads the flag twice, the zero loop as four stores; left: the game's walked pointers are based at +7 (f7) where ours use +6/+0xC, frame 0x1c vs 0x20 (one more slot), countA/countB slots)
 // Fills the list's entries (this on the stack, ret 4). Kinds 0/1/2 (m_234) are 10/10/20 fixed entries with
 // flags from the profile; kind 4 is the car list: mode 9 lists the cars of the two classes at +0x254/+0x258
 // (into the A and B halves), otherwise the class m_mode, or only car m_260 of it.
@@ -827,19 +864,26 @@ void __stdcall Func_BE250(CB3CarouselComponent *w)
     SFeCarEntry *b = (SFeCarEntry *)(p + 0xFC);
     unsigned char *prof = (unsigned char *)g_profile;
     for (int i = 0; i < 20; i++) {
-        a[i].f6 = a[i].f7 = 0;
-        b[i].f6 = b[i].f7 = 0;
+        a[i].f6 = 0;
+        a[i].f7 = 0;
+        a[i + 20].f6 = 0;
+        a[i + 20].f7 = 0;
     }
     int countA = 0, countB = 0;
     switch (w->m_234) {
     case 0:
-        for (int i = 0; i < 10; i++)
-            a[i].f6 = a[i].f7 = prof[0x447 + i];
+        for (int i = 0; i < 10; i++) {
+            unsigned char f = prof[0x447 + i];
+            a[i].f6 = f;
+            a[i].f7 = f;
+        }
         countA = 10;
         break;
     case 1:
-        for (int i = 0; i < 10; i++)
-            a[i].f6 = a[i].f7 = g_fe_44D0FA[i];
+        for (int i = 0; i < 10; i++) {
+            a[i].f6 = g_fe_44D0FA[i];
+            a[i].f7 = g_fe_44D0FA[i];
+        }
         countA = 10;
         break;
     case 2:
@@ -848,70 +892,87 @@ void __stdcall Func_BE250(CB3CarouselComponent *w)
         countA = 20;
         break;
     }
-    if (w->m_234 != 4) {
+    // esc483: the fixed-icon kinds are the else arm (placed after the car list's return, 0xBEA10).
+    if (w->m_234 == 4) {
+        FeFillCarEntries(w, a, b, countA, countB);
         w->m_count = countA;
-        *(int *)(p + 0x24C) = 0;
+        *(int *)(p + 0x24C) = countB;
+    } else {
+        w->m_count = countA;
+        *(int *)(p + 0x24C) = countB;
         for (int i = 0; i < w->m_count; i++) {
             a[i].idx = -1;
             a[i].cls = 9;
             a[i].tex = GetFeIcon(i, w->m_234);
         }
-        return;
     }
-    bool all = *(bool *)(p + 0x265);
+}
+
+// The car list of Func_BE250 (kind 4). esc483: the game reads the class/mode/car members and the +0x265
+// "all" byte at every use, walks an entry pointer beside the count, and has two separate mode-9 loops
+// (A: the "all" test first; B: GetNthOfClass and the enabled test first).
+static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry *a, SFeCarEntry *b,
+                                           int &countA, int &countB)
+{
+    char *p = (char *)w;
     int mode = w->m_mode;
     if (mode == 9) {
-        for (int half = 0; half < 2; half++) {
-            int cls = *(int *)(p + (half ? 0x258 : 0x254));
-            SFeCarEntry *e = half ? b : a;
-            int &count = half ? countB : countA;
-            for (int n = 0; n < g_vehicleList.CountOfClass(cls); n++) {
-                if (!all && n == 9)
-                    continue;
-                CgsID id = g_vehicleList.GetNthOfClass(cls, n);
-                int k;
-                for (k = 0; k < g_vehicleList.count; k++)
-                    if (g_vehicleList.ids[k] == id)
-                        break;
-                if (k < g_vehicleList.count && g_vehicleList.enabled[k] == 0)
-                    continue;
-                unsigned char flag = FeInVehicleList(id) ? FeCarUnlockedFlag(id) : 0;
-                SFeCarEntry &en = e[count];
-                en.f6 = en.f7 = flag;
-                en.idx = (signed char)n;
-                en.cls = (signed char)cls;
-                en.tex = FeCarThumb(cls, n);
-                count++;
-            }
+        SFeCarEntry *e = &a[countA];
+        for (int n = 0; n < g_vehicleList.CountOfClass(*(int *)(p + 0x254)); n++) {
+            if (!*(bool *)(p + 0x265) && n == 9)
+                continue;
+            CgsID id = g_vehicleList.GetNthOfClass(*(int *)(p + 0x254), n);
+            if (!FeListEnabled(id))
+                continue;
+            unsigned char flag = FeInVehicleList(id) ? FeCarUnlockedFlag(id) : 0;
+            e->f6 = e->f7 = flag;
+            e->idx = (signed char)n;
+            e->cls = *(signed char *)(p + 0x254);
+            e->tex = FeCarThumbInline(*(int *)(p + 0x254), n);
+            countA++;
+            e++;
+        }
+        SFeCarEntry *f = b;
+        for (int n = 0; n < g_vehicleList.CountOfClass(*(int *)(p + 0x258)); n++) {
+            CgsID id = g_vehicleList.GetNthOfClass(*(int *)(p + 0x258), n);
+            if (!FeListEnabled(id))
+                continue;
+            if (!*(bool *)(p + 0x265) && n == 9)
+                continue;
+            unsigned char flag = FeInVehicleList(id) ? FeCarUnlockedFlag(id) : 0;
+            f->f6 = f->f7 = flag;
+            f->idx = (signed char)n;
+            f->cls = *(signed char *)(p + 0x258);
+            f->tex = FeCarThumbInline(*(int *)(p + 0x258), n);
+            countB++;
+            f++;
         }
     } else if (*(int *)(p + 0x260) == -1) {
+        SFeCarEntry *e = &a[countA];
         for (int n = 0; n < g_vehicleList.CountOfClass(mode); n++) {
-            if (!all && n == 9)
+            if (!*(bool *)(p + 0x265) && n == 9)
                 continue;
-            CgsID id = g_vehicleList.GetNthOfClass(mode, n);
+            CgsID id = g_vehicleList.GetNthOfClass(w->m_mode, n);
             if (!g_vehicleList.IsEnabled(id))
                 continue;
             unsigned char flag = FeInVehicleList(id) ? FeCarUnlockedFlag(id) : 0;
-            SFeCarEntry &en = a[countA];
-            en.f6 = en.f7 = flag;
-            en.idx = (signed char)n;
-            en.cls = (signed char)mode;
-            en.tex = FeCarThumb(mode, n);
+            e->f6 = e->f7 = flag;
+            e->idx = (signed char)n;
+            e->cls = (signed char)w->m_mode;
+            e->tex = FeCarThumbInline(w->m_mode, n);
             countA++;
+            e++;
         }
     } else {
-        int n = *(int *)(p + 0x260);
-        CgsID id = g_vehicleList.GetNthOfClass(mode, n);
+        CgsID id = g_vehicleList.GetNthOfClass(mode, *(int *)(p + 0x260));
         SFeCarEntry &en = a[countA];
         en.f6 = 1;
         en.f7 = g_vehicleList.Contains(id) ? FeCarUnlockedFlag(id) : 0;
-        en.idx = (signed char)n;
-        en.cls = (signed char)mode;
-        en.tex = FeCarThumb(mode, n);
+        en.idx = *(signed char *)(p + 0x260);
+        en.cls = (signed char)w->m_mode;
+        en.tex = FeCarThumb(w->m_mode, *(int *)(p + 0x260));
         countA++;
     }
-    w->m_count = countA;
-    *(int *)(p + 0x24C) = countB;
 }
 #endif
 

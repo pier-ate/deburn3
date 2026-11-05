@@ -13,13 +13,152 @@
 #include "vehicle/netsnapshot.h"
 #include "frontend/p17_fe.h"
 #include "frontend/felobby.h"
+#include "frontend/feheap.h"
+#include "frontend/fecommon.h"
+#include "frontend/felist.h"
+#include "frontend/feicons.h"
+#include "net/fesprites.h"
+#include "frontend/C_vt_003AB5D8.h"       // g_feIconUVs, g_feArrowTexture
+#include "frontend/fesprite.h"          // Draw2DImage
 
 extern UTF16 *g_feTextHeap;             // 0x00559278 bump allocator for screen texts (frontend/online/screens_C_vt_003ABF04.h)
 
 UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);   // 0x00074680 (index=EDX)
 extern char g_fe_559F8C[];              // 0x00559F8C
 
-// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAEX_NHHH@Z (NONMATCHING the game inlines CB3ScrollVSelectComponent::Setup (with its six sprite Allocs and MoveBar) and the text-bank loads; this calls the out-of-line Setup 0xE2D80 instead, so everything after the vehicle loop differs; not compared line by line; tried: one transcription)
+// esc483: Start expands CB3ScrollVSelectComponent::Setup 0xE2D80 completely, with the sprite Allocs
+// (0x1C1580 free-list take), CFeSprite::SetImage, MoveBar(0) and CFeSpriteSetup::SetupBar 0xFB810 all
+// inline; the only call left is Func_E3140 per row. The copies below follow src/frontend/widgets/
+// C_vt_003AB588.cpp (Setup, SetupSetImage, SlideBar) and SetupBar; the inlined width reads 0x56A8CC where
+// the out-of-line Setup reads 0x571890.
+extern float g_fe_56A8CC;               // 0x0056A8CC
+extern float g_fe_5718E0;               // 0x005718E0
+extern float g_fe_57191C;               // 0x0057191C
+extern float g_fe_571970;               // 0x00571970
+extern float g_fe_57190C;               // 0x0057190C
+extern float g_fe_571950;               // 0x00571950
+extern float g_fe_5718C8;               // 0x005718C8
+extern float g_fe_5718AC;               // 0x005718AC the row pitch
+
+static __forceinline CFeBlock *StartTakeBlock(CFeBlockList *list)
+{
+    CFeBlock *block = list->heap->freeList;
+    if (!block)
+        return 0;
+    list->heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlock *u = list->used;
+    if (!u)
+        block->next = 0;
+    else {
+        block->next = u;
+        u->prev = block;
+    }
+    list->used = block;
+    return block;
+}
+
+static __forceinline CFeSpriteDef *StartAlloc(int parent, int layer)
+{
+    CFeBlock *block = StartTakeBlock(&g_feTexDict.m_layers[layer].blocks);
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+
+static __forceinline void StartSetImage(CFeSprite *spr, const CVec2 *pos, const CVec2 *pivot,
+                                        const CVec2 *size, const CVec4 *colour, CTexture *texture,
+                                        const CVec2 *uv0, const CVec2 *uv1, int flags)
+{
+    int *raw = (int *)spr;
+    raw[0xC] = (int)texture;
+    raw[0xD] = flags;
+    raw[8] = ((const int *)uv0)[0];
+    raw[9] = ((const int *)uv0)[1];
+    raw[0xA] = ((const int *)uv1)[0];
+    raw[0xB] = ((const int *)uv1)[1];
+    CVec2 off = *size * *pivot;
+    spr->pos = *pos - off;
+    spr->size = *size;
+    spr->colour = *colour;
+    spr->draw = (PFN_FeSpriteFn)Draw2DImage;
+}
+
+static __forceinline void StartSetupBar(CFeSpriteSetup *bar, const CVec2 *anchor, const CVec2 *pivot,
+                                        float a, float b, const CVec4 *colour, float width)
+{
+    CVec2 size(width, g_barHeight);
+    bar->invSize = CVec2(1.0f / size.x, 1.0f / size.y);
+    *(float *)&bar->m_28 = a;
+    bar->m_2C = b;
+    bar->pos = *anchor - *pivot * size;
+    bar->size = size;
+    bar->colour = *colour;
+    bar->draw = DrawFeBar;
+}
+
+static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeListPos *list, CMenuItem *items)
+{
+    int layer = w->Raw<short>(8);
+    float width = g_fe_56A8CC - 30.0f - 64.0f;
+    w->Raw<bool>(0xA) = true;
+    w->Raw<bool>(0xB) = false;
+    int tex = g_feTexDict.m_textureId;
+    w->Raw<float>(0x50) = width;
+    w->Raw<float>(0x48) = g_fe_5718E0;
+    w->Raw<float>(0x44) = g_fe_57191C;
+    float slide = 0.0f;
+    w->Raw<float>(0x4C) = slide;
+    w->Raw<char>(0x58) = 7;
+    w->Raw<CFeListPos *>(0xC) = list;
+    w->Raw<CMenuItem *>(0x10) = items;
+    w->Raw<bool>(0x5A) = false;
+    w->Raw<char>(0x59) = 3;
+    w->Raw<int>(0x3C) = -1;
+    w->Raw<float>(0x40) = g_fe_571970 - g_fe_5718AC * 3.0f;
+    w->Raw<float>(0x54) = -1.0f;
+    for (int i = 0; i < w->Raw<char>(0x58); i++) {
+        w->Raw<CFeSpriteDef *>(0x14 + i * 4) = StartAlloc(tex, layer + 1);
+        w->Func_E3140(i);
+    }
+    w->Raw<CFeSpriteDef *>(0x30) = StartAlloc(tex, layer);
+    w->Raw<CFeSpriteDef *>(0x34) = StartAlloc(tex, layer);
+    float pitch = g_fe_5718AC;
+    CVec4 colour;
+    colour = g_feFade.colour;
+    float y = (float)(w->Raw<char>(0x58) - 1) * pitch * slide + w->Raw<float>(0x40) - g_fe_57190C;
+    if (w->Raw<CFeListPos *>(0xC)->pos == 0)
+        colour = g_feColourHighlight;
+    CVec2 size(17.0f, 9.0f);
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 at(w->Raw<float>(0x48), y);
+    StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x30), &at, &pivot, &size, &colour, g_feArrowTexture,
+                  &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
+    CVec4 colour2;
+    colour2 = g_feFade.colour;
+    if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
+        colour2 = g_feColourHighlight;
+    CVec2 at2(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch + w->Raw<float>(0x40) + g_fe_57190C);
+    StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), &at2, &pivot, &size, &colour2, g_feArrowTexture,
+                  &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
+    w->Raw<CFeSpriteDef *>(0x38) = StartAlloc(tex, layer);
+    // MoveBar(0)
+    int idx = w->Raw<signed char>(0x59);
+    CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
+    float rowTop = row->size.x;
+    float top = g_fe_571950 + rowTop;
+    CFeSpriteSetup *bar = (CFeSpriteSetup *)w->Raw<void *>(0x38);
+    float base = g_fe_5718C8;
+    float t = (top - base) * 0.0f + base;
+    float diff = t - top;
+    CVec2 barPivot(0.0f, 0.5f);
+    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
+    float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
+    StartSetupBar(bar, &anchor, &barPivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
+}
+
+// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAEX_NHHH@Z (NONMATCHING esc483 1476 -> 603: Setup 0xE2D80 expanded through the TU-local StartScrollSetup copy (Allocs, SetImage, MoveBar(0), SetupBar all inline, Func_E3140 the only call; conv now SAME), one SetText per title arm with g_textBank in a local (the game tail-merges the calls), IsLocked, `index` is the one counter from the start, the id compared as two dwords; left: the ECX the game leaves unset for FormatVehicleSlotText's dummy (ours xor ecx), tex spilled/layer in EBX vs ours swapped, the game's 0 register (EDI) in the Alloc compares, SetImage size stores +0xC before +8, MoveBar's t=0 read from .rdata while slide is XMM4; the trailing `mov al, 1` suggests Start returns bool (0x6A121 caller tail); id (b, c) is really one CgsID param (callers push a 64-bit pair))
 // Opens the car-select screen: the 100 vehicle slots (plus the optional "any" row) with their
 // texts and lock flags, the title ("Select a car" or "Car n"), the menu bar and the prompts.
 // `flag` adds the "any" row first; `id` (b, c) is the vehicle that gets the cursor.
@@ -35,41 +174,41 @@ void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     g_feScreenPhase = 2;
     m_04 = 0;
     m_08[0] = flag;
-    int first = 0;
+    int index = 0;
     if (flag) {
         const UTF16 *any = g_textBank->strings[0xB2C / 4];
         m_texts[0] = any;
-        first = 1;
+        index = 1;
         m_items[0].text = any;
         m_items[0].locked = false;
     }
-    const UTF16 **textSlot = &m_texts[first];
-    Item *item = &m_items[first];
-    int index = first;
+    const UTF16 **textSlot = &m_texts[index];
+    Item *item = &m_items[index];
     for (int i = 0; i < 100; i++) {
         UTF16 *text = FormatVehicleSlotText(0, i);
         *textSlot = text;
         item->text = text;
-        item->locked = i == -1 ? false : g_unlocked[i] == 0;
-        if (b == (int)(unsigned)g_vehicleIds[i] && c == (int)(unsigned)(g_vehicleIds[i] >> 32))
+        item->locked = IsLocked(i);
+        const int *idw = (const int *)&g_vehicleIds[i];
+        if (b == idw[0] && c == idw[1])
             m_04 = index;
         index++;
         textSlot++;
         item++;
     }
 
-    const UTF16 *title;
+    CTextBank *bank = g_textBank;
     if (a == -1) {
         if (g_gameMode == 2) {
-            if (g_fe_463AFC == 3)
-                title = g_textBank->strings[0x538 / 4];
+            if (g_fe_463AFC != 3)
+                g_widgetMgr.m_w0A98.SetText(0xE, bank->strings[0x534 / 4]);
             else
-                title = g_textBank->strings[0x534 / 4];
+                g_widgetMgr.m_w0A98.SetText(0xE, bank->strings[0x538 / 4]);
         } else {
-            title = g_textBank->strings[0x560 / 4];
+            g_widgetMgr.m_w0A98.SetText(0xE, bank->strings[0x560 / 4]);
         }
     } else {
-        const UTF16 *fmt = g_textBank->strings[0x2C90 / 4];
+        const UTF16 *fmt = bank->strings[0x2C90 / 4];
         int length = 0;
         while (fmt[length])
             length++;
@@ -82,10 +221,13 @@ void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
         sprintf(number, "%d", a + 1);
         Utf8ToUnicode(number, t.empty, 0x1E);
         WStrFormat(buf, fmt, t.str ? t.str : t.empty, 0, 0, 0);
-        title = buf;
+        g_widgetMgr.m_w0A98.SetText(0xE, buf);
     }
-    g_widgetMgr.m_w0A98.SetText(0xE, title);
-    g_widgetMgr.m_w0C8C.Setup(&m_list, (CMenuItem *)&m_items[0]);
+    // esc483 behaviour fix: the game sets the list position/count before the menu set-up (0x73EB9..0x73EF1:
+    // pos = the picked entry, count = rows written); the draft passed m_list unset.
+    m_list.pos = (unsigned short)m_04;
+    m_list.count = (unsigned short)index;
+    StartScrollSetup(&g_widgetMgr.m_w0C8C, &m_list, (CMenuItem *)&m_items[0]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();

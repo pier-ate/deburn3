@@ -290,12 +290,12 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, C558Data &d, floa
         }
     }
     float alpha, flash;
-    if (t >= 0.5f) {
-        flash = -1.0f;
-        alpha = 1.0f;
-    } else {
+    if (t < 0.5f) {             // esc483: the game tests 0.5 > t, this arm first (0xF1554)
         alpha = t * 2.0f;
         flash = 1.0f - alpha;
+    } else {
+        flash = -1.0f;
+        alpha = 1.0f;
     }
     float x = (1.0f - t) * 320.0f;
     x = flag ? x + d.width : d.width - x;
@@ -320,7 +320,7 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, C558Data &d, floa
     }
 }
 
-// FUNCTION: 0x000f1410 ?Slot0@CB3VSelectComponent@@ (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10))
+// FUNCTION: 0x000f1410 ?Slot0@CB3VSelectComponent@@ (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10); esc483 1598 -> 1155: switch arms in jump-table order (2, 5, 3/4 with its own MoveBar), the slide-out (m_D2) arm first, the 0.5 > t arm first in C558SlideOut; left: ours is ~100 instructions shorter (some expanded helper or duplicated loop the game has), 564 moved rows; compare block by block from 0xF169A (slide-in) next)
 // Slot 0, the per-frame update (this=ECX, dt on the stack): the slide in/out of the items (timer +0xC4, or
 // the screen transition in phases 2-4), and in phase 5 the root's glow, the selection change (sound, the old
 // and new items redrawn, the bar moved) and the flash of the selected item (+0xC8).
@@ -339,7 +339,15 @@ void CB3VSelectComponent::Slot0(int arg)
         d.m_C4 = -1.0f;
     }
     if (d.m_C4 >= 0.0f) {
-        if (!d.m_D2) {
+        // esc483: the slide-out (m_D2 set) is the first arm in the game (0xF14A1 `je` to the slide-in).
+        if (d.m_D2) {
+            float t = (dur - d.m_C4) / dur;
+            int keep = d.m_D3 ? (int)d.list->pos : -1;
+            C558SlideOut(this, d, t, keep, flag, true);
+            MoveBar(t);
+            return;
+        }
+        {
             float t = d.m_C4 / dur;
             int n = d.list->count;
             for (int i = 0; i < d.list->count; i++) {
@@ -357,11 +365,6 @@ void CB3VSelectComponent::Slot0(int arg)
             MoveBar(t);
             return;
         }
-        float t = (dur - d.m_C4) / dur;
-        int keep = d.m_D3 ? (int)d.list->pos : -1;
-        C558SlideOut(this, d, t, keep, flag, true);
-        MoveBar(t);
-        return;
     }
     float progress = g_fe_557A60;
     switch (g_feScreenPhase) {
@@ -369,12 +372,7 @@ void CB3VSelectComponent::Slot0(int arg)
         C558SlideItems(d, progress, flag, d.centred);
         MoveBar(progress);
         return;
-    case 3:
-    case 4: {
-        int keep = g_feScreenPhase == 3 ? (int)d.list->pos : -1;
-        C558SlideOut(this, d, progress, keep, flag, false);
-        break;
-    }
+    // esc483: arms in jump-table order (0xF1D9C: 2 -> 0xF1812, 5 -> 0xF198C, 3/4 -> 0xF1B99).
     case 5: {
         float a;
         if (!*(bool *)(m_data + 0xD0 - 0x0C)) {
@@ -427,10 +425,14 @@ void CB3VSelectComponent::Slot0(int arg)
         }
         return;
     }
-    default:
+    case 3:
+    case 4: {
+        int keep = g_feScreenPhase == 3 ? (int)d.list->pos : -1;
+        C558SlideOut(this, d, progress, keep, flag, false);
+        MoveBar(progress);
         return;
     }
-    MoveBar(progress);
+    }
 }
 
 // The older eight-argument declaration (screens_009): the same call with flag (CL) clear.

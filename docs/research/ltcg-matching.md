@@ -12517,3 +12517,45 @@ Also found:
 - PickEventCar 0x5EC40 (still guarded): SetupMultiRace 0x5F4A0 differs only in the order of the two data->track
   loads (+0x272). Moving PickEventCar to the end of the file does not help; lo/hi locals cost 65.
 
+## esc483: compare call lists first; callees expanded several levels deep; arm order (2026-11-06)
+
+Four offline front-end NONMATCHINGs, 0 MATCH, all four cut (report build/reports/esc483.txt).
+
+- **Compare call lists before anything else.** C_vt_003ABEBC::Start 0x73CE0 had ours at 148 instructions
+  against the game's 466, plus a conv DIFF on the target itself (flag on the stack, ret 0x10, where the game
+  takes it in AL with ret 0xC). The game's call list (`xbedis 0x73CE0 470 | grep call`) has no
+  Setup 0xE2D80, no Alloc 0x1C1580 and no SetupBar 0xFB810. It has only Func_E3140 per row, then Open,
+  Func_D4700 and Refresh. So Setup is expanded in full in Start, and so are its own Alloc x4,
+  CFeSprite::SetImage x2, MoveBar(0) and SetupBar (`mov [eax+0x3c], 0xFB900`). The out-of-line Setup
+  calls Alloc and SetupBar itself, so the inlining depth depends on the caller. Fix: a TU-local
+  `__forceinline StartScrollSetup` (a copy of C_vt_003AB588.cpp's Setup, SetupSetImage and SlideBar, plus
+  a SetupBar copy and the PickAlloc/PickTakeBlock free-list take). The driver's Setup stand-in became a
+  Func_E3140 stand-in (this=EAX, row on the stack). Result: 1476 -> 672, and Start's conv became SAME
+  with no driver change (the extra plain exports with the game's constant flags changed nothing on their
+  own). The convention followed the body's shape. Then 603: one SetText per title arm with g_textBank in
+  a local (the game hoists the bank load and tail-merges the three `push; jmp` arms into one call),
+  IsLocked() for the locked byte, `index` as the one counter from the start (the game keeps it in
+  [esp+0x14] from the flag arm on), and the id compared as two dwords (`(int)(id >> 32)` builds an
+  __allshr call).
+- **Read the inlined copy's globals from the caller.** Start's copy of Setup reads 0x56A8CC for the
+  width (0x73EC2) where the out-of-line Setup reads 0x571890 (0xE2D86). Don't assume a copy is
+  identical.
+- **Out of line in one arm, expanded in the others.** Func_BE250 0xBE250 calls CgsIDToTrimmedString 0x1AED30
+  only in the single-car arm (0xBE9xx). The three list loops expand it (CgsIDToString 0x1AECC0 + the trim
+  loop, 0xBE54D..0xBE57C). In the same function, CIdList::IsEnabled 0x1575A0 is expanded in both mode-9
+  loops and called in the class loop. Write a `...Inline` copy for the expanding arms. First the harness
+  context: both CgsID functions were /FORCE:UNRESOLVED in this TU. The new
+  harness/frontend/widgets/C_vt_003AB4E0.cgsid.cpp includes valuedb_001.cpp (1353 -> 1321, no MATCH
+  lost). The remaining conv DIFF on 0x1AECC0 (regs edx ebx edi) is esc424's false positive.
+- **Arm order.** `if (c) A; else B;` emits A first. 0xBE250 has `if (kind == 4) { cars } else { fixed icons }`,
+  with the fixed-icon loop placed after the car list's `ret 4` (0xBEA10). An early `if (kind != 4) {..;
+  return;}` put it first: 772 -> 594. 0xF1410 has `if (m_D2) slide-out` first (0xF14A1 `je` to the
+  slide-in): 1397 -> 1184. Its `comiss 0.5, t; jbe` = `if (t < 0.5f)` first: 1184 -> 1155. Its jump
+  table 0xF1D9C (2 -> 0xF1812, 5 -> 0xF198C, 3/4 -> 0xF1B99) set the case order 2, 5, 3/4, with case 3/4
+  getting its own MoveBar + return (esc478): 1598 -> 1397.
+- Small ones from 0xBE250: a 10-trip byte copy whose stores each re-read the global (`f6 = g[i]; f7 = g[i];`)
+  is fully unrolled by VC. With a local (`f = prof[i]; f6 = f; f7 = f;`) even the 20-trip loop unrolled
+  x5 (worse: keep the chained `f6 = f7 = prof[i]` there). The zero loop over both halves is four stores
+  `a[i].f6 = 0; a[i].f7 = 0; a[i+20].f6 = 0; a[i+20].f7 = 0;` (`xor bl,bl` per iteration, one base
+  pointer).
+

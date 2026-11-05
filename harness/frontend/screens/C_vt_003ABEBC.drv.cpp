@@ -15,6 +15,11 @@
 #include "screen_standins.h"
 #include "frontend/felobby.h"
 #include "cg1/unicode.h"
+#include "frontend/feheap.h"
+#include "frontend/fecommon.h"
+#include "net/fesprites.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "frontend/fesprite.h"
 
 UTF16        *g_feTextHeap;
 char          g_fe_559F8C[4];           // 0x00559F8C
@@ -37,14 +42,24 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_ssClob();
     g_sbU8Sink += size;
 }
-// 0xE2D80 CB3ScrollVSelectComponent::Setup (inlined in Start in the game): this=EAX, list/items on the stack.
-void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
+// esc483: Setup 0xE2D80 is expanded in Start (src copy); its one call left is 0xE3140 Func_E3140
+// (this=EAX, row on the stack, ret 4).
+void CB3ScrollVSelectComponent::Func_E3140(int row)
 {
-    CONV_STACK(list);
-    CONV_STACK(items);
-    g_ssSink[3] = (int)list + (int)items;
+    CONV_STACK(row);
+    g_ssSink[3] = row + (int)this;
     g_ssClob();
 }
+float g_fe_56A8CC, g_fe_5718E0, g_fe_57191C, g_fe_571970, g_fe_57190C, g_fe_571950, g_fe_5718C8, g_fe_5718AC;
+char      g_feCameraTarget[16];         // 0x00557990
+float     g_barHeight;                  // 0x00409884
+CVec4     g_feColourHighlight;          // 0x005578A0
+CTexture *g_feArrowTexture;             // 0x00464654
+CFeUVRect g_feIconUVs[16];              // 0x00557700
+// 0xFB900 DrawFeBar / 0x1C1A60 Draw2DImage: only their addresses are stored.
+void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
+void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_fe_5718E0 = (float)(int)ctx; }
+void *volatile g_escapeEBC[] = { &g_feTexDict.m_layers, &g_feFade, &g_feColourHighlight };
 UTF16         g_minusSign = '-';
 UTF16        *g_texts[2];
 
@@ -134,4 +149,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which)
     // 0x69EBE / 0x6B423 / 0x6C4C3: the screen at 0x55C694 in EAX.
     g_out[which] = GetPickedVehicle(&g_picker);
     g_texts[which] = FormatVehicleSlotText(0, which - 1);   // 0x73D82 (index=EDX)
+}
+// esc483: the game's other Start sites (0x6A11C: flag 1 with -1, 0, 0; 0x6B3EC / 0x6B469: flag 0) from
+// plain exports.
+extern "C" __declspec(dllexport) void HarnessEntry2()
+{
+    g_screen.Start(true, -1, 0, 0);
+}
+extern "C" __declspec(dllexport) void HarnessEntry3(int a)
+{
+    g_screen.Start(false, a, g_ssSink[5], g_ssSink[6]);
 }

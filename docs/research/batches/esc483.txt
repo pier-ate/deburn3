@@ -1,0 +1,87 @@
+esc483 report: offline front-end NONMATCHING functions
+======================================================
+
+Result: 0 MATCH. 3 of the 4 assigned functions were cut a lot. 0xD4C80 was not attempted: I ran out of
+budget (about 110 tool calls), and esc476's rewrite plan still stands.
+progress.py --no-map ran once on each changed TU (screens/C_vt_003ABEBC, widgets/C_vt_003AB4E0,
+widgets/C_vt_003AB558). I compared every function against build/agent_esc483/progress_before.json: none
+of my TUs changed status, so no MATCH was lost. The one difference in the tree is game/gameobj 0x165F0
+differs -> MATCH, which is the other agent's work. Tree total: 3333.
+
+va       | status        | score before -> after | attempts | note
+---------|---------------|-----------------------|----------|-----------------------------------------------------------
+0x73CE0  | NONMATCHING   | 1476 -> 603           | 9  | C_vt_003ABEBC::Start. The game expands Setup 0xE2D80 completely: its Allocs, SetImage, MoveBar(0) and SetupBar 0xFB810 are all inline, and Func_E3140 is the only call left. Added a TU-local __forceinline StartScrollSetup copy. The target's conv became SAME by itself (1476 -> 672). Then: one SetText per title arm with g_textBank in a local (the game tail-merges them), IsLocked(), one `index` counter, and the id compared as two dwords. Left: the game leaves ECX unset for FormatVehicleSlotText's dummy param (ours does xor ecx), tex and layer have swapped homes, the game keeps 0 in EDI for the Alloc compares, the SetImage size store order, and MoveBar's t=0 is read from .rdata.
+0xBE250  | NONMATCHING   | 1353 -> 594           | 6  | Func_BE250. CgsIDToString/Trimmed real bodies in the harness (they were unresolved). Kind 4 is the first arm and the fixed-icon kinds are the else arm. Two separate mode-9 loops (B tests enabled before "all"). Members are re-read per use, entry pointers are walked, IsEnabled is expanded in mode 9, and the Trimmed trim loop is expanded in the list loops (out of line only in the single-car arm). Case 1 reads the flag twice (unrolled). The zero loop is four stores. Left: the game's walked pointers are based at +7, frame 0x1c vs 0x20.
+0xF1410  | NONMATCHING   | 1598 -> 1155          | 4  | CB3VSelectComponent::Slot0. Arms in jump-table order (2, 5, 3/4 with its own MoveBar + return). The slide-out (m_D2) arm comes first. `t < 0.5f` is the first arm in C558SlideOut. Left: ours is about 100 instructions shorter (564 moved rows). Compare block by block from 0xF169A (slide-in) next.
+0xD4C80  | not-attempted | 965                   | 0  | Budget. esc476's notes still apply: loop state lives in EBP-frame slots, the neighbour searches are unrolled x4, and the branches are in the opposite order. It needs a rewrite from the disassembly.
+
+Behaviour fixes
+---------------
+ - 0x73CE0: the game sets the car list's CFeListPos before the menu set-up (0x73EB9..0x73EF1:
+   [this+0xA] = (short)m_04 = the picked entry, [this+0xC] = the number of rows written). The draft passed
+   m_list to Setup without setting it, so the scroll menu's cursor and count were stale or zero. Now
+   `m_list.pos = m_04; m_list.count = index;` comes before the set-up.
+ - Not changed, only noted for the header owner: Start ends with `mov al, 1` (0x74442) and caller 0x6A100
+   tail-returns it (0x6A121), so Start probably returns bool true. Also, (b, c) is really one CgsID param:
+   the callers push a 64-bit pair (0x6B3EC, 0x6B469). Changing either changes the mangled name, the
+   screenmgr.h declaration and three flow drivers' stand-ins (C_vt_003AC1F0, flow_014, flow_018), so I
+   left both alone.
+
+New rules (docs/RULES.md bullet "esc483", docs/research/ltcg-matching.md section "esc483")
+--------------------------------------------------------------------------------------------
+ 1. Compare the game's call list with the draft's first. A callee missing from the game's list is expanded
+    there, often several levels deep. Write a TU-local __forceinline copy that expands its callees too,
+    and give stand-ins only for what is still called. For 0x73CE0 this alone fixed the target's own conv
+    DIFF (bool on the stack, ret 0x10).
+ 2. Read the globals of an inlined copy from the caller's disassembly. Start's copy of Setup reads 0x56A8CC
+    where the out-of-line Setup reads 0x571890.
+ 3. A callee can be out of line in one arm and expanded in the others (CgsIDToTrimmedString,
+    CIdList::IsEnabled in 0xBE250). Only the out-of-line arm calls it.
+ 4. Arm order: `if (c) A else B` emits A first. Put the arm the game places first first: the else arm
+    goes after the then-arm's return (0xBE250, 772 -> 594; 0xF1410, 1397 -> 1155).
+ 5. A 10-trip byte loop whose stores each re-read the global is fully unrolled. A local copy unrolled even
+    a 20-trip loop x5 (worse), so keep the chained form there.
+
+Split corrections: none.
+
+Merge items
+-----------
+ - No shared header changed.
+ - New harness file harness/frontend/widgets/C_vt_003AB4E0.cgsid.cpp: it includes
+   src/cg1/valuedb/valuedb_001.cpp (CgsIDFromString/ToString/ToTrimmedString) for that TU's link.
+   25/29 still MATCH.
+ - harness/frontend/screens/C_vt_003ABEBC.drv.cpp: the Setup stand-in is replaced by a Func_E3140 stand-in
+   (this=EAX, row on the stack). It now defines g_fe_56A8CC and the other Setup globals,
+   g_feCameraTarget, g_barHeight, g_feColourHighlight, g_feArrowTexture and g_feIconUVs, plus address-only
+   DrawFeBar/Draw2DImage bodies and an escape array. Two plain exports were added (HarnessEntry2/3, the
+   game's other Start call sites); they changed nothing on their own.
+ - Later (header owner): C_vt_003ABEBC::Start -> `bool Start(bool flag, int a, CgsID id)`; see the
+   behaviour notes above.
+
+Proposed config/symbols.csv rows
+--------------------------------
+0x0056A8CC,g_fe_56A8CC,data,,low,esc483,float read by C_vt_003ABEBC::Start's inlined menu set-up as the menu width base (0x73EC2); the out-of-line Setup 0xE2D80 reads 0x571890 instead
+
+Permuter candidates
+-------------------
+ - None yet. All three are still structural (0x73CE0 603, 0xBE250 594, 0xF1410 1155).
+
+Leads for the next agent
+------------------------
+ - 0x73CE0: in the game the Alloc null path is `xor eax,eax; jmp` with EDI as a zero register, and ours
+   uses test/je. SetImage stores size +0xC before +8. MoveBar's `* 0.0` multiplies the .rdata 0.0
+   (0x3B16E0) while `slide` is XMM4.
+ - 0xBE250: the walked entry pointers point at f7 (+0x13 / +0x103) in every loop. In the zero loop ours
+   now does the same; in the others ours uses +0x12 / +0xC.
+ - 0xF1410: ours is about 100 instructions short. Check whether C558PlaceTitle or C558SlideItems is
+   expanded differently in the game (two copies of a loop).
+
+Files changed
+-------------
+ - src/frontend/screens/C_vt_003ABEBC.cpp (StartScrollSetup + helper copies, includes, Start body, note, behaviour fix)
+ - src/frontend/widgets/C_vt_003AB4E0.cpp (Func_BE250 restructure, FeFillCarEntries/FeListEnabled/FeCarIndex/FeCarThumbInline, note)
+ - src/frontend/widgets/C_vt_003AB558.cpp (Slot0 arm order, C558SlideOut test order, note)
+ - harness/frontend/screens/C_vt_003ABEBC.drv.cpp (stand-ins, globals, extra exports)
+ - harness/frontend/widgets/C_vt_003AB4E0.cgsid.cpp (new)
+ - docs/RULES.md (one esc483 bullet), docs/research/ltcg-matching.md (section "esc483")
+ I did not touch any file on the forbidden list, and nothing outside src/frontend, harness/frontend and docs.
