@@ -12762,3 +12762,38 @@ per-function scores). None of the three bodies could be un-guarded; two moved cl
    (raw bytes 00 00 00 00 00 00 A0 C1 ..). The driver's own definition was removed. C_vt_003B1108 stays 25/31.
    traffic/C_vt_003B1188.cpp still has a private `kPartGravity[4]` for the same address (merge item).
 
+## esc488: packed-SSE drafts; per-TU out-of-line d3d8ltcg calls; call-set scan starts (2026-11-06)
+
+Report build/reports/esc488.txt; scratch build/agent_esc488/ (t.py: TU build + per-function scores).
+
+1. **DrawLightTrails 0x367C0, 2900 -> 776.** esc486's C row (__ftol2) was the visible tip of a draft written
+   in scalar floats where the game uses CVec4 SSE code throughout. In order of gain:
+   - the colour: `c = colour / 128` (divps by a splat, 0x36BD1), `c = c * (c.w * 128)` (0x36BFB),
+     `Vec4Min(c, (255,255,255,255))` (minps through two pinned pointers, 0x36C4D), then four FloatToInt (alpha
+     first: FloatToInt(255.0f) at 0x36C8D, the big pool's FloatToInt(c.w) at 0x3771D) packed ARGB: 2900 -> 2754;
+   - the point maths packed: `Vec4Add(Vec4Add(pos, vel * age), g * age * age)` with y = MaxF(y, w)
+     (0x36D5B..0x36DB6), `p = TransformPoint((const CMatrix &)hist[k], p)` (the core/matrix.h asm, 0x36F4A),
+     `Vec4Cross(p0, Vec4Sub(p1, p0))`, normalised through a CVec4 local for the sqrt (0x36FFD), `* width`: 1778;
+   - the camera history re-indexed from s_trailView per point and per interval (`g_trailCamHist[s_trailView][k]`,
+     the game's `lea eax,[eax+eax*8]` chain at 0x36F2B), `x >= life` tests (comiss/jae), the group count re-read
+     in the loop test (0x3756F): 1171; the def's width re-read per point (0x370BB) and one colour local for both
+     pools ([esp+0x20]): 1102;
+   - the uvs as `CVec2 uv0; uv0 = CVec2(ua, 1.0f);` (the game stores the floats to a temporary and copies them
+     as dwords, 0x37148..0x371F0): 776. Left: stack slots (frame 0x224 vs 0x204).
+   Not reproduced: the big pool divides its colour vector by 128 again per point (0x37C8D, stored to [esp+0x20],
+   never read: a dead store in the original). Written as `*fade = c / 128` through a pointer parameter it cost
+   776 -> 1496: the history search at the top (unrolled x8 in the game and in ours) stopped being unrolled.
+2. **d3d8ltcg calls the game does not inline.** The game calls D3DDevice_End 0x350320 from exactly four sites,
+   RenderBloom 0x3E520 (x3) and CompositeView 0x3DA90 (0x3E3FA); every other game function inlines it (SetFence
+   0x351490 visible, e.g. DrawLightTrails). harness/render/d3d.standins.cpp force-inlines End for every render
+   TU; a `D3D_END_OUTOFLINE` switch (noinline WINAPI body, set in harness/render/water.d3d.cpp only): RenderBloom
+   933 -> 623, CompositeView 1466 -> 1383, no other water score moved. CompositeView's SetVertexData2f mix (inline at
+   0x3DD70, called at 0x3DDD8, ...) did not follow from a plain `inline` stand-in (no change); left open.
+3. **Call-set scan false positives.** (a) 0x119C00: the game extent ran through `ret` at 0x119C8F into
+   CVehicle::Func_119C90, decompiled in playercarrumble.cpp but missing from symbols.csv (no int3 padding between
+   them). callset.py now takes every annotated function (progress.json results) as a start: 42 -> 29 rows; the
+   frontend rows 0xC9F50 (ret 0xCA08F, then SetHelp 0xCA090), 0x8AB50, 0x717B0, 0x778D0, 0x96FE0, 0xCA8F0, 0xD2020
+   dropped out the same way. (b) 0x3FA20's SetScreenSpaceOffset row: ours calls it through the
+   SetScreenSpaceOffsetCall alias (as esc486's GenerateContacts). (c) CollideHulls 0x10AC20's __chkstk is its
+   known frame-size difference (0x1018 vs 0xFF8), not an inline.
+

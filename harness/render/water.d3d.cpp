@@ -5,7 +5,7 @@
 // real shape (0x34D410: matrix copy, dirty bits, then the projection special case) as a plain
 // `inline`.
 #define D3DDevice_SetTransform D3DDevice_SetTransformShared
-#include "render/d3d.standins.cpp"
+#define D3D_END_OUTOFLINE                   // esc488: RenderBloom / CompositeView call End 0x350320#include "render/d3d.standins.cpp"
 #undef D3DDevice_SetTransform
 #include "common/pin.h"
 

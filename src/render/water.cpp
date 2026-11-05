@@ -772,7 +772,7 @@ static __forceinline void CvStageState(RwUInt32 stage, RwUInt32 type, RwUInt32 v
 }
 #define RwXbSetStageState CvStageState
 
-// FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z (NONMATCHING instruction order of the inlined RenderWare state caches and the D3D vertex-data run; see notes)
+// FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z (NONMATCHING instruction order of the inlined RenderWare state caches and the D3D vertex-data run; see notes; esc488: End 0x350320 called out of line (0x3E3FA, harness D3D_END_OUTOFLINE): 1466 -> 1383; making the SetVertexData2f stand-in a plain `inline` changed nothing, the game's inline/call mix (0x3DD70 inline, 0x3DDD8 call, ...) is still unexplained)
 // Notes: written from the disassembly incl. the 2P crash split (top half on even g_compositeParity, bottom half on odd);
 // the harness compares 676 game instructions with ours: the first 30 (prologue, split test, shaders) agree; differences
 // are the stage-state cache scheduling (game keeps a zero register and `inc dword [count]`), and the inlined
@@ -919,7 +919,7 @@ static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT
     r->y2 = BloomTrunc((float)gm->m_viewport[3] * s + r->y1);
 }
 
-// FUNCTION: 0x0003e520 RenderBloom (NONMATCHING esc466: the four scissor conversions now match the game (`fstp [slot]; cvttss2si eax,[slot]`, the int slot reused for the fiadd) through BloomTrunc, an inline-asm cvttss2si on a memory float (audio/dspfilter.h TruncSS, esc83); the score went 868 -> 933 because the rest of the function is now register-shifted: ours keeps gm in EBX for the whole body where the game re-reads [ebp+8] at four points (0x3E5FC, 0x3E95D, 0x3ED8E, 0x3F389) and uses ESI = 0 / EDI = 1 in pass 1; the harness compares the whole 0x3E520-0x3FA16 extent since 2026-10-11; earlier tries: float locals, volatile float temp, (int)(float) cast, _mm_cvttss_si32(_mm_load_ss(&volatile t)), inline float->int helper)
+// FUNCTION: 0x0003e520 RenderBloom (NONMATCHING esc488: 933 -> 623, the game calls D3DDevice_End 0x350320 out of line in all three passes (its only game callers with CompositeView): harness/render/water.d3d.cpp defines D3D_END_OUTOFLINE; esc466: the four scissor conversions now match the game (`fstp [slot]; cvttss2si eax,[slot]`, the int slot reused for the fiadd) through BloomTrunc, an inline-asm cvttss2si on a memory float (audio/dspfilter.h TruncSS, esc83); the score went 868 -> 933 because the rest of the function is now register-shifted: ours keeps gm in EBX for the whole body where the game re-reads [ebp+8] at four points (0x3E5FC, 0x3E95D, 0x3ED8E, 0x3F389) and uses ESI = 0 / EDI = 1 in pass 1; the harness compares the whole 0x3E520-0x3FA16 extent since 2026-10-11; earlier tries: float locals, volatile float temp, (int)(float) cast, _mm_cvttss_si32(_mm_load_ss(&volatile t)), inline float->int helper)
 // The view's bloom texture, in three screen passes of one big triangle each:
 //   1. scene m_blurSurfaces[0] (+0x890) -> +0x8A8 (320x240): pixel shader +0x498 sums four taps each minus the
 //      threshold c1 = 0.75 (a bright pass), vertex shader +0x48C, half-size scissor;

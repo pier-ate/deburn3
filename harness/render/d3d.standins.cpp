@@ -183,7 +183,13 @@ __forceinline void WINAPI D3DDevice_Begin(D3DPRIMITIVETYPE type)
     dev->push = p + 2;
 }
 
+// esc488: D3D_END_OUTOFLINE (defined by a TU's driver before including this file) keeps End a call,
+// for TUs whose game functions call 0x00350320 (RenderBloom 0x3E520 x3, CompositeView 0x3DA90).
+#ifdef D3D_END_OUTOFLINE
+__declspec(noinline) void WINAPI D3DDevice_End()
+#else
 __forceinline void WINAPI D3DDevice_End()
+#endif
 {
     D3DDeviceState *dev = DEV;
     DWORD *p = D3D_ReservePush(dev);

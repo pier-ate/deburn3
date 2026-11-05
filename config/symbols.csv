@@ -5926,5 +5926,6 @@ address,name,kind,convention,confidence,source,notes
 0x007547B4,g_promptTextScale,data,,medium,esc467,"MeasurePromptText size scales {0.5,0.625,0.8,1.0}, built at run time under 0x75481C bit 1"
 0x007547A4,g_promptTextOffset,data,,medium,esc467,"MeasurePromptText baseline offsets {-0.175,-0.175,0,0}, built at run time under 0x75481C bit 2"
 0x00407010,g_fe_407010,data,-,medium,esc474,".data CVec2 (1.2, 1.2): BuildRow 0xC4690 text scale numerator"
+0x00119C90,CVehicle::Func_119C90,func,this=eax,likely,esc488,"decompiled in src/vehicle/playercarrumble.cpp; starts right after 0x119C00's ret at 0x119C8F (no padding); called from 0x19418E and 0x1941A3"
 0x0040A5B0,g_satUnitAxes,data,,medium,esc486,"three .data CVec4 unit axes (1,0,0,0) (0,1,0,0) (0,0,1,0) that Func_1084E0 copies into box C (movaps at 0x1085F8..); 0x40A5E0 g_boxClipMin follows"
 0x0056A8CC,g_fe_56A8CC,data,,low,esc483,"float (0 in the image, set at run time) read by C_vt_003ABEBC::Start's inlined menu set-up as the menu width base (0x73EC2); the out-of-line Setup 0xE2D80 reads 0x571890 instead"
