@@ -12237,4 +12237,36 @@ Offline front-end set-up functions (0 MATCH change, tree stays 3333).
   wrong single-call form scored better. A bool `CFeIdPair::Is` (its only caller tests AL) costs
   0xCD7D0's MATCH (6); an `int zero` local for the game's EBX zero folds away.
 
+## esc474: VC folds float constants across one expression, block-scoped CVec2 locals, layout of `<=` arms
+
+- **Constant folding across a product.** Without `/Op`, VC 7.1 reassociates a float product that
+  holds two literals: `invGrid * 38.0f * invW * 30.0f` compiled to `(invGrid * invW) * 1140`
+  (BuildRow 0xC4690; `constset.py` listed 570/1140 as ours-only and 19/38/0 as game-only). The game
+  multiplies by 38, invW and 30 in turn, so its source kept the steps apart: separate statements
+  (`sx = invGrid * 38; sx *= invW; invSize.x = sx * barSize.y`) restore the constants (184 -> 169).
+  One expression with `barSize.y` in place of the 30 still folded (182). Same for `gx * -0.5f`
+  added to a position (R8d): the game's `mulss [-0.5]; addss` is the CVec2 operator form
+  `pos + g * -0.5f` (HelpBar Slot0 0xCA8F0, the -0.5 was game-only). Run constset before reading
+  the schedule: a folded constant shows there as a value pair, not as a field difference.
+- **Frame too big with equal slot offsets = function-scope locals.** VC shares stack slots only
+  between sibling block scopes. CVec2 locals declared at function scope after a loop (0x89330's
+  zero2/anchor/size for Func_ECB60) or once per sprite (BuildRow's anchor/pivot, bar, icon, prompt)
+  each got their own slot. Wrapping each group in `{ }` gave the game's frame (0x89330 0x34 -> 0x24
+  with the dead CONV_ALIGN16_OBJ kept, 401 -> 382; BuildRow 0x34 -> 0x24). Declaration order inside
+  the block sets the store order at the call: the game stores the pivot first = pivot declared first
+  (BuildRow 169 -> 157).
+- **`.data` CVec2 constants.** A `movss xmm0,[0x407010]; divss [esi+8]` pair per lane followed by an
+  int copy-out is `textScale = g_fe_407010 / size` with a .data CVec2 (1.2, 1.2), not a literal.
+- **Not a wrong field.** fieldcheck's FIELD rows inside a loop whose every displacement differs by
+  the same delta (0x89330 +0x4b1: `[eax+8]` vs `[eax+0xc]`) mean the walked pointer has another
+  base (row+0x18 vs row+0x14), not a wrong member; check one store's absolute meaning before fixing.
+- **Provider rule needs a non-aligned entry.** ALIGN_NEED in all three W callee stand-ins of 0x89330
+  changed nothing: its callers align for it (alignscan at-call=A), so it is AE and the provider
+  count does not apply; its `and esp,-16` comes from a 16-class object.
+- **`if (a <= 4) {A} else {B}` with A laid out last.** The game's `cmp; jle far; ...B...` = the
+  source tested the other way (`if (phase > 4) {B} else {A}`): 0xCA8F0 745 -> 642 together with a
+  CVec2 pos copy per sprite (`CVec2 p = s->pos; p.y = ..; s->pos = p;`, the game's int round trip).
+- **Behaviour fix found by reading xmm lifetimes:** BuildRow's prompt pivot is (1.0, 0.5): the
+  pushed pivot's x is XMM6, loaded as 1.0 for the bar's reciprocals and never rewritten.
+
 

@@ -933,13 +933,13 @@ static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextReco
     *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
     rec.m_38 = tmpl.m_38;
     rec.m_3c = tmpl.m_3c;
-    rec.m_40 = tmpl.m_40;
+    *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
     rec.m_44 = tmpl.m_44;
     rec.m_text = tmpl.m_text;
     rec.m_4c = tmpl.m_4c;
 }
 
-// FUNCTION: 0x00089330 ?Func_89330@@YGXPAVC_vt_003ABEA4@@@Z (NONMATCHING ops and call sequence follow the disassembly, `and esp,-16` realign and rolled loop equal; frame 0x34 vs the game's 0x24, and the template-record copy is scheduled differently (the game hoists the template loads into esi/edi/ebx/ecx/xmm2/xmm3/edx once and interleaves the cell-constant stores with them); tried: CopyCellRecord with and without CONV_ALIGN16_OBJ (without it the `and esp` is lost), counted for-loop (unrolled x4) vs do-while over row/step pointers)
+// FUNCTION: 0x00089330 ?Func_89330@@YGXPAVC_vt_003ABEA4@@@Z (NONMATCHING esc474 401 -> 353: the tail's screen-rect/ECB60 locals in their own block (frame 0x24 now equal: function-scope locals never share slots with the loop's), the template's m_40 copied as a float (the game's `movss xmm3,[0x56d890]`, kept in XMM3 across all four copies; the header's int m_40 is right for operator= 0x75950); fieldcheck's [eax+8] vs [eax+0xc] at +0x4b1 is NOT a wrong field: the game's loop pointer is row+0x18, ours row+0x14, every offset is shifted by 4 (m_20 both); ALIGN_NEED in the three callee stand-ins changed nothing (the function is entered aligned, so the provider rule does not apply; the dead CONV_ALIGN16_OBJ stays); left: which template fields are held in registers (game esi/edi/ebx = +0x10/+0x14/+0x18 and ecx = +0x38, ours +0x10/+0x14/+0x1c/+0x38) and the copy schedule; earlier notes: ops and call sequence follow the disassembly, `and esp,-16` realign and rolled loop equal; was frame 0x34 vs the game's 0x24, and the template-record copy is scheduled differently (the game hoists the template loads into esi/edi/ebx/ecx/xmm2/xmm3/edx once and interleaves the cell-constant stores with them); tried: CopyCellRecord with and without CONV_ALIGN16_OBJ (without it the `and esp` is lost), counted for-loop (unrolled x4) vs do-while over row/step pointers)
 // Lays the leaderboard screen's widgets out: the cell sizes, the header row (four prompts, the
 // rank labels in column 0 of the rows below) and the panel (Func_ECB60 + Func_ED6C0).
 void __stdcall Func_89330(C_vt_003ABEA4 *screen)
@@ -1034,13 +1034,15 @@ void __stdcall Func_89330(C_vt_003ABEA4 *screen)
         } while (--n);
     }
 
-    float v1 = g_fe_56C5C4, v2 = g_fe_56C59C, v3 = g_fe_56C570, v4 = g_fe_56C5BC;
-    *(CVec2 *)((char *)screen + 0x08) = CVec2(v1, v2);
-    *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
-    *(CVec2 *)((char *)screen + 0x18) = CVec2(v3, v4);
-    CVec2 zero2(0.0f, 0.0f);
-    CVec2 anchor(v1, v2);
-    CVec2 size(v3, v4);
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &size, &anchor, &zero2, false, g_fe_56D810, g_fe_467738);
+    {
+        float v1 = g_fe_56C5C4, v2 = g_fe_56C59C, v3 = g_fe_56C570, v4 = g_fe_56C5BC;
+        *(CVec2 *)((char *)screen + 0x08) = CVec2(v1, v2);
+        *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
+        *(CVec2 *)((char *)screen + 0x18) = CVec2(v3, v4);
+        CVec2 zero2(0.0f, 0.0f);
+        CVec2 anchor(v1, v2);
+        CVec2 size(v3, v4);
+        g_widgetMgr.m_w49D0.Func_ECB60(0, &size, &anchor, &zero2, false, g_fe_56D810, g_fe_467738);
+    }
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }

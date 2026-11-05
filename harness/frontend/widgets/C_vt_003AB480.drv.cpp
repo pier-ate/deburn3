@@ -22,6 +22,7 @@ extern CMgrStub g_mgr480;
 CMgrStub g_mgr480;
 
 CVec4 g_feCaptionColour;
+CVec2 g_fe_407010(1.2f, 1.2f);
 CVec4 g_feColourSelected;
 char g_feCameraTarget[16];
 float g_hudGridRight, g_hudGridLeft;

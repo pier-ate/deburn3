@@ -646,7 +646,15 @@ extern float g_fe_570814;               // 0x00570814 (half of the 0.8 s pulse)
 extern bool  g_752D80;                  // 0x00752D80
 extern float g_audioTime;               // 0x004AE200
 
-// FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@ (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C; not tried for a match.
+// One sprite's slide during the screen transition: pos copied out, y replaced, copied back (esc474).
+static __forceinline void HelpDropY(CFeSpriteDef *s, float cy, float drop)
+{
+    CVec2 p = s->pos;
+    p.y = (cy - s->size.y * 0.5f) - drop;
+    s->pos = p;
+}
+
+// FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@ (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C; esc474 791 -> 642: the pulse in CVec2 operator form (`g = size * (t * 0.5f)`, `size + g`, `pos + g * -0.5f`: the scalar `gx * -0.5f` was folded to a subtract, constset showed the game's -0.5 missing), `phase > 4` as the first arm (the game's fall-through), the transition arm's pos copied through a CVec2 local (HelpDropY) with the mode byte re-read per test; left: the phase-5 loop (game walks esi=this+0x6f, edx=this+0x18, eax=this+0x28 with a [esp+0x10] countdown: esc473's member-indexed arrays are the next thing to try), the 0x6c slide block;
 // this=ECX, dt on the stack (ret 4), EBP frame with `and esp, -8`)
 // Slot 0, the per-frame update of the help box. During the screen transition (phase 2-4) the box slides down by
 // 32 px times the transition progress; in phase 5 the two arrow sprites pulse for 0.8 s after a press, the
@@ -658,24 +666,8 @@ void CB3HelpBarComponent::Slot0(int arg)
     CFeSpriteDef *box = m_sprites[0];
     if (!box || g_feScreenPhase < 2)
         return;
-    unsigned char mode = Raw<unsigned char>(0x6e);
-    if (g_feScreenPhase <= 4) {
-        float cy = g_fe_570848 + 32.0f;
-        float drop = g_fe_557A60 * 32.0f;
-        box->pos.y = (cy - box->size.y * 0.5f) - drop;
-        if (mode == 1 || mode == 2) {
-            CFeSpriteDef *s = m_sprites[1];
-            s->pos.y = (cy - s->size.y * 0.5f) - drop;
-        }
-        if (mode == 2) {
-            CFeSpriteDef *s = m_sprites[3];
-            s->pos.y = (cy - s->size.y * 0.5f) - drop;
-            s = m_sprites[2];
-            s->pos.y = (cy - s->size.y * 0.5f) - drop;
-        }
-        if (mode != 0)
-            return;
-    } else {
+    if (g_feScreenPhase > 4) {
+        unsigned char mode = Raw<unsigned char>(0x6e);
         if (g_feScreenPhase != 5)
             return;
         float half = g_fe_570814;
@@ -690,12 +682,9 @@ void CB3HelpBarComponent::Slot0(int arg)
             if (t <= 0.8f) {
                 if (half < t)
                     t = half - (t - half);
-                float gx = size.x * t * 0.5f;
-                float gy = size.y * t * 0.5f;
-                s->size.x = size.x + gx;
-                s->size.y = size.y + gy;
-                s->pos.x = pos.x + gx * -0.5f;
-                s->pos.y = pos.y + gy * -0.5f;
+                CVec2 g = size * (t * 0.5f);
+                s->size = size + g;
+                s->pos = pos + g * -0.5f;
             } else {
                 pulsing = false;
                 s->size = size;
@@ -723,6 +712,20 @@ void CB3HelpBarComponent::Slot0(int arg)
         box = m_sprites[0];
         float cy = g_fe_570848 + 32.0f;
         box->pos.y = (cy - box->size.y * 0.5f) - 32.0f;
+    } else {
+        // esc474: the game lays the transition arm out last (phase > 4 is the fall-through) and copies
+        // each sprite's pos through a CVec2 local (HelpDropY); the mode byte is re-read after the stores.
+        float cy = g_fe_570848 + 32.0f;
+        float drop = g_fe_557A60 * 32.0f;
+        HelpDropY(box, cy, drop);
+        if (Raw<unsigned char>(0x6e) == 1 || Raw<unsigned char>(0x6e) == 2)
+            HelpDropY(m_sprites[1], cy, drop);
+        if (Raw<unsigned char>(0x6e) == 2) {
+            HelpDropY(m_sprites[3], cy, drop);
+            HelpDropY(m_sprites[2], cy, drop);
+        }
+        if (Raw<unsigned char>(0x6e) != 0)
+            return;
     }
     const unsigned short *cur = (const unsigned short *)Raw<CFeListPos *>(0xc);
     if ((int)Raw<signed char>(0x6d) == (int)*cur) {

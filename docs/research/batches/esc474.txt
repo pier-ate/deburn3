@@ -1,0 +1,118 @@
+esc474 report: offline-frontend NONMATCHING functions
+=======================================================
+
+Result: 0 MATCH, 3 of 11 assigned functions reduced, 1 measured and analysed only, 7 not attempted (I stopped at the
+tool-call budget). Tree total is still 3333 matched. progress.py --no-map ran on screens_026, C_vt_003AB480 and
+C_vt_003AB4C0, and the per-function MATCH sets equal the start snapshot (screens_026 19, AB480 4, AB4C0 7; no change).
+
+va       | status      | attempts | score before -> after | note
+---------|-------------|----------|-----------------------|-----------------------------------------------------
+0x89330  | NONMATCHING | 6        | 401 -> 353            | The fieldcheck +0x4b1 row is not a wrong field: the loop pointer has another base (game row+0x18, ours row+0x14), so every offset is shifted by 4. Fixes: the tail locals go in their own block (frame 0x34 -> 0x24, equal) and m_40 is copied as a float. Left: which template fields are held in registers, and the copy schedule.
+0xC7FF0  | NONMATCHING | 1        | 447 (measured)        | Analysed only. Operator forms already in place; the diff is slots and schedule (106 moved, 78 stack-slot). No fieldcheck, constset, argcheck or codeargs finding.
+0xC4690  | NONMATCHING | 10       | 453 -> 157            | Operator forms, block-scoped locals, .data CVec2 g_fe_407010, the 38/19 scales as separate statements, icon uvs as two CVec2 copies, CONV_STACK(index). Behaviour fix: prompt pivot.
+0x8B440  | not-attempted | 0      | 586                   | fieldcheck: FIELD rows all shifted by 4 (a different walked-pointer base, like 0x89330). No behaviour lead.
+0x6BC40  | not-attempted | 0      | 651                   |
+0xC9B00  | not-attempted | 0      | 715                   |
+0xCA8F0  | NONMATCHING | 3        | 791 -> 642            | Pulse in CVec2 operator form (constset: the game's -0.5 was missing), `phase > 4` as the first arm, HelpDropY pos copy, mode byte re-read per test.
+0xE33B0  | not-attempted | 0      | 784                   | fieldcheck FLOAT -1 vs 0 at +0x312 [near]: alignment noise, not checked further.
+0x837F0  | not-attempted | 0      | 955                   | constset: ours-only 64.0, and 1.0 appears 3x in the game vs 1x in ours. That is a lead for the next agent.
+0xD4C80  | not-attempted | 0      | 965                   | fieldcheck IMM 0xa vs 0 at +0x27 (`mov [ebp-0x10],10` vs `[esp+0xc],0`) [hi]: a loop countdown, probably esc473's member-indexed arrays.
+0xD5180  | not-attempted | 0      | 1090                  |
+
+Details
+-------
+0x89330 Func_89330 (screens_026):
+ - The fieldcheck +0x4b1 row (`[eax+8]` vs `[eax+0xc]`) is NOT a behaviour bug. In the loop the game's eax is
+   row+0x18 and ours is row+0x14. Every displacement in the loop differs by the same +4, and both stores are m_20
+   (template colour, then g_feCaptionColour).
+ - Moving the tail's screen-rect locals and Func_ECB60's CVec2 arguments into their own `{ }` block let them share
+   slots with the loop's locals. The frame went 0x34 -> 0x24 (the game's), keeping the dead CONV_ALIGN16_OBJ that
+   the `and esp,-16` needs. Score 401 -> 382.
+ - The game copies the template's m_40 with movss: `movss xmm3,[0x56d890]` is kept in XMM3 across the header
+   copies and the loop. CopyCellRecordNA now copies it as a float. Score 382 -> 353.
+ - ALIGN_NEED() in the three W callee stand-ins (InitBoardLayout, Func_ECB60, Func_ED6C0 in
+   screens_026.a4slot2.cpp) changed nothing. The function is entered aligned, so the provider rule does not apply.
+   The stand-ins are kept with ALIGN_NEED because they are W in the game (alignscan). The score is the same with
+   or without it.
+ - Left: the registers holding template fields across the four copies (game esi/edi/ebx = +0x10/+0x14/+0x18 and
+   ecx = +0x38; ours +0x10/+0x14/+0x1c/+0x38), the copy schedule and the centre-temp slots (0x20 vs 0x18).
+
+0xC4690 CB3EventSummaryComponent::BuildRow (C_vt_003AB480), 453 -> 157:
+ - `*(CVec2 *)&s->textScale = g_fe_407010 / s->size`: 0x407010 is a .data CVec2 (1.2, 1.2). The draft used a
+   1.2f literal per lane. The new extern is defined in the driver.
+ - `pos = anchor - pivot * size` for the bar and the icon, matching the game's int copy-outs.
+ - Each sprite's CVec2 locals are in their own block, including the prompt's. Frame 0x24 equal.
+ - Pivot declared before anchor (the game stores the pivot first): 169 -> 157.
+ - The bar's `invGrid * 38 * invW * 30` was folded by VC to `invGrid * invW * 1140` (constset: ours-only 570/1140).
+   Separate statements fix it (sx = invGrid*38; sx *= invW; invSize.x = sx * barSize.y).
+ - Icon uvs are two CVec2 copies (the CFeUVRect struct copy took `lea ecx,[eax+0x20]`).
+ - CONV_STACK(index): the game homes index in EBX but passes it on the stack (esc456; the caller Show is aligned).
+   Without it ours took index in EBX directly (conv verdict DIFF).
+ - Left: the bar block's schedule (the game multiplies by 38/19 before anchor - pivot*size and stores invSize before
+   pos; a `pos` local first scored 169) and the XMM numbers of the 1.0/30 constants.
+
+0xCA8F0 CB3HelpBarComponent::Slot0 (C_vt_003AB4C0), 791 -> 642:
+ - Pulse: `g = size * (t * 0.5f); s->size = size + g; s->pos = pos + g * -0.5f`. The draft's scalar `gx * -0.5f`
+   was folded to a subtract.
+ - `if (g_feScreenPhase > 4) {phase 5} else {transition}`: the game's `cmp edx,4; jle far` lays the transition arm
+   out last. Each sprite's pos goes through a CVec2 local (HelpDropY, `CVec2 p = s->pos; p.y = ..; s->pos = p;`),
+   and the mode byte is re-read for each test.
+ - Left: the phase-5 loop. The game walks esi=this+0x6f, edx=this+0x18 and eax=this+0x28 with a [esp+0x10]
+   countdown, so esc473's member-indexed arrays are the next thing to try. Also left: the 0x6c slide block.
+
+0xC7FF0 FeTitleBackDraw (C_vt_003AB490), 447, analysed only:
+ - The game computes s (int copy-out at [0x28]/[0x2c]), then half = s*(0,1) and off = s*(0,25), ext. Origin
+   (0, 0) is stored at [0x18]/[0x1c] right before the band stores. The draft has the same operations. The
+   difference is slot assignment and the tint store (`movaps [esp+0x3c],xmm0` early in the game). I made no edit.
+
+Files changed
+-------------
+ - src/frontend/screens/screens_026.cpp: 0x89330 (tail block, float m_40 copy in CopyCellRecordNA), note.
+ - harness/frontend/screens/screens_026.a4slot2.cpp: ALIGN_NEED() in the InitBoardLayout/Func_ECB60/Func_ED6C0
+   stand-ins, plus #include "common/align.h". Score-neutral.
+ - src/frontend/widgets/C_vt_003AB480.cpp: BuildRow rewrite, extern g_fe_407010, note.
+ - harness/frontend/widgets/C_vt_003AB480.drv.cpp: defines `CVec2 g_fe_407010(1.2f, 1.2f)`.
+ - src/frontend/widgets/C_vt_003AB4C0.cpp: Slot0 0xCA8F0 changes, new static inline HelpDropY above its
+   FUNCTION comment, note.
+ - docs/RULES.md: one esc474 line. docs/research/ltcg-matching.md: new "esc474" section.
+ None of the files on the forbidden list were touched (screens_021, screens_030, AB5A0, AB5A8, widgets_002, AB4D0,
+ AB5B8, C_vt_003AC014.drv.cpp).
+
+Behaviour fixes
+---------------
+ - 0xC4690 BuildRow: the row prompt's pivot is (1.0, 0.5), so the prompt is right-aligned at kRowX0. The draft had
+   (0.5, 0.5). The game pushes &[slot 0x28] = (XMM6, 0.5), where XMM6 was loaded with 1.0 (0x3B168C) for the bar's
+   reciprocals and is never rewritten.
+ - 0xC4690 BuildRow: the text scale numerator is read from the .data CVec2 at 0x407010 (1.2, 1.2), not a
+   literal. The value is the same in the image, but the source now reads the game's global.
+
+Merge items
+-----------
+ - include/frontend/fetextrecord.h: CFeTextRecord::m_40 is an int in operator= 0x75950 (dword move), but
+   0x89330's inline copy and its `35.0f` store treat it as a float. Left as int; a union or comment may help later.
+   No header was changed.
+ - config/symbols.csv: 0x407010 has no row yet (see below).
+
+Proposed config/symbols.csv rows
+--------------------------------
+0x00407010,g_fe_407010,data,-,medium,esc474,.data CVec2 (1.2 1.2): BuildRow 0xC4690 text scale numerator (textScale = it / size)
+
+Permuter candidates
+-------------------
+ None: every reduced function still has schedule or structure differences, not only register or slot choices.
+
+New rules (esc474; docs/RULES.md line + ltcg-matching.md "esc474")
+--------------------------------------------------------------------
+ 1. Run constset first. VC 7.1 (no /Op) folds two float literals in ONE expression
+    (`invGrid * 38.0f * invW * 30.0f` -> `invGrid*invW*1140`, constset ours-only 570/1140) and `x + g * -0.5f` into a
+    subtract. The game's step-by-step multiplies mean separate statements or CVec2 operator calls (0xC4690 184 ->
+    169, 0xCA8F0).
+ 2. A frame bigger than the game's with equal slot offsets means CVec2 locals at function scope. Wrap each
+    sprite's or call's locals in `{ }`, since VC shares slots only between sibling blocks (0x89330 0x34 -> 0x24,
+    0xC4690 0x34 -> 0x24). The first-stored local is declared first (0xC4690 169 -> 157).
+ 3. `cmp; jle far` over a fall-through arm means `if (a > k) {B} else {A}` (0xCA8F0 745 -> 642, together with the
+    CVec2 pos copy).
+ 4. fieldcheck FIELD rows that all differ by the same delta inside a loop mean another walked-pointer base, not a
+    wrong field (0x89330 +0x4b1, 0x8B440 likewise).
+ 5. The provider rule (ALIGN_NEED in callee stand-ins) does nothing for a function entered aligned (0x89330:
+    callers at-call=A).

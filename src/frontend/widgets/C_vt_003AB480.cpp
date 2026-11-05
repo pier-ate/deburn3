@@ -61,38 +61,46 @@ static float kRowX2 = kRowX1;
 static float kTextX = kRowX2 + 80.0f;
 
 extern CVec4 g_feCaptionColour;         // 0x00557A00 (g_feFade+0x180)
+extern CVec2 g_fe_407010;               // 0x00407010 (.data (1.2, 1.2): the row texts' scale numerator)
 static const signed char kRowIcon[4] = { 14, 15, 16, 0 };          // 0x396668
 static const signed char kRowPrompt[4] = { 1, 2, 3, 0 };           // 0x396670
 static const int kRowString[6] = { 0x2e4, 0x2e5, 0x2e6, 0xc1c, 0xc1d, 0xc1e };   // 0x396674 (the last three: Show's row values, 0x396680)
 
-// FUNCTION: 0x000c4690 ?BuildRow@CB3EventSummaryComponent@@QAEXHPBG0_N@Z (NONMATCHING first draft written from the disassembly: structure and call order agree, but index/this registers, constant loads, the two CVec2 locals per sprite and the icon UV copy differ; tried: nothing beyond the first draft; the TU statics kRowBase.. are guessed names)
+// FUNCTION: 0x000c4690 ?BuildRow@CB3EventSummaryComponent@@QAEXHPBG0_N@Z (NONMATCHING esc474 453 -> 157: CVec2 operator forms (`textScale = g_fe_407010 / size` from the .data (1.2, 1.2) CVec2, `pos = anchor - pivot * size` for the bar and the icon), each sprite's CVec2 locals in their own block (frame 0x24 like the game), pivot declared before anchor, the bar's 38/19 scales as separate statements (one expression folded them to *1140/*570), the icon uvs as two CVec2 copies (the struct copy took `lea ecx,[eax+0x20]`), CONV_STACK(index) (the game homes index in EBX but passes it on the stack: esc456, aligned caller Show); behaviour fix: the prompt pivot is (1.0, 0.5), the draft had 0.5; left: the bar block's schedule (the game multiplies by 38/19 before anchor - pivot*size and stores invSize before pos; a `pos` local first: 169), xmm5/xmm6 for the 1.0/30 constants; tried also: one-expression `* barSize.y` (182); the TU statics kRowBase.. are guessed names)
 void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption, const unsigned short *value, bool wide)
 {
+    CONV_STACK(index);
     int layer = m_layer;
+    int layer1 = m_layer + 1;
+    int layer2 = m_layer + 2;
     CFeItem480 *item = &m_items[index];
     float y = (float)index * kRowStep + 210.0f;
     item->m_10 = g_feTexDict.Alloc((int)m_60, layer);
-    item->m_0C = g_feTexDict.Alloc((int)m_60, layer + 1);
+    item->m_0C = g_feTexDict.Alloc((int)m_60, layer1);
     int *pair = &item->pair.a;
     for (int k = 2; k != 0; k--, pair++)
-        *pair = (int)g_feTexDict.Alloc((int)m_60, layer + 2);
-    item->sprite = g_feTexDict.Alloc((int)m_60, layer + 2);
+        *pair = (int)g_feTexDict.Alloc((int)m_60, layer2);
+    item->sprite = g_feTexDict.Alloc((int)m_60, layer2);
 
-    CFeSpriteDef *s = (CFeSpriteDef *)item->pair.a;
-    CVec2 anchor(kTextX, y);
-    CVec2 pivot(0.0f, 0.5f);
-    s->SetupFontText(g_font, &anchor, &pivot, &g_feCaptionColour, caption, g_2dTextDraw[2], 40.0f);
-    s->textScale.x = 1.2f / s->size.x;
-    s->textScale.y = 1.2f / s->size.y;
+    {
+        CFeSpriteDef *s = (CFeSpriteDef *)item->pair.a;
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 anchor(kTextX, y);
+        s->SetupFontText(g_font, &anchor, &pivot, &g_feCaptionColour, caption, g_2dTextDraw[2], 40.0f);
+        *(CVec2 *)&s->textScale = g_fe_407010 / s->size;
+    }
     float gap = 8.0f;
     if (!wide)
         gap = 0.0f;
 
-    CFeSpriteDef *t = (CFeSpriteDef *)item->pair.b;
-    CVec2 anchor2(s->size.x + s->pos.x + gap + 5.0f, y);
-    t->SetupFontText(g_font, &anchor2, &pivot, &g_feColourSelected, value, g_2dTextDraw[2], 28.0f);
-    t->textScale.x = 1.2f / t->size.x;
-    t->textScale.y = 1.2f / t->size.y;
+    {
+        const CFeSpriteDef *s = (const CFeSpriteDef *)item->pair.a;
+        CFeSpriteDef *t = (CFeSpriteDef *)item->pair.b;
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 anchor(s->size.x + s->pos.x + gap + 5.0f, y);
+        t->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, value, g_2dTextDraw[2], 28.0f);
+        *(CVec2 *)&t->textScale = g_fe_407010 / t->size;
+    }
 
     // the value bar
     float grid = (g_hudGridRight - g_hudGridLeft) * 32.0f;
@@ -101,13 +109,21 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     float invGrid = 1.0f / grid;
     float invW = 1.0f / w;
     CFeSpriteDef *bar = (CFeSpriteDef *)item->m_10;
-    CVec2 barSize(w, 30.0f);
-    CVec2 barPivot(0.0f, 0.5f);
-    CVec2 barAnchor(kRowX2, y);
-    bar->invSize.x = invGrid * 38.0f * invW * 30.0f;
-    bar->invSize.y = invGrid * 19.0f * invW * 30.0f;
-    bar->pos = CVec2(barAnchor.x - barPivot.x * barSize.x, barAnchor.y - barPivot.y * barSize.y);
-    bar->size = barSize;
+    {
+        CVec2 barSize(w, 30.0f);
+        CVec2 barPivot(0.0f, 0.5f);
+        CVec2 barAnchor(kRowX2, y);
+        // the 38/19 texture scales are separate statements: in one expression VC folds them with the 30
+        // (invGrid * invW * 1140, the game multiplies by 38, invW and 30 in turn)
+        float sx = invGrid * 38.0f;
+        float sy = invGrid * 19.0f;
+        sx *= invW;
+        sy *= invW;
+        bar->invSize.x = sx * barSize.y;
+        bar->invSize.y = sy * barSize.y;
+        bar->pos = barAnchor - barPivot * barSize;
+        bar->size = barSize;
+    }
     bar->colour = *(CVec4 *)g_feCameraTarget;
     bar->draw = (PFN_FeSpriteDraw)HudDrawBar;
 
@@ -115,21 +131,26 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     CFeSpriteDef *icon = (CFeSpriteDef *)item->m_0C;
     ((struct CTexture **)icon)[0x30 / 4] = (&g_feArrowTexture)[kRowIcon[index]];
     ((int *)icon)[0x34 / 4] = 0;
-    *(CFeUVRect *)((char *)icon + 0x20) = g_feIconUVs[0];
-    CVec2 iconSize(50.0f, 50.0f);
-    CVec2 iconPivot(0.5f, 0.5f);
-    CVec2 iconAnchor(kRowX1, y);
-    icon->pos = CVec2(iconAnchor.x - iconPivot.x * iconSize.x, iconAnchor.y - iconPivot.y * iconSize.y);
-    icon->size = iconSize;
+    icon->invSize = g_feIconUVs[0].uv0;
+    *(CVec2 *)&icon->m_28 = g_feIconUVs[0].uv1;
+    {
+        CVec2 iconSize(50.0f, 50.0f);
+        CVec2 iconPivot(0.5f, 0.5f);
+        CVec2 iconAnchor(kRowX1, y);
+        icon->pos = iconAnchor - iconPivot * iconSize;
+        icon->size = iconSize;
+    }
     icon->colour = *(CVec4 *)g_feCameraTarget;
     icon->draw = (PFN_FeSpriteDraw)Draw2DImage;
 
-    // the prompt text
-    CVec2 promptPos(kRowX0, y);
-    CVec2 promptPivot(0.5f, 0.5f);
-    CHudSprite *prompt = (CHudSprite *)item->sprite;
-    prompt->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[kRowString[index]], &promptPos, &promptPivot,
-                          (const CVec4 *)g_feCameraTarget, kRowPrompt[index], 2, 0, 32.0f, 0, 3.4028235e38f);
+    // the prompt text (right-aligned: pivot x 1.0, esc474 behaviour fix; the draft had 0.5)
+    {
+        CVec2 promptPos(kRowX0, y);
+        CVec2 promptPivot(1.0f, 0.5f);
+        CHudSprite *prompt = (CHudSprite *)item->sprite;
+        prompt->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[kRowString[index]], &promptPos, &promptPivot,
+                              (const CVec4 *)g_feCameraTarget, kRowPrompt[index], 2, 0, 32.0f, 0, 3.4028235e38f);
+    }
 }
 
 // The text part of a HUD sprite (CHudSprite +0x20, same layout as C_vt_003AB500.cpp's copy).
