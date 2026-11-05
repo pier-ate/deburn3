@@ -13,6 +13,13 @@ driver's `// HARNESS-LINK: /d2:"-inlT<n>"`, empty = the default T74).
 Read a row as a lead, not a verdict: most rows of TUs without a driver threshold are stand-ins or source shape,
 not the inliner. For a row with a drv_inlT, sweep the TU with tools/tsweep.py (keep T56 unless a higher value
 expands the callee with no MATCH lost and no NONMATCHING score worse: ltcg-matching.md "esc419").
+--counts (esc450) writes build/reports/inlcmp_counts.tsv: every NONMATCHING function's game vs our direct call
+count (diff = ours - game), the inline_depth in force at its body and set inside it, depth0=Y when depth 0 covers
+any of it, our callees the game calls fewer of (operators by name: `??4CVec4` = operator=), and `rep` block copies
+game/ours (ours > game = an aggregate copy where the game copies member by member). `--depth0` keeps the Y rows.
+Rows with our_calls 0 are usually not-compiled drafts; game counts of huge functions can include the next
+function when Ghidra's size is short (0x34130's tail calls).
+
 (Promoted from build/agent_esc419/inlcmp.py, tools1104b.)
 """
 import argparse
@@ -61,7 +68,8 @@ def driver_inlt(tu):
     return ""
 
 
-def game_calls_reader():
+def game_calls_reader(ins=False):
+    """A function va -> the game's direct call targets (or, with ins=True, its capstone instructions)."""
     import callsiteaudit as ca
     fsize = {int(r["va"], 16): int(r["size"])
              for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv"), newline=""))}
@@ -80,6 +88,8 @@ def game_calls_reader():
             n = starts[k] - va
         if not n:
             return []
+        if ins:
+            return list(cs.disasm(ca.sa.read(xbe, secs, va, n), va))
         return [int(i.op_str, 16) for i in cs.disasm(ca.sa.read(xbe, secs, va, n), va)
                 if i.mnemonic == "call" and i.op_str.startswith("0x") and int(i.op_str, 16) != 0x11000]
     return calls
@@ -162,6 +172,9 @@ def source_defs(path):
             continue
         k = max(s.rfind(";", 0, d.start()), s.rfind("}", 0, d.start()), s.rfind("{", 0, d.start()))
         pre = s[k + 1:d.start()]
+        # a `#pragma inline_depth(0)` line in front of the definition is not part of it (esc450: its `(` made
+        # every function right after a pragma look like an expression, so no depth-0 function was found)
+        pre = "\n".join(ln for ln in pre.split("\n") if not ln.lstrip().startswith("#"))
         if "=" in pre or "(" in pre.replace("__declspec(", "").replace("noinline)", ""):
             continue
         kw = sorted(set(RE_KW.findall(pre)))
@@ -299,8 +312,123 @@ def local_rows(flt=""):
     return out
 
 
+def body_span(s, pos):
+    """(open, close) offsets of the `{ ... }` body of the definition whose name starts at `pos` in stripped
+    source `s`, or None. Braces are matched naively (comments are already stripped; string literals with braces
+    are rare in this code base)."""
+    o = s.find("{", pos)
+    if o < 0:
+        return None
+    d = 0
+    for k in range(o, len(s)):
+        c = s[k]
+        if c == "{":
+            d += 1
+        elif c == "}":
+            d -= 1
+            if d == 0:
+                return o, k
+    return None
+
+
+def depth_info(s, pos):
+    """esc450: the inline_depth picture of the definition at `pos`: (depth in force at the body's opening brace,
+    depths set by pragmas inside the body as a ','-joined list, 'Y' when any depth 0 is in force for some part of
+    the body). '' = the default depth."""
+    span = body_span(s, pos)
+    if not span:
+        return depth_at(s, pos), "", ""
+    at = depth_at(s, span[0])
+    inner = [m.group(1) for m in RE_PRAGMA_DEPTH.finditer(s, span[0], span[1])]
+    zero = "Y" if at == "0" or "0" in inner else ""
+    return at, ",".join(x or "()" for x in inner), zero
+
+
+_OPS = {"??4": "operator=", "??G": "operator-", "??H": "operator+", "??D": "operator*", "??K": "operator/",
+        "??X": "operator*=", "??Y": "operator+=", "??Z": "operator-=", "??_0": "operator/=", "??8": "operator==",
+        "??9": "operator!=", "??A": "operator[]"}
+
+
+def op_name(o):
+    """`??4CVec4` (short()'s operator form) -> `operator=`, the last name symbols.csv uses for the game's copy,
+    so --counts compares operators by name; anything else -> its last name."""
+    for k in sorted(_OPS, key=len, reverse=True):
+        if o.startswith(k):
+            return _OPS[k]
+    return o.split("::")[-1]
+
+
+def count_rows(flt="", depth0=False):
+    """esc450 --counts: per NONMATCHING function, the game's direct calls vs our last harness build's, the
+    difference, the inline_depth in force at the body and inside it, and our calls the game makes fewer of (by
+    last name). `depth0` keeps only functions with some depth 0 in force in their body."""
+    import callsiteaudit as ca
+    names = {}
+    for r in csv.DictReader(open(os.path.join(ROOT, "config", "symbols.csv"), newline="")):
+        try:
+            names[int(r["address"], 16)] = r["name"]
+        except ValueError:
+            pass
+    gcalls = game_calls_reader()
+    gins = game_calls_reader(ins=True)
+    prog = json.load(open(os.path.join(ROOT, "build", "progress.json")))["files"]
+    cs = ca.new_cs()
+    out = []
+    for tu, v in sorted(prog.items()):
+        tu = tu.replace("\\", "/")
+        if flt not in tu or not tu.endswith(".cpp"):
+            continue
+        res = v.get("results") or {}
+        bad = {int(k, 16): st for k, st in res.items() if st != "MATCH"}
+        if not bad:
+            continue
+        try:
+            ann = ca.annotated(tu)
+            defs, s = source_defs(os.path.join(ROOT, "src", tu))
+        except Exception:   # noqa: BLE001
+            continue
+        dll = None
+        for va, deco, name, nm in ann:
+            if va not in bad:
+                continue
+            cdef = [d for d in defs.get(name.split("::")[-1], []) if d[1] == va]
+            at, inner, zero = depth_info(s, cdef[0][3]) if cdef else ("", "", "")
+            if depth0 and not zero:
+                continue
+            if dll is None:
+                dll = ca.Dll(tu)
+            if not dll.ok:
+                break
+            n, sym = dll.count(deco, name)
+            if n is None:
+                continue
+            ins = dll.func_ins(cs, sym)
+            if ins:
+                nxt = [x for x in dll.starts if x > ins[0].address]
+                end = min(nxt) if nxt else 1 << 32
+                ins = [i for i in ins if i.address < end]
+            ours = [short(dll.rev.get(int(i.op_str, 16), hex(int(i.op_str, 16)))) for i in ins
+                    if i.mnemonic == "call" and i.op_str.startswith("0x")]
+            ours = [o for o in ours if "chkstk" not in o and "alloca_probe" not in o]
+            game = [names.get(t, hex(t)) for t in gcalls(va)]
+            gc = collections.Counter(g.split("(")[0].split("::")[-1] for g in game)
+            oc = collections.Counter(op_name(o) for o in ours)
+            more = ";".join("%s+%d" % (k, oc[k] - gc[k]) for k in sorted(oc) if oc[k] > gc[k] and not k.startswith("0x"))
+            # esc450: block copies (`rep movsd`) ours has and the game does not = an aggregate struct/matrix copy
+            # where the game copies member by member (CMatrix: 4 movaps rows, 0x12FA40)
+            rep = "%d/%d" % (sum(1 for i in gins(va) if i.mnemonic.startswith("rep")),
+                             sum(1 for i in ins if i.mnemonic.startswith("rep")))
+            out.append((tu, "0x%X" % va, bad[va], len(game), len(ours), len(ours) - len(game), at, inner, zero, more,
+                        rep))
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--counts", action="store_true",
+                    help="esc450: per NONMATCHING function game vs our call counts + inline_depth in force "
+                         "(-> build/reports/inlcmp_counts.tsv)")
+    ap.add_argument("--depth0", action="store_true", help="with --counts: only functions under inline_depth(0)")
     ap.add_argument("filter", nargs="?", default="", help="TU path substring (default: every TU)")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "inlcmp.tsv"))
     ap.add_argument("--threshold-only", action="store_true", help="only TUs whose driver sets -inlT")
@@ -308,6 +436,19 @@ def main(argv=None):
                     help="esc447: calls to our own TU functions / header inlines the game's caller does not call "
                          "(-> build/reports/inlcmp_local.tsv)")
     a = ap.parse_args(argv)
+    if a.counts:
+        rows = count_rows(a.filter, a.depth0)
+        rows.sort(key=lambda r: -r[5])
+        outp = a.out.replace("inlcmp.tsv", "inlcmp_counts.tsv")
+        os.makedirs(os.path.dirname(os.path.abspath(outp)), exist_ok=True)
+        with open(outp, "w", encoding="utf-8") as f:
+            f.write("tu\tva\tstatus\tgame_calls\tour_calls\tdiff\tdepth_at_body\tdepths_in_body\tdepth0\tours_more\trep_game/ours\n")
+            for r in rows:
+                f.write("\t".join(map(str, r)) + "\n")
+        print(f"{len(rows)} rows -> {os.path.relpath(outp, ROOT)}")
+        for r in rows[:25]:
+            print("  " + "  ".join(map(str, r)))
+        return 0
     if a.local:
         rows = local_rows(a.filter)
         outp = a.out.replace("inlcmp.tsv", "inlcmp_local.tsv")

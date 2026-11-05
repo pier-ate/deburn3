@@ -11448,4 +11448,43 @@ C_vt_003AC06C::Show = 0x86F70 (not in symbols.csv), gamemodes_013 0x2A720 CFeFad
 CFrontEnd::Reset), loadscreen 0x61FC0 (switch layout, not inlining), app_001 0x13D10 (the function itself),
 C_vt_003AB4D0 0xDC3E0 (the Min calls are present, only moved).
 
+## esc450: functions under inline_depth(0), call counts game vs ours (2026-11-05)
+
+Survey with the new `python tools/inlcmp.py --counts [--depth0]` (build/reports/inlcmp_counts.tsv: per
+NONMATCHING function the game's direct call count vs our last harness build's, the inline_depth in force at and
+inside the body, our callees the game calls fewer of, and `rep` block copies game/ours). Scores: tryfn over every
+annotated va of the TU before and after (build/agent_esc450/tuscore.py); no MATCH lost, no other score changed.
+
+1. **The function-wide depth-0 failure is mostly gone.** 31 NONMATCHING functions outside lowprio TUs have depth
+   0 somewhere in their body (83 annotated in all, 52 MATCH). 27 already make exactly the game's calls (by
+   sequence too: the remaining name differences are game addresses symbols.csv does not name, 0x13C10 Length,
+   0x13CA0 TransformPoint, 0x13C60 Dot). Only four called more: 0x57040 (PField<char> template inside the
+   per-statement depth 0 around CScoreCombo::Post, x2: `(char *)prog + 0x124` removes the calls but scores
+   1582 -> 1587, structure dominates; not kept), 0x11ECF0 (below), 0x12FA40 (below), 0xC24E0 (false: the scan
+   ran into the jump table). Tool bug on the way: `source_defs` dropped every definition right after a `#pragma`
+   line (the pragma's `(` looked like an expression), so --local's caller_inline_depth column was empty for all
+   pragma-preceded functions (21 -> 83 depth-0 functions found after the fix).
+2. **CRT/maths one-liners under depth 0** (0x11ECF0 CPlayerCar::Func_11ECF0, 940 -> 810). `fabsf()` is a C++
+   inline in math.h: under depth 0 it is a call. The game expands maths.h Abs (movss to a stack copy, fld /
+   fabs / fstp, movss back): write the three `__asm` lines on a named local (`float side = dotR; __asm fld side
+   ...`). players.cpp's ABS_INTO and vehicle_005's ABS_IN_PLACE are the same idea as macros.
+3. **Operator style, continued (0x12FA40 SpawnDebrisPiece, 305 -> 138, esc449's suspicion confirmed).** Under the
+   function's depth 0: `d = *dir` called CVec4::operator= where the game copies with movaps: `d.v = dir->v`
+   (esc425); `CMatrix mat = fx->def->m` was `rep movsd` where the game has 4 movaps row copies: `CMatrix mat;
+   const CMatrix *src = &..; mat.row[i].v = src->row[i].v` x4 (without the src pointer ours re-loaded fx->def
+   per row: 191 vs 156); a switch the game lowers as `test; je; dec; je; dec; je` (case 0, 1, 2 + default) needs
+   case 1 as its OWN arm with the same body as default (`case 1: default:` still gives `sub eax,2`); the game's
+   `je; push A; jmp; push B; call` for `*v *= flag ? B : A` is an if/else with the call in each arm (the
+   ternary loads the address into EAX first; 156 -> 138); `if (0.0f >= dist) return;` and `if (1.0f >= x)` for
+   the game's `comiss k, x; jae/jb` (esc449 rule). Left: the convention (c in ECX -> EDI).
+4. **Aggregate CMatrix copy -> rows** also outside depth 0: `rep` game/ours in --counts found 5 functions with a
+   block copy the game does not have; corona 0x1871E0 `CMatrix M = *(const CMatrix *)(car + 0x10)` -> row copies
+   through a src pointer: 696 -> 687 (other rows: 0x1839E0, radialblur 0x303D0, render_007 0x34130,
+   trafficmodels 0x1A4710: leads).
+
+Leads not done (inlcmp_counts.tsv, diff < 0 = the game calls more than ours): render_007 0x34130 (game calls
+CVec4::operator*=(const CVec4&) 0x328B0 x2, unary - and operator= the draft expands; its tail rows past 0x35727
+are the next function), trafficmodels 0x1A4710 (ours calls CMatrix::operator* x3 the game expands, `rep` 1/3).
+Rows with our_calls 0 are not-compiled drafts or name lookup failures, not leads.
+
 

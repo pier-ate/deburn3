@@ -5912,5 +5912,8 @@ address,name,kind,convention,confidence,source,notes
 0x00754B24,s_aiSteerSlewBack,data,float,medium,esc393,CalculateSteerAngle 0x171E30 function static (8.1 from .rdata 0x3A2AB0 at first call; guard 0x754B2C bit 1)
 0x00754B2C,s_aiSteerSlewGuard,data,int,medium,esc393,init-guard bits of the two CalculateSteerAngle statics 0x754B28/0x754B24
 0x0041A508,g_aiCounterSteerOppSign,data,float,medium,esc393,1.0; CalculateSteerAngle 0x171E30 gain when angle and yaw rate differ in sign
+0x00013C10,CVec4::Length,func,this=eax caller-pop,medium,esc450,header inline called out of line (0x12A8B0 x2; 0x12FA40)
+0x00013CA0,TransformPoint,func,eax + 2 stack caller-pop,medium,esc450,header inline TransformPoint(const CMatrix&; const CVec4&) called out of line (0x12FA40; 0x34130)
+0x00013C60,CVec4::Dot,func,this=eax b=ecx caller-pop,medium,esc450,out-of-line CVec4::Dot (0x11ECF0; RULES esc438)
 0x00086F70,C_vt_003AC06C::Show,func,this=stack,medium,esc449,flow message screen show (src/frontend/screens/C_vt_003AC06C.cpp; called from 0x6BFA3)
 0x004D4DA4,g_crashRules2P,data,-,low,esc448,CB3GameMode inside g_game (declared in eventrecords.cpp); one of the modes 0x11BE50 tests before 0x10DD20

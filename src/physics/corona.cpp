@@ -3322,7 +3322,12 @@ void CB3EffectsManager::Func_1871E0(SFxCar *carArg)
     char *model = *(char **)(car + 0x50);
     const char *e = *(char **)(model + 0x1684);
     int n = *(unsigned char *)(model + 0x16B4);
-    CMatrix M = *(const CMatrix *)(car + 0x10);
+    CMatrix M;                          // esc450: four movaps row copies (the aggregate copy was rep movsd)
+    const CMatrix *src = (const CMatrix *)(car + 0x10);
+    M.row[0].v = src->row[0].v;
+    M.row[1].v = src->row[1].v;
+    M.row[2].v = src->row[2].v;
+    M.row[3].v = src->row[3].v;
     CVec4 C = fl.colour;
     CVec4 base1 = C * 0.5f;
     CVec4 range1;

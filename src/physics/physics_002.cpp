@@ -2375,7 +2375,7 @@ void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const C
 extern CVec4 g_debrisScaleA;            // 0x0040AF40
 extern CVec4 g_debrisScaleB;            // 0x0040AF50
 
-// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5MH@Z (NONMATCHING esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK. esc433: all three game sites pass ecx = 0xc (0x12de9, 0x12ec9, 0x1110e2); a second driver call site (12 again) and CONV_STACK_ASM(def) on top of CONV_STACK: no change (c stays at [ebp+8]; ours caches `one` in EDI at entry where the game loads it at 0x12fbbf, so no callee-saved home is left for c))
+// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5MH@Z (NONMATCHING esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK. esc433: all three game sites pass ecx = 0xc (0x12de9, 0x12ec9, 0x1110e2); a second driver call site (12 again) and CONV_STACK_ASM(def) on top of CONV_STACK: no change (c stays at [ebp+8]; ours caches `one` in EDI at entry where the game loads it at 0x12fbbf, so no callee-saved home is left for c); esc450 305 -> 138: `d.v = dir->v` (operator= was a call under depth(0)), `if (0.0f >= dist) return`, switch case 1 as its own arm (the game's dec/je chain), the matrix copied row by row through a `src` pointer (4 movaps, was rep movsd), the scale push as if/else (the game's je/push/jmp/push), `if (1.0f >= fx->m_024)`; left: the convention (c=ECX->EDI) and the stores that follow from it)
 // Starts one flying debris piece in the part-effects slot `block`: binds it to the car's damage block,
 // definition and model, normalises the launch direction (flattened when it is mostly vertical and the
 // piece is close), picks the size class (3 for part types 6..10, else 1 for tall models, with a few
@@ -2399,12 +2399,12 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     fx->model = fx->def->model;
     if (!fx->model)
         return;
-    if (!(dist > 0.0f))
+    if (0.0f >= dist)                   // esc450: the game's `comiss 0,dist; jae` (esc449)
         return;
     if (fx->m_046 && one == 2)
         return;
     CVec4 d;
-    d = *dir;
+    d.v = dir->v;                       // esc450: movaps in the game; `d = *dir` called operator= under depth(0)
     d.Normalise();
     if (dist < 1500.0f && d.y > 0.9f) {
         d *= dist;
@@ -2442,13 +2442,21 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     case 2:
         fx->m_17c = dist * 0.000208333338f;   // 1/4800 (0x395A740E at 0x3B1E74; esc208: was 0.00020833333f)
         break;
+    case 1:                             // esc450: own arm (the game's test/dec/je/dec/je chain)
+        fx->m_17c = dist * 0.00015625f;
+        break;
     default:
         fx->m_17c = dist * 0.00015625f;
         break;
     }
     if (fx->m_046)
         fx->m_17c = fx->m_17c * 1.5f;
-    CMatrix mat = fx->def->m;
+    CMatrix mat;                        // esc450: four movaps row copies (an aggregate copy is rep movsd)
+    const CMatrix *src = &fx->def->m;
+    mat.row[0].v = src->row[0].v;
+    mat.row[1].v = src->row[1].v;
+    mat.row[2].v = src->row[2].v;
+    mat.row[3].v = src->row[3].v;
     NormaliseLook(&mat);
     *(CVec4 *)&fx->m_140 = TransformPoint(mat, *pos);
     *(CVec4 *)fx->m_150 = TransformDirection(mat, d);
@@ -2462,7 +2470,10 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     } else {
         float t = fx->m_17c;
         v->v = _mm_mul_ps(v->v, _mm_load1_ps(&t));
-        *v *= fx->m_046 ? g_debrisScaleB : g_debrisScaleA;
+        if (fx->m_046)
+            *v *= g_debrisScaleB;
+        else
+            *v *= g_debrisScaleA;
         if (c != 2) {
             fx->m_17c = v->Length() * fx->m_024;
             fx->m_150[1] = fx->m_150[1] / fx->m_024;
@@ -2478,7 +2489,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
             dyn->Func_12F8E0(fx->pairB);
         }
     }
-    if (!(1.0f < fx->m_024))
+    if (1.0f >= fx->m_024)
         fx->m_024 = 3.0f;
     fx->m_17c = fx->m_17c * 0.0125f;
     float cl;

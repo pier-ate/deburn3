@@ -2828,7 +2828,7 @@ void ScoreShuntAward(CRaceProgress *p);     // 0x00197AD0 (score/score.cpp; prog
 // Wheel records (0xC0 each from +0x820): +0x870 radius, +0x874 drive torque, +0x87C spin rate, +0x894 rest height,
 // +0x8D3 contact; wheel mounts (matrices) at +0xCC8[i].
 
-// FUNCTION: 0x0011ecf0 ?Func_11ECF0@CPlayerCar@@QAEXXZ (NONMATCHING this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0))
+// FUNCTION: 0x0011ecf0 ?Func_11ECF0@CPlayerCar@@QAEXXZ (NONMATCHING this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it)
 // (this=ECX; callers 0x104E1B, 0x10F762, 0x117FC5, 0x1183FF): after the pad update, the
 // steering lock against speed and the rival gap (+0x137C/+0x1384/+0x13C0), the gear direction (+0x14C8: -1 reverse,
 // 0 neutral, 1.. forward) and manual shifts, the start-line launch (+0x1446), steer slew (+0x1408 toward the last
@@ -3020,7 +3020,10 @@ haveLock:
         dsum = _mm_add_ss(dsum, zwxy);
         float dotR;
         _mm_store_ss(&dotR, dsum);
-        float side = fabsf(dotR);
+        float side = dotR;              // esc450: maths.h Abs written out (a call under inline_depth(0))
+        __asm fld side
+        __asm fabs
+        __asm fstp side
         float x = (1.0f - side / FAT(float, c, 0x13D0)) * (FAT(float, c, 0x1390) - FAT(float, c, 0x1394))
                   + FAT(float, c, 0x1394) + FAT(float, c, 0x1404);
         FAT(float, c, 0x1440) = x;
@@ -3035,7 +3038,11 @@ haveLock:
         blend = FAT(float, c, 0x1390);
     FAT(float, c, 0x1440) = (blend - FAT(float, c, 0x1430)) * g_frameTime + FAT(float, c, 0x1430);
     if (FAT(int, c, 0x1524) == 0) {
-        if (fabsf(FAT(float, c, 0x1408)) <= 0.9f || FAT(float, c, 0x1400) <= 30.0f / spd)
+        float steer = FAT(float, c, 0x1408);
+        __asm fld steer
+        __asm fabs
+        __asm fstp steer
+        if (steer <= 0.9f || FAT(float, c, 0x1400) <= 30.0f / spd)
             FAT(float, c, 0x1438) = 0.0f;
         else
             FAT(float, c, 0x1438) += g_frameTime;

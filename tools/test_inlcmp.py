@@ -76,6 +76,39 @@ class LocalMode(unittest.TestCase):
         self.assertEqual(inlcmp.depth_at(s, s.index("c")), "")
 
 
+class CountsMode(unittest.TestCase):
+    """esc450 --counts: depth picture per function, operator names, pragma-preceded definitions."""
+
+    def test_source_defs_after_pragma(self):
+        # the `(` of a `#pragma inline_depth(0)` line in front of a definition made source_defs drop it
+        path = os.path.join(inlcmp.ROOT, "build", "agent_test_inlcmp_pragma.cpp")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write("int g;\n#pragma inline_depth(0)     // the game calls Normalise here\n"
+                    "// FUNCTION: 0x00173e40\nunsigned A::Side(int n)\n{\n    return n;\n}\n#pragma inline_depth()\n")
+        try:
+            defs, s = inlcmp.source_defs(path)
+        finally:
+            os.remove(path)
+        self.assertEqual(defs["Side"][0][1], 0x173E40)
+        self.assertEqual(inlcmp.depth_info(s, defs["Side"][0][3]), ("0", "", "Y"))
+
+    def test_depth_info_inner(self):
+        s = "void F()\n{\n    a();\n#pragma inline_depth(0)\n    b();\n#pragma inline_depth()\n}\nvoid G()\n{\n}\n"
+        self.assertEqual(inlcmp.depth_info(s, 0), ("", "0,()", "Y"))
+        self.assertEqual(inlcmp.depth_info(s, s.index("void G")), ("", "", ""))
+
+    def test_body_span_nested(self):
+        s = "void F() { if (x) { y(); } }"
+        self.assertEqual(inlcmp.body_span(s, 0), (9, len(s) - 1))
+
+    def test_op_name(self):
+        self.assertEqual(inlcmp.op_name("??4CVec4"), "operator=")
+        self.assertEqual(inlcmp.op_name("??XCVec4"), "operator*=")
+        self.assertEqual(inlcmp.op_name("??_0CVec4"), "operator/=")
+        self.assertEqual(inlcmp.op_name("CVec4::Normalise"), "Normalise")
+
+
 class DriverInlT(unittest.TestCase):
     def test_physics_002(self):
         self.assertEqual(inlcmp.driver_inlt("src/physics/physics_002.cpp"), "56")
