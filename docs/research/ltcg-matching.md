@@ -12441,3 +12441,50 @@ stay MATCH; 0x187E40 improved 1144 -> 1006 in the drafts build but still costs H
   The scalar dot products were CVec4::Length/Dot (mulps + shufps 0x39 at 0x187EBC, 0x188009.., 0x1882F1):
   1144 -> 1006.
 
+## esc480: harness context first (aligned entry, unresolved callees), FindState tails, int-returning level reads (2026-11-06)
+
+Offline front-end NONMATCHING functions; scratch in build/agent_esc480/, report build/reports/esc480.txt.
+
+1. **0xC5B20 CB3GlobeComponent::Func_C5B20 (1150 -> 591).** The note blamed `this`=EBX on the stack for years
+   (ret 8, every register shifted). alignconv.py listed it as `cand=no ... entry=yes direct=no self=yes`; one
+   driver build with the noinline caller moved from the FE_ALIGNED_FRAME HarnessEntry into its own plain export
+   (`HarnessEntry2`) gave conv SAME (regs[ebx] stack[+4] ret 4) at once (1150 -> 1134). So esc423's "nearly
+   exhausted" lever still applies when the target ITSELF is aligned (self=yes) and the aligned ancestor is two
+   levels up; alignconv's cand=no did not flag it. Body fixes after that:
+   - counts as `if (i == region) { m7c++; if (lvl == 3) { m70++; m88++; } } else if (lvl == 3) m88++;` (the game
+     tests the profile level in both arms, 0xC5CD0 / 0xC5CF0) instead of a `bool match` reused twice (sete);
+   - `j == -1 || tbl[j] == 3` compiled as `movsx eax,byte [..]; cmp eax,3` (0xC5CDD) = an int-returning inline
+     `idx == -1 ? 3 : tbl[idx]`; the plain expression gives `cmp byte ptr [..],3` (1107 -> 1082);
+   - a per-arm `if (name[6] == 'U') in = true;` threads the bool; `in = name[6] == 'U'` leaves `sete; test`
+     (599 -> 591);
+   - parent read once at the top (the game keeps it in [esp+0xc] from 0xC5B3D), m_layer re-read for each Alloc,
+     the uv switch before the Alloc of block 1 (902);
+   - the anchors/sizes are the CVec2 statics the game reads (0xC5F81 `kIcon1Sz.x * 0.5`, `push 0x407148` =
+     &kLabel1Pos): `spr->pos = anchor - size * 0.5f; spr->size = size;` instead of scalar statics and
+     `half * sz` temporaries (902 -> 599).
+   Left: frame 0x58 vs 0x48 (all name buffers 8 higher), the vehicle-region case blocks in line (the game puts
+   case 1/0 and the match block out of line after the uv switch), slots in the sprite blocks.
+2. **0x66C40 C_vt_003AC13C::OnMessage (1232 -> 53).** The driver linked with /FORCE:UNRESOLVED and no
+   stand-ins: FindState (EBX), FindEvent (ESI), SelectedId (EAX), SetName (EAX/ECX), Func_74940 (all stack,
+   ret 0x10), SetState (EDI), CgsIDToString/FromString were opaque cdecl calls. New
+   harness/frontend/flow/flow_004.callees.cpp (real FindState/FindEvent/SetState/CgsID bodies, leaves for the
+   rest) plus the source restructure:
+   - arms in jump-table order (esc478; table 0x67254: case 2, 0, 3, 0x49; NOTIFY body first, ENTER last), the
+     online flag re-read at each use, `int i, k, j;` without initialisers (the game reads i's slot for k/j when
+     the list is empty, 0x66D56), the group pointer computed inside the k loop (no hoisted `sec`), and
+     g_eventRequest+0x118 re-read in the track loop (the store-forwarded first read, then `mov ebp,[0x463c08]`);
+     EventKindOf a `switch` on the CgsID (the binary compare tree at 0x66E38) as a forceinline;
+     `char buf[20]` (frame 0x24): 1232 -> 377;
+   - **FindState tails**: the game calls FindState in the id1==0 and id2==0 arms (0x66E22, 0x66F05), has the
+     search inline in the online arm (0x67087) and ONE shared OnLeave/OnEnter tail after it (0x670C2), while the
+     both-ids arm has its own copy of the tail (0x67026, `mov ecx,ebx` for the first vcall). Source:
+     `CState *next;` with `next = g_menuFlow.FindState(K)` in arms 1/2, `next = FindStateInline(..)` online,
+     `EnterState(&g_menuFlow, next, 0)` after the if, and the both-ids arm doing a full `ChangeState(..); return;`.
+     One ChangeState per arm merged even the FindState calls (377); a single tail for all four lost the
+     duplicate (232); the split above: 53.
+   Left (53): ENTER homes profile/sel in EDI/EBX vs the game's EBX/EDI (the Func_1E5C0 stand-in takes record in
+   EBX; the game's arrives in EAX and is copied to EBX, R3f, because 0x1E3D0 takes record in EBX: a stand-in
+   for 0x1E3D0 with record=EBX is the next step), ER_(0x3C)=2 reuses the register of `+8 = 2`, CgsIDToString
+   argument registers.
+3. Not attempted (budget): 0xD4C80, 0xBE250, 0x73CE0, 0xF1410.
+

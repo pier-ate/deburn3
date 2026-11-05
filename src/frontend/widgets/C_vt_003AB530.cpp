@@ -29,17 +29,17 @@ extern HudDrawFn g_hudFontTextDraw;             // 0x003A7B88
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850 (not decompiled)
 
 // Layout constants of the globe screen's statistics strip (.data dynamic initialisers 0x4070F0-0x407194).
-static float kStripY      = 343.0f;                         // 0x4070F4 .. 0x40714C (the strip's centre line)
-static float kIcon1X      = 140.0f;                         // 0x407128
-static float kIcon1Size   = 72.0f;                          // 0x407130 / 0x407134
-static float kIcon2X      = 255.0f;                         // 0x407150
-static float kIcon2Size   = 32.0f;                          // 0x407158 / 0x40715C
-static float kIcon5X      = 410.0f;                         // 0x4070F0
-static float kIcon5Size   = 48.0f;                          // 0x4070F8 / 0x4070FC
-static float kIcon6X      = 530.0f;                         // 0x407118
-static float kIcon6Size   = 32.0f;                          // 0x407120 / 0x407124
-static float kLabel1X     = 213.0f;                         // 0x407148
-static float kLabel2X     = 480.0f;                         // 0x407110
+// esc480: the game reads these as CVec2 pairs (0xC5F81: kIcon1Sz.x * 0.5, `push 0x407148` = &kLabel1Pos).
+static CVec2 kIcon5Pos(410.0f, 343.0f);     // 0x4070F0
+static CVec2 kIcon5Sz(48.0f, 48.0f);        // 0x4070F8
+static CVec2 kLabel2Pos(480.0f, 343.0f);    // 0x407110
+static CVec2 kIcon6Pos(530.0f, 343.0f);     // 0x407118
+static CVec2 kIcon6Sz(32.0f, 32.0f);        // 0x407120
+static CVec2 kIcon1Pos(140.0f, 343.0f);     // 0x407128
+static CVec2 kIcon1Sz(72.0f, 72.0f);        // 0x407130
+static CVec2 kLabel1Pos(213.0f, 343.0f);    // 0x407148
+static CVec2 kIcon2Pos(255.0f, 343.0f);     // 0x407150
+static CVec2 kIcon2Sz(32.0f, 32.0f);        // 0x407158
 static CVec2 kPivotRight(1.0f, 0.6f);                       // 0x407188
 static CVec2 kPivotLeft(0.0f, 0.4f);                        // 0x407190
 static CFeUVRect kUvSel[3] = { { CVec2(0.5f, 0.0f), CVec2(1.0f, 0.5f) },     // 0x407160
@@ -51,18 +51,15 @@ static CFeUVRect kUvHalf  = { CVec2(0.5f, 0.5f), CVec2(1.0f, 1.0f) };        // 
 
 // Places an image sprite at anchor - pivot * size (an image of `texture`, uv rectangle uv, drawn by Draw2DImage).
 static __forceinline void FeIconSprite(CFeSpriteDef *spr, struct CTexture *texture, const CFeUVRect &uv,
-                                       float ax, float ay, float size)
+                                       const CVec2 &anchor, const CVec2 &size)
 {
     CFeImageCtx *ctx = (CFeImageCtx *)((char *)spr + 0x20);   // TODO(merge): image sprites overlay CFeImageCtx on CFeSpriteDef from +0x20 (invSize..); needs a union member in include/frontend/feicons.h
     ctx->texture = texture;
     ctx->uv0 = uv.uv0;
     ctx->uv1 = uv.uv1;
     ctx->palette = 0;
-    CVec2 sz(size, size);
-    CVec2 half(0.5f, 0.5f);
-    CVec2 anchor(ax, ay);
-    spr->pos = anchor - half * sz;
-    spr->size = sz;
+    spr->pos = anchor - size * 0.5f;
+    spr->size = size;
     CVec4 white;
     white.x = white.y = white.z = white.w = 1.0f;
     spr->colour = white;
@@ -70,19 +67,40 @@ static __forceinline void FeIconSprite(CFeSpriteDef *spr, struct CTexture *textu
 }
 
 // Lays out the number text `n` ("%d/" or "%d") in the font at (ax, 343), scaled 0.8 / size.
-static __forceinline void FeCountText(CFeSpriteDef *spr, int n, const char *fmt, unsigned short *dst, float ax,
-                                      const CVec2 *pivot, const CVec4 *colour, float height, float scaleY)
+static __forceinline void FeCountText(CFeSpriteDef *spr, int n, const char *fmt, unsigned short *dst,
+                                      const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, float height,
+                                      float scaleY)
 {
     char text[24];
     sprintf(text, fmt, n);
     Utf8ToUnicodeChecked(text, dst, 6);
-    CVec2 anchor(ax, kStripY);
-    spr->SetupFontText(g_font, &anchor, pivot, colour, dst, (PFN_FeSpriteDraw)g_hudFontTextDraw, height);
+    spr->SetupFontText(g_font, anchor, pivot, colour, dst, (PFN_FeSpriteDraw)g_hudFontTextDraw, height);
     spr->textScale.x = 0.8f / spr->size.x;
     spr->textScale.y = scaleY / spr->size.y;
 }
 
-// FUNCTION: 0x000c5b20 ?Func_C5B20@CB3GlobeComponent@@QAE_NH@Z (NONMATCHING convention: game this=EBX with sel on the stack, ours receives this on the stack too (ret 8, frame 0x54 vs 0x48), which shifts every register; flow, call order and field stores follow the disassembly; tried: driver caller with and without FE_ALIGNED_FRAME; sprite blocks and the region lookup are written through helpers, not compared past the prologue; esc165: the region through EventTrackRegion (assets/trackregion.h, one name buffer per step) instead of a separate key buffer, 1288 -> 1224, best score 1224; the this=EBX entry is still the main cause)
+// The level reached in a profile level table (+0x386 events, +0x3CF vehicles); index -1 counts as finished (3).
+// esc480: through an int-returning inline the game's `movsx eax,byte; cmp eax,3` (0xC5CDD) replaces our byte cmp.
+static __forceinline int ProfileLevelAt(const SProfileRecord *profile, int base, int idx)
+{
+    return idx == -1 ? 3 : ((const signed char *)profile)[idx + base];
+}
+
+// Whether a vehicle ID (region letter at [6]) belongs to region 0 (US), 1 (EU) or 2 (AS).
+static __forceinline bool VehicleInRegion(CgsID id, int region)
+{
+    char name[16];
+    CgsIDToString(id, name);
+    bool in = false;
+    switch (region) {
+    case 0: if (name[6] == 'U') in = true; break;
+    case 1: if (name[6] == 'E') in = true; break;
+    case 2: if (name[6] == 'A') in = true; break;
+    }
+    return in;
+}
+
+// FUNCTION: 0x000c5b20?Func_C5B20@CB3GlobeComponent@@QAE_NH@Z (NONMATCHING convention: game this=EBX with sel on the stack, ours receives this on the stack too (ret 8, frame 0x54 vs 0x48), which shifts every register; flow, call order and field stores follow the disassembly; tried: driver caller with and without FE_ALIGNED_FRAME; sprite blocks and the region lookup are written through helpers, not compared past the prologue; esc165: the region through EventTrackRegion (assets/trackregion.h, one name buffer per step) instead of a separate key buffer, 1288 -> 1224, best score 1224; the this=EBX entry is still the main cause; esc480: this=EBX solved by calling it from a plain export (HarnessEntry2) instead of the FE_ALIGNED_FRAME HarnessEntry (R7d, conv SAME), counts written as if/else on the region test with the m88 increment in both arms, ProfileLevelAt (int-returning: `movsx eax; cmp eax,3`), VehicleInRegion with `if (..) in = true` arms, parent read once at the top, m_layer re-read per Alloc, the uv switch before Alloc, icon/label anchors as the game's CVec2 statics (pos - size * 0.5f): 1150 -> 591; left: frame 0x58 vs 0x48 (name buffers 8 higher), the vehicle-region case blocks laid out in line (game: out of line after the uv switch), slot/regalloc in the sprite blocks; best score 591)
 // Builds the globe screen's statistics strip for region `sel`: counts, per region, the events and vehicles of
 // the profile that are finished (state 3), then creates the nine strip sprites (globe plate, two icons with
 // "n/" and "m" counts, and the same for the totals).
@@ -91,8 +109,8 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
     m_active = true;
     m_0B = false;
     SProfileRecord *profile;
-    int layer = m_layer;
-    m_sprite = g_feTexDict.Alloc(g_feTexDict.m_textureId, layer);
+    int parent = g_feTexDict.m_textureId;
+    m_sprite = g_feTexDict.Alloc(parent, m_layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {
             g_scratchLock.busy = 2;
@@ -118,39 +136,33 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
             CgsID id = g_events[j];
             if (id < 7)
                 id = *g_eventGroups[(unsigned)id];
-            bool match = EventTrackRegion(id) == i;
-            if (match)
+            if (i == EventTrackRegion(id)) {
                 FLD(int, 0x7c + i * 4)++;
-            if (j == -1 || ((signed char *)profile)[j + 0x386] == 3) {
-                if (match)
+                if (ProfileLevelAt(profile, 0x386, j) == 3) {
                     FLD(int, 0x70 + i * 4)++;
+                    FLD(int, 0x88)++;
+                }
+            } else if (ProfileLevelAt(profile, 0x386, j) == 3) {
                 FLD(int, 0x88)++;
             }
         }
         for (int j = 0; j < 100; j++) {
             FLD(int, 0x8c)++;
-            char name[16];
-            CgsIDToString(g_vehicleIds[j], name);
-            bool match = false;
-            switch (i) {
-            case 0: match = name[6] == 'U'; break;
-            case 1: match = name[6] == 'E'; break;
-            case 2: match = name[6] == 'A'; break;
-            }
-            if (match)
+            if (VehicleInRegion(g_vehicleIds[j], i)) {
                 FLD(int, 0x7c + i * 4)++;
-            if (j == -1 || ((signed char *)profile)[j + 0x3cf] == 3) {
-                if (match)
+                if (ProfileLevelAt(profile, 0x3cf, j) == 3) {
                     FLD(int, 0x70 + i * 4)++;
+                    FLD(int, 0x88)++;
+                }
+            } else if (ProfileLevelAt(profile, 0x3cf, j) == 3) {
                 FLD(int, 0x88)++;
             }
         }
     }
 
-    int parent = g_feTexDict.m_textureId;
     CFeSpriteDef **blk = (CFeSpriteDef **)m_blk;
     if (!blk[0]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, layer + 1);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 1);
         CVec2 size(500.0f, 64.0f);
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(320.0f, 345.0f);
@@ -162,55 +174,55 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
         spr->draw = (PFN_FeSpriteDraw)FeDrawListBar;
     }
     if (!blk[1]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, layer + 2);
-        blk[1] = spr;
         CFeUVRect uv;
         switch (sel) {
         case 0: uv = kUvSel[0]; break;
         case 1: uv = kUvSel[1]; break;
         case 2: uv = kUvSel[2]; break;
         }
-        FeIconSprite(spr, g_feTexture4645C8, uv, kIcon1X, kStripY, kIcon1Size);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
+        blk[1] = spr;
+        FeIconSprite(spr, g_feTexture4645C8, uv, kIcon1Pos, kIcon1Sz);
     }
     if (!blk[2]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, layer + 2);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
         blk[2] = spr;
         CFeUVRect uv = { CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f) };
-        FeIconSprite(spr, g_feTexture464504, uv, kIcon2X, kStripY, kIcon2Size);
+        FeIconSprite(spr, g_feTexture464504, uv, kIcon2Pos, kIcon2Sz);
     }
     if (!blk[3]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, layer + 2);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
         blk[3] = spr;
-        FeCountText(spr, FLD(int, 0x70 + sel * 4), "%d/", &FLD(unsigned short, 0x90), kLabel1X, &kPivotRight,
+        FeCountText(spr, FLD(int, 0x70 + sel * 4), "%d/", &FLD(unsigned short, 0x90), &kLabel1Pos, &kPivotRight,
                     (const CVec4 *)g_feCameraTarget, 36.0f, 0.8f);
     }
     if (!blk[4]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, layer + 2);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
         blk[4] = spr;
-        FeCountText(spr, FLD(int, 0x7c + sel * 4), "%d", &FLD(unsigned short, 0x9c), kLabel1X, &kPivotLeft,
+        FeCountText(spr, FLD(int, 0x7c + sel * 4), "%d", &FLD(unsigned short, 0x9c), &kLabel1Pos, &kPivotLeft,
                     &g_feFade.colour, 25.0f, 0.5f);
     }
     if (!blk[5]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, layer + 2);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
         blk[5] = spr;
-        FeIconSprite(spr, g_feTexture4645C8, kUvHalf, kIcon5X, kStripY, kIcon5Size);
+        FeIconSprite(spr, g_feTexture4645C8, kUvHalf, kIcon5Pos, kIcon5Sz);
     }
     if (!blk[6]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, layer + 2);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
         blk[6] = spr;
         CFeUVRect uv = { CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f) };
-        FeIconSprite(spr, g_feTexture464504, uv, kIcon6X, kStripY, kIcon6Size);
+        FeIconSprite(spr, g_feTexture464504, uv, kIcon6Pos, kIcon6Sz);
     }
     if (!blk[7]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, layer + 2);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
         blk[7] = spr;
-        FeCountText(spr, FLD(int, 0x88), "%d/", &FLD(unsigned short, 0xa8), kLabel2X, &kPivotRight,
+        FeCountText(spr, FLD(int, 0x88), "%d/", &FLD(unsigned short, 0xa8), &kLabel2Pos, &kPivotRight,
                     (const CVec4 *)g_feCameraTarget, 36.0f, 0.8f);
     }
     if (!blk[8]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, layer + 2);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
         blk[8] = spr;
-        FeCountText(spr, FLD(int, 0x8c), "%d", &FLD(unsigned short, 0xb4), kLabel2X, &kPivotLeft,
+        FeCountText(spr, FLD(int, 0x8c), "%d", &FLD(unsigned short, 0xb4), &kLabel2Pos, &kPivotLeft,
                     &g_feFade.colour, 25.0f, 0.5f);
     }
     CVec4 faded;
@@ -266,12 +278,6 @@ static const float kGlobePitch[3] = { 25.0f, 30.0f, 12.0f };      // 0x3967B4
 static const float kGlobeYaw[3]   = { 245.0f, 0.0f, 95.0f };      // 0x3967C0
 static CVec4 kGlobeCamA(_mm_set_ps(0.0f, 500.0f, -10.0f, 75.0f)); // 0x4070D0
 static CVec4 kGlobeCamB(_mm_set_ps(0.0f, 101.0f, 0.0f, 0.0f));    // 0x4070E0
-// TODO(merge): these pairs overlay the scalars kIcon1X.. above (0x407128 = kIcon1X, kStripY; ...)
-static CVec2 kIcon1Pos(140.0f, 343.0f);     // 0x407128
-static CVec2 kIcon1Sz(72.0f, 72.0f);        // 0x407130
-static CVec2 kLabel1Pos(213.0f, 343.0f);    // 0x407148
-static CVec2 kIcon2Pos(255.0f, 343.0f);     // 0x407150
-static CVec2 kIcon2Sz(32.0f, 32.0f);        // 0x407158
 
 float FloorF(float x);                      // 0x0001AF40 (out-of-line Floor)
 

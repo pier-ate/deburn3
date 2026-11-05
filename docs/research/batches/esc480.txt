@@ -1,0 +1,74 @@
+esc480 report: offline front-end NONMATCHING functions
+======================================================
+
+Result: 0 MATCH, 2 of 6 assigned functions cut a lot (0xC5B20 1150 -> 591, 0x66C40 1232 -> 53). 0xD4C80, 0xBE250,
+0x73CE0 and 0xF1410 were not attempted (budget: about 120 tool calls). progress.py --no-map ran once on each
+changed TU (C_vt_003AB530, flow_004). Per function against build/agent_esc480/progress_before.json
+(script build/agent_esc480/cmp.py): no MATCH lost, none gained. C_vt_003AB530 3/5 and flow_004 1/2, the same
+as before. Tree total 3333. Not re-checked: the score of sibling Slot0 0xC6720 (still "differs"). It reads
+kIcon1Pos/kIcon1Sz, whose definitions moved up the file (same values and addresses).
+
+va       | status        | score before -> after | attempts | note
+---------|---------------|-----------------------|----------|-----------------------------------------------------------
+0xC5B20  | NONMATCHING   | 1150 -> 591           | 6  | CB3GlobeComponent::Func_C5B20. this=EBX fixed in the driver: called from a plain export HarnessEntry2, not from the FE_ALIGNED_FRAME HarnessEntry, conv SAME. The counts are if/else on the region test. ProfileLevelAt is an int-returning inline. VehicleInRegion sets the bool per arm with `if (..) in = true`. parent is read once, m_layer is re-read per Alloc, and the uv switch comes before Alloc. The anchors are the game's CVec2 statics (pos - size*0.5). Left: frame 0x58 vs 0x48, the case-block layout, slots.
+0x66C40  | NONMATCHING   | 1232 -> 53            | 10 | C_vt_003AC13C::OnMessage (flow_004). New callee stand-ins with the game's conventions (all of them were unresolved). Arms are in jump-table order. FindState is called in two arms and inline in the online arm, with ONE shared EnterState tail; the both-ids arm has its own full ChangeState. EventKindOf is a 64-bit switch, k/j have no initialisers, and +0x118 is re-read in the loop. Left: ENTER profile/sel EDI/EBX swap (needs a 0x1E3D0 stand-in with record=EBX), a constant-reuse store, CgsIDToString argument registers.
+0xD4C80  | not-attempted | 965                   | 0  | budget (esc476's rewrite plan still stands)
+0xBE250  | not-attempted | 1353                  | 0  | budget
+0x73CE0  | not-attempted | 1476                  | 0  | budget
+0xF1410  | not-attempted | 1598                  | 0  | budget
+
+Behaviour fixes
+---------------
+ None. All changes keep the same behaviour. 0xC5B20: the anchors and sizes now come from the CVec2 statics
+ at 0x4070F0..0x40715C, which hold the same values as the old scalars. 0x66C40: k/j are uninitialised only when
+ the event database is empty, and then the found block reads the same i=0 slot the game reads.
+
+New rules (docs/RULES.md bullet "esc480", docs/research/ltcg-matching.md section "esc480")
+--------------------------------------------------------------------------------------------
+ 1. Check the harness context before you blame the body for a convention difference:
+    a. A `this` in EBX that ours keeps on the stack, with alignconv `entry=yes self=yes`: call the target from a
+       plain extra export instead of the aligned HarnessEntry. For 0xC5B20, alignconv said cand=no, but this
+       fixed the convention at once.
+    b. A driver whose callees are all /FORCE:UNRESOLVED: write stand-ins with the game's conventions first.
+ 2. FindState calls in some arms, an inline search in another and ONE shared tail, plus a separate copy of
+    the tail in the arm the game duplicates (`mov ecx,ebx`): write `next = FindState(..)` per arm, one
+    EnterState after the if, and have the duplicating arm call ChangeState itself and return
+    (0x66C40 377 -> 53).
+ 3. If `x == -1 || tbl[x] == 3` compiles as `movsx eax,byte; cmp eax,3`, it is an int-returning inline. Per-arm
+    `if (c) in = true;` threads the bool; `in = (c)` leaves a sete.
+
+Split corrections: none.
+
+Merge items
+-----------
+ None in shared headers. New harness file harness/frontend/flow/flow_004.callees.cpp: progress.py and tryfn
+ picked it up automatically. It defines g_eventList, CStateMachine::FindState/SetState, FindEvent,
+ CB3SatNavComponent::SelectedId, Func_1E5C0, CViewSlot::SetName and C_vt_003AC0D8::Func_74940 for that TU's
+ link only. It includes harness/assets/assets_006.cgsid.cpp.
+
+Proposed config/symbols.csv rows
+--------------------------------
+ None (no new addresses).
+
+Permuter candidates
+-------------------
+ - 0x66C40 (53): mostly register homing in ENTER plus one constant reuse. Write the 0x1E3D0 stand-in first.
+ - 0xC5B20 (591): not yet; the frame-size difference (0x10) comes first.
+
+Leads for the next agent
+------------------------
+ - 0x66C40: a stand-in for 0x1E3D0 with flag=EAX and record=EBX. Func_1E5C0's record should then arrive in EAX
+   (R3f), which fixes the ENTER EBX/EDI homing.
+ - 0xC5B20: the frame is 16 bytes larger. All name buffers sit 8 higher. Suspect the CFeUVRect uv local (the game
+   holds uv in [esp+0x10]/[esp+0x18]/[esp+0x1c]/EDI) or the FeCountText text[24] buffer.
+ - Other aligned-entry targets: run alignconv.py --any and look for rows with `self=yes entry=yes` whose game
+   register param is lost. 0xC5B20 had cand=no and still moved.
+
+Files changed
+-------------
+ - src/frontend/widgets/C_vt_003AB530.cpp
+ - harness/frontend/widgets/C_vt_003AB530.drv.cpp
+ - src/frontend/flow/flow_004.cpp
+ - harness/frontend/flow/flow_004.callees.cpp (new)
+ - docs/RULES.md (one esc480 line)
+ - docs/research/ltcg-matching.md (section "esc480")

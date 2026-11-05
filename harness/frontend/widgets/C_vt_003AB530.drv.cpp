@@ -64,10 +64,16 @@ extern "C" __declspec(dllexport) void HarnessEntry(int target)
 {
     FE_ALIGNED_FRAME();
     CallerD(target);
-    CallerC(target);
-    CallerA();                          // 0xA4A5C: mov esi,0x555C90
+    CallerA();                         // 0xA4A5C: mov esi,0x555C90
     CallerB();
     g_w530.Show();
     g_w530.Release();
     g_w530.Func_C7C20(target);          // 0x74EE9: mov edx,[edi+8]; mov ecx,0x555C90
+}
+
+// esc480: Func_C5B20's caller chain must not carry HarnessEntry's FE_ALIGNED_FRAME (R7d, esc422): called from the
+// aligned entry, `this` stayed on the stack (ret 8); from this plain export it arrives in EBX as in the game.
+extern "C" __declspec(dllexport) void HarnessEntry2(int target)
+{
+    CallerC(target);
 }

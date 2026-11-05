@@ -51,18 +51,47 @@ extern CViewSlot g_viewSlot4CFAD0_;     // 0x004CFAD0 (view slot 0)
 #define ER_(T, off) (*(T *)((char *)&g_eventRequest + (off)))
 #define SCR_(T, off) (*(T *)((char *)&g_screenMgr.m_s0CE0 + (off)))
 
-// Event kind (g_eventRequest+0x3C) from the event-class id.
-static int EventKindOf(CgsID id)
+// Event kind (g_eventRequest+0x3C) from the event-class id. esc480: a 64-bit switch (the game's binary
+// compare tree at 0x66E38 / 0x66F3B, expanded in both callers).
+static __forceinline int EventKindOf(CgsID id)
 {
-    if (id == 0x9616458830000000ui64) return 1;
-    if (id == 0x5C378F7891000000ui64) return 2;
-    if (id == 0x790796B24F000000ui64) return 5;
-    if (id == 0xB8A15D9FD0000000ui64) return 3;
-    if (id == 0xB959B894FE000000ui64) return 4;
+    switch (id) {
+    case 0x9616458830000000ui64: return 1;
+    case 0x5C378F7891000000ui64: return 2;
+    case 0x790796B24F000000ui64: return 5;
+    case 0xB8A15D9FD0000000ui64: return 3;
+    case 0xB959B894FE000000ui64: return 4;
+    }
     return 0;
 }
 
-// FUNCTION: 0x00066c40 ?OnMessage@C_vt_003AC13C@@UAEXHHHH@Z (NONMATCHING draft from the disassembly (mvploop14b); harness-visible since p563)
+// CStateMachine::FindState (0x1B4260) expanded: the online arm of 0x66C40 has the search inline (0x67087).
+static __forceinline CState *FindStateInline(CStateMachine *sm, CgsID id)
+{
+    for (const CStateEntry *e = sm->m_table; e->m_id != 0; e++) {
+        if (e->m_id == id)
+            return reinterpret_cast<CState *>(reinterpret_cast<char *>(sm) + e->m_offset);
+    }
+    return 0;
+}
+
+// ChangeState (cg1/statemachine.h) after the search.
+static __forceinline void EnterState(CStateMachine *sm, CState *next, int arg)
+{
+    if (sm->m_current != next) {
+        sm->OnLeave(next, arg);
+        CState *prev = sm->m_current;
+        sm->m_current = next;
+        if (sm->m_clock) {
+            sm->m_enterTime = sm->m_clock->m_time;
+            if (next)
+                next->m_enterTime = sm->m_clock->m_time;
+        }
+        sm->OnEnter(prev, arg);
+    }
+}
+
+// FUNCTION: 0x00066c40 ?OnMessage@C_vt_003AC13C@@UAEXHHHH@Z (NONMATCHING draft from the disassembly (mvploop14b); harness-visible since p563; esc480: arms in jump-table order (NOTIFY first, ENTER last; table 0x67254: 2, 0, 3, 0x49), the online flag re-read per use, g_eventRequest+0x118 re-read in the track loop, EventKindOf a 64-bit switch, FindState called in the id1==0 / id2==0 arms and inline in the online arm with ONE shared EnterState tail, while the both-ids arm has its own full ChangeState (the game's duplicate tail with `mov ecx,ebx`, 0x67026), callee stand-ins with the game's conventions (harness/frontend/flow/flow_004.callees.cpp): 1232 -> 53; left: ENTER has profile/sel in EDI/EBX vs the game's EBX/EDI (the Func_1E5C0 stand-in takes record in EBX, the game's in EAX copied to EBX: R3f, needs a Func_1E3D0 stand-in with record=EBX), the ER_(0x3C)=2 store reuses the 2 of `+8 = 2`, CgsIDToString arg regs; best score 53)
 // The event-select state (g_menuFlow+0x1A8, screen g_screenMgr+0xCE0). ENTER: puts the profile name on view slot 0
 // and shows the event list (its mode depends on the state it came from). No UPDATE arm. Results: 0 = an event was
 // picked: find it in the event database (by the list's selected id), record it and its tracks in g_eventRequest
@@ -72,15 +101,97 @@ static int EventKindOf(CgsID id)
 void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
 {
     char *self = (char *)this;
-    bool online = *(bool *)g_fe550886_;
-    if (msg == STATEMSG_ENTER) {
-        g_viewSlot4CFAD0_.SetName((const UTF16 *)g_profile->name);
+    switch (msg) {
+    case STATEMSG_NOTIFY:
+        switch (b) {
+        case 2:
+            g_screenMgr.m_s0CE0.Func_74940(*(int *)g_fe5501F4_, *(bool *)g_fe550886_ ? 2 : 4, 2);
+            return;
+        case 0: {
+            // result 0: the picked event
+            ER_(int, 0xE0) = SCR_(int, 8);
+            CgsID want = g_widgetMgr.m_w0070.SelectedId();
+            char *db = *(char **)g_eventDb4D1FE8_;
+            int n = *(int *)(db + 8);
+            int i, k, j;                        // k, j unset when the list is empty (the game reads i's slot)
+            for (i = 0; i < n; i++) {
+                int ngroups = *(int *)(*(char **)(db + 4) + i * 8 + 4);
+                for (k = 0; k < ngroups; k++) {
+                    char *grp = *(char **)(*(char **)(db + 4) + i * 8) + 0x10 + k * 0x18;
+                    int nitems = *(int *)(grp + 4);
+                    for (j = 0; j < nitems; j++) {
+                        char *rec = *(char **)(*(char **)grp + j * 0x40 + 0x34);
+                        if (*(CgsID *)(rec + 8) == want)
+                            goto found;
+                    }
+                }
+            }
+        found:
+            db = *(char **)g_eventDb4D1FE8_;
+            ER_(char *, 0x118) = *(char **)(*(char **)(*(char **)(db + 4) + i * 8) + 0x10 + k * 0x18) + j * 0x40;
+            for (int t = 0; t < *(int *)(ER_(char *, 0x118) + 0x38); t++)
+                ER_(char *, 0x12C + t * 4) = *(char **)(ER_(char *, 0x118) + 0x34) + t * 0x20;
+            const CgsID *key = (const CgsID *)ER_(char *, 0x12C);
+            ER_(CgsID, 0xE8) = key[0];
+            ER_(CgsID, 0x140) = key[1];
+            CState *next;
+            if (!*(bool *)g_fe550886_) {
+                const CgsID *entry = (const CgsID *)FindEvent((const SEventKey *)key);
+                CgsID id1 = entry[0], id2 = entry[1];
+                if (id1 == 0) {
+                    ER_(int, 0x3C) = 9;
+                    ER_(int, 0x30) = 0;
+                    next = g_menuFlow.FindState(0x9441407ECBC88C0Fui64);
+                } else if (id2 == 0) {
+                    ER_(int, 0x30) = 0;
+                    *(int *)(ER_(char *, 0x118) + 8) = 1;
+                    *(CgsID *)ER_(char *, 0x118) = id1;
+                    ER_(int, 0x3C) = EventKindOf(id1);
+                    next = g_menuFlow.FindState(0x9441407ECBC88C0Fui64);
+                } else {
+                    char buf[20];                   // the game's frame is 0x24 (buf at esp+0x20)
+                    CgsIDToString(id1, buf);
+                    CgsIDToString(id2, buf + 4);    // the game writes the second id 4 bytes in (its buffers overlap)
+                    CgsID id = CgsIDFromString(buf);
+                    *(int *)(ER_(char *, 0x118) + 8) = 2;
+                    *(CgsID *)ER_(char *, 0x118) = id;
+                    ER_(int, 0x3C) = EventKindOf(id1);
+                    ER_(CgsID, 0x80) = id;
+                    ER_(int, 0x30) = 0;
+                    ChangeState(&g_menuFlow, 0x9441407ECBC88C0Fui64, 0);   // own copy of the tail (0x67026)
+                    return;
+                }
+            } else {
+                ER_(int, 0x30) = 1;
+                next = FindStateInline(&g_menuFlow, 0x94414036C5AD5E97ui64);
+            }
+            EnterState(&g_menuFlow, next, 0);
+            return;
+        }
+        case 3:
+            g_menuFlow.SetState(kState_0C0, 0);
+            return;
+        case 0x49:
+            *(int *)(self + 0x18) = SCR_(int, 4);
+            ER_(int, 0xE0) = SCR_(int, 8);
+            *(int *)g_fe44CFC0_ = *(int *)(self + 0x1C);
+            if (*(int *)g_sfx411BE4_) {
+                *(bool *)g_sfx411C15_ = false;
+                *(int *)g_sfx411BE4_ = 0;
+            }
+            g_menuFlow.SetState(0x94413FD6EF6E02D9ui64, 1);
+            return;
+        }
+        return;
+    case STATEMSG_ENTER: {
+        SProfileRecord *profile = g_profile;
+        g_viewSlot4CFAD0_.SetName((const UTF16 *)profile->name);
         if (b == (int)((char *)&g_menuFlow + 0x120)) {
-            g_screenMgr.m_s0CE0.Func_74940(ER_(int, 0xE0), online ? 2 : 4, 2);
+            g_screenMgr.m_s0CE0.Func_74940(ER_(int, 0xE0), *(bool *)g_fe550886_ ? 2 : 4, 2);
             return;
         }
         int sel = ER_(int, 0xE0);
-        if (b == (int)((char *)&g_menuFlow + 0x260) && !Func_1E5C0(g_profile, sel)) {
+        if (b == (int)((char *)&g_menuFlow + 0x260) && !Func_1E5C0(profile, sel)) {
             g_screenMgr.m_s0CE0.Func_74940(sel, 1, 0);
         } else if (b == (int)((char *)&g_menuFlow + 0x138)) {
             if (*(int *)(self + 0x1C) != *(int *)g_fe44CFC0_) {
@@ -94,88 +205,6 @@ void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
         }
         return;
     }
-    if (msg != STATEMSG_NOTIFY)
-        return;
-    switch (b) {
-    case 2:
-        g_screenMgr.m_s0CE0.Func_74940(*(int *)g_fe5501F4_, online ? 2 : 4, 2);
-        return;
-    case 3:
-        g_menuFlow.SetState(kState_0C0, 0);
-        return;
-    case 0x49:
-        *(int *)(self + 0x18) = SCR_(int, 4);
-        ER_(int, 0xE0) = SCR_(int, 8);
-        *(int *)g_fe44CFC0_ = *(int *)(self + 0x1C);
-        if (*(int *)g_sfx411BE4_) {
-            *(bool *)g_sfx411C15_ = false;
-            *(int *)g_sfx411BE4_ = 0;
-        }
-        g_menuFlow.SetState(0x94413FD6EF6E02D9ui64, 1);
-        return;
-    case 0:
-        break;
-    default:
-        return;
-    }
-
-    // result 0: the picked event
-    ER_(int, 0xE0) = SCR_(int, 8);
-    CgsID want = g_widgetMgr.m_w0070.SelectedId();
-    char *db = *(char **)g_eventDb4D1FE8_;
-    int n = *(int *)(db + 8);
-    int i = 0, k = 0, j = 0;
-    for (i = 0; i < n; i++) {
-        char *sec = *(char **)(*(char **)(db + 4) + i * 8);
-        int ngroups = *(int *)(*(char **)(db + 4) + i * 8 + 4);
-        for (k = 0; k < ngroups; k++) {
-            char *grp = sec + 0x10 + k * 0x18;
-            int nitems = *(int *)(grp + 4);
-            for (j = 0; j < nitems; j++) {
-                char *rec = *(char **)(*(char **)grp + j * 0x40 + 0x34);
-                if (*(CgsID *)(rec + 8) == want)
-                    goto found;
-            }
-        }
-    }
-found:
-    {
-        char *sec = *(char **)(*(char **)(db + 4) + i * 8);
-        char *ev = *(char **)(sec + 0x10 + k * 0x18) + j * 0x40;
-        ER_(char *, 0x118) = ev;
-        for (int t = 0; t < *(int *)(ev + 0x38); t++)
-            ER_(char *, 0x12C + t * 4) = *(char **)(ev + 0x34) + t * 0x20;
-        const CgsID *key = (const CgsID *)ER_(char *, 0x12C);
-        ER_(CgsID, 0xE8) = key[0];
-        ER_(CgsID, 0x140) = key[1];
-        CgsID next = 0x9441407ECBC88C0Fui64;
-        if (online) {
-            ER_(int, 0x30) = 1;
-            next = 0x94414036C5AD5E97ui64;
-        } else {
-            const CgsID *entry = (const CgsID *)FindEvent((const SEventKey *)key);
-            CgsID id1 = entry[0], id2 = entry[1];
-            if (id1 == 0) {
-                ER_(int, 0x3C) = 9;
-                ER_(int, 0x30) = 0;
-            } else if (id2 == 0) {
-                ER_(int, 0x30) = 0;
-                *(int *)(ev + 8) = 1;
-                *(CgsID *)ev = id1;
-                ER_(int, 0x3C) = EventKindOf(id1);
-            } else {
-                char buf[0x20];
-                CgsIDToString(id1, buf);
-                CgsIDToString(id2, buf + 4);    // the game writes the second id 4 bytes in (its buffers overlap)
-                CgsID id = CgsIDFromString(buf);
-                *(int *)(ev + 8) = 2;
-                *(CgsID *)ev = id;
-                ER_(int, 0x3C) = EventKindOf(id1);
-                ER_(CgsID, 0x80) = id;
-                ER_(int, 0x30) = 0;
-            }
-        }
-        ChangeState(&g_menuFlow, next, 0);
     }
 }
 #undef ER_
