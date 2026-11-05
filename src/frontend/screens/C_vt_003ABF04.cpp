@@ -562,8 +562,8 @@ static __forceinline void FillBoardCell(CFeTextRecord *dst, SFeStep *step, int t
     CVec2 size(0.0f, 0.5f);
     rec->v00 = tpl->v00;
     rec->m10 = tpl->m10;
+    rec->m18 = tpl->m18;   // esc478: the second dword copied picks the unrolled loop's pointer base (rec+0x18 = game)
     rec->m14 = tpl->m14;
-    rec->m18 = tpl->m18;
     rec->m1c = tpl->m1c;
     rec->v20 = tpl->v20;
     rec->m30 = tpl->m30;
@@ -577,12 +577,15 @@ static __forceinline void FillBoardCell(CFeTextRecord *dst, SFeStep *step, int t
     rec->text = (const char *)g_textBank->strings[textId];
     *(CVec2 *)&rec->m30 = size;
     rec->v20 = caption;
-    step->c = (int)rec;
     step->a = (int)DrawFeCellFitA;
+    step->c = (int)rec;
     step->b = (int)FeDrawCellTextA;
 }
 
-// FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ (NONMATCHING structure, frame (0x24), loop shape, callbacks and table indices agree; differs in register allocation: the game keeps the racer counts in EDI/ECX (ours EBX/EDX) and loads the racer flag into BL before the test, the template/caption hoists are in a different order (game: caption XMM0, m3c ESI, m40 XMM1; ours m40 first) and the unrolled loop's pointer base is rec+0x14 (game rec+0x18), which shifts every store offset; tried: CFeTextRecord fields (float copies), SBoardRec with CVec2 pairs, all-int fields, m3c/m40 last in the copy, caption local const / assigned, m18-first copy order (base follows the first copied dword: next try m14 first))
+// FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ (NONMATCHING structure, frame (0x24), loop shape, callbacks and table indices agree; differs in register allocation: the game keeps the racer counts in EDI/ECX (ours EBX/EDX) and loads the racer flag into BL before the test, the template/caption hoists are in a different order (game: caption XMM0, m3c ESI, m40 XMM1; ours m40 first) and the unrolled loop's pointer base is rec+0x14 (game rec+0x18), which shifts every store offset; tried: CFeTextRecord fields (float copies), SBoardRec with CVec2 pairs, all-int fields, m3c/m40 last in the copy, caption local const / assigned, m18-first copy order (base follows the first copied dword: next try m14 first); esc478 586 -> 477: the base is the offset of the SECOND dword
+// copied (m10,m14 -> rec+0x14; m14,m10 -> +0x10; m18,m10 -> +0x10; m10,m18 -> +0x18 = game), so m18 is copied second;
+// m10..m1c before v00 moves the movaps (607). Left: the m14/m18 store order, the remainder loop (game: a count-down `dec edi`
+// walking &g_fe_3926E0[i]), BL racer flag, nA+1 kept in EBX)
 // Lays out the board's text rows: the grid column widths from the finished / unfinished racer counts, a
 // record per row copied from the template (one text id per row), and the two group header rows.
 void BoardRowText()

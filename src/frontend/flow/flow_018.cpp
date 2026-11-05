@@ -512,7 +512,11 @@ extern int g_fe_44D22C;            // 0x0044D22C
 extern int g_fe_44D230;            // 0x0044D230
 extern int g_fe_44D234;            // 0x0044D234
 
-// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@ (NONMATCHING MVP draft, mvploop11)
+// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@ (NONMATCHING MVP draft, mvploop11; esc478 651 -> 113: outer arms in the
+// game's order 0, 3, 5, 2 with g_eventRequest.Start() called in case 3 and case 5 (the merged call block lands after case 5,
+// 0x6BFBF), language cases in jump-table order 10, 11, 5, 3, 4, 6, 2, `switch (b)` for case 5. Left: the nine-counter
+// sums (the game loads all nine into registers and adds the 20C/1F8 one last; ours reassociates and folds one memory add,
+// source order has no effect) and `show = !seenA` is stored before the language load in the game)
 // State at g_menuFlow+0x4B8, entered when an event starts: the first time a kind of event is played
 // (the profile counters are all 0) it shows a hint message (0x86F70) and waits for it; otherwise, and
 // when the message is closed, it starts the event (CEventRequest::Start).
@@ -526,48 +530,46 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
         seenB = false;
         seenA = false;
         return;
-    case 2:
-        if (show)
-            g_musicPlayer.SetMode(1);
-        return;
     case 3: {
-        if (g_gameMode == 4)
-            break;
+        if (g_gameMode == 4) {
+            g_eventRequest.Start();
+            return;
+        }
         bool kindA = g_gameMode == 0 ? *(int *)((char *)g_seriesTable[0] + 0x14) == 6 : g_gameSubMode == 3;
         show = false;
         if (kindA) {
             g_flowMessage.textId = 0x983;
             g_flowMessage.value = kH2_A;
-            if (g_fe_44D20C + g_fe_44D1E0 + g_fe_44D1DC + g_fe_44D1E4 + g_fe_44D22C + g_fe_44D230 + g_fe_44D234 +
-                g_fe_44D204 + g_fe_44D208 == 0) {
+            if (g_fe_44D1DC + g_fe_44D1E0 + g_fe_44D1E4 + g_fe_44D22C + g_fe_44D230 + g_fe_44D234 + g_fe_44D204 +
+                g_fe_44D208 + g_fe_44D20C == 0) {
                 show = !seenA;
                 seenA = true;
-                switch (g_language) {
-                case 2:  g_flowMessage.style = 0x0F; break;
-                case 3:  g_flowMessage.style = 0x0D; break;
-                case 4:  g_flowMessage.style = 0x0C; break;
-                case 5:  g_flowMessage.style = 0x10; break;
-                case 6:  g_flowMessage.style = 0x0E; break;
+                switch (g_language) {   // cases in the game's arm order (jump table 0x6C0FC)
                 case 10: g_flowMessage.style = 0x0A; break;
                 case 11: g_flowMessage.style = 0x11; break;
+                case 5:  g_flowMessage.style = 0x10; break;
+                case 3:  g_flowMessage.style = 0x0D; break;
+                case 4:  g_flowMessage.style = 0x0C; break;
+                case 6:  g_flowMessage.style = 0x0E; break;
+                case 2:  g_flowMessage.style = 0x0F; break;
                 default: g_flowMessage.style = 0x0B; break;
                 }
             }
         } else {
             g_flowMessage.textId = 0x982;
             g_flowMessage.value = kH2_B;
-            if (g_fe_44D1F8 + g_fe_44D1C8 + g_fe_44D1CC + g_fe_44D1D0 + g_fe_44D218 + g_fe_44D21C + g_fe_44D220 +
-                g_fe_44D1F0 + g_fe_44D1F4 == 0) {
+            if (g_fe_44D1CC + g_fe_44D1C8 + g_fe_44D1D0 + g_fe_44D218 + g_fe_44D21C + g_fe_44D220 + g_fe_44D1F0 +
+                g_fe_44D1F4 + g_fe_44D1F8 == 0) {
                 show = !seenB;
                 seenB = true;
-                switch (g_language) {
-                case 2:  g_flowMessage.style = 0x17; break;
-                case 3:  g_flowMessage.style = 0x15; break;
-                case 4:  g_flowMessage.style = 0x14; break;
-                case 5:  g_flowMessage.style = 0x18; break;
-                case 6:  g_flowMessage.style = 0x16; break;
+                switch (g_language) {   // jump table 0x6C124
                 case 10: g_flowMessage.style = 0x12; break;
                 case 11: g_flowMessage.style = 0x19; break;
+                case 5:  g_flowMessage.style = 0x18; break;
+                case 3:  g_flowMessage.style = 0x15; break;
+                case 4:  g_flowMessage.style = 0x14; break;
+                case 6:  g_flowMessage.style = 0x16; break;
+                case 2:  g_flowMessage.style = 0x17; break;
                 default: g_flowMessage.style = 0x13; break;
                 }
             }
@@ -577,14 +579,21 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
             g_screenMgr.m_s37F8.Show(g_flowMessage.textId, g_flowMessage.style, false, g_flowMessage.value);
             return;
         }
-        break;
+        g_eventRequest.Start();
+        return;
     }
     case 5:
-        if (b == 0 || b == 2)
-            break;
+        switch (b) {   // `sub eax,0; je; sub eax,2; jne` (0x6BFB1)
+        case 0:
+        case 2:
+            g_eventRequest.Start();
+        }
+        return;
+    case 2:
+        if (show)
+            g_musicPlayer.SetMode(1);
         return;
     default:
         return;
     }
-    g_eventRequest.Start();
 }

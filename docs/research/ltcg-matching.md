@@ -12377,4 +12377,39 @@ Offline front-end (0 MATCH change).
   game stores `time` first, then pos[0..3] (0x4C536..0x4C54A), and spills t before vx ([esp+0x10]/[esp+0x14]):
   write the particle fields in that order and declare t first. Read the loop's stores before blaming the unroll.
 
+## esc478: switch arm order beats everything, the second dword copy picks a loop pointer base (2026-11-06)
+
+Five offline front-end functions, 0 MATCH, every one reduced. Scan first: `build/agent_esc478/adcscan.py` (game code
+of every non-MATCH function, `adc|sbb r,0`; `--any` for every adc/sbb) found no `unsigned __int64` counter left
+besides 0xD5180 (esc476) and 0xD5AD0 (already u64). The other 38 hits are `sbb r,r` bool idioms, 64-bit timer
+arithmetic (0x1B58E0, 0x1C99D0) and the `add edx,0x7fffffff; sbb eax,0` float->int64 rounding idiom
+(0x15E550, 0x1A0B70), none a loop counter.
+
+- **Read the jump table before anything else in a switch function.** Two of the five lost most of their score to
+  the arm layout alone (RULES "Switch case bodies are laid out in source order"):
+  - C_vt_003AC120::OnMessage 0x6BC40 (651 -> 119): the outer table 0x6C0E4 puts the arms at 0, 3, 5, then the
+    shared `g_eventRequest.Start()` block (0x6BFBF), then 2. Ours had case 2 second and Start() after the switch
+    (`break`). Writing case 3 and case 5 with their own `Start(); return;` puts the merged call right after
+    case 5, its last user (esc420). The two language switches (tables 0x6C0FC, 0x6C124) are laid out
+    10, 11, 5, 3, 4, 6, 2, default: the cases written in that order. `if (b == 0 || b == 2)` with game
+    `sub eax,0; je; sub eax,2; jne` = `switch (b) { case 0: case 2: .. }` (esc413; 119 -> 113).
+  - CB3ScrollVSelectComponent::Slot0 0xE33B0 (784 -> 372): the table 0xE3968 orders the arms 2, 5, 3/4. The
+    draft had `case 5: break;` and the phase-5 body after the switch, which VC lays out last. Moved into the
+    switch as its own arm. The arrow ternaries `pos == 0 ? hl : fade` were `pos != 0 ? fade : hl` in the game
+    (the fade value is loaded first, 0xE34D8): 372 -> 364.
+- **An unrolled copy loop's walked pointer is based at the SECOND dword field copied.** BoardRowText 0x8B440 copies
+  a 0x50-byte record template per row in a loop VC unrolls x4. The pointer it walks sits at rec+0x18 in the game
+  (`[eax-8]` = m10). Measured in our build: copy order (v00, m10, m14, ..) -> base rec+0x14; (v00, m14, m10) ->
+  +0x10; (v00, m18, m10) -> +0x10; (v00, m10, m18, m14) -> +0x18 = the game. The movaps copy of v00 does not count;
+  moving all dword copies before v00 changes the schedule (607). Every store displacement in the loop (29
+  fieldcheck FIELD rows, delta 4) and the two `add reg, abs` bases follow from it: 586 -> 479. A fieldcheck run
+  where every FIELD row of one loop has the same delta = a pointer-base problem, not wrong fields (esc474).
+- **Many `g_arr[n + k]` accesses = one walked pointer per distinct k.** FeHelpLayoutLine 0xC9B00 walks ten
+  pointers (g_2dCorners+n-1..+3, g_2dUVs+n-1..+3, six of them in EBP slots, `add dword ptr [ebp-x], 0x28` per
+  glyph). The draft's `CVec2 *p = c + n` locals gave one base. Indexing the global arrays directly plus CVec2
+  operator products (`*pos + g->offset * size`) gave 715 -> 604. Left: the game copies font->texSize to a stack
+  slot through two integer registers and multiplies from the slot (a by-value operand); a named local copy is
+  propagated away (611 -> 604 only).
+- Not reduced: FeTitleBackDraw 0xC7FF0 (447). `CVec2 ext(s.x * g, s.y * 46)` instead of `s * CVec2(g, 46)`
+  scored 578. The game reads g_fe_570750 as a memory operand of `mulss`, but the constructor form must stay.
 

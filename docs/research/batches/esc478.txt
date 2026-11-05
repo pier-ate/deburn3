@@ -1,0 +1,91 @@
+esc478 report: offline front-end NONMATCHING functions + adc scan
+==================================================================
+
+Result: 0 MATCH. 5 of 8 assigned functions reduced (0x6BC40 651 -> 113, 0xE33B0 784 -> 364, 0x8B440 586 -> 477,
+0xC9B00 715 -> 604; 0xC7FF0 tried, stays at 447). 0xD4C80, 0xC5B20 and 0x66C40 not attempted (budget: about 100
+tool calls). progress.py --no-map ran once on each changed TU. Per function, compared with
+build/agent_esc478/progress_before.json (script build/agent_esc478/cmp.py): no MATCH lost, none gained. TU
+counts: C_vt_003ABF04 18/21, flow_018 8/11, C_vt_003AB588 2/6, C_vt_003AB4C0 7/13 (all the same as before). Tree
+total is 3333. Siblings checked after the 0xE33B0 move: MoveBar 0xE32F0 still 22, Setup 0xE2D80 still 262.
+
+Step 0: adc scan (build/agent_esc478/adcscan.py; --any also lists adc/sbb with any operand)
+------------------------------------------------------------------------------------------
+Input: the game code of every non-MATCH function in build/progress.json (905 differs + 11 symbol issues).
+Size from build/reports/scores.tsv, otherwise the gap to the next func row in symbols.csv.
+ `adc r, 0` hits (the u64-counter signature):
+   0xD5180  C_vt_003AB5D0  0xD577B/0xD5809 adc edi,0   already u64 since esc476
+ Every adc/sbb (--any, 40 functions; full list in build/agent_esc478/adcscan_any.txt). The real 64-bit ones:
+   0xD5AD0  C_vt_003AB5D0  179  `add ebp,1; adc eax,ebx` (ebx=0): 11-trip u64 counter, the source already uses unsigned __int64
+   0x1C99D0 audioengine    133  sbb ebx,edx / sbb edi,edx: 64-bit arithmetic, not a counter
+   0x1B58E0 timer          177  adc/sbb chains: 64-bit tick arithmetic
+   0x15E550 cameratuning   302  `add edx,0x7fffffff; sbb eax,0`: the float->int64 rounding idiom, not a counter
+   0x1A0B70 trafficmodels   29  the same rounding idiom
+   The other 35 are `sbb r,r` / `sbb al,al` bool/mask idioms (online screens, score, vehiclemodel, ...).
+ Result: there is no cheap counter-type fix left in the tree.
+
+va       | status        | score before -> after | attempts | note
+---------|---------------|-----------------------|----------|-----------------------------------------------------------
+0x6BC40  | NONMATCHING   | 651 -> 113            | 4 | C_vt_003AC120::OnMessage (flow_018). The outer arms are now in the game's order 0, 3, 5, 2 (jump table 0x6C0E4). g_eventRequest.Start() is called in case 3 and in case 5, so the merged block lands after case 5 (0x6BFBF). The language switches are in table order 10, 11, 5, 3, 4, 6, 2 (0x6C0FC, 0x6C124; values checked, no behaviour change). Case 5 is now `switch (b) { case 0: case 2: }`. Left: the 9-counter sums (the game loads all 9 into registers, ours folds one memory add; the source order of the terms has no effect, tried twice) and the store of show before the language load.
+0xE33B0  | NONMATCHING   | 784 -> 364            | 5 | CB3ScrollVSelectComponent::Slot0. The phase-5 body moved from after the switch into the switch, between case 2 and case 3/4 (table 0xE3968: 2, 5, 3/4). The arrow ternaries now test `!=` with the fade value first. Rejected: reading g_fe_557A60 in FadeArrows for both arrows (393) or only the second (375). Left: case 2 sets up the SlideBar arguments itself and jumps into a shared call tail; ours shares all of SlideBar.
+0x8B440  | NONMATCHING   | 586 -> 477            | 9 | BoardRowText. The pointer that the unrolled copy loop walks is based at the SECOND dword copied (measured, see rule 2). Copying m18 second gives rec+0x18, the game's base. That removes all 29 FIELD rows and both ABSSYM rows (586 -> 479). The step stores are now a, c, b (479 -> 477). Rejected: dword copies before v00 (607), m18 first (587), m14 first (576), an endA local / bool flag / shared counter (all 479). Left: m14/m18 emitted swapped, the remainder loop (the game counts down with `dec edi` while walking &g_fe_3926E0[i]), the BL racer flag, nA+1 in EBX.
+0xC9B00  | NONMATCHING   | 715 -> 604            | 3 | FeHelpLayoutLine (C_vt_003AB4C0). g_2dCorners[n+k] / g_2dUVs[n+k] are now indexed directly; the game walks 10 pointers, 6 of them in EBP slots. The products are CVec2 operators, g_font is re-read for each in-loop Find, and texSize is a named copy (611 -> 604). Left: the game multiplies from a stack copy of texSize (a by-value operand), frame 0x68 vs 0xa0, and ours indexes some [n+4] accesses as `n*8 + base`.
+0xC7FF0  | NONMATCHING   | 447 (unchanged)       | 2 | FeTitleBackDraw. `CVec2 ext(s.x * g_fe_570750, s.y * 46)` scored 578, so it was reverted (the file is unchanged). The game stores the tint right away ([esp+0x3c]); ours stores it later. Scheduling and slots only.
+0xD4C80  | not-attempted | 965                   | 0 | Needs the rewrite esc476 described (EBP-frame loop state, x4 unrolled neighbour searches, reversed branch order).
+0xC5B20  | not-attempted | 1150                  | 0 | budget
+0x66C40  | not-attempted | 1232                  | 0 | budget
+
+Behaviour fixes
+---------------
+ None. All changes keep the same behaviour. The language-to-style values of 0x6BC40 were checked against both
+ jump tables and were already right; only the case order changed.
+
+New rules (docs/RULES.md bullet "esc478", docs/research/ltcg-matching.md section "esc478")
+--------------------------------------------------------------------------------------------
+ 1. Map the jump table before anything else. Arms the source has after the switch (`case 5: break;` plus code
+    below it) or a shared tail written after it are laid out LAST. Write each arm where the table puts it, and
+    repeat a shared call in each arm so the merged block lands after its last user (0x6BC40 651 -> 119,
+    0xE33B0 784 -> 372).
+ 2. An unrolled copy loop walks a pointer based at the offset of the SECOND dword field copied in source order;
+    movaps fields don't count. Evidence from 0x8B440: (v00,m10,m14) -> +0x14, (v00,m14,m10) -> +0x10,
+    (v00,m18,m10) -> +0x10, (v00,m10,m18,m14) -> +0x18 = the game. If every fieldcheck FIELD row of one loop has the
+    same delta, the pointer base is wrong, not the fields.
+ 3. `g_arr[n + k]` for several k gives one walked pointer per k (up to 10 in 0xC9B00, spilled to EBP slots);
+    `T *p = arr + n` locals give one base.
+
+Split corrections: none.
+
+Merge items
+-----------
+ None. No shared header changed; all edits are in the four TU .cpp files.
+
+Proposed config/symbols.csv rows
+--------------------------------
+ None (no new addresses).
+
+Permuter candidates
+-------------------
+ - 0x6BC40 (113): what is left is mostly jump-offset operands that follow from the sum block, plus the sete/store
+   schedule. Worth a run once the sum is understood; the permuter may find the term order.
+ - 0x8B440 (477): register/schedule plus the remainder-loop shape; not pure regalloc.
+
+Leads for the next agent
+------------------------
+ - 0x6BC40: why does the game load all nine counters into registers (no memory-operand add)? Try them as one
+   struct or array of ints summed through an inline helper (three groups of three consecutive ints:
+   1DC/1E0/1E4, 22C/230/234, 204/208/20C).
+ - 0xC9B00: a file-local `static inline CVec2 MulV(const CVec2 &a, CVec2 b)` (b by value) for scale * texSize.
+ - 0xE33B0: make case 2's SlideBar IR-distinct from case 3/4's (esc420), so only the call tail is shared.
+ - 0xD4C80: the rewrite plan in esc476's report still stands.
+
+Files changed
+-------------
+ - src/frontend/flow/flow_018.cpp (0x6BC40 arm order, Start() per arm, switch (b), note)
+ - src/frontend/widgets/C_vt_003AB588.cpp (0xE33B0 case 5 moved into the switch, FadeArrows ternaries + comment, note)
+ - src/frontend/screens/C_vt_003ABF04.cpp (FillBoardCell copy order m10, m18, m14 and step a, c, b; 0x8B440 note)
+ - src/frontend/widgets/C_vt_003AB4C0.cpp (0xC9B00 body: direct array indexing, CVec2 products, note)
+ - src/frontend/widgets/C_vt_003AB490.cpp: edited and reverted to the original text (no net change)
+ - docs/RULES.md (one esc478 bullet at the end), docs/research/ltcg-matching.md (section "esc478" at the end)
+ None of the forbidden files were touched (game_010, render_023, C_vt_003AB368, their drivers,
+ frontend-widgets-questions.md, C_vt_003AC014.drv.cpp).
+ Scratch: build/agent_esc478/ (adcscan.py, adcscan*.txt, cmp.py, *.asm, *.diff, variants file, progress logs),
+ build/batch_esc478.json, build/ctxpack_esc478.md.

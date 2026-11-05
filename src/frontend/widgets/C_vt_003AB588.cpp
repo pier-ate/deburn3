@@ -234,18 +234,23 @@ static __forceinline void FadeArrows(CB3ScrollVSelectComponent *w, float t)
     CFeSpriteDef *up = w->Raw<CFeSpriteDef *>(0x30);
     CVec4 c;
     c = up->colour;
-    c.w = t * (w->Raw<CFeListPos *>(0xC)->pos == 0 ? g_feColourHighlight.w : g_feFade.colour.w);
+    // esc478: the game tests `!=` (fade value loaded first, 0xE34D8); reading the global here instead of t: 364 -> 393
+    c.w = t * (w->Raw<CFeListPos *>(0xC)->pos != 0 ? g_feFade.colour.w : g_feColourHighlight.w);
     up->colour = c;
     CFeSpriteDef *down = w->Raw<CFeSpriteDef *>(0x34);
     CVec4 c2;
     c2 = down->colour;
-    c2.w = t * (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1
-                              ? g_feColourHighlight.w
-                              : g_feFade.colour.w);
+    c2.w = t * (w->Raw<CFeListPos *>(0xC)->pos != w->Raw<CFeListPos *>(0xC)->count - 1
+                              ? g_feFade.colour.w
+                              : g_feColourHighlight.w);
     down->colour = c2;
 }
 
-// FUNCTION: 0x000e33b0 ?Slot0@CB3ScrollVSelectComponent@@UAEXH@Z (NONMATCHING 331 diff lines, frame 0x34 and the switch/phase structure agree; the game loads t after the 0.9/n divide and copies it to XMM7 (arrows re-read the global), ours hoists the load above the divide and keeps t in XMM7 only; tried: arrows via global vs t, ternary vs if-assign for the arrow scale, MoveBar body as static forceinline SlideBar)
+// FUNCTION: 0x000e33b0 ?Slot0@CB3ScrollVSelectComponent@@UAEXH@Z (NONMATCHING esc478 784 -> 364: the phase-5 body moved into
+// the switch between case 2 and case 3/4 (arm order 2, 5, 3/4 from jump table 0xE3968) and the arrow ternaries test `!=`
+// with the fade value first; reading g_fe_557A60 in FadeArrows instead of t: 393/375 (worse). Left: case 2 builds the
+// SlideBar arguments itself and jumps into a shared call tail (0xE35E1 jmp), ours shares the whole SlideBar; older note:
+// 331 diff lines, frame 0x34 and the switch/phase structure agree; the game loads t after the 0.9/n divide and copies it to XMM7 (arrows re-read the global), ours hoists the load above the divide and keeps t in XMM7 only; tried: arrows via global vs t, ternary vs if-assign for the arrow scale, MoveBar body as static forceinline SlideBar)
 // Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered
 // by row), phases 3/4 slide them out (3 keeps the selected label and fades it), phase 5 redraws the
 // labels when the selection moved, then runs the selected label's flash.
@@ -267,6 +272,34 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
         }
         FadeArrows(this, t);
         SlideBar(this, t);
+        return;
+    }
+    case 5: {   // esc478: the arms are laid out 2, 5, 3/4 (jump table 0xE3968), so case 5 sits here
+        if ((int)Raw<CFeListPos *>(0xC)->pos != Raw<int>(0x3C)) {
+            if (Raw<CFeListPos *>(0xC)->pos == 0)
+                Raw<CFeSpriteDef *>(0x30)->colour = g_feColourHighlight;
+            else
+                Raw<CFeSpriteDef *>(0x30)->colour = g_feFade.colour;
+            if (Raw<CFeListPos *>(0xC)->pos == Raw<CFeListPos *>(0xC)->count - 1)
+                Raw<CFeSpriteDef *>(0x34)->colour = g_feColourHighlight;
+            else
+                Raw<CFeSpriteDef *>(0x34)->colour = g_feFade.colour;
+            for (int i = 0; i < Raw<char>(0x58); i++)
+                Func_E3140(i);
+            Raw<float>(0x54) = 0.0f;
+            MoveBar(1.0f);
+            if (Raw<int>(0x3C) != -1)
+                g_sfx.Func_141400();
+            Raw<int>(0x3C) = Raw<CFeListPos *>(0xC)->pos;
+        }
+        if (Raw<float>(0x54) < 0.0f)
+            return;
+        float timer = Raw<float>(0x54) + dt;
+        Raw<float>(0x54) = timer;
+        float f = timer * g_fe_571888;
+        if (!(g_fe_5718C0 > timer))
+            f = -1.0f;
+        Raw<CFeSpriteDef *>(0x14 + Raw<signed char>(0x59) * 4)->m_2C = f;
         return;
     }
     case 3:
@@ -308,36 +341,7 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
         SlideBar(this, t);
         return;
     }
-    case 5:
-        break;
-    default:
-        return;
     }
-    if ((int)Raw<CFeListPos *>(0xC)->pos != Raw<int>(0x3C)) {
-        if (Raw<CFeListPos *>(0xC)->pos == 0)
-            Raw<CFeSpriteDef *>(0x30)->colour = g_feColourHighlight;
-        else
-            Raw<CFeSpriteDef *>(0x30)->colour = g_feFade.colour;
-        if (Raw<CFeListPos *>(0xC)->pos == Raw<CFeListPos *>(0xC)->count - 1)
-            Raw<CFeSpriteDef *>(0x34)->colour = g_feColourHighlight;
-        else
-            Raw<CFeSpriteDef *>(0x34)->colour = g_feFade.colour;
-        for (int i = 0; i < Raw<char>(0x58); i++)
-            Func_E3140(i);
-        Raw<float>(0x54) = 0.0f;
-        MoveBar(1.0f);
-        if (Raw<int>(0x3C) != -1)
-            g_sfx.Func_141400();
-        Raw<int>(0x3C) = Raw<CFeListPos *>(0xC)->pos;
-    }
-    if (Raw<float>(0x54) < 0.0f)
-        return;
-    float timer = Raw<float>(0x54) + dt;
-    Raw<float>(0x54) = timer;
-    float f = timer * g_fe_571888;
-    if (!(g_fe_5718C0 > timer))
-        f = -1.0f;
-    Raw<CFeSpriteDef *>(0x14 + Raw<signed char>(0x59) * 4)->m_2C = f;
 }
 
 // FUNCTION: 0x000e3980 ?Func_E3980@CB3ScrollVSelectComponent@@QAEXXZ (NONMATCHING layer register (game edi, mine esi) and the hoisted (layer+1)*16 + 4 (game keeps the +4 in the loop lea); tried: layer+1 inline, int/short layer local, rowLayer local, m_layer reread; esc376: `rowLayer = layer + 1` declared BEFORE the count guard gives the game's early `lea eax,[edi+1]` (93 -> 90), but ours still hoists rowLayer*16 + 4 (`add eax,4`) where the game hoists only rowLayer*16; also tried (no change, 93): a local FreeInline copy with a LayerAt() pointer helper, an unsigned layer param; best score 90)
