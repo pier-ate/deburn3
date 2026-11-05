@@ -12027,4 +12027,38 @@ Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
   shared-tail form (`nearA = true` after the arms, `goto` past it from the failing arm). Remaining is the
   this-in-EBX allocation.
 
+## esc468: one out-of-line call through a depth-0 helper; scalar stores that let a loop unroll; per-arm slots (2026-11-05)
+
+- **The game calls a header inline out of line at ONE site of a body that expands every other inline = a
+  `static __forceinline` helper defined under `#pragma inline_depth(0)` that makes that call.** esc465's
+  function-level `inline_depth(0)` turns off every expansion in the body, so all the inline asm helpers
+  (TransformPointsInline, Vec4Min/Max, operator- asm) would have to be spelled out. The pragma is recorded per
+  function *definition*: the helper itself still inlines into the caller (compiled at the normal depth), but the
+  call inside it was compiled at depth 0 and stays a call. BuildContactManifold 0x10B500 (vehicle_004): the last
+  `sumPush *= len * 0.5f` is `call 0x115C0` (eax = return slot, ecx = &sumPush) in the game; with
+  `ScaleOutOfLine(sumPush, len * 0.5f)` ours makes the same call with the same convention (conv line SAME),
+  456 -> 439, nothing else in the body moved. Use it for one or two calls; for a body that calls several tiny
+  helpers out of line, esc465's function-level pragma is the right form.
+- **A constant-trip loop that ours unrolls by 2 (`add eax, 2*stride`, `add ecx, 2`) where the game has one copy
+  = look for scalar stores the game makes as one vector store.** UpdateLoad 0x1A13F0 (trafficmodels): the car
+  loop clears the frame's fifth row with `movaps [eax+0x20], xmm4` (a zero register hoisted before the loop);
+  the draft wrote `z[0] = z[1] = z[2] = z[3] = 0.0f`. Written as `frame[4].v = _mm_setzero_ps()` the unroll
+  went away: 966 -> 781 (738 -> 691 instructions). The game also keeps a dead store there (`mov [eax-0x4f37],bl`
+  then `mov [eax-0x4f37],cl`: m_49 = 0xFF, then m_49 = i); a plain store, an earlier one, or the overwrite
+  written through `tw->m_cars[i][0x49]` were all deleted by our build (a volatile store keeps it, not kept).
+- **Store order inside a copy: a game that stores the first word before loading the second = read the second
+  in the store expression.** UpdateLoad's six id lists: `lo = e[0]; n = count; dst[n].lo = lo;
+  dst[n].hi = e[1]` (the game's `mov ebx,[eax+edx]; movsx edi,[n]; mov [..],ebx; mov edx,[eax+edx+4]`) 781 ->
+  739; through an `int *e` local it took the right order but worse registers (831). A list walked with an index
+  where the game adds 8 to a register = walk it by pointer (`*ids; ids++`): 739 -> 716.
+- **Switch arms that each copy a .data CVec4 with movaps into their OWN stack slot and then share one call =
+  `CVec4 v; v.v = g.v;` in every arm** (CarMgrCall 0x115130, surfaces: 944 -> 710; the plain `CVec4 v = g` is
+  four integer moves into one shared slot). In the same function: a distance the game never stores (traffic
+  loop, `subps` then the Length expansion) computed into the function's address-taken `d` (passed to
+  Func_125100 later) got a store per iteration in ours: a loop-local `CVec4 dt` drops it (653 with the next
+  item); the game's ApplyForce point is a separate sum (`at` at 0x60, `at + rv` at 0xC0), not `at += rv`; a row
+  read the game copies with four integer moves before `subps` = `CVec4 pos = c->m_matrix->row[3]` (610).
+  Tried: the helper's `d` shared with the caller by reference (748). Left: frame 0x134 vs 0x114 and Func_111750's
+  convention (game racer EBX, mgr ESI).
+
 

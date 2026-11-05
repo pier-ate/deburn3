@@ -1,0 +1,36 @@
+esc468 report: gameplay near-misses (CarMgrCall, BuildContactManifold, UpdateLoad; BoostFlameEdge / race_001 / hud_013 measured only)
+
+va | status | attempts | score before -> after | note
+0x115130 CarMgrCall (vehicle/surfaces) | NONMATCHING | 5 | 944 -> 610 | per-arm `CVec4 v; v.v = g.v;` (710); traffic-loop distance on a loop-local + ApplyForce point as a separate sum (653); car-loop row copied into `pos` (610). Tried: BlastObject's d shared by reference (748). Left: frame 0x134 vs 0x114 (slot packing), Func_111750's convention (game racer EBX / mgr ESI, ours pushes mgr; that function's own open problem)
+0x10B500 BuildContactManifold (vehicle/vehicle_004) | NONMATCHING | 4 | 456 -> 439 | the last scale is a call to operator*= 0x115C0 now (forceinline helper compiled under inline_depth(0), conv SAME). Tried: `d2.v = TD(..).v` (439), aggregate-initialised CPlaneList (439, planes store still hoisted). Left: frame 0x3b8 vs 0x3e8 (ours now smaller: the game keeps TD's temp -0xF0 apart from d2 -0x100), list.planes hoisted out of the loop
+0x1A13F0 UpdateLoad (world/trafficmodels) | NONMATCHING | 8 | 966 -> 716 | `frame[4].v = _mm_setzero_ps()` (the four float stores let our build unroll the 254-car loop by 2: 781); id-list copy stores lo before loading hi (739); stats loop walks the id list by pointer (716). Tried: the game's kept dead store m_49=0xFF before m_49=i, three plain forms all deleted (volatile keeps it: not kept). Left: push ecx frame, axle constants (game ebx=0xFF), lock pick, regalloc in the list loops
+0x48C00 BoostFlameEdge (render/C_vt_003AB368) | NONMATCHING | 0 (measured) | 971 -> 971 | not changed. Game: x is first used after the `small` block (`movaps xmm6,xmm2; mulss xmm6,6.0`), pushes ebx/esi/edi late (after the first loads), x87 random products (`fmul [range]; fmul [ebp+0xc]`), quad points written through [esp+edi+0x1d0..] with pointer locals at [esp+0x1c/0x28/0x2c/0x84] and a down-counter [esp+0x18]=3. A rewrite of the inner loop is needed first; the XMM2/XMM4 home follows from it
+0x1659A0 Func_1659A0 (race/race_001) | NONMATCHING | 0 (measured) | 1206 -> 1206 | B3_MVP-only body kept out of the harness (the harness scores a stub: 21 vs 316 instructions); the esc467 AddBox recipe (find our value holding the callee-saved register the game gives `this`) is the way in
+0x58F80 Func_58F80 (hud/hud_013) | NONMATCHING | 0 (measured) | 1282 -> 1282 | conv verdict DIFF on SetText 0xF68E0 (pos in EDI vs the game's ECX pivot form); esc431 already tried the SAME form (worse); not attempted further
+0x2C640 (track/track_002) | not-attempted | 0 | - | no time
+
+Counts: 0 matched / 3 attempted / 7 assigned (3 reduced: 944->610, 456->439, 966->716). Tree stays at 3333 matched (progress.py --no-map world/trafficmodels, vehicle/surfaces, vehicle/vehicle_004 each: 3333).
+
+Files changed:
+- src/vehicle/surfaces.cpp (CarMgrCall + BlastObject; annotation)
+- src/vehicle/vehicle_004.cpp (ScaleOutOfLine helper under inline_depth(0); annotation)
+- src/world/trafficmodels.cpp (UpdateLoad, TrafficLoad_AddList; annotation)
+- docs/research/ltcg-matching.md (section "esc468")
+- docs/RULES.md (esc468 bullet)
+No harness or header changes.
+
+Behaviour fixes: none (all changes are codegen-equivalent forms; the game's m_49 = 0xFF dead store has no effect).
+
+Merge items: none.
+
+Permuter candidates:
+- 0x1A13F0 UpdateLoad: the six list loops now differ only in register homes (game i=ECX/count=EDI, ours i=EDI/count=ECX); the rest still has structure items (above).
+
+New rules (esc468):
+1. One out-of-line call of a header inline in a body that expands the rest = a `static __forceinline` helper defined between `#pragma inline_depth(0)` / `#pragma inline_depth()` that makes the call: the helper inlines, its call stays a call (0x10B500, operator*= 0x115C0, 456 -> 439). esc465's function-level pragma is for several such calls.
+2. A constant-trip loop ours unrolls by 2 where the game has one copy = scalar stores the game makes as one vector store; `v = _mm_setzero_ps()` for four float zeros removed the unroll (0x1A13F0, 966 -> 781).
+3. A game copy that stores the first word before loading the second = load the second in the store expression (no pointer local: 831 with one, 739 without); a list the game walks with `add reg, 8` = pointer walk (716).
+4. Switch arms that each movaps a .data CVec4 into an own slot before one shared call = `CVec4 v; v.v = g.v;` per arm; a loop distance the game never stores = a loop-local, not the function's address-taken vector (0x115130, 944 -> 610).
+
+Split corrections: none.
+symbols.csv rows: none (no new addresses).

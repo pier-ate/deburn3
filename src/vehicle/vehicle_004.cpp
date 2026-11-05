@@ -404,10 +404,19 @@ inline void TransformDirectionsInline(const CMatrix *m, CVec4 *dst, const CVec4 
 #endif
 }
 
+// esc468: the game calls CVec4::operator*= (0x115C0) out of line for the last scale of 0x10B500 only; the helper
+// is compiled with inline_depth(0) so its own call stays a call while the helper itself inlines.
+#pragma inline_depth(0)
+static __forceinline void ScaleOutOfLine(CVec4 &v, float s)
+{
+    v *= s;
+}
+#pragma inline_depth()
+
 extern CVec4 g_hullBoundsInitMax;                                       // 0x0040A740 (-1000 x4)
 extern CVec4 g_hullBoundsInitMin;                                       // 0x0040A750 (1000 x4)
 
-// FUNCTION: 0x0010b500 (NONMATCHING esc463 874 -> 456: rewritten from the game's disassembly as its vector code (TransformPointsInline with literal 3, matrix.h asm TransformDirection/TransformPoint, operator- asm, Vec4Min/Vec4Max asm, operator+=/*= by value, a count-1 TransformDirectionsInline for the fixed axis, `unsigned n > 0` = jbe, `!(LengthSq < K)` = ja, `d2 = TransformDirection(..)` assigned, info kept in a local and stored at the end, used==0 sharing the count<=0 tail) and the real ClipPolyToPlanes/ClipPolyPlane bodies linked (harness vehicle_004.clip.cpp; the stand-in had src in ECX); left: frame 0x3c8 vs 0x3e8 (the game gives each inlined asm result its own slot: TD r -0x190, neg r -0x180, min r -0x160, max r -0x100), ours hoists `list.planes = planesA` out of the loop (the game stores it from [ebp-0x104] every iteration; list at function scope: same), the last `sumPush *= len*0.5f` is inlined in ours, a call to 0x115C0 in the game (tsweep: T56 best, 40/48/64/80 all worse); behaviour of the old draft checked: same; best score 456)
+// FUNCTION: 0x0010b500 (NONMATCHING esc463 874 -> 456: rewritten from the game's disassembly as its vector code (TransformPointsInline with literal 3, matrix.h asm TransformDirection/TransformPoint, operator- asm, Vec4Min/Vec4Max asm, operator+=/*= by value, a count-1 TransformDirectionsInline for the fixed axis, `unsigned n > 0` = jbe, `!(LengthSq < K)` = ja, `d2 = TransformDirection(..)` assigned, info kept in a local and stored at the end, used==0 sharing the count<=0 tail) and the real ClipPolyToPlanes/ClipPolyPlane bodies linked (harness vehicle_004.clip.cpp; the stand-in had src in ECX); left: frame 0x3c8 vs 0x3e8 (the game gives each inlined asm result its own slot: TD r -0x190, neg r -0x180, min r -0x160, max r -0x100), ours hoists `list.planes = planesA` out of the loop (the game stores it from [ebp-0x104] every iteration; list at function scope: same), the last `sumPush *= len*0.5f` is inlined in ours, a call to 0x115C0 in the game (tsweep: T56 best, 40/48/64/80 all worse); behaviour of the old draft checked: same; best score 456; esc468 456 -> 439: the last scale goes through ScaleOutOfLine, a forceinline helper compiled under inline_depth(0), so operator*= is called (0x115C0, eax = return slot, ecx = sumPush) as the game; tried: `d2.v = TD(..).v` (439, frame 0x3b8 either way: ours now 0x30 SMALLER than the game's 0x3e8, the game keeps TD's temp -0xF0 apart from d2 -0x100), aggregate-initialised list (439, planes still hoisted))
 // Builds the contact manifold of a pair: walks the faces of hull B, clips each against hull A's planes and sums the
 // clipped centres, face normals and penetration depths into the contact point, normal and push vector.
 // pair and scratch on the stack, caller-pop; the frame is realigned by hand (ebx holds the entry esp).
@@ -496,7 +505,7 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
             sumPush += d2;
             if (!IsNearZero(sumPush)) {
                 sumPush.Normalise();
-                sumPush *= len * 0.5f;
+                ScaleOutOfLine(sumPush, len * 0.5f);
             }
         }
     }

@@ -2555,13 +2555,14 @@ static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float ra
         float t = (float)(unsigned)rng->Int() * g_breakerRandScale * g_blastSpinScale * o->m_1CC;
         rv *= t;
         CVec4 at = o->m_matrix->row[3];
-        at.v = _mm_add_ps(at.v, rv.v);
-        ((CCarEntity *)o)->ApplyForce(d, at);
+        CVec4 p;
+        p.v = _mm_add_ps(at.v, rv.v);
+        ((CCarEntity *)o)->ApplyForce(d, p);
         o->m_20E = false;
     }
 }
 
-// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING frame 0x144 vs the game's 0x114 (about three extra CVec4 slots from the BlastObject helper's pos/at/rv copies), so every [esp+N] differs; the prologue, id scan, range/force selection, SSE maths and the call set-ups follow the game; the driver loop is a pointer walk with a down-counter in ours (the game compares edi to the array end); tried: CONV_STACK on both flags (needed, else wide arrives in AL), volatile flags (game rereads them), BlastObject as a forceinline helper shared by both pools)
+// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING frame 0x144 vs the game's 0x114 (about three extra CVec4 slots from the BlastObject helper's pos/at/rv copies), so every [esp+N] differs; the prologue, id scan, range/force selection, SSE maths and the call set-ups follow the game; the driver loop is a pointer walk with a down-counter in ours (the game compares edi to the array end); tried: CONV_STACK on both flags (needed, else wide arrives in AL), volatile flags (game rereads them), BlastObject as a forceinline helper shared by both pools; esc468 944 -> 610: per-arm `CVec4 v; v.v = g.v;` (movaps into its own slot per arm, one shared call: 710), the traffic loop's distance on its own local (the game never stores it; the shared address-taken d did: 653 with the p sum below), the car loop's row copied into `pos` (int moves at [esp+0x90]: 610); ApplyForce's point is a separate sum `p` (game: at at 0x60, at+rv at 0xC0); tried: d shared with BlastObject by reference (748). Left: frame still 0x134 vs 0x114 (slot packing) and Func_111750's convention (game racer EBX, mgr ESI; ours pushes mgr), which is that function's open problem)
 // The shock wave of a crash: pushes nearby traffic, racers' cars, manager objects and crash-pool objects.
 void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool wide, MATCH_VOLATILE bool narrow)
 {
@@ -2609,8 +2610,9 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
         ((CCarView *)car)->Func_127180();
     for (CB3TrafficVehicle *drv = g_trafficDrivers; drv < g_trafficDrivers + 254; drv++) {
         if ((drv->m_174 & 1) && !(drv->m_174 & 2)) {
-            d.v = _mm_sub_ps(drv->m_matrix.row[3].v, myPos.v);
-            float dist = d.Length();
+            CVec4 dt;
+            dt.v = _mm_sub_ps(drv->m_matrix.row[3].v, myPos.v);
+            float dist = dt.Length();
             if (range > dist)
                 Func_111750((CRacer *)car, mgrIn, (CRacer *)drv, 1);
         }
@@ -2619,7 +2621,8 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
     SBlastCar *nc[5];
     for (int i = 0; i < mgr->m_carCount; i++) {
         SBlastCar *c = mgr->m_cars[i];
-        d.v = _mm_sub_ps(c->m_matrix->row[3].v, myPos.v);
+        CVec4 pos = c->m_matrix->row[3];
+        d.v = _mm_sub_ps(pos.v, myPos.v);
         nd[0] = d.Length();
         if (range > nd[0]) {
             if (IsNearZero(d)) {
@@ -2634,37 +2637,37 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
             ((CSlotCar *)c)->Func_125100(0x10, f, &d);
             switch (i % g_blastDirs) {
             case 0: {
-                CVec4 v = g_40ADF0;
+                CVec4 v; v.v = g_40ADF0.v;
                 ((CSlotCar *)c)->Func_125100(1, f, &v);
                 break;
             }
             case 1: {
-                CVec4 v = g_40ADF0;
+                CVec4 v; v.v = g_40ADF0.v;
                 ((CSlotCar *)c)->Func_125100(8, f, &v);
                 break;
             }
             case 2: {
-                CVec4 v = g_40ADE0;
+                CVec4 v; v.v = g_40ADE0.v;
                 ((CSlotCar *)c)->Func_125100(0x20, f, &v);
                 break;
             }
             case 3: {
-                CVec4 v = g_40ADE0;
+                CVec4 v; v.v = g_40ADE0.v;
                 ((CSlotCar *)c)->Func_125100(0x40, f, &v);
                 break;
             }
             case 4: {
-                CVec4 v = g_40ADF0;
+                CVec4 v; v.v = g_40ADF0.v;
                 ((CSlotCar *)c)->Func_125100(4, f, &v);
                 break;
             }
             case 5: {
-                CVec4 v = g_40ADE0;
+                CVec4 v; v.v = g_40ADE0.v;
                 ((CSlotCar *)c)->Func_125100(0x40, f, &v);
                 break;
             }
             default: {
-                CVec4 v = g_40ADF0;
+                CVec4 v; v.v = g_40ADF0.v;
                 ((CSlotCar *)c)->Func_125100(2, f, &v);
                 break;
             }

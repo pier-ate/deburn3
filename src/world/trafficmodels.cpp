@@ -2838,7 +2838,12 @@ static __forceinline void TrafficLoad_AddList(CB3TrafficSystem *tw, int off)
 {
     for (int i = 0; i < *(int *)((char *)tw->m_data + off + 4); i++) {
         char *entries = *(char **)((char *)tw->m_data + off);
-        TrafficLoad_AddId(tw, *(int *)(entries + i * 0x18), *(int *)(entries + i * 0x18 + 4));
+        // esc468: the game stores the low word before it loads the high one
+        int lo = *(int *)(entries + i * 0x18);
+        int n = TW_AT(signed char, 0x34450);
+        TW_AT(int, 0x34390 + n * 8) = lo;
+        TW_AT(int, 0x34394 + n * 8) = *(int *)(entries + i * 0x18 + 4);
+        TW_AT(signed char, 0x34450)++;
     }
 }
 
@@ -2879,6 +2884,14 @@ static __forceinline void TrafficLoad_RegisterStats(CVehicleStats *s, CgsID id) 
 // `mov edi,locks / lea ebx,held` order and the `jl`; the lock pick still differs (game: cmp; jne ->
 // `mov ecx,edi`, fall-through `lea ecx,[edi+0x4c0]; jmp`; ours lea first then `je`; tried ternary, if/else,
 // delta int: worse). Frame still sub esp,0x14 vs push ecx.
+// esc468 966 -> 739: the frame's fifth row is one zero-vector store (`frame[4].v = _mm_setzero_ps()`, the game's
+// `movaps [eax+0x20], xmm4`); with four float stores the car loop was unrolled by 2 (add eax,0xa0) = 781; the
+// list entries store the low word before loading the high one (739, only register homes left in those loops);
+// the stats loop walks the id list by pointer (`*ids; ids++`, the game's ebx += 8): 716.
+// The game also stores 0xFF to the car's m_49 just before `m_49 = i` (a kept dead store): plain, earlier, or
+// via tw->m_cars[i][0x49] all get deleted in ours; a volatile store keeps it (795 before the zero-row fix) but
+// was not kept. Left: frame (push ecx: the stats-loop counter lives in [esp+0xc]), the driver-loop axle stores use ebx=0xFF / eax=0xFFFF
+// (ours ebx=0xFFFF), the lock pick, regalloc in the list loops.
 bool CB3TrafficSystem::UpdateLoad()
 {
     char *data;
@@ -2922,7 +2935,8 @@ bool CB3TrafficSystem::UpdateLoad()
             CVehicleStats *s = &g_vehicleStats[i];
             s->m_cfg[0] = 0;
             s->m_springs.SetDefaults();
-            TrafficLoad_RegisterStats(s, ids[i]);
+            TrafficLoad_RegisterStats(s, *ids);
+            ids++;              // esc468: the game walks the id list by pointer (ebx += 8)
         }
         TW_AT(int, 0x374F8) = 4;
     }
@@ -2950,8 +2964,7 @@ bool CB3TrafficSystem::UpdateLoad()
             frame[1] = g_vecY;
             frame[2] = g_vecZ;
             frame[3] = g_vecOrigin;
-            float *z = (float *)&frame[4];
-            z[0] = z[1] = z[2] = z[3] = 0.0f;
+            frame[4].v = _mm_setzero_ps();
             CTrafficCar *c = (CTrafficCar *)tw->m_cars[i];
             c->m_flags &= 0xE2;
             c->mode = 0;
