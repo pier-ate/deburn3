@@ -12606,3 +12606,37 @@ unresolved CODE callees with register conventions used by CB3Game::LoadStep 0x15
    addresses); 0x16BA1 UpdateCurrent only when `feLocalPlayer == -1 && g_app.paused` (draft: `!= -1 ||`);
    0x16CA4 g_feView4D6B30 is a byte.
 
+## esc484: call-set scan, both directions (2026-11-06)
+
+Report build/reports/esc484.txt; scan script build/agent_esc484/callset.py (output build/agent_esc484/callset.tsv).
+
+**The scan.** For every NONMATCHING function with a harness DLL (progress.json + callsiteaudit.Dll), the direct
+E8/E9 targets inside our function (bounded by the next DLL symbol: `disasm_func` alone runs into the next function
+when there is no int3 padding) are resolved to game VAs: decorated name -> `// FUNCTION` annotation, else the
+undecorated `Class::Name` -> annotation names / symbols.csv; every name of an ICF-folded address is tried. The game
+side is a linear disassembly from the VA up to an int3 past every forward branch, never past `size` (scores.tsv)
+into a known function start. Column `extra` (C) = ours calls a game function the game's copy never calls (expanded
+in the game: esc483's lever); `ours_expands` (R) = the game calls a function whose symbol exists in our DLL but our
+copy does not call it (ours expanded it). The first version used calls.csv and the scores.tsv size alone and
+gave ~90 hits, mostly false: Ghidra splits functions (0x1A3AE0's FlushLink call at 0x1A3D9D), sizes are short
+(0x2F650: 911 bytes, but calls at 0x2FB6B/0x2FCA4), symbols.csv has false starts inside functions (0x182AB0) and
+both `func` and `function` kinds. After the fixes: 10 C rows and 55 R rows, most of which need checking by hand.
+
+**Findings.**
+- CastSegmentFloatMesh 0x1B1780: 459 -> MATCH. The game has no call to TriangleNormal 0x1B0FE0 or Normalise
+  0x11640: the cross product and Normalise are expanded in both arms (0x1B19B2..0x1B1A22, 0x1B1C6A..). A TU-local
+  `__forceinline TriangleNormalInline` (TriangleNormal's body, outside its `inline_depth(0)` region so
+  `n.Normalise()` expands) gave score 2 at once. esc379's "frame 0x194 vs 0x184 / slot layout" note was the missing
+  inline code, not the slots. The last 2 rows: stride at [esp+0x20] and verts at [esp+0x1c] were swapped; declaring
+  `p, verts, stride` in that order (instead of `stride, p, verts`) matched. TriangleNormal 0x1B0FE0 stays out of
+  line and MATCH (game callers 0x1B1086, 0x1B1728, 0x1B269B call it).
+- CMusicPlayerImpl::Func_154A70: 205 -> 192. All three game calls of HandleActive 0x154350 come from this function
+  (0x154DF9, 0x154F73, 0x154FE1); the draft's case 7 had `m_handle && m_handle->IsActive()` written out. esc424's
+  note had already seen the conv pairing (IsActive vs 0x154350) without acting on it. When a conv line pairs a
+  callee with a different game function, check whether the source wrote that function out inline.
+- Lever A (esc480) on ShowBarEntry 0x57FA0 (alignconv cand=yes entry=yes self=yes): moving the driver call from
+  the ALIGN_PROVIDER HarnessEntry to a plain HarnessEntry2 changed nothing (274, conv ours EAX/ESI vs the game's
+  EAX/EBX). Reverted. The lever does not apply when the src caller (StepBarWidget 0x57040) is the real caller.
+- False R rows to expect: symbols.csv name collisions (0x13C10 is named `ToMatrix` but is CVec4::Length;
+  0x11B10 GetQuat is our GetQuatPlain), and function-pointer targets (Draw2DSprite 0x1C1930 has no direct callers).
+

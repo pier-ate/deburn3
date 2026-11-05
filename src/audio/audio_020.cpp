@@ -1259,7 +1259,7 @@ static __forceinline bool IsQuietFlowTarget(const SMusicFlowTarget *t)
     return t->id == 0xBA38E82B9CC11F7Fui64 || t->id == 0xBA38E7C8878337FFui64;
 }
 
-// FUNCTION: 0x00154a70 ?Func_154A70@CMusicPlayerImpl@@QAEXXZ (NONMATCHING esc424 212 -> 205: the flow-target id is one 64-bit compare (the game loads both halves before the first cmp), m_useStream arms in the game's order (0x564 arm first). Left: the game places the flow-target "stopped" block AFTER the shutdown block, right before the switch (both id tests `je` forward to it), ours keeps it first; tried: negated condition with the shutdown block in the if (same code), goto to a label after the shutdown block (same), IsQuietFlowTarget helper (kept, same); `(signed char)m_flags618 >= 0` gives jl where the game has js, `!(m_flags618 & 0x80)` CSEs 0x80 into EBX (worse); the 0x154350 conv DIFF line pairs our CSoundHandle::IsActive with the game's HandleActive wrapper)
+// FUNCTION: 0x00154a70 ?Func_154A70@CMusicPlayerImpl@@QAEXXZ (NONMATCHING esc484 205 -> 192: case 7 calls HandleActive() like cases 1/0xC (the game's three calls of 0x154350 are all here, 0x154DF9/0x154F73/0x154FE1; the draft had it expanded); esc424 212 -> 205: the flow-target id is one 64-bit compare (the game loads both halves before the first cmp), m_useStream arms in the game's order (0x564 arm first). Left: the game places the flow-target "stopped" block AFTER the shutdown block, right before the switch (both id tests `je` forward to it), ours keeps it first; tried: negated condition with the shutdown block in the if (same code), goto to a label after the shutdown block (same), IsQuietFlowTarget helper (kept, same); `(signed char)m_flags618 >= 0` gives jl where the game has js, `!(m_flags618 & 0x80)` CSEs 0x80 into EBX (worse); the 0x154350 conv DIFF line pairs our CSoundHandle::IsActive with the game's HandleActive wrapper)
 // Mode 5 (race music from the EATrax banks: the in-race soundtrack) step of CMusicPlayer::Update, this on the
 // stack. More than one local racer, a replay or a track-flagged event stops the player; with every local racer's
 // HUD hidden the stream is torn down (state 9). Otherwise m_5f4 steps: 0 wait for the stream, 1 resume it, 2/0xB
@@ -1376,7 +1376,7 @@ void CMusicPlayerImpl::Func_154A70()
             return;
         MP_RAW(int, 0x5F4) = 7;
     case 7:
-        if (m_handle && m_handle->IsActive())
+        if (HandleActive())
             return;
         ReleaseHandle();
         Func_154460();

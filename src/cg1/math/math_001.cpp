@@ -902,14 +902,32 @@ int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg,
     return 1;
 }
 
-// FUNCTION: 0x001b1780 (NONMATCHING esc379 518 -> 459 with LerpDirect. Older note: structure/instruction stream equal; frame 0x194 vs 0x184 and the CVec4 stack slot layout differ (game: tri0/q1/q2/na.. at 0x60-0x110, SMeshHit at 0x120), ESI/EDI swapped (game: seg=EDI, verts=ESI); same unsolved slot-layout problem as 0x1b1370; tried: shared vs 12 separate CVec4 locals (scoped / declared at top in slot order), named vs temporary point, local declaration order)
+// esc484: CastSegmentFloatMesh expands TriangleNormal (and its Normalise) in both arms (0x1B19B2, 0x1B1C6A: no
+// call to 0x1B0FE0 or 0x11640), while the out-of-line copy calls Normalise: a local forceinline copy.
+static __forceinline CVec4 TriangleNormalInline(const CVec4 *a, const CVec4 *b, const CVec4 *c)
+{
+    __m128 u = _mm_sub_ps(b->v, a->v);
+    __m128 w = _mm_sub_ps(c->v, a->v);
+    __m128 u1 = _mm_shuffle_ps(u, u, 0xC9);
+    __m128 w1 = _mm_shuffle_ps(w, w, 0xD2);
+    __m128 u2 = _mm_shuffle_ps(u1, u1, 0xC9);
+    __m128 w2 = _mm_shuffle_ps(w1, w1, 0xD2);
+    CVec4 n;
+    n.v = _mm_sub_ps(_mm_mul_ps(u1, w1), _mm_mul_ps(u2, w2));
+    n.Normalise();
+    return n;
+}
+
+// FUNCTION: 0x001b1780
+// esc484 459 -> MATCH: TriangleNormal expanded through TriangleNormalInline (the frame/slot "layout problem" of
+// esc379 was the missing inline code), then stride declared after verts (slots [esp+0x1c]/[esp+0x20]).
 // Casts the segment against a float-vertex mesh, calling cb for every triangle hit (CShotTree_Cast's leaf walk).
 int CastSegmentFloatMesh(const SFloatMesh *mesh, const CMoveSegment *seg, PFN_MeshHit cb, void *user)
 {
     int hit = 0;
-    int stride = mesh->m_stride;
     const unsigned char *p = mesh->m_indices;
     const float *verts = mesh->m_verts;
+    int stride = mesh->m_stride;
     const unsigned char *end = p + mesh->m_count * stride;
     SMeshHit h;
     CVec4 tri0, q1, q2, na, na2, nc, nb2, tri2, nc2, q0, tri1, nb;
@@ -923,7 +941,7 @@ int CastSegmentFloatMesh(const SFloatMesh *mesh, const CMoveSegment *seg, PFN_Me
             SetVec3(&nc, verts + p[2] * 3);
             SetVec3(&nb, verts + p[1] * 3);
             SetVec3(&na, verts + p[0] * 3);
-            h.normal = TriangleNormal(&na, &nb, &nc);
+            h.normal = TriangleNormalInline(&na, &nb, &nc);
             h.indices = p;
             h.triIndex = 0;
             if (!cb(&h, user))
@@ -940,7 +958,7 @@ int CastSegmentFloatMesh(const SFloatMesh *mesh, const CMoveSegment *seg, PFN_Me
                 SetVec3(&nc2, verts + p[3] * 3);
                 SetVec3(&nb2, verts + p[1] * 3);
                 SetVec3(&na2, verts + p[2] * 3);
-                h.normal = TriangleNormal(&na2, &nb2, &nc2);
+                h.normal = TriangleNormalInline(&na2, &nb2, &nc2);
                 h.indices = p;
                 h.triIndex = 1;
                 if (!cb(&h, user))
