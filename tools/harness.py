@@ -123,9 +123,34 @@ def pool_stubs():
 
 
 def build_support(outdir):
-    """The CRT stub library (support.lib) in outdir (raises BuildError)."""
+    """The CRT stub library (support.lib) in outdir (raises BuildError).
+
+    esc497: the ~120 pool stubs are compiled one cl.exe each, which took ~3.5 of a harness build's ~4 minutes
+    on a loaded machine. The library depends only on the stub bodies, so it is cached under
+    build/harness_support/<sha1 of the bodies>/support.lib and copied into outdir."""
+    import hashlib
+    import shutil
+    pools = pool_stubs()
+    key = hashlib.sha1(repr((sorted(pools.items()), sorted(CRT_STUBS.items()))).encode()).hexdigest()[:16]
+    cached = os.path.join(ROOT, "build", "harness_support", key, "support.lib")
+    support_obj = os.path.join(outdir, "support.lib")
+    if os.path.exists(cached):
+        shutil.copyfile(cached, support_obj)
+        return support_obj
+    support_obj = _build_support_uncached(outdir, pools)
+    try:
+        os.makedirs(os.path.dirname(cached), exist_ok=True)
+        tmp = f"{cached}.{os.getpid()}.tmp"
+        shutil.copyfile(support_obj, tmp)
+        os.replace(tmp, cached)
+    except OSError:
+        pass  # (a concurrent build won the race; the cache is an optimisation only)
+    return support_obj
+
+
+def _build_support_uncached(outdir, pools):
     stub_objs = []
-    for name, body in pool_stubs().items():
+    for name, body in pools.items():
         c = os.path.join(outdir, f"pool_{name}.cpp")
         o = os.path.join(outdir, f"pool_{name}.obj")
         with open(c, "w") as f:

@@ -311,7 +311,7 @@ static __forceinline CVec4 LerpAB(const CVec4 &a, const CVec4 &b, float t)
 #endif
 }
 
-// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING esc477 2155 -> 898: rewritten from the disassembly: stops copied by `switch (style)` into four CVec4 locals, faded with the LerpSpillA asm form, the six t0/t1 cases as nested ifs with CVec2-operator split points, `cols[k] = LerpAB(..); cols[k+1] = cols[k];` (the game's dword copy + movaps copy), n = 4/6/8 and the shared end-pair tail; same control flow and frame 0x454 now; left: stack-slot layout (game puts cols/tex/pts at the top of the frame, 0x360/0x3E0/0x420, and the hot scalars low; ours puts the arrays at 0x80..0x180: neither block nor function scope moves them), ECX/EDX roles in the loop (game ECX = corner pointer, EDX = copy-out temp, corners-uvs spilled at [esp+0x1c]; ours keeps it in EDX), and the convention: game dir=EAX span=ECX uvs=EDX, ours dir on the stack = R11 from TWO callers' forced-alignment objects (PromptDrawA's CVec2 locals passed by address, the esc19 open question, and the driver's CVec4 in CallGradient): with both removed (build/agent_esc477 experiment) conv is SAME and the score 885; tried: arrays at function scope (935), a `float tt = t` copy in LerpSpillA (same))
+// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING esc497 898 -> 885: convention now SAME (dir=EAX span=ECX uvs=EDX): PromptDrawA calls it through the esc44 forceinline wrapper PromptGradientQuads and the driver's CallGradient holds no CVec4; register params still differ (ours dir=EAX span=EDX corners=ECX, uvs on the stack; declaration/placement of c/uv/q, an index loop and c derived from uv changed nothing or cost); stack layout: game order low->high = hot set, 4-byte temps, the seven LerpAB result temps (0x2F0..0x35C), then cols/tex/pts contiguous at the top; our arrays always sit right above the hot set (0x80) whatever their scope, order or owner (inline helper); a struct { cols; tex; pts } lands after the 4-byte temps but still below the Lerp temps (901; reversed field order 838 by chance, not the game's layout); scratch build/agent_esc497/var1..6,13; esc477 2155 -> 898: rewritten from the disassembly: stops copied by `switch (style)` into four CVec4 locals, faded with the LerpSpillA asm form, the six t0/t1 cases as nested ifs with CVec2-operator split points, `cols[k] = LerpAB(..); cols[k+1] = cols[k];` (the game's dword copy + movaps copy), n = 4/6/8 and the shared end-pair tail; same control flow and frame 0x454 now; left: stack-slot layout (game puts cols/tex/pts at the top of the frame, 0x360/0x3E0/0x420, and the hot scalars low; ours puts the arrays at 0x80..0x180: neither block nor function scope moves them), ECX/EDX roles in the loop (game ECX = corner pointer, EDX = copy-out temp, corners-uvs spilled at [esp+0x1c]; ours keeps it in EDX), and the convention: game dir=EAX span=ECX uvs=EDX, ours dir on the stack = R11 from TWO callers' forced-alignment objects (PromptDrawA's CVec2 locals passed by address, the esc19 open question, and the driver's CVec4 in CallGradient): with both removed (build/agent_esc477 experiment) conv is SAME and the score 885; tried: arrays at function scope (935), a `float tt = t` copy in LerpSpillA (same))
 // Draw a run of quads (corner pairs, six corners apiece) whose colour follows a four-stop gradient
 // along an axis (dir=EAX, span=ECX, uvs=EDX, the rest on the stack); a quad that crosses the stops at
 // 0.48 or 0.51 is cut into up to four strips, each pair of points with its own colour.
@@ -541,10 +541,20 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     }
 }
 
+// esc497: PromptDrawA's CVec2/CVec4 locals make it an R11 holder; calling DrawGradientQuads through a
+// forceinline wrapper with no aligned object of its own (esc44) keeps its three scratch-register params
+// (dir=EAX, span=ECX, uvs=EDX) as in the game: the pre-inlining direct caller decides.
+static __forceinline void PromptGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs,
+                                              const CVec4 *base, const CVec2 *origin, const CVec2 *corners,
+                                              int count, int style, float fade)
+{
+    DrawGradientQuads(dir, span, uvs, base, origin, corners, count, style, fade);
+}
+
 // MVP draft (mvploop44): the prompt text sprites of types 0/1 (race messages, HUD prompts)
 CVec4 SinCosVec(float angle);           // 0x00048680 (render/C_vt_003AB368.cpp): (sin, cos, -, -)
 
-// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING esc470 1461 -> 937: rewritten in CVec2 operator form (esc451/467: far2 = CVec2(ex, ey) * k, the rotation as `(c, b) * v.x + (a, c) * v.y` for the corners, the centre, dir/span and both shadow offsets; the corner loop now 4x unrolled as the game's), black/halfBlack as `_mm_setzero_ps` + `black * 0.5f`, `!(Abs(m) <= K)` for the game's `comiss K,x; jae`, fade written in each argument list, .v colour copies; left: spr/ctx homes still swapped (game spr=EBX, ctx=EDI), frame 0xC4 vs 0x84, the rotation loop's product order (game: a*y, c*y, c*x, b*x strictly in order; `(a,c)*y + (c,b)*x` scored 956), DrawGradientQuads' convention (game dir=EAX span=ECX uvs=EDX; ours dir on the stack: its draft body decides); earlier: SinCosVec through .v (1479 -> 1461))
+// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING esc497 937 -> 837: the spr/ctx home swap was the driver's SinCosVec stand-in, which never read its angle (LTCG dropped the push; the stand-in now names it in asm as the game's `fld [ebp+8]`): homes now spr=EBX ctx=EDI as the game; DrawGradientQuads through the PromptGradientQuads wrapper (R11, esc44); ex/shear one statement per product (the one-expression chains were reassociated); o1..o5 each in its own block (frame 0xC4 -> 0x94, game 0x84); corner rotation as named p1 = (a,c)*y, p2 = (c,b)*x, p1 + p2; left: frame 0x94 vs 0x84, the rotation loop's slots/registers (game product temps 0x20..0x2C copied to 0x30..0x3C, sum at 0x40), 0.5 for halfBlack scheduled early (xmm5); tried: view declared before the measure call (same), named p1/p2 for offA/offB (855) and the centre (836); esc470 1461 -> 937: rewritten in CVec2 operator form (esc451/467: far2 = CVec2(ex, ey) * k, the rotation as `(c, b) * v.x + (a, c) * v.y` for the corners, the centre, dir/span and both shadow offsets; the corner loop now 4x unrolled as the game's), black/halfBlack as `_mm_setzero_ps` + `black * 0.5f`, `!(Abs(m) <= K)` for the game's `comiss K,x; jae`, fade written in each argument list, .v colour copies; left: spr/ctx homes still swapped (game spr=EBX, ctx=EDI), frame 0xC4 vs 0x84, the rotation loop's product order (game: a*y, c*y, c*x, b*x strictly in order; `(a,c)*y + (c,b)*x` scored 956), DrawGradientQuads' convention (game dir=EAX span=ECX uvs=EDX; ours dir on the stack: its draft body decides); earlier: SinCosVec through .v (1479 -> 1461))
 // Draw callback of prompt types 0/1 (SetPromptText): the glyph strip of MeasurePromptText drawn as a
 // drop shadow (one half-alpha black copy offset by (2.78ex, 2.78ey), four black copies at the sheared
 // +-(ex, ey) corners), then the text itself: flat in the sprite colour (style 0, view +0x10), a
@@ -557,10 +567,16 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     if (count == 0)
         return;
     CPromptTextView *view = (CPromptTextView *)ctx;
-    float ex = view->scale * 0.036f * spr->size.x;
+    // (esc497: ex and shear as one statement per product: one-expression chains got reassociated,
+    // `scale * size.x` CSE'd between them; the game multiplies strictly left to right)
+    float ex = view->scale * 0.036f;
+    ex *= spr->size.x;
     float ey = spr->size.y * 0.036f;
     CVec2 far2 = CVec2(ex, ey) * 2.777778f;
-    float shear = ey / spr->size.y * spr->size.x * view->scale * -0.4f;
+    float shear = ey / spr->size.y;
+    shear *= spr->size.x;
+    shear *= view->scale;
+    shear *= -0.4f;
     CVec2 offA(shear - ex, ey);
     CVec2 offB(ex + shear, ey);
     CVec4 black;
@@ -576,8 +592,13 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         float a = sc.x * k;
         float c = sc.y;
         // rotation by (a c; c b): v' = (c, b) * v.x + (a, c) * v.y (the game evaluates the right operand first)
-        for (int i = 0; i < count; i++)
-            g_2dCorners[i] = CVec2(c, b) * g_2dCorners[i].x + CVec2(a, c) * g_2dCorners[i].y;
+        // (esc497: the two products as named locals, (a, c) * y first: the game stores each product
+        // and copies it into a second slot before the sum, 0x5ADC0..0x5AE35)
+        for (int i = 0; i < count; i++) {
+            CVec2 p1 = CVec2(a, c) * g_2dCorners[i].y;
+            CVec2 p2 = CVec2(c, b) * g_2dCorners[i].x;
+            g_2dCorners[i] = p1 + p2;
+        }
         CVec2 h = spr->size * 0.5f;
         pos = h + spr->pos - (CVec2(c, b) * h.x + CVec2(a, c) * h.y);
         dir = CVec2(c, b) * spr->size.x;
@@ -592,16 +613,27 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         span.y = spr->size.y;
     }
     Set2DTexture(((CPromptFont *)view->font)->texture);
-    CVec2 o1 = far2 + pos;
-    Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
-    CVec2 o2 = pos + offB;
-    Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
-    CVec2 o3 = pos + offA;
-    Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
-    CVec2 o4 = pos - offB;
-    Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
-    CVec2 o5 = pos - offA;
-    Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
+    // (esc497: each origin in its own block so the slots can be shared, as the game's frame does: esc474)
+    {
+        CVec2 o1 = far2 + pos;
+        Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
+    }
+    {
+        CVec2 o2 = pos + offB;
+        Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
+    }
+    {
+        CVec2 o3 = pos + offA;
+        Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
+    }
+    {
+        CVec2 o4 = pos - offB;
+        Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
+    }
+    {
+        CVec2 o5 = pos - offA;
+        Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
+    }
     unsigned char style = view->m_10;
     switch (style) {
     case 0:
@@ -610,8 +642,8 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     case 1:
     case 2:
     case 3:
-        DrawGradientQuads(&dir, &span, g_2dUVs, &spr->colour, &pos, g_2dCorners, count, style,
-                          (float)view->m_12 * 0.003921569f);
+        PromptGradientQuads(&dir, &span, g_2dUVs, &spr->colour, &pos, g_2dCorners, count, style,
+                            (float)view->m_12 * 0.003921569f);
         return;
     case 4:
     case 5: {
@@ -653,7 +685,7 @@ static __forceinline void PromptFixStripJoins(int count)
     }
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING esc470 1779 -> 892: CVec2 operator form (far2, offsets, d = *p - c, the bulge `CVec2 s = wh * g; *p = CVec2(s.x*nx + c.x, ..)`, uv = *p * inv, ghost `*p = *p * k + g` with g = size * grow * 0.5f * (1 - k)), maths.h MinF/MaxF for the minss/maxss-through-slots clamps, the four cosines as a CVec4 of angles through radialblur.h's CosV expanded with maths.h asm Cos (the game's `movss [arg]; fld; fcos; fstp` per lane; cosf() put half the angle maths on x87), t re-read from view per use, walking-pointer loops (inner `do { } while (--j)` of 4, `p += 2` per quad), style re-read per test with the `!= 0` arm first (the game places the style-0 strip after); left: stack slots (frame 0x174 vs 0x134), the deform loop's three entries (game re-materialises xmm5/xmm7 at both back-edge targets))
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING esc497 892 -> 801: ex and shear one statement per product in the existing order (scale / size.y * size.x * ey * -0.4; PromptDrawA's ey-first order scored 905), o1..o5 each in its own block (esc474 slot sharing); esc470 1779 -> 892: CVec2 operator form (far2, offsets, d = *p - c, the bulge `CVec2 s = wh * g; *p = CVec2(s.x*nx + c.x, ..)`, uv = *p * inv, ghost `*p = *p * k + g` with g = size * grow * 0.5f * (1 - k)), maths.h MinF/MaxF for the minss/maxss-through-slots clamps, the four cosines as a CVec4 of angles through radialblur.h's CosV expanded with maths.h asm Cos (the game's `movss [arg]; fld; fcos; fstp` per lane; cosf() put half the angle maths on x87), t re-read from view per use, walking-pointer loops (inner `do { } while (--j)` of 4, `p += 2` per quad), style re-read per test with the `!= 0` arm first (the game places the style-0 strip after); left: stack slots (frame 0x174 vs 0x134), the deform loop's three entries (game re-materialises xmm5/xmm7 at both back-edge targets))
 // Draw callback of prompt type 2 (the CRASHED! title): while the sprite's animation value t (view +0x0C)
 // is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
 // every vertex wobbles by cosines of t and its position (amplitude 0.8 - t); the text is drawn with
@@ -686,10 +718,15 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     cols[0].v = LerpCall(g_colourWhite, cols[0], view->m_0c).v;
     cols[1].v = LerpCall(g_colourWhite, cols[1], view->m_0c).v;
-    float ex = view->scale * 0.036f * spr->size.x;
+    // (esc497: one statement per product, as in PromptDrawA: the one-expression chains were reassociated)
+    float ex = view->scale * 0.036f;
+    ex *= spr->size.x;
     float ey = spr->size.y * 0.036f;
     CVec2 far2 = CVec2(ex, ey) * 2.777778f;
-    float shear = view->scale / spr->size.y * spr->size.x * ey * -0.4f;
+    float shear = view->scale / spr->size.y;
+    shear *= spr->size.x;
+    shear *= ey;
+    shear *= -0.4f;
     CVec2 offA(shear - ex, ey);
     CVec2 offB(ex + shear, ey);
     CVec4 black;
@@ -737,16 +774,27 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     PromptFixStripJoins(count);
     Set2DTexture(((CPromptFont *)view->font)->texture);
-    CVec2 o1 = far2 + spr->pos;
-    Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
-    CVec2 o2 = offB + spr->pos;
-    Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
-    CVec2 o3 = offA + spr->pos;
-    Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
-    CVec2 o4 = spr->pos - offB;
-    Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
-    CVec2 o5 = spr->pos - offA;
-    Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
+    // (esc497: each origin in its own block, so the slots can be shared: esc474)
+    {
+        CVec2 o1 = far2 + spr->pos;
+        Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
+    }
+    {
+        CVec2 o2 = offB + spr->pos;
+        Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
+    }
+    {
+        CVec2 o3 = offA + spr->pos;
+        Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
+    }
+    {
+        CVec2 o4 = spr->pos - offB;
+        Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
+    }
+    {
+        CVec2 o5 = spr->pos - offA;
+        Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
+    }
     if (view->m_10 != 0) {
         if (view->m_10 > 3 && view->m_10 <= 5) {
             CVec2 dir(spr->size.x, 0.0f);

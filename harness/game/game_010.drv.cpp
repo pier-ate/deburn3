@@ -12,7 +12,19 @@ static void (*volatile g_g010Fp)();
 volatile int g_g010Sink;
 
 struct CPromptTextView;
-CVec4 SinCosVec(float angle) { ASM_OPAQUE(); g_g010Sink = 2; return CVec4(); }   // 0x48680 stand-in (PromptDrawA)
+// 0x48680 stand-in (PromptDrawA). esc497: the angle is named in asm so it stays on the stack as in the game
+// (`fld [ebp+8]`; the old opaque stand-in never read it, so LTCG dropped the push at the call site).
+CVec4 SinCosVec(float angle)
+{
+    CVec4 r;
+    float s;
+    __asm { fld angle }
+    __asm { fsin }
+    __asm { fstp s }
+    r.x = s;
+    r.y = s;
+    return r;
+}
 
 extern "C" __declspec(dllexport) void HarnessEntry(CHudSprite *s, CFont *font, const wchar_t *text, const CVec2 *pos,
                                                    const CVec2 *pivot, const CVec4 *colour, int a, int b, int c,
@@ -99,11 +111,9 @@ void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const
 void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, const CVec4 *base, const CVec2 *origin,
                        const CVec2 *corners, int count, int style, float fade);
 volatile int g_ggStyle;
+// esc497: no aligned object here (R11): the game's only caller, PromptDrawA, calls it through an esc44 wrapper.
 static __declspec(noinline) void CallGradient()
 {
-    CVec4 v;
-    v = *g_gqBase;
-    g_gqEsc = &v;
     DrawGradientQuads(g_gqDir, g_gqSpan, g_gqUvs, g_gqBase, g_gqOrigin, g_gqCorners, g_gqCount, g_ggStyle, g_gqFade);
 }
 extern "C" __declspec(dllexport) void HarnessEntryGradient() { CallGradient(); }

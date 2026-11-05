@@ -13089,3 +13089,47 @@ for 0x187E40 with `#define CUT n` truncation points; ms.py: multi-TU `--score al
    note: "s spilled, nextNode in BX"). Next step: a mini where FindFreeRoadNode keeps `s` in EBX (nextNode in a
    slot, as the game) under the CVec4 caller, to see whether IsRacerIdFree's EBX id comes back.
 
+## esc497: the esc44 wrapper answers the esc19 "by-address" question; an unread stand-in param moves homes (2026-11-06)
+
+Batch on game/game_010 (HUD prompt text draw callbacks). 0 MATCH change, three functions cut.
+
+- **Callers passing forced-alignment vectors by address DO keep a callee's three scratch registers, through an
+  esc44 wrapper.** The open question in ltcg-conventions.md (esc19: 0xB6D00 -> 0xB6ED0 Setup) said an inline
+  helper can't help "because the helper makes the call (t9)". That is true for a helper that HOLDS the objects;
+  a `static __forceinline` wrapper that only forwards pointers (no aligned object of its own) is a plain
+  pre-inlining caller, and R11 is decided by the pre-inlining direct caller. PromptDrawA 0x5AC20 keeps its
+  CVec2 dir/span/pos and CVec4 locals and passes `&dir, &span` through
+  `PromptGradientQuads(...) { DrawGradientQuads(...); }`; with the driver's CallGradient also free of its CVec4,
+  DrawGradientQuads 0x5CA10 gets dir=EAX span=ECX + a third register (conv SAME; 898 -> 885) and PromptDrawA
+  improves too (937 -> 928). esc477's experiment had removed the call instead. Candidates for the same fix:
+  0xB6ED0 (callers 0xB6D00/0xB8690/0xB8730), 0x3C0D0 (0x1834E0), 0xC7F10 (0xC8F10).
+- **A stand-in that never reads a parameter loses it at the call site, and that moves the CALLER's homes.**
+  The driver's SinCosVec 0x48680 stand-in was `{ ASM_OPAQUE(); g_sink = 2; return CVec4(); }`: LTCG dropped the
+  unread float, so PromptDrawA's `mov eax,[edi+0xc]; push eax` (0x5AD4B) vanished, and spr/ctx came out in
+  EDI/EBX instead of the game's EBX/EDI (the esc470 "homes swapped" note). Naming the angle in asm
+  (`__asm { fld angle }`, as the game's `fld [ebp+8]`) restored the push and the homes: 928 -> 901. The conv
+  line showed it as `DIFF(regs+stack?) game regs[eax] stack[+4] | ours regs[-] stack[-]`.
+- **One-expression float chains are reassociated and CSE'd across statements.** PromptDrawA's
+  `ex = scale * 0.036f * size.x` and `shear = ey / size.y * size.x * scale * -0.4f` compiled as
+  `(scale*size.x)*0.036` and `scale/size.y*ey*size.x*-0.4` (the shared `scale*size.x`); one statement per
+  product (`ex = scale * 0.036f; ex *= size.x; shear = ey / size.y; shear *= size.x; ...`) gives the game's
+  left-to-right order (901 -> 886; PromptDrawB with its own operand order 892 -> 886 with the same split).
+- **esc474's block rule on draw calls.** Five strip origins `CVec2 oN = pos +- off; Draw(&oN)` at function scope
+  each got a slot; one `{ }` block per call shares them (the game reuses far2's and offA/offB's slots):
+  PromptDrawA 886 -> 844 (frame 0xC4 -> 0x94, game 0x84), PromptDrawB 887 -> 801 with the split above.
+- Corner rotation `v = (c,b)*x + (a,c)*y` written as `p1 = (a,c)*y; p2 = (c,b)*x; v = p1 + p2;` (the game stores
+  each product and copies it into a second slot before the sum): 844 -> 837. The same for offA/offB cost (855).
+- **Not solved, DrawGradientQuads' frame order.** Game, low to high: hot set (< 0x80), the 4-byte temps, the
+  seven LerpAB result temps (0x2F0..0x35C), cols/tex/pts contiguous at the top (0x360/0x3E0/0x420). Ours puts
+  the three arrays right above the hot set (0x80) whatever their scope (function, block, loop body), their
+  declaration order (same score both ways), or their owner (a forceinline per-quad helper: same layout). A
+  `struct { CVec4 cols[8]; CVec2 tex[8]; CVec2 pts[8]; }` moves the block behind the 4-byte temps but still
+  under the Lerp temps (901; field order reversed 838, by chance). Pointer aliases (998), an index loop (983)
+  and `float tt = t` in LerpAB (885/937) did not help. The register params also still differ (ours
+  corners=ECX span=EDX, uvs on the stack; game span=ECX uvs=EDX, corners on the stack), and no placement of the
+  c/uv/q locals changes that.
+- **Tool: harness.py caches support.lib.** Each harness build compiled ~120 pool stubs (`g_k<addr>`) and CRT
+  stubs with one cl.exe each; on a loaded machine that was ~3.5 of a build's ~4 minutes (a one-function mini case
+  took 3m50s). build_support now keys the library on a SHA-1 of the stub bodies and copies it from
+  build/harness_support/<key>/support.lib; game_010 rebuilds in 3-5 s instead of 4m20s.
+
