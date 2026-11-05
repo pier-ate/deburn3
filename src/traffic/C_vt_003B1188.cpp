@@ -1019,8 +1019,11 @@ static const float kBrokenPartSwing = 0.05f;        // 0x003EBF7C
 static const float kBrokenPartKnockOff = 300.0f;    // 0x003EBF80
 static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC
 
-// FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z (NONMATCHING draft from the disassembly; this=ESI, part on the
-// stack, ret 4)
+// FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z (NONMATCHING esc448 523 -> 455; draft from the disassembly;
+// this=ESI, part on the stack, ret 4)
+// esc448: Mw/Minv assigned from M with CMatrix::operator= (the game's 4 movaps loads, 8 stores): the copy-constructed
+// form was a `rep movsd`, whose ESI/EDI pushed `this` to EBX (conv now SAME). Left: the frame is 0x40 bigger
+// (0x158 vs 0x118: the game reuses a dead matrix's slots), so most rows are stack-slot/moved.
 // A broken (state 2) part of a crashed car against the gathered triangles: its box (model +0xEA0 + part*0x20) in
 // the part's world matrix (part matrix * car matrix). No contact: the hinge angle +0xB0 opens toward the part's
 // limit (model +0xAFC) by 5% of it per step. Contact: the part's contact impulse (e = 0.1) at the car-local point
@@ -1034,8 +1037,9 @@ void CVehicle::Func_126D40(int part)
     if (CarField<CRumbleHead *>(c, 0x200)->m_0 == 0)
         return;
     CMatrix M = (*CarField<CMatrix *>(body, 0xB8)) * (*CarField<CMatrix *>(c, 0x204));
-    CMatrix Mw = M;
-    CMatrix Minv = M;
+    CMatrix Mw, Minv;               // esc448: assigned with CMatrix::operator= (4 movaps each); copy-constructed = rep movsd
+    Mw = M;
+    Minv = M;
     NormaliseLook(&Minv);
     char *model = CarField<char *>(CarField<char *>(c, 0xCC0), 0x40);
     CVec4 pushv, point, normal;

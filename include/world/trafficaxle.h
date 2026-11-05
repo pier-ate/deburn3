@@ -19,11 +19,20 @@ struct SScriptedLane
     unsigned char  path;                // +0x5E
 };
 
+// The axle's four edge-vertex indices. A named union, not an anonymous one: CTrafficAxle's implicit copy
+// moves it as two dwords (0x1A8A59-0x1A8A62), and VC7.1 copies an ANONYMOUS union member by member
+// (word moves for the shorts, then dword moves for the pair: both emitted, esc448).
+union STrafficQuad
+{
+    unsigned short v[4];
+    unsigned int   pair[2];
+};
+
 struct __declspec(align(16)) CTrafficAxle      // 0x30 bytes
 {
     CVec4          m_pos;               // +0x00 (w: height above the surface)
     CVec4          m_dir;               // +0x10 surface normal
-    unsigned short m_quad[4];           // +0x20 edge vertices of points k and k+1 (left, right)
+    STrafficQuad   m_quad;              // +0x20 edge vertices of points k and k+1 (left, right)
     CVec4         *m_points;            // +0x28 the path's vertices
     short          m_point;             // +0x2C k, -1 = not on the path
     unsigned char  m_path;              // +0x2E index into g_trafficPaths, 0xFF = none
@@ -40,10 +49,10 @@ struct __declspec(align(16)) CTrafficAxle      // 0x30 bytes
         m_path = 0xFF;
         m_point = -1;
         m_driver = 0xFF;
-        m_quad[0] = 0xFFFF;
-        m_quad[1] = 0xFFFF;
-        m_quad[2] = 0xFFFF;
-        m_quad[3] = 0xFFFF;
+        m_quad.v[0] = 0xFFFF;
+        m_quad.v[1] = 0xFFFF;
+        m_quad.v[2] = 0xFFFF;
+        m_quad.v[3] = 0xFFFF;
         m_points = 0;
         m_pos.x = 0.0f;
         m_pos.y = 0.0f;

@@ -22,16 +22,16 @@ static __forceinline CVec4 Div2Splat(const CVec4 &v, float s)
 // target along the direction from target to that projected point.
 void CTrafficAxle::Follow(const CVec4 *target)
 {
-    unsigned short q0 = m_quad[0];
+    unsigned short q0 = m_quad.v[0];
     if (q0 == 0xFFFF)
         return;
-    unsigned short q1 = m_quad[1];
+    unsigned short q1 = m_quad.v[1];
     if (q1 == 0xFFFF)
         return;
-    unsigned short q2 = m_quad[2];
+    unsigned short q2 = m_quad.v[2];
     if (q2 == 0xFFFF)
         return;
-    unsigned short q3 = m_quad[3];
+    unsigned short q3 = m_quad.v[3];
     if (q3 == 0xFFFF)
         return;
 

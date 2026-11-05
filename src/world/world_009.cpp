@@ -40,10 +40,10 @@ bool CTrafficAxle::Advance()
             return true;
         if (m_point < path->curve.m_table->count - 2) {
             m_point++;
-            m_quad[0] = m_quad[2];
-            m_quad[1] = m_quad[3];
-            m_quad[2] = path->curve.m_table->edges[m_point + 1].left;
-            m_quad[3] = path->curve.m_table->edges[m_point + 1].right;
+            m_quad.v[0] = m_quad.v[2];
+            m_quad.v[1] = m_quad.v[3];
+            m_quad.v[2] = path->curve.m_table->edges[m_point + 1].left;
+            m_quad.v[3] = path->curve.m_table->edges[m_point + 1].right;
             if (Probe())
                 return true;
         }
@@ -64,13 +64,13 @@ bool CTrafficAxle::Advance()
     }
     m_dir = driver->m_matrix.row[1];
     int lowestPoint = point - 10;
-    m_quad[0] = startPath->curve.m_table->edges[point + 1].left;
-    m_quad[1] = startPath->curve.m_table->edges[point + 1].right;
+    m_quad.v[0] = startPath->curve.m_table->edges[point + 1].left;
+    m_quad.v[1] = startPath->curve.m_table->edges[point + 1].right;
     for (; point >= 0 && point >= lowestPoint; point--) {
-        m_quad[2] = m_quad[0];
-        m_quad[3] = m_quad[1];
-        m_quad[0] = startPath->curve.m_table->edges[point].left;
-        m_quad[1] = startPath->curve.m_table->edges[point].right;
+        m_quad.v[2] = m_quad.v[0];
+        m_quad.v[3] = m_quad.v[1];
+        m_quad.v[0] = startPath->curve.m_table->edges[point].left;
+        m_quad.v[1] = startPath->curve.m_table->edges[point].right;
         if (Probe()) {
             m_path = startPath->m_47;
             m_point = point;
@@ -88,10 +88,10 @@ extern const float g_k3A7F34;  // 0x003A7F34
 bool CTrafficAxle::Probe()
 {
     float t;
-    const CVec4 *a = &m_points[m_quad[0]];
-    const CVec4 *b = &m_points[m_quad[1]];
-    const CVec4 *c = &m_points[m_quad[2]];
-    const CVec4 *d = &m_points[m_quad[3]];
+    const CVec4 *a = &m_points[m_quad.v[0]];
+    const CVec4 *b = &m_points[m_quad.v[1]];
+    const CVec4 *c = &m_points[m_quad.v[2]];
+    const CVec4 *d = &m_points[m_quad.v[3]];
     CVec4 pos;
     pos.v = m_pos.v;
     CVec4 seg[2];

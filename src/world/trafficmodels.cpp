@@ -2873,7 +2873,7 @@ bool CB3TrafficSystem::UpdateLoad()
                 float *f = (float *)axle;
                 f[0] = f[1] = f[2] = f[3] = 0.0f;
                 f[4] = 0.0f; f[5] = 1.0f; f[6] = 0.0f;
-                axle->m_quad[0] = axle->m_quad[1] = axle->m_quad[2] = axle->m_quad[3] = 0xFFFF;
+                axle->m_quad.v[0] = axle->m_quad.v[1] = axle->m_quad.v[2] = axle->m_quad.v[3] = 0xFFFF;
                 axle->m_points = 0;
             }
             ((CB3TrafficVehicle *)d)->m_index = (unsigned char)i;
@@ -3047,10 +3047,10 @@ static __forceinline void ClearAxle(CTrafficAxle *a)
     a->m_path = 0xFF;
     a->m_point = -1;
     a->m_driver = 0xFF;
-    a->m_quad[0] = 0xFFFF;
-    a->m_quad[1] = 0xFFFF;
-    a->m_quad[2] = 0xFFFF;
-    a->m_quad[3] = 0xFFFF;
+    a->m_quad.v[0] = 0xFFFF;
+    a->m_quad.v[1] = 0xFFFF;
+    a->m_quad.v[2] = 0xFFFF;
+    a->m_quad.v[3] = 0xFFFF;
     a->m_pos.x = 0.0f;
     a->m_pos.y = 0.0f;
     a->m_pos.z = 0.0f;

@@ -11374,4 +11374,78 @@ Left in the list (not fixed): GetQuatOf rows (a second definition of 0x11B10, wh
 CMatrix::GetQuat: a name alias, not a lead), entitymgr (low priority), the esc446 files (surfaces.cpp
 CarLengthParam/CarContactTell/SlotNegate, playercarrumble 0x118410 GetQuatOf).
 
+## esc448: union copies, per-statement pointer re-reads, argument slots, rep movsd and `this` (2026-11-05)
+
+- **Anonymous unions are copied member by member.** CTrafficAxle (include/world/trafficaxle.h) has a user-written
+  CVec4 copy, so its implicit copy is memberwise. With `union { unsigned short m_quad[4]; unsigned int pair[2]; }`
+  anonymous, VC7.1 emitted BOTH members' copies (four word moves, then two dword moves) in 0x1A8640 (192, worse
+  than the file-local view's 137). A NAMED union type (`union STrafficQuad { unsigned short v[4]; unsigned int
+  pair[2]; }`) is copied as one trivially-copyable object: two dword moves, as the game does at 0x1A8A59, and the
+  plain `ax[1] = *(CTrafficAxle *)((char *)m_10c + 0x30)` copy then also gets the game's `add eax,0x30` source
+  pointer (0x1A8640 137 -> 103; world_010 0x19DFD0 133 -> 67 as a side effect).
+- **No reference-returning operator[] on such a view.** `unsigned short &operator[](int)` on the union kept the
+  old `m_quad[i]` spelling but LOST three matches (0x1A7210, 0x1A1E10, 0x19DC60): a store through a returned
+  reference is a store through an unknown pointer, so members read later (m_point) are reloaded. Use `.v[i]`.
+- **Pointer members re-read per statement.** 0x11BE50 reloads `this->+0xCC0` (the model) and `this->+0x13F4` (the
+  racer) before every `model[0x58] |= ..` statement and keeps each `or` separate. A byte store through a `char *`
+  aliases `this`, so the source read the member each time; a cached local (`char *obj = ..; obj[0x58] = 0; ..
+  obj[0x58] |= 0x10;`) loses the reloads AND lets VC fold the first `|=` into the zero store (`mov byte [esi+0x58],
+  0x10`): 465 -> 363 by writing `CarAt<char *>(this, 0xCC0)[0x58] |= ..` per statement.
+- **Arguments modified in place.** A float passed as int bits that the game reads, halves and doubles in its
+  argument slot (`addss xmm0,[ebp+8]`, `mov esi,[ebp+8]`) is `float &dt = *(float *)&arg;`, not a `float dt` copy
+  (which gets its own stack slot): 0x11BE50 328 -> 266.
+- **A `rep movsd` copy moves `this`.** 0x126D40 copy-constructed two CMatrix locals (`CMatrix Mw = M;`, `rep movsd`,
+  esc401); the copies need ESI/EDI, so LTCG gave `this` EBX where the game has ESI. Declared and then ASSIGNED
+  (`CMatrix Mw, Minv; Mw = M; Minv = M;`, CMatrix::operator=: 4 movaps loads and 8 stores, the game's shape) the
+  convention verdict reads SAME (523 -> 455). When a convention verdict blames the TARGET's own register, look for
+  a rep movs/stos in ours that the game doesn't have.
+- **Driver pins.** 0x11BE50 and its callee 0x123000 (a vtable slot) keep plain thiscall/fastcall (this=ECX) at
+  every game call site; ours had moved them to EBX/EDI: PIN_METHOD / a pointer pin fix both conventions. Name a
+  pin so it does not contain the TARGET's map-symbol substring: `PIN_FUNC(Mvp_CrashParts_123000)` made the
+  harness report 0x123000 "symbol ambiguous".
+- **BEHAVIOUR FIX (0x11BE50).** The finish tail passes a crash record `{kind 1, surface 0x26, 0, 0}` as 0x10DD20's
+  zeroA (`lea eax,[esp+0x14]` at 0x11C3F0) and picks the slot after `mode->V40()` and a three-mode test
+  (g_teamRules2 0x4D4CF4, g_crashRules2P 0x4D4DA4, g_modeA); the draft passed 0.
+- surfaces.cpp (esc447's lead): CarLengthParam and CarContactTell as `static __forceinline` took 0x1121F0
+  1815 -> 1566; SlotNegate as `__forceinline` made 0x111CD0 worse (498 -> 637), so it stays plain inline there.
+
+## esc449: inline-vs-call sweep, continued: operator style, function-wide depth 0, expanded members (2026-11-05)
+
+Continuation of esc447 on its leftover `inlcmp.py --local` / default rows. Scores from
+build/agent_esc449/tuscore.py (tryfn over every annotated va of the TU) before and after; no MATCH lost, no
+other score changed except 0x198E60 27 -> 22 (the caller of 0x1994D0).
+
+1. **Operator style in a budget-exhausted caller** (0x12E4D0 CPartDyn::Func_12E4D0, 654 -> 248). esc447 read the
+   game's lone `call 0x116A0` at +0x15E as the MvpPartPos copy; it is `p = PartAnchor(wide, 1)`. The game's hinge
+   block calls operator= five times, operator+= (0x13BD0, `mid += perp`), unary operator- (0x11570, `d = -d`)
+   and Normalise, but expands Vec4Add/Vec4Sub and operator*(float) (the `lea reg,[t]; movss; shufps` splat). So
+   the source is operator style with `#pragma inline_depth(0)` around only the statements with the out-of-line
+   ops (esc392 per-statement form):
+   `CVec4 d = Vec4Sub(P(s), Vec4Add(P(ka), P(pair)) * 0.5f); d.x = 0.0f;` ... `perp = Vec4Add(d * x, perp * h);`
+   then `mid += perp;` under depth 0. Vec4Sub/Vec4Add's arguments evaluate right to left, which gives the
+   game's load order. Also: `CMatrix rot; rot = CMatrix::Rotation(..);` (the game copies the call's temp with 4
+   movaps; `CMatrix rot = ..` constructs in place: frame 0xD4 -> 0x114, game 0x124), the struct pointers re-read
+   at each use (`fx->damage->..`; the game reloads [edi+0x14] after each call), and `!(0.0f >= len)` for
+   `comiss 0,len; jae` (`len > 0.0f` and `0.0f < len` both give `comiss len,0; jbe`). Left: the game's frame is
+   0x10 bigger (kb spilled at esp+0x7C in a 16-byte hole).
+2. **Function-wide inline_depth(0) and templates** (0x1994D0 CAwardTracker::Credit, 912 -> 479). The draft used
+   `RawAt<T>(p, off)` and the header inline RacerNoAwards under a function-wide depth 0: each is an out-of-line
+   call (47 calls vs the game's 16). The `RAWF(T, base, off)` macro that score.cpp's 0x196BE0 region already
+   uses removes them; the call list then equals the game's.
+3. **Expanded out-of-line members** (esc447 rule 3, more cases). CFeSprite::SetImage 0x1C19A0 (MATCH,
+   render2d_005, 72 game callers) is expanded in CB3ScrollVSelectComponent::Setup 0xE2D80: a TU-local
+   `static __forceinline SetupSetImage` copy WITHOUT the CONV_STACK pins, plus a Draw2DImage stand-in in the
+   harness (only its address is stored): 368 -> 296, call list = game's. CFeTexDict::FreeInline (header member,
+   called out of line in our hud_013 0x58F80): ScoreListFree copy, 1291 -> 1282. CFeTexDict::Free in
+   C_vt_003AB548::Release 0xEE490 (game: 7 expanded copies; ours 2 calls + 5 expanded): the copy alone scored
+   WORSE (348 -> 403) because our `for (i < 2)` pair loop was then unrolled; with `int upper = layer + 1;` named
+   and the loop as a pointer walk with a count-down (`CFeBlockPair *pr = m_pairs; for (int n = 2; n != 0;
+   n--, pr++)`, the game keeps 2 in [esp+0x18]) it is 52.
+
+Not inline leads (false rows of inlcmp --local, symbols.csv names differ from ours): flow_003 0x655A0/0x65BF0
+CCarUnlockScreen::Show = the game's 0x71000 (symbols.csv FeShowCarUnlock_71000), flow_018 0x6BC40
+C_vt_003AC06C::Show = 0x86F70 (not in symbols.csv), gamemodes_013 0x2A720 CFeFade::Reset = 0x63670 (named
+CFrontEnd::Reset), loadscreen 0x61FC0 (switch layout, not inlining), app_001 0x13D10 (the function itself),
+C_vt_003AB4D0 0xDC3E0 (the Min calls are present, only moved).
+
 

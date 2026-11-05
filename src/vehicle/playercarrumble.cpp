@@ -3541,14 +3541,21 @@ tail:
 }
 #undef MvpDot3
 
-// FUNCTION: 0x0011be50 ?Func_11BE50@CPlayerCar@@ (NONMATCHING MVP draft (p564: harness-visible) from the pseudo-C/disassembly; not tried for a match)
+// FUNCTION: 0x0011be50 ?Func_11BE50@CPlayerCar@@ (NONMATCHING esc448 494 -> 247; MVP draft (p564: harness-visible) from the pseudo-C/disassembly)
+// esc448: driver pins 0x11BE50 and 0x123000 (both plain thiscall/fastcall in the game: 463), stand-in for 0x10DD20
+// (harness/vehicle/playercarrumble.p10dd20.cpp; ours still pushes `this`, game EBX), model/racer pointers re-read per
+// statement (365), the crash record + slot re-read tail (BEHAVIOUR FIX, 328), `float &dt` on the argument slot
+// (266), the 0.6 s test as `> 0.6f` first and `half` as false/if-true (248), the lit test as one ternary condition (247).
+// Left: `half` byte form, the 0x10DD20 convention, the 0x179C read placement, loop-head padding.
 // The player car's physics step (dt as float bits): crashed cars run the crash step 0x121560/0x123000; otherwise
 // contacts (0x11BC60), input (slot 9), the light/brake flags of the model, then one step (two half steps in the
 // normal race state, restoring the wheel positions) of drive, body contact, wheel contacts, suspension and
 // integration; wheel parts, the model, the definition copy, then the finish checks of the crash modes.
+extern CB3GameMode g_teamRules2;            // 0x004D4CF4
+extern CB3GameMode g_crashRules2P;          // 0x004D4DA4
 void CPlayerCar::Func_11BE50(int arg)
 {
-    float dt = *(float *)&arg;
+    float &dt = *(float *)&arg;         // esc448: the game reads and halves/doubles dt in its argument slot [ebp+8]
     CVehicle *car = (CVehicle *)this;
     char *racer = CarAt<char *>(this, 0x13F4);
     if (!CarAt<char>(racer, 0x19A8))
@@ -3568,33 +3575,34 @@ void CPlayerCar::Func_11BE50(int arg)
         return;
     }
     if (CarAt<char>(this, 0x153F)) {
-        if (g_worldTime - CarAt<float>(this, 0x1538) <= 0.6f)
-            CarAt<unsigned char>(this, 0x1353) |= 0x10;
-        else
+        if (g_worldTime - CarAt<float>(this, 0x1538) > 0.6f)
             CarAt<char>(this, 0x153F) = 0;
+        else
+            CarAt<unsigned char>(this, 0x1353) |= 0x10;
     }
     car->Func_11BC60(0);
     ((CMvpCarSlots *)this)->S9();
-    char *obj = CarAt<char *>(this, 0xCC0);
-    obj[0x58] = 0;
-    racer = CarAt<char *>(this, 0x13F4);
+    // esc448: the model pointer (+0xCC0) and the racer (+0x13F4) are re-read per statement: the game reloads both
+    // after every byte store through the model (char stores alias this) and keeps each `or` (no folding into
+    // the zero store).
+    CarAt<char *>(this, 0xCC0)[0x58] = 0;
     if (!CarAt<char>(this, 0x210) && !CarAt<char>(CarAt<char *>(this, 0xCC4), 0x101B)) {
         if (CarAt<int>(this, 0x14C8) != 0) {
+            racer = CarAt<char *>(this, 0x13F4);
             int rs = CarAt<int>(racer, 0x1920);
-            bool lit;
-            if (rs == 1 || (rs == 0 && CarAt<char>(racer, 0x27D8)))
-                lit = CarAt<char>(this, 0x1552) != 0;
-            else
-                lit = CarAt<float>(this, 0x1420) > 0.1f;
-            if (lit)
-                obj[0x58] |= 0x10;
+            if (rs == 1 || (rs == 0 && CarAt<char>(racer, 0x27D8)) ? CarAt<char>(this, 0x1552) != 0
+                                                                     : CarAt<float>(this, 0x1420) > 0.1f)
+                CarAt<char *>(this, 0xCC0)[0x58] |= 0x10;
         }
         if (CarAt<int>(this, 0x14C8) == -1)
-            obj[0x58] |= 0x80;
-        obj[0x58] |= CarAt<unsigned char>(racer, 0x18FF);
+            CarAt<char *>(this, 0xCC0)[0x58] |= 0x80;
+        CarAt<char *>(this, 0xCC0)[0x58] |= CarAt<unsigned char>(CarAt<char *>(this, 0x13F4), 0x18FF);
     }
+    racer = CarAt<char *>(this, 0x13F4);
     int rs = CarAt<int>(racer, 0x1920);
-    bool half = rs == 0;
+    bool half = false;
+    if (rs == 0)
+        half = true;
     if (rs == 2) {
         void *mode = *(void **)((char *)g_session + 0x1B8);
         if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
@@ -3642,7 +3650,7 @@ void CPlayerCar::Func_11BE50(int arg)
     }
     if (CarAt<float>(this, 0x152C) >= -0.0001f)
         CarAt<float>(this, 0x152C) -= dt;
-    for (int p = 0; p < *(char *)(*(char **)(obj + 0x40) + 0xC); p++) {
+    for (int p = 0; p < *(char *)(*(char **)(CarAt<char *>(this, 0xCC0) + 0x40) + 0xC); p++) {
         if (CarAt<char>(CarAt<char *>(this, 0xCC4), 0x4B2 + p) == 2) {
             car->Func_126D40(p);
             Func_126520(car, p, dt);
@@ -3674,9 +3682,26 @@ void CPlayerCar::Func_11BE50(int arg)
     for (int w = 0; w < m_numWheels; w++)
         if (CarAt<char>(this, 0x8D3 + w * 0xC0))
             return;
-    mode->V40();
-    int slot = CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC);
-    ((CSlotCar *)this)->Func_10DD20(0, slot, g_64ACE8, 0);
+    // esc448 BEHAVIOUR FIX: the game passes a crash record (kind 1, surface 0x26) as zeroA (lea eax,[esp+0x14]
+    // at 0x11C3F0), not 0, and takes the slot index re-read after V40 / the mode test (0x11C3B0-0x11C3EF).
+    CMvpWallCrash rec;
+    rec.b1 = 0;
+    rec.kind = 1;
+    rec.surface = 0x26;
+    rec.z8 = 0;
+    rec.zC = 0;
+    int idx = CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC);
+    int slot;
+    if (mode->V40())
+        slot = CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC);
+    else if (g_session && (*(void **)((char *)g_session + 0x1B8) == (void *)&g_teamRules2
+                           || *(void **)((char *)g_session + 0x1B8) == (void *)&g_crashRules2P
+                           || *(void **)((char *)g_session + 0x1B8) == (void *)g_modeA))
+        slot = CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC);
+    else
+        slot = idx;
+    ((CSlotCar *)this)->Func_10DD20((int)&rec, slot, g_64ACE8, 0);
+    slot = CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC);
     if (g_finishKind[slot] == 2) {
         ((CSlotCar *)this)->Func_125100(0x10, 0.65f, (char *)m_matrix + 0x10);
         ((CSlotCar *)this)->Func_125100(8, 0.9f, (char *)m_matrix + 0x10);

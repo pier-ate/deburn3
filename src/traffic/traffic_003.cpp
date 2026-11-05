@@ -225,23 +225,12 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
     } while (t);
 }
 
-// CTrafficAxle as the game's implicit copy sees it: the four edge-vertex shorts at +0x20 move as two dwords
-// (0x1A8A59-0x1A8A62). TODO(merge): world/trafficaxle.h could give m_quad that shape (a union) instead.
-struct __declspec(align(16)) SAxleCopy
-{
-    CVec4          pos;
-    CVec4          dir;
-    unsigned int   quad[2];
-    CVec4         *points;
-    short          point;
-    unsigned char  path;
-    unsigned char  driver;
-};
-
-// FUNCTION: 0x001a8640 ?UpdateTrailerPosition@CB3TrafficVehicle@@QAEXXZ (NONMATCHING esc446 522 -> 137)
+// FUNCTION: 0x001a8640 ?UpdateTrailerPosition@CB3TrafficVehicle@@QAEXXZ (NONMATCHING esc448 103)
 // esc446: CONV_EXPOSE(m) with m taken after the lead copies (the game spills m and derives `at` with
 // `add esi,0x20`: 522 -> 219), a CVec4 reference for ax[1].m_pos's xyz stores (217), the list caps
 // (BEHAVIOUR FIX, 188), m_10c re-read for the axle copy (184), the copy through SAxleCopy (dword quad moves, 137).
+// esc448: plain `ax[1] = *(CTrafficAxle *)..` copy with the header's named STrafficQuad union (the game's
+// `add eax,0x30` source pointer and dword quad moves): 103. The anonymous-union form copied both members (192).
 // Left: CONV_EXPOSE makes ours reload m where the game reuses one load (3 extra `mov reg,[esp+0x14]`), at2/row1
 // pointer registers (ESI/EBX swapped), the byte copies in AL vs DL. Older tries: m pointer local, old/mid as
 // assignment (movaps) copies, if/else flag chain, separate at pointers for the two stretches.
@@ -319,7 +308,7 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
     } else {
         *m = p->m_matrix;
         unsigned char drv = ax[1].m_driver;
-        *(SAxleCopy *)&ax[1] = *(SAxleCopy *)((char *)m_10c + 0x30);
+        ax[1] = *(CTrafficAxle *)((char *)m_10c + 0x30);
         ax[1].m_driver = drv;
     }
     if (!(m_174 & 2)) {

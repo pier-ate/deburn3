@@ -1457,7 +1457,7 @@ extern float g_carCarSwipeSpeedGap;     // 0x00754B88 function-local static (17.
 extern unsigned int g_carCarSwipeGuard; // 0x00754B8C
 
 // Where `p` lies along the car's length, 0 (rear, +0x1E8) to 1 (front, +0x1D8).
-static inline float CarLengthParam(char *car, const CVec4 &p)
+static __forceinline float CarLengthParam(char *car, const CVec4 &p)
 {
     const CMatrix *m = TrafAt<CMatrix *>(car, 0x204);
     CVec4 start(_mm_add_ps(m->row[3].v, _mm_mul_ps(m->row[2].v, _mm_set1_ps(TrafAt<float>(car, 0x1E8)))));
@@ -1472,7 +1472,7 @@ static inline float CarLengthParam(char *car, const CVec4 &p)
 }
 
 // Tells the mode of a contact by `x` on `y` and, if it takes it, marks the side each car was hit on.
-static bool CarContactTell(CTrafficHitRules *rules, CSlotContact *pair, int kind, char *x, char *y, char *carA,
+static __forceinline bool CarContactTell(CTrafficHitRules *rules, CSlotContact *pair, int kind, char *x, char *y, char *carA,
                            float s, float side, bool light, char hitKind)
 {
     if (!rules->CarContact(kind, x, y, s))
@@ -1485,7 +1485,7 @@ static bool CarContactTell(CTrafficHitRules *rules, CSlotContact *pair, int kind
     return true;
 }
 
-// FUNCTION: 0x001121f0 ?Func_1121F0@@YGXPAUCSlotContact@@@Z (NONMATCHING MVP draft from the disassembly (mvploop66); not tried for a match)
+// FUNCTION: 0x001121f0 ?Func_1121F0@@YGXPAUCSlotContact@@@Z (NONMATCHING esc448 1566; MVP draft from the disassembly (mvploop66); esc448: CarLengthParam and CarContactTell __forceinline (the game expands both): 1815 -> 1566)
 // Plain car-vs-car contact (neither car crashed). Hull pair contacts (SetupPair); the cars are pushed apart in
 // the ground plane by mass; the two-body impulse (0x10F8D0) and a side push scaled by each car's spin (+0x1408)
 // are applied. Above 150 mph closing speed the collide table may start a crash of either car (0x10DCA0; the
@@ -2718,8 +2718,17 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
 
 // Entity-slot kinds, written out because the game inlines these tests here (0x10FB20 / 0x10FB50 are called
 // out of line elsewhere in the same function).
-#define SLOT_KIND_CAR(t)   ((t) == 2 || (t) == 0 || (t) == 1 || (t) == 4 || (t) == 6 || (t) == 7)
-#define SLOT_KIND_PLAIN(t) ((t) == 2 || (t) == 0 || (t) == 1 || (t) == 4)
+// esc448: inline functions, not macros: the game copies a's cached type byte into AL for the test (`mov al,dl`).
+static __forceinline bool SlotKindCar(unsigned char t)
+{
+    return t == 2 || t == 0 || t == 1 || t == 4 || t == 6 || t == 7;
+}
+static __forceinline bool SlotKindPlain(unsigned char t)
+{
+    return t == 2 || t == 0 || t == 1 || t == 4;
+}
+#define SLOT_KIND_CAR(t)   SlotKindCar(t)
+#define SLOT_KIND_PLAIN(t) SlotKindPlain(t)
 
 // 0x0012FA40 (physics_002.cpp; damage=EAX, c=ECX, the rest on the stack, ret 0x2C): spawns one piece.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
@@ -2772,7 +2781,10 @@ static __forceinline void CrashedPairCall(void *world, CSlotContact *pair)
 // (SlotNormalise and SlotNegate are defined above Func_113960.)
 
 #pragma inline_depth(1)
-// FUNCTION: 0x00111CD0 Func_111CD0 (NONMATCHING re-enabled esc44; the shape, this=EAX->ESI copy and tail calls follow the game; differs: the game keeps the sa/sb type bytes in DL/CL and the slots in EDI/EBX, ours caches a type byte in BL and spills sa, so the register homes and frame offsets shift; tried (p406): ta/tb locals vs direct reads)
+// esc448: 498 -> 467 with sa/sb slot locals (the game's swaps store EBX/EDI back: `a = sb; b = sa;`) and the
+// slot-kind tests as __forceinline functions instead of macros. SlotNegate as __forceinline: 637 (kept inline).
+// Left: the first branch's body is laid out after the else-if chain in ours (110 moved rows) and sa spills.
+// FUNCTION: 0x00111CD0 Func_111CD0 (NONMATCHING esc448 467; re-enabled esc44; the shape, this=EAX->ESI copy and tail calls follow the game; differs: the game keeps the sa/sb type bytes in DL/CL and the slots in EDI/EBX, ours caches a type byte in BL and spills sa, so the register homes and frame offsets shift; tried (p406): ta/tb locals vs direct reads)
 void CSlotContact::Func_111CD0(void *world)
 {
     CONV_STACK(world);
@@ -2781,44 +2793,41 @@ void CSlotContact::Func_111CD0(void *world)
     hit = false;
     depth = 0.0f;
     pad2D[0] = 0;
-    if (a->type == 8)
+    CEntitySlot *sa = a;
+    if (sa->type == 8)
         return;
-    if (b->type == 8)
+    CEntitySlot *sb = b;
+    if (sb->type == 8)
         return;
-    if ((SLOT_KIND_CAR(a->type) && b->type == 3) || (SLOT_KIND_CAR(b->type) && a->type == 3)) {
-        if (a->type == 3) {
-            CEntitySlot *t = a;
-            a = b;
-            b = t;
+    if ((SLOT_KIND_CAR(sa->type) && sb->type == 3) || (SLOT_KIND_CAR(sb->type) && sa->type == 3)) {
+        if (sa->type == 3) {
+            a = sb;
+            b = sa;
         }
         if (SLOT_KIND_PLAIN(a->type))
             Func_112E70(world, this);
         else
             HandleCarContact(world, this);
-    } else if ((a->type == 2 || a->type == 0 || a->type == 1) && (b->type == 2 || b->type == 0 || b->type == 1)) {
-        CCarView *objA = (CCarView *)a->obj;
-        if (!*((char *)objA + 0x210) && !*((char *)b->obj + 0x210)) {
+    } else if ((sa->type == 2 || sa->type == 0 || sa->type == 1) && (sb->type == 2 || sb->type == 0 || sb->type == 1)) {
+        if (!*((char *)sa->obj + 0x210) && !*((char *)sb->obj + 0x210)) {
             Func_1121F0(this);
         } else {
-            if (!*((char *)b->obj + 0x210)) {
-                CEntitySlot *t = a;
-                a = b;
-                b = t;
+            if (!*((char *)sb->obj + 0x210)) {
+                a = sb;
+                b = sa;
             }
             Func_113960(world, this);
         }
-    } else if ((a->IsCar() && b->type == 5) || (b->IsCar() && a->type == 5)) {
-        if (a->type == 5) {
-            CEntitySlot *t = a;
-            a = b;
-            b = t;
+    } else if ((sa->IsCar() && sb->type == 5) || (sb->IsCar() && sa->type == 5)) {
+        if (sa->type == 5) {
+            a = sb;
+            b = sa;
         }
         CrashedPairCall(world, this);
-    } else if (a->IsCar() && b->IsCar()) {
-        if (CrashKindIsLow((const unsigned char *)b)) {
-            CEntitySlot *t = a;
-            a = b;
-            b = t;
+    } else if (sa->IsCar() && sb->IsCar()) {
+        if (CrashKindIsLow((const unsigned char *)sb)) {
+            a = sb;
+            b = sa;
         }
         Func_113960(world, this);
     }
