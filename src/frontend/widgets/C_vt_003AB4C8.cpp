@@ -581,7 +581,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
 
 // Places the value column of item i at x (value box, value text, volume level), as Slot0 does in every
 // phase; `arrows` re-places the selection arrows for the selected item (phases 2-4).
-static void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, float x, bool arrows)
+static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, float x, bool arrows)
 {
     CItem4C8 *it = &w->Items()[i];
     CFeSpriteDef *box = (CFeSpriteDef *)w->m_lists[1][i];

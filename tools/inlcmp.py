@@ -65,11 +65,19 @@ def game_calls_reader():
     import callsiteaudit as ca
     fsize = {int(r["va"], 16): int(r["size"])
              for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv"), newline=""))}
+    # Ghidra's sizes are short for some functions (0x33130: 320 of 0x610, so the scan saw no calls and every
+    # call of ours looked extra): extend to the next vetted function start, as harness.py does.
+    import bisect
+    vetted = os.path.join(ROOT, "config", "function_starts_vtable_agent.csv")
+    starts = sorted({int(x, 16) for x in open(vetted).read().split()[1:]}) if os.path.exists(vetted) else []
     xbe, secs = ca.sa.load_xbe()
     cs = ca.new_cs()
 
     def calls(va):
         n = fsize.get(va)
+        k = bisect.bisect_right(starts, va)
+        if k < len(starts) and (not n or starts[k] - va > n) and starts[k] - va < 0x10000:
+            n = starts[k] - va
         if not n:
             return []
         return [int(i.op_str, 16) for i in cs.disasm(ca.sa.read(xbe, secs, va, n), va)
@@ -131,12 +139,185 @@ def scan(flt=""):
     return out
 
 
+RE_KW = re.compile(r"\b(static|inline|__inline|__forceinline|noinline)\b")
+RE_PRAGMA_DEPTH = re.compile(r"#\s*pragma\s+inline_depth\s*\(\s*(\d*)\s*\)")
+
+
+def source_defs(path):
+    """{last name: [(full name, annotated va or None, keywords, offset)]} for the function bodies in `path`.
+    Keywords are the inline-relevant words (static/inline/__forceinline/noinline) on the text between the
+    previous `;`/`}`/`{` and the name. The annotation is the `// FUNCTION:` comment right in front."""
+    import standinaudit as sa
+    raw = open(path, encoding="utf-8", errors="replace").read()
+    s = sa.strip_comments(raw)
+    anns = {}
+    for m in re.finditer(r"// FUNCTION: 0x([0-9A-Fa-f]+)", raw):
+        d = sa.DEF_RE.search(s, m.end())
+        if d:
+            anns[d.start()] = int(m.group(1), 16)
+    out = collections.defaultdict(list)
+    for d in sa.DEF_RE.finditer(s):
+        name = d.group(1)
+        if name in ("if", "while", "for", "switch", "return", "sizeof", "catch"):
+            continue
+        k = max(s.rfind(";", 0, d.start()), s.rfind("}", 0, d.start()), s.rfind("{", 0, d.start()))
+        pre = s[k + 1:d.start()]
+        if "=" in pre or "(" in pre.replace("__declspec(", "").replace("noinline)", ""):
+            continue
+        kw = sorted(set(RE_KW.findall(pre)))
+        out[name.split("::")[-1]].append((name, anns.get(d.start()), kw, d.start()))
+    return out, s
+
+
+def depth_at(s, pos):
+    """The `#pragma inline_depth(n)` in force at offset `pos` of stripped source `s` ('' = default)."""
+    cur = ""
+    for m in RE_PRAGMA_DEPTH.finditer(s, 0, pos):
+        cur = m.group(1)
+    return cur
+
+
+_HDR = None
+
+
+def header_inlines():
+    """{last name: header path} for inline-looking definitions in include/ (bodies in a class or `inline`)."""
+    global _HDR
+    if _HDR is None:
+        _HDR = {}
+        for p in glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True):
+            try:
+                defs, _ = source_defs(p)
+            except OSError:
+                continue
+            for last, ds in defs.items():
+                if any("noinline" in d[2] for d in ds):
+                    continue      # LerpCall-style out-of-line copies (esc383) are calls on purpose
+                _HDR.setdefault(last, os.path.relpath(p, ROOT).replace("\\", "/"))
+    return _HDR
+
+
+def hex_paired(game, ours):
+    """Last names of our calls that align (difflib over the two call sequences) with a game call to an address
+    symbols.csv does not name: the game calls *something* there (0x655A0: CB3HeadingComponent::SetText against
+    the game's 0xC9240), so the row is not an inline-vs-call lead."""
+    import difflib
+    g = [x.split("(")[0].split("::")[-1] for x in game]
+    o = [x.split("::")[-1] for x in ours]
+    out = set()
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, g, o, autojunk=False).get_opcodes():
+        if tag == "replace":
+            for k in range(min(i2 - i1, j2 - j1)):
+                if g[i1 + k].startswith("0x"):
+                    out.add(o[j1 + k])
+    return out
+
+
+def local_rows(flt=""):
+    """esc444/esc447: calls in our harness build of a NONMATCHING function to a function whose BODY is our own
+    source (defined in the TU, or a header inline) that the game's copy of the caller does not call at that
+    address. The total call count does not matter: 0x194EE0's MvpScorePoints call paired with the game's Max
+    call (same count), which the totals rule of `scan` missed.
+    Row: tu, caller va, callee, where (tu/hdr), callee va (or ''), keywords, game_elsewhere (sites calls.csv has
+    for the callee va: > 0 = the game also calls it out of line, esc327), caller pragma inline_depth."""
+    import callsiteaudit as ca
+    names = {}
+    for r in csv.DictReader(open(os.path.join(ROOT, "config", "symbols.csv"), newline="")):
+        try:
+            names[int(r["address"], 16)] = r["name"]
+        except ValueError:
+            pass
+    gcalls = game_calls_reader()
+    gsites = collections.Counter()
+    for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "calls.csv"), newline="")):
+        gsites[int(r["callee_va"], 16)] += 1
+    prog = json.load(open(os.path.join(ROOT, "build", "progress.json")))["files"]
+    cs = ca.new_cs()
+    hdr = header_inlines()
+    out = []
+    for tu, v in sorted(prog.items()):
+        tu = tu.replace("\\", "/")
+        if flt not in tu or not tu.endswith(".cpp"):
+            continue
+        bad = {int(k, 16) for k, st in (v.get("results") or {}).items() if st != "MATCH"}
+        if not bad:
+            continue
+        try:
+            ann = ca.annotated(tu)
+            defs, s = source_defs(os.path.join(ROOT, "src", tu))
+        except Exception:   # noqa: BLE001
+            continue
+        dll = ca.Dll(tu)
+        if not dll.ok:
+            continue
+        for va, deco, name, nm in ann:
+            if va not in bad:
+                continue
+            n, sym = dll.count(deco, name)
+            if n is None:
+                continue
+            ins = dll.func_ins(cs, sym)
+            if ins:
+                nxt = [x for x in dll.starts if x > ins[0].address]
+                end = min(nxt) if nxt else 1 << 32
+                ins = [i for i in ins if i.address < end]
+            game = set(gcalls(va))
+            gnames = {names.get(t, "").split("(")[0].split("::")[-1] for t in game}
+            cdef = [d for d in defs.get(name.split("::")[-1], []) if d[1] == va]
+            depth = depth_at(s, cdef[0][3]) if cdef else ""
+            seen = set(hex_paired([names.get(t, hex(t)) for t in gcalls(va)],
+                                  [short(dll.rev.get(int(i.op_str, 16), "")) for i in ins
+                                   if i.mnemonic == "call" and i.op_str.startswith("0x")]))
+            for i in ins:
+                if i.mnemonic != "call" or not i.op_str.startswith("0x"):
+                    continue
+                callee = short(dll.rev.get(int(i.op_str, 16), ""))
+                last = callee.split("::")[-1]
+                if not callee or last in seen or last == name.split("::")[-1]:
+                    continue
+                seen.add(last)
+                if last in gnames:
+                    continue              # the game calls a function of that name here (symbols.csv)
+                cands = defs.get(last, [])
+                if "::" in callee:
+                    # CSoundPlayer::Play is not CVehicleSoundBank::Play (audio_014): the class must agree when the
+                    # definition names one; a bare in-class definition is kept as a lead
+                    cands = [d for d in cands if "::" not in d[0] or d[0] == callee]
+                m = re.search(r"_([0-9A-Fa-f]{5,6})$", last)
+                if m and int(m.group(1), 16) in game:
+                    continue              # Func_6A130 named after the address the game calls
+                if cands and "noinline" in cands[0][2]:
+                    continue              # deliberately out of line (esc327 COMDAT wrappers, CrashLengthOf)
+                if cands:
+                    full, cva, kw, _ = cands[0]
+                    if cva is not None and cva in game:
+                        continue          # the game calls it here too
+                    out.append((tu, "0x%X" % va, callee, "tu", "0x%X" % cva if cva else "", ",".join(kw),
+                                gsites.get(cva, 0) if cva else "", depth))
+                elif last in hdr and not last.startswith("?"):
+                    out.append((tu, "0x%X" % va, callee, "hdr:" + hdr[last], "", "", "", depth))
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("filter", nargs="?", default="", help="TU path substring (default: every TU)")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "inlcmp.tsv"))
     ap.add_argument("--threshold-only", action="store_true", help="only TUs whose driver sets -inlT")
+    ap.add_argument("--local", action="store_true",
+                    help="esc447: calls to our own TU functions / header inlines the game's caller does not call "
+                         "(-> build/reports/inlcmp_local.tsv)")
     a = ap.parse_args(argv)
+    if a.local:
+        rows = local_rows(a.filter)
+        outp = a.out.replace("inlcmp.tsv", "inlcmp_local.tsv")
+        os.makedirs(os.path.dirname(os.path.abspath(outp)), exist_ok=True)
+        with open(outp, "w", encoding="utf-8") as f:
+            f.write("tu\tva\tcallee\twhere\tcallee_va\tkeywords\tgame_elsewhere\tcaller_inline_depth\n")
+            for r in rows:
+                f.write("\t".join(map(str, r)) + "\n")
+        print(f"{len(rows)} rows -> {os.path.relpath(outp, ROOT)}")
+        return 0
     rows = scan(a.filter)
     if a.threshold_only:
         rows = [r for r in rows if r[5]]

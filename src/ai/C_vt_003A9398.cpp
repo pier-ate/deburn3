@@ -41,7 +41,7 @@ static inline char *MvpFlowAt(CPlayerFlow *f, int ofs) { return (char *)f + ofs;
 
 // The flow-timer view (sub-state 10) the notifies 9/10/11 start: blend parameters, sub-state bit
 // `clearBit` cleared, sub-state 10 entered when sub-states are live, bit 10 set.
-static void MvpStartTimerView(CPlayerFlow *flow, int a94, int a90, int clearBit)
+static __forceinline void MvpStartTimerView(CPlayerFlow *flow, int a94, int a90, int clearBit)
 {
     CPlayerFlow *owner = *(CPlayerFlow **)MvpFlowAt(flow, 0xA80);
     *(int *)MvpFlowAt(flow, 0xA94) = a94;
@@ -57,7 +57,7 @@ static void MvpStartTimerView(CPlayerFlow *flow, int a94, int a90, int clearBit)
     owner->m_flags |= 0x400;
 }
 
-static int MvpViewMode(CPlayerFlow *flow)
+static __forceinline int MvpViewMode(CPlayerFlow *flow)
 {
     if (flow->TestFlag(2))
         return 2;

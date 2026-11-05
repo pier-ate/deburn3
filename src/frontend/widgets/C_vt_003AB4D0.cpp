@@ -119,6 +119,26 @@ void CFeFlashSprite::Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *
     p.m_2c = 1.0f;
 }
 
+// esc447: CFeFlashSprite::Init's body as a __forceinline copy: the game expands Init in Func_DA0B0 (both
+// sites) and calls it out of line elsewhere (0xDB014, 0xDBDA0, 0xDC0B9).
+static __forceinline void FlashSpriteInit(CFeFlashSprite *s, const CVec2 *anchor, const CVec2 *pivot,
+                                          const CVec2 *size, const CVec4 *col, float f30, int i20,
+                                          unsigned char b34, unsigned char b35, unsigned char b36)
+{
+    s->p.m_34 = b34;
+    s->p.m_35 = b35;
+    s->p.m_36 = b36;
+    s->p.m_30 = f30;
+    s->p.m_20 = i20;
+    s->p.m_28 = 0.0f;
+    s->p.m_24 = 0.0f;
+    s->pos = *anchor - *pivot * *size;
+    s->size = *size;
+    s->colour = *col;
+    s->draw = FeDrawFlash;
+    s->p.m_2c = 1.0f;
+}
+
 // FUNCTION: 0x000d7730 ?SetPhase@CFeFlashSprite@@QAEXMM@Z
 // Two triangle waves of the time t: m_24 goes 0 -> 1 -> -1 -> 0 over each unit (-1 before 0),
 // m_28 ramps 0 -> 1 over the first half.
@@ -2859,8 +2879,8 @@ void CB3SatNavComponent::Func_DA0B0()
                     break;
                 }
                 CVec2 pivot(0.5f, 0.5f);
-                ((CFeFlashSprite *)*slot)->Init(&pt, &pivot, &size, &white, 0.0f, id, b34, b35,
-                                                (unsigned char)(tag + id));
+                FlashSpriteInit((CFeFlashSprite *)*slot, &pt, &pivot, &size, &white, 0.0f, id, b34, b35,
+                                (unsigned char)(tag + id));
                 if (status == 2 || status == 3)
                     EntryCaption(this, slot2, l9, pt, rev);
             } else {
@@ -2884,7 +2904,7 @@ void CB3SatNavComponent::Func_DA0B0()
                     break;
                 }
                 CVec2 pivot(0.5f, 0.5f);
-                ((CFeFlashSprite *)*slot)->Init(&pt, &pivot, &size, &white, 0.0f, id, b34, 0x33, 0xFF);
+                FlashSpriteInit((CFeFlashSprite *)*slot, &pt, &pivot, &size, &white, 0.0f, id, b34, 0x33, 0xFF);
                 if (status == 2 || status == 3)
                     EntryCaption(this, slot2, l9, pt, rev);
             }

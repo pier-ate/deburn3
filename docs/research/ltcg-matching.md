@@ -11332,4 +11332,46 @@ No MATCH lost (corona 22/54, surfaces 19/37 before and after; 0x17F770 and 0x184
 5. Unsolved idiom: `xor edx,edx; mov dl,[car+0x190]; ...; and edx,0xff` for a byte table index (0x186030,
    also 0x1807C0's kind). `*(signed char *)p & 0xFF` gives movzx like the unsigned form (486, unchanged).
 
+## esc447: inline-vs-call sweep, our own helpers the game expands (2026-11-05)
+
+Tree-wide follow-up of esc444. `python tools/inlcmp.py --local` (new) lists, per NONMATCHING function, the
+calls in our last harness build to a function whose body is OUR source (a TU static / member, or a header
+inline) that the game's copy of that caller does not call -> build/reports/inlcmp_local.tsv (tu, va, callee,
+tu/hdr, callee va, inline keywords, game call sites of the callee, the caller's `#pragma inline_depth`).
+Unlike the default mode it ignores call totals (esc444's 0x194EE0 had the same count: our MvpScorePoints
+call sat where the game calls Max). Filters, each from a false lead met in this round: the game calls a
+callee of that name (symbols.csv); the callee is named after an address the game calls (`Func_6A130`);
+`noinline` definitions (esc327 COMDATs, LerpCall); the class must agree (CSoundPlayer::Play is not
+CVehicleSoundBank::Play); our call aligns (difflib over both call lists) with a game call to an UNNAMED address
+(0x655A0's CB3HeadingComponent::SetText = the game's 0xC9240). It also fixed the shared game-side scan:
+Ghidra's sizes are short for some functions (0x33130: 320 of 0x610 bytes), so the scan now runs to the next
+vetted start (config/function_starts_vtable_agent.csv), as harness.py does. That removed ~40 false rows.
+
+Results (scores from build/agent_esc447/tuscore.py = tryfn over every annotated va of the TU; no MATCH lost,
+no other function of any TU changed except 0xD0860 24 -> 23):
+1. Plain `static` helper -> `static __forceinline` (the esc444 rule): 0xEFF90 1745 -> 1578 (C4C8PlaceValue),
+   0xBE250 1667 -> 1353 (FeCarUnlockedFlag, FeInVehicleList, FeCarThumb), 0xF1410 1894 -> 1598
+   (C558SlideItems/Out), 0x367C0 2978 -> 2900 (TrailPointAt/ToCamera), 0x168380 1045 -> 900, 0x15F5E0
+   1021 -> 957 (ShotLanePoint), 0x5B670 1842 -> 1779, 0x303D0 1850 -> 1779 (Mvp_DrawParts), 0x18F060 -1.
+2. `static inline` is NOT enough under /Ob1 + LTCG: these stayed calls until `__forceinline`: SidePlane
+   0x1AF280 1128 -> 584, FeFaderBegin 0x871D0 137 -> 57, FeClamp04 0xE8BC0 1241 -> 1212, CallModeSlot
+   0x165F0 496 -> 481. One counter-case: MvpPartPos 0x12E4D0 654 -> 724 (reverted): the game has an
+   out-of-line CVec4::operator= at that spot, i.e. a plain `q = row[3]` copy, not a helper.
+3. A MATCHING out-of-line member the game expands at ONE caller only: give that caller a `static
+   __forceinline` copy of the body and leave the member's own body written out. Func_D0890 with
+   MsgBoxItemLabel/MsgBoxSelBar copies of Func_D1830/Func_D1930: 882 -> 731. Making the members call the
+   helpers instead cost both MATCHes (0xD1830 0 -> 18, 0xD1930 0 -> 27). Same for CFeFlashSprite::Init in
+   Func_DA0B0 (936 -> 862) and CRandom::Float (0x48760, 37 game call sites) in CB3HUDBoostBar::Animate
+   0x4C390: 2187 -> 1223.
+4. A function-wide `#pragma inline_depth(0)` (esc436) is the other cause. With the in-body per-statement
+   pragma (esc392) only the statements the game really calls out of line keep depth 0:
+   StepBarWidget 0x57040 (only Post x2 and Max are calls): 1911 -> 1582; PlayEffect 0x12AD60: `inline_depth(1)`
+   around the two PlayPart (__forceinline) calls 888 -> 549, plus `CVec4 half = sum * 0.5f;` under depth(1)
+   and `m_140 = half` back under depth(0) (the game's lone operator= call) -> 530. Its call list now equals
+   the game's.
+
+Left in the list (not fixed): GetQuatOf rows (a second definition of 0x11B10, which the game calls as
+CMatrix::GetQuat: a name alias, not a lead), entitymgr (low priority), the esc446 files (surfaces.cpp
+CarLengthParam/CarContactTell/SlotNegate, playercarrumble 0x118410 GetQuatOf).
+
 

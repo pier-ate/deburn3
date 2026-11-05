@@ -643,7 +643,7 @@ void Mvp_TrailHistory_38200(int view, bool sparksOn)
 }
 
 // A trail point at `age`: pos + vel*age + g*age^2 (w carries the bounce height), y no lower than w.
-static void TrailPointAt(const CTrailPoint &p, float age, const CVec4 &g, float out[3])
+static __forceinline void TrailPointAt(const CTrailPoint &p, float age, const CVec4 &g, float out[3])
 {
     float y = p.pos.y + p.vel.y * age + g.y * age * age;
     float w = p.pos.w + p.vel.w * age + g.w * age * age;
@@ -652,7 +652,7 @@ static void TrailPointAt(const CTrailPoint &p, float age, const CVec4 &g, float 
     out[2] = p.pos.z + p.vel.z * age + g.z * age * age;
 }
 
-static void TrailToCamera(const STrailCamHist &h, const float p[3], CVec4 &out)
+static __forceinline void TrailToCamera(const STrailCamHist &h, const float p[3], CVec4 &out)
 {
     out.x = p[0] * h.row[0].x + h.row[3].x + p[1] * h.row[1].x + p[2] * h.row[2].x;
     out.y = p[0] * h.row[0].y + h.row[3].y + p[1] * h.row[1].y + p[2] * h.row[2].y;

@@ -113,7 +113,9 @@ static __forceinline const UTF16 *BarText(int index) { return g_textBank->string
 
 #define BAR_WINDOW(w) ((w)->m_b4 < (w)->m_progress->time && (w)->m_progress->time < (w)->m_progress->time + kBar_bec)
 
-#pragma inline_depth(0)     // CScoreCombo::Post and Max are called out of line here
+// esc447: only CScoreCombo::Post (x2) and Max are called out of line here (plus LapDistance, never inline):
+// inline_depth(0) around those three statements only; a function-wide depth(0) also left RingAt, BarText,
+// PField, RaceLength and LapProgress as calls the game does not make.
 // FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING)
 // First transcription from the disassembly + Ghidra pseudo-C, one harness run (957 differing lines, frame 0x114
 // vs the game's 0x11c; the game keeps `widget` on the stack, ours loads it into EBP). Guesses to check: the
@@ -197,7 +199,9 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
                     }
                 }
                 if (post)
+#pragma inline_depth(0)
                     ((CScoreCombo *)&PField<char>(prog, 0x124))->Post(0x8F, 0, -1, false);
+#pragma inline_depth()
                 widget->m_d8 = idx;
             } else {
                 float behind = FLT_MAX;
@@ -226,7 +230,9 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
                         }
                     }
                     if (post)
+#pragma inline_depth(0)
                         ((CScoreCombo *)&PField<char>(prog, 0x124))->Post(0x8D, 0, -1, false);
+#pragma inline_depth()
                     widget->m_d8 = idx;
                 }
             }
@@ -373,7 +379,9 @@ afterBonus:
         char num[32];
         const UTF16 *fmt = BarText(0xC42);
         arg.heap = 0;
+#pragma inline_depth(0)
         sprintf(num, "%d", Max((int)(widget->m_118 + 0.9f), 0));
+#pragma inline_depth()
         Utf8ToUnicode(num, arg.text, 30);
         WStrFormat(buf, fmt, arg.heap ? arg.heap : arg.text, 0, 0, 0);
         shown = buf;

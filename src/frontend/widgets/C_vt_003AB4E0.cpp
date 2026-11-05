@@ -780,7 +780,7 @@ void CFeLobby::SetVariant(int variant)
 extern unsigned char g_fe_44D0FA[10];   // 0x0044D0FA the ten flags of list kind 1
 
 // The unlocked flag of a player car (1 for a car outside the 67-car table); inlined three times in 0xBE250.
-static unsigned char FeCarUnlockedFlag(CgsID id)
+static __forceinline unsigned char FeCarUnlockedFlag(CgsID id)
 {
     for (int i = 0; i < NUM_CARS; i++)
         if (g_carIds[i] == id)
@@ -788,7 +788,7 @@ static unsigned char FeCarUnlockedFlag(CgsID id)
     return 1;
 }
 
-static bool FeInVehicleList(CgsID id)
+static __forceinline bool FeInVehicleList(CgsID id)
 {
     for (int i = 0; i < g_vehicleList.count; i++)
         if (g_vehicleList.ids[i] == id)
@@ -798,7 +798,7 @@ static bool FeInVehicleList(CgsID id)
 
 // The thumbnail of the n-th car of class cls: the texture named after the car's id, the fallback icon
 // when there is none, the "missing" icon for n == -1.
-static C2DTexture *FeCarThumb(int cls, int n)
+static __forceinline C2DTexture *FeCarThumb(int cls, int n)
 {
     if (n == -1)
         return g_feIconTextures[FEICON_MISSING];

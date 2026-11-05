@@ -4,7 +4,7 @@
 
 // Unit normal of the plane through a corner, with the normal's xyz and the corner's distance
 // packed into one vector (w = distance).
-static inline CVec4 SidePlane(const CVec4 &a, const CVec4 &b, const CVec4 &corner)
+static __forceinline CVec4 SidePlane(const CVec4 &a, const CVec4 &b, const CVec4 &corner)
 {
     CVec4 n = Vec4Cross(a, b);
     __m128 sq = _mm_mul_ps(n.v, n.v);

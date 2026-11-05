@@ -39,6 +39,43 @@ class Extra(unittest.TestCase):
         self.assertEqual(inlcmp.extra_calls([], ["0x10000000"]), [])
 
 
+class LocalMode(unittest.TestCase):
+    """esc447 --local: calls to our own TU statics / header inlines the game's copy does not make."""
+
+    def test_hex_paired(self):
+        # 0x655A0: our CB3HeadingComponent::SetText call sits where the game calls the unnamed 0xC9240
+        game = ["A::f()", "0xc9240", "B::g()"]
+        ours = ["A::f", "CB3HeadingComponent::SetText", "B::g"]
+        self.assertEqual(inlcmp.hex_paired(game, ours), {"SetText"})
+
+    def test_named_pair_not_hex(self):
+        # esc444 0x194EE0: our MvpScorePoints sat where the game calls Max (named): still a lead
+        game = ["Foo()", "Max(int,int)", "Bar()"]
+        ours = ["Foo", "MvpScorePoints", "Bar"]
+        self.assertEqual(inlcmp.hex_paired(game, ours), set())
+
+    def test_source_defs_keywords(self):
+        path = os.path.join(inlcmp.ROOT, "build", "agent_test_inlcmp_src.cpp")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write("static int Helper(int a)\n{\n    return a;\n}\n\n"
+                    "static __forceinline int Forced(int a) { return a; }\n\n"
+                    "// FUNCTION: 0x00194ee0\nvoid Caller()\n{\n    Helper(1);\n}\n")
+        try:
+            defs, _ = inlcmp.source_defs(path)
+        finally:
+            os.remove(path)
+        self.assertEqual(defs["Helper"][0][1], None)
+        self.assertEqual(defs["Helper"][0][2], ["static"])
+        self.assertEqual(defs["Forced"][0][2], ["__forceinline", "static"])
+        self.assertEqual(defs["Caller"][0][1], 0x194EE0)
+
+    def test_depth_at(self):
+        s = "a\n#pragma inline_depth(0)\nb\n#pragma inline_depth()\nc"
+        self.assertEqual(inlcmp.depth_at(s, s.index("b")), "0")
+        self.assertEqual(inlcmp.depth_at(s, s.index("c")), "")
+
+
 class DriverInlT(unittest.TestCase):
     def test_physics_002(self):
         self.assertEqual(inlcmp.driver_inlt("src/physics/physics_002.cpp"), "56")

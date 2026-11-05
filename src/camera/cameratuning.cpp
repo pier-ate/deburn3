@@ -244,7 +244,7 @@ void __stdcall RoadFind(unsigned short node, CRoadSeg *seg, int link, unsigned c
     *outSeg = id;
 }
 
-static CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg *seg)
+static __forceinline CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg *seg)
 {
     CVec4 v;
     if (side == 1)

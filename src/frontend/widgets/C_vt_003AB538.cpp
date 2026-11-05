@@ -74,6 +74,9 @@ static __forceinline unsigned short MsgBoxFillItems(CB3MessageBoxComponent *box,
     return box->Func_D19F0(sel);
 }
 
+static __forceinline void MsgBoxItemLabel(CB3MessageBoxComponent *self, bool flag, int index, float x);
+static __forceinline void MsgBoxSelBar(CB3MessageBoxComponent *self, float t);
+
 // FUNCTION: 0x000d0890 ?Func_D0890@CB3MessageBoxComponent@@ (NONMATCHING p590: the game has `and esp,-16; sub esp,0x48`, this=EBX direct with the four stack args at [ebp+8..], ours `sub esp,0x28` with this at [ebp+8]; a dead CVec4 (CONV_ALIGN16_OBJ) in the body gives `and esp,-16` (diff lines 317 -> 309, this still on the stack), the same in a static helper that calls nothing gives no realign; MVP draft from the disassembly (mvploop8): the item-sprite set-up of the loop is
 // the game's inlined copy of Func_D1830(false, i, 320) and the selection bar its inlined Func_D1930(0); called out of
 // line here)
@@ -116,7 +119,7 @@ void CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned shor
     ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x88))->SetupPanelEx(&g_feScreenCentre, &pivot, &size, panelFlags, 0);
     for (int i = 0; i < count; i++) {
         Raw<CFeSpriteDef *>(0x38 + i * 4) = g_feTexDict.Alloc(parent, m_layer + 1);
-        Func_D1830(false, i, 320.0f);
+        MsgBoxItemLabel(this, false, i, 320.0f);
     }
     if (Raw<char>(0x90) != 5 && Raw<char>(0x90) != 6) {
         CVec2 tpivot(0.5f, 0.0f);
@@ -128,7 +131,7 @@ void CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned shor
     Raw<CFeSpriteDef *>(0x4C) = 0;
     if (count > 0) {
         Raw<CFeSpriteDef *>(0x4C) = g_feTexDict.Alloc(parent, m_layer + 1);
-        Func_D1930(0.0f);
+        MsgBoxSelBar(this, 0.0f);
     }
 }
 
@@ -243,7 +246,46 @@ void CB3MessageBoxComponent::Slot0(int arg)
     Func_D1930(t);
 }
 
+// esc447: the bodies of Func_D1830 / Func_D1930 as __forceinline helpers: the game expands both in Func_D0890
+// (no call there) and calls them out of line from 0xD0D80 and the others.
+static __forceinline void MsgBoxItemLabel(CB3MessageBoxComponent *self, bool flag, int index, float x)
+{
+    float y = self->Raw<CVec2 *>(0x88)->y + self->Raw<float>(0xF4) + 15.0f;
+    y += (float)index * 32.0f;
+    int style = (flag != 0);
+    if (self->Raw<bool>(0x6C) && self->Raw<SMenuItem>(0x10 + index * 8).highlighted)
+        style = 2;
+    float height;
+    if (flag) {
+        self->Raw<float>(0x64) = 0.0f;
+        height = 40.0f;
+    } else {
+        height = g_k3A7964;
+    }
+    CFeSpriteDef *spr = self->Raw<CFeSpriteDef *>(0x38 + index * 4);
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 anchor(x, y);
+    spr->SetupFontText(g_font, &anchor, &pivot, &(&g_feFade.colour)[style],
+                       self->Raw<SMenuItem>(0x10 + index * 8).text, DrawFeMenuText, height);
+    CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
+    *(CVec2 *)&spr->textScale = inv;
+    spr->m_2C = -1.0f;
+}
+
+static __forceinline void MsgBoxSelBar(CB3MessageBoxComponent *self, float t)
+{
+    CFeSpriteDef *sel = self->Raw<CFeSpriteDef *>(0x38 + self->Raw<unsigned short>(0x0C) * 4);
+    float x = ((sel->size.x + kBarSlide) - kBarEdge) * t + kBarEdge;
+    CVec2 pivot(0.0f, 0.5f);
+    float y = self->Raw<CVec2 *>(0x88)->y + self->Raw<float>(0xF4) + 15.0f;
+    y += (float)self->Raw<unsigned short>(0x0C) * 32.0f;
+    CVec2 anchor(0.0f, y);
+    ((CFeSpriteSetup *)self->Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot,
+        ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget, kBarEdge);
+}
+
 // FUNCTION: 0x000d1830
+// (the same body as MsgBoxItemLabel above: written out, as calling the helper cost the match, 0 -> 18)
 void CB3MessageBoxComponent::Func_D1830(bool flag, int index, float x)
 {
     float y = Raw<CVec2 *>(0x88)->y + Raw<float>(0xF4) + 15.0f;
@@ -269,6 +311,7 @@ void CB3MessageBoxComponent::Func_D1830(bool flag, int index, float x)
 }
 
 // FUNCTION: 0x000d1930
+// (the same body as MsgBoxSelBar above, written out for the same reason: 0 -> 27 through the helper)
 void CB3MessageBoxComponent::Func_D1930(float t)
 {
     CFeSpriteDef *sel = Raw<CFeSpriteDef *>(0x38 + Raw<unsigned short>(0x0C) * 4);

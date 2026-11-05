@@ -1066,7 +1066,7 @@ extern float g_worldTime;                    // 0x0060EA20
 struct CModelBlurState;
 template <class T> static inline T &MvpF(const void *p, int off) { return *(T *)((char *)p + off); }
 
-static void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, void *state, int pass, unsigned short mask, void *arg)
+static __forceinline void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, void *state, int pass, unsigned short mask, void *arg)
 {
     DrawBlurParts(view, set, (CGraphicsManager *)state, (pass == 1) ? 2 : 0, 1.0f, mask, arg);   // ((p != 1) - 1) & 2
 }

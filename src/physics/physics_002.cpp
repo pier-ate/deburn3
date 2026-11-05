@@ -1823,12 +1823,17 @@ void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, fl
     CVec4 s4 = ((SPlaySlot *)((char *)L + 0xA0))[g_partSlotTable[4]].pos;
     CVec4 sum;
     sum.v = _mm_add_ps(s4.v, s5.v);
-    self->m_140 = sum * 0.5f;
+#pragma inline_depth(1)                 // esc447: the game expands this operator* (only operator= stays a call)
+    CVec4 half = sum * 0.5f;
+#pragma inline_depth(0)
+    self->m_140 = half;
     self->m_150.x = 0.0f;
     self->m_150.y = 0.0f;
     self->m_150.z = 1.0f;
+#pragma inline_depth(1)                 // esc447: expand PlayPart itself (the game has its body), nothing it calls
     PlayPart(self, (SPlayLayout *)m_c, g_partSlotTable[4], 4);
     PlayPart(self, (SPlayLayout *)m_c, g_partSlotTable[5], 5);
+#pragma inline_depth(0)
     PosePart((CPartFx *)this, 1);
     PosePart((CPartFx *)this, 2);
 }

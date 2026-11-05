@@ -2907,7 +2907,7 @@ void CB3PostEventComponent::Func_E6F60(int mode)
     m_138++;
 }
 
-static inline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
+static __forceinline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
 
 // p570: harness-visible this costs SetItemsOfType 0xE8B70 its match (its diff starts at the entry: the game has an `and esp,-16`
 // frame and type in ECX, `sub ecx,0` switch; ours, with the draft's constant-type calls (0xB/9/10), is frameless with type in EAX);

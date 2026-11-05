@@ -60,6 +60,12 @@ float CRandom::Float()
     return (float)Int() * kRandScale;
 }
 
+// esc447: CRandom::Float's body for the sites the game expands (CB3HUDBoostBar::Animate 0x4C390 makes no call).
+static __forceinline float RandFloatInl(CRandom &r)
+{
+    return (float)r.Int() * kRandScale;
+}
+
 // The intrusive list links in front of each pooled sprite (CHudView::AllocSprite returns node+8).
 struct CSpriteLink
 {
@@ -845,7 +851,7 @@ void CB3HUDBoostBar::Animate(float dt)
                 p->pos[2] = vx;
                 p->pos[3] = vy;
                 p->time = t;
-                p->_pad14[0] = m_rng.Float() * -15.707964f;
+                p->_pad14[0] = RandFloatInl(m_rng) * -15.707964f;
                 p->_pad14[1] = 1.0f - (float)k * 0.025f;
                 p->_pad14[2] = 1.0f;
                 t += 0.0495f;
@@ -907,14 +913,14 @@ void CB3HUDBoostBar::Animate(float dt)
                 if (x <= 0.0f)
                     x = 0.0f;
                 p->pos[0] = x;
-                float y = m_rng.Float() * 0.5f;
+                float y = RandFloatInl(m_rng) * 0.5f;
                 p->pos[1] = y;
-                float r = m_rng.Float();
+                float r = RandFloatInl(m_rng);
                 p->pos[3] = vyRange * y + vy0;
                 p->pos[2] = r * vxRange + g_bf480;
                 p->_pad14[1] = 1.0f;
                 p->_pad14[2] = 1.0f;
-                p->_pad14[0] = m_rng.Float() * -31.415928f;
+                p->_pad14[0] = RandFloatInl(m_rng) * -31.415928f;
                 if (++m_flames.m_528 == 20)
                     m_flames.m_528 = 0;
                 m_flames.m_time = m_flames.m_time - 1.0f;

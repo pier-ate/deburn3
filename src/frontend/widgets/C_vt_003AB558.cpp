@@ -254,7 +254,7 @@ static inline void C558PlaceTitle(C558Data &d, int i)
 }
 
 // The items slide in from the side, one after another (t: 0..1 of the whole slide).
-static void C558SlideItems(C558Data &d, float t, bool flag, bool centred)
+static __forceinline void C558SlideItems(C558Data &d, float t, bool flag, bool centred)
 {
     int n = d.list->count;
     float half = 0.0f;
@@ -276,7 +276,7 @@ static void C558SlideItems(C558Data &d, float t, bool flag, bool centred)
 }
 
 // The items other than `keep` move together to the side by (1 - t) * 320; `keep` fades and flashes.
-static void C558SlideOut(CB3VSelectComponent *w, C558Data &d, float t, int keep, bool flag, bool fadeTitle)
+static __forceinline void C558SlideOut(CB3VSelectComponent *w, C558Data &d, float t, int keep, bool flag, bool fadeTitle)
 {
     if (*(int *)((char *)&d + 0x98) >= 0) {
         *(int *)((char *)&d + 0x98) = -1;

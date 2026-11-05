@@ -547,7 +547,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
 
 // The glyph strip is quads of 4 vertices joined by 2 degenerate ones (count = 6 * quads - 2): after the
 // quads moved, copy each junction's ends again (vertex 4 = 3, vertex 5 = 6, ...), last junction first.
-static void PromptFixStripJoins(int count)
+static __forceinline void PromptFixStripJoins(int count)
 {
     for (int k = count - 4; k > 0; k -= 6) {
         CVec2 *v = &g_2dCorners[k - 3];

@@ -40,7 +40,7 @@ struct SNoticeScreen
 // `and esp,-16` with no 16-byte local of its own: the original's helper held a 16-byte object the optimiser
 // deleted. Kept in a helper that calls nothing, it realigns the caller without moving the callees'
 // EBX parameters to the stack (R11 / esc43; CB5F0's this stays in EBX as in the game).
-static inline int FeFaderBegin(CB3BackgroundComponent *w, char style)
+static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
     int layer = g_widgetMgr.m_w0000.m_layer;

@@ -258,7 +258,7 @@ void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int
 extern float g_tagRangeA;               // 0x0060E540 (fe 5A3759 set: far limit of the tags)
 extern float g_tagRangeB;               // 0x0060E560 (far limit otherwise)
 // Tag colours (.data of this TU: 0x416830, 0x416840, 0x416850, 0x416860, 0x416870).
-static CVec4 TagV4(float x, float y, float z, float w)
+static __forceinline CVec4 TagV4(float x, float y, float z, float w)
 {
     CVec4 r;
     r.v = _mm_set_ps(w, z, y, x);

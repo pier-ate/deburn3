@@ -537,7 +537,7 @@ static __forceinline void CopyName(short *dst, const short *src)
     *end = 0;
 }
 // Calls a virtual slot (byte offset into the vtable) of an object with no typed class here.
-static inline void CallModeSlot(void *obj, int off)
+static __forceinline void CallModeSlot(void *obj, int off)
 {
     if (obj)
         reinterpret_cast<void(__fastcall *)(void *, int)>((*reinterpret_cast<void ***>(obj))[off / 4])(obj, 0);
