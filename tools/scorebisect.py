@@ -51,7 +51,7 @@ def score(c, tu, va):
     env = dict(os.environ, B3_SRC_ROOT=t, B3_INPUT_ROOT=ROOT)
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "harness.py")] + cases +
                        ["--flags", FLAGS, "--score", "all", "--no-datacheck"], capture_output=True, text=True,
-                       cwd=t, env=env, timeout=230)
+                       cwd=t, env=env, timeout=int(os.environ.get("SCOREBISECT_TIMEOUT", "230")))   # esc457: loaded machines
     for line in r.stdout.splitlines():
         m = re.match(r"\s*(0x[0-9a-fA-F]+)\s+(\d+)\s*$", line)
         if m and int(m.group(1), 16) == int(va, 16):

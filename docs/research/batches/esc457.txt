@@ -1,0 +1,54 @@
+esc457 report: drift hunt after esc367-esc456 (stopped early at the coordinator's request)
+
+Summary: the machine was very slow (about 1 GB physical memory free, one harness TU took 4-10 min), and the first
+scoreall run stalled. I fixed scoreall, scored 93 of the 237 non-lowprio TUs that have NONMATCHING functions, and
+triaged every drift row in that fresh set. No real drift needed fixing. 0 MATCH lost.
+
+Drift table (fresh scores only; the 11-03 rows are not evidence):
+va | tu | note -> now | verdict | action
+0x59D20 | hud/awards | 73 -> 115 | stand-in made faithful, not drift | note updated. scorebisect: first bad commit 4fdd3621 (esc425: the HUD_SETTEXT_OWN SetText stand-in, this + 7 args on the stack, ret 0x20, the game's convention per convprobe 0xF68E0). Variant build with the old shared stand-in (this=EBX, ret 0x1c, conv DIFF) = 73, the same source. The 73 was measured against an unfaithful stand-in, so it doesn't count (esc345/esc367). New lead recorded in the note: with the faithful stand-in our frame is sub esp,0x28 where the game has 0x18 (16 bytes more locals).
+0x1270D0 | physics/physics_001 | note 21 -> 233 | false alarm | none. The 233 came from a stale DLL left in build/harness (my build-reuse scorer, below). A fresh harness build scores 1, the note's "best score 1". driftnotes reads 21 as the latest event: a parse quirk, no action.
+0x10E690 | vehicle/crashprops | 163 -> 607 | not triaged | esc456's file (list only)
+0x19FFA0 | world/trafficmodels | 244 -> 362 | not triaged | esc456's file (list only; esc456 is editing it, so the score may be mid-edit)
+- No other fresh row is worse than its note.
+
+Fixes made: none to game source (no real drift found in the scored set).
+Notes updated: src/hud/awards.cpp 0x59D20 (annotation only).
+progress.py --no-map hud/awards: 2/4 matched, as before; whole tree 3333 matched / 4249 attempted (unchanged).
+MATCH lost: none.
+
+Tool fixes (all mine):
+- build/scoreall.py: the harness writes to a per-TU log (build/scoreall_logs/), not a pipe; a timeout kills the
+  whole process tree (taskkill /T); results come back with as_completed and are saved as each TU finishes. New
+  options: --timeout N (default 230), --reverse, --partial PATH, --tus-file F (reads src paths directly, so TUs newer
+  than equiv.json are included).
+  Cause of the stall: a timed-out harness left CL/link grandchildren holding the capture pipe, so communicate()
+  blocked. The in-order ex.map then held back every later result: the first run saved 2 TUs in 90 minutes.
+- tools/scorebisect.py: SCOREBISECT_TIMEOUT env var (default 230 s; 900 was needed today). This is my change, and
+  it is safe to commit.
+- harness/frontend/screens/C_vt_003AC014.drv.cpp: NOT my change. It was already modified when this session
+  started (git status). Leave it to its owner.
+
+scores.tsv status: build/reports/scores.tsv is a merged table built by build/agent_esc457/mergescores.py. It holds
+fresh scores for 93 TUs (partB.json, partC.json) and 11-03 rows for the other 197 TUs (lowprio TUs included).
+It is not a complete fresh table.
+- The forward run (C, build/agent_esc457/scoreC.log, 44/219 when I stopped, outer timeout 9000 s) is still
+  running in the background. When it ends it rewrites scores.tsv with ONLY its own TUs.
+- After it logs `done`, run `python build/agent_esc457/mergescores.py` to restore the merged table.
+- To finish the remaining TUs: `python build/scoreall.py --jobs 4 --timeout 900 --resume --partial
+  build/agent_esc457/partC.json --tus-file build/agent_esc457/c_tus.txt` (resumes), then mergescores.py again,
+  then `python tools/driftnotes.py`.
+- B's timed-out TUs need a rerun: vehicle/surfaces, traffic/C_vt_003B1188.
+
+New rule (for RULES.md / ltcg-matching.md "esc457". I didn't write these docs, because I was out of turns):
+- Before chasing a driftnotes row, rebuild the TU. A leftover build/harness DLL can be stale even when its
+  mtimes look fresh (0x1270D0: 233 stale vs 1 fresh).
+- When scorebisect blames a stand-in commit, build the old stand-in once as a variant. If the old score comes
+  back with the same source and the old conv was DIFF, the note's best doesn't count; record the new score
+  (0x59D20 esc425).
+- scoreall must never pipe harness output (the grandchild pipe stall above).
+
+Scratch files: build/agent_esc457/ (dllscore.py: build-reuse scorer, unreliable, see 0x1270D0; mergescores.py;
+partB/partC.json; aw/ variant; logs). build/scorebisect/ scratch trees can be deleted.
+Files changed: src/hud/awards.cpp (note), tools/scorebisect.py, build/scoreall.py (untracked build/ tool).
+Proposed symbols.csv rows: none. Split corrections: none. Merge items: none.
