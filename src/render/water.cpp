@@ -554,7 +554,7 @@ extern int g_safeAreaLeft;              // 0x004D6B20 (esc62: the names were swa
 extern int g_safeAreaRight;             // 0x004D6B24
 extern int g_safeAreaTop;               // 0x004D6B28
 
-// FUNCTION: 0x00041ec0 (NONMATCHING)
+// FUNCTION: 0x00041ec0 (NONMATCHING; esc466: g_screenWidth/g_safeArea* were undefined in the harness (unresaudit), now defined in harness/render/water.safearea.cpp: no score change, 877; the game computes dx (`0 - (w*0.5 - w*cx) * tapX * 0.05`) and q1..q3/h1..h3 before the oneQuad test and stores (float)w2 at [esp+0x5c] it never seems to read back in the one-quad path)
 // Structure agrees (frame 0x2d8 vs the game's 0x2ec, three separate vertex blocks, locals c0/c1 for the pixel-shader
 // constants, hw converted from the int at each use), but the SSE schedule of the tap set-up differs throughout
 // (score 914, ~490 diff lines): the game computes the tap coordinates in a different order and spills 0x14 more.
@@ -843,15 +843,29 @@ static __forceinline void BloomVert3(float u0, float v0, float u1, float v1, flo
 }
 
 // The view rectangle scaled by `s` as the scissor of the pass.
+// esc466: the game's `fstp [slot]; cvttss2si eax,[slot]` is an inline-asm truncation on a memory float
+// (audio/dspfilter.h TruncSS, esc83), not a cast (a cast calls _ftol2 on the x87 value).
+#if defined(_M_IX86)
+#pragma warning(push)
+#pragma warning(disable : 4035)
+static inline int BloomTrunc(float f)
+{
+    __asm cvttss2si eax, f
+}
+#pragma warning(pop)
+#else
+static inline int BloomTrunc(float f) { return (int)f; }
+#endif
+
 static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT *r)
 {
-    r->x1 = (int)((float)gm->m_viewport[0] * s);
-    r->x2 = (int)((float)gm->m_viewport[2] * s + r->x1);
-    r->y1 = (int)((float)gm->m_viewport[1] * s);
-    r->y2 = (int)((float)gm->m_viewport[3] * s + r->y1);
+    r->x1 = BloomTrunc((float)gm->m_viewport[0] * s);
+    r->x2 = BloomTrunc((float)gm->m_viewport[2] * s + r->x1);
+    r->y1 = BloomTrunc((float)gm->m_viewport[1] * s);
+    r->y2 = BloomTrunc((float)gm->m_viewport[3] * s + r->y1);
 }
 
-// FUNCTION: 0x0003e520 RenderBloom (NONMATCHING the four scissor conversions: the game computes (float)DWORD * s on the x87 stack, spills it to a float slot and uses cvttss2si [slot] (x1 also kept in a second int slot for the fiadd), ours calls _ftol2; this shifts every later line of the diff. The extent also stops at 0x3f520 while the function runs to 0x3fa16, so the harness window cannot cover the tail (pass-3 trail states, the last SetRenderTarget); tried: float locals, volatile float temp, (int)(float) cast, _mm_cvttss_si32(_mm_load_ss(&volatile t)), inline float->int helper)
+// FUNCTION: 0x0003e520 RenderBloom (NONMATCHING esc466: the four scissor conversions now match the game (`fstp [slot]; cvttss2si eax,[slot]`, the int slot reused for the fiadd) through BloomTrunc, an inline-asm cvttss2si on a memory float (audio/dspfilter.h TruncSS, esc83); the score went 868 -> 933 because the rest of the function is now register-shifted: ours keeps gm in EBX for the whole body where the game re-reads [ebp+8] at four points (0x3E5FC, 0x3E95D, 0x3ED8E, 0x3F389) and uses ESI = 0 / EDI = 1 in pass 1; the harness compares the whole 0x3E520-0x3FA16 extent since 2026-10-11; earlier tries: float locals, volatile float temp, (int)(float) cast, _mm_cvttss_si32(_mm_load_ss(&volatile t)), inline float->int helper)
 // The view's bloom texture, in three screen passes of one big triangle each:
 //   1. scene m_blurSurfaces[0] (+0x890) -> +0x8A8 (320x240): pixel shader +0x498 sums four taps each minus the
 //      threshold c1 = 0.75 (a bright pass), vertex shader +0x48C, half-size scissor;

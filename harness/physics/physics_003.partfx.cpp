@@ -24,3 +24,6 @@ CVec4 CPartFxEnd::PartAnchor(bool wide, unsigned char fromModel)
     g_paFp();
     return g_paVec;
 }
+// esc466: the return slot comes out in ESI here (game: on the stack, ret 8). Tried without effect: the real body
+// (src/physics/physics_002.cpp) instead of this stand-in (slot in EBX, 911 -> 976), a second caller with an
+// aligned CVec4 local reached through a data pointer.

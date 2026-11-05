@@ -3740,12 +3740,15 @@ extern CVec4 g_contactScratch;                                      // 0x005A62D
 // 0x00107950 (ten stack arguments, caller-pop; src/traffic/C_vt_003B1188.cpp). Only for +0x20C == 1 with 0x4A52B2 set.
 bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *point, CVec4 *normal, void *surf,
                          CVec4 *a, CVec4 *b, CVec4 *push);
-static const char g_4A52B2 = 0;         // 0x004A52B2 (.data byte, 0 in the image; no writer checked)
+// 0x004A52B2 (.data byte, 0 in the image; no writer checked). esc466: a plain global, not `static const`: the
+// game tests it at run time, and a constant 0 deleted the whole BoxContactTriangles branch.
+char g_4A52B2 = 0;
 // .data read by 0x109EA0, 0 in the image, dumped from the running original (mvploop51 o3).
 static const float g_contactSlideImpulse = 1440000.0f;     // 0x005A538C
 static const float g_contactRestSpin = 0.09f;              // 0x005A3A94
+extern CVec4 g_gravity4;                                    // 0x0040A8A0 (0, -20, 0, 0), .data
 
-// FUNCTION: 0x00109ea0 ?Func_109EA0@CVtCar@@ (NONMATCHING draft from the disassembly, harness-visible since p563; this=ECX; esc183: VelocityAt .v form 956 -> 949)
+// FUNCTION: 0x00109ea0 ?Func_109EA0@CVtCar@@ (NONMATCHING draft from the disassembly, harness-visible since p563; this=ECX; esc183: VelocityAt .v form 956 -> 949; esc466 888 -> 187: real SetupPairFromBody 0x10AAD0 linked (harness playercarrumble.setuppair.cpp; it returns the hit flag in AL) instead of the inlined copy, 0x4A52B2 a plain global (a `static const` 0 deleted the BoxContactTriangles branch), the 0x140-byte pair buffer of the game's 0x174 frame, the friction part as vector code (Vec4Add(v, g_gravity4), Vec4Sub(t, n * d) * mass * -0.6f, LengthSq per arm, xyz stores of `vel * k`, `w *= k` / `w.v = (w * k).v` where the game inlines), +0x215 re-read per test, out-of-line `n.Dot(row)` (game: row in EAX, n in ECX) with the matrix re-read per row and maths.h Abs (x87 fabs through the slot); left: the game re-reads v and spills j to [esp+0xc] across the Func_106720/ApplyForce calls where ours keeps them in XMM6/XMM4, the game parks the driven arm (t = v, al = 1) after the impulse code, imp/push slots 0x20/0x30 swapped, the SetupPairFromBody result copies scheduled later in ours (tried: `!=` chain inverted, imp declared first: no change))
 // Body contact of a car against its gathered triangle list (+0x200): SetupPairFromBody + BuildContactManifold
 // (0x10AAD0; its AL result is the hit flag +0x212) fill the contact point +0x160, normal +0x170, surface +0x190,
 // +0x140/+0x1A0/+0x1B0/+0x214 and the push-out. A hit applies the restitution impulse of 0x106720 (e = +0x1F8) at
@@ -3769,28 +3772,16 @@ void CVtCar::Func_109EA0()
                                                     &CarAt<CVec4>(c, 0x170), c + 0x190, &CarAt<CVec4>(c, 0x1A0),
                                                     &CarAt<CVec4>(c, 0x1B0), &push);
     } else {
-        __declspec(align(16)) char buf[0x240];
-        CCollisionPair *pair = (CCollisionPair *)buf;
-        CCollisionBody *body = (CCollisionBody *)c;
-        pair->hullA = body->hull;
-        pair->matrixA = *body->matrix;
-        pair->prevMatrixA = body->prevMatrix;
-        pair->dataB = body->shapeData;
-        pair->hullB = (CHull *)body->shape;
-        if (!body->fixedAxis)
-            pair->axis = -body->matrix->row[2];
-        else
-            pair->axis = body->axis;
-        pair->fixedAxis = body->fixedAxis;
-        CarAt<char>(c, 0x212) = BuildContactManifold(pair, &g_contactScratch);
-        CarAt<CVec4>(c, 0x140) = CarAt<CVec4>(buf, 0x100);
+        __declspec(align(16)) char buf[0x140];      // esc466: the game's frame (0x174) holds only 0x140 bytes here
+        CarAt<char>(c, 0x212) = SetupPairFromBody((CCollisionPair *)buf, (CCollisionBody *)c);
+        CarAt<CVec4>(c, 0x140).v = CarAt<CVec4>(buf, 0x100).v;
         CarAt<char>(c, 0x214) = CarAt<char>(buf, 0x111);
-        CarAt<CVec4>(c, 0x160) = CarAt<CVec4>(buf, 0xB0);
-        CarAt<CVec4>(c, 0x170) = CarAt<CVec4>(buf, 0xC0);
+        CarAt<CVec4>(c, 0x160).v = CarAt<CVec4>(buf, 0xB0).v;
+        CarAt<CVec4>(c, 0x170).v = CarAt<CVec4>(buf, 0xC0).v;
         CarAt<short>(c, 0x190) = CarAt<short>(buf, 0xE0);
-        CarAt<CVec4>(c, 0x1A0) = CarAt<CVec4>(buf, 0x120);
-        CarAt<CVec4>(c, 0x1B0) = CarAt<CVec4>(buf, 0x130);
-        push = CarAt<CVec4>(buf, 0xD0);
+        CarAt<CVec4>(c, 0x1A0).v = CarAt<CVec4>(buf, 0x120).v;
+        CarAt<CVec4>(c, 0x1B0).v = CarAt<CVec4>(buf, 0x130).v;
+        push.v = CarAt<CVec4>(buf, 0xD0).v;
     }
     if (!CarAt<char>(c, 0x212)) {
         CarAt<int>(c, 0x198) = 0;
@@ -3810,68 +3801,66 @@ void CVtCar::Func_109EA0()
     } else {
         CarAt<float>(c, 0x194) = 0.0f;
     }
-    char st = CarAt<char>(c, 0x215);
-    bool driven = st == 1 || st == 2 || st == 3;
-    CVec4 t = v;
-    if (!driven) {
-        t.x += 0.0f; t.y += -20.0f; t.z += 0.0f; t.w += 0.0f;      // g_40A8A0 gravity (0, -20, 0, 0)
-    }
-    float d = t.x * n.x + t.y * n.y + t.z * n.z;
-    float mass = CarAt<float>(c, 0x1F0);
-    CVec4 f;
-    f.x = (t.x - n.x * d) * mass * -0.6f;
-    f.y = (t.y - n.y * d) * mass * -0.6f;
-    f.z = (t.z - n.z * d) * mass * -0.6f;
-    f.w = (t.w - n.w * d) * mass * -0.6f;
-    float fl = f.x * f.x + f.y * f.y + f.z * f.z;      // LengthSq 0x38BC0 (xyz)
-    float damp;
-    bool impulse;
-    if (driven) {
-        impulse = fl > 1.0f;
-        damp = 0.95f;
+    // esc466: vector code as the game's (addps gravity, operator*(float) splats, LengthSq 0x38BC0 per arm,
+    // xyz-only stores of a scaled velocity, operator*= on the spin).
+    bool driven;
+    CVec4 t;
+    if (CarAt<char>(c, 0x215) == 1 || CarAt<char>(c, 0x215) == 2 || CarAt<char>(c, 0x215) == 3) {
+        t.v = v.v;
+        driven = true;
     } else {
-        impulse = fl > g_contactSlideImpulse;
-        if (st == 6)
-            damp = 0.7f;
-        else if (st == 7)
-            damp = CarAt<char>(c, 0x2BA) == 2 ? 0.6f : 0.9f;
-        else
-            damp = 0.875f;
+        t = Vec4Add(v, g_gravity4);
+        driven = false;
     }
-    if (impulse) {
+    float d = t.Dot(n);
+    CVec4 f = Vec4Sub(t, n * d) * CarAt<float>(c, 0x1F0) * -0.6f;
+    CVec4 &vel = CarAt<CVec4>(c, 0xB0);
+    if (driven) {
+        if (LengthSq(f) > 1.0f) {
+            ((CCarEntity *)c)->ApplyImpulse(f, point);
+        } else {
+            float k = 0.95f;
+            CVec4 s = vel * k;
+            vel.x = s.x; vel.y = s.y; vel.z = s.z;
+            vel.w *= k;
+        }
+    } else if (LengthSq(f) > g_contactSlideImpulse) {
         ((CCarEntity *)c)->ApplyImpulse(f, point);
     } else {
-        CarAt<float>(c, 0xB0) *= damp;
-        CarAt<float>(c, 0xB4) *= damp;
-        CarAt<float>(c, 0xB8) *= damp;
-        CarAt<float>(c, 0xBC) *= damp;
+        float k;
+        if (CarAt<char>(c, 0x215) == 6)
+            k = 0.7f;
+        else if (CarAt<char>(c, 0x215) == 7)
+            k = CarAt<char>(c, 0x2BA) == 2 ? 0.6f : 0.9f;
+        else
+            k = 0.875f;
+        CVec4 s = vel * k;
+        vel.x = s.x; vel.y = s.y; vel.z = s.z;
+        vel.w *= k;
     }
     CVec4 &w = CarAt<CVec4>(c, 0xE0);
-    w.x *= 0.99f; w.y *= 0.99f; w.z *= 0.99f; w.w *= 0.99f;
-    if (st == 6 || st == 7) {
-        w.x *= 0.95f; w.y *= 0.95f; w.z *= 0.95f; w.w *= 0.95f;
-        CarAt<float>(c, 0xB0) *= 0.95f;
-        CarAt<float>(c, 0xB4) *= 0.95f;
-        CarAt<float>(c, 0xB8) *= 0.95f;
+    w *= 0.99f;
+    if (CarAt<char>(c, 0x215) == 6 || CarAt<char>(c, 0x215) == 7) {
+        float k = 0.95f;
+        w.v = (w * k).v;
+        CVec4 s = vel * k;
+        vel.x = s.x; vel.y = s.y; vel.z = s.z;
     }
-    if (1.0f > CarAt<float>(c, 0xBC)) {
-        const CMatrix *m = CarAt<CMatrix *>(c, 0x204);
-        if (fabsf(MvpDot3(m->row[1], n)) > 0.99f || fabsf(MvpDot3(m->row[2], n)) > 0.99f
-            || fabsf(MvpDot3(m->row[0], n)) > 0.99f) {
-            w.x *= 0.5f; w.y *= 0.5f; w.z *= 0.5f; w.w *= 0.5f;
-            if (0.3f > CarAt<float>(c, 0xBC)) {
-                const CVec4 &av = CarAt<CVec4>(c, 0xD0);
-                if (g_contactRestSpin > av.x * av.x + av.y * av.y + av.z * av.z)
+    if (1.0f > vel.w) {
+        if (Abs(n.Dot(CarAt<CMatrix *>(c, 0x204)->row[1])) > 0.99f
+            || Abs(n.Dot(CarAt<CMatrix *>(c, 0x204)->row[2])) > 0.99f
+            || Abs(n.Dot(CarAt<CMatrix *>(c, 0x204)->row[0])) > 0.99f) {
+            w *= 0.5f;
+            if (0.3f > vel.w) {
+                if (g_contactRestSpin > LengthSq(CarAt<CVec4>(c, 0xD0)))
                     CarAt<char>(c, 0x20E) = 1;
             }
         }
     }
-    if (1.0f > CarAt<float>(c, 0xBC)) {
-        w.x *= 0.9f; w.y *= 0.9f; w.z *= 0.9f; w.w *= 0.9f;
-    }
-    CarAt<CVec4>(c, 0x180) = push;
-    CVec4 &po = CarAt<CVec4>(c, 0x130);
-    po.x += push.x; po.y += push.y; po.z += push.z; po.w += push.w;
+    if (1.0f > vel.w)
+        w *= 0.9f;
+    CarAt<CVec4>(c, 0x180).v = push.v;
+    CarAt<CVec4>(c, 0x130) += push;
     CarAt<int>(c, 0x198) = 1;
 }
 

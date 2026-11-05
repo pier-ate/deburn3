@@ -86,8 +86,9 @@ float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4
 bool GenerateContacts(CCollisionPair *pair);
 // 0x0010A9D0: pair and flag on the stack, body A in EDX, body B in ECX.
 bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *a, CCollisionBody *b);
-// 0x0010AAD0: pair in EAX, body in ECX.
-void SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body);
+// 0x0010AAD0: pair in EAX, body in ECX. Returns BuildContactManifold's hit flag (AL; 0x109EA0 stores it
+// at car +0x212, esc466).
+bool SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body);
 
 // Appends the edges of `hull` whose endpoints both lie on the positive side of `axis` (using the
 // transformed vertices `xv`) to `out` (0x0010B210: axis in EAX, count in ESI, 3 stack arguments).

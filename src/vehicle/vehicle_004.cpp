@@ -153,7 +153,7 @@ bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *a, CCollisionBod
 }
 
 // FUNCTION: 0x0010aad0
-void SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body)
+bool SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body)
 {
     pair->hullA = body->hull;
     pair->matrixA = *body->matrix;
@@ -165,7 +165,7 @@ void SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body)
     else
         pair->axis = body->axis;
     pair->fixedAxis = body->fixedAxis;
-    BuildContactManifold(pair, &g_contactScratch);
+    return BuildContactManifold(pair, &g_contactScratch);
 }
 
 // FUNCTION: 0x0010abc0

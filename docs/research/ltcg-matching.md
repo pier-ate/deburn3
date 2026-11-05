@@ -11922,4 +11922,38 @@ Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
   rows at [ecx-0x20]..[ecx+0x10]); starting src there and copying from `src - 0x20` reproduces it (198 -> 187).
   The game also re-reads the list head (+0x200) for every statement (RUMBLE_HEAD/RUMBLE_TAIL macros), 867 -> 641.
 
+## esc466: constant stand-ins for .data flags, open-coded MATCH callees, asm truncation (2026-11-05)
+
+- **A `.data` flag must stay a variable.** Func_109EA0 0x109EA0 (vehicle/playercarrumble) declared the byte at
+  0x4A52B2 as `static const char g_4A52B2 = 0;` (its image value). The game tests it at run time
+  (`mov cl,[0x4A52B2]; test cl,cl; je`) before a 10-argument call to BoxContactTriangles 0x107950; with the
+  constant the compiler deleted the call, its 0x28 bytes of pushes and the join re-read of +0x212. As a plain
+  `char g_4A52B2 = 0;` the block is back. Grep for `static const` stand-ins of .data addresses before chasing a
+  diff that is missing a whole block (it is also a behaviour difference if anything writes the flag).
+- **Open-coded MATCH callee.** The same draft inlined SetupPairFromBody 0x10AAD0 (MATCH in vehicle_004.cpp) by
+  hand; the game calls it (pair=EAX, body=ECX) and stores its AL at +0x212. It returns BuildContactManifold's
+  flag, so the declaration in vehicle/collisionhull.h is now `bool` (vehicle_004 still matches, the code is the
+  same). The real body is linked through harness/vehicle/playercarrumble.setuppair.cpp. The pair buffer is 0x140
+  bytes (the game's frame is 0x174; 0x240 made ours 0x274).
+- **Friction part as vector code** (esc461 again): `Vec4Add(v, g_gravity4)` (a movaps-loaded .data CVec4),
+  `Vec4Sub(t, n * d) * mass * -0.6f`, LengthSq 0x38BC0 called in each arm, `CVec4 s = vel * k; vel.x = s.x; ..`
+  for the xyz-only stores, `vel.w *= k` separately, and the spin scaled by `w *= k` (0.99 inline, 0.5/0.9 out of
+  line at 0x115C0 as in the game) or `w.v = (w * k).v` where the game inlines and ours called. +0x215 is re-read at
+  each test in the game, so no `st` local. 888 -> 187.
+- **Out-of-line Dot argument order.** The game's `mov eax,[esi+0x204]; add eax,0x10; mov ecx,ebx; call 0x13C60`
+  is `n.Dot(m->row[1])` with `n` the object (ECX) and the matrix re-read per row, not `m->row[1].Dot(n)` with a
+  cached `m`; the x87 `fld [slot]; fabs; fstp [slot]` before `comiss` is maths.h Abs, not fabsf.
+- **Left in 0x109EA0** (permuter material): the game re-reads `v` from its slot and spills `j` to [esp+0xc]
+  across Func_106720/ApplyForce where ours keeps them in XMM6/XMM4 (xmmclobber shows no clobber-set difference:
+  ApplyForce uses XMM0-3 in both), the driven arm placed after the impulse code, imp/push slot order.
+- **TruncSS in RenderBloom 0x3E520.** The scissor rectangle is `fild [dw]; (fadd 2^32); fmul [s]; fstp [slot];
+  cvttss2si eax,[slot]`. A TU-local copy of audio/dspfilter.h's asm TruncSS (esc83) gives exactly that, with the
+  int slot reused for the next `fiadd`; casts and SSE intrinsics give `_ftol2`. The rest of the function then
+  re-homes (gm in EBX all through, the game re-reads [ebp+8] at 4 points), so the score went 868 -> 933 with
+  the conversions exact. Kept, as the game's form.
+- **DrawOverlay 0x131F60** (physics_003): the target's convention had drifted to dbg in EAX (ret 4; the note said
+  stack params matched). `CONV_STACK(dbg); CONV_STACK(matrix);` restores this=ECX + 2 pushed (913 -> 911). The
+  PartAnchor 0x128C30 stand-in takes its hidden return slot in ESI (game: pushed, ret 8); the real body linked
+  instead gives EBX (976) and an extra aligned caller changes nothing. Open.
+
 
