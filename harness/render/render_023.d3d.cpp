@@ -3,6 +3,16 @@
 #include "render/d3d.standins.cpp"
 #include "common/pin.h"
 
+// D3DDevice_GetBackBuffer2, expanded at 0x47453 in DrawScreenBlur (device +0x1A14, AddRef, no null
+// test); the same body as water.d3d.cpp's (esc495).
+__forceinline D3DSurface *WINAPI D3DDevice_GetBackBuffer2(INT index)
+{
+    D3DSurface *s = ((D3DSurface **)((char *)D3D__pDevice + 0x1A14))[index];
+    AddRefSurface(s);
+    return s;
+}
+void *volatile g_pinBackBuffer23 = (void *)&D3DDevice_GetBackBuffer2;
+
 static void (*volatile g_blurRelFp)();
 
 // 0x34C8A0 D3DResource_Release (stdcall, opaque).

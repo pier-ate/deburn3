@@ -13006,3 +13006,45 @@ function by map name).
    0x13CA0 (cdecl, asm). So the esc471 callee-register lever does not apply; ours homes this=EBX, f=ESI,
    tbl=EAX->EDI against the game's this=EAX->EDI, fx=[ebp+8]->EBX, surf=ESI.
 
+## esc495: a late register write decides EAX-copied entries; flag-threaded else placement; folded literals (2026-11-06)
+
+Report build/reports/esc495.txt; scratch build/agent_esc495/ (a20.sh / r23.sh / fe3d.sh: one harness build of
+the TU with `--show --only <va>` into a numbered file).
+
+1. **DrawScreenBlur 0x461C0: the entry convention came from a mis-identified d3d8ltcg helper (behaviour fix).**
+   The game takes p in EAX and copies it (`push ebx; push esi; push edi; mov edi,eax`, 0x461EB); ours took p
+   directly in EDI and never saved EDI. R3 says a callee-saved param arrives directly only if the body never
+   writes that register, and the game's first 1300 instructions do not: the write is at the very end, the
+   expanded AddRef of the source surface, `mov edi,[esi]; push 0; inc edi; push ..; mov [esi],edi` (0x47481).
+   The read before it is `mov esi,[edx+0x1A14]` (0x47459) with no null test: D3DDevice_GetBackBuffer2(0)
+   (water.d3d.cpp's body), not GetRenderTarget2 (device +0x1A04, null-tested). With GetBackBuffer2(0) in the
+   source (and the stand-in in harness/render/render_023.d3d.cpp) conv is SAME, the frame is the game's 0x184
+   and the prologue matches; 1702 -> 1643. Moving `hw/hh` to the top gives the game's order up to +0x53 (1559);
+   `CVec2 c(p[4], p[5]); c.x *= w; c.y *= h;` 1556 (`*(CVec2 *)&p[4] * CVec2(w, h)` with s as a CVec2 copy: 1691).
+   Lesson: when the game copies a param into a callee-saved register and ours does not, list the game's writes
+   to that register over the WHOLE extent (xbedis caps the count: disassemble the tail separately); a late
+   write in an expanded library helper is a lead on what the helper is.
+2. **Func_154A70 0x154A70 192 -> 74.** The game's two 64-bit id tests both `je` forward to the "stopped" block,
+   which sits after the shutdown block's `ret 4` and falls into the switch; `if (!t || !IsQuiet(t)) {..} else
+   {stopped}` (and the negation, and a goto: esc424) let VC fall into the stopped block from the last test.
+   Threading through a flag puts it where the game has it: `bool quiet = false; if (t && IsQuiet(t)) quiet =
+   true; if (!quiet) {..} else {..}` (103). Then: `if (stopped == true)` (`cmp al,1; jne`), a `CAudioStream *s =
+   m_streamObj2` local for IsLoading + LoadBank (the game's `mov edi,[ebp+0x5E0]; mov eax,edi`) with the unsigned
+   CountKind1 compare (`ja`), byte `& 0x80` tests for `test al,al; js/jns` (esc125's rule), except where a
+   `m_flags618 |= 0x80` follows: there `& 0x80` CSEs the constant into EBX (`mov ebx,0x80; test bl,al`) and
+   `MP_RAW(signed char, 0x618) & (signed char)0x80` (constant 0xFFFFFF80) gives `js` (69). The pick written
+   into the store (`m_600 = m_608 + order % range; if (old == m_600)`) gives the game's `lea eax,[edx+esi]`;
+   Func_1554A0 declared (path, b, a) gives the game's EDX-before-ECX set-up (R9; 0x1554A0 stays MATCH).
+   Left: g_musicFlowTarget and the HUD-loop count are loaded into EAX where the game uses ECX (12 regalloc
+   rows); `mov eax,[abs]` is one byte shorter than `mov ecx,[abs]`, so every later jump is one byte off (46
+   operand rows, the score went 69 -> 76 with the lea fix only because the lea re-aligned them). No change from:
+   a member `IsQuiet()` (this=ECX), a 64-bit id local, a pointer + count-down loop, `__asm mov ecx,this`.
+3. **DrawGlobe 0xF31E0: a literal folded where the game multiplies twice.** constset listed 0.00042916,
+   0.00274662 and 0.00549325 as ours-only and 180.0 / 28.125 as game-only: VC folds `x * 180.0f * 1.5259022e-05f`
+   into `x * 0.0027466` (even with the literal in a float local: constant propagation folds it too); the game
+   loads 1/65535 once into XMM1 (0xF32D4) and multiplies by 180/360 first. Reading it from the .rdata object
+   (`extern const float g_k3B1EBC`, defined in the TU's .nogl consts file) keeps the multiplies: 2524 -> 2514.
+4. **DrawGradientQuads 0x5CA10 not changed.** Its third register param is still forced to the stack by R11
+   from PromptDrawA 0x5AC20's CVec2 locals (esc477); the game's PromptDrawA must build them in inline helpers
+   (R11's source rule), which is a PromptDrawA rewrite (937) worth one batch of its own.
+

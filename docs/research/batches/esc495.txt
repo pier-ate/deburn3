@@ -1,0 +1,40 @@
+esc495 report (escalation: 0x461C0, 0x5CA10, 0x154A70, 0xF31E0)
+
+va | status | score before -> after | note
+0x154A70 | NONMATCHING | 192 -> 74 | the quiet test as a flag (the stopped block now laid out after the shutdown block, both id tests `je` forward like the game), `stopped == true`, a stream local in case 5 + unsigned CountKind1, byte `& 0x80` tests (js/jns; `& (signed char)0x80` where a `|= 0x80` follows), pick written into the 0x600 store (lea), Func_1554A0 declared (path, b, a) (0x1554A0 stays MATCH). Left: g_musicFlowTarget / the HUD-loop count in EAX where the game has ECX (12 regalloc rows; the 1-byte shorter mov eax,[abs] shifts all later jumps: 46 operand rows)
+0x461C0 | NONMATCHING | 1702 -> 1556 | BEHAVIOUR FIX (below); conv now SAME (EAX copied to EDI), frame 0x184 = game, prologue matches to +0x53 (hw/hh first); c as `c(p[4],p[5]); c.x *= w; c.y *= h`. Left: tap operator scheduling + clamp/store order (621 moved)
+0xF31E0 | NONMATCHING | 2524 -> 2514 | 1/65535 read from .rdata object g_k3B1EBC: the literal folded `pitch*180*k` / `yaw*360*k` into constants the game's pool lacks (constset)
+0x5CA10 | NONMATCHING | 898 -> 898 | not changed: R11 from PromptDrawA 0x5AC20's CVec2 locals still forces the third register param to the stack; needs a PromptDrawA rewrite (its CVec2 objects built in inline helpers), a batch of its own
+
+Counts: 0 matched / 4 attempted / 4 assigned. No MATCH lost (per-function compare against build/agent_esc495/progress_before.json for audio_020 42/42, render_023 1/1, fe3d 5/5).
+
+Behaviour fixes
+- 0x461C0 DrawScreenBlur: the blur's source surface is the BACK BUFFER, D3DDevice_GetBackBuffer2(0) (game 0x47453: `mov edx,[D3D__pDevice]; mov esi,[edx+0x1A14]`, AddRef with no null test, 0x47459..0x4748B), not D3DDevice_GetRenderTarget2 (device +0x1A04, null-tested). src/render/render_023.cpp now calls GetBackBuffer2(0).
+
+New rules (docs/RULES.md esc495 bullet; ltcg-matching.md section "esc495")
+- A param the game receives in EAX and copies into a callee-saved register while ours takes it there directly: look for a LATE write of that register in the game (xbedis caps the instruction count: disassemble the tail separately). Here an expanded d3d8ltcg AddRef (`mov edi,[esi]; inc edi; mov [esi],edi`) identified the wrong helper (GetBackBuffer2 vs GetRenderTarget2).
+- Id tests that `je` forward to an else block placed after the then-block's return = a flag (`quiet = false; if (t && Is(t)) quiet = true; if (!quiet) {..} else {..}`), not `if (!t || !Is(t))`.
+- `& 0x80` byte test (js/jns) CSEs the 0x80 into EBX when a `|= 0x80` follows; `& (signed char)0x80` keeps `test al,al; js`.
+- `x * 180.0f * k` with k a literal or a float local folds to one constant: read k from its g_k<addr> .rdata object.
+
+Merge items (shared headers; layout-preserving)
+- include/core/rdataconst.h: + `extern const float g_k3B1EBC;` (0x003B1EBC, 1/65535). The final link / ltcgfull must define or alias it like the other g_k names (mvplink.resolve placeholder names; tools/datadefs.py is another agent's file, so not touched).
+- include/audio/musicplayerdata.h: CMusicPlayerImpl::Func_1554A0 parameter order (int *b, char *path, int *a) -> (char *path, int *b, int *a); only users are src/audio/audio_020.cpp and harness/audio/audio_020.drv.cpp (both updated); 0x1554A0 stays MATCH.
+
+Split corrections: none.
+
+Proposed config/symbols.csv rows: none new (0x461C0, 0x154A70, 0xF31E0, 0x5CA10 already named in src; check 0x3B1EBC is not a `func` row: it is data, g_k3B1EBC, a float pool constant).
+
+Permuter candidates
+- 0x154A70 (74): only the EAX/ECX choice for two loads is left; a permuter run might find the form.
+
+Files changed
+- src/audio/audio_020.cpp (0x154A70 body + annotation, Func_1554A0 parameter order)
+- include/audio/musicplayerdata.h (Func_1554A0 declaration)
+- harness/audio/audio_020.drv.cpp (Func_1554A0 call argument order)
+- src/render/render_023.cpp (0x461C0: GetBackBuffer2(0), hw/hh first, c form, annotation)
+- harness/render/render_023.d3d.cpp (D3DDevice_GetBackBuffer2 stand-in, water.d3d.cpp's body)
+- src/frontend/render/fe3d.cpp (g_k3B1EBC, annotation)
+- include/core/rdataconst.h (g_k3B1EBC declaration)
+- harness/frontend/render/fe3d.consts.nogl.cpp (g_k3B1EBC definition)
+- docs/RULES.md (esc495 bullet), docs/research/ltcg-matching.md (section esc495)

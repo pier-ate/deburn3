@@ -92,7 +92,7 @@ static __forceinline void SetClampedBlurTap(SScreenBlurVertex *v, int i, const C
     *(CVec2 *)v[3].t[i] = e;
 }
 
-// FUNCTION: 0x000461c0 (NONMATCHING esc475 3015 -> ~1700: rewritten as 0x474D0's form (four unrolled CVec2 taps, BlurSub outer subtraction, 16-aligned stack constant arrays, safe rect as scalars in the game's order, hw/hh ints computed up front, c from re-read widths); left: p arrives in EDI directly here (game EAX copied to EDI, push esi/edi at entry), frame 0x178 vs 0x184, clamp/store scheduling (592 moved); tried: Mvp_BlurSafeRect array (1697, same))
+// FUNCTION: 0x000461c0 (NONMATCHING esc495 1702 -> 1556: behaviour fix, the source surface is the back buffer (D3DDevice_GetBackBuffer2(0): device +0x1A14 with no null test, 0x47459), not GetRenderTarget2 (+0x1A04, null-tested); its AddRef keeps the count in EDI (`mov edi,[esi]; inc edi; mov [esi],edi`), so EDI is written and p now arrives in EAX copied to EDI (conv SAME, frame 0x184 = the game's); hw/hh computed first (the game's prologue order up to +0x53); c built as `c(p[4], p[5]); c.x *= w; c.y *= h` (1559 -> 1556); left: the first tap's operator scheduling (the game computes both components of `c - (l,t)` before `* s`, ours interleaves x/y) and the clamp/store order (621 moved); tried: `*(CVec2 *)&p[4] * CVec2(w, h)` and s as a CVec2 copy (1691); esc475 3015 -> ~1700: rewritten as 0x474D0's form (four unrolled CVec2 taps, BlurSub outer subtraction, 16-aligned stack constant arrays, safe rect as scalars in the game's order, hw/hh ints computed up front, c from re-read widths); left: p arrives in EDI directly here (game EAX copied to EDI, push esi/edi at entry), frame 0x178 vs 0x184, clamp/store scheduling (592 moved); tried: Mvp_BlurSafeRect array (1697, same))
 // First speed-blur pass (EntityMgr_Prepare 0x1AE68E, params = the view's blur block in EAX): the
 // current render target (the back buffer after the view composite) -> the half-size target
 // gm+0x8A8 (no depth), SetScreenBlurStates, PS gm+0x474 (average of the four taps; lerps by
@@ -102,16 +102,18 @@ static __forceinline void SetClampedBlurTap(SScreenBlurVertex *v, int i, const C
 void DrawScreenBlur(const float *p)
 {
     char *gm = (char *)&g_graphicsManager;
+    int hw = Mvp_GmInt(0x4F8) / 2, hh = Mvp_GmInt(0x4FC) / 2;
     // the safe area, in the game's order (right first; the y margin stays on the x87 stack)
     float right = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
     float left = (float)Mvp_GmInt(0x9B0);
     float ym = (float)Mvp_GmInt(0x9B8);
     float top = (float)(DWORD)Mvp_GmInt(0x604) + ym;
     float bottom = (float)(DWORD)Mvp_GmInt(0x60C) - ym;
-    int hw = Mvp_GmInt(0x4F8) / 2, hh = Mvp_GmInt(0x4FC) / 2;
     DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
-    CVec2 c(p[4] * (float)Mvp_GmInt(0x4F8), p[5] * (float)Mvp_GmInt(0x4FC));
+    CVec2 c(p[4], p[5]);
     CVec2 s(p[6], p[7]);
+    c.x *= (float)Mvp_GmInt(0x4F8);
+    c.y *= (float)Mvp_GmInt(0x4FC);
     SScreenBlurVertex v[4];
     SetClampedBlurTap(v, 0, c, left, top, right, bottom, s);
     s.x = (float)pow((double)s.x, -1.25);
@@ -135,7 +137,8 @@ void DrawScreenBlur(const float *p)
     D3DDevice_SetPixelShaderConstant(0, c0, 1);
     D3DDevice_SetPixelShaderConstant(1, c1, 1);
     D3DDevice_SetPixelShaderConstant(2, c2, 1);
-    D3DSurface *src = D3DDevice_GetRenderTarget2();
+    // the back buffer (device +0x1A14, no null test: 0x47453), not GetRenderTarget2's +0x1A04 (esc495)
+    D3DSurface *src = D3DDevice_GetBackBuffer2(0);
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x8A8), NULL);
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = src;

@@ -175,7 +175,7 @@ static __forceinline void FlushGlobeStrip(int prim, int count)
     RwXbDrawWithState(prim, count, (int)g_globeMesh->quad, 0x20);
 }
 
-// FUNCTION: 0x000f31e0 ?DrawGlobe@@YAXPAUCFeSpriteDef@@PAX@Z (NONMATCHING esc433: latScale = `0.0f - latK` with the product named first (one expression folded to * -1.1428572f), 2535 -> 2524; first full body, 2093 instructions = the game's count; frame 0x364 vs the game's 0x374, ctx in EBX (game EDI, with the zero kept in EBX), the per-vertex 16-byte temporaries pack differently (the game's `d` slots differ per loop), the game inlines Flush2D at the tail (ours calls it), scalar set-up scheduled differently; tried: function-scope shared temps (GlobeTemps q/p/s/r: frame 0x434 -> 0x364), cA/cB block-scoped and cC = t.r (no change), CVec4 assignment copies)
+// FUNCTION: 0x000f31e0 ?DrawGlobe@@YAXPAUCFeSpriteDef@@PAX@Z (NONMATCHING esc495 2524 -> 2514: 1/65535 read from the .rdata object g_k3B1EBC (constset: the literal, even through a float local, folded `pitch * 180 * k` / `yaw * 360 * k` into 0.0027466 / 0.0054932, which the game's pool lacks; the game keeps k in XMM1 from 0xF32D4); ours has ~100 fewer instructions than the game in this build (1997 vs 2094); esc433: latScale = `0.0f - latK` with the product named first (one expression folded to * -1.1428572f), 2535 -> 2524; first full body, 2093 instructions = the game's count; frame 0x364 vs the game's 0x374, ctx in EBX (game EDI, with the zero kept in EBX), the per-vertex 16-byte temporaries pack differently (the game's `d` slots differ per loop), the game inlines Flush2D at the tail (ours calls it), scalar set-up scheduled differently; tried: function-scope shared temps (GlobeTemps q/p/s/r: frame 0x434 -> 0x364), cA/cB block-scoped and cC = t.r (no change), CVec4 assignment copies)
 void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
 {
     SGlobeParams *ctx = (SGlobeParams *)ctxp;
@@ -203,11 +203,15 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         colC.Set(t.r);
     }
 
-    float flat = (float)ctx->flat * 1.5259022e-05f;
-    float pitchDeg = (float)ctx->pitch * 1.8e+02f * 1.5259022e-05f;
+    // esc495: the game loads 1/65535 once (XMM1, 0xF32D4) and multiplies by 180/360 first, unfolded;
+    // a literal (or a float local holding it) folds `x * 360 * k` into one constant (0.0054932, not in
+    // the game's pool), so it is read from the .rdata object
+    float k = g_k3B1EBC;
+    float flat = (float)ctx->flat * k;
+    float pitchDeg = (float)ctx->pitch * 1.8e+02f * k;
     float keep = 1.0f - flat;
-    float lon0 = (float)ctx->yaw * 3.6e+02f * 1.5259022e-05f
-               - (float)ctx->spin * 1.5259022e-05f * keep * 28.125f;
+    float lon0 = (float)ctx->yaw * 3.6e+02f * k
+               - (float)ctx->spin * k * keep * 28.125f;
     if (lon0 < 0.0f)
         lon0 += 3.6e+02f;
 

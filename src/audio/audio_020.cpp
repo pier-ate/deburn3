@@ -1259,7 +1259,7 @@ static __forceinline bool IsQuietFlowTarget(const SMusicFlowTarget *t)
     return t->id == 0xBA38E82B9CC11F7Fui64 || t->id == 0xBA38E7C8878337FFui64;
 }
 
-// FUNCTION: 0x00154a70 ?Func_154A70@CMusicPlayerImpl@@QAEXXZ (NONMATCHING esc484 205 -> 192: case 7 calls HandleActive() like cases 1/0xC (the game's three calls of 0x154350 are all here, 0x154DF9/0x154F73/0x154FE1; the draft had it expanded); esc424 212 -> 205: the flow-target id is one 64-bit compare (the game loads both halves before the first cmp), m_useStream arms in the game's order (0x564 arm first). Left: the game places the flow-target "stopped" block AFTER the shutdown block, right before the switch (both id tests `je` forward to it), ours keeps it first; tried: negated condition with the shutdown block in the if (same code), goto to a label after the shutdown block (same), IsQuietFlowTarget helper (kept, same); `(signed char)m_flags618 >= 0` gives jl where the game has js, `!(m_flags618 & 0x80)` CSEs 0x80 into EBX (worse); the 0x154350 conv DIFF line pairs our CSoundHandle::IsActive with the game's HandleActive wrapper)
+// FUNCTION: 0x00154a70 ?Func_154A70@CMusicPlayerImpl@@QAEXXZ (NONMATCHING esc495 192 -> 74: the quiet test is a flag (`quiet = false; if (t && IsQuiet(t)) quiet = true; if (!quiet) {..} else {stopped}`: both id tests now `je` forward to the stopped block placed after the shutdown block, 103), `stopped == true` (cmp al,1), a stream local in case 5 + unsigned CountKind1 (the game's mov edi / mov eax,edi), byte `& 0x80` tests for js/jns (the shutdown one `& (signed char)0x80`, else 0x80 is CSE'd into EBX with the `|= 0x80`), the pick added in the 0x600 store (lea), Func_1554A0 declared (path, b, a) for the game's EDX-before-ECX set-up (0x1554A0 stays MATCH); left: g_musicFlowTarget and the HUD-loop count take EAX where the game has ECX (12 regalloc rows; the 1-byte shorter `mov eax,[abs]` shifts every later jump by one: the 46 operand rows); tried for that: member IsQuiet (this=ECX), a 64-bit id local, a pointer + count-down loop, `__asm mov ecx,this` instead of CONV_STACK_THIS (all no change); esc484 205 -> 192: case 7 calls HandleActive() like cases 1/0xC (the game's three calls of 0x154350 are all here, 0x154DF9/0x154F73/0x154FE1; the draft had it expanded); esc424 212 -> 205: the flow-target id is one 64-bit compare (the game loads both halves before the first cmp), m_useStream arms in the game's order (0x564 arm first). Left: the game places the flow-target "stopped" block AFTER the shutdown block, right before the switch (both id tests `je` forward to it), ours keeps it first; tried: negated condition with the shutdown block in the if (same code), goto to a label after the shutdown block (same), IsQuietFlowTarget helper (kept, same); `(signed char)m_flags618 >= 0` gives jl where the game has js, `!(m_flags618 & 0x80)` CSEs 0x80 into EBX (worse); the 0x154350 conv DIFF line pairs our CSoundHandle::IsActive with the game's HandleActive wrapper)
 // Mode 5 (race music from the EATrax banks: the in-race soundtrack) step of CMusicPlayer::Update, this on the
 // stack. More than one local racer, a replay or a track-flagged event stops the player; with every local racer's
 // HUD hidden the stream is torn down (state 9). Otherwise m_5f4 steps: 0 wait for the stream, 1 resume it, 2/0xB
@@ -1282,7 +1282,10 @@ void CMusicPlayerImpl::Func_154A70()
         stopped = true;
     }
     SMusicFlowTarget *t = g_musicFlowTarget;
-    if (!t || !IsQuietFlowTarget(t)) {
+    bool quiet = false;
+    if (t && IsQuietFlowTarget(t))
+        quiet = true;
+    if (!quiet) {
         bool shutdown = true;
         if (g_numLocalRacers > 0) {
             for (int i = 0; i < g_numLocalRacers; i++)
@@ -1291,7 +1294,7 @@ void CMusicPlayerImpl::Func_154A70()
         }
         if (shutdown) {
             ReleaseHandle();
-            if ((signed char)m_flags618 >= 0) {
+            if (!(MP_RAW(signed char, 0x618) & (signed char)0x80)) {
                 Func_153390();
                 m_flags618 |= 0x80;
             }
@@ -1335,7 +1338,7 @@ void CMusicPlayerImpl::Func_154A70()
         }
     tail:
         m_flags618 &= ~1u;
-        if (stopped) {
+        if (stopped == true) {
             MP_RAW(int, 0x5F4) = 9;
             return;
         }
@@ -1347,13 +1350,16 @@ void CMusicPlayerImpl::Func_154A70()
         m_streamObj2 = g_audioStreamPool.Allocate();
         if (!m_streamObj2)
             return;
-        Func_1554A0(&MP_RAW(int, 0x608), (char *)&m_56c, &MP_RAW(int, 0x60C));
+        Func_1554A0((char *)&m_56c, &MP_RAW(int, 0x608), &MP_RAW(int, 0x60C));
         MP_RAW(int, 0x5F4) = 5;
     case 5:
-        if (!m_streamObj2->IsLoading() && ((CVoiceList *)&g_soundMgr.m_voicePool)->CountKind1() > 0)
-            return;
-        if (!m_streamObj2->LoadBank((const char *)&m_56c))
-            return;
+        {
+            CAudioStream *s = m_streamObj2;
+            if (!s->IsLoading() && (unsigned)((CVoiceList *)&g_soundMgr.m_voicePool)->CountKind1() > 0)
+                return;
+            if (!s->LoadBank((const char *)&m_56c))
+                return;
+        }
         MP_RAW(int, 0x604) = *(int *)((char *)m_streamObj2->m_format + 4);
         if (MP_RAW(int, 0x60C) == 0)
             MP_RAW(int, 0x60C) = MP_RAW(int, 0x604);
@@ -1362,9 +1368,8 @@ void CMusicPlayerImpl::Func_154A70()
             int idx = ((signed char)m_615 + 1) % 0x26;
             int old = MP_RAW(int, 0x600);
             m_615 = (unsigned char)idx;
-            int pick = MP_RAW(int, 0x608) + m_order[(signed char)idx] % range;
-            MP_RAW(int, 0x600) = pick;
-            if (old == pick) {
+            MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + m_order[(signed char)idx] % range;
+            if (old == MP_RAW(int, 0x600)) {
                 idx = ((signed char)idx + 1) % 0x26;
                 m_615 = (unsigned char)idx;
                 MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + m_order[(signed char)idx] % range;
@@ -1401,7 +1406,7 @@ void CMusicPlayerImpl::Func_154A70()
         Func_154270();
         MP_RAW(float, 0x610) = g_rand4A1BE0.Float() * g_k3A7F34 + 60.0f;
         if (!Func_1538D0()) {
-            if ((signed char)m_flags618 >= 0 && (((CMusicPlayer *)this)->IsIdle() || !((CMusicPlayer *)this)->IsReady()))
+            if (!(MP_RAW(unsigned char, 0x618) & 0x80) && (((CMusicPlayer *)this)->IsIdle() || !((CMusicPlayer *)this)->IsReady()))
                 ((CMusicPlayer *)this)->Restart();
             if (MP_RAW(char, 0xD0)) {
                 MP_RAW(int, 0x5F4) = 0xC;
@@ -1420,7 +1425,7 @@ void CMusicPlayerImpl::Func_154A70()
         ReleaseHandle();
         Func_154460();
         Func_1543B0();
-        if ((signed char)m_flags618 < 0) {
+        if (MP_RAW(unsigned char, 0x618) & 0x80) {
             Func_153500();
             m_flags618 &= ~0x80u;
         } else {
@@ -1466,7 +1471,7 @@ void CMusicPlayerImpl::Func_154270()
 // a=EAX/b=EDX.)
 // Picks the bank of the next track: one time in 16 each of the "djwww" and "djgen" banks, one in 16
 // the 0x1551E0 path, otherwise the current track's bank.
-void CMusicPlayerImpl::Func_1554A0(int *b, char *path, int *a)
+void CMusicPlayerImpl::Func_1554A0(char *path, int *b, int *a)
 {
     CONV_STACK_THIS();
     int pick = g_rand4A1BE0.Int() & 0xF;
