@@ -1,0 +1,45 @@
+esc461 report: physics_002 / playercarrumble / water / C_vt_003B1188 / vehicle_004 / world_001 near-misses
+
+Counts: 0 matched / 5 attempted / 9 assigned. Tree is still 3333 matched: progress.py --no-map shows world_001 0/2 and
+C_vt_003B1188 19/28, both unchanged, so no MATCH was lost.
+
+va | status | attempts | score before -> after | note
+0x00107950 | NONMATCHING | 4 | 863 -> 571 | Rewrote the scalar draft in the game's vector forms (.data CVec4 bounds, movaps zero stores, operator+=, Vec4Min/Max asm, operator*(float), asm TransformDirection (result never read) + TransformPoint in the loop, LengthSq, no early return). Harness clip.cpp now links the real ClipPolyAxis/ClipTriangleAabb. Left: the game inlines ClipTriangleAabb and ours calls it (conv verdict); the bounds init is int-copied in ours.
+0x0018A170 | NONMATCHING | 3 | 875 -> 858 | CONV_STACK(vecs): conv now SAME. Tried: two scoped wgt temporaries (865); PI/10 static (folded, no guard).
+0x0012E4D0 | NONMATCHING | 5 (variants v1-v5, not landed) | 248 -> 248 | The EBX conv of the Skin stand-in and of 12D640 cannot be reproduced: any EBX-homed body is stack-passed under the aligned 12E4D0. Best v5 = 247 (not landed: 1 point, unclear stand-in).
+0x00041EC0 | NONMATCHING | 1 | 877 -> 877 | esc435 split of `0 - x*0.05` gives the game's xorps/subss but scored 890: reverted.
+0x0012AD60 | not-attempted | 0 | 530 (re-measured, was ~888) | conv verdict: game this=EBX, ours ECX (PlayEffect, car=EAX)
+0x00122D00 | not-attempted | 0 | 867 | -
+0x00109EA0 | not-attempted | 0 | 888 | constset: ours reads 0.09, 20.0 and 1440000 and the game does not (an inlined callee?)
+0x0003E520 | not-attempted | 0 | 868 | conv SAME
+0x0010B500 | not-attempted | 0 | 874 | BuildContactManifold: the same scalar-draft family as 0x107950. Its note names the 0x40A750/0x40A740 min/max init: apply the esc461 vector rewrite (.data CVec4 globals, Vec4Min/Max asm)
+
+Files changed
+- src/traffic/C_vt_003B1188.cpp: 0x107950 body, extern g_boxClipMin/Max, include vehicle/collisionhull.h, removed MvpXformPt and kBoxClipMin/Max (unused now), note.
+- harness/traffic/C_vt_003B1188.clip.cpp (NEW): g_boxClipMin/Max data plus copies of ClipPolyAxis/ClipTriangleAabb (MATCHing bodies from math_001).
+- src/world/world_001.cpp: CONV_STACK(vecs) in 0x18A170, note.
+- docs/RULES.md: esc461 bullet. docs/research/ltcg-matching.md: "esc461" section.
+- src/render/water.cpp: edited, then reverted to HEAD content.
+
+Behaviour fixes: none.
+
+Merge items
+- harness/traffic/C_vt_003B1188.clip.cpp duplicates math_001's ClipPolyAxis/ClipTriangleAabb (and SlabSide/SlabCross). If math_001's bodies change, re-copy them, or move them into a shared header.
+- New .data globals 0x40A5E0 / 0x40A5F0 (see the symbols rows).
+
+Permuter candidates: none. Every target still has structural differences.
+
+Leads for the next pass
+- 0x107950: making ClipTriangleAabb inline as the game does is the remaining structural item. Writing the three
+  ClipPolyAxis calls out in the source (variant t1, on the old body) gave -3.
+- 0x18A170: the guarded statics probably need a non-constant initializer (e.g. a const float variable). Also the
+  game reads 0.0 from .rdata (constset).
+- 0x12E4D0: the EBX-on-aligned-edge question is open. Scratch variants are in build/agent_esc461/v1..v5, the mini in mini_ebx.cpp.
+
+New rules: the esc461 bullet in RULES.md. A scalar draft of vector code gets rewritten in the game's vector forms
+before anything else. An `(unresolved)` UNRES-REGS callee in the conv verdict means the harness never defines it:
+link its real body. EBX-homed params are stack-passed on an aligned edge even when the callee realigns itself (open).
+
+Proposed symbols.csv rows
+0x0040A5E0,g_boxClipMin,data,,high,esc461,"CVec4 (1000,1000,1000,0) .data; BoxContactTriangles 0x107950 min-accumulator init (movaps)"
+0x0040A5F0,g_boxClipMax,data,,high,esc461,"CVec4 (-1000,-1000,-1000,0) .data; BoxContactTriangles 0x107950 max-accumulator init (movaps)"

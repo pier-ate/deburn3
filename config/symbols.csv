@@ -5917,3 +5917,5 @@ address,name,kind,convention,confidence,source,notes
 0x00013C60,CVec4::Dot,func,this=eax b=ecx caller-pop,medium,esc450,out-of-line CVec4::Dot (0x11ECF0; RULES esc438)
 0x00086F70,C_vt_003AC06C::Show,func,this=stack,medium,esc449,flow message screen show (src/frontend/screens/C_vt_003AC06C.cpp; called from 0x6BFA3)
 0x004D4DA4,g_crashRules2P,data,-,low,esc448,CB3GameMode inside g_game (declared in eventrecords.cpp); one of the modes 0x11BE50 tests before 0x10DD20
+0x0040A5E0,g_boxClipMin,data,,high,esc461,"CVec4 (1000,1000,1000,0) .data; BoxContactTriangles 0x107950 min-accumulator init (movaps)"
+0x0040A5F0,g_boxClipMax,data,,high,esc461,"CVec4 (-1000,-1000,-1000,0) .data; BoxContactTriangles 0x107950 max-accumulator init (movaps)"

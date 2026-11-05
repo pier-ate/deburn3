@@ -903,24 +903,16 @@ void Func_125E20(CVehicle *car)
 #include "vehicle/playercar.h"
 float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/C_vt_003AC6E8.cpp)
 #include <math.h>
-static const float kBoxClipMin[4] = { 1000.0f, 1000.0f, 1000.0f, 0.0f };      // 0x0040A5E0
-static const float kBoxClipMax[4] = { -1000.0f, -1000.0f, -1000.0f, 0.0f };   // 0x0040A5F0
+#include "vehicle/collisionhull.h"     // Vec4Min / Vec4Max (minps/maxps asm)
+extern CVec4 g_boxClipMin;            // 0x0040A5E0 .data (1000, 1000, 1000, 0)
+extern CVec4 g_boxClipMax;            // 0x0040A5F0 .data (-1000, -1000, -1000, 0)
 static inline void MvpSet4(CVec4 &v, const float *f) { v.x = f[0]; v.y = f[1]; v.z = f[2]; v.w = f[3]; }
 static const float kPartSwingRate = 0.05f;          // 0x003EBF7C
 static const float kPartKnockOff = 300.0f;          // 0x003EBF80
 static const float kPartKnockOffLoad = 1000.0f;     // 0x003B16CC
 
-static inline CVec4 MvpXformPt(const CMatrix &m, const CVec4 &p)
-{
-    CVec4 r;
-    r.x = p.x * m.row[0].x + m.row[3].x + p.y * m.row[1].x + p.z * m.row[2].x;
-    r.y = p.x * m.row[0].y + m.row[3].y + p.y * m.row[1].y + p.z * m.row[2].y;
-    r.z = p.x * m.row[0].z + m.row[3].z + p.y * m.row[1].z + p.z * m.row[2].z;
-    r.w = p.x * m.row[0].w + m.row[3].w + p.y * m.row[1].w + p.z * m.row[2].w;
-    return r;
-}
 
-// FUNCTION: 0x00107950 ?BoxContactTriangles@@ (NONMATCHING p561 promoted draft from the disassembly; ten stack arguments, caller-pop)
+// FUNCTION: 0x00107950 ?BoxContactTriangles@@ (NONMATCHING esc461 863 -> 571: the game's vector forms (.data CVec4 clip bounds g_boxClipMin/Max, movaps zero stores, operator+= sums, collisionhull.h Vec4Min/Vec4Max asm, operator*(float) centroid, matrix.h asm TransformDirection (dead) + TransformPoint in the loop, LengthSq, no early `m_0 < 1` return); harness C_vt_003B1188.clip.cpp now links the real ClipPolyAxis/ClipTriangleAabb (were unresolved). Left: the game inlines ClipTriangleAabb (three ClipPolyAxis calls, XMM6/XMM7 bounds); ours calls it (conv verdict flags it); hand-expanding the three calls gave 862 -> 859 on the old body, -inlT80+ is worse TU-wide (tsweep); the bounds init is int-copied in ours (movaps in the game); p561 draft from the disassembly; ten stack arguments, caller-pop)
 // Box against a gathered triangle list: each triangle is taken into the box's space (inv), clipped to the box
 // (ClipTriangleToBox's x/z/y slabs); a kept polygon adds its triangle normal (+0x30) to the normal sum, its
 // centroid (in world space through m) to the point sum, and its corners 1..n-1 to the min/max (a/b); surf is the
@@ -934,17 +926,17 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     const CAabb *box = (const CAabb *)boxp;
     const CMatrix &inv = *(const CMatrix *)invp;
     const CRumbleHead *list = (const CRumbleHead *)listp;
-    CVec4 mn, mx;
-    MvpSet4(mn, kBoxClipMin);
-    MvpSet4(mx, kBoxClipMax);
-    push->x = 0.0f; push->y = 0.0f; push->z = 0.0f; push->w = 0.0f;
+    // esc461: the game's vector forms throughout: the clip bounds are .data CVec4s (movaps), the zero
+    // stores are movaps, the sums use operator+=, the bounds the collisionhull.h minps/maxps asm, the
+    // centroid operator*(float), and the triangle normal / centroid go through the matrix.h asm transforms.
+    CVec4 mn = g_boxClipMin;
+    CVec4 mx = g_boxClipMax;
+    push->v = _mm_setzero_ps();
     bool hit = false;
     int count = 0;
     CVec4 sumP, sumN;
-    sumP.x = 0.0f; sumP.y = 0.0f; sumP.z = 0.0f; sumP.w = 0.0f;
-    sumN = sumP;
-    if (list->m_0 < 1)
-        return false;
+    sumP.v = _mm_setzero_ps();
+    sumN.v = _mm_setzero_ps();
     for (int i = 0; i < list->m_0; i++) {
         const CVec4 *tri = (const CVec4 *)(list->m_4 + i * 0x40);
         CVec4 poly[3];
@@ -954,20 +946,18 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
         if (n < 3)
             continue;
         hit = true;
-        sumN.x += tri[3].x; sumN.y += tri[3].y; sumN.z += tri[3].z; sumN.w += tri[3].w;
+        sumN += tri[3];
         CVec4 c = clip[0];
         for (int k = 1; k < n; k++) {
-            const CVec4 &q = clip[k];
-            c.x += q.x; c.y += q.y; c.z += q.z; c.w += q.w;
-            mn.x = mn.x < q.x ? mn.x : q.x; mn.y = mn.y < q.y ? mn.y : q.y;
-            mn.z = mn.z < q.z ? mn.z : q.z; mn.w = mn.w < q.w ? mn.w : q.w;
-            mx.x = mx.x > q.x ? mx.x : q.x; mx.y = mx.y > q.y ? mx.y : q.y;
-            mx.z = mx.z > q.z ? mx.z : q.z; mx.w = mx.w > q.w ? mx.w : q.w;
+            c += clip[k];
+            mn = Vec4Min(mn, clip[k]);
+            mx = Vec4Max(mx, clip[k]);
         }
-        float s = 1.0f / (float)n;
-        c.x *= s; c.y *= s; c.z *= s; c.w *= s;
-        CVec4 wc = MvpXformPt(*m, c);
-        sumP.x += wc.x; sumP.y += wc.y; sumP.z += wc.z; sumP.w += wc.w;
+        c = c * (1.0f / (float)n);
+        CVec4 ln = TransformDirection(inv, tri[3]);     // the game computes it and never reads it
+        (void)ln;
+        c = TransformPoint(*m, c);
+        sumP += c;
         *(short *)surf = *(const short *)(list->m_8 + i * 2);
         count++;
     }
@@ -977,12 +967,11 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
         *a = mn;
     if (b)
         *b = mx;
-    if (2.3283064e-10f > sumN.x * sumN.x + sumN.y * sumN.y + sumN.z * sumN.z)
+    if (kVec4ZeroLenSq > LengthSq(sumN))
         return false;
     sumN.Normalise();
     *normal = sumN;
-    float s = 1.0f / (float)count;
-    sumP.x *= s; sumP.y *= s; sumP.z *= s; sumP.w *= s;
+    sumP = sumP * (1.0f / (float)count);
     *point = sumP;
     CVec4 dir = TransformDirection(inv, sumN);
     CVec4 lp = TransformPoint(inv, sumP);

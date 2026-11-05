@@ -189,7 +189,7 @@ static __forceinline CVec4 SphereDir(float yaw, float pitch, float ySquash)
     return SphereDirOf(t, ySquash);
 }
 
-// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING esc179: RandPointInRange called directly and assigned at all three sites, 917->875)
+// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING esc461: CONV_STACK(vecs), conv now SAME (ours took vecs in EAX), 875 -> 858; tried esc461: two scoped wgt temporaries (865), `static float s = PI / 10.0f` (folded, no guard emitted: the game's guarded statics need a non-constant initializer, untried: a const float variable); esc179: RandPointInRange called directly and assigned at all three sites, 917->875)
 // NONMATCHING: logic follows the disassembly (frame 0x1c4 vs the game's 0x214, ~490 diff lines, convention and call
 // targets agree). The game builds each CVec4 scalar-splat/axis through different stack slots and keeps ~5 more
 // 16-byte locals (the ranges' hi/lo and base/scale kept as separate objects, X/Z axes copied out of the matrix);
@@ -202,6 +202,7 @@ static __forceinline CVec4 SphereDir(float yaw, float pitch, float ySquash)
 // then notifies the track audio. The two function-local floats are guarded statics in the game (0x754B70/6C).
 void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
 {
+    CONV_STACK(vecs);           // esc461: the game reads vecs from [ebp+0xc] (ours took it in EAX): 875 -> 858
     const SFxCarBasis *m = (const SFxCarBasis *)vecs;
     CRandom *rng = (CRandom *)((char *)sys + 0xF0);
 

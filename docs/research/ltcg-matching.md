@@ -11803,4 +11803,37 @@ Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
 - UpdateCurrentSegment 0x176290 is `__stdcall` (game `ret 4`, its caller 0x175B10 has no `add esp` after the
   call): 1169 -> 1145, UpdateTarget 836 -> 832 (ai_016 61/61 MATCH kept).
 
+## esc461: scalar drafts of vector code; unresolved callees; EBX params under an aligned caller (2026-11-05)
+
+- BoxContactTriangles 0x107950 (traffic/C_vt_003B1188) 863 -> 571. The MVP draft did everything per component;
+  the game's code is all vector forms: the clip bounds are .data CVec4s at 0x40A5E0/0x40A5F0 loaded with movaps
+  (now `extern CVec4 g_boxClipMin/Max`, defined in harness/traffic/C_vt_003B1188.clip.cpp), `*push` and the two
+  sums are movaps zero stores, `sumN += tri[3]` and `c += clip[k]` are operator+=, the bounds are
+  collisionhull.h Vec4Min/Vec4Max (the `mov esi,pa; mov edi,pb; minps; movaps r` + four int moves pattern),
+  `c = c * (1/n)` is operator*(float) (lea/movss/shufps), and inside the loop the matrix.h asm
+  TransformDirection(inv, tri[3]) (result never read) and `c = TransformPoint(*m, c)` are expanded; after the
+  loop LengthSq, Normalise, operator*(float) and the out-of-line TransformDirection/TransformPoint calls. The
+  draft's extra `if (list->m_0 < 1) return false` is not in the game (the loop guard only).
+- The game inlines ClipTriangleAabb 0x1B0C00 into 0x107950 (three `call 0x1B09C0` with the slab bounds in
+  XMM6/XMM7). The harness had neither ClipTriangleAabb nor ClipPolyAxis (conv verdict `0x1b09c0 (unresolved):
+  UNRES-REGS`); the new clip.cpp links their real math_001 bodies (both MATCH there), which resolves the call but
+  ours still calls ClipTriangleAabb: a `__forceinline` definition in another file is not expanded across modules
+  (it became unresolved again), and tsweep -inlT80..400 loses 0x107950/0x125E20/0x126520/0x126D40. Hand-
+  expanding the three ClipPolyAxis calls in the source was 862 -> 859 on the old body (not kept: source shape).
+- Func18A170 0x18A170 (world_001): ours took `vecs` (the second stack param) in EAX; the game reads it from
+  [ebp+0xC]: CONV_STACK(vecs), conv SAME, 875 -> 858. Its two guarded statics (0x754B70/6C, guard bits of
+  0x754B74, the inits store folded pi/10 and 2pi/5) are not reproduced by `static float s = PI / 10.0f` (folded
+  to static data, no guard); a const float variable initializer is untried.
+- 0x12E4D0 (physics_002): the game passes `fx` to Func_12D640 and `this` to CSkinData::Skin in EBX from its
+  aligned (`and esp,-16`) frame; both callees realign themselves. Ours: the real 12D640 body homes fx in EBX
+  and is re-homed on the stack (`push ebx; mov ebx,[ebp+8]`); removing the driver's second caller (CallHinge)
+  changed nothing. Skin stand-in forms tried (build/agent_esc461/v2-v5): two locals live across calls -> this in
+  ESI; + CONV_ALIGN16_OBJ (deleted, still ESI); locals used more than this -> this on the stack in EBP; + a
+  CVec4 spilled across the call (real `and esp` frame) -> this homed in EBX but stack-passed. So an EBX-homed
+  param is stack-passed on an aligned edge whether or not the callee realigns (esc456 extended); how the game
+  passes EBX here is open. Mini (build/agent_esc461/mini_ebx.cpp): an ESI-homed param is register-passed in all
+  four caller/callee alignment combinations.
+- FeViewPassB 0x41EC0 (water): constset shows ours folds `0.0f - x * 0.05f` to `x * -0.05f` (game: xorps;
+  subss). The esc435 split (`float t = ..; dx = 0.0f - t;`) gave the game's ops but scored 877 -> 890: reverted.
+
 
