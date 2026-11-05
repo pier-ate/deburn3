@@ -24,18 +24,17 @@ static __forceinline CVec4 SidePlane(const CVec4 &a, const CVec4 &b, const CVec4
     return p;
 }
 
-// FUNCTION: 0x001af280  (NONMATCHING: draft; convention differs (orig cam=ECX window=EDX, 4 stack args) and the original keeps many by-value temporaries)
+// FUNCTION: 0x001af280  (NONMATCHING: esc460 584 -> 554: the at-row reference local dropped (cam.row[2] read directly). Left: the register-set convention agrees but the ROLES differ: ours puts `skew` (4th) in EDX and `window` on the stack, the game window=EDX / skew=[ebp+0xc] (callers 0x3FC28/0x400CC/0x166311 agree with the game, so the declaration order is right); every block is shifted by that. The old CONV_STACK(offset) pinned nothing: on a reference param `&x` is the referent's address; CONV_STACK_ASM(skew) (asm name: `offset` is an asm keyword) sends BOTH vectors to the stack (592); tried: -window.x / window.y scalar locals (584), eye computed before the corners (577), 0.0f - x local (554). Suspect R3c (tied params: the last-declared gets the register); the game's window must outweigh skew by a use we do not have)
 // The eight frustum corners are the view window's corners pushed out to the near and far
 // distances along the camera's at axis; the side planes go through a near and a far corner.
 void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &window,
-                        const CVec2 &offset, float nearDist, float farDist)
+                        const CVec2 &skew, float nearDist, float farDist)
 {
-    CONV_STACK(offset);
     CVec4 corners[8];
     CVec4 shift;
     shift.v = _mm_add_ps((cam.row[0] * -window.x).v, (cam.row[1] * window.y).v);
-    CVec4 dx = cam.row[0] * offset.x;
-    CVec4 dy = cam.row[1] * offset.y;
+    CVec4 dx = cam.row[0] * skew.x;
+    CVec4 dy = cam.row[1] * skew.y;
     corners[0].v = _mm_add_ps(_mm_add_ps(cam.row[2].v, dx.v), dy.v);
     dx *= 2.0f;
     corners[1].v = _mm_sub_ps(corners[0].v, dx.v);
@@ -52,15 +51,14 @@ void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &wi
         corners[i + 4].v = _mm_add_ps(eye.v, (dir * farDist).v);
     }
 
-    const CVec4 &at = cam.row[2];
     CVec4 p;
-    p.x = at.x;
-    p.y = at.y;
-    p.z = at.z;
-    p.w = corners[4].Dot(at);
+    p.x = cam.row[2].x;
+    p.y = cam.row[2].y;
+    p.z = cam.row[2].z;
+    p.w = corners[4].Dot(cam.row[2]);
     out->m_far = *(const SPlane *)&p;
 
-    CVec4 back = -at;
+    CVec4 back = -cam.row[2];
     p.x = back.x;
     p.y = back.y;
     p.z = back.z;

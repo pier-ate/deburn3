@@ -11762,4 +11762,45 @@ Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
 - Behaviour fix: 0x15E550 read the car-to-camera distance from car+0x208 (a placeholder `m_live`); the game reads
   [car+0x204]+0x30 (row 3 of the car matrix / the live record's pos).
 
+## esc460: unrolled MVP drafts, per-comparison sign slots, reference params and CONV_STACK (2026-11-05)
+
+- Fx17B0A0 0x17B0A0 (fx/fx_001, 746 -> 64) was an MVP draft written as loops over arrays. Rewritten from the
+  disassembly, every step moved the score a lot (each is an existing rule, applied together):
+  - The game has three separate flag blocks (`[esi+0x150/154/158]` constant offsets, w.x/y/z held in XMM1-3), so
+    the source is three statements, not `for (i < 3)` over a `float wv[3]` copy (VC 7.1 does not unroll it).
+  - Both signs of each comparison go through ONE slot in program order (`movss [esp+8],x; ...; movss xmm0,[esp+8];
+    movss [esp+8],prev; ...; ucomiss xmm0,xmm5`), and the slot moves per comparison ([esp+8] for the first, which
+    flag[0] then reuses, [esp+0xc] for the rest): an inline helper `FxSignsDiffer(a, b)` holding one
+    `MATCH_VOLATILE union` (esc180's form, one union per comparison so the compiler can pack the slots). 577 -> 432.
+  - `mov eax,3; L: mov cl,[esp+eax+7]; dec eax; ...; test eax,eax; jne L` is `int i = 3; while (i--)` (match_m39);
+    `for (i = 2; i >= 0; i--)` gives `dec; jns`. A `sub eax,0; je; dec; je; dec; jne` dispatch on the counter is a
+    `switch (i)`. 432 -> 181 together with the rest of this list.
+  - `fld [t]; fabs; fstp [t]; movss xmm6,[t]` then an SSE compare = core/maths.h `Abs()` (the asm helper); `fabsf`
+    (also through a named float local) put the whole compare into x87 (`fld; fsub [static]; fcompi`). The guarded
+    function-local static (0x754B64, guard 0x754B68, kept in XMM1 across the loop and stored back at the exits) is
+    `static float quarter = kPi * 0.25f;` with `kPi` a local `const float` (dynamic initialiser, as esc454). -> 120.
+  - A record whose 6/7 type is selected AFTER the NewRecord call while the compared field was loaded BEFORE it =
+    `float prev = f; int c = cnt[0]; r = NewRecord(); r->d..; r->b = prev > 0 ? 6 : 7;` (an inline helper taking b
+    as an argument selects into EBX before the call and steals the loop counter's home). 120 -> 74.
+  - A 16-byte copy `CVec4 av = *(CVec4 *)(car + 0xD0)` passed by address to an out-of-line call whose result goes
+    into `w`: the game packs w into av's slot (frame 0x28, ours 0x38): put av (and the car pointer) in a `{ }`
+    block that ends after the call. 74 -> 68. `FXF(int, 0x164 + i * 4)++` instead of `cnt[i]++` through an
+    `int *cnt` local: 68 -> 64.
+  - Left (64): the game splits `cnt[i]++; tot[i]++` into load/load/inc/inc/store/store (ECX/EBX), ours `inc [mem]`
+    twice; `FXF(+0x180) += g_frameTime` operand order (the game loads the global first in the first two, the field
+    first in the third; ours the reverse in all three under both source orders: compiler's choice, esc453).
+- CONV_STACK(x) on a REFERENCE parameter pins nothing: `&x` is the referent's address, so the parameter keeps its
+  register (BuildFrustumPlanes 0x1AF280 had it on `offset` since the draft). CONV_STACK_ASM(x) names the parameter
+  in asm, but (a) `offset` is a MASM keyword (C2400: rename the parameter), (b) in 0x1AF280 it sent BOTH vector
+  references to the stack (ours regs[ecx] stack 5, 584 -> 592). 0x1AF280's register set agrees with the game
+  (ECX, EDX) but the roles are swapped: ours EDX = the 4th parameter (R3c: tied params, last-declared wins), the
+  game EDX = the 3rd; the callers (0x3FC28, 0x400CC, 0x166311 and our race_001/water drafts) agree with the game,
+  so the declaration is right and the body must give the 3rd parameter more weight. Unsolved; 554.
+- Behaviour fix found from a conv-verdict pairing: BlurSetup 0x459C0's verdict paired game 0x458C0 (DivideInPlace)
+  with our CVec4::Length, i.e. the game calls a helper ours inlines. At 0x45CD4 the game calls
+  `DivideInPlace(q, dt)` and keeps using the divided q (the draft divided a copy); 437 -> 419. Read a
+  "conventions differ" verdict whose two names differ as a missing/extra call, not a convention.
+- UpdateCurrentSegment 0x176290 is `__stdcall` (game `ret 4`, its caller 0x175B10 has no `add esp` after the
+  call): 1169 -> 1145, UpdateTarget 836 -> 832 (ai_016 61/61 MATCH kept).
+
 

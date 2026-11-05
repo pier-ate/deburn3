@@ -936,8 +936,9 @@ static inline CRoadSeg *MvpLinkSeg(CRoadSeg *s, unsigned short n, int link, unsi
 //   looped track and handing over to the linked segment (or the nearest one) at the ends.
 // The original's flag [esp+0xf] (the link-0 neighbour was clear, first arm) is never written when the planner
 // already has a node, so the end-of-track arms read stack garbage there; the draft uses false (try link 1).
-// Always returns true.
-bool UpdateCurrentSegment(CAIPlanner *pl)
+// Always returns true. __stdcall: the game pops the planner itself (ret 4; esc460, the caller 0x175B10 has no
+// add esp after the call).
+bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
 {
     char *self = (char *)pl;
     const char *drv = (const char *)pl->m_driver;
@@ -1090,7 +1091,7 @@ bool UpdateCurrentSegment(CAIPlanner *pl)
     return true;
 }
 
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING harness-visible draft from the disassembly (mvploop16, p556); not tuned; esc58: out of B3_MVP, UpdateRoadDistance 0x178190 kept by the CallNextTargetPosition wrapper)
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING harness-visible draft from the disassembly (mvploop16, p556); not tuned; esc58: out of B3_MVP, UpdateRoadDistance 0x178190 kept by the CallNextTargetPosition wrapper; esc460 836 -> 832: UpdateCurrentSegment is __stdcall (no add esp after the call). Left: the game homes this in EBX and seg in ESI/EDI at entry, ours this=ESI with an extra [esp+0x18] copy of m_owner; the game re-reads [edi+0x18c8] (no node16 local) and its ClearAhead-miss arm walks the node table inline (0x175BBA..0x175C1E) where ours goes straight to the call)
 // CB3AITarget::Update. Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road
 // position (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_1f8 (0 -> 1 -> 2 -> 4) when the car
 // passes the lane nodes m_214/m_216/m_218 (or is close to / level with its target point), and refreshes the

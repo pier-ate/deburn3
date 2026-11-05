@@ -61,7 +61,7 @@ typedef char CheckSize_CBlurRacerView[sizeof(CBlurRacerView) == 0x27E0 ? 1 : -1]
 extern CVec4 g_blurDir;                 // 0x0054F230
 extern CVec4 g_blurOne;                 // 0x003FC750
 
-// FUNCTION: 0x000459c0 (NONMATCHING convention EAX=player/EDI=p matches; the ToMatrix result is kept in registers in the game (rows to xmm6/xmm3/xmm4, row1 spilled) and the matrix local is rebuilt only for NormaliseLook, ours copies all rows into a local, frame 0xa8 vs 0xc8; racer fields reached as [ebx+0x73c610] in the game; tried: pragma inline_depth(0) (calls CMatrix::operator= out of line), HARNESS-LINK inlT56, m = f() vs CMatrix m = f(), racer view macro vs pointer local, old pos as .v copy, CosV result read via .v copy (444 -> 439, kept), inline _mm_mul_ps instead of *= (476, worse), set1 constant for ten (438), oldTime before oldPos (449, worse), set1 for divide scale (437, kept), set1 for blur-direction scale (446, worse); suspect: ToMatrix result kept in registers in the game, so the matrix local/frame differs; best score 437)
+// FUNCTION: 0x000459c0 (NONMATCHING convention EAX=player/EDI=p matches; the ToMatrix result is kept in registers in the game (rows to xmm6/xmm3/xmm4, row1 spilled) and the matrix local is rebuilt only for NormaliseLook, ours copies all rows into a local, frame 0xa8 vs 0xc8; racer fields reached as [ebx+0x73c610] in the game; tried: pragma inline_depth(0) (calls CMatrix::operator= out of line), HARNESS-LINK inlT56, m = f() vs CMatrix m = f(), racer view macro vs pointer local, old pos as .v copy, CosV result read via .v copy (444 -> 439, kept), inline _mm_mul_ps instead of *= (476, worse), set1 constant for ten (438), oldTime before oldPos (449, worse), set1 for divide scale (437, kept), set1 for blur-direction scale (446, worse); suspect: ToMatrix result kept in registers in the game, so the matrix local/frame differs; best score 437; esc460 437 -> 419: BEHAVIOUR FIX, the game calls DivideInPlace(q, dt) at 0x45CD4 and keeps using the divided q (the draft divided a copy w), found from the conv verdict pairing 0x458C0 against our Length; the game's matrix slot is reused: rows are loaded from the ToMatrix return slot into xmm6/xmm0(spilled)/xmm3/xmm4 and stored back into the SAME slot before NormaliseLook; tried: `CMatrix look = view; NormaliseLook(&look)` (461), plus `CMatrix view; view = ..` (462))
 bool BlurSetup(int player, SBlurParams *p)
 {
 #define racer (((CBlurRacerView *)g_raceState.racerPool)[player])
@@ -118,9 +118,8 @@ bool BlurSetup(int player, SBlurParams *p)
         if (dt > 0.0f)
         {
             q.z -= 10.0f;
-            CVec4 w = q;
-            w.v = _mm_div_ps(w.v, _mm_set1_ps(dt));
-            float amount = (w.Length() - 1.0f) * 0.020408163f;
+            DivideInPlace(q, dt);           // 0x45CD4: q itself is divided (the returned copy is dropped)
+            float amount = (q.Length() - 1.0f) * 0.020408163f;
             if (amount >= 0.007843138f)
             {
                 if (amount > 1.0f)

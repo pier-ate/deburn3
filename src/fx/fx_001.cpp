@@ -293,12 +293,39 @@ void Func_17BBC0(char *fx);                                         // 0x17BBC0 
 
 static inline CFxRecord *FxNewRecord(char *fx) { return ((CFxSlot *)fx)->NewRecord(); }
 
+// One crash-summary record (0x17B0A0: the arguments are read before the NewRecord call, the stores follow it).
+static inline void FxAddRecord(char *fx, int a, int b, int c, float d)
+{
+    CFxRecord *r = FxNewRecord(fx);
+    r->a = a;
+    r->b = b;
+    r->c = c;
+    r->d = d;
+}
+
 // copysign(1, x) as the original computes it: (bits & 0xBF800000) | 0x3F800000.
+// MATCH_VOLATILE: the game runs each sign through one stack slot in program order (0x17B0A0 reuses [esp+8]
+// for both signs of a comparison: the esc345 shared-slot form); a plain union/pointer pun schedules the two
+// signs interleaved in two slots (esc460: 577 with the pun).
 static inline float FxSignOne(float x)
 {
-    unsigned int u = *(unsigned int *)&x;
-    u = (u & 0xBF800000u) | 0x3F800000u;
-    return *(float *)&u;
+    MATCH_VOLATILE union { float f; unsigned int u; } s;
+    s.f = x;
+    s.u = (s.u & 0xBF800000u) | 0x3F800000u;
+    return s.f;
+}
+
+// Both signs of one comparison through ONE slot (0x17B0A0: sign(a) is read back into XMM0 before b is stored
+// to the same [esp+8]); the slot is reused per comparison.
+static inline bool FxSignsDiffer(float a, float b)
+{
+    MATCH_VOLATILE union { float f; unsigned int u; } s;
+    s.f = a;
+    s.u = (s.u & 0xBF800000u) | 0x3F800000u;
+    float sa = s.f;
+    s.f = b;
+    s.u = (s.u & 0xBF800000u) | 0x3F800000u;
+    return sa != s.f;
 }
 
 // FUNCTION: 0x0017a8b0
@@ -429,115 +456,108 @@ void FxBeginResult(const CRaceResult *result, void *effect)
 
 // ---- drafts from mvp_loop72 (written from the disassembly), unified out of B3_MVP in round M12 ----
 
-// FUNCTION: 0x0017b0a0 (NONMATCHING (match_m12: unified out of B3_MVP, harness score 832; not iterated for lack of budget) MVP draft (mvploop72); fx=ESI) half-turn counters about the car's local axes (rolls, spins, flips)
+// FUNCTION: 0x0017b0a0 (NONMATCHING esc460 746 -> 64: rewritten from the disassembly (unrolled flag statements, FxSignsDiffer shared slot, while (i--) loops, switch, Abs, guarded static, case-0 field read before NewRecord, av scoped to the call; ltcg-matching.md "esc460"). Left: the game splits cnt[i]++/tot[i]++ into load/load/inc/inc/store/store (ECX/EBX), ours inc [mem]; the +0x180..0x188 += g_frameTime operand order (compiler's choice: = g_frameTime + x gave the same code); fx=ESI) half-turn counters about the car's local axes (rolls, spins, flips)
 void Fx17B0A0(char *fx)
 {
     const float kPi = 3.1415927f;
-    char *car = FXF(char *, 0x228);
-    CVec4 av = FxRawAt<CVec4>(car, 0xD0);
     CVec4 w;
-    w.v = TransformDirection(*(const CMatrix *)(car + 0x70), av).v;
-    float wv[3] = { w.x, w.y, w.z };
-    float *prev = &FXF(float, 0x150);
+    {
+        // the angular velocity copy dies at the call: the game packs w into its slot (frame 0x28)
+        char *car = FXF(char *, 0x228);
+        CVec4 av = FxRawAt<CVec4>(car, 0xD0);
+        w.v = TransformDirection(*(const CMatrix *)(car + 0x70), av).v;
+    }
     float *acc = &FXF(float, 0x18C);
     int *cnt = &FXF(int, 0x164);
     int *tot = &FXF(int, 0x170);
     bool forced = FXF(char, 0x119) || FXF(int, 0x334) > 0;
     bool flag[3];
-    for (int i = 0; i < 3; i++)
-        flag[i] = forced || FxSignOne(wv[i]) != FxSignOne(prev[i]);
-    for (int i = 0; i < 3; i++)
-        if (FxSignOne(wv[i]) > 0.01f)
-            FXF(float, 0x180 + i * 4) += g_frameTime;
-    const float quarter = 0.7853982f;   // function-local static 0x754B64 (guard 0x754B68)
-    for (int i = 2; i >= 0; i--) {
-        bool turned = false;
-        if (!flag[i]) {
-            if (acc[i] >= kPi) {
-                acc[i] -= kPi;
-                turned = true;
-            } else if (acc[i] <= -kPi) {
-                acc[i] += kPi;
-                turned = true;
-            }
-        } else if (fabsf(acc[i]) >= kPi - quarter) {
-            turned = true;
-        }
-        if (!turned)
+    flag[0] = forced || FxSignsDiffer(w.x, FXF(float, 0x150));
+    flag[1] = forced || FxSignsDiffer(w.y, FXF(float, 0x154));
+    flag[2] = forced || FxSignsDiffer(w.z, FXF(float, 0x158));
+    if (FxSignOne(w.x) > 0.01f)
+        FXF(float, 0x180) += g_frameTime;
+    if (FxSignOne(w.y) > 0.01f)
+        FXF(float, 0x184) += g_frameTime;
+    if (FxSignOne(w.z) > 0.01f)
+        FXF(float, 0x188) += g_frameTime;
+    int i = 3;
+    while (i--) {                       // the game tests the counter at the bottom, then decrements (not i >= 0)
+        if (flag[i]) {
+            // function-local static 0x754B64 (guard 0x754B68): a dynamic initialiser (kPi is not a constant
+            // expression), so the game guards it and keeps it in XMM1 across the loop.
+            static float quarter = kPi * 0.25f;
+            if (!(Abs(acc[i]) >= kPi - quarter))    // core/maths.h Abs: fld/fabs/fstp through memory, SSE compare
+                continue;
+        } else if (acc[i] >= kPi) {
+            acc[i] -= kPi;
+        } else if (acc[i] <= -kPi) {
+            acc[i] += kPi;
+        } else {
             continue;
-        cnt[i]++;
-        tot[i]++;
+        }
+        FXF(int, 0x164 + i * 4)++;
+        FXF(int, 0x170 + i * 4)++;
         FXF(int, 0x17C)++;
         if (i == 1) {
             if (FXF(char, 0x1BC))
                 FXF(int, 0x19C + FXF(int, 0x198) * 4)++;
-            continue;
-        }
-        if (i == 0 && FXF(float, 0x150) < 0.0f)
+        } else if (i == 0 && FXF(float, 0x150) < 0.0f) {
             FXF(int, 0x1B8)++;
+        }
     }
-    for (int i = 2; i >= 0; i--) {
+    i = 3;
+    while (i--) {
         if (!flag[i])
             continue;
         if (cnt[i] > 0) {
-            int m198 = FXF(int, 0x198);
-            if (i == 0) {
+            switch (i) {
+            case 0: {
+                // prev and the count are read before NewRecord, the 6/7 select after it (game 0x17B646)
+                float prev = FXF(float, 0x150);
                 int c = cnt[0];
                 CFxRecord *r = FxNewRecord(fx);
                 r->d = 0.0f;
                 r->c = c;
                 r->a = 0;
-                r->b = FXF(float, 0x150) > 0.0f ? 6 : 7;
-            } else if (i == 1) {
-                float ang = AngleBetween((const CVec4 *)(FxRawAt<char *>(car, 0x204) + 0x10), &g_vecUp);
-                int kind = 0;
+                r->b = prev > 0.0f ? 6 : 7;
+                break;
+            }
+            case 1: {
+                float ang = AngleBetween((const CVec4 *)(FxRawAt<char *>(FXF(char *, 0x228), 0x204) + 0x10), &g_vecUp);
                 if (ang > 50.0f && ang > 130.0f)
-                    kind = 9;
+                    FxAddRecord(fx, 0, 9, FXF(int, 0x168), 0.0f);
                 else if (FXF(char, 0x1BE)) {
-                    if (m198 == 1 || m198 == 2)
-                        kind = 8;
-                } else if (m198 == 2)
-                    kind = 0xD;
-                if (kind) {
-                    int c = FXF(int, 0x168);
-                    CFxRecord *r = FxNewRecord(fx);
-                    r->b = kind;
-                    r->a = 0;
-                    r->c = c;
-                    r->d = 0.0f;
-                }
-            } else {
+                    if (FXF(int, 0x198) == 1 || FXF(int, 0x198) == 2)
+                        FxAddRecord(fx, 0, 8, FXF(int, 0x168), 0.0f);
+                } else if (FXF(int, 0x198) == 2)
+                    FxAddRecord(fx, 0, 0xD, FXF(int, 0x168), 0.0f);
+                break;
+            }
+            case 2: {
                 int n = FXF(int, 0x16C);
                 int half = n / 2;
-                if (half > 0) {
-                    CFxRecord *r = FxNewRecord(fx);
-                    r->a = 0;
-                    r->b = 5;
-                    r->c = half;
-                    r->d = 0.0f;
-                } else if (n & 1) {
-                    if (m198 == 1 || m198 == 2) {
-                        CFxRecord *r = FxNewRecord(fx);
-                        r->a = 0;
-                        r->b = m198 == 1 ? 4 : 3;
-                        r->c = 0;
-                        r->d = 0.0f;
-                    }
+                if (half > 0)
+                    FxAddRecord(fx, 0, 5, half, 0.0f);
+                else if (n & 1) {
+                    int m198 = FXF(int, 0x198);
+                    if (m198 == 1)
+                        FxAddRecord(fx, 0, 4, 0, 0.0f);
+                    else if (m198 == 2)
+                        FxAddRecord(fx, 0, 3, 0, 0.0f);
                 }
+                break;
+            }
             }
         }
         acc[i] = 0.0f;
         cnt[i] = 0;
     }
-    float dt = g_frameTime;
-    w.x *= dt;
-    w.y *= dt;
-    w.z *= dt;
-    w.w *= dt;
+    w *= g_frameTime;
     acc[0] += w.x;
     acc[1] += w.y;
     acc[2] += w.z;
-    FXF(CVec4, 0x150) = w;
+    FXF(CVec4, 0x150).v = w.v;
 }
 
 // FUNCTION: 0x0017b690
