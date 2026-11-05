@@ -123,62 +123,73 @@ static inline const CFontGlyph *FeFindGlyph(const CFont *font, unsigned short c)
 // library's scratch strip (g_2dCorners / g_2dUVs): 4 points per glyph, joined by 2 degenerate points.
 extern CVec2 g_feGlowOffsets[8];        // 0x00408FE0 (unit offsets of the glow passes)
 
-// FUNCTION: 0x000f7710 BuildFeTextStrip (NONMATCHING p560 harness build (was an MVP draft, mvploop8))
+// FUNCTION: 0x000f7710 BuildFeTextStrip (NONMATCHING esc453 843 -> 474: CVec2-operator form as its twin BuildFeTextRects
+// (every corner/uv pair a named CVec2 the game copies out with integer moves; tl = off + CVec2(pos.x, pos.y)
+// 488 -> 474); left: scheduling of the copy-outs, IV registers, the first glyph lookup (xor/mov di vs movzx), the
+// game re-reads g_font after it and keeps g in [ebp-8]; was a p560 harness build of an MVP draft, mvploop8)
 // spr=EAX, tail on the stack. Returns the number of strip points (at most 0x1F7 + 6).
 int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
 {
     CONV_STACK(tail);
-    CFont *font = g_font;
+    // esc453: in BuildFeTextRects' CVec2-operator form (ts copy, scale = size * ts, pos copy updated in place,
+    // off/tl/ext/br temporaries, the corner and uv pairs as named CVec2s), g_font read at each use
     const unsigned short *text = tail->text;
-    const CFontGlyph *g = FeFindGlyph(font, *text);
-    float fontBase = *(float *)((char *)font + 0x10);
-    float baseline = fontBase * spr->size.y + spr->pos.y;
-    float shear = (tail->invX / tail->invY) * (spr->size.x / spr->size.y) * 0.3f;
-    float h = spr->size.y * font->texSize.y;
-    float x = spr->pos.x;
-    float y = spr->pos.y;
-    float w = tail->invWidth * spr->size.x * font->texSize.x;
-    int count = 0;
-    if (!(tail->flags & 0x40))
-        x -= g->offset.x * w;
-    float kern = 0.0f;
-    if (tail->flags & 0x20)
-        kern = FeFindGlyph(font, ' ')->advance * w * -0.2f;
+    const CFontGlyph *g = FeFindGlyph(g_font, *text);
+    float shear = tail->invX / tail->invY;
+    float baseline = *(float *)((char *)g_font + 0x10) * spr->size.y + spr->pos.y;
+    shear = shear * (spr->size.x / spr->size.y) * 0.3f;
+    CVec2 ts = g_font->texSize;
+    CVec2 scale = spr->size * ts;
+    float w = tail->invWidth * scale.x;
+    CVec2 pos = spr->pos;
     CVec2 *pts = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
+    int count = 0;
+    if (!(tail->flags & 0x40))
+        pos.x -= g->offset.x * w;
+    float kern = 0.0f;
+    if (tail->flags & 0x20)
+        kern = FeFindGlyph(g_font, ' ')->advance * w * -0.2f;
     for (;;) {
         if (g->uv.x >= 0.0f) {
-            if (count > 0x1F7)
+            if ((unsigned int)count > 0x1F7)    // unsigned here (ja), signed in the join test (jle)
                 return count;
-            float x0 = g->offset.x * w + x;
-            float y0 = g->offset.y * h + y;
-            float x1 = g->uvSize.x * w + x0;
-            float y1 = g->uvSize.y * h + y0;
-            float sTop = (baseline - y0) * shear;
-            float sBot = (baseline - y1) * shear;
-            float u = g->uv.x, v = g->uv.y;
+            CVec2 off = g->offset * CVec2(w, scale.y);
+            CVec2 tl = off + CVec2(pos.x, pos.y);
+            CVec2 ext = g->uvSize * CVec2(w, scale.y);
+            CVec2 br = ext + tl;
+            float sBot = (baseline - br.y) * shear;
+            float sTop = (baseline - tl.y) * shear;
+            CVec2 c1(br.x + sTop, tl.y);
+            CVec2 c2(tl.x + sBot, br.y);
+            tl.x += sTop;
+            br.x += sBot;
+            CVec2 uv0 = g->uv;
+            CVec2 uv1 = uv0 + g->uvSize;
+            CVec2 u1(uv1.x, uv0.y);
+            CVec2 u2(uv0.x, uv1.y);
             if (count > 0) {
                 pts[count] = pts[count - 1];
                 uvs[count] = uvs[count - 1];
-                pts[count + 1] = CVec2(x0 + sTop, y0);
-                uvs[count + 1] = CVec2(u, v);
+                pts[count + 1] = tl;
+                uvs[count + 1] = uv0;
                 count += 2;
             }
-            pts[count + 0] = CVec2(x0 + sTop, y0);
-            uvs[count + 0] = CVec2(u, v);
-            pts[count + 1] = CVec2(x1 + sTop, y0);
-            uvs[count + 1] = CVec2(u + g->uvSize.x, v);
-            pts[count + 2] = CVec2(x0 + sBot, y1);
-            uvs[count + 2] = CVec2(u, g->uvSize.y + v);
-            pts[count + 3] = CVec2(x1 + sBot, y1);
-            uvs[count + 3] = CVec2(u + g->uvSize.x, g->uvSize.y + v);
+            pts[count + 0] = tl;
+            uvs[count + 0] = uv0;
+            pts[count + 1] = c1;
+            uvs[count + 1] = u1;
+            pts[count + 2] = c2;
+            uvs[count + 2] = u2;
+            pts[count + 3] = br;
+            uvs[count + 3] = uv1;
             count += 4;
         }
         text++;
         if (!*text)
             return count;
-        x = g->advance * w + x + kern;
-        g = FeFindGlyph(font, *text);
+        pos.x = g->advance * w + pos.x + kern;
+        g = FeFindGlyph(g_font, *text);
     }
 }
 

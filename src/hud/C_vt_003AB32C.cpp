@@ -190,8 +190,8 @@ float MeasureFontAdvance(const CFont *font, const unsigned short *text);   // 0x
 void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count,
                 const CVec2 *uvs);   // 0x001C7710 (the game's order, esc99/esc100)
 // .data 0x3FCD30 is 0 in the image; its .CRT$XCU initialiser sets 0.0015625 (1/640; xcu_snapshot.bin).
-static const float kPopScaleX = 0.0015625f;     // 0x003FCD30
-static const float kPopScaleY = 0.04f;          // 0x003FCD34
+static CVec2 kPopScale(0.0015625f, 0.04f);     // 0x003FCD30 (x), 0x003FCD34 (y)
+#include "core/rdataconst.h"                    // g_k3B1684
 
 // esc44 wrapper (esc72): HudDrawPopupBar realigns; its direct call into FormatScoreLine -> WStrFormat took EBX
 // (WStrFormat's arg4) away in the whole program.
@@ -200,7 +200,15 @@ static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, cons
     FormatScoreLine(index, buf, size, msg);
 }
 
-// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING not tuned: draft from the disassembly, harness-visible (p555); cdecl draw callback)
+// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING esc453 738 -> 187: CVec2/CVec4 operator form (scale = size * kPopScale
+// as a .data CVec2, offs[1]/offs[3] = CVec2(0,0) - .., col = Lerp(..) * colour, corners scaled by `*p = *p * f + c`
+// in a do-while over a walking pointer: the for form unrolls 4x), s_half initialised from g_k3B1684 (the game's
+// guard-bit dynamic init), ClampF for the two clamps, f = LerpF(1.5, 1, grow) (the game's grow * -0.5 + 1.5),
+// ctx->owner re-read at every use, and an opaque Flush2D stand-in (Set2DTexture's texture in ESI); left: stack
+// slots (the Lerp result gets its own slot instead of col's, every scalar/CVec2 local 8-0x20 lower), the
+// corner loop's `test n` before the loop (ours none), FormatScoreLine's `add esp,8` deferred; tried: declaration
+// order of buf, `col *= colour`, `if (j > 0)` around the do-while (removed by the compiler), operand order of
+// at.x and the 25*slide product (the compiler picks it))
 // Draws the score lines of the pop-up's message ring (CFxSlot ctx->owner, NextEntry 0x17AE50 from the slot's
 // newest entry) right to left from the sprite's right edge: each "[+ ]<msg> " (FormatScoreLine) is laid out
 // slanted (LayoutSlantedText), drawn four times as a black outline offset by +-(1.2 sx, 1.2 sy) and once in
@@ -209,80 +217,69 @@ static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, cons
 void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
 {
     CPopupBarCtx *ctx = (CPopupBarCtx *)ctxp;
-    float sw = spr->size.x * kPopScaleX;
-    float sh = spr->size.y * kPopScaleY;
+    // esc453: written in CVec2/CVec4 operator form like the game (operator* result copied out through
+    // integer registers, offsets as differences from the zero vector, the colour as an inlined Lerp)
+    CVec2 scale;
+    scale = spr->size * kPopScale;
+    CVec2 zero(0.0f, 0.0f);
     float grow = 1.0f;
     float slide = 1.0f;
     if (ctx->timer > 0.0f) {
-        static float s_half = 0.5f;     // 0x00754BF8 (guard bit 0x754BFC)
+        static float s_half = g_k3B1684;    // 0x00754BF8 (guard bit 0x754BFC, initialised at first use)
         if (ctx->timer > s_half) {
-            float t = (ctx->timer - s_half) * 10.0f;
-            t = t > 0.0f ? t : 0.0f;
-            t = t < 1.0f ? t : 1.0f;
-            slide = 1.0f - t;
+            slide = 1.0f - ClampF((ctx->timer - s_half) * 10.0f, 0.0f, 1.0f);
             grow = 0.0f;
         } else {
-            float t = ctx->timer * 1.9999999f;
-            t = t > 0.0f ? t : 0.0f;
-            t = t < 1.0f ? t : 1.0f;
-            grow = (1.0f - t) * (1.0f - t);
+            float t = 1.0f - ClampF(ctx->timer * 1.9999999f, 0.0f, 1.0f);
+            grow = t * t;
         }
     }
     CVec2 at;
     at.x = spr->size.x + spr->pos.x;
     at.y = spr->pos.y;
-    float lead = sw * 46.0f;
-    CVec4 col;
-    col.x = ((g_hudManager.white.x - g_hudManager.barColour.x) * grow + g_hudManager.barColour.x) * spr->colour.x;
-    col.y = ((g_hudManager.white.y - g_hudManager.barColour.y) * grow + g_hudManager.barColour.y) * spr->colour.y;
-    col.z = ((g_hudManager.white.z - g_hudManager.barColour.z) * grow + g_hudManager.barColour.z) * spr->colour.z;
-    col.w = ((g_hudManager.white.w - g_hudManager.barColour.w) * grow + g_hudManager.barColour.w) * spr->colour.w;
+    float lead = scale.x * 46.0f;
+    CVec4 col = Lerp(g_hudManager.barColour, g_hudManager.white, grow) * spr->colour;
     CVec4 shadow;
-    shadow.x = 0.0f;
-    shadow.y = 0.0f;
-    shadow.z = 0.0f;
+    shadow.v = _mm_setzero_ps();
     shadow.w = spr->colour.w;
-    CVec2 zero;
-    zero.x = 0.0f;
-    zero.y = 0.0f;
-    float qx = sw * 1.2f;
-    float qy = sh * 1.2f;
     CVec2 offs[4];
-    offs[0].x = qx;  offs[0].y = qy;
-    offs[1].x = -qx; offs[1].y = -qy;
-    offs[2].x = qx;  offs[2].y = -qy;
-    offs[3].x = -qx; offs[3].y = qy;
+    offs[0] = scale * 1.2f;
+    offs[1] = CVec2(0.0f, 0.0f) - offs[0];
+    offs[2].x = offs[0].x;
+    offs[2].y = offs[1].y;
+    offs[3] = CVec2(0.0f, 0.0f) - offs[2];
     Set2DTexture(*(C2DTexture **)((char *)g_hudFont + 4));
-    CFxSlot *owner = (CFxSlot *)ctx->owner;
+    // ctx->owner re-read at every use (the game reloads [ctx+4] after each call)
     void *msg;
-    if (((char *)owner)[0x11B]) {
+    if (((char *)ctx->owner)[0x11B]) {
         msg = 0;
     } else {
+        CFxSlot *owner = (CFxSlot *)ctx->owner;
         owner->m_22c = (short)((owner->m_108 + 15) % 16);
         owner->m_22e = true;
         msg = owner->NextEntry();
     }
-    int idx = owner->m_100 - 1;
+    int idx = ((CFxSlot *)ctx->owner)->m_100 - 1;
     UTF16 buf[0x40];
-    CVec2 scale;
-    scale.x = sw;
-    scale.y = sh;
     while (msg) {
         FormatScoreLineW(idx, buf, 0x40, (const CScoreMessage *)msg);
         float w = MeasureFontAdvance(g_hudFont, (const unsigned short *)buf);
-        at.x -= w * sw * 25.0f * slide + lead;
+        at.x -= w * scale.x * 25.0f * slide + lead;
         slide = 1.0f;
         lead = 0.0f;
         int n = LayoutSlantedText(&scale, &at, buf, spr);
         if (n > 0) {
             if (1.0f > grow) {
-                float f = grow * -0.5f + 1.5f;
-                float cx = (g_2dCorners[n - 1].x + g_2dCorners[0].x) * 0.5f * (1.0f - f);
-                float cy = (spr->size.y * 0.5f + spr->pos.y) * (1.0f - f);
-                for (int i = 0; i < n; i++) {
-                    g_2dCorners[i].x = g_2dCorners[i].x * f + cx;
-                    g_2dCorners[i].y = g_2dCorners[i].y * f + cy;
-                }
+                float f = LerpF(1.5f, 1.0f, grow);
+                float k = 1.0f - f;
+                CVec2 c((g_2dCorners[n - 1].x + g_2dCorners[0].x) * 0.5f * k,
+                        (spr->size.y * 0.5f + spr->pos.y) * k);
+                CVec2 *p = g_2dCorners;
+                int j = n;
+                do {
+                    *p = *p * f + c;
+                    p++;
+                } while (--j);
                 grow = 1.0f;
             }
             for (int k = 0; k < 4; k++)
@@ -292,10 +289,7 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
         if (0.0f > at.x)
             return;
         idx--;
-        col.x = g_hudManager.white.x * spr->colour.x;
-        col.y = g_hudManager.white.y * spr->colour.y;
-        col.z = g_hudManager.white.z * spr->colour.z;
-        col.w = g_hudManager.white.w * spr->colour.w;
-        msg = owner->NextEntry();
+        col = g_hudManager.white * spr->colour;
+        msg = ((CFxSlot *)ctx->owner)->NextEntry();
     }
 }

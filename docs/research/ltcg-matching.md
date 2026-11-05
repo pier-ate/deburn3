@@ -11559,4 +11559,43 @@ short list, read it both ways. Report: build/reports/esc452.txt.
    asm-style block (pointer locals spilled, `movups` result) and calls TransformPoint(view, pos) with pos in EDX
    (ours: pos on the stack, ret 0x28 vs 0x24): copying the matrix alone scored 1879 -> 1899, reverted.
 
+## esc453: where the CVec2 operator form helps, and where it does not (2026-11-05)
+
+A sweep of src/hud, src/cg1/render2d and src/frontend/render for NONMATCHING bodies with per-component 2D maths
+(build/agent_esc453/scan.py lists FUNCTION blocks with three or more `.x`/`.y` assignments that do arithmetic).
+No MATCH lost: C_vt_003AB32C 4/7 (5 incl. SetPopupBar), render_004 0/6, render_005 2/4 kept.
+
+1. **Most of hud/render2d is already in operator form.** esc178/181/216/412/414/421/422/428/440/451 converted
+   them; what is left is register homes, IVs and slots (0x1C1CB0, 0x4E960, 0x1C5500, 0x1C3750, 0x55C90). Two
+   bodies keep scalar components on purpose: 0x54700 (the game holds pos.x/pos.y in XMM2/XMM1 from the
+   GetAlignPos copy to the divide) and 0x1C35B0 (esc234: pos.x updated in place). Check the game first: the
+   operator form helps exactly where the game shows `movss [t],xmm; mov r,[t]; mov [dst],r` per component.
+2. **HudDrawPopupBar 0x4E450 738 -> 187 (draft never tuned).** The game: `scale = spr->size * kPopScale` (a .data
+   CVec2 at 0x3FCD30 with an XCU initialiser: `static CVec2 kPopScale(0.0015625f, 0.04f);`; its operator* result
+   is copied out to scale), `CVec2 zero(0, 0)`, `offs[0] = scale * 1.2f`, `offs[1] = CVec2(0,0) - offs[0]`,
+   `offs[2]` from offs[0].x / offs[1].y member stores, `offs[3] = CVec2(0,0) - offs[2]`, `col = Lerp(bar, white,
+   grow) * spr->colour` (header Lerp's spilled pointer pair 0x54FA30/0x54FA00 is in the game), `shadow.v =
+   _mm_setzero_ps(); shadow.w = ..`, the clamps as ClampF (maxss/minss through [esp] slots), and the corner
+   rescale as `*p = *p * f + c` in a do-while (the `for` unrolled 4x: 708 -> 335). Other levers on the way:
+   `static float s_half = g_k3B1684;` gives the guard-bit dynamic init (`test byte [guard],1` + `movss
+   [0x754BF8]`) the game has; `f = LerpF(1.5f, 1.0f, grow)` reproduces `grow * -0.5 + 1.5` (a literal
+   `grow * -0.5f + 1.5f` came out `1.5 - grow * 0.5`, sharing the 0.5 constant); `ctx->owner` re-read at each use
+   (the game reloads [ebp+0xc] then [+4] after every call) 323 -> 187; an opaque Flush2D stand-in (as esc451's
+   hud_003: Set2DTexture's texture then stays in ESI as in the game). Left: slots (the inlined Lerp's result has
+   its own 16-byte slot in ours, col's in the game), the game's `test n` before the do-while (an `if (j > 0)`
+   around it is removed by the compiler), FormatScoreLine's `add esp,8` deferred.
+3. **MVP strip builders: write them in the twin's form.** 0xF7710 BuildFeTextStrip (843 -> 474) and 0xF86A0
+   BuildTextSpriteStrip (814 -> 415) are the italic strip twins of BuildFeTextRects 0xF6B40 (esc440): `CVec2 ts =
+   font->texSize; CVec2 scale = spr->size * ts;` (the result lands back in ts's slot), `CVec2 pos = spr->pos;`
+   updated in place (`pos.x -= g->offset.x * w`, `pos.x = g->advance * w + pos.x + kern`), per glyph `off =
+   g->offset * CVec2(w, scale.y); tl = off + CVec2(pos.x, pos.y); ext = ..; br = ext + tl;`, then the two shears,
+   the mixed corners as named CVec2s built BEFORE `tl.x += sTop; br.x += sBot;`, `uv1 = uv0 + g->uvSize` and the
+   mixed uvs as named CVec2s; every store into the strip is then an integer pair copy as in the game. The count is
+   compared unsigned against 0x1F7 (`ja`) but signed in the join test (`jle`): `int count` with
+   `(unsigned)count > 0x1F7`. `tl = off + CVec2(pos.x, pos.y)` beat `off + pos` (488 -> 474). 0xF86A0 also needed
+   CONV_STACK(tail)/CONV_STACK(font) (convprobe: regs[eax] stack[+4,+8]; ours had font in EDX): 492 -> 415.
+4. **Operand order of commutative maths is not a lever.** `size.x + pos.x` vs `pos.x + size.x`, and
+   `w * scale.x * 25 * slide` vs `w * scale.x * slide * 25`, compiled identically (0x4E450); `uScale / size.y *
+   size.x` and `size.x / size.y * uScale` too (0xF86A0, VC7.1 reassociates). Do not spend builds on it.
+
 

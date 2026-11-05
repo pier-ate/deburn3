@@ -91,55 +91,71 @@ struct STextSpriteTail
     float          shrink;              // +0x08
 };
 
-// FUNCTION: 0x000f86a0 BuildTextSpriteStrip (NONMATCHING MVP draft from the disassembly (mvploop10))
+// FUNCTION: 0x000f86a0 BuildTextSpriteStrip (NONMATCHING esc453 814 -> 415: CVec2-operator form as BuildFeTextStrip
+// (render_004) 814 -> 492, CONV_STACK(tail/font) (the game reads both from [ebp+8]/[ebp+0xc]; ours had font in
+// EDX) -> 415 (DrawTextSpriteCb 706 -> 699 with it); left: the shear product is evaluated size.x/size.y*uScale
+// (game uScale/size.y*size.x; the compiler picks the order whichever way it is written), IV registers and
+// copy-out scheduling; was an MVP draft from the disassembly, mvploop10)
 // spr=EAX, tail and font on the stack. Returns the number of strip points.
 int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
 {
+    // esc453: CVec2-operator form as BuildFeTextStrip (render_004): ts copy, scale = size * ts, pos copy updated
+    // in place, off/tl/ext/br temporaries, the corner and uv pairs as named CVec2s
+    CONV_STACK(tail);
+    CONV_STACK(font);
     const wchar_t *text = tail->text;
     const CFontGlyph *g = font->Find(*text);
-    float fontBase = *(float *)((char *)font + 0x10);
-    float baseline = fontBase * spr->size.y + spr->pos.y;
-    float shear = (tail->uScale / spr->size.y) * spr->size.x * 0.2f;
-    float h = spr->size.y * font->texSize.y;
-    float y = spr->pos.y;
-    float w = tail->shrink * tail->uScale * spr->size.x * font->texSize.x;
-    float x = spr->pos.x - g->offset.x * w;
+    float shear = tail->uScale / spr->size.y * spr->size.x;
+    float baseline = *(float *)((char *)font + 0x10) * spr->size.y + spr->pos.y;
+    shear = shear * 0.2f;
+    CVec2 ts = font->texSize;
+    CVec2 scale = spr->size * ts;
+    float w = tail->shrink * tail->uScale * scale.x;
+    CVec2 pos = spr->pos;
+    pos.x -= g->offset.x * w;
     float kern = font->Find(' ')->advance * w * -0.2f;
     CVec2 *pts = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
     int count = 0;
     for (;;) {
         if (g->uv.x >= 0.0f) {
-            if (count > 0x1F7)
+            if ((unsigned int)count > 0x1F7)    // unsigned here (ja), signed in the join test
                 return count;
-            float x0 = g->offset.x * w + x;
-            float y0 = g->offset.y * h + y;
-            float x1 = w * g->uvSize.x + x0;
-            float y1 = g->uvSize.y * h + y0;
-            float sBot = (baseline - y1) * shear;
-            float sTop = (baseline - y0) * shear;
-            float u = g->uv.x, v = g->uv.y;
+            CVec2 off = g->offset * CVec2(w, scale.y);
+            CVec2 tl = off + CVec2(pos.x, pos.y);
+            CVec2 ext = CVec2(w, scale.y) * g->uvSize;
+            CVec2 br = ext + tl;
+            float sBot = (baseline - br.y) * shear;
+            float sTop = (baseline - tl.y) * shear;
+            CVec2 c1(br.x + sTop, tl.y);
+            CVec2 c2(tl.x + sBot, br.y);
+            tl.x += sTop;
+            br.x += sBot;
+            CVec2 uv0 = g->uv;
+            CVec2 uv1 = g->uvSize + uv0;
+            CVec2 u1(uv1.x, uv0.y);
+            CVec2 u2(uv0.x, uv1.y);
             if (count > 0) {
                 pts[count] = pts[count - 1];
                 uvs[count] = uvs[count - 1];
-                pts[count + 1] = CVec2(x0 + sTop, y0);
-                uvs[count + 1] = CVec2(u, v);
+                pts[count + 1] = tl;
+                uvs[count + 1] = uv0;
                 count += 2;
             }
-            pts[count + 0] = CVec2(x0 + sTop, y0);
-            uvs[count + 0] = CVec2(u, v);
-            pts[count + 1] = CVec2(x1 + sTop, y0);
-            uvs[count + 1] = CVec2(g->uvSize.x + u, v);
-            pts[count + 2] = CVec2(x0 + sBot, y1);
-            uvs[count + 2] = CVec2(u, g->uvSize.y + v);
-            pts[count + 3] = CVec2(x1 + sBot, y1);
-            uvs[count + 3] = CVec2(g->uvSize.x + u, g->uvSize.y + v);
+            pts[count + 0] = tl;
+            uvs[count + 0] = uv0;
+            pts[count + 1] = c1;
+            uvs[count + 1] = u1;
+            pts[count + 2] = c2;
+            uvs[count + 2] = u2;
+            pts[count + 3] = br;
+            uvs[count + 3] = uv1;
             count += 4;
         }
         text++;
         if (!*text)
             return count;
-        x = g->advance * w + x + kern;
+        pos.x = g->advance * w + pos.x + kern;
         g = font->Find(*text);
     }
 }
