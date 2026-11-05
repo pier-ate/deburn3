@@ -55,7 +55,21 @@ void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink[3] = (int)this; g_c
 // 0x61E40 CFrontEndRequest::Func_61E40: this=ESI.
 void CFrontEndRequest::Func_61E40() { g_clob(); g_sink[5] = m_list0[0]; g_sink[6] = m_list0[1]; }
 // 0x828F0: this=EBX, one stack arg (ret 4). 0x82FC0: this=EAX (ECX read), one stack arg (ret 4).
-bool C_vt_003ABFD4::Func_828F0(bool x) { ALIGN_NEED(); CONV_STACK(x); g_clob(); g_sink[7] = (int)this + x; g_sink[0] = (int)this; return true; }
+// esc504: the game body keeps ESI/EDI for its own pointers (push esi/edi, EBX = this never written); two locals
+// live across the calls take ESI/EDI here too, so this lands in EBX (the one-local form gave this=ESI).
+bool C_vt_003ABFD4::Func_828F0(bool x)
+{
+    ALIGN_NEED();
+    CONV_STACK(x);
+    int a = g_sink[1];
+    int b = g_sink[2];
+    g_clob();
+    g_sink[7] = (int)this + x + a;
+    g_clob();
+    g_sink[0] = (int)this + b;
+    g_sink[3] = a + b;
+    return true;
+}
 // esc359: 0x82FC0 reads this after the call (the game keeps EAX's this in EDI); the audit's ECX is a `push ecx` reserve.
 // (this read again after the call: 180 -> 174 with the other three; the game's opening current-screen test +
 // CFeFade::Reset(EAX) call was neutral (still ESI, 174), not kept)

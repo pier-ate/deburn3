@@ -493,6 +493,13 @@ struct SGroupScreen : CScreen
 extern char g_fe_559F8C[];              // 0x00559F8C
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
+// esc504: forwarding inline for Show's SetHelp call (esc500 case 2): written in Show, whose CVec4 colours make it
+// an aligned holder, the call re-homes SetHelp 0xCA090's help (game EBX) to the stack.
+static __forceinline void ExtrasSetHelp(const CFeHelpText *help, float width, CFeListPos *list)
+{
+    g_widgetMgr.m_w0D08.SetHelp(help, width, list, 0);
+}
+
 // FUNCTION: 0x00082350 ?Show@CExtrasSlide@@ (NONMATCHING MVP draft: the call sequence, convention and loop match; the game's 60 constant stores to the local tables are scheduled differently (its xmm0..xmm2 hold 48/0.5/160 from the entry and the stores interleave with the loads) and its frame is 0xF4 (ours 0xF8, the four ints at F+4); tried: loop init (rolled), unrolled in table order, unrolled in the game's store order, CVec2 arrays with ctor temporaries (worse), reversed local declaration order, ids-first store order, CVec4 colour loop (all 202), goal pointer local (202), counting inner loop (232, worse); suspect: the game keeps this in EBX across the calls (push ebx after the constant loads) while ours pushes ESI/EDI at entry, so the loop/local homes differ; best score 202.
 // esc472: 202 -> 143: behaviour fix (the game clears this+8, m_08, before the group loop) and the goal scan written as the
 // game's pointer loop with `break` (edx = &met[i*5], ecx walks it, no `j < 5` re-test). Left: the conv verdict says
@@ -501,6 +508,9 @@ extern CFeHelpText g_fe_46889C;         // 0x0046889C
 // EBX). Tried: CVec4 colours -> plain float struct (112, but `and esp,-8`: the game's colours ARE 16-aligned at
 // A-0x40), CONV_ALIGN16_OBJ in the body (143) or in a call-free helper (112, -8 again), calling Show from a noinline
 // driver helper with an escaping CVec4 (this goes to the stack, ret 4: 125). Next: find why LTCG gives this EBX-direct here)
+// esc504: answered by esc500: SetHelp written in the aligned body; through ExtrasSetHelp both conventions are SAME (this
+// EAX copied to EBX after the constant stores, help=EBX), frame 0xF4 as the game, 143 -> 111. Left: the XMM choice of
+// the constant stores (game: 48 in XMM0, 0.5 in XMM1 from the entry, XMM2 the rotating temp; ours rotates XMM0).
 // Opens the extras slide: resets the fade when the front end is on its previous screen, makes this
 // slide current, shows the background fader, the header, the goal group icons (dimmed for a group
 // with an open goal) and a blank help bar.
@@ -573,7 +583,7 @@ bool CExtrasSlide::Show()
     g_fe_46889C.text = g_textBank->strings[0xC29];
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    ExtrasSetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list);
     return true;
 }
 

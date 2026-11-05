@@ -23,6 +23,13 @@ extern signed char g_fe_4AED44;         // 0x004AED44 (g_game+0x7BA4)
 extern CVec4       g_feListColour;      // 0x00557980 (placeholder name)
 extern float       g_fe_56FDE8;         // 0x0056FDE8
 
+// esc504: the accept test as a forwarding inline (esc500 case 2): written in Slot0, whose CVec2 locals make it an
+// aligned holder, the ButtonAPressed call would re-home 0x179D0's edge (game EBX) to the stack.
+static __forceinline bool NoticeAccept()
+{
+    return g_game.input.MenuAccept(0) || g_game.input.ButtonAPressed(true, 0);
+}
+
 // The screen's fields past the vptr (this in ECX).
 struct SNoticeScreen
 {
@@ -112,7 +119,7 @@ static __forceinline bool SaveStreamReady()
     return g_frontEnd.StreamReady();
 }
 
-// FUNCTION: 0x000871d0 ?Slot0@C_vt_003AC06C@@ (NONMATCHING MVP draft from the disassembly; this=ECX)
+// FUNCTION: 0x000871d0 ?Slot0@C_vt_003AC06C@@ (NONMATCHING MVP draft from the disassembly; this=ECX; esc504: NoticeAccept wrapper, ButtonAPressed conv SAME, 57 -> 43; left: the inlined SetMode(0) copies the old mode (game `mov esi,eax` ... `lea eax,[esi-1]`, ours `dec eax`; 0x787C0 has the same, the matched SetMode(0) users 0x14860/0x14D80/0x67880/0x6C280/0x8D790 use `dec eax`), the rest are jump offsets from those 4 bytes)
 // esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size), stand-in added in the driver (it was
 // unresolved, so all-stack): 311 -> 305.
 // Per-frame step while the screen is current (phase 5): 0 stops the front-end music and waits for the movie
@@ -164,7 +171,7 @@ void C_vt_003AC06C::Slot0()
             s->step = 3;
             return;
         }
-        if ((g_game.input.MenuAccept(0) || g_game.input.ButtonAPressed(true, 0)) && s->needButton) {
+        if (NoticeAccept() && s->needButton) {
             int st = g_fe_4D4248;
             if (st != 0 && st != 1 && st != 2 && st != 3 && st != 4 && st != 5 && st != 6 && st != 7 && st != 8 && st != 9)
                 g_sfx.Func_141440();

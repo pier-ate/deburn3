@@ -60,6 +60,11 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     CONV_STACK(text);
     CONV_STACK(mode);
     char *p = (char *)this;
+    // esc504 tried: this body gives regs ESI/EDI where the game has this=EDI pos=EBX (its body pushes ESI for
+    // a local and never writes EBX). A local `int k = g_dbSink[18]` used once after each of three g_dbClob() calls
+    // takes ESI and gives the game's EDI/EBX (conv SAME, the call sites load the same registers), but 0x8F580
+    // 640 -> 670 (+30 operand: jump displacements after code motion elsewhere); one use of k gave this=ESI
+    // pos=EBX (670). Not kept, as esc356/esc366's conv fixes here.
     g_dbClob();
     g_dbSink[8] = (int)pos->x;
     g_dbClob();

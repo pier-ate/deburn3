@@ -13405,3 +13405,42 @@ a harness MATCH when the batch started.
   the same as segs. `corners[0]/corners[1]` + `corners += 2` derives a second pointer (`lea esi,[edx+8]`, 64).
   Both reverted.
 
+## esc504: esc500 on the offline frontend: three wrappers, two stand-in homes, a dead constructor store (2026-11-06)
+
+Report build/reports/esc504.txt; scratch build/agent_esc504/ (t.py: one TU build with per-function scores compared with
+progress_before.json; sp.sh: the CSoundParams sample). 1 MATCH gained (0x156300), 0 lost.
+
+- **esc500 case 2 from the src side, three more times.** A call written directly in a function holding a CVec2/CVec4
+  local re-homes the callee's EBX param; the same call in a `static __forceinline` forwarder gives the game's register:
+  - C_vt_003AC06C::Slot0 0x871D0 -> ButtonAPressed 0x179D0 (edge=EBX): `NoticeAccept()` = `MenuAccept(0) ||
+    ButtonAPressed(true, 0)`, conv SAME, 57 -> 43 (0x787C0's helper had cost 93 -> 103; here it pays).
+  - CExtrasSlide::Show 0x82350 -> SetHelp 0xCA090 (help=EBX): `ExtrasSetHelp(..)`; SetHelp conv SAME and Show's OWN
+    conv DIFF(regs) (ours this=EBX direct, game this=EAX copied to EBX after the constant stores) became SAME too, with
+    the game's 0xF4 frame: 143 -> 111. esc472's open question ("why is this EBX-direct here") was this: a callee that
+    takes a callee-saved register lets the caller receive `this` directly in it; once SetHelp claims EBX, Show copies.
+  - CB3SatNavComponent 0xDAED0 / 0xDB4E0 -> FeCameraSetupScaled 0x1C58A0 (pivot=EBX; the stand-in was already the real
+    body): `SatNavSetupScaled(..)` at the three sites, 456 -> 444 and 1406 -> 1392.
+- **"Ours ESI, game EBX" in a hand stand-in is the body's allocation, not the context.** The game's 0x828F0 pushes ESI/EDI
+  for its own pointers and never writes EBX, so `this` arrives directly in EBX. The C_vt_003AC148 stand-in (one call,
+  this used after it) took ESI. Two locals live across its calls take ESI/EDI and `this` lands in EBX: 0x674A0
+  174 -> 145. The same on 0xD0150's eatos stand-in (one local used after three calls: this=EDI pos=EBX, conv SAME) cost
+  0x8F580 640 -> 670 (+30 operand: jump displacements) and was reverted, as esc356/esc366's conv fixes in that draft.
+  0xCB5F0's stand-in (caller 0x778D0) has the same shape but lives in a driver this batch could not edit.
+- **Not the context.** 0xD0860/0xD0890: the game's only caller of 0xD0860 (0x7F1E0) is aligned yet passes this in EBX,
+  so its call is written in an inline function; the driver's CallWidget call through a forceinline wrapper changed
+  nothing (0xD0890's this is EAX in ours: the draft body's allocation, 0x3B2 of 0x4E7 bytes, inlined D1830/D1930
+  copies missing). 0x674A0's missing `and esp,-8`: CONV_ALIGN_OBJ() in the body (with the SetState calls wrapped)
+  does not realign either (172).
+- **A constructor store in the "wrong" order = an explicit store after the constructor.** 0x156300 stored CSoundParams'
+  m_46 ([esp+0x56]) before m_looped ([esp+0x55]); every other inline user stores m_looped first. Swapping the two
+  stores in include/audio/soundparams.h made 0x156300 MATCH but lost 30 MATCHes in 10 of 12 sampled audio TUs
+  (audio_015 41 -> 30, audio_014 38 -> 33, C_vt_003AD188 44 -> 38, audio_005/006/007/009/011, vehicleaudioai; every
+  loss is a score-2/4 byte-store swap): reverted. `params.m_looped = false;` written in PlaySound after the position
+  (the constructor's store becomes dead, the explicit one is scheduled after m_46): MATCH. So when one user of a
+  shared inline constructor stores two fields in the other order, look for a redundant explicit assignment in that
+  user before touching the constructor.
+- **Shared leftover.** 0x871D0 and 0x787C0 both expand SetMode(0) as `mov esi,eax; ... lea eax,[esi-1]` (old mode
+  copied, switch index from the copy); the matched SetMode(0) users 0x14860/0x14D80/0x67880/0x6C280/0x8D790 use
+  `dec eax`. The jump tables have five equal entries in all of them; the cause is still open (0x871D0's 43 is that
+  4-byte difference plus the jump offsets after it).
+
