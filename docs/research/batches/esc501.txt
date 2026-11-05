@@ -1,0 +1,44 @@
+esc501 report (escalation: scratch-register params our build puts on the stack; about 105 tool calls)
+
+va | status | score before -> after | note
+0x15BEF0 | NONMATCHING | 83 -> 46 | C_vt_003A9514::Retarget (camera/players). Its one caller, V04, is aligned (CMatrix locals). V04 now calls it through the forwarding wrapper RetargetCall (static __forceinline, no aligned object): conv SAME, game slot=EAX out=ECX cam=ESI (83 -> 80). The ToMatrix result is copied through the returned pointer (`const CMatrix *qm = &qp->ToMatrix(); CopyMatrix(m, *qm);`), giving the game's movaps [eax] reads (80 -> 46). Left: ours keeps slot in EBX across ToMatrix and forwards it into the `to` index; the game stores m_68 before the call and reloads it after.
+0x15C130 | NONMATCHING | 903 -> 891 | V04 (players). Side effect of the wrapper (903 is the scores.tsv figure from 2026-11-05).
+0x1824C0 | NONMATCHING | 215 -> 194 | FxSpawnGlass (corona). Conv SAME now (tbl=EAX kind=ECX, ret 0x24). FxDoVehicleGlass passes &pos/&axis/&light, which are aligned CVec4 locals (R11), so both of its calls now go through the forwarding wrapper FxSpawnGlassCall. esc428/esc430 had concluded that kind was "register-ineligible in our body"; the real cause was R11 at the caller. Left: frame 0xd4 vs 0xf4 and the stack slots of the float temporaries.
+0x181130 | NONMATCHING | 285 -> 261 | FxDoVehicleGlass (corona). This is the caller side of the fix above.
+0x183140 | NONMATCHING | 244 -> 244 | FxGlassSpray183140 (corona). Not changed. Game: tbl=EAX (copied to ESI), kind=ECX. Ours: kind=ECX, and tbl stays in EDX and is never homed. Both builds use 2 registers, so this is not R11. A wrapper at all 7 callers changed no score in the TU (reverted). A `CRandom *rng = &fx->rng` loop local, which is the game's ESI in the loop, gave 302 (reverted).
+0x365D0 | NONMATCHING | 144 -> 144 | CTrail::AddPoint (render_007). Not changed. Game: big=AL, height=XMM5. Ours: big=ECX, height=XMM4. Both have one integer register, so this is not R11. The game loads `this` straight into EBX and adds 0x94/0x40 in place for the pool; ours loads it into EAX (which pushes big to ECX) and keeps `this`, not pos, in EBP. Tried, all exactly 144 and reverted: driver helpers passing CVec4 locals by address (the game's aligned callers), dropping the pos/vel asm pins, and `char *base = this; base += off`.
+0x1C6660 | NONMATCHING | 90 -> 90 | InitSpriteView (render2d_006). Not changed. Ours drops totalSize entirely (mem=EAX, nodeCount on the stack). The game keeps nodeCount=EDX and totalSize=ECX, and spills totalSize - poolBytes to the dead `view` slot across CPool::Init. esc374 already tried the unused-callee-param idea (107). Not R11: no aligned object is involved.
+0x178B80 | NONMATCHING | 135 -> 135 | CAILaneView::After (ai_016). Tried and reverted; ai_016 shows no diff (git diff empty). I reproduced esc499's state: the LaneAfter wrapper, with AILaneLerp at depth 1 and Normalise/SegLength kept out of line through depth-0 forceinline wrappers (esc496), gave After 117 / AILaneLerp 33 / 61 MATCH. In that state our homes equal the game's (node EDI, this EBX, at ESI); only the incoming registers differ, and they follow KeyNodeFlags' ECX/EDX. Two more tries made it worse: hoisting `nd = &m_track->m_nodes[node]` before the KeyNodeFlags call to weaken that pull (After 180), and a single `*out = r; After(..)` tail in AILaneLerp, which is the game's tail merge (Lerp 79, AISplineEval 9 -> 136).
+
+Counts: 0 matched / 6 attempted (0x15BEF0, 0x1824C0, 0x365D0, 0x1C6660, 0x178B80, plus 0x183140 as a side target) / 5 assigned. 3 functions cut (0x15BEF0, 0x1824C0, 0x181130), plus V04.
+
+No MATCH lost. progress.py --no-map rebuilt camera/players and then physics/corona. Each run showed "0 cached, 1 built" and no ERROR, and the whole-tree count stayed at 3335. The MATCH set in build/progress.json equals build/agent_esc501/progress_before.json (3335/3335, nothing lost or gained). The harness gives corona 22 MATCH, players 2 (Init, Begin) and render_007 10, all the same as before. render_007 and ai_016 are restored exactly (git diff empty).
+
+Behaviour fixes: none. All changes are call-path wrappers or the way a copy is read; the arithmetic is unchanged.
+
+New rules (one bullet in docs/RULES.md tagged esc501, and a section "esc501" in docs/research/ltcg-matching.md):
+- A scratch-register param that our build puts on the stack, where the src caller is aligned, is R11 at that caller. Call through a forwarding `static __forceinline` wrapper in the src caller before blaming the callee body: Retarget and FxSpawnGlass both reach conv SAME this way.
+- The wrapper only fixes the register COUNT. When both builds use the same number of registers but different ones (FxGlassSpray183140, AddPoint), it changes nothing.
+- To get the game's `[eax]` reads when copying a by-value result, copy through the returned pointer: `const T *p = &f();`.
+
+Split corrections: none.
+Merge items: none. No shared header was changed; both wrappers are file-static in src.
+Proposed config/symbols.csv rows: none. All the addresses touched are already named.
+
+Permuter candidates:
+- 0x15BEF0 (46): the m_68 reload against slot forwarding. Mostly regalloc rows.
+- 0x1824C0 (194): stack slots and the frame size.
+
+Remaining leads:
+- 0x183140: why tbl is never homed in ours. In the game, pool goes to the stack and tbl to ESI; ours keeps pool in ESI.
+- 0x365D0: a source form that loads `this` straight into the pool register.
+- 0x178B80: a way to stop the KeyNodeFlags first-use pull. The homes already match.
+- alignconv cand=yes, all with a callee-saved register lost (EBX), so not this lever: 0x57FA0 ShowBarEntry (hud_012, game eax ebx, ours eax esi), 0xD0890, 0x1AA100, 0x1AB1A0 (debug), and 0x1434E0 (audio_014, eax lost, score 3480).
+
+Files changed:
+- src/camera/players.cpp: RetargetCall wrapper used in V04; Retarget copies the ToMatrix result through qm; 0x15BEF0 annotation.
+- src/physics/corona.cpp: FxSpawnGlassCall wrapper used at both FxDoVehicleGlass sites; 0x1824C0 and 0x181130 annotations.
+- docs/RULES.md: esc501 bullet appended.
+- docs/research/ltcg-matching.md: section "esc501" appended.
+- Edited and then restored exactly (no diff): src/ai/ai_016.cpp, src/render/render_007.cpp, harness/render/render_007.drv.cpp.
+Scratch: build/agent_esc501/ (h.sh harness runner, logs, progress_before.json).

@@ -13284,3 +13284,33 @@ which may matter for its own pads; FindFreeRoadNode's did not move). esc497/esc4
 wrapper (a register-param callee called from an aligned driver body) is the same mechanism seen from the driver side
 (case 2 above).
 
+## esc501: esc497's wrapper on src callers: two convention DIFFs fixed; when the wrapper does nothing (2026-11-06)
+
+Report build/reports/esc501.txt; scratch build/agent_esc501/ (h.sh: one TU's harness with progress.py's file list
+and flags). 0 MATCH change, 0 MATCH lost (camera/players 2/5 -> 2/5, physics/corona 22/54 -> 22/54).
+
+- **R11 explained two long-standing conv DIFFs once the aligned src caller called through a forwarding
+  `static __forceinline` wrapper.** C_vt_003A9514::Retarget 0x15BEF0 (camera/players): its one caller V04 0x15C130
+  is aligned (CMatrix locals) and passes `out`/`this`; game slot=EAX out=ECX cam=ESI, ours had out on the stack.
+  `RetargetCall(...)` in V04: conv SAME (83 -> 80; V04 903 -> 891). FxSpawnGlass 0x1824C0 (corona): FxDoVehicleGlass
+  0x181130 passes `&pos, &axis, &light` (aligned CVec4 locals); game tbl=EAX kind=ECX, ours had kind on the stack.
+  esc428/esc430 had ruled out declaration order, CONV_STACK, -inlT and the driver and concluded "kind is
+  register-ineligible in our body"; `FxSpawnGlassCall(...)` at both sites gives conv SAME (215 -> 194) and the caller
+  285 -> 261. So before blaming the callee body for a lost scratch-register param, wrap its aligned callers.
+- **When the wrapper does nothing.** The wrapper only helps if the register COUNT differs (R11 removes registers).
+  FxGlassSpray183140 0x183140 has two register params in both builds, assigned differently (game tbl=EAX kind=ECX,
+  ours kind=ECX tbl=EDX): wrapping all seven callers left every corona score unchanged. CTrail::AddPoint 0x365D0
+  (one register in both, big=AL vs ECX) did not move with aligned driver helpers passing CVec4 locals by address
+  either. CAILaneView::After 0x178B80: the count was the problem (esc499) but the wrapper makes the assignment
+  follow first use (KeyNodeFlags' ECX/EDX). Hoisting the `nd` address computation in front of the KeyNodeFlags
+  call to weaken that pull cost 117 -> 180; one shared `*out = r; After(..)` tail in AILaneLerp (the game
+  tail-merges the store) cost 33 -> 79 and AISplineEval 9 -> 136. Reverted; ai_016 is as before.
+- **Copying a by-value result through the returned pointer.** Retarget's `CopyMatrix(m, qp->ToMatrix())` read the
+  temporary's slot (`movaps xmm0,[esp+0x50]`); `const CMatrix *qm = &qp->ToMatrix(); CopyMatrix(m, *qm);` gives the
+  game's `movaps xmm0,[eax]` reads (80 -> 46), as esc300 found for Setup's `d.v = TransformPoint(..).v`.
+- Open: Retarget forwards `slot` (kept in EBX) into the `to` index where the game stores m_68 before ToMatrix and
+  reloads it after; InitSpriteView 0x1C6660's totalSize is dropped by LTCG in ours (the game spills
+  totalSize - poolBytes to a dead slot; esc374 tried the unused-callee-param idea); AddPoint's game body loads
+  `this` straight into EBX for the pool (`add ebx,0x94|0x40`), ours into EAX (so big gets ECX), and a
+  `char *base += off` form compiles the same as `&pools[i]`.
+
