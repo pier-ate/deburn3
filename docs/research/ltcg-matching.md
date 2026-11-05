@@ -12876,3 +12876,68 @@ Report build/reports/esc490.txt; scratch build/agent_esc490/ (t.py: TU build + p
    row-wise `.v` copies give the game's four movaps. A `mag <= 0` early-out (`comiss 0,mag; jae`) is
    `!(mag <= 0.0f)` in an && chain, not `mag > 0.0f`.
 
+## esc491: one declaration per symbol; an opaque view can hide a convention (2026-11-06)
+
+- A TU-local declaration with another type (CHudSprite* vs CFeSprite*, int vs float, SFeStep026/SCellCb vs SFeStep)
+  mangles to another symbol: every harness still matches (the driver defines whatever the TU names), but the final
+  link leaves it unresolved. Declare once in the header all users include; cast at the use when a TU has its own
+  view of the type (`top->draw = (HudDrawFn)Draw2DSprite`, `g_fe_467760[0][2].a = (int)DrawFeCellFitB`): no
+  MATCH lost in the 7 TUs (progress.py per TU against the snapshot; 0x106D00 stays MATCH).
+- The esc53 "calling the float Func_109560 costs 0x106D00" no longer holds in the harness (0x106D00 MATCH with the
+  real float body), but holds in ltcgfull: the opaque unresolved int call kept the caller's thiscall set-up
+  (`mov ecx, esi` at 0x106E63), the real callee gets a stack `this` (`push esi`) in our whole-program link, while
+  the harness pins thiscall by escaping 0x109560's address. When a harness pins a convention with an address
+  escape the game does not have (0x109560 is not address-taken in the XBE), check the callee's convention in
+  ltcgfull too (build/agent_esc491/abtest.py is the A/B recipe: rebuild one TU's ltcgfull object, `--relink`).
+- ltcgfull data stand-ins now cover `.cpp`-declared externs (final-link.md "esc491"); exporting them all as escaping
+  lost 24 / gained 17 full-link matches, not exporting -2 / +1, so the default does not export them.
+
+## esc492: per-site d3d8ltcg inlining from the link threshold; template flags and loop unrolling (2026-11-06)
+
+Report build/reports/esc492.txt; scratch build/agent_esc492/ (t.py: TU build + per-function scores; slots.py: game->ours
+`[esp+N]` pair tally from a `--full` diff; calls.py: direct call targets of one function in a harness DLL).
+
+1. **The water harness did not compile at HEAD.** esc488's edit put `#include "render/d3d.standins.cpp"` on the end of a
+   `//` comment line in harness/render/water.d3d.cpp (`... call End 0x350320#include ...`), so the whole TU failed
+   (100+ errors; progress.json still showed the cached 10/20). Split back onto its own line: 10/20 again.
+2. **CompositeView 0x3DA90's SetVertexData2f mix is the inliner's per-site choice (1383 -> 999).** The game calls
+   0x3502E0 from 15 sites and expands it at 20: every call of the non-split quad (the `!split` branch at 0x3E0D0,
+   computed floats included) and, in the two split halves, exactly the calls whose two floats are constants
+   ((9,0,0), (10,160,0), (9,640,480), ...; 0x3DD70, 0x3DDA3, 0x3DF84, ...). The shared stand-in is `__forceinline`, so
+   ours expanded all 35, and a plain `inline` alone (esc488's test) still expanded all 35 at the water harness's default
+   threshold. With a plain `inline` stand-in with the library body (water.d3d.cpp shadows the shared one:
+   `#define D3DDevice_SetVertexData2f D3DDevice_SetVertexData2fShared` around the include) the tsweep over -inlT gave
+   T44 1288 (loses 0x40500), T46-50 1118, **T52-55 999**, T56 1226, T64/74/default 1383, with no other water score
+   moving at T46-74. At T55 our copy has exactly 15 SetVertexData2f calls and 21 inline push-buffer reserves (20 + Begin),
+   the game's counts. Kept: `// HARNESS-LINK: /d2:"-inlT55 -inlfcsw20"` in water.d3d.cpp. Constant arguments make
+   an inline expansion cheaper, so the inliner takes those sites first; when a library function the game both expands
+   and calls shows up in a NONMATCHING function, try a plain `inline` stand-in plus a tsweep before anything else. What is
+   left in 0x3DA90 is the RenderWare state-cache scheduling (431 moved rows).
+3. **DrawLightTrails 0x367C0 (776 -> 559): only stack slots and loop-head padding are left.**
+   - `ring.life` is copied to a local after the liveness test and before the colour maths (0x36BAF `mov ebx,eax;
+     movss xmm0,[ebx]; movss [esp+0xd4],xmm0`), and the point loop compares with the copy (0x36D60): a `life` parameter
+     computed in the caller: 776 -> 640.
+   - `k255.x = k255.y = k255.z = k255.w = 255` stores w first; the game stores x first (separate statements).
+   - TrailPointAt: the MaxF(y, w) comes before the x store (the game copies w, then y, does maxss, then stores x/y/z):
+     `float y = MaxF(q.y, q.w); out.x = q.x; out.y = y;`: 603.
+   - **The big pool's dead per-point `c / 128` (0x37C8D).** As a `bool big` parameter of the forceinline DrawTrailRing
+     (constant false/true per call site) the history search at the top stops being unrolled x8: 1320 (esc488's
+     pointer-param form: 1496). As `template <bool big>` it costs nothing and gives the game's per-point divide: 559.
+     VC's loop-unroll decision looks at the function's size before the constant `if (big)` arms fold away, while
+     a template argument folds them in the front end. Use a template flag whenever a forceinline helper differs
+     per call site by a constant switch and the function is near the unroll limit.
+   - Left: the frame is 0x234 vs 0x204. The game gives both pools' inlined DrawTrailRing copies the same slots (the
+     game slot 0x30 is p0 in both pools; ours 0x90 in pool 1, 0x80 in pool 2), ours lays them out separately.
+     Harness only: our SetVertexData4f(D3DVSDE_VERTEX) header is 0x101518 where the game has 0x101A00 (4 operand rows);
+     the shared stand-in's formula gives 0x101A00 for reg 0, so where 0x1518 comes from is still unknown.
+4. **0x123FD0 (1143 -> 1134).** (a) `(fabs(lat) + 1.0) * m * (int)n * -0.75` gave `fadd/fmul qword` and `fild; fmulp`;
+   with `1.0f`/`-0.75f` (still double arithmetic: fabs returns double) VC emits the game's `fadd dword [1.0f]`,
+   `fimul dword [n]`, `fmul dword [-0.75f]` (0x1249AB..0x1249C2). Exact values, so no behaviour change. (b) `default:
+   case 1:` on one body dropped the `dec eax; je` test for 1 and compared against a CSE'd 2 (`sub eax,ecx`); separate
+   `case 1:` and `default:` labels with the same body give the game's `sub eax,0; je; dec; je; dec; je` chain
+   (0x1245B6..0x1245E2). (c) Not solved: the debris-scale argument of operator*=(CVec4) 0x328B0 is selected into a
+   register in ours (if/else or ternary alike) where the game pushes per arm (0x124776/0x12477D). The harness
+   convention of 0x328B0 differs: the game's copy realigns (`and esp,-16`) and takes `o` on the stack (ret 4); our
+   COMDAT copy of the vec4.h inline takes it in EDX, caller-pop. Fix the convention first (every harness that calls
+   the out-of-line operator*= gets the same wrong shape).
+

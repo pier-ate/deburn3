@@ -658,8 +658,9 @@ static __forceinline CVec4 TrailVec4Div(const CVec4 &a, float s)
 static __forceinline void TrailPointAt(const CTrailPoint &p, float age, const CVec4 &g, CVec4 &out)
 {
     CVec4 q = Vec4Add(Vec4Add(p.pos, p.vel * age), g * age * age);
+    float y = MaxF(q.y, q.w);           // the max comes before the x store (0x36DE1..0x36E2F)
     out.x = q.x;
-    out.y = MaxF(q.y, q.w);
+    out.y = y;
     out.z = q.z;
 }
 
@@ -683,14 +684,16 @@ static __forceinline CVec4 TrailNormalised(const CVec4 &n)
 // p0 x (p1 - p0), normalised and scaled by the def's width (+0x58); uv (ua,1) (ua,0) (ub,0) (ub,1).
 // The cameras are re-indexed from s_trailView per point (0x36F2B..0x36F3E); the group count is re-read
 // per group (0x3756F cdq/sar).
-static __forceinline void DrawTrailRing(const CTrailRing &ring, int k, float ta, float tb, const CVec4 &g,
-                          float minAge, const CTrail *trail, D3DCOLOR col, float ua, float ub)
+template <bool big>
+static __forceinline void DrawTrailRing(const CTrailRing &ring, float life, int k, float ta, float tb,
+                          const CVec4 &g, float minAge, const CTrail *trail, D3DCOLOR col, float ua, float ub,
+                          CVec4 &c)
 {
     for (int gi = 0; gi < ring.count / 4; gi++) {
         const CTrailGroup &grp = ring.groups[gi];
         for (int j = 0; j < 4; j++) {
             float age = ta - grp.time[j];
-            if (age >= ring.life || minAge >= age)
+            if (age >= life || minAge >= age)
                 continue;
             CVec4 p0, p1;
             TrailPointAt(grp.points[j], age, g, p0);
@@ -704,15 +707,17 @@ static __forceinline void DrawTrailRing(const CTrailRing &ring, int k, float ta,
             CVec4 v1 = Vec4Sub(p0, n);
             CVec4 v2 = Vec4Sub(p1, n);
             CVec4 v3 = Vec4Add(p1, n);
-            // The game's big pool also divides its colour vector by 128 again here (0x37C8D, stored to
-            // [esp+0x20], never read). Left out: written as `*fade = c / 128` through a pointer param it
-            // cost 776 -> 1496 (the history search above stopped being unrolled x8).
             // uvs built through CVec2 temporaries (float store, dword copy: 0x37148..0x371F0)
             CVec2 uv0, uv1, uv2, uv3;
             uv0 = CVec2(ua, 1.0f);
             uv1 = CVec2(ua, 0.0f);
             uv2 = CVec2(ub, 0.0f);
             uv3 = CVec2(ub, 1.0f);
+            // The big pool divides the colour local by 128 again per point (0x37C8D, [esp+0x20], never read
+            // for output: a dead computation the game keeps because `c` is address-taken). A template flag
+            // (esc492): as a plain bool parameter the history search above stops being unrolled x8 (1320).
+            if (big)
+                c = TrailVec4Div(c, 128.0f);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv0.x, uv0.y);
             D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, v0.x, v0.y, v0.z, 1.0f);
@@ -739,7 +744,7 @@ static __forceinline D3DCOLOR TrailPackColour(float a, const CVec4 &c)
     return ((ia & 0xFF) << 24) | ((ir & 0xFF) << 16) | ((ig & 0xFF) << 8) | (ib & 0xFF);
 }
 
-// FUNCTION: 0x000367c0 DrawLightTrails (NONMATCHING score 776 (esc488, from 2900): mostly stack slots, frame 0x224 vs the game's 0x204; the point maths is packed CVec4 code (TrailPointAt, TransformPoint, Vec4Cross, TrailNormalised), colours via Vec4Min + four FloatToInt, uvs through CVec2 temporaries, cameras re-indexed from s_trailView per point; tried: the big pool's per-point colour /128 (0x37C8D) through a pointer param: 1496, the history search stops unrolling)
+// FUNCTION: 0x000367c0 DrawLightTrails (NONMATCHING score 559 (esc492; esc488 776, from 2900): only stack slots and loop-head padding are left, frame 0x234 vs the game's 0x204: the game gives both pools' DrawTrailRing copies the same slots, ours lays them out separately; esc492: ring.life copied to a local before the colour (776 -> 640), k255 stored x first, MaxF before the x store (603), the big pool's dead per-point colour /128 as a template flag (559; a bool param 1320, a pointer param 1496: the history search stops unrolling))
 // trail on the stack (ret 4). Normal pool: one quad list over every history interval younger than the
 // def's max age (+0x5C), rings still live, colour = colour*colour.w/128 (max 255, alpha 255). Big pool
 // (only while sparksOn, the crash state): one quad list per interval, colour bytes as stored, no live test.
@@ -778,14 +783,18 @@ void __stdcall DrawLightTrails(CTrail *trail)
             const CTrailRing &ring = trail->pools[0].ring[r];
             if (now - ring.lastTime >= ring.life)
                 continue;
+            float life = ring.life;     // copied before the colour (0x36BAF..0x36BB4, [esp+0xd4])
             // colour / 128 scaled by its own alpha (w * 128 after the divide), clamped to 255 per lane
             // (0x36BD1 divps, 0x36BFB mulps, 0x36C4D minps); alpha 255.
             c = TrailVec4Div(trail->colour[r], 128.0f);
             c = c * (c.w * 128.0f);
             CVec4 k255;
-            k255.x = k255.y = k255.z = k255.w = 255.0f;
+            k255.x = 255.0f;            // stored x first (0x36C16..0x36C31)
+            k255.y = 255.0f;
+            k255.z = 255.0f;
+            k255.w = 255.0f;
             c = Vec4Min(c, k255);
-            DrawTrailRing(ring, k, ta, tb, g, minAge, trail, TrailPackColour(255.0f, c), ua, ub);
+            DrawTrailRing<false>(ring, life, k, ta, tb, g, minAge, trail, TrailPackColour(255.0f, c), ua, ub, c);
         }
     }
     D3DDevice_End();
@@ -798,8 +807,10 @@ void __stdcall DrawLightTrails(CTrail *trail)
         float ua = (t0 - ta) * invMax;
         float ub = (t0 - tb) * invMax;
         for (int r = 0; r < 4; r++) {
+            const CTrailRing &ring = trail->pools[1].ring[r];
+            float life = ring.life;
             c = trail->colour[r];
-            DrawTrailRing(trail->pools[1].ring[r], k, ta, tb, g, minAge, trail, TrailPackColour(c.w, c), ua, ub);
+            DrawTrailRing<true>(ring, life, k, ta, tb, g, minAge, trail, TrailPackColour(c.w, c), ua, ub, c);
         }
         D3DDevice_End();
     }

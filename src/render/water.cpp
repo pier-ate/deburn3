@@ -772,7 +772,7 @@ static __forceinline void CvStageState(RwUInt32 stage, RwUInt32 type, RwUInt32 v
 }
 #define RwXbSetStageState CvStageState
 
-// FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z (NONMATCHING instruction order of the inlined RenderWare state caches and the D3D vertex-data run; see notes; esc488: End 0x350320 called out of line (0x3E3FA, harness D3D_END_OUTOFLINE): 1466 -> 1383; making the SetVertexData2f stand-in a plain `inline` changed nothing, the game's inline/call mix (0x3DD70 inline, 0x3DDD8 call, ...) is still unexplained)
+// FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z (NONMATCHING instruction order of the inlined RenderWare state caches; see notes; esc488: End 0x350320 called out of line (0x3E3FA, harness D3D_END_OUTOFLINE): 1466 -> 1383; esc492: the SetVertexData2f mix (20 expanded: the whole non-split quad and every all-constant call of the split halves; 15 calls) is the LTCG inliner's per-site decision: a plain `inline` stand-in plus -inlT55 in the water harness gives the same 20/15: 1383 -> 999)
 // Notes: written from the disassembly incl. the 2P crash split (top half on even g_compositeParity, bottom half on odd);
 // the harness compares 676 game instructions with ours: the first 30 (prologue, split test, shaders) agree; differences
 // are the stage-state cache scheduling (game keeps a zero register and `inc dword [count]`), and the inlined

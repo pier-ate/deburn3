@@ -1,0 +1,66 @@
+esc492 report: CompositeView, DrawLightTrails, 0x123FD0 (gameplay NONMATCHING)
+
+Counts: 0 MATCH; 3/3 assigned functions improved. No MATCH lost: progress.py run on each changed TU and compared per function
+with build/agent_esc492/progress_before.json: render/water 10 -> 10, render/render_006 5 -> 5, vehicle/playercarrumble
+33 -> 33 (callers 0x11FC10 / 0x11C490 still MATCH). Tree: 3335 matched / 4250 attempted.
+
+== Table ==
+va | status | score before -> after | note
+0x3DA90 CompositeView (render/water) | NONMATCHING | 1383 -> 999 | SetVertexData2f inline/call split reproduced (20 expanded / 15 calls, the game's counts): plain `inline` stand-in with the library body + `-inlT55` in the water harness. Left: RenderWare state-cache scheduling (431 moved rows)
+0x367C0 DrawLightTrails (render/render_006) | NONMATCHING | 776 -> 559 | ring.life copied before the colour; k255 stored x first; MaxF before the x store; the big pool's dead per-point colour /128 as a template flag. Left: stack slots only (frame 0x234 vs 0x204, both pools' inlined copies share slots in the game) + loop-head padding
+0x123FD0 CVehicle::Func_123FD0 (vehicle/playercarrumble) | NONMATCHING | 1143 -> 1134 | float literals give fimul + dword constants; split `case 1:` / `default:` labels give the dec/je chain. Left: this ESI vs EBX, frame 0x314 vs 0x2e4, operator*=(CVec4) 0x328B0 convention DIFF
+(water TU harness) | fixed | did not compile -> 10/20 | esc488 glued `#include "render/d3d.standins.cpp"` onto the end of a `//` comment in harness/render/water.d3d.cpp; the TU failed with 100+ errors at HEAD (progress.json still showed the cached 10/20)
+
+== Behaviour fixes ==
+None. Every change keeps behaviour:
+- 0x367C0: the big pool's per-point `c = c / 128` (0x37C8D) is now reproduced. It writes the colour local, which is never read for output, so nothing visible changes.
+- 0x123FD0: 1.0f and -0.75f are exact in double, so the result is the same; the switch and the debris push are the same logic.
+
+== New rules (RULES.md bullet esc492; ltcg-matching.md section "esc492") ==
+1. A d3d8ltcg function the game expands at some sites and calls at others: this is the LTCG inliner's per-site decision.
+   The constant-argument sites are cheaper to expand, so they get expanded first. Shadow the shared `__forceinline`
+   stand-in with a plain `inline` library body in the TU's harness (`#define X XShared` around the include), then
+   sweep -inlT with tools/tsweep.py. Evidence: 0x3DA90 1383 -> 999 at T52-55 (T56 1226, T46-50 1118, T44 loses
+   0x40500); no other water function moves.
+2. A forceinline helper's `bool` flag that is constant per call site still counts in VC's loop-unroll size check; a
+   `template <bool>` parameter does not. Evidence: 0x367C0 dead divide: bool param 1320 (the history search is no
+   longer unrolled), pointer param 1496 (esc488), template 559.
+3. Where ours has `fild; fmulp` plus qword constants and the game has `fimul` plus dword constants, the source used
+   float literals in a double expression (0x1249AB..0x1249C2).
+4. Where the game keeps a `dec; je` test for a case whose body equals `default`'s, the source had separate `case N:`
+   and `default:` labels with duplicated bodies (0x1245DE). A shared label drops the test and VC compares against a
+   CSE'd constant instead.
+
+== Split corrections ==
+None.
+
+== Merge items ==
+- harness/render/water.d3d.cpp (water TU only): the include line fix, plus a TU-local plain-inline D3DDevice_SetVertexData2f
+  that shadows the shared one (the shared one is renamed D3DDevice_SetVertexData2fShared by a #define around the
+  include), plus `// HARNESS-LINK: /d2:"-inlT55 -inlfcsw20"`. harness/render/d3d.standins.cpp is unchanged, so no
+  other TU is affected.
+- Open, for whoever owns core/vec4.h and render_005: the harness convention of CVec4::operator*=(const CVec4 &)
+  0x328B0 differs from the game's. The game's copy realigns (`and esp,-16`), takes `o` on the stack and returns
+  with ret 4; our COMDAT copy takes `o` in EDX and is caller-pop. This probably affects every harness whose game
+  function calls 0x328B0 (7 call sites).
+- Open: in render_006's harness, our SetVertexData4f(D3DVSDE_VERTEX) push header is 0x101518 where the game has
+  0x101A00. The shared stand-in's formula gives 0x101A00, so the source of 0x1518 (NV097_SET_VERTEX4F) is still
+  unexplained. It costs 4 operand rows in 0x367C0.
+
+== Proposed symbols.csv rows ==
+None new.
+
+== Permuter candidates ==
+- 0x367C0 (559): stack slots only. The permuter is unlikely to find the cross-pool slot sharing, but it is the only kind of difference left.
+- 0x3DA90 (999): RenderWare state-cache scheduling.
+
+== Files changed ==
+harness/render/water.d3d.cpp       (include line split back off the comment; plain-inline SetVertexData2f; HARNESS-LINK -inlT55)
+src/render/water.cpp               (0x3DA90 annotation only)
+src/render/render_006.cpp          (DrawTrailRing: template<bool big>, life parameter, dead /128 in the big pool;
+                                    TrailPointAt MaxF order; caller life copies; k255 x-first; 0x367C0 annotation)
+src/vehicle/playercarrumble.cpp    (tyre-drag float literals; switch labels split; debris-scale if/else; 0x123FD0 annotation)
+docs/RULES.md                      (esc492 bullet, appended)
+docs/research/ltcg-matching.md     (section "esc492", appended)
+Scratch: build/agent_esc492/ (t.py, slots.py, calls.py, cmp.py, tsweep logs, diffs, progress_before.json)
+build/tsweep/render__water/ (the --keep builds from tsweep; can be deleted)

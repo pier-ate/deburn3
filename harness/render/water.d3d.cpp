@@ -5,9 +5,28 @@
 // real shape (0x34D410: matrix copy, dirty bits, then the projection special case) as a plain
 // `inline`.
 #define D3DDevice_SetTransform D3DDevice_SetTransformShared
-#define D3D_END_OUTOFLINE                   // esc488: RenderBloom / CompositeView call End 0x350320#include "render/d3d.standins.cpp"
+#define D3D_END_OUTOFLINE                   // esc488: RenderBloom / CompositeView call End 0x350320
+#define D3DDevice_SetVertexData2f D3DDevice_SetVertexData2fShared
+#include "render/d3d.standins.cpp"
 #undef D3DDevice_SetTransform
+#undef D3DDevice_SetVertexData2f
 #include "common/pin.h"
+
+// esc492: CompositeView 0x3DA90 expands SetVertexData2f 0x3502E0 at 20 sites (every call whose floats are
+// constants, plus the whole non-split quad) and calls it at 15. A plain `inline` body (the d3d8ltcg one) with
+// the link threshold below gives the same 20/15 split; the shared __forceinline expands all 35. tsweep:
+// T44 loses 0x40500, T46-50 1118, T52-55 999, T56 1226, default 1383; no other water function moves.
+// HARNESS-LINK: /d2:"-inlT55 -inlfcsw20"
+extern "C" inline void WINAPI D3DDevice_SetVertexData2f(INT reg, float a, float b)
+{
+    D3DDeviceState *dev = DEV;
+    DWORD *p = D3D_ReservePush(dev);
+    p[0] = (2 << 18) | (0x1880 + reg * 8);  // NV097_SET_VERTEX_DATA2F_M
+    ((float *)p)[1] = a;
+    ((float *)p)[2] = b;
+    dev->push = p + 3;
+}
+PIN_FUNC(D3DDevice_SetVertexData2f);
 
 __forceinline D3DSurface *WINAPI D3DDevice_GetBackBuffer2(INT index)
 {

@@ -2557,8 +2557,9 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                             D->m_17c = mag;
                             CarAt<CVehicle *>(D, 0x1C) = this;
                             CarAt<int>(D, 0x188) = 0;
+                            // case 1 and default are separate labels with the same body: the game keeps
+                            // the `dec; je` test for 1 (0x1245DE), the shared label drops it (esc492)
                             switch (CarAt<int>(D, 0x38)) {
-                            default:
                             case 1:
                                 D->m_17c *= 0.00015625f;
                                 break;
@@ -2567,6 +2568,9 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                                 break;
                             case 0:
                                 D->m_17c *= 0.0003125f;
+                                break;
+                            default:
+                                D->m_17c *= 0.00015625f;
                                 break;
                             }
                             if (CarAt<char>(D, 0x46))
@@ -2589,7 +2593,10 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                             } else {
                                 CVec4 &hd = *(CVec4 *)D->m_150;
                                 hd = hd * D->m_17c;
-                                hd *= CarAt<char>(D, 0x46) ? g_debrisScaleB : g_debrisScaleA;
+                                if (CarAt<char>(D, 0x46))   // a push per arm (0x124776 / 0x12477D)
+                                    hd *= g_debrisScaleB;
+                                else
+                                    hd *= g_debrisScaleA;
                                 if (0.01f > D->m_17c || IsNearZero(hd))
                                     goto landed;
                                 hd.Normalise();
@@ -2630,7 +2637,8 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     dirv.v = ((CPlayerCar *)this)->VelocityAt(cp).v;
                     dirv.Normalise();
                     float lat = dirv.Dot(m_matrix->row[0]);
-                    float s = (float)((fabs(lat) + 1.0) * CarAt<float>(this, 0x1F0) * (int)m_numWheels * -0.75);
+                    // float literals in double arithmetic: fadd/fmul dword (0x1249AB, 0x1249C2)
+                    float s = (float)((fabs(lat) + 1.0f) * CarAt<float>(this, 0x1F0) * (int)m_numWheels * -0.75f);
                     dirv *= s;
                     if (!drv && !CarAt<char>(CarAt<char *>(this, 0xCC4), 0x101B))
                         dirv *= 0.5f;
@@ -2740,7 +2748,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     }
 }
 
-// FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING esc490 2467 -> 1139: rewritten from the disassembly (body = SuspensionStep above); left: frame 0x314 vs 0x2e4 (the game shares slots between the landing block's inverse matrix and the wheel loop's rotation, and returns T * wm into imp's dead slot 0x250), this in ESI where the game has EBX (wheel pointer EDI, part object ESI), `fild; fmulp` where the game has `fimul`, the debris-scale push selected into EAX, the switch compared against the CSE'd 2)
+// FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING esc492 1143 -> 1134: float literals in the tyre-drag double expression give the game's fadd/fmul dword + fimul, case 1 and default as separate labels give its dec/je chain; open: operator*=(CVec4) 0x328B0 convention DIFF in this harness (game: aligned frame, o on the stack, ret 4; ours: o in EDX, caller-pop), so the debris-scale push stays a select; esc490 2467 -> 1139: rewritten from the disassembly (body = SuspensionStep above); left: frame 0x314 vs 0x2e4 (the game shares slots between the landing block's inverse matrix and the wheel loop's rotation, and returns T * wm into imp's dead slot 0x250), this in ESI where the game has EBX (wheel pointer EDI, part object ESI), `fild; fmulp` where the game has `fimul`, the debris-scale push selected into EAX, the switch compared against the CSE'd 2)
 // The game's this is on the stack (ret 8) but loaded once into EBX. CONV_STACK_THIS's dead asm pins `this` in memory
 // for the whole function (every use re-read [ebp+8]: 1439); with the body in a forceinline member the pinned `this`
 // is read once into a register (1139) and the callers keep their MATCH (without the pin it arrives in EAX and
