@@ -1,0 +1,65 @@
+esc487 report: hidden B3_MVP || B3_FINAL_DRAFTS bodies that cost a neighbour, and g_gravity4
+
+Table (scores: drafts build = /DB3_FINAL_DRAFTS; plain = normal harness)
+body                    | neighbour                         | result                                   | scores
+SetItem 0xEF600         | SetItemOn 0xF0CB0, SetSeparatorOn 0xF0CF0 | still guarded; conv fixed but x XMM6 vs game XMM5 | drafts: SetItem 767 -> 552, 0xF0CB0 30 -> 1, 0xF0CF0 38 -> 1; plain 8/12 = 8/12 (0xEFF90 1578 -> 1576)
+Func_D2020 0xD2020      | Func_D1660 0xD1660                | still guarded, not worked (budget); diagnosis only | drafts: D2020 1464, D1660 93 (unchanged)
+PickEventCar 0x5EC40    | SetupMultiRace 0x5F4A0            | still guarded                            | drafts: PickEventCar 285 -> 264, 0x5F4A0 2 (unchanged); plain 7/10 = 7/10
+
+Diagnoses
+- SetItem: x was on the stack because the register-convention callees it is live across (SetupText 0xF9C00,
+  WStrCopy 0x1B2DF0, IntToWStr 0x1B2EF0, CTexDict::Find 0x2DDF0) were opaque /FORCE:UNRESOLVED cdecl calls
+  (clobber all XMM). New harness/frontend/widgets/C_vt_003AB4C8.callees.cpp with the real bodies (+ g_fe_408A40
+  defined) and CONV_STACK_THIS/CONV_STACK_ASM(item, value) in SetItem: conv now matches except x XMM6 vs XMM5.
+  Left: ours cross-jumps the two SetupText calls into one call site (game: arm 6 `call; jmp`, else arm `call;
+  movss xmm4,[0.5]` at 0xEF6E6) and hoists 0.5 into XMM5 before the branch. Tried: arm-6 declaration order (no
+  change), xr computed after the arms (x back on stack, 579). Next: find the source form that stops the call
+  cross-jump (esc69 had two call sites in the final-link context).
+- PickEventCar: 0x5F4A0's only difference is the order of the two preheader loads of data->track in the inlined
+  FindTrackIndexInList loop (0x5F712 lo, 0x5F718 hi; ours hi first, same registers). Tried: CarIdAt as two dword
+  reads (559, no change), two-dword search copy for SetupMultiRace (24 in both builds), head reorder `base = car`
+  after the cls arm (264, kept), loop-local i (neutral, kept). Looks like a tie-break in program-wide state
+  (scheduler or loop-invariant code motion order), not the source of either function. Annotation stays DISABLED-FUNCTION.
+- Func_D2020: drafts conv lines list unresolved register callees 0x1BE60 (EAX), 0x1B5BC0 / 0x1B5CE0 (ESI),
+  0xED6C0 (stack, ret 4) and a wrong-shaped SetupFontText 0x1C0F50 stand-in (ours EAX/ESI + XMM2 + 5 stack,
+  ret 0x14); ours D2020 this=EDI + stack vs the game's EAX/ECX caller-pop. Same lever as SetItem / esc482: a
+  callees file first.
+
+g_gravity4 0x0040A8A0 (verified with xbedata: 0, -20, 0, 0 in .data)
+- Defined in src/vehicle/C_vt_003B1108.cpp (owner: 0x109560 and 0x109EA0 lie in that TU's tu_split range, row 371;
+  third user 0x126520 in traffic): `static const __m128 kGravity4Init = {0,-20,0,0}; CVec4 g_gravity4 = kGravity4Init;`
+  Checked with a test obj: static .data, no .CRT$XCU; `= _mm_setr_ps(...)` would be a dynamic initialiser.
+- harness/vehicle/C_vt_003B1108.drv.cpp's definition removed. No harness #includes the src file; the playercarrumble
+  harness keeps its own definition (setuppair.cpp; playercarrumble.cpp only declares it extern).
+- C_vt_003B1108 plain: 25/31 before and after; 0x109560 6 = 6.
+- ltcgfull not run (budget).
+
+Behaviour fixes: none. No behaviour bug found in the parts compared (PickEventCar head and first loop against
+0x5EC40..0x5EDBD, SetItem's SetupText arms against 0xEF67E..0xEF6EB).
+
+Merge items
+- traffic/C_vt_003B1188.cpp line ~1093: `static const float kPartGravity[4]` names the same object 0x40A8A0. It should
+  become `extern CVec4 g_gravity4` (one object; the static const copy would be a second .rdata/.data object in the
+  final link). Not changed here: it needs a C_vt_003B1188 re-score.
+- src/vehicle/C_vt_003B1108.cpp is also being edited by the other agent (git diff shows about 118 changed lines; mine
+  are only the g_gravity4 block near the top). Land them together or check the hunk.
+- SetItem draft now carries CONV_STACK_THIS/CONV_STACK_ASM(item/value). In the MVP link its callers are compiled
+  from src, so they stay consistent.
+
+New rules: RULES.md bullet (esc487) + ltcg-matching.md section "esc487":
+- An XMM float param that lands on the stack: first give every register-convention callee it is live across a
+  real body or a game-convention stand-in (opaque calls clobber all XMM). Evidence: SetItem 0xEF600, callers
+  0xF0CB0/0xF0CF0 30/38 -> 1.
+- Initialised .data CVec4 global: `static const __m128 k = {..}; CVec4 g = k;` (static), not `_mm_setr_ps`
+  (.CRT$XCU). Evidence: g_gravity4 0x40A8A0, test obj dump.
+
+symbols.csv: no new rows (0x40A8A0 already has g_gravity4).
+
+Files changed
+- src/vehicle/C_vt_003B1108.cpp (g_gravity4 definition)
+- harness/vehicle/C_vt_003B1108.drv.cpp (driver definition removed)
+- src/frontend/widgets/C_vt_003AB4C8.cpp (SetItem: conv macros + esc487 note; still guarded)
+- harness/frontend/widgets/C_vt_003AB4C8.callees.cpp (new)
+- src/game/eventrecords.cpp (PickEventCar: head reorder, loop-local i, esc487 note; still guarded, DISABLED-FUNCTION)
+- docs/RULES.md (one esc487 bullet), docs/research/ltcg-matching.md (section esc487)
+Scratch: build/agent_esc487/ (t.py, gt.cpp, build outputs).

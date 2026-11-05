@@ -24,7 +24,13 @@ extern char g_contactLock;              // 0x00478A30
 extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
 
 #include "core/rdataconst.h"            // g_k3B168C[] (0x003B168C, 1.0f, pool)
-extern CVec4 g_gravity4;  // 0x0040A8A0
+
+// 0x0040A8A0: the .data gravity vector (0, -20, 0, 0), read by 0x109560, 0x109EA0 (playercarrumble.cpp) and
+// 0x126520 (traffic, which names the same address kPartGravity). Owned here: 0x109560/0x109EA0 lie in this TU's
+// range (tu_split.csv row 371). Initialised from a static __m128 so it stays static .data (the original has no
+// .CRT$XCU entry for it; `= _mm_setr_ps(..)` would make a dynamic initialiser, esc487).
+static const __m128 kGravity4Init = { 0.0f, -20.0f, 0.0f, 0.0f };
+CVec4 g_gravity4 = kGravity4Init;       // 0x0040A8A0
 
 // FUNCTION: 0x00106d00 ?Func_106D00@CVtCar@@
 // Per-frame physics step for a car: applies quadratic drag to the force accumulator, damps or
@@ -331,8 +337,10 @@ struct CSatBox
     CVec4 extent;                       // +0x60
 };
 static const signed char s_satAxisOrder[3] = { 0, 2, 1 };  // 0x0039A99C (.rdata)
+// 0x0040A5B0 .data: the unit axes (1,0,0,0), (0,1,0,0), (0,0,1,0) box C takes (read with movaps at 0x1085F8..).
+extern "C" CVec4 g_satUnitAxes[3];
 
-// FUNCTION: 0x001084e0 ?Func_1084E0@@ (NONMATCHING MVP draft from the disassembly (mvploop66); first compare p568)
+// FUNCTION: 0x001084e0 ?Func_1084E0@@ (NONMATCHING MVP draft from the disassembly (mvploop66); first compare p568; esc486 1746 -> 557: the 15 axis tests written out (the game has 15 call sites), head in CVec4 operator form (the `lea; movss; shufps` splats), CVec4 operator= / *= / unary - / Dot called from the 6th axis on (the inline budget runs out there, ours too), per-arm result stores and returns, box C axes copied from .data 0x40A5B0; tried: inline_depth(0) over the body (CSatBox ctor calls, 1572); left: frame 0x2c4 vs ours, slot layout, regalloc)
 // Separating-axis test of box B (corners b, placed by matrix a) against box C (corners c, identity axes): the
 // three face axes of each (in the order 0, 2, 1) and the nine edge cross products (0x107FD0 per axis, any gap
 // returns false). With pt given, the axis of least overlap (per unit length) is the contact normal, pointing
@@ -343,35 +351,37 @@ bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *
     const CVec4 *bb = (const CVec4 *)b;
     const CVec4 *cc = (const CVec4 *)c;
     CSatBox boxB, boxC;
-    CVec4 mid(_mm_mul_ps(_mm_add_ps(bb[1].v, bb[0].v), _mm_set1_ps(0.5f)));
-    boxB.centre.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(a->row[3].v, _mm_mul_ps(a->row[0].v, _mm_set1_ps(mid.x))),
-                                          _mm_mul_ps(a->row[1].v, _mm_set1_ps(mid.y))),
-                               _mm_mul_ps(a->row[2].v, _mm_set1_ps(mid.z)));
+    CVec4 mid = Vec4Add(bb[1], bb[0]) * 0.5f;
+    boxB.centre = Vec4Add(Vec4Add(Vec4Add(a->row[3], a->row[0] * mid.x), a->row[1] * mid.y), a->row[2] * mid.z);
     boxB.corner[0] = bb[0];
     boxB.corner[1] = bb[1];
-    boxB.extent.v = _mm_mul_ps(_mm_sub_ps(bb[0].v, bb[1].v), _mm_set1_ps(0.5f));
+    boxB.extent = Vec4Sub(bb[0], bb[1]) * 0.5f;
     boxB.axis[0] = a->row[0];
     boxB.axis[1] = a->row[1];
     boxB.axis[2] = a->row[2];
     boxC.corner[0] = cc[0];
     boxC.corner[1] = cc[1];
-    boxC.centre.v = _mm_mul_ps(_mm_add_ps(cc[1].v, cc[0].v), _mm_set1_ps(0.5f));
-    boxC.extent.v = _mm_mul_ps(_mm_sub_ps(cc[0].v, cc[1].v), _mm_set1_ps(0.5f));
-    boxC.axis[0].v = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);
-    boxC.axis[1].v = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
-    boxC.axis[2].v = _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    boxC.centre = Vec4Add(cc[1], cc[0]) * 0.5f;
+    boxC.extent = Vec4Sub(cc[0], cc[1]) * 0.5f;
+    boxC.axis[0] = g_satUnitAxes[0];
+    boxC.axis[1] = g_satUnitAxes[1];
+    boxC.axis[2] = g_satUnitAxes[2];
     CVec4 axes[15];
     float overlap[15];
-    for (int k = 0; k < 15; k++) {
-        if (k < 3)
-            axes[k] = boxB.axis[s_satAxisOrder[k]];
-        else if (k < 6)
-            axes[k] = boxC.axis[s_satAxisOrder[k - 3]];
-        else
-            axes[k] = Vec4Cross(boxB.axis[s_satAxisOrder[(k - 6) / 3]], boxC.axis[s_satAxisOrder[(k - 6) % 3]]);
-        if (Func_107FD0(&axes[k], (const CMatrix *)&boxB, (const CMatrix *)&boxC, &overlap[k]))
-            return false;
-    }
+#define SAT_TEST(k) \
+    if (Func_107FD0(&axes[k], (const CMatrix *)&boxB, (const CMatrix *)&boxC, &overlap[k])) return false
+#define SAT_CROSS(k, i, j) axes[k] = Vec4Cross(boxB.axis[i], boxC.axis[j]); SAT_TEST(k)
+    axes[0].v = boxB.axis[0].v; SAT_TEST(0);
+    axes[1].v = boxB.axis[2].v; SAT_TEST(1);
+    axes[2].v = boxB.axis[1].v; SAT_TEST(2);
+    axes[3].v = boxC.axis[0].v; SAT_TEST(3);
+    axes[4].v = boxC.axis[2].v; SAT_TEST(4);
+    axes[5] = boxC.axis[1]; SAT_TEST(5);
+    SAT_CROSS(6, 0, 0); SAT_CROSS(7, 0, 2); SAT_CROSS(8, 0, 1);
+    SAT_CROSS(9, 2, 0); SAT_CROSS(10, 2, 2); SAT_CROSS(11, 2, 1);
+    SAT_CROSS(12, 1, 0); SAT_CROSS(13, 1, 2); SAT_CROSS(14, 1, 1);
+#undef SAT_CROSS
+#undef SAT_TEST
     if (!pt)
         return true;
     float best = 3.4028235e+38f;
@@ -389,38 +399,50 @@ bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *
     if (bi == -1)
         return false;
     CVec4 d(_mm_sub_ps(boxC.centre.v, boxB.centre.v));
-    CVec4 n = axes[bi];
+    // esc486: past this point the game calls CVec4::operator= 0x116A0 (and *=, unary -, Dot) out of line:
+    // the compiler's inline budget for this body is used up (ours runs out at the same place). Each arm
+    // has its own result stores and return (0x108C69, 0x108CFF, 0x108EEF).
+    CVec4 n;
+    n = axes[bi];
     if (d.Dot(n) > 0.0f)
         n *= -1.0f;
     CVec4 p;
     if (bi < 3) {
-        CVec4 negN = -n;
-        p = Func_108080((const COrientedBox *)&boxC, &negN);
-        p.v = _mm_sub_ps(p.v, _mm_mul_ps(n.v, _mm_set1_ps(best)));
-    } else if (bi < 6) {
-        p = Func_108080((const COrientedBox *)&boxB, &n);
-        p.v = _mm_add_ps(p.v, _mm_mul_ps(n.v, _mm_set1_ps(best)));
-    } else {
-        int k = bi - 6;
-        int i = s_satAxisOrder[k / 3];
-        int j = s_satAxisOrder[k % 3];
-        float lim[6];
-        CVec4 res;
-        p = *Func_108240((const CBoxLimits *)&boxB, lim, &res, &n);
-        CVec4 negN = -n;
-        CVec4 q = Func_108080((const COrientedBox *)&boxC, &negN);
-        CVec4 m = Vec4Cross(n, boxC.axis[j]);
-        float dd = boxB.axis[i].Dot(m);
-        if (Abs(dd) < 9.9999997e-05f)
-            return false;
-        float t = (m.Dot(q) - p.Dot(m)) / dd;
-        if (t < lim[2 * i])
-            t = lim[2 * i];
-        if (t > lim[2 * i + 1])
-            t = lim[2 * i + 1];
-        p.v = _mm_add_ps(p.v, _mm_mul_ps(boxB.axis[i].v, _mm_set1_ps(t)));
-        p.v = _mm_add_ps(p.v, _mm_mul_ps(n.v, _mm_set1_ps(best)));
+        p = Func_108080((const COrientedBox *)&boxC, &(const CVec4 &)-n);
+        p.v = _mm_sub_ps(p.v, (n * best).v);
+        *(float *)s1 = best;
+        *pt = p;
+        *dir = n;
+        return true;
     }
+    if (bi < 6) {
+        p = Func_108080((const COrientedBox *)&boxB, &n);
+        p.v = _mm_add_ps(p.v, (n * best).v);
+        *(float *)s1 = best;
+        *pt = p;
+        *dir = n;
+        return true;
+    }
+    int k = bi - 6;
+    int i = s_satAxisOrder[k / 3];
+    int j = s_satAxisOrder[k % 3];
+    float lim[6];
+    CVec4 res;
+    p = *Func_108240((const CBoxLimits *)&boxB, lim, &res, &n);
+    CVec4 q;
+    q = Func_108080((const COrientedBox *)&boxC, &(const CVec4 &)-n);
+    CVec4 m;
+    m = Vec4Cross(n, boxC.axis[j]);
+    float dd = boxB.axis[i].Dot(m);
+    if (Abs(dd) < 9.9999997e-05f)
+        return false;
+    float t = (m.Dot(q) - p.Dot(m)) / dd;
+    if (t < lim[2 * i])
+        t = lim[2 * i];
+    if (t > lim[2 * i + 1])
+        t = lim[2 * i + 1];
+    p += boxB.axis[i] * t;
+    p.v = _mm_add_ps(p.v, (n * best).v);
     *(float *)s1 = best;
     *pt = p;
     *dir = n;

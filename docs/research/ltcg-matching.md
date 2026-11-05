@@ -12726,3 +12726,39 @@ conversions, alpha included (FloatToInt(255.0f), 0x36C84), packed as `D3DCOLOR_A
 (0x36CD8..0x36CF6, the alpha's `& 0xff` folds away under `<< 24`). Ours has three `(int)` casts (__ftol2) and a constant
 0xFF000000. Same alpha value, so no behaviour change. The second loop also calls __ftol2 four times in ours.
 
+## esc487: hidden drafts that cost a neighbour (SetItem, PickEventCar, Func_D2020); g_gravity4 (2026-11-06)
+
+Report build/reports/esc487.txt; scratch build/agent_esc487/ (t.py: TU build with or without /DB3_FINAL_DRAFTS,
+per-function scores). None of the three bodies could be un-guarded; two moved closer.
+
+1. **Opaque callees push an XMM float param to the stack.** SetItem 0xEF600 (C_vt_003AB4C8; game: this, item,
+   value on the stack, x in XMM5, ret 0xC). In the drafts build ours had this/item in EAX/EBX and x on the stack.
+   x is live across CFeSpriteDef::SetupText 0xF9C00, WStrCopy, IntToWStr and CTexDict::Find, which were
+   unresolved in the harness: an opaque cdecl call clobbers every XMM, so x had no register to live in. With the
+   real bodies (new harness/frontend/widgets/C_vt_003AB4C8.callees.cpp, includes render_010, string_001,
+   track_006) and CONV_STACK_THIS/CONV_STACK_ASM(item/value) in the body: conv this/item/value on the stack,
+   ret 0xC, x in XMM6; SetItem 767 -> 552; SetItemOn 0xF0CB0 30 -> 1, SetSeparatorOn 0xF0CF0 38 -> 1 (only
+   `movss xmm5` vs `xmm6` at the call). Without the real callees the macros alone gave all-stack, ret 0x10.
+   What is left: ours cross-jumps the two SetupText calls into one call (the game keeps both: arm 6 ends
+   `call; jmp`, the else arm `call; movss xmm4, [0.5]`, 0xEF6E6), and ours hoists the 0.5 into XMM5 before the
+   branch, so x gets XMM6. Arm declaration order changed nothing (the slots already swap per arm, as in the game);
+   computing xr after the arms sent x back to the stack (579).
+2. **PickEventCar 0x5EC40 (still guarded).** The SetupMultiRace 0x5F4A0 difference (2) is the order of the two
+   loads in the preheader of the inlined FindTrackIndexInList loop (0x5F712 lo, 0x5F718 hi; ours hi first). The
+   registers are the same, only the order of the two loads differs. Tried from the PickEventCar side: CarIdAt as two dword
+   reads (PickEventCar 285 -> 559, no change in 0x5F4A0), `base = car` after the cls arm (285 -> 264, kept),
+   loop-local `i` (neutral, kept). From the SetupMultiRace side: a two-dword copy of the search (24 in both
+   builds). The game's PickEventCar folds g_carIds[0] to immediates (0x5ECEC `mov esi, 0x95eb4000`) as ours does.
+   esc28 bisected the trigger to the CarIdAt select in a loop. With an identical register assignment, this
+   looks like a tie-break in the scheduler or in the loop-invariant code motion, set by state the whole program
+   shares, not by the source of either function.
+3. **Func_D2020 (still guarded, not worked).** The drafts build shows 6 unresolved register-convention callees
+   (0x1BE60 EAX, 0x1B5BC0/0x1B5CE0 ESI, 0xED6C0 stack) and the SetupFontText 0x1C0F50 stand-in with the wrong
+   shape (ours EAX/ESI + XMM2 + 5 stack, ret 0x14). Same lever as 1 and esc482: a callees file first.
+4. **g_gravity4 0x40A8A0** is now defined in src/vehicle/C_vt_003B1108.cpp (0x109560/0x109EA0 lie in that TU's
+   range, tu_split row 371). `CVec4 g = _mm_setr_ps(0, -20, 0, 0)` compiles to a .CRT$XCU dynamic initialiser
+   (checked with `link /dump /headers` on a test obj). The original's 0x40A8A0 is plain .data, outside the XCU
+   hull. `static const __m128 kGravity4Init = {0, -20, 0, 0}; CVec4 g_gravity4 = kGravity4Init;` is static .data
+   (raw bytes 00 00 00 00 00 00 A0 C1 ..). The driver's own definition was removed. C_vt_003B1108 stays 25/31.
+   traffic/C_vt_003B1188.cpp still has a private `kPartGravity[4]` for the same address (merge item).
+

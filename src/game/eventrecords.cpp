@@ -276,6 +276,11 @@ static inline CgsID CarIdAt(int index)
 // the file, and splitting the track into lo/hi locals in SetupMultiRace costs 65.
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // p534: frame arithmetic (all locals): result.lo/n share [esp+0x10], hi [esp+0x14], name 0x18, prefix 0x28, joined 0x38..0x58, list 0x58..0xF8, list2 0xF8..0x310 = 0x300; not re-run in the harness (p239/p463 already show the 0x5F4A0 regression).
+// esc487 (drafts build, annotation temporarily FUNCTION to score it): 285 -> 264 with `base = car` after the cls
+// arm (the game's `jne` to the car/cls block, the base copy on the fall-through); loop-local `i` neutral. Still
+// costs SetupMultiRace (2): the lo/hi load order there sits in the preheader of the inlined FindTrackIndexInList
+// loop (0x5F712 lo, 0x5F718 hi), which no PickEventCar-side change moved: CarIdAt as two dword reads (559, no
+// change), a two-dword FindTrackIndexInList copy for SetupMultiRace alone (24 in both builds).
 // DISABLED-FUNCTION: 0x0005ec40 (NONMATCHING frame is 0x2F0 here, 0x300 in the game (the game keeps name/prefix/joined apart, loop index in EBP, candidate hi in EBX); register homes differ throughout; tried: joined[16]/[32], local declaration orders, car/cls locals, out-of-line Contains)
 // p463 re-check: enabling it in the harness (driver stub removed) regresses SetupMultiRace 0x5F4A0 from MATCH to
 // differs (TU 5/10 -> 4/11 with the new function), so it stays B3_MVP-only.
@@ -292,24 +297,23 @@ SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *r
     CgsID list[20];
     CgsID list2[NUM_CARS];
     int n;
-    int i;
 
     if (picks != 0) {
         CgsID car = picks[slot].car;
         CgsID cls = picks[slot].prefix;
         if (car != 0) {
-            base = car;
             if (cls != 0) {
                 CgsIDToString(car, joined);
                 CgsIDToString(cls, joined + 4);
                 result = CgsIDFromString(joined);
                 goto picked;
             }
+            base = car;
         }
     }
     CgsIDToString(base, prefix);
     n = 0;
-    for (i = 0; i < NUM_CARS; i++) {
+    for (int i = 0; i < NUM_CARS; i++) {
         CgsID id = CarIdAt(i);
         if (!g_vehicleList.Contains(id))
             continue;
@@ -333,7 +337,7 @@ SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *r
             break;
     }
     if (n == 0) {
-        for (i = 0; i < NUM_CARS; i++) {
+        for (int i = 0; i < NUM_CARS; i++) {
             CgsID id = CarIdAt(i);
             CgsIDToString(id, name);
             if (_strnicmp(name, prefix, 4) != 0)
@@ -358,7 +362,7 @@ picked:
         return AsCarId(result);
 
     n = 0;
-    for (i = 0; i < NUM_CARS; i++) {
+    for (int i = 0; i < NUM_CARS; i++) {
         if (g_vehicleCategory[i] == 5 || g_vehicleCategory[i] == 6)
             continue;
         CgsID id = CarIdAt(i);
@@ -375,7 +379,7 @@ picked:
             return AsCarId(result);
     }
     n = 0;
-    for (i = 0; i < NUM_CARS; i++) {
+    for (int i = 0; i < NUM_CARS; i++) {
         if (g_vehicleCategory[i] == 5 || g_vehicleCategory[i] == 6)
             continue;
         list2[n++] = CarIdAt(i);

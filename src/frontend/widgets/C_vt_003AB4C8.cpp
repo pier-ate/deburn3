@@ -458,6 +458,14 @@ extern const unsigned short g_feEllipsis[];  // 0x00398E18 L"\x2026"
 static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFade)[style]; }
 
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc64: in the final link too (its blob copy forced 119 callees standard)
+// esc487 (drafts build): the real SetupText/WStrCopy/IntToWStr/CTexDict::Find bodies in the harness
+// (C_vt_003AB4C8.callees.cpp; they were opaque cdecl calls that clobber every XMM, so x went to the stack) plus
+// CONV_STACK_THIS/CONV_STACK_ASM(item/value): conv now this/item/value on the stack, ret 0xC as the game, x in
+// XMM6 (game XMM5); 767 -> 552, SetItemOn 0xF0CB0 30 -> 1, SetSeparatorOn 0xF0CF0 38 -> 1 (only movss xmm5/xmm6).
+// Left: ours cross-jumps the two SetupText calls into one (the game keeps both: arm 6 `call; jmp`, the else arm
+// `call; movss xmm4, 0.5`), and hoists the 0.5 into XMM5 before the branch, so x takes XMM6. Tried: arm-6
+// declaration order (no change; the slots already swap per arm as in the game), xr computed after the arms
+// (x back on the stack, 579).
 // FUNCTION: 0x000ef600 (NONMATCHING MVP draft, mvploop11; p564: harness-visible with CONV_STACK_THIS + CONV_STACK_ASM(item/value), a forceinline bool overload and real callee stand-ins (string_001, render_010, track_006) it is only XMM5->XMM6 for x, but then 0xF0CB0 and 0xF0CF0 lose their match on the same movss xmm5/xmm6 at the call; esc69: two SetupText arms give x XMM5 (finallink_esc69: all 13 callers masked-equal); the body still differs: frame 0x50 vs 0x40 (the game shares slots: pivX with uv1.y, the layer+4 temp with size.y; case 7/8 look like one inline helper expanded twice, with Find("volumebar") evaluated inside the SetImage argument list), `text` lives in ESI in the game and in the value slot here, IntToWStr is called with 3 pushes (game: buf in EAX, 2 pushes))
 // The value column of item `item` (x = its column, g_fe_572104[type]; game: this on the stack, x in XMM5,
 // ret 0xC): the value box (m_lists[1]), then by type the value text (1/2 fixed string, 3 string table,
@@ -465,6 +473,9 @@ static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFad
 // Long text is cut with an ellipsis into the item's buffer at +4.
 void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
 {
+    CONV_STACK_THIS();
+    CONV_STACK_ASM(item);
+    CONV_STACK_ASM(value);
     int layer = m_layer;
     int layerLevel = layer + 4;         // esc69: the game computes all three layers up front (+4, +3, +2)
     int layerText = layer + 3;
