@@ -1348,14 +1348,17 @@ bool C_vt_003A94FC::V02(CCamOut *out)
     return true;
 }
 
-// FUNCTION: 0x0015f270 (NONMATCHING esc401: 217 -> 147 with V02's tail (see there: `d.v = live->m_pos.v`,
+// FUNCTION: 0x0015f270 (NONMATCHING esc458: 147 -> 145 with `m_58 * (m_5c * dt)` (game: m_5c * dt first, then * m_58;
+// `m_5c * dt * m_58`, `m_5c * m_58 * dt` and `dt * m_5c * m_58` all gave 147); flipping `h + eye.y` and
+// `g_k3A1248 * m_50` was neutral (the game's `addss xmm1,[h]` and m_50-first multiply still differ); left: frame 0x114 vs
+// 0xf4, eye at [esp+0x20] in the game vs ours 0x60 (48 stack-slot rows); esc401: 217 -> 147 with V02's tail (see there: `d.v = live->m_pos.v`,
 // in-place `CMatrix m = LookBasisCall`, `CMatrix r = m; CMatrix r2; r2 = r; FromMatrix(r2)`) and `CVec4 q; q = TransformPoint(..)`;
 // left: stack slots (48 rows). esc232: LookBasisCall (slot in EBX) 255 -> 217. Older: semantics reconstructed and the out-of-line calls (SubjectEye, TransformPoint, SnapToGroundShort, Normalise, LookBasis, GetQuat, Place) and inline sin/cos/min/splat-mul shapes agree; this=ECX direct in the game vs EBX copy, frame 0x114 vs 0xf4 (the game reuses one vector slot for eye/(sin,cos)/scaled and keeps the matrix copies as two stacked CMatrix; ours allocates separate slots); tried: inline_depth(0) with forceinline wrappers (wrappers are not expanded under depth 0), raw m_matRaw to avoid vptr padding, plain inline depth)
 // Orbits the followed car: the camera sits on a circle (angle m_50, radius m_64, height m_60) around the
 // car's eye point, snapped onto the ground, and looks at the car; the shot's pose goes to `out`.
 void C_vt_003A94FC::Update(CCamOut *out, float dt)
 {
-    m_50 += m_5c * dt * m_58;
+    m_50 += m_58 * (m_5c * dt);
     CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
     CFollowLive *live = car->m_live;
     CVec4 eye;
@@ -1363,8 +1366,8 @@ void C_vt_003A94FC::Update(CCamOut *out, float dt)
     float lim = 5.5f - m_60;
     float h = MinF(live->m_pos.y - eye.y, lim);
     Mat().row[3].v = live->m_pos.v;
-    Mat().row[3].y = eye.y + h;
-    float rad = m_50 * g_k3A1248;
+    Mat().row[3].y = h + eye.y;
+    float rad = g_k3A1248 * m_50;
     eye.x = Sin(rad);
     eye.y = Cos(rad);
     eye = eye * m_64;

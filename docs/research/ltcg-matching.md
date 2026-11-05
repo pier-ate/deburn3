@@ -11702,4 +11702,35 @@ MMX/SSE spell-outs (376). The array they fill stays `__m128 edv[8]` read through
 under inline_depth(0) calls the `eh vector constructor iterator` (`push ctor; push 0x10; mov eax,8; call`), 376 -> 362.
 Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
 
+## esc458: else-if arm layout, call-first by-value operands, forced asm inlines in depth islands (2026-11-05)
+
+- **A goto block parked at the function end.** Func_10E690 (vehicle/crashprops, 0x10E690) picks the dynamic car
+  from two "static" flags. The game lays out: aStatic arm (`test b; jne ret; mov ebx,edi; mov edi,edx; jmp L`),
+  then the both-dynamic block (slot tests, two energy terms, `jmp tail`), then the bStatic arm (`mov ebx,edx`).
+  Ours had `if (aStatic) { dyn=..; oth=..; if (bStatic) return; } else { dyn=..; oth=..; if (!bStatic) { ..;
+  goto tail; } }` and placed the whole both-dynamic block after the function's last return. Written as
+  `if (aStatic) { if (bStatic) return; dyn=carB; oth=carA; } else if (!bStatic) { oth=carB; ..; goto tail; } else
+  { dyn=carA; oth=carB; }` the blocks come out in the game's order: 508 -> 194 in one step (variant `vec_branch`
+  against `vec_only`, build/agent_esc458/cpv2.log).
+- **Call first, then the other operand.** In the same function the game calls TransformPoint (0x13CA0), then
+  sums the spilled hi/lo copies, scales by 0.5 and does `movaps xmm0,[eax]; subps xmm0,xmm1`. Our
+  `Vec4Sub(TransformPoint(..), Vec4Add(hi, lo) * 0.5f)` evaluated the second argument first (addps before the
+  call, hi/lo kept in registers). `CVec4 tp = TransformPoint(..); CVec4 rel = Vec4Sub(tp, ..)` gives the game's
+  order (194 -> 163); `const CVec4 &tp = ..` scores the same. Also here: `CVec4 hi = dyn->m_hi` is the four-dword
+  copy-construct (esc401), `hi.v = dyn->m_hi.v` the game's movaps (with it: 194; without: 254); the clamps
+  `f < 1 ? f : 1` were the in-memory `MinF(f, 1.0f)` (`movss [t]; movss xmm0,[a]; minss xmm0,[t]`), and the speed
+  divide `_mm_load1_ps(&spd)` (the game stores spd and reloads it through `lea eax,[esp+..]`).
+  Left (163): our both-dynamic `1 << carB->m_slot` temp takes EDX (the game EBX), so carA is spilled and the frame
+  is 0x68 vs 0x58; the tail folds `fval * 0.5f + local58 * 0.5f` into `(fval + local58) * 0.5f` (the game keeps
+  two fmuls; two named halves were worse, 203).
+- **Plain-inline asm helpers in a depth island.** GetFrame 0x19FFA0 (world/trafficmodels) runs at
+  `#pragma inline_depth(0)` with a depth-1 island around `int idx = Min(Max(0, i + k - 1), last);`. The harness
+  map of that build has `?Min@@YAHHH@Z` / `?Max@@YAHHH@Z` at 0x10001000/0x10001030 and GetFrame calls them: the
+  maths.h MMX helpers (plain `inline`, `__asm` bodies) were never expanded, while the game expands the
+  pcmpgtd select in the loop. TU-local `static __forceinline` copies (MinForced/MaxForced, same asm) expand in the
+  island: 362 -> 244. The same copies without the island pragmas stay calls (363), so the island is needed too.
+  vec4.h's Lerp in place of the TU's LerpVecAsm was worse (392, measured before the Min/Max change).
+- Smaller: C_vt_003A94FC::Update 0x15F270 `m_50 += m_58 * (m_5c * dt)` gives the game's `m_5c; mulss dt; mulss
+  m_58` (147 -> 145; the left-to-right `m_5c * dt * m_58` and two other orders compiled to m_5c * m_58 * dt).
+
 

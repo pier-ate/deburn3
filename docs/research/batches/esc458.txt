@@ -1,0 +1,52 @@
+esc458 report: gameplay NONMATCHING near-misses (2026-11-05)
+
+va | status | attempts | score before -> after | note
+0x10E690 | NONMATCHING | 4 variant batches (16 variants) + 2 full diffs | 623 -> 163 | else-if arm layout (508 -> 194), CVec4 .v copies, MinF clamps, load1 divide, CrashRand thresholds as argument expressions (623 -> 607), `CVec4 tp = TransformPoint(..)` first (194 -> 163)
+0x169540 | NONMATCHING (not attempted) | 1 baseline | 616 -> 616 | its note: needs the sibling CAIBehaviour bodies (PickTarget/StartPass/Steer/AimAtTarget) to match first; nothing new to try in budget
+0x33740 | NONMATCHING | 1 baseline + fieldcheck/constset | 630 -> 630 | fieldcheck/constset clean; schedule of the four screen/projection loads and in-place `right = cx + halfW`; no code change
+0x170260 | NONMATCHING | 2 batches (5 variants) | 211 -> 211 | lane->Node(n), int n/a/b: neutral or worse (214/215); note added
+0x15F270 | NONMATCHING | 1 batch (4 variants) | 147 -> 145 | `m_58 * (m_5c * dt)`; the task's 217 was already 147 (esc401)
+0x40B90 | not attempted | 0 | - | its note: not checkable in this TU's harness (inlines d3d8ltcg.lib CreateTexture2/GetCubeMapSurface2/LockRect)
+0x1C3020 | NONMATCHING | 1 batch (3 variants) | 182 -> 182 | y/lineH XMM7/XMM6 swap; moving `y` up: 191 (worse); note added
+0x1C2D90 | NONMATCHING (not attempted) | 1 baseline | 199 -> 199 | read only: the game reloads ctx->params after the scale2/off stores (address-taken locals) where ours keeps it in EAX; no variant run
+0x19F560 | NONMATCHING (not attempted) | 1 baseline | 510 -> 510 | read only: game spills drv to [esp+0x20], Length inline only in two of four sites (inliner budget); no variant run
+0x19FFA0 | NONMATCHING | 2 batches (3 variants) | 362 -> 244 | TU-local __forceinline MinForced/MaxForced inside the inline_depth(1) island (maths.h's plain-inline asm Min/Max were out-of-line calls); vec4.h Lerp instead of LerpVecAsm 392 (worse, not applied)
+
+Counts: 0 matched / 7 attempted (variants built) / 10 assigned. Improved: 0x10E690 (623 -> 163), 0x19FFA0 (362 -> 244), 0x15F270 (147 -> 145).
+progress.py --no-map on all five changed TUs (vehicle/crashprops 17/21, camera/cameratuning 29/42, world/trafficmodels,
+ai/ai_014, cg1/render2d/render2d_005): tree stays at 3333 matched after each run, so no MATCH was lost.
+
+Files changed
+- src/vehicle/crashprops.cpp: Func_10E690 body + note; new static forceinline CrashRandAtMost (the tail draw).
+- src/camera/cameratuning.cpp: C_vt_003A94FC::Update (0x15F270) m_50 expression and two operand flips + note.
+- src/world/trafficmodels.cpp: MinForced/MaxForced (TU-local static __forceinline copies of maths.h Min/Max), used by GetFrame 0x19FFA0; note.
+- src/ai/ai_014.cpp, src/cg1/render2d/render2d_005.cpp: NONMATCHING notes only (0x170260, 0x1C3020).
+- docs/RULES.md: esc458 bullet. docs/research/ltcg-matching.md: "esc458" section.
+No shared header changed.
+
+Behaviour fixes
+- none. (0x10E690's restructure keeps the same semantics: in the both-dynamic case oth = carB unless the first test fails and both
+  returns are passed, then carA; the `(f < 1 ? f : 1)` -> MinF(f, 1) clamps are equal for non-NaN f.)
+
+Merge items
+- none (no header edits). Possible follow-up for the header owner of core/maths.h: other depth-0 bodies that rely on Min/Max inside
+  `#pragma inline_depth(1)` islands probably also call them out of line (check the harness map for ?Min@@YAHHH@Z / ?Max@@YAHHH@Z);
+  a shared __forceinline variant in maths.h would serve them, but would change every plain Min/Max user if swapped in place.
+
+Permuter candidates
+- 0x10E690 (163): left is the both-dynamic shift temp in EDX vs the game's EBX (spills carA, frame 0x68 vs 0x58) and the folded
+  `fval * 0.5f + local58 * 0.5f` (one fmul vs two). The fold is a source question; the EDX/EBX choice is register allocation.
+- 0x15F270 (145): 48 stack-slot rows (frame 0x114 vs 0xf4, eye at [esp+0x20] vs ours 0x60).
+- 0x1C3020 (182): XMM6/XMM7 swap of y and lineH plus slots.
+
+New rules (docs/RULES.md esc458, ltcg-matching.md "esc458")
+1. A block ending in `goto tail` that ours parks at the function end while the game has it between two short arms = a nested
+   `if (!b) {..; goto tail;}` after assignments in an else arm: write `if (a) {..} else if (!b) {..; goto tail;} else {..}`,
+   assignments inside each arm (0x10E690 508 -> 194).
+2. `Vec4Sub(F(..), x * k)` where the game calls F first and reads the result through [eax]: `CVec4 tp = F(..);` on its own line
+   (0x10E690 194 -> 163; a const reference is the same).
+3. A maths.h asm helper that is plain `inline` (MMX Min/Max) stays an out-of-line call even inside a `#pragma inline_depth(1)`
+   island of a depth-0 body; a TU-local __forceinline copy expands in the island (and not without it): 0x19FFA0 362 -> 244.
+
+Split corrections: none.
+symbols.csv rows: none (no new addresses).

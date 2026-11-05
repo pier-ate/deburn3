@@ -72,6 +72,49 @@ static __forceinline void BuildRouteFrameAt(const CVec4 *w, const CMatrix *a, co
     BuildRouteFrame(w, a, b, out, ref);
 }
 
+// esc458: core/maths.h's MMX Min/Max as forced inlines for GetFrame: the plain-inline header copies stay out-of-line
+// calls even inside its `#pragma inline_depth(1)` island (the harness map has ?Min@@/?Max@@ and GetFrame calls them),
+// the game expands them; these __forceinline copies expand in the island (362 -> 244) but not without it (363).
+static __forceinline int MinForced(int a, int b)
+{
+#if defined(_M_IX86)
+    int r;
+    __asm {
+        movd    mm0, a
+        movd    mm1, b
+        pcmpgtd mm0, mm1
+        pand    mm1, mm0
+        pandn   mm0, a
+        por     mm0, mm1
+        movd    r, mm0
+        emms
+    }
+    return r;
+#else
+    return a < b ? a : b;
+#endif
+}
+
+static __forceinline int MaxForced(int a, int b)
+{
+#if defined(_M_IX86)
+    int r;
+    __asm {
+        movd    mm0, b
+        movd    mm1, b
+        pcmpgtd mm0, a
+        pand    mm1, mm0
+        pandn   mm0, a
+        por     mm0, mm1
+        movd    r, mm0
+        emms
+    }
+    return r;
+#else
+    return a > b ? a : b;
+#endif
+}
+
 // esc456: a + (b - a) * t in hand SSE asm, the operands through their own slots (GetFrame's
 // `mov [a],ecx; mov esi,[a]; mov edi,[b]; movaps xmm0,[edi]; subps xmm0,[esi]; movss xmm1,t; shufps`).
 static __forceinline CVec4 LerpVecAsm(const CVec4 *a, const CVec4 *b, float t)
@@ -97,6 +140,9 @@ static __forceinline CVec4 LerpVecAsm(const CVec4 *a, const CVec4 *b, float t)
 
 
 // FUNCTION: 0x0019ffa0 (NONMATCHING structure/callees right (GetX/GetZ out of line, Max/Min/Lerp expanded by hand, SplineBasis 0x19EBA0 MATCHES, UpdateFrame MATCHES) but frame is 0x1a4 vs 0x1b4 and the orig keeps lat at +0x30, i at +0x48 (reloaded each iteration), zero at +0x4c, Max/Min param slots at +0xa0/+0x20/+0x1c, tv at +0x50; ours allocates those slots elsewhere; tried: header Min/Max/Lerp inline (Min/Max stay out of line, GetX/GetZ inlined), forceinline wrappers under inline_depth(0), spelled-out asm with plain locals, spelled-out asm with by-value param slots;
+// esc458 362 -> 244: the index clamp through TU-local __forceinline MinForced/MaxForced (maths.h's plain-inline asm
+// Min/Max were still out-of-line calls in the island); left: 94 stack-slot rows (frame 0x1a4 vs 0x1b4); vec4.h's
+// Lerp(ed[a], ed[b], t) for the six LerpVecAsm calls was 392 (worse, measured before the Min/Max change);
 // esc456 602 -> 362: the core/maths.h MMX Min/Max and an asm LerpVecAsm (pointer params, `mov esi,a; mov edi,b`) as
 // __forceinline calls inside `#pragma inline_depth(1)` islands of the depth-0 body (was __m128 intrinsics); __m128
 // storage for ed[] (a CVec4 array calls the vector constructor iterator under depth 0: 376); GetX/GetZ stay
@@ -131,7 +177,7 @@ __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
     const CVec4 *ed = (const CVec4 *)edv;
     for (int k = 0; k < 4; k++) {
 #pragma inline_depth(1)
-        int idx = Min(Max(0, i + k - 1), last);
+        int idx = MinForced(MaxForced(0, i + k - 1), last);
 #pragma inline_depth(0)
         edv[2 * k] = points[edges[idx].left].v;
         edv[2 * k + 1] = points[edges[idx].right].v;

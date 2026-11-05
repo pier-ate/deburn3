@@ -532,6 +532,13 @@ static __forceinline bool CrashRand(CRandom *rng, float below)
     return (float)(unsigned)rng->a * g_breakerRandScale < below;
 }
 
+// The tail draw of 0x10E690: the threshold (an argument) is computed on the x87 stack before the generator step.
+static __forceinline bool CrashRandAtMost(CRandom *rng, float atMost)
+{
+    rng->Int();
+    return (float)(unsigned)rng->a * g_breakerRandScale <= atMost;
+}
+
 // The game's 0x10E690 holds CVec4 temporaries and still passes 0x10EC10's `this` in EBX. A direct call from a body
 // with any 16-aligned value (even an __m128 expression) re-homes that EBX on the stack under LTCG; a call made from a
 // forceinline wrapper with no aligned object of its own does not (esc44: the pre-inlining direct caller decides).
@@ -540,7 +547,15 @@ static __forceinline void CrashStartPart(SCrashCarView *dyn, const CVec4 *vel, C
     ((SCrashCar *)dyn)->Func_10EC10((const CPartVec3 *)vel, (int)rng, limit, false);
 }
 
-// FUNCTION: 0x0010e690 (NONMATCHING first draft, re-enabled esc44: structure, callees and convention (rng=ESI, hit on the stack) right; differs: the two state flags are stored per arm (game: a byte store in each compare arm), register homes of hit/carA/carB and the x87/SSE scheduling of the score; tried: nothing beyond the esc44 convention fix)
+// FUNCTION: 0x0010e690 (NONMATCHING esc458 623 -> 163: the selection as `if (aStatic) {..} else if (!bStatic) { both dynamic; goto tail; } else {..}`
+// (the old `else { dyn=..; if (!bStatic) {..goto tail;} }` put the both-dynamic block at the function end: 508 -> 194),
+// hi/lo copied with `.v` (movaps, not the copy-construct's four dword moves), MinF clamps, the speed divide through
+// _mm_load1_ps(&spd), the CrashRand thresholds as argument expressions (623 -> 607), `CVec4 tp = TransformPoint(..)`
+// before Vec4Sub (the game calls TransformPoint before it sums hi + lo: 194 -> 163; a const reference is the same);
+// left: ours spills carA ([esp+0x18], frame 0x68 vs 0x58) because the both-dynamic `1 << carB->m_slot` temp takes EDX
+// where the game uses EBX, and the tail folds `fval * 0.5f + local58 * 0.5f` into one multiply (game: two fmuls; two
+// named halves 203, worse); no better: the state tests through a `return s==2||s==0||s==1` helper (same), `spd` hoisted above the
+// id test (178))
 void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
 {
     char sa = hit->m_a->m_state;
@@ -554,37 +569,35 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
     if (hit->m_energy > 5000.0f) {
         float e = (hit->m_energy - 5000.0f) * 4e-05f;
         if (aStatic || ((1 << carA->m_slot) & 2)) {
-            float c = carA->m_part->m_370;
-            if (CrashRand(rng, c - 0.5f) && CrashRand(rng, e))
+            if (CrashRand(rng, carA->m_part->m_370 - 0.5f) && CrashRand(rng, e))
                 carA->m_part->m_dirty |= 0xF0;
         }
         if (bStatic || ((1 << carB->m_slot) & 2)) {
-            float c = carB->m_part->m_370;
-            if (CrashRand(rng, c - 0.5f) && CrashRand(rng, e))
+            if (CrashRand(rng, carB->m_part->m_370 - 0.5f) && CrashRand(rng, e))
                 carB->m_part->m_dirty |= 0xF0;
         }
     }
     if (aStatic) {
-        dyn = carB;
-        oth = carA;
         if (bStatic)
             return;
+        dyn = carB;
+        oth = carA;
+    } else if (!bStatic) {
+        unsigned ma = 1u << carA->m_slot;
+        oth = carB;
+        if ((ma & 0x930) == 0 || ((1 << carB->m_slot) & 2) == 0) {
+            if (((1 << carB->m_slot) & 0x930) == 0)
+                return;
+            if ((ma & 2) == 0)
+                return;
+            oth = carA;
+        }
+        local58 = (hit->m_energy - 20000.0f) * 2.5e-05f;
+        fval = (oth->m_part->m_370 - 0.5f) * 2.0f;
+        goto tail;
     } else {
         dyn = carA;
         oth = carB;
-        if (!bStatic) {
-            unsigned ma = 1u << carA->m_slot;
-            if ((ma & 0x930) == 0 || ((1 << carB->m_slot) & 2) == 0) {
-                if (((1 << carB->m_slot) & 0x930) == 0)
-                    return;
-                oth = carA;
-                if ((ma & 2) == 0)
-                    return;
-            }
-            local58 = (hit->m_energy - 20000.0f) * 2.5e-05f;
-            fval = (oth->m_part->m_370 - 0.5f) * 2.0f;
-            goto tail;
-        }
     }
     if (((1 << dyn->m_slot) & 0x930) == 0)
         return;
@@ -592,14 +605,17 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
         float f = (hit->m_energy - 2400.0f) * 5.6818182e-05f;
         float spd = oth->m_vel.w;
         CVec4 v;
-        v.v = _mm_div_ps(oth->m_vel.v, _mm_set1_ps(spd));
+        v.v = _mm_div_ps(oth->m_vel.v, _mm_load1_ps(&spd));
         float c = Abs(dyn->m_matrix->row[2].Dot(v));
-        CVec4 hi = dyn->m_hi;
-        CVec4 lo = dyn->m_lo;
-        CVec4 rel = Vec4Sub(TransformPoint(dyn->m_70, oth->m_matrix->row[3]), Vec4Add(hi, lo) * 0.5f);
+        CVec4 hi;
+        hi.v = dyn->m_hi.v;
+        CVec4 lo;
+        lo.v = dyn->m_lo.v;
+        CVec4 tp = TransformPoint(dyn->m_70, oth->m_matrix->row[3]);
+        CVec4 rel = Vec4Sub(tp, Vec4Add(hi, lo) * 0.5f);
         float fa = Abs(rel.z);
-        float f1 = f < 1.0f ? f : 1.0f;
-        float f2 = f < 1.0f ? f : 1.0f;
+        float f1 = MinF(f, 1.0f);
+        float f2 = MinF(f, 1.0f);
         float score = ((1.0f - (1.0f / ((hi.z - lo.z) * 0.475f)) * fa) + (1.0f - c * 2.0f) + f2 + f1) * 0.25f;
         if (g_game.IsShowingReplay())
             score *= 8.0f;
@@ -616,11 +632,8 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
     local58 = (hit->m_energy - 10000.0f) * 2e-05f;
     fval = (oth->m_part->m_370 - 0.4f) * 1.6666666f;
 tail:
-    if ((oth->m_part->m_flags & 0x10) == 0) {
-        rng->Int();
-        if ((float)(unsigned)rng->a * g_breakerRandScale <= local58 * 0.5f + fval * 0.5f)
-            SetPartTarget(&hit->m_pos, (CVehicle *)oth);
-    }
+    if ((oth->m_part->m_flags & 0x10) == 0 && CrashRandAtMost(rng, fval * 0.5f + local58 * 0.5f))
+        SetPartTarget(&hit->m_pos, (CVehicle *)oth);
 }
 
 // FUNCTION: 0x0010ec10
