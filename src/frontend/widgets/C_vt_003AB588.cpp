@@ -78,6 +78,12 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 *pos, const 
 }
 
 // FUNCTION: 0x000e2d80 ?Setup@CB3ScrollVSelectComponent@@QAEXPAUCFeListPos@@PAUCMenuItem@@@Z (NONMATCHING esc449 368 -> 296: SetImage expanded through the TU-local SetupSetImage copy (call list now the game's: Alloc x4, Func_E3140, 0xFB810), conv SAME; earlier: first transcription, 393 diff lines: ours takes items on the stack (game list=ECX, items=EDX, tex kept in EBX across the Alloc calls), frame 0x48 vs 0x28 (the game inlines CFeSprite::SetImage and MoveBar(0) with the colour CVec4 spilled; ours calls out-of-line SetImage in the harness); tried: one transcription only, 4 harness fixes)
+// esc473 296 -> 262: BEHAVIOUR FIX (down arrow y has no +0x4C factor, see at2), the up arrow's y computed
+// into a local before the colour test (the game: cvtsi2ss..subss before `jne`), and +0x4C written from a
+// `slide` local so its 0.0 stays in XMM5 across the Alloc/Func_E3140 calls (the game multiplies by the
+// register, ours re-read [esi+0x4C]). Left: the game keeps each arrow colour in a stack CVec4 ([esp+0x20],
+// movaps store in both arms, reload for the sprite store) where ours keeps it in XMM3, which shifts the
+// frame (the loop's spilled sprite pointer/layer at [esp+8]/[esp+0x10] vs ours [esp+0x10]/[esp+0x1C]).
 // Opens the vertical menu: one label sprite per row (7), the up/down arrows at the ends and the
 // highlight bar under the selected row.
 void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
@@ -90,7 +96,8 @@ void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     Raw<float>(0x50) = width;
     Raw<float>(0x48) = g_fe_5718E0;
     Raw<float>(0x44) = g_fe_57191C;
-    Raw<float>(0x4C) = 0.0f;
+    float slide = 0.0f;
+    Raw<float>(0x4C) = slide;
     Raw<char>(0x58) = 7;
     Raw<CFeListPos *>(0xC) = list;
     Raw<CMenuItem *>(0x10) = items;
@@ -108,18 +115,22 @@ void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     float pitch = g_fe_5718AC;
     CVec4 colour;
     colour = g_feFade.colour;
+    float y = (float)(Raw<char>(0x58) - 1) * pitch * slide + Raw<float>(0x40) - g_fe_57190C;
     if (Raw<CFeListPos *>(0xC)->pos == 0)
         colour = g_feColourHighlight;
     CVec2 size(17.0f, 9.0f);
     CVec2 pivot(0.5f, 0.5f);
-    CVec2 at(Raw<float>(0x48), (float)(Raw<char>(0x58) - 1) * pitch * Raw<float>(0x4C) + Raw<float>(0x40) - g_fe_57190C);
+    CVec2 at(Raw<float>(0x48), y);
     SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x30), &at, &pivot, &size, &colour, g_feArrowTexture,
                   &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     if (Raw<CFeListPos *>(0xC)->pos == Raw<CFeListPos *>(0xC)->count - 1)
         colour2 = g_feColourHighlight;
-    CVec2 at2(Raw<float>(0x48), (float)(Raw<char>(0x58) - 1) * pitch * Raw<float>(0x4C) + Raw<float>(0x40) + g_fe_57190C);
+    // esc473 behaviour fix: the down arrow sits below the LAST row, (count - 1) * pitch with no +0x4C factor
+    // (game 0xE2F9C: cvtsi2ss; mulss pitch; addss [+0x40]; addss [0x57190C]); the draft multiplied by +0x4C
+    // (0.0 here) as for the up arrow, which put the down arrow over the top row.
+    CVec2 at2(Raw<float>(0x48), (float)(Raw<char>(0x58) - 1) * pitch + Raw<float>(0x40) + g_fe_57190C);
     SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x34), &at2, &pivot, &size, &colour2, g_feArrowTexture,
                   &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
     Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);

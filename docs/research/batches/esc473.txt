@@ -1,0 +1,59 @@
+esc473 report: offline frontend NONMATCHING functions (scores 284-401)
+
+Every function was re-measured first. All scores matched the given numbers. 0 MATCH change: the tree stays at 3333.
+progress.py --no-map was run for C_vt_003AB540, C_vt_003AB588 and screens_008. Every per-function status equals the
+start snapshot (build/agent_esc473/before.json).
+
+va | status | attempts | score before -> after | note
+0xC1BD0 | NONMATCHING | 10 | 284 -> 38 | Early-return block pop. The second rect reset goes through Reset(m_root). The row arrays are member arrays indexed by the counter (new rule). tex is read before the flag stores. Left: the callback IV base (game edi+0xD0, ours +0xC4) and the schedule of the +0x24/+0x28/+0x20 stores.
+0xE2D80 | NONMATCHING | 4 | 296 -> 262 | BEHAVIOUR FIX: down-arrow y. The up-arrow y is a local computed before the colour test. A `slide` local keeps +0x4C's 0.0 in XMM5 across the calls. Left: the game keeps the arrow colour in a stack CVec4 at [esp+0x20], which shifts the frame.
+0x759F0 | NONMATCHING | 4 | 361 -> 178 | The score is re-read on the `<` path only, and the unused-slot path jumps into the main arm (goto form; the name arm comes last). The m_30/m_34 pair is a CVec2 temporary. Left: score kept in EDI, frame 8 smaller, g_session reload hoisted.
+0xBC4F0 | NONMATCHING | 1 (diag) | 310 -> 310 | conv DIFF on the SetupTextBox stand-in: ours this=EAX, game ESI. XmmBusy6 is a real function, so EAX survives it. esc431 already tried `xor eax,eax` in the asm, which was worse (313). Classed as regalloc/frame (XMM7 zero hoist, &m_20 in EBX).
+0x6FDA0 | NONMATCHING | 1 (diag) | 325 -> 325 | Not attempted. The game expands BeginScreenExit separately in each case (g_fe_4D423D=1 inside the case-0 copy at 0x6FF6B); ours tail-merges them (40 insns short). A large restructure; never harness-iterated before (MVP draft).
+0xBA1C0 | NONMATCHING | 0 | 377 | Not attempted. The note already says it is the game's instruction stream with different XMM numbering and a different frame (0x38 vs 0x48). Permuter candidate.
+0xD2D50 | NONMATCHING | 0 | 382 | Not attempted (budget). Note: harness alignment context (R7d): SetupMeter d goes on the stack in ours.
+0x73490 | NONMATCHING | 0 | 392 | Not attempted. The note says register allocation only (rowKind EBP vs EBX, cmovg). Permuter candidate.
+0xB8BC0 | NONMATCHING | 0 | 395 | Not attempted (budget). Frame 0x44 vs 0x34, CVec2 slot sharing.
+0x89330 | NONMATCHING | 1 (diag) | 401 -> 401 | Not attempted. fieldcheck shows one FIELD row: movaps [eax+8] (game) vs [eax+0xc] (ours) at +0x4b1. Worth checking next: it may be a wrong-field bug in the template-record copy. The rest is the template-load schedule.
+
+Counts: 3 improved of 10 assigned (0 matched). 4 diagnosed. 3 not touched.
+
+Files changed
+- src/frontend/widgets/C_vt_003AB540.cpp: TakeBlockInline, AddChildInline order, ResetRectInline, SLogCellCb, the 0xC1BD0 body and its note.
+- src/frontend/widgets/C_vt_003AB588.cpp: the 0xE2D80 body (at2 fix, y local, slide local) and its note.
+- src/frontend/screens/screens_008.cpp: the 0x759F0 body (goto layout, CVec2 pair) and its note.
+- docs/RULES.md: added the esc473 bullet.
+- docs/research/ltcg-matching.md: added the "esc473" section.
+No header or driver changes. I did not touch the esc472 TUs or harness/frontend/screens/C_vt_003AC014.drv.cpp.
+
+Behaviour fixes
+- 0xE2D80 CB3ScrollVSelectComponent::Setup: the down arrow's y is (count - 1) * pitch + m_40 + g_fe_57190C, with no
+  +0x4C factor (game 0xE2F9C: cvtsi2ss; mulss pitch; addss [esi+0x40]; addss [0x57190C]). The draft multiplied by
+  +0x4C as for the up arrow. +0x4C is 0.0 there, so the down arrow was drawn over the top row.
+- 0x759F0 (minor): the draft called the virtual score getter (+0xF8) a second time on the unused-board-slot path.
+  The game does not.
+
+Merge items
+- None. All changes are TU-local. AddChildInline/TakeBlockInline in C_vt_003AB540.cpp are file-static.
+
+Permuter candidates (only register or stack-slot choices remain)
+- 0xC1BD0 (38): IV base and store scheduling.
+- 0xBA1C0 (377): per its note.
+- 0x73490 (392): per its note.
+- 0xBC4F0 (310): XMM7/EBX homing and frame.
+
+New rules (RULES.md esc473; ltcg-matching.md "esc473")
+1. A loop over several this-relative arrays where the game walks 2-3 pointers with mixed strides and spills a
+   countdown is written with MEMBER arrays indexed by the counter, not local base pointers. The compiler derives
+   the walked pointers itself, with one shared base for arrays a constant apart ([edx-0x28]), and keeps 0 in a
+   register (0xC1BD0 143 -> 60).
+2. An inlined AddChild whose null arm is `cmp eax,ebx; jne; xor eax,eax; jmp` is an early-return block-pop helper.
+   Two identical rect resets with the m_root store between them means the second reset is a forceinline Reset(m_root).
+3. If the game reuses a value from a register across calls after storing it to a member, write the member from a
+   local and use the local (0xE2D80).
+4. If a value is re-read on one path only and the other path jumps into the shared arm past the re-read, write
+   `if (a < b) x = reread(); else if (c) goto other;` with the other arm last. A bool or `?:` condition keeps a sete
+   (0x759F0 361 -> 178).
+
+Split corrections: none.
+symbols.csv rows: none new.

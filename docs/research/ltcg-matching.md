@@ -12176,4 +12176,39 @@ Three large MVP drafts of HUD text callbacks were scalar code where the game is 
   pushes, the right form). Tried and reverted: per-case q/v/look locals (1712), case 5's x87 `k` written
   in the argument (1655, stays SSE).
 
+## esc473: member-indexed row arrays, register-forwarded member stores, a re-read on one path
+
+Offline front-end set-up functions (0 MATCH change, tree stays 3333).
+
+- **C_vt_003AB540 CB3ChatDisplayComponent::Func_C1BD0 0xC1BD0 (284 -> 38).** The row loop writes two
+  0x50-byte text cells per row (+0x1B0 and +0x4D0), a 12-byte callback record per cell (+0xC0, 0x18 per
+  row) and reads the short/long text buffers (+0x7F0 and +0x818). The draft took local base pointers
+  (`SLogCell *cellsA = this+0x1B0`, `shortBufs`, `longBufs`, `callbacks`) and indexed them: ours indexed
+  with `[edi+esi*4+0x7f0]` or kept a runtime difference `[edx+esi]` of two base locals. Written as
+  this-relative MEMBER arrays (`cells[2][10]`, `cbs[10][2]`, `bufs[2][10]`, macros over `this`), the
+  compiler derives the game's three walked pointers (`edx` = &bufs[1][i], short buffer at `[edx-0x28]`;
+  `eax` = &cells[0][i].height; `ecx` = callbacks), spills the countdown at `[esp+0xC]` and keeps the
+  constant 0 in EBX for the whole function (143 -> 60). The inner `for (k < 2)` with `if (k == 0) {..}
+  else if (k == 1) {..}` arms that index the callback record with a CONSTANT column is the game's (a
+  switch gives switch code, 121; arms that set only `cell` with common stores, 126). Before that: the
+  inlined AddChild's null arm (`cmp eax,ebx; jne; xor eax,eax; jmp`) is an early-return block pop (as
+  C_vt_003AB4C0's FeTakeBlock, esc291/338), the node set-up advances the block first and stores the
+  parent first, and the game's two identical 8-float rect resets with the m_root store between them are
+  AddChild's own plus a forceinline `Reset(m_root)` (m_root read once into the parameter; resets through
+  a local merge into one block, through `m_root->` re-read m_root per store) (284 -> 243); reading the
+  texture id before the flag stores gave 60 -> 40. Left: the IV base of the callback pointer (game
+  edi+0xD0, ours edi+0xC4) and the +0x24/+0x28/+0x20 lea/store schedule.
+- **C_vt_003AB588 CB3ScrollVSelectComponent::Setup 0xE2D80 (296 -> 262).** The game multiplies the up
+  arrow's y by XMM5, the 0.0 it stored to +0x4C at entry, across four Alloc and seven Func_E3140 calls;
+  ours re-read `[esi+0x4C]`. Writing the member from a local (`float slide = 0.0f; m_4C = slide;` and
+  `* slide`) forwards it like the game. BEHAVIOUR FIX found on the way: the down arrow's y is
+  `(count - 1) * pitch + m_40 + g_fe_57190C` with no +0x4C factor (game 0xE2F9C); the draft put the
+  down arrow over the top row.
+- **screens_008 LayoutResultCells 0x759F0 (361 -> 178).** Game: `score = f8(); if (score >=
+  session18) { if (!used) goto main_after_reread; alt; } else { score = f8(); main; }` with the alt arm
+  last. `if (score < x) score = reread(); else if (used) goto withName; {main} if (0) { withName: alt }`
+  reproduces the layout and the jump into the main arm; a `showScore` bool or a `?:` condition keeps a
+  `sete` bool (355/359). `m_30 = 1.0f; m_34 = 0.5f` stored through `movss [t]; mov r,[t]` copy-outs =
+  `*(CVec2 *)&m_30 = CVec2(1.0f, 0.5f)` (esc451).
+
 

@@ -115,7 +115,13 @@ static __forceinline int SessionInt(void *obj, int offset)
     return (*(PFN_SessionInt *)(*(char **)obj + offset))(obj);
 }
 
-// FUNCTION: 0x000759f0 (NONMATCHING 148 of ~290 diff lines; the calls, prologue, vcalls and callee conventions agree; differs: the game lays the main (FormatInt) arm right after the score test and puts the FormatWithText arm last, ours has them swapped; the player count is built in ECX and the g_session reload hoisted above the 0x467980 stores; the cell stores are scheduled differently (game: 40.0/200.0/50.0/5.0/22.0 loads interleaved); tried: one attempt only (|| form with the main arm first))
+// FUNCTION: 0x000759f0 (NONMATCHING esc473 361 -> 178: the score is re-read only on the `score < session`
+// path and an unused board slot jumps straight to the format with the first read (game 0x75CC1 `je 0x75B58`),
+// written as `if (<) re-read; else if (used) goto withName;` with the name arm last behind `if (0)`, which
+// also gives the game's arm order; the m_30/m_34 pair as a CVec2 temporary (esc451). Tried: a showScore bool
+// and a `?:` condition (both keep a sete bool, 355/359). Left: the first score read kept in EDI and copied to
+// its slot (the game stores the call result straight to [esp+0x18]), the frame 8 smaller than the game's, the
+// g_session reload hoisted above the 0x467980 stores. Before: 148 of ~290 diff lines; the calls, prologue, vcalls and callee conventions agree; differs: the game lays the main (FormatInt) arm right after the score test and puts the FormatWithText arm last, ours has them swapped; the player count is built in ECX and the g_session reload hoisted above the 0x467980 stores; the cell stores are scheduled differently (game: 40.0/200.0/50.0/5.0/22.0 loads interleaved); tried: one attempt only (|| form with the main arm first))
 void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
 {
     InitBoardLayout();
@@ -141,19 +147,26 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     g_fe_467980[10].x = 5.0f;
     g_fe_467980[11].x = 5.0f;
     g_fe_56D890 = 22.0f;
+    // esc473: the score is read again only when it is below the session's (game 0x75B4A); with the board
+    // slot unused the game goes straight to the format (0x75CC1 `je 0x75B58`) with the first read.
     int score = SessionInt(mode, 0xF8);
-    if (score < SessionInt(g_session, 0x18) || !g_onlineBoard[0].m_used) {
+    if (score < SessionInt(g_session, 0x18))
         score = SessionInt(mode, 0xF8);
+    else if (g_onlineBoard[0].m_used)
+        goto withName;
+    {
         FormatInt(&score, g_fe_467AB4, g_textBank->strings[0x255]);
         g_fe_56D850.m_text = (const char *)g_fe_467AB4;
         g_fe_56C850[0][2] = g_fe_56D850;
         g_fe_56C850[0][2].m_20 = g_feColourSelected;
-        g_fe_56C850[0][2].m_30 = 1.0f;
-        g_fe_56C850[0][2].m_34 = 0.5f;
+        // (game 0x75B9F: the pair goes through a CVec2 temporary, `movss [t]; mov r,[t]` copy-outs: esc451)
+        *(CVec2 *)&g_fe_56C850[0][2].m_30 = CVec2(1.0f, 0.5f);
         g_fe_467760[2].draw = (void *)DrawFeCellFitB;
         g_fe_467760[2].size = (void *)FeDrawCellText;
         g_fe_467760[2].rec = &g_fe_56C850[0][2];
-    } else {
+    }
+    if (0) {
+    withName:
         CUtf8Text name;
         name.text = (const char *)g_onlineBoard[0].m_player;
         FormatWithText(name, g_fe_467AB4, g_textBank->strings[0x2F0]);

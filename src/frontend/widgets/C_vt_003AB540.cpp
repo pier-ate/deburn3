@@ -121,32 +121,47 @@ struct SLogCell
     int            m_4C;                // +0x4C
 };
 typedef char CheckSize_SLogCell[sizeof(SLogCell) == 0x50 ? 1 : -1];
+// A text cell's draw callbacks (12 bytes; two per row from +0xC0, 0x18 apart).
+struct SLogCellCb
+{
+    void     *draw;                     // +0x00 DrawFeCellFitB
+    void     *text;                     // +0x04 FeDrawCellText
+    SLogCell *cell;                     // +0x08
+};
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750 (a draw callback; only its address is stored)
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750 (a draw callback)
 
 // CGt2dFrame::AddChild (0x1C1530) expanded: the game inlines it here.
-static __forceinline CGt2dFrame *AddChildInline(CGt2dFrame *parent)
+// esc473: the block pop is an early-return helper (game `cmp eax,ebx; jne; xor eax,eax; jmp`, as
+// C_vt_003AB4C0's FeTakeBlock).
+static __forceinline CFeBlock *TakeBlockInline(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
-    if (block) {
-        parent->kids.heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        CFeBlock *u = parent->kids.used;
-        if (!u)
-            block->next = u;
-        else {
-            block->next = u;
-            u->prev = block;
-        }
-        parent->kids.used = block;
+    if (!block)
+        return 0;
+    parent->kids.heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlock *u = parent->kids.used;
+    if (!u)
+        block->next = u;
+    else {
+        block->next = u;
+        u->prev = block;
     }
-    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    parent->kids.used = block;
+    return block;
+}
+static __forceinline CGt2dFrame *AddChildInline(CGt2dFrame *parent)
+{
+    CFeBlock *block = TakeBlockInline(parent);
+    block++;
+    CGt2dFrame *n = (CGt2dFrame *)block;
+    n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->parent = parent;
     n->size.x = 1.0f;
     n->size.y = 1.0f;
     n->colour.x = 1.0f;
@@ -155,8 +170,31 @@ static __forceinline CGt2dFrame *AddChildInline(CGt2dFrame *parent)
     n->colour.w = 1.0f;
     return n;
 }
+// The root's rectangle reset again through m_root, read once (C_vt_003AB4C0's FeResetRect).
+static __forceinline void ResetRectInline(CFeSpriteDef *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+}
 
 // FUNCTION: 0x000c1bd0 (NONMATCHING)
+// esc473 284 -> 38: (1) the inlined AddChild's block pop is an early-return helper (TakeBlockInline: the
+// game's `cmp eax,ebx; jne; xor eax,eax; jmp`), the node set-up with `block++` first and the parent store
+// first, and the caller's second rectangle reset goes through m_root read once (ResetRectInline(m_root):
+// two reset blocks with the m_root store between, as the game); (2) the row arrays are this-relative
+// MEMBER arrays indexed by the loop counter (cells[2][10] at +0x1B0, callbacks[10][2] at +0xC0, buffers
+// [2][10] at +0x7F0, as macros over `this`), not local base pointers: the compiler then builds the game's
+// three walked pointers and spilled countdown itself, and keeps 0 in EBX (local base pointers: 143/146);
+// (3) tex read before the flag stores. Left: scheduling of the +0x24/+0x28/+0x20 lea/stores around the
+// +0x858 copy, and the callback IV base (game edi+0xD0 = [i][1].text, ours edi+0xC4 = [i][0].text; a
+// switch gives 0xD0 but switch code, 121; arms setting only `cell` + common stores: 126). Tried also:
+// int-split copy of +0x10 (same), +0x20 store next to +0x30 (40).
 // esc197 304 -> 284: g_feTexDict.m_textureId read once into a `tex` local (the game keeps it in ESI
 // across both Allocs; ours reloaded it). Its 9-entry column loop already matches the game's shape.
 // Left: the game keeps the constant 0 in EBX (`xor ebx,ebx` at entry, bl stores, `cmp eax,ebx` in the
@@ -171,27 +209,18 @@ static __forceinline CGt2dFrame *AddChildInline(CGt2dFrame *parent)
 bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
 {
     CONV_STACK(mode);
+    int tex = g_feTexDict.m_textureId;  // read once (the game keeps it in ESI across both Allocs)
     m_active = true;
     m_0B = false;
-    int tex = g_feTexDict.m_textureId;  // read once (the game keeps it in ESI across both Allocs)
     m_864 = g_feTexDict.Alloc(tex, m_layer);
     m_860 = g_feTexDict.Alloc(tex, m_layer + 1);
-    CGt2dFrame *root = AddChildInline((CGt2dFrame *)tex);
-    m_root = (CFeSpriteDef *)root;
-    root->pos.x = 0.0f;
-    root->pos.y = 0.0f;
-    root->size.x = 1.0f;
-    root->size.y = 1.0f;
-    root->colour.x = 1.0f;
-    root->colour.y = 1.0f;
-    root->colour.z = 1.0f;
-    root->colour.w = 1.0f;
+    m_root = (CFeSpriteDef *)AddChildInline((CGt2dFrame *)tex);
+    ResetRectInline(m_root);
     g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_root;
     Func_C1630(mode);
     Raw<int *>(0x24) = &Raw<int>(0xA8);
     Raw<int *>(0x28) = &Raw<int>(0xC0);
     Raw<int *>(0x20) = &Raw<int>(0x30);
-    Raw<CVec2>(0x10) = Raw<CVec2>(0x858);
     Raw<float>(0xAC) = 10.0f;
     Raw<float>(0xB4) = 10.0f;
     Raw<float>(0xB8) = 10.0f;
@@ -199,6 +228,7 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
     Raw<int>(0x18) = 10;
     Raw<int>(0x1C) = 2;
     Raw<int>(0x2C) = 0;
+    Raw<CVec2>(0x10) = Raw<CVec2>(0x858);   // after the 0x2C store: 40 -> 38 (the game stores +0x14 there)
     Raw<bool>(0xB0) = true;
     Raw<bool>(0xBC) = true;
     Raw<float>(0x34) = 23.0f;
@@ -208,39 +238,33 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
         Raw<float>(0x34 + i * 12) = 23.0f;
         Raw<bool>(0x38 + i * 12) = false;
     }
-    unsigned short **shortBufs = &Raw<unsigned short *>(0x7F0);
-    unsigned short **longBufs = &Raw<unsigned short *>(0x818);
-    SLogCell *cellsA = (SLogCell *)((char *)this + 0x1B0);
-    SLogCell *cellsB = (SLogCell *)((char *)this + 0x4D0);
-    void **callbacks = &Raw<void *>(0xC0);
+#define bufs(c, i) Raw<unsigned short *>(0x7F0 + (c) * 0x28 + (i) * 4)
+#define cells (*(SLogCell (*)[2][10])((char *)this + 0x1B0))     // [column][row]
+#define cbs (*(SLogCellCb (*)[10][2])((char *)this + 0xC0))      // [row][column]
     for (int i = 0; i < 10; i++) {
-        cellsA[i].colour = g_feFade.colour;
-        cellsA[i].height = 23.0f;
-        cellsA[i].font = g_fontSmall;
-        cellsA[i].text = shortBufs[i];
-        cellsA[i].m_4C = 0;
-        cellsB[i].colour = g_feFade.colour;
-        cellsB[i].height = 23.0f;
-        cellsB[i].font = g_fontSmall;
-        cellsB[i].text = longBufs[i];
-        cellsB[i].m_4C = 0;
+        cells[0][i].colour = g_feFade.colour;
+        cells[0][i].height = 23.0f;
+        cells[0][i].font = g_fontSmall;
+        cells[0][i].text = bufs(0, i);
+        cells[0][i].m_4C = 0;
+        cells[1][i].colour = g_feFade.colour;
+        cells[1][i].height = 23.0f;
+        cells[1][i].font = g_fontSmall;
+        cells[1][i].text = bufs(1, i);
+        cells[1][i].m_4C = 0;
         for (int k = 0; k < 2; k++) {
-            SLogCell *cell;
-            void **cb = &callbacks[i * 6 + k * 3];
             if (k == 0) {
-                cell = &cellsA[i];
-                cb[0] = (void *)DrawFeCellFitB;
-                cb[1] = (void *)FeDrawCellText;
-                cb[2] = cell;
+                cbs[i][0].draw = (void *)DrawFeCellFitB;
+                cbs[i][0].text = (void *)FeDrawCellText;
+                cbs[i][0].cell = &cells[0][i];
             } else if (k == 1) {
-                cell = &cellsB[i];
-                cb[0] = (void *)DrawFeCellFitB;
-                cb[1] = (void *)FeDrawCellText;
-                cb[2] = cell;
+                cbs[i][1].draw = (void *)DrawFeCellFitB;
+                cbs[i][1].text = (void *)FeDrawCellText;
+                cbs[i][1].cell = &cells[1][i];
             }
         }
-        *shortBufs[i] = 0x20;
-        *longBufs[i] = 0x20;
+        *bufs(0, i) = 0x20;
+        *bufs(1, i) = 0x20;
     }
     FeSpriteFunc_1C4A60(m_860);
     return true;
