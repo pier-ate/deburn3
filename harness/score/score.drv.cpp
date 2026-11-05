@@ -44,6 +44,7 @@ int CLock::TryAcquire(int id)
 
 // 0x1989A0: mine=EAX, three stack arguments, caller-pop. (p555: the real draft costs ScoreMarkMet 0x1979E0 and
 // Func_197BE0 0x197BE0 their match, so SlamImpl stays under B3_MVP.)
+#ifndef B3_FINAL_DRAFTS
 void SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
 {
     CONV_STACK(other); CONV_STACK(arg); CONV_STACK(flag);
@@ -51,6 +52,7 @@ void SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     g_fp();
     g_sinkS = (int)other + arg + flag;
 }
+#endif
 // Callees and data of the SlamImpl draft (unused unless B3_MVP). CSfxPlayer::Func_140480/140610: pos=EAX,
 // car=EDX, this and other on the stack, ret 8.
 #include "audio/sfxplayer.h"

@@ -40,6 +40,7 @@ static int g_sink, g_sink2;
 // hold a CVec4 (a 16-class caller re-homes EBX parameters on the stack: e43_ebxaligned.cpp).
 static int g_rdArr[8];
 static volatile int g_rdN;
+#ifndef B3_FINAL_DRAFTS
 void CSlotCar::Func_10DD20(int zeroA, int slot, void *table, int zeroB)
 {
     CONV_STACK(table); CONV_STACK(zeroB);
@@ -52,6 +53,7 @@ void CSlotCar::Func_10DD20(int zeroA, int slot, void *table, int zeroB)
     g_sink = ((int *)this)[1] + zeroB;
     g_sink2 = ((int *)this)[2] + (int)table;
 }
+#endif
 int g_zeroA, g_zeroB;
 CSlotCar *volatile g_car;
 float g_worldTime;                      // 0x0060EA20

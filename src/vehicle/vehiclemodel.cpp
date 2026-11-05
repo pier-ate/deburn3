@@ -740,7 +740,7 @@ extern void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint);   // 0
 // push ecx), so it can no longer pass IsRacerIdFree's id in EBX and LTCG moves that parameter to the stack
 // (`push ebp; push ecx; call`). The fix is FindFreeRoadNode's body (keep EBX free for the id: the game
 // keeps dir in EBP and the flag byte in BL), not this function. build/agent_esc76/showvm.txt.
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc469 re-check: still costs IsRacerIdFree 0x18E2A0 (id->stack, score 28; 0x18C940 itself 66 diff rows)
 // Where a racer stands on the road graph (0x18C940): its segment and node.
 struct CRoadPos
 {

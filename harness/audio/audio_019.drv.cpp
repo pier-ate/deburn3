@@ -10,19 +10,7 @@
 int g_soundEngineTable2[4];
 static void (*volatile g_fp)();
 static volatile int g_si;
-int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
-{
-    CONV_STACK(idArg);
-    g_si = index << (int)this;
-    int t = g_si;
-    g_fp();
-    ((int *)effects)[0] = id;
-    ((int *)effects)[1] = id;
-    g_si = idArg + t;
-    g_si = t;
-    g_si = t * 3;
-    return t + g_si;
-}
+// SDspFilterSlot::Create 0x152800: the real body is built from src (esc469; was a stand-in here).
 
 // 0x20BC00 / 0x20BCB0: RenderWare DSP calls outside LTCG (cdecl, all arguments on the stack).
 extern "C" void RwDspSetPosition(int handle, const CVec3f *pos) { g_si = handle; g_si = (int)pos->x; g_fp(); }

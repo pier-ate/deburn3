@@ -39,6 +39,7 @@ void *volatile g_esc4C8[] = { g_fe_572104, &g_fe_572034, &g_fe_572070, g_feCamer
 
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC (esc69: the int form; the bool
 // form is a forceinline forwarder in the header).
+#ifndef B3_FINAL_DRAFTS
 void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
@@ -53,6 +54,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
     g_sink[1] = on;
     g_clob();
 }
+#endif
 // 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {

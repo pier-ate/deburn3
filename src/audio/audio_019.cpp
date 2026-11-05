@@ -28,14 +28,13 @@ void CEngineDsp::Init(void *effects)
 extern "C" void Rw20BC60(int handle, float value);     // 0x0020BC60
 extern "C" void Rw20BC40(int handle, float value);     // 0x0020BC40
 
-// Disabled while it cannot match (a real body moves `effects` from EBX to the stack and so changes
-// CEngineDsp::Init 0x1526A0, which matches against the harness stand-in of this convention).
-// FUNCTION: 0x00152800 (NONMATCHING effects arrives on the stack instead of EBX, ToFixed's inline-asm temporaries give another frame (sub esp,0x30 vs 0x38) and the converts read XMM0 not the stack slot; tried: SView raw fields, int copy local of effects)
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc65: final link too (its blob copy forced its callees standard)
+// esc469: built in every configuration (was B3_MVP || B3_FINAL_DRAFTS: "a real body moves `effects` from EBX
+// to the stack and so changes CEngineDsp::Init 0x1526A0"; re-checked: Init and the TU's other MATCHes stay MATCH).
 // Creates the effect (filter slot) `index` on the effects object: default parameters (everything
 // at full scale but the drive), the parameter records pushed to the DSP, then the DSP voice and its
 // reverb-style send. Returns the voice handle. Fields past +0x50 are reached through a local view
 // (CDspFilter is padded to 0x54 in SDspFilterSlot).
+// FUNCTION: 0x00152800 ?Create@SDspFilterSlot@@ (NONMATCHING esc469: harness-visible now, convention SAME as the game (eax ecx ebx edi + stack), score 67: 48 stack-slot rows, the ToFixed float temporaries sit 4 lower than the game's because the game puts the DSP parameter record at esp+4, ours at esp+0x14 (local order/scope); older: ToFixed's inline-asm temporaries give another frame; tried: SView raw fields, int copy local of effects)
 int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
 {
     struct SView {
@@ -99,7 +98,6 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
     g_rand47A078.a = 0xFD462907;
     return v->voice;
 }
-#endif
 
 // FUNCTION: 0x00152b00 ?ToFixed@CDspFilter@@
 // esc83: the conversion is TruncSS (inline-asm cvttss2si on a memory operand, include/audio/dspfilter.h).

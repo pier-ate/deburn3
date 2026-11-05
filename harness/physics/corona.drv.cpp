@@ -41,6 +41,7 @@ void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
     g_s2 += one + (int)f;
 }
 // 0x187E40: this=EAX, two stack dwords, ret 8; realigns the stack.
+#ifndef B3_FINAL_DRAFTS
 void SFxHitCar::Func_187E40(int arg, const void *tbl)
 {
     CONV_STACK(arg); CONV_STACK(tbl);
@@ -50,6 +51,7 @@ void SFxHitCar::Func_187E40(int arg, const void *tbl)
     g_fp();
     g_s3 += (int)v.x;
 }
+#endif
 
 typedef void (CB3EffectsManager::*PFN_1871E0)(SFxCar *);
 PFN_1871E0 volatile harness_pin_1871E0 = &CB3EffectsManager::Func_1871E0;

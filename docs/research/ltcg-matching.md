@@ -12061,4 +12061,45 @@ Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
   Tried: the helper's `d` shared with the caller by reference (748). Left: frame 0x134 vs 0x114 and Func_111750's
   convention (game racer EBX, mgr ESI).
 
+## esc469: auditing B3_MVP-guarded game bodies (2026-11-05)
+
+Audit of every `#if/#ifdef/#ifndef ... B3_MVP` block in gameplay src/ (report build/reports/esc469.txt, filed under
+docs/research/). 23 files with `#if(def)` guards plus 6 with `#ifndef B3_MVP` (blob-hull globals: g_game,
+g_screenMgr, g_widgetMgr, g_menuFlow, g_vehicleAudioMgr, g_tagsHidden; all MVP glue).
+
+- **One-build re-test of a guarded body.** `B3_FINAL_DRAFTS` guards nothing in gameplay src/ but the
+  `B3_MVP || B3_FINAL_DRAFTS` draft blocks (and render_020.drv.cpp). Wrap the driver's stand-in for the body in
+  `#ifndef B3_FINAL_DRAFTS ... #endif` and build the TU with `--flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL
+  /DB3_FINAL_DRAFTS"`: every draft in the TU is compiled for real and its stand-in drops out, src untouched.
+  Normal builds are unchanged by the wrapper. Wrapped now: audio_019 (removed since), cameratuning, corona,
+  score, crashprops, sparks, C_vt_003AB4C8, C_vt_003AB538, eventrecords, water, race_001.standins.
+  Script: build/agent_esc469/t.py (per-function status vs a progress.json snapshot).
+- **The recorded harm goes stale.** SDspFilterSlot::Create 0x152800 had been held back since esc65 ("moves
+  `effects` from EBX to the stack and changes CEngineDsp::Init 0x1526A0"). Re-tested, Init and the other 4 MATCHes
+  stay MATCH and the convention is SAME as the game's (eax ecx ebx edi + stack), so the body is now built
+  everywhere (score 67, 48 of it stack-slot rows: the DSP parameter record sits at esp+0x14 where the game has
+  esp+4). The others still cost a MATCH (scores with /DB3_FINAL_DRAFTS): PlaceAt 0x162A90 -> Place 0x162A30
+  (21; PlaceAt's pos goes on the stack, game ECX), 0x187E40 (1284) -> HitSound 0x186BB0 (9), SlamImpl 0x1989A0
+  (398) -> 0x197680 (25) + 0x197BE0 (2), SetItem 0xEF600 (767, this/item on the stack vs the game's xmm5 + 3 stack)
+  -> 0xF0CB0 (30) + 0xF0CF0 (38), Func_D2020 (1464, ours this=EDI + pos on the stack, game ECX/EAX caller-pop)
+  -> Func_D1660 (93), PickEventCar 0x5EC40 -> SetupMultiRace 0x5F4A0 (2, the esc28 lo/hi select effect),
+  FeViewPassA 0x41480 (940, rec in ESI vs the game's EBX) -> FeViewDrawPasses 0x42AD0 (22), Func_1659A0 0x1659A0
+  (234, this EBX vs the game's ESI) -> Update 0x165940 (29), Func_18C940 -> IsRacerIdFree 0x18E2A0 (28, the
+  segment pointer moves to the stack: FindFreeRoadNode's EBX holds the track pointer where the game keeps the
+  segment entry there).
+- **Stand-ins scored in the place of hidden bodies.** With the body guarded, the harness scores the driver's
+  stand-in against the game function (FeViewPassA 0x41480 "differs" before esc469 was the stand-in). Such scores
+  mean nothing; scores.tsv rows for 0x41480, 0x187E40, 0x1989A0, 0xEF600, 0xD2020, 0x10DD20, 0x1659A0, 0x1662A0,
+  0x118E60 are stand-in scores.
+- **`#if defined(B3_MVP)` alone drops the code from the final link too.** water.cpp LoadWaterTextures 0x40820's
+  XGBytesPerPixelFromFormat/malloc/memcpy/XGSwizzleRect/free block was B3_MVP-only, so a B3_FINAL_DRAFTS link
+  would have left the bump maps unswizzled. Now `B3_MVP || B3_FINAL_DRAFTS`; it can't go into the harness:
+  referencing the XG calls pulls xgraphicsltcg.lib's CIL objects into the link (unresolved _finite, _CIacos, SEH
+  helpers, D3DDevice_SetScissors) even with the stand-ins in water.load.cpp.
+- **Unscored annotations.** `// FUNCTION: 0x00152800 (NONMATCHING ... (sub esp,0x30 ...` gave the target
+  `?too@@`; 0x40820 likewise: "symbol not found", never scored. Both now carry the map symbol. (0x40820 stays
+  unscored: no driver calls it, and its d3d8ltcg inlines need the real lib.)
+- **Stand-in fix.** race_001.timer.cpp's CFlowTimer::Progress 0x15D730 stand-in took this in EAX (game ECX);
+  the real body (switch on mode, owner clock inline) gives the game's convention (SAME). race_001 stays 30/41.
+
 

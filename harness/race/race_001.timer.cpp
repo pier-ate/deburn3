@@ -18,8 +18,18 @@ static void (*volatile g_tmFp)();
 static volatile int g_tmSink[4];
 static volatile float g_tmF;
 
-// 0x15D730 CFlowTimer::Progress: this=ECX, result in XMM0; a leaf.
-float CFlowTimer::Progress() { return (g_tmF - f164) / f168; }
+// 0x15D730 CFlowTimer::Progress: this=ECX, result in XMM0; a leaf. esc469: the real body (camera/C_vt_003AA0C4.cpp,
+// switch on mode with the owner clock read inline); the old `(g_tmF - f164) / f168` form took this in EAX.
+float CFlowTimer::Progress()
+{
+    float t;
+    switch (mode) {
+    case 0:  t = *(float *)(owner + 0xC28); break;
+    case 1:  t = *(float *)(owner + 0xC2C); break;
+    case 2:  t = f16C; break;
+    }
+    return (t - f164) / f168;
+}
 
 CWorldStream g_worldStreams[2];         // 0x007397C8
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns the section).

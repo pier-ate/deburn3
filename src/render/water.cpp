@@ -267,7 +267,7 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
     view->row[3].w = 1.0f;
 }
 
-// FUNCTION: 0x00040820 (NONMATCHING the per-level swizzle copy (XGBytesPerPixelFromFormat, malloc, memcpy, XGSwizzleRect, free) is under #if 0 because the harness link crashes with it; not checkable in this TU's harness: it inlines d3d8ltcg.lib's CreateTexture2, GetLevelDesc and LockRect (D3D::PixelJar::EncodeFormat/FindSurfaceWithinTexture, XMemAlloc) like InitCubeProbe 0x40B90, which need the real lib that conflicts with this TU's d3d.standins.cpp set; written from the disassembly and Ghidra pseudo-C, untested against the bytes)
+// FUNCTION: 0x00040820 ?LoadWaterTextures@@ (NONMATCHING the per-level swizzle copy (XGBytesPerPixelFromFormat, malloc, memcpy, XGSwizzleRect, free) is under #if 0 because the harness link crashes with it; not checkable in this TU's harness: it inlines d3d8ltcg.lib's CreateTexture2, GetLevelDesc and LockRect (D3D::PixelJar::EncodeFormat/FindSurfaceWithinTexture, XMemAlloc) like InitCubeProbe 0x40B90, which need the real lib that conflicts with this TU's d3d.standins.cpp set; written from the disassembly and Ghidra pseudo-C, untested against the bytes)
 // Loads the water's textures: the "WaterFresnel" texture from the HUD dictionary, then the 17 bump
 // maps Graphics/<n>.bum (128x128 V8U8, three mip levels). Each level is read from the file into the
 // locked texture memory, then swizzled through a temporary linear copy. `out` receives the 18 textures.
@@ -292,7 +292,7 @@ bool __stdcall LoadWaterTextures(CTexture **out)
             D3DLOCKED_RECT locked;
             D3DTexture_LockRect(tex, level, &locked, NULL, 0);
             file->Read(locked.pBits, width * height * 2);
-#if defined(B3_MVP)   // on in the MVP link only (mvploop61; calls checked against 0x40963-0x409B8). HARNESS: with these calls the harness link crashes (LNK1000 on the CIL xgraphicsltcg objects); real code below
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc469: final link too (was B3_MVP only, so the final link lost the swizzle); not the harness: referencing the XG calls pulls xgraphicsltcg.lib's CIL objects into the harness link (unresolved _finite/_CIacos/SEH helpers, D3DDevice_SetScissors) (mvploop61; calls checked against 0x40963-0x409B8). HARNESS: with these calls the harness link crashes (LNK1000 on the CIL xgraphicsltcg objects); real code below
             DWORD bpp = XGBytesPerPixelFromFormat(desc.Format);
             DWORD bytes = desc.Width * desc.Height * bpp;
             void *linear = malloc(bytes);

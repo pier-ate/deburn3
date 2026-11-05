@@ -23,6 +23,7 @@ void BeginSkids() { g_fp(); g_sparkSink[0]++; }
 // 0x453F0: list and type pushed (cdecl), count in EDX.
 void __fastcall DrawSinkTake(int a, int count) { g_sparkSink[1] = a + count; g_fp(); }
 PIN_FUNC(DrawSinkTake);
+#ifndef B3_FINAL_DRAFTS
 void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
 {
     CONV_STACK(list);
@@ -30,6 +31,7 @@ void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
     DrawSinkTake(0, count);
     g_sparkSink[2] = (int)list[0] + type->blend;
 }
+#endif
 
 struct CEffectsStub
 {

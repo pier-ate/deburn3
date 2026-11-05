@@ -221,6 +221,7 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
 }
 
 // 0x162A90: p=EAX, pos=ECX, lens and stream on the stack, caller-pop.
+#ifndef B3_FINAL_DRAFTS
 bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
 {
     CONV_STACK(lens); CONV_STACK(stream);
@@ -230,6 +231,7 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     g_sink = (int)lens + stream;
     return g_sink != 0;
 }
+#endif
 // 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL.
 CB3Game g_game;                        // 0x004A71A0
 int (*volatile g_replayModeSlot)(void *mode);
