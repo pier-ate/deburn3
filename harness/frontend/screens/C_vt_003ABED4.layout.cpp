@@ -15,9 +15,9 @@ CFont *g_font;                                          // 0x4D6180
 CTexture *g_feTexture4646C8;                            // 0x4646C8
 CVec4 g_feColour5577E0, g_feColour5577F0;               // 0x5577E0, 0x5577F0
 CVec4 g_feColourSelected;                               // 0x557890
-__declspec(align(16)) char g_feCameraTarget[0x10];      // 0x557990
+CVec4 g_feWhite;                                        // 0x557990 (the layout reads it as a CVec4: movaps)
 void *volatile g_lyEsc[] = { &g_fontSmall, &g_font, &g_feTexture4646C8, &g_feColour5577E0, &g_feColour5577F0,
-                             &g_feColourSelected, g_feCameraTarget };
+                             &g_feColourSelected, &g_feWhite };
 
 // 0xECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
 bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)

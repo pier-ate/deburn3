@@ -646,6 +646,21 @@ extern float g_fe_570814;               // 0x00570814 (half of the 0.8 s pulse)
 extern bool  g_752D80;                  // 0x00752D80
 extern float g_audioTime;               // 0x004AE200
 
+// The help bar's pulse state as this-relative member arrays (esc476: the phase-5 loop walks
+// &pulsing[i], &sprites[1 + i] and &baseSize[i] as the game does only when they are members, esc473).
+struct SHelpBarView
+{
+    char          m_00[0x14];
+    CFeSpriteDef *sprites[4];           // +0x14
+    CFeSpriteDef *root;                 // +0x24
+    CVec2         baseSize[2];          // +0x28 the two arrows' rest size
+    CVec2         basePos[2];           // +0x38 and rest position
+    char          m_48[0x54 - 0x48];
+    float         pulseStart[2];        // +0x54 g_audioTime of the last press
+    char          m_5c[0x6f - 0x5c];
+    bool          pulsing[2];           // +0x6F
+};
+
 // One sprite's slide during the screen transition: pos copied out, y replaced, copied back (esc474).
 static __forceinline void HelpDropY(CFeSpriteDef *s, float cy, float drop)
 {
@@ -654,7 +669,7 @@ static __forceinline void HelpDropY(CFeSpriteDef *s, float cy, float drop)
     s->pos = p;
 }
 
-// FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@ (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C; esc474 791 -> 642: the pulse in CVec2 operator form (`g = size * (t * 0.5f)`, `size + g`, `pos + g * -0.5f`: the scalar `gx * -0.5f` was folded to a subtract, constset showed the game's -0.5 missing), `phase > 4` as the first arm (the game's fall-through), the transition arm's pos copied through a CVec2 local (HelpDropY) with the mode byte re-read per test; left: the phase-5 loop (game walks esi=this+0x6f, edx=this+0x18, eax=this+0x28 with a [esp+0x10] countdown: esc473's member-indexed arrays are the next thing to try), the 0x6c slide block;
+// FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@ (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C; esc474 791 -> 642: the pulse in CVec2 operator form (`g = size * (t * 0.5f)`, `size + g`, `pos + g * -0.5f`: the scalar `gx * -0.5f` was folded to a subtract, constset showed the game's -0.5 missing), `phase > 4` as the first arm (the game's fall-through), the transition arm's pos copied through a CVec2 local (HelpDropY) with the mode byte re-read per test; esc476 642 -> 415: the phase-5 loop over SHelpBarView member arrays (pulsing/sprites/baseSize/basePos/pulseStart: the game's walked esi/edx/eax and pulseStart at [edx+0x3c] follow), `t > 0.8f` expiry as the first arm, sprites[1+i] re-read per store, the 0x6c block's pos through CVec2 copies with the clamp arm first, the mode byte read at its test, the box's tail drop through HelpDropY; left: frame 0x3c vs 0x2c, dt loaded at entry (ours) and XMM/GP numbering;
 // this=ECX, dt on the stack (ret 4), EBP frame with `and esp, -8`)
 // Slot 0, the per-frame update of the help box. During the screen transition (phase 2-4) the box slides down by
 // 32 px times the transition progress; in phase 5 the two arrow sprites pulse for 0.8 s after a press, the
@@ -667,51 +682,52 @@ void CB3HelpBarComponent::Slot0(int arg)
     if (!box || g_feScreenPhase < 2)
         return;
     if (g_feScreenPhase > 4) {
-        unsigned char mode = Raw<unsigned char>(0x6e);
         if (g_feScreenPhase != 5)
             return;
         float half = g_fe_570814;
+        SHelpBarView *v = (SHelpBarView *)this;
         for (int i = 0; i < 2; i++) {
-            bool &pulsing = Raw<bool>(0x6f + i);
-            if (!pulsing || !g_752D80)
+            if (!v->pulsing[i] || !g_752D80)
                 continue;
-            CFeSpriteDef *s = m_sprites[1 + i];
-            const CVec2 &size = Raw<CVec2>(0x28 + 8 * i);
-            const CVec2 &pos = Raw<CVec2>(0x38 + 8 * i);
-            float t = g_audioTime - Raw<float>(0x54 + 4 * i);
-            if (t <= 0.8f) {
+            float t = g_audioTime - v->pulseStart[i];
+            if (t > 0.8f) {
+                v->pulsing[i] = false;
+                v->sprites[1 + i]->size = v->baseSize[i];
+                v->sprites[1 + i]->pos = v->basePos[i];
+            } else {
                 if (half < t)
                     t = half - (t - half);
-                CVec2 g = size * (t * 0.5f);
-                s->size = size + g;
-                s->pos = pos + g * -0.5f;
-            } else {
-                pulsing = false;
-                s->size = size;
-                s->pos = pos;
+                CVec2 g = v->baseSize[i] * (t * 0.5f);
+                v->sprites[1 + i]->size = v->baseSize[i] + g;
+                v->sprites[1 + i]->pos = v->basePos[i] + g * -0.5f;
             }
         }
         if (Raw<bool>(0x6c)) {
+            // each arrow's pos goes through a CVec2 copy (the game's int copy-outs of both lanes)
             CFeSpriteDef *s = m_sprites[1];
-            if (s->pos.x < Raw<float>(0x64)) {
-                s->pos.x = (Raw<float>(0x64) - Raw<float>(0x5c)) / (1.0f / dt) + s->pos.x;
-            } else {
-                s->pos.x = Raw<float>(0x64);
+            CVec2 p = s->pos;
+            if (p.x >= Raw<float>(0x64)) {
+                p.x = Raw<float>(0x64);
+                s->pos = p;
                 Raw<bool>(0x6c) = false;
+            } else {
+                p.x = (Raw<float>(0x64) - Raw<float>(0x5c)) / (1.0f / dt) + p.x;
+                s->pos = p;
             }
             s = m_sprites[2];
-            if (Raw<float>(0x68) < s->pos.x) {
-                s->pos.x = s->pos.x - (Raw<float>(0x60) - Raw<float>(0x68)) / (1.0f / dt);
-            } else {
-                s->pos.x = Raw<float>(0x68);
+            CVec2 q = s->pos;
+            if (Raw<float>(0x68) >= q.x) {
+                q.x = Raw<float>(0x68);
+                s->pos = q;
                 Raw<bool>(0x6c) = false;
+            } else {
+                q.x = q.x - (Raw<float>(0x60) - Raw<float>(0x68)) / (1.0f / dt);
+                s->pos = q;
             }
         }
-        if (mode != 0)
+        if (Raw<unsigned char>(0x6e) != 0)
             return;
-        box = m_sprites[0];
-        float cy = g_fe_570848 + 32.0f;
-        box->pos.y = (cy - box->size.y * 0.5f) - 32.0f;
+        HelpDropY(m_sprites[0], g_fe_570848 + 32.0f, 32.0f);
     } else {
         // esc474: the game lays the transition arm out last (phase > 4 is the fall-through) and copies
         // each sprite's pos through a CVec2 local (HelpDropY); the mode byte is re-read after the stores.

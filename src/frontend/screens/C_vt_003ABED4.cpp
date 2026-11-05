@@ -123,12 +123,13 @@ struct SSongRow                         // 0x30
     void  *style;                       // +0x24
     int    m_28, m_2c;
 };
+struct SSongTint { float r, g, b, a; };
 struct SSongBar                         // 0x34
 {
     CVec4     colour;                   // +0x00
     CVec2     size;                     // +0x10
     CVec2     scale;                    // +0x18
-    CVec4     tint;                     // +0x20
+    SSongTint tint;                     // +0x20 (copied as four dwords in the game)
     CTexture *icon;                     // +0x30
 };
 struct SSongStyle                       // 0x18
@@ -175,218 +176,151 @@ template <class T> static __forceinline T &SongFld(C_vt_003ABED4 *s, int off)
     return *(T *)((char *)s + off);
 }
 
-// FUNCTION: 0x000837f0 (NONMATCHING functionally complete first pass (all stores, the 15 cells and the Func_ECB60 call follow the disassembly) but the build differs from the game in store order and addressing: the game addresses every field as [esi+off] (members of the screen, no derived pointers) in the order style, group 0 (label, row, bar, label2, bar2, its cells), group 1, group 2; ours keeps cols/cells/style as base registers and hoists constants; frame 0x28 vs 0x58 (the game's CVec2 temporaries stay in the frame); tried: reference views over the screen storage, a single zero CVec4 vs one per group; next: give the screen real members (view struct SSongView with the offsets above) and rewrite the stores as v->l0.scale = CVec2(..))
+// The layout's view of the screen storage (offsets from the screen, vtable at 0): every store is
+// [esi+off] in the game, so the groups, columns and cells are members here rather than derived pointers.
+struct SSongLabelCell                   // 0x50: a cell object; its label record starts at +0x20
+{
+    char       hdr[0x20];
+    SSongLabel lab;
+};
+struct SSongView
+{
+    void          *vt;                  // +0x000
+    char           m_04[0x20 - 0x04];
+    SSongLabelCell label[3];            // +0x020 (labels at 0x40/0x90/0xE0)
+    unsigned short text[3][0x80];       // +0x110
+    SSongRow       row[3];              // +0x410
+    SSongStyle     style;               // +0x4A0
+    char           m_4b8[8];
+    SSongBar       bar[3];              // +0x4C0 (stride 0x40)
+    char           parent2[3][0x40];    // +0x580
+    SSongLabelCell label2[3];           // +0x640 (labels at 0x660/0x6B0/0x700)
+    SSongBar       bar2[3];             // +0x730
+    int            m_7f0, m_7f4;        // +0x7F0
+    SSongTable     table;               // +0x7F8
+    SSongCol       cols[8];             // +0x818
+    SSongCell      cells[15];           // +0x878
+    char           m_92c[0x938 - 0x92C];
+    int            m_938;               // +0x938
+};
+typedef char CheckSongView[sizeof(SSongBar) == 0x40 && (int)&((SSongView *)0)->cells == 0x878 && (int)&((SSongView *)0)->m_938 == 0x938 ? 1 : -1];
+
+// One row group of the soundtrack screen: label, row, bar, second label, second bar and its five cells.
+static __forceinline void SongGroup(SSongView *v, C_vt_003ABED4 *s, int g, const CVec4 &colour, const CVec4 &bar)
+{
+    SSongLabel &l = v->label[g].lab;
+    l.scale = CVec2(1.0f, 0.5f);
+    l.colour = colour;
+    l.height = 40.0f;
+    l.parent = (char *)s + 4 + g * 6;
+    l.font = g_font;
+    l.mode = 2;
+    SSongRow &r = v->row[g];
+    r.anchor = CVec2(0.0f, 0.5f);
+    r.colour = colour;
+    r.width = 336.0f;
+    r.text = v->text[g];
+    r.m_2c = 1;
+    r.m_28 = 1;
+    r.style = &v->style;
+    SSongBar &k = v->bar[g];
+    k.colour = bar;
+    k.size = CVec2(12.0f, 21.0f);
+    k.scale = CVec2(1.0f, 1.0f);
+    k.tint = *(const SSongTint *)&g_feColour5577E0;
+    k.icon = g_feTexture4646C8;
+    SSongLabel &m = v->label2[g].lab;
+    m.scale = CVec2(1.0f, 1.0f);
+    m.colour = colour;
+    m.height = 22.0f;
+    m.parent = v->parent2[g];
+    m.font = g_fontSmall;
+    m.mode = 3;
+    SSongBar &q = v->bar2[g];
+    q.colour = bar;
+    q.size = CVec2(12.0f, 21.0f);
+    q.scale = CVec2(1.0f, 1.0f);
+    q.tint = *(const SSongTint *)&g_feColour5577F0;
+    q.icon = g_feTexture4646C8;
+    SSongCell *c = &v->cells[g * 5];
+    c[0].draw = (FeCellFn)DrawFeCellFitB;
+    c[0].layout = (FeCellFn)FeDrawCellText;
+    c[0].obj = &v->label[g];
+    c[1].draw = (FeCellFn)DrawFeCellTextFit;
+    c[1].layout = (FeCellFn)FeTextCellSize;
+    c[1].obj = &r;
+    c[2].draw = (FeCellFn)DrawFeIcon;
+    c[2].layout = (FeCellFn)FeDrawIconTextAt;
+    c[2].obj = &k;
+    c[3].draw = (FeCellFn)DrawFeCellFitB;
+    c[3].layout = (FeCellFn)FeDrawCellText;
+    c[3].obj = &v->label2[g];
+    c[4].draw = (FeCellFn)DrawFeIcon;
+    c[4].layout = (FeCellFn)FeDrawIconTextAt;
+    c[4].obj = &q;
+}
+
+// FUNCTION: 0x000837f0 (NONMATCHING functionally complete first pass (all stores, the 15 cells and the Func_ECB60 call follow the disassembly) but the build differs from the game in store order and addressing: the game addresses every field as [esi+off] (members of the screen, no derived pointers) in the order style, group 0 (label, row, bar, label2, bar2, its cells), group 1, group 2; ours keeps cols/cells/style as base registers and hoists constants; frame 0x28 vs 0x58 (the game's CVec2 temporaries stay in the frame); tried: reference views over the screen storage, a single zero CVec4 vs one per group; esc476 955 -> 880: the SSongView member view (every store [esi+off], no cols/cells base registers), the three groups as a forceinline SongGroup (the game's per-group CVec2 slots 0x8..0x3c repeat in each group), the colours passed as `CVec4(g.v)` temporaries (the game holds g_feFade.colour in XMM5 across the stores), the selected bar colour from g_feWhite (0x557990, movaps), the bar tints copied as four dwords (SSongTint); with block-top named CVec2 locals the frame becomes the game's 0x58 and the count 454 = 454 but the score rises to 987 (slots constructed up front); a for loop over the groups stays a loop (1261); left: the CVec2 temp slots (ours share them, frame 0x28), the sel slot (game 0x50, ours 0x40) and the schedule)
 void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
 {
-    char *b = (char *)s;
-    SSongTable &t = SongFld<SSongTable>(s, 0x7F8);
-    SSongCol *cols = (SSongCol *)(b + 0x818);
-    SSongCell *cells = (SSongCell *)(b + 0x878);
-    t.cells = cells;
-    t.m_1c = SongFld<int>(s, 0x7F0);
-    cols[4].a = 36.8f;
-    cols[4].b = 288.0f;
-    t.cols = cols;
-    cols[3].a = 64.0f;
-    t.scrollFirst = cols + 3;
-    t.origin = CVec2(-1.0f, -1.0f);
-    cols[5].a = 3.2f;
-    cols[5].b = 16.0f;
-    cols[6].a = 1.6f;
-    cols[7].a = 1.6f;
-    cols[7].b = 16.0f;
-    s->m_938 = 0;
-    t.fixedCols = 3;
-    t.scrollCols = 5;
-    cols[3].b = 2.0f;
-    cols[3].c = false;
-    cols[4].c = false;
-    cols[5].c = false;
-    cols[6].b = 112.0f;
-    cols[6].c = false;
-    cols[7].c = false;
+    SSongView *v = (SSongView *)s;
+    v->table.cells = v->cells;
+    v->table.m_1c = v->m_7f0;
+    v->cols[4].a = 36.8f;
+    v->cols[4].b = 288.0f;
+    v->table.cols = v->cols;
+    v->cols[3].a = 64.0f;
+    v->table.scrollFirst = &v->cols[3];
+    v->table.origin = CVec2(-1.0f, -1.0f);
+    v->cols[5].a = 3.2f;
+    v->cols[5].b = 16.0f;
+    v->cols[6].a = 1.6f;
+    v->cols[7].a = 1.6f;
+    v->cols[7].b = 16.0f;
+    v->m_938 = 0;
+    v->table.fixedCols = 3;
+    v->table.scrollCols = 5;
+    v->cols[3].b = 2.0f;
+    v->cols[3].c = false;
+    v->cols[4].c = false;
+    v->cols[5].c = false;
+    v->cols[6].b = 112.0f;
+    v->cols[6].c = false;
+    v->cols[7].c = false;
     for (int i = 0; i < 3; i++) {
-        cols[i].a = 8.0f;
-        cols[i].b = 80.0f;
-        cols[i].c = false;
+        v->cols[i].a = 8.0f;
+        v->cols[i].b = 80.0f;
+        v->cols[i].c = false;
     }
-    CVec4 zero;
-    zero.x = 0.0f;
-    zero.y = 0.0f;
-    zero.z = 0.0f;
-    zero.w = 0.0f;
-
-    SSongStyle &style = SongFld<SSongStyle>(s, 0x4A0);
-    style.size = 22.0f;
-    style.shadow = CVec2(2.0f, 2.0f);
-    style.gap = -2.0f;
-    style.font = g_fontSmall;
-    style.m_14 = -1;
-    style.m_16 = -1;
-    CVec4 sel = *(const CVec4 *)g_feCameraTarget;
-
-    // group 0
-    SSongLabel &l0 = SongFld<SSongLabel>(s, 0x40);
-    l0.scale = CVec2(1.0f, 0.5f);
-    l0.colour = g_feFade.colour;
-    l0.height = 40.0f;
-    l0.parent = b + 4;
-    l0.font = g_font;
-    l0.mode = 2;
-    SSongRow &r0 = SongFld<SSongRow>(s, 0x410);
-    r0.anchor = CVec2(0.0f, 0.5f);
-    r0.colour = g_feFade.colour;
-    r0.width = 336.0f;
-    r0.text = b + 0x110;
-    r0.m_2c = 1;
-    r0.m_28 = 1;
-    r0.style = &style;
-    SSongBar &k0 = SongFld<SSongBar>(s, 0x4C0);
-    k0.colour = zero;
-    k0.size = CVec2(12.0f, 21.0f);
-    k0.scale = CVec2(1.0f, 1.0f);
-    k0.tint = g_feColour5577E0;
-    k0.icon = g_feTexture4646C8;
-    SSongLabel &m0 = SongFld<SSongLabel>(s, 0x660);
-    m0.scale = CVec2(1.0f, 1.0f);
-    m0.colour = g_feFade.colour;
-    m0.height = 22.0f;
-    m0.parent = b + 0x580;
-    m0.font = g_fontSmall;
-    m0.mode = 3;
-    SSongBar &q0 = SongFld<SSongBar>(s, 0x730);
-    q0.colour = zero;
-    q0.size = CVec2(12.0f, 21.0f);
-    q0.scale = CVec2(1.0f, 1.0f);
-    q0.tint = g_feColour5577F0;
-    q0.icon = g_feTexture4646C8;
-    cells[0].draw = (void (*)())DrawFeCellFitB;
-    cells[0].layout = (void (*)())FeDrawCellText;
-    cells[0].obj = b + 0x20;
-    cells[1].draw = (void (*)())DrawFeCellTextFit;
-    cells[1].layout = (FeCellFn)FeTextCellSize;
-    cells[1].obj = &r0;
-    cells[2].draw = (FeCellFn)DrawFeIcon;
-    cells[2].layout = (FeCellFn)FeDrawIconTextAt;
-    cells[2].obj = &k0;
-    cells[3].draw = (void (*)())DrawFeCellFitB;
-    cells[3].layout = (void (*)())FeDrawCellText;
-    cells[3].obj = b + 0x640;
-    cells[4].draw = (FeCellFn)DrawFeIcon;
-    cells[4].layout = (FeCellFn)FeDrawIconTextAt;
-    cells[4].obj = &q0;
-
-    // group 1
-    SSongLabel &l1 = SongFld<SSongLabel>(s, 0x90);
-    l1.scale = CVec2(1.0f, 0.5f);
-    l1.colour = g_feColourSelected;
-    l1.parent = b + 0xA;
-    l1.height = 40.0f;
-    l1.font = g_font;
-    l1.mode = 2;
-    SSongRow &r1 = SongFld<SSongRow>(s, 0x440);
-    r1.anchor = CVec2(0.0f, 0.5f);
-    r1.colour = g_feColourSelected;
-    r1.width = 336.0f;
-    r1.style = &style;
-    r1.text = b + 0x210;
-    r1.m_2c = 1;
-    r1.m_28 = 1;
-    SSongBar &k1 = SongFld<SSongBar>(s, 0x500);
-    k1.colour = sel;
-    k1.size = CVec2(12.0f, 21.0f);
-    k1.scale = CVec2(1.0f, 1.0f);
-    k1.tint = g_feColour5577E0;
-    k1.icon = g_feTexture4646C8;
-    SSongLabel &m1 = SongFld<SSongLabel>(s, 0x6B0);
-    m1.scale = CVec2(1.0f, 1.0f);
-    m1.colour = g_feColourSelected;
-    m1.height = 22.0f;
-    m1.parent = b + 0x5C0;
-    m1.font = g_fontSmall;
-    m1.mode = 3;
-    SSongBar &q1 = SongFld<SSongBar>(s, 0x770);
-    q1.colour = sel;
-    q1.size = CVec2(12.0f, 21.0f);
-    q1.scale = CVec2(1.0f, 1.0f);
-    q1.tint = g_feColour5577F0;
-    q1.icon = g_feTexture4646C8;
-    cells[5].draw = (void (*)())DrawFeCellFitB;
-    cells[5].layout = (void (*)())FeDrawCellText;
-    cells[5].obj = b + 0x70;
-    cells[6].draw = (void (*)())DrawFeCellTextFit;
-    cells[6].layout = (FeCellFn)FeTextCellSize;
-    cells[6].obj = &r1;
-    cells[7].draw = (FeCellFn)DrawFeIcon;
-    cells[7].layout = (FeCellFn)FeDrawIconTextAt;
-    cells[7].obj = &k1;
-    cells[8].draw = (void (*)())DrawFeCellFitB;
-    cells[8].layout = (void (*)())FeDrawCellText;
-    cells[8].obj = b + 0x690;
-    cells[9].draw = (FeCellFn)DrawFeIcon;
-    cells[9].layout = (FeCellFn)FeDrawIconTextAt;
-    cells[9].obj = &q1;
-
-    // group 2
-    SSongLabel &l2 = SongFld<SSongLabel>(s, 0xE0);
-    l2.scale = CVec2(1.0f, 0.5f);
-    l2.colour = g_feFade.colour;
-    l2.height = 40.0f;
-    l2.parent = b + 0x10;
-    l2.font = g_font;
-    l2.mode = 2;
-    SSongRow &r2 = SongFld<SSongRow>(s, 0x470);
-    r2.anchor = CVec2(0.0f, 0.5f);
-    r2.colour = g_feFade.colour;
-    r2.style = &style;
-    r2.width = 336.0f;
-    r2.text = b + 0x310;
-    r2.m_2c = 1;
-    r2.m_28 = 1;
-    CVec4 zero2;
-    zero2.x = 0.0f;
-    zero2.y = 0.0f;
-    zero2.z = 0.0f;
-    zero2.w = 0.0f;
-    SSongBar &k2 = SongFld<SSongBar>(s, 0x540);
-    k2.colour = zero2;
-    k2.size = CVec2(12.0f, 21.0f);
-    k2.scale = CVec2(1.0f, 1.0f);
-    k2.tint = g_feColour5577E0;
-    k2.icon = g_feTexture4646C8;
-    SSongLabel &m2 = SongFld<SSongLabel>(s, 0x700);
-    m2.scale = CVec2(1.0f, 1.0f);
-    m2.colour = g_feFade.colour;
-    m2.height = 22.0f;
-    m2.parent = b + 0x600;
-    m2.font = g_fontSmall;
-    m2.mode = 3;
-    SSongBar &q2 = SongFld<SSongBar>(s, 0x7B0);
-    q2.colour = zero2;
-    q2.size = CVec2(12.0f, 21.0f);
-    q2.scale = CVec2(1.0f, 1.0f);
-    q2.tint = g_feColour5577F0;
-    q2.icon = g_feTexture4646C8;
-    cells[10].draw = (void (*)())DrawFeCellFitB;
-    cells[10].layout = (void (*)())FeDrawCellText;
-    cells[10].obj = b + 0xC0;
-    cells[11].draw = (void (*)())DrawFeCellTextFit;
-    cells[11].layout = (FeCellFn)FeTextCellSize;
-    cells[11].obj = &r2;
-    cells[12].draw = (FeCellFn)DrawFeIcon;
-    cells[12].layout = (FeCellFn)FeDrawIconTextAt;
-    cells[12].obj = &k2;
-    cells[13].draw = (void (*)())DrawFeCellFitB;
-    cells[13].layout = (void (*)())FeDrawCellText;
-    cells[13].obj = b + 0x6E0;
-    cells[14].draw = (FeCellFn)DrawFeIcon;
-    cells[14].layout = (FeCellFn)FeDrawIconTextAt;
-    cells[14].obj = &q2;
+    v->style.size = 22.0f;
+    v->style.shadow = CVec2(2.0f, 2.0f);
+    v->style.gap = -2.0f;
+    v->style.font = g_fontSmall;
+    v->style.m_14 = -1;
+    v->style.m_16 = -1;
+    {
+        CVec4 zero;
+        zero.x = 0.0f;
+        zero.y = 0.0f;
+        zero.z = 0.0f;
+        zero.w = 0.0f;
+        SongGroup(v, s, 0, CVec4(g_feFade.colour.v), zero);
+    }
+    CVec4 sel(g_feWhite.v);
+    SongGroup(v, s, 1, CVec4(g_feColourSelected.v), sel);
+    {
+        CVec4 zero;
+        zero.x = 0.0f;
+        zero.y = 0.0f;
+        zero.z = 0.0f;
+        zero.w = 0.0f;
+        SongGroup(v, s, 2, CVec4(g_feFade.colour.v), zero);
+    }
 
     CVec2 box(560.0f, 240.0f);
     CVec2 corner(40.0f, 128.0f);
     CVec2 origin(0.0f, 0.0f);
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &box, &corner, &origin, true, &t, cells + 15);
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &box, &corner, &origin, true, &v->table, v->cells + 15);
     Func_84570(s);
 }
 

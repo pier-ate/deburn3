@@ -387,11 +387,12 @@ extern CVec2 g_feUnitUV5576B0[2];       // 0x005576B0 (uv0, uv1 of the unit rect
 
 static inline void SlideHint(CFeSpriteDef *spr, float y)
 {
-    spr->pos.x = spr->pos.x;
-    spr->pos.y = y - spr->size.y * 0.5f;
+    CVec2 p = spr->pos;
+    p.y = y - spr->size.y * 0.5f;
+    spr->pos = p;
 }
 
-// FUNCTION: 0x000d5180 ?Slot0@CB3PromptsComponent@@UAEXH@Z (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop8))
+// FUNCTION: 0x000d5180 ?Slot0@CB3PromptsComponent@@UAEXH@Z (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop8); esc476 1090 -> 67: both slide loops count with an unsigned __int64 (the game's add/adc + unsigned hi/lo compares; VC then unrolls the 11-loop x8 with a remainder loop and the 5-loop fully, 0x934 bytes both), SlideHint through a CVec2 copy, `lit == true` (cmp bl,1), t = 1.0 before the timer store; left: the switch places the +0xAC slide-out arm after the test in the game (ours the slide-in; `if (AC) {case 3: case 4: ..} else {..}` and a goto build the same as the fall-through), the SetImage locals' store order)
 // Per frame (dt on the stack): when the bar shows the online hints (bit 6 / bit 36), a buddy message,
 // invite or game invite lights the notification icon (+0xA4) and plays the alert once per kind
 // (+0xB0..+0xB2). Then, in screen phases 2-5, the bar slides in (2, 5) or out (3, 4, or +0xAC set) over
@@ -434,7 +435,7 @@ void CB3PromptsComponent::Slot0(int arg)
         } else {
             Raw<bool>(0xB0) = false;
         }
-        if (lit) {
+        if (lit == true) {
             CFeSprite *spr = Raw<CFeSprite *>(0xA4);
             if (!spr) {
                 spr = (CFeSprite *)g_feTexDict.Alloc(parent, m_layer);
@@ -461,13 +462,14 @@ void CB3PromptsComponent::Slot0(int arg)
         if (!Raw<bool>(0xAC)) {
             timer += dt;
             if (timer >= 0.4f) {
-                timer = 0.4f;
                 t = 1.0f;
+                timer = 0.4f;
             } else {
                 t = timer * g_fe_5712F4;
             }
             break;
         }
+        // (the game lays this arm out right after the +0xAC test; the goto and case-in-if forms build the same)
     case 3:
     case 4:
         timer -= dt;
@@ -482,18 +484,19 @@ void CB3PromptsComponent::Slot0(int arg)
         return;
     }
     float y = g_fe_571394 * t + g_fe_57131c;
-    for (int i = 0; i < 11; i++) {
-        CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x1C + i * 4);
+    // the game's loop counters are 64-bit (add/adc, unsigned compares; the 11-loop is unrolled x8)
+    for (unsigned __int64 i = 0; i < 11; i++) {
+        CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x1C + (int)i * 4);
         if (hint && hint->pos.y >= 416.0f) {
             SlideHint(hint, y);
-            SlideHint(Raw<CFeSpritePtr>(0x48 + i * 4), y);
+            SlideHint(Raw<CFeSpritePtr>(0x48 + (int)i * 4), y);
         }
     }
-    for (int i = 0; i < 5; i++) {
-        CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x74 + i * 4);
+    for (unsigned __int64 i = 0; i < 5; i++) {
+        CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x74 + (int)i * 4);
         if (hint && hint->pos.y >= 416.0f) {
             SlideHint(hint, y);
-            SlideHint(Raw<CFeSpritePtr>(0x88 + i * 4), y);
+            SlideHint(Raw<CFeSpritePtr>(0x88 + (int)i * 4), y);
         }
     }
     if (Raw<CFeSpritePtr>(0x9C)) {

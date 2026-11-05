@@ -1,0 +1,74 @@
+esc476 report: offline-frontend NONMATCHING functions
+=======================================================
+
+Result: 0 MATCH. 3 of 9 assigned functions reduced (0xD5180 1090 -> 67, 0xCA8F0 642 -> 415, 0x837F0 955 -> 880).
+6 not attempted: I stopped near the tool-call budget. progress.py --no-map ran once on each changed TU
+(screens/C_vt_003ABED4 7/12, widgets/C_vt_003AB5D0 8/12, widgets/C_vt_003AB4C0 7/13). The per-function results
+equal the start snapshot (build/agent_esc476/progress_before.json), so no MATCH was lost. Tree total is still 3333.
+
+va       | status        | score before -> after | note
+---------|---------------|-----------------------|-----------------------------------------------------------
+0xD5180  | NONMATCHING   | 1090 -> 67            | Both slide loops now use `unsigned __int64` counters. The game steps them with add/adc and unsigned hi/lo compares, and VC unrolls the 11-loop x8 (plus a remainder loop) and the 5-loop fully. Size 0x6ad -> 0x934, the game's. Also: SlideHint is a CVec2 copy, `lit == true`, and t = 1.0 is set before the timer store. Left: the +0xAC switch arm layout, and the store order of the SetImage locals.
+0xCA8F0  | NONMATCHING   | 642 -> 415            | The phase-5 loop works over SHelpBarView member arrays (esc473 confirmed: the game's walked esi/edx/eax pointers, pulseStart at [edx+0x3c]). Also: `t > 0.8f` expiry is the first arm, sprites[1+i] is re-read per store, the 0x6C slide block goes through CVec2 copies with the clamp arm first, the mode byte is read at its test, and the tail drop uses HelpDropY. Left: frame 0x3c vs 0x2c, ours loads dt at entry, register numbering.
+0x837F0  | NONMATCHING   | 955 -> 880            | Every field now goes through the SSongView member view (no derived base pointers). The groups are a forceinline SongGroup helper called 3 times. The colours are passed as CVec4(g.v) temporaries (the game holds g_feFade.colour in XMM5). The selected colour is read from g_feWhite with movaps. The tints are 4-dword copies (SSongTint). Left: the CVec2 temp slots (game: distinct per group, frame 0x58; ours shared, 0x28) and the schedule.
+0xD4C80  | not-attempted | 965                   | Read only. In the game, the loop index, the "previous" index and a kHintOrder walk pointer live in EBP-frame slots ([ebp-0x10]=10, [ebp-8]=-1, [ebp-0xc]=&kHintOrder). The neighbour searches are unrolled x4 with 32-bit counters. The right-aligned arm (0.5 < scale) is the fall-through, the reverse of the draft's order. It also tests the button pointer twice (VisibleHintButton). This needs a rewrite, not tweaks.
+0x8B440  | not-attempted | 586                   | (esc474: fieldcheck FIELD rows shifted by 4 = a walked-pointer base, not a field bug)
+0x6BC40  | not-attempted | 651                   |
+0xC9B00  | not-attempted | 715                   |
+0xE33B0  | not-attempted | 784                   |
+0xC7FF0  | not-attempted | 447                   | esc474: slots/schedule only.
+
+Rejected variants (recorded so nobody repeats them)
+---------------------------------------------------
+ - 0x837F0: a `for` loop over the 3 groups stays a loop (1261). Block-top named CVec2 locals in SongGroup
+   give the game's frame (0x58) and instruction count (454 = 454), but every slot is constructed up front, so
+   the score rises to 987. A `CVec4 colour = col;` copy in the helper goes through 4 dwords (1023). The sel
+   local at function scope vs in a block scores the same.
+ - 0xD5180: `if (AC) { case 3: case 4: .. } else { .. }` and a goto into the case 3/4 arm build exactly like
+   the fall-through form (all 67).
+ - 0xCA8F0: reading dt per use instead of once at entry builds the same (415).
+
+Behaviour fixes
+---------------
+ None. All changes keep the same behaviour. 0x837F0 now reads 0x557990 as the CVec4 g_feWhite instead of the
+ char-array alias g_feCameraTarget: same bytes, but the game uses movaps (0x83C73).
+
+New rules (docs/RULES.md esc476 line + ltcg-matching.md "esc476")
+------------------------------------------------------------------
+ 1. A loop stepped with `add r,1|8; adc r2,0` and compared on the high dword with unsigned jumps is an
+    `unsigned __int64` counter. VC then unrolls an 11-trip loop x8 with a remainder loop and a 5-trip loop
+    completely (0xD5180: 0xD5778, 0xD5806; 1090 -> 110, size equal). Index arrays with `(int)i`.
+ 2. `cmp bl,1; jne` on a bool = `if (flag == true)` (0xD52A2, 110 -> 67).
+ 3. Big set-up functions whose game stores are all `[esi+off]` = a this-relative member view struct
+    (0x837F0, 0xCA8F0). CVec2 temp slots that repeat once per group = a forceinline helper called per group.
+    A global CVec4 held in one XMM across member stores = a `CVec4(g.v)` temporary argument.
+ Lead for batch agents: scan the game disassembly of the remaining NONMATCHING functions for
+ `adc <reg>, 0` loop steps. Any draft with an `int` counter there is missing the same unroll. None of my other
+ assigned functions has one (checked 0x8B440, 0x6BC40, 0xC9B00, 0xE33B0, 0xD4C80, 0xCA8F0, 0xC7FF0).
+
+Merge items
+-----------
+ - No shared header changed. The member views (SSongView in C_vt_003ABED4.cpp, SHelpBarView in
+   C_vt_003AB4C0.cpp) are local to their TUs. The header owner may later fold them into C_vt_003ABED4
+   (include/frontend/screenmgr.h, which today has char m_04[0x938-4]) and CB3HelpBarComponent
+   (include/frontend/C_vt_003AB4C0.h, char m_28[0x78-0x28]) as real members.
+ - harness/frontend/screens/C_vt_003ABED4.layout.cpp: defines `CVec4 g_feWhite` in place of the char array
+   g_feCameraTarget (which the TU no longer reads).
+
+Proposed config/symbols.csv rows
+--------------------------------
+ None (0x557990 g_feWhite already exists).
+
+Permuter candidates (register/slot choice only)
+-----------------------------------------------
+ - 0xD5180 (67): mostly the SetImage locals' store order plus one layout difference (the switch arm), so not
+   purely register/slot. It is the closest of the set.
+
+Files changed
+-------------
+ - src/frontend/widgets/C_vt_003AB5D0.cpp (0xD5180: SlideHint CVec2 copy, u64 loop counters, lit == true, t/timer order, note)
+ - src/frontend/widgets/C_vt_003AB4C0.cpp (0xCA8F0: SHelpBarView, loop/slide-block/tail rewrites, note)
+ - src/frontend/screens/C_vt_003ABED4.cpp (0x837F0: SSongView, SSongTint, SongGroup helper, note; the old per-group code removed)
+ - harness/frontend/screens/C_vt_003ABED4.layout.cpp (g_feWhite)
+ - docs/RULES.md (one esc476 line), docs/research/ltcg-matching.md (section "esc476")
+ None of the files on the forbidden list were touched.

@@ -12300,4 +12300,45 @@ plain-float loops; the game unrolls the four taps and builds each texel corner a
 - Still open: the 0x4C390 20-particle burst loop. The game unrolls it 2x and software-pipelines it,
   with the counter in ECX starting at 2 and t/vx spilled.
 
+## esc476: 64-bit loop counters unroll, member views for big set-up functions (2026-11-06)
+
+Offline front-end (0 MATCH change).
+
+- **CB3PromptsComponent::Slot0 0xD5180 (1090 -> 67).** The game is 0x934 bytes, our draft 0x6ad. The two
+  slide loops (11 hint slots, 5 label slots) count with a 64-bit index: `add eax,8; adc edi,0; jne; cmp
+  eax,4; jb` (0xD5778) and `add eax,1; adc edi,0; jne; cmp eax,0xb; jb` (0xD5806), unsigned compares on
+  the high dword (`test edi,edi; ja; jb`, 0xD5791). With `for (unsigned __int64 i = 0; i < 11; i++)` VC 7.1
+  produces the same shape: the 11-loop unrolled x8 with a remainder loop, the 5-loop fully unrolled, and
+  the size equal (0x934): 1090 -> 110. Index the arrays with `(int)i`. The per-sprite move is a CVec2 copy
+  (`CVec2 p = spr->pos; p.y = ..; spr->pos = p;`, the game's `mov ebx,[ecx+4]; mov edx,[ecx]; mov
+  [ecx],edx` then the y copy-out through a slot), as esc474's HelpDropY. `cmp bl,1; jne` on the `lit`
+  flag (0xD52A2) = `if (lit == true)` (ours `test bl,bl` plus an extra test): 110 -> 67 with `t = 1.0f`
+  before the `timer = 0.4f` store. Still open: the game places the +0xAC slide-out arm right after the
+  test (`je` to slide-in, 0xD53AE); `if (AC) { case 3: case 4: .. } else {..}` and a `goto` into the
+  case 3/4 arm both build exactly like the fall-through form. Scan the tree for `adc r,0` loop steps:
+  other drafts with `int` counters will be missing the same unroll.
+- **C_vt_003ABED4_Layout 0x837F0 (955 -> 880).** The game addresses every field of the screen as
+  `[esi+off]` and takes `lea` only where an address is stored (`t.cols`, `&cols[3]`, cell objects). A
+  member view struct (`SSongView`: labels, text buffers, rows, style, bars, columns, cells at their
+  offsets; `SSongView *v = (SSongView *)this`) removes the draft's `cols`/`cells` base registers. The game's
+  CVec2 temporaries use slots 0x8..0x3c once per group and reuse them in the next group (one slot pair
+  per CVec2, never shared inside a group): the three groups are one `__forceinline` helper called three
+  times (a `for` over the groups stays a loop: 1261). g_feFade.colour is loaded into XMM5 once per group
+  and stored three times across the member stores; passing `CVec4(g_feFade.colour.v)` (an `__m128`
+  temporary) gives that, a `const CVec4 &` to the global re-reads it, a `CVec4 c = col;` copy goes through
+  four dwords. 0x557990 (g_feWhite) is read with movaps into a stack local (`CVec4 sel(g_feWhite.v)`); the
+  draft's `char g_feCameraTarget[]` cast copied it as four dwords. The bar tints (0x5577E0/0x5577F0) ARE
+  four dword copies in the game: a non-SSE `SSongTint {float r,g,b,a;}` field. Block-top named CVec2
+  locals in the helper give the game's frame (0x58) and instruction count (454) but construct every slot
+  up front (score 987); CVec2 temporaries keep the score lower (880) with a 0x28 frame. Open: how to get
+  per-group distinct slots with the stores at the use.
+- **CB3HelpBarComponent::Slot0 0xCA8F0 (642 -> 415).** esc473's rule confirmed: written over member arrays
+  (`SHelpBarView`: sprites[4] +0x14, baseSize[2] +0x28, basePos[2] +0x38, pulseStart[2] +0x54, pulsing[2]
+  +0x6F), the phase-5 loop walks the game's esi = &pulsing[i], edx = &sprites[1+i] (pulseStart read as
+  `[edx+0x3c]`) and eax = &baseSize[i] with the countdown in a stack slot (600). `comiss t,0.8; jbe` =
+  `if (t > 0.8f) {expire} else {pulse}` with `sprites[1+i]` re-read per store (559). The 0x6C slide block
+  copies each arrow's pos through a CVec2 (both lanes copied out, 0xCAA7E) with the clamp arm first
+  (`comiss x,[+0x64]; jb` = `if (x >= m64) {clamp} else {move}`) (433), and the mode byte is read at its
+  test with the box's drop through HelpDropY (415).
+
 
