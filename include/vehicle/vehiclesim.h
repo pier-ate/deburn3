@@ -63,10 +63,8 @@ struct CVehicle
     void ReleaseTuning();
     // 0x0011A330 (this=ECX, one stack argument, ret 4; virtual slot 0 of C_vt_003B1120; playercarrumble.cpp): applies the drag impulses, runs 0x109560, restores the matrix w lanes.
     void Func_11A330(int a);
-    // 0x00109560: the int view of Func_109560(float dt) below. MERGE ITEM (esc53): only
-    // C_vt_003B1108.cpp:54 still calls it; calling the float one there costs 0x106D00's match
-    // (its harness then reaches the src definition instead of the stand-in).
-    void Func_109560(int a);
+    // 0x00109560: Func_109560(float dt) below (esc491: the old int view is gone; 0x106D00 calls the float one
+    // and stays MATCH: the game passes dt with `mov edx,[ebp+8]; push edx` at 0x106E5F, a plain float copy).
     // 0x00120470 (this=ECX, velocity vector in EAX): sets the velocity, then each wheel's ratio.
     void SetVelocityRatios(const CVec4 &v);
     // 0x0011FC10 (this=EAX).
@@ -101,6 +99,7 @@ struct CVehicle
     // 0x00123790 (this=ESI, four stack arguments, ret 0x10): nearest contact triangle under a wheel.
     bool CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float *dist);
     void Func_123FD0(float dt);             // 0x00123FD0 (this and dt on the stack, ret 8)
+    void SuspensionStep(float dt);          // Func_123FD0's body (forceinline, src/vehicle/playercarrumble.cpp; esc490)
     void Func_11FC60(int a, int b);         // 0x0011FC60 (this=ECX, ret 8)
     // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): resets the racer slot state.
     bool InitRacerSlot(void *racer);
@@ -109,7 +108,7 @@ struct CVehicle
     // p227_veh additions.
     // 0x0011A490 (this=ECX; virtual slot 4 of C_vt_003B1120): re-collects the contact triangles when the car left its anchor radius.
     void Func_11A490();
-    void Func_109560(float dt);             // 0x00109560 (this=ECX, dt on the stack, ret 4): the float view of Func_109560(int)
+    void Func_109560(float dt);             // 0x00109560 (this=ECX, dt on the stack, ret 4)
     // 0x00117F90 (this=ECX; virtual slot 9 of C_vt_003B1160): player car input update (pad -> controls, rumble, packed input), then Func_11ECF0.
     void Func_117F90();
     void Func_119D60(int arg);              // 0x00119D60 (this=ECX, one stack argument, ret 4; virtual slot 8 of C_vt_003B1160)

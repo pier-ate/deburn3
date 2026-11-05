@@ -12840,3 +12840,39 @@ a per-function compare; classify.py/classify2.py: the full-link unresolved-symbo
    link (ltcgfull links /OPT:NOREF without ICF) would not fold them into 0x6E060. Needed: the same inlining
    decisions for both (JoinResult has more callers), and /OPT:ICF in the final link.
 
+## esc490: callset.py; CONV_STACK_THIS pins `this` in memory (forceinline body wrapper) (2026-11-06)
+
+Report build/reports/esc490.txt; scratch build/agent_esc490/ (t.py: TU build + per-function scores).
+
+1. **tools/callset.py** (promoted from build/agent_esc484/callset.py with esc486's and esc488's fixes). For each
+   NONMATCHING annotated src function with a harness DLL from progress.py: `extra` = direct call targets in our
+   harness DLL that resolve to a game function the game's copy never calls (the game expanded it: esc483/484),
+   `ours_expands` = game callees whose symbol is in our DLL but that our copy never calls (ours inlined what the
+   game calls: esc486's inline budget), `game_unpaired` = every game callee without a counterpart. Game side:
+   calls.csv plus a linear disassembly to the first int3 past every forward branch, cut at the next known start
+   (symbols.csv func rows and every annotated src function) or at an instruction spanning it; our side re-read
+   with a 0x10000 window for big functions. `python tools/callset.py [--tu S] [--va 0x..] [--out F]`, default
+   build/reports/callset.tsv, ~6 s tree-wide, no compile. Run once on the tree it gave the same 28 rows as
+   build/agent_esc488/callset.tsv. Known false rows: calls through an `/alternatename` alias
+   (GenerateContactsFor, SetScreenSpaceOffsetCall), symbols.csv name collisions (0x13C10 named ToMatrix is
+   CVec4::Length), function-pointer targets.
+2. **CONV_STACK_THIS pins `this` in memory for the whole function.** CVehicle::Func_123FD0 0x123FD0 (rewritten
+   from the disassembly, 2467 -> 1439 with the macro in the body): every use of `this` re-read `[ebp+8]`, while
+   the game loads it once (`mov ebx,[ebp+8]` at 0x123FE8) and keeps it in EBX. The macro's dead
+   `__asm mov eax, this` makes VC treat `this` as an asm-referenced variable: it is never enregistered. Without
+   the macro the body takes `this` in EAX and both callers lose their MATCH (0x11FC10, 0x11C490). Fix: move the
+   body into a `__forceinline` member (`SuspensionStep`, declared in include/vehicle/vehiclesim.h) and leave
+   only `CONV_STACK_THIS(); SuspensionStep(dt);` in the annotated function. The inlined copy's `this` is a
+   copy read once into a register: 1439 -> 1143, convention SAME, callers kept. (The same test with
+   `CVehicle *const self = this;` and the body on `self` gave 1139.) Use it whenever a big CONV_STACK_THIS body
+   shows `mov reg,[ebp+8]` / `[esp+N]` re-reads of `this` at most uses where the game has one load.
+3. **Func_123FD0 details.** The game calls `*=` 0x115C0, Normalise 0x11640, Length 0x13C10, Dot 0x13C60,
+   operator= 0x116A0, operator*=(CVec4) 0x328B0, IsNearZero 0x3B060, CMatrix::Rotation 0x11900 and operator*
+   0x116E0 out of line throughout, but expands `v * s` (0x1241AA, 0x124739) and the Dot after the wheel loop
+   (0x124B62). Written with the operators the game's code reads as (`v *= s` where it calls 0x115C0,
+   `v = v * s` where it expands, `.v` copies where it uses movaps instead of the union's dword copy), our build
+   makes the same call/inline split without any pragma. `CVec4 lp = row[3]` (copy constructor: four dword
+   moves) vs `lp.v = row[3].v` (movaps, as the game). `CMatrix inv = *(CMatrix *)p` compiles to `rep movsd`;
+   row-wise `.v` copies give the game's four movaps. A `mag <= 0` early-out (`comiss 0,mag; jae`) is
+   `!(mag <= 0.0f)` in an && chain, not `mag > 0.0f`.
+

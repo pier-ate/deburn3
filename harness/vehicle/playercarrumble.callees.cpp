@@ -14,6 +14,11 @@ static volatile int g_pcrCalleeInt;
 CTrackAudio g_trackAudio;
 void *volatile harness_escape_pcrCallees[] = { &g_trackAudio };
 
+// esc490: 0x0040AF40 / 0x0040AF50, pushed by Func_123FD0 (0x124776/0x12477D) for CVec4::operator*=(const CVec4 &)
+// (values from the XBE: (1, 4, 1, 0) and (1, 0, 1, 0)).
+CVec4 g_debrisScaleA = CVec4(_mm_setr_ps(1.0f, 4.0f, 1.0f, 0.0f));
+CVec4 g_debrisScaleB = CVec4(_mm_setr_ps(1.0f, 0.0f, 1.0f, 0.0f));
+
 // 0x00125CF0 CCarView::Func_125CF0 (this=ESI, flag on the stack, ret 4, leaf): the real body, a copy of
 // src/traffic/C_vt_003B1188.cpp's. Caller 0x12335B in 0x123000.
 bool CCarView::Func_125CF0(bool flag)
