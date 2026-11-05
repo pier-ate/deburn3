@@ -187,7 +187,12 @@ extern float g_engineIdleTune[2];       // 0x0041A4F8 (16.0 idle jitter, 0.1 idl
 template <class T> static inline T &At(void *p, int off) { return *(T *)((char *)p + off); }
 
 // FUNCTION: 0x00121560 (NONMATCHING)
-// Differs: boost arrives on the stack (game: EDI direct, this=ESI); the game keeps the 0.10472 constant, idle/down/shiftUp
+// esc459 726 -> 611: boost now arrives in EDI (convention SAME): the game tests `gear` BEFORE the rng.Float() call and
+// calls it in each arm (x87 fmul/fsubr straight on ST0), so gear no longer lives in EDI across the call; g_frameTime
+// escapes in the driver (the game reloads it after the m_8C store); branch arms in the game's order (boost first,
+// revMax < 6000 first, t <= 0 first). Left: the game keeps pedal in XMM7 through the first half (ours reads its slot
+// and hoists 1.0f into XMM7), mulss operand order of w (operand order in the source had no effect: 611 both ways).
+// Older: boost arrived on the stack (game: EDI direct, this=ESI); the game keeps the 0.10472 constant, idle/down/shiftUp
 // in XMM3/6/1/2 and pedal/wheel in XMM7/XMM5, ours allocates differently (about 350 diff lines).
 // tried: driver call from a noinline helper outside the aligned frame, shiftUp hoisted, m_5C branch order as the game,
 // rng re-derived per use (a CRandom& local took EDI), rng as a reference local.
@@ -210,10 +215,10 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
     if (m_5C != 0) {
         float t = m_58 - g_frameTime;
         m_58 = t;
-        if (t > 0.0f)
-            pedal *= 0.1f;
-        else
+        if (t <= 0.0f)
             m_5C = 0;
+        else
+            pedal *= 0.1f;
     } else {
         if (m_70 == 0) {
             m_8C -= g_frameTime;
@@ -230,12 +235,12 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
                 float ratio = m_ratio[gear - 1];
                 m_80 = gear + 1;
                 m_5C = 1;
-                if (!boost) {
-                    m_58 = 0.35f;
-                    m_8C = 1.0f;
-                } else {
+                if (boost) {
                     m_58 = 0.1f;
                     m_8C = 0.1f;
+                } else {
+                    m_58 = 0.35f;
+                    m_8C = 1.0f;
                 }
                 w = m_final * ratio * wheel;
             }
@@ -258,12 +263,12 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
         revCur = revMax;
         float up, dn;
         if (gear == 0) {
-            if (revMax >= 6000.0f) {
-                up = 45.0f;
-                dn = 16.0f;
-            } else {
+            if (revMax < 6000.0f) {
                 up = 22.5f;
                 dn = 9.6f;
+            } else {
+                up = 45.0f;
+                dn = 16.0f;
             }
             float r = (float)rng.Int() * g_breakerRandScale;
             w = (r * 0.06f + 0.97f) * w;
@@ -291,11 +296,10 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
         }
     } else {
         if (revCur == revMax && !boost) {
-            float r = rng.Float();
             if (gear == 0)
-                revCur = revMax - r * revMax * 0.1f;
+                revCur = revMax - rng.Float() * revMax * 0.1f;
             else
-                revCur = (revMax - r * 50.0f) - 70.0f;
+                revCur = (revMax - rng.Float() * 50.0f) - 70.0f;
         }
         m_result -= 20.0f;
         pedal = (w / limit) * -1.0f;

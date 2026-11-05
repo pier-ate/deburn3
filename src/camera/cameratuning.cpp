@@ -1203,11 +1203,15 @@ struct CMountCarFull
     char           pad00[0xBC];
     float          m_bc;                // +0xBC speed (m/s)
     char           padC0[0x204 - 0xC0];
-    const CMatrix *m_mat;               // +0x204
-    struct CMountLive { char pad00[0x30]; CVec4 m_pos; } *m_live;   // placeholder, see below
+    const CMatrix *m_mat;               // +0x204 (the live record: its pos is row 3)
 };
 
-// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z (NONMATCHING semantics reconstructed from the disassembly/pseudo-C but not yet compared line by line: first harness build not examined; expect the same slot/temporary layout differences as 0x15E060 (Fill) and the unrolled damping loops; esc437 640 -> 638: the two esc435 `prod` folds split into named products, constset clean)
+// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z (NONMATCHING esc459 638 -> 302: t = the inline-asm
+// TransformPoint(a, mount row 1) (keeps `a` in memory: the game's four movaps row stores at entry), the speed re-read
+// from car+0xBC at the end (no `speed` local), `row[2] * 5.0f` through CVec4::operator*, and the distance vector from
+// [car+0x204]+0x30 (behaviour fix: was +0x208). Left: the blend loop: the game keeps pitchBlend/yawBlend in memory
+// ([esp+0x24]/[esp+0x28], 8 multiplies then a store each); `float blend[2]` gives that loop exactly but costs 163
+// in slots (frame 0x1d4 vs 0x1e4), so the scalars stay; older notes: semantics reconstructed from the disassembly/pseudo-C but not yet compared line by line: first harness build not examined; expect the same slot/temporary layout differences as 0x15E060 (Fill) and the unrolled damping loops; esc437 640 -> 638: the two esc435 `prod` folds split into named products, constset clean)
 // The damped version of Fill: the car's pitch (m_1c) and yaw (m_18) follow the car's pose by
 // (1 - p) where p = (1 - mount coefficient) * speed^n over the n = floor(60 dt + 0.5) frames of this
 // step (PAL: raised to 1.2); the shot is the car matrix with those angles removed, a roll from the
@@ -1217,10 +1221,9 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
 {
     CMountRacer *racer = (CMountRacer *)g_raceState.racers[m_slot];
     CMountCar *car = (CMountCar *)g_slotCars[m_slot].car;
-    float speed = ((CMountCarFull *)car)->m_bc;
     CMatrix a;
     a = *car->m_mat;
-    float mph = speed * 2.2369363f;     // esc437: named first, the game multiplies twice (no folded 0.0447)
+    float mph = ((CMountCarFull *)car)->m_bc * 2.2369363f;   // esc437: named first, the game multiplies twice (no folded 0.0447)
     float k = mph * 0.02f;
     if (k > 1.0f)
         k = 1.0f;
@@ -1240,10 +1243,7 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
         a.row[2] = a.row[2] * -1.0f;
         a.row[0] = a.row[0] * -1.0f;
     }
-    float ox = m_mount->row[1].x, oy = m_mount->row[1].y, oz = m_mount->row[1].z;
-    CVec4 t;
-    t.v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(ox), a.row[0].v), a.row[3].v),
-                     _mm_add_ps(_mm_mul_ps(_mm_set1_ps(oy), a.row[1].v), _mm_mul_ps(_mm_set1_ps(oz), a.row[2].v)));
+    CVec4 t = TransformPoint(a, m_mount->row[1]);   // esc459: the inline asm TransformPoint (keeps a in memory)
     CMatrix b;
     b.row[0] = g_vecX;
     b.row[1] = g_vecY;
@@ -1289,9 +1289,9 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     float pull = g_camMountPull - (1.0f / Tan(halfFov * DEG_TO_RAD)) * g_camMountPull;
     b.row[3].v = _mm_add_ps(b.row[3].v, _mm_mul_ps(b.row[2].v, _mm_set1_ps(pull)));
     out->Pose().FromMatrix(b);
-    if (speed * 2.2369363f < g_camMountSpeedMax) {
+    if (((CMountCarFull *)car)->m_bc * 2.2369363f < g_camMountSpeedMax) {   // esc459: the game re-reads the speed
         CVec4 d;
-        d.v = _mm_sub_ps(out->pos.v, ((CMountCarFull *)car)->m_live->m_pos.v);
+        d.v = _mm_sub_ps(out->pos.v, ((CMountCarFull *)car)->m_mat->row[3].v);   // esc459: +0x204 (was +0x208)
         float dist = d.Length();
         (void)dist;
         CMatrix m;
@@ -1299,7 +1299,7 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
         m.row[3] = out->pos;
         CMatrix m2 = m;
         CVec4 ahead;
-        ahead.v = _mm_add_ps(m2.row[3].v, _mm_mul_ps(m2.row[2].v, _mm_set1_ps(5.0f)));
+        ahead.v = _mm_add_ps(m2.row[3].v, (m2.row[2] * 5.0f).v);   // esc459: operator* (5.0 stored to a slot, load1)
         PlaceAt((CCamPath *)out->m_40, &ahead, (CCamLens *)out, racer->m_27d0);
     }
 }

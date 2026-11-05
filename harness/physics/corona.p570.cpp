@@ -20,6 +20,9 @@ float g_fxPadLargeLevel[8];                 // 0x004AED78
 float g_fxPadLargeFade[8];                  // 0x004AED80
 bool g_fxPadBlocked;                        // 0x004AED88
 CVec4 g_fxBlendRow3;                        // 0x004A1F70
+const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110 (esc459: 0x1871E0's identity rows)
+const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
+const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 float g_rumbleCarVWorldCarVWorldJoltAmount00To10;               // 0x003C8484
 float g_rumbleCarVWorldCarVWorldJoltTimeS;                      // 0x003C8488
 int   g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large;   // 0x003C848C

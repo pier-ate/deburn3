@@ -3299,7 +3299,11 @@ static inline CVec4 FxMad(const CVec4 &base, const CVec4 &range, float t)
     return r;
 }
 
-// FUNCTION: 0x001871e0 Func_1871E0 (NONMATCHING MVP draft from the disassembly, harness-visible (p566); not tried for a match)
+// FUNCTION: 0x001871e0 Func_1871E0 (NONMATCHING MVP draft from the disassembly, harness-visible (p566); esc459 687 -> 589:
+// GetFlame gets the byte car+0x1901 as is (bool), the identity rows are a CMatrix built from g_vecX/g_vecY/g_vecZ/g_vecOrigin
+// (four stack row copies, as the game), and C * 0.28 is computed twice (range3 = C*0.28 - base3). Left: the loop prologue
+// (the game hoists the splats of 0.08/0.14/0.18 into stack slots and stores eight local addresses before the loop),
+// frame 0x2e4 vs ours, slot and XMM allocation)
 // this=ECX, car on the stack, ret 4 (only caller 0x17F75E). Below an intensity of 0.01 nothing.
 // Otherwise, for each exhaust of the car's model (model+0x1684, count model+0x16B4, 0x30 each: point,
 // direction, two bone weights at +0x24/+0x28 and bone indices +0x2C/+0x2D), the point and direction are
@@ -3311,7 +3315,7 @@ void CB3EffectsManager::Func_1871E0(SFxCar *carArg)
 {
     char *car = (char *)carArg;
     CBoostFlame fl;
-    ((const CBoostBar *)(car + 0x119C))->GetFlame(&fl, car[0x1901] != 0);
+    ((const CBoostBar *)(car + 0x119C))->GetFlame(&fl, *(const bool *)(car + 0x1901));   // esc459: the byte pushed as is
     if (0.01f >= fl.intensity)
         return;
     float I = fl.intensity;
@@ -3328,20 +3332,22 @@ void CB3EffectsManager::Func_1871E0(SFxCar *carArg)
     M.row[1].v = src->row[1].v;
     M.row[2].v = src->row[2].v;
     M.row[3].v = src->row[3].v;
+    CMatrix Id;                         // esc459: the identity built from g_vecX/Y/Z/g_vecOrigin, four row copies to the stack
+    Id.row[0].v = g_vecX.v;
+    Id.row[1].v = g_vecY.v;
+    Id.row[2].v = g_vecZ.v;
+    Id.row[3].v = g_fxBlendRow3.v;
     CVec4 C = fl.colour;
     CVec4 base1 = C * 0.5f;
     CVec4 range1;
     range1.v = _mm_sub_ps(C.v, base1.v);
-    CVec4 base2 = C * 0.28f;
+    CVec4 base2 = C * 0.28f;            // esc459: the game computes C * 0.56 first, then C * 0.28 (twice: base2 and range3)
     CVec4 range2;
     range2.v = _mm_sub_ps((C * 0.56f).v, base2.v);
     CVec4 base3 = C * 0.14f;
     CVec4 range3;
-    range3.v = _mm_sub_ps(base2.v, base3.v);
-    CVec4 k0, k1, k2;
-    k0.x = 1.0f; k0.y = 0.0f; k0.z = 0.0f; k0.w = 0.0f;   // 0x3F8110..0x3F813C (identity rows)
-    k1.x = 0.0f; k1.y = 1.0f; k1.z = 0.0f; k1.w = 0.0f;
-    k2.x = 0.0f; k2.y = 0.0f; k2.z = 1.0f; k2.w = 0.0f;
+    range3.v = _mm_sub_ps((C * 0.28f).v, base3.v);
+    const CVec4 &k0 = Id.row[0], &k1 = Id.row[1], &k2 = Id.row[2];
     for (; n; n--, e += 0x30) {
         float w1 = *(const float *)(e + 0x24);
         float w2 = *(const float *)(e + 0x28);
@@ -3352,7 +3358,7 @@ void CB3EffectsManager::Func_1871E0(SFxCar *carArg)
         R.row[0] = FxLerpRow(ba.row[0], w1, bb.row[0], w2, k0, w0);
         R.row[1] = FxLerpRow(ba.row[1], w1, bb.row[1], w2, k1, w0);
         R.row[2] = FxLerpRow(ba.row[2], w1, bb.row[2], w2, k2, w0);
-        R.row[3] = FxLerpRow(ba.row[3], w1, bb.row[3], w2, g_fxBlendRow3, w0);
+        R.row[3] = FxLerpRow(ba.row[3], w1, bb.row[3], w2, Id.row[3], w0);
         CVec4 Pl = TransformPoint(R, *(const CVec4 *)e);
         CVec4 Dl = TransformDirection(R, *(const CVec4 *)(e + 0x10));
         CVec4 Pw = TransformPoint(M, Pl);

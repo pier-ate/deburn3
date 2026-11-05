@@ -1,0 +1,59 @@
+esc459 report: mid-range gameplay NONMATCHING functions (2026-11-05)
+
+va       | status      | attempts | score before -> after | note
+0x181A80 | NONMATCHING | 0 edits  | 640 -> 640            | corona; not edited (time spent on 0x1871E0; no shared cause found with 0x184BE0/0x1871E0 beyond the CVec4 operator/slot form)
+0x184BE0 | NONMATCHING | 0 edits  | 649 -> 649            | corona; fieldcheck FIELD +0x6ab lea [ebx+0x1c] vs [ebx+0x990] is a lead (not checked)
+0x1871E0 | NONMATCHING | 2        | 687 -> 589            | GetFlame gets the byte car+0x1901 as a bool; identity CMatrix from g_vecX/Y/Z/g_vecOrigin (4 stack row copies); C*0.28 computed twice
+0x15E550 | NONMATCHING | 4        | 638 -> 302            | inline-asm TransformPoint(a, mount row1) keeps `a` in memory; speed re-read at end; operator* for row2*5; behaviour fix +0x208 -> +0x204
+0x12E4D0 | NONMATCHING | 0 edits  | 248 (654 in the task) | already 248 at the start (tryfn); mostly stack slots (frame 0x124 vs 0x114) + EBX/ESI swap; conv verdict flags stand-ins 0x12D640 (game EBX) and 0x156AB0 Skin (game EBX) as DIFF: fix those stand-ins first
+0x2DF00  | NONMATCHING | 1 (reverted) | 683 -> 683       | `0.0f < slide` gave identical code; reverted
+0x3AAD0  | NONMATCHING | 1        | 686 -> 686            | convention fixed (m arrives in ECX, ret 8) by walking a copy `inst`; body still the old draft
+0x121560 | NONMATCHING | 4        | 726 -> 611            | boost now EDI (conv SAME): gear tested before rng.Float(), call in each arm; g_frameTime escaped; game arm order
+0xF8B90  | not-attempted | -      | 706                   | no time
+
+Counts: 0 matched / 7 attempted / 9 assigned (incl. 0xF8B90 optional). Tree stays at 3333 matched (progress.py on
+traffic_001 10/13, cameratuning 29/42, render_010 0/2, corona 22/54: all unchanged).
+
+Files changed:
+- src/traffic/traffic_001.cpp (0x121560 body + note)
+- harness/traffic/traffic_001.drv.cpp (&g_frameTime in harness_escape)
+- src/camera/cameratuning.cpp (0x15E550 body + note; CMountCarFull lost its placeholder m_live field)
+- src/physics/corona.cpp (0x1871E0 body + note)
+- harness/physics/corona.p570.cpp (defines g_vecX/g_vecY/g_vecZ for the corona harness)
+- src/render/render_010.cpp (0x3AAD0 loop walks a copy + note)
+- docs/research/ltcg-matching.md ("esc459" section), docs/RULES.md (esc459 bullet)
+- src/render/eatrax.cpp touched and reverted (no net change)
+
+Behaviour fixes:
+- 0x15E550 C_vt_003A9C28::V04: the car-to-camera distance vector read car+0x208 (placeholder `m_live`); the game
+  reads [car+0x204]+0x30 (row 3 of the car matrix / live record pos). The `dist` is unused, so no visible effect,
+  but the read was of a wrong pointer.
+
+Merge items: none (no shared header changed). corona.p570.cpp now defines g_vecX/Y/Z; if another corona harness
+file starts defining them, drop one.
+
+Permuter candidates: none yet (all still have structural rows). Nearest: 0x15E550 (302; the remaining rows are
+the blend loop memory form plus slot/regalloc).
+
+Leads for the next agent:
+- 0x121560: the game keeps pedal in XMM7 for the first half and loads each 1.0f from .rdata; ours hoists 1.0f into
+  XMM7 and reads pedal from its slot. Probably one more expression shape (pedal uses) not a convention.
+- 0x15E550: the game keeps pitchBlend/yawBlend in memory ([esp+0x24]/[esp+0x28]) through the unrolled loop and
+  computes `1 - yaw` (stored back to 0x28) and `1 - pitch` (XMM3) right after it; `float blend[2]` reproduces the
+  loop but moves the frame (0x1d4 vs 0x1e4) -> 465. Try an address-taken pair another way.
+- 0x1871E0: the game hoists the splats of 0.08/0.14/0.18 (operator* temps stored at [esp+0x1c0]/0x1e0/0x200) and
+  stores eight local addresses ([esp+0x4c..0x88]) before the loop: inline helpers taking pointers/references to the
+  hoisted locals (TransformPoint/TransformDirection asm reference pattern).
+- 0x3AAD0: rewrite the per-instance distance: CVec4 eye copied by integer moves from 0x4D67D0 (gm+0x660) per
+  iteration, CVec4 subtract from M.row[3].
+- 0x2DF00: game keeps 0.0 in XMM7 from the first comparison for all later zero stores; ours re-materialises.
+
+New rules (docs/RULES.md esc459, ltcg-matching.md "esc459"):
+- A game ESI/EDI param that arrives on the stack in ours: find which of our values sits in that register across a
+  call and reshape (test before the call, the call inside each arm: 0x121560 726 -> 653).
+- A global reloaded after a member store in the game = escape it in the driver (g_frameTime, 653 -> 611).
+- A CMatrix local stored row by row at entry where ours keeps rows in XMM = an inline-asm helper (matrix.h
+  TransformPoint) names it later (0x15E550 583 -> 302).
+- A pointer param a loop walks arrives in a register only when the loop walks a copy (0x3AAD0 ECX, ret 8).
+
+symbols.csv rows: none new.

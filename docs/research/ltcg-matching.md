@@ -11733,4 +11733,33 @@ Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
 - Smaller: C_vt_003A94FC::Update 0x15F270 `m_50 += m_58 * (m_5c * dt)` gives the game's `m_5c; mulss dt; mulss
   m_58` (147 -> 145; the left-to-right `m_5c * dt * m_58` and two other orders compiled to m_5c * m_58 * dt).
 
+## esc459: values live across a call steal the callee-saved param home; asm helpers pin locals in memory (2026-11-05)
+
+- **A callee-saved register param pushed to the stack because one of OUR locals is live across a call.**
+  CGearbox::Step 0x121560 (game this=ESI, boost=EDI; ours boost on the stack, `push ebp; mov ebp,[esp+0xc]`):
+  our body kept `gear` in EDI across `float r = rng.Float(); if (gear == 0) ...`. The game tests gear first and
+  calls rng.Float() in each arm (`test ecx,ecx; lea eax,[esi+0x68]; jne; call 0x48760; fmul [m_38]; ...` twice),
+  and the x87 result is used straight from ST0 (fmul/fsubr/fstp) because the call is inside the expression.
+  Writing the call in each arm freed EDI: boost arrives in EDI, convention SAME, 726 -> 653. Look for which of our
+  values occupies the callee-saved register the game uses for the param (`mov edi,` writes in our dump).
+- **A global the game reloads after each member store escapes.** The same function reloads g_frameTime (0x60EA1C)
+  after `m_8C -= g_frameTime` (a float member store can alias it); our harness defined it unescaped, so LTCG loaded
+  it once. Adding `&g_frameTime` to the driver's escape array (it is written by the main loop, R6c allows it) plus
+  the game's branch arm order: 653 -> 611. Commutative float operand order in `a * b * c` did not move (611 both).
+- **A CMatrix local stored row by row at entry (four movaps to the stack) where ours keeps rows in XMM registers =
+  an inline-asm helper names it later.** C_vt_003A9C28::V04 0x15E550 copies the car matrix to `a` and later inlines
+  matrix.h's asm TransformPoint(a, mount->row[1]) (the `[esp+k]` pointer spill/reload `mov esi,[esp+0x1c]; mov
+  edi,[esp+0x18]` before `movss xmm0,[edi]; shufps; mulps [esi]; addps [esi+0x30]` is the asm's `mov esi, m; mov edi,
+  p`). The intrinsic expansion we had let `a` live in registers: 583 -> 302 with the helper. Also there: the speed
+  re-read at the end (no `speed` local, 638 -> 583 together with the behaviour fix below).
+- **A loop over a pointer param: walk a copy.** LightVolumeDrawInstancesLit 0x3AAD0 (game AL count, ECX m, ret 8;
+  the walking pointer spilled to [ebp-0xc]): `for (...; m += 16)` on the param itself made m a stack param (ret 0xc,
+  the IV lived in the incoming slot). `const float *inst = m;` and walking inst gives the game's convention (score
+  unchanged at 686 since the body differs elsewhere).
+- Did not help: `0.0f < slide` for the game's `comiss 0, slide; jae` (0x2DF00, same code as `slide > 0.0f`);
+  `float blend[2]` for two scalars the game keeps in memory through an unrolled loop (0x15E550: the loop matched,
+  the frame lost 0x10 and slots moved, 302 -> 465).
+- Behaviour fix: 0x15E550 read the car-to-camera distance from car+0x208 (a placeholder `m_live`); the game reads
+  [car+0x204]+0x30 (row 3 of the car matrix / the live record's pos).
+
 

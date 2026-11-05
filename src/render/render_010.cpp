@@ -92,7 +92,10 @@ void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const floa
     }
 }
 
-// FUNCTION: 0x0003AAD0 (NONMATCHING draft: written from the disassembly, never matched; p557 made it harness-visible)
+// FUNCTION: 0x0003AAD0 (NONMATCHING draft: written from the disassembly, never matched; p557 made it harness-visible;
+// esc459: m now arrives in ECX, ret 8 (convention as the game) by walking a copy `inst` (the game spills it to
+// [ebp-0xc]); score 686 unchanged. Next: the game copies the eye (gm+0x660 = 0x4D67D0) per iteration with integer
+// moves and does the distance as a CVec4 subtract from M.row[3] (movaps [ebp-0x30]); our scalar dx/dy/dz differ)
 // ---- 0x3AAD0: the same draw for spinning types (lv+0xC0) and type 9 (24-byte vertices, lit) ----
 // AL=count, ECX=mats, stack lv/all, ret 8. Differences from 0x3A840: rangeMode 1 tests only the
 // near distance; a spinning volume premultiplies the instance by its spin matrix (lv+0x80, CMatrix::
@@ -106,9 +109,10 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
 {
     const char *gm = (const char *)&g_graphicsManager;
     const float *eye = (const float *)(gm + 0x660);
-    for (int n = count; n > 0; n--, m += 16) {
+    const float *inst = m;              // esc459: a walking copy (the game spills it to [ebp-0xc]; m itself arrives in ECX)
+    for (int n = count; n > 0; n--, inst += 16) {
         CMatrix M;
-        memcpy(&M, m, sizeof(M));
+        memcpy(&M, inst, sizeof(M));
         float dx = eye[0] - M.row[3].x, dy = eye[1] - M.row[3].y, dz = eye[2] - M.row[3].z;
         float d2 = dx * dx + dy * dy + dz * dz;
         if (lv->rangeMode == 1) {

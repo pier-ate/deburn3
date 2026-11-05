@@ -14,7 +14,8 @@ float g_breakerRandScale = 1.0f / 4294967296.0f;     // 0x0054F46C
 float g_engineIdleTune[2] = { 16.0f, 0.1f };         // 0x0041A4F8
 volatile float g_fsink;
 
-void *volatile harness_escape[] = { &g_carMgr };
+// esc459: g_frameTime escapes (written by the main loop): Step 0x121560 reloads it after each member store.
+void *volatile harness_escape[] = { &g_carMgr, &g_frameTime };
 
 typedef void (CCarView::*PFN_120800)(int);
 PIN_METHOD(CCarView, Func_120800, PFN_120800);
