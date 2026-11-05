@@ -11487,4 +11487,35 @@ CVec4::operator*=(const CVec4&) 0x328B0 x2, unary - and operator= the draft expa
 are the next function), trafficmodels 0x1A4710 (ours calls CMatrix::operator* x3 the game expands, `rep` 1/3).
 Rows with our_calls 0 are not-compiled drafts or name lookup failures, not leads.
 
+## esc451: CVec2 operator form, unnamed float arguments, do-while pointer loops (2026-11-05)
+
+Seven near-miss targets; inlcmp --local reported 0 rows for all seven TUs, so the lever this round was the
+source SHAPE, not inlining. No MATCH lost (render2d_006 26/35, hud_003, ai_014, game_010 re-scored; 0x5E6C0 MATCH kept).
+
+1. **CVec2 operator form (0x1C59A0 DrawFeCameraSprite 525 -> 253, 0x5C380 StrikeSpriteDraw, 0x4FCA0).** CVec2's
+   operators build the result in a named local and VC7.1 copies it out through two integer registers. The game's
+   2D/HUD code shows that as `movss [esp+t],xmm; mov reg,[esp+t]; mov [esp+dst],reg` per component. Where the
+   draft wrote scalar components (`rect.x = pos.x - px`) the copies are missing (23 `!<` rows in 0x1C59A0). Write the
+   operators: `off = pivot * size; rect[0] = pos - off; rect[1] = size + pos + off; ratio = size / invSize;`,
+   `o0 = e2 + pos; o1 = pos + s1; o3 = pos - s1` (0x5C380), `verts[i] = size * vert` (0x4FCA0). A temp copied from
+   member reads (0x1C59A0's invSize before the MinF pair: movss into [t], int copy into [esp+0x38]) is an ASSIGNED
+   temporary, `CVec2 a; a = CVec2(v.x, v.y);` (copy-init is elided). CVec2 is align(8), so a by-value CVec2
+   parameter is C2719: use a const ref plus that assignment.
+2. **Named float argument -> x87 (0x5C380).** `float tint = (float)byte * (1/255.f); LerpCall(a, b, tint)` came out
+   as `fild [tmp]; fmul; fstp [tmp2]; mov ecx,[tmp2]; push ecx`; the game's `push ecx; cvtsi2ss; mulss; movss [esp],xmm0`
+   is the expression written straight in the argument list.
+3. **`.v =` vs CVec4 copy-init (0x5C380).** `CVec4 s = halfBlack;` copies with four integer moves; the game's
+   `movaps [esp+k],xmm` copy is `CVec4 s; s.v = halfBlack.v;` (483 -> 430).
+4. **do-while pointer loops (0x4FCA0 HudDrawBoostIcon 562 -> 276).** The game's polygon loops have no `n == 0`
+   test and the mirror loop is not unrolled: `CVec2 *p = pos[k]; int j = n; do { ..; p++; } while (--j);` (ours
+   unrolled `for (j = 0; j < n; j++)` 4x). Also `static __m128` for SSE constants the game multiplies straight from
+   memory (`_mm_load_ps(floatarray)` loads the address into a register first).
+5. **Loop statement order (0x16F000 AIFindBestChannel 563 -> 226).** Moving the five-byte sum to the top of the loop
+   body and `w = sum * 0.2f` before b (the game's order) put best/pick back in their stack slots and fixed 100 rows;
+   our scheduler still hoists b's divss above the sum adds. Moving the `a` clamp up instead scored 479.
+6. **Stand-ins (0x4FCA0).** hud_standins.h's Set2DMode came out mode=EAX (game ESI) and its Flush2D was a leaf (game
+   calls D3D/RW), so Set2DTexture's texture stayed in EAX across it (game ESI). hud_003.standins.cpp now defines
+   both (opaque call, mode used after it) behind `HUD_STANDINS_OWN_SET2DMODE`; the other 38 includers see the old
+   definitions unchanged. A tree-wide switch to the faithful pair is a merge item (re-score every hud_standins.h user).
+
 

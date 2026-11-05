@@ -126,7 +126,12 @@ extern CVec4 g_strikeColours[2];        // 0x003FFA60 (placeholder; colour pair 
 extern float g_strikeSlide[2];          // 0x0054FE0C (placeholder)
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
 
-// FUNCTION: 0x0005c380 StrikeSpriteDraw (NONMATCHING first build only, frame 0x114 vs 0x154: the out-of-line Lerp (0x340E0) is called with a/b/t on the stack in the game but the header inline's COMDAT copy gets b in ECX here; the game also builds the shadow colours/origins through CVec4/CVec2 temporaries (stack copies) that ours folds; tried: one build only, no stand-in Lerp possible (LNK2005 against the COMDAT copy))
+// FUNCTION: 0x0005c380 StrikeSpriteDraw (NONMATCHING esc451: 615 -> 430, frame now 0x154 as the game: the LerpCall
+// tints passed as unnamed expressions (a named `tint` local made ours convert with fild/fmul/fstp; the game
+// pushes a slot and writes cvtsi2ss/mulss into it), e2 = CVec2(ex, ey) * 2.7777779f and the five shadow origins
+// as CVec2 operators (o0 = e2 + pos, pos +- s1/s2 with s1 = (sa, ey), s2 = (sb, ey): every one goes through the
+// game's int copy-out), shadowA/B assigned with .v (movaps, not the memberwise CVec4 copy); left: slot layout
+// (cols at [esp+0x40] in the game) and the fade>0 block's register use. Older note: first build only, frame 0x114 vs 0x154: the out-of-line Lerp (0x340E0) is called with a/b/t on the stack in the game but the header inline's COMDAT copy gets b in ECX here; the game also builds the shadow colours/origins through CVec4/CVec2 temporaries (stack copies) that ours folds; tried: one build only, no stand-in Lerp possible (LNK2005 against the COMDAT copy))
 // Draw callback of the faded text sprite (prompt type 3): the glyph quads from MeasurePromptText are
 // drawn six times (a drop-shadow ring in black, then the text in its fading colour pair), each
 // quad skipped or faded by a random dissolve value.
@@ -156,18 +161,19 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
         cols[1].v = cols[0].v;
         break;
     }
-    float tint = (float)view->m_12 * 0.003921569f;
-    cols[0] = LerpCall(cols[0], g_colourWhite, tint) * spr->colour;
-    tint = (float)view->m_12 * 0.003921569f;
-    cols[1] = LerpCall(cols[1], g_colourWhite, tint) * spr->colour;
+    cols[0] = LerpCall(cols[0], g_colourWhite, (float)view->m_12 * 0.003921569f) * spr->colour;
+    cols[1] = LerpCall(cols[1], g_colourWhite, (float)view->m_12 * 0.003921569f) * spr->colour;
 
     float ey = spr->size.y * 0.036f;
     float ex = spr->size.x * (view->scale * 0.036f);
-    float ex2 = ex * 2.77777791f;           // 0x4031C71D at 0x3B1FD0 (esc208: 2.7777777f is 0x4031C71C)
-    float ey2 = ey * 2.77777791f;
+    CVec2 e2 = CVec2(ex, ey) * 2.77777791f; // 0x4031C71D at 0x3B1FD0 (esc208: 2.7777777f is 0x4031C71C)
+    float ex2 = e2.x;
+    float ey2 = e2.y;
     float shear = spr->size.x / spr->size.y * ey * view->scale * -0.4f;
     float sa = shear - ex;
     float sb = ex + shear;
+    CVec2 s1(sa, ey);
+    CVec2 s2(sb, ey);
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
@@ -194,8 +200,10 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
         if (fade < 1.0f) {
             float t = ClampF((quad[3].x + quad[0].x) * inv, 0.0f, 1.0f);
             CVec4 col = Lerp(cols[0], cols[1], t);
-            CVec4 shadowA = halfBlack;
-            CVec4 shadowB = black;
+            CVec4 shadowA;
+            shadowA.v = halfBlack.v;
+            CVec4 shadowB;
+            shadowB.v = black.v;
             CVec2 pos = spr->pos;
             if (fade > 0.0f) {
                 float f = 1.0f - fade * fade;
@@ -205,15 +213,15 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
                 shadowB.w = shadowA.w * f;
             }
             const CVec2 *uvs = quad + 508;
-            CVec2 o0(ex2 + pos.x, ey2 + pos.y);
+            CVec2 o0 = e2 + pos;
             Draw2DTexturedStrip(&shadowA, &o0, quad, 4, uvs);
-            CVec2 o1(pos.x + sa, pos.y + ey);
+            CVec2 o1 = pos + s1;
             Draw2DTexturedStrip(&shadowB, &o1, quad, 4, uvs);
-            CVec2 o2(pos.x + sb, pos.y + ey);
+            CVec2 o2 = pos + s2;
             Draw2DTexturedStrip(&shadowB, &o2, quad, 4, uvs);
-            CVec2 o3(pos.x - sa, pos.y - ey);
+            CVec2 o3 = pos - s1;
             Draw2DTexturedStrip(&shadowB, &o3, quad, 4, uvs);
-            CVec2 o4(pos.x - sb, pos.y - ey);
+            CVec2 o4 = pos - s2;
             Draw2DTexturedStrip(&shadowB, &o4, quad, 4, uvs);
             Draw2DTexturedStrip(&col, &pos, quad, 4, uvs);
         }

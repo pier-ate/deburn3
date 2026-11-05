@@ -515,12 +515,15 @@ extern "C" __declspec(dllexport) void StandinHudCallers(CStandinWidget *a, CStan
 CVec2 g_polyPos[8];
 CVec4 g_polyColour;
 int   g_polyMode;
+#ifndef HUD_STANDINS_OWN_SET2DMODE   // esc451: hud_003 defines its own (the game's Flush2D calls out)
 void Flush2D()
 {
     g_2dBatchCount = 0;
 }
+#endif
 // The polygon 0x1C7710 (was HudDrawPoly here) is Draw2DTexturedStrip; esc100 moved its stand-in to the one
 // caller's harness (harness/hud/hud_003.standins.cpp), in the game's declaration order.
+#ifndef HUD_STANDINS_OWN_SET2DMODE   // esc451: hud_003 defines its own (the game's mode=ESI)
 void Set2DMode(int mode)       // esc230: HudFlush is a __forceinline view of Set2DMode 0x1C82E0
 {
     if (mode == g_polyMode)
@@ -529,6 +532,7 @@ void Set2DMode(int mode)       // esc230: HudFlush is a __forceinline view of Se
         Flush2D();
     g_polyMode = mode;
 }
+#endif
 extern "C" __declspec(naked) void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     __asm ret 8

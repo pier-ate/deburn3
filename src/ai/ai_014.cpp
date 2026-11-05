@@ -1199,7 +1199,12 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *
     }
 }
 
-// FUNCTION: 0x0016f000 (NONMATCHING the game keeps best score and pick in stack slots with xmm0/xmm3-xmm7 holding constants (2.0 reloaded per use), pushes ebx/ebp/esi/edi at entry and loads the map into EDI; this build keeps best in a register and shrink-wraps; tried: volatile best, clamp forms (>0xFF vs >=0x100), separate w = sum*0.2f; w *= k)
+// FUNCTION: 0x0016f000 (NONMATCHING esc451: 563 -> 226 by the game's statement order in the loop: the five-byte
+// sum first, then a, w = sum*0.2, b, w *= 8/255, then both clamps (best/pick now live in [esp+0x10]/[esp+0x18]
+// as in the game); left: our scheduler hoists b's cvtsi2ss/divss above the sum's adds (the game computes it after
+// w), and the frame is 4 bytes bigger (0x28 vs 0x24, hi-3 at [esp+0x34] vs 0x30). Tried esc451: score = b*w*a
+// (no change: same code), the a clamp before b (479). Older note: the game keeps
+// best score and pick in stack slots with xmm0/xmm3-xmm7 holding constants (2.0 reloaded per use), pushes ebx/ebp/esi/edi at entry and loads the map into EDI; this build keeps best in a register and shrink-wraps; tried: volatile best, clamp forms (>0xFF vs >=0x100), separate w = sum*0.2f; w *= k)
 // Picks the channel the AI should aim at: every channel between the two risk-scale edges of the map
 // (0 and m_444, shifted by m_44c) is scored by how free its neighbourhood is (five samples of the free
 // space byte), weighted by a triangle over the map and a triangle over the span; the best score wins.
@@ -1218,15 +1223,15 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
     float best = -0.1f;
     int pick = 0x80;
     for (int i = lo + 3; i < hi - 3; i++) {
+        int sum = map->m_b[i - 3] + map->m_b[i - 1] + map->m_b[i] + map->m_b[i + 1] + map->m_b[i + 3];
         float a = (float)i * (1.0f / 128.0f);
+        float w = (float)sum * 0.2f;
         float b = (float)((i - lo) * 2) / (float)(hi - lo);
+        w *= 8.0f / 255.0f;
         if (a > 1.0f)
             a = 2.0f - a;
         if (b > 1.0f)
             b = 2.0f - b;
-        int sum = map->m_b[i - 3] + map->m_b[i - 1] + map->m_b[i] + map->m_b[i + 1] + map->m_b[i + 3];
-        float w = (float)sum * 0.2f;
-        w *= 8.0f / 255.0f;
         float score = b * a * w;
         if (score >= best) {
             best = score;

@@ -35,18 +35,24 @@ static const unsigned char s_boostPolys[4][5] =
 {
     { 4, 0, 1, 3, 2 }, { 4, 4, 5, 3, 6 }, { 3, 0, 3, 4, 7 }, { 3, 2, 3, 6, 7 },
 };
-__declspec(align(16)) static float s_boostTint[4] = { 0.2764706f, 0.3627451f, 0.5f, 1.0f }; // 0x003FCF70
-__declspec(align(16)) static float s_boostGlow[4] = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
+static __m128 s_boostTint = { 0.2764706f, 0.3627451f, 0.5f, 1.0f }; // 0x003FCF70
+static __m128 s_boostGlow = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
 
-// FUNCTION: 0x0004fca0  (NONMATCHING: best-effort; scheduling of the prologue, frame size and the polygon loops)
+// FUNCTION: 0x0004fca0  (NONMATCHING esc451: 562 -> 207: both vertex loops are do-whiles with walking pointers
+// (the game has no n == 0 test and does not unroll the mirror loop), the tint/glow statics are __m128 (the game
+// multiplies straight from 0x3FCF70/0x3FCF80, no `mov eax,addr`), verts[i] = size * vert (CVec2 operator: int
+// copy-out), pulse computed after the steering reads, and the harness's Set2DMode (mode=ESI) / Flush2D (opaque
+// call) stand-ins made faithful in hud_003.standins.cpp. Left: frame 0x1c4 vs 0x1d4 and slots, vertex 0's x
+// product operand order, the poly index `shl ecx,3` byte offset (ours scales in the SIB), pulse spilled to
+// [esp+0x7c] next to fade (ours keeps it in XMM3; CONV_EXPOSE(pulse) puts it at the frame bottom: 295))
 void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
 {
     float t = g_padTime * 2.0f;
     float f = t - (float)(int)t;
-    float pulse = 1.0f - f * f;
 
     float right = GetPlayerCar(0)->steerRight;
     float left = 0.0f - GetPlayerCar(0)->steerLeft;
+    float pulse = 1.0f - f * f;
     float fade[4];
     fade[0] = MaxF(0.0f - left, 0.0f);
     fade[1] = MaxF(left, 0.0f);
@@ -54,11 +60,11 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     fade[3] = MaxF(right, 0.0f);
 
     CVec4 dim, lit;
-    dim.v = _mm_mul_ps(_mm_load_ps(s_boostTint), spr->colour.v);
+    dim.v = _mm_mul_ps(s_boostTint, spr->colour.v);
     lit.v = _mm_mul_ps(g_hudManager.colourLo.v, spr->colour.v);
     CVec2 verts[7];
     for (int i = 0; i < 7; i++)
-        verts[i] = CVec2(s_boostVerts[i][0] * spr->size.x, spr->size.y * s_boostVerts[i][1]);
+        verts[i] = spr->size * *(const CVec2 *)s_boostVerts[i];
 
     Set2DTexture(g_boostTexture);
 
@@ -67,10 +73,14 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     for (int k = 0; k < 4; k++) {
         const unsigned char *poly = s_boostPolys[k];
         int n = poly[0];
-        for (int j = n; j != 0; j--) {
-            pos[k][n - j] = verts[poly[j]];
-            uv[k][n - j] = s_boostUV[poly[j]];
-        }
+        CVec2 *p = pos[k];
+        CVec2 *q = uv[k];
+        int j = n;
+        do {
+            int v = poly[j];
+            *p++ = verts[v];
+            *q++ = s_boostUV[v];
+        } while (--j);
         float a = fade[k] * pulse;
         a = a * 2.0f - a * a;
         fade[k] = a;
@@ -80,12 +90,16 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     HudFlush(1);
 
     CVec4 glow;
-    glow.v = _mm_mul_ps(_mm_load_ps(s_boostGlow), spr->colour.v);
+    glow.v = _mm_mul_ps(s_boostGlow, spr->colour.v);
     for (int k = 0; k < 4; k++) {
         if (fade[k] > 0.01f) {
             int n = s_boostPolys[k][0];
-            for (int j = 0; j < n; j++)
-                uv[k][j].x = 1.0f - uv[k][j].x;
+            CVec2 *q = uv[k];
+            int j = n;
+            do {
+                q->x = 1.0f - q->x;
+                q++;
+            } while (--j);
             glow.w = fade[k] * fade[k];
             Draw2DTexturedStrip(&glow, &spr->pos, pos[k], n, uv[k]);
         }

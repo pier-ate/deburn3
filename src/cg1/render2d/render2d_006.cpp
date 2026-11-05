@@ -111,6 +111,18 @@ static __forceinline void SetTexelBiasInline(float x, float y)
     g_2dTexelBias.y = y;
 }
 
+// Component-wise MinF against one scalar (the vector arrives by value: the game copies it to a local first).
+static __forceinline CVec2 Vec2MinS(const CVec2 &v, float m)
+{
+    CONV_ALIGN16_OBJ();
+    CVec2 a;
+    a = CVec2(v.x, v.y);
+    CVec2 r;
+    r.x = MinF(a.x, m);
+    r.y = MinF(a.y, m);
+    return r;
+}
+
 static __forceinline void SetState8FInline(bool enable)
 {
     if (g_2dState8F != enable) {
@@ -126,7 +138,17 @@ static __forceinline void SetState8FInline(bool enable)
     }
 }
 
-// FUNCTION: 0x001c59a0 (NONMATCHING `and esp,-16` frame now reproduced (CVec4 rect for the flat backdrop), frame 0x64 vs 0x74; register homes differ: game ctx=EDI, spr=ESI, colour=EBX and the viewport spilled to [esp+0x34], ours ctx=ESI, spr=EBX, viewport=EDI; the inline Flush2D/state-0x8F expansions and the MinF/CVec2 temporaries are the same shape; tried: CVec2[2] vs CVec4 rect, named locals; not iterated further)
+// FUNCTION: 0x001c59a0 (NONMATCHING esc451: 525 -> 253 by writing it in CVec2-operator form like the game (every
+// operator result goes through a named temp and an int-register copy: off = pivot * size, rect[0] = pos - off,
+// rect[1] = size + pos + off, ratio = size / invSize), `if (vp) {..} else g_2dBoundTexture = 0;` (the game puts
+// the null path last), uvs[0] as two scalar stores, no explicit Flush2D after Draw2DRects (SetTexelBias's own
+// check is the game's only one), the second origin declared before mn, and Vec2MinS (an assigned
+// `a = CVec2(v.x, v.y)` copy, which is the game's movss/int round trip into [esp+0x38]); instruction count now
+// 272 vs 273. Left: frame 0x64 vs 0x74 (the game has 16 more bytes BELOW its lowest temp, so every slot is
+// +0x10, vp +8) and the register homes (game ctx=EDI, spr=ESI, &spr->colour=EBX, vp spilled to [esp+0x34];
+// ours ctx=ESI, spr=EBX, vp=EDI). Tried esc451: CONV_ALIGN16_OBJ at the top / in Vec2MinS /
+// `__declspec(align(16)) uvs` (all 253, none adds the 16 bytes); a by-value CVec2 param is C2719. Older: CVec4
+// rect (and esp, 525), CVec2[2] scalar rect, named locals)
 // Draws the front-end camera's viewport as a textured rectangle over the sprite's area (optionally on a flat
 // backdrop first), then restores the 2D library's texel bias and render state 0x8F.
 void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
@@ -134,43 +156,38 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
     CFeCameraCtx *ctx = (CFeCameraCtx *)vctx;
     CFeCamera *cam = ctx->camera;
     const SFeViewport *vp = cam->m_fixed ? 0 : &cam->m_views[cam->m_cur];
-    if (!vp) {
-        g_2dBoundTexture = 0;
-        return;
-    }
+    if (vp) {
     CVec2 vsize((float)vp->width, (float)vp->height);
     CVec2 uvs[2];
-    uvs[0] = CVec2(0.0f, 0.0f);
+    uvs[0].x = 0.0f;
+    uvs[0].y = 0.0f;
     SetTexelBiasInline(0.1f, 0.1f);
     SetState8FInline(true);
     if (ctx->backdrop) {
-        CVec4 rect;                     // two corners (x0, y0, x1, y1)
-        float px = ctx->pivot.x * spr->size.x;
-        float py = spr->size.y * ctx->pivot.y;
-        rect.x = spr->pos.x - px;
-        rect.y = spr->pos.y - py;
-        rect.z = spr->size.x + spr->pos.x + px;
-        rect.w = spr->size.y + spr->pos.y + py;
+        CVec2 off = ctx->pivot * spr->size;
+        CVec2 rect[2];
+        rect[0] = spr->pos - off;
+        rect[1] = spr->size + spr->pos + off;
         CVec2 origin(0.0f, 0.0f);
-        Draw2DFlatRects((const CVec2 *)&rect, &spr->colour, &origin, 1);
+        Draw2DFlatRects(rect, &spr->colour, &origin, 1);
     }
-    CVec2 ratio(spr->size.x / ctx->invSize.x, spr->size.y / ctx->invSize.y);
-    CVec2 mn(MinF(ctx->invSize.x, 1.0f), MinF(ctx->invSize.y, 1.0f));
+    CVec2 ratio = spr->size / ctx->invSize;
+    CVec2 origin(0.0f, 0.0f);
+    CVec2 mn = Vec2MinS(ctx->invSize, 1.0f);
     CVec2 corners[2];
     corners[0] = spr->pos + ratio * uvs[0];
     corners[1] = ratio * mn + corners[0];
     uvs[1] = mn * vsize;
-    CVec2 origin(0.0f, 0.0f);
     if (g_2dBatchCount > 0)
         Flush2DInline();
     HudEndBatch();
     g_2dBoundTexture = (C2DTexture *)vp;
     Present2D();
     Draw2DRects((const C2DColour *)&spr->colour, &origin, corners, 1, uvs);
-    if (g_2dBatchCount > 0)
-        Flush2D();
     SetTexelBiasInline(0.1f, 0.1f);
     SetState8FInline(false);
+    } else
+        g_2dBoundTexture = 0;
 }
 
 // FUNCTION: 0x001c5f40
