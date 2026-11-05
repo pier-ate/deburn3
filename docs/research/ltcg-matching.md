@@ -12797,3 +12797,46 @@ Report build/reports/esc488.txt; scratch build/agent_esc488/ (t.py: TU build + p
    SetScreenSpaceOffsetCall alias (as esc486's GenerateContacts). (c) CollideHulls 0x10AC20's __chkstk is its
    known frame-size difference (0x1018 vs 0xFF8), not an inline.
 
+## esc489: Func_D2020 un-guarded (register entry from the body's register budget), g_gravity4 shared, full-link census (2026-11-06)
+
+Report build/reports/esc489.txt; scratch build/agent_esc489/ (t.py: TU build with or without /DB3_FINAL_DRAFTS and
+a per-function compare; classify.py/classify2.py: the full-link unresolved-symbol census).
+
+1. **Func_D2020 0xD2020 (frontend/widgets/C_vt_003AB538) compiled everywhere, 2350 -> 1321, conv SAME.** Its
+   drafts build had this=EDI direct, pos on the stack ([ebp+8]), ret 4 (game: this=ECX copied to EDI at 0xD2038,
+   pos=EAX copied to ESI at 0xD202E, caller-pop), and Func_D1660 0xD1660 lost its MATCH at the call. Steps, each
+   measured: (a) the esc487 callees file (FromSeconds/ToLocalTime real, ApplyProfile/ED6C0 stand-ins, the data):
+   no conv change. (b) The game computes the record pointer (`mov ebx,esi; imul ebx,0xea00`, 0xD206A) and the
+   box centre after the ED140 call; ours had them above it and read pos once: moved, still stack. (c) The
+   register budget: ours held a hoisted `params = &Raw(0x70)` in ESI, a zero byte in EBX (the line `for (i < 5)`
+   loops were fully unrolled: `mov [edi+0x120],bl` ..) and spilled rec, so pos had no callee-saved register and
+   stayed in its slot. Re-taking `&Raw(0x70)` at each use, `selected.v = g_feColourSelected.v` (the
+   copy-construct gave four dword moves, esc401) and count-down do-while line loops with a walking pointer (the
+   game's `add eax,0xc; dec ecx; jne`) gave pos=EAX -> ESI, caller-pop; `this` was still EDI direct. (d) `this`
+   arrives in ECX in the game because the game's D2020 writes EDI later (0xD2734 `mov edi,[0x557a34]`) inside
+   its EXPANDED copy of CB3TableComponent::Func_ED090 (with CFeTexDict::Alloc and SetupPanelEx expanded in it,
+   0xD274C..0xD29AC). With the real ED090 body in the harness (copy of widgets_007's, MATCH there), even though
+   our build still calls it out of line, D2020's conv is SAME (this=ECX -> EDI) and D1660 MATCHes in both the
+   plain and the drafts build; a SetupAnchoredRect 0x1C32C0 stand-in was not needed (bisected). The guard is
+   gone; in ltcgfull D1660 stays MATCH with D2020 compiled. Left (the 1321): ED090 expanded in the game, ours
+   calls it; the five cell records are a rolled pointer loop in the game (`dec esi; jne 0xD2630`); a do-while
+   with walking pointers scored worse (1437) while ED090 is out of line (retry after it inlines).
+2. **traffic 0x126520's private `kPartGravity[4]`** (address 0x40A8A0) is now `extern CVec4 g_gravity4` (the
+   esc487 definition in vehicle/C_vt_003B1108.cpp); the traffic harness defines g_gravity4 in its clip.cpp
+   (static .data form, escaped). Score unchanged (518), traffic 19/28 unchanged.
+3. **DrawShapePool's int/float split** (esc432 merge item 2) was already closed by esc434 (float everywhere).
+4. **Full-link census** (ltcgfull 2850/4250; build/ltcgfull/link.log, the final relink): 2816 distinct
+   unresolved symbols, no duplicate definitions (/FORCE:MULTIPLE is on but no LNK4006 was printed). Three are
+   real declaration/definition mismatches between src TUs (same class and name, other parameter types):
+   Draw2DSprite (hud/C_vt_003AB374.cpp:17 declares it on CHudSprite*; render2d_005 defines the CFeSprite* one),
+   CVehicle::Func_109560(int) (C_vt_003B1108.cpp:63; the definition takes float: the esc53 merge item) and
+   CB3VOptionsSelectComponent::SetItem(int,int,float) (C_vt_003ABE54's calls; 0xEF600's definition is still a
+   guarded draft). Two globals are declared with two types: g_fe_467760 (SFeStep026 / SFeStep) and
+   D3D_DestroyResource (D3DResource* / void*). The rest are undecompiled functions (vtable slots of
+   undecompiled classes, Slot0/Slot1/Vfn/V0x), guarded drafts (PickEventCar, SetItem) and data owned by
+   undecompiled TUs (2073 data symbols, mostly in .cpp-local `extern`s the data stand-in pass doesn't cover).
+5. **RejoinResult (esc420) in the full link:** RejoinResult is 0x60 bytes, JoinResult 0x90 (game.map
+   0x7CAC0 / 0x7D6A0): the two copies do not compile to the same code in the whole program, so even an /OPT:ICF
+   link (ltcgfull links /OPT:NOREF without ICF) would not fold them into 0x6E060. Needed: the same inlining
+   decisions for both (JoinResult has more callers), and /OPT:ICF in the final link.
+

@@ -684,14 +684,14 @@ int CB3MessageBoxComponent::Func_D1660(int a, bool b)
     return 13;
 }
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
-// p568 retest: harness-visible again costs the same three (5/13 -> 2/13: D1660 shows `call ext 0xd2020` against our
-// `push eax`, D2A90/D2B90 differ from the alignment mode of the callee); the harness keeps its stand-in.
-// Func_D2020 is MVP-only: as harness source its calling convention comes out as this/pos on the stack
-// (the game: this=ECX, pos=EAX), which breaks the matches of its caller Func_D1660 (inlined-call shape,
-// push edi vs mov ecx,edi) and, through the alignment mode it puts its callees in, of FormatThreeNumbers
-// 0xD2A90 and FormatTwoNumbers 0xD2B90 (mvploop94: tried plain 4-float/8-byte locals, early `this` uses,
-// no 16-class locals, ALIGN_NEED stand-ins for ED090/ED6C0; the harness keeps its stand-in for it).
+// esc489: Func_D2020 is compiled everywhere now (was B3_MVP || B3_FINAL_DRAFTS: its harness build gave
+// this=EDI/pos on the stack, ret 4, which cost Func_D1660 0xD1660's MATCH). Its convention (this=ECX copied to
+// EDI, pos=EAX copied to ESI, caller-pop) needed (1) the record pointer and box centre computed after the
+// ED140 call, the params pointer `&Raw(0x70)` re-taken at each use, rolled do-while line loops (the unrolled
+// `for` kept a zero byte in EBX and spilled rec: no register left for pos), and (2) the harness callees with
+// the game's conventions (harness/frontend/widgets/C_vt_003AB538.callees.cpp: the real Func_ED090 body,
+// FromSeconds/ToLocalTime, ApplyProfile/ED6C0/SetupAnchoredRect stand-ins). Earlier (mvploop94, p568) tried:
+// plain 4-float/8-byte locals, early `this` uses, no 16-class locals, ALIGN_NEED stand-ins for ED090/ED6C0.
 // A styled table cell as the stat rows build it (CFeStyledCell of render2d_005.cpp: colour +0x20,
 // pivot +0x30, height +0x40, font +0x44, text +0x48, style +0x4C; 0x50 bytes).
 struct SStatCell
@@ -740,7 +740,7 @@ static __forceinline void FormatTwoNumbersW(const unsigned *a, UTF16 *dst, const
     FormatTwoNumbers(a, dst, fmt, b);
 }
 
-// FUNCTION: 0x000d2020 (NONMATCHING MVP draft from the disassembly (mvploop94): the panel behind the rows is the inline body of CB3TableComponent::Func_ED090 (flags 2) in the game, called out of line here; structure, callee set and stores follow the game, order and registers untuned)
+// FUNCTION: 0x000d2020 (NONMATCHING esc489 2350 -> 1321, un-guarded, conv SAME (this=ECX, pos=EAX, caller-pop), 0xD1660 stays MATCH. Left: the game expands Func_ED090 here with CFeTexDict::Alloc and SetupPanelEx inside it (0xD274C..0xD29AC), ours calls ED090; the five cell records are a rolled pointer loop in the game (`dec esi; jne 0xD2630`), ours unrolls them; frame 0x44 vs ours 0x68. MVP draft from the disassembly (mvploop94): the panel behind the rows is the inline body of CB3TableComponent::Func_ED090 (flags 2) in the game, called out of line here; structure, callee set and stores follow the game, order and registers untuned)
 // The message / statistics box of the profile screens (this=ECX, pos=EAX; slot `pos`): for an empty,
 // unreadable or no-space slot just the message line (text ids 0x22C4, 0x220, 0x22C8); otherwise the
 // slot's profile statistics: name, date of save, playing time, events unlocked, gold medals, as
@@ -748,13 +748,15 @@ static __forceinline void FormatTwoNumbersW(const unsigned *a, UTF16 *dst, const
 // records at +0x16C) with a panel behind them.
 void CB3MessageBoxComponent::Func_D2020(int pos)
 {
-    const void *params = &Raw<char>(0x70);
-    SProfileRecord *rec = &g_saveGame.m_slots[pos].profile;
-    float centreY = Raw<float>(0xF4) * 0.5f + Raw<CFeSpriteDef *>(0x88)->pos.y;
     SPlainVec4 hidden = { 0.0f, 0.0f, 0.0f, 0.0f };
     if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
-    CVec4 selected = g_feColourSelected;
+    // esc489: the record pointer and the box centre after the ED140 call (the game computes them there,
+    // 0xD206A; computed above it, pos was read once and went to the stack: this=EDI, pos [ebp+8], ret 4).
+    CVec4 selected;
+    selected.v = g_feColourSelected.v;
+    SProfileRecord *rec = &g_saveGame.m_slots[pos].profile;
+#define D2020_CENTRE_Y (Raw<float>(0xF4) * 0.5f + Raw<CFeSpriteDef *>(0x88)->pos.y)
 
     // Plain (unaligned) pairs: the game's function holds no 8-aligned object (only the 16-byte colour
     // copy), and an aligned CVec2 here would put FormatThreeNumbers/FormatTwoNumbers into alignment
@@ -784,17 +786,17 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     goto stats;
 message:
     {
-        SPlainVec2 at = { 320.0f, centreY };
+        SPlainVec2 at = { 320.0f, D2020_CENTRE_Y };
         Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, (const CVec2 *)&at, (const CVec2 *)&pivot, &g_feFade, msg,
-                                                params, 3, 0);
+                                                &Raw<char>(0x70), 3, 0);
         return;
     }
 stats:
 
     // Statistics: the (invisible) title line first, then the table.
-    SPlainVec2 at = { 320.0f, centreY };
+    SPlainVec2 at = { 320.0f, D2020_CENTRE_Y };
     Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, (const CVec2 *)&at, (const CVec2 *)&pivot, (const CFeFade *)&hidden,
-                                            g_textBank->strings[0x22C4 / 4], params, 3, 0);
+                                            g_textBank->strings[0x22C4 / 4], &Raw<char>(0x70), 3, 0);
     Raw<SStatLine *>(0x108) = &Raw<SStatLine>(0x118);
     Raw<SStatLine *>(0x10C) = &Raw<SStatLine>(0x154);
     Raw<void *>(0x110) = &Raw<char>(0x16C);
@@ -809,18 +811,24 @@ stats:
     date.ToLocalTime();
 
     float rowHeight = (float)g_fe_5710B0;
-    for (int i = 0; i < 5; i++) {
-        SStatLine &line = Raw<SStatLine>(0x118 + i * 12);
-        line.offset = 0.0f;
-        line.extent = rowHeight;
-        line.flag = 0;
-    }
-    for (int i = 0; i < 2; i++) {
-        SStatLine &line = Raw<SStatLine>(0x154 + i * 12);
-        line.offset = 0.0f;
-        line.extent = 200.0f;
-        line.flag = 0;
-    }
+    // esc489: rolled count-down loops with a walking pointer (the game's `add eax,0xc; dec ecx; jne`,
+    // 0xD23E0 / 0xD2400); `for (i < 5)` was fully unrolled with the zero byte in EBX.
+    SStatLine *line = &Raw<SStatLine>(0x118);
+    int n = 5;
+    do {
+        line->offset = 0.0f;
+        line->extent = rowHeight;
+        line->flag = 0;
+        line++;
+    } while (--n);
+    line = &Raw<SStatLine>(0x154);
+    n = 2;
+    do {
+        line->offset = 0.0f;
+        line->extent = 200.0f;
+        line->flag = 0;
+        line++;
+    } while (--n);
 
     Raw<const unsigned short *>(0x514) = g_textBank->strings[0x2830 / 4];
     Raw<const unsigned short *>(0x518) = g_textBank->strings[0x2834 / 4];
@@ -872,17 +880,19 @@ stats:
     Raw<const unsigned short *>(0x538) = medalsText;
 
     // Five label/value cell pairs and their draw records (label at +0x1F0, value at +0x380).
+    // esc489: the game keeps this loop rolled (`dec esi; jne 0xD2630`); a do-while with walking pointers
+    // scored 1437 against the unrolled for's 1321 while ED090 is still called out of line (re-try after that).
     for (int i = 0; i < 5; i++) {
         SStatCell *label = &Raw<SStatCell>(0x1F0 + i * 0x50);
         SStatCell *value = &Raw<SStatCell>(0x380 + i * 0x50);
         label->pivot = g_fe_407C80;
-        label->colour = selected;
+        label->colour.v = selected.v;
         label->text = Raw<const unsigned short *>(0x514 + i * 4);
         label->height = 24.0f;
         label->font = g_font;
         label->style = 0;
         value->pivot = g_fe_407C88;
-        value->colour = selected;
+        value->colour.v = selected.v;
         value->text = Raw<const unsigned short *>(0x528 + i * 4);
         value->height = 24.0f;
         value->font = g_font;
@@ -898,9 +908,9 @@ stats:
 
     // The panel behind the table: 400 x (5 rows), centred on the box (the game expands Func_ED090 here).
     SPlainVec2 size = { 400.0f, (float)(g_fe_5710B0 * 5) };
-    SPlainVec2 anchor = { 320.0f, centreY };
+    SPlainVec2 anchor = { 320.0f, D2020_CENTRE_Y };
     g_widgetMgr.m_w49D0.Func_ED090(false, (const CVec2 *)&anchor, (const CVec2 *)&pivot, (const CVec2 *)&size,
                                    &Raw<char>(0xF8), true);
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
-#endif // B3_MVP
+#undef D2020_CENTRE_Y

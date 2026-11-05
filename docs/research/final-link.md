@@ -1321,4 +1321,34 @@ attempted. Non-trap swaps left: atol -> atoi (0xB23F0, 0x1B8EF0), MmFreeContiguo
 Draw2DTexturedStrip/Draw2DRects (0x1C2110, 0x1C5230), FeReleaseVoice -> CStreamVoice::Func_1CB900b (0x152E0); the
 rest are XDK names linkctx can't pair (`_f_0034...` / `_f_001cf153`).
 
+## esc489: full-link census, Func_D2020 compiled, g_gravity4 shared (2026-11-06)
+
+ltcgfull after esc489: 2850/4250 annotated functions match in the whole-program link, 0 files fail to compile.
+build/ltcgfull/link.log (the final relink with exports and data stand-ins) has 2816 distinct unresolved
+symbols and no duplicate definitions (/FORCE:MULTIPLE is on; no LNK4006). Classified with
+build/agent_esc489/classify.py (-> unres_classified.tsv):
+- **Declaration/definition mismatches between src TUs (fix before the real link; same class and name, other
+  decoration):** Draw2DSprite 0x1C1930 (hud/C_vt_003AB374.cpp:17 declares `(CHudSprite *, void *)`, render2d_005
+  defines `(CFeSprite *, void *)`); CVehicle::Func_109560 0x109560 (C_vt_003B1108.cpp:63 calls the int view, the
+  definition takes float: esc53 merge item); CB3VOptionsSelectComponent::SetItem(int,int,float) 0xEF600 (called
+  by frontend/online/C_vt_003ABE54; the definition is a guarded draft, esc487). Two globals with two types:
+  g_fe_467760 (`SFeStep026[5]` and `SFeStep[5]`), D3D_DestroyResource (`D3DResource *` and `void *`).
+- **Guarded drafts referenced from compiled code:** PickEventCar 0x5EC40, SetItem 0xEF600 (above); Func_D2020
+  0xD2020 is compiled now (esc489: 0xD1660 MATCH in the full link too).
+- **Undecompiled code:** ~250 code symbols, most of them vtable slots of classes not decompiled yet (Slot0/Slot1,
+  CLobbyClient::VfnNN, CLink::V0N) plus RW (RwCameraSetup, RwObjectRelease, RwDspPushParam) and XDK-internal
+  names (D3D_SetVSConstNotInlineFast).
+- **Data:** 2073 symbols; the data stand-in pass defines only header-declared globals (540, 9 headers do not
+  compile alone), so `.cpp`-local externs of data owned by undecompiled TUs stay unresolved.
+Open items from earlier rounds:
+- **s_border escape (esc399):** 0xD0150 still differs in ltcgfull. The harness reproduces the game's four re-reads
+  of s_border (0x407B00) only with a driver escape array; src has no escape and the XBE has no data pointer to
+  0x407B00 (s_window, whose address the function does pass, is at 0x570F10, not adjacent). Needed: the source of
+  the escape (a reference/pointer to s_border passed out of line somewhere, or s_border inside an aggregate the
+  game takes the address of); until then the full link keeps it in registers.
+- **RejoinResult ICF fold (esc420):** game.map has RejoinResult 0x60 bytes and JoinResult 0x90 (0x7CAC0 /
+  0x7D6A0): not identical in the whole program, so /OPT:ICF (ltcgfull uses /OPT:NOREF and no ICF) would not fold
+  them into 0x6E060. Needed: identical code for both (same inlining in the whole program) and /OPT:ICF in the
+  final link.
+
 

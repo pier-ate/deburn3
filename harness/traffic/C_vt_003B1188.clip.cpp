@@ -11,7 +11,11 @@ CVec4 g_boxClipMax = CVec4(_mm_set_ps(0.0f, -1000.0f, -1000.0f, -1000.0f));    /
 CVec4 g_40ADE0 = CVec4(_mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f));     // 0x0040ADE0
 CVec4 g_40ADF0 = CVec4(_mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f));     // 0x0040ADF0
 CVec4 g_40AE00 = CVec4(_mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f));     // 0x0040AE00
-void *volatile harness_escape_clip[] = { &g_boxClipMin, &g_boxClipMax, &g_40ADE0, &g_40ADF0, &g_40AE00 };
+// esc489: Func_126520's gravity (was a TU-private kPartGravity); the real definition is in
+// src/vehicle/C_vt_003B1108.cpp (static .data form, esc487).
+static const __m128 kGravity4Init = { 0.0f, -20.0f, 0.0f, 0.0f };
+CVec4 g_gravity4 = kGravity4Init;       // 0x0040A8A0
+void *volatile harness_escape_clip[] = { &g_boxClipMin, &g_boxClipMax, &g_40ADE0, &g_40ADF0, &g_40AE00, &g_gravity4 };
 
 static __forceinline int SlabSide(float v, float lo, float hi)
 {

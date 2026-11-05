@@ -1090,7 +1090,7 @@ void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ES
 extern CVec4 g_40ADE0;                  // 0x0040ADE0 (1,0,0,0) .data axes, passed by address (esc465)
 extern CVec4 g_40ADF0;                  // 0x0040ADF0 (0,1,0,0)
 extern CVec4 g_40AE00;                  // 0x0040AE00 (0,0,1,0)
-__declspec(align(16)) static const float kPartGravity[4] = { 0.0f, -20.0f, 0.0f, 0.0f };     // 0x0040A8A0
+extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) .data; defined in src/vehicle/C_vt_003B1108.cpp (esc487/esc489)
 static const float kPartVelDamp = 40.0f;            // 0x003EBF74
 static const float kPartDrag = 3.0f;                // 0x003EBF70
 static const float kPartSpinKeep = 0.98f;          // 0x003EBF78
@@ -1167,7 +1167,7 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     CVec4 P;
     P.v = TransformPoint(*CarField<CMatrix *>(body, 0xB8), mid).v;
     float mass = CarField<float>(body, 0xB4);
-    CVec4 g = *(const CVec4 *)kPartGravity * mass;
+    CVec4 g = g_gravity4 * mass;
     const CMatrix &carInv = CarField<CMatrix>(c, 0x70);
     CVec4 gl;
     gl.v = TransformDirection(carInv, g).v;

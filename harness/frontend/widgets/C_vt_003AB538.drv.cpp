@@ -154,17 +154,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 
 CB3Game g_game;
 void *volatile g_esc538b[] = { &g_game };
-// 0xD2020: this=ECX, pos=EAX; calls out and holds an aligned frame (realign16).
-// The real body (src, B3_MVP only: its harness build puts this/pos on the stack, mvploop94; p568 retest the same) is not built here.
-#ifndef B3_FINAL_DRAFTS
-void CB3MessageBoxComponent::Func_D2020(int pos)
-{
-    ALIGN_NEED();
-    g_sink[13] = pos;
-    g_sink[14] <<= (int)this;
-    g_clob();
-}
-#endif
+// 0xD2020: the real body is built from src since esc489 (its callees: C_vt_003AB538.callees.cpp).
 
 
 // Stand-ins for 0xD19F0: the save device / save game / FormatInt callees and their globals.
