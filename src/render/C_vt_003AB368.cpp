@@ -804,7 +804,7 @@ extern float g_bf438;                   // 0x0054F438 burst particle x speed, la
 extern float g_bf440;                   // 0x0054F440 particle y speed at y 1
 extern float g_bf480;                   // 0x0054F480 spawned particle x speed, low end
 
-// FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING esc477 1107 -> 1050: the burst loop IS 2x unrolled in ours too (mov ecx,2); its per-particle stores were in the wrong order: the game stores time first, then pos[0..3] (0x4C536..0x4C54A), and spills t to [esp+0x10] before vx to [esp+0x14] (t declared first); left there: the walked pointer's bias (game esi+0x2CC with -0x2C..+0x24 offsets, ours esi+0x2A4), the -15.7 fmul scheduled after the fade (game: before the next particle's stores), loop-head padding from the size difference; esc475 1223 -> 1107:`1/maxBoost` computed at the top (game divss at entry) and `rising` initialised there (mov byte [esp+0xf],0 before the first branch), m_ref re-read at each use (game reloads +0x68C 5 times), the slide position as a CVec2 copy (integer moves), the seen level loaded once into `prev` (one cmp feeds both the != and the signed < branch); left: the 20-particle burst loop is 2x unrolled and software-pipelined in the game (ecx counter from 2, t/vx spilled to [esp+0x10]/[esp+0x14]), ours keeps one iteration; MVP draft from the disassembly (mvploop35, completed
+// FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING esc485 1050 -> 987: PlayBoostGain/Loss stand-ins with this=EAX (harness/render/C_vt_003AB368.callees.cpp, were unresolved), the cue arms as a switch with case 2 first (0x4CC43 movzx; dec; je; dec; jne); esc477 1107 -> 1050: the burst loop IS 2x unrolled in ours too (mov ecx,2); its per-particle stores were in the wrong order: the game stores time first, then pos[0..3] (0x4C536..0x4C54A), and spills t to [esp+0x10] before vx to [esp+0x14] (t declared first); left there: the walked pointer's bias (game esi+0x2CC with -0x2C..+0x24 offsets, ours esi+0x2A4), the -15.7 fmul scheduled after the fade (game: before the next particle's stores), loop-head padding from the size difference; esc475 1223 -> 1107:`1/maxBoost` computed at the top (game divss at entry) and `rising` initialised there (mov byte [esp+0xf],0 before the first branch), m_ref re-read at each use (game reloads +0x68C 5 times), the slide position as a CVec2 copy (integer moves), the seen level loaded once into `prev` (one cmp feeds both the != and the signed < branch); left: the 20-particle burst loop is 2x unrolled and software-pipelined in the game (ecx counter from 2, t/vx spilled to [esp+0x10]/[esp+0x14]), ours keeps one iteration; MVP draft from the disassembly (mvploop35, completed
 // mvploop47; hk5_11: SinCosVec result read as a CVec4 copy `.v` right after the call, retslot agrees, 2190 -> 2187;
 // tried: hoisted `50 - u*125` before the call (2190, no change), CRandom pointer for the first Int (neutral);
 // suspect: ours is 340 insns vs the game's 719: the 20-particle burst loop and the front-particle loop are unrolled
@@ -866,18 +866,23 @@ void CB3HUDBoostBar::Animate(float dt)
         float prev = s[5];
         float t = dt + prev;
         s[5] = t;
-        if (flags[2] == 1) {
+        switch (flags[2]) {             // esc485: a switch (movzx; dec; je case 1; dec; jne, 0x4CC43), case 2 laid out first
+        case 2:
+            if (0.3f < t) {
+                if (prev <= 0.3f)
+                    g_sfx.PlayBoostGain();
+                if (s[5] < 0.70000005f) {
+                    float u = s[5] - 0.3f;
+                    CVec4 sc;
+                    sc.v = SinCosVec(u * 62.831856f).v;
+                    shake = (50.0f - u * 125.0f) * sc.x;
+                }
+            }
+            break;
+        case 1:
             if (prev <= 0.0f && 0.0f < t)
                 g_sfx.PlayBoostLoss();
-        } else if (flags[2] == 2 && 0.3f < t) {
-            if (prev <= 0.3f)
-                g_sfx.PlayBoostGain();
-            if (s[5] < 0.70000005f) {
-                float u = s[5] - 0.3f;
-                CVec4 sc;
-                sc.v = SinCosVec(u * 62.831856f).v;
-                shake = (50.0f - u * 125.0f) * sc.x;
-            }
+            break;
         }
     }
     flags[0] = g_game.IsShowingReplay() ? 0 : lb;

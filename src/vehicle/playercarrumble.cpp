@@ -3987,7 +3987,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
         Func_10ED30((CRecordTable *)g_64ACE8, car);
 }
 
-// FUNCTION: 0x00123000 Mvp_CrashParts_123000 (NONMATCHING MVP draft from the disassembly; car=ECX, dt on the stack; harness-visible since esc59: it used to cost 0x1202A0 its match, which was a module-size effect on 0x1202A0's own inlining, fixed there with Vec4Add; see that function)
+// FUNCTION: 0x00123000 Mvp_CrashParts_123000 (NONMATCHING MVP draft from the disassembly; esc485 850 -> 839: CCarView::Func_125CF0 real leaf (this=ESI) and g_trackAudio defined + escaped in harness/vehicle/playercarrumble.callees.cpp, conventions now all SAME; car=ECX, dt on the stack; harness-visible since esc59: it used to cost 0x1202A0 its match, which was a module-size effect on 0x1202A0's own inlining, fixed there with Vec4Add; see that function)
 // The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, CarMgrFind),
 // quadratic air drag on +0xF0, then one step (two half steps in the 0x4D4FFC/0x4D5070 modes with 0x5A3759 set):
 // damping of the spin/velocity, the settle test (slow, low spin, resting on wheels or on a face for more than

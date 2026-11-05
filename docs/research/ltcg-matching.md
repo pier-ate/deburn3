@@ -12640,3 +12640,44 @@ both `func` and `function` kinds. After the fixes: 10 C rows and 55 R rows, most
 - False R rows to expect: symbols.csv name collisions (0x13C10 is named `ToMatrix` but is CVec4::Length;
   0x11B10 GetQuat is our GetQuatPlain), and function-pointer targets (Draw2DSprite 0x1C1930 has no direct callers).
 
+## esc485: per-arm int->float conversions (float CSE before int CSE); callees lever in two more TUs (2026-11-06)
+
+Report build/reports/esc485.txt; scratch build/agent_esc485/ (t.py: TU build + per-function score deltas).
+
+1. **The game converts an int again in each arm; ours CSEs the conversion.** FeViewPassA 0x41480 computes
+   `(float)h2 / (float)w2` at the top (cvtsi2ss from EDI/ESI at 0x414CC/0x414D0), keeps the ints in ESI/EDI across
+   _ftol2 (0x415CA) and converts them again in the one-quad arm (0x416F7 edi, 0x41800 esi) and the two-quad arm
+   (0x419AF edi, 0x41AAA esi). Rec arrives in EBX. With named int locals `int w2 = gm->w / 2` used everywhere, our
+   build CSEs the first (float)w2/(float)h2 into stack slots ([esp+0xc], [esp+0x24]), the ints die, and the record
+   takes ESI/EDI (esc481: 917-940; rec in ESI; FeViewDrawPasses 0x42AD0 lost its MATCH). Steps (scores with the body
+   built, plain flags):
+   - body rewritten unrolled from the disassembly as if/else arms (draft had a loop form and the two-quad build on
+     both paths): 828, rec EDI;
+   - int-taking forceinline position helpers called with w2/h2: no change (832): inlining alone does not hide the
+     value from CSE;
+   - the helpers called with the int EXPRESSION again (`BlurOneQuadPos(one, BlurGmInt(0x4F8) / 2, ...)`): 815, the
+     ints now stay in callee-saved registers and the one-quad arm converts again; the two-quad helper still read
+     the top's spill because it had `float hw = (float)w, hh = (float)h` locals;
+   - a conversion at each use in the two-quad helper too (`(float)w`, `(float)h * 0.5f` per vertex): 785, rec EBX,
+     conv SAME; the top as `(float)(BlurGmInt(0x4FC) / 2) / (float)(BlurGmInt(0x4F8) / 2)` (h first, like the game's
+     load order).
+   Reading: VC's float CSE runs on expression trees before the int loads/divides are merged, so int expressions
+   written separately give separate conversions; the later int CSE (the loads stay valid across _ftol2 and the
+   stack-only vertex stores) merges them into one register. A named int local is one value from the start, and
+   then its conversion is CSE'd and spilled across the call.
+   FeViewDrawPasses then differed only by its `push ecx` alignment pad and the push ebx placement (score 17):
+   the old stand-in had ALIGN_NEED(). `CONV_ALIGN_NEED()` in FeViewPassA restored the MATCH (R7b: the callee is
+   NEED), and the guard and the driver stand-in were removed. Left at 785: the tap set-up's SSE schedule and
+   the slot assignment of the top locals (game [esp+0x10] ymid .. [esp+0x3c] the second tapX*9 copy).
+2. **Callee stand-ins (esc482's lever) in two more TUs: small gains.** C_vt_003AB368: CSfxPlayer::PlayBoostGain
+   0x140DF0 / PlayBoostLoss 0x140EF0 (this=EAX) in a new callees file. The first version read `this` again after the
+   opaque call and LTCG gave it ESI (conv DIFF, Animate 1050 -> 1146, Update 0x4D800 lost its MATCH); with `this`
+   read only before the call: SAME, Animate 1050 -> 1039. playercarrumble: Func_125CF0 (real leaf, ESI),
+   Func_104A90 (PIN_METHOD thiscall), BoxContactTriangles (10 stack args pinned, pointers escape), g_trackAudio
+   defined and escaped: 0x123000 850 -> 839, every other function unchanged (its callers already called these
+   with the standard shapes the opaque cdecl calls happen to share). The lever pays when the game callee takes
+   register args the opaque call cannot give (esc482's 25 callees); with standard-convention callees expect ~1%.
+3. **`movzx eax, byte; dec eax; je A; dec eax; jne end` = a switch.** Animate 0x4C390 at 0x4CC43: the boost-cue
+   arms were `if (flags[2] == 1) .. else if (flags[2] == 2 && ..)`; `switch (flags[2]) { case 2: ..; case 1: .. }`
+   with case 2 first (the game's fall-through body; case 1 is the forward `je` target): 1039 -> 987.
+

@@ -1,0 +1,74 @@
+esc485 report: callee stand-ins in vehicle/playercarrumble + render/C_vt_003AB368; FeViewPassA 0x41480 un-guarded
+(2026-11-06, about 105 tool calls)
+
+Result: 0 MATCH change, 1 body un-guarded (FeViewPassA, built everywhere, FeViewDrawPasses 0x42AD0 stays MATCH),
+3 NONMATCHING improved. progress.py --no-map run once per changed TU (render/water, render/C_vt_003AB368,
+vehicle/playercarrumble), compared per function with build/agent_esc485/progress_before.json: lost 0, gained 0
+(water 10/20, C_vt_003AB368 13/27, playercarrumble 33/58, same as before). The tree count went 3334 -> 3335 during the
+run; that change came from the other agent's work, not from these TUs.
+
+va | status | score before -> after | note
+0x41480 FeViewPassA            | NONMATCHING, UN-GUARDED | draft 940 (stand-in row 1710) -> 785 | rec=EBX, conv SAME; rewritten unrolled from the disassembly as if/else arms; per-arm int->float conversions (rule below); CONV_ALIGN_NEED keeps 0x42AD0's push-ecx pad
+0x42AD0 FeViewDrawPasses       | MATCH (kept)            | MATCH -> MATCH                       | with the real FeViewPassA it went to 19, then 17 (pad only), then MATCH with CONV_ALIGN_NEED
+0x4C390 CB3HUDBoostBar::Animate| NONMATCHING             | 1050 -> 987                          | PlayBoostGain/Loss stand-ins (1050 -> 1039); the cue arms as a switch with case 2 first (-> 987)
+0x123000 Mvp_CrashParts_123000 | NONMATCHING             | 850 -> 839                           | Func_125CF0 real leaf (ESI), g_trackAudio defined + escaped; all conv lines SAME
+other NONMATCHING in the 3 TUs | unchanged               | e.g. 0x109EA0 187, 0x117870 1525, 0x122D00 187, 0x123790 113, 0x41EC0 877 | the new stand-ins did not change them
+
+Stand-ins added
+  harness/render/C_vt_003AB368.callees.cpp (new):
+    0x140DF0 CSfxPlayer::PlayBoostGain  this=EAX (reads m_channelA (+0x78) only BEFORE the opaque call; reading it
+             after the call gave ESI, conv DIFF, Animate 1146 and Update 0x4D800 lost its MATCH) -> conv SAME
+    0x140EF0 CSfxPlayer::PlayBoostLoss  this=EAX, same shape, its own sink global
+  harness/render/C_vt_003AB368.bfdata.nogl.cpp (new): g_bf3EC/3F4/420/438/440/480/4A0 (0x54F3EC..0x54F4A0) defined
+    native (were unresolved data); no score effect.
+  harness/vehicle/playercarrumble.callees.cpp (new):
+    0x125CF0 CCarView::Func_125CF0      this=ESI, flag stack, ret 4, LEAF: copy of the real body (src/traffic/C_vt_003B1188.cpp)
+    0x104A90 CPlayerCar::Func_104A90    thiscall this=ECX, arg stack, ret 4: PIN_METHOD + CONV_STACK, opaque
+    0x107950 BoxContactTriangles        10 stack args, caller-pop: all CONV_STACK, every pointer escapes, opaque
+    0x40F270 g_trackAudio               defined + escaped (AddCarAlarm's this is pushed)
+  Removed: the FeViewPassA stand-in in harness/render/water.drv.cpp (the real body is built now).
+
+Behaviour fixes (XBE addresses)
+  - FeViewPassA 0x41480 (now built in the final link): the draft built the two-quad vertices on the one-quad path too;
+    the game's builds are if/else arms (je 0x41856 at 0x415DD; the one-quad arm jumps to the shared tail 0x41D2D).
+    It is fixed, with no visible effect (the extra vertices were not drawn). The pixel-shader constants are a local
+    array now (stored per call at 0x41D51..0x41DA3), not a static, with the same values (0.25/0.5/0.66/0.75 checked at
+    0x3B1730/0x3B1684/0x3B1E58/0x3A55F8). The draw test is `if (oneQuad) one else two` (0x41E2A..0x41E65), as before.
+  - Checked against the disassembly, no bug found: the tap/offset constants (3.0 0x3B1698, 2.0 0x3B1688, 0.05 0x3A69BC,
+    255 0x3B16C4) and the tapX*9 copy used for the y taps (0x4150C, [esp+0x3c]: the game uses o1*3, not p1*3, for
+    the y taps).
+  - Animate 0x4C390: the if/else-if -> switch change does not change behaviour.
+
+Merge items: none. No shared header changed. (The g_screenWidth/g_safeArea* externs in src/render/water.cpp moved
+  above FeViewPassA; the names and addresses are the same.)
+
+New rules
+  - docs/RULES.md (esc485) + ltcg-matching.md "esc485": when the game converts an int again in each if/else arm (int kept
+    in ESI/EDI across a call) and ours CSEs the first (float)i into a stack slot, write the int expression again at each
+    conversion (no named int local; an int argument of a forceinline helper) and convert at each use (no float local).
+    VC's float CSE then sees different expressions, and the later int CSE still merges the loads into one callee-saved
+    register. FeViewPassA: rec ESI/EDI -> EBX.
+  - `movzx; dec; je; dec; jne` on a byte = a switch; write first the case the game lays out first (Animate 0x4CC43).
+  - The callees lever with standard-convention callees (thiscall/cdecl/stack) gains ~1%. It pays when the game
+    callees take register args (esc482).
+
+Permuter candidates
+  - 0x41480 FeViewPassA (785): convention right; what is left is the SSE schedule and slot assignment of the top
+    locals.
+  - 0x123790 (113), 0x122D00 (187), 0x109EA0 (187): unchanged by the stand-ins; already candidates.
+  - 0x4C390 Animate (987): what is left is the particle-loop base bias (game esi+0x2CC) and the loop-head padding.
+
+Split corrections: none. Proposed symbols.csv rows: none (every address touched is already named).
+
+Exact list of files changed
+  src/render/water.cpp                      FeViewPassA rewritten + guard removed; BlurOneQuadPos/BlurTwoQuadPos helpers;
+                                            safe-area externs moved up; comments/annotation updated
+  harness/render/water.drv.cpp              FeViewPassA stand-in removed (comment left)
+  src/render/C_vt_003AB368.cpp              Animate cue arms as a switch; annotation note
+  src/vehicle/playercarrumble.cpp           annotation note on 0x123000 only
+  harness/render/C_vt_003AB368.callees.cpp  (new)
+  harness/render/C_vt_003AB368.bfdata.nogl.cpp (new)
+  harness/vehicle/playercarrumble.callees.cpp  (new)
+  docs/RULES.md                             esc485 bullet only
+  docs/research/ltcg-matching.md            esc485 section only
+  (progress.py --no-map also updated build/progress.json; scratch in build/agent_esc485/)

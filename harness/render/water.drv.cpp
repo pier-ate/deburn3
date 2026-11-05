@@ -45,24 +45,8 @@ void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data)  
     g_fp();
 }
 
-// 0x41480 (record in EBX) and 0x41EC0 (record in ESI)
-// The 3D passes keep aligned locals (they use SSE vectors), which puts their callers in
-// stack-alignment mode (dead push ecx/pop ecx).
-#ifndef B3_FINAL_DRAFTS
-void FeViewPassA(CFeViewRecord *rec)
-{
-    __asm { xor esi, esi }
-    __asm { xor edi, edi }
-    ALIGN_NEED();
-    CVec4 aligned;
-    aligned.v = _mm_setzero_ps();
-    g_fp();
-    g_sink = (int)rec;
-    g_sink += rec->m_2C;
-    g_sinkP = &aligned;
-}
-#endif
-// FeViewPassB 0x41EC0 is the real function (src/render/water.cpp).
+// FeViewPassA 0x41480 (record in EBX) and FeViewPassB 0x41EC0 (record in ESI) are the real functions
+// (src/render/water.cpp; esc485 removed the FeViewPassA stand-in: the body is built everywhere now).
 
 // 0x2F330 BeginView (radialblur TU): this=EAX, view=ECX.
 static int g_beginSink;
