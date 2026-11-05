@@ -1817,7 +1817,7 @@ struct __declspec(align(16)) SFlowProximity
     CFlowEntry *entry;              // +0x30
 };
 
-// FUNCTION: 0x001645a0 (NONMATCHING: 44 lines; the game falls through into the table fill after the kind tests (ours places the clear branch first, so the entry walk is based at +0x50 not at m_car), loads the entry count after the n>0 test, and orders two loads in the write-back; tried (mvploop77): negated test, inline helper, continue, walked table pointer, pointer- vs index-based pair loop (pointers: 154 -> 44), count hoisted inside an n>0 guard, write-back through a pointer / no local; esc367: score now 104, the same at b2727769 (mvploop77) under the current harness: the 154/44 figures above are diff-line counts, not scores)
+// FUNCTION: 0x001645a0 (NONMATCHING esc505 104 -> 90: the pair loop's bound is `j < m_numEntries` itself (FlowSegDist is a real body that writes only its out params, so LICM hoists the load after the n>0 test like the game; a `total` local read it before); esc505 also tried: if/else swapped, a switch on the kind (97), n++ in the fill (161), write-back without the `e` local (181, the entry is reloaded per store); old note: the game falls through into the table fill after the kind tests (ours places the clear branch first, so the entry walk is based at +0x50 not at m_car), loads the entry count after the n>0 test, and orders two loads in the write-back; tried (mvploop77): negated test, inline helper, continue, walked table pointer, pointer- vs index-based pair loop (pointers: 154 -> 44), count hoisted inside an n>0 guard, write-back through a pointer / no local; esc367: score now 104, the same at b2727769 (mvploop77) under the current harness: the 154/44 figures above are diff-line counts, not scores)
 // Near misses between the record's cars (this=EAX): for every pair of racing cars (kind 1..4) the
 // closest approach along their relative velocity; when it comes within the sum of the two squared
 // sphere radii, each car keeps the closest partner. Results go to the entries (+0x50 closeness,
@@ -1831,7 +1831,11 @@ void CFlowRecord::Func_1645A0()
         CFlowEntry *e = &m_entries[i];
         char *car = (char *)e->m_car;
         char kind = car[0x215];
-        if (kind == 1 || kind == 2 || kind == 3 || kind == 4) {
+        if (kind != 1 && kind != 2 && kind != 3 && kind != 4) {
+            FLOWENT_F(e, 0x50) = 0.0f;
+            FLOWENT_F(e, 0x54) = 0.0f;
+            *(CFlowEntry **)((char *)e + 0x44) = 0;
+        } else {
             SFlowProximity *p = &prox[n];
             p->vel = *(const CVec4 *)(car + 0xB0);
             p->pos = *(const CVec4 *)(*(char **)(car + 0x204) + 0x30);
@@ -1841,16 +1845,11 @@ void CFlowRecord::Func_1645A0()
             p->other = 0;
             p->entry = e;
             n++;
-        } else {
-            FLOWENT_F(e, 0x50) = 0.0f;
-            FLOWENT_F(e, 0x54) = 0.0f;
-            *(CFlowEntry **)((char *)e + 0x44) = 0;
         }
     }
-    int total = m_numEntries;
     for (int i = 0; i < n; i++) {
         SFlowProximity *a = &prox[i];
-        for (int j = i + 1; j < total; j++) {
+        for (int j = i + 1; j < m_numEntries; j++) {
             SFlowProximity *b = &prox[j];
             float t;
             float dist;

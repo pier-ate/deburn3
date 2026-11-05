@@ -1,0 +1,45 @@
+esc505 report: eight 100-106 near-misses re-attacked with the esc470-esc504 levers
+
+va | status | score before -> after | attempts | lever / note
+0x1A6A30 FlushLink (world/trafficmodels) | NONMATCHING | 101 -> 7 | ~16 | The mask reads the type through a second access path (`sch->events[i].type`; c0 = ev->type), so VC keeps two byte loads like the game (101 -> 13). The ParamAt 0x19E160 stand-in now clobbers EAX, as the game body does (dec eax at 0x19E1AA): 13 -> 7. Left: add operand order `events + off` and `[eax+ecx+0x110]` vs ours `[ecx+eax+0x110]`. 8 further spellings all stayed at 7.
+0x1A8640 UpdateTrailerPosition (traffic/traffic_003) | NONMATCHING | 103 -> 103 | 1 | unresaudit: clean. xmmclobber: the Follow stand-in writes MORE than the game, with no live register (neutral by esc416). The rest is the CONV_EXPOSE(m) reloads plus an ESI/EBX swap. Not attempted further.
+0x1645A0 Func_1645A0 (race/race_001) | NONMATCHING | 104 -> 90 | 8 | Pair-loop bound written as `j < m_numEntries` (FlowSegDist is a real body, so LICM hoists the load after the n>0 test like the game). Left: the kind-test layout (the game falls into the fill, the clear goes last; the walk is based at m_car) and the write-back load order. Tried: if/else swapped (no change), switch (97), n++ in the fill (161), write-back without the e local (181).
+0x164AD0 FlowQueryCb (race/race_001) | NONMATCHING | 105 -> 105 | 4 | An inline FlowIsRacer(car) helper per guard still hoists the one kind load (129); the kind tests written out inline in both guards scored 183. Reverted. The out-of-line Length 0x13C10 is already called (conv SAME).
+0x1C35B0 FeDrawAnchoredRect (cg1/render2d/render2d_005) | NONMATCHING | 105 -> 105 | 1 | callset: 0 hits; conv SAME. Register roles only (ctx EDI vs ESI). Not attempted further. Note: the attempt log's 83 (`base++` form) is behaviour-equivalent (base is unused when cols <= 0), but that score predates the current harness.
+0x2AF10 SyncSnapshotToSession (gamemodes/gamemodes_013) | NONMATCHING | 108 -> 108 | 3 | a/b int locals in the indexed form (store order a,b,changed,flag and a,b,flag,changed; int vs long i): 123/128/123. Not kept.
+0x13D10 CQuat::ToMatrix (app/app_001) | NONMATCHING | 100 -> 100 | 0 | The source computation order already equals the game's. The register allocator re-reads s.z/s.y from memory (15 earlier variants). Not attempted.
+0x7B970 OpenClassMenu7B970 (frontend/screens/screens_015) | NONMATCHING | 101 -> 33 | 6 | Driver stand-ins only. Refresh 0xD3AF0: a second value live across the clobber call, so this lands in EDI (conv SAME), 101 -> 35. SetText 0xC9240: style stored before this (style=EAX, this=ECX, conv SAME), 35 -> 33. Left: AnyComboHeld 0x17B70 takes this in EDX in the game (ours EAX), the item flag store order (source order does not move it), and the Setup list/items push order.
+
+Matched 0 / attempted 8 / assigned 8. MATCH counts per changed TU: trafficmodels 45 -> 45, race_001 30 -> 30, screens_015 0 -> 0 (progress.py rebuilt each TU: 0 cached, no ERROR). RunLink 0x1A6070, the other ParamAt caller, stays at 246, the same as scores.tsv.
+
+Behaviour fixes: none (no behaviour bug found).
+
+New rules (RULES.md bullet esc505 + ltcg-matching.md section "esc505"):
+- When the game reads one field twice and ours loads it once, the two reads use different access paths in the source. VC's CSE compares expression trees, not addresses (0x1A6A30).
+- A float-returning register leaf whose game body writes EAX needs `__asm { xor eax, eax }` in its stand-in. leafclob.h has no CLOB_EAX, and xmmclobber --gp checks only ECX/EDX (0x19E160 / 0x1A6A30).
+- A bound the game loads once after the outer guard is the member written in the inner condition, when the loop calls a real body (0x1645A0).
+- Fix callee DIFF(regs) in the driver before reading register differences in the body. EDI = a second value live across the stand-in's call; EAX = the param stored first (0x7B970).
+
+Split corrections: none.
+
+Merge items:
+- harness/world/trafficmodels.standins.cpp: the ParamAt stand-in clobbers EAX. Only this TU's harness uses it.
+- Suggestion: add CLOB_EAX() to harness/common/leafclob.h (not done: shared header; the inline asm works locally).
+- Suggestion: extend tools/xmmclobber.py --gp to EAX for float/void-returning callees.
+
+Proposed symbols.csv rows: none (no new addresses).
+
+Permuter candidates: 0x1A6A30 (7: operand order only), 0x7B970 (33, after the AnyComboHeld EDX stand-in), 0x1645A0 (90).
+
+Leads for the next round:
+- 0x7B970: give the AnyComboHeld stand-in this=EDX (the game forwards EDX to GetPads 0x17BB0; esc359 found the real game_002 body neutral, but that was before the Refresh fix).
+- 0x2AF10: the game keeps a/b in EDI/EBP and walks only the session pointers. esc385's walker form needs the EBX zero register removed.
+
+Files changed:
+- src/world/trafficmodels.cpp (FlushLink 0x1A6A30 body + note)
+- harness/world/trafficmodels.standins.cpp (ParamAt stand-in EAX clobber)
+- src/race/race_001.cpp (Func_1645A0 0x1645A0 bound + note; FlowQueryCb tried and reverted to the original text)
+- src/frontend/screens/screens_015.cpp (0x7B970 note only)
+- harness/frontend/screens/screens_015.drv.cpp (Refresh and SetText stand-ins)
+- docs/RULES.md (esc505 bullet)
+- docs/research/ltcg-matching.md (section esc505)

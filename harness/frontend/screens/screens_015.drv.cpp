@@ -61,7 +61,9 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
-    g_feSink[3] = style + (int)this;
+    // esc505: style stored first takes EAX, this ECX (the game's `mov eax,0xe; mov ecx,obj` before the call)
+    g_feSink[3] = style;
+    g_feSink[2] = (int)this;
     g_clob();
     g_feSink[4] = (int)text;
     return true;
@@ -90,9 +92,12 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 // 0xD3AF0: this=EDI.
 bool C_vt_003AB4A0::Refresh()
 {
+    // esc505: a second value live across the call takes ESI, so this lands in EDI like the game (esc482 recipe)
+    int keep = g_feSink[5];
     g_feSink[6] = (int)this;            // esc359: this live across the call (was on the stack, ret 4; game EDI)
     g_clob();
-    g_feSink[7] = (int)m_0c;
+    g_feSink[7] = (int)m_0c + keep;
+    g_feSink[5] = keep;
     return true;
 }
 

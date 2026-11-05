@@ -88,6 +88,9 @@ float CDistancePath::ParamAt(float distance) const
     // esc346: the game's body is a leaf writing XMM0-2/ECX/EDX only (tools/xmmclobber.py); the g_fp2() clobber
     // made RunLink 0x1A6070 spill the float the game keeps in XMM3 across the call
     CLOB_XMM1(); CLOB_XMM2(); CLOB_ECX(); CLOB_EDX();
+    // esc505: the game's body also counts down in EAX (dec eax at 0x19E1AA); without this FlushLink 0x1A6A30
+    // kept the path in EAX across the call where the game reloads it from its slot
+    __asm { xor eax, eax }
     return g_sf2;
 }
 

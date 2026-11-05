@@ -13444,3 +13444,43 @@ progress_before.json; sp.sh: the CSoundParams sample). 1 MATCH gained (0x156300)
   `dec eax`. The jump tables have five equal entries in all of them; the cause is still open (0x871D0's 43 is that
   4-byte difference plus the jump offsets after it).
 
+## esc505: two loads of one field the game does not CSE; LICM of a bound behind a real body; stand-in register roles
+
+Re-attack of eight 100-106 near-misses with this week's levers (0x1A6A30, 0x1A8640, 0x1645A0, 0x164AD0, 0x1C35B0,
+0x2AF10, 0x13D10, 0x7B970). Three moved, no MATCH changed (trafficmodels 45, race_001 30, screens_015 0 before and
+after).
+
+- **The game reads one byte field twice (`cmp byte [esi+0x18],4` and `movzx edi,byte [esi+0x18]`) where ours loads
+  it once into AL:** the two reads go through DIFFERENT ACCESS PATHS in the source. FlushLink 0x1A6A30:
+  `CLinkEvent *ev = &sch->events[i]; int c0 = ev->type; int mask = ((sch->events[i].type != 4) - 1) & 0xB;`. VC's
+  CSE works on the expression tree, so `sch->events[i].type` does not merge with `ev->type`, although both
+  compile to the same `[esi+0x18]`. 101 -> 13. Forms that did not work: mask written inside the argument list (85),
+  a `tm` local, a `for` loop, a ternary (all 99-143). This is the opposite of esc485/esc503, where the compiler CSEs
+  across spellings of an int value. Here the spellings differ in the address expression, before value numbering.
+- **A stand-in for a float-returning register leaf must clobber EAX when the game's body writes it.** CDistancePath::
+  ParamAt 0x19E160 (this=EAX, result XMM0) counts down in EAX (`dec eax` at 0x19E1AA). Our stand-in wrote only
+  XMM1/2, ECX and EDX, so FlushLink kept the path pointer in EAX across the call, where the game reloads it from its
+  slot (`mov eax,[esp+0x24]` after the call). `__asm { xor eax, eax }` in the stand-in: 13 -> 7. leafclob.h has no
+  CLOB_EAX because EAX is usually the return value; for a float return it is a plain caller-saved register.
+  xmmclobber.py's `--gp` mode covers only ECX/EDX, so check the game body for EAX writes yourself. RunLink 0x1A6070
+  (the other caller) stays at 246.
+- **A loop bound the game loads once after the outer guard = the member itself in the inner condition**, not a
+  local read before the loop. LTCG knows the real FlowSegDist body writes only its out params, so LICM hoists
+  `m_numEntries` to the preheader of the pair loop (game: `mov ecx,[ebx+0x1030]; mov [esp+0x28],ecx` after `test
+  edi,edi; jle`). Func_1645A0 0x1645A0 `j < m_numEntries`: 104 -> 90. The same hoist does not happen when the
+  callee is an opaque stand-in: check that the callee is a real body before you try it.
+- **Stand-in register roles from the caller's side (esc482 recipes, applied to a driver):**
+  - **EDI.** Refresh 0xD3AF0 takes this in EDI in the game. A stand-in that keeps only `this` live across its
+    clobber call gets ESI. Add a second value live across the call (`int keep = g_feSink[5]; ... g_feSink[7] =
+    m_0c + keep;`): it takes ESI and `this` lands in EDI.
+  - **EAX/ECX.** In SetText 0xC9240, storing `style` alone first gives it EAX and `this` ECX. `style + (int)this`
+    gave the reverse. A shift count put style on the stack (41).
+  - **Result.** OpenClassMenu7B970 0x7B970 went 101 -> 33 with no source change: the screen copy from EAX into
+    ESI and the EDI-held constant 3 that the old note blamed on the body came from the Refresh stand-in.
+  - **Lesson.** When conv lists DIFF(regs) on a callee, fix it before you read the body's register differences.
+- **Ties recorded (no lever found):** FlowQueryCb 0x164AD0 (the game reads the kind byte in each guard; an inline
+  `FlowIsRacer(car)` helper still hoists the one load: 129 vs 105). SyncSnapshotToSession 0x2AF10 (a/b int locals
+  in the indexed form: 123-128 vs 108). ToMatrix 0x13D10 and FeDrawAnchoredRect 0x1C35B0: register allocation
+  only, with the source order equal to the game's computation order. Store order of adjacent byte flags in 0x7B970
+  does not follow source order.
+
