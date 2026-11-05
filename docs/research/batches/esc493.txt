@@ -1,0 +1,64 @@
+esc493 report: operator*=(CVec4) 0x328B0 convention, render_006 D3D fixes (gameplay/render)
+
+Counts: 0 MATCH; 2 functions improved (0x123FD0, 0x367C0); 3 TUs changed. No MATCH lost: each changed TU re-scored with
+tools/harness.py (build/agent_esc493/t.py) after the last edit, against build/agent_esc493/progress_before.json:
+vehicle/playercarrumble 33/58 -> 33/58 (every other score identical to an A/B build without the new helper),
+render/render_006 5/11 -> 5/11, render/skids 9/10 -> 9/10. render_022 (another 0x328B0 caller) unchanged at 2/3, 419.
+progress.py was not run (a whole-tree run was in progress); the coordinator's landing run will refresh progress.json.
+
+== Table ==
+va | status | score before -> after | note
+0x123FD0 CVehicle::Func_123FD0 (vehicle/playercarrumble) | NONMATCHING | 1134 -> 1119 | operator*=(CVec4) 0x328B0 now has the game's convention in this harness (aligned frame, operand pushed, ret 4), so the debris-scale argument is the game's push per arm (0x124774..0x124782) from the existing if/else. Left: this in ESI vs the game's EBX (217 regalloc rows), frame 0x314 vs 0x2e4
+0x328B0 CVec4::operator*=(const CVec4 &) (render/render_005) | MATCH (unchanged) | - | its COMDAT copy in the playercarrumble harness: EDX/caller-pop/no realign -> the game's form (opscan: ret 4, 2 sites)
+0x367C0 DrawLightTrails (render/render_006) | NONMATCHING | 559 -> 551 | SetVertexData4f register D3DVSDE_POSITION (header 0x101A00, as the game at 0x372B6/0x3737E/0x37446/0x37532), not D3DVSDE_VERTEX (d3d8ltcg: 0x101518). Left: stack slots / loop-head padding (esc492)
+0x3BA10 (render/skids) | NONMATCHING | 221 -> 221 | same register fix (game 0x3BE5C/0x3BF1F write 0x101A00); the shared stand-in maps VERTEX to 0, so no score change in this harness, but the source is now right for the real library / final link
+render_006 D3D_DestroyResource decl | done | no change | `void *` -> `D3DResource *` (cast at the call), as render2d_006 and radialblur; the render_006 driver stand-in changed to match
+0x32DC0 SetupFlareA (render/render_006) | not changed | 20 | looked at (task 3): two rows, ProjY's operand order (game keeps 1/r.z live and loads r.y into xmm2) and the movaps [esi] hoist; esc298 already tried every source order; a scheduler tie
+task 3 other rows | not attempted | - | callset.py --tu render/: 2 rows, both known false positives (0x3FA20 alias, 0x40B90 real-library harness note). The lowest render scores (0x2EBE0 6, 0x48800 8, 0x485F0 12, 0x17F7E0 16) are documented scheduler ties
+
+== Behaviour fixes ==
+- 0x367C0 DrawLightTrails and 0x3BA10 skids: D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, ...) -> (D3DVSDE_POSITION, ...).
+  The game writes push header 0x101A00 (NV097_SET_VERTEX_DATA4F_M, slot 0) at 0x372B6, 0x3737E, 0x37446, 0x37532 and
+  0x3BE5C, 0x3BF1F; with d3d8ltcg.lib our VERTEX calls wrote 0x101518 (NV097_SET_VERTEX4F). On NV2A both end the vertex,
+  so this is probably not visible, but it is a different push-buffer command (the PC port's D3D12 layer should treat
+  register 0 as the position).
+
+== New rules (RULES.md bullet esc493; ltcg-matching.md section "esc493") ==
+1. A header-inline COMDAT copy whose convention is DIFF in one TU's harness and SAME elsewhere: add a second caller shaped
+   like another game site (`#pragma inline_depth(0)` + exported noinline helper) before touching the header.
+   Evidence: 0x328B0 in playercarrumble (only harness copy out of 563 out-of-line CVec4 *=/-=/+= copies without ret 4;
+   524 of the good copies are single-site too); 0x123FD0 1134 -> 1119, nothing else moved. Scratch harnesses
+   (build/agent_esc493/exp1-3.cpp) show it is not the single site, the select/if-else, a discarded result or the
+   caller's `__asm` (CONV_STACK_THIS form); the actual trigger inside playercarrumble is still unknown.
+2. SetVertexData4f header 0x101A00 = register 0 (D3DVSDE_POSITION); d3d8ltcg writes 0x101518 for D3DVSDE_VERTEX. The shared
+   stand-in in harness/render/d3d.standins.cpp maps VERTEX to 0, which hides the difference in stand-in harnesses.
+
+== Split corrections ==
+None.
+
+== Merge items ==
+- harness/render/d3d.standins.cpp (shared): COMMENT ONLY above SetVertexData4f's VERTEX mapping (says the library writes
+  0x101518 for VERTEX and the game uses POSITION). Code unchanged on purpose: the pinned out-of-line copy is in every
+  includer's DLL, so a body change could shift inline budgets. A behaviour-faithful body (VERTEX -> 0x1518) is safe
+  only after re-scoring every includer; no src file passes VERTEX any more.
+- harness/vehicle/playercarrumble.callees.cpp (TU-local): new exported HarnessDebrisScale (second caller of 0x328B0).
+- harness/render/render_006.drv.cpp (TU-local): D3D_DestroyResource stand-in takes D3DResource *.
+- include/core/vec4.h: not changed (the convention problem was the harness context, not the header).
+
+== Proposed symbols.csv rows ==
+None new.
+
+== Permuter candidates ==
+- 0x367C0 (551): stack slots only (both pools' inlined DrawTrailRing copies share slots in the game).
+- 0x32DC0 (20): two-row scheduler tie (ProjY operand order + one movaps hoist).
+
+== Files changed ==
+src/render/render_006.cpp            (D3D_DestroyResource decl + cast; four SetVertexData4f calls use D3DVSDE_POSITION; 0x367C0 annotation)
+src/render/skids.cpp                 (two SetVertexData4f calls use D3DVSDE_POSITION)
+src/vehicle/playercarrumble.cpp      (0x123FD0 annotation only)
+harness/render/render_006.drv.cpp    (D3D_DestroyResource stand-in signature)
+harness/render/d3d.standins.cpp      (comment only)
+harness/vehicle/playercarrumble.callees.cpp (HarnessDebrisScale second caller of 0x328B0)
+docs/RULES.md                        (esc493 bullet, appended)
+docs/research/ltcg-matching.md       (section "esc493", appended)
+Scratch: build/agent_esc493/ (t.py, st.py, callers.py, hdis.py, opscan.py + opscan.txt, exp1-3.cpp and logs, TU logs, progress_before.json)

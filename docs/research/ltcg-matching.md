@@ -12941,3 +12941,32 @@ Report build/reports/esc492.txt; scratch build/agent_esc492/ (t.py: TU build + p
    COMDAT copy of the vec4.h inline takes it in EDX, caller-pop. Fix the convention first (every harness that calls
    the out-of-line operator*= gets the same wrong shape).
 
+## esc493: a second caller fixes a one-TU COMDAT convention; SetVertexData4f register 0 (2026-11-06)
+
+Report build/reports/esc493.txt; scratch build/agent_esc493/ (t.py: TU build + per-function scores; opscan.py: the
+convention of every out-of-line CVec4 compound-operator copy in every harness build; exp1-3.cpp: scratch harnesses).
+
+1. **CVec4::operator*=(const CVec4 &) 0x328B0 in playercarrumble.** The game's copy is `push ebp; mov ebp,esp;
+   and esp,-16; sub esp,0xc`, this=ECX, return slot=EAX, operand pushed, ret 4 (convprobe: 7 sites in 0x34130 x4,
+   0x459C0, 0x123FD0, 0x12FA40). opscan.py over every harness build: 563 out-of-line `*=`/`-=`/`+=`(CVec4) copies,
+   562 with the game's shape (ret 4), 524 of those with one call site; only playercarrumble's (one site, in
+   0x123FD0) took the operand in EDX, caller-pop, no realign. render_007, render_022 and physics_002 (the other game
+   callers' TUs) already had the game's form. What did not reproduce the EDX form in a scratch harness: one call site,
+   a select or if/else between two global operands, the result discarded, the call in a function with `__asm mov eax,
+   this` (CONV_STACK_THIS's form), -inlT57 /FORCE:UNRESOLVED (the last test inlined the operator, inconclusive). The
+   trigger inside playercarrumble is still unknown. **Fix:** a second caller in the harness, shaped like
+   SpawnDebrisPiece's site (0x12FD6D, `push 0x40AF40`): `#pragma inline_depth(0)` + an exported noinline
+   `HarnessDebrisScale(CVec4 *v) { *v *= g_debrisScaleA; }` in harness/vehicle/playercarrumble.callees.cpp. The copy
+   flips to the game's form, and 0x123FD0's debris scale is the game's `je; push B; jmp; push A; call` per arm
+   (0x124774..0x124782) from the existing if/else: 1134 -> 1119. Every other playercarrumble score is unchanged
+   (A/B with the helper behind a define), 33/58 MATCH kept. Use: when conv says DIFF for a header-inline COMDAT in one
+   TU and SAME in the others, add a driver caller shaped like another game site before touching the header.
+2. **D3DDevice_SetVertexData4f(D3DVSDE_VERTEX) is header 0x101518 in d3d8ltcg.lib** (NV097_SET_VERTEX4F); the game's
+   light trails (0x372B6, 0x3737E, 0x37446, 0x37532) and skid quads (0x3BE5C, 0x3BF1F) write 0x101A00, the
+   SET_VERTEX_DATA4F_M slot 0 header: the source passes register 0 (D3DVSDE_POSITION). render_006 links the real
+   library, so its four calls cost 4 operand rows (esc492's "unknown 0x1518"): 0x367C0 559 -> 551. skids uses
+   harness/render/d3d.standins.cpp, whose SetVertexData4f maps VERTEX to 0 (not the library's behaviour; left as it is,
+   with a comment, so no includer's code changes): same 221 either way. Both sources now say D3DVSDE_POSITION.
+3. render_006's `D3D_DestroyResource(void *)` is now `D3DResource *` like render2d_006 and radialblur (esc491's one
+   declaration per symbol; cast at the call): no score change.
+

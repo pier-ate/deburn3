@@ -266,11 +266,11 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
             D3DCOLOR colour = D3DCOLOR_ARGB(c3, c1, c2, c0);   // byte order as in the game
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, colour);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, (float)j, 0.0f);
-            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, left.x, left.y, left.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,left.x, left.y, left.z, 1.0f);
             CVec4 right = Vec4Add(pos, offset);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, colour);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, (float)j, 1.0f);
-            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, right.x, right.y, right.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,right.x, right.y, right.z, 1.0f);
         }
         D3DDevice_End();
     }

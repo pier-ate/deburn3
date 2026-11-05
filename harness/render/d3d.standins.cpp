@@ -225,6 +225,9 @@ __forceinline void WINAPI D3DDevice_SetVertexData4f(INT reg, float a, float b, f
 {
     D3DDeviceState *dev = DEV;
     DWORD *p = D3D_ReservePush(dev);
+    // esc493: NOT the library's behaviour for D3DVSDE_VERTEX (-1): d3d8ltcg.lib writes NV097_SET_VERTEX4F
+    // (header 0x101518) for it. The game's trail/skid quads pass D3DVSDE_POSITION (0x101A00 at 0x372B6,
+    // 0x3BE5C); write that in the source. Left as is so no includer's code size changes.
     if (reg == D3DVSDE_VERTEX)
         reg = 0;
     p[0] = (4 << 18) | (0x1A00 + reg * 16); // NV097_SET_VERTEX_DATA4F_M

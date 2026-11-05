@@ -267,7 +267,7 @@ extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
 extern CTexture *g_rwXbStageTexture1;   // 0x0075DB74
 extern float g_worldTime;               // 0x0060EA20 (debug/entitymgr.h)
 extern void *g_pD3DDevice;              // 0x0035FB48
-void D3D_DestroyResource(void *res);    // 0x0034C750 (resource in EDI)
+void D3D_DestroyResource(D3DResource *res);    // 0x0034C750 (resource in EDI)
 
 // One ghost of the flare (0x18 bytes at 0x386A70): position along the sun axis, size, rgb scale, uv set.
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
@@ -397,7 +397,7 @@ void FlushFlareC()
         unsigned int cnt = *r2 - 0x80000;
         *r2 = cnt;
         if ((cnt & 0x78ffff) == 0)
-            D3D_DestroyResource(r2);
+            D3D_DestroyResource((D3DResource *)r2);
     }
     *(unsigned int *)(dev + 0xf98) = 0;
 }
@@ -718,18 +718,20 @@ static __forceinline void DrawTrailRing(const CTrailRing &ring, float life, int 
             // (esc492): as a plain bool parameter the history search above stops being unrolled x8 (1320).
             if (big)
                 c = TrailVec4Div(c, 128.0f);
+            // esc493: register 0 (D3DVSDE_POSITION), not D3DVSDE_VERTEX: the game's push header is 0x101A00
+            // (NV097_SET_VERTEX_DATA4F_M slot 0, 0x372B6); d3d8ltcg writes 0x101518 (SET_VERTEX4F) for VERTEX.
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv0.x, uv0.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, v0.x, v0.y, v0.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v0.x, v0.y, v0.z, 1.0f);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv1.x, uv1.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, v1.x, v1.y, v1.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v1.x, v1.y, v1.z, 1.0f);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv2.x, uv2.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, v2.x, v2.y, v2.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v2.x, v2.y, v2.z, 1.0f);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, uv3.x, uv3.y);
-            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, v3.x, v3.y, v3.z, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v3.x, v3.y, v3.z, 1.0f);
         }
     }
 }
@@ -744,7 +746,7 @@ static __forceinline D3DCOLOR TrailPackColour(float a, const CVec4 &c)
     return ((ia & 0xFF) << 24) | ((ir & 0xFF) << 16) | ((ig & 0xFF) << 8) | (ib & 0xFF);
 }
 
-// FUNCTION: 0x000367c0 DrawLightTrails (NONMATCHING score 559 (esc492; esc488 776, from 2900): only stack slots and loop-head padding are left, frame 0x234 vs the game's 0x204: the game gives both pools' DrawTrailRing copies the same slots, ours lays them out separately; esc492: ring.life copied to a local before the colour (776 -> 640), k255 stored x first, MaxF before the x store (603), the big pool's dead per-point colour /128 as a template flag (559; a bool param 1320, a pointer param 1496: the history search stops unrolling))
+// FUNCTION: 0x000367c0 DrawLightTrails (NONMATCHING score 551 (esc493: SetVertexData4f(D3DVSDE_POSITION), the game's 0x101A00 header; esc492 559; esc488 776, from 2900): only stack slots and loop-head padding are left, frame 0x234 vs the game's 0x204: the game gives both pools' DrawTrailRing copies the same slots, ours lays them out separately; esc492: ring.life copied to a local before the colour (776 -> 640), k255 stored x first, MaxF before the x store (603), the big pool's dead per-point colour /128 as a template flag (559; a bool param 1320, a pointer param 1496: the history search stops unrolling))
 // trail on the stack (ret 4). Normal pool: one quad list over every history interval younger than the
 // def's max age (+0x5C), rings still live, colour = colour*colour.w/128 (max 255, alpha 255). Big pool
 // (only while sparksOn, the crash state): one quad list per interval, colour bytes as stored, no live test.

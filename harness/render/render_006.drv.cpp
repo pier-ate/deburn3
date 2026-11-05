@@ -172,7 +172,7 @@ void BlurSlotSet(int slot, int id, int value)
     }
     g_blurSlotValue[slot + id * 4] = value;
 }
-void D3D_DestroyResource(void *res) { g_fp(); }
+void D3D_DestroyResource(D3DResource *res) { g_fp(); }
 // esc336: g_flareNoZ, g_flareFade, g_rwXbStageTexture1 escaped again (esc305 had removed them; see g_d3dEscape).
 void *volatile harness_escape_c[] = { &g_flareFade, &g_flareAlpha, &g_flareNoZ, g_flareSunVerts, &g_rwXbStageTexture1, &g_pD3DDevice };
 // ---- 0x38200 (Mvp_TrailHistory) data: the game's globals it reads, with their real types ----
