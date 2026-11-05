@@ -12488,3 +12488,32 @@ Offline front-end NONMATCHING functions; scratch in build/agent_esc480/, report 
    argument registers.
 3. Not attempted (budget): 0xD4C80, 0xBE250, 0x73CE0, 0xF1410.
 
+## esc481: the scratch-register slot goes to the param used first in evaluation order (2026-11-06)
+
+**Rule.** When a function can give only some of its params a scratch register (R11: callers with an aligned
+frame leave two), the competing params are ranked by their first use in the source's evaluation order, not by
+declaration order. Arguments of a stdcall/cdecl call are evaluated right to left, so in `f(&g[stream], pos)` pos
+is used before stream; a separate statement `ws = &g[stream];` in front of the call makes stream the first user.
+
+Evidence: PlaceAt 0x162A90 (src/camera/cameratuning.cpp). The game takes p=EAX, pos=ECX (copied to EDI), lens and
+stream on the stack. Our draft had `CWorldStream *ws = &g_worldStreams[stream]; int slot = WorldSectionAt(ws, pos);`:
+pos went to the stack (CONV_STACK on lens/stream) or stream took ECX (without the pins, conv shape "SAME" but the
+wrong param in ECX, the esc471 trap), and Place 0x162A30 lost its MATCH. With `int slot =
+WorldSectionAt(&g_worldStreams[stream], pos); CWorldStream *ws = &g_worldStreams[stream];` the convention is
+SAME with the right params and Place stays MATCH, with or without the pins (pins kept: 201, without: 208; then the
+lens fields as locals loaded after the call, as the game does at 0x162B0B: 188). The body is now built everywhere.
+esc471's "pos goes to the stack because it is live across ToMatrix" was a symptom: pos is still live across
+the call, and with the call order fixed it arrives in ECX.
+
+Also found:
+- C_vt_003A9C28::V04 0x15E550 passed PlaceAt's path and lens swapped (behaviour bug in a function built everywhere):
+  the game passes `out` (pose at +0x20) in EAX and pushes out->m_40 (0x15EEC7, 0x15EEDA, 0x15EEE5). Fixed.
+- FeViewPassA 0x41480 (still guarded): the game's one-quad and two-quad vertex builds are if/else arms (je at
+  0x415DD, shared tail 0x41D2D); _ftol2 comes after the float set-up; w2/h2 stay ints in ESI/EDI and are converted
+  again in each arm, so the record gets EBX. Our build CSEs the first (float)w2 into a stack slot even with
+  per-use conversions and the if/else (917-920), so rec stays in ESI and FeViewDrawPasses 0x42AD0 loses its MATCH (22).
+- 0x18C940 (still guarded): keeping `found` in a stack byte like the game, or removing the driver's three
+  FindFreeRoadNode call sites, does not stop IsRacerIdFree's id moving from EBX to the stack.
+- PickEventCar 0x5EC40 (still guarded): SetupMultiRace 0x5F4A0 differs only in the order of the two data->track
+  loads (+0x272). Moving PickEventCar to the end of the file does not help; lo/hi locals cost 65.
+

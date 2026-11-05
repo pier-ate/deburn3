@@ -465,6 +465,12 @@ static __forceinline int BlurGmInt(int off) { return *(int *)((char *)&g_graphic
 // record in EDI (it was ECX in p-era tests), the game in EBX; entry registers follow the body's allocation (R3c),
 // and this loop-form body is far from the game's (frame 0x21C vs 0x2D8, unrolled stores, w2/h2 in ESI/EDI, the
 // record in EBX until the variant test after the draws). Needs the body written first. build/agent_esc76/showwater.txt.
+// esc481 (body enabled alone, plain build: 940, FeViewDrawPasses 22): rec arrives in ESI (game EBX). The game keeps
+// w2/h2 (ints) in ESI/EDI across _ftol2 (0x415CA, called AFTER the float set-up, not first) and converts them again
+// in each branch (cvtsi2ss from EDI/ESI at 0x416F7, 0x41800, 0x419AF, 0x41AAA): the one-quad and two-quad builds are
+// if/else arms (je 0x41856 at 0x415DD, the one-quad arm jumps to the shared tail 0x41D2D), not an `if` followed by
+// an unconditional two-quad build as here. Tried: alpha after the float set-up + hw/hh converted per use + if/else
+// (917/920, rec still ESI: our build CSEs the first (float)w2 into a stack slot). Next: find what stops the game's CSE.
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 
 // FUNCTION: 0x00041480 (NONMATCHING MVP draft)

@@ -1,0 +1,74 @@
+esc481: hidden B3_MVP || B3_FINAL_DRAFTS bodies, compile everywhere without costing the neighbour (2026-11-06)
+==========================================================================================================
+Result: 1 of 5 bodies un-guarded (PlaceAt 0x162A90: built everywhere, Place 0x162A30 stays MATCH). The other 4
+were diagnosed further and stay guarded. 1 behaviour fix in a function that is already built everywhere (V04 0x15E550).
+0 MATCH change: progress.py --no-map on camera/cameratuning, vehicle/vehiclemodel, game/eventrecords, render/water
+(one run per TU), compared per function against build/agent_esc481/progress_before.json: lost 0, gained 0.
+Tree still 3333 matched; attempted 4249 -> 4250 (PlaceAt is scored now). About 110 tool calls.
+
+Table: va | size | status | attempts | note
+------------------------------------------
+0x162A90 PlaceAt          | 0x2DB | NONMATCHING, UN-GUARDED | ~8 builds | neighbour Place 0x162A30 MATCH in the plain build; conv SAME (p=EAX, pos=ECX, lens/stream on the stack); score 227 -> 188; driver stand-in removed; cameratuning 29/43 (before 29/42)
+0x15E550 C_vt_003A9C28::V04 | 0x9B0 | NONMATCHING | 1 | behaviour fix: PlaceAt arguments (see below); 305 -> 297
+0x18C940 / 0x18E2F0 FindFreeRoadNode | 0x126 | still guarded | 2 | neighbour IsRacerIdFree 0x18E2A0 (28 with the body). New negative evidence only (below)
+0x5EC40 PickEventCar      | -     | still guarded | 2 | neighbour SetupMultiRace 0x5F4A0 (2 with the body): only the order of the two data->track loads differs
+0x41480 FeViewPassA       | 0xA32 | still guarded | 3 | neighbour FeViewDrawPasses 0x42AD0 (22 with the body); cause found, fix not completed (below)
+0x187E40 (corona)         | -     | not attempted | 0 | budget
+
+Body | neighbour | result | scores
+- PlaceAt 0x162A90 | Place 0x162A30 | UN-GUARDED | 227 -> 188, Place MATCH, V04 305 -> 297
+- 0x18C940 | IsRacerIdFree 0x18E2A0 | still guarded | drafts build: 0x18C940 107, FindFreeRoadNode 27 -> 93, IsRacerIdFree 28.
+  Not the cause (new): `found` as a stack byte like the game (0x18C98A `mov byte [esp+0x13],0`; MATCH_VOLATILE
+  diagnostic, 104, no change to the flip); removing all three driver FindFreeRoadNode call sites (0x18C940's two
+  remain): no change. Mechanism still open: with 0x18C940 present our FindFreeRoadNode keeps nextNode in BX and
+  spills s, so IsRacerIdFree's id (the game's EBX = s) moves to the stack.
+- PickEventCar 0x5EC40 | SetupMultiRace 0x5F4A0 | still guarded | drafts: 0x5F4A0 = 2 (two operands): +0x272/+0x278
+  the game loads data->track lo (0x4D45D8 -> ESI) and then hi (-> EDX); ours loads hi first. Moving PickEventCar
+  to the end of the file: no change. lo/hi locals in SetupMultiRace: 65. Looks like a scheduler tie-break that
+  PickEventCar's 64-bit CarIdAt select shifts (esc28).
+- FeViewPassA 0x41480 | FeViewDrawPasses 0x42AD0 | still guarded | body alone (plain build + body): 940, rec arrives
+  in ESI (game EBX), 0x42AD0 = 22. Cause: the game keeps w2/h2 (ints) in ESI/EDI across _ftol2 (0x415CA, called
+  AFTER the float set-up) and converts them again in each arm (cvtsi2ss at 0x416F7, 0x41800, 0x419AF, 0x41AAA);
+  the one-quad and two-quad builds are if/else arms (je 0x41856 at 0x415DD; the one-quad arm jumps to the shared
+  tail 0x41D2D). Tried together: alpha after the float set-up, hw/hh/hm converted at each use, if/else: 917/920,
+  rec still ESI because our build CSEs the first (float)w2 into a stack slot. Reverted (notes in src). Next: find
+  what keeps the game from CSE-ing the conversions (maybe the per-arm vertex code is a helper taking ints).
+
+Behaviour fixes (XBE addresses)
+- C_vt_003A9C28::V04 0x15E550 (built everywhere already, so this bug was in the final link): PlaceAt's path and lens
+  were swapped. The game passes out itself as the path (EAX = out, CQuatPos at +0x20) and pushes out->m_40 as the
+  lens (0x15EEC7 mov eax,[ebx+0x40]; 0x15EEDA push eax; 0x15EEE5 mov eax,ebx; 0x15EEEF call 0x162A90). Before the
+  fix the final link moved the pose stored in out->m_40's object and read lens fields from the CCamOut.
+- FeViewPassA 0x41480 (guarded, not changed): the draft also builds the two-quad vertices on the one-quad path, where
+  the game skips them (if/else, see above). No visible effect (the vertices are not drawn); noted in src.
+- Checked PlaceAt against the disassembly: same calls, loop/switch, Cast arguments (seg, ShotAllowed2 0x1629A0,
+  &range), FromMatrix + pos store; no bug found.
+
+New rules
+- docs/RULES.md (esc481) + ltcg-matching.md "esc481": when only some params can have a scratch register (R11: two
+  under aligned callers), the one used first in evaluation order wins, not the first declared. Call arguments are
+  evaluated right to left: `WorldSectionAt(&g_worldStreams[stream], pos)` gives pos ECX, while a
+  `ws = &g_worldStreams[stream];` statement before the call gives it to stream (PlaceAt 0x162A90; Place 0x162A30).
+  When a body is brought in, also check the game's call sites for swapped arguments (V04 0x15EEDA).
+
+Merge items: none. No shared header changed (include/camera/cameratuning.h's PlaceAt declaration is unchanged).
+
+Split corrections: none. symbols.csv rows: none new (0x162A90 PlaceAt and 0x15E550 are already annotated in src).
+
+Files changed
+- src/camera/cameratuning.cpp: PlaceAt guard removed, DISABLED-FUNCTION -> FUNCTION (NONMATCHING esc481 note), WorldSectionAt
+  call with the stream inside it, lens fields as locals after the call; V04 0x15E550 PlaceAt argument fix + comment.
+- harness/camera/cameratuning.drv.cpp: PlaceAt stand-in removed (comment left).
+- src/vehicle/vehiclemodel.cpp: esc481 comment above the 0x18C940 guard (no code change).
+- src/game/eventrecords.cpp: esc481 comment above the PickEventCar guard (no code change).
+- src/render/water.cpp: esc481 diagnosis comment above the FeViewPassA guard (no code change).
+- docs/RULES.md (esc481 bullet), docs/research/ltcg-matching.md ("esc481" section).
+- harness/vehicle/vehiclemodel.drv.cpp, harness/render/water.drv.cpp: temporary test switches added and removed;
+  a read-only diff --stat confirms both files are unchanged.
+- scratch: build/agent_esc481/ (t.py with --def/--full, sc.py score extractor, cmp.py, outputs).
+
+Next-agent candidates
+- FeViewPassA 0x41480: make w2/h2 stay ints converted per arm (see above); then rec should get EBX.
+- 0x18C940: why a second caller makes FindFreeRoadNode keep nextNode in BX (try `unsigned short` vs int locals in
+  FindFreeRoadNode under the drafts build).
+- 0x187E40: esc479's bisect plan (not attempted here).

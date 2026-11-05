@@ -220,18 +220,7 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     return m;
 }
 
-// 0x162A90: p=EAX, pos=ECX, lens and stream on the stack, caller-pop.
-#ifndef B3_FINAL_DRAFTS
-bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
-{
-    CONV_STACK(lens); CONV_STACK(stream);
-    g_sink = (int)p;
-    g_fsink = pos->x;
-    g_fp();
-    g_sink = (int)lens + stream;
-    return g_sink != 0;
-}
-#endif
+// 0x162A90 PlaceAt: the real body in src/camera/cameratuning.cpp since esc481 (stand-in removed).
 // 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL.
 CB3Game g_game;                        // 0x004A71A0
 int (*volatile g_replayModeSlot)(void *mode);
@@ -278,7 +267,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
     CONV_STACK(stream);
     CONV_STACK(pos);
     WsaXmmBusy4();
-    int r = g_sink2 % (int)stream;        // leaf, but clobbers EAX/ECX/EDX and no XMM
+    int r = g_sink2 % (int)stream;       // leaf, but clobbers EAX/ECX/EDX and no XMM
     g_sink3 = (int)pos << r;
     return (char)r;
 }

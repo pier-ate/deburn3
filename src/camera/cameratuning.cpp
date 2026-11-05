@@ -975,16 +975,13 @@ struct CShotSubjectEye
     CKeyObj      *m_key;        // +0x13F4
 };
 
-// Disabled: defining PlaceAt for real changes the convention LTCG gives it (pos goes to the stack, p=EAX only) and regresses its
-// matching caller Place 0x162A30, which matches against the harness stand-in (re-checked p430: 17/43 vs 18/43; variants
-// "pos dereferenced before WorldSectionAt" and "pos copied to a local first" did not move pos into ECX).
-// mvploop20: compiled in the MVP build only (B3_MVP; never in the harness), where it was a per-frame trap of the
-// race camera (C_vt_003A9C28::V04).
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc64: in the final link too
-// esc471 (with /DB3_FINAL_DRAFTS and the annotation as FUNCTION: 227, Place 0x162A30 21): pos goes to the stack only
-// because it is live across the ToMatrix call; with `m = *(const CMatrix *)p` instead (diagnostic) pos becomes a
-// register param. The game keeps it in EDI across that call; the trigger in our body is still unknown.
-// DISABLED-FUNCTION: 0x00162a90 (NONMATCHING p534: compiled for real in the harness the body is close (172 diff lines) but pos goes to the stack (game: ECX->EDI, lens/stream at ebp+8/+0xc) and Place 0x162A30 regresses; tried p534: dropping CONV_STACK, named delta local; earlier: algorithm, calls (ToMatrix, WorldSectionAt, Cast, GetQuat) and loop/switch shape agree; the game takes pos in ECX (copied to EDI) with lens/stream on the stack, ours puts pos on the stack too (stream in ECX when unpinned); the game also hoists 1.0 into XMM5 and the lens loads (m_70/m_74/m_84) ahead of the dot; tried: CONV_STACK on lens/stream, range declared first/after ToMatrix, lens fields as locals, WorldSectionAt before ToMatrix)
+// esc481: built everywhere now (was B3_MVP || B3_FINAL_DRAFTS only; mvploop20 found it as a per-frame trap of the
+// race camera C_vt_003A9C28::V04 when stubbed). The convention is SAME (p=EAX, pos=ECX, lens/stream on the stack) and
+// Place 0x162A30 stays MATCH. The cause was the source order of pos's and stream's first uses (see the call below).
+// FUNCTION: 0x00162a90 (NONMATCHING esc481 227 -> 188, conv SAME: the game keeps the matrix rows 2/3 in XMM4/XMM6
+// across WorldSectionAt and the dot reads them (ours reloads m.row[2]/[3] from the stack), 1.0 in XMM5, and pos/lens
+// in EDI/ESI (ours ESI/EDI); tried earlier (p534/esc471): range declared first/after ToMatrix, WorldSectionAt before
+// ToMatrix, pos dereferenced first, pos copied to a local)
 // Moves the pose forward along its view axis to the first surface the frustum's four corner rays hit: each
 // corner (half-extents from the lens fov/aspect at the lens distance) is cast `depth` along the view axis
 // through the world block under `pos`; the shortest accepted hit fraction moves the pose's position.
@@ -995,10 +992,13 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     CMatrix m;
     m = p->m_pose.ToMatrix();
     float range = 1.0f;
+    // esc481: the stream index inside the call (the stdcall arguments are evaluated right to left, so pos is
+    // used first and wins ECX; a separate `ws = &g_worldStreams[stream]` statement before it gave stream ECX).
+    int slot = WorldSectionAt(&g_worldStreams[stream], pos);
     CWorldStream *ws = &g_worldStreams[stream];
-    int slot = WorldSectionAt(ws, pos);
-    float depth = Vec4Sub(*pos, m.row[3]).Dot(m.row[2]) - lens->m_84;
-    float hx = Tan(lens->m_6c * 0.5f * 0.017453292f) * lens->m_70 * lens->m_84;
+    float l70 = lens->m_70, l74 = lens->m_74, l84 = lens->m_84;   // the game loads them right after the call
+    float depth = Vec4Sub(*pos, m.row[3]).Dot(m.row[2]) - l84;
+    float hx = Tan(lens->m_6c * 0.5f * 0.017453292f) * l70 * l84;
     CVec4 ext;
     ext.x = hx;
     ext.y = hx / lens->m_74;
@@ -1027,7 +1027,6 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     p->m_pose.FromMatrix(m);
     return true;
 }
-#endif
 
 // FUNCTION: 0x00162d70 SubjectEye (NONMATCHING: prologue, mode tests, Score call and tail match; the inlined key-pair lerps differ by register/addressing (game: idx*4 byte offset kept in a register, m_idx reloaded per pair, shl eax,2 explicit; ours folds it into lea scale); tried: value vs ref vectors, byte-offset index (wins), m_idx reload per pair (wins), int/unsigned offset local (no change), pair order b-first (wins), all four index loads first (worse), ctx ref/temp (no change); suspect: the game's pair scheduling after the Score call and its shl/lea choice; best score 64)
 // Where a shot's eye sits: the live position, or (modes 1-3, not in a replay) that position projected
@@ -1303,7 +1302,9 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
         CMatrix m2 = m;
         CVec4 ahead;
         ahead.v = _mm_add_ps(m2.row[3].v, (m2.row[2] * 5.0f).v);   // esc459: operator* (5.0 stored to a slot, load1)
-        PlaceAt((CCamPath *)out->m_40, &ahead, (CCamLens *)out, racer->m_27d0);
+        // esc481: the game passes out itself as the path (EAX = out, pose at +0x20) and pushes out->m_40 as
+        // the lens (0x15EEC7 mov eax,[ebx+0x40]; 0x15EEDA push eax; 0x15EEE5 mov eax,ebx); the two were swapped.
+        PlaceAt((CCamPath *)out, &ahead, (CCamLens *)out->m_40, racer->m_27d0);
     }
 }
 

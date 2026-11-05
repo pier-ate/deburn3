@@ -271,6 +271,9 @@ static inline CgsID CarIdAt(int index)
 // function (even over g_carIds), plain g_carIds[i] loops, and one select without a loop do not flip it; a struct
 // copy of the halves and dropping the driver's direct Setup* calls do not fix it. 0x5F7B0 has the same lo/hi symptom.
 // On in the MVP link only (mvploop61: the harness reason above does not apply there; it was a trap).
+// esc481 (drafts build): SetupMultiRace 0x5F4A0 differs only by the order of the two loads of data->track
+// (0x4D45D8 lo -> ESI first in the game, hi -> EDX first here, +0x272); not fixed by moving PickEventCar to the end of
+// the file, and splitting the track into lo/hi locals in SetupMultiRace costs 65.
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // p534: frame arithmetic (all locals): result.lo/n share [esp+0x10], hi [esp+0x14], name 0x18, prefix 0x28, joined 0x38..0x58, list 0x58..0xF8, list2 0xF8..0x310 = 0x300; not re-run in the harness (p239/p463 already show the 0x5F4A0 regression).
 // DISABLED-FUNCTION: 0x0005ec40 (NONMATCHING frame is 0x2F0 here, 0x300 in the game (the game keeps name/prefix/joined apart, loop index in EBP, candidate hi in EBX); register homes differ throughout; tried: joined[16]/[32], local declaration orders, car/cls locals, out-of-line Contains)
