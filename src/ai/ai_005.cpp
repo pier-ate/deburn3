@@ -67,8 +67,17 @@ struct CAIPlannerSteerView
 // esc65: UpdateSteering holds a CVec4 (and esp); called directly from it, CB3AIAvoidance::Update 0x16C450 took
 // EBX away from AddSpan 0x16F400 three levels down in the final link (esc57). A wrapper with no aligned object.
 static __forceinline void SteeringUpdateAvoidance(CB3AIAvoidance *a) { a->Update(); }
+// esc502: the risk query is written in an inline function (esc500: a call written in an inline candidate carries
+// no aligned context), so CalcRiskOfPosition 0x16FB50 keeps lane in EBX under this aligned caller as in the game.
+// (direct calls with the real 0x16FB50 body in the driver: lane pushed, ret 0x14, 0x16AAC0 402; through RiskAt
+// lane=EBX, ret 0x10, 385.)
+static inline int RiskAt(CB3AIAvoidanceMap *map, CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
+                         float *a, float *b, float *c)
+{
+    return map->CalcRiskOfPosition(lane, seg, pos, a, b, c);
+}
 
-// FUNCTION: 0x0016aac0 (NONMATCHING structure follows the disassembly but the harness build differs from the first instruction: this stand-in CalcRiskOfPosition (0x16FB50) takes this/lane/seg on the stack instead of ESI/EBX/EDI (seg is a word param; the real convention is the unsolved 0x16FB50 problem), so this/locals/call set-up all shift (this lands in EBX, frame 0x34 vs 0x24); tried: CONV_STACK_THIS on UpdateSteering only, one 8-attempt-free pass; next: fix the CalcRiskOfPosition stand-in convention, then compare the arms)
+// FUNCTION: 0x0016aac0 (NONMATCHING esc502 439 -> 385: the driver's CalcRiskOfPosition 0x16FB50 is now the real body (src/ai/ai_014.cpp) and the three calls go through the inline RiskAt (esc500), so lane is EBX and ret 0x10 as in the game; left: seg arrives in EAX (game EDI) and this ESI is set up differently, frame 0x34 vs 0x24; tried: XmmBusy3 in the AILaneLength stand-in (no change). Earlier: the hand-made stand-in took this/lane/seg on the stack; tried: CONV_STACK_THIS on UpdateSteering only, one 8-attempt-free pass)
 // Updates the target, the avoidance map and the heading, then decides between steering at the target and
 // cruising: the risk at the car's road position (or, for a racer with +0x1B61 set, along its path direction;
 // else at the planner's own point +0x200) is compared with the tuned thresholds, less what the planner already
@@ -100,7 +109,7 @@ void CAIPlanner::UpdateSteering(bool keep)
     float x, y;
     {
         CVec4 here = racer->m_car->m_matrix->row[3];
-        map->CalcRiskOfPosition(racer->m_lane, racer->m_seg, &here, &a, &b, &c);
+        RiskAt(map, racer->m_lane, racer->m_seg, &here, &a, &b, &c);
     }
     if (corner) {
         if (c > g_aiTuning.m_currentCornerRiskThreshold) {
@@ -119,11 +128,11 @@ void CAIPlanner::UpdateSteering(bool keep)
     }
     if (*((char *)racer + 0x1B61)) {
         CVec4Raw dir = ((CAIPathState *)((char *)racer + 0x1A10))->GetDirection();
-        map->CalcRiskOfPosition(view->m_1d4, view->m_1d8, (const CVec4 *)&dir, &a, &b, &c);
+        RiskAt(map, view->m_1d4, view->m_1d8, (const CVec4 *)&dir, &a, &b, &c);
         x = a * 0.5f;
         y = b * 0.5f;
     } else {
-        map->CalcRiskOfPosition(view->m_1d4, m_node210, &m_200, &a, &b, &c);
+        RiskAt(map, view->m_1d4, m_node210, &m_200, &a, &b, &c);
         y = b;
         x = a;
     }

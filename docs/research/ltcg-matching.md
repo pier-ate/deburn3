@@ -13314,3 +13314,55 @@ and flags). 0 MATCH change, 0 MATCH lost (camera/players 2/5 -> 2/5, physics/cor
   `this` straight into EBX for the pool (`add ebx,0x94|0x40`), ours into EAX (so big gets ECX), and a
   `char *base += off` form compiles the same as `&pools[i]`.
 
+## esc502: esc500 applied tree-wide: the stand-in body first, then the inline path (2026-11-06)
+
+Report build/reports/esc502.txt; scratch build/agent_esc502/ (t.py: one TU build compared with progress_before.json;
+mr.cpp + run.sh: a one-function mini with the callee's dlldis.py prologue printed per variant; dlldis.py: disassemble a
+harness case.dll function by map name). 0 MATCH change, 0 MATCH lost.
+
+**Candidates.** alignconv.py --any, mixconv.py, standinaudit.py --conv (DIFF rows whose game convention has a
+callee-saved register our build pushes) and the NONMATCHING notes give few live cases: most "EBX lost" notes
+(0x53ED0, 0xC5B20, 0x57FA0, 0x111750, 0x18E2A0) are already solved or have another cause; 0x149730's EBX is only
+forwarded; 0x156AB0 Skin keeps `this` in a register (EDI vs EBX: an allocation question, not the context);
+0x1205E0 (esc356: the EDI form cost both callers); 0x12D640 is a 0xAB4-of-0xD40 draft (1393), not worth the
+convention yet. The stand-in rows with an aligned game caller that calls an EBX-param callee directly are the
+real list: 0x16FB50 (ai_005), 0x1C9E50 (audio_022), 0x179D0 (0x787C0/0x871D0), 0xCA090 (0x82350), 0xBFCB0
+(0x717B0), 0x1C58A0 (0xDAED0/0xDB4E0), 0x828F0 (0x674A0), 0xCB5F0 (0x778D0).
+
+**Rule 1: a hand-made stand-in may never produce the register param, whatever the context.** ai_005's
+CalcRiskOfPosition 0x16FB50 stand-in (game this=ESI, lane=EBX, seg=EDI, ret 0x10) took lane on the stack under
+every caller of the mini (plain, CVec4-holding, CVec4-holding through an expanded inline wrapper; with and without
+its own CVec4): its body homes lane in EBX but only after the first early-out (`push ebx; mov ebx,[ebp+0xc]`
+past the `m_444 == 0` test). So check the callee in a plain-caller mini before blaming the context. The real body
+(MATCH in ai_014) copied into the driver, with ai_014's AILanePoint/AILaneRight stand-ins:
+
+| ai_005 variant | 0x16FB50 conv (ours) | 0x16AAC0 |
+|---|---|---|
+| hand stand-in, direct calls (before) | esi edi + 5 stack, ret 0x14 | 439 |
+| hand stand-in, calls through inline RiskAt | same | 439 |
+| real body, direct calls from the aligned UpdateSteering | eax esi + 5 stack, ret 0x14 | 402 |
+| real body, calls through inline RiskAt (kept) | eax ebx esi, ret 0x10 (lane EBX as the game) | 385 |
+
+The last two rows are esc500's rule on a real TU. Left: seg arrives in EAX (game EDI); XmmBusy3 in the
+AILaneLength stand-in changed nothing.
+
+**Rule 2 (esc500 case 1 confirmed on a second TU): an emitted-out-of-line `inline` member between the aligned
+holder and the callee.** CProximityAudio::Update 0x155FD0 (aligned) calls PlaySound 0x156300 twice; PlaySound calls
+FindSound 0x1C9E50 (game id=EBX). The real FindSound body as the stand-in alone: no change (39; esc264 had seen the
+same). `inline void CProximityAudio::PlaySound` (still a call at both sites, as in the game): FindSound conv SAME,
+0x156300 39 -> 16, then the game's store order (volume, x, y, z, priority, maxDistance) 16 -> 2. 0x155FD0 unchanged
+(170).
+
+**A `static inline` helper the compiler declines to expand is worse than none.** C_vt_003ABEFC Slot0 0x787C0:
+`MenuAccept(0) || ButtonAPressed(true, 0)` in a `static inline` helper was emitted out of line (map has it, called;
+111 vs 93): ButtonAPressed is then called from an inline candidate (no context), but the helper's own convention
+is new. As `__forceinline` the call is expanded, ButtonAPressed 0x179D0 gets the game's edge=EBX (conv SAME) and the
+game's `mov [esp+0x18],ebx` this spill appears, yet 93 -> 103: an unrelated block (the case-1 fader byte stores)
+then goes through a `xor dl,dl` zero register. Not kept; the same helper probably fits 0x871D0 (same expression,
+aligned caller) and is untested.
+
+Merge item (not done): FindFreeRoadNode's body as a header inline in ai/airoad.h collides with
+harness/ai/C_vt_003B1204.drv.cpp's own FindFreeRoadNode stand-in (esc291/esc293 pin shape, MATCH there) and
+needs IsRacerIdFree/CRacer in airoad.h; the `inline` definition in vehiclemodel.cpp links for C_vt_003B1204.cpp
+as a COMDAT, so it stays.
+

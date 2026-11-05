@@ -14,7 +14,7 @@ static __forceinline bool MovieStreamReady()
     return g_frontEnd.StreamReady();
 }
 
-// FUNCTION: 0x000787c0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py); esc281: g_fe_557A68 = 0 before the m_b38 copy, 146 -> 140)
+// FUNCTION: 0x000787c0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py); esc281: g_fe_557A68 = 0 before the m_b38 copy, 146 -> 140; esc502 tried: `MenuAccept(0) || ButtonAPressed(true, 0)` in a static __forceinline helper gives ButtonAPressed 0x179D0 the game's edge=EBX (conv SAME, and the game's `mov [esp+0x18],ebx` this spill appears) but 93 -> 103 (the case-1 fader stores then go through a `xor dl,dl` zero register); a plain `inline` helper was not expanded (111); not kept)
 // esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size) and its stand-in given the real body
 // (this=ESI, size=ECX, pivot=EDI): 167 -> 151.
 // NONMATCHING: frame and block structure match; register allocation differs (this in ESI not EBX, the SetMode "restarted" flag in BL not a stack slot), most likely because the stand-ins for the loader, widget and music callees do not get the game's conventions

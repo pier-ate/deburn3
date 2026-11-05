@@ -14,6 +14,7 @@ extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
 #include "common/xmmparam.h"
 #include "common/leafclob.h"
 #include "score/lapdistance.standins.h"
+#include "core/maths.h"
 
 static void (*volatile g_fp)();
 static volatile int g_s;
@@ -63,33 +64,58 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
     g_s = (int)lane + to;
     return (float)g_s;
 }
-static CVec4 *volatile g_crVec;
-// 0x16FB50: this=ESI, lane=EBX, seg=EDI, pos/a/b/c on the stack, ret 0x10.
-int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos, float *a, float *b, float *c)
+static int g_sh;
+// 0x175390: seg=EAX, lane=ECX, two stack args, ret 8 (as harness/ai/ai_014.drv.cpp).
+void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out)
 {
-    // esc362: the game's opening (zero the three outs, test m_444, a lane query on lane/seg, then member
-    // reads); this/lane/seg are read only in the game (never saved). The old sink form had 8 stack args.
-    CONV_STACK(pos); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    CONV_STACK(side); CONV_STACK(out);
+    g_s = seg;
+    g_s = 1 << (int)lane;
+    XmmBusy4();
+    g_s = g_s << g_sh;
+    out->x = (float)side;
+}
+// 0x174880: lane=ECX, two stack args, ret 8 (as harness/ai/ai_014.drv.cpp).
+void __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out)
+{
+    CONV_STACK(seg); CONV_STACK(out);
+    g_s = 1 << (int)lane;
+    XmmBusy4();
+    out->x = (float)seg;
+}
+float g_aiRiskScale;                    // defined by src/ai/ai_014.cpp in the full link
+// 0x16FB50: this=ESI, lane=EBX, seg=EDI, pos/a/b/c on the stack, ret 0x10.
+// esc502: the real body (src/ai/ai_014.cpp, MATCH there). Every hand-made stand-in (esc362/esc366, and the
+// esc502 mini build/agent_esc502/mr.cpp under plain, aligned and inline-wrapped callers, with or without its
+// CVec4) took lane on the stack: the cause was the stand-in body, not the caller's aligned context.
+int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
+                                          float *a, float *b, float *c)
+{
     *a = 0.0f;
     *b = 0.0f;
     *c = 0.0f;
     if (m_444 == 0.0f)
         return 0;
-    float d = AILaneLength(seg, lane, seg);
-    if (d < 0.5f)
+    float here = AILaneLength(seg, lane, seg);
+    if (Abs(here) <= 1.5258789e-05f)
         return 0;
-    if (*(unsigned short *)((char *)m_racer + 0x18C8) != seg || *(CAISegHolder **)((char *)m_racer + 0x18C4) != lane)
-        g_fp();
-    CVec4 off;                                          // the game's 16-aligned frame (and esp, -16)
-    off.x = pos->x + m_448;
-    off.y = pos->y;
-    off.z = pos->z;
-    off.w = 0.0f;
-    g_crVec = &off;
-    g_fp();
-    // esc366: lane read after the calls with pos re-read late (game shape): lane still on the stack, 0x16AAC0 450
-    // unchanged; the game's caller loads lane INTO its own EBX (`mov ebx,[ebx+0x1d4]`), ours keeps EBX: caller-decided
-    return g_s;
+    float len = (seg != m_racer->m_seg || lane != m_racer->m_lane)
+                    ? AILaneLength(m_racer->m_seg, m_racer->m_lane, m_racer->m_seg)
+                    : here;
+    CVec4 p;
+    AILanePoint(lane, seg, 1, &p);
+    CVec4 dir;
+    AILaneRight(lane, seg, &dir);
+    dir.y = 0.0f;
+    dir.Normalise();
+    float d = Vec4Sub(*pos, p).Dot(dir);
+    float v = (d / here - (m_444 - m_44c) / m_444) * len;
+    v *= g_aiRiskScale;
+    int iv = (int)(-v - -128.0f);
+    iv = Max(iv, 0);
+    int idx = Min(iv, 255);
+    GetChannelRisk(idx, a, b, c);
+    return m_a[idx];
 }
 // 0x16FCD0: this=ECX, channel=EDX (kept), three stack args, ret 0xC.
 void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *b, float *c)

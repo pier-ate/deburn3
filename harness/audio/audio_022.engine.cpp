@@ -28,10 +28,14 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 {
     // esc314: audio_015's shape (CONV_STACK(flags) + a copy of flags made before the walk + id used
     // after the loop) keeps id in a register, but EDI (game EBX): 39 -> 41, so not kept.
+    // esc502: the real body (src/cg1/audio/audioengine.cpp, MATCH there: the bank as a typed sub-object).
     CONV_STACK(flags);
-    for (CSoundBankNode *node = *(CSoundBankNode **)&m_pad[0x34]; node; node = node->next) {
-        if (node->loaded) {
-            CSound *sound = FindBankSound(id, node->bank, flags);
+    struct Bank { char pad[0x3AA]; bool loaded; };
+    struct Node { Node *next; Node *prev; Bank bank; };
+    for (Node *node = *(Node **)&m_pad[0x34]; node; node = node->next) {
+        Bank *b = &node->bank;
+        if (b->loaded) {
+            CSound *sound = FindBankSound(id, b, flags);
             if (sound)
                 return sound;
         }
