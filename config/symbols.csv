@@ -5919,3 +5919,4 @@ address,name,kind,convention,confidence,source,notes
 0x004D4DA4,g_crashRules2P,data,-,low,esc448,CB3GameMode inside g_game (declared in eventrecords.cpp); one of the modes 0x11BE50 tests before 0x10DD20
 0x0040A5E0,g_boxClipMin,data,,high,esc461,"CVec4 (1000,1000,1000,0) .data; BoxContactTriangles 0x107950 min-accumulator init (movaps)"
 0x0040A5F0,g_boxClipMax,data,,high,esc461,"CVec4 (-1000,-1000,-1000,0) .data; BoxContactTriangles 0x107950 max-accumulator init (movaps)"
+0x005A8094,g_towBreakDistSq,data,,medium,esc464,float .data (0.0 initial; tuning): squared hitch distance above which PoolCarUpdate 0x120F30 calls ReleaseTowed (comiss at 0x121353)

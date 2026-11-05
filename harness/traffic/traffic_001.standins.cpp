@@ -47,14 +47,8 @@ void __stdcall CarMgrCall(CCarMgr *mgr, CCarView *car, bool a, bool b)
     g_clob(1);
 }
 
-// 0x104840: car=EDX.
-void __fastcall Func_104840(int, CPlayerCar *car)
-{
-    ((CCarView *)car)->m_1353 |= 4;
-    char *p = (char *)car + 0x160;
-    memset(p, 0, 0x60);
-    ((CCarView *)car)->m_212 = 0;
-}
+// 0x104840: car=EDX. esc464: the real COMDAT body comes from vehicle/playercar.h (traffic_001.cpp includes it
+// for CPlayerCar::VelocityAt), so no stand-in here.
 
 
 // 0xFFC80 (v=EAX, this=ESI).

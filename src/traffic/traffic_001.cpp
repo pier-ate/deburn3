@@ -4,6 +4,7 @@
 #include "core/random.h"
 #include "traffic/carview.h"
 #include "vehicle/vehiclesim.h"
+#include "vehicle/playercar.h"
 #include "traffic/c_vt_003b1188.h"
 
 
@@ -12,6 +13,20 @@
 
 struct CVehicle;
 void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);       // 0x00123000 (playercarrumble.cpp; car=ECX, ret 4)
+
+// The tow hitch record a car points to at +0x13A0 (read by PoolCarUpdate's tow link).
+struct STowHitch
+{
+    char         pad0[0x16A4];
+    const CVec4 *m_front;               // +0x16A4 hitch point used while this car is the trailer (mode 1)
+    const CVec4 *m_rear;                // +0x16A8 hitch point at the rear
+    char         pad16AC[0x16BC - 0x16AC];
+    char         m_mode;                // +0x16BC
+};
+struct CImpactBody;
+float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel,
+                            const CVec4 *n, float e, CVec4 *out);   // 0x0010F8D0 (surfaces.cpp; a=ECX, b=EAX)
+extern float g_towBreakDistSq;          // 0x005A8094 (.data, squared hitch distance that breaks the tow)
 
 // The probe vectors are 16-byte aligned 3-vectors (Func_1270D0 reads them as CVec4s), as in physics_001.cpp.
 struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) : CVec3(a, b, c) {} };
@@ -33,20 +48,25 @@ void CCarView::Func_120800(int arg)
 // The per-frame update of a crashed traffic car (a pool car set up by InitCrashRecord 0x120BA0): keeps the
 // "in a section" state +0x242C in step with the section byte +0x216 (leaving: reset 0x104840; entering: forces
 // cleared 0x1213C0), sets the settled flag +0x20E for itself and its tow partner (+0x2424), then runs the wreck
-// step 0x123000. Not drafted: the tow link block (+0x2428 == 1, 0x121051-0x121383: spring between the car and
-// its trailer, ReleaseTowed 0x121400), so a towed trailer separates freely in the MVP link.
+// step 0x123000. esc464: the tow link block (+0x2428 == 1, 0x121051-0x121383: spring between the car's and its
+// trailer's hitch points, ReleaseTowed 0x121400) is drafted from the disassembly (928 -> 275): vector copies as
+// `.v` assignments (movaps; the default CVec4 copy is integer moves), call results copied out of the return slot
+// (`pa.v = TransformPoint(..).v`), the entry as two full conditions; harness: real out-of-line vector bodies and
+// VelocityAt/Func_10F8D0/0x123000 stand-ins in traffic_001.tow.cpp, PoolCarUpdate pinned (vtable slot, ECX).
+// Left: frame 0xB4 vs 0x94 (ours inlines `diff *= 0.5f`, the game calls 0x115C0), the Func_10F8D0 stand-in
+// takes b in EDX/stack (game ECX+EAX: the real body's EDX use; tried a busy-EDX asm and a body-shaped stand-in),
+// imp.y adds the terms the other way round (game `va.y/dt*K + (d-0.3)*K2` as addss xmm1,xmm0).
 void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 {
     char *car = (char *)self;
     if (!car[0x210])
         return;
-    if (car[0x242C]) {
-        if ((signed char)car[0x216] == -1) {
-            car[0x242C] = 0;
-            car[0x1353] |= 3;
-            Func_104840(0, (CPlayerCar *)car);
-        }
-    } else if ((signed char)car[0x216] != -1) {
+    // esc464: two full conditions (the game re-tests +0x242C when the first one's second half fails)
+    if (car[0x242C] && (signed char)car[0x216] == -1) {
+        car[0x242C] = 0;
+        car[0x1353] |= 3;
+        Func_104840(0, (CPlayerCar *)car);
+    } else if (!car[0x242C] && (signed char)car[0x216] != -1) {
         car[0x242C] = 1;
         ResetForces(self);
     }
@@ -71,6 +91,72 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
         }
     } else {
         car[0x20E] = (signed char)car[0x216] == -1;
+    }
+    if (self->m_2428 == 1) {
+        // esc464: the tow link (0x121051-0x121383): a spring between the hitch points of the car and its trailer.
+        CVec4 imp;
+        imp.x = 0.0f;
+        imp.y = 0.0f;
+        imp.z = 0.0f;
+        const STowHitch *hitch = *(const STowHitch **)(car + 0x13A0);
+        CVec4 a;
+        bool towing;
+        if (hitch->m_mode == 1) {
+            a.v = hitch->m_front->v;
+            towing = false;
+        } else {
+            a.v = hitch->m_rear->v;
+            towing = true;
+        }
+        CCarView *other = self->m_towed;
+        CVec4 b;
+        b.v = (*(const STowHitch **)((char *)other + 0x13A0))->m_rear->v;
+        CVec4 pb, pa, va, vb;               // results copied out of the return slots with movaps
+        pb.v = TransformPoint(*other->m_matrix, b).v;
+        pa.v = TransformPoint(*self->m_matrix, a).v;
+        va.v = ((CPlayerCar *)self)->VelocityAt(&pa).v;
+        vb.v = ((CPlayerCar *)other)->VelocityAt(&pb).v;
+        float d;
+        if (!towing) {
+            d = pa.y - (pb.y + 0.5f);
+            imp.y = va.y / dt * -1000.0f + (d - 0.3f) * -80000.0f;
+            ((CCarEntity *)self)->ApplyImpulse(imp, pa);
+        } else {
+            d = pa.y - pb.y;
+        }
+        CVec4 diff;
+        diff.v = _mm_sub_ps(pa.v, pb.v);
+        if (!IsNearZero(diff)) {
+            CVec4 n;
+            n.v = diff.v;
+            n.Normalise();
+            vb.v = _mm_sub_ps(vb.v, va.v);
+            CVec4 j;
+            Func_10F8D0((CImpactBody *)self, (CImpactBody *)other, &pa, &pb, &vb, &n, 0.0f, &j);
+            j.v = (-j).v;
+            j.y = 0.0f;
+            diff *= 0.5f;
+            diff.y = 0.0f;
+            other->m_force[4] += diff;
+            diff = -diff;
+            self->m_force[4] += diff;
+            if (5.0f > self->m_speed && other->m_speed > 5.0f) {
+                CVec4 v = self->m_vel;
+                v *= 5.0f;
+                ((CVehicle *)self)->SetVelocity(v);
+            }
+        }
+        float up = other->m_matrix->row[2].Dot(self->m_matrix->row[2]);
+        if (-0.1736f > up)
+            DampRowVelocity1(self, other);
+        if (!towing && -0.5f > up)
+            self->ReleaseTowed();
+        if (0.9848f > other->m_matrix->row[1].Dot(self->m_matrix->row[1])) {
+            FixSideVelocity(self, other);
+            DampRowVelocity2(self, other);
+        }
+        if (LengthSq(diff) > g_towBreakDistSq || Abs(d) > 1.0f)
+            self->ReleaseTowed();
     }
     Mvp_CrashParts_123000((CVehicle *)car, 0, dt);
 }

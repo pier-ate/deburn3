@@ -15,7 +15,8 @@ float g_engineIdleTune[2] = { 16.0f, 0.1f };         // 0x0041A4F8
 volatile float g_fsink;
 
 // esc459: g_frameTime escapes (written by the main loop): Step 0x121560 reloads it after each member store.
-void *volatile harness_escape[] = { &g_carMgr, &g_frameTime };
+float g_towBreakDistSq;                 // 0x005A8094 (esc464: PoolCarUpdate's tow link; tuning, .data)
+void *volatile harness_escape[] = { &g_carMgr, &g_frameTime, &g_towBreakDistSq };
 
 typedef void (CCarView::*PFN_120800)(int);
 PIN_METHOD(CCarView, Func_120800, PFN_120800);
@@ -34,6 +35,9 @@ static __declspec(noinline) void CallStep(CCarView *car, CCarView *other, int ar
 static __declspec(noinline) void AlignedPart(CCarView *car, CCarView *other, int arg, float rpm);
 
 void __fastcall PoolCarUpdate(CCarView *self, int, float dt);      // 0x120F30 (slot 0 of C_vt_003B11EC; p561)
+// esc464: a vtable slot in the game, so its address is taken and the declared convention (ECX) holds; with the
+// tow link drafted (aligned frame) the unpinned copy took this in EAX.
+PIN_FUNC(PoolCarUpdate);
 
 extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CCarView *other, int arg, float rpm)
 {

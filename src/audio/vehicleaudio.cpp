@@ -205,26 +205,38 @@ void CEngineLayers::Update(const CRacer *racer)
 
 
 // Lookup of a one-segment piecewise-linear curve (x0, y0, x1, y1) at `level`.
-static __forceinline float CurveAt(const float *p, float level)
+// esc464: the game indexes the curve table (base in EBP) by curve and point, [ebp + (k*2 + j)*8],
+// instead of folding a curve pointer: the curve index is a parameter, not a pre-added pointer.
+struct SLayerCurvePt { float x, y; };
+struct SLayerCurve { SLayerCurvePt pt[2]; };
+static __forceinline float CurveAt(const SLayerCurve *c, int k, float level)
 {
+    float lo = c[k].pt[0].x;
+    float hi = c[k].pt[1].x;
     float v = level;
-    if (p[0] > v)
-        v = p[0];
-    else if (v > p[2])
-        v = p[2];
-    int j = 0;
+    if (lo > level)
+        v = lo;
+    else if (level > hi)
+        v = hi;
+    unsigned int j = 0;
     do {
-        if (v >= p[j * 2] && p[j * 2 + 2] > v)
+        if (v >= c[k].pt[j].x && c[k].pt[j + 1].x > v)
             break;
         j++;
     } while (j < 1);
-    float d = p[j * 2 + 2] - p[j * 2];
-    if (d == 0.0f)
-        return p[j * 2 + 1];
-    return ((v - p[j * 2]) / d) * (p[j * 2 + 3] - p[j * 2 + 1]) + p[j * 2 + 1];
+    float d = c[k].pt[j + 1].x - c[k].pt[j].x;
+    if (d != 0.0f) {
+        float y0 = c[k].pt[j].y;
+        return ((v - c[k].pt[j].x) / d) * (c[k].pt[j + 1].y - y0) + y0;
+    }
+    return c[k].pt[j].y;
 }
 
 // FUNCTION: 0x0013de10 (NONMATCHING control flow and calls match; the game keeps layers in EBX and the config pointer in EBP with the zero constant in XMM4, ours has layers in memory, cfg in EBX and zero in XMM2, so every XMM/GPR home differs; tried: separate turn/radian products, volatile noKind (reloads it in the loop like the game))
+// esc464 848 -> 587: CurveAt indexes the table by (curve, point) [ebp+(k*2+j)*8] with unsigned j, d != 0 arm first and
+// y0 in a local; level >= 0 arm first; `v * scale * sign` one expression; pos copied per float component; stop arm
+// (`k >= av`) first. Left: register homes only (game ebx=layers ebp=cfg edi=voices; ours ebx=cfg ebp=voices edi=pos).
+// tried esc464: volatile pos (590, frees EDI but layers still not homed), u inline in each arm (647), `(int)!noKind*2+5` (same).
 // Updates the voices of one wheel pair: the wheels' smoothed slip makes a level, three layers turn it
 // into volume and pitch curves and start, retune or stop their voice (wheels=EAX, grounded=ECX).
 void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngineLayers *layers, float speed,
@@ -240,10 +252,8 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngin
             float turns = *(const float *)(wh + 0x5C) * 0.15915494f;
             float radians = *(const float *)(wh + 0x50) * 6.2831855f;
             v = (sign - turns * radians) * g_wheelSlipScale[*(const int *)(wh + 0x78)];
-            if (v > 0.0f) {
-                v = v * g_slipPositiveScale;
-                v = v * sign;
-            }
+            if (v > 0.0f)
+                v = v * g_slipPositiveScale * sign;
         } else {
             v = 0.0f;
         }
@@ -293,28 +303,39 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngin
     }
     const CEngineLayerCfg *cfg = g_engineLayerCfg;
     for (int i = 0; i < 3; i++, cfg++) {
-        const float *p = (const float *)cfg->m_cfg;
+        const SLayerCurve *p = (const SLayerCurve *)cfg->m_cfg;
         CSoundParams params;
         params.m_priority = (noKind == 0) * 2 + 5;
         float rate = (float)layers->m_sounds[i]->m_data->m_sampleRate;
         int u = (side + i) ? 0 : 3;
         float vol, pitch;
-        if (level < 0.0f) {
-            level = 0.0f - level;
-            vol = CurveAt(p + 8, level);
-            pitch = CurveAt(p + 0xC + (signed char)layers->m_row[u] * 4, level);
+        if (level >= 0.0f) {
+            vol = CurveAt(p, 0, level);
+            pitch = CurveAt(p, 1 + (signed char)layers->m_row[u], level);
         } else {
-            vol = CurveAt(p, level);
-            pitch = CurveAt(p + 4 + (signed char)layers->m_row[u] * 4, level);
+            level = 0.0f - level;
+            vol = CurveAt(p, 2, level);
+            pitch = CurveAt(p, 3 + (signed char)layers->m_row[u], level);
         }
         params.m_frequency = (side ? g_layerPitchBase[0] : g_layerPitchBase[1]) + (pitch + rate);
         if (human)
             vol = g_humanLayerScale * vol;
-        params.m_pos = *(const CVec3f *)pos;
+        params.m_pos.x = pos->x;
+        params.m_pos.y = pos->y;
+        params.m_pos.z = pos->z;
         params.m_volume = vol;
         float av = Abs(vol);
         bool playing = ((CVoice *)voices[i])->IsPlaying();
-        if (1.5258789e-05f < av) {
+        if (1.5258789e-05f >= av) {
+            if (playing) {
+                CSfxVoice *sv = voices[i];
+                RwSoundStop(sv->sound, 0);
+                RwSoundSetCallback(sv->sound, 0);
+                sv->active = false;
+                sv->level = 0.0f;
+                sv->flags &= 1;
+            }
+        } else {
             if (!playing) {
                 params.m_sound = layers->m_sounds[i];
                 int a = layers->m_randA;
@@ -328,13 +349,6 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngin
             } else {
                 ((CVoice *)voices[i])->SetParams(&params);
             }
-        } else if (playing) {
-            CSfxVoice *sv = voices[i];
-            RwSoundStop(sv->sound, 0);
-            RwSoundSetCallback(sv->sound, 0);
-            sv->active = false;
-            sv->level = 0.0f;
-            sv->flags &= 1;
         }
     }
 }

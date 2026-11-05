@@ -11857,4 +11857,69 @@ Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
   the table first and merge the partial back (build/agent_esc462/merge.py: partial + times into
   scoreall_partial.json, table regenerated). 24 TUs at --jobs 8 took ~12 minutes.
 
+## esc464: table-indexed inline helpers, `.v` vector copies, pinning a vtable slot after a draft
+
+- **An inline helper that the game expands with `[base + (k*2 + j)*8]` takes the table and an index, not a
+  pre-added pointer.** UpdateLayerGroup 0x13DE10 looks up four one-segment curves per layer
+  (Sound/Skids.cfg: slip volume, slip frequency, spin volume, spin frequency; 16 bytes each). The draft passed
+  `CurveAt(p + 4 + row*4, level)`; LTCG folded that into one pointer register (`lea ecx,[ebx+edx*8-0x28]`), while
+  the game keeps the table base in EBP and indexes it by curve and point everywhere (`movsx ecx,al; shl edx,4;
+  [edx+ebp+0x10]`, loop `[ebp+ecx*8+0x20]`). `CurveAt(const SLayerCurve *c, int k, float level)` reading
+  `c[k].pt[j].x` gives the game's addressing. The same helper also showed: an `unsigned` counter for a `cmp; jb`
+  loop, the `d != 0` interpolation arm written first (`jnp` over it), the y0 point read once into a local
+  (`movss xmm2,[..+4]` used by both subss and addss). With the `level >= 0` arm first (`comiss; jb else`), `v *
+  scale * sign` as one expression, the pos copy per float component (movss, not integer moves) and the stop arm
+  (`if (k >= Abs(vol))`) first: 848 -> 587. What is left is register homes (game EBX = layers from entry, EBP = the
+  curve table, EDI = voices; ours EBX = table, EBP = voices, EDI = pos). A volatile pos freed EDI but layers still
+  stayed on the stack (590).
+- **CVec4 copies: `a.v = src.v` is movaps, `a = src` is four integer moves.** The default CVec4 copy constructor
+  copies dwords. Where the game moves a vector with `movaps xmm0,[eax]; movaps [esp+k],xmm0`, write the `.v`
+  assignment, including results taken from a by-value call: `pa.v = TransformPoint(m, a).v` gives the game's copy
+  out of the return slot (`call; movaps xmm0,[eax]; movaps [pa],xmm0`), while `CVec4 pa = TransformPoint(..)`
+  builds straight into pa. Where the game uses integer moves (`lea ecx,[esi+0xc0]; mov edx,[ecx] ..`, the
+  velocity copy in the same function) keep the plain copy. PoolCarUpdate 0x120F30: 425 -> 307 from these alone.
+- **`if (a) { if (b) X; } else if (c) Y;` versus two full conditions.** The game's entry of 0x120F30 re-tests
+  `+0x242C` on the path where the first condition's second half fails (`test al,al; jne skip` at 0x120F82): the
+  source is `if (f && s == -1) X; else if (!f && s != -1) Y;`. The nested form reads `s` once into AL; the full
+  form compares memory each time, as the game does (307 -> 275).
+- **A function that is a vtable slot in the game keeps its declared convention: PIN_FUNC it in the driver.** With
+  the tow block drafted, PoolCarUpdate got an aligned frame and the harness's only direct call let LTCG move `this`
+  from ECX (declared __fastcall) to EAX. `PIN_FUNC(PoolCarUpdate)` restores ECX; the game's copy is reached through
+  C_vt_003B11EC's table, so its address is taken there too. The same works for a stand-in whose game convention
+  is the declared one (Mvp_CrashParts_123000: an unpinned stand-in took car in EAX).
+- **Unsolved:** a __stdcall stand-in for Func_10F8D0 (game a=ECX, b=EAX, six stack) gets ECX+EDX, or EDX only,
+  in this caller: a busy-EDX `__asm xor edx,edx` at entry and a body shaped like the real one (aligned, stack
+  params read through EDX first) both failed. Linking the real body (surfaces.cpp) is the next thing to try.
+
+## esc463: asm helpers decide register homes; unrolled counted loops; real callee bodies
+
+- **Asm helpers push values into EBX.** PlayEffect 0x12AD60 (physics_002): the game passes `this` in EBX
+  (convprobe: regs[eax ebx]); our draft took it in EAX and copied it to EDI. The inlined PlayPart helper built its
+  two clamp bounds with `_mm_min_ps`/`_mm_max_ps`; the game has collisionhull.h's asm Vec4Min/Vec4Max (operand
+  addresses spilled to [esp+8]/[esp+0xc] and reloaded into ESI/EDI). Because the asm claims ESI and EDI, the
+  allocator homes `this` in EBX, and LTCG then passes it in EBX. With the asm helpers (`bounds[0] = b;
+  bounds[1] = q; mn = Vec4Min(bounds[1], bounds[0]); mx = Vec4Max(bounds[1], bounds[0]); bounds[1] = mn;
+  bounds[0] = mx;`) the convention flipped to EBX and the score fell from 530 to 335. A `CVec4 top = v;` copy
+  (the game copies v with four integer moves and reads top.z) took it to 310. Still left: car arrives in ECX
+  (game EAX), plus slot layout.
+- **Link real bodies for DIFF callees.** In 0x10B500 BuildContactManifold (vehicle_004), the conv verdict's only
+  DIFF was the ClipPolyToPlanes 0x1B2A90 stand-in (ours src=ECX + n on the stack, game dst=EAX, src=EDX + 3
+  stack). Copying the MATCHing body and its callee ClipPolyPlane 0x1B0C80 from math_001.cpp into
+  harness/vehicle/vehicle_004.clip.cpp gave "conventions agree". With the rewrite below, 874 -> 643.
+- **0x10B500 rewrite (643 -> 456).** CVec4/CMatrix copies with operator= (`boundsMin = g_x;` gives one movaps,
+  `CVec4 b = g_x;` gives four integer moves, `CMatrix xf = m;` gives rep movsd, `xf = m;` gives 4 movaps through a
+  pointer). Arrays declared inside the loop (frame 0x3b8 -> 0x3c8 of the game's 0x3e8). The fixed-axis direction
+  transform is a count-1 asm loop (rows in XMM4-6, `mov ecx, 1`): TransformDirectionsInline, local to the TU.
+  `!(LengthSq(n) < kVec4ZeroLenSq)` gives the game's `comiss K, x; ja`. `unsigned n ... if (n > 0)` gives
+  `test; jbe`. `CVec4 d2; d2 = TransformDirection(..)` copies out of the return slot. used == 0 is the
+  fall-through to the shared `fixedAxis = false` tail. Left: frame 0x20 smaller; ours hoists
+  `list.planes = planesA` out of the loop; the last `sumPush *= len * 0.5f` is inlined in ours but a call to
+  0x115C0 in the game (tsweep: T56 is best, and T40/48/64/80 are all worse).
+- **Counted loops: do-while plus a walk pointer.** CarGatherContacts 0x122D00 (playercarrumble): `for (i = 0;
+  i < 4; i++)` and `i < 6` copy loops were unrolled in ours (4x, and 6 as 2x3). The game keeps
+  `mov edi, N; ... dec edi; jne`. `const char *src = ..; int i = N; do { ..; src += 0x40; } while (--i);` keeps
+  the loop (641 -> 198). The game's walk pointer is biased 0x20 into each 0x40 triangle (`lea ecx,[esi+0x11F0]`,
+  rows at [ecx-0x20]..[ecx+0x10]); starting src there and copying from `src - 0x20` reproduces it (198 -> 187).
+  The game also re-reads the list head (+0x200) for every statement (RUMBLE_HEAD/RUMBLE_TAIL macros), 867 -> 641.
+
 
