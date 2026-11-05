@@ -24,15 +24,7 @@ PIN_FUNC(TransformPointsSSE);
 // 0xFF160 AngleBetween (a=EAX, b=ECX, result XMM0) and 0x1B2A90 ClipPolyToPlanes (dst=EAX, src=EDX, three stack arguments, aligned frame): callees of 0x10B500.
 // AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:
 __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
-int ClipPolyToPlanes(CVec4 *dst, const CVec4 *src, int n, const CPlaneList *list, CVec4 *outSum)
-{
-    CONV_STACK(n); CONV_STACK(list); CONV_STACK(outSum);
-    ALIGN_NEED();
-    g_sinkP = dst; g_sinkP = src; g_sinkP = list; g_sinkP = outSum;
-    dst[0] = src[0];
-    g_fp();
-    return g_sink;
-}
+// ClipPolyToPlanes: the real body in vehicle_004.clip.cpp (esc463).
 
 CVec4 g_hullBoundsInitMax = CVec4(_mm_set1_ps(-1000.0f));    // 0x0040A740
 CVec4 g_hullBoundsInitMin = CVec4(_mm_set1_ps(1000.0f));     // 0x0040A750

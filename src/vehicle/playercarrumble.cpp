@@ -3886,7 +3886,7 @@ void Func_118E60(void *partState, void *sub)
 #endif // B3_MVP (the contact gather below is harness-visible, p553)
 #include "vehicle/crashprops.h"
 
-// FUNCTION: 0x00122d00 CarGatherContacts (NONMATCHING draft from the disassembly; car=ECX)
+// FUNCTION: 0x00122d00 CarGatherContacts (NONMATCHING esc463 867 -> 187: every statement re-reads the head at +0x200 (RUMBLE_HEAD/RUMBLE_TAIL), the fixed 4/6-triangle loops as `int i = N; do { .. } while (--i);` walking a src pointer (a counted for loop was unrolled: 4x, 6 by 3), the walk pointer biased +0x20 as the game's (c + 0x11F0, rows from src - 0x20), `count > 0` guards before the extra-list for loops; left: ours pushes EBP and keeps h->m_4 in EBP in loop 1 (the game adds [edx+4] straight into the destination there and uses EBX only in loop 2), the surface byte store is `lea eax,[eax+edx*2]; mov byte [eax]` in the game (ours folds it), loop-head pad/jmp (follows code size); car=ECX)
 // The contact gather of a crashed car (slot 4 of the car vtable, while +0x210 and not (+0x1353 & 5)): collects the
 // world triangles into the rumble list, adds the car's own front (+0x1350: 4) / full (+0x1351: 6) triangles at
 // +0x11D0 (surface 0x26) and, while +0x215 == 1, the extra lists +0x1590 (+0x3A50) and +0x2010 (+0x3A58) up to 0x60
@@ -3913,54 +3913,64 @@ void __fastcall CarGatherContacts(CVehicle *car)
     g_rumbleHead.m_4 = g_rumblePoolA;
     g_rumbleHead.m_8 = g_rumblePoolB;
     ((CVtCar *)c)->CollectSurfaces();
-    CRumbleHead *h = CarAt<CRumbleHead *>(c, 0x200);
-    int n0 = h->m_0;
+    // esc463: every statement re-reads the list head at +0x200 (the game reloads it after each store); the entry
+    // is a 2-byte record cleared as a short and then given its surface byte.
+#define RUMBLE_HEAD (CarAt<CRumbleHead *>(c, 0x200))
+#define RUMBLE_TAIL(surf_) \
+    *(short *)(RUMBLE_HEAD->m_8 + RUMBLE_HEAD->m_0 * 2) = 0; \
+    *(RUMBLE_HEAD->m_8 + RUMBLE_HEAD->m_0 * 2) = (surf_); \
+    RUMBLE_HEAD->m_0++
+    int n0 = RUMBLE_HEAD->m_0;
     if (CarAt<char>(c, 0x1350)) {
         if (n0 < 0x5C) {
-            for (int i = 0; i < 4; i++) {
-                h = CarAt<CRumbleHead *>(c, 0x200);
-                RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x11D0 + i * 0x40);
-                *(short *)(h->m_8 + h->m_0 * 2) = 0;
-                h->m_8[h->m_0 * 2] = 0x26;
-                h->m_0++;
-            }
+            const char *src = c + 0x11F0;   // the game's walk pointer sits 0x20 into each triangle
+            int i = 4;
+            do {
+                CRumbleHead *h = RUMBLE_HEAD;
+                RumbleCopy64(h->m_4 + h->m_0 * 0x40, src - 0x20);
+                src += 0x40;
+                RUMBLE_TAIL(0x26);
+            } while (--i);
         } else {
             CarAt<char>(c, 0x1350) = 0;
         }
     }
     if (CarAt<char>(c, 0x1351)) {
         if (n0 < 0x5A) {
-            for (int i = 0; i < 6; i++) {
-                h = CarAt<CRumbleHead *>(c, 0x200);
-                RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x11D0 + i * 0x40);
-                *(short *)(h->m_8 + h->m_0 * 2) = 0;
-                h->m_8[h->m_0 * 2] = 0x26;
-                h->m_0++;
-            }
+            const char *src = c + 0x11F0;
+            int i = 6;
+            do {
+                CRumbleHead *h = RUMBLE_HEAD;
+                RumbleCopy64(h->m_4 + h->m_0 * 0x40, src - 0x20);
+                src += 0x40;
+                RUMBLE_TAIL(0x26);
+            } while (--i);
         } else {
             CarAt<char>(c, 0x1350) = 0;     // sic: the original clears +0x1350 here too
         }
     }
     if (CarAt<char>(c, 0x215) == 1) {
-        for (int i = 0; i < CarAt<int>(c, 0x3A50); i++) {
-            h = CarAt<CRumbleHead *>(c, 0x200);
-            if (h->m_0 >= 0x60)
-                break;
-            RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x1590 + i * 0x40);
-            *(short *)(h->m_8 + h->m_0 * 2) = 0;
-            h->m_8[h->m_0 * 2] = 0x21;
-            h->m_0++;
+        if (CarAt<int>(c, 0x3A50) > 0) {
+            for (int i = 0; i < CarAt<int>(c, 0x3A50); i++) {
+                CRumbleHead *h = RUMBLE_HEAD;
+                if (h->m_0 >= 0x60)
+                    break;
+                RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x1590 + i * 0x40);
+                RUMBLE_TAIL(0x21);
+            }
         }
-        for (int i = 0; i < CarAt<int>(c, 0x3A58); i++) {
-            h = CarAt<CRumbleHead *>(c, 0x200);
-            if (h->m_0 >= 0x60)
-                break;
-            RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x2010 + i * 0x40);
-            *(short *)(h->m_8 + h->m_0 * 2) = 0;
-            h->m_8[h->m_0 * 2] = 0x21;
-            h->m_0++;
+        if (CarAt<int>(c, 0x3A58) > 0) {
+            for (int i = 0; i < CarAt<int>(c, 0x3A58); i++) {
+                CRumbleHead *h = RUMBLE_HEAD;
+                if (h->m_0 >= 0x60)
+                    break;
+                RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x2010 + i * 0x40);
+                RUMBLE_TAIL(0x21);
+            }
         }
     }
+#undef RUMBLE_TAIL
+#undef RUMBLE_HEAD
     ((CVtCar *)c)->Func_109EA0();
     char *obj = CarAt<char *>(c, 0xCC0);
     for (int p = 0; p < CarAt<signed char>(CarAt<char *>(obj, 0x40), 0xC); p++) {
