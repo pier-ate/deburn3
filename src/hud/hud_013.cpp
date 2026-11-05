@@ -241,7 +241,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
             if (w->m_sprites[slot * 2 + 1]) {
                 ScoreListFree(dict, w->m_sprites[slot * 2 + 1], w->m_poolNext);
                 w->m_sprites[slot * 2 + 1] = 0;
-                IconSprite(w, slot) = view->AllocSprite(w->m_poolNext, w->m_root);
+                IconSprite(w, slot) = (CHudSprite *)dict->Alloc((int)w->m_root, w->m_poolNext);
             }
             CHudSprite *icon = IconSprite(w, slot);
             SHudImageCtx *ctx = (SHudImageCtx *)((char *)icon + 0x20);
@@ -262,7 +262,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
             if (IconSprite(w, slot)) {
                 ScoreListFree(dict, IconSprite(w, slot), w->m_poolNext);
                 IconSprite(w, slot) = 0;
-                w->m_sprites[slot * 2 + 1] = view->AllocSprite(w->m_poolNext, w->m_root);
+                w->m_sprites[slot * 2 + 1] = (CHudSprite *)dict->Alloc((int)w->m_root, w->m_poolNext);
             }
             bool behind = false;
             UTF16 space[2] = { 0x20, 0 };

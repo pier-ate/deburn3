@@ -1,0 +1,83 @@
+esc486 report: call-set scan hit lists, gameplay rows first
+
+Counts: 0 MATCH, 3 functions improved (0x1084E0 1746 -> 557, 0x185360 2032 -> 1514, 0x58F80 1282 -> 1280),
+7 hit rows found false, about 12 gameplay rows checked. No MATCH lost: progress.py per changed TU compared with
+build/agent_esc486/progress_before.json: corona 22 -> 22, C_vt_003B1108 25 -> 25, hud_013 2 -> 2 (build/agent_esc486/cmp.py).
+Tree: 3335 matched / 4250 attempted.
+
+NOTE (concurrency): another agent (esc487) edited src/vehicle/C_vt_003B1108.cpp (g_gravity4 definition) and
+harness/vehicle/C_vt_003B1108.drv.cpp while I was working. My changes in that file are limited to Func_1084E0, the
+CSatBox/s_satAxisOrder block above it, and the new g_satUnitAxes declaration. I did not touch the driver. The
+C_vt_003B1108 score includes their change.
+
+== Scan fixes (build/agent_esc484/callset.py, edited in place) ==
+1. Our side was cut at callsiteaudit's FUNC_MAX (0x1000 bytes), so big functions lost their later calls, which came
+   out as R rows (0x137F50 ~0x2A00 bytes: RegisterFloat). It now re-reads with a 0x10000 window when the cut is hit.
+2. Game extent: an instruction that spans the next known start (linear disassembly through a jump table: `lcall` at
+   0x169BCD swallowed PickTarget 0x169BD0) now ends the extent, as an exact hit already did.
+Result: 65 -> 41 rows. New output: build/agent_esc486/callset.tsv (old copy: build/agent_esc486/callset_esc484.tsv).
+Rows that dropped out as artifacts: 0x137F50, 0x169540, 0x13DE10, 0x13B480, 0x34130, 0x5CA10, 0x54700 and others.
+Still not handled: /alternatename aliases (false R rows), and header inline wrappers that our build calls out of
+line (no game VA, so they are invisible to the scan).
+Helper: build/agent_esc486/ourcalls.py <tu> <symbol-substring> lists our harness DLL's calls in one function.
+
+== Table ==
+va | hit kind | verdict | score before -> after
+0x137F50 CVehicleAudioSet::Init | R RegisterFloat | false: scan cut our side at 0x1000 bytes (fix 1) | 6 -> 6
+0x169540 CAIBehaviour::Update | R LapDistance | false: game extent ran into 0x169BD0 through the jump table (fix 2) | 616 -> 616
+0x13DE10, 0x13B480, 0x34130, 0x5CA10, 0x54700 | R | false: dropped out after fixes 1-2 | unchanged
+0x112E70 Func_112E70 | R GenerateContacts | false: ours calls it through the /alternatename alias GenerateContactsFor (harness shows the call) | 391
+0x1135E0 HandleCarContact | R GenerateContacts | false: same alias | -
+0x185360 FxCarEffects185360 | R CRandom::Float | real: the player arm (0x18566E..0x185712) and the dust arm (0x185A17..0x185ABF) call Float; the smoke arm and the first value expand the step. rnd->Float() in those two arms | 2032 -> 1514
+0x1084E0 Func_1084E0 (SAT box test) | R Dot (+ 8 CVec4 helpers unpaired) | real: the 15 axis tests written out; CVec4 operator= / Dot / *= / unary - / Vec4Cross called from the 6th axis on (the inline budget is spent; ours runs out at the same place at default depth); head in operator form; per-arm result stores and returns; box C axes from .data 0x40A5B0 | 1746 -> 557
+0x58F80 Func_58F80 | R CFeTexDict::Alloc | real but small: ours called the header wrapper CHudView::AllocSprite out of line; now calls dict->Alloc directly (still one merged call, the game has two) | 1282 -> 1280
+0x19F560 UpdateSpeed | R 0x13C10 | known (its note: Length out of line in 2 of 4 places, already tried); 0x13C10 is CVec4::Length, symbols.csv names it ToMatrix | 510 (not changed)
+0x1A2B20 SpawnOnLink | R 0x13BD0 | guarded under #if 0 (ReleaseCar regresses); not attempted | -
+0x367C0 DrawLightTrails | C __ftol2 | real, verified, not applied (budget): the first loop is Vec4Min(c*s, 255-vector) then four FloatToInt conversions incl. alpha FloatToInt(255.0f) at 0x36C84, packed ARGB (0x36CD8..0x36CF6); ours: three (int) casts + constant 0xFF000000; the second loop has four __ftol2 in ours too. No behaviour difference (alpha is 255 either way) | 2900
+
+== Behaviour fixes ==
+None. All changes are behaviour-neutral: Float() has the same step as FxRand, and Alloc is what AllocSprite forwards to.
+
+== New rules ==
+- RULES.md (esc486): tiny CVec4 members called out of line only from some point in a big body = the inline budget,
+  not inline_depth(0): use operator form at default depth and unroll by hand what the game unrolled (0x1084E0
+  1746 -> 557); Float called in some arms only (0x185360); the two scan false-positive sources.
+- ltcg-matching.md section "esc486" with the evidence, plus the DrawLightTrails lead.
+
+== Split corrections ==
+None.
+
+== Merge items ==
+- No shared header changed.
+- New harness file harness/vehicle/C_vt_003B1108.sataxes.nogl.cpp: g_satUnitAxes, extern "C", 3x4 floats (the .data
+  unit axes 0x40A5B0..0x40A5DF). Whoever owns the .data block at 0x40A5B0 (next to g_boxClipMin 0x40A5E0,
+  harness/traffic/C_vt_003B1188.clip.cpp) should own the real definition at the final link.
+- tools: fold callset.py (with both fixes) into tools/ (callsiteaudit/inlcmp mode). callsiteaudit.FUNC_MAX = 0x1000
+  probably truncates other tools' views of big functions too (func_ins / disasm_func users): worth a check.
+- symbols.csv: 0x00013C10 is named ToMatrix but is CVec4::Length (esc484 already noted it).
+
+== Proposed symbols.csv rows ==
+0x0040A5B0,g_satUnitAxes,data,n/a,medium,esc486,three .data CVec4 unit axes (1,0,0,0) (0,1,0,0) (0,0,1,0) that Func_1084E0 copies into box C (movaps at 0x1085F8..); 0x40A5E0 g_boxClipMin follows
+
+== Permuter candidates ==
+None new. 0x1084E0 (557) is now mostly slots/regalloc and frame (0x2c4 vs ours) but still has 18 missing and 18
+extra instructions: worth another hand pass before the permuter.
+
+== Files changed ==
+src/physics/corona.cpp                 (FxCarEffects185360: rnd->Float() in the player and dust arms)
+src/vehicle/C_vt_003B1108.cpp          (Func_1084E0 rewrite + annotation; extern "C" g_satUnitAxes decl; the file also has esc487's g_gravity4 change, not mine)
+src/hud/hud_013.cpp                    (Func_58F80: two dict->Alloc calls instead of view->AllocSprite)
+harness/vehicle/C_vt_003B1108.sataxes.nogl.cpp (new)
+docs/RULES.md                          (esc486 bullet, appended)
+docs/research/ltcg-matching.md         (section "esc486", appended)
+build/agent_esc484/callset.py          (scan fixes)
+Scratch: build/agent_esc486/ (backups *.bak, callset.tsv, ourcalls.py, cmp.py, logs)
+
+== Hit-list rows left unchecked ==
+Gameplay: 0x367C0 (verified lead, above), 0x10AC20 CollideHulls C __chkstk (frame size, see its note),
+0x107950 BoxContactTriangles C ClipTriangleAabb (esc461 tried), 0x18C940 / 0x187E40 (guarded drafts), 0x10DD20
+(not compiled), 0x15BEF0 / 0x15C130 (GetQuat naming, false per esc484), 0x19F3B0 / 0x114910 (self-recursion,
+false), 0x1C4510 (function pointer, false), 0x3FA20 / 0x3E520 / 0x3DA90 / 0x40B90 (render/water: busy file, XDK forms),
+playercarrumble rows 0x119C00 / 0x118E60 / 0x123FD0 (busy file).
+Frontend/online (all unchecked): 0xC9F50, 0x8AB50, 0xB4930, 0x778D0 (busy driver), 0x759F0, 0x717B0, 0x96FE0,
+0xF0EA0, 0xD0890, 0xCA8F0, 0x90FC0, 0xEF600, 0xD2020. Debug (low prio): 0x1A9C50, 0x1AA100, 0x1AE6F0.

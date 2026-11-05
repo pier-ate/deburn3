@@ -3064,15 +3064,17 @@ void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool p
         float s;
         bool smoke = true;
         if (player) {
-            Q2.x += (FxRand(rnd) - 0.5f) * 4.0f;
-            Q2.z += (FxRand(rnd) - 0.5f) * 4.0f;
-            V0.x = (FxRand(rnd) - 0.5f) * 20.0f;
-            float vz = FxRand(rnd) - 0.5f;
+            // esc486: the player and dust arms call CRandom::Float 0x48760 (0x18566E.., 0x185A17..); the
+            // smoke arm between them expands the step (0x185813..).
+            Q2.x += (rnd->Float() - 0.5f) * 4.0f;
+            Q2.z += (rnd->Float() - 0.5f) * 4.0f;
+            V0.x = (rnd->Float() - 0.5f) * 20.0f;
+            float vz = rnd->Float() - 0.5f;
             s = sv * 10.0f;
             if (s > 1.0f)
                 s = 1.0f;
             V0.z = vz * 20.0f;
-            float a = (FxRand(rnd) + 1.0f) * (s * 0.5f) * 0.5f;
+            float a = (rnd->Float() + 1.0f) * (s * 0.5f) * 0.5f;
             float w = a + a;
             if (w > 1.0f)
                 w = 1.0f;
@@ -3100,15 +3102,15 @@ void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool p
                                  w, dmg + 0x1018, 0, flag);
         }
         if (surf->dust > 0.0f) {
-            Q2.x += (FxRand(rnd) - 0.5f) * 4.0f;
-            Q2.z += (FxRand(rnd) - 0.5f) * 4.0f;
-            V0.x = (FxRand(rnd) - 0.5f) * 20.0f;
-            V0.z = (FxRand(rnd) - 0.5f) * 20.0f;
+            Q2.x += (rnd->Float() - 0.5f) * 4.0f;
+            Q2.z += (rnd->Float() - 0.5f) * 4.0f;
+            V0.x = (rnd->Float() - 0.5f) * 20.0f;
+            V0.z = (rnd->Float() - 0.5f) * 20.0f;
             float m = surf->dust * s;
             if (m > 1.0f)
                 m = 1.0f;
             if (m > 0.05f) {
-                float a = (FxRand(rnd) + 1.0f) * m * 0.5f;
+                float a = (rnd->Float() + 1.0f) * m * 0.5f;
                 SpawnSparksAlongLine(4, fx, &Q2, &Q1, &V0, 0.3f, (a * 0.25f + 0.75f) * 5.0f, (const CVec2 *)&pts,
                                      a, dmg + 0x1019, 0, flag);
             }

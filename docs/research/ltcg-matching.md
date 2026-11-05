@@ -12681,3 +12681,48 @@ Report build/reports/esc485.txt; scratch build/agent_esc485/ (t.py: TU build + p
    arms were `if (flags[2] == 1) .. else if (flags[2] == 2 && ..)`; `switch (flags[2]) { case 2: ..; case 1: .. }`
    with case 2 first (the game's fall-through body; case 1 is the forward `je` target): 1039 -> 987.
 
+## esc486: call-set hit list, gameplay rows; the inline budget (2026-11-06)
+
+Report build/reports/esc486.txt. Worked down esc484's hit list (gameplay first) with the scan fixed.
+
+**Scan fixes (build/agent_esc484/callset.py).** (1) Our side came from callsiteaudit's `func_ins`, which reads at
+most FUNC_MAX = 0x1000 bytes: in CVehicleAudioSet::Init 0x137F50 (~0x2A00 bytes) every call past 4 KB was missing,
+so RegisterFloat showed up as an R row. Now re-read with a 0x10000 window when the cut is hit. (2) The game extent
+stopped only at an instruction that starts exactly on a known function start. Linear disassembly through the jump
+table at 0x169BB0 decoded `lcall` at 0x169BCD over the start of PickTarget 0x169BD0 and ran on into it, so
+CAIBehaviour::Update got PickTarget's LapDistance calls as an R row. An instruction that spans the next known start
+now ends the extent too. 65 rows -> 41. Also false: 0x112E70 / 0x1135E0 GenerateContacts (ours calls it through the
+`/alternatename` alias GenerateContactsFor; the scan doesn't read alias pragmas). Not visible to the scan: a header
+inline wrapper that our build calls out of line (hud_013's CHudView::AllocSprite has no game VA; 0x58F80 now calls
+CFeTexDict::Alloc directly, as the game does, 1282 -> 1280).
+
+**The inline budget (Func_1084E0 0x1084E0, 1746 -> 557).** The game's box-vs-box SAT test has 15 call sites of
+Func_107FD0 (one per axis, unrolled), its head expands CVec4 operator* (the `movss [esp+0x18]; lea edx; movss; shufps`
+splat) and the first five `axes[k] = ...` copies, but from the sixth axis on it calls CVec4::operator= 0x116A0,
+Vec4Cross 0x328F0, and in the tail Dot 0x13C60, `*=` 0x115C0, unary `-` 0x11570, NormaliseLength 0x2C0D0 and
+IsNearZero 0x3B060. That is not an `inline_depth(0)` region (`#pragma inline_depth(0)` over the body gave 1572: the
+CSatBox default constructor and the CVec4(__m128) constructor became calls the game doesn't have, and the
+target lost its third register parameter, so 0x108EF0 stopped matching). It is VC's per-function inline budget.
+Once our draft was written the way the game's code reads, it ran out at the same call (axes[5] = boxC.axis[1]):
+- the loop written out as 15 statements (`SAT_TEST(k)` / `SAT_CROSS(k, i, j)` macros): 1746 -> 990 under the trial
+  pragma; the head in operator form (`Vec4Add(bb[1], bb[0]) * 0.5f`, `a->row[0] * mid.x`), no pragma: 834;
+- `CVec4 n; n = axes[bi];` (assignment = operator= call, not a copy constructor), `Func_108080(.., &(const CVec4 &)-n)`
+  (the operator- temporary passed straight on), `q`/`m` assigned, `p += axis * t`, and the result stores plus
+  `return true` repeated in each arm (the game has three epilogues, 0x108C69, 0x108CFF, 0x108EEF): 618;
+- box C's axes copied from three .data vectors 0x40A5B0/C0/D0 (1,0,0,0)/(0,1,0,0)/(0,0,1,0) (`movaps xmm,[0x40a5b0]`),
+  defined `extern "C"` in harness/vehicle/C_vt_003B1108.sataxes.nogl.cpp: 557. Conv SAME, 0x108EF0 still MATCH.
+Signature: a NONMATCHING body much shorter than the game's (388 vs 609 instructions), where the game's call list has
+many tiny CVec4 members that other game code inlines, called only after some point in the function.
+
+**CRandom::Float in some arms only (FxCarEffects185360 0x185360, 2032 -> 1514).** The game calls Float 0x48760
+five times in the player arm (0x18566E..0x185712) and five times in the dust arm (0x185A17..0x185ABF), but the
+smoke arm between them (0x185813..0x185954) and the first random value (0x1854DE) expand the generator step
+(`sar edx,0x10; shl eax,0x10 ... fild [esi]`). The draft used the inline FxRand everywhere: `rnd->Float()` in
+the two calling arms.
+
+**Lead not done: DrawLightTrails 0x367C0 (C row __ftol2).** The first loop's colour is
+`Vec4Min(c * s, (255,255,255,255))` (minps through two pinned pointers at 0x36C4A) and then four FloatToInt (core/ftoi.h)
+conversions, alpha included (FloatToInt(255.0f), 0x36C84), packed as `D3DCOLOR_ARGB`-style shifts
+(0x36CD8..0x36CF6, the alpha's `& 0xff` folds away under `<< 24`). Ours has three `(int)` casts (__ftol2) and a constant
+0xFF000000. Same alpha value, so no behaviour change. The second loop also calls __ftol2 four times in ours.
+
