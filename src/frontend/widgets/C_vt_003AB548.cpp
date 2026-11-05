@@ -1,36 +1,58 @@
 // Front-end widget TU (config/tu_split.csv tu 328, 0xEE490-0xEE710; no .CRT$XCU segment).
 #include "frontend/C_vt_003AB548.h"
 
-// FUNCTION: 0x000ee490  (NONMATCHING: layer+1 is kept as a value and +4 stays in the lea in the game; here (layer+1)*16 is folded and registers differ. Closer with FeFree as the inline CFeTexDict::Free)
+// esc449: CFeTexDict::Free (0x1C68C0, FeFree) expanded at all seven sites, as the game does: a TU-local
+// copy of its body (the same as CFeTexDict::FreeInline, frontend/feheap.h).
+static __forceinline void ReleaseFree(CFeTexDict *dict, int layer, void *mem)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &dict->m_layers[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FUNCTION: 0x000ee490  (NONMATCHING esc449 348 -> 52: all seven frees expanded through the TU-local ReleaseFree copy, `upper = layer + 1` named, the pair loop as a pointer walk with a count-down (the game keeps 2 in a slot); left: inside the loop ours hoists (layer << 4) + 4 out of the lea (`add esi, 4`) and a `sub eax, 8` / `add eax, -8` pick; earlier: layer+1 is kept as a value and +4 stays in the lea in the game; here (layer+1)*16 is folded and registers differ. Closer with FeFree as the inline CFeTexDict::Free)
 // Slot 1: free every block. Pair members are freed together when the first one is set.
 void C_vt_003AB548::Release()
 {
     int layer = m_layer;
+    int upper = layer + 1;
     m_active = false;
     if (m_18.first) {
-        g_feTexDict.Free(layer + 1, m_18.first);
+        ReleaseFree(&g_feTexDict, upper, m_18.first);
         m_18.first = 0;
-        g_feTexDict.Free(layer + 1, m_18.second);
+        ReleaseFree(&g_feTexDict, upper, m_18.second);
         m_18.second = 0;
     }
-    for (int i = 0; i < 2; i++) {
-        if (m_pairs[i].first) {
-            g_feTexDict.Free(layer, m_pairs[i].first);
-            m_pairs[i].first = 0;
-            g_feTexDict.Free(layer, m_pairs[i].second);
-            m_pairs[i].second = 0;
+    CFeBlockPair *pr = m_pairs;
+    for (int n = 2; n != 0; n--, pr++) {
+        if (pr->first) {
+            ReleaseFree(&g_feTexDict, layer, pr->first);
+            pr->first = 0;
+            ReleaseFree(&g_feTexDict, layer, pr->second);
+            pr->second = 0;
         }
     }
     if (m_0C) {
-        g_feTexDict.Free(layer + 1, m_0C);
+        ReleaseFree(&g_feTexDict, upper, m_0C);
         m_0C = 0;
     }
     if (m_14) {
-        g_feTexDict.Free(layer, m_14);
+        ReleaseFree(&g_feTexDict,layer, m_14);
         m_14 = 0;
     }
     if (m_10) {
-        g_feTexDict.Free(layer, m_10);
+        ReleaseFree(&g_feTexDict,layer, m_10);
         m_10 = 0;
     }
 }

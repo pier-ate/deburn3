@@ -4,12 +4,15 @@
 #include "frontend/fecommon.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include "common/conv.h"
+#include "frontend/fesprite.h"          // Draw2DImage
 float g_fe_571890, g_fe_5718E0, g_fe_57191C, g_fe_571970, g_fe_57190C;
 CTexture *g_feArrowTexture;
 CFeUVRect g_feIconUVs[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571970, g_fe_57190C, g_fe_57191C, g_fe_571890, g_fe_5718E0
 void *volatile g_setupEsc[] = { &g_feTexDict.m_textureId };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_fe_571890 = (float)(int)spr; }
+// 0x1C1A60 Draw2DImage: only its address is taken (esc449: Setup's inlined SetImage copy stores it).
+void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_fe_5718E0 = (float)(int)ctx; }
 #include "frontend/widgets/fe_setimage.h"
 // 0x1C6850 CFeTexDict::Alloc: the real body, a leaf.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)

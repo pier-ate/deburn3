@@ -14,6 +14,7 @@
 #include "frontend/feicons.h"
 #include "cg1/fenode.h"
 #include "frontend/C_vt_003AB5D8.h"       // CFeSprite::SetImage, g_feIconUVs, g_feArrowTexture
+#include "frontend/fesprite.h"          // Draw2DImage (esc449: SetupSetImage)
 
 extern float g_fe_571890;               // 0x00571890
 extern float g_fe_5718E0;               // 0x005718E0
@@ -55,7 +56,28 @@ void CB3ScrollVSelectComponent::Init()
 
 static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t);  // defined after MoveBar
 
-// FUNCTION: 0x000e2d80 ?Setup@CB3ScrollVSelectComponent@@QAEXPAUCFeListPos@@PAUCMenuItem@@@Z (NONMATCHING first transcription, 393 diff lines: ours takes items on the stack (game list=ECX, items=EDX, tex kept in EBX across the Alloc calls), frame 0x48 vs 0x28 (the game inlines CFeSprite::SetImage and MoveBar(0) with the colour CVec4 spilled; ours calls out-of-line SetImage in the harness); tried: one transcription only, 4 harness fixes)
+// esc449: CFeSprite::SetImage 0x1C19A0 (render2d_005.cpp, 72 out-of-line game callers) is expanded in
+// Setup (the game stores the Draw2DImage callback 0x1C1A60 itself, no call): a copy of its body without
+// the CONV_STACK pins, used only there.
+static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 *pos, const CVec2 *pivot,
+                                        const CVec2 *size, const CVec4 *colour, CTexture *texture,
+                                        const CVec2 *uv0, const CVec2 *uv1, int flags)
+{
+    int *raw = (int *)spr;
+    raw[0xC] = (int)texture;
+    raw[0xD] = flags;
+    raw[8] = ((const int *)uv0)[0];
+    raw[9] = ((const int *)uv0)[1];
+    raw[0xA] = ((const int *)uv1)[0];
+    raw[0xB] = ((const int *)uv1)[1];
+    CVec2 off = *size * *pivot;
+    spr->pos = *pos - off;
+    spr->size = *size;
+    spr->colour = *colour;
+    spr->draw = (PFN_FeSpriteFn)Draw2DImage;
+}
+
+// FUNCTION: 0x000e2d80 ?Setup@CB3ScrollVSelectComponent@@QAEXPAUCFeListPos@@PAUCMenuItem@@@Z (NONMATCHING esc449 368 -> 296: SetImage expanded through the TU-local SetupSetImage copy (call list now the game's: Alloc x4, Func_E3140, 0xFB810), conv SAME; earlier: first transcription, 393 diff lines: ours takes items on the stack (game list=ECX, items=EDX, tex kept in EBX across the Alloc calls), frame 0x48 vs 0x28 (the game inlines CFeSprite::SetImage and MoveBar(0) with the colour CVec4 spilled; ours calls out-of-line SetImage in the harness); tried: one transcription only, 4 harness fixes)
 // Opens the vertical menu: one label sprite per row (7), the up/down arrows at the ends and the
 // highlight bar under the selected row.
 void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
@@ -91,15 +113,15 @@ void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     CVec2 size(17.0f, 9.0f);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 at(Raw<float>(0x48), (float)(Raw<char>(0x58) - 1) * pitch * Raw<float>(0x4C) + Raw<float>(0x40) - g_fe_57190C);
-    ((CFeSprite *)Raw<CFeSpriteDef *>(0x30))->SetImage(&at, &pivot, &size, &colour, g_feArrowTexture,
-                                                      &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
+    SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x30), &at, &pivot, &size, &colour, g_feArrowTexture,
+                  &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     if (Raw<CFeListPos *>(0xC)->pos == Raw<CFeListPos *>(0xC)->count - 1)
         colour2 = g_feColourHighlight;
     CVec2 at2(Raw<float>(0x48), (float)(Raw<char>(0x58) - 1) * pitch * Raw<float>(0x4C) + Raw<float>(0x40) + g_fe_57190C);
-    ((CFeSprite *)Raw<CFeSpriteDef *>(0x34))->SetImage(&at2, &pivot, &size, &colour2, g_feArrowTexture,
-                                                      &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
+    SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x34), &at2, &pivot, &size, &colour2, g_feArrowTexture,
+                  &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
     Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
     SlideBar(this, 0.0f);               // esc298: the game inlines MoveBar(0) here (547 -> 428)
 }

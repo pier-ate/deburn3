@@ -190,7 +190,27 @@ static __forceinline CHudSprite *&IconSprite(CB3HUDScoreList *w, int slot)
     return *(CHudSprite **)&w->m_50[slot];
 }
 
-// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z (NONMATCHING register homes and frame: game keeps w=EBX, pos=ESI, slot=EDI and spills the racer/index and view to the stack, ours has the racer in ESI, w in EDI, slot/pos on the stack; frame 0xe4 vs 0xb4; all ops/branch layout agree; tried: lookup loop inline vs forceinline helper, flags as unsigned char, total-before-lap order)
+// esc449: CFeTexDict::FreeInline (frontend/feheap.h), forced inline here: the game expands it in
+// Func_58F80 while our build called the header member out of line.
+static __forceinline void ScoreListFree(CFeTexDict *dict, void *mem, int layer)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &dict->m_layers[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z (NONMATCHING esc449 1291 -> 1282: FreeInline expanded through ScoreListFree; left: ours lays the text branch first and merges the two Alloc calls into one; earlier: register homes and frame: game keeps w=EBX, pos=ESI, slot=EDI and spills the racer/index and view to the stack, ours has the racer in ESI, w in EDI, slot/pos on the stack; frame 0xe4 vs 0xb4; all ops/branch layout agree; tried: lookup loop inline vs forceinline helper, flags as unsigned char, total-before-lap order)
 // Written from the disassembly: the race standings, one row per unfinished racer in position order
 // (name left, distance to the finish or a retired icon right).
 void __stdcall Func_58F80(CB3HUDScoreList *w)
@@ -219,7 +239,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
         if (r->progress.retired || (r->progress.kind == 2 && r->progress.ai->disabled)) {
             // Icon.
             if (w->m_sprites[slot * 2 + 1]) {
-                dict->FreeInline(w->m_sprites[slot * 2 + 1], w->m_poolNext);
+                ScoreListFree(dict, w->m_sprites[slot * 2 + 1], w->m_poolNext);
                 w->m_sprites[slot * 2 + 1] = 0;
                 IconSprite(w, slot) = view->AllocSprite(w->m_poolNext, w->m_root);
             }
@@ -240,7 +260,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
         } else {
             // Distance text.
             if (IconSprite(w, slot)) {
-                dict->FreeInline(IconSprite(w, slot), w->m_poolNext);
+                ScoreListFree(dict, IconSprite(w, slot), w->m_poolNext);
                 IconSprite(w, slot) = 0;
                 w->m_sprites[slot * 2 + 1] = view->AllocSprite(w->m_poolNext, w->m_root);
             }

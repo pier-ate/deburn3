@@ -3305,8 +3305,6 @@ struct CVehicleTables { char data[0x4F8]; void Init(); };   // assets_006.cpp (0
 void Func_12D640(SCarPartFx *fx);               // 0x12D640 (fx=EBX, 0xD40 bytes; not drafted: the hinge solve)
 void __stdcall Func_12B390(void *record);        // 0x12B390 (stdcall; not drafted)
 extern CVec4 g_partSkinPoints[22];              // 0x005A8120 skinned point buffer (0x12EB2D, 0x12EB69)
-
-static inline CVec4 MvpPartPos(SCarDamage *dmg, int k) { return dmg->partInput[k].row[3]; }
 #endif // B3_MVP (the Func_12E4D0 support; PartBoxFit below is harness-visible, p568)
 
 // PartBoxFit's vertex i, by value: the game re-reads ref->verts for every use and copies the record's
@@ -3404,7 +3402,7 @@ static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec
 {
     EdgeDots(a, b, c, o, n);
 }
-// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING MVP draft from the disassembly; this=EAX; tried: TransformDirection result read as `CVec4 r; r = f(); r.Normalise();` (kept, 666->654), direct store into partInput row then Normalise (707), copy-constructed temp then normalise (675); suspect: the body's block/local layout around the transform (game copies to esp+0x64 and normalises esp+0x60) and the 0x12E450/0x12E3A0 callee shapes; best score 654)
+// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING esc449 654 -> 248: the hinge block in the game's vector-operator form (Vec4Add/Vec4Sub/operator*(float) expanded; operator=, operator+=, unary - and Normalise as out-of-line calls under statement-scoped inline_depth(0)), CMatrix rot assigned (Rotation temp + 4 movaps copy), fx->damage / fx->model re-read at each use, wide/r1/r2 uninitialised on the s == 8 path, `!(0.0f >= len)`; left: the game's frame is 0x10 bigger (kb spilled at esp+0x7c inside a 16-byte hole, every vector slot above v 0x10 higher), ka in EBX vs the game's ESI (NearestParts' pairA/pairB address registers swapped), Func_12D640 stand-in is stack cdecl vs the game's EBX. Earlier: MVP draft from the disassembly; this=EAX; tried: TransformDirection result read as `CVec4 r; r = f(); r.Normalise();` (kept, 666->654), direct store into partInput row then Normalise (707), copy-constructed temp then normalise (675); suspect: the body's block/local layout around the transform (game copies to esp+0x64 and normalises esp+0x60) and the 0x12E450/0x12E3A0 callee shapes; best score 654)
 // One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only scales the panels
 // (0x12C530). Otherwise, unless the hit is the airborne case (0x12E450: the flaps open, 0x1298B0), the two parts
 // nearest the hit point (NearestParts) pick a chain: kinds 4/5 -> hinge part 3 with the links 7/6 (wide), 1/2 ->
@@ -3428,15 +3426,13 @@ void CPartDyn::Func_12E4D0()
             ((CPartFx *)fx)->Func_1298B0(0.0f - fx->m_150[1] * fx->m_17c);
             Func_12B390(fx);
         } else {
-            SCarDamage *dmg = fx->damage;
-            SCarPartModel *model = fx->model;
-            *((char *)dmg + 0x101B) = 1;
+            *((char *)fx->damage + 0x101B) = 1;
             ((CPartFx *)fx)->NearestParts(&fx->m_140, (char *)&fx->pairA, (char *)&fx->pairB, &fx->m_178);
             int ka = g_partSlotTable[fx->pairA];
             int kb = g_partSlotTable[fx->pairB];
             int s, sa, sb;
-            bool wide = false;
-            float r1 = 0.0f, r2 = 0.0f;
+            bool wide;                  // esc449: wide, r1 and r2 are only set (and read) on the s != 8 paths
+            float r1, r2;
             if (ka == 4 || ka == 5) {
                 s = 3; sa = 7; sb = 6; wide = true;
             } else if (ka == 1 || ka == 2) {
@@ -3445,7 +3441,11 @@ void CPartDyn::Func_12E4D0()
                 s = 8; sa = 8; sb = 8;
             }
             if (s != 8) {
-                CVec4 p = ((CPartFxEnd *)fx)->PartAnchor(wide, 1);
+                CVec4 p;
+#pragma inline_depth(0)                 // esc449: the game calls CVec4::operator= (0x116A0) here
+                p = ((CPartFxEnd *)fx)->PartAnchor(wide, 1);
+#pragma inline_depth()
+                SCarPartModel *model = fx->model;
                 const CVec4 *c = &model->anchors[s].b;
                 float o1, n1, o2, n2;
                 HitEdgeDots(&model->anchors[ka].b, &p, c, &o1, &n1);
@@ -3455,45 +3455,54 @@ void CPartDyn::Func_12E4D0()
             }
             Func_12D640(fx);
             if (fx->m_046 && s != 8) {
-                CVec4 qa = MvpPartPos(dmg, ka), qb = MvpPartPos(dmg, g_partPairTable[ka]), qs = MvpPartPos(dmg, s);
-                CVec4 mid, d;
-                mid.x = (qa.x + qb.x) * 0.5f; mid.y = (qa.y + qb.y) * 0.5f;
-                mid.z = (qa.z + qb.z) * 0.5f; mid.w = (qa.w + qb.w) * 0.5f;
-                d.x = 0.0f; d.y = qs.y - mid.y; d.z = qs.z - mid.z; d.w = qs.w - mid.w;
+                // esc449: the game's vector operators: + - and *(float) expanded, operator=, operator+=,
+                // unary - and Normalise called out of line (0x116A0, 0x13BD0, 0x11570, 0x11640).
+                CVec4 d = Vec4Sub(fx->damage->partInput[s].row[3],
+                                  Vec4Add(fx->damage->partInput[ka].row[3],
+                                          fx->damage->partInput[g_partPairTable[ka]].row[3]) * 0.5f);
+                d.x = 0.0f;
                 float len = d.NormaliseLength();
                 CVec4 down;
-                down.x = 0.0f; down.y = 0.0f; down.z = -1.0f; down.w = 0.0f;
-                if (s == 0)
+                down.x = 0.0f; down.y = 0.0f; down.z = -1.0f;
+                if (s == 0) {
+#pragma inline_depth(0)
                     d = -d;
+#pragma inline_depth()
+                }
                 CVec4 axis;
-                axis.x = 1.0f; axis.y = 0.0f; axis.z = 0.0f; axis.w = 0.0f;
+                axis.x = 1.0f; axis.y = 0.0f; axis.z = 0.0f;
                 float ang = AngleBetween(&d, &down);
                 if (s == 0)
                     ang = 0.0f - ang;
-                if (len > 0.0f) {
+                if (!(0.0f >= len)) {
                     float x = ((r1 * r1 - r2 * r2) / len + len) * 0.5f;
                     float h2 = r1 * r1 - x * x;
                     if (!(0.0f > h2)) {
                         float h = Sqrt(h2);
-                        CVec4 t;
-                        t.x = mid.x + d.x * x;
-                        t.y = mid.y + d.y * x + (0.0f - d.z) * h;
-                        t.z = mid.z + d.z * x + d.y * h;
-                        t.w = mid.w + d.w * x;
-                        CVec4 v;
-                        v.x = t.x - qs.x; v.y = t.y - qs.y; v.z = t.z - qs.z; v.w = t.w - qs.w;
+                        CVec4 perp;
+                        perp.x = 0.0f; perp.y = 0.0f - d.z; perp.z = d.y;
+                        CVec4 mid = Vec4Add(fx->damage->partInput[ka].row[3],
+                                            fx->damage->partInput[g_partPairTable[ka]].row[3]) * 0.5f;
+                        perp = Vec4Add(d * x, perp * h);
+#pragma inline_depth(0)
+                        mid += perp;
+#pragma inline_depth()
+                        CVec4 v = Vec4Sub(mid, fx->damage->partInput[s].row[3]);
                         CMatrix rot;
                         rot = CMatrix::Rotation(axis, ang);
-                        CVec4 r;
-                        r = TransformDirection(rot, v);
-                        r.Normalise();
-                        dmg->partInput[s].row[2] = r;
+#pragma inline_depth(0)
+                        v = TransformDirection(rot, v);
+                        v.Normalise();
+                        fx->damage->partInput[s].row[2] = v;
+#pragma inline_depth()
                         if (s == 3) {
-                            dmg->partInput[sa].row[2] = r;
-                            float f = dmg->partInput[sa].row[3].z - dmg->partInput[3].row[3].z;
+#pragma inline_depth(0)
+                            fx->damage->partInput[sa].row[2] = v;
+#pragma inline_depth()
+                            float f = fx->damage->partInput[sa].row[3].z - fx->damage->partInput[3].row[3].z;
                             if (f > 0.0f) {
-                                dmg->partInput[sa].row[3].y = r.y * f + model->anchors[sa].b.y;
-                                dmg->partInput[sb].row[3].y = r.y * f + model->anchors[sb].b.y;
+                                fx->damage->partInput[sa].row[3].y = v.y * f + fx->model->anchors[sa].b.y;
+                                fx->damage->partInput[sb].row[3].y = v.y * f + fx->model->anchors[sb].b.y;
                             }
                         }
                     }
