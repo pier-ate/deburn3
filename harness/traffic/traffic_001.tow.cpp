@@ -38,23 +38,55 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
 PIN_FUNC(Mvp_CrashParts_123000);        // keeps the declared ECX (an unpinned copy took car in EAX)
 
 // 0x10F8D0 (surfaces.cpp): a=ECX, b=EAX, six stack arguments, ret 0x18, j in XMM0.
-struct CImpactBody;
-static CVec4 *volatile g_escTow;
-float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel,
-                            const CVec4 *n, float e, CVec4 *out)
+// esc465: the real body (a copy of src/vehicle/surfaces.cpp's, which gets the game's ECX/EAX there); the
+// shaped stand-in came out EDX + 7 stack.
+#include "traffic/carview.h"
+#include <math.h>
+struct CImpactBody
 {
-    // Shaped like the real body (aligned frame, the stack params n and vel read through EDX first), which is
-    // what leaves EDX busy and sends b to EAX.
-    CONV_STACK(pa); CONV_STACK(pb); CONV_STACK(vel); CONV_STACK(n); CONV_STACK(e); CONV_STACK(out);
-    CVec4 t;
-    t.v = _mm_mul_ps(n->v, vel->v);
-    float dot = t.x + t.y + t.z;
-    CVec4 ra;
-    ra.v = _mm_sub_ps(pa->v, (*(CMatrix *const *)((const char *)a + 0x204))->row[3].v);
-    CVec4 rb;
-    rb.v = _mm_sub_ps(pb->v, (*(CMatrix *const *)((const char *)b + 0x204))->row[3].v);
-    g_escTow = &ra;
-    g_escTow = &rb;
-    out->v = _mm_mul_ps(n->v, _mm_set_ps1(dot * e));
-    return dot;
+    char     pad00[0x40];
+    CMat3    m_invInertia;              // +0x40
+    char     pad70[0x1F0 - 0x70];
+    float    m_mass;                    // +0x1F0
+    char     pad1F4[0x204 - 0x1F4];
+    CMatrix *m_matrix;                  // +0x204
+};
+static __forceinline CVec4 ImpactSpin(const CImpactBody *b, const CVec4 &r, const CVec4 &n)
+{
+    CVec4 rxn = Vec4Cross(r, n);
+    float x = rxn.x, y = rxn.y, z = rxn.z;
+    __m128 pz = _mm_mul_ps(b->m_invInertia.row[2].v, _mm_load1_ps(&z));
+    __m128 py = _mm_mul_ps(b->m_invInertia.row[1].v, _mm_load1_ps(&y));
+    __m128 px = _mm_mul_ps(b->m_invInertia.row[0].v, _mm_load1_ps(&x));
+    CVec4 w;
+    w.v = _mm_add_ps(_mm_add_ps(px, py), pz);
+    return w;
+}
+static __forceinline CVec4 ImpactAngular(const CImpactBody *b, const CVec4 &r, const CVec4 &n)
+{
+    CVec4 w = ImpactSpin(b, r, n);
+    return Vec4Cross(w, r);
+}
+float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel, const CVec4 *n, float e, CVec4 *out)
+{
+    CONV_STACK(n);
+    __m128 nv = n->v;
+    float vn = n->Dot(*vel);
+    CVec4 ra = Vec4Sub(*pa, a->m_matrix->row[3]);
+    CVec4 rb = Vec4Sub(*pb, b->m_matrix->row[3]);
+    CVec4 wa = ImpactSpin(a, ra, *n);
+    __m128 wa1 = _mm_shuffle_ps(wa.v, wa.v, 0xC9);
+    __m128 ra1 = _mm_shuffle_ps(ra.v, ra.v, 0xD2);
+    CVec4 cb = ImpactAngular(b, rb, *n);
+    __m128 wa2 = _mm_shuffle_ps(wa1, wa1, 0xC9);
+    __m128 ra2 = _mm_shuffle_ps(ra1, ra1, 0xD2);
+    CVec4 ca;
+    ca.v = _mm_sub_ps(_mm_mul_ps(wa1, ra1), _mm_mul_ps(wa2, ra2));
+    CVec4 sum = Vec4Add(cb, ca);
+    float num = (e + 1.0f) * vn;
+    float denom = sum.Dot(*n) + (1.0f / b->m_mass + 1.0f / a->m_mass);
+    float j = (0.0f - num) / denom;
+    float mag = 0.0f - fabsf(j);
+    out->v = _mm_mul_ps(nv, _mm_load1_ps(&mag));
+    return j;
 }

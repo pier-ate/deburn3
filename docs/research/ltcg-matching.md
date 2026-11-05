@@ -11956,4 +11956,40 @@ Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
   PartAnchor 0x128C30 stand-in takes its hidden return slot in ESI (game: pushed, ret 8); the real body linked
   instead gives EBX (976) and an extra aligned caller changes nothing. Open.
 
+## esc465: depth-0 bodies inside a normal TU; harness-built single callers; draft halves rewritten per arm (2026-11-05)
+
+- **A game body that calls even the tiniest vec4.h inlines out of line is under `#pragma inline_depth(0)`**, while
+  its TU neighbours inline them. PoolCarUpdate 0x120F30 (traffic_001) calls operator*= 0x115C0 (`diff *= 0.5f`),
+  Dot 0x13C60 (twice), LengthSq 0x38BC0 and operator- 0x11570, but expands operator+= (`movaps; addps`) and maths.h
+  Abs (`fld; fabs; fstp`). Our build inlined the first three: frame 0xB4 vs 0x94 and 50 extra rows. Fix:
+  `#pragma inline_depth(0)` before the function and `#pragma inline_depth()` after it, the expanded helpers written
+  out (`f.v = _mm_add_ps(f.v, d.v)` for `+=`; Abs as `float ad = d; __asm fld ad / fabs / fstp ad` on a named copy,
+  which reproduces the game's `movss xmm0,[d]; movss [d],xmm0` self-copy): 286 -> 117, frame equal. The signal is
+  the inline-vs-call list in `harness.py --show` (game `call 0x115c0` against our `shufps`) for several different
+  helpers at once, not one: one helper alone is the inline budget (R6e), all of them is depth 0.
+- **Two negative-constant terms**: `va.y / dt * -1000.0f + (d - 0.3f) * -80000.0f` compiles as
+  `(d-0.3)*-80000 - va.y/dt*1000`-style `subss xmm0,xmm1` (the front end folds the sign); the game's `addss xmm1,xmm0`
+  with both negative constants in the pool = two named locals added (`float damp = ..; float spring = ..;
+  imp.y = damp + spring;`), 117 -> 93.
+- **Real callee bodies for conventions**: the Func_10F8D0 stand-in (shaped like the body) came out EDX + 7 stack;
+  a verbatim copy of the real surfaces.cpp body in the caller's harness file (traffic_001.tow.cpp, with its
+  CImpactBody view and helpers) gives the game's ECX+EAX + 6 stack, ret 0x18. Same lesson as esc461/esc463: copy the
+  real body before shaping a stand-in.
+- **A harness-built only caller makes the driver's direct call a second site**: PartIntegrate 0x122270 has one
+  game caller, Func_126520, which the harness now builds; the driver's own `HarnessEntryPart` call kept it
+  caller-pop (game ret 4). Removing that entry and declaring it `__stdcall` (LTCG still moves dt into XMM) gives
+  the game's callee-pop (esc154's single-site rule, from the driver side).
+- **PIN_FUNC renames the target lookup**: after `PIN_FUNC(Func_126520)` the harness reports
+  `symbol ambiguous: ['?Func_126520@@..', '?harness_pin_Func_126520@@..']`; write the annotation name as the
+  mangled prefix (`// FUNCTION: 0x00126520 ?Func_126520@@`), as PoolCarUpdate's `?PoolCarUpdate@@`.
+- **Draft halves the game writes per arm**: Func_126520's hinge limit was one shared `if (test) { clamp }` after a
+  three-way measure; the game has three SignedAngleAbout call sites (axes passed by ADDRESS from .data:
+  `g_40ADE0/F0/AE00`, not copied locals) and a Rotation 0x11900 + operator* 0x116E0 pair per limit and kind (tail
+  merges fold some). Rewriting the half per arm and adding the missing callees (SignedAngleAbout, LookBasis were
+  undefined: unresaudit MISSING) took 1050 -> 592; `.v` copies of the call results, `old`/`pv` and the mass
+  re-read 592 -> 518.
+- **variants.py's `differs N` is not the harness score**: for 0x126520 the `old.v = pv.v` variant printed the same
+  count as the base (42) but moved the score 584 -> 528 when applied. Re-measure promising variants with
+  `harness.py --show` before discarding them.
+
 

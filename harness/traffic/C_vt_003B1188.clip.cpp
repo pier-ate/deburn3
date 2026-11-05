@@ -7,7 +7,11 @@
 
 CVec4 g_boxClipMin = CVec4(_mm_set_ps(0.0f, 1000.0f, 1000.0f, 1000.0f));       // 0x0040A5E0
 CVec4 g_boxClipMax = CVec4(_mm_set_ps(0.0f, -1000.0f, -1000.0f, -1000.0f));    // 0x0040A5F0
-void *volatile harness_escape_clip[] = { &g_boxClipMin, &g_boxClipMax };
+// esc465: Func_126520's .data axes (passed by address to SignedAngleAbout / CMatrix::Rotation).
+CVec4 g_40ADE0 = CVec4(_mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f));     // 0x0040ADE0
+CVec4 g_40ADF0 = CVec4(_mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f));     // 0x0040ADF0
+CVec4 g_40AE00 = CVec4(_mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f));     // 0x0040AE00
+void *volatile harness_escape_clip[] = { &g_boxClipMin, &g_boxClipMax, &g_40ADE0, &g_40ADF0, &g_40AE00 };
 
 static __forceinline int SlabSide(float v, float lo, float hi)
 {

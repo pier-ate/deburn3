@@ -174,3 +174,48 @@ void Orthonormalise(CMatrix *m)
     g_clob(2);
     m->row[1].y = 1.0f;
 }
+
+// esc465: 0x10C3B0 SignedAngleAbout (crashprops.cpp): a=EAX, b=ECX, axis on the stack; aligned frame
+// (the physics_002 stand-in's form). Undefined before: an opaque cdecl call in Func_126520.
+#include "vehicle/crashprops.h"
+static float g_angSink;
+float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
+{
+    CONV_STACK(axis);
+    ALIGN_NEED();
+    g_angSink = a->x + b->x;
+    g_clob(3);
+    return axis->x + g_angSink;
+}
+
+// esc465: 0xBFB50 LookBasis (dir=EAX, up=ECX, return slot in EBX; physics_002.standins.cpp's body). It was
+// undefined here (unresaudit MISSING): an opaque cdecl call in Func_126520's kind-2 arm.
+CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
+{
+    CMatrix m;
+    m.row[2].v = dir.v;
+    m.row[1].v = up.v;
+    __m128 a1 = _mm_shuffle_ps(up.v, up.v, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(dir.v, dir.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    m.row[0].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    m.row[0].Normalise();
+    a1 = _mm_shuffle_ps(m.row[2].v, m.row[2].v, 0xC9);
+    b1 = _mm_shuffle_ps(m.row[0].v, m.row[0].v, 0xD2);
+    a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    m.row[1].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    return m;
+}
+
+// esc465: 0x14FC80 CTrackAudio::Func_14FC80 (this=EAX, pos=EBX, t=XMM0). Undefined before.
+static const CVec4 *volatile g_cuePos;
+void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
+{
+    // pos is EBX in the game; reading it after the call (callee-saved) sent it to the stack instead (591 vs 592)
+    g_cuePos = pos;
+    g_angSink = t;
+    g_s3 = (int)this;
+    g_clob(4);
+}

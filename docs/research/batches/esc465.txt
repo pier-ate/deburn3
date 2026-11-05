@@ -1,0 +1,48 @@
+esc465 report
+
+va | status | attempts | score before -> after | note
+0x120F30 | NONMATCHING | 8 | 275 -> 89 | traffic_001 PoolCarUpdate. Real Func_10F8D0 body copied into traffic_001.tow.cpp (conv now SAME: ECX+EAX, 6 stack, ret 0x18; the stand-in gave EDX + 7 stack; 275 -> 286 on its own). Function under `#pragma inline_depth(0)` (game calls operator*= 0x115C0, Dot 0x13C60 x2, LengthSq 0x38BC0 out of line): += as _mm_add_ps, Abs as inline asm on a named copy -> 117, frame 0x94 = game. imp.y as two named locals (addss order) -> 93; m_speed test re-reads the partner pointer; Dot this=self row, o=other row -> 89. Left: 56 stack-slot rows (game: the call return slot doubles as vb at esp+0x10, imp/n share 0x40), xor edx for 0x123000's dummy EDX param, al/cl in the first block, pa-pb subps from memory. Variants tried (no change): declaration orders x2, `CVec4 vb = F()`, `n = diff`, `diff = pa; diff -= pb`.
+0x126520 | NONMATCHING | 10 | 1050 -> 518 | traffic/C_vt_003B1188 Func_126520. PIN_FUNC in the driver (ours took car in EAX; game all-stack ret 0xC) and annotation name `?Func_126520@@`. Hinge-limit half rewritten from the disassembly: per-arm SignedAngleAbout + clamp (.data axes g_40ADE0/F0/AE00 by address, Rotation 0x11900 + operator* 0x116E0 per limit), LengthSq inline, `.v` copies (axisRow, keep), `mom *= k` (operator*=) -> 700. Harness: SignedAngleAbout stand-in, Func_14FC80 stand-in (were unresolved) -> 682; LookBasis stand-in (MISSING) -> 592. P/wp/vel copied out of the return slots -> 584; old/pv `.v` -> 528; mass re-read for k -> 520; driver's 2nd PartIntegrate site removed + PartIntegrate __stdcall (ret 4 as the game) -> 518. Left: car EDI vs EBX, kind kept in EDI (game reloads from the stack), PartIntegrate dt XMM3 vs XMM2 (its own body), Func_14FC80 pos ECX vs EBX (EBX stand-in unsolved, esc461), 73 stack-slot rows.
+0x115130 | NONMATCHING | 1 (measure) | 944 -> 944 | vehicle/surfaces CarMgrCall. Measured only. Conv verdict: Func_111750 0x111750 (same TU, NONMATCHING) gets EDI + 3 stack where the game has EBX/ESI + 2 stack, ret 8 (the known open issue of that function). Game lead not applied: the 7 switch arms copy their axis with movaps into 7 distinct slots, then tail-merge into one Func_125100 call = `CVec4 v; v.v = g_40ADF0.v;` per arm (ours `CVec4 v = g_40ADF0;`); frame 0x134 vs 0x114.
+0x48C00 | NONMATCHING | 1 (measure) | 971 -> 971 | render/C_vt_003AB368 BoostFlameEdge. Measured only: conv DIFF(xmm): x arrives in XMM4 (game XMM2). The game prologue computes tint/h3/w4/... first and copies x (`movaps xmm6,xmm2`) only later, so esc386's "use x first" is not the game's order; the rest is the CVec2 spill/size gap (0x9ba vs 0xada bytes). Out of budget.
+0x1A13F0 | not-attempted | 0 | ~966 | out of budget.
+
+Counts: 0 matched / 2 improved / 4 measured or attempted / 5 assigned. Tree stays 3333 matched
+(progress.py --no-map traffic/traffic_001 and traffic/C_vt_003B1188: 3333 / 4249; MATCH entries in
+build/progress.json 3335 before and after).
+
+Files changed
+- src/traffic/traffic_001.cpp: PoolCarUpdate under `#pragma inline_depth(0)`, += intrinsics, Abs asm, imp.y locals, partner reload, Dot operand order, note.
+- harness/traffic/traffic_001.tow.cpp: Func_10F8D0 stand-in replaced by a copy of the real surfaces.cpp body (CImpactBody view, ImpactSpin/ImpactAngular).
+- src/traffic/C_vt_003B1188.cpp: Func_126520 second half rewritten, `.v` copies, mass re-read, annotation name `?Func_126520@@` + note; kAxisX/Y/Z float arrays replaced by `extern CVec4 g_40ADE0/g_40ADF0/g_40AE00`; PartIntegrate `__stdcall`.
+- harness/traffic/C_vt_003B1188.drv.cpp: PIN_FUNC(Func_126520); HarnessEntryPart (direct PartIntegrate call) removed.
+- harness/traffic/C_vt_003B1188.clip.cpp: g_40ADE0/g_40ADF0/g_40AE00 defined and escaped.
+- harness/traffic/C_vt_003B1188.standins.cpp: SignedAngleAbout, LookBasis, CTrackAudio::Func_14FC80 stand-ins.
+- docs/research/ltcg-matching.md: "esc465" section. docs/RULES.md: esc465 bullet.
+
+Behaviour fixes
+- None found. (Checked against the game: PoolCarUpdate's j = -j / j.y = 0 result is unused in the game too; the
+  forces use diff * 0.5. Func_126520's rewrite keeps the same maths; its per-arm form only changes code layout.)
+
+Merge items
+- None in shared headers. Note for symbols: the game passes the axes g_40ADE0/g_40ADF0/g_40AE00 as .data CVec4s;
+  include/gamemodes/modes007.h declares g_40ADF0 already, surfaces.cpp/playercarrumble.cpp declare g_40ADE0 locally;
+  a shared header (core/axes.h?) could hold all three.
+- PartIntegrate is now `__stdcall` (mangled ?PartIntegrate@@YGXPADM@Z); it has no callers outside C_vt_003B1188.cpp.
+
+Permuter candidates
+- 0x120F30 (89): mostly stack slots + small regalloc.
+- 0x126520 (518): car/carInv/kind register homes and slots dominate; structure now follows the game.
+
+New rules (esc465; ltcg-matching.md "esc465", RULES.md bullet)
+1. A game body that calls several tiny vec4.h inlines out of line (operator*=, Dot, LengthSq) that our build expands = that function is under `#pragma inline_depth(0)`; write the helpers the game still expands as intrinsics/asm (+= as _mm_add_ps, Abs as asm on a named copy).
+2. Game `addss` of two negative-constant products where ours `subss` = two named locals added.
+3. Copy the real callee body before shaping a stand-in (Func_10F8D0: ECX+EAX only with the real body).
+4. A harness-built only caller makes the driver's direct call of its callee a second site: remove it.
+5. After PIN_FUNC, write the annotation name as `?Name@@` (else "symbol ambiguous" with harness_pin_).
+6. A draft that measures in three arms and clamps once where the game has a call set per arm = rewrite per arm; .data constant vectors passed by address are globals, not copied locals.
+7. variants.py's `differs N` can hide a score gain (0x126520 old/pv: same N, score 584 -> 528): re-measure with harness.py.
+
+Proposed config/symbols.csv rows
+(none new: 0x0040ADE0/0x0040ADF0/0x0040AE00 axes are referenced by existing names g_40ADE0/g_40ADF0 in the tree; if not in symbols.csv:)
+0x0040AE00,g_40AE00,data,,medium,esc465,CVec4 (0,0,1,0) .data Z axis; SignedAngleAbout reference in Func_126520 0x126520

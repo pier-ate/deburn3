@@ -53,9 +53,15 @@ void CCarView::Func_120800(int arg)
 // `.v` assignments (movaps; the default CVec4 copy is integer moves), call results copied out of the return slot
 // (`pa.v = TransformPoint(..).v`), the entry as two full conditions; harness: real out-of-line vector bodies and
 // VelocityAt/Func_10F8D0/0x123000 stand-ins in traffic_001.tow.cpp, PoolCarUpdate pinned (vtable slot, ECX).
-// Left: frame 0xB4 vs 0x94 (ours inlines `diff *= 0.5f`, the game calls 0x115C0), the Func_10F8D0 stand-in
-// takes b in EDX/stack (game ECX+EAX: the real body's EDX use; tried a busy-EDX asm and a body-shaped stand-in),
-// imp.y adds the terms the other way round (game `va.y/dt*K + (d-0.3)*K2` as addss xmm1,xmm0).
+// esc465 (275 -> 89): the real Func_10F8D0 body in traffic_001.tow.cpp (conv SAME); the game calls even the
+// tiny vec4.h inlines here (operator*= 0x115C0, Dot 0x13C60, LengthSq 0x38BC0, operator- 0x11570) = the body
+// is under `#pragma inline_depth(0)`, with operator+= written as _mm_add_ps and maths.h Abs as inline asm on a
+// named copy; imp.y from two named locals (else `x*-1000 + y` folds into `y - x*1000`); the m_speed test
+// re-reads the partner pointer; Dot is this=self row, o=other row. Left: 56 stack-slot rows (game: the call
+// return slot doubles as vb at esp+0x10, imp/n share 0x40, va at 0x90; declaration orders, `CVec4 vb = F()`,
+// `n = diff`: no change), `xor edx,edx` for 0x123000's dummy EDX param, al/cl in the first block, pa-pb
+// subps from memory (ours loads pb first). Permuter candidate.
+#pragma inline_depth(0)
 void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 {
     char *car = (char *)self;
@@ -119,7 +125,9 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
         float d;
         if (!towing) {
             d = pa.y - (pb.y + 0.5f);
-            imp.y = va.y / dt * -1000.0f + (d - 0.3f) * -80000.0f;
+            float damp = va.y / dt * -1000.0f;
+            float spring = (d - 0.3f) * -80000.0f;
+            imp.y = damp + spring;
             ((CCarEntity *)self)->ApplyImpulse(imp, pa);
         } else {
             d = pa.y - pb.y;
@@ -137,29 +145,38 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
             j.y = 0.0f;
             diff *= 0.5f;
             diff.y = 0.0f;
-            other->m_force[4] += diff;
-            diff = -diff;
-            self->m_force[4] += diff;
-            if (5.0f > self->m_speed && other->m_speed > 5.0f) {
+            other->m_force[4].v = _mm_add_ps(other->m_force[4].v, diff.v);
+            diff.v = (-diff).v;
+            self->m_force[4].v = _mm_add_ps(self->m_force[4].v, diff.v);
+            if (5.0f > self->m_speed && (*(CCarView **)(car + 0x2424))->m_speed > 5.0f) {
                 CVec4 v = self->m_vel;
                 v *= 5.0f;
                 ((CVehicle *)self)->SetVelocity(v);
             }
         }
-        float up = other->m_matrix->row[2].Dot(self->m_matrix->row[2]);
+        float up = self->m_matrix->row[2].Dot(other->m_matrix->row[2]);
         if (-0.1736f > up)
             DampRowVelocity1(self, other);
         if (!towing && -0.5f > up)
             self->ReleaseTowed();
-        if (0.9848f > other->m_matrix->row[1].Dot(self->m_matrix->row[1])) {
+        if (0.9848f > self->m_matrix->row[1].Dot(other->m_matrix->row[1])) {
             FixSideVelocity(self, other);
             DampRowVelocity2(self, other);
         }
-        if (LengthSq(diff) > g_towBreakDistSq || Abs(d) > 1.0f)
+        if (LengthSq(diff) > g_towBreakDistSq)
             self->ReleaseTowed();
+        else {
+            float ad = d;                   // maths.h Abs written out (a call under depth 0)
+            __asm fld ad
+            __asm fabs
+            __asm fstp ad
+            if (ad > 1.0f)
+                self->ReleaseTowed();
+        }
     }
     Mvp_CrashParts_123000((CVehicle *)car, 0, dt);
 }
+#pragma inline_depth()
 
 // FUNCTION: 0x001213a0 ?V01@C_vt_003B11EC@@UAEXXZ
 void C_vt_003B11EC::V01()

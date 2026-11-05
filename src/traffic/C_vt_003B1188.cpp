@@ -1087,9 +1087,9 @@ void CVehicle::Func_126D40(int part)
 
 // p566: harness-visible (Func_126520 below uses these)
 void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ESI; src/net/C_vt_003AC6E8.cpp)
-static const float kAxisX[4] = { 1.0f, 0.0f, 0.0f, 0.0f };     // 0x0040ADE0
-static const float kAxisY[4] = { 0.0f, 1.0f, 0.0f, 0.0f };     // 0x0040ADF0
-static const float kAxisZ[4] = { 0.0f, 0.0f, 1.0f, 0.0f };     // 0x0040AE00
+extern CVec4 g_40ADE0;                  // 0x0040ADE0 (1,0,0,0) .data axes, passed by address (esc465)
+extern CVec4 g_40ADF0;                  // 0x0040ADF0 (0,1,0,0)
+extern CVec4 g_40AE00;                  // 0x0040AE00 (0,0,1,0)
 __declspec(align(16)) static const float kPartGravity[4] = { 0.0f, -20.0f, 0.0f, 0.0f };     // 0x0040A8A0
 static const float kPartVelDamp = 40.0f;            // 0x003EBF74
 static const float kPartDrag = 3.0f;                // 0x003EBF70
@@ -1105,7 +1105,7 @@ void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ES
 // Integrates a part body: angular momentum +0x90 += (+0x80 += torque +0x70 * dt); spin +0xA0 = world inverse
 // inertia (+0x30 rows) * momentum; the basis rows of the part matrix turn by spin * dt, are orthonormalised, and
 // the world inertia is rebuilt as R * (local * R^T); torque and impulse are cleared.
-void PartIntegrate(char *rec, float dt)
+void __stdcall PartIntegrate(char *rec, float dt)
 {
     CVec4 &tq = CarField<CVec4>(rec, 0x70);
     CVec4 &dl = CarField<CVec4>(rec, 0x80);
@@ -1147,7 +1147,7 @@ void PartIntegrate(char *rec, float dt)
     dl = tq;
 }
 
-// FUNCTION: 0x00126520 Func_126520 (NONMATCHING esc452: basis arms copy-construct then assign (game rep movsd + 4 movaps, tail-merged into one copy; a shared by-value helper gives one copy but scores 1065-1079) 1070 -> 1050. MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; tried: gl and lv read through .v (retslot: after TransformDirection 0x31330 the game reads [eax]), P through .v (neutral), lv-only/both variants (worse); suspect: entry homes (game car=EBX, ours ESI) and the hinge-limit half; best score 1070)
+// FUNCTION: 0x00126520 ?Func_126520@@ (NONMATCHING esc465 1050 -> 518: driver PIN_FUNC (ours took car in EAX; the game is all-stack, ret 0xC); the hinge-limit half rewritten from the disassembly: each kind measures and clamps in its own arm (three SignedAngleAbout sites with the .data axes g_40ADE0/F0/AE00 by address, Rotation 0x11900 + operator* 0x116E0 per limit), LengthSq inline, `.v` copies (axisRow, keep, old/pv, P/wp/vel out of the return slots), mom *= k as operator*=, the mass re-read for the velocity damping; harness: SignedAngleAbout, LookBasis (was MISSING: opaque call) and Func_14FC80 stand-ins, the driver's second PartIntegrate call site removed, PartIntegrate __stdcall (ret 4 as the game). Left: car EDI vs the game's EBX (carInv EBX vs EDI), kind kept in EDI (game reloads it from [esp+0x20]), PartIntegrate dt XMM3 vs XMM2 (its own body), Func_14FC80 pos ECX vs EBX (reading pos after the stand-in's call sent it to the stack), 73 stack-slot rows. Older: esc452: basis arms copy-construct then assign (game rep movsd + 4 movaps, tail-merged into one copy; a shared by-value helper gives one copy but scores 1065-1079) 1070 -> 1050. MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; tried: gl and lv read through .v (retslot: after TransformDirection 0x31330 the game reads [eax]), P through .v (neutral), lv-only/both variants (worse); suspect: entry homes (game car=EBX, ours ESI) and the hinge-limit half; best score 1070)
 // One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
 // part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
 // drag (-3 |v| v), all in car space; the torque off the hinge axis (kind model +0xADC: 0 = x, 1 = y, else z) is
@@ -1164,7 +1164,8 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     const CVec4 &hb = *(const CVec4 *)(model + 0xEB0 + part * 0x20);
     // esc193: CVec4 operators as in the game (packed addps/mulps/cross), not per-lane scalars.
     CVec4 mid = Vec4Add(ha, hb) * 0.5f;
-    CVec4 P = TransformPoint(*CarField<CMatrix *>(body, 0xB8), mid);
+    CVec4 P;
+    P.v = TransformPoint(*CarField<CMatrix *>(body, 0xB8), mid).v;
     float mass = CarField<float>(body, 0xB4);
     CVec4 g = *(const CVec4 *)kPartGravity * mass;
     const CMatrix &carInv = CarField<CMatrix>(c, 0x70);
@@ -1172,33 +1173,35 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     gl.v = TransformDirection(carInv, g).v;
     CVec4 &tq = CarField<CVec4>(body, 0x70);
     tq = Vec4Add(tq, Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), gl));
-    CVec4 wp = TransformPoint(*CarField<CMatrix *>(c, 0x204), P);
-    CVec4 vel = ((CPlayerCar *)c)->VelocityAt(&wp);
+    CVec4 wp, vel;
+    wp.v = TransformPoint(*CarField<CMatrix *>(c, 0x204), P).v;
+    vel.v = ((CPlayerCar *)c)->VelocityAt(&wp).v;
     CVec4 lv;
     lv.v = TransformDirection(carInv, vel).v;
     CVec4 &pv = CarField<CVec4>(body, 0x60);
-    CVec4 old = pv;
-    pv = lv;
-    float k = 0.0f - kPartVelDamp * mass;
+    CVec4 old;
+    old.v = pv.v;
+    pv.v = lv.v;
+    float k = 0.0f - kPartVelDamp * CarField<float>(body, 0xB4);    // the game re-reads the mass
     CVec4 f = Vec4Sub(lv, old) * k;
     tq = Vec4Add(tq, Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), f));
     float len = lv.Length();
     f = lv * (0.0f - len) * kPartDrag;
     tq = Vec4Add(tq, Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), f));
+    // esc465: the game re-reads the matrix pointer for each row and copies it with movaps (.v).
     CVec4 axisRow;
-    CMatrix *pm = CarField<CMatrix *>(body, 0xB8);
     if (kind == 0) {
         tq.y = 0.0f; tq.z = 0.0f;
-        axisRow = pm->row[0];
+        axisRow.v = CarField<CMatrix *>(body, 0xB8)->row[0].v;
     } else if (kind == 1) {
         tq.x = 0.0f; tq.z = 0.0f;
-        axisRow = pm->row[1];
+        axisRow.v = CarField<CMatrix *>(body, 0xB8)->row[1].v;
     } else {
         tq.x = 0.0f; tq.y = 0.0f;
-        axisRow = pm->row[2];
+        axisRow.v = CarField<CMatrix *>(body, 0xB8)->row[2].v;
     }
     CVec4 &mom = CarField<CVec4>(body, 0x90);
-    mom.x *= kPartSpinKeep; mom.y *= kPartSpinKeep; mom.z *= kPartSpinKeep; mom.w *= kPartSpinKeep;
+    mom *= kPartSpinKeep;
     PartIntegrate(body, dt);
     float ang = CarField<float>(body, 0xB0);
     float lo = 0.0f, hi = ang;
@@ -1206,51 +1209,64 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
         lo = ang;
         hi = 0.0f;
     }
-    pm = CarField<CMatrix *>(body, 0xB8);
-    CVec4 keep = pm->row[3];
+    CMatrix *pm = CarField<CMatrix *>(body, 0xB8);
+    CVec4 keep;
+    keep.v = pm->row[3].v;
     bool clamped = false;
-    CVec4 ax, ref, v;
-    MvpSet4(ax, kind == 0 ? kAxisX : kAxisY);
-    MvpSet4(ref, kAxisZ);
-    bool test;
-    float a = 0.0f;
+    // esc465: each kind measures and clamps on its own (the game has three SignedAngleAbout sites with the
+    // .data axes passed by address, and a Rotation 0x11900 + operator* 0x116E0 per limit and kind).
+    CVec4 v;
+    CMatrix R;
     if (kind == 0) {
-        v = pm->row[2];
+        v.v = pm->row[2].v;
         v.x = 0.0f;
-        test = !(2.3283064e-10f > v.x * v.x + v.y * v.y + v.z * v.z);
-        if (test)
-            a = SignedAngleAbout(&v, &ref, &ax);
+        if (!(LengthSq(v) < kVec4ZeroLenSq)) {
+            float a = SignedAngleAbout(&v, &g_40AE00, &g_40ADE0);
+            if (a > 180.0f)
+                a -= 360.0f;
+            if (a > hi) {
+                R = CMatrix::Rotation(g_40ADE0, a - hi);
+                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                clamped = true;
+            } else if (lo > a) {
+                R = CMatrix::Rotation(g_40ADE0, a - lo);
+                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                clamped = true;
+            }
+        }
     } else if (kind == 1) {
-        v = pm->row[2];
+        v.v = pm->row[2].v;
         v.y = 0.0f;
-        test = !IsNearZero(v);
-        if (test)
-            a = SignedAngleAbout(&v, &ref, &ax);
+        if (!IsNearZero(v)) {
+            float a = SignedAngleAbout(&v, &g_40AE00, &g_40ADF0);
+            if (a > 180.0f)
+                a -= 360.0f;
+            if (a > hi) {
+                R = CMatrix::Rotation(g_40ADF0, a - hi);
+                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                clamped = true;
+            } else if (lo > a) {
+                R = CMatrix::Rotation(g_40ADF0, a - lo);
+                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                clamped = true;
+            }
+        }
     } else {
-        v = pm->row[0];
+        v.v = pm->row[0].v;
         v.y = 0.0f;
-        test = !IsNearZero(v);
-        if (test) {
-            a = SignedAngleAbout(&pm->row[0], &v, &pm->row[2]);
-            ax = pm->row[2];
-        }
-    }
-    if (test) {
-        if (a > 180.0f)
-            a -= 360.0f;
-        float turn = 0.0f;
-        bool doTurn = false;
-        if (a > hi) {
-            turn = a - hi;
-            doTurn = true;
-        } else if (lo > a) {
-            turn = a - lo;
-            doTurn = true;
-        }
-        if (doTurn) {
-            CMatrix R = CMatrix::Rotation(ax, turn);
-            *pm = (*pm) * R;
-            clamped = true;
+        if (!IsNearZero(v)) {
+            float a = SignedAngleAbout(&pm->row[0], &v, &pm->row[2]);
+            if (a > 180.0f)
+                a -= 360.0f;
+            if (a > hi) {
+                R = CMatrix::Rotation(CarField<CMatrix *>(body, 0xB8)->row[2], a - hi);
+                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                clamped = true;
+            } else if (lo > a) {
+                R = CMatrix::Rotation(CarField<CMatrix *>(body, 0xB8)->row[2], a - lo);
+                *CarField<CMatrix *>(body, 0xB8) = *CarField<CMatrix *>(body, 0xB8) * R;
+                clamped = true;
+            }
         }
     }
     pm = CarField<CMatrix *>(body, 0xB8);
@@ -1269,8 +1285,7 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
         *pm = mc;
     }
     if (clamped) {
-        float s = 0.0f - kPartBounce;
-        mom.x *= s; mom.y *= s; mom.z *= s; mom.w *= s;
+        mom *= 0.0f - kPartBounce;
         if (CarField<char>(c, 0x215) == 1)
             g_trackAudio.Func_14FC80(&pm->row[3], kPartBangVolume);
     }

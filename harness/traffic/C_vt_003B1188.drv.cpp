@@ -66,12 +66,9 @@ extern "C" __declspec(dllexport) void HarnessEntryM8(CVehicle *car, CInertiaView
     Func_122710(car);                                   // 0x1106DA: esi = car, result ignored
 }
 
-// 0x122270 PartIntegrate: caller 0x126864 (rec pushed, dt=XMM2).
-void PartIntegrate(char *rec, float dt);
-extern "C" __declspec(dllexport) void HarnessEntryPart(char *rec, float dt)
-{
-    PartIntegrate(rec, dt);
-}
+// 0x122270 PartIntegrate: caller 0x126864 (rec pushed, dt=XMM2, ret 4). esc465: its only game caller is
+// Func_126520 (harness-built below), so no second call site from the driver (LTCG specialises a single-site
+// callee: the driver's direct call kept it caller-pop with dt in XMM3).
 
 #include "vehicle/vehiclesim.h"
 // 0x126D40 (this=ESI, part on the stack, ret 4); caller 0x122D00's contact loop (src/vehicle/playercarrumble.cpp).
@@ -134,6 +131,7 @@ extern "C" __declspec(dllexport) void HarnessEntryP566(CVehicle *car, int part, 
 {
     Func_126520(car, part, dt);
 }
+PIN_FUNC(Func_126520);                  // esc465: vtable-reached, all-stack in the game (ours took car in EAX)
 
 // p422_traffic: 0x125490 (caller 0x10DAC0: eax = car, ecx = q, p and n pushed) and 0x125790 (caller 0x17D1B4).
 extern "C" __declspec(dllexport) void HarnessEntryP422(CCarView *car, CVec4 *q, CVec4 *p, CVec4 *n, CEnvChannel *ch,
