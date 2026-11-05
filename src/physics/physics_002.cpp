@@ -3020,7 +3020,7 @@ void __stdcall Func_12EBA0(SCarPartFx *fx)
 // Unless the effects object is flagged (+0x47) the six wheels do the same from bodyRest[] (model +0xBB0) with the
 // weights at +0xB44 and the bones at +0xAEE, move body[k].row[3] (keeping y) and write the travel offset of
 // wheel k (car +0x894 + 0xC0k, the front pair adding car+0xCA0, the rear pair car+0xCB0).
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING esc232: MakeBasisCall/LookBasisCall (slot in EBX) 1348 -> 1311. Older: first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING esc452: basis result copy-constructed then assigned (game rep movsd + 4 movaps) 1309 -> 1296. esc232: MakeBasisCall/LookBasisCall (slot in EBX) 1348 -> 1311. Older: first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
 void __stdcall Func_12B390(void *record)
 {
     SCarPartFx *fx = (SCarPartFx *)record;
@@ -3092,7 +3092,8 @@ void __stdcall Func_12B390(void *record)
                 continue;
             CMatrix r = MakeBasisCall(dir, d->partBase[i].row[1]);
             r.row[3] = d->partBase[i].row[3];
-            d->partBase[i] = r;
+            CMatrix rc = r;            // game: rep movsd copy-construct, then 4 movaps (esc452)
+            d->partBase[i] = rc;
         } else {
             if (kind != 2)
                 continue;
@@ -3100,7 +3101,8 @@ void __stdcall Func_12B390(void *record)
             c.Normalise();
             CMatrix r = LookBasisCall(c, d->partBase[i].row[1]);
             r.row[3] = d->partBase[i].row[3];
-            d->partBase[i] = r;
+            CMatrix rc = r;
+            d->partBase[i] = rc;
         }
     }
     if (fx->m_047)

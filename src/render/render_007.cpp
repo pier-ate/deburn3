@@ -168,7 +168,7 @@ static __forceinline void StreakQuadVertex(CStreakVertex *vtx, const CVec4 &off,
     vtx->v = v;
 }
 
-// FUNCTION: 0x00034130 (NONMATCHING convention: the game takes this in EDI (ret 4, list on the stack), our build keeps both on the stack (ret 8) and the 926-instruction body then differs everywhere (frame 0x534 vs 0x598); structure is the game's: the 14 operator=, 10 operator-, 5 Lerp, 5 Normalise, 3 TransformDirection, 3 Dot out-of-line calls and the case order 0,1,5,2,3,4 are reproduced; tried: driver call from a noinline helper with no aligned locals, Update's CVec4 moved to its own helper, hand-inlined operator*=(float) at cases 0/1 (frame 0x524 -> 0x534))
+// FUNCTION: 0x00034130 (NONMATCHING esc452: proj/world matrices declared then assigned (game 4 movaps each, ours had rep movsd) 1754 -> 1636. Convention: the game takes this in EDI (ret 4, list on the stack), our build keeps both on the stack (ret 8) and the 926-instruction body then differs everywhere (frame 0x534 vs 0x598); structure is the game's: the 14 operator=, 10 operator-, 5 Lerp, 5 Normalise, 3 TransformDirection, 3 Dot out-of-line calls and the case order 0,1,5,2,3,4 are reproduced; tried: driver call from a noinline helper with no aligned locals, Update's CVec4 moved to its own helper, hand-inlined operator*=(float) at cases 0/1 (frame 0x524 -> 0x534))
 void CStreak::DrawList(CStreakList *list)
 {
     CStreakDrawView *s = (CStreakDrawView *)this;
@@ -191,7 +191,8 @@ void CStreak::DrawList(CStreakList *list)
     SetTrailBlend((const CStreak *)this);
     RwXbFlushRenderStates();
 
-    CMatrix proj = STREAK_GM(CMatrix, 0x620);
+    CMatrix proj;
+    proj = STREAK_GM(CMatrix, 0x620);   // game: 4 movaps (assignment), not rep movsd (esc452)
     CStreakViewCameraView *view = (CStreakViewCameraView *)g_currentView;
     CStreakRwCameraView *cam = view->camera;
     float gx = STREAK_GM(float, 0x9A0);
@@ -281,7 +282,8 @@ void CStreak::DrawList(CStreakList *list)
             CVec4 off[4];
             float nx = 0.0f - sz.x;
             float ny = 0.0f - sz.y;
-            CMatrix world = STREAK_GM(CMatrix, 0x500);
+            CMatrix world;
+            world = STREAK_GM(CMatrix, 0x500);   // game: 4 movaps (esc452)
             off[0].x = nx;
             off[1].x = nx;
             off[0].y = ny;

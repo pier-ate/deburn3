@@ -1112,7 +1112,7 @@ static const float kPartBangVolume = 100.0f;        // 0x003A2928
 // (PartIntegrate is harness-built, p535_sym)
 void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ESI; src/net/C_vt_003AC6E8.cpp)
 
-// FUNCTION: 0x00122270 PartIntegrate (NONMATCHING p535_sym: now harness-built and compared, far from the game: it inlines Mat3Mul as SSE with rec in EBX and a different frame (ours calls Mat3Mul out of line with rep movsd copies); MVP draft from the disassembly; rec on the stack, dt=XMM2, ret 4; tried: nothing beyond promoting it out of B3_MVP)
+// FUNCTION: 0x00122270 PartIntegrate (NONMATCHING esc452: products into RT's own slot with b = a copy of RT (the game's rep movsd) 597 -> 577. p535_sym: now harness-built and compared, far from the game: it inlines Mat3Mul as SSE with rec in EBX and a different frame (ours calls Mat3Mul out of line with rep movsd copies); MVP draft from the disassembly; rec on the stack, dt=XMM2, ret 4; tried: nothing beyond promoting it out of B3_MVP)
 // Integrates a part body: angular momentum +0x90 += (+0x80 += torque +0x70 * dt); spin +0xA0 = world inverse
 // inertia (+0x30 rows) * momentum; the basis rows of the part matrix turn by spin * dt, are orthonormalised, and
 // the world inertia is rebuilt as R * (local * R^T); torque and impulse are cleared.
@@ -1147,17 +1147,18 @@ void PartIntegrate(char *rec, float dt)
     RT.row[1].x = R.row[0].y; RT.row[1].y = R.row[1].y; RT.row[1].z = R.row[2].y; RT.row[1].w = 0.0f;
     RT.row[2].x = R.row[0].z; RT.row[2].y = R.row[1].z; RT.row[2].z = R.row[2].z; RT.row[2].w = 0.0f;
     CInertiaView *iv = (CInertiaView *)rec;
-    CMat3 t;
-    Mat3Mul(&t, iv->m_local, RT); // the game reads the result slot (esc182)
-    iv->m_world = t;
-    CMat3 t2;
-    Mat3Mul(&t2, R, iv->m_world);
-    iv->m_world = t2;
+    // esc452: the game multiplies INTO RT's slot, b = a copy-constructed RT (rep movsd, 0xC dwords), and the
+    // second product goes into the same slot; both results read from the slot (esc182).
+    CMat3 rtb = RT;
+    Mat3Mul(&RT, iv->m_local, rtb);
+    iv->m_world = RT;
+    Mat3Mul(&RT, R, iv->m_world);
+    iv->m_world = RT;
     tq.x = 0.0f; tq.y = 0.0f; tq.z = 0.0f; tq.w = 0.0f;
     dl = tq;
 }
 
-// FUNCTION: 0x00126520 Func_126520 (NONMATCHING MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; tried: gl and lv read through .v (retslot: after TransformDirection 0x31330 the game reads [eax]), P through .v (neutral), lv-only/both variants (worse); suspect: entry homes (game car=EBX, ours ESI) and the hinge-limit half; best score 1070)
+// FUNCTION: 0x00126520 Func_126520 (NONMATCHING esc452: basis arms copy-construct then assign (game rep movsd + 4 movaps, tail-merged into one copy; a shared by-value helper gives one copy but scores 1065-1079) 1070 -> 1050. MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; tried: gl and lv read through .v (retslot: after TransformDirection 0x31330 the game reads [eax]), P through .v (neutral), lv-only/both variants (worse); suspect: entry homes (game car=EBX, ours ESI) and the hinge-limit half; best score 1070)
 // One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
 // part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
 // drag (-3 |v| v), all in car space; the torque off the hinge axis (kind model +0xADC: 0 = x, 1 = y, else z) is
@@ -1268,13 +1269,15 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     if (kind == 0) {
         CMatrix m = MakeBasisCall(axisRow, pm->row[1]);
         m.row[3] = pm->row[3];
-        *pm = m;
+        CMatrix mc = m;            // game: rep movsd copy-construct, then 4 movaps (esc452; the game tail-merges
+        *pm = mc;                  // this copy with the LookBasis arm's: a shared by-value helper scored worse)
     } else if (kind == 1) {
         *pm = MakeMatrix(axisRow, pm->row[3], pm->row[2]);
     } else {
         CMatrix m = LookBasisCall(axisRow, pm->row[1]);
         m.row[3] = pm->row[3];
-        *pm = m;
+        CMatrix mc = m;
+        *pm = mc;
     }
     if (clamped) {
         float s = 0.0f - kPartBounce;

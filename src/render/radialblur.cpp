@@ -1079,7 +1079,7 @@ static __forceinline void SkinnedDraw(const CMatrix *view, int count, CGraphicsM
     DrawBlurPartsSkinned(view, count, gm, unused1, set, unused2, mask, arg, matrices);
 }
 
-// FUNCTION: 0x000303d0 (NONMATCHING not compared line by line yet: the detached-part pool walk at 0x71E690 is not written and the fields are raw MvpF offsets)
+// FUNCTION: 0x000303d0 (NONMATCHING esc452: wheel W declared then assigned 1779 -> 1765; frame 0x3B4 vs 0x304, `arg` is a word local in the game; not compared line by line yet: the detached-part pool walk at 0x71E690 is not written and the fields are raw MvpF offsets)
 // TODO(merge): the placement/block/model records have no struct yet; MvpF reads them by offset.
 void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *placement, void *block)
 {
@@ -1090,7 +1090,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
     MvpF<void *>(state, 0x370) = &g_blurTabA;
     void *arg = (void *)(unsigned)(unsigned short)(MvpF<unsigned char>(pl, 0x58) & 0xFC);
     MvpF<char>(state, 0x374) = MvpF<char>(pl, 0x59);
-    CMatrix M = *placement;
+    CMatrix M = *placement;   // game: 4 movaps; `M = *placement` / row copies score 1765 -> 1784 for now (esc452)
     if (!MvpF<char>(pl, 0x5B) && !MvpF<char>(blk, 0x1022))
         return;
     char **tbl = (char **)(model + 0x4C);
@@ -1210,7 +1210,8 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
     int nw = MvpF<signed char>(model, 0xD);
     for (int i = 0; i < nw; i++) {
         int pass = MvpF<signed char>(pl, 0x5B);
-        CMatrix W = *(const CMatrix *)(blk + i * 0x40);
+        CMatrix W;
+        W = *(const CMatrix *)(blk + i * 0x40);
         if (MvpF<char>(blk, 0x4AC + i) == 3)
             pass = 1;
         else

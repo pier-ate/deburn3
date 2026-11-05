@@ -11518,4 +11518,45 @@ source SHAPE, not inlining. No MATCH lost (render2d_006 26/35, hud_003, ai_014, 
    both (opaque call, mode used after it) behind `HUD_STANDINS_OWN_SET2DMODE`; the other 38 includers see the old
    definitions unchanged. A tree-wide switch to the faithful pair is a merge item (re-score every hud_standins.h user).
 
+## esc452: rep block copies, game vs ours, in both directions (2026-11-05)
+
+Survey: `python tools/inlcmp.py --counts` over the tree (906 NONMATCHING rows). Only 3 functions had more `rep`
+instructions than the game (trafficmodels 0x1A4710 1/3, radialblur 0x303D0 0/2, render_007 0x34130 0/2); 6 had
+fewer (physics_002 0x12B390 2/0, C_vt_003B1188 0x122270 1/0 and 0x126520 1/0, fe3d 0xF31E0 1/0, vehicle_012
+0x18F060 2/1, C_vt_003AB368 0x4B4D0 1/0). esc448-450 had already fixed most matrix copies; the column is now a
+short list, read it both ways. Report: build/reports/esc452.txt.
+
+1. **A copy loop that became `rep movsd` (0x1A4710 1897 -> 1709).** `for (k = 0; k < nv; k++) list[n + k] = vip[k];`
+   over plain local arrays compiles to one `rep movsd` of nv*12 bytes. The game's loop copies three dwords per
+   element and re-reads both counts from the stack each iteration: its counts live right after their arrays
+   (frame: list +0x180 / count +0x480, VIPs +0x484 / +0x544, flow +0x548 / +0x948). Writing each list as
+   `template <class T, int N> struct SDrawList { T e[N]; int n; };` gives the loop shape and the frame layout.
+   Read the frame: a count's slot exactly at `array + N * sizeof(T)` means a struct, not two locals.
+2. **memcpy of a matrix (0x1A4710 -> 1684).** `memcpy(dst, src, 0x40)` is `rep movsd`; the game's 4 movaps in a
+   pointer walk is `TF(CMatrix, dst, ..) = TF(CMatrix, src, ..)` (CMatrix assignment).
+3. **Switch arms sharing one tail (0x1A4710 1552 -> 1424).** Game: `sub eax,0; je; dec eax; je` (a switch on j),
+   the four arms push their own operands and `jmp` into a shared `call operator*; mov ecx,eax; call operator*` /
+   `call operator*` and ONE result store with the store address computed from j (`lea eax,[edi+0xd8f]; shl 6`), even
+   in the case 0/1 arms. Arms that each store `dst[j] = ..` fold j to a constant per arm and keep 5 call sites.
+   A `static __forceinline CMatrix WheelMatrix(int j, ..)` with `return` in each arm, called as
+   `dst[j] = WheelMatrix(j, ..)`, joins the arms before the store: 2 call sites like the game.
+4. **Copy-construct where the game copies with movaps (0x34130 1754 -> 1636; 0x303D0 1779 -> 1765).**
+   `CMatrix proj = g.m;` -> `CMatrix proj; proj = g.m;` (esc401). In 0x303D0 the entry copy `CMatrix M = *placement`
+   is also 4 movaps in the game, but both the assignment and the row form score worse there for now (1784/1797;
+   the frame is 0xB0 bigger than the game's): left as a comment until the function is compared line by line.
+5. **The game copy-constructs where ours assigns (0x12B390 1309 -> 1296, 0x126520 1070 -> 1050).** After
+   MakeBasisCall/LookBasisCall (result built in place), `m.row[3] = pos`, the game copies the whole matrix with
+   `rep movsd` into a second local, then 4 movaps into the destination: `CMatrix r = Basis(..); r.row[3] = p;
+   CMatrix rc = r; *dst = rc;` (camera 0x15F0A0 and C_vt_003A93BC use the same idiom; esc401). In 0x126520 the game
+   tail-merges the two arms' copies into one; a by-value helper with the if inside gave one copy but scored worse
+   (1065, 1079 with the kind == 0 test first): kept the two copies.
+6. **A product into its own operand (0x122270 597 -> 577).** The game's `rep movsd` (0xC dwords) copies RT into an
+   argument temp, then `Mat3Mul(out = &RT, a, b = the copy)`, and the second product goes into the same slot:
+   `CMat3 rtb = RT; Mat3Mul(&RT, m_local, rtb); m_world = RT; Mat3Mul(&RT, R, m_world); m_world = RT;`.
+7. **Not copy forms.** fe3d 0xF31E0's game `rep movsd` (8 dwords 0x4A1AE0 -> 0x3609D8) sits in the inlined
+   Flush2D at its tail (ours calls Flush2D): an inline-vs-call lead. vehicle_012 0x18F060's second game rep copies
+   g_graphicsManager+0x580 to a local, but the game then transforms a 3-float copy of *pos through it with an
+   asm-style block (pointer locals spilled, `movups` result) and calls TransformPoint(view, pos) with pos in EDX
+   (ours: pos on the stack, ret 0x28 vs 0x24): copying the matrix alone scored 1879 -> 1899, reverted.
+
 
