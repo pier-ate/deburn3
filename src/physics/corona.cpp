@@ -2217,6 +2217,14 @@ void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CB3EffectsManager *fx,
 }
 
 // ---- p345_phys: 0x182CB0 (a burst of trail points and sparks along a segment) ----
+
+// esc499: FxBurst182CB0 and FxGlassSpray183140 hold CVec4 locals and pass them by address to
+// CSparkPool::Add (0x43FC0: pos=EAX, vel=EDI, height=XMM5); a direct call costs its register
+// params (R11). This wrapper holds no aligned object (esc44/esc497).
+static __forceinline void FxAddSpark(CSparkPool *pool, const RwV3d &pos, const RwV3d &vel, float height, float time)
+{
+    pool->Add(pos, vel, height, time);
+}
 extern float g_fxSparkAcc;              // 0x0041A530 (.data: fractional spark count carried between calls)
 
 // FUNCTION: 0x00182cb0 FxBurst182CB0 (NONMATCHING esc440 357 -> 297: the rate add per arm (`if (big) total = rate*7 + acc; else total = acc + rate;`: the game loads rate inside each arm, acc first in the plain one) and `p.v = pos->v` (movaps copy), 357 -> 322; `vec = Vec4Add(q, dq * r); CONV_EXPOSE(vec);` (the game builds vec BEFORE the first RandPointInRange call and adds it from its slot), 306, the same for vec2, 297; tried: the a..d constants and the lo/hi products in their own block (373); left: the range set-up slots (game a 0x70, b 0x60, c 0x50, d 0x20, -quarter's temp in d's slot) and frame 0x144 vs 0x134; esc179: RandPointInRange called directly inside the expressions, 371->356;convention (dir=EAX, fx on the stack via CONV_STACK, ret 0x18) and flow/constants/callee set-up are as the game, but the setup of the three random ranges differs: the game interleaves the four constant-vector products (k in xmm0, constants -3/13/0.5/0.25 held in xmm1/2/6/3) and spills to [esp+0xa0..0xf0] while ours keeps k in xmm1 and orders the movaps/mulps differently (frame 0x134 vs 0x144), which shifts the loop's stack slots; tried: ranges built directly, four named products then ranges, quarter vector before/after, CONV_STACK on fx)
@@ -2287,7 +2295,7 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec
                     CONV_EXPOSE(vec2);
                     CVec4 v2;
                     v2.v = _mm_add_ps(RandPointInRange(&f->rng, &rangeC).v, vec2.v);
-                    f->sparks[0].pool.Add(*(const RwV3d *)&p1, *(const RwV3d *)&v2, height, f->m_poolArg);
+                    FxAddSpark(&f->sparks[0].pool, *(const RwV3d *)&p1, *(const RwV3d *)&v2, height, f->m_poolArg);
                 }
                 height += step.y;
                 p.v = _mm_add_ps(p.v, step.v);
@@ -2300,7 +2308,16 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec
 }
 
 // ---- added by p353_phys ----
-// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCB3EffectsManager@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z (NONMATCHING esc442 375 -> 346: the conv verdict is SAME now (end=EAX, ret 0x20; esc440's DIFF did not reproduce); `hi` doubles as the AddParticle colour (the game stores r.z, r.z, r.w*r.z into hi's slot, w = rC's 0.75; no col local) and rE is built before s/diff (the game's order; rE-first alone 377); tried: r as `lo` (the game's r slot is lo's, [esp+0x20]) 355; AddParticle stand-in with a 3-register sink 379 (R11: the sink gets two scratch registers; 0x3C0D0 is in the esc19 exception cluster); CONV_EXPOSE(pool) in FxGlassSpray183140 no change; left: ESI holds start where the game keeps pos (FxGlassSpray183140 takes start in EDX in ours, EAX in the game: its own convention DIFF), idx as shr/shl/sub vs the game's shr/neg/lea, frame 0x134 vs 0x144; esc440: conv verdict was DIFF(regs+ret); tried: CONV_EXPOSE(dir12) + `s.v = start->v` + CONV_EXPOSE(s) (375 -> 380, reverted); esc179: Rand*InRange called directly and assigned, 467->405;convention (end=EAX, ret 0x20, FxSpawnSteam/FxGlassSpray call set-ups, rng step and loop flow match in shape); differs: our end/pos land in ESI/EDI the other way round from the game (pos=ESI, end=EDI, fx=EBX), the game keeps rng=ESI while ours takes EDI, ours hoists the 4/6/7-lane range constants into XMM4/XMM6/XMM7 and the dir*1.2 / start copies into XMM3/XMM5 where the game keeps them on the stack ([esp+0x80], [esp+0x70], [esp+0x140]) with a bigger frame (0x144 vs 0x114); tried: end as first param (lands on the stack), end last, end second, signed vs unsigned idx)
+
+// esc499: FxBurst1834E0 holds CVec4 locals and passes &hi; calling AddParticle (0x3C0D0) directly
+// costs its third scratch register (R11). This wrapper holds no aligned object (esc44/esc497).
+static __forceinline void FxAddShapeParticle(CShapeParticlePool *pool, const CVec4 &colour, float size,
+                                             float time, float height, const RwV3d &spin,
+                                             const RwV3d &vel, const RwV3d &pos)
+{
+    pool->AddParticle(colour, size, time, height, spin, vel, pos);
+}
+// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCB3EffectsManager@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z (NONMATCHING esc499 346 -> 329: AddParticle (0x3C0D0) called through the esc44 wrapper FxAddShapeParticle and the driver's stand-in replaced by a copy of the real body: callee conv SAME (pos=EAX this=ECX vel=EDX spin=EDI height=XMM5, ret 0xC); left as below, FxGlassSpray183140's own conv DIFF (ECX/EDX vs EAX/ECX); esc442 375 -> 346: the conv verdict is SAME now (end=EAX, ret 0x20; esc440's DIFF did not reproduce); `hi` doubles as the AddParticle colour (the game stores r.z, r.z, r.w*r.z into hi's slot, w = rC's 0.75; no col local) and rE is built before s/diff (the game's order; rE-first alone 377); tried: r as `lo` (the game's r slot is lo's, [esp+0x20]) 355; AddParticle stand-in with a 3-register sink 379 (R11: the sink gets two scratch registers; 0x3C0D0 is in the esc19 exception cluster); CONV_EXPOSE(pool) in FxGlassSpray183140 no change; left: ESI holds start where the game keeps pos (FxGlassSpray183140 takes start in EDX in ours, EAX in the game: its own convention DIFF), idx as shr/shl/sub vs the game's shr/neg/lea, frame 0x134 vs 0x144; esc440: conv verdict was DIFF(regs+ret); tried: CONV_EXPOSE(dir12) + `s.v = start->v` + CONV_EXPOSE(s) (375 -> 380, reverted); esc179: Rand*InRange called directly and assigned, 467->405;convention (end=EAX, ret 0x20, FxSpawnSteam/FxGlassSpray call set-ups, rng step and loop flow match in shape); differs: our end/pos land in ESI/EDI the other way round from the game (pos=ESI, end=EDI, fx=EBX), the game keeps rng=ESI while ours takes EDI, ours hoists the 4/6/7-lane range constants into XMM4/XMM6/XMM7 and the dir*1.2 / start copies into XMM3/XMM5 where the game keeps them on the stack ([esp+0x80], [esp+0x70], [esp+0x140]) with a bigger frame (0x144 vs 0x114); tried: end as first param (lands on the stack), end last, end second, signed vs unsigned idx)
 // A burst along the segment start..end: four steam puffs, a glass-style spray, then `count` shape
 // particles whose positions are spread along the segment and pushed out of the plane of `dir`.
 void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *start, const CVec4 *dir, float count,
@@ -2358,7 +2375,7 @@ void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec
             hi.x = r.z;
             hi.y = r.z;
             hi.z = r.w * r.z;
-            fx->pools[idx].AddParticle(hi, r.x, tf->m_time, h, *(const RwV3d *)&v, *(const RwV3d *)&p, *(const RwV3d *)pos);
+            FxAddShapeParticle(&fx->pools[idx], hi, r.x, tf->m_time, h, *(const RwV3d *)&v, *(const RwV3d *)&p, *(const RwV3d *)pos);
             idx++;
             if (idx == 4)
                 idx = 0;
@@ -2493,7 +2510,7 @@ void __stdcall FxGlassSpray183140(const CVec4 *tbl, int kind, CB3EffectsManager 
                 w.v = _mm_sub_ps(w.v, (u * dot).v);
             CVec4 p;
             p = RandPointInRange(&fx->rng, &rangeA);
-            pool->Add(*(const RwV3d *)&p, *(const RwV3d *)&w, h, fx->m_time);
+            FxAddSpark(pool, *(const RwV3d *)&p, *(const RwV3d *)&w, h, fx->m_time);
         } while (--n);
     }
 }

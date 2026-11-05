@@ -13179,3 +13179,44 @@ RwCameraEndUpdate, XInitDevices): xmmclobber.py lists none of them with a live-a
 row is `-/-`), so by esc416 none was changed. The only `!` rows with the live register inside the missing set
 are VelocityAt 0x1066A0 under 0x113960/0x1121F0 (surfaces), already tried by esc346/esc418 (mixed).
 
+## esc499: esc497's wrapper on the particle/spark adders; inline setters for load-all-then-store copies (2026-11-06)
+
+Report build/reports/esc499.txt; variant files and runners in build/agent_esc499/ (repl.py: function-text
+replacements into a tools/variants.py file). 0 MATCH change, 0 MATCH lost.
+
+- **The esc497 rule holds when the aligned caller is the harness driver.** render_013's driver EmitDebris
+  (shaped like the 0x1834E0 emitter) holds `CVec4 dir` and `CVec4 col` and passes `col` by reference to
+  CShapeParticlePool::AddParticle 0x3C0D0 (game: pos=EAX this=ECX vel=EDX spin=EDI height=XMM5, ret 0xC).
+  Called directly, AddParticle had regs[ecx edx edi] and pos on the stack (ret 0x10); esc228/esc387 had tried
+  every declaration order and body order. Through `static __forceinline SpawnShapeParticle(...)` (forwards only):
+  regs SAME at once, 114 -> 82. render_019's driver (an `__m128` and an align(16) float[4] temp) did the same to
+  CSparkPool::Add 0x43FC0: regs[-] -> regs[ebx] (game eax edi), and the body fixes below got the rest.
+- **Load-all-then-store copies are inline setter arguments.** Both adders copy pos/vel into the particle so that
+  every component is loaded before the first store: x through the one free integer register, y and z through
+  XMM registers (0x3C0D0: `mov ebx,[esi]; movss xmm4,[esi+4]; ... movss xmm3,[esi+8]; mov [eax],ebx; movss
+  [eax+4],xmm4; ...`). Member copies (`p->pos.x = pos.x; ...`) or a struct copy store each component right after
+  its load. `static __forceinline void SetV3(RwV3d &d, float x, float y, float z)` gives the game's shape:
+  0x3C0D0 82 -> 20 (height then lands in XMM5 as in the game, since y/z take XMM3/XMM4). In 0x43FC0 the float after
+  the vector (landY / landVelY) is loaded in the same group (`movss xmm0,[esi+4]` once, stored to +0xC and +4), so
+  the setter takes it as a fourth argument through one pointer: `SetV3W(float *d, x, y, z, w)` 140 -> 57; with a
+  separate `float &dw` it was 92. Then `half = gravity * 0.5f; half *= t; half *= t;` (the one-expression
+  `gravity * 0.5f * t * t` let `gravity*t` CSE with `gt`; the game reloads gravity) 57 -> 49. The same body with a
+  `float py = pos.y` local (one load, as the game) swapped the callee-saved homes (109).
+- **Final-link value.** FxBurst1834E0 (corona) calls AddParticle and FxBurst182CB0/FxGlassSpray183140 call
+  CSparkPool::Add from aligned bodies, passing CVec4 locals by address; the corona harness only sees stand-ins,
+  but the final link sees the real bodies. All three calls now go through wrappers (FxAddShapeParticle,
+  FxAddSpark). The corona AddParticle stand-in, which esc355/esc442 had shaped by hand to fake the convention under
+  R11, is now a copy of the real body: callee conv SAME and FxBurst1834E0 346 -> 329. The Add stand-in already gave
+  SAME; 182CB0/183140 unchanged (297/244).
+- **Stale candidates.** esc19's exception list (0xB6ED0, 0xC7F10) predates later fixes: 0xB6ED0 already has conv
+  SAME (score 8, a store-scheduling tie; esc274/esc324 tried it), 0xC7F10 is a MATCH. Check `harness --show`'s
+  conv line before applying the wrapper.
+- **ai_016 CAILaneView::After 0x178B80 (tried, reverted).** AILaneLerp 0x178AD0 (under `#pragma inline_depth(0)`,
+  aligned by its CVec4s) calls After with its own `out` twice. An esc44 wrapper `LaneAfter` under depth 1 gives
+  After three register params (conv SAME as a set, 135 -> 117), but the assignment follows the body's first use
+  (KeyNodeFlags(node=ECX, this=EDX)): ours at=EAX node=ECX this=EDX, the game node=EAX this=ECX at=EDX (this keeps
+  ECX, the rest in declaration order). AILaneLerp went 11 -> 33, so it was reverted. With `(d.*(&CVec4::Normalise))()`
+  instead of a plain call at depth 1, ai_016 lost 8 MATCHes (0x171A10, 0x173E40, 0x174AF0, 0x1754B0, 0x175860,
+  0x1769E0, 0x1781C0, 0x1788A0; esc44 saw two of them); a plain `d.Normalise()` stayed out of line at depth 1
+  and lost nothing. Open: a source form that keeps After's this in ECX against the first-use pull.
+

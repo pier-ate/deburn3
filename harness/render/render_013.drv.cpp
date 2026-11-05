@@ -16,6 +16,15 @@ float g_sizes[4];
 CVec4 *(*g_randomHook)();
 CVec4 *RandomDirection() { return g_randomHook(); }     // 0x17E600
 
+// esc499: the esc44/esc497 wrapper. EmitDebris holds CVec4 dir/col and passes &col; calling
+// AddParticle directly cost its EAX param (R11). The wrapper forwards pointers only.
+static __forceinline void SpawnShapeParticle(CShapeParticlePool *pool, const CVec4 &col, float size,
+                                             float time, float height, const RwV3d &spin,
+                                             const RwV3d &vel, const RwV3d &pos)
+{
+    pool->AddParticle(col, size, time, height, spin, vel, pos);
+}
+
 void __stdcall EmitDebris(CDebrisSet *set, const RwV3d *pos, int count, float speed,
                           const CVec4 *colour, float spread, float height, float size)
 {
@@ -31,7 +40,7 @@ void __stdcall EmitDebris(CDebrisSet *set, const RwV3d *pos, int count, float sp
         spin.y = dir.x * spread;
         spin.z = dir.z * size * size;
         CVec4 col = *colour;
-        set->pool[pool]->AddParticle(col, g_sizes[pool], set->time, height, spin, vel, *pos);
+        SpawnShapeParticle(set->pool[pool], col, g_sizes[pool], set->time, height, spin, vel, *pos);
         if (++pool == 4)
             pool = 0;
     }

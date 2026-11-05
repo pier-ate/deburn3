@@ -477,19 +477,44 @@ static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const
 // esc442 tried: pos/this/vel passed straight to a noinline 3-pointer sink (to force EAX/ECX/EDX): the sink itself
 // gets only two scratch registers (third on the stack: R11, FxBurst holds CVec4 locals), 375 -> 379; the game's
 // 0x3C0D0 is in R11's exception cluster (esc19), so vel=EDX is not reachable from the stand-in.
+// esc499: now that FxBurst1834E0 calls it through an esc44 wrapper (FxAddShapeParticle), the stand-in is a
+// copy of the real body (src/render/render_013.cpp), which gives the game's convention by construction.
+static const CVec4 kShapeColourScale = CVec4(_mm_setr_ps(0.5f, 0.5f, 0.5f, 0.0f));   // 0x3FBEE0
 void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &spin, const RwV3d &vel, const RwV3d &pos)
 {
-    CONV_STACK_ASM(colour); CONV_STACK(size); CONV_STACK(time);
-    g_s1 = (int)this + (int)&pos;
-    // esc355 tried: vel used twice -> vel=EAX, pos to the stack (0x1834E0 375 -> 379); pos and vel twice: still
-    // four stack params, ret 0x10 (375). Game: pos=EAX, vel=EDX, ret 0xC.
-    g_s4 = (int)&vel;
-    g_sparkF = height;
-    XmmBusy5();
-    g_sparkF = height;
-    int k = g_s2;                       // a later local takes ESI so spin lands in EDI (ddc)
-    g_fp();
-    g_s2 = (int)&spin + (int)spin.x + k;
-    g_s3 = (int)spin.y + (int)&spin + k;
-    g_s4 = k + (int)spin.x + k + k;
+    CShapeParticle *p = &particles[next];
+    float vy = vel.y;
+    if (vy < 0.0f && height <= 0.0f)
+        vy = 0.0f - vy;
+    float disc = vy * vy - height * -19.6f;
+    { float x = pos.x, y = pos.y, z = pos.z; p->pos.x = x; p->pos.y = y; p->pos.z = z; }
+    p->landY = 0.0f;
+    { float x = vel.x, y = vel.y, z = vel.z; p->vel.x = x; p->vel.y = y; p->vel.z = z; }
+    p->landVelY = 0.0f;
+    if (disc <= 0.0f || (vy - 39.2f) * (vy - 39.2f) <= disc) {
+        p->landY = pos.y;
+        p->landVelY = vel.y;
+    } else {
+        float t = (Sqrt(disc) + vy) * (1.0f / 9.8f);
+        float gt = t * kParticleGravity;
+        float bounceVy = (gt + vy) * -0.6f - gt;
+        p->landY = pos.y - height - bounceVy * t - t * t * -4.9f;
+        p->landVelY = bounceVy;
+    }
+    p->spin.x = spin.x;
+    p->spin.y = spin.y;
+    p->spin.z = spin.z;
+    p->size = size;
+    p->startTime = time;
+    p->endTime = time + 4.0f;
+    CVec4 c = colour * kShapeColourScale;
+    CVec4 rgba;
+    rgba.x = c.x;
+    rgba.y = c.y;
+    rgba.z = c.z;
+    rgba.w = 1.0f;
+    p->colour = rgba;
+    p->alpha = 1.0f;
+    if (++next == maxParticles)
+        next = 0;
 }

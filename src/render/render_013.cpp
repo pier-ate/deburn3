@@ -4,11 +4,17 @@
 
 extern const CVec4 kParticleColourScale;        // 0x003FBEE0 {0.5, 0.5, 0.5, 0}
 
-// FUNCTION: 0x0003c0d0 ?AddParticle@CShapeParticlePool@@ (NONMATCHING: LTCG passes pos on the stack, the game in EAX; esc228 declaration orders (stack colour/size/time first, then the register params in 6 orders): every stack-first order 114, the old order 116, pos stays on the stack in all: the body decides (the game copies pos.x via EBX and y/z via XMM4/XMM3, interleaved with the disc maths); height XMM4 vs the game's XMM5; esc387: p computed after disc (124) and the pos/vel copies before the vy maths (128) both leave pos on the stack; best score 114)
-// The body logic matches (bounce test, ring-buffer wrap); the differences follow from where pos
-// lives: the game keeps it in ESI and copies pos/vel with EBX plus XMM3/XMM4 because it runs out
-// of integer registers. Tried: struct vs memberwise copies, 5 parameter orders, a driver shaped
-// like the real emitter (0x1839A5).
+// esc499: the game loads all three components before storing any (x through EBX, y/z through
+// XMM4/XMM3): the arguments of an inline setter, not three member copies.
+static __forceinline void SetV3(RwV3d &d, float x, float y, float z)
+{
+    d.x = x;
+    d.y = y;
+    d.z = z;
+}
+
+// FUNCTION: 0x0003c0d0 ?AddParticle@CShapeParticlePool@@ (NONMATCHING esc499 114 -> 16, conv SAME: pos on the stack was R11 from the driver's EmitDebris (CVec4 dir/col, &col passed): the call now goes through an esc44 wrapper (SpawnShapeParticle) -> 82; pos/vel written through the inline SetV3(d, x, y, z) (all three loaded before any store: x via EBX, y/z via XMM4/XMM3, height XMM5) -> 20; spin memberwise -> 16; left: the spin z store/colour pointer load scheduled after the size store (4 moved rows); tried for it: SetV3 spin, size first, c before/after spin, size or start (all worse); earlier: LTCG passed pos on the stack, the game in EAX; esc228 declaration orders (stack colour/size/time first, then the register params in 6 orders): every stack-first order 114, the old order 116, pos stays on the stack in all: the body decides (the game copies pos.x via EBX and y/z via XMM4/XMM3, interleaved with the disc maths); height XMM4 vs the game's XMM5; esc387: p computed after disc (124) and the pos/vel copies before the vy maths (128) both leave pos on the stack; best score 114)
+// The body logic matches (bounce test, ring-buffer wrap).
 // Spawns one particle in the pool's ring buffer. `height` is the spawn height above the ground; if
 // the particle will hit the ground in time, the y position and velocity just after its first
 // bounce (restitution 0.6) are precomputed.
@@ -21,13 +27,9 @@ void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time
         vy = 0.0f - vy;
     float disc = vy * vy - height * -19.6f;
 
-    p->pos.x = pos.x;
-    p->pos.y = pos.y;
-    p->pos.z = pos.z;
+    SetV3(p->pos, pos.x, pos.y, pos.z);
     p->landY = 0.0f;
-    p->vel.x = vel.x;
-    p->vel.y = vel.y;
-    p->vel.z = vel.z;
+    SetV3(p->vel, vel.x, vel.y, vel.z);
     p->landVelY = 0.0f;
 
     if (disc <= 0.0f || (vy - 39.2f) * (vy - 39.2f) <= disc) {
@@ -41,7 +43,9 @@ void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time
         p->landVelY = bounceVy;
     }
 
-    p->spin = spin;
+    p->spin.x = spin.x;
+    p->spin.y = spin.y;
+    p->spin.z = spin.z;
     p->size = size;
     p->startTime = time;
     p->endTime = time + 4.0f;
