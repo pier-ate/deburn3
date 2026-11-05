@@ -1,0 +1,43 @@
+esc475 report (Opus escalation, 8 large NONMATCHING functions; about 110 tool calls)
+
+va       | size | status        | score before -> after | attempts | note
+0x474D0  | 3007 | NONMATCHING   | 2046 -> 524   | 10 | DrawScreenBlur2 (render_023). Rewritten as four unrolled CVec2 taps. Outer `c - m` uses a constructor-return helper (BlurSub), inner ops use the shared vec2.h operators. Shader constants are 16-aligned stack arrays. hw/hh are float scalars. Conv was DIFF (ours EAX, game EDI) and is now SAME.
+0x461C0  | 4877 | NONMATCHING   | 3015 -> ~1700 | 4  | DrawScreenBlur (render_023). Not assigned, but in the same TU with the same shape. Same rewrite plus MaxF/MinF clamps per corner and the safe rect as scalars in the game's order. Left: p arrives in EDI directly (game: EAX, then copied to EDI).
+0x4C390  | 3484 | NONMATCHING   | 1223 -> 1107  | 3  | CB3HUDBoostBar::Animate. Base was 1223 at the start (the 2187 in scores.tsv was stale). Changes: 1/max hoisted to the top, `rising` declared at the top, m_ref re-read at each use, slide position copied as a CVec2, seen level loaded once. Left: the burst loop is 2x unrolled and software-pipelined in the game.
+0x5CA10  | 4907 | NONMATCHING   | 2155 (unchanged) | 1 (diagnosis) | Conv DIFF: game dir=EAX span=ECX uvs=EDX + 6 stack (call site 0x5B5BF agrees with our declaration order); ours puts dir on the stack. The body is a straight-line rewrite at 0xC2C bytes against the game's 0x132B, so the convention follows from the body. Needs a full rewrite; not attempted.
+0xC5B20  | 2919 | not-attempted | 1150 | 0 | out of budget
+0x66C40  | 1553 | not-attempted | 1232 | 0 | out of budget
+0xBE250  | 2079 | not-attempted | 1353 | 0 | out of budget
+0x73CE0  | 1898 | not-attempted | 1476 | 0 | out of budget
+0xF1410  | 2444 | not-attempted | 1598 | 0 | out of budget
+
+None of the 8 assigned functions has B3_MVP/B3_FINAL_DRAFTS-only blocks (grep). The one mention, in C_vt_003AB4E0, is historical.
+
+Progress check: progress.py --no-map on render/render_023 and render/C_vt_003AB368: render_023 1 MATCH before and after; C_vt_003AB368 13 before and after. No status changes (compared per function against build/agent_esc475/progress_before.json).
+
+Behaviour fixes: none. The constant values were already right; only their storage changed from .rdata statics to stack arrays, as at 0x47FE2..0x48034 and 0x473B2..0x47420.
+
+New rules (docs/RULES.md bullet "esc475", docs/research/ltcg-matching.md section "esc475"):
+- If the LAST op of a CVec2 expression stores straight into its slot with no EAX/ECX copy-out, while the inner ops do copy out, the outer op is a constructor-return form (`return CVec2(a.x-b.x, a.y-b.y)`, built in place by RVO). Evidence: 0x474D0, outer only 1117 -> 527; inner too 1103.
+- `and esp,-16` with no CVec4, plus constant vectors stored with movss, means `__declspec(align(16)) float c[4]` stack arrays (0x474D0 1256 -> 1153).
+- Write out game-unrolled 4-iteration loops that contain calls (pow) as 4 calls to a forceinline helper.
+- Animate: a member pointer the game reloads at every use must not be cached. Two branches fed by one cmp need one local loaded before the intervening stores.
+
+Split corrections: none.
+Merge items: none (no shared header changed; BlurSub is file-local in render_023.cpp).
+symbols.csv rows: none new (0x461C0/0x474D0/0x4C390 already present).
+
+Permuter candidates: none are register/slot-only yet. 0x474D0 (524) is closest: mostly scheduling (138 moved) plus the safe-rect block.
+
+Leads for the next agent:
+- 0x474D0: the safe-rect block. The game keeps the y-margin fild on the x87 stack for r1 and r3 and stores x0 at the end; try 0x461C0's scalar rect order there.
+- 0x461C0: p arrives in EDI directly in ours; the game copies it from EAX (push esi/edi at entry). Check what writes EDI in the game body.
+- 0x5CA10: full rewrite from the disassembly in CVec2 operator form (esc470/esc475); the convention will follow.
+- The 5 frontend functions were not touched.
+
+Files changed:
+- src/render/render_023.cpp (0x461C0, 0x474D0 rewritten; BlurSub/SetClampedBlurTap/SetBlurTap helpers; includes core/vec2.h)
+- src/render/C_vt_003AB368.cpp (0x4C390 body edits + annotation)
+- docs/RULES.md (one esc475 bullet)
+- docs/research/ltcg-matching.md (section "esc475")
+Scratch: build/agent_esc475/ (cmp.py, disassembly dumps, logs)

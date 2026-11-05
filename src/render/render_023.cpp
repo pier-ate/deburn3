@@ -6,6 +6,7 @@
 #include "rw/rwcore.h"
 #include "render/graphicsmgr.h"
 #include "core/maths.h"
+#include "core/vec2.h"
 
 // FUNCTION: 0x00045ee0
 // States for the blur quads: opaque, no z, no culling, all four stages clamped, pre-transformed
@@ -65,7 +66,33 @@ static __forceinline void Mvp_BlurVertex(SScreenBlurVertex *v, float x, float y,
     v->diffuse = diffuse;
 }
 
-// FUNCTION: 0x000461c0 (NONMATCHING the game fully unrolls the four taps through CVec2 temporaries copied via integer registers with the pow on x87 and a 0x184 frame; ours is a rolled loop of plain floats, 0x130 frame; tried: 1 compile of the MVP draft shape with MaxF/MinF clamps)
+// `a - b` built by its constructor: the result lands in its destination with no integer copy-out
+// (the shared CVec2::operator- copies its named result out through EAX/ECX); esc475.
+static __forceinline CVec2 BlurSub(const CVec2 &a, const CVec2 &b)
+{
+    return CVec2(a.x - b.x, a.y - b.y);
+}
+
+// One tap of the first pass: each corner of the safe rectangle r (left, top, right, bottom) is pulled
+// towards the centre c by s, then clamped back inside r (MaxF/MinF, the game's inline-asm helpers).
+static __forceinline void SetClampedBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c, float l, float t,
+                                            float r, float bt, const CVec2 &s)
+{
+    CVec2 a = BlurSub(c, (c - CVec2(l, t)) * s);
+    CVec2 b = BlurSub(c, (c - CVec2(r, t)) * s);
+    CVec2 d = BlurSub(c, (c - CVec2(r, bt)) * s);
+    CVec2 e = BlurSub(c, (c - CVec2(l, bt)) * s);
+    a.x = MaxF(a.x, l); a.y = MaxF(a.y, t);
+    b.x = MinF(b.x, r); b.y = MaxF(b.y, t);
+    d.x = MinF(d.x, r); d.y = MinF(d.y, bt);
+    e.x = MaxF(e.x, l); e.y = MinF(e.y, bt);
+    *(CVec2 *)v[0].t[i] = a;
+    *(CVec2 *)v[1].t[i] = b;
+    *(CVec2 *)v[2].t[i] = d;
+    *(CVec2 *)v[3].t[i] = e;
+}
+
+// FUNCTION: 0x000461c0 (NONMATCHING esc475 3015 -> ~1700: rewritten as 0x474D0's form (four unrolled CVec2 taps, BlurSub outer subtraction, 16-aligned stack constant arrays, safe rect as scalars in the game's order, hw/hh ints computed up front, c from re-read widths); left: p arrives in EDI directly here (game EAX copied to EDI, push esi/edi at entry), frame 0x178 vs 0x184, clamp/store scheduling (592 moved); tried: Mvp_BlurSafeRect array (1697, same))
 // First speed-blur pass (EntityMgr_Prepare 0x1AE68E, params = the view's blur block in EAX): the
 // current render target (the back buffer after the view composite) -> the half-size target
 // gm+0x8A8 (no depth), SetScreenBlurStates, PS gm+0x474 (average of the four taps; lerps by
@@ -75,40 +102,39 @@ static __forceinline void Mvp_BlurVertex(SScreenBlurVertex *v, float x, float y,
 void DrawScreenBlur(const float *p)
 {
     char *gm = (char *)&g_graphicsManager;
-    float r[4];
-    Mvp_BlurSafeRect(r);
-    int w = Mvp_GmInt(0x4F8), h = Mvp_GmInt(0x4FC);
+    // the safe area, in the game's order (right first; the y margin stays on the x87 stack)
+    float right = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
+    float left = (float)Mvp_GmInt(0x9B0);
+    float ym = (float)Mvp_GmInt(0x9B8);
+    float top = (float)(DWORD)Mvp_GmInt(0x604) + ym;
+    float bottom = (float)(DWORD)Mvp_GmInt(0x60C) - ym;
+    int hw = Mvp_GmInt(0x4F8) / 2, hh = Mvp_GmInt(0x4FC) / 2;
     DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
-    float cx = p[4] * (float)w, cy = p[5] * (float)h;
-    float sx = p[6], sy = p[7];
+    CVec2 c(p[4] * (float)Mvp_GmInt(0x4F8), p[5] * (float)Mvp_GmInt(0x4FC));
+    CVec2 s(p[6], p[7]);
     SScreenBlurVertex v[4];
-    for (int k = 0; k < 4; k++) {
-        if (k) {
-            sx = (float)pow((double)sx, -1.25);
-            sy = (float)pow((double)sy, -1.25);
-        }
-        float ax = cx - (cx - r[0]) * sx, bx = cx - (cx - r[2]) * sx;
-        float ay = cy - (cy - r[1]) * sy, by = cy - (cy - r[3]) * sy;
-        ax = MaxF(ax, r[0]);
-        ay = MaxF(ay, r[1]);
-        bx = MinF(bx, r[2]);
-        by = MinF(by, r[3]);
-        v[0].t[k][0] = ax; v[0].t[k][1] = ay;
-        v[1].t[k][0] = bx; v[1].t[k][1] = ay;
-        v[2].t[k][0] = bx; v[2].t[k][1] = by;
-        v[3].t[k][0] = ax; v[3].t[k][1] = by;
-    }
-    float hw = (float)(w / 2), hh = (float)(h / 2);
+    SetClampedBlurTap(v, 0, c, left, top, right, bottom, s);
+    s.x = (float)pow((double)s.x, -1.25);
+    s.y = (float)pow((double)s.y, -1.25);
+    SetClampedBlurTap(v, 1, c, left, top, right, bottom, s);
+    s.x = (float)pow((double)s.x, -1.25);
+    s.y = (float)pow((double)s.y, -1.25);
+    SetClampedBlurTap(v, 2, c, left, top, right, bottom, s);
+    s.x = (float)pow((double)s.x, -1.25);
+    s.y = (float)pow((double)s.y, -1.25);
+    SetClampedBlurTap(v, 3, c, left, top, right, bottom, s);
     Mvp_BlurVertex(&v[0], 0.0f, 0.0f, diffuse);
-    Mvp_BlurVertex(&v[1], hw, 0.0f, diffuse);
-    Mvp_BlurVertex(&v[2], hw, hh, diffuse);
-    Mvp_BlurVertex(&v[3], 0.0f, hh, diffuse);
+    Mvp_BlurVertex(&v[1], (float)hw, 0.0f, diffuse);
+    Mvp_BlurVertex(&v[2], (float)hw, (float)hh, diffuse);
+    Mvp_BlurVertex(&v[3], 0.0f, (float)hh, diffuse);
     SetScreenBlurStates();
-    static const float c[3][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.66f },
-                                   { 0.0f, 0.25f, 0.5f, 0.75f } };
-    D3DDevice_SetPixelShaderConstant(0, c[0], 1);
-    D3DDevice_SetPixelShaderConstant(1, c[1], 1);
-    D3DDevice_SetPixelShaderConstant(2, c[2], 1);
+    // built on the stack (0x473B2..0x47420), not .rdata tables
+    __declspec(align(16)) float c0[4] = { 0.0f, 0.25f, 0.5f, 0.5f };
+    __declspec(align(16)) float c1[4] = { 0.0f, 0.25f, 0.5f, 0.66f };
+    __declspec(align(16)) float c2[4] = { 0.0f, 0.25f, 0.5f, 0.75f };
+    D3DDevice_SetPixelShaderConstant(0, c0, 1);
+    D3DDevice_SetPixelShaderConstant(1, c1, 1);
+    D3DDevice_SetPixelShaderConstant(2, c2, 1);
     D3DSurface *src = D3DDevice_GetRenderTarget2();
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x8A8), NULL);
     for (int s = 0; s < 4; s++)
@@ -117,7 +143,24 @@ void DrawScreenBlur(const float *p)
     D3DResource_Release(src);
 }
 
-// FUNCTION: 0x000474d0 (NONMATCHING 3000-byte body: the game builds every tap through CVec2 temporaries copied via integer registers and runs the pow on x87 with the results stored to a 0x14C frame; this is the plain-float version of the old MVP draft; tried: 1 compile of the draft shape)
+// One tap of the second pass: s = pow(s, k) per axis, then each corner of the texel rectangle is
+// pulled towards the centre c by s (c - (c - corner) * s), all through CVec2 temporaries.
+static __forceinline void SetBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c, float hw, float hh,
+                                     CVec2 &s, double k)
+{
+    s.x = (float)pow((double)s.x, k);
+    s.y = (float)pow((double)s.y, k);
+    CVec2 a = BlurSub(c, (c - CVec2(0.0f, 0.0f)) * s);
+    CVec2 b = BlurSub(c, (c - CVec2(hw, 0.0f)) * s);
+    CVec2 d = BlurSub(c, (c - CVec2(hw, hh)) * s);
+    CVec2 e = BlurSub(c, (c - CVec2(0.0f, hh)) * s);
+    *(CVec2 *)v[0].t[i] = a;
+    *(CVec2 *)v[1].t[i] = b;
+    *(CVec2 *)v[2].t[i] = d;
+    *(CVec2 *)v[3].t[i] = e;
+}
+
+// FUNCTION: 0x000474d0 (NONMATCHING esc475 2046 -> 524: four unrolled taps of CVec2 code; the OUTER `c - m` of each corner is built by a ctor-return subtraction (BlurSub: the result lands in its slot with no integer copy-out, the shared operator- copies out) and the corner results are CVec2 locals copied into the vertices after all four; shader constants are 16-aligned stack arrays (the `and esp,-16`); hw/hh are float scalars, not a CVec2; left: the safe-rect block (the game keeps the y margin fild on the x87 stack for both r1 and r3 and stores x0 at the end), some c/s load order in the prologue, 4 regalloc; tried: named-r operator- (1117), direct `*(CVec2*)v.t = ..` stores (1050), s before c (527 -> 524))
 // Second speed-blur pass (EntityMgr_Prepare 0x1AE693, params = the view's blur block in EDI): the
 // half-size target gm+0x8A8 -> the back buffer, SRCALPHA / INVSRCALPHA, PS gm+0x478. Taps: pow(s, K)
 // four times with K = pow(-1.1, 3) = -1.331, unclamped, over the 320x240 texel rectangle.
@@ -125,21 +168,15 @@ void DrawScreenBlur2(const float *p)
 {
     char *gm = (char *)&g_graphicsManager;
     double k = pow((double)-1.1f, 3.0);
-    DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
     float hw = (float)(Mvp_GmInt(0x4F8) / 2), hh = (float)(Mvp_GmInt(0x4FC) / 2);
-    float cx = p[4] * hw, cy = p[5] * hh;
-    float sx = p[6], sy = p[7];
+    DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
+    CVec2 s = *(const CVec2 *)&p[6];
+    CVec2 c(p[4] * hw, p[5] * hh);
     SScreenBlurVertex v[4];
-    for (int i = 0; i < 4; i++) {
-        sx = (float)pow((double)sx, k);
-        sy = (float)pow((double)sy, k);
-        float ax = cx - cx * sx, bx = cx - (cx - hw) * sx;
-        float ay = cy - cy * sy, by = cy - (cy - hh) * sy;
-        v[0].t[i][0] = ax; v[0].t[i][1] = ay;
-        v[1].t[i][0] = bx; v[1].t[i][1] = ay;
-        v[2].t[i][0] = bx; v[2].t[i][1] = by;
-        v[3].t[i][0] = ax; v[3].t[i][1] = by;
-    }
+    SetBlurTap(v, 0, c, hw, hh, s, k);
+    SetBlurTap(v, 1, c, hw, hh, s, k);
+    SetBlurTap(v, 2, c, hw, hh, s, k);
+    SetBlurTap(v, 3, c, hw, hh, s, k);
     float r[4];
     Mvp_BlurSafeRect(r);
     Mvp_BlurVertex(&v[0], r[0], r[1], diffuse);
@@ -149,9 +186,11 @@ void DrawScreenBlur2(const float *p)
     RwXbSetRenderState(0x3E, 0x302);            // RW cache slot 0x3E (SRCBLEND) = SRCALPHA
     RwXbSetRenderState(0x3F, 0x303);            // RW cache slot 0x3F (DESTBLEND) = INVSRCALPHA
     RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS2);
-    static const float c[2][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.75f } };
-    D3DDevice_SetPixelShaderConstant(0, c[0], 1);
-    D3DDevice_SetPixelShaderConstant(1, c[1], 1);
+    // built on the stack (0x47FE2..0x48034), not .rdata tables
+    __declspec(align(16)) float c0[4] = { 0.0f, 0.25f, 0.5f, 0.5f };
+    __declspec(align(16)) float c1[4] = { 0.0f, 0.25f, 0.5f, 0.75f };
+    D3DDevice_SetPixelShaderConstant(0, c0, 1);
+    D3DDevice_SetPixelShaderConstant(1, c1, 1);
     RestoreBackBuffer(&g_graphicsManager);
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = gm + 0x8A8;

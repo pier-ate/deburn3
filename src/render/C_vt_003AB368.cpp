@@ -804,7 +804,7 @@ extern float g_bf438;                   // 0x0054F438 burst particle x speed, la
 extern float g_bf440;                   // 0x0054F440 particle y speed at y 1
 extern float g_bf480;                   // 0x0054F480 spawned particle x speed, low end
 
-// FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING MVP draft from the disassembly (mvploop35, completed
+// FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING esc475 1223 -> 1107: `1/maxBoost` computed at the top (game divss at entry) and `rising` initialised there (mov byte [esp+0xf],0 before the first branch), m_ref re-read at each use (game reloads +0x68C 5 times), the slide position as a CVec2 copy (integer moves), the seen level loaded once into `prev` (one cmp feeds both the != and the signed < branch); left: the 20-particle burst loop is 2x unrolled and software-pipelined in the game (ecx counter from 2, t/vx spilled to [esp+0x10]/[esp+0x14]), ours keeps one iteration; MVP draft from the disassembly (mvploop35, completed
 // mvploop47; hk5_11: SinCosVec result read as a CVec4 copy `.v` right after the call, retslot agrees, 2190 -> 2187;
 // tried: hoisted `50 - u*125` before the call (2190, no change), CRandom pointer for the first Int (neutral);
 // suspect: ours is 340 insns vs the game's 719: the 20-particle burst loop and the front-particle loop are unrolled
@@ -813,32 +813,32 @@ extern float g_bf480;                   // 0x0054F480 spawned particle x speed, 
 // glow levels, the front particle spawns while the bar fills (16 per second), and the flame sprite's slide)
 void CB3HUDBoostBar::Animate(float dt)
 {
-    const char *ref = (const char *)m_ref;
     float *s = m_flames.m_500;
     unsigned char *flags = (unsigned char *)m_flames.m_518;
-    float maxBoost = *(const float *)(ref + 0x100);
+    float invMax = 1.0f / *(const float *)((const char *)m_ref + 0x100);
     float shake = 0.0f;
+    bool rising = false;
     s[0] += dt;
     flags[1] = (unsigned char)m_rng.Int();
-    unsigned level = *(const int *)(ref + 0xFC) + 1;
+    unsigned level = *(const int *)((const char *)m_ref +0xFC) + 1;
     unsigned char lb = (unsigned char)level;
     unsigned char *seen = (unsigned char *)&m_56B;
     if (!*seen)
         *seen = lb;
     if (m_slideTime >= 0.0f) {
-        float y = m_slidePos.y;
+        CVec2 pos = m_slidePos;
         float t = dt + m_slideTime;
         m_slideTime = t;
         if (t < 1.0f)
-            y = (y + 150.0f) - t * 150.0f;
-        m_partnerRoot->pos.x = m_slidePos.x;
-        m_partnerRoot->pos.y = y;
+            pos.y = (pos.y + 150.0f) - t * 150.0f;
+        m_partnerRoot->pos = pos;
     }
+    int prev = *seen;
     float len = (float)(int)level * 0.25f;
     s[1] = len;
-    if (level != *seen) {
+    if ((int)level != prev) {
         s[5] = -0.5f;
-        if ((int)level < (int)*seen) {
+        if ((int)level < prev) {
             float vx = g_bf3EC;
             float vxStep = (g_bf438 - g_bf3EC) * 0.05f;
             float vy = (g_bf440 - g_bf420) * 0.5f + g_bf420;
@@ -881,9 +881,8 @@ void CB3HUDBoostBar::Animate(float dt)
         }
     }
     flags[0] = g_game.IsShowingReplay() ? 0 : lb;
-    bool rising = false;
-    if (*(const float *)(ref + 0x110) <= *(const float *)(ref + 0x104) || *(const char *)(ref + 0x11E)) {
-        float target = *(const float *)(ref + 0x104) * (1.0f / maxBoost) * s[1];
+    if (*(const float *)((const char *)m_ref +0x110) <= *(const float *)((const char *)m_ref +0x104) || *(const char *)((const char *)m_ref +0x11E)) {
+        float target = *(const float *)((const char *)m_ref +0x104) * invMax * s[1];
         if (target <= s[2]) {
             s[2] = target;
         } else if (flags[2] != 2 || 1.2f < s[5]) {
@@ -897,7 +896,7 @@ void CB3HUDBoostBar::Animate(float dt)
         s[2] = 0.0f;
     }
     bool shadeUp;
-    if (*(const char *)(ref + 0x11E) || rising) {
+    if (*(const char *)((const char *)m_ref +0x11E) || rising) {
         s[4] = dt * 5.0f + s[4];
         if (1.0f < s[4])
             s[4] = 1.0f;
@@ -926,13 +925,13 @@ void CB3HUDBoostBar::Animate(float dt)
                 m_flames.m_time = m_flames.m_time - 1.0f;
             } while (1.0f <= m_flames.m_time);
         }
-        shadeUp = rising || !(*(const float *)(ref + 0x108) <= m_flames.m_51c);
+        shadeUp = rising || !(*(const float *)((const char *)m_ref +0x108) <= m_flames.m_51c);
     } else {
         m_flame->pos = m_flamePos;
         s[4] = s[4] - dt * 2.0f;
         if (s[4] < 0.0f)
             s[4] = 0.0f;
-        shadeUp = !(*(const float *)(ref + 0x108) <= m_flames.m_51c);
+        shadeUp = !(*(const float *)((const char *)m_ref +0x108) <= m_flames.m_51c);
     }
     if (shadeUp) {
         s[3] = dt * 3.0f + s[3];
@@ -943,7 +942,7 @@ void CB3HUDBoostBar::Animate(float dt)
         if (s[3] < 0.0f)
             s[3] = 0.0f;
     }
-    m_flames.m_51c = *(const float *)(ref + 0x108);
+    m_flames.m_51c = *(const float *)((const char *)m_ref +0x108);
     m_flame->pos.x = m_flamePos.x + shake;
     m_flame->pos.y = m_flamePos.y;
 }

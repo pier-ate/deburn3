@@ -12269,4 +12269,35 @@ Offline front-end set-up functions (0 MATCH change, tree stays 3333).
 - **Behaviour fix found by reading xmm lifetimes:** BuildRow's prompt pivot is (1.0, 0.5): the
   pushed pivot's x is XMM6, loaded as 1.0 for the bar's reciprocals and never rewritten.
 
+## esc475: constructor-return CVec2 subtraction, aligned stack constants, unrolled blur taps (2026-11-05)
+
+render_023's two speed-blur passes (DrawScreenBlur 0x461C0, DrawScreenBlur2 0x474D0) were rolled
+plain-float loops; the game unrolls the four taps and builds each texel corner as
+`c - (c - corner) * s` in CVec2 code.
+- **Where the copy-out happens tells you which operator form.** In the game, the inner `c - corner`
+  and the `* s` results are stored to a slot and copied on through EAX/ECX (the shared
+  `CVec2::operator-` / `operator*(CVec2,CVec2)` with a named `r`, include/core/vec2.h), but the
+  OUTER subtraction is stored directly into the corner local (`subss xmm2,[t]; movss [0x50],xmm2`,
+  no integer move after). That is a `return CVec2(a.x - b.x, a.y - b.y);` form, built in place by
+  RVO. A file-local `BlurSub` for the outer op only: 0x474D0 1117 -> 527. Using it for the inner op
+  as well got worse (1103), so the game used both forms. The corner results are CVec2 locals copied
+  into the vertices (`*(CVec2 *)v[k].t[i] = a`) after all four are computed. Storing the expression
+  straight into the vertex got 1050.
+- **`and esp,-16` with no CVec4 anywhere:** the pixel-shader constants are stack arrays (movss
+  stores into `[esp+0x10..0x2c]`, aligned, then `lea; push; call 0x34E9A0`). Made into
+  `__declspec(align(16)) float c0[4] = {..}`, which brought back the 16-alignment (1256 -> 1153).
+  The `static const` tables of the draft were wrong in kind; their values are right (0.25/0.5/0.75 at
+  .rdata 0x3B1730/0x3B1684/0x3A55F8).
+- `hw`/`hh` are separate float scalars (slots 0x58 and 0x48, not adjacent), not a CVec2. The safe
+  rectangle in 0x461C0 is four scalars in the game's order (right, left, top, bottom, with the y
+  margin fild kept on the x87 stack). The half sizes are computed as ints first, and the centre
+  re-reads the widths with cvtsi2ss from memory.
+- Animate 0x4C390 (1223 -> 1107): `1.0f / ref->max` is hoisted to the top (game divss at entry). A
+  `bool` the game zeroes before the first branch (`mov byte [esp+0xf],0`) is declared at the top.
+  A member pointer the game reloads at every use (`mov ecx,[esi+0x68C]` 5 times) must not be cached
+  in a local. Two branches fed by one `cmp` (`!=` then signed `<`) need the value in one local
+  loaded before the intervening stores.
+- Still open: the 0x4C390 20-particle burst loop. The game unrolls it 2x and software-pipelines it,
+  with the counter in ECX starting at 2 and t/vx spilled.
+
 
