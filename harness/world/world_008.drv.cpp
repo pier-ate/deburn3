@@ -35,6 +35,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficJunction *j, int lane
     j->UpdateLane(3, flag);
     j->UpdateLane(lane, flag);
     // 0x19BAEB: mov eax,-1; mov ecx,edi; call 0x19C4A0
-    if (JunctionAllClear(-1, j))
+    if (JunctionAllClear(j, -1))
         j->m_18 = 1;
 }

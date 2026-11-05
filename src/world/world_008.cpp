@@ -16,13 +16,14 @@ struct CJunctionLaneSetFull
     int count;                          // +0x54 number of lanes
 };
 
-static __forceinline bool LaneIsClear(CTrafficJunction *j, int lane)
+static __forceinline bool LaneIsClear(const CJunctionLaneSetFull *l, int lane)
 {
-    const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)j->m_lanes;
+    int maxP = l->maxParam[lane];
     unsigned char c = g_laneCars[g_trafficPaths[l->path[lane]].laneBase + l->minParam[lane]];
-    if (c != TRAFFICCAR_NONE)
-        return (int)g_trafficCars[c].pathParam > l->maxParam[lane];
-    return true;
+    if (c == TRAFFICCAR_NONE)
+        return true;
+    int p = (int)GetTrafficCar(c)->pathParam;
+    return p > maxP;
 }
 
 
@@ -35,9 +36,11 @@ static __forceinline bool LanesBeyondClear(CTrafficJunction *j, const CJunctionL
     for (int i = 0; i < n; i++) {
         if (i == 1 && !j->m_1C)
             continue;
+        int pathIndex = l->path[i];
         int base = (i > 3) ? 0 : l->maxParam[i] + 1;
-        unsigned char c = g_laneCars[g_trafficPaths[l->path[i]].laneBase + base];
-        if (c != TRAFFICCAR_NONE && (int)g_trafficCars[c].pathParam <= l->limit[i])
+        int limit = l->limit[i];
+        unsigned char c = g_laneCars[g_trafficPaths[pathIndex].laneBase + base];
+        if (c != TRAFFICCAR_NONE && (int)GetTrafficCar(c)->pathParam <= limit)
             return false;
     }
     return true;
@@ -58,14 +61,10 @@ static __forceinline void ReleaseQueued(CTrafficJunction *j, int lane)
 // Lanes 0 and 1 (the second only when m_1C) are blocked.
 static __forceinline bool FrontBlocked(CTrafficJunction *j, const CJunctionLaneSetFull *l)
 {
-    if (!LaneIsClear(j, 0))
-        return true;
-    if (j->m_1C && !LaneIsClear(j, 1))
-        return true;
-    return false;
+    return !(LaneIsClear(l, 0) && (!j->m_1C || LaneIsClear(l, 1)));
 }
 
-// FUNCTION: 0x0019b890 (NONMATCHING structure and block order follow the original but this lands in ESI (game EDI) and the callees FirstCar/NextCar/UpdateLane/JunctionAllClear, themselves NONMATCHING, take the wrong conventions (FirstCar lane ECX vs game ESI; AllClear args); the game's dead `test flag` before the m_4C test in state 2 is not reproduced, and its flag-slot reuse for `a` differs; tried: 1 form (switch, forceinline lane helpers))
+// FUNCTION: 0x0019b890 (NONMATCHING score 29; esc454 620 -> 29: lane helpers written as LaneClear/JunctionAllClear's own bodies (maxP before the car read, GetTrafficCar), taking the l local; `b` one && chain after FirstCar (not pre-set false); the dead `test flag` = an if/else on flag with identical arms; JunctionAllClear(j, lane) param order (the game sets EAX before ECX). Left: case 0 keeps now/0.1 in xmm1/xmm2 (ours xmm0/xmm1) and the m_16 car address unfolded (`add eax,base`; GetTrafficCar(m_16) or a null-tested pointer cost 67/74); tried: a cached g_laneCars local (worse), empty `if (flag) {}`, flag ?: (113))
 void CTrafficJunction::Update(bool flag, float now)
 {
     switch (m_state) {
@@ -77,7 +76,7 @@ void CTrafficJunction::Update(bool flag, float now)
         UpdateLane(3, flag);
         unsigned char c = m_15;
         if (c != TRAFFICCAR_NONE) {
-            if (g_trafficCars[c].m_2C < 0.1f) {
+            if (GetTrafficCar(c)->m_2C < 0.1f) {
                 if (!m_19) {
                     m_04 = now;
                     m_19 = 1;
@@ -91,7 +90,7 @@ void CTrafficJunction::Update(bool flag, float now)
                     return;
                 }
             }
-            if (JunctionAllClear(0, this)) {
+            if (JunctionAllClear(this, 0)) {
                 m_17 = c;
                 m_15 = TRAFFICCAR_NONE;
                 m_19 = 0;
@@ -110,11 +109,11 @@ void CTrafficJunction::Update(bool flag, float now)
             m_1A = 1;
         } else if (now - m_08 > 12.0f)
             goto lane3go;
-        if (!JunctionAllClear(0, this))
+        if (!JunctionAllClear(this, 0))
             return;
         {
             const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)m_lanes;
-            if (!LaneIsClear(this, 2))
+            if (!LaneIsClear(l, 2))
                 return;
             if (!LanesBeyondClear(this, l))
                 return;
@@ -135,12 +134,10 @@ void CTrafficJunction::Update(bool flag, float now)
         const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)m_lanes;
         float dt = now - m_0C;
         bool a = FrontBlocked(this, l);
-        bool b = false;
         CTrafficCar *fc = FirstCar(2);
-        if (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK))
-            b = LaneIsClear(this, 2) && LanesBeyondClear(this, l);
+        bool b = (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK)) && LaneIsClear(l, 2) && LanesBeyondClear(this, l);
         if (((dt > 3.0f && a) || b)) {
-            if (JunctionAllClear(-1, this)) {
+            if (JunctionAllClear(this, -1)) {
                 m_17 = TRAFFICCAR_NONE;
                 m_1B = 0;
                 m_state = 0;
@@ -159,11 +156,20 @@ void CTrafficJunction::Update(bool flag, float now)
         if (m_18 != TRAFFICCAR_NONE) {
             CTrafficCar *c = GetTrafficCar(m_16);
             if (c->m_flags & CARFLAG_PENDING_LINK) {
-                if (c->m_4C == 0) {
-                    c->mode = TRAFFICCAR_DRIVING;
-                    c->stopDistance = -1.0f;
-                } else
-                    m_18 = TRAFFICCAR_NONE;
+                // matching: identical arms; the game keeps the dead `test flag` this leaves (esc454)
+                if (flag) {
+                    if (c->m_4C == 0) {
+                        c->mode = TRAFFICCAR_DRIVING;
+                        c->stopDistance = -1.0f;
+                    } else
+                        m_18 = TRAFFICCAR_NONE;
+                } else {
+                    if (c->m_4C == 0) {
+                        c->mode = TRAFFICCAR_DRIVING;
+                        c->stopDistance = -1.0f;
+                    } else
+                        m_18 = TRAFFICCAR_NONE;
+                }
             }
         }
         StepLane(0);
@@ -173,12 +179,10 @@ void CTrafficJunction::Update(bool flag, float now)
         const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)m_lanes;
         float dt = now - m_0C;
         bool a = FrontBlocked(this, l);
-        bool b = false;
         CTrafficCar *fc = FirstCar(3);
-        if (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK))
-            b = LaneIsClear(this, 3) && LanesBeyondClear(this, l);
+        bool b = (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK)) && LaneIsClear(l, 3) && LanesBeyondClear(this, l);
         if (((dt > 3.0f && a) || b)) {
-            if (JunctionAllClear(-1, this)) {
+            if (JunctionAllClear(this, -1)) {
                 m_18 = TRAFFICCAR_NONE;
                 m_17 = TRAFFICCAR_NONE;
                 m_1B = 0;
@@ -401,7 +405,7 @@ static __forceinline bool LaneCarPast(CTrafficJunction *j, int lane)
 
 // FUNCTION: 0x0019c4a0
 // True when no traffic car is still in the way of a junction movement: the entry lane's cars must be past, and every lane checked in the lane set must be empty at its crossing point.
-bool JunctionAllClear(int lane, CTrafficJunction *junction)
+bool JunctionAllClear(CTrafficJunction *junction, int lane)
 {
     if (lane == 0) {
         if (!LaneCarPast(junction, 0) || (junction->m_1C && !LaneCarPast(junction, 1)))

@@ -11598,4 +11598,37 @@ No MATCH lost: C_vt_003AB32C 4/7 (5 incl. SetPopupBar), render_004 0/6, render_0
    `w * scale.x * 25 * slide` vs `w * scale.x * slide * 25`, compiled identically (0x4E450); `uScale / size.y *
    size.x` and `size.x / size.y * uScale` too (0xF86A0, VC7.1 reassociates). Do not spend builds on it.
 
+## esc454: register-argument order, dead tests from merged arms, dynamic-init statics (2026-11-05)
+
+Escalation round on gameplay near-misses. No MATCH lost (world_008 5/7, ai_016 61/61 kept).
+
+1. **Register-argument SET-UP ORDER gives the parameter order.** Arguments are evaluated right to left, so the
+   register the caller loads first belongs to the LAST parameter. JunctionAllClear 0x19C4A0 (lane=EAX, j=ECX): every
+   game call site writes `mov eax,-1` / `xor eax,eax` BEFORE `mov ecx,edi`; ours, declared `(int lane, CTrafficJunction
+   *j)`, wrote ECX first (and `or eax,-1` instead of `mov eax,0xffffffff`, since the constant was then set last with
+   flags dead). Declared `(CTrafficJunction *j, int lane)`: the register assignment stays (conv SAME, the callee
+   stays MATCH) and CTrafficJunction::Update 0x19B890 went 80 -> 29. Check the order of the register loads before
+   each call whenever a register-argument callee has two or more register params; `mov r,-1` vs `or r,-1` is a
+   symptom of it.
+2. **A dead `test` of a flag right before a real test = an if/else on that flag with IDENTICAL arms.** 0x19B890 state
+   2: `mov cl,[esp+0x10]; test cl,cl; mov cl,[eax+0x4c]; test cl,cl; jne` (the first test's flags never read). The
+   compiler tail-merges the two arms but keeps the first test: `if (flag) { if (c->m_4C == 0) {..} else ..; } else {
+   same }` (80 from 113 with `flag ? a : a`, which emitted a sete; an empty `if (flag) {}` is removed entirely).
+   Keep it with a `// matching:` comment. The reverse also holds: ai_016 0x171E30 has two identical gain arms the
+   game keeps apart and ours merges (left open).
+3. **A lane/range helper written as the matching out-of-line function's own body is the inline the game used.**
+   0x19B890 expands LaneClear 0x19C1F0 and JunctionAllClear's loop; our forceinline helpers used a different statement
+   order (car read before maxParam, `g_trafficCars[c].x` instead of GetTrafficCar(c)->x). Copying the matching bodies
+   (maxP first, GetTrafficCar, pathIndex/base/limit locals) took 620 -> 312, and passing the caller's `l` local
+   instead of re-reading j->m_lanes -> 267. A `bool b = false; if (..) b = A && B;` pre-set that the game does not
+   have (ours keeps b in a callee-saved register across the FirstCar call, `xor bl,bl` before it) = one `&&` chain
+   after the call (267 -> 159).
+4. **A function static the game initialises on first call (guard word, `test al,1; or eax,1; mov [guard],eax;
+   movss [s],xmm`) = a static initialised from a `static const float`**: a const float is not a C++ constant
+   expression, so `static float s_up = kAISteerRateUp;` gets a guard bit and a first-call store, and the optimiser
+   still loads the literal from .rdata (0x171E30: guard 0x754B2C bits 1/2 for 0x754B28/0x754B24). `.data` globals the
+   game reads at every use are plain non-const `float` definitions. With the sign test as ai_003's bit-masked
+   +-1.0 (`(u & 0xbf800000) | 0x3f800000` through one MATCH_VOLATILE slot, `ucomiss; lahf; test ah,0x44`), h
+   struct-copied and fwd via `.v`, and the speed re-read through d->m_racer per arm: 528 -> 333.
+
 

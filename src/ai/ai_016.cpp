@@ -3685,10 +3685,15 @@ static __forceinline float AISteerAcos(float d)
     float s = Sqrt(1.0f - d * d);
     return 1.5707964f - ATan2(d, s);
 }
-static const float kAISteerOppSign = 1.0f;      // 0x41A508 (.data; image 1.0): the gain when angle and yaw rate differ in sign
-static const float kAISteerGainA = 0.04f;       // 0x41A50C (.data; image 0.04)
-static const float kAISteerGainB = 0.01f;       // 0x41A510 (.data; image 0.01)
-// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING)
+// esc454: writable .data globals (the game reads them from .data at every use; never folded).
+float kAISteerOppSign = 1.0f;                   // 0x41A508 (.data; image 1.0): the gain when angle and yaw rate differ in sign
+float kAISteerGainA = 0.04f;                    // 0x41A50C (.data; image 0.04)
+float kAISteerGainB = 0.01f;                    // 0x41A510 (.data; image 0.01)
+// The rate limits' initialisers: a const float is not a constant expression in C++, so a function static
+// initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.
+static const float kAISteerRateUp = 2.4f;       // 0x3895AC
+static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
+// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING score 333; esc454 528 -> 333: writable gain globals, the rate-limit statics initialised from const floats (guard word), h copied as a struct and fwd as .v, `lenSq < K ? fwd : Normalise`, the sign test as ai_003's bit-masked +-1.0 through one MATCH_VOLATILE slot, the four gain arms as if/else re-reading d->m_racer->m_car->m_speed. Left: our compiler tail-merges the two identical GainA arms (the game keeps all four), the shrink-wrapped EBX/EDI pushes below)
 // Promoted from the MVP draft (behaviour unchanged; the ai_016 driver's stand-in is deleted, Update 0x171A10 and the
 // TU's 43 matches are unchanged). The op stream now agrees (Dot/LengthSq/ClampF/Sqrt/ATan2 are the maths.h inlines:
 // maxss/minss, sqrtss, fpatan, Normalise out of line). Differs: the game tests racer->m_car in ECX and pushes
@@ -3704,14 +3709,15 @@ void CB3AIDriver::CalculateSteerAngle()
     CAISteerCar *car = racer->m_car;
     if (car && car->m_1550 &&
         (car->m_speed * 2.2369363f <= car->m_13AC || car->m_1524 == 2 || car->m_1524 == 1)) {
-        CVec4 fwd = racer->m_car->m_matrix->row[2];
         CVec4 h = racer->m_car->m_vel;
+        CVec4 fwd;
+        fwd.v = racer->m_car->m_matrix->row[2].v;
         if (d->m_1f8 != 1)
             h.v = _mm_add_ps(h.v, fwd.v);
-        if (2.3283064e-10f <= AISteerLenSq(h))
-            h.Normalise();
-        else
+        if (AISteerLenSq(h) < 2.3283064e-10f)
             h = fwd;
+        else
+            h.Normalise();
         float angle = AISteerAcos(AISteerDot(d->m_7b0, h));
         CVec4 c = Vec4Cross(h, d->m_racer->m_car->m_matrix->row[0]);
         if (AISteerLenSq(c) < 2.3283064e-10f)
@@ -3721,15 +3727,33 @@ void CB3AIDriver::CalculateSteerAngle()
         if (AISteerDot(up, d->m_7b0) < 0.0f)
             angle = 0.0f - angle;
         angle = angle / d->m_9c8;
-        float yaw = car->m_angVel.v.m128_f32[1];
-        float k = ((angle < 0.0f) == (yaw < 0.0f)) ? 1.0f : kAISteerOppSign;
+        CVec4 av = car->m_angVel;
+        float yaw = av.y;
+        // The signs as +-1.0 by bit masking through one shared slot (ai_003's form, esc345/esc454).
+        MATCH_VOLATILE union { float f; unsigned int u; } s;
+        s.f = angle;
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        float sa = s.f;
+        s.f = yaw;
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        float sy = s.f;
+        float k = 1.0f;
+        if (sa != sy)
+            k = kAISteerOppSign;
         d->m_9d4 = yaw - angle;
-        float v = racer->m_car->m_speed;
+        // The speed is re-read through d->m_racer in every arm (the game loads it per arm).
         float r;
-        if (yaw > 0.0f)
-            r = (angle > yaw) ? (angle - yaw) * v * v * k * kAISteerGainB : (angle - yaw) * v * v * k * kAISteerGainA;
-        else
-            r = (angle > yaw) ? (angle - yaw) * v * v * k * kAISteerGainA : (angle - yaw) * k * kAISteerGainB * v * v;
+        if (yaw > 0.0f) {
+            if (angle > yaw)
+                r = (angle - yaw) * d->m_racer->m_car->m_speed * d->m_racer->m_car->m_speed * k * kAISteerGainB;
+            else
+                r = (angle - yaw) * d->m_racer->m_car->m_speed * d->m_racer->m_car->m_speed * k * kAISteerGainA;
+        } else {
+            if (angle > yaw)
+                r = (angle - yaw) * d->m_racer->m_car->m_speed * d->m_racer->m_car->m_speed * k * kAISteerGainA;
+            else
+                r = (angle - yaw) * k * kAISteerGainB * d->m_racer->m_car->m_speed * d->m_racer->m_car->m_speed;
+        }
         d->m_9c0 = r;
         if (r > 90.0f)
             d->m_9c0 = 90.0f;
@@ -3748,8 +3772,8 @@ void CB3AIDriver::CalculateSteerAngle()
     d->m_9c0 = angle;
     if (AISteerDot(d->m_racer->m_right, d->m_7b0) < 0.0f)
         d->m_9c0 = 0.0f - angle;
-    static float s_up = 2.4f;           // 0x754B28 (function static)
-    static float s_back = 8.1f;         // 0x754B24 (function static)
+    static float s_up = kAISteerRateUp;         // 0x754B28 (function static, guard bit 1 of 0x754B2C)
+    static float s_back = kAISteerRateBack;     // 0x754B24 (function static, guard bit 2)
     float prev = d->m_9cc;
     float delta = d->m_9c0 - prev;
     if (prev > 0.0f) {

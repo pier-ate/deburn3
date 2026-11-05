@@ -40,6 +40,6 @@ public:
     bool LaneClear(int lane);                           // 0x0019C1F0 (this=EAX, lane=ECX)
 };
 
-bool JunctionAllClear(int lane, CTrafficJunction *j);   // 0x0019C4A0 (lane=EAX, j=ECX; lane -1 = every lane)
+bool JunctionAllClear(CTrafficJunction *j, int lane);   // 0x0019C4A0 (j=ECX, lane=EAX; lane -1 = every lane; esc454: lane last, the game's callers set EAX before ECX)
 
 #endif
