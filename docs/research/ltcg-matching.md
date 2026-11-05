@@ -13366,3 +13366,42 @@ harness/ai/C_vt_003B1204.drv.cpp's own FindFreeRoadNode stand-in (esc291/esc293 
 needs IsRacerIdFree/CRacer in airoad.h; the `inline` definition in vehiclemodel.cpp links for C_vt_003B1204.cpp
 as a COMDAT, so it stays.
 
+## esc503: the score 41-45 near misses against the esc480-esc501 levers (2026-11-06)
+
+Ten functions, re-checked in the order unresaudit -> callset -> conv verdict -> fieldcheck. None of the new
+levers applies to any of them: every target's convention is SAME except 0x1C17F0, `unresaudit` lists no live
+register or LEAF callee in the ten TUs, `callset.py --va` has no hit for any of the ten (the game and our
+builds call the same functions), `xmmclobber`/`rocallee` show no live-across (`!`) row, and fieldcheck flags
+nothing. What is left is scheduling, operand order and register naming. 0x121F80 (SetPartInertia) was already
+a harness MATCH when the batch started.
+
+- **0xBFCB0 CB3CarViewComponent::Func_BFCB0, 42 -> 40.** esc499's inline-setter form for the four orbit stores
+  m_80..m_8C (`CarViewSetOrbit(&m_80, 1.0f, 9.0f, turn, 1.0f)`, which stores d[2], d[3], d[0], d[1] in the game's
+  order). The game loads 9.0f into XMM1 at the if's join, before the m_88 store. Ours still loads it after
+  the stores. Worse: the turn as a ternary argument (49); turn and dist assigned in both arms of an if/else (50,
+  the branch flips to `jne`).
+- **The order of `a + b` in the source does not choose the operand order of `addss`.** 0xBEC10 Open:
+  `g_carCursorTextOffset + scale * pos[0]` and `scale * pos[0] + g_carCursorTextOffset` (CVec2 member
+  operator+, named-`r` form) build the same instructions (45 both times, the same row
+  diff). The game's x lane loads the global first (`movss xmm0,[0x406A60]; addss xmm0,[t.x]`) while its y lane
+  loads t.y first, so the tie is decided inside the compiler, not by the source order. Treat esc337's
+  "commutative tie" rows here as not reachable by swapping operands.
+- **VC 7.1 moves a single-use value computed before a call down to its use after the call.** 0x1C17F0
+  InitPoolView2D: the game computes `layers*0x60 + 0x10` in EDI before the CPool::Init call
+  (`lea edi,[ecx+ecx*2]; shl edi,5; add edi,0x10` between the pushes) and adds poolMem after it. That frees
+  ECX, so LTCG gives layers ECX (game regs eax/ecx/edx). These four spellings all compile to the same code
+  (42), with the arithmetic after the call and layers in EDI: an `int bytes` local, a
+  `static __forceinline int Bytes(int)` result, the byte count as an argument of a forceinline
+  Init-and-return helper, and `char *poolEnd = poolMem + (..)` before the call. The same shape is open in
+  the caller 0x1C6660 (nodeBytes in EDI across Init, esc293). The conv DIFF here follows from the body, not from
+  the harness. Untried: a second use of the value before the call that the optimiser later deletes. The
+  game's spill of a dead value in 0x1C6660 points that way.
+- **0xE7A70 CB3PostEventComponent::Func_E7A70 (41).** The `short index_0` copy costs one byte
+  (`movsx ebx,word` where the game has `mov ebx,dword`). An `unsigned int` copy, or the body moved into a
+  `static __forceinline` helper with an int index, merges the copy with the param. `gained` then gets EBP
+  instead of the param slot [esp+0x1c] the game spills it to, and the frame shrinks 0x14 -> 0x10 (118). The
+  game holds one more long-lived value than our int-copy build.
+- **0x1C0430 BuildUiStrip (44).** Indexed uvs (`uvs[i*2]`) bias the walked pointer by +8. The game's bias is +4,
+  the same as segs. `corners[0]/corners[1]` + `corners += 2` derives a second pointer (`lea esi,[edx+8]`, 64).
+  Both reverted.
+
