@@ -3156,7 +3156,19 @@ void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool p
                0.0f, g_rumbleCarVWorldCarVWorldFadeTimeS, 1);
 }
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc64: final link too. p565: harness-visible this costs HitSound 0x186BB0 and the 0x1868A0/FxCar callers their match
+// esc496: the game CALLS TransformPoint 0x13CA0 (x3) and TransformDirection 0x31330 here. matrix.h's inline asm
+// bodies, expanded, write ESI/EDI (`mov esi, m; mov edi, p`), so no value can live in ESI/EDI across them: `this`
+// was homed in EBX, and an EBX-homed param is never a register param on an aligned call edge (esc456), so the
+// table took EAX and `this` went to the stack (HitSound 0x186BB0 lost its MATCH). Called out of line through
+// these depth-0 wrappers (esc444's form), `this` arrives in EAX -> EDI as in the game (mini case
+// build/agent_esc496/mv6.cpp: HitSound MATCH, 1007 -> 878).
+#pragma inline_depth(0)
+static __forceinline CVec4 FxTransformPointCall(const CMatrix &m, const CVec4 &p) { return TransformPoint(m, p); }
+static __forceinline CVec4 FxTransformDirectionCall(const CMatrix &m, const CVec4 &p) { return TransformDirection(m, p); }
+#pragma inline_depth()
+
+// esc496: built everywhere now (was `#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)`, esc64/p565); TU build: 877
+// (drafts build 1006 before), HitSound 0x186BB0 MATCH, 0x1868A0 unchanged (195), conv SAME (this=EAX -> EDI).
 // FUNCTION: 0x00187e40 (NONMATCHING MVP draft from the disassembly; p565: harness-visible it differs, but then the matched caller 0x186BB0 HitSound (and the 0x1868A0/FxCar callers) lose their match: the real body is compiled with this on the stack (`push edi` after the table, no `mov eax,edi`; the game has this=EAX), also with CONV_STACK(fxArg/tblArg), CONV_STACK_ASM, and with no pin (then fx/tbl go to registers); 4 runs)
 // p574 (lab build/agent_p574/c, stand-in removed): ours takes fx in EAX (copied to ESI) and `this` ([ebp+8]) on the stack;
 // the CVec4 loads of car+0x160/0x170 are dword copies, not movaps, so the whole body allocates differently (game: this EAX
@@ -3217,7 +3229,7 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     B1.v = ((const CVec4 *)(car + 0x1E0))->v;
     int face = 0;
     const CMatrix &inv = *(const CMatrix *)(car + 0x70);
-    CVec4 L = TransformPoint(inv, A);
+    CVec4 L = FxTransformPointCall(inv, A);
     const CVec4 *planes = (const CVec4 *)(f + 0x644D0);
     float D[6], E[6];
     for (int i = 0; i < 6; i++)
@@ -3237,7 +3249,7 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
             }
         }
     }
-    CVec4 Ul = TransformDirection(inv, U);
+    CVec4 Ul = FxTransformDirectionCall(inv, U);
     CVec4 np = -planes[face];
     float dn = Ul.Dot(np);              // esc479: mulps/shufps 0x39 after the xorps negate (0x1882F1)
     CVec4 S1 = L, S2 = L;
@@ -3264,8 +3276,8 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
         S1.z = S2.z = face == 4 ? B0.z : B1.z;
         break;
     }
-    CVec4 W1 = TransformPoint(*FX_CARMAT, S1);
-    CVec4 W2 = TransformPoint(*FX_CARMAT, S2);
+    CVec4 W1 = FxTransformPointCall(*FX_CARMAT, S1);
+    CVec4 W2 = FxTransformPointCall(*FX_CARMAT, S2);
 #undef FX_CARMAT
     CVec4 t1, t2, dir;
     t1.v = _mm_sub_ps(Pm.v, W1.v);
@@ -3287,7 +3299,6 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
         start = FxPlacePos((SFxPlaceCar *)car, &start);
     FxBurst182CB0(&vel, (CB3EffectsManager *)f, &start, &dir, amt, hh, flag != 0);
 }
-#endif // B3_MVP (0x187E40)
 
 // (0x1871E0 below is harness-visible, p566)
 

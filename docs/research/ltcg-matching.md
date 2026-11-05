@@ -13048,3 +13048,44 @@ the TU with `--show --only <va>` into a numbered file).
    from PromptDrawA 0x5AC20's CVec2 locals (esc477); the game's PromptDrawA must build them in inline helpers
    (R11's source rule), which is a PromptDrawA rewrite (937) worth one batch of its own.
 
+## esc496: an expanded inline-asm helper takes ESI/EDI from the whole function; naked CRT clobbers (2026-11-06)
+
+Report build/reports/esc496.txt; scratch build/agent_esc496/ (mini187.cpp + body187.inc: a ~5-minute mini case
+for 0x187E40 with `#define CUT n` truncation points; ms.py: multi-TU `--score all` before/after with --cmp).
+
+1. **0x187E40 SFxHitCar::Func_187E40 (corona) built everywhere; HitSound 0x186BB0 stays MATCH; 1006 (drafts)
+   -> 877.** Truncation bisect in the mini (body cut after the face search / after the switch / before
+   FxPlacePos): with the body cut before `W1 = TransformPoint(*mat, S1); W2 = ...`, `this` arrives in ECX (it
+   stays there across VelocityAt, which leaves ECX alone); with those two calls in, `this` is homed in EBX and
+   goes to the stack, and the table param takes EAX (HitSound pushes `this`, `mov eax, table`). The game CALLS
+   TransformPoint 0x13CA0 (x3, 0x188001/0x188429/0x188449) and TransformDirection 0x31330 (0x1882BC); ours
+   expanded matrix.h's inline asm bodies (`mov esi, m; mov edi, p`), and an expanded `__asm` block that writes
+   ESI/EDI means no value lives in ESI/EDI across it. `this` (used from entry to the end) was left with EBX,
+   and an EBX-homed param is never a register param on an aligned call edge (esc456). Neither -inlT56 nor the
+   default threshold out-lines them (they are not budget cut-offs: matrix.h's TransformPoint is plain inline but
+   tiny). Fix: esc444's depth-0 forceinline wrappers
+   (`#pragma inline_depth(0) static __forceinline CVec4 FxTransformPointCall(m, p) { return TransformPoint(m, p); }
+   #pragma inline_depth()`) at the four sites: mini 1007 -> 878 and HitSound MATCH; in the TU 877, HitSound
+   MATCH, 0x1868A0 unchanged (195), 22/54 before and after. Rule: when a param the game passes in a register
+   is on the stack in ours and the game function CALLS an asm helper (TransformPoint 0x13CA0, TransformDirection
+   0x31330, ...) that ours expands, call it out of line first: the expansion's ESI/EDI writes change every
+   register home, so the convention follows.
+   Ruled out on the way (mini, no change): `planes` as a macro of `f + 0x644D0` (1011), `f` as a macro of fxArg
+   (1007), -inlT56 / default threshold (1007).
+2. **Naked CRT stand-ins without XMM clobbers (esc494's rule applied tree-wide): mostly neutral.** Added
+   `xorps xmm0..xmm7` to the naked `_stricmp` of audioengine.drv, loadscreen.wstring, render_007.real,
+   C_vt_003AB4E0.drv, C_vt_003AB568.drv, render_006.texdict, skids.texdict (also built by eatrax/sparks),
+   track_006.drv, pickups.prepare and hud/hud_standins.h (15 hud TUs): every score equal before and after
+   (`--score all` per TU), no MATCH lost. Their Find callers keep no XMM value live across the call
+   (xmmclobber.py `-/-`), which is esc416's condition. cameratuning.drv's naked `_CIpow` cleared only XMM0-3:
+   with XMM4-7 too, C_vt_003A9C28::V04 0x15E550 297 -> 228 (it keeps a float in XMM4+ across pow), TU 29/43 both.
+   Not done (leads): hud/hud_standins.h's naked `_ftol2` (no XMM clobber, 15 hud TUs, every float->int cast)
+   and crtstr.h / valuedb_001.drv / assets_011.crt `_aulldvrm` / `_allmul` / `_aulldiv` (xmmclobber lists
+   CgsIDToString/CgsIDFromString FEWER in ~15 TUs, all `-/-`).
+3. **IsRacerIdFree 0x18E2A0 (task 3, not built): the game's id is a value already in EBX.** FindFreeRoadNode
+   0x18E2F0 computes `s = &g_roadSegs[next]` with `lea ebx, [ebx*8 + 0x60EA2C]` (0x18E350) and re-reads
+   `s->m_track` through EBX after the call (0x18E384): the id argument (`(int)s`) is live in EBX across the call
+   anyway, so the register param costs the caller nothing. Ours, under an aligned ancestor, spills `s` (esc471
+   note: "s spilled, nextNode in BX"). Next step: a mini where FindFreeRoadNode keeps `s` in EBX (nextNode in a
+   slot, as the game) under the CVec4 caller, to see whether IsRacerIdFree's EBX id comes back.
+

@@ -80,6 +80,10 @@ extern "C" __declspec(naked) void _CIpow()
     __asm xorps xmm1, xmm1
     __asm xorps xmm2, xmm2
     __asm xorps xmm3, xmm3
+    __asm xorps xmm4, xmm4              // esc496: all eight, as the CRT's (esc494)
+    __asm xorps xmm5, xmm5
+    __asm xorps xmm6, xmm6
+    __asm xorps xmm7, xmm7
     __asm ret
 }
 bool g_pal50Hz;                         // 0x0045B9C0
