@@ -17,6 +17,8 @@
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "race/playerflow.h"
+#include "core/textbank.h"
+extern bool g_fe_5A3749;                // 0x005A3749 (defined in gameobj.data.nogl.cpp)
 
 // Objects with virtual functions are plain storage under the class's symbol (no vtable stand-ins).
 #define STORAGE(type, name, size)     __declspec(align(16)) char name##Storage[size];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3V" #type "@@A=?" #name "Storage@@3PADA"))
@@ -114,8 +116,10 @@ char  g_taskFlag649B9B;
 bool  g_feFlag_55927D;
 int   g_netClock, g_frameCount;
 CFeObject g_feObject;
-CRaceClock g_raceClock;
 STORAGE(CB3World, g_world, 0x140000)   // StartRace reaches the slot arrays inside it
+// esc482: g_raceClock IS the clock at the start of g_world (0x60EA00 for both: 0x165F0 passes it to
+// EntityMgr_LoadStep/Release and to CRaceClock::Update); two symbols mapped one game address to two of ours.
+#pragma comment(linker, "/ALTERNATENAME:?g_raceClock@@3VCRaceClock@@A=?g_worldStorage@@3PADA")
 extern "C" {
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 int g_rwXbRenderStateNumDirty;
@@ -129,7 +133,10 @@ CViewSlot g_viewSlots[2];               // 0x4CFAD0
 // esc329: re-escaped g_feFlag_55927D, g_taskFlag649B9B (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape[] = { &g_screenOffset, &g_screenAccumX, &g_screenAccumY, &g_screenLast, &g_language,
     &g_thousandSep, &g_decimalPoint, &g_paused, &g_audioLockState, &g_audioBufA /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_musicBufferClaimed, &g_frameTime, &g_app,
-    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFlag_55927D, &g_taskFlag649B9B, &g_frameCount };
+    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFlag_55927D, &g_taskFlag649B9B, &g_frameCount,
+    &g_textBank /* esc482: 0x15F10 re-reads [0x4d532c] after the RaceField stores (0x16503, 0x1656C) */,
+    &g_fe_5A3749 /* esc482: 0x165F0 loads it after the fe2E1E0/fe2E1E4 stores (0x16789) */,
+    &g_audioTime /* esc482: re-read per store in 0x15F10 (0x164F3, 0x1655C) and 0x165F0 (0x16B30, 0x16B4F) */ };
 
 // RenderCurrent keeps an 8-aligned CVec2 (EBP frame, no `and esp`) only when LTCG sees callers that
 // keep the stack aligned (docs/research/wave3-frontend-2.md rule 4): two callers with named CVec2s.

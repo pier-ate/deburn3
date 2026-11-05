@@ -1,0 +1,72 @@
+esc482 report: gameobj.cpp callee stand-ins (unresaudit lead) + body work
+
+va       | size  | status      | score before -> after | attempts | note
+0x15F10  | 0x68E | NONMATCHING | 420 -> 139            | ~12      | stand-ins; inlined CRaceClock::Init + CInput::StopRumble (TU-local forceinline copies); LoadTextBank real leaf; g_textBank/g_audioTime escaped; members in tail only (switch keeps RaceField: members there cost 175 -> 195); device read above flag stores
+0x165F0  | 0x6D8 | MATCH       | 481 -> 0              | ~10      | stand-ins; game layout case order with `case 5:` inside the mode-4 else arm; members; for-loop; thiscall vcalls; CFrameTimer typed reset; harness g_raceClock aliased to g_world (0x60EA00)
+others   |       | unchanged   | 0x15790 19, 0x17450 6 | 0        | gameobj TU 49 -> 50/53 MATCH; no MATCH lost (progress.py game/gameobj vs build/agent_esc482/progress_before.json: only change 0x165F0 differs -> MATCH)
+vehicle/playercarrumble, render/C_vt_003AB368 | not attempted (budget)
+
+Stand-ins added (harness/game/gameobj.callees.cpp unless noted; all conv lines SAME after the build except ApplyOptions' unread ECX):
+  0x20800  CGameOptions::Apply          this=EAX                 opaque (used first)
+  0x135350 CSoundMgr::ApplyOptions      this=EAX, options=EBX     recipe 5
+  0x62BD0  CCarSlots::Func_62BD0        this=EDI                 local takes ESI
+  0x63590  CFeObject::Func_63590        this=ESI                 used twice after a call
+  0xFC5D0  CNetSession::Func_FC5D0      this=EAX, a stack, ret 4  CONV_STACK
+  0x16AFD0 CAITuning::Init              this=EAX
+  0x135040 CSoundMgr::Init              this=EDI
+  0x135240 CSoundMgr::Start             this=EAX
+  0x11240  CLoadQueue::Load             all stack, ret 0x14       CONV_STACK_THIS + CONV_STACK
+  0x1AF200 CValueDB::Load               this=EBX, dev=ECX, path=EAX
+  0x21B40  CInput::OutputRumble         this=EDI
+  0x159710 CRelocSet::Relocate          this=ESI, base=EAX
+  0x1B4310 CSaveDevice::Reset           this=ESI                 real leaf body (src/cg1/fs/savedevice.cpp)
+  0x1C66F0 CSpriteView::Reset           this=EAX
+  0x18BB0  CLock::TryAcquire            ECX/EDX                  real leaf body (src/game/locks.cpp)
+  0x20CE0  CPad::AnyButton              this=EAX                 real leaf body (src/app/app_003.cpp)
+  0x13F10  ApplyPauseRequests           app=EAX                  real leaf body (src/app/app_002.cpp)
+  0x64490  CMenuFlow::EnterFromGame     this=ESI
+  0x1AA990 EntityMgr_Release            mgr=EAX
+  0x1AA100 EntityMgr_LoadStep           stack, ret 4 (__stdcall)  CONV_STACK
+  0x21A50  CInput::Poll                 this=EDI
+  0x2EB50  CB3EATraxDisplay::Render     this=ESI
+  0x1C67D0 CSpriteView::Render          this=ECX, first=EAX, count stack, ret 4
+  0x3D9E0  CGraphicsManager::RenderWater this=ESI, pass=EDI
+  0x18250  CInput::StopRumble           this=EAX                 real body (src/game/game_006.cpp)
+  0x1B5A80 CRaceClock::Init             this=ECX                 real body (src/cg1/timer/timer_001.cpp)
+  0x1B58E0 CFrameTimer::Update          this=ESI, 2 stack, ret 8
+  0x1D9280 RwObjectRelease / 0x1D9420 RwCameraSetup  cdecl stack (CONV_STACK; without it LTCG gave them registers)
+  0x110E0  CLoadQueue::Update           this=EDI (harness/game/gameobj.foldm.cpp, was EAX)
+  0x20930  LoadTextBank                 data=EAX, out=ECX        real leaf body (harness/game/gameobj.fold.cpp; opaque had them swapped)
+  data (gameobj.data.nogl.cpp): g_fe_5A3749, g_feFlag555D5A, g_app25F4, g_feCurrentScreen, g_feSprites557A50,
+    g_currentView, g_currentView2, g_gm4D64D8, g_3EAD58, g_slotData, g_feTexDict storage; g_feView4D6B30 now bool
+  driver escapes added: g_textBank, g_audioTime, g_fe_5A3749; g_raceClock = /ALTERNATENAME to g_worldStorage
+
+Behaviour fixes (src/game/gameobj.cpp, 0x165F0):
+  0x16B21 / 0x16B40: AnyButton is called on the CPad POINTERS stored at +0x28930 / +0x28954 (draft passed the fields' addresses)
+  0x16BA1: UpdateCurrent() only when feLocalPlayer == -1 && g_app.paused (draft: feLocalPlayer != -1 || g_app.paused)
+  0x16CA4: g_feView4D6B30 is a byte (declaration int -> bool)
+
+New rules: docs/RULES.md bullet (esc482); docs/research/ltcg-matching.md section "esc482":
+  - fix every unresaudit regs/LEAF row in one callees file with the recipe shapes (esc333's all-opaque version was worse);
+  - a jump-table target inside another arm = a `case N:` label inside that arm's block (0x165F0 case 5, 0x16A72);
+  - `mov reg,[field]; call` vs our `lea` = the field holds a pointer (behaviour bug);
+  - "addresses map inconsistently" with one game address -> two harness symbols = alias them with /ALTERNATENAME (g_raceClock/g_world);
+  - members vs RaceField: measure per block (won in 0x165F0 and LoadStep's tail, lost in LoadStep's switch);
+  - an int callee tested with `test al` in the caller = `!(char)f()`.
+
+Merge items: none in shared headers (include/game/raceobj.h Check2d0 was tried as bool and reverted: net unchanged).
+
+Permuter candidates: 0x15F10 (139; left: EDI=7 constant hoist, frame sub esp,8, unfolded m_running test).
+
+Proposed symbols.csv rows: none (all addresses already named).
+
+Files changed:
+  harness/game/gameobj.callees.cpp (new)
+  harness/game/gameobj.foldm.cpp
+  harness/game/gameobj.fold.cpp
+  harness/game/gameobj.data.nogl.cpp
+  harness/game/gameobj.drv.cpp
+  src/game/gameobj.cpp
+  docs/RULES.md (esc482 bullet only)
+  docs/research/ltcg-matching.md (esc482 section only)
+  (progress.py also rewrote docs/images/progress.svg, docs/progress-history/*)

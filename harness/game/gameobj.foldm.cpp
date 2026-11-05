@@ -37,7 +37,8 @@ static volatile int g_gmSink[32];
 
 #include "frontend/widgets/C_vt_003AB538.texdict.cpp"     // 0x1C6850 CFeTexDict::Alloc: the real leaf body
 void C_vt_003AAE48::Update() GM_BODY(9, this)
-void CLoadQueue::Update() GM_BODY(14, this)
+// esc482: 0x110E0 takes this in EDI (a local with more uses takes ESI).
+void CLoadQueue::Update() { int v = g_gmSink[22]; g_gmOp(); g_gmSink[14] = v * 3 + (int)this; g_gmOp(); g_gmSink[14] += v * 5; g_gmSink[14] ^= v + (int)this; }
 #ifdef GM_ALL
 bool CCarSlots::Func_62BD0() { g_gmSink[0] = (int)this; g_gmOp(); return g_gmSink[31] != 0; }
 bool CFeObject::Func_63590() { g_gmSink[1] = (int)this; g_gmOp(); return g_gmSink[30] != 0; }

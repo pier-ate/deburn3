@@ -2,13 +2,33 @@
 // one address (tools/foldaudit.py FOLD/CALL/unres). Opaque bodies (the game's call out); the declared
 // convention (cdecl/stdcall) is the src declaration's, LTCG picks the registers.
 #include "core/conv.h"
-struct CTextBank; struct SProfileRecord; struct SRecords; struct CB3Game; struct CTexture; struct CPackedTable;
+#include "core/textbank.h"
+struct SProfileRecord; struct SRecords; struct CB3Game; struct CTexture; struct CPackedTable;
 struct CEATraxSprite; class CGraphicsManager;
 
 static void (*volatile g_goOp)();
 static volatile int g_goSink[16];
 
-bool LoadTextBank(CTextBank *bank, CTextBank **out) { g_goSink[0] = (int)bank + (int)out; g_goOp(); return g_goSink[15] != 0; }
+// esc482: 0x20930 is a leaf (data=EAX, out=ECX): the real body (src/app/C_vt_003A939C.cpp) gives the game's
+// register assignment (the opaque stand-in took data in ECX).
+bool LoadTextBank(CTextBank *data, CTextBank **out)
+{
+    *out = data;
+    data->strings = (const unsigned short * *)(((int) data) + (char *)data->strings);
+    {
+        int i = 0;
+        while (i < *((int *)((char *)data + 8))) {
+            const unsigned short **s = &data->strings[i];
+            if (*s) {
+                const unsigned short **tmp1 = s;
+                const unsigned short **tmp0 = tmp1;
+                *s = (const unsigned short *)(((char *)(char *)* tmp0) + (int)(data));
+            }
+            i++;
+        }
+    }
+    return true;
+}
 // esc356: register homes per the game (standinaudit --conv): EBX = esc77 recipe-5 loop between two uses after a
 // call; ESI = used after the call; EDI = a later local across the calls takes ESI; stack = CONV_STACK.
 bool ResetProfile(SProfileRecord *record)          // 0x1B5C0: record=EBX

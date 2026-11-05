@@ -12559,3 +12559,50 @@ Four offline front-end NONMATCHINGs, 0 MATCH, all four cut (report build/reports
   `a[i].f6 = 0; a[i].f7 = 0; a[i+20].f6 = 0; a[i+20].f7 = 0;` (`xor bl,bl` per iteration, one base
   pointer).
 
+## esc482: one callees file for every unresolved register callee; case labels inside an arm; aliased globals (2026-11-06)
+
+src/game/gameobj.cpp, report build/reports/esc482.txt. Lead: `tools/unresaudit.py --live` listed ~25 live
+unresolved CODE callees with register conventions used by CB3Game::LoadStep 0x15F10 and CB3Game::Update 0x165F0.
+
+1. **Stand-ins (new harness/game/gameobj.callees.cpp).** One stand-in per callee, shaped by RULES "Stand-in recipes":
+   EAX = the param used first, before any call (CGameOptions::Apply, CAITuning::Init, CSoundMgr::Start/Reset views,
+   EntityMgr_Release, CNetSession::Func_FC5D0 + CONV_STACK); ESI = used twice after an opaque call
+   (CFeObject::Func_63590, CMenuFlow::EnterFromGame, CB3EATraxDisplay::Render, CFrameTimer::Update + CONV_STACK);
+   EDI = a local with more uses takes ESI (CCarSlots::Func_62BD0, CSoundMgr::Init, CInput::OutputRumble/Poll,
+   CLoadQueue::Update); EBX = recipe 5 (CSoundMgr::ApplyOptions options=EBX, CValueDB::Load this=EBX with dev as a
+   shift count = ECX and path used first = EAX); CSpriteView::Render this=ECX by shift count, first=EAX;
+   CGraphicsManager::RenderWater this=ESI, pass=EDI (giving `this` more uses than pass; a local made this EDI);
+   real leaf bodies for CLock::TryAcquire (ECX/EDX), CSaveDevice::Reset (ESI), CPad::AnyButton (EAX),
+   ApplyPauseRequests (EAX), LoadTextBank (EAX/ECX, the opaque stand-in had them swapped); CONV_STACK for the RW cdecl
+   stubs (else LTCG gave them registers) and CLoadQueue::Load (all stack, ret 0x14). One build: 0x15F10 420 -> 293,
+   0x165F0 481 -> 337, all 49 MATCHes held; `--show` conv lines then named the two left (CLoadQueue::Update EDI, the
+   RW stubs): 291 / 319. esc333 had tried all of them opaque (GM_BODY, every one EAX) and got worse; the conventions
+   are the lever, not "defined vs undefined".
+2. **0x165F0 -> MATCH.** In order of gain: game layout order of the arms (1, 6, 10, 11, 8, 7/9, 12, 4) with
+   **`case 5:` written inside the mode-4 else arm** where the jump table points (0x16A72; the draft's `goto frame`
+   from a separate arm); members (loading, saverOn, stepNormal, frameSteps, fe2E1E0) instead of RaceField; the step
+   loop as `for (i = 0; i < frameSteps; i++) { if (fe2E1E0 != -1) { lastFrames = i; break; } ... if (state != 5)
+   break; }` (the game's `jl top` / exit store at 0x16C06); thiscall vcalls `mode->V28()` / `ResetForRace()` (the
+   draft's __fastcall cast set EDX=0); the timer arms as `if (saverOn) Update(2,8) else Update(1,4)` (319 -> 88);
+   the unresolved DATA defined in gameobj.data.nogl.cpp, idLo/idHi members as `idLo = ...; idHi += idLo;`
+   (88 -> 54); g_fe_5A3749 escaped (loaded after the fe stores, 0x16789): 22; CPlayerFlow::m_c46 for +0x295C6 /
+   +0x2A216 and the CFrameTimer reset through its members (m_accum, m_lastCount.QuadPart as 64-bit stores): 2,
+   "instructions agree but addresses map inconsistently: orig 0x60ea00 -> two". g_raceClock is the clock at the
+   start of g_world (both 0x60EA00); the driver defined both. `/ALTERNATENAME:?g_raceClock@@3VCRaceClock@@A=
+   ?g_worldStorage@@3PADA` instead of `CRaceClock g_raceClock;`: MATCH, the other 49 unchanged.
+   Check2d0 0x172D0 writes EAX (`xor eax,eax` / `mov eax,1`) but 0x16AA3 tests AL: `!(char)g_game.Check2d0()`;
+   a bool return made the caller right and lost 0x172D0's MATCH (xor al,al).
+3. **0x15F10 (420 -> 139).** CRaceClock::Init (0x1B5A80) and CInput::StopRumble (0x18250) are expanded in LoadStep
+   (field stores through `lea ecx,[ebp+0x7040]`; `lea edi,[ebp+0x706c]` + `mov word [edi+0xb7d],0x101`) but called
+   elsewhere: TU-local `__forceinline` copies (186; /Ob1 did not inline the out-of-line definitions); g_textBank and
+   g_audioTime escaped (the game re-reads both after RaceField stores); g_pal50Hz as an if/else with the
+   g_frameCountNext store in both arms; the device read into a local above the flag stores (0x164F7; 157 -> 139).
+   Members helped the tail (201 -> 195) but cost the switch (175 -> 195): its RaceField char* stores keep the
+   game's order, so the switch keeps RaceField. Left: the game keeps the constant 7 in EDI from the dispatch (state 7
+   store, `cmp [ecx+4],edi; jl; mov eax,ecx; dec [eax+4]` at 0x1618C), so `queue` lives in ESI; frame `sub esp,8`
+   with the first slot unused; the m_running test after the inlined Init that the game does not fold (0x163F4,
+   `mov al,bl; cmp al,bl`: a separate forceinline did not keep it).
+4. Behaviour fixes: 0x16B21 / 0x16B40 `AnyButton` on the CPad POINTERS in +0x28930/+0x28954 (draft: the fields'
+   addresses); 0x16BA1 UpdateCurrent only when `feLocalPlayer == -1 && g_app.paused` (draft: `!= -1 ||`);
+   0x16CA4 g_feView4D6B30 is a byte.
+
