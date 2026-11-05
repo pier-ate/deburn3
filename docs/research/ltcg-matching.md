@@ -12413,3 +12413,31 @@ arithmetic (0x1B58E0, 0x1C99D0) and the `add edx,0x7fffffff; sbb eax,0` float->i
 - Not reduced: FeTitleBackDraw 0xC7FF0 (447). `CVec2 ext(s.x * g, s.y * 46)` instead of `s * CVec2(g, 46)`
   scored 578. The game reads g_fe_570750 as a memory operand of `mulss`, but the constructor form must stay.
 
+## esc479: which param gets the one EAX slot of an aligned draft (2026-11-06)
+
+Hidden `B3_MVP || B3_FINAL_DRAFTS` bodies that cost a neighbour MATCH (esc469/esc471 list). Result: SlamImpl
+0x1989A0 built everywhere (398 -> 274), its neighbours RegisterNetworkSlam 0x197680 and Func_197BE0 0x197BE0
+stay MATCH; 0x187E40 improved 1144 -> 1006 in the drafts build but still costs HitSound 0x186BB0.
+
+- In an aligned (`and esp`) draft with one register param, that param is the one the allocator homes in a
+  callee-saved register (arrives in EAX, `mov ebx|edi, eax`); the others are read from [ebp+N]. So "the wrong
+  param in EAX" (esc471 rule 2) is a priority question: the game's register param is the one with MORE uses in
+  the source. SlamImpl: the game reads `mine->racer` (+0x13F4) afresh at every use (loads off EBX at 0x198A42,
+  0x198ABF, 0x198B28, 0x198C93, 0x198D61) and keeps only the attacker's racer (EDI) and the victim's progress
+  (ESI) in locals. The draft cached `rM`, so `other` had more uses and took EAX; re-reading through
+  `SlotRacer(mine)` per use gave mine=EAX->EBX, other=[ebp+8], conv SAME with the right parameter, and both
+  callers MATCH. Check: list which register the game's EAX param is copied to, then count source uses.
+- Same function, two behaviour bugs read off the disassembly: Func_197F90 is called with b=EAX=mine,
+  a=ECX=other (0x198B1E..0x198B23; the draft passed (other, mine)), and SlamImpl returns bool (`mov al, 1`
+  at 0x198E4E, like its sibling TradingPaintImpl; header changed, no caller reads it).
+- A two-register member stand-in with the game's pos=EAX, car=EDX (ECX unused): feed BOTH params to a shift
+  (`g_x = (int)&pos << g_sh; g_x = (int)car << g_sh;`). A shift by itself first (`g <<= g_sh`) took EAX for
+  its own load and left pos on the stack; a plain `g_sink = (int)car` store kept car on the stack (R2);
+  `&pos + car` gave pos=ECX car=EAX (score.drv.cpp CSfxPlayer::Func_140480/140610, now SAME).
+- 0x187E40 (open): the draft's EAX param is the speed TABLE (copied to EDI, read tbl[0..3]), `this` goes to
+  [ebp+8] -> EBX (game: this EAX -> EDI, fx [ebp+8] -> EBX, table read once into EAX at 0x187F11). With fx
+  replaced by a global `this` still stays on the stack; with the body cut after the rate, this=ECX
+  (VelocityAt's this, R3 first use). So something in the face/transform half pushes `this` out; not found.
+  The scalar dot products were CVec4::Length/Dot (mulps + shufps 0x39 at 0x187EBC, 0x188009.., 0x1882F1):
+  1144 -> 1006.
+

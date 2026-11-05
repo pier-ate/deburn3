@@ -3163,6 +3163,11 @@ void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool p
 // esc471: the copies are movaps now (`A.v = ...->v`): 1284 -> 1144 with /DB3_FINAL_DRAFTS, conv still fx=EAX,
 // this on the stack, so HitSound 0x186BB0 still 9 (its call pushes this and passes the table in EAX: the conv
 // line says SAME because it counts registers, the caller diff shows WHICH parameter is in EAX).
+// esc479 (drafts build 1144 -> 1006): the speed and the six plane distances are CVec4::Length/Dot (mulps + shufps
+// 0x39), not scalar FxDot3; the car matrix is re-read per TransformPoint. The EAX param is still wrong, and it is
+// the TABLE, not fx: ours tbl=EAX (copied to EDI, read tbl[0..3]), this=[ebp+8] -> EBX, fx=[ebp+0xC]. With fx
+// replaced by a global, `this` still stays on the stack; with the body cut after `amt`, this=ECX (VelocityAt's
+// register, R3 first use). Open: what in the face/transform half pushes `this` to the stack. HitSound still 9.
 // this=EAX (the car), fx and the speed table on the stack, ret 8. Body-scrape sparks: when the
 // ground surface allows them (surface +0xD) and the car is faster than tbl[0], the spark rate is
 // tbl[2]..tbl[3] over the speeds tbl[0]..tbl[1] (x fx+0x6457C). The car's position in its own frame
@@ -3173,19 +3178,21 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
 {
     char *car = (char *)this;
     char *f = (char *)fxArg;
-    const float *tbl = (const float *)tblArg;
     CVec4 A, U, Pm;                     // esc471: movaps copies (`.v =`), as the game
     A.v = ((const CVec4 *)(car + 0x160))->v;
     U.v = ((const CVec4 *)(car + 0x170))->v;
-    const CMatrix *mat = *(const CMatrix **)(car + 0x204);
-    Pm.v = mat->row[3].v;
+#define FX_CARMAT (*(const CMatrix **)(car + 0x204))   // esc479: re-read per use, as the game (0x188416, 0x188431)
+    Pm.v = FX_CARMAT->row[3].v;
     const SFxSurface *surf = FxSurface(*(unsigned char *)(car + 0x190));
     CVec4 vel;
     vel.v = ((const CPlayerCar *)car)->VelocityAt(&A).v;
-    float speed = Sqrt(FxDot3(vel, vel));
+    float speed = vel.Length();         // esc479: mulps/shufps 0x39 at 0x187EBC (CVec4::Length), not scalar
     char flag = car[0x210];
     if (!*((const char *)surf + 0xD))
         return;
+    // esc479: tbl is first read here, after the surface test (game `mov eax, [ebp+0xC]` at 0x187F11): declared at the
+    // top it took the EAX param (and EDI) from `this`, which then went to the stack and cost HitSound 0x186BB0.
+    const float *tbl = (const float *)tblArg;
     if (tbl[0] >= speed)
         return;
     float amt;
@@ -3212,7 +3219,7 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     const CVec4 *planes = (const CVec4 *)(f + 0x644D0);
     float D[6], E[6];
     for (int i = 0; i < 6; i++)
-        D[i] = FxDot3(L, planes[i]);
+        D[i] = L.Dot(planes[i]);        // esc479: CVec4::Dot (mulps/shufps 0x39 x6 from 0x188009)
     E[0] = fabsf(B1.x);
     E[1] = fabsf(B0.x);
     E[2] = fabsf(B0.y);
@@ -3230,7 +3237,7 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     }
     CVec4 Ul = TransformDirection(inv, U);
     CVec4 np = -planes[face];
-    float dn = FxDot3(Ul, np);
+    float dn = Ul.Dot(np);              // esc479: mulps/shufps 0x39 after the xorps negate (0x1882F1)
     CVec4 S1 = L, S2 = L;
     switch (face) {
     case 0:
@@ -3255,8 +3262,9 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
         S1.z = S2.z = face == 4 ? B0.z : B1.z;
         break;
     }
-    CVec4 W1 = TransformPoint(*mat, S1);
-    CVec4 W2 = TransformPoint(*mat, S2);
+    CVec4 W1 = TransformPoint(*FX_CARMAT, S1);
+    CVec4 W2 = TransformPoint(*FX_CARMAT, S2);
+#undef FX_CARMAT
     CVec4 t1, t2, dir;
     t1.v = _mm_sub_ps(Pm.v, W1.v);
     t2.v = _mm_sub_ps(Pm.v, W2.v);

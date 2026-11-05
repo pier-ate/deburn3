@@ -43,7 +43,8 @@ void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgre
 // 0x001989A0 (mine=EAX, other/arg/flag on the stack, caller-pop). esc226: `mine` is declared between the first
 // stack param and the rest; (other, arg, flag, mine) built RegisterNetworkSlam 0x197680 with racer=EAX/flag=EDX
 // (18), (other, mine, arg, flag) gives the game's flag=EAX/racer=EDX (with CONV_STACK on its value: MATCH).
-void SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag);
+// esc479: returns bool like TradingPaintImpl (the game ends `mov al, 1` at 0x198E4E; no caller reads it).
+bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag);
 bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag);    // 0x001987A0
 // 0x00194600 (score object pushed on the stack, ret 4)
 void __stdcall ScoreLapEvent(CRaceProgress *s);
