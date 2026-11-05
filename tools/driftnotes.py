@@ -20,7 +20,10 @@ Not score events (the false alarms of the first version):
     `reverted`, `worse`, `lost`, `not kept`, `measured with`, `instead` or `costs`;
   - numbers in the description lines (state sequences like `0 -> 1 -> 2 -> 4`).
 Skipped rows (counted on stderr): the TU's src or harness files are newer than scores.tsv (the score predates the
-edit: run build/scoreall.py first), or build/progress.json has the function as MATCH.
+edit: run build/scoreall.py first), or build/progress.json has the function as MATCH. When build/scoreall.py's
+per-TU time sidecar (`<scores>.times.json`, esc462) exists, each TU is judged against its own scoring time instead
+of the file's mtime (a --resume table keeps old TUs' rows under a fresh mtime: esc462's 33 leads were all stale
+rows), and a TU missing from the sidecar counts as stale.
 
 What it cannot do: tell whether a noted best was measured against a stand-in that was later made faithful (a best
 under an unfaithful stand-in doesn't count, esc345), or whether a number in prose without one of the markers above
@@ -175,6 +178,13 @@ def main():
             for r in csv.DictReader(f, delimiter="\t"):
                 cur[int(r["va"], 16)] = (int(r["score"]), r["tu"].replace("\\", "/"))
     smt = os.path.getmtime(a.scores)
+    # esc462: build/scoreall.py writes per-TU scoring times beside the table/partial (<scores>.times.json). A --resume
+    # table mixes TUs scored days apart under one fresh mtime, so judge each TU by its own time when the sidecar
+    # exists; a TU missing from it has an unknown age and counts as STALE.
+    tpath = os.path.splitext(a.scores)[0] + ".times.json"
+    tutimes = None
+    if os.path.exists(tpath):
+        tutimes = {k.replace("\\", "/"): v for k, v in json.load(open(tpath, encoding="utf-8")).items()}
     matched = set()
     pj = os.path.join(ROOT, "build", "progress.json")
     if os.path.exists(pj):
@@ -200,7 +210,7 @@ def main():
             if va in matched:
                 skipped_match += 1
                 continue
-            is_stale = tu_mtime(tu) > smt
+            is_stale = tu_mtime(tu) > (smt if tutimes is None else tutimes.get(tu, 0))
             if is_stale:
                 stale += 1
                 if not a.all:

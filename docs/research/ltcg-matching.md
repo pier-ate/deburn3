@@ -11836,4 +11836,25 @@ Left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices.
 - FeViewPassB 0x41EC0 (water): constset shows ours folds `0.0f - x * 0.05f` to `x * -0.05f` (game: xorps;
   subss). The esc435 split (`float t = ..; dx = 0.0f - t;`) gave the game's ops but scored 877 -> 890: reverted.
 
+## esc462: drift leads from a mixed-age scores table (2026-11-05)
+
+- **Result.** The 33 driftnotes rows of build/drift_esc462.txt (24 TUs) were re-scored with build/scoreall.py
+  `--tus-file` into a separate partial: every one scored exactly at its note (0x4E450 187, 0x10E690 163, 0x4FCA0 207,
+  0x15E550 302, 0x5C380 430, 0x303D0 1765, 0x1121F0 1566, ...) or better (corona 0x181780 54 and 0x180EE0 77: the
+  notes already say `int bit` 54 / "all 77"; driftnotes read an earlier number of the same clause). 33 false alarms,
+  0 stale notes, 0 real drift, no source edit.
+- **Cause.** scores.tsv is written from every TU in build/scoreall_partial.json. esc457's sweep re-scored 93 TUs on top
+  of a partial from 2026-11-03, so the table's 11-05 18:34 mtime covered 240 TUs whose rows were two days old;
+  driftnotes' staleness test (TU files newer than the scores FILE) then passed TUs edited by esc451-esc460 before
+  18:34. The escalation notes were fine; the scores were old.
+- **Fix.** build/scoreall.py records a per-TU scoring time in `<partial>.times.json` (kept across `--resume`) and
+  writes `<table>.times.json` beside scores.tsv; tools/driftnotes.py judges each TU against its own time when that
+  sidecar exists and counts a TU missing from it as STALE. After merging esc462's 24 fresh TUs (with times) into the
+  main partial and table, `driftnotes.py` lists 0 live rows (19 STALE without a time). The first full scoreall after
+  this gives every TU a time.
+- **Re-scoring a list without clobbering the table:** `python build/scoreall.py --tus-file tus.txt --partial
+  build/agent_X/partial.json --timeout 600` scores only those TUs but rewrites scores.tsv with them alone, so copy
+  the table first and merge the partial back (build/agent_esc462/merge.py: partial + times into
+  scoreall_partial.json, table regenerated). 24 TUs at --jobs 8 took ~12 minutes.
+
 
