@@ -447,7 +447,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
 // MVP draft (mvploop44): the prompt text sprites of types 0/1 (race messages, HUD prompts)
 CVec4 SinCosVec(float angle);           // 0x00048680 (render/C_vt_003AB368.cpp): (sin, cos, -, -)
 
-// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING draft from the disassembly; tried: SinCosVec result read through .v (retslot fix, 1479 -> 1461), view cast before/after MeasurePromptText call (1461 both); suspect: spr/ctx register homes swapped (game spr=EBX, ctx=EDI; ours the reverse) plus the unfinished body of the sheared-corner loop and the Draw2DTexturedStrip order; best score 1461)
+// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING esc470 1461 -> 937: rewritten in CVec2 operator form (esc451/467: far2 = CVec2(ex, ey) * k, the rotation as `(c, b) * v.x + (a, c) * v.y` for the corners, the centre, dir/span and both shadow offsets; the corner loop now 4x unrolled as the game's), black/halfBlack as `_mm_setzero_ps` + `black * 0.5f`, `!(Abs(m) <= K)` for the game's `comiss K,x; jae`, fade written in each argument list, .v colour copies; left: spr/ctx homes still swapped (game spr=EBX, ctx=EDI), frame 0xC4 vs 0x84, the rotation loop's product order (game: a*y, c*y, c*x, b*x strictly in order; `(a,c)*y + (c,b)*x` scored 956), DrawGradientQuads' convention (game dir=EAX span=ECX uvs=EDX; ours dir on the stack: its draft body decides); earlier: SinCosVec through .v (1479 -> 1461))
 // Draw callback of prompt types 0/1 (SetPromptText): the glyph strip of MeasurePromptText drawn as a
 // drop shadow (one half-alpha black copy offset by (2.78ex, 2.78ey), four black copies at the sheared
 // +-(ex, ey) corners), then the text itself: flat in the sprite colour (style 0, view +0x10), a
@@ -462,75 +462,50 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     CPromptTextView *view = (CPromptTextView *)ctx;
     float ex = view->scale * 0.036f * spr->size.x;
     float ey = spr->size.y * 0.036f;
-    CVec2 far2(ex * 2.777778f, ey * 2.777778f);
+    CVec2 far2 = CVec2(ex, ey) * 2.777778f;
     float shear = ey / spr->size.y * spr->size.x * view->scale * -0.4f;
     CVec2 offA(shear - ex, ey);
     CVec2 offB(ex + shear, ey);
     CVec4 black;
-    black.x = 0.0f;
-    black.y = 0.0f;
-    black.z = 0.0f;
+    black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
-    CVec4 halfBlack;
-    halfBlack.x = 0.0f;
-    halfBlack.y = 0.0f;
-    halfBlack.z = 0.0f;
-    halfBlack.w = black.w * 0.5f;
+    CVec4 halfBlack = black * 0.5f;
     CVec2 pos, dir, span;
-    float m0c = view->m_0c;
-    if (view->type != 1 || (m0c < 0.0f ? -m0c : m0c) <= 1.5258789e-05f) {
+    if (view->type == 1 && !(Abs(view->m_0c) <= 1.5258789e-05f)) {
+        CVec4 sc;
+        sc.v = SinCosVec(view->m_0c).v;
+        float k = spr->size.x / spr->size.y * view->scale;
+        float b = -1.0f / k * sc.x;
+        float a = sc.x * k;
+        float c = sc.y;
+        // rotation by (a c; c b): v' = (c, b) * v.x + (a, c) * v.y (the game evaluates the right operand first)
+        for (int i = 0; i < count; i++)
+            g_2dCorners[i] = CVec2(c, b) * g_2dCorners[i].x + CVec2(a, c) * g_2dCorners[i].y;
+        CVec2 h = spr->size * 0.5f;
+        pos = h + spr->pos - (CVec2(c, b) * h.x + CVec2(a, c) * h.y);
+        dir = CVec2(c, b) * spr->size.x;
+        span = CVec2(a, c) * spr->size.y;
+        offA = CVec2(c, b) * offA.x + CVec2(a, c) * offA.y;
+        offB = CVec2(c, b) * offB.x + CVec2(a, c) * offB.y;
+    } else {
         pos = spr->pos;
         dir.x = spr->size.x;
         dir.y = 0.0f;
         span.x = 0.0f;
         span.y = spr->size.y;
-    } else {
-        CVec4 sc;
-        sc.v = SinCosVec(m0c).v;
-        float k = spr->size.x / spr->size.y * view->scale;
-        float c = sc.y;
-        float a = sc.x * k;
-        float b = -1.0f / k * sc.x;
-        CVec2 *p = g_2dCorners;
-        for (int i = 0; i < count; i++) {
-            float x = p[i].x;
-            p[i].x = a * p[i].y + c * x;
-            p[i].y = c * p[i].y + b * x;
-        }
-        float cx = spr->size.x * 0.5f;
-        float cy = spr->size.y * 0.5f;
-        pos.x = (cx + spr->pos.x) - (cy * a + c * cx);
-        pos.y = (spr->pos.y + cy) - (cy * c + b * cx);
-        dir.x = c * spr->size.x;
-        dir.y = b * spr->size.x;
-        span.x = spr->size.y * a;
-        span.y = c * spr->size.y;
-        float ay = ey * a;
-        float cyy = c * ey;
-        CVec2 ra(ay + c * offA.x, cyy + b * offA.x);
-        CVec2 rb(ay + c * offB.x, cyy + b * offB.x);
-        offA = ra;
-        offB = rb;
     }
     Set2DTexture(((CPromptFont *)view->font)->texture);
-    CVec2 o;
-    o.x = far2.x + pos.x;
-    o.y = far2.y + pos.y;
-    Draw2DTexturedStrip(&halfBlack, &o, g_2dCorners, count, g_2dUVs);
-    o.x = pos.x + offB.x;
-    o.y = pos.y + offB.y;
-    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
-    o.x = pos.x + offA.x;
-    o.y = pos.y + offA.y;
-    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
-    o.x = pos.x - offB.x;
-    o.y = pos.y - offB.y;
-    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
-    o.x = pos.x - offA.x;
-    o.y = pos.y - offA.y;
-    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
-    char style = (char)view->m_10;
-    float fade = (float)view->m_12 * 0.003921569f;
+    CVec2 o1 = far2 + pos;
+    Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
+    CVec2 o2 = pos + offB;
+    Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
+    CVec2 o3 = pos + offA;
+    Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
+    CVec2 o4 = pos - offB;
+    Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
+    CVec2 o5 = pos - offA;
+    Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
+    unsigned char style = view->m_10;
     switch (style) {
     case 0:
         Draw2DTexturedStrip(&spr->colour, &pos, g_2dCorners, count, g_2dUVs);
@@ -538,19 +513,21 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     case 1:
     case 2:
     case 3:
-        DrawGradientQuads(&dir, &span, g_2dUVs, &spr->colour, &pos, g_2dCorners, count, style, fade);
+        DrawGradientQuads(&dir, &span, g_2dUVs, &spr->colour, &pos, g_2dCorners, count, style,
+                          (float)view->m_12 * 0.003921569f);
         return;
     case 4:
     case 5: {
         CVec4 from, to;
         if (style == 4) {
-            from = g_hudManager.colourMid;
-            to = g_hudManager.colourLo;
+            from.v = g_hudManager.colourMid.v;
+            to.v = g_hudManager.colourLo.v;
         } else {
-            from = g_strikeColours[0];
-            to = g_strikeColours[1];
+            from.v = g_strikeColours[0].v;
+            to.v = g_strikeColours[1].v;
         }
-        DrawFadeQuads(&spr->colour, &span, &dir, &from, &to, &pos, g_2dCorners, g_2dUVs, count, fade);
+        DrawFadeQuads(&spr->colour, &span, &dir, &from, &to, &pos, g_2dCorners, g_2dUVs, count,
+                      (float)view->m_12 * 0.003921569f);
         return;
     }
     }
@@ -558,6 +535,18 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
 
 // The glyph strip is quads of 4 vertices joined by 2 degenerate ones (count = 6 * quads - 2): after the
 // quads moved, copy each junction's ends again (vertex 4 = 3, vertex 5 = 6, ...), last junction first.
+// cos of each lane: radialblur.h's CosV (0x45910) expanded, maths.h's asm Cos per lane (the game's
+// `movss [arg],xmm; fld [arg]; fcos; fstp [r]` per lane; the result is copied back over the argument)
+static __forceinline CVec4 PromptCos4(const CVec4 &a)
+{
+    CVec4 r;
+    r.x = Cos(a.x);
+    r.y = Cos(a.y);
+    r.z = Cos(a.z);
+    r.w = Cos(a.w);
+    return r;
+}
+
 static __forceinline void PromptFixStripJoins(int count)
 {
     for (int k = count - 4; k > 0; k -= 6) {
@@ -567,7 +556,7 @@ static __forceinline void PromptFixStripJoins(int count)
     }
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING harness-visible draft from the disassembly (mvploop72, p556); not tuned)
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING esc470 1779 -> 892: CVec2 operator form (far2, offsets, d = *p - c, the bulge `CVec2 s = wh * g; *p = CVec2(s.x*nx + c.x, ..)`, uv = *p * inv, ghost `*p = *p * k + g` with g = size * grow * 0.5f * (1 - k)), maths.h MinF/MaxF for the minss/maxss-through-slots clamps, the four cosines as a CVec4 of angles through radialblur.h's CosV expanded with maths.h asm Cos (the game's `movss [arg]; fld; fcos; fstp` per lane; cosf() put half the angle maths on x87), t re-read from view per use, walking-pointer loops (inner `do { } while (--j)` of 4, `p += 2` per quad), style re-read per test with the `!= 0` arm first (the game places the style-0 strip after); left: stack slots (frame 0x174 vs 0x134), the deform loop's three entries (game re-materialises xmm5/xmm7 at both back-edge targets))
 // Draw callback of prompt type 2 (the CRASHED! title): while the sprite's animation value t (view +0x0C)
 // is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
 // every vertex wobbles by cosines of t and its position (amplitude 0.8 - t); the text is drawn with
@@ -584,127 +573,119 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         return;
     }
     CVec4 cols[2];
-    switch ((char)view->m_10) {
+    switch (view->m_10) {
     case 0:
-        cols[0] = g_colourWhite;
-        cols[1] = g_colourWhite;
+        cols[0].v = g_colourWhite.v;
+        cols[1].v = g_colourWhite.v;
         break;
     case 4:
-        cols[0] = g_hudManager.colourMid;
-        cols[1] = g_hudManager.colourLo;
+        cols[0].v = g_hudManager.colourMid.v;
+        cols[1].v = g_hudManager.colourLo.v;
         break;
     case 5:
-        cols[0] = g_strikeColours[0];
-        cols[1] = g_strikeColours[1];
+        cols[0].v = g_strikeColours[0].v;
+        cols[1].v = g_strikeColours[1].v;
         break;
     }
-    cols[0] = LerpCall(g_colourWhite, cols[0], view->m_0c);
-    cols[1] = LerpCall(g_colourWhite, cols[1], view->m_0c);
+    cols[0].v = LerpCall(g_colourWhite, cols[0], view->m_0c).v;
+    cols[1].v = LerpCall(g_colourWhite, cols[1], view->m_0c).v;
     float ex = view->scale * 0.036f * spr->size.x;
     float ey = spr->size.y * 0.036f;
-    CVec2 far2(ex * 2.777778f, ey * 2.777778f);
+    CVec2 far2 = CVec2(ex, ey) * 2.777778f;
     float shear = view->scale / spr->size.y * spr->size.x * ey * -0.4f;
-    float offAx = shear - ex;
-    float offBx = ex + shear;
+    CVec2 offA(shear - ex, ey);
+    CVec2 offB(ex + shear, ey);
     CVec4 black;
-    black.x = 0.0f;
-    black.y = 0.0f;
-    black.z = 0.0f;
+    black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
-    CVec4 halfBlack;
-    halfBlack.x = 0.0f;
-    halfBlack.y = 0.0f;
-    halfBlack.z = 0.0f;
-    halfBlack.w = black.w * 0.5f;
-    float t = view->m_0c;
-    float t15 = t * 1.5f;
-    float grow = 1.0f < t15 ? 1.0f : t15;
+    CVec4 halfBlack = black * 0.5f;
+    float t15 = view->m_0c * 1.5f;
+    float grow = MinF(1.0f, t15);
     int quads = (int)((float)((count + 2) / 6) * grow + 0.9f);
     if (quads <= 0)
         return;
-    float cx = spr->size.x * t15;
-    float cy = spr->size.y * 0.5f;
-    float amp = 0.8f - t;
-    if (amp <= 0.0f)
-        amp = 0.0f;
+    CVec2 c(spr->size.x * t15, spr->size.y * 0.5f);
+    float amp = MaxF(0.8f - view->m_0c, 0.0f);
     count = quads * 6 - 2;
-    float invW = 1.0f / spr->size.x / view->scale;
-    float invH = 1.0f / spr->size.y;
-    float W = view->scale * spr->size.x;
-    float H = spr->size.y;
+    CVec2 inv(1.0f / spr->size.x / view->scale, 1.0f / spr->size.y);
+    CVec2 wh(view->scale * spr->size.x, spr->size.y);
+    CVec2 *p = g_2dCorners;
     if (count > 0) {
-        float ax = W * amp;
-        float ay = H * amp;
-        float s = t * 2.0f - t * t;
-        for (int q = 0; q < quads; q++) {
-            CVec2 *p = &g_2dCorners[q * 6];
-            for (int k = 0; k < 4; k++, p++) {
-                float nx = (p->x - cx) * invW;
-                float ny = (p->y - cy) * invH;
+        CVec2 a = wh * amp;
+        for (int q = 0; q < count; q += 6) {
+            int j = 4;
+            do {
+                CVec2 d = *p - c;
+                float nx = d.x * inv.x;
+                float ny = d.y * inv.y;
                 float r2 = ny * ny + nx * nx;
                 if (r2 < 2.5600002f) {
                     float f = 1.0f - r2 * 0.390625f;
-                    float g = f * f * 1.5f + 1.0f;
-                    p->x = W * g * nx + cx;
-                    p->y = H * g * ny + cy;
+                    CVec2 s = wh * (f * f * 1.5f + 1.0f);
+                    *p = CVec2(s.x * nx + c.x, s.y * ny + c.y);
                 }
-                float u = p->x * invW;
-                float v = invH * p->y;
-                float c1 = cosf(t * 9.0f + v * 4.0f);
-                float c2 = cosf(t * 7.0f + u * 2.5f);
-                float c3 = cosf(s * 19.0f + v);
-                float c0 = cosf(s * 23.0f + u * 1.5f);
-                p->x = p->x + ax * (c1 * 0.5f + c0 * 0.5f);
-                p->y = ay * (c3 * 0.5f + c2 * 0.5f) + p->y;
-            }
+                CVec2 uv = *p * inv;
+                CVec4 ang;
+                ang.x = (view->m_0c * 2.0f - view->m_0c * view->m_0c) * 23.0f + uv.x * 1.5f;
+                ang.y = view->m_0c * 9.0f + uv.y * 4.0f;
+                ang.z = view->m_0c * 7.0f + uv.x * 2.5f;
+                ang.w = (view->m_0c * 2.0f - view->m_0c * view->m_0c) * 19.0f + uv.y;
+                ang = PromptCos4(ang);
+                p->x = p->x + a.x * (ang.y * 0.5f + ang.x * 0.5f);
+                p->y = a.y * (ang.w * 0.5f + ang.z * 0.5f) + p->y;
+                p++;
+            } while (--j);
+            p += 2;
         }
     }
     PromptFixStripJoins(count);
     Set2DTexture(((CPromptFont *)view->font)->texture);
-    CVec2 o;
-    o.x = far2.x + spr->pos.x;
-    o.y = far2.y + spr->pos.y;
-    Draw2DTexturedStrip(&halfBlack, &o, g_2dCorners, count, g_2dUVs);
-    o.x = offBx + spr->pos.x;
-    o.y = ey + spr->pos.y;
-    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
-    o.x = offAx + spr->pos.x;
-    o.y = ey + spr->pos.y;
-    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
-    o.x = spr->pos.x - offBx;
-    o.y = spr->pos.y - ey;
-    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
-    o.x = spr->pos.x - offAx;
-    o.y = spr->pos.y - ey;
-    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
-    unsigned char style = view->m_10;
-    CVec2 dir(spr->size.x, 0.0f);
-    CVec2 span(0.0f, spr->size.y);
-    if (style == 0)
-        Draw2DTexturedStrip(&spr->colour, &spr->pos, g_2dCorners, count, g_2dUVs);
-    else if (style > 3 && style < 6)
-        DrawFadeQuads(&spr->colour, &span, &dir, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
-                      (float)view->m_12 * 0.003921569f);
-    // the ghost: scaled by 1 + t about the (grown) text centre
-    float k = t + 1.0f;
-    float gx = grow * spr->size.x * 0.5f * (1.0f - k);
-    float gy = spr->size.y * grow * 0.5f * (1.0f - k);
-    for (int q = 0; q < quads; q++) {
-        CVec2 *p = &g_2dCorners[q * 6];
-        for (int j = 0; j < 4; j++) {
-            p[j].x = p[j].x * k + gx;
-            p[j].y = p[j].y * k + gy;
+    CVec2 o1 = far2 + spr->pos;
+    Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
+    CVec2 o2 = offB + spr->pos;
+    Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
+    CVec2 o3 = offA + spr->pos;
+    Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
+    CVec2 o4 = spr->pos - offB;
+    Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
+    CVec2 o5 = spr->pos - offA;
+    Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
+    if (view->m_10 != 0) {
+        if (view->m_10 > 3 && view->m_10 <= 5) {
+            CVec2 dir(spr->size.x, 0.0f);
+            CVec2 span(0.0f, spr->size.y);
+            DrawFadeQuads(&spr->colour, &span, &dir, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
+                          (float)view->m_12 * 0.003921569f);
         }
+    } else {
+        Draw2DTexturedStrip(&spr->colour, &spr->pos, g_2dCorners, count, g_2dUVs);
+    }
+    // the ghost: scaled by 1 + t about the (grown) text centre
+    float k = view->m_0c + 1.0f;
+    CVec2 g = spr->size * grow * 0.5f * (1.0f - k);
+    p = g_2dCorners;
+    for (int q = 0; q < count; q += 6) {
+        for (int j = 0; j < 4; j++) {
+            *p = *p * k + g;
+            p++;
+        }
+        p += 2;
     }
     PromptFixStripJoins(count);
-    CVec4 ghost = spr->colour;
-    ghost.w = 1.0f - t;
+    CVec4 ghost;
+    ghost.v = spr->colour.v;
+    ghost.w = 1.0f - view->m_0c;
     Set2DMode(1);
-    if (style == 0)
+    if (view->m_10 != 0) {
+        if (view->m_10 > 3 && view->m_10 <= 5) {
+            CVec2 dir(spr->size.x, 0.0f);
+            CVec2 span(0.0f, spr->size.y);
+            DrawFadeQuads(&ghost, &span, &dir, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
+                          (float)view->m_12 * 0.003921569f);
+        }
+    } else {
         Draw2DTexturedStrip(&ghost, &spr->pos, g_2dCorners, count, g_2dUVs);
-    else if (style > 3 && style < 6)
-        DrawFadeQuads(&ghost, &span, &dir, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
-                      (float)view->m_12 * 0.003921569f);
+    }
     Set2DMode(0);
 }
 

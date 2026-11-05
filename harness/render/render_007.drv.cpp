@@ -37,6 +37,8 @@ class CViewCamera;
 CViewCamera *g_currentView;
 // esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape_view[] = { &g_graphicsManager, g_graphicsManager.m_viewport, &g_currentView };
+extern "C" void VctorPin007();          // render_007.vctor.nogl.cpp (keeps ??_H stdcall; esc470)
+void *volatile harness_escape_vctor[] = { (void *)&VctorPin007 };
 
 CVec4 g_la, g_lb, g_lr;
 float g_lt;

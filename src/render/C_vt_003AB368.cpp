@@ -1308,7 +1308,7 @@ int BoostGlowLayout(SBoostMsg *const *msg, const CVec2 *pos, const CVec2 *scale)
     }
 }
 
-// FUNCTION: 0x0004b4d0 DrawBoostGlow (NONMATCHING MVP draft from the disassembly (mvploop47))
+// FUNCTION: 0x0004b4d0 DrawBoostGlow (NONMATCHING esc470 1333 -> 973: CVec2 operator form (scale = size * CVec2(g3F8, g3FC), off/sprd = style CVec2 * scale, o = sprd + off / off - sprd / zero - sprd), the shadow passes as two `do { } while (--k)` loops that flip sprd.x in place (`0.0f - sprd.x`; the black pass draws at &sprd itself), shadow = a CVec4 copy of the style, cHi/cLo = colour * hud colour (mulps), the glyph loop walking c/u pointers with pts[0]/pts[3] and uvs[0]/uvs[3] as CVec2 copies and vec4.h's asm Lerp (the game's `mov esi,[pa]; mov edi,[pb]` spills) copied to cols[0]/cols[2] (int copy + movaps); left: the pip/star tail is still the MVP draft (game: CVec2 pos/half temps, `corner = pos - h`, `h + pos`, the level == 1 test peeled before the pip loop), stack slots)
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in
 // the sign shadow colour at the shadow offset +- its spread, four black copies at +- the spread, then each glyph
 // as a 4-point strip shaded left to right from the HUD text colour to the low colour. Then, with a level > 0,
@@ -1319,64 +1319,59 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
 {
     SBoostMsg *msg = *(SBoostMsg **)ctx;
     const float *style = g_bfSignStyle;
-    CVec2 scale(spr->size.x * g_bf3F8, spr->size.y * g_bf3FC);
-    float offX = style[4] * scale.x, offY = style[5] * scale.y;
-    float sprX = style[6] * scale.x, sprY = style[7] * scale.y;
-    float a2 = spr->colour.w * spr->colour.w;
-    CVec4 shadow;
-    shadow.x = style[0];
-    shadow.y = style[1];
-    shadow.z = style[2];
-    shadow.w = style[3] * a2;
+    CVec2 scale = spr->size * CVec2(g_bf3F8, g_bf3FC);
+    CVec2 off = *(const CVec2 *)&style[4] * scale;
+    CVec2 sprd = *(const CVec2 *)&style[6] * scale;
+    CVec4 shadow = *(const CVec4 *)style;
+    CVec2 zero(0.0f, 0.0f);
     CVec4 black;
     black.x = 0.0f;
     black.y = 0.0f;
     black.z = 0.0f;
-    black.w = a2;
+    black.w = spr->colour.w * spr->colour.w;
+    shadow.w = shadow.w * black.w;
     Set2DTexture((C2DTexture *)g_font->texture);
     int n = BoostGlowLayout((SBoostMsg *const *)ctx, &spr->pos, &scale);
-    CVec2 o;
-    for (int k = 0; k < 2; k++) {
-        float b = k ? -sprX : sprX;
-        o.x = offX + b;  o.y = offY + sprY;
-        Draw2DRects((const C2DColour *)&shadow, &o, g_2dCorners, n, g_2dUVs);
-        o.x = offX - b;  o.y = offY - sprY;
-        Draw2DRects((const C2DColour *)&shadow, &o, g_2dCorners, n, g_2dUVs);
-    }
-    for (int k = 0; k < 2; k++) {
-        float b = k ? -sprX : sprX;
-        o.x = b;  o.y = sprY;
-        Draw2DRects((const C2DColour *)&black, &o, g_2dCorners, n, g_2dUVs);
-        o.x = -b;  o.y = -sprY;
-        Draw2DRects((const C2DColour *)&black, &o, g_2dCorners, n, g_2dUVs);
-    }
-    CVec4 cHi = g_hudManager.textColour * spr->colour;
-    CVec4 cLo = g_hudManager.colourLo * spr->colour;
+    // four shadow copies at off +- sprd, then four black ones at +- sprd (sprd.x flipped after each pass)
+    int k = 2;
+    do {
+        CVec2 o1 = sprd + off;
+        Draw2DRects((const C2DColour *)&shadow, &o1, g_2dCorners, n, g_2dUVs);
+        CVec2 o2 = off - sprd;
+        Draw2DRects((const C2DColour *)&shadow, &o2, g_2dCorners, n, g_2dUVs);
+        sprd.x = 0.0f - sprd.x;
+    } while (--k);
+    k = 2;
+    do {
+        Draw2DRects((const C2DColour *)&black, &sprd, g_2dCorners, n, g_2dUVs);
+        CVec2 o3 = zero - sprd;
+        Draw2DRects((const C2DColour *)&black, &o3, g_2dCorners, n, g_2dUVs);
+        sprd.x = 0.0f - sprd.x;
+    } while (--k);
+    CVec4 cHi = spr->colour * g_hudManager.textColour;
+    CVec4 cLo = spr->colour * g_hudManager.colourLo;
     const float *lastX1 = &g_2dCorners[2 * n - 1].x;
     float x0 = g_2dCorners[0].x;
     float span = *lastX1 - x0;
     float xs = x0 - span * 0.001f;
     float inv = 1.0f / (span + 0.002f);
-    CVec2 zero(0.0f, 0.0f);
+    const CVec2 *c = g_2dCorners;
+    const CVec2 *u = g_2dUVs;
     for (int i = 0; i < n; i++) {
-        const CVec2 *c = &g_2dCorners[2 * i];
-        const CVec2 *u = &g_2dUVs[2 * i];
         CVec2 pts[4], uvs[4];
         CVec4 cols[4];
-        pts[0].x = c[0].x;  pts[0].y = c[0].y;
-        pts[1].x = c[1].x;  pts[1].y = c[0].y;
-        pts[2].x = c[0].x;  pts[2].y = c[1].y;
-        pts[3].x = c[1].x;  pts[3].y = c[1].y;
-        uvs[0].x = u[0].x;  uvs[0].y = u[0].y;
-        uvs[1].x = u[1].x;  uvs[1].y = u[0].y;
-        uvs[2].x = u[0].x;  uvs[2].y = u[1].y;
-        uvs[3].x = u[1].x;  uvs[3].y = u[1].y;
-        float t0 = (c[0].x - xs) * inv;
-        float t1 = (c[1].x - xs) * inv;
-        cols[0] = MvpLerp4(cHi, cLo, t0);
-        cols[1] = MvpLerp4(cHi, cLo, t1);
-        cols[2] = cols[0];
-        cols[3] = cols[1];
+        pts[0] = *c++;
+        pts[3] = *c++;
+        uvs[0] = *u++;
+        uvs[3] = *u++;
+        pts[1].x = pts[3].x;  pts[1].y = pts[0].y;
+        pts[2].x = pts[0].x;  pts[2].y = pts[3].y;
+        uvs[1].x = uvs[3].x;  uvs[1].y = uvs[0].y;
+        uvs[2].x = uvs[0].x;  uvs[2].y = uvs[3].y;
+        cols[0] = Lerp(cHi, cLo, (pts[0].x - xs) * inv);
+        cols[2].v = cols[0].v;
+        cols[1] = Lerp(cHi, cLo, (pts[3].x - xs) * inv);
+        cols[3].v = cols[1].v;
         Draw2DColouredVerts(&zero, pts, 4, uvs, cols);
     }
     if (msg->level > 0 || msg->m_24 > 0.0f) {

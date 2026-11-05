@@ -12102,4 +12102,78 @@ g_screenMgr, g_widgetMgr, g_menuFlow, g_vehicleAudioMgr, g_tagsHidden; all MVP g
 - **Stand-in fix.** race_001.timer.cpp's CFlowTimer::Progress 0x15D730 stand-in took this in EAX (game ECX);
   the real body (switch on mode, owner clock inline) gives the game's convention (SAME). race_001 stays 30/41.
 
+## esc471: hidden draft bodies that cost a neighbour: a callee stand-in's register, and which param holds EAX (2026-11-05)
+
+Work on the esc469 list (report build/reports/esc471.txt). Every test: the TU built with `/DB3_FINAL_DRAFTS`
+(build/agent_esc471/t.py, esc469's script with a `--tag`).
+
+- **A draft's `this` in the wrong callee-saved register can be a CALLEE stand-in's fault.** Func_1659A0 0x1659A0
+  (race_001) took `this` in EBX (game ESI), so Update 0x165940 (which keeps `this` where 0x1659A0 wants it) lost
+  its MATCH (29). The harness conv lines showed one more DIFF: the CShotTree::Cast 0x1AFC90 stand-in
+  (race_001.timer.cpp) took its own `this` in ESI where the game's takes EDI. 0x1659A0 loads `s->m_tree`
+  straight into Cast's register, so a Cast that wants ESI pushed 0x1659A0's `this` out of ESI. Rewriting the
+  stand-in in cameratuning.drv.cpp's form (a second value `k` read before and used after the opaque calls, so
+  two callee-saved registers are live and `this` lands in EDI) made Cast SAME, 0x1659A0 SAME (ESI), Update
+  MATCH; 0x1659A0 234 -> 163 and 0x1662A0 (91) both built everywhere, stand-ins removed, race_001 30/41.
+  Rule: when a hidden body costs a neighbour through its own register homes, read the `conv callee` lines of
+  the body's callees before touching the body: a DIFF(regs) callee whose register param is loaded from a value
+  the body also homes is the first suspect.
+- **`conv ... SAME` counts registers, not which parameter is in them.** SlamImpl 0x1989A0 (score) and
+  SFxHitCar::Func_187E40 0x187E40 (corona) both show `SAME regs[eax] stack[+4,+8(,+c)]`, yet the callers lose
+  their MATCH: the game passes `mine` / `this` in EAX, ours passes `other` / the table pointer `fxArg` in EAX
+  and pushes the game's register param. The caller diff shows it (RegisterNetworkSlam 0x197680: ours loads the
+  `other` car into EAX last; HitSound 0x186BB0: `mov eax, 0x60DFD0` instead of `mov eax, edi`). Check the
+  caller's call set-up, not only the conv line. Neither was fixed here (both bodies need the param the game
+  passes in EAX to win over the other: p574's notes already list the pins that go all-stack).
+- **PlaceAt 0x162A90: pos goes to the stack because it is live across the ToMatrix call.** Replacing
+  `m = p->m_pose.ToMatrix()` by a plain copy (diagnostic only) gave pos a register (ours `regs[ecx edx]`); with
+  the call, ours keeps pos on the stack and loads it into EDI after the call, where the game receives it in ECX
+  and copies it to EDI before the call. What makes the game's body keep it is still open (esc127's open
+  "aligned body re-homes one register param" case).
+- **FindFreeRoadNode 0x18E2F0 changes when 0x18C940's two calls to it exist.** Bisect in the drafts build:
+  with both calls replaced by byte reads, IsRacerIdFree 0x18E2A0 stays MATCH and FindFreeRoadNode is back to 27;
+  with them it is 93 (it spills `s` and keeps nextNode in BX; the game keeps `s` in EBX and passes it as
+  IsRacerIdFree's EBX id, nextNode in a stack slot) and IsRacerIdFree's id goes to the stack. Ruled out: the
+  driver's direct IsRacerIdFree call, out pointers into `self` (static locals instead), the driver's extra
+  FindFreeCalls sites (3 -> 1 harness sites), `int` vs `(unsigned short)` node. So the extra CALLERS change the
+  callee's own body (an R7 exception worth a lab); open.
+- **0x187E40 vector copies**: `CVec4 A; A.v = ((const CVec4 *)(car + 0x160))->v;` for the five member copies
+  gives the game's movaps: 1284 -> 1144 (drafts build), conv unchanged.
+
+## esc470: HUD text draw callbacks in CVec2 operator form, inline CosV, render_007 vector-ctor pin
+
+Three large MVP drafts of HUD text callbacks were scalar code where the game is CVec2/CVec4 operator code
+(the esc451/esc467 form). Rewriting each from the disassembly cut it by a third; no MATCH changed (3333).
+
+- **PromptDrawA 0x5AC20 (game_010) 1461 -> 937.** `far2 = CVec2(ex, ey) * 2.777778f`; the type-1 rotation
+  as one expression per point, `CVec2(c, b) * v.x + CVec2(a, c) * v.y`, for the glyph corners (the game's
+  loop is 4x unrolled: ours became so once the body was the operator expression), the centre
+  (`pos = h + spr->pos - rot(h)`, `h = spr->size * 0.5f`), dir/span and both shadow offsets. The game
+  computes the `(a, c) * v.y` product FIRST: a member `operator+` evaluates its argument before its object,
+  so the first-computed term is written on the RIGHT (`(a,c)*y + (c,b)*x` scored 956, swapped 937). black =
+  `_mm_setzero_ps()` + `.w`, `halfBlack = black * 0.5f` (the `movss [t]; lea; shufps; mulps` of
+  operator*(float)). Game `comiss K, x; jae skip` after maths.h Abs = `!(Abs(x) <= K)` (ours had
+  `Abs(x) > K`: `comiss x, K; jbe`). Per-arm `(float)m_12 * (1/255)` in each call's argument list.
+- **PromptDrawB 0x5B670 (game_010) 1779 -> 892.** Same prologue; the four wobble cosines are a CVec4 of
+  angles through radialblur.h's CosV (0x45910) expanded: per lane `movss [arg],xmm; fld [arg]; fcos;
+  fstp [r]` = maths.h's asm `Cos()`. With `cosf()` (the /Oi intrinsic) the compiler fed the angle sums
+  straight into x87 (`fld; fmul; faddp` for half the lanes); with the asm Cos all angle maths stays SSE as
+  in the game (structure then aligns row for row; the score is stack slots). Also: minss/maxss through
+  slots = maths.h MinF/MaxF, the time value re-read from the view at every use, `CVec2 d = *p - c` with
+  the normalised components as scalars (the game keeps them in XMM2/XMM4, no round trip) but
+  `CVec2 s = wh * g; *p = CVec2(s.x * nx + c.x, ..)` for the bulge, `do { } while (--j)` over 4 vertices
+  with `p += 2` per quad, and the style tests with the `!= 0` arm first (the game places the style-0
+  strip after the fade arm).
+- **DrawBoostGlow 0x4B4D0 (render/C_vt_003AB368) 1333 -> 973.** `scale = size * CVec2(g3F8, g3FC)`,
+  `off/sprd = *(const CVec2 *)&style[4] * scale`; the eight shadow copies are two `int k = 2; do { .. }
+  while (--k);` loops that flip `sprd.x = 0.0f - sprd.x` in place (game `xorps; subss [slot]`, not a
+  unary minus: that is `xorps` with a sign mask), the black pass drawing at `&sprd` itself and at
+  `zero - sprd`; the glyph loop walks corner/uv pointers (`pts[0] = *c++; pts[3] = *c++;`) and colours
+  with vec4.h's asm Lerp copied into cols[0] (int moves) and cols[2] (`.v`, movaps).
+- **render_007 CStreak::DrawList 0x34130**: the conv verdict's only DIFF was `??_H` (vector constructor
+  iterator) with count/ptr in EAX/ECX: the RULES.md line-343 fix (a `.vctor.nogl.cpp` native caller,
+  harness/render/render_007.vctor.nogl.cpp) gives stdcall and the verdict agrees (1636 -> 1645, two more
+  pushes, the right form). Tried and reverted: per-case q/v/look locals (1712), case 5's x87 `k` written
+  in the argument (1655, stays SSE).
+
 
