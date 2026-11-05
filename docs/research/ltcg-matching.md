@@ -12970,3 +12970,39 @@ convention of every out-of-line CVec4 compound-operator copy in every harness bu
 3. render_006's `D3D_DestroyResource(void *)` is now `D3DResource *` like render2d_006 and radialblur (esc491's one
    declaration per symbol; cast at the call): no score change.
 
+## esc494: a naked asm stand-in hides an XMM clobber; IsRacerIdFree re-homes under any aligned ancestor (2026-11-06)
+
+Report build/reports/esc494.txt; scratch build/agent_esc494/ (t.py: TU build with/without /DB3_FINAL_DRAFTS and
+repeatable `--def`; sc.py: per-function scores from a `--show` output; dlldis.py: disassemble a harness case.dll
+function by map name).
+
+1. **SetItem 0xEF600 un-guarded (built everywhere), 552 -> 455, SetItemOn 0xF0CB0 / SetSeparatorOn 0xF0CF0 MATCH.**
+   The last convention difference (x in XMM6, game XMM5) came from the harness's naked `_stricmp`
+   (C_vt_003AB4C8.callees.cpp), which the real CTexDict::Find 0x2DDF0 calls. A naked asm body that writes no XMM
+   register is XMM-preserving to LTCG, so Find counted as XMM-preserving and SetItem's allocator could keep its
+   floats in other registers around the four Find calls (xmmclobber.py: Find game=ALL, ours eax/ecx/edx). The game's
+   Find calls the non-LTCG CRT `_stricmp`, which clobbers every XMM. Adding `xorps xmm0..xmm7` to the naked
+   stand-in: conv SAME (x XMM5), the cross-jumped SetupText tail and the hoisted 0.5 went with it. Rule: a naked
+   asm stand-in for a non-LTCG library function (CRT, d3d8 non-ltcg) must clobber XMM0-7 (and ECX/EDX), or it
+   makes every LTCG function that calls it look XMM-preserving; xmmclobber.py shows it as FEWER on the
+   LTCG caller of the stand-in.
+2. **0x18C940 / IsRacerIdFree 0x18E2A0 (still guarded): the trigger is the aligned ancestor, not 0x18C940.** In the
+   plain build (0x18C940 a stand-in) one driver helper with an escaping CVec4 local (`and esp,-16`) that calls
+   FindFreeRoadNode 0x18E2F0 reproduces the drafts failure exactly: IsRacerIdFree 28 (id re-homed, `push ebx;
+   mov ebx,[esp+8]`, ret 8), FindFreeRoadNode 27 -> 93. The same through an intermediate stdcall helper with 4 or
+   with 5 stack args (opposite entry parity) gives the same 28/93, so it is not push parity. In the game the chain
+   Slot4 0x18C820 (realign16) -> 0x18C940 -> 0x18E2F0 -> 0x18E2A0 is aligned too and the id stays in EBX. So the
+   0x18C940 body is innocent (its calls only put FindFreeRoadNode under Slot4's aligned frame); esc471/esc481's
+   bisects on its body could not find anything. Also found: the real Func_18E3E0 0x18E3E0 body makes 0x18C940
+   pad its frame (ours `push ecx` = 4 bytes of locals, with `found` as a stack byte `sub esp,0xc` with an unused
+   bottom slot; the game `sub esp,8`; with the two 0x18E3E0 calls removed ours is `sub esp,8` as the game), so
+   our 0x18E3E0 counts as an 8-aligned (NEED) callee where the game's is called misaligned (alignscan: 18e3e0:m).
+   Fixing that alone does not bring IsRacerIdFree back. Next step: a mini case (esc456 style) with
+   IsRacerIdFree + FindFreeRoadNode under a CVec4 caller, varying IsRacerIdFree's own frame/locals: the
+   re-home is decided in IsRacerIdFree's compile, R7d's open "full condition".
+3. **0x187E40 (still guarded, not bisected: budget).** The drafts build (1006, HitSound 0x186BB0 9) shows every
+   0x187E40 callee convention SAME: VelocityAt (EAX/ECX), FxPlacePos (car=EDI, pos=ESI, ret slot on the stack:
+   ours `mov edi,ebx` before the call where the game's car already lives in EDI), FxBurst182CB0, TransformPoint
+   0x13CA0 (cdecl, asm). So the esc471 callee-register lever does not apply; ours homes this=EBX, f=ESI,
+   tbl=EAX->EDI against the game's this=EAX->EDI, fx=[ebp+8]->EBX, surf=ESI.
+

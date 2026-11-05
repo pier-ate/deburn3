@@ -1,0 +1,60 @@
+esc494 report: hidden B3_MVP || B3_FINAL_DRAFTS bodies that cost a neighbour's MATCH
+
+body | neighbour | result | scores
+0xEF600 SetItem (src/frontend/widgets/C_vt_003AB4C8.cpp) | SetItemOn 0xF0CB0, SetSeparatorOn 0xF0CF0 | UN-GUARDED (built everywhere; driver stand-in removed). Both neighbours MATCH in the plain build; conv SAME (x in XMM5) | SetItem 552 (drafts, esc487) -> 455; TU 8/12 before and after (progress.py rebuilt it, no ERROR, no MATCH lost)
+0x18C940 Func_18C940 (src/vehicle/vehiclemodel.cpp) | IsRacerIdFree 0x18E2A0 | STILL GUARDED; the trigger is now known (see below), the fix isn't | drafts: 0x18C940 107, FindFreeRoadNode 0x18E2F0 93, IsRacerIdFree 28 (unchanged; all experiments reverted)
+0x187E40 SFxHitCar::Func_187E40 (src/physics/corona.cpp) | HitSound 0x186BB0 | STILL GUARDED, not bisected (out of budget) | drafts: 1006, HitSound 9 (unchanged)
+
+Diagnoses
+1. SetItem: the harness's naked `_stricmp` (harness/frontend/widgets/C_vt_003AB4C8.callees.cpp), which the real
+   CTexDict::Find 0x2DDF0 calls, wrote no XMM register. So LTCG took Find to preserve every XMM register, and
+   SetItem's allocator rotated x / xr / 0.5 into XMM6 / XMM4 / XMM5 (game: XMM5 / XMM6 / XMM4). That also gave the
+   hoisted 0.5 and the cross-jumped SetupText calls. The game's Find calls the non-LTCG CRT _stricmp, which
+   clobbers every XMM (xmmclobber.py on 0xEF600: Find game=ALL, ours eax/ecx/edx). I added `xorps xmm0..xmm7` to the
+   naked stand-in. With that the conv is SAME and both neighbours MATCH, in the drafts build and in the plain build.
+   esc69's "x is XMM5 in the final link" fits: the real CRT is used there.
+2. 0x18C940: in the PLAIN build (0x18C940 still a stand-in), one driver helper with an escaping CVec4 local
+   (`and esp,-16`) that calls FindFreeRoadNode reproduces the failure exactly: IsRacerIdFree 28 (`push ebx;
+   mov ebx,[esp+8]`, ret 8) and FindFreeRoadNode 27 -> 93. Calling through an intermediate stdcall helper with 4 or
+   5 stack args (opposite entry parities) gives the same 28/93. So 0x18C940's body plays no part: its calls only put
+   FindFreeRoadNode under Slot4 0x18C820's realign16 frame, and any aligned ancestor makes IsRacerIdFree re-home its
+   EBX id. In the game the same aligned chain keeps the id in EBX (the R7d "full condition", still open).
+   Also ruled out in the drafts build: 0x18C940's frame. The real Func_18E3E0 0x18E3E0 body makes ours pad
+   (`push ecx`; with `found` volatile it is `sub esp,0xc` with an unused slot; the game has `sub esp,8`). With
+   the 18E3E0 calls removed (diagnostic only) ours is `sub esp,8` like the game, and IsRacerIdFree is still 28,
+   also with the driver's FindFreeRoadNode and IsRacerIdFree calls removed. So our 18E3E0 counts as an 8-aligned
+   callee where the game calls it misaligned (alignscan 18e3e0:m). That is a second difference, but not the cost.
+   Next step: an esc456-style mini case with IsRacerIdFree + FindFreeRoadNode under a CVec4 caller, varying
+   IsRacerIdFree's own frame and locals.
+3. 0x187E40: every callee convention is SAME in the drafts build: VelocityAt, FxPlacePos (car=EDI, pos=ESI; ours
+   `mov edi,ebx` first), FxBurst182CB0, and TransformPoint 0x13CA0. So the esc471 callee lever does not apply.
+   Ours homes this=EBX ([ebp+8]), f=ESI ([ebp+0xC]), tbl=EAX->EDI; the game homes this=EAX->EDI, fx=[ebp+8]->EBX,
+   surf=ESI. The truncation bisect of esc479 is still the next step.
+
+Behaviour check (hidden bodies vs disassembly)
+- 0x18C940: both arms of the flags test call Func_18E3E0(self). The game does the same (0x18CA42 and 0x18CA54 both
+  push self = [esp+0x14] after the pops). No bug.
+- SetItem: nothing new found in the part I compared (head up to 0xEF71C, XMM uses to 0xEF935). IntToWStr 0x1B2EF0
+  conv DIFF in this harness (game buf=EAX + ECX + 2 pushes, ours ECX + 3 pushes): a harness-context difference of
+  the string_001 body, not a behaviour difference.
+- 0x187E40: not re-checked beyond esc479.
+
+New rules (docs/RULES.md bullet esc494; ltcg-matching.md section "esc494")
+- A naked asm stand-in for a non-LTCG library function must clobber XMM0-7 (and ECX/EDX). Writing no XMM makes
+  every LTCG caller XMM-preserving and moves a float param one register (SetItem).
+- IsRacerIdFree 0x18E2A0 re-homes its EBX id under any aligned ancestor of FindFreeRoadNode, whatever the parity.
+  Reproduce it in the plain build with one CVec4 driver helper; 0x18C940's body is not the cause.
+
+Merge items
+- None in shared headers. Note for owners of other TUs that include the real CTexDict::Find with a naked
+  `_stricmp`: `grep -rn "_stricmp" harness`. Each such stand-in should clobber XMM0-7 the same way (each one needs
+  its own TU re-score; not done here).
+
+Split corrections: none.  symbols.csv rows: none (no new addresses).
+
+Files changed
+  src/frontend/widgets/C_vt_003AB4C8.cpp          (SetItem guard removed, comments)
+  harness/frontend/widgets/C_vt_003AB4C8.drv.cpp  (SetItem stand-in removed)
+  harness/frontend/widgets/C_vt_003AB4C8.callees.cpp (naked _stricmp clobbers XMM0-7)
+  docs/RULES.md (one esc494 bullet), docs/research/ltcg-matching.md (section esc494)
+  vehiclemodel.cpp / vehiclemodel.drv.cpp: edited for experiments, fully reverted (git diff empty).

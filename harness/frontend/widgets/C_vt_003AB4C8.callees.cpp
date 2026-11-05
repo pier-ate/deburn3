@@ -22,6 +22,14 @@ extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
         jne     again
     done:
         sbb     eax, eax
+        xorps   xmm0, xmm0
+        xorps   xmm1, xmm1
+        xorps   xmm2, xmm2
+        xorps   xmm3, xmm3
+        xorps   xmm4, xmm4
+        xorps   xmm5, xmm5
+        xorps   xmm6, xmm6
+        xorps   xmm7, xmm7
         ret
     }
 }

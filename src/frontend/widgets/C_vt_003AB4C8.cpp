@@ -437,7 +437,7 @@ void CB3VSelectComponent::Init()
 
 // ---------------------------------------------------------------------------------------------------
 // MVP drafts (mvploop11), written from the disassembly and build/decomp/frontend/widgets/C_vt_003AB4C8.c.
-// Slot0 0xEFF90 is harness-visible (p568); SetItem 0xEF600 stays B3_MVP (p564).
+// Slot0 0xEFF90 is harness-visible (p568); SetItem 0xEF600 too since esc494.
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "track/texdict.h"
@@ -457,7 +457,10 @@ extern const unsigned short g_feEllipsis[];  // 0x00398E18 L"\x2026"
 
 static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFade)[style]; }
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc64: in the final link too (its blob copy forced 119 callees standard)
+// esc494: built everywhere. The last XMM5/XMM6 difference came from the harness's naked _stricmp (inside the real
+// CTexDict::Find): it wrote no XMM register, so Find looked XMM-preserving and LTCG gave x another register; the
+// game's Find calls the non-LTCG CRT _stricmp and clobbers all XMMs. With the stand-in clobbering XMM0-7: conv
+// SAME (x XMM5), SetItemOn/SetSeparatorOn MATCH, 552 -> 455.
 // esc487 (drafts build): the real SetupText/WStrCopy/IntToWStr/CTexDict::Find bodies in the harness
 // (C_vt_003AB4C8.callees.cpp; they were opaque cdecl calls that clobber every XMM, so x went to the stack) plus
 // CONV_STACK_THIS/CONV_STACK_ASM(item/value): conv now this/item/value on the stack, ret 0xC as the game, x in
@@ -588,7 +591,6 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         m_lists[2][item] = 0;
     }
 }
-#endif // B3_MVP (SetItem)
 
 // Places the value column of item i at x (value box, value text, volume level), as Slot0 does in every
 // phase; `arrows` re-places the selection arrows for the selected item (phases 2-4).

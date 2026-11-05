@@ -37,24 +37,7 @@ CFeWidget *g_feWidgets;
 void *volatile g_esc4C8[] = { g_fe_572104, &g_fe_572034, &g_fe_572070, g_feCameraTarget, &g_feFade,
                               &g_feNextLayer, &g_feWidgets, &g_font, &g_fontSmall, &g_fe_408A28 };
 
-// 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC (esc69: the int form; the bool
-// form is a forceinline forwarder in the header).
-#ifndef B3_FINAL_DRAFTS
-void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
-{
-    CONV_STACK_THIS();
-    CONV_STACK(item);
-    CONV_STACK(on);
-    CVec2 al(5.0f, 6.0f);               // the game's SetItem holds an 8-aligned local
-    g_psink[3] = &al;
-    g_fsink[0] = scale;
-    g_sink[0] = item;
-    XmmBusy5();
-    g_fsink[1] = scale;
-    g_sink[1] = on;
-    g_clob();
-}
-#endif
+// 0xEF600 SetItem: the real body is built from the src TU since esc494 (the stand-in is gone).
 // 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
