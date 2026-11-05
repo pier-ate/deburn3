@@ -34,7 +34,25 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);
 
-// FUNCTION: 0x0008bd20 BoardShow (NONMATCHING draft: frame (and esp,-16; sub esp,0x24) matches; the game hoists the template loads (esi/edi/xmm1-3) and copies the record in a different order, the cell constants are stored in a different order, and the three CVec2 temporaries behind Func_ECB60's pointers are guessed; tried: split names for the row fields (g_fe_56C880/84/98) to stop store forwarding, flat SFeStep stride)
+// The record as BoardShow copies it (esc472): the game moves +0x10..+0x1C, +0x30/+0x34 and +0x44..+0x4C as
+// dwords reloaded per row and keeps only +0x38/+0x3C (ESI/EDI), +0x40 (XMM1, a float here) and the two vectors in
+// registers across the loop; with CFeTextRecord's float fields our build hoisted every float into XMM4-7.
+struct SBoardRecordBits
+{
+    CVec4 m_00;
+    int   m_10, m_14, m_18, m_1c;
+    CVec4 m_20;
+    int   m_30, m_34, m_38, m_3c;
+    float m_40;
+    int   m_44, m_48, m_4c;
+};
+
+// FUNCTION: 0x0008bd20 BoardShow (NONMATCHING draft: frame (and esp,-16; sub esp,0x24) matches; the game hoists the template loads (esi/edi/xmm1-3) and copies the record in a different order, the cell constants are stored in a different order, and the three CVec2 temporaries behind Func_ECB60's pointers are guessed; tried: split names for the row fields (g_fe_56C880/84/98) to stop store forwarding, flat SFeStep stride.
+// esc472: 241 -> 86: the record copy through SBoardRecordBits (dword fields, float +0x40, CVec4 operator= for the vectors,
+// game emission order), the row's +0x30 pair as a CVec2 local declared inside the loop (hoisted after the guard),
+// g_fe_467760[0][row] direct stores, the corner values as float locals feeding CVec2 temporaries, cell 13 b before a.
+// Left: every temp/zero-pair slot is 8 lower than the game's (an 8-byte object below them in the game's frame), the loop
+// hoists m_38/m_3c/m_4c into EBX/EDI/ESI (game: m_3c ESI, m_38 EDI, EBX temp) and 5.0 loads before 120/140)
 // Lays the results board out: the grid constants, one record per row copied from the template (rows
 // 3 and 4 get their title text, the others none) with the row's cell callbacks, then the screen's
 // two corner points and the board widget's set-up.
@@ -51,25 +69,27 @@ void __stdcall BoardShow(C_vt_003ABF04 *screen)
     g_fe_467980[10].a = 0.0f;
     g_fe_467980[11].a = 5.0f;
     g_fe_467980[12].a = 5.0f;
-    g_fe_467980[13].a = 5.0f;
     g_fe_467980[13].b = 80.0f;
-    float zero = 0.0f;
+    g_fe_467980[13].a = 5.0f;
     for (int row = 2; row < RawAt<int>(g_fe_56D810, 12); row++) {
+        CVec2 zeroPair(0.0f, 0.0f);     // copied into the row's +0x30 through two dword moves (hoisted into the preheader)
         CFeTextRecord *rec = &g_fe_56C850[row];
-        rec->m_10 = g_fe_56D850.m_10;
-        rec->m_14 = g_fe_56D850.m_14;
-        rec->m_18 = g_fe_56D850.m_18;
-        rec->m_1c = g_fe_56D850.m_1c;
-        rec->m_34 = g_fe_56D850.m_34;
-        rec->m_44 = g_fe_56D850.m_44;
-        rec->m_text = g_fe_56D850.m_text;
-        rec->m_00 = g_fe_56D850.m_00;
-        rec->m_20 = g_fe_56D850.m_20;
-        rec->m_30 = g_fe_56D850.m_30;
-        rec->m_38 = g_fe_56D850.m_38;
-        rec->m_3c = g_fe_56D850.m_3c;
-        rec->m_40 = g_fe_56D850.m_40;
-        rec->m_4c = g_fe_56D850.m_4c;
+        SBoardRecordBits *dst = (SBoardRecordBits *)rec;
+        const SBoardRecordBits *src = (const SBoardRecordBits *)&g_fe_56D850;
+        dst->m_10 = src->m_10;
+        dst->m_14 = src->m_14;
+        dst->m_18 = src->m_18;
+        dst->m_1c = src->m_1c;
+        dst->m_00 = src->m_00;
+        dst->m_20 = src->m_20;
+        dst->m_30 = src->m_30;
+        dst->m_34 = src->m_34;
+        dst->m_44 = src->m_44;
+        dst->m_48 = src->m_48;
+        dst->m_38 = src->m_38;
+        dst->m_3c = src->m_3c;
+        dst->m_40 = src->m_40;
+        dst->m_4c = src->m_4c;
         // The game reaches these fields through other names (no store forwarding with the copy above).
         if (row == 3)
             g_fe_56C988 = (const char *)g_textBank->strings[0xB9C / 4];
@@ -77,21 +97,25 @@ void __stdcall BoardShow(C_vt_003ABF04 *screen)
             g_fe_56C9D8 = (const char *)g_textBank->strings[0xBAC / 4];
         else
             *(const char **)(g_fe_56C898 + row * 0x50) = 0;
-        *(float *)(g_fe_56C880 + row * 0x50) = zero;
-        *(float *)(g_fe_56C884 + row * 0x50) = zero;
+        *(CVec2 *)(g_fe_56C880 + row * 0x50) = zeroPair;
         if (*(const char **)(g_fe_56C898 + row * 0x50)) {
-            SFeStep *step = &((SFeStep *)g_fe_467760)[row];
-            step->a = (int)DrawFeCellFitA;
-            step->c = (int)rec;
-            step->b = (int)FeDrawCellTextA;
+            g_fe_467760[0][row].a = (int)DrawFeCellFitA;
+            g_fe_467760[0][row].c = (int)rec;
+            g_fe_467760[0][row].b = (int)FeDrawCellTextA;
         }
     }
-    CVec2 corner0(g_fe_56E008, g_fe_56DFA0);
+    // The game builds each screen point as a CVec2 temporary (int copy-out) and the three Func_ECB60 points again
+    // from the same four values (XMM1-4 loaded once).
+    float x0 = g_fe_56E008;
+    float y0 = g_fe_56DFA0;
+    float x2 = g_fe_56DDE4;
+    float y2 = g_fe_56E000;
+    CVec2 corner2(x2, y2);
     CVec2 corner1(0.0f, 0.0f);
-    CVec2 corner2(g_fe_56DDE4, g_fe_56E000);
-    RawAt<CVec2>(screen, 8) = corner0;
-    RawAt<CVec2>(screen, 0x10) = corner1;
-    RawAt<CVec2>(screen, 0x18) = corner2;
+    CVec2 corner0(x0, y0);
+    RawAt<CVec2>(screen, 8) = CVec2(x0, y0);
+    RawAt<CVec2>(screen, 0x10) = CVec2(0.0f, 0.0f);
+    RawAt<CVec2>(screen, 0x18) = CVec2(x2, y2);
     g_widgetMgr.m_w49D0.Func_ECB60(0, &corner2, &corner1, &corner0, false, g_fe_56D810, g_fe_467738);
     g_widgetMgr.m_w49D0.Func_ED6C0();
     SBoardFlag on;

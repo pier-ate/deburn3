@@ -12211,4 +12211,30 @@ Offline front-end set-up functions (0 MATCH change, tree stays 3333).
   `sete` bool (355/359). `m_30 = 1.0f; m_34 = 0.5f` stored through `movss [t]; mov r,[t]` copy-outs =
   `*(CVec2 *)&m_30 = CVec2(1.0f, 0.5f)` (esc451).
 
+## esc472: dword-typed record copies in loops, offline front-end leftovers (2026-11-05)
+
+- **Which fields a loop hoists tells their copy type.** BoardShow 0x8BD20 copies a 0x50-byte
+  CFeTextRecord template into each board row. The game reloads +0x10..+0x1C, +0x30/+0x34 and
+  +0x44..+0x4C every iteration through EBX and hoists only +0x38/+0x3C (ESI/EDI), +0x40 (XMM1) and
+  the two vectors (XMM2/XMM3 movaps). With CFeTextRecord's float fields our build hoisted every float
+  into XMM4-7. A local view struct (`SBoardRecordBits`: int fields, float +0x40, CVec4 vectors)
+  copied in the game's emission order gives the game's split; CVec4 `operator=` (returns by value)
+  keeps the `and esp,-16` frame, `.v = .v` loses it. 241 -> 223 (view) -> 166 (operator=) -> 153
+  (order) -> 139 (`g_fe_467760[0][row].a` direct stores: absolute base per store, not a pointer local)
+  -> 91 (the corner points as four float locals feeding CVec2 temporaries: the game loads the four
+  globals once into XMM1-4 and builds both the screen copies and Func_ECB60's points from them) -> 86.
+  The row's +0x30 pair: a `CVec2 zeroPair(0,0)` declared inside the loop body lands after the loop
+  guard like the game's (declared before the loop it is stored before the `jle`).
+- **CExtrasSlide::Show 0x82350 (202 -> 143).** Behaviour fix: the game clears this+8 before the goal
+  group loop (`mov [ebx+8],esi` at 0x82607); the goal scan is a pointer loop with `break`. Left: the
+  game passes `this` in EAX and copies it to EBX after the constant stores, ours gets it EBX-direct
+  (conv verdict DIFF). Calling Show from a noinline driver helper with an escaping CVec4 put `this` on
+  the stack instead (esc456), and a float-struct colour array (not 16-aligned) dropped the `and
+  esp,-16` to -8: the game's colours are 16-aligned (A-0x40 after three late pushes).
+- **0xCF2E0 key press (behaviour fix, 243 -> 286).** The game has `push k; call CFA90; <shift test>`
+  once per key arm (the 0x20 arm cross-jumps into the default arm's call): the key is typed first,
+  then a one-shot shift is dropped. The draft dropped the shift first (key typed unshifted). The
+  wrong single-call form scored better. A bool `CFeIdPair::Is` (its only caller tests AL) costs
+  0xCD7D0's MATCH (6); an `int zero` local for the game's EBX zero folds away.
+
 

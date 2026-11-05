@@ -121,8 +121,9 @@ inline void CExtrasList::Close() { ExtrasListOpen(this); }
 struct CExtrasSlide
 {
     void *vptr;                         // +0x00
-    int   m_movie;                      // +0x04
-    char  pad08[8];
+    int   m_movie;                      // +0x04 (Show runs its goal-group loop index through it)
+    int   m_08;                         // +0x08 (Show clears it before the group loop, esc472)
+    char  pad0C[4];
     bool  Show();                       // 0x00082350 (this=EAX; returns true, p458_fe: was void)
 };
 inline CExtrasSlide &ExtrasSlide() { return *(CExtrasSlide *)&g_screenMgr.m_s1068; }

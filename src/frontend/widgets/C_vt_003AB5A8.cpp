@@ -794,12 +794,28 @@ void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char shifted, bool symbo
         Raw<const UTF16 *>(0x2868) = g_textBank->strings[0x277];
 }
 
-// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX))
+// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX).
+// esc472: behaviour fix: the game calls CFA90 (types the key) FIRST and only then drops a one-shot shift (one call +
+// shift test per key arm, the 0x20 arm cross-jumping into the default arm's call); the draft dropped the shift before
+// typing. Score 243 -> 286 with the fix (the single-call form scored better only because it was wrong). Left: the game's
+// EBX zero (an `int zero` local folds away: 286), Is() tested as AL (a bool Is costs 0xCD7D0 its MATCH: 6), slots of the
+// three saved flags)
 // A key cell (type = key group, index = key in it) was pressed on the on-screen keyboard.
 // Shift/caps cells toggle the modifier flags, the special cells edit the shown text, any other
 // cell types its character (CFA90); the modifier/key caption cells are rebuilt when the flags
 // changed and the cursor cell is redrawn. this=EAX; `type` and `index` are the two words of a
 // CFeIdPair passed by value (the pair's address is taken for Is()).
+// After a typed key: a one-shot shift (not caps lock: m_1A) is dropped and the shift cells redrawn.
+static __forceinline void DropOneShotShift(CB3OnScreenKeyboardComponent *kb)
+{
+    if (!kb->m_1A) {
+        if (kb->m_18) {
+            kb->m_18 = false;
+            kb->Func_CF0D0(false, g_fePageIds[0].type, g_fePageIds[0].index);
+        }
+    }
+}
+
 void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
 {
     const CFeIdPair *page = (const CFeIdPair *)&type;
@@ -831,23 +847,22 @@ void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
             Raw<float>(0x20) = 0.0f;
         }
     } else {
-        unsigned short key;
+        // The game types the key FIRST, then drops a one-shot shift (esc472 behaviour fix: the draft
+        // reset the shift and redrew the shift cells before typing, so the key came out unshifted).
+        // Each arm types and then drops the shift (the game repeats the shift test after each call).
         if (type == 3 && index >= 9 && index < 12) {
-            key = 8;
+            Func_CFA90(8);
+            DropOneShotShift(this);
         } else if (type == 4 && index >= 2 && index < 8) {
-            key = 0x20;
+            Func_CFA90(0x20);
+            DropOneShotShift(this);
         } else if (type == 4 && index >= 8 && index < 12) {
-            key = 0xA;
+            Func_CFA90(0xA);
+            DropOneShotShift(this);
         } else {
-            key = *Raw<UTF16 *>(0x30DC + (type * 15 + index) * 4);
+            Func_CFA90(*Raw<UTF16 *>(0x30DC + (type * 15 + index) * 4));
+            DropOneShotShift(this);
         }
-        if (!m_1A) {
-            if (m_18) {
-                m_18 = false;
-                Func_CF0D0(false, g_fePageIds[0].type, g_fePageIds[0].index);
-            }
-        }
-        Func_CFA90(key);
     }
     if (shiftState != (m_18 ^ m_19) || altState != m_1A || symState != m_1B)
         Func_CED80B(m_18 ^ m_19, m_1A, m_1B);

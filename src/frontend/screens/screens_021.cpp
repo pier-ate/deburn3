@@ -493,7 +493,14 @@ struct SGroupScreen : CScreen
 extern char g_fe_559F8C[];              // 0x00559F8C
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-// FUNCTION: 0x00082350 ?Show@CExtrasSlide@@ (NONMATCHING MVP draft: the call sequence, convention and loop match; the game's 60 constant stores to the local tables are scheduled differently (its xmm0..xmm2 hold 48/0.5/160 from the entry and the stores interleave with the loads) and its frame is 0xF4 (ours 0xF8, the four ints at F+4); tried: loop init (rolled), unrolled in table order, unrolled in the game's store order, CVec2 arrays with ctor temporaries (worse), reversed local declaration order, ids-first store order, CVec4 colour loop (all 202), goal pointer local (202), counting inner loop (232, worse); suspect: the game keeps this in EBX across the calls (push ebx after the constant loads) while ours pushes ESI/EDI at entry, so the loop/local homes differ; best score 202)
+// FUNCTION: 0x00082350 ?Show@CExtrasSlide@@ (NONMATCHING MVP draft: the call sequence, convention and loop match; the game's 60 constant stores to the local tables are scheduled differently (its xmm0..xmm2 hold 48/0.5/160 from the entry and the stores interleave with the loads) and its frame is 0xF4 (ours 0xF8, the four ints at F+4); tried: loop init (rolled), unrolled in table order, unrolled in the game's store order, CVec2 arrays with ctor temporaries (worse), reversed local declaration order, ids-first store order, CVec4 colour loop (all 202), goal pointer local (202), counting inner loop (232, worse); suspect: the game keeps this in EBX across the calls (push ebx after the constant loads) while ours pushes ESI/EDI at entry, so the loop/local homes differ; best score 202.
+// esc472: 202 -> 143: behaviour fix (the game clears this+8, m_08, before the group loop) and the goal scan written as the
+// game's pointer loop with `break` (edx = &met[i*5], ecx walks it, no `j < 5` re-test). Left: the conv verdict says
+// DIFF(regs): the game passes this in EAX and copies it to EBX after the constant stores (push ebx/esi/edi scheduled
+// late), ours takes this in EBX directly and pushes ESI/EDI at entry; SetHelp 0xCA090 also gets help on the stack (game
+// EBX). Tried: CVec4 colours -> plain float struct (112, but `and esp,-8`: the game's colours ARE 16-aligned at
+// A-0x40), CONV_ALIGN16_OBJ in the body (143) or in a call-free helper (112, -8 again), calling Show from a noinline
+// driver helper with an escaping CVec4 (this goes to the stack, ret 4: 125). Next: find why LTCG gives this EBX-direct here)
 // Opens the extras slide: resets the fade when the front end is on its previous screen, makes this
 // slide current, shows the background fader, the header, the goal group icons (dimmed for a group
 // with an open goal) and a blank help bar.
@@ -547,16 +554,18 @@ bool CExtrasSlide::Show()
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B2]);
     g_widgetMgr.m_w5B58.Setup(3, 0, 0, -1, 1, 1);
+    m_08 = 0;
     for (int i = 0; i < 4; i++) {
         m_movie = i;
-        int j = 0;
-        while (j < 5 && g_savedGoalMet[i * 5 + j])
-            j++;
-        if (j < 5) {
-            colours[i].x = 1.0f;
-            colours[i].y = 1.0f;
-            colours[i].z = 1.0f;
-            colours[i].w = 0.0f;
+        const bool *met = &g_savedGoalMet[i * 5];
+        for (int j = 0; j < 5; j++, met++) {
+            if (!*met) {
+                colours[i].x = 1.0f;
+                colours[i].y = 1.0f;
+                colours[i].z = 1.0f;
+                colours[i].w = 0.0f;
+                break;
+            }
         }
     }
     m_movie = 0;
