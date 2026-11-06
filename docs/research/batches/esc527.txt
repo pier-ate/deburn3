@@ -1,0 +1,56 @@
+esc527 report: near misses 46-50 (10 functions assigned, 10 attempted, 1 MATCH)
+
+va | status | score before -> after | attempts | lever / note
+0x71AF0 (frontend/screens/C_vt_003AC044) | MATCH | 46 -> 0 | ~12 | real FeVehicleIndexInClass 0xBCA70 body in the harness (esc510; the stand-in had onlyEnabled in AL) 46->44; int pad index passed as (char) ->42; SlotCar call inside a forceinline wrapper so `push 0` comes first ->28; game's global store order (A68, flag, timer, phase, A6C) ->3; early return when count <= 0 (behaviour fix) ->2; g_feLobby laid at g_widgetMgr+0x61C0 in the harness (two names, one game object) -> MATCH
+0x13FB30 (audio/C_vt_003AD188) | NONMATCHING | 46 -> 46 | 2 | m_flow for the pose reads: 100 (reverted). Regalloc ties: flow EDX/m_flow EAX, g_session via ECX (the one-byte A1 form shifts every jump)
+0x19E860 (world/world_013) | NONMATCHING | 47 -> 47 | 9 | g_laneCars in ESI (6-byte mov) vs ours EAX (5-byte A1 form): all 32 operand rows are the resulting jump shifts; block-local laneCars (49), global at use (49), cond swapped (49), pointer split / no cast / i first (47)
+0x19E430 (world/world_013) | NONMATCHING | 50 -> 50 | 0 | not worked beyond the shared tsweep (no change)
+0x450E0 (render/sparks) | NONMATCHING | 49 -> 49 | 2 | slot order: block-scoped src, side first (49), now after the flag store (56)
+0x142990 (audio/audio_014) | NONMATCHING | 50 -> 50 | 3 | push ebx/ebp scheduling: pos before params (53), owner local (80), pos before CONV_EXPOSE (50)
+0xBDD90 (frontend/widgets/C_vt_003AB4E0) | NONMATCHING | 46 -> 46 | 2 | ternary step/slide (46), mode!=0 first (71), ternary x (88), t local (109)
+0xC24E0 (frontend/widgets/C_vt_003AB5B8) | NONMATCHING | 47 -> 47 | 3 | `if (st != 1) continue;` still folds st==1 (47); -inlT56 47 -> 201
+0xE1CA0 (frontend/widgets/C_vt_003AB4D0) | NONMATCHING | 50 -> 50 | 2 | dropped m_28c += dt store: 4 forms 63-94
+0xE99A0 (frontend/widgets/C_vt_003AB500) | NONMATCHING | 50 -> 50 | 1 | (layer+1)<<4 not folded in the game; no new variant tried (note's list already long)
+
+Side effects in the same TU (C_vt_003AC044): Func_720B0 0x720B0 114 -> 106; OpenCarShow 0x717B0 426 -> 431 (real
+0xBCA70 body; non-matching anyway); FeSetScreenHeader 0x71F30 30 (unchanged). progress: C_vt_003AC044 2/6 -> 3/6;
+per-function compare against build/agent_esc527/progress_before.json: only change is 0x71AF0 differs -> MATCH;
+no MATCH lost. world_013, audio_014, C_vt_003AD188, C_vt_003AB5B8, sparks re-scored: unchanged (edits reverted).
+
+Behaviour fix:
+- 0x71AF0 Slot0 (lobby screen): `if (s->count <= 0) return;` before Func_720B0 (the game's jle at 0x71C20 goes to
+  the epilogue at 0x71EFB). Ours fell through to the d-pad/page/variant input with an empty list.
+
+New rules (docs/RULES.md esc527 bullet; ltcg-matching.md "esc527"):
+- "instructions agree but addresses map inconsistently" with one game address -> two of ours = two game names for one
+  object (g_feLobby 0x5560F0 == g_widgetMgr 0x54FF30 + 0x61C0): lay the harness storage out in grouped sections
+  `.x$a`/`.x$b`/`.x$c` so the second name sits at the right offset.
+- Game `push <const>` BEFORE a call that computes another argument = the inner call is in the same call expression;
+  move it into the forceinline wrapper rather than passing its result as the wrapper's param.
+- `xor ebx,ebx`/`or ebx,-1` vs ours `xor bl,bl`/`or bl,0xff` = an int local passed as (char).
+- -inlT56 sweep of world_013/sparks/audio_014/AB4E0/AC044/AB500: no change anywhere; AB5B8 loses 0xC24E0 47 -> 201.
+
+Merge items:
+- harness/frontend/screens/screen_standins.h: new opt-in guard SS_OWN_WIDGETMGR_STORAGE around g_widgetMgrStorage's
+  extern + definition. For the 64 other includers the preprocessed text is token-identical (only line numbers
+  move), so they were not re-scored one by one; progress.py will rebuild them on its next run (hash change).
+- Final link: the game's g_feLobby is g_widgetMgr.m_w61C0 seen as CFeLobby (same address). If the final link
+  defines g_feLobby separately, every user of 0x5560F0 differs there (cf. mvp-link.md "Interior globals").
+- Final-link risk to check with ltcgfull.py: Slot0 now calls FeVehicleIndexInClass through a new forceinline wrapper
+  CarShowSlotIndexInClass (SlotCar inside); esc66 kept a wrapper for CountOfClass's EBX in the final link, the
+  call is still written in a forceinline wrapper, so it should hold, but not verified (no ltcgfull run).
+
+Proposed symbols.csv rows: none (no new addresses).
+
+Permuter candidates: 0x19E860 (47, register naming only + byte shift), 0x13FB30 (46, regalloc), 0x142990 (50, push
+scheduling), 0xBDD90 (46).
+
+Files changed:
+- src/frontend/screens/C_vt_003AC044.cpp (Slot0 body + annotation, new CarShowSlotIndexInClass wrapper)
+- harness/frontend/screens/C_vt_003AC044.drv.cpp (FeVehicleIndexInClass stand-in removed; SS_OWN_WIDGETMGR_STORAGE;
+  sectioned g_widgetMgrStorage / g_feLobby / tail)
+- harness/frontend/screens/C_vt_003AC044.feidx.cpp (new: real 0xBCA70 body + CIdList stand-ins)
+- harness/frontend/screens/screen_standins.h (opt-in guard)
+- docs/RULES.md (esc527 bullet), docs/research/ltcg-matching.md (section esc527)
+- Reverted, should show no diff: src/world/world_013.cpp, src/audio/audio_014.cpp, src/audio/C_vt_003AD188.cpp,
+  src/frontend/widgets/C_vt_003AB5B8.cpp

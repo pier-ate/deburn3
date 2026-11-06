@@ -52,9 +52,13 @@ static float *volatile g_ssPtr;
 
 #ifdef SS_GLOBALS
 extern "C" char g_screenMgrStorage[0xDD70];
+#ifndef SS_OWN_WIDGETMGR_STORAGE        // esc527: a driver that lays g_feLobby at +0x61C0 defines its own
 extern "C" char g_widgetMgrStorage[0x7640];
+#endif
 char g_screenMgrStorage[0xDD70];
+#ifndef SS_OWN_WIDGETMGR_STORAGE
 char g_widgetMgrStorage[0x7640];
+#endif
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }

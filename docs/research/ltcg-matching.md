@@ -14228,3 +14228,47 @@ Re-attack of eleven older near-misses (scores 287-913) with the esc470-525 lever
   cross-jumps into) cost 566 -> 588, and moving the steerOut label inside case 1's `if (m_40) { }` (the game's
   0x169687) cost 576: in both ours then lays the if-true block out of line. Not explained; recorded.
 
+## esc527: interior globals in the harness, argument push order through a wrapper (2026-11-06)
+
+Slot0 0x71AF0 (frontend/screens/C_vt_003AC044) 46 -> MATCH from five separate causes, each found in the diff:
+- **Stand-in with the wrong convention for a matched callee (esc510 again).** The driver's
+  FeVehicleIndexInClass 0xBCA70 stand-in took `onlyEnabled` in AL (`xor al,al` before the call, `add esp,8`); the
+  game pushes three dwords (`push 0 .. add esp,0xc`). The real body (MATCH in widgets/C_vt_003AB4E0.cpp) plus
+  its callees' stand-ins in harness/frontend/screens/C_vt_003AC044.feidx.cpp: conv SAME (0x95 bytes, exact), 46 -> 44;
+  Func_720B0 0x720B0 114 -> 106, OpenCarShow 0x717B0 426 -> 431.
+- **A constant argument pushed before a call that computes another argument** (`push 0; mov ecx,..; call SlotCar;
+  push edx; push eax`) = the inner call is written inside the same call expression (right-to-left: the constant
+  first). Passing the id through `CarShowIndexInClass(CgsID id)` evaluates the id before the wrapper's push. Keep
+  the forceinline wrapper (esc66: it is there for the final link) but move the inner call into it:
+  `CarShowSlotIndexInClass(int slot) { return FeVehicleIndexInClass(g_feLobby.SlotCar(slot), false); }`.
+- **`xor ebx,ebx` / `or ebx,-1` where ours had `xor bl,bl` / `or bl,0xff`**: the pad index is an `int` passed as
+  `(char)player`, not a `char` local (44 -> 42).
+- **Store order of globals** the game writes in a different order from ours: write them in the game's order
+  (A68, flag, timer, phase, then A6C) — the store scheduler does not reorder these.
+- **A `jle` to the epilogue where ours jumps to the next block** = an early `return` (behaviour fix, below).
+- **"instructions agree but addresses map inconsistently"** (score 2): orig 0x5560F0 mapped to two of our
+  symbols. g_feLobby 0x5560F0 IS g_widgetMgr 0x54FF30 + 0x61C0 (m_w61C0) in the game; the harness defined two
+  objects. Fix in the driver: `#define SS_OWN_WIDGETMGR_STORAGE` (new opt-in guard in screen_standins.h) and lay
+  the storage out in grouped sections `.fel$a` (g_widgetMgrStorage[0x61C0]) / `.fel$b` (g_feLobby) / `.fel$c`
+  (tail): the linker concatenates them in suffix order, g_feLobby lands at storage + 0x61C0, score 0 -> MATCH.
+  Use this for any harness where two game names share an address (interior globals, mvp-link.md "Interior
+  globals"). The final link needs the same identity (g_feLobby as a view of g_widgetMgr.m_w61C0).
+
+Behaviour fix: Slot0 returns when the list is empty (`if (s->count <= 0) return;`, the game's `jle` at 0x71C20
+goes to the epilogue at 0x71EFB); ours had fallen through to the d-pad/page/variant input with no entries.
+
+Negatives (no change, recorded so nobody repeats them):
+- QueueCars 0x19E860 (47): the byte the game spends on `mov esi,[g_laneCars]` (ours `mov eax,[abs]`, 5 bytes)
+  shifts every jump; laneCars as a block local (49, the add folds the global into memory), `g_laneCars` at use (49),
+  `(laneCars + base)[approach]`, `numLanes > i` (49), no (int) cast, `int i` declared first: all 47 or worse.
+- C_vt_003AD188::Update 0x13FB30 (46): FLOW_QUAT/FLOW_POS through m_flow instead of the `flow` local: 100.
+- AddPoint 0x450E0 (49): src in a block, side declared first: slot order unchanged (49); now read after the flag
+  store: 56.
+- AmbientLoopStart 0x142990 (50): pos computed before `CSoundParams params` 53, an owner local first 80.
+- Func_BDD90 0xBDD90 (46): ternary step/slide 46; `mode != 0` arm first 71; ternary x 88; a `t` local 109.
+- Slot0 0xC24E0 (47): `if (st != 1) continue;` still folds st == 1 (47).
+- Func_E1CA0 0xE1CA0 (50): the dropped `m_28c += dt` store: `t = (x += dt)`, a second access path, a pointer
+  split, explicit `x = dt + x`: 63-94.
+- `-inlT56 -inlfcsw20` (esc525) on world_013, sparks, audio_014, AB4E0, AC044, AB500: no change; AB5B8 0xC24E0
+  47 -> 201 (not applied).
+

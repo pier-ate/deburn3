@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/screens/C_vt_003AC044.cpp.
 #define SS_R7B
 #define SS_GLOBALS
+#define SS_OWN_WIDGETMGR_STORAGE        // esc527: g_feLobby 0x5560F0 IS g_widgetMgr 0x54FF30 + 0x61C0 (below)
 #define SS_SETTEXT
 #define SS_D4700
 #define SS_PLAY
@@ -48,7 +49,16 @@ int FeLobbyPageTextId(int page)
     return id;
 }
 
-CFeLobby g_feLobby;
+// esc527: the game's g_feLobby (0x5560F0) is the same object as g_widgetMgr.m_w61C0 (0x54FF30 + 0x61C0):
+// Slot0 0x71AF0 passes 0x5560F0 both as SlotCar's this and as the carousel's. Lay the storage out so
+// the harness sees one address too (grouped sections concatenate in $-suffix order).
+#pragma section(".fel$a", read, write)
+#pragma section(".fel$b", read, write)
+#pragma section(".fel$c", read, write)
+extern "C" __declspec(allocate(".fel$a")) __declspec(align(16)) char g_widgetMgrStorage[0x61C0] = { 1 };
+__declspec(allocate(".fel$b")) __declspec(align(16)) CFeLobby g_feLobby = { { 1 } };
+extern "C" __declspec(allocate(".fel$c")) char g_widgetMgrStorageTail[0x7640 - 0x61C0] = { 1 };
+typedef char esc527_lobby_fits[sizeof(CFeLobby) <= 0x7640 - 0x61C0 ? 1 : -1];
 const int g_carNameIds[NUM_CARS] = { 11, 12, 13 };
 void *volatile g_720B0Escape[] = { &g_feLobby, &g_textBank, &g_widgetMgr };
 
@@ -141,7 +151,7 @@ void CFeLobby::NextVariant() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClo
 // 0xBCA70 FeVehicleIndexInClass: cdecl, three stack dwords.
 // esc366 tried: CONV_STACK(id/onlyEnabled) + both id halves read: SAME (stack +4,+8,+c; ours has onlyEnabled in
 // EAX), but 0x717B0 435 -> 440, 0x71AF0 46 -> 44 (total +3): reverted
-int FeVehicleIndexInClass(CgsID id, bool onlyEnabled) { g_ssSink[30] = (int)id + onlyEnabled; g_ssClob(); return g_ssSink[31]; }
+// esc527: the real body is in C_vt_003AC044.feidx.cpp (esc510).
 // 0xC0060 SetSlotFlag: this=EAX, v on the stack, ret 4.
 void CB3CarViewComponent::SetSlotFlag(int v) { CONV_STACK(v); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = v; }
 // 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.

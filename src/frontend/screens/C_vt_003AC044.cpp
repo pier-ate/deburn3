@@ -36,6 +36,12 @@ static __forceinline int CarShowIndexInClass(CgsID id)
 {
     return FeVehicleIndexInClass(id, false);
 }
+// esc527: the same wrapper with the SlotCar call inside it, so the `push 0` comes before the call
+// (Slot0 0x71AF0: push 0 / mov ecx,0x5560F0 / call SlotCar / push edx / push eax).
+static __forceinline int CarShowSlotIndexInClass(int slot)
+{
+    return FeVehicleIndexInClass(g_feLobby.SlotCar(slot), false);
+}
 static __forceinline void CarShowFillList(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
 {
     g_widgetMgr.m_w61C0.Func_BD5E0(cls, mode, sel, n, f264, f265, extra);
@@ -123,28 +129,28 @@ struct SLobbyScreenView
     bool             canBack;           // +0x34
 };
 
-// FUNCTION: 0x00071af0 ?Slot0@C_vt_003AC044@@UAEXXZ (NONMATCHING frame (and esp,-8 via CONV_ALIGN_NEED + ALIGN_NEED stand-ins) and block structure follow the original; differs: the game keeps the pad index (0 / -1) in EBX across the calls where ours uses DL, and push ecx pad placement; tried: CONV_ALIGN_NEED, ALIGN_NEED in callee stand-ins, ActivePadsConnected this=EDX)
+// FUNCTION: 0x00071af0 ?Slot0@C_vt_003AC044@@UAEXXZ (matched esc527: the pad index is an int passed as (char); the SlotCar call inside the FeVehicleIndexInClass wrapper (its `push 0` before the SlotCar call) with the real body in the harness; the A68/flag/timer/phase stores in the game's order; `count <= 0` returns; the harness lays g_feLobby at g_widgetMgr+0x61C0 as in the game)
 // The lobby screen's per-frame step: back leaves (remembering the page and vehicle), accept picks the
 // car under the cursor, the d-pad moves the cursor, steps or pages the list.
 void C_vt_003AC044::Slot0()
 {
     CONV_ALIGN_NEED();
     SLobbyScreenView *s = (SLobbyScreenView *)this;
-    char player = 0;
+    int player = 0;
     if (g_feScreenPhase != 5)
         return;
     if (!g_game.input.ActivePadsConnected())
         return;
     if (s->player != 0)
         player = -1;
-    if (s->canBack && g_game.input.MenuBack(player)) {
+    if (s->canBack && g_game.input.MenuBack((char)player)) {
         if (g_widgetMgr.m_w61C0.EntryFlag(g_feLobby.m_selected)) {
             s->page = g_widgetMgr.m_w61C0.m_page;
-            s->vehicleIndex = CarShowIndexInClass(g_feLobby.SlotCar(g_feLobby.m_selected));
+            s->vehicleIndex = CarShowSlotIndexInClass(g_feLobby.m_selected);
         }
-        g_feScreenTimer = g_fe_557838;
         g_fe_557A68 = 3;
         g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
         g_feScreenPhase = 4;
         if (!g_sfx.m_backStarted) {
             bool enabled = g_sfx.m_enabled;
@@ -156,7 +162,9 @@ void C_vt_003AC044::Slot0()
         }
         return;
     }
-    if (s->count > 0) {
+    if (s->count <= 0)                  // esc527 behaviour fix: no entries = no cursor input (0x71C20 jle to the epilogue)
+        return;
+    {
         Func_720B0();
         if (g_game.input.MenuAccept((char)s->player)) {
             s->slotCar = g_feLobby.SlotCar(g_feLobby.m_selected);
@@ -166,13 +174,13 @@ void C_vt_003AC044::Slot0()
                 if (s->id != 0 || g_widgetMgr.m_w61C0.EntryFlag(sel)) {
                     if (g_widgetMgr.m_w61C0.EntryFlag(sel)) {
                         s->page = g_widgetMgr.m_w61C0.m_page;
-                        s->vehicleIndex = CarShowIndexInClass(g_feLobby.SlotCar(g_feLobby.m_selected));
+                        s->vehicleIndex = CarShowSlotIndexInClass(g_feLobby.m_selected);
                     }
-                    g_fe_557A6C = g_game.input.m_b38;
-                    g_feScreenTimer = g_fe_557838;
                     g_fe_557A68 = 0;
                     g_feFlag_55927F = false;
+                    g_feScreenTimer = g_fe_557838;
                     g_feScreenPhase = 3;
+                    g_fe_557A6C = g_game.input.m_b38;
                     if (!g_sfx.m_started) {
                         bool enabled = g_sfx.m_enabled;
                         g_sfx.m_started = true;
