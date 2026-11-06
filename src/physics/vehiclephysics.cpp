@@ -32,6 +32,9 @@ static __forceinline void TuneFloat(CVehicleTuning *t, const char *id, const cha
 #define TG_HIT       "Physics/Aggressive Driving Reaction"
 
 // FUNCTION: 0x00132d10 ?RegisterTuning@@YAXPAUCVehicleTuning@@PAUCVehicle@@@Z (NONMATCHING)
+// esc579: 14 kept. A driver calling it from a copy of AcquireTuning 0x11A810's new-slot arm changes nothing (the
+// record register is the callee's choice); an early `char *cfg = t->m_stats.m_cfg`, CVehicleStats * or racer local
+// 14; the body cut after m_id moves car to ESI (the TuneFloat run shapes the convention); permuter 474 variants 14.
 // Only the first 6 prologue lines differ: the record arrives in ECX here and is copied to ESI after the racer
 // load, the game has it in EAX and copies it first; the body and all 64 registrations agree. Tried: id local,
 // racer local, (car, record) parameter order, early pointer local to the cfg path; sv52_03: member

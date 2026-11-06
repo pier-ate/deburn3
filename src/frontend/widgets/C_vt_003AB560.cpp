@@ -497,6 +497,8 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 }
 
 // FUNCTION: 0x000bbb90 ?Func_BBB90@CB3BuddyDisplayComponent@@QAEX_N@Z NONMATCHING
+// esc579: 9 kept: no row local, row hoisted out of the if (88), bool result, `!Cmp`, `&& this` all 9; permuter 363
+// variants 9.
 // NONMATCHING (esc162: 713 -> 70; esc164: 70 -> 61; esc166: 61 -> 9, register choice only: the game
 // keeps m_scroll and the string offset in ESI and the name's character in DX, ours EAX/EDX and SI.
 // esc166: the loop-head padding was a side effect of ours being 2 bytes longer before the loop (c2 pads
