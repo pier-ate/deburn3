@@ -656,7 +656,7 @@ void CAudioGame1A90::Init()
         g_trafficInit290 = 0;
 }
 
-// FUNCTION: 0x00145f60 ?Func_145F60@CAudioGame1A90@@QAEXXZ (NONMATCHING structure, loops, callees and the dead `found |= active` stack byte follow the game; the game keeps `this` in EDX (loaded from the stack arg, reloaded after the calls) with the racer slot index in EBX, rec pointer EDI, count ESI, d8 pointer EBP, ours homes `this` in EBX and the slot index in EAX/stack so every later instruction shifts; tried: shared `found` variable, FindSlot as forceinline helper; not tried: volatile this, pointer-walk forms for r->m_d8; esc437 318 -> 291: CONV_EXPOSE(found) (the dead `found |= active` byte at [esp+0x13] is back, 309), active read as a bool (no setne, 304), `break` after `found = true` in the retire scan (291); tried esc437: CONV_EXPOSE(this) 371; left: the game's `this` is EDX reloaded from the arg slot after each call with EBX/EBP pushed only after the m_d0 early-out, ours homes this in EDI and pushes all four at entry)
+// FUNCTION: 0x00145f60 ?Func_145F60@CAudioGame1A90@@QAEXXZ (NONMATCHING structure, loops, callees and the dead `found |= active` stack byte follow the game; the game keeps `this` in EDX (loaded from the stack arg, reloaded after the calls) with the racer slot index in EBX, rec pointer EDI, count ESI, d8 pointer EBP, ours homes `this` in EBX and the slot index in EAX/stack so every later instruction shifts; tried: shared `found` variable, FindSlot as forceinline helper; not tried: volatile this, pointer-walk forms for r->m_d8; esc437 318 -> 291: CONV_EXPOSE(found) (the dead `found |= active` byte at [esp+0x13] is back, 309), active read as a bool (no setne, 304), `break` after `found = true` in the retire scan (291); tried esc437: CONV_EXPOSE(this) 371; left: the game's `this` is EDX reloaded from the arg slot after each call with EBX/EBP pushed only after the m_d0 early-out, ours homes this in EDI and pushes all four at entry; esc558 291 -> 142: the retire scan reads carId/racer and calls Retire through ONE `slot = &r->slots[s]` pointer (with `raw[s]` + `r->slots[s]` VC strength-reduced two pointers and spilled one; this is EDX now, every register agrees), `raw` defined after the m_d0 early-out (144 -> 142); left: frame 0x20 vs 0x1c (a dead dword at [esp+0x10], found at 0x14 where the game packs it at byte 0x13), all four pushes at entry where the game pushes EBX/EBP after the early-out and pops them after the retire scan, `found = false` stored from AL; tried esc558: numLocal read into a local at the top of the s loop (no change), FindAmbientSlot on `(const SAmbientSlotRaw *)r->slots` (272), m_c8 count through r->slots (269), CONV_STACK(found) instead of CONV_EXPOSE (142, same), CONV_STACK_THIS removed (142, conv still SAME))
 // Per-frame update of the ambient traffic sounds (this on the stack, ret 4): fades the per-racer levels
 // (+0xD8) towards 1 while the racer is active and towards 0 otherwise, gives every near traffic car of
 // each racer a slot (+0xF0, sixteen), retires the slots whose car is no longer near, counts the slots in
@@ -677,7 +677,6 @@ void CAudioGame1A90::Func_145F60()
         CAmbientLoop loops[16];
     };
     Raw *r = (Raw *)this;
-    const SAmbientSlotRaw *raw = (const SAmbientSlotRaw *)r->slots;
     if (r->m_d0) {
         for (int i = 0; i < 16; i++) {
             if (r->slots[i].m_00)
@@ -685,6 +684,7 @@ void CAudioGame1A90::Func_145F60()
         }
         return;
     }
+    const SAmbientSlotRaw *raw = (const SAmbientSlotRaw *)r->slots;
     r->m_e0 = 0;
     bool found = false;
     CONV_EXPOSE(found);
@@ -718,21 +718,24 @@ void CAudioGame1A90::Func_145F60()
         }
     }
     for (int s = 0; s < 16; s++) {
+        // esc558: one pointer for the reads and the Retire `this` (the game walks EDI only)
+        CAmbientSlot *slot = &r->slots[s];
+        const SAmbientSlotRaw *rs = (const SAmbientSlotRaw *)slot;
         found = false;
-        int carId = raw[s].carId;
+        int carId = rs->carId;
         if (carId != -1) {
             for (int i = 0; i < g_raceState.numLocal; i++) {
                 const char *racer = (const char *)&g_raceState.racerPool[0] + i * 0x27E0;
                 int count = g_aiNearCarCount[(signed char)racer[0x19BC]];
                 for (int k = 0; k < count; k++) {
-                    if (g_aiNearCarIds[raw[s].racer][k] == carId) {
+                    if (g_aiNearCarIds[rs->racer][k] == carId) {
                         found = true;
                         break;      // esc437: the game leaves the k loop at the first hit
                     }
                 }
             }
             if (!found)
-                r->slots[s].Retire();
+                slot->Retire();
         }
     }
     r->m_d4 = 0;

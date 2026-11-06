@@ -124,7 +124,7 @@ struct SHullBlock
 #define HULL_TRI(base, a, b, c) { t = HULL_BLK->idx; t[base] = a; t[(base) + 1] = b; t[(base) + 2] = c; t += base; }
 #define HULL_TRI_ADV(base, a, b, c) { t = HULL_BLK->idx; t += base; t[0] = a; t[1] = b; t[2] = c; }
 
-// FUNCTION: 0x00128180 ?BuildHull128180@@YAXPAUCPartHull@@PBUCVec4@@@Z (NONMATCHING convention (hull=EAX, src=EDX, caller-pop), the 12-point copy loop (2 x 6 movaps) and the Func_1280C0 call set-up match up to the first triangle group; differs: the game keeps a real `add eax,base` of the triangle pointer (dead after the stores in most groups, live in the 0x1e/0x21 style groups) which our compiler deletes, and the byte constant register is 0xa in the game (bl, first loaded after the first add) but 2 in ours, so every later store differs; edge/plane loop untested past that point; tried: stores through one pointer per group, trailing/leading pointer advance, shared tails after the convex tests; esc429: a __forceinline HullSetTri(p, base, a, b, c) returning the unused `p + base` (int-typed values) is folded the same, 281; the second group's `t += 3; t[1] = 10` shows it best: ours folds it into [eax+4], the game keeps `add eax,3; mov [eax+1],bl`)
+// FUNCTION: 0x00128180 ?BuildHull128180@@YAXPAUCPartHull@@PBUCVec4@@@Z (NONMATCHING convention (hull=EAX, src=EDX, caller-pop), the 12-point copy loop (2 x 6 movaps) and the Func_1280C0 call set-up match up to the first triangle group; differs: the game keeps a real `add eax,base` of the triangle pointer (dead after the stores in most groups, live in the 0x1e/0x21 style groups) which our compiler deletes, and the byte constant register is 0xa in the game (bl, first loaded after the first add) but 2 in ours, so every later store differs; edge/plane loop untested past that point; tried: stores through one pointer per group, trailing/leading pointer advance, shared tails after the convex tests; esc429: a __forceinline HullSetTri(p, base, a, b, c) returning the unused `p + base` (int-typed values) is folded the same, 281; the second group's `t += 3; t[1] = 10` shows it best: ours folds it into [eax+4], the game keeps `add eax,3; mov [eax+1],bl`; esc558: HULL_TRI/HULL_TRI_ADV as __forceinline helpers taking `unsigned char *&t` 295 (adds still folded))
 // Builds the twelve-point hull from the source points: copies them, writes the twenty triangle
 // corner triples (two pairs depend on which diagonal of a quad is convex, tested with
 // CPartHull::Func_1280C0), then the plane of each triangle and its edge list.
@@ -2198,7 +2198,7 @@ int CPartDyn::Func_12C3F0(const CVec4 *v)
     return best;
 }
 
-// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207))
+// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
 static __forceinline CVec4 ProbeEdgePoint(const CVec4 &o, const CVec4 &d, float s, float dy)
 {
     CVec4 r = Vec4Add(o, d * s);
@@ -2249,12 +2249,11 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
 
     float inv = 1.0f / (m_owner->m_40->a.z - m_owner->m_40->b.z);
     SPartBoxState *c = m_state;
-    CVec4 V;
-    V = ProbeEdgePoint(m_box->v7f0, m_box->v7e0, c->fa7c, (c->f264 - c->f164) * 0.4f);
-    CVec4 W;
-    W = ProbeEdgePoint(m_box->v730, m_box->v720, c->fa70, (m_state->f224 - m_state->f0a4) * 0.5f);
-    float z0 = (V.z * 0.5f - m_owner->m_40->b.z) * inv;
-    float z1 = (W.z * 0.5f - m_owner->m_40->b.z) * inv;
+    CVec4 P;                            // one local for both edge points (the game's V and W share its slot)
+    P = ProbeEdgePoint(m_box->v7f0, m_box->v7e0, c->fa7c, (c->f264 - c->f164) * 0.4f);
+    float z0 = (P.z * 0.5f - m_owner->m_40->b.z) * inv;
+    P = ProbeEdgePoint(m_box->v730, m_box->v720, c->fa70, (m_state->f224 - m_state->f0a4) * 0.5f);
+    float z1 = (P.z * 0.5f - m_owner->m_40->b.z) * inv;
     CVec4 q, q2, r, s;
     q.x = 1.0f; q.y = 1.0f; q.z = z0;
     q2.x = 0.0f; q2.y = 1.0f; q2.z = z0;

@@ -15316,3 +15316,27 @@ ESI, ours ECX/EDX) recorded by esc224/esc432; 0x160B90, 0x1A7910, 0x136610, 0xDD
    first, all at the top) changes nothing; the slots come from use order. FxDoVehicleGlass 0x181130 (261):
    FxGlassSpray183140 still takes ecx/edx where the game has tbl=EAX, kind=ECX.
 
+## esc558: one pointer per array element; one struct local for consecutive values (2026-11-06)
+
+1. **Two typed views of one array = two induction pointers.** CAudioGame1A90::Func_145F60 0x145F60 (audio_014)
+   read the retire scan's carId/racer through `raw[s]` (`raw = (const SAmbientSlotRaw *)r->slots`, a local set at
+   the top) and called `r->slots[s].Retire()`. VC strength-reduced the two expressions into two pointers (EBX and a
+   stack slot reloaded into EDI before the call); the game walks one (EDI: `[edi+0x110]`, `[edi+0x12c]`, then
+   `call 0x147ce0` with EDI unchanged). One `CAmbientSlot *slot = &r->slots[s];` per iteration, cast for the raw
+   reads (`const SAmbientSlotRaw *rs = (const SAmbientSlotRaw *)slot;`): 291 -> 144, and `this` went from EDI to the
+   game's EDX (reloaded from the arg slot after calls) without any convention change: the old note's "this homed
+   in EDI" was this second pointer taking a callee-saved register. Defining `raw` after the early-out: 142.
+   Counter-check: routing FindAmbientSlot's array argument through `r->slots` too (no `raw`) made it 272, so only
+   the loop whose two views must coincide changes.
+2. **A game slot that holds two consecutive struct results = one local assigned twice.** Func_130C80 0x130C80
+   (physics_002): the game copies ProbeEdgePoint's V into [esp+0x30..0x3c], then W into the same bytes (V.z read
+   just before W.z is stored), and later q goes there too. VC tracks a struct local's dwords separately, so V and W
+   can share a slot only when they are one variable: `CVec4 P; P = ProbeEdgePoint(V..); float z0 = (P.z*0.5f -
+   b.z)*inv; P = ProbeEdgePoint(W..); float z1 = ..` 206 -> 175. Reading V.z into a float and computing z0 after
+   W instead: 216; the divss placement (still early in ours) is open.
+3. Not moved: BuildHull128180 0x128180 (281): the game's dead `add eax,base` after each triangle group survives;
+   `__forceinline` helpers that take the triangle pointer by reference fold them all the same (295). Cast
+   0x1AFC90 / Query 0x1AF980: SlabClip with `const float &` params is not turned back into value params by LTCG
+   (the callee then reads through pointers, its MATCH is lost; 348/373), so the game's int-move copies of
+   to/lo/hi before each SlabClip call are not reference temporaries.
+
