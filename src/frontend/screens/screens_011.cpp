@@ -32,13 +32,16 @@ struct SMainMenuView
 // lines: mov esi,[g]; mov esi,[esi+0xc]; mov esi,[esi+k]) where ours alternates ecx/edx and puts &v->items in
 // esi early (the game: lea ecx late, just before the last item store); and a dead `mov al,[0x57BD1E]` (the only
 // read of that byte in the XBE) right after the SetHelp call, before Func_D4700's pushes: an argument LTCG
-// dropped or a volatile read, not reproduced)
+// dropped or a volatile read, not reproduced); esc535 83 -> 56: returns bool true (the game's `mov al,1` before
+// `pop ebx`, 79) and each item filled through a `CMenuItem *it` (text stored before the enabled byte, 56); left: the
+// game's text chains use ESI (so the enabled byte loads into DL before the text store), ours EDX; tried: one
+// `items` pointer from the top (117), a walking `it++` / `v->items + i` (56))
 // Starts the main menu (SELECT OPTION: BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER /
 // XBOX LIVE / DRIVER DETAILS; mgr on the stack, ret 4): makes it the current screen in phase 2,
 // fills the five items (texts 0xD0, 0xD1, 0xD2, 0x90, 0xD3) and their help lines (0xD4..0xD8),
 // lays out the menu, the title (text 0xC9), the help bar and the scroll text, stops the front-end
 // movie and puts the music back to mode 1.
-void __stdcall Func_77DC0(CScreenMgr *mgr)
+bool __stdcall Func_77DC0(CScreenMgr *mgr)
 {
     CONV_STACK(mgr);
     SMainMenuView *v = (SMainMenuView *)mgr;
@@ -51,10 +54,12 @@ void __stdcall Func_77DC0(CScreenMgr *mgr)
     g_feScreenPhase = 2;
     g_feScreenTimer = 0.0f;
     // Straight-line in the game: the text bank pointer is reloaded for every string (the stores alias it).
-#define MAIN_MENU_ITEM(i, str) \
-    v->items[i].text = g_textBank->strings[str]; \
-    v->items[i].enabled = v->enabled[i]; \
-    v->items[i].highlight = false;
+// esc535: each item filled through its own `CMenuItem *it` (the game's text store comes before the enabled byte).
+#define MAIN_MENU_ITEM(i, str) { \
+    CMenuItem *it = &v->items[i]; \
+    it->text = g_textBank->strings[str]; \
+    it->enabled = v->enabled[i]; \
+    it->highlight = false; }
     MAIN_MENU_ITEM(0, 0x340 / 4)
     MAIN_MENU_ITEM(1, 0x344 / 4)
     MAIN_MENU_ITEM(2, 0x348 / 4)
@@ -78,4 +83,5 @@ void __stdcall Func_77DC0(CScreenMgr *mgr)
     v->state = 1;
     g_frontEnd.StopMovie();
     g_musicPlayer.SetMode(1);
+    return true;
 }

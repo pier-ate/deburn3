@@ -14553,3 +14553,34 @@ Near misses 73-78; 3 of 10 moved, no MATCH.
   argument (EAX, `lea eax,[esp+0x18]` at 0x2F919) before the colour (ECX); a lead is the parameter order of
   Draw2DFlatRects (include/cg1/fenode.h, 0x1C75C0), not tried (shared header).
 
+## esc535: argument-list CVec2 temporaries, a late text local, per-item pointers (2026-11-06)
+
+- **Argument-list temporaries.** CB3HUDLap::Update 0x51230 (hud_006): in both SetText calls the game pushes
+  the constant stack arguments (124.0, 0xB, 1.0, kLabelHeight) first and only then stores the pos/pivot CVec2s
+  (`movss [esp+0x58],xmm0` after `push edx`). Named locals (`CVec2 pivot(1.0f, 0.5f); CVec2 pos(..);`) are
+  stored before the pushes. Constructing them inside the call, `SetText(TempVec2(CVec2(0.0f, 20.0f)), ..,
+  TempVec2(CVec2(1.0f, 0.5f)), text)` with `static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return
+  &v; }` (portable spelling of the original's `&CVec2(..)`, which VC 7.1 accepts with C4238), gives the
+  game's interleave: 88 -> 69. The raw `&CVec2(..)` form scores the same.
+- **Escape + late text local.** With the temporaries the g_textBank load was hoisted to the top of the block
+  (ours `mov edx,[g_textBank]` right after the alloc call; the game loads it after the m_sprites[ICON]
+  store). The game takes &g_textBank (LoadTextBank 0x20930's `out`), so the store through `this` may alias
+  it: `void *volatile harness_escape_textBank = &g_textBank;` in harness/hud/hud_006.drv.cpp (esc506).
+  Alone that is worse (85: the temporaries' stores now precede the load); with the text read into a local
+  after the second AllocSprite (`const unsigned short *text = g_textBank->strings[..];`) the LABEL call agrees
+  exactly: 24. The BONUS call still differs (game stores m_sprites[BONUS] and loads the text after the
+  four pushes; text inline, a `spr` local, the width as a local: no change).
+- **Same lever, smaller.** C_vt_003AB580::Setup 0xCD350: temporaries alone 80 (no change), title text
+  local + temporaries 74, title local with named pos/pivot 77. Its driver already escaped &g_textBank.
+- **Per-item pointer.** Func_77DC0 0x77DC0 (screens_011): the game stores each CMenuItem's text before its
+  enabled byte (`mov [eax+0x18],esi; mov [eax+0x1c],dl`); `v->items[i].text = ..; v->items[i].enabled = ..`
+  stores the byte first. Filling through `CMenuItem *it = &v->items[i];` per item gives the game's store
+  order: 79 -> 56. One `items` pointer from the top of the function is far worse (117). Left: the game's
+  text chains use ESI. The same function ends `mov al,1` (0x780AF) before `pop ebx`: it returns bool true
+  (esc531): 83 -> 79; the caller in C_vt_003AC12C ignores it (declaration and driver stand-in updated).
+- **No change** (each about 6 forms): CPartEffects::Func_12FEE0 0x12FEE0 (only the 8-matrix loop differs:
+  the game spills the `-0x520 - damage` index offset and loads the model pointer into EDI; char-arithmetic
+  source, a source local, a dst pointer, one `int i` for all loops: 77 or worse); TradingPaintImpl 0x1987A0
+  (address-taken arg, `x = x + v`, rb/points order, char kind: 81; the game has its own 8-byte frame for
+  points/kind where ours reuses the dead `arg` slot, and loads rb right after the call).
+

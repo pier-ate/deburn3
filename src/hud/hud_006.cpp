@@ -11,6 +11,10 @@ static CUVRect s_buttonUV(CVec2(32.0f, 32.0f), CVec2(1.0f, 1.0f), CVec2(31.0f, 3
 static CVec2 s_iconSize(54.0f, 36.0f);  // 0x003FD220
 static CVec2 s_buttonSize(30.0f, 30.0f); // 0x003FD228
 
+// esc535: SetText's pos/pivot are temporaries built inside the argument list (the original's `&CVec2(..)`), so
+// the scheduler places their stores among the argument pushes, as the game does; named locals are stored first.
+static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
+
 // FUNCTION: 0x000511c0
 bool CB3HUDLap::Init(int player, int anchor, int flags)
 {
@@ -25,7 +29,7 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x00051230  (NONMATCHING esc427 259 -> 88: SetText stand-in with the game's convention (HUD_SETTEXT_OWN in hud_006.standins.cpp: conv DIFF(regs+ret) -> SAME, 225), the boost icon placed with the inline CHudSprite::Place (pivot (1, 0.5): frame 0x34 -> the game's 0x44, 145), white stored x..w as four statements (the chained `=` stores w first) and after pos.x with pos.y last (94), `recent` declared before `pad` (88); left: in both SetText calls the game pushes the stack args before storing pivot/pos and loading the text pointer (and stores the ICON alloc after the pushes), ours stores them first: scheduling)
+// FUNCTION: 0x00051230  (NONMATCHING esc427 259 -> 88: SetText stand-in with the game's convention (HUD_SETTEXT_OWN in hud_006.standins.cpp: conv DIFF(regs+ret) -> SAME, 225), the boost icon placed with the inline CHudSprite::Place (pivot (1, 0.5): frame 0x34 -> the game's 0x44, 145), white stored x..w as four statements (the chained `=` stores w first) and after pos.x with pos.y last (94), `recent` declared before `pad` (88); esc535 88 -> 24: SetText's pos/pivot as argument-list temporaries (TempVec2, 69), &g_textBank escaped in the driver (LoadTextBank's out, esc506) plus the text pointer read into a local after the second alloc (24; the LABEL call now agrees); left: in the BONUS call the game stores m_sprites[BONUS] and loads the text after the four constant pushes, ours right after the alloc; tried: text inline in the call (worse), a spr local, the kScreenRight - 30 width as a local (all 24))
 void CB3HUDLap::Update(float dt)
 {
     CHudSprite *root = m_root;
@@ -55,10 +59,9 @@ void CB3HUDLap::Update(float dt)
     if (!m_sprites[LABEL]) {
         m_sprites[LABEL] = view->AllocSprite(pool, root);
         m_sprites[ICON] = view->AllocSprite(pool, root);
-        CVec2 pivot(1.0f, 0.5f);
-        CVec2 pos(0.0f, 20.0f);
-        m_sprites[LABEL]->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kLabelHeight, 1.0f, 0xB, 124.0f,
-                                  &pivot, g_textBank->strings[TEXT_BUTTON_PROMPT]);
+        const unsigned short *text = g_textBank->strings[TEXT_BUTTON_PROMPT];
+        m_sprites[LABEL]->SetText(TempVec2(CVec2(0.0f, 20.0f)), &g_hudManager.white, &g_hudManager.white,
+                                  kLabelHeight, 1.0f, 0xB, 124.0f, TempVec2(CVec2(1.0f, 0.5f)), text);
     }
 
     float stick = pad->Button16();
@@ -88,11 +91,9 @@ void CB3HUDLap::Update(float dt)
     if (m_bonusEvent && g_raceState.numHumanRacers > 1) {
         if (!m_sprites[BONUS]) {
             m_sprites[BONUS] = view->AllocSprite(pool, root);
-            CVec2 pivot(1.0f, 0.0f);
-            CVec2 pos(0.0f, 404.0f);
-            m_sprites[BONUS]->SetText(&pos, &g_hudManager.white, &g_hudManager.white, 22.0f, 1.0f, 0xB,
-                                      kScreenRight - 30.0f, &pivot,
-                                      g_textBank->strings[TEXT_BONUS_EVENT]);
+            const unsigned short *text = g_textBank->strings[TEXT_BONUS_EVENT];
+            m_sprites[BONUS]->SetText(TempVec2(CVec2(0.0f, 404.0f)), &g_hudManager.white, &g_hudManager.white,
+                                      22.0f, 1.0f, 0xB, kScreenRight - 30.0f, TempVec2(CVec2(1.0f, 0.0f)), text);
         }
     } else if (m_sprites[BONUS]) {
         view->FreeSprite(pool, m_sprites[BONUS]);

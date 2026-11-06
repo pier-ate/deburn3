@@ -29,7 +29,7 @@ void CB3FrontEnd::StopMovie()
     g_ssClob();
 }
 
-void __stdcall Func_77DC0(CScreenMgr *mgr);
+bool __stdcall Func_77DC0(CScreenMgr *mgr);   // esc535: returns true (mov al,1 at 0x780AF); the caller ignores it
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

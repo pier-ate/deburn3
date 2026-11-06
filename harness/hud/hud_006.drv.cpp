@@ -4,6 +4,9 @@
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;                  // 0x004A71A0 (current, sub)
 CTextBank     *g_textBank;
+// esc535: the game takes &g_textBank (LoadTextBank 0x20930's out), so its load is not hoisted above the
+// m_sprites[ICON] store in Update 0x51230 (esc506).
+void *volatile harness_escape_textBank = &g_textBank;
 CFont         *g_hudFont;
 CRaceState     g_raceState;
 CPlayerCar     g_playerCars[2];

@@ -1,0 +1,41 @@
+esc535 report (near misses 77-88; 2026-11-06)
+
+va | size | status | score before -> after | attempts | lever / note
+0x00051230 | 0x420 | NONMATCHING | 88 -> 24 | ~8 | CB3HUDLap::Update: SetText pos/pivot as argument-list temporaries (TempVec2(CVec2(..)), 69) + &g_textBank escaped in harness/hud/hud_006.drv.cpp (esc506) + text read into a local after the second alloc (24; LABEL call agrees). Left: BONUS call stores m_sprites[BONUS] + loads text after the four pushes in the game
+0x00077DC0 | 0x2f8 | NONMATCHING | 83 -> 56 | ~6 | returns bool true (game `mov al,1` at 0x780AF, esc531; 79) + per-item `CMenuItem *it = &v->items[i]` (text stored before the enabled byte; 56). Left: game text chains in ESI, ours EDX; dead `mov al,[0x57BD1E]`
+0x000CD350 | 0x208 | NONMATCHING | 80 -> 74 | ~4 | title text local first + pos/pivot as TempVec2 temporaries (temps alone 80). Left: FLT_MAX push / title load before the draw store in the game; XMM numbering
+0x0012FEE0 | 0x81d | NONMATCHING | 77 -> 77 | ~7 | only the 8-matrix identity/input loop differs (game spills the `-0x520 - damage` index offset and loads the model into EDI; ours keeps the offset in EDI). Tried: char-arithmetic source, src local, dst pointer m[8], one `int i` for all loops, `*(inputs()+i)`, explicit cast form: all 77 or worse
+0x001987A0 | 0x1f7 | NONMATCHING | 81 -> 81 | ~5 | TradingPaintImpl: game has its own 8-byte frame (points, kind) where ours reuses the dead `arg` param slot, and loads rb right after the call. Tried: `*(SMeetArg *)&arg`, `x = x + v`, float n local, rb/points/combo orders, char kind (wrong movsx), r local before head: 81 or worse
+0x0019D100 | 0x252 | NONMATCHING | 82 -> 82 | ~3 | Link: only regalloc analysed: ours CSEs m_numA/m_numB into EDI in the near/far slot block (EDI is free after AbsIntCopy in both), the game re-reads [esi+8]/[esi+0xc]; no variant tried
+0x00130700 | 0x2e9 | not-attempted (read only) | 78 | 1 | heavily tried already (esc152/esc221); diff unchanged
+0x0001E8D0 | - | not-attempted | 88 | 0 | budget
+0x0001EBD0 | - | not-attempted | 88 | 0 | budget
+0x000CE140 | - | not-attempted | 80 | 0 | budget
+
+Counts: 0 MATCH / 6 attempted / 10 assigned; 3 improved (88->24, 83->56, 80->74).
+Progress: 3348 matched before and after; per-function compare of build/progress.json vs build/agent_esc535/progress_before.json: 0 MATCH lost, 0 gained, no TU errors (hud/hud_006, frontend/widgets/C_vt_003AB580, frontend/screens/screens_011, frontend/flow/C_vt_003AC12C rebuilt, not cached).
+
+Behaviour fixes:
+- 0x77DC0 Func_77DC0 returns bool true (mov al,1 at 0x780AF); was void. Declaration in src/frontend/flow/C_vt_003AC12C.cpp and its driver stand-in updated (the caller ignores the result).
+
+New rules (RULES.md esc535 bullet + ltcg-matching.md "esc535"):
+- Game pushes a call's constant stack args BEFORE storing pos/pivot CVec2s = the CVec2s are argument-list temporaries: `TempVec2(CVec2(x, y))` with `static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }` (the original's `&CVec2(..)`).
+- With that, a text-bank global the game takes the address of must be escaped in the driver, and the text pointer read into a local after the preceding statements (0x51230: 69 -> 24).
+- Game stores a menu item's text before its enabled byte = the item is filled through its own `CMenuItem *it = &v->items[i]` (0x77DC0).
+
+Merge items: none in shared headers. TempVec2 is defined locally in src/hud/hud_006.cpp and src/frontend/widgets/C_vt_003AB580.cpp; if more TUs adopt it, a header owner may move it to the CVec2 header (include/core/...), layout-neutral.
+
+Permuter candidates: 0x51230 (24, scheduling of the BONUS call only), 0x77DC0 (56, ESI vs EDX text chain), 0x12FEE0 (77, one loop's register homes).
+
+symbols.csv rows: none new.
+
+Files changed:
+- src/hud/hud_006.cpp
+- harness/hud/hud_006.drv.cpp
+- src/frontend/widgets/C_vt_003AB580.cpp
+- src/frontend/screens/screens_011.cpp
+- harness/frontend/screens/screens_011.drv.cpp
+- src/frontend/flow/C_vt_003AC12C.cpp
+- harness/frontend/flow/C_vt_003AC12C.drv.cpp
+- docs/RULES.md (esc535 bullet)
+- docs/research/ltcg-matching.md (section "esc535")

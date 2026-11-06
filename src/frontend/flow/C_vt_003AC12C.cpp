@@ -16,7 +16,7 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 
 void Func_67B40(int c);                                 // 0x00067B40 (c in EAX; same TU)
-void __stdcall Func_77DC0(CScreenMgr *mgr);             // 0x00077DC0 (screens_011; mgr on the stack, ret 4)
+bool __stdcall Func_77DC0(CScreenMgr *mgr);             // 0x00077DC0 (screens_011; mgr on the stack, ret 4; returns true)
 
 // FUNCTION: 0x00067a90
 // Slot 0: on enter, stamps the time and either goes on to state +0x4F0 (g_game+0x2D09C set) or
