@@ -15739,3 +15739,32 @@ no longer rise above the size stores). The same escape costs CFeHelpBox::Setup 0
 instruction early, and 10 source forms stay at 6-43), so the escape was reverted (C9F50 stays 7). The two functions
 want different aliasing for one global: one of them still has a source difference not found yet.
 
+## esc574: by-value results: an [eax] read and a shared slot exclude each other; R11 counterexample (2026-11-07)
+
+**A by-value call result is either read through EAX or shares a slot, not both (VC 7.1).** C_vt_003A9514::Setup
+0x15BD10 (camera/players). The game copies CamLookAt's matrix result through the returned pointer
+(`movaps xmm0,[eax]; [eax+0x10] ..`) AND puts that result in the same 0x40-byte slot as the earlier ToMatrix result
+(frame 0xF8). Measured forms, all with `CVec4 d; d = TransformPoint(..)` (the game's copy of d; with it every
+instruction matches and only slots differ):
+- unnamed temporary (`look = CamLookAt(..)`, two statements or nested in one): read through EAX, slot NOT shared
+  (frame 0x138): 20 stack-slot rows;
+- `&CamLookAt(..)` into a pointer, in or out of a block, either result: read through EAX, not shared: 20;
+- `CMatrix r = CamLookAt(..)` in a block, `const CMatrix &r = ..`, the CopyMatrix macro (binds a reference),
+  a forceinline helper `return CamLookAt(..)`: slot shared (game frame and every slot), but the copy reads
+  `[esp+0xc8+16k]`: 12 (4 operand rows);
+- the earlier result (ToMatrix) named instead: never shares (39).
+So VC lets a result share only when it is bound to a name or reference (which makes the copy read the slot); an
+unnamed temporary keeps its own slot for the whole function. The game's combination is not reachable with any of 20
+forms; the open lead is a source shape where the result is bound but used once right after the call. Kept: the
+nested `look = CamLookAt(&(look = ToMatrix()), ..)` rewritten as two statements (identical code, 8).
+
+**R11 counterexample.** AILaneLerp 0x178AD0 (ai/ai_016) is aligned in the game (`push ebp; mov ebp,esp; and esp,-16`)
+and still calls After 0x178B80 with three register params (node=EAX, this=ECX, at=EDX). Ours passes `this` on the
+stack. Moving every vector of AILaneLerp (a, d, m, both `out` stores) into depth-0 forceinline helpers (R11's "the
+caller that only stores a vector wrote it in an inline helper") gave identical code, so in ours the two-register
+limit does not come from AILaneLerp's own body. esc210's knob test puts it in the AISplineEval -> AILaneLerp edge.
+Treat R11 as "an aligned ancestor CAN limit", not "always limits".
+
+**Lerp 0x485F0 (render/render_026).** The game adds `a.x + s.x` but `s.y + a.y`. That asymmetry rules out a single
+symmetric header operator+. Every symmetric form scores 12.
+
