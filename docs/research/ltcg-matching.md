@@ -15501,3 +15501,23 @@ Stalls: SubmitEventResult 0x1EDB0 (4; racer pointer EDX vs the game's ECX; a SEv
 permuter: 4); StartRace 0x17450 (6; first loop's `add edx,8` / `add eax,0x27e0` order; `reset && this`, `&& this` in
 the loop, `&racers`/`&data` guards, bool loop test, 900 s permuter: 6); GetQuat 0x11B10 (6) not attempted.
 
+## esc563: the free-list push register tie is one class across 9 functions; skip it (2026-11-07)
+
+The inlined block free (`unlink block from list->used; block->next = list->heap->freeList; ..; list->heap->freeList
+= block`) loads `list->heap` twice. A scan of every such push in the game .text (201 sites, script
+build/agent_esc563/scan.py: `mov r1,[list]; mov r2,[r1+0x10]; cmp r2,..`) shows one invariant: **the first heap load
+always takes the register of the else arm's `block->next` temp** (`mov r,[eax]; mov [list+4],r`), 201 of 201.
+Our compiler reproduces that only when the list sits in a scratch register (list=EDX: 40 MATCH sites) or when the
+else temp is EDX anyway (list=ESI, else=EDX: 18 MATCH sites). With the list in a callee-saved register and the
+else temp in ECX, ours always picks EDX for the heap (then ECX for the second load); the game ECX then EDX. All 10
+such game sites are in NONMATCHING functions, each scoring exactly the 4 regalloc rows of this push when nothing else
+differs: 0xB5AE0, 0xBF860 (2 sites), 0xC3620, 0xC5670, 0xD9860, 0xE99A0, 0xEA640, 0xF0910, 0xF1DB0. No MATCH in the
+tree has this shape.
+Tried on 0xC3620 (all 4 unless noted), on top of the 20+ forms in the notes of 0xC3620/0xEA640/0xB5AE0: the real
+FeFreeRootSprite 0x1C1610 body defined `inline` in the driver and inlined cross-module by LTCG (list-first 24,
+block-first 4); esc560's bool-valued tests (prev, next, fl) and always-true `&list` tests; one shared `void *` for the
+else arm's next and the heap (VC splits the webs); the unlink as a CFeBlockList member (this = list: 4) and as a
+CFeBlock member (this = block, list argument evaluated first: 24, list moves to ECX); 600 s `permuter.py --gen mix`.
+Treat these 4 rows as a skip class (like esc317's dead spill): do not spend a session on a function whose only
+remaining rows are this push. A function whose other rows are fixed reaches score 4 at best.
+

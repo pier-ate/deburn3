@@ -1,0 +1,55 @@
+esc563 report: finishers (C_vt_003ABED4, C_vt_003AB518, widgets_008, widgets_007, C_vt_003AB4C8, strikeout)
+
+Scores re-measured at the start with tryfn (current tree): 0x84B10 4, 0xC3620 4, 0xED530 4, 0xEA640 4, 0xF0910 4,
+0x56300 6, 0x84CF0 8, as in scores.tsv.
+
+va | status | score before -> after | lever / note
+0x84B10 | NONMATCHING | 4 -> 4 | esc317 dead-spill class: the game spills m_9B8 into the screen argument's slot after Stop but reloads [ebp+0x9B8] for both later uses; ours reads the spill for the m_9BC store. rocallee.py / xmmclobber.py --gp: no callee difference (SAME-W x3, 0 clobber pairs). 600 s permuter --gen mix: 4.
+0xC3620 | NONMATCHING | 4 -> 4 | the free-list push tie, now a documented SKIP CLASS (see rules). Tried: the real FeFreeRootSprite body defined `inline` in the driver and inlined cross-module (list-first 24, block-first 4); bool-valued prev/next/fl tests and `&list` always-true tests (esc560); one shared `void *` for the else arm's next and the heap (4: VC splits the webs); the unlink as a CFeBlockList member (4) and as a CFeBlock member (24); `*(CGt2dFrame **)` member access instead of the reference (4); 600 s permuter --gen mix: 4. All probes reverted.
+0xED530 | NONMATCHING | 4 -> 4 | esc318 stack-slot packing: game s at 0x10, hole at 0x20; ours hole 0x10, s 0x20. 13 forms (declared then assigned 13, components 26, at aligned 21, t aligned 4, inner block 4, at first 4, named CVec2 k on top 13 / aligned after s 4, t aligned before s 107, t from s 99, an unused aligned s plus a reference to the product 13, at(s) 4) all leave s at 0x20; 600 s permuter --gen mix: 4.
+0xEA640 | NONMATCHING | 4 -> 4 | only the free-list push tie (same 4 rows as 0xC3620, list in EDI); not retried beyond the class work on 0xC3620.
+0xF0910 | NONMATCHING | 4 -> 4 | only the free-list push tie (same 4 rows, list in ESI); class work on 0xC3620 applies.
+0x56300 (bonus) | NONMATCHING | 6 -> 6 | reloads after SinCosVec2: the game reloads 0.5 (xmm6), t (xmm5), 1.0 (xmm7), ours t, 0.5, 1.0. Tried: k before the call with `0.5f < t` (6), k folded into `sc * (..)` (6), extra parentheses on t - 0.5f and icon->time (6), `d = t - 0.5f` shared by the test and f (51); 500 s permuter --gen mix: 6.
+0x84CF0 (bonus) | NONMATCHING | 8 -> 8 | screen ECX / mode EAX swap at the tail; 500 s permuter --gen mix: 8 (the note lists 20+ earlier forms).
+
+Matched 0 / attempted 7 / assigned 5 (+2 bonus).
+
+MATCH sets (progress.py per TU, before (build/progress.json snapshot, build/agent_esc563/progress_before.json) ->
+after): see the end of this file.
+
+Behaviour fixes: none. Source changes are annotation-only; every probe (src, driver, widget_standins.h) was reverted.
+
+New rules (RULES.md bullet esc563, ltcg-matching.md section "esc563"):
+- SKIP CLASS, the free-list push register tie. In the inlined block free (`block->next = list->heap->freeList; if
+  (block->next) block->next->prev = block; list->heap->freeList = block;`), the game's first `list->heap` load ALWAYS
+  takes the register of the else arm's `block->next` temp: 201 of the 201 pushes in .text (build/agent_esc563/scan.py,
+  output scan2.txt). Our compiler does the same when the list is in a scratch register (40 MATCH sites) or the else
+  temp is EDX (18 MATCH sites). With the list in a callee-saved register and the else temp in ECX it always picks
+  EDX. All 10 such game sites are NONMATCHING: 0xB5AE0, 0xBF860 (2), 0xC3620, 0xC5670, 0xD9860, 0xE99A0, 0xEA640,
+  0xF0910, 0xF1DB0. None of 40+ source forms, cross-module inlining, member forms or the permuter moves it. A function
+  whose only remaining rows are this push is at its floor (4).
+
+Split corrections: none.
+Merge items: none (no shared header changed; widget_standins.h was edited for a probe and restored byte for byte).
+Proposed symbols.csv rows: none.
+
+Files changed:
+- src/frontend/screens/C_vt_003ABED4.cpp (annotations 0x84B10, 0x84CF0)
+- src/frontend/widgets/C_vt_003AB518.cpp (annotation 0xC3620)
+- src/frontend/widgets/widgets_008.cpp (annotation 0xED530)
+- src/frontend/widgets/widgets_007.cpp (annotation 0xEA640)
+- src/frontend/widgets/C_vt_003AB4C8.cpp (annotation 0xF0910)
+- src/hud/strikeout.cpp (annotation 0x56300)
+- docs/RULES.md (bullet esc563)
+- docs/research/ltcg-matching.md (section esc563)
+- docs/research/batches/esc563.txt (this report)
+Scratch: build/agent_esc563/ (variant files, scan.py, permuter logs).
+
+MATCH sets (progress.py per TU after the final source state, compared by build/agent_esc563/cmp.py; no MATCH lost):
+- C_vt_003ABED4: 7 -> 7
+- C_vt_003AB518: 7 -> 7
+- widgets_008: 0 -> 0
+- widgets_007: 5 -> 5
+- C_vt_003AB4C8: 8 -> 8
+- strikeout: 13 -> 13
+Tree after the last run: 3369 matched (other agents' landings included).

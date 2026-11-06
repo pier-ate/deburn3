@@ -59,7 +59,9 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 // rematerialises the unspilled ones as `lea ecx,[ebp+k]` before the shl instead of folding +k into the displacement),
 // m_active stored right after reading m_layer, and g_feScreenPhase address-escaped in the driver (the game loads it
 // after the store). Left: the last FeFreeNodeInline (m_D8) takes EDX/ECX where the game takes ECX/EDX; permuter.
-// Earlier: plain layer locals, named layer2 = layer + 2 alone)
+// Earlier: plain layer locals, named layer2 = layer + 2 alone. esc563: still 4, the free-list tie class shared with
+// 0xC3620/0xEA640 (see 0xC3620's note: the game takes the heap in the else arm's next register; ours EDX whenever
+// the list is in a callee-saved register); no source form tried there moves it)
 // Virtual slot 1: frees every sprite the menu owns (the four item columns on layers +1..+4, the arrow
 // sprites, the two label nodes and the bar), unregisters the widget and clears its layer.
 void CB3VOptionsSelectComponent::Release()
