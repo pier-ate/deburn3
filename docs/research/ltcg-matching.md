@@ -13870,3 +13870,42 @@ copy taken at the start). Seven near misses: 1 MATCH (0x674A0), 0x15BEF0 46 -> 6
   helper, or a `py` local as esc499 tried) gives the game's height=XMM5 but swaps the GP homes (pos EBX direct,
   vel EAX -> ESI; game pos EAX -> ESI, vel EDI): 109; ly/half statement orders 49-52.
 
+## esc517: GetQuatOf for 0x11B10 call sites; the memory-opaque ToMatrix as a shared harness header (2026-11-06)
+
+Report build/reports/esc517.txt; scratch build/agent_esc517/ (comdatscan.py: real src bodies included by harness
+files whose game copy calls a COMDAT header-inline copy, with the NONMATCHING callers in the including TU;
+symcalls.py: what a symbol calls in every existing harness build; memlab*.cpp: the store-forwarding lab below).
+
+- **Retarget 0x15BEF0 MATCH (6 -> 0).** The last two rows were `lea eax,[m]` / `mov ecx,edi` before the call to
+  CMatrix::GetQuat's COMDAT copy 0x11B10: the game sets up the matrix (EAX) first. The TU called a harness leaf
+  stand-in `GetQuatPlain(const CMatrix *m, CVec4 *q)`; R9 sets args up right to left, so q (ECX) went first. 11 of the
+  12 game call sites of 0x11B10 load EAX first (`convprobe.py xbe 0x11B10 --callers 40`), which is what core/matrix.h's
+  `GetQuatOf(CVec4 &q, const CMatrix &mat)` (match_m35) already models. Calling `GetQuatOf(qp->rot, m)` under the
+  file's `#pragma inline_depth(0)` emits the COMDAT copy and the call with the game's order; the GetQuatPlain stand-in
+  is gone from harness/camera/players.drv.cpp. Rule: a stand-in for an out-of-line header copy is a second
+  declaration that can set its args up in the other order; call the header inline itself under inline_depth(0).
+- **harness/common/quatpos_opaque.h** holds esc515's memory-opaque CQuatPos::ToMatrix (quat product through a
+  noinline ASM_OPAQUE helper). Every harness that linked src/app/app_001.cpp for ToMatrix callers now includes it
+  instead (app_001.cpp holds nothing else these TUs use: HEADER_INLINE markers and FillInvalidIds, called only by the
+  CB3Game constructor). `harness.py --score all` per TU: assets_005 0x156F20 77 -> 64, physics_003 0x131F60 911 ->
+  888, playercarrumble 0x118410 427 -> 399; neutral (all functions): assets_004 (also feeds fx/C_vt_003B122C through
+  C_vt_003B122C.fx1.cpp), cameratuning, C_vt_003AA118, render_009, render_016, render_022, movieplayer, players.
+  Not changed: traffic/C_vt_003B1188.wheels.cpp, traffic/traffic_001.tow.cpp, physics/corona.fx17ff.cpp (another
+  agent's files this round; their TUs have no NONMATCHING ToMatrix caller in comdatscan), ai/C_vt_003B1204.vec4.cpp and
+  vehicle/vehicle_004.vec4.cpp (no ToMatrix caller), world/trafficmodels (already an opaque stand-in).
+- **Lab: what makes a callee memory-opaque in our compiler** (memlab.h; caller stores `o->slot = slot`, calls,
+  then indexes a table with `o->slot`; T56 thresholds). Forwarded (no reload): (1) a plain noinline leaf writing only
+  its return slot; (8) the same leaf `inline` called out of line under inline_depth(0) (a COMDAT, `f i` in the map);
+  (6) a plain function calling that COMDAT copy; (4)/(7) a plain function calling the plain leaf. Reloaded: (3) a
+  plain function with the inline leaf expanded in its body (the caller still keeps `o` in EDX across the call, so it
+  is register-transparent but memory-opaque). (2)/(5) `inline` / `extern inline` leaves expanded, no call. So a
+  COMDAT call is NOT what makes the game's ToMatrix callers reload, against esc515's reading; esc514's COMDAT
+  clobber-all result is about registers only. The ASM_OPAQUE helper works as a harness device, but the cause in the
+  game is open (the lab's case 3 suggests ToMatrix's own body shape: a callee whose summary includes inlined code).
+- **Other real bodies that call COMDAT copies (comdatscan):** CarGapAhead 0x1717B0 (calls Normalise 0x11640; ai_016
+  0x172FA0's diff is EBX/EDI homes, not a reload), CScoreCombo::PostAward 0x199EB0 (Max 0x11510; gamemodes_007
+  0x25CC0's diff is scheduling and a `cmp [esi],eax` memory form), FormatMoney/FormatDistance/AddTime (IntToWStr, now
+  `extern inline`, esc514). `rocallee.py --all --callee` gives reload counts 0/0 for every such pair, so none showed
+  the forwarded-store signature; left alone. CMatrix::Rotation 0x11900 and CRGBA::Set 0x11F10 rows are themselves
+  COMDAT copies (src/core/vec4.cpp holds only HEADER_INLINE markers), not real bodies.
+

@@ -63,23 +63,8 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 // 0x40AE0 (ret 4).
 #include "render/normaliselook_real.h"     // esc186: the real leaf body (was g_fp); esc265, from ddc
 CVec4 g_camUp;
-// 0x11B10 GetQuat plain copy (stand-in): matrix=EAX, quat=ECX.
-void GetQuatPlain(const CMatrix *m, CVec4 *q)
-{
-    // esc362: a leaf as the game's (0x11B10 calls nothing); the g_fp() form kept q in ESI (game ECX).
-    float t = m->row[0].x + m->row[1].y + m->row[2].z;
-    if (t > 0.0f) {
-        q->x = m->row[1].z - m->row[2].y;
-        q->w = t;
-    } else {
-        q->x = m->row[0].x;
-        q->w = 1.0f;
-    }
-    q->y = m->row[2].x;
-    q->z = m->row[0].y;
-    CLOB_XMM2();            // the game's set is XMM0-3 + EAX/EDX (tools/xmmclobber.py)
-    CLOB_XMM3();
-}
+// 0x11B10 GetQuat: esc517, Retarget calls the header's GetQuatOf, emitted as a COMDAT copy as in the game (the
+// GetQuatPlain leaf stand-in that was here gave the quat-before-matrix set-up order).
 
 CMatrix g_m[4];
 CVec4   g_v[4];

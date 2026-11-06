@@ -13,7 +13,7 @@
 #include "common/align.h"
 #pragma inline_depth(0)
 #include "../../src/core/vec4.cpp"
-#include "../../src/app/app_001.cpp"
+#include "common/quatpos_opaque.h"        // esc517: memory-opaque ToMatrix (game 0x13E50 calls COMDAT 0x13D10)
 #include "../../src/render/render_005.cpp"
 #pragma inline_depth()
 

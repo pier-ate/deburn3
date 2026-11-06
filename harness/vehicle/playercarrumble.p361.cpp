@@ -10,7 +10,7 @@
 
 #include "../../src/app/app_004.cpp"        // CPad::Axis0 (matching)
 #include "../../src/net/net_018.cpp"        // ACosDeg (matching)
-#include "../../src/app/app_001.cpp"        // CQuatPos::ToMatrix (matching)
+#include "common/quatpos_opaque.h"        // CQuatPos::ToMatrix; esc517: memory-opaque (game 0x13E50 calls COMDAT 0x13D10)
 #include "vehicle_013.memstream.cpp"        // CMemStream::Read/Write
 
 // Copies of the matching bodies of CCarControls::PackFull / Unpack (vehicle_013.cpp; Receive is stood in elsewhere).

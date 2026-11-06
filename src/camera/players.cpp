@@ -40,10 +40,12 @@ void C_vt_003A9514::Setup(CCamOut *out)
 
 #pragma inline_depth(0)
 
-// The game's plain copy of CMatrix::GetQuat (0x11B10: matrix=EAX, quat=ECX); the header inline is the expanded twin (esc40 R6e).
-void GetQuatPlain(const CMatrix *m, CVec4 *q);
-
-// FUNCTION: 0x0015bef0 (NONMATCHING score 6; esc515 46 -> 6: harness/camera/players.app001.cpp's ToMatrix now calls the quat product through an opaque noinline helper, as the game's 0x13E50 calls the COMDAT 0x13D10: LTCG then no longer knows ToMatrix writes only its return slot, so the m_68 store is not forwarded across the call (the game reloads m_68); left: `mov ecx,edi` / `lea eax,[m]` order before GetQuatPlain (qp cast, a q local, an m_68 local, &out->quat: all the same); esc501: V04 calls it through the forwarding RetargetCall wrapper, which gives the game's slot=EAX out=ECX cam=ESI (conv SAME, 83 -> 80), and the ToMatrix result is copied through the returned pointer (`const CMatrix *qm = &qp->ToMatrix()`, the game's `movaps xmm0,[eax]`: 80 -> 46). Left: ours keeps slot in EBX across ToMatrix and forwards it into the `to` index, the game reloads m_68 (and stores it before the call); older note: the game's this arrives directly in ESI with slot=EAX, out=ECX (no ret N) because its GetQuat copy takes matrix=EAX, quat=ECX; the harness's out-of-line GetQuat takes this in ESI, which pushes ours to a stack slot param and copies; tried: member vs static, parameter orders, CopyMatrix helper vs macro, extra driver callers of operator*/GetQuat, qp-before-store (84), no `to` local (101); suspect: cam (3rd param) arrives on the stack ([ebp+8]) in ours, the game takes it in ESI; best score 84)
+// The camera's quat/pos re-based from the car in the old slot to the car in the new one (V04's slot change).
+// esc501: V04 calls it through the forwarding RetargetCall wrapper (slot=EAX out=ECX cam=ESI) and the ToMatrix result
+// is copied through the returned pointer. esc515: harness/camera/players.app001.cpp keeps ToMatrix memory-opaque (the
+// game's 0x13E50 calls the COMDAT 0x13D10), so m_68 is re-read after the call. esc517: GetQuatOf (q, m) under
+// inline_depth(0) is the COMDAT 0x11B10 call with the game's set-up order (matrix EAX before quat ECX).
+// FUNCTION: 0x0015bef0
 void C_vt_003A9514::Retarget(int slot, CCamOut *out, C_vt_003A9514 *cam)
 {
     C_vt_003A9514 *c = cam;
@@ -56,7 +58,7 @@ void C_vt_003A9514::Retarget(int slot, CCamOut *out, C_vt_003A9514 *cam)
     CopyMatrix(m, m * *(const CMatrix *)((char *)g_slotCars[c->m_6c].car + 0x70));
     CopyMatrix(m, m * **(const CMatrix **)((char *)to + 0x204));
     c->m_6c = c->m_68;
-    GetQuatPlain(&m, &qp->rot);
+    GetQuatOf(qp->rot, m);
     qp->pos.v = m.row[3].v;
 }
 
