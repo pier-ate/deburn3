@@ -20,16 +20,14 @@ CVec4 g_poseA, g_poseB, g_poseOut;
 __declspec(noinline) void SlerpCaller(float t) { g_poseOut = QuatSlerp(&g_poseA, &g_poseB, t); }   // 0x15d677
 
 // 0x167C90: this=ESI, index=EDI (callee-saved, arriving directly), caller-pop.
+// esc541: the real body (race_003 MATCH) instead of the volatile/g_fp() shape: gives the game's ESI=this,
+// EDI=index set-up order in Update 0x15D340.
 volatile int g_sinkB, g_sinkC;
 void CPlayerFlow::LeaveSubState(int index)
 {
-    g_sinkB = *(volatile int *)this;
-    g_sinkC = index;
-    g_fp();
-    g_sink = *(volatile int *)this;
-    g_sinkB = index;
-    g_fp();
-    g_sinkC = *(volatile int *)this + index;
+    if (m_c44)
+        m_states[index]->Leave(0);
+    m_flags &= ~(1ULL << index);
 }
 
 void CFlowState::v0() {}
@@ -60,7 +58,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFlowTimer *t, int active, fl
 // esc174: the three originals are out-of-line COMDAT copies of header inlines (Length 0x13C10, operator-
 // 0x11570, Lerp 0x340E0), so the stand-ins are COMDATs too (`inline __declspec(noinline)`, emitted by
 // EmitPlain), with the originals' bodies: full clobbers for the caller (R8) and the originals' conventions.
-inline __declspec(noinline) float Vec4LengthPlain(const CVec4 &v) { return v.Length(); }
+int g_lenClobEsc541;
+inline __declspec(noinline) float Vec4LengthPlain(const CVec4 &v) { g_lenClobEsc541 = 0; return v.Length(); }
 inline __declspec(noinline) CVec4 __stdcall Vec4NegPlain(const CVec4 &v)
 {
     int sign = 0x80000000;

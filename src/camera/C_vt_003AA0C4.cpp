@@ -134,7 +134,7 @@ float Vec4LengthPlain(const CVec4 &v);
 // like a thiscall; esc366: __stdcall gives the stand-in the same callee-pop
 CVec4 __stdcall Vec4NegPlain(const CVec4 &v);
 
-// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (NONMATCHING structure, calls and all arms agree; pilotA: Length/neg/Lerp now out of line via Vec4*Plain stand-ins (esc174: driver stand-ins are COMDATs with the originals' bodies, 195 -> 171; acc as Vec4Add(Vec4Add(acc, pull*len), neg*damp) with pull/len locals: 125; left: the game calls Length before Neg, ours after (LTCG sinks the COMDAT call), and keeps neg*damp in XMM2 instead of a slot) and rec10/rec60 macros (R3b) fixed the prologue, remaining: frame 0x44 vs 0x34 and spill order of the acc expression; keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args))
+// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (NONMATCHING structure, calls and all arms agree; pilotA: Length/neg/Lerp now out of line via Vec4*Plain stand-ins (esc174: driver stand-ins are COMDATs with the originals' bodies, 195 -> 171; acc as Vec4Add(Vec4Add(acc, pull*len), neg*damp) with pull/len locals: 125; left: the game calls Length before Neg, ours after (LTCG sinks the COMDAT call), and keeps neg*damp in XMM2 instead of a slot) and rec10/rec60 macros (R3b) fixed the prologue, remaining: frame 0x44 vs 0x34 and spill order of the acc expression; keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args); esc541 121 -> 37: the tail's rec10->m_10 loaded once (`from`, 104); the Length stand-in writes a global (the game keeps Length before the opaque Neg call: callers treat 0x13C10 as memory-writing, 66); `out->pos += *(this+0x150) * dt` through a second access path (the game reloads vel after `*vel += acc`, 47); vel declared after len (lea at the Neg push, 39); LeaveSubState's real body in the driver (ESI/EDI order, 37); left: dt loaded early into XMM3 and an extra len slot copy before the pull*len splat (the game keeps neg*damp in XMM2); `pull * Length(d)` inline 79, a named damp local 104 (before the Length fix))
 // Mode 2 counts its own clock (f16C); progress p runs from f164 over f168. The state at i174 is asked for the
 // end pose (+0x60) every frame. Once p reaches 1 the end pose is taken over (mode-2 shots keep damping the
 // position towards it) and the states are released; before that p is eased by i180 and the pose is blended from
@@ -162,18 +162,19 @@ void CFlowTimer::Update(CCamOut *out, float dt)
             CVec4 d;
             d = rec60->pos;
             d -= out->pos;
-            CVec4 *vel = (CVec4 *)((char *)this + 0x150);
 #ifdef B3_MVP
+            CVec4 *vel = (CVec4 *)((char *)this + 0x150);
             acc += d * g_camFollowGain * Vec4LengthPlain(d);
             acc += (-*vel) * g_camFollowDamp;   // Vec4NegPlain is an alias of CVec4::operator- (thiscall)
 #else
             CVec4 pull = d * g_camFollowGain;
             float len = Vec4LengthPlain(d);
+            CVec4 *vel = (CVec4 *)((char *)this + 0x150);
             acc = Vec4Add(Vec4Add(acc, pull * len), Vec4NegPlain(*vel) * g_camFollowDamp);
 #endif
             acc *= dt;
             *vel += acc;
-            out->pos += *vel * dt;
+            out->pos += *(CVec4 *)((char *)this + 0x150) * dt;
         } else {
             out->quat = rec60->quat;
             out->pos = rec60->pos;
@@ -206,7 +207,8 @@ void CFlowTimer::Update(CCamOut *out, float dt)
     else
         out->pos = LerpCall(rec10->pos, rec60->pos, s);
     out->quat = QuatSlerp(&rec10->quat, &rec60->quat, s);
-    out->m_10 = (rec60->m_10 - rec10->m_10) * s + rec10->m_10;
+    float from = rec10->m_10;   // esc541: loaded once into a register (game 0x15D683)
+    out->m_10 = (rec60->m_10 - from) * s + from;
 }
 #undef rec10
 #undef rec60

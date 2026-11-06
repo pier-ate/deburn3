@@ -2763,27 +2763,31 @@ static __forceinline bool LaneClearAhead(CRoadTrack *t, unsigned short from, uns
     return true;
 }
 
-// FUNCTION: 0x00178630 (NONMATCHING right ops and result but different structure: the game is one loop over the nodes with the link-0 walk and the link-1 walk sharing the node-pointer state (ecx=nodes+node*10, al=[+4]/[+5], bx=[+6]/[+8]), ClearAhead(.,1) expanded in both walks (counter in DX), blocked link-0 falls into the link-1 start, blocked link-1 returns 0, success steps the node (wrap on loops) and decrements count; ours has the same logic as two nested walks with stack args pinned; tried: ClearAhead call vs forceinline copy, CONV_STACK on all four args; esc171: both walks as done-flag loops with &g_roadSegs[id] after the ClearAhead test, found = goto step: 193 -> 157, the link-0 walk now has the game's shape; the link-1 walk keeps its flag in a stack byte (a separate flag 157, esc164 do-while 302, id/n loaded at the latch 316); esc408 157 -> 125: the link-0 walk as a plain `while (id != 0xFF)` with break, the link-1 walk as for(;;) returning false on 0xFF/blocked, `nodes = seg->m_track->m_nodes` hoisted above the loop (the game's [esp+0x14], reloaded at the latch); left: ours loads nodes before the count test and CSEs link-1's seg->m_track->m_nodes into it (the game re-reads it through seg); tried esc408: if + do-while(--count) with nodes inside the if (149, differs 62 lines in variants.py), same without nodes (66 lines))
+// FUNCTION: 0x00178630 (NONMATCHING right ops and result but different structure: the game is one loop over the nodes with the link-0 walk and the link-1 walk sharing the node-pointer state (ecx=nodes+node*10, al=[+4]/[+5], bx=[+6]/[+8]), ClearAhead(.,1) expanded in both walks (counter in DX), blocked link-0 falls into the link-1 start, blocked link-1 returns 0, success steps the node (wrap on loops) and decrements count; ours has the same logic as two nested walks with stack args pinned; tried: ClearAhead call vs forceinline copy, CONV_STACK on all four args; esc171: both walks as done-flag loops with &g_roadSegs[id] after the ClearAhead test, found = goto step: 193 -> 157, the link-0 walk now has the game's shape; the link-1 walk keeps its flag in a stack byte (a separate flag 157, esc164 do-while 302, id/n loaded at the latch 316); esc408 157 -> 125: the link-0 walk as a plain `while (id != 0xFF)` with break, the link-1 walk as for(;;) returning false on 0xFF/blocked, `nodes = seg->m_track->m_nodes` hoisted above the loop (the game's [esp+0x14], reloaded at the latch); left: ours loads nodes before the count test and CSEs link-1's seg->m_track->m_nodes into it (the game re-reads it through seg); tried esc408: if + do-while(--count) with nodes inside the if (149, differs 62 lines in variants.py), same without nodes (66 lines); esc541 125 -> 120: the link-0 walk as an esc164 do-while (`if (id == 0xFF) break;` first, `while (s0 != target)` decided by the goto: unrotated like the game), then the outer `if (count > 0) { nodes = ..; do { } while (--count > 0); }` (jbe tests; alone it was 149, with the unrotated walk 122/120); left: ours CSEs seg->m_track into a second slot and the link-1 start reuses `nodes` (the game re-reads seg->m_track->m_nodes there and at the step), and loads nodes at the loop head instead of before the back jump; `nd = &seg->m_track->m_nodes[node]` in the body instead of `nodes` 151)
 // For each of `count` nodes starting at `node` (wrapping on a looped track), the lane has to reach `target`:
 // walk from the node along link 0 (stopping when the next node is of kind 5), else along link 1.
 bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short node, unsigned short count)
 {
     CONV_STACK(seg); CONV_STACK(target); CONV_STACK(node); CONV_STACK(count);
+    if (count > 0) {
     CRoadNode *nodes = seg->m_track->m_nodes;   // the game's [esp+0x14], reloaded at the latch (esc408)
-    while (count != 0) {
+    do {
         CRoadNode *nd = &nodes[node];
         unsigned char id = nd->m_seg[0];
         unsigned short n = nd->m_next[0];
-        while (id != 0xFF) {
+        CRoadSeg *s0;
+        do {
+            if (id == 0xFF)
+                break;
             if (!LaneClearAhead(g_roadSegs[id].m_track, n, 1))
                 break;
-            CRoadSeg *s = &g_roadSegs[id];
-            if (s == target)
+            s0 = &g_roadSegs[id];
+            if (s0 == target)
                 goto step;
-            nd = &s->m_track->m_nodes[n];
+            nd = &s0->m_track->m_nodes[n];
             id = nd->m_seg[0];
             n = nd->m_next[0];
-        }
+        } while (s0 != target);
         // link 1 starts again from the node, re-read through seg (game: add ecx,[seg->m_track+8])
         nd = &seg->m_track->m_nodes[node];
         for (;;) {
@@ -2805,7 +2809,7 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
                 return false;
             node -= seg->m_track->m_count;
         }
-        count--;
+    } while (--count > 0);
     }
     return true;
 }
@@ -2984,7 +2988,7 @@ void CB3AIDriver::Update()
 }
 
 
-// FUNCTION: 0x001734c0 (NONMATCHING branch structure, ops and callee set-up match; the game keeps -1.0 in XMM0 / lapStart in XMM1 (no movaps copy), the count in ESI and the racer in EDI spilled to [esp+0x10] with a sub esp,8 frame, and re-reads racer+0x2440 in the tail (reloading racer and car from slots); ours has the count in EDI, racer in ESI, a push ecx frame and CSEs the second car load; tried: lapStart/numLaps locals, LapDistance()-ls form, nested ifs; permuter candidate)
+// FUNCTION: 0x001734c0 (NONMATCHING branch structure, ops and callee set-up match; the game keeps -1.0 in XMM0 / lapStart in XMM1 (no movaps copy), the count in ESI and the racer in EDI spilled to [esp+0x10] with a sub esp,8 frame, and re-reads racer+0x2440 in the tail (reloading racer and car from slots); ours has the count in EDI, racer in ESI, a push ecx frame and CSEs the second car load; tried: lapStart/numLaps locals, LapDistance()-ls form, nested ifs; permuter candidate; esc541 148 -> 139: a per-case `car` local (sub esp,8 frame, the boost reads the case's car), `(mode != 8) ? table : 2` (table load first) and the boost product as a named local (`x*k + k` was folded to `(x+1)*k`); left: ours hoists the two case loads of o->m_car above the switch and CSEs the tail's AIOwner(racer)->m_car with car (the game reloads both; a second view type for the case loads changed nothing), and duplicates case 1's return)
 // Rubber-band speed for the AI: speed + 45 when a human player is within a few places ahead (the
 // slack depends on the game mode; m_9dc gets the boost scale then), otherwise the speed unchanged.
 // A driver past its lap-fraction trigger (m_9e8) resets its catch-up latch (m_a04/m_a31) instead.
@@ -3004,12 +3008,14 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
         return speed;
     }
     CAIOwner *o = AIOwner(racer);
+    CCarEntity *car;
     switch (o->m_2450) {
     case 0: {
-        if (*(int *)((char *)o->m_car + 0x1558) != 3)
+        car = o->m_car;
+        if (*(int *)((char *)car + 0x1558) != 3)
             return speed;
         int mode = *(int *)((char *)&g_raceState.racerPool[0] + 0x1980);
-        int slack = (mode == 8) ? 2 : kRankSlack[mode];
+        int slack = (mode != 8) ? kRankSlack[mode] : 2;
         short rank = prog->rank;
         int lo = rank - slack;
         for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -3021,7 +3027,8 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
         return speed;
     }
     case 1:
-        if (*(int *)((char *)o->m_car + 0x1558) != 3)
+        car = o->m_car;
+        if (*(int *)((char *)car + 0x1558) != 3)
             return speed;
         goto found;
     default:
@@ -3029,7 +3036,8 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
     }
 found:
     if (AIOwnerCarFlag(AIOwner(racer))) {
-        m_9dc = *(float *)((char *)o->m_car + 0x155C) * 17.8816f + 17.8816f;
+        float boost = *(float *)((char *)car + 0x155C) * 17.8816f;
+        m_9dc = boost + 17.8816f;
         return speed + 45.0f;
     }
     return g_aiTuning.m_topSpeedMps + 45.0f;

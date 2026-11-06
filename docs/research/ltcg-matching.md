@@ -14726,3 +14726,44 @@ survives neither as an address-taken local nor as a struct member: VC drops both
 (declaring every local up front in the game's slot order: same code), DrawFeCellTextXformA 0x1C3DB0 126 (no pivot
 local 142, `at = *pos + *offset * pivot` 126, pivot before the early return 135, `at = *pos; at += off` 132).
 
+## esc541: a memory-writing Length stand-in, reload-after-store by a second path, `x*k + k` folding, esc164 walks (2026-11-06)
+
+1. **Call order kept before an opaque call = the earlier callee writes memory.** CFlowTimer::Update 0x15D340 calls
+   CVec4::Length 0x13C10 (`call 0x13c10` at +0x113) before the asm-bodied operator- 0x11570 (+0x129); ours called
+   Length after it whatever the statement order (`len` before or after `pull`, a separate `damp` statement): c2
+   sank the call to its single use because the harness stand-in `inline __declspec(noinline) float
+   Vec4LengthPlain(..) { return v.Length(); }` is memory-clean (its bytes equal the game's). One store to a sink
+   global in the stand-in (`g_lenClobEsc541 = 0;`) keeps the call in source order: 104 -> 66. spillscan agrees
+   (0x13C10: 9 of 46 callers spill around it, kept 0: clobber-all). A COMDAT (`inline noinline`) stand-in is not
+   enough (esc517's lab: COMDAT calls do not make callers reload). Use when the game calls a header copy earlier
+   than ours and an opaque call sits between.
+2. **Reload right after a store = a second access path.** The same function stores `*vel += acc` (`movaps [edi],xmm1`)
+   and reloads `movaps xmm1,[edi]` for `out->pos += *vel * dt`; ours forwarded the register. Writing the read as
+   `*(CVec4 *)((char *)this + 0x150)` (vel is a local `CVec4 *vel = this + 0x150`) gives the reload: 66 -> 47.
+   Without a store in between the second path is still CSE'd (esc540's UpdateSlot; here: CB3PlayerCar view
+   0x18E3E0's `m_seg->m_track` after the switch, and CalcCatchupSpeed's racer->m_car tail both stayed CSE'd).
+   Declaring `vel` after `len` moved its `lea edi,[ebx+0x150]` to the Neg push (47 -> 39); LeaveSubState 0x167C90's
+   real body (race_003 MATCH) in the driver instead of a volatile/g_fp() shape gave the game's ESI/EDI set-up
+   order (39 -> 37). The tail `(b - a) * s + a` with `a` loaded once into a register = `float from = a;` (121 -> 104).
+3. **`x * K + K` with one literal K is folded by c2 to `(x + 1) * K`** (addss [1.0] then mulss [K]); the game's
+   `mulss xmm2,xmm1; addss xmm2,xmm1` with K loaded once = the product as a named local, then `+ K` in a second
+   statement (CalcCatchupSpeed 0x1734C0 0x17363B: `float boost = car->m_155c * 17.8816f; m_9dc = boost +
+   17.8816f;`). `float k = 17.8816f; x*k + k` still folds. Same function: a per-case `car` local (`car = o->m_car`
+   in cases 0 and 1, the tail reads `car`) gives the game's `sub esp,8` two-slot frame, and `(mode != 8) ?
+   table[mode] : 2` the game's table-load-first arm order: 148 -> 139.
+4. **esc164 do-while for a walk whose exit is a goto.** RoadLinkReaches 0x178630's link-0 walk (top test
+   `cmp al,0xff; je` and a `jmp` back) = `do { if (id == 0xFF) break; if (!clear) break; s0 = ..; if (s0 ==
+   target) goto step; ..advance.. } while (s0 != target);` (the bottom test is decided by the goto, so it folds to
+   the jmp); with the outer loop as `if (count > 0) { nodes = ..; do { .. } while (--count > 0); }` (both tests
+   jbe in the game): 125 -> 120. The outer form alone was 149 (esc408).
+
+Harness: TriangleBoxTest 0x1B1050 (math_001 MATCH) now has its real body in harness/vehicle/C_vt_003B1108.tbt.cpp
+(esc510 recipe): conv DIFF -> SAME for Func_1073E0 0x1073E0, score unchanged at 124 (its remaining rows are XMM
+allocation in the hit arm and slot swaps).
+
+Not moved (esc541): DrawBoostFlames 0x4AE40 71 (the BoostFlameSide2 call passes y in XMM5 in the game, m_500[4]
+in XMM7 in ours: decided by Side2's own body, whose first statement already uses y), Select 0xEAA10 136 (the game
+hoists 0x571B44/0x571AEC/120.0 into XMM3-5 after the count guard; ours hoists nothing in that loop, not even the
+120.0 literal; locals before the loop 150, file-static globals 137), Func_EB5E0 0xEB5E0 98 (x read before the 1/w
+store inside FeListTextAt: 187), 0x18E3E0 153 (char-offset re-read of seg/node after the switch: still CSE'd).
+

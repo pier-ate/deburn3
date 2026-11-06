@@ -75,22 +75,4 @@ void CVehicle::SetVelocity(const CVec4 &v)
     m_speed = dir->NormaliseLength();
 }
 
-// 0x1B1050 TriangleBoxTest (b=ECX, a=EDX, box=EDI, c and out on the stack, caller-pop).
-#include "cg1/math_001.h"
-static void __fastcall TbtFast(int, int a) { g_s ^= a; }
-static void (__fastcall *volatile g_tbtFast)(int, int) = TbtFast;
-bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVec4 *c, CVec4 *out)
-{
-    CONV_STACK(c);
-    CONV_STACK(out);
-    g_s = g_s << (int)b;
-    g_tbtFast(0, (int)a);
-    int k = g_clob((int)c);
-    g_s = *(const int *)&box->a.x + k;
-    g_clob(k);
-    g_s = *(const int *)&box->a.y + k;
-    g_clob(k);
-    g_s = k;
-    *out = *(const CVec4 *)&box->a;
-    return box->b.y > 0.0f;
-}
+// 0x1B1050 TriangleBoxTest: esc541 moved the real body to C_vt_003B1108.tbt.cpp (was a register-shaped stand-in).
