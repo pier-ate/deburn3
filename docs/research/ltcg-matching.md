@@ -15360,3 +15360,30 @@ Whitespace does not. RULES.md already had the case of a multiply chain (`(x * g_
 the same for a cast operand of a division. The harness diff of the score-1 build was not recorded. When a near miss is down to one or two instructions around an int-to-float
 division, try the extra parentheses before anything structural.
 
+## esc559: a callee's pointer escape decides the caller's return-temp slot; `cmp [mem], reg` (2026-11-06)
+
+1. **Return-value temp slots follow which locals the CALLEE lets escape.** CCarView::Func_1270D0 0x1270D0
+   (physics_001) calls TransformPoint 0x13CA0 and TransformDirection 0x31330 out of line (`pos = TP(..); d = TD(..);`)
+   and passes `&pos, &d` to SpawnDebrisPiece 0x12FA40. The game puts both return temps in d's slot ([A-0x20], the
+   second copy is a self-copy) and copies the first into pos ([A-0x10]); ours put the first temp in pos's slot (one
+   `!s` lea, score 1 since esc250, ~60 source variants by six sessions: declaration orders, direct init, `.v` copies,
+   pointer locals, named temps, wrapper inlines, argument temps; all 1 or worse). The cause was the driver's stand-in
+   for 0x12FA40, which read both `*pos` and `*dir`. The game's 0x12FA40 reads dir with `movaps [dir]` (0x12FA99) but
+   passes pos to TransformPoint (0x12FC62), whose inline asm names `p`, so under LTCG pos escapes and d does not. An
+   escaped local may not share a slot with a temporary written before its own first definition, so the first return
+   temp moves to d's slot. Stand-in changed to `g_piecePos = pos; g_pieceVec[1] = *dir;` (store the pointer, read
+   dir): 1 -> MATCH, 0x127180 stays MATCH, no source change. Reading both before the opaque call instead of after: 1
+   (no change); esc52 had already seen the opposite extreme (both escaped through CONV_STACK: frame 0x4C, no
+   sharing at all). Rule: when the only residue is which slot a by-value return temp uses, check what the game's
+   callee does with each pointer argument (stored or handed to asm / an out-of-line asm helper = escape; only read
+   = no escape) and make the stand-in do the same per argument.
+2. **`cmp dword ptr [mem], reg` right after `mov reg, [other]` = the register operand is a named value used again
+   later.** VC loads the LEFT operand of an int compare of two memory values (`a != b` -> `mov r,[a]; cmp r,[b]`),
+   whatever casts (signed/unsigned, `(int)`, `(unsigned)(int)`), parentheses, temporaries or bool helpers surround
+   them: SaveGame Validate 0x18510, 30 variants this round on top of ~50 earlier. A scan of MATCH functions for the
+   memory-first form (build/agent_esc559/cmpscan.py, 11 hits) finds it only where the loaded value has a later use:
+   0x1539B0 `if (m_4c0 != (int)m_4e8) BuildOrder(m_4e8);` (also inlined at 0x153730), 0x19CB40
+   `int b = m_wantB; if (m_loadedB == b) { .. b % m_numB ..}`, and stack reloads of spilled locals (0x5FFD0,
+   0x13F610, 0x9A8D0). 0x18510's loaded timestamp has no later use in the game, so its source shape is still unknown
+   (stall, score 1).
+

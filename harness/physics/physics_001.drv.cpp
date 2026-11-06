@@ -17,6 +17,7 @@ static void (*volatile g_fp)();
 static int g_sinkI;
 static CCarDamageView *volatile g_sinkP;
 static CVec4 g_pieceVec[2];
+const CVec4 *g_piecePos;
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
@@ -29,7 +30,10 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     g_sinkP = damage;
     g_sinkI <<= c;
     g_fp();
-    g_pieceVec[0] = *pos;
+    // esc559: as in 0x12FA40, pos ESCAPES (the game passes it to TransformPoint 0x13CA0, whose inline asm
+    // names p) while dir is only read (movaps [dir]). An escaped pos may not share its slot with the
+    // caller's first return temp, which then goes to d's slot as in the game (0x1270D0 1 -> MATCH).
+    g_piecePos = pos;
     g_pieceVec[1] = *dir;
 }
 

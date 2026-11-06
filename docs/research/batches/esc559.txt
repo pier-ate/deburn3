@@ -1,0 +1,42 @@
+esc559 report: finishers (savegame, playercarrumble, physics_001)
+
+Scores re-measured at the start with tryfn (current tree): all three at 1, as in scores.tsv.
+
+va | status | score before -> after | lever / note
+0x1270D0 | MATCH | 1 -> 0 | no source change. The driver's SpawnDebrisPiece (0x12FA40) stand-in now lets `pos` escape (stores the pointer in a global) and only reads `dir`, as the game's callee does: pos goes to TransformPoint 0x13CA0, whose inline asm names p (0x12FC62); dir is only read with movaps (0x12FA99). The caller's first by-value return temp can then no longer share pos's slot and takes d's slot, as in the game. 0x127180 stays MATCH. 15 source variants tried first (direct init, .v copies, pointer locals, named temps, wrapper inlines, argument temp): no change.
+0x18510 | NONMATCHING | 1 -> 1 | stall. Left: `cmp [m_timestamp], edx` (game, memory operand first) vs `cmp edx, [m_timestamp]`. Tried 30 variants: casts on each side and on both, m_timestamp declared int (header edit, reverted), the timestamp in a local early or late, const&, pointer locals, parentheses, `a - b != 0`, a `<`/`>` pair; plus 283 permuter --gen mix variants (600 s). All score 1 or 2. Scan finding: see rule 2.
+0x119C00 | NONMATCHING | 1 -> 1 | stall. SIB base/index order (esc46_sib class). New levers: the Func_118E60 stand-in as a call-free SSE copy plus CCarStateBlock::operator= like the game's 0x118E60 (no opaque g_clob): no change, reverted. Permuter --gen mix 600 s: best 1.
+0x18440 | not attempted (bonus) | 6 | the three were not all settled. One look: the scheduling tie is between the spill reload of the slot base, `mov ecx,0x127` and `add esi,0xe390` before the rep movsd.
+0x11A8F0 | not attempted (bonus) | 6 | correction to the esc557 lead: the game's 0x11A8F0 has no xor/mov dl/and 0xff triple. Its only residue is the `mov ecx,eax` copy before the +0x1440 store (tryfn). The triple esc557 saw is probably in another function.
+
+Matched 1 / attempted 3 / assigned 3 (+2 bonus not attempted).
+
+MATCH sets (progress.py per TU, before -> after):
+- physics_001: {0x127080, 0x127180} -> {0x127080, 0x1270D0, 0x127180} (+1)
+- savegame: 12 -> the same 12 (identical sets; header edit reverted)
+- playercarrumble: 34 -> 34 (identical sets; stand-in probe reverted, only a comment changed in src)
+Tree: 3357 matched after the physics_001 run (3356 before).
+
+Behaviour fixes: none.
+
+New rules (RULES.md bullet esc559, ltcg-matching.md section "esc559"):
+1. A by-value return temp in the wrong local's slot (one `!s` lea, everything else equal) comes from the callee stand-in's pointer escapes not matching the game's. A local whose address the real callee stores, or hands to asm (TransformPoint 0x13CA0 names p), escapes and cannot share a slot with a temp. A local the callee only reads can. Make the stand-in store each escaping pointer and only read the others (0x1270D0, 1 -> MATCH, driver-only change).
+2. Game `mov r,[a]; cmp [b], r` (memory operand first) means r is a named value used again later: 0x1539B0 `if (m_4c0 != (int)m_4e8) BuildOrder(m_4e8)`, 0x19CB40 `int b = m_wantB; if (m_loadedB == b) .. b % m_numB`. Otherwise VC loads the left operand, whatever casts, parentheses or temps surround it (0x18510, about 80 variants across sessions). Scan script: build/agent_esc559/cmpscan.py, 11 hits in MATCH functions.
+
+Split corrections: none.
+
+Merge items: none. include/game/savegame.h was edited for a probe and restored. harness/physics/physics_001.drv.cpp: the stand-in change (new global `g_piecePos`). If 0x12FA40 SpawnDebrisPiece (physics_002) ever matches and replaces this stand-in, its real body hands pos to TransformPoint, which gives the same escape.
+
+Lead for a cheap batch: other NONMATCHING functions whose only residue is a return-temp slot (`!s` on the `lea eax,[esp+k]` before an out-of-line call that returns a struct). Check the callee stand-ins' handling of the pointer args against the game's callee (stored or asm = escape).
+
+Proposed symbols.csv rows: none.
+
+Files changed:
+- harness/physics/physics_001.drv.cpp (SpawnDebrisPiece stand-in: pos stored, dir read)
+- src/physics/physics_001.cpp (annotation + header comment only)
+- src/game/savegame.cpp (0x18510 annotation)
+- src/vehicle/playercarrumble.cpp (0x119C00 annotation)
+- docs/RULES.md (esc559 bullet)
+- docs/research/ltcg-matching.md (section esc559)
+- docs/research/batches/esc559.txt (this report)
+Scratch: build/agent_esc559/ (variant files, cmpscan.py, permuter logs)

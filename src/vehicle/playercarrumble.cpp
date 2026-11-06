@@ -971,7 +971,9 @@ struct CDefTable { char pad00[0xC]; signed char m_count; };     // the table at 
 // indexed compare+store, racer pointer local, `p = ps + 0x4B2; p += i`, (char *)(i + int + 0x4B2), while loop, `!= 0`
 // condition + `++i <` test, `p = ps + 0x4B2; p[i]` (14); esc316: the driver must escape g_60EA24 (= g_raceClock.m_newRate, a field of an
 // address-taken object; un-escaped by esc305 it scored 9); raw `*(char **)` / int leaves for the pointer in the loop or
-// in ps, i first or last: all 1. Same SIB class as 0x115FC0, 0x12BEB0 (and the lea in 0xE6F60); best score 1)
+// in ps, i first or last: all 1. Same SIB class as 0x115FC0, 0x12BEB0 (and the lea in 0xE6F60); esc559: the Func_118E60
+// stand-in as a call-free SSE copy + CCarStateBlock::operator= like the game's 0x118E60 (no opaque g_clob): still 1,
+// reverted; permuter --gen mix 600 s: 1; best score 1)
 void CVehicle::Func_119C00()
 {
     if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE)) {
