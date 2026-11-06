@@ -15205,3 +15205,37 @@ Report build/reports/esc553.txt; scratch build/agent_esc553/.
   already real bodies); ShowLobbyCar 0x6DE50 not touched (its driver has another session's uncommitted edit, and
   the OpenCarShow conv DIFF needs a driver change).
 
+## esc555: member pointers that take a callee-saved register; base-pointer field runs; work on the copy (2026-11-06)
+
+Three near-misses moved by reading WHICH pointer the game keeps in a register, not by reordering statements.
+
+- **A `lea reg,[obj+off]` the game computes mid-function and keeps in a callee-saved register = a named pointer
+  local declared there.** DrawFeCameraSprite 0x1C59A0 (render2d_006): the game does `lea ebx,[esi+0x10]` (spr's
+  colour) after the second `origin` store and passes EBX to Draw2DRects at the end; ours wrote
+  `(const C2DColour *)&spr->colour` in the call, so EBX held spr and the other homes shifted (ctx=ESI, spr=EBX,
+  vp=EDI vs the game's ctx=EDI, spr=ESI, vp spilled). `const C2DColour *col = (const C2DColour *)&spr->colour;`
+  declared after the second origin (or after mn/corners: the same) gave the game's three homes, 253 -> 193,
+  regalloc rows 29 -> 2. Declared at the top of the block it costs 286: the pointer's live range decides which
+  value is spilled. Look for this when the game has one more callee-saved register in use than a plain reading
+  of the body needs, and that register is set by a `lea` from another one.
+- **`[edi+0x1c]`, `[edi+0x24]`, `[edi+0x34]` for the fields of an embedded struct = the outer pointer in the
+  register, the member chosen at every access.** SFxFireSys::Spawn 0x189D50 (world_001): `CStreakList *list =
+  &streak->lists[1]` folded the 0x1C into the base (`[edi+8]` etc.); `CStreak *streak` and
+  `streak->lists[1].next` everywhere gave the game's displacements (269 -> 261).
+- **The game storing a vector result back into the call-result's own slot = the source overwrote that local.**
+  Same function: `p = q1 + pos` in a new local vs the game's `addps` stored to q1's slot [0x30] (then read for
+  seg->pos): `q1.v = _mm_add_ps(q1.v, pos->v)` 261 -> 214. esc439 had tried exactly this and measured 288; it pays
+  only after the list fix. Re-test notes' "tried" items after any layout change (esc553 said the same). Then
+  `seg->alpha` first among the segment stores (the game's x87 alpha chain starts before the SSE inner/outer
+  stores; 214 -> 179) and `dirScale` declared and stored before `hiD` (the game's first store is dirScale.y; 176).
+- **A record built by copying another's fields with int moves and then multiplying from the COPY's memory = the
+  source copies first and works on the copy.** BoardIconStrip 0x8C670 (screens_030): the game moves spr.pos/size
+  into out with `mov eax,[spr]; mov [out],eax` and then `mulss xmm1,[out.pos.x]`; ours computed from spr directly.
+  `out.pos = spr.pos; out.size = spr.size; out.colour = spr.colour; out.pos = tint->pos + tint->size * out.pos;
+  out.size = tint->size * out.size; lit = out.colour * tint->colour` plus `at = CVec2(x, y)` assigned from a
+  constructed temporary (the game's [0x80] -> [0xa8] round trip) and `*scale * pivot`: 275 -> 193.
+
+Not moved (each <= 3 builds): 0x1C4A60 rows/cols load order, a grid pointer local, split declarations (all
+266-267: the game's rows=EDI is a register choice); 0x183140 is still the convention DIFF (game tbl=EAX copied to
+ESI, ours ECX/EDX) recorded by esc224/esc432; 0x160B90, 0x1A7910, 0x136610, 0xDDCF0 not attempted.
+

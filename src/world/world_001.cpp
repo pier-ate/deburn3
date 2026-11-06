@@ -41,7 +41,7 @@ float g_fxFireAcc[3];                   // 0x007547E4 (fractional segment counts
 
 static __forceinline float FxRand(CRandom *r) { return (float)(unsigned)r->Int() * g_breakerRandScale; }
 
-// FUNCTION: 0x00189d50 ?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z (NONMATCHING esc439 370 -> 281 with a BEHAVIOUR FIX: x = (rand*0.4 + 0.8) * (intensity*dt) and hiD.y = 1.0 (the draft had folded the 0.8 into hiD.y: 349), dirScale.x/z stored first in the kind loop (311), q2 assigned like q1 (the game copies it out of [eax] now: 281); left: the game keeps epoch, x and dirScale in stack slots (ours xmm4/xmm7/xmm6), computes off before the inline RNG and stores it, frame 0x184 vs 0x144; tried: p written into q1 (288), off = q1 * dirScale via operator* (288). esc179: Rand*InRange called directly, q1/w assigned (game reads EAX), 375->370)
+// FUNCTION: 0x00189d50 ?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z (NONMATCHING esc555 269 -> 176: the list fields through the CStreak pointer (game EDI = streak, [edi+0x1c..0x34] = lists[1]) 261, p written back into q1 (the game stores q1 + pos into q1's slot [0x30]; 288 when esc439 tried it, 214 now) 214, seg->alpha first 179, dirScale declared and stored before hiD 176; left: frame 0x174 vs 0x184, off = q1 * dirScale computed before the q2 copy in the game (off moved above the q2 call 184, vel next to off 239); esc439 370 -> 281 with a BEHAVIOUR FIX: x = (rand*0.4 + 0.8) * (intensity*dt) and hiD.y = 1.0 (the draft had folded the 0.8 into hiD.y: 349), dirScale.x/z stored first in the kind loop (311), q2 assigned like q1 (the game copies it out of [eax] now: 281); left: the game keeps epoch, x and dirScale in stack slots (ours xmm4/xmm7/xmm6), computes off before the inline RNG and stores it, frame 0x184 vs 0x144; tried: p written into q1 (288), off = q1 * dirScale via operator* (288). esc179: Rand*InRange called directly, q1/w assigned (game reads EAX), 375->370)
 // NONMATCHING: logic follows the disassembly (219 diff lines). The game strength-reduces the kind loop
 // onto a pointer biased +0x14 into the table (EBX = &kind->dirScale, loop end 0x41A7AC) with the
 // accumulator pointer in a stack slot and a plain do/while; ours keeps EDI = &kind, a count and a guard
@@ -58,11 +58,11 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
     // esc439 BEHAVIOUR FIX: the game adds 0.8 to the scaled random (fadd [0x3A5600] before the
     // intensity*dt multiply) and hiD.y is 1.0 (two stores of [0x3B168C]); the draft had folded the 0.8 into hiD.y
     float x = (FxRand(rng) * 0.4f + 0.8f) * (intensity * dt);
+    CVec4 dirScale;
+    dirScale.y = 0.0f;
     CVec4 hiD;
     hiD.x = 1.0f;
     hiD.y = 1.0f;
-    CVec4 dirScale;
-    dirScale.y = 0.0f;
     for (int i = 0; i < 3; i++) {
         const SFxFireSpawnKind *k = &g_fxFireSpawnKinds[i];
         float *acc = &g_fxFireAcc[i];
@@ -91,7 +91,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
         SFxRandRange rangeD;            // (u, v, inner width, time)
         rangeD.base = loD;
         rangeD.scale.v = _mm_sub_ps(hiD.v, loD.v);
-        CStreakList *list = &((CStreak *)((char *)&g_effectsManager + 0x90 + (k->streak << 8)))->lists[1];
+        CStreak *streak = (CStreak *)((char *)&g_effectsManager + 0x90 + (k->streak << 8));
         if (n != 0) {
             do {
                 CVec4 q1;
@@ -101,29 +101,28 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
                 CVec4 off;
                 off.v = _mm_mul_ps(q1.v, dirScale.v);
                 float r = FxRand(rng);
-                CVec4 p;
-                p.v = _mm_add_ps(q1.v, pos->v);
+                q1.v = _mm_add_ps(q1.v, pos->v);
                 CVec4 w;
                 w = RandVec4InRange(rng, &rangeD);
                 CVec4 vel;
                 vel.v = _mm_add_ps(q2.v, off.v);
-                CStreakSegment *seg = &list->segs[list->next];
-                seg->pos[0] = p.x;
-                seg->pos[1] = p.y;
-                seg->pos[2] = p.z;
+                CStreakSegment *seg = &streak->lists[1].segs[streak->lists[1].next];
+                seg->pos[0] = q1.x;
+                seg->pos[1] = q1.y;
+                seg->pos[2] = q1.z;
                 seg->time = epoch;
                 seg->colour[0] = vel.x;
                 seg->colour[1] = vel.y;
                 seg->colour[2] = vel.z;
+                seg->alpha = r * alphaScale + alphaLo;
                 seg->inner = w.w * 0.5f;
                 seg->outer = seg->inner + w.z;
                 seg->u = w.x;
-                seg->alpha = r * alphaScale + alphaLo;
                 seg->v = w.y;
-                list->lastTime = epoch;
-                if (list->next == 0)
-                    list->next = list->count;
-                list->next--;
+                streak->lists[1].lastTime = epoch;
+                if (streak->lists[1].next == 0)
+                    streak->lists[1].next = streak->lists[1].count;
+                streak->lists[1].next--;
             } while (--n);
         }
     }

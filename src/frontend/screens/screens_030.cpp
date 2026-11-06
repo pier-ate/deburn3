@@ -320,6 +320,10 @@ void __stdcall BoardApply(SBoardFlag flag)
 }
 
 // FUNCTION: 0x0008c670 (NONMATCHING)
+// esc555 275 -> 193: `out` first takes spr's pos/size/colour and the placement then works on out's own fields
+// (the game copies [spr] -> [out] with int moves and re-reads out.pos for the multiply), at = CVec2(..) assigned
+// from a constructed temporary, step = *scale * pivot; left: frame 0x114 vs 0x104 (slots only below the call) and
+// the i * size.x conversion the game schedules between the step multiplies. Older note:
 // Differs: frame (game sub esp,0x104, ours 0xf4) and the order of the CVec2 temporaries: the game builds step, base and
 // the sprite position as named locals through return slots ([0x48]->[0x60], [0x58]->[0x70], ...), copies the sprite
 // position/size into a second record and passes `one` and the product by pointer to Vec4Min.
@@ -335,19 +339,19 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
     one.z = 1.0f;
     one.w = 1.0f;
     for (int i = 0; i < ctx->count; i++) {
-        CVec2 step = ctx->pivot * *scale;
+        CVec2 step = *scale * ctx->pivot;
         CVec2 base = *origin + step;
         CVec2 at;
-        at.x = base.x + (float)i * ctx->size.x;
-        at.y = base.y;
+        at = CVec2(base.x + (float)i * ctx->size.x, base.y);
         CFeSprite spr;
         spr.SetImage(&at, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
         CFeSprite out;
-        CVec2 p(tint->pos.x + tint->size.x * spr.pos.x, tint->pos.y + tint->size.y * spr.pos.y);
-        CVec2 s = tint->size * spr.size;
-        out.pos = p;
-        out.size = s;
-        CVec4 lit = spr.colour * tint->colour;
+        out.pos = spr.pos;
+        out.size = spr.size;
+        out.colour = spr.colour;
+        out.pos = tint->pos + tint->size * out.pos;
+        out.size = tint->size * out.size;
+        CVec4 lit = out.colour * tint->colour;
         out.colour = Vec4Min(lit, one);
         spr.draw(&out, (char *)&spr + 0x20);
     }

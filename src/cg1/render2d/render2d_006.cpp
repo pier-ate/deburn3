@@ -138,7 +138,10 @@ static __forceinline void SetState8FInline(bool enable)
     }
 }
 
-// FUNCTION: 0x001c59a0 (NONMATCHING esc451: 525 -> 253 by writing it in CVec2-operator form like the game (every
+// FUNCTION: 0x001c59a0 (NONMATCHING esc555 253 -> 193: a named `col` (&spr->colour) declared after the second origin
+// gives the game's EBX = &spr->colour, ctx=EDI, spr=ESI and vp spilled (register homes now agree; declared at the top
+// 286, after mn/corners 193 too); left: frame 0x64 vs 0x74 and the ratio/mn interleave (mn after corners[0] 248,
+// uvs[1] before corners 243). esc451: 525 -> 253 by writing it in CVec2-operator form like the game (every
 // operator result goes through a named temp and an int-register copy: off = pivot * size, rect[0] = pos - off,
 // rect[1] = size + pos + off, ratio = size / invSize), `if (vp) {..} else g_2dBoundTexture = 0;` (the game puts
 // the null path last), uvs[0] as two scalar stores, no explicit Flush2D after Draw2DRects (SetTexelBias's own
@@ -173,6 +176,7 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
     }
     CVec2 ratio = spr->size / ctx->invSize;
     CVec2 origin(0.0f, 0.0f);
+    const C2DColour *col = (const C2DColour *)&spr->colour;
     CVec2 mn = Vec2MinS(ctx->invSize, 1.0f);
     CVec2 corners[2];
     corners[0] = spr->pos + ratio * uvs[0];
@@ -183,7 +187,7 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
     HudEndBatch();
     g_2dBoundTexture = (C2DTexture *)vp;
     Present2D();
-    Draw2DRects((const C2DColour *)&spr->colour, &origin, corners, 1, uvs);
+    Draw2DRects(col, &origin, corners, 1, uvs);
     SetTexelBiasInline(0.1f, 0.1f);
     SetState8FInline(false);
     } else
