@@ -16023,3 +16023,37 @@ EventFirstId(i)`, a MATCH) and moves the big C_vt_003AB4D0 functions both ways (
 in the same shape got worse (flow_003 0x655A0 15 -> 41..43, where the game keeps the reassigned idx in the
 original register; online_004 0xA76D0 3 -> 27..31).
 
+## esc583: a repeated field block is one inline helper; commutative operand order follows the operand's path; a store kept above a global load = an escaped global (2026-11-07)
+
+Structural near misses (scores 20-23); report docs/research/batches/esc583.txt.
+
+1. **Two arms that set the same group of fields from a level index are one inline helper.** OnRacerResult
+   0x27250 (gamemodes_007) sets the boost bar's m_30/m_size/m_rate/m_multiplier/m_minFill from level 0 in one arm
+   and level-1 in the other. Written out per arm (20 after the fixes below: 6), the else arm stored m_multiplier
+   before the m_rate reload; a `static __forceinline void SetBoostBarLevel(CBoostBar *b, int level)` called
+   from both arms gave the game's order exactly (6 -> MATCH). The same helper did NOT fix V23 0x29DF0
+   (gamemodes_013, level `++m_30`: 21 -> 27..43 in 10 forms), where the game copies the level through EDX/ECX
+   between the table loads, so that site has another shape.
+2. **The order of a commutative `a * b` of two memory operands follows the operands' access paths, not the
+   source order.** 0x27250's `bar->m_fill -= bar->m_multiplier * bar->m_size` loaded m_multiplier first in
+   either operand order (esc334: both orders give the same code); reading one operand through another, equal,
+   path, `opp->progress.boostBar.m_size * bar->m_multiplier` (bar = &opp->progress.boostBar), gives the game's
+   `movss xmm1,[m_size]; mulss xmm1,[m_multiplier]` (8 -> 7, and 7 -> 6 for the same move on `g_minBoostTime *
+   opp->...m_rate`). When an operand swap of `mulss/addss reg,[mem]` resists both source orders, vary the base
+   expression of one operand.
+3. **A base+offset pointer the game keeps in a register for ONE store (`add eax,0x119c; mov [eax+0x50],dl`)
+   while ours folds it (`mov [ecx+0x11ec],dl`) = the pointer has a second use that disappeared later.** Two
+   stores through the same `first` pointer (or `first->m_full = first->m_full = false`) keep the add (20 -> 8);
+   a dead read, an `if (first)` test, `first = 0` afterwards, a bool* local, a reference: all fold (27-35).
+   The real source's second use is unknown (an inline that stored and then overwrote the flag is likely).
+4. **A game that stores through `this` and only then loads a global (ours hoists the global's load above the
+   stores) = the global is address-taken in the game** (the converse of esc565). CB3HUDCrashStyle::Init 0x4F020
+   stores m_progress/m_localPlayer and then loads g_hudTextures for Find; with `&g_hudTextures` in an escape
+   array (hud_001.standins.cpp) 22 -> 8. The rest is the m_root reload after the m_label store (permuter 600 s:
+   no gain).
+5. **Pin a single-site callee whose game convention is the plain declared one.** CAwardTracker::Credit 0x1994D0
+   has one caller (0x198F0A) and keeps `ecx + 4 stack args, ret 0x10`; unpinned, LTCG gave ours victim in EAX
+   and Func_198E60 a `mov eax,edi` argument set-up. PIN_METHOD in score.drv.cpp: 0x198E60 22 -> 14 (the rest
+   is the [p+0x500]/[p+0x68] store order; every statement order that puts the 0x500 store first re-allocates the
+   whole function, 51-84; permuter 600 s no gain), Credit 428 -> 436 with the right convention.
+

@@ -754,7 +754,19 @@ void C_vt_003A9048::ResetForRace()
     }
 }
 
-// FUNCTION: 0x00027250 ?OnRacerResult@C_vt_003A99A8@@UAEXPAUCRacer@@PBUCRaceResult@@@Z (NONMATCHING esc334: 46 -> 20. Behaviour fix: the game clears m_full (bar+0x50) right after SetRaceResult, before the tests, and the tail clears only m_55/m_56 (the old source cleared m_full at the end); the arms read through an `opp` local (no reload inside an arm), `fill <= 0` gives the game's comiss order. Left: the first store keeps opp+0x119C in EAX (`add eax,0x119c; mov [eax+0x50],dl`), ours folds it into [ecx+0x11ec] (tried a bool* local, a CRaceProgress* local, a static inline helper (27)); mulss operand order (m_size loaded) does not follow the source order (both orders give multiplier first; opp->...m_size * bar->m_multiplier 24). Older notes: logic and registers match; the game keeps "opponent + 0x119C" in EAX for the first/tail stores (add eax,0x119c, [eax+0x50]) and branches to the level-down arm out of line first (je 0x2733c); ours folds the offsets into [ecx+0x11ec] and lays the drain arm first; mulss operands swapped; tried: bar pointer local at top (150), local per arm, m_size*m_mult vs m_mult*m_size, 0<fill vs fill>0, drain temp, arm swap with ||/!(&&) (70, tie); suspect: the game's EAX pointer comes from a CBoostBar* temp shared across the first store and the drain tail; best score 70)
+// The bar's per-level tuning, as the game expands it in both arms of OnRacerResult (esc583: one inline
+// helper with the level as a parameter gives the else arm's `mov edx,eax` level copies and the game's
+// m_rate reload order; written out per arm 20).
+static __forceinline void SetBoostBarLevel(CBoostBar *b, int level)
+{
+    b->m_30 = level;
+    b->m_size = g_boostBarSizes[level];
+    b->m_rate = g_boostRate[level];
+    b->m_multiplier = g_boostEarningMult[level];
+    b->m_minFill = b->m_rate * g_minBoostTime;
+}
+
+// FUNCTION: 0x00027250 ?OnRacerResult@C_vt_003A99A8@@UAEXPAUCRacer@@PBUCRaceResult@@@Z (esc583 MATCH: the m_full store written twice 20 -> 8 (one store folds opp+0x119C into [ecx+0x11ec]; `first->m_full = first->m_full = false` also matches), m_size read through opp 8 -> 6 (mulss operand order), the SetBoostBarLevel helper for both arms 6 -> 0; without the double store 31, without the opp read 2). History: NONMATCHING esc334: 46 -> 20. Behaviour fix: the game clears m_full (bar+0x50) right after SetRaceResult, before the tests, and the tail clears only m_55/m_56 (the old source cleared m_full at the end); the arms read through an `opp` local (no reload inside an arm), `fill <= 0` gives the game's comiss order. Left: the first store keeps opp+0x119C in EAX (`add eax,0x119c; mov [eax+0x50],dl`), ours folds it into [ecx+0x11ec] (tried a bool* local, a CRaceProgress* local, a static inline helper (27)); mulss operand order (m_size loaded) does not follow the source order (both orders give multiplier first; opp->...m_size * bar->m_multiplier 24). Older notes: logic and registers match; the game keeps "opponent + 0x119C" in EAX for the first/tail stores (add eax,0x119c, [eax+0x50]) and branches to the level-down arm out of line first (je 0x2733c); ours folds the offsets into [ecx+0x11ec] and lays the drain arm first; mulss operands swapped; tried: bar pointer local at top (150), local per arm, m_size*m_mult vs m_mult*m_size, 0<fill vs fill>0, drain temp, arm swap with ||/!(&&) (70, tie); suspect: the game's EAX pointer comes from a CBoostBar* temp shared across the first store and the drain tail; best score 70)
 // Slot 18 (ret 8; shared by 0x3A9B18/0x3A9770/0x3A9D50): copies the result to the opponent and
 // resets its boost bar to level 0, or steps it down one level when both flags are set.
 void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
@@ -762,12 +774,13 @@ void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
     SetRaceResult(result, &racer->progress.opponent->progress);
     CBoostBar *first = &racer->progress.opponent->progress.boostBar;
     first->m_full = false;
+    first->m_full = false;  // matching: a second use keeps opp+0x119C in EAX (one store folds it into [ecx+0x11ec])
     CRacer *opp = racer->progress.opponent;
     if (opp->progress.boostBar.m_55 && opp->progress.boostBar.m_56) {
         CBoostBar *bar = &opp->progress.boostBar;
         if (!bar->m_full) {
             if (!bar->m_infinite) {
-                bar->m_fill -= bar->m_multiplier * bar->m_size;
+                bar->m_fill -= opp->progress.boostBar.m_size * bar->m_multiplier;  // matching: m_size via opp (mulss operand order)
                 if (bar->m_fill <= 0.0f) {
                     bar->m_fill = 0.0f;
                     if (bar->m_boosting) {
@@ -778,22 +791,13 @@ void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
                 }
             }
         }
-        bar = &racer->progress.opponent->progress.boostBar;
-        bar->m_30 = 0;
-        bar->m_size = g_boostBarSizes[0];
-        bar->m_rate = g_boostRate[0];
-        bar->m_multiplier = g_boostEarningMult[0];
-        bar->m_minFill = bar->m_rate * g_minBoostTime;
+        SetBoostBarLevel(&racer->progress.opponent->progress.boostBar, 0);
     } else {
         CBoostBar *bar = &opp->progress.boostBar;
         int level = bar->m_30;
         if (level > 0) {
             level--;
-            bar->m_30 = level;
-            bar->m_size = g_boostBarSizes[level];
-            bar->m_rate = g_boostRate[level];
-            bar->m_multiplier = g_boostEarningMult[level];
-            bar->m_minFill = bar->m_rate * g_minBoostTime;
+            SetBoostBarLevel(bar, level);
             if (bar->m_fill > bar->m_size) {
                 bar->m_fill = bar->m_size;
             }

@@ -933,14 +933,14 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
     return out;
 }
 
-// FUNCTION: 0x00163440  (NONMATCHING: same instructions, but the game loads the g_pickupState[4] base after the two indices into ESI and computes b-a with a in xmm0 / b in xmm1; ours loads the base into EDI and swaps xmm0/xmm1, frame 8 vs 0xC; tried: reference vs copied vectors, indices as locals, split (b-a)*t, raw _mm intrinsics, 9 variants; sv4_01: named d = b-a local (no change), CVec4 value copies via .v (31, worse); suspect: ours keeps &a live (extra `add ecx,edi`) and so needs EDI for the base; best score 22)
+// FUNCTION: 0x00163440  (NONMATCHING: same instructions, but the game loads the g_pickupState[4] base after the two indices into ESI and computes b-a with a in xmm0 / b in xmm1; ours loads the base into EDI and swaps xmm0/xmm1, frame 8 vs 0xC; tried: reference vs copied vectors, indices as locals, split (b-a)*t, raw _mm intrinsics, 9 variants; sv4_01: named d = b-a local (no change), CVec4 value copies via .v (31, worse); suspect: ours keeps &a live (extra `add ecx,edi`) and so needs EDI for the base; best score 22; esc583 22 -> 18: the two indices read into `unsigned ia, ib` locals and the points indexed through a `pts` local (the dead `add ecx,edi` goes); left: the base still takes EDI (push edi) and a/b swap XMM0/XMM1; tried 23 variants (pts declared first 38, ushort indices 33, int 18, d/r locals 18, add operands swapped 19, a forceinline lerp helper 22, raw _mm 44, value copies 113) + permuter 600 s (16 with a junk do-while copy, not kept))
 CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t)
 {
     int k = base + i * 2;
     unsigned short *idx = tbl->m_idx;
-    const CVec4 &a = ((CVec4 *)g_pickupState[4])[idx[k]];
-    const CVec4 &b = ((CVec4 *)g_pickupState[4])[idx[k + 2]];
-    return Vec4Add(a, Vec4Sub(b, a) * t);
+    unsigned ia = idx[k], ib = idx[k + 2];
+    CVec4 *pts = (CVec4 *)g_pickupState[4];
+    return Vec4Add(pts[ia], Vec4Sub(pts[ib], pts[ia]) * t);
 }
 
 // BlendKeys as the game expands it inside KeyApply and SubjectEye.

@@ -130,6 +130,11 @@ float g_shuntBoost = 50.0f;
 int g_shuntPoints = 50;
 // 0x1994D0 CAwardTracker::Credit (this=ECX, four stack arguments, ret 0x10) is in src since mvploop82; its
 // callees and data are in score.credit.cpp.
+// esc583: the game keeps Credit's declared thiscall (ecx + 4 stack args, ret 0x10) at its one call site
+// (0x198F0A); unpinned, LTCG gave it victim in EAX and Func_198E60 its `mov eax,edi` arg setup.
+struct CAwardTracker { void Credit(CScoreCombo *, CRacer *, unsigned char, unsigned char); };
+typedef void (CAwardTracker::*PFN_CAwardTracker_Credit)(CScoreCombo *, CRacer *, unsigned char, unsigned char);
+PIN_METHOD(CAwardTracker, Credit, PFN_CAwardTracker_Credit);
 void ScoreShuntAward(CRaceProgress *p);
 bool Func_198E60(CRacer *victim, CRaceProgress *p);
 void ScoreComboUpdate(CScoreCombo *c);

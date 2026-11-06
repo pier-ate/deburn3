@@ -1,0 +1,84 @@
+esc583 - STRUCTURAL near misses (2026-11-07)
+Opus escalation tier. Scratch: build/agent_esc583/ (*.tpl + *.spec composed by build/agent_esc581/gen.py into *v.txt
+tryfn --variants files, perm_*.log permuter logs, prog*.log progress runs, cmp.py per-function before/after diff
+of build/progress.json against progress_before.json).
+
+va         | size | result      | attempts | note
+0x00027250 | 374  | MATCH       | 25 variants | 20 -> 0: the m_full store written twice (keeps opp+0x119C in EAX), m_size read via opp (mulss order), SetBoostBarLevel helper for both arms
+0x0004F020 | 504  | NONMATCHING | 1 escape + permuter 600 s | 22 -> 8: &g_hudTextures escaped (hud_001.standins.cpp); left: m_root reload after the m_label store
+0x00198E60 | 293  | NONMATCHING | 17 variants + permuter 600 s | 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall (driver); left: +0x500 / +0x68 store order
+0x00163440 | 88   | NONMATCHING | 23 variants + permuter 600 s | 22 -> 18: `unsigned ia, ib` + `pts` local; left: base in EDI not ESI, a/b XMM0/XMM1 swapped
+0x00050790 | 283  | NONMATCHING | 8 variants | 22 (unchanged; plain forms 47-82): pivot/pos ctor/assign/Set forms; the game re-reads m_sprite after storing it
+0x00056570 | 805  | NONMATCHING | 6 variants | 23 (unchanged): stack slots only; one-expression pos/half forms 23, shared half 31, separate size2 115
+0x00029DF0 | 314  | NONMATCHING | 10 variants | 21 (unchanged): the 0x27250 SetBoostBarLevel helper gives 27-43 here (game copies level via EDX/ECX)
+0x000542D0 | 827  | not-attempted | measured | 23: three store-order (scheduling) spots; no time left
+0x00035A80 | 370  | not-attempted | - | bonus
+0x0014B3D0 | 547  | not-attempted | - | bonus (fieldcheck: 6 FLOAT rows, likely constant-pool order, not checked)
+
+1 MATCH of 8 assigned (+2 bonus not attempted), 3 landed improvements (0x4F020 22 -> 8, 0x198E60 22 -> 14,
+0x163440 22 -> 18). No MATCH lost: progress.py per touched TU, compared per function against the pre-run
+build/progress.json: camera/cameratuning 31/43 -> 31/43, hud/hud_001 3/6 -> 3/6, gamemodes/gamemodes_007 70/76 ->
+71/76 (+0x27250), score/score* (9 TUs) unchanged; tree 3380 -> 3381. Only change in the comparison: 0x27250
+differs -> MATCH. No behaviour fixes (no FIELD/IMM row was a wrong field: the listed "first differences" were
+scheduling/store-order and instruction-count residue).
+
+Item results
+1. 0x27250 C_vt_003A99A8::OnRacerResult: MATCH. Three independent causes:
+   a) the game keeps `opp + 0x119C` in EAX for the first m_full store (`add eax,0x119c; mov [eax+0x50],dl`); ours
+      folded it into [ecx+0x11ec]. A second use of the same `first` pointer keeps the add: the store written twice
+      (or `first->m_full = first->m_full = false`), 20 -> 8. Dead read, `if (first)`, `first = 0`, member helper
+      through a derived struct, reference, bool*: 19-35.
+   b) the drain multiply: both source operand orders load m_multiplier first; `opp->progress.boostBar.m_size *
+      bar->m_multiplier` (another path to the same field) gives the game's m_size-first load, 8 -> 7; the same on
+      the else arm's `g_minBoostTime * opp->...m_rate` 7 -> 6.
+   c) both arms set the level's tuning (m_30/size/rate/multiplier/minFill): one `static __forceinline
+      SetBoostBarLevel(CBoostBar *, int level)` called from both arms gives the else arm's store/reload order,
+      6 -> MATCH. With the helper the minFill operand order no longer matters; dropping (a) 31, dropping (b) 2.
+2. 0x4F020 CB3HUDCrashStyle::Init: 22 -> 8. The game stores m_progress and m_localPlayer, then loads
+   g_hudTextures; ours hoisted the load above both stores = g_hudTextures is address-taken in the game. The escape
+   is in hud_001.standins.cpp (the driver is off limits). Residue: the second AllocSprite's m_root load sits after
+   the m_label store in the game (ours before). Permuter --gen mix 600 s: 8 -> 8.
+3. 0x198E60 Func_198E60: 22 -> 14. convverdict named Credit 0x1994D0 DIFF (game ecx + 4 stack args ret 0x10, one
+   call site; ours victim in EAX ret 0xc). PIN_METHOD(CAwardTracker, Credit) in score.drv.cpp (with a matching
+   one-member `struct CAwardTracker` declaration there) fixes the arg set-up rows. Residue: +0x500 stored before
+   the +0x68 increment store with +0x80 loaded between. 17 orders: any order that puts the 0x500 store first
+   re-allocates the whole function (51-84); `++` / `+1` / reference / pointer forms 14-17. Permuter 600 s no gain.
+   Credit 0x1994D0 itself: 428 -> 436 with the now-correct convention (still NONMATCHING, the game's ret 0x10).
+4. 0x163440 BlendKeys: 22 -> 18 (the dead `add ecx,edi` keeping &a live is gone with `unsigned ia = idx[k], ib =
+   idx[k + 2]; CVec4 *pts = ...; Vec4Add(pts[ia], Vec4Sub(pts[ib], pts[ia]) * t)`). The base still takes EDI
+   (an extra push edi) where the game reuses ESI after the index loads, and a/b swap XMM0/XMM1. BlendKeysInl (the
+   inlined copy in KeyApply/SubjectEye) left unchanged. Permuter 600 s: 16 only with a junk do/while copy.
+5. 0x50790, 0x56570, 0x29DF0: stalls (see table). 0x50790 keeps its MATCH_VOLATILE m_sprite reload (plain 47).
+
+New rules (RULES.md "(esc583)", ltcg-matching.md "esc583")
+- Two arms setting the same field group from a level = one forceinline helper called from both (0x27250).
+- Commutative `mulss reg,[mem]` operand order follows the operands' access paths, not the source order: read one
+  operand through another equal path.
+- A base+offset kept in a register for one store = a second use removed late (cf. esc582's dead vtable store):
+  two stores through the pointer reproduce it.
+- The game stores through `this` and then loads a global ours hoists above the stores = the global is
+  address-taken in the game: escape it (esc565's converse).
+- Pin a single-site callee that the game leaves in its declared convention (Credit 0x1994D0).
+
+Merge items for header/driver owners
+1. harness/hud/hud_001.drv.cpp has uncommitted local edits that look broken: two lines were joined, so
+   `CB3HUDComponent *g_widget = &g_crashBreaker;` and the `g_widget->Update(g_dt);` call in HarnessEntry are now
+   inside `//` comments. Update 0x4F220 is therefore not called from the driver, and g_widget is undefined. Not
+   touched (off limits). Once it is restored, re-measure 0x4F020/0x4F220; the esc583 g_hudTextures escape in
+   hud_001.standins.cpp could then move into the driver next to g_escPadTime.
+2. 0x29DF0 V23 and 0x27250 share the boost-bar level block; gamemodes_007/013 and other gamemodes TUs write it out
+   per site (`bar.m_multiplier = g_boostEarningMult[level]` at gamemodes_007:964, gamemodes_013:232/584/1652). A
+   shared CBoostBar inline (boostbar.h) is a candidate once a second site matches with it; SetBoostBarLevel is
+   TU-local in gamemodes_007 for now.
+
+Files changed
+- src/gamemodes/gamemodes_007.cpp (0x27250 MATCH: SetBoostBarLevel helper, double m_full store, opp m_size read)
+- src/camera/cameratuning.cpp (0x163440 body + annotation)
+- src/hud/hud_001.cpp (0x4F020 annotation)
+- src/score/score.cpp (0x198E60 annotation)
+- harness/hud/hud_001.standins.cpp (g_hudTextures escape)
+- harness/score/score.drv.cpp (PIN_METHOD for CAwardTracker::Credit)
+- docs/RULES.md, docs/research/ltcg-matching.md (esc583)
+- docs/research/batches/esc583.txt (this report)
+
+symbols.csv: no new rows.
