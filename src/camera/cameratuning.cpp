@@ -716,14 +716,14 @@ void UnregisterCamTuning(char *p)
     UnregisterValue(p + 0x24);
 }
 
-// FUNCTION: 0x00161de0 (NONMATCHING convention ret 8 / mode=EAX, buffer reloaded, state machine and calls match; the game has ld in EBX, mode in ESI, 0 in EDI, rec in EBP and a 0x50 frame (ours ld ESI, mode EDI, 0 EBX, frame 0x20); tried: decl order of mode, volatile buf, CONV_STACK, function-level path/name arrays)
+// FUNCTION: 0x00161de0 (NONMATCHING esc552: path is char[64] (game frame 0x50: name at +0, path at +0x10), which gave ld=EBX, mode=ESI, 0=EDI as in the game, 198 -> 171; left: ours keeps buf in EBP for the whole function and spills rec into buf's param slot, the game keeps rec (buf+8) in EBP in case 2 only and reloads buf from [esp+0x68] at each use, so ebp is pushed after the Poll switch; tried: no buf pin, CONV_STACK_ASM(buf), no pins (188), CKfsDir struct (201), break + rec ref after the loop (170), hdr local + CFile local (172))
 // One step of the clip loader: opens Data\{Intro,After,Replay}.kfs, reads its 0x800-byte directory into
 // buf, finds the record for the current event id, seeks to it and reads the clip.
 int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
 {
     CONV_STACK(ld);
     CONV_STACK(buf);
-    char path[16];
+    char path[64];
     char name[16];
     if (ld->m_file) {
         switch (ld->m_file->Poll()) {

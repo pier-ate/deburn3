@@ -2127,7 +2127,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
     } while (true);
 }
 
-// FUNCTION: 0x001820d0 FxSpawnSteam (NONMATCHING esc430: frac computed in each arm of `if (one)` (no `last` local): the game's SSE cvtsi2ss/subss at the join + spill for the x87 byte conversion, 251 -> 223. esc179: RandPointInRange called directly and assigned, 283->264;convention (kind=EAX, one as byte, ret 0x28), flow, calls and constants match in shape; differs: our build hoists the 0.5 and 0.75 constants into XMM registers at entry (the game loads them from memory at each use), keeps frac-to-byte in x87 (fild/fsubr) where the game computes it in SSE and spills it, and the frame is smaller (0xd4 vs 0x114: the game keeps zeroA, dir and the three range pairs in separate slots); tried: ternary vs if/else base, bool params, zeroA local copy, declaration orders)
+// FUNCTION: 0x001820d0 FxSpawnSteam (NONMATCHING esc552 157 -> 107: the loop's vector maths written with the CVec4 header operators (`dir * rf`, `p * r2.z`: their `float t = s; _mm_load1_ps(&t)` is the game's fstp + `lea ecx,[slot]; movss xmm0,[ecx]`), and the jitter add as ONE expression with the RandPointInRange call inside (`q = Vec4Add(p * r2.z, RandPointInRange(rng, &rjit))`, q a new local passed to AddSegment); the frame is now 0x114 like the game; left: the game stores p before the call and multiplies by r2.z after it (ours multiplies first and spills the product), and the slots of dir (game 0x110, ours 0x70), za and the three ranges; tried: `CVec4 dir = Vec4Sub(..)` (same), `p = za; p += dir * rf` (125). esc430: frac computed in each arm of `if (one)` (no `last` local): the game's SSE cvtsi2ss/subss at the join + spill for the x87 byte conversion, 251 -> 223. esc179: RandPointInRange called directly and assigned, 283->264;convention (kind=EAX, one as byte, ret 0x28), flow, calls and constants match in shape; differs: our build hoists the 0.5 and 0.75 constants into XMM registers at entry (the game loads them from memory at each use), keeps frac-to-byte in x87 (fild/fsubr) where the game computes it in SSE and spills it, and the frame is smaller (0xd4 vs 0x114: the game keeps zeroA, dir and the three range pairs in separate slots); tried: ternary vs if/else base, bool params, zeroA local copy, declaration orders)
 // Spawns a burst of steam puffs: the number of puffs is the damage-scaled k (jittered by the effects
 // generator) times the kind's density, the fractional part going into the caller's byte. Each puff
 // is a streak segment whose velocity is zeroA + (zeroB - zeroA) * random, size and alpha drawn from
@@ -2179,8 +2179,7 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
     rjit.scale.v = _mm_sub_ps(d.v, c.v);
     CVec4 za;
     za = *zeroA;
-    CVec4 dir;
-    dir.v = _mm_sub_ps(zeroB->v, za.v);
+    CVec4 dir = Vec4Sub(*zeroB, za);
     CVec4 e, f;
     e.x = lighting->b;
     e.y = 1.0f;
@@ -2200,18 +2199,16 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
             CVec4 r2;
             r2 = RandPointInRange(rng, &rlife);
             float rf = (float)(unsigned)rng->Int() * g_breakerRandScale;
-            CVec4 p;
-            p.v = _mm_add_ps(za.v, _mm_mul_ps(dir.v, _mm_set1_ps(rf)));
-            CVec4 r3;
-            r3 = RandPointInRange(rng, &rjit);
-            p.v = _mm_add_ps(_mm_mul_ps(p.v, _mm_set1_ps(r2.z)), r3.v);
-            streak->AddSegment(*pos, p, tf->m_time, (lighting->b - r2.x) * r2.y + lighting->a, r2.x, v1.z, v1.x, v1.y,
+            CVec4 p = Vec4Add(za, dir * rf);
+            CVec4 q;
+            q = Vec4Add(p * r2.z, RandPointInRange(rng, &rjit));
+            streak->AddSegment(*pos, q, tf->m_time, (lighting->b - r2.x) * r2.y + lighting->a, r2.x, v1.z, v1.x, v1.y,
                                zero, n > n0);
         }
     }
 }
 
-// FUNCTION: 0x001824c0 FxSpawnGlass (NONMATCHING score 194; esc501: the convention is the game's (tbl=EAX, kind=ECX, ret 0x24, conv SAME) once FxDoVehicleGlass calls it through the forwarding wrapper FxSpawnGlassCall: R11, the caller passes its aligned CVec4 locals by address (215 -> 194); left: frame 0xd4 vs 0xf4 and the stack slots of the float temporaries; esc430: frac computed in each arm of `if (one)` (no `last` local), 231 -> 215. The convention was NEVER the game's: esc179's own sources (a9ab3b70) built with today's harness give the same DIFF, so esc179's "matches" was a misreading. kind is register-INELIGIBLE in our body: declaration order (tbl, kind) gives identical bytes, CONV_STACK(tbl) leaves no register param at all (244); restoring esc179's driver CallGlass changes nothing. Cause open (FxSpawnSteam's identical kind use gets EAX). esc428: the convention is DIFF (ours tbl=EAX only, kind on the stack, ret 0x28) and it is NOT the driver's -inlT60: the same verdict at -inlT56 and at the default threshold; the esc224 order (stack params first, kind, tbl last) gives no register param at all (ret 0x2c), reverted. esc179: Rand*InRange called directly and assigned, 272->237;convention matched then (tbl=EAX, kind=ECX, ret 0x24, bool flags) and the loop shape is as the game; differs: constants 0.5/0.75 hoisted at entry, x87 frac conversion, smaller frame (0xd4 vs 0xf4), second-flag and force handling (game pushes the raw force dword); tried: kind/tbl declaration order, ternary base, bool zero/one)
+// FUNCTION: 0x001824c0 FxSpawnGlass (NONMATCHING esc552 116 -> 92: `p = Vec4Add(v, Vec4Add(hv, rest * rf2))` (header operator* = the game's `lea ecx,[slot]; fstp [slot]; movss xmm0,[ecx]`), and `(x * g_breakerRandScale) * spread + lo` parenthesised: unparenthesised VC multiplies by the spread local first (fmul [spread]; fmul [scale]), the game scale first; left: stack slots only (game shares a/na's slots with e/f/spread: a 0x50, na/e 0x30, f 0x40, spread 0x54; wrapping a/na/rdir in { } cost 97 -> 105) and the register choice in the AddSegment pushes. Older: score 194; esc501: the convention is the game's (tbl=EAX, kind=ECX, ret 0x24, conv SAME) once FxDoVehicleGlass calls it through the forwarding wrapper FxSpawnGlassCall: R11, the caller passes its aligned CVec4 locals by address (215 -> 194); left: frame 0xd4 vs 0xf4 and the stack slots of the float temporaries; esc430: frac computed in each arm of `if (one)` (no `last` local), 231 -> 215. The convention was NEVER the game's: esc179's own sources (a9ab3b70) built with today's harness give the same DIFF, so esc179's "matches" was a misreading. kind is register-INELIGIBLE in our body: declaration order (tbl, kind) gives identical bytes, CONV_STACK(tbl) leaves no register param at all (244); restoring esc179's driver CallGlass changes nothing. Cause open (FxSpawnSteam's identical kind use gets EAX). esc428: the convention is DIFF (ours tbl=EAX only, kind on the stack, ret 0x28) and it is NOT the driver's -inlT60: the same verdict at -inlT56 and at the default threshold; the esc224 order (stack params first, kind, tbl last) gives no register param at all (ret 0x2c), reverted. esc179: Rand*InRange called directly and assigned, 272->237;convention matched then (tbl=EAX, kind=ECX, ret 0x24, bool flags) and the loop shape is as the game; differs: constants 0.5/0.75 hoisted at entry, x87 frac conversion, smaller frame (0xd4 vs 0xf4), second-flag and force handling (game pushes the raw force dword); tried: kind/tbl declaration order, ternary base, bool zero/one)
 // As FxSpawnSteam, for the glass shards: the velocity is drawn from a symmetric box mirrored to the
 // side of `axis`, the velocity scale comes from vel, and the shard's size/alpha from a four-vector.
 void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,
@@ -2270,15 +2267,14 @@ void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CB3EffectsManager *fx,
     if (n) {
         do {
             n--;
-            float rf = (float)(unsigned)rng->Int() * g_breakerRandScale * spread + lo;
+            float rf = ((float)(unsigned)rng->Int() * g_breakerRandScale) * spread + lo;
             if (rf > 0.01f) {
                 CVec4 v;
                 v = RandPointInRange(rng, &rdir);
                 if (v.Dot(*axis) < 0.0f)
                     v = -v;
                 float rf2 = (float)(unsigned)rng->Int() * g_breakerRandScale;
-                CVec4 p;
-                p.v = _mm_add_ps(v.v, _mm_add_ps(hv.v, _mm_mul_ps(rest.v, _mm_set1_ps(rf2))));
+                CVec4 p = Vec4Add(v, Vec4Add(hv, rest * rf2));
                 CVec4 r;
                 r = RandVec4InRange(rng, &rlife);
                 streak->AddSegment(*pos, p, tf->m_time, (lighting->b - r.z) * r.w + lighting->a, r.z, r.y, rf, r.x,

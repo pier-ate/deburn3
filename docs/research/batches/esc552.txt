@@ -1,0 +1,42 @@
+esc552 report (escalation, 10 near-misses; ~105 tool calls)
+
+All 8 TUs re-scored with progress.py --force at the start. Scores in scores.tsv were stale. Final re-score of the 4 touched TUs: no ERROR, no MATCH lost.
+The tree total went 3354 -> 3355, but the new MATCH is physics_002 0x130700, which is another agent's file and not my work.
+
+va       | status      | score before -> after | lever / note
+0x161DE0 | NONMATCHING | 198 -> 171 | KfsLoadStep: path is char[64] (the game's 0x50 frame has name[16] at +0 and path at +0x10). That alone gave ld=EBX, mode=ESI, 0=EDI as in the game. Left: ours keeps buf in EBP for the whole function and spills rec into buf's param slot. Tried: buf pin variants, CKfsDir struct, break+ref, hdr/CFile locals (170-201).
+0x16F6C0 | NONMATCHING | 213 -> 213 | Not attempted beyond re-score (esc171/esc425 already worked it; conventions agree).
+0x16EC70 | NONMATCHING | 223 -> 223 | Not attempted beyond re-score (esc436; conventions agree).
+0x15A970 | NONMATCHING | 213 -> 213 | Not attempted (66 stack-slot rows; out of budget).
+0x1824C0 | NONMATCHING | 116 -> 92  | FxSpawnGlass: `Vec4Add(v, Vec4Add(hv, rest * rf2))`, using the header operator*(float) (116 -> 97). `(x * g_breakerRandScale) * spread + lo` parenthesised (97 -> 92). Left: stack slots only (the game shares a/na slots with e/f/spread; wrapping them in { } cost 105).
+0x1820D0 | NONMATCHING | 157 -> 107 | FxSpawnSteam: `p = Vec4Add(za, dir * rf)` plus `q = Vec4Add(p * r2.z, RandPointInRange(rng, &rjit))`, with the call inside the expression. The frame is now 0x114, the same as the game's. Left: the game multiplies by r2.z after the call; the slots of dir/za/ranges.
+0x40CF0  | NONMATCHING | 159 -> 25  | SetCubeFaceView: rows are stored into m in each case (159 -> 54). The memcpy and w stores now go through the probe param expression instead of a `view` local (54 -> 27: probe=EBX, face=ESI, edi pushed late). world->row[3] is stored before m.row[3] (27 -> 25). Left: m.row[0] is loaded before *pos, and pop edi is placed differently.
+0x13EF40 | NONMATCHING | 223 -> 223 | Not attempted (budget).
+0x6DE50  | NONMATCHING | 217 -> 217 | Pinning OpenCarShow (all 10 stack args, the faithful form) is still 229, so I reverted the driver (net unchanged). The "IsGameOwner 0x29B20 conv DIFF" is a mis-pairing: 0x29B20 is GetHostId.
+0xEBE20  | NONMATCHING | 224 -> 224 | Not attempted (budget).
+
+Counts: 0 matched / 6 attempted / 10 assigned (4 improved).
+
+Behaviour fixes: none needed. path[16] -> path[64] at 0x161DE0 follows the game's frame; the strings fit either size.
+
+New rules (RULES.md bullet esc552, plus ltcg-matching.md section "esc552"):
+- A game `fstp/movss [slot]` followed by `lea r,[slot]; movss xmm,[r]; shufps 0` is the header CVec4::operator*(float) (`float t = s; _mm_load1_ps(&t)`), not _mm_set1_ps. Write `vec * s` and Vec4Add (0x1824C0, 0x1820D0).
+- If the game copies the scalar before a call and multiplies after it, put the call inside the add expression (0x1820D0 125 -> 107).
+- Parenthesise `(x * g_global) * local`. Without the parentheses VC multiplies by the local first (0x1824C0 97 -> 92).
+- If the game's frame is bigger by a round amount and the function has one char buffer, the difference is the buffer's declared size (0x161DE0 char path[64]).
+- If the game addresses stores from the param (`[ebx+0x4c]`, `lea edi,[ebx+0x40]`), write them through the param expression, not a pointer local (0x40CF0 54 -> 27).
+- Re-measure an older "tried" list after the context has changed: esc425's r0/r1/r2 now scores 159 against 54 for the direct form.
+
+Split corrections: none.
+Merge items: none (no shared header changed).
+symbols.csv rows: none new.
+
+Permuter candidates: 0x40CF0 (25; load order and pop placement only), 0x1824C0 (92; slots), 0x1820D0 (107).
+
+Files changed:
+- src/camera/cameratuning.cpp (0x161DE0 body + note)
+- src/physics/corona.cpp (0x1820D0, 0x1824C0 bodies + notes)
+- src/render/water.cpp (0x40CF0 body + note)
+- docs/RULES.md (esc552 bullet)
+- docs/research/ltcg-matching.md (section esc552)
+- harness/frontend/flow/flow_019.drv.cpp: edited and reverted, content identical to before

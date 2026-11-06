@@ -15105,3 +15105,36 @@ current function body plus literal replacements; vscore.py reads the per-variant
   inserted between the annotation and the signature becomes the symbol name ("symbol not found"); put wrappers and
   pragmas above the annotation in src first.
 
+## esc552: header CVec4 operators for scalar broadcasts; buffer sizes from the frame; param-relative stores (2026-11-06)
+
+Ten near-misses re-scored (scores.tsv was stale: 0x1820D0 157, 0x1824C0 116, 0x40CF0 159, 0x161DE0 198). Four improved,
+no MATCH this round, no MATCH lost.
+
+- **`lea r,[slot]; movss xmm,[r]; shufps xmm,xmm,0` after a `fstp [slot]` or `movss [slot],x` is the header
+  `CVec4::operator*(float)`** (`float t = s; r.v = _mm_mul_ps(v, _mm_load1_ps(&t))`), not `_mm_set1_ps(x)`, which loads
+  straight from the value's home. FxSpawnGlass 0x1824C0: `p.v = _mm_add_ps(v.v, _mm_add_ps(hv.v, _mm_mul_ps(rest.v,
+  _mm_set1_ps(rf2))))` -> `CVec4 p = Vec4Add(v, Vec4Add(hv, rest * rf2));` 116 -> 97. FxSpawnSteam 0x1820D0: `p = Vec4Add(za,
+  dir * rf)`, then `p * r2.z` 157 -> 125. When the game copies the scalar to its own slot BEFORE a call and multiplies
+  after it, put the call inside the same expression: `CVec4 q; q = Vec4Add(p * r2.z, RandPointInRange(rng, &rjit));`
+  (125 -> 107; the frame then became the game's 0x114, the old note's "frame 0xd4 vs 0x114" was this). Still left: the
+  game stores p before the call and multiplies after; ours multiplies first and spills the product.
+- **Parenthesise a float product with a global and a local.** `(float)(unsigned)rng->Int() * g_breakerRandScale *
+  spread + lo` built `fmul [spread]; fmul [scale]`; the game (and `((float)(unsigned)rng->Int() * g_breakerRandScale) *
+  spread + lo`) does `fmul [scale]; fmul [spread]` (0x1824C0 97 -> 92). C says both are the same tree, but VC's
+  reassociation stops at the explicit parentheses (the RULES line 225 rule, now with x87 products).
+- **A frame bigger by a round size with one char buffer = the buffer's declared size.** KfsLoadStep 0x161DE0: frame
+  0x50 (name[16] at +0, path at +0x10) = `char path[64]` (was 16): 198 -> 171, and ld=EBX, mode=ESI, 0=EDI came out as
+  in the game with no other change. Left: ours keeps buf in EBP for the whole function and spills rec into buf's own
+  param slot; the game holds rec in EBP in case 2 only and reloads buf at each use. Tried without effect: no buf pin,
+  CONV_STACK_ASM(buf), CKfsDir struct (201), break + rec reference after the loop (170), hdr/CFile locals (172).
+- **Store through the param expression, not a pointer local, when the game addresses from the param.**
+  SetCubeFaceView 0x40CF0: `CMatrix *view = probe + 0x40; memcpy(view, ..); view->row[k].w = ..` -> `memcpy((char *)probe
+  + 0x40, ..); ((CMatrix *)((char *)probe + 0x40))->row[k].w = ..`: the game's `lea edi,[ebx+0x40]` for rep movsd and
+  `[ebx+0x4c]` stores; the local cost a register and moved probe from EBX to ESI (54 -> 27). Before that, rows stored
+  into m inside each case (`m.row[2] = v;`, the game's per-case `movaps [m.row2]`, cases tail-merged) instead of
+  esc425's r0/r1/r2 locals: 159 -> 54 (esc425 measured the opposite in an older context: re-measure old "tried" lists
+  after the context changes). `world->row[3] = p; m.row[3] = p;` in that order 27 -> 25.
+- **Not moved:** ShowLobbyCar 0x6DE50: pinning OpenCarShow's address (the faithful all-stack call, ten pushes) is
+  still 217 -> 229 (zero gets EBX from the entry); the conv DIFF "IsGameOwner 0x29B20" is convverdict pairing our
+  IsGameOwner with the game's GetHostId (0x29B20 is GetHostId: `m_30dd9 ? m_80 : lobby->vfunc78()`).
+
