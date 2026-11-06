@@ -502,6 +502,38 @@ static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)((char *)&g_
 static __forceinline bool JoinProgress(COnlineScreen3ABE74 *s, int row) { return s->ShowJoinProgress(row); }
 static __forceinline bool RowBelowLimit(COnlineScreen3ABE74 *s, int row) { return s->IsBelowLimit(row); }
 
+// Slot0 case 3's text box and panel on m_w4A30: BuildText(mode=true) + the panel of ShowTextPanel, expanded as the
+// game does. Slot0 must hold no aligned object itself (its CVec2 temporary here, the CVec4 copies below), or its
+// direct g_sfx calls (Play 0x141010, Func_141400, PlayJoinedGame) carry the aligned context down to FindSound
+// 0x1C9E50, which then loses its EBX parameter in the whole-program link (esc570; esc500). Both helpers are needed.
+static __forceinline void JoinShowTextPanel(const unsigned short *text)
+{
+    int texture = g_feTexDict.m_textureId;
+    g_widgetMgr.m_w4A30.m_active = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    int root = g_feTexDict.m_textureId;
+    g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot,
+                                                                 &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
+    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteSetup *>(0x34) = panel;
+    panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
+}
+
+// A colour copy. CVec4::operator= returns by value, so each copy written in Slot0 is a (deleted) aligned temporary
+// of Slot0 itself; in the helper it is not (esc570).
+static __forceinline void JoinSetColour(void *dst, const CVec4 &colour)
+{
+    *(CVec4 *)dst = colour;
+}
+
 // FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@ NONMATCHING
 // esc151 (200 -> 196): case 3's text box now calls SetupTextBox through m_30 (the SetupTextBox block matches);
 // the rest below is unchanged.
@@ -574,11 +606,11 @@ void COnlineScreen3ABE74::Slot0()
         else
             g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 3);
         for (int k = 0; k < 5; k++) {
-            *(CVec4 *)Label((prev + 1) * 5 + k).colour = g_feFade.colour;
-            *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feColourSelected;
+            JoinSetColour(Label((prev + 1) * 5 + k).colour, g_feFade.colour);
+            JoinSetColour(Label((m_sel + 1) * 5 + k).colour, g_feColourSelected);
         }
-        *(CVec4 *)((char *)this + 0x12E0 + prev * 0x40) = g_feFade.colour;
-        *(CVec4 *)((char *)this + 0x12E0 + m_sel * 0x40) = g_feColourSelected;
+        JoinSetColour((char *)this + 0x12E0 + prev * 0x40, g_feFade.colour);
+        JoinSetColour((char *)this + 0x12E0 + m_sel * 0x40, g_feColourSelected);
         g_sfx.Func_141400();
         return;
     }
@@ -634,24 +666,7 @@ void COnlineScreen3ABE74::Slot0()
         m_state = 1;
         g_widgetMgr.m_w0E70.Func_CCC90();
         g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x6F], false, false, 80.0f);
-        const unsigned short *text = g_textBank->strings[0x6F];
-        int texture = g_feTexDict.m_textureId;
-        g_widgetMgr.m_w4A30.m_active = true;
-        g_widgetMgr.m_w4A30.m_0B = false;
-        int root = g_feTexDict.m_textureId;
-        g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
-        g_feTextBoxParams.scale = 1.0f;
-        g_feTextBoxParams.font = g_font;
-        g_feTextBoxParams.size = 32.0f;
-        g_feTextBoxParams.a = -1;
-        g_feTextBoxParams.b = -1;
-        g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
-        g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot,
-                                                                     &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
-        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-        g_widgetMgr.m_w4A30.Raw<CFeSpriteSetup *>(0x34) = panel;
-        panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
+        JoinShowTextPanel(g_textBank->strings[0x6F]);
         return;
     }
     case 7:

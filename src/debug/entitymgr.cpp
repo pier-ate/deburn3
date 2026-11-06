@@ -2306,6 +2306,14 @@ static __forceinline void PrepareDrawStreamLit(CWorldStream *stream)
     EntityMgr_RenderStreamLit(stream);
 }
 
+// The environment strips drawn after the scene. Prepare and EntityMgrSetLobbyCursor realign; a call written in an inline
+// helper carries no aligned context (esc500), so DrawEffect's DrawEffectStrip 0x32580 keeps its EBX mode in the
+// whole-program link (esc570; the direct call put it on the stack).
+static __forceinline void EnvDrawEffect()
+{
+    g_environment.DrawEffect();
+}
+
 // The deleted aligned object of Prepare (the game's frame is `and esp,-8`: ebp is the frame pointer, so only
 // EBX/ESI/EDI hold values) lives in the helper that does real work, so it realigns the caller but not its callees (esc73).
 static __forceinline void PrepareReflect(CWorldStream *stream)
@@ -2350,7 +2358,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     }
     D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
     PrepareDrawStreamLit(stream);
-    g_environment.DrawEffect();
+    EnvDrawEffect();
     g_effectsManager.ResetAnchor();
     if (Field<bool>(stream, 0x12AE0C - 0x12ADC8))
         RenderTraffic((CB3TrafficSystem *)(base + 0x4DE0), flag);
@@ -2495,7 +2503,7 @@ void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
     }
     D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
     EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
-    g_environment.DrawEffect();
+    EnvDrawEffect();
     g_effectsManager.ResetAnchor();
     SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
     if (car) {

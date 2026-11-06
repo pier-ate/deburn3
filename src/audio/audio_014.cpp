@@ -101,6 +101,19 @@ float CSoundCurve::EvalPitch(float a, float b)
     return ClampF(r, g_k3A7ED8, 2.0f);
 }
 
+// The field reset at the top of Init. It holds Init's deleted CVec2 (the game's `and esp,-8` frame): an aligned object
+// in a forceinline helper realigns the caller, but the calls Init writes itself carry no aligned context, so
+// CSoundBankList::Load 0x1C9C80 -> 0x1C9660 keeps its EBX parameter in the whole-program link (esc570; esc73/esc500).
+static __forceinline void AmbientLoopResetFields(CAmbientLoop *loop)
+{
+    CVec2 alignNeed(0.0f, 0.0f);        // deleted: the game's `and esp,-8` frame
+    loop->m_04 = 0;
+    loop->m_00 = loop->m_04;
+    *(float *)&((char *)loop)[0x20] = 1.0f;
+    *(float *)&((char *)loop)[0x24] = 0.0f;
+    *(float *)&((char *)loop)[0x34] = *(float *)&((char *)loop)[0x30] = 1.0f;
+}
+
 // FUNCTION: 0x00142550 (matched: a deleted CVec2 local gives the `and esp,-8` frame, and the driver reaches Init only through CAmbientSlots::Reset via an unaligned caller; nested if/else shape with one shared fail return)
 // Resets the loop's fields, loads the menu bank and the generic bank, and looks up the crash and
 // traffic-skid sounds. Returns false when a bank fails to load.
@@ -117,13 +130,8 @@ bool CAmbientLoop::Init()
         void   *m_bankGeneric;          // +0x44
         CSound *m_crash;                // +0x48
     };
-    CVec2 alignNeed(0.0f, 0.0f);        // deleted: the game's `and esp,-8` frame
-    m_04 = 0;
+    AmbientLoopResetFields(this);
     Raw *self = (Raw *)this;
-    m_00 = m_04;
-    *(float *)&((char *)this)[0x20] = 1.0f;
-    *(float *)&((char *)this)[0x24] = 0.0f;
-    *(float *)&((char *)this)[0x34] = *(float *)&((char *)this)[0x30] = 1.0f;
     if (self->m_bankA == 0) {
         self->m_bankA = g_soundMgr.m_banks.Load(g_menuBankPath, 1, 0x2000);
         if (!self->m_bankA) {

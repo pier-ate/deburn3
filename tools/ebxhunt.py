@@ -13,6 +13,10 @@ usage:
   python tools/ebxhunt.py snap [--dir build/finallink] [--objs DIR]
         copy DIR/obj (default <dir>/obj, i.e. finallink's objects compiled with -DB3_FINAL_DRAFTS) into the
         snapshot and link the full sublink 'all' (other agents can keep compiling into the original directory)
+  python tools/ebxhunt.py snap --ltcgfull
+        the same on tools/ltcgfull.py's objects (esc570): writes build/ebxhunt/ltcgfull/finaldiff.json
+        (tools/fullgap.py), copies only link.rsp's objects; pass --ltcgfull to cc/conv/hunt/path/show as well
+        (cc then compiles without -DB3_FINAL_DRAFTS, as ltcgfull does)
   python tools/ebxhunt.py cc src/a/b.cpp ...
         recompile edited TUs the finallink way into the snapshot and relink 'all'
   python tools/ebxhunt.py conv [--dir D] [--differs] [--out FILE]
@@ -65,6 +69,7 @@ WORK = os.path.join(ROOT, "build", "ebxhunt")
 SNAP = os.path.join(WORK, "snap")
 SUB = os.path.join(WORK, "sub")
 SUPPORT = os.path.join(ROOT, "build", "ltcgfull", "support.lib")
+LTCGFULL_DIR = os.path.join(WORK, "ltcgfull")   # finaldiff.json written by `snap --ltcgfull` (tools/fullgap.py)
 REGS = ("ebx", "edx", "esi", "edi", "ecx")
 MAP_RE = re.compile(r"[0-9a-f]{4}:[0-9a-f]{8}")
 _LOCK = threading.Lock()
@@ -288,11 +293,26 @@ def hunt_one(ctx, va, reg, depth):
 
 # ---------------------------------------------------------------- main
 def snap(a):
-    src = a.objs or os.path.join(a.dir, "obj")
+    keep = None
+    if a.ltcgfull:
+        # ltcgfull has no finallink directory: build finaldiff.json from ltcgfull.json, and copy only the objects
+        # its link.rsp names (obj/ keeps objects of deleted TUs: core__random.obj gave LNK1179, esc568)
+        import fullgap
+        print(fullgap.write_finaldiff(a.dir), "finaldiff rows ->", a.dir)
+        lf = os.path.join(ROOT, "build", "ltcgfull")
+        src = a.objs or os.path.join(lf, "obj")
+        keep = {os.path.basename(x.strip().strip('"')) for x in open(os.path.join(lf, "link.rsp"))
+                if x.strip().strip('"').endswith(".obj")}
+        if os.path.isdir(SNAP):
+            for f in os.listdir(SNAP):
+                if f.endswith(".obj"):
+                    os.remove(os.path.join(SNAP, f))
+    else:
+        src = a.objs or os.path.join(a.dir, "obj")
     os.makedirs(SNAP, exist_ok=True)
     n = 0
     for f in os.listdir(src):
-        if f.endswith(".obj"):
+        if f.endswith(".obj") and (keep is None or f in keep):
             shutil.copy2(os.path.join(src, f), os.path.join(SNAP, f))
             n += 1
     print(f"{n} objects {src} -> {SNAP}")
@@ -306,7 +326,7 @@ def relink_all():
 
 
 def cc(a):
-    ltcgfull.EXTRA_DEFINES = ["-DB3_FINAL_DRAFTS"]
+    ltcgfull.EXTRA_DEFINES = [] if a.ltcgfull else ["-DB3_FINAL_DRAFTS"]
     real = ltcgfull._obj_path
     bad = 0
     for s in a.srcs:
@@ -348,7 +368,12 @@ def main():
         if name == "path":
             p.add_argument("va")
             p.add_argument("obj")
+    for p in sp.choices.values():
+        p.add_argument("--ltcgfull", action="store_true",
+                       help="work on tools/ltcgfull.py's objects (--dir build/ebxhunt/ltcgfull; esc570)")
     a = ap.parse_args()
+    if a.ltcgfull and hasattr(a, "dir"):
+        a.dir = LTCGFULL_DIR
     if a.cmd == "snap":
         return snap(a)
     if a.cmd == "cc":

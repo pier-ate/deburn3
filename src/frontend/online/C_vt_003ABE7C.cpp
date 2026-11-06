@@ -36,6 +36,14 @@ extern CVec2 g_feJoinSize;                      // 0x004053C8
 extern CVec2 g_feJoinPivot;                     // 0x004A2FB0
 extern float g_feJoinUnused;                    // 0x0056EA84
 
+// Requests the next page of the game list. Func_9C360 and UpdateList hold aligned CVec2/CVec4 objects of their own;
+// a call written in an inline helper carries no aligned context (esc500), so ListGamesRange's LobbyParseInts
+// 0x1B8EF0 keeps its EBX parameter in the whole-program link (esc570).
+static __forceinline void BrowseListGames(int first, void *screen)
+{
+    g_netSession.m_lobby.ListGamesRange(first, 9, 0x3C, (LobbyGameListCb)OnlineListGameCb, screen);
+}
+
 // FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (NONMATCHING esc252 140 -> 10 (ddc's form): the title length as an index loop `while (title[len] != 0) len++;` before `text = g_feTextHeap; g_feTextHeap += len + 0x20;` (the heap load now follows the loop), strcpy to `(char *)this + off`, and the two tables as one list (b = list[n + 9], a = list[n] declared after b's stores); left: the strcpy intrinsic's address operand order ([eax+esi] vs [esi+eax]) and one push placement before the 0x243215 call (ddc 10 too; esc278: strcpy to &RawAt<char> or to a named dst local, `a` declared next to `b`, a named b.name local: all 10); esc153 181 -> 173 from the by-reference ShowTextPanel height; esc177 173 -> 141: the two name copies are the strcpy intrinsic (`sub ecx,eax; lea esi,[ecx+0x15C4]` pointer-difference loop), and the SelectRoom stand-in now uses this. Left: the text-heap pointer is loaded before the title WStrLen loop (game: after it, EAX; moving the load after the loop, as a statement or via an inline allocator, strength-reduces the loop to a pointer walk, 169); Func_9E160 gets this in ECX (game EAX; that callee is unmatched); the tail reloads this into EAX not EDI. Earlier: the game keeps this in ESI and a zero in EBX for the whole body; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS; best score 141)
 // Opens the friends list (the "join friend" screen): allocates the screen's text blocks, shows the
 // title, the help bar and the text box with its panel; remembers the host and room names of a game
@@ -150,7 +158,7 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     }
     int first = RawAt<int>(this, 0x1B04);
     RawAt<char>(this, 0x15A4) = 0;
-    g_netSession.m_lobby.ListGamesRange(first, 9, 0x3C, (LobbyGameListCb)OnlineListGameCb, this);
+    BrowseListGames(first, this);
     m_state = 0;
     return true;
 }
@@ -361,7 +369,7 @@ bool COnlineScreen3ABE7C::UpdateList()
         RawAt<int>(this, 0x1B00) = 0;
         m_count = 0;
         RawAt<char>(this, 0x1B14) = 1;
-        g_netSession.m_lobby.ListGamesRange(RawAt<int>(this, 0x1B04), 9, 0x3C, (LobbyGameListCb)OnlineListGameCb, this);
+        BrowseListGames(RawAt<int>(this, 0x1B04), this);
         return false;
     }
     if (m_count == 0)

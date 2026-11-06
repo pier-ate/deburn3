@@ -1448,4 +1448,54 @@ DrawEffectStrip 0x32580 (entitymgr + environment.cpp, the latter busy); FindSoun
 + audio C_vt_003AD188, busy); TargetSpeedA/B 0x172BC0/0x172D20 (no aligned ancestor); own-object losses 0x6E370's
 neighbours were fixed by SetState, 0xCFCC0, 0xD3F30, 0xD45E0 (esc58 group 1).
 
+## esc570: fullgap.py, and which objects make a function an aligned holder (2026-11-07)
+
+Report docs/research/batches/esc570.txt; scratch build/agent_esc570/. ltcgfull **2920 -> 2930/4250 (+10, 0 lost)**;
+harness unchanged in every touched TU (entitymgr 27, audio_014 38, C_vt_003ABE74 12, C_vt_003ABE7C 9).
+
+**Tools.** esc568's adapters are now committed tools:
+- `tools/fullgap.py`: per harness-MATCH function that differs in ltcgfull: entry convention game vs ours (convprobe;
+  `lost=` the callee-saved register params EBX/EDI/ESI the game has and ours lacks), linkctx's kinds 1+/1-/2/3+/3-/4/5/U
+  on build/ltcgfull/game.dll, and for register losers the src ancestors (original call graph, `--depth 6`) that align in
+  ltcgfull, `A o-` (only ours aligns) before `A oA`, with the WRAP edge -> build/reports/fullgap.tsv, ~40 s. `--cmp A B`
+  compares two ltcgfull.json per function (gained/lost), `--finaldiff DIR` writes ebxhunt's input. Tests:
+  tools/test_fullgap.py. The `align` rows are static candidates (a hub like FindSound has 40+ aligned ancestors in
+  both images); the culprit is what `ebxhunt hunt` bisects.
+- `tools/ebxhunt.py --ltcgfull` on snap/cc/conv/hunt/path/show: snap writes build/ebxhunt/ltcgfull/finaldiff.json and
+  copies only link.rsp's objects (no stale core__random.obj), cc compiles without B3_FINAL_DRAFTS like ltcgfull.
+- Known artefact: an ambiguous src name (two `Setup` overloads, CB3VSelectComponent::Setup = 0xF0EA0) shows as a
+  kind-5 "callee swap" to `_f_000f0ea0`; kind 3+/5 UNRESOLVED rows are CRT/XDK/RW (not in ltcgfull).
+
+At the start (2920): 454 harness-MATCH functions differ; 100 have another entry convention, 39 of them lost a
+callee-saved register param. The esc568 SetState "3-" rows are gone.
+
+**Fixes (each confirmed in an ebxhunt --ltcgfull sublink before the full run):**
+- DrawEffect 0x188E10 / DrawEffectStrip 0x32580 (EBX mode): entitymgr's EntityMgr_Prepare 0x1AE340 and
+  EntityMgrSetLobbyCursor 0x1AE6F0 (its own CVec4 `zero`) call CEnvironment::DrawEffect through a static
+  __forceinline EnvDrawEffect(). 0x32580's convention is now the game's (it still differs: D3D/XDK calls unresolved);
+  0x188E10 MATCHes in the full link.
+- BankRead 0x1C9660 (EBX) and CSoundBankList::Load 0x1C9C80: CAmbientLoop::Init 0x142550 (audio_014) held its deleted
+  `CVec2 alignNeed` (the game's `and esp,-8`) in its own body. Moved, with the field resets, into a forceinline
+  AmbientLoopResetFields(): Init keeps its aligned frame and its harness MATCH, and its Load calls no longer carry the
+  aligned context. **An aligned object in a call-free forceinline helper still realigns the caller; only the helper's
+  own calls would carry the context.**
+- LobbyParseInts 0x1B8EF0 (EBX) + 0x1BB040/0x1BB370/0x1BBD90/0x1BC710: C_vt_003ABE7C's Func_9C360 and UpdateList
+  0x9CB60 (own CVec2/CVec4 locals) call ListGamesRange through a forceinline BrowseListGames().
+- FindSound 0x1C9E50 (hub, not fixed): C_vt_003ABE74 Slot0 0xAA4D0 was a holder twice: the CVec2 temporary of its
+  hand-expanded ShowTextPanel (case 3) and four `CVec4 = CVec4` colour copies. **CVec4::operator= returns by value,
+  so every CVec4 copy statement is a (deleted) aligned temporary of the function that writes it.** With both in
+  forceinline helpers (JoinShowTextPanel, JoinSetColour) the three-object sublink audioengine + C_vt_003AD188 +
+  C_vt_003ABE74 keeps FindSound's EBX (either one alone does not); the full link then names the next pair,
+  C_vt_003ABE7C Slot0 0x9D580 (colour copies through a helper were not enough there: more holders). Left in place
+  (no harness cost) as the first step on the hub.
+- Side gains in the same run: 0x17E0C0 (fx/C_vt_003B122C), 0x18EE10 (vehicle_012): not on these paths, maybe
+  other agents' edits.
+
+Tried and reverted: Activate 0xA9590's SetText calls through a forceinline helper (A o- in fullgap; no effect on
+FindSound, and it is a harness MATCH): an `A o-` ancestor is not necessarily a culprit.
+
+Own-object losses (`ebxhunt hunt`: lost with its own object alone, not an ancestor effect): 0xCFCC0, 0x165F0,
+0x156400, 0x15BC50, 0x1C92C0. No ancestor cause found: 0x165750 (non-ancestor), 0x172BC0 (C_vt_003B1204 +
+vehiclemodel, no aligned function on the path), 0xFA4E0 (C_vt_003AB5C8 carries the path only).
+
 
