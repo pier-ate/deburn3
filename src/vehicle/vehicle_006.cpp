@@ -284,16 +284,20 @@ extern float g_debugColour[4];          // 0x005A7F90 (xyz random per surface id
 
 // The CRGBA::Set copy (0x11F10) is called out of line here.
 #pragma inline_depth(0)
-// FUNCTION: 0x00116a10 (NONMATCHING close: same instruction mix, but the game keeps three CVec4 copies at [esp+0x20..0x40] distinct from the colour temp at [esp+0x10] (frame 0x44, ours 0x34: our a copy takes [esp+0x10], the colour temp's slot, so a/b/c are not live together with col) and hoists 0.0254 into XMM3 for the three y additions with a different store order; tried: separate col local first, col declared before/after a,b,c, col per-use blocks (90, worse), a,b,c in an inner block, a,b,c copy-assign `a = tri->v0` (148, worse), CVec4 p[3] array (worse), local vertex count, hoisted lift constant, forceinline/macro for the random step; suspect: the game's a/b/c copies are live across the colour sets, our allocator frees a's slot early; best score 84; esc373 84 -> 57: the sibling 0x116520's statement order (`y += 0.0254f` in place, stores y,z,x / x,z,y / x,z,y: 67) and the three copies as members of ONE local aggregate (`struct STri3 { CVec4 a, b, c; } p;`): MSVC packs separate CVec4 locals by liveness (col reused a's slot), an aggregate is one unit, so col gets its own slot and the frame is the game's 0x44 (57); a `CVec4 p[3]` array also gives 0x44 but calls the vector constructor iterator (126); col in an inner block: neutral (kept, as the sibling); left: the x87 fmul of the colour scale scheduled before the add/add pair (game after) and the b/c lift adds scheduled later than the game's)
+// FUNCTION: 0x00116a10 (NONMATCHING close: same instruction mix, but the game keeps three CVec4 copies at [esp+0x20..0x40] distinct from the colour temp at [esp+0x10] (frame 0x44, ours 0x34: our a copy takes [esp+0x10], the colour temp's slot, so a/b/c are not live together with col) and hoists 0.0254 into XMM3 for the three y additions with a different store order; tried: separate col local first, col declared before/after a,b,c, col per-use blocks (90, worse), a,b,c in an inner block, a,b,c copy-assign `a = tri->v0` (148, worse), CVec4 p[3] array (worse), local vertex count, hoisted lift constant, forceinline/macro for the random step; suspect: the game's a/b/c copies are live across the colour sets, our allocator frees a's slot early; best score 84; esc373 84 -> 57: the sibling 0x116520's statement order (`y += 0.0254f` in place, stores y,z,x / x,z,y / x,z,y: 67) and the three copies as members of ONE local aggregate (`struct STri3 { CVec4 a, b, c; } p;`): MSVC packs separate CVec4 locals by liveness (col reused a's slot), an aggregate is one unit, so col gets its own slot and the frame is the game's 0x44 (57); a `CVec4 p[3]` array also gives 0x44 but calls the vector constructor iterator (126); col in an inner block: neutral (kept, as the sibling); left: the x87 fmul of the colour scale scheduled before the add/add pair (game after) and the b/c lift adds scheduled later than the game's; esc530 57 -> 43: each colour as two statements `r = (float)rand * scale; colour = r * k` (the 0.41667 fmul now sits after the next random's adds, as the game's); left: the b.y/c.y adds (game: right after V[n].z, before a.x is loaded into XMM3) and the count load after the 0.0254 load; tried esc530: count read after the adds / after a.y, b/c adds after the V[n].z store (worse), the lift as a store expression (worse), a `lift` local (same), other add orders (worse), an unsigned temp for the random (same))
 // WalkMesh callback of the streamed-mesh debug pass: queues one triangle lifted 0.0254 above the
 // surface, in a random colour per surface id, and flushes the queue past 61 vertices.
 bool StreamDebugCallbackTris(SDebugTri *tri)
 {
     if (tri->m_68 != g_debugVertCountB) {
         g_debugVertCountB = tri->m_68;
-        g_debugColour[0] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
-        g_debugColour[1] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
-        g_debugColour[2] = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale * 0.416666657f;
+        float r;
+        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
+        g_debugColour[0] = r * 0.416666657f;
+        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
+        g_debugColour[1] = r * 0.416666657f;
+        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
+        g_debugColour[2] = r * 0.416666657f;
     }
     struct STri3 { CVec4 a, b, c; } p;
     p.a.v = tri->v0.v;

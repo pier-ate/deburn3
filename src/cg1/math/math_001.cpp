@@ -1321,21 +1321,19 @@ int CastSegmentMeshNearest(const SQuantMesh *mesh, const CMoveSegment *seg, SMes
     return 1;
 }
 
-// FUNCTION: 0x001b26f0 (NONMATCHING esc379 101 -> 55: Lerp with the operands named in the asm (LerpDirect: frame 0xe4,
-// a read from seg's slot) and the point copied into the hit block with memcpy (the game's four dword moves; a struct
-// copy of int[4] scores the same, memberwise float copies 125, CVec4 operator= 101). Left: scheduling only: the
-// prologue zero (game xor ecx,ecx before the stride/end spills, ours stores stride first and zeroes EAX; declaring
-// second before hit changes nothing) and the order of the point's dword loads/stores around the cross product.
-// Earlier tries: separate a/b/c locals, struct-overlaid vertices, point hoisted out of the loop, pointer-cast Lerp
-// args, volatile seg)
+// FUNCTION: 0x001b26f0
+// esc379: Lerp with the operands named in the asm (LerpDirect: frame 0xe4, a read from seg's slot) and the point
+// copied into the hit block with memcpy (the game's four dword moves). esc530 55 -> MATCH: the memcpy right after
+// the Lerp (before the cross product: the dword loads interleave with it), the two edges as named locals, and
+// `hit` declared above p (the game zeroes ECX before the stride/end spills).
 // Casts the segment against every triangle of a quantised mesh (a quad's second triangle is p2 p1 p3,
 // reusing the vertices of the first); calls cb for every hit with the hit point and the unit normal.
 int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit cb, void *user)
 {
+    int hit = 0;
     const unsigned char *p = mesh->m_indices;
     unsigned int stride = mesh->m_dimA;
     const unsigned char *end = p + mesh->m_dimB * stride;
-    int hit = 0;
     int second = 0;
     CVec4 point;
     SMeshHit h;
@@ -1350,9 +1348,11 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
         }
         if (IntersectSegmentTriangle(&seg->from, &h.a, &h.b, &h.c, &h.t, &h.u, &h.v)) {
             point = LerpDirect(seg->from, seg->to, h.t);
-            CVec4 normal = Vec4Cross(Vec4Sub(h.b, h.a), Vec4Sub(h.c, h.a));
-            normal.Normalise();
             memcpy(&h.point, &point, sizeof(CVec4));
+            CVec4 e1 = Vec4Sub(h.b, h.a);
+            CVec4 e2 = Vec4Sub(h.c, h.a);
+            CVec4 normal = Vec4Cross(e1, e2);
+            normal.Normalise();
             h.normal = normal;
             h.indices = p;
             h.triIndex = 0;

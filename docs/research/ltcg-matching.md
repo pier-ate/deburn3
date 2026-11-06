@@ -14348,3 +14348,34 @@ Tried without a gain (kept for the next agent):
   but costs elsewhere (68; with reordered stores 86-94); store-order variants without the escape 74-82.
 - Func_BCBA0 0xBCBA0 (52): only an ESI/EDI swap for idx / the lock pointer; conventions SAME.
 
+## esc530: statement placement steers the list scheduler (copy right after its producer, split x87 chains) (2026-11-06)
+
+Near misses 55-63 (10 assigned; 0x6A130 skipped as net code, 0x776D0 not retried: its EBX-1 problem is
+documented). One MATCH, one improvement; the rest only record what was tried in their notes.
+
+- **CastSegmentMesh 0x1B26F0, 55 -> MATCH.** Three source moves, each about where a value is produced:
+  1. The `memcpy(&h.point, &point, 16)` of the inline-asm Lerp's result moved up to directly after the
+     Lerp, before `Vec4Cross(...)` (55 -> 17). The game's four dword loads of the point
+     (`mov ecx,[esp+0x24]; mov eax,[esp+0x20]; ... mov edx,[esp+0x28]`) are interleaved with the cross
+     product's `subps`, and its stores come after the normalise's `sqrtss`. With the copy after the
+     normalise, VC issued the loads late and in another order. The scheduler doesn't move a block copy up
+     past the SSE arithmetic, but it does move one down, so write it where it first becomes possible.
+  2. The cross product's edges as two named locals, `CVec4 e1 = Vec4Sub(h.b, h.a); CVec4 e2 = Vec4Sub(h.c,
+     h.a);`. The nested `Vec4Cross(Vec4Sub(..), Vec4Sub(..))` loaded c (`[esp+0x70]`) before b; the game
+     loads b first.
+  3. `int hit = 0;` declared above `p`/`stride`/`end` (`second` stays after them). The game zeroes ECX
+     (`xor ecx,ecx`) before the end pointer's `add` and stores hit, stride, end, second in that order.
+     Ours stored stride first. Declaring both hit and second first scored worse (12 lines vs 0).
+- **StreamDebugCallbackTris 0x116A10, 57 -> 43.** The colour line `c = (float)NEXT_RANDOM(r) * scale *
+  0.41666f;` written as two statements, `f = (float)NEXT_RANDOM(r) * scale; c = f * 0.41666f;`. The
+  game's second `fmul [0x3B1E88]` comes after the next random's `add eax,esi; add eax,ecx`. In one
+  expression VC kept the x87 chain together. An unsigned temp for the random changed nothing.
+- **Tool caution.** variants.py prints `differs N`, a count of differing lines, not the tryfn score. For
+  0x15B750, seven wave locals all scaled in place went from 36 to 34 differing lines, but the score went
+  from 57 to 83 (stack-slot rows dominate) and the change was reverted. Confirm any variant you keep with
+  `tools/tryfn.py`.
+- Still open: 0x15B750 (the game scales all six wave locals in place and spills the zero pitch product
+  above them; we have no source form for that slot yet), 0x1634A0 (the backward loop's m_dist hoist),
+  0x19CF20 (the store/compare of the owner global folds), 0x166C90 (the XMM numbering of the inlined lerp),
+  0x615D0 (fmt in EBX where the game uses EBP), 0xCA3A0 (the heap bump's `mov ecx,eax; add eax,0x20`).
+
