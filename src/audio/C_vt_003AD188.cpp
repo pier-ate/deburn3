@@ -450,7 +450,69 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
 const char *GetGameBankName();
 extern int g_reverbRoomApplied;         // 0x003EC254 (last lRoom sent to the DSP; -10001 = none)
 
-// FUNCTION: 0x0013ea20 (NONMATCHING esc549 210 -> 102: m_music.SetMode(5) (the header inline; the game works
+// esc551: CMusicPlayer::SetMode as 0x13EA20 expands it: the `old == mode` test re-reads m_mode
+// (`cmp [esi+0x5f8], edx`). Every other game copy compares the loaded `old` (0x14A2E `cmp eax, ecx`,
+// 0x67905 `cmp eax, edi`, ...), so the shared header keeps `old == mode`.
+static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
+{
+    float fade;
+    if (mode == 5 || mode == 4 || mode == 6)
+        fade = g_sfxScaleD;
+    else
+        fade = g_sfxScaleC;
+    int old = mp->m_mode;
+    bool restarted = false;
+    bool stopB = true;
+    bool stopA = stopB;
+    mp->m_paused = (mode == 5);
+    mp->m_fade = fade;
+    g_musicFlag_40FBAE = (mode == 5 || mode == 6);
+    if (mp->m_mode == mode)
+        return;
+
+    mp->m_mode = mode;
+    switch (old) {
+    case 4:
+        if (mode == 5 && mp->m_state != 13) {
+            stopB = false;
+            stopA = false;
+        }
+        // fall through
+    case 1:
+    case 2:
+    case 3:
+    case 5:
+        if (mp->m_state != 1 || mode == 4) {
+            if (stopA)
+                mp->Func_155330();
+            if (mp->m_mode != 3 && stopB) {
+                if (mp->IsIdle() || !mp->IsReady()) {
+                    mp->Restart();
+                    restarted = true;
+                }
+                if (mp->m_d0)
+                    mp->m_state = 11;
+                else {
+                    mp->Func_153230();
+                    mp->m_state = 0;
+                }
+            }
+        }
+        break;
+    }
+    if (mp->m_mode == 4) {
+        mp->Func_1552E0();
+        if (!restarted && (!mp->m_538 || mp->m_566 || !mp->IsReady()))
+            mp->Restart();
+        mp->m_state = 0;
+    }
+}
+
+// FUNCTION: 0x0013ea20
+// esc551 MATCH (102 -> 0): SetMode through the TU-local MusicSetModeReread (compare re-reads m_mode, fade
+// chosen before `old` is read), the real CgsIDToString in the harness (buf=EDI keeps `name` in EDI),
+// dir[0x34]/path[0x40] (game slots +0x14/+0x48), `f10 | f0c` for the game's load order.
+// (Older: esc549 210 -> 102: m_music.SetMode(5) (the header inline; the game works
 // through esi = &m_music) instead of a hand expansion, the 1/255 product named (in one expression VC folded
 // (1/255)*scale with the just-stored 0.0), strcpy(dir, "tracks\\") (two dword copies, no zero fill), buffer
 // sizes from the game's slots (name 0x10 at +0x14, dir 0x30 at +0x24, path 0x44: frame 0x88; dir 0x34/path 0x30
@@ -464,7 +526,7 @@ bool CAudioGame::Func_13EA20()
 {
     CONV_STACK_THIS();
     bool run;
-    if (g_raceState.f0c | g_raceState.f10) {
+    if (g_raceState.f10 | g_raceState.f0c) {    // esc551: operand order = the game's load order (f0c into EAX)
         *((unsigned char *)this + 0x3D3C) = 0;
         g_sfxVolumeScale = 0.0f;
         g_audio4A1EF0 = 0.0f;
@@ -473,7 +535,7 @@ bool CAudioGame::Func_13EA20()
         g_soundMgr.SetSfxGains(vol * g_sfxVolumeScale);
         run = true;
         if (m_music.m_mode == 4)
-            m_music.SetMode(5);     // esc549: the header inline (the game works through esi = &m_music)
+            MusicSetModeReread(&m_music, 5);    // esc551: the header body with the re-read compare
     } else {
         run = false;
     }
@@ -502,9 +564,9 @@ bool CAudioGame::Func_13EA20()
         m_04 = 4;
     case 4:
         if (!m_3d28 && run) {
-            char dir[0x30];     // esc549: sizes from the game's slots (name +0x14, dir +0x24, frame 0x88)
+            char dir[0x34];     // esc549: sizes from the game's slots (name +0x14, dir +0x24, frame 0x88)
             char name[0x10];
-            char path[0x44];
+            char path[0x40];
             strcpy(dir, "tracks\\");    // esc549: two dword copies, no zero fill (game 0x13ECBA)
             CgsIDToString(*(const CgsID *)&g_raceState.f0c, name);
             strncat(dir, name, 2);

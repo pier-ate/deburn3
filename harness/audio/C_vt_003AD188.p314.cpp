@@ -58,8 +58,7 @@ bool CListenerSet::SetCount(unsigned count)
 bool CAudioGame1150::Func_14B600() { CONV_STACK_THIS(); g_p3Sink = m_pad[0]; g_p3Fp(); return g_p3Sink != 0; }
 // 0x1AECC0: id on the stack, buf=EDI.
 // esc357 tried, neutral for 0x13EA20 (211 each): buf after the call (ESI), a counted-loop local (buf to the
-// stack), the real valuedb_001 body (buf=EDI). Kept the old form.
-void CgsIDToString(CgsID id, char *buf) { g_p3Sink = (int)id; buf[0] = 0; g_p3Fp(); g_p3Sink = (int)(id >> 32); }
+// stack), the real valuedb_001 body (buf=EDI). esc551: the real body now lives in C_vt_003AD188.cgsid.cpp.
 // CRT (cdecl, outside LTCG).
 static const void *volatile g_p3Esc;
 extern "C" char *__cdecl strncat(char *d, const char *s, size_t n) { g_p3Esc = d; g_p3Esc = s; g_p3Fp(); d[0] = (char)n; return d; }

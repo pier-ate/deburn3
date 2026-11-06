@@ -15038,3 +15038,36 @@ outside the lowprio TUs).
   opened after it (frame 0x64 -> 0x54 = game). The outer local vs the block group's slot order stayed swapped
   (not declaration order; a named block temp `CVec4 t = call; vel1 = t;` 193).
 
+## esc551: one header-inline copy that differs = a TU-local copy; retry real callee bodies after big fixes (2026-11-06)
+
+- **Checking every expansion of a header inline before changing it.** CMusicPlayer::SetMode (include/audio/
+  musicplayer.h) stores the global g_musicFlag_40FBAE, so every expanded copy shows up in a scan for that
+  absolute address (build/agent_esc551/absref.py 0x40FBAE: 28 sites, about 22 SetMode copies). Every copy
+  except 0x13EA20 compares the register copy of its one `old = m_mode` load and keeps the flags across the
+  flag store (0x14A2E `cmp eax, ecx` ... `mov [0x40fbae], bl; je`; 0x67905 `cmp eax, edi`; 0x69C16, 0x848D9,
+  ...). Only 0x13EA20 re-reads (`cmp [esi+0x5f8], edx` after the flag store). m_mode is MATCH_VOLATILE in all but
+  two TUs, so a header `if (m_mode == mode)` would add the re-read to every other copy. So the header was
+  left unchanged and 0x13EA20 calls a TU-local copy, `MusicSetModeReread` (src/audio/C_vt_003AD188.cpp):
+  102 -> 37. The same copy also picks `fade` (a global read) BEFORE `int old = m_mode;`, because the game loads
+  0x3EC934 above the volatile m_mode load (37 -> 23).
+- **A stand-in that receives a buffer in the wrong register shifts the caller's allocation.** The p314
+  stand-in for CgsIDToString 0x1AECC0 (game buf=EDI) got buf in ECX. The real valuedb_001 body, copied into
+  harness/audio/C_vt_003AD188.cgsid.cpp with its two 64-bit helpers (crtstr.h clashes with p314's strncat),
+  makes the caller keep `name` in EDI across the call as the game does (`lea edi,[esp+0x1c]` ... `mov ecx, edi`): 23 -> 10.
+  esc357 had tried exactly this body and measured it neutral (211 each), because larger differences hid the
+  gain then. Re-try real callee bodies once the score is down to tens.
+- **Buffer sizes from slots, again:** game slots name +0x04, dir +0x14, path +0x48 in a 0x88 local area, so
+  dir[0x34]/path[0x40], not esc549's dir[0x30]/path[0x44] (the frame is the same 0x88; only the path slot
+  differs): 10 -> 8.
+- **`a | b` of two globals:** with `g_raceState.f0c | g_raceState.f10` our build loaded f10 into EAX first.
+  The game loads f0c first, so the operands are written `f10 | f0c`. harness.py reported this as "instructions
+  agree but addresses map inconsistently" (0x73A190/0x73A194, each mapped to both of ours): 8 -> MATCH.
+- Tried without effect (reverted): FxSpawnImpact 0x182920 (183): declaring lo/quarter/hi before u, and
+  building the ranges in a `{ }` block, gave the same 183 (frame 0xd4 vs 0xe4; the slots follow the
+  allocator, not scopes). CalculateCarPositionInMap 0x170260 (211): inverting the first test so the
+  StepSeg(&n) arm comes first, plus `lane->Node(n)` in the comma, gave 211; a non-inline static accessor stays a
+  call under LTCG (216), so the game's `mov ecx,esi` reload does not come from an LTCG-inlined out-of-line
+  function. Func_10D490 (202): a forceinline helper that returns k still sinks k below the speed test.
+  FeTextBoxRectsA 0x1C28E0 (195): `CVec2 s2 = *scale2; s2 * size` scored 242 and
+  `CVec2 base(size * scale2->x, ..)` 253.
+
