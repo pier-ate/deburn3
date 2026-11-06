@@ -708,7 +708,7 @@ static __forceinline SNetSlot *FindLocalSlot()
 {
     int id = g_localPeerRef->id;
     for (int i = 0; i < g_netSession.m_numSlots; i++) {
-        if (g_netSession.m_slots[i].id == id)
+        if (id == g_netSession.m_slots[i].id)
             return &g_netSession.m_slots[i];
     }
     return 0;
@@ -753,6 +753,11 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
 }
 
 // FUNCTION: 0x0002a720 ?Func_2A720@@YA_NXZ (NONMATCHING)
+// esc538 98 -> 91: BEHAVIOUR FIX: the Send result and Key() go into the peer message (msg.d[11]/d[12],
+// game [esp+0x40]/[esp+0x44] inside the 0x38-byte msg at [esp+0x14]) before it is copied to every player;
+// the slot search compares `id == slot.id` (game `cmp esi,[ecx]`). Left: the game loads old (g_73B938) into
+// ECX before f98 and copies it to EBP after the m_44 store, and loads the peer ref before numSlots; tried esc538:
+// slot search before `other` (126), a named delta (91).
 // Differs: the prologue to the player stamp loop and the Func_198250 call match; the slot searches and the kind
 // switch match in shape but the join layout and registers differ in the scaling tail (v/a/b homes EDI/EBP/EBX vs
 // ours; the early `return true` exits are laid out differently), the ProfileAdd stand-in's registers are a guess.
@@ -768,10 +773,8 @@ bool Func_2A720()
     PackPeer((SPeerMsg *)&msg, (const SPeerRec *)&g_block73B8A0);
     int out;
     link->Send(g_netSession.m_localPlayerId, &g_block73B8A0, &out);
-    int sent = out;
-    int key = link->Key();
-    (void)sent;
-    (void)key;
+    msg.d[11] = out;                    // +0x2C: the send result (0x2A775: [esp+0x40] inside msg)
+    msg.d[12] = link->Key();            // +0x30 (0x2A783)
     for (int i = 0; i < n; i++) {
         char *p = (char *)g_netSession.m_players[i];
         if (p) {
@@ -798,7 +801,8 @@ bool Func_2A720()
         CRacerEndBlock *prog = (CRacerEndBlock *)((char *)other + 0x16d0);
         SNetSlot *slot = FindLocalSlot();
         int old = g_73B938;
-        slot->m_44 += prog->f98 - old;
+        int delta = prog->f98 - old;
+        slot->m_44 += delta;
         GmLink()->AddScore(-prog->f98);
         GmLink()->AddScore(old);
         PackPeer((SPeerMsg *)&slot->m_14, (const SPeerRec *)prog);

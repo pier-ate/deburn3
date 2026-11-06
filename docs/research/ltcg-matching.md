@@ -14636,3 +14636,38 @@ Near misses 73-78; 3 of 10 moved, no MATCH.
   (91). Slot0 0x7CF30: the game orders `mov edx,3` / `push 0x550cb0` both ways at D4700 sites with constant args
   (0x7028C push first, 0x70929 mov first), so the cross-jump is scheduling; a `0x109ui64` literal changes nothing.
 
+## esc538: narrow table locals, a bool setter for `a || b` stores, splat-store order, a message's live words (2026-11-06)
+
+- **A local holding a byte-table value is the narrow type, not int.** Utf8ToUnicodeChecked 0x1B2CE0 (cg1/string/
+  unicode) read `kTrailingBytesForUTF8[(UTF8)*src]` into an `int extraBytesToRead` (as its MATCHing sibling
+  Utf8ToUnicode 0x1B2C60 does); the "register allocation" note (dst in EBP and passed on the stack, size in EAX,
+  where the game has dst in EAX, srcEnd in EBP and size in its argument slot) was the type: `UTF8 extraBytesToRead`
+  gives the game's homes, 99 -> MATCH. `unsigned short` (ConvertUTF.c's own type) gave 14, with a `movzx si,byte` +
+  `movzx esi,si` load where the game has one `movzx esi,byte`. The emitted code reads the value the same way for
+  every width (`movzx esi, byte [table]`), so only the allocation shows it: when a "regalloc only" note covers a
+  function with a byte-table local, try the table's element type before anything else.
+- **`flag = a || b` stored ONCE through AL = a forceinline setter taking the bool.** Slot0 0x87DE0 (frontend/screens/
+  screens_026): the game evaluates `ready || m_48` with branches into `mov al,1` / `xor al,al` and one
+  `mov [0x550d5c],al`; ours (plain assignment, also if/else arms per esc387) stored a constant per path, and that
+  made the constant 0 worth a register: VC kept zero in EBX for the whole body (`cmp [m],bl`, `sub eax,ebx`,
+  `mov [edi+4d],bl`), where the game has ECX zero only up to the SetHelp call and later `mov al,[m]; test al,al` /
+  immediate 0. `static __forceinline void SetW0D80Flag(bool b) { RawAt<bool>(..) = b; }` called with the `||`
+  materialises the value: 92 -> 28, every zero-register row gone at once. Before that, the driver's SetArrow 0xC8BF0
+  stand-in (game this=EBX, ours ESI: conv DIFF) got EBX from two longer-lived locals across its clobber calls, as
+  the SetHelp stand-in beside it (100 -> 92). A Release stand-in given a real store through `this` took ESI
+  instead of the forwarder's ECX: keep forwarders that the game's conv agrees with.
+- **One shared splat temporary (`sc = s, _mm_load1_ps(&sc)`) orders the stores; the comma macro inside another
+  splat's argument stores the OUTER scalar first.** CamReseed 0x15B320 (camera/C_vt_003A93D0): the game stores t,
+  dt, t, e, e to [esp+0xc]; `SPLAT_MUL(_mm_add_ps(vel, SPLAT_MUL(diff, t)), dt)` stored dt first. `dv = SPLAT_MUL(diff,
+  t)` as its own statement and the m_1d0 update before np give the game's order: 98 -> 87. A forceinline SplatMul
+  with its own float per call split the slots ([esp+8], 106).
+- **Behaviour (0x2A720, gamemodes_013): a struct local's spilled words are its fields.** Func_2A720 stored the Send
+  result and Key() at [esp+0x40]/[esp+0x44]; the 0x38-byte peer message lives at [esp+0x14], so they are msg.d[11]
+  and msg.d[12] (the draft discarded both as `(void)`), as the sibling Func_6A480 0x6A480 writes them before Post.
+  Copied to every player at +0xB88, so the old build sent players a message with two stale words. 98 -> 94, then
+  `id == slot.id` (the game's `cmp esi,[ecx]`) 91.
+- Negative results: DrawGlowPool 0x42BC0 (98): right/up declared in the other order (98, slots unchanged).
+  NewestSaveSlot 0xD29C0 (104): the fill loop unrolled by hand in the game's load order (141: the arrays leave
+  memory entirely; the loop keeps them in the frame). UpdateDoppler 0x1489B0 (109): the dead ClampF before the car
+  and index reads (120). Func_2A720: the slot search before `other` (126), a named delta (91).
+

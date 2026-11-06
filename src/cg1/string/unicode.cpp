@@ -81,7 +81,10 @@ extern inline void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     *dst = 0;
 }
 
-// FUNCTION: 0x001b2ce0 (NONMATCHING: register allocation. The game keeps dst in EAX for the whole loop and result in a stack slot; the harness moves dst to EDI, which reshuffles the rest. Statement order, strlen and the exits match; esc405 153 -> 99: index the table with `(UTF8)*src` (esc68, as Utf8ToUnicode: case 3 reuses the index's zero-extension `mov ecx,edi`, result now in a slot like the game); left: ours homes dst in EBP (passed on the STACK) and size in EAX, the game dst in EAX, srcEnd in EBP, size in its stack slot; CONV_STACK(size) puts both on the stack (105))
+// FUNCTION: 0x001b2ce0
+// esc538: extraBytesToRead is a UTF8 (unsigned char) local, not an int: with the narrow type the game's
+// homes follow (dst EAX, srcEnd EBP, size in its stack slot; 99 -> MATCH; `unsigned short` gave 14 with a
+// `movzx si` load). esc405: the table is indexed with `(UTF8)*src` (esc68).
 int Utf8ToUnicodeChecked(const char *src, UTF16 *dst, int size)
 {
     int result = CONVERT_OK;
@@ -89,7 +92,7 @@ int Utf8ToUnicodeChecked(const char *src, UTF16 *dst, int size)
     UTF8 first = (UTF8)*src;
     while (first != 0) {
         unsigned long ch = 0;
-        int extraBytesToRead = kTrailingBytesForUTF8[(UTF8)*src];
+        UTF8 extraBytesToRead = kTrailingBytesForUTF8[(UTF8)*src];
         if (src + extraBytesToRead >= srcEnd) {
             result = CONVERT_SOURCEEXHAUSTED;
             break;

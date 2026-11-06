@@ -1,0 +1,41 @@
+esc538 report
+
+va | status | score before -> after | attempts | lever / note
+0x1B2CE0 | MATCH | 99 -> 0 | 3 | Utf8ToUnicodeChecked: extraBytesToRead is UTF8 (unsigned char), not int (unsigned short: 14). Siblings 0x1B2B90/0x1B2C60 still MATCH (unicode 3/3).
+0x87DE0 | NONMATCHING | 100 -> 28 | 7 | Slot0: `ready || m_48` stored through a forceinline bool setter (SetW0D80Flag) = one AL store, zero-register rows gone; driver SetArrow stand-in this=EBX (conv DIFF -> SAME, 100 -> 92). Left: else arm m_28 in ECX (game EAX), m_48 copy DL (game CL), 1 byte longer.
+0x15B320 | NONMATCHING | 98 -> 87 | 6 | CamReseed: splat stores in the game's order t,dt,t,e,e (dv = diff*t own statement; m_1d0 before np). Left: m_1d0 load hoisted / store order.
+0x2A720 | NONMATCHING | 98 -> 91 | 5 | BEHAVIOUR FIX (msg words) + `id == slot.id`. Left: old/f98 register homes.
+0x42BC0 | NONMATCHING | 98 -> 98 | 2 | right/up order: no change. Slot order not decl-driven (see note).
+0x3FA20 | NONMATCHING | 103 -> 103 | 1 | re-scored only; open frame/slot difference shared with RenderLobbyCube. Not attempted further.
+0x1489B0 | NONMATCHING | 109 -> 109 | 3 | dead ClampF before car/index reads: 120 (reverted).
+0x1C5500 | NONMATCHING | 111 -> 111 | 0 | read only (deep FP scheduling, many variants already logged); not attempted.
+0x6A480 | NONMATCHING | 97 -> 97 | 2 | re-scored; the game does not jump-thread the kind0 && chain into the kind1 test (ours does); no source form found. Confirms the 0x2A720 msg[11]/[12] fix (same Send/Key/Post pattern).
+0xD29C0 | NONMATCHING | 104 -> 104 | 3 | hand-unrolled fill in game load order: 141 (arrays leave the frame); reverted.
+
+Behaviour fixes
+- 0x2A720 Func_2A720 (src/gamemodes/gamemodes_013.cpp): the Send result (0x2A775 `mov [esp+0x40],edx`) and Key() (0x2A783 `mov [esp+0x44],eax`) are msg.d[11]/msg.d[12] of the 0x38-byte peer message at [esp+0x14], copied to every player's +0xB88 (0x2A7B5 rep movsd). The draft discarded both with (void), so players got two stale words.
+
+New rules (docs/RULES.md esc538 bullet; ltcg-matching.md section "esc538")
+- Byte-table local = the table's narrow element type (UTF8), not int: register homes follow (0x1B2CE0 MATCH).
+- `flag = a || b` stored once through AL = forceinline setter taking bool; a per-path constant store makes VC keep zero in a callee-saved register (0x87DE0 92 -> 28).
+- Shared splat temp `(sc = s, load1(&sc))`: nested splats store the outer scalar first; split into statements in the game's store order (0x15B320 98 -> 87).
+- A struct local's spilled words are its fields (0x2A720 behaviour fix).
+
+Split corrections: none.
+
+Merge items: none (no shared header changed). Driver change: harness/frontend/screens/screens_026.drv.cpp SetArrow stand-in (this=EBX via two longer-lived locals; uses g_ssSink[28..30], array is 64).
+
+Proposed symbols.csv rows: none.
+
+Permuter candidates: 0x87DE0 (28, regalloc-only: ECX/EAX/CL choices), 0x15B320 (87, scheduling).
+
+Files changed
+- src/cg1/string/unicode.cpp
+- src/frontend/screens/screens_026.cpp
+- harness/frontend/screens/screens_026.drv.cpp
+- src/camera/C_vt_003A93D0.cpp
+- src/gamemodes/gamemodes_013.cpp
+- docs/RULES.md (esc538 bullet)
+- docs/research/ltcg-matching.md (section esc538)
+
+Verification: progress.py --no-map rebuilt each changed TU (not cached, no ERROR): C_vt_003A93D0 9/15, gamemodes_013 65/75, unicode 3/3, screens_026 19/24. Compared with build/agent_esc538/progress_before.json: 0 MATCH lost; gained 0x1B2CE0 (mine) and 0x162440 (cameratuning.cpp, another agent's).

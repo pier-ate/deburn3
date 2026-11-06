@@ -209,16 +209,21 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 // 0xCAD90 (virtual slot 1, called directly): this=ECX.
 void CB3HelpBarComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
 void CB3HelpBarComponent::Slot0(int arg) { g_ssSink[4] = arg; }
-// 0xC8BF0 SetArrow: this=EBX, dir/value on the stack, ret 8.
+// 0xC8BF0 SetArrow: this=EBX, dir/value on the stack, ret 8. esc538: two longer-lived locals take
+// ESI/EDI (as the SetHelp stand-in) so `this` gets EBX as in the real body (was ESI: conv DIFF).
 void CB3HeadingComponent::SetArrow(int dir, int value)
 {
     ALIGN_NEED();
     CONV_STACK(dir);
     CONV_STACK(value);
+    int x = g_ssSink[28] + 1;
+    int y = g_ssSink[28] + 2;
     g_ssClob();
-    g_ssSink[26] = (int)this;
+    g_ssSink[26] = (int)this + x;
+    g_ssSink[29] = x + y;
     g_ssClob2();
-    g_ssSink[27] = (int)this + dir + value;
+    g_ssSink[27] = (int)this + dir + value + y;
+    g_ssSink[30] = x * y;
 }
 void C_vt_003ABE3C::Slot1() {}
 C_vt_003ABE3C g_e3cDummy;     // keeps the vtable (and Slot0) alive
