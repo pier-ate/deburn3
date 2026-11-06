@@ -45,25 +45,19 @@ void CVehicleModelSet::UpdateLights(int player)
     CRacer *racer = &g_raceState.racerPool[player];
     unsigned int flags;
     if (g_game.current->mode) {
-        CB3GameMode *tmp0 = g_game.current->mode;
-        flags = ((CLightRules *)tmp0)->LightFlags();
+        CB3GameMode *mode = g_game.current->mode;     // esc524: this local is load-bearing (without it: 10 regalloc)
+        flags = ((CLightRules *)mode)->LightFlags();
     } else
         flags = 0;
     bool lastLap = false;
     int numRear = NumRearLights();
     if (replay) {
-        lastLap = false;
+        lastLap = false;        // redundant, but the game stores it (removing it costs the MATCH: 60)
         numRear = 0;
     }
     CRaceProgress &p = racer->progress;
-    if (flags & kLightLastLap) {
-        if (RacerLapsToGo(p) > 0) {
-            if (p.numLaps > 0) {
-                if ((flags & kLightLastLap) && RacerLapsToGo(p) > 0 && p.numLaps > 0 && p.lap >= p.numLaps - 1)
-                    lastLap = true;
-            }
-        }
-    }
+    if ((flags & kLightLastLap) && RacerLapsToGo(p) > 0 && p.numLaps > 0 && p.lap >= p.numLaps - 1)
+        lastLap = true;
     if (kLightBrake & flags) {
         if (p.lap < 0 || (g_game.IsShowingReplay() && !RacerNoAwards(racer))) {
             for (int i = 0; i < NumBrakeLights(); i++) {
@@ -78,10 +72,8 @@ void CVehicleModelSet::UpdateLights(int player)
         }
     }
     if ((flags & kLightAlt) && RacerLapsToGo(p) > 0 && p.lap >= 0) {
-        if (p.numLaps > 0) {
-            if (p.numLaps > 0 && p.lap >= p.numLaps - 1)
-                flags = (flags & ~kLightAlt) | kLightLastLap;
-        }
+        if (p.numLaps > 0 && p.lap >= p.numLaps - 1)
+            flags = (flags & ~kLightAlt) | kLightLastLap;
     } else if (!lastLap) {
         goto indicators;
     }

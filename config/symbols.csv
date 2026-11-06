@@ -3918,7 +3918,7 @@ address,name,kind,convention,confidence,source,notes
 0x005A53C0,g_clipBuf,data,,medium,p170_veh,two 0x780-byte CVec4 ping-pong buffers
 0x00494E70,g_hudTagHeight,data,,medium,p170_veh,float set by CHudCar::DrawTag
 0x00494E78,g_hudTagName,data,,medium,p170_veh,64 wchar tag name buffer
-0x0018F060,DrawTagSprite,func,custom(pos=EDX; 9 stack args ret 0x24),medium,p170_veh,draws a car tag (not decompiled; callee of DrawTag)
+0x0018F060,DrawTagSprite,func,custom(pos=EDX; 9 stack args ret 0x24),medium,p170_veh,draws a car tag (decompiled NONMATCHING in src/vehicle/vehicle_012.cpp, esc524; callee of DrawTag)
 0x000931B0,COnlineScreen3ABF94::PollBrowseInput,func,custom(this=EDI),medium,p173_fe,browse list accept/back/up/down; tail-jumps 0x932B0
 0x000932B0,COnlineScreen3ABF94::Func_932B0,func,custom(this=EAX),low,p173_fe,accept action of the browse list; not decompiled
 0x0008D490,C_vt_003ABF1C::ShowMenuTwo,func,custom(this=EDI; ret 4),medium,p173_fe,two-body variant of ShowMenu 0x8D590

@@ -14132,3 +14132,34 @@ Re-attack of old 360-470 drafts; three bodies moved a lot with source shapes, no
 - Negative: escaping g_pickupState in the pickups driver did not make the road-seg loop re-read g_pickupState[1]
   (0x18B811); moving the unit/scale helpers did not shrink 0x1A1E0's frame (0xD8 vs 0xB8).
 
+## esc524: a header inline the game calls out of line decides a pointer param's register (2026-11-06)
+
+Case: DrawTagSprite 0x18F060 (src/vehicle/vehicle_012.cpp; game pos=EDX, nine stack args, ret 0x24), rewritten
+from the disassembly (1879 -> 1203), and its callers DrawTag 0x18EF10 (20 -> 6) and DrawResultTags 0x18EA50
+(208 -> 203).
+
+- The game uses `pos` twice: a 3-dword copy at the top (0x18F0FF) and `push edx` into TransformPoint 0x13CA0 after
+  the `b` early-outs (0x18F1C4). With `TransformPoint(viewM, *pos)` written plainly, LTCG inlined the header
+  TransformPoint, the second use became memory reads of `pos` after branches, and pos went to the STACK (R2 "used
+  late / on one branch"). Calling it as the game does (out of line) through a `static __forceinline` wrapper defined
+  under `#pragma inline_depth(0)` (esc254/esc517 recipe) gave pos=EDX, conv SAME, the conv verdict cleared for both
+  callers, and DrawTag then scored 6 with its height store first (it had been stuck at 19-20 with pos in EAX).
+  Rule: when a register param of the game goes to the stack (or the wrong register) in ours and the function passes
+  it to a header inline the game calls out of line, make that call out of line first.
+- R8 (e41: live inline asm sends a function's params to the stack) does NOT extend to asm expanded from an inlined
+  `static __forceinline` helper whose asm names only the helper's own params: the game's point transform at
+  0x18F161 (pointers stored to stack homes and read back: `lea eax,[esp+0x10c]; mov [esp+0x14],eax; ...;
+  mov eax,[esp+0x14]`, an unaligned `movups` result) is such a helper (TagTransformPoint), and with it pos stays in
+  EDX. While TransformPoint was still inlined, pos was on the stack with the asm helper AND with an intrinsics
+  version, so the asm was not the cause.
+- Guarded function statics: `static float s = kConst;` (file-scope `static const float`) gives the game's guard
+  bit + rdata load (0x18FAAE); a CVec4 static the game fills member by member after the guard (0x18FADD..) is a
+  local `struct : CVec4` with a 4-float ctor storing x, y, z, w (TagV4(_mm_set_ps) loads a 16-byte constant; a
+  forceinline returning a CVec4 builds a temporary and copies it).
+- The game's four sprites use one CFeSpriteDef slot (0xC0) and one SFeIconRect slot (0x90): one function-scope
+  sprite object reused by every Setup*/draw (a second `rect` object in the money block cost a separate 0x40 slot).
+- UpdateLights 0x18BF70 tidy (permuter output, MATCH kept): the nested `lastLap` tests collapse to one `&&`
+  chain, the duplicated `p.numLaps > 0` goes; the `CB3GameMode *` block local is load-bearing (inlining it into
+  the call: 10 regalloc, EDX/EAX swap at 0x18BFA5), and the redundant `lastLap = false` in the replay arm is too
+  (removing it: 60).
+

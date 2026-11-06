@@ -1,0 +1,47 @@
+esc524 report (Opus escalation, 2026-11-06). Scores are tryfn/harness scores. progress.py re-run on every changed TU
+(vehicle_012, vehicle_009: each rebuilt, no ERROR); compared with build/agent_esc524/progress_before.json: no MATCH lost,
+3344 matched (UpdateLights 0x18BF70 shows as "gained" only because the copy of progress.json predates the permuter
+commit that matched it).
+
+va | status | score before -> after | note
+0x18F060 | NONMATCHING | 1879 -> 1203 | DrawTagSprite rewritten from the disassembly. pos now EDX (conv SAME; was EAX, then stack mid-way). Levers: TransformPoint called out of line (0x13CA0) via an inline_depth(0) forceinline wrapper (an inlined TransformPoint made pos a late memory use -> stack param); CVec4::operator= 0x116A0 out of line the same way (TagDrawSprite helper); the clip transform at 0x18F161 is a forceinline asm helper (stack-homed pointers, movups); one function-scope CFeSpriteDef for all four sprites; guarded statics (s_scale from a file const, s_black via a member-storing ctor); if/else colour arms in the game's branch order. Left: frame 0x1E4 vs 0x1B4 (game reuses dead slots for sx/sy/aspect/halfBar/tagH/top/base/anchor/scl), view-matrix copy scheduled before the int->float screen size, tags in EBX / b in ESI (ours b in EBX)
+0x18EF10 | NONMATCHING | 20 -> 6 | DrawTag: with DrawTagSprite's pos in EDX, `g_hudTagHeight = ..` before the pos copy; only the height store's position differs (game stores after the car+0x204 load; matrix-pointer local / height local both 33)
+0x18EA50 | NONMATCHING | 208 -> 203 | no source change: DrawTagSprite conv now SAME; the rank-loop register homes (esc522) remain
+0x18BF70 | MATCH | 0 -> 0 | UpdateLights tidy: nested lastLap tests collapsed into one && chain, duplicated `p.numLaps > 0` removed, tmp0 renamed `mode`. Load-bearing (kept, commented): the block-scoped `CB3GameMode *mode` local (removing it: 10 regalloc) and the redundant `lastLap = false` in the replay arm (removing it: 60)
+0x105BD0 | NONMATCHING | 287 -> 287 | not attempted (budget)
+
+Behaviour fixes
+- 0x18F060 DrawTagSprite: the game transforms the ORIGINAL world position by the view matrix copy
+  (push edx = pos, push &viewcopy, call TransformPoint 0x13CA0 at 0x18F1C4..0x18F1D4) and uses that result's z
+  for the near/far tests and x/y for the screen position. The draft transformed the clip-space product
+  (g_graphicsManager+0x580 matrix * pos) instead, so every tag's depth and screen position were wrong. The clip
+  product (0x18F161..0x18F19C) only feeds Set2DTexelBias(clip.z, clip.w) (0x18F38A).
+- 0x18F060: the money/name flag is a bool (byte test at 0x18F207/0x18F39F/0x18F885); was `int one` (no behaviour
+  change for the callers' constant 1/0 pushes, but the type is now right).
+
+New rules (docs/RULES.md esc524 line; ltcg-matching.md section "esc524", appended at the end)
+- A game register param that goes to the stack in ours where the function passes it to a header inline the game
+  calls out of line: make that call out of line first (inline_depth(0) forceinline wrapper). 0x18F060 pos -> EDX,
+  DrawTag 0x18EF10 20 -> 6.
+- R8 (live asm -> stack params) does not extend to asm expanded from a forceinline helper naming only its own params.
+- Guarded statics: `static float s = kFileConst;`; a CVec4 static filled member by member = local `struct : CVec4`
+  with a 4-float ctor.
+- One function-scope sprite object when the game's sprites share one slot.
+
+Split corrections: none.
+Merge items: none (no shared header touched; CTagView, CTagV3/V4, CTagColour, TagTransformPoint, TagViewPoint,
+TagDrawSprite are local to src/vehicle/vehicle_012.cpp). DrawTagSprite's last-but-one parameter changed int -> bool
+(both declarations in the same file; mangled name now ...MH_NM@Z).
+symbols.csv: no new addresses. Suggested update of the existing row: 0x0018F060 DrawTagSprite notes "decompiled
+(NONMATCHING), pos=EDX" instead of "not decompiled".
+
+Permuter candidates
+- 0x18EF10 (6: one store's position), 0x18F060 (1203, frame/slot sharing), 0x18EA50 (203).
+
+Files changed
+- src/vehicle/vehicle_012.cpp (DrawTagSprite rewrite + helpers; DrawTag height-store order + note; 0x18EA50 note line)
+- src/vehicle/vehicle_009.cpp (UpdateLights tidy, still MATCH)
+- docs/RULES.md (one esc524 line, appended)
+- docs/research/ltcg-matching.md (section "esc524", appended)
+- progress.py side effects: docs/images/progress.svg, docs/progress-history/* (map refresh)
+- Not touched: everything else listed modified in git status (other agents).
