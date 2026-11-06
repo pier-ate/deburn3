@@ -206,7 +206,7 @@ extern float g_settingsRowX[3];                 // 0x00571214
 extern float g_settingsRowY[3];                 // 0x00571220
 extern CVec4 g_feItemColour;                    // 0x00557880
 
-// FUNCTION: 0x000d3060 (NONMATCHING first draft, 1 compile (harness stand-ins for SetFontText/Setup are new, the Layout stand-in is gone); the game keeps ~25 locals in the frame (0xD0) with the three CVec2 per bar built in the prologue, we have not matched the frame or the XMM homes; logic follows the disassembly: per row five Allocs (m_b, m_c, m_a at layer + 1, m_f, m_g at + 2), three CFeBarSprite::Setup bars under the meter, then label/value text laid out twice (left aligned, then centred as a pair); not tried: register homes, local CVec2 scopes, the bar locals shared between calls)
+// FUNCTION: 0x000d3060 (NONMATCHING esc571 132 -> 114: the four textScale stores through a named `CVec2 *` local (esc569's punned-store form; the first alone: 124). Before: first draft, 1 compile (harness stand-ins for SetFontText/Setup are new, the Layout stand-in is gone); the game keeps ~25 locals in the frame (0xD0) with the three CVec2 per bar built in the prologue, we have not matched the frame or the XMM homes; logic follows the disassembly: per row five Allocs (m_b, m_c, m_a at layer + 1, m_f, m_g at + 2), three CFeBarSprite::Setup bars under the meter, then label/value text laid out twice (left aligned, then centred as a pair); not tried: register homes, local CVec2 scopes, the bar locals shared between calls)
 // Lays out the rows of the settings box: for each of the three rows the meter bars and the label /
 // value text pair (this on the stack).
 void C_vt_003AB5C8::Layout()
@@ -258,7 +258,8 @@ void C_vt_003AB5C8::Layout()
             s->SetupFontText(g_font, &pos, &pivot1, &g_feColourSelected, m_label[row * 3 + m_current],
                              (PFN_FeSpriteDraw)g_hudFontTextDraw, g_fe_571164);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
-            *(CVec2 *)&s->textScale = inv;
+            CVec2 *scale = (CVec2 *)&s->textScale;
+            *scale = inv;
         }
         {
             float k = label->size.y * 0.4f;
@@ -269,7 +270,8 @@ void C_vt_003AB5C8::Layout()
             s->SetupFontText(g_font, &pos, &pivot2, &g_feFade.colour, m_value[row * 3 + m_current],
                              (PFN_FeSpriteDraw)g_hudFontTextDraw, g_k3A35C4);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
-            *(CVec2 *)&s->textScale = inv;
+            CVec2 *scale = (CVec2 *)&s->textScale;
+            *scale = inv;
         }
         float centred;
         {
@@ -279,7 +281,8 @@ void C_vt_003AB5C8::Layout()
             s->SetupFontText(g_font, &pos, &pivot3, &g_feColourSelected, m_label[row * 3 + m_current],
                              (PFN_FeSpriteDraw)g_hudFontTextDraw, g_fe_571164);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
-            *(CVec2 *)&s->textScale = inv;
+            CVec2 *scale = (CVec2 *)&s->textScale;
+            *scale = inv;
         }
         {
             CVec2 pos(label->size.x + centred + 3.0f, bar->size.y + bar->pos.y - 4.0f);
@@ -287,7 +290,8 @@ void C_vt_003AB5C8::Layout()
             s->SetupFontText(g_font, &pos, &pivot4, &g_feFade.colour, m_value[row * 3 + m_current],
                              (PFN_FeSpriteDraw)g_hudFontTextDraw, g_k3A35C4);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
-            *(CVec2 *)&s->textScale = inv;
+            CVec2 *scale = (CVec2 *)&s->textScale;
+            *scale = inv;
         }
     }
 }

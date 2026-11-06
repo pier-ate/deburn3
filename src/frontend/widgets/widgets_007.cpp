@@ -154,7 +154,7 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index);   // 0x000EC2E0 (not d
 // the realigning Select does not push its `this` onto the stack.
 static __forceinline void CallFeListScroll(C_vt_003AB520 *w, int cur) { w->FeListScroll(cur); }
 
-// FUNCTION: 0x000eaa10?Select@C_vt_003AB520@@QAEXH@Z (NONMATCHING structure, frame (and esp,-16; 0x48), clamp, loop and tail calls right; the game hoists 571B44/571AEC/120.0/571AD4/32.0 into xmm3-7 and keeps 0xF9850 in ESI with `index` written back to [ebp+8] and ebx as scratch, ours reloads the constants per iteration and keeps index in EBX; esc399: the harness convention verdict says FeListScroll 0xEAC60 (this TU) comes out this+cur on the stack (ret 8) where the game has this=ESI, cur on the stack (ret 4; the game's only caller does `mov esi,edi; call`): fix 0xEAC60's convention first, it changes this function's tail and register pressure; tried: CONV_STACK(index), zero pivot as loop-local CVec2 vs shared, `anchor - zero * size` temporaries vs named off, draw callback in a local, un-escaped constant globals in the driver; esc541: left/pitch/120/32 as locals before the loop 150 (hoisted, but before the count guard: the game's are loop-invariant hoists after it, and ours does not hoist even the 120.0 literal), the three globals file-static 137)
+// FUNCTION: 0x000eaa10?Select@C_vt_003AB520@@QAEXH@Z (NONMATCHING esc571 136 -> 123: both invSize flag stores through a named `int *` local (esc569's punned-store form; the first alone: 131). Before: structure, frame (and esp,-16; 0x48), clamp, loop and tail calls right; the game hoists 571B44/571AEC/120.0/571AD4/32.0 into xmm3-7 and keeps 0xF9850 in ESI with `index` written back to [ebp+8] and ebx as scratch, ours reloads the constants per iteration and keeps index in EBX; esc399: the harness convention verdict says FeListScroll 0xEAC60 (this TU) comes out this+cur on the stack (ret 8) where the game has this=ESI, cur on the stack (ret 4; the game's only caller does `mov esi,edi; call`): fix 0xEAC60's convention first, it changes this function's tail and register pressure; tried: CONV_STACK(index), zero pivot as loop-local CVec2 vs shared, `anchor - zero * size` temporaries vs named off, draw callback in a local, un-escaped constant globals in the driver; esc541: left/pitch/120/32 as locals before the loop 150 (hoisted, but before the count guard: the game's are loop-invariant hoists after it, and ours does not hoist even the 120.0 literal), the three globals file-static 137)
 // Clamps `index`, un-highlights the old row, re-lays every bar sprite (the selected one at its own width,
 // the rest 256 wide), repositions the scroll panel and highlights the new row.
 void C_vt_003AB520::Select(int index)
@@ -174,12 +174,14 @@ void C_vt_003AB520::Select(int index)
         CVec2 zero(0.0f, 0.0f);
         if (i == index) {
             CVec2 size(x - g_fe_571B44, 32.0f);
-            *(int *)&s->invSize = 0;
+            int *selected = (int *)&s->invSize;
+            *selected = 0;
             s->pos = anchor - zero * size;
             s->size = size;
         } else {
             CVec2 size(256.0f, 32.0f);
-            *(int *)&s->invSize = 1;
+            int *selected = (int *)&s->invSize;
+            *selected = 1;
             s->pos = anchor - zero * size;
             s->size = size;
         }

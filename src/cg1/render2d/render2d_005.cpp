@@ -196,7 +196,7 @@ void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size
     draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
-// FUNCTION: 0x001c1b20 ?SetupFontText@CFeSpriteDef@@QAEXPAUCFont@@PBUCVec2@@1PBUCVec4@@PBGP6AXPAU1@PAX@ZM@Z (NONMATCHING 17 instrs differ: the 1/w store is scheduled after the font/text stores and the CVec2 temporaries sit 8 bytes higher in the frame; tried: operator forms, local order, sz local, member-order, hoisted inv; esc68: CFeSprite::Place with named/temporary sz (moves height to the stack), SetupRect body as a local helper (not inlined), off reused for size, block-scoped off, temporary off: slots never move; game: operator r temps at esp+8, off 0x10, size temp 0x18 (three slots); ours: r 0x10, off and size temp share 0x18, 8 unused; sv22_02 tried: named sz for both uses (slots = game but height moves to the stack, ret 0x18, score 48), sz named after pos, sz function-scope + block-scoped off, operand swap sw*pivot, sw before the inv store: all 27; suspect: an inline helper taking sz by reference that keeps height in XMM2; esc234 tried: sw after the 1/w store (59), w *= height (59), off declared then assigned (27), off declared first (59), named sz after sw (48), `const CVec2 &sz = CVec2(sw, height)` (48), size.x/size.y stores (59); best score 27)
+// FUNCTION: 0x001c1b20 ?SetupFontText@CFeSpriteDef@@QAEXPAUCFont@@PBUCVec2@@1PBUCVec4@@PBGP6AXPAU1@PAX@ZM@Z (NONMATCHING esc571 27 -> 12: the font, text and 1/w stores through named pointer locals (esc569's punned-store form; any one or two alone: 23-27) give the game's store schedule; left: only stack slots, every CVec2 temporary 8 bytes higher than the game's (esp+0x10.. vs esp+8..); tried with the locals: temporary off, off assigned later, block-scoped off, named sz (40) / sz for the multiply only (12), size through a CVec2 pointer (19), a dead CVec2 at the top (76), permuter 480 s: 12. Before: 17 instrs differ: the 1/w store is scheduled after the font/text stores and the CVec2 temporaries sit 8 bytes higher in the frame; tried: operator forms, local order, sz local, member-order, hoisted inv; esc68: CFeSprite::Place with named/temporary sz (moves height to the stack), SetupRect body as a local helper (not inlined), off reused for size, block-scoped off, temporary off: slots never move; game: operator r temps at esp+8, off 0x10, size temp 0x18 (three slots); ours: r 0x10, off and size temp share 0x18, 8 unused; sv22_02 tried: named sz for both uses (slots = game but height moves to the stack, ret 0x18, score 48), sz named after pos, sz function-scope + block-scoped off, operand swap sw*pivot, sw before the inv store: all 27; suspect: an inline helper taking sz by reference that keeps height in XMM2; esc234 tried: sw after the 1/w store (59), w *= height (59), off declared then assigned (27), off declared first (59), named sz after sw (48), `const CVec2 &sz = CVec2(sw, height)` (48), size.x/size.y stores (59); best score 27)
 // Lays out a string in a font: invSize/m_28 keep the font, the text and 1/width; the sprite is
 // `height` high and as wide as the text, placed at anchor - pivot * size.
 void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
@@ -204,10 +204,15 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
                                  PFN_FeSpriteDraw draw, float height)
 {
     float w = HudFontTextWidth(font, text);
-    *(CFont **)&invSize.x = font;
-    *(const unsigned short **)&invSize.y = text;
+    // matching (esc571): the three punned stores go through named pointer locals (the esc569 InitFlame form);
+    // the direct casts schedule the 1/w store after the font/text stores (27 -> 12)
+    CFont **fontSlot = (CFont **)&invSize.x;
+    const unsigned short **textSlot = (const unsigned short **)&invSize.y;
+    float *invWidth = (float *)&m_28;
+    *fontSlot = font;
+    *textSlot = text;
     float sw = w * height;
-    *(float *)&m_28 = 1.0f / w;
+    *invWidth = 1.0f / w;
     CVec2 off(*pivot * CVec2(sw, height));
     pos = *anchor - off;
     size = CVec2(sw, height);

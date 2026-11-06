@@ -89,13 +89,6 @@ void CSoundMgr::Init()
     g_m5sink2 = this;
 }
 
-// 0x214B0 ShowDiscError as the DVD device's error callback
-void ShowDiscErrorCallback(int error, void *user)
-{
-    g_m5int = error;
-    g_m5sink = user;
-}
-
 int FileUpdate(IFile *fp, int wait)     // 0x1B3600
 {
     g_m5sink = fp;

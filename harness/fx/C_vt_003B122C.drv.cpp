@@ -34,15 +34,6 @@ char g_player[0x20000];
 char g_car[0x2000];
 void *volatile harness_escape[] = { &g_game, &g_raceState, &g_735524, g_laneKeys, g_laneValues, g_breakerIdBase, &g_breakerRandScale, &g_breakerState, g_netStorage, g_player, g_car, g_slotCars, g_envSlotValue, &g_envChannel, &g_envA, &g_envB, &g_session, &g_vtObj };
 
-// 0x17DF50 BreakerId stand-in: state=EAX, car=ECX, caller-pop.
-int BreakerId(CBreakerState *state, int car)
-{
-    g_sink = (int)state;
-    g_sink2 = car;
-    g_opaque();
-    return g_sink;
-}
-
 // 0x17310 CB3Game::IsShowingReplay stand-in: this=EAX, ret AL.
 bool CB3Game::IsShowingReplay()
 {
@@ -104,7 +95,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, unsigned char a, unsig
     g_sink += BreakerScale(g_scaleB, g_scaleA, g_scaleMode);
     g_breakerState.AddAward(i, g_sink);
     BreakerRefresh(&g_breakerState);
-    g_sink += BreakerIdBody(&g_breakerState, (int)g_car);
+    g_sink += BreakerId(&g_breakerState, (int)g_car);
     BreakerAddCar(&g_breakerState, g_car + i);
     BreakerAddTracked(&g_breakerState, g_car + i, g_player, a != 0);
     g_sink += BreakerSlotShare(&g_breakerState, i);

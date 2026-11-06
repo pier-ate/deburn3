@@ -36,7 +36,7 @@ int BreakerScale(int b, int a, int mode);           // 0x0017DCA0 (a=EAX, mode=E
 int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b);   // 0x0017DC40 (a=AL, b=CL, state=EDX)
 void BreakerHit(char *player, char *car, CBreakerState *state);                  // 0x0017DAB0 (player=EBX, car=EDI, state=ESI)
 void BreakerRefresh(CBreakerState *state);          // 0x0017E0C0 (state=EDI)
-int BreakerId(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); stand-in only
+int BreakerId(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); body in src/fx/C_vt_003B122C.cpp (esc571: was BreakerIdBody)
 
 void NetPlayersFlag4D9A(CNetSession *s);            // 0x0017C0F0 (s=ESI)
 void NetPlayersFlag4D9B(CNetSession *s);            // 0x0017C130 (s=ESI)
@@ -162,8 +162,6 @@ int  __stdcall BreakerSlotShare(CBreakerState *state, int slot);                
 unsigned char BreakerPlayedCount(CBreakerState *state, int slot);                 // 0x0017DEB0 (slot=EAX, state=EBX)
 
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state);   // 0x0017E030 (same as hud/crashbreakerwidget.h; slot=ESI)
-
-int BreakerIdBody(CBreakerState *state, int car);   // 0x0017DF50 real body (p3_fx; entry registers differ from the original, see C_vt_003B122C.cpp)
 
 // ---- added by batch p419_mix: the polymorphic view of the Crash Breaker object (vtable 0x003B122C,
 // slots 0, 2, 3, 4 = NullFunction; slot 1 = Init 0x17D790). Same object as CBreakerState (g_breakerState,

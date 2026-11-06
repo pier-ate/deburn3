@@ -15661,3 +15661,46 @@ stores in src/ (grep `^\s+\*\(\w+ \*+\)&\w+ = \w+;`); try the pointer local wher
 The same trick did not move PackQuat 0x117240, Refresh 0x5A640 (a `float *` local for m_shown: 81) or 0x10CD10
 (an `int *` local for the f[4] store: 8).
 
+## esc571: shadowscan.py; punned stores through pointer locals, tree-wide (2026-11-07)
+
+**shadowscan.py** (tests: tools/test_shadowscan.py) is esc569's namescan.py made precise. For every `// FUNCTION:`
+definition it takes the name from the annotation's own symbol when there is one (`?Name@..` or a plain name; the
+first head line after the annotation is often a `static __forceinline` helper or a stand-in prototype), then lists
+other names the same TU gives that VA: a harness body whose head line or the comment directly above it reads
+`// 0x<va> Name ..` / `// Name (0x<va>)` (STANDIN), or a declaration `ret Name(..); // 0x<va> ..` (the address
+FIRST in the comment: `// slot 3 (called by 0x241A0)` names another function) that the TU uses and defines nowhere
+(ALIAS). Driver callers (bodies that call the src name: HarnessEntryN, CallX), bodies defined in the src file
+itself, and anything inside `#if 0` / `#ifdef X` / the `#else` of `#ifndef X` are skipped; src definitions in such
+blocks are flagged `disabled`. namescan.py's six rows: 0x153A20/0x153BE0 (audio_020) were parse errors
+(`__declspec(noinline)` and an `extern` line taken as the name), 0x96520 PollAuth (xblserver) is an `#if 0` draft
+kept out on purpose (its note: the real body is worse than the stand-in). The two real ones, both fixed with no
+score change:
+- 0x17DF50 (fx/C_vt_003B122C): the body was `BreakerIdBody`, BreakerSlotShare 0x17DB20 and BreakerRefresh 0x17E0C0
+  called `BreakerId`, a driver stand-in. Renamed to BreakerId, stand-in deleted, fxtypes.h's BreakerIdBody line
+  removed: 17/21 MATCH and every score equal (0x17DB20 25, 0x17DF50 and 0x17E0C0 still MATCH). The fxtypes.h note
+  "entry registers differ from the original" no longer holds for the TU build (0x17DF50 MATCH as the callee).
+- 0x214B0 (app/discerror): WaitDiscReady 0x21790 stored `(FileErrorCallback)ShowDiscErrorCallback`, an alias
+  declared at 0x214B0 and defined as a stand-in in discerror.m5.cpp. Now stores ShowDiscError itself; 2/3 MATCH,
+  0x21790 11 = 11 (the function is only address-taken, and the driver already pins it).
+After both, the tree-wide scan has 0 rows (also with --all). Neither shadow moved a score, unlike esc569's
+0x111850: a shadow matters when the stand-in's convention or clobbers differ from the real body's (convverdict
+DIFF on the callee), so check that column first when a row appears.
+
+**Punned stores through pointer locals** (esc569's InitFlame form), tried in NONMATCHING functions only. Wins,
+each a TU build with no MATCH change:
+- SetupFontText 0x1C1B20 (cg1/render2d_005) 27 -> 12: ALL THREE stores `*(CFont **)&invSize.x = font`,
+  `*(const unsigned short **)&invSize.y = text`, `*(float *)&m_28 = 1.0f / w` through named locals; one alone 23-27,
+  two 18. The note's "1/w store scheduled after the font/text stores" is gone; only a stack-slot offset is left
+  (permuter 480 s: 12).
+- 0x12FEE0 (physics/physics_002) 77 -> 22: both per-wheel float stores in the zeroing loop through `float *`
+  locals; either one alone: 77. Left: pop placement in the tail.
+- Select 0xEAA10 (frontend/widgets_007) 136 -> 123: both arms' `*(int *)&s->invSize = 0/1`.
+- 0xD3060 (frontend/C_vt_003AB5C8) 132 -> 114: all four `*(CVec2 *)&s->textScale = inv`; the first alone 124.
+No change: 0xB6ED0 (8: the int pair through locals 11, m_28 or draw through a local 8), 0x755E0 (31), 0x17C170 (212),
+0xC4690 (157), 0x1C0BD0 (146), 0xBAB00 (178), 0x759F0 (178), 0xDF960 (330), 0x33740 (630), 0x12FA40 (138).
+Worse: the same three locals in widgets_007's FeListText/FeListTextAt helpers (an inlined SetupFontText) took
+0xEB5E0 98 -> 121 with 0xE9DA0 unchanged (reverted). Pattern: the pointer local helps when EVERY punned store of a
+group goes through one (a partial conversion is neutral or worse), and in a shared inline helper it changes each
+caller differently, so test the helper's callers one by one. The punned stores to find:
+`build/agent_esc571/punscan.py` (lists `*(T *)&m = v` lines with the enclosing function's status and score).
+

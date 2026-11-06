@@ -736,8 +736,8 @@ static __forceinline int BreakerFindCarN(const CBreakerState *state, int car)
     return -1;
 }
 
-// FUNCTION: 0x0017df50 ?BreakerIdBody@@YAHPAUCBreakerState@@H@Z
-int BreakerIdBody(CBreakerState *state, int car)
+// FUNCTION: 0x0017df50 ?BreakerId@@YAHPAUCBreakerState@@H@Z
+int BreakerId(CBreakerState *state, int car)
 {
     int i = BreakerFindCarN(state, car);
     if (i == -1) {

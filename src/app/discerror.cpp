@@ -130,7 +130,6 @@ extern int        g_57BB38;                     // 0x0057BB38
 int  FileUpdate(IFile *fp, int wait);           // 0x001B3600
 int  FileCancel(IFile *fp);                     // 0x001B3610
 int  InstallRwFileSystem();                     // 0x001B3190
-void ShowDiscErrorCallback(int error, void *user);  // 0x000214B0 (ShowDiscError as the device error callback)
 extern "C" {
 void RwFileFunc_1F56A0(int (*update)(IFile *, int));    // 0x001F56A0 (RenderWare: stores the update callback)
 void RwFileFunc_1F56B0(int (*cancel)(IFile *));         // 0x001F56B0 (RenderWare: stores the cancel callback)
@@ -156,7 +155,7 @@ bool WaitDiscReady(CB3Game *race)
     case 2:
         *(CDvdDevice **)(p + 0x7BFC) = &g_dvdDevice;
         g_dvdDevice.Init(5, g_dvdFiles, "dvd:");
-        g_dvdDevice.m_errorCallback = (FileErrorCallback)ShowDiscErrorCallback;
+        g_dvdDevice.m_errorCallback = (FileErrorCallback)ShowDiscError;
         g_dvdDevice.m_errorUser = 0;
         g_defaultDevice = &g_dvdDevice;
         InstallRwFileSystem();

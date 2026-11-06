@@ -2754,7 +2754,7 @@ static __forceinline void PartSetIdentity(CMatrix *m)
     m->row[3].v = g_vecOrigin.v;
 }
 
-// FUNCTION: 0x0012fee0 (NONMATCHING all stores, loops and constants agree in order; register homes differ: the game keeps damage in EBX and def in ESI (reloaded after the first loop) with zero in ECX/EDI per region, ours homes def in EDI and damage in EDX/ESI and one zero in EBX; the inner pair loop is rolled only with a char counter; tried: CONV_STACK pins, char j, separate-statement constants, local declaration order, k-loop form)
+// FUNCTION: 0x0012fee0 (NONMATCHING esc571 77 -> 22: the two wheel-timer float stores through named `float *` locals (esc569's punned-store form; one alone or the m_1010 store that way: 77); left: the tail's three pops are interleaved with the CVec4-row zero stores in the game (pop edi/esi early, ebx last) where ours pops after them, and the 64-byte copy loop's base register (ecx vs edi). Before: all stores, loops and constants agree in order; register homes differ: the game keeps damage in EBX and def in ESI (reloaded after the first loop) with zero in ECX/EDI per region, ours homes def in EDI and damage in EDX/ESI and one zero in EBX; the inner pair loop is rolled only with a char counter; tried: CONV_STACK pins, char j, separate-statement constants, local declaration order, k-loop form)
 // Resets the part-effects object and the damage state it belongs to: random per-part wobble factors,
 // identity pose matrices, the model's rest matrices copied into the damage block, all timers and flags cleared.
 void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
@@ -2806,8 +2806,10 @@ void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
     damage->pointMask = 0;
     for (i = 0; i < 6; i++) {
         damage->wheelState[i] = 0;
-        *(float *)&damage->wheelTimer2[i] = 0.0f;
-        *(float *)&damage->wheelTimer[i] = 0.0f;
+        float *timer2 = (float *)&damage->wheelTimer2[i];
+        *timer2 = 0.0f;
+        float *timer = (float *)&damage->wheelTimer[i];
+        *timer = 0.0f;
     }
     for (i = 0; i < def->model->numParts; i++) {
         damage->partState[i] = 0;
