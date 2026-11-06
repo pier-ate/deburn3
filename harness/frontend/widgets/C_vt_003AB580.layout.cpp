@@ -4,6 +4,7 @@
 #include "render/eatrax.h"
 #include "common/conv.h"
 #include "common/align.h"
+#include "common/leafclob.h"
 
 static void (*volatile g_lyClob)();
 static volatile int g_lySink[8];
@@ -39,6 +40,10 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     while (length > 0)
         *dst++ = digits[--length] + separator;
     *dst = 0;
+    // esc510: the game's callers keep no XMM value across IntToWStr (0xCD5E0 spills x to [ebp-0x10] and loads
+    // its constants per iteration) although the game body uses none: XMM0-7 clobbered, as esc186's Utf8ToUnicode.
+    CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2(); CLOB_XMM3();
+    CLOB_XMM4(); CLOB_XMM5(); CLOB_XMM6(); CLOB_XMM7();
     return dst;
 }
 

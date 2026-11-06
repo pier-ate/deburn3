@@ -337,9 +337,11 @@ extern float g_frameTime;                               // 0x0060EA1C
 extern const float g_trafficHornTimes[];                // 0x0041A440 (5 per horn cycle)
 
 // The body of CTrafficCar::Reset (src/world/trafficmodels.cpp), expanded inline by Update's removal path.
+// esc510: the matched ResetCarFields body verbatim (the flags read into a local first, stored after m_0C), as
+// esc508 did in surfaces.cpp.
 static __forceinline void ResetRouteFields(CTrafficCar *c)
 {
-    c->m_flags &= 0xE2;
+    unsigned char flags = c->m_flags & 0xE2;
     c->mode = 0;
     c->m_38 = 0;
     c->m_47 = 0xFF;
@@ -355,6 +357,7 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->m_1C = 0.0f;
     c->m_08 = 5.0f;
     c->m_0C = -5.0f;
+    c->m_flags = flags;
     c->m_4A = 0xFF;
     c->m_lateral = 0.0f;
     c->stopDistance = -1.0f;
@@ -371,7 +374,7 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->m_3E = 0xFFFF;
 }
 
-// FUNCTION: 0x001a6b40 ?Update@CB3TrafficVehicle@@QAEXPAUCTrafficRacer@@H@Z (NONMATCHING esc414 184 -> 93: the driver now has the real call-free bodies of Unlink 0x1A06F0 / Clear 0x1A0600 (xmmclobber MORE!: the game keeps the loops' zero in XMM2 across them into the inlined FreeRoute; 128), `int param = (int)route->pathParam` converted before the mode test (the game's cvttss2si sits above the je, 97), the brake step as `float brake = m_brakeTime + g_frameTime` inside the test (93); no change: `m_blinkTime += g_frameTime`, `g_frameTime + brake` (97). Left: the brake add loads g_frameTime first (the game adds it as the memory operand to the compare's XMM0), and ours stores m_blinkTime + g_frameTime before the phase maths where the game re-reads m_blinkTime and adds after the 0.5 > phase compare; earlier esc45 note: `this` now arrives in EAX and is copied to EDI like the game, since Drive 0x1A7910 (this=EDI direct) is real source: a function that passes its own used `this` to a callee taking it directly in a callee-saved register receives it in EAX and copies it; first difference now the float constants/xmm homes of the near-racer test (game xmm3/xmm4, ours xmm2/xmm3) and the jle displacement; block layout (nearAny arm, removal as the else-arm last), loops, timers and the inlined Remove now follow the game; tried: if/else restructure of the route test, local copies for the brake/blink/horn timers, driver loop with a live index in the harness (no effect on the convention: a single call gives the same EAX copy))
+// FUNCTION: 0x001a6b40 ?Update@CB3TrafficVehicle@@QAEXPAUCTrafficRacer@@H@Z (NONMATCHING esc510 93 -> 76: ResetRouteFields = the matched Reset 0x1A0940 body verbatim (flags local); esc414 184 -> 93: the driver now has the real call-free bodies of Unlink 0x1A06F0 / Clear 0x1A0600 (xmmclobber MORE!: the game keeps the loops' zero in XMM2 across them into the inlined FreeRoute; 128), `int param = (int)route->pathParam` converted before the mode test (the game's cvttss2si sits above the je, 97), the brake step as `float brake = m_brakeTime + g_frameTime` inside the test (93); no change: `m_blinkTime += g_frameTime`, `g_frameTime + brake` (97). Left: the brake add loads g_frameTime first (the game adds it as the memory operand to the compare's XMM0), and ours stores m_blinkTime + g_frameTime before the phase maths where the game re-reads m_blinkTime and adds after the 0.5 > phase compare; earlier esc45 note: `this` now arrives in EAX and is copied to EDI like the game, since Drive 0x1A7910 (this=EDI direct) is real source: a function that passes its own used `this` to a callee taking it directly in a callee-saved register receives it in EAX and copies it; first difference now the float constants/xmm homes of the near-racer test (game xmm3/xmm4, ours xmm2/xmm3) and the jle displacement; block layout (nearAny arm, removal as the else-arm last), loops, timers and the inlined Remove now follow the game; tried: if/else restructure of the route test, local copies for the brake/blink/horn timers, driver loop with a live index in the harness (no effect on the convention: a single call gives the same EAX copy))
 // Per frame, per traffic vehicle (this=EAX; racers and count on the stack, ret 8): works out which racers are
 // close (m_17b bit per racer, the g_trafficSystem near lists), removes a vehicle that ran off the end of its
 // lane, then updates its link, places/reacts/drives it and runs the brake, indicator and horn timers.

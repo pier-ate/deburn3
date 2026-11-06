@@ -13661,3 +13661,37 @@ Nine functions re-attacked; five improved, none matched, no MATCH lost (per-TU p
   product temps. 0x19D400: one expression, `+=` twice, three inline helper shapes, C-first order, u/v
   locals all give 168 or worse (the game numbers B=XMM1, C=XMM2, A=XMM3).
 
+## esc510: real callee bodies from other TUs; per-case re-reads off the table row; XMM-clobbering string leaves (2026-11-06)
+
+- **A matched callee from another TU as a harness file (CarMgrFind 0x111340, 144 -> 48 -> MATCH).** The
+  driver's sink stand-in for BindMgrObj 0x1069C0 had conv DIFF(regs). harness/vehicle/surfaces.bind.cpp now
+  holds the real body (copied verbatim from src/vehicle/C_vt_003B1108.cpp with its private structs; its own
+  callees come from the existing stand-ins: Func_109270, the real CHull::MakeBox via surfaces.crashobj.cpp,
+  CVehicle::Func_109BB0). Conv SAME, same size (0x339), and 0x111340 went 144 -> 48 with no source change.
+  Including the whole C_vt_003B1108.cpp was not an option (its other definitions collide with surfaces
+  stand-ins); a copied body is enough when its callees already have stand-ins. Other surfaces scores did not
+  move (0x111750 44, 0x114910 97, 0x114730 159, 0x115130 604, 0x120BA0 24).
+- **Per-case re-reads through the table row (0x111340 48 -> MATCH).** The game reads `kind` (movzx: the field
+  is `unsigned char`) and `part` (movsx word, again in each case) off `m->objs[idx]` (`[eax+0xD363A]`,
+  `[eax+0xD3638]` with eax = row base) while it reads `m_target` off `obj` (ESI). So the source spells
+  `m->objs[idx].m_kind` / `m->objs[idx].m_part` per case, not a `short c0 = obj->m_part` local; the same
+  object reached through two expression trees gives two address bases (the esc505 CSE rule again).
+- **String leaves that clobber every XMM register (LayoutTexts 0xCD5E0, 143 -> 116).** The game's
+  IntToWStr 0x1B2EF0 is a leaf with no XMM instruction, but its caller spills `x` to [ebp-0x10] around the
+  call and loads 0.7/1.2/2.0 per iteration; our real-body stand-in let LTCG keep x in XMM4 and hoist three
+  constants into XMM5-7. CLOB_XMM0..7 in the stand-in gives the game's spill. Same family as esc186's
+  Utf8ToUnicode (a real body without XMM clobbers cost 0x5A640 6 -> 40): treat the cg1 string helpers as
+  clobbering XMM0-7 whatever their body says (xmmclobber.py compares bodies and does not flag this).
+- **esc501's forwarder for a scratch-register param (0xCD5E0).** IntToWStr took dst on the stack in ours
+  (conv DIFF); `static __forceinline IntToWStrFwd(dst, value)` in the src file gave dst=EAX, value=ECX (conv
+  SAME). On its own it scored 133 (worse than 116); with s_columns walked by a pointer (`const float *col`,
+  the game's `[ebp+8]` slot compared with 0x397280: 85) and `yB` computed before the pivot CVec2s (79) it is
+  kept. Left: the callee-saved homes swap (game this=EBX, pushed first).
+- **Verbatim Reset body in traffic_003 (Update 0x1A6B40 93 -> 76).** esc508's lead: traffic_003's
+  ResetRouteFields was the hand-ordered `m_flags &= 0xE2` form; the matched ResetCarFields body (flags read into
+  a local first, stored after m_0C) took Update 93 -> 76. It is Update's helper, not UpdateTrailerPosition's
+  (0x1A8640 stays 103; dropping its CONV_EXPOSE(m) gives 458).
+- **No-ops.** 0x15A030: a d2 copy, a block around the first Length, `dist = d2.Length(); dist = d2.Length();` all
+  134; Sqrt(LengthSq) 209; a pointer 155. 0xD3060: the member arrays in place of the `spr` base, `&m_a[row] + 3`
+  all 132 (ours keeps the m_f row as the induction base, the game m_b); label/value/bar as value locals 350-382.
+

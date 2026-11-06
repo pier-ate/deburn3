@@ -388,17 +388,8 @@ extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CSlotContact *
 struct CMgrObj;
 // 0x1069C0: part=EAX, car=ECX, obj=ESI (callee-saved, used after an opaque call), kind on the stack, ret 4.
 // esc508 tried: an aligned local (ebx/esi/edi direct, 249) and an aligned Func_109270 stand-in called first with the
-// game's stores (esi/edi + ret 8, 156); the real body MATCHes in src/vehicle/C_vt_003B1108.cpp (next: use it here).
-bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CMgrObj *obj)
-{
-    CONV_STACK(kind);
-    g_s = part + (int)car;
-    g_clob(0);                        // esc356 tried: `int ck = car + kind` before this call: still car=EDI, 0x111340 144 neutral
-    g_t2 = (int)obj;
-    g_t3 = ((int *)obj)[0x2B0 / 4];
-    ((int *)obj)[0x2B0 / 4] = (int)car + kind;
-    return true;
-}
+// game's stores (esi/edi + ret 8, 156); esc510: the real body (matched in src/vehicle/C_vt_003B1108.cpp) is in
+// surfaces.bind.cpp.
 struct CMgrStore { char pad[0xEA000]; };
 CMgrStore g_mgrStore;
 CCarView *volatile g_cmfOut;

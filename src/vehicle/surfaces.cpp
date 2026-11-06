@@ -828,7 +828,7 @@ struct CMgrObj
     CCarObject   *m_target;             // +0x2B0
     float         m_score;              // +0x2B4
     short         m_part;               // +0x2B8
-    char          m_kind;               // +0x2BA
+    unsigned char m_kind;               // +0x2BA (0x111340: movzx)
     char          pad2BB[0x4E0 - 0x2BB];
 };
 // 0x001069C0 (part=EAX, car=ECX, obj=ESI, kind on the stack, ret 4; C_vt_003B1108.cpp): binds the object to a car; returns true (AL, unused by the callers).
@@ -846,7 +846,7 @@ struct CMgrView
 typedef char CheckSize_CMgrObj[sizeof(CMgrObj) == 0x4E0 ? 1 : -1];
 typedef char CheckOff_CMgrView[offsetof(CMgrView, used) == 0xE9C98 && offsetof(CMgrView, objs) == 0xD3380 ? 1 : -1];
 
-// FUNCTION: 0x00111340 CarMgrFind (NONMATCHING only register allocation: the game keeps the mask halves in ESI/EDI (lo first), mgr in EBP and pushes all four callee-saved at entry; ours holds hi in EBP, mgr in EDX/stack and pushes EDI lazily (idx init from the mgr stack slot, unrolled loops, switch, slot update and call shapes all match); tried: 64-bit mask local copy (spills), lo/hi 32-bit split with a rebuilt 64-bit mask)
+// FUNCTION: 0x00111340 CarMgrFind
 // Binds a free object of the table to 'car' (the first clear bit of the in-use mask), or when all 64 are taken
 // takes over the one with the highest score; returns the object (0 if none), with its entity slot (kind 7) set up.
 CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int part, int kind)
@@ -868,13 +868,14 @@ CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int part, int kind)
             }
         }
         obj = &m->objs[idx];
-        short c0 = obj->m_part;
-        switch (obj->m_kind) {
+        // esc510: kind and part read through m->objs[idx] (the game addresses them off the table row, the target
+        // off obj) and the part re-read in each case.
+        switch (m->objs[idx].m_kind) {
         case 0 :
-            ((char *) obj->m_target->partState)[c0 + 0x4AC] = 4;
+            ((char *) obj->m_target->partState)[m->objs[idx].m_part + 0x4AC] = 4;
             break;
         case 1 :
-            obj->m_target->partState->state[c0] = 4;
+            obj->m_target->partState->state[m->objs[idx].m_part] = 4;
             break;
         }
         BindMgrObj((CCarObject *) car, part, (char) kind, obj);

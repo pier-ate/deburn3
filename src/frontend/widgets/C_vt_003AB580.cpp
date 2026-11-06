@@ -99,18 +99,25 @@ extern CVec4  g_feCaptionColour;        // 0x00557A00 (g_feFade+0x180)
 extern CVec2  g_fe_407880;              // 0x00407880 (1.2, 1.2)
 static const float s_columns[2] = { 0.55f, 0.83f };     // 0x397278
 
-// FUNCTION: 0x000cd5e0 (NONMATCHING the body's calls and structure agree, but the game takes `this` from [ebp+8] into EBX (ret 4) and reuses that slot as the table pointer, with only 0.5/1.0 hoisted; ours has this in EDI (as a member with an aligned caller), hoists 0.55/2.0/0.7/1.2 into XMM5-7 and walks the arrays by index; tried: CVec2 aligned caller, CVec4 caller (adds and esp,-8), index loop)
+// esc510 (esc501): the call goes through a forwarding forceinline helper so IntToWStr keeps dst=EAX, value=ECX.
+static __forceinline UTF16 *IntToWStrFwd(UTF16 *dst, unsigned value)
+{
+    return IntToWStr(dst, value, 0, 0);
+}
+
+// FUNCTION: 0x000cd5e0 (NONMATCHING esc510 143 -> 79: the IntToWStr stand-in clobbers XMM0-7 (the game spills x around the call and loads 0.7/1.2/2.0 per iteration: 116), IntToWStrFwd forceinline forwarder (dst=EAX/value=ECX, conv SAME), s_columns walked by a pointer (85), yB before the pivots (79). Left: callee-saved homes swapped (game this=EBX pushed first and loaded at once, m_sprites walk in EDI; ours this=EDI, walk EBX, all three pushed at entry) and the g_fe_4D4960 offset IV (game `0x4D4928 - this` in [ebp-0xc]). Older note: the body's calls and structure agree, but the game takes `this` from [ebp+8] into EBX (ret 4) and reuses that slot as the table pointer, with only 0.5/1.0 hoisted; ours has this in EDI (as a member with an aligned caller), hoists 0.55/2.0/0.7/1.2 into XMM5-7 and walks the arrays by index; tried: CVec2 aligned caller, CVec4 caller (adds and esp,-8), index loop)
 // Writes the number under each column's player name (the name above, the number below).
 void C_vt_003AB580::LayoutTexts()
 {
     CONV_STACK_THIS();
     CTallyTextView *v = (CTallyTextView *)this;
+    float yB = v->height * 0.5f + v->top;
     CVec2 pivotA(0.5f, 1.0f);
     CVec2 pivotB(0.5f, 0.5f);
-    float yB = v->height * 0.5f + v->top;
-    for (int i = 0; i < 2; i++) {
-        float x = s_columns[i] * v->width + v->left;
-        IntToWStr(v->numbers[i], g_fe_4D4960[i], 0, 0);
+    const float *col = s_columns;
+    for (int i = 0; i < 2; i++, col++) {
+        float x = *col * v->width + v->left;
+        IntToWStrFwd(v->numbers[i], g_fe_4D4960[i]);
         CVec2 posA(x, v->top - 2.0f);
         CFeSpriteDef *name = m_sprites[1 + i];
         name->SetupFontText(g_font, &posA, &pivotA, &g_feColourSelected, g_playerNames[i], g_2dTextDraw[2],

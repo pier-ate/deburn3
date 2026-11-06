@@ -19,5 +19,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
     static const CVec2f a = { 1.0f, 2.0f }, b = { 3.0f, 4.0f };
     w->Release();
     g_w580.Setup(&a, &b);
-    LayoutCaller(&g_w580);
+    // esc510: no second (LayoutCaller) call site: Setup 0xCD350 is the game's only caller (0xCD54B).
 }
