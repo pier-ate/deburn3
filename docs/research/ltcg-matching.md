@@ -14102,3 +14102,33 @@ Report build/reports/esc519.txt; scratch build/agent_esc519/ (spill2.tsv = `spil
   (slot order there does not follow declaration order). 0x13DCA0: the scale globals used directly in the
   products score as the pointer-local form (204).
 
+## esc523: tail-merged calls, unrolled member-array stores, char locals that hold a callee-saved register (2026-11-06)
+
+Re-attack of old 360-470 drafts; three bodies moved a lot with source shapes, no harness change.
+
+- **Common call prefix above a branch = one whole call per arm.** Prepare 0x18B250 loads `e->file`, its vtable
+  and `push 0` BEFORE testing b58B (0x18B542, 0x18B596), then each arm pushes its own size/offset: VC hoisted the
+  identical prefix of two complete calls (`if (b) f->Seek(A, 0); else f->Seek(B, 0);`). Our `int off; if .. else ..;
+  Seek(off, 0)` and the conditional-expression argument both evaluate the choice first (331 -> 328 -> 304).
+- **A member-array fill that re-reads the source field per store is an unrolled loop.** `for (k = 0; k < 6; k++)
+  e->ptrs[k] = e->data + k * 0x50;` gives the game's `mov ecx,[edi+0x56C]; add ecx,0x50; mov [edi+0x374],ecx` per
+  element (VC does not disambiguate the unrolled indexed stores from the field); six explicit statements keep
+  e->data in one register (366 -> 331).
+- **`xor eax,eax; test ecx,ecx; je` before a conditional load = `int n = 0; if (p) n = ..;`** (the preset is
+  scheduled before the test); `n = p ? x : 0` puts the zero after a `jmp` (0x18B250 304 -> 254, three loops). The
+  inverse of esc508 (constant written as the else arm loads after the compare).
+- **A 64-bit id search:** `mov ebp,[ecx]; cmp ebp,ebx; jne; mov ebp,[ecx+4]; cmp ebp,eax` with lo/hi hoisted is an
+  `__int64 ==` compare (0x18B250's case 5; it also moved `offset`'s 0 into the game's stack slot).
+- **Colour per arm, product into a separate object.** DrawRaceMessages 0x1A1E0: each arm builds (255,230,125,a)
+  in a slot and loads it into XMM3 (0x1A2CC/0x1A392/0x1A3DC); the tail stores (1,1,1,1) and 255, `divps` by the
+  splat and `mulps xmm3` into the slot passed to SetPromptText. Source: `colour.v = Helper(alpha)` per arm
+  (a forceinline returning `r.v`, so `colour` is a register; returning the CVec4 copies through integer registers),
+  `CVec4 tint = colour * unit;` and `&tint` passed (passing `&colour` pins colour in memory). A `float now` read
+  before the second virtual call where the game loads g_worldTime after it = read the global in the condition.
+  361 -> 180.
+- **A char local the game keeps in BL** (`mov bl,[padOfPlayer+edx]; movsx ecx,bl` .. later `mov al,bl`) is a named
+  `char padIndex` reused by a later `m_b3b[p] ? padIndex : -1` (char result: `or al,0xff; movsx eax,al`). Without it
+  VC hoists a constant (0, then 1) into EBX instead (0x83270 389 -> 321).
+- Negative: escaping g_pickupState in the pickups driver did not make the road-seg loop re-read g_pickupState[1]
+  (0x18B811); moving the unit/scale helpers did not shrink 0x1A1E0's frame (0xD8 vs 0xB8).
+

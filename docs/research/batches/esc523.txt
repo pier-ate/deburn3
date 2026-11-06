@@ -1,0 +1,34 @@
+esc523 report
+
+Table (va | status | score before -> after | lever / note)
+0x1A1E0  DrawRaceMessages (app/worldtime)       | NONMATCHING | 361 -> 180 | body from the disassembly: colour (255,230,125,a) built per arm as a register value (forceinline helper returning r.v), (1,1,1,1)/255 via a helper, `CVec4 tint = colour * unit` passed by address, g_worldTime read in the condition after the 2nd CanRestart, arm 3 `!(d < 1 && d >= 0)`, named-result CVec2 screen scale before SetPromptText, 0x20-byte quad for the draw callback. Left: frame 0xD8 vs 0xB8, XMM numbering.
+0x18B250 CB3GameData::Prepare (world/pickups)    | NONMATCHING | 377 -> 254 | id search as an __int64 compare; ptrs[0..5] as an unrolled loop (e->data re-read per store); one whole Seek/Read/assignment per b58B arm (common prefix hoisted); `int n = 0; if (lock) n = ..` presets in three loops. Left: case-5 id hoist / per-pass e->lock re-read, case 11 traffic-first add, road-seg loop re-reading g_pickupState[1], 0xFF in DL.
+0x83270  C_vt_003AC0D0::Slot0 (frontend)         | NONMATCHING | 389 -> 321 | named `char padIndex` kept for the toggle's `m_b3b[p] ? padIndex : -1` (char result), padSwitch re-read for SetItem's flag. Left: ours hoists the constant 1 into EBX, this EDI vs ESI.
+0x22F60  (gamemodes/C_vt_003AAE48)               | not-attempted (looked) | 382 | store scheduling of ~70 lock-table entries; no lever found in budget.
+0x170B30, 0x134D0, 0x32020, 0x459C0, 0x10AC20, 0xF86A0 | not-attempted | - | budget (notes read only).
+
+Matched: 0 / attempted 3 / assigned 10. No MATCH lost: the three TUs were re-scored with progress.py (built, not cached, no ERROR): worldtime 17/18, pickups 4/5, C_vt_003AC0D0 1/2, the same as progress_before.json function for function.
+
+Behaviour fixes: none (all changes are codegen-equivalent rewrites).
+
+New rules: docs/RULES.md bullet (esc523); docs/research/ltcg-matching.md section "esc523":
+- a call's object/vtable load + constant pushes before an if/else that picks one argument = one whole call per arm;
+- a field re-read before each store of a member-array fill = an unrolled indexed loop;
+- `xor eax,eax; test; je` before a conditional load = `int n = 0; if (p) n = ..` (inverse of esc508);
+- `mov ebp,[ecx]; cmp ebp,ebx; jne; mov ebp,[ecx+4]; cmp ebp,eax` = an __int64 == compare;
+- a CVec4 built per arm and loaded into XMM = `colour.v = Helper(a)` returning __m128, product into a separate object passed by address;
+- a char kept in BL and reused later = a named char local (else VC hoists a constant into EBX).
+Negative: escaping g_pickupState in the pickups driver (reverted); unit/scale helper order did not shrink 0x1A1E0's frame.
+
+Merge items: none (no shared header changed; the pickups harness edit was reverted).
+
+symbols.csv rows: none new.
+
+Permuter candidates: 0x1A1E0 (180, now mostly slot/regalloc), 0x83270 (321, regalloc: EBX constant hoist), 0x18B250 (254).
+
+Files changed:
+- src/app/worldtime.cpp (0x1A1E0 body + helpers RaceMsgScreenScale/RaceMsgUnit255/RaceMsgColour, struct SRaceMsgQuad, note)
+- src/world/pickups.cpp (0x18B250 body + note)
+- src/frontend/screens/C_vt_003AC0D0.cpp (0x83270 body + note)
+- docs/RULES.md (esc523 bullet)
+- docs/research/ltcg-matching.md (section esc523)

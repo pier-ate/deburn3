@@ -205,7 +205,11 @@ extern CLock g_lockA;                               // 0x003FA4C4
 extern CLock g_lockB;                               // 0x003FA004
 extern int g_localOwnerId;                          // 0x003FA644
 
-// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (NONMATCHING esc440 378 -> 377: idLo/idHi read into locals before the case-5 search loop (the game hoists both into EBX/EAX); left: the game keeps offset's 0 in a stack slot ([esp+0x14], reloaded on the not-found exit) and walks `lea ecx,[tab+8]` re-reading e->lock->count through e each pass; earlier: frame 0xc vs 8 (game keeps flag bytes/loop counters in stack slots); case 5 table-search loop reloads m_560 per iteration and hoists idLo/idHi in the game; tried: seek as __int64, case order, offset=0 removal, e0/e4 order)
+// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (NONMATCHING esc523 377 -> 254: id compared as __int64 (offset now in the game's
+// slot), ptrs[] filled by an unrolled loop (e->data re-read per store), one whole Seek/Read call per b58B arm (common
+// prefix hoisted), `int n = 0; if (lock) n = ..` presets; left: case 5 hoists id (ebx/eax) and re-reads e->lock per pass,
+// case 11 splines = traffic + size (traffic loaded first), road-seg loop re-reads g_pickupState[1] (escaping it: no change),
+// a 0xFF byte kept in DL; esc440 378 -> 377: idLo/idHi read into locals before the case-5 search loop (the game hoists both into EBX/EAX); left: the game keeps offset's 0 in a stack slot ([esp+0x14], reloaded on the not-found exit) and walks `lea ecx,[tab+8]` re-reading e->lock->count through e each pass; earlier: frame 0xc vs 8 (game keeps flag bytes/loop counters in stack slots); case 5 table-search loop reloads m_560 per iteration and hoists idLo/idHi in the game; tried: seek as __int64, case order, offset=0 removal, e0/e4 order)
 bool CB3GameData::Prepare()
 {
     CEnvRaw *e = (CEnvRaw *)this;
@@ -243,21 +247,13 @@ bool CB3GameData::Prepare()
                 return false;
             int *tab = (int *)e->lock;
             int offset = 0;
-            int i = 0;
-            if (0 < tab[0x98]) {
-                int lo = e->idLo;
-                int hi = e->idHi;
-                int *p = tab;
-                do {
-                    if (p[2] == lo && p[3] == hi) {
-                        offset = tab[i + 0x66];
-                        goto found;
-                    }
-                    i++;
-                    p += 2;
-                } while (i < *(int *)(e->lock + 0x260));
+            for (int i = 0; i < tab[0x98]; i++) {
+                // esc523: 64-bit compare (mov ebp,[ecx]; cmp ebp,ebx; .. 0x18B390)
+                if (((__int64 *)(tab + 2))[i] == *(__int64 *)&e->idLo) {
+                    offset = tab[i + 0x66];
+                    break;
+                }
             }
-        found:
             e->buf564 = e->buf568 + 0x2800;
             e->file->Seek(offset, 0);
             e->mode = 6;
@@ -297,39 +293,29 @@ bool CB3GameData::Prepare()
             *(int *)(d + 0x3E4) += (int)d;
         }
         *(int *)&g_trafficSystem = *(int *)(e->buf564 + 0x3BC) + (int)e->data;
-        {
-            int off;
-            if (e->b58B)
-                off = *(int *)(e->buf568 + 0x2040 + e->value * 4);
-            else
-                off = *(int *)(e->buf564 + 0x3C8);
-            e->file->Seek(off, 0);
-        }
+        // esc523: one whole call per arm; the compiler hoists the common e->file / vtable / push 0
+        // above the branch (0x18B542, 0x18B596)
+        if (e->b58B)
+            e->file->Seek(*(int *)(e->buf568 + 0x2040 + e->value * 4), 0);
+        else
+            e->file->Seek(*(int *)(e->buf564 + 0x3C8), 0);
         e->mode = 10;
     case 10:
         if (!IsIdle())
             return false;
-        {
-            int size;
-            if (e->b58B)
-                size = *(int *)(e->buf568 + 0x2034 + e->value * 4);
-            else
-                size = *(int *)(e->buf564 + 0x3C4);
-            e->file->Read((void *)*(int *)&g_trafficSystem, size);
-        }
+        if (e->b58B)
+            e->file->Read((void *)*(int *)&g_trafficSystem, *(int *)(e->buf568 + 0x2034 + e->value * 4));
+        else
+            e->file->Read((void *)*(int *)&g_trafficSystem, *(int *)(e->buf564 + 0x3C4));
         e->mode = 11;
     case 11:
         if (!IsIdle())
             return false;
         ((CTrackScene *)*(int *)&g_trafficSystem)->Relocate(*(int *)&g_trafficSystem);
-        {
-            int size;
-            if (e->b58B)
-                size = *(int *)(e->buf568 + 0x2034 + e->value * 4);
-            else
-                size = *(int *)(e->buf564 + 0x3C4);
-            e->splines = (char *)(*(int *)&g_trafficSystem + size);
-        }
+        if (e->b58B)
+            e->splines = (char *)(*(int *)&g_trafficSystem + *(int *)(e->buf568 + 0x2034 + e->value * 4));
+        else
+            e->splines = (char *)(*(int *)&g_trafficSystem + *(int *)(e->buf564 + 0x3C4));
         {
             int off = *(int *)(e->buf564 + 0x3D0);
             e->file->Seek(off, 0);
@@ -377,14 +363,12 @@ bool CB3GameData::Prepare()
         e->mode = 0x17;
         return false;
     case 0x17:
-        e->ptrs[0] = e->data;
-        e->ptrs[1] = e->data + 0x50;
-        e->ptrs[2] = e->data + 0xA0;
-        e->ptrs[3] = e->data + 0xF0;
-        e->ptrs[4] = e->data + 0x140;
-        e->ptrs[5] = e->data + 0x190;
+        for (int k = 0; k < 6; k++)   // unrolled; e->data re-read per store (0x18B84A..)
+            e->ptrs[k] = e->data + k * 0x50;
         for (int i = 0; i < 2; i++) {
-            int n = e->lock ? *(int *)(e->data + 0x3EC) : 0;
+            int n = 0;   // esc523: preset before the test (xor eax,eax 0x18B8C6)
+            if (e->lock)
+                n = *(int *)(e->data + 0x3EC);
             if (i < n) {
                 CEnvRaw::Box *b = &e->boxes[i];
                 char *rec = e->data + 0x1E0 + i * 0x20;
@@ -395,7 +379,9 @@ bool CB3GameData::Prepare()
             }
         }
         for (int i = 0; i < 2; i++) {
-            int n = e->lock ? *(int *)(e->data + 0x3F0) : 0;
+            int n = 0;
+            if (e->lock)
+                n = *(int *)(e->data + 0x3F0);
             if (i < n) {
                 CEnvRaw::Box *b = &e->boxes[2 + i];
                 char *rec = e->data + 0x220 + i * 0x20;
@@ -408,7 +394,9 @@ bool CB3GameData::Prepare()
             }
         }
         for (int i = 0; i < 12; i++) {
-            int n = e->lock ? *(int *)(e->data + 0x3F4) : 0;
+            int n = 0;
+            if (e->lock)
+                n = *(int *)(e->data + 0x3F4);
             if (i < n) {
                 char *rec = e->data + 0x260 + i * 0x20;
                 if (!e->pairs[i].tex)

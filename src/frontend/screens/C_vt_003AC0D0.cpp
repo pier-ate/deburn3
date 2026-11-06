@@ -12,7 +12,10 @@ extern float g_fe_572104[];             // 0x00572104 per item type
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 5, MENU_BACK = 6 };
 
-// FUNCTION: 0x00083270  (NONMATCHING: draft. Register allocation differs throughout (the game keeps this in ESI and the pad in ECX, reloads player for the toggle); the 0xEF600 stand-in (scale in XMM5) is unverified)
+// FUNCTION: 0x00083270  (NONMATCHING esc523 389 -> 321: the pad index is a named char local reused by the toggle's
+// `m_b3b[player] ? padIndex : -1` (char result, `or al,0xff; movsx`), the toggle and SetItem flag re-read padSwitch[slot]
+// (the game forwards DL: `sete dl` .. `test dl,dl; sete bl`); left: ours hoists the constant 1 into EBX (the game keeps
+// padIndex there) and has this in EDI (game ESI, pad in ECX). Earlier: draft. Register allocation differs throughout (the game keeps this in ESI and the pad in ECX, reloads player for the toggle); the 0xEF600 stand-in (scale in XMM5) is unverified)
 void C_vt_003AC0D0::Slot0()
 {
     char player = 0;
@@ -21,7 +24,8 @@ void C_vt_003AC0D0::Slot0()
 
     if (m_mode == 1 && !g_fe_5A3759)
         player = (char)g_game.feLocalPlayer;
-    CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[player]];
+    char padIndex = g_game.input.padOfPlayer[player];   // esc523: kept in BL for the toggle (0x8346F)
+    CPad *pad = &g_game.input.pads[padIndex];
 
     if (pad->menu.rep[MENU_UP].pressed && m_cursor != 0) {
         m_cursor--;
@@ -34,14 +38,13 @@ void C_vt_003AC0D0::Slot0()
     if (pad->menu.rep[MENU_LEFT].pressed || pad->menu.rep[MENU_RIGHT].pressed) {
         int slot;
         if (m_mode == 1)
-            slot = g_game.input.m_b3b[player] ? g_game.input.padOfPlayer[player] : -1;
+            slot = (char)(g_game.input.m_b3b[player] ? padIndex : -1);
         else
             slot = m_cursor;
-        bool was = g_game.padSwitch[slot];
-        g_game.padSwitch[slot] = !was;
+        g_game.padSwitch[slot] = !g_game.padSwitch[slot];
         unsigned char type = ((unsigned char *)g_widgetMgr.m_w0B9C.m_10)[m_cursor * 0x14 + 0xD];
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(m_cursor, !!was, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(m_cursor, !g_game.padSwitch[slot], g_fe_572104[type]);
         g_sfx.Func_141400();
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, 0x4B, 0);

@@ -424,7 +424,53 @@ int CB3OnlineStage::GetLapCount() { return m_lapCount; }
 #include "core/textbank.h"
 #include <math.h>
 
-// FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING esc435: colour divided by a 255 splat (divps) as the game: 398 -> 361; older: ~185 diff lines: same
+// The 640x480 -> screen scale as a named-result CVec2 (built at [esp+0x20] and copied out through
+// EAX/EDX before SetPromptText, 0x1A46D..0x1A497; esc523).
+static __forceinline CVec2 RaceMsgScreenScale()
+{
+    CVec2 r;
+    r.x = (float)g_graphicsManager.m_width * 0.0015625f;
+    r.y = (float)g_graphicsManager.m_height * 0.0020833334f;
+    return r;
+}
+
+// The head of a CHudSprite handed to its draw callback (as SPromptQuad in C_vt_003ABF04.cpp).
+struct SRaceMsgQuad
+{
+    CVec2 pos;
+    CVec2 size;
+    CVec4 colour;
+};
+
+// (1,1,1,1) divided by a 255 splat (divps 0x1A45A; the product with the colour is the mulps at
+// 0x1A4E8). Its temporaries share the arms' colour slot ([esp+0x10]) and the scale's ([esp+0x20]).
+static __forceinline __m128 RaceMsgUnit255()
+{
+    CVec4 one;
+    one.x = 1.0f;
+    one.y = 1.0f;
+    one.z = 1.0f;
+    one.w = 1.0f;
+    float full = 255.0f;
+    return _mm_div_ps(one.v, _mm_load1_ps(&full));
+}
+
+// The message colour (255,230,125,alpha) as a named-result CVec4: each arm of the game builds it in
+// a slot and loads it into XMM3 (0x1A2CC, 0x1A392, 0x1A3DC), i.e. `colour` itself is a register.
+static __forceinline __m128 RaceMsgColour(float alpha)
+{
+    CVec4 r;
+    r.x = 255.0f;
+    r.y = 230.0f;
+    r.z = 125.0f;
+    r.w = alpha;
+    return r.v;
+}
+
+// FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING esc523: 361 -> 180: the colour is a register value built per arm
+// (RaceMsgColour), scaled by (1,1,1,1)/255 into a separate `tint` object, g_worldTime read after the second CanRestart,
+// arm 3's `!(d < 1 && d >= 0)`, the screen scale a named-result CVec2 made before SetPromptText; left: frame 0xD8 vs 0xB8
+// (slot sharing of the temporaries), XMM numbering (colour XMM1 vs XMM3); esc435: colour divided by a 255 splat (divps) as the game: 398 -> 361; older: ~185 diff lines: same
 // branches, constants and calls; racer now arrives in EAX->ESI as in the game (field and mode re-read after the vcall, buf = {0}), frame 0xB8 (ours 0xD8: the
 // UTF16 buf sits at [esp+0x34], unaligned, in the game), the g_game.current load is hoisted ahead of the zeroing; not tuned)
 // The centred race message of player `racer`: the countdown digits (255,230,125) while the race
@@ -436,7 +482,7 @@ void DrawRaceMessages(CRacer *racer)
 {
     UTF16 buf[12] = { 0 };
     float height = 60.0f;
-    float alpha = 255.0f;
+    CVec4 colour;   // esc523: built in each arm (0x1A294, 0x1A35E, 0x1A399), scaled by (1,1,1,1)/255 at the end
     const UTF16 *msg;
 #define start (*(float *)((char *)racer + 0x1350))
     if (!((CTaskLink *)g_game.current)->mode->CanRestart() && start >= g_worldTime) {
@@ -448,20 +494,21 @@ void DrawRaceMessages(CRacer *racer)
             p = buf + 1;
         }
         IntToWStr(p, (unsigned)n, 0, 0);
+        colour.v = RaceMsgColour(255.0f);
         msg = buf;
     } else {
-        float now = g_worldTime;
-        float d = start - now;
-        if (((CTaskLink *)g_game.current)->mode->CanRestart() && d <= 1.2f && d >= 0.0f) {
+        float d;
+        if (((CTaskLink *)g_game.current)->mode->CanRestart() && (d = start - g_worldTime) <= 1.2f && d >= 0.0f) {
             msg = (const UTF16 *)g_textBank->strings[0x4A5];
             height = 50.0f;
             float a = (1.2f - d) * 1.0526316f;
             if (a > 1.0f)
                 a = 1.0f;
-            alpha = a * 255.0f;
+            colour.v = RaceMsgColour(a * 255.0f);
         } else {
-            d = now - start;
-            if (!(d < 1.0f) || d < 0.0f)
+            colour.v = RaceMsgColour(255.0f);
+            d = g_worldTime - start;
+            if (!(d < 1.0f && d >= 0.0f))
                 return;
             msg = (const UTF16 *)g_textBank->strings[0x4A3];
         }
@@ -471,22 +518,20 @@ void DrawRaceMessages(CRacer *racer)
 #undef start
     if (*msg == 0)
         return;
-    CVec4 colour;
-    colour.x = 255.0f;
-    colour.y = 230.0f;
-    colour.z = 125.0f;
-    colour.w = alpha;
-    float full = 255.0f;   // the game divides the 0..255 colour by a 255 splat (divps 0x1A45A), esc435
-    colour.v = _mm_div_ps(colour.v, _mm_load1_ps(&full));
+    CVec2 scale = RaceMsgScreenScale();
+    CVec4 unit;
+    unit.v = RaceMsgUnit255();
+    CVec4 tint = colour * unit;
     CVec2 pos((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_9b4 - g_graphicsManager.m_9b0) * 0.5f,
               180.0f);
     CVec2 pivot(0.5f, 0.0f);
     CHudSprite spr;
-    spr.SetPromptText(g_font, (const wchar_t *)msg, &pos, &pivot, &colour, 1, 2, 0, height, 0, 3.402823466e+38f);
-    CHudSprite tmp;
+    spr.SetPromptText(g_font, (const wchar_t *)msg, &pos, &pivot, &tint, 1, 2, 0, height, 0, 3.402823466e+38f);
+    SRaceMsgQuad tmp;   // 0x20 bytes at [esp+0x50] (the game's frame is 0xB8)
     tmp.pos = spr.pos;
-    tmp.size.x = spr.size.x * ((float)g_graphicsManager.m_width * 0.0015625f);
-    tmp.size.y = spr.size.y * ((float)g_graphicsManager.m_height * 0.0020833334f);
+    tmp.size = spr.size;
     tmp.colour = spr.colour;
-    spr.draw(&tmp, &spr.u);
+    tmp.size.x = scale.x * tmp.size.x;
+    tmp.size.y = scale.y * tmp.size.y;
+    spr.draw((CHudSprite *)&tmp, &spr.u);
 }
