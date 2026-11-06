@@ -84,7 +84,9 @@ struct CSpritePoolList
     CSpriteLink *head;                  // record +0x08
 };
 
-// FUNCTION: 0x00048800  (NONMATCHING: the store of pos.x is scheduled one instruction later, all else same; tried: named off/p locals, size first, scalar CVec2 ctor, size via pointer, u first, CHudSprite::Place header inline, dropping the driver's direct call; esc274 (all 8): one expression, CVec2 &pos / CBoostSprite & reference locals, size reference/pointer locals, &g_boostFlameSize escaped; suspect: store scheduling, matched look-alike SetupRect 0x1C18A0 has the same body shape; esc324: CONV_STACK_THIS() (the matched 0x4E3B0 SetPopupBar has it) = same 8; note the matched InitGlow 0x4B1C0 (mul by a global like this one) has the late pos.x store in the game too, SetupRect/0xC7C60/0x4E3B0 (mul by params) the early one; class: scheduler tie; best score 8)
+// FUNCTION: 0x00048800
+// (esc569: MATCH, 8 -> 0: the flames store through a named `CBoostFlames **slot = (CBoostFlames **)&u` local
+// (found by permuter --gen mix in 36 s; the local works anywhere in the body). Was NONMATCHING: the store of pos.x is scheduled one instruction later, all else same; tried: named off/p locals, size first, scalar CVec2 ctor, size via pointer, u first, CHudSprite::Place header inline, dropping the driver's direct call; esc274 (all 8): one expression, CVec2 &pos / CBoostSprite & reference locals, size reference/pointer locals, &g_boostFlameSize escaped; suspect: store scheduling, matched look-alike SetupRect 0x1C18A0 has the same body shape; esc324: CONV_STACK_THIS() (the matched 0x4E3B0 SetPopupBar has it) = same 8; note the matched InitGlow 0x4B1C0 (mul by a global like this one) has the late pos.x store in the game too, SetupRect/0xC7C60/0x4E3B0 (mul by params) the early one; class: scheduler tie; best score 8)
 // The flame strip: `pivot` (0..1) of the strip's size is placed at `pos`.
 void CBoostSprite::InitFlame(const CVec2 &at, const CVec2 &pivot, const CVec4 &tint, CBoostFlames *flames)
 {
@@ -93,7 +95,10 @@ void CBoostSprite::InitFlame(const CVec2 &at, const CVec2 &pivot, const CVec4 &t
     size = g_boostFlameSize;
     colour = tint;
     draw = DrawBoostFlames;
-    *(CBoostFlames **)&u = flames;
+    // matching: the store goes through a named pointer local; `*(CBoostFlames **)&u = flames` directly keeps the
+    // pos.x store one instruction late (esc569).
+    CBoostFlames **slot = (CBoostFlames **)&u;
+    *slot = flames;
 }
 
 // FUNCTION: 0x000487a0

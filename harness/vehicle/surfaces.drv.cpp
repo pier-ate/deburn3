@@ -122,20 +122,7 @@ PIN_FUNC(HandleCrashedPair);
 PIN_FUNC(Func_113960);
 static void __fastcall FSink(int a, int b) { g_s = a + b; }
 static void (__fastcall *volatile g_fsink)(int, int) = FSink;
-// 0x111BD0: table=EDX, index=EDI (callee-saved, used after an opaque call). The real body in src/ is #if 0
-// (NONMATCHING register roles), so this stand-in stays.
-void UnlinkSlot(CEntityTable *table, int index)
-{
-    g_fsink(0, (int)table);
-    int keep = g_s;
-    g_clob(0);
-    g_sink = index;
-    g_t2 = index;
-    g_t3 = keep;
-    g_t4 = keep;
-    g_t5 = keep;
-    g_s += index;
-}
+// 0x111BD0 UnlinkSlot: the real body (src/vehicle/surfaces.cpp, MATCH); esc569 dropped the opaque stand-in.
 
 int __cdecl CompareFloatsDescending(const float *a, const float *b);
 PIN_FUNC(CompareFloatsDescending);
@@ -232,11 +219,10 @@ extern "C" __declspec(dllexport) void HarnessEntry9(CEntityTable *mgr, int index
     Func_114D10(mgr, index);                // 0x106189 / 0x10D40E: mgr=g_carMgr, racer index
 }
 // 0x111BD0 as RetireFinishedSlots calls it (+0x1BD: table in EDX, index in EDI, kept after the call).
-void func_00111BD0(CEntityTable *table, int index);
 extern "C" __declspec(dllexport) void HarnessEntry71(CEntityTable *table, int index)
 {
     g_clob(index);
-    func_00111BD0(table, index);
+    UnlinkSlot(table, index);
     g_sink = index;
     g_t2 = (int)table;
 }

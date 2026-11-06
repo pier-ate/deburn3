@@ -15632,3 +15632,32 @@ MATCH, and verify combined removals together. Final link: every removal changes 
 check each against the real program with tools/linkctx.py when its function links (another TU's real code may take
 the address).
 
+## esc569: a real body hidden behind a placeholder name; a punned member store through a pointer local (2026-11-07)
+
+**Shadowed real body.** RetireFinishedSlots 0x111850 (vehicle/surfaces) had one residue: the loop counter `i` and
+the strided slot pointer took each other's spill slots ([esp+0x10]/[esp+0x14]); every instruction was otherwise
+equal. Earlier rounds tried loop shapes, hoisted locals, a `#define`d slot pointer, a 1,740-variant permuter run, and
+esc325 filed it as a spill-colouring tie. The cause was the callee: the real UnlinkSlot 0x111BD0 body sat in the same
+src file as `void func_00111BD0(..)` (ddc import, MATCH through its own HarnessEntry71), while surfaces.h and both
+callers (0x111850, 0x111680) say `UnlinkSlot`, which the driver defined as an opaque stand-in (`g_fsink`, `g_clob`,
+five sink stores). convverdict had flagged it: `conv callee 0x111bd0 UnlinkSlot: DIFF(regs) game regs[edx edi]
+maybe[ecx] | ours regs[edi]`. Renaming the definition to UnlinkSlot, deleting the stand-in and pointing
+HarnessEntry71 at UnlinkSlot: 0x111850 8 -> MATCH, 0x111BD0 and 0x111680 still MATCH, surfaces 20 -> 21, nothing lost.
+escprune.py afterwards: no escape removal helps. The spill colouring of a caller follows the real callee (what it
+reads and clobbers), so a "colouring tie" is only a tie once every callee in the TU is the real body or a faithful
+stand-in. Lead scan (build/agent_esc569/namescan.py): src definitions whose VA a header declares under another name
+AND whose TU's harness defines that other name. Six rows on 2026-11-07, none in this round's fence: 0x153A20
+IsIdle and 0x153BE0 Func_153BE0 (audio_020), 0x17DF50 BreakerId (C_vt_003B122C, BreakerIdBody), 0x214B0
+(discerror), 0x96520 PollAuth (xblserver). Some are deliberate (a body split for a convention); read each.
+
+**Punned member store.** CBoostSprite::InitFlame 0x48800 (render/C_vt_003AB368): the game stores pos.x
+(`mov [eax],edx`) before spilling the pos.y difference, ours after it (2 moved rows, score 8); ~15 earlier forms
+(one expression, reference locals, size-first, CONV_STACK_THIS, the header inline) stayed at 8. Permuter `--gen mix`
+found MATCH in 36 s. The load-bearing part: the closing `*(CBoostFlames **)&u = flames;` written as
+`CBoostFlames **slot = (CBoostFlames **)&u; *slot = flames;`. The local works first, last, or between the other
+stores (5/5 MATCH). The matched InitGlow 0x4B1C0 writes the same field with the direct cast and has the late pos.x
+store in the game too, so the two forms give the two schedules. Untested elsewhere: 15 such `*(T *)&member = v`
+stores in src/ (grep `^\s+\*\(\w+ \*+\)&\w+ = \w+;`); try the pointer local where a nearby store is one slot off.
+The same trick did not move PackQuat 0x117240, Refresh 0x5A640 (a `float *` local for m_shown: 81) or 0x10CD10
+(an `int *` local for the f[4] store: 8).
+

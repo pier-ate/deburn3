@@ -61,7 +61,7 @@ void CB3HUDTimer::Update(float dt)
         Refresh();
 }
 
-// FUNCTION: 0x0005a640  (NONMATCHING: one store scheduled early: the game stores m_shown after the seconds subtraction; tried: m_shown store before/after a secs local, int/float secs locals, store after _snprintf (worse 18), args read through m_shown, /60 vs *1/60 swapped, mins local, ternary clamps, CRaceProgress copy local, text[] declared first, 60*x commuted, m_shown as the clamp variable (worse), permuter 200 s/940 variants; all score 6 = source order insensitive; suspect: scheduler tie from something outside the statement order, e.g. the clamp shape or a callee; best score 6; esc323 class: store-vs-arithmetic scheduling tie (esc281 "ready"), skip)
+// FUNCTION: 0x0005a640  (NONMATCHING: one store scheduled early: the game stores m_shown after the seconds subtraction; tried: m_shown store before/after a secs local, int/float secs locals, store after _snprintf (worse 18), args read through m_shown, /60 vs *1/60 swapped, mins local, ternary clamps, CRaceProgress copy local, text[] declared first, 60*x commuted, m_shown as the clamp variable (worse), permuter 200 s/940 variants; all score 6 = source order insensitive; esc569: `*(float *)&m_shown = t`, a wchar_t * text local, a CRaceProgress * local (all 6), a float * / float & local for m_shown (81), an int pun store (79), a CHudPoolRec * pools local (28/58), permuter 600 s mix (6); suspect: scheduler tie from something outside the statement order, e.g. the clamp shape or a callee; best score 6; esc323 class: store-vs-arithmetic scheduling tie (esc281 "ready"), skip)
 void CB3HUDTimer::Refresh()
 {
     CONV_STACK_THIS();

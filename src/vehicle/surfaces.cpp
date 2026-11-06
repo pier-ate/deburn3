@@ -664,7 +664,11 @@ struct CRetireView
 };
 typedef char CheckOff_CRetireView[offsetof(CRetireView, busyMask6) == 0xE9CA0 ? 1 : -1];
 
-// FUNCTION: 0x00111850 RetireFinishedSlots (NONMATCHING only the two spill slots are swapped: the game keeps i at [esp+0x10] and the strided slot pointer at [esp+0x14], ours the reverse; every instruction otherwise identical; tried: do-while, for, slot pointer declared outside/walking, pointer-walk loop; esc50_slots: instruction stream, reference counts and first references are identical in both, so the swap comes from the spill colouring of the webs; esc83: no `s` variable at all (`#define s (&t->slots[i])`): far worse (49 operand, 15 moved), so the strided pointer is a named variable; sv47_04: pointer-walk while loops 36, unsigned i / s outside / int n=slotCount 8, all arm locals hoisted to function scope in 5 orders 8, s declared inside the dirty arm 25, continue form 27, guarded do 18, i--/i++ form 38, separate tail pointer 33, permuter 1740 variants 8; best score 8; esc325 class: spill-slot colouring tie, skipped)
+// FUNCTION: 0x00111850 RetireFinishedSlots
+// (esc569: MATCH, 8 -> 0, by calling the real UnlinkSlot 0x111BD0 body below instead of the driver's opaque
+// stand-in: the two spill slots (i, strided slot pointer) had come out swapped; earlier forms (loops, hoisted
+// locals, permuter 1740 variants, esc325's "spill-colouring tie") all stayed at 8. The spill colouring follows the
+// callee's real register use, not only this function's webs.)
 // Retires every slot flagged dirty: releases its object, removes it from the tracking lists, unlinks it
 // and moves the last slot down over it (table=ESI).
 void RetireFinishedSlots(CRetireView *t)
@@ -782,9 +786,10 @@ void LinkSlot(CEntityTable *table, int slotIndex)
 // FUNCTION: 0x00111bd0
 // (ddc: matches, compiled unconditionally now (was B3_MVP-only); RestartDriver 0x111680 still matches, and the
 // driver's HarnessEntry71 calls it as RetireFinishedSlots does (table EDX, index EDI). Earlier: index in ESI and
-// the scan counter in EDI, swapped vs the game.)
+// the scan counter in EDI, swapped vs the game. esc569: named UnlinkSlot (surfaces.h) instead of func_00111BD0,
+// so RetireFinishedSlots and 0x111680 call this body rather than the driver stand-in.)
 // Removes the two link entries of slot 'index' from each axis list, then renames the last slot's entries to 'index'.
-void func_00111BD0(CEntityTable *table, int index)
+void UnlinkSlot(CEntityTable *table, int index)
 {
     CAxisTableView *view = (CAxisTableView *)table;
     for (int axis = 0; axis < 3; axis++) {
