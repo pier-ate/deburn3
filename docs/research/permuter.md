@@ -17,6 +17,9 @@ python tools/permuter.py --all-nonmatching [--max-size 0x200] [--time-per 300] [
 python tools/permuter.py --list-mutations
 python tools/permuter.py world/trafficmodels 0x1A5880 --weights ternary_if=20,commute=0
 python tools/permuter.py track/gamedata 0x2d530 --out build/permuter_dev --no-adapt --no-precheck
+python tools/permuter.py ai/ai_014 0x16F000 --gen own          # our mutators only (default --gen mix, see perm2)
+python tools/permuter.py --near 0.06 --turn 60 --max-turns 4    # near misses, closest first, 60 s turns (perm2)
+python tools/test_permuter_dp.py                                # perm2 helper tests
 ```
 
 - `<tu>` can be `src/world/trafficmodels.cpp`, `world/trafficmodels` or just `trafficmodels` if that name is unique.
@@ -55,6 +58,104 @@ python tools/permuter.py track/gamedata 0x2d530 --out build/permuter_dev --no-ad
   blocks), smallest first. Sizes come from `build/map/functions.csv`. It runs each function for `--time-per`
   seconds and rewrites `build/permuter/summary.csv` after each one, with these columns: va, tu, size, start
   score, best score, matched, iterations, compile failures, seconds and error. A function that already scores 0 in its harness is skipped and reported as `already-matches` in the error column. In those cases the NONMATCHING note describes a whole-program difference, as on 0x2D510.
+
+## perm2: decomp-permuter's randomizer and near-miss turns (2026-11-06)
+
+Two things borrowed from decompdecomp's permuter (`src/decompnet/app/permute.py`), which matched near misses ours
+had stalled on.
+
+**A second variant source, `--gen own|dp|mix` (default `mix`).** decomp-permuter's AST randomizer (37 weighted
+mutations, `default_weights.toml`) has the "meaningless nudges" that shake register allocation and that our
+mutators lack: `perm_temp_for_expr` (weight 100), `perm_xor_zero`, `perm_add_mask`, `perm_mult_zero`,
+`perm_dummy_comma_expr`, `perm_condition`, `perm_reverse_cond`, `perm_ins_block`, `perm_empty_stmt`, randomised
+parameter/return types, `perm_inline` and more.
+- `tools/permuter_gen.py` is decompdecomp's generator (a standalone program; licence and origin in its docstring).
+  It runs in decomp-permuter's own venv (`python -I permuter_gen.py <dp dir>`), reads JSON jobs `{header, source,
+  function, family, seed, count}` on stdin and writes `{"variant": C}` lines, then `{"done": true}`. It turns
+  MSVC's words and our C++ into C that pycparser reads (methods, `A::B`, references, constructors, templates,
+  `__declspec`, `__int64`) and puts them back in each variant.
+- `tools/permuter_dp.py` is our side. It finds decomp-permuter (`$B3_DECOMP_PERMUTER`, else
+  `%LOCALAPPDATA%/decompnet/toolchains/decomp-permuter` with `venv/Scripts/python.exe`). It builds the header
+  (the project headers the TU includes, followed recursively, then the TU with every function body cut to `;`,
+  `#if 0` dropped). Then it trims that to the declarations the function names, directly or through other
+  declarations, using a port of decompdecomp's `seeds.HeaderIndex`. It runs one generator process per worker and
+  splices each variant's body back into the TU. A variant whose randomizer added a helper function beside it
+  (`perm_inline`) is dropped. Signature changes are dropped silently, because only the body is taken.
+- `Search` (permuter_core/search.py) probes once at the start (4 variants of the start body). If decomp-permuter
+  is missing or can't read the function, the run logs one `dp:` line and uses our mutators only. Otherwise each
+  worker interleaves dp variants one for one with our own mutations (`mix`), or builds dp variants only (`dp`).
+  The worker fetches dp variants in batches of `--dp-batch` (16). As in decompdecomp, the batches alternate between
+  the start body and a tree from the best pool. The first version alternated whole batches, as decompdecomp does.
+  In the 30 s turns of the turn-mode run below, that left only dp variants (iterations = dp_built in turns.csv),
+  because one batch takes a worker about 50 s to judge here. Each dp variant is parsed into our statement tree, so it joins the pool, dedupe, acceptance and
+  restarts like any of our variants. It also goes through the static checks and is scored by the harness exactly
+  as before. It appears as the pseudo-mutator `dp` in `mutators.csv`, and `result.json` gains `gen`, `dp`,
+  `dp_stats`, `dp_built`, `dp_improved`.
+- The batch is 16, not decompdecomp's 64. One of our variants takes about 3 s to judge, so a batch of 64 held a
+  worker on one base for about 3 minutes.
+
+**Read rate on our code.** Measured on 125 random NONMATCHING functions of at most 0x200 bytes (seed 7), plus the
+six near misses below: decomp-permuter read **123/125 (98%)**. 945 of 977 sample variants (97%) spliced back. The
+headers were 0.5-150 KB after trimming, and a job of 8 variants took 0.0-1.1 s. Fixed on the way:
+- `func_name` took `__declspec(noinline)`'s parenthesis for the parameter list (ai_016 0x175930: "Function
+  __declspec not found").
+- `splice` took the last `Name(` in a variant, which was a base-class call in the body
+  (`CB3HUDComponent::Init(` in hud_001 0x4F020, strikeout 0x54630: 0 of 8 spliced). It now takes the top-level
+  definition.
+- permuter_gen's `type_names` took a parameter `T (*q)[4]` for a call of a function named `T`, so `T` got no
+  typedef (render/water 0x41480, a syntax error).
+
+Still unread:
+- a `VT(...)` macro statement at file level (gameobj 0x15790);
+- camera 0x159D60 ("at end of input");
+- a template type with a value argument used as a type, `SCarSlot<0x27E0> *racers` (gameobj 0x17450).
+  permuter_gen's `_TEMPLATE_ID` only rewrites a template name followed by `(` or `:`.
+Build failures among dp variants run at 10-20%: mostly C2065, from a declaration the randomizer moved below a use,
+and C2146, from `(unsigned long long)` inside a `CONV_STACK(...)` macro argument.
+
+**A pre-existing bug the measurement found.** `B3Adapter.setup` compiled `*.nogl.cpp` stand-ins *with* `/GL`;
+harness.py compiles them without. 138 stand-ins are `.nogl`. Cameratuning 0x160080 scored 54 in the permuter
+against 4 in progress.py. The permuter now builds them as harness.py does. Any older permuter result for a TU with
+a `.nogl` stand-in was measured against the wrong build.
+
+**Near-miss candidates and turns.**
+- `--near F` (implies `--all-nonmatching`) keeps the functions whose latest known score is at most
+  `F x n_insns x 2` and that have at most `--max-insns` (400) instructions, closest first. The latest known score
+  comes from `--scores` (build/reports/scores.tsv), overridden by this permuter's own summary.csv/turns.csv.
+  `n_insns` is counted with capstone over the XBE. The factor 2 is `SCORE_UNIT`: decompdecomp's rule
+  `score <= 6% of n_insns x 100` is in asm-differ-style units, about 100 per differing instruction. Ours costs
+  1 per operand, 2 per address mapping, 3 per mnemonic and 4 per indel, so `0.06` still means "about 6% of the
+  instructions differ". At 0.06, 103 NONMATCHING functions qualify; at 0.03, 51; at 0.02, 26.
+- `--turn S --max-turns N` rotates instead of one `--time-per` slot per function. Every candidate gets S seconds,
+  then the next. There are up to N rounds, and each turn starts from the function's best.cpp body, put into the
+  current `src/<tu>.cpp`. Progress and resume are in `<out>/turns.csv`. Without `--turn`, `--near` only filters
+  and orders the old batch.
+
+**Measurement (2026-11-06).** Six near misses, 150 s each, `--jobs 2`, seed 11, `--cleanup 0 --no-tidy`, run one
+after another while another agent was building, so the machine was busy. "mix" alternated batches of 16; "mix2"
+is the final one-for-one interleave. Variants per second: own 0.56-0.75, mix 0.53-0.68, mix2 0.50-0.63. Generating
+dp variants costs nothing measurable (a batch of 16 takes about 0.1 s against about 3.5 s to compile and link one
+variant). The 0x160080 own/mix rows were re-run after the `.nogl` fix. Before it, they started from 54.
+
+| VA | TU | start | own best | mix best | mix2 best | dp built / failed (mix2) |
+|---|---|---|---|---|---|---|
+| 0x16F000 | ai/ai_014 | 1 | **0** (9 variants, 12 s, `param_to_local`) | **0** (2 variants, 3 s, dp) | **0** (2 variants, dp) | 2 / 0 |
+| 0x18EF10 | vehicle/vehicle_012 | 6 | 6 | 6 | 6 | 43 / 8 |
+| 0x160080 | camera/cameratuning | 4 | 4 | 4 | 4 | 48 / 12 |
+| 0x1A6A30 | world/trafficmodels | 7 | 7 | 7 | 7 | 42 / 4 |
+| 0x10CD10 | vehicle/crashprops | 8 | 8 | 8 | 8 | 39 / 4 |
+| 0x148520 | audio/audio_014 | 6 | 6 | 6 | 6 | 37 / 5 |
+
+- dp variants fail to build at 10-20%, against our mutators' 0-12%.
+- The tidy pass cut the dp match of 0x16F000 down to parentheses around a cast dividend. That is a new matching
+  rule: ltcg-matching.md "perm2".
+- Turn mode, `--near 0.02 --turn 30 --max-turns 1 --gen mix --jobs 2`: 26 candidates, scores 1-15. None matched
+  in one 30 s turn each. That run still alternated whole batches, so it built dp variants only. decomp-permuter read
+  24 of 26 functions. online_004 0xA76D0 failed because our own renderer breaks an `i64` literal, which is
+  pre-existing ("re-rendered body fails to build"). gameobj 0x17450 failed on a template type.
+- Three minutes per function is far too little to compare the two sources' match rates. Twelve dp batches per
+  function moved none of the five others. The comparison worth running is a full `--near 0.06 --turn 60
+  --max-turns 4` round at `--jobs 12` on an idle machine, own vs mix, counting matches.
 
 ## How it works
 

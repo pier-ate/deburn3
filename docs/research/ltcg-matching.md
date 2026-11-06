@@ -15340,3 +15340,23 @@ ESI, ours ECX/EDX) recorded by esc224/esc432; 0x160B90, 0x1A7910, 0x136610, 0xDD
    (the callee then reads through pointers, its MATCH is lost; 348/373), so the game's int-move copies of
    to/lo/hi before each SlabClip call are not reference temporaries.
 
+## perm2: a redundant parenthesis around a cast operand changes the code (2026-11-06)
+
+decomp-permuter's randomizer (`tools/permuter.py --gen mix`, docs/research/permuter.md "perm2") matched
+AIFindBestChannel 0x16F000 (ai/ai_014, score 1) on its second variant. After the tidy pass, the match differed from
+src only in parentheses and spaces. Each candidate was then built on its own with the permuter's adapter
+(build/agent_perm2/v16f_*.cpp, verify.py):
+
+| `float b = ...` in the loop | score |
+|---|---|
+| `(float)((i - lo) * 2) / (float)(hi - lo);` (src) | 1 |
+| `((float)((i - lo) * 2)) / (float)(hi - lo);` | **0** |
+| `(float)((i - lo) * 2) / ((float)(hi - lo));` | 1 |
+| `((float)((i - lo) * 2)) / ((float)(hi - lo));` | **0** |
+| src with `(float) sum` instead of `(float)sum` (whitespace only) | 1 |
+
+So VC 7.1 does not always ignore redundant parentheses: around the *dividend* cast they change the generated code.
+Whitespace does not. RULES.md already had the case of a multiply chain (`(x * g_scale) * local`, esc552). This is
+the same for a cast operand of a division. The harness diff of the score-1 build was not recorded. When a near miss is down to one or two instructions around an int-to-float
+division, try the extra parentheses before anything structural.
+

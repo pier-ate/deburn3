@@ -85,6 +85,11 @@ class Adapter:
         say("this adapter has no apply step")
         return False
 
+    def dp_header(self):
+        """Optional (perm2, --gen dp|mix): the declarations decomp-permuter must read before the function (the
+        headers the source includes, then the source without bodies); None = no decomp-permuter variants."""
+        return None
+
 
 class Options:
     def __init__(self, **kw):
@@ -107,6 +112,10 @@ class Options:
         self.restart_orig = kw.get("restart_orig", 0.5)
         # sideways acceptance: probability of accepting a strictly worse variant as the worker's current one
         self.sideways = kw.get("sideways", 0.02)
+        # variant source (perm2): "own" = our mutators only, "dp" = decomp-permuter's randomizer only (our
+        # mutators when it can't read the function), "mix" = alternate batches of dp_batch variants of each
+        self.gen = kw.get("gen", "own")
+        self.dp_batch = kw.get("dp_batch", 64)
 
 
 SYNC_EVERY = 1.0        # seconds between a worker's statistics reports to the coordinator
@@ -115,7 +124,10 @@ POOL_MAX = 16
 
 def new_delta():
     return dict(iters=0, fails=0, dups=0, rejected=0, timed=0, times={}, mut={}, fail_kinds={}, seen={},
-                equal=[], skips=0, misses=0)
+                equal=[], skips=0, misses=0, dp={})
+
+
+DP_STATS = ("batches", "variants", "unspliced", "unparsed", "empty", "errors")
 
 
 def mut_row(table, u):
@@ -197,7 +209,11 @@ class Search:
         self.history = []
         self.stop = None
         # per mutator: proposed (built), failed to build, accepted by its worker, improved the global best
-        self.mut_stats = {k: dict(proposed=0, failed=0, accepted=0, improved=0, rejected=0) for k in MUTATORS}
+        self.mut_stats = {k: dict(proposed=0, failed=0, accepted=0, improved=0, rejected=0) for k in [*MUTATORS, "dp"]}
+        self.dp = None              # (decomp-permuter dir, job template) when its variants are on (perm2)
+        self.dp_status = "off"
+        self.dp_stats = dict.fromkeys(DP_STATS, 0)
+        self.dp_pending, self.dp_gen, self.dp_empty, self.dp_batches = None, None, False, 0
         self.rejected = 0          # variants the static checks refused (never built)
         self.adapted = 0           # iteration of the last weight update
         self.fail_kinds = {}       # (mutator, first error code) -> [count, sample line]
@@ -305,6 +321,8 @@ class Search:
             tgt = self.mut_stats[u]
             for k, v in row.items():
                 tgt[k] += v
+        for k, v in d.get("dp", {}).items():
+            self.dp_stats[k] = self.dp_stats.get(k, 0) + v
         for key, (n, line) in d["fail_kinds"].items():
             fk = self.fail_kinds.setdefault(key, [0, line])
             fk[0] += n
@@ -405,6 +423,8 @@ class Search:
             self.say(f"static checks off: they reject the original body ({self.precheck_off})")
         if base_score == 0:
             return self.finish(0.0)
+        if o.gen != "own":
+            self.dp_setup(render_body(root))
         self._spawn()
         secs = 0.0
         try:
@@ -416,7 +436,7 @@ class Search:
             self.t0 = time.time()
             for w in range(o.jobs):
                 self._send(w, ("search", self.best_score, self.best_pool, self.pool_ver, list(self.wts),
-                               self.base_tokens, self.names, base_score))
+                               self.base_tokens, self.names, base_score, self.dp))
             last = time.time()
             while len(self.dead) < o.jobs and not self.stop.is_set():
                 m = self._get(0.25)
@@ -438,6 +458,42 @@ class Search:
         finally:
             self._shutdown()
         return self.finish(secs)
+
+    def dp_setup(self, body):
+        """perm2: switch decomp-permuter's variants on when it is installed and reads this function: one probe job
+        on the start body. Otherwise (silently but for a log line) our own mutators only."""
+        try:
+            import permuter_dp as dp       # tools/permuter_dp.py (on sys.path: tools/permuter.py runs from tools/)
+        except ImportError as e:
+            self.dp_status = f"unavailable ({e})"
+            return
+        d = dp.dp_dir()
+        hdr = self.ad.dp_header()
+        if d is None or hdr is None:
+            self.dp_status = "unavailable" if d is None else "no header"
+            self.say(f"dp: decomp-permuter {self.dp_status}; our own mutators only")
+            return
+        name = dp.func_name(self.func.decl)
+        if not name:
+            self.dp_status = "error: no function name in the definition"
+            self.say(f"dp: {self.dp_status}; our own mutators only")
+            return
+        cls = name.split("::")[-2] if "::" in name else ""
+        t0 = time.time()
+        job = dict(header=dp.trimmed_header(hdr, self.func.decl + "\n" + body, cls), function=name, family="base")
+        gen = dp.Generator(d)
+        try:
+            vs, err = gen.batch(dict(job, source=self.func.decl + "\n" + body, seed=1, count=4))
+        finally:
+            gen.close()
+        if vs is None:
+            self.dp_status = f"error: {err}"
+            self.say(f"dp: decomp-permuter can't read {name} ({str(err)[:200]}); our own mutators only")
+            return
+        self.dp_status = "ok"
+        self.dp = (d, job)
+        self.say(f"dp: decomp-permuter reads {name} (header {len(job['header'])} chars, probe {time.time() - t0:.1f}s); "
+                 f"variants: {self.opts.gen}")
 
     def _shutdown(self):
         for q in getattr(self, "inboxes", []):
@@ -514,7 +570,15 @@ class Search:
         res = dict(name=self.ad.name, start_score=self.start_score, best_score=self.best_score,
                    matched=self.best_score == 0, iterations=self.iters, compile_failures=self.fails,
                    duplicates=self.dups, prechecked_out=self.rejected, seconds=round(secs, 1), jobs=o.jobs, error=error,
-                   cycle={k: round(v / max(self.timed, 1), 4) for k, v in self.times.items()})
+                   cycle={k: round(v / max(self.timed, 1), 4) for k, v in self.times.items()},
+                   gen=getattr(o, "gen", "own"), dp=self.dp_status, dp_stats=self.dp_stats,
+                   dp_built=self.mut_stats["dp"]["proposed"], dp_failed=self.mut_stats["dp"]["failed"],
+                   dp_improved=self.mut_stats["dp"]["improved"])
+        if error is None and self.dp_status == "ok":
+            st = self.dp_stats
+            self.say(f"dp: {st['batches']} batches, {st['variants']} variants ({st['unspliced']} with a changed "
+                     f"signature or a helper, {st['unparsed']} unparsed), {res['dp_built']} built, {res['dp_failed']} "
+                     f"failed to build, {res['dp_improved']} improved the best")
         if error is None:
             diff = None
             try:
@@ -677,6 +741,7 @@ class Search:
         if cmd[0] == "search":
             _, self.best_score, self.best_pool, self.pool_ver, self.wts, self.base_tokens, self.names = cmd[:7]
             self.orig_score = cmd[7] if len(cmd) > 7 else None     # score of the original body (restart base)
+            self.dp = cmd[8] if len(cmd) > 8 else None              # (dir, job) for decomp-permuter variants
             fn = self._worker
         else:
             _, self.best_tree, self.best_tokens, self.best_score, self.names, self.wts = cmd
@@ -726,11 +791,27 @@ class Search:
         cur = copy.deepcopy(rng.choice(self.best_pool))
         cur_score = self.best_score
         stale = 0
+        own_left = 0 if getattr(o, "gen", "own") != "own" else -1   # own variants before the next dp batch
         while not stop.is_set():
             self._tick(wid, outq, inbox, stop)
-            cand, used = self.mutate(cur, rng)
-            if not used or len(all_tokens(cand)) > self.base_tokens * o.max_growth + 30:
-                continue
+            cand = None
+            if self.dp is not None and own_left == 0:
+                cand = self.dp_next(rng)
+                if cand is None:
+                    # batch used up: the next pass fetches another; dp off, or a batch with nothing new in it ->
+                    # our own mutators for a while
+                    own_left = o.dp_batch if self.dp is None or self.dp_empty else 0
+                    continue
+                # mix: one of ours after each dp variant. (Alternating whole batches, as decompdecomp does, left a
+                # 30-60 s turn with dp variants only: a batch of 16 takes a worker ~50 s to judge here.)
+                own_left = 1 if o.gen == "mix" else 0
+                used = ["dp"]
+            else:
+                cand, used = self.mutate(cur, rng)
+                if not used or len(all_tokens(cand)) > self.base_tokens * o.max_growth + 30:
+                    continue
+                if own_left > 0:
+                    own_left -= 1
             text = self.variant_text(cand)
             sc = self.score_text(text, wdir, used)
             if sc is None:
@@ -753,6 +834,57 @@ class Search:
             if stale > o.restart or rng.random() < 0.01:
                 cur, cur_score = self.restart_base(rng)
                 stale = 0
+
+    def dp_next(self, rng):
+        """perm2: the next decomp-permuter variant as a statement tree, or None when the current batch is used up
+        (the next call starts a new one) or decomp-permuter failed (self.dp is then None: our mutators only).
+        Batches alternate between the start body and the best pool (decompdecomp's permute: from the best alone,
+        rewrites piled on rewrites stalled one of nine near misses; taking turns matched all of them in 12 s)."""
+        import permuter_dp as dp
+        d = self.delta["dp"]
+        if self.dp_pending is None:
+            if self.dp_gen is None:
+                try:
+                    self.dp_gen = dp.Generator(self.dp[0])
+                except OSError:
+                    self.dp = None
+                    return None
+            base = self.root0 if self.dp_batches % 2 == 0 and self.root0 is not None else rng.choice(self.best_pool)
+            self.dp_batches += 1
+            job = dict(self.dp[1], source=self.func.decl + "\n" + render_body(base), seed=rng.randrange(1 << 31),
+                       count=self.opts.dp_batch)
+            vs, err = self.dp_gen.batch(job)
+            d["batches"] = d.get("batches", 0) + 1
+            if vs is None:
+                d["errors"] = d.get("errors", 0) + 1
+                self.dp_gen.close()
+                self.dp_gen = None
+                if d["errors"] >= 3 or "stopped" not in str(err):
+                    self.dp = None
+                return None
+            self.dp_empty = not vs
+            d["empty"] = d.get("empty", 0) + (not vs)
+            self.dp_pending = vs
+        name = self.dp[1]["function"]
+        while self.dp_pending:
+            v = self.dp_pending.pop(0)
+            d["variants"] = d.get("variants", 0) + 1
+            body, why = dp.splice(v, name)
+            if body is None:
+                d["unspliced"] = d.get("unspliced", 0) + 1
+                continue
+            try:
+                tree = parse_body(body)
+            except (ParseError, RecursionError, IndexError, ValueError):
+                d["unparsed"] = d.get("unparsed", 0) + 1
+                continue
+            if self.precheck and problem(tree, self.ctx, self.outer):
+                self.delta["rejected"] += 1
+                mut_row(self.delta["mut"], "dp")["rejected"] += 1
+                continue
+            return tree
+        self.dp_pending = None
+        return None
 
     def restart_base(self, rng):
         """(tree, score) a stale worker restarts from: the original body with probability opts.restart_orig

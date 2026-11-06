@@ -101,7 +101,10 @@ class B3Adapter(Adapter):
         os.makedirs(common, exist_ok=True)
         try:
             self.support = harness.build_support(common)
-            self.other_objs = [harness.compile_obj(f, FLAGS, os.path.join(common, f"case{i + 1}.obj"))
+            # *.nogl.cpp stand-ins without /GL, as harness.py builds them (perm2: built with /GL, cameratuning's
+            # 0x160080 scored 54 here against 4 in progress.py, and a variant "improved" it to 4 by luck)
+            self.other_objs = [harness.compile_obj(f, FLAGS.replace("/GL", "") if ".nogl." in os.path.basename(f)
+                                                   else FLAGS, os.path.join(common, f"case{i + 1}.obj"))
                                for i, f in enumerate(self.others)]
         except harness.BuildError as e:
             raise SystemExit(f"driver/stand-ins fail to build:\n{e}")
@@ -167,6 +170,11 @@ class B3Adapter(Adapter):
             diff = buf.getvalue() + f"{'MATCH' if ok else 'differs'}  score {sc}\n"
         return sc, {"compile": t1 - t0, "link": t2 - t1, "score": t3 - t2}, diff
 
+    def dp_header(self):
+        """perm2: the project headers the TU includes (recursively), then the TU without function bodies."""
+        import permuter_dp
+        return permuter_dp.tu_header(self.src, [os.path.join(ROOT, "include"), os.path.join(ROOT, "src"), ROOT])
+
     def apply(self, text, say):
         """Write the matching body to src/<tu>.cpp (annotation without NONMATCHING), re-check the TU with the
         harness, and restore the file if anything that matched before (or the target) doesn't match."""
@@ -218,6 +226,119 @@ def nonmatching_targets(max_size):
             if sz <= max_size:
                 out.append((sz, va, os.path.relpath(p, os.path.join(ROOT, "src"))[:-4].replace("\\", "/")))
     return sorted(out)
+
+
+def known_scores(scores_file, out):
+    """{va: latest known harness score}: scores_file (build/reports/scores.tsv, `score va size tu`, from
+    build/scoreall.py), overridden by best scores this permuter recorded in <out>/summary.csv and turns.csv."""
+    sc = {}
+    if scores_file and os.path.exists(scores_file):
+        for line in open(scores_file, encoding="utf-8"):
+            p = line.split("\t")
+            if len(p) >= 2 and p[0].strip().isdigit():
+                sc[int(p[1], 16)] = int(p[0])
+    for name in ("summary.csv", "turns.csv"):
+        path = os.path.join(out, name)
+        if os.path.exists(path):
+            for r in csv.DictReader(open(path, newline="")):
+                if (r.get("best_score") or "").strip().isdigit() and not r.get("error"):
+                    sc[int(r["va"], 16)] = min(sc.get(int(r["va"], 16), 1 << 30), int(r["best_score"]))
+    return sc
+
+
+def insn_counts(vas):
+    """{va: instruction count of the original function} (capstone over the XBE, function starts as the harness)."""
+    orig = Xbe(harness.repo_paths.orig("default.xbe"))
+    starts = harness.original_function_starts()
+    out = {}
+    for va in vas:
+        end = next((f for f in starts if f > va), None)
+        try:
+            out[va] = len(harness.func_insns(harness.orig_code(orig, va, end), va, end))
+        except Exception:  # noqa: BLE001 - an address the harness can't cut: leave it out
+            pass
+    return out
+
+
+# What one differing instruction costs in harness.score() units, roughly: operand 1, address mapping 2, mnemonic 3,
+# insert/delete 4. decompdecomp's rule `best_score <= 6% of n_insns x 100` is in its asm-differ-style units (~100 per
+# differing instruction), i.e. "about 6% of the instructions differ"; in ours that is near x n_insns x SCORE_UNIT.
+SCORE_UNIT = 2
+
+
+def near_targets(targets, near, max_insns, scores_file, out):
+    """decompdecomp's candidate rule (perm2): keep functions whose latest known score is at most `near` x n_insns x
+    SCORE_UNIT (about that fraction of the instructions differ) and that have at most max_insns instructions,
+    closest first (by score / (n_insns x SCORE_UNIT))."""
+    sc = known_scores(scores_file, out)
+    vas = [va for _, va, _ in targets if va in sc and sc[va] > 0]
+    n = insn_counts(vas)
+    keep = []
+    for sz, va, tu in targets:
+        if va in n and n[va] <= max_insns and 0 < sc[va] <= near * n[va] * SCORE_UNIT:
+            keep.append((sc[va] / (n[va] * SCORE_UNIT), sz, va, tu, sc[va], n[va]))
+    keep.sort()
+    return keep
+
+
+def turn_batch(a, opts, targets, out):
+    """--turn S --max-turns N (perm2, decompdecomp's rotation): every candidate gets a turn of S seconds, then the
+    next one; up to N rounds, each turn starting from the function's best so far (its best.cpp body put into the
+    current src/<tu>.cpp), until it matches. State and resume in <out>/turns.csv."""
+    cols = ["va", "tu", "size", "n_insns", "start_score", "best_score", "turns", "matched", "iterations",
+            "compile_failures", "seconds", "dp", "dp_built", "dp_improved", "error"]
+    path = os.path.join(out, "turns.csv")
+    rows = {}
+    if os.path.exists(path):
+        rows = {int(r["va"], 16): r for r in csv.DictReader(open(path, newline=""))}
+    for ratio, sz, va, tu, s, n in targets:
+        rows.setdefault(va, dict(va=f"{va:#x}", tu=tu, size=sz, n_insns=n, start_score=s, best_score=s, turns=0,
+                                 matched="no", iterations=0, compile_failures=0, seconds=0, error=""))
+    order = [va for _, _, va, _, _, _ in targets]
+
+    def save():
+        with open(path, "w", newline="") as f:
+            w = csv.DictWriter(f, cols, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(rows[v] for v in order + [v for v in rows if v not in order])
+
+    for rnd in range(a.max_turns):
+        todo = [va for va in order if rows[va]["matched"] != "yes" and not rows[va]["error"]
+                and int(rows[va]["turns"]) <= rnd and int(rows[va]["turns"]) < a.max_turns]
+        if not todo:
+            break
+        print(f"round {rnd + 1}/{a.max_turns}: {len(todo)} functions, {a.turn:.0f}s each")
+        for va in todo:
+            r0 = rows[va]
+            tu = r0["tu"]
+            od = outdir_for(tu, va, a.out)
+            try:
+                ad = B3Adapter(tu, va)
+                text = None
+                bp = os.path.join(od, "best.cpp")
+                if int(r0["turns"]) > 0 and os.path.exists(bp):   # carry the best body into the current TU
+                    cur = ad.source()
+                    bt = open(bp, encoding="utf-8", newline="").read()
+                    text = Func(cur, ad.anchor(cur)).with_body(Func(bt, ad.anchor(bt)).body)
+                r = Search(ad, od, opts, text=text).run()
+            except (SystemExit, ValueError) as e:
+                r = dict(error=str(e)[:200])
+            except Exception as e:  # noqa: BLE001 - one function's failure must not end the batch
+                r = dict(error=f"{type(e).__name__}: {e}"[:200])
+            first = int(r0["turns"]) == 0
+            r0["turns"] = int(r0["turns"]) + 1
+            if r.get("error"):
+                r0["error"] = r["error"]
+            if first and r.get("start_score") is not None:      # (the scores file may be stale)
+                r0["start_score"] = r0["best_score"] = r["start_score"]
+            if r.get("best_score") is not None:
+                r0["best_score"] = min(int(r0["best_score"]), int(r["best_score"]))
+            r0["matched"] = "yes" if r.get("matched") else r0["matched"]
+            for k in ("iterations", "compile_failures", "seconds", "dp_built", "dp_improved"):
+                r0[k] = round(float(r0.get(k) or 0) + float(r.get(k) or 0), 1)
+            r0["dp"] = r.get("dp", r0.get("dp", ""))
+            save()
+    print(f"{sum(r['matched'] == 'yes' for r in rows.values())}/{len(rows)} matched; {path}")
 
 
 def tidy_only(a, tu, va, opts):
@@ -295,7 +416,30 @@ def main():
     ap.add_argument("--orig", help="with --tidy: a source file whose body is the reference (default: the current "
                     "src/<tu>.cpp); 'none' = generic normalisations only")
     ap.add_argument("--list-mutations", action="store_true")
+    ap.add_argument("--gen", choices=("own", "dp", "mix"), default="mix",
+                    help="variant source (perm2): own = our mutators (tools/permuter_core), dp = decomp-permuter's "
+                         "randomizer (tools/permuter_gen.py in its venv: $B3_DECOMP_PERMUTER or decompdecomp's "
+                         "toolchain folder), mix = alternate batches of both (default); dp/mix fall back to own when "
+                         "decomp-permuter is missing or can't read the function")
+    # 16, not decompdecomp's 64: one of our variants takes ~3 s to judge (decompdecomp's well under 1 s), so a batch of
+    # 64 kept a worker on one base (start or best) for ~3 minutes
+    ap.add_argument("--dp-batch", type=int, default=16, help="variants per decomp-permuter batch (each batch from the "
+                    "start body or the best, alternately; --gen mix interleaves them one for one with ours), default 16")
+    ap.add_argument("--near", type=float, help="batch (implies --all-nonmatching): only functions whose latest known "
+                    "score <= this fraction of n_insns x 2 (2 ~ one differing instruction in harness.score units; "
+                    "decompdecomp: 0.06 of n_insns x 100 in its units), closest first; scores from "
+                    "--scores, overridden by this permuter's summary.csv/turns.csv")
+    ap.add_argument("--max-insns", type=int, default=400, help="with --near: largest function in instructions (400)")
+    ap.add_argument("--scores", default=os.path.join(ROOT, "build", "reports", "scores.tsv"),
+                    help="with --near: score file (build/scoreall.py's scores.tsv)")
+    ap.add_argument("--turn", type=float, help="batch: rotate in turns of this many seconds per function (decompdecomp: "
+                    "60) instead of one --time-per slot; each turn continues from the function's best.cpp")
+    ap.add_argument("--max-turns", type=int, default=4, help="with --turn: rounds over the candidates (4)")
     a = ap.parse_args()
+    if a.near is not None:
+        a.all_nonmatching = True
+        if a.max_size == "0x200" and "--max-size" not in sys.argv:
+            a.max_size = "0x10000"         # --max-insns limits instead
     if a.priority == "below" and os.name == "nt":
         # Before this, a permuter running beside an agent round averaged 2.6 variants/s over 506 runs (12.5 s
         # cycles) against 16/s alone, and slowed the agents' harness runs just as much.
@@ -309,18 +453,32 @@ def main():
     opts = Options(time=a.time_per if a.all_nonmatching else a.time, iters=a.iters, jobs=a.jobs, seed=a.seed,
                    restart=a.restart, weights=a.weights, report_every=a.report_every, apply=a.apply,
                    cleanup=a.cleanup, precheck=not a.no_precheck, adapt=not a.no_adapt, tidy=not a.no_tidy,
-                   restart_orig=a.restart_orig, sideways=a.sideways)
+                   restart_orig=a.restart_orig, sideways=a.sideways, gen=a.gen, dp_batch=a.dp_batch)
     if a.all_nonmatching:
         targets = nonmatching_targets(int(a.max_size, 0))
         if a.vas_file:                  # only these VAs, in the file's order (e.g. a near-miss ranking)
             order = [int(t, 16) for line in open(a.vas_file) for t in line.split() if re.fullmatch(r"0x[0-9a-fA-F]+", t)]
             byva = {va: (sz, va, tu) for sz, va, tu in targets}
             targets = [byva[va] for va in dict.fromkeys(order) if va in byva]
-        print(f"{len(targets)} NONMATCHING functions <= {a.max_size}, {a.time_per:.0f}s each")
         out = a.out or OUT
         os.makedirs(out, exist_ok=True)
+        if a.near is not None or a.turn:
+            near = near_targets(targets, a.near if a.near is not None else 1e9, a.max_insns, a.scores, out)
+            if a.vas_file:              # keep the file's order
+                pos = {va: i for i, (_, va, _) in enumerate(targets)}
+                near.sort(key=lambda t: pos[t[2]])
+            print(f"{len(near)} NONMATCHING functions" + (f" with score <= {a.near:g} x n_insns x {SCORE_UNIT}" if a.near else "")
+                  + f", <= {a.max_insns} instructions")
+            for ratio, sz, va, tu, s, n in near[:40]:
+                print(f"  {va:#8x} {tu:40} score {s:4} / {n} insns ({ratio * 100:.2f}%)")
+            if a.turn:
+                opts.time = a.turn
+                turn_batch(a, opts, near, out)
+                return
+            targets = [(sz, va, tu) for _, sz, va, tu, _, _ in near]
+        print(f"{len(targets)} NONMATCHING functions <= {a.max_size}, {a.time_per:.0f}s each")
         cols = ["va", "tu", "size", "start_score", "best_score", "matched", "iterations", "compile_failures",
-                "seconds", "error"]
+                "seconds", "error", "dp", "dp_built", "dp_improved"]
         rows = []
         summ = os.path.join(out, "summary.csv")
         if os.path.exists(summ):        # resume: keep finished rows, skip their functions
