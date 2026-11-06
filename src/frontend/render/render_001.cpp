@@ -3,13 +3,13 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
 
-// FUNCTION: 0x000f2140  (NONMATCHING: esc334 tried glyph copy before the m_28 store (51), copy-construct, a pointer to the table entry, named inv/pos temporaries (46); stack-slot layout only. The game puts the glyph copy at esp+8 and the 1/size temporary at esp+0x10 (the harness swaps them) and computes 1/size.x before loading size.y; convention and stores match; esc46 tried: glyph declared before the m_28 store, glyph = assignment, invSize per component, named inv temp)
+// FUNCTION: 0x000f2140  (NONMATCHING: esc528 46 -> 16: `m_28 = id` written after the invSize store gives the game's glyph slots ([esp+8]) and temp slots; left: the game schedules the m_28 store right after the two glyph loads, ours between the invSize.x/.y stores; tried esc528: m_28 between glyph and invSize (51), at the end (worse), after pos/colour, invSize per component, inv temp, CVec2(1,1)/glyph (same), glyph decl+assign; esc334 tried glyph copy before the m_28 store (51), copy-construct, a pointer to the table entry, named inv/pos temporaries (46); stack-slot layout only. The game puts the glyph copy at esp+8 and the 1/size temporary at esp+0x10 (the harness swaps them) and computes 1/size.x before loading size.y; convention and stores match; esc46 tried: glyph declared before the m_28 store, glyph = assignment, invSize per component, named inv temp)
 // 7 callers (0xD406E ... 0xD45CD).
 void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
 {
-    m_28 = id;
     CVec2 glyph = g_feButtonSizes[id];
     invSize = CVec2(1.0f / glyph.x, 1.0f / glyph.y);
+    m_28 = id;
     pos = *anchor - *pivot * glyph;
     size = glyph;
     colour = g_feWhite;

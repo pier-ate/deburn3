@@ -219,7 +219,12 @@ extern float g_fe_571BAC;               // 0x00571BAC
 // whose colour fades and the label.
 struct SGoalBand { CFeSpriteDef *icon, *bar, *label; };
 
-// FUNCTION: 0x000ea220 ?Slot0@C_vt_003AB520@@UAEXH@Z (NONMATCHING best score 52)
+// FUNCTION: 0x000ea220 ?Slot0@C_vt_003AB520@@UAEXH@Z (NONMATCHING best score 32)
+// esc528 (52 -> 32): the frame time read into a `dt` local before t (the game adds [ebp+8] as a memory operand to a
+// copy of t: 52 -> 35); the two limits in `lo`/`hi` locals loaded where the game loads them (35 -> 32). Left: t in
+// XMM4 / hi in XMM3 (ours swapped), the al/edi load order before FindGoalSlot, the outro angle (the game multiplies
+// nt in place by g, 180, k; ours copies g into XMM1 first). Tried esc528: hi declared before the test, no lo local,
+// `nt < g_fe_571ADC`, outro angle as g*nt / split / re-read of +0x100, t declared after sel (all same or worse).
 // esc410 (145 -> 52): the bar colour stores index the sprite pointers from `this` (`lea edx,[ebx+ebx*2+0x21];
 // mov eax,[esi+edx*4]`: the 0x84 displacement folded into the index, which a struct/array access off a
 // this+0x80 base never produces) 145 -> 110; `char cur` (the game tests `cl` and compares `movsx edi,cl`)
@@ -255,22 +260,25 @@ void C_vt_003AB520::Slot0(int arg)
     case 5: {
         if (0.0f > Raw<float>(0x100))
             break;
+        float dt = *(float *)&arg;
         float t = Raw<float>(0x100);
         char sel = Raw<char>(0x10D);
         float nt = t;
-        nt += *(float *)&arg;
+        nt += dt;
         float f = 0.0f;
         Raw<float>(0x100) = nt;
         SGoalBand *bands = &Raw<SGoalBand>(0x80);
         if (sel >= 0) {
             int band = sel % 5;
-            if (!(g_fe_571B78 > nt)) {
-                if (g_fe_571B7C > nt) {
-                    float angle = (nt - g_fe_571B78) * g_fe_571B00 * 720.0f * g_k3A1248;
+            float lo = g_fe_571B78;
+            if (!(lo > nt)) {
+                float hi = g_fe_571B7C;
+                if (hi > nt) {
+                    float angle = (nt - lo) * g_fe_571B00 * 720.0f * g_k3A1248;
                     f = (1.0f - Cos(angle)) * 0.5f;
                     ((CFeSpriteDef **)this)[band * 3 + 0x21]->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
                 } else {
-                    if (g_fe_571B7C >= t)
+                    if (hi >= t)
                         g_sfx.Func_142480();
                     Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<char>(0x10D), g_fe_4A1D44, Raw<int>(0x64));
                     CFeImageCtx *img = (CFeImageCtx *)((char *)bands[band].icon + 0x20);

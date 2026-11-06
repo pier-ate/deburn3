@@ -14272,3 +14272,33 @@ Negatives (no change, recorded so nobody repeats them):
 - `-inlT56 -inlfcsw20` (esc525) on world_013, sparks, audio_014, AB4E0, AC044, AB500: no change; AB5B8 0xC24E0
   47 -> 201 (not applied).
 
+## esc528: where a parameter's last use sits decides slots; float params read before the value they join (2026-11-06)
+
+Ten near-misses (46-52), three moved, none matched. Each lever was one statement moved; the levers in step 1 of the
+batch brief (stand-ins, conventions) had nothing to give: every target's conv verdict was "conventions agree".
+
+- **A register param's last use moves the frame.** SetupButton 0xF2140 (this=EAX, id=ECX): `m_28 = id;` as the
+  first statement keeps id's last use at the top, ECX is free at once and the glyph copy (`CVec2 glyph =
+  g_feButtonSizes[id]`) and the 1/size temporaries take other slots than the game's. Writing the store after
+  `invSize = ..` gives the game's frame (glyph at [esp+8], temps at +0x10/+0x14): 46 -> 16. The scheduler still puts
+  our store between the two invSize stores where the game has it right after the glyph loads; with the store between
+  the glyph read and invSize the slots go wrong again (51). So when the slots of a small setter's copy temps are the
+  difference, move the stores of register params down before touching declarations.
+- **A float read through a param's address joins as a memory operand only if it is read first.** Slot0 0xEA220:
+  `nt = t; nt += *(float *)&arg;` built `movss xmm0,[arg]; addss xmm0,xmm2`; with `float dt = *(float *)&arg;`
+  declared before `t`, ours builds the game's `movaps xmm0,xmm4; addss xmm0,[ebp+8]` (52 -> 35). Two global
+  limits read into block locals where the game first loads them (`float lo = g_571B78; if (!(lo > nt)) { float hi
+  = g_571B7C; ..`) gave XMM2 for lo as in the game (35 -> 32); hi/t are still swapped (XMM3/XMM4).
+- Draw2DFlatRects 0x1C75C0: the second corner's colour store after its pos store (the game's order), 52 -> 44.
+
+Negatives (no change; scores from tryfn, line counts from variants.py are only a guide, variant blocks that
+all print the same count were the same code):
+- StepSectionLoad 0x1A3AE0 (50): section/stage byte locals before rec (72), switch on m_stage with `m_stage++` in
+  case 1 (52), section+1 stores, no cast in case 7, data local in case 7, stage store order (same counts).
+- CFlowRay::Reach 0x164DB0 (51): d1 -= / LengthSq(d3) / d3 copy then -= / dir*t local / dir->Dot(d1): all one code.
+- ClipPolyPlane 0x1B0C80 (51): i/out/s declaration orders, out or s set in the for-init, `*(src + i)`: same or worse.
+- Activate 0x7BE00 (52): `&m_list` / `m_items` as locals anywhere, list written through the local: all one code.
+- Slot0 0xEA220 outro angle: `g * nt`, split product, a re-read of +0x100 (CSE'd), `nt < g_571ADC`: same.
+- SetupButton 0xF2140: invSize per component (27 lines), a CVec2 inv temp, CVec2(1,1)/glyph (same code).
+- 0x3A840, 0x1F450, 0x79590: not attempted (notes record tens of tries on regalloc ties).
+
