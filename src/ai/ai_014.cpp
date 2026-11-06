@@ -1204,7 +1204,8 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *
     }
 }
 
-// FUNCTION: 0x0016f000 (NONMATCHING esc556: 226 -> 1 by the hoisted-constant register order (game xmm4=0.2,
+// FUNCTION: 0x0016f000 (perm2 MATCH: the permuter's extra parentheses around b's first cast, `((float)((i - lo) * 2))`,
+// gave the game's `lea ebp,[ecx+eax]`. Before: esc556: 226 -> 1 by the hoisted-constant register order (game xmm4=0.2,
 // xmm5=8/255, xmm6=1/128 = w and w*=k written before a): w, w *= k, a, b; the frame now matches too. Left: one
 // operand order, `lea ebp,[ecx+eax]` (game) vs `[eax+ecx]` for i+1 in the second unrolled copy; tried esc556:
 // a = i/128.0f, i declared outside the loop, a hi-3 end local (all 1). Older: esc451: 563 -> 226 by the game's statement order in the loop: the five-byte
@@ -1235,7 +1236,7 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
         float w = (float)sum * 0.2f;
         w *= 8.0f / 255.0f;
         float a = (float)i * (1.0f / 128.0f);
-        float b = (float)((i - lo) * 2) / (float)(hi - lo);
+        float b = ((float)((i - lo) * 2)) / (float)(hi - lo);
         if (a > 1.0f)
             a = 2.0f - a;
         if (b > 1.0f)
