@@ -38,7 +38,7 @@ void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
 int g_ai3F72C4 = -1, g_ai3F72C8 = -1, g_ai3F72CC = -1, g_ai3F72D0 = -1, g_ai3F72D4 = -1;
 
 // 0x59840 (hud_013, matching): leaf, this=EAX, result XMM0.
-float CPlayerCar::GetSpeed() const { return speed; }
+extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const { return speed; }
 
 // 0x175190: five stack args, ret 0x14; holds an aligned object in the original (ALIGN_NEED), so StepSeg is
 // in alignment mode and keeps this=ESI, node=EDI.

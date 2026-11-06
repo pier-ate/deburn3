@@ -1578,7 +1578,8 @@ static __forceinline bool SameSign(float a, float b)
 #pragma inline_depth(0)
 // FUNCTION: 0x001205e0
 // esc180: the add-then-call layout needs the bool flag, the one-slot sign round trip the in-memory union.
-void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
+// esc519: `extern inline` (esc514/esc516): 0x1121F0 spills XMM values across both its calls (a COMDAT).
+extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
 {
     CONV_STACK_ASM(point);
     const CCarSpinView *v = (const CCarSpinView *)this;

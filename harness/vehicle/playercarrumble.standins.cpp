@@ -359,13 +359,14 @@ bool CGearbox::Init(CCarView *owner)
 }
 
 // 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4 (as the surfaces stand-in).
+// esc519: a COMDAT in the game (esc516: callers spill XMM across it), `extern inline` like src.
 static CVec4 g_velAtSrc;
-CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
+extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
     CONV_STACK(p);
     CVec4 out;
     out.v = _mm_add_ps(_mm_mul_ps(p->v, g_velAtSrc.v), *(const __m128 *)((const char *)this + 0xB0));
-    CLOB_XMM3(); CLOB_XMM4();   // esc346: the game's body writes XMM0-4 (tools/xmmclobber.py)
+    CLOB_XMM3(); CLOB_XMM4();   // esc346: the game's body writes XMM0-4; esc519: still needed with the COMDAT (0x11AEF0 392 -> 400 without)
     return out;
 }
 

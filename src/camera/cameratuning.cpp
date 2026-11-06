@@ -1523,7 +1523,8 @@ bool ShotAllowed2(CShotPick2 *p, float *range)
 }
 
 // FUNCTION: 0x001622c0
-CVec4 TransformVec4(const CMatrix *m, const float *v)
+// esc519: `extern inline` (esc514/esc516): 0x1C09E0 spills XMM values across both its calls (a COMDAT).
+extern inline __declspec(noinline) CVec4 TransformVec4(const CMatrix *m, const float *v)
 {
     __m128 r0 = m->row[0].v, r1 = m->row[1].v, r2 = m->row[2].v, r3 = m->row[3].v;
     float x = v[0], y = v[1], z = v[2], w = v[3];

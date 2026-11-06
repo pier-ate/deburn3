@@ -14,7 +14,8 @@ volatile int g_g010Sink;
 struct CPromptTextView;
 // 0x48680 stand-in (PromptDrawA). esc497: the angle is named in asm so it stays on the stack as in the game
 // (`fld [ebp+8]`; the old opaque stand-in never read it, so LTCG dropped the push at the call site).
-CVec4 SinCosVec(float angle)
+// esc519: a COMDAT like SinCosVec2 (esc516): `extern inline __declspec(noinline)`.
+extern inline __declspec(noinline) CVec4 SinCosVec(float angle)
 {
     CVec4 r;
     float s;

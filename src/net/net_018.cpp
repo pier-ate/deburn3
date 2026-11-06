@@ -4,7 +4,8 @@
 #include "core/maths.h"
 
 // FUNCTION: 0x000FEFD0
-float ACosDeg(float c)
+// esc519: `extern inline` (esc514/esc516): 0x118410 and 0x12A210 spill XMM values across it (a COMDAT).
+extern inline __declspec(noinline) float ACosDeg(float c)
 {
     return (PI / 2 - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
 }

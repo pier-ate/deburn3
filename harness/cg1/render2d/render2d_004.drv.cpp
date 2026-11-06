@@ -121,7 +121,7 @@ static __forceinline CVec4 ScaleRow(const CVec4 &r, const float &s)
     o.v = _mm_mul_ps(r.v, _mm_load1_ps(&s));
     return o;
 }
-CVec4 TransformVec4(const CMatrix *m, const float *v)
+extern inline __declspec(noinline) CVec4 TransformVec4(const CMatrix *m, const float *v)   // esc519: COMDAT
 {
     __m128 r0 = m->row[0].v, r1 = m->row[1].v, r2 = m->row[2].v, r3 = m->row[3].v;
     float x = v[0], y = v[1], z = v[2], w = v[3];

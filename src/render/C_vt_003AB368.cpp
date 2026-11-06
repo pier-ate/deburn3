@@ -31,8 +31,8 @@ extern float g_bf460;  // 0x0054F460
 
 // FUNCTION: 0x00048680
 // sin and cos of an angle in x and y (z and w are left unset). Called from 0x4CCCC and the HUD
-// (0x5AD53).
-CVec4 SinCosVec(float angle)
+// (0x5AD53). esc519: `extern inline` like SinCosVec2 (0x4C390 spills an XMM value across it).
+extern inline __declspec(noinline) CVec4 SinCosVec(float angle)
 {
     CVec4 r;
     r.x = Sin(angle);

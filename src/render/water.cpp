@@ -311,7 +311,8 @@ bool __stdcall LoadWaterTextures(CTexture **out)
 // the six off-diagonal elements) and the translation becomes the negated, transposed-rotated one.
 // HAND-ASM: 0x40AFE reloads `lea edi,[esp+0x20]` right after the rep movsd that left EDI past the
 // copy, and moves floats through EAX/ECX pairs; the compiler would reuse the copy's registers.
-void __stdcall NormaliseLook(CMatrix *m)
+// esc519: `extern inline` (esc514): its callers spill XMM values across it (spillscan 3 of 40, 0 kept): a COMDAT.
+extern inline void __stdcall NormaliseLook(CMatrix *m)
 {
 #if defined(_M_IX86)
     CMatrix t = *m;

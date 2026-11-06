@@ -12,7 +12,8 @@ static float kHud013_8c = 168.0f;
 static float kHud013_90 = 27.0f;
 
 // FUNCTION: 0x00059840
-float CPlayerCar::GetSpeed() const
+// esc519 test: `extern inline` (0x16C4B0 spills an XMM value across it).
+extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const
 {
     return speed;
 }

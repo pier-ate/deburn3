@@ -449,7 +449,8 @@ void CAIPlanner::UpdateDriftFlag()
 
 // FUNCTION: 0x00178250
 // (formerly not matching: formerly not matching: 4-line schedule diff, original loads the last CVec4 dword (mov edx,[edx+0xc]) before push edi, ours after; tried: seg-first, node temp, float temp; permuter candidate)
-float CAIPlanner::DistanceToCarSegFwd()
+// esc519: `extern inline` (esc514/esc516): 0x1712E0 and 0x178100 spill XMM values across it (a COMDAT).
+extern inline __declspec(noinline) float CAIPlanner::DistanceToCarSegFwd()
 {
     char *car = *(char **)((char *)m_driver + 0x2440);
     CVec4 pos = *(CVec4 *)(*(char **)(car + 0x204) + 0x30);
@@ -1692,7 +1693,8 @@ void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *o
 // FUNCTION: 0x00175930 (NONMATCHING esc210 15 -> 7: g_pickupState[4] re-read per use (no pts local) gives the game's a=AX and late base load; left: f lives in XMM4/dot-f in XMM3, ours swapped (pure tie); tried (esc210): 2.0f*f, f+f, f-f, num/den/len/f2 locals, r /= den, f copy, -f + dot, a/b locals (22), l re-read (31); earlier: compare order, dot -= f, named rel CVec4, forceinline helpers; suspect: dot through CVec4::Dot inlined (cannot under inline_depth 0); best score 7)
 // How far `pos` is along link `node`'s flat direction, between `f` from either end, as a
 // fraction of the usable length (0.5 for a degenerate link). this=EDI is a lane view.
-float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
+// esc519: `extern inline` (esc514/esc516): 0x178E10 spills XMM values across both its calls (a COMDAT).
+extern inline __declspec(noinline) float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
 {
     CAILaneView *v = (CAILaneView *)this;
     const CAILaneLink *l = v->m_links->m_links + node;

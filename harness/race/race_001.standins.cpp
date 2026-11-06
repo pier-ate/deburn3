@@ -148,7 +148,7 @@ void CCamCtl::Select(CShotSubject *s)
 // 0x40AE0 NormaliseLook: matrix on the stack, ret 4.
 // esc186: the real leaf body plus asm clobbers of XMM3-7 (score-neutral against the old g_fp stand-in); the real
 // body alone cost 0x166790 375->399, an asm-clobber stand-in without the copy 0x165750/0x165840 8->16.
-#define NORMALISELOOK_XMM_CLOBBER
+// esc519: test without the asm clobbers (the real body is `extern inline` now: a COMDAT, clobber-all).
 #include "render/normaliselook_real.h"
 
 static void __fastcall FSinkFS(int a, int b) { g_sink2 = a; g_sink2 = b; }

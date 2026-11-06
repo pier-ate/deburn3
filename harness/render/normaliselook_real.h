@@ -4,7 +4,8 @@
 #pragma once
 #include "core/matrix.h"
 
-void __stdcall NormaliseLook(CMatrix *m)
+// esc519: `extern inline` as in src (a COMDAT: callers spill XMM across it).
+extern inline void __stdcall NormaliseLook(CMatrix *m)
 {
     CMatrix t = *m;
     __asm {

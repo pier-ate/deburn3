@@ -13946,3 +13946,39 @@ symcalls.py: what a symbol calls in every existing harness build; memlab*.cpp: t
   the forwarded-store signature; left alone. CMatrix::Rotation 0x11900 and CRGBA::Set 0x11F10 rows are themselves
   COMDAT copies (src/core/vec4.cpp holds only HEADER_INLINE markers), not real bodies.
 
+## esc519: spillscan rows applied; where the COMDAT form helps and where it can't (2026-11-06)
+
+Report build/reports/esc519.txt; scratch build/agent_esc519/ (spill2.tsv = `spillscan.py --min 2`, spill1.tsv =
+`--min 1`); scores build/agent_esc496/e519_*.json (`ms.py`, `harness.py --score all` per TU).
+
+- **The lever only reaches callers whose harness sees a real (or leaf) body.** A stand-in that already ends in an
+  opaque call (`g_fp()`, `g_clob(n)`, `g_tFp()`) is clobber-all for its callers, so making the src owner `extern inline`
+  changes nothing in TUs that use such a stand-in: ApplyImpulseCapped 0x1205E0 (2 spills, all in surfaces, stand-in
+  opaque), DistanceToCarSegFwd 0x178250 (C_vt_003B1204 stand-in opaque), NormaliseLook in the opaque-stand-in TUs.
+  Before acting on a row, list the spilling callers' TUs and look at what their harness defines for the callee.
+- **Applied (kept; `extern inline` in the owner, `extern inline __declspec(noinline)` for small bodies / stand-ins):**
+  VelocityAt stand-in in playercarrumble (esc516 merge item): 0x11FFA0 27 -> MATCH, 0x123FD0 1119 -> 1105.
+  NormaliseLook 0x40AE0 (water.cpp + harness/render/normaliselook_real.h): water 0x40CF0 216 -> 159, six includer TUs
+  unchanged; race_001's NORMALISELOOK_XMM_CLOBBER asm clobbers are no longer needed (0 change without them).
+  FindListener stand-in (audio_014, LEAF_CLOBBER -> COMDAT): 0x1481A0 19 -> 6. TransformVec4 0x1622C0 (cameratuning
+  + render2d_004's copy): 0x1C09E0 13 -> MATCH. ApplyForce 0x106500 (vehicle_002): 0x109EA0 187 -> 176, 0x123FD0
+  1105 -> 1088, 0x1073E0 143 -> 132. TorqueAt 0x106590 (same module, 1 spill): 0x1073E0 132 -> 124, 0x11D460 2577 ->
+  2565; it needs `extern inline __declspec(noinline)`: as plain `extern inline` it was expanded into ApplyImpulse
+  0x1064B0 (the HEADER_INLINE copy in the same file, which the game has calling 0x106590), MATCH -> 103. ACosDeg 0xFEFD0 (net_018): 0x12A210 385 -> 353. GetSpeed 0x59840 (hud_013 + ai_014's stand-in, 1 spill of
+  6 sites): 0x16C4B0 909 -> 836. SinCosVec 0x48680 (sibling of esc516's SinCosVec2; 1 spill of 2): 0x4C390 987 -> 973,
+  game_010 0x5AC20 837 -> 813. Neutral, kept for the spill evidence: CRoadSeg::Distance 0x175930,
+  DistanceToCarSegFwd, ApplyImpulseCapped.
+- **One spill can be enough** (GetSpeed, SinCosVec, TorqueAt above), but four single-spill rows were exactly neutral and
+  were reverted: CB3HUD::PivotPos 0x53C90, CarGapAhead 0x1717B0, CStreak::AddSegment's corona copy 0x35C00, LookAt
+  0x11A720; and PartFx MovePartClamped 0x129340 / AxisAngleBetween 0x12D310 / Func_129FF0 (physics_002, 0 change).
+- **`extern inline` can change the function itself.** Orthonormalise 0xFF270 (1 spill; whole body under
+  inline_depth(0), calls the Normalise COMDAT) lost its own MATCH as `extern inline` (0 -> 52): reverted. Score the
+  owner's own row, not only the callers.
+- **Don't replace an opaque memory-writing stand-in by the real body as a COMDAT.** surfaces' ApplyForce stand-in
+  (ALIGN_NEED + g_clob) replaced by the vehicle_002 body as `extern inline __declspec(noinline)`: 0x113960 311 -> 389,
+  0x115130 604 -> 687 (reverted). C_vt_003B1188.wheels' real TorqueAt copy as a COMDAT: 0x125E20 334 -> 336
+  (reverted; the src change alone is the gain).
+- **A COMDAT stand-in's own XMM writes can still matter.** Dropping VelocityAt's CLOB_XMM3/CLOB_XMM4 from the
+  playercarrumble COMDAT stand-in cost 0x11AEF0 392 -> 400, although the caller should treat the call as clobber-all:
+  kept the clobbers. Open: which part of the callee summary LTCG still uses for COMDAT callers.
+

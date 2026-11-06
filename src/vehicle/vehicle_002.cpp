@@ -7,7 +7,8 @@ HEADER_INLINE(void CCarEntity::ApplyImpulse(const CVec4 &impulse, const CVec4 &p
 
 // FUNCTION: 0x00106500
 // this in EAX, force in ECX, point on the stack (ret 4).
-void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
+// esc519: `extern inline` (esc514/esc516): callers spill XMM values across it (spillscan 4 of 10, 0 kept).
+extern inline void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
 {
     m_force = Vec4Add(m_force, force);
     CVec4 t = Vec4Cross(Vec4Sub(point, GetPosition()), force);
@@ -16,7 +17,9 @@ void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
 
 // FUNCTION: 0x00106590
 // this in EAX; return slot, point and force on the stack (ret 0xC).
-void CCarEntity::TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) const
+// esc519: `extern inline` like ApplyForce (0x125E20 spills XMM values across it).
+// noinline: ApplyImpulse 0x1064B0 calls it out of line (plain `extern inline` expanded it there).
+extern inline __declspec(noinline) void CCarEntity::TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) const
 {
     out = Vec4Cross(Vec4Sub(point, GetPosition()), force);
 }
