@@ -13826,3 +13826,47 @@ IntToWStr calls; T56 thresholds).
   with every caller elsewhere = `extern inline` in the owning .cpp. 0 of N with the copy at the start of the first
   calling module = a header inline (HEADER_INLINE).
 
+## esc515: stand-in `this` copied from EAX; callees of COMDAT copies are memory-opaque (2026-11-06)
+
+Report build/reports/esc515.txt; scratch build/agent_esc515/ (mkvar.py: builds a variants.py file from `@@ old` /
+`@@ new` replacements of the current function body; cmp.py: per-function compare of build/progress.json against the
+copy taken at the start). Seven near misses: 1 MATCH (0x674A0), 0x15BEF0 46 -> 6, 0x7B970 33 -> 32, 0 MATCH lost.
+
+- **A stand-in whose game copy receives `this` in EAX and copies it to a callee-saved register.** R3: a callee-saved
+  param arrives directly only if the function never writes that register. 0x82FC0 (C_vt_003AC0D0::Func_82FC0, game
+  `mov edi,eax` at entry) ends with `mov edi,0x5509AC; call 0xD3AF0` (Refresh, this=EDI): EDI is written, so `this`
+  can't arrive there. The C_vt_003AC148 stand-in (this used after one opaque call) took ESI directly; a call-first
+  body, a CVec4 local and a local live across the calls had all kept ESI (esc513). Ending it with a call to a noinline
+  callee whose param lands in EDI (`FoEdiCallee(&g_foThing)`: one extra local live across its clobber call takes ESI,
+  the pointer EDI, as esc77's Refresh stand-in) gives conv SAME and FlowOptionsResult 0x674A0 15 -> MATCH. Same lever,
+  R3f flavour: ApplyProfile 0x1BE60 (game `mov esi,eax`, later `mov edi,esi; call 0x1CE70`) as a stand-in in
+  harness/frontend/widgets/C_vt_003AB538.callees.cpp took record in ESI; passing record to a noinline EDI callee gives
+  regs[eax] (conv SAME; 0xD2020 1321 -> 1318, a draft). Read the game body's later writes of the register before
+  giving the stand-in more locals.
+- **Callers of a function that calls a COMDAT copy reload memory after the call.** Retarget 0x15BEF0 stores
+  `cam->m_68 = slot` before `qp->ToMatrix()` (0x13E50) and the game reloads m_68 after the call; ours forwarded slot
+  in EBX into the `to` index. players.app001.cpp linked the real app_001 ToMatrix, whose CQuat::ToMatrix is expanded
+  or a visible COMDAT, so LTCG knew the call writes only its return slot. In the game 0x13E50 calls 0x13D10 (the
+  out-of-line copy of the header inline CQuat::ToMatrix), and esc31/esc512's COMDAT opacity extends to memory: the
+  callers can't forward stores across it. The harness copy now routes the product through
+  `static __declspec(noinline) CMatrix QuatMatrixOpaque(const CQuat *)` with ASM_OPAQUE(): 46 -> 6 (Setup 0x15BD10 8
+  and V04 0x15C130 unchanged or better). Signature: the game re-reads a field it stored just before a call to a
+  function whose real body is in the harness; check whether that callee (transitively) calls a COMDAT copy
+  (0x116A0, 0x116E0, 0x11640, 0x13CA0, 0x13C60, 0x13D10, 0x11B10 ...).
+- **Real callee bodies for a register-param callee (0x7B970).** AnyComboHeld 0x17B70 (game this=EDX, forwarded to
+  GetPads 0x17BB0) as a sink stand-in had EAX; including src/game/game_002.cpp (all MATCH there) in the screens_015
+  driver with a CPad::IsComboHeld leaf stand-in gives conv SAME (33 -> 32; esc359 had tried the same when the score
+  was 104 and called it neutral). The rest of 0x7B970: the game stores each menu item's two flag bytes in source
+  order (items 0/1 highlight first, 2-7 enabled first) as if the flag slots could alias the item stores, ours always
+  stores `enabled` first; a forceinline `bool *` setter, a `bool en[8]` array (45) and `last` as an if/else (159) did
+  not change it.
+- **Ties recorded (nothing moved):** FlushLink 0x1A6A30 (7): `(link + node->m_110)[0]`, `link[node->m_110]`, an
+  explicit byte-offset induction variable, a for loop and `i[sch->events]` all build the identical code (the
+  base/index order of `[eax+ecx+0x110]` and the add order of events + off). CB3HUDCrashStyle::Update 0x4F220 (14): the
+  game adds `grow.x + [m_size.x]` (memory form) but `m_size.y + grow.y` (register); pos temp first (30), size local,
+  `*&m_size` (both 14 lines), off local (25), m_size + grow (10 lines), a base copy (33). AddParticle 0x3C0D0 (16): spin
+  as a struct copy (23), size local, `time += 4` and a colour pointer local (16) all leave the spin.z store below the
+  size/time stores. CSparkPool::Add 0x43FC0 (49): loading pos.y once (a forceinline Land(d, x, y, z, h, b, t, g)
+  helper, or a `py` local as esc499 tried) gives the game's height=XMM5 but swaps the GP homes (pos EBX direct,
+  vel EAX -> ESI; game pos EAX -> ESI, vel EDI): 109; ly/half statement orders 49-52.
+

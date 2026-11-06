@@ -35,7 +35,11 @@ static void (*volatile g_clob)();
 void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[4] = data[8]; g_clob(); }
 // 0x17B70 CInput::AnyComboHeld: this=EDX.
 // esc359: the real body (game_002.cpp) over leaf GetPads / IsComboHeld stand-ins was neutral (104): not kept.
-bool CInput::AnyComboHeld() { g_feSink[8] = (int)this; g_clob(); return g_feSink[9] != 0; }
+// esc515: the real AnyComboHeld + GetPads bodies (game_002.cpp, MATCH there) over an IsComboHeld stand-in that
+// reads through this (ECX) and writes the game's XMM0-3/EDX set.
+#include "../../../src/game/game_002.cpp"
+MATCH_VOLATILE float g_timeNow;         // 0x004AE200 (timer TU; game_002's inline pad helpers read it)
+bool CPad::IsComboHeld() { ASM_OPAQUE(); g_feSink[10] = (int)this; return g_feSink[11] != 0; }
 
 // 0xF0EA0: this ESI, flag CL, eight stack arguments.
 // esc366: the nine-argument overload (b1C on the stack before width, flag in CL; screens_010's form): the call

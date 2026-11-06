@@ -1936,7 +1936,7 @@ void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
     }
 }
 
-// FUNCTION: 0x001a6a30 (NONMATCHING esc505 101 -> 7: the mask reads the type through a SECOND access path (`sch->events[i].type`, so VC does not CSE it with c0's load: the game's `cmp byte [esi+0x18],4` + `movzx edi,byte [esi+0x18]`), c0 = ev->type first, and the ParamAt stand-in clobbers EAX like the game's body; left: `events + off` operand order in the add (game edx=off, esi=events) and `[eax+ecx+0x110]` vs ours `[ecx+eax+0x110]`; tried esc505: `sch->events + i`, swapped access paths, mask statement first, for loop, a `done` pointer and a raw-address store for m_110 (all 7))
+// FUNCTION: 0x001a6a30 (NONMATCHING esc505 101 -> 7: the mask reads the type through a SECOND access path (`sch->events[i].type`, so VC does not CSE it with c0's load: the game's `cmp byte [esi+0x18],4` + `movzx edi,byte [esi+0x18]`), c0 = ev->type first, and the ParamAt stand-in clobbers EAX like the game's body; left: `events + off` operand order in the add (game edx=off, esi=events) and `[eax+ecx+0x110]` vs ours `[ecx+eax+0x110]`; tried esc505: `sch->events + i`, swapped access paths, mask statement first, for loop, a `done` pointer and a raw-address store for m_110 (all 7); esc515: `(link + node->m_110)[0]`, `link[node->m_110]`, an explicit byte-offset induction variable, a for loop, `i[sch->events]`: identical code, a compiler tie)
 void __stdcall FlushLink(CRoadNode *node, int link)
 {
     CLinkSchedule *sch = (CLinkSchedule *) node->m_30[link];

@@ -78,7 +78,20 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
 // CFeFade::Reset(EAX) call was neutral (still ESI, 174), not kept)
 // esc513: this=ESI here, EAX in the game (it copies EAX to EDI at once): a call-first body, a CVec4 local
 // (escaping or not), a local across the calls and W4A_NEEDS_ALIGNED() all kept ESI. Last 15 of 0x674A0.
-void C_vt_003AC0D0::Func_82FC0(bool x) { ALIGN_NEED(); CONV_STACK(x); g_sink[7] = m_mode + x; g_clob(); g_sink[6] = m_mode; }
+// esc515: the game's body ends with `mov edi,0x5509AC; call 0xD3AF0` (Refresh, this=EDI), so EDI is written and
+// this arrives in EAX (R3: a callee-saved param arrives directly only if the function never writes it).
+struct FoThing { int x; };
+FoThing g_foThing;
+static __declspec(noinline) void FoEdiCallee(FoThing *t) { int v = g_sink[5]; g_clob(); t->x = v; g_clob(); t->x += v; }
+void C_vt_003AC0D0::Func_82FC0(bool x)
+{
+    ALIGN_NEED();
+    CONV_STACK(x);
+    g_sink[7] = m_mode + x;
+    g_clob();
+    g_sink[6] = m_mode;
+    FoEdiCallee(&g_foThing);
+}
 // 0x26C20 C_vt_003A9170::Func_26C20: this=ECX (esc359: the game's opening store `m_51 = 1` with AL busy, this dead after it).
 void C_vt_003A9170::Func_26C20() { m_51 = true; g_sink[0] = 1; g_clob(); }
 extern "C" char g_sessionStorage[0x200];

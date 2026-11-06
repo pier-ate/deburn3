@@ -15,10 +15,14 @@ static volatile int g_d20Sink[4];
 #include "../../../src/cg1/timer/timer_001.cpp"
 
 // 0x1BE60 ApplyProfile: record=EAX, caller-pop, calls out.
+// esc515: the game copies record EAX -> ESI because it passes it to 0x1CE70 in EDI (R3f); a noinline EDI-param
+// callee here gives the stand-in the same EAX entry (it had taken record directly in ESI).
+static __declspec(noinline) void ApEdiCallee(SProfileRecord *r) { int v = g_d20Sink[2]; g_d20Clob(); g_d20Sink[3] = *(int *)r + v; g_d20Clob(); g_d20Sink[2] = (int)r + v; }
 void ApplyProfile(SProfileRecord *record)
 {
     g_d20Sink[0] = *(int *)record;
     g_d20Clob();
+    ApEdiCallee(record);
     g_d20Sink[1] = (int)record;
 }
 
