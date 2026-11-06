@@ -36,7 +36,7 @@ static __forceinline void UpdateFx1(CModelFx1 *fx, int player)
     fx->Update(player);
 }
 
-// FUNCTION: 0x0018bf70  (NONMATCHING esc426 237 -> 10, regalloc only (EAX/EDX/ECX scratch swaps at the vcall, the 0x56C loads and the SetColour pushes): the esc44 wrapper UpdateFx1 gives CModelFx1::Update its EBX this back, which put our this in ESI as the game's; the SetColour stand-in now uses this (ECX); the rear-light material is loaded before the `on` test (esc414) and the slots indexed (the game walks &on); permuter candidate. Before: this in EBX and the replay flag spilled; esc15: the Fx stand-ins noinline)
+// FUNCTION: 0x0018bf70
 // Sets the colours of the brake, rear and indicator lights for the given player's car and
 // updates the model's effects.
 void CVehicleModelSet::UpdateLights(int player)
@@ -44,9 +44,10 @@ void CVehicleModelSet::UpdateLights(int player)
     bool replay = g_game.IsShowingReplay();
     CRacer *racer = &g_raceState.racerPool[player];
     unsigned int flags;
-    if (g_game.current->mode)
-        flags = ((CLightRules *)g_game.current->mode)->LightFlags();
-    else
+    if (g_game.current->mode) {
+        CB3GameMode *tmp0 = g_game.current->mode;
+        flags = ((CLightRules *)tmp0)->LightFlags();
+    } else
         flags = 0;
     bool lastLap = false;
     int numRear = NumRearLights();
@@ -55,9 +56,15 @@ void CVehicleModelSet::UpdateLights(int player)
         numRear = 0;
     }
     CRaceProgress &p = racer->progress;
-    if ((flags & kLightLastLap) && RacerLapsToGo(p) > 0 && p.numLaps > 0 && p.lap >= p.numLaps - 1)
-        lastLap = true;
-    if (flags & kLightBrake) {
+    if (flags & kLightLastLap) {
+        if (RacerLapsToGo(p) > 0) {
+            if (p.numLaps > 0) {
+                if ((flags & kLightLastLap) && RacerLapsToGo(p) > 0 && p.numLaps > 0 && p.lap >= p.numLaps - 1)
+                    lastLap = true;
+            }
+        }
+    }
+    if (kLightBrake & flags) {
         if (p.lap < 0 || (g_game.IsShowingReplay() && !RacerNoAwards(racer))) {
             for (int i = 0; i < NumBrakeLights(); i++) {
                 CVec4 colour;
@@ -71,8 +78,10 @@ void CVehicleModelSet::UpdateLights(int player)
         }
     }
     if ((flags & kLightAlt) && RacerLapsToGo(p) > 0 && p.lap >= 0) {
-        if (p.numLaps > 0 && p.lap >= p.numLaps - 1)
-            flags = (flags & ~kLightAlt) | kLightLastLap;
+        if (p.numLaps > 0) {
+            if (p.numLaps > 0 && p.lap >= p.numLaps - 1)
+                flags = (flags & ~kLightAlt) | kLightLastLap;
+        }
     } else if (!lastLap) {
         goto indicators;
     }
@@ -83,7 +92,7 @@ void CVehicleModelSet::UpdateLights(int player)
         colour.z = 0.5f;
         colour.w = 1.0f;
         for (int i = 0; numRear; i++, numRear--) {
-            int material = m_rearLights[i].material;     // esc414: loaded between the `on` test and its jcc
+            int material = m_rearLights[i].material;
             if (m_rearLights[i].on) {
                 if (flags & kLightAlt)
                     material = m_rearLights[i].altMaterial;
