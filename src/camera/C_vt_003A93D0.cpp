@@ -71,6 +71,11 @@ void Solve(const CMatrix *basis, CVec4 *out, const CVec4 *dir, float f, float g)
     out->v = TransformPoint(m, p).v;
 }
 
+// esc550: Start, FlowShotSetup and Resume at the normal depth: TransformPoint, Solve, Select, KeyUpdate, SnapToGround
+// all stay calls without a wrapper (identical code to the old function-wide inline_depth(0); forwarding wrappers for
+// TransformPoint/Solve made FlowShotSetup worse, 21 -> 30).
+#pragma inline_depth()
+
 // The key line's point under ctx (KeyUpdate returns the result slot it is given).
 static __forceinline __m128 KeyPoint(CKeyObj *o, CVec4 *ctx)
 {
@@ -150,10 +155,7 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
     v->m_owner = (CRigOwner *)e;
     ((float *)rig)[0xbc / 4] = d;
     ((float *)rig)[0xc0 / 4] = fov + 180.0f;
-    rig->m_look.row[0].v = ((CMatrix *)ctl)->row[0].v;
-    rig->m_look.row[1].v = ((CMatrix *)ctl)->row[1].v;
-    rig->m_look.row[2].v = ((CMatrix *)ctl)->row[2].v;
-    rig->m_look.row[3].v = ((CMatrix *)ctl)->row[3].v;
+    rig->m_look = *(CMatrix *)ctl;      // esc550: operator= expands at the normal depth (was four row copies)
     v->m_c8 = six;
     v->m_c4 = idx;
     v->m_d0 = one1;

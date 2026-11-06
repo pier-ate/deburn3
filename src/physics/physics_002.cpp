@@ -1530,16 +1530,18 @@ CMatrix __stdcall RotateAbout(const CMatrix *m, const CVec4 *origin, const CMatr
     return a;
 }
 
-#pragma inline_depth(0)                 // the game calls CVec4::Normalise and operator-= out of line here; the rest is expanded by hand
-// Hand-expanded vector helpers (inline_depth(0) keeps real helpers out of line).
-// Each dot stores through its own address-taken temporary (r_), as an inlined `float Dot()` would: the game
-// recomputes `lea reg,[slot]` for every dot (one slot shared by all of them), a single reused `float d1`
-// lets our build keep the address in EAX and copy it (`mov ecx,eax`).
-#define TRI_DOT(out, a, b) { __m128 sq_ = _mm_mul_ps((a), (b)); __m128 yz_ = _mm_shuffle_ps(sq_, sq_, 0x39);     __m128 ln_ = _mm_add_ss(sq_, yz_); __m128 zw_ = _mm_shuffle_ps(yz_, yz_, 0x39); ln_ = _mm_add_ss(ln_, zw_);     float r_; _mm_store_ss(&r_, ln_); out = r_; }
-#define TRI_CROSS(res, a, b) { __m128 a1_ = _mm_shuffle_ps((a), (a), 0xC9); __m128 b1_ = _mm_shuffle_ps((b), (b), 0xD2);     __m128 a2_ = _mm_shuffle_ps(a1_, a1_, 0xC9); __m128 b2_ = _mm_shuffle_ps(b1_, b1_, 0xD2);     res = _mm_sub_ps(_mm_mul_ps(a1_, b1_), _mm_mul_ps(a2_, b2_)); }
-#define TRI_SCALE(res, a, s) { float t_ = (s); res = _mm_mul_ps((a), _mm_load1_ps(&t_)); }
+// esc550: the game calls only CVec4::Normalise (0x11640) out of line here (one call, 0x130979); every other
+// vector helper is expanded. Only this forwarding wrapper sits under inline_depth(0).
+#pragma inline_depth(0)
+static __forceinline void TriNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
+#pragma inline_depth()
 
-// FUNCTION: 0x00130700 TriProject (NONMATCHING convention (n=EAX, v2=EDX, v1=ESI, out=EDI, three stack args via CONV_STACK) and the whole maths match; only scheduling/regs: the game's two vertex returns share one `movaps [edi],xmm3` tail with the picked vertex kept in xmm3, we store a and b separately (xmm2 for b) and the first sum loads the 0.333 constant earlier; tried: shared pt variable with nested ifs / goto store (shifts every xmm number), c-sum in two statements, 0.0f >= d forms; esc152: TRI_DOT through a per-dot address-taken temporary (91 -> 82, the game's per-dot `lea reg,[esp+0xc]`); the entry tie is unchanged (game n=EAX, stack v0 loaded into ECX; ours v0 -> EAX, n=ECX) under: declaration orders (v1,n,v2,out) and (n,v1,v2,out) (both 82), CONV_STACK order / CONV_STACK_ASM / none (82-85), v0 or n read into a local first or late (82-192), sum operand orders (82-98), separate t0/nd/c locals (82); shared-pt tails with the new dots 86-187; esc221: the entry tie is fixed by declaring n after the stack v0 ((v1, v2, p, v0, n, out, maxSq); 11 orders scored, all with n or the register params after v0 give 78; build/agent_esc221/o*.txt): 82 -> 78; left: (1) the 0.333 constant is loaded before the vertex sum and the second add sinks to the mulps (game: sum, then the constant), (2) b takes XMM2 at +0x20d (game XMM3, a's register), so the two `out->v = a/b; return true` tails are not merged and the last dot's registers shift; tried with the new entry: goto/nested shared pt (82), `a = b` reuse (78), one-expression sum, sum into named locals / `k` local (78), the sum in a CVec4 object (82: the constant then follows the adds but the regs shift), (q - b) into q (78); best score 78)
+// FUNCTION: 0x00130700 TriProject
+// esc550 78 -> MATCH: the function-wide inline_depth(0) and the TRI_DOT/TRI_CROSS/TRI_SCALE macro copies are gone;
+// only the Normalise call goes through a wrapper, the rest uses CVec4::Dot / Vec4Cross / Vec4Sub / operator*(float)
+// (78 -> 65), the three edge crosses go through one named `cr` (65 -> 25), and pc is declared before it is assigned
+// (`CVec4 pc; pc = ...`, a copy-assignment instead of a copy-construction: the p load moves above the 1/3 scale,
+// 25 -> 0). esc221: declared (v1, v2, p, v0, n, out, maxSq) so n arrives in EAX.
 // Projects p onto the plane of triangle (v0,v1,v2) with normal n (written to *out); false when p is
 // further than sqrt(maxSq) from the plane, otherwise moves *out onto the nearest point of the triangle.
 bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v0, const CVec4 *n, CVec4 *out, float maxSq)
@@ -1547,69 +1549,53 @@ bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v
     CONV_STACK(p);
     CONV_STACK(v0);
     CONV_STACK(maxSq);
-    __m128 c, t0, q, cr;
-    float dist, d1;
-    const float third = 0.33333334f;
-    t0 = _mm_add_ps(v0->v, v1->v);
-    t0 = _mm_add_ps(t0, v2->v);
-    TRI_SCALE(c, t0, third);
-    TRI_DOT(dist, _mm_sub_ps(p->v, c), n->v);
+    CVec4 c = Vec4Add(Vec4Add(*v0, *v1), *v2) * 0.33333334f;
+    CVec4 pc;
+    pc = Vec4Sub(*p, c);
+    float dist = pc.Dot(*n);
     if (dist * dist > maxSq)
         return false;
-    TRI_SCALE(t0, n->v, dist);
-    q = _mm_sub_ps(p->v, t0);
-    out->v = q;
-    __m128 a0 = v0->v;
-    __m128 qc = _mm_sub_ps(q, c);
-    __m128 a, b;
-    TRI_CROSS(cr, _mm_sub_ps(a0, c), n->v);
-    TRI_DOT(d1, cr, qc);
-    if (d1 > 0.0f) {
-        TRI_CROSS(cr, _mm_sub_ps(v1->v, c), n->v);
-        TRI_DOT(d1, cr, qc);
-        if (0.0f >= d1) {
-            a = a0;
-            b = v1->v;
+    CVec4 q = Vec4Sub(*p, *n * dist);
+    *out = q;
+    CVec4 qc = Vec4Sub(q, c);
+    CVec4 a, b, cr;
+    cr = Vec4Cross(Vec4Sub(*v0, c), *n);
+    if (cr.Dot(qc) > 0.0f) {
+        cr = Vec4Cross(Vec4Sub(*v1, c), *n);
+        if (0.0f >= cr.Dot(qc)) {
+            a = *v0;
+            b = *v1;
         } else {
-            a = v1->v;
-            b = v2->v;
+            a = *v1;
+            b = *v2;
         }
     } else {
-        TRI_CROSS(cr, _mm_sub_ps(v2->v, c), n->v);
-        TRI_DOT(d1, cr, qc);
-        if (d1 > 0.0f) {
-            a = v2->v;
-            b = a0;
+        cr = Vec4Cross(Vec4Sub(*v2, c), *n);
+        if (cr.Dot(qc) > 0.0f) {
+            a = *v2;
+            b = *v0;
         } else {
-            a = v1->v;
-            b = v2->v;
+            a = *v1;
+            b = *v2;
         }
     }
-    __m128 qa = _mm_sub_ps(q, a);
-    __m128 e = _mm_sub_ps(b, a);
-    TRI_DOT(d1, qa, e);
-    if (0.0f >= d1) {
-        out->v = a;
+    CVec4 qa = Vec4Sub(q, a);
+    CVec4 e = Vec4Sub(b, a);
+    if (0.0f >= qa.Dot(e)) {
+        *out = a;
         return true;
     }
-    TRI_DOT(d1, _mm_sub_ps(q, b), e);
-    if (d1 >= 0.0f) {
-        out->v = b;
+    if (Vec4Sub(q, b).Dot(e) >= 0.0f) {
+        *out = b;
         return true;
     }
-    CVec4 m;
-    TRI_CROSS(cr, n->v, e);
-    m.v = cr;
-    m.Normalise();
-    TRI_DOT(d1, qa, m.v);
-    if (d1 > 0.0f) {
-        CVec4 s;
-        TRI_SCALE(s.v, m.v, d1);
-        *out -= s;
-    }
+    CVec4 m = Vec4Cross(*n, e);
+    TriNormaliseOutOfLine(m);
+    float d = qa.Dot(m);
+    if (d > 0.0f)
+        *out -= m * d;
     return true;
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x001309f0
 // esc221: MATCH once TriProject was declared (v1, v2, p, v0, n, out, maxSq) (n now EAX: 4 -> 3) and the loop
@@ -1780,7 +1766,9 @@ static __forceinline void PlayPart(SPartPlay *self, SPlayLayout *L, int slotIdx,
 }
 
 #pragma inline_depth(0)                 // the game calls CVec4::operator= (0x116A0) out of line here
-// FUNCTION: 0x0012ad60 ?PlayEffect@CPartEffects@@QAEXPAUCCarEntity@@HHMM@Z (NONMATCHING esc463 530 -> 310: PlayPart's bounds through collisionhull.h's asm Vec4Min/Vec4Max (bounds[0] = b, bounds[1] = q, mn/mx of (bounds[1], bounds[0]), stored back) puts `this` in EBX as the game has it (the asm takes ESI/EDI), and `CVec4 top = v` (the game copies v with integer moves and reads top.z); left: car arrives in ECX (game EAX: damage/def then swap EAX/ECX), s5/s4/half slots (game 0x10/0x30/0x20, ours 0x20/0x10/0x50), the game's slot-pos temp is a separate copy before `pp` (int copy then movaps load/store; `CVec4 slot = ..; pp.v = slot.v` is coalesced); older note: convention (car=EAX, four stack dwords, ret 0x10) and the body through the m_140 / m_150 setup, slot copies and the 0.06 / 0.012 constants are as the game in shape; differs: the game keeps this in EBX directly (ours arrives in ECX and is copied to EDI), keeps bounds/A/B/v in separate slots (frame 0x88 vs ours 0x28) and the CPartFx::MovePartClamped / PosePart call-site register set-up is unchecked past that; tried: CarDamage()/CarDef() written out (the inline_depth(0) pragma stops them inlining), CVec4 sum via intrinsics, forceinline PlayPart helper)
+static __forceinline void PeAssignOutOfLine(CVec4 &d, const CVec4 &s) { d = s; }
+#pragma inline_depth()
+// FUNCTION: 0x0012ad60 ?PlayEffect@CPartEffects@@QAEXPAUCCarEntity@@HHMM@Z (NONMATCHING esc550: the function-wide inline_depth(0) and its depth(1) islands lifted (only operator= through PeAssignOutOfLine), 310 -> 330; then the damage local dropped (`m_b = ..; if (!m_b)`, the 0x101B store through m_b: the game reloads [ebx+0x14]): car arrives in EAX as in the game (conv SAME), 330 -> 310; frame now 0x58 (game 0x88, was 0x28); left: the 0.5 constant is loaded before the s5/s4 copies and the add sinks to the mulps, s5/s4/half slots; tried: half by assignment / declared first, Vec4Add, sum declared first (310), s4/s5 by assignment (368); esc463 530 -> 310: PlayPart's bounds through collisionhull.h's asm Vec4Min/Vec4Max (bounds[0] = b, bounds[1] = q, mn/mx of (bounds[1], bounds[0]), stored back) puts `this` in EBX as the game has it (the asm takes ESI/EDI), and `CVec4 top = v` (the game copies v with integer moves and reads top.z); left: car arrives in ECX (game EAX: damage/def then swap EAX/ECX), s5/s4/half slots (game 0x10/0x30/0x20, ours 0x20/0x10/0x50), the game's slot-pos temp is a separate copy before `pp` (int copy then movaps load/store; `CVec4 slot = ..; pp.v = slot.v` is coalesced); older note: convention (car=EAX, four stack dwords, ret 0x10) and the body through the m_140 / m_150 setup, slot copies and the 0.06 / 0.012 constants are as the game in shape; differs: the game keeps this in EBX directly (ours arrives in ECX and is copied to EDI), keeps bounds/A/B/v in separate slots (frame 0x88 vs ours 0x28) and the CPartFx::MovePartClamped / PosePart call-site register set-up is unchecked past that; tried: CarDamage()/CarDef() written out (the inline_depth(0) pragma stops them inlining), CVec4 sum via intrinsics, forceinline PlayPart helper)
 // Plays the part-closing effect for the car: binds to its parts, opens the flaps by the intensity
 // and pushes the two end parts of the layout inwards between their box corners.
 void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, float duration)
@@ -1792,9 +1780,8 @@ void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, fl
     m_car = car;
     if (!car)
         return;
-    CCarDamage *damage = *(CCarDamage **)((char *)car + 0xCC4);   // CarDamage() written out: inline_depth(0) is in force
-    m_b = damage;
-    if (!damage)
+    m_b = *(CCarDamage **)((char *)car + 0xCC4);
+    if (!m_b)
         return;
     CCarDef *def = *(CCarDef **)((char *)car + 0xCC0);
     m_a = def;
@@ -1809,7 +1796,7 @@ void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, fl
     self->m_08 = a;
     self->m_0c = b;
     self->m_47 = 1;
-    ((unsigned char *)damage)[0x101B] = 1;
+    ((unsigned char *)m_b)[0x101B] = 1;
     ((CPartFx *)this)->Func_1298B0(intensity * 0.06f);
     self->m_17c = intensity;
     SPlayLayout *L = (SPlayLayout *)m_c;
@@ -1817,21 +1804,16 @@ void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, fl
     CVec4 s4 = ((SPlaySlot *)((char *)L + 0xA0))[g_partSlotTable[4]].pos;
     CVec4 sum;
     sum.v = _mm_add_ps(s4.v, s5.v);
-#pragma inline_depth(1)                 // esc447: the game expands this operator* (only operator= stays a call)
     CVec4 half = sum * 0.5f;
-#pragma inline_depth(0)
-    self->m_140 = half;
+    PeAssignOutOfLine(self->m_140, half);
     self->m_150.x = 0.0f;
     self->m_150.y = 0.0f;
     self->m_150.z = 1.0f;
-#pragma inline_depth(1)                 // esc447: expand PlayPart itself (the game has its body), nothing it calls
     PlayPart(self, (SPlayLayout *)m_c, g_partSlotTable[4], 4);
     PlayPart(self, (SPlayLayout *)m_c, g_partSlotTable[5], 5);
-#pragma inline_depth(0)
     PosePart((CPartFx *)this, 1);
     PosePart((CPartFx *)this, 2);
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x0012b280
 // Flashes a part of the car: binds the effects to the car's parts, marks the part and fires

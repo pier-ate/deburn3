@@ -1642,8 +1642,11 @@ void C_vt_003A9D50::Func_26D30()
 
 extern int g_3F7530[];            // 0x003F7530 (score per award step: 100, 250, 500, 1000, ...)
 
-#pragma inline_depth(0)
-// FUNCTION: 0x00025cc0 ?Func_25CC0@C_vt_003A99A8@@QAEXPAUCRacer@@0@Z (NONMATCHING logic and convention match (this=ECX racer=EAX, callers V19/V23/V29 still match); the game's loop strength-reduces on racer+0x117C (edi=0x73B34C, +0x54C for the 0x16C8 test) and keeps 0x85 in ESI, ours picks racer+0x1150/0 as the base and uses cmp [mem],0x85, plus load order of session/table differs; tried: raw-offset macros under inline_depth(0), explicit b=r+0x117C pointer, IV pointer walk, score int* local, countdown/shown/stage temps; esc332 (score 42): the loop base now matches; left are three local spots: tuning (+0x1150) in EAX where the game uses ECX (switch value in EAX), the award-table load after the vtable load (the game loads it between the mode and vtable loads; `amount` before `mode`: 45), and `*last != kind` folded into cmp [esi] where the game loads *last first and stores through a copy (`mov edx,eax; mov [esi],edx`; prev/kind locals: no change))
+#pragma inline_depth(0)                 // esc550: the game calls Min (0x114E0) and Max (0x11510) out of line here
+static __forceinline int GmMin(int a, int b) { return Min(a, b); }
+static __forceinline int GmMax(int a, int b) { return Max(a, b); }
+#pragma inline_depth()
+// FUNCTION: 0x00025cc0 ?Func_25CC0@C_vt_003A99A8@@QAEXPAUCRacer@@0@Z (NONMATCHING esc550 42 -> 40: out of the function-wide inline_depth(0), Min/Max through GmMin/GmMax wrappers; left: the `*last != kind` compare (the game loads both into registers and copies kind through EDX; prev/kind locals 44); logic and convention match (this=ECX racer=EAX, callers V19/V23/V29 still match); the game's loop strength-reduces on racer+0x117C (edi=0x73B34C, +0x54C for the 0x16C8 test) and keeps 0x85 in ESI, ours picks racer+0x1150/0 as the base and uses cmp [mem],0x85, plus load order of session/table differs; tried: raw-offset macros under inline_depth(0), explicit b=r+0x117C pointer, IV pointer walk, score int* local, countdown/shown/stage temps; esc332 (score 42): the loop base now matches; left are three local spots: tuning (+0x1150) in EAX where the game uses ECX (switch value in EAX), the award-table load after the vtable load (the game loads it between the mode and vtable loads; `amount` before `mode`: 45), and `*last != kind` folded into cmp [esi] where the game loads *last first and stores through a copy (`mov edx,eax; mov [esi],edx`; prev/kind locals: no change))
 // Releases a racer (counts it out of the active racers and drains its boost to 0); a human racer
 // retires (and ends the mode), and the opponent's counter +0x113C goes up. Each local racer
 // that is the opponent then collects the award for its combo step, scaled by the mode's score flags.
@@ -1703,7 +1706,7 @@ void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
                 step = 2;
                 break;
             case 2 :
-                step = Min((*(int *)((char *)r + 0x1138)) - (*(int *)((8) + (char *)(tuning))) + 3, 7);
+                step = GmMin((*(int *)((char *)r + 0x1138)) - (*(int *)((8) + (char *)(tuning))) + 3, 7);
                 break;
             default :
                 step = 0;
@@ -1728,7 +1731,7 @@ void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
         }
         if ((*(int *)((char *)r + 0x1324)) > 0x85) {
             if (((CB3GameMode *) * (void * *)((char *) g_session + 0x1B8))->ScoreFlags() & 2) {
-                (*(int *)((char *)r + 0x1328)) = Max(amount, (*(int *)((char *)r + 0x1328)));
+                (*(int *)((char *)r + 0x1328)) = GmMax(amount, (*(int *)((char *)r + 0x1328)));
             }
         } else {
             (*(bool *)((char *)r + 0x1205)) = seen;
@@ -1741,13 +1744,12 @@ void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
                 amount = 0;
             }
             (*(int *)((char *)r + 0x1324)) = 0x85;
-            (*(int *)((char *)r + 0x1328)) = Max(amount, (*(int *)((char *)r + 0x1328)));
+            (*(int *)((char *)r + 0x1328)) = GmMax(amount, (*(int *)((char *)r + 0x1328)));
             (*(int *)((char *)r + 0x132C)) = (*(int *)((char *)(*(CRacer **)((char *)r + 0x133C)) + (0x10DC)));
             (*(bool *)((char *)r + 0x1204)) = true;
         }
     }
 }
-#pragma inline_depth()
 
 // Function-local statics with a dynamic-looking initialiser: the game guards them with bits of one
 // per-function flag dword (0x754B84), so the initialiser must not fold to a plain constant.

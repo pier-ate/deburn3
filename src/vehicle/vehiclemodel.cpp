@@ -1697,6 +1697,8 @@ struct CModelSpeedView;
 void UpdateSpeedSpread(CModelSpeedView *m);                 // 0x18E710
 
 #pragma inline_depth(0)
+static __forceinline void VmNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
+#pragma inline_depth()
 // FUNCTION: 0x0018d790 (NONMATCHING layout and prologue now match (and esp,-16, this=EBX, ctx=ESI, early-out block last); the original spills the `m_19bd != 0` argument of Func_11F890 through a stack byte at [esp+0x1c] and reloads it as a dword (ours keeps it in EBX), keeps the flag byte at [esp+0x13] (ours 0x12) and loads m_18c4/m_1920 before m_18ca; tried: CONV_ALIGN_NEED vs a dead CVec4 local, operator= (calls out of line under inline_depth(0)), unsigned short vs unsigned idx, local declaration orders, flat vs nested early-out)
 void CModelSlot1::Func_18D790()
 {
@@ -1723,7 +1725,7 @@ void CModelSlot1::Func_18D790()
             m_18fc = (seg->m_track->m_nodes[(unsigned short)idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[(unsigned short)idx].m_flags & 7) == 3;
             m_18d0 = *(const short *)&seg->m_track->m_nodes[(unsigned short)idx];
             seg->Point((unsigned short)idx, &m_18e0);
-            m_18e0.Normalise();
+            VmNormaliseOutOfLine(m_18e0);
         } else {
             CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;
             if (m_1920 != 2) {
@@ -1758,7 +1760,6 @@ void CModelSlot1::Func_18D790()
         m_18d0 = -1;
     }
 }
-#pragma inline_depth()
 
 // 0x18E3E0 (self on the stack, ret 4): places the car on the road point between the model's road node and the next one,
 // facing along the road, and normalises its matrix. Callers 0x170B0B, 0x170B1D (AI driver) and 0x18CA47, 0x18CA59 (0x18C940).

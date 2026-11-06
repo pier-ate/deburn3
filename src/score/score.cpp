@@ -3726,8 +3726,11 @@ struct STakedownCar
 extern const STakedownCar g_takedownCars[8];     // 0x003A4FF0
 
 #define RAWF(T, base, off) (*(T *)((char *)(base) + (off)))     // esc449: RawAt is a call under inline_depth(0)
-#pragma inline_depth(0)
-// FUNCTION: 0x001994d0 (NONMATCHING MVP draft from the disassembly, mvploop82; esc449: RawAt/RacerNoAwards written as the RAWF macro (they were 34 out-of-line calls under the function's inline_depth(0); the game makes 16, the Min/Max/Post/table/vcall ones))
+#pragma inline_depth(0)                 // esc550: the game calls Min (0x114E0) and Max (0x11510) out of line here
+static __forceinline int ScMin(int a, int b) { return Min(a, b); }
+static __forceinline int ScMax(int a, int b) { return Max(a, b); }
+#pragma inline_depth()
+// FUNCTION: 0x001994d0 (NONMATCHING MVP draft from the disassembly, mvploop82; esc550 479 -> 428: out of the function-wide inline_depth(0), Min/Max through the ScMin/ScMax wrappers (lifted without them: 479); left: the game takes combo from the stack into EBP (ours ESI), `single` kept in a stack byte, the 0x128 counter re-read after the Min call; esc449: RawAt/RacerNoAwards written as the RAWF macro (they were 34 out-of-line calls under the function's inline_depth(0); the game makes 16, the Min/Max/Post/table/vcall ones))
 // Credits `combo`'s racer with a takedown of `victim`: picks the message (standard 0x93, the traffic kind 0x94..0x9C,
 // a racer 0x9D, a signature zone/car from the tables, aftertouch 0xA9, or the flagB kind), posts it with the
 // points, counts the kind (racer +0x118C flagB, +0x1190 signature, +0x1194 standard: the TAKEDOWN BREAKDOWN rows),
@@ -3750,7 +3753,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
     int points = g_takedownPoints;
     int msg = 0x93;
     if (RAWF(char, combo, 8)) {
-        msg = g_slamMessages[Min(RAWF(int, combo, 0x128), 4)];
+        msg = g_slamMessages[ScMin(RAWF(int, combo, 0x128), 4)];
         RAWF(int, combo, 0x128)++;
         RAWF(int, combo->m_racer, 0x118C)++;
         points = g_takedownSlamPoints;
@@ -3836,7 +3839,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
             int n = ++RAWF(int, combo, 0x114);
             quick = g_takedownChainWindowA + now;
             if (n > 1) {
-                int k = Min(n - 2, 4);
+                int k = ScMin(n - 2, 4);
                 points += g_takedownChainPoints[k];
                 combo->Post(k + 0xA3, points, 3, combo->m_11);
             }
@@ -3846,7 +3849,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
             int n = ++RAWF(int, combo, 0x11C);
             chain = g_takedownChainWindowB + now;
             if (n > 1) {
-                int k = Min(n - 1, 4);
+                int k = ScMin(n - 1, 4);
                 points += g_takedownChainPoints[3 + k];
                 combo->Post(k + 0x9E, points, 3, combo->m_11);
             }
@@ -3858,7 +3861,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
             if (!g_game.IsShowingReplay()) {
                 if (combo->m_award > 0xA7) {
                     if (g_game.current->mode->ScoreFlags() & 3)
-                        combo->m_awardValue = Max(points, combo->m_awardValue);
+                        combo->m_awardValue = ScMax(points, combo->m_awardValue);
                 } else {
                     combo->m_11 = force;
                     if (!RAWF(char, combo->m_racer, 0x18FA) || force) {    // RacerNoAwards
@@ -3866,7 +3869,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                         if (!(g_game.current->mode->ScoreFlags() & 3))
                             value = 0;
                         combo->m_award = 0xA7;
-                        combo->m_awardValue = Max(value, combo->m_awardValue);
+                        combo->m_awardValue = ScMax(value, combo->m_awardValue);
                         combo->m_awardTime = RAWF(float, combo->m_racer, 0x10DC);
                         combo->m_showAward = true;
                     }
@@ -3882,4 +3885,3 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
     }
 }
 #undef RAWF
-#pragma inline_depth()

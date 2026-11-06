@@ -55,7 +55,7 @@ void SplineBasis(const CVec4 *ctrl0, const CVec4 *ctrl1, const CVec4 *ctrl2, con
 // ---------------------------------------------------------------------------------------------
 // CTrafficCar (lane record)
 
-#pragma inline_depth(0)             // GetFrame stays out of line and calls CVec4::GetX/GetZ (0x11540/0x116D0) out of line; the other helpers are expanded by hand
+#pragma inline_depth(0)             // UpdateFrame: GetFrame stays out of line (esc550: GetFrame itself is outside the region)
 // FUNCTION: 0x0019ff80
 void CTrafficCar::UpdateFrame()
 {
@@ -138,8 +138,22 @@ static __forceinline CVec4 LerpVecAsm(const CVec4 *a, const CVec4 *b, float t)
     return r;
 }
 
+// esc550: GetFrame out of the depth-0 region; the game calls only GetX/GetZ (0x11540/0x116D0), SplineBasis and
+// BuildRouteFrame out of line, through these wrappers.
+static __forceinline float TmGetX(const CVec4 &v) { return v.GetX(); }
+static __forceinline float TmGetZ(const CVec4 &v) { return v.GetZ(); }
+static __forceinline void TmSplineBasis(const CVec4 *a, const CVec4 *b, const CVec4 *c, const CVec4 *d, CMatrix *p,
+                                        CMatrix *q)
+{
+    SplineBasis(a, b, c, d, p, q);
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x0019ffa0 (NONMATCHING structure/callees right (GetX/GetZ out of line, Max/Min/Lerp expanded by hand, SplineBasis 0x19EBA0 MATCHES, UpdateFrame MATCHES) but frame is 0x1a4 vs 0x1b4 and the orig keeps lat at +0x30, i at +0x48 (reloaded each iteration), zero at +0x4c, Max/Min param slots at +0xa0/+0x20/+0x1c, tv at +0x50; ours allocates those slots elsewhere; tried: header Min/Max/Lerp inline (Min/Max stay out of line, GetX/GetZ inlined), forceinline wrappers under inline_depth(0), spelled-out asm with plain locals, spelled-out asm with by-value param slots;
+// esc550 244 -> 239: out of the function-wide inline_depth(0) and its depth(1) islands: GetX/GetZ/SplineBasis
+// through forwarding wrappers (244, same), CVec4 ed[8] and dir.Normalise() instead of the __m128 array and the hand
+// copy (239); maths.h Min/Max instead of MinForced/MaxForced 290; left: the game keeps i in a stack slot
+// ([esp+0x48], reloaded per loop pass) and the 121 stack-slot rows that follow (frame 0x1a4 vs 0x1b4).
 // esc458 362 -> 244: the index clamp through TU-local __forceinline MinForced/MaxForced (maths.h's plain-inline asm
 // Min/Max were still out-of-line calls in the island); left: 94 stack-slot rows (frame 0x1a4 vs 0x1b4); vec4.h's
 // Lerp(ed[a], ed[b], t) for the six LerpVecAsm calls was 392 (worse, measured before the Min/Max change);
@@ -173,45 +187,27 @@ __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
     tv.z = f;
     tv.x = tv.y * f;
 
-    __m128 edv[8];                      // (CVec4 ed[8] calls the vector constructor iterator under depth 0)
-    const CVec4 *ed = (const CVec4 *)edv;
+    CVec4 ed[8];                        // (calls the vector constructor iterator under depth 0)
     for (int k = 0; k < 4; k++) {
-#pragma inline_depth(1)
         int idx = MinForced(MaxForced(0, i + k - 1), last);
-#pragma inline_depth(0)
-        edv[2 * k] = points[edges[idx].left].v;
-        edv[2 * k + 1] = points[edges[idx].right].v;
+        ed[2 * k].v = points[edges[idx].left].v;
+        ed[2 * k + 1].v = points[edges[idx].right].v;
     }
 
-#pragma inline_depth(1)
-    CVec4 ahead = LerpVecAsm(&ed[2], &ed[4], tv.GetZ());
-    CVec4 behind = LerpVecAsm(&ed[3], &ed[5], tv.GetZ());
-    CVec4 pt0 = LerpVecAsm(&ed[0], &ed[1], lat.GetX());
-    CVec4 pt1 = LerpVecAsm(&ed[2], &ed[3], lat.GetX());
-    CVec4 pt2 = LerpVecAsm(&ed[4], &ed[5], lat.GetX());
-    CVec4 pt3 = LerpVecAsm(&ed[6], &ed[7], lat.GetX());
-#pragma inline_depth(0)
+    CVec4 ahead = LerpVecAsm(&ed[2], &ed[4], TmGetZ(tv));
+    CVec4 behind = LerpVecAsm(&ed[3], &ed[5], TmGetZ(tv));
+    CVec4 pt0 = LerpVecAsm(&ed[0], &ed[1], TmGetX(lat));
+    CVec4 pt1 = LerpVecAsm(&ed[2], &ed[3], TmGetX(lat));
+    CVec4 pt2 = LerpVecAsm(&ed[4], &ed[5], TmGetX(lat));
+    CVec4 pt3 = LerpVecAsm(&ed[6], &ed[7], TmGetX(lat));
 
-    CVec4 dir;
-    dir.v = _mm_sub_ps(ahead.v, behind.v);
-    {
-        __m128 sq = _mm_mul_ps(dir.v, dir.v);
-        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-        __m128 len = _mm_add_ss(sq, yzwx);
-        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-        len = _mm_add_ss(len, zwxy);
-        len = _mm_sqrt_ss(len);
-        __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
-        dir.v = _mm_mul_ps(dir.v, _mm_shuffle_ps(inv, inv, 0));
-    }
+    CVec4 dir = Vec4Sub(ahead, behind);
+    dir.Normalise();
 
     CMatrix posM, tanM;
-    SplineBasis(&pt0, &pt1, &pt2, &pt3, &posM, &tanM);
-#pragma inline_depth(1)
+    TmSplineBasis(&pt0, &pt1, &pt2, &pt3, &posM, &tanM);
     BuildRouteFrameAt(&tv, &posM, &tanM, &out->m, &dir);
-#pragma inline_depth(0)
 }
-#pragma inline_depth()
 
 // The body of CTrafficCar::Reset, also expanded inline by CB3TrafficSystem::ResetAll (0x1A10E0).
 static __forceinline void ResetCarFields(CTrafficCar *c)

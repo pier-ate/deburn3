@@ -15071,3 +15071,37 @@ outside the lowprio TUs).
   FeTextBoxRectsA 0x1C28E0 (195): `CVec2 s2 = *scale2; s2 * size` scored 242 and
   `CVec2 base(size * scale2->x, ..)` 253.
 
+## esc550: the remaining function-wide inline_depth(0) regions (2026-11-06)
+
+Report build/reports/esc550.txt; scratch build/agent_esc550/ (gen.py builds a tools/variants.py file from the
+current function body plus literal replacements; vscore.py reads the per-variant scores from the .out files).
+
+- **Try the bare lift before any wrapper.** Removing the pragma with no wrapper at all gave identical code for
+  camera Start 0x159D60 (14), FlowShotSetup 0x159E80 (21) and Resume 0x15A030 (134), CModelSlot1 0x18D790 (121,
+  Normalise wrapper only) and ShowBarEntry 0x57FA0 (274: LerpCall is noinline already): TransformPoint (asm body),
+  Solve, Select, KeyUpdate, SnapToGround all stay calls at the normal depth. Wrapping TransformPoint and Solve anyway
+  made FlowShotSetup 21 -> 30 (esc548's "a needless wrapper is not neutral", again). Solve 0x159C90 (MATCH, hand-asm
+  Sin/Cos) keeps its own depth-0 region.
+- **Wrap what does inline.** The maths.h Min/Max (0x114E0 / 0x11510) inline at the normal depth; through
+  `static __forceinline int ScMin(int a, int b) { return Min(a, b); }` under the pragma: CAwardTracker::Credit
+  0x1994D0 479 -> 428 (bare lift 479), C_vt_003A99A8::Func_25CC0 0x25CC0 42 -> 40. CB3AICar::Func_170B30 0x170B30:
+  Normalise/Rotation/TransformPoint wrappers and its V4_* macros back to Vec4Sub/Vec4Cross/Dot/`+= v * s` 386 -> 380.
+  GetFrame 0x19FFA0: GetX/GetZ/SplineBasis wrappers (244, same), then `CVec4 ed[8]` (no constructor iterator at the
+  normal depth) and `dir.Normalise()` instead of the hand copy 239; maths.h Min/Max instead of the forced MMX copies 290.
+- **TriProject 0x130700 MATCH** (78 -> 0, the 0x1B2230 recipe): Normalise wrapper (the game's only call, 0x130979),
+  `Vec4Add(Vec4Add(*v0, *v1), *v2) * third`, `Vec4Sub(..).Dot(..)`, `Vec4Cross(..)` for the TRI_* macros (78 -> 65);
+  one named `CVec4 cr` assigned three times for the edge crosses (65 -> 25: the game copies the cross result before
+  the dot, `movaps xmm0,xmm1`); `CVec4 pc; pc = Vec4Sub(*p, c);` instead of `CVec4 pc = Vec4Sub(*p, c);` (25 -> 0: the
+  copy-assignment form loads p above the 1/3 scale, as the game does; `CVec4 pt = *p` first was 50 lines worse).
+- **A param reload fixes a register tie.** PlayEffect 0x12AD60: lifted (operator= wrapper only) 310 -> 330, then
+  `m_b = *(CCarDamage **)(car + 0xCC4); if (!m_b) return;` and the 0x101B store through `m_b` (the game re-reads
+  `[ebx+0x14]`) instead of a `damage` local: car arrives in EAX as in the game (was ECX), 310; kept at equal score for
+  the convention and the frame (0x58, game 0x88, depth 0 gave 0x28).
+- **Regions that stay function-wide** (reverted): SpawnDebrisPiece 0x12FA40 (the game calls ~11 helpers out of line
+  there; all-wrapper lift 138 -> 186, with real ClampF 175), CEnvironment::LoadStep 0x1888F0 (FixupPointers /
+  CEnvHeader operator= / operator- wrappers 86 -> 184: the game reads the negate result through EAX, ours from the
+  slot, and the track-id tail re-schedules).
+- tools/variants.py finds `// FUNCTION: 0x%08x` in lower case only (hud_012's `0x00057FA0` failed), and a line
+  inserted between the annotation and the signature becomes the symbol name ("symbol not found"); put wrappers and
+  pragmas above the annotation in src first.
+
