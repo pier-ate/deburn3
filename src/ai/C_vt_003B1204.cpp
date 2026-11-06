@@ -430,7 +430,7 @@ struct CAIDriverFollowView
     char           pad18CA[6];
     unsigned short m_18d0;              // +0x18D0
     char           pad18D2[0x1BD8 - 0x18D2];
-    short          m_1bd8;              // +0x1BD8 (-1 = none)
+    unsigned short m_1bd8;              // +0x1BD8 (0xFFFF = none)
     char           pad1BDA[6];
     float          m_1be0;              // +0x1BE0
     char           pad1BE4[0x2440 - 0x1BE4];
@@ -443,23 +443,29 @@ struct CAIDriverFollowView
     int            m_2460;              // +0x2460
 };
 
-// FUNCTION: 0x001712e0 (NONMATCHING the road node/segment arrive in ECX/AX (ours EAX/CX), the four point indices load in the order c,b,a,d with d zero-extended last, and the four height reads are loaded into XMM registers (t1 in XMM3) where ours folds them into subss/addss memory operands with lea'd bases; everything else matches; tried: named float locals, Lerp a+(b-a)*t form, pair pointers p0/p1, ac*t+bd*(1-t); permuter candidate; esc373 82 -> 55: `float yb = T[b].y` / `float ya = T[a].y` named before each lerp (the base heights now load once into XMM like the game: 60), n as `unsigned` (index folded into each movzx, 55); left: seg/node in EAX/CX (game ECX/AX), index load order (game c,b,a,d through one lea base), the `cmp word [+0x1bd8], 0xffff` imm16 form; tried: declaration orders cbad/dabc/dbac/abdc/cdab/badc (58-70), p0/p1 references, &pts[n] pointer, seg or node read into a local before the test (58-67), `(unsigned short)m_1bd8 != 0xFFFF` (63, still imm8), CVec4 copies of the four points (313))
+// FUNCTION: 0x001712e0
+// esc529 55 -> MATCH, four source facts: (1) m_1bd8 is `unsigned short` compared with 0xFFFF (the game's imm16
+// `66 81 /7 ffff`; `(unsigned short)x` on a short field and `!= -1` both give imm8); (2) `n = v->m_node` read
+// BEFORE the pts chain (seg ECX / node AX as the game; after it: EAX/CX); (3) a `p = &pts[n]` pointer with
+// p[0]/p[1] (the game's one `lea` base; pts[n]/pts[n+1] fold the index into every movzx), declared a, c, b, d
+// (c from the folded index first, then the base); (4) ya named before yb. Earlier: esc373 82 -> 55.
 // Checks how far the car has sunk below the road point it is following (the height of the point at the planner's
 // distance and the lane fraction minus the car's height, relative to the car's own offset +0x870): above the
 // threshold the progress is remembered (+0x245A), far below it for long enough the driver is put back (0x1714F0).
 void CB3AICar::Func_1712E0()
 {
     CAIDriverFollowView *v = (CAIDriverFollowView *)this;
-    if (v->m_seg && v->m_node != 0xFFFF && v->m_1bd8 != -1) {
-        const CAILaneLink *pts = (const CAILaneLink *)v->m_seg->m_track->m_points;
+    if (v->m_seg && v->m_node != 0xFFFF && v->m_1bd8 != 0xFFFF) {
         unsigned n = v->m_node;
-        unsigned a = pts[n].m_a, b = pts[n].m_b, c = pts[n + 1].m_a, d = pts[n + 1].m_b;
+        const CAILaneLink *pts = (const CAILaneLink *)v->m_seg->m_track->m_points;
+        const CAILaneLink *p = &pts[n];         // this lane point and the next (p[1])
+        unsigned a = p[0].m_a, c = p[1].m_a, b = p[0].m_b, d = p[1].m_b;
         float t1 = ClampF(v->m_1be0, 0.0f, 1.0f);
         float t2 = ClampF(m_planner.DistanceToCarSegFwd(), 0.0f, 1.0f);
         const CVec4 *T = (const CVec4 *)g_pickupState[4];
+        float ya = T[a].y;
         float yb = T[b].y;
         float bd = (T[d].y - yb) * t1 + yb;
-        float ya = T[a].y;
         float ac = (T[c].y - ya) * t1 + ya;
         float y = (ac - bd) * t2 + bd;
         v->m_244c = v->m_44 - y;

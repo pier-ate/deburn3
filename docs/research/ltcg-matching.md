@@ -14302,3 +14302,49 @@ all print the same count were the same code):
 - SetupButton 0xF2140: invSize per component (27 lines), a CVec2 inv temp, CVec2(1,1)/glyph (same code).
 - 0x3A840, 0x1F450, 0x79590: not attempted (notes record tens of tries on regalloc ties).
 
+## esc529: imm16 word compares, the element pointer's lea base, read order of a register-word field (2026-11-06)
+
+CB3AICar::Func_1712E0 0x1712E0 went 55 -> MATCH from four source facts, each moving a part of the
+diff that earlier notes had filed under "register allocation":
+
+1. **imm16 vs imm8 word compares.** The game's `cmp word [esi+0x1bd8], 0xffff` is encoded
+   `66 81 BE .. ff ff` (imm16), ours `66 83 .. ff` (imm8 -1). VC7.1 picks the imm8 form when the constant
+   it sees is -1 (a `short` field against `-1`, and also `(unsigned short)x != 0xFFFF` on a `short`
+   field: the cast is folded away), the imm16 form when the field itself is `unsigned short` compared with
+   `0xFFFF` (65535 does not fit a signed byte). Declare the field `unsigned short`. Expect the score to
+   RISE when you fix this while another difference makes the function 1 byte longer (all later jumps then
+   differ by 1): here the other one was node in CX, whose `cmp cx, 0xffff` has no AX short form
+   (`66 3d ffff`). Check the function sizes on the `conv target` line before throwing such a fix away.
+2. **Which of two loads gets EAX.** The game reads seg into ECX and node into AX; ours had them the other way
+   round. Reading `unsigned n = v->m_node;` BEFORE the `pts = v->m_seg->m_track->m_points` chain, not
+   after it, gave the game's registers (55 -> 50 with fact 1). This was "seg or node read into a local
+   before the test" in the old note (58-67); the lever is the order of the two locals AFTER the test.
+3. **One `lea` base for an array element = a pointer local.** The game's `movzx ebx,[edx+eax*4+4]` then
+   `lea eax,[edx+eax*4]` with `[eax]`, `[eax+2]`, `[eax+6]` is `const T *p = &pts[n]` read as `p[0].a`,
+   `p[1].a`, `p[0].b`, `p[1].b`; `pts[n].a` / `pts[n + 1].a` folds the scaled index into every movzx (no
+   lea), and `p[1]`-only forms (`p0/p1` references) did not give it either. The load order of the four
+   follows the declaration order (a, c, b, d here; c is the one read through the folded index): 50 -> 17
+   -> 13.
+4. **Named lerp bases in the game's XMM order.** `float ya = T[a].y; float yb = T[b].y;` both named before
+   the first lerp, rather than each just before its own lerp: 13 -> MATCH (6 with the ab order of fact 3).
+
+Tried without a gain (kept for the next agent):
+- CVehicleSoundBank::Stop 0x149B30 (52): the game's dead per-entry counter `inc dword [esp+0x18]` (no load)
+  comes exactly from `struct { int dspCount; CSoundParams params; } s;` (the counter escapes with
+  `&s.params`), but that form also puts a zero constant in EBX (`push ebx` for every 0 argument, byte
+  stores from bl): 166, also as a derived `struct P : Counted, CSoundParams` (166) or with the counter
+  after params (172). `int dspCount[1]` and `int *pc = &dspCount` are deleted as dead (104 = no counter).
+  The volatile counter (52) stays.
+- AssignAmbientSlot 0x147800 (53): zero in EBX (ours) vs EDI (game) and a 4-byte larger frame; not moved.
+- HudDrawFontText 0x1C5330 (53): the game computes nx, stores it, pushes g_2dUVs, and only then computes ny
+  (`0 - origin.y`); `ny = ..` inside the call argument (53), a CVec2 neg local (109), `CVec2(nx, ny)` (115).
+- DetectAndScoreTailgating 0x1959A0 (53): the masked diff shows `g_score3F75C0 * g_frameTime` loading the
+  other global first; swapping the source operands gives the same code (commutative order is VC's).
+- SetBlurGeometry 0x315C0 (54): CVec4 locals with `*=` (223: operator*= returns a CVec4 by value),
+  `CMatrix t = *p` + row `*=` (98), `m.row[i] = r * scale` (213), one reused `s` temp (57).
+- DoVehicleFire 0x181780 (54): game bit in BL as a byte; `unsigned char bit` in several declaration orders
+  (68-88) keeps pts in EBX instead; `int bit` stays (54).
+- CTrailPool::Init 0x36250 (56): escaping g_trailMemoryUsed (esc506) makes VC keep the source store order
+  but costs elsewhere (68; with reordered stores 86-94); store-order variants without the escape 74-82.
+- Func_BCBA0 0xBCBA0 (52): only an ESI/EDI swap for idx / the lock pointer; conventions SAME.
+
