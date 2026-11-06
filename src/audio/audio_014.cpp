@@ -846,7 +846,7 @@ bool CAmbientSlots::IsAnyAudible()
 struct CCarEntity;
 extern CCarEntity *g_playerCar;
 
-// FUNCTION: 0x00149730 (NONMATCHING esc211 123 -> 62: voiceB at +0x98 (missing pad), real Update3D/EvaluateCurves bodies and an UpdateEngineDsp stand-in with settings in ECX, gain row indexed out[i]; left: the loop's i*0x10 and gain slots swapped ([esp+0x18]/[esp+0x1C]), the steer load scheduled early (XMM1), UpdateEngineDsp args set up ECX before EAX, gain*b*d loaded d-first, PlaceEmitter this reloaded from the arg slot instead of mov edi,esi; tried: typed groups[i] kind read, gain*(b*d), d*b*gain (emits b,d,gain), split vol/=, float locals for b/d (all 62-63); best score 62)
+// FUNCTION: 0x00149730 (NONMATCHING esc531 62 -> 38: out[i] written at each use instead of a `float *g = out[i]` row local fixes the loop slots and the gain*b*d order; the real PlaceEmitter body (harness/audio/audio_014.placeemitter.cpp) is neutral; left: the steer load scheduled right after the speed load (XMM1, game after the fmul in XMM0; steer before/after rise/fall/first all 38), UpdateEngineDsp args ECX before EAX, `mov eax,esi` before the two lea for EngineListenerResponse; esc211 123 -> 62:voiceB at +0x98 (missing pad), real Update3D/EvaluateCurves bodies and an UpdateEngineDsp stand-in with settings in ECX, gain row indexed out[i]; left: the loop's i*0x10 and gain slots swapped ([esp+0x18]/[esp+0x1C]), the steer load scheduled early (XMM1), UpdateEngineDsp args set up ECX before EAX, gain*b*d loaded d-first, PlaceEmitter this reloaded from the arg slot instead of mov edi,esi; tried: typed groups[i] kind read, gain*(b*d), d*b*gain (emits b,d,gain), split vol/=, float locals for b/d (all 62-63); best score 62)
 // Per-frame engine sound of the wave-dictionary bank (the player's own car): the slot version
 // (0x14A0D0) plus the front-end rev display (the car's revs follow a randomised ramp) and the
 // listener Doppler response, driving each curve group by its kind (0 emitter, 1 DSP filter, 2 3D voice).
@@ -913,17 +913,16 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
     int dspCount = 0;
     EngineListenerResponse(&gain, &pitch, (CVehicleSoundSlot *)this, src);
     for (unsigned i = 0; i < r->cfg->numGroups; i++) {
-        float *g = out[i];
         switch (((unsigned char *)r->cfg->groups)[i * 0x10 + 0xD] & 0xF) {
         case 0:
-            ((CEngineEmitterPlayer *)src)->PlaceEmitter((SVoice *)r->voiceA[i], gain * *(float *)&b * *(float *)&d, pitch, (const SBalance *)g);
+            ((CEngineEmitterPlayer *)src)->PlaceEmitter((SVoice *)r->voiceA[i], gain * *(float *)&b * *(float *)&d, pitch, (const SBalance *)out[i]);
             break;
         case 1:
-            UpdateEngineDsp(dspCount, (const SDspSettings *)g);
+            UpdateEngineDsp(dspCount, (const SDspSettings *)out[i]);
             dspCount++;
             break;
         case 2:
-            ((CEngineVoice *)src)->Update3D(g, r->voiceB, *(float *)&b);
+            ((CEngineVoice *)src)->Update3D(out[i], r->voiceB, *(float *)&b);
             break;
         }
     }
@@ -2195,7 +2194,7 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
         r->idB = v->m_id;
 }
 
-// FUNCTION: 0x00148080 (NONMATCHING esc214 88 -> 59: NextHornSoundId now gets high in BL and FindSound its EBX id (R11 fixes in 0x146FA0/0x146530/UpdateVoice); left: EDI pushed before the NextHornSoundId call (game after FindSound) and the FindSound result kept in EDX across the CgsSoundParams ctor where the game stores it and reloads [ebp+0xD4]; tried esc214: m_sound assigned first (59); esc343: params.m_sound = r->sound re-read after the store: neutral (57; our build knows the CgsSoundParams ctor 0x1CD180 writes only *this, the game reloads anyway). Older notes: esc39: the ctor is CgsSoundParams now (call 0x1CD180, no inline_depth); the game passes `high` to NextHornSoundId 0x146360 in BL with ESI=0x40FBB0 (our stand-in pushes it), which moves the frame; pushes of ESI/EDI sit after the flag switch in ours (game: push ebx; push esi before the jump table, edi after FindSound) and the CSoundParams field stores are scheduled differently (game loads the max-distance float early); calls and convention match; tried: hoisted state-pointer local, maxDistance assigned first)
+// FUNCTION: 0x00148080 (NONMATCHING esc531 57 -> 48: params.m_sound re-read through a second access path (`*(CSound **)((char *)slot + 0xD4)`, esc505) gives the game's store-then-reload of [ebp+0xD4] after the ctor; left: the game pushes ESI before the jump table and EDI after FindSound, ours pushes both at the switch merge; esc214 88 -> 59:NextHornSoundId now gets high in BL and FindSound its EBX id (R11 fixes in 0x146FA0/0x146530/UpdateVoice); left: EDI pushed before the NextHornSoundId call (game after FindSound) and the FindSound result kept in EDX across the CgsSoundParams ctor where the game stores it and reloads [ebp+0xD4]; tried esc214: m_sound assigned first (59); esc343: params.m_sound = r->sound re-read after the store: neutral (57; our build knows the CgsSoundParams ctor 0x1CD180 writes only *this, the game reloads anyway). Older notes: esc39: the ctor is CgsSoundParams now (call 0x1CD180, no inline_depth); the game passes `high` to NextHornSoundId 0x146360 in BL with ESI=0x40FBB0 (our stand-in pushes it), which moves the frame; pushes of ESI/EDI sit after the flag switch in ours (game: push ebx; push esi before the jump table, edi after FindSound) and the CSoundParams field stores are scheduled differently (game loads the max-distance float early); calls and convention match; tried: hoisted state-pointer local, maxDistance assigned first)
 // Starts the horn of an ambient slot (kinds 1-3 the high horn, 4-5 the low one).
 void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
 {
@@ -2223,13 +2222,12 @@ void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
         return;
     }
     CgsID id = NextHornSoundId(high, (CHornState *)&g_soundMgr.m_pad47A0[0x100]);
-    CSound *snd = g_soundMgr.m_banks.FindSound(&id, 0);
-    r->sound = snd;
+    r->sound = g_soundMgr.m_banks.FindSound(&id, 0);
     CgsSoundParams params;
     params.m_x = r->pos.x;
     params.m_maxDistance = *(float *)&g_soundMgr.m_pad47A0[0x1AC];
     params.m_y = r->pos.y;
-    params.m_sound = snd;
+    params.m_sound = *(CSound **)((char *)slot + 0xD4);
     params.m_volume = 0.0f;
     params.m_z = r->pos.z;
     params.m_looped = true;

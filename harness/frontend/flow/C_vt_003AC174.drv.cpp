@@ -43,13 +43,14 @@ void CGameOptions::Apply()
     g_clob();
 }
 // 0x82FC0: this=EAX, flag on the stack (ret 4).
-void C_vt_003AC0D0::Func_82FC0(bool x)
+bool C_vt_003AC0D0::Func_82FC0(bool x)
 {
     CONV_STACK(x);
     g_sink[0] = (int)this;
     W4A_NEEDS_ALIGNED();
     g_clob();
     g_sink[1] = x;
+    return true;                        // esc531: the game's 0x82FC0 returns true (mov al,1 at 0x83258)
 }
 // 0x828F0: this=EBX, flag on the stack (ret 4).
 bool C_vt_003ABFD4::Func_828F0(bool x)

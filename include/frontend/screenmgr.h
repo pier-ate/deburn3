@@ -1174,7 +1174,7 @@ class C_vt_003AC0D0 : public CScreen
 public:
     void Slot0();                       // 0x83270
     void Slot1();                       // 0x834F0
-    void Func_82FC0(bool x);            // 0x82FC0 (this EAX, x on the stack, ret 4; p36_fe)
+    bool Func_82FC0(bool x);            // 0x82FC0 (this EAX, x on the stack, ret 4; p36_fe; returns true: mov al,1 at 0x83258, esc531)
 
     unsigned short m_cursor;            // +0x04
     unsigned short m_count;             // +0x06

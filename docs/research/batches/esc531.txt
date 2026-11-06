@@ -1,0 +1,45 @@
+esc531 report: near misses 56-64 (10 functions), 2026-11-06
+
+Result: 0 MATCH, 4 improved, 6 unchanged. Re-scored TUs (progress.py, rebuilt, no ERROR): audio_014 38/53,
+C_vt_003AB4E0 25/29, screens_022 0/1, C_vt_003AC148 3/3, C_vt_003AC174 1/1. Per-function comparison against
+the start snapshot (build/agent_esc531/progress_before.json): 0 MATCH lost, 0 gained, 3347 -> 3347.
+
+va | status | score before -> after | lever / note
+0x2EF90  | NONMATCHING | 56 -> 56 | not moved: 0x49 byte store after fonts[0] or first: 58; slot loads at the store lines: 56. The font-table load schedule is still unexplained (see note).
+0x148080 | NONMATCHING | 57 -> 48 | esc505 access path: `r->sound = FindSound(..)`, then after the ctor `params.m_sound = *(CSound **)((char *)slot + 0xD4)` gives the game's store and reload of [ebp+0xD4]. Left: ESI pushed before the jump table and EDI after FindSound in the game; ours pushes both at the merge.
+0x149730 | NONMATCHING | 62 -> 38 | the `float *g = out[i]` row local is now `out[i]` at each use: loop spill slots and gain*b*d order fixed. Real PlaceEmitter body (esc510, new harness file) was neutral. Left: steer load placement (4 orders, all 38), UpdateEngineDsp ECX/EAX set-up order.
+0x186C20 | NONMATCHING | 59 -> 59 | not moved: block scoping of the operator* call / uv (sibling blocks) never shares the dt slot with uv; frame stays 0x5C vs 0x4C.
+0x152CC0 | NONMATCHING | 63 -> 63 | not re-tried beyond the diff: the register-rotation forms in the note are exhausted. Harness note: convverdict reports DIFF(stack) for the target, an artefact of the pushes inside the body.
+0x19A7C0 | NONMATCHING | 64 -> 64 | not moved: wheel index local 64, array-index form 64, b.from.z first 67.
+0xC9460  | NONMATCHING | 63 -> 63 | not moved: `k = g; if (..) slide = k;` in case 2 changes the block layout (223); `k = slide >= 0 ? ..` 96.
+0xBD180  | NONMATCHING | 63 -> 38 | `CVec2 pivot` declared before `anchor` in the caption (SetupText) and bar (SetupBar) blocks; bar only 41, caption only 60. Left: the first node reset's store order around the 72.0/y loads.
+0x82FC0  | NONMATCHING | 64 -> 24 | the function returns bool (true): the game has `mov al,1` at 0x83258 before the epilogue. The void version copied the Refresh tail into the x arm. Left: loop pointer base &body[i].style (game) vs &body[i].items (ours); g_feFlag_55927D load order in the expanded Open block.
+0xB9620  | NONMATCHING | 64 -> 64 | not attempted beyond the diff: only stack slots differ (40 rows), and the note (esc377/esc378) already lists the declaration orders tried.
+
+Behaviour fixes (XBE addresses):
+- 0x82FC0 C_vt_003AC0D0::Func_82FC0 returns true (`mov al,1` at 0x83258); ours returned void. Both game callers (0x675BE, 0x695B7) ignore the value, so this is an ABI/signature fix, not a visible behaviour change.
+
+Merge items (shared files):
+- include/frontend/screenmgr.h: `void Func_82FC0(bool x)` -> `bool Func_82FC0(bool x)`. Layout unchanged. Users: src/frontend/screens/screens_022.cpp (definition), src/frontend/flow/C_vt_003AC148.cpp and C_vt_003AC174.cpp (calls, value ignored). Their harness stand-ins (harness/frontend/flow/C_vt_003AC148.drv.cpp, C_vt_003AC174.drv.cpp) now return bool true. Both TUs re-scored: 3/3 and 1/1 MATCH as before.
+- harness/audio/audio_014.placeemitter.cpp (new) #includes src/camera/camera_007.cpp (the real PlaceEmitter 0x159060), with camera_007's stand-ins (RwSoundHandleBusy, PlaceVoice, g_playerSlots). The PlaceEmitter stand-in was removed from harness/audio/audio_014.bankset.cpp. A future edit to camera_007.cpp now rebuilds audio_014's harness too.
+
+New rules (docs/RULES.md bullet esc531, ltcg-matching.md section "esc531"):
+1. The game stores a call result to a field and reloads that field after a later out-of-line call, while ours keeps the value in a register: read it through a second access path (esc505 extended to store then load). Example: 0x148080.
+2. A row local (`float *g = out[i]`) shared by several switch arms moves the loop's spill slots and an operand order. Write `out[i]` at each use. Example: 0x149730.
+3. The game stores the pivot zeros before the anchor: declare `CVec2 pivot` before `anchor`. Example: 0xBD180.
+4. A game `mov al,1` before the epilogue of a function we declared void means `return true` with a bool return type. Look for it when ours duplicates a call-plus-epilogue tail into one arm. Example: 0x82FC0.
+
+Permuter candidates: 0x82FC0 (24: loop base pointer and load order), 0x149730 (38), 0xBD180 (38: store schedule), 0x148080 (48: push placement).
+
+Proposed symbols.csv rows: none (no new addresses).
+
+Files changed:
+- src/audio/audio_014.cpp (0x148080 and 0x149730 bodies and notes)
+- src/frontend/widgets/C_vt_003AB4E0.cpp (0xBD180 body and note)
+- src/frontend/screens/screens_022.cpp (0x82FC0 return type, `return true`, annotation symbol `?Func_82FC0@C_vt_003AC0D0@@QAE_N_N@Z`, note)
+- include/frontend/screenmgr.h (Func_82FC0 return type)
+- harness/audio/audio_014.bankset.cpp (PlaceEmitter stand-in removed)
+- harness/audio/audio_014.placeemitter.cpp (new)
+- harness/frontend/flow/C_vt_003AC148.drv.cpp, harness/frontend/flow/C_vt_003AC174.drv.cpp (stand-in returns bool)
+- docs/RULES.md (esc531 bullet), docs/research/ltcg-matching.md (section esc531)
+Scratch files: build/agent_esc531/ (variant specs, mkvar.py, prog.sh, cmp.py).

@@ -199,7 +199,7 @@ static __forceinline void FillEntries(CB3CarouselComponent *w)
 }
 
 #ifndef HARNESS_STANDIN_BD180          // harness only: the C_vt_003AC03C case stands this function in
-// FUNCTION: 0x000bd180 ?Func_BD180@CB3CarouselComponent@@QAE_NHHH_N@Z (NONMATCHING esc397 128 -> 63: SetVariant takes an int (the game pushes EAX raw; char gave xor/mov cl), the inlined allocation is CGt2dFrame::AddChild (parent link at +0x48, `!used` arm first) followed by a second reset through the member, as Func_BAB00; left: the first reset's stores are scheduled after the 72.0/y loads (game: in source order, the loads in between), the caption anchor.y store lands before the pivot zeros, the bar's pivot/anchor stores and the CarArrow SetImage `this` in EDX (game ECX); tried before: sel-in-ESI via Raw<int>(0x230) for the second test, branch arms computing y/h together, CVec2 declaration order, bool c; esc397: a typed CGt2dFrame parent store (same as the int store))
+// FUNCTION: 0x000bd180 ?Func_BD180@CB3CarouselComponent@@QAE_NHHH_N@Z (NONMATCHING esc531 63 -> 38: `CVec2 pivot` declared before `anchor` in both the caption and the bar blocks (the game stores the pivot zeros first); left: the first reset's stores (ours: size/colour, parent, pos; game: parent, pos, size/colour with the 72.0/y loads in between); esc397 128 -> 63:SetVariant takes an int (the game pushes EAX raw; char gave xor/mov cl), the inlined allocation is CGt2dFrame::AddChild (parent link at +0x48, `!used` arm first) followed by a second reset through the member, as Func_BAB00; left: the first reset's stores are scheduled after the 72.0/y loads (game: in source order, the loads in between), the caption anchor.y store lands before the pivot zeros, the bar's pivot/anchor stores and the CarArrow SetImage `this` in EDX (game ECX); tried before: sel-in-ESI via Raw<int>(0x230) for the second test, branch arms computing y/h together, CVec2 declaration order, bool c; esc397: a typed CGt2dFrame parent store (same as the int store))
 // Sets the widget up for a new list view: the caption text and bar (when `c`), the arrows with
 // their "CarArrow" images, the page caption, and the preview sprite at +0x214 (allocated from
 // g_feTextureId's block list, inlined here). `sel` (+0x230): 0 = car list, 1 = the other layout.
@@ -231,8 +231,8 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
         CFeSpriteDef *spr = g_feTexDict.Alloc(texture, m_layer);
         Raw<CFeSpriteDef *>(0x20C) = spr;
         CVec2 size(w, h);
-        CVec2 anchor(x, 72.0f);
         CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(x, 72.0f);
         spr->SetupText(&anchor, &pivot, &size, 5, 0.0f);
     }
     FillEntries(this);
@@ -267,8 +267,8 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     if (c) {
         CFeSpriteDef *bar = g_feTexDict.Alloc(texture, m_layer + 2);
         Raw<CFeSpriteDef *>(0x210) = bar;
-        CVec2 anchor(0.0f, 224.0f);
         CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(0.0f, 224.0f);
         ((CFeSpriteSetup *)bar)->SetupBar(&anchor, &pivot, x - 8.0f, w + 16.0f, (const CVec4 *)g_feCameraTarget, 300.0f);
     }
     Raw<int>(0x218) = 0;

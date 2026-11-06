@@ -83,7 +83,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
 struct FoThing { int x; };
 FoThing g_foThing;
 static __declspec(noinline) void FoEdiCallee(FoThing *t) { int v = g_sink[5]; g_clob(); t->x = v; g_clob(); t->x += v; }
-void C_vt_003AC0D0::Func_82FC0(bool x)
+bool C_vt_003AC0D0::Func_82FC0(bool x)
 {
     ALIGN_NEED();
     CONV_STACK(x);
@@ -91,6 +91,7 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
     g_clob();
     g_sink[6] = m_mode;
     FoEdiCallee(&g_foThing);
+    return true;                        // esc531: the game's 0x82FC0 returns true (mov al,1 at 0x83258)
 }
 // 0x26C20 C_vt_003A9170::Func_26C20: this=ECX (esc359: the game's opening store `m_51 = 1` with AL busy, this dead after it).
 void C_vt_003A9170::Func_26C20() { m_51 = true; g_sink[0] = 1; g_clob(); }

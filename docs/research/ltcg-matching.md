@@ -14379,3 +14379,40 @@ documented). One MATCH, one improvement; the rest only record what was tried in 
   0x19CF20 (the store/compare of the owner global folds), 0x166C90 (the XMM numbering of the inlined lerp),
   0x615D0 (fmt in EBX where the game uses EBP), 0xCA3A0 (the heap bump's `mov ecx,eax; add eax,0x20`).
 
+## esc531: second access path after a call, row locals, pivot first, `mov al,1` = bool (2026-11-06)
+
+Near misses 56-64, ten functions. Four moved; no MATCH. Scores are tryfn scores.
+
+- **AmbientSlotStartHorn 0x148080, 57 -> 48.** The game stores FindSound's result straight to
+  `r->sound` ([ebp+0xD4]) and reloads that field after the out-of-line CgsSoundParams ctor 0x1CD180
+  (`mov eax,[ebp+0xd4]` at +0x9C). Ours kept the result in EDX across the ctor. esc343 had tried
+  `params.m_sound = r->sound`: VC forwards the stored value through the identical expression tree, so
+  nothing changed. Reading it through a second access path,
+  `params.m_sound = *(CSound **)((char *)slot + 0xD4)`, gives the reload (esc505's rule applied to a store
+  then load). Left: the game pushes ESI before the jump table and EDI after FindSound. Ours pushes both at
+  the switch merge.
+- **CVehicleSoundBank::Set 0x149730, 62 -> 38.** The group loop had `float *g = out[i];` used in three
+  switch arms. Writing `out[i]` at each use fixed the i*0x10 / out-row spill slots ([esp+0x18] /
+  [esp+0x1C] swapped) and the `gain * b * d` operand order, which no reordering of the product had fixed
+  (bgd/gdb/bdg/dgb: 62-63). The real PlaceEmitter 0x159060 (MATCH in camera_007) now stands in through
+  harness/audio/audio_014.placeemitter.cpp (esc510). It was neutral here. Left: the steer load's place
+  (before or after rise/fall, or first: all 38) and the UpdateEngineDsp ECX/EAX set-up order.
+- **CB3CarouselComponent::Func_BD180 0xBD180, 63 -> 38.** The game stores the pivot (0,0) before the
+  anchor in both the caption block (SetupText) and the bar block (SetupBar). Declaring
+  `CVec2 pivot(0.0f, 0.0f);` above `CVec2 anchor(..)` fixed the slots and the store order: bar only 41,
+  both 38, caption only 60.
+- **C_vt_003AC0D0::Func_82FC0 0x82FC0, 64 -> 24.** The game's epilogue has `mov al,1` (0x83258), so the
+  function returns `bool` (true). Both callers (0x675BE, 0x695B7) ignore it. With the void return, ours
+  copied the `mov edi; call Refresh; pop; ret` tail into the in-game arm. With `return true` the game's
+  shared tail and its `jmp` come back. Changed: include/frontend/screenmgr.h, plus the stand-ins in
+  harness/frontend/flow/C_vt_003AC148.drv.cpp and C_vt_003AC174.drv.cpp. Left: the four-player loop's
+  strength-reduced pointer is `&body[i].style` in the game (`lea eax,[edi+0x14]`) but `&body[i].items` in
+  ours.
+- **No movement:** InitBlurEffects 0x2EF90 (56: the 0x49 store's placement 58, slot loads at the store
+  lines 56), FxTrailSparks 0x186C20 (59: dt and uv still never share a slot, whether the operator* call or
+  uv sits in its own block or the two are sibling blocks; the frame stays 0x5C against the game's 0x4C),
+  DrawShadow 0x19A7C0 (64: the wheel index as a local or an array index 64, b.from.z first 67),
+  CB3HeadingComponent::Slot0 0xC9460 (63: `k = g; slide = k` in case 2 changed the block layout, 223),
+  CDspFilter::Commit 0x152CC0 and Open 0xB9620 (not re-tried: their notes already list the remaining
+  forms).
+

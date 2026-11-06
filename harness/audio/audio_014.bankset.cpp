@@ -20,15 +20,4 @@ void UpdateEngineDsp(int player, const SDspSettings *settings)
     g_bsSink = (int)settings->m_mix;
     g_bsFp();
 }
-// 0x159060: this=EDI, balance=ESI (both kept across calls), voice and two floats on the stack (ret 0xC).
-void CEngineEmitterPlayer::PlaceEmitter(SVoice *voice, float scaleL, float scaleR, const SBalance *bal)
-{
-    CONV_STACK(voice);
-    CONV_STACK(scaleL);
-    CONV_STACK(scaleR);
-    g_bsSink = (int)voice + (int)scaleL;
-    g_bsFp();
-    g_bsSink = ((int *)this)[0] + (int)scaleR + (int)bal->scaleL;
-    g_bsFp();
-    g_bsSink = ((int *)this)[1] + (int)bal->scaleR;
-}
+// 0x159060 PlaceEmitter: the real body, harness/audio/audio_014.placeemitter.cpp (esc531).
