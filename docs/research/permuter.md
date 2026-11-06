@@ -157,6 +157,77 @@ variant). The 0x160080 own/mix rows were re-run after the `.nogl` fix. Before it
   function moved none of the five others. The comparison worth running is a full `--near 0.06 --turn 60
   --max-turns 4` round at `--jobs 12` on an idle machine, own vs mix, counting matches.
 
+## Safety: the semantic guard (esc587, 2026-11-07)
+
+The harness score masks call targets and absolute addresses (it only asks that the mapping between the game's
+addresses and ours stays consistent). So a variant can change what the function does and still score better, or
+even 0. Agents caught four by hand: esc585's raw best for 0x154800 called Func_1543B0 before Func_154460; esc585's
+0x89DC0 variant added a `g_feCurrentScreen` test; esc582's 0xE2780 variant dropped a 64-bit id's high word
+(`& 0xFFFFFFFF`, 19 -> 6); and esc582's 0x11A810 variant read an uninitialised copy (18 -> 15). Hand-built checks
+(build/agent_esc587/realcheck.py): the 0x154800 call swap scores **0** against the matched source and is now rejected.
+
+`tools/permuter_core/semantics.py` reduces each built variant to what the score can't see, and compares it with the
+build of the start body (`w_base`):
+
+| verdict | kind | when |
+|---|---|---|
+| reject | `call-order` | two callees run in the opposite order. "Before" means reachable along the control flow, so calls in exclusive if/else arms are unordered and a branch layout flip is not a reorder |
+| reject | `new-data` / `dropped-data` | a data symbol (global, string, `__real@` float literal) appears or disappears |
+| reject | `data-offset` | another set of absolute offsets into one symbol, when neither build takes its address (`lea` / `push offset`) |
+| reject | `data-store` | a store to symbol+offset added or dropped |
+| reject | `data-read` | a read of symbol+offset that the base only stores (a new test of a global the function sets) |
+| reject | `uninit` | more C4700/C4701 warnings inside the function than the base had. The TU is compiled with `/w14701`, which adds a warning and leaves the code unchanged (0x89DC0: 21 with and without). Under /GL both warnings come from the link step |
+| reject | `mask` | a new `& 0xFF..` all-ones mask in the source (decomp-permuter's `add_mask`), checked before building. The binary check can't see the 0xE2780 case: the high word is read through a register (`[eax+4]`), which looks the same as a field read |
+| flag | `callee-set` | the set of callees changed (inline-vs-call flip, or a dropped call). With it the data rules only flag, because an inlined body brings its own data |
+| flag | `data-offset` / `data-read` | offsets differ where an address-taking form exists, or a read dropped while the store stays (store-to-load forwarding) |
+
+- A **rejected** variant is never scored. It goes into the shared dedupe table as -2, so no worker builds it again,
+  and it is counted as `semantic-reject` on the progress lines and in the `done:` line. A summary of kinds with one
+  example each ends the log. result.json has `semantic_rejects` and `semantic_kinds`.
+- A **flagged** variant stays in the search. At the end, the best variant is checked again against the base (this
+  also covers cleanup, tidy and dedupe races). If it is flagged, `result.json` `semantic` gives the reason and
+  `matched` is false. A flagged score of 0 prints `MATCH-SUSPECT (...)` and is written to `match.suspect.cpp`, never
+  to `match.cpp`. `summary.csv` and `turns.csv` have `semantic_rejects` and `semantic` columns.
+- **`--apply` and `--apply-matches` refuse anything suspicious.** `B3Adapter.apply` builds the current TU and
+  the TU with the match's body (in build/permuter/_applycheck/) and runs the same comparison and the mask check. On
+  any reject or flag it refuses before it writes src/. `--apply-matches` also skips rows with a `semantic` value.
+- The tidy pass treats a rejected tidy edit like a build failure.
+- Cost: the signature comes from the instructions and map symbols that scoring already has. Its time sits inside the
+  `score` phase, which still reads 0.01 s per cycle (compile ~2 s + link ~1.8 s). A comparison takes 0.01 ms.
+  Throughput did not change: 1.0-1.2 variants/s with 4 workers.
+- `--no-semantic` switches the search guard off. The apply check runs regardless.
+- Limits: the guard compares against the START body, so anything that body gets wrong stays wrong. It can't see
+  value changes through registers or locals: dp's `randomize_*_type` / `cast_simple` truncations, `var_cond_block`
+  on a local, or `remove_ast` of code with no call or global. Read a permuter body before landing it. The
+  tools1104b float-constant check (`constdiff.py`) still applies to landings. A new `__real@` literal is now
+  rejected in the search, but an existing literal moved to another use is not.
+- First runs (120-150 s, 4 workers): 0x89DC0 had 143 variants, 2 rejected (`dropped-data` g_screenMgr) and 2
+  flagged. The 0x154800 start body (score 7) had 165 variants and 22 rejected: call-order (Func_154460 /
+  Func_1543B0, the esc585 swap), new-data `__real@00000000`, and uninit C4701. It reached best 2, as in esc585.
+
+### `--gen mix` stall (esc585 0x154800, 8 builds in 600 s): cause and fix
+
+The stall was not decomp-permuter failing. esc585's log shows 4 dp batches, 6 variants, all 6 built. The cause was
+the worker's growth cap. decomp-permuter outputs preprocessed code, so `MP_RAW(int, 0x5F4)` becomes
+`*((int *) (((char *) this) + 0x5F4))`, and 0x154800's dp trees were 675-694 tokens against a cap of 638 (380 x 1.6 +
+30). A dp variant with an equal score is accepted as the worker's current tree. After that, every one of our
+mutations of it was over the cap and was dropped with a bare `continue`, before the build and before the restart
+check. `own_left` stayed at 1, so dp was never asked again either. The worker spun forever on mutate + static
+check, and the "pre-rejected" counter climbed to 27,893.
+
+Fixes in `_worker`:
+- the cap now refuses only GROWTH: a mutation over the cap is allowed when it is no bigger than the current tree;
+- 64 unbuilt candidates in a row restart the worker from `restart_base` (counted as `stuck restarts`);
+- a build failure, duplicate or semantic reject now counts as a non-improving step towards the `--restart` limit;
+- a worker whose dp batches build nothing for `--dp-fail-batches` (3) batches in a row stops using dp and logs
+  `dp: N batches in a row with no variant built (last refusal: ...); our own mutators only from here`. The dp
+  summary line shows dp variants refused by the static checks and how many workers fell back.
+
+Tests: `python tools/test_permuter_semantics.py` covers a call swap, a branch-layout flip (accepted), a dropped
+high word, a new global test, a new read of a stored global, an inline flip (flagged), uninit warnings, the mask
+count, the search's dedupe of a reject, the dp fallback and the oversized-tree worker. It has no pytest dependency,
+like the other test_permuter_* files.
+
 ## How it works
 
 **Layout.** The core in `tools/permuter_core/` knows C/C++ source text, and nothing about this project, MSVC

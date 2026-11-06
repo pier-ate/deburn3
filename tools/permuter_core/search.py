@@ -20,6 +20,7 @@ import time
 from .cparse import ParseError, all_tokens, render_body, walk, decl_parts
 from .check import problem
 from .mutate import MUTATORS, Ctx, TypeDB
+from .semantics import compare as semantic_compare
 from .source import Func, parse_body
 from .tidy import tidy_body
 
@@ -76,8 +77,10 @@ class Adapter:
 
     def evaluate(self, text, workdir, show=False):
         """Required: build the full source `text` in the private `workdir` and score the function.
-        Returns (score, timings, diff): score 0 = match, lower is better; timings a dict of seconds per phase;
-        diff a human-readable comparison when show is set, else None. Raises BuildFailed."""
+        Returns (score, timings, diff) or (score, timings, diff, sig): score 0 = match, lower is better; timings a
+        dict of seconds per phase; diff a human-readable comparison when show is set, else None; sig (optional,
+        esc587) the semantic signature of the built function (semantics.signature) that the score masks: a
+        variant whose sig differs from the base build's is rejected or flagged. Raises BuildFailed."""
         raise NotImplementedError
 
     def apply(self, text, say):
@@ -116,6 +119,12 @@ class Options:
         # mutators when it can't read the function), "mix" = alternate batches of dp_batch variants of each
         self.gen = kw.get("gen", "own")
         self.dp_batch = kw.get("dp_batch", 64)
+        # mix: consecutive decomp-permuter batches in one worker that give no built variant before it switches to
+        # our mutators for the rest of the phase (esc587: 0x154800 pre-rejected every dp variant, 8 builds in 600 s)
+        self.dp_fail_batches = kw.get("dp_fail_batches", 3)
+        # semantic guard (esc587, semantics.py): reject variants whose call order / data references differ from
+        # the base build's (the score masks them); flagged ones are searched but never applied
+        self.semantic = kw.get("semantic", True)
 
 
 SYNC_EVERY = 1.0        # seconds between a worker's statistics reports to the coordinator
@@ -124,10 +133,24 @@ POOL_MAX = 16
 
 def new_delta():
     return dict(iters=0, fails=0, dups=0, rejected=0, timed=0, times={}, mut={}, fail_kinds={}, seen={},
-                equal=[], skips=0, misses=0, dp={})
+                equal=[], skips=0, misses=0, dp={}, sem_rej=0, sem_flag=0, sem_kinds={}, sem_sample={})
 
 
-DP_STATS = ("batches", "variants", "unspliced", "unparsed", "empty", "errors")
+DP_STATS = ("batches", "variants", "unspliced", "unparsed", "empty", "errors", "prerejected", "fallback")
+
+
+MASK_RE = re.compile(r"0[xX][fF]{2}(?:[fF]{2})*[uUlLiI0-9]*$")
+
+
+def mask_count(root):
+    """How many `& 0xFF..` (all-ones) masks a statement tree has (semantic guard: a new one may truncate)."""
+    toks = all_tokens(root)
+    return sum(1 for k in range(len(toks) - 1) if toks[k] in ("&", "&=") and MASK_RE.match(toks[k + 1]))
+
+
+def eval4(r):
+    """(score, timings, diff, sig) from an Adapter.evaluate result (sig None for a 3-tuple adapter)."""
+    return (r[0], r[1], r[2], r[3] if len(r) > 3 else None)
 
 
 def mut_row(table, u):
@@ -215,6 +238,10 @@ class Search:
         self.dp_stats = dict.fromkeys(DP_STATS, 0)
         self.dp_pending, self.dp_gen, self.dp_empty, self.dp_batches = None, None, False, 0
         self.rejected = 0          # variants the static checks refused (never built)
+        self.base_sig = None       # semantic signature of the base build (esc587)
+        self.sem_rej = self.sem_flag = 0
+        self.sem_kinds = {}        # "reject call-order" etc. -> count
+        self.sem_sample = {}       # same key -> one reason text
         self.adapted = 0           # iteration of the last weight update
         self.fail_kinds = {}       # (mutator, first error code) -> [count, sample line]
         self.start_score = self.best_score = None
@@ -315,6 +342,13 @@ class Search:
         self.timed += d["timed"]
         self.clean_skips += d["skips"]
         self.clean_misses += d["misses"]
+        self.sem_rej += d.get("sem_rej", 0)
+        self.sem_flag += d.get("sem_flag", 0)
+        self.stuck = getattr(self, "stuck", 0) + d.get("stuck", 0)
+        for k, v in d.get("sem_kinds", {}).items():
+            self.sem_kinds[k] = self.sem_kinds.get(k, 0) + v
+        for k, v in d.get("sem_sample", {}).items():
+            self.sem_sample.setdefault(k, v)
         for k, v in d["times"].items():
             self.times[k] = self.times.get(k, 0.0) + v
         for u, row in d["mut"].items():
@@ -404,7 +438,10 @@ class Search:
             return self.finish(time.time() - t_start, error="parse")
         root = self.root0
         try:
-            base_score = self.ad.evaluate(self.variant_text(root), os.path.join(self.outdir, "w_base"))[0]
+            base_score, _, _, self.base_sig = eval4(self.ad.evaluate(self.variant_text(root),
+                                                                       os.path.join(self.outdir, "w_base")))
+            if not o.semantic:
+                self.base_sig = None
         except BuildFailed as e:
             self.say(f"the re-rendered body fails to build (parser limitation):\n{str(e)[-800:]}")
             self.best_score = self.start_score
@@ -436,7 +473,7 @@ class Search:
             self.t0 = time.time()
             for w in range(o.jobs):
                 self._send(w, ("search", self.best_score, self.best_pool, self.pool_ver, list(self.wts),
-                               self.base_tokens, self.names, base_score, self.dp))
+                               self.base_tokens, self.names, base_score, self.dp, self.base_sig))
             last = time.time()
             while len(self.dead) < o.jobs and not self.stop.is_set():
                 m = self._get(0.25)
@@ -450,7 +487,9 @@ class Search:
                 if time.time() - last > o.report_every:
                     last = time.time()
                     self.say(f"  {el:6.0f}s  iters {self.iters:6}  ({self.iters / max(el, 1e-9):5.1f}/s)  best {self.best_score}"
-                             f"  compile-fail {self.fails}  dup {self.dups}  pre-rejected {self.rejected}")
+                             f"  compile-fail {self.fails}  dup {self.dups}  pre-rejected {self.rejected}"
+                             f"  semantic-reject {self.sem_rej}  flagged {self.sem_flag}"
+                             + (f"  dp-built {self.mut_stats['dp']['proposed']}" if self.dp is not None else ""))
             secs = time.time() - self.t0
             self._wait_idle()
             if self.best_score < base_score and o.cleanup and len(self.dead) < o.jobs:
@@ -542,9 +581,11 @@ class Search:
 
         def score(body):
             try:
-                return self.ad.evaluate(rf.with_body(body), wdir)[0]
+                sc, _, _, sig = eval4(self.ad.evaluate(rf.with_body(body), wdir))
             except BuildFailed:
                 return None
+            v = semantic_compare(self.base_sig, sig) if self.base_sig is not None else None
+            return None if v is not None and v[0] == "reject" else sc
         body, rep = tidy_body(rf.body, orig_body, self.ctx, score, self.say)
         return rf.with_body(body), rep
 
@@ -573,37 +614,62 @@ class Search:
                    cycle={k: round(v / max(self.timed, 1), 4) for k, v in self.times.items()},
                    gen=getattr(o, "gen", "own"), dp=self.dp_status, dp_stats=self.dp_stats,
                    dp_built=self.mut_stats["dp"]["proposed"], dp_failed=self.mut_stats["dp"]["failed"],
-                   dp_improved=self.mut_stats["dp"]["improved"])
+                   dp_improved=self.mut_stats["dp"]["improved"],
+                   semantic_rejects=self.sem_rej, semantic_flags=self.sem_flag, semantic_kinds=self.sem_kinds,
+                   semantic="", stuck_restarts=getattr(self, "stuck", 0))
         if error is None and self.dp_status == "ok":
             st = self.dp_stats
             self.say(f"dp: {st['batches']} batches, {st['variants']} variants ({st['unspliced']} with a changed "
-                     f"signature or a helper, {st['unparsed']} unparsed), {res['dp_built']} built, {res['dp_failed']} "
-                     f"failed to build, {res['dp_improved']} improved the best")
+                     f"signature or a helper, {st['unparsed']} unparsed, {st.get('prerejected', 0)} refused by the "
+                     f"static checks), {res['dp_built']} built, {res['dp_failed']} failed to build, "
+                     f"{res['dp_improved']} improved the best"
+                     + (f"; {st['fallback']} worker(s) fell back to our mutators" if st.get("fallback") else ""))
         if error is None:
             diff = None
             try:
-                diff = self.ad.evaluate(self.best_text, os.path.join(self.outdir, "w_best"), show=True)[2]
+                _, _, diff, best_sig = eval4(self.ad.evaluate(self.best_text, os.path.join(self.outdir, "w_best"),
+                                                              show=True))
+                v = semantic_compare(self.base_sig, best_sig) if self.base_sig is not None else None
+                if v is not None:
+                    # (re-checked here, not carried from the worker: dedupe races, cleanup and tidy all end here)
+                    res["semantic"] = f"{v[0]} {v[1]}: {v[2]}"
+                    res["matched"] = False      # (summary.csv / turns.csv: not a match to apply or stop on)
             except BuildFailed:
                 pass
+            if self.sem_rej or self.sem_flag:
+                kinds = ", ".join(f"{k} {n}" for k, n in sorted(self.sem_kinds.items(), key=lambda kv: -kv[1]))
+                self.say(f"semantic guard: {self.sem_rej} rejected, {self.sem_flag} flagged ({kinds})")
+                for k, s in sorted(self.sem_sample.items()):
+                    self.say(f"  e.g. {k}: {s}")
+            if res["semantic"]:
+                self.say(f"semantic guard: the best variant is {res['semantic']} against the base build; "
+                         "never applied, review it by hand")
             self.write("best.cpp", self.best_text)
             if diff:
                 self.write("best.diff.txt", diff)
             if self.best_score == 0:
-                self.write("match.cpp", self.best_text)
+                # a semantically suspicious match goes to match.suspect.cpp, never match.cpp (--apply-matches reads it)
+                self.write("match.suspect.cpp" if res["semantic"] else "match.cpp", self.best_text)
             self.write("history.csv", "seconds,iteration,best_score\n" +
                        "".join(f"{t:.1f},{i},{s}\n" for t, i, s in self.history))
             cyc = " + ".join(f"{k} {v:.2f}s" for k, v in res["cycle"].items())
             self.say(f"done: {self.iters} variants in {secs:.0f}s ({self.iters / max(secs, 1e-9):.1f}/s with {o.jobs} "
                      f"workers); one cycle {cyc}; compile failures {self.fails}, duplicates {self.dups}, "
-                     f"refused by the static checks {self.rejected}")
+                     f"refused by the static checks {self.rejected}, semantic-reject {self.sem_rej}, "
+                     f"flagged {self.sem_flag}" + (f", stuck restarts {self.stuck}" if getattr(self, "stuck", 0) else ""))
             self.say(f"score {self.start_score} -> {self.best_score}" +
-                     ("  MATCH (harness evidence for this function only)" if self.best_score == 0 else ""))
+                     (f"  MATCH-SUSPECT ({res['semantic']})" if self.best_score == 0 and res["semantic"] else
+                      "  MATCH (harness evidence for this function only)" if self.best_score == 0 else ""))
             self.write_mut_stats()
             useful = sorted(((v["improved"], k) for k, v in self.mut_stats.items() if v["improved"]), reverse=True)
             if useful:
                 self.say("mutations that improved the best: " + ", ".join(f"{k} {c}" for c, k in useful))
             if self.best_score == 0 and o.apply:
-                res["applied"] = self.ad.apply(self.best_text, self.say)
+                if res["semantic"]:
+                    self.say("--apply: refused (semantic guard)")
+                    res["applied"] = False
+                else:
+                    res["applied"] = self.ad.apply(self.best_text, self.say)
         self.write("log.txt", "\n".join(self.log) + "\n")
         self.write("result.json", json.dumps(res, indent=1))
         return res
@@ -684,7 +750,7 @@ class Search:
             d["dups"] += 1
             return None if known < 0 else known
         try:
-            sc, tm, _ = self.ad.evaluate(text, wdir)
+            sc, tm, _, sig = eval4(self.ad.evaluate(text, wdir))
         except BuildFailed as e:
             code, line = first_error(str(e), text)
             self.seen[h] = d["seen"][h] = -1
@@ -697,13 +763,24 @@ class Search:
                 fk = d["fail_kinds"].setdefault((u, code), [0, line])
                 fk[0] += 1
             return None
-        self.seen[h] = d["seen"][h] = sc
         d["iters"] += 1
         d["timed"] += 1
         for u in used:
             mut_row(d["mut"], u)["proposed"] += 1
         for k, v in tm.items():
             d["times"][k] = d["times"].get(k, 0.0) + v
+        v = semantic_compare(self.base_sig, sig) if getattr(self, "base_sig", None) is not None else None
+        if v is not None:
+            key = f"{v[0]} {v[1]}"
+            d["sem_kinds"][key] = d["sem_kinds"].get(key, 0) + 1
+            d["sem_sample"].setdefault(key, v[2][:160])
+            if v[0] == "reject":
+                # never a score: -2 in the shared dedupe table, so no worker builds or accepts it again
+                d["sem_rej"] += 1
+                self.seen[h] = d["seen"][h] = -2
+                return None
+            d["sem_flag"] += 1
+        self.seen[h] = d["seen"][h] = sc
         return sc
 
     def _drain(self, inbox):
@@ -742,6 +819,9 @@ class Search:
             _, self.best_score, self.best_pool, self.pool_ver, self.wts, self.base_tokens, self.names = cmd[:7]
             self.orig_score = cmd[7] if len(cmd) > 7 else None     # score of the original body (restart base)
             self.dp = cmd[8] if len(cmd) > 8 else None              # (dir, job) for decomp-permuter variants
+            self.base_sig = cmd[9] if len(cmd) > 9 else None        # semantic signature of the base (esc587)
+            self.dp_dry = 0                                         # consecutive dp batches with nothing built
+            self.base_masks = mask_count(self.root0) if self.root0 is not None else 0
             fn = self._worker
         else:
             _, self.best_tree, self.best_tokens, self.best_score, self.names, self.wts = cmd
@@ -790,7 +870,8 @@ class Search:
         wdir = os.path.join(self.outdir, f"w{wid}")
         cur = copy.deepcopy(rng.choice(self.best_pool))
         cur_score = self.best_score
-        stale = 0
+        cur_tokens = len(all_tokens(cur))
+        stale = skipped = 0
         own_left = 0 if getattr(o, "gen", "own") != "own" else -1   # own variants before the next dp batch
         while not stop.is_set():
             self._tick(wid, outq, inbox, stop)
@@ -798,9 +879,13 @@ class Search:
             if self.dp is not None and own_left == 0:
                 cand = self.dp_next(rng)
                 if cand is None:
-                    # batch used up: the next pass fetches another; dp off, or a batch with nothing new in it ->
-                    # our own mutators for a while
-                    own_left = o.dp_batch if self.dp is None or self.dp_empty else 0
+                    # batch used up: the next pass fetches another; dp off, or a batch with nothing new in it or
+                    # nothing that built -> our own mutators for a while
+                    if getattr(self, "dp_fallback_msg", None):
+                        outq.put(("warn", wid, self.dp_fallback_msg))
+                        self.dp_fallback_msg = None
+                    own_left = (o.dp_batch if self.dp is None or self.dp_empty
+                                or not getattr(self, "dp_batch_built", True) else 0)
                     continue
                 # mix: one of ours after each dp variant. (Alternating whole batches, as decompdecomp does, left a
                 # 30-60 s turn with dp variants only: a batch of 16 takes a worker ~50 s to judge here.)
@@ -808,14 +893,44 @@ class Search:
                 used = ["dp"]
             else:
                 cand, used = self.mutate(cur, rng)
-                if not used or len(all_tokens(cand)) > self.base_tokens * o.max_growth + 30:
+                ntok = len(all_tokens(cand)) if used else 0
+                # the growth cap only refuses growth: a decomp-permuter tree (macros expanded, casts spelled out)
+                # can be over the cap from the start, and refusing every mutation of it looped forever (esc587:
+                # 0x154800's dp trees were 675-694 tokens against a cap of 638; 8 builds in 600 s)
+                if not used or (ntok > self.base_tokens * o.max_growth + 30 and ntok > cur_tokens):
+                    skipped += 1
+                    if skipped >= 64:           # stuck on this tree: restart (and let dp have its turn again)
+                        cur, cur_score = self.restart_base(rng)
+                        cur_tokens = len(all_tokens(cur))
+                        skipped, stale = 0, 0
+                        own_left = own_left if own_left < 0 else 0
+                        self.delta["stuck"] = self.delta.get("stuck", 0) + 1
                     continue
                 if own_left > 0:
                     own_left -= 1
+            skipped = 0
+            if getattr(self, "base_sig", None) is not None and mask_count(cand) > self.base_masks:
+                # a new `& 0xFF..` mask (decomp-permuter's add_mask) truncates whatever is wider than it: esc582's
+                # 0xE2780 "improved" 19 -> 6 by `& 0xFFFFFFFF` on a 64-bit id (a register-relative high-word read the
+                # binary-level guard can't tell from a field)
+                d = self.delta
+                d["sem_rej"] += 1
+                d["sem_kinds"]["reject mask"] = d["sem_kinds"].get("reject mask", 0) + 1
+                d["sem_sample"].setdefault("reject mask", "a new & 0xFF.. mask")
+                stale += 1
+                continue
             text = self.variant_text(cand)
             sc = self.score_text(text, wdir, used)
             if sc is None:
+                # (a build failure, duplicate or semantic reject counts as a non-improving step: a tree whose every
+                # mutation fails used to keep its worker forever)
+                stale += 1
+                if stale > o.restart:
+                    cur, cur_score = self.restart_base(rng)
+                    cur_tokens, stale = len(all_tokens(cur)), 0
                 continue
+            if used == ["dp"]:
+                self.dp_batch_built = True
             if sc < self.best_score:
                 self.best_score = sc            # corrected by the coordinator's reply if it has a better one
                 self._sync(wid, outq, inbox)
@@ -829,11 +944,12 @@ class Search:
                     mut_row(self.delta["mut"], u)["accepted"] += 1
                 stale = 0 if sc < cur_score else stale + 1
                 cur, cur_score = cand, sc
+                cur_tokens = len(all_tokens(cur))
             else:
                 stale += 1
             if stale > o.restart or rng.random() < 0.01:
                 cur, cur_score = self.restart_base(rng)
-                stale = 0
+                cur_tokens, stale = len(all_tokens(cur)), 0
 
     def dp_next(self, rng):
         """perm2: the next decomp-permuter variant as a statement tree, or None when the current batch is used up
@@ -865,6 +981,7 @@ class Search:
             self.dp_empty = not vs
             d["empty"] = d.get("empty", 0) + (not vs)
             self.dp_pending = vs
+            self.dp_batch_built = False         # set by the worker when one of this batch's variants builds
         name = self.dp[1]["function"]
         while self.dp_pending:
             v = self.dp_pending.pop(0)
@@ -878,12 +995,22 @@ class Search:
             except (ParseError, RecursionError, IndexError, ValueError):
                 d["unparsed"] = d.get("unparsed", 0) + 1
                 continue
-            if self.precheck and problem(tree, self.ctx, self.outer):
+            if self.precheck and (why := problem(tree, self.ctx, self.outer)):
                 self.delta["rejected"] += 1
+                d["prerejected"] = d.get("prerejected", 0) + 1
                 mut_row(self.delta["mut"], "dp")["rejected"] += 1
+                self.dp_last_why = why
                 continue
             return tree
         self.dp_pending = None
+        # esc587: a worker whose dp batches never give a variant that builds (all unspliced, unparsed or refused
+        # by the static checks: 0x154800 ran 8 builds in 600 s, fetching batch after batch) stops asking for them
+        self.dp_dry = 0 if self.dp_batch_built else getattr(self, "dp_dry", 0) + 1
+        if self.dp_dry >= max(1, getattr(self.opts, "dp_fail_batches", 3)):
+            d["fallback"] = d.get("fallback", 0) + 1
+            self.dp_fallback_msg = (f"dp: {self.dp_dry} batches in a row with no variant built (last refusal: "
+                                    f"{getattr(self, 'dp_last_why', None) or 'none'}); our own mutators only from here")
+            self.dp = None
         return None
 
     def restart_base(self, rng):

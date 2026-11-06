@@ -36,12 +36,39 @@ import time
 sys.path.insert(0, os.path.dirname(__file__))
 import harness  # noqa: E402
 from permuter_core import MUTATORS, Adapter, BuildFailed, Options, Search  # noqa: E402
+from permuter_core import semantics  # noqa: E402
 from permuter_core.source import Func  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
 ROOT = harness.ROOT
 FLAGS = "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"
+UNINIT_FLAG = " /w14701"
 OUT = os.path.join(ROOT, "build", "permuter")
+
+
+class capture_tool_output:
+    """Collect the stdout+stderr of every successful harness.xdk.run (cl / link) inside the block into `logs`:
+    harness.compile_obj and link_dll keep a tool's output only on failure, and the semantic guard reads the
+    uninitialised-local warnings. (Each permuter worker is a single-threaded process, so swapping the module
+    attribute for the block is safe.)"""
+
+    def __init__(self, logs):
+        self.logs = logs
+
+    def __enter__(self):
+        self.real = harness.xdk.run
+        logs, real = self.logs, self.real
+
+        def run(*a, **kw):
+            r = real(*a, **kw)
+            logs.append((getattr(r, "stdout", "") or "") + (getattr(r, "stderr", "") or ""))
+            return r
+        harness.xdk.run = run
+        return self
+
+    def __exit__(self, *exc):
+        harness.xdk.run = self.real
+        return False
 
 
 def resolve_tu(arg):
@@ -140,12 +167,17 @@ class B3Adapter(Adapter):
         else:
             raise BuildFailed(f"cannot write {src}")
         t0 = time.perf_counter()
+        logs = []
         try:
-            obj = harness.compile_obj(src, FLAGS, os.path.join(workdir, "case.obj"), extra_includes=[self.include_dir])
-            t1 = time.perf_counter()
-            # link order as tools/progress.py: the TU first, then the driver, then the other stand-ins
-            dll, mapf = harness.link_dll([obj] + self.other_objs, self.support, FLAGS, workdir,
-                                       getattr(self, "link_extra", ()))
+            with capture_tool_output(logs):
+                # /w14701: C4701 (may be used uninitialised) at level 1, for the semantic guard; warnings don't
+                # change code generation (with /GL both C4700 and C4701 come from the link step)
+                obj = harness.compile_obj(src, FLAGS + UNINIT_FLAG, os.path.join(workdir, "case.obj"),
+                                          extra_includes=[self.include_dir])
+                t1 = time.perf_counter()
+                # link order as tools/progress.py: the TU first, then the driver, then the other stand-ins
+                dll, mapf = harness.link_dll([obj] + self.other_objs, self.support, FLAGS, workdir,
+                                           getattr(self, "link_extra", ()))
         except harness.BuildError as e:
             raise BuildFailed(str(e))
         t2 = time.perf_counter()
@@ -159,6 +191,14 @@ class B3Adapter(Adapter):
         n = harness.func_insns(code[sva - tva:], sva, next((v for v in starts if v > sva), None))
         new_img = (base, base + 0x1000000)
         sc = harness.score(self.orig_ins, n, self.orig_img, new_img)
+        sig = None
+        try:
+            f = Func(text, self.anchor(text))
+            lines = (text.count("\n", 0, f.body_start) + 1, text.count("\n", 0, f.body_end) + 1)
+            warn = semantics.uninit_warnings("\n".join(logs), os.path.basename(src), *lines)
+            sig = semantics.signature(n, semantics.resolver(syms), *new_img, warnings=warn)
+        except Exception:  # noqa: BLE001 - the guard must never cost a variant its score
+            sig = None
         t3 = time.perf_counter()
         diff = None
         if show:
@@ -168,18 +208,51 @@ class B3Adapter(Adapter):
             with contextlib.redirect_stdout(buf):
                 ok = harness.compare(self.orig_ins, n, self.orig_img, new_img, True)
             diff = buf.getvalue() + f"{'MATCH' if ok else 'differs'}  score {sc}\n"
-        return sc, {"compile": t1 - t0, "link": t2 - t1, "score": t3 - t2}, diff
+        return sc, {"compile": t1 - t0, "link": t2 - t1, "score": t3 - t2}, diff, sig
 
     def dp_header(self):
         """perm2: the project headers the TU includes (recursively), then the TU without function bodies."""
         import permuter_dp
         return permuter_dp.tu_header(self.src, [os.path.join(ROOT, "include"), os.path.join(ROOT, "src"), ROOT])
 
+    def semantic_check(self, orig, text):
+        """esc587: '' when the function built from `text` (a match's full TU) has the same call order and data
+        references as the one built from `orig` (the current src TU), else the reject/flag reason. Both are built
+        in build/permuter/_applycheck/ (setup() first if this adapter hasn't run a search)."""
+        wd = os.path.join(OUT, "_applycheck", f"{self.tu.replace('/', '__')}__{self.va:#x}")
+        from permuter_core.search import mask_count
+        from permuter_core.source import parse_body
+        try:
+            if mask_count(parse_body(Func(text, self.anchor(text)).body)) > \
+                    mask_count(parse_body(Func(orig, self.anchor(orig)).body)):
+                return "reject mask: a new & 0xFF.. mask"
+        except Exception:  # noqa: BLE001 - an unparsable body: the binary check below still runs
+            pass
+        try:
+            if not hasattr(self, "support"):
+                self.setup(os.path.join(wd, "s"))
+            if not hasattr(self, "orig_ins"):
+                self.attach()
+            base = self.evaluate(orig, os.path.join(wd, "orig"))[3]
+            mine = self.evaluate(text, os.path.join(wd, "match"))[3]
+        except (BuildFailed, SystemExit) as e:
+            return f"cannot build for the check: {str(e)[:200]}"
+        if base is None or mine is None:
+            return "no signature (disassembly failed)"
+        v = semantics.compare(base, mine)
+        return f"{v[0]} {v[1]}: {v[2]}" if v else ""
+
     def apply(self, text, say):
         """Write the matching body to src/<tu>.cpp (annotation without NONMATCHING), re-check the TU with the
         harness, and restore the file if anything that matched before (or the target) doesn't match."""
         import progress
         orig = self.source()
+        # the match's body inside the current TU (a stored match.cpp's other functions may be stale)
+        why = self.semantic_check(orig, Func(orig, self.anchor(orig)).with_body(Func(text, self.anchor(text)).body))
+        if why:
+            say(f"--apply: refused, the match differs from src/{self.tu}.cpp in what the score masks ({why}); "
+                "review it by hand")
+            return False
         before = progress.run_one(self.src)[1]
         body = Func(text, self.anchor(text)).body
         if "\r\n" in orig:  # keep a CRLF file CRLF (match.cpp bodies are LF; m23 found mixed endings)
@@ -286,7 +359,7 @@ def turn_batch(a, opts, targets, out):
     next one; up to N rounds, each turn starting from the function's best so far (its best.cpp body put into the
     current src/<tu>.cpp), until it matches. State and resume in <out>/turns.csv."""
     cols = ["va", "tu", "size", "n_insns", "start_score", "best_score", "turns", "matched", "iterations",
-            "compile_failures", "seconds", "dp", "dp_built", "dp_improved", "error"]
+            "compile_failures", "seconds", "dp", "dp_built", "dp_improved", "error", "semantic_rejects", "semantic"]
     path = os.path.join(out, "turns.csv")
     rows = {}
     if os.path.exists(path):
@@ -334,9 +407,10 @@ def turn_batch(a, opts, targets, out):
             if r.get("best_score") is not None:
                 r0["best_score"] = min(int(r0["best_score"]), int(r["best_score"]))
             r0["matched"] = "yes" if r.get("matched") else r0["matched"]
-            for k in ("iterations", "compile_failures", "seconds", "dp_built", "dp_improved"):
+            for k in ("iterations", "compile_failures", "seconds", "dp_built", "dp_improved", "semantic_rejects"):
                 r0[k] = round(float(r0.get(k) or 0) + float(r.get(k) or 0), 1)
             r0["dp"] = r.get("dp", r0.get("dp", ""))
+            r0["semantic"] = r.get("semantic", r0.get("semantic", ""))
             save()
     print(f"{sum(r['matched'] == 'yes' for r in rows.values())}/{len(rows)} matched; {path}")
 
@@ -435,6 +509,13 @@ def main():
     ap.add_argument("--turn", type=float, help="batch: rotate in turns of this many seconds per function (decompdecomp: "
                     "60) instead of one --time-per slot; each turn continues from the function's best.cpp")
     ap.add_argument("--max-turns", type=int, default=4, help="with --turn: rounds over the candidates (4)")
+    ap.add_argument("--no-semantic", action="store_true",
+                    help="switch the semantic guard off (esc587: by default a variant whose call order or data "
+                         "references differ from the base build is rejected, since the score masks them; "
+                         "--apply / --apply-matches re-check regardless)")
+    ap.add_argument("--dp-fail-batches", type=int, default=3,
+                    help="--gen dp|mix: a worker drops decomp-permuter after this many batches in a row with no "
+                         "variant built (3)")
     a = ap.parse_args()
     if a.near is not None:
         a.all_nonmatching = True
@@ -453,7 +534,8 @@ def main():
     opts = Options(time=a.time_per if a.all_nonmatching else a.time, iters=a.iters, jobs=a.jobs, seed=a.seed,
                    restart=a.restart, weights=a.weights, report_every=a.report_every, apply=a.apply,
                    cleanup=a.cleanup, precheck=not a.no_precheck, adapt=not a.no_adapt, tidy=not a.no_tidy,
-                   restart_orig=a.restart_orig, sideways=a.sideways, gen=a.gen, dp_batch=a.dp_batch)
+                   restart_orig=a.restart_orig, sideways=a.sideways, gen=a.gen, dp_batch=a.dp_batch,
+                   semantic=not a.no_semantic, dp_fail_batches=a.dp_fail_batches)
     if a.all_nonmatching:
         targets = nonmatching_targets(int(a.max_size, 0))
         if a.vas_file:                  # only these VAs, in the file's order (e.g. a near-miss ranking)
@@ -478,7 +560,7 @@ def main():
             targets = [(sz, va, tu) for _, sz, va, tu, _, _ in near]
         print(f"{len(targets)} NONMATCHING functions <= {a.max_size}, {a.time_per:.0f}s each")
         cols = ["va", "tu", "size", "start_score", "best_score", "matched", "iterations", "compile_failures",
-                "seconds", "error", "dp", "dp_built", "dp_improved"]
+                "seconds", "error", "dp", "dp_built", "dp_improved", "semantic_rejects", "semantic"]
         rows = []
         summ = os.path.join(out, "summary.csv")
         if os.path.exists(summ):        # resume: keep finished rows, skip their functions
@@ -507,6 +589,9 @@ def main():
         summ = os.path.join(a.out or OUT, "summary.csv")
         for r in csv.DictReader(open(summ, newline="")):
             if r["matched"] != "yes" or r.get("error"):
+                continue
+            if r.get("semantic"):
+                print(f"{r['tu']} {r['va']}: refused (semantic guard: {r['semantic']})")
                 continue
             va, tu = int(r["va"], 16), r["tu"]
             if any(k in tu for k in a.skip):
