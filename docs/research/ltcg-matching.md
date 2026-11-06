@@ -13904,7 +13904,7 @@ kept/sites, callers keeping values across other callees, src form) and spillscan
   stay calls as plain `extern inline`. Own-module callers (RandPointInRange 15 of 18 in corona.cpp, FreeSpaceAt
   16 of 16 in ai_014) still call it. Placement (module start vs mid-module) did not separate good from bad candidates:
   SetupPanelEx/SetupBar start their modules like Float/SinCosVec2 do.
-- **Test before applying:** `python build/agent_esc516/spillscan.py VA` must show spilled >= 2 with kept 0 (or kept
+- **Test before applying:** `python tools/spillscan.py VA` must show spilled >= 2 with kept 0 (or kept
   far below spilled); then score every caller TU (`build/agent_esc496/ms.py`) and keep only non-negative results.
 
 ## esc517: GetQuatOf for 0x11B10 call sites; the memory-opaque ToMatrix as a shared harness header (2026-11-06)
