@@ -200,7 +200,10 @@ static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
     FeCameraSetup(spr, &anchor, colour, &pivot, &size, &g_feCamera);
 }
 
-// FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@ (NONMATCHING esc275 8 -> 6: `float &f = m_fade` declared
+// FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@ (NONMATCHING esc573 tried: the two zero stores joined under
+// `if (!m_66 || !m_67)` (50), nested else-if, a goto join, a `float *fade` local (all 6); permuter 600 s mix: 6. The
+// game keeps every 0.0f compare in XMM1 (one CSE zero) and gives the post-call store its own xorps XMM0; ours
+// stores the CSE zero and copies it. Earlier: esc275 8 -> 6: `float &f = m_fade` declared
 // inside the `m_fade >= 0` block (test still on m_fade) loads m_fade first for f*g_fe_56FDCC and f+dt like the
 // game; left: the post-LoadMovie join copies the stored zero into the compare register (`movaps xmm1,xmm0`)
 // where the game re-materialises it (`xorps xmm1,xmm1`); tried esc275: operands swapped (g*m_fade, dt+m_fade)

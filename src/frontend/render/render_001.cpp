@@ -3,12 +3,18 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
 
-// FUNCTION: 0x000f2140  (NONMATCHING: esc528 46 -> 16: `m_28 = id` written after the invSize store gives the game's glyph slots ([esp+8]) and temp slots; left: the game schedules the m_28 store right after the two glyph loads, ours between the invSize.x/.y stores; tried esc528: m_28 between glyph and invSize (51), at the end (worse), after pos/colour, invSize per component, inv temp, CVec2(1,1)/glyph (same), glyph decl+assign; esc334 tried glyph copy before the m_28 store (51), copy-construct, a pointer to the table entry, named inv/pos temporaries (46); stack-slot layout only. The game puts the glyph copy at esp+8 and the 1/size temporary at esp+0x10 (the harness swaps them) and computes 1/size.x before loading size.y; convention and stores match; esc46 tried: glyph declared before the m_28 store, glyph = assignment, invSize per component, named inv temp)
+// FUNCTION: 0x000f2140  (NONMATCHING esc573 16 -> 8: invSize stored through a `CVec2 *inv` local; left: the m_28 store,
+// game right after the glyph loads, ours after the invSize stores; tried esc573: an int pointer for m_28 (16, 8 with
+// inv too), m_28 before the inv store / at the top / between glyph and inv (44-51: slots), after pos (14), a named
+// r copied through inv (8); before: esc528 46 -> 16: `m_28 = id` written after the invSize store gives the game's glyph slots ([esp+8]) and temp slots; left: the game schedules the m_28 store right after the two glyph loads, ours between the invSize.x/.y stores; tried esc528: m_28 between glyph and invSize (51), at the end (worse), after pos/colour, invSize per component, inv temp, CVec2(1,1)/glyph (same), glyph decl+assign; esc334 tried glyph copy before the m_28 store (51), copy-construct, a pointer to the table entry, named inv/pos temporaries (46); stack-slot layout only. The game puts the glyph copy at esp+8 and the 1/size temporary at esp+0x10 (the harness swaps them) and computes 1/size.x before loading size.y; convention and stores match; esc46 tried: glyph declared before the m_28 store, glyph = assignment, invSize per component, named inv temp)
 // 7 callers (0xD406E ... 0xD45CD).
 void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
 {
     CVec2 glyph = g_feButtonSizes[id];
-    invSize = CVec2(1.0f / glyph.x, 1.0f / glyph.y);
+    // matching (esc573): the inverse size stored through a named pointer local (esc569/esc571's store form) puts
+    // both invSize stores before the m_28 store like the game (16 -> 8)
+    CVec2 *inv = &invSize;
+    *inv = CVec2(1.0f / glyph.x, 1.0f / glyph.y);
     m_28 = id;
     pos = *anchor - *pivot * glyph;
     size = glyph;
@@ -16,7 +22,7 @@ void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
     draw = DrawFeButtonSprite;
 }
 
-// FUNCTION: 0x000f2010 InitFeGlyphUvs (NONMATCHING: body identical except entry order: game `xor eax,eax; push esi; xor ecx,ecx`, ours `xor eax,eax; xor ecx,ecx; push esi`; tried: unrolled for, do-while, CVec2 locals (worse), float locals, y-first decl, hoisted rect temps, unsigned i; sv43_07: for/while (10), ++i<=10, two indices, UV pointer walk, hoisted scale locals, b-first decl, in-loop rect decls, n bound (all 2), inline GlyphUv helper (10-73), one shared rect (12); sv67_05: aggregate-init rects, src/dst pointer locals, CFeUvRect r[2], dst pointer before loads (all 2), float-index step 2 (49), byte-offset IV (41), driver call from unaligned helper / -inlT56 link flags (no change); suspect: prologue scheduling of the two IV inits, not source-reachable; esc322 class: prologue push placement (same as 0x2EBE0), skip; best score 6)
+// FUNCTION: 0x000f2010 InitFeGlyphUvs (NONMATCHING esc573: permuter 600 s mix: 6, not retried by hand; body identical except entry order: game `xor eax,eax; push esi; xor ecx,ecx`, ours `xor eax,eax; xor ecx,ecx; push esi`; tried: unrolled for, do-while, CVec2 locals (worse), float locals, y-first decl, hoisted rect temps, unsigned i; sv43_07: for/while (10), ++i<=10, two indices, UV pointer walk, hoisted scale locals, b-first decl, in-loop rect decls, n bound (all 2), inline GlyphUv helper (10-73), one shared rect (12); sv67_05: aggregate-init rects, src/dst pointer locals, CFeUvRect r[2], dst pointer before loads (all 2), float-index step 2 (49), byte-offset IV (41), driver call from unaligned helper / -inlT56 link flags (no change); suspect: prologue scheduling of the two IV inits, not source-reachable; esc322 class: prologue push placement (same as 0x2EBE0), skip; best score 6)
 // Converts the glyph pixel rectangles (position + size, 128x64 texture) to UVs. One caller (0x63050).
 void InitFeGlyphUvs()
 {

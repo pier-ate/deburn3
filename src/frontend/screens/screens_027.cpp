@@ -60,7 +60,9 @@ static inline bool ChoiceListPrev(CFeListPos *l)
     return true;
 }
 
-// FUNCTION: 0x00089a20 ?Slot0@C_vt_003ABF7C@@UAEXXZ (NONMATCHING only the down-move tail: ours `movzx ecx,dx` + store ecx where the game reuses EDX; up-move matches via inlined CFeListPos::Prev; tried: ushort local, inlined Next helper, int local, pre-decrement, `m_68 = m_0c` reload after the store (+ `row + 1` / `m_0c++` forms: lea ecx,[edx+1], score 20); suspect: the down arm is also an inlined helper whose shape interacts with the Prev expansion; esc324: a static inline ChoiceListNext with CFeListPos::Next's body + `m_68 = m_0c` reload, and the same as an inline member of a CFeListPos subclass: both the same 7 (identical code to the row local); class: scheduler/regalloc tie (the movzx is hoisted above the store into a fresh register); best score 7)
+// FUNCTION: 0x00089a20 ?Slot0@C_vt_003ABF7C@@UAEXXZ (NONMATCHING esc573 tried: m_68 stored first (9), chained
+// `m_68 = m_0c = row + 1` (20), a bool `down` test (7), CFeListPos pointer form (20), `m_0c = ++row` (7), unsigned
+// row (47), `m_0c = row + 1; m_68 = m_0c` (20), an unsigned short reference (20); permuter 600 s mix: 7. Only the down-move tail: ours `movzx ecx,dx` + store ecx where the game reuses EDX; up-move matches via inlined CFeListPos::Prev; tried: ushort local, inlined Next helper, int local, pre-decrement, `m_68 = m_0c` reload after the store (+ `row + 1` / `m_0c++` forms: lea ecx,[edx+1], score 20); suspect: the down arm is also an inlined helper whose shape interacts with the Prev expansion; esc324: a static inline ChoiceListNext with CFeListPos::Next's body + `m_68 = m_0c` reload, and the same as an inline member of a CFeListPos subclass: both the same 7 (identical code to the row local); class: scheduler/regalloc tie (the movzx is hoisted above the store into a fresh register); best score 7)
 // Choice screen update: accept confirms the highlighted row (page 0 stores the first choice and moves
 // to page 1, page 1 stores the second and leaves), up/down move the highlight, back returns to page 0
 // or leaves.

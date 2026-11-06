@@ -15704,3 +15704,38 @@ group goes through one (a partial conversion is neutral or worse), and in a shar
 caller differently, so test the helper's callers one by one. The punned stores to find:
 `build/agent_esc571/punscan.py` (lists `*(T *)&m = v` lines with the enclosing function's status and score).
 
+## esc573: one value at two uses, named at one; store groups through one struct pointer; escape conflicts (2026-11-07)
+
+**Name the value at one use, keep the other a temporary.** SetupFontText 0x1C1B20 (cg1/render2d_005) was left at 12
+after esc571, all rows stack slots: the game's frame (`and esp,-16; sub esp,0x18`) holds three distinct CVec2 slots
+(operator* result / anchor-minus temp at esp+8, off at +0x10, the size temporary at +0x18); ours put the result at
++0x10, let off and the size temporary share +0x18 and left esp+8..0xF unused. `CVec2(sw, height)` occurs twice
+(`off(*pivot * CVec2(sw, height))` and `size = CVec2(sw, height)`). Naming it at both uses (`CVec2 sz(sw, height)`,
+sv22_02/esc234) gives the game's slots but costs 40-48 elsewhere. Naming it ONLY for the size store, declared before
+off, while the multiply keeps its own temporary, gives MATCH:
+    CVec2 sz(sw, height);
+    CVec2 off(*pivot * CVec2(sw, height));
+    pos = *anchor - off;
+    size = sz;
+The named local lives across off's lifetime, so it no longer shares off's slot. render2d_005 29 -> 30 MATCH and
+render/radialblur (which #includes render2d_005.cpp) 20 -> 20. Rule: when the game has one more live stack slot than
+ours and the same expression is built twice, name it for the later use and declare it before the local it must not
+share with.
+
+**Store groups through one pointer (esc571 continued).** CFeTallySprite::Setup 0xB6ED0 (widgets_002) 8 -> 6: the
+punned `*(int *)&invSize.x = invX; *(int *)&invSize.y = invY;` through ONE `struct IntPair { int x, y; } *inv`
+pointer (two separate int pointers: 11) puts the draw store after the xorps like the game. SetupButton 0xF2140
+(render_001, lookalike.py's nearest neighbour of 0x1C1B20) 16 -> 8: `CVec2 *inv = &invSize; *inv = CVec2(1/x, 1/y);`
+puts both invSize stores before the `m_28 = id` store. Both still differ in one store's place.
+
+**A dead duplicate store moves a later load order.** Func_CDAD0 0xCDAD0 (C_vt_003AB5A8) 8 -> 6 (permuter dp): an
+early copy of the function's own `m_3208 = 0x27E` store (VC deletes it) gives the game's m_18-first load order in the
+closing `m_19 ^ m_18`; `m_19 = m_18 = false` or swapped stores alone stay at 8. The remaining 6 is the Func_CE2B0
+call (an MVP draft, so its `this` is pushed instead of the game's EDI).
+
+**Escape conflict (lead, not landed).** Func_C9F50 0xC9F50 (C_vt_003AB4C0) MATCHes with g_fe_570868 in the driver's
+escape array and x read inside a TU-local AddChild expansion between the size and colour stores (the escaped load can
+no longer rise above the size stores). The same escape costs CFeHelpBox::Setup 0xC9870 its MATCH (its x load one
+instruction early, and 10 source forms stay at 6-43), so the escape was reverted (C9F50 stays 7). The two functions
+want different aliasing for one global: one of them still has a source difference not found yet.
+

@@ -556,7 +556,12 @@ void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
     *(float *)(tail + 8) = 0.0f;
 }
 
-// FUNCTION: 0x000b6ed0 (NONMATCHING only the draw (+0x3C) store's slot differs, score 8: the game stores it after xorps, before invY; draw after colour puts it after invY, draw before colour (current) puts it before the colour movaps; sv46: also tried draw first/last, after invX/invY, after m_28, invY before invX (all worse, 3-7 lines vs 2); esc274: SetupScaledRect's shape (pos local + fn local, 8), no CONV_STACK (8), m_28 before draw / invY first (worse), the real SetupRect body linked for cross-file inlining (29); suspect: the store run is the inlined sprite-init shape of another helper, scheduler tie; esc324: not re-tried (class: scheduler tie; game order colour, xorps, draw, invY, invX, m_28); best score 8. Earlier notes: this arrived on the stack once (ret 0xc), now EAX/ret 8 OK; esc81: +0x28 is stored as a float (xorps; was an int 0); tried: ALIGNED_FRAME callers for AddTallyRow/Rebuild in the driver (no change), draw/m_28 stores first or last, CONV_STACK on invX/invY on and off, named white vs c.x=c.y=.., static vs extern draw callback)
+// FUNCTION: 0x000b6ed0 (NONMATCHING esc573 8 -> 6: invX/invY through one int-pair pointer local (colour, then draw)
+// puts the draw store after the xorps like the game; left: the invX store before `xor cl,cl` (game after); tried
+// esc573: three separate pointer locals (11), with draw after colour (7) / last (12), y first (9), m_28 pointer only
+// (8), pair + m_28 pointer / pair at the top (6), pair y-first (9), pair by value (8), `mode = kind = 0` (8), mode/kind
+// first (21) / between the pair stores (20), m_28 between (10); permuter 600 s on the old form: 8. Before: score 8,
+// only the draw (+0x3C) store's slot differs: the game stores it after xorps, before invY; draw after colour puts it after invY, draw before colour (current) puts it before the colour movaps; sv46: also tried draw first/last, after invX/invY, after m_28, invY before invX (all worse, 3-7 lines vs 2); esc274: SetupScaledRect's shape (pos local + fn local, 8), no CONV_STACK (8), m_28 before draw / invY first (worse), the real SetupRect body linked for cross-file inlining (29); suspect: the store run is the inlined sprite-init shape of another helper, scheduler tie; esc324: not re-tried (class: scheduler tie; game order colour, xorps, draw, invY, invX, m_28); best score 8. Earlier notes: this arrived on the stack once (ret 0xc), now EAX/ret 8 OK; esc81: +0x28 is stored as a float (xorps; was an int 0); tried: ALIGNED_FRAME callers for AddTallyRow/Rebuild in the driver (no change), draw/m_28 stores first or last, CONV_STACK on invX/invY on and off, named white vs c.x=c.y=.., static vs extern draw callback)
 // A sprite record at anchor - pivot * size, white, with the caller's inverse size words.
 void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int invX,
                            int invY)
@@ -570,10 +575,13 @@ void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 
     white.w = 1.0f;
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    draw = DrawTallySprite;
     colour = white;
-    *(int *)&invSize.x = invX;
-    *(int *)&invSize.y = invY;
+    draw = DrawTallySprite;
+    // matching (esc573): the two inverse-size words go through one int-pair pointer (esc569/esc571's punned-store
+    // form); it puts the draw store after the xorps like the game (8 -> 6)
+    struct IntPair { int x, y; } *inv = (IntPair *)&invSize;
+    inv->x = invX;
+    inv->y = invY;
     *(float *)&m_28 = 0.0f;
     mode = 0;
     kind = 0;
