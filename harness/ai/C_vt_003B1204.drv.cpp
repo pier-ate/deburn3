@@ -167,8 +167,9 @@ CVec4 g_vecUp;                          // 0x0040A8C0
 // Func_170B30 (slot 9): this=ECX; callees 0xFF160 (a=EAX, b=ECX), 0xFF270 (matrix=ESI), 0x10A440 (m=EAX, car=EDX).
 // AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:
 __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
-void Orthonormalise(CMatrix *m)
+void CMatrix::Orthonormalise()          // 0xFF270 (this=ESI; esc564: a CMatrix member)
 {
+    CMatrix *m = this;
     g_fp();
     m->row[0].x = 1.0f;
     g_fp();

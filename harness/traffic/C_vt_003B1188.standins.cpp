@@ -165,8 +165,9 @@ bool SCarPartFx::Func_1318F0(SCarDefinition *def, SCarDamage *damage)
     return true;
 }
 
-void Orthonormalise(CMatrix *m)
+void CMatrix::Orthonormalise()          // esc564: a CMatrix member (this=ESI)
 {
+    CMatrix *m = this;
     CVec4 t = m->row[0];
     g_esc = &t;
     g_clob(1);

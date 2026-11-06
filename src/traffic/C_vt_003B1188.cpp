@@ -1086,7 +1086,7 @@ void CVehicle::Func_126D40(int part)
 }
 
 // p566: harness-visible (Func_126520 below uses these)
-void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ESI; src/net/C_vt_003AC6E8.cpp)
+// 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; matrix=ESI; src/net/C_vt_003AC6E8.cpp)
 extern CVec4 g_40ADE0;                  // 0x0040ADE0 (1,0,0,0) .data axes, passed by address (esc465)
 extern CVec4 g_40ADF0;                  // 0x0040ADF0 (0,1,0,0)
 extern CVec4 g_40AE00;                  // 0x0040AE00 (0,0,1,0)
@@ -1099,7 +1099,6 @@ static const float kPartBangVolume = 100.0f;        // 0x003A2928
 
 
 // (PartIntegrate is harness-built, p535_sym)
-void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ESI; src/net/C_vt_003AC6E8.cpp)
 
 // FUNCTION: 0x00122270 PartIntegrate (NONMATCHING esc452: products into RT's own slot with b = a copy of RT (the game's rep movsd) 597 -> 577. p535_sym: now harness-built and compared, far from the game: it inlines Mat3Mul as SSE with rec in EBX and a different frame (ours calls Mat3Mul out of line with rep movsd copies); MVP draft from the disassembly; rec on the stack, dt=XMM2, ret 4; tried: nothing beyond promoting it out of B3_MVP)
 // Integrates a part body: angular momentum +0x90 += (+0x80 += torque +0x70 * dt); spin +0xA0 = world inverse
@@ -1129,7 +1128,7 @@ void __stdcall PartIntegrate(char *rec, float dt)
         float cz = r.x * s.y - r.y * s.x;
         r.x -= cx; r.y -= cy; r.z -= cz;
     }
-    Orthonormalise(pm);
+    pm->Orthonormalise();
     CMat3 R, RT;
     R.row[0] = pm->row[0]; R.row[1] = pm->row[1]; R.row[2] = pm->row[2];
     RT.row[0].x = R.row[0].x; RT.row[0].y = R.row[1].x; RT.row[0].z = R.row[2].x; RT.row[0].w = 0.0f;

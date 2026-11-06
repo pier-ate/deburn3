@@ -2587,7 +2587,7 @@ address,name,kind,convention,confidence,source,notes
 0x001673E0,CPlayerFlow::Setup,func,"this=ECX index=EAX",matched,src/race/race_003.cpp,"state machine init + part init + default state; placeholder name"
 0x00168260,C_vt_003A94F8::OnMessage,func,thiscall,matched,src/race/race_003.cpp,"slot 0; ENTER stores prev id at +0x18; UPDATE runs flow camera when g_47A100 is 2 or 3"
 0x0017E150,BreakerAddHit,func,"state=EAX car=ECX",guess,,"callee of 0x1653A0 (src/fx/fx_002.cpp, not decompiled)"
-0x001942F0,RacerAhead,func,"b=EDI a=ESI returns AL",guess,,"CRaceProgress comparison used by 0x164200; placeholder name"
+0x001942F0,CRaceProgress::RacerAhead,func,"this=ESI y=EDI returns AL",guess,esc564,"CRaceProgress comparison used by 0x164200; member form matches (esc562); placeholder name"
 0x00159E80,FlowShotSetup,func,"ECX=1 EDX=pos XMM0=fov + 13 stack dwords ret 0x34",guess,,"flow camera shot setup; placeholder name"
 0x0047A100,g_47A100,data,,guess,src/race/race_003.cpp,"camera mode: 2/3 = flow camera runs"
 0x00052620,FormatRaceTime,func,stdcall time=xmm0 dst=stack ret 4,medium,p25_hud,formats seconds as MM:SS:CC via _snprintf + Utf8ToUnicode (NONMATCHING)
@@ -2611,7 +2611,7 @@ address,name,kind,convention,confidence,source,notes
 0x0015BEF0,C_vt_003A9514::Retarget,function,custom,medium,p30_cam,this=ESI slot=EAX out=ECX caller-pop
 0x000FA4E0,CFeSpriteSetup::SetupMeter,function,thiscall,likely,p28_net,this=ECX d=EBX pivot=ESI anchor=EDI a/b/c stack ret 0xC; segment meter sprite 66 x 11n
 0x000FA5F0,DrawFeMeter,function,cdecl,likely,p28_net,draw callback of SetupMeter; 4 rows of counts; uses g_promptIconTex[4]
-0x000FF270,Orthonormalise,function,custom,likely,p28_net,matrix in ESI; calls NormaliseLength x3
+0x000FF270,CMatrix::Orthonormalise,function,custom,likely,p28_net,matrix (this) in ESI; calls NormaliseLength x3; member form (esc562/esc564)
 0x000FF830,MatrixSlerp,function,cdecl,likely,p28_net,hidden result slot + a b t angleOut* on the stack; returns the slot
 0x00100BB0,CNetPlayer::Func_100BB0,function,custom,likely,p28_net,this=ECX id=EAX; pending received message at +0x938 -> sample ring / entry ring
 0x001002F0,CNetPlayer::Func_1002F0,function,custom,confirmed,p28_net,this=ESI; resets message slots
@@ -5932,3 +5932,4 @@ address,name,kind,convention,confidence,source,notes
 0x004D617E,g_fe_4D617E,data,bool,likely,esc490,"frame-time flag: Func_123FD0 divides the suspension velocity by dt*1.2 when set (0x12420A); frontend list filter reads it (screens_C_vt_003ABE7C.h); probably PAL 50 Hz (unconfirmed)"
 0x0056A8CC,g_fe_56A8CC,data,,low,esc483,"float (0 in the image, set at run time) read by C_vt_003ABEBC::Start's inlined menu set-up as the menu width base (0x73EC2); the out-of-line Setup 0xE2D80 reads 0x571890 instead"
 0x00731FC0,g_fxContactTable,data,,medium,esc562,"0x30-byte contact records (stamp e0 e1 active); g_fxContacts 0x731FC4 is its +4 view (0x1643B0)"
+0x00731FC4,g_fxContacts,data,,medium,esc564,"+4 view of g_fxContactTable 0x731FC0 (fx/fxtypes.h macro; FxContactsAddAll 0x17AAC0 walks from here)"

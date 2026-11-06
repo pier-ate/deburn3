@@ -39,9 +39,10 @@ float g_camDropMaxTour = 45.0f;         // 0x003F7138
 // esc372: the matched read-only loop (src/assets/assets_008.cpp) was neutral for 0x15A790 (12); kept this form.
 int FindVehicleIndex(CgsID id) { g_sink = (int)id; g_sink = (int)(id >> 32); g_fp(); return g_sink; }   // 0x157720 (cdecl)
 
-// 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls).
-void Orthonormalise(CMatrix *m)
+// 0xFF270 CMatrix::Orthonormalise (this=ESI; both uses after opaque calls; esc564: a member).
+void CMatrix::Orthonormalise()
 {
+    CMatrix *m = this;
     g_fp();
     m->row[0].x = 1.0f;
     g_fp();

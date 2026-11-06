@@ -363,7 +363,7 @@ void CCamRig::Refresh()
 }
 #pragma inline_depth(0)
 
-void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the matrix in ESI)
+// 0xFF270 CMatrix::Orthonormalise (core/matrix.h; net/C_vt_003AC6E8.cpp; the matrix in ESI)
 
 // FUNCTION: 0x0015a970 ?Prepare@CCamRig@@QAEXM@Z (NONMATCHING esc433: 290 -> 213: `look = m_mat` (CMatrix assignment: rows through ESI = &m_mat, as the game) with lp computed before it (a `live` local with &live->m_pos after NormaliseLook: 256), `g * (m_b8 / f)` operand order, and both `0.0f - ATan2(..) * RAD_TO_DEG` split into a named product then `0.0f - p` (one expression folds to `* -57.29578f`, constset ours-only -57.2958). Left: the 64 stack-slot rows (eye/dir +0x20/+0x30 swapped in kinds 5/6, the game's CamLookAt/TransformPoint result temps 0x40 higher). The SlopeAngle Length is out of line in ours too now. Earlier: kind dispatch (test, cmp 1-3, sub/dec chain), reloads of [edi+0xC8] and the first half match; differs: the game calls CVec4::Length out of line for the SlopeAngle argument (0x13C10) while inline for the first and last Length, ours inlines all three (inline_depth(0) also stops Abs/ATan2/Sqrt/Dot expanding, so no depth setting gives the game's mix), eye/dir stack slots swapped (+0x20/+0x30), temporaries layout; tried: inline_depth(0) with __forceinline wrappers, default depth, switch vs if-chain, eye at function scope, block-scoped eye)
 // Brings the rig matrix up to date for this frame (dt = f): kinds 4-6 look at their point like Resume;
@@ -444,7 +444,7 @@ void CCamRig::Prepare(float f)
         rot = CMatrix::Rotation(m_mat.row[2], roll);
         m_mat = m_mat * rot;
         m_mat.row[3].v = saved.v;
-        Orthonormalise(&m_mat);
+        m_mat.Orthonormalise();
     } else {
         switch (v->m_c8) {
         case 4:

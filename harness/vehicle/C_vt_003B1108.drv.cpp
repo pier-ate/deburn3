@@ -155,9 +155,10 @@ extern "C" __declspec(dllexport) void HarnessEntry6()
 // 0x003B168C (1.0f, pool): g_k3B168C[] is defined in C_vt_003B1108.consts.nogl.cpp.
 static volatile int g_orthoSink;
 extern int (*volatile g_clob)(int);
-// 0xFF270 (m=ESI, used twice after an opaque call).
-void Orthonormalise(CMatrix *m)
+// 0xFF270 (this=ESI, used twice after an opaque call; esc564: a CMatrix member).
+void CMatrix::Orthonormalise()
 {
+    CMatrix *m = this;
     g_clob(11);
     g_orthoSink += (int)m;
     ((int *)m)[0] = 1;

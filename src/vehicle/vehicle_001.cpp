@@ -909,7 +909,7 @@ struct CNearSlotCarView { char pad0000[0x4ACC]; int m_4ACC; };      // +0x4ACC s
 // 0x105FC0's result record (the stack block it fills).
 struct CNearResult { float a; float b; bool x; bool y; bool z; };
 
-bool RacerAhead(CRaceProgress *x, CRaceProgress *y);    // 0x1942F0 (score.cpp; x=EDI, y=ESI)
+// 0x1942F0 CRaceProgress::RacerAhead (game/racers.h; score.cpp; this=EDI, y=ESI)
 // The near-racer ranges when this car's racer is behind: .data floats that are 0 in the image and hold 140^2 / 125^2
 // at run time (round 46 dump); the ahead case uses the same values as .rdata literals (0x39A850/0x39A854).
 extern float g_nearRangeBehindA;                        // 0x005A39E0 (19600 at run time)
@@ -928,7 +928,7 @@ void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, f
     if (!nearest || s->m_216 == (signed char)0xFF)
         return;
     float range;
-    if (RacerAhead((CRaceProgress *)((char *)s->m_1568 + 0x10D0), (CRaceProgress *)((char *)nearest + 0x10D0)))
+    if (((CRaceProgress *)((char *)s->m_1568 + 0x10D0))->RacerAhead((CRaceProgress *)((char *)nearest + 0x10D0)))
         range = s->m_1550 ? 19600.0f : 15625.0f;
     else
         range = s->m_1550 ? g_nearRangeBehindA : g_nearRangeBehindB;

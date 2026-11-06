@@ -710,21 +710,15 @@ extern int   g_takedownPointMul;        // 0x003F7430 (10)
 extern int   g_awardValueC;             // 0x003F7488 (15)
 extern int   g_awardValueB;             // 0x003F748C (10)
 void __fastcall Func_197920(CRaceProgress *progress, int arg);
-// 0x1942F0 as a CRaceProgress member (this = x in EDI, y in ESI; esc562: the free (x, y) form schedules the slot
-// compare's loads differently). MERGE ITEM: declare it in game/racers.h as a CRaceProgress member and switch the
-// callers (src/race/race_001.cpp + harness/race/race_001.standins.cpp, src/vehicle/vehicle_001.cpp) from
-// RacerAhead(x, y) to x->RacerAhead(y), re-scoring them (a member's `this` is set up last at the call).
-struct CRaceProgressAheadView : CRaceProgress { bool RacerAhead(CRaceProgress *y); };
-
 // FUNCTION: 0x001942f0
-// esc562: 4 -> MATCH as a member function with this = x (CRaceProgressAheadView above, the driver calls
-// a->RacerAhead(b)): both racer pointers load before the slot byte, dl = x, as in the game. Free-function forms tried in
+// esc562: 4 -> MATCH as a member function with this = x (CRaceProgress::RacerAhead, game/racers.h since esc564; esc562
+// used a TU-local view; the driver calls a->RacerAhead(b)): both racer pointers load before the slot byte, dl = x, as in the game. Free-function forms tried in
 // esc562, all 4-5 or worse: `y < x`, `<=`/`>=` with swapped returns, parentheses, int casts, bool local, `!= 0`,
 // `&x &&`, a forceinline (b, a) helper, (y, x) parameter copies, racer locals at the top, an inline (y, x) body.
 // History (esc317 class: load order + regalloc in the slot compare (skip); esc317 tried: forceinline SlotAhead(a, b) helper in the if (4) / returned directly (27), typed CRacer::progress.slot (4), (int) difference > 0 (21), racer pointer array (73); esc268:declared (y, x) (x second) this body gives the game's slot block exactly (both racer pointers first, dl = x, setg) but x/y homes swap to ESI/EDI (8 regalloc only); `y < x` with (x, y) loads both first but keeps dl = y/setl (5); use-count tweaks did not move the homes; esc252 29 -> 4 (ddc's form): `if (y > x) return false; else if (slot compare) return true; else return false;`, `if (d >= half) return false; return true;` and `if (!(d < 0 && d >= -half)) return true; else return false;` give the game's block layout; left: the game loads both racer pointers before the slot byte (racer locals, y first, change nothing; a direct bool return 27); before esc252: block layout: orig puts the shared `xor al,al; ret` right after the 2nd frac compare and the slot compare after it, ours moves the false-return to the end; tried: early returns, if(c)return true forms, !(y>x) nesting; m35: `if (y>x) return false; return slot compare`, return d<half / d<-half forms: 27-35 diff lines, worse; esc150: racer pointer locals (29), slot compare swapped y<x (30), signed char pointer locals (29), `if (y>x) return false` + if-return slot (29), one result variable (51), goto to a shared false label (50); the slot loads' order (game loads both racers before the byte) also stays; best score 29)
 // True if the racer x is ahead of racer y (this=none: x=EDI, y=ESI). Splits are compared with
 // wrap-around over half the split count on a circuit.
-bool CRaceProgressAheadView::RacerAhead(CRaceProgress *y)
+bool CRaceProgress::RacerAhead(CRaceProgress *y)
 {
     CRaceProgress *x = this;
     int half = g_raceState.numSplits / 2;

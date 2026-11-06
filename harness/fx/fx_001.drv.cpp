@@ -25,7 +25,7 @@ __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return 
 
 CVec4 g_vecUp;
 float g_worldTime;
-SFxContact g_fxContacts[256];
+SFxContactRec g_fxContactTable[256];    // 0x00731FC0; g_fxContacts (0x731FC4) is its +4 view (fx/fxtypes.h, esc564)
 int g_fxContactCount;
 
 char g_obj[0x400];

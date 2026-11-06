@@ -462,19 +462,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
 
 // ---- 0x160080 (C_vt_003A9AB8 slot 4) ----
 float g_camAimLimit = 0.2f, g_camAimStep = 0.3f;                     // 0x3F7228 / 0x3F722C
-// 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
-// (real body, same 0x2D5 bytes and ESI as the game) changed no score in the TU: kept opaque.
-void Orthonormalise(CMatrix *m)
-{
-    g_fp();
-    m->row[0].x = 1.0f;
-    g_fp();
-    m->row[1].y = 1.0f;
-}
-// 0xFF270 as the CMatrix member 0x160080 calls (src/camera/cameratuning.cpp's CMatrixOrthoView; this=ESI): the same
-// opaque body as the free stand-in above.
-struct CMatrixOrthoView : CMatrix { void Orthonormalise(); };
-void CMatrixOrthoView::Orthonormalise()
+// 0xFF270 CMatrix::Orthonormalise (this=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
+// (real body, same 0x2D5 bytes and ESI as the game) changed no score in the TU: kept opaque. esc564: one member
+// stand-in for both callers (esc562 had a free one plus a CMatrixOrthoView member one).
+void CMatrix::Orthonormalise()
 {
     g_fp();
     row[0].x = 1.0f;

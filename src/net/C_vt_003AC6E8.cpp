@@ -1129,7 +1129,7 @@ struct CPoseMatrixFull : CMatrix
 };
 void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail);
 
-void Orthonormalise(CMatrix *m);        // 0xFF270 (below)
+// 0xFF270 CMatrix::Orthonormalise (below; core/matrix.h)
 
 // The traffic car object a pose-ring entry drives (only the fields 0x1019B0 touches).
 struct SPoseCar
@@ -1215,7 +1215,7 @@ void __stdcall Func_1019B0(CNetPlayer *p)
                 pos = car->m_master->r[3];
                 *(CMatrix *)&m = *(CMatrix *)car->m_master * *(CMatrix *)&e->b;
                 m.r[3].v = _mm_add_ps(pos.v, e->z[2].v);
-                Orthonormalise((CMatrix *)&m);
+                ((CMatrix &)m).Orthonormalise();
                 car->m_master->r[0] = m.r[0];
                 car->m_master->r[1] = m.r[1];
                 car->m_master->r[2] = m.r[2];
@@ -1425,17 +1425,18 @@ void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatr
 // Orthonormalises the rotation rows of the matrix in ESI. The rows are normalised first; a row of
 // zero length is rebuilt as a cross product of the other two; otherwise the two rows least
 // aligned (smallest |dot|) with the third are rebuilt from the cross products.
-void Orthonormalise(CMatrix *m)
+// esc564: a CMatrix member (core/matrix.h), as esc562 found from its caller 0x160080.
+void CMatrix::Orthonormalise()
 {
     // esc246 (ddc): the two lengths live in d.x/d.y (the game's [esp+0x10]/[esp+0x14] slots, reused for the
     // dots), the row pointers taken after each previous NormaliseLength, `0.0f < l` compares, and the
     // 3-way pick as plain nested if/else (no early returns or goto).
-    CVec4 *r0 = &m->row[0];
+    CVec4 *r0 = &row[0];
     CVec4 d;
     d.x = r0->NormaliseLength();
-    CVec4 *r1 = &m->row[1];
+    CVec4 *r1 = &row[1];
     d.y = r1->NormaliseLength();
-    CVec4 *r2 = &m->row[2];
+    CVec4 *r2 = &row[2];
     float l2 = r2->NormaliseLength();
     if (0.0f < d.x) {
         if (0.0f < d.y) {
@@ -1525,7 +1526,7 @@ bool CPoseMatrix::Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg 
 {
     BuildRotationBytes(msg->a, msg->b, msg->c, (CMatrix *)this);
     row[3] = UnpackPosition(msg->pos);
-    Orthonormalise(this);
+    Orthonormalise();
     out1[0] = UnpackFixed88(msg->v[0]);
     out1[1] = UnpackFixed88(msg->v[1]);
     out1[2] = UnpackFixed88(msg->v[2]);
@@ -1583,7 +1584,7 @@ bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, 
         CMatrix *m = this;
         BuildRotationBytes(msg->rotA, msg->rotB, msg->rotC, m);
         m->row[3] = UnpackPosition(msg->pos);
-        Orthonormalise(m);
+        m->Orthonormalise();
         a->x = UnpackFixed88(msg->v[0]);
         a->y = UnpackFixed88(msg->v[1]);
         a->z = UnpackFixed88(msg->v[2]);

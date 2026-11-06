@@ -590,7 +590,7 @@ void CTuningBank::Release(CVehicleTuning *tuning)
 
 // Player car reset onto the road: clears the force/steering state, looks for the ground under the car
 // and, when found, stands the car on it (a = also set the velocity from the previous car b).
-void Orthonormalise(CMatrix *m);        // 0x000FF270 (src/net/C_vt_003AC6E8.cpp; this=ESI)
+// 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; src/net/C_vt_003AC6E8.cpp; this=ESI)
 extern float g_5A8070;                  // 0x005A8070 lower bound of the follow speed
 
 struct SGroundHit                       // QueryB result, 0x70 bytes (the rest is unnamed)
@@ -682,7 +682,7 @@ bool CVehicle::Func_11F890(int a, int b)
             float h = m_wheels[0].m_00;
             *mat = LookAt(hit.normal, mat->row[2]);
             c->m_matrix->row[3] = Vec4Add(hit.pos, hit.normal * h);
-            Orthonormalise(c->m_matrix);
+            c->m_matrix->Orthonormalise();
             SetCarMatrix((CVtCar *)this, c->m_matrix);
             c->m_c0 = c->m_matrix->row[2];
             if (a) {

@@ -135,10 +135,16 @@ struct SFxObj
     void UpdateBoost();             // 0x0017B8B0 (this=ECX)
 };
 
-// 0x0017AAC0: one entry of the contact table at 0x731FC4 (0x30 bytes each).
+// The contact table at 0x731FC0: one object of 0x30-byte records (esc562/esc564). CFlowRecord::ApplyContacts
+// 0x1643B0 walks it from its start with the two entity pointers as NAMED members (the e[2] array anchors its loop
+// pointer elsewhere: esc562); FxContactsAddAll 0x17AAC0 walks the same records from +4 (0x731FC4) as SFxContact.
 struct SFxEnt { unsigned char type; char pad[0xb]; char *owner; };   // owner at +0xC
+struct SFxContactRec { int m_stamp; SFxEnt *e0, *e1; bool active; char pad[0x30 - 0x0D]; };
+extern SFxContactRec g_fxContactTable[];        // 0x00731FC0
+// One record seen from +4 (each view record ends with the next record's stamp).
 struct SFxContact { SFxEnt *e[2]; bool active; char pad[0x30 - 9]; };
-extern SFxContact g_fxContacts[];       // 0x00731FC4
+// 0x00731FC4: not a separate object, the table's +4 view (one definition for the final link; esc564).
+#define g_fxContacts ((SFxContact *)((char *)g_fxContactTable + 4))
 extern int g_fxContactCount;            // 0x00734FA0
 void FxContactsAddAll();
 #include "core/anglebetween.h"   // AngleBetween 0x000FF160 (a=EAX, b=ECX, result XMM0): a header inline (COMDAT)

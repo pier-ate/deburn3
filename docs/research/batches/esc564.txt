@@ -1,0 +1,88 @@
+esc564 - consolidation of esc562's merge items (2026-11-07)
+Opus escalation tier. Scratch: build/agent_esc564/ (score.py / cmp.py, scores_*.tsv, progress logs).
+
+va         | size | result   | attempts | note
+0x000FF270 | 0x2D5| MATCH    | 1        | now `void CMatrix::Orthonormalise()` (core/matrix.h); was a free Orthonormalise(CMatrix *)
+0x00160080 |      | MATCH    | 1        | calls the real member `a.Orthonormalise()` (esc562's CMatrixOrthoView removed)
+0x001942F0 |      | MATCH    | 1        | now `bool CRaceProgress::RacerAhead(CRaceProgress *y)` (game/racers.h); CRaceProgressAheadView removed
+0x001643B0 |      | MATCH    | 1        | walks the one table g_fxContactTable (SFxContactRec, fx/fxtypes.h)
+0x0017AAC0 |      | MATCH    | 1        | walks g_fxContacts = macro view g_fxContactTable + 4
+0x0015C130 |      | NONMATCHING | 1     | 891 -> 889 from the member call (players; game call site 0x160666 re-leas after the call)
+
+Item results
+1. Orthonormalise 0xFF270 -> CMatrix::Orthonormalise(): DONE. Declaration in include/core/matrix.h (non-inline member,
+   no codegen for TUs that don't call it). Definition src/net/C_vt_003AC6E8.cpp (+ harness/net/orthonormalise_real.h,
+   unused but kept in step). All 11 game call sites' source switched: net x3 (0x1019B0 loop, Unpack 0x103660,
+   UnpackFull 0x103FB0), cameratuning x2 (0x160080, 0x15F5E0 draft), C_vt_003A93D0, players, ai/C_vt_003B1204,
+   traffic/C_vt_003B1188 (two duplicate declarations removed), vehicle/C_vt_003B1108, vehicle/playercarrumble; seven
+   stand-ins became `void CMatrix::Orthonormalise()` (cameratuning's two stand-ins merged into one).
+   fx/fx_001 has no Orthonormalise caller (task list mentioned it; checked with grep).
+2. RacerAhead 0x1942F0 -> CRaceProgress member: DONE (game/racers.h); score.cpp + score.drv.cpp drop the view;
+   race_001 (pb->RacerAhead(pa)) + harness/race/race_001.standins.cpp, vehicle_001 + harness/vehicle/vehicle_001.p289.cpp.
+3. Contact table 0x731FC0: DONE as one definition. fx/fxtypes.h: `struct SFxContactRec { int m_stamp; SFxEnt *e0, *e1;
+   bool active; pad }; extern SFxContactRec g_fxContactTable[];` (0x731FC0) and
+   `#define g_fxContacts ((SFxContact *)((char *)g_fxContactTable + 4))` (0x731FC4 is not a separate object).
+   race_001's TU-local SFxContactV removed; both drivers (race_001.drv, fx_001.drv) define only g_fxContactTable.
+
+Per-TU MATCH counts (harness.py --score all, before -> after) and NONMATCHING score changes
+net/C_vt_003AC6E8        44 -> 44 (of 58)   no score change
+camera/cameratuning      31 -> 31 (of 43)   no score change
+camera/C_vt_003A93D0      9 ->  9 (of 15)   no score change
+camera/players            3 ->  3 (of 5)    0x15C130 891 -> 889
+ai/C_vt_003B1204         12 -> 12 (of 13)   no score change
+traffic/C_vt_003B1188    19 -> 19 (of 28)   no score change
+vehicle/C_vt_003B1108    25 -> 25 (of 31)   no score change
+vehicle/playercarrumble  35 -> 35 (of 58)   no score change
+race/race_001            31 -> 31 (of 41)   no score change (after items 2 and 3)
+vehicle/vehicle_001      16 -> 16 (of 19)   no score change
+score/score              61 -> 61 (of 73)   no score change
+fx/fx_001                16 -> 16 (of 17)   no score change
+Full progress.py (build/esc564_before.json vs build/esc564_after.json): 3369 -> 3369, zero per-function status
+changes in any TU (the header edits rebuilt 253 TUs, including esc563's frontend/hud TUs that include these headers:
+no change there either).
+ltcgfull: see the end of this file.
+
+New matching rules (RULES.md bullet esc564, ltcg-matching.md "esc564")
+- Promote a member form one caller needs to the shared header and switch every caller: 12 TUs, 0 MATCH lost; only
+  callers that pass a local's address can move (0x15C130 gained). Callers with the pointer already in a register or
+  re-read from a field (0x109A27, 0x1223EF) are unaffected.
+- One object addressed from two bases: one definition plus a macro view (`symbol + 4` as an address constant gives
+  the same code as a separate symbol there).
+
+Split corrections: none.
+
+Merge items (header owners / other fences)
+- src/vehicle/vehicle_006.cpp:17-18 declares its own `CContact g_contacts[]` at 0x731FC4 (+ harness/vehicle/
+  vehicle_006.drv.cpp:17 defines it): switch it to fx/fxtypes.h's g_fxContacts view (CContact a/b = SFxContact e[0]/e[1])
+  so the final link has one table; re-score 0x116xxx DrawEntityBoxes area in vehicle_006.
+- config/symbols.csv existing rows to update (not new addresses): 0x000FF270 name -> CMatrix::Orthonormalise
+  (this=ESI); 0x001942F0 name -> CRaceProgress::RacerAhead (this=EDI x, y=ESI, returns AL).
+- include/game/racers.h: IsAheadOf 0x194200 and RacerAhead 0x1942F0 are two different "ahead" tests (kept separate).
+
+Proposed symbols.csv rows:
+0x00731FC4,g_fxContacts,data,,medium,esc564,+4 view of g_fxContactTable 0x731FC0 (fx/fxtypes.h macro; FxContactsAddAll 0x17AAC0 walks from here)
+
+Files changed:
+- include/core/matrix.h (CMatrix::Orthonormalise declaration)
+- include/game/racers.h (CRaceProgress::RacerAhead declaration)
+- include/fx/fxtypes.h (SFxContactRec, g_fxContactTable, g_fxContacts macro view)
+- src/net/C_vt_003AC6E8.cpp (definition as member; 3 call sites; declaration line)
+- src/camera/cameratuning.cpp (view removed; 2 call sites; declaration removed; notes)
+- src/camera/C_vt_003A93D0.cpp, src/camera/players.cpp, src/ai/C_vt_003B1204.cpp, src/traffic/C_vt_003B1188.cpp,
+  src/vehicle/C_vt_003B1108.cpp, src/vehicle/playercarrumble.cpp (declaration -> comment, call -> member)
+- src/score/score.cpp (view removed, definition CRaceProgress::RacerAhead)
+- src/race/race_001.cpp (RacerAhead member call; SFxContactV -> SFxContactRec from fxtypes.h)
+- src/vehicle/vehicle_001.cpp (RacerAhead member call)
+- harness/net/orthonormalise_real.h, harness/camera/cameratuning.drv.cpp, harness/camera/C_vt_003A93D0.drv.cpp,
+  harness/camera/players.drv.cpp, harness/ai/C_vt_003B1204.drv.cpp, harness/traffic/C_vt_003B1188.standins.cpp,
+  harness/vehicle/C_vt_003B1108.drv.cpp, harness/vehicle/playercarrumble.standins.cpp (member stand-ins)
+- harness/score/score.drv.cpp, harness/race/race_001.standins.cpp, harness/vehicle/vehicle_001.p289.cpp (RacerAhead)
+- harness/race/race_001.drv.cpp, harness/fx/fx_001.drv.cpp (one g_fxContactTable definition)
+- docs/RULES.md (esc564 bullet), docs/research/ltcg-matching.md (section esc564), this report
+
+ltcgfull (python tools/ltcgfull.py --jobs 8, log build/agent_esc564/ltcgfull.log): 0 files failed to compile, the
+whole tree links with the single g_fxContactTable and the member declarations; 2804/4250 annotated functions match in
+the whole-program link. No same-day HEAD run exists to diff per function (the last saved log, build/ltcgfull_1101.log,
+is 2647/4249 from 11-01), so this proves compile/link only. Touched TUs in the whole-program link: ai/C_vt_003B1204
+10/13, camera/C_vt_003A93D0 9/15, cameratuning 29/43, players 2/5, fx_001 15/17, net/C_vt_003AC6E8 42/58, race_001
+24/41, score 51/73, traffic/C_vt_003B1188 19/28, vehicle/C_vt_003B1108 21/31, playercarrumble 28/56, vehicle_001 11/19.

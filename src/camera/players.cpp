@@ -171,7 +171,7 @@ static __forceinline float UnitSignF(float x)
     s.u = (s.u & 0xbf800000) | 0x3f800000;
     return s.f;
 }
-void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the matrix in ESI)
+// 0xFF270 CMatrix::Orthonormalise (core/matrix.h; net/C_vt_003AC6E8.cpp; the matrix in ESI)
 // esc501: V04 is aligned (CMatrix locals); a forwarding wrapper with no aligned object of its own is
 // Retarget's pre-inlining caller, so Retarget keeps two scratch registers (slot=EAX, out=ECX; esc497).
 static __forceinline void RetargetCall(int slot, CCamOut *out, C_vt_003A9514 *cam)
@@ -339,7 +339,7 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
         else if (out->m_10 > 120.0f)
             out->m_10 = 120.0f;
     }
-    Orthonormalise(&cur);
+    cur.Orthonormalise();
     GetQuatOf(out->quat, cur);
     out->pos.v = cur.row[3].v;
 }

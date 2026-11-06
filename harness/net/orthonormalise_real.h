@@ -32,14 +32,14 @@ CVec4 AbsVec(const CVec4 &a)
     }
 
 #pragma inline_depth(0)
-void Orthonormalise(CMatrix *m)
+void CMatrix::Orthonormalise()      // esc564: a CMatrix member (core/matrix.h)
 {
-    CVec4 *r0 = &m->row[0];
+    CVec4 *r0 = &row[0];
     CVec4 d;
     d.x = r0->NormaliseLength();
-    CVec4 *r1 = &m->row[1];
+    CVec4 *r1 = &row[1];
     d.y = r1->NormaliseLength();
-    CVec4 *r2 = &m->row[2];
+    CVec4 *r2 = &row[2];
     float l2 = r2->NormaliseLength();
     if (0.0f < d.x) {
         if (0.0f < d.y) {

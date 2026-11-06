@@ -254,7 +254,7 @@ struct CAIDriverMoveView
     float          m_244c;              // +0x244C
 };
 
-void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the matrix in ESI)
+// 0xFF270 CMatrix::Orthonormalise (core/matrix.h; net/C_vt_003AC6E8.cpp; the matrix in ESI)
 
 // esc550: the game calls Normalise (0x11640), Rotation (0x11900) and TransformPoint (0x13CA0) out of line here;
 // only these forwarding wrappers sit under inline_depth(0), the other CVec4 helpers expand.
@@ -361,7 +361,7 @@ void CB3AICar::Func_170B30()
         }
     }
 placed:
-    Orthonormalise(&m);
+    m.Orthonormalise();
     SetCarMatrix((CVtCar *)v->m_car, &m);
     CAIMoveCar *car = v->m_car;
     float diff = car->m_bc - v->m_23c4;

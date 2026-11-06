@@ -16,8 +16,9 @@ float g_nearRangeBehindB = 15625.0f;    // 0x005A39FC
 // the caller keeps the distance in XMM1 across it, so the stand-in must not call out.
 static int g_raSplits;
 static bool g_raPointToPoint;
-bool RacerAhead(CRaceProgress *x, CRaceProgress *y)
+bool CRaceProgress::RacerAhead(CRaceProgress *y)       // esc564: a CRaceProgress member (this = x)
 {
+    CRaceProgress *x = this;
     const char *a = (const char *)x, *b = (const char *)y;
     int half = g_raSplits / 2;
     int d = *(const int *)(a + 0x34C) - *(const int *)(b + 0x34C);

@@ -51,9 +51,7 @@ float CRaceProgress::LapDistance()
 }
 CRaceState g_raceState;
 CRacerSlotRec g_slotCars[8];            // 0x0064B380
-SFxContact g_fxContacts[8];             // 0x00731FC4
-struct SFxContactV { int m_stamp; SFxEnt *e0, *e1; bool active; char pad[0x30 - 0x0D]; };
-SFxContactV g_fxContactTable[8];        // 0x00731FC0 (src/race/race_001.cpp's view of the contact table)
+SFxContactRec g_fxContactTable[8];      // 0x00731FC0 (fx/fxtypes.h; g_fxContacts 0x731FC4 is its +4 view, esc564)
 int g_fxContactCount;                   // 0x00734FA0
 static void (*volatile g_fpd)();
 // 0x1BF040 CSphereTree::Init: this=ECX, a leaf that keeps ECX (real body, src/cg1/online/online_010.cpp).

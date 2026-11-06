@@ -90,6 +90,10 @@ struct CRaceProgress
     // 0x00194200 (this=EDX, b=ECX): whether this is ahead of b. Same function as the
     // __fastcall RaceProgressAhead(b, a) in vehicle/raceresults.h (MERGE: one declaration).
     bool IsAheadOf(const CRaceProgress *b) const;
+    // 0x001942F0 (score.cpp; this=EDI, y=ESI, bool in AL; a leaf): whether this racer is ahead of y by split, split
+    // fraction, then slot. A member, not a free (x, y) function: only the member form loads both racer pointers
+    // before the slot byte as the game does (esc562); callers write x->RacerAhead(y) (esc564).
+    bool RacerAhead(CRaceProgress *y);
     // Distance covered since lapStart, or 0 if there is no lap start.
     // Always expanded (esc229): the game expands it everywhere (only 0x164200 calls the plain copy 0x194400).
     // In the whole-program link LTCG kept it out of line in hud_004, then hud_012; that COMDAT was folded (ICF)

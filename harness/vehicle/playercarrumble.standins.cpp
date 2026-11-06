@@ -401,9 +401,10 @@ bool CWorldStream::QueryB(int slot, const void *a, void *b)
 }
 
 // 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
-// changed no score (0x11F890 417): kept opaque.
-void Orthonormalise(CMatrix *m)
+// changed no score (0x11F890 417): kept opaque. esc564: a CMatrix member.
+void CMatrix::Orthonormalise()
 {
+    CMatrix *m = this;
     g_clob(1);
     m->row[0].x = 1.0f;
     g_clob(2);

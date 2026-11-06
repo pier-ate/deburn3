@@ -15521,3 +15521,30 @@ CFeBlock member (this = block, list argument evaluated first: 24, list moves to 
 Treat these 4 rows as a skip class (like esc317's dead spill): do not spend a session on a function whose only
 remaining rows are this push. A function whose other rows are fixed reaches score 4 at best.
 
+## esc564: promoting a caller's member form to the shared header is safe; a +4 table view as a macro (2026-11-07)
+
+Consolidation of esc562's three TU-local views (report docs/research/batches/esc564.txt, scratch build/agent_esc564/).
+
+- **0xFF270 `CMatrix::Orthonormalise()`** (core/matrix.h; definition src/net/C_vt_003AC6E8.cpp and
+  harness/net/orthonormalise_real.h). Every caller (net x3, camera/cameratuning x2, camera/C_vt_003A93D0,
+  camera/players, ai/C_vt_003B1204, traffic/C_vt_003B1188, vehicle/C_vt_003B1108, vehicle/playercarrumble) and all
+  seven stand-ins switched from the free `Orthonormalise(CMatrix *)`: 12 TUs scored before/after with
+  `harness.py --score all`, every MATCH kept, one NONMATCHING gain (players 0x15C130 891 -> 889, the 0x160666 call
+  site that re-leas the matrix after the call), nothing worse. The callers that keep the pointer in ESI across the
+  call in the game (0x109A27) or reload it from memory (0x1223EF) did not change: the member form only removes the
+  CSE of a *local's address* (`lea`) across the call; a pointer already in a register or field is unaffected.
+- **0x1942F0 `CRaceProgress::RacerAhead(CRaceProgress *y)`** (game/racers.h): race_001 (0x164200 MATCH) and
+  vehicle_001 (0x105FC0 MATCH) switched to `x->RacerAhead(y)` with member stand-ins: no score moved in race_001,
+  vehicle_001 or score. A leaf callee with register params gets the same registers from the member and the free
+  form at its call sites; only the callee's own body (esc562) differs.
+- **0x731FC0 contact table**: one definition `SFxContactRec g_fxContactTable[]` (fx/fxtypes.h, named e0/e1) and
+  `#define g_fxContacts ((SFxContact *)((char *)g_fxContactTable + 4))` for the +4 walker FxContactsAddAll
+  0x17AAC0. Both MATCHes kept (fx_001 16/17, race_001 31/41, no score moved): `symbol + 4` as an address constant
+  generates the same code as a separate symbol at that address. Use this form whenever the game's code addresses
+  one object from two bases (a separate extern for each base cannot be placed in the final link).
+- Full `progress.py` before/after: 3369 = 3369, no per-function status change in any TU.
+
+Rule: once one function needs a callee as a member (esc562), make it the real member in the shared header and
+switch every caller; expect no loss elsewhere (12 TUs, 0 lost). Re-score the callers that pass a local's address,
+since those are the ones whose code can change (and did, toward the game, at 0x15C130).
+

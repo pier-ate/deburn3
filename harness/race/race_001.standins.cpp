@@ -95,8 +95,9 @@ void BreakerAddHit(C_vt_003B122C *state, char *car)
 // integer-only helpers that LTCG can see (no XMM clobber).
 // esc203: the game's leaf body (no calls, XMM0 only); the older IntTouch stand-in built with no register
 // params at all (standinaudit --conv DIFF: build regs[-], orig regs[esi edi]).
-bool RacerAhead(CRaceProgress *b, CRaceProgress *a)
+bool CRaceProgress::RacerAhead(CRaceProgress *a)       // esc564: a CRaceProgress member (this = b)
 {
+    CRaceProgress *b = this;
     int half = g_raceState.numSplits / 2;   // 0x73A188
     int d = b->split - a->split;
     if (d == 0) {

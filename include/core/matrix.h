@@ -271,6 +271,11 @@ struct __declspec(align(16)) CMatrix
             break;
         }
     }
+
+    // 0x000FF270 (this=ESI; src/net/C_vt_003AC6E8.cpp): re-orthonormalises the rotation rows. A member, not a
+    // free Orthonormalise(CMatrix *): after a member call VC re-leas a local matrix's address for the next use, as
+    // the game's callers 0x16003A / 0x15CDC2 / 0x160666 do (esc562, esc564).
+    void Orthonormalise();
 };
 
 // 0x00011B10 with the game's call set-up order: the matrix (EAX) is computed BEFORE the quaternion

@@ -27,9 +27,10 @@ void C_vt_003A9514::V03() {}
 COnlinePlayerInput g_onlinePlayers[2];
 float g_audioTime;
 // 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
-// changed no score (0x15C130 992): kept opaque.
-void Orthonormalise(CMatrix *m)
+// changed no score (0x15C130 992): kept opaque. esc564: a CMatrix member.
+void CMatrix::Orthonormalise()
 {
+    CMatrix *m = this;
     g_fp();
     m->row[0].x = 1.0f;
     g_fp();
