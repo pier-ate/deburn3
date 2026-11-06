@@ -54,8 +54,8 @@ void CRoadSeg::Func1746F0(unsigned short node, CVec4 *out)
 // An entry of a track's point list: two indices into the road point table.
 struct SRoadPtPair { unsigned short m_a, m_b; };
 
-// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING (match_m12: convention and frame now match, node=EAX, this and out on the stack via CONV_STACK_THIS/CONV_STACK(out), and the callers 0x1746F0/0x1754B0 keep MATCH with this body; score 150) the game keeps `this` in EBX for the whole body and re-reads this->m_track in each arm and before the sums (rematerialised), ours caches the track in EBX and lets `this` die, so e0..e3 get other registers and the sums are scheduled differently; tried: t/pts locals, m_track-> re-read everywhere (current), e2/e3 declared first, unsigned short e's, split sums, mixed local/re-read; permuter 8 min best 147; esc210: the point table T re-read per use (macro) 150 -> 138; p and pair re-read everywhere 170-173)
-// out = (sum of the four points of the next two entries) - (sum of the four points of this entry
+// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING (match_m12: convention and frame now match, node=EAX, this and out on the stack via CONV_STACK_THIS/CONV_STACK(out), and the callers 0x1746F0/0x1754B0 keep MATCH with this body; score 150) the game keeps `this` in EBX for the whole body and re-reads this->m_track in each arm and before the sums (rematerialised), ours caches the track in EBX and lets `this` die, so e0..e3 get other registers and the sums are scheduled differently; tried: t/pts locals, m_track-> re-read everywhere (current), e2/e3 declared first, unsigned short e's, split sums, mixed local/re-read; permuter 8 min best 147; esc210: the point table T re-read per use (macro) 150 -> 138; p and pair re-read everywhere 170-173; esc543 (esc541's lead): e0..e3 written through a forceinline out-pointer pair helper `RoadPair(m_track, i, &e2, &e3)`: ushort e's 217, unsigned 150, the stores do not kill the track CSE)
+// out =(sum of the four points of the next two entries) - (sum of the four points of this entry
 // and the next); the entries are index pairs into the road point table (g_pickupState[4]).
 void CRoadSeg::Point(unsigned short node, CVec4 *out)
 {
@@ -1545,10 +1545,21 @@ static __forceinline unsigned short LaneWrapNode(const CRoadTrack *t, int x)
     return (unsigned short)Clamp(x, 0, t->m_count - 1);
 }
 
+// Moves a node `delta` along the segment's track (wrapping on a loop, clamped otherwise).
+// esc543: a short node (ushort: 139, int result: 135) gives the game's 16-bit load and one store.
+static __forceinline short LaneStepNode(const CRoadSeg *seg, short node, short delta)
+{
+    if (delta)
+        node = LaneWrapNode(seg->m_track, (unsigned short)node + delta);
+    return node;
+}
+
 // The tail of the lane step: the angle (degrees) between the directions at the two nodes.
 #define LANE_STEP_ANGLE(self, seg)     do {         CVec4 p0, p1;         (seg)->Point((self)->m_214, &p0);         (seg)->Point((self)->m_node218, &p1);         p0.Normalise();         p1.Normalise();         *(float *)((char *)(self) + 0x2A0) = AIAcosf(p0.Dot(p1)) * 57.29578f;     } while (0)
 
-// FUNCTION: 0x001772a0 (NONMATCHING esc413 177 -> 135: each node is stored ONCE after its `if (back)` (game: the
+// FUNCTION: 0x001772a0 (NONMATCHING esc543 135 -> 122: the node read as a `short` (LaneStepNode's param; same as
+// `short na = *a;`) gives the game's 16-bit `mov dx,[ebx]` and no movzx at the join (ushort: 139, int result: 135);
+// left: the xor before each 16-bit load, `test cx,cx` placement, the angle tail's cross-jump. esc413 177 -> 135: each node is stored ONCE after its `if (back)` (game: the
 // false arm jumps straight to `mov [ebx],dx`, 177 -> 146); `unsigned short total` gives the per-arm
 // `xor ecx,ecx; mov cx,ax` (139); na/nc as int zero-extended loads (135; the game still re-extends with movzx at the
 // add and loads with xor+mov16, ours movzx + an extra movzx at the join); tried esc413: base local + add after the
@@ -1611,16 +1622,8 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
             extra = (unsigned short)(g_aiTuning.m_cornerExtraSegments * t);
             total = extra + g_aiTuning.m_cornerStartSegments;
         }
-        short back = (short)-total;
-        int na = (unsigned short)*a;
-        if (back)
-            na = LaneWrapNode(seg->m_track, (unsigned short)na + back);
-        *a = na;
-        short fwd = (short)total;
-        int nc = (unsigned short)*c;
-        if (fwd)
-            nc = LaneWrapNode(seg->m_track, (unsigned short)nc + fwd);
-        *c = nc;
+        *a = LaneStepNode(seg, *a, (short)-total);
+        *c = LaneStepNode(seg, *c, (short)total);
         LANE_STEP_ANGLE(self, seg);
         return true;
     }

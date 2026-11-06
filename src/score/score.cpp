@@ -2463,7 +2463,7 @@ static __forceinline void MvpScorePoints(char *p, int pts)
 {
     if (ScoreMode()->CountsScore() & 1) {
         int n = (int)(float)pts;
-        P_(int, 0x4C) += n;
+        ProgressPointsA((CRaceProgress *)p) += n;   // esc543: the reference accessor (0x194EE0's `add [esi+0xb8],eax`)
         P_(int, 0xB8) += n;
     }
 }
@@ -2544,7 +2544,10 @@ done:
 }
 #undef NM_F
 
-// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING 172, esc444 from 502: MvpScorePoints/MvpScoreStreakMessage/
+// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING esc543 129 -> 94: the +0x4C add through the inline reference
+// accessor ProgressPointsA (as the takedown scorer does) keeps the +0xB8 load below that store, so the game's
+// `add [esi+0xb8],eax`; tried esc543: the level / +0x134 flag through inline reference accessors (94, no change; the
+// game still loads +0x429 after the +0x134 store, ours right after the Max call). 172, esc444 from 502: MvpScorePoints/MvpScoreStreakMessage/
 // ScoreTrackerClose were out of line in ours, inlined in the game (__forceinline; that alone fixed conv DIFF
 // EAX -> the game's ESI), Max out of line through MvpMaxOutOfLine (inline_depth(0)), the streak message's level
 // re-read at the end, `P_(0x254) > msg` arm first, the boost in MvpInlineBoost's form, the slot search with the

@@ -1,0 +1,52 @@
+esc543 report (escalation, near misses; ~105 tool calls)
+
+va | status | score before -> after | lever / note
+0x194EE0 | NONMATCHING | 129 (scores.tsv 172 stale) -> 94 | +0x4C add through the inline reference accessor ProgressPointsA (MvpScorePoints) -> game's `add [esi+0xb8],eax`; level/+0x134 flag accessors tried: no change
+0x1772A0 | NONMATCHING | 135 -> 122 | node as `short` (forceinline LaneStepNode(seg, short node, short delta)): 16-bit load, one store, no movzx at join; ushort 139, int-returning 135
+0x12CEF0 | NONMATCHING | 168 -> 168 | ROOT CAUSE FOUND, not applied: PartAnchor 0x128C30 is memory-opaque to this caller in the game; probe volatile static store at PartAnchor's end -> 168 -> 70 (frame 0x74, n=EBX) but costs PartAnchor's MATCH; note updated
+0x174740 | NONMATCHING | 138 -> 138 | esc541 lead tried: out-pointer pair helper (ushort e's 217, unsigned 150), reverted
+0x163A90 | NONMATCHING | 179 -> 179 | one forceinline Hermite helper for the three estimates: 179, reverted (note updated)
+0x2A180  | NONMATCHING | 155 -> 155 | note's untried idea `int none = -1, n3 = none, ..` before the loop: 155 (propagated), reverted (note updated)
+0x38D10  | NONMATCHING | 174 -> 174 | function-scope `CVec4 neg = -col; negCol = neg;`: identical code; reverted, no file change
+0x1B1370 | not attempted | 190 | slot-layout problem, budget
+0x14A710 | not attempted | 185 | budget
+0x87600, 0xC7CF0, 0xD5AD0, 0x769F0 | not attempted | - | budget (0xC7CF0 read: same zero-in-XMM4 family as 0xF9410, no lever tried)
+
+MATCH check: build/progress.json vs build/agent_esc543/progress_before.json: 0 lost, 0 gained.
+Re-scored TUs: ai/ai_016 61/82, score/score (9 TUs, 1 rebuilt), physics/physics_002 36/58, camera/cameratuning 30/43,
+gamemodes/gamemodes_013 65/75, render/render_009 6/8 (cached: file unchanged).
+
+Behaviour fixes: none.
+
+New rules (docs/RULES.md bullet esc543; ltcg-matching.md section "esc543"):
+1. Two neighbour-field `+=` where the game does `mov r,[a]; add r,n; mov [a],r; add [b],n` but ours loads both
+   first: the first `+=` goes through an inline reference accessor (`ProgressPointsA(p) += n`). 0x194EE0 129 -> 94
+   (game 0x195126..0x195136).
+2. 16-bit `mov dx,[ebx]` + one `mov [ebx],dx` after an `if (delta)` wrap = a `short` node value (0x1772A0 135 -> 122).
+   The game's `xor edx,edx` before each 16-bit load still missing.
+3. A game load kept ABOVE a call to a real body that writes only its return slot (ours sinks it and spills) = the
+   game treats that callee as memory-opaque; prove with a probe store in the callee (0x12CEF0 168 -> 70). Cause open.
+
+Merge items: none (no shared header changed; MvpScorePoints is TU-local in src/score/score.cpp and uses the existing
+include/score/combo.h ProgressPointsA).
+
+Proposed symbols.csv rows: none.
+
+Permuter candidates: 0x1772A0 (122; xor+mov16 and the tail cross-jump left), 0x194EE0 (94; EBX/EBP for the 0x74
+constant and the +0x429 load order).
+
+Leads for the next agent:
+- 0x12CEF0: find a faithful way to make PartAnchor memory-opaque for its callers without changing its bytes
+  (memlab: CVec4-returning leaf with an address-taken float local `float t = s; _mm_load1_ps(&t)`). If found, also
+  re-score 0x12D460 EdgeAnchor (37), which calls PartAnchor too.
+- 0x174740: the game re-reads this->m_track in arms; neither out-pointer stores nor re-reads reproduce it.
+
+Files changed:
+- src/ai/ai_016.cpp (0x1772A0 body + LaneStepNode helper + notes; 0x174740 note)
+- src/score/score.cpp (MvpScorePoints accessor; 0x194EE0 note)
+- src/physics/physics_002.cpp (0x12CEF0 note only)
+- src/camera/cameratuning.cpp (0x163A90 note only)
+- src/gamemodes/gamemodes_013.cpp (0x2A180 note only)
+- docs/RULES.md (esc543 bullet)
+- docs/research/ltcg-matching.md (section esc543)
+- build/reports/esc543.txt, build/agent_esc543/* (scratch)

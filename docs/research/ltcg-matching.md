@@ -14798,3 +14798,37 @@ store inside FeListTextAt: 187), 0x18E3E0 153 (char-offset re-read of seg/node a
    168 or worse), 0xE84E0 (prog/u/ct scoping and a separate loop `d`: identical code; the game keeps prog in its
    own slot, ours parks it in dt's argument slot).
 
+## esc543: a reference accessor keeps a neighbour load below a store, `short` node values, a memory-opaque real callee (2026-11-06)
+
+Report build/reports/esc543.txt. 0x194EE0 129 -> 94, 0x1772A0 135 -> 122, 0 MATCH lost (ai_016 61/82, score 9 TUs).
+
+- **`+=` through an inline reference accessor.** DetectAndScoreNearMiss 0x194EE0 adds the points to +0x4C and +0xB8:
+  the game `mov edx,[esi+0x4c]; cvt..; add edx,eax; mov [esi+0x4c],edx; add [esi+0xb8],eax` (0x195126..0x195136), ours
+  loaded +0xB8 next to +0x4C and stored both. `ProgressPointsA((CRaceProgress *)p) += n;` (include/score/combo.h:
+  `inline int &ProgressPointsA(..)`, the form the matched takedown scorer uses at score.cpp:763) then `P_(int, 0xB8)
+  += n;` gives the game's memory-form add: the store through the inlined reference is not related to the +0xB8 load
+  by base+offset when the scheduler runs, so the load stays below it. 129 -> 94 (scores.tsv's 172 was stale). Did
+  not help the same function's other order difference (+0x429 read after the +0x134 store in the game, right after
+  the Max call in ours): level and flag through `inline signed char &` / `bool &` accessors, 94 both.
+- **A `short` node gives the 16-bit load and one store.** AILaneStep 0x1772A0 steps *a/*c by ±total with a wrap:
+  game `mov dx,[ebx]` before `test ax,ax` (back), `movzx edx,dx` only on the wrap path, `mov [ebx],dx` once at the join
+  (no movzx after the wrap's Clamp/idiv result). `int na = (unsigned short)*a` (135) movzx-loads; `unsigned short`
+  (139) also re-extends; `short` (local or a forceinline LaneStepNode's param, both 122) gives both. The game's
+  `xor edx,edx` before each 16-bit load is still missing (the zero-extend idiom of a 16-bit value into a full
+  register: see esc537 for its call-argument form); an int-returning helper (135) did not produce it.
+- **A real callee the game treats as memory-opaque.** CPartFxEnd::Func_12CEF0 0x12CEF0 (168): the game loads m_model and
+  `ent[n].b.y` (XMM2) before the second PartAnchor 0x128C30 call and keeps n in EBX; ours sinks the float load past the
+  call (PartAnchor's real body writes only its return slot, so LTCG may), which keeps m_model live across the call in
+  EBX and spills n (frame 0x84 vs 0x74). Probe: a `*(volatile int *)&s_probe = 1` at PartAnchor's end gives 168 -> 70
+  (frame, n=EBX and the early loads all right). Not applied: PartAnchor MATCHes and the probe adds instructions. The
+  game's reason is open: PartAnchor calls nothing; its `float t = s; _mm_load1_ps(&t)` splats are inline expansions
+  (memlab case 3 in esc517 is the nearest lab shape). spillscan.py 0x128C30: 8 sites, kept 2, spilled 5 (not a
+  clobber-all COMDAT). Next step for whoever takes it: a harness-only opaque copy of PartAnchor for this caller is not
+  possible while the real body sits in the same TU; try the memlab with a CVec4-returning leaf with an address-taken
+  float local.
+- **Tried, no change:** 0x174740 (esc541's lead) e0..e3 written through a forceinline out-pointer pair helper: ushort
+  217, unsigned 150 (the stores do not stop the m_track CSE); 0x163A90 the three Hermite estimates through one
+  forceinline helper (179, the 3.0/0.5 constants still load after the loop guard); 0x2A180 `int none = -1, n3 = none..`
+  before the loop (155, propagated); 0x38D10 a function-scope `CVec4 neg = -col; negCol = neg;` (174, identical: the
+  shared slot is operator-'s own temporary).
+
