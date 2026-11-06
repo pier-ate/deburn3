@@ -122,10 +122,10 @@ static __forceinline void BuildMilestoneTextsW(C_vt_003AB570 *w)
     w->BuildMilestoneTexts();
 }
 
-// FUNCTION: 0x000d6320 (NONMATCHING first draft: ours keeps this in ESI (game: EAX copied to ESI), uses a 0x4c frame (game 0x38) and builds the CVec2 arithmetic through more spills; icon/text/colour constants, call order and callee arguments agree; tried: none beyond the first draft; the callee stand-ins are in harness/frontend/widgets/C_vt_003AB570.d6320.cpp)
+// FUNCTION: 0x000d6320 (NONMATCHING esc522 291 -> 147: real SetPromptText/GetFeIcon bodies in the harness (conv SAME; the symmetric GetFeIcon sink swapped id/kind), pos/size scaled memberwise (`pos.x = ..`, `size.x *= 1.3f`: no CVec2 copy-out), the anchor computed in place (`pos -= ext * 0.5f`, the game passes &pos), mode 2's goto into the halving, pivot after the colour; BEHAVIOUR FIX: mode 2's (20, 70) margin only moves the anchor, SetupIcon gets size * 0.8 (0xD654C stores the product, the adds stay in XMM0/1). Left: frame 0x48 vs 0x38 (the game shares the text block's slots with colour/pivot), the SetupIcon pushes before the `c` test (ours duplicates them per colour arm). Tried: ext *= in place (282), colour before the mode chain (217), text locals reversed (151), a switch with fall-through (186), the second `if (mode == 2)` add (192))
 // Builds the milestone icon (kind `mode`, id `index`) next to its anchor: allocates the sprite,
 // optionally puts the prompt text on it (when the 0x0C sprite exists) and scales/offsets the icon
-// by kind (1: x1.3, 2: x0.8 + (20, 70)).
+// by kind (1: x1.3, 2: x0.8, anchored as if 20 x 70 bigger).
 bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
 {
     BuildMilestoneTextsW(this);
@@ -133,10 +133,13 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
     m_0B = false;
     int tex = g_feTexDict.m_textureId;
     CVec2 pos;
-    if (a == 0)
-        pos = CVec2(g_fe_571538, g_fe_571518);
-    else
-        pos = CVec2(g_fe_5714dc, g_fe_5714b4);
+    if (a == 0) {
+        pos.x = g_fe_571538;
+        pos.y = g_fe_571518;
+    } else {
+        pos.x = g_fe_5714dc;
+        pos.y = g_fe_5714b4;
+    }
     int *icon = (int *)GetFeIcon(index, mode);
     CVec2 size((float)icon[0x38 / 4], (float)icon[0x3C / 4]);
     m_10 = g_feTexDict.Alloc(tex, m_layer);
@@ -149,12 +152,22 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
         ((CHudSprite *)m_0c)->SetPromptText(g_font, 0, &textPos, &textPivot, &textColour, 1, 0, 0,
                                             38.0f, 0, FLT_MAX);
     }
-    if (mode == 1)
-        size = size * 1.3f;
-    else if (mode == 2)
-        size = size * 0.8f + CVec2(20.0f, 70.0f);
-    CVec2 anchor = pos - size * 0.5f;
-    CVec2 pivot(0.0f, 0.0f);
+    // The game lays mode 1 out falling into the `ext = size` copy shared with the default and jumps
+    // from mode 2 straight to the halving (0xD6533 -> 0xD64A7): a goto, not an if/else chain (esc522).
+    CVec2 ext;
+    if (mode == 1) {
+        size.x *= 1.3f;
+        size.y *= 1.3f;
+    } else if (mode == 2) {
+        size.x *= 0.8f;
+        size.y *= 0.8f;
+        ext.x = size.x + 20.0f;         // the (20, 70) margin only moves the anchor: SetupIcon gets size
+        ext.y = size.y + 70.0f;
+        goto half;
+    }
+    ext = size;
+half:
+    pos -= ext * 0.5f;
     CVec4 colour;
     if (c) {
         colour.x = colour.y = colour.z = 0.15f;
@@ -162,6 +175,7 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
     } else {
         colour.x = colour.y = colour.z = colour.w = 1.0f;
     }
-    m_10->SetupIcon(&anchor, &pivot, &size, index, mode, &colour, false);
+    CVec2 pivot(0.0f, 0.0f);
+    m_10->SetupIcon(&pos, &pivot, &size, index, mode, &colour, false);
     return true;
 }

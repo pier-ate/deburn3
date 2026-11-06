@@ -14,31 +14,102 @@ CFont *g_font;
 void *volatile g_d63Esc[] = { &g_font };
 
 // 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
+// esc522: the real body (MATCH in src/game/game_010.cpp, copied verbatim with its view struct; esc510).
+// The old sink stand-in took text in EDX (conv DIFF); esc363's text=ECX sink variant was neutral.
+struct CPromptTextView
+{
+    struct CFont  *font;                // +0x00
+    const wchar_t *text;                // +0x04
+    float          scale;               // +0x08
+    float          m_0c;                // +0x0C
+    unsigned char  m_10;                // +0x10
+    char           type;                // +0x11
+    unsigned char  m_12;                // +0x12
+    unsigned char  m_13;                // +0x13
+    float          tableValue;          // +0x14
+};
+struct CUiFadeEntry { float a, b; };
+float g_hudPromptTable[8];
+CUiFadeEntry g_uiFadeTable[8];
+void *volatile g_d63EscPrompt[] = { g_hudPromptTable, g_uiFadeTable };
+// 0x5DFD0 MeasurePromptText (scale=EAX, view on the stack): a large body that calls out.
+int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
+{
+    CONV_STACK(view);
+    g_d63SinkF = scale->x;
+    g_d63Sink = (int)view->text;
+    g_d63Clob();
+    return g_d63Sink;
+}
+void PromptDrawA(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr + (int)ctx; g_d63Clob(); }
+void PromptDrawB(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr - (int)ctx; g_d63Clob(); }
+void StrikeSpriteDraw(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr ^ (int)ctx; g_d63Clob(); }
 void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
                                const CVec4 *colour, int a, int b, int c, float height, int d,
                                float maxWidth)
 {
-    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
-    CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
-    // esc363: storing font/text into this+0x20/+0x24 at entry (the game's opening) gives text=ECX (SAME)
-    // but 0xD6320 stays 291 (neutral): not kept.
-    g_d63Sink = *(int *)font;
-    g_d63Sink += (int)text;
-    g_d63Clob();
-    g_d63SinkF = *(float *)font;
-    this->colour.x = 1.0f;
-    this->pos.x = 2.0f;
-    for (int i = 0; i < g_d63Sink; i++)
-        g_d63Clob();
+    CONV_STACK(c);                      // the game keeps it on the stack (byte store first)
+    CPromptTextView *view = (CPromptTextView *)((char *)this + 0x20);
+    view->font = font;
+    view->text = text;
+    view->scale = 1.0f;
+    view->m_0c = 0.0f;
+    view->m_10 = (unsigned char)a;
+    view->type = (char)c;
+    view->m_12 = 0;
+    view->m_13 = (unsigned char)d;
+    view->tableValue = g_hudPromptTable[b];
+    CVec2 size;
+    CVec2 unit(1.0f, 1.0f);
+    int n = MeasurePromptText(&unit, view);
+    float f;
+    if (n > 0) {
+        f = g_uiFadeTable[n].a - (0.5f - g_uiFadeTable[n].b) * 0.4f;
+        if (f <= 0.0f)
+            f = 1.0f;
+    } else
+        f = 1.0f;
+    size.x = f * height;
+    size.y = height;
+    if (maxWidth < size.x) {
+        float ratio = maxWidth / size.x;
+        view->tableValue *= ratio;
+        f = ratio * f;
+        size.x = maxWidth;
+    }
+    view->scale = 1.0f / f;
+    HudDrawFn fn;
+    switch (c) {
+    case 0:
+    case 1: fn = PromptDrawA; break;
+    case 2: fn = PromptDrawB; break;
+    case 3: fn = StrikeSpriteDraw; break;
+    }
+    CVec2 offset = *pivot * size;
+    this->pos = *pos - offset;
+    this->size = size;
+    this->colour = *colour;
+    draw = fn;
 }
 
 void *volatile g_d63EscTex = &g_feTexDict.m_textureId;
 static C2DTexture *volatile g_d63Icon;
-// 0xF91D0 GetFeIcon: id=EAX, kind=ECX; a leaf.
+// 0xF91D0 GetFeIcon: id=EAX, kind=ECX; a leaf. esc522: the real body (MATCH in
+// src/frontend/render/render_007.cpp); the symmetric `id + kind` sink let LTCG swap the two registers.
+C2DTexture *g_feIconTextures[200];
+int g_feIconRemap[64];
 C2DTexture *GetFeIcon(int id, int kind)
 {
-    g_d63Sink = id + kind;
-    return g_d63Icon;
+    if (id == -1)
+        return g_feIconTextures[FEICON_MISSING];
+    int index;
+    switch (kind) {
+    case 0: index = id + 0x15; break;
+    case 1: index = id + 0x25; break;
+    case 2: index = g_feIconRemap[id]; break;
+    case 3: index = id + 0x20; break;
+    }
+    return g_feIconTextures[index];
 }
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx) { g_d63Sink = (int)spr + (int)ctx; g_d63Clob(); }
 // 0xF9240 CFeSpriteDef::SetupIcon: id=EAX, kind=ECX, size=ESI, pivot=EDI; this, anchor, colour and

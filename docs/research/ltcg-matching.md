@@ -13946,6 +13946,42 @@ symcalls.py: what a symbol calls in every existing harness build; memlab*.cpp: t
   the forwarded-store signature; left alone. CMatrix::Rotation 0x11900 and CRGBA::Set 0x11F10 rows are themselves
   COMDAT copies (src/core/vec4.cpp holds only HEADER_INLINE markers), not real bodies.
 
+## esc522: stand-ins whose param must avoid ESI; memset loops are split out of one loop; goto-shaped arm joins (2026-11-06)
+
+Report build/reports/esc522.txt; scratch build/agent_esc522/ (mkvar.py: variants from `<<<` old `>>>` new `@@@`
+replacements; cmp.py: MATCH set before/after). 0xD6320 291 -> 147, 0x782F0 307 -> 181, 0x18EA50 276 -> 208, 0 MATCH lost.
+
+- **Game callee this=EDI because its body hands another pointer to an ESI-param callee.** CB3FrontEnd::Func_154A0
+  0x154A0 (game `lea esi,[edi+0x1D0]` then CXmvMovie::Update/Close with this=ESI) as a sink stand-in took `this` in
+  ESI, and so did a stand-in with the real body's shape (movie pointer live across opaque calls). Passing the movie
+  pointer to `static __declspec(noinline) void PlMovieCall(char *m) { g_ssClob(); ..m.. }` (the param is live
+  across a clobber call, so LTCG gives it ESI) forces `this` into EDI: conv SAME. With the Setup 0xB8850 stand-in
+  rewritten in the real body's store order (arg stored once: the old double store took arg in ESI, game EDX) and
+  Refresh 0xD3AF0 keeping `layer + 1` live next to `this` (EDI), Play 0x782F0 went 307 -> 181 with no source change.
+  esc515's EDI lever, mirrored: read which register the game body gives to the pointer it passes on.
+- **Symmetric sinks let LTCG swap two register params.** GetFeIcon 0xF91D0 (id=EAX, kind=ECX) as
+  `g_sink = id + kind` came out kind=EAX, id=ECX (conv still printed SAME: it compares register sets). Its real
+  body (MATCH in render_007) fixed the set-up in 0xD6320. When a stand-in's params all land in scratch registers,
+  check the caller's `mov eax/ecx` pairing, not only the conv line.
+- **A `rep stosd` fill under the same `n > 0` guard as the next loop = one source loop.** DrawResultTags 0x18EA50:
+  `for (i < n) { order[i] = -1; dist[i] = ...; }` is split by the compiler into the game's rep stosd plus the
+  distance loop, both under one `test edx,edx; jle` (0x18EACC); two source loops tested n twice (276 -> 208; a
+  shared `int i`, an outer `if (n > 0)` and a separate index all stayed 276-278).
+- **Arm joins: a goto into the shared tail.** 0xD6320: mode 1 falls into `ext = size` (shared with the default) and
+  mode 2 jumps past it to the halving with ext still in XMM0/1 (0xD6533 -> 0xD64A7). Written as `if (mode == 1)
+  {..} else if (mode == 2) {..; goto half;} ext = size; half:` (190 -> 147); an if/else chain with `ext = size` in
+  both arms (190), a switch with fall-through (186) and a second `if (mode == 2)` (192) did not lay it out.
+- **Memberwise CVec2 stores avoid the copy-out (0xD6320 289 -> 195).** The game stores `pos`, `size *= k` straight
+  from XMM (`movss [esp+0x10],xmm3`); `pos = CVec2(a, b)` / `size = size * k` went through a temporary and the
+  two-register int copy. `pos.x = a; pos.y = b;` and `size.x *= k; size.y *= k;` match the game's form; the in-place
+  `pos -= ext * 0.5f` (the game passes &pos as the anchor) keeps the one copy-out the game has.
+- **Behaviour fix found by the stores:** 0xD6320 mode 2 stores size * 0.8 to the size slot (0xD654C) and adds
+  (20, 70) only in registers: the margin moves the anchor, SetupIcon receives the scaled size. The draft passed the
+  enlarged size.
+- **No-ops.** 0x104E20: testing the slot byte directly (279), `if (!m_2412) return;` (280), `m_1414 = m_1400`
+  (280): ours keeps the byte constant 1 in BL whatever the source does. 0xF59B0: nx computed at its first use (287),
+  a mesh local (269).
+
 ## esc520: a callee-saved register taken by the wrong value is often a source-shape cause (2026-11-06)
 
 Report build/reports/esc520.txt. Three NONMATCHING functions whose notes blamed "register allocation" moved once

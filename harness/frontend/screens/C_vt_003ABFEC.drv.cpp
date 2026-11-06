@@ -82,7 +82,30 @@ void CFeFade::Reset() { g_plSink[0] = (int)this; g_ssClob(); }
 // 0x154A0 CB3FrontEnd::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
 // esc359: the game's shape (state test at entry, movie block pointer across the calls) still gave this=ESI
 // (same caller cause as Refresh below); measured with it reverted.
-void CB3FrontEnd::Func_154A0() { g_ssClob(); g_plSink[1] = (int)this; g_plSink[2] = (int)this; }
+// esc522: the real body's register shape (src/app/feloadtask.cpp, MATCH): the movie block pointer is passed in
+// ESI to CXmvMovie::Update/Close (this=ESI callees), so `this` takes EDI. PlMovieCall stands in for those: its
+// param is live across a clobber call, so it lands in ESI (the esc515 lever, ESI flavour).
+static __declspec(noinline) void PlMovieCall(char *movie)
+{
+    g_ssClob();
+    g_plSink[2] = (int)movie;
+    movie[0x61] = 0;
+}
+void CB3FrontEnd::Func_154A0()
+{
+    char *p = (char *)this;
+    if (*(int *)(p + 0x23C) != 0x18) {
+        char *movie = p + 0x1D0;
+        g_plSink[1] = *(int *)(p + 0x220);
+        g_ssClob();
+        movie[0x60] = 1;
+        while (!p[0x231])
+            PlMovieCall(movie);
+        PlMovieCall(movie);
+        g_ssClob();
+    }
+    *(int *)(p + 0x23C) = 0x18;
+}
 void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_plSink[3] = (int)this; g_ssClob(); }
 // 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
 void CB3BackgroundComponent::Start(int mode)
@@ -128,7 +151,19 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *widget, int style)
 // 0xD3AF0: this=EDI.
 // esc359: the game's opening (layer + flag stores at entry, root/layer+1 in EDI/EBX) still took this=ESI and was
 // neutral (307): our 0x782F0 itself swaps ESI/EDI (its [ebp+8] lands in EDI), a caller cause. Not kept.
-bool C_vt_003AB4A0::Refresh() { ALIGN_NEED(); g_ssClob(); g_plSink[15] = (int)this; g_plSink[16] = (int)this; return true; }
+// esc522: the real body keeps the text layer (layer + 1) live across its calls next to `this`.
+bool C_vt_003AB4A0::Refresh()
+{
+    ALIGN_NEED();
+    int layer = g_plSink[20];
+    g_ssClob();
+    g_plSink[15] = (int)this;
+    g_plSink[16] = layer + 1;
+    g_ssClob();
+    g_plSink[21] = layer + 1;
+    g_plSink[22] = (int)this;
+    return true;
+}
 // 0xCA200: this=ESI, text on the stack (ret 4).
 bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
 {
@@ -153,17 +188,19 @@ void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float w
 bool C_vt_003AB478::Setup(int mode, int arg)
 {
     // esc359: the game's entry stores (mode and arg stored straight into members; the shift form had arg on the stack)
+    // esc522: the real body's order (src/frontend/widgets/C_vt_003AB478.cpp, MATCH): arg stored once, after
+    // the time, then the byte loop; the earlier double store of arg took it in ESI (conv DIFF).
     char *p = (char *)this;
-    *(int *)(p + 0x78) = arg;
     *(int *)(p + 0x7C) = mode;
     p[0x0A] = 1;
     p[0x0B] = 0;
     *(float *)(p + 0x70) = 0.0f;
     *(int *)(p + 0x78) = arg;
-    *(int *)(p + 0x20) = 0;
-    p[0x24] = 0;
+    for (int i = 0; i < 5; i++)
+        p[0x20 + i] = 0;
     if (*(int *)(p + 0x7C) == 7)
         g_ssClob();
+    g_ssClob();
     return true;
 }
 // 0x589E0 FormatInt: value=EAX, dst/fmt on the stack, caller-pop; calls out.

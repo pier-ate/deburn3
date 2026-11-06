@@ -1,0 +1,46 @@
+esc522 report (Opus escalation, 2026-11-06). Scores are tryfn/harness scores; MATCH set checked with
+progress.py on every changed TU (frontend/widgets/C_vt_003AB570, vehicle/vehicle_012,
+frontend/screens/C_vt_003ABFEC: each rebuilt, no ERROR) and build/agent_esc522/cmp.py against the copy of
+build/progress.json taken at the start: 3343 matched before and after, no MATCH lost, none gained.
+
+va | status | score before -> after | attempts | lever / note
+0xD6320  | NONMATCHING | 291 -> 147 | 26 | Harness: real SetPromptText 0x5AA60 body (copied from game_010.cpp with its view struct, MeasurePromptText/PromptDraw stand-ins) and real GetFeIcon 0xF91D0 body (the symmetric `id + kind` sink swapped id/kind into ECX/EAX): 291 -> 249, conv SAME everywhere. Source: memberwise pos/size (`pos.x = ..`, `size.x *= 1.3f`: no CVec2 copy-out) 249 -> 195; in-place `pos -= ext * 0.5f` with &pos as the anchor; pivot after the colour (190); mode 2 as `goto half` past the shared `ext = size` (147). BEHAVIOUR FIX below. Left: frame 0x48 vs 0x38 (the game shares the text block's slots with colour/pivot), the SetupIcon pushes before the `c` test (ours duplicates them per colour arm)
+0x782F0  | NONMATCHING | 307 -> 181 | 3 | No source change: the three conv-DIFF driver stand-ins (harness/frontend/screens/C_vt_003ABFEC.drv.cpp) reshaped: Func_154A0 0x154A0 passes its movie block to a noinline helper whose param is live across a clobber call (ESI), so this=EDI; Setup 0xB8850 in the real body's store order (arg stored once -> EDX); Refresh 0xD3AF0 keeps layer+1 live next to this (EDI). Left: frame 0x14 vs 0x24 (game spills movie to [esp+0x24] after the jump table, two string pointers in [esp+0x28]/[esp+0x2c]), per-case SetHelp stores before the CA200 call
+0x18EA50 | NONMATCHING | 276 -> 208 | 8 | order[] fill moved into the distance loop (one source loop; the compiler splits it into the game's rep stosd, both under one n > 0 guard). Left: rank loop keeps n-3 in EBX and rank in a slot (game: rank EBX, n re-read from [esp+0x1c]); tried hoisted `last` (223), nested if / unsigned rank / while (208). DrawTagSprite 0x18F060 still takes pos in EAX (game EDX): its draft (1879) reads g_graphicsManager+0x580 in place while the game copies it and the view matrix into locals first (rep movsd at 0x18F09B / 0x18F0EC) and copies pos as 3 dwords into a CVec3 before a mulps transform; rewriting that head is the remaining lever (big function, not attempted)
+0x104E20 | NONMATCHING | 280 -> 280 | 4 (reverted) | byte test of m_19BC directly (279, not kept: noise), `if (!m_2412) return;` form, `m_1414 = m_1400` (280). Ours still keeps the byte constant 1 in BL and pushes EBX at entry; the game also uses ESI for the RNG key high half (0x104F0A) and reloads car from its stack arg, so ours (car in EDI throughout) differs in register pressure, not just in the constant
+0x105BD0 | NONMATCHING | 287 -> 287 | 0 | not attempted (budget)
+0xF59B0  | NONMATCHING | 269 -> 269 | 2 (reverted) | nx computed at its first use (287), a mesh local (269). Game order: q0 x,y,z,colour then q1 y,z,colour and x last (negation computed late, spilled to [esp+0x1c])
+0xF29B0  | NONMATCHING | 279 -> 279 | 0 | checked only: conv SAME for every callee; 90 of the diff rows are stack slots (frame/slot sharing), no quick lever found
+
+Behaviour fixes
+- 0xD6320 (C_vt_003AB570::Func_D6320, milestone icon): in mode 2 the game stores size * 0.8 into the size slot
+  (0xD654C/0xD655A) and adds (20, 70) only in XMM0/XMM1 for the anchor offset (0xD6552/0xD6560, then the halving at
+  0xD64A7). SetupIcon (0xD659C) gets &size = the 0.8-scaled size. The draft passed size * 0.8 + (20, 70) as the
+  icon size.
+
+New rules (docs/RULES.md esc522 line; ltcg-matching.md section "esc522", inserted above esc520)
+- Game callee this=EDI whose body hands another pointer to an ESI-param callee: give the stand-in a noinline
+  helper whose param is live across a clobber call (takes ESI) -> this=EDI (0x154A0; 0x782F0 307 -> 181).
+- Symmetric sinks can swap two scratch-register params while conv prints SAME (GetFeIcon, 0xD6320).
+- A rep stosd fill under the same single n > 0 guard as the next loop = one source loop (0x18EA50 276 -> 208).
+- An arm that jumps past a shared copy into the tail = `goto` (0xD6320 190 -> 147); memberwise CVec2 stores where
+  the game stores XMM straight into the slot (249 -> 195).
+
+Split corrections: none.
+Merge items: none (no shared header touched; the new GetFeIcon/SetPromptText bodies, g_feIconTextures[200],
+g_feIconRemap[64], g_hudPromptTable[8], g_uiFadeTable[8] live only in harness/frontend/widgets/C_vt_003AB570.d6320.cpp).
+symbols.csv: no new addresses.
+
+Permuter candidates
+- 0xD6320 (147: slot sharing / push placement), 0x18EA50 (208: rank-loop register homes), 0x782F0 (181: frame).
+
+Files changed
+- src/frontend/widgets/C_vt_003AB570.cpp (0xD6320 body + note)
+- harness/frontend/widgets/C_vt_003AB570.d6320.cpp (real SetPromptText + GetFeIcon bodies and their stand-ins)
+- src/vehicle/vehicle_012.cpp (0x18EA50 one loop + note)
+- src/frontend/screens/C_vt_003ABFEC.cpp (0x782F0 note only)
+- harness/frontend/screens/C_vt_003ABFEC.drv.cpp (Func_154A0, Setup, Refresh stand-ins)
+- docs/RULES.md (one esc522 line, appended)
+- docs/research/ltcg-matching.md (section "esc522", above esc520)
+- Not touched: src/vehicle/vehicle_001.cpp, src/frontend/render/fe3d.cpp, src/frontend/render/render_003.cpp (variants
+  only, built under build/variants/). src/app/worldtime.cpp shows as modified in git status: not mine.
