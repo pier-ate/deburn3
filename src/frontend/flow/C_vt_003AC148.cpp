@@ -83,11 +83,15 @@ void C_vt_003AC148::Slot1(int msg, int a, int b, int c)
 
 static __forceinline void FlowAlignObj() { CONV_ALIGN_OBJ(); }
 
-// FUNCTION: 0x000674a0 (NONMATCHING frame/alignment: the game has an and esp,-8 frame (push ecx, ebx saved; the switch dispatch runs after the pushes) and our build has no frame; CONV_ALIGN_OBJ() in a call-free forceinline helper (esc311: 204 -> 180; directly in the body it scored 196 but re-homed SetState/FindState's register params on the stack and cost 0x67420 its match) does not realign it; tried: CONV_ALIGN_NEED() at top (204), CONV_ALIGN_NEED() in each W arm (204, worse), ALIGN_NEED in driver stand-ins for 0x828F0/0x82FC0 (no change); suspect: provider count is 3 (self + 0x828F0 + 0x82FC0), needs a 4th W callee (0x146E0 SetState is ALIGNED in alignscan, not tested as W); best score 196)
+// FUNCTION: 0x000674a0 (NONMATCHING frame/alignment: the game has an and esp,-8 frame (push ecx, ebx saved; the switch dispatch runs after the pushes) and our build has no frame; CONV_ALIGN_OBJ() in a call-free forceinline helper (esc311: 204 -> 180; directly in the body it scored 196 but re-homed SetState/FindState's register params on the stack and cost 0x67420 its match) does not realign it; tried: CONV_ALIGN_NEED() at top (204), CONV_ALIGN_NEED() in each W arm (204, worse), ALIGN_NEED in driver stand-ins for 0x828F0/0x82FC0 (no change); suspect: provider count is 3 (self + 0x828F0 + 0x82FC0), needs a 4th W callee (0x146E0 SetState is ALIGNED in alignscan, not tested as W); best score 196; esc513: frame back, 15, see below)
 // esc504: the driver's 0x828F0 stand-in now takes this in EBX as the game (two locals across its calls take ESI/EDI):
 // 174 -> 145. Tried: CONV_ALIGN_OBJ() in the body with the two SetState calls through a forceinline wrapper (172:
 // still no `and esp,-8`, and 0x828F0's EBX this re-homed again). Left: the frame, and g_raceMusicId's two halves
 // stored high first (game low first).
+// esc513 145 -> 15: the frame came from the driver's 0x828F0 stand-in using W4A_NEEDS_ALIGNED() (escaping CVec2 + shared
+// aligned leaf) instead of ALIGN_NEED(); FlowAlignObj() is still needed (without it 145: two W are enough, self + 0x828F0).
+// Then the case 76/77 arms before case 65 (the game's block order) and one g_raceMusicId store before the mode test
+// (low half first). Left: 0x82FC0's stand-in takes this in ESI where the game passes EAX (its own frame copies it to EDI).
 // Result of the options dialog (code = the button / message id).
 void FlowOptionsResult(C_vt_003AC148 *self, int code)
 {
@@ -109,18 +113,10 @@ void FlowOptionsResult(C_vt_003AC148 *self, int code)
         g_menuFlow.m_state630.m_82 = false;
         g_frontEndRequest.Func_61E40();
         g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);
+        g_raceMusicId = 0x94413E09C8514CA1ui64;
         if (g_game.mode == 5) {
-            g_raceMusicId = 0x94413E09C8514CA1ui64;
             g_game.thing = &g_frontEnd;
             g_game.state = 6;
-        } else
-            g_raceMusicId = 0x94413E09C8514CA1ui64;
-        break;
-
-    case 65:
-        if (g_session && *(CB3GameMode **)((char *)g_session + 0x1B8)) {
-            if ((*(CB3GameMode **)((char *)g_session + 0x1B8))->V36() == 6)
-                ((C_vt_003A9170 *)*(CB3GameMode **)((char *)g_session + 0x1B8))->Func_26C20();
         }
         break;
 
@@ -134,6 +130,13 @@ void FlowOptionsResult(C_vt_003AC148 *self, int code)
         *(int *)((char *)self + 0x58) = 1;
         *(SGameOptions *)((char *)self + 0x18) = g_options;
         g_screenMgr.m_s22C0.Func_82FC0(true);
+        break;
+
+    case 65:
+        if (g_session && *(CB3GameMode **)((char *)g_session + 0x1B8)) {
+            if ((*(CB3GameMode **)((char *)g_session + 0x1B8))->V36() == 6)
+                ((C_vt_003A9170 *)*(CB3GameMode **)((char *)g_session + 0x1B8))->Func_26C20();
+        }
         break;
     }
 }

@@ -330,6 +330,7 @@ static __declspec(noinline) void CallPrepare(int flags, int anchor, int player, 
 CStrikePip g_pip;
 
 CB3HUDPrimaryMessage g_strike;
+CB3HUDPrimaryMessage *volatile g_strikeV = &g_strike;
 bool StrikeStage(CB3HUDPrimaryMessageHandler *icon) { return icon->time > 3.0f; }
 
 // 0x54630 is called from 0x53420 with an aligned frame (it pads).
@@ -358,8 +359,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
     CallPrepare(i, i + 4, i + 5, i + 6);
     CallPip(i, i + 1, i > 2);
     CallScore(i);
-    g_strike.Refresh();
-    g_strike.Update(dt);                // 0x54B20 is only reached through the vtable
+    g_strikeV->Update(dt);              // 0x54B20 is only reached through the vtable (esc513: a real virtual call;
+                                        // the direct calls made Refresh 0x54700 aligned-entry, no `and esp,-8`: 413 -> 354)
     g_strike.UpdateTransition(dt, true, 0, 0);
     g_strike.Slot2(true, i, 0);
     g_sink = (int)g_strike.FindAward();

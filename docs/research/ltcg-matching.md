@@ -13758,3 +13758,35 @@ whose transitive write set leaves some of XMM1-7 alone, whether the caller keeps
 - **0xE68F0 after the change:** storing invSize after its products as locals scored 104, and after the pos
   store 125: left at 90.
 
+## esc513: esc54_names2 forwarder audit; two other ways to lose a provider frame (2026-11-06)
+
+- **Forwarders esc54_names2 (2cafa9a3) added:** CChoiceView::Show -> ChoiceViewShow, CExtrasList::Close ->
+  ExtrasListOpen (flowscreens.h), CFeObject::Reset -> CFeFade::Reset (modec.h), CHudView::Reset -> CSpriteView::Reset
+  (hudwidget.h), CTrafficRoute::GetFrame -> CTrafficCar::GetFrame (trafficcar.h), CVehicleAudioMgr::UpdateCommon /
+  InitCommon -> CVehicleAudio (vehicleaudiomgr.h), CPlayerCar::Func_11F890 / Func_1204C0 -> CVehicle (playercar.h).
+  Their callers in src/ are all MATCH except 0x135900 (vehicleaudioai, 40: calling
+  `((CVehicleAudio *)this)->UpdateCommon` directly was neutral, the ECX/EDX swap is not the forwarder). None of the
+  13 esc511 frame rows (0x1AE340, 0x674A0, 0xA4CB0, 0x96520, 0x54700, 0x76110, 0x769F0, 0xD0890, 0xFAE00, 0x44170,
+  0x118E60, 0x123000, 0x18CBC0) calls one; the eight A16 rows are functions that hold their own CVec4 objects, which the
+  provider count does not decide. So 0x69210 was the only casualty.
+- **A dead-double W stand-in does not always count toward a provider.** 0x674A0 FlowOptionsResult (game `and esp,-8`;
+  calls 0x828F0 and 0x82FC0, both realign16) had CONV_ALIGN_OBJ in a forceinline helper plus `ALIGN_NEED()` in both
+  stand-ins and no frame. With `W4A_NEEDS_ALIGNED()` (a named CVec2 whose address escapes + a call to the shared
+  W4aAlignedLeaf) in the 0x828F0 stand-in alone, the frame came back (145 -> 87; in both stand-ins also 87, so the
+  0x82FC0 one keeps ALIGN_NEED). Without the self object it is gone again (145): self + one W4A callee, two W, as at
+  0x69210. Then the case 76/77 arms placed before case 65 (the game's block order: 87 -> 17) and the
+  `g_raceMusicId` store written once before the `mode == 5` test (low dword stored first: 15). Left: 0x82FC0's stand-in
+  takes `this` in ESI where the game passes EAX and copies it to EDI; a call-first body, a CVec4 local (dead or
+  escaping) and a local live across the calls all kept ESI.
+  It did not carry over: 0xA4CB0 with W4A in its SelectRoom/ListBuddies stand-ins got the frame's prologue but went 198
+  -> 302 (as esc97's CONV_ALIGN_NEED self did, 296), and Activate 0xA4900 lost its MATCH: reverted. Writing one
+  FeSetPrompt there as FE_SET_PROMPT_DIRECT (esc97) was neutral (198).
+- **A direct call from HarnessEntry makes the target aligned-entry.** 0x54700 CB3HUDPrimaryMessage::Refresh (game
+  `push ebp; mov ebp,esp; and esp,-8`, CVec2 locals, callers: Update 0x54B20 only, reached through the vtable) came out
+  `push ebp; mov ebp,esp; sub esp,0x30` with no `and` while the driver called `g_strike.Refresh()` and
+  `g_strike.Update(dt)` from HarnessEntry. Dropping only the Refresh call changed nothing; calling Update through
+  `CB3HUDPrimaryMessage *volatile g_strikeV` (a real virtual call, no direct edge) and not calling Refresh gave the
+  frame (413 -> 354, every other function in strikeout unchanged, 13 MATCH kept). Keeping the direct Refresh call with
+  the virtual Update call: 413 again. The same change did not help 0x1AE340 (BeginFrame/BeginReplayFrame moved into a
+  plain noinline helper: 233, reverted): there the harness frame is an EBP frame too, so look for another aligned caller.
+

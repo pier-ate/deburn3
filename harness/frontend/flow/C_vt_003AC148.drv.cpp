@@ -6,6 +6,7 @@
 #include "game/savegame.h"
 #include "common/conv.h"
 #include "common/align.h"
+#include "w4a_align.h"
 #include "game/input.h"
 #include "game/raceobj.h"
 #include "frontend/loadscreen.h"
@@ -57,9 +58,11 @@ void CFrontEndRequest::Func_61E40() { g_clob(); g_sink[5] = m_list0[0]; g_sink[6
 // 0x828F0: this=EBX, one stack arg (ret 4). 0x82FC0: this=EAX (ECX read), one stack arg (ret 4).
 // esc504: the game body keeps ESI/EDI for its own pointers (push esi/edi, EBX = this never written); two locals
 // live across the calls take ESI/EDI here too, so this lands in EBX (the one-local form gave this=ESI).
+// esc513: W4A_NEEDS_ALIGNED() (escaping CVec2 + the shared aligned leaf) instead of ALIGN_NEED() gives
+// FlowOptionsResult 0x674A0 its provider `and esp,-8` frame (145 -> 87); ALIGN_NEED() in both stand-ins did not.
 bool C_vt_003ABFD4::Func_828F0(bool x)
 {
-    ALIGN_NEED();
+    W4A_NEEDS_ALIGNED();
     CONV_STACK(x);
     int a = g_sink[1];
     int b = g_sink[2];
@@ -73,6 +76,8 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
 // esc359: 0x82FC0 reads this after the call (the game keeps EAX's this in EDI); the audit's ECX is a `push ecx` reserve.
 // (this read again after the call: 180 -> 174 with the other three; the game's opening current-screen test +
 // CFeFade::Reset(EAX) call was neutral (still ESI, 174), not kept)
+// esc513: this=ESI here, EAX in the game (it copies EAX to EDI at once): a call-first body, a CVec4 local
+// (escaping or not), a local across the calls and W4A_NEEDS_ALIGNED() all kept ESI. Last 15 of 0x674A0.
 void C_vt_003AC0D0::Func_82FC0(bool x) { ALIGN_NEED(); CONV_STACK(x); g_sink[7] = m_mode + x; g_clob(); g_sink[6] = m_mode; }
 // 0x26C20 C_vt_003A9170::Func_26C20: this=ECX (esc359: the game's opening store `m_51 = 1` with AL busy, this dead after it).
 void C_vt_003A9170::Func_26C20() { m_51 = true; g_sink[0] = 1; g_clob(); }

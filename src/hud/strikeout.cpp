@@ -174,6 +174,9 @@ static inline int   ProgressExtra(CStrikeProgress *p) { return *(int *)((char *)
 // FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING frame and register homes differ: the game has `and esp,-8` (aligned, GetAlignPos 0x53BE0 is 8-aligned) and the award row in EBX/[esp+0x10] while ours has no `and esp`; return reads now copy through `a = GetAlignPos(1)` into a scoped CVec2 (armscoped, 420 -> 415: the copy-from-temp form moved the read off the slot); tried: hp named local (this=EBX), m_owner->players expressions, const-ref bind to the temp (420, no change), outer-scope CVec2 a (415), ALIGN_NEED in the GetAlignPos/PivotPos stand-ins (no change, reverted); suspect: the CVec2 pivot/pos alignment frame, needs an aligned provider; best score 415)
 // Called every update: when a new award is posted (the score combo's row), picks the icon animation for its kind
 // and places it (above the player's anchor, or at the pivot in split screen), then clears the posted award.
+// esc513 415 (note) / 413 -> 354: the `and esp,-8` frame is back once the driver stops calling Refresh and Update
+// directly from HarnessEntry (the game reaches Update only through the vtable): a virtual call through a volatile
+// pointer. Left: frame 0x30 vs the game's 0x28, slot offsets, the kind 4/3 arm layout (inverting the test: no change).
 void CB3HUDPrimaryMessage::Refresh()
 {
     int extra = 0;
