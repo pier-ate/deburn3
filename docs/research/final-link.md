@@ -1566,4 +1566,58 @@ holder keeps its objects; its calls carry no context) fixed FindSound in the sub
 C_vt_003ABE7C at no harness cost (109). When the holder's aligned objects are the game's own, wrap the calls, not the
 objects.
 
+## esc577: sublink fidelity (exports), `ebxhunt sub`, and where the wrap rule stops (2026-11-07)
+
+Report docs/research/batches/esc577.txt; scratch build/agent_esc577/. No source change kept: ltcgfull 2939/4250
+before and after.
+
+**`ebxhunt.py sub`** (esc575's sub.py promoted): `python tools/ebxhunt.py sub --ltcgfull [--name N] OBJ|TU ...
+[--cc SRC[=OBJ] ...] --va VA ... [--aligned]` links a few snapshot objects (TU names like `vehicle/surfaces` work)
+in 1-5 s, optionally with a freshly compiled source or scratch copy standing in for one object (`--cc
+build/x/copy.cpp=frontend/online/online_004`), and prints each VA's register params, original vs sublink.
+
+**Sublinks without ltcgfull's /EXPORTs gave virtuals a convention the whole-program link does not.**
+CPlayerCar::Func_104A90 0x104A90 (vtable slot 0, thiscall in the game) got EAX/EDI in every ebxhunt sublink, because
+ltcgfull's 1159 `/EXPORT` lines (export_names / export_data: address-taken functions keep their standard
+convention) were not in the sublink's response file. `--ltcgfull` sublinks (snap's 'all', hunt's trials, sub) now
+carry them (an export nothing in the sublink defines and that /FORCE does not cover, e.g. `DirtyMemAlloc`, LNK1141,
+is dropped and the link retried); with them 0x104A90 is ECX as in the game. Hunts before esc577 ran without exports:
+re-check "not reproduced"/"own object alone" verdicts that involve virtuals.
+
+**0x105AA0 (lost ESI) is not alignment.** With exports, vehicle_001 alone gives 0x105AA0 ESI (game); adding
+playercarrumble gives EAX (full link EDI). The only caller is 0x104A90, whose callee CVehicle::Func_1204C0 0x1204C0
+(playercarrumble, harness MATCH) takes `this` in ESI/EDI in our links where the game uses EAX (lost=- class in
+fullgap). 0x1204C0 is ESI already with playercarrumble alone and with each of its other caller objects added
+(vehicle_001, vehicle_005, gamemodes_007, ai/C_vt_003B1204, score): its register comes from playercarrumble's own
+callers (the NONMATCHING 0x11F890, which keeps `this` in EDI and moves it to EAX in the game). Fix 0x1204C0's
+convention through its in-object callers first; 0x105AA0 follows.
+
+**"Lost with its own object alone" = the context that keeps the param lives in a caller's caller elsewhere.**
+UpdateReplay 0x165F30 (game EBX): race_001 alone gives ESI, race_001 + race_003 gives EBX (race_003 holds OnMessage
+0x167F50, the caller of Update 0x165940, which calls UpdateReplay/Func_1659A0/Func_165FA0 and realigns as an R7b
+provider): the three sibling callees' registers are assigned together from Update's frame, and Update's frame needs
+its own caller. With race_003 added the hunt says "not reproduced with own + 0 ancestor objects": every ancestor is
+already in the base, so what takes EBX in the full link is not above the path (a descendant or sibling convention).
+`hunt --with race/race_003` adds such objects to the base; `hunt --all-objs` bisects over the whole snapshot but did
+not finish in 20 minutes (50+ links of ~400 objects): use `sub` by hand on descendants' objects instead.
+0x10DCA0 (crashprops alone ebx/edi, game esi/edi; 15 game callers in 8+ objects), 0x3D9E0 RenderWater and 0xD3F30
+AddHint / 0xD45E0 (C_vt_003AB5D0 alone: esi/edi and eax/esi) are the same class: their convention is decided by
+callers in other objects, so the own-object test can not be the hunt's baseline.
+
+**FindSound 0x1C9E50: the wrap rule found culprits that are the game's own structure.** Each hunt round names
+C_vt_003AD188 (holds CSfxPlayer::Play 0x141010) plus one aligned frontend holder: online_004 Func_A76D0 0xA76D0
+(direct Play calls; a forceinline wrapper fixed the 3-object sublink, scratch copy only: esc576's TU), then
+C_vt_003ABEFC Slot0 0x787C0 (Func_141440; wrapper fixed the sublink, harness score 93 kept), then C_vt_003ABF1C
+Slot0 0x8CDB0, then C_vt_003AC06C (Show 0x86F70, Slot0 0x871D0). 0x8CDB0 is a harness MATCH whose `and esp,-8; push
+ecx` provider frame is the game's, and the game calls 0x8CDF0/0x8D020 directly from it. Both fixes lose that MATCH:
+the deleted CVec2 (CONV_ALIGN_OBJ) in a forceinline helper drops the realignment (esc570's helper form does not carry
+over to a provider frame), and wrapping the two calls drops it as well: a provider realigns only for the
+need-alignment callees it calls itself. So the game has the same aligned holder calling the same path and keeps
+FindSound's EBX; our loss comes from something else on the path. In the 3-object sublink 0x8CDF0 takes ESI (game
+EDI; the full link has EDI) and 0x8CDB0 does not realign at all, i.e. the small sublink is not a faithful context for
+this hub. `wraps.py` (build/agent_esc577/) lists 425 WRAP edges in ~90 objects for FindSound: one-at-a-time wrapping
+is neither faithful nor finishable. Both kept-sublink fixes (ABEFC) were reverted since they gain nothing alone.
+Next step for this hub: compare FindSound's direct callers (Play 0x141010 and the CSoundPlayer paths) in the full
+link vs the game, not the aligned holders.
+
 

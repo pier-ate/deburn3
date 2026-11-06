@@ -27,9 +27,19 @@ usage:
         for each function (REG default: the first of ebx, edx, esi, edi, ecx it has in the original but not in
         'all'), bisect the objects of its original-call-graph ancestors (depth 8) for the ones that make it lose REG
         together with its own object, then print the path (as `path` does). --losers = every EBX/EDX loser of
-        `conv --differs`. About 2 minutes per function; run --losers in the background.
+        `conv --differs`. About 2 minutes per function; run --losers in the background. --with OBJ|TU,...: link
+        these next to the own object in every trial (a loser that already loses with its own object alone: find
+        with `sub` the objects whose callers keep its param, esc577). --ltcgfull sublinks carry ltcgfull's
+        /EXPORTs (address-taken functions keep their standard convention; --no-exports for the old sublinks).
   python tools/ebxhunt.py show VA ... [--dir D]
         register params of these functions, original vs 'all' (check a fix after `cc`)
+  python tools/ebxhunt.py sub [--ltcgfull] [--name N] OBJ|TU ... [--cc SRC[=OBJ] ...] --va VA ... [--aligned]
+        (esc575/esc577) a fast sublink of a few objects only (seconds, where `cc` relinks the whole program):
+        OBJ = a snapshot object basename (vehicle__surfaces.obj) or a TU (src/vehicle/surfaces.cpp,
+        vehicle/surfaces); --cc compiles SRC (the real file or a scratch copy; give =OBJ, the object it stands in
+        for, for a copy outside src/) the snapshot's way into build/ebxhunt/subobj/ and links it instead of OBJ
+        (the snapshot is untouched); prints `VA orig=... sub=... [ALIGNED] name` per --va, and with --aligned every
+        function of the sublink that aligns the stack. Exit 1 if a --va differs from the original.
   python tools/ebxhunt.py path VA OBJ [--dir D]
         the ancestors of VA in OBJ: whether each aligns the stack in 'all' (A) and in the original (oA), its
         harness state and its call path down to VA; `WRAP` marks the aligned function nearest to VA on each path and
@@ -77,6 +87,20 @@ _MD = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 
 
 # ---------------------------------------------------------------- linking
+EXPORTS = []    # /EXPORT lines added to every sublink (--ltcgfull: ltcgfull's address-taken exports, esc577)
+ALL_OBJS = []   # hunt --all-objs: non-empty = bisect over the whole snapshot
+
+
+def ltcgfull_exports():
+    """The /EXPORT lines of ltcgfull's link.rsp: address-taken functions (vtable slots, callbacks) and escaping data
+    keep their standard convention there; a sublink without them gives a virtual like CPlayerCar::Func_104A90 a
+    register convention the whole-program link does not (esc577)."""
+    rsp = os.path.join(ROOT, "build", "ltcgfull", "link.rsp")
+    if not os.path.exists(rsp):
+        return []
+    return [x.strip() for x in open(rsp) if x.startswith("/EXPORT:")]
+
+
 def link(name, objs):
     """LTCG-link objs (basenames in SNAP, or paths) + support.lib into SUB/name/x.dll; returns the directory."""
     out = os.path.join(SUB, name)
@@ -86,12 +110,22 @@ def link(name, objs):
         if os.path.exists(f):
             os.remove(f)
     rsp = os.path.join(out, "link.rsp")
-    with open(rsp, "w") as f:
-        f.write("\n".join(f'"{o if os.path.isabs(o) else os.path.join(SNAP, o)}"' for o in objs) + f'\n"{SUPPORT}"\n')
-    r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", "/LTCG", "/FORCE:UNRESOLVED",
-                         "/FORCE:MULTIPLE", f"/MAP:{mapf}", f"/OUT:{dll}", f"@{rsp}"], capture_output=True, text=True)
-    with open(os.path.join(out, "link.log"), "w") as f:
-        f.write(r.stdout + r.stderr)
+    exports = list(EXPORTS)
+    for _try in range(3):
+        with open(rsp, "w") as f:
+            f.write("\n".join(f'"{o if os.path.isabs(o) else os.path.join(SNAP, o)}"' for o in objs)
+                    + f'\n"{SUPPORT}"\n')
+            f.write("".join(e + "\n" for e in exports))
+        r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", "/LTCG",
+                             "/FORCE:UNRESOLVED", "/FORCE:MULTIPLE", f"/MAP:{mapf}", f"/OUT:{dll}", f"@{rsp}"],
+                    capture_output=True, text=True)
+        with open(os.path.join(out, "link.log"), "w") as f:
+            f.write(r.stdout + r.stderr)
+        # /FORCE does not cover an /EXPORT of an undecorated name nothing defines (LNK1141): drop those, relink
+        bad = set(re.findall(r"LNK2001: unresolved external symbol (\S+)", r.stdout + r.stderr))
+        if os.path.exists(dll) or not exports or "LNK1141" not in r.stdout + r.stderr or not bad:
+            break
+        exports = [e for e in exports if e.split(":", 1)[1].split(",")[0] not in bad]
     if not os.path.exists(dll):
         raise RuntimeError(f"sublink {name} failed: " + (r.stdout + r.stderr)[-1500:])
     return out
@@ -264,7 +298,10 @@ def path_report(ctx, va, cobj, depth=8):
     return lines
 
 
-def hunt_one(ctx, va, reg, depth):
+def hunt_one(ctx, va, reg, depth, with_objs=()):
+    """with_objs (--with, esc577): objects always linked next to the loser's own one; for a loser that already loses
+    with its own object alone because the caller context that keeps the param lives elsewhere (UpdateReplay
+    0x165F30 keeps EBX only with race_003's OnMessage 0x167F50 above its caller Update 0x165940)."""
     r = ctx.rows.get(va)
     if not r or r["name"] not in ctx.syms:
         return [f"{va:#x}: not in finaldiff rows or not emitted in 'all'"]
@@ -277,13 +314,19 @@ def hunt_one(ctx, va, reg, depth):
         if reg is None:
             return [f"{va:#x} {sym[:60]}: no lost register param (orig {a}, all {b})"]
     anc = ctx.ancestors(va, depth)
-    objs = sorted({ctx.objof[ctx.name(x)] for x in anc if ctx.name(x) in ctx.objof} - {own})
+    base = [own] + [obj_name(w) for w in with_objs if obj_name(w) != own]
+    if ALL_OBJS:
+        objs = sorted(set(f for f in os.listdir(SNAP) if f.endswith(".obj")) - set(base))
+    else:
+        objs = sorted({ctx.objof[ctx.name(x)] for x in anc if ctx.name(x) in ctx.objof} - set(base))
     count = [1]
-    if lost_with(ctx, sym, reg, [own]):
-        return [f"{va:#x} {reg}: lost with its own object {own} alone (not an ancestor effect)"]
-    if not lost_with(ctx, sym, reg, [own] + objs):
+    if lost_with(ctx, sym, reg, base):
+        what = "its own object " + own + " alone" if len(base) == 1 else " + ".join(base)
+        return [f"{va:#x} {reg}: lost with {what} (not an ancestor effect; find the objects whose callers keep it "
+                f"with `sub`, then hunt again with --with them)"]
+    if not lost_with(ctx, sym, reg, base + objs):
         return [f"{va:#x} {reg}: not reproduced with own={own} + {len(objs)} ancestor objects (non-ancestor cause)"]
-    res = bisect_objs(ctx, sym, reg, [own], objs, count)
+    res = bisect_objs(ctx, sym, reg, base, objs, count)
     out = [f"{va:#x} {reg}: own={own} culprits={res} ({len(anc)} ancestors, {len(objs)} objs, {count[0] + 1} links)"]
     for c in res:
         out.append(f"  <- {c}")
@@ -343,6 +386,76 @@ def cc(a):
     return bad
 
 
+def obj_name(item):
+    """Snapshot object basename of a sub argument: `x.obj`, a src path (src/a/b.cpp) or a TU name (a/b)."""
+    if item.endswith(".obj"):
+        return os.path.basename(item)
+    p = item.replace("\\", "/")
+    if not p.endswith(".cpp"):
+        p += ".cpp"
+    if not os.path.isabs(p) and not p.startswith("src/"):
+        p = "src/" + p
+    return os.path.basename(ltcgfull._obj_path(os.path.join(ROOT, p) if not os.path.isabs(p) else p))
+
+
+def names_of(d):
+    """{va: name} from a finaldiff.json directory (empty if there is none)."""
+    f = os.path.join(d, "finaldiff.json")
+    if not os.path.exists(f):
+        return {}
+    return {int(r["va"], 16): r.get("name") for r in json.load(open(f))["rows"]}
+
+
+def sub(a):
+    """Fast sublink of a few snapshot objects, with optional freshly compiled replacements (esc575 sub.py)."""
+    ltcgfull.EXTRA_DEFINES = [] if a.ltcgfull else ["-DB3_FINAL_DRAFTS"]
+    objs = [obj_name(o) for o in a.objs]
+    odir = os.path.join(WORK, "subobj")
+    os.makedirs(odir, exist_ok=True)
+    real = ltcgfull._obj_path
+    for spec in a.cc:
+        src, _, ob = spec.partition("=")
+        ob = obj_name(ob or src)
+        dst = os.path.join(odir, a.name + "__" + ob)
+        ltcgfull._obj_path = lambda p, dst=dst: dst
+        try:
+            _s, _o, err = ltcgfull.compile_one(os.path.abspath(src))
+        finally:
+            ltcgfull._obj_path = real
+        if err:
+            print(f"compile error {src}:\n{err[-1500:]}")
+            return 2
+        objs = [o for o in objs if o != ob] + [dst]
+    missing = [o for o in objs if not os.path.isabs(o) and not os.path.exists(os.path.join(SNAP, o))]
+    if missing:
+        print("not in the snapshot", SNAP + ":", " ".join(missing))
+        return 2
+    out = link("sub_" + a.name, objs)
+    img, syms, _objof, addr = load(out)
+    names = names_of(a.dir)
+    orig = cp.xbe_image() if a.va else None
+    bad = 0
+    for v in a.va:
+        va = int(v, 16)
+        sym = names.get(va)
+        if not sym or sym not in addr:
+            print(f"{va:#x}: {sym or '?'} not in the sublink")
+            continue
+        o, n = regs_in(orig, va), regs_in(img, addr[sym])
+        bad += o != n
+        print(f"{va:#x} {'same' if o == n else 'DIFF'} orig={' '.join(o or []) or '-'} sub={' '.join(n or []) or '-'}"
+              f"{' ALIGNED' if aligns(img, addr[sym]) else ''} {sym[:70]}")
+    if a.aligned:
+        byaddr = {}
+        for s, x in addr.items():
+            byaddr.setdefault(x, s)
+        for x in sorted(byaddr):
+            if aligns(img, x):
+                print(f"  ALIGNED {byaddr[x][:90]}  ({_objof.get(byaddr[x], '?')})")
+    print(f"# sublink {out} ({len(objs)} objects)")
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -351,10 +464,16 @@ def main():
     p.add_argument("--objs")
     p = sp.add_parser("cc")
     p.add_argument("srcs", nargs="+")
-    for name in ("conv", "hunt", "path", "show"):
+    for name in ("conv", "hunt", "path", "show", "sub"):
         p = sp.add_parser(name)
         p.add_argument("--dir", default=os.path.join(ROOT, "build", "finallink"))
         p.add_argument("--depth", type=int, default=8)
+        if name == "sub":
+            p.add_argument("objs", nargs="*", help="snapshot objects or TUs (vehicle/surfaces)")
+            p.add_argument("--name", default="x", help="sublink name (build/ebxhunt/sub/sub_NAME)")
+            p.add_argument("--cc", nargs="*", default=[], help="SRC[=OBJ]: compile SRC and link it instead of OBJ")
+            p.add_argument("--va", nargs="*", default=[])
+            p.add_argument("--aligned", action="store_true", help="list the sublink's stack-aligning functions")
         if name == "conv":
             p.add_argument("--differs", action="store_true")
             p.add_argument("--out")
@@ -363,6 +482,11 @@ def main():
             p.add_argument("--losers", action="store_true")
             p.add_argument("--from", dest="from_file")
             p.add_argument("--jobs", type=int, default=3)
+            p.add_argument("--with", dest="with_objs",
+                           help="OBJ|TU,...: always link these next to the loser's own object (esc577)")
+            p.add_argument("--all-objs", action="store_true",
+                           help="bisect over every snapshot object, not only the ancestors' (a 'not reproduced' "
+                                "loser: the culprit sits below or beside the path, esc577)")
         if name == "show":
             p.add_argument("vas", nargs="+")
         if name == "path":
@@ -371,13 +495,19 @@ def main():
     for p in sp.choices.values():
         p.add_argument("--ltcgfull", action="store_true",
                        help="work on tools/ltcgfull.py's objects (--dir build/ebxhunt/ltcgfull; esc570)")
+        p.add_argument("--no-exports", action="store_true",
+                       help="--ltcgfull: link without ltcgfull's /EXPORTs (the pre-esc577 sublinks)")
     a = ap.parse_args()
     if a.ltcgfull and hasattr(a, "dir"):
         a.dir = LTCGFULL_DIR
+    if a.ltcgfull and not getattr(a, "no_exports", False):
+        EXPORTS[:] = ltcgfull_exports()
     if a.cmd == "snap":
         return snap(a)
     if a.cmd == "cc":
         return cc(a)
+    if a.cmd == "sub":
+        return sub(a)
     ctx = Ctx(a.dir)
     if a.cmd == "conv":
         rows = conv_rows(ctx, a.differs)
@@ -415,7 +545,9 @@ def main():
     os.makedirs(WORK, exist_ok=True)
     log = open(os.path.join(WORK, "hunt.log"), "a")
     with concurrent.futures.ThreadPoolExecutor(max(1, a.jobs)) as ex:
-        futs = {ex.submit(hunt_one, ctx, va, reg, a.depth): va for va, reg in jobs}
+        withs = [w for w in (a.with_objs or "").split(",") if w]
+        ALL_OBJS[:] = [True] if a.all_objs else []
+        futs = {ex.submit(hunt_one, ctx, va, reg, a.depth, withs): va for va, reg in jobs}
         for f in concurrent.futures.as_completed(futs):
             try:
                 text = "\n".join(f.result())

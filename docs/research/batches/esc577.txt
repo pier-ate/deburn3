@@ -1,0 +1,85 @@
+esc577: final-link gap round 4 (ebxhunt sub, sublink exports, limits of the wrap rule)
+=====================================================================================
+
+Full link (python tools/ltcgfull.py)
+  before 2939/4250 (build/agent_esc577/lf_base.json; 0 files failed)
+  after  2939/4250: no src/ or include/ change kept (every trial edit reverted, `git diff` of the two touched files
+         empty), so no second full run; the tree is otherwise moving under esc576.
+
+Functions
+---------
+va       | size  | result (full link)          | attempts | note
+0x1C9E50 | 0x37  | differs (stall, hub)        | 4 hunts  | FindSound: culprits per round = C_vt_003AD188 + online_004 A76D0 (direct Play calls) -> C_vt_003ABEFC Slot0 0x787C0 (Func_141440) -> C_vt_003ABF1C Slot0 0x8CDB0 -> C_vt_003AC06C Show 0x86F70 / Slot0 0x871D0. Wraps fixed each 3-object sublink, but 0x8CDB0 (harness MATCH, provider frame = the game's) loses its MATCH with either fix; 425 WRAP edges in ~90 objects; reverted. See final-link.md "esc577"
+0x105AA0 | 0x129 | differs (class found)       | 4 subs   | not alignment: 0x104A90 was only wrong in sublinks without exports; 0x105AA0 follows CVehicle::Func_1204C0 0x1204C0's this register (ESI/EDI ours, EAX game), set by playercarrumble's own callers (NONMATCHING 0x11F890)
+0x165F30 | 0x6B  | differs (class found)       | 3        | UpdateReplay: own object alone ESI; + race_003 (caller's caller 0x167F50) EBX = game; full link EDI from a non-ancestor (hunt --with race/race_003: "not reproduced with 0 ancestor objects"; --all-objs did not finish in 20 min)
+0x10DCA0 | 0x72  | not attempted (classed)     | 1 sub    | crashprops alone ebx/edi vs game esi/edi: same class as 0x165F30 (convention from callers in other objects)
+0x3D9E0  | 0xB0  | not attempted (classed)     | 1 sub    | water alone eax/edi vs game esi/edi: same class
+0xD3F30  | 0x14A | not attempted (classed)     | 1 sub    | AddHint: C_vt_003AB5D0 alone esi/edi vs game ebx/edi (0xD45E0: eax/esi vs ecx/ebx): same class
+0x8CDB0  | -     | harness MATCH kept          | 2        | C_vt_003ABF1C Slot0: CONV_ALIGN_OBJ in a helper -> 6/7 -> 5/7 (no `and esp`); call wrappers -> 5/7 (no `and esp`); reverted, 6/7 confirmed
+0x787C0  | -     | harness differs, score 93 kept | 1     | C_vt_003ABEFC Slot0 with a MovieSfxSkip helper: score 93 (unchanged), FindSound sublink fixed; reverted (no full-link gain alone, not the game's structure)
+
+Tool (task 1): tools/ebxhunt.py
+--------------------------------
+- `sub` subcommand (esc575's sub.py promoted):
+    python tools/ebxhunt.py sub --ltcgfull [--name N] OBJ|TU ... [--cc SRC[=OBJ] ...] --va VA ... [--aligned]
+  OBJ = snapshot basename (vehicle__surfaces.obj) or a TU (vehicle/surfaces, src/vehicle/surfaces.cpp); --cc
+  compiles a source (or a scratch copy outside src/ with =OBJ naming the object it replaces) into
+  build/ebxhunt/subobj/ (snapshot untouched) and links it instead; prints `VA same|DIFF orig=.. sub=.. [ALIGNED]
+  name`, --aligned lists every stack-aligning function of the sublink; exit 1 if a VA differs. 1-5 s per run.
+- --ltcgfull sublinks (snap's 'all', hunt trials, sub, cc) now carry ltcgfull's /EXPORT lines from
+  build/ltcgfull/link.rsp (1159): without them every address-taken function (vtable slot, callback) got a register
+  convention in the sublink (CPlayerCar::Func_104A90 0x104A90 EAX/EDI instead of the game's ECX). Exports the
+  sublink cannot resolve and /FORCE does not cover (LNK2001 + LNK1141: DirtyMemAlloc/DirtyMemFree) are dropped and
+  the link retried. `--no-exports` gives the old behaviour.
+- hunt --with OBJ|TU,...: objects linked next to the loser's own one in every trial (losers that lose with their own
+  object alone); hunt --all-objs: bisect over the whole snapshot (slow: >20 min for one loser, unfinished).
+- tools/test_ebxhunt.py (4 tests, OK): obj_name for basenames, TU names, src paths (also backslashed and absolute),
+  names_of on a missing dir.
+
+Suggested CLAUDE.md line
+------------------------
+python tools/ebxhunt.py sub --ltcgfull vehicle/surfaces world/trafficmodels [--cc build/x/copy.cpp=frontend/online/online_004] --va 0x111680 [--aligned]   # (esc577) 1-5 s sublink of a few ltcgfull snapshot objects (TU names or .obj), optionally with a fresh compile of a source/scratch copy in place of one object: register params original vs sublink per VA; --ltcgfull sublinks carry ltcgfull's /EXPORTs (hunt --with OBJ,... for losers that lose with their own object alone)
+
+Files changed
+-------------
+tools/ebxhunt.py              sub subcommand, obj_name/names_of, ltcgfull exports in sublinks (+ LNK1141 retry),
+                              hunt --with / --all-objs, --no-exports, docstring
+tools/test_ebxhunt.py         new (4 tests)
+docs/research/final-link.md   section "esc577"
+docs/RULES.md                 bullet (esc577)
+docs/research/batches/esc577.txt  this report
+src/frontend/screens/C_vt_003ABEFC.cpp, src/frontend/screens/C_vt_003ABF1C.cpp: edited for trials, fully reverted
+(no diff).
+
+Per-TU harness MATCH counts (python tools/progress.py <tu>)
+----------------------------------------------------------
+frontend/screens/C_vt_003ABF1C.cpp  6/7 before -> 5/7 with either trial -> 6/7 after the revert (confirmed)
+frontend/screens/C_vt_003ABEFC.cpp  0/1 before, 0/1 with the trial (score 93 = scores.tsv), reverted to HEAD's text
+No harness MATCH lost.
+
+New rules (RULES.md esc577, final-link.md "esc577")
+--------------------------------------------------
+- Before acting on a WRAP edge check the game: if the holder aligns in the game too and calls the same path
+  directly, the wrap is not the game's structure. An R7b provider frame (deleted CVec2 + `and esp,-8; push ecx`)
+  realigns only for the need-alignment callees it calls itself: moving the CVec2 into a helper or wrapping its calls
+  both drop the frame (0x8CDB0 MATCH lost).
+- "Lost with its own object alone" = the param's register is decided by callers in other objects (UpdateReplay
+  0x165F30: + race_003 keeps EBX). Find those objects with `sub`, then `hunt --with`.
+- ebxhunt sublinks of ltcgfull objects need ltcgfull's /EXPORTs (now default).
+
+Merge items / leads
+-------------------
+- online_004 (esc576's TU, not touched): Func_A76D0 0xA76D0's two `g_sfx.Play(0, 0xB701A7E2A9E00000ui64, ...)` through
+  a `static __forceinline void ListSfxPlay(...)` fixed FindSound in the sublink audioengine + C_vt_003AD188 +
+  online_004 (scratch build/agent_esc577/online_004_s.cpp). Not recommended alone given the 0x8CDB0 finding.
+- FindSound 0x1C9E50: compare its direct callers (Play 0x141010, CSoundPlayer paths in audioengine) between the full
+  link and the game instead of hunting holders; the 3-object sublink is unfaithful (0x8CDF0 ESI vs game/full EDI,
+  0x8CDB0 not realigned).
+- 0x1204C0 / 0x105AA0: fix 0x1204C0's this register (EAX) via playercarrumble's NONMATCHING caller 0x11F890 (game keeps
+  this in EDI and moves it to EAX for the call); then re-check 0x105AA0.
+- 0x165F30 class (also 0x10DCA0, 0x3D9E0, 0xD3F30/0xD45E0): hand-bisect with `sub` over the descendants' objects with
+  race_003 in the base; --all-objs needs a cheaper search (link-count bound) before it is usable.
+- Hunts run before esc577 used sublinks without exports: re-check verdicts on paths through virtuals.
+- build/agent_esc577/wraps.py: every WRAP edge toward a VA over all ancestor objects (FindSound: 425).
+
+Symbols: none new.
