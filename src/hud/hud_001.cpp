@@ -122,7 +122,7 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x0004f220  (NONMATCHING: after the m_size/m_centre copies the game loads g_padTime later; the pulse maths and the final scale branch differ in scheduling; tried: g_padTime volatile vs plain, per-branch multiply (wave-4 metric 103/80), size = m_size + grow; esc367: score now 113, the same at eeaa4bb3 (wave 4) under the current harness: the 103/80 figures were an older metric, not a regression)
+// FUNCTION: 0x0004f220  (NONMATCHING esc506 113 -> 14: the closing counter update keeps the scaled size in a local and writes through m_counter at each use (the game reloads it after the size store; one shared `counter` let VC cross-jump the pulse arm's root->pos store into this tail, 113 -> 22), and the driver escapes g_padTime (the game reloads it after the m_size/m_centre stores, 22 -> 14). Left: one instruction: the game adds m_size.x as a memory operand (`movaps xmm1,xmm0; addss xmm1,[edi+0x50]`), ours loads it early; tried esc506: m_size + grow, member-wise sums in all four operand orders (19-28), m_root re-read in the copy arm (18). Older: g_padTime volatile vs plain, per-branch multiply. Permuter candidate.)
 void CB3HUDCrashStyle::Update(float dt)
 {
     CRacer *racer = ProgressRacer(m_progress);
@@ -182,7 +182,7 @@ void CB3HUDCrashStyle::Update(float dt)
         scale = m_time * 6.6666665f + 1.0f;
         m_time -= dt;
     }
-    CHudSprite *counter = m_counter;
-    counter->size = m_size * scale;
-    counter->pos = m_centre - counter->size * 0.5f;
+    CVec2 size = m_size * scale;
+    m_counter->size = size;
+    m_counter->pos = m_centre - size * 0.5f;
 }

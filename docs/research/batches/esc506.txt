@@ -1,0 +1,59 @@
+esc506: re-attack of ten 106-114 near-misses with this week's levers (2026-11-06)
+
+Result: 0 new MATCH, 4 scores cut, 0 MATCH lost. Checked per function in progress.json for hud_001 (3/6),
+hud_010 (5/7), world_004 (0/1), C_vt_003AC044 (2/6), movie_005 (0/1) and ai_016 (61/82): the same before and
+after. Sibling NONMATCHING scores unchanged: 0x542D0 23, 0x4F520 11, 0x4F020 115, 0x717B0 426.
+unresaudit: nothing unresolved and live in the 10 TUs. callset: no inline-vs-call differences. Conventions:
+"agree" on all ten.
+
+va       | status       | score before -> after | attempts | lever / note
+0x4F220  | NONMATCHING  | 113 -> 14   | 13 | (1) closing tail `CVec2 size = m_size*scale; m_counter->size = size; m_counter->pos = m_centre - size*0.5f` (a shared `counter` local let VC cross-jump the pulse arm's root->pos store+epilogue into this tail; the game repeats them inline) 113 -> 22; (2) driver escapes g_padTime (game reloads it after the m_size/m_centre stores) 22 -> 14. Left: 1 instruction (m_size.x as an addss memory operand). Permuter candidate.
+0x53ED0  | NONMATCHING  | 106 -> 98   | 9  | driver escapes g_textBank (game loads it after the m_totalText stores). Left: frame 0x58 vs 0x48 (slot binning) and the bar u/v store order. Escaping g_hudGridRight/Left too: 131 (not kept).
+0x19AAC0 | NONMATCHING  | 108 -> 99   | 6  | corner[2] re-reads `*(SLightPose **)this` (the game's `mov ecx,[ecx]` follows the first `-up` mask store). Left: XMM allocation (pos in XMM2 for corners 0-2, lift in XMM4).
+0x720B0  | NONMATCHING  | 114 -> 106  | 5  | `if (flags == 0) next &= ~0x100; else next |= 0x100;` and `mask == next` (the game's branch layout and cmp order). Left: flags in EBP / mask.lo in EBX in the game (frame 0xc), ours spills flags (0x14).
+0x21A50  | MATCH (already) | already MATCH at the start | 0 | Matched before this round (tryfn attempt 5 MATCH); no edit. Its sibling 0x219C0 reports score 0 "differs".
+0x175390 | NONMATCHING  | 108 -> 108  | 3  | address-taking pt/link in dead code: no change; volatile pointers: 128. Note updated.
+0x1C8F70 | NONMATCHING  | 111 -> 111  | 3  | by-value SetColour helper 111; union {SColour4; __m128} temporary 111 (240 without the by-value Lane copy): the load-ahead is not aliasing. Note updated, code unchanged.
+0x13F840 | NONMATCHING  | 111 -> 111  | 2  | src indexed by g 115; out indexed 131. Not kept.
+0x1C8510 | NONMATCHING  | 108 -> 108  | 0  | Read the disassembly only. The cmov clamps with a memory zero are a register-pressure spill (8 values in 7 registers); no new lever.
+0x393C0  | NONMATCHING  | 108 -> 108  | 0  | Not attempted beyond the diff: esc388's shared-push register root still applies.
+
+Behaviour fixes: none. No behaviour changes; every edit keeps the semantics:
+- 0x4F220: the size is computed once, then written through m_counter.
+- 0x19AAC0: the same pose pointer is re-read.
+- 0x720B0: the if/else is inverted and the comparison operands are swapped.
+
+New rules (docs/RULES.md bullet "(esc506)", ltcg-matching.md section "esc506"):
+1. If the game loads a global after stores through `this` and ours hoists the load above them, the global's
+   address escapes in the game. Escape it in the driver with `void *volatile g_escX = &g_x;`, and only that
+   global. Evidence: g_padTime 0x4F220 22 -> 14; g_textBank 0x53ED0 106 -> 98. Escaping g_hudGridRight/Left as
+   well cost 33 points.
+2. If ours `jmp`s to a shared store+epilogue tail that the game repeats inline, a `T *p = m_ptr` local made two
+   arms' stores identical. Write the tail through the member at each use, with the value in a local.
+   Evidence: 0x4F220 113 -> 22.
+3. If the game re-reads a pointer after an inline-asm or pointer store (the `-up` sign mask), spell the re-read
+   out at that use. Evidence: 0x19AAC0 108 -> 99.
+
+Split corrections: none.
+
+Merge items (driver-only, per-TU; no shared headers changed):
+- harness/hud/hud_001.drv.cpp: `void *volatile g_escPadTime = &g_padTime;`. Other drivers that define
+  g_padTime may want the same when a caller reloads it after member stores.
+- harness/hud/hud_010.drv.cpp: `void *volatile g_escTextBank = &g_textBank;`.
+
+Permuter candidates: 0x4F220 (14, a single addss operand form), 0x542D0 (23, unchanged).
+
+Proposed symbols.csv rows: none. No new addresses were identified.
+
+Files changed:
+- src/hud/hud_001.cpp (0x4F220 tail + note)
+- harness/hud/hud_001.drv.cpp (g_padTime escape)
+- src/hud/hud_010.cpp (0x53ED0 note only)
+- harness/hud/hud_010.drv.cpp (g_textBank escape)
+- src/world/world_004.cpp (0x19AAC0 corner[2] re-read + note)
+- src/frontend/screens/C_vt_003AC044.cpp (0x720B0 branch/cmp order + note)
+- src/cg1/movie/movie_005.cpp (0x1C8F70 note only)
+- src/ai/ai_016.cpp (0x175390 note only)
+- docs/RULES.md (one esc506 bullet)
+- docs/research/ltcg-matching.md (section esc506)
+Scratch: build/agent_esc506/.

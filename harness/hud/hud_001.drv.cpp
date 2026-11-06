@@ -27,6 +27,8 @@ CBreakerState  g_breakerState;          // 0x00739C60
 
 CB3HUDCrashStyle g_crashBreaker;     // 0x003FDF10 (owned by the HUD manager TU)
 CB3HUDComponent *g_widget = &g_crashBreaker;
+// esc506: g_padTime's address escapes in the game (0x4F220 reloads it after the m_size/m_centre stores)
+void *volatile g_escPadTime = &g_padTime;
 float g_dt;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)

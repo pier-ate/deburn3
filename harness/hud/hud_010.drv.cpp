@@ -36,6 +36,9 @@ void CSfxPlayer::PlayTimerTick(float volume)
     m_busy = 1;
 }
 
+// esc506: g_textBank's address escapes in the game (Init 0x53ED0 loads it after the m_totalText stores)
+void *volatile g_escTextBank = &g_textBank;
+
 CB3HUDPos g_positionWidget0;      // 0x003FD4A0
 CB3HUDPos g_positionWidget1;      // 0x003FE5F0
 CB3HUDComponent *g_widgets[2] = { &g_positionWidget0, &g_positionWidget1 };

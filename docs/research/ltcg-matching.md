@@ -13484,3 +13484,49 @@ after).
   only, with the source order equal to the game's computation order. Store order of adjacent byte flags in 0x7B970
   does not follow source order.
 
+## esc506: escaped globals reload after member stores; a shared pointer local lets VC cross-jump store tails
+
+Re-attack of ten 106-114 near-misses (0x53ED0, 0x175390, 0x1C8510, 0x19AAC0, 0x393C0, 0x13F840, 0x4F220,
+0x1C8F70, 0x21A50, 0x720B0). 0x21A50 already matched at the start (someone matched it before this round). Four
+moved; no MATCH changed (hud_001 3/6, hud_010 5/7, world_004 0/1, C_vt_003AC044 2/6, movie_005 0/1 before and
+after; sibling NONMATCHING scores 0x542D0 23, 0x4F520 11, 0x4F020 115, 0x717B0 426 unchanged).
+
+- **The game loads a global AFTER a run of stores through `this`, ours hoists the load above them = the global's
+  address escapes in the game.** Under LTCG a global whose address is never taken cannot alias any pointer
+  store, so VC is free to schedule its load early. In the game the global escapes somewhere, so the load stays
+  behind the member stores. Fix it in the driver: `void *volatile g_escX = &g_x;`.
+  - CB3HUDCrashStyle::Update 0x4F220: g_padTime (0x4AE200) after the `m_size = root->size; m_centre = root->pos`
+    copies, 22 -> 14.
+  - CB3HUDPos::Init 0x53ED0: g_textBank (0x4D532C) after the `m_totalText`/`m_posText` stores, 106 -> 98.
+  - Escape only the global the game visibly orders after a store. Escaping g_hudGridRight/Left in 0x53ED0 as well
+    cost 98 -> 131. This is the load-side companion of R8d (2), where an escaped global the game never writes
+    changes XMM allocation.
+- **One `T *p = m_ptr;` local shared by a tail that writes `p->a` then `p->b` let VC cross-jump an earlier
+  arm's identical store into this tail.** 0x4F220's final `counter->size = ...; counter->pos = ...` became a
+  jump target for the pulse arm's `root->pos` store and epilogue (game: that arm keeps its own stores and
+  `ret 4`). The game writes `CVec2 size = m_size * scale; m_counter->size = size; m_counter->pos = m_centre -
+  size * 0.5f;`. Two things show in the disassembly: m_counter is reloaded after the size store (`mov edx,
+  [edi+0x24]` twice), and the size comes from a local, not from re-reading `counter->size`. With that source
+  the tails differ and nothing merges: 113 -> 22. Signature to look for: ours has `jmp` to a shared store+epilogue
+  where the game has the stores, the pops and the `ret` inline in both places.
+- **A pointer the game re-reads after an inline-asm or pointer store = spell it out in the source at that use.**
+  CModelLight::SetColour 0x19AAC0: `-up` (the asm sign-mask negation through `[esp+8]`/`[esi]`) is a store
+  through a pointer, and the game reloads `*(SLightPose **)this` (`mov ecx,[ecx]`) right after the first one. A
+  `pose` local stays in its register in ours, so corner[2] now re-reads the pointer as corner[3] already did:
+  108 -> 99. A `CVec4 pos` copy for the first three corners was worse (128).
+- **0x720B0: flip the source until the branch layout and cmp order match.** The game tests `flags == 0` first
+  (`jne` to the `or`, fall-through to the `and`) and compares `cmp ebx(mask), esi(next)`. Writing `if (flags ==
+  0) next &= ~0x100; else next |= 0x100;` and `mask == next`: 114 -> 106. What is left is register allocation:
+  the game keeps flags in EBP (frame 0xc), ours spills it (frame 0x14). Declaration orders of flags/mask/old
+  gave 105-106.
+- **Not levers (recorded so nobody repeats them):**
+  - 0x1C8F70's load-ahead scheduling (the game loads r, g, b into XMM0-2 before the first store into the colour
+    temporary) is not aliasing. A union {SColour4; __m128} temporary with no address taken (111, the same) and a
+    by-value 4-float forceinline setter (111) both left it unchanged.
+  - 0x175390: address-taking pt/link in dead code changes nothing (VC drops it before the alias flag is set).
+    Volatile pointers to them: 128.
+  - 0x13F840: src indexed by g instead of the pointer walk: 115.
+  - 0x53ED0's frame (0x58 vs 0x48) does not respond to removing the width/texScale/pool locals or reordering the
+    declarations (98-198). Ours bins view, pool and Lerp's pb/t/pa into 8-byte slots shared with CVec2
+    temporaries; the game packs them as consecutive dwords at 8/c/0x10.
+

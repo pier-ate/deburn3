@@ -222,7 +222,7 @@ void C_vt_003AC044::Slot0()
     }
 }
 
-// FUNCTION: 0x000720b0 (NONMATCHING structure written from the disassembly but not matching: ours receives this on the stack and caches m_state/m_pos in EBX/EBP across the Release/SetHelpOne calls where the game reloads them (this stays in EDI); tried: g_feLobby vs g_widgetMgr.m_w61C0 views, escaping g_widgetMgr/g_feLobby in the driver, call through a pointer variable)
+// FUNCTION: 0x000720b0 (NONMATCHING structure written from the disassembly but not matching: ours receives this on the stack and caches m_state/m_pos in EBX/EBP across the Release/SetHelpOne calls where the game reloads them (this stays in EDI); tried: g_feLobby vs g_widgetMgr.m_w61C0 views, escaping g_widgetMgr/g_feLobby in the driver, call through a pointer variable; esc506 114 -> 106: the 0x100 bit test written `flags == 0` first and the compare `mask == next` (the game's branch layout and cmp operand order); left: the game keeps flags in EBP and mask.lo in EBX (frame 0xc: old and mask.hi spilled), ours spills flags (frame 0x14); tried esc506: flags declared before mask (105), old before mask, a state local (106))
 // Refreshes the prompt-button overlay (g_widgetMgr+0xD80) for the lobby list cursor: the arrow, page and
 // accept bits of its flag mask and the help text under the cursor; nothing while the lobby is busy.
 void C_vt_003AC044::Func_720B0()
@@ -281,11 +281,11 @@ void C_vt_003AC044::Func_720B0()
     else
         next |= 4;
 flagsDone:
-    if (flags != 0)
-        next |= 0x100;
-    else
+    if (flags == 0)
         next &= ~0x100ui64;
-    if (next == mask && old == flags)
+    else
+        next |= 0x100;
+    if (mask == next && old == flags)
         return;
     if (w.m_active)
         w.Release();

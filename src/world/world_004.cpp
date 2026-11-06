@@ -47,6 +47,10 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 // right after the cross (135, though the cross mulps then come out in the game's order);
 // lift declared after the scaling (worse), pose pointer re-read for the last corner only,
 // NormaliseFast as a call (unresolved), inline_depth(0) over the whole body (kills the vector inlines).
+// esc506 108 -> 99: corner[2] re-reads the pose pointer as corner[3] does (the game's `mov ecx,[ecx]` comes
+// after the first `-up`, whose mask store through a pointer kills the cached pointer); left: the game keeps
+// pose->pos in XMM2 for corners 0-2 and lift in XMM4 (loaded inside the normalise block); a CVec4 pos copy
+// for corners 0-2 (128, with or without a lift copy).
 // Draws the light's glow: a camera-facing-ish quad of 10 x 5 units around the light (centre lifted
 // by 11 on Y), textured with `material` and tinted with `colour`, as a four-vertex triangle strip
 // through the debug-draw state. `this` is a slot whose first field points to the light's pose.
@@ -83,7 +87,7 @@ void CModelLight::SetColour(int material, const CVec4 *colour)
     CVec4 corner[4];
     corner[0] = Vec4Add(Vec4Add(Vec4Add(up, side), pose->pos), lift);
     corner[1] = Vec4Add(Vec4Add(Vec4Sub(up, side), pose->pos), lift);
-    corner[2] = Vec4Add(Vec4Add(Vec4Add(-up, side), pose->pos), lift);
+    corner[2] = Vec4Add(Vec4Add(Vec4Add(-up, side), (*(SLightPose **)this)->pos), lift);
     corner[3] = Vec4Add(Vec4Add(Vec4Sub(-up, side), (*(SLightPose **)this)->pos), lift);
 
     SLightVert verts[4];
