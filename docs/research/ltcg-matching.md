@@ -14466,3 +14466,55 @@ Not solved (notes for the next agent):
 - BoostFlameSide1 0x49AD0 (66): the game computes `x` and its `x > xmin` compare after `origin.x`'s
   multiply; moving the `x` statement after rate/origin is worse (69-91).
 
+## esc533: two struct-returning calls in one full expression get two temporaries (2026-11-06)
+
+Batch of ten near misses (scores 71-75). One moved: CPartFx::NearestParts 0x128A20 75 -> 70.
+
+**Rule.** A game frame bigger than ours by exactly one by-value return temporary (CMatrix, 0x40), with
+the second call's hidden return pointer at a new slot (`lea eax,[esp+0x70]; push eax` where the first
+call used `[esp+0x30]`), means the two calls sit in ONE full expression: MSVC keeps every temporary of a
+full expression alive until its end, so they cannot share a slot; separate statements reuse one slot.
+Write them as a comma expression in the game's call order:
+`pa = PartMatrix(*nearA).row[3], pb = PartMatrix(*nearB).row[3], dir.v = _mm_sub_ps(pa.v, pb.v);`.
+Do not put both calls inside the arguments of one intrinsic call (`_mm_sub_ps((pa = ..).v, (pb = ..).v)`):
+the arguments are evaluated right to left, so the nearB call came first (74, the call order wrong).
+Binding the results to `const CVec4 &` / `const CMatrix &` also gives two slots, but the values are then read
+from the temporaries after the second call where the game copies `pa` before it (88/85). Evidence:
+0x128A20 frame `sub esp,0xa8` (ours had 0x68), second temporary at `[esp+0x70]` now agrees.
+
+Also from 0x128A20: the loop's `a` lives on the stack and `b` in EBX in the game (`mov ebx,[esp+0x28]`
+in the `d1 > d` arm). That only happened once the stores after the loop were in the game's order:
+`*nearA = a;` before `*nearB = b;` (`mov [eax],cl; mov [esi],bl`). With nearB stored first, the roles
+were swapped (the esc50 note had kept nearB first at 75). Declaring a/b before d1/d2: 74 -> 70.
+Left: the game re-reads *nearB after the first call (`movsx ecx,byte [esi]`, nearB kept in ESI) where
+ours forwards BL (PartMatrix is the real, matching body in both; rocallee SAME-W), and the loop's
+scalar slots.
+
+Near misses that did not move (notes updated where the old one was stale):
+- C_vt_003ABEEC::Activate 0x85F70 (73): what is left is ONE instruction plus the jump offsets after it. The first
+  `g_session && ActivateMode() && ActivateMode()->Slot38()` loads the mode into EAX and copies it to ECX;
+  the game loads it straight into ECX (the third Slot38 site in the same function already matches).
+  A `mode` local, empty-then/else, De Morgan, and an inline helper all give the same code. Testing the
+  null through one access path and calling through another loads into ECX but adds `mov eax,ecx`
+  for the vtable read (71). Good permuter candidate.
+- CB3SatNavComponent::Rebuild 0xDD250 (74): only the second loop's entry guard is missing
+  (`cmp word [ecx+0x252],bx; jbe` right after `mov word [ecx+0x252],0xc`): ours folds 12 > 0.
+  Storing through `*(unsigned short *)m_252` or `*(short *)(this+0x252)` instead of Count() is still
+  folded: VC forwards the stored constant by address, not by expression tree. Something between
+  the store and the guard must block it in the game. The scheduler then still hoists the load above
+  the 0x8E5/0x8E7/0x8DC stores.
+- TrackPose 0x15D7C0 (74): the game's `*vel += acc` stores, then reloads *vel for `*pos += *vel * dt`
+  (`movaps [eax],xmm1; movaps xmm1,[eax]`). `*pos += (*vel += acc) * dt` gives the reload, but as a
+  four-dword copy of the returned CVec4 (88). A second access path `*(CVec4 *)(this+0x150)` changes the
+  prologue (89). `acc = acc * dt` is the same as `acc *= dt` (74).
+- StreamDebugCallbackLines 0x116520 (71): `V[n].y = a.y += 0.0254f` (the add at each store) is 101: the game's
+  b.y/c.y adds are scheduled early from loads made right after the copies; keep the three adds first.
+- AIBehaviour_SimilarProgress 0x16A3E0 (73): late t/o locals after the Abs (46 diff lines in variants)
+  and `unsigned short idx` read first for the segment test (83 in tryfn) are worse. The game reloads both
+  pointers after the asm Abs, keeping b in ESI.
+- AmbientLoopStartSkid 0x142CD0 (75): moving CONV_EXPOSE (dead `if (0) __asm`) to the end, after the pos
+  stores or before the arms gives the same code: the dead asm is not a scheduling barrier.
+- Func_ED6C0 0xED6C0 (73), ResetEntityTable 0x110420 (73), HandleCrashedPair 0x113890 (74): no new
+  lever. For 0x113890 the Func_1084E0 stand-in conv DIFF (c pushed, game ECX) is the known esc348 trade
+  for 0x114730.
+
