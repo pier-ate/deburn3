@@ -1,0 +1,42 @@
+esc542 report (escalation, near misses)
+
+va        | status        | score before -> after | lever / note
+0xE7640   | NONMATCHING   | 145 -> 104 | switch with `default: mode = 0;` falling into `case 0:` (the game's explicit 0 test `sub ecx,0; je C0; dec; je C1; dec; jne C0`) 112; FindNextCar called through an `inline` FindNextCarInl (esc500: cls back in EBX, conv SAME) 104. Left: cases 0/1 push lim in the arm and jump past case 2's push (cross-jumping), case 1 g_44D14C in EDI vs EBX, idx/spr slots (spr/idx declaration orders 112-122)
+0x17E8A0  | NONMATCHING   | 161 -> 102 | colour through a local float t[4] (FxScale255: load w,z,y,x / store z,y,x,w) 123; colB read via the def pointer (FxScale255B), no dead `add eax,0x24`, 102. Left: m_ad70 lea above the 0x80 store, list count store order, 255.0 load after the def store; tried FxAllocList orders (105-151), constants as locals (no change), CVec4 copy (557), array inline in the loop (233)
+0xE84E0   | NONMATCHING   | 134 -> 134 | not moved: prog no-init / function-scope prog / ct block / ct first / separate loop `d` / u outer: identical code. Game keeps prog/cu at its own slot (frame 0x1c), ours puts it in dt's arg slot (0x14)
+0x114730  | NONMATCHING   | 159 -> 159 | not moved: 14 loop forms (goto, do-while i in body / comma condition, while(i<16), local and reference mask, unsigned i, while-bit ==16) all 159 or worse; game: mask-lo hoisted in EBX, hi re-read, bit-hi spilled
+0x1A6680  | NONMATCHING   | 168 -> 168 | not moved: game this=EDI pos=EBX k=ESI, ours ESI/EDI/EBX (callee-saved permutation; conv DIFF(regs) is this permutation, not the driver: alignconv cand=yes but no aligned-frame cause visible); k/t declaration order, return if/local, links local (worse), one *pos store per pick (236), goto arms (211)
+0xE0080   | NONMATCHING   | 146 -> 146 | read only (no edit): the &m_8e6 store into the first GetLayoutPointAt result's high half / extra push in the reverse arm (esc403/404) still unexplained
+0xCCC90   | NONMATCHING   | 159 -> 159 | read only: zero register EDI (game) vs EBX (ours) decides the m_active immediate-vs-bl store; not attempted further
+0x183EF0  | not attempted | 140 | budget (read note: both VelocityAt temps share vel2's slot in the game)
+0x186E70  | not attempted | 153 | budget
+0x1839E0  | not attempted | 154 | root cause in FxCarEffects185360's draft (2030) per its note
+0x1C4FA0  | not attempted | 152 | budget (note read)
+0x146530  | not attempted | 163 | budget (note read: stack-slot layout)
+0xCF820   | not attempted | 165 | budget
+
+Counts: 0 MATCH / 7 attempted / 13 assigned. 2 improved (0xE7640 145 -> 104, 0x17E8A0 161 -> 102).
+No MATCH lost: progress.py --no-map re-run on C_vt_003AB500 and physics/corona (each "0 cached, 1 built", no ERROR);
+build/progress.json vs build/agent_esc542/progress_before.json: 0 status changes; 3350 matched before and after.
+
+Behaviour fixes: none. (`default: mode = 0;` only changes a dead local; any mode outside 0..2 still runs case 0, as before.)
+
+New rules (docs/RULES.md esc542 bullet; ltcg-matching.md section "esc542"):
+1. `sub r,0; je C0; dec; je C1; dec; jne C0` = case 0 and default as separate arms (`default: x = 0;` dead store falling into `case 0:`); `case 0: default:` drops the 0 test (0xE7640).
+2. Colour loads w,z,y,x then mul/stores z,y,x,w = components through a local `float t[4]`; four scalar locals get rescheduled (0x17E8A0 161 -> 123).
+3. An array member read through a `const float *` param leaves a dead pointer `add`; read it through the owner pointer (`def->colB[k]`) (0x17E8A0 123 -> 102).
+4. esc500 confirmed: aligned caller + EBX callee param -> call through an `inline` wrapper (FindNextCar, conv SAME).
+Lead list: build/agent_esc542/scan_sub0.py finds the rule-1 dispatch in 0xE1CA0 (score 50), 0xDF960 (x5), 0xDA0B0 (x2), 0xD8530, 0xDB4E0, 0x9D580, 0xAA4D0 (online, low priority): check each switch form.
+
+Split corrections: none. symbols.csv rows: none.
+
+Merge items: none (no shared header touched; FxScale255/FxScale255B and FindNextCarInl are TU-local).
+
+Permuter candidates: 0x17E8A0 (102, scheduling/store order only), 0xE7640 (104, cross-jump + regalloc), 0x114730 (159, regalloc).
+
+Files changed:
+- src/frontend/widgets/C_vt_003AB500.cpp (0xE7640: switch + FindNextCarInl wrapper + note)
+- src/physics/corona.cpp (FxScale255 array form, new FxScale255B, 0x17E8A0 call + note)
+- docs/RULES.md (esc542 bullet)
+- docs/research/ltcg-matching.md (section "esc542")
+Scratch: build/agent_esc542/ (h.py runner, mkvar.py, vshow.py, scan_sub0.py, variant specs/logs, progress_before.json).

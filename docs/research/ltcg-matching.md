@@ -14767,3 +14767,34 @@ hoists 0x571B44/0x571AEC/120.0 into XMM3-5 after the count guard; ours hoists no
 120.0 literal; locals before the loop 150, file-static globals 137), Func_EB5E0 0xEB5E0 98 (x read before the 1/w
 store inside FeListTextAt: 187), 0x18E3E0 153 (char-offset re-read of seg/node after the switch: still CSE'd).
 
+## esc542: a default arm that keeps the case-0 test, colour scaling through a float[4], esc500 confirmed (2026-11-06)
+
+1. **Explicit case 0 sharing default's block (0xE7640 145 -> 112).** The game dispatches
+   `sub ecx,0; je C0; dec ecx; je C1; dec ecx; jne C0` with case 2 laid out first, then case 1, then C0. Both
+   `je` (mode 0) and the final `jne` (default) go to C0, but 0 is still tested, so at lowering `case 0` and
+   `default` were separate arms whose code merged later (the "which labels survive" rule above: labels grouped
+   with `default:` are dropped). Source: `switch (mode) { case 2: {..} break; case 1: {..} break; default:
+   mode = 0; case 0: {..} }`: the dead store keeps default as its own arm, which falls into case 0. With
+   `case 0: default:` (or `default: case 0:`) VC emits only `dec; je; dec; je` and lays case 0 out first
+   (esc235's 184). PickRegionBase (C_vt_003AB4D0, inlined at 0xE1E0C, and GetLayoutPointAt 0x1587E0) has the same
+   dispatch from `case 0: return 0; case 1: ..; case 2: ..; } return 0;`. Scan: build/agent_esc542/scan_sub0.py
+   finds the shape in 7 NONMATCHING functions (0xE1CA0, 0xDF960 x5, 0xDA0B0 x2, 0xD8530, 0xDB4E0, online
+   0x9D580/0xAA4D0): check each before writing `case 0: default:`.
+2. **esc500 again (0xE7640 112 -> 104).** FindNextCar 0x158B10 (cls=EBX, cur=EDI, limit on the stack;
+   the real camera_005 body is the stand-in) took cls on the stack because Func_E7640 holds the aligned frame
+   (CONV_ALIGN16_OBJ) and called it directly; calling it through `inline int FindNextCarInl(..)` gives conv SAME.
+3. **Scaled colour through a local array (Construct 0x17E8A0 161 -> 123).** The game loads a colour's four
+   floats w, z, y, x (xmm1-4) and then multiplies and stores z, y, x, w. Four named scalar locals (`float w = c[3],
+   z = c[2], ..`) in that order are re-scheduled by VC (loads w, y, x, z); `float t[4]; t[3] = c[3]; t[2] = c[2];
+   t[1] = c[1]; t[0] = c[0];` then `d[2] = t[2]*255; d[1] = ..; d[0] = ..; d[3] = ..` keeps both orders.
+   Same constants as locals before the loop or as a parameter: no change; a CVec4 copy: 557.
+4. **Array member through its owner (123 -> 102).** `FxScale255(s.colB, s.def->colB)` with a `const float *c`
+   parameter folded the loads into `[eax+0x30]..[eax+0x24]` but left a dead `add eax,0x24` (the pointer value)
+   in each of the four unrolled blocks; a helper taking the `const SFxSparkDef *` and reading `def->colB[k]` has
+   none. `const float (&)[4]` parameters do not help (123).
+5. **Not moved:** 0x114730 (mask loop: goto, do-while, while, local or reference mask, unsigned i, comma
+   condition: 159 or worse; the game hoists mask-lo into EBX and re-reads mask-hi), 0x1A6680 (game this=EDI,
+   pos=EBX, k=ESI; ours ESI/EDI/EBX: declaration orders, return forms, links local, one `*pos` store per pick:
+   168 or worse), 0xE84E0 (prog/u/ct scoping and a separate loop `d`: identical code; the game keeps prog in its
+   own slot, ours parks it in dt's argument slot).
+

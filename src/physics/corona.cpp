@@ -993,16 +993,30 @@ static __forceinline void FxAllocList(SFxList &l, int &n, int count)
     l.end = (unsigned short)count;
     n += count;
 }
+// esc542: the colour goes through a local float[4] (loaded w, z, y, x; scaled z, y, x, w): with four
+// scalar locals VC re-orders the loads and stores (161), with the array it keeps the game's order (123).
 static __forceinline void FxScale255(float *d, const float *c)
 {
-    float w = c[3], z = c[2], y = c[1], x = c[0];
-    d[2] = z * 255.0f;
-    d[1] = y * 255.0f;
-    d[0] = x * 255.0f;
-    d[3] = w * 255.0f;
+    float t[4];
+    t[3] = c[3]; t[2] = c[2]; t[1] = c[1]; t[0] = c[0];
+    d[2] = t[2] * 255.0f;
+    d[1] = t[1] * 255.0f;
+    d[0] = t[0] * 255.0f;
+    d[3] = t[3] * 255.0f;
+}
+// The same for the def's second colour, read through the def pointer: passing `s.def->colB` as a
+// `const float *` leaves a dead `add eax,0x24` (the pointer) after the loads (123 -> 102 without it).
+static __forceinline void FxScale255B(float *d, const SFxSparkDef *def)
+{
+    float t[4];
+    t[3] = def->colB[3]; t[2] = def->colB[2]; t[1] = def->colB[1]; t[0] = def->colB[0];
+    d[2] = t[2] * 255.0f;
+    d[1] = t[1] * 255.0f;
+    d[0] = t[0] * 255.0f;
+    d[3] = t[3] * 255.0f;
 }
 
-// FUNCTION: 0x0017e8a0 ?Construct@CB3EffectsManager@@QAEXXZ (NONMATCHING convention (this=EBX direct, no stack), prologue, loops (pools EDI/ESI, 24 streaks, 6 trails), calls, ctor without null check and constants match; differs: the game stores m_ad78=0x80 before m_ad70, interleaves the three list set-ups differently (items/start/end store order and when n advances), and in the four spark colour blocks loads w,z,y,x then multiplies/stores z,y,x,w with xmm0=255 hoisted first while ours orders mul/store (z,x,y or x,y,z); tried: placement new (null check stays; explicit ctor call fixes it), FxAllocList helper, colour helper in z,y,x,w and x,y,z,w store order, args vs named w,z,y,x loads; esc408: m_ad78 stored before m_ad70 in source (the game's order, score-neutral 161, kept), the colour helper as a struct returned by value and assigned (581); the game hoists 255.0 (xmm0) and 1.75 (xmm1) across the four unrolled spark blocks and loads w,z,y,x before any store; the convention is right: this=EBX first read after the AllocTrailMemory call, which convprobe reports as regs[-])
+// FUNCTION: 0x0017e8a0 ?Construct@CB3EffectsManager@@QAEXXZ (NONMATCHING esc542 161 -> 102: the spark colours go through a local `float t[4]` (FxScale255: load order w,z,y,x and store order z,y,x,w now the game's, 123) and colB is read through the def pointer (FxScale255B; a `const float *` to s.def->colB left a dead `add eax,0x24`, 102); left: m_ad70's lea scheduled above the 0x80 store, the list count stores (game: lists 0/1 counts after list 2's start), 255.0 loaded after the first def store; tried: FxAllocList orders end-first 151 / start,items,n,end 106 / all counts after the three lists 105, 255 and 1.75 as locals before the loop (no change), a CVec4 copy (557), the array inlined in the loop (233); older: convention (this=EBX direct, no stack), prologue, loops (pools EDI/ESI, 24 streaks, 6 trails), calls, ctor without null check and constants match; differs: the game stores m_ad78=0x80 before m_ad70, interleaves the three list set-ups differently (items/start/end store order and when n advances), and in the four spark colour blocks loads w,z,y,x then multiplies/stores z,y,x,w with xmm0=255 hoisted first while ours orders mul/store (z,x,y or x,y,z); tried: placement new (null check stays; explicit ctor call fixes it), FxAllocList helper, colour helper in z,y,x,w and x,y,z,w store order, args vs named w,z,y,x loads; esc408: m_ad78 stored before m_ad70 in source (the game's order, score-neutral 161, kept), the colour helper as a struct returned by value and assigned (581); the game hoists 255.0 (xmm0) and 1.75 (xmm1) across the four unrolled spark blocks and loads w,z,y,x before any store; the convention is right: this=EBX first read after the AllocTrailMemory call, which convprobe reports as regs[-])
 // CB3EffectsManager::Construct (this in EBX): the object's one-time set-up (trail memory, scrape
 // manager, list windows into the shared particle array, shape pools, layers, spark and trail
 // defaults, direction table).
@@ -1037,7 +1051,7 @@ void CB3EffectsManager::Construct()
         SFxSparkSetup &s = f->sparks[i];
         s.def = &g_fxSparkDefs[i];
         FxScale255(s.colA, g_fxSparkDefs[i].colA);
-        FxScale255(s.colB, s.def->colB);
+        FxScale255B(s.colB, s.def);
         s.m_e128 = s.def->m_04;
         s.m_e12c = s.def->m_08;
         s.size = s.def->size * 1.75f;
