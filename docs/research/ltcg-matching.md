@@ -14518,3 +14518,38 @@ Near misses that did not move (notes updated where the old one was stale):
   lever. For 0x113890 the Func_1084E0 stand-in conv DIFF (c pushed, game ECX) is the known esc348 trade
   for 0x114730.
 
+## esc534: float products sharing factors, read-once loop bounds, block-scoped argument locals (2026-11-06)
+
+Near misses 73-78; 3 of 10 moved, no MATCH.
+
+- **Reassociated float products.** Func_ECE60 0xECE60 (CB3TableComponent): the source
+  `s->invSize.y = k * 19.0f * inv * sz.y; s->invSize.x = k * 38.0f * inv * sz.y;` built ONE
+  `inv * k * sz.y` product and multiplied 19 and 38 into copies of it. The game (0xECFAD..0xED000) copies k
+  (`movaps xmm7,xmm0`), multiplies 19.0 (0x3A5594) into xmm0 and 38.0 (hoisted into XMM6 before the loop,
+  0x399654) into xmm7, and only then `* inv * sz.y`. `float ky = k * 19.0f; float kx = k * 38.0f;` as
+  separate statements gives the game's chains: 77 -> 35. Dividing (`k * 19.0f / sz.x * sz.y`) is 23 diff
+  lines, a `CVec2 scale(k*38, k*19)` like the sibling Func_ECB60 0xECB60 loop 38 lines, ky/kx including inv 39.
+  The same function: the i == 0 arm's `CVec2 zero(0, 0)` built after the Alloc and the Raw store (the game
+  stores it right before SetupPanelEx) 35 -> 19. Left: the two chains swap roles (the game keeps y in k's own
+  register, stores it at once, hoists 38.0; ours hoists 19.0 and works x in place) and the &head/&sz slots of
+  the i == 0 arm; kx-first, x statement first, `19.0f * k`, `k *= 38` and pos-before-head change nothing.
+- **Read-once loop bound.** C_vt_003A98A0::V02 0x2B690: the game reads g_netSession.m_numPlayers into EDI
+  before the Post loop (0x2B782) and compares against it after each `Post` call; `for (i < m_numPlayers)` reloads
+  it after the call. `int n = g_netSession.m_numPlayers; for (i < n)`: 75 -> 58. The game also loads
+  g_game.current into ESI before the V62() call and spills V62's result; `CLink *mode = g_game.current;` before
+  the call is 206 (the whole switch loses its hoisted 0xF/0xB constants: register pressure decides it), and
+  `GetLapCount() <= V62()` is 62 (VC then calls GetLapCount first). Func_FE4D0 (this=EAX in the game) and the
+  src Func_2AD10 (EBX) come out stack-only in this harness; CONV_STACK(full) in the stand-in changes nothing.
+- **Block-scoped argument local.** C_vt_003A94FC::V02 0x15F0A0: `{ CVec4 right; AILaneRight2(.., &right);
+  Emit(.., &right); }` and `{ CVec4 p; ..; q = TransformPoint(Mat(), p); }` (q declared outside): 73 -> 68
+  (esc401 had tried the first block alone without a change, before the q/TransformPoint retslot fix).
+  Reading live before car (`live = ((CFollowCar *)g_slotCars[m_slot].car)->m_live;` first) is -2 diff lines
+  alone but 83 with the blocks. Left: MinF's spilled a/b and car/live slot pairs are in swapped order.
+- **Packing goes too far with blocks.** CreateEntry 0xC2FC0: the game packs white over the number slot and
+  height with black (frame 0x48); `{number + format}` `{white, pivot, SetupTextBox}` blocks (or two
+  forceinline helpers in a local struct: same code) pack more (frame 0x38, 143). Not kept.
+- No change: BoostFlameFrame 0x488A0 (a named `CVec2 d = corners[3] - corners[2]` after k: identical code;
+  before k, c2/c3 copies, k inlined: worse). RenderLoadingFrame 0x2F650: the game evaluates the rects
+  argument (EAX, `lea eax,[esp+0x18]` at 0x2F919) before the colour (ECX); a lead is the parameter order of
+  Draw2DFlatRects (include/cg1/fenode.h, 0x1C75C0), not tried (shared header).
+

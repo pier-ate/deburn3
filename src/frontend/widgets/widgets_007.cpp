@@ -1278,7 +1278,14 @@ bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, 
 }
 
 // FUNCTION: 0x000ece60 ?Func_ECE60@CB3TableComponent@@QAE_NPBXPBUCVec2@@11HPAPAUCFeSpriteDef@@@Z (NONMATCHING)
-// NONMATCHING: convention, frame, call args and stores agree; the game hoists 0.0/1.0/38.0 into
+// NONMATCHING esc534: 77 -> 19: `k * 19` and `k * 38` as named locals (one statement each) stop VC from
+// CSE-ing k*inv*sz.y and reassociating both products (the game multiplies each constant first), and the
+// zero pivot is built after the Alloc/Raw store (the game stores it right before the SetupPanelEx call). Left:
+// the two invSize chains swap roles (the game keeps y in k's own XMM0 and stores it at once, 38.0 hoisted
+// in XMM6; ours hoists 19.0 and does x in place) and the &head/&sz slots of the i == 0 arm swap. Tried, no
+// change: kx before ky, x statement first, `19.0f * k`, `k *= 38`, pos declared before head; worse: CVec2
+// scale(k*38, k*19) like 0xECB60 above (38 diff lines), ky/kx including inv (39), divisions `/ sz.x` (23).
+// Older: convention, frame, call args and stores agree; the game hoists 0.0/1.0/38.0 into
 // xmm3/xmm2/xmm6 before the loop (zero kept in a register, stored from it in the i==0 arm) and ours
 // loads them in the else arm, so the XMM numbers and temp-slot order differ. Tried: list reaches EAX
 // only with size->x read once (sz.x); pivot zero hoisted before the loop with the white colour (worse).
@@ -1305,9 +1312,9 @@ bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const 
         CVec2 cs;
         sz.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
         if (i == 0) {
-            CVec2 zero(0.0f, 0.0f);
             CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
             Raw<CFeSpriteSetup *>(0x1C) = panel;
+            CVec2 zero(0.0f, 0.0f);
             panel->SetupPanelEx(&sz, &zero, &head, 0x1B, 0);
         } else {
             CFeSpriteDef *s = g_feTexDict.Alloc(root, m_layer);
@@ -1315,8 +1322,10 @@ bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const 
             s = m_18[i - 1];
             float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
             float inv = 1.0f / sz.x;
-            s->invSize.y = k * 19.0f * inv * sz.y;
-            s->invSize.x = k * 38.0f * inv * sz.y;
+            float ky = k * 19.0f;
+            float kx = k * 38.0f;
+            s->invSize.y = ky * inv * sz.y;
+            s->invSize.x = kx * inv * sz.y;
             CVec2 pv(0.0f, 0.0f);
             s->pos = head - pv * sz;
             s->size = sz;

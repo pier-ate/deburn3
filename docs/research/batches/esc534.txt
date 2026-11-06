@@ -1,0 +1,39 @@
+esc534 report (near misses 73-78)
+
+va       | status      | score before -> after | lever / note
+0x15F0A0 | NONMATCHING | 73 -> 68  | {} blocks round right/AILaneRight2/Emit and p/TransformPoint (q outside). Left: MinF a/b and car/live slot pairs swapped, frame 0xd4 vs 0x104
+0x2B690  | NONMATCHING | 75 -> 58  | `int n = g_netSession.m_numPlayers;` read once before the Post loop (game EDI). Left: g_game.current loaded before V62() (a local first = 206), Func_FE4D0/Func_2AD10 stack-only in harness, loop pad
+0x1CCED0 | not attempted | 76     | heavily tried already (esc201/264/348); budget spent elsewhere
+0x488A0  | NONMATCHING | 76 -> 76  | named d after k gives identical code; d before k, c2/c3 copies, k inlined all worse
+0x181610 | not attempted | 77     | read only: note's esc369 order (count before mask) costs this=ECX and 0x181900's MATCH; no new lever
+0x180EE0 | not attempted | 77     | read only
+0x156F20 | not attempted | 77 (note says 64 at esc517) | budget
+0x2F650  | NONMATCHING | 78 -> 78  | diagnosis only: game evaluates rects (EAX, 0x2F919) before colour (ECX); lead = Draw2DFlatRects param order in include/cg1/fenode.h (0x1C75C0), shared header, not tried
+0xC2FC0  | NONMATCHING | 76 -> 76  | two-block / two-forceinline-helper scoping packs too much (143, frame 0x38 vs 0x48); reverted, noted
+0xECE60  | NONMATCHING | 77 -> 19  | `float ky = k * 19.0f; float kx = k * 38.0f;` stops VC reassociating/CSE-ing k*inv*sz.y (35); zero pivot built after Alloc/Raw store (19). Left: chain roles x/y swapped, &head/&sz slots in i==0 arm
+
+Counts: 0 matched / 7 attempted / 10 assigned. 3 improved (68, 58, 19). progress: 3348 matched before and after; per-function compare vs build/agent_esc534/progress_before.json: lost 0, gained 0.
+
+Behaviour fixes: none.
+
+Merge items: none (harness/gamemodes/modec.v02.standins.h edited for one test and restored byte-identical; git shows no diff).
+
+New rules (docs/RULES.md bullet esc534 + ltcg-matching.md "esc534"):
+- Float products sharing factors in two statements (k*C1*inv*h, k*C2*inv*h) are reassociated and CSE'd by VC; when the game multiplies each constant first, name `k*C` as separate locals (0xECE60 77 -> 35).
+- A loop bound the game keeps in a register across calls in the body is a read-once local (0x2B690 75 -> 58).
+- By-address argument locals whose slot the game reuses: {} block with their calls (0x15F0A0 73 -> 68).
+- Block scoping can over-pack (0xC2FC0 frame 0x38 vs 0x48): check the frame size after each scope.
+
+Permuter candidates: 0xECE60 (19, x/y chain role + two slots), 0x2B690 (58), 0x15F0A0 (68).
+
+Split corrections: none. symbols.csv rows: none.
+
+Files changed:
+- src/camera/cameratuning.cpp (0x15F0A0 body + note)
+- src/gamemodes/gamemodes_013.cpp (0x2B690 body + note)
+- src/frontend/widgets/widgets_007.cpp (0xECE60 body + note)
+- src/frontend/widgets/C_vt_003AB4B8.cpp (0xC2FC0 note only)
+- src/render/C_vt_003AB368.cpp (0x488A0 note only)
+- docs/RULES.md (esc534 bullet)
+- docs/research/ltcg-matching.md (section esc534)
+Scratch: build/agent_esc534/ (mkvar.py variant generator, variant specs, diffs).

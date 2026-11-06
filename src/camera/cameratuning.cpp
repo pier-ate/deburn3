@@ -1308,7 +1308,10 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     }
 }
 
-// FUNCTION: 0x0015f0a0 (NONMATCHING esc401: 143 -> 98 -> 73: the game reads TransformPoint's result
+// FUNCTION: 0x0015f0a0 (NONMATCHING esc534: 73 -> 68 with block scopes round right/AILaneRight2/Emit and round
+// p/TransformPoint (q outside); tried, worse: car read after live (83 with the scopes, -2 lines alone), live via
+// car->m_live at each use, lim inline in MinF, `h + row.y` (no change); left: MinF's spilled a/b slots and car/live
+// slots in swapped order, frame 0xd4 vs 0x104. esc401: 143 -> 98 -> 73: the game reads TransformPoint's result
 // through [eax] (`CVec4 q; q = TransformPoint(..)`, retslot rule) and copies live->m_pos with movaps (`d.v =`,
 // a CVec4 copy-construct is four dword moves); the matrix tail is THREE matrices: the LookBasis slot is m
 // itself (in-place init), `CMatrix r = m` is the rep movsd copy (copy-construct), and an ASSIGNED third
@@ -1325,19 +1328,23 @@ bool C_vt_003A94FC::V02(CCamOut *out)
     CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
     CFollowLive *live = car->m_live;
     m_50 = m_54;
-    CVec4 right;
-    AILaneRight2(car->m_drv->m_node, car->m_drv->m_view, &right);
-    Emit((CCamCtl *)m_matRaw, (CShotSubject *)car, &right);
+    {
+        CVec4 right;
+        AILaneRight2(car->m_drv->m_node, car->m_drv->m_view, &right);
+        Emit((CCamCtl *)m_matRaw, (CShotSubject *)car, &right);
+    }
     float lim = 5.5f - m_60;
     float h = MinF(live->m_pos.y - Mat().row[3].y, lim);
     Mat().row[3].v = live->m_pos.v;
     Mat().row[3].y += h;
-    CVec4 p;
-    p.x = 0.0f;
-    p.y = m_60;
-    p.z = m_64;
     CVec4 q;
-    q = TransformPoint(Mat(), p);
+    {
+        CVec4 p;
+        p.x = 0.0f;
+        p.y = m_60;
+        p.z = m_64;
+        q = TransformPoint(Mat(), p);
+    }
     CVec4 d;
     d.v = live->m_pos.v;
     d.y = m_68 + d.y;

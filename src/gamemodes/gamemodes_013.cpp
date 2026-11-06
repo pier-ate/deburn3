@@ -1180,7 +1180,12 @@ bool C_vt_003A98A0::V01()
     return true;
 }
 
-// FUNCTION: 0x0002b690 (NONMATCHING first-cut (same shape as 0x284E0) body, not diffed in detail: the game hoists the constants 0xF/0xB/1 into ESI/EBX across the switch (cmp eax,esi at entry; mov ebx,1 shared by Func_2A060 args, flag stores and the g_73B8A8 compare) where ours uses immediates; tried: plain switch only)
+// FUNCTION: 0x0002b690 (NONMATCHING esc534: 75 -> 58 with the player count read once before the Post loop (the
+// game keeps it in EDI); left: the game loads g_game.current into ESI BEFORE the V62() call and spills V62's
+// result (tried: `CLink *mode = g_game.current;` first, 206: the whole switch lost its hoisted 0xF/0xB constants;
+// `GetLapCount() <= V62()`, 62), the loop-head pad (mov edi,edi vs ours jmp+lea+nop, follows the size before it),
+// and Func_FE4D0 (this=EAX) / Func_2AD10 (mode=EBX) come out stack-only in ours (CONV_STACK(full) on the
+// FE4D0 stand-in: no change). Older: first-cut (same shape as 0x284E0) body, not diffed in detail: the game hoists the constants 0xF/0xB/1 into ESI/EBX across the switch (cmp eax,esi at entry; mov ebx,1 shared by Func_2A060 args, flag stores and the g_73B8A8 compare) where ours uses immediates; tried: plain switch only)
 // The mode's state machine (per frame; this class keeps its state at +0x68). States: 0 start, 1 music up,
 // 2 net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready, 9 snapshot header,
 // 10 snapshot received, 12 wait for the guests, 13 leave, 14 load the next screen, 15 done.
@@ -1206,7 +1211,8 @@ void C_vt_003A98A0::V02()
             if (ahead >= g_game.current->GetLapCount()) {
                 m_state = 14;
             } else if (g_netSession.IsGameOwner()) {
-                for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+                int n = g_netSession.m_numPlayers;
+                for (int i = 0; i < n; i++) {
                     CNetPlayer *p = g_netSession.m_players[i];
                     if (p) {
                         ((CNetMsgCarEvent *)((char *) p + 0x1640))->Post(8);
