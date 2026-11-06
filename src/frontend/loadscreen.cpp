@@ -1956,7 +1956,11 @@ extern CB3GameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_game+0x2DB54)
 extern CB3GameMode g_modeNoGoalsB;        // 0x004D4D4C (g_game+0x2DBAC)
 extern CB3GameMode g_modeNoGoalsC;        // 0x004D4DFC (g_game+0x2DC5C)
 
-// FUNCTION: 0x00061fc0 ?Func_61FC0@@ (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
+// FUNCTION: 0x00061fc0 ?Func_61FC0@@ (NONMATCHING esc518 185 -> 182: the level is a switch (the game's sub/dec/je
+// chain), the bool arguments read the flag bytes as bool (the game's xor edx,edx / mov dl,[..] zero-extend, not
+// setne), stand-ins for SubmitRaceRecords / SelectEventOrVehicle reshaped to the game's conventions (conv verdict
+// now agrees); left: the switch's constant 3 is hoisted into EBX (the game stores m_24 = 3 as an immediate), the
+// profile-credit block's register homes; MVP draft from the disassembly, mvp_loop52)
 // The race is over (C_vt_003A9D50::Func_26D30 and the other mode slot-2 bodies, request = g_frontEndRequest):
 // resets the request block, picks the results layout by the mode's kind (slot 12) and the block's flags,
 // submits the race to the records, and (unless the race is the special link or a no-goals mode) credits the
@@ -2021,12 +2025,26 @@ void __stdcall Func_61FC0(const void *request)
         Func_61930(blk);
         break;
     }
-    bool submitted = SubmitRaceRecords((SRecords *)&g_progress, blk->m_1C, c[0xD5] != 0);
+    bool submitted = SubmitRaceRecords((SRecords *)&g_progress, blk->m_1C, *(bool *)(c + 0xD5));
     c[0x6E] = (submitted || c[0x6E]) ? 1 : 0;
     *(int *)(c + 0xCC) = g_44D670;
     if (c[0xD0]) {
         int v = c[0xD1] ? blk->m_C8 : blk->m_C4;
-        int level = v == 0 ? 3 : v == 1 ? 2 : v == 2 ? 1 : 0;
+        int level;
+        switch (v) {
+        case 0:
+            level = 3;
+            break;
+        case 1:
+            level = 2;
+            break;
+        case 2:
+            level = 1;
+            break;
+        default:
+            level = 0;
+            break;
+        }
         SelectEventOrVehicle(level, g_profile);
     }
     SProfileRecord *prof = g_profile;
@@ -2065,7 +2083,7 @@ void __stdcall Func_61FC0(const void *request)
                 ++*(int *)(p + 0x334);
             else
                 ++*(int *)(p + 0x33C);
-            Profile_1B820(*(int *)(res + 0x68), prof, car, track, c[0xD6] != 0);
+            Profile_1B820(*(int *)(res + 0x68), prof, car, track, *(bool *)(c + 0xD6));
             prof->RecordBestA(*(float *)(res + 0x5C), car, track);
             AddClamped(prof, *(int *)(res + 0x4C));
             MarkGoals(prof, (const unsigned *)res);

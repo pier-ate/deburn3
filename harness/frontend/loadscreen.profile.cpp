@@ -115,17 +115,28 @@ void SelectEventOrVehicle(int level, SProfileRecord *record)
     // esc356: game level=EBX, record=ESI. This esc77 recipe-5 loop puts both on the stack in our build (not the
     // game's registers), yet 0x61FC0 scores 185 with it vs 203 with the old EAX/ECX body; with record also used
     // inside the loop: level=EBX, record on the stack (212).
+    // esc518: both parameters first used after a call (the real body calls FindEvent first), each stored
+    // through record like the real body's byte fields
     g_lpOp();
-    g_lpSink[1] = level + (int)record;
-    volatile int *p = g_lpSink + 4;
-    for (int n = g_lpSink[3]; n; n--, p++) { g_lpOp(); *p = n; }
-    g_lpSink[1] += level;
-    g_lpSink[2] = level + (int)record;
+    if (g_lpSink[3] == -1)
+        return;
+    ((char *)record)[0x10] = (char)level;
+    if (level == 0)
+        return;
+    g_lpOp();
+    int i = g_lpSink[3];
+    if (level > ((char *)record)[i])
+        ((char *)record)[i] = (char)level;
 }
 bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
 {
-    CONV_STACK(twoPlayers);           // esc356: game records=EAX (flags ECX?), twoPlayers on the stack, ret 4
+    CONV_STACK(twoPlayers);           // esc356: game records=EAX, twoPlayers on the stack, ret 4
+    // esc518: flags read only after a call (as the real body: ClearRecordPlayers first), so it arrives in
+    // EBX like the game's `mov ebx,[ebp+0x1c]` call site (was EDX: flags used before the call)
     g_lpSink[2] = (int)records;
+    g_lpOp();
+    if (!flags)
+        return false;
     g_lpSink[2] += flags + twoPlayers;
     g_lpOp();
     return g_lpSink[3] != 0;

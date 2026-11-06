@@ -13982,3 +13982,32 @@ Report build/reports/esc519.txt; scratch build/agent_esc519/ (spill2.tsv = `spil
   playercarrumble COMDAT stand-in cost 0x11AEF0 392 -> 400, although the caller should treat the call as clobber-all:
   kept the clobbers. Open: which part of the callee summary LTCG still uses for COMDAT callers.
 
+## esc518: two access paths keep `base - base`; real callee bodies for a camera path; 3-byte buffers (2026-11-06)
+
+- **`(base - base) + cur - n` in the game is two access paths to the same object.** CCarControls::Receive
+  0x18FFB0 rewinds its stream with `mov ecx,edx; sub ecx,edx; lea eax,[ecx+edx-8]`, computed once before the
+  `full` branch. Seek(s, Tell(s) - 8) with both helpers on `s` lets cl fold base - base (esc421 tried every
+  arithmetic form). Seek through `(CMemStream *)&snap->f60` and Tell through the local `s` (the same object)
+  gives the game's unfolded, hoisted form: 200 -> 123. Tell through the snapshot path and Seek through `s` was 134.
+  Rule: an unfolded `x - x` in the game means the two reads were different expressions in the source (member
+  path vs local pointer), not different arithmetic.
+- **Return the bool before the final increment.** `bool ok = extra == 0; snap->f7c++; return ok;` gave the game's
+  `mov edx,[f7c]; inc edx; mov [f7c],edx` with `sete al` (ours had `inc [mem]` and `xor edx,edx; sete dl`):
+  123 -> 105.
+- **A 3-byte buffer the game reads as one dword was declared 4 bytes.** The game loads `basic` (3 bytes read
+  from the stream) with `mov eax,[esp+0x1c]` and splits it with al/ah; `unsigned char basic[3]` makes cl load
+  a word and a byte. `basic[4]`: 105 -> 64.
+- **Real bodies for a callee chain (esc510 again).** 0x159750 (C_vt_003A93BC::V02) 181 -> 110 from two harness
+  files only: FlowProjectCars 0x165140 copied from race_001.cpp (the stand-in had been given path in EAX, the
+  game's is the __fastcall EDX; conv DIFF -> SAME, 181 -> 180), and AddPoint 0x1637C0 copied from
+  cameratuning.cpp (the stand-in wrote only sinks, so the caller re-read g_replayCameraBase from memory after each
+  call where the game keeps it in EBX: -> 110). Source: `pos.v = PosAt(..).v`, a `len` local, the row-by-row
+  CMatrix copy that GetQuat reads (the game copies basis with rep movsd, then again with four movaps), the
+  Update-style `outQuat` / `outQuat[1]`, and a `path` local for the two zero stores (110 -> 73).
+- **Bool arguments from flag bytes.** The game passes a byte flag to a bool parameter as `xor edx,edx; mov dl,[..]`
+  (0x61FC0 -> SubmitRaceRecords); `c[0xD5] != 0` gives `test/setne`. Read the byte as `*(bool *)(c + 0xD5)`.
+  The same function's `v == 0 ? 3 : v == 1 ? 2 : ...` was a switch (the game's `sub eax,0; je; dec eax; je ...`).
+- **Stand-in parameters arrive in callee-saved registers when first used after a call.** SubmitRaceRecords
+  (game flags in EBX) and SelectEventOrVehicle (game level=EBX, record=ESI) stand-ins that read the parameters
+  only after a `g_lpOp()` call moved the conv verdict for 0x61FC0 to "agree".
+

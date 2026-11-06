@@ -54,12 +54,18 @@ static __forceinline void StreamSeek(CMemStream *s, int pos)
         s->m_high = s->m_cur;
 }
 
-// FUNCTION: 0x0018ffb0 ?Receive@CCarControls@@QAE_NPAUCSnapshotBuffer@@_N@Z (NONMATCHING frame/branch shape match; stream remaining-bytes check hoists m_cur (esi) in the original vs m_base here, and the original rewinds as m_cur = (m_base - m_base) + m_cur - N; tried: size-cur+base, size+(base-cur), cur local, split full/basic paths; esc421: Tell/Seek inline helpers (kept as the readable form, same 200), unsigned Tell/Seek (200), a StreamLeft helper (200), ReadN/Back helpers (229), explicit `(int)base - (int)base + (int)cur - n` int arithmetic (200: cl folds base - base in every form, so the game's unfolded `mov ecx,edx; sub ecx,edx` is not source arithmetic; suspect two separately loaded m_base reads merged after reassociation))
+// FUNCTION: 0x0018ffb0 ?Receive@CCarControls@@QAE_NPAUCSnapshotBuffer@@_N@Z (NONMATCHING esc518 200 -> 64: StreamSeek
+// through (CMemStream *)&snap->f60 with StreamTell through s (two access paths: cl does not fold base - base, the game's
+// rewind), `bool ok = extra == 0` before f7c++ (the game's load/inc/store), basic[4] (the game's dword load of the
+// 3-byte packet); left: the shared `return false` block sits after the full check in the game (ours after the basic
+// one) and the full arm's Write(&pkt) re-leas &pkt (ours mov eax,esi); tried for the block: basic arm first (69),
+// else-arm reads (130/147), split checks/reads (74), ?: and || conditions (145/74), buf/n locals (123), goto (64).
+// Older note: frame/branch shape match; stream remaining-bytes check hoists m_cur (esi) in the original vs m_base here, and the original rewinds as m_cur = (m_base - m_base) + m_cur - N; tried: size-cur+base, size+(base-cur), cur local, split full/basic paths; esc421: Tell/Seek inline helpers (kept as the readable form, same 200), unsigned Tell/Seek (200), a StreamLeft helper (200), ReadN/Back helpers (229), explicit `(int)base - (int)base + (int)cur - n` int arithmetic (200: cl folds base - base in every form, so the game's unfolded `mov ecx,edx; sub ecx,edx` is not source arithmetic; suspect two separately loaded m_base reads merged after reassociation))
 bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
 {
     CMemStream *s = (CMemStream *)&snap->f60;
     CControlPacket pkt;
-    unsigned char basic[3];
+    unsigned char basic[4];             // 3 bytes used; 4 makes the game's dword load of the packet
     if (full) {
         if ((unsigned)(s->m_size - StreamTell(s)) < 8)
             return false;
@@ -71,11 +77,13 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
     }
     if (!snap->f84) {
         if (full) {
-            StreamSeek(s, StreamTell(s) - 8);
+            // esc518: Seek through the snapshot member and Tell through s: two access paths keep
+            // the game's unfolded (base - base) + cur - 8
+            StreamSeek((CMemStream *)&snap->f60, StreamTell(s) - 8);
             PackFull(&pkt, 0);
             s->Write(&pkt, 8);
         } else {
-            StreamSeek(s, StreamTell(s) - 3);
+            StreamSeek((CMemStream *)&snap->f60, StreamTell(s) - 3);
             Pack((CControlPacket *)basic, 0);
             s->Write(basic, 3);
         }
@@ -87,6 +95,7 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
         extra = Unpack(&pkt);
     else
         extra = UnpackBasic((CControlPacket *)basic);
+    bool ok = extra == 0;
     snap->f7c++;
-    return extra == 0;
+    return ok;
 }
