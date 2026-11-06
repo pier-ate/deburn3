@@ -1666,6 +1666,8 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
     return false;
 }
 
+// esc548: kept function-wide (a wrapper-only pragma with the same body scored 35 and moved AISplineEval 0x1792F0
+// 9 -> 136 when the store was merged; the depth-0 body gives the game's tail-merged out store).
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) and SegLength out of line here
 // FUNCTION: 0x00178ad0 (NONMATCHING esc210 59 -> 11: declaration (unk, v, node, out, t) (register params after v, so node/out get EDI/ESI and v stays a stack arg; t last keeps the caller's lanes-first set-up), no CONV_STACKs, g_pickupState[4] re-read per use, 0x178B80 a CAILaneView member; left: the else-arm table load registers and the After call set-up, because our After 0x178B80 still takes this on the stack/node=ECX/at=EAX (game this=ECX, node=EAX, at=EDX); earlier tries: param order x2, CONV_STACK on the stack args, out stored/call in each arm; hk3_21: table local `tbl` for both arms 59->82 worse, pointer-form else arm 11, ushort/int index copy in else 11, else-only table local 11; suspect: After 0x178B80 convention in the driver (stand-in AILaneAfter, not a member with this=ECX/node=EAX/at=EDX), so the call set-up (extra push ebx, esi/edi swap) is not this function's body; best score 11)
 // The point `t` (a fraction of the flat link length) along link `node` of a lane view, written to
@@ -1692,8 +1694,14 @@ void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *o
 }
 #pragma inline_depth()
 
-#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) and SegLength out of line here
-// FUNCTION: 0x00175930 (NONMATCHING esc210 15 -> 7: g_pickupState[4] re-read per use (no pts local) gives the game's a=AX and late base load; left: f lives in XMM4/dot-f in XMM3, ours swapped (pure tie); tried (esc210): 2.0f*f, f+f, f-f, num/den/len/f2 locals, r /= den, f copy, -f + dot, a/b locals (22), l re-read (31); earlier: compare order, dot -= f, named rel CVec4, forceinline helpers; suspect: dot through CVec4::Dot inlined (cannot under inline_depth 0); best score 7)
+// esc548: the game calls CVec4::Normalise (0x11640) and SegLength out of line in Distance; only these forwarding
+// wrappers sit under inline_depth(0), so CVec4::Dot expands in the function body.
+#pragma inline_depth(0)
+static __forceinline void DistNormalise(CVec4 &d) { d.Normalise(); }
+static __forceinline float DistSegLength(CAILaneView *v, unsigned short node) { return v->SegLength(node); }
+#pragma inline_depth()
+
+// FUNCTION: 0x00175930 (NONMATCHING esc210 15 -> 7: g_pickupState[4] re-read per use (no pts local) gives the game's a=AX and late base load; left: f lives in XMM4/dot-f in XMM3, ours swapped (pure tie); tried (esc210): 2.0f*f, f+f, f-f, num/den/len/f2 locals, r /= den, f copy, -f + dot, a/b locals (22), l re-read (31); earlier: compare order, dot -= f, named rel CVec4, forceinline helpers; esc548: CVec4::Dot inlined (Normalise/SegLength wrappers, no function-wide depth 0): identical code, 7; best score 7)
 // How far `pos` is along link `node`'s flat direction, between `f` from either end, as a
 // fraction of the usable length (0.5 for a degenerate link). this=EDI is a lane view.
 // esc519: `extern inline` (esc514/esc516): 0x178E10 spills XMM values across both its calls (a COMDAT).
@@ -1706,18 +1714,16 @@ extern inline __declspec(noinline) float CRoadSeg::Distance(unsigned short node,
         p0.v = ((const CVec4 *)g_pickupState[4])[l->m_a].v;
         CVec4 d;
         d.v = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[l->m_b].v, p0.v);
-        d.Normalise();
-        __m128 sq = _mm_mul_ps(_mm_sub_ps(pos->v, p0.v), d.v);
-        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-        __m128 sum3 = _mm_add_ss(sq, yzwx);
-        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-        sum3 = _mm_add_ss(sum3, zwxy);
-        float dot;
-        _mm_store_ss(&dot, sum3);
-        return (dot - f) / (v->SegLength(node) - f * 2.0f);
+        DistNormalise(d);
+        CVec4 rel;
+        rel.v = _mm_sub_ps(pos->v, p0.v);
+        float dot = rel.Dot(d);
+        return (dot - f) / (DistSegLength(v, node) - f * 2.0f);
     }
     return 0.5f;
 }
+
+#pragma inline_depth(0)             // 0x175860 calls CVec4::Normalise (0x11640) and Point out of line
 
 // FUNCTION: 0x00175860
 // Fraction (capped at 1) of the way along link `node`'s span that `pos` projects to. this=EDI.

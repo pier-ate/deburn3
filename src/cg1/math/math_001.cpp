@@ -1209,47 +1209,40 @@ int SphereClassify(const CVec4 &inner, const CVec4 &outer)
 }
 
 // The game calls the out-of-line CVec4::Dot (0x13C60) for the last product only; the other three
-// dot products are expanded inline, so they are written out here under inline_depth(0).
+// dot products are expanded inline. esc548: only the forwarding wrapper of the last product sits under
+// inline_depth(0); the function uses CVec4::Dot and Vec4Cross (core/vec4.h) normally.
 #pragma inline_depth(0)
-#define SEG_DOT(a, b, out)                                                                      {                                                                                               __m128 sq = _mm_mul_ps(a, b);                                                               __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);                                                 __m128 len = _mm_add_ss(sq, yzwx);                                                          __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);                                             len = _mm_add_ss(len, zwxy);                                                                _mm_store_ss(&(out), len);                                                              }
-#define SEG_CROSS(r, a, b)                                                                      {                                                                                               __m128 a1 = _mm_shuffle_ps(a, a, 0xC9);                                                     __m128 b1 = _mm_shuffle_ps(b, b, 0xD2);                                                     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);                                                   __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);                                                   (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));                               }
+static __forceinline float SegDotOutOfLine(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
+#pragma inline_depth()
 
-// FUNCTION: 0x001b2230 (NONMATCHING pointer temporaries and XMM numbering differ: the game holds v2 in ECX and v1 in EDX for their loads, ours the reverse (missing/extra mov of [ebp+0xc]/[ebp+8]); the 1e-8 constant lands in XMM1 not XMM3; tried: e1 = a1 - a0 before the d/cross (score 53 -> 34, kept), v1 loaded before/after segment loads, a2 loaded first, inline v1->v/v2->v operands (44), lo/hi order, eps local, split compares; suspect: pointer-temp allocation order (ECX/EDX) after the v0 load; best score 34)
+// FUNCTION: 0x001b2230
+// esc548 34 -> MATCH: the function-wide inline_depth(0) (with SEG_DOT/SEG_CROSS macros written out by hand) is
+// replaced by a forwarding wrapper of the last, out-of-line Dot; CVec4::Dot / Vec4Cross / Vec4Sub are used normally
+// (34 -> 9), and e1 is computed before e2 (9 -> 0). Earlier tries under depth 0 (best 34): e1 before the d/cross,
+// v1/a2 load order, inline v1->v/v2->v operands, lo/hi order, eps local, split compares.
 // Moller-Trumbore: the segment seg[0]..seg[1] against the triangle v0 v1 v2; *t, *u, *v are the
 // fractions along the segment and the barycentric coordinates. seg=EAX, v0=ECX, the rest on the stack.
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
                               float *t, float *u, float *v)
 {
-    __m128 a2 = v2->v;
-    __m128 a0 = v0->v;
-    __m128 a1 = v1->v;
-    __m128 s0 = seg[0].v;
-    __m128 s1 = seg[1].v;
-    CVec4 e2;
-    e2.v = _mm_sub_ps(a2, a0);
-    __m128 e1 = _mm_sub_ps(a1, a0);
-    CVec4 d;
-    d.v = _mm_sub_ps(s1, s0);
-    __m128 p;
-    SEG_CROSS(p, d.v, e2.v);
-    float det;
-    SEG_DOT(e1, p, det);
+    CVec4 e1 = Vec4Sub(*v1, *v0);
+    CVec4 e2 = Vec4Sub(*v2, *v0);
+    CVec4 d = Vec4Sub(seg[1], seg[0]);
+    CVec4 p = Vec4Cross(d, e2);
+    float det = e1.Dot(p);
     if (1e-8f >= det)
         return false;
     float lo = det * -1e-5f;
     float hi = det * 1.00001f;
-    __m128 s = _mm_sub_ps(s0, a0);
-    float su;
-    SEG_DOT(s, p, su);
+    CVec4 s = Vec4Sub(seg[0], *v0);
+    float su = s.Dot(p);
     if (lo >= su || su > hi)
         return false;
-    CVec4 q;
-    SEG_CROSS(q.v, s, e1);
-    float sv;
-    SEG_DOT(d.v, q.v, sv);
+    CVec4 q = Vec4Cross(s, e1);
+    float sv = d.Dot(q);
     if (lo >= sv || sv + su > hi)
         return false;
-    float st = e2.Dot(q);
+    float st = SegDotOutOfLine(e2, q);
     if (lo >= st || st > hi)
         return false;
     float inv = 1.0f / det;
@@ -1258,7 +1251,6 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
     *v = inv * sv;
     return true;
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x001b24a0 (NONMATCHING esc537: `end` declared after bestT (the game computes end after the zero stores and the out->t load) builds the same (94); esc386: ours loads out->t (seg+0x50 slot) above the pushes, the game after the zero stores; tried (esc386): verts declared first / after bestV (96), t/u/v declared before bestU/bestV (94), bestT initialised just before the loop (94), verts first + bestT late (96). esc379 105 -> 94 with LerpDirect; memcpy for out->point no change. Older note: instruction stream and vertex slots match; only the scalar spill-slot layout differs (game: second 0x18, bestT 0x1c, v 0x20, u 0x24, bestIdx 0x28, bestSecond 0x2c, verts 0x30, bestU 0x34, t 0x38, bestV 0x3c) plus resulting store/load order and the prologue schedule; tried: separate a/b/c locals vs arrays, stride local vs mesh->m_dimA re-read, bestT init order)
 // Casts the segment against every triangle of a quantised mesh and keeps the nearest hit closer than

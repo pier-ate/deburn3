@@ -858,8 +858,13 @@ void CPartFx::Func_1298B0(float t)
 }
 #endif
 #undef PART_FLAP
+#pragma inline_depth()
 
-// FUNCTION: 0x00129d00 (NONMATCHING esc200: PF_ROWS evaluates its source (the 0x129640 call) before the destination pointer, so m_pose is reloaded after the call as in the game: 116 -> 37; left: the i / clamp lo,hi,x spill slots in another order (block-local declaration orders: no change) and the game's row-store address form ([ecx+edi], [ecx+edi+0x10], then add ecx,edi); best score 37. Earlier: convention (this=EAX, type/duration on the stack, intensity XMM1, ret 8), flow, constants, calls (SignedAngleAbout, 0x129640 x2, operator* x2, MarkPart, 14D8A0, 14EB00) and the hand-asm clamp match; differs: the swing/amount spill slots are swapped ([esp+0xc]/[esp+0x10]), the clamp locals sit in a different slot order, and the game's pose pointer is reloaded after each 0x129640 call while we hoist it before the call (movaps copies then use EAX/ECX differently); tried: CMatrix assignment (calls operator= under inline_depth(0)), per-row copies from a local vs from the call result, local declaration orders, clamp local order)
+// esc548: 0x129D00 is at the normal depth, so FindPartId and ClampF expand; CMatrix::operator* (0x116E0),
+// SignedAngleAbout, Func_129640 and MarkPart (0x128830) stay calls without any pragma. Forwarding wrappers for
+// them were not neutral: wrapping SignedAngleAbout moved its argument `lea` after the push (37 -> 43).
+
+// FUNCTION: 0x00129d00 (NONMATCHING esc548 37 -> 20: out of the function-wide inline_depth(0) (FindPartId/ClampF called normally: same 37), then the 14D8A0 argument as `*(void **)&duration` (the game pushes the param's own slot; the union copy took [esp+0x10] and shifted i and the clamp slots: 20); `*(CMatrix *)dst = Func_129640(..)` for the two rotations (same code as PF_ROWS); left: the row stores' `add ecx,edi` one movaps later in the game (two sites), branch offsets follow; esc200: PF_ROWS evaluates its source (the 0x129640 call) before the destination pointer, so m_pose is reloaded after the call as in the game: 116 -> 37; left: the i / clamp lo,hi,x spill slots in another order (block-local declaration orders: no change) and the game's row-store address form ([ecx+edi], [ecx+edi+0x10], then add ecx,edi); best score 37. Earlier: convention (this=EAX, type/duration on the stack, intensity XMM1, ret 8), flow, constants, calls (SignedAngleAbout, 0x129640 x2, operator* x2, MarkPart, 14D8A0, 14EB00) and the hand-asm clamp match; differs: the swing/amount spill slots are swapped ([esp+0xc]/[esp+0x10]), the clamp locals sit in a different slot order, and the game's pose pointer is reloaded after each 0x129640 call while we hoist it before the call (movaps copies then use EAX/ECX differently); tried: CMatrix assignment (calls operator= under inline_depth(0)), per-row copies from a local vs from the call result, local declaration orders, clamp local order)
 // Rocks the hinge part of the given type (0: bonnet, 1: boot) by `intensity`: accumulates the swing
 // into the pose, re-derives the part's two rotated matrices clamped to +-20 degrees, rebuilds the two
 // dependent pose matrices and plays the creak when `duration` is positive.
@@ -867,7 +872,6 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
 {
     CONV_STACK(type);
     CONV_STACK(duration);
-    int i = -1;
     float dir;
     if (type == 0)
         dir = -20.0f;
@@ -876,13 +880,7 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
     else
         return;
     float amount = dir * intensity * 2.0f;
-    // FindPartId, expanded by hand (inline_depth(0))
-    for (int k = 0; k < m_model->count; k++) {
-        if (type == m_model->ids[k]) {
-            i = k;
-            break;
-        }
-    }
+    int i = FindPartId(m_model, type);
     if (i == -1)
         return;
     float *swing = (float *)((char *)m_pose + 0xF90) + i;
@@ -891,35 +889,18 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
     float angle = SignedAngleAbout(&g_partAngleAxis, (const CVec4 *)((char *)m_pose + off + 0xC20), &g_partAngleAxis2);
     if (angle > 180.0f)
         angle -= 360.0f;
-    float lim;
-    {
-        float x, hi = g_k3A7950, lo = -20.0f;
-        x = amount - angle;
-#if defined(_M_IX86)
-        // HAND-ASM: ClampF (core/maths.h), expanded because inline_depth(0) keeps the helper out of line.
-        __asm movss xmm0, x
-        __asm maxss xmm0, lo
-        __asm minss xmm0, hi
-        __asm movss lim, xmm0
-#else
-        lim = x > lo ? x : lo;
-        lim = lim < hi ? lim : hi;
-#endif
-    }
+    float d = amount - angle;
+    float lim = ClampF(d, -20.0f, g_k3A7950);
 #define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
     CVec4 keep0;
     keep0.v = ((CVec4 *)((char *)m_pose + off + 0xC30))->v;
-    {
-        PF_ROWS((char *)m_pose + ((i + 0x18) << 7),
-                Func_129640((const CMatrix *)((char *)m_model + off + 0x270), -lim, &g_partAngleAxis2, 0).row);
-    }
+    *(CMatrix *)((char *)m_pose + ((i + 0x18) << 7)) =
+        Func_129640((const CMatrix *)((char *)m_model + off + 0x270), -lim, &g_partAngleAxis2, 0);
     ((CVec4 *)((char *)m_pose + off + 0xC30))->v = keep0.v;
     CVec4 keep1;
     keep1.v = ((CVec4 *)((char *)m_pose + off + 0xC70))->v;
-    {
-        PF_ROWS((char *)m_pose + off + 0xC40,
-                Func_129640((const CMatrix *)((char *)m_model + off + 0x2B0), lim, &g_partAngleAxis2, 0).row);
-    }
+    *(CMatrix *)((char *)m_pose + off + 0xC40) =
+        Func_129640((const CMatrix *)((char *)m_model + off + 0x2B0), lim, &g_partAngleAxis2, 0);
     ((CVec4 *)((char *)m_pose + off + 0xC70))->v = keep1.v;
     {
         CMatrix r2 = *(const CMatrix *)((char *)m_model + off + 0x770) * *(const CMatrix *)((char *)m_pose + ((i + 0x18) << 7));
@@ -933,16 +914,12 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
     if (duration > 0.0f) {
         const CVec4 *pos = &m_matrix->row[3];
         if (g_ambientBank) {
-            if (duration > *(float *)((char *)&g_trackAudio + 0x5A0)) {
-                union { float f; void *p; } bits;
-                bits.f = duration;
-                g_trackAudio.Func_14D8A0(pos, bits.p, false);
-            }
+            if (duration > *(float *)((char *)&g_trackAudio + 0x5A0))
+                g_trackAudio.Func_14D8A0(pos, *(void **)&duration, false);
             g_trackAudio.Func_14EB00(pos, duration);
         }
     }
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x00129FF0
 // esc249: decompdecomp's live body (early returns, a 3-arg FindPartIdN, g_k3B1684 pool reads, `-=` of a pivot
@@ -1095,6 +1072,9 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
         g_trackAudio.Func_14EAC0(&m_matrix->row[3], duration);
 }
 
+// esc548: kept function-wide. A Length-only wrapper with FindPartId/ClampF expanded scored 222 (205 here): ours then
+// hoists the g_frameTime * 100 step out of the angle loop (the game recomputes it per pass); a byte-offset angle
+// loop re-reading m_pose gave 223.
 #pragma inline_depth(0)                 // the game calls CVec4::Length and CMatrix::operator* out of line here
 // FUNCTION: 0x0012a8b0 (NONMATCHING esc427 249 -> 205: each pair of PartMatrix/PartPos results in ONE full-expression `_mm_sub_ps(F(b).v, F(a).v)` (args evaluated right to left, so a is called first; the two return temps get their own slots: frame 0xa8 -> the game's 0xe8, 231 -> 210), the clamp's hi/lo declared (hi first) before the Length calls (the game stores 1.0/0.0 before them: 205); left: the swing add through a pointer (game: mov ecx,eax; addss; lea; store), PartPos(a) read first after the calls, the Length results' slots (game x 0x14, lo 0x18, hi 0x1c, t 0x20) and the i/a register homes; earlier: convention (this=ESI, five stack dwords, ret 0x14), frame (0xe8), callees and flow are as the game; differs: the game keeps the part index in EBX and param a in EDI (ours swapped), stores the (0,1,0) axis after the pushes (ours before the model load), and the first PartMatrix result's row3 is copied with movaps; ours is close but the index/a registers and the early scheduling differ; tried: PartMatrix(a).row[3] temporaries with Vec4Sub, named CMatrix m1/m2 with .v subs, axis before/after the search loop, Vec4Add/Vec4Sub/operator*(float) for the blend (out-of-line calls under inline_depth(0)); the game's blend takes t's address (spill + lea + movss + shufps = operator*(float) expanded) and reloads p0 for the add)
 // Swings the hinge part with type id `id` between parts a and b: accumulates `dt` into its swing, moves the two

@@ -14970,3 +14970,34 @@ Other findings in the same function (1496 -> 662 in total, NONMATCHING):
 and `cmp word ptr [ecx+0x1c],ax`; comparing as int (`g->code != c`) gives `movzx ebx,word; cmp ebx,edx` (161).
 The shared cg1/font.h CFont::Find (unsigned short) is unchanged.
 
+## esc548: lifting function-wide inline_depth(0) regions tree-wide (2026-11-06)
+
+Report build/reports/esc548.txt; scratch build/agent_esc548/ (regions.py lists every function-wide
+`#pragma inline_depth(0)` region with the FUNCTIONs inside and their status; 23 regions hold a NONMATCHING function
+outside the lowprio TUs).
+
+- **Hand-written expansions back to the real header inlines.** IntersectSegmentTriangle 0x1B2230 (cg1/math_001) sat
+  under inline_depth(0) because the game calls CVec4::Dot 0x13C60 out of line for its LAST product only; the other
+  three dots and both crosses were SEG_DOT/SEG_CROSS macros. With `SegDotOutOfLine` (forwarding wrapper under the
+  pragma) for the last product and `e1.Dot(p)`, `Vec4Cross(d, e2)`, `Vec4Sub(*v1, *v0)` for the rest: 34 -> 9 (the
+  CVec4 temporaries give the game's pointer-load registers), then `e1` computed before `e2`: MATCH. A macro that copies
+  an inline's body is not the same as the inline: the inline's by-value CVec4 temporaries change allocation.
+- **Wrap only calls that would otherwise inline.** Func_129D00 0x129D00 (physics_002) out of the region: CMatrix
+  operator* 0x116E0, SignedAngleAbout 0x10C3B0, Func_129640 and MarkPart 0x128830 all stay calls at the normal depth
+  by themselves (size/budget), so they need no wrapper. A wrapper is not neutral for such a call: wrapping
+  SignedAngleAbout moved its argument `lea` after the `push` (37 -> 43). Check first with a plain call at the normal
+  depth; add a wrapper only for a call that then inlines (header inlines like Dot/Length/Normalise).
+- **A float param passed as a dword: `*(void **)&param`, not a union copy.** 0x129D00's
+  `union { float f; void *p; } bits; bits.f = duration;` took a stack slot (`movss [esp+0x10],xmm0`) that shifted the
+  part index and clamp slots by 4; the game pushes the param's own slot (`mov edx,[ebp+0xc]; push edx`):
+  `g_trackAudio.Func_14D8A0(pos, *(void **)&duration, false)` 37 -> 20.
+- **Regions that must stay function-wide** (the wrapper form was worse, reverted):
+  - AILaneLerp 0x178AD0 (ai_016): with Normalise/SegLength wrappers the two arms' `out` stores were no longer merged
+    into the After set-up (11 -> 35); one store after the if/else gave 81 and moved its caller AISplineEval 0x1792F0
+    9 -> 136. The pragma on a function changes more than the inlines inside it.
+  - Func_12A8B0 0x12A8B0 (physics_002): Length wrapper + FindPartId/ClampF expanded 205 -> 222: ours then hoists the
+    `g_frameTime * 100` step out of the angle loop (the game recomputes it per pass); a byte-offset angle loop
+    re-reading m_pose 223.
+- **Same code, kept for readability:** 0x169D70 (AbsInt from maths.h instead of a hand-asm copy, Dot wrapper: 10),
+  Distance 0x175930 (rel.Dot(d) instead of the hand dot, Normalise/SegLength wrappers: 7).
+

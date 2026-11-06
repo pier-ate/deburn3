@@ -327,8 +327,13 @@ bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
     return true;
 }
 
-#pragma inline_depth(0)             // the game calls CVec4::Dot (0x13C60) out of line here
-// FUNCTION: 0x00169d70 (NONMATCHING regalloc only: the original keeps the slot-car pointer in EAX (ours ECX), the owner in ECX (ours EDX) and the second speed's scaled index in EDX; tried: helper forceinline (not inlined under inline_depth(0)), arm order, tail form, target copy local vs none, one reused car local, dv folded into the flag compare; fixed: negative arm written `0.0f - gap < m_2448 * 0.5f` (19 -> 10); suspect: the hand-asm AbsInt's EAX/EDX use or the real field types of m_owner/m_target; esc241's ddc rewrite dropped the AbsInt flag (10 -> 70), esc345 restored the score-10 body; esc345 also tried the literal 2.2369363f, an (int) slot cast, an early owner local (all 10); best score 10)
+// esc548: the game calls CVec4::Dot (0x13C60) out of line here; only this forwarding wrapper sits under
+// inline_depth(0), so AbsInt (core/maths.h) expands normally in the function below.
+#pragma inline_depth(0)
+static __forceinline float Check169D70Dot(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
+#pragma inline_depth()
+
+// FUNCTION: 0x00169d70 (NONMATCHING regalloc only: the original keeps the slot-car pointer in EAX (ours ECX), the owner in ECX (ours EDX) and the second speed's scaled index in EDX; tried: helper forceinline (not inlined under inline_depth(0)), arm order, tail form, target copy local vs none, one reused car local, dv folded into the flag compare; fixed: negative arm written `0.0f - gap < m_2448 * 0.5f` (19 -> 10); suspect: the hand-asm AbsInt's EAX/EDX use or the real field types of m_owner/m_target; esc241's ddc rewrite dropped the AbsInt flag (10 -> 70), esc345 restored the score-10 body; esc345 also tried the literal 2.2369363f, an (int) slot cast, an early owner local (all 10); esc548: out of the function-wide inline_depth(0) (Dot wrapper, maths.h AbsInt instead of the hand-asm copy): identical code, 10; best score 10)
 // Is the target a fast enough car at a similar speed that is close ahead/behind and lined up (this=ESI,
 // result AL)? Caller 0x16A7F9 (UpdateGaps).
 bool AIBehaviour_Check169D70(CAIBehaviour *b)
@@ -342,20 +347,7 @@ bool AIBehaviour_Check169D70(CAIBehaviour *b)
     // dropped that and cost 10 -> 70 (esc345 restored it).
     int flag = tv - g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * g_k38994C
         > g_aiTuning.m_maxDifferenceSpeedsMPH ? 1 : 0;
-#if defined(_M_IX86)
-    // HAND-ASM: Criterion's inline AbsInt (core/maths.h), spelled out because inline_depth(0) is in force.
-    int ab;
-    __asm {
-        mov     eax, flag
-        cdq
-        xor     eax, edx
-        sub     eax, edx
-        mov     ab, eax
-    }
-#else
-    int ab = flag < 0 ? -flag : flag;
-#endif
-    if (ab)
+    if (AbsInt(flag))
         return false;
     float gap = b->m_3c;
     bool close;
@@ -367,14 +359,13 @@ bool AIBehaviour_Check169D70(CAIBehaviour *b)
     if (!close)
         return false;
     CAIRacerView *ow = (CAIRacerView *)b->m_owner;
-    float dot = ((CVec4 *)((char *)ow + 0x30))->Dot(*(CVec4 *)((char *)ow + 0x18E0));
+    float dot = Check169D70Dot(*(CVec4 *)((char *)ow + 0x30), *(CVec4 *)((char *)ow + 0x18E0));
     if (g_aiTuning.m_maxCosAngleOffLaneStop > dot)
         return false;
     if (b->m_38 > 10.0f)
         return false;
     return true;
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x00169e80 (NONMATCHING regalloc only after esc345 (71 -> 31: both unit signs through ONE MATCH_VOLATILE union, the game's shared [esp+8] slot): the game keeps the slot car in EBX, the target in EDI and the zero byte constant in EDX; ours car EDI, zero EBX, target EDX (a colouring tie: the zero needs a byte register), plus o+0x40/o+0x10 load order swapped; tried: != arm order, dur assigned per arm, dur loaded at top, dead arg = owner or 0 (same), non-volatile shared union (75), target position in a local (same); best score 31)
 // The attack's steering decision (this=ESI, no result; caller 0x1699BF): flips to the cool-down state 6
