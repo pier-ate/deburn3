@@ -42,7 +42,7 @@ inline void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pit
     g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x00155fd0 ?Update@CProximityAudio@@QAEXXZ (NONMATCHING logic, calls, SSE ops and the block layout follow the game (174 of ~200 lines differ only through the induction base: the game strength-reduces on the racer+0x40 position pointer (edi, the WorldSectionAt arg) with the car at [edi+0x2400], ours bases on the active byte (raw offsets) or on the car field (SRacerView); also frame 0x104 vs 0x114; tried: raw byte pointer, SRacerView struct; not tried: named CVec4 *pos local as the base, separate seg temporaries)
+// FUNCTION: 0x00155fd0 ?Update@CProximityAudio@@QAEXXZ (NONMATCHING esc509 170 -> 102: a named `const CVec4 *pos = &rv->pos` local used for WorldSectionAt, the ray adds and both p copies makes LTCG strength-reduce on the position pointer (edi = racer+0x40, car at [edi+0x2400]) as the game; seg[0] = rv->pos or *pos: same; left: frame 0x114 vs 0x104 (hit 0x10 higher in the game), the game re-loads *pos for the first ray add after the 20.0f temp store (ours CSEs one load) and loads dirB later; older: logic, calls, SSE ops and the block layout follow the game (174 of ~200 lines differ only through the induction base: the game strength-reduces on the racer+0x40 position pointer (edi, the WorldSectionAt arg) with the car at [edi+0x2400], ours bases on the active byte (raw offsets) or on the car field (SRacerView); also frame 0x104 vs 0x114; tried: raw byte pointer, SRacerView struct; not tried: named CVec4 *pos local as the base, separate seg temporaries)
 // Per-frame proximity whoosh (this on the stack, ret 4): for every local racer fast enough (25+) it casts
 // a short ray from the car (ahead along its velocity, scaled by the slot car's speed factor) into the
 // world; a hit on an ordinary surface starts the whoosh once (debounced through m_nextTime) and
@@ -67,17 +67,18 @@ void CProximityAudio::Update()
     };
     for (int i = 0; i < g_raceState.numLocal; i++) {
         const SRacerView *rv = (const SRacerView *)((const char *)&g_raceState.racerPool[0] + i * 0x27E0);
+        const CVec4 *pos = &rv->pos;
         if (!rv->car || !rv->active)
             continue;
         float speed = ((const CVec4 *)(rv->car + 0xB0))->Length();
         if (25.0f > speed)
             continue;
-        int section = WorldSectionAt(&g_worldStreams[i], &rv->pos);
+        int section = WorldSectionAt(&g_worldStreams[i], pos);
         CVec4 seg[2];
         seg[0] = rv->pos;
-        seg[1].v = _mm_add_ps(rv->pos.v, (rv->dirA * 20.0f).v);
+        seg[1].v = _mm_add_ps(pos->v, (rv->dirA * 20.0f).v);
         const char *slotCar = (const char *)g_slotCars[rv->slot].car;
-        seg[1].v = _mm_add_ps(rv->pos.v, (rv->dirB * (*(const float *)(slotCar + 0x1164) * 0.1f)).v);
+        seg[1].v = _mm_add_ps(pos->v,(rv->dirB * (*(const float *)(slotCar + 0x1164) * 0.1f)).v);
         seg[0].y += 5.0f;
         seg[1].y += 15.0f;
         SQueryHit hit;
@@ -89,7 +90,7 @@ void CProximityAudio::Update()
                 continue;
             if (g_worldTime > m_nextTime && m_lastTime == 0.0f) {
                 CVec4 p;
-                p = rv->pos;
+                p = *pos;
                 p += rv->dirA * 10.0f;
                 PlaySound(p, 1.0f, ((const float *)((char *)&g_vehicleAudioMgr + 0x1F0))[i] + 1.0f);
                 m_nextTime = g_worldTime + 0.5f;
@@ -98,7 +99,7 @@ void CProximityAudio::Update()
         } else {
             if (m_lastTime != 0.0f && g_worldTime - m_lastTime > 0.5f) {
                 CVec4 p;
-                p = rv->pos;
+                p = *pos;
                 p += rv->dirA * 10.0f;
                 PlaySound(p, 1.0f, *(const float *)((char *)&g_vehicleAudioMgr + 0x1F0) + 1.0f);
             }

@@ -110,10 +110,9 @@ extern int g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x004
 // machine at +0x140; the file is relocated in place: FixupPointers runs on the loaded block).
 // Returns true when the state is settled.
 #pragma inline_depth(0)
-// FUNCTION: 0x001888f0 (NONMATCHING state machine, calls, strings and table layout match; differs in ESI/EDI homes in state 3 (game: EDI=0 constant, ESI=&this[0x80]; mine swapped) and in stack-slot layout (game overlays the operator- temp with path[], mine puts path 0x10 higher); tried: path size 0x100/0xF0, named dir local, GetTrackPath in each arm, f10|f0c order; esc425 225 -> 173: under inline_depth(0) the game calls operator- 0x11570 but copies with an inline movaps, i.e. `dir->v = (-*dir).v;` and `->v = ->v` in the m_entries loop (ours called the out-of-line operator= and kept the loop counter on the stack); left: the SetFlareTextures arm is placed after the return in the game (jumps back to the shared m_134 tail), frame 0x118 vs ours 0x108; tried after the fix: path[0x100] (174), negated && condition (175), goto into the m_13C=false arm (175))
+// FUNCTION: 0x001888f0 (NONMATCHING esc509 173 -> 86: `else if (m_A4 == 0)` as its own arm (the game's flare arm then lands after the return, jumping back to the shared tail) and path[0x100] scoped to case 2; left: the g_sunTex stores interleave with the track id loads in the game, ESI/EDI swapped in state 3, the m_entries copy loop addresses the vectors off the int pointer (eax-0x24) where ours keeps a second pointer, frame 0x118 vs 0x108; older: state machine, calls, strings and table layout match; differs in ESI/EDI homes in state 3 (game: EDI=0 constant, ESI=&this[0x80]; mine swapped) and in stack-slot layout (game overlays the operator- temp with path[], mine puts path 0x10 higher); tried: path size 0x100/0xF0, named dir local, GetTrackPath in each arm, f10|f0c order; esc425 225 -> 173: under inline_depth(0) the game calls operator- 0x11570 but copies with an inline movaps, i.e. `dir->v = (-*dir).v;` and `->v = ->v` in the m_entries loop (ours called the out-of-line operator= and kept the loop counter on the stack); left: the SetFlareTextures arm is placed after the return in the game (jumps back to the shared m_134 tail), frame 0x118 vs ours 0x108; tried after the fix: path[0x100] (174), negated && condition (175), goto into the m_13C=false arm (175))
 bool CEnvironment::LoadStep()
 {
-    char path[0xF0];
     switch ((*(int *)((char *)this + 0x140))) {
     case 1:
     case 0x18:
@@ -123,6 +122,7 @@ bool CEnvironment::LoadStep()
         (*(int *)((char *)this + 0x140)) = 2;
         return false;
     case 2: {
+        char path[0x100];
         int buffer = g_statusTable.TryLock(4, 0);
         (*(int *)((char *)this + 0x148)) = buffer;
         if (!buffer)
@@ -156,7 +156,9 @@ bool CEnvironment::LoadStep()
         {
             CgsID track = *(CgsID *)&g_raceState.f0c;
             if (track == 0xC4BDA62031BD4000ui64 || track == 0xC4BDA62031E45000ui64 ||
-                track == 0x67E63A1B0EBD4000ui64 || track == 0x67E63A1B0EE45000ui64 || m_A4 == 0) {
+                track == 0x67E63A1B0EBD4000ui64 || track == 0x67E63A1B0EE45000ui64) {
+                m_13C = false;
+            } else if (m_A4 == 0) {
                 m_13C = false;
             } else {
                 SetFlareTextures(g_hudTextures->Find("sunblob"), m_A4, (void *)m_9C);

@@ -13619,3 +13619,45 @@ Re-attack of nine 131-144 functions (gameplay first). 0x159060 MATCH, 0x1CC910 1
   src/vehicle/C_vt_003B1108.cpp, so a shared real-body header is the next step), 0x10A490, 0x15A030,
   0x14FB0, 0xD3060, 0xCD5E0.
 
+## esc509: induction bases, arm placement, and stand-in `this` homes (scores 145-173)
+
+Nine functions re-attacked; five improved, none matched, no MATCH lost (per-TU progress.py comparison).
+
+- **Reference locals hide index folding (0x116E30 DrawCollisionTris, 145 -> 119).** The game addresses the
+  pending triangle as `lea ebx,[edx+edx*2+0xc]; shl ebx,2` = `(3t+4)*12`: `CDebugTriList::v` sits at +0x30 of
+  CDebugDisplay::tris, i.e. 4 points, and VC folds it into the index. `CDebugTriList &list = tris[slot];
+  &list.v[t*3+j]` gives `slot*0xd84 + this + 0x30` as a separate base. Write `&tris[slot].v[t*3+j]` directly.
+- **Invariant stores after the loop guard (0x116E30, 119 -> 96).** The game stores colour.g/a = 1.0 after the
+  `jbe` guard of the outer loop. A `for` loop with the stores before it gives them ahead of the guard, stores
+  inside the loop stay inside (156), a `for` under `if (numTriCars != 0)` 160, `if (n != 0) { do..while }` 98
+  (je instead of jbe), `if (i < n) { stores; do { .. } while (i < n); }` 96. Left: the game spills the
+  first inner loop's k to [esp+0x2c] (all slots 4 higher); k declared once per car: no change.
+- **A named field pointer becomes the induction base (0x155FD0 CProximityAudio::Update, 170 -> 102).**
+  The game walks the racer pool on `edi = racer+0x40` (the WorldSectionAt argument) with the car at
+  `[edi+0x2400]` and the active byte at `[edi+0x11ae]`. Ours based it on the car field (first access).
+  `const CVec4 *pos = &rv->pos;` used for WorldSectionAt, both ray adds and both PlaySound copies moves
+  the base to the position (conv unchanged). A racer pointer walked with `rv += stride`: 169; pos as the
+  primary pointer with rv derived from it: 170.
+- **A `||` arm placed after the return (0x1888F0 CEnvironment::LoadStep, 173 -> 86).** The game tests
+  four track ids then `m_A4`, and its `jne` jumps to the SetFlareTextures arm placed after the function's
+  `ret`. Splitting `|| m_A4 == 0` into `else if (m_A4 == 0) m_13C = false;` gives the same layout (89);
+  path[0x100] scoped to the case-2 block 88 -> 86 in the full TU. Negating the whole condition (175) and a
+  goto (175) had not done it.
+- **Switch layout from a `sub/je/dec/jne` chain (0x69210 C_vt_003AC1F4::OnMessage, 145 -> 90).** `if
+  (m_mode == 0) .. if (m_mode != 1) return;` gives `test/jne`; `switch (m_mode) { case 0: ..; case 1: ..;
+  default: return; }` gives the game's `sub eax,ebx; je; dec eax; jne`. The game's OpenDetail arm (b == 0)
+  sits after the b == 3 path: write `if (b != 0) { .. } OpenDetail(..)`. Left: the game's `and esp,-8;
+  push ecx` frame with a `this` spill. The W4A stand-ins in harness/frontend/flow/w4a_align.h no longer
+  bring it: their CVec2 frames are plain EBP frames with no `and esp`. Calling OnMessage through a
+  `CState *volatile` and adding W4A_NEEDS_ALIGNED() to HarnessEntry changed nothing (both reverted).
+- **Stand-in `this` home (0x2C140 DrawNearTrafficBounds, 155 -> 140).** conv verdict DIFF(regs): the
+  CLine3D::Draw stand-in got `this` in ESI, the game's has EDI (the real 0x14090 uses ESI for a local of its
+  own). The shared vehicle stand-in shape (`for (int k = g_count; k < 3; k++) g_fp();` before the
+  a/b accesses) puts the counter in ESI and `this` in EDI: conv SAME. Left: red's frame slot. All 24 orders of
+  the four outer declarations give 140, so VC's slot order here does not follow declaration order. red
+  declared inside the loop: 176.
+- **No-ops (compiler ties).** 0x1C0BD0: swapping the operands of the two sc products, sc as a ctor
+  (249), `corners[j] * sc` all give exactly 146; the remaining difference is slot assignment of the
+  product temps. 0x19D400: one expression, `+=` twice, three inline helper shapes, C-first order, u/v
+  locals all give 168 or worse (the game numbers B=XMM1, C=XMM2, A=XMM3).
+

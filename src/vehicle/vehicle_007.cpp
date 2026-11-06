@@ -3,24 +3,42 @@
 #include "vehicle/carentity.h"
 #include "assets/skeldebug.h"
 
-// FUNCTION: 0x00116e30  (NONMATCHING: colour g/a stores scheduled before the loop guard; k kept in a register instead of spilled; esc403: score 145; the game reloads 1.0 into XMM0 at the outer loop's back edge (+0x58) and stores g/a after the guard; writing all four colour stores inside the loop keeps them there (156), reverted)
+// FUNCTION: 0x00116e30  (NONMATCHING: k kept in a register in the first inner loop where the game spills it to [esp+0x2c], so every slot sits 4 higher; esc403: score 145; esc509: 96 = the pending triangle indexed straight off tris[slot] (a `CDebugTriList &list` local stopped VC folding v's +0x30 into the index: 145 -> 119) and the g/a stores inside an `if (i < numTriCars)` guard over a do-while (the game stores them after the jbe guard; 119 -> 96); a for loop under an if guard: 160; k declared once per car: no change)
 // Draws the triangles recorded for each car this frame in green, then the pending triangle of the
 // car's own list in white, and clears the list of cars.
 void CDebugDisplay::DrawCollisionTris()
 {
     __declspec(align(16)) CColourF colour;   // really a CVec4 (core/colour.h): MERGE ITEM for CLine3D::Draw
     CLine3D line;
-    colour.g = 1.0f;
-    colour.a = 1.0f;
-    for (unsigned int i = 0; i < numTriCars; i++) {
-        colour.r = 0.0f;
-        colour.b = 0.0f;
-        unsigned int t;
-        for (t = 0; t < tris[i].count; t++) {
+    unsigned int i = 0;
+    if (i < numTriCars) {
+        colour.g = 1.0f;
+        colour.a = 1.0f;
+        do {
+            colour.r = 0.0f;
+            colour.b = 0.0f;
+            unsigned int t;
+            for (t = 0; t < tris[i].count; t++) {
+                unsigned int k = 1;
+                for (int j = 0; j < 3; j++) {
+                    CDebugPoint *p = &tris[i].v[t * 3 + j];
+                    CDebugPoint *q = &tris[i].v[t * 3 + k];
+                    line.a.x = p->x;
+                    line.a.y = p->y;
+                    line.a.z = p->z;
+                    line.b.x = q->x;
+                    line.b.y = q->y;
+                    line.b.z = q->z;
+                    line.Draw(&colour);
+                    k = (k + 1) % 3;
+                }
+            }
+            colour.r = 1.0f;
+            colour.b = 1.0f;
             unsigned int k = 1;
             for (int j = 0; j < 3; j++) {
-                CDebugPoint *p = &tris[i].v[t * 3 + j];
-                CDebugPoint *q = &tris[i].v[t * 3 + k];
+                CDebugPoint *p = &tris[triCars[i]->m_debugSlot].v[t * 3 + j];
+                CDebugPoint *q = &tris[triCars[i]->m_debugSlot].v[t * 3 + k];
                 line.a.x = p->x;
                 line.a.y = p->y;
                 line.a.z = p->z;
@@ -30,23 +48,8 @@ void CDebugDisplay::DrawCollisionTris()
                 line.Draw(&colour);
                 k = (k + 1) % 3;
             }
-        }
-        colour.r = 1.0f;
-        colour.b = 1.0f;
-        unsigned int k = 1;
-        for (int j = 0; j < 3; j++) {
-            CDebugTriList &list = tris[triCars[i]->m_debugSlot];
-            CDebugPoint *p = &list.v[t * 3 + j];
-            CDebugPoint *q = &list.v[t * 3 + k];
-            line.a.x = p->x;
-            line.a.y = p->y;
-            line.a.z = p->z;
-            line.b.x = q->x;
-            line.b.y = q->y;
-            line.b.z = q->z;
-            line.Draw(&colour);
-            k = (k + 1) % 3;
-        }
+            i++;
+        } while (i < numTriCars);
     }
     numTriCars = 0;
 }

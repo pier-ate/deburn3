@@ -9,6 +9,7 @@
 static void (*volatile g_fp)();
 static volatile int g_lineSink;
 static CLine3D *volatile g_linePtr;
+static int g_lineCount;
 
 CRaceState     g_raceState;
 CB3TrafficVehicle g_trafficDrivers[254];
@@ -21,12 +22,12 @@ float          g_nearTrafficMargin = 2.0f;
 void CLine3D::Draw(const CColourF *colour)
 {
     CONV_STACK(colour);
-    g_fp();
     g_lineSink = (int)colour;
-    CVec4 *t = (CVec4 *)g_lineSink;
+    for (int k = g_lineCount; k < 3; k++)   // esc509: a counter live across the calls takes ESI (the real body's own ESI local), leaving EDI to `this` as in the game
+        g_fp();
+    a.x = b.y;
     g_fp();
-    a.x = t->x;
-    b.y = t->y;
+    b.x = a.y;
     g_linePtr = this;       // esc436: the real Draw reads a and b; without the escape LTCG drops the line copies (and p[])
 }
 
