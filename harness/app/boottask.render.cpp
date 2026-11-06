@@ -46,7 +46,8 @@ PIN_FUNC(D3DDevice_SetVertexShaderConstant4);   // esc362 (esc355 rule): unpinne
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_brSink = mode + b + a + size; g_brOp(); }
 PIN_FUNC(RwXbDrawWithState);
 extern "C" RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_brSink = (int)camera; g_brOp(); return camera; }
-extern "C" RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_brSink = (int)camera; g_brOp(); return camera; }
+// esc525: a distinct body (identical ones were folded by ICF: Begin and End were one address in the harness).
+extern "C" RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_brSink = (int)camera + 1; g_brOp(); return camera; }
 PIN_FUNC(RwCameraBeginUpdate);
 PIN_FUNC(RwCameraEndUpdate);
 

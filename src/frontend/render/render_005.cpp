@@ -95,7 +95,9 @@ struct STextSpriteTail
 // (render_004) 814 -> 492, CONV_STACK(tail/font) (the game reads both from [ebp+8]/[ebp+0xc]; ours had font in
 // EDX) -> 415 (DrawTextSpriteCb 706 -> 699 with it); left: the shear product is evaluated size.x/size.y*uScale
 // (game uScale/size.y*size.x; the compiler picks the order whichever way it is written), IV registers and
-// copy-out scheduling; was an MVP draft from the disassembly, mvploop10)
+// copy-out scheduling; was an MVP draft from the disassembly, mvploop10; esc525 415 -> 410: `shear = uScale;
+// shear /= size.y; shear *= size.x;` gives the game's operand order (one expression is reassociated); left: tail
+// and font are re-read from [ebp+8]/[ebp+0xc] in the game, ours keeps tail in ESI)
 // spr=EAX, tail and font on the stack. Returns the number of strip points.
 int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
 {
@@ -105,7 +107,9 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
     CONV_STACK(font);
     const wchar_t *text = tail->text;
     const CFontGlyph *g = font->Find(*text);
-    float shear = tail->uScale / spr->size.y * spr->size.x;
+    float shear = tail->uScale;
+    shear /= spr->size.y;
+    shear *= spr->size.x;
     float baseline = *(float *)((char *)font + 0x10) * spr->size.y + spr->pos.y;
     shear = shear * 0.2f;
     CVec2 ts = font->texSize;

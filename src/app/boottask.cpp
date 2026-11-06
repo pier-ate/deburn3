@@ -550,13 +550,16 @@ void CBootTask::Update()
 #undef BtVecAt
 #undef BtMatAt
 
-// The arrow's element type has an empty out-of-line constructor in the game (0x1A9C40): the local array is
-// built through the vector constructor iterator (0x11000) with that constructor.
-struct SBtArrow : CDebugArrow
+// The line-list vertex has an empty constructor in the game (0x1A9C40, folded): the local array of 120 vertices
+// (20 arrows of 6) is built through the vector constructor iterator (0x11000; size 0x20, count 0x78, 0x1352A).
+struct SBtVertex
 {
-    SBtArrow();
+    float x, y, z;                      // +0x00
+    float nx, ny, nz;                   // +0x0C
+    CRGBA colour;                       // +0x18
+    float pad1C;                        // +0x1C
+    SBtVertex() {}
 };
-__declspec(noinline) SBtArrow::SBtArrow() {}
 
 // esc66 (esc44 wrapper): Render's aligned body would take EBX from CLightVolume::Setup 0x3A740 (BeginFrame ->
 // EntityMgr_Prepare -> RenderStreamDecals -> Setup) in the final link.
@@ -565,7 +568,7 @@ static __forceinline void BtBeginFrame()
     g_world.BeginFrame();
 }
 
-// FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ (NONMATCHING 300 diff lines; first draft from the disassembly, structure and callees in order; the game keeps matrix=EDI/body=ESI (ours swapped), frame 0x1054 (ours 0x1044, 16 bytes of locals missing), RwCameraBeginUpdate call set-up differs; the arrow loops are the inlined body of CPhysicsBody::DrawOverlay's loops 1 and 2 with colours scaled to 255, written after src/physics/physics_003.cpp; tried: SBtArrow with out-of-line ctor for the vector constructor iterator, DrawOverlay/Update/BeginFrame stand-ins in the original conventions)
+// FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ (NONMATCHING 300 diff lines; first draft from the disassembly, structure and callees in order; the game keeps matrix=EDI/body=ESI (ours swapped), frame 0x1054 (ours 0x1044, 16 bytes of locals missing), RwCameraBeginUpdate call set-up differs; the arrow loops are the inlined body of CPhysicsBody::DrawOverlay's loops 1 and 2 with colours scaled to 255, written after src/physics/physics_003.cpp; tried: SBtArrow with out-of-line ctor for the vector constructor iterator, DrawOverlay/Update/BeginFrame stand-ins in the original conventions; esc525 405 -> 281: g_currentView/2 stored before RwCameraBeginUpdate(g_currentView->m_camera) (0x1355D), distinct Begin/End stand-ins (ICF had folded them), the driver's -inlT56 budget keeps the `vector constructor iterator` call (0x135FA) over a 120-vertex array with an empty ctor, SetDebugUntextured __forceinline, each arrow loop splats its own 0.2/0.3 constants (0x137D3). Left: frame 0x1044 vs 0x1054, sign-mask/arrow-pointer schedule, slot numbering)
 // Clears the screen, starts the first racer's camera and, when the task's draw flag (+0x24D) is set, draws the
 // racer's debug overlay: through CPhysicsBody::DrawOverlay in mode 2, else 20 arrows (8 suspension axes + 12
 // wheel axes) drawn as one line list.
@@ -581,9 +584,9 @@ void CBootTask::Render()
     void *owner = racer + 0x90;
     void *model = *(void **)((char *)matrix + 0x40);
     if (*((char *)this + 0x24d)) {
-        RwCameraBeginUpdate(g_viewCamera.m_camera);
         g_currentView = &g_viewCamera;
         g_currentView2 = &g_boostEffectView;
+        RwCameraBeginUpdate(g_currentView->m_camera);
         char *gm = (char *)&g_graphicsManager;
         *(float *)(gm + 0x9a0) = *(float *)((char *)g_currentView->m_camera + 0x68);
         *(float *)(gm + 0x9a4) = *(float *)((char *)g_currentView->m_camera + 0x6c);
@@ -595,10 +598,13 @@ void CBootTask::Render()
         if (*(int *)((char *)this + 0x248) == 2) {
             ((CPhysicsBody *)owner)->DrawOverlay((CPhysicsDebug *)((char *)owner + 0x300), matrix);
         } else {
-            SBtArrow arrows[20];
+            SBtVertex verts[120];
+            CDebugArrow *arrows = (CDebugArrow *)verts;
             CVec4 red, yellow;
             red.x = 255.0f;    red.y = 0.0f;      red.z = 0.0f; red.w = 255.0f;
             yellow.x = 255.0f; yellow.y = 255.0f; yellow.z = 0.0f; yellow.w = 255.0f;
+            // esc525: each loop splats its own head-size constants (the game rebuilds all four at 0x137D3).
+            {
             CVec4 k02a = BtSplat(0.2f);
             CVec4 k03a = BtSplat(0.3f);
             CVec4 k02b = BtSplat(0.2f);
@@ -616,6 +622,12 @@ void CBootTask::Render()
                 h2.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(nr.v, q.v), k02a.v), k03a.v));
                 arrows[i].Set(red, p, d, h1, h2);
             }
+            }
+            {
+            CVec4 k02a = BtSplat(0.2f);
+            CVec4 k03a = BtSplat(0.3f);
+            CVec4 k02b = BtSplat(0.2f);
+            CVec4 k03b = BtSplat(0.3f);
             for (int i = 0; i < 6; i++) {
                 for (int k = 0; k < 2; k++) {
                     int j = i * 2 + k;
@@ -631,6 +643,7 @@ void CBootTask::Render()
                     h2.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(nr.v, m.row[2].v), k02a.v), k03a.v));
                     arrows[8 + j].Set(yellow, m.row[3], d, h1, h2);
                 }
+            }
             }
             BeginDebugDraw();
             SetDebugUntextured();

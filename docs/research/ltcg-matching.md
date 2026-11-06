@@ -14163,3 +14163,37 @@ from the disassembly (1879 -> 1203), and its callers DrawTag 0x18EF10 (20 -> 6) 
   the call: 10 regalloc, EDX/EAX swap at 0x18BFA5), and the redundant `lastLap = false` in the replay arm is too
   (removing it: 60).
 
+## esc525: per-loop constant splats, stores before an opaque call, the iterator needs the inline budget (2026-11-06)
+
+- **A splat block the game repeats before a second loop = each loop has its own constant locals.** CBootTask::Render
+  0x134D0 builds 0.2/0.3 splats (`movss [esp+k],c; lea r,[esp+k]; movss x,[r]; shufps x,x,0`) before the first arrow
+  loop and again at 0x137D3 before the second; one shared set of four `CVec4 k = BtSplat(..)` declared above both
+  loops kept them live in XMM3-6 / stack across the whole block. Two `{ CVec4 k02a = ..; ..; for (..) }` blocks:
+  338 -> 281.
+- **Global stores scheduled before an opaque call that takes a value read from them = source order stores first.**
+  The game's `push [cam]; mov [g_currentView],X; mov [g_currentView2],Y; call RwCameraBeginUpdate` (0x13556..0x13571)
+  is `g_currentView = &g_viewCamera; g_currentView2 = ..; RwCameraBeginUpdate(g_currentView->m_camera);` (the
+  argument is constant-folded to [g_viewCamera+0x58] and hoisted above the stores; the call is opaque, so stores
+  can never move across it). 405 -> 368 with the next item.
+- **ICF fold of two stand-ins with identical bodies** (RwCameraBeginUpdate/EndUpdate in harness/app/boottask.render.cpp
+  both `g_brSink = cam; g_brOp(); return cam;`): both calls went to one address. Give each a distinct body (`+ 1`).
+- **The `vector constructor iterator` (??_H) stays a call only under the game's inline budget.** match_m13 found
+  that LTCG expands ??_H for an empty ctor unless the caller is past the budget; boottask's driver had no
+  `HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"`, so no element type (out-of-line noinline ctor 0xC0 arrow, or a 0x20
+  vertex with `SBtVertex() {}`) produced the 0x135FA call. With the driver flag it appears (size 0x20, count 0x78:
+  the array is 120 vertices, cast to CDebugArrow* for Set). The budget then stopped inlining SetDebugUntextured
+  (game inlines it): `__forceinline` in include/physics/physicsdebug.h (also 0x131F60 913 -> 888).
+  Before chasing a missing ??_H call, check the driver has the inlT56 line.
+- **A store per if/else arm, not a shared value local, when the game re-reads the member after a call.**
+  0x170B30: `dir = cond ? TransformPoint(..) : m_21b0; m_19c0 = dir;` kept dir in a stack slot and reused it after
+  Normalise; the game stores in each arm (tail-merged `movaps [ebx+0x19c0],xmm0`, 0x170C9F) and re-reads m_19c0
+  at 0x170CCA. `__m128 dir` changed nothing; `v->m_19c0.v = ..` in each arm: 396 -> 389.
+- **Real callee body over a stand-in whose `this` register differs** (conv verdict DIFF on SideFlags 0x173E40:
+  game EAX, the esc362 stand-in ECX): the matching ai_016 body (with AILaneRight2/3 and its inline_depth(0) block)
+  copied into harness/ai/C_vt_003B1204.road.cpp gives conv SAME (397 -> 396; small, but the verdict now says "work
+  on the code").
+- `x / y * z` as one float expression was emitted as `z / y * x` order (0xF86A0's shear); compound statements
+  `s = u; s /= y; s *= x;` keep the game's operand order (415 -> 410).
+- Negative: 0x459C0 `float ten = 10.0f; _mm_load1_ps(&ten)` reproduces the game's memory splat of 10.0 but costs
+  419 -> 423 (frame 0x98 -> 0xA8; the game's is 0xC8); 0x170B30 `CVec4 &prev = v->m_19d0` 389 -> 426.
+

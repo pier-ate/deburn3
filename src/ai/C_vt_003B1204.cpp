@@ -263,7 +263,7 @@ struct CAIDriverMoveView
 void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the matrix in ESI)
 
 #pragma inline_depth(0)
-// FUNCTION: 0x00170b30 (NONMATCHING structure/ops follow the disassembly, this=ECX/EBX and the matrix pointer in ESI-or-EDI, esc31: CMatrix::Rotation (0x11900) now gets the game convention (axis=EAX, pushed slot) from the driver's /d2:"-inlT56 -inlfcsw20", but the frame stays 0xC4 vs the game's 0xA4 (body-level: the opening loads/order differ too); also p0/p1 homes (game: p0 in EDI, p1 spilled, matrix pointer ESI; ours ESI/EDI swapped) and the TransformPoint arg copies; tried: table local vs reloaded g_pickupState[4] (reload is right), unsigned vs ushort p0/p1/node, matrix reference hoisted to the top, rot = Rotation vs const-ref row copy, extra variable-axis Rotation caller in the harness; permuter candidate; esc182: the Rotation result read through a pointer to the temporary gives the game's [eax] read, 475 -> 454)
+// FUNCTION: 0x00170b30 (NONMATCHING structure/ops follow the disassembly, this=ECX/EBX and the matrix pointer in ESI-or-EDI, esc31: CMatrix::Rotation (0x11900) now gets the game convention (axis=EAX, pushed slot) from the driver's /d2:"-inlT56 -inlfcsw20", but the frame stays 0xC4 vs the game's 0xA4 (body-level: the opening loads/order differ too); also p0/p1 homes (game: p0 in EDI, p1 spilled, matrix pointer ESI; ours ESI/EDI swapped) and the TransformPoint arg copies; tried: table local vs reloaded g_pickupState[4] (reload is right), unsigned vs ushort p0/p1/node, matrix reference hoisted to the top, rot = Rotation vs const-ref row copy, extra variable-axis Rotation caller in the harness; permuter candidate; esc182: the Rotation result read through a pointer to the temporary gives the game's [eax] read, 475 -> 454; esc525 397 -> 386: SideFlags 0x173E40 real body in the harness (this EAX, conv SAME), each arm stores m_19c0 itself (no `dir` local: the game re-reads m_19c0 after Normalise, 0x170CCA), p0 declared before p1 (p1 spilled, p0 in EDI). Left: frame 0xB4 vs 0xA4, node loaded `xor eax,eax; mov ax,..` and read back as a word in the flag arms, and ours cross-jumps the two flag arms' dot product (the game keeps both copies, 0x170F07/0x170FEC); tried: `CVec4 &prev = v->m_19d0` (426), `__m128 dir` (no change))
 // Slot 9 of the driver/model vtables (called through the vtable only): re-aims the model matrix along the road
 // (the previous direction turned towards the wanted one by at most the tuning angle), re-bases the position on
 // the road lane edges and writes the matrix to the car.
@@ -274,10 +274,9 @@ void CB3AICar::Func_170B30()
     CRoadSeg *seg = v->m_seg;
     unsigned node = v->m_node;
     const unsigned short *pts = (const unsigned short *)seg->m_track->m_points + node * 2;
-    unsigned p1 = pts[2];
     unsigned p0 = pts[0];
+    unsigned p1 = pts[2];
     v->m_19d0.v = v->m_19c0.v;
-    CVec4 dir;
     if (!((v->m_19d0.x == 0.0f && v->m_19d0.y == 0.0f && v->m_19d0.z == 0.0f)
           || !(AngleBetween(&v->m_21b0, &v->m_19d0) > g_aiTuning.m_maxDesDirAngleChangeOOR))) {
         float side;
@@ -293,11 +292,10 @@ void CB3AICar::Func_170B30()
             rot.row[2].v = t->row[2].v;
             rot.row[3].v = t->row[3].v;
         }
-        dir.v = TransformPoint(rot, v->m_19d0).v;
+        v->m_19c0.v = TransformPoint(rot, v->m_19d0).v;
     } else {
-        dir.v = v->m_21b0.v;
+        v->m_19c0.v = v->m_21b0.v;
     }
-    v->m_19c0.v = dir.v;
     CVec4 d;
     V4_SUB(d, ((const CVec4 *)g_pickupState[4])[p1], ((const CVec4 *)g_pickupState[4])[p0]);
     d.Normalise();

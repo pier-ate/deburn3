@@ -87,24 +87,100 @@ CRoadSeg *CRoadSeg::FollowLink(unsigned short *node, int link)
     return 0;
 }
 
-// 0x173E40: this=EAX, three stack args, ret 0xC; aligned frame.
+// esc525: the real bodies of 0x1744F0 / 0x174580 / 0x173E40 (copied from src/ai/ai_016.cpp, all MATCH there).
+bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out)
+{
+    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    if (a == b) {
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v,
+                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v);
+        __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+        __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+        out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+        return false;
+    }
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[a].v, ((const CVec4 *)g_pickupState[4])[b].v);
+    __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    return true;
+}
+
+bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
+{
+    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    if (a == b) {
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v,
+                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v);
+        __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+        __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+        out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+        return false;
+    }
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[b].v, ((const CVec4 *)g_pickupState[4])[a].v);
+    __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    return true;
+}
+
+#define SIDE_DOT(r, a, b, n) { \
+    __m128 sq_ = _mm_mul_ps(_mm_sub_ps((a)->v, (b).v), (n).v); \
+    __m128 yzwx_ = _mm_shuffle_ps(sq_, sq_, 0x39); \
+    __m128 sum_ = _mm_add_ss(sq_, yzwx_); \
+    __m128 zwxy_ = _mm_shuffle_ps(yzwx_, yzwx_, 0x39); \
+    sum_ = _mm_add_ss(sum_, zwxy_); \
+    _mm_store_ss(&(r), sum_); }
+
+// 0x173E40: this=EAX, three stack args, ret 0xC; aligned frame. (esc362's stand-in kept this in ECX.)
+#pragma inline_depth(0)
 unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 {
-    // esc362: the game's opening (the link row read through this at entry, an aligned CVec4 local whose address
-    // escapes, a call, then pos/thr read); the old one-sum form had this on the stack (ret 0x10).
-    CONV_STACK(pos); CONV_STACK(node); CONV_STACK(thr);
-    CVec4 v;
-    CAILaneLink l = m_links->m_links[node];
-    v.x = (float)l.m_a;
-    v.y = (float)l.m_b;
-    v.z = 0.0f;
-    v.w = 0.0f;
-    g_vRoad = &v;
-    g_fpRoad();
-    if (v.x * pos->x > thr)
-        return 1;
-    return g_sinkRoad;      // `return m_00` (this live across the call): still ECX, 0x170B30 397 -> 437
+    CONV_STACK(node);
+    const CAILaneLink *l = m_links->m_links + node;
+    unsigned flags = 0;
+    unsigned short b0 = l[0].m_b;
+    unsigned short a1 = l[1].m_a;
+    CVec4 right;
+    if (AILaneRight2((unsigned short)(node + 1), this, &right)) {
+        right.Normalise();
+        float d;
+        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[a1], right)
+        if (d > thr)
+            flags = 4;
+    }
+    if (Right0(node, &right)) {
+        right.Normalise();
+        float d;
+        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[a1], right)
+        if (d > thr)
+            flags |= 1;
+    }
+    if (Right1(node, &right)) {
+        right.Normalise();
+        float d;
+        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[b0], right)
+        if (d > thr)
+            flags |= 2;
+    }
+    if (AILaneRight3(node, this, &right)) {
+        right.Normalise();
+        float d;
+        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[b0], right)
+        if (d > thr)
+            flags |= 8;
+    }
+    return flags;
 }
+#pragma inline_depth()
 
 // 0x1756E0: seg=EDX, idx and ctx on the stack, ret 8.
 CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx)

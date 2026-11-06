@@ -49,7 +49,8 @@ extern unsigned char g_debugTextured;   // 0x004A1D2A (placeholder name; shadow.
 
 // The untextured branch of SetDebugTexture, inlined at its call sites: stage 0 unbound and both
 // stage-0 ops SELECTARG1 (diffuse). MERGE ITEM: belongs with SetDebugTexture in the render headers.
-inline void SetDebugUntextured()
+// esc525: __forceinline: CBootTask::Render (0x134D0) inlines it at 0x1352A even past the game's -inlT56 budget.
+__forceinline void SetDebugUntextured()
 {
     g_rwXbStageTexture[0] = NULL;
     RwXbSetStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);

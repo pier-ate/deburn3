@@ -1,5 +1,7 @@
 // Harness driver for src/app/boottask.cpp: the boot task's Reset/Stop through its vtable (the
 // task base pointer) and the online pad reads.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+// (esc525: the game's inline budget; without it LTCG expands Render's `vector constructor iterator` call 0x135FA.)
 #include "game/input.h"
 #include "core/rdataconst.h"
 extern const float g_k3A7950 = 20.0f;
