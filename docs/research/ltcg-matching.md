@@ -13946,6 +13946,36 @@ symcalls.py: what a symbol calls in every existing harness build; memlab*.cpp: t
   the forwarded-store signature; left alone. CMatrix::Rotation 0x11900 and CRGBA::Set 0x11F10 rows are themselves
   COMDAT copies (src/core/vec4.cpp holds only HEADER_INLINE markers), not real bodies.
 
+## esc520: a callee-saved register taken by the wrong value is often a source-shape cause (2026-11-06)
+
+Report build/reports/esc520.txt. Three NONMATCHING functions whose notes blamed "register allocation" moved once
+the body's own shape was fixed; none needed a harness change.
+
+- **A short inner loop the game strength-reduces into pointers + a countdown** (`lea esi,[edx+8]; mov edi,2; ...
+  add edx,4; inc esi; dec edi; jne`) where ours indexes `[esi+ecx+8]` / `[esi+ecx*4]`: the index is a narrow type.
+  CSkinData::Skin 0x156AB0's `for (int k = 0; k < 2; k++)` over `sw.weight[k]` / `sw.bone[k]` -> `unsigned char k`:
+  the two walked pointers and the countdown take ESI/EDX/EDI, so the outer `unsigned char i` spills to a stack byte
+  (the game's `[esp+0x17]`) and `this` gets EBX: conv DIFF(regs) EDI -> SAME, 326 -> 285. An aligned (`CVec4`)
+  object in the driver did nothing here: the game's EBX is direct, not re-homed (R7d), so read the body first.
+- **CVec2 positions the game copies into a slot and then updates there** (`mov eax,[g]; mov ecx,[g+4]; mov
+  [esp+N],eax; movss xmm,[esp+N]; ...; movss [esp+N],xmm; mov eax,[esp+N]; mov [dst],eax`): `CVec2 p = s_pos;
+  p += move;` / `p -= move;` (in place), not `CVec2 p = s_pos - move` or a named `top`/`topAt` pair.
+  CLetterboxWidget::UpdateTransition 0x50F60 231 -> 132: the extra temporaries had also cost the callee-saved
+  register, so fadeIn (EBX in the game) was re-read from its stack slot and the view pointer held EBX; with the
+  in-place forms the game's EBX = fadeIn / spilled view returned with no change to those lines. `p = p - move`
+  (operator- assigned back) was 165.
+- **A countdown loop with `dec` at the top and `test r,r; jne` at the bottom** (entry value known non-zero, no
+  pre-test) = `int i = N; while (i--) { .. a[i] .. }`, not `for (i = N - 1; i >= 0; i--)` (that gives `jge`):
+  UpdateRaceTimeView 0x521F0 (with the flattened `if (state < busy || ..) {..} if (state == 4) state = 0;` and a
+  64-bit CgsID read as one field `*(CgsID *)&g_raceState.f0c`, pushed hi/lo with no shift/or) 266 -> 191; the
+  function's entry up to +0x101 now agrees.
+- **Behaviour fix:** 0x521F0 stores the racer's marks POINTER into widget+0xD4 (`mov eax,[ecx+0x7c]; mov
+  [ebx+0xd4],eax`); the draft stored `*marks`. CTimeWidget::Update 0x51FE0 compares +0xD4 with racer+0x7C, so the
+  draft's value never matched and the widget re-drew every frame.
+- Tried without effect: DrawGlobeQuads 0xF59B0's push as `(int)g_globeMesh + 0x19230` instead of
+  `g_globeMesh->quad` (269 both: ours still CSEs `lea ebx,[mesh+0x19230]`); a local `bool show = fadeIn` copy in
+  0x50F60 (231 both, as esc428 found).
+
 ## esc519: spillscan rows applied; where the COMDAT form helps and where it can't (2026-11-06)
 
 Report build/reports/esc519.txt; scratch build/agent_esc519/ (spill2.tsv = `spillscan.py --min 2`, spill1.tsv =

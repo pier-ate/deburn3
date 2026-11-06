@@ -2,7 +2,7 @@
 #include "assets/skin.h"
 #include "core/conv.h"
 
-// FUNCTION: 0x00156ab0  (NONMATCHING esc439 353 -> 326: the driver had out/bones swapped (the game pushes 0x5A8120 as out, the first stack param; conv now this-register only, EDI vs the game's EBX), `m.row[r] += b.row[r] * w` with the bone copied through one reference, CONV_EXPOSE(m) (the game stores the blend rows after each bone); left: the game copies the bone rows into XMM1-4 (ours spills b to the stack), keeps zero and a hoisted &m in stack slots ([esp+0x80], [esp+0x2c]) and i in a stack byte, frame 0xD8 vs 0xF8; tried: zero/m/pm hoisted before the loop (328), + CONV_EXPOSE(pm) (337), CONV_STACK(bones) (bones then went to the stack and this too, 352), indexing bones per row (333, but bones took EBX))
+// FUNCTION: 0x00156ab0  (NONMATCHING esc439 353 -> 326: the driver had out/bones swapped (the game pushes 0x5A8120 as out, the first stack param; conv now this-register only, EDI vs the game's EBX), `m.row[r] += b.row[r] * w` with the bone copied through one reference, CONV_EXPOSE(m) (the game stores the blend rows after each bone); left: the game copies the bone rows into XMM1-4 (ours spills b to the stack), keeps zero and a hoisted &m in stack slots ([esp+0x80], [esp+0x2c]) and i in a stack byte, frame 0xD8 vs 0xF8; tried: zero/m/pm hoisted before the loop (328), + CONV_EXPOSE(pm) (337), CONV_STACK(bones) (bones then went to the stack and this too, 352), indexing bones per row (333, but bones took EBX); esc520 326 -> 285, conv SAME: the bone loop index is an `unsigned char` (the game strength-reduces it into two pointers + a countdown in ESI/EDX/EDI, so i spills to a stack byte and `this` gets EBX); left: the game keeps the bone rows in XMM1-4 and reads m.row[1..3] from memory (ours keeps m in XMM and spills b), &m hoisted to [esp+0x2c]; dropping CONV_EXPOSE(m): 308)
 // Each point is moved by the weighted sum of two bone matrices; whatever weight is left over
 // goes to the identity (the point stays in model space).
 bool CSkinData::Skin(CVec4 *out, const CMatrix *bones)
@@ -27,7 +27,7 @@ bool CSkinData::Skin(CVec4 *out, const CMatrix *bones)
         m.row[2].v = zero.v;
         m.row[3].v = zero.v;
         float total = 0.0f;
-        for (int k = 0; k < 2; k++) {
+        for (unsigned char k = 0; k < 2; k++) {
             float w = sw.weight[k];
             CMatrix b;
             const CMatrix &bm = bones[sw.bone[k]];

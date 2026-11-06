@@ -184,17 +184,18 @@ struct SRaceTimeView
 extern float g_hudSmall;                // 0x0054F898
 extern float g_hudHeight;               // 0x0054F8D8
 
-// FUNCTION: 0x000521f0 (NONMATCHING best-effort reconstruction: the control flow (countdown mark search, sound cue, best-time lookup, time formatting, text/icon set-up) follows the original, but the argument slots of the two SetText calls and the SetImage call are approximated; compiles and links, harness differs; tried: one draft only)
+// FUNCTION: 0x000521f0 (NONMATCHING best-effort reconstruction: the control flow (countdown mark search, sound cue, best-time lookup, time formatting, text/icon set-up) follows the original, but the argument slots of the two SetText calls and the SetImage call are approximated; compiles and links, harness differs; tried: one draft only; esc520 266 -> 191: m_d4 stores the marks POINTER (behaviour fix), `int i = 3; while (i--)` mark loop, busy test flattened to `if (state < busy || ..) {..} if (state == 4) state = 0;`, the CgsID read as one 64-bit field, FormatRaceTime's tmp2 form; entry to +0x101 matches. Left: frame 0x74 vs 0x54 (the SetText/SetImage locals share slots in the game), the lap sum order (source order of the final add made no difference), `pos.x - 2.0f` for x: 208)
 // Refreshes the time widget: plays the countdown cues as the shown time passes its marks and
 // formats the best time next to the label (a clock icon when no time is shown).
 void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
 {
     SRaceTimeRacer *r = w->racer;
-    w->m_d4 = *(int *)r->marks;
+    w->m_d4 = (int)r->marks;            // the marks pointer itself (Update 0x51FE0 compares it with racer+0x7C)
     int state = 2;
     if (r->marks && w->shown != NO_TIME) {
         state = r->mode;
-        for (int i = 2; i >= 0; i--) {
+        int i = 3;
+        while (i--) {
             if (r->marks[i] >= w->shown && (i > state || state == 4)) {
                 w->markValue = ((int *)r->marks)[i];
                 state = i;
@@ -203,14 +204,12 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
             }
         }
         int *busy = (int *)((char *)&g_sfx + 0x74);
-        if (state >= *busy || (state == 4 && *busy == 0)) {
-            if (state < *busy || (state == 4 && *busy == 0)) {
-                *busy = state;
-                g_sfx.Play(g_sfx.m_channelA, 0x5370d087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
-                if (state == 4)
-                    state = 0;
-            }
+        if (state < *busy || (state == 4 && *busy == 0)) {
+            *busy = state;
+            g_sfx.Play(g_sfx.m_channelA, 0x5370d087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
         }
+        if (state == 4)
+            state = 0;
     }
     r = w->racer;
     bool showText;
@@ -220,17 +219,18 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
         showText = false;
     } else {
         float best = NO_TIME;
-        CgsID id = ((unsigned __int64)(unsigned)g_raceState.f10 << 32) | (unsigned)g_raceState.f0c;
-        char *rec = (char *)&g_progress + FindTrackIndex(id) * 0x230;
+        // f0c/f10 are the track's CgsID, read as one 64-bit value (pushed hi, lo).
+        char *rec = (char *)&g_progress + FindTrackIndex(*(CgsID *)&g_raceState.f0c) * 0x230;
         if (rec)
             best = *(float *)(rec + 0x18);
         float lap = r->best;
         if (lap != NO_TIME && lap != 0.0f) {
-            int   mins = (int)(lap * (1.0f / 60.0f));
-            float rest = lap - (float)mins * 60.0f;
+            // FormatRaceTime's form (0x51FE0): the copy un-CSEs the second (int)(lap / 60).
+            float tmp2 = lap;
+            float rest = lap - ((int)(lap * (1.0f / 60.0f)) * 60.0f);
             int   secs = (int)rest;
             int   cs = (int)((rest - (float)secs) * g_k3A2928) % 100;
-            lap = (float)cs * 0.01f + ((float)((int)(lap * (1.0f / 60.0f))) * 60.0f + (float)secs);
+            lap = (float)((int)(tmp2 * (1.0f / 60.0f))) * 60.0f + (float)secs + (float)cs * 0.01f;
         }
         time = MinF(lap, best);
         showText = true;

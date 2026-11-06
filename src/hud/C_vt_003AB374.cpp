@@ -130,7 +130,7 @@ void CLetterboxWidget::Rebuild(int mode)
     view->pools[pool].flags = 1;
 }
 
-// FUNCTION: 0x00050f60  (NONMATCHING: register allocation; the game keeps fadeIn in EBX and spills the view pointer, here the view takes EBX and fadeIn is reloaded; tried: scalar vs CVec2-temporary maths, local copy of fadeIn, lazy view; esc428 261 -> 251: m_prompt read at every use (the game reloads [edi+0x34] for the colour store), pos stored after the colour is built; pool declared before view: no change; esc441: 231 with g_feTexture464658 escaped in the driver)
+// FUNCTION: 0x00050f60  (NONMATCHING: register allocation; the game keeps fadeIn in EBX and spills the view pointer, here the view takes EBX and fadeIn is reloaded; tried: scalar vs CVec2-temporary maths, local copy of fadeIn, lazy view; esc428 261 -> 251: m_prompt read at every use (the game reloads [edi+0x34] for the colour store), pos stored after the colour is built; pool declared before view: no change; esc441: 231 with g_feTexture464658 escaped in the driver; esc520 231 -> 132: the bar positions as in-place `pos = s_xPos; pos -= / += move` (fadeIn now in EBX, view spilled, as the game); left: the game computes slide before topSize.y*t and finishes both top components before storing (named topAt = top - move: 165; CVec2(0,h)*t: 190))
 void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     CHudView *view = &m_owner->players[m_player].view;
@@ -144,15 +144,14 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
         t = 1.0f - t;
 
     float slide = t * 0.0f;
-    CVec2 top = s_topPos;
-    CVec2 topMove(slide, s_topSize.y * t);
-    CVec2 topAt = top - topMove;
+    CVec2 topAt = s_topPos;
+    topAt -= CVec2(slide, s_topSize.y * t);
     m_topBar->pos = topAt;
     m_topLine->pos = CVec2(s_topPos.x, topAt.y + s_topSize.y);
 
-    CVec2 bottom = s_bottomPos;
     CVec2 bottomMove(slide, s_bottomSize.y * t);
-    CVec2 bottomAt = bottom + bottomMove;
+    CVec2 bottomAt = s_bottomPos;
+    bottomAt += bottomMove;     // in place: the game stores x before it computes y
     m_bottomBar->pos = bottomAt;
     m_bottomLine->pos = CVec2(s_bottomPos.x, bottomAt.y - 2.0f);
     m_bottomBar->pos = bottomAt + bottomMove;
