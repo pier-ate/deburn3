@@ -54,6 +54,17 @@ static __declspec(noinline) void CallUpdate()
     g_streak->Update(g_pos, dir);
 }
 
+// 0x182072 / 0x18249B / 0x182909: the three game callers build pos in an aligned CVec4 local
+// (`addps; movaps [esp+..]`), which limits AddSegment to two register params (R11): this=EAX, pos=EDX,
+// colour on the stack (esc532).
+static __declspec(noinline) void CallAddSegment()
+{
+    CVec4 p;
+    p.v = _mm_add_ps(g_sp.v, g_sc.v);
+    if (g_streak->AddSegment(p, g_sc, g_sf[0], g_sf[1], g_sf[2], g_sf[3], g_sf[4], g_sf[5], g_flagA, g_flagB))
+        g_sOut++;
+}
+
 // 0x17F949 / 0x17F972: this in EDI, the ring pushed. In its own helper, without the aligned locals of
 // HarnessEntry (an aligned caller re-homes the register `this`).
 static __declspec(noinline) void CallDrawList()
@@ -69,8 +80,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     // 0x17F90F: this pushed, colour=ECX (an owner field), dir=EDX (a local copy).
     CallUpdate();
     // 0x182040: this in EAX, pos in EDX, nine pushes, result tested in AL.
-    if (g_streak->AddSegment(g_sp, g_sc, g_sf[0], g_sf[1], g_sf[2], g_sf[3], g_sf[4], g_sf[5], g_flagA, g_flagB))
-        g_sOut++;
+    CallAddSegment();
     // 0x45E60: `mov esi, flow; mov ecx, 2; call; test al,al`
     if (!g_flows[0].TestFlag(2) && g_flows[0].TestFlag(5))
         g_flowOut = 1;

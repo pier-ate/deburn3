@@ -3367,7 +3367,7 @@ static __forceinline void NormaliseInline(CVec4 *p)
     p->v = _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
 }
 
-// FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ (NONMATCHING esc390 119 -> 65: a `track` local read before the GetSplineIndices call (the game loads seg->track before node; arguments evaluate right to left, so an inline `this` expression is read last); left: c0=EDI/e0=ESI where the game has c0=ESI/e0=EDI (c0/e0 declaration order and member expressions instead of pointer locals are identical), the 1.0 address register (ECX vs EDX), the second cross's load order and the mode-2 arm's m_n2 load placement; earlier notes: all ops, branches, calls and the two arm bodies match; register homes differ: the game keeps c0=ESI/e0=EDI (ours swapped), racer in ECX at entry (ours EAX), and the 1.0 constant address in ECX/EDX; tried: out-of-line Normalise (game expands 4 inline, so NormaliseInline), operator= vs .v vs _mm_store_ps for the cross stores (only the store form reproduces the reload), decl order of e0/c0, car local vs m_racer, local n for node/float; permuter candidate)
+// FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ (NONMATCHING esc532 65 -> 44: mode-2 arm `int n2 = car->m_n2;` before the span call (unsigned short local: 60; int: movzx + cvtsi2ss as the game), c0 read into a CVec4 copy for the second cross (55); left: c0=EDI/e0=ESI swap (p110 copy through a member expression, e0 declared first: no change) and the m_racer load before AISplineEval placed before the p140 push in both arms; esc390 119 -> 65: a `track` local read before the GetSplineIndices call (the game loads seg->track before node; arguments evaluate right to left, so an inline `this` expression is read last); left: c0=EDI/e0=ESI where the game has c0=ESI/e0=EDI (c0/e0 declaration order and member expressions instead of pointer locals are identical), the 1.0 address register (ECX vs EDX), the second cross's load order and the mode-2 arm's m_n2 load placement; earlier notes: all ops, branches, calls and the two arm bodies match; register homes differ: the game keeps c0=ESI/e0=EDI (ours swapped), racer in ECX at entry (ours EAX), and the 1.0 constant address in ECX/EDX; tried: out-of-line Normalise (game expands 4 inline, so NormaliseInline), operator= vs .v vs _mm_store_ps for the cross stores (only the store form reproduces the reload), decl order of e0/c0, car local vs m_racer, local n for node/float; permuter candidate)
 // Builds the six control points through the car's current segment/node (the six nodes from GetSplineIndices)
 // and derives the edge directions m_e0/m_c0 (tangents at the ends of the middle span, normalised), their right
 // vectors m_f0/m_d0 (up x dir) and the extra position m_100. While a diversion is active (car mode 1 or 2) it
@@ -3397,7 +3397,12 @@ void CAISplineBlock::CalculateSplineVectors()
     NormaliseInline(c0);
     _mm_store_ps((float *)f0, Vec4Cross(g_vecUp, *e0).v);
     NormaliseInline(f0);
-    _mm_store_ps((float *)d0, Vec4Cross(g_vecUp, *c0).v);
+    {
+        // c0 read into a register copy first: the game loads it before g_vecUp for this cross (esc532).
+        CVec4 c;
+        c.v = c0->v;
+        _mm_store_ps((float *)d0, Vec4Cross(g_vecUp, c).v);
+    }
     NormaliseInline(d0);
     CSplineVecRacer *car = (CSplineVecRacer *)m_racer;
     if (car->m_1bfc == 0 && car->m_1bf3) {
@@ -3420,7 +3425,8 @@ void CAISplineBlock::CalculateSplineVectors()
             CRoadSeg *seg = car->m_seg;
             unsigned short n = car->m_n1;
             float b = (float)n;
-            float span = RoadSpanBetween(seg, (float)car->m_n2, b);
+            int n2 = car->m_n2;
+            float span = RoadSpanBetween(seg, (float)n2, b);
             float d = seg->Distance(n, &car->m_pos2, 0.0f);
             float inv = 1.0f / span;
             for (int i = 0; i < 6; i++) {

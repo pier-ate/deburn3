@@ -14416,3 +14416,53 @@ Near misses 56-64, ten functions. Four moved; no MATCH. Scores are tryfn scores.
   CDspFilter::Commit 0x152CC0 and Open 0xB9620 (not re-tried: their notes already list the remaining
   forms).
 
+## esc532: R11 in the driver for a "this=EAX" convention note, __m128 copies, int locals for ushort fields (2026-11-06)
+
+Near misses 64-69, ten functions; one MATCH, one improved, the rest documented below.
+
+- **A convention note that blames "LTCG's choice from a caller set we do not reproduce" is often R11.**
+  CStreak::AddSegment 0x35C00 (game regs[eax edx] + 9 stack dwords, ret 0x24; ours regs[eax ecx edx], ret
+  0x20) had been NONMATCHING since its draft. All three game callers (0x182072, 0x18249B, 0x182909) build
+  `pos` in an aligned CVec4 local right before the call (`addps; movaps [esp+..]`), so the callee gets only
+  two register params (this=EAX, pos=EDX) and `colour` goes to the stack. The driver called it from
+  HarnessEntry with globals. Calling it from a `static __declspec(noinline)` helper that writes a CVec4
+  local (`p.v = _mm_add_ps(..)`) gave conv SAME at once (69 -> 61). Check: `convprobe.py xbe 0x<va>
+  --callers 3`; if the call sites show `movaps [esp+..]` of the argument, write the driver helper first.
+- **`CVec4 c = colour;` copies as four dword moves through a GP register; `c.v = colour.v` is one
+  movaps.** AddSegment 61 -> 26 (the instruction counts became equal: 83 -> 77). Then the copy goes where the
+  game's load is: before the pos stores, which are written in x, y, z order (26 -> MATCH; the draft's
+  y, x, z order had been kept for the old convention).
+- **A `(float)field` argument of an unsigned short field that the game loads late with `movzx eax,word`
+  + `cvtsi2ss xmm0,eax` is an `int` local read just before the call.** CalculateSplineVectors 0x178E10,
+  mode-2 arm: `RoadSpanBetween(seg, (float)car->m_n2, b)` has the m_n2 load hoisted above the fild of
+  `n` (65); an `unsigned short n2` local moves it down but loads it as `mov ax,[..]; movzx edx,ax` (60);
+  `int n2 = car->m_n2;` gives the game's `movzx eax,[..]` (44). The mode-1 arm of the same function keeps
+  the inline cast (the game hoists that load), so the two arms were written differently.
+- **A vector the game loads before a global in a cross product (`movaps xmm1,[esi]` then `movaps
+  xmm0,[g_vecUp]`), where the other cross in the same function loads the global first:** read the vector
+  into a named register copy (`CVec4 c; c.v = c0->v; Vec4Cross(g_vecUp, c)`): 0x178E10 60 -> 55.
+
+Not solved (notes for the next agent):
+- SubjectEye 0x162D70 (64): the game re-reads `tbl->m_idx` per key pair and keeps `idx*4` in a register.
+  Calling the real BlendKeys 0x163440 (which the game inlines here through LTCG; it has 5 other call
+  sites) is not inlined in the harness (143); BlendKeysInl a-then-b (79), ProjectOnKeyLine (79) and a
+  byte-offset pointer re-read per pair (74) are all worse than the current b-first form (64). Suspect:
+  LTCG-level inlining of BlendKeys (no CSE of the m_idx load across the two inlined copies); look at
+  the link's inline threshold for that one site.
+- CTrackAudio::Func_150670 0x150670 (66, all stack slots): the game's frame is 0x50 with ONE CSoundParams
+  slot for both paths and the loop counter `i` spilled to the `this` argument slot ([esp+0x64]); ours
+  0x9C with two slots and `i` in the frame. Sibling `{}` blocks, a block around the second, `i` in the
+  for-init, `level_0` moved inside and a local-struct forceinline helper for the SetParams path all left
+  the frame at 0x9C (66). The slot sharing is the open question.
+- CTrafficAxle::Follow 0x19DFD0 (67): the game shares one slot between `rel` (Dot argument) and the tgt
+  copy and loads *target after the Dot call; ours loads it before. A block scope around `rel`, a
+  reference or direct `*target` uses all stay at 67 (Dot 0x13C60 is read-only on both sides: rocallee
+  SAME-RO).
+- DrawFeCellFitB/A 0x1C3750 / 0x1C3A80 (67): the chain is the off/at CVec2 copies. The game holds off.y in
+  ECX across the `pos` load (`mov ecx,[esp+0x14]` .. `mov [esp+0x1c],ecx`), so pivot (`lea [esi+0x30]`)
+  takes EDX and `text` EBX; ours copies off.y at once, pivot takes ECX and text EDX. Using `buf` as the
+  text variable removes the game's `[esp+0x10]` text spill (181); `at` as one expression or declared then
+  assigned is not better (67/83).
+- BoostFlameSide1 0x49AD0 (66): the game computes `x` and its `x > xmin` compare after `origin.x`'s
+  multiply; moving the `x` statement after rate/origin is worse (69-91).
+

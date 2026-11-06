@@ -590,12 +590,10 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
     Dir()[2] = c0[1] = d.y;
 }
 
-// FUNCTION: 0x00035c00 (NONMATCHING: convention; the game has this=EAX, pos=EDX, colour on the stack, the
-// ret 0x24 nine-dword stack; ours this=ECX, pos=EAX, the stack args shift by one dword. tried: plain
-// (77); CONV_STACK_ASM(colour) at the top (73), after the early return (73), no pin (77), ternary vs
-// game list shape (75), time read first (89), colour read directly (139), colour copy first (92);
-// suspect: this as the first scratch register (EAX) is LTCG's choice from a caller set we do not
-// reproduce; best score 73)
+// FUNCTION: 0x00035c00
+// esc532: this=EAX, pos=EDX, colour on the stack (ret 0x24) comes from the callers: all three build pos
+// in an aligned CVec4 local, which limits AddSegment to two register params (R11); the driver calls it
+// from such a helper. The colour copy is one __m128 move made before the pos stores.
 // Adds a segment at the head of one of the streak's rings unless the last one is too recent
 // (`force` skips that check). Called by the car light-trail code (0x182072, 0x18249B, 0x182909).
 bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, float inner,
@@ -609,10 +607,11 @@ bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, f
             return false;
         }
     }
-    seg->pos[1] = pos.y;
+    CVec4 c;
+    c.v = colour.v;                     // esc532: one movaps copy (the game's), not four dword moves
     seg->pos[0] = pos.x;
+    seg->pos[1] = pos.y;
     seg->pos[2] = pos.z;
-    CVec4 c = colour;
     seg->time = segTime;
     c0[0] = c.x;
     c0[1] = c.y;
