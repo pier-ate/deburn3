@@ -15919,3 +15919,47 @@ Report docs/research/batches/esc580.txt; variant files build/agent_esc580/v*.txt
    fall-through `if (0)` and case orders 0/1 swapped are all 16: VC merges the two adjacent identical cases before
    layout regardless of source order; non-adjacent orders 55-96).
 
+## esc581: a neighbouring loop's compare moves a loop tail; escape status is per object, not per function (2026-11-07)
+
+Finishers round on eight frontend near misses (scores 15-18); report docs/research/batches/esc581.txt.
+
+1. **A loop's counter compare changes the schedule of the loop AROUND it.** Func_E9C50 0xE9C50 (RACE RESULTS rows,
+   MATCH_VOLATILE tag index k) had one residue, the outer row loop's tail: the game loads i, k and m_138, then
+   inc/add/cmp and stores i before k; ours loaded k first and folded m_138 into the cmp (18). Nine tail forms
+   (`k += 2`, `++i < n` in the condition, a comma condition, an `ni` local, i before/after k) left 17-18. The
+   permuter (--gen mix, 600 s) reached 8 by rewriting the INNER column loop as `while ((j - 1) < (2 - 1))`; reduced,
+   `for (int j = 0; j - 1 < 1; j++)` (or `j + 1 < 3`) alone gives the game's tail exactly, and the only residue is
+   that compare's own `lea ecx,[edi-1]; cmp ecx,1` (game `cmp edi,2`). Every canonical spelling of the bound gives
+   18: `j <= 1` 22, `j != 2` 21, `2 > j` 18, `unsigned j` 21, a do-while 18, `int j = -1; while (++j < 2)` 18, a
+   `j < 4 / 2` 18; `short`/`char` j 94-98. So the inner compare's form decides scratch-register use at the outer
+   tail (the ECX the compare occupies), not anything in the tail itself. Landed at 8 with a `// matching:` comment;
+   a second permuter run on the 8 form (500 s) found nothing. Take-away: when a loop tail resists every statement
+   order, permute the condition of the loop next to it, and expect the canonical form to be somewhere the
+   optimiser cannot see through (the game's bound was probably not a literal 2 at IL time).
+2. **Escape status is a property of the object for the whole TU.** esc573 found 0xC9F50 MATCHes with g_fe_570868
+   escaped (plus x read mid-AddChild) while the escape costs CFeHelpBox::Setup 0xC9870. Re-measured: with the
+   escape, Setup's residue is exactly two `!o` rows (`movss xmm0,[0x570868]` scheduled between `movss [esp+0xc],xmm0`
+   and `mov ecx,[esp+0xc]`: the esc579 latency-fill skip class), SetHelp 0xCA090 15 -> 18 and Func_CA200 0xCA200
+   stays 17 (its four AddChild variants under escape 18-27). Taking the address inside SetHelp instead
+   (`const float *px = &g_fe_570868`, or a `const CVec2 &` view) changes Setup exactly like the driver escape: there
+   is no per-function escape status to find. The C9F50/CA090/CA200 group shares one residue (parent store between
+   pos and size, `add eax,8` before the colour stores, the 0x570868 load after them); parent position in the inline
+   (three AddChild orders) does not move it. Left at 7/15/17.
+3. **MeasureFeText 0xF67B0, half a lever.** The game multiplies `ts.x` loaded into XMM0 by `ext + sum` built in
+   XMM2 (kern's register); ours builds ext in XMM0 and folds ts.x as a memory operand. Accumulating ext into `sum`
+   (`sum = g->offset.x + g->uvSize.x + sum; .. result = ts.x * sum`) gives the game's tail instruction for
+   instruction but swaps kern/sum between XMM1 and XMM2 for the whole function (16, 14 regalloc rows); kern/sum
+   initialiser forms (ternaries, declaration order, loop sum orders) did not swap them back. `kern` reused as ext 17,
+   by-value CVec2 helpers do not compile (CVec2 is align(8): C2719). Permuter 600 s: 15.
+4. **A named pointer for one store keeps a store group ahead of a call's set-up.** Func_85880 0x85880 (15 since
+   esc117/esc122): the game stores body[1].m_0e/m_10 between the 240.0f XMM1 load and `push ecx; mov eax,ebp; mov
+   esi,widget` of Func_EF170, ours set up all three arguments first. The permuter (--gen mix, dp, 491 s) found 0
+   with several changes; reduced: only `SMenuBody *row1 = &v->m_body[1]; row1->m_10 = 0;` matters (m_0e and m_04
+   stay through `body`; the arm rewrites and a `(0, body)` comma were noise: 8 without the pointer, 8 with them).
+   Same family as esc569/esc571 (punned stores through named pointer locals), here on a plain member store.
+5. **Stalls.** 0x7C060 (per-arm `lea esi,[edi+0x80c]`; the real CFeListPos::Prev in the driver for LTCG to inline
+   gives 98-128: it stays a call; `&& this`, `(l = ..) != 0` in the conditions 106-122; a `CFeListPos &` 21;
+   permuter 600 s); 0x85880 (Func_EF170 call set-up: the game keeps the m_0e/m_10 stores between the XMM1 load and
+   `push ecx`; permuter 600 s); 0x6AAC0 (separate ECX zero for m_sent: a two-int loop and a u64 store 17, an
+   8-byte loop 92 as esc222); 0x1C1060 (register for `next` at four exits; permuter 600 s).
+

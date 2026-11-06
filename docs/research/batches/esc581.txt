@@ -1,0 +1,62 @@
+esc581 - finishers round, frontend scores 15-18 (2026-11-07)
+Opus escalation tier. Scratch: build/agent_esc581/ (gen.py variant composer from *.tpl + *.spec, *v.txt variant
+files, perm_*.log permuter logs, prog_*.log progress runs).
+
+va         | size | result      | attempts | note
+0x00085880 | 574  | MATCH       | permuter 600 s + 7 reduction variants | 15 -> 0: body[1].m_10 stored through a named `SMenuBody *row1 = &v->m_body[1]` (the permuter's other edits were noise)
+0x000E9C50 | 200  | NONMATCHING | permuter 600 s + 500 s, 25 variants | 18 -> 8 (landed): inner bound `j - 1 < 1` gives the game's outer tail; residue = that compare's lea
+0x0007C060 | 426  | NONMATCHING | permuter 600 s, 8 variants | 15: per-arm `lea esi,[edi+0x80c]`; real Prev in the driver 98-128 (stays a call), `&& this` / `(l = ..) != 0` 106-122, `CFeListPos &` 21; stall
+0x000CA090 | 365  | NONMATCHING | 10 variants (2 driver states) | 15: AddChild parent order (3 forms) identical code; with g_fe_570868 escaped 18-27; stall (see item 3)
+0x000CA200 | 410  | NONMATCHING | 1 measurement with escape | 17 (escaped 17); same residue as 0xC9F50/0xCA090; stall
+0x000F67B0 | 301  | NONMATCHING | permuter 600 s, 24 variants | 15: sum-accumulated tail gives the game's tail but swaps kern/sum XMM1/XMM2 (16); stall
+0x001C1060 | 496  | NONMATCHING | permuter 600 s | 15: register for `next` at four exits; not worked by hand (budget)
+0x0006AAC0 | 303  | NONMATCHING | 5 variants | 17: two-int loop / u64 store 17, 8-byte loop forms 92 (as esc222); stall
+
+1 MATCH of 8 assigned (0x85880), 1 landed improvement (0xE9C50 18 -> 8). No MATCH lost: progress.py per touched TU:
+frontend/screens/screens_024 5/6 -> 6/6 (+0x85880), frontend/widgets/C_vt_003AB500 47/61 -> 47/61; tree 3377 -> 3378.
+The two drivers edited for experiments (C_vt_003AB4C0 escape, C_vt_003ABEE4 Prev body) were restored by Edit and show
+no git diff.
+
+Item results
+1. 0x85880 Func_85880: MATCH. The game keeps the m_0e/m_10 stores of body[1] between the 240.0f load and
+   Func_EF170's `push ecx; mov eax,ebp; mov esi,widget`; ours set up the arguments first (esc122: 15 after 10+ forms).
+   Permuter --gen mix found 0 at 491 s with five edits; reduction showed one matters: `SMenuBody *row1 =
+   &v->m_body[1]; row1->m_10 = 0;` (arm rewrites, `m_10 = m_0e = 0`, a `(0, body)` comma: 8 without the pointer).
+2. 0xE9C50 Func_E9C50: 18 -> 8. The permuter's `while ((j - 1) < (2 - 1))` inner loop fixed the outer row tail;
+   reduced to `for (int j = 0; j - 1 < 1; j++)` (`j + 1 < 3` same). Canonical spellings all keep the old tail:
+   `<= 1` 22, `!= 2` 21, `2 > j` 18, unsigned 21, do-while 18, `int j = -1; while (++j < 2)` 18, `4 / 2` 18,
+   short/char 94-98; tail forms without it 17-18 (`k += 2`, `++i < m_138`, comma, `ni` local). 2-D index forms
+   without MATCH_VOLATILE (`(short (*)[2])` view, `0xEC + i*2 + j`) 113 = strength-reduced pointer. Landed with a
+   `// matching:` comment; second permuter run 500 s: 8.
+3. C_vt_003AB4C0 group (0xCA090, 0xCA200; esc573's lead on 0xC9F50 vs 0xC9870): closed negative. With g_fe_570868
+   escaped, CFeHelpBox::Setup 0xC9870's residue is exactly 2 `!o` rows (the global load scheduled between
+   `movss [esp+0xc],xmm0` and `mov ecx,[esp+0xc]`: esc579 skip class), 0xC9F50 8, 0xCA090 18, 0xCA200 17. Taking
+   `&g_fe_570868` inside SetHelp (pointer or `const CVec2 &` view) changes Setup the same way: escape is per object
+   for the whole TU, so there is no per-function escape status. AddChild with the parent store between pos and size
+   (helper/inline expansion, x read at 3 positions): identical code (15) unescaped, 18-27 escaped.
+4. 0xF67B0 MeasureFeText: 15. Game: ts.x loaded into XMM0, multiplied by ext+sum built in XMM2 (kern's register).
+   Tail forms (ts.x *= w, result = ts.x; result *= w, w local, operand orders, early return) all 15 and identical.
+   `sum = g->offset.x + g->uvSize.x + sum; result = ts.x * sum` gives the game's tail but swaps kern/sum between
+   XMM1/XMM2 everywhere (16); initialiser/declaration/loop-sum forms did not swap them back (16-53); kern reused as
+   ext 17; by-value CVec2 helper does not compile (align(8), C2719). Permuter 600 s: 15.
+5. 0x7C060, 0x6AAC0, 0x1C1060: stalls, see the table (0x1C1060 permuter only).
+
+New rules (RULES.md esc581 bullet, ltcg-matching.md "esc581"):
+- A loop's counter compare changes code outside the loop: permute the neighbouring loop's condition when a loop tail
+  resists every statement order (0xE9C50).
+- A store the game keeps ahead of a call's argument set-up: store it through its own named pointer local
+  (0x85880, esc569 family on a plain member).
+- Escape status is per object for the whole TU (closes esc573's lead; 0xC9870 under escape = esc579 class).
+
+Split corrections: none.
+Merge items for header owners: none.
+Proposed config/symbols.csv rows: none.
+
+Files changed
+- src/frontend/screens/screens_024.cpp (0x85880 MATCH + annotation)
+- src/frontend/widgets/C_vt_003AB500.cpp (0xE9C50 18 -> 8 + annotation)
+- docs/RULES.md (esc581 bullet)
+- docs/research/ltcg-matching.md (section "esc581")
+- docs/research/batches/esc581.txt (this report)
+- harness/frontend/widgets/C_vt_003AB4C0.drv.cpp, harness/frontend/screens/C_vt_003ABEE4.drv.cpp: edited for
+  experiments and restored (no diff)

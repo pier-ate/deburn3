@@ -145,7 +145,9 @@ static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
         g_widgetMgr.m_w0B9C.SetItem(row, on, g_fe_572104[type]);
 }
 
-// FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXH@Z (NONMATCHING esc122 tried: the three body[1] stores in each arm (15), a `first` body pointer (74), a widget pointer local (28), `body - 1` (99), EF170 stand-in reading body[1].m_04 (46/80: moves its header to ECX); only the call set-up of Func_EF170: the game stores body[1].m_0e/m_10 before `push ecx; mov eax,ebp; mov esi,widget` and m_04 after; ours sets up all three args first, then the three stores. esc117 fixed the entry (this=EAX copied to EDI, header EBP, a on the stack, ret 4; was this on the stack, 96 -> 15): SetItemEnabled is (item, on), and a is an int; tried for the tail: m_04 stored first (16), g_k398CC0 for the 240.0f literal (15), ALIGN_NEED in the EF170 stand-in (15); suspect: the scheduler's view of the EF170 call sequence (stand-in effects); best score 15)
+// FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXH@Z
+// (esc581: MATCH from permuter --gen mix, reduced to one change: body[1].m_10 stored through a named `row1`
+// pointer local. History: esc122 tried: the three body[1] stores in each arm (15), a `first` body pointer (74), a widget pointer local (28), `body - 1` (99), EF170 stand-in reading body[1].m_04 (46/80: moves its header to ECX); only the call set-up of Func_EF170: the game stores body[1].m_0e/m_10 before `push ecx; mov eax,ebp; mov esi,widget` and m_04 after; ours sets up all three args first, then the three stores. esc117 fixed the entry (this=EAX copied to EDI, header EBP, a on the stack, ret 4; was this on the stack, 96 -> 15): SetItemEnabled is (item, on), and a is an int; tried for the tail: m_04 stored first (16), g_k398CC0 for the 240.0f literal (15), ALIGN_NEED in the EF170 stand-in (15); suspect: the scheduler's view of the EF170 call sequence (stand-in effects); best score 15)
 // Lays out the five rows of the screen, hands them to the options widget and sets each row's value.
 void C_vt_003AC0E0::Func_85880(int a)
 {
@@ -204,7 +206,10 @@ void C_vt_003AC0E0::Func_85880(int a)
         body->kind = 5;
     }
     body->m_0e = 0;
-    body->m_10 = 0;
+    // matching (esc581): the m_10 store through its own pointer to the row keeps the m_0e/m_10 stores ahead
+    // of the Func_EF170 argument set-up, as in the game (through `body`: 15).
+    SMenuBody *row1 = &v->m_body[1];
+    row1->m_10 = 0;
     body->m_04 = 0;
 
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, &v->m_body[0]);

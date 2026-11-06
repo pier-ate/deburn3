@@ -2347,7 +2347,7 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
     *(int *)&spr->m_2C = 0;
 }
 
-// FUNCTION: 0x000e9c50 ?Func_E9C50@@YGXPAVCB3PostEventComponent@@@Z (NONMATCHING loop homes: the game keeps the row IV `i` and a separate tag-index IV (0xEC, += 2) in stack slots with w in EBP and recomputes the tag pointer as lea [w+(k+j)*2] per column; ours strength-reduces the tag pointer (lea edi,[w+0x1d8], add 2) and keeps i in EBP, w reloaded into ECX; bit8 in BL, the call set-up and slot select match; tried: separate k IV, int-cast address form, &array[k+j] form. esc311 33 -> 18: `bit` as unsigned char (the game's `and bl,1` / `test bl,bl`; int gave ESI) and a plain `i++; k = k + 2; } while (i < w->m_138)` tail; left: the tail order (game loads i, k, m_138, then inc/add, cmp, stores i then k; ours does k first: an artefact of the volatile k); tried: i volatile too (56/66), a `more` flag (20), nk before i++ (20); non-volatile k is 113)
+// FUNCTION: 0x000e9c50 ?Func_E9C50@@YGXPAVCB3PostEventComponent@@@Z (NONMATCHING esc581 18 -> 8: the inner bound written `j - 1 < 1` (permuter --gen mix) gives the game's row tail (i, k, m_138 loaded, then inc/add/cmp, i stored before k); left: that compare's own `lea ecx,[edi-1]; cmp ecx,1` (game `cmp edi,2`); every canonical bound (`<= 1` 22, `!= 2` 21, `2 > j`, do-while, pre-increment 18, unsigned 21, short/char 94-98) and tail forms (`k += 2`, `++i < n`, comma, `ni` local 17-18) tried, second permuter 500 s: 8. Earlier: loop homes: the game keeps the row IV `i` and a separate tag-index IV (0xEC, += 2) in stack slots with w in EBP and recomputes the tag pointer as lea [w+(k+j)*2] per column; ours strength-reduces the tag pointer (lea edi,[w+0x1d8], add 2) and keeps i in EBP, w reloaded into ECX; bit8 in BL, the call set-up and slot select match; tried: separate k IV, int-cast address form, &array[k+j] form. esc311 33 -> 18: `bit` as unsigned char (the game's `and bl,1` / `test bl,bl`; int gave ESI) and a plain `i++; k = k + 2; } while (i < w->m_138)` tail; left: the tail order (game loads i, k, m_138, then inc/add, cmp, stores i then k; ours does k first: an artefact of the volatile k); tried: i volatile too (56/66), a `more` flag (20), nk before i++ (20); non-volatile k is 113)
 // Re-lays out the value text of every RACE RESULTS row that has none yet (tag word without 0x400):
 // FeFindRowSprite fills the tag (back to 0x400 once the row has a text), then FeRowUpdateText draws it.
 void __stdcall Func_E9C50(CB3PostEventComponent *w)
@@ -2359,7 +2359,9 @@ void __stdcall Func_E9C50(CB3PostEventComponent *w)
             // pointer per column; without it ours strength-reduces the pointer (113 vs 18).
             MATCH_VOLATILE int k = 0xEC;
             do {
-                for (int j = 0; j < 2; j++) {
+                // matching: `j - 1 < 1` for `j < 2` (esc581): the plain bound leaves the row tail's i/k
+                // loads and stores in another order (18 vs 8); the residue is this compare's lea.
+                for (int j = 0; j - 1 < 1; j++) {
                     short *tag = (short *)w + k + j;
                     if (!(*tag & 0x400)) {
                         unsigned char bit = (unsigned char)((unsigned)(int)*tag >> 8) & 1;
