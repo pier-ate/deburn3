@@ -610,21 +610,26 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
     return j;
 }
 
-// FUNCTION: 0x00109190 (NONMATCHING esc368 10 -> 6: Mat3Mul is an out-pointer API, one named t for both products read back through the returned pointer = the game's shared result slot and frame; left: `lea edi,[esi+0x10]` (Mat3Mul's a) scheduled before the b store (+0x24) in the game, after it here; esc368 tried: 0x121EB0's matching c0/c1/row2 copies over the CVehicleTensor pointer (8), over m_local.row (37: everything through edi), b via a CVec4* row pointer (4 but the following stores use edi), b through tmp8 (9), a CMat3 *loc for b and the Mat3Mul argument (6/8); esc280: 14 -> 10 by making Mat3Transpose a COMDAT (inline noinline: the re-lea after it now matches); left: the game shares one hidden result slot (esp+0x70) for both Mat3Mul calls (ours: a second 0x30 slot, frame 0xc8 vs 0x98) and stores b (+0x24) after `lea edi`; named t/t2 locals share the slot but are read from the stack, not [eax] (39); one reused t (33); nested call (10); static inline Mat3MulTo helper (18); plain/ref store forms (28-41); esc179:not a RandPointInRange site (the blockscan cluster is a shape match; this block is the Mat3Mul call after Mat3Transpose); tried Mat3Transpose returning CMat3* (the game's callee never touches EAX, yet both callers re-lea: no change, 31), named result temp t (54), CMat3 *w = &m_world (39), CMat3 *prt (31); the b store (+0x24) is scheduled after the c store instead of before the +0x30/+0x34 zeros, the original re-leas the rt address after the Mat3Transpose call (real callee keeps EAX) and shares one Mat3Mul result slot (0x74) for both products; same sibling as 0x121EB0; the m_basis load is hoisted above the diagonal stores (game: after); the Mat3Mul call set-up differs because our 0x109040 takes b=ECX/slot pushed where the game has slot=EAX, a=EDX, b pushed; tried: memory-order stores, zeros-first, b-first, construct order, row reference, forceinline SetDiag(CMat3&), CMat3* / float* store pointer, copy-construct r/rt, per-row basis copy; hk5_02 also tried: rt = *basis directly (55-86), Mat3Mul result temp t (49), rt/r declared rt-first (31), CMat3 *pt = &rt (31), CMat3 *pw = &m_world (39); the audit's return-slot read (game re-leas rt after Mat3Transpose) did not reproduce; suspect: Mat3Mul's declaration (maybe a CMat3 member taking b) or Mat3Transpose's clobber model fixes the call set-up; best score 31)
+// FUNCTION: 0x00109190 (NONMATCHING esc566 6 -> 2 (permuter): row[1].y = b written after the row[1].z zero hoists
+// `lea edi,[esi+0x10]` above the b store as in the game; left: the row[2].x/.y zeros use [edi+0x20/0x24] (game
+// [esi+0x30/0x34]); esc566 tried: those stores through v-> / a CMat3 &L / a CMat3 *L used only for Mat3Mul / one
+// through c0 (lea no longer hoisted: 15-24), an always-true `c0 && v` guard (25), an int index local (2), a
+// CVehicleTensor::SetTensor member with 0x121EB0's body (29); 2 more permuter runs (600 s each) stay at 2;
+// older: esc368 10 -> 6: Mat3Mul is an out-pointer API, one named t for both products read back through the returned pointer = the game's shared result slot and frame; left: `lea edi,[esi+0x10]` (Mat3Mul's a) scheduled before the b store (+0x24) in the game, after it here; esc368 tried: 0x121EB0's matching c0/c1/row2 copies over the CVehicleTensor pointer (8), over m_local.row (37: everything through edi), b via a CVec4* row pointer (4 but the following stores use edi), b through tmp8 (9), a CMat3 *loc for b and the Mat3Mul argument (6/8); esc280: 14 -> 10 by making Mat3Transpose a COMDAT (inline noinline: the re-lea after it now matches); left: the game shares one hidden result slot (esp+0x70) for both Mat3Mul calls (ours: a second 0x30 slot, frame 0xc8 vs 0x98) and stores b (+0x24) after `lea edi`; named t/t2 locals share the slot but are read from the stack, not [eax] (39); one reused t (33); nested call (10); static inline Mat3MulTo helper (18); plain/ref store forms (28-41); esc179:not a RandPointInRange site (the blockscan cluster is a shape match; this block is the Mat3Mul call after Mat3Transpose); tried Mat3Transpose returning CMat3* (the game's callee never touches EAX, yet both callers re-lea: no change, 31), named result temp t (54), CMat3 *w = &m_world (39), CMat3 *prt (31); the b store (+0x24) is scheduled after the c store instead of before the +0x30/+0x34 zeros, the original re-leas the rt address after the Mat3Transpose call (real callee keeps EAX) and shares one Mat3Mul result slot (0x74) for both products; same sibling as 0x121EB0; the m_basis load is hoisted above the diagonal stores (game: after); the Mat3Mul call set-up differs because our 0x109040 takes b=ECX/slot pushed where the game has slot=EAX, a=EDX, b pushed; tried: memory-order stores, zeros-first, b-first, construct order, row reference, forceinline SetDiag(CMat3&), CMat3* / float* store pointer, copy-construct r/rt, per-row basis copy; hk5_02 also tried: rt = *basis directly (55-86), Mat3Mul result temp t (49), rt/r declared rt-first (31), CMat3 *pt = &rt (31), CMat3 *pw = &m_world (39); the audit's return-slot read (game re-leas rt after Mat3Transpose) did not reproduce; suspect: Mat3Mul's declaration (maybe a CMat3 member taking b) or Mat3Transpose's clobber model fixes the call set-up; best score 31)
 void CVehicle::Func_109190(float a, float b, float c)
 {
     CVehicleTensor *v = (CVehicleTensor *) this;
-    v->m_local.row[0].x = a;
-    v->m_local.row[0].y = 0.0f;
-    v->m_local.row[0].z = 0.0f;
+    v->m_local.row->x = a;
+    v->m_local.row->y = 0.0f;
+    v->m_local.row->z = 0.0f;
     v->m_local.row[1].x = 0.0f;
-    v->m_local.row[1].z = 0.0f;
-    CVec4 *tmp6 = v->m_local.row;
-    tmp6[1].y = b;
-    CVehicleTensor *tmp2 = v;
-    CVehicleTensor *tmp8 = tmp2;
-    tmp8->m_local.row[2].x = 0.0f;
-    tmp8->m_local.row[2].y = 0.0f;  // the game's store at 0x1091C9 (the ddc body zeroed a dead copy)
+    {
+        v->m_local.row[1].z = 0.0f;
+        v->m_local.row[1].y = b;     // esc566 (permuter): b after the z zero puts `lea edi` before it (6 -> 2)
+    }
+    CVec4 *c0 = v->m_local.row;
+    c0[2].x = 0.0f;
+    c0[2].y = 0.0f;                 // the game's store at 0x1091C9 (the ddc body zeroed a dead copy)
     CVehicleTensor *tmp1 = v;
     CVehicleTensor *tmp3 = tmp1;
     tmp3->m_local.row[2].z = c;

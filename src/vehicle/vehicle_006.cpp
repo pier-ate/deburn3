@@ -14,13 +14,12 @@
 #include "fx/fxtypes.h"
 
 extern CEntitySlot g_entitySlots[];     // 0x0064B380
-struct CContact { CEntitySlot *a, *b; char pad08[0x30 - 8]; };   // 0x30 bytes, array at 0x00731FC4
-extern CContact g_contacts[];           // 0x00731FC4
+// Contacts: g_fxContacts (0x00731FC4, the +4 view of g_fxContactTable 0x00731FC0) and g_fxContactCount
+// (0x00734FA0), both from fx/fxtypes.h (one definition for the final link; esc564/esc566).
 extern float g_debugPlaneY;             // 0x0073A214
 void DrawEntityBoxes();                 // 0x00116310
 
 extern int g_numEntities;               // 0x00667E80 slot count of the entity table
-extern int g_numContacts;                 // 0x00734FA0 contact count
 extern int g_numSlotsC;                 // 0x00731F9C
 extern unsigned __int64 g_maskA;        // 0x00734FB0
 extern unsigned __int64 g_maskB;        // 0x00734FA8
@@ -117,8 +116,8 @@ void UpdateDebugMaxima()
 {
     if (g_numEntities > g_maxEntities)
         g_maxEntities = g_numEntities;
-    if (g_numContacts > g_maxContacts)
-        g_maxContacts = g_numContacts;
+    if (g_fxContactCount > g_maxContacts)
+        g_maxContacts = g_fxContactCount;
     if (g_numSlotsC > g_maxSlotsC)
         g_maxSlotsC = g_numSlotsC;
 
@@ -187,8 +186,8 @@ void DrawEntityBoxes()
     for (int i = 0; i < g_numEntities; i++) {
         CEntitySlot *s = &g_entitySlots[i];
         colour.g = 0.0f;
-        for (int j = 0; j < g_numContacts; j++) {
-            if (g_contacts[j].a == s || g_contacts[j].b == s)
+        for (int j = 0; j < g_fxContactCount; j++) {
+            if ((CEntitySlot *)g_fxContacts[j].e[0] == s || (CEntitySlot *)g_fxContacts[j].e[1] == s)
                 colour.g = 1.0f;
         }
         c[0].x = s->x0;

@@ -1773,7 +1773,10 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
     return lo == kLo && hi == kHi;
 }
 
-// FUNCTION: 0x0011a8f0 ?Func_11A8F0@CPlayerCar@@ (NONMATCHING only the [+0x1440] store differs: the game stores it after the 0x152B byte store via a mov ecx,eax copy, ours next to [+0x1430]; the car-id chain matched once written as one unsigned __int64 compare (two 32-bit words were jump-threaded), and moving the 0x1F4 store after 0x1540 fixed its placement; tried for 0x1440: = 0x1390 re-read, = 0x1430, before/after memset; esc135: writing +0x1440 through a pointer taken after the +0x1430 store puts the store after the 0x152B bytes as in the game (13 -> 6; the same store through the late `basis` pointer, 11); left: the game's `mov ecx,eax` copy before it (a local v, a re-read of 0x1390, a forceinline store helper: all 6); esc323: the 0x40 clear as a byte loop (esc318 lea-first rule; 6), an int loop (153), a 4-byte struct copy for +0x1440 (6), a float copy (38); class: register-copy tie (a pointless `mov ecx,eax`), skip; best score 6)
+// FUNCTION: 0x0011a8f0 ?Func_11A8F0@CPlayerCar@@ (NONMATCHING only the [+0x1440] store differs: the game stores it after the 0x152B byte store via a mov ecx,eax copy, ours next to [+0x1430]; the car-id chain matched once written as one unsigned __int64 compare (two 32-bit words were jump-threaded), and moving the 0x1F4 store after 0x1540 fixed its placement; tried for 0x1440: = 0x1390 re-read, = 0x1430, before/after memset; esc135: writing +0x1440 through a pointer taken after the +0x1430 store puts the store after the 0x152B bytes as in the game (13 -> 6; the same store through the late `basis` pointer, 11); left: the game's `mov ecx,eax` copy before it (a local v, a re-read of 0x1390, a forceinline store helper: all 6); esc323: the 0x40 clear as a byte loop (esc318 lea-first rule; 6), an int loop (153), a 4-byte struct copy for +0x1440 (6), a float copy (38); class: register-copy tie (a pointless `mov ecx,eax`), skip; best score 6; esc566: no-op casts on the value
+// (void *, (__int64), float pun, char *), a local + unsigned copy, an inline ResetBasisRows(basis, v) store+memset
+// helper (11), a read through state - 0xB0 (39): all >= 6; the ui64 suffixes dropped so the permuter parses
+// the body (same code), permuter 600 s mix: 6)
 // Attaches the car to its input record: matrices, tuning record, gearbox, per-car steering limits, and
 // clears every per-run state field.
 bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
@@ -1786,12 +1789,12 @@ bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
     CarAt<char>(this, 0x218) = -1;
     unsigned __int64 id = CarAt<unsigned __int64>(in, 0x1970);
     float limit;
-    if (id == 0x790798FBA1182C00ui64) {
+    if (id == 0x790798FBA1182C00) {     // no ui64 suffix: same code, and the permuter's parser reads it
         CarAt<float>(this, 0x1E0) = -1.2f;
         limit = 1.2f;
         goto setLimit;
     }
-    if (id == 0x790798FBA1192600ui64 || id == 0x790798FBA11A2000ui64) {
+    if (id == 0x790798FBA1192600 || id == 0x790798FBA11A2000) {
         CarAt<float>(this, 0x1E0) = -1.015f;
         limit = 1.015f;
     setLimit:

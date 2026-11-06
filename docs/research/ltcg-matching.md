@@ -15576,3 +15576,23 @@ Rule: when a NONMATCHING function's only residue is a pointer load that the game
 check whether a driver escape array holds that global. Escapes measured before a callee or convention fix
 (esc305/esc336) may be wrong now: drop it, re-score the whole TU, and keep the change only if no MATCH is lost.
 
+## esc566: a volatile self-store as the only exact form; spill homes follow the first param store (2026-11-07)
+
+- 0x14470 AppCallback14470 (app/app_002): the game reloads the cursor X (g_app+0x2600) and stores it back before
+  `Y += 16`. esc274/esc325 tried 25+ plain forms: X = X, X *= 1, X += 0.0f / -0.0f, copies, references, struct
+  copies, CVec2 operators, int puns, a float* cursor (all folded or bigger: 8-92). `_mm_store_ss(&X, _mm_set_ss(X))`
+  keeps the store but always through `mov eax,&X; movss [eax]` (7). `*(MATCH_VOLATILE float *)&X = X;` and
+  `X = *(MATCH_VOLATILE float *)&X;` both give the game's `movss xmm0,[X]; movss [X],xmm0` -> MATCH. Kept the first,
+  with a note, as the documented only-matching-form exception.
+- 0x16FCD0 GetChannelRisk (ai/ai_014): the two MaxF spill temps live in dead incoming parameter homes, and which
+  class gets which home follows the pointer parameter stored FIRST. `*c = zero, *a = zero; *b = zero;` gives the
+  game's homes (no stack-slot rows; residue then the c-before-a store order), any a-first order gives the swapped
+  homes (9 stack-slot rows: separate statements, `*c = *b = (*a = 0)`, pointer copies declared c-first, an inline
+  Clear(c, b, a) helper). The game stores a, b, c with the c-first homes; no form reproduces both. Stall at 6.
+- 0x109190 (vehicle/C_vt_003B1108) 6 -> 2 (permuter, then hand-reduced): writing `row[1].y = b` AFTER the
+  `row[1].z = 0` store (the game's store order is +0x28 before +0x24) hoists `lea edi,[esi+0x10]` (Mat3Mul's a,
+  from the `c0 = m_local.row` copy) above the b store as in the game. Left: the two row[2] zeros go through EDI
+  (`[edi+0x20]`) where the game uses `[esi+0x30]`; every form that stops them using c0 also stops the hoist (15-24).
+- Tooling: the permuter's C parser (dp) rejects `ui64` literal suffixes ("re-rendered body fails to build");
+  a plain `0x790798FBA1182C00` gives the same code (0x11A8F0 6 = 6) and lets it run.
+

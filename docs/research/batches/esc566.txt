@@ -1,0 +1,74 @@
+esc566 - finishers round + vehicle_006 contact-table merge item (2026-11-07)
+Opus escalation tier. Scratch: build/agent_esc566/ (gen.py variant generator, snap.py MATCH-set snapshot, v*.txt
+variant files, perm_*.log permuter logs, before.json).
+
+va         | size | result      | attempts | note
+0x00115FC0 |      | MATCH       | 1        | (merge item) still MATCH on g_fxContacts / g_fxContactCount
+0x00116110 |      | MATCH       | 1        | (merge item) still MATCH reading g_fxContactCount (was g_numContacts)
+0x00014470 | 614  | MATCH       | 4        | 7 -> 0: `*(MATCH_VOLATILE float *)&X = X;` self-store (only exact form after 25+ others)
+0x00109190 | 213  | NONMATCHING | ~30 + 2 permuter runs | 6 -> 2: row[1].y = b after the row[1].z zero (permuter); left: row[2] zeros via [edi+..]
+0x00197040 | 316  | NONMATCHING | 6 + 2 permuter runs   | 7: IV factoring (racers-0x4D8)-p vs racers-times; stall
+0x0011A8F0 | 693  | NONMATCHING | 8 + 1 permuter run    | 6: `mov ecx,eax` copy before the +0x1440 store; stall (register-copy tie)
+0x001B4CF0 | 475  | NONMATCHING | 1 permuter run        | 6: ECX/EDX tie on the wait phi (esc322 skip class); permuter 6
+0x0016FCD0 | 1068 | NONMATCHING | 12 + 1 permuter run   | 6: dead-param-home packing; homes follow the first param stored; stall
+0x001C0520 | 341  | NONMATCHING | 4 + 1 permuter run    | 7: m_list register-valued store sinks; stall
+
+Item results
+0. Merge item (esc564): DONE. src/vehicle/vehicle_006.cpp drops its own `CContact g_contacts[]` (0x731FC4) and
+   `g_numContacts` (0x734FA0, the same object as fxtypes.h's g_fxContactCount) and uses fx/fxtypes.h's
+   g_fxContacts view (`(CEntitySlot *)g_fxContacts[j].e[0]/e[1]`) and g_fxContactCount. The driver defines
+   `SFxContactRec g_fxContactTable[64]` and `int g_fxContactCount` (and includes fx/fxtypes.h). vehicle_006 6/8
+   before and after; 0x115FC0, 0x116080, 0x116110, 0x116270, 0x116310, 0x116CB0 MATCH; no status change.
+1. 0x109190: 6 -> 2. The permuter found that writing `row[1].y = b` after `row[1].z = 0` (the game's store order
+   +0x28 before +0x24) hoists `lea edi,[esi+0x10]` above the b store. Reduced by hand to readable form (the
+   permuter's `((0, v))` comma and `row->x` forms aren't needed). Left: the two row[2] zeros use [edi+0x20/0x24]
+   where the game uses [esi+0x30/0x34]. Every form that stops them using c0 also stops the hoist: v-> stores,
+   CMat3 &L / CMat3 *L used only by Mat3Mul, one store through c0 (15-24), an always-true `c0 && v` guard (25),
+   an int index local (2), a CVehicleTensor::SetTensor member with 0x121EB0's matching body (29). A second
+   600 s permuter run from the new form stayed at 2.
+2. 0x197040: 7, stall. Tried: times from an overlay member array, `(unsigned)p + 0x4D8`, a `CRacer **racers` local
+   (all 7), an explicit racer offset against times (10) or against p (36); permuter 600 s mix + 480 s own: 7.
+   No look-alike (lookalike.py).
+3. 0x11A8F0: 6, stall (register-copy tie, as esc559 said). Tried no-op casts on the value (void *, (__int64),
+   float pun, char *), a local + unsigned copy (6), an inline store+memset+identity helper with the value as a
+   parameter (11), a read through state - 0xB0 (39). The permuter could not parse the body (`ui64` suffixes):
+   I dropped the suffixes (same code, 6 = 6) and ran 600 s mix: 6.
+4. 0x1B4CF0: 6, esc322 skip class (ECX/EDX tie on the wait phi). Permuter 600 s mix: 6. No hand attempts beyond
+   the 25+ already recorded.
+5. 0x16FCD0: 6, stall. New finding: the dead-param-home packing follows the FIRST pointer parameter stored, not the
+   declaration or IL reference order. `*c = zero, *a = zero; *b = zero;` gives the game's homes (residue: the c-first
+   store order, 8). Every a-first form gives the swapped homes (9): `*c = *b = (*a = 0)`, `*a = 0; *b = *a; *c = *b`,
+   c-first pointer copies, an inline Clear(c, b, a) helper. The game stores a first but has the c-first homes.
+   Permuter 600 s: 6.
+6. 0x14470: MATCH. Volatile used as the documented only-matching-form exception; annotation and code comment say so.
+7. 0x1C0520: 7, stall. Tried an always-true `if (this)` around the list store, `m_count = count, m_list = list`,
+   `(void)&list`, a `self` copy of this (all 8); permuter 600 s mix: 7.
+
+Per-TU MATCH sets (progress.py per TU, build/agent_esc566/before.json vs build/progress.json):
+vehicle/vehicle_006 6 -> 6, vehicle/C_vt_003B1108 25 -> 25, score/score 61 -> 61, vehicle/playercarrumble 35 -> 35,
+cg1/fs/savedevice 11 -> 11, ai/ai_014 13 -> 13, app/app_002 5 -> 6 (+0x14470), cg1/render2d/render2d_004 4 -> 4.
+Only change: 0x14470 differs -> MATCH. No MATCH lost.
+
+New matching rules (RULES.md bullet esc566, ltcg-matching.md "esc566")
+- A game self-store of a global (`movss xmm0,[X]; movss [X],xmm0`) that every plain form folds away:
+  `*(MATCH_VOLATILE float *)&X = X;` is the only exact form; `_mm_store_ss` keeps the store but with the address
+  in a register (0x14470).
+- Spill temps placed in dead incoming parameter homes get their homes from the first pointer parameter stored
+  (0x16FCD0 evidence above).
+- Tooling: `ui64` literal suffixes break the permuter's dp parser; plain 64-bit hex literals give the same code.
+
+Split corrections: none.
+
+Merge items: none new. (The esc564 vehicle_006 item is done.)
+
+Proposed symbols.csv rows: none (no new addresses).
+
+Files changed:
+- src/vehicle/vehicle_006.cpp (g_contacts/g_numContacts -> g_fxContacts/g_fxContactCount from fx/fxtypes.h)
+- harness/vehicle/vehicle_006.drv.cpp (defines g_fxContactTable[64] + g_fxContactCount; includes fx/fxtypes.h)
+- src/vehicle/C_vt_003B1108.cpp (0x109190 body 6 -> 2 + annotation)
+- src/app/app_002.cpp (0x14470 MATCH_VOLATILE self-store + annotation)
+- src/vehicle/playercarrumble.cpp (0x11A8F0: ui64 suffixes dropped, annotation)
+- src/score/score.cpp, src/ai/ai_014.cpp, src/cg1/fs/savedevice.cpp, src/cg1/render2d/render2d_004.cpp
+  (annotations only)
+- docs/RULES.md (esc566 bullet), docs/research/ltcg-matching.md (section esc566), this report

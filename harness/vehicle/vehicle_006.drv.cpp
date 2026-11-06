@@ -11,13 +11,14 @@
 #include "render/graphicsmgr.h"
 #include "core/random.h"
 #include "common/pin.h"
+#include "fx/fxtypes.h"
 
 // g_debugDisplay5A7F9C: defined in src/vehicle/vehicle_006.cpp (tools/datadefs.py)
-struct CContact { CEntitySlot *a, *b; char pad08[0x30 - 8]; };
-CContact g_contacts[64];
+SFxContactRec g_fxContactTable[64];     // 0x00731FC0; g_fxContacts (0x731FC4) is its +4 view (fx/fxtypes.h, esc564)
+int g_fxContactCount;                   // 0x00734FA0
 float g_debugPlaneY;
 void DrawEntityBoxes();
-int g_numEntities, g_numContacts, g_numSlotsC, g_maxEntities, g_maxContacts, g_maxSlotsC, g_maxMaskA, g_maxMaskB;
+int g_numEntities, g_numSlotsC, g_maxEntities, g_maxContacts, g_maxSlotsC, g_maxMaskA, g_maxMaskB;
 unsigned __int64 g_maskA, g_maskB;
 CEntitySlot g_entitySlots[64];
 void UpdateDebugMaxima();
