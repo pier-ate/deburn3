@@ -45,7 +45,7 @@ struct CAIUpdTarget
 
 #define OWN ((CAIUpdOwner *)m_owner)
 #pragma inline_depth(0)
-// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING prologue, early-out, expiry test, target clear block and the switch dispatch match; the per-case code follows the original's structure but the callees' conventions differ because their real bodies in this TU are themselves NONMATCHING (PickTarget arrives with this on the stack instead of EDI, StartPass/Steer/AimAtTarget likewise), and the case layout/shared tails (state 5 reset block, setTimer) then differ; tried: owner cached local (wrong: game keeps zero in EDI and re-reads +0x44), per-use owner reads, g_worldTime escaped in the driver, one shared goto-label per tail; permuter candidate once the sibling bodies match)
+// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING prologue, early-out, expiry test, target clear block and the switch dispatch match; the per-case code follows the original's structure but the callees' conventions differ because their real bodies in this TU are themselves NONMATCHING (PickTarget arrives with this on the stack instead of EDI, StartPass/Steer/AimAtTarget likewise), and the case layout/shared tails (state 5 reset block, setTimer) then differ; tried: owner cached local (wrong: game keeps zero in EDI and re-reads +0x44), per-use owner reads, g_worldTime escaped in the driver, one shared goto-label per tail; permuter candidate once the sibling bodies match; esc526 616 -> 561: case 5 written last (jump table 0x169BB0 lays the arms out 0,1,2,3,4,6,7,5; the conv "DIFF" on 0x169E80 was a call-pairing artefact of the arm order), cool-down resets in the game's m_20-first order; tried and reverted: case 2's own cool-down copy (the game's 0x1697BF, 588) and steerOut inside case 1's `if (m_40)` (the game's 0x169687, 576): ours then lays out the if-true blocks out of line; left: the post-switch code follows case 2's StartPass call in the game (0x169715))
 // The behaviour's per-frame update (this=EAX; caller 0x17607E, CB3AITarget::Update): runs the attack/block state
 // machine (0 idle, 1 pick, 2 wait, 3/4 steer out and slam, 5 cooling down, 6 steer in, 7 line up) on the owner racer
 // and sets m_23 (task running) / m_24.
@@ -178,8 +178,8 @@ void CAIBehaviour::Update()
                     e = dur + m_startTime;
                 m_endTime = e;
             }
-            ((CAIUpdOwner *)m_owner)->m_1bf1 = 0;
             m_20 = false;
+            ((CAIUpdOwner *)m_owner)->m_1bf1 = 0;
             m_21 = false;
             m_22 = false;
             m_target = 0;
@@ -191,10 +191,6 @@ void CAIBehaviour::Update()
         } else {
             AIBehaviour_Steer(this);
         }
-        break;
-    case 5:
-        if (flag)
-            AIBehaviour_End(this);
         break;
     case 6:
         m_22 = false;
@@ -250,6 +246,10 @@ void CAIBehaviour::Update()
             m_endTime = e;
         }
         goto flagged;
+    case 5:                                 // esc526: laid out last in the game (jump table 0x169BB0: 0,1,2,3,4,6,7,5)
+        if (flag)
+            AIBehaviour_End(this);
+        break;
     default:
         goto flagged;
     }

@@ -1,0 +1,35 @@
+esc526 report
+
+va | status | score before -> after | lever / note
+0x168380 (ai/C_vt_003A9398 OnMessage) | NONMATCHING | 900 -> 436 | arms in the game's jump-table order (outer: INIT, ENTER, UPDATE, NOTIFY{inner}, LEAVE last; inner via byte map 0x168A20 / table 0x1689EC: 0x14,0x15,7,8,9,0xA,0xB,0,0xF,0x12,0x16,0xE), notifies 9/0xB as two copies (MvpTakeView forceinline helper), blend/chase recomputed per use (were hoisted to the entry), SetState arg=EDI and StartTakeLoop this=EDI stand-ins (conv SAME); left: this in EBP in the game (ours EBX + spill), ENTER zero CSE'd into EBX, Setup mode EDX (stand-in ECX)
+0x169540 (ai/ai_003 CAIBehaviour::Update) | NONMATCHING | 616 -> 561 | case 5 written last (table 0x169BB0 order 0,1,2,3,4,6,7,5; the conv DIFF on 0x169E80 was a call-pairing artefact), cool-down reset order m_20 first; tried/reverted: case 2's own cool-down copy (588), steerOut inside case 1 (576)
+0x7C210 (frontend/screens/C_vt_003ABEE4) | NONMATCHING | 535 -> 524 | esc501: IntToWStr through a static __forceinline forwarder (StatsIntToWStr): dst EAX, conv SAME
+0x105BD0 (vehicle/vehicle_001) | NONMATCHING | 287 -> 287 | analysed only: same 249 instructions; the remaining difference is the dead "found" phi/zero constant living in EDI (game ECX), which forces x/z into CL/DL (game DL/BL) and imm byte stores (game uses CL); loop slot assignment differs per copy. No lever found within budget.
+0x3AAD0 (render/render_010) | NONMATCHING | 686 -> 686 | analysed: the conv DIFF on 0x11640 is CVec4::Normalise called out of line by the game (3x at 0x3AE7A..) vs SetVertexShaderConstant in ours (pairing artefact); target conv has lv in EDX (game stack): not attempted (CONV_STACK would pin it in memory)
+0x131F60 (physics/physics_003) | NONMATCHING | 888 -> 888 | not attempted beyond the conv check (PartAnchor stand-in already explored by esc466/esc517)
+0x1AF280, 0x2DF00, 0x15C130, 0xF2570, 0xF9CE0 | NONMATCHING | unchanged (554, 683, 891, 493, 538) | not attempted (budget); harness conv verdict "agree" for all five: body work only
+
+Behaviour fixes
+- 0x16839D (C_vt_003A9398::OnMessage INIT): m_next was stored with its dwords swapped; the game writes +0x1C = 0x02B9D6F8, +0x18 = 0xFD462907, i.e. 0x02B9D6F8FD462907 (the same id raceobj.h documents for Init). Fixed in source.
+
+New rules (docs/RULES.md esc526 bullet + ltcg-matching.md "esc526")
+- Callee conv DIFF lines can be call-pairing artefacts when arms are laid out in another order: map the jump table first.
+- Two-level switch: arm order from byte map + table; merged `case 9: case 0xB:` the game expands twice = two cases; an outer arm with no own epilogue laid out last = last case; top-level pointer locals get hoisted to the entry.
+- Stand-in shapes for read-only EDI params (SetState) and this=EDI (StartTakeLoop).
+- esc501 confirmed for IntToWStr (COMDAT extern inline) under an aligned caller.
+
+Merge items: none (no shared header touched).
+
+symbols.csv proposals: none new (0x169E80 is already AIBehaviour_Steer).
+
+Permuter candidates: 0x105BD0 (pure regalloc, instruction count equal), 0x168380 (structure now close: 424 vs 442 instructions).
+
+MATCH check: progress.py re-run on ai/C_vt_003A9398, ai/ai_003, frontend/screens/C_vt_003ABEE4 (built, not cached, no ERROR); 3344 MATCH before and after, none lost, none gained.
+
+Files changed
+- src/ai/C_vt_003A9398.cpp
+- harness/ai/C_vt_003A9398.unres.cpp
+- src/ai/ai_003.cpp
+- src/frontend/screens/C_vt_003ABEE4.cpp
+- docs/RULES.md (esc526 bullet)
+- docs/research/ltcg-matching.md (section esc526)

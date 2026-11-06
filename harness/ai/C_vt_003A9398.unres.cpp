@@ -38,20 +38,29 @@ void CStateMachine::SetState(CgsID id, int arg)
 {
     CONV_STACK_THIS();
     CONV_STACK(id);
-    g_u98Sink[3] = arg;
+    // esc526: arg is only read (the game pushes EDI as OnLeave/OnEnter's argument); a later local with more
+    // uses takes ESI so arg lands in EDI (recipe 5).
+    int next = g_u98Sink[14];
     g_u98Clob();
+    g_u98Sink[3] = next;
     g_u98Sink[4] = (int)id + arg;
     g_u98Clob();
-    g_u98Sink[5] = arg;
+    g_u98Sink[5] = next + arg;
+    g_u98Sink[14] = next;
 }
-// 0x15EF20: this=EBX, slot=EAX, mode=EDX, caller-pop.
+// 0x15EF20: this=EBX, slot=EAX, mode=EDX, caller-pop. esc526: no shift by mode (it pinned ECX); this in EBX
+// through recipe 5's loop between two uses.
 void CChaseState::Setup(int slot, int mode)
 {
     g_u98Sink[6] = slot;
-    g_u98Sink[7] <<= mode;
+    g_u98Sink[7] = mode;                    // (mode in ECX here, game EDX: a shift-count use sent it to the stack)
     g_u98Clob();
     g_u98Sink[8] = (int)this;
-    g_u98Clob();
+    int *p = (int *)&g_u98Sink[0];
+    for (int n = g_u98Sink[15]; n; n--, p++) {
+        g_u98Clob();
+        *p = n;
+    }
     g_u98Sink[9] = (int)this;
 }
 // 0x15B690: this=EAX, mode=ECX, a=EDX (as race/race_003.drv.cpp).
@@ -64,11 +73,14 @@ void C_vt_003AA118::Start(int mode, int a)
 // 0x13F2C0: this=EDI.
 void CAudioGame::StartTakeLoop()
 {
-    int v = g_u98Sink[10];
     g_u98Clob();
     g_u98Sink[11] = (int)this;
-    g_u98Sink[10] = v;
+    int v = g_u98Sink[10];
     g_u98Clob();
+    g_u98Sink[10] = v;
+    g_u98Sink[13] = v + 1;
+    g_u98Clob();
+    g_u98Sink[9] = v;
     g_u98Sink[12] = (int)this;
 }
 // 0x188720: t=EAX, a leaf (the real body, src/physics/corona.cpp).

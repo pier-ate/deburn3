@@ -38,6 +38,9 @@ extern bool  g_feFlag_55927E;               // 0x0055927E
 extern char  g_racerSlotObjs64B38C[];       // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 
 static inline char *MvpFlowAt(CPlayerFlow *f, int ofs) { return (char *)f + ofs; }
+// esc526: taken at each use (the game reloads the flow per arm; locals at the top hoisted `lea edi,[flow+0x2F0]`).
+static inline C_vt_003AA118 *MvpBlend(CPlayerFlow *f) { return (C_vt_003AA118 *)MvpFlowAt(f, 0x500); }
+static inline CChaseState *MvpChase(CPlayerFlow *f) { return (CChaseState *)MvpFlowAt(f, 0x2F0); }
 
 // The flow-timer view (sub-state 10) the notifies 9/10/11 start: blend parameters, sub-state bit
 // `clearBit` cleared, sub-state 10 entered when sub-states are live, bit 10 set.
@@ -64,20 +67,28 @@ static __forceinline int MvpViewMode(CPlayerFlow *flow)
     return flow->TestFlag(5) ? 5 : 4;
 }
 
-// FUNCTION: 0x00168380 ?OnMessage@C_vt_003A9398@@UAEXHHHH@Z (NONMATCHING draft from the disassembly; callees are unresolved in the harness)
+// Notifies 9 and 0xB: the chase-camera take view (setupMode 2 / 1); two expanded copies in the game.
+static __forceinline void MvpTakeView(C_vt_003A9398 *self, CPlayerFlow *flow, int b, int setupMode)
+{
+    if (flow->TestFlag(0xF))
+        flow->LeaveSubState(0xF);
+    g_audioGame40E120.StartTakeLoop();
+    self->m_slot = *(int *)b;
+    int mode = MvpViewMode(flow);
+    MvpChase(flow)->Setup(self->m_slot, setupMode);
+    MvpStartTimerView(flow, 1, mode, mode);
+    self->m_phase = 2;
+    self->m_step = 0;
+    self->m_time = 0.0f;
+}
+
+// FUNCTION: 0x00168380 ?OnMessage@C_vt_003A9398@@UAEXHHHH@Z (NONMATCHING draft from the disassembly; esc526 900 -> 436: arms in the game's jump-table layout order (notify switch nested in case NOTIFY, LEAVE last falling into the epilogue), notifies 9/0xB as two expanded copies, blend/chase taken at each use (top-level locals hoisted `lea edi,[flow+0x2F0]` to the entry), SetState arg=EDI / StartTakeLoop this=EDI stand-ins; left: the game keeps `this` in EBP (ours EBX + a spill slot, EBX is Setup's this), CSEs the ENTER zero into EBX, stores m_next high dword first, and Setup's mode is EDX (stand-in ECX))
 void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
 {
     CPlayerFlow *flow = (CPlayerFlow *)context;
-    C_vt_003AA118 *blend = (C_vt_003AA118 *)MvpFlowAt(flow, 0x500);
-    CChaseState *chase = (CChaseState *)MvpFlowAt(flow, 0x2F0);
     switch (msg) {
     case STATEMSG_INIT:
-        m_next = 0xFD46290702B9D6F8ui64;
-        return;
-    case STATEMSG_LEAVE:
-        g_flow411E50 = 0.0f;
-        g_audio3EBFD0 = 1.0f;
-        g_camFlag2 = true;
+        m_next = 0x02B9D6F8FD462907ui64;    // esc526: halves were swapped (game 0x16839D: +0x1C = 0x02B9D6F8)
         return;
     case STATEMSG_ENTER:
         m_lookBack = false;
@@ -96,12 +107,12 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
                 start = true;
             } else if (t > 1.5f && m_step == 1) {
                 m_step = 2;
-                chase->Setup(m_slot, 0);
+                MvpChase(flow)->Setup(m_slot, 0);
                 flow->Func_167CE0(1);
                 start = true;
             }
             if (start) {
-                blend->Start(1, 1);
+                MvpBlend(flow)->Start(1, 1);
                 ArmTimer((SFxTimer *)&g_effectsManager);
                 PlayMenuLoop();
             }
@@ -111,20 +122,14 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
         m_lookBack = false;
         return;
     case STATEMSG_NOTIFY:
-        break;
-    default:
-        return;
-    }
-    switch (a) {
-    case 0:
-        if (flow->TestFlag(2) || flow->TestFlag(5)) {
-            CRacer *racer = g_raceState.racers[flow->m_racer];
-            blend->Start(3, 0);
-            float f = *(float *)((char *)racer + 0x11B8) - 1.0f;
-            *(float *)MvpFlowAt(flow, 0x514) = 1.0f - f * f;
-        }
-        return;
-    case 7:
+        // esc526: arms in the game's layout order (jump table 0x1689EC via the byte map 0x168A20: 0x14, 0x15,
+        // 7, 8, 9, 0xA, 0xB, 0, 0xF, 0x12, 0x16, 0xE); 9 and 0xB are two separate copies in the game.
+        switch (a) {
+        case 0x14: flow->SetState(0xBA38E82B9CC11F7Fui64, b); return;
+        case 0x15:
+            flow->SetState(0xBA38E5FB73BF9888ui64, *(int *)(g_racerSlotObjs64B38C + flow->m_racer * 0x30));
+            return;
+        case 7:
         if (g_feFlag_55927E)
             return;
         if (flow->TestFlag(2)) {
@@ -142,34 +147,37 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
             flow->Func_167CE0(4);
         m_lookBack = true;
         return;
-    case 9:
-    case 0xB: {
-        if (flow->TestFlag(0xF))
-            flow->LeaveSubState(0xF);
-        g_audioGame40E120.StartTakeLoop();
-        m_slot = *(int *)b;
-        int mode = MvpViewMode(flow);
-        chase->Setup(m_slot, a == 9 ? 2 : 1);
-        MvpStartTimerView(flow, 1, mode, mode);
-        m_phase = 2;
-        m_step = 0;
-        m_time = 0.0f;
-        return;
-    }
-    case 0xA:
-        MvpStartTimerView(flow, *(int *)MvpFlowAt(flow, 0xC3C), 1, 1);
-        if (m_phase == 2) {
-            m_phase = 0;
-            g_camFlag2 = true;
+        case 9:
+            MvpTakeView(this, flow, b, 2);
+            return;
+        case 0xA:
+            MvpStartTimerView(flow, *(int *)MvpFlowAt(flow, 0xC3C), 1, 1);
+            if (m_phase == 2) {
+                m_phase = 0;
+                g_camFlag2 = true;
+            }
+            return;
+        case 0xB:
+            MvpTakeView(this, flow, b, 1);
+            return;
+        case 0:
+            if (flow->TestFlag(2) || flow->TestFlag(5)) {
+                CRacer *racer = g_raceState.racers[flow->m_racer];
+                MvpBlend(flow)->Start(3, 0);
+                float f = *(float *)((char *)racer + 0x11B8) - 1.0f;
+                *(float *)MvpFlowAt(flow, 0x514) = 1.0f - f * f;
+            }
+            return;
+        case 0xF:  flow->SetState(0xBA38E6DCF8C737FFui64, b); return;
+        case 0x12: flow->SetState(0xBA38E7C8878337FFui64, b); return;
+        case 0x16: flow->SetState(0xBA38E63A96099FBFui64, b); return;
+        case 0xE:  flow->SetState(0xBA38E6DC828A38A1ui64, b); return;
         }
         return;
-    case 0xE:  flow->SetState(0xBA38E6DC828A38A1ui64, b); return;
-    case 0xF:  flow->SetState(0xBA38E6DCF8C737FFui64, b); return;
-    case 0x12: flow->SetState(0xBA38E7C8878337FFui64, b); return;
-    case 0x14: flow->SetState(0xBA38E82B9CC11F7Fui64, b); return;
-    case 0x15:
-        flow->SetState(0xBA38E5FB73BF9888ui64, *(int *)(g_racerSlotObjs64B38C + flow->m_racer * 0x30));
+    case STATEMSG_LEAVE:                    // laid out last in the game (0x1689AA), falling into the epilogue
+        g_flow411E50 = 0.0f;
+        g_audio3EBFD0 = 1.0f;
+        g_camFlag2 = true;
         return;
-    case 0x16: flow->SetState(0xBA38E63A96099FBFui64, b); return;
     }
 }

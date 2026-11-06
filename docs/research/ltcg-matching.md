@@ -14197,3 +14197,34 @@ from the disassembly (1879 -> 1203), and its callers DrawTag 0x18EF10 (20 -> 6) 
 - Negative: 0x459C0 `float ten = 10.0f; _mm_load1_ps(&ten)` reproduces the game's memory splat of 10.0 but costs
   419 -> 423 (frame 0x98 -> 0xA8; the game's is 0xC8); 0x170B30 `CVec4 &prev = v->m_19d0` 389 -> 426.
 
+## esc526
+
+Re-attack of eleven older near-misses (scores 287-913) with the esc470-525 levers; three moved.
+
+- **A conv `DIFF` on a callee can be a call-pairing artefact of the arm order.** convverdict pairs callees by
+  order of the calls, so a switch whose arms are laid out in another order pairs the wrong functions: 0x169540
+  showed "AIBehaviour_End 0x169E80 DIFF (game ESI, ours EAX)", but 0x169E80 is AIBehaviour_Steer; the game's jump
+  table (0x169BB0) lays the arms out 0,1,2,3,4,6,7,5, i.e. case 5 is written last. Moving it: 616 -> 566 and the
+  DIFF line went away with no stand-in change. Read the jump table (`xbedata.py <table> N --as ptr`, plus the
+  byte index map for a two-level `movzx eax, byte [eax+map]` switch) before touching a stand-in a DIFF names.
+- **Two-level switches and the outer arm that falls into the epilogue.** OnMessage 0x168380 (900 -> 436): the
+  NOTIFY arm's inner switch (byte map 0x168A20 -> table 0x1689EC) lays out 0x14, 0x15, 7, 8, 9, 0xA, 0xB, 0, 0xF,
+  0x12, 0x16, 0xE; notifies 9 and 0xB are two full copies (a `case 9: case 0xB:` with `a == 9 ? 2 : 1` merged
+  them: write a forceinline helper with the constant per case); the outer LEAVE arm (msg 2) has no epilogue of its
+  own and sits last, falling into the shared `pop; ret` = LEAVE is the last case of the outer switch, and the inner
+  switch is nested inside case NOTIFY rather than written after the outer switch. Then: pointer locals computed at
+  the top (`blend = flow+0x500`, `chase = flow+0x2F0`) were hoisted to the entry (`lea edi,[ebp+0x2F0]` before the
+  jump table); the game recomputes them per arm: write them as inline accessors at each use (541 -> 436).
+- **Stand-in conventions from the real callee's register use** (no real body copied): CStateMachine::SetState
+  0x146E0 only READS EDI (pushes it as OnLeave/OnEnter's argument), so a stand-in whose later local has more uses
+  (`int next = g_sink[k]` used three times) leaves arg in EDI; StartTakeLoop 0x13F2C0 this=EDI likewise (a local
+  read after the first clobber call with three uses). CChaseState::Setup's `g_sink <<= mode` had pinned mode to ECX;
+  recipe 5's loop gave this=EBX, but mode stays ECX (game EDX) with a plain store, and a separate shift-count use
+  sent it to the stack.
+- **esc501 confirmed for a COMDAT `extern inline` callee**: Func_7C210 0x7C210 (`and esp,-16`) called IntToWStr
+  0x1B2EF0 (dst=EAX, value=ECX in the game) from a macro; ours put dst on the stack (conv DIFF). A `static
+  __forceinline` forwarder used by the macro: conv SAME, 535 -> 524.
+- Negative (0x169540): giving case 2 its own cool-down copy (the game's 0x1697BF, whose tail case 4's copy
+  cross-jumps into) cost 566 -> 588, and moving the steerOut label inside case 1's `if (m_40) { }` (the game's
+  0x169687) cost 576: in both ours then lays the if-true block out of line. Not explained; recorded.
+
