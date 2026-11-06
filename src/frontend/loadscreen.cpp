@@ -706,27 +706,35 @@ extern float g_fe_557868;               // 0x00557868 (fade-in ramp scale; place
 extern bool  g_fe_5A3759;
 struct CFeScreenView { virtual void Tick(); };                          // the current screen (g_feObject+0x1F0), slot 0
 
-// FUNCTION: 0x000636d0 ?Func_636D0@CFeObject@@QAEXXZ (NONMATCHING structure and prologue (EBP frame, CVec2 scale) agree; differs in the fade switch codegen: game keeps dt in XMM0 and the 0.4/hold-time constants in XMM1/XMM2 with `addss xmm0,[timer]`, ours loads timer first; `xor cl,cl` (done flag) hoisted to entry in ours vs after the g_app test in the game; case 2 compare shape; tried: raw CFeFade::Reset call, CVec2 scale local)
+// FUNCTION: 0x000636d0 ?Func_636D0@CFeObject@@QAEXXZ (NONMATCHING esc556: 304 -> 44: CVec2 scale copy (EBP frame
+// back, CONV_ALIGN_NEED dropped), the fade arms read and write `timer` through the reference (`timer = dt + timer;
+// if (timer >= k) ..; alpha = timer * g`: the game's `addss xmm0,[timer]` / `mulss xmm0,[g]`; a `float t` local
+// made g the destination), hold time read once per case 2, `done = false` inside the paused test, the fade-out
+// tests as `timer <= 0` (alpha = 0 first), the !g_fe_5A3759 arm first. Left: the game loads dt at the top into
+// XMM0 (scale in XMM1) and gives dt its own slot (frame 0x10); dt read at the top in any position before the scale
+// store gives the frame but puts dt in XMM1 (118-128), so dt is read after the scale store (frame 8, 44); also
+// `mov eax,ecx; mov [0x4D5380],eax` (int/bool locals: no change). Older note: structure and prologue (EBP frame, CVec2 scale) agree; differs in the fade switch codegen: game keeps dt in XMM0 and the 0.4/hold-time constants in XMM1/XMM2 with `addss xmm0,[timer]`, ours loads timer first; `xor cl,cl` (done flag) hoisted to entry in ours vs after the g_app test in the game; case 2 compare shape; tried: raw CFeFade::Reset call, CVec2 scale local)
 // Per-frame front-end update (this=ESI=g_feFade): scales the root node to the safe area, advances the
 // fade state machine (+0x1E4: 0 fade-in, 1 fade-out, 2 hold, 3/4 fade to the caller's result, 5/6 idle), then
 // ticks the screen and the registered widgets.
 void CFeObject::Func_636D0()
 {
     char *c = (char *)this;
-    float dt = g_audio4AE1FC;
+    float dt;
     float sx = (float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * g_fe_557870;
     sx = sx * 2.44140625e-6f;
     float sy = (float)(g_screenHeight - g_safeAreaTop * 2) * g_fe_5592C8;
     sy = sy * 4.3402778e-6f;
     float *root = *(float **)(c + 0x1B4);
-    CONV_ALIGN_NEED();
-    root[2] = sx;
-    root[3] = sy;
+    CVec2 scale(sx, sy);
+    *(CVec2 *)(root + 2) = scale;
     float &timer = *(float *)(c + 0x1DC);
     float &alpha = *(float *)(c + 0x1E0);
     int &state = *(int *)(c + 0x1E4);
-    bool done = false;
+    bool done;
+    dt = g_audio4AE1FC;
     if (g_app.paused) {
+        done = false;
         switch (state) {
         case 0:
             if (timer >= 0.4f) {
@@ -734,26 +742,26 @@ void CFeObject::Func_636D0()
                 timer = 0.0f;
                 alpha = 0.0f;
             } else {
-                float t = dt + timer;
-                timer = t;
-                if (t >= 0.4f)
+                timer = dt + timer;
+                if (timer >= 0.4f)
                     alpha = 1.0f;
                 else
-                    alpha = t * g_fe_557854;
+                    alpha = timer * g_fe_557854;
             }
             break;
-        case 2:
-            if (timer >= g_fe_557838) {
+        case 2: {
+            float hold = g_fe_557838;
+            if (timer >= hold) {
                 state = 5;
             } else {
-                float t = dt + timer;
-                timer = t;
-                if (t >= g_fe_557838)
+                timer = dt + timer;
+                if (timer >= hold)
                     alpha = 1.0f;
                 else
-                    alpha = t * g_fe_557868;
+                    alpha = timer * g_fe_557868;
             }
             break;
+        }
         case 3:
         case 4:
             if (timer <= 0.0f) {
@@ -767,12 +775,11 @@ void CFeObject::Func_636D0()
                     done = true;
                 }
             } else {
-                float t = timer - dt;
-                timer = t;
-                if (t > 0.0f)
-                    alpha = t * g_fe_557868;
-                else
+                timer = timer - dt;
+                if (timer <= 0.0f)
                     alpha = 0.0f;
+                else
+                    alpha = timer * g_fe_557868;
             }
             break;
         case 1:
@@ -780,12 +787,11 @@ void CFeObject::Func_636D0()
                 timer = 0.0f;
                 done = true;
             } else {
-                float t = timer - dt;
-                timer = t;
-                if (t > 0.0f)
-                    alpha = t * g_fe_557854;
-                else
+                timer = timer - dt;
+                if (timer <= 0.0f)
                     alpha = 0.0f;
+                else
+                    alpha = timer * g_fe_557854;
             }
             break;
         }
@@ -810,12 +816,7 @@ void CFeObject::Func_636D0()
             g_widgetMgr.m_w5E20.Slot0(*(int *)&dt);
         }
         if (!g_input.ActivePadsConnected() && *(void **)(c + 0x1F0) != (void *)g_fe_559F8C && g_game.state != 4) {
-            if (g_fe_5A3759) {
-                if (!g_widgetMgr.m_w5E20.m_active) {
-                    g_widgetMgr.m_w5E20.m_active = true;
-                    g_widgetMgr.m_w5E20.m_0B = false;
-                }
-            } else {
+            if (!g_fe_5A3759) {
                 if (!g_widgetMgr.m_w5E20.m_active) {
                     g_widgetMgr.m_w5E20.m_active = true;
                     g_widgetMgr.m_w5E20.m_0B = false;
@@ -825,6 +826,11 @@ void CFeObject::Func_636D0()
                     // esc391 BEHAVIOUR FIX: the game stores to 0x4D5380 (g_game.fe2E1E0, mov [0x4D5380],eax at
                     // 0x63A18), not feLocalPlayer (0x4D537C, which it only tests above); was g_game.feLocalPlayer
                     g_game.fe2E1E0 = *(int *)(id + 0x11C) != -1;
+                }
+            } else {
+                if (!g_widgetMgr.m_w5E20.m_active) {
+                    g_widgetMgr.m_w5E20.m_active = true;
+                    g_widgetMgr.m_w5E20.m_0B = false;
                 }
             }
         }

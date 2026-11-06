@@ -15239,3 +15239,43 @@ Not moved (each <= 3 builds): 0x1C4A60 rows/cols load order, a grid pointer loca
 266-267: the game's rows=EDI is a register choice); 0x183140 is still the convention DIFF (game tbl=EAX copied to
 ESI, ours ECX/EDX) recorded by esc224/esc432; 0x160B90, 0x1A7910, 0x136610, 0xDDCF0 not attempted.
 
+## esc556: hoisted-constant register order; values read back through the reference; expanded out-of-line callees (2026-11-06)
+
+1. **Hoisted float constants get XMM registers in the order their computations appear in the source** (after
+   the compare constant). AIFindBestChannel 0x16F000 (ai_014): the game holds xmm3=1.0, xmm4=0.2, xmm5=8/255,
+   xmm6=1/128 across the unrolled loop; ours had xmm4=1/128, xmm5=0.2, xmm6=8/255 with `a = i/128` written first.
+   Writing `w = sum*0.2f; w *= 8/255.0f;` before `a = i*(1/128.0f)` and then b: 226 -> 1 (the frame, the
+   statement interleave and the final product order all fell into place). The same hoisting order explained the
+   esc451 "scheduler hoists b" note. Left: one commutative `lea ebp,[ecx+eax]` vs `[eax+ecx]` in the second
+   unrolled copy (a = i/128.0f, i outside the loop, an end local: all 1). Rule: when the game's loop-invariant
+   constants sit in a different XMM order from ours, reorder the statements that use them to the game's order.
+2. **A `float t` local copied into a field and then used makes VC pick the other operand as the destination**:
+   CFeObject::Func_636D0 0x636D0 (loadscreen) game `addss xmm0,[timer]` (dt in XMM0) and `mulss xmm0,[g]`; ours
+   with `float t = dt + timer; timer = t; .. alpha = t * g` loaded the global into XMM1 and multiplied XMM0 into
+   it. Reading and writing the field through the reference (`timer = dt + timer; if (timer >= k) ..; alpha =
+   timer * g;`) gave the game's code (155 -> 44). Swapping the operands in the source (`timer + dt`, `g * t`)
+   changed nothing: VC normalises commutative operands. Same function, also landed: a constant read once
+   per case (`float hold = g_fe_557838;`, the game compares both times against one XMM), `done = false` inside
+   the `if (paused)` block (the game's `xor cl,cl` after the test), `if (t <= 0) alpha = 0; else ..` (the game's
+   fall-through arm is the zero store), and the `!flag` arm first where both arms repeat a block (the game tests
+   `jne else`), CVec2 scale copy instead of CONV_ALIGN_NEED (the EBP frame came back by itself). 304 -> 44.
+   Left: the game loads dt at the very top into XMM0 and gives it its own slot (frame 0x10); dt read anywhere
+   before the scale store gives the frame but puts dt in XMM1 (118-128).
+3. **A game callee that is expanded inline in one caller but out of line elsewhere (and no harness setting
+   inlines it): a TU-local `static __forceinline` copy** (the esc551 form). CB3VSelectComponent::Setup 0xF0EA0
+   expands CGt2dFrame::AddChild 0x1C1530 (free-list pop at 0xF0F65); esc363's real body in the driver stayed a call
+   (297) and `-inlT56` does not inline it either (and cost 0xF1DB0 78 -> 335). The local copy: 291 -> 173; its
+   inner shape from the game's code: a `CFeBlockList *k = &f->kids` pointer (`lea edx,[eax+0x40]`) and
+   `if (!block) block = 0; else {..}` for the explicit `xor eax,eax; jmp` (158). The caller's own stores that
+   repeat the inline's (root pos/size/colour) are kept by the game: write them through the member read back
+   (`CGt2dFrame *r = (CGt2dFrame *)d.root;`), through `root` VC drops one set (128); `((T *)d.root)->` per
+   store reloads the member each time (154). Layer locals in the game's computation order (l2, l3, then
+   textLayer = the `inc eax`): 110.
+4. Not moved: IsCarEarned 0x1CBC0 (profile_001), the game's one `bool earned` in AL with `if (c) return true;
+   break;` arms and `earned = true; for .. { earned = false; break; }` loops: written exactly that way it is 310
+   (was 283) and LTCG passes `record` in EDI directly (game ECX copied to EDI), costing UpdateUnlockedCars 0x1CE70
+   and ApplyProfile 0x1BE60 their MATCH, as match_m7 found. The game reuses EDI in case 6 (`mov edi,[0x44D1D0]`),
+   ours too, so esc546's "reuse the home register" is not the missing piece. 0x130C80 (physics_002, 206): the
+   q/q2/r/s probe vectors sit at other slots (game q 0x30, q2 0x20, r 0x40, s 0x50; ours 0x40/0x30/0x20/0x50)
+   and the divss is late in the game: not tried further.
+

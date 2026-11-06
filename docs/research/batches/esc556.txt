@@ -1,0 +1,37 @@
+esc556 report: near misses (gameplay first, then frontend)
+
+va | status | score before -> after | lever / note
+0x16F000 | NONMATCHING | 226 -> 1 | ai/ai_014 AIFindBestChannel: hoisted-constant XMM order follows statement order; `w = sum*0.2f; w *= 8/255.0f;` before `a = i/128`, then b. Frame matches. Left: one `lea ebp,[ecx+eax]` vs `[eax+ecx]` (i+1 in unrolled copy 2); tried a = i/128.0f, i outside loop, end local (all 1). PERMUTER CANDIDATE.
+0x636D0 | NONMATCHING | 304 -> 44 | frontend/loadscreen Func_636D0: CVec2 scale copy (CONV_ALIGN_NEED dropped, EBP frame back), fade arms read/write `timer` through the reference (not a float t local), hold constant read once in case 2, `done = false` inside the paused block, `timer <= 0` arms (zero store first), !g_fe_5A3759 arm first. Left: dt at the top in XMM0 with its own slot (frame 0x10 vs 8); dt at the top in any position gives the frame but dt in XMM1 (118-128); `mov eax,ecx; mov [0x4D5380],eax`.
+0xF0EA0 | NONMATCHING | 291 -> 110 | frontend/widgets/C_vt_003AB558 Setup: AddChild 0x1C1530 expanded through a TU-local static __forceinline FrameAddChild (173), its `&kids` pointer + `if (!block) block = 0;` (158), the root's repeated stores through `r = (CGt2dFrame *)d.root` (128), layer locals l2, l3, textLayer (110). Real body in the driver stays a call (esc363), -inlT56 doesn't inline it and costs 0xF1DB0 78 -> 335 (reverted). Left: push interleave, the inline's pos stores block-relative before `add eax,8` (tried: 134), d.list read back (tried: 199).
+0x1CBC0 | NONMATCHING | 283 -> 283 | profile/profile_001 IsCarEarned: the game's single `bool earned` in AL form (`if (c) return true; break;`, loops `earned = true; .. earned = false; break;`, return earned) gives 310 and record passed in EDI (game ECX), costing UpdateUnlockedCars 0x1CE70 / ApplyProfile 0x1BE60 their MATCH (= match_m7). Not kept. Source unchanged.
+0x130C80 | NONMATCHING | 206 -> 206 | physics/physics_002: score re-measured 206 (scores.tsv said 289). Probe vectors q/q2/r/s at other slots (game q 0x30, q2 0x20, r 0x40, s 0x50; ours 0x40/0x30/0x20/0x50); divss late in the game. Not changed.
+0x128180 | not-attempted | 281 | budget
+0x1AFC90 | not-attempted | 284 | budget
+0x1AF980 | not-attempted | 304 | budget
+0x145F60 | not-attempted | 291 | budget
+0x6B920 | not-attempted | 290 | budget
+
+Counts: 0 matched / 5 attempted / 10 assigned (3 improved: 226->1, 304->44, 291->110).
+MATCH check: progress.py re-run on ai/ai_014, frontend/loadscreen, frontend/widgets/C_vt_003AB558 (each built, no ERROR); per-function compare against build/agent_esc556/progress_before.json: no MATCH lost anywhere (3355 matched before and after).
+
+Behaviour fixes: none (the loadscreen if/else reorder and `timer <= 0` arms are equivalent rewrites).
+
+New rules (docs/RULES.md esc556 bullet; docs/research/ltcg-matching.md "esc556"):
+1. Loop-invariant float constants take XMM registers in the source order of the statements that use them; reorder statements to the game's register order (0x16F000 226 -> 1).
+2. Game `addss xmm0,[field]` / `mulss xmm0,[g]` with ours loading the other operand = the field is read and written through its reference, not a `float t` local; operand swaps in the source do nothing (0x636D0).
+3. A callee expanded in only one caller that no harness setting inlines = TU-local static __forceinline copy shaped from the expansion; repeated caller stores go through the member read back so VC keeps both sets (0xF0EA0).
+
+Split corrections: none.
+Merge items: none (no shared header changed; the AddChild copy is TU-local in src/frontend/widgets/C_vt_003AB558.cpp).
+symbols.csv rows: none new.
+
+Permuter candidates: 0x16F000 (score 1, one lea operand order); 0x636D0 (44); 0xF0EA0 (110).
+
+Files changed:
+- src/ai/ai_014.cpp (0x16F000 statement order + note)
+- src/frontend/loadscreen.cpp (0x636D0 body + note)
+- src/frontend/widgets/C_vt_003AB558.cpp (FrameAddChild helper, 0xF0EA0 body + note)
+- docs/RULES.md (esc556 bullet)
+- docs/research/ltcg-matching.md (esc556 section)
+- harness/frontend/widgets/C_vt_003AB558.drv.cpp: edited during the experiment and restored to its original text (verify with git diff: should show no change)

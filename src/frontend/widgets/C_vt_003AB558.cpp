@@ -180,7 +180,48 @@ void CB3VSelectComponent::SetFlags(bool a, bool b)
     }
 }
 
-// FUNCTION: 0x000f0ea0 (NONMATCHING draft from the disassembly (mvploop10), harness-visible p552)
+// The game expands CGt2dFrame::AddChild 0x1C1530 inside Setup 0xF0EA0 (free-list pop at 0xF0F65-0xF0F96, then
+// the pos/size/colour stores); the out-of-line copy is render2d_005's. The harness never inlines the real body
+// (esc363: real body as a call, 297; -inlT56 changes nothing here), so Setup expands this TU-local copy.
+static __forceinline CGt2dFrame *FrameAddChild(CGt2dFrame *f)
+{
+    CFeBlockList *k = &f->kids;                 // the game's `lea edx,[eax+0x40]`
+    CFeBlock *block = k->heap->freeList;
+    if (!block)
+        block = 0;                              // the game's `xor eax,eax; jmp` (a pop helper's return 0)
+    else {
+        k->heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = k->used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        k->used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->parent = f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// FUNCTION: 0x000f0ea0 (NONMATCHING esc556: 291 -> 110: AddChild expanded (FrameAddChild above: 173; its `&kids`
+// pointer and `if (!block) block = 0;` 158), the root stores through `r = d.root` read back (the game keeps both the
+// inline's stores and these: 128), layer locals in the game's order l2, l3, textLayer (110). Left: the game pushes
+// EBX/EBP/EDI interleaved with the first stores (ours later), stores the inline's pos.x/pos.y off the block
+// ([eax+8] before `add eax,8`) and the parent before size/colour (ours after: block-relative pos stores 134), and
+// reads d.list back for list->count where ours uses the param (d.list->count: 199). Older: draft from the
+// disassembly (mvploop10), harness-visible p552)
 // Lays out the menu: a root node under g_feTextureId, a label sprite per item (layer+2), a title sprite for
 // highlighted items (layer+3; a stale one is freed), each drawn by RefreshItem, then the bar (layer+1).
 // this=ESI, flag=CL, eight arguments on the stack (ret 0x20); returns true (AL) in the game.
@@ -189,9 +230,9 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 {
     C558Data &d = *(C558Data *)m_data;
     int layer = m_layer;
-    int textLayer = layer + 1;
     int l2 = layer + 2;
     int l3 = layer + 3;
+    int textLayer = layer + 1;
     *(float *)(m_data + 0xCC - 0x0C) = 0.4f;
     d.m_C0 = width;
     m_active = true;
@@ -206,16 +247,18 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     d.items = items;
     *(int *)(m_data + 0xA4 - 0x0C) = -1;
     d.m_B4 = gap;
-    CGt2dFrame *root = ((CGt2dFrame *)g_feTexDict.m_textureId)->AddChild();
+    CGt2dFrame *root = FrameAddChild((CGt2dFrame *)g_feTexDict.m_textureId);
     d.root = (CFeSpriteDef *)root;
-    root->pos.x = 0.0f;
-    root->pos.y = 0.0f;
-    root->size.x = 1.0f;
-    root->size.y = 1.0f;
-    root->colour.x = 1.0f;
-    root->colour.y = 1.0f;
-    root->colour.z = 1.0f;
-    root->colour.w = 1.0f;
+    // Through the member read back (the game keeps both sets of stores; through `root` ours drops the first)
+    CGt2dFrame *r = (CGt2dFrame *)d.root;
+    r->pos.x = 0.0f;
+    r->pos.y = 0.0f;
+    r->size.x = 1.0f;
+    r->size.y = 1.0f;
+    r->colour.x = 1.0f;
+    r->colour.y = 1.0f;
+    r->colour.z = 1.0f;
+    r->colour.w = 1.0f;
     d.y = y - ((float)list->count - 1.0f) * (d.itemH + 2.0f) * 0.5f;
     for (int i = 0; i < list->count; i++) {
         d.sprites[i] = g_feTexDict.Alloc((int)d.root, l2);

@@ -1204,7 +1204,10 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *
     }
 }
 
-// FUNCTION: 0x0016f000 (NONMATCHING esc451: 563 -> 226 by the game's statement order in the loop: the five-byte
+// FUNCTION: 0x0016f000 (NONMATCHING esc556: 226 -> 1 by the hoisted-constant register order (game xmm4=0.2,
+// xmm5=8/255, xmm6=1/128 = w and w*=k written before a): w, w *= k, a, b; the frame now matches too. Left: one
+// operand order, `lea ebp,[ecx+eax]` (game) vs `[eax+ecx]` for i+1 in the second unrolled copy; tried esc556:
+// a = i/128.0f, i declared outside the loop, a hi-3 end local (all 1). Older: esc451: 563 -> 226 by the game's statement order in the loop: the five-byte
 // sum first, then a, w = sum*0.2, b, w *= 8/255, then both clamps (best/pick now live in [esp+0x10]/[esp+0x18]
 // as in the game); left: our scheduler hoists b's cvtsi2ss/divss above the sum's adds (the game computes it after
 // w), and the frame is 4 bytes bigger (0x28 vs 0x24, hi-3 at [esp+0x34] vs 0x30). Tried esc451: score = b*w*a
@@ -1229,10 +1232,10 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
     int pick = 0x80;
     for (int i = lo + 3; i < hi - 3; i++) {
         int sum = map->m_b[i - 3] + map->m_b[i - 1] + map->m_b[i] + map->m_b[i + 1] + map->m_b[i + 3];
-        float a = (float)i * (1.0f / 128.0f);
         float w = (float)sum * 0.2f;
-        float b = (float)((i - lo) * 2) / (float)(hi - lo);
         w *= 8.0f / 255.0f;
+        float a = (float)i * (1.0f / 128.0f);
+        float b = (float)((i - lo) * 2) / (float)(hi - lo);
         if (a > 1.0f)
             a = 2.0f - a;
         if (b > 1.0f)
