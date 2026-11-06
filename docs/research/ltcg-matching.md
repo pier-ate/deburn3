@@ -14866,3 +14866,38 @@ Report build/reports/esc543.txt. 0x194EE0 129 -> 94, 0x1772A0 135 -> 122, 0 MATC
   named __m128 (106: the game's top slot 0xe0 for extra is not that); 0xCF820 `arrowScale * size` commuted, scaled
   and tint in `{ }` blocks with pts declared late (165, identical code).
 
+## esc545: a shared load cannot be sunk into one arm, a COMDAT TransformPoints, one ternary per switch case (2026-11-06)
+
+Report build/reports/esc545.txt; scratch build/agent_esc545/ (vscore.py: variants.py with `--score all` per variant and
+any list of VAs, so a callee variant's effect on its callers shows). 0x12CEF0 168 -> 111, 0xC7CF0 151 -> 114, 0xF9410
+161 -> 119, 0x87600 155 -> 55; 0 MATCH lost.
+
+1. **esc543's "memory-opaque PartAnchor" is a caller shape.** PartAnchor 0x128C30 calls nothing (leaf, aligned frame,
+   address-taken splat locals only), so no COMDAT / non-LTCG / asm callee can make it opaque, and the esc543 probe
+   store is not the game's state: it costs EdgeAnchor 0x12D460 26 -> 40 (the game keeps m_model in EDI across
+   PartAnchor there). In 0x12CEF0 the else arm's `float ey = m_model->ent[n].b.y;` before the call was sunk past the
+   (memory-clean) call; written ONCE at the loop top and used by both arms (`PartAnchor(..).y - ey` / `ey -
+   PartAnchor(..).y`) it cannot be sunk into a single arm: n stays in EBX, frame 0x74 = game, 168 -> 111. Per-arm
+   locals (168) sink again. Left: the game's load sits inside the arm, ours above the arm test (the original's form
+   is still open). Rule: before believing a callee is memory-opaque, check other callers of it in the game (a reload
+   of a `this` field after the call there?) and try a load shared by both arms.
+2. **TransformPoints 0x48090 is a COMDAT (`extern inline` in render_024.cpp).** FeArrowDraw 0xC7CF0 and
+   DrawFeIconSprite 0xF9410 keep their 0.0 constant in XMM0 and re-xor it after the call (0xC7ED7, 0xF9612); ours kept
+   it in XMM4 across the call (the real body uses XMM0-3 only, so LTCG let it live) and re-xored XMM4 after each
+   Set2DTexture callee. As `extern inline __declspec(noinline)` (esc514: a COMDAT call is clobber-all for the
+   callers) 0xC7CF0 151 -> 114, 0xF9410 161 -> 119, TransformPoints itself still MATCH, C_vt_003AB4D0's two callers
+   (0xD7A10/0xD7B25 sites) unchanged. spillscan gave no signal (4 sites, kept 0, spilled 0): the evidence is a
+   constant rematerialised right after the call where a register-transparent callee would let it live. A sign to
+   check in xmmclobber-quiet functions: our zero/constant in XMM4+ re-created after unrelated calls.
+3. **One `cond ? a : b` text pick per switch case (Func_87600 0x87600 155 -> 55).** Every case of the game loads
+   g_textBank before the flag's `je` and stores text/enabled/highlight through an induction pointer at the LAST field
+   (EDI+0xD); cases 1/2/4 then show the same store run in both arms (VC duplicates a short tail that ends in a jmp),
+   case 8, which falls into the loop end, keeps one shared tail. Written as if/else arms with three field stores
+   each, ours biased the pointer to +0xC and hoisted the constant 8 (switch bound, stride, case-2 store) into EBX;
+   `SetMaskItem(&items[count], cond ? strings[a] : strings[b]); m_pad2c[count] = k;` with a forceinline setter gives
+   the game's pointer and immediates. Left: count/scratch ECX/EDX swapped.
+- **Tried, no change:** 0xC7CF0 six-float CMatrix2D ctor (115), direct init (118), m.t.x/y separately (135); 0x87600
+  `bit & m_24`, do-while bit loop, unsigned count (55), unsigned short count (203).
+- **Not reached / no lever:** 0x14A710 (8 pooled constants hoisted in the game; pure allocation), 0xD5AD0 (game
+  re-shifts layer<<4 per free from a reloaded copy), 0x1B1370, 0x769F0.
+

@@ -1283,7 +1283,12 @@ void CPartDyn::Func_12C5F0()
     }
 }
 
-// FUNCTION: 0x0012cef0 (NONMATCHING esc543 lead: the cause is that PartAnchor 0x128C30 is memory-OPAQUE to this caller
+// FUNCTION: 0x0012cef0 (NONMATCHING esc545 168 -> 111: `float ey` read once at the loop top, used by both arms,
+// cannot be sunk into one arm past the call, so n=EBX and the frame 0x74 are right; left: the game loads ey inside the
+// arm (after the arm test, before the call) where ours hoists it above `test al,al`, XMM3/XMM4 swapped, and the
+// `ratio > 0.2f` product computed before the jbe in the game. Per-arm ey locals sink again (168). The probe below is
+// selective in the game: EdgeAnchor 0x12D460 keeps m_model in EDI across PartAnchor (probe: 26 -> 40), so PartAnchor is
+// not a whole-memory clobber there. esc543 lead: the cause is that PartAnchor 0x128C30 is memory-OPAQUE to this caller
 // in the game (ey/m_model loads stay above the call) but memory-clean in ours (they sink past it, n spills): a probe
 // volatile static store at PartAnchor's end gave 168 -> 70 with the frame and n=EBX right, but costs PartAnchor's
 // MATCH; the game's opacity cause (memlab case 3?) is open, so not applied. esc412 (168 unchanged): the 0x10 frame difference is the spilled n (ours `mov ebx,ecx; mov [esp+0x28],ebx`, then EBX reused for m_model), which shifts every 16-aligned slot; PartAnchor (same TU, real body) leaves XMM2 alone in both builds (xmmclobber: no pair differs), so the game's ey-before-the-call is the allocator's choice, not a clobber set; tried esc412: gap computed before d in the else arm (186), `d.y += <expr>` without a gap local (176), n declared after pos (no change); earlier: branch layout, loop shape, vector maths and calls match; differs: the game keeps n in EBX and loads m_pose/m_model (and the model-side ent.y in XMM2) before the second PartAnchor call in the first arm where we load after it and spill n; frame 0x74 vs ours 0x84 (first PartAnchor result is copied into pos in the game, slot +0x40); tried: ?: vs &&/|| arm test (|| form matches the branches), CVec4 pos = vs pos =, merged temporaries (a/e/u), ey local before the call)
@@ -1298,11 +1303,11 @@ void CPartFxEnd::Func_12CEF0(bool wide)
     for (int j = 0; j < 2; j++) {
         CVec4 d;
         float gap;
+        float ey = m_model->ent[n].b.y;
         if ((wide && j == 0) || (!wide && j == 1)) {
             d.v = _mm_sub_ps(m_pose->mats[0x1C + n].row[3].v, pos.v);
-            gap = PartAnchor(wide, 1).y - m_model->ent[n].b.y;
+            gap = PartAnchor(wide, 1).y - ey;
         } else {
-            float ey = m_model->ent[n].b.y;
             d.v = _mm_sub_ps(pos.v, m_pose->mats[0x1C + n].row[3].v);
             gap = ey - PartAnchor(wide, 1).y;
         }

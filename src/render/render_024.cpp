@@ -10,7 +10,10 @@
 // integer register (core/vec2.h); the sum is accumulated into a copy of the translation by hand.
 // Matching notes: the first add must read `r.x + a.x`, the second `b.x + r.x`; with m first in
 // the parameter list the two reloads after the unrolled loop come out swapped.
-void TransformPoints(CVec2 *dst, const CVec2 *src, const CMatrix2D &m, int count)
+// esc545: `extern inline` (a COMDAT, clobber-all for callers, esc514): the game's callers 0xC7CF0 and 0xF9410 keep
+// their 0.0 constant in XMM0 and re-xor it after this call (0xC7ED7, 0xF9612), ours had kept it in XMM4 across the
+// call: FeArrowDraw 0xC7CF0 151 -> 114, DrawFeIconSprite 0xF9410 161 -> 119, this function still MATCHes.
+extern inline __declspec(noinline) void TransformPoints(CVec2 *dst, const CVec2 *src, const CMatrix2D &m, int count)
 {
     for (int i = 0; i < count; i++) {
         const CVec2 &p = src[i];

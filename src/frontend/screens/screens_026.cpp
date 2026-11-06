@@ -49,7 +49,20 @@ static __forceinline void SetPromptBar(int textId, int style)
     g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, style, false);
 }
 
-// FUNCTION: 0x00087600 (NONMATCHING esc389 BEHAVIOUR FIX: the row bits come from 0x463C9C (g_frontEndRequest+0x24, the game's only reader), not m_1c (+0x1C); score 161 unchanged (absolute addresses are masked). register allocation: the game keeps zero in EBX, count in EDX, mask bit in ESI and the item pointer EDI+0xD, rematerialising EDI+8; ours hoists const 8 into EBX, spills the bit and caches EDI+8 in EBP; tried: index vs pointer walk, per-arm duplicated stores, merged tails; esc409 161 -> 155: no `items` local (the
+// One prompt-list row: text, not enabled, not highlighted (esc545: through this setter the induction pointer is the
+// game's EDI+0xD and the constant 8 is no longer hoisted into EBX).
+static __forceinline void SetMaskItem(CMenuItem *it, const unsigned short *text)
+{
+    it->text = text;
+    it->enabled = false;
+    it->highlight = false;
+}
+
+// FUNCTION: 0x00087600 (NONMATCHING esc545 155 -> 55: each case is ONE text pick `cond ? a : b` passed to the
+// SetMaskItem setter plus one m_pad2c store (the game loads the bank before the je in every case and duplicates the
+// short tail into both arms of cases 1/2/4, case 8 falls into the loop end so its tail stays shared); left: count in
+// ECX and the switch scratch in EDX (game EDX / ECX); tried esc545: bit declared first, unsigned count (55), unsigned
+// short count (203). esc389 BEHAVIOUR FIX: the row bits come from 0x463C9C (g_frontEndRequest+0x24, the game's only reader), not m_1c (+0x1C); score 161 unchanged (absolute addresses are masked). register allocation: the game keeps zero in EBX, count in EDX, mask bit in ESI and the item pointer EDI+0xD, rematerialising EDI+8; ours hoists const 8 into EBX, spills the bit and caches EDI+8 in EBP; tried: index vs pointer walk, per-arm duplicated stores, merged tails; esc409 161 -> 155: no `items` local (the
 // cast at every use, also in the Setup calls, where the game rematerialises `lea edx,[edi+8]`): the bit is back in a
 // register; left: ours hoists the constant 8 into EBX (zero in EDX, the game EBX), so it saves EBP too and adds a
 // push ecx alignment pad, and the item pointer is biased to +0xC (game +0xD))
@@ -66,56 +79,20 @@ void CMaskScreenView::Func_87600(bool flag)
         case 0:
             continue;
         case 1:
-            if (g_fe_463D49 && g_fe_463D4A) {
-                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0x2C6C / 4];
-                ((CMenuItem *)m_pad08)[count].enabled = false;
-                ((CMenuItem *)m_pad08)[count].highlight = false;
-                m_pad2c[count] = 2;
-            } else {
-                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0xDA4 / 4];
-                ((CMenuItem *)m_pad08)[count].enabled = false;
-                ((CMenuItem *)m_pad08)[count].highlight = false;
-                m_pad2c[count] = 2;
-            }
+            SetMaskItem(&((CMenuItem *)m_pad08)[count], (g_fe_463D49 && g_fe_463D4A) ? g_textBank->strings[0x2C6C / 4] : g_textBank->strings[0xDA4 / 4]);
+            m_pad2c[count] = 2;
             break;
         case 2:
-            if (g_fe_463D49) {
-                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0x271C / 4];
-                ((CMenuItem *)m_pad08)[count].enabled = false;
-                ((CMenuItem *)m_pad08)[count].highlight = false;
-                m_pad2c[count] = 8;
-            } else {
-                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0xDA8 / 4];
-                ((CMenuItem *)m_pad08)[count].enabled = false;
-                ((CMenuItem *)m_pad08)[count].highlight = false;
-                m_pad2c[count] = 8;
-            }
+            SetMaskItem(&((CMenuItem *)m_pad08)[count], g_fe_463D49 ? g_textBank->strings[0x271C / 4] : g_textBank->strings[0xDA8 / 4]);
+            m_pad2c[count] = 8;
             break;
         case 4:
-            if (g_fe_463D49) {
-                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0x2720 / 4];
-                ((CMenuItem *)m_pad08)[count].enabled = false;
-                ((CMenuItem *)m_pad08)[count].highlight = false;
-                m_pad2c[count] = 7;
-            } else {
-                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0xDAC / 4];
-                ((CMenuItem *)m_pad08)[count].enabled = false;
-                ((CMenuItem *)m_pad08)[count].highlight = false;
-                m_pad2c[count] = 7;
-            }
+            SetMaskItem(&((CMenuItem *)m_pad08)[count], g_fe_463D49 ? g_textBank->strings[0x2720 / 4] : g_textBank->strings[0xDAC / 4]);
+            m_pad2c[count] = 7;
             break;
         case 8:
-            if (g_fe_463D4E) {
-                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0xE98 / 4];
-                ((CMenuItem *)m_pad08)[count].enabled = false;
-                ((CMenuItem *)m_pad08)[count].highlight = false;
-                m_pad2c[count] = 0xB;
-            } else {
-                ((CMenuItem *)m_pad08)[count].text = g_textBank->strings[0xDB0 / 4];
-                ((CMenuItem *)m_pad08)[count].enabled = false;
-                ((CMenuItem *)m_pad08)[count].highlight = false;
-                m_pad2c[count] = 0xB;
-            }
+            SetMaskItem(&((CMenuItem *)m_pad08)[count], g_fe_463D4E ? g_textBank->strings[0xE98 / 4] : g_textBank->strings[0xDB0 / 4]);
+            m_pad2c[count] = 0xB;
             break;
         }
         count++;

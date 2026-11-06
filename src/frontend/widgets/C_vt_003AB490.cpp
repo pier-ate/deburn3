@@ -131,7 +131,11 @@ void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const C
 }
 
 extern const float g_k3A1248;  // 0x003A1248
-// FUNCTION: 0x000c7cf0 (NONMATCHING same maths and calls as DrawFeIconSprite 0xF9410; ours hoists the zero into XMM4 (game re-xors xmm0), frame 0x38 vs 0x40 (game keeps the half temp and an extra cos slot), uv stores scheduled after the corner/matrix stores; tried: texture read late, m.t zero-then-fields, half assignment forms, no named neg, uvs as CVec2 stores)
+// FUNCTION: 0x000c7cf0 (NONMATCHING esc545 151 -> 114: TransformPoints 0x48090 made an `extern inline` COMDAT in
+// render_024.cpp, so the zero is no longer kept in XMM4 across it (game: xorps xmm0 again at 0xC7ED7); left: frame
+// 0x54+EBX vs 0x40 (ours keeps a cos copy in EBX and gives the CVec2 ctor temps their own slots; the game builds the
+// temporary matrix at [ebp-0x28] in place); tried esc545: six-float ctor (115), direct init m(..) (118), three-CVec2
+// ctor (115), m declared first (114), m.t.x/y written separately (135). Earlier: same maths and calls as DrawFeIconSprite 0xF9410; ours hoists the zero into XMM4 (game re-xors xmm0), frame 0x38 vs 0x40 (game keeps the half temp and an extra cos slot), uv stores scheduled after the corner/matrix stores; tried: texture read late, m.t zero-then-fields, half assignment forms, no named neg, uvs as CVec2 stores)
 // Draw callback of the arrow sprite: the textured quad (ctx = the sprite's invSize slot: texture, angle in
 // degrees), rotated about its centre.
 void FeArrowDraw(CFeSpriteDef *spr, void *ctx)

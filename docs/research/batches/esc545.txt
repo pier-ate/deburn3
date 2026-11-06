@@ -1,0 +1,66 @@
+esc545 report (escalation; ~105 tool calls)
+
+TASK 1 FINDING (0x12CEF0 / PartAnchor 0x128C30)
+- PartAnchor calls nothing (game 0x128C30..0x128D33: a leaf with an aligned frame and only address-taken splat locals),
+  so no COMDAT, non-LTCG or asm callee can make it opaque. The esc543 probe (volatile store at PartAnchor's end) does
+  not reproduce the game's state: it costs EdgeAnchor 0x12D460 26 -> 40, because there the game keeps m_model in EDI
+  across PartAnchor (with the probe ours reloads it).
+- The cause is in the caller: the else arm's `float ey = m_model->ent[n].b.y;` sat before the call and LTCG sank it past
+  the memory-clean call. Read ONCE at the loop top and used by both arms, it can't be sunk into one arm:
+  0x12CEF0 168 -> 111 (n=EBX, frame 0x74 = game). PartAnchor still MATCHes, EdgeAnchor stays at 26. Per-arm locals sink
+  again (168). Not tried, since PartAnchor isn't opaque: extern inline PartAnchor, esc515's device.
+  What's left: the game loads ey inside the arm, ours above `test al,al`; XMM3/XMM4 are swapped; the `ratio > 0.2f`
+  product is computed before the jbe in the game.
+
+va | status | score before -> after | lever / note
+0x12CEF0 | NONMATCHING | 168 -> 111 | shared `ey` at the loop top (src/physics/physics_002.cpp)
+0x1B1370 | not attempted | 190 | budget (slot layout)
+0x14A710 | NONMATCHING, read only | 185 | the game hoists 8 pooled constants into XMM0-7 at entry; pure allocation, no lever found
+0x87600  | NONMATCHING | 155 -> 55 | one `cond ? a : b` text pick per case through a forceinline SetMaskItem setter, plus one m_pad2c store; left: count/scratch in ECX/EDX swapped
+0xC7CF0  | NONMATCHING | 151 -> 114 | TransformPoints 0x48090 made `extern inline __declspec(noinline)` (a COMDAT, clobber-all) in src/render/render_024.cpp; left: frame 0x54+EBX vs 0x40 (slots of the ctor temporaries)
+0xF9410  | NONMATCHING (bonus) | 161 -> 119 | same TransformPoints change (src/frontend/render/render_007.cpp note)
+0xD5AD0  | NONMATCHING, read only | 179 | the game re-shifts a copy of layer<<4 for each free (layer reloaded); 467-line note, nothing new tried
+0x769F0  | not attempted | 184 | budget
+
+MATCH check: build/progress.json vs build/agent_esc545/progress_before.json: 0 lost, 0 gained (build/agent_esc545/cmp.py).
+Re-scored with progress.py --no-map, each rebuilt with no ERROR: physics/physics_002 (36 matched; 12CEF0 111, 128C30 0,
+12D460 26), widgets/C_vt_003AB490 (8), render/render_007 (4), render/render_024 (1, 0x48090 still MATCH),
+screens/screens_026 (19). Also scored by hand with harness.py --score all, without editing it: frontend/widgets/C_vt_003AB4D0
+(another agent's TU; its harness includes render_024.cpp through C_vt_003AB4D0.flash.cpp). Every score was the same before
+and after the TransformPoints change (25 matched).
+
+BEHAVIOUR FIXES: none.
+
+MERGE ITEMS
+- src/render/render_024.cpp: TransformPoints is now `extern inline __declspec(noinline)`. It is included by
+  harness/frontend/render/render_007.real.cpp, harness/frontend/widgets/C_vt_003AB490.real.cpp,
+  harness/frontend/widgets/C_vt_003AB4D0.flash.cpp (the other agent's TU: no score changed in my run, but re-score it
+  after their edits land) and harness/render/render_024.drv.cpp. The final link and ltcgfull now see a COMDAT: check
+  ltcgfull for 0x48090 and its 4 callers (0xC7E9B, 0xD7A10, 0xD7B25, 0xF95B4 call sites).
+
+NEW RULES (docs/RULES.md bullet esc545; ltcg-matching.md section "esc545")
+1. A game load kept above a memory-clean call that ours sinks past it: read it once before the branch when both arms
+   use it. A load shared by two arms is not sunk into one (0x12CEF0 168 -> 111). Before believing a callee is
+   memory-opaque, check its other game callers (EdgeAnchor keeps this->m_model across the same call).
+2. If our 0.0 or other constant lives in XMM4+ across a call and the game does `xorps xmm0,xmm0` right after that call, the callee is a
+   COMDAT: make it `extern inline __declspec(noinline)` in its owner (TransformPoints: 0xC7CF0 151 -> 114, 0xF9410
+   161 -> 119; spillscan gave no signal: 4 sites, kept 0, spilled 0).
+3. If the game loads a switch case's source before the flag's je and duplicates a short store run into both arms (the case
+   that falls into the loop end keeps it shared), write one `cond ? a : b` per case through a forceinline field
+   setter (0x87600 155 -> 55: induction pointer at the last field, EDI+0xD; no constant 8 hoisted into EBX).
+
+PROPOSED symbols.csv ROWS: none.
+
+PERMUTER CANDIDATES: 0x87600 (55; only the ECX/EDX swap of count and the switch scratch is left), 0x12CEF0 (111),
+0xC7CF0 (114), 0xF9410 (119).
+
+FILES CHANGED
+- src/physics/physics_002.cpp (0x12CEF0 body: shared ey; note)
+- src/render/render_024.cpp (TransformPoints extern inline; comment)
+- src/frontend/widgets/C_vt_003AB490.cpp (0xC7CF0 note only)
+- src/frontend/render/render_007.cpp (0xF9410 note only)
+- src/frontend/screens/screens_026.cpp (SetMaskItem helper; 0x87600 cases; note)
+- docs/RULES.md (esc545 bullet)
+- docs/research/ltcg-matching.md (section esc545)
+- build/reports/esc545.txt; scratch build/agent_esc545/ (vscore.py: variants with --score all for any list of VAs;
+  mkpa/mkcf/mkc7/mk26/mk26b variant generators; cmp.py MATCH-set compare; tp/ extern-inline probe)

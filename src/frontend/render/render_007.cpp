@@ -82,7 +82,8 @@ void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, con
     invSize = CVec2(one, one) / this->size;
 }
 
-// FUNCTION: 0x000f9410  (NONMATCHING with the real d3d8ltcg linked (SetPalette matches): same maths and calls, but the zero constant is hoisted into XMM4 and the CVec2 temporaries are scheduled differently; 6 attempts: scalar vs CVec2 half, sin/cos order, scalar neg, if-form angle; frame is 0x5c vs 0x4c)
+// FUNCTION: 0x000f9410  (NONMATCHING esc545 161 -> 119: TransformPoints 0x48090 is an `extern inline` COMDAT
+// (render_024.cpp), so the zero is re-xored after the call as at 0xF9612 instead of living in XMM4. Earlier: with the real d3d8ltcg linked (SetPalette matches): same maths and calls, but the zero constant is hoisted into XMM4 and the CVec2 temporaries are scheduled differently; 6 attempts: scalar vs CVec2 half, sin/cos order, scalar neg, if-form angle; frame is 0x5c vs 0x4c)
 // Draw callback: a (possibly rotated) textured quad centred in the sprite rectangle.
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)
 {
