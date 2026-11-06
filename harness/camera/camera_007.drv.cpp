@@ -2,11 +2,14 @@
 #include "camera/emitterspec.h"
 #include "vehicle/carentity.h"
 #include "common/conv.h"
+#include "common/pin.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
 CPlayerSlot g_playerSlots[4];
-int IsVoiceActive(const SVoice *voice) { g_fp(); return (int)voice->m_handle; }
+// RenderWare (not LTCG, cdecl): esc508 behaviour fix, the game passes voice->m_handle (0x159083), not the voice.
+extern "C" int RwSoundHandleBusy(void *h) { g_fp(); return (int)h; }
+PIN_FUNC(RwSoundHandleBusy);
 // The real 0x1CA9A0 reads the block and keeps its address (callers keep the overwritten defaults, esc21).
 const void *volatile g_escPlace;
 // esc362: CONV_STACK on both (esc358: an unpinned __stdcall is re-conventioned; voice had gone to ESI, ret 4).

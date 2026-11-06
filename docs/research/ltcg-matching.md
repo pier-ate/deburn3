@@ -13565,3 +13565,57 @@ build/progress.json before the round). Five functions moved:
   and does load/or/store on 0x1330 (seven `|= 1` sites in flow_019 share that form); lead only.
 - harness/common/leafclob.h has `CLOB_EAX()` now (esc505's `xor eax,eax` for float-returning leaves).
 
+## esc508: default-then-override floats swap XMM homes; arm-local returns; call-free clobber stand-ins (2026-11-06)
+
+Re-attack of nine 131-144 functions (gameplay first). 0x159060 MATCH, 0x1CC910 131 -> 34, 0x114910 131 -> 97.
+
+- **`float r = K; if (c) r = expr;` vs `if (c) r = expr; else r = K;`.** PlaceEmitter 0x159060: the game
+  compares `hi != 0.0f` against the hoisted 0.0 in XMM1 and loads 1.0 into XMM1 only AFTER the `ucomiss`
+  (`ucomiss xmm2,xmm1; movss xmm1,[1.0]; lahf; ...; movaps xmm0,xmm1; jnp`). With the default-initialised
+  form the 1.0 load was hoisted above the compare, occupied XMM1 and pushed the shared 0.0 into XMM2 for the
+  WHOLE function (15 regalloc rows from the entry on, plus hi/lo one XMM register higher). Writing the
+  default as the `else` arm gave MATCH (21 -> 0; the five other spellings tried, `0.0f != hi`, `ratio / hi`,
+  a `const float one`, int/double literals for the zero stores, scored 21-28). Rule: when a function's
+  hoisted 0.0 sits one XMM register higher than the game's from the start, look for a float local
+  initialised to a constant and conditionally overwritten, and move the constant into an else arm.
+  Not a universal lever: the same swap in StartVoice 0x1CC910 (and StartChannel 0x1CAE30's old note) has
+  no such local; its `level <= 1000` and volume clamps as ternaries changed nothing (34).
+- **Arm-local return in a switch.** The game's case 2 of 0x159060 is `test byte [edx+0x31],8; jne body;
+  pop ebx; mov esp,ebp; pop ebp; ret 0xc` (its own epilogue copy after the flag test), while cases 0/1/3 go
+  through `setne al; cmp al,bl; je exit` on the bool. Source: `case 2: if (flags & 8) active = true; else
+  return; break;` (47 -> 21 with the next item; `if ((flags & 8) == 0) return; active = true;` stayed 72).
+  The `bool active = false` + `if (active == false) return;` also gives the game's `xor ebx,ebx` shared zero
+  (reused for the zero18/b44-46 stores) once case 2 is an if-statement instead of `active = (f & 8) != 0`
+  (123 -> 72).
+- **Copy a stored value right after its store.** `p.volL = a*s; p.volScale = p.volL; p.volR = b*t;` gives
+  the game's `movss [volL],xmm0; movss [volScale],xmm0` before the volR product; `volScale = volL` written
+  after volR made the compiler compute volR first (72 -> 46; with the switch fix 21).
+- **Behaviour fix 0x159060:** the busy query is `RwSoundHandleBusy(voice->m_handle)` (0x159083
+  `mov eax,[edx+0x14]; push eax; call 0x20BD20`); the draft passed the voice to an undeclared
+  `IsVoiceActive` (which would also have stayed unresolved in the final link).
+- **Call-free stand-ins with the game's clobber set keep a hoisted constant alive (xmmclobber MORE!).**
+  0x114910: the game loads -1.0f into XMM2 before `if (old->m_114)` and uses it after CTrafficCar::Unlink
+  0x1A06F0 and CTrafficRoute::Clear 0x1A0600 (stopDistance) and again for `m_11C = -1.0f`; our opaque
+  `g_clob()` stand-ins clobbered every XMM so the constant was reloaded per use. Bodies that write memory
+  through `this` and clobber only what the game's do (`CLOB_ECX(); CLOB_EDX();` for Unlink, plus
+  `CLOB_XMM0()` for Clear; conventions unchanged, CONV_STACK_THIS for Unlink) took 120 -> 97 with every
+  other surfaces score equal or better (0x111750 and 0x115130 lower than scores.tsv). esc416's real bodies
+  had failed here because our Clear compiled with this=ESI; the clobber-shaped stand-in avoids that.
+- **Use the matched copy of an expanded member.** surfaces.cpp's hand-ordered ResetRouteFields (the
+  expanded CTrafficCar::Reset 0x1A0940) used `m_flags &= 0xE2` (RMW); the game reads the flags byte first
+  (`mov dl,[eax+0x4b]` right after Clear) because Reset's matched body in trafficmodels.cpp keeps
+  `unsigned char flags = m_flags & 0xE2;` and stores it mid-way; copying that body verbatim: 131 -> 120
+  (store order then also equal).
+- **StartVoice 0x1CC910 131 -> 34:** a `CSound *snd = params->m_sound` local (the game does not reload it
+  after the `v->cue` store; 89), NextChannelSerial() (the game's `mov ecx,eax` serial copy; alone 121, it
+  flips the groupVol XMM3 home and the pitch product's operand order) and the product as two statements
+  (`level = g_streamBaseVolume * level; level = level * v->frequency;`): together 34. The three changes
+  interact; scoring each alone misleads (variants.py's differing-line count disagreed with the score twice:
+  read `score` in the .out files). Escaping g_channelSerial (esc506) was +1: the game's global store sits
+  early because of the copy, not an escape.
+- Not reached (budget): 0x111340 (BindMgrObj 0x1069C0 stand-in DIFF(regs): the game's aligned body copies
+  part EAX->EBX and car ECX->EDI; an aligned local made the stand-in take ebx/esi/edi directly (249), an
+  aligned Func_109270 stand-in with the game's stores gave esi/edi + ret 8 (156); its real body MATCHes in
+  src/vehicle/C_vt_003B1108.cpp, so a shared real-body header is the next step), 0x10A490, 0x15A030,
+  0x14FB0, 0xD3060, 0xCD5E0.
+

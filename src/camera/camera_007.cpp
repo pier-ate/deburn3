@@ -5,10 +5,14 @@
 #include "camera/emitterspec.h"
 #include "vehicle/carentity.h"
 
-extern int IsVoiceActive(const SVoice *voice);                         // 0x20BD20
+extern "C" int RwSoundHandleBusy(void *handle);                       // 0x0020BD20 (cg1/audioengine.h)
 // PlaceVoice 0x1CA9A0 (__stdcall, camera/emitterspec.h)
 
-// FUNCTION: 0x00159060 ?PlaceEmitter@CEngineEmitterPlayer@@ (NONMATCHING the dead pos/vel defaults and the store order now match (esc21: escaping PlaceVoice stand-in, CSoundParams constructor order); left: bal arrives in EAX and is copied to ESI (game: ESI direct), voice held in EBX instead of reloaded from [ebp+8], and the zero is not a shared EBX constant; tried: CONV_STACK, active-bool switch shapes, CVec4 copy, no CONV_STACK, aBigger != false, if-flag case 2)
+// FUNCTION: 0x00159060 ?PlaceEmitter@CEngineEmitterPlayer@@
+// (esc508 132 -> MATCH: the busy query is RwSoundHandleBusy(voice->m_handle) (0x159083 pushes [voice+0x14]: behaviour
+// fix, it was called with the voice), case 2 sets `active` or returns from inside the arm (the game's own `pop ebx;
+// ret` after the flag test), volScale copied right after volL, and `ratio` as if/else (`float ratio = 1.0f;` before
+// the test hoisted the 1.0 load above it and swapped the 0.0/1.0 XMM registers for the whole function).)
 void CEngineEmitterPlayer::PlaceEmitter(SVoice *voice, float scaleL, float scaleR, const SBalance *bal)
 {
     CONV_STACK(voice);
@@ -17,10 +21,13 @@ void CEngineEmitterPlayer::PlaceEmitter(SVoice *voice, float scaleL, float scale
     case 0:
     case 1:
     case 3:
-        active = IsVoiceActive(voice);
+        active = RwSoundHandleBusy(voice->m_handle) != 0;
         break;
     case 2:
-        active = (voice->m_flags & 8) != 0;
+        if (voice->m_flags & 8)
+            active = true;
+        else
+            return;
         break;
     }
     if (active == false)
@@ -64,16 +71,18 @@ void CEngineEmitterPlayer::PlaceEmitter(SVoice *voice, float scaleL, float scale
         lo = bal->a;
         aBigger = false;
     }
-    float ratio = 1.0f;
+    float ratio;
     if (hi != 0.0f)
         ratio = (1.0f / hi) * lo;
+    else
+        ratio = 1.0f;
     if (aBigger)
         ratio = ratio - 1.0f;
     else
         ratio = 1.0f - ratio;
     p.balance = ratio;
     p.volL = bal->scaleL * scaleL;
-    p.volR = bal->scaleR * scaleR;
     p.volScale = p.volL;
+    p.volR = bal->scaleR * scaleR;
     PlaceVoice(voice, &p);
 }

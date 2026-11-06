@@ -31,6 +31,7 @@ volatile int g_sink;
 static int g_s;
 static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
+#include "common/leafclob.h"
 
 // 0x114270: slot=EAX (kept).
 // (real now: src/vehicle/surfaces.cpp)
@@ -386,6 +387,8 @@ extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CSlotContact *
 // ---- p236_veh: 0x111340 CarMgrFind (callers 0x1231F1, 0x125A7B, 0x125AFF: push b; push a; push car; push g_carMgr) ----
 struct CMgrObj;
 // 0x1069C0: part=EAX, car=ECX, obj=ESI (callee-saved, used after an opaque call), kind on the stack, ret 4.
+// esc508 tried: an aligned local (ebx/esi/edi direct, 249) and an aligned Func_109270 stand-in called first with the
+// game's stores (esi/edi + ret 8, 156); the real body MATCHes in src/vehicle/C_vt_003B1108.cpp (next: use it here).
 bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CMgrObj *obj)
 {
     CONV_STACK(kind);
@@ -507,8 +510,10 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
 // 0x1A06F0 (this on the stack, ret 4), 0x1A0600 (this=EAX), 0x1A75A0 (this=ECX), 0x1A3970 (this=ESI, car=EAX, restart on the stack).
 // esc416: the real bodies (harness/world/trafficroute_real.h, plus a second call site) scored 131 -> 132 for
 // 0x114910: our Clear came out 0xC0 bytes with this=ESI (the game's is 0xEE, this=EAX), so the stand-ins stay.
-void CTrafficCar::Unlink() { CONV_STACK_THIS(); g_clob(2); }
-bool CTrafficRoute::Clear() { g_s += (int)this; g_clob(3); return true; }
+// esc508: call-free memory-writing bodies with the game's clobber sets (Unlink eax/ecx/edx, Clear xmm0/eax/ecx/edx;
+// xmmclobber MORE!): the game keeps -1.0f in XMM2 across both calls (0x114910 +0x272).
+void CTrafficCar::Unlink() { CONV_STACK_THIS(); *(int *)((char *)this + 0x38) = 0; CLOB_ECX(); CLOB_EDX(); }
+bool CTrafficRoute::Clear() { *(int *)((char *)this + 0x10) = 0; CLOB_XMM0(); CLOB_ECX(); CLOB_EDX(); return true; }
 void CB3TrafficVehicle::Remove() { g_s <<= (int)this; g_clob(4); }   // esc356: shift count pins this=ECX
 void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 {

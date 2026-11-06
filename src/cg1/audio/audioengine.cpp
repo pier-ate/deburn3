@@ -2678,7 +2678,7 @@ struct SStartVoiceRaw
     unsigned char   noScale;            // +0x3F
 };
 
-// FUNCTION: 0x001cc910 (NONMATCHING only the entry: the game schedules the serial copy (mov ecx,eax) before the priority load and loads the sound pointer before building `looped` in ECX; zero/one constants sit in XMM1/XMM2 (ours XMM2/XMM1); everything from the frequency compare on is the same instructions; tried: serial local, serial then group, separated increment, snd local, late group loads, bool local; esc201: NextChannelSerial() as in 0x1CAE30 gives the copy but sinks the global's store (164); best score 131)
+// FUNCTION: 0x001cc910 (NONMATCHING esc508 131 -> 34: `CSound *snd` local for the cue and its callback (the game does not reload params->m_sound after the v->cue store; 89), NextChannelSerial() (entry now equal; 121 alone) and the pitch product as two statements (`level = g_streamBaseVolume * level; level = level * v->frequency;`, the game's g*level*freq operand order, 34). Left: the hoisted 0.0 sits in XMM1 and 1000.0/1.0 in XMM2 in the game (ours swapped), which also changes the volume clamp's select shape, the same tie as StartChannel 0x1CAE30; escaping g_channelSerial in the driver (esc506) was +1. Older note: only the entry: the game schedules the serial copy (mov ecx,eax) before the priority load and loads the sound pointer before building `looped` in ECX; zero/one constants sit in XMM1/XMM2 (ours XMM2/XMM1); everything from the frequency compare on is the same instructions; tried: serial local, serial then group, separated increment, snd local, late group loads, bool local; esc201: NextChannelSerial() as in 0x1CAE30 gives the copy but sinks the global's store (164); best score 131)
 // Starts the voice `voice` for the cue of `params`: pitch, volume, ranges, velocity, position and
 // start offset go to the voice and its RenderWare sound object; then the channel mix is reset.
 void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
@@ -2686,10 +2686,11 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
     SStartVoiceRaw *v = (SStartVoiceRaw *)voice;
     v->flags &= 0xEB;
     v->flags |= 0x80;
-    v->serial = g_channelSerial++;
+    v->serial = NextChannelSerial();
     v->group = params->m_priority;
-    v->cue = params->m_sound;
-    RwSoundSetCallback((RwSound *)v->sound, (void *)params->m_sound->m_data);
+    CSound *snd = params->m_sound;
+    v->cue = snd;
+    RwSoundSetCallback((RwSound *)v->sound, (void *)snd->m_data);
     float groupVol = g_streamGroupLevels[v->group].volume;
     float level = g_streamGroupLevels[v->group].master;
     int looped = params->m_looped != 0;
@@ -2707,7 +2708,8 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
         v->frequency = params->m_frequency;
     else
         v->frequency = (float)v->cue->m_data->m_sampleRate;
-    level = g_streamBaseVolume * level * v->frequency;
+    level = g_streamBaseVolume * level;
+    level = level * v->frequency;
     if (level <= 1000.0f)
         level = 1000.0f;
     v->sound->freq = level;

@@ -2149,22 +2149,16 @@ struct COldCarView
     char          pad175[0x17A - 0x175];
     unsigned char m_17A;                // +0x17A
 };
-// Replacement for CTrafficCar::Reset (0x1A0940) expanded here (the same stores as trafficmodels.cpp's ResetCarFields).
-static __forceinline void ResetRouteFields(CTrafficCar *c, float stop = (-1.0f))
+// CTrafficCar::Reset (0x1A0940) expanded here: trafficmodels.cpp's matched ResetCarFields body verbatim (esc508).
+static __forceinline void ResetRouteFields(CTrafficCar *c)
 {
-    c->behind = 0xFF;
-    c->m_47 = 0xFF;
-    c->path = 0xFF;
-    c->ahead = 0xFF;
-    c->m_4A = 0xFF;
-    c->m_owner = 0xFF;
-    c->m_42 = 0xFF;
-    c->m_43 = 0xFF;
-    c->m_flags &= 0xE2;
-    c->m_3C = 0xFFFF;
-    c->m_3E = 0xFFFF;
+    unsigned char flags = c->m_flags & 0xE2;
     c->mode = 0;
     c->m_38 = 0;
+    c->m_47 = 0xFF;
+    c->path = 0xFF;
+    c->behind = 0xFF;
+    c->ahead = 0xFF;
     c->m_2C = 0.0f;
     c->m_00 = 0.0f;
     c->m_04 = 0.0f;
@@ -2173,15 +2167,22 @@ static __forceinline void ResetRouteFields(CTrafficCar *c, float stop = (-1.0f))
     c->m_20 = 0.0f;
     c->m_1C = 0.0f;
     c->m_08 = 5.0f;
-    c->m_0C = (-5.0f);
+    c->m_0C = -5.0f;
+    c->m_flags = flags;
+    c->m_4A = 0xFF;
     c->m_lateral = 0.0f;
-    c->stopDistance = stop;
+    c->stopDistance = -1.0f;
     c->m_14 = 5.0f;
     c->m_4D = 0;
     c->m_18 = 0.0f;
+    c->m_owner = 0xFF;
     c->m_24 = 0.0f;
     c->m_4C = 0;
     c->m_48 = 0;
+    c->m_42 = 0xFF;
+    c->m_43 = 0xFF;
+    c->m_3C = 0xFFFF;
+    c->m_3E = 0xFFFF;
 }
 struct CTrafficAudioCar;
 struct CTrafficAudioParams;
@@ -2242,7 +2243,7 @@ bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
     return true;
 }
 
-// FUNCTION: 0x00114910 ?Func_114910@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z (NONMATCHING block layout, the 4x unrolled free-record scan and all callee calls match; differs: callee-saved homes (game this=EBP, other=EDI, old car=EBX, ours this=EDI, other=EBX, old=EBP), the game pushes `a` raw to BreakerAddTracked (ours setne from the bool conversion; the game's `a` is probably a bool param) and loads other->obj once less; tried: one build only (budget))
+// FUNCTION: 0x00114910 ?Func_114910@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z (NONMATCHING esc508 131 -> 97: ResetRouteFields is the matched CTrafficCar::Reset 0x1A0940 body (flags read into a local first, the game's `mov dl,[eax+0x4b]` early; 120) and the driver's Unlink/Clear stand-ins are call-free with the game's clobber sets (the game keeps -1.0f in XMM2 across both calls for stopDistance and m_11C; 97). The callee-saved homes now equal the game's (old note below is stale on that). Left: scratch rotation from the Func_10E580 call set-up (the game loads racerSlot between the count and the car pointer) and the recursive calls' argument load order; tried: a shared `float none = -1.0f` (no change). Older note: block layout, the 4x unrolled free-record scan and all callee calls match; differs: callee-saved homes (game this=EBP, other=EDI, old car=EBX, ours this=EDI, other=EBX, old=EBP), the game pushes `a` raw to BreakerAddTracked (ours setne from the bool conversion; the game's `a` is probably a bool param) and loads other->obj once less; tried: one build only (budget))
 void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
 {
     COldCarView *old = (COldCarView *)other->obj;
