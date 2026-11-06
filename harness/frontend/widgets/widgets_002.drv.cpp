@@ -3,6 +3,7 @@
 #include "frontend/feicons.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/leafclob.h"
 #include "common/align.h"
 #include "audio/sfxplayer.h"
 
@@ -166,6 +167,7 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     while (length > 0)
         *dst++ = digits[--length];
     *dst = 0;
+    CLOB_XMM_ALL();   // esc512: the game's callers keep no XMM value across IntToWStr
     return dst;
 }
 void *volatile g_pinTally = (void *)&DrawTallySprite;      // a draw callback: keeps the declared convention

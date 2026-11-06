@@ -4,6 +4,7 @@
 #include "frontend/widgetmgr.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/leafclob.h"
 #include "core/vec4.h"
 #include "cg1/wstring.h"
 
@@ -43,5 +44,6 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     CONV_STACK(separator);
     dst[0] = (UTF16)(value + minDigits + separator);
     dst[1] = 0;
+    CLOB_XMM_ALL();   // esc512: the game's callers keep no XMM value across IntToWStr
     return dst;
 }

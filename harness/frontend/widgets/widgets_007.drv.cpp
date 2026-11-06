@@ -182,6 +182,7 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
     g_ssSink[7] = (int)this;
 }
 
+// esc512: CG1_STR_CLOBBER() (XMM0-7 at the end of the real IntToWStr) cost 0xEAC60 437 -> 478 here: not defined.
 #include "../../../src/cg1/string/string_001.cpp"
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_ssSink[11] = (int)spr; }

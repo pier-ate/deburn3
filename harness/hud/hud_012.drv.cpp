@@ -17,6 +17,8 @@ static void (*volatile g_hudFp)();
 volatile int g_hudSink;
 const void *volatile g_hudEsc[8];
 
+// esc512: CG1_STR_CLOBBER() (XMM0-7 at the end of the real IntToWStr) cost 0x585B0 185 -> 190 here: not defined.
+#include "common/leafclob.h"
 #include "../../src/cg1/string/string_001.cpp"   // the real WStrFormat (arg4 in EBX)
 
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
@@ -28,6 +30,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_hudEsc[5] = dst;
     UtfSink012(0, src);
     g_hudSink = size;
+    CLOB_XMM_ALL();   // esc512
 }
 
 // 0x243215 sprintf (CRT; cdecl, outside LTCG).

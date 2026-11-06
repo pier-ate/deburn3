@@ -4,6 +4,12 @@
 #include "cg1/unicode.h"
 #include "core/conv.h"
 
+// Harness hook (esc512), empty in every real build: see src/cg1/string/string_001.cpp (Utf8ToUnicode's callers
+// in the game keep no XMM value across it either).
+#ifndef CG1_STR_CLOBBER
+#define CG1_STR_CLOBBER()
+#endif
+
 // 0x003A6868
 static const UTF8 kTrailingBytesForUTF8[256] = {
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -77,6 +83,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
         size--;
     }
     *dst = 0;
+    CG1_STR_CLOBBER();
 }
 
 // FUNCTION: 0x001b2ce0 (NONMATCHING: register allocation. The game keeps dst in EAX for the whole loop and result in a stack slot; the harness moves dst to EDI, which reshuffles the rest. Statement order, strlen and the exits match; esc405 153 -> 99: index the table with `(UTF8)*src` (esc68, as Utf8ToUnicode: case 3 reuses the index's zero-extension `mov ecx,edi`, result now in a slot like the game); left: ours homes dst in EBP (passed on the STACK) and size in EAX, the game dst in EAX, srcEnd in EBP, size in its stack slot; CONV_STACK(size) puts both on the stack (105))

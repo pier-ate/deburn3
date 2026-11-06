@@ -1,5 +1,6 @@
 // Stand-ins for src/frontend/widgets/C_vt_003AB480.cpp: the real WStrFormat/WStrNCpy bodies, the
 // matched FormatTitleText, Utf8ToUnicode (0x1B2C60) and the CRT's sprintf (0x243215).
+// esc512: CG1_STR_CLOBBER() (XMM0-7 at the end of the real IntToWStr) cost 0xC4AC0 196 -> 207 here: not defined.
 #include "../../../src/cg1/string/string_001.cpp"
 #include "cg1/unicode.h"
 #include "common/conv.h"

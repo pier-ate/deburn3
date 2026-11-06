@@ -1,0 +1,59 @@
+esc512: cg1 string helpers (IntToWStr 0x1B2EF0 / Utf8ToUnicode 0x1B2C60) as XMM0-7 clobbers for their callers
+
+CAUSE (task 1)
+The effect is per function, not per cg1 module and not a CRT/non-LTCG effect. Method: build/agent_esc512/fwdscan.py
+looked at each game call to an LTCG callee and asked whether the caller keeps an XMM value live across it.
+- IntToWStr was kept across at 0 of 29 sites, Utf8ToUnicode at 0 of 14, ValueDBMakeKey at 0 of 82.
+- The same callers do keep XMM values across other callees: 0xCD5E0, 0xD77A0, 0x5A010 and 0x4FA10 keep XMM4
+  (0x5A010 keeps XMM4-6) across SetFontText 0x1C1B20.
+- Utf8ToUnicodeChecked 0x1B2CE0 is in the same file and is also an XMM-free leaf, yet it IS kept across: 0xBC4F0
+  keeps XMM6/7 over its calls at 0xBC796, 0xBC82B and 0xBC905.
+- Both helpers are LTCG (they take dst in EAX) and neither calls anything.
+- The same 0-of-N pattern shows on the known header-inline COMDATs: CVec4::operator= 0/90, CMatrix::operator*
+  0/61, Normalise 0/58, TransformPoint 0/50, Max 0/32, Min 0/15.
+Likely cause: in the game IntToWStr and Utf8ToUnicode were header inlines, and callers treat their out-of-line
+COMDAT copies as clobber-all (R6b/esc31). This is a lead, not tested: the test would be to move both into the
+headers as `inline`.
+So the rule covers IntToWStr and Utf8ToUnicode, maybe ValueDBMakeKey (unproven: neutral in vehicleaudio). It does
+NOT cover Utf8ToUnicodeChecked, or WStrNCpy (esc189).
+
+PER-TU TABLE (harness --score all, build/agent_esc496/ms.py tags e512_base/e512_r1/r2/r3)
+TU                              change                                        before -> after               kept
+frontend/widgets/C_vt_003AB4C8  CG1_STR_CLOBBER (real IntToWStr)              0xEF600 455 -> 450, 8/12      yes
+frontend/widgets/C_vt_003AB500  CLOB_XMM_ALL in stubs IntToWStr               0xE68F0 103 -> 90, 47/61      yes
+frontend/screens/C_vt_003ABED4  CLOB_XMM_ALL in widgets IntToWStr             equal 7/12 (934)              yes
+frontend/screens/C_vt_003ABEE4  CG1_STR_CLOBBER                               equal 3/6 (602)               yes
+frontend/widgets/C_vt_003AB538  CG1_STR_CLOBBER                               equal 6/13 (3961)             yes
+frontend/widgets/widgets_002    CLOB_XMM_ALL in real-body copy                equal 15/20 (1961)            yes
+hud/hud_012                     CLOB_XMM_ALL in Utf8ToUnicode stand-in        equal 5/8 (2041)              yes
+hud/hud_012                     CG1_STR_CLOBBER (IntToWStr)                   0x585B0 185 -> 190            reverted
+frontend/widgets/C_vt_003AB480  CG1_STR_CLOBBER                               0xC4AC0 196 -> 207            reverted (comment)
+frontend/widgets/widgets_007    CG1_STR_CLOBBER                               0xEAC60 437 -> 478            reverted (comment)
+audio/vehicleaudio              hook in ValueDBMakeKey (valuedb.cpp)          neutral                       reverted (src restored)
+Per-TU progress.py after the edits (all rebuilt, no ERROR): MATCH lost 0 and gained 0 against
+build/agent_esc512/progress_before.json.
+Most other stand-ins for these helpers already end in an opaque g_*Clob()/g_fp() call, which already
+clobbers everything: no change needed.
+
+TASK 3: 0xE68F0, two invSize store orders (104, 125). Left at 90.
+
+BEHAVIOUR FIXES: none.
+
+MERGE ITEMS: none needed. The frontend/flow and C_vt_003AC014 files were not touched; their IntToWStr stand-ins
+are opaque. Low-priority online TUs were skipped.
+
+NEW RULES: docs/RULES.md bullet (esc512); ltcg-matching.md section "esc512".
+
+PERMUTER CANDIDATES: 0xE68F0 (90, scheduling), 0xEF600 (450).
+
+FILES CHANGED
+harness/common/leafclob.h (CLOB_XMM_ALL)
+src/cg1/string/string_001.cpp, src/cg1/string/unicode.cpp (CG1_STR_CLOBBER hook, empty by default)
+harness/frontend/screens/C_vt_003ABEE4.wstring.cpp, harness/frontend/widgets/C_vt_003AB4C8.callees.cpp,
+harness/frontend/widgets/C_vt_003AB538.wstring.cpp, harness/frontend/widgets/C_vt_003AB500.stubs.cpp,
+harness/frontend/widgets/widgets_002.drv.cpp, harness/frontend/screens/C_vt_003ABED4.widgets.cpp,
+harness/hud/hud_012.drv.cpp, harness/frontend/widgets/C_vt_003AB480.standins.cpp (comment only),
+harness/frontend/widgets/widgets_007.drv.cpp (comment only)
+docs/RULES.md, docs/research/ltcg-matching.md
+(Edited and restored: src/cg1/valuedb/valuedb.cpp, harness/audio/vehicleaudio.valuedb.cpp,
+src/frontend/widgets/C_vt_003AB500.cpp.)

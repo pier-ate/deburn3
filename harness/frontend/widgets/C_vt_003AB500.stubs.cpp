@@ -1,4 +1,5 @@
 #include "common/pin.h"
+#include "common/leafclob.h"
 // Stand-ins for the callees of src/frontend/widgets/C_vt_003AB500.cpp.
 #define FE_ALLOC
 #define FE_FONTTEXT
@@ -44,6 +45,7 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     dst[0] = (UTF16)value;
     dst[1] = 0;
     g_stubSink[5] = minDigits + separator;
+    CLOB_XMM_ALL();   // esc512: the game's callers keep no XMM value across IntToWStr
     return dst + 1;
 }
 

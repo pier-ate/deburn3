@@ -13724,3 +13724,37 @@ Nine functions re-attacked; five improved, none matched, no MATCH lost (per-TU p
   across switch arms). The 0x31/0x32 tails did not follow: both dev tests as if/else chains (either polarity)
   stayed at 85.
 
+## esc512: which string leaves count as XMM0-7 clobbers for their callers (2026-11-06)
+
+Report build/reports/esc512.txt; scratch build/agent_esc512/ (fwdscan.py: for every game call to an LTCG callee
+whose transitive write set leaves some of XMM1-7 alone, whether the caller keeps an XMM value live across it).
+
+- **It is per function, not per module or body.** The fwdscan count of call sites where an XMM register is
+  defined before the call and read after it without a write (the caller kept it), per callee: IntToWStr
+  0x1B2EF0 0 of 29, Utf8ToUnicode 0x1B2C60 0 of 14, ValueDBMakeKey 0x1AEEB0 0 of 82. The same callers keep
+  XMM values across other callees: 0xCD5E0, 0xD77A0, 0x5A010 and 0x4FA10 keep XMM4 (0x5A010 XMM4-6) across
+  CHudSprite::SetFontText 0x1C1B20 (writes XMM0/1/3); CFeTexDict::Alloc 0x1C6850 is kept across at 74 of 213
+  sites. Utf8ToUnicodeChecked 0x1B2CE0 is in the same source file as Utf8ToUnicode, is also a leaf with no XMM
+  instruction, and IS kept across: 0xBC4F0 keeps XMM6/XMM7 over its three calls (0xBC796, 0xBC82B, 0xBC905;
+  read at 0xBC7DC/0xBC7EB). Both helpers take register params (dst=EAX), so LTCG compiled them, and neither calls
+  anything, so a non-LTCG CRT callee is not the reason. So "every cg1 string helper" (esc510) is too broad.
+- **Likely cause: the helper was a header inline in the game (R6b/esc31).** The callees that are never kept
+  across are the known out-of-line COMDAT copies of header inlines: CVec4::operator= 0x116A0 (0 of 90),
+  CMatrix::operator* 0x116E0 (0/61), CVec4::Normalise 0x11640 (0/58), TransformPoint 0x13CA0 (0/50), Max 0x11510
+  (0/32), CVec4::Dot 0x13C60 (0/30), Min 0x114E0 (0/15). esc31 showed that callers treat a COMDAT copy as
+  clobbering every scratch register. This is a lead, not a proof: moving IntToWStr/Utf8ToUnicode into
+  cg1/wstring.h / cg1/unicode.h as `inline` (src keeps HEADER_INLINE) would test it, but it risks expansions
+  at call sites that the game calls, so it was not tried. The fwdscan pattern (0 of N with N >= 10) is a cheap
+  game-side test for "this callee was a header inline" that needs no harness build.
+- **Harness hook.** src/cg1/string/string_001.cpp and unicode.cpp now end IntToWStr / Utf8ToUnicode with
+  `CG1_STR_CLOBBER();`, which is empty unless the harness file that includes the source defines it first:
+  `#include "common/leafclob.h"` then `#define CG1_STR_CLOBBER() CLOB_XMM_ALL()` (new in leafclob.h: XMM0-7
+  only). Per TU (`--score all`): C_vt_003AB4C8 0xEF600 455 -> 450 and C_vt_003AB500 0xE68F0 103 -> 90 (the
+  stubs' leaf IntToWStr) were kept. Neutral, also kept: C_vt_003ABED4, C_vt_003ABEE4, C_vt_003AB538, widgets_002,
+  and hud_012's Utf8ToUnicode. Worse, so not defined there: C_vt_003AB480 0xC4AC0 196 -> 207, widgets_007
+  0xEAC60 437 -> 478, hud_012's IntToWStr 0x585B0 185 -> 190. ValueDBMakeKey with the same clobber in
+  vehicleaudio was neutral and was reverted. Most other IntToWStr/Utf8ToUnicode stand-ins already end in an
+  opaque `g_*Clob()` call, which already clobbers everything.
+- **0xE68F0 after the change:** storing invSize after its products as locals scored 104, and after the pos
+  store 125: left at 90.
+

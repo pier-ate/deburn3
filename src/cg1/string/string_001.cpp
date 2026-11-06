@@ -2,6 +2,13 @@
 #include "core/defs.h"
 #include "cg1/wstring.h"
 
+// Harness hook (esc512), empty in every real build: a harness file that includes this source as the real
+// callee bodies defines it as CLOB_XMM_ALL() (harness/common/leafclob.h), because the game's callers of
+// IntToWStr keep no XMM value across the call although its body uses no XMM register.
+#ifndef CG1_STR_CLOBBER
+#define CG1_STR_CLOBBER()
+#endif
+
 // FUNCTION: 0x001b2df0 ?WStrCopy@@YAPAGPAGPBG@Z
 // The plain copy of the header inline WStrCpy (cg1/wstring.h; R6e).
 UTF16 *WStrCopy(UTF16 *dst, const UTF16 *src)
@@ -97,6 +104,7 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     while (length > 0)
         *dst++ = digits[--length];
     *dst = 0;
+    CG1_STR_CLOBBER();
     return dst;
 }
 

@@ -3,6 +3,8 @@
 // stack): CFeSpriteDef::SetupText 0xF9C00 (render_010), WStrCopy 0x1B2DF0 / IntToWStr 0x1B2EF0 (string_001),
 // CTexDict::Find 0x2DDF0 (track_006; _stricmp is the CRT's, non-LTCG).
 #include "../../../src/frontend/render/render_010.cpp"
+#include "common/leafclob.h"
+#define CG1_STR_CLOBBER() CLOB_XMM_ALL()   // esc512: IntToWStr's callers keep no XMM value across it
 #include "../../../src/cg1/string/string_001.cpp"
 #include "track/texdict.h"
 
