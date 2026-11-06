@@ -15801,3 +15801,46 @@ problem: reorder the operands until the lines go away. (`python tools/datacheck.
 - escprune over the five online/net TUs: one entry helps (`&g_46469C` out of C_vt_003AC0F0's g_onlEscapeIcon:
   0xACB90 1472 -> 1463, kept). online_003's only entry is load-bearing (0xA6140 7 -> 14 without it).
 
+## esc578: the data-operand scan (`datacheck.py --report`), sum operand order, the esc561 lever on Setup (2026-11-07)
+
+Report docs/research/batches/esc578.txt; scratch build/agent_esc578/.
+
+1. **Where `DATA?` lines come from.** tools/harness.py runs tools/datacheck.py's `check()` on every MATCH (esc62):
+   for each masked address pair whose game operand lies in .rdata/.data it resolves ours through the harness map to
+   `symbol + offset` and compares with the game (FLOAT/STR bits, named globals by their known address). Findings
+   are printed as `  0x<va> DATA? <kind> ...` and progress.py stores them per TU as `"data"` in build/progress.json
+   (advisory; MATCH still counts). NONMATCHING functions have their own mode (`--nonmatching`, esc308) over
+   difflib-aligned rows. New: `--report` runs both over every TU's last harness build and writes
+   build/reports/datawrong.tsv with one class per finding: ORDER (the game's object is one of ours elsewhere in the
+   function and vice versa: same objects, other order), WRONG (another object/value), ORDER? (a NONMATCHING
+   `swap` row), ALIGN (NONMATCHING: the game's string / global / address occurs in the TU's source, so the diff
+   paired the wrong rows), LOW (WRONG? or lo), INFO (STATIC/LIT). Tests: tools/test_datacheck.py.
+2. **Tree-wide result (2026-11-07, 3377 MATCHes, 864 NONMATCHING).** No MATCH has a real data error. The 8 MATCHes
+   progress.py reported as flagged were all audio_015 (0x14D2C0, 0x14D5F0, 0x14D8A0, 0x14DB50, 0x14F130, 0x150B90,
+   0x151490, 0x1516C0): function-local `static const CgsID kSoundId = ...` objects that the LTCG map does not list,
+   so ours resolved to `kTrkLoopId39CB80 + 0x20..0x68`; every one holds the game's value at the game's operand
+   (0x39CB90 = 0x72231F97E86ADBC0 = 0x14D8A0's id). `check()` now reports such operands as STATIC (information):
+   read-only, past a named object, with the game's non-zero 4 bytes. The 17 MATCHes left at LOW are the same
+   placement artefact for writable statics or zero/pointer values (gamemodes_007 0x25500's g_25500_s0..guard,
+   net_016's s_players, environment's g_envEu*, kNearBands's `[eax*4 + array-4]` displacement in 0x105FC0).
+   NONMATCHING: ORDER in 44 functions, WRONG in 75, ORDER? 121, ALIGN 23, LOW 67. Most WRONG rows are still
+   mis-paired rows (0x171E30's kAISteerGainA/B: the game's arm order B, A, A, B is ours too; 0x1A6B40's horn table
+   is a stand-in with other values; 0x13FE10's "Lap/Touch Message Volume" exist in the source). Read a WRONG row
+   with `harness.py --show --full --only 0x<va>` before acting.
+3. **Sum operand order (0x6BC40 C_vt_003AC120::OnMessage, two 9-global sums).** For `g1 + g2 + ... + g9` VC loads
+   the last two operands in source order and then the rest from right to left; the game's loads were 1DC, 1E0, 1E4,
+   22C, 230, 234, 204, 208, 20C, which comes from `20C + 208 + 204 + 234 + 230 + 22C + 1E4 + 1DC + 1E0`. The score
+   stays 113 (masked addresses: the order is invisible to it), so this is a final-link correctness fix only. The
+   game's structural difference (all nine loaded into registers, ours folds one as a memory add) is untouched;
+   `20C + (rest)` changes nothing.
+4. **A folded constant product is a WRONG FLOAT row.** 0x162A90 PlaceAt: `Tan(lens->m_6c * 0.5f * 0.017453292f)`
+   compiled to one `mulss [pi/360]`; the game multiplies by 0.5 (0x3B1684) and pi/180 (0x3A1248). A named
+   `float halfFov = lens->m_6c * 0.5f;` restores both (188 -> 187; esc435's `prod` fold, found here by datacheck
+   rather than constset).
+5. **esc561 does not reach long-lived locals.** CB3VSelectComponent::Setup 0xF0EA0 (this=ESI, flag=CL, eight stack
+   args). Game call sites with address temporaries (0x74D30: `lea edx,items; lea eax,list; mov cl,bl`) skip ECX,
+   which fits the flag declared LAST (the current declaration). 0xA6140's list/items are locals formed long before
+   the call (`lea eax,[ebp+4]` at +0xA6, `lea ecx,[ebp+8]` at +0xF1), and the flag declared before list, between
+   list and items, or after items left it at 7 (all 46 sites + stand-ins swapped with tools/swapargs.py each time;
+   the flag-first build re-ran 27 TUs: no MATCH change). Reverted.
+

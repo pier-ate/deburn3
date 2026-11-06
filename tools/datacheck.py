@@ -29,6 +29,15 @@ Usage:
 tools/harness.py runs the same check on every MATCH and prints `  0x<va> DATA? <kind> ...` lines under it;
 tools/progress.py records them per TU as "data" in build/progress.json (MATCH still counts as MATCH).
 
+    python tools/datacheck.py --report [--report-out F]
+        (esc578) both modes over every TU's last harness build (no compile, ~35 s) -> build/reports/datawrong.tsv
+        (class, va, tu, status, conf, kind, detail), one class per finding (classify()): ORDER = the same objects
+        in another order (in a MATCH: a commutative sum written in the wrong operand order, esc576), WRONG =
+        another object (behaviour lead), ORDER? = a NONMATCHING swap row, ALIGN = NONMATCHING row whose game
+        string/global/address occurs in the TU source (mis-paired diff rows), LOW = WRONG? / lo, INFO = STATIC/LIT.
+        STATIC (esc578, information only, both modes): ours is read-only data past a named object holding the game's
+        non-zero value (function-local `static const` objects the map does not list; audio_015's CgsIDs).
+
     python tools/datacheck.py --nonmatching [--all | TU-substring ...] [--va 0x.. ...] [--min-conf hi] [--verbose]
         (esc308) the same check on the NONMATCHING ("differs") functions of the last harness builds. Their listings
         do not pair 1:1, so the address pairs come from harness.diff_rows' alignment (difflib over mnemonics): only
@@ -146,6 +155,18 @@ class Image:
         return self.syms[i][1], va - self.syms[i][0]
 
 
+def same_const(a, b, orig, img):
+    """True when our operand b is read-only data whose 4 bytes equal the game's at a (and are not all zero)."""
+    if not img.readonly(b):
+        return False
+    ours = img.read(b, 4)
+    try:
+        theirs = orig.read_va(a, 4)
+    except ValueError:
+        return False
+    return ours is not None and ours == theirs and ours != b"\0\0\0\0"
+
+
 def check(pairs, orig, img):
     """Findings for one function: [(kind, text)] over its (original, ours) address pairs."""
     exp = expected_addresses()
@@ -208,6 +229,12 @@ def check(pairs, orig, img):
             size = sizes().get(name)
             if size and off >= size:
                 continue        # past our object: an unlisted static that LTCG placed after it
+            if off and same_const(a, b, orig, img):
+                # esc578: read-only data past a named object with the game's (non-zero) value at the game's operand:
+                # a function-local `static const` the map does not list (audio_015's CgsID statics behind
+                # kTrkLoopId39CB80): the same value, so no behaviour difference -- information only
+                out.append(("STATIC", f"orig {a:#x} = ours {name}+{off:#x} (unlisted read-only static, same value)"))
+                continue
             other = reverse().get(a)
             sure = off == 0 or (size and off < size) or abs(a - want) <= 0x100 or other in img.names
             kind = "WRONG" if sure else "WRONG?"
@@ -446,6 +473,118 @@ def main_nonmatching(a):
         print(f"{va:#010x} {rel} [{conf}] {k} +{off:#x} {t1} | {t2}  ({det})")
     print(f"{nfun} NONMATCHING functions checked; {len({r[0] for r in rows})} flagged; findings by (kind, conf): "
           f"{dict(sorted(counts.items()))}; wrote {os.path.relpath(out, ROOT)}")
+    return rows
+
+
+_ADDRS = re.compile(r"orig (0x[0-9a-f]+).*= (0x[0-9a-f]+)\)?$")
+
+
+def classify(rows):
+    """esc578 --report: one class per finding row (va, tu, status, conf, kind, ...detail last).
+    ORDER    a WRONG whose game address is one of OUR operands elsewhere in the same function and whose own address
+             one of the GAME's: the same objects in another order -- in a MATCH, a commutative sum/product written in
+             the wrong operand order (esc576: VC loads `a + b + c` as b, c, a); fix: reorder the operands
+    WRONG    another object that the function never reads on the other side: a behaviour lead (or a stand-in
+             global at the wrong address); read the source
+    ALIGN    NONMATCHING only: the game's string / named global occurs in the TU's source, so the diff most likely
+             paired the wrong rows (a RegisterFloat name list shifted by one) or the code sits in another function
+    LOW      WRONG? (ours far into a symbol: maybe an unlisted static) or a lo-confidence NONMATCHING row
+    INFO     STATIC / LIT: the same value at another address, no behaviour difference"""
+    by_fn = {}
+    for r in rows:
+        m = _ADDRS.search(r[-1])
+        if r[4] in ("WRONG", "WRONG?") and m:
+            g, w = by_fn.setdefault(r[0], (set(), set()))
+            g.add(int(m.group(1), 16))
+            w.add(int(m.group(2), 16))
+    out = []
+    for r in rows:
+        va, kind, conf, det = r[0], r[4], r[3], r[-1]
+        m = _ADDRS.search(det)
+        if kind in ("STATIC", "LIT"):
+            cls = "INFO"
+        elif kind in ("WRONG", "WRONG?") and m and va in by_fn and \
+                int(m.group(1), 16) in by_fn[va][1] and int(m.group(2), 16) in by_fn[va][0]:
+            cls = "ORDER"
+        elif kind == "WRONG?" or conf in ("lo",):
+            cls = "LOW"
+        elif conf == "swap":
+            cls = "ORDER?"
+        elif r[2] != "MATCH" and in_source(r[1], kind, det):
+            cls = "ALIGN"
+        else:
+            cls = "WRONG"
+        out.append((cls,) + tuple(r))
+    return out
+
+
+_src_cache = {}
+_GAMESTR = re.compile(r"orig 0x[0-9a-f]+ = b(['\"])(.*?)\1; ours")
+_GAMENAME = re.compile(r"orig 0x[0-9a-f]+ \((\w+)\)")
+
+
+def in_source(rel, kind, det):
+    """NONMATCHING rows: the game's string / named global occurs in the TU's own source, so the row is most likely a
+    mis-paired diff row (a list of RegisterFloat names shifted by one, a helper inlined elsewhere) -> ALIGN."""
+    if rel not in _src_cache:
+        try:
+            _src_cache[rel] = open(os.path.join(ROOT, "src", rel), encoding="utf-8", errors="replace").read()
+        except OSError:
+            _src_cache[rel] = ""
+    src = _src_cache[rel]
+    if kind.startswith("WRONG"):
+        a = _ADDRS.search(det)
+        if a:       # the game's address in a `// 0x41A510` declaration comment of this TU (names may differ)
+            v = int(a.group(1), 16)
+            low = src.lower()
+            if f"0x{v:x}" in low or f"0x{v:08x}" in low:
+                return True
+    m = _GAMESTR.search(det) if kind == "STR" else _GAMENAME.search(det) if kind.startswith("WRONG") else None
+    if not m:
+        return False
+    key = m.group(m.lastindex)
+    if kind == "STR":
+        key = key.split("\\x00")[0]
+        if len(key) < 4 or "\\" in key:
+            return False
+    return key in src
+
+
+def main_report(a):
+    """--report: MATCH and NONMATCHING findings of every TU's last harness build -> build/reports/datawrong.tsv."""
+    import contextlib
+    import io
+    a.all, a.verbose = True, False
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        found = main_match(a)
+        a.out = os.path.join(ROOT, "build", "reports", "datacheck_nm.tsv")
+        nm = main_nonmatching(a)
+    rows = []
+    for va_s, f in sorted(found.items()):
+        for k, t in f["findings"]:
+            if k != "LIT":
+                rows.append((int(va_s, 16), f["tu"], "MATCH", "", k, t))
+    for va, rel, conf, k, off, t1, t2, det in nm:
+        rows.append((va, rel, "differs", conf, k, f"+{off:#x} {t1} | {t2} :: {det}"))
+    rows = classify(rows)
+    order = {"ORDER": 0, "WRONG": 1, "ORDER?": 2, "ALIGN": 3, "LOW": 4, "INFO": 5}
+    rows.sort(key=lambda r: (r[3] != "MATCH", order[r[0]], r[2], r[1]))
+    out = a.report_out or os.path.join(ROOT, "build", "reports", "datawrong.tsv")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write("class\tva\ttu\tstatus\tconf\tkind\tdetail\n")
+        for cls, va, rel, st, conf, k, det in rows:
+            fh.write(f"{cls}\t{va:#x}\t{rel}\t{st}\t{conf}\t{k}\t{det}\n")
+    summ = {}
+    for cls, va, rel, st, *_ in rows:
+        summ.setdefault((st, cls), set()).add(va)
+    for (st, cls), vas in sorted(summ.items()):
+        print(f"{st:8} {cls:7} {len(vas):4} functions")
+    for cls, va, rel, st, conf, k, det in rows:
+        if st == "MATCH" and cls != "INFO":
+            print(f"{cls:6} {va:#010x} {rel}: {k} {det}")
+    print(f"wrote {os.path.relpath(out, ROOT)}")
 
 
 _sizes, _reverse = None, None
@@ -496,9 +635,22 @@ def main():
     ap.add_argument("--out", help="--nonmatching: the TSV (default build/reports/datacheck_nm.tsv)")
     ap.add_argument("--dir", help="--nonmatching: an arbitrary harness build dir (with --src TU.cpp and --va)")
     ap.add_argument("--src", help="--nonmatching --dir: the src file (rel to src/) whose targets to look up")
+    ap.add_argument("--report", action="store_true",
+                    help="(esc578) MATCH + NONMATCHING findings of every TU, classed ORDER/WRONG/ORDER?/LOW/INFO "
+                         "-> build/reports/datawrong.tsv")
+    ap.add_argument("--report-out", help="--report: the TSV (default build/reports/datawrong.tsv)")
     a = ap.parse_args()
+    if a.report:
+        return main_report(a)
     if a.nonmatching:
         return main_nonmatching(a)
+    main_match(a)
+
+
+def main_match(a):
+    import harness
+    from xbe import Xbe
+    import repo_paths
     ledger = json.load(open(os.path.join(ROOT, "build", "progress.json")))
     tus = ledger.get("files") or ledger
     orig = Xbe(repo_paths.orig("default.xbe"))
@@ -557,6 +709,7 @@ def main():
           f"findings by kind: {dict(sorted(counts.items()))}")
     if a.json:
         json.dump(found, open(a.json, "w"), indent=1)
+    return found
 
 
 if __name__ == "__main__":

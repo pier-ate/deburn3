@@ -988,7 +988,8 @@ struct CShotSubjectEye
 // FUNCTION: 0x00162a90 (NONMATCHING esc481 227 -> 188, conv SAME: the game keeps the matrix rows 2/3 in XMM4/XMM6
 // across WorldSectionAt and the dot reads them (ours reloads m.row[2]/[3] from the stack), 1.0 in XMM5, and pos/lens
 // in EDI/ESI (ours ESI/EDI); tried earlier (p534/esc471): range declared first/after ToMatrix, WorldSectionAt before
-// ToMatrix, pos dereferenced first, pos copied to a local)
+// ToMatrix, pos dereferenced first, pos copied to a local; esc578 188 -> 187: `fov * 0.5f * pi/180` in one expression
+// was folded to one multiply by pi/360 (tools/datacheck.py --report FLOAT row), the half-fov is its own statement)
 // Moves the pose forward along its view axis to the first surface the frustum's four corner rays hit: each
 // corner (half-extents from the lens fov/aspect at the lens distance) is cast `depth` along the view axis
 // through the world block under `pos`; the shortest accepted hit fraction moves the pose's position.
@@ -1005,7 +1006,8 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     CWorldStream *ws = &g_worldStreams[stream];
     float l70 = lens->m_70, l74 = lens->m_74, l84 = lens->m_84;   // the game loads them right after the call
     float depth = Vec4Sub(*pos, m.row[3]).Dot(m.row[2]) - l84;
-    float hx = Tan(lens->m_6c * 0.5f * 0.017453292f) * l70 * l84;
+    float halfFov = lens->m_6c * 0.5f;   // a separate statement: in one expression VC folds 0.5f * pi/180 (esc435)
+    float hx = Tan(halfFov * 0.017453292f) * l70 * l84;
     CVec4 ext;
     ext.x = hx;
     ext.y = hx / lens->m_74;

@@ -515,8 +515,11 @@ extern int g_fe_44D234;            // 0x0044D234
 // FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@ (NONMATCHING MVP draft, mvploop11; esc478 651 -> 113: outer arms in the
 // game's order 0, 3, 5, 2 with g_eventRequest.Start() called in case 3 and case 5 (the merged call block lands after case 5,
 // 0x6BFBF), language cases in jump-table order 10, 11, 5, 3, 4, 6, 2, `switch (b)` for case 5. Left: the nine-counter
-// sums (the game loads all nine into registers and adds the 20C/1F8 one last; ours reassociates and folds one memory add,
-// source order has no effect) and `show = !seenA` is stored before the language load in the game)
+// sums (the game loads all nine into registers and adds the 20C/1F8 one last; ours reassociates and folds one memory add
+// (22C / 1D0), parenthesising `20C + (...)` changes nothing) and `show = !seenA` is stored before the language load in
+// the game. esc578: the sums are written in the order that loads the game's globals at the game's positions (VC loads
+// the last two operands in source order, then the rest backwards: tools/datacheck.py --report); the score (113) cannot
+// see it because the harness masks addresses, the final link can)
 // State at g_menuFlow+0x4B8, entered when an event starts: the first time a kind of event is played
 // (the profile counters are all 0) it shows a hint message (0x86F70) and waits for it; otherwise, and
 // when the message is closed, it starts the event (CEventRequest::Start).
@@ -540,8 +543,8 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
         if (kindA) {
             g_flowMessage.textId = 0x983;
             g_flowMessage.value = kH2_A;
-            if (g_fe_44D1DC + g_fe_44D1E0 + g_fe_44D1E4 + g_fe_44D22C + g_fe_44D230 + g_fe_44D234 + g_fe_44D204 +
-                g_fe_44D208 + g_fe_44D20C == 0) {
+            if (g_fe_44D20C + g_fe_44D208 + g_fe_44D204 + g_fe_44D234 + g_fe_44D230 + g_fe_44D22C + g_fe_44D1E4 +
+                g_fe_44D1DC + g_fe_44D1E0 == 0) {
                 show = !seenA;
                 seenA = true;
                 switch (g_language) {   // cases in the game's arm order (jump table 0x6C0FC)
@@ -558,8 +561,8 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
         } else {
             g_flowMessage.textId = 0x982;
             g_flowMessage.value = kH2_B;
-            if (g_fe_44D1CC + g_fe_44D1C8 + g_fe_44D1D0 + g_fe_44D218 + g_fe_44D21C + g_fe_44D220 + g_fe_44D1F0 +
-                g_fe_44D1F4 + g_fe_44D1F8 == 0) {
+            if (g_fe_44D1F8 + g_fe_44D1F4 + g_fe_44D1F0 + g_fe_44D220 + g_fe_44D21C + g_fe_44D218 + g_fe_44D1D0 +
+                g_fe_44D1CC + g_fe_44D1C8 == 0) {
                 show = !seenB;
                 seenB = true;
                 switch (g_language) {   // jump table 0x6C124
