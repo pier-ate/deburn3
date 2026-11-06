@@ -3713,22 +3713,31 @@ shown:
 
 // The free-list pop of CFeTexDict::Alloc (0x1C6850) expanded in place (Alloc itself is called out of line
 // for the first two layers of Func_DDCF0 and inlined for the other three).
-static __forceinline CFeSpriteDef *AllocInline(int parent, int layer)
+// esc557: render2d_006's FeMoveBlock form (early `return 0` on an empty heap, `used` read once, b->next stored
+// in both arms): the game's `xor eax,eax; jmp` null path and its two link tails.
+static inline CFeBlock *FeMoveBlockW(CFeBlockList *list)
 {
-    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
-    CFeBlock *block = list->heap->freeList;
-    if (block) {
-        list->heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        if (list->used) {
-            block->next = list->used;
-            list->used->prev = block;
-        } else {
-            block->next = 0;
-        }
-        list->used = block;
+    CFeHeap *heap = list->heap;
+    CFeBlock *b = heap->freeList;
+    if (!b)
+        return 0;
+    heap->freeList = b->next;
+    if (b->next)
+        b->next->prev = 0;
+    CFeBlock *used = list->used;
+    if (!used) {
+        b->next = used;
+    } else {
+        b->next = used;
+        used->prev = b;
     }
+    list->used = b;
+    return b;
+}
+
+static __forceinline CFeSpriteDef *AllocInline(int layer, int parent)
+{
+    CFeBlock *block = FeMoveBlockW(&g_feTexDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -3757,7 +3766,12 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
     spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
 }
 
-// FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING prologue, frame (0x24), both Alloc calls, the Alloc loop and the 5-store uv copies match; differs in: the inline free-list pops (game keeps a zero register in EDI and compares `cmp eax,edi`; ours uses test and a different list/heap register), the pivot-copy temporaries of the backdrop sprites; tried: parent as local with &g_feTextureId escaped, layer sums in game order, int-wise uv copy, pivot copied through a second CVec2, i++,slots++ loop)
+// esc557: 279 -> 92: AllocInline's pop rewritten as render2d_006's FeMoveBlock (an inline with an early
+// `return 0`: the game's `xor eax,eax; jmp` null path, `cmp eax,edi` zero register and two link tails all
+// match now); AllocInline(layer, parent) vs (parent, layer): same 92. Left: frame slots (game parent at
+// [esp+0xc] and the list temp at [esp+0x18]; ours 0x10/0x20, one slot more below), and the SIB order of the
+// layer address ([edx+ecx+4], ours [ecx+edx+4]: the 0x1C6850 Alloc residue).
+// FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING score 92; prologue, frame (0x24), both Alloc calls, the Alloc loop and the 5-store uv copies match; differs in: the inline free-list pops (game keeps a zero register in EDI and compares `cmp eax,edi`; ours uses test and a different list/heap register), the pivot-copy temporaries of the backdrop sprites; tried: parent as local with &g_feTextureId escaped, layer sums in game order, int-wise uv copy, pivot copied through a second CVec2, i++,slots++ loop)
 // Allocates the picker's five sprites (layers +0, +1, +2, +3 and +10), fills the four backdrop images for the
 // current region and the full-screen fade quad, and clears the clocks (this=EAX; and esp,-16 frame).
 void CB3SatNavComponent::Func_DDCF0()
@@ -3769,11 +3783,11 @@ void CB3SatNavComponent::Func_DDCF0()
     CFeSpriteDef **slots = (CFeSpriteDef **)&Raw<char>(0x204);
     for (int i = 0; i < 2; i++, slots++)
         *slots = g_feTexDict.Alloc(parent, i + layer);
-    Raw<CFeSpriteDef *>(0x20C) = AllocInline(parent, layerC);
+    Raw<CFeSpriteDef *>(0x20C) = AllocInline(layerC, parent);
     g_feTexDict.m_layers[layerC].mode = 8;
-    Raw<CFeSpriteDef *>(0x210) = AllocInline(parent, layerC + 1);
+    Raw<CFeSpriteDef *>(0x210) = AllocInline(layerC + 1, parent);
     g_feTexDict.m_layers[layerC + 1].mode = 8;
-    Raw<CFeSpriteDef *>(0x218) = AllocInline(parent, layerFar);
+    Raw<CFeSpriteDef *>(0x218) = AllocInline(layerFar, parent);
 
     FeBackdropSprite(Raw<CFeSpriteDef *>(0x204), kPickerFrontTex[m_region * 2], 640.0f, 416.0f);
     FeBackdropSprite(Raw<CFeSpriteDef *>(0x208), kPickerFrontTex[m_region * 2 + 1], 640.0f, 416.0f);

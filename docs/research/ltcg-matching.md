@@ -15279,3 +15279,40 @@ ESI, ours ECX/EDX) recorded by esc224/esc432; 0x160B90, 0x1A7910, 0x136610, 0xDD
    q/q2/r/s probe vectors sit at other slots (game q 0x30, q2 0x20, r 0x40, s 0x50; ours 0x40/0x30/0x20/0x50)
    and the divss is late in the game: not tried further.
 
+## esc557: ushort:8 bitfields, inlined predicate switches, inline pops with an early return (2026-11-06)
+
+1. **`unsigned short x : 8`.** UpdateEngine 0x136610 reads the wheel's surface kind (+0xB0 of a 0xC0 wheel
+   record) as `xor edx,edx; mov dl,[eax+0xb0]; and edx,0xff`, and again for the switch as
+   `movzx eax,byte [eax+0xb0]; and eax,0xff`. Measured in the harness (tryfn variants): plain `unsigned char`,
+   `x & 0xFF`, `unsigned char x : 8`, `char x : 8`, an inline `int F(unsigned char)` helper: all a bare movzx (259);
+   `unsigned int x : 8`: a dword load + and (242); `unsigned short x : 8`: both game forms exactly (222), and the
+   neighbouring 0xB3 flag then also reads as `mov dl,[..]; test dl,dl` like the game. AccumulateVoiceJitter
+   0x149150 (audio_014, MATCH) already declares the same byte `unsigned short type : 8`. A linear scan of .text
+   for the xor/mov r8/and 0xff triple finds only 0x11A8F0 (+0xC), 0x125BF0 (+0x190, MATCH), 0x136610 and 0x149150:
+   the form is rare, so it is a strong signal where it appears (build/agent_esc557/bfscan.py).
+2. **Inlined predicate switch.** 0x136610's jump table 0x136C2C has two targets: [0] 0x1368FC (the zero arm, cases
+   1, 2, 3, 6, 8, 12, 13, 17 via byte map 0x136C34) and [1] 0x136831 = +0x221, the default arm laid out right
+   after the `jmp [tbl]`. Ours put the zero arm first whatever the case order in the switch (default first: no
+   change). `static __forceinline bool EngineSurfaceNoSlip(int k) { switch (k) { case ..: return true; } return
+   false; }` with `if (!EngineSurfaceNoSlip(kind)) { slip } else { zero }` gives the game's layout: 213 -> 192
+   (`if (Pred) zero else slip`: 213).
+3. **Clamp into a new local.** `if (d < lo) d = lo; else if (d > hi) d = hi; m = d + cur;` jumps around a store
+   (`jbe`); the game's `comiss; ja join; ...; ja join; movaps xmm0,xmm1; join: addss xmm0,cur` is
+   `float c; if (d < lo) c = lo; else if (d > hi) c = hi; else c = d; m = c + cur;` (222 -> 213).
+4. **Free-list pop as an inline with an early return.** Func_DDCF0 0xDDCF0 expanded CFeTexDict::Alloc's pop by
+   hand with `if (block) { .. }`; the game has `xor eax,eax; jmp` for the empty heap, a zero register in EDI
+   (`cmp eax,edi`) and two link tails. A TU-local copy of render2d_006's FeMoveBlock (esc69's form) behind the
+   AllocInline wrapper: 279 -> 92; what is left is frame slots and the [edx+ecx+4] SIB order that 0x1C6850 also
+   has.
+5. **Name the scaled size, declare products where the game computes them.** DrawFeCaptionText 0x1C23E0: `CVec2
+   size = ctx->scale * spr->size; CVec2 outline = size * style->outline; ..black, col, a2..; CVec2 shadow = size *
+   style->shadow;` 288 -> 211 (shadow before a2: 327; shadow as a copy of size multiplied after a2: 224). Its
+   B twin 0x1C5500 with shadow then outline after the black zeros: 111 -> 104 (outline after a2 there: 235: the
+   two twins differ in order, read each one's product loads).
+6. **A global read first.** 0x18AB50 loads g_fxEpoch (0x60DF78) at +0x48, before any range store, and keeps it
+   in XMM2 until loD.w; ours read it where used (after t.lifeSpan). `float epoch = g_fxEpoch;` as the first
+   statement: 225 -> 213.
+7. Not moved: FxBurst182CB0 0x182CB0 (228): declaration order of a/b/c/d/quarter (together, d first, quarter
+   first, all at the top) changes nothing; the slots come from use order. FxDoVehicleGlass 0x181130 (261):
+   FxGlassSpray183140 still takes ecx/edx where the game has tbl=EAX, kind=ECX.
+

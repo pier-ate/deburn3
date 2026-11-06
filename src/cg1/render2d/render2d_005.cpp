@@ -350,13 +350,18 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c23e0 (NONMATCHING esc178: 360 -> 288; the draws go through cg1/twodtext.h's DrawStripRef with the offsets as reference temporaries (operator+/- or Vec2 results, built then copied as in the game: 331), `col.w = col.w * a2` (302), one CVec2 holding the scaled size and then the outline (`outline = spr->size * ctx->scale; shadow = style->shadow * outline; outline = style->outline * outline`, the game's outline shares the size slot [esp+0x20]: 293), and the y sums named (y1/y2) because the game reuses them in draws 3/4 from spill slots while it re-reads the x terms (288); left: per offset the game computes x, stores r.x, then computes y, where ours computes both first (the same pattern as the 0x1c5330 nx/ny), the x sum's operands come out commuted, and the prologue products/colour copy are scheduled differently; tried: refs with style->colour.w (331), a zero local (336), the B-variant `shadow` reuse (302), outline reuse with black first (307), shadow = copy of size (320), y1/y2 both before draw 1 (307); a read-only Draw2DTexturedStrip stand-in changed no score; best score 288; esc432: the game multiplies style->outline (+0x18) by the size BEFORE style->shadow (+0x10): its first products load edi+0x18/0x1c; `CVec2 size = outline; outline = style->outline * size; CVec2 shadow = style->shadow * size;` gets that order and spr->size first in the first product, but the products come out as size * style (movaps; mulss [style]) where the game loads the style into a register and multiplies by the size (291, reverted); esc434: with inline operator*(a, b) = a.x * b.x, MSVC loads b first when both are)
+// FUNCTION: 0x001c23e0 (NONMATCHING score 211; esc178: 360 -> 288; the draws go through cg1/twodtext.h's DrawStripRef with the offsets as reference temporaries (operator+/- or Vec2 results, built then copied as in the game: 331), `col.w = col.w * a2` (302), one CVec2 holding the scaled size and then the outline (`outline = spr->size * ctx->scale; shadow = style->shadow * outline; outline = style->outline * outline`, the game's outline shares the size slot [esp+0x20]: 293), and the y sums named (y1/y2) because the game reuses them in draws 3/4 from spill slots while it re-reads the x terms (288); left: per offset the game computes x, stores r.x, then computes y, where ours computes both first (the same pattern as the 0x1c5330 nx/ny), the x sum's operands come out commuted, and the prologue products/colour copy are scheduled differently; tried: refs with style->colour.w (331), a zero local (336), the B-variant `shadow` reuse (302), outline reuse with black first (307), shadow = copy of size (320), y1/y2 both before draw 1 (307); a read-only Draw2DTexturedStrip stand-in changed no score; best score 288; esc432: the game multiplies style->outline (+0x18) by the size BEFORE style->shadow (+0x10): its first products load edi+0x18/0x1c; `CVec2 size = outline; outline = style->outline * size; CVec2 shadow = style->shadow * size;` gets that order and spr->size first in the first product, but the products come out as size * style (movaps; mulss [style]) where the game loads the style into a register and multiplies by the size (291, reverted); esc434: with inline operator*(a, b) = a.x * b.x, MSVC loads b first when both are)
 // memory operands, so `ctx->scale * spr->size` gives the game's `movss [spr+8]; mulss [ctx+0x10]`, and
 // `size * style->outline` hoists style->outline into XMM2/XMM3 as the game does (+0x35/+0x3a match); but with
 // `CVec2 size = ctx->scale * spr->size; outline = size * style->outline; shadow = size * style->shadow` the shadow
 // products are computed at once where the game defers them past the black zeros and the colour copy (289), and
 // moving the shadow line after `a2` gave 305; reverted to the 288 form. Next: keep the swapped operands and find
 // what defers the shadow products (shadow declared after col?).
+// esc557: 288 -> 211: `size` named, outline = size * style->outline first, shadow = size * style->shadow declared
+// AFTER a2 (the game's shadow products follow the colour copy and the a2 square; before a2: 327, size copied into
+// shadow then multiplied after a2: 224). Left: the game loads style->outline into XMM2/XMM3 before the size
+// products are stored and multiplies register by register; ours computes outline right after the size copy and
+// hoists shadow.x's product above the colour copy.
 // Caption text with an outline: the rectangles drawn eight times around the text in the style colour,
 // then four times black at the centre ring, then once in the sprite colour.
 void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
@@ -365,15 +370,15 @@ void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
     const CFeCaptionStyle *style = ctx->style;
     int n = FeTextRectsA(spr, (CFeTextCtx *)ctx);
     if (n > 0) {
-        CVec2 outline = spr->size * ctx->scale;
-        CVec2 shadow = style->shadow * outline;
-        outline = style->outline * outline;
+        CVec2 size = ctx->scale * spr->size;
+        CVec2 outline = size * style->outline;
         CVec4 black;
         black.x = 0.0f;
         black.y = 0.0f;
         black.z = 0.0f;
         CVec4 col = style->colour;
         float a2 = spr->colour.w * spr->colour.w;
+        CVec2 shadow = size * style->shadow;
         black.w = a2;
         col.w = col.w * a2;
         Set2DTexture(ctx->font->texture);
@@ -442,20 +447,23 @@ void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c5500 (NONMATCHING esc181: 252 -> 111. The draws go through cg1/twodtext.h's DrawRectsRef with the offsets as Vec2(...) reference temporaries, y1/y2 named before the first loop (the game keeps y1 in EBX and y2 in a slot), the black ring's Vec2(nx, ny) with nx stored back after the call, the font local, `shadow.y + outline.y` / `shadow.x + outline.x` operand order (136 -> 131), `outline = shadow * style->outline; shadow = shadow * style->shadow` (115 -> 111). Left: the game computes the shadow product first (its r temp in outline's slot [esp+0x18]) and the outline after, from the old size held in XMM0/XMM1; the Set2DTexture compare (ours hoists `mov eax,[g_2dTexture]` and the col.w product, the game folds the compare between them); the first loop carries outline.x in XMM0 across the back edge where the game reloads it. Tried (variants.py): font local before/after col.w, a texture local (EAX), `col.w *= a2`, do/while and i-- loops, a named x1, `-outline.x`, three named size/shadow/outline, a copy-then-multiply outline, outline through Vec2 (115), outline built from sx/sy floats; esc388: `shadow = style->shadow * shadow` (the game's operand order for that product: style field loaded, times s.x) 115)
+// esc557: 111 -> 104 with a named `size = ctx->scale * spr->size` (spr->size loaded first, as in 0x1c23e0) and
+// shadow = size * style->shadow, outline = size * style->outline after the black zeros (spr->size * ctx->scale: 108;
+// outline after a2: 235). Left: the game loads style->shadow into XMM1/XMM2 before the size products are stored.
+// FUNCTION: 0x001c5500 (NONMATCHING score 104; esc181: 252 -> 111. The draws go through cg1/twodtext.h's DrawRectsRef with the offsets as Vec2(...) reference temporaries, y1/y2 named before the first loop (the game keeps y1 in EBX and y2 in a slot), the black ring's Vec2(nx, ny) with nx stored back after the call, the font local, `shadow.y + outline.y` / `shadow.x + outline.x` operand order (136 -> 131), `outline = shadow * style->outline; shadow = shadow * style->shadow` (115 -> 111). Left: the game computes the shadow product first (its r temp in outline's slot [esp+0x18]) and the outline after, from the old size held in XMM0/XMM1; the Set2DTexture compare (ours hoists `mov eax,[g_2dTexture]` and the col.w product, the game folds the compare between them); the first loop carries outline.x in XMM0 across the back edge where the game reloads it. Tried (variants.py): font local before/after col.w, a texture local (EAX), `col.w *= a2`, do/while and i-- loops, a named x1, `-outline.x`, three named size/shadow/outline, a copy-then-multiply outline, outline through Vec2 (115), outline built from sx/sy floats; esc388: `shadow = style->shadow * shadow` (the game's operand order for that product: style field loaded, times s.x) 115)
 // Set B of DrawFeCaptionText (0x1C23E0): the same outlined caption through the rectangle list. The game
 // runs the eight ring draws as two 2-pass loops (outline.x is negated each pass).
 void DrawFeCaptionTextB(CFeSpriteDef *spr, void *vctx)
 {
     CFeCaptionCtx *ctx = (CFeCaptionCtx *)vctx;
     const CFeCaptionStyle *style = ctx->style;
-    CVec2 shadow = spr->size * ctx->scale;
+    CVec2 size = ctx->scale * spr->size;
     CVec4 black;
     black.x = 0.0f;
     black.y = 0.0f;
     black.z = 0.0f;
-    CVec2 outline = shadow * style->outline;
-    shadow = shadow * style->shadow;
+    CVec2 shadow = size * style->shadow;
+    CVec2 outline = size * style->outline;
     CVec4 col = style->colour;
     float a2 = spr->colour.w * spr->colour.w;
     black.w = a2;

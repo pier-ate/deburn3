@@ -1,0 +1,49 @@
+esc557 report: near misses (camera, traffic, audio, corona, render2d, surfaces, frontend)
+
+Scores re-measured at the start (tryfn, current tree); scores.tsv was stale for corona (0x18AB50 310 -> 225, 0x182CB0 297 -> 228, 0x181130 285 -> 261).
+
+va | status | score before -> after | lever / note
+0x136610 | NONMATCHING | 259 -> 192 | wheel +0xB0 surface byte as `unsigned short kind : 8` (TU-local CEngineWheelSurface) 222; clamp into a new local `c` 213; the no-slip switch as an inlined bool predicate (EngineSurfaceNoSlip) in if (!pred) {slip} else {zero} 192. Left: loop i/name slots, step globals XMM5/XMM4 swapped
+0xDDCF0 | NONMATCHING | 279 -> 92 | AllocInline's hand-expanded pop replaced by a TU-local copy of render2d_006's FeMoveBlock (early return 0). Left: frame slots, [edx+ecx+4] SIB order (same residue as 0x1C6850)
+0x1C23E0 | NONMATCHING | 288 -> 211 | named `size = ctx->scale * spr->size`; outline = size * style->outline; shadow = size * style->shadow declared after a2
+0x1C5500 | NONMATCHING | 111 -> 104 | (not assigned; same TU, twin of 0x1C23E0) named size; shadow then outline after the black zeros
+0x18AB50 | NONMATCHING | 225 -> 213 | `float epoch = g_fxEpoch;` first (game loads 0x60DF78 at +0x48). Left: stack packing of hiB/loD
+0x182CB0 | NONMATCHING | 228 -> 228 | 4 declaration-order variants (a..d, quarter): no effect
+0x181130 | NONMATCHING | 261 -> 261 | conv check only: callee FxGlassSpray183140 still ecx/edx vs the game's tbl=EAX, kind=ECX
+0x160B90 | not attempted | 250 | budget (3581 bytes)
+0x15E550 | not attempted | ~228 | budget
+0x1A7910 | not attempted | 255 | budget
+0x113960 | not attempted | 313 | budget
+
+Matched 0 / attempted 7 (6 assigned + 1 bonus) / assigned 10. No MATCH lost: per-TU before/after MATCH sets identical
+(vehicleaudio 19, render2d_005 27, C_vt_003AB4D0 25, corona 22; progress.py rebuilt each, no ERROR).
+
+Behaviour fixes: none (all changes are codegen-equivalent re-expressions).
+
+New rules (RULES.md bullet esc557 + ltcg-matching.md section "esc557"):
+- Game `xor edx,edx; mov dl,[m]; and edx,0xff` (+ `movzx; and 0xff`) = `unsigned short x : 8` bitfield (uchar, &0xFF, uchar:8, char:8, inline helper all give movzx; uint:8 a dword load). Evidence 0x136610, 0x149150 (already so in audio_014). A .text scan finds this triple in only 4 functions (0x11A8F0 +0xC, 0x125BF0, 0x136610, 0x149150).
+- Switch whose case arm the game lays out AFTER the default arm = inlined bool predicate switch in if/else (0x136610 table 0x136C2C: [0]=0x1368FC zero arm, [1]=0x136831 default).
+- Clamp whose 3 paths end in XMM0 for one add = clamp into a new local.
+- Hand-expanded free-list pop without the game's `xor eax,eax; jmp` = the inline with an early return 0 (FeMoveBlock).
+- Name the scaled CVec2 and declare each product where the game computes it (0x1C23E0/0x1C5500); a global the game loads first = local read first (0x18AB50).
+
+Split corrections: none.
+
+Merge items: none (no shared header touched). TU-local additions: CEngineWheelSurface + EngineSurfaceNoSlip
+(vehicleaudio.cpp), FeMoveBlockW (C_vt_003AB4D0.cpp, a copy of render2d_006's static FeMoveBlock: if the header owner
+ever moves FeMoveBlock into a shared header, both should use it).
+Lead for a cheap batch: 0x11A8F0 CPlayerCar_SetInputHelper (playercarrumble, NONMATCHING) reads [ebx+0xc] with the
+same xor/mov/and 0xff triple: declare that field `unsigned short x : 8`.
+
+Permuter candidates: 0xDDCF0 (92, slots/SIB only), 0x1C5500 (104), 0x136610 (192, slots/XMM swap).
+
+Proposed symbols.csv rows: none.
+
+Files changed:
+- src/audio/vehicleaudio.cpp
+- src/cg1/render2d/render2d_005.cpp
+- src/frontend/widgets/C_vt_003AB4D0.cpp
+- src/physics/corona.cpp
+- docs/RULES.md (esc557 bullet)
+- docs/research/ltcg-matching.md (section esc557)
+Scratch: build/agent_esc557/ (variants, mkvar.py, bfscan.py), build/reports/esc557.txt

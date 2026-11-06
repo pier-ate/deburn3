@@ -756,7 +756,31 @@ void CVehicleAudio::Stop()
     }
 }
 
-// FUNCTION: 0x00136610 (NONMATCHING esc435: the pitch factor is 0x3B1BE4 = -0.14999998 = (0.85f - 1.0f), not -0.15f, and a named product keeps mulss [k] + addss 1.0: 281 -> 259 (the -0.15 note below is resolved); esc389 BEHAVIOUR FIX: the +0.24 pitch goes to voices m_name[0] and m_name[3] (the game compares 0x479DB0 / 0x479E70), not [2]; score 281 unchanged. structure, frame (0xc4) and prologue match; game keeps kind in ESI and the name pointer in memory, ours swaps them, the two step globals load into XMM5/XMM4 where ours uses XMM4/XMM5, and the -0.15 factor is a memory operand in the game but a hoisted XMM4 here; tried: pointer vs index loop, unrolled curve arms, signed pointer compares, per-component position copy, id access through the voice pointer; esc429: the game reads the surface kind as `xor edx,edx; mov dl,[eax+0xb0]; and edx,0xff`, the 0xB3 flag into DL then `test dl,dl`, and the switch as `movzx; and eax,0xff`; `((const char *)w)[0xB0] & 0xFF` and unsigned char kind/on locals both compile identically to ours, 281)
+// The surface byte of a wheel record (+0xB0) as the game declares it: an 8-bit bitfield (esc557).
+struct CEngineWheelSurface {
+    unsigned char pad00[0xB0];
+    unsigned short kind : 8;            // +0xB0 surface kind (0x136610 reads xor/mov dl/and 0xff)
+};
+
+// Surfaces with no engine slip effect (table 0x136C2C/byte map 0x136C34 in 0x136610). A predicate the game
+// inlines: as a switch in the caller the zero arm is laid out first, the game puts it after the slip arm (esc557).
+static __forceinline bool EngineSurfaceNoSlip(int kind)
+{
+    switch (kind) {
+    case 1: case 2: case 3: case 6: case 8: case 12: case 13: case 17:
+        return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x00136610 (NONMATCHING score 192; esc435: the pitch factor is 0x3B1BE4 = -0.14999998 = (0.85f - 1.0f), not -0.15f, and a named product keeps mulss [k] + addss 1.0: 281 -> 259 (the -0.15 note below is resolved); esc389 BEHAVIOUR FIX: the +0.24 pitch goes to voices m_name[0] and m_name[3] (the game compares 0x479DB0 / 0x479E70), not [2]; score 281 unchanged. structure, frame (0xc4) and prologue match; game keeps kind in ESI and the name pointer in memory, ours swaps them, the two step globals load into XMM5/XMM4 where ours uses XMM4/XMM5, and the -0.15 factor is a memory operand in the game but a hoisted XMM4 here; tried: pointer vs index loop, unrolled curve arms, signed pointer compares, per-component position copy, id access through the voice pointer; esc429: the game reads the surface kind as `xor edx,edx; mov dl,[eax+0xb0]; and edx,0xff`, the 0xB3 flag into DL then `test dl,dl`, and the switch as `movzx; and eax,0xff`; `((const char *)w)[0xB0] & 0xFF` and unsigned char kind/on locals both compile identically to ours, 281)
+// esc557: 259 -> 192 (222 with the bitfield, 213 with the clamp into its own local `c` (the game's three paths
+// leave the value in XMM0 for one add), 192 with the no-slip switch as an inlined bool predicate in an if/else);
+// left: the loop index/name slots (game i at [esp+0x1c], name 0x18) and the two step globals in XMM5/XMM4
+// (ours XMM4/XMM5). The wheel's surface kind (+0xB0) is an 8-bit bitfield in an unsigned short unit: the
+// game reads it as `xor edx,edx; mov dl,[w+0xb0]; and edx,0xff` (and `movzx; and 0xff` for the switch); a
+// plain unsigned char, `& 0xFF`, an unsigned char/char :8 bitfield or an inline (unsigned char) helper all
+// give a bare movzx (259), `unsigned int kind : 8` a dword load + and (242).
 // Drives the four engine-sound voices (two per wheel pair): the smoothed wheel slip picks the pitch
 // and volume scales, the wheel's surface kind picks the sound and its response curve (racer=EAX,
 // this on the stack).
@@ -781,27 +805,27 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
     CVoice **vp = m_voices;
     for (int i = 0; (int)name < (int)g_engineSoundDebug.m_name[4]; i++, name += 0x40, vp++) {
         int w = i & 1;
-        int kind = wheels[w][0xB0];
+        int kind = ((const CEngineWheelSurface *)wheels[w])->kind;
         int sel = kind;
         if (wheels[w][0xB3] == 0)
             sel = 0;
-        switch (wheels[w][0xB0]) {
-        case 1: case 2: case 3: case 6: case 8: case 12: case 13: case 17:
-            m_smooth[w] = 0.0f;
-            break;
-        default: {
+        if (!EngineSurfaceNoSlip(((const CEngineWheelSurface *)wheels[w])->kind)) {
             float cur = m_smooth[w];
             float d = m_layers.m_slip[w] - cur;
+            float c;
             if (d < -0.4f)
-                d = -0.4f;
+                c = -0.4f;
             else if (d > 0.15f)
-                d = 0.15f;
-            m_smooth[w] = d + cur;
+                c = 0.15f;
+            else
+                c = d;
+            m_smooth[w] = c + cur;
             float v = MinF(Abs(m_layers.m_slip[w]), 8.0f) * 0.125f;
             volScale = v * 4.0f + 1.0f;
             float pitchDrop = v * (0.85f - 1.0f);
             pitchScale = pitchDrop + 1.0f;
-        }
+        } else {
+            m_smooth[w] = 0.0f;
         }
         int row = g_vehicleAudioMgr.m_set.m_row[sel];
         float vol, pitch;

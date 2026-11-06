@@ -2887,13 +2887,17 @@ void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg)
 // ---- mvploop92: 0x18AB50 (a burst of flame/smoke streak segments at a damage point) ----
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 
-// FUNCTION: 0x0018ab50?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z (NONMATCHING esc179: Rand*InRange called directly, w/q assigned (game reads EAX), u initialised (game reads the slot at 0x18AE1D), 465->450; esc443 439 -> 310: own hi/lo pair per range with w left unset (the game never writes it) 347, q.Normalise() (the game's inline 0x11640 body) for Sqrt/1/len, rangeC.scale * r through CVec4::operator*(float), pos = d updated in place 340, CONV_EXPOSE(d) 339, v as nested Vec4Add (args evaluated right to left: vel*w.y first, as the game) 334, the list choice (t.second) inside the loop 310; left: ours keeps rangeC (base/scale) and segWidth in XMM5-7 across the Rand calls, the game reloads them from slots 0x40/0x120 (frame 0x124 vs 0xf4), which also reorders the range setup; tried: CONV_EXPOSE(loC)+(scaleC) as plain vectors 325, CONV_EXPOSE(rangeC) 336, lo/scale through a by-reference inline helper 310 (no change))
+// esc557: 225 -> 213: g_fxEpoch read into a local first (the game loads 0x60DF78 at +0x48 and keeps it in XMM2
+// until loD.w; read where used it comes after t.lifeSpan); loD before hiD 233. Left: stack packing (game hiB at
+// 0x50 and loD at 0x30, ours both at 0x20; frame).
+// FUNCTION: 0x0018ab50?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z (NONMATCHING score 213; esc179: Rand*InRange called directly, w/q assigned (game reads EAX), u initialised (game reads the slot at 0x18AE1D), 465->450; esc443 439 -> 310: own hi/lo pair per range with w left unset (the game never writes it) 347, q.Normalise() (the game's inline 0x11640 body) for Sqrt/1/len, rangeC.scale * r through CVec4::operator*(float), pos = d updated in place 340, CONV_EXPOSE(d) 339, v as nested Vec4Add (args evaluated right to left: vel*w.y first, as the game) 334, the list choice (t.second) inside the loop 310; left: ours keeps rangeC (base/scale) and segWidth in XMM5-7 across the Rand calls, the game reloads them from slots 0x40/0x120 (frame 0x124 vs 0xf4), which also reorders the range setup; tried: CONV_EXPOSE(loC)+(scaleC) as plain vectors 325, CONV_EXPOSE(rangeC) 336, lo/scale through a by-reference inline helper 310 (no change))
 // this=EAX (g_fxFireSys; the generator is at +0xF0), p/up/vel on the stack, ret 0xC. Lays g_fxFlameTune.count
 // segments into a streak: the start is p plus a random outward direction (a random point on a +-0.5 box,
 // normalised, scaled per axis), the colour field carries the velocity (outward * -1.5 + up * w.x + vel * w.y +
 // a small random push), the 4-vector w gives alpha (z) and the segment time (w).
 void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
 {
+    float epoch = g_fxEpoch;            // read first: the game loads it at +0x48, before any range store
     const SFxFlameTune &t = g_fxFlameTune;
     CVec4 hiA, loA;                     // w left unset: the game never writes it
     hiA.x = 0.5f; hiA.y = 0.5f; hiA.z = 0.5f;
@@ -2914,8 +2918,8 @@ void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
     rangeB.base = loB;
     rangeB.scale.v = _mm_sub_ps(hiB.v, loB.v);
     CVec4 hiD, loD;
-    hiD.x = t.lifeXHi; hiD.y = t.lifeYHi; hiD.z = t.lifeZ; hiD.w = t.lifeSpan + g_fxEpoch;
-    loD.x = t.lifeXLo; loD.y = t.lifeYLo; loD.z = -t.lifeZ; loD.w = g_fxEpoch;
+    hiD.x = t.lifeXHi; hiD.y = t.lifeYHi; hiD.z = t.lifeZ; hiD.w = t.lifeSpan + epoch;
+    loD.x = t.lifeXLo; loD.y = t.lifeYLo; loD.z = -t.lifeZ; loD.w = epoch;
     SFxRandRange rangeD;                // (up weight, vel weight, alpha, time)
     rangeD.base = loD;
     rangeD.scale.v = _mm_sub_ps(hiD.v, loD.v);
