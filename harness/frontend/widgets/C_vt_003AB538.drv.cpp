@@ -269,13 +269,26 @@ __declspec(noinline) void CallMsgBox(int textId, int index)
 {
     g_w538.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
     g_w538b.Func_D0890(false, 1, g_textBank->strings[textId], 1, 0);
-    g_w538.Func_D0860(textId, index, 1, false, 0);
+}
+// esc590: the game's only D0860 caller (0x7F6EE in 0x7F1E0) is aligned and D0860 pads (`push ecx`) for
+// Func_D0890 (a W): call it from a NEED helper under a provider, like ReleaseIfShown, with the game's
+// constant arguments (`mov edx,0x8bd; push 1; push 1; push ebx; push ebx`). textId/index are unused here.
+__declspec(noinline) void CallD0860(int textId, int index)
+{
+    g_w538.Func_D0860(0x8BD, 1, 1, false, 0);
+    AlignNeedLeaf0();
+}
+__declspec(noinline) void CallD0860Provider(int textId, int index)
+{
+    ALIGN_PROVIDER();
+    CallD0860(textId, index);
 }
 
 extern "C" __declspec(dllexport) int HarnessEntry(int index, float t, UTF16 *dst, const UTF16 *fmt,
                                                   unsigned *x, unsigned *y, unsigned *z)
 {
     CallMsgBox(0x8bd, index);
+    CallD0860Provider(0x8bd, index);
     ReleaseProvider();
     int slot = CallWidget(index, t);
     CallFormatters(dst, fmt, x, y, z);

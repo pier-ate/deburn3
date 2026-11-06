@@ -62,9 +62,10 @@ struct SMenuItem
     bool                  m_05;
 };
 
-// FUNCTION: 0x000d0860 ?Func_D0860@CB3MessageBoxComponent@@ (NONMATCHING esc588: with Func_D0890's convention now the game's (this=EBX), 30: ours takes textId=ECX and c=EAX with three on the stack (the game textId=EDX, four on the stack, dead push ecx/pop ecx); CONV_STACK on a/b/flag/c (35) puts textId on the stack too; c is bool now; earlier notes: the game takes only the text id in EDX with all four other arguments on the stack (and a dead push ecx); we put two of them in EAX/ECX; tried: text id first/second/third/fourth/last, CONV_STACK on a/b/c, two leading dummy params, aligned frame in the driver; sv6_04: CallD0860 helper with ALIGN_PROVIDER (no change), dropping Func_D0890's CONV_STACKs (27), D0860 called from a plain noinline helper off HarnessEntry with no CVec2 (30, but then Func_D0890 takes this=EBX direct as in the game; the constant args 1,1 folded); suspect: our Func_D0890 takes this on the stack because of the CVec2 driver frame above it (R7d), fix D0890's entry first, then call D0860 from an unaligned helper with varied args; esc228: not a declaration order case: ours pushes `this` for Func_D0890 (which takes it on the stack, no `and esp,-16`, 925), the game's this=EBX/textId=EDX entry is D0890's EBX this passed through; fix D0890's frame first; best score 24)
+// FUNCTION: 0x000d0860 ?Func_D0860@CB3MessageBoxComponent@@ (NONMATCHING esc590 30 -> 27: CONV_STACK(c) + the driver's call from an aligned NEED helper under a provider (the game's caller 0x7F1E0 is aligned; D0860 pads with push ecx) give the game's shape: one register param, four on the stack, ret 0x10, push ecx/pop ecx; but LTCG picks b (ECX) for the register, never textId (EDX in the game). Tried in esc590 (D0890 convention SAME): orders (a,b,textId,..) and (textId,a,b,..), CONV_STACK on b+c / a+c / b+c with a text local first (b+c: all five on the stack, ret 0x14), all-constant driver args like the game (0x8BD,1,1,0,0: still b=ECX, c=AL without CONV_STACK(c)); a register param seems to be chosen among b/c only; esc588: with Func_D0890's convention now the game's (this=EBX), 30: ours takes textId=ECX and c=EAX with three on the stack (the game textId=EDX, four on the stack, dead push ecx/pop ecx); CONV_STACK on a/b/flag/c (35) puts textId on the stack too; c is bool now; earlier notes: the game takes only the text id in EDX with all four other arguments on the stack (and a dead push ecx); we put two of them in EAX/ECX; tried: text id first/second/third/fourth/last, CONV_STACK on a/b/c, two leading dummy params, aligned frame in the driver; sv6_04: CallD0860 helper with ALIGN_PROVIDER (no change), dropping Func_D0890's CONV_STACKs (27), D0860 called from a plain noinline helper off HarnessEntry with no CVec2 (30, but then Func_D0890 takes this=EBX direct as in the game; the constant args 1,1 folded); suspect: our Func_D0890 takes this on the stack because of the CVec2 driver frame above it (R7d), fix D0890's entry first, then call D0860 from an unaligned helper with varied args; esc228: not a declaration order case: ours pushes `this` for Func_D0890 (which takes it on the stack, no `and esp,-16`, 925), the game's this=EBX/textId=EDX entry is D0890's EBX this passed through; fix D0890's frame first; best score 24)
 void CB3MessageBoxComponent::Func_D0860(int textId, int a, int b, bool flag, bool c)
 {
+    CONV_STACK(c);                      // esc590: one register param and four on the stack, as the game
     Func_D0890(flag, a, g_textBank->strings[textId], b, c);
 }
 
@@ -118,6 +119,7 @@ static __forceinline void MsgBoxFontText(CFeSpriteDef *spr, CFont *font, const C
     CFont **fontSlot = (CFont **)&spr->invSize.x;
     const unsigned short **textSlot = (const unsigned short **)&spr->invSize.y;
     float *invWidth = (float *)&spr->m_28;
+    PFN_FeSpriteDraw *drawSlot = &spr->draw;   // esc590: a named slot keeps the store before the 1/size divides
     *fontSlot = font;
     *textSlot = text;
     float sw = w * height;
@@ -127,10 +129,10 @@ static __forceinline void MsgBoxFontText(CFeSpriteDef *spr, CFont *font, const C
     spr->pos = *anchor - off;
     spr->size = sz;
     spr->colour = *colour;
-    spr->draw = draw;
+    *drawSlot = draw;
 }
 
-// FUNCTION: 0x000d0890 ?Func_D0890@CB3MessageBoxComponent@@ (NONMATCHING esc588 731 -> 29, conv SAME (this=EBX, flag=CL, four on the stack, ret 0x10). Fixed: the game expands CFeTexDict::Alloc in the item loop and the bar block (TU-local MsgBoxAlloc; the first two Allocs stay calls) and SetupFontText in the labels (MsgBoxFontText, only HudFontTextWidth called): that was the missing 0x135 bytes; wide is a bool (byte test), panelFlags = 0x1B set at the top, `size` assigned (copied out of the return slot), Func_D19F0 returns int (no movzx), +0x70 is a CVec2 store, the text-heap bump `t = g; g += n`, returns true (`mov al,1`); in the driver: unaligned direct callers (this=EBX), g_font escaped, SetupTextBox stand-in with the game's write set. Left: XMM4/XMM5 swapped for 320.0/30.0 in the loop, the label's font store after the text store and the draw store scheduled earlier in the game, the text-box pivot.x stored after the pushes; tried: text-before-font with direct casts or named slots (frame +0x10), direct casts (39), tpos before tpivot (53). Before: p590 frame/this-on-stack notes; mvploop8 draft)
+// FUNCTION: 0x000d0890 ?Func_D0890@CB3MessageBoxComponent@@ (NONMATCHING esc590 29 -> 10: the draw store through a named pointer local in MsgBoxFontText (`*drawSlot = draw`, like the font/text/1-over-w slots; the plain member store was sunk below the 1/size divides, and that also swapped XMM4/XMM5 for 30.0/320.0 in the loop: 29 -> 15), the text-box pivot/pos written member by member (pivot.y first, pos.y, pivot.x, pos.x: 23 -> 18, with the draw slot 10). Left: the game stores the label's text before the font (every text-first form: 185, the font gets spilled across HudFontTextWidth and the store sinks; tried direct casts, declaration orders, a text copy local), and pivot.x/pos.x/pos.y store order after the pushes (game x, x, y; ours y, x, x; `float ty` first 13, x-x-y 23, x-y-x 16). Permuter 900 s at 29 found nothing. esc588 731 -> 29, conv SAME (this=EBX, flag=CL, four on the stack, ret 0x10). Fixed: the game expands CFeTexDict::Alloc in the item loop and the bar block (TU-local MsgBoxAlloc; the first two Allocs stay calls) and SetupFontText in the labels (MsgBoxFontText, only HudFontTextWidth called): that was the missing 0x135 bytes; wide is a bool (byte test), panelFlags = 0x1B set at the top, `size` assigned (copied out of the return slot), Func_D19F0 returns int (no movzx), +0x70 is a CVec2 store, the text-heap bump `t = g; g += n`, returns true (`mov al,1`); in the driver: unaligned direct callers (this=EBX), g_font escaped, SetupTextBox stand-in with the game's write set. Left: XMM4/XMM5 swapped for 320.0/30.0 in the loop, the label's font store after the text store and the draw store scheduled earlier in the game, the text-box pivot.x stored after the pushes; tried: text-before-font with direct casts or named slots (frame +0x10), direct casts (39), tpos before tpivot (53). Before: p590 frame/this-on-stack notes; mvploop8 draft)
 // Lays out the message box: mode (+0x90) 0 = text only, 1-4 = text and choices, 5 = choices only, 6 = save
 // slots. The panel goes to +0x88, the text sprite to +0x8C, one label per item to +0x38.., the bar to +0x4C.
 bool CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned short *text, int sel, bool wide)
@@ -176,8 +178,12 @@ bool CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned shor
         MsgBoxItemLabel(this, false, i, 320.0f);
     }
     if (Raw<char>(0x90) != 5 && Raw<char>(0x90) != 6) {
-        CVec2 tpivot(0.5f, 0.0f);
-        CVec2 tpos(320.0f, Raw<CFeSpriteDef *>(0x88)->pos.y + g_fe_5710B8);
+        CVec2 tpivot;                   // esc590: member by member (the game stores pivot.y before the pushes)
+        tpivot.y = 0.0f;
+        CVec2 tpos;
+        tpos.y = Raw<CFeSpriteDef *>(0x88)->pos.y + g_fe_5710B8;
+        tpivot.x = 0.5f;
+        tpos.x = 320.0f;
         Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, &tpos, &tpivot, &g_feFade, text, &Raw<char>(0x70), 3, 0);
     }
     if (Raw<char>(0x90) == 6)
