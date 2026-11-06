@@ -2,13 +2,6 @@
 #include "core/defs.h"
 #include "cg1/wstring.h"
 
-// Harness hook (esc512), empty in every real build: a harness file that includes this source as the real
-// callee bodies defines it as CLOB_XMM_ALL() (harness/common/leafclob.h), because the game's callers of
-// IntToWStr keep no XMM value across the call although its body uses no XMM register.
-#ifndef CG1_STR_CLOBBER
-#define CG1_STR_CLOBBER()
-#endif
-
 // FUNCTION: 0x001b2df0 ?WStrCopy@@YAPAGPAGPBG@Z
 // The plain copy of the header inline WStrCpy (cg1/wstring.h; R6e).
 UTF16 *WStrCopy(UTF16 *dst, const UTF16 *src)
@@ -74,7 +67,12 @@ UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
 // itself (no `out` local) gives dst=EAX and the game's rep stosd pad. (`count < minDigits` flips the compare operands.)
 // Decimal, at most 12 digits, a separator every three digits if one is given, zero-padded to
 // minDigits. Returns the terminator.
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+// esc514: `extern inline`, defined here only (cg1/wstring.h declares it). The game's callers keep no XMM or
+// scratch value across the call (0 of 29 sites, esc512) although the body uses no XMM register: a COMDAT
+// (inline) callee is clobber-all for its callers (R6b). `extern` makes this module emit the copy although
+// nothing here calls it, so it stays at its place in the module (a header inline's copy would go to the
+// first module that calls it). build/agent_esc514/lab9a.cpp.
+extern inline UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     UTF16 digits[16];
     int group  = 0;
@@ -104,7 +102,6 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     while (length > 0)
         *dst++ = digits[--length];
     *dst = 0;
-    CG1_STR_CLOBBER();
     return dst;
 }
 

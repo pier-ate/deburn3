@@ -135,7 +135,8 @@ CTexture *CTexDict::Find(const char *name)
     }
     return 0;
 }
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+// esc514: `extern inline` as in src (a COMDAT callee is clobber-all for its callers; replaces esc512's CLOB_XMM_ALL).
+extern inline UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     // esc363: the matched src/cg1/string/string_001.cpp leaf body (the game's is a leaf; the opaque
     // g_clob() form had dst=ESI and value on the stack).
@@ -167,7 +168,6 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     while (length > 0)
         *dst++ = digits[--length];
     *dst = 0;
-    CLOB_XMM_ALL();   // esc512: the game's callers keep no XMM value across IntToWStr
     return dst;
 }
 void *volatile g_pinTally = (void *)&DrawTallySprite;      // a draw callback: keeps the declared convention

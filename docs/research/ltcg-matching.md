@@ -13790,3 +13790,39 @@ whose transitive write set leaves some of XMM1-7 alone, whether the caller keeps
   the virtual Update call: 413 again. The same change did not help 0x1AE340 (BeginFrame/BeginReplayFrame moved into a
   plain noinline helper: 233, reverted): there the harness frame is an EBP frame too, so look for another aligned caller.
 
+## esc514: `extern inline` in the owning module: a COMDAT callee at its own place in the module (2026-11-06)
+
+Report build/reports/esc514.txt; labs build/agent_esc514/lab*.cpp (LabCaller keeps x*0.7 and x*1.2 across two
+IntToWStr calls; T56 thresholds).
+
+- **esc512's lead holds: a COMDAT copy is clobber-all for its callers.** Same IntToWStr body, three definitions:
+  plain `__declspec(noinline)` (lab1): the caller keeps both products in XMM0/XMM1 across the calls; `inline`
+  called out of line (lab2, also without the T56 line, lab5) or `inline __declspec(noinline)` (lab4): both
+  products spilled to `[esp+8]`/`[esp+0xC]` and reloaded; `__forceinline` (lab3): expanded. IntToWStr itself
+  MATCHes in every out-of-line form.
+- **But IntToWStr was not a header inline in the game.** A header inline's copy goes to the first module in link
+  order that calls it, ahead of that module's own functions ("Header inline functions" above). 0x1B2EF0 sits in
+  the middle of string_001 (after WStrNCat 0x1B2EA0, before 0x1B2F90), and its 65 call sites start at 0x1A28F, far
+  earlier in link order; Utf8ToUnicode 0x1B2C60 likewise sits between 0x1B2B90 and 0x1B2CE0 with callers from
+  0x1417F. Neither is called from its own module.
+- **`extern inline`, defined only in the owning .cpp, gives both.** lab9a (`extern inline` in its own file, the
+  caller's file sees a plain declaration): the copy is emitted although nothing in its file calls it, the
+  caller treats it as clobber-all, and the function stays at its textual place in its module. A plain `inline`
+  there (lab6a) or `inline __declspec(noinline)` (lab8a) is not emitted at all (LNK2001); `extern inline
+  __declspec(noinline)` (lab7a) works like `extern inline`. So the game's string_001.cpp / unicode.cpp most likely
+  defined these two `extern inline` (or inline with something forcing emission); no header move is needed.
+  A header move would also have collided with every harness stand-in that defines IntToWStr itself
+  (online_standins.h, widgets_002, hud_012, inttowstr_leaf.h, ...).
+- **Applied.** src/cg1/string/string_001.cpp IntToWStr and unicode.cpp Utf8ToUnicode are `extern inline`; esc512's
+  CG1_STR_CLOBBER() hook is gone. Harness stand-ins that carried esc512's CLOB_XMM_ALL() are `extern inline`
+  (`extern inline __declspec(noinline)` for the small bodies, which would otherwise expand): widgets_002,
+  C_vt_003AB500, C_vt_003ABED4, hud_012's Utf8ToUnicode, and harness/cg1/string/utf8_real.h. Scores
+  (`--score all`) are identical to esc512's hook/CLOB results in every TU: 0xEF600 450, 0xE68F0 90; and the three
+  TUs where esc512's XMM-only hook was worse keep their old scores with the COMDAT (0xC4AC0 196, 0xEAC60 437,
+  0x585B0 185). progress.py on all 62 TUs that include the sources or the changed stand-ins: 0 MATCH lost, 0 gained.
+- **Not the R7d cause.** lab10p/lab10c: with an aligned-mode caller (`and esp,-16`) the IntToWStr copy moves dst
+  off EAX in both the plain and the COMDAT form, so the inttowstr_leaf.h open question (esc127) stays open.
+- **Test for this form:** fwdscan 0 of N (esc512) on a leaf, plus a function start in the middle of its own module
+  with every caller elsewhere = `extern inline` in the owning .cpp. 0 of N with the copy at the start of the first
+  calling module = a header inline (HEADER_INLINE).
+

@@ -18,7 +18,8 @@ static const unsigned long kOffsetsFromUTF8_r[6] = {
     0x00000000UL, 0x00003080UL, 0x000E2080UL, 0x03C82080UL, 0xFA082080UL, 0x82082080UL
 };
 
-void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+// esc514: `extern inline` as in src/cg1/string/unicode.cpp (a COMDAT callee is clobber-all for its callers).
+extern inline void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     while (*src != 0 && size > 1) {

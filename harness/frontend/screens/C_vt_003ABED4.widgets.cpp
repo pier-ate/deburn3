@@ -38,12 +38,12 @@ void WStrCat(UTF16 *dst, const UTF16 *src)
 // only through dst (the real body's loop made LTCG move dst to the stack).
 // esc411 tried: value as a shift count (`<<` here, and the shared common/inttowstr_leaf.h `>>`), `value / 10`:
 // all move value to the stack in this build (0x84570 17 -> 30..54); this body keeps value in EDX (game ECX).
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+extern inline __declspec(noinline) UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     CONV_STACK(minDigits);
     CONV_STACK(separator);
     dst[0] = (UTF16)(value + minDigits + separator);
     dst[1] = 0;
-    CLOB_XMM_ALL();   // esc512: the game's callers keep no XMM value across IntToWStr
+    // esc514: a COMDAT (inline, kept out of line) like the game's; replaces esc512's CLOB_XMM_ALL().
     return dst;
 }

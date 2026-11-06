@@ -35,7 +35,7 @@ extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h; flow_001.cp
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits/separator on the stack (caller pops). Shaped like
 // C_vt_003AC094.callees.cpp's: value pinned to ECX as a shift count, dst stored first. The leaf of
 // common/inttowstr_leaf.h came out with value pushed here, the digit-loop copy and the real body with dst pushed.
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+extern inline __declspec(noinline) UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     CONV_STACK(minDigits);
     CONV_STACK(separator);
@@ -45,7 +45,7 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     dst[0] = (UTF16)value;
     dst[1] = 0;
     g_stubSink[5] = minDigits + separator;
-    CLOB_XMM_ALL();   // esc512: the game's callers keep no XMM value across IntToWStr
+    // esc514: a COMDAT (inline, kept out of line) like the game's; replaces esc512's CLOB_XMM_ALL().
     return dst + 1;
 }
 

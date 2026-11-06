@@ -4,12 +4,6 @@
 #include "cg1/unicode.h"
 #include "core/conv.h"
 
-// Harness hook (esc512), empty in every real build: see src/cg1/string/string_001.cpp (Utf8ToUnicode's callers
-// in the game keep no XMM value across it either).
-#ifndef CG1_STR_CLOBBER
-#define CG1_STR_CLOBBER()
-#endif
-
 // 0x003A6868
 static const UTF8 kTrailingBytesForUTF8[256] = {
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -67,7 +61,9 @@ void UnicodeToUtf8(const UTF16 *src, char *dst, int size)
 // CONV_STACK(size) puts size on the stack (dst=EAX, src=EDX as the game). esc68: index the table with
 // `*src` itself, not a `first` copy: the case-3 read of *src then CSEs with the index's zero-extension
 // (game: `movzx esi,cl`, index in ECX, case 3 `mov eax,esi`), and one `while (a && b)` keeps one exit tail.
-void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+// esc514: `extern inline` as IntToWStr (string_001.cpp): the game's callers keep nothing across it (0 of 14
+// sites, esc512), the COMDAT clobber-all rule; Utf8ToUnicodeChecked below is a plain function (kept across).
+extern inline void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     while (*src != 0 && size > 1) {
@@ -83,7 +79,6 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
         size--;
     }
     *dst = 0;
-    CG1_STR_CLOBBER();
 }
 
 // FUNCTION: 0x001b2ce0 (NONMATCHING: register allocation. The game keeps dst in EAX for the whole loop and result in a stack slot; the harness moves dst to EDI, which reshuffles the rest. Statement order, strlen and the exits match; esc405 153 -> 99: index the table with `(UTF8)*src` (esc68, as Utf8ToUnicode: case 3 reuses the index's zero-extension `mov ecx,edi`, result now in a slot like the game); left: ours homes dst in EBP (passed on the STACK) and size in EAX, the game dst in EAX, srcEnd in EBP, size in its stack slot; CONV_STACK(size) puts both on the stack (105))

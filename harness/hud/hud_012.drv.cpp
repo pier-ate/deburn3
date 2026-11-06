@@ -17,20 +17,21 @@ static void (*volatile g_hudFp)();
 volatile int g_hudSink;
 const void *volatile g_hudEsc[8];
 
-// esc512: CG1_STR_CLOBBER() (XMM0-7 at the end of the real IntToWStr) cost 0x585B0 185 -> 190 here: not defined.
+// esc512: XMM0-7 clobbers at the end of the real IntToWStr cost 0x585B0 185 -> 190 here; esc514's `extern inline`
+// IntToWStr (src, a COMDAT: clobber-all) leaves it at 185.
 #include "common/leafclob.h"
 #include "../../src/cg1/string/string_001.cpp"   // the real WStrFormat (arg4 in EBX)
 
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
 static void __fastcall UtfSink012(int a, const char *b) { g_hudSink = (int)b + a; }
 PIN_FUNC(UtfSink012);
-void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+extern inline __declspec(noinline) void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     g_hudEsc[5] = dst;
     UtfSink012(0, src);
     g_hudSink = size;
-    CLOB_XMM_ALL();   // esc512
+    // esc514: a COMDAT (inline, kept out of line) like the game's; replaces esc512's CLOB_XMM_ALL().
 }
 
 // 0x243215 sprintf (CRT; cdecl, outside LTCG).
