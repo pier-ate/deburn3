@@ -188,7 +188,7 @@ extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *param
 int g_reverbRoom = -5000;               // 0x003EC250 (.data): the room level the reverb is easing towards
 int g_reverbRoomApplied = -10001;       // 0x003EC254 (.data): the room level last sent to the DSP
 
-// FUNCTION: 0x0013ef40 (NONMATCHING structure, calls and constants match in order; differs: the game keeps the in-session flag in a stack byte and zero in EBX/EBP-free registers (ours EBP holds lRoom, +push ebp), runs a dead `or bl,[racer+0x123A]` loop over the session players that we cannot reproduce, and spills the reverb easing (diff/abs/step) through the lRoom stack slot with the 300 step as a compare/branch (ours setle/and); tried: one natural shape only (batch budget; the permuter can take it))
+// FUNCTION: 0x0013ef40 (NONMATCHING structure, calls and constants match in order; differs: the game keeps the in-session flag in a stack byte and zero in EBX/EBP-free registers (ours EBP holds lRoom, +push ebp), runs a dead `or bl,[racer+0x123A]` loop over the session players that we cannot reproduce, and spills the reverb easing (diff/abs/step) through the lRoom stack slot with the 300 step as a compare/branch (ours setle/and); tried: one natural shape only (batch budget; the permuter can take it); esc554 223 -> 147: the dead loop is the first `any |= m_11ee` scan of UpdateStreamGroupMask, kept only when its result feeds an if/else whose arms are identical (tail-merged after DCE; a plain dead loop is deleted), `any` declared just before `if (players > 0)` (merges the loop guard into it; at the top 164, in the block 152), gain as `vol * scale` with the 1/255 product named (esc534), the +-300 step as if/else, without volatile ~208 (MATCH_VOLATILE on inSession/diff/ad gave 147 but was taken out: volatile only as the documented only-matching form); left: the any/zero register (game ORs into the EBX zero register), the -1000 init in EBP, frame 0x3c vs 0x38)
 
 // Per-frame update of the game audio (this=EAX; 0x40E120): sfx cues, the stream-group mask, the sfx volume
 // fade-in, racer sounds, the track audio and, with players in a network session, the reverb room level.
@@ -197,6 +197,9 @@ void CVehicleAudioMgr::Func_13EF40()
     CAudioGame *audio = (CAudioGame *)this;
     SI3DL2Listener reverb = {-1000, -1000, 0.0f, 10.05f, 0.23f, -602, 0.02f, 198, 0.03f, 100.0f, 100.0f, 5000.0f};
     CSnapSession *session = g_session;
+    // esc554: the game keeps inSession, diff and ad in stack slots with EBP free. MATCH_VOLATILE on all three
+    // scored 147 (vs 208 plain), but volatile is only allowed as the documented only-matching form, and this
+    // function does not match yet, so they stay plain locals.
     bool inSession = false;
     audio->m_sfx.Func_1401F0();
     if (g_4D538C && session) {
@@ -212,7 +215,8 @@ void CVehicleAudioMgr::Func_13EF40()
     if (*fade <= 10) {
         float scale = (float)*fade * 0.1f;
         g_sfxVolumeScale = scale;
-        float gain = (float)g_soundMgr.m_sfxVolume * (1.0f / 255.0f) * scale;
+        float vol = (float)g_soundMgr.m_sfxVolume * (1.0f / 255.0f);
+        float gain = vol * scale;
         g_audio4A1EF0 = scale;
         g_soundMgr.m_sfxGain = gain;
         g_soundMgr.m_sfxGainB = gain * 0.85f;
@@ -220,8 +224,14 @@ void CVehicleAudioMgr::Func_13EF40()
         (*fade)++;
     }
     int players = *(int *)((char *)session + 0xA8);
+    unsigned char any = 0;
     if (players > 0) {
-        UpdateStreamGroupMask(audio);
+        for (int k = 0; k < players; k++)
+            any |= *((unsigned char *)&g_raceState + 0x123A + k * 0x27E0);
+        if (any)
+            UpdateStreamGroupMask(audio);
+        else
+            UpdateStreamGroupMask(audio);
         audio->m_1a90.Func_145F60();
         UpdateRacerSounds(audio->Vehicles());
         ((CTrackAudio *)&audio->m_1150)->Update();
@@ -244,8 +254,12 @@ void CVehicleAudioMgr::Func_13EF40()
         *((char *)audio + 0x3B00) = 0;
     }
     int diff = reverb.lRoom - g_reverbRoom;
-    if (abs(diff) >= 300) {
-        g_reverbRoom += (reverb.lRoom > g_reverbRoom) ? 300 : -300;
+    int ad = abs(diff);
+    if (ad >= 300) {
+        if (reverb.lRoom > g_reverbRoom)
+            g_reverbRoom += 300;
+        else
+            g_reverbRoom -= 300;
         reverb.lRoom = g_reverbRoom;
     }
     if (reverb.lRoom != g_reverbRoomApplied) {

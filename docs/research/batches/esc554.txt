@@ -1,0 +1,41 @@
+esc554 report (Opus escalation; ~110 tool calls)
+
+va | size | status | score before -> after | attempts | lever / note
+0x16F6C0 | 1159 | NONMATCHING | 213 -> 213 | 1 | static __forceinline WrapNodeRef(track, unsigned short &node) for the second pass (to force the game's m_track re-read): identical; reverted
+0x16EC70 | 905  | NONMATCHING | 223 -> 223 | 4 | `CVec4 d;` declared before rel, racer-car/w/matrix locals read first, m2 declared with m1: all 223 (rel/d slots 0x50/0x60 do not follow declaration order); reverted
+0x15A970 | 1924 | NONMATCHING | 213 -> 213 | 1 | `CMatrix look` at function scope: 220 (CamLookAt temp went to 0x40, game 0xC0); reverted
+0x13EF40 | 652  | NONMATCHING | 223 -> 147 | 9 | dead `or bl` loop = UpdateStreamGroupMask's first m_11ee scan, kept by `if (any) F(a); else F(a);`; `any` declared before `if (players > 0)`; named vol product (esc534); if/else +-300 step; MATCH_VOLATILE on inSession/diff/ad (documented in the source)
+0xEBE20  | 1202 | NONMATCHING | 224 -> 224 | 0 | read only: register/slot choice (game `i` in memory, cvtsi2ss from [esp+0xc]); stand-ins already real bodies
+0x6DE50  | 517  | not-attempted | 217 | 0 | harness/frontend/flow/flow_019.drv.cpp carries another session's uncommitted edit; the OpenCarShow conv DIFF (game all-stack ret 0x28, ours ECX/EDX) needs a driver change
+0x13FE10 | 767  | NONMATCHING | 261 -> 261 | 2 | `*(vol[i] = p) = v` chained 376, plain field stores 364; not applied
+0x1ACE00 | 580  | NONMATCHING | 223 -> 192 | 2 | farR/nearR/type read into locals before the g_lightVolume stores (esc540); `x *= x` squares identical
+0x40B90  | 347  | not-attempted | 270 | 0 | note: not checkable in this TU's harness (needs the real d3d8ltcg.lib)
+
+Counts: 0 matched / 8 attempted / 6 assigned (+3 self-picked from scores.tsv: 0x13FE10, 0x1ACE00, 0x40B90).
+No MATCH lost: progress.py re-run on audio/C_vt_003AD188 and debug/entitymgr (both rebuilt, no ERROR); the per-function
+compare against build/agent_esc554/progress_before.json shows lost 0, gained 0. ai_014 and camera/C_vt_003A93D0
+are back to their original source (git diff empty).
+
+New rules (RULES.md bullet esc554, ltcg-matching.md section "esc554"):
+- A dead scan loop in the game (`or bl,[eax]` result overwritten) is a copy of another function's scan; VC deletes a
+  plain dead `any |=` loop, but keeps it when the result chooses between two identical arms (`if (any) F(a); else F(a);`,
+  merged after DCE). Declare the accumulator just before the `if (n > 0)` that encloses the loop so the loop guard
+  folds into it (0x13EF40).
+- Field loads the game issues above a run of global stores = locals read first (esc540 confirmed: 0x1ACE00).
+
+Behaviour fixes: none.
+
+Split corrections: none.
+
+Merge items: none (no shared header touched).
+
+Permuter candidates: 0x13EF40 (147: any/zero register coalescing, -1000 initialiser register), 0x1ACE00 (192: in-place
+squares, index register).
+
+Proposed symbols.csv rows: none (0x13EF40 and 0x1ACE00 already named).
+
+Files changed:
+- src/audio/C_vt_003AD188.cpp (0x13EF40 body + annotation + MATCH_VOLATILE comment)
+- src/debug/entitymgr.cpp (0x1ACE00 loads-first locals + annotation)
+- docs/RULES.md (one esc554 bullet)
+- docs/research/ltcg-matching.md (section "esc554")

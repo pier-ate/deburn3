@@ -981,7 +981,7 @@ static __forceinline void DrawCrashProp(const CMatrix *mat)
         LightVolumeDrawInstancesLit(1, (const float *)mat, &g_lightVolume, 0);
 }
 
-// FUNCTION: 0x001ace00 (NONMATCHING register allocation: the game keeps g_streamIndex in EBX (spilled to [esp+0x1c]) and rec offset in [esp+0x14] with the object loads reordered (session first, index second); ours holds index in a different register and re-reads it from the stack; frame (ebp, and esp,-16) and the SetStreamSource/Lit/plain branches now match; tried: stride ternary vs two calls, index local, CB3GameMode::Slot44 thiscall, CONV_ALIGN16_OBJ)
+// FUNCTION: 0x001ace00 (NONMATCHING register allocation: the game keeps g_streamIndex in EBX (spilled to [esp+0x1c]) and rec offset in [esp+0x14] with the object loads reordered (session first, index second); ours holds index in a different register and re-reads it from the stack; frame (ebp, and esp,-16) and the SetStreamSource/Lit/plain branches now match; tried: stride ternary vs two calls, index local, CB3GameMode::Slot44 thiscall, CONV_ALIGN16_OBJ; esc554 223 -> 192: the game loads rec+0x68, rec+0x64 and computes the SetType pointer BEFORE the g_lightVolume stores (esc540: loads above stores stay in source order), so they are locals read first (farR, nearR, type); left: the squares (game `mulss x,x` in place, ours `movaps` copy then mulss; `x *= x` identical), index in EBX vs ours reloaded from [esp+0x10] each pass)
 // The crash props (gm+0x5B): per light-volume type of the stream, the props still standing in the 17 linked
 // sections (state 2 = knocked loose, drawn as an object) and the loose ones. Skipped while the session's
 // mode object (slot 44) says so. this = the table (EDI); numLinks, the base section and the link offsets.
@@ -994,13 +994,16 @@ void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
         return;
     for (int t = 0; t < typeCount; t++) {
         char *rec = Field<char *>(index, 0x3C) + t * 0x70;
+        float farR = Field<float>(rec, 0x68);
+        float nearR = Field<float>(rec, 0x64);
+        int *type = (int *)(Field<char *>(index, 8) + Field<short>(rec, 0x5C) * 0x28);
         g_lightVolume.vertexBuffer = rec + 0x20;
         g_lightVolume.rangeMode = 0;
-        g_lightVolume.nearSq = Field<float>(rec, 0x64) * Field<float>(rec, 0x64);
-        g_lightVolume.farSq = Field<float>(rec, 0x68) * Field<float>(rec, 0x68);
+        g_lightVolume.nearSq = nearR * nearR;
+        g_lightVolume.farSq = farR * farR;
         g_lightVolume.hasMatrix = false;
         g_lightVolume.SetBox(*(const CLightBox *)rec);
-        g_lightVolume.SetType((int *)(Field<char *>(index, 8) + Field<short>(rec, 0x5C) * 0x28));
+        g_lightVolume.SetType(type);
         if (*g_lightVolume.type == 9)
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)g_lightVolume.vertexBuffer, 0x18);
         else

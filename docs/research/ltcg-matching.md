@@ -15170,3 +15170,38 @@ Report build/reports/esc553.txt; scratch build/agent_esc553/.
   line count. A block still replaces everything up to the next annotation, so include any globals/includes that sit
   between the function and the next annotation.
 
+## esc554: dead scan loops kept by identical arms; loads above global stores (2026-11-06)
+
+- **A dead loop in the game is code VC could not delete, not junk to skip.** CVehicleAudioMgr::Func_13EF40 0x13EF40
+  runs `mov eax,0x73b3be; or bl,[eax]; add eax,0x27e0; dec ecx; jne` over the session players (0x13F098), then
+  overwrites EBX (`lea ebx,[edi+0x1150]` for CTrackAudio::Update). 0x73B3BE = g_raceState (0x73A184) + 0x123A =
+  racerPool[k] + 0x11EE: the first `any |= pool[i].m_11ee` scan of UpdateStreamGroupMask 0x13F610 (same base, same
+  count-down shape at 0x13F64F). Written as a plain `unsigned char any = 0; for (..) any |= ..;` with no use, VC
+  deletes it (score unchanged at 223). It survives when the result chooses between two identical arms,
+  `if (any) UpdateStreamGroupMask(audio); else UpdateStreamGroupMask(audio);`: the branch is merged after DCE, so the
+  loop stays (172 -> 152 together with the next item). Where the original's use was is not known (a debug call
+  compiled out, or arms that only became identical after inlining); the if/else is the form that reproduces it.
+- **Declare the scan's accumulator just before the `if (n > 0)` that encloses the loop.** Inside the block, ours
+  emitted `xor al,al; cmp edx,ebx; jle` a second time (the loop's own guard); declared before the `if`, the guard
+  folds into the `players > 0` test like the game's (152 -> 147). Declared at the top of the function, `any` took
+  EBX but the zero constant stopped living in EBX (`test`/immediates everywhere: 164).
+- Same function: `gain = (float)vol * (1/255) * scale` -> named `vol` product first (esc534: VC moves the constant
+  to the end), the +-300 step as if/else, and `MATCH_VOLATILE` on inSession/diff/ad: the game keeps all three in
+  stack slots (`mov [esp+0x10],eax; mov eax,[esp+0x10]` before the `cdq` abs; `cmp byte [esp+0xf],bl`) while EBP is
+  unused, the store/reload shape of a volatile. Without it 208 (with the dead loop), with it 172. Left: the game
+  ORs into the EBX zero register (ours AL), the -1000 initialiser in EAX (ours EBP), frame 0x3C vs 0x38.
+- **Field loads the game places above a run of global stores are locals read first** (esc540 again).
+  SCrashPropTable::Draw 0x1ACE00 loads rec+0x68, rec+0x64 and computes SetType's pointer
+  (`index->8 + rec->5C * 0x28`) before storing g_lightVolume's vertexBuffer/rangeMode/nearSq/farSq; ours wrote the
+  loads inside the store expressions, so they came after the first store. `float farR = ..; float nearR = ..;
+  int *type = ..;` first: 223 -> 192. Left: the game squares in place (`mulss xmm0,xmm0`) where ours copies first
+  (`movaps xmm2,xmm1; mulss xmm2,xmm1`; `x *= x` gives the same), and index in EBX vs ours reloaded from a slot.
+- **Not moved:** CheckCrashingTraffic 0x16EC70 (223: `d` declared before `rel`, a racer-car local read first, m2
+  declared with m1: all identical, so the rel/d slots 0x50/0x60 do not follow declaration order); CheckNoGoZones
+  0x16F6C0 (213: a `static __forceinline` wrap helper taking `node` by reference for the second pass, to force the
+  game's m_track re-read: identical); CCamRig::Prepare 0x15A970 (213; `CMatrix look` at function scope moved the
+  CamLookAt temp to 0x40 instead of the game's 0xC0: 220); CSfxPlayer::Init 0x13FE10 (261: `*(vol[i] = p) = v`
+  chained 376, plain field stores with SFX_F arguments 364); Func_EBE20 0xEBE20 (224, register choice only, stand-ins
+  already real bodies); ShowLobbyCar 0x6DE50 not touched (its driver has another session's uncommitted edit, and
+  the OpenCarShow conv DIFF needs a driver change).
+
