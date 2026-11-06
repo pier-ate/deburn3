@@ -15768,3 +15768,36 @@ Treat R11 as "an aligned ancestor CAN limit", not "always limits".
 **Lerp 0x485F0 (render/render_026).** The game adds `a.x + s.x` but `s.y + a.y`. That asymmetry rules out a single
 symmetric header operator+. Every symmetric form scores 12.
 
+## esc576: a field copied into a local, and sums of globals that only the data check sees (2026-11-07)
+
+**Read the field at each use instead of a once-read float local.** C_vt_003ABE64::Func_B4B10 0xB4B10
+(online/statkeys, 1441 bytes) sat at 3 for four escalations (esc185/esc317 classed it a register tie: the RSURVDIST
+value at +0x6C sits in EBX in the game, EAX in ours; 20+ forms on `dist` itself). The permuter (`--gen mix`, 89 s)
+found the cause in the block BEFORE it: the best lap was `float lap = *(float *)(this + 0x40);` used in two compares and
+`(int)(lap * 1000.0f)`. Reading `*(float *)((char *)this + 0x40)` at each of the three uses (no local) gives
+MATCH. The local changed which values were live across the RLAPTIME calls, and so the colouring of `dist` that
+follows. The lesson: when the differing register belongs to a value with no source-level lever, try removing a
+nearby local copy of a field (one used only in compares and one conversion). That is the inverse of esc573's
+"name one use".
+
+**Sums of three globals: VC's load order follows the operand order; masked addresses hide it.** In the same
+function, `g_fe_44D1F8 + g_fe_44D220 + g_fe_44D1D0` (one count per mode) scored MATCH, because the harness masks
+addresses, but its data check printed `DATA? WRONG orig 0x44d1f8; ours g_fe_44D220` and two similar lines. Ours
+loads `a + b + c` as b, c, a. The game's order (1F8, 220, 1D0) comes from the source in address order
+`g_fe_44D1D0 + g_fe_44D1F8 + g_fe_44D220` (likewise 1E4/20C/234 for CRASHEVENTSCOM). A harness MATCH with `DATA?`
+lines that name the operands of one commutative expression in rotation is a source-order bug, not a placement
+problem: reorder the operands until the lines go away. (`python tools/datacheck.py --all` lists the rest. On
+2026-11-07 its remaining rows are harness placement `WRONG?` rows, not rotations.)
+
+**Stalls recorded this round** (all re-measured, 4-6 hand forms each plus a 500-600 s `--gen mix` permuter run; none moved):
+- 0xA0BF0 (2): a commutative 16-bit `add` destination tie. The game keeps sel's register; no operand order, cast,
+  `+=` or reference moves it.
+- 0xA76D0 (3): DX vs AX for `pos + scroll`. Taking the sum from ListSetCountInline's return value is worse (8).
+- 0x1B6310 (6): the game duplicates the epilogue. `result = n` on both n >= 0 paths matches every other row (26)
+  but VC 7.1 keeps one shared exit, and without the `result` phi the EBX zero register disappears.
+- 0x101790 (7), 0xA6140 (7), 0xAB850 (8): register ties. Typed views, bool values (esc560) and `&& this` (esc562)
+  did not move them. In 0xAB850 every form loads the byte count with a 16-bit `movzx cx`; the game uses a 32-bit
+  `movzx eax`.
+- escprune over the five online/net TUs: one entry helps (`&g_46469C` out of C_vt_003AC0F0's g_onlEscapeIcon:
+  0xACB90 1472 -> 1463, kept). online_003's only entry is load-bearing (0xA6140 7 -> 14 without it).
+

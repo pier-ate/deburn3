@@ -37,7 +37,11 @@ extern CgsID g_fe_463B78;                   // 0x00463B78
 extern const char g_lobbyRequestData[];     // 0x003830E0 ""
 extern void (*g_onlineFree)(void *mem);     // 0x007593D8
 
-// FUNCTION: 0x000b4b10 ?Func_B4B10@C_vt_003ABE64@@QAEXXZ (NONMATCHING regalloc only, esc317 class: register tie (skip); esc317 tested the non-/GL TagFieldSet* stand-ins (.nogl copy): no change (3);the RSURVDIST value at +0x51c is in EBX (reusing the dead this) in the game, EAX here; tried: dist local, function-scope dist, reusing idx, reusing the m_data copy, const m_data, two direct reads, RTRACK/RSURVDISTVEH call forms, no m_data local (this everywhere), dist read via this after the lap block, dist read before the lap block (score 12), dist assigned inside the if condition (3), permuter 200 s/1019 variants; suspect: a value live across the RSURVDIST call in the original; esc185: the real FindCarIndex 0x158A60 body as the stand-in (3); the Tag* stand-ins are /GL (harness/cg1/online/lobbystubs.h) while DirtySock 0x213630 may be non-LTCG (untested: a .nogl copy); best score 3. One CRASHEXTRA call after the mode-2/mode-4 if/else-if fixed the shared tail, 33 -> 3)
+// FUNCTION: 0x000b4b10 ?Func_B4B10@C_vt_003ABE64@@QAEXXZ
+// esc576: MATCH (3 -> 0, permuter --gen mix) once the best lap is read from its field at each use instead of a
+// `float lap` local (the local held the RSURVDIST value out of EBX); the three-mode sums are written in address
+// order (the harness data check caught the game's load order). One CRASHEXTRA call after the mode-2/mode-4
+// if/else-if fixed the shared tail (33 -> 3).
 void C_vt_003ABE64::Func_B4B10()
 {
     char name[12];
@@ -84,8 +88,8 @@ void C_vt_003ABE64::Func_B4B10()
     TagFieldSetNumber(results, 0x428, "DRIFTCAR", idx);
     TagFieldSetNumber(results, 0x428, "ONLINERACES", *(int *)((char *)g_profile + 0x334));
     TagFieldSetNumber(results, 0x428, "ONLINECRASHES", *(int *)((char *)g_profile + 0x338));
-    TagFieldSetNumber(results, 0x428, "RACEEVENTSCOM", g_fe_44D1F8 + g_fe_44D220 + g_fe_44D1D0);
-    TagFieldSetNumber(results, 0x428, "CRASHEVENTSCOM", g_fe_44D234 + g_fe_44D20C + g_fe_44D1E4);
+    TagFieldSetNumber(results, 0x428, "RACEEVENTSCOM", g_fe_44D1D0 + g_fe_44D1F8 + g_fe_44D220);
+    TagFieldSetNumber(results, 0x428, "CRASHEVENTSCOM", g_fe_44D1E4 + g_fe_44D20C + g_fe_44D234);
     TagFieldSetNumber(results, 0x428, "GOLDS", g_44D1BC);
     TagFieldSetNumber(results, 0x428, "SIGTDCOM", g_numGoalsDoneB);
     TagFieldSetNumber(results, 0x428, "TROPHIES", g_numGoalsDone);
@@ -95,9 +99,9 @@ void C_vt_003ABE64::Func_B4B10()
     TagFieldSetNumber(results, 0x428, "DISC", 0);
     if (g_fe_463B00 == 0 || g_fe_463B00 == 1) {
         TagFieldSetNumber(results, 0x428, "RTRACK", FindTrackIndex(g_tourTrack));
-        float lap = *(float *)((char *)this + 0x40);
-        if (lap != 3.40282347e+38f && lap != 0.0f) {
-            TagFieldSetNumber(results, 0x428, "RLAPTIME", (int)(lap * 1000.0f));
+        // esc576: the best lap read from the field at each use (a `lap` local kept the RSURVDIST value out of EBX)
+        if (*(float *)((char *)this + 0x40) != 3.40282347e+38f && *(float *)((char *)this + 0x40) != 0.0f) {
+            TagFieldSetNumber(results, 0x428, "RLAPTIME", (int)(*(float *)((char *)this + 0x40) * 1000.0f));
             TagFieldSetNumber(results, 0x428, "RLAPVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
         }
         int dist;
