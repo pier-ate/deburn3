@@ -15993,4 +15993,33 @@ Also measured this round (no lever found; the details are in docs/research/batch
   wrong literal. Read the `--show` rows before taking an equiv first difference for a field bug.
 - Permuter results that change behaviour are not leads: 0xE2780 19 -> 6 came from `id & 0xFFFFFFFF`
   (drops the id's high word), 0x11A810 18 -> 15 from a car copy that is uninitialised on the loop path.
+  (esc584 then matched 0xE2780 with a valid form: see "esc584".)
+
+## esc584: the esc582 sweep found no more vtable-store runs; a ternary argument for a 64-bit conditional replacement (2026-11-07)
+
+**Sweep result (esc582 lever).** A linear sweep of all of `.text` (build/agent_esc584/sweep.py) for `mov r/m32,
+imm32` whose immediate is a `.rdata` pointer to code found the vtable-store runs in ConstructRaceObj 0x15790 only;
+the other hits are string/table pointers whose first dword happens to look like a code address (0x38D4F4 in
+0x6B920, 0x38E8A8 in 0x6FDA0/0x64580, 0x38FFBC in 0x782F0). No NONMATCHING function stores a real vtable, so the
+esc582 lever has no second target today. A harness-diff scan for the two esc582 symptoms (more unfolded
+`add reg,K` in the game, or a callee-saved push/pop row moved: build/agent_esc584/sig.py, 39 functions with <= 40
+diff rows) gave only plain store runs, not object construction.
+Negative result: the lever does not carry over to plain dead stores. In InitBlurView 0x2EBE0 (score 6, `push esi`
+one store early: the esc582 symptom (b)) an extra store to the same field before the real one (`f20 = 1; f20 = 0`,
+`b30 = 1 ... b30 = 0`) left the code unchanged (6), and a dead `mask = 0` / int store at f1c went to 17. So VC
+removes a plain dead store before scheduling, and only the store made by an inlined (base) constructor is still
+there for esc582's folding and scheduling. Only use SVtBase where the objects are really constructed.
+
+**Rule (0xE2780).** A 64-bit value (a register pair) that is conditionally replaced and then passed straight to a
+call: `if (id < 7) id = groups[id][0]; f(id);` and `f(id < 7 ? groups[id][0] : id);` compile differently.
+With the reassignment, the merged id inherits the original variable's register pair (lo ECX / hi EAX), and the
+event arm's index then goes in EAX, the same register as the other arm's index. The post-RA pass then hoists the
+identical `mov eax,[eax+0x25c]` above the `jne` (score 19, all regalloc/hoist rows). With the ternary, the
+merged value is a fresh temporary (lo EAX / hi ECX), the arms start with different instructions and nothing is
+hoisted: MATCH. `if (id >= 7) ev = id; else ev = group;` gives 7. The same change in the shared inline
+EventFirstId (include/frontend/C_vt_003AB4D0.h) loses 0xE27E0 (`m_isVehicle ? g_vehicleIds[i] :
+EventFirstId(i)`, a MATCH) and moves the big C_vt_003AB4D0 functions both ways (0xE0740 255 -> 173, 0xDAED0
+444 -> 475, 0xDB4E0 1392 -> 1360): reverted, so the form is per site. It is not a general clamp rule: int clamps
+in the same shape got worse (flow_003 0x655A0 15 -> 41..43, where the game keeps the reassigned idx in the
+original register; online_004 0xA76D0 3 -> 27..31).
 
