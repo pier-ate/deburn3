@@ -115,7 +115,7 @@ void __stdcall BoardShow(C_vt_003ABF04 *screen)
     RawAt<CVec2>(screen, 8) = CVec2(x0, y0);
     RawAt<CVec2>(screen, 0x10) = CVec2(0.0f, 0.0f);
     RawAt<CVec2>(screen, 0x18) = CVec2(x2, y2);
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &corner2, &corner1, &corner0, false, g_fe_56D810, g_fe_467738);
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &corner1, &corner2, &corner0, false, g_fe_56D810, g_fe_467738);
     g_widgetMgr.m_w49D0.Func_ED6C0();
     SBoardFlag on;
     on.on = 1;

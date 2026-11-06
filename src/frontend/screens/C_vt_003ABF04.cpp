@@ -290,7 +290,7 @@ void COnlineScreen3ABF84::PollPromptsReady()
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(0, b, c, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(0, c, b, d, false, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
@@ -308,7 +308,7 @@ void COnlineScreen3ABF84::PollPromptsReady()
     }
 }
 
-// FUNCTION: 0x0008ab50 (NONMATCHING 8 regalloc only: scratch regs rotated at three call set-ups, game lea edx this+8 / eax=left,ecx=text for FormatTextNumber / edx=text for SetPrompt, ours ecx / edx,eax / ecx; tried: pointer locals in 5 orders, locals before the stores, widget pointer local, char *p args, inline &RawAt args, no answer local, else-arm countdown, -= form, text local, split ||, ECB60 stand-in use order: all 8 or worse; suspect: register tie-break from harness stand-in clobbers or caller context, the game's PollPrompts 0x8A940 uses yet another order for the same block; esc324: the driver's direct call removed (game 1 call site, ours 2) = same 8; MarkPlayersPending4's opaque stand-in (game: leaf) is tail-called here, so its clobbers cannot matter; class: regalloc tie; best score 8)
+// FUNCTION: 0x0008ab50 (esc561 MATCH 8 -> 0: Func_ECB60 declared (a, c, b, d, ..): the register param b (ECX) after the stack param c, so c's lea avoids ECX and the later scratch picks follow; history: 8 regalloc only: scratch regs rotated at three call set-ups, game lea edx this+8 / eax=left,ecx=text for FormatTextNumber / edx=text for SetPrompt, ours ecx / edx,eax / ecx; tried: pointer locals in 5 orders, locals before the stores, widget pointer local, char *p args, inline &RawAt args, no answer local, else-arm countdown, -= form, text local, split ||, ECB60 stand-in use order: all 8 or worse; suspect: register tie-break from harness stand-in clobbers or caller context, the game's PollPrompts 0x8A940 uses yet another order for the same block; esc324: the driver's direct call removed (game 1 call site, ours 2) = same 8; MarkPlayersPending4's opaque stand-in (game: leaf) is tail-called here, so its clobbers cannot matter; class: regalloc tie; best score 8)
 // The countdown: answer 1 re-opens the mask and flags the players, else the timer runs down and
 // the screen is left when it expires or everyone is ready; otherwise the remaining time is
 // formatted into the prompt.
@@ -323,7 +323,7 @@ void COnlineScreen3ABF84::PollCountdown()
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(0, b, c, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(0, c, b, d, false, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
@@ -363,7 +363,7 @@ void COnlineScreen3ABF84::PollPrompts()
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(0, b, c, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(0, c, b, d, false, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
@@ -379,7 +379,7 @@ void COnlineScreen3ABF84::PollPrompts()
     }
 }
 
-// FUNCTION: 0x0008b180 (NONMATCHING two instructions: the lea of this+8 goes through ECX/push ECX where the game uses EDX; tried: pointer locals in all orders incl. the matched PollPrompts c/d/b shape and b,d,c, inline &RawAt args, (char*)this+k and unsigned arithmetic, a self alias, a CB3TableComponent ref local, stand-in use order, one __int64 zero store, int vs unsigned stores, the shared block as a static __forceinline helper (same 2), ECB60 stand-in with an aligned CVec2 frame (4, lost 2 MATCHes); suspect: register tie-break from the real callees' clobber sets (real CCC90/ECB60 not linked), same in PollCountdown 0x8AB50; best score 2)
+// FUNCTION: 0x0008b180 (esc561 MATCH 2 -> 0: Func_ECB60 declared (a, c, b, d, ..), see 0x8AB50; history: two instructions: the lea of this+8 goes through ECX/push ECX where the game uses EDX; tried: pointer locals in all orders incl. the matched PollPrompts c/d/b shape and b,d,c, inline &RawAt args, (char*)this+k and unsigned arithmetic, a self alias, a CB3TableComponent ref local, stand-in use order, one __int64 zero store, int vs unsigned stores, the shared block as a static __forceinline helper (same 2), ECB60 stand-in with an aligned CVec2 frame (4, lost 2 MATCHes); suspect: register tie-break from the real callees' clobber sets (real CCC90/ECB60 not linked), same in PollCountdown 0x8AB50; best score 2)
 // Clears the detail text box of the screen when the player pressed back.
 void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
 {
@@ -393,7 +393,7 @@ void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(0, b, c, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(0, c, b, d, false, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
         SetMask(mask);
         RawAt<int>(this, 0x24) = 0;

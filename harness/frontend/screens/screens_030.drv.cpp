@@ -79,7 +79,7 @@ void FormatTime(UTF16 *out, float seconds)
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssClob2(); }
 // 0xED6C0 (this on the stack, ret 4), 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
 void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
-bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     SS_ALIGNED_FRAME();

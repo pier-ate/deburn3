@@ -20,7 +20,7 @@ void *volatile g_lyEsc[] = { &g_fontSmall, &g_font, &g_feTexture4646C8, &g_feCol
                              &g_feColourSelected, &g_feWhite };
 
 // 0xECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
-bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     CVec4 al;

@@ -48,7 +48,7 @@ void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *b
 }
 void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box) { g_lySink[4] = (int)out + (int)box; g_lyClob(); }
 // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18) / 0xED6C0 (this on the stack, ret 4).
-bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_lySink[6] = a;

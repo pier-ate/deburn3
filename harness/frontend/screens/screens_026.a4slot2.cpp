@@ -38,7 +38,7 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[13]
 // 0x8A0E0 InitBoardLayout: no arguments, an aligned frame, calls out.
 void InitBoardLayout() { ASM_OPAQUE(); ALIGN_NEED(); CVec4 al; al.x = 1.0f; g_a4Esc[3] = &al; g_a4Sink[14] = 1; g_a4Clob(); }
 // 0xECB60 CB3TableComponent::Func_ECB60: a=EAX, b=ECX, this and c,d,flag,e,f on the stack (ret 0x18).
-bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();

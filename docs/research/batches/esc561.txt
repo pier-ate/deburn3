@@ -1,0 +1,74 @@
+esc561 report: finishers (C_vt_003ABF04, widgets_010, render2d_005, render2d_006)
+
+Scores re-measured at the start with tryfn (current tree): 0x8B180 2, 0xED960 2, 0x1C4750 2, 0x1C4850 2, 0x1C6850 2,
+0x1C7EC0 2, 0x8AB50 8, as in scores.tsv.
+
+va | status | score before -> after | lever / note
+0x8B180 | MATCH | 2 -> 0 | Func_ECB60 0xECB60 declared `(int a, void *c, void *b, void *d, bool flag, e, f)`: the register param b (ECX) after the stack param c. Callers evaluate b first (right to left), so c's `lea` can no longer take ECX and gets the game's EDX. Same mangled name (both void *). Before: 12 variants this round (early return, bool/short locals, typed m_40, player copy, session-check forms) + 600 s permuter --gen mix, all 2.
+0x8AB50 | MATCH | 8 -> 0 | the same declaration. Its 8 rows were three call set-ups with every scratch pick rotated by one (game edx/eax,ecx/edx, ours ecx/edx,eax/ecx): fixing the first pick fixes the rest. Probe evidence: one extra global load before the block (gen8ab50.py p_load1) shifted all three sites to the game's registers; 16 forms inside the block and a stand-in change did nothing.
+0xED960 | MATCH | 2 -> 0 | `int indexField = 0x18; .. Raw<int>(0x1C) + Raw<int>(indexField)`: the offset is folded only after the commutative add's operands are put in canonical order, so the loads come out as in the game (edi=[+0x1c] early, edx=[+0x18] the destination). Found by perm2's dp generator in 44 s, tidied by hand. Mixed int/unsigned operand types 2, written-out casts on one or both sides 2, the local at the function top (shared with the compare and store) 15.
+0x1C4750 | MATCH | 2 -> 0 | SetupCaptionTextB 0x1C4F40 declared with colour (ECX) after anchor/pivot: `(u0, u1, height, text, anchor, pivot, colour, font, extra)` (the order SetupStyledText already has). Case 3 then evaluates colour first and the three stack addresses reuse EAX as in the game. Before: 600 s permuter --gen mix: 2. The callee keeps its MATCH.
+0x1C4850 | MATCH | 2 -> 0 | the same for SetupCaptionText 0x1C1C50 (twin). The callee keeps its MATCH.
+0x1C6850 | NONMATCHING | 2 -> 2 | stall: SIB order [edx+eax+4] vs the game's [eax+edx+4]. Tried: block offset, stride, shift, index zero and the m_layers field offset through int locals (the ED960 lever); esc560's always-true `&list`/`&l` tests (return, both arms, `layer >= 0 &&`); 600 s permuter --gen mix. The known (layer, parent) declaration swap costs 20 callers (esc238), not retried.
+0x1C7EC0 (bonus) | NONMATCHING | 2 -> 2 | `add esi,0x10` (colours) before `add edx,0x18` (v) in the game. Tried: `while (++v < end)` 10, corners++ first 11, `*corners++` in the sum 13, count -= n first 16, colour store first 328.
+
+Matched 5 / attempted 7 / assigned 5 (+2 bonus: 0x8AB50 matched, 0x1C7EC0 not).
+
+MATCH sets (progress.py per TU, before (build/progress.json snapshot) -> after; no MATCH lost anywhere):
+- C_vt_003ABF04: 18 -> 20 (+0x8AB50, +0x8B180)
+- widgets_010: 5 -> 6 (+0xED960)
+- render2d_005: 27 -> 29 (+0x1C4750, +0x1C4850)
+- render2d_006: 26 -> 26 (identical; annotation edits only)
+- The ECB60 swap touched 9 more TUs, all re-run with identical MATCH sets: C_vt_003ABF84 3, C_vt_003AC094 1,
+  C_vt_003ABED4 7, C_vt_003ABEE4 3, screens_008 3, screens_021 7, screens_026 19, screens_030 0, widgets_007 5.
+  NONMATCHING callers re-scored, unchanged: 0xAF380 28, 0xECB60 80, 0x8BD20 86.
+Tree after the last run: 3365 matched.
+
+Behaviour fixes: none. Both declaration swaps reorder the call sites with them (bodies keep their parameter names), so
+behaviour is unchanged.
+
+New rules (RULES.md bullet esc561, ltcg-matching.md section "esc561"):
+1. A stack argument's address temporary that skips a free scratch register R, where R is a later register argument
+   of the same call, means R's param is declared to the right of that stack param: it is evaluated first (right to
+   left over the declared list) and the scheduler sinks its load to the call. Swap the declaration and every call
+   site. The callee's code and convention do not change. 4 MATCHes (0x8AB50, 0x8B180, 0x1C4750, 0x1C4850). It is the
+   same mechanism as esc560 rule 2, seen from the register choice side.
+2. A commutative add whose two loads come out swapped in every source order: pass one field's offset through an int
+   local (0xED960). It did not move a SIB base/index pair (0x1C6850).
+3. Diagnostic: when all the regalloc rows of a function are free scratch picks rotated by one (EAX->ECX->EDX order),
+   the first wrong pick decides the rest; look at that one call set-up only.
+
+Split corrections: none.
+
+Merge items (applied here, tree-wide, because the header is shared and every caller must swap with it):
+- include/frontend/widgetmgr.h: CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag,
+  const void *e, const void *f). Call sites swapped in src/frontend/online/C_vt_003ABF84.cpp (2), C_vt_003AC094.cpp,
+  src/frontend/screens/C_vt_003ABED4.cpp, C_vt_003ABEE4.cpp, C_vt_003ABF04.cpp (4), screens_008.cpp, screens_021.cpp,
+  screens_026.cpp, screens_030.cpp, harness/frontend/widgets/widgets_007.drv.cpp (2); definitions in
+  src/frontend/widgets/widgets_007.cpp and the stand-ins in harness/frontend/online/C_vt_003ABF84.refresh.cpp,
+  C_vt_003AC094.drv.cpp, harness/frontend/screens/C_vt_003ABED4.layout.cpp, C_vt_003ABEE4.drv.cpp,
+  C_vt_003ABF04.drv.cpp, screens_008.layout.cpp, screens_021.drv.cpp, screens_026.a4slot2.cpp, screens_030.drv.cpp.
+  These TUs are outside the original fence (none is in esc560's); flag for the coordinator.
+- include/frontend/feicons.h: SetupCaptionText / SetupCaptionTextB(float u0, float u1, float height, const unsigned
+  short *text, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, CFont *font, int extra). New mangled
+  names (?SetupCaptionText@CFeSpriteDef@@QAEXMMMPBGPBUCVec2@@1PBUCVec4@@PAUCFont@@H@Z and the B twin). Only
+  render2d_005 and its driver call them.
+- tools/swapargs.py: --exclude-file given twice keeps only the last one (it excluded only one of three files here);
+  worth making it an append list.
+
+Lead for a cheap batch: other NONMATCHING callers with a 1-2 row regalloc difference at a call set-up, where a stack
+argument's lea or load takes a register that is a register argument of the same call (or skips one): check the
+callee's declared position of that register param.
+
+Proposed symbols.csv rows: none.
+
+Files changed:
+- src/frontend/screens/C_vt_003ABF04.cpp (4 call sites, 0x8AB50 / 0x8B180 annotations)
+- src/frontend/widgets/widgets_010.cpp (0xED960 body + annotation)
+- src/cg1/render2d/render2d_005.cpp (2 definitions, 5 call sites, 0x1C4750 / 0x1C4850 annotations)
+- src/cg1/render2d/render2d_006.cpp (0x1C6850 / 0x1C7EC0 annotations)
+- include/frontend/widgetmgr.h, include/frontend/feicons.h (declarations + comments)
+- harness/cg1/render2d/render2d_005.drv.cpp (2 calls)
+- the ECB60 call sites/stand-ins listed under merge items
+- docs/RULES.md (esc561 bullet), docs/research/ltcg-matching.md (section esc561), docs/research/batches/esc561.txt
+Scratch: build/agent_esc561/ (variant files and generators, permuter logs, cmpmatch.py, before/after progress logs).

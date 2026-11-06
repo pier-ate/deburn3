@@ -123,10 +123,12 @@ struct CFeSpriteDef
                           CFont *font);
     // 0x1C1C50 / 0x1C4F40: SetupFontText with the draw callback 0x1C23E0 / 0x1C5500, then
     // textScale = 1 / size and m_2C = extra. text=EAX, colour=ECX, the rest on the stack (ret 0x14).
-    void SetupCaptionText(float u0, float u1, float height, const unsigned short *text, const CVec4 *colour, const CVec2 *anchor,
-                          const CVec2 *pivot, CFont *font, int extra);
-    void SetupCaptionTextB(float u0, float u1, float height, const unsigned short *text, const CVec4 *colour, const CVec2 *anchor,
-                           const CVec2 *pivot, CFont *font, int extra);
+    // esc561: colour (ECX) is declared after anchor/pivot, as in SetupStyledText: the callers evaluate it
+    // before the pivot/anchor addresses, which then reuse EAX (0x1C4750, 0x1C4850 MATCH).
+    void SetupCaptionText(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot,
+                          const CVec4 *colour, CFont *font, int extra);
+    void SetupCaptionTextB(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot,
+                           const CVec4 *colour, CFont *font, int extra);
 };
 // 0x1C5F40 (render2d_006; placeholder name): SetupScaledRect with the two colours packed to bytes (*255)
 // and passed as the "inverse size" dwords. c0=ECX, the rest on the stack (ret 0x18); `and esp,-16` frame.

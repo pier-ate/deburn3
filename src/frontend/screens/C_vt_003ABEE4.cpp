@@ -215,7 +215,7 @@ static __forceinline void ShowStatsList(SStatsView *v)
 {
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(288.0f, 112.0f);
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &g_fe_403698, &anchor, &pivot, true, &v->list, (char *)v + 0x7F4);
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &anchor, &g_fe_403698, &pivot, true, &v->list, (char *)v + 0x7F4);
 }
 
 // esc526 (esc501): IntToWStr through a forwarding wrapper, so the aligned 0x7C210 is not its direct caller

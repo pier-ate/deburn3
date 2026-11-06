@@ -226,8 +226,8 @@ void CFeSpriteDef::SetupStyledText(float u0, float u1, float height, int style, 
 }
 
 // FUNCTION: 0x001c1c50
-void CFeSpriteDef::SetupCaptionText(float u0, float u1, float height, const unsigned short *text, const CVec4 *colour,
-                                    const CVec2 *anchor, const CVec2 *pivot, CFont *font,
+void CFeSpriteDef::SetupCaptionText(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor,
+                                    const CVec2 *pivot, const CVec4 *colour, CFont *font,
                                     int extra)
 {
     SetupFontText(font, anchor, pivot, colour, text, DrawFeCaptionText, height);
@@ -247,8 +247,8 @@ void CFeSpriteDef::SetupStyledTextB(float u0, float u1, float height, int style,
 }
 
 // FUNCTION: 0x001c4f40
-void CFeSpriteDef::SetupCaptionTextB(float u0, float u1, float height, const unsigned short *text, const CVec4 *colour,
-                                     const CVec2 *anchor, const CVec2 *pivot, CFont *font,
+void CFeSpriteDef::SetupCaptionTextB(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor,
+                                     const CVec2 *pivot, const CVec4 *colour, CFont *font,
                                      int extra)
 {
     SetupFontText(font, anchor, pivot, colour, text, DrawFeCaptionTextB, height);
@@ -879,7 +879,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         spr.SetupStyledTextB(0.0f, 0.0f, cell->height, cell->style, text, &cell->scale, &at, pivot, &cell->colour, cell->font);
         break;
     case 3:
-        spr.SetupCaptionTextB(0.0f, 0.0f, cell->height, text, &cell->colour, &at, pivot, cell->font, (int)cell);
+        spr.SetupCaptionTextB(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
     SFeIconRect out;
@@ -942,7 +942,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, text, &cell->scale, &at, pivot, &cell->colour, cell->font);
         break;
     case 3:
-        spr.SetupCaptionText(0.0f, 0.0f, cell->height, text, &cell->colour, &at, pivot, cell->font, (int)cell);
+        spr.SetupCaptionText(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
     SFeIconRect out;
@@ -958,7 +958,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
 
-// FUNCTION: 0x001c4750 (NONMATCHING 2 instrs: case 3 takes the anchor address into ECX where the game uses EAX, so the push differs (rest matches); tried: colour pointer local, text local (top and per-case), case-3 local colour/font/int/text, anchor/pivot declaration order, anchor/pivot pointer locals, spr at top, default: break, size copy local, extra=(int)cell local, const float zero local, scoped case-3 anchor/pivot copies (score 28), swapped anchor/pivot args (10), &spr.pos as anchor (7), second pivot local (28), text hoisted to function top (all 2), call through a pointer in the driver (all 2); esc390: case 3 first (42), `case 2: case 1:` (2), case 3 falling into `default: break` (2), if/else-if chain on a style local (42); suspect: scratch-register tie, maybe from the still-NONMATCHING real SetupFontText 0x1C1B20 in the harness; best score 2)
+// FUNCTION: 0x001c4750 (esc561 MATCH 2 -> 0: SetupCaptionTextB declared with colour (ECX) after anchor/pivot, so the call evaluates it first and the pivot lea reuses EAX; history: 2 instrs: case 3 takes the anchor address into ECX where the game uses EAX, so the push differs (rest matches); tried: colour pointer local, text local (top and per-case), case-3 local colour/font/int/text, anchor/pivot declaration order, anchor/pivot pointer locals, spr at top, default: break, size copy local, extra=(int)cell local, const float zero local, scoped case-3 anchor/pivot copies (score 28), swapped anchor/pivot args (10), &spr.pos as anchor (7), second pivot local (28), text hoisted to function top (all 2), call through a pointer in the driver (all 2); esc390: case 3 first (42), `case 2: case 1:` (2), case 3 falling into `default: break` (2), if/else-if chain on a style local (42); suspect: scratch-register tie, maybe from the still-NONMATCHING real SetupFontText 0x1C1B20 in the harness; best score 2)
 // Lays a styled cell's string out (set B: draw callbacks 0x1C51A0 / 0x1C5500) and returns the size it took.
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
 {
@@ -980,13 +980,13 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
         spr.SetupStyledTextB(0.0f, 0.0f, cell->height, cell->style, text, &cell->scale, &anchor, &pivot, &cell->colour, cell->font);
         break;
     case 3:
-        spr.SetupCaptionTextB(zero, zero, cell->height, text, &cell->colour, &anchor, &pivot, cell->font, (int)cell);
+        spr.SetupCaptionTextB(zero, zero, cell->height, text, &anchor, &pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
     *out = spr.size;
 }
 
-// FUNCTION: 0x001c4850 (NONMATCHING 2 instrs: case 3 pushes the pivot address via ECX where the game uses EAX (rest matches); tried: colour pointer local, text local, case-3 local colour, anchor/pivot declaration order, case-3 font local, spr through a pointer, int style local, case-3 own return, out=anchor early store, default: break, *(int *)&cell extra all 2; if-wrapped body 48; suspect: scratch-register tie, maybe the direct call from the driver, which the game never makes; esc318 class: scratch-register tie only (2 regalloc rows; twin 0x1C4750 is on esc316's skip list); best score 2)
+// FUNCTION: 0x001c4850 (esc561 MATCH 2 -> 0: SetupCaptionText declared with colour (ECX) after anchor/pivot, as for twin 0x1C4750; history: 2 instrs: case 3 pushes the pivot address via ECX where the game uses EAX (rest matches); tried: colour pointer local, text local, case-3 local colour, anchor/pivot declaration order, case-3 font local, spr through a pointer, int style local, case-3 own return, out=anchor early store, default: break, *(int *)&cell extra all 2; if-wrapped body 48; suspect: scratch-register tie, maybe the direct call from the driver, which the game never makes; esc318 class: scratch-register tie only (2 regalloc rows; twin 0x1C4750 is on esc316's skip list); best score 2)
 // The same for set A (draw callbacks 0x1C2080 / 0x1C23E0); reached through the cell's callback table.
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
 {
@@ -1006,7 +1006,7 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
         spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, cell->text, &cell->scale, &anchor, &pivot, &cell->colour, cell->font);
         break;
     case 3:
-        spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &cell->colour, &anchor, &pivot, cell->font, (int)cell);
+        spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &anchor, &pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
     *out = spr.size;
@@ -1038,7 +1038,7 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
         spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, cell->text, &cell->scale, &at, pivot, &cell->colour, cell->font);
         break;
     case 3:
-        spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &cell->colour, &at, pivot, cell->font, (int)cell);
+        spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &at, pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
     SFeIconRect out;

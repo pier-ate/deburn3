@@ -320,7 +320,7 @@ void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
     CVec2 box(560.0f, 240.0f);
     CVec2 corner(40.0f, 128.0f);
     CVec2 origin(0.0f, 0.0f);
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &box, &corner, &origin, true, &v->table, v->cells + 15);
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &corner, &box, &origin, true, &v->table, v->cells + 15);
     Func_84570(s);
 }
 

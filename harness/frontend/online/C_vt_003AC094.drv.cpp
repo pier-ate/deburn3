@@ -53,7 +53,7 @@ void CAcPinned::Touch()
 typedef void (CAcPinned::*PFN_AcTouch)();
 PFN_AcTouch volatile g_acPinTouch = &CAcPinned::Touch;
 void CB3TableComponent::Func_ED140() { ((CAcPinned *)this)->Touch(); g_acSink[3] = 1; }
-bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();

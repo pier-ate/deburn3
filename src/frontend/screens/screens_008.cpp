@@ -191,7 +191,7 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     CVec2 box(g_fe_56AA20, g_fe_56AA44);
     CVec2 zero(0.0f, 0.0f);
     CVec2 size(g_fe_56AA74, g_fe_56AA6C);
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &size, &zero, &box, false, g_fe_56D810, g_fe_467738);
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &zero, &size, &box, false, g_fe_56D810, g_fe_467738);
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 

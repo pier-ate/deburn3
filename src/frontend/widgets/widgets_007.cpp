@@ -1198,7 +1198,7 @@ extern CVec2 g_fe_4085C0;               // 0x004085C0 (uv1 .3125,0)
 // Like Func_ECE60 (a text box over a list: a text sprite and one bar sprite per line, from line 1
 // when `flag` is clear), plus, when `a` is set, the two CarArrow arrows right of the first bar and
 // below the text. this on the stack, a=EAX, size=ECX, ret 0x18.
-bool CB3TableComponent::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS();
     CONV_STACK(c);

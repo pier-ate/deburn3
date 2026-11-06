@@ -15422,3 +15422,46 @@ were one base/index (or lea operand) order apart from the game and had resisted 
    C_vt_003AD188::Reset 0x13FA60: the replay arm's listener temp is ECX in ours, EDX in the game (the arm falls
    through into the join, which uses ECX); the stand-in 0x17310 in the MATCHing gameobj.cpp form changed nothing.
 
+## esc561: a stack argument's scratch register reveals where the register params are declared; offsets through a local reorder a commutative add (2026-11-07)
+
+Finishers round (report docs/research/batches/esc561.txt): 5 MATCHes out of 7, all near misses of 2-8 regalloc or
+operand rows that had resisted 15-40 variants each.
+
+1. **A stack argument's address temporary that takes the "wrong" scratch register is a register-parameter
+   declaration-order problem.** Arguments are evaluated right to left over the DECLARED list, register params
+   included; a register param declared to the right of a stack param is evaluated (into its fixed register) BEFORE
+   that stack param, so the stack param's temporary cannot use that register. The scheduler later sinks the
+   register load down to the call, so the game's code shows only the side effect: a temporary that skips a free
+   register. The callee's own code and convention stay the same (all four callee bodies kept their MATCH).
+   - CB3TableComponent::Func_ECB60 0xECB60 (a=EAX, b=ECX, this and five params on the stack): the game's callers
+     form `lea eax,d; push; lea edx,c; push; lea ecx,b`, ours `lea ecx,c`. Declared `(int a, void *c, void *b,
+     void *d, ...)` (b after c; the mangled name is unchanged since both are `void *`): PollCountdown 0x8AB50 8 -> 0
+     and ResetDetail 0x8B180 2 -> 0; PollPrompts 0x8A940 / PollPromptsReady 0x8AA40 (which already had EDX by the
+     scratch rotation) stay MATCH. 0x8AB50's 8 rows were three call set-ups with every scratch pick rotated by
+     one (EAX->ECX->EDX order): the first wrong pick shifts all later ones, so one declaration fixed all three.
+     All 13 call sites + 9 stand-ins + the widgets_007 definition swapped with `tools/swapargs.py Func_ECB60 --arity 7
+     --swap 1 2`; 10 TUs re-run: no MATCH lost, the other callers' scores unchanged (0xAF380 28, 0xECB60 80,
+     0x8BD20 86).
+   - CFeSpriteDef::SetupCaptionText 0x1C1C50 / SetupCaptionTextB 0x1C4F40 (text=EAX, colour=ECX): case 3 of
+     FeDrawCellText 0x1C4750 / FeDrawCellTextA 0x1C4850 forms all three stack addresses in EAX in the game, ours took
+     ECX for the first. Colour declared after anchor/pivot (`.., text, anchor, pivot, colour, font, extra)`, the
+     order SetupStyledText already had): both 2 -> 0, the two callees stay MATCH. `swapargs.py --arity 9 --order
+     0 1 2 3 5 6 4 7 8` (put --order last: its nargs='+' swallows the paths otherwise).
+   How to read it: list each register param's position. If a stack argument's temporary avoids register R that is a
+   later register argument of the same call, move R's param to the right of that stack param. esc560's rule 2 is the
+   same mechanism seen from the load order side.
+   Probe that showed the scratch rotation (build/agent_esc561/gen8ab50.py `p_load1`): one added global load before
+   the block in 0x8AB50 shifted all three call set-ups to the game's registers at once, while 16 forms inside the
+   block (pointer locals in four orders, a self alias, int/char arithmetic, offsets through locals) changed nothing.
+2. **A commutative add whose operand order no source order moves: pass one field's offset through an int local.**
+   C_vt_003AB590::Slot0 0xED960: `Raw<int>(0x1C) + Raw<int>(0x18)` is loaded as edi=[+0x18], edx=[+0x1c] whatever
+   the source order, mixed int/unsigned types, `*(int *)((char *)this + k)` forms (about 40 variants since esc36). With
+   `int indexField = 0x18; .. Raw<int>(0x1C) + Raw<int>(indexField)` the game's edi=[+0x1c], edx=[+0x18] comes
+   out (2 -> MATCH; found by `permuter.py --gen mix`'s dp generator in 44 s). The local is folded after the operands
+   are put in canonical order, so the two loads no longer look alike when they are ordered. Hoisting the local to
+   the top of the function (used by the compare and the store as well) costs 15. The same trick did NOT move
+   CFeTexDict::Alloc 0x1C6850's SIB pair (stride, shift, block offset, index zero and the m_layers field offset each
+   through a local: all 2), so it reaches a plain add's operands, not the base/index of an address.
+3. Stalls: 0x1C6850 (SIB order; also esc560's always-true `&list` tests and 600 s of the permuter, all 2);
+   DrawFeColouredQuad 0x1C7EC0 (score 2: `add esi,0x10` before `add edx,0x18`; five increment placements 10-328).
+

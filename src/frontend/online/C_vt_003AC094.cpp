@@ -485,7 +485,7 @@ bool COnlineScreen3AC094::Func_AF090()
     v1.y = 128.0f;
     v2.x = 0.0f;
     v2.y = 0.0f;
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &v0, &v1, &v2, true, &m_list, m_sprites);
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &v1, &v0, &v2, true, &m_list, m_sprites);
     UpdateList();
     return true;
 }

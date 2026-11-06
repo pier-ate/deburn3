@@ -1021,7 +1021,7 @@ void __stdcall Func_89330(C_vt_003ABEA4 *screen)
         CVec2 zero2(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
         CVec2 size(v3, v4);
-        g_widgetMgr.m_w49D0.Func_ECB60(0, &size, &anchor, &zero2, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(0, &anchor, &size, &zero2, false, g_fe_56D810, g_fe_467738);
     }
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
