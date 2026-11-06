@@ -89,7 +89,7 @@ void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned
 void CB3MessageBoxComponent::Slot0(int arg) {}
 void CB3PromptsComponent::Slot0(int arg) {}
 // 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(text);
@@ -107,6 +107,7 @@ void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *
     g_ssSink[10] = p * q + (int)this;
     g_ssSink[11] = p + q;
     g_ssSink[12] = p - q;
+    return true;
 }
 
 CPopupView *volatile g_otherPopup;

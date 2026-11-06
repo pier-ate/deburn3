@@ -16131,3 +16131,38 @@ Finishers round (scores 23-25), 0 MATCH of 8, three improvements. Report: docs/r
    scope blocks and dropping the driver's extra direct call (the game has only the two RenderTraffic sites)
    changed nothing.
 
+## esc588: a callee expanded at some sites only; a hub callee's register `this`; exact-clobber stand-ins keep EAX busy (2026-11-07)
+
+CB3MessageBoxComponent::Func_D0890 0xD0890 (1255 bytes, 58 call sites) went 731 -> 29, conv DIFF -> SAME.
+
+1. **The missing bytes were partial expansion.** Ours was 0x135 bytes short. `xbedis | grep call` showed
+   `call 0x1C6850` (CFeTexDict::Alloc) only twice at the top, while the item loop (0xD0A40..0xD0A7D) and the
+   selection-bar block (0xD0C77..) hold the free-list pop inline; the item labels call only 0x1C0F50
+   (HudFontTextWidth), not SetupFontText 0x1C1B20: SetupFontText is expanded too (font/text/1/w stores right
+   after the call). A TU-local `__forceinline` copy of each body (render2d_006 FeMoveBlock + Alloc,
+   render2d_005 SetupFontText), used only at the expanded sites, plus a real HudFontTextWidth body in the
+   driver: 731 -> 356 at once. esc483 covers whole expansion; this is the same fix applied per site
+   (the out-of-line sites keep `g_feTexDict.Alloc`).
+2. **A hub callee's `this` register comes from unaligned callers.** Called only through Func_D0860 from the
+   driver's aligned CallWidget (CVec2 local), D0890 took `this` on the stack (R7d). Two direct calls plus the
+   D0860 call from a plain noinline helper off HarnessEntry (as the game's 58 sites: `mov ebx, 0x556820;
+   xor cl, cl`) gave this=EBX, flag=CL, four on the stack, ret 0x10: conv SAME (356 -> 320).
+3. **Then body facts, one each:** the game reloads g_font after every inline Alloc (escape &g_font in the
+   driver: 106 -> 29 at the end, costing 0xD2020 +5); `wide` is read as a byte (`mov al,[ebp+0x14]; test
+   al,al`): bool; panelFlags = 0x1B is set in ESI before the first Alloc (`int panelFlags = 0x1B;` at the
+   top, `if (wide) panelFlags = 0x11B;` later: 125 -> 76); the D1E10 result is copied out of the return slot
+   (`CVec2 size; size = Func_D1E10(..)`, not an initialisation: 279 -> 125); the game pushes Func_D19F0's
+   result with no movzx, so it returns int, not unsigned short (D19F0 itself 380 -> 375); `mov al,1` before
+   the epilogue = `return true` (63 -> 59); the g_font store before the 1.0 store (35 -> 29).
+4. **A stand-in given an exact XMM write set must keep EAX busy.** The game keeps 0.5 in XMM7 across
+   SetupTextBox 0x1C2790 (its write set xmm0-5/eax/ecx/edx, tools/xmmclobber.py). Replacing the stand-in's
+   `g_clob()` by `XmmBusy6(); xor ecx; xor edx` (esc418) made LTCG pass `this` in EAX instead of ESI: D0890
+   -> 324, D1660 MATCH -> 27, D1E10 13 -> 66. Adding `__asm xor eax, eax` keeps this=ESI (conv SAME) and
+   gives 59 -> 35 with every other function unchanged.
+5. Not fixed: XMM4/XMM5 swapped for 30.0/320.0 in the loop, the label's text store before its font store in
+   the game (text first through direct casts or named slots grows the frame by 0x10: 211/286), the draw
+   store scheduled earlier, and the text-box pivot.x stored after the pushes (tpos declared first: 53).
+   Func_D0860 0xD0860 is now 30 (it was 23 against the old EAX/ECX D0890): the game takes textId in EDX with
+   four stack params and a dead `push ecx`; ours textId=ECX, c=EAX; CONV_STACK on the four puts textId on the
+   stack too (35).
+

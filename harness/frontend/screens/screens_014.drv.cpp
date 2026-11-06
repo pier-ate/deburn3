@@ -24,7 +24,7 @@ bool CB3BackgroundComponent::Open(int mode)
     return true;
 }
 // 0xD0890 CB3MessageBoxComponent::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     ALIGN_NEED();
     CONV_STACK(a);
@@ -42,6 +42,7 @@ void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *
     g_ssSink[10] = p * q + (int)this;
     g_ssSink[11] = p + q;
     g_ssSink[12] = p - q;
+    return true;
 }
 // 0xD1660 CB3MessageBoxComponent::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
 int CB3MessageBoxComponent::Func_D1660(int a, bool b)

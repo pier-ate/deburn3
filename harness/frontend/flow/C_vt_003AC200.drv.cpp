@@ -59,7 +59,7 @@ void CB3MessageBoxComponent::Slot0(int arg) { g_sink[7] = arg; }
 void CB3PromptsComponent::Release() { W4A_NEEDS_ALIGNED(); g_sink[8] = (int)this; g_clob(); }
 void CB3PromptsComponent::Slot0(int arg) { g_sink[9] = arg; }
 // 0xD0890 Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+bool CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(text);
@@ -76,6 +76,7 @@ void CB3MessageBoxComponent::Func_D0890(bool flag, int a, const unsigned short *
     g_clob();
     g_sink[14] = (int)this;
     g_sink[15] = y + x;
+    return true;
 }
 
 C_vt_003AC200 g_state350;

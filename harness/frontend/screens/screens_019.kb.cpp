@@ -40,7 +40,7 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 // 0xD0860 CB3MessageBoxComponent::Func_D0860: this=EBX, textId=EDX, four arguments on the stack, ret 0x10.
 // esc420: the game's real body (a wrapper that forwards this=EBX to Func_D0890 with the text looked up);
 // the opaque stand-in had this=EAX/textId=ECX.
-void CB3MessageBoxComponent::Func_D0860(int textId, int a, int b, bool flag, int c)
+void CB3MessageBoxComponent::Func_D0860(int textId, int a, int b, bool flag, bool c)
 {
     CONV_STACK(a);
     CONV_STACK(b);

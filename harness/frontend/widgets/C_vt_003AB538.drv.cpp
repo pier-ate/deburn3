@@ -18,6 +18,7 @@ extern const float g_k3A7964 = 30.0f;
 #include "game/raceobj.h"
 #include "gamemodes/savestate.h"
 #include "score/scoremessage.h"
+#include "cg1/fenode.h"
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
@@ -29,7 +30,9 @@ CFont     *g_font;
 CFeFade    g_feFade;
 char       g_feCameraTarget[16];
 CSaveGame  g_saveGame;
-void *volatile g_esc538[] = { &g_feFade, g_feCameraTarget, &g_saveGame, &g_textBank };
+void *volatile g_esc538[] = { &g_feFade, g_feCameraTarget, &g_saveGame, &g_textBank, &g_font };
+// esc588: &g_font escaped (the game reloads g_font after every inline Alloc in 0xD0890's item loop: 106 -> 29;
+// 0xD2020 1318 -> 1323)
 
 // 0xD0890: the real body now lives in src (p560); its callees are unresolved (/FORCE).
 // 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
@@ -83,7 +86,10 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_crtEsc[5] = (void *)pivot;
     char *p = (char *)this;
     g_sink[10] = p[8];
-    g_clob();
+    // esc588: the game's write set xmm0-5/eax/ecx/edx (was g_clob(): 0xD0890 keeps 0.5 in XMM7 across this call,
+    // 59 -> 35). The `xor eax,eax` is needed: without it this stand-in takes `this` in EAX, not ESI, and
+    // 0xD1660 (MATCH -> 27), 0xD1E10 (13 -> 66) and 0xD0890 (-> 324) fall apart.
+    XmmBusy6(); __asm { xor eax, eax } __asm { xor ecx, ecx } __asm { xor edx, edx }
     g_sink[14] = p[10];
     g_sink[11] = p[9];
     g_crtEsc[0] = (void *)fade;
@@ -94,6 +100,18 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 static __declspec(noinline) float MeasureFontText(const CFont *font, const unsigned short *text)
+{
+    const CFontGlyph *g = font->Find(*text);
+    float w = -g->offset.x;
+    while (*++text) {
+        w = g->advance + w;
+        g = font->Find(*text);
+    }
+    return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
+}
+// esc588: 0x1C0F50 HudFontTextWidth (font=EDI, text=EDX, ret XMM0): called from Func_D0890's inline
+// SetupFontText copy; the real body (render2d_005).
+float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
     const CFontGlyph *g = font->Find(*text);
     float w = -g->offset.x;
@@ -216,7 +234,6 @@ __declspec(noinline) int CallWidget(int index, float t)
     CVec2 aligned(1.0f, 2.0f);
     g_crtEsc[6] = &aligned;
     CB3MessageBoxComponent *w = &g_w538;
-    w->Func_D0860(0x8bd, 1, 1, (bool)(int)w, (int)w);
     CallD1830(w, index);
     g_sink[15] = w->Func_D1660(0, 1);
     w->Func_D1930(t);
@@ -245,9 +262,20 @@ __declspec(noinline) void ReleaseProvider()
     ReleaseIfShown();
 }
 
+// esc588: the game calls Func_D0890 from 58 unaligned sites with a constant `this` in EBX and the flag in CL
+// (`mov ebx, 0x556820; xor cl, cl`, e.g. 0x68A88, 0x70040) and through the wrapper Func_D0860. Called from the
+// aligned CallWidget (a CVec2 local), D0890 took `this` on the stack (R7d); these unaligned sites give EBX.
+__declspec(noinline) void CallMsgBox(int textId, int index)
+{
+    g_w538.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
+    g_w538b.Func_D0890(false, 1, g_textBank->strings[textId], 1, 0);
+    g_w538.Func_D0860(textId, index, 1, false, 0);
+}
+
 extern "C" __declspec(dllexport) int HarnessEntry(int index, float t, UTF16 *dst, const UTF16 *fmt,
                                                   unsigned *x, unsigned *y, unsigned *z)
 {
+    CallMsgBox(0x8bd, index);
     ReleaseProvider();
     int slot = CallWidget(index, t);
     CallFormatters(dst, fmt, x, y, z);

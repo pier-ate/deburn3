@@ -266,19 +266,22 @@ class CB3MessageBoxComponent : public CFeWidget       // size <= 0x5e0
 public:
     // p6_fe (added; MERGE ITEM). 0xD0890 (this=EBX, flag=CL, four on the stack, ret 0x10): lays
     // out a text message box.
-    void Func_D0890(bool flag, int a, const unsigned short *text, int b, int c);
+    // esc588: c is a byte test (`mov al,[ebp+0x14]; test al,al`); returns true (`mov al,1` before the
+    // epilogue; no caller reads it).
+    bool Func_D0890(bool flag, int a, const unsigned short *text, int b, bool c);
     // p128_fe (added; placeholder name): 0xD1660 (this=EDI, two stack arguments, ret 8): polls the message box; returns the choice.
     int  Func_D1660(int a, bool b);
     void Func_D2020(int pos);                               // 0xD2020 (this=ECX, pos=EAX; mvploop94): the message / statistics box of save slot `pos`
     // p8_fe (added; MERGE ITEM, placeholder names):
     // 0xD0860 (this=EBX, textId=EDX, a/b/flag/c on the stack, ret 0x10): Func_D0890 with a text-bank string.
-    void Func_D0860(int textId, int a, int b, bool flag, int c);
+    void Func_D0860(int textId, int a, int b, bool flag, bool c);   // esc588: c bool as in Func_D0890
     // 0xD1830 (this=EAX, flag=DL, index=EDI, x on the stack, ret 4): lays out the label of item `index`.
     void Func_D1830(bool flag, int index, float x);
     // 0xD1930 (this=EAX, t on the stack, ret 4): positions the selection bar (slide factor t).
     void Func_D1930(float t);
     // 0xD19F0 (this on the stack, sel=EAX, ret 4): fills the item table for the box mode; returns the item count.
-    unsigned short Func_D19F0(unsigned sel);
+    // esc588: int, not unsigned short: the game's only caller 0xD0890 pushes EAX with no movzx.
+    int  Func_D19F0(unsigned sel);
     // 0xD1E10 (this=EDI, text=ECX, hidden CVec2 return slot and n on the stack, ret 8; p343_fe, placeholder name):
     // sets up the box text sprite for the current mode and returns the (x, y) below the n-th row.
     CVec2 Func_D1E10(const unsigned short *text, int n);
