@@ -1936,14 +1936,18 @@ unsigned CRoadSeg::KeyNodeFlags(unsigned short node, CKeyCtx *ctx)
 #undef PT
 #undef POS
 
-// FUNCTION: 0x00175570 ?KeyLookup@@YIPAUCKeyHandle@@GIPAGPAUCKeyCtx@@@Z (NONMATCHING esc301: 22 -> 19 with cur read from *idx first and node copied from it (from now EBX as in the game); left: the *idx load lands in EDI and ESI/EDI are pushed before it (game: xor ebp,ebp; mov bp,[eax], then push esi/edi, EDI the copy stored to cur); tried: from declared first/after count/last (27), from unsigned (22), node int (59), `node = cur = *idx` (19), `cur = node = *idx` (22), *idx read twice (39), seg declared after (45); esc293: 24 -> 22 with KeyNodeFlags a CRoadSeg member; esc259: 119 -> 24 with ddc's body (for loop re-calling KeyNodeFlags in the increment, cur an unsigned short, arms index the nodes by cur, from set before node); left only from EBX vs node EDI swapped (tried: declaration orders 24-29, unsigned from 24, seg declared last 56); earlier: ops, branches and arm order match; register homes differ: the game keeps node in EBP (xor ebp,ebp; mov bp,[idx]) and reloads ctx from its stack slot for every KeyNodeFlags call, with EDI a free temp for the next node, ours keeps ctx in EBP and the node in EDI and splits the loop-entry loads; tried: next-node ushort locals per arm, CONV_STACK(idx/ctx), volatile ctx (count then moves to EBP); permuter candidate)
+// FUNCTION: 0x00175570 ?KeyLookup@@YIPAUCKeyHandle@@GIPAGPAUCKeyCtx@@@Z
+// esc585 19 -> MATCH: node read from *idx first and cur copied from it (the game's xor ebp,ebp; mov bp,[idx]; mov
+// edi,ebp), which alone left `from` and cur in swapped EBX/EDI (22, a pure two-variable swap); the swap went with
+// the per-arm `next` locals: the 1/2 arms assign cur directly (`cur = nd->m_next[0]; .. node = cur;`), so cur has
+// no copy partner and takes EDI. History (esc301: 22 -> 19 with cur read from *idx first and node copied from it (from now EBX as in the game); left: the *idx load lands in EDI and ESI/EDI are pushed before it (game: xor ebp,ebp; mov bp,[eax], then push esi/edi, EDI the copy stored to cur); tried: from declared first/after count/last (27), from unsigned (22), node int (59), `node = cur = *idx` (19), `cur = node = *idx` (22), *idx read twice (39), seg declared after (45); esc293: 24 -> 22 with KeyNodeFlags a CRoadSeg member; esc259: 119 -> 24 with ddc's body (for loop re-calling KeyNodeFlags in the increment, cur an unsigned short, arms index the nodes by cur, from set before node); left only from EBX vs node EDI swapped (tried: declaration orders 24-29, unsigned from 24, seg declared last 56); earlier: ops, branches and arm order match; register homes differ: the game keeps node in EBP (xor ebp,ebp; mov bp,[idx]) and reloads ctx from its stack slot for every KeyNodeFlags call, with EDI a free temp for the next node, ours keeps ctx in EBP and the node in EDI and splits the loop-entry loads; tried: next-node ushort locals per arm, CONV_STACK(idx/ctx), volatile ctx (count then moves to EBP); permuter candidate)
 // Walks the road from `seg` (passed as `id`) and node *idx towards the node that `ctx` is nearest (at most 0x80
 // steps, never reversing the direction it came from), writes that node to *idx and returns its segment.
 CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
 {
     CRoadSeg *seg = (CRoadSeg *) id;
-    unsigned short cur = *idx;
-    unsigned short node = cur;
+    unsigned short node = *idx;
+    unsigned short cur = node;
     int from = 16;
     int count = 0;
     unsigned flags;
@@ -1981,14 +1985,13 @@ CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned 
             if (nd->m_seg[0] == 0xFF) {
                 break;
             }
-            unsigned short next = nd->m_next[0];
-            cur = next;
+            cur = nd->m_next[0];
             CRoadSeg *s = &g_roadSegs[nd->m_seg[0]];
             if (!s) {
                 break;
             }
             from = 1;
-            node = next;
+            node = cur;
             seg = s;
         } else if (flags & 2) {
             if (from == 1) {
@@ -1998,14 +2001,13 @@ CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned 
             if (nd->m_seg[1] == 0xFF) {
                 break;
             }
-            unsigned short next = nd->m_next[1];
-            cur = next;
+            cur = nd->m_next[1];
             CRoadSeg *s = &g_roadSegs[nd->m_seg[1]];
             if (!s) {
                 break;
             }
             from = 2;
-            node = next;
+            node = cur;
             seg = s;
         }
     }

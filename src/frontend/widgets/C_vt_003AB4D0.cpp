@@ -2648,7 +2648,10 @@ void CB3SatNavComponent::Func_E0250(float dt)
 
 extern struct CTexture *g_feTexture464514;      // 0x00464514 (g_carSlots+0x4FC; placeholder name)
 
-// FUNCTION: 0x000e0740 ?Func_E0740@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc377 272 -> 255: status and locked as
+// FUNCTION: 0x000e0740 ?Func_E0740@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc585 255 -> 173: the shared EventFirstId
+// written out in the body as `id = g_events[..]; first = id < kNumEventGroups ? g_eventGroups[id][0] : id;` (the
+// header helper stays: changing it lost 0xE27E0, esc584); the ternary straight into GetEventTrack(..) 295, the
+// two lines above the root load 192; esc377 272 -> 255: status and locked as
 // two separate `entry == -1` / isVehicle if-chains (the game tests `cmp esi,-1` twice), not one merged chain;
 // esc236 300 -> 281: this=EBX direct now (E0250 calls it through the PickE0740 forwarder; the driver's own CallE0740 site is gone, the game has one caller); left: homes/frame (ours 0x38 vs 0x30) and the prologue's lea/spill schedule; before: the game has this=EBX direct (never saved), root=ESI, slot=EDI; ours this=EAX copied to EDI, slot=EBX, three saves, frame 0x3c vs 0x30; control flow and callees follow the disassembly; tried: slot-twice stand-in for FeSlotSlideTo (slot lands in ESI not EDI), extra live local in that stand-in (this went to the stack), a direct ALIGN_PROVIDER caller helper)
 // Builds the picker's first slot for the current event (cue, track point, event-kind caption), and
@@ -2662,7 +2665,8 @@ void CB3SatNavComponent::Func_E0740()
     int l11 = layer + 11;
     int l12 = layer + 12;
     int root = g_feTexDict.m_textureId;
-    CgsID first = EventFirstId(Raw<int>(0x300));
+    CgsID id = g_events[Raw<int>(0x300)];   // esc585: EventFirstId written out as a ternary (255 -> 173)
+    CgsID first = id < kNumEventGroups ? g_eventGroups[id][0] : id;
     g_sfx.Play(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
     CPickSlot *slot = &Raw<CPickSlot>(0x40);
     slot->spr0 = g_feTexDict.Alloc(root, l10);

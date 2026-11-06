@@ -410,7 +410,7 @@ void __stdcall Func_1551E0(char *path)
 }
 
 // FUNCTION: 0x00155590
-void CMusicPlayerImpl::Func_155590(int *b, int *a, char *MATCH_VOLATILE path)  // MATCH_VOLATILE: path reloaded from its slot at every use; plain pointer differs
+void CMusicPlayerImpl::Func_155590(char *MATCH_VOLATILE path, int *b, int *a)  // MATCH_VOLATILE: path reloaded from its slot at every use; plain pointer differs
 {
     CONV_STACK_THIS();
     CgsID track = *(CgsID *)&g_raceState.f0c;
@@ -1175,7 +1175,12 @@ bool CMusicPlayer::Func_153F80()
     return true;
 }
 
-// FUNCTION: 0x00154800 ?Func_154800@CMusicPlayerImpl@@QAEXXZ (NONMATCHING esc292: CAudioStreamPool::Allocate stand-in given the game's leaf body (was an opaque g_mpFp call): still 18; esc259 41 -> 18: ddc's body (m_state re-read in both tests, pick folded into the 0x600 store, case 8 as if/else-if) and the volume scale read as the scalar g_k3EC960 (g_sfxScaleDefaults[10]: 24); left: scratch registers EAX/ECX/EDX in four blocks; earlier: structure, jump table, conventions and calls match, ~40 lines differ only in scratch-register choice: the game builds the path lea in EDX/EAX and chains m_streamObj2 loads through one register (mov eax,[ebx+5E0]; mov eax,[eax+24]) where ours alternates ECX/EAX/EDX; tried: unsigned CountKind1 compare, range/pick locals for the random pick, LoadBank/Play stand-in conventions, pick+608 operand order, no state local, volume operand order; suspect: temp numbering from callee stand-ins vs real cg1 bodies; best score 41)
+// FUNCTION: 0x00154800 ?Func_154800@CMusicPlayerImpl@@QAEXXZ
+// esc585 18 -> 7 -> 2 -> MATCH: Func_155590 declared (path, b, a) by esc561 (the game builds path's push in EDX,
+// skipping the EAX/ECX register args); then the m_state tests of cases 5 and 8 each through their own `stream` local
+// (permuter --gen own found case 5's: LoadBank's path lea and the m_format chain followed; case 8's by hand). Not
+// these: case 8 as one `||` test / constant first / an int local (7), a switch (15), a stream local around the whole of
+// case 5 incl. LoadBank (26). History (esc292: CAudioStreamPool::Allocate stand-in given the game's leaf body (was an opaque g_mpFp call): still 18; esc259 41 -> 18: ddc's body (m_state re-read in both tests, pick folded into the 0x600 store, case 8 as if/else-if) and the volume scale read as the scalar g_k3EC960 (g_sfxScaleDefaults[10]: 24); left: scratch registers EAX/ECX/EDX in four blocks; earlier: structure, jump table, conventions and calls match, ~40 lines differ only in scratch-register choice: the game builds the path lea in EDX/EAX and chains m_streamObj2 loads through one register (mov eax,[ebx+5E0]; mov eax,[eax+24]) where ours alternates ECX/EAX/EDX; tried: unsigned CountKind1 compare, range/pick locals for the random pick, LoadBank/Play stand-in conventions, pick+608 operand order, no state local, volume operand order; suspect: temp numbering from callee stand-ins vs real cg1 bodies; best score 41)
 // Mode 4 (race soundtrack from the DJ banks) step of CMusicPlayer::Update: m_state 0/0xB stop and reset,
 // 4 allocate a stream and pick the bank, 5 load it and pick the start song, 6 play it, 7 start the
 // cue and wait for the stream, 8 hand over once the stream runs; any other state is left alone.
@@ -1195,11 +1200,12 @@ void CMusicPlayerImpl::Func_154800()
         if (!m_streamObj2) {
             return;
         }
-        Func_155590(&MP_RAW(int, 0x608), &MP_RAW(int, 0x60C), (char *) & m_56c);
+        Func_155590((char *) & m_56c, &MP_RAW(int, 0x608), &MP_RAW(int, 0x60C));
         MP_RAW(int, 0x5F4) = 5;
     case 5 :
         if ((unsigned)((CVoiceList *) & g_soundMgr.m_voicePool)->CountKind1() > 0) {
-            if (m_streamObj2->m_state > 9 || m_streamObj2->m_state == 0) {
+            CAudioStream *stream = m_streamObj2;
+            if (stream->m_state > 9 || stream->m_state == 0) {
                 return;
             }
         }
@@ -1234,10 +1240,13 @@ void CMusicPlayerImpl::Func_154800()
         m_flags618 |= 2;
         MP_RAW(int, 0x5F4) = 8;
     case 8 :
-        if (m_streamObj2->m_state == 0xB) {
-            return;
-        } else if (0xA == m_streamObj2->m_state) {
-            return;
+        {
+            CAudioStream *stream = m_streamObj2;
+            if (stream->m_state == 0xB) {
+                return;
+            } else if (0xA == stream->m_state) {
+                return;
+            }
         }
         m_flags618 &= ~2u;
         ((CMusicPlayer *) this)->Func_1552E0();

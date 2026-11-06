@@ -16057,3 +16057,37 @@ Structural near misses (scores 20-23); report docs/research/batches/esc583.txt.
    is the [p+0x500]/[p+0x68] store order; every statement order that puts the 0x500 store first re-allocates the
    whole function, 51-84; permuter 600 s no gain), Credit 428 -> 436 with the right convention.
 
+## esc585: a two-variable register swap goes with a copy-only local; esc561 on a three-arg member (2026-11-07)
+
+Finishers round (scores 18-22); report docs/research/batches/esc585.txt.
+
+1. **The loaded value is the variable the game loads into.** KeyLookup 0x175570 (19): the game loads `*idx`
+   into EBP (`xor ebp,ebp; mov bp,[eax]`) and copies it to EDI (`mov edi,ebp`, then stored to cur's slot), so
+   the source is `node = *idx; cur = node;`, not `cur = *idx; node = cur;` (ours loaded into the copy's
+   register). That alone gave 22 rows that were ALL one swap: `from` in EDI and cur in EBX (game: EBX/EDI).
+2. **A pure two-variable register swap (every row `!r`, the same pair) = a copy-only local feeding one of
+   them.** The 1/2 arms read `unsigned short next = nd->m_next[k]; cur = next; .. node = next;`: `next` is a
+   copy partner of cur, and VC's allocation order then put cur behind `from`. Assigning cur directly
+   (`cur = nd->m_next[k]; .. node = cur;`) took the game's EBX/EDI: 22 -> MATCH. Declaration orders,
+   `unsigned`/`char` from, from/count order (22-48) and a 600 s permuter run (19) never moved it. Did not
+   carry to RoadStepFind 0x175190's next/count swap (17; renaming the walking copy 69).
+3. **esc561 also holds for member functions with two register args.** Func_154800 0x154800 built
+   Func_155590's pushed `path` in EAX where the game uses EDX, skipping both register args (a=EAX, b=ECX):
+   declaring path FIRST, `(char *path, int *b, int *a)` (tools/swapargs.py --order 2 0 1), gave 18 -> 7;
+   0x155590 stays MATCH with the same convention (regs eax ecx, two stack args, ret 8).
+   The last 7 rows were scratch picks around two member-pointer tests: `m_streamObj2->m_state > 9 ||
+   m_streamObj2->m_state == 0` (case 5) and the case 8 `== 0xB` / `0xA ==` pair. **A pointer member read
+   for two tests in a row where the game chains both loads through one register (`mov eax,[ebx+0x5e0]; mov
+   eax,[eax+0x24]`) and ours alternates = a block-local copy of the pointer**: `CAudioStream *stream =
+   m_streamObj2;` in each block (case 5: permuter `--gen own` cache_member, 7 -> 2; case 8 the same by hand,
+   2 -> MATCH). The local must cover only the tests: around case 5's LoadBank call too it scored 26. The scratch
+   picks of LATER blocks (LoadBank's lea, the m_format chain) moved with it: scratch rotation follows the
+   number of temporaries before the block, so fix the first differing block first.
+4. **A shared inline's lever applies per call site.** Func_E0740 0xE0740: EventFirstId written out in the
+   body as `id = g_events[..]; first = id < kNumEventGroups ? g_eventGroups[id][0] : id;` 255 -> 173 with the
+   header helper untouched (esc584 lost 0xE27E0 by changing the helper); the ternary straight into the
+   GetEventTrack call (esc584's form) is 295 here.
+5. decomp-permuter (`--gen mix`) pre-rejected every variant of 0x154800 (8 iterations in 600 s, 22,000
+   pre-rejections); `--gen own` runs normally. If the mix log shows `iters` flat and `pre-rejected` climbing,
+   restart with `--gen own`.
+

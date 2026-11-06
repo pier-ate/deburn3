@@ -58,7 +58,11 @@ static __forceinline CVec4 ImpactAngular(const CImpactBody *b, const CVec4 &r, c
     return Vec4Cross(w, r);
 }
 
-// FUNCTION: 0x0010f8d0 Func_10F8D0 (NONMATCHING convention (ECX/EAX + 6 stack, ret 0x18) and the two-body formula match 0x106720's shape; the schedule differs: the game keeps n in xmm1 throughout, loads every pointer through EDX (ours uses ESI, frame 0x2c vs 0x20) and shares one shuffled-n between both cross products; tried: n copy local, both crosses first, helper args inline; esc304 (score 22): the game finishes cb's subps before ca's muls and adds `ca + cb` (movaps xmm0,ca; addps xmm0,cb), but Vec4Add(ca, cb) scores 57; cb after wa2, cb first (45 lines), p1 product local, ra2 before wa2, 1/a + 1/b mass order: all the same 16 lines)
+// FUNCTION: 0x0010f8d0 Func_10F8D0 (NONMATCHING esc585: still 22, the only rows are the two crosses' schedule
+// (the game finishes cb's subps and copies it to XMM3 before ca's products; ours interleaves them); the natural
+// forms are far worse: two ImpactAngular calls + Vec4Add(ca, cb) 111, Vec4Add of the two calls 126, ImpactSpin +
+// cb + Vec4Cross(wa, ra) 86; ca's subps folded into the add with cb (`_mm_add_ps(ca, cb.v)`, also as a named
+// __m128) 23; convention (ECX/EAX + 6 stack, ret 0x18) and the two-body formula match 0x106720's shape; the schedule differs: the game keeps n in xmm1 throughout, loads every pointer through EDX (ours uses ESI, frame 0x2c vs 0x20) and shares one shuffled-n between both cross products; tried: n copy local, both crosses first, helper args inline; esc304 (score 22): the game finishes cb's subps before ca's muls and adds `ca + cb` (movaps xmm0,ca; addps xmm0,cb), but Vec4Add(ca, cb) scores 57; cb after wa2, cb first (45 lines), p1 product local, ra2 before wa2, 1/a + 1/b mass order: all the same 16 lines)
 // Two-body version of 0x106720: the impulse along n between bodies a (ECX) and b (EAX) at the contact
 // points pa/pb for the closing velocity vel. Writes n * -|j| to out and returns j.
 float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel, const CVec4 *n, float e, CVec4 *out)

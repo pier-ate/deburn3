@@ -124,7 +124,9 @@ public:
     // 0x00153390 (this=ESI): pauses the current song (stream object or DirectSound stream) and rebuilds its bank path.
     void Func_153390();
     // 0x00155590 (a=EAX, b=ECX, this unused on the stack, path on the stack, ret 8): replay/random bank picker.
-    void Func_155590(int *b, int *a, char *MATCH_VOLATILE path);   // MATCH_VOLATILE: path reloaded from its slot at each use (esc173: plain pointer loses MATCH 0x155590)
+    // esc585: path declared FIRST (b=ECX, a=EAX to its right): the caller 0x154800 builds path's push in EDX,
+    // skipping both register args (esc561); (b, a, path) left it in EAX (0x154800 18 -> 7, 0x155590 MATCH kept).
+    void Func_155590(char *MATCH_VOLATILE path, int *b, int *a);   // MATCH_VOLATILE: path reloaded from its slot at each use (esc173: plain pointer loses MATCH 0x155590)
     // 0x001535C0 (this=EAX, preset=EDX, song and mode on the stack, ret 8): starts `song` of the
     // soundtrack described by `preset` (not decompiled).
     bool Func_1535C0(const CMusicPreset *preset, int song, int mode);
