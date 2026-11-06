@@ -20,7 +20,7 @@ template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((
 
 struct CLightBlock { unsigned int v[4]; };
 
-// FUNCTION: 0x0019a3e0 (NONMATCHING: the original loads the car pointer (racer+0x50) and a.from (+0xE80) before the row3 constant, keeps the car in EDI and holds a.from in XMM1 across the block; ours loads them after the row3 stores, car in EAX, a.from in XMM0 (sub esp 0xf8 vs 0xb8); tried: dir/a/b scope blocks (dir+a/b blocks = best), b.z store before b.from, a.to before a.from, car reloaded per access (49), car at top (58), a.from hoisted before row3 (80), a.from first in block (29); suspect: the car-pointer load placement/register (EDI home) and the racer local's lifetime; best score 25)
+// FUNCTION: 0x0019a3e0 (NONMATCHING: the original loads the car pointer (racer+0x50) and a.from (+0xE80) before the row3 constant, keeps the car in EDI and holds a.from in XMM1 across the block; ours loads them after the row3 stores, car in EAX, a.from in XMM0 (sub esp 0xf8 vs 0xb8); tried: dir/a/b scope blocks (dir+a/b blocks = best), b.z store before b.from, a.to before a.from, car reloaded per access (49), car at top (58), a.from hoisted before row3 (80), a.from first in block (29); suspect: the car-pointer load placement/register (EDI home) and the racer local's lifetime; best score 25; esc586 25 -> 17: a block ending m's scope before SetAlphaBlendStages hoists the car load above the row-3 stores (block around the whole body incl. racer 25, without the inner a/b block 54); left: the game also hoists a.from into XMM1 above the row-2 store and moves the car to EDI before the lane load; typed car struct, const char *, a seg pointer, a named copy of a.from: no change)
 // Builds the light view for the racer's score shadow: the graphics manager's light vector, the
 // negated sun direction, and a segment pair (the car's two tracked points) drawn with a look-at
 // matrix.
@@ -35,30 +35,34 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
     }
     ShadowBeginState();
 
-    CMatrix m;
     {
-        CVec4 dir2;
-        dir2.x = 0.0f;
-        dir2.y = 1.0f;
-        dir2.z = 0.0f;
-        m = LookAt(dir2, RawAt<CVec4>(racer, 0x30));
-    }
-    m.row[3].v = _mm_setzero_ps();
-    m.row[3].y = 0.005f;
+        // esc586: m's scope ends before SetAlphaBlendStages (25 -> 17: the car pointer is loaded before the
+        // row-3 stores, as in the game; the same statements without this block score 25).
+        CMatrix m;
+        {
+            CVec4 dir2;
+            dir2.x = 0.0f;
+            dir2.y = 1.0f;
+            dir2.z = 0.0f;
+            m = LookAt(dir2, RawAt<CVec4>(racer, 0x30));
+        }
+        m.row[3].v = _mm_setzero_ps();
+        m.row[3].y = 0.005f;
 
-    char *car = RawAt<char *>(racer, 0x50);
-    {
-        CMoveSegment a;
-        a.to = RawAt<CVec4>(car, 0xE90);
-        a.to.y = 0.0f;
-        a.from = RawAt<CVec4>(car, 0xE80);
-        a.from.y = 0.0f;
-        CMoveSegment b;
-        b.to = a.to;
-        b.from = a.from;
-        b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
-        b.from.z = RawAt<float>(car, 0xBF8);
-        ShadowDrawSegments(&a, &b, &m, 1.0f, 1.0f, 0.0f);
+        char *car = RawAt<char *>(racer, 0x50);
+        {
+            CMoveSegment a;
+            a.to = RawAt<CVec4>(car, 0xE90);
+            a.to.y = 0.0f;
+            a.from = RawAt<CVec4>(car, 0xE80);
+            a.from.y = 0.0f;
+            CMoveSegment b;
+            b.to = a.to;
+            b.from = a.from;
+            b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
+            b.from.z = RawAt<float>(car, 0xBF8);
+            ShadowDrawSegments(&a, &b, &m, 1.0f, 1.0f, 0.0f);
+        }
     }
     SetAlphaBlendStages();
 }

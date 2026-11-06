@@ -43,11 +43,11 @@ static __forceinline void FxSkidAddPoint(CSkidTrail *e, CSkidMgr *mgr, int type,
 // from the quaternion scaled by sqrt(2).
 CVec4 PlacementDirection(const CQuatPos &q);
 
-// FUNCTION: 0x0017e490 PlacementDirection (NONMATCHING z/w in xmm0/xmm3 swapped, w*x scheduled late; tried: in-place s with w-first float locals = best, operand orders canonicalised, product locals wy/wx/xz, ry temp, store orders, decl orders; suspect: R8b reference-weight tie of z vs w; esc304: QuatUp's form (separate `CVec4 r`, w unset, its slot shared with s) with `r.x = s.y*s.w + s.x*s.z; r.y = s.z*s.y - s.x*s.w` scores 22 but leaves r.w uninitialised in source (kept the in-place form, which returns s.w explicitly as the game does); 18 other operand orders/product locals 10-23 diff lines, none moves w to xmm0: the game computes w*x in place right after w*y (w dies there), ours keeps z*y in place; best score 23)
+// FUNCTION: 0x0017e490 PlacementDirection (NONMATCHING z/w in xmm0/xmm3 swapped, w*x scheduled late; tried: in-place s with w-first float locals = best, operand orders canonicalised, product locals wy/wx/xz, ry temp, store orders, decl orders; suspect: R8b reference-weight tie of z vs w; esc304: QuatUp's form (separate `CVec4 r`, w unset, its slot shared with s) with `r.x = s.y*s.w + s.x*s.z; r.y = s.z*s.y - s.x*s.w` scores 22 but leaves r.w uninitialised in source (kept the in-place form, which returns s.w explicitly as the game does); 18 other operand orders/product locals 10-23 diff lines, none moves w to xmm0: the game computes w*x in place right after w*y (w dies there), ours keeps z*y in place; best score 23; esc586 23 -> 22: declaring the locals y, w, x, z (the only lever: other declaration orders 23-50); operand orders, product/sum temporaries, `w *= x`, s.y first all 22 (canonicalised); permuter --gen mix 540 s nothing)
 CVec4 PlacementDirection(const CQuatPos &qp)
 {
     CVec4 s = qp.rot * 1.4142135f;
-    float w = s.w, x = s.x, y = s.y, z = s.z;
+    float y = s.y, w = s.w, x = s.x, z = s.z;
     s.x = w * y + z * x;
     s.y = y * z - w * x;
     s.z = 1.0f - x * x - y * y;

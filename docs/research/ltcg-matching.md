@@ -16091,3 +16091,43 @@ Finishers round (scores 18-22); report docs/research/batches/esc585.txt.
    pre-rejections); `--gen own` runs normally. If the mix log shows `iters` flat and `pre-rejected` climbing,
    restart with `--gen own`.
 
+## esc586: a scope that closes before the trailing call hoists loads; two-outcome pointer arguments; float-store hill-climb (2026-11-07)
+
+Finishers round (scores 23-25), 0 MATCH of 8, three improvements. Report: docs/research/batches/esc586.txt.
+
+1. **A block that ends a large local's scope before the function's trailing call moves loads above stack
+   stores.** SetupScoreShadow 0x19A3E0: the game loads the car pointer (`mov eax,[edi+0x50]`) before the
+   stores of m's zeroed row 3; ours loaded it after them. `{ CMatrix m; ..; ShadowDrawSegments(&a, &b, &m, ..);
+   } SetAlphaBlendStages();` (found by permuter scope_local) gives the game's order, 25 -> 17. The same
+   statements without the block: 25; a block around the whole body including `racer`: 25; the block without the
+   inner a/b block: 54. Typed views of the car (a struct with the fields, `const char *`, a CVec4 pointer to the
+   segment) changed nothing, so it is the scope end, not aliasing by type. When a load sits below stack stores in
+   ours only, try a scope that closes just before the last call.
+2. **A pointer argument used once after a call has two outcomes only.** RegisterVehicleValues 0xC0080 passes
+   `&widget->m_phys[slot][0/1]` to two expansions of an inline RegisterFloat that stores it after its
+   Register call. One `row` local used for both gives `lea ebp,row` before the first call and `add ebp,4` for
+   the second (23). Every form where the two pointers are separate expressions (direct indexing, `row + 1`,
+   a row per block, a reassigned row, named per-call pointers, an `int s = slot` copy: 9 forms) gives exactly
+   the same code (90): VC forward-substitutes the single-use pointer, computes it after the call from reloaded
+   params and stops keeping slot in ESI. The game has a third shape (each pointer computed BEFORE its call, the
+   second from reloaded params): spelling cannot reach it. The real out-of-line CValueRegistry::RegisterFloat
+   0x1AEE20 defined in another harness object is not inlined by LTCG here (275-278), so the cross-module
+   inline that the game had cannot be tested in the harness.
+3. **Float-constant store runs: hill-climb the store order with single moves after the permuter stalls.**
+   CAudioGame1150::Init 0x14B3D0 (five 16-byte records at +0x528 filled with constants): the store order
+   decides which XMM register each constant gets in the 3-register rotation. Permuter swap_adjacent 23 -> 20 ->
+   15, then a scripted one-move search (build/agent_esc586/gen14.py: move one store before another, eight
+   variants per tryfn turn) 15 -> 14, and a third permuter run from 14 -> 13. Moves that bring a constant into
+   the first group (0x550 = 0.6, which the game preloads) made it worse (18-21): the preload set is an effect of
+   the order, not something to copy into it.
+4. **Declaration order of float locals is the only lever left in a small product function.** PlacementDirection
+   0x17E490: `float y = s.y, w = s.w, x = s.x, z = s.z;` 23 -> 22; the other 11 orders tried 23-50; operand
+   orders, product/sum temporaries, `w *= x` in place and computing s.y first are all canonicalised (22).
+5. Stalls with their causes: 0xD0860 is the convention of its callee Func_D0890 (this=EBX, flag=ECX in the
+   game, 58 call sites; ours EAX/ECX with a body 0x135 bytes short), not workable from D0860. 0x35A80: the
+   game keeps `max` and `limit` in separate slots, ours coalesces the plain copy `limit = max`; only an invalid
+   variant that never writes max.y split them (address-taken limit/max, dead copies, references: 23).
+   0x1A55D0: stack-param load scheduling (origin is loaded above the `t` store in ours); racer-pos locals,
+   scope blocks and dropping the driver's extra direct call (the game has only the two RenderTraffic sites)
+   changed nothing.
+

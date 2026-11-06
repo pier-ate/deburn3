@@ -660,7 +660,7 @@ void CAudioGame1150::Func_14A710()
     g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3C0, &Fld<float>(this, 0x7ac), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
 }
 
-// FUNCTION: 0x0014b3d0 (NONMATCHING float store/load schedule of the 0x528-0x574 block and the 0x514/0x518 zero; the game's emitted order as source gives one XMM0 for all constants, the source here (pairs +4 then +0 per 16-byte group) gives the game's XMM0/XMM2/XMM3 rotation but a different schedule; the game zeroes 0x514/0x518 with its own xor eax,eax, ours BL/EBX; tried: Fld<void *> pair, inline Clear(), struct-copy zero, __int64 zero, memset 8 (gives the xor eax but a lea ecx base), offset-sorted, column-first orders; suspect: the 0x528 block is 5 x 16-byte records initialised by an inline ctor/helper, and 0x514 a late-expanded memset; best score 35)
+// FUNCTION: 0x0014b3d0 (NONMATCHING float store/load schedule of the 0x528-0x574 block and the 0x514/0x518 zero; the game's emitted order as source gives one XMM0 for all constants, the source here (pairs +4 then +0 per 16-byte group) gives the game's XMM0/XMM2/XMM3 rotation but a different schedule; the game zeroes 0x514/0x518 with its own xor eax,eax, ours BL/EBX; tried: Fld<void *> pair, inline Clear(), struct-copy zero, __int64 zero, memset 8 (gives the xor eax but a lea ecx base), offset-sorted, column-first orders; suspect: the 0x528 block is 5 x 16-byte records initialised by an inline ctor/helper, and 0x514 a late-expanded memset; best score 35; esc586 23 -> 13: the second half of the 0x528 block stored 528, 538, 548, 550, 530, 540 (permuter swap_adjacent + a one-move search, build/agent_esc586/gen14.py); left: the own xor eax for 0x514/0x518 (float 0.0f pair 65, chained 20) and the 0x530/0x538/0x540/0x550 XMM rotation)
 // Sets the track audio block to its start-up state: clears the voices and flags, loads the default
 // distances/volumes of the cue windows and the replay listener gain (this=ESI).
 void CAudioGame1150::Init()
@@ -693,10 +693,10 @@ void CAudioGame1150::Init()
     Fld < float > (this, 0x574) = 1.0f;
     Fld < float > (this, 0x528) = 50.0f;
     Fld < float > (this, 0x538) = 20.0f;
-    Fld < float > (this, 0x530) = 2.0f;
-    Fld < float > (this, 0x540) = 4.0f;
     Fld < float > (this, 0x548) = 0.9f;
     Fld < float > (this, 0x550) = 0.6f;
+    Fld < float > (this, 0x530) = 2.0f;
+    Fld < float > (this, 0x540) = 4.0f;
     Fld < float > (this, 0x558) = 0.5f;
     Fld < float > (this, 0x560) = 0.0f;
     Fld < float > (this, 0x568) = 0.9f;
