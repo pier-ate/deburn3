@@ -1998,7 +1998,7 @@ static __forceinline unsigned SparkRngStep(CRandom *r)
 // *flag as a byte); with `second` set the work is done twice, once for each of the two counts.
 void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CVec4 *newPos, const CVec4 *oldPos,
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
-                                    float width, char *flag, int a, int b)
+                                    float width, char *flag, bool a, bool b)
 {
     CONV_STACK(fxArg); CONV_STACK(newPos); CONV_STACK(oldPos); CONV_STACK(vel); CONV_STACK(length);
     CONV_STACK(fade); CONV_STACK(uv); CONV_STACK(width); CONV_STACK(flag); CONV_STACK(a); CONV_STACK(b);
@@ -2106,7 +2106,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
                     }
                     CVec4 col;
                     col.v = _mm_add_ps(p.v, j.v);
-                    streak->AddSegment(q, col, time, inner, wd, v1.z, v1.x, v1.y, a != 0, (char)b != 0);
+                    streak->AddSegment(q, col, time, inner, wd, v1.z, v1.x, v1.y, a, b);
                     // (the game passes a and b raw)
                 }
                 p.v = _mm_add_ps(p.v, step.v);
@@ -3080,29 +3080,31 @@ extern float g_rumbleCarVWorldCrashingCarVWorldJoltTimeS;           // 0x003C849
 extern int   g_rumbleCarVWorldCarVWorldJoltType0Samll1Large;         // 0x004A1CC8
 extern float g_rumbleCarVWorldCarVWorldFadeTimeS;                    // 0x004A1CCC
 extern float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;            // 0x004A1CD0
+// The racer (car+0x13F4) as 0x185360 reads it: the crashing flag and the pad index.
+struct SFxCarEffRacer { char pad00[0x18FA]; char m_18fa; char pad18fb[0x27D0 - 0x18FB]; int m_27d0; };
 
-// FUNCTION: 0x00185360 FxCarEffects185360 (NONMATCHING MVP draft from the disassembly; esc193: the merged pad-rumble tail rewritten as the game's two CInput::Jolt expansions (FxJolt per tuning set): 2175 -> 2030; the rest not tried for a match; best score 2030)
+// FUNCTION: 0x00185360 FxCarEffects185360 (NONMATCHING esc546 rewrite from the disassembly, 1496 -> 662: CVec4 copies through operator= (movaps), vel.Length()/Dot()/MinF/ClampF as the game expands them, the skid block's locals in their own scope (frame 0xd4 -> 0xb4), V0.z written before each MinF; car arrives in EBX (conv SAME, caller 0x1839E0 160 -> 111) once the rumble block reads car->racer FIRST: read after the dots, racer reused car's EBX (`mov ebx,[ebx+0x13f4]`) and LTCG then passed car in EAX; SpawnSparksAlongLine's a/b are bools (raw dword pushes); left: frame 0xb8 vs 0xa8 and the slot layout (game shares 0x40 between off/upY/Q1/N/W and 0x60 between P/V0/V1), the redundant `count = 0` store for t <= 700 (tried: ternary 750, else count = 0 772), the smoke arm's generator steps (game reloads [esi]/[esi+4] per step), surf as xor/mov dl/and 0xff via EDX (esc456: regalloc), the JoltLarge `lea ecx` level pointer; best score 662)
 // car=EBX, fx and the player flag on the stack, ret 8 (kinds 0/1: false, kind 2: true). A racer's
 // per-frame effects: the skid trail (scrape manager), surface smoke/dust along the car's path
 // (SpawnSparksAlongLine kinds 2/3/4/surface), the glass spray when sliding hard, 0x187E40, the
 // scrape-spark burst by car+0x194, the car audio step and (player) the side-jolt pad rumble.
 void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool player)
 {
-    char *car = (char *)carArg;
+    SCarBody *car = (SCarBody *)carArg;
     char *f = (char *)fx;
-    CRandom *rnd = (CRandom *)(f + 0x64558);
-    char *racer = *(char **)(car + 0x13F4);
-    CVec4 A = *(const CVec4 *)(car + 0x160);
-    CVec4 U = *(const CVec4 *)(car + 0x170);
-    float t = *(float *)(car + 0x194);
-    float h = A.y - *(float *)(*(char **)(car + 0xCC0) + 0x34) + *(float *)(*(char **)(car + 0xCC4) + 0x49C);
-    const SFxSurface *surf = FxSurface(*(unsigned char *)(car + 0x190));
+    CVec4 A;
+    CVec4 U;
+    A = car->m_160;
+    U = car->m_170;
+    float t = car->m_194;
+    float h = A.y - car->def->m.row[3].y + car->damage->heat;
+    const SFxSurface *surf = FxSurface(car->m_190);
     CVec4 vel;
-    vel.v = ((const CPlayerCar *)car)->VelocityAt(&A).v;
-    float speed = sqrtf(FxDot3(vel, vel));
-    char flag = car[0x210];
+    vel = ((const CPlayerCar *)car)->VelocityAt(&A);
+    bool flag = *(const bool *)&car->partsLocked;
+    float speed = vel.Length();
     int count = 0;
-    if (surf->sparks && racer[0x18FA]) {
+    if (surf->sparks && ((SFxCarEffRacer *)car->racer)->m_18fa) {
         if (t <= 700.0f)
             count = 0;
         else if (t >= 20000.0f)
@@ -3110,131 +3112,119 @@ void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool p
         else
             count = (int)((t - 700.0f) * 0.00075129536f);
     }
-    float sv = *(float *)(f + 0x6457C) * *(float *)(car + 0xBC);
+    float sv = *(float *)(f + 0x6457C) * car->vel.w;
     SFxPoints pts;
-    FxPoints180650((const float *)(*(char **)(car + 0xCC0) + 0x5C), &pts);
-    float r = FxRand(rnd) * 0.25f + 0.125f;
-    CVec4 P;
-    P.x = A.x + r;
-    P.y = A.y + 0.0f;
-    P.z = A.z + r;
-    P.w = A.w;
-    CVec4 upY;
-    upY.x = 0.0f;
-    upY.y = 1.0f;
-    upY.z = 0.0f;
-    upY.w = 0.0f;
-    if (speed > 12.0f && FxDot3(upY, U) > 0.866f) {
-        CVec4 d;
-        d.x = P.x - *(float *)(car + 0x11B0);
-        d.y = P.y - *(float *)(car + 0x11B4);
-        d.z = P.z - *(float *)(car + 0x11B8);
-        if (g_fxSkidStep * g_fxSkidStep > FxDot3(d, d))
-            FxScrapeAddPoint((CScrapeEmitter *)(car + 0x11B0), (CScrapeMgr *)(f + 0x5B9B0), P, U, 0, 0);
-        *(CVec4 *)(car + 0x11B0) = P;
+    FxPoints180650((const float *)((char *)car->def + 0x5C), &pts);
+    CRandom *rnd = (CRandom *)(f + 0x64558);
+    {
+        float r = FxRand(rnd) * 0.25f + 0.125f;
+        // The offset's and the up vector's w are never written (the game leaves the slot's old contents).
+        CVec4 off;
+        off.x = r;
+        off.y = 0.0f;
+        off.z = r;
+        CVec4 P = Vec4Add(A, off);
+        CVec4 upY;
+        upY.x = 0.0f;
+        upY.y = 1.0f;
+        upY.z = 0.0f;
+        float up = upY.Dot(U);
+        if (speed > 12.0f && up > 0.866f) {
+            CVec4 *skid = (CVec4 *)((char *)car + 0x11B0);
+            CVec4 d = Vec4Sub(P, *skid);
+            if (g_fxSkidStep * g_fxSkidStep > d.Dot(d))
+                FxScrapeAddPoint((CScrapeEmitter *)skid, (CScrapeMgr *)(f + 0x5B9B0), P, U, 0, 0);
+            *skid = P;
+        }
     }
+#ifndef ESC546_X3
     if (sv > 0.005f && flag) {
         CVec4 V0;
         V0.x = 0.0f;
         V0.y = 0.1f;
         V0.z = 0.0f;
-        V0.w = 0.0f;
-        CVec4 Q1 = A;
-        CVec4 Q2 = A;
-        char *dmg = *(char **)(car + 0xCC4);
+        CVec4 Q1;
+        CVec4 Q2;
+        Q1 = A;
+        Q2 = A;
         float s;
-        bool smoke = true;
         if (player) {
             // esc486: the player and dust arms call CRandom::Float 0x48760 (0x18566E.., 0x185A17..); the
             // smoke arm between them expands the step (0x185813..).
             Q2.x += (rnd->Float() - 0.5f) * 4.0f;
             Q2.z += (rnd->Float() - 0.5f) * 4.0f;
             V0.x = (rnd->Float() - 0.5f) * 20.0f;
-            float vz = rnd->Float() - 0.5f;
-            s = sv * 10.0f;
-            if (s > 1.0f)
-                s = 1.0f;
-            V0.z = vz * 20.0f;
+            V0.z = (rnd->Float() - 0.5f) * 20.0f;
+            s = MinF(1.0f, sv * 10.0f);
             float a = (rnd->Float() + 1.0f) * (s * 0.5f) * 0.5f;
-            float w = a + a;
-            if (w > 1.0f)
-                w = 1.0f;
+            float w = MinF(a + a, 1.0f);
             SpawnSparksAlongLine(2, fx, &Q2, &Q1, &V0, 0.3f, (a * 0.25f + 0.75f) * 5.0f, (const CVec2 *)&pts,
-                                 w, dmg + 0x1017, 0, flag);
+                                 w, (char *)car->damage + 0x1017, 0, flag);
         } else {
-            s = sv * 10.0f;
-            if (s > 0.35f)
-                s = 0.35f;
-            smoke = surf->dust == 0.0f;
+            s = MinF(0.35f, sv * 10.0f);
         }
-        if (smoke) {
+        if (player || surf->dust == 0.0f) {
             Q2.x += (FxRand(rnd) - 0.5f) * 4.0f;
             Q2.z += (FxRand(rnd) - 0.5f) * 4.0f;
             V0.x = (FxRand(rnd) - 0.5f) * 20.0f;
             V0.z = (FxRand(rnd) - 0.5f) * 20.0f;
-            float m = s * 7.0f + surf->smoke;
-            if (m > 1.0f)
-                m = 1.0f;
+            float m = MinF(1.0f, s * 7.0f + surf->smoke);
             float a = (FxRand(rnd) + 1.0f) * m * 0.5f;
-            float w = a + a;
-            if (w > 1.0f)
-                w = 1.0f;
+            float w = MinF(a + a, 1.0f);
             SpawnSparksAlongLine(3, fx, &Q2, &Q1, &V0, 0.3f, (a * 0.25f + 0.75f) * 5.0f, (const CVec2 *)&pts,
-                                 w, dmg + 0x1018, 0, flag);
+                                 w, (char *)car->damage + 0x1018, 0, flag);
         }
         if (surf->dust > 0.0f) {
             Q2.x += (rnd->Float() - 0.5f) * 4.0f;
             Q2.z += (rnd->Float() - 0.5f) * 4.0f;
             V0.x = (rnd->Float() - 0.5f) * 20.0f;
             V0.z = (rnd->Float() - 0.5f) * 20.0f;
-            float m = surf->dust * s;
-            if (m > 1.0f)
-                m = 1.0f;
+            float m = MinF(1.0f, surf->dust * s);
             if (m > 0.05f) {
                 float a = (rnd->Float() + 1.0f) * m * 0.5f;
                 SpawnSparksAlongLine(4, fx, &Q2, &Q1, &V0, 0.3f, (a * 0.25f + 0.75f) * 5.0f, (const CVec2 *)&pts,
-                                     a, dmg + 0x1019, 0, flag);
+                                     a, (char *)car->damage + 0x1019, 0, flag);
             }
         }
         if (surf->kind != 0x1A)
             SpawnSparksAlongLine(surf->kind, fx, &Q2, &Q1, &V0, 0.3f, 5.0f, (const CVec2 *)&pts, 1.0f,
-                                 dmg + 0x101A, 0, flag);
+                                 (char *)car->damage + 0x101A, 0, flag);
     }
-    if (racer[0x18FA]) {
-        CVec4 V1 = *(const CVec4 *)(car + 0xB0);
+#endif
+    if (((SFxCarEffRacer *)car->racer)->m_18fa) {
+        CVec4 V1;
+        V1 = car->vel;
         CVec4 N = -U;
-        if (FxDot3(vel, N) < 0.707f && t > 3500.0f) {
+        if (0.707f > vel.Dot(N) && t > 3500.0f) {
             CVec4 W = V1 * 0.75f;
             FxGlassSpray183140(&W, 3, fx, &A, W, &V1, U, 200.0f, h);
         }
     }
     ((SFxHitCar *)car)->Func_187E40((int)fx, &g_fxBodySparkSpeeds);   // push 0x60E010 (was the raw address)
     if (count)
-        FxBurst1834E0(fx, &A, &vel, &U, (float)count, h, &pts, flag != 0, &vel);
+        FxBurst1834E0(fx, &A, &vel, &U, (float)count, h, &pts, flag, &vel);
+#ifndef ESC546_X1
     ((CTrackCar *)car)->Func_14D0F0(&g_trackAudio, t);
+#endif
     if (!player)
         return;
-    if (*(float *)(car + 0xBC) * 2.2369363f <= 20.0f)
-        return;
-    CVec4 vc = *(const CVec4 *)(car + 0xB0);
-    float k = fabsf(FxDot3(vc, U)) / g_fxRumbleRoll;
-    if (k > 1.0f)
-        k = 1.0f;
-    k = k * k;
-    if (k < 0.0f)
-        k = 0.0f;
-    if (k > 1.0f)
-        k = 1.0f;
-    // CInput::Jolt once per tuning set (esc193: two expansions in the game, 0x185E13 and 0x185F1A).
-    int pad = *(int *)(racer + 0x27D0);
-    if (racer[0x18FA])
-        FxJolt(g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large, pad,
-               k * g_rumbleCarVWorldCrashingCarVWorldJoltAmount00To10, g_rumbleCarVWorldCrashingCarVWorldJoltTimeS,
-               0.0f, g_rumbleCarVWorldCrashingCarVWorldFadeTimeS, 1);
-    else
-        FxJolt(g_rumbleCarVWorldCarVWorldJoltType0Samll1Large, pad,
-               k * g_rumbleCarVWorldCarVWorldJoltAmount00To10, g_rumbleCarVWorldCarVWorldJoltTimeS,
-               0.0f, g_rumbleCarVWorldCarVWorldFadeTimeS, 1);
+    if (car->vel.w * 2.2369363f > 20.0f) {
+        SFxCarEffRacer *racer = (SFxCarEffRacer *)car->racer;
+        // The side dot (up . the matrix's right row) and its clamp are computed and never used (0x185CF5..0x185DF3).
+        float side = car->m_170.Dot(*(const CVec4 *)car->matrix);
+        float k = MinF(fabsf(car->vel.Dot(car->m_170)) / g_fxRumbleRoll, 1.0f);
+        k = ClampF(k * k, 0.0f, 1.0f);
+        side = ClampF(-side, -1.0f, 1.0f);
+        // CInput::Jolt once per tuning set (esc193: two expansions in the game, 0x185E13 and 0x185F1A).
+        if (racer->m_18fa)
+            FxJolt(g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large, racer->m_27d0,
+                   k * g_rumbleCarVWorldCrashingCarVWorldJoltAmount00To10, g_rumbleCarVWorldCrashingCarVWorldJoltTimeS,
+                   0.0f, g_rumbleCarVWorldCrashingCarVWorldFadeTimeS, 1);
+        else
+            FxJolt(g_rumbleCarVWorldCarVWorldJoltType0Samll1Large, racer->m_27d0,
+                   k * g_rumbleCarVWorldCarVWorldJoltAmount00To10, g_rumbleCarVWorldCarVWorldJoltTimeS,
+                   0.0f, g_rumbleCarVWorldCarVWorldFadeTimeS, 1);
+    }
 }
 
 // esc496: the game CALLS TransformPoint 0x13CA0 (x3) and TransformDirection 0x31330 here. matrix.h's inline asm
@@ -3482,7 +3472,7 @@ void CB3EffectsManager::Func_1871E0(SFxCar *carArg)
     }
 }
 
-// FUNCTION: 0x001839e0 ?FxUpdate_1839E0@@YGXPAUCB3EffectsManager@@@Z (NONMATCHING p551: flow, calls and conventions follow the game; differs: register homes (game keeps fx only in its stack argument slot [esp+0x10], the slot counts in [esp+0xc]/`push ecx`, car=EBX loaded per case, hit-slot pointer in EBP; ours holds the count in a register and car in EDI) and the jump-table/branch displacements; tried: fx as register param (EBX for the whole body), CONV_STACK(fx) (kept: score 162), volatile fx local (195, removed esc104), plain fx (171); esc408 158 -> 154: the root cause is FxCarEffects185360's convention: the game calls it `push 1/0; push fx` with car in EBX (its body reads car through EBX from the first instruction), ours gave fx the EBX register (pushing car), so fx sat in EBX for this whole body; declared now (car, fx, player): fx/player on the stack in the game's order, but our 0x185360 draft (2032) still takes car from the stack ([ebp+8]) rather than EBX; CONV_STACK(fx) in 0x185360 with the old order gave 152 (car on the stack too); the rest follows once 0x185360 takes car in EBX: probably needs that draft's body closer to the game)
+// FUNCTION: 0x001839e0 ?FxUpdate_1839E0@@YGXPAUCB3EffectsManager@@@Z (NONMATCHING p551: flow, calls and conventions follow the game; differs: register homes (game keeps fx only in its stack argument slot [esp+0x10], the slot counts in [esp+0xc]/`push ecx`, car=EBX loaded per case, hit-slot pointer in EBP; ours holds the count in a register and car in EDI) and the jump-table/branch displacements; tried: fx as register param (EBX for the whole body), CONV_STACK(fx) (kept: score 162), volatile fx local (195, removed esc104), plain fx (171); esc408 158 -> 154: the root cause is FxCarEffects185360's convention: the game calls it `push 1/0; push fx` with car in EBX (its body reads car through EBX from the first instruction), ours gave fx the EBX register (pushing car), so fx sat in EBX for this whole body; declared now (car, fx, player): fx/player on the stack in the game's order, but our 0x185360 draft (2032) still takes car from the stack ([ebp+8]) rather than EBX; CONV_STACK(fx) in 0x185360 with the old order gave 152 (car on the stack too); the rest follows once 0x185360 takes car in EBX: probably needs that draft's body closer to the game; esc546: 0x185360 now takes car in EBX (conv SAME), 160 -> 111)
 // fx on the stack, ret 4. Contact cues -> FxHitContact; every live car slot of kind 0..2/4/6/7 with
 // car+0x198 set -> its effect by kind (7 also gets the cue sound and the scrape sparks; 7 always the
 // trail sparks); then the pending burst requests.

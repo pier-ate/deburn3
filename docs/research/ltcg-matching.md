@@ -14932,3 +14932,41 @@ Report build/reports/esc547.txt; scratch build/agent_esc547/.
   (identical: c2 CSEs the re-reads; the game's in-loop `mov eax,[edx+0x60ea30]` reload is not a source access
   path). StepLaneSpan 0x1A3470 (170): `end` declared before the FindLink calls (231), the next point in a local (183).
 
+## esc546: a local that reuses a dying param's register costs the register param (2026-11-06)
+
+FxCarEffects 0x185360 (physics/corona): game `car` in EBX direct (callers 0x183A95/0x183AA6 load car into EBX and
+push fx, flag), ours `push ebx; mov ebx,eax` (car in EAX). No aligned ancestor was involved (FxCar186030 under the
+same caller keeps its EBX fx). Bisecting the body with `#ifdef` blocks (14 s per build with the TU's harness
+command) put the cause in the rumble tail: `racer = car->racer` was read after the two dot products, car died at
+that load, and the allocator reused car's register for racer (`mov ebx,[ebx+0x13f4]`, then
+`mov ebx,[ebx+0x27d0]` for the pad). Any other write to the home register makes LTCG pass the param in a scratch
+register (R3). Checks:
+- a dummy `car->m_198 = 0` at the end of the function (car live to the end): conv SAME, racer in EAX;
+- `SFxCarEffRacer *racer = car->racer;` as the FIRST statement of the block (the side/roll dots still use car after
+  it): conv SAME without the dummy, racer and pad in EAX as in the game (0x185D65, 0x185E07); the scheduler still
+  places the load after the dots, as the game does;
+- the racer read just before MinF, the pad as a local or inline in both FxJolt calls, no racer local at all: still EAX.
+Score 1496 -> 750 with the rewrite, caller 0x1839E0 160 -> 111 (its own conv DIFF was this param).
+Rule: game EBX (or ESI/EDI) param direct, ours copied from EAX, no aligned ancestor: find the write to the home
+register in our listing; if it is a local loaded through the dying param, read that field at the top of its block.
+
+Other findings in the same function (1496 -> 662 in total, NONMATCHING):
+- CVec4 copies from car fields as `CVec4 A; A = car->m_160;` (operator=, one movaps); `CVec4 A = car->m_160` copy-
+  constructs with four integer moves.
+- The skid block's off/P/upY locals in their own `{ }` scope: frame 0xd4 -> 0xb4 (game 0xa8; the game shares 0x40
+  between off/upY/Q1/N/W and 0x60 between P/V0/V1).
+- `V0.z = (rnd->Float() - 0.5f) * 20.0f;` before `s = MinF(1.0f, sv * 10.0f);` keeps the step on the x87 stack (the
+  game's fmul after the MinF argument stores); a `vz` local spills it (750 -> 691).
+- The dead side clamp: `side = ClampF(-side, -1.0f, 1.0f)` (the game's `xorps; subss`, as FxHitEffects 0x184590);
+  the asm keeps it.
+- SpawnSparksAlongLine 0x181A80 takes `bool a, bool b`: callers push the raw dwords (0x180CB6..0x180CBB a from a
+  `mov al,1 / xor al,al` select, 0x185775 the flag byte): 0x185360 691 -> 662, 0x181A80 613 -> 585, FxWheelEffect
+  0x1807C0 345 -> 368 (a register-allocation shift from its entry; kept for the right types).
+- Not solved: the redundant `count = 0` store for t <= 700 (ternary: no change; `else count = 0`: 772), the smoke
+  arm's generator steps (the game reloads [esi]/[esi+4] at every step), the JoltLarge `lea ecx,[eax*4+..]` pointer.
+
+0x1C4FA0 FeTextRectsB (cg1/render2d_005) 152 -> 149: the first glyph lookup through a TU-local
+`FeFindGlyphInt(const CFont *, int c)` with `g->code != (unsigned short)c` gives the game's `movzx eax,word ptr [eax]`
+and `cmp word ptr [ecx+0x1c],ax`; comparing as int (`g->code != c`) gives `movzx ebx,word; cmp ebx,edx` (161).
+The shared cg1/font.h CFont::Find (unsigned short) is unchanged.
+

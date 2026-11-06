@@ -22,7 +22,7 @@ struct SSparkParticle
 // 0x00181A80 (corona.cpp, not yet decompiled): this=EAX is the trail kind, the rest on the stack.
 void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
-                                    float width, char *flag, int a, int b);
+                                    float width, char *flag, bool a, bool b);
 
 int  g_sparkKinds[3] = { 0x17, 0x18, 0x19 };    // 0x0041A560
 char g_sparkFlags[3];                           // 0x007547E0
