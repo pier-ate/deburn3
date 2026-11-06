@@ -1387,4 +1387,65 @@ Measured on the same objects (build/agent_esc491/ltcgfull_*.json, lcmp.py):
   9 headers that do not compile alone), 264 .cpp `[]`-bound, 75 with no single-line extern (static members,
   multi-line), 45 .cpp const, 6 other; 286 code (undecompiled vtable slots/callbacks/RW/XDK internals, esc489).
 
+## esc568: the final-link gap measured on ltcgfull; aligned ancestors again (2026-11-07)
+
+Report docs/research/batches/esc568.txt; scratch build/agent_esc568/. ltcgfull at the start: **2805/4250**; 567
+functions harness MATCH but differ in the whole-program link.
+
+**Tools on ltcgfull output.** linkctx.py and ebxhunt.py read a finallink directory; ltcgfull has none. Adapters:
+- `build/agent_esc568/lctx.py`: linkctx's kinds on build/ltcgfull/game.dll + game.map (+ kind U from link.log).
+- `build/agent_esc568/convcensus.py`: entry convention (convprobe) of every annotated function, game vs
+  ltcgfull, crossed with harness/full-link state.
+- `build/agent_esc568/mkfd.py <dir>`: a minimal finaldiff.json from ltcgfull.json + progress.json, so
+  `ebxhunt.py snap --dir <dir> --objs build/ltcgfull/obj` / `conv` / `hunt` / `path` work on ltcgfull objects.
+  ebxhunt's snapshot copies every object in obj/, including stale ones from deleted TUs (core__random.obj gave
+  LNK1179 duplicate COMDAT): prune it to link.rsp's list (`prunesnap.py`), relink with `relinkall.py`.
+- `build/agent_esc568/sub.py NAME --cc src/x.cpp --objs all|a.obj.. --va 0x..`: recompile TUs with ltcgfull's
+  flags (no B3_FINAL_DRAFTS, unlike `ebxhunt cc`) and print game-vs-sublink conventions; about 40 s for 'all'.
+
+**Classes of the 567 (lctx.py; a function can be in several):**
+
+| kind | functions | note |
+|---|---|---|
+| entry convention differs (convcensus) | 123 | 40-odd lost a callee-saved register param (EBX/EDI/ESI): aligned ancestors (esc57/esc65) |
+| 3+ / 5 calls to an unresolved symbol | 127 / 92 | CRT/XDK/RW not in ltcgfull (0x243215, D3D, RwObjectRelease 0x1D9280): opaque cdecl calls, not fixable in src |
+| 3- the game calls X more often | 186 | 28 of them SetState 0x146E0: our full link had it on the stack and tail-jumped to it (see below) |
+| 2 link-only escape | 167 | g_profile 9, g_slotCars 9, g_feCameraTarget 6, ... (esc229: noisy, one global at a time) |
+| 1+/1- COMDAT callee | 9 / 18 | no hub |
+| 4 pinned member | 3 | |
+
+**The largest fixable class was one aligned ancestor.** CStateMachine::SetState 0x146E0 (game: arg in EDI) and
+FindState 0x1B4260 (game: this in EBX) were both all-stack in ltcgfull, so the 28+ src callers of SetState pushed
+the argument and tail-jumped (`jmp SetState`) where the game pushes, sets EDI and calls. `ebxhunt hunt
+0x1b4260:ebx` named feloadtask.obj + loadscreen.obj; a three-object sublink (feloadtask, statemachine,
+loadscreen) reproduced it. CFeObject::Func_636D0 0x636D0 (loadscreen, NONMATCHING 44) holds a CVec2 `scale`
+(esc556 put it back for its EBP frame), which in the whole program gives it `and esp,-8` (the game's 0x636D0 has a
+plain EBP frame), and it calls SetState directly. Fix: that one call through a `static __forceinline` helper
+(FeFadeEnterMenu): the call is now written in an inline candidate, which carries no aligned context (esc500), and
+0x636D0's own code is unchanged (loadscreen 41 -> 41). The same for its `g_widgetMgr.m_w5E20.Slot0` call
+(FeTickPrompt: FreeEntry 0xC3260 EBX back). Then trafficmodels: CB3TrafficSystem::Update 0x1A20F0 ->
+CTrafficJunction::Update (TrafficUpdate_Junction: UpdateLane 0x19C3B0 EBX) and RenderTraffic 0x1A4710 ->
+FxSub187C70 (RenderTraffic_CarFx: 0x187C70 EBX); vehiclemodel: DrawModel 0x18DE00 -> Func_17F730 (DrawModelCarEffects).
+
+**ltcgfull after: 2919/4250 (+114, 0 lost)**, per function build/agent_esc568/lcmp.py: SetState, FindState and
+~95 SetState callers (savegame, gamemodes_001/002/007/013, track/gamedata, C_vt_003AA0F8, the whole frontend/flow
+set, race_003, ai OnMessage handlers), 0xC3260, 0x187C70, 0x19C3B0, 0x1A0B00, 0xFE5F0, 0x111850. Harness: 0 MATCH
+lost in the 3 changed TUs (loadscreen 41, vehiclemodel 27, trafficmodels 45). Other agents edited src in between
+(esc567: annotations and driver arrays), so a few of the 114 may be theirs; none of the listed TUs was in their diff.
+
+Tried and reverted (no gain or a cost):
+- vehiclemodel 0x18D0E0 -> SCarPartFx::Func_1318F0 through a forceinline helper: fixed ModelPartMatrix 0x128680's
+  EBX in the sublink but **0x18D0E0 lost its harness MATCH**: it sits in a `#pragma inline_depth(0)` region, where
+  the helper is not expanded (esc547). (CallFixupLoadedModel in the same region is an older exception.)
+- hud_012 Update 0x58380 -> StepBarWidget and SatNav Slot0 0xD9730 -> Func_E1F10 (the WStrFormat 0x1B2FF0 culprit
+  pair): no change. WStrFormat needs both objects together and has 366 ancestors; the culprit is another path.
+- C_vt_003B1188 Func_126520 -> CTrackAudio::Func_14FC80: no change in the sublink.
+- ButtonAPressed 0x179D0 via C_vt_003ABEFC Slot0 0x787C0: not applied; esc502 measured the same wrapper at 93 -> 103
+  for 0x787C0 (conv right). A trade for one full-link function.
+
+Open (ebxhunt on ltcgfull, not fixed): WStrFormat 0x1B2FF0; Func_14FC80/14FE60 (traffic C_vt_003B1188);
+DrawEffectStrip 0x32580 (entitymgr + environment.cpp, the latter busy); FindSound 0x1C9E50 (C_vt_003ABE74 Activate/Slot0
++ audio C_vt_003AD188, busy); TargetSpeedA/B 0x172BC0/0x172D20 (no aligned ancestor); own-object losses 0x6E370's
+neighbours were fixed by SetState, 0xCFCC0, 0xD3F30, 0xD45E0 (esc58 group 1).
+
 

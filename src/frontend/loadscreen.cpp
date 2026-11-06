@@ -706,6 +706,21 @@ extern float g_fe_557868;               // 0x00557868 (fade-in ramp scale; place
 extern bool  g_fe_5A3759;
 struct CFeScreenView { virtual void Tick(); };                          // the current screen (g_feObject+0x1F0), slot 0
 
+// esc568: Func_636D0's CVec2 `scale` realigns its frame in our whole-program link (`and esp,-8`, the game has a
+// plain EBP frame), and an aligned caller takes the register params away from everything below it (esc57/esc65):
+// CStateMachine::SetState lost EDI and FindState EBX in ltcgfull, costing SetState's 28 callers. A call written in
+// a forceinline helper carries no aligned context (esc500), so the SetState call goes through this one.
+static __forceinline void FeFadeEnterMenu(CgsID menu)
+{
+    ((CStateMachine *)&g_menuFlow)->SetState(menu, 0);
+}
+
+// The same for the prompt widget's tick (C_vt_003AB4B8::Slot0 0xC2DF0 -> FreeEntry 0xC3260 lost EBX).
+static __forceinline void FeTickPrompt(int dt)
+{
+    g_widgetMgr.m_w5E20.Slot0(dt);
+}
+
 // FUNCTION: 0x000636d0 ?Func_636D0@CFeObject@@QAEXXZ (NONMATCHING esc556: 304 -> 44: CVec2 scale copy (EBP frame
 // back, CONV_ALIGN_NEED dropped), the fade arms read and write `timer` through the reference (`timer = dt + timer;
 // if (timer >= k) ..; alpha = timer * g`: the game's `addss xmm0,[timer]` / `mulss xmm0,[g]`; a `float t` local
@@ -813,7 +828,7 @@ void CFeObject::Func_636D0()
                     w->Slot0(*(int *)&dt);
             }
         } else if (g_widgetMgr.m_w5E20.m_active) {
-            g_widgetMgr.m_w5E20.Slot0(*(int *)&dt);
+            FeTickPrompt(*(int *)&dt);
         }
         if (!g_input.ActivePadsConnected() && *(void **)(c + 0x1F0) != (void *)g_fe_559F8C && g_game.state != 4) {
             if (!g_fe_5A3759) {
@@ -838,7 +853,7 @@ void CFeObject::Func_636D0()
     if (c[0x19FD]) {
         if (*(void **)(c + 0x1F0) == 0) {
             CgsID menu = 0x94413FA737AAA797ui64;
-            ((CStateMachine *)&g_menuFlow)->SetState(menu, 0);
+            FeFadeEnterMenu(menu);
         }
         c[0x19FD] = 0;
     }

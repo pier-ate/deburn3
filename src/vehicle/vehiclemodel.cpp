@@ -1641,6 +1641,12 @@ extern CModelBlurState g_modelBlurState;        // 0x004D6C90
 extern CB3EffectsManager g_effectsManager;                          // 0x005A9A00
 // 0x303D0 (radialblur.cpp, not decompiled): lod=EAX, three stack args, ret 0xC.
 void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placement, void *block);
+// esc568: DrawModel aligns (and esp); its direct call into the effects manager took EBX away from
+// FxSub187C70 0x187C70 below it in ltcgfull (esc57/esc65). A forceinline wrapper carries no aligned context.
+static __forceinline void DrawModelCarEffects(SFxCar *car)
+{
+    g_effectsManager.Func_17F730(car);
+}
 
 // FUNCTION: 0x0018de00
 // Draws the model at the level of detail its distance to the view allows (this=ESI).
@@ -1685,7 +1691,7 @@ void DrawModel(CModelDrawView *m)
     if (m->m_18fe)
         g_modelBlurState.m_blur = prevBlur;
     if (!m->m_18fa)
-        g_effectsManager.Func_17F730((SFxCar *)m);
+        DrawModelCarEffects((SFxCar *)m);
     if (m->m_19ab)
         m->m_10 = saved;
 }

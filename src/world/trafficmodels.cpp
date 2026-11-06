@@ -3276,6 +3276,10 @@ static __forceinline float DistSq4(const CVec4 &a, const CVec4 &b)
 
 // 0x314F0 (EDI = the draw view at car+0x1360, the pushed flag block at car+0x13E0): the frustum test of the
 // view's sphere (+0x30, radius = model+0x14) into view+0x5B, and whether any wheel of the flag block shows 3.
+// esc568: RenderTraffic aligns; its direct FxSub187C70 calls took that function's EBX param away in ltcgfull
+// (esc57/esc65). Called through a forceinline helper, which carries no aligned context (esc500).
+static __forceinline void RenderTraffic_CarFx(char *car) { FxSub187C70(&g_effectsManager, car, 0); }
+
 static __forceinline void PrepareModelView(char *view, char *flags)
 {
     CVec4 sphere = TF(CVec4, view, 0x30);
@@ -3498,10 +3502,10 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
 
     for (int i = 0; i < n; i++)
         if (TF(char, cars[i], 0xC8))
-            FxSub187C70(&g_effectsManager, cars[i] + 0x70, 0);
+            RenderTraffic_CarFx(cars[i] + 0x70);
     for (int i = nf - 1; i >= 0; i--)
         if (TF(char, flowCars[i], 0x13B8))
-            FxSub187C70(&g_effectsManager, flowCars[i] + 0x1360, 0);
+            RenderTraffic_CarFx(flowCars[i] + 0x1360);
 
     CGlowModelRef *glow = (CGlowModelRef *)tw;
     CVec4 up;
@@ -3723,6 +3727,10 @@ static __forceinline void TrafficDrainRemoved(CB3TrafficSystem *ts)
     }
 }
 
+// esc568: Update aligns (and esp); its direct call to CTrafficJunction::Update took EBX away from UpdateLane 0x19C3B0
+// below it in ltcgfull (esc57/esc65). A call written in a forceinline helper carries no aligned context (esc500).
+static __forceinline void TrafficUpdate_Junction(CTrafficJunction *j, bool flag, float now) { j->Update(flag, now); }
+
 // 0x1A20F0 CB3TrafficSystem::Update (traffic=EBX): drains the removed-driver ring into the pending queue, reads the
 // racers' progress, decides when the section load starts (+0x363BD), builds the racers' view of themselves
 // (CTrafficRacer x count), then updates the lane cars (speed, advance, settle), the drivers, junctions, lights and
@@ -3868,7 +3876,7 @@ void TrafficUpdate_1A20F0(void *traffic)
         if (*(int *)(list[i] + 0x10C))
             ((CB3TrafficVehicle *)list[i])->UpdateTrailerPosition();
     for (int i = 0; i < TW_AT(unsigned char, 0x363B0); i++)
-        ((CTrafficJunction *)(tw + 0x116EC + i * 0x20))->Update(TW_AT(bool, 0x363BA), now);
+        TrafficUpdate_Junction((CTrafficJunction *)(tw + 0x116EC + i * 0x20), TW_AT(bool, 0x363BA), now);
     for (int i = 0; i < TW_AT(unsigned char, 0x363AF); i++)
         ((CTrafficLight *)(tw + 0x117CC + i * 0x18))->Update(now);
     if (TW_AT(char, 0x363BD))
