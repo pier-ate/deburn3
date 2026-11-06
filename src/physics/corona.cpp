@@ -1395,6 +1395,10 @@ SFxSpeedRamp g_fxTable60DFC0(6.70416689f, 44.6944427f, 90.0f, 360.0f);       // 
 struct SFxCarA4 { char pad00[0xA4]; float m_a4; };      // +0xA4 (a car's reference height)
 
 // FUNCTION: 0x00184590 ?FxHitEffects@@YGXPAUSFxRumbleCar@@PBUSFxHitSrc@@PAUCB3EffectsManager@@PAUSFxHitEnt@@@Z (NONMATCHING convention (src=EAX, car=ECX, ret 8), call set-ups, frame 0x54 and the rumble tail logic are as the game but the register homes differ: game src=EBX (reused for h later), car=EDI, n=ESI, ours src=EDI, car=EBX, n=EDX; game loads dist into XMM0 before each compare (comiss xmm1,xmm0) and keeps 20000 in XMM2, ours compares against memory; the n/k blocks are scheduled differently; vel2 = vel1 - vel2 goes through xmm1 in ours; tried: if (alt) first, ClampF for both clamps; not tried: dist as a local, k/n helpers; esc193: the jolt tail as two FxJolt (CInput::Jolt) expansions with the int player: 350 -> 288, the JoltLarge block keeps the fade-load hoist / missing lea of 0x183EF0; best score 288)
+// esc549: 175 -> 172: the VelocityAt assignment in its own block and the rest of the body in a sibling block, so the
+// return temporary shares vel2's slot: frame 0x54 = game. Left: vel1 (ours +0x50) and the vel2 group (+0x40)
+// swapped against the game (vel1 +0x40, vel2 +0x50; vel1 declared before p, or a named block temp `t`: 172/193),
+// the JoltLarge `lea ecx,[eax*4+level]` (a float& setter helper: no change) and its untail-merged copies.
 // esc434: 276 -> 175 with 0x183EF0's k/n form (`if (hit) { dist local; if (!(dist <= 1500)) {dist >= 20000 ? 25 :
 // compute} else 0 } else 0`, n from its own dist local as `<= 700 ? 0 : >= 20000 ? 24 : compute`): the k/n block now
 // lines up. Left: frame 0x64 vs 0x54 and slot order: the game has vel1 +0x40, vel2 +0x50, the VelocityAt return temp
@@ -1407,7 +1411,10 @@ void __stdcall FxHitEffects(SFxRumbleCar *car, const SFxHitSrc *src, CB3EffectsM
     CVec4 p;
     p = src->pos;
     CVec4 vel1;
-    vel1 = ((const CPlayerCar *)car)->VelocityAt(&p);
+    {
+        vel1 = ((const CPlayerCar *)car)->VelocityAt(&p);   // esc549: own block (temp shares vel2's slot)
+    }
+    {
     CVec4 vel2;
     vel2 = FxHitVelocity(e, &p);
     bool hit = car->m_210;
@@ -1466,6 +1473,7 @@ void __stdcall FxHitEffects(SFxRumbleCar *car, const SFxHitSrc *src, CB3EffectsM
             else
                 FxJolt(g_fxJoltModeA, racer->m_27d0, amount * g_fxJoltScaleA, g_fxJoltTimeA, 0.0f, g_fxJoltFadeA, 1);
         }
+    }
     }
 }
 

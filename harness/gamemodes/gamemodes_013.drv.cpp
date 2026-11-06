@@ -479,16 +479,93 @@ PIN_FUNC(qsort);
 #include "game/eventrequest.h"
 #include "audio/musicplayer.h"
 // 0x1024C0: snap=EAX, this=ESI, data on the stack, ret 4.
+// esc549: the real body (src/net/C_vt_003AC6E8.cpp, MATCH there) with its two callees (esc510); the old
+// opaque stand-in passed `this` on the stack and snap in ECX (game: snap=EAX, this=ESI): 0x2AD10 132 -> see report.
+void Snap013PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap)   // 0x104370 (eax, edx)
+{
+    memcpy((char *)m + 0x10, snap, 0x60);
+    unsigned short clock = (unsigned short)g_netClock;
+    if (clock == 0xffff)
+        clock = 0;
+    if (m->flags & NETMSG_STALE)
+        m->flags &= ~NETMSG_STALE;
+    m->type = 0x12;
+    m->stamp = clock;
+    m->reliable = 1;
+    m->flags |= NETMSG_PENDING;
+}
+struct CNetMsgBlob013 : CNetMsgHeader
+{
+    unsigned size;                  // +0x10
+    int      m_14;                  // +0x14
+    char     data[1];               // +0x18
+    void Post(unsigned n, const void *src, int v);
+};
+void CNetMsgBlob013::Post(unsigned n, const void *src, int v)   // 0x1043B0 (this=EAX, n=EDX, ret 8)
+{
+    CONV_STACK(src);
+    CONV_STACK(v);
+    memcpy(data, src, n);
+    m_14 = v;
+    size = n;
+    unsigned short clock = (unsigned short)g_netClock;
+    if (clock == 0xffff)
+        clock = 0;
+    if (flags & NETMSG_STALE)
+        flags &= ~NETMSG_STALE;
+    stamp = clock;
+    type = 0x13;
+    reliable = 1;
+    flags |= NETMSG_PENDING;
+}
 bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
 {
-    CONV_STACK(data);
-    // esc356 tried: `this` also used after the second call gives this=ESI, data on the stack (ret 4) but snap in
-    // ECX, not EAX (also with snap stored alone first): 0x2AD10 210 -> 283. Kept the old body.
-    g_sink13 = (int)snap + (int)data;
-    g_fp();
-    g_sink13 += id;
-    g_fp();
-    return g_sink13 != 0;
+    char *b = (char *)this;
+    int chunks = (int)snap->hdr.size / 1000;
+    if ((int)snap->hdr.size % 1000 != 0)
+        chunks++;
+    switch (*(int *)(b + 0x1760)) {
+    case 0:
+        b[0x4f5] = 0;
+        *(unsigned short *)(b + 0x4f6) = 0xffff;
+        *(int *)(b + 0x1764) = 0;
+        Snap013PostSnapshotMsg((CNetMsgHeader *)(b + 0xd60), &g_snapshot);
+        *(int *)(b + 0x1760) = 1;
+        return false;
+    case 1:
+        if (b[0x4f5] == 0)
+            return false;
+        *(int *)(b + 0x1760) = 2;
+        return false;
+    case 2: {
+        unsigned short clock = (unsigned short)g_netClock;
+        if (clock == 0xffff)
+            clock = 0;
+        *(unsigned short *)(b + 0x1768) = clock;
+        int idx = *(int *)(b + 0x1764);
+        unsigned n;
+        if (idx == chunks - 1)
+            n = (int)snap->hdr.size % 1000;
+        else
+            n = 1000;
+        ((CNetMsgBlob013 *)(b + 0xe40))->Post(n, (const char *)data + idx * 1000, idx * 1000);
+        *(int *)(b + 0x1760) = 3;
+        return false;
+    }
+    case 3:
+        if (*(unsigned short *)(b + 0x4f6) != *(unsigned short *)(b + 0x1768))
+            return false;
+        if (*(int *)(b + 0x1764) == chunks - 1) {
+            *(int *)(b + 0x1760) = 4;
+            return true;
+        }
+        (*(int *)(b + 0x1764))++;
+        *(int *)(b + 0x1760) = 2;
+        return false;
+    case 4:
+        return true;
+    }
+    return false;
 }
 bool CSnapshotBuffer::FillHeader() { int v = f60; g_fp(); g_sink13 = v; return g_sink13 != 0; }   // this=EAX
 bool g_hudHidden;

@@ -912,7 +912,12 @@ void CModeCOnline::Func_2AC30()
     }
 }
 
-// FUNCTION: 0x0002ad10 ?Func_2AD10@@YA_NPAVC_vt_003A98A0@@@Z (NONMATCHING control flow and loads match; register allocation differs: the game keeps mode=EBX, p=ESI, id=EDI, served=EBP (lea ebp,[ebx+0x24] per player) and spills the loop index, ours puts mode in EDI and -1 in EBX; tried: served hoisted/per-loop, found flag vs k scan, pointer-walk free-slot search (best, 101 diff lines), int done)
+// FUNCTION: 0x0002ad10 ?Func_2AD10@@YA_NPAVC_vt_003A98A0@@@Z
+// esc549: 210 -> MATCH. Both served-slot scans walk a pointer copied from `served` with the counter set
+// first (`k = 0; s = served;`), the free slot is stored through `(m + 0x24)[k]` (another access path),
+// id is read before served is formed, `done = true` before FillHeader, the receive arm last
+// (`if (!flag) {..} ReceiveSnapshot(); return true;`) and the flag written once from a bool local;
+// the driver's CNetPlayer::SendSnapshotStep is the real body (it was a stand-in with this on the stack).
 // Online host/client snapshot hand-off (mode in EBX). A client waits for the host's snapshot and
 // receives it; the host offers its snapshot to every player that has not got it yet. Returns
 // true when the snapshot was received (client) or every live player has been served (host).
@@ -929,51 +934,58 @@ bool Func_2AD10(C_vt_003A98A0 *mode)
                 p = g_netSession.m_players[i];
                 if (!p)
                     break;
-                if (*(bool *)(m + 0x48)) {
-                    ReceiveSnapshot();
-                    return true;
-                }
-                if (*((char *)p + 0x4F8) == 0) {
-                    *(bool *)(m + 0x48) = false;
+                if (!*(bool *)(m + 0x48)) {
+                    bool ok;
+                    if (*((char *)p + 0x4F8) == 0)
+                        ok = false;
+                    else
+                        ok = p->m_4FC + 1000 >= (int)g_snapshotInHeader->size;
+                    *(bool *)(m + 0x48) = ok;
                     return false;
                 }
-                *(bool *)(m + 0x48) = p->m_4FC + 1000 >= (int)g_snapshotInHeader->size;
-                return false;
+                ReceiveSnapshot();
+                return true;
             }
         }
     }
-    g_snapshot.FillHeader();
     bool done = true;
+    g_snapshot.FillHeader();
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
         if (!p)
             continue;
         if (g_audioTime - *(float *)((char *)p + 0x4D7C) > 60.0f)
             continue;
+        int id = p->id;
         int *served = (int *)(m + 0x24);
         bool found = false;
-        for (int k = 0; k < 8; k++) {
-            if (p->id == served[k]) {
+        int k = 0;
+        int *s = served;
+        for (; k < 8; k++, s++) {
+            if (id == *s) {
                 found = true;
                 break;
             }
-            if (served[k] == -1)
+            if (*s == -1)
                 break;
         }
         if (found)
             continue;
         done = false;
         if (p->SendSnapshotStep(&g_snapshot, g_snapshot.data)) {
-            int *q = served;
-            for (int k = 0; k < 8; k++, q++) {
-                if (*q == -1) {
-                    *q = p->id;
+            k = 0;
+            s = served;
+            for (; k < 8; k++, s++) {
+                if (*s == -1) {
+                    ((int *)(m + 0x24))[k] = p->id;
                     break;
                 }
             }
         }
     }
-    return done;
+    if (done)
+        return true;
+    return false;
 }
 
 // FUNCTION: 0x0002aea0 ReceiveSnapshot (NONMATCHING only the lea's operand order: game lea [ecx+edx] (base+size), ours lea [edx+ecx]; esc187: the header through a reference `h` (h.size in both the memcpy and the sum) fixes the load order (base first) 5 -> 1, the lea order is then source-invariant: size+base, end += forms, end via member/reference, char* and int casts, a SnapSetEnd helper all 1; the real Prepare body in the driver (score.cpp 0x190220) costs 2 (memcpy src/dst homes); earlier: memcpy src/dst order fixed by escaping g_snapshotInHeader/Data in the driver; tried: size+base swap, end via member, s local, memmove; best score 1; esc271: score 5 -> 1 in the 2026-11-01 scorer: base and size as locals (base first) loads size first like the game's lea semantics (base+size) but the two loads then trade registers; ours always emits lea [second-loaded + first-loaded], the game [first + second]: hw cached first, (int)/char* casts, base-(0-size), &((char*)base)[size], forceinline SnapEnd(b,s), chained end store, highWater < end all keep that shape)

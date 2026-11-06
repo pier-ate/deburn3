@@ -450,7 +450,13 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
 const char *GetGameBankName();
 extern int g_reverbRoomApplied;         // 0x003EC254 (last lRoom sent to the DSP; -10001 = none)
 
-// FUNCTION: 0x0013ea20 (NONMATCHING structure, stage order, jump table, calls and ret 4 match; differs: frame 0x84 vs the game 0x88 (the game keeps dir[8] "tracks\\" as two dword copies and a different string-buffer layout), the game hoists edi=11 for `m_04 = 11` and the state-9/10 stores, and ours reloads m_3d28/run slightly differently; tried: 2 shapes of the m_3d28/m_3d2c tests)
+// FUNCTION: 0x0013ea20 (NONMATCHING esc549 210 -> 102: m_music.SetMode(5) (the header inline; the game works
+// through esi = &m_music) instead of a hand expansion, the 1/255 product named (in one expression VC folded
+// (1/255)*scale with the just-stored 0.0), strcpy(dir, "tracks\\") (two dword copies, no zero fill), buffer
+// sizes from the game's slots (name 0x10 at +0x14, dir 0x30 at +0x24, path 0x44: frame 0x88; dir 0x34/path 0x30
+// was worse), the stage-11 timer zeroed as a float; left: SetMode's `old == mode` test, which the game makes
+// as `cmp [esi+0x5f8], edx` with 5 in EDX (a re-read of m_mode, shared header include/audio/musicplayer.h,
+// not changed), and the path buffer's slot +4. Older note: structure, stage order, jump table, calls and ret 4 match; differs: frame 0x84 vs the game 0x88 (the game keeps dir[8] "tracks\\" as two dword copies and a different string-buffer layout), the game hoists edi=11 for `m_04 = 11` and the state-9/10 stores, and ours reloads m_3d28/run slightly differently; tried: 2 shapes of the m_3d28/m_3d2c tests)
 // The staged audio prepare step (this on the stack, ret 4; called by CB3World::Prepare): switches the music
 // player to mode 5, then runs the load stages 1..11 in turn (a state machine in m_04), returning true when
 // the last stage is done and false whenever a stage is still busy or failed.
@@ -462,50 +468,12 @@ bool CAudioGame::Func_13EA20()
         *((unsigned char *)this + 0x3D3C) = 0;
         g_sfxVolumeScale = 0.0f;
         g_audio4A1EF0 = 0.0f;
-        g_soundMgr.SetSfxGains(g_soundMgr.m_sfxVolume * (1.0f / 255.0f) * g_sfxVolumeScale);
+        // esc549: the 1/255 product named (in one expression VC folds (1/255)*scale with the just-stored 0.0)
+        float vol = g_soundMgr.m_sfxVolume * (1.0f / 255.0f);
+        g_soundMgr.SetSfxGains(vol * g_sfxVolumeScale);
         run = true;
-        if (m_music.m_mode == 4) {
-            bool playing = true;
-            bool restarted = false;
-            m_music.m_paused = 1;
-            m_music.m_fade = g_sfxScaleD;
-            g_musicFlag_40FBAE = true;
-            if (m_music.m_mode != 5) {
-                int old = m_music.m_mode;
-                m_music.m_mode = 5;
-                switch (old) {
-                case 4:
-                    if (m_music.m_state != 13)
-                        playing = false;
-                case 1:
-                case 2:
-                case 3:
-                case 5:
-                    if (m_music.m_state != 1) {
-                        if (playing)
-                            m_music.Func_155330();
-                        if (m_music.m_mode != 3 && playing) {
-                            if (m_music.IsIdle() || !m_music.IsReady()) {
-                                m_music.Restart();
-                                restarted = true;
-                            }
-                            if (m_music.m_d0)
-                                m_music.m_state = 11;
-                            else {
-                                m_music.Func_153230();
-                                m_music.m_state = 0;
-                            }
-                        }
-                    }
-                }
-            }
-            if (m_music.m_mode == 4) {
-                m_music.Func_1552E0();
-                if (!restarted && (!m_music.m_538 || m_music.m_566 || !m_music.IsReady()))
-                    m_music.Restart();
-                m_music.m_state = 0;
-            }
-        }
+        if (m_music.m_mode == 4)
+            m_music.SetMode(5);     // esc549: the header inline (the game works through esi = &m_music)
     } else {
         run = false;
     }
@@ -534,9 +502,10 @@ bool CAudioGame::Func_13EA20()
         m_04 = 4;
     case 4:
         if (!m_3d28 && run) {
-            char dir[0x20] = "tracks\\";
-            char name[0x20];
-            char path[0x40];
+            char dir[0x30];     // esc549: sizes from the game's slots (name +0x14, dir +0x24, frame 0x88)
+            char name[0x10];
+            char path[0x44];
+            strcpy(dir, "tracks\\");    // esc549: two dword copies, no zero fill (game 0x13ECBA)
             CgsIDToString(*(const CgsID *)&g_raceState.f0c, name);
             strncat(dir, name, 2);
             strcat(dir, "\\");
@@ -581,7 +550,7 @@ bool CAudioGame::Func_13EA20()
             return false;
         m_04 = 11;
     case 11:
-        m_3d30 = 0;
+        *(float *)&m_3d30 = 0.0f;   // esc549: a float store (xorps; movss) like the timer's other writes
         g_audio3EBFD0 = 1.0f;
         if (run)
             g_game.IsShowingReplay();

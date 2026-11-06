@@ -1,0 +1,59 @@
+esc549 report: near misses (corona, gamemodes_013, C_vt_003AD188 worked; others triaged)
+
+va        | status        | score before -> after | lever / note
+0x2AD10   | MATCH         | 210 -> 0   | (1) driver: CNetPlayer::SendSnapshotStep stand-in replaced by the real body (+ PostSnapshotMsg 0x104370, CNetMsgBlob::Post 0x1043B0 as TU-private copies; esc510): the old stand-in had this on the stack / snap in ECX (game snap=EAX, this=ESI) -> 132 -> 94; (2) body: both served scans as `k = 0; s = served; for (; k<8; k++, s++)`, free slot stored via `((int *)(m+0x24))[k]`, id read before served, `done = true` before FillHeader, receive arm last, +0x48 flag from one bool local
+0x2B690   | NONMATCHING   | 58 -> 39   | side effect of the real SendSnapshotStep in the driver (not edited)
+0x2A720   | NONMATCHING   | 98 -> 91   | side effect (not edited)
+0x2AF10   | NONMATCHING   | 106 -> 108 | side effect of the driver change (regalloc), accepted for the faithful callee
+0x13EA20  | NONMATCHING   | 210 -> 102 | m_music.SetMode(5) header inline instead of the hand expansion (210 -> 172), `float vol = x*(1/255)` named (VC folded (1/255)*0.0), strcpy(dir,"tracks\\") (172 -> 124), buffers name[0x10]/dir[0x30]/path[0x44] from the game's slots (frame 0x88), stage-11 timer zeroed as float. Left: SetMode's `old == mode` (game re-reads m_mode: cmp [esi+0x5f8], edx=5; shared header musicplayer.h, not changed), path slot +4
+0x184590  | NONMATCHING   | 175 -> 172 | VelocityAt in its own block, rest in a sibling block: frame 0x64 -> 0x54 = game. Left: vel1 / vel2-group slots swapped, JoltLarge lea + untail-merged copies (float& setter helper: no change)
+0x17F360  | not attempted | 181        | (loop induction, notes say many tries) budget
+0x1868A0  | not attempted | 195        | budget
+0x182920  | NONMATCHING   | 183 (scores.tsv 213 stale) | looked only: game computes rangeA before rangeB and stores u right away, frame 0xe4 vs 0xd4; no edit
+0x1C28E0  | not attempted | 195        | budget (regalloc notes)
+0x1C2D90  | not attempted | 199        | budget
+0x10D490  | not attempted | 202        | budget
+0x170260  | NONMATCHING   | 211        | looked only: game reloads lane->m_track->m_nodes through `mov ecx,esi` (an inlined thiscall member on lane) and stores a dword-widened ushort; no edit
+(0x183EF0 sibling: 129, unchanged; the block trick does not address its second-temp slot)
+
+Counts: 1 MATCH / 3 attempted with edits (0x2AD10, 0x13EA20, 0x184590) / 10 assigned. No MATCH lost:
+progress.py --no-map physics/corona 22/54, gamemodes/gamemodes_013 66/75 (+1), audio/C_vt_003AD188 44/50, each
+"0 cached, 1 built", no ERROR; build/progress.json vs build/agent_esc549/progress_before.json: 0 lost, gains
+0x2AD10 (mine) and math_001 0x1B2230 (another agent's).
+
+Behaviour fixes: none. (0x13EA20's old hand expansion, the folded 1/255 product, the zero-filled dir and the int
+zero store give the same results; 0x2AD10's rewrite is the same logic.)
+
+New rules (docs/RULES.md esc549 bullet; ltcg-matching.md section "esc549"):
+1. A register param ours takes on the stack can come from a callee stand-in LTCG gives `this` on the stack:
+   use the real MATCHing body (esc510) even when standinaudit --conv shows nothing.
+2. Game pointer-walk scans with a separate counter: `int k = 0; int *s = base; for (; k < N; k++, s++)` (counter
+   first); a slot store via another access path `(m + off)[k]`.
+3. A run of `[reg+off]` accesses after one `lea reg,[this+member]` = the header inline member called on that
+   member (`m_music.SetMode(5)`), not a hand expansion.
+4. `char d[N] = "lit"` zero-fills; game dword copies with no fill = strcpy. VC folds `x*(1/255)*g` when g was
+   just stored as a constant: name the first product.
+5. A struct-return temporary shares a later local's slot when the call is in its own block and the later local
+   in a sibling block after it (0x184590 frame).
+
+Split corrections: none.
+
+Merge items:
+- harness/gamemodes/gamemodes_013.drv.cpp: CNetPlayer::SendSnapshotStep is now the real body (copied from
+  src/net/C_vt_003AC6E8.cpp) plus TU-private Snap013PostSnapshotMsg and struct CNetMsgBlob013 (driver-local).
+- harness/audio/C_vt_003AD188.p314.cpp: defines g_sfxScaleC (0x3EC930, 0.455f) for CMusicPlayer::SetMode.
+- No shared header changed. Candidate for a header owner: include/audio/musicplayer.h SetMode's
+  `if (old == mode) return;` -> the game's 0x13EA20 expansion re-reads m_mode there (`cmp [esi+0x5f8], edx`);
+  check the other SetMode expanders (feloadtask, audio_020, moviegains, gamemodes_007) before changing.
+
+Proposed symbols.csv rows: none new (all addresses touched are already named).
+
+Permuter candidates: 0x13EA20 (102, mostly the SetMode compare), 0x184590 (172, slot swap).
+
+Files changed:
+- src/gamemodes/gamemodes_013.cpp (0x2AD10 body + annotation)
+- harness/gamemodes/gamemodes_013.drv.cpp (SendSnapshotStep real body + 2 callees)
+- src/audio/C_vt_003AD188.cpp (0x13EA20)
+- harness/audio/C_vt_003AD188.p314.cpp (g_sfxScaleC)
+- src/physics/corona.cpp (0x184590 blocks + note)
+- docs/RULES.md (esc549 bullet), docs/research/ltcg-matching.md (section esc549)

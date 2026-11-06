@@ -15001,3 +15001,40 @@ outside the lowprio TUs).
 - **Same code, kept for readability:** 0x169D70 (AbsInt from maths.h instead of a hand-asm copy, Dot wrapper: 10),
   Distance 0x175930 (rel.Dot(d) instead of the hand dot, Normalise/SegLength wrappers: 7).
 
+## esc549: a stack-only stand-in hides a register-param target; pointer walks with the counter first (2026-11-06)
+
+- **Func_2AD10 0x2AD10 210 -> MATCH.** The game passes `mode` in EBX (unsaved: the body never writes EBX); ours
+  took it on the stack. Two causes, both needed:
+  1. The body (esc546-style: whatever takes the param's register). The served-id scans were written with an
+     index local `served[k]`, which LTCG folds into `[mode + k*4 + 0x24]` and keeps `mode` in the register the
+     game uses for the scan pointer. Written as the game walks them, `int k = 0; int *s = served; for (; k < 8;
+     k++, s++)` (counter set FIRST: the game's `xor ecx,ecx; mov eax,ebp`; with `for (int k = 0, ..)` after
+     `s = served` the copy comes first), the store of a free slot through another access path
+     (`((int *)(m + 0x24))[k] = p->id`: the game's `[ebx+eax*4+0x24]`, esc505), and `id` read before `served`
+     is formed (id = EDI, served = EBP as in the game; the other order swaps them), mode became a register
+     param (EDI first, EBX once the callee below was faithful).
+  2. The callee stand-in CNetPlayer::SendSnapshotStep (0x1024C0, game snap=EAX, this=ESI, data on the stack,
+     ret 4) was an opaque `g_fp()` body that LTCG gave `this` on the stack and snap in ECX: the call site
+     pushed p, so p needed no callee-saved home and the whole allocation shifted (132 -> 94 for this
+     function alone, the state machine V02 0x2B690 58 -> 39, 0x2A720 98 -> 91). Fix: the real body from
+     src/net/C_vt_003AC6E8.cpp (MATCH there) with its two callees (PostSnapshotMsg 0x104370, CNetMsgBlob::Post
+     0x1043B0) copied into the driver under TU-private names (esc510). standinaudit --conv did not flag it.
+  Then: `done = true` before `g_snapshot.FillHeader()` (the game's byte store sits in the call set-up), the
+  receive arm last (`if (!flag) { ..; return false; } ReceiveSnapshot(); return true;`: the game's arm jumps
+  forward to the receive call), and the flag written once from a bool local (`ok = 4F8 ? cond : false` as an
+  if/else into `ok`, then `m48 = ok`: both tails store AL). Worse: `m48 = a && b` (69: `mov eax,1`/`xor eax`),
+  a forceinline bool setter (23, no change for the AL store).
+- **CAudioGame 0x13EA20 210 -> 102.** A hand expansion of a header `__forceinline` member
+  (CMusicPlayer::SetMode) works on `m_music.field` (every access `[ebp+0x34c8+off]`); the game expands the real
+  inline with `this` = `lea esi,[ebp+0x34c8]`: call the header inline (`m_music.SetMode(5)`) — the first sign
+  is a `lea reg,[this+member]` the game sets up once before a run of `[reg+off]` accesses (210 -> 172). VC folds
+  `x * (1.0f/255.0f) * g` when g is a constant it just stored (`g = 0.0f`): ours dropped the 1/255 multiply;
+  name `float vol = x * (1.0f/255.0f);` (esc534's reassociation). `char dir[N] = "lit"` zero-fills the array
+  (`xor edx; mov [..],edx` per dword); the game's two dword loads/stores with no fill = `strcpy(dir, "lit")`
+  (172 -> 124). Buffer sizes read off the game's slot offsets (name +0x14, dir +0x24, frame 0x88) -> 102.
+  An int field the game zeroes with `xorps; movss` is a float write (`*(float *)&m_3d30 = 0.0f`).
+- **FxHitEffects 0x184590 175 -> 172:** a struct-returning call's temporary shares a later CVec4's slot (the
+  game's frame) when the call sits in its own `{ }` block and the later local is declared in a sibling block
+  opened after it (frame 0x64 -> 0x54 = game). The outer local vs the block group's slot order stayed swapped
+  (not declaration order; a named block temp `CVec4 t = call; vel1 = t;` 193).
+
