@@ -44,6 +44,12 @@ bool C_vt_003A975C::Prepare(CShotParams *p)
     return true;
 }
 
+// 0x000FF270 Orthonormalise called as a CMatrix member (this = ESI), as 0x160080 needs (esc562): after a member call
+// VC re-leas `&a` for the next call (the game's lea eax,[esp+0x20]) where a free function's pointer argument stays CSE'd
+// in ESI. MERGE ITEM: the game's 0xFF270 (src/net/C_vt_003AC6E8.cpp) is likely `CMatrix::Orthonormalise()`; until the
+// tree-wide change this TU calls it through this view (the driver defines the stand-in).
+struct CMatrixOrthoView : CMatrix { void Orthonormalise(); };
+
 // FUNCTION: 0x0015dcb0
 // GetQuatOf(q, m) (core/matrix.h): the game sets up the matrix (EAX) before the quat pointer (ECX); a member call sets `this` last (match_m35).
 // Places the shot for one of the in-car/chase views (m_slot): the car's matrix with its row 3 moved to the
@@ -126,7 +132,11 @@ struct CAimRacer { char pad00[0x40]; CVec4 m_pos; };    // +0x40 position
 // The same racer seen from +0x10 (V04 0x160080 forms racer + 0x10 first: esc250, from decompdecomp).
 struct CAimRacerBody { char pad10[0x30]; CVec4 m_pos; };    // racer +0x40 position
 
-// FUNCTION: 0x00160080 ?V04@C_vt_003A9AB8@@UAEXPAUCCamOut@@M@Z (NONMATCHING best score 4: esc250 ported ddc's body (racer + 0x10, look = a, CMatrix temporaries, ternary roll, quat/pos stored back) and made g_k395D78 opaque (cameratuning.rdata.nogl.cpp: a known 57.29578 lets VC fold `0.0f - x*k`), 319 -> 6; GetQuatOf(pose->rot, a) gives the game's EAX-before-ECX order (4) but passes &a in ESI kept from Orthonormalise where the game re-does lea eax,[esp+0x20] (the game's 0xFF270 never writes ESI); a.GetQuat: lea right, order wrong (6); esc271: (CMatrix*)a.row, *(CMatrix*)&a.row[0], a CMatrix* local, a const reference, forceinline pointer wrappers in either parameter order all 4 (mov eax,esi). The game re-leas &a after 0xFF270 at 0x15CDCB too, but keeps ESI across the call at 0x109A27, so ESI is known preserved; only the member call form re-leas here. Lead: 0x11B10 as a member of the quaternion (this = q in ECX, set up last; matrix in EAX); needs a header change. Before: the same shape as CCamRig::Prepare 0x15A970 (aim matrix steered by capped yaw/pitch steps, roll levelled, Orthonormalise), so expect the same slot-layout and register differences; tried: nothing yet)
+// FUNCTION: 0x00160080 ?V04@C_vt_003A9AB8@@UAEXPAUCCamOut@@M@Z
+// esc562: 4 -> MATCH: Orthonormalise called as a CMatrix member (CMatrixOrthoView above): after the member call VC
+// re-leas &a for GetQuatOf (the game's lea eax,[esp+0x20]); with the free Orthonormalise(&a) it keeps &a in ESI.
+// GetQuat as a member of the quaternion (this = q, the old lead) gave the order but still mov eax,esi (4).
+// History (best score 4: esc250 ported ddc's body (racer + 0x10, look = a, CMatrix temporaries, ternary roll, quat/pos stored back) and made g_k395D78 opaque (cameratuning.rdata.nogl.cpp: a known 57.29578 lets VC fold `0.0f - x*k`), 319 -> 6; GetQuatOf(pose->rot, a) gives the game's EAX-before-ECX order (4) but passes &a in ESI kept from Orthonormalise where the game re-does lea eax,[esp+0x20] (the game's 0xFF270 never writes ESI); a.GetQuat: lea right, order wrong (6); esc271: (CMatrix*)a.row, *(CMatrix*)&a.row[0], a CMatrix* local, a const reference, forceinline pointer wrappers in either parameter order all 4 (mov eax,esi). The game re-leas &a after 0xFF270 at 0x15CDCB too, but keeps ESI across the call at 0x109A27, so ESI is known preserved; only the member call form re-leas here. Lead: 0x11B10 as a member of the quaternion (this = q in ECX, set up last; matrix in EAX); needs a header change. Before: the same shape as CCamRig::Prepare 0x15A970 (aim matrix steered by capped yaw/pitch steps, roll levelled, Orthonormalise), so expect the same slot-layout and register differences; tried: nothing yet)
 // Re-aims the shot held in `out` at racer m_10: the quat/pos in out give the current pose; the yaw and
 // pitch toward the racer are capped by steps scaled by out->m_10 (the fov), the roll is levelled, the
 // fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
@@ -197,7 +207,7 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
         a = t;
     }
     a.row[3].v = saved.v;
-    Orthonormalise(&a);
+    ((CMatrixOrthoView &)a).Orthonormalise();
     GetQuatOf(pose->rot, a);
     pose->pos.v = a.row[3].v;
 }

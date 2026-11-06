@@ -15465,3 +15465,39 @@ operand rows that had resisted 15-40 variants each.
 3. Stalls: 0x1C6850 (SIB order; also esc560's always-true `&list` tests and 600 s of the permuter, all 2);
    DrawFeColouredQuad 0x1C7EC0 (score 2: `add esi,0x10` before `add edx,0x18`; five increment placements 10-328).
 
+## esc562: `this` is not an ordinary pointer: member-call forms, an always-true `this` test, named members vs arrays (2026-11-07)
+
+Four near misses matched by changing how an object pointer enters the code, not the arithmetic
+(build/agent_esc562/, report docs/research/batches/esc562.txt).
+1. **A free function that is really a member: RacerAhead 0x1942F0 (4 -> MATCH).** `bool RacerAhead(x, y)` (x=EDI,
+   y=ESI) gave everything but the tie-break block: the game loads both racer pointers (`mov ecx,[edi+0xc8]; mov
+   eax,[esi+0xc8]`) before the slot byte, ours loads x's pointer and byte first. 13 free-function forms (swapped
+   compares, casts, bool locals, `&x &&`, forceinline (b, a) helpers, an inline (y, x) body, parameter copies) stayed
+   4-5. The same body as `bool CRaceProgress::RacerAhead(CRaceProgress *y)` with x = `this` matches, with the same
+   registers and convention (the driver calls `a->RacerAhead(b)`). esc268 had seen the block come out right when
+   the parameters were declared (y, x), at the cost of swapped homes: the member form gives the scheduling of the
+   swapped order with the right homes.
+2. **A callee called as a member keeps the caller from reusing its argument register: 0x160080 (4 -> MATCH).**
+   `Orthonormalise(&a); GetQuatOf(q, a);`: Orthonormalise 0xFF270 takes the matrix in ESI and never writes it, so
+   VC passed `mov eax,esi` to GetQuat, where the game re-does `lea eax,[esp+0x20]`. Calling the same function as a
+   CMatrix member, `a.Orthonormalise()` (this = ESI), makes VC re-lea the address for the next call. The other game
+   callers of 0xFF270 fit: 0x15CDC2 and 0x16003A re-lea the matrix after the call too. `GetQuat` as a member of the
+   quaternion (the old lead) gave the order but still `mov eax,esi`.
+3. **An always-true `this` test, esc560's lever on the object: 0x119C00 (1 -> MATCH).** The loop's
+   `lea eax,[ecx+edx+0x4b2]` (counter as base) was swapped under `if (m_1580->flag)`; esc46_sib found the game's
+   order under a test on a direct field of `this`. `if (m_1580->flag && this)` (never false in a member function;
+   VC drops the test) gives it. `&ps`, `&sub`, `&state`, `&i` guards, `!= 0`, bool locals, early return: all 1.
+4. **Named members anchor a pointer IV differently from an array: ApplyContacts 0x1643B0 (4 -> MATCH).** The
+   contact walk read `c->e[0]` / `c->e[1]` (`SFxEnt *e[2]`); our loop pointer stayed on &e[1] (ecx = c+4: `[ecx-4]`
+   e[0], `[ecx+4]` active, `[ecx-8]` stamp) in every read order, the game's on &e[0]. With the record seen from its
+   real start (0x731FC0: stamp, e0, e1, active; a `g_fxContactTable` symbol, not a cast of g_fxContacts - 4, which
+   scored 54) and the two pointers as named members `e0`/`e1` read in source order (a = e0 first, inner test e0
+   first), it matches; the same order through `e[2]` scores 14-19.
+Rule: when a pointer's register, reload or scheduling resists source reordering, try the other spelling of the
+object: free function <-> member (this = the pointer), a free callee <-> a member callee taking the pointer as `this`,
+an always-true `&& this` after a test through another object, named members instead of a small array. Each changed
+nothing else in its TU (progress per TU: no MATCH lost).
+Stalls: SubmitEventResult 0x1EDB0 (4; racer pointer EDX vs the game's ECX; a SEventRecords member form, 900 s
+permuter: 4); StartRace 0x17450 (6; first loop's `add edx,8` / `add eax,0x27e0` order; `reset && this`, `&& this` in
+the loop, `&racers`/`&data` guards, bool loop test, 900 s permuter: 6); GetQuat 0x11B10 (6) not attempted.
+

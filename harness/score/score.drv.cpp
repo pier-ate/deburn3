@@ -96,7 +96,8 @@ void ScoreComboAttach(CScoreCombo *combo, CRacer *racer);
 bool ScoreAwardIsPlain(int msg);
 void ScoreTailgateAward(CScoreCombo *combo, void *tracker);
 float TruncateTimeToHundredths(float t);
-bool RacerAhead(CRaceProgress *x, CRaceProgress *y);
+// 0x1942F0 RacerAhead as a CRaceProgress member (this = x in EDI; src/score/score.cpp)
+struct CRaceProgressAheadView : CRaceProgress { bool RacerAhead(CRaceProgress *y); };
 void ScoreTakedownEvent(CRaceProgress *p);
 void ScoreComboPostB(CScoreCombo *combo);
 void ScoreComboPostC(CScoreCombo *combo);
@@ -321,7 +322,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 42) ScoreComboAttach((CScoreCombo *)((char *)a + 0x124), b);
     if (k == 43 && ScoreAwardIsPlain(slot)) r += 1;
     if (k == 44) ScoreTailgateAward((CScoreCombo *)((char *)a + 0x124), (char *)a + 0x598);
-    if (k == 50 && RacerAhead(&a->progress, &b->progress)) r += 5;
+    if (k == 50 && ((CRaceProgressAheadView *)&a->progress)->RacerAhead(&b->progress)) r += 5;
     if (k == 51) ScoreTakedownEvent(&a->progress);
     if (k == 52) ScoreComboPostB((CScoreCombo *)((char *)a + 0x124));
     if (k == 53) ScoreComboPostC((CScoreCombo *)((char *)a + 0x124));

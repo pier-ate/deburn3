@@ -959,7 +959,12 @@ void CVehicle::ClipVelocity()
 template <class T> static inline T &CarAt(void *base, int offset) { return *(T *)((char *)base + offset); }
 struct CDefTable { char pad00[0xC]; signed char m_count; };     // the table at CarDef+0x40: count at +0xC
 
-// FUNCTION: 0x00119c00 (NONMATCHING one instruction: the loop's `lea eax,[ecx+edx+0x4b2]` is [edx+ecx+0x4b2] here (base/index swapped); tried: ptr+int, int+ptr, array index, (char*)(i+K)+ptr, store/local order for g_60EA24 (fixed by escaping it in the driver); hk1_02: count local + do/++i (34), for with count local (1), unsigned i (4), ps local in body (50), for with (int) cast bound (1); hk1_02 session 2: signed-char bound in cond (1), while with re-read bound (1), ptr+0x4B2+i / 0x4B2+i+ptr / ptr+(i+0x4B2) with no ps local (1), ps as char* from the start (50), unsigned char ps (50), count local with guard (43: the game rotates the loop with a jmp into the bottom test)
+// FUNCTION: 0x00119c00
+// esc562: 1 -> MATCH with an always-true `&& this` after the flag test (esc560's always-true-test lever on `this`:
+// esc46_sib found a test on a direct field of `this` gives the game's SIB order). Also tried in esc562, all 1: `!= 0`,
+// bool local + early return, `&sub`/`&ps`/`&state`/`&i` guards, a typed CCarObject view of the loop (0x115FC0's form),
+// i at function scope, an m_1580 local; `&ps &&` in the loop condition 58, `if (sub)` 31.
+// History (one instruction: the loop's `lea eax,[ecx+edx+0x4b2]` is [edx+ecx+0x4b2] here (base/index swapped); tried: ptr+int, int+ptr, array index, (char*)(i+K)+ptr, store/local order for g_60EA24 (fixed by escaping it in the driver); hk1_02: count local + do/++i (34), for with count local (1), unsigned i (4), ps local in body (50), for with (int) cast bound (1); hk1_02 session 2: signed-char bound in cond (1), while with re-read bound (1), ptr+0x4B2+i / 0x4B2+i+ptr / ptr+(i+0x4B2) with no ps local (1), ps as char* from the start (50), unsigned char ps (50), count local with guard (43: the game rotates the loop with a jmp into the bottom test)
 // esc46_sib: the order is set by the branch around the loop, not by the loop: the same loop gives the game's [i+ptr] with no
 // enclosing if, or an if on a direct field of `this` or on `ps[0]`, and ours under any if on this->x1580->flag (13 written forms:
 // helper/inline accessor/bool local/early return/else arm), a global, or another loaded pointer. Also ruled out: index
@@ -976,7 +981,9 @@ struct CDefTable { char pad00[0xC]; signed char m_count; };     // the table at 
 // reverted; permuter --gen mix 600 s: 1; best score 1)
 void CVehicle::Func_119C00()
 {
-    if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE)) {
+    // matching (esc562): the always-true `&& this` gives the loop's `[ecx+edx+0x4b2]` (counter as SIB base), as a
+    // test on a direct field of `this` does (esc46_sib); the plain flag test through m_1580 swaps base and index
+    if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE) && this) {
         Func_11FE90();
         g_60EA24 = 1;
         void *ps = CarAt<void *>(this, 0xCC4);

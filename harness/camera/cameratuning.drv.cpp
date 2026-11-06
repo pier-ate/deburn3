@@ -471,6 +471,16 @@ void Orthonormalise(CMatrix *m)
     g_fp();
     m->row[1].y = 1.0f;
 }
+// 0xFF270 as the CMatrix member 0x160080 calls (src/camera/cameratuning.cpp's CMatrixOrthoView; this=ESI): the same
+// opaque body as the free stand-in above.
+struct CMatrixOrthoView : CMatrix { void Orthonormalise(); };
+void CMatrixOrthoView::Orthonormalise()
+{
+    g_fp();
+    row[0].x = 1.0f;
+    g_fp();
+    row[1].y = 1.0f;
+}
 void C_vt_003A9AB8::V00() { g_sink = 20; }
 void C_vt_003A9AB8::V01() { g_sink = 21; }
 void C_vt_003A9AB8::V03(int a) { g_sink = a + 23; }

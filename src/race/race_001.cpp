@@ -1033,39 +1033,46 @@ struct CFlowEntryFx
     char      pad69[0x70 - 0x69];
 };
 
-// The contact table as the scan sees it: a leading dword, then the SFxContact fields (the table symbol sits at +4).
-struct SFxContactV { int m_stamp; SFxEnt *e[2]; bool active; char pad[0x30 - 0x0D]; };
+// The contact table as the scan sees it: a leading dword, then the SFxContact fields (g_fxContacts sits at +4).
+// Merge item (esc562): one object, 0x30-byte records from 0x731FC0; fxtypes.h's g_fxContacts is its +4 view.
+struct SFxContactV { int m_stamp; SFxEnt *e0, *e1; bool active; char pad[0x30 - 0x0D]; };
+extern SFxContactV g_fxContactTable[];      // 0x00731FC0
 
 static inline bool IsFlowFxKind(unsigned char t)
 {
     return t == 0 || t == 1 || t == 2 || t == 4;
 }
 
-// FUNCTION: 0x001643b0 (NONMATCHING esc257: ddc's split if/else inner test with two store orders, kinds computed e[1] first and tested active && b && a: 30 -> 4, registers and instruction count match; left: ours still anchors the contact IV on e[1] (ecx = c+4: [ecx-4] e[0], [ecx+4] active, [ecx-8] stamp), the game on e[0]; the game-order form (a first, e[0] tested first) is the same with the anchor unchanged, 14-19; single `||` inner test 21; earlier: index loop, count-down pointer, stamp views, SFxEnt** walk; best score 4)
+// FUNCTION: 0x001643b0
+// esc562: 4 -> MATCH: the record table seen from its real start 0x731FC0 (stamp first, a g_fxContactTable symbol
+// the driver defines) with the two entity pointers as NAMED members e0/e1, read in source order (a = e0 first,
+// inner test e0 first). The same order through the e[2] array keeps the loop pointer anchored on e[1] (14-19);
+// named members anchor it on e0 like the game. A cast `(SFxContactV *)((int *)g_fxContacts - 1)` is 54.
+// History (esc257: ddc's split if/else inner test with two store orders, kinds computed e[1] first and tested active && b && a: 30 -> 4, registers and instruction count match; left: ours still anchors the contact IV on e[1] (ecx = c+4: [ecx-4] e[0], [ecx+4] active, [ecx-8] stamp), the game on e[0]; the game-order form (a first, e[0] tested first) is the same with the anchor unchanged, 14-19; single `||` inner test 21; earlier: index loop, count-down pointer, stamp views, SFxEnt** walk; best score 4)
 // For every active contact between two flow-kind objects, resets the entries whose car is one of the
 // pair and stamps them with the contact's leading dword (this=EDI).
 void CFlowRecord::ApplyContacts()
 {
     if (g_fxContactCount <= 0)
         return;
-    SFxContact *c = g_fxContacts;
+    SFxContactV *c = g_fxContactTable;
     for (int n = g_fxContactCount; n; n--, c++) {
-        bool b = IsFlowFxKind(c->e[1]->type);
-        bool a = IsFlowFxKind(c->e[0]->type);
-        if (c->active && b && a) {
+        bool a = IsFlowFxKind(c->e0->type);
+        bool b = IsFlowFxKind(c->e1->type);
+        if (c->active && a && b) {
             CFlowEntryFx *e = (CFlowEntryFx *)m_entries;
             for (int j = 0; j < m_numEntries; j++, e++) {
                 char *car = (char *)e->m_car;
-                if (car != c->e[1]->owner) {
-                    if (car == c->e[0]->owner) {
-                        e->m_4C = ((int *)c)[-1];
+                if (car != c->e0->owner) {
+                    if (car == c->e1->owner) {
+                        e->m_4C = c->m_stamp;
                         e->m_54 = 0.0f;
                         e->m_48 = e->m_50 = 0.0f;
                         e->m_44 = 0;
                         e->m_68 = true;
                     }
                 } else {
-                    e->m_4C = ((int *)c)[-1];
+                    e->m_4C = c->m_stamp;
                     e->m_50 = e->m_48 = 0.0f;
                     e->m_54 = 0.0f;
                     e->m_44 = 0;

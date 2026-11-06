@@ -5931,3 +5931,4 @@ address,name,kind,convention,confidence,source,notes
 0x0040A5B0,g_satUnitAxes,data,,medium,esc486,"three .data CVec4 unit axes (1,0,0,0) (0,1,0,0) (0,0,1,0) that Func_1084E0 copies into box C (movaps at 0x1085F8..); 0x40A5E0 g_boxClipMin follows"
 0x004D617E,g_fe_4D617E,data,bool,likely,esc490,"frame-time flag: Func_123FD0 divides the suspension velocity by dt*1.2 when set (0x12420A); frontend list filter reads it (screens_C_vt_003ABE7C.h); probably PAL 50 Hz (unconfirmed)"
 0x0056A8CC,g_fe_56A8CC,data,,low,esc483,"float (0 in the image, set at run time) read by C_vt_003ABEBC::Start's inlined menu set-up as the menu width base (0x73EC2); the out-of-line Setup 0xE2D80 reads 0x571890 instead"
+0x00731FC0,g_fxContactTable,data,,medium,esc562,"0x30-byte contact records (stamp e0 e1 active); g_fxContacts 0x731FC4 is its +4 view (0x1643B0)"
